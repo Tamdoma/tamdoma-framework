@@ -1,0 +1,35 @@
+slug: design-attempt-identity
+phase: merged
+created: 2026-10-27
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#429"
+  - "Tamdoma/tamdoma-framework#439"
+  - "Tamdoma/tamdoma-framework#433"
+  - "Tamdoma/tamdoma-framework#432"
+  - "Tamdoma/tamdoma-framework#427"
+  - "Tamdoma/tamdoma-framework#431"
+  - "Tamdoma/tamdoma-framework#436"
+  - "Tamdoma/tamdoma-framework#440"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tTK
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1N3
+  B: wA:p1N4
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-27T20:08:16.529Z
+frozen:
+  .claude/skills/design-satellite-homepage/test/design-prep.test.ts: 07f153b0bebf220f018666a484b28cd686dc8a68
+frozen_cited: []

@@ -1,0 +1,36 @@
+slug: renderer-target-chrome
+phase: merged
+created: 2026-10-27
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#429"
+  - "Tamdoma/tamdoma-framework#439"
+  - "Tamdoma/tamdoma-framework#433"
+  - "Tamdoma/tamdoma-framework#432"
+  - "Tamdoma/tamdoma-framework#427"
+  - "Tamdoma/tamdoma-framework#431"
+  - "Tamdoma/tamdoma-framework#436"
+  - "Tamdoma/tamdoma-framework#440"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tTN
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1N7
+  B: wA:p1N8
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-27T20:14:32.512Z
+frozen:
+  .claude/skills/design-satellite-homepage/test/design-prep.test.ts: 9289dd62de799df5c896745b6ab2329acc869758
+  .claude/skills/write-satellite-content/test/chrome-gate.test.ts: 26e199f5a2a5aa452c0e61a50f8142327027104a
+frozen_cited: []

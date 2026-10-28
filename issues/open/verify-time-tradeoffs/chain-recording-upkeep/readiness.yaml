@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: lighthouse CLI with CHROME_PATH set to the playwright-core pinned Chromium
+    command: CHROME_PATH=/home/ivan/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome ./node_modules/.bin/lighthouse http://127.0.0.1:43217/ --quiet --output=json --chrome-flags="--headless=new --no-sandbox" --only-categories=performance,accessibility,best-practices,seo
+    identity: local user ivan on this host, no account or credential
+    target: static probe page served on 127.0.0.1:43217 from the door scratchpad
+    version: lighthouse 12.8.2, playwright-core 1.63.0 Chromium revision 1243 (153.0.8010.12); system Chrome 156.0.8078.47
+    date: '2026-10-28'
+    result: exit 0 in 9.7 s; report userAgent HeadlessChrome/153.0.0.0, so the pinned Chromium ran, not system Chrome
+    cleanup: probe server killed; probe files removed from the scratchpad
+    limits: does not prove the chain capture's own launch path or the revision read; proves only that lighthouse honours CHROME_PATH
+    record: issues/chart/verify-time-tradeoffs/forks/tradeoffs.md

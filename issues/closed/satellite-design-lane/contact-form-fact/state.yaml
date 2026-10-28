@@ -1,0 +1,36 @@
+slug: contact-form-fact
+phase: merged
+created: 2026-10-27
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#429"
+  - "Tamdoma/tamdoma-framework#439"
+  - "Tamdoma/tamdoma-framework#433"
+  - "Tamdoma/tamdoma-framework#432"
+  - "Tamdoma/tamdoma-framework#427"
+  - "Tamdoma/tamdoma-framework#431"
+  - "Tamdoma/tamdoma-framework#436"
+  - "Tamdoma/tamdoma-framework#440"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tTQ
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1NB
+  B: wA:p1NC
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-27T22:23:53.846Z
+frozen:
+  .claude/skills/write-satellite-content/test/contact-no-reply.test.ts: 7abf59fdb22e994cfb81e519a5ddbb57e4e24640
+  .claude/skills/write-satellite-content/test/prepare-briefs.test.ts: 02d7775b60269378a80e3dc4bfdf2b5f2df1296f
+frozen_cited: []

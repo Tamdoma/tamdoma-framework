@@ -1,0 +1,37 @@
+slug: launcher-ready
+phase: merged
+created: 2026-10-27
+repo: framework
+blocked-by: []
+sources: []
+busy_since:
+  B: 2026-10-27T17:59:35.889Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tTG
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1MX
+  B: wA:p1MY
+prompted:
+  B: 01a17e3f-969a-7382-a2b9-eb213e4bf3e0
+prompted_at:
+  B: 2026-10-27T17:59:35.889Z
+delivery_error: {}
+merge_stamp: 2026-10-27T17:27:02.669Z
+broadcast:
+  kind: issue
+  name: server-wait
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/server-wait
+  pushed: 4d6c1ff7f2976a467c036b3fe9afc8ec6ab3a56c
+  sources: []
+frozen:
+  .claude/skills/dev-build-astro/test/emdash-kit/local-dev.test.ts: 98e15a8ba44833212a5f239ddf88a4301348da4d
+  .claude/skills/dev-build-emdash/test/client-acceptance.test.ts: cad34723ea5dfe7360122ff0385ba530d42d8e83
+frozen_cited: []

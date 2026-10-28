@@ -1,0 +1,52 @@
+slug: unit-path-authority
+phase: merged
+created: 2026-10-27
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#429"
+  - "Tamdoma/tamdoma-framework#439"
+  - "Tamdoma/tamdoma-framework#433"
+  - "Tamdoma/tamdoma-framework#432"
+  - "Tamdoma/tamdoma-framework#427"
+  - "Tamdoma/tamdoma-framework#431"
+  - "Tamdoma/tamdoma-framework#436"
+  - "Tamdoma/tamdoma-framework#440"
+busy_since:
+  B: 2026-10-28T09:00:37.072Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 3
+verdict: {}
+tab: wA:tTJ
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1N1
+  B: wA:p1N2
+prompted:
+  B: 01a17f1e-b1f1-7502-b875-8064ce332b65
+prompted_at:
+  B: 2026-10-28T09:00:37.072Z
+delivery_error: {}
+merge_stamp: 2026-10-28T05:10:29.586Z
+broadcast:
+  kind: issue
+  name: satellite-design-lane
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/satellite-design-lane
+  pushed: cb23c5e58a9eb9547459f7309e6ecd8f43ded7de
+  sources:
+    - "Tamdoma/tamdoma-framework#429"
+    - "Tamdoma/tamdoma-framework#439"
+    - "Tamdoma/tamdoma-framework#433"
+    - "Tamdoma/tamdoma-framework#432"
+    - "Tamdoma/tamdoma-framework#427"
+    - "Tamdoma/tamdoma-framework#431"
+    - "Tamdoma/tamdoma-framework#436"
+    - "Tamdoma/tamdoma-framework#440"
+frozen:
+  .claude/hooks/tests/unit-path-authority.test.ts: 65cca0ae33a7a02f29abadf5afb17a3a52e80f65
+frozen_cited: []

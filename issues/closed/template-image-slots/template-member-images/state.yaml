@@ -1,0 +1,31 @@
+slug: template-member-images
+phase: merged
+created: 2026-10-27
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#441"
+  - "Tamdoma/tamdoma-framework#442"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tV6
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1P9
+  B: wA:p1PA
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-28T03:03:21.904Z
+frozen:
+  .claude/hooks/tests/extract-template-family-spine.test.ts: 90452eaa1c5944557fbe297fe72a9deea12a6f70
+  .claude/hooks/tests/image-slot-assignment.test.ts: c00725ec822532e0963299d74aa29e33e3f3d1c8
+  .claude/hooks/tests/media-intake-spine.test.ts: 40c059c5afb9e177afba17172d86d302bff71974
+frozen_cited: []

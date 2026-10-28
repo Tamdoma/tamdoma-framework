@@ -1,0 +1,73 @@
+# Slot B territory map: server-wait
+
+Independent map, 2026-10-27. Scope: A1 and A4. Only the supplied brief and INTAKE were read under this chart directory. No implementation or suite run was performed.
+
+## Recommendation
+
+**D1. Make server startup complete before its helper returns, then delete the callers' startup loops.** `startLocalEmDash` launches `astro dev --background` but discards its process handle. The pinned Astro CLI already waits for its own readiness record and exits nonzero on startup failure. Await that command's exit and propagate its failure with command, project path, status and output. Do the same for the acceptance test's localhost launcher, adding explicit `--background` so this works outside an agent environment too. No new timer, HTTP poller, output parser or watchdog is needed.
+
+**D2. Remove the end-offer route race by preparing its overlay before starting the server.** Its `waitFor200` is a hot-update wait, not startup readiness. Compose the existing hub preparation and launch stages so `startEndHub` writes its three overlay files between them. After startup, fetch each added route once and assert 200 with response diagnostics. Keep the browser warm-up, which serves a separate capture-stability purpose.
+
+**D3. Include `test:emdash-conversion` once in the existing `framework:verify:core` graph, after the isolation door's change is available.** This makes it part of the already configured merge `verify` check without charging every leaf's cheap check. Do not add a second configured command that runs the same suite, or put the suite in `framework:verify:cheap`.
+
+## Current territory and smallest change
+
+**F1. Seven named helpers duplicate the same 13-line startup loop.** They are `pollOrigin` in `route-fidelity.test.ts`, `import.test.ts`, `client-acceptance.test.ts`, `fill-local.test.ts`, `crawl-compare.test.ts`, `helpers/content-fixture.ts` and `helpers/offer-hub.ts`, all under `.claude/skills/dev-build-emdash/test/`. Six use `startLocalEmDash` from `.claude/skills/dev-build-astro/kit/emdash/local-dev.ts`. Acceptance uses its own `startLocalhostEmDash`. These loops swallow every fetch error, accept any HTTP status, and check the deadline only between requests. A request that never settles can outlive the nominal deadline.
+
+Deleting those seven functions removes 91 lines. Their 11 call sites and four constants remove another 15 lines, **106 lines total before blank-line cleanup**. `helpers/offer-hub.ts:launchHub` also has a try/catch solely around the poll that can disappear. Awaiting and checking the existing launcher in two places should add roughly 10–20 lines including useful failure context. This is an estimate, not an implementation diff.
+
+**F2. Astro already owns startup detection.** Installed Astro is 7.3.3, matching the conversion fixture's exact dependency. `node_modules/astro/dist/cli/server.js:background` starts a detached server, observes its readiness lock, prints `Dev server running at <url> (pid <pid>)`, and returns. It exits 1 if the child dies or startup exceeds 30 seconds. `node_modules/astro/dist/cli/dev/index.js:dev` writes the lock after `devServer` resolves. `node_modules/astro/dist/core/dev/dev.js:dev` awaits `startContainer` and prints the `astro v… ready in … ms` banner through `core/messages/runtime.js:serverStart`.
+
+Important limit: Astro itself polls its lock every 200 ms with a 30-second bound. D1 reuses this existing component-owned contract and exposes that limit here. It does not make the dependency internally event-driven. The outer 180-second loops cannot rescue a child Astro has already killed after 30 seconds. Awaiting process completion is therefore smaller than adding a competing readiness mechanism.
+
+**F3. The eighth helper has different semantics.** `helpers/offer-hub-end.ts:startEndHub` starts a hub, writes a variant and two legal pages into the running project, then calls `waitFor200` on three routes. That function is 16 lines plus two constants, with a 120-second deadline per route and a catch-all error conversion. Moving those writes before launch removes the reason to wait for filesystem updates. Preserve route assertions and capture warm-up. Reuse the existing `prepareHub` and launch flow through a small explicit split rather than adding a general fixture mode or moving these pages into every offer fixture.
+
+**F4. Coverage is absent, independently of isolation.** `package.json` gives `test:emdash-conversion` the whole conversion test directory, currently 54 test files. `test:emdash-kit` covers a different directory and is already reachable through `framework:verify:rest-a`. Conversion is absent from the verify graph. Effective `akrogon config` shows only `checks.cheap`, one merge check and `full: []`. The raw `issues/config.yaml` resolves the merge command to `bun run framework:verify` and declares `merge_covers: [cheap]`. The displayed `akrogon verify --attempt <id>` is the generated invocation, not the raw merge command.
+
+**F5. The two live scripts share the startup duplication.** `test/live/fresh-bringup-live.ts:fillLocal` and `test/live/launch-recovery-live.ts:fillLocal` call `startLocalEmDash`, then run another 180-second catch-all loop. Once D1 is established those startup blocks and their `LOCAL_POLL_MS` constants can be deleted. Do not execute these scripts to validate this map or broaden the change into their remote build, cache or deployment waits. Production `scripts/fill-local.ts:pollOrigin` and `scripts/export.ts:pollOrigin` also duplicate the startup wait. They are follow-through candidates at the same contract boundary, but outside the brief's named test surfaces. The door should explicitly include them before editing them.
+
+## Material forks
+
+| Fork | Options and consequences | Pick and cost |
+|---|---|---|
+| D1: startup ownership | Narrow catches to connection refusal: small textual patch, but preserves seven clocks, duplicate policy and dependence on runtime error shapes. New stdout readiness parser: removes HTTP retries, but adds stream framing, ANSI handling, EOF handling and wording drift. Await existing background launcher: exposes the current startup contract and preserves the original later fetch error. | Await the existing launcher. Roughly 10–20 added lines against at least 106 deleted in the seven startup consumers. Validate the pinned CLI behavior with a real local fixture. |
+| D2: overlay readiness | Keep polling with narrower catches: still hides HTTP failures and races Vite updates. Restart after writing: uses startup completion, but adds a second startup per hub. Add overlay to the common fixture: less plumbing, but changes all add-offer tests' initial route inventory. Prepare overlay before first startup: small composition change, removes the hot-update race. | Prepare before launch. About 18 poll/constant lines removed, with a few route assertion lines and a small split of the existing preparation/launch functions added. Exact net count needs the diff. |
+| D3: check placement | Add to leaf `checks` or cheap: repeats a heavy suite across leaf attempts. Add once to core: uses the configured durable merge verifier. New standalone merge check: gives a separate receipt but adds configuration when the current merge graph already provides the required execution path. Leave manual: keeps coverage dependent on seats remembering it. | Add once to core, one script-name addition. No new runner or configuration surface. Do not also add the overlapping launch/offer subsets. |
+| D4: readiness identity | Trust a successful background start without examining reuse: smallest change, but Astro can report an existing server for the project instead of starting the requested one. Add bespoke port checks/retries: more policy and races. Rely on each fixture's fresh project directory and current stop lifecycle, and verify those assumptions. | Preserve fixture isolation and cleanup. Prove sequential reuse in one project works and localhost acceptance gets the intended origin. Do not add speculative port guards. |
+
+## Practitioner questions and lifetime pitfalls
+
+**Q1. Does startup completion mean the first real API request can run?** Prove this once on a converted fixture using the pinned runtime: await startup, immediately request dev-bypass, then stop. Listening readiness does not prove route rendering or API success. Those requests must retain their own status/body assertions and fail directly. Also prove a broken configuration rejects startup promptly with its original diagnostics. Existing local-dev tests cover configuration shape only.
+
+**Q2. Will acceptance sometimes stay in the foreground?** Yes, its current launcher omits `--background`; Astro only auto-selects background mode when its agent detector reports an agent. A direct `await proc.exited` without an explicit background flag can wait forever in another environment. D1 must make that mode explicit while preserving `SITE` and `EMDASH_SITE_URL` as localhost for browser authentication.
+
+**Q3. Can a successful launch refer to the wrong address?** Astro may reuse a project server or select a different port if binding collides. The tests reserve a port by opening and closing a probe, so reservation is not ownership. This risk already exists. Exercise the actual fixture setup and sequential start/stop path. If reproduced, use the server-reported origin or a supported strict binding contract rather than adding retry clocks. Capture logs when startup fails, including the background daemon's log when that is where Astro wrote the cause.
+
+**Q4. Does the suite still have waits after this change?** Yes. `client-acceptance.test.ts:pollPageContains` waits for an authored marker, while `offer-hub-end.ts:waitFor200` waits for new routes. D2 removes the latter race. Do not replace the marker assertion with a startup signal or silently delete its behavioral proof. A1's eight-location count is not a complete inventory of every asynchronous observation in this suite.
+
+**Q5. What does isolation actually fix?** The other door owns every package script's isolation flag and its guard. That prevents cross-file global pollution. It does not repair within-file state leaks, runtime fixture failures, startup errors, or missing check coverage. Do not restore globals in `launch-sequence.test.ts` here or build a second isolation guard. Consume the package script after that door lands.
+
+**Q6. What stops hangs without another watchdog?** Startup failure is already bounded by Astro, and test execution has its runner's timeout. Preserve meaningful existing test timeouts. Verify that startup rejection still allows temporary config/fixture cleanup, especially because failures now occur inside the awaited launcher before callers receive a server handle. Do not retain a poll merely as a cleanup trigger.
+
+## A4 cost and validation decision
+
+**D5. Treat the intake timing as a budget estimate, not an isolated measurement.** Intake reports 513,300 ms, about 8.55 minutes, for one process per file, versus roughly 65 minutes in the contaminated shared run. The isolation door adds `--isolate`; process-per-file timing does not establish that flag's exact runtime. One added merge invocation therefore has a provisional cost of about 8.5 minutes of suite time. Its added wall time depends on overlap with the existing core graph and machine contention. Adding it to cheap would multiply this across leaf checks and attempts.
+
+Run the isolated package script once after the startup changes, recording exit status, duration and failing files. Reproduce failures individually and on base where needed before calling them pre-existing. Do not rerun the known contaminated hour-long baseline. Confirm the core graph reaches the suite exactly once. Full merge verification then supplies the actual configured execution proof.
+
+This is enough to justify D3: isolation removes the reported contamination, and the existing durable merge verifier removes dependence on a seat's foreground tool lifetime. Neither removes the coverage gap by itself. If the measured isolated suite is red, resolve or explicitly route those concrete failures before making it a blocking merge requirement. `full: []` is not a list of omitted suites: installed `run-check.ts:runCheck` uses membership in `full` for admission classification.
+
+## Evidence
+
+| Code | Tier | Source and date | What it supports |
+|---|---|---|---|
+| E1 | operator | `INTAKE.md`, “Source: operator 2026-10-27T15:05Z” | Remove code, elegance first, must work, fast and cheap. |
+| E2 | operator | Supplied map brief, “Existing locks”, records operator rule dated 2026-09-18 | No hidden clocks, polls or watchdogs. Prefer signals from the component that knows. Rule accepted as supplied, not independently reread in akrogon process files. |
+| E3 | practitioner | `INTAKE.md`, “Agent findings”, 2026-10-27 | Stubbed fetch failure was swallowed, reported contaminated timing and 513,300 ms per-file timing. Reported evidence, not measurements reproduced by B. |
+| E4 | practitioner | `learnings/LESSONS.md`, entry dated 2026-09-26 about file-scoped Bun runs | Shared process/module state can make file order affect results. |
+| E5 | operator | `issues/chart/bun-test-isolation/CHART.md`, “Forks taken” and “Off route”, 2026-10-27 | Isolation flags and one existing guard belong to that door. Within-file leaks are excluded. |
+| E6 | better-than-training | Live source functions cited in F1–F3 and F5, inspected 2026-10-27 | Exact loop behavior, launch modes, overlay ordering and measured source deletion count. |
+| E7 | better-than-training | Installed Astro 7.3.3 `cli/server.js:background`, `cli/dev/index.js:dev`, `core/dev/dev.js:dev`, `core/messages/runtime.js:serverStart`, inspected 2026-10-27 | Existing startup completion/failure contract, output and dependency's 30-second/200-ms polling limit. Source inspection, not a runtime probe. |
+| E8 | better-than-training | Framework `package.json` scripts, effective `akrogon config`, raw `issues/config.yaml` checks/merge_checks/merge_covers, inspected 2026-10-27 | Existing merge execution path and missing suite reachability. |
+| E9 | better-than-training | Installed akrogon release `63c20f9…`, `config.ts:withSetup`, `verify.ts:verifyCommands`, `verify.ts:launchPass`, `run-check.ts:runCheck`, inspected 2026-10-27 | Displayed merge-command wrapping, scope selection, systemd-owned verify execution and `full` admission classification. |
+| E10 | model-knowledge | Consultant judgment, 2026-10-27 | Remove consumer polling by awaiting producer completion. Prepare fixture files before launch. Post-isolation cost, route readiness and cleanup still need runtime proof. |

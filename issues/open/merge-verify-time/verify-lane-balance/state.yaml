@@ -1,0 +1,7 @@
+slug: verify-lane-balance
+phase: plan.synthesis
+created: '2026-10-28'
+repo: framework
+blocked-by: [chain-recorded-audit]
+sources:
+  - "Tamdoma/tamdoma-framework#456"

@@ -1,0 +1,51 @@
+slug: committed-production-site
+phase: merged
+created: 2026-10-27
+repo: framework
+blocked-by:
+  - config-helper-require
+sources:
+  - "Tamdoma/tamdoma-framework#421"
+  - "Tamdoma/tamdoma-framework#422"
+busy_since:
+  B: 2026-10-27T16:54:38.839Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tTF
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1MV
+  B: wA:p1MW
+prompted:
+  B: 01a17e32-a407-70e3-a9ec-cd2a8851aef4
+prompted_at:
+  B: 2026-10-27T16:54:38.839Z
+delivery_error: {}
+merge_stamp: 2026-10-27T16:33:09.614Z
+broadcast:
+  kind: issue
+  name: astro-config-site-loading
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/astro-config-site-loading
+  pushed: 0b22b21f8829ccfc1b04db943e69617c7927cc20
+  sources:
+    - "Tamdoma/tamdoma-framework#421"
+    - "Tamdoma/tamdoma-framework#422"
+frozen:
+  .claude/skills/dev-build-astro/test/committed-site-env-migration.test.mjs: 9582caa6315e8757dec862b9d083c660bd85168e
+  .claude/skills/dev-build-astro/test/committed-site-env.test.mjs: df8cbd17d8d315b791fdd6715d2a3d07d3b45fd4
+  .claude/skills/dev-build-astro/test/site-url-env.test.mjs: 02cdb4f685308efd1159e36c98f69a9080712e2f
+  .claude/skills/dev-build-astro/test/site-url-fixtures/env-bare-line/.env.production: 2be59ebae133a98e8aa8e8a47811ea8a9367cdaa
+  .claude/skills/dev-build-astro/test/site-url-fixtures/env-bare-line/astro.config.mjs: 54221676519fd7d752b104d02031c77b4918b136
+  .claude/skills/dev-build-astro/test/site-url-fixtures/env-foreign-key/.env.production: 23acdaf4fd37506742b9a7c5f2a8661525129970
+  .claude/skills/dev-build-astro/test/site-url-fixtures/env-foreign-key/astro.config.mjs: 54221676519fd7d752b104d02031c77b4918b136
+  .claude/skills/dev-build-astro/test/site-url-fixtures/env-site-only/.env.production: 89129b2da512c833390e956b8cebd06eb4745c69
+  .claude/skills/dev-build-astro/test/site-url-fixtures/env-site-only/astro.config.mjs: 54221676519fd7d752b104d02031c77b4918b136
+  .claude/skills/dev-cf-workers-deploy/test/emdash-build-site.test.ts: 5d643fa4bc96fb75bb6ea5a97d12504d50b59dfc
+  package.json: ae91f35a68875fd463317648d89225cf025521a2
+frozen_cited: []

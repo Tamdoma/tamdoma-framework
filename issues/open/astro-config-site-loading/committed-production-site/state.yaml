@@ -1,6 +1,0 @@
-slug: committed-production-site
-phase: plan.synthesis
-created: '2026-10-27'
-repo: framework
-blocked-by: [config-helper-require]
-sources: [Tamdoma/tamdoma-framework#421, Tamdoma/tamdoma-framework#422]

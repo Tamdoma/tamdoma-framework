@@ -1,5 +1,7 @@
 # Lessons
 
+- A repair that replaces fabricated tool output with live tool runs inside the merge gate makes every later merge pay it, multiplied by every caller of the helper. Record one real run and replay it bound to its inputs. 2026-10-28. History: [live tool repair in merge gate](history/2026-10-28-live-tool-repair-in-merge-gate.md).
+
 - A shared detector can disagree across consumers when their input preparation differs. Trace each caller's normalization before claiming equivalent checks. Judgment Nit, 2026-10-26. History: [shared detector input preparation](history/2026-10-26-shared-detector-input-preparation.md).
 
 - When media conversion changes an extension, review consumers that join source basenames to published basenames, and trace a real producer before expanding legacy alias behavior. 2026-10-23. History: [brand raster basename aliases](history/2026-10-23-brand-raster-basename-aliases.md).
@@ -247,3 +249,4 @@
 - 2026-10-24: seeded draws read pool files by geography key regardless of the drawing site — a test staging pool bytes (neighborhoods, qa-geo-scopes, slug-pools) for one site's arm drifts every sibling redraw until the bytes are restored, surfacing far away as a PLAN_DRIFT-style failure. Revert staged pool bytes inside the arm. History: learnings/history/2026-10-24-staged-pool-bytes-drift-sibling-draws.md
 - 2026-10-24: `Test-Change:` trailers are parsed only as single lines in the final trailer block — mechanism: a wrapped reason line makes git's trailer parser emit nothing, so the phase guard reports the cited file as uncited; cite each touched test/fixture path (added included) on its own line; see learnings/history/2026-10-24-test-change-trailer-single-line.md.
 - Review coverage claims against the actual construction: a direct syntax pattern does not establish coverage through aliased variables. 2026-10-24. History: [direct URL pattern coverage](history/2026-10-24-direct-url-pattern-coverage.md).
+- 2026-10-27: Judge provenance-test Git-history requirements against the checkout that actually executes the test before blocking on a diagnostic environment. Mechanism: a missing historical object can break a repository assertion while the portable replay remains valid. See learnings/history/2026-10-27-provenance-test-execution-scope.md.

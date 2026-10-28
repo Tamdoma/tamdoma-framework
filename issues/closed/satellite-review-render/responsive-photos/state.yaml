@@ -1,0 +1,36 @@
+slug: responsive-photos
+phase: merged
+created: 2026-10-27
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#435"
+  - "Tamdoma/tamdoma-framework#437"
+  - "Tamdoma/tamdoma-framework#423"
+  - "Tamdoma/tamdoma-framework#417"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tTT
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1NH
+  B: wA:p1NJ
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-27T22:47:57.574Z
+frozen:
+  .claude/skills/dev-render-satellite/test/fixtures/photos/large-1600.jpg: daabe26b2cdd460f065f13c0c278ebf4e442b941
+  .claude/skills/dev-render-satellite/test/fixtures/photos/small-500.jpg: 6b8e25782c74237abfd8ae92b932a0a0bacf4274
+  .claude/skills/dev-render-satellite/test/package-freeze.test.ts: a51e8d0113acde28a0df7dae5e631426f6897207
+  .claude/skills/dev-render-satellite/test/render-pinned-runtime.test.ts: 2acf599602c12b81d912c2d1f71c5a4764c3e477
+  .claude/skills/dev-render-satellite/test/site-dist-photos.test.ts: 7ca13451a1928ca48f7cd8613671b84abb23703d
+  .claude/workspaces/seo/satellite-network/test/site-design-chain.test.ts: 619936bb7c4ecfa265ce2cda762dca28addaab9e
+frozen_cited: []

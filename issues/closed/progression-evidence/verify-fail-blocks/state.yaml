@@ -1,0 +1,56 @@
+slug: verify-fail-blocks
+phase: merged
+created: 2026-10-27
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#424"
+  - "Tamdoma/tamdoma-framework#426"
+  - "Tamdoma/tamdoma-framework#444"
+  - "Tamdoma/tamdoma-framework#430"
+  - "Tamdoma/tamdoma-framework#445"
+busy_since:
+  B: 2026-10-28T06:32:43.433Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tTW
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1NN
+  B: wA:p1NP
+prompted:
+  B: 01a17f2d-5fb8-7710-b04f-a7d326f02d84
+prompted_at:
+  B: 2026-10-28T06:32:43.434Z
+delivery_error: {}
+merge_stamp: 2026-10-28T01:42:41.299Z
+broadcast:
+  kind: issue
+  name: progression-evidence
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/progression-evidence
+  pushed: 645c0d46b1f62cd7054054caa6675574a0428dfa
+  sources:
+    - "Tamdoma/tamdoma-framework#424"
+    - "Tamdoma/tamdoma-framework#426"
+    - "Tamdoma/tamdoma-framework#444"
+    - "Tamdoma/tamdoma-framework#430"
+    - "Tamdoma/tamdoma-framework#445"
+frozen:
+  .claude/hooks/tests/foundation-split-acceptance.test.ts: b4f16a1c8568ddb23fe9107deabbc9d502f41168
+  .claude/hooks/tests/gate-repairs-adapter.test.ts: a8aaafd8497fd157c7e5e018896a6de802a8885d
+  .claude/hooks/tests/phase-advance-replays.test.ts: 0bbb1f1de13e6c93b9d4d06d5390bc8417e11d63
+  .claude/hooks/tests/verify-fail-blocks.test.ts: d63c828c8ebe46b4be4e43aa66c16be0d7195fc4
+  .claude/skills/_shared/scripts/gate-repairs.ts: ef8a8c61f99f6ab8491d5927586b659049922250
+  .claude/skills/test-verify/SKILL.md: 7000fadbfca3e7d324a633f04019a05610515fd1
+  .claude/workflow/scripts/fixtures/gate-run-receipts/receipt.json: 2249e1e70e46e03595afc41a5fb8592dbab031cb
+frozen_cited:
+  - .claude/hooks/tests/foundation-split-acceptance.test.ts — comp-lane run-dir handoffs widened to mode/blueprint/skill/phase on website/local-business-website with seeded blueprint state per verify-fail-blocks D6
+  - .claude/hooks/tests/gate-repairs-adapter.test.ts — new criterion-1 NOT_REPAIRS_GATE/refusal proofs and widened run-dir fixtures per verify-fail-blocks D1/D2/D6
+  - .claude/hooks/tests/phase-advance-replays.test.ts — new vfb c2 FAILED-blocks and vfb c3 gate-refusal/rerun-closes proofs plus test-adv-vfb blueprint per verify-fail-blocks criteria 2 and 3
+  - .claude/workflow/scripts/fixtures/gate-run-receipts/receipt.json — epilogue_sha256 re-pinned to the edited test-verify Repairs epilogue section per verify-fail-blocks D5

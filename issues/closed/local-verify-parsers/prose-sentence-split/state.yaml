@@ -1,0 +1,32 @@
+slug: prose-sentence-split
+phase: merged
+created: 2026-10-27
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#419"
+  - "Tamdoma/tamdoma-framework#420"
+  - "Tamdoma/tamdoma-framework#425"
+  - "Tamdoma/tamdoma-framework#428"
+  - "Tamdoma/tamdoma-framework#438"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tV3
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1P3
+  B: wA:p1P4
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-28T00:19:51.901Z
+frozen:
+  .claude/skills/write-satellite-content/test/verify-network.test.ts: 369fd69f5bcc5fff097503b2e242e45144653225
+frozen_cited: []

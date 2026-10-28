@@ -1,0 +1,46 @@
+slug: package-chrome-measure
+phase: merged
+created: 2026-10-27
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#435"
+  - "Tamdoma/tamdoma-framework#437"
+  - "Tamdoma/tamdoma-framework#423"
+  - "Tamdoma/tamdoma-framework#417"
+busy_since:
+  B: 2026-10-28T05:50:30.679Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tTR
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1ND
+  B: wA:p1NE
+prompted:
+  B: 01a17f28-4622-7550-a27d-ae64613f0991
+prompted_at:
+  B: 2026-10-28T05:50:30.679Z
+delivery_error: {}
+merge_stamp: 2026-10-28T00:50:19.756Z
+broadcast:
+  kind: issue
+  name: satellite-review-render
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/satellite-review-render
+  pushed: f381c738a561ffaa582a749050471eadaff09150
+  sources:
+    - "Tamdoma/tamdoma-framework#435"
+    - "Tamdoma/tamdoma-framework#437"
+    - "Tamdoma/tamdoma-framework#423"
+    - "Tamdoma/tamdoma-framework#417"
+frozen:
+  .claude/skills/_shared/libraries/page-measure.test.ts: fea2d1ba45ba588c268acdbddb3e4e36b83bb5a5
+  .claude/skills/_shared/libraries/satellite-site-capture.test.ts: 8b22947ddc2bbd8c98fe121e1958279d3bfac14e
+  .claude/skills/test-audit-satellite-network/test/run-fixtures.ts: f78c6ac8cd76148c5b577fcd7e2897e5d513d69f
+frozen_cited: []

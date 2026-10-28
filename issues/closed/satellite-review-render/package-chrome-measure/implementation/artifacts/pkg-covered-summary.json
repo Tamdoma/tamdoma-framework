@@ -1,0 +1,15 @@
+{
+  "open": false,
+  "controls": 1,
+  "last_link_visible": false,
+  "closes": {
+    "tap": {
+      "closed": false,
+      "focus_on_toggle": false
+    }
+  },
+  "js_off": {
+    "opens": false,
+    "closes": false
+  }
+}

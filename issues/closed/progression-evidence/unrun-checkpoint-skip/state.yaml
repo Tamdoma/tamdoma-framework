@@ -1,0 +1,32 @@
+slug: unrun-checkpoint-skip
+phase: merged
+created: 2026-10-27
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#424"
+  - "Tamdoma/tamdoma-framework#426"
+  - "Tamdoma/tamdoma-framework#444"
+  - "Tamdoma/tamdoma-framework#430"
+  - "Tamdoma/tamdoma-framework#445"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tTY
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1NS
+  B: wA:p1NT
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-27T21:12:46.515Z
+frozen:
+  .claude/hooks/tests/checkpoint-skip.test.ts: 933d736c755c1d0f438d28758401b755f4eaa2e7
+frozen_cited: []

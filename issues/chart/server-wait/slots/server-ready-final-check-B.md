@@ -1,0 +1,5 @@
+Defect: item 1 incorrectly assumes existing caller cleanup runs when startup rejects. In `test/helpers/content-fixture.ts:setupContentFixture`, the awaited `startLocalEmDash` call precedes the cleanup-protected `try`. In `test/helpers/offer-hub.ts:launchHub`, it also precedes both the cleanup closure and the `try`. Making the launcher reject therefore leaves these fixtures outside their existing cleanup paths. Deleting `launchHub`'s poll-only try/catch does not fix that gap.
+
+Require failure cleanup at the ownership boundaries: the launcher removes its temporary config on failed startup, and fixture owners protect the awaited launch so they remove their temporary project on rejection. Preserve the original startup failure and its diagnostics.
+
+Evidence: better-than-training, the two functions above and `.claude/skills/dev-build-astro/kit/emdash/local-dev.ts:startLocalEmDash`, inspected during B's opening map on 2026-10-27. The launcher writes `.emdash/wrangler.local.jsonc`; its existing removal is only inside the returned `stop` callback, which a rejected launch never returns.

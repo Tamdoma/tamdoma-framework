@@ -1,0 +1,46 @@
+slug: sync-units-node-path
+phase: merged
+created: 2026-10-27
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#419"
+  - "Tamdoma/tamdoma-framework#420"
+  - "Tamdoma/tamdoma-framework#425"
+  - "Tamdoma/tamdoma-framework#428"
+  - "Tamdoma/tamdoma-framework#438"
+busy_since:
+  B: 2026-10-28T06:11:34.727Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tV4
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1P5
+  B: wA:p1P6
+prompted:
+  B: 01a18029-8b29-70d3-ab78-ed2a12c58079
+prompted_at:
+  B: 2026-10-28T06:11:34.727Z
+delivery_error: {}
+merge_stamp: 2026-10-28T01:42:23.568Z
+broadcast:
+  kind: issue
+  name: local-verify-parsers
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/local-verify-parsers
+  pushed: a6cd606b5698869419894be0f9be9f54fc66257d
+  sources:
+    - "Tamdoma/tamdoma-framework#419"
+    - "Tamdoma/tamdoma-framework#420"
+    - "Tamdoma/tamdoma-framework#425"
+    - "Tamdoma/tamdoma-framework#428"
+    - "Tamdoma/tamdoma-framework#438"
+frozen:
+  .claude/hooks/tests/batch-lane-fixtures.test.ts: 1dcf91487d1ac5893157f4a1cb9f6ae8aa360f93
+frozen_cited: []

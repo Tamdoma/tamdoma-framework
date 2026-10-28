@@ -37,12 +37,14 @@ none
 
 - branch: bun-test-isolation
 - worktree: /home/ivan/.akrogon/worktrees/framework/bun-test-isolation
-- base: aac40283dedd0dc1d965e7de6b30d4ea018ca723
-- head: pending
-- rounds used / fix_rounds: 0 / 8
-- push attempts: 0 / 2
-- done: none
-- not done: all
+- base: aac40283dedd0dc1d965e7de6b30d4ea018ca723, then e7c0a2f5e04c64a7d7f674769660c38b01a9c2dc, then b64d897ba5e7cee23fba144a841115f657479e31 after rebases
+- head: d2664bafe140faa9b4f6c2797b4c7319532f1404 (reviewed), e4c28110c, then 022d40cf1 after clean rebases (verify green on each)
+- rounds used / fix_rounds: 1 / 8
+- push attempts: 1 / 2
+- done: forks 1-3 (guard red on base, green after, deliberate break red; verify green; emdash-conversion completes in 1488s with 6 base-red tests)
+- not done: none
 - trigger: none
-- review files: none
-- landed SHA: pending
+- review files: slots/review-B-1.md (fix: evidence), slots/review-B-2.md (ready)
+- landed SHA: 022d40cf15ac530c38067dde918be9600bbf799d (#446 closed, broadcast delivered)
+
+Closed 2026-10-27

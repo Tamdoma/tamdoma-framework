@@ -1,0 +1,32 @@
+slug: analytics-record-update
+phase: merged
+created: 2026-10-27
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#424"
+  - "Tamdoma/tamdoma-framework#426"
+  - "Tamdoma/tamdoma-framework#444"
+  - "Tamdoma/tamdoma-framework#430"
+  - "Tamdoma/tamdoma-framework#445"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tTZ
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1NV
+  B: wA:p1NW
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-27T21:38:12.472Z
+frozen:
+  .claude/hooks/tests/analytics-record-update.test.ts: 9c3c41a7641bb001f0757c2ab1f5b84d17329ad1
+frozen_cited: []

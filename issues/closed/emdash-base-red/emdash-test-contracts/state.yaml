@@ -1,0 +1,26 @@
+slug: emdash-test-contracts
+phase: merged
+created: 2026-10-27
+repo: framework
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tTH
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1MZ
+  B: wA:p1M0
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-27T16:52:15.823Z
+frozen: {}
+frozen_cited: []

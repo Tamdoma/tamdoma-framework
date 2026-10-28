@@ -1,0 +1,30 @@
+slug: chain-evidence-capture
+phase: merged
+created: 2026-10-28
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#456"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tVA
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1PK
+  B: wA:p1PM
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-28T10:31:42.538Z
+frozen:
+  .claude/workspaces/seo/satellite-network/test/chain-capture-font-gate.test.ts: e65e5218dc61c402637de485768202a08a087b65
+  .claude/workspaces/seo/satellite-network/test/chain-evidence-replay.test.ts: a25bb5d0f2b5585b869f078cafd7dbdae567e7a3
+  .claude/workspaces/seo/satellite-network/test/chain-evidence.test.ts: 4059ae71c0bd305d7e2b6a8cbdf4bac2326af6d2
+frozen_cited: []

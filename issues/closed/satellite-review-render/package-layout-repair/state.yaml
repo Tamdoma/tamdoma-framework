@@ -1,0 +1,33 @@
+slug: package-layout-repair
+phase: merged
+created: 2026-10-27
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#435"
+  - "Tamdoma/tamdoma-framework#437"
+  - "Tamdoma/tamdoma-framework#423"
+  - "Tamdoma/tamdoma-framework#417"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tTS
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1NF
+  B: wA:p1NG
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-27T20:39:29.983Z
+frozen:
+  .claude/skills/test-audit-satellite-network/test/all-kind-review.test.ts: 9f3754a790b06bceceb360f720bd7e9d56b6cf71
+  .claude/skills/test-audit-satellite-network/test/run-fixtures.ts: b49344f375cc8f93e149952ebc6fc4fdba9e56a0
+  .claude/skills/test-audit-satellite-network/test/verify-rendered-review.test.ts: 461049720ca840c704ffdc19949ac970042c2186
+frozen_cited: []

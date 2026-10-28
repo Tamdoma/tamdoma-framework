@@ -1,0 +1,113 @@
+slug: config-helper-require
+phase: merged
+created: 2026-10-27
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#421"
+  - "Tamdoma/tamdoma-framework#422"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tTE
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1MS
+  B: wA:p1MT
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-27T15:08:42.566Z
+frozen:
+  .claude/hooks/tests/fixtures/csp-spine/site/astro.config.mjs: f6df8d35dc9ae268b009e027b29993e2d7f9e952
+  .claude/hooks/tests/fixtures/deferred-gates-enable/project/astro.config.mjs: df5e55c1f708a080f8f41312cb600c6cf2375f9f
+  .claude/hooks/tests/fixtures/schema-spine/fixture-site/astro.config.mjs: ed149b1b537064a28fe114af3ea919f252be81d1
+  .claude/skills/dev-build-astro/test/declared-surfaces/astro.config.mjs: 75a3b5ef9411268939cfd24afdb4ac866d6e46b7
+  .claude/skills/dev-build-astro/test/emdash-kit/site/astro.config.mjs: 95dc7b88f944d3a5a141695d52423dabe70c4883
+  .claude/skills/dev-build-astro/test/helper-loading-fixtures/bare-require/astro.config.mjs: 5cf743ee10ce6a54540d45336e4e54d1e023cabd
+  .claude/skills/dev-build-astro/test/helper-loading-fixtures/current/astro.config.mjs: 32626aaec47a232e0cc6a6990b952ae6f4d1053a
+  .claude/skills/dev-build-astro/test/helper-loading-fixtures/emdash/astro.config.mjs: 633e24f27a39fd9b0b42b741eae7c00df4c66fcd
+  .claude/skills/dev-build-astro/test/helper-loading-fixtures/esm-import/astro.config.mjs: 727f60603453dd599eb72be0814793f3340975dd
+  .claude/skills/dev-build-astro/test/helper-loading-fixtures/missing-create-require-import/astro.config.mjs: 34af83bbab987a02abd0f390488c30a3b3570cd9
+  .claude/skills/dev-build-astro/test/helper-loading-fixtures/no-create-require/astro.config.mjs: 319b97e2e80e23b9b86f73b123843eabddaaf4a1
+  .claude/skills/dev-build-astro/test/helper-loading-fixtures/unused-helper/astro.config.mjs: e55b33bc3bd9abe5ae63807da9f6b901dbba0e37
+  .claude/skills/dev-build-astro/test/hero-first-paint/site/astro.config.mjs: 8e8d6113a5767cb82038cfa686d3dcc00817edc2
+  .claude/skills/dev-build-astro/test/mpa-navigation/astro.config.mjs: df5e55c1f708a080f8f41312cb600c6cf2375f9f
+  .claude/skills/dev-build-astro/test/mpa-navigation/run.js: e739800ef597776009858e678e4c36cd8f6efe54
+  .claude/skills/dev-build-astro/test/site-url-fixtures/current/astro.config.mjs: 54221676519fd7d752b104d02031c77b4918b136
+  .claude/skills/dev-build-astro/test/site-url-fixtures/esm-import/astro.config.mjs: 613992b09918a1b4172f347daf2da31e214565ca
+  .claude/skills/dev-build-astro/test/site-url-fixtures/missing-helper/astro.config.mjs: 54221676519fd7d752b104d02031c77b4918b136
+  .claude/skills/dev-build-astro/test/sitemap-finalizer-fixtures/comment-only-call/astro.config.mjs: 7cd28417cd537faba694dd4844b57290f18e2b75
+  .claude/skills/dev-build-astro/test/sitemap-finalizer-fixtures/current/astro.config.mjs: ccd91a84de59d612047da0b41e89c5249c6ef81c
+  .claude/skills/dev-build-astro/test/sitemap-finalizer-fixtures/decoy-exported-config/astro.config.mjs: ecb678217f60bf7f32e95eda1b87bffae9475026
+  .claude/skills/dev-build-astro/test/sitemap-finalizer-fixtures/esm-import/astro.config.mjs: fe623c075effb62538dab2f22dfc3f147ea03caf
+  .claude/skills/dev-build-astro/test/sitemap-finalizer-fixtures/misplaced-call/astro.config.mjs: dcd86960a18f759d8bd32b7a492c38f5399b77fd
+  .claude/skills/dev-build-astro/test/sitemap-finalizer-fixtures/missing-helper/astro.config.mjs: c424e02d6ea828ba9a3976fcafb939d7ba27f106
+  .claude/skills/dev-build-astro/test/sitemap-finalizer-fixtures/missing-hook-call/astro.config.mjs: 9accfc65b45367faa82c62d82479f59adce47f0a
+  .claude/skills/dev-build-astro/test/sitemap-finalizer-fixtures/stale-helper/astro.config.mjs: c424e02d6ea828ba9a3976fcafb939d7ba27f106
+  .claude/skills/dev-build-astro/test/version-migration/origin-astro5-esm/.gitignore: 1ec70bf2cbaab4259c846d99b6aa55c827d3d0eb
+  .claude/skills/dev-build-astro/test/version-migration/origin-astro5-esm/astro.config.mjs: 2218cf23cf015c15877c2074a05122f0ef66e193
+  .claude/skills/dev-build-astro/test/version-migration/origin-astro5-esm/bun.lock: b6862244a891617ce8c64652d026cc6b85fa4e72
+  .claude/skills/dev-build-astro/test/version-migration/origin-astro5-esm/package.json: fe026459bb8623e844a613f88eec948ebd94e734
+  .claude/skills/dev-build-astro/test/version-migration/origin-astro5-esm/site-url.cjs: 064d824c6de7b50242b2cfb88b6865959a257634
+  .claude/skills/dev-build-astro/test/version-migration/origin-astro5-esm/sitemap-finalizer.cjs: 7f99414c1bc4384af446ebe2739e520bfe38546f
+  .claude/skills/dev-build-astro/test/version-migration/origin-astro5-esm/src/components/Analytics.astro: 1287525ec1f65dec6d431301ac6538930beb804f
+  .claude/skills/dev-build-astro/test/version-migration/origin-astro5-esm/src/content.config.ts: 0d05a373547b24a9caa905dd74046fe67e6cc28b
+  .claude/skills/dev-build-astro/test/version-migration/origin-astro5-esm/src/content/blog/hello.md: 470b8e92fb1b98181413d01e6265947fdb3ccf0d
+  .claude/skills/dev-build-astro/test/version-migration/origin-astro5-esm/src/layouts/BaseLayout.astro: e5b90ceb32601224685b00385a22e2d5e731000b
+  .claude/skills/dev-build-astro/test/version-migration/origin-astro5-esm/src/pages/about.astro: c521216e14dcf5501840a8ae09f2e42645de58d8
+  .claude/skills/dev-build-astro/test/version-migration/origin-astro5-esm/src/pages/contact.astro: e7fb6c56f2972c9115de1ef5defb70c5d6464296
+  .claude/skills/dev-build-astro/test/version-migration/origin-astro5-esm/src/pages/index.astro: fc0a22958de0c44097d0d4daaa2ec24ed6233de0
+  .claude/skills/dev-build-astro/test/version-migration/origin-astro5-esm/src/styles/app.css: 66a469c333d634fd84dd1cded212ab244711da4e
+  .claude/skills/dev-build-astro/test/version-migration/origin-astro5/astro.config.mjs: 437c43acc4b552b9b8e9f51e6b225efaee07469f
+  .claude/skills/dev-build-astro/test/version-migration/origin-astro6/astro.config.mjs: 21be22003512bc831c753abbb4d0607511f0b11b
+  .claude/skills/dev-build-astro/test/version-migration/origin-bare-require/.gitignore: 1ec70bf2cbaab4259c846d99b6aa55c827d3d0eb
+  .claude/skills/dev-build-astro/test/version-migration/origin-bare-require/astro.config.mjs: aafef2d3f143eecc4147d500840ca7b5bea60635
+  .claude/skills/dev-build-astro/test/version-migration/origin-bare-require/bun.lock: b6862244a891617ce8c64652d026cc6b85fa4e72
+  .claude/skills/dev-build-astro/test/version-migration/origin-bare-require/package.json: 76650925368068cfb85735925becd844cd9addc8
+  .claude/skills/dev-build-astro/test/version-migration/origin-bare-require/site-url.cjs: 064d824c6de7b50242b2cfb88b6865959a257634
+  .claude/skills/dev-build-astro/test/version-migration/origin-bare-require/sitemap-finalizer.cjs: 7f99414c1bc4384af446ebe2739e520bfe38546f
+  .claude/skills/dev-build-astro/test/version-migration/origin-bare-require/src/components/Analytics.astro: 1287525ec1f65dec6d431301ac6538930beb804f
+  .claude/skills/dev-build-astro/test/version-migration/origin-bare-require/src/content.config.ts: 0d05a373547b24a9caa905dd74046fe67e6cc28b
+  .claude/skills/dev-build-astro/test/version-migration/origin-bare-require/src/content/blog/hello.md: 470b8e92fb1b98181413d01e6265947fdb3ccf0d
+  .claude/skills/dev-build-astro/test/version-migration/origin-bare-require/src/layouts/BaseLayout.astro: e5b90ceb32601224685b00385a22e2d5e731000b
+  .claude/skills/dev-build-astro/test/version-migration/origin-bare-require/src/pages/about.astro: c521216e14dcf5501840a8ae09f2e42645de58d8
+  .claude/skills/dev-build-astro/test/version-migration/origin-bare-require/src/pages/contact.astro: e7fb6c56f2972c9115de1ef5defb70c5d6464296
+  .claude/skills/dev-build-astro/test/version-migration/origin-bare-require/src/pages/index.astro: fc0a22958de0c44097d0d4daaa2ec24ed6233de0
+  .claude/skills/dev-build-astro/test/version-migration/origin-bare-require/src/styles/app.css: 66a469c333d634fd84dd1cded212ab244711da4e
+  .claude/skills/dev-build-astro/test/version-migration/origin-half-upgraded/astro.config.mjs: 0b2e98535095d221ce02268d3644f7a37a415290
+  .claude/skills/dev-build-astro/test/version-migration/origin-migrated/.gitignore: 1ec70bf2cbaab4259c846d99b6aa55c827d3d0eb
+  .claude/skills/dev-build-astro/test/version-migration/origin-migrated/astro.config.mjs: 21be22003512bc831c753abbb4d0607511f0b11b
+  .claude/skills/dev-build-astro/test/version-migration/origin-migrated/bun.lock: bfc68dbcec959802dc9539bd8341427c962462fd
+  .claude/skills/dev-build-astro/test/version-migration/origin-migrated/package.json: d1b5fbb40ee52024ddb9ae5ac325bbf6317ab5c5
+  .claude/skills/dev-build-astro/test/version-migration/origin-migrated/site-url.cjs: 064d824c6de7b50242b2cfb88b6865959a257634
+  .claude/skills/dev-build-astro/test/version-migration/origin-migrated/sitemap-finalizer.cjs: 7f99414c1bc4384af446ebe2739e520bfe38546f
+  .claude/skills/dev-build-astro/test/version-migration/origin-migrated/src/components/Analytics.astro: 1287525ec1f65dec6d431301ac6538930beb804f
+  .claude/skills/dev-build-astro/test/version-migration/origin-migrated/src/content.config.ts: 4c75bb47f32badfd83a5845675decb120d9b51d5
+  .claude/skills/dev-build-astro/test/version-migration/origin-migrated/src/content/blog/hello.md: 470b8e92fb1b98181413d01e6265947fdb3ccf0d
+  .claude/skills/dev-build-astro/test/version-migration/origin-migrated/src/layouts/BaseLayout.astro: e8d33c929cdec8fb40da6b0d2f3afaf7934581dd
+  .claude/skills/dev-build-astro/test/version-migration/origin-migrated/src/pages/about.astro: c521216e14dcf5501840a8ae09f2e42645de58d8
+  .claude/skills/dev-build-astro/test/version-migration/origin-migrated/src/pages/contact.astro: e7fb6c56f2972c9115de1ef5defb70c5d6464296
+  .claude/skills/dev-build-astro/test/version-migration/origin-migrated/src/pages/index.astro: fc0a22958de0c44097d0d4daaa2ec24ed6233de0
+  .claude/skills/dev-build-astro/test/version-migration/origin-migrated/src/styles/app.css: 66a469c333d634fd84dd1cded212ab244711da4e
+  .claude/skills/dev-build-astro/test/version-migration/origin-missing-scripts/astro.config.mjs: 21be22003512bc831c753abbb4d0607511f0b11b
+  .claude/skills/dev-build-astro/test/version-migration/origin-unrecognized-config/astro.config.mjs: c9e4cd836176975ad896ab827922569110077476
+  .claude/skills/dev-build-astro/test/version-migration/run.js: cbd3ebecb7954081fdbefcb34aff17c4dd4789f4
+  .claude/skills/dev-build-emdash/test/fixture-simple-banner/astro.config.mjs: be895de0c0f510c335d540b14d478bcfa564e887
+  .claude/skills/dev-build-emdash/test/fixture/astro.config.mjs: be895de0c0f510c335d540b14d478bcfa564e887
+  .claude/skills/dev-build-emdash/test/negative/write-profile/ASTRO_CONFIG_EXTRA/files/astro.config.mjs: 1cd6747022e992fe28b5a3624092b9ea8efb7013
+  .claude/skills/dev-build-emdash/test/negative/write-profile/ASTRO_CONFIG_UNREADABLE/files/astro.config.mjs: 1bf6533ad04e881b04fccc5bbdc9a35c14ccbfde
+  .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts: 3601ea13f9c10e7bef60e6103af53bbabe4ee0ef
+  .claude/skills/dev-cf-workers-deploy/test/emdash-build-site.test.ts: 37d41fec1d5161a9adc723f03a3695b05641e351
+  .claude/skills/dev-cf-workers-deploy/test/fixtures/artifact-authority-project/astro.config.mjs: ccd91a84de59d612047da0b41e89c5249c6ef81c
+  .claude/workspaces/seo/satellite-network/test/fixture-network/sites/site-1/07-project/astro.config.mjs: ccd91a84de59d612047da0b41e89c5249c6ef81c
+  .claude/workspaces/seo/satellite-network/test/fixture-network/sites/site-2/07-project/astro.config.mjs: ccd91a84de59d612047da0b41e89c5249c6ef81c
+  .claude/workspaces/seo/satellite-network/test/fixture-network/sites/site-3/07-project/astro.config.mjs: ccd91a84de59d612047da0b41e89c5249c6ef81c
+  .claude/workspaces/seo/satellite-network/test/fixture-network/sites/site-4/07-project/astro.config.mjs: ccd91a84de59d612047da0b41e89c5249c6ef81c
+frozen_cited: []

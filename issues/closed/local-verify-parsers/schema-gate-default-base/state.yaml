@@ -1,0 +1,32 @@
+slug: schema-gate-default-base
+phase: merged
+created: 2026-10-27
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#419"
+  - "Tamdoma/tamdoma-framework#420"
+  - "Tamdoma/tamdoma-framework#425"
+  - "Tamdoma/tamdoma-framework#428"
+  - "Tamdoma/tamdoma-framework#438"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tT0
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1NX
+  B: wA:p1NY
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-27T21:59:43.262Z
+frozen:
+  .claude/skills/admin-factory-update/test/schema-gate.fixtures.ts: 7590c74c2f399a8d65fbba8c289decbbf9f12474
+frozen_cited: []

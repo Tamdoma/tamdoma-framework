@@ -1,0 +1,39 @@
+slug: secondary-census-audit
+phase: merged
+created: 2026-10-27
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#441"
+  - "Tamdoma/tamdoma-framework#442"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tV5
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1P7
+  B: wA:p1P8
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-28T02:49:29.150Z
+frozen:
+  .claude/hooks/tests/fixtures/image-slot-assignment/pack/compositions/_secondary-units.txt: 78b06cb536c8a5bc3b214534b7ae2b1d6b9e52fb
+  .claude/hooks/tests/fixtures/image-slot-assignment/pack/content/manifest.yaml: 47368fa2c670148cc8b4a4dcd17674d035b6f249
+  .claude/hooks/tests/fixtures/image-slot-assignment/pack/content/pages/privacy.md: cea87df2cd22e60e7af4361104918c21078e2830
+  .claude/hooks/tests/fixtures/image-slot-assignment/pack/secondary.txt: null
+  .claude/hooks/tests/fixtures/image-slot-assignment/recordings/audit/inputs/phase-handoff.json: b6065eb843b224d4a1b5643f06aa5160e319bf6a
+  .claude/hooks/tests/fixtures/image-slot-assignment/scripts/capture.ts: efb4d40323abfe9c7abb39d74cdfc92e9ffa2094
+  .claude/hooks/tests/image-slot-assignment.test.ts: b1cb767a642a7d5b7c54903d1ba5f26de50f3655
+  .claude/hooks/tests/media-intake-spine.test.ts: 301d4fefb03998e9ddc082f1574dd6c18f37e4dd
+  .claude/skills/_shared/scripts/image-slot-assignment.ts: e2f508ebfdb2ca4a7afc3df1a633c4767829777e
+  .claude/skills/design-create-compositions/subroutines/finalize/composition-validator.md: de4bff63987b94343f7c52cc637f35c6aae7d39f
+  .claude/skills/test-audit-design-impeccable/subroutines/phases/composition-slot-audit.md: 103924f262f9cccf0470acfd18a40ce0ceb9a071
+frozen_cited: []

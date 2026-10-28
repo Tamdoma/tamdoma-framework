@@ -1,0 +1,13 @@
+opened: '2026-10-27T19:44:51Z'
+seats:
+  - seat: A
+    pane: wA:pMT
+    harness: claude
+    session: bfc52944-6290-42b2-8119-227ee511f4d4
+  - seat: B
+    pane: wA:p1KS
+    harness: codex
+    session: 01a17ee5-0040-7ea3-a653-1f435fcda7ae
+spans:
+  - from: '2026-10-27T19:44:51Z'
+    to: '2026-10-27T20:02:35Z'

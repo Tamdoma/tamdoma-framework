@@ -1,0 +1,28 @@
+slug: setup-doctor-truth
+phase: merged
+created: 2026-10-27
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#443"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tV9
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1PF
+  B: wA:p1PG
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-28T04:31:42.860Z
+frozen:
+  .claude/skills/dev-cf-workers-setup/test/setup-core.test.ts: ae65fb11609a790bd2214fa16e4c8d9bec19f684
+frozen_cited: []

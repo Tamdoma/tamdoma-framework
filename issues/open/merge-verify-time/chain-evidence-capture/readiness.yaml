@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: lighthouse CLI page audit and blepsis extract_text_style_evidence, as called by audit-core.ts runLighthouse and liveContrastEvidence inside chainRunBuild
+    command: bun test --isolate ./.claude/workspaces/seo/satellite-network/test/site-nav-routes.test.ts (scratch worktree of origin/main 66fd8aee6, both binaries wrapped to log per-call duration)
+    identity: local user ivan on this host, no account or credential
+    target: chain fixture network built in the test's temp root, served on 127.0.0.1
+    version: lighthouse 12.8.2 (node_modules), blepsis 0.1.0 (~/.local/bin), bun 1.4.4
+    date: '2026-10-28'
+    result: test passed in 147.99 s; lighthouse 17 calls 135.85 s (15 page audits plus --version); blepsis 14 calls 11.02 s
+    cleanup: scratch worktree removed with git worktree remove; test temp roots are the test's own
+    limits: proves both tools run and their cost on this host; does not prove the recorded output shape a capture writes, nor font-failure detection
+    record: issues/chart/merge-verify-time/forks/build-count.md

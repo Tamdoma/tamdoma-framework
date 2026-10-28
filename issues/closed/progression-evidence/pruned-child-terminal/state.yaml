@@ -1,0 +1,35 @@
+slug: pruned-child-terminal
+phase: merged
+created: 2026-10-27
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#424"
+  - "Tamdoma/tamdoma-framework#426"
+  - "Tamdoma/tamdoma-framework#444"
+  - "Tamdoma/tamdoma-framework#430"
+  - "Tamdoma/tamdoma-framework#445"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tTV
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1NK
+  B: wA:p1NM
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-27T20:55:48.995Z
+frozen:
+  .claude/hooks/infrastructure/effort-evidence.ts: de716507c5f20577b5aad4c737c109654ce39341
+  .claude/hooks/infrastructure/hook-state-core.ts: f5728000fccc9de05a20b2c7ec81062d5d718745
+  .claude/hooks/scripts/recheck-completion.ts: 82eeaf826ff0955a4170477779028ee2ee4a3e99
+  .claude/hooks/tests/pruned-child-replay.test.ts: 61ee51acd10e5345fe7d112350247eaf0df7b493
+frozen_cited: []

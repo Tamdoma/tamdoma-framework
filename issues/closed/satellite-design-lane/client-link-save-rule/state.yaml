@@ -1,0 +1,37 @@
+slug: client-link-save-rule
+phase: merged
+created: 2026-10-27
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#429"
+  - "Tamdoma/tamdoma-framework#439"
+  - "Tamdoma/tamdoma-framework#433"
+  - "Tamdoma/tamdoma-framework#432"
+  - "Tamdoma/tamdoma-framework#427"
+  - "Tamdoma/tamdoma-framework#431"
+  - "Tamdoma/tamdoma-framework#436"
+  - "Tamdoma/tamdoma-framework#440"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tTP
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1N9
+  B: wA:p1NA
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-27T20:11:47.040Z
+frozen:
+  .claude/skills/_shared/scripts/check-site-design.test.ts: fa15643ea6df1bfe6356d480700297b86d18e9fb
+  .claude/skills/design-satellite-homepage/test/design-instructions.test.ts: 2a5c139d881e7b91270350f4ad82bacaf3fb0943
+  .claude/skills/design-satellite-homepage/test/design-prep.test.ts: 9b4554c81af7da2cc5bdb6c42bde5dbfdbbe1ca4
+frozen_cited: []

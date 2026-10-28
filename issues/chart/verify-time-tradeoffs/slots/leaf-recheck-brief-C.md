@@ -1,0 +1,5 @@
+# Leaf re-check, slot C
+
+Same reading rule as your leaf review brief (/home/ivan/Work/infra/tamdoma/framework/issues/chart/verify-time-tradeoffs/slots/leaf-review-brief-C.md). A corrected the draft from your review: /tmp/claude-1000/-home-ivan-Work-infra-tamdoma-framework/47617a36-6510-434f-b514-956442509acb/scratchpad/draft2/merge-verify-time/chain-recording-upkeep/brief.md and /tmp/claude-1000/-home-ivan-Work-infra-tamdoma-framework/47617a36-6510-434f-b514-956442509acb/scratchpad/draft2/merge-verify-time/chain-recording-upkeep/design.md (readiness.yaml unchanged). Two changes beyond your findings: the cheap-stage check is now the existing `test:satellite-fixture-network` moved into `framework:verify:cheap`, and the leaf is now blocked-by verify-lane-balance (its criterion 3 measures against that leaf's delivered total).
+
+One focused check: per finding of yours, "resolved" or the remaining defect; then any new defect, or "none". Do not change any file. Write to exactly /home/ivan/Work/infra/tamdoma/framework/issues/chart/verify-time-tradeoffs/slots/leaf-recheck-C.md and end your turn.

@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: Cloudflare list zones for one account, paged (GET /zones?account.id=&page=&per_page=)
+    command: bun --env-file=<framework>/.env issues/chart/emdash-convert-parity/slots/zones-paging-probe.ts
+    identity: TAMDOMA_CF_ACCOUNT_ID, TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN
+    target: Tamdoma Cloudflare account (read-only)
+    version: Cloudflare API v4
+    date: '2026-10-27T21:17Z'
+    result: no per_page returns 20 of total_count 22 with result_info.total_pages 2; per_page=5 pages 1 and 2 return 5 each with total_pages 5; per_page=50 returns all 22 with total_pages 1
+    cleanup: none, read-only
+    limits: one 22-zone account; does not show a failing later page or a response without result_info
+    record: issues/chart/emdash-convert-parity/forks/convert.md (Findings, Q2 proof record P1)
+  - operation: GitHub list app installations for the user (gh api user/installations), the probe this leaf deletes
+    command: gh api user/installations
+    identity: operator gh CLI OAuth login (scopes repo, workflow, read:org, gist, delete_repo)
+    target: api.github.com (read-only)
+    version: gh 2.103.0
+    date: '2026-10-27T21:16Z'
+    result: HTTP 403 "You must authenticate with an access token authorized to a GitHub App in order to list installations"
+    cleanup: none, read-only
+    limits: one account; a GitHub App user token was not tried
+    record: issues/chart/emdash-convert-parity/forks/convert.md (Findings, Q3 proof record P2)

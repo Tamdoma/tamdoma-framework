@@ -1,0 +1,39 @@
+slug: convert-fit-parity
+phase: merged
+created: 2026-10-27
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#443"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tV8
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1PD
+  B: wA:p1PE
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-28T04:29:12.581Z
+frozen:
+  .claude/skills/dev-build-emdash/test/convert-fit.test.ts: 0abe716cbffe0a0190877ab5f973fb4278ae7910
+  .claude/skills/dev-build-emdash/test/crawl-compare.test.ts: c03a4b6c28e317b4599411025bf3bea4dda01eef
+  .claude/skills/dev-build-emdash/test/helpers/content-fixture.ts: 17a92b2b115e596f6abebde45847b464ed54ee8f
+  .claude/skills/dev-build-emdash/test/helpers/index.ts: 70f31f482cfd4d79d3b2e72bd5c270bb740ad9ca
+  .claude/skills/dev-build-emdash/test/json-ld-route-map.test.ts: 6fa3271057680da90150a2095aafebb0939f3089
+  .claude/skills/dev-build-emdash/test/write-profile.test.ts: 69d2b6151a62120395884a445cda640c811f169e
+frozen_cited:
+  - ".claude/skills/dev-build-emdash/test/convert-fit.test.ts — adds criteria 6-7 cases (version-migration fix text, .json-only src/data exemption) per convert-fit-parity plan"
+  - .claude/skills/dev-build-emdash/test/crawl-compare.test.ts — adds criteria 1+3 served-route ld+json crawl case and a beforeConvert hook per convert-fit-parity plan
+  - .claude/skills/dev-build-emdash/test/helpers/content-fixture.ts — adds preConvert hook so criterion 4 stamps dist before write-profile per convert-fit-parity plan
+  - .claude/skills/dev-build-emdash/test/helpers/index.ts — adds stampJsonLd used by the criterion tests per convert-fit-parity plan
+  - ".claude/skills/dev-build-emdash/test/write-profile.test.ts — adds criteria 2, 3, 5, 8 layout-map cases per convert-fit-parity plan"
+  - .claude/skills/dev-build-emdash/test/json-ld-route-map.test.ts — adds criterion 4 map-miss served proof per convert-fit-parity plan

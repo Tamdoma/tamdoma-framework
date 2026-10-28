@@ -1,0 +1,41 @@
+slug: reviewed-brand-publish
+phase: merged
+created: 2026-10-27
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#441"
+  - "Tamdoma/tamdoma-framework#442"
+busy_since:
+  B: 2026-10-28T07:35:17.440Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tV7
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1PB
+  B: wA:p1PC
+prompted:
+  B: 01a18083-8b24-7dc0-add7-d3a2a198b0c5
+prompted_at:
+  B: 2026-10-28T07:35:17.441Z
+delivery_error: {}
+merge_stamp: 2026-10-28T03:24:14.994Z
+broadcast:
+  kind: issue
+  name: template-image-slots
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/template-image-slots
+  pushed: fd55cc7cc5117df1278ecc7c89734f8a38b9fd90
+  sources:
+    - "Tamdoma/tamdoma-framework#441"
+    - "Tamdoma/tamdoma-framework#442"
+frozen:
+  .claude/hooks/tests/media-intake-spine.test.ts: 8b3ca1bcbb3e43cf3b63749136a9e1ae770e6c3b
+  .claude/hooks/tests/site-media-publisher.test.ts: e4245e5ae1367656f873f9bf0f4aa4061647c047
+frozen_cited: []
