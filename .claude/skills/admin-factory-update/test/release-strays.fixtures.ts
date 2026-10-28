@@ -53,9 +53,9 @@ const straysUntracked = (): void => {
     assert(tracked === "", "still tracked in HEAD: " + stray);
   }
   const release = buildReleaseCommit({ repoDir: WORKTREE_ROOT, ref: "HEAD", previousRef: null });
-  const paths = git(WORKTREE_ROOT, ["ls-tree", "-r", "--name-only", release]).split(NL);
   for (const stray of [STRAY_SCRATCHPAD, STRAY_PYC]) {
-    assert(!paths.includes(stray), "release tree still ships " + stray);
+    const present = gitTry(WORKTREE_ROOT, ["cat-file", "-e", release + ":" + stray]);
+    assert(!present.ok, "release tree still ships " + stray);
   }
 };
 
@@ -73,10 +73,11 @@ type IgnoreHit = { source: string; line: number; pattern: string };
 const ignoreHitFor = (rel: string): IgnoreHit => {
   const hit = gitTry(WORKTREE_ROOT, ["check-ignore", "-v", "--", rel]);
   assert(hit.ok, rel + " is not ignored: " + hit.stderr.slice(0, 200));
-  const fields = hit.stdout.trim().split(":");
+  // <source>:<linenum>:<pattern>\t<pathname> — pattern stops at the tab.
+  const fields = hit.stdout.trim().split(/[:\t]/);
   const source = fields[0] ?? "";
   const line = Number(fields[1]);
-  const pattern = fields.slice(3).join(":");
+  const pattern = fields[2] ?? "";
   return { source, line, pattern };
 };
 
