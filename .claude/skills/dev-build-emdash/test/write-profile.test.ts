@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import os from "node:os";
 import path from "node:path";
 import { dump } from "js-yaml";
+import { parse } from "node-html-parser";
 import { EMDASH_BASELINE } from "../../dev-build-astro/kit/astro-baseline.mjs";
 import { copyFixture, stampJsonLd } from "./helpers/index";
 import { computeWrittenPaths } from "../scripts/export";
@@ -904,6 +905,18 @@ test("a JSON-LD block on every static page lands once per route in the layout ma
     expect(captured).not.toContain("application/ld+json");
   }
   expect(layout).not.toContain('<script type="application/ld+json">{');
+}, 120000);
+
+test("JSON-LD price range from a built business page is preserved verbatim", async () => {
+  const projectDir: string = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  const source: string = readFileSync(path.resolve(HERE, "../../../workspaces/seo/satellite-network/test/fixture-network/sites/site-1/07-build/dist/index.html"), "utf8");
+  const block: string = parse(source).querySelector('script[type="application/ld+json"]')!.innerHTML;
+  const staticHome: string = path.join(projectDir, "dist", "index.html");
+  await writeFile(staticHome, readFileSync(staticHome, "utf8").replace("</head>", () => '<script type="application/ld+json">' + block + "</script></head>"));
+  const result: RunResult = runWriteProfile(baseArgs(projectDir));
+  expect(result.exitCode, result.out).toBe(0);
+  const layout: string = readFileSync(path.join(projectDir, "src", "layouts", "BaseLayout.astro"), "utf8");
+  expect(layout).toContain(JSON.stringify(block));
 }, 120000);
 
 // convert-fit-parity criterion 5 (first-found selection deleted) and the
