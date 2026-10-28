@@ -3,15 +3,15 @@ import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-test('a timed-out chain test stops its checker descendants', () => {
+const assertChainDeadline = (file: string, limitMs: number): void => {
   const root: string = mkdtempSync(join(tmpdir(), 'chain-timeout-'));
   const marker: string = join(root, 'grandchild.called');
   writeFileSync(join(root, 'bun'), [
     '#!/bin/sh',
     'case "$1" in',
     '*/check-homepage-directions.ts)',
-    '  (sleep 4; printf survived > "$LIMIT_MARKER") &',
-    '  sleep 5',
+    '  (sleep ' + String(limitMs / 1_000 + 1) + '; printf survived > "$LIMIT_MARKER") &',
+    '  sleep ' + String(limitMs / 1_000 + 2),
     '  ;;',
     'esac',
     'exec "$REAL_BUN" "$@"',
@@ -20,7 +20,7 @@ test('a timed-out chain test stops its checker descendants', () => {
   try {
     const start: number = performance.now();
     const proc: Bun.SyncSubprocess = Bun.spawnSync({
-      cmd: [process.execPath, 'test', '--isolate', join(import.meta.dir, 'site-nav-routes.test.ts')],
+      cmd: [process.execPath, 'test', '--isolate', join(import.meta.dir, file)],
       env: {
         ...process.env,
         PATH: root + ':' + process.env.PATH,
@@ -32,9 +32,17 @@ test('a timed-out chain test stops its checker descendants', () => {
       stderr: 'pipe'
     });
     expect(proc.exitCode, new TextDecoder().decode(proc.stderr)).not.toBe(0);
-    Bun.sleepSync(Math.max(0, 5_500 - (performance.now() - start)));
+    Bun.sleepSync(Math.max(0, limitMs + 2_500 - (performance.now() - start)));
     expect(existsSync(marker), 'checker grandchild ran after the chain test deadline').toBe(false);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+};
+
+test('a timed-out chain test stops its checker descendants', () => {
+  assertChainDeadline('site-nav-routes.test.ts', 3_000);
 }, 15_000);
+
+test('the recorded-pass chain test enforces its measured deadline', () => {
+  assertChainDeadline('chain-evidence-replay.test.ts', 6_000);
+}, 20_000);
