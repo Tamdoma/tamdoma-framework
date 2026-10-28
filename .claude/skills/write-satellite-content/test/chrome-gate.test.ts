@@ -179,7 +179,19 @@ function runDesignPrep(repo: RepoFixture, siteIds: string[], operatorNamed: stri
     network_id: NETWORK_ID,
     sites: siteIds.map((site_id) => ({ site_id }))
   });
-  writeJson(path.join(repo.artifact, '00-network/homepage-directions.json'), siteIds.map((site_id) => ({ site_id, direction: 'd', kinds: {} })));
+  // The validator requires each site's kinds to name exactly the page kinds
+  // its sitemap uses, with distinct directions and per-kind ideas.
+  writeJson(path.join(repo.artifact, '00-network/homepage-directions.json'), siteIds.map((site_id) => {
+    const sitemap = JSON.parse(fs.readFileSync(path.join(repo.artifact, site_id, '03-ia/sitemap.json'), 'utf8')) as {
+      pages: { page_kind: string }[];
+    };
+    const kinds = [...new Set(sitemap.pages.map((page) => page.page_kind))];
+    return {
+      site_id,
+      direction: `direction-${site_id}`,
+      kinds: Object.fromEntries(kinds.map((kind) => [kind, `${kind}-idea-${site_id}`]))
+    };
+  }));
   writeJson(path.join(repo.artifact, '00-network/homepage-design-request.json'), { operator_named_sites: operatorNamed });
   for (const siteId of siteIds) {
     writeJson(path.join(repo.artifact, siteId, '04-content/home-display.json'), {});

@@ -162,9 +162,13 @@ test('F4: a completed photo gate releases the pending homepage repair', async ()
 	try {
 	const config: SatelliteNetworkConfig = readJson(join(ctx.controlRoot, 'satellite-network-config.json'));
 	writeJson(join(ctx.artifactRoot, 'network.json'), config);
-	writeJson(join(ctx.artifactRoot, '00-network/homepage-directions.json'), config.sites.map((site, index) => ({
-		site_id: site.site_id, direction: 'industry direction ' + index, kinds: { home: 'kind idea ' + index },
-	})));
+	writeJson(join(ctx.artifactRoot, '00-network/homepage-directions.json'), config.sites.map((site, index) => {
+		const sitemap: { pages: { page_kind: string }[] } = readJson(join(siteRootOf(ctx, site.site_id), '03-ia/sitemap.json'));
+		return {
+			site_id: site.site_id, direction: 'industry direction ' + index,
+			kinds: Object.fromEntries(sitemap.pages.map((page) => [page.page_kind, 'kind idea ' + index + ' ' + page.page_kind])),
+		};
+	}));
 	writeJson(join(siteRootOf(ctx, 'site-1'), '04-content/home-display.json'), { headline: { text: 'Comfort', claims: [] }, lines: [] });
 	writeProbePackage('site-1');
 	// The seeded site pins to the pooled lane; drop its build record so it
