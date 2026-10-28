@@ -507,7 +507,7 @@ function resolveSiteIdeas(
     if (entry.outcome.status !== 'pending') continue;
     if (rejected.has(idea.idea_id)) continue;
     const sources = (manifest.size > 0 ? [...manifest] : [])
-      .filter((slug) => pageExists(siteRootAbs, slug))
+      .filter((slug) => out.keepSet.has(slug) && pageExists(siteRootAbs, slug))
       .sort()
       .filter((slug) => {
         const body = parseMarkdownDocument(readFileSync(join(siteRootAbs, '04-content', 'pages', slug + '.md'), 'utf8')).body;
@@ -524,7 +524,7 @@ function resolveSiteIdeas(
       const valid = isValidChoiceFile(
         choice,
         { cycle_id: cycleId, idea_id: idea.idea_id, candidate_urls: idea.candidate_urls, replace_url: idea.replace_url },
-        (slug) => pageBodyOf(siteRootAbs, slug)
+        (slug) => out.keepSet.has(slug) ? pageBodyOf(siteRootAbs, slug) : null
       );
       if (valid) continue;
       out.choiceDeletes.push(choiceAbs);
