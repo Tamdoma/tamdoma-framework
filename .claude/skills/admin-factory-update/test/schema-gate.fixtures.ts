@@ -56,13 +56,25 @@ const repo = (): string => {
   return dir;
 };
 
+// A clone of a local repo gets refs/remotes/origin/HEAD -> origin/main for
+// free; both paths are returned so the caller can remove both.
+const repoWithOrigin = (): { clone: string; origin: string } => {
+  const origin: string = repo();
+  const clone: string = path.join(mkdtempSync(path.join(tmpdir(), "schema-gate-clone-")), "clone");
+  git(tmpdir(), ["clone", "-q", origin, clone]);
+  git(clone, ["config", "user.email", "fixtures@example.com"]);
+  git(clone, ["config", "user.name", "Fixture Runner"]);
+  git(clone, ["config", "commit.gpgsign", "false"]);
+  return { clone, origin };
+};
+
 const writeSchema = (dir: string, rel: string, content: string): void => {
   mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
   writeFileSync(path.join(dir, rel), content);
 };
 
 type GateFailure = { error: string; context: { unbumped_paths?: string[] } };
-type GateReport = { unbumped_paths: string[]; baseline?: { base_input: string; base_ref: string; head_ref: string; merge_base: string }; evidence: { kind: string; path?: string; postPath?: string; version?: string }[] };
+type GateReport = { unbumped_paths: string[]; baseline?: { base_input: string; base_source: string; base_ref: string; head_ref: string; merge_base: string }; evidence: { kind: string; path?: string; postPath?: string; version?: string }[] };
 
 const expectFlagged = (label: string, dir: string, named: string, opts?: { args?: readonly string[]; env?: Record<string, string> }): void => {
   const run: GateResult = runGate(dir, opts);
@@ -182,41 +194,12 @@ const expectClean = (label: string, dir: string, opts?: { args?: readonly string
   rmSync(dir, { recursive: true, force: true });
 }
 
-// No base at all fails with a UsageError naming AKROGON_BASE and --base.
-{
-  const dir: string = repo();
-  const run: GateResult = runGate(dir, { args: [] });
-  if (run.exitCode !== 1) {
-    throw new Error("schema-gate-missing-base: expected exit 1, got " + String(run.exitCode));
-  }
-  const parsed: GateFailure = JSON.parse(run.stderr) as GateFailure;
-  if (parsed.error !== "UsageError") {
-    throw new Error("schema-gate-missing-base: expected UsageError, got " + run.stderr.slice(0, 300));
-  }
-  if (!run.stderr.includes("AKROGON_BASE") || !run.stderr.includes("--base")) {
-    throw new Error("schema-gate-missing-base: stderr must name AKROGON_BASE and --base, got " + run.stderr.slice(0, 300));
-  }
-  process.stdout.write("schema-gate-missing-base-ok" + NL);
-  rmSync(dir, { recursive: true, force: true });
-}
-
 // --base naming a non-main ref flags an unbumped worktree change; a bogus
 // AKROGON_BASE alongside proves the flag wins over the env.
 {
   const dir: string = repo();
   writeSchema(dir, SCHEMA, V1_EDITED);
   expectFlagged("schema-gate-flag-base-worktree", dir, SCHEMA, { args: ["--base", "HEAD"], env: { AKROGON_BASE: "no-such-ref" } });
-  rmSync(dir, { recursive: true, force: true });
-}
-
-// A clean run reports baseline.base_input and baseline.base_ref in stdout.
-{
-  const dir: string = repo();
-  const report: GateReport = expectClean("schema-gate-baseline-fields", dir, { args: ["--base", "HEAD"] });
-  const expectedHead: string = git(dir, ["rev-parse", "HEAD"]);
-  if (report.baseline === undefined || report.baseline.base_input !== "HEAD" || report.baseline.base_ref !== expectedHead || report.baseline.head_ref !== expectedHead) {
-    throw new Error("schema-gate-baseline-fields: bad baseline " + JSON.stringify(report.baseline));
-  }
   rmSync(dir, { recursive: true, force: true });
 }
 
@@ -235,3 +218,148 @@ const expectClean = (label: string, dir: string, opts?: { args?: readonly string
   process.stdout.write("schema-gate-missing-version-ok" + NL);
   rmSync(dir, { recursive: true, force: true });
 }
+
+// A clone whose HEAD equals origin/HEAD runs clean with no argument and no
+// AKROGON_BASE, recording base_input origin/HEAD and base_source origin/HEAD.
+{
+  const { clone, origin }: { clone: string; origin: string } = repoWithOrigin();
+  const report: GateReport = expectClean("schema-gate-origin-head-clean", clone, { args: [] });
+  const head: string = git(clone, ["rev-parse", "HEAD"]);
+  if (report.baseline === undefined || report.baseline.base_input !== "origin/HEAD" || report.baseline.base_source !== "origin/HEAD" || report.baseline.base_ref !== head || report.baseline.head_ref !== head || report.baseline.merge_base !== head) {
+    throw new Error("schema-gate-origin-head-clean: bad baseline " + JSON.stringify(report.baseline));
+  }
+  rmSync(clone, { recursive: true, force: true });
+  rmSync(origin, { recursive: true, force: true });
+}
+
+// An unbumped schema change committed on a branch ahead of origin/HEAD is
+// flagged when origin/HEAD is the implicit base.
+{
+  const { clone, origin }: { clone: string; origin: string } = repoWithOrigin();
+  git(clone, ["checkout", "-b", "work"]);
+  writeSchema(clone, SCHEMA, V1_EDITED);
+  git(clone, ["add", "-A"]);
+  git(clone, ["commit", "-m", "schema edit"]);
+  expectFlagged("schema-gate-origin-head-unbumped", clone, SCHEMA, { args: [] });
+  rmSync(clone, { recursive: true, force: true });
+  rmSync(origin, { recursive: true, force: true });
+}
+
+// A local origin/HEAD branch must neither shadow the remote default nor
+// supply an implicit base after the remote is removed.
+{
+  const { clone, origin }: { clone: string; origin: string } = repoWithOrigin();
+  try {
+    git(clone, ["checkout", "-b", "origin/HEAD"]);
+    writeSchema(clone, SCHEMA, V1_EDITED);
+    git(clone, ["add", "-A"]);
+    git(clone, ["commit", "-m", "schema edit on shadow branch"]);
+    expectFlagged("schema-gate-shadowed-origin-head", clone, SCHEMA, { args: [] });
+    git(clone, ["remote", "remove", "origin"]);
+    const run: GateResult = runGate(clone, { args: [] });
+    const parsed: GateFailure = JSON.parse(run.stderr) as GateFailure;
+    if (run.exitCode !== 1 || parsed.error !== "UsageError") {
+      throw new Error("schema-gate-shadowed-origin-head: expected UsageError without the remote, got exit " + String(run.exitCode) + " " + run.stderr.slice(0, 300));
+    }
+  } finally {
+    rmSync(path.dirname(clone), { recursive: true, force: true });
+    rmSync(origin, { recursive: true, force: true });
+  }
+}
+
+// A valid AKROGON_BASE wins over a resolvable origin/HEAD.
+{
+  const { clone, origin }: { clone: string; origin: string } = repoWithOrigin();
+  const report: GateReport = expectClean("schema-gate-env-beats-origin-head", clone, { args: [], env: { AKROGON_BASE: "HEAD" } });
+  if (report.baseline === undefined || report.baseline.base_input !== "HEAD" || report.baseline.base_source !== "AKROGON_BASE") {
+    throw new Error("schema-gate-env-beats-origin-head: bad baseline " + JSON.stringify(report.baseline));
+  }
+  rmSync(clone, { recursive: true, force: true });
+  rmSync(origin, { recursive: true, force: true });
+}
+
+// --base wins over both AKROGON_BASE and origin/HEAD.
+{
+  const { clone, origin }: { clone: string; origin: string } = repoWithOrigin();
+  const report: GateReport = expectClean("schema-gate-flag-wins-all", clone, { args: ["--base", "HEAD"], env: { AKROGON_BASE: "origin/HEAD" } });
+  if (report.baseline === undefined || report.baseline.base_input !== "HEAD" || report.baseline.base_source !== "--base") {
+    throw new Error("schema-gate-flag-wins-all: bad baseline " + JSON.stringify(report.baseline));
+  }
+  rmSync(clone, { recursive: true, force: true });
+  rmSync(origin, { recursive: true, force: true });
+}
+
+// An unresolvable AKROGON_BASE fails with GitCommandError naming that ref
+// even though origin/HEAD resolves; no other base is used.
+{
+  const { clone, origin }: { clone: string; origin: string } = repoWithOrigin();
+  const run: GateResult = runGate(clone, { args: [], env: { AKROGON_BASE: "no-such-ref" } });
+  if (run.exitCode !== 1 || !run.stderr.includes("GitCommandError") || !run.stderr.includes("no-such-ref")) {
+    throw new Error("schema-gate-bad-env-base: expected GitCommandError naming no-such-ref, got exit " + String(run.exitCode) + " " + run.stderr.slice(0, 300));
+  }
+  process.stdout.write("schema-gate-bad-env-base-ok" + NL);
+  rmSync(clone, { recursive: true, force: true });
+  rmSync(origin, { recursive: true, force: true });
+}
+
+// An unresolvable --base fails with GitCommandError naming that ref even
+// though AKROGON_BASE and origin/HEAD both resolve; no other base is used.
+{
+  const { clone, origin }: { clone: string; origin: string } = repoWithOrigin();
+  const run: GateResult = runGate(clone, { args: ["--base", "no-such-ref"], env: { AKROGON_BASE: "HEAD" } });
+  if (run.exitCode !== 1 || !run.stderr.includes("GitCommandError") || !run.stderr.includes("no-such-ref")) {
+    throw new Error("schema-gate-bad-flag-base: expected GitCommandError naming no-such-ref, got exit " + String(run.exitCode) + " " + run.stderr.slice(0, 300));
+  }
+  process.stdout.write("schema-gate-bad-flag-base-ok" + NL);
+  rmSync(clone, { recursive: true, force: true });
+  rmSync(origin, { recursive: true, force: true });
+}
+
+// Malformed arguments stay a UsageError even when origin/HEAD resolves.
+{
+  const { clone, origin }: { clone: string; origin: string } = repoWithOrigin();
+  const run: GateResult = runGate(clone, { args: ["--bogus"] });
+  if (run.exitCode !== 1) {
+    throw new Error("schema-gate-malformed-args: expected exit 1, got " + String(run.exitCode));
+  }
+  const parsed: GateFailure = JSON.parse(run.stderr) as GateFailure;
+  if (parsed.error !== "UsageError") {
+    throw new Error("schema-gate-malformed-args: expected UsageError, got " + run.stderr.slice(0, 300));
+  }
+  process.stdout.write("schema-gate-malformed-args-ok" + NL);
+  rmSync(clone, { recursive: true, force: true });
+  rmSync(origin, { recursive: true, force: true });
+}
+
+// No base at all (no --base, no AKROGON_BASE, a repo() with no remote so
+// origin/HEAD does not resolve) fails with a UsageError naming all three.
+{
+  const dir: string = repo();
+  const run: GateResult = runGate(dir, { args: [] });
+  if (run.exitCode !== 1) {
+    throw new Error("schema-gate-missing-base: expected exit 1, got " + String(run.exitCode));
+  }
+  const parsed: GateFailure = JSON.parse(run.stderr) as GateFailure;
+  if (parsed.error !== "UsageError") {
+    throw new Error("schema-gate-missing-base: expected UsageError, got " + run.stderr.slice(0, 300));
+  }
+  if (!run.stderr.includes("AKROGON_BASE") || !run.stderr.includes("--base") || !run.stderr.includes("origin/HEAD")) {
+    throw new Error("schema-gate-missing-base: stderr must name --base, AKROGON_BASE and origin/HEAD, got " + run.stderr.slice(0, 300));
+  }
+  process.stdout.write("schema-gate-missing-base-ok" + NL);
+  rmSync(dir, { recursive: true, force: true });
+}
+
+
+// A clean run reports baseline.base_input, base_source, base_ref, head_ref
+// and merge_base in stdout.
+{
+  const dir: string = repo();
+  const report: GateReport = expectClean("schema-gate-baseline-fields", dir, { args: ["--base", "HEAD"] });
+  const expectedHead: string = git(dir, ["rev-parse", "HEAD"]);
+  if (report.baseline === undefined || report.baseline.base_input !== "HEAD" || report.baseline.base_source !== "--base" || report.baseline.base_ref !== expectedHead || report.baseline.head_ref !== expectedHead || report.baseline.merge_base !== expectedHead) {
+    throw new Error("schema-gate-baseline-fields: bad baseline " + JSON.stringify(report.baseline));
+  }
+  rmSync(dir, { recursive: true, force: true });
+}
+
