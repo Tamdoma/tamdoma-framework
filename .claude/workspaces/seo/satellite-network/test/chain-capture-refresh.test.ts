@@ -15,7 +15,10 @@ import {
   type Ctx
 } from './run-fixture-network';
 
-test('recapture checks changed package fonts even when a recording trio exists', async () => {
+// Needs a real blepsis browser like the font-gate boundary cases: skipped
+// under a declared tools-unavailable proof env (criterion 1), never calls a
+// tool shim, and runs live in every other environment.
+test.skipIf(process.env.SATELLITE_TOOLS_UNAVAILABLE === '1')('recapture checks changed package fonts even when a recording trio exists', async () => {
   const project = createTempProjectRoot('chain-capture-refresh-');
   const ctx: Ctx = {
     runRoot: project.root,
