@@ -94,10 +94,14 @@ site reviews through the real verify.
   verify on each.
 - `homepage-chain/recordings/` — written once by the paid capture run;
   `s1-display-copy/`. Do not hand-edit.
-- `homepage-chain/audit-evidence/` — captured once by `bun run
-  chain-evidence:capture` (live lighthouse + blepsis); `v1`/`v2` per-state
-  lighthouse/contrast/exiftool JSON plus the input-bound manifest the
-  recorded replay consumes. Do not hand-edit.
+- `homepage-chain/audit-evidence/` — captured by `bun run
+  chain-evidence:capture` (live lighthouse + blepsis, lighthouse in the
+  playwright-core Chromium); `v1`/`v2` per-pass
+  lighthouse/contrast/exiftool JSON plus the manifest the recorded replay
+  consumes: one entry per site and package state (`site-1`, `site-2`,
+  `site-2-repair`), each with its own inputs, evidence key, passes and
+  `captured_at`; a capture re-records only states whose key moved. Do not
+  hand-edit.
 
 Chain steps (`buildSteps()` order, after `network-rendered-review`; the
 recorded step skips until `recordings/` exists):
