@@ -6,8 +6,10 @@ import * as yaml from 'js-yaml';
 import Ajv2020 from 'ajv/dist/2020';
 import {
   pageBodySha256,
+  parseMarkdownDocument,
   serializeMarkdownDocument,
 } from '../scripts/content-weaver-contract';
+import { isValidChoiceFile, type ChoiceFile } from '../scripts/update-units';
 import { unknownProperNoun } from '../scripts/assemble-page';
 import { networkPoolPaths, skillPoolPaths } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
 import { generatePersona, type Persona } from '../../arch-define-entity/scripts/generate-persona';
@@ -2110,6 +2112,67 @@ describe('content-prune', () => {
     expect(fs.statSync(briefFile).mtimeMs).toBe(briefMtime);
     for (const rel of ['bodies/fresh-post.body.md', 'pages/fresh-post.md', 'evidence/fresh-post.json']) {
       expect(fs.existsSync(path.join(repo.artifact, 'site-1/04-content', rel)), rel + ' removed on rerun').toBe(true);
+    }
+  });
+
+  test('F1: re-plan choice sources and existing-choice validation use surviving pages', async () => {
+    for (const existingChoice of [false, true]) {
+      const repo: RepoFixture = makeRepo();
+      writeConfig(repo, ['site-1']);
+      writeSite(repo, 'site-1', pages(1));
+      writePools(repo);
+      const body: string = 'Intro.\n\nSee [Old Resource](https://old.example/resource) for details.\n';
+      const sourceSlugs: readonly string[] = ['page-01', 'dropped-page'];
+      for (const slug of sourceSlugs) writePage(repo, 'site-1', slug, 'article', body);
+      writeWeaveManifest(repo, 'site-1', [...sourceSlugs]);
+      writeLedger(repo, ['site-1'], [{
+        cycle_id: 'cycle-1',
+        opened_at: '2026-09-02T00:00:00Z',
+        sites: [cycleSite('site-1', [pendingIdea({
+          kind: 'dilutor_refresh',
+          idea_id: 'idea-d1',
+          replace_url: 'https://old.example/resource',
+          candidate_urls: ['https://new.example/a']
+        })])],
+        gate_intent: null
+      }]);
+      const contentDir: string = path.join(repo.artifact, 'site-1/04-content');
+      const choicePath: string = path.join(contentDir, 'update-choices/cycle-1/idea-d1.json');
+      const priorChoice: ChoiceFile = {
+        cycle_id: 'cycle-1',
+        idea_id: 'idea-d1',
+        candidate_urls: ['https://new.example/a'],
+        judged_sources: sourceSlugs.map((slug) => ({
+          slug,
+          body_sha256: pageBodySha256(path.join(contentDir, 'pages', slug + '.md'))
+        })),
+        dilutor_url: 'https://new.example/a',
+        session_id: 'session-1',
+        tool_use_id: 'toolu_1'
+      };
+      if (existingChoice) writeJson(choicePath, priorChoice);
+
+      expectOk(await runPrep(repo));
+      expect(fs.existsSync(path.join(contentDir, 'pages/dropped-page.md'))).toBe(false);
+      expect(fs.existsSync(choicePath), 'a choice bound to a removed source must re-emit').toBe(false);
+      expect(readManifest(repo).units.map((unit) => unit.unit_id)).toEqual(['site-1/dilutor-choice-cycle-1-idea-d1']);
+      const brief: { update: { sources: { slug: string; body_sha256: string }[] } } = JSON.parse(
+        fs.readFileSync(path.join(contentDir, 'briefs/dilutor-choice-cycle-1-idea-d1.json'), 'utf8')
+      ) as { update: { sources: { slug: string; body_sha256: string }[] } };
+      expect(brief.update.sources.map((source) => source.slug)).toEqual(['page-01']);
+      const workerChoice: ChoiceFile = {
+        ...priorChoice,
+        judged_sources: brief.update.sources.map((source) => ({ slug: source.slug, body_sha256: source.body_sha256 }))
+      };
+      expect(isValidChoiceFile(workerChoice, {
+        cycle_id: 'cycle-1',
+        idea_id: 'idea-d1',
+        candidate_urls: priorChoice.candidate_urls,
+        replace_url: 'https://old.example/resource'
+      }, (slug): string | null => {
+        const file: string = path.join(contentDir, 'pages', slug + '.md');
+        return fs.existsSync(file) ? parseMarkdownDocument(fs.readFileSync(file, 'utf8')).body : null;
+      })).toBe(true);
     }
   });
 
