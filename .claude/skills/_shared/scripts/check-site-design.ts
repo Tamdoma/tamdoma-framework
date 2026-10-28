@@ -17,6 +17,7 @@ import {
 import {
   checkPackagePagesRender,
 } from '../../dev-render-satellite/scripts/site-package-render';
+import { CONTACT_FIELD_PROFILES } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 
 const [siteRoot] = process.argv.slice(2);
 if (siteRoot === undefined || siteRoot === '') {
@@ -47,8 +48,17 @@ const pageKind = (page: unknown): string => {
 };
 const kinds = new Set<string>((pages as unknown[]).map(pageKind));
 
+// The contact template is checked against the field profile the site's
+// sitemap contact page drew; an absent or unresolvable profile passes
+// undefined and the validator emits the rule violation.
+const contactPage = (pages as unknown[]).find((page) => pageKind(page) === 'contact') as { contact_pair?: { field_profile?: unknown } } | undefined;
+const profileId = contactPage?.contact_pair?.field_profile;
+const contactProfile = typeof profileId === 'string'
+  ? CONTACT_FIELD_PROFILES.find((entry) => entry.id === profileId)
+  : undefined;
+
 const packageDir = join(siteRoot, SITE_PACKAGE_DIR);
-const violations = validateSitePackage(packageDir, [...kinds]);
+const violations = validateSitePackage(packageDir, [...kinds], contactProfile);
 if (violations.length === 0) {
   // The render rules run beside the validator (renderer-package-cutover
   // criterion 8): a package that cannot emit renderable pages fails the save

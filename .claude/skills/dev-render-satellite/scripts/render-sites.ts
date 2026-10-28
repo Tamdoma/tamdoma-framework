@@ -741,6 +741,10 @@ export async function renderSites(
 			});
 		} catch (error) {
 			if (error instanceof RenderNetworkHalt) throw error;
+			// dev_source is the unwrapped pipeline: the per-site halt (for
+			// example SITE_PACKAGE_INVALID) reaches the caller verbatim instead
+			// of collapsing into NETWORK_BUILD_FAILED.
+			if (devSource && error instanceof SiteRenderHalt) throw error;
 			if (!devSource) {
 				await appendSiteRenderEntry(
 					networkId,
