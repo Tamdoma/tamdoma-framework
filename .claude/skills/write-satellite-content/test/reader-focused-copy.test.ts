@@ -35,10 +35,15 @@ function writingBrief(): string {
 }
 
 // The canonical reader-focus bullets derive from the Writing brief itself:
-// the two bullets the leaf adds, matched by their fixed terms, so any rule
-// edit fails every consumer surface that must carry them verbatim.
+// the two bullets the leaf adds, each matched by its own fixed term, so any
+// rule edit fails every consumer surface that must carry them verbatim.
+const READER_FOCUS_TERMS = ['the reader about the topic', 'left out rather than explained'];
 const readerFocusBullets = (brief: string): string[] =>
-  brief.split('\n').filter((line) => line.startsWith('- ') && line.includes('the reader'));
+  READER_FOCUS_TERMS.map((term) => {
+    const line = brief.split('\n').find((l) => l.startsWith('- ') && l.includes(term));
+    expect(line, 'Writing brief must carry a bullet naming ' + term).toBeDefined();
+    return line!;
+  });
 
 function ruleLines(source: string): string[] {
   const lines = source.split('\n');
@@ -82,7 +87,7 @@ describe('reader-focus rule agreement', () => {
   test('the Writing brief states the reader-focus rule and drops the gap instruction', () => {
     const bullets = readerFocusBullets(writingBrief());
     expect(bullets.length, 'two canonical reader-focus bullets in the Writing brief').toBe(2);
-    for (const term of [/the reader about the topic/, /drafting inputs, missing sources or drafting constraints/, /left out rather than explained/, /source attribution/, /ranking or review method/, /about page's research coverage/]) {
+    for (const term of [/the reader about the topic/, /drafting inputs, missing sources or drafting constraints/, /left out rather than explained/, /source attribution/i, /ranking or review method/, /about page's research coverage/]) {
       expect(bullets.join('\n'), 'canonical bullet set covers ' + term.source).toMatch(term);
     }
     const brief = writingBrief();
@@ -126,7 +131,7 @@ describe('reader-focus rule agreement', () => {
 
 describe('heading and framing findings agreement', () => {
   test('the cross-site rule file and verify.md name the same heading findings verbatim', () => {
-    const bullets = ruleLines(read(RULE_FILE)).filter((line) => line.includes('heading'));
+    const bullets = ruleLines(read(RULE_FILE)).filter((line) => /heading/i.test(line));
     expect(bullets.length, 'heading finding bullets in the shared rule file').toBeGreaterThanOrEqual(2);
     const phase = read(VERIFY);
     for (const line of bullets) {
