@@ -2901,6 +2901,26 @@ describe('draft-handoff-identity', () => {
     }
   });
 
+  test('workspace overlays cannot replace a supplied workspace', () => {
+    try {
+      setBlueprintState(NATIONAL_BLUEPRINT, PREP_PHASE);
+      for (const workspace of ['seo', '']) {
+        expect(() => draftPrep(
+          { project_name: 'klobuk', output_path: 'website/klobuk' },
+          {
+            workspace: 'website',
+            userOverlay: {
+              inputs: { workspace },
+              outputs: { log_path: '.spec/test/logs/path-policy.md' }
+            }
+          }
+        )).toThrow('WORKSPACE_BINDING_CONFLICT');
+      }
+    } finally {
+      restoreWorkspace();
+    }
+  });
+
   test('T5: workspace binding agreement refuses a differing existing value and never synthesizes the key', () => {
     try {
       setBlueprintState(NATIONAL_BLUEPRINT, PREP_PHASE);
