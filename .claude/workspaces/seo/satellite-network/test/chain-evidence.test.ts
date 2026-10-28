@@ -12,7 +12,9 @@ import { CHAIN_NETWORK_ID, CHAIN_SEED } from './run-fixture-network';
 import {
   chainEvidenceInputs,
   evidenceKeyForSite,
+  installedChromium,
   installedLighthouseVersion,
+  planChainCapture,
   type ChainEvidenceContext
 } from './chain-evidence';
 import {
@@ -37,20 +39,22 @@ const writeJson = (path: string, value: unknown): void => {
 };
 const copyTree = (src: string, dst: string): void => cpSync(src, dst, { recursive: true });
 
-interface ManifestStateSite {
+interface ManifestState {
+  site_id: string;
   inputs: Record<string, string>;
   evidence_key: string;
-  reused_from?: string;
-}
-interface ManifestState {
-  sites: Record<string, ManifestStateSite>;
+  captured_at: string;
+  passes: string[];
+  reused_from?: Record<string, string>;
 }
 interface CaptureManifest {
   capture_command: string;
   captured_at: string;
-  versions: { renderer: string; lighthouse: string; blepsis: string };
+  versions: { renderer: string; lighthouse: string; blepsis: string; chromium: string };
   states: Record<string, ManifestState>;
 }
+
+const STATE_NAMES = ['site-1', 'site-2', 'site-2-repair'] as const;
 
 const manifestPath = join(EVIDENCE_DIR, 'manifest.json');
 const loadManifest = (): CaptureManifest => readJson<CaptureManifest>(manifestPath);
@@ -118,52 +122,62 @@ describe('capture manifest', () => {
     expect(manifest.versions.renderer).toBeTruthy();
     expect(manifest.versions.lighthouse).toBe(await installedLighthouseVersion());
     expect(manifest.versions.blepsis).toBeTruthy();
-    for (const stateName of ['v1', 'v2']) {
+    expect(manifest.versions.chromium).toBe((await installedChromium()).revision);
+    expect(Object.keys(manifest.states).sort()).toEqual([...STATE_NAMES].sort());
+    const passByState: Record<string, string[]> = {
+      'site-1': ['v1', 'v2'],
+      'site-2': ['v1'],
+      'site-2-repair': ['v2']
+    };
+    const pinnedMajor = (await installedChromium()).browserVersion.split('.')[0];
+    for (const stateName of STATE_NAMES) {
       const state = manifest.states[stateName];
       expect(state, `manifest.states.${stateName}`).toBeDefined();
-      for (const siteId of SITE_IDS) {
-        const site = state.sites[siteId];
-        expect(site, `${stateName}.${siteId} inputs`).toBeDefined();
-        expect(site.evidence_key).toMatch(/^[a-f0-9]{64}$/);
-        expect(site.inputs['build_input_hashes.persona']).toMatch(/^[a-f0-9]{64}$/);
-        expect(site.inputs['content.chrome_json']).toMatch(/^[a-f0-9]{64}$/);
-        expect(site.inputs['content.bodies']).toMatch(/^[a-f0-9]{64}$/);
-        expect(site.inputs['content.briefs']).toMatch(/^[a-f0-9]{64}$/);
-        expect(site.inputs['content.evidence']).toMatch(/^[a-f0-9]{64}$/);
-        expect(site.inputs['chain.network_config']).toMatch(/^[a-f0-9]{64}$/);
-        expect(site.inputs['chain.ledger_fields']).toMatch(/^[a-f0-9]{64}$/);
-        expect(site.inputs['chain.renderer_upgrade']).toMatch(/^[a-f0-9]{64}$/);
-        expect(site.inputs['chain.frozen_time_iso']).toBe(FROZEN_ISO);
-        expect(site.inputs['versions.renderer_version']).toBe(manifest.versions.renderer);
-        expect(site.inputs['versions.lighthouse_version']).toBe(manifest.versions.lighthouse);
+      expect(state.passes).toEqual(passByState[stateName]);
+      expect(Number.isNaN(Date.parse(state.captured_at))).toBe(false);
+      expect(state.evidence_key).toMatch(/^[a-f0-9]{64}$/);
+      const site = state;
+      expect(site.inputs['build_input_hashes.persona']).toMatch(/^[a-f0-9]{64}$/);
+      expect(site.inputs['content.chrome_json']).toMatch(/^[a-f0-9]{64}$/);
+      expect(site.inputs['content.bodies']).toMatch(/^[a-f0-9]{64}$/);
+      expect(site.inputs['content.briefs']).toMatch(/^[a-f0-9]{64}$/);
+      expect(site.inputs['content.evidence']).toMatch(/^[a-f0-9]{64}$/);
+      expect(site.inputs['chain.network_config']).toMatch(/^[a-f0-9]{64}$/);
+      expect(site.inputs['chain.ledger_fields']).toMatch(/^[a-f0-9]{64}$/);
+      expect(site.inputs['chain.renderer_upgrade']).toMatch(/^[a-f0-9]{64}$/);
+      expect(site.inputs['chain.frozen_time_iso']).toBe(FROZEN_ISO);
+      expect(site.inputs['versions.renderer_version']).toBe(manifest.versions.renderer);
+      expect(site.inputs['versions.lighthouse_version']).toBe(manifest.versions.lighthouse);
+      expect(site.inputs['versions.chromium_revision']).toBe(manifest.versions.chromium);
+      for (const passName of state.passes) {
         for (const file of ['lighthouse.json', 'contrast.json', 'exiftool.json']) {
-          const rel = `audit-evidence/${stateName}/${siteId}/${file}`;
-          const abs = join(EVIDENCE_DIR, stateName, siteId, file);
+          const rel = `audit-evidence/${passName}/${state.site_id}/${file}`;
+          const abs = join(EVIDENCE_DIR, passName, state.site_id, file);
           expect(existsSync(abs), `${rel} committed`).toBe(true);
           expect(gitTracked(`.claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain/${rel}`), `${rel} git-tracked`).toBe(true);
         }
-        const lighthouse = readJson<{ pages: Array<{ path: string; scores: Record<string, number> }> }>(join(EVIDENCE_DIR, stateName, siteId, 'lighthouse.json'));
+        const lighthouse = readJson<{ pages: Array<{ path: string; scores: Record<string, number>; user_agent?: string }> }>(join(EVIDENCE_DIR, passName, state.site_id, 'lighthouse.json'));
         expect(Array.isArray(lighthouse.pages)).toBe(true);
         expect(lighthouse.pages.length).toBeGreaterThan(0);
         for (const page of lighthouse.pages) {
           for (const key of ['performance', 'seo', 'accessibility', 'best_practices']) {
             expect(typeof page.scores[key]).toBe('number');
           }
+          const major = /^HeadlessChrome\/(\d+)\./.exec(page.user_agent ?? '')?.[1];
+          expect(major, `${passName}/${state.site_id} lighthouse user_agent`).toBe(pinnedMajor);
         }
-        const contrast = readJson<{ pages: Array<{ path: string; scheme: string; records: unknown[] }> }>(join(EVIDENCE_DIR, stateName, siteId, 'contrast.json'));
+        const contrast = readJson<{ pages: Array<{ path: string; scheme: string; records: unknown[] }> }>(join(EVIDENCE_DIR, passName, state.site_id, 'contrast.json'));
         expect(Array.isArray(contrast.pages)).toBe(true);
         for (const page of contrast.pages) {
           expect(['light', 'dark']).toContain(page.scheme);
           expect(Array.isArray(page.records)).toBe(true);
         }
-        const exiftool = readJson<unknown>(join(EVIDENCE_DIR, stateName, siteId, 'exiftool.json'));
+        const exiftool = readJson<unknown>(join(EVIDENCE_DIR, passName, state.site_id, 'exiftool.json'));
         expect(Array.isArray(exiftool)).toBe(true);
       }
     }
-    const v2 = manifest.states.v2.sites;
-    expect(v2['site-1'].reused_from).toBe('v1');
-    expect(v2['site-1'].evidence_key).toBe(manifest.states.v1.sites['site-1'].evidence_key);
-    expect(v2['site-2'].evidence_key).not.toBe(manifest.states.v1.sites['site-2'].evidence_key);
+    expect(manifest.states['site-1'].reused_from).toEqual({ v2: 'v1' });
+    expect(manifest.states['site-2-repair'].evidence_key).not.toBe(manifest.states['site-2'].evidence_key);
   });
 
   test('manifest evidence keys recompute from the committed seed and packages', async () => {
@@ -174,12 +188,52 @@ describe('capture manifest', () => {
       const v1Inputs = await chainEvidenceInputs(v1.ctx);
       const v2Inputs = await chainEvidenceInputs(v2.ctx);
       for (const siteId of SITE_IDS) {
-        expect(await evidenceKeyForSite(v1Inputs, siteId)).toBe(manifest.states.v1.sites[siteId].evidence_key);
-        expect(await evidenceKeyForSite(v2Inputs, siteId)).toBe(manifest.states.v2.sites[siteId].evidence_key);
+        expect(v1Inputs[siteId]['versions.chromium_revision']).toBe((await installedChromium()).revision);
       }
+      expect(await evidenceKeyForSite(v1Inputs, 'site-1')).toBe(manifest.states['site-1'].evidence_key);
+      expect(await evidenceKeyForSite(v1Inputs, 'site-2')).toBe(manifest.states['site-2'].evidence_key);
+      expect(await evidenceKeyForSite(v2Inputs, 'site-2')).toBe(manifest.states['site-2-repair'].evidence_key);
     } finally {
       v1.cleanup();
       v2.cleanup();
+    }
+  });
+});
+
+describe('capture plan', () => {
+  const manifestWith = (states: Record<string, { evidence_key: string }>) => ({
+    capture_command: 'bun run chain-evidence:capture',
+    captured_at: '2026-10-28T00:00:00.000Z',
+    versions: { renderer: '1', lighthouse: '1', blepsis: '1', chromium: '1' },
+    states
+  });
+
+  test('only the changed state captures live; a shared input moves every state', async () => {
+    const base = await evidenceCtx({ 'site-1': 'site-1', 'site-2': 'site-2' });
+    try {
+      const baseInputs = await chainEvidenceInputs(base.ctx);
+      const keyByState = {
+        'site-1': await evidenceKeyForSite(baseInputs, 'site-1'),
+        'site-2': await evidenceKeyForSite(baseInputs, 'site-2'),
+        'site-2-repair': await evidenceKeyForSite(baseInputs, 'site-2')
+      };
+      const manifest = manifestWith(Object.fromEntries(STATE_NAMES.map((name) => [name, {
+        evidence_key: keyByState[name], site_id: name, inputs: {}, captured_at: '2026-10-28T00:00:00.000Z', passes: ['v1']
+      }])));
+      const matching = planChainCapture(manifest, keyByState);
+      expect(matching.live).toEqual([]);
+      expect(matching.replay.sort()).toEqual([...STATE_NAMES].sort());
+      const changed = { ...keyByState, 'site-1': 'x'.repeat(64) };
+      const partial = planChainCapture(manifest, changed);
+      expect(partial.live).toEqual(['site-1']);
+      expect(partial.replay.sort()).toEqual(['site-2', 'site-2-repair']);
+      const all = planChainCapture(manifest, Object.fromEntries(STATE_NAMES.map((name) => [name, 'x'.repeat(64)])));
+      expect(all.live.sort()).toEqual([...STATE_NAMES].sort());
+      expect(all.replay).toEqual([]);
+      const absent = planChainCapture(null, keyByState);
+      expect(absent.live.sort()).toEqual([...STATE_NAMES].sort());
+    } finally {
+      base.cleanup();
     }
   });
 });
