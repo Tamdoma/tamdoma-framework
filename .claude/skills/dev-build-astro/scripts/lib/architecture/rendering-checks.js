@@ -203,21 +203,18 @@ function checkContentAreaClasses(projectPath, componentLibraryPath, mockupPath) 
           passed = true;
         }
         if (!passed) {
-          const escapedProseClasses = escapeRegExp(mapProseClasses);
           for (const varName of identifiers) {
-            // Match a quoted class string assigned to the referenced variable.
             const assignPattern = new RegExp(
-              `(?:const|let|var)\\s+${varName}\\s*=\\s*(?:` +
-              `"[^"]*${escapedProseClasses}[^"]*"` +
-              `|` +
-              `'[^']*${escapedProseClasses}[^']*'` +
-              `|` +
-              `\`[^\`]*${escapedProseClasses}[^\`]*\`` +
-              `)`
+              `(?:const|let|var)\\s+${escapeRegExp(varName)}\\s*=\\s*("[^"]*"|'[^']*'|\`[^\`]*\`)`
             );
-            if (assignPattern.test(frontmatter)) {
-              passed = true;
-              break;
+            const assignment = frontmatter.match(assignPattern);
+            if (assignment) {
+              const assignedStrings = [];
+              collectClassValue(assignment[1], assignedStrings, new Set());
+              if (assignedStrings.some(s => s.includes(mapProseClasses))) {
+                passed = true;
+                break;
+              }
             }
           }
         }
@@ -324,8 +321,17 @@ function collectClassValue(raw, strings, identifiers) {
   const tpl = entry.match(/^`([\s\S]*)`$/);
   if (tpl) {
     const body = tpl[1];
-    strings.push(body);
-    for (const im of body.matchAll(/\$\{([a-zA-Z_$][a-zA-Z0-9_$]*)\}/g)) identifiers.add(im[1]);
+    let start = 0;
+    for (let i = 0; i < body.length; i++) {
+      if (body[i] !== '$' || body[i + 1] !== '{') continue;
+      strings.push(body.slice(start, i));
+      const end = matchBrace(body, i + 1);
+      const expression = body.slice(i + 2, end).trim();
+      if (/^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(expression)) identifiers.add(expression);
+      i = end;
+      start = end + 1;
+    }
+    strings.push(body.slice(start));
     return;
   }
   if (/^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(entry)) { identifiers.add(entry); return; }
