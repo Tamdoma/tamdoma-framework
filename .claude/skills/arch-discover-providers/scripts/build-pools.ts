@@ -338,9 +338,13 @@ function expectedFiles(outputDir: string, plans: SitePlan[]): Map<string, Expect
         const path = paths.name_topics.kind === 'network' ? paths.name_topics.name_topics_path : join(poolsDir, 'name-topics.json');
         put(path, need.count, 'name-topics', 'name-topics.json');
       } else if (need.pool === 'qa_questions') {
-        put(paths.qa_questions_path, need.count, 'qa-questions', 'qa-questions.json');
+        const path = paths.qa_questions_path;
+        const current = expected.get(path);
+        expected.set(path, { path, need: (current?.need ?? 0) + need.count, kind: 'qa-questions', label: 'qa-questions.json' });
       } else if (need.pool === 'qa_topics') {
-        put(paths.qa_topics_path, need.count, 'qa-topics', 'qa-topics.json');
+        const path = paths.qa_topics_path;
+        const current = expected.get(path);
+        expected.set(path, { path, need: (current?.need ?? 0) + need.count, kind: 'qa-topics', label: 'qa-topics.json' });
       } else if (need.pool === 'page_records') {
         const path = paths.page_records_path;
         const current = expected.get(path);
@@ -348,7 +352,9 @@ function expectedFiles(outputDir: string, plans: SitePlan[]): Map<string, Expect
       } else if (need.pool === 'neighborhoods') {
         put(paths.neighborhoods_path, need.count, 'neighborhoods', `neighborhoods ${basename(paths.neighborhoods_path, '.json')}`);
       } else {
-        put(paths.qa_geo_scopes_path, need.count, 'qa-geo-scopes', `qa-geo-scopes ${basename(paths.qa_geo_scopes_path, '.json')}`);
+        const path = paths.qa_geo_scopes_path;
+        const current = expected.get(path);
+        expected.set(path, { path, need: (current?.need ?? 0) + need.count, kind: 'qa-geo-scopes', label: `qa-geo-scopes ${basename(path, '.json')}` });
       }
     }
   }
