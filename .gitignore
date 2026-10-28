@@ -42,6 +42,9 @@ issues/worktrees/
 # Generated lifecycle runtime output
 issues/run/
 issues/seeds/
+# Stray path classes that shipped once and must not be staged again
+/*/scratchpad/
+__pycache__/
 .lock
 
 # Generated gate artifacts (regenerated on every gate run)
