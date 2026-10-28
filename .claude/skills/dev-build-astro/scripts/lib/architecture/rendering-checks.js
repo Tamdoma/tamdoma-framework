@@ -15,18 +15,20 @@ function checkNestedParagraphSetHtml(projectPath) {
 
   const astroFiles = walkFiles(componentsDir, '.astro');
   const violations = [];
-  const pattern = /<p\b[^>]*set:html\s*=\s*\{md\(/g;
+  const pattern = /set:html\s*=\s*\{md\(/g;
 
   for (const file of astroFiles) {
     const content = fs.readFileSync(file, 'utf-8');
     let m;
     while ((m = pattern.exec(content))) {
-      const before = content.slice(0, m.index);
+      const tagStart = findEnclosingTagStart(content, m.index);
+      if (tagStart < 0 || !/^<p\b/.test(content.slice(tagStart, m.index))) continue;
+      const before = content.slice(0, tagStart);
       const line = before.split(/\r?\n/).length;
       violations.push({
         file: path.relative(projectPath, file),
         line,
-        match: m[0].slice(0, 40)
+        match: content.slice(tagStart, m.index + m[0].length).slice(0, 40)
       });
     }
     pattern.lastIndex = 0;
