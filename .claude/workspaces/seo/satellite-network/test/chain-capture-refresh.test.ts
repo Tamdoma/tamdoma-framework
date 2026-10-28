@@ -39,7 +39,7 @@ test('recapture checks changed package fonts even when a recording trio exists',
     const files: string[] = ['lighthouse.json', 'contrast.json', 'exiftool.json'];
     const before: Buffer[] = files.map((file: string): Buffer => readFileSync(join(stateDir, 'site-2', file)));
     const config: AuditConfig = JSON.parse(readFileSync(join(ctx.controlRoot, 'satellite-network-config.json'), 'utf8')) as AuditConfig;
-    await expect(collectSiteEvidence(ctx, config, stateDir, 'site-2', false)).rejects.toThrow('CHAIN_FONT_REFUSED');
+    await expect(collectSiteEvidence(ctx, config, stateDir, 'site-2')).rejects.toThrow('CHAIN_FONT_REFUSED');
     for (const [index, file] of files.entries()) {
       expect(readFileSync(join(stateDir, 'site-2', file))).toEqual(before[index]);
     }

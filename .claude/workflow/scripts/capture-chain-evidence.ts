@@ -17,13 +17,10 @@
  * byte-identical copies of v1 (manifest reused_from: 'v1'). manifest.json
  * binds every render input through chainEvidenceInputs + evidenceKeyForSite.
  *
- * Restart boundary: a state whose <state>/<siteId>/ trio is already complete
- * is not recaptured unless --force is passed.
- *
- * Usage: bun run chain-evidence:capture [--force]
+ * Usage: bun run chain-evidence:capture
  */
 
-import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { copyFileSync, cpSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createTempProjectRoot } from '../../hooks/tests/harness/temp-project-root';
@@ -178,18 +175,13 @@ export const assertSiteFonts = async (input: {
   }
 };
 
-const siteEvidenceComplete = (stateDir: string, siteId: string): boolean =>
-  EVIDENCE_FILES.every((file) => existsSync(join(stateDir, siteId, file)));
-
 export const collectSiteEvidence = async (
   ctx: Ctx,
   config: AuditConfig,
   stateDir: string,
-  siteId: string,
-  force: boolean
+  siteId: string
 ): Promise<void> => {
   const siteRoot = join(chainRoot(ctx), siteId);
-  if (!force && siteEvidenceComplete(stateDir, siteId)) return;
   const dist = join(siteRoot, '07-build', 'dist');
   const server = await serveStatic(dist, null);
   try {
@@ -259,7 +251,6 @@ const chromeVersion = async (): Promise<string> => {
 };
 
 const main = async (): Promise<void> => {
-  const force = process.argv.includes('--force');
   const project = createTempProjectRoot('chain-evidence-capture-');
   try {
     const ctx: Ctx = {
@@ -280,7 +271,7 @@ const main = async (): Promise<void> => {
 
     await chainRunBuild(ctx);
     await withChainRunRoot(ctx, async () => {
-      for (const siteId of siteIds) await collectSiteEvidence(ctx, config, v1Dir, siteId, force);
+      for (const siteId of siteIds) await collectSiteEvidence(ctx, config, v1Dir, siteId);
     });
     const v1Sites = await manifestSites(ctx, siteIds);
 
@@ -289,7 +280,7 @@ const main = async (): Promise<void> => {
     cpSync(join(CHAIN_SITE_PACKAGES, 'site-2-repair'), packageDst, { recursive: true });
     await chainRunBuild(ctx);
     await withChainRunRoot(ctx, async () => {
-      await collectSiteEvidence(ctx, config, v2Dir, 'site-2', force);
+      await collectSiteEvidence(ctx, config, v2Dir, 'site-2');
     });
     mkdirSync(join(v2Dir, 'site-1'), { recursive: true });
     for (const file of EVIDENCE_FILES) {
