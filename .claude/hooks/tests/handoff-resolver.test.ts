@@ -2883,6 +2883,9 @@ describe('draft-handoff-identity', () => {
       };
 
       expect(report.draft_handoff.inputs?.workspace, '--workspace must write inputs.workspace').toBe('website');
+      // Provenance: a supplied --workspace reads as a cli-arg-resolved field so
+      // consumers like phase-capture's draft/operator provenance check find it.
+      expect(report.resolved_fields.find((field) => field.key === 'workspace')?.source).toBe('cli_arg');
       const phases = parseBlueprintPhases(NATIONAL_BLUEPRINT);
       expect(phases, 'national-brand-website phases must parse').not.toBeNull();
       const validation = validateHandoffSchema(
