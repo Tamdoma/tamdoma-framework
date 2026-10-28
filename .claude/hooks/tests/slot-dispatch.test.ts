@@ -89,8 +89,8 @@ const mutateHookStateStrict = hookCore.mutateHookStateStrict;
 const DECLARED_OUTPUT_WINDOW_TTL_MS = hookFacade.DECLARED_OUTPUT_WINDOW_TTL_MS;
 const SLOT_SKILL_PATTERN = (hookFacade as unknown as Record<string, unknown>).SLOT_SKILL_PATTERN;
 const isSlotSkillName = (hookFacade as unknown as Record<string, (name: string) => boolean>).isSlotSkillName;
-const claimSlotDispatch = (hookFacade as unknown as Record<string, (input: { session_id: string; slot: string; handoff_path: string; tool_use_id?: string }) => void>).claimSlotDispatch;
-const releaseSlotDispatch = (hookFacade as unknown as Record<string, (sessionId: string, slot: string) => void>).releaseSlotDispatch;
+const claimSlotDispatch = (hookFacade as unknown as Record<string, (input: { session_id: string; slot: string; handoff_path: string; tool_use_id?: string; transcript_path?: string }) => void>).claimSlotDispatch;
+const releaseSlotDispatch = (hookFacade as unknown as Record<string, (sessionId: string, slot: string, toolUseId?: string) => void>).releaseSlotDispatch;
 const resolveDispatchIdentity = (hookFacade as unknown as Record<string, (invokedSkill: string, source: import('../types').ParsedHandoff | string | null) => string>).resolveDispatchIdentity;
 
 function clearStateArtifacts(): void {
@@ -158,6 +158,50 @@ function writeTranscript(sessionId: string, toolUseIds: string[]): string {
   return filePath;
 }
 
+// A host tool_result entry for one tool_use_id. is_error covers a pretool
+// block or a failed call; the claim liveness scan counts either shape.
+function toolResultEntry(toolUseId: string, sessionId: string, isError = false): string {
+  return JSON.stringify({
+    type: 'user',
+    sessionId,
+    version: '2.1.302',
+    message: {
+      role: 'user',
+      content: [{ type: 'tool_result', content: isError ? 'hook blocked the call' : 'ok', is_error: isError, tool_use_id: toolUseId }]
+    }
+  });
+}
+
+function appendToolResult(transcriptPath: string, toolUseId: string, sessionId: string, isError = false): void {
+  fs.appendFileSync(transcriptPath, toolResultEntry(toolUseId, sessionId, isError) + '\n');
+}
+
+function runPosttool(skillName: string, args: string, opts: { session_id?: string; tool_use_id?: string; transcript_path?: string; tool_response?: unknown } = {}): ReturnType<typeof spawnSync> {
+  const stdin: Record<string, unknown> = {
+    tool_name: 'Skill',
+    tool_input: { skill: skillName, args: args }
+  };
+  if (opts.session_id !== undefined) {
+    stdin.session_id = opts.session_id;
+  }
+  if (opts.tool_use_id !== undefined) {
+    stdin.tool_use_id = opts.tool_use_id;
+  }
+  if (opts.transcript_path !== undefined) {
+    stdin.transcript_path = opts.transcript_path;
+  }
+  if (opts.tool_response !== undefined) {
+    stdin.tool_response = opts.tool_response;
+  }
+  return spawnSync('bun', [path.join(SOURCE_ROOT, '.claude', 'hooks', 'posttool', 'posttool-skill.ts')], {
+    cwd: TEMP_ROOT,
+    input: JSON.stringify(stdin),
+    encoding: 'utf8',
+    timeout: 10000,
+    env: { ...process.env, CLAUDE_PROJECT_DIR: TEMP_ROOT, TAMDOMA_TEST_MODE: 'true' }
+  });
+}
+
 function claimViaPretool(sessionId: string, slot: string, worker: string, label: string, toolUseIds: string[]): ReturnType<typeof spawnSync> {
   const p = pathsFor(label);
   writeHandoff(p.handoff, p.log, p.deliverable, label, worker);
@@ -223,11 +267,11 @@ test('identity survives claim release and reclaim', () => {
   clearStateArtifacts();
   const p = pathsFor('unit-3');
   writeHandoff(p.handoff, p.log, p.deliverable, 'unit-3');
-  claimSlotDispatch({ session_id: 'sess-unit-3', slot: SLOT, handoff_path: p.handoff });
-  releaseSlotDispatch('sess-unit-3', SLOT);
+  claimSlotDispatch({ session_id: 'sess-unit-3', slot: SLOT, handoff_path: p.handoff, tool_use_id: 'tu-unit-3' });
+  releaseSlotDispatch('sess-unit-3', SLOT, 'tu-unit-3');
   // The claim record is gone; identity still resolves from the handoff.
   expect(resolveDispatchIdentity(SLOT, p.handoff), 'released still resolves the worker').toBe(WORKER);
-  claimSlotDispatch({ session_id: 'sess-unit-3', slot: SLOT, handoff_path: p.handoff });
+  claimSlotDispatch({ session_id: 'sess-unit-3', slot: SLOT, handoff_path: p.handoff, tool_use_id: 'tu-unit-3b' });
   expect(resolveDispatchIdentity(SLOT, p.handoff), 'reclaim returns worker').toBe(WORKER);
 }, { timeout: 30000 });
 
@@ -339,15 +383,15 @@ test('release after completion and after failure restores session capacity', () 
   clearStateArtifacts();
   const sessionId = 'sess-release';
   for (let i = 1; i <= 5; i++) {
-    claimSlotDispatch({ session_id: sessionId, slot: 'meta-batch-slot-' + i, handoff_path: '/.spec/r' + i + '.json' });
+    claimSlotDispatch({ session_id: sessionId, slot: 'meta-batch-slot-' + i, handoff_path: '/.spec/r' + i + '.json', tool_use_id: 'tu-r' + i });
   }
-  // Completion path: skill-completion releases the slot key.
-  releaseSlotDispatch(sessionId, 'meta-batch-slot-1');
-  claimSlotDispatch({ session_id: sessionId, slot: 'meta-batch-slot-6', handoff_path: '/.spec/r6.json' });
+  // Completion path: skill-completion releases the slot key for its own call.
+  releaseSlotDispatch(sessionId, 'meta-batch-slot-1', 'tu-r1');
+  claimSlotDispatch({ session_id: sessionId, slot: 'meta-batch-slot-6', handoff_path: '/.spec/r6.json', tool_use_id: 'tu-r6' });
   expect(getSlotDispatches()[sessionId + ':meta-batch-slot-6'], 'claim after completion release admitted').not.toBe(undefined);
   // Failure path: pretool-skill catch releases the same key shape.
-  releaseSlotDispatch(sessionId, 'meta-batch-slot-6');
-  claimSlotDispatch({ session_id: sessionId, slot: 'meta-batch-slot-7', handoff_path: '/.spec/r7.json' });
+  releaseSlotDispatch(sessionId, 'meta-batch-slot-6', 'tu-r6');
+  claimSlotDispatch({ session_id: sessionId, slot: 'meta-batch-slot-7', handoff_path: '/.spec/r7.json', tool_use_id: 'tu-r7' });
   expect(getSlotDispatches()[sessionId + ':meta-batch-slot-7'], 'claim after failure release admitted').not.toBe(undefined);
 }, { timeout: 30000 });
 
@@ -686,6 +730,25 @@ test('the log-route gate and the completion check name the same skill for one sl
   expect(result.allowed, 'the edit hook accepts the skill the completer names: ' + (result.message ?? '')).toBe(true);
 }, { timeout: 30000 });
 
+test('a completed older call\'s release never removes a newer claim on the slot', () => {
+  clearStateArtifacts();
+  const fixture = seedResumedDispatch('newer-claim', false);
+  writeFile(path.join(TEMP_ROOT, fixture.logRel), factsLog(WORKER));
+  // The slot was reclaimed by a newer call; the completing record belongs to
+  // the older one. Its release must not take the newer claim with it.
+  claimSlotDispatch({ session_id: 'sess-resumed-newer-claim', slot: SLOT, handoff_path: '/.spec/newer-claim.json', tool_use_id: 'tu-newer-claim' });
+  invalidateCache();
+  const dispatch = (readState().skill_dispatches as Record<string, import('../infrastructure/hook-state-core').SkillDispatch>)[fixture.windowKey];
+  const handoff = parseHandoffFile(fixture.handoffRel)!.handoff;
+  completeDispatchResult(dispatch, {
+    skillName: SLOT,
+    argsPath: fixture.handoffRel,
+    handoff,
+    recheck: true
+  });
+  expect(getSlotDispatches()['sess-resumed-newer-claim:' + SLOT]?.tool_use_id, 'newer claim survives the older completion').toBe('tu-newer-claim');
+}, { timeout: 30000 });
+
 test('resolveDispatchByToolUse resolves only the calling session\'s record', () => {
   clearStateArtifacts();
   const resolver = (hookFacade as unknown as Record<string, (toolUseId: string, sessionId?: string | null) => Record<string, unknown> | null>).resolveDispatchByToolUse;
@@ -697,6 +760,199 @@ test('resolveDispatchByToolUse resolves only the calling session\'s record', () 
   });
   expect(resolver('tu-dup', 'sess-dup-b')?.window_key, 'session-scoped lookup finds the matching record').toBe('b.json');
   expect(resolver('tu-dup', 'sess-dup-c'), 'another session never matches').toBe(null);
+}, { timeout: 30000 });
+
+// ============================================================================
+// Slot claim liveness (slot-claim-liveness leaf): a claim is freed when the
+// Skill call that made it ended — posttool releases its own call's claim
+// first, and an admission colliding with a claim whose tool_use_id already
+// holds a tool_result in this call's transcript replaces it. Claims with no
+// tool_use_id or no tool_result stay held until the TTL.
+// ============================================================================
+
+function spawnSecondDispatch(sessionId: string, transcript: string): ReturnType<typeof spawnSync> {
+  const p = pathsFor('liveness-second');
+  writeHandoff(p.handoff, p.log, p.deliverable, 'liveness-second');
+  removeLog(p.log);
+  return runPretool(SLOT, p.handoff, { session_id: sessionId, tool_use_id: 'tu-live-2', transcript_path: transcript });
+}
+
+test('a claim whose call already has a tool_result is replaced by the next admission', () => {
+  clearStateArtifacts();
+  const sessionId = 'sess-live-result';
+  const p = pathsFor('live-result');
+  writeHandoff(p.handoff, p.log, p.deliverable, 'live-result');
+  removeLog(p.log);
+  const transcript = writeTranscript(sessionId, ['tu-live-1', 'tu-live-2']);
+  const first = runPretool(SLOT, p.handoff, { session_id: sessionId, tool_use_id: 'tu-live-1', transcript_path: transcript });
+  expect(first.status, 'first dispatch admitted: ' + first.stderr).toBe(0);
+  expect(getSlotDispatches()[sessionId + ':' + SLOT].tool_use_id, 'claim held').toBe('tu-live-1');
+
+  // The call ended (success shape); the next admission reclaims the slot.
+  appendToolResult(transcript, 'tu-live-1', sessionId);
+  const second = spawnSecondDispatch(sessionId, transcript);
+  expect(second.status, 're-dispatch over an ended claim admitted: ' + second.stderr).toBe(0);
+  expect(getSlotDispatches()[sessionId + ':' + SLOT].tool_use_id, 'live claim is the second call').toBe('tu-live-2');
+}, { timeout: 60000 });
+
+test('a pretool-blocked call whose error tool_result is stamped frees its claim-only orphan', () => {
+  clearStateArtifacts();
+  const sessionId = 'sess-live-orphan';
+  // The claim with no skill_dispatches record: the shape a pretool block
+  // after claim but before admission leaves, and a pretool timeout orphans.
+  const transcript = writeTranscript(sessionId, ['tu-orphan-1', 'tu-live-2']);
+  claimSlotDispatch({ session_id: sessionId, slot: SLOT, handoff_path: '/.spec/orphan.json', tool_use_id: 'tu-orphan-1' });
+  appendToolResult(transcript, 'tu-orphan-1', sessionId, true);
+
+  const second = spawnSecondDispatch(sessionId, transcript);
+  expect(second.status, 'orphaned ended claim reclaimed: ' + second.stderr).toBe(0);
+  expect(getSlotDispatches()[sessionId + ':' + SLOT].tool_use_id, 'live claim is the new call').toBe('tu-live-2');
+}, { timeout: 60000 });
+
+test('a claim whose call has no tool_result yet still blocks the next admission', () => {
+  clearStateArtifacts();
+  const sessionId = 'sess-live-pending';
+  const transcript = writeTranscript(sessionId, ['tu-pend-1', 'tu-live-2']);
+  claimSlotDispatch({ session_id: sessionId, slot: SLOT, handoff_path: '/.spec/pending.json', tool_use_id: 'tu-pend-1' });
+
+  const second = spawnSecondDispatch(sessionId, transcript);
+  expect(second.status, 'live claim still refuses').toBe(2);
+  expect(getSlotDispatches()[sessionId + ':' + SLOT].tool_use_id, 'original claim untouched').toBe('tu-pend-1');
+}, { timeout: 60000 });
+
+test('claims without tool_use_id or transcript stay held until the TTL', () => {
+  clearStateArtifacts();
+  const sessionId = 'sess-live-held';
+  const transcript = writeTranscript(sessionId, ['tu-live-2']);
+
+  claimSlotDispatch({ session_id: sessionId, slot: SLOT, handoff_path: '/.spec/noid.json' });
+  let second = spawnSecondDispatch(sessionId, transcript);
+  expect(second.status, 'id-less claim held').toBe(2);
+  expect(getSlotDispatches()[sessionId + ':' + SLOT].tool_use_id, 'id-less claim untouched').toBe(undefined);
+
+  clearStateArtifacts();
+  claimSlotDispatch({ session_id: sessionId, slot: SLOT, handoff_path: '/.spec/noresult.json', tool_use_id: 'tu-noresult-1' });
+  second = spawnSecondDispatch(sessionId, transcript);
+  expect(second.status, 'call with no tool_result held').toBe(2);
+  expect(getSlotDispatches()[sessionId + ':' + SLOT].tool_use_id, 'unresulted claim untouched').toBe('tu-noresult-1');
+
+  clearStateArtifacts();
+  claimSlotDispatch({ session_id: sessionId, slot: SLOT, handoff_path: '/.spec/nop.json', tool_use_id: 'tu-nopath-1' });
+  let message = '';
+  try {
+    claimSlotDispatch({ session_id: sessionId, slot: SLOT, handoff_path: '/.spec/nop2.json', tool_use_id: 'tu-nopath-2', transcript_path: path.join(TEMP_ROOT, '.temp', 'transcripts', 'no-such-file.jsonl') });
+  } catch (e) {
+    message = (e as Error).message;
+  }
+  expect(message.includes(SLOT), 'missing transcript resolves nothing, occupied: ' + message).toBe(true);
+  expect(getSlotDispatches()[sessionId + ':' + SLOT].tool_use_id, 'claim survives unreadable transcript').toBe('tu-nopath-1');
+}, { timeout: 120000 });
+
+test('posttool releases the call\'s claim on the inline-deferral path without completing a dispatch', () => {
+  clearStateArtifacts();
+  const sessionId = 'sess-live-defer';
+  claimSlotDispatch({ session_id: sessionId, slot: SLOT, handoff_path: '/.spec/defer.json', tool_use_id: 'tu-defer-1' });
+  // The slot pin is non-null, so a call carrying session, tool_use_id and a
+  // transcript path takes the inline-deferral branch and exits without
+  // reaching completion processing; its claim is already released.
+  const res = runPosttool(SLOT, '/.spec/orchestrator/handoffs/defer.json', {
+    session_id: sessionId,
+    tool_use_id: 'tu-defer-1',
+    transcript_path: path.join(TEMP_ROOT, '.temp', 'transcripts', 'sess-live-defer.jsonl')
+  });
+  expect(res.status, 'posttool exits clean: ' + res.stderr).toBe(0);
+  expect(getSlotDispatches()[sessionId + ':' + SLOT], 'claim released before deferral').toBe(undefined);
+}, { timeout: 60000 });
+
+test('posttool releases the call\'s claim on the forked-receipt path without a dispatch record', () => {
+  clearStateArtifacts();
+  const sessionId = 'sess-live-receipt';
+  claimSlotDispatch({ session_id: sessionId, slot: SLOT, handoff_path: '/.spec/receipt.json', tool_use_id: 'tu-receipt-1' });
+  const res = runPosttool(SLOT, '/.spec/orchestrator/handoffs/receipt.json', {
+    session_id: sessionId,
+    tool_use_id: 'tu-receipt-1',
+    tool_response: { status: 'forked', agentId: 'agent-receipt-1' }
+  });
+  expect(res.status, 'posttool exits clean: ' + res.stderr).toBe(0);
+  expect(getSlotDispatches()[sessionId + ':' + SLOT], 'claim released before receipt binding').toBe(undefined);
+}, { timeout: 60000 });
+
+test('posttool still releases the call\'s claim when the deferral write fails', () => {
+  clearStateArtifacts();
+  const sessionId = 'sess-live-fail';
+  claimSlotDispatch({ session_id: sessionId, slot: SLOT, handoff_path: '/.spec/fail.json', tool_use_id: 'tu-fail-1' });
+  // Corrupt one field the deferral write indexes into; the release mutation
+  // only touches slot_dispatches and rewrites the state untouched, then the
+  // deferral write throws on the string field.
+  mutateHookStateStrict((state: Record<string, unknown>) => {
+    state.pending_inline_completions = 'corrupt';
+  });
+  const res = runPosttool(SLOT, '/.spec/orchestrator/handoffs/fail.json', {
+    session_id: sessionId,
+    tool_use_id: 'tu-fail-1',
+    transcript_path: path.join(TEMP_ROOT, '.temp', 'transcripts', 'sess-live-fail.jsonl')
+  });
+  expect(res.status, 'hook still exits clean: ' + res.stderr).toBe(0);
+  expect(getSlotDispatches()[sessionId + ':' + SLOT], 'claim released before the failing step').toBe(undefined);
+}, { timeout: 60000 });
+
+test('posttool releasing an older call never removes a newer claim on the slot', () => {
+  clearStateArtifacts();
+  const sessionId = 'sess-live-newer';
+  // The newer call claimed the slot after the older call's claim was
+  // reclaimed; the older call's posttool then arrives late.
+  claimSlotDispatch({ session_id: sessionId, slot: SLOT, handoff_path: '/.spec/newer.json', tool_use_id: 'tu-newer-2' });
+  const res = runPosttool(SLOT, '/.spec/orchestrator/handoffs/receipt.json', {
+    session_id: sessionId,
+    tool_use_id: 'tu-older-1',
+    tool_response: { status: 'forked', agentId: 'agent-older-1' }
+  });
+  expect(res.status, 'posttool exits clean: ' + res.stderr).toBe(0);
+  expect(getSlotDispatches()[sessionId + ':' + SLOT]?.tool_use_id, 'newer claim survives the older release').toBe('tu-newer-2');
+}, { timeout: 60000 });
+
+test('releaseSlotDispatch deletes only the claim whose tool_use_id matches the releasing call', () => {
+  clearStateArtifacts();
+  claimSlotDispatch({ session_id: 'sess-rel-id', slot: SLOT, handoff_path: '/.spec/a.json', tool_use_id: 'tu-rel-2' });
+  releaseSlotDispatch('sess-rel-id', SLOT, 'tu-rel-1');
+  expect(getSlotDispatches()['sess-rel-id:' + SLOT]?.tool_use_id, 'mismatched release keeps the claim').toBe('tu-rel-2');
+
+  releaseSlotDispatch('sess-rel-id', SLOT, 'tu-rel-2');
+  expect(getSlotDispatches()['sess-rel-id:' + SLOT], 'matching release deletes').toBe(undefined);
+
+  claimSlotDispatch({ session_id: 'sess-rel-id', slot: SLOT, handoff_path: '/.spec/b.json', tool_use_id: 'tu-rel-3' });
+  releaseSlotDispatch('sess-rel-id', SLOT);
+  expect(getSlotDispatches()['sess-rel-id:' + SLOT]?.tool_use_id, 'id-less release deletes nothing').toBe('tu-rel-3');
+}, { timeout: 30000 });
+
+test('a refused re-dispatch never frees the claim it collided with', () => {
+  clearStateArtifacts();
+  const sessionId = 'sess-live-refused';
+  const transcript = writeTranscript(sessionId, ['tu-keep-1', 'tu-live-2']);
+  claimSlotDispatch({ session_id: sessionId, slot: SLOT, handoff_path: '/.spec/keep.json', tool_use_id: 'tu-keep-1' });
+  const second = spawnSecondDispatch(sessionId, transcript);
+  expect(second.status, 'occupied refusal').toBe(2);
+  expect(getSlotDispatches()[sessionId + ':' + SLOT]?.tool_use_id, 'the refused admission left the live claim held').toBe('tu-keep-1');
+}, { timeout: 60000 });
+
+test('evidence of an ended older call cannot replace a newer claim on the slot', () => {
+  clearStateArtifacts();
+  const sessionId = 'sess-live-replaced';
+  const transcript = writeTranscript(sessionId, ['tu-old-1', 'tu-new-2']);
+  appendToolResult(transcript, 'tu-old-1', sessionId);
+  // The slot was reclaimed between inspection and mutation: the live claim
+  // belongs to a newer call with no result, and only the older call's
+  // tool_result is in the transcript.
+  claimSlotDispatch({ session_id: sessionId, slot: SLOT, handoff_path: '/.spec/newest.json', tool_use_id: 'tu-new-2' });
+
+  let message = '';
+  try {
+    claimSlotDispatch({ session_id: sessionId, slot: SLOT, handoff_path: '/.spec/third.json', tool_use_id: 'tu-third-3', transcript_path: transcript });
+  } catch (e) {
+    message = (e as Error).message;
+  }
+  expect(message.includes(SLOT), 'refused as occupied: ' + message).toBe(true);
+  expect(getSlotDispatches()[sessionId + ':' + SLOT]?.tool_use_id, 'newer claim survives the stale evidence').toBe('tu-new-2');
 }, { timeout: 30000 });
 
 afterAll(() => {
