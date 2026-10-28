@@ -306,6 +306,35 @@ function findOrphaned(baseFiles: Set<string>, currentFiles: Set<string>): string
   return [...baseFiles].filter((file) => !currentFiles.has(file)).sort();
 }
 
+function listTrackedFiles(root: string): string[] {
+  const listed = spawnSync('git', ['ls-files'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  if (listed.status !== 0) {
+    throw new Error(`git ls-files failed: ${listed.stderr}`);
+  }
+  return listed.stdout.split('\n').filter((line) => line !== '');
+}
+
+// Test files tracked in the worktree, absent at the base and reached by no
+// framework:verify step — the never-wired class issue #447 shipped. A null
+// base means AKROGON_BASE was unset: a plain run stays a no-op, the guard
+// only binds where akrogon pins a merge base.
+function unwiredNewTests(
+  candidates: string[],
+  base: TreeAccess | null,
+  coverage: Map<string, string[]>,
+  allowedOrphans: Set<string>,
+): string[] {
+  if (base === null) return [];
+  return candidates
+    .filter((entry) =>
+      (entry.startsWith('.claude/') || entry.startsWith('integrations/'))
+      && isTestFileName(entry)
+      && !base.isFile(entry)
+      && !coverage.has(entry)
+      && !allowedOrphans.has(entry))
+    .sort();
+}
+
 describe('verify-aliases', () => {
 
 const current = manifestAt('worktree');
@@ -359,6 +388,13 @@ test('framework:verify closure preserves fast steps, base verify files and base 
   ]);
   const orphaned = findOrphaned(new Set([...baseCoverage.keys()].filter((file) => tree.isFile(file) && !allowedOrphans.has(file))), new Set(currentCoverage.keys()));
 
+  const unwired = unwiredNewTests(
+    listTrackedFiles(sourceRoot),
+    process.env.AKROGON_BASE === undefined ? null : baseTree(sourceRoot, akrogonBase),
+    currentCoverage,
+    allowedOrphans,
+  );
+
   const fileCoveredScripts = new Set<string>();
   for (const scripts of baseCoverage.values()) {
     for (const name of scripts) fileCoveredScripts.add(name);
@@ -376,9 +412,9 @@ test('framework:verify closure preserves fast steps, base verify files and base 
   }
 
   expect(
-    { missingCheap, orphaned, missingNames },
-    'fast steps, base verify test files and base verify script names missing from framework:verify'
-  ).toEqual({ missingCheap: [], orphaned: [], missingNames: [] });
+    { missingCheap, orphaned, missingNames, unwired },
+    'fast steps, base verify test files, base verify script names and new unwired test files in framework:verify'
+  ).toEqual({ missingCheap: [], orphaned: [], missingNames: [], unwired: [] });
 });
 
 test('no test file sits under two core scripts', () => {
@@ -403,6 +439,43 @@ test('hooks:selftest leaves the spine file to its cheap alias via --path-ignore-
     .toEqual([spineFile]);
   expect(expandScriptFiles(current.scripts, 'hooks:selftest', tree), 'hooks:selftest expanded files')
     .not.toContain(spineFile);
+});
+
+test('a tracked test file new since the base and run by no verify step is named unless listed', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'verify-aliases-unwired-'));
+  cleanupPaths.push(root);
+  const git = (args: string[]): SpawnSyncReturns<string> =>
+    spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+  for (const entry of [
+    '.claude/x/old.test.ts',
+    '.claude/x/listed.spec.ts',
+    'integrations/new.test.ts',
+    'packages/out.test.ts',
+    'docs/notes.test.ts',
+  ]) {
+    fs.mkdirSync(path.dirname(path.join(root, entry)), { recursive: true });
+    fs.writeFileSync(path.join(root, entry), 'x', 'utf8');
+  }
+  git(['init', '-q', '-b', 'main']);
+  git(['add', '.claude/x/old.test.ts', 'docs/notes.test.ts', 'packages/out.test.ts']);
+  expect(git(['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'base']).status, 'base commit').toBe(0);  fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({
+    scripts: { 'framework:verify': 'bun run --sequential --no-exit-on-error lane', 'lane': 'bun test ./packages/out.test.ts' },
+  }), 'utf8');
+  expect(git(['add', '.claude/x/listed.spec.ts', 'integrations/new.test.ts']).status, 'tracked new test files').toBe(0);
+  // New but never added is untracked and stays invisible to the guard.
+  fs.writeFileSync(path.join(root, '.claude/x/untracked.test.ts'), 'x', 'utf8');
+
+  const base = baseTree(root, 'HEAD');
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')) as PackageManifest;
+  const coverage = coreCoverage(manifest, 'framework:verify', worktreeTree(root));
+  const candidates = listTrackedFiles(root);
+  expect(candidates, 'untracked file invisible to git ls-files').not.toContain('.claude/x/untracked.test.ts');
+
+  expect(unwiredNewTests(candidates, base, coverage, new Set<string>()))
+    .toEqual(['.claude/x/listed.spec.ts', 'integrations/new.test.ts']);
+  expect(unwiredNewTests(candidates, base, coverage, new Set(['.claude/x/listed.spec.ts'])))
+    .toEqual(['integrations/new.test.ts']);
+  expect(unwiredNewTests(candidates, null, coverage, new Set<string>()), 'no base: no-op').toEqual([]);
 });
 
 test('alias conflict detector names the twice-reached script and both referrers', () => {
