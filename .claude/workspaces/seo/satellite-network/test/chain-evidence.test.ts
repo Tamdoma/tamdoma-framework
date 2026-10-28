@@ -163,7 +163,7 @@ describe('capture manifest', () => {
           for (const key of ['performance', 'seo', 'accessibility', 'best_practices']) {
             expect(typeof page.scores[key]).toBe('number');
           }
-          const major = /^HeadlessChrome\/(\d+)\./.exec(page.user_agent ?? '')?.[1];
+          const major = /HeadlessChrome\/(\d+)\./.exec(page.user_agent ?? '')?.[1];
           expect(major, `${passName}/${state.site_id} lighthouse user_agent`).toBe(pinnedMajor);
         }
         const contrast = readJson<{ pages: Array<{ path: string; scheme: string; records: unknown[] }> }>(join(EVIDENCE_DIR, passName, state.site_id, 'contrast.json'));

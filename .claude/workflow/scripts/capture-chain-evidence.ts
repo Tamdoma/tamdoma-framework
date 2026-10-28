@@ -223,7 +223,7 @@ export const assertLighthouseChromium = (
 ): void => {
   const expected = browserVersion.split('.')[0];
   for (const page of recorded.pages) {
-    const major = /^HeadlessChrome\/(\d+)\./.exec(page.user_agent ?? '')?.[1];
+    const major = /HeadlessChrome\/(\d+)\./.exec(page.user_agent ?? '')?.[1];
     if (major !== expected) {
       throw new Error(`CHAIN_CHROMIUM_MISMATCH: ${page.path} lighthouse ran ${page.user_agent ?? 'an unknown browser'} but playwright-core pins Chromium ${browserVersion}`);
     }
