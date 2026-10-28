@@ -197,7 +197,7 @@ export const execPoolBuild = async (ctx: RunCtx): Promise<string> => {
   const observations = join(FIXTURE_ROOT, '00-network', 'pool-observations.json');
   const invoke = async (argv: string[], out: string[]): Promise<{ code: number; stderr: string }> => {
     const errs: string[] = [];
-    const code = await mod.main(argv, (chunk) => out.push(chunk), (chunk) => errs.push(chunk));
+    const code = await mod.main(argv, (chunk: string) => out.push(chunk), (chunk: string) => errs.push(chunk));
     return { code, stderr: errs.join('').trim() };
   };
   const wrote: string[] = [];
@@ -240,9 +240,9 @@ export const execDilutorFit = async (ctx: RunCtx): Promise<string> => {
   const { boundFitInput, writeJsonFile } = await import(join(REPO, '.claude', 'skills', 'arch-discover-providers', 'scripts', 'dilutor-fit.ts'));
   const { buildEligibilityFile } = await import(join(REPO, '.claude', 'skills', 'arch-plan-satellite-network', 'scripts', 'dilutor-contract.ts'));
   const bound = await boundFitInput(join(ctx.controlRoot, 'satellite-network-config.json'), net00, join(ctx.controlRoot, 'ledger.json'));
-  const eligible = bound.input.citations.map((citation) => citation.url);
+  const eligible = bound.input.citations.map((citation: { url: string }) => citation.url);
   const file = buildEligibilityFile(
-    { pages: bound.input.pages.map((page) => ({ site_id: page.site_id, slug: page.slug, eligible })) },
+    { pages: bound.input.pages.map((page: { site_id: string; slug: string }) => ({ site_id: page.site_id, slug: page.slug, eligible })) },
     bound.input, FROZEN, bound.networkId
   );
   writeJsonFile(eligibilityPath, file);
@@ -478,8 +478,8 @@ export const execRenderedReview = async (ctx: RunCtx): Promise<string> => {
   const manifestHash = (siteId: string) => sha256(readFileSync(manifests[siteId]));
   const sitemapKinds: Record<string, string[]> = {};
   for (const [index, s] of SITES.entries()) {
-    const pages = await capture.readSitemap(roots[index], s.site_id);
-    sitemapKinds[s.site_id] = [...new Set(pages.map((page) => page.page_kind))];
+    const pages = await capture.readSitemap(roots[index], s.site_id) as Array<{ page_kind: string }>;
+    sitemapKinds[s.site_id] = [...new Set(pages.map((page: { page_kind: string }) => page.page_kind))];
   }
   for (const s of SITES) {
     await ledgerMod.appendPhaseLog(NETWORK_ID, {
@@ -923,9 +923,9 @@ export const replayChainReviewLeg = async (
     review.capture_manifest_hash = manifestHashBySite.get(siteId) as string;
     const captured = new Set(
       (readJson<{ pages: Array<{ url_path: string; captures: Array<{ width: number; state: string }> }> }>(join(chainRoot(ctx), siteId, '08-review', 'capture', 'manifest.json'))
-        .pages ?? []).flatMap((page) => page.captures.map((entry) => page.url_path + '|' + entry.width + '|' + entry.state))
+        .pages ?? []).flatMap((page) => page.captures.map((entry: { width: number; state: string }) => page.url_path + '|' + entry.width + '|' + entry.state))
     );
-    const judged = new Set(review.p1.map((entry) => entry.url_path + '|' + entry.width + '|' + entry.state));
+    const judged = new Set(review.p1.map((entry: { url_path: string; width: number; state: string }) => entry.url_path + '|' + entry.width + '|' + entry.state));
     for (const tuple of [...captured].filter((tuple) => !judged.has(tuple))) {
       const [urlPath, width, state] = tuple.split('|');
       review.p1.push({ url_path: urlPath, width: Number.parseInt(width, 10) as 360 | 390 | 1024 | 1440, state: state as import('../../../../skills/_shared/libraries/satellite-site-capture').CaptureState, result: 'pass', evidence: [] });
@@ -1244,7 +1244,7 @@ export async function executeSteps(stepList: FixtureStep[], ctx: Ctx, afterStep?
 // ---------- network trap ----------
 
 export const trap = () => {
-  const err = (label: string) => () => { throw new Error('NETWORK_TRAP: outbound call blocked inside fixture runner (' + label + ')'); };
+  const err = (label: string) => (): never => { throw new Error('NETWORK_TRAP: outbound call blocked inside fixture runner (' + label + ')'); };
   // dilutor-liveness: the per-site audit probes dilutor URLs over direct HTTP;
   // fixture configs rebase the probe origin onto loopback, which stays allowed
   // while every non-loopback call is still blocked.
@@ -1256,24 +1256,24 @@ export const trap = () => {
       return false;
     }
   };
-  const originals = {
+  const originals: { fetch: typeof fetch; httpRequest?: unknown; httpsRequest?: unknown } = {
     fetch: globalThis.fetch
   };
-  (globalThis as any).fetch = ((input: RequestInfo | URL, init?: RequestInit) =>
-    loopback(input) ? originals.fetch.call(globalThis, input, init) : err('fetch')(input, init)) as typeof fetch;
+  (globalThis as any).fetch = ((input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) =>
+    loopback(input) ? originals.fetch.call(globalThis, input, init) : err('fetch')()) as typeof fetch;
   try {
-    const http = require('node:http');
-    const https = require('node:https');
-    originals['http.request'] = http.request;
-    originals['https.request'] = https.request;
-    http.request = err('http.request');
-    https.request = err('https.request');
-    http.get = err('http.get');
-    https.get = err('https.get');
+    const http = require('node:http') as typeof import('node:http');
+    const https = require('node:https') as typeof import('node:https');
+    originals.httpRequest = http.request;
+    originals.httpsRequest = https.request;
+    http.request = err('http.request') as unknown as typeof http.request;
+    https.request = err('https.request') as unknown as typeof https.request;
+    http.get = err('http.get') as unknown as typeof http.get;
+    https.get = err('https.get') as unknown as typeof https.get;
     return () => {
       (globalThis as any).fetch = originals.fetch;
-      http.request = originals['http.request'];
-      https.request = originals['https.request'];
+      http.request = originals.httpRequest as typeof http.request;
+      https.request = originals.httpsRequest as typeof https.request;
     };
   } catch {
     return () => { (globalThis as any).fetch = originals.fetch; };
@@ -1351,7 +1351,7 @@ const runOnce = async (ctx: RunCtx): Promise<StepRow[]> => {
         '# Fixture State',
         ''
       ].join('\n'));
-      sessionLease.withLeaseLock(null, () => hooks.withProgression((state, snapshot, content) => {
+      sessionLease.withLeaseLock(null, () => hooks.withProgression((state: unknown, snapshot: unknown, content: string) => {
         const resolution = phaseActor.parseEffectivePhases(snapshot);
         if (resolution.status !== 'resolved') {
           throw new Error('GATE_ADVANCE_REFUSED: effective phases ' + resolution.status);
@@ -1360,7 +1360,7 @@ const runOnce = async (ctx: RunCtx): Promise<StepRow[]> => {
         if (advancement.status !== 'advanced' || advancement.write === undefined) {
           throw new Error('GATE_ADVANCE_REFUSED: ' + advancement.status + ' from network-review-verify');
         }
-        const enteredIndex = resolution.phases.findIndex((phase) => phase.name === advancement.to);
+        const enteredIndex = resolution.phases.findIndex((phase: { name: string }) => phase.name === advancement.to);
         const armed = hooks.armManualCheckpointGate(state, resolution.blueprint, resolution.phases, enteredIndex, advancement.enteredAt);
         if (armed === null) {
           throw new Error('GATE_NOT_ARMED: entered index ' + enteredIndex + ' (' + advancement.to + ') is not the manual checkpoint');
