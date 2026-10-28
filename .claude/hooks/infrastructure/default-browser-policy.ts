@@ -66,11 +66,15 @@ const ALLOWLIST_PATHS = [
   // a chrome binary path and headless flags the connector op surface does not
   // expose a lighthouse op for.
   '.claude/skills/dev-build-astro/scripts/verify-lighthouse-floor.js',
+  // Documented exception: the chain capture needs native rendered-font glyph
+  // evidence that the connector does not expose; blepsis still owns navigation.
+  '.claude/workflow/scripts/capture-chain-evidence.ts',
 ];
 
 const SANCTIONED_EXCEPTIONS = new Map<string, string>([
   ['.claude/skills/dev-build-astro/scripts/verify-first-paint.js', '.claude/docs/browser-default.md#documented-exceptions'],
   ['.claude/skills/dev-build-astro/scripts/verify-lighthouse-floor.js', '.claude/docs/browser-default.md#documented-exceptions'],
+  ['.claude/workflow/scripts/capture-chain-evidence.ts', '.claude/docs/browser-default.md#chain-evidence-capture-font-gate'],
 ]);
 const ALLOWLIST_PREFIXES = [
   '.claude/hooks/tests/fixtures/',
