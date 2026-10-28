@@ -1,0 +1,11 @@
+{
+  "sections": {
+  "intro": {
+    "sectionId": "intro",
+    "parseStatus": "structured",
+    "component": "comp-section-content",
+    "heading": "Dvojnica: muhara",
+    "body": "Essential: $9/mo covers the basics for Harrison homes."
+  }
+}
+}

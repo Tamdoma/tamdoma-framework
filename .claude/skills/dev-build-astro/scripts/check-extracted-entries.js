@@ -66,7 +66,7 @@ const fs = require('fs');
 const path = require('path');
 const yaml = require('js-yaml');
 const { normalizeContentAuthority, consumerId } = require('./lib/composition/content-authority.js');
-const { buildInventory, checkBinding, isLandingCopyMarkdown } = require('../../design-create-compositions/scripts/lib/candidate-binding.js');
+const { buildInventory, checkBinding, isLandingCopyMarkdown, EXTERNAL_SCHEME } = require('../../design-create-compositions/scripts/lib/candidate-binding.js');
 const { componentPropsFor } = require('../../_shared/libraries/component-loader/index.js');
 const { FIELD_ROLES_BY_ROLE, declaredSectionRoles } = require('./lib/composition/section-contract.js');
 const { parseLogFacts } = require('../../../hooks/infrastructure/log-facts.ts');
@@ -82,9 +82,6 @@ const SECTION_START = new RegExp(MARKERS.pattern_regex);
 const SECTION_END = /^<!-- \/section -->$/;
 const MD_INLINE = /!\[([^\]]*)\]\(([^)]+)\)|\[([^\]]*)\]\(([^)]+)\)/g;
 const STRUCTURAL_SKIP = new Set(['sectionId', 'parseStatus', 'component']);
-// A scheme URI is a single token: prose like 'Essential: $9/mo' carries a
-// colon after a word but is never a scheme (URIs hold no raw spaces).
-const EXTERNAL_SCHEME_RE = /^[a-z][a-z0-9+.-]*:\S/i;
 const PLACEHOLDER_TOKENS = new Set([
   'todo', 'tbd', 'xxx', 'placeholder', 'lorem', 'lorem-ipsum', 'changeme',
   'change-me', 'your-link-here', 'link-here', 'insert-link-here',
@@ -603,7 +600,7 @@ function leafTargetVerdict(value, routes) {
   if (text === '#' || PLACEHOLDER_TOKENS.has(bare.toLowerCase())) return 'placeholder';
   const hostMatch = bare.toLowerCase().match(/^(?:[a-z][a-z0-9+.-]*:\/\/)?([^/:?#\s]+)/);
   if (hostMatch && PLACEHOLDER_HOSTS.has(hostMatch[1].replace(/^www\./, ''))) return 'placeholder';
-  if (EXTERNAL_SCHEME_RE.test(text)) return 'bad';
+  if (EXTERNAL_SCHEME.test(text)) return 'bad';
   const hash = text.indexOf('#');
   const base = hash === -1 ? text : text.slice(0, hash);
   if (base.length > 0) {
@@ -639,7 +636,7 @@ function checkLeafTargets(entry, roles, routes, assetRoot, report, cons) {
     }
     if (role === 'link' || TARGET_LEAF.test(leaf) || ACTION_LEAF.test(leaf) ||
         (roles.get(vocabPath) !== 'copy' && (/^[/.#]/.test(value.trim()) ||
-          EXTERNAL_SCHEME_RE.test(value.trim()) ||
+          EXTERNAL_SCHEME.test(value.trim()) ||
           /\.(png|jpe?g|gif|webp|avif|svg|mp4|webm|mov|pdf|ico)$/i.test(value.trim())))) {
       const verdict = leafTargetVerdict(value, routes);
       if (verdict === 'placeholder') report(cons, 'placeholder-target', leafPath + '=' + value);
