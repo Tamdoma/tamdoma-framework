@@ -843,6 +843,40 @@ test('reviewed brand-assets assignment resolves through the brand lane and pins 
   }
 });
 
+test('reviewed WebP assignment joins the brand lane without publishing unreferenced files', async () => {
+  const root = tmp();
+  try {
+    const shot: Buffer = await sharp(await solidPng(120, 60, 30, 60, 120)).webp().toBuffer();
+    const spec: string = makeSpecRoot(root, { brand: {
+      'screenshots/06-nalazi.webp': shot,
+      'screenshots/unreferenced.svg': '<svg xmlns="http://www.w3.org/2000/svg"/>',
+    } });
+    const verbatim: string = '/' + BRAND_DIR + '/screenshots/06-nalazi.webp';
+    const comps: string = path.join(spec, '.spec/workspaces/ws/deliverables/design/compositions');
+    writeJson(comps, 'custom/shot.json', {
+      $schema: 'composition-v1',
+      slug: 'shot',
+      sections: [{ order: 1, component: 'comp-shot', images: [{ slot: 'screenshot', media_path: verbatim }] }],
+    });
+    const manifest = assignImageSlots({ compositions_dir: comps, pool_map_path: path.join(spec, PHOTO_MAP) });
+    expect(manifest.slots[0].assigned).toEqual({
+      source_identity: verbatim, derivative_hash: sha256(shot), pool_revision: 'reviewed',
+    });
+    const proj: string = makeProject(root);
+    const input = { projectPath: proj, specRoot: spec, compositionsDir: comps };
+    const map: SiteMediaMap = await computeMediaMap(input);
+    expect(map.entries[verbatim].url).toBe('/media/brand/06-nalazi.webp');
+    expect(map.entries[verbatim].url).toBe(map.entries[BRAND_DIR + '/screenshots/06-nalazi.webp'].url);
+    expect(map.files).toHaveLength(1);
+    writeJson(proj, 'public/site-media-map.json', map);
+    const published = await publishMedia(input);
+    expect(published.copied).toEqual(['media/brand/06-nalazi.webp']);
+    expect(fs.readFileSync(path.join(proj, 'public/media/brand/06-nalazi.webp'))).toEqual(shot);
+  } finally {
+    cleanup(root);
+  }
+});
+
 // reviewed-brand-publish leaf, criterion 3: a reviewed assignment outside
 // both the bundle and the brand-assets folder still fails by name, whether
 // the missing file sits under a media path or under a brand prefix that
