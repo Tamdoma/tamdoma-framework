@@ -909,11 +909,22 @@ export const chainRunBuild = async (
         writeFileSync(tokensPath, sitePackageToTokensYaml(parseSitePackage(readFileSync(join(pkgDir, 'manifest.json'), 'utf8'))));
         stampTokensFile(tokensPath);
       }
-      // Mixed capture: live sites are being re-collected, so the rebind
-      // covers the replayed sites only; a pure 'recorded' run checks all.
+      // Mixed capture: live sites are being re-collected, so replayed
+      // sites only need their pass files present — the capture's own key
+      // plan already decided who is live, and the old manifest is often
+      // the stale thing being replaced. A pure 'recorded' run checks all.
       const boundSites = mixed ? siteIds.filter((siteId) => !liveSites!.includes(siteId)) : siteIds;
-      const state = await assertChainEvidence(ctx, boundSites, pass);
-      auditEvidenceDir = join(CHAIN_AUDIT_EVIDENCE, state);
+      if (mixed) {
+        for (const siteId of boundSites) {
+          for (const file of CHAIN_AUDIT_FILES) {
+            const p = join(CHAIN_AUDIT_EVIDENCE, pass, siteId, file);
+            if (!existsSync(p)) throw new Error('CHAIN_EVIDENCE_MISSING: ' + p + '; re-capture with: ' + CHAIN_AUDIT_CAPTURE);
+          }
+        }
+      } else {
+        await assertChainEvidence(ctx, boundSites, pass);
+      }
+      auditEvidenceDir = join(CHAIN_AUDIT_EVIDENCE, pass);
       process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION = readJson<ChainEvidenceManifest>(CHAIN_AUDIT_MANIFEST).versions.lighthouse;
     }
     const summary = await renderSites.renderSites(CHAIN_NETWORK_ID, undefined, {

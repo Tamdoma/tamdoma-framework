@@ -360,14 +360,12 @@ const main = async (): Promise<void> => {
       return;
     }
 
-    const siteLive = (siteId: string): boolean =>
-      (siteId === 'site-2' ? ['site-2', 'site-2-repair'] : ['site-1']).some((state) => plan.live.includes(state));
     const stateForPass = (siteId: string, pass: 'v1' | 'v2'): string =>
       siteId === 'site-1' ? 'site-1' : pass === 'v1' ? 'site-2' : 'site-2-repair';
     const capturedAt: Record<string, string> = {};
     const passRuns: Array<{ pass: 'v1' | 'v2'; liveSites: string[] }> = [];
-    const v1Live = siteIds.filter((siteId) => siteLive(siteId) && (siteId === 'site-1' || plan.live.includes('site-2')));
-    passRuns.push({ pass: 'v1', liveSites: v1Live });
+    const v1Live = siteIds.filter((siteId) => plan.live.includes(siteId === 'site-1' ? 'site-1' : 'site-2'));
+    if (v1Live.length > 0) passRuns.push({ pass: 'v1', liveSites: v1Live });
     if (plan.live.includes('site-2-repair')) passRuns.push({ pass: 'v2', liveSites: ['site-2'] });
     for (const { pass, liveSites } of passRuns) {
       if (pass === 'v2') {
