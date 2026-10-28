@@ -176,6 +176,9 @@ function extractLayoutMarkup(staticDir: string | null): { head: string; body: st
       const region = root.querySelector(selector);
       if (region === null) return tags;
       for (const el of region.querySelectorAll("script,noscript")) {
+        // application/ld+json blocks are captured per route into the layout's
+        // route map; they are not common analytics markup.
+        if (el.getAttribute("type") === "application/ld+json") continue;
         const html = el.outerHTML;
         tags.set(html.replace(/\s+/g, " "), html);
       }
@@ -214,24 +217,35 @@ function extractHtmlLang(layoutSource: string): string | null {
   return lang.length === 0 ? null : lang;
 }
 
-function findJsonLdGraph(projectDir: string): string | null {
-  const roots = [path.join(projectDir, "dist"), path.join(projectDir, "dist-static"), path.join(projectDir, "src")];
-  for (const root of roots) {
-    for (const file of listFilesRecursive(root)) {
-      if (!file.endsWith(".html") && !file.endsWith(".astro")) continue;
-      const source = readFileSync(file, "utf8");
-      const match = /<script\b[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script\s*>/.exec(source);
-      if (match !== null && match[1] !== undefined) {
-        try {
-          JSON.parse(match[1]);
-          return match[1].trim();
-        } catch {
-          continue;
-        }
-      }
+/**
+ * Per-route JSON-LD captured from the approved static build: every built
+ * page's script[type="application/ld+json"] innerHTML (verbatim, in document
+ * order) keyed by route — index.html becomes "/", about.html becomes
+ * "/about", and a directory index collapses to its parent. On a key
+ * collision the first file in sorted order wins, and a file with no blocks
+ * contributes nothing. The layout substitutes the serialized object literal
+ * and serves each route's blocks only for a captured key; src-only blocks
+ * are never scanned.
+ */
+function jsonLdRouteMap(staticDir: string | null): string {
+  const claimed = new Set<string>();
+  const entries: string[] = [];
+  if (staticDir !== null) {
+    for (const file of listFilesRecursive(staticDir)) {
+      if (!file.endsWith(".html")) continue;
+      const rel = path.relative(staticDir, file).split(path.sep).join("/");
+      const route = ("/" + rel.slice(0, -".html".length)).replace(/\/index$/, "") || "/";
+      if (claimed.has(route)) continue;
+      claimed.add(route);
+      const blocks = parse(readFileSync(file, "utf8"))
+        .querySelectorAll("script")
+        .filter((el) => el.getAttribute("type") === "application/ld+json")
+        .map((el) => el.innerHTML.trim());
+      if (blocks.length === 0) continue;
+      entries.push(jsStringLiteral(route) + ": [" + blocks.map(jsStringLiteral).join(", ") + "]");
     }
   }
-  return null;
+  return entries.length === 0 ? "{}" : "{ " + entries.join(", ") + " }";
 }
 
 async function main(): Promise<void> {
@@ -361,9 +375,9 @@ async function main(): Promise<void> {
   const staticOrigin = readBuildOrigin(staticDir);
   const markup = extractLayoutMarkup(staticDir);
 
-  const graph = findJsonLdGraph(projectDir);
+  const jsonLdByRoute = jsonLdRouteMap(staticDir);
   const layout = kit("pattern-emdash-layout.astro")
-    .replace('"[JSON_LD_GRAPH]"', graph ?? "null")
+    .replace('"[JSON_LD_BY_ROUTE]"', jsonLdByRoute)
     .replace('"[ANALYTICS_HEAD]"', jsStringLiteral(markup.head))
     .replace('"[ANALYTICS_BODY]"', jsStringLiteral(markup.body))
     .replace('"[ANALYTICS_BANNER]"', jsStringLiteral(markup.banner))
