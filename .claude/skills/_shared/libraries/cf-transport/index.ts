@@ -26,10 +26,19 @@ export class CfTransportError extends Error {
   }
 }
 
+export type CfResultInfo = {
+  page?: number;
+  per_page?: number;
+  count?: number;
+  total_count?: number;
+  total_pages?: number;
+};
+
 export type CfEnvelope<T> = {
   success: boolean;
   result: T;
   errors?: Array<{ code: number; message: string }>;
+  result_info?: CfResultInfo;
 };
 
 export type CfRequestInput<T> = {
@@ -77,7 +86,7 @@ export const requestCf = async <T>({
   sleep = defaultSleep,
 }: CfRequestInput<T>): Promise<CfEnvelope<T>> => {
   registerSecret(auth.apiToken);
-  if (dryRun) return { success: true, result: dryRunResult };
+  if (dryRun) return { success: true, result: dryRunResult, result_info: { page: 1, total_pages: 1 } };
 
   let lastBody = "";
   for (let attempt = 0; attempt <= retries; attempt += 1) {

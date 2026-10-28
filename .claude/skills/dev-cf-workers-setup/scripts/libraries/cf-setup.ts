@@ -33,16 +33,32 @@ export const createCfSetupClient = (apiToken: string, dryRun: boolean): CfSetupC
     return response.result;
   },
   async listZones(accountId: string): Promise<Array<{ id: string; name: string }>> {
-    const response = await mapTransport("connectors/cf-zone-list", async () =>
-      await requestCf<Array<{ id: string; name: string }>>({
-        auth: { apiToken, baseUrl: rootBaseUrl },
-        path: `/zones?account.id=${encodeURIComponent(accountId)}`,
-        init: { method: "GET" },
-        operation: "connectors/cf-zone-list",
-        dryRun,
-        dryRunResult: [{ id: "dry-run-zone", name: "smoke.example.test" }],
-      }));
-    return response.result;
+    const zones: Array<{ id: string; name: string }> = [];
+    for (let page = 1; ; page += 1) {
+      const operation = `connectors/cf-zone-list?page=${page}`;
+      const totalPages = await mapTransport(operation, async () => {
+        const response = await requestCf<Array<{ id: string; name: string }>>({
+          auth: { apiToken, baseUrl: rootBaseUrl },
+          path: `/zones?account.id=${encodeURIComponent(accountId)}&per_page=50&page=${page}`,
+          init: { method: "GET" },
+          operation,
+          dryRun,
+          dryRunResult: [{ id: "dry-run-zone", name: "smoke.example.test" }],
+        });
+        const resultInfo = response.result_info;
+        const total = resultInfo?.total_pages;
+        if (total === undefined || !Number.isInteger(total) || total <= 0) {
+          throw new CfTransportError(
+            "api_error",
+            JSON.stringify({ page, result_info: resultInfo ?? null }),
+            operation,
+          );
+        }
+        zones.push(...response.result);
+        return total;
+      });
+      if (page >= totalPages) return zones;
+    }
   },
   async listWorkerScripts(accountId: string): Promise<Array<{ id: string; tag: string }>> {
     const response = await mapTransport("connectors/cf-workers-scripts", async () =>

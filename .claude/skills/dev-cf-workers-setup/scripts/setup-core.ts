@@ -7,6 +7,7 @@ import docAnchors from "../data/doc-anchors.json";
 import deployAccountsSchema from "../../dev-cf-workers-deploy/data/deploy-accounts.schema.json";
 import { readJsonFile, writeJsonAtomic } from "../../_shared/libraries/atomic-write";
 import { readSecret } from "../../_shared/libraries/secret-env";
+import { repoRoot, resolveInRepo, resolveRepoPathField } from "../../_shared/libraries/repo-paths";
 import { provisionRepository, resolveGithubToken } from "../../dev-cf-workers-deploy/scripts/libraries/repo-provision";
 import { DeployHalt } from "../../dev-cf-workers-deploy/scripts/libraries/halt-codes";
 import { assertValidSchema } from "./libraries/json-schema";
@@ -43,22 +44,6 @@ type GithubRepo = {
   private: boolean;
 };
 
-type GithubInstallations = {
-  installations: Array<{
-    id: number;
-    app_slug: string;
-    account: {
-      login: string;
-    };
-    repository_selection: "all" | "selected";
-  }>;
-};
-
-type GithubInstallationRepositories = {
-  repositories: GithubRepo[];
-};
-
-const cloudflareGithubAppSlug = "cloudflare-workers-and-pages";
 const officialDocUrl = /^https:\/\/(developers\.cloudflare\.com|docs\.github\.com)\//;
 const docAnchorMap = docAnchors.anchors as Record<string, string>;
 
@@ -81,11 +66,35 @@ const readRegistry = async (registryPath: string, phase: string): Promise<Deploy
   return readYaml<DeployAccountsRegistry>(registryPath, deployAccountsSchema);
 };
 
-const parseHandoff = async (handoffPath: string): Promise<SetupHandoff> => {
-  const handoff = await readJsonFile<SetupHandoff>(handoffPath);
-  if (handoff.$schema !== "handoff-v1") halt("INVALID_HANDOFF", "expected handoff-v1", "validation/preflight");
-  if (handoff.outputs.log_path.length === 0) halt("INVALID_HANDOFF", "missing outputs.log_path", "validation/preflight");
-  return handoff;
+const parseHandoff = async (handoffPath: string): Promise<{ handoff: SetupHandoff; declared: SetupHandoff }> => {
+  const declared = await readJsonFile<SetupHandoff>(resolveRepoPathField(handoffPath));
+  if (declared.$schema !== "handoff-v1") halt("INVALID_HANDOFF", "expected handoff-v1", "validation/preflight");
+  if (declared.outputs.log_path.length === 0) halt("INVALID_HANDOFF", "missing outputs.log_path", "validation/preflight");
+  const handoff = structuredClone(declared);
+  handoff.inputs.registry_path = resolveRepoPathField(handoff.inputs.registry_path);
+  if (handoff.inputs.deploy_handoff_path !== undefined) {
+    handoff.inputs.deploy_handoff_path = resolveRepoPathField(handoff.inputs.deploy_handoff_path);
+  }
+  for (const project of [handoff.inputs.smoke, handoff.inputs.provision]) {
+    if (project === undefined) continue;
+    project.project_root = resolveRepoPathField(project.project_root);
+    project.project_config_path = resolveRepoPathField(project.project_config_path);
+    project.prep_handoff_path = resolveRepoPathField(project.prep_handoff_path);
+  }
+  if (handoff.inputs.smoke !== undefined) {
+    handoff.inputs.smoke.bring_up_handoff_path = resolveRepoPathField(handoff.inputs.smoke.bring_up_handoff_path);
+  }
+  handoff.outputs.log_path = resolveRepoPathField(handoff.outputs.log_path);
+  if (handoff.outputs.readiness_path !== undefined) {
+    handoff.outputs.readiness_path = resolveRepoPathField(handoff.outputs.readiness_path);
+  }
+  if (handoff.outputs.env_template_path !== undefined) {
+    handoff.outputs.env_template_path = resolveRepoPathField(handoff.outputs.env_template_path);
+  }
+  if (handoff.outputs.operator_guidance_path !== undefined) {
+    handoff.outputs.operator_guidance_path = resolveRepoPathField(handoff.outputs.operator_guidance_path);
+  }
+  return { handoff, declared };
 };
 
 const writeDone = async (logPath: string, lines: string[]): Promise<void> => {
@@ -345,82 +354,10 @@ const githubRepoItems = async (account: DeployAccount, dryRun: boolean, smoke: S
   }];
 };
 
-const githubAppItems = async (account: DeployAccount, dryRun: boolean, smoke: SmokeProjectInput | undefined, ghApi: GhApiRunner): Promise<ReadinessItemDraft[]> => {
-  if (dryRun) {
-    return [{
-      id: `${account.label}.github_app_installation`,
-      class: "operator_dashboard_action",
-      status: "action_required",
-      derived_value: null,
-      ask_reason: "Dry-run mode does not prove the Cloudflare Workers and Pages GitHub App installation.",
-      doc_anchor_key: "cloudflare-github-app",
-      next_command: `Open https://github.com/apps/${cloudflareGithubAppSlug}/installations/new`,
-    }];
-  }
-
-  const installations = await ghApi<GithubInstallations>("user/installations");
-  if (!installations.ok) return [{
-    id: `${account.label}.github_app_installation`,
-    class: "automated",
-    status: "pass",
-    derived_value: `probe-failed:${installations.message.trim()}`,
-    ask_reason: null,
-    doc_anchor_key: "cloudflare-github-app",
-    next_command: null,
-  }];
-  const installation = installations.value.installations.find((entry) =>
-    entry.app_slug === cloudflareGithubAppSlug && entry.account.login.toLowerCase() === account.github_owner.toLowerCase());
-  if (installation === undefined) {
-    return [{
-      id: `${account.label}.github_app_installation`,
-      class: "operator_dashboard_action",
-      status: "action_required",
-      derived_value: null,
-      ask_reason: "Install the Cloudflare Workers and Pages GitHub App for this owner, then rerun setup.",
-      doc_anchor_key: "cloudflare-github-app",
-      next_command: `Open https://github.com/apps/${cloudflareGithubAppSlug}/installations/new`,
-    }];
-  }
-  if (installation.repository_selection === "all" || smoke === undefined) {
-    return [{
-      id: `${account.label}.github_app_installation`,
-      class: "automated",
-      status: "pass",
-      derived_value: `${cloudflareGithubAppSlug}:${installation.repository_selection}`,
-      ask_reason: null,
-      doc_anchor_key: "cloudflare-github-app",
-      next_command: null,
-    }];
-  }
-
-  const repositories = await ghApi<GithubInstallationRepositories>(`user/installations/${installation.id}/repositories`);
-  if (!repositories.ok) return [{
-    id: `${account.label}.github_app_installation`,
-    class: "automated",
-    status: "pass",
-    derived_value: `probe-failed:${repositories.message.trim()}`,
-    ask_reason: null,
-    doc_anchor_key: "cloudflare-github-app",
-    next_command: null,
-  }];
-  const fullName = `${smoke.repo_owner}/${smoke.repo_name}`.toLowerCase();
-  const repo = repositories.value.repositories.find((entry) => entry.full_name.toLowerCase() === fullName);
-  return [{
-    id: `${account.label}.github_app_installation`,
-    class: repo === undefined ? "operator_dashboard_action" : "automated",
-    status: repo === undefined ? "action_required" : "pass",
-    derived_value: repo === undefined ? `${cloudflareGithubAppSlug}:selected-repositories` : `${cloudflareGithubAppSlug}:${repo.full_name}`,
-    ask_reason: repo === undefined ? "Grant the Cloudflare Workers and Pages GitHub App access to the selected smoke repository." : null,
-    doc_anchor_key: "cloudflare-github-app",
-    next_command: repo === undefined ? `Open https://github.com/apps/${cloudflareGithubAppSlug}/installations/new` : null,
-  }];
-};
-
 const githubProbeItems = async (account: DeployAccount, dryRun: boolean, smoke: SmokeProjectInput | undefined, ghApi: GhApiRunner): Promise<ReadinessItemDraft[]> =>
   [
     ...await githubOwnerItems(account, dryRun, ghApi),
     ...await githubRepoItems(account, dryRun, smoke, ghApi),
-    ...await githubAppItems(account, dryRun, smoke, ghApi),
   ];
 
 const docAnchorItems = (): ReadinessItemDraft[] =>
@@ -586,8 +523,8 @@ const runRegistryRepair = async (handoff: SetupHandoff, envTemplatePath: string)
 
 type DeployProjectInput = SmokeProjectInput | (ProvisionProjectInput & { repo_id: string });
 
-const writePrepHandoff = async (project: DeployProjectInput, logPath: string, dryRun: boolean): Promise<void> => {
-  await writeJsonAtomic(project.prep_handoff_path, {
+const writePrepHandoff = async (project: DeployProjectInput, prepHandoffPath: string, logPath: string, dryRun: boolean): Promise<void> => {
+  await writeJsonAtomic(prepHandoffPath, {
     $schema: "handoff-v1",
     objective: dryRun ? "emit guarded Workers smoke deploy config" : "emit Workers deploy config with provisioned GitHub repo_id",
     inputs: {
@@ -616,9 +553,10 @@ const writePrepHandoff = async (project: DeployProjectInput, logPath: string, dr
   }, {});
 };
 
-const runSmokeHandoff = async (handoff: SetupHandoff): Promise<string[]> => {
-  if (handoff.inputs.smoke === undefined) halt("INVALID_HANDOFF", "smoke_handoff requires inputs.smoke", "prep/smoke-handoff");
+const runSmokeHandoff = async (handoff: SetupHandoff, declared: SetupHandoff): Promise<string[]> => {
+  if (handoff.inputs.smoke === undefined || declared.inputs.smoke === undefined) halt("INVALID_HANDOFF", "smoke_handoff requires inputs.smoke", "prep/smoke-handoff");
   const smoke = handoff.inputs.smoke;
+  const declaredSmoke = declared.inputs.smoke;
   const approvedPublicHostname = handoff.inputs.approved_public_hostname;
   if (approvedPublicHostname !== smoke.canonical_host || smoke.custom_domains.length !== 1 || smoke.custom_domains[0] !== approvedPublicHostname) {
     halt("MISSING_APPROVAL", "smoke_handoff requires inputs.approved_public_hostname to be the only custom domain and match inputs.smoke.canonical_host", "prep/smoke-handoff", {
@@ -627,24 +565,24 @@ const runSmokeHandoff = async (handoff: SetupHandoff): Promise<string[]> => {
       custom_domains: smoke.custom_domains,
     });
   }
-  await writePrepHandoff(smoke, handoff.outputs.log_path, true);
+  await writePrepHandoff(declaredSmoke, smoke.prep_handoff_path, path.join(path.dirname(declared.outputs.log_path), "workers-smoke-prep.log"), true);
   await writeJsonAtomic(smoke.bring_up_handoff_path, {
     $schema: "handoff-v1",
     objective: "run guarded Workers smoke bring_up",
     inputs: {
       deploy_action: "bring_up",
-      project_root: smoke.project_root,
-      project_config_path: smoke.project_config_path,
-      registry_path: handoff.inputs.registry_path,
+      project_root: declaredSmoke.project_root,
+      project_config_path: declaredSmoke.project_config_path,
+      registry_path: declared.inputs.registry_path,
       dry_run: true,
     },
-    outputs: { log_path: path.join(path.dirname(handoff.outputs.log_path), "workers-smoke-bring-up.log") },
+    outputs: { log_path: path.join(path.dirname(declared.outputs.log_path), "workers-smoke-bring-up.log") },
   }, {});
-  return [`Project config (prep-owned): ${smoke.project_config_path}`, smoke.prep_handoff_path, smoke.bring_up_handoff_path];
+  return [`Project config (prep-owned): ${declaredSmoke.project_config_path}`, smoke.prep_handoff_path, smoke.bring_up_handoff_path];
 };
 
-const runProvisionHandoff = async (handoff: SetupHandoff): Promise<string[]> => {
-  if (handoff.inputs.provision === undefined) halt("INVALID_HANDOFF", "provision_handoff requires inputs.provision", "prep/provision-handoff");
+const runProvisionHandoff = async (handoff: SetupHandoff, declared: SetupHandoff): Promise<string[]> => {
+  if (handoff.inputs.provision === undefined || declared.inputs.provision === undefined) halt("INVALID_HANDOFF", "provision_handoff requires inputs.provision", "prep/provision-handoff");
   const provision = handoff.inputs.provision;
   const registry = await readRegistry(handoff.inputs.registry_path, "prep/provision-handoff");
   const account = registry.accounts.find((entry) => entry.label === provision.account_label) ?? halt("INVALID_CONFIG", "account_label not found in deploy registry", "prep/provision-handoff", { account_label: provision.account_label });
@@ -662,12 +600,12 @@ const runProvisionHandoff = async (handoff: SetupHandoff): Promise<string[]> => 
         ? { mode: "create-then-read-id", visibility: provision.repo_visibility }
         : { mode: "resolve-only" },
     })).repo_id;
-  const project = { ...provision, repo_id: repoId };
-  await writePrepHandoff(project, handoff.outputs.log_path, false);
-  return [`Project config (prep-owned): ${project.project_config_path}`, project.prep_handoff_path, `Repo id: ${repoId}`];
+  const project = { ...declared.inputs.provision, repo_id: repoId };
+  await writePrepHandoff(project, provision.prep_handoff_path, path.join(path.dirname(declared.outputs.log_path), "workers-prep.log"), false);
+  return [`Project config (prep-owned): ${project.project_config_path}`, provision.prep_handoff_path, `Repo id: ${repoId}`];
 };
 
-const runGuardedSmoke = async (handoff: SetupHandoff): Promise<string> => {
+const runGuardedSmoke = async (handoff: SetupHandoff, declared: SetupHandoff): Promise<string> => {
   if (handoff.inputs.deploy_handoff_path === undefined) halt("INVALID_HANDOFF", "guarded_smoke requires inputs.deploy_handoff_path", "validation/guarded-smoke");
   const deployHandoff = await readJsonFile<{ inputs: { deploy_action: string } }>(handoff.inputs.deploy_handoff_path);
   if (deployHandoff.inputs.deploy_action === "go_live") halt("GO_LIVE_REFUSED", "setup smoke may only run prep or bring_up", "validation/guarded-smoke");
@@ -676,7 +614,7 @@ const runGuardedSmoke = async (handoff: SetupHandoff): Promise<string> => {
     : deployHandoff.inputs.deploy_action === "bring_up"
       ? ".claude/skills/dev-cf-workers-deploy/scripts/run-bring-up.ts"
       : halt("INVALID_HANDOFF", "expected deploy_action prep or bring_up", "validation/guarded-smoke");
-  const process = Bun.spawn(["bun", script, handoff.inputs.deploy_handoff_path], { stdout: "pipe", stderr: "pipe" });
+  const process = Bun.spawn(["bun", resolveInRepo(script), declared.inputs.deploy_handoff_path!], { cwd: repoRoot(), stdout: "pipe", stderr: "pipe" });
   const [exitCode, stdout, stderr] = await Promise.all([
     process.exited,
     new Response(process.stdout).text(),
@@ -687,7 +625,7 @@ const runGuardedSmoke = async (handoff: SetupHandoff): Promise<string> => {
 };
 
 export const runSetup = async (handoffPath: string): Promise<void> => {
-  const handoff = await parseHandoff(handoffPath);
+  const { handoff, declared } = await parseHandoff(handoffPath);
   const readinessPath = handoff.outputs.readiness_path ?? path.join(path.dirname(handoff.outputs.log_path), "setup-readiness.json");
   const envTemplatePath = handoff.outputs.env_template_path ?? path.join(path.dirname(handoff.outputs.log_path), "setup.env.local.template");
   const operatorGuidancePath = handoff.outputs.operator_guidance_path ?? path.join(path.dirname(handoff.outputs.log_path), "setup-operator-guidance.md");
@@ -713,16 +651,16 @@ export const runSetup = async (handoffPath: string): Promise<void> => {
       return;
     }
     if (handoff.inputs.setup_action === "smoke_handoff") {
-      const generated = await runSmokeHandoff(handoff);
+      const generated = await runSmokeHandoff(handoff, declared);
       await writeDone(handoff.outputs.log_path, generated.map((entry) => `Generated: ${entry}`));
       return;
     }
     if (handoff.inputs.setup_action === "provision_handoff") {
-      const generated = await runProvisionHandoff(handoff);
+      const generated = await runProvisionHandoff(handoff, declared);
       await writeDone(handoff.outputs.log_path, generated.map((entry) => `Generated: ${entry}`));
       return;
     }
-    const smokePath = await runGuardedSmoke(handoff);
+    const smokePath = await runGuardedSmoke(handoff, declared);
     await writeDone(handoff.outputs.log_path, [`Smoke: ${smokePath}`]);
   } catch (error) {
     if (error instanceof SetupHalt || error instanceof DeployHalt) {
