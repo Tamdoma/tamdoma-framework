@@ -56,6 +56,8 @@ This field is resolver-owned. Do not put `operator_invariant_refs` in `user_over
 | 7 | Ambiguous | `ambiguous_fields` plus `orchestrator_next_steps`. |
 | 8 | Missing | `missing_fields` plus producer/user next steps. |
 
+`[project]` and `[project_slug]` interpolate only from a real project source: `--project`, the blueprint's `project_binding`, or the existing handoff's `inputs.project_name`. With none, the placeholder stays literal and the input reports `ambiguous_fields` with reason `unresolved_project_placeholder`. A supplied `--workspace` writes `inputs.workspace`; a differing existing value is refused (`WORKSPACE_BINDING_CONFLICT`), and no `--workspace` writes nothing. |
+
 ## User Overlay
 
 Allowed top-level keys:

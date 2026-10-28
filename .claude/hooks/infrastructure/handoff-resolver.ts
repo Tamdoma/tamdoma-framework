@@ -256,20 +256,24 @@ function expandWildcardCandidate(candidate: string): string[] {
 }
 
 export function interpolatePattern(pattern: string, input: ResolverInput): string {
-  const project = input.project || input.scope || input.blueprint || 'project';
-  const projectSlug = input.boundProject ?? project.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const project = input.project;
+  const projectSlug = input.boundProject ?? project?.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const workspace = input.workspace || 'global';
   const clientSlug = typeof input.clientSlug === 'string' && input.clientSlug.trim() !== '' ? input.clientSlug : '[client_slug]';
-  return pattern
+  const interpolated = pattern
     .replace(/\[workspace\]/g, workspace)
-    .replace(/\[project_slug\]/g, projectSlug)
-    .replace(/\[project\]/g, project)
     .replace(/\[skill\]/g, input.skillName)
     .replace(/\[client_slug\]/g, clientSlug);
+  return project === undefined
+    ? interpolated
+    : interpolated
+      .replace(/\[project_slug\]/g, projectSlug as string)
+      .replace(/\[project\]/g, project);
 }
 
 const STRATEGY_PATH_KEYS: ReadonlySet<string> = new Set(['strategy_output_path', 'strategy_path']);
 const STRATEGY_PLACEHOLDER_RE = /\[.+?\]|<.+?>/;
+const UNRESOLVED_PROJECT_RE = /\[project(_slug)?\]/;
 
 function strategyClientCandidate(value: unknown): string | undefined {
   return typeof value === 'string' && value.trim() !== '' ? value : undefined;
@@ -747,12 +751,19 @@ function createDraftHandoff(
       typeof value === 'string' && !STRATEGY_PATH_KEYS.has(key) ? interpolatePattern(value, input) : value
     ])
   );
+  const mergedInputs = { ...phaseInputs, ...(existing.inputs || {}) };
+  if (input.workspace !== undefined) {
+    if (hasValue(mergedInputs.workspace) && mergedInputs.workspace !== input.workspace) {
+      throw new Error(`WORKSPACE_BINDING_CONFLICT: input "workspace" value ${JSON.stringify(mergedInputs.workspace)} does not match supplied workspace ${JSON.stringify(input.workspace)}`);
+    }
+    mergedInputs.workspace = input.workspace;
+  }
   const draftHandoff: HandoffObject = {
     $schema: 'handoff-v1',
     id: existing.id || randomUUID(),
     mode: input.mode,
     skill: input.skillName,
-    inputs: { ...phaseInputs, ...(existing.inputs || {}) },
+    inputs: mergedInputs,
     outputs: existing.outputs ? { ...existing.outputs } : undefined
   };
   applyDraftBlueprintIdentity(draftHandoff, input, blueprintContext);
@@ -1011,6 +1022,48 @@ function resolveDependencyEntry(entry: ManifestEntry, context: DraftResolutionCo
   });
 }
 
+function reportUnresolvedProjectInput(context: DraftResolutionContext, key: string, value: string, source: ResolverSource, verificationRequired: boolean): void {
+  const placeholder = value.match(UNRESOLVED_PROJECT_RE)![0];
+  context.ambiguousFields.push(makeField(key, 'AMBIGUOUS', source, verificationRequired, {
+    reason: 'unresolved_project_placeholder',
+    value,
+    candidates: [placeholder]
+  }));
+  addNextStep(context.nextSteps, {
+    type: 'ask_user',
+    field: key,
+    message: `Input ${key} still contains ${placeholder}: supply the project through --project, a blueprint project binding, or the existing handoff inputs.project_name`
+  });
+}
+
+function applyUnresolvedProjectReporting(context: DraftResolutionContext): void {
+  const demotedKeys = new Set<string>();
+  for (const field of context.resolvedFields) {
+    if (typeof field.value === 'string' && UNRESOLVED_PROJECT_RE.test(field.value)) {
+      demotedKeys.add(field.key);
+      reportUnresolvedProjectInput(context, field.key, field.value, field.source, field.verification_required);
+    }
+  }
+  for (const [key, value] of Object.entries(context.draftHandoff.inputs || {})) {
+    if (!demotedKeys.has(key) && typeof value === 'string' && UNRESOLVED_PROJECT_RE.test(value)) {
+      demotedKeys.add(key);
+      const entry = context.manifestEntriesByKey.get(key);
+      reportUnresolvedProjectInput(context, key, value, 'skill_manifest', entry !== undefined && requiresVerification(entry));
+    }
+  }
+  if (demotedKeys.size > 0) {
+    context.resolvedFields = context.resolvedFields.filter((field) => !demotedKeys.has(field.key));
+    for (const key of demotedKeys) {
+      if (context.draftHandoff.inputs) {
+        delete context.draftHandoff.inputs[key];
+      }
+    }
+    context.verificationActions = context.verificationActions.filter(
+      (action) => !(demotedKeys.has(action.key) && UNRESOLVED_PROJECT_RE.test(action.target))
+    );
+  }
+}
+
 function resolveRequiredEntries(entries: ManifestEntry[], context: DraftResolutionContext): void {
   for (const entry of entries) {
     if (context.handledInputKeys.has(entry.key)) {
@@ -1076,7 +1129,12 @@ export function draft(input: ResolverInput): ResolverReport {
       }
     }
   }
-  const projectInput = bound === undefined ? resolvedInput : { ...resolvedInput, project: bound, boundProject: bound };
+  const existingProjectName = typeof resolvedInput.existingHandoff?.inputs?.project_name === 'string'
+    && resolvedInput.existingHandoff.inputs.project_name.trim() !== ''
+    ? resolvedInput.existingHandoff.inputs.project_name
+    : undefined;
+  const effectiveProject = bound ?? resolvedInput.project ?? existingProjectName;
+  const projectInput = { ...resolvedInput, project: effectiveProject, boundProject: bound ?? resolvedInput.boundProject };
   const draftHandoff = createDraftHandoff(projectInput, blueprintContext);
   const parsedPhase = blueprintContext?.phases.find((phase) => phase.name === projectInput.phase);
   const { route: draftRoute } = resolveRouteEntries(
@@ -1125,6 +1183,7 @@ export function draft(input: ResolverInput): ResolverReport {
 
   applyRemainingOverlayInputs(context);
   applyStrategyPathBinding(context);
+  applyUnresolvedProjectReporting(context);
   const outputError = outputOverlayError(draftHandoff.outputs);
   if (outputError) {
     throw new Error(outputError);
