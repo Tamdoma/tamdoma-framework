@@ -287,6 +287,10 @@ function formSignatures(root: HTMLElement): string[] {
 function scriptSources(root: HTMLElement): string[] {
   const out: string[] = [];
   for (const node of root.querySelectorAll("script")) {
+    const nodeType = attr(node, "type");
+    // application/ld+json is data, not behavior: the json-ld aspect compares
+    // it for content, and its head position can differ without a defect.
+    if (nodeType !== null && nodeType.toLowerCase() === "application/ld+json") continue;
     const src = attr(node, "src");
     if (src !== null) {
       out.push("src:" + src);
