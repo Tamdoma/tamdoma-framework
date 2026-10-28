@@ -175,7 +175,19 @@ export async function buildNetworkInputs(net: RunNet): Promise<void> {
     'Begonia', 'Calluna', 'Delphin', 'Eschscholzia', 'Felicia', 'Gaura', 'Heliotrope', 'Isotoma',
     'Jasione', 'Knautia', 'Linaria', 'Malva', 'Nigella', 'Omphalodes', 'Penstemon', 'Reseda',
     'Scopolia', 'Trifolium', 'Ursinia', 'Verbascum', 'Wahlenberg', 'Xerochrysum', 'Yucca-G', 'Zauschneria',
-    'Alyssum-B', 'Baptisia', 'Campanula', 'Draba', 'Erigeron', 'Filipendula', 'Geum', 'Hosta'
+    'Alyssum-B', 'Baptisia', 'Campanula', 'Draba', 'Erigeron', 'Filipendula', 'Geum', 'Hosta',
+    // The QA clone round needs 6 topic words plus one per cloned question (78) beyond the record rounds.
+    'Impatiens', 'Jacaranda', 'Keckiella', 'Lambsquarters', 'Monardella', 'Nolina', 'Oxalis', 'Palafox',
+    'Quamoclit', 'Ratibida', 'Senna', 'Tithonia', 'Uvularia', 'Viguiera', 'Wyethia', 'Xysmalobium',
+    'Yulania', 'Zexmenia', 'Abronia', 'Bahia', 'Calochortus', 'Dimorphotheca', 'Eriogonum', 'Frasera',
+    'Grindelia', 'Hymenoxys', 'Ipomopsis', 'Kallstroemia', 'Lesquerella', 'Machaeranthera', 'Nama', 'Nyctaginia',
+    'Oenothera', 'Phemeranthus', 'Quincula', 'Ratany', 'Stanleya', 'Talinum', 'Uropappus', 'Venidium',
+    'Whitlavia', 'Xeranthemum', 'Yabea', 'Zeltnera', 'Ayenia', 'Brickellia', 'Cucurbita', 'Datura',
+    'Epilobium', 'Froelichia', 'Guardiola', 'Heuchera', 'Isocoma', 'Jatropha', 'Krameria', 'Lygodesmia',
+    'Mirabilis', 'Notholaena', 'Opuntia', 'Proboscidea', 'Quercus', 'Rhus', 'Simmondsia', 'Tidestromia',
+    'Ungnadia', 'Vauquelinia', 'Wislizenia', 'Ximenesia', 'Yermo', 'Zizia', 'Acourtia', 'Berlandiera',
+    'Chaenactis', 'Dichelostemma', 'Encelia', 'Ferocactus', 'Gutierrezia', 'Hesperaloe', 'Isomeris', 'Janusia',
+    'Koeleria', 'Lycium', 'Mentzelia', 'Nicotiana', 'Oxytheca'
   ];
   const baseRecords = [...(fixtureObs.page_records as Record<string, unknown>[])];
   const records = fixtureObs.page_records as Record<string, unknown>[];
@@ -192,6 +204,29 @@ export async function buildNetworkInputs(net: RunNet): Promise<void> {
         title: word + ' ' + String(record.title),
         slug: word.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + String(record.slug),
         group: group + ' ' + groupWord.get(group)
+      });
+    }
+  }
+  // The QA pools are sized for one site but two local_qa peers draw them
+  // under the summed need, so clone each topic once and re-home its questions
+  // under the cloned value; group must equal the topic value the joint draw
+  // slugifies.
+  const baseTopics = [...(fixtureObs.qa_topics as Record<string, unknown>[])];
+  const topics = fixtureObs.qa_topics as Record<string, unknown>[];
+  const baseQuestions = [...(fixtureObs.qa_questions as Record<string, unknown>[])];
+  const questions = fixtureObs.qa_questions as Record<string, unknown>[];
+  for (const topic of baseTopics) {
+    const word = CLONE_WORDS[nextWord++];
+    const value = word + ' ' + String(topic.value);
+    topics.push({ ...topic, value });
+    for (const q of baseQuestions) {
+      if (q.group !== topic.value) continue;
+      const qword = CLONE_WORDS[nextWord++];
+      questions.push({
+        ...q,
+        question: qword + ' ' + String(q.question),
+        slug: qword.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + String(q.slug),
+        group: value
       });
     }
   }
