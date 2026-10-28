@@ -597,6 +597,7 @@ export function claimSlotDispatch(input: { session_id: string; slot: string; han
       if (held.tool_use_id === undefined || held.tool_use_id !== endedToolUseId) {
         throw new Error('slot ' + input.slot + ' occupied');
       }
+      delete state.slot_dispatches[key];
     }
     const cap = sessionMaxClaims();
     const live = Object.values(state.slot_dispatches).filter((d) => d.session_id === input.session_id).length;
