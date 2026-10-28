@@ -1,5 +1,5 @@
 slug: chain-recorded-audit
-phase: plan.synthesis
+phase: check.fix
 created: 2026-10-28
 repo: framework
 blocked-by:
@@ -7,13 +7,13 @@ blocked-by:
 sources:
   - "Tamdoma/tamdoma-framework#456"
 busy_since:
-  A: 2026-10-28T11:18:06.849Z
+  A: 2026-10-28T14:00:25.647Z
 busy_notified: {}
 attempts:
   A: 0
   B: 0
 done: []
-fix_rounds: 0
+fix_rounds: 4
 verdict: {}
 tab: wA:tVB
 worktree: /home/ivan/.akrogon/worktrees/framework/chain-recorded-audit
@@ -25,5 +25,9 @@ pane:
 prompted:
   A: /home/ivan/.pi/agent/sessions/--home-ivan-.akrogon-worktrees-framework-chain-recorded-audit--/2026-10-28T11-18-03-516Z_01a1823b-3ffc-7577-90a2-e103435aa521.jsonl
 prompted_at:
-  A: 2026-10-28T11:18:06.849Z
+  A: 2026-10-28T14:00:25.647Z
 delivery_error: {}
+merge_stamp: 2026-10-28T13:20:20.927Z
+frozen:
+  .claude/workspaces/seo/satellite-network/test/chain-recorded-audit.test.ts: 81d070cde4cd5ece1682348f2895a9a3010ed7ea
+frozen_cited: []

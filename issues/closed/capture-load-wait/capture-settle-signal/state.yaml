@@ -1,0 +1,38 @@
+slug: capture-settle-signal
+phase: merged
+created: 2026-10-28
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#470"
+busy_since:
+  B: 2026-10-28T13:07:16.654Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tVC
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1PQ
+  B: wA:p1PR
+prompted:
+  B: 01a1827e-43a4-7fb2-9d76-61627303906c
+prompted_at:
+  B: 2026-10-28T13:07:16.654Z
+delivery_error: {}
+merge_stamp: 2026-10-28T12:45:24.498Z
+broadcast:
+  kind: issue
+  name: capture-load-wait
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/capture-load-wait
+  pushed: 48237645d340d438b398242ecd27a768f163f556
+  sources:
+    - "Tamdoma/tamdoma-framework#470"
+frozen:
+  .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts: e0e941e303aa1322d267c680e507b78e166bd52b
+frozen_cited: []

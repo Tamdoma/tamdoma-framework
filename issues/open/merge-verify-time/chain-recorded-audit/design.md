@@ -70,3 +70,4 @@ Exclusions:
 - The exiftool version pin stays.
 - Lane membership belongs to verify-lane-balance; capture, manifest and evidence key to chain-evidence-capture.
 - `--isolate` stays on every `bun test` script.
+- Operator amendment 2026-10-28: criterion 1's tools-unable-to-start result excludes chain-evidence-capture's live-browser capture cases (`chain-capture-font-gate.test.ts`, `chain-capture-refresh.test.ts`), which stay in `test:satellite-network` and run live unchanged; the rejected `SATELLITE_TOOLS_UNAVAILABLE` skip is not used (brief criterion 1).
