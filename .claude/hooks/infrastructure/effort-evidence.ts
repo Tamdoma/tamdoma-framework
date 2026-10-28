@@ -391,13 +391,18 @@ interface TaskNotice {
 
 // The accepted terminal shape of an attributed transcript: the last
 // attributed entry is the correlated successful SubagentHandback result
-// ('handback') or an assistant entry with stop_reason end_turn, non-empty
-// text and no tool_use block ('final-reply'). Anything else — a tool_use,
-// a pending or failed tool result, a reply without end_turn — is no
-// terminal entry (null). index is the transcript line index, timestamp
-// the entry's raw timestamp field for the caller to parse and bound.
+// ('handback'), an assistant entry with stop_reason end_turn, non-empty
+// text and no tool_use block ('final-reply'), or an assistant entry whose
+// stop_reason is non-null and not end_turn/tool_use/pause_turn with no
+// tool_use block ('ended': the harness ended the run; its text carries no
+// requirement). Anything else — a tool_use, a pending or failed tool
+// result, a reply without end_turn or a harness stop — is no terminal
+// entry (null). 'ended' is terminal evidence only for a judged child,
+// never a successful worker ending: handbackMessage stays unset for it.
+// index is the transcript line index, timestamp the entry's raw timestamp
+// field for the caller to parse and bound.
 export interface WorkerTerminal {
-  shape: 'handback' | 'final-reply';
+  shape: 'handback' | 'final-reply' | 'ended';
   index: number;
   timestamp: unknown;
 }
@@ -479,20 +484,29 @@ export function inspectWorkerTranscript(
   }
 
   // The last attributed entry is the terminal entry the run ended on: the
-  // final handback call's successful result, or an end_turn assistant reply
-  // with non-empty text and no tool_use block. Everything else — a tool_use,
-  // a pending or failed result, a reply without end_turn — has no terminal.
+  // final handback call's successful result, an end_turn assistant reply
+  // with non-empty text and no tool_use block, or a harness-ended reply
+  // (any other non-null stop_reason, no tool_use). Everything else — a
+  // tool_use, a pending or failed result, a reply without end_turn or a
+  // harness stop — has no terminal.
   const last = attributed[attributed.length - 1];
   let terminal: WorkerTerminal | null = null;
   if (last !== undefined) {
     if (last.entry.type === 'user' && isHandbackResult(last.entry, entries, last.index)) {
       terminal = { shape: 'handback', index: last.index, timestamp: (last.entry as { timestamp?: unknown }).timestamp };
     } else if (last.entry.type === 'assistant'
-      && (last.entry.message !== null && typeof last.entry.message === 'object')
-      && (last.entry.message as { stop_reason?: unknown }).stop_reason === 'end_turn'
-      && assistantText(last.entry) !== ''
-      && !contentBlocks(last.entry).some((block) => block.type === 'tool_use')) {
-      terminal = { shape: 'final-reply', index: last.index, timestamp: (last.entry as { timestamp?: unknown }).timestamp };
+      && (last.entry.message !== null && typeof last.entry.message === 'object')) {
+      const stopReason = (last.entry.message as { stop_reason?: unknown }).stop_reason;
+      const hasToolUse = contentBlocks(last.entry).some((block) => block.type === 'tool_use');
+      if (stopReason === 'end_turn'
+        && assistantText(last.entry) !== ''
+        && !hasToolUse) {
+        terminal = { shape: 'final-reply', index: last.index, timestamp: (last.entry as { timestamp?: unknown }).timestamp };
+      } else if (stopReason !== null && stopReason !== undefined
+        && stopReason !== 'end_turn' && stopReason !== 'tool_use' && stopReason !== 'pause_turn'
+        && !hasToolUse) {
+        terminal = { shape: 'ended', index: last.index, timestamp: (last.entry as { timestamp?: unknown }).timestamp };
+      }
     }
   }
 

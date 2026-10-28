@@ -16,11 +16,13 @@
  * Replay kinds, in order: a deferred progression re-verifies effort from the
  * worker transcript and drains through the completer; a suspended record
  * re-judges its retained stop against the lifecycle ledger (only child
- * terminal stops recorded before that stop count, a launched child with no
- * lifecycle entry proves terminal from its own transcript — ending on the
- * correlated successful handback result or an end_turn reply stamped before
- * that stop, with a successful handback anywhere when it was offered — and a
- * worker SubagentStart after it keeps it suspended); a killed run
+ * terminal stops recorded before that stop count, a launched child the
+ * ledger cannot prove terminal — retained or pruned — proves terminal from
+ * its own transcript: ending on the correlated successful handback result,
+ * an end_turn reply with a successful handback anywhere when it was
+ * offered, or a harness-ended reply that owes no handback, each stamped
+ * before that stop and not followed by a recorded child start; a worker
+ * SubagentStart after it keeps it suspended); a killed run
  * re-completes from its landed log with rebuilt fork evidence; every other
  * claimed record replays as before. Terminal evidence is the ledger for
  * post-ledger records and, for pre-ledger records, a transcript with no
@@ -47,7 +49,7 @@ import {
 } from '../infrastructure/effort-evidence';
 import type { EffortEvidenceRecord } from '../infrastructure/effort-evidence';
 import { readHookState } from '../infrastructure/hook-state';
-import type { AgentLifecycleEntry, HookStateData, SkillDispatch, SuspendedStop } from '../infrastructure/hook-state';
+import type { AgentLifecycleEntry, AgentLifecycleEvent, HookStateData, SkillDispatch, SuspendedStop } from '../infrastructure/hook-state';
 import {
   claimDispatch,
   clearEffortFailure,
@@ -234,21 +236,26 @@ function ledgerEntry(state: HookStateData, record: SkillDispatch): AgentLifecycl
     : state.agent_lifecycle?.[lifecycleKey(record.session_id, record.agent_id)] ?? null;
 }
 
-// Terminal proof for one launched child the ledger holds no entry for
-// (pruned under the pre-#361 TTL): the child's own transcript at the derived
-// path is the only surviving first-hand record. It proves the child terminal
-// when every line parses, its offer resolution is not unknown, no launch is
+// Terminal proof for one launched child the ledger cannot prove terminal —
+// no entry (pruned under the pre-#361 TTL) or a retained entry without a
+// terminal stop: the child's own transcript at the derived path is the
+// surviving first-hand record. It proves the child terminal when every
+// line parses, its offer resolution is not unknown, no launch is
 // unresolved, and the last attributed entry is an accepted terminal entry —
-// the correlated successful SubagentHandback result, or an end_turn
-// assistant reply with non-empty text and no tool_use — stamped strictly
-// before the worker stop it was judged against. An offered child also owes
-// a successful handback: the terminal handback result itself, or one
-// anywhere before a final-reply terminal, mirroring the ledger receipt
+// the correlated successful SubagentHandback result, an end_turn
+// assistant reply with non-empty text and no tool_use, or a harness-ended
+// reply (any other non-null stop_reason, no tool_use) that owes no
+// handback — stamped strictly before the worker stop it was judged
+// against and not followed by a recorded child start (childEvents, the
+// retained entry's events before that stop; an ended or earlier-execution
+// ending never counts). An offered child also owes a successful handback:
+// the terminal handback result itself, or one anywhere before a
+// final-reply terminal, mirroring the ledger receipt
 // evaluateAgentStopBefore reads. Untimed metadata records
 // (api-request-blob and kin) never refuse; only the terminal entry's
 // timestamp is read. Any failure returns the detail the child-not-terminal
 // condition carries, naming the child.
-function proveAbsentChildTerminal(childAgentId: string, sessionId: string, workerTranscriptPath: string | null, workerStopAt: number): AbsentChildJudgment {
+function proveAbsentChildTerminal(childAgentId: string, sessionId: string, workerTranscriptPath: string | null, workerStopAt: number, childEvents: AgentLifecycleEvent[]): AbsentChildJudgment {
   const childPath = deriveSiblingAgentTranscriptPath(workerTranscriptPath, childAgentId);
   if (childPath === null) {
     return { reason: `child ${childAgentId} transcript path cannot be derived (no worker transcript on record)` };
@@ -282,7 +289,7 @@ function proveAbsentChildTerminal(childAgentId: string, sessionId: string, worke
   }
   const terminal = inspection.terminal;
   if (terminal === null) {
-    return { reason: `child ${childAgentId} transcript does not end on a successful handback or an end_turn reply` };
+    return { reason: `child ${childAgentId} transcript does not end on a successful handback, an end_turn reply or a harness-ended reply` };
   }
   if (offer.state === 'offered' && terminal.shape === 'final-reply'
     && !entries.some((entry, index) => index < terminal.index && isHandbackResult(entry, entries, index))) {
@@ -296,13 +303,18 @@ function proveAbsentChildTerminal(childAgentId: string, sessionId: string, worke
   if (terminalAt >= workerStopAt) {
     return { reason: `child ${childAgentId} terminal stamped at or after the worker stop` };
   }
+  // A recorded start after the offered ending means the child resumed: the
+  // ending belongs to an earlier execution and proves nothing.
+  if (childEvents.some((event) => event.kind === 'start' && event.at > terminalAt)) {
+    return { reason: `child ${childAgentId} transcript ending predates a recorded start before the worker stop` };
+  }
   return {
     proof: {
       agent_id: childAgentId,
       transcript_path: childPath,
       transcript_sha256: crypto.createHash('sha256').update(content).digest('hex'),
       handback_timestamp: stamp as string,
-      terminal: terminal.shape
+      terminal: terminal.shape === 'ended' ? 'failed-terminal' : terminal.shape
     }
   };
 }
@@ -334,8 +346,8 @@ function rejudgeLatestWorkerStop(state: HookStateData, dispatch: SkillDispatch):
   const verdict = evaluateAgentStopBefore(state, dispatch.session_id, agentId, {
     offer,
     background_tasks: dispatch.suspended_stop?.background_tasks
-  }, latestStop.at, (childId) =>
-    proveAbsentChildTerminal(childId, dispatch.session_id, parentTranscript, latestStop.at));
+  }, latestStop.at, (childId, childEvents) =>
+    proveAbsentChildTerminal(childId, dispatch.session_id, parentTranscript, latestStop.at, childEvents));
   if (verdict.outcome !== 'terminal') {
     return { refused: verdict.conditions.map(conditionReason).join('; ') };
   }

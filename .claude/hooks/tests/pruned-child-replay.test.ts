@@ -26,6 +26,15 @@ import { forkPromptEntry } from './harness/paged-prompt';
  * it, each child's transcript sits beside it (its sibling), a transcript
  * placed only at the old doubled path is refused as missing, and an absent
  * sibling refusal names the sibling path.
+ *
+ * The ended-child-terminal leaf (#466) adds: a launched child the ledger
+ * cannot prove terminal — a retained entry with no terminal stop or none at
+ * all — is judged from its own transcript, and a final attributed assistant
+ * entry with no tool_use, stamped before the worker stop, carrying a
+ * non-null stop_reason outside end_turn/tool_use/pause_turn recovers as
+ * failed-terminal (it owes no handback). A recorded start after the offered
+ * ending keeps the child blocking. New cases are labelled `ended-cN` and
+ * reuse the file's seeded scenario harness.
  */
 
 const SOURCE_ROOT = process.cwd();
@@ -265,8 +274,14 @@ interface ChildVariant {
   kind: 'ok' | 'missing' | 'doubled-only' | 'unparseable' | 'unparseable-ts' | 'at-stop' | 'late-stop'
     | 'entry-after' | 'launch-agent' | 'launch-bash' | 'no-handback' | 'offer-unknown'
     | 'final-reply' | 'early-handback' | 'last-tool-use' | 'pending-result' | 'no-end-turn'
-    | 'offered-no-handback' | 'launch-bash-final' | 'bash-notice-noncomplete';
+    | 'offered-no-handback' | 'launch-bash-final' | 'bash-notice-noncomplete'
+    | 'ended' | 'ended-tool-use' | 'ended-pause' | 'ended-tool-mix' | 'ended-late';
   childId?: string;
+  // A retained child keeps its ledger entry: one start stamped before its
+  // transcript opens plus caller-supplied later events, and never a
+  // terminal stop. Absent children keep no entry at all.
+  retained?: boolean;
+  extraEvents?: Array<{ kind: 'start' | 'stop'; at: number; outcome?: 'terminal' | 'suspended' }>;
 }
 
 // The recovered child's own transcript. `ok`, `final-reply` and
@@ -375,6 +390,29 @@ function childTranscriptLines(childId: string, variant: ChildVariant['kind']): s
     }));
     return lines;
   }
+  if (variant === 'ended' || variant === 'ended-tool-use' || variant === 'ended-pause'
+    || variant === 'ended-tool-mix' || variant === 'ended-late') {
+    // A harness-ended child: the last attributed assistant entry carries a
+    // non-null stop_reason and (for ended-tool-mix / ended-tool-use) a
+    // trailing tool_use block. `ended` is the #466 report's shape —
+    // stop_sequence plus the thrash text; the ended rule places no
+    // requirement on the text.
+    const endedTs = variant === 'ended-late' ? CHILD_LATE_TS : CHILD_OK_TS;
+    const stopReason = variant === 'ended-tool-use' ? 'tool_use'
+      : variant === 'ended-pause' ? 'pause_turn'
+      : 'stop_sequence';
+    const content = variant === 'ended-tool-mix'
+      ? [
+        { type: 'text', text: 'Autocompact is thrashing; ending now.' },
+        { type: 'tool_use', id: 'toolu_ended_bash', name: 'Bash', input: { command: 'tail -1' } }
+      ]
+      : [{ type: 'text', text: 'Autocompact is thrashing; ending now.' }];
+    lines.push(JSON.stringify({
+      type: 'assistant', agentId: childId, sessionId: SESSION, version: '2.1.302', timestamp: endedTs,
+      message: { role: 'assistant', model: 'claude-haiku-5-5', stop_reason: stopReason, content }
+    }));
+    return lines;
+  }
   if (variant === 'no-end-turn' || variant === 'offered-no-handback') {
     lines.push(JSON.stringify({
       type: 'assistant', agentId: childId, sessionId: SESSION, version: '2.1.302', timestamp: ts,
@@ -450,6 +488,27 @@ async function seedScenario(label: string, route: 'suspended' | 'deferred' | 'fo
     extraWorkerEvents: opts.extraWorkerEvents,
     launchedShells: opts.launchedShells
   });
+
+  // A retained child keeps its ledger entry: its start is stamped before
+  // the transcript opens so the transcript's own order governs, and no
+  // terminal stop is ever recorded. Caller events append after it.
+  for (const child of children) {
+    if (child.retained !== true) continue;
+    const id = child.childId ?? CHILD;
+    mutateHookStateStrict((state) => {
+      state.agent_lifecycle![lifecycleKey(SESSION, id)] = {
+        session_id: SESSION,
+        agent_id: id,
+        launched_agents: [],
+        launched_shells: [],
+        events: [
+          { kind: 'start', at: Date.parse('2026-10-20T09:58:00.000Z') },
+          ...(child.extraEvents ?? [])
+        ],
+        updated_at: Date.now()
+      } as never;
+    });
+  }
 
   const windowKey = normalizeRepoRelative(handoff);
   const now = Date.now();
@@ -527,10 +586,10 @@ test('criterion 2: every child-proof failure leaves the attempt unresolved namin
     { label: 'unknown offer', variant: 'offer-unknown', expect: 'unknown' },
     { label: 'unresolved Agent launch', variant: 'launch-agent', expect: 'launch' },
     { label: 'unresolved Bash launch', variant: 'launch-bash', expect: 'launch' },
-    { label: 'no successful handback', variant: 'no-handback', expect: 'does not end on a successful handback or an end_turn reply' },
-    { label: 'last attributed entry is a tool_use', variant: 'last-tool-use', expect: 'does not end on a successful handback or an end_turn reply' },
-    { label: 'last attributed entry is a pending tool result', variant: 'pending-result', expect: 'does not end on a successful handback or an end_turn reply' },
-    { label: 'last assistant reply without end_turn', variant: 'no-end-turn', expect: 'does not end on a successful handback or an end_turn reply' },
+    { label: 'no successful handback', variant: 'no-handback', expect: 'does not end on a successful handback, an end_turn reply or a harness-ended reply' },
+    { label: 'last attributed entry is a tool_use', variant: 'last-tool-use', expect: 'does not end on a successful handback, an end_turn reply or a harness-ended reply' },
+    { label: 'last attributed entry is a pending tool result', variant: 'pending-result', expect: 'does not end on a successful handback, an end_turn reply or a harness-ended reply' },
+    { label: 'last assistant reply without end_turn', variant: 'no-end-turn', expect: 'does not end on a successful handback, an end_turn reply or a harness-ended reply' },
     { label: 'offered child never handed back', variant: 'offered-no-handback', expect: 'offered and has no successful handback' },
     { label: 'unresolved Bash launch before a final reply', variant: 'launch-bash-final', expect: 'open launches' },
     { label: 'Bash launch whose notice never completed', variant: 'bash-notice-noncomplete', expect: 'open launches' },
@@ -609,11 +668,122 @@ test('criterion 7: offered children with an earlier successful handback recover 
   });
 }, { timeout: 120000 });
 
-test('criterion 3: a retained child is judged only by its ledger entry', async () => {
+test('ended-c1: a retained child whose transcript ends on a harness-ended reply completes as failed-terminal', async () => {
+  for (const route of ['suspended', 'deferred', 'fork'] as const) {
+    await inTempRoot(async () => {
+      const seeded = await seedScenario('ec1-' + route, route, {
+        children: [{ kind: 'ended', retained: true }]
+      });
+      const result = runRecheck(seeded);
+      const out = String(result.stdout);
+      expect(result.status, route + ': ' + out + ' ' + String(result.stderr)).toBe(0);
+      expect(out, route + ': recheck completes').toContain('completed');
+      expect(out, route + ': the ledger block is gone').not.toContain('not yet terminal');
+      const dispatch = getDispatches()[seeded.dispatch.window_key];
+      expect(dispatch?.completion_outcome, route + ': completion passed').toBe('passed');
+      const proofs = readEvidenceRecords()
+        .flatMap((r) => (Array.isArray(r.recovered_children) ? r.recovered_children : []));
+      expect(proofs.length, route + ': one recovered-child proof').toBe(1);
+      expect(proofs[0].agent_id).toBe(CHILD);
+      expect(proofs[0].terminal, route + ': the ended shape records a failed child').toBe('failed-terminal');
+      expect(proofs[0].handback_timestamp, route + ': the ended entry stamp').toBe(CHILD_OK_TS);
+    });
+  }
+}, { timeout: 180000 });
+
+test('ended-c2: an absent child with the same harness-ended transcript completes', async () => {
   await inTempRoot(async () => {
-    // CHILD stays in the ledger with a non-terminal latest stop while its
-    // own transcript would pass the pruned-child proof; CHILD2 was pruned
-    // and its transcript passes. The refusal names only the retained child.
+    const seeded = await seedScenario('ec2', 'suspended', { children: [{ kind: 'ended' }] });
+    const result = runRecheck(seeded);
+    const out = String(result.stdout);
+    expect(result.status, out + ' ' + String(result.stderr)).toBe(0);
+    expect(out, 'recheck completes').toContain('completed');
+    const proofs = readEvidenceRecords()
+      .flatMap((r) => (Array.isArray(r.recovered_children) ? r.recovered_children : []));
+    expect(proofs.length, 'one recovered-child proof').toBe(1);
+    expect(proofs[0].agent_id).toBe(CHILD);
+    expect(proofs[0].terminal, 'the ended shape records a failed child').toBe('failed-terminal');
+  });
+}, { timeout: 120000 });
+
+test('ended-c3: excluded endings and a late stamp still block, retained and absent', async () => {
+  const refusalShape = 'does not end on a successful handback, an end_turn reply or a harness-ended reply';
+  const cases: Array<{ label: string; variant: ChildVariant['kind']; expect: string; retained?: boolean }> = [
+    { label: 'retained stop_reason tool_use', variant: 'ended-tool-use', expect: refusalShape, retained: true },
+    { label: 'retained stop_reason pause_turn', variant: 'ended-pause', expect: refusalShape, retained: true },
+    { label: 'retained reply without a stop_reason', variant: 'no-end-turn', expect: refusalShape, retained: true },
+    { label: 'retained stop_sequence entry carrying tool_use', variant: 'ended-tool-mix', expect: refusalShape, retained: true },
+    { label: 'retained ended reply stamped after the worker stop', variant: 'ended-late', expect: 'at or after', retained: true },
+    { label: 'absent stop_reason tool_use', variant: 'ended-tool-use', expect: refusalShape },
+    { label: 'absent stop_reason pause_turn', variant: 'ended-pause', expect: refusalShape },
+    { label: 'absent reply without a stop_reason', variant: 'no-end-turn', expect: refusalShape },
+    { label: 'absent stop_sequence entry carrying tool_use', variant: 'ended-tool-mix', expect: refusalShape },
+    { label: 'absent ended reply stamped after the worker stop', variant: 'ended-late', expect: 'at or after' }
+  ];
+  // Manual collection keeps every row observed in one run: a retained row
+  // that never reaches the judge cannot mask the absent rows behind it.
+  const failures: string[] = [];
+  for (const c of cases) {
+    await inTempRoot(async () => {
+      const seeded = await seedScenario('ec3-' + c.variant + '-' + (c.retained === true ? 'retained' : 'absent'), 'suspended', {
+        children: [{ kind: c.variant, retained: c.retained }]
+      });
+      const result = runRecheck(seeded);
+      const out = String(result.stdout);
+      const completed = getDispatches()[seeded.dispatch.window_key]?.completed_at !== undefined;
+      const refused = result.status === 1 && out.includes('unresolved') && out.includes(CHILD)
+        && out.toLowerCase().includes(c.expect.toLowerCase()) && !out.includes('not yet terminal') && !completed;
+      if (!refused) {
+        failures.push(c.label + ': status=' + result.status + ' completed=' + completed + ' out=' + out.trim());
+      }
+    });
+  }
+  expect(failures, 'every excluded ending or stale stamp blocks').toEqual([]);
+}, { timeout: 240000 });
+
+test('ended-c5: a recorded start after the offered transcript ending keeps the child blocking', async () => {
+  const resumedAt = Date.parse(CHILD_OK_TS) + 1000;
+  for (const kind of ['ended', 'ok'] as const) {
+    await inTempRoot(async () => {
+      const seeded = await seedScenario('ec5-' + kind, 'suspended', {
+        children: [{ kind, retained: true, extraEvents: [{ kind: 'start', at: resumedAt }] }]
+      });
+      const result = runRecheck(seeded);
+      const out = String(result.stdout);
+      expect(result.status, kind + ': ' + out + ' ' + String(result.stderr)).toBe(1);
+      expect(out, kind + ': unresolved').toContain('unresolved');
+      expect(out, kind + ': names the child').toContain(CHILD);
+      expect(out, kind + ': the ending predates a recorded start').toContain('transcript ending predates a recorded start');
+      expect(getDispatches()[seeded.dispatch.window_key]?.completed_at, kind + ': not completed').toBeUndefined();
+      for (const record of readEvidenceRecords()) {
+        expect(record.recovered_children, kind + ': no recovered-child proof written').toBeUndefined();
+      }
+    });
+  }
+}, { timeout: 120000 });
+
+test('ended-c4: a retained offered child ending on end_turn with no successful handback still blocks', async () => {
+  await inTempRoot(async () => {
+    const seeded = await seedScenario('ec4', 'suspended', {
+      children: [{ kind: 'offered-no-handback', retained: true }]
+    });
+    const result = runRecheck(seeded);
+    const out = String(result.stdout);
+    expect(result.status, out + ' ' + String(result.stderr)).toBe(1);
+    expect(out, 'unresolved').toContain('unresolved');
+    expect(out, 'names the child').toContain(CHILD);
+    expect(out, 'the missing-handback reason survives on retained children').toContain('was offered and has no successful handback');
+    expect(getDispatches()[seeded.dispatch.window_key]?.completed_at, 'not completed').toBeUndefined();
+  });
+}, { timeout: 120000 });
+
+test('criterion 3: a retained child whose transcript ending predates its recorded start still blocks', async () => {
+  await inTempRoot(async () => {
+    // CHILD stays in the ledger with a non-terminal latest stop plus a
+    // start stamped after its transcript's ending: its own transcript
+    // cannot prove it terminal (the ending belongs to an earlier
+    // execution). CHILD2 was pruned and its transcript passes. The
+    // refusal names only the retained child.
     const seeded = await seedScenario('c3', 'suspended', {
       children: [{ kind: 'ok', childId: CHILD2 }, { kind: 'ok', childId: CHILD }]
     });
@@ -634,6 +804,7 @@ test('criterion 3: a retained child is judged only by its ledger entry', async (
     const out = String(result.stdout);
     expect(result.status, out + ' ' + String(result.stderr)).toBe(1);
     expect(out, 'unresolved names the retained child').toContain(CHILD);
+    expect(out, 'the retained child is judged, not ledger-blocked').toContain('transcript ending predates a recorded start');
     expect(out, 'the pruned child was proven, not refused').not.toContain(CHILD2);
     expect(getDispatches()[seeded.dispatch.window_key]?.completed_at, 'not completed').toBeUndefined();
   });

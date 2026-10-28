@@ -1279,14 +1279,14 @@ export interface AgentStopInput {
 export interface AgentStopVerdict {
   outcome: 'terminal' | 'suspended';
   conditions: StopCondition[];
-  // Transcript proofs for launched children with no lifecycle entry,
-  // populated only when a caller supplies the absent-child judge (replay
-  // recovery). Live callers pass none and the field stays absent.
+  // Transcript proofs for launched children the ledger cannot prove
+  // terminal, populated only when a caller supplies the child judge
+  // (replay recovery). Live callers pass none and the field stays absent.
   recovered_children?: RecoveredChildProof[];
 }
 
-// What the absent-child judge answers for one launched child the ledger
-// holds no entry for: its transcript proof, or the refusal reason the
+// What the child judge answers for one launched child the ledger cannot
+// prove terminal: its transcript proof, or the refusal reason the
 // child-not-terminal condition carries.
 export type AbsentChildJudgment =
   | { proof: RecoveredChildProof }
@@ -1302,14 +1302,16 @@ export type AbsentChildJudgment =
 // stop with no later SubagentStart. `evaluateAgentStopBefore` re-judges a
 // stop recorded at `beforeAt`: only child ledger events written before that
 // instant count, so a child's later terminal stop never makes an earlier
-// worker stop terminal. Callers may pass `absentChildJudge`: for a launched
-// child whose lifecycle entry is absent it supplies the verdict (a
-// transcript proof or a refusal detail), so recovery paths can re-judge a
-// suspended stop whose children were pruned; a retained entry is always
-// judged by the ledger alone.
-export function evaluateAgentStopBefore(state: HookStateData, sessionId: string, agentId: string, stop: AgentStopInput, beforeAt: number, absentChildJudge?: (childAgentId: string) => AbsentChildJudgment): AgentStopVerdict {
+// worker stop terminal. Callers may pass `childJudge`: for a launched
+// child the ledger cannot prove terminal — no entry at all, or a retained
+// entry whose latest event before `beforeAt` is not a terminal stop — it
+// supplies the verdict (a transcript proof or a refusal detail), receiving
+// the child's recorded events so it can reconcile transcript order; a
+// retained entry whose latest event before `beforeAt` is a terminal stop
+// keeps judging by the ledger alone. Live callers pass no judge.
+export function evaluateAgentStopBefore(state: HookStateData, sessionId: string, agentId: string, stop: AgentStopInput, beforeAt: number, childJudge?: (childAgentId: string, childEventsBefore: AgentLifecycleEvent[]) => AbsentChildJudgment): AgentStopVerdict {
   const recovered: RecoveredChildProof[] = [];
-  let judgedAbsent = false;
+  let judgedChildren = false;
   const entry = state.agent_lifecycle?.[lifecycleKey(sessionId, agentId)];
   const conditions: StopCondition[] = [];
   // A worker whose ledger already holds a terminal stop without a later
@@ -1341,9 +1343,14 @@ export function evaluateAgentStopBefore(state: HookStateData, sessionId: string,
   }
   for (const child of entry?.launched_agents ?? []) {
     const childEntry = state.agent_lifecycle?.[lifecycleKey(sessionId, child)];
-    if (childEntry === undefined && absentChildJudge !== undefined) {
-      judgedAbsent = true;
-      const judgment = absentChildJudge(child);
+    const events = childEntry?.events ?? [];
+    const before = events.filter((event) => event.at < beforeAt);
+    const latest = before[before.length - 1];
+    const ledgerTerminal = latest !== undefined && latest.kind === 'stop' && latest.outcome === 'terminal';
+    if (ledgerTerminal) continue;
+    if (childJudge !== undefined) {
+      judgedChildren = true;
+      const judgment = childJudge(child, before);
       if ('proof' in judgment) {
         recovered.push(judgment.proof);
       } else {
@@ -1351,15 +1358,10 @@ export function evaluateAgentStopBefore(state: HookStateData, sessionId: string,
       }
       continue;
     }
-    const events = childEntry?.events ?? [];
-    const before = events.filter((event) => event.at < beforeAt);
-    const latest = before[before.length - 1];
-    if (latest === undefined || latest.kind !== 'stop' || latest.outcome !== 'terminal') {
-      conditions.push({ kind: 'child-not-terminal', id: child, detail: `background child ${child} not yet terminal` });
-    }
+    conditions.push({ kind: 'child-not-terminal', id: child, detail: `background child ${child} not yet terminal` });
   }
   const verdict: AgentStopVerdict = { outcome: conditions.length === 0 ? 'terminal' : 'suspended', conditions };
-  if (judgedAbsent) verdict.recovered_children = recovered;
+  if (judgedChildren) verdict.recovered_children = recovered;
   return verdict;
 }
 
