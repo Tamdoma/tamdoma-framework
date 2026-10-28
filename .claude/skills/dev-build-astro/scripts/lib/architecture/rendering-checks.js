@@ -4,7 +4,9 @@ const { walkFilesCached: walkFiles } = require('../walk-files.js');
 const { loadComponentMap } = require('../component-map.js');
 const { splitFrontmatter, normalizeComponentPath, escapeRegExp } = require('./scan-helpers.js');
 
-// Check 8: Nested <p> with set:html={md(...)} or set:html={mdInline(...)} (BLOCKING)
+// Check 8: Nested <p> with set:html={md(...)} (BLOCKING)
+// mdInline() emits no wrapping <p>, so <p set:html={mdInline(...)}> is the
+// prescribed inline form and only the block helper is rejected.
 function checkNestedParagraphSetHtml(projectPath) {
   const componentsDir = path.join(projectPath, 'src', 'components');
   if (!fs.existsSync(componentsDir)) {
@@ -13,7 +15,7 @@ function checkNestedParagraphSetHtml(projectPath) {
 
   const astroFiles = walkFiles(componentsDir, '.astro');
   const violations = [];
-  const pattern = /<p\b[^>]*set:html\s*=\s*\{md(?:Inline)?\(/g;
+  const pattern = /<p\b[^>]*set:html\s*=\s*\{md\(/g;
 
   for (const file of astroFiles) {
     const content = fs.readFileSync(file, 'utf-8');
@@ -34,8 +36,8 @@ function checkNestedParagraphSetHtml(projectPath) {
     ok: violations.length === 0,
     files: violations,
     message: violations.length > 0
-      ? `Found ${violations.length} nested <p set:html={md()/mdInline()} violation(s) - use <div> instead`
-      : 'No nested <p> with md()/mdInline() output (valid HTML)'
+      ? `Found ${violations.length} nested <p set:html={md()} violation(s) - use <div> instead`
+      : 'No nested <p> with md() output (valid HTML)'
   };
 }
 
@@ -166,74 +168,43 @@ function checkContentAreaClasses(projectPath, componentLibraryPath, mockupPath) 
 
   // Discover _component-map.json: component library path first, mockup path as fallback.
   // component_library_path may point to an HTML file or its parent directory — normalize to directory.
-  const proseClassesByFile = {};
   let mapAvailable = false;
   const componentMap = loadComponentMap(componentLibraryPath, mockupPath);
   if (componentMap) {
-    for (const entry of Object.values(componentMap.components)) {
-      if (entry.astroComponent && entry.contentArea && entry.contentArea.proseClasses) {
-        proseClassesByFile[entry.astroComponent] = entry.contentArea.proseClasses;
-      }
-    }
     mapAvailable = true;
   }
 
   const astroFiles = walkFiles(componentsDir, '.astro');
   const violations = [];
   const mdPattern = /set:html\s*=\s*\{md\(/g;
+  const componentEntries = mapAvailable
+    ? Object.entries(componentMap.components).filter(([, entry]) =>
+        entry.astroComponent && entry.contentArea && entry.contentArea.proseClasses)
+    : [];
 
   for (const file of astroFiles) {
     const content = fs.readFileSync(file, 'utf-8');
-    const fileName = path.basename(file);
-    const mapProseClasses = proseClassesByFile[fileName];
+    const componentEntry = mapAvailable ? findComponentMapEntryForFile(componentEntries, componentsDir, file) : null;
+    const mapProseClasses = componentEntry ? componentEntry[1].contentArea.proseClasses : null;
     const { frontmatter } = splitFrontmatter(content);
     let m;
     while ((m = mdPattern.exec(content))) {
-      // Walk backwards from the match to find the opening `<` of the enclosing tag
-      let tagStart = m.index;
-      let angleBrackets = 0;
-      while (tagStart > 0) {
-        tagStart--;
-        if (content[tagStart] === '>') angleBrackets++;
-        if (content[tagStart] === '<') {
-          if (angleBrackets === 0) break;
-          angleBrackets--;
-        }
-      }
-      const openingTag = content.slice(tagStart, m.index + m[0].length + 200);
-      const tagEnd = openingTag.indexOf('>');
-      const tagContent = tagEnd >= 0 ? openingTag.slice(0, tagEnd) : openingTag;
+      const tagStart = findEnclosingTagStart(content, m.index);
+      const tagContent = tagStart >= 0 ? content.slice(tagStart, findTagEnd(content, tagStart)) : content.slice(0, m.index);
+      const { strings, identifiers } = extractClassSources(tagContent);
 
       let passed = false;
 
-      if (mapAvailable && mapProseClasses) {
-        // Map parity path: verify the exact proseClasses string is bound to this container.
-        // Check 1: inline — the class attribute directly contains the prose classes
-        if (tagContent.includes(mapProseClasses)) {
+      if (mapProseClasses) {
+        // Map parity path: a certifying class source must contain the exact
+        // proseClasses string — inline in a literal, as an object-true key,
+        // or through a frontmatter variable bound to it.
+        if (strings.some(s => s.includes(mapProseClasses))) {
           passed = true;
         }
-        // Check 2: variable binding — extract the identifier from class={varName} or
-        // class={`...${varName}...`}, then verify that specific variable is assigned
-        // the map prose classes in the frontmatter.
         if (!passed) {
-          const candidates = new Set();
-          const escapedProseClasses = mapProseClasses.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-          // Direct variable reference: class={proseClasses}
-          const directVarMatch = tagContent.match(/class\s*=\s*\{\s*([a-zA-Z_$][a-zA-Z0-9_$]*)\s*\}/);
-          if (directVarMatch) {
-            candidates.add(directVarMatch[1]);
-          }
-
-          // Template literal interpolation: class={`...${proseClasses}...`}
-          const templateClassMatch = tagContent.match(/class\s*=\s*\{`([\s\S]*?)`\}/);
-          if (templateClassMatch) {
-            for (const match of templateClassMatch[1].matchAll(/\$\{([a-zA-Z_$][a-zA-Z0-9_$]*)\}/g)) {
-              candidates.add(match[1]);
-            }
-          }
-
-          for (const varName of candidates) {
+          const escapedProseClasses = escapeRegExp(mapProseClasses);
+          for (const varName of identifiers) {
             // Match: const varName = "...classes..." or const varName = `...classes...`
             const assignPattern = new RegExp(
               `(?:const|let|var)\\s+${varName}\\s*=\\s*(?:` +
@@ -249,14 +220,14 @@ function checkContentAreaClasses(projectPath, componentLibraryPath, mockupPath) 
           }
         }
       } else {
-        // Legacy/fallback path: require contentAreaClasses constant
-        const classAttrPattern = /class\s*=\s*(?:\{[^}]*contentAreaClasses[^}]*\}|`[^`]*contentAreaClasses[^`]*`|"[^"]*contentAreaClasses[^"]*")/;
-        passed = classAttrPattern.test(tagContent);
+        // Legacy/fallback path: a contentAreaClasses* identifier or a class
+        // literal carrying that name certifies, in class= or class:list= alike.
+        passed = [...identifiers].some(id => /^contentAreaClasses/.test(id)) ||
+          strings.some(s => s.includes('contentAreaClasses'));
 
         // No map available at all — also accept prose classes as map-driven styling
         if (!passed && !mapAvailable) {
-          const proseClassPattern = /class\s*=\s*(?:\{[^}]*\bprose\b[^}]*\}|`[^`]*\bprose\b[^`]*`|"[^"]*\bprose\b[^"]*")/;
-          passed = proseClassPattern.test(tagContent);
+          passed = strings.some(s => /\bprose\b/.test(s)) || identifiers.has('prose');
         }
       }
 
@@ -266,7 +237,7 @@ function checkContentAreaClasses(projectPath, componentLibraryPath, mockupPath) 
         violations.push({
           file: path.relative(projectPath, file),
           line,
-          reason: mapAvailable && mapProseClasses
+          reason: mapProseClasses
             ? `expected map proseClasses "${mapProseClasses.slice(0, 40)}..."`
             : 'missing contentAreaClasses'
         });
@@ -286,10 +257,156 @@ function checkContentAreaClasses(projectPath, componentLibraryPath, mockupPath) 
   };
 }
 
+// Walk back from a position inside an opening tag to its '<', tracking
+// { } depth (the tag's attribute braces close before it starts) and
+// quoted spans at depth 0.
+function findEnclosingTagStart(content, fromIndex) {
+  let depth = 0;
+  let inD = false;
+  let inS = false;
+  for (let i = fromIndex - 1; i >= 0; i--) {
+    const c = content[i];
+    if (inD) { if (c === '"') inD = false; continue; }
+    if (inS) { if (c === "'") inS = false; continue; }
+    if (c === '"') { inD = true; continue; }
+    if (c === "'") { inS = true; continue; }
+    if (c === '}') { depth++; continue; }
+    if (c === '{') { depth--; continue; }
+    if (c === '<' && depth === 0) return i;
+    if (c === '>' && depth === 0) return -1;
+  }
+  return -1;
+}
+
+// Scan forward from a tag's '<' to the first '>' outside quotes and { }.
+// Returns the end index (exclusive); content.length when the tag never closes.
+function findTagEnd(content, tagStart) {
+  let depth = 0;
+  let q = null;
+  for (let i = tagStart + 1; i < content.length; i++) {
+    const c = content[i];
+    if (q) { if (c === q) q = null; continue; }
+    if (c === '"' || c === "'" || c === '`') { q = c; continue; }
+    if (c === '{') { depth++; continue; }
+    if (c === '}') { depth--; continue; }
+    if (c === '>' && depth === 0) return i;
+  }
+  return content.length;
+}
+
+// Split on top-level commas, tracking quotes and ( ) [ ] { } nesting.
+function splitTopLevel(text) {
+  const parts = [];
+  let depth = 0;
+  let q = null;
+  let start = 0;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === q) q = null; continue; }
+    if (c === '"' || c === "'" || c === '`') { q = c; continue; }
+    if (c === '(' || c === '[' || c === '{') { depth++; continue; }
+    if (c === ')' || c === ']' || c === '}') { depth--; continue; }
+    if (c === ',' && depth === 0) {
+      parts.push(text.slice(start, i));
+      start = i + 1;
+    }
+  }
+  parts.push(text.slice(start));
+  return parts;
+}
+
+function collectClassValue(raw, strings, identifiers) {
+  const entry = raw.trim();
+  const str = entry.match(/^"([^"]*)"$/) || entry.match(/^'([^']*)'$/);
+  if (str) { strings.push(str[1]); return; }
+  const tpl = entry.match(/^`([\s\S]*)`$/);
+  if (tpl) {
+    const body = tpl[1];
+    strings.push(body);
+    for (const im of body.matchAll(/\$\{([a-zA-Z_$][a-zA-Z0-9_$]*)\}/g)) identifiers.add(im[1]);
+    return;
+  }
+  if (/^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(entry)) { identifiers.add(entry); return; }
+  if (entry.startsWith('{') && entry.endsWith('}')) {
+    // Object entry: only a key whose value is the literal true certifies.
+    for (const pair of splitTopLevel(entry.slice(1, -1))) {
+      const kv = pair.match(/^\s*["']([^"']*)["']\s*:\s*true\s*$/);
+      if (kv) strings.push(kv[1]);
+    }
+    return;
+  }
+  // Every other expression (cond && x, calls, ternaries) certifies nothing.
+}
+
+// Scan from a '{' to its matching '}', tracking quotes inside.
+function matchBrace(text, braceStart) {
+  let depth = 0;
+  let q = null;
+  for (let i = braceStart; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === q) q = null; continue; }
+    if (c === '"' || c === "'" || c === '`') { q = c; continue; }
+    if (c === '{') { depth++; continue; }
+    if (c === '}') { depth--; if (depth === 0) return i; }
+  }
+  return text.length;
+}
+
+// Collect certifying class sources from class= and class:list= attributes
+// found at expression depth 0 in the tag text: literal strings, template
+// bodies, bare identifiers, and object keys bound to literal true.
+function extractClassSources(tagContent) {
+  const strings = [];
+  const identifiers = new Set();
+  let depth = 0;
+  let q = null;
+  for (let i = 0; i < tagContent.length; i++) {
+    const c = tagContent[i];
+    if (q) { if (c === q) q = null; continue; }
+    if (c === '"' || c === "'" || c === '`') {
+      if (depth === 0 && c !== '`') {
+        const attr = tagContent.slice(0, i).match(/(?:^|[\s"'`])(class:list|class)\s*=\s*$/);
+        if (attr) {
+          const end = tagContent.indexOf(c, i + 1);
+          strings.push(tagContent.slice(i + 1, end >= 0 ? end : tagContent.length));
+          i = end >= 0 ? end : tagContent.length;
+          continue;
+        }
+      }
+      q = c;
+      continue;
+    }
+    if (c === '{') {
+      if (depth === 0) {
+        const attr = tagContent.slice(0, i).match(/(?:^|[\s"'`])(class:list|class)\s*=\s*$/);
+        if (attr) {
+          // class={expr} / class:list={expr}: classify the balanced { } arg —
+          // [entries] element-wise, anything else as one entry.
+          const end = matchBrace(tagContent, i);
+          const trimmed = tagContent.slice(i + 1, end).trim();
+          if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
+            for (const raw of splitTopLevel(trimmed.slice(1, -1))) collectClassValue(raw, strings, identifiers);
+          } else {
+            collectClassValue(trimmed, strings, identifiers);
+          }
+          i = end;
+          continue;
+        }
+      }
+      depth++;
+      continue;
+    }
+    if (c === '}') { depth--; continue; }
+  }
+  return { strings, identifiers };
+}
+
 function findComponentMapEntryForFile(componentEntries, componentsDir, file) {
   const relPath = normalizeComponentPath(path.relative(componentsDir, file));
   return componentEntries.find(([, entry]) => {
-    const declared = normalizeComponentPath(entry.astroComponent);
+    // A declared path may carry a leading src/components/ prefix; a bare
+    // filename (no slash) matches by basename only.
+    const declared = normalizeComponentPath(entry.astroComponent).replace(/^src\/components\//, '');
     return declared === relPath || (!declared.includes('/') && declared === path.basename(file));
   }) || null;
 }

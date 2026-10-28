@@ -10,7 +10,7 @@
  *  2. No disallowed HTML tags in page files (composition-only rule)
  *  3. Each static page imports exactly one page-specific JSON from src/data/**
  *  4. No index.ts files with bulk re-exports
- *  8. No nested <p set:html={md()/mdInline()}> (invalid HTML nesting)
+ *  8. No nested <p set:html={md()}> (invalid HTML nesting; mdInline() emits no <p> and is allowed)
  *  9. No RichBlocks imports/usage (removed abstraction)
  * 10. No content truncation (.substring(0,), .slice(0,), blocks[0]) — expanded to ALL .astro files
  * 11. No block type filtering (.filter(b =>) in PageContent components)
@@ -796,8 +796,8 @@ function main() {
   }
   console.log('');
 
-  // Check 8: Nested <p> with set:html={md()/mdInline()}
-  console.log('--- Check 8: Nested <p> with md()/mdInline() Output ---');
+  // Check 8: Nested <p> with set:html={md()}
+  console.log('--- Check 8: Nested <p> with md() Output ---');
   const nestedPCheck = checkNestedParagraphSetHtml(projectPath);
   if (!nestedPCheck.ok) {
     console.log(`[FAIL] ${nestedPCheck.message}`);
@@ -1131,7 +1131,7 @@ function main() {
     if (!importCheck.ok) console.log('   - Page import violations (missing/shared JSON)');
     if (!reexportCheck.ok) console.log('   - Index files with bulk re-exports');
     if (!coverageCheck.ok && strict) console.log('   - Insufficient component coverage');
-    if (!nestedPCheck.ok) console.log('   - Nested <p> with md()/mdInline() output (invalid HTML)');
+    if (!nestedPCheck.ok) console.log('   - Nested <p> with md() output (invalid HTML)');
     if (!richBlocksCheck.ok) console.log('   - RichBlocks still referenced (removed abstraction)');
     if (!truncationCheck.ok) console.log('   - Content truncation patterns found');
     if (!filterCheck.ok) console.log('   - Block type filtering found');
