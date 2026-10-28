@@ -45,7 +45,7 @@ import {
 	type RunRoot,
 	writeJson,
 } from "./fixture-ctx";
-import type { PhotoEntry } from "../scripts/photo-image";
+import { readImageDimensions, type PhotoEntry } from "../scripts/photo-image";
 import { listPhotoTargets } from "../scripts/photo-targets";
 import { renderSiteDist } from "../scripts/site-dist";
 import { RENDERER_VERSION } from "../scripts/render-sites";
@@ -353,6 +353,113 @@ describe("renderSiteDist photos", () => {
 			const halt = await haltOf(render(siteRoot));
 			expect(halt.code).toBe("PHOTO_PLACEMENT_STALE");
 			expect(halt.message).toContain("site-1");
+		} finally {
+			rmSync(dirname(siteRoot), { recursive: true, force: true });
+		}
+	});
+});
+
+// ---------- responsive-photos: srcset derivatives on every placed photo ----------
+
+/** Committed decodable photo fixtures (generated once by Bun.Image resize). */
+const PHOTO_FIXTURES = join(HERE, "fixtures", "photos");
+const largePhotoBytes = (): Uint8Array =>
+	new Uint8Array(readFileSync(join(PHOTO_FIXTURES, "large-1600.jpg")));
+const smallPhotoBytes = (): Uint8Array =>
+	new Uint8Array(readFileSync(join(PHOTO_FIXTURES, "small-500.jpg")));
+
+describe("responsive photo srcset", () => {
+	test("1600px hero-image and inline photos emit 640w+1024w webp candidates plus source, with sizes and fetchpriority", async () => {
+		const siteRoot = makeSite();
+		try {
+			const pages = sitemapPages(siteRoot);
+			const home = pages.find((page) => page.url_path === "/") ?? pages[0]!;
+			const other = pages.find((page) => page.slug !== home.slug) ?? home;
+			const srcW = readImageDimensions(largePhotoBytes(), "jpg").width;
+			writePhotos(siteRoot, [
+				{ file: "hero.jpg", page: home.slug, placement: "hero-image", target: "hero", alt: "Technician at work.", bytes: largePhotoBytes() },
+				{ file: "inline.jpg", page: other.slug, placement: "inline", target: "0:after", alt: "A cleared drain line.", bytes: largePhotoBytes() },
+			]);
+			await render(siteRoot);
+			const assets = readdirSync(join(siteRoot, "07-build", "dist", "assets"));
+			const hashedSource = (base: string, ext: string): string => {
+				const name = assets.find((a) => new RegExp(`^${base}\\.[0-9a-f]{16}\\.${ext}$`).test(a));
+				expect(name, `${base} source asset`).toBeDefined();
+				return `/assets/${name}`;
+			};
+			const candidate = (base: string, w: number): string => {
+				const name = assets.find((a) => new RegExp(`^${base}-${w}w\\.[0-9a-f]{16}\\.webp$`).test(a));
+				expect(name, `${base} ${w}w candidate`).toBeDefined();
+				expect(readImageDimensions(readFileSync(join(siteRoot, "07-build", "dist", "assets", name!)), "webp").width).toBe(w);
+				return `/assets/${name}`;
+			};
+			const srcset = (base: string, ext: string): string =>
+				`srcset="${candidate(base, 640)} 640w, ${candidate(base, 1024)} 1024w, ${hashedSource(base, ext)} ${srcW}w"`;
+			const homeHtml = readFileSync(join(siteRoot, "07-build", "dist", "index.html"), "utf8");
+			const heroImg = homeHtml.match(new RegExp(`<img[^>]*src="/assets/hero\\.[^"]+"[^>]*>`));
+			expect(heroImg?.[0], "hero <img>").toContain(srcset("hero", "jpg"));
+			expect(heroImg?.[0]).toContain('sizes="100vw"');
+			expect(heroImg?.[0]).toContain('loading="eager"');
+			expect(heroImg?.[0]).toContain('fetchpriority="high"');
+			const otherHtml = readFileSync(join(siteRoot, "07-build", "dist", `${other.url_path.slice(1)}/index.html`), "utf8");
+			const inlineImg = otherHtml.match(new RegExp(`<img[^>]*src="/assets/inline\\.[^"]+"[^>]*>`));
+			expect(inlineImg?.[0], "inline <img>").toContain(srcset("inline", "jpg"));
+			expect(inlineImg?.[0]).toContain('sizes="auto, 100vw"');
+			expect(inlineImg?.[0]).toContain('loading="lazy"');
+			expect(inlineImg?.[0]).not.toContain("fetchpriority");
+			expect(otherHtml).toContain('<figure class="photo-inline">');
+		} finally {
+			rmSync(dirname(siteRoot), { recursive: true, force: true });
+		}
+	});
+
+	test("a photo narrower than 640px emits only its source and is never upscaled", async () => {
+		const siteRoot = makeSite();
+		try {
+			const pages = sitemapPages(siteRoot);
+			const other = pages.find((page) => page.url_path !== "/") ?? pages[0]!;
+			writePhotos(siteRoot, [
+				{ file: "small.jpg", page: other.slug, placement: "inline", target: "0:after", alt: "A small photo.", bytes: smallPhotoBytes() },
+			]);
+			await render(siteRoot);
+			const assets = readdirSync(join(siteRoot, "07-build", "dist", "assets"));
+			expect(assets.some((a) => /^small\.[0-9a-f]{16}\.jpg$/.test(a))).toBe(true);
+			expect(assets.some((a) => /^small-\d+w\./.test(a))).toBe(false);
+			const otherHtml = readFileSync(join(siteRoot, "07-build", "dist", `${other.url_path.slice(1)}/index.html`), "utf8");
+			const smallImg = otherHtml.match(new RegExp(`<img[^>]*src="/assets/small\\.[^"]+"[^>]*>`));
+			expect(smallImg?.[0], "small <img>").not.toContain("srcset");
+			expect(smallImg?.[0]).not.toContain("sizes");
+			expect(smallImg?.[0]).toContain('width="500"');
+		} finally {
+			rmSync(dirname(siteRoot), { recursive: true, force: true });
+		}
+	});
+
+	test("a derivative decode failure keeps source-only output with a warning", async () => {
+		const siteRoot = makeSite();
+		try {
+			const pages = sitemapPages(siteRoot);
+			const home = pages.find((page) => page.url_path === "/") ?? pages[0]!;
+			// Header-only stub: readImageDimensions accepts it, Bun.Image cannot decode it.
+			writePhotos(siteRoot, [
+				{ file: "stub.jpg", page: home.slug, placement: "hero-image", target: "hero", alt: "A photo.", bytes: jpegBytes(1600, 900) },
+			]);
+			const warnings: string[] = [];
+			const warn = console.warn;
+			console.warn = (...args: unknown[]): void => { warnings.push(args.map(String).join(" ")); };
+			try {
+				await render(siteRoot);
+			} finally {
+				console.warn = warn;
+			}
+			expect(warnings.some((line) => line.includes("derivative decode failed"))).toBe(true);
+			const assets = readdirSync(join(siteRoot, "07-build", "dist", "assets"));
+			expect(assets.some((a) => /^stub\.[0-9a-f]{16}\.jpg$/.test(a))).toBe(true);
+			expect(assets.some((a) => /^stub-\d+w\./.test(a))).toBe(false);
+			const homeHtml = readFileSync(join(siteRoot, "07-build", "dist", "index.html"), "utf8");
+			const stubImg = homeHtml.match(new RegExp(`<img[^>]*src="/assets/stub\\.[^"]+"[^>]*>`));
+			expect(stubImg?.[0], "stub <img>").not.toContain("srcset");
+			expect(stubImg?.[0]).toContain('fetchpriority="high"');
 		} finally {
 			rmSync(dirname(siteRoot), { recursive: true, force: true });
 		}

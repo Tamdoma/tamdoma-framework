@@ -7,7 +7,7 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { load as loadYaml } from "js-yaml";
 import { parseChromeJson, sectionRoots } from "../../_shared/libraries/chrome-copy";
-import { resolveRendererVersion } from "../../dev-render-satellite/scripts/render-sites";
+import { RENDERER_VERSION, resolveRendererVersion } from "../../dev-render-satellite/scripts/render-sites";
 import { loadSiteInputs } from "../../dev-render-satellite/scripts/site-dist";
 
 const SCRIPT = join(import.meta.dir, "..", "scripts", "design-prep.ts");
@@ -353,7 +353,7 @@ describe("design-prep renderer upgrade intent", () => {
 		const result = run("test-network", root);
 		expect(result.status, result.out).toBe(0);
 		const pin = JSON.parse(readFileSync(join(root, "00-network", "renderer-upgrade.json"), "utf8"));
-		expect(pin.to_version).toBe("1.12.0");
+		expect(pin.to_version).toBe(RENDERER_VERSION);
 		expect(pin.site_ids).toEqual(["site-1"]);
 		// site-1: migrated, labels unchanged, sitemap order.
 		const migrated = JSON.parse(readFileSync(join(root, "site-1", "04-content", "chrome.json"), "utf8"));
@@ -379,7 +379,7 @@ describe("design-prep renderer upgrade intent", () => {
 		const root = fixtureNetwork({ "site-1": {}, "site-2": {} });
 		expect(run("test-network", root).status).toBe(0);
 		const pin = JSON.parse(readFileSync(join(root, "00-network", "renderer-upgrade.json"), "utf8"));
-		expect(pin.to_version).toBe("1.12.0");
+		expect(pin.to_version).toBe(RENDERER_VERSION);
 		expect(pin.site_ids).toEqual([]);
 	});
 

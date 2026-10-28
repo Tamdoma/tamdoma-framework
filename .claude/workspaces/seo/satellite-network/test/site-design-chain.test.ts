@@ -8,6 +8,7 @@
 import { describe, expect, test } from 'bun:test';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { readJson } from '../../../../skills/dev-render-satellite/test/fixture-ctx';
+import { RENDERER_VERSION } from '../../../../skills/dev-render-satellite/scripts/render-sites';
 import { join } from 'node:path';
 import { createTempProjectRoot } from '../../../../hooks/tests/harness/temp-project-root';
 import {
@@ -113,7 +114,7 @@ describe('site-design chain stages', () => {
           join(chainRoot(ctx), siteId, '08-audit', 'deploy-readiness.json'),
         );
         expect(readiness.overall_status).toBe('pass');
-        expect(record.renderer_version).toBe('1.12.0');
+        expect(record.renderer_version).toBe(RENDERER_VERSION);
         expect(
           existsSync(join(chainRoot(ctx), siteId, '07-build', 'dist', 'index.html')),
         ).toBe(true);

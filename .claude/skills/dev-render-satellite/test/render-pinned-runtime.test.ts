@@ -5,12 +5,12 @@ import { join, resolve } from "node:path";
 const REPO: string = resolve(import.meta.dir, "..", "..", "..", "..");
 const RENDER_SITES: string = join(REPO, ".claude/skills/dev-render-satellite/scripts/render-sites.ts");
 
-test("renderer 1.12.0 accepts the repository's pinned Bun runtime", () => {
+test("RENDERER_VERSION's frozen bundle accepts the repository's pinned Bun runtime", () => {
 	const result: SpawnSyncReturns<string> = spawnSync(
 		join(REPO, "node_modules/.bin/bun"),
 		[
 			"--eval",
-			`import { versionDirFor } from ${JSON.stringify(RENDER_SITES)}; versionDirFor("1.12.0", "site-1");`,
+			`import { RENDERER_VERSION, versionDirFor } from ${JSON.stringify(RENDER_SITES)}; versionDirFor(RENDERER_VERSION, "site-1");`,
 		],
 		{ cwd: REPO, encoding: "utf8" },
 	);

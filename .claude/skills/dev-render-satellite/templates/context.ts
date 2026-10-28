@@ -18,7 +18,7 @@ export interface PlacedPhoto {
   loading: 'eager' | 'lazy';
   alt: string;
   decorative: boolean;
-  srcset?: { width: number; href: string }[]; // derivative candidates for hero-bg <img>, emitted by site-dist
+  srcset?: { width: number; href: string }[]; // derivative candidates for photo <img> srcset, emitted by site-dist
 }
 
 export interface RenderedPage {

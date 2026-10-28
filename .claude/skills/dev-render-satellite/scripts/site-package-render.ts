@@ -5,7 +5,7 @@
  * the shared content inputs, expand chrome + per-kind templates around the
  * renderer-owned head, copy package assets (logo, fonts), and emit dist.
  *
- * This file bundles into renderers/1.12.0/render.js: builtins and in-repo
+ * This file bundles into renderers/1.12.x/render.js: builtins and in-repo
  * imports only, never sharp (the favicon commit is host-side in
  * favicon-assign.ts).
  */
