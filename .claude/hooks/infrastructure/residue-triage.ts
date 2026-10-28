@@ -34,6 +34,7 @@ import type {
 } from './hook-state-core';
 import { normalizeRepoRelative, resolveDeclaredArtifact, resolveRepoPathField } from './paths';
 import { computePhaseSlots, getSlotForPhaseIndex, readEffectivePhaseSnapshot } from './phase-actor';
+import { sameBlueprintIdentity } from './blueprint-resolution';
 
 export type {
   HardBreakBoundary,
@@ -630,6 +631,17 @@ function breakHandoffUnitIds(handoff: ParsedHandoff): string[] {
   return typeof inputUnit === 'string' && inputUnit !== '' ? [inputUnit] : [];
 }
 
+// A replacing handoff matches the break's blueprint by identity: two
+// absent fields stay equal (the pre-identity text compare's behavior),
+// one-sided absence never matches, and two strings compare through
+// sameBlueprintIdentity so qualified and bare forms of one file match.
+// A non-string blueprint never matches and never reaches the helper.
+function blueprintsMatch(candidate: unknown, fact: unknown): boolean {
+  if (candidate === undefined) return fact === undefined;
+  return typeof candidate === 'string' && typeof fact === 'string'
+    && sameBlueprintIdentity(candidate, fact);
+}
+
 /**
  * Whether a recorded hard-break fact stopped blocking: a later completed
  * attempt replaced it — on the same dispatch window, or on a newer handoff
@@ -672,7 +684,8 @@ export function hardBreakReplaced(
       const handoff = typeof record.handoff_path === 'string' && record.handoff_path !== ''
         ? parseHandoffFile(record.handoff_path)?.handoff ?? null
         : null;
-      if (handoff === null || handoff.skill !== factSkill || handoff.phase !== fact.phase || handoff.blueprint !== factHandoff!.blueprint) return;
+      if (handoff === null || handoff.skill !== factSkill || handoff.phase !== fact.phase
+        || !blueprintsMatch(handoff.blueprint, factHandoff!.blueprint)) return;
       if (factUnits.length > 0) {
         const covered = new Set(breakHandoffUnitIds(handoff));
         if (!factUnits.every((unit) => covered.has(unit))) return;

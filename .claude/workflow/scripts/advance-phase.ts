@@ -42,6 +42,7 @@ import { buildCurrent } from '../../hooks/infrastructure/residue-triage';
 import { commitStepOutputs, resolveStepOutputs } from '../../hooks/infrastructure/step-commit';
 import { commitSourcesFor } from '../../hooks/infrastructure/step-baseline';
 import { readRetiredPathSet, readRetiredSet } from '../../skills/_shared/scripts/active-set';
+import { sameBlueprintIdentity } from '../../hooks/infrastructure/blueprint-resolution';
 import {
   computePhaseSlots,
   formatInvalidSelection,
@@ -133,6 +134,9 @@ function parseArgs(argv: string[]): CliArgs {
 
 // Admitted dispatch records whose handoff is blueprint-mode for this
 // blueprint and phase; the handoff file a record names is the evidence.
+// Blueprint identity is canonical, not textual: a qualified package/name
+// handoff matches the bare workspace name when both resolve to the same
+// file, and a missing or non-string blueprint never matches.
 function blueprintPhaseRecords(
   state: HookStateData,
   blueprint: string,
@@ -145,7 +149,8 @@ function blueprintPhaseRecords(
     if (
       handoff &&
       handoff.mode === 'blueprint' &&
-      handoff.blueprint === blueprint &&
+      typeof handoff.blueprint === 'string' &&
+      sameBlueprintIdentity(handoff.blueprint, blueprint) &&
       handoff.phase === phase
     ) {
       records.push({ key, record, handoff });
@@ -230,7 +235,8 @@ function recordSuperseded(entry: PhaseRecord, records: PhaseRecord[], state: Hoo
   if (closedAt === undefined) return false;
   const liveHit = records.some((other) =>
     other.handoff.skill === entry.handoff.skill
-    && other.handoff.blueprint === entry.handoff.blueprint
+    && typeof other.handoff.blueprint === 'string'
+    && sameBlueprintIdentity(other.handoff.blueprint, entry.handoff.blueprint!)
     && other.handoff.phase === entry.handoff.phase
     && other.record.opened_at > closedAt
     && candidateClear(state, { key: other.key, log_path: other.record.log_path, opened_at: other.record.opened_at, completed_at: other.record.completed_at, failure_evidence: other.record.failure_evidence, completion_outcome: other.record.completion_outcome }, fresh));
@@ -241,7 +247,8 @@ function recordSuperseded(entry: PhaseRecord, records: PhaseRecord[], state: Hoo
     const handoff = parseHandoffFile(attempt.handoff_path)?.handoff ?? null;
     if (handoff === null) return false;
     return handoff.skill === entry.handoff.skill
-      && handoff.blueprint === entry.handoff.blueprint
+      && typeof handoff.blueprint === 'string'
+      && sameBlueprintIdentity(handoff.blueprint, entry.handoff.blueprint!)
       && handoff.phase === entry.handoff.phase;
   });
 }
@@ -254,7 +261,8 @@ function recordSuperseded(entry: PhaseRecord, records: PhaseRecord[], state: Hoo
 function recordSupersededByRerun(entry: PhaseRecord, records: PhaseRecord[], state: HookStateData, fresh?: { phaseEnteredAt: number }): boolean {
   const liveHit = records.some((other) =>
     other.handoff.skill === entry.handoff.skill
-    && other.handoff.blueprint === entry.handoff.blueprint
+    && typeof other.handoff.blueprint === 'string'
+    && sameBlueprintIdentity(other.handoff.blueprint, entry.handoff.blueprint!)
     && other.handoff.phase === entry.handoff.phase
     && other.record.opened_at > entry.record.opened_at
     && candidateClear(state, { key: other.key, log_path: other.record.log_path, opened_at: other.record.opened_at, completed_at: other.record.completed_at, failure_evidence: other.record.failure_evidence, completion_outcome: other.record.completion_outcome }, fresh));
@@ -265,7 +273,8 @@ function recordSupersededByRerun(entry: PhaseRecord, records: PhaseRecord[], sta
     const handoff = parseHandoffFile(attempt.handoff_path)?.handoff ?? null;
     if (handoff === null) return false;
     return handoff.skill === entry.handoff.skill
-      && handoff.blueprint === entry.handoff.blueprint
+      && typeof handoff.blueprint === 'string'
+      && sameBlueprintIdentity(handoff.blueprint, entry.handoff.blueprint!)
       && handoff.phase === entry.handoff.phase;
   });
 }
