@@ -156,6 +156,15 @@ function runMarkdownFieldSelfTest() {
     for (const v of pass12.files) console.error(`   - ${v.file}:${v.line} - ${v.reason}`);
     failures += 1;
   }
+  const legacyPass12 = checkContentAreaClasses(
+    path.join(fixtureRoot, 'check12-legacy-pass', 'project'),
+    null,
+    null
+  );
+  if (!legacyPass12.ok) {
+    console.error('[FAIL] fixture check12-legacy-pass: an unquoted object key with literal true should pass');
+    failures += 1;
+  }
   const fail12 = checkContentAreaClasses(
     path.join(fixtureRoot, 'check12-fail', 'project'),
     path.join(fixtureRoot, 'check12-fail', 'component-library'),
