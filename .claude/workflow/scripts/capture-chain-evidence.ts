@@ -20,7 +20,8 @@
  * Usage: bun run chain-evidence:capture
  */
 
-import { copyFileSync, cpSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, type Browser, type CDPSession, type Page } from '@playwright/test';
@@ -36,21 +37,25 @@ import {
   execChainDesignPlan,
   execChainDisplayCopy,
   execChainSiteDesign,
+  synthesizeChainInputs,
   withChainRunRoot,
   type Ctx
 } from '../../workspaces/seo/satellite-network/test/run-fixture-network';
 import {
-  chainEvidenceInputs,
   evidenceKeyForSite,
+  installedChromium,
   installedLighthouseVersion,
-  type ChainEvidenceContext
+  planChainCapture,
+  type ChainEvidenceManifest,
+  type ChainEvidenceState
 } from '../../workspaces/seo/satellite-network/test/chain-evidence';
 import {
   collectContrastEvidence,
   collectExiftoolEvidence,
   collectLighthouseEvidence,
   sampledPageFiles,
-  type AuditConfig
+  type AuditConfig,
+  type LighthouseRecordedOutput
 } from '../../skills/test-audit-satellite-network/scripts/audit-core';
 import { commandResultAsync, readJson, writeJson } from '../../skills/test-audit-satellite-network/scripts/audit-io';
 import { parseSitePackage, type SitePackageFont } from '../../skills/_shared/libraries/site-design';
@@ -208,6 +213,23 @@ export const assertSiteFonts = async (input: {
   }
 };
 
+// The lighthouse report's browser version must be the Chromium the
+// playwright-core lockfile pins (chain-recording-upkeep): the user agent
+// carries only the major, so the check compares majors. A lighthouse that
+// ignores CHROME_PATH is caught here, not trusted on intent.
+export const assertLighthouseChromium = (
+  recorded: LighthouseRecordedOutput,
+  browserVersion: string
+): void => {
+  const expected = browserVersion.split('.')[0];
+  for (const page of recorded.pages) {
+    const major = /HeadlessChrome\/(\d+)\./.exec(page.user_agent ?? '')?.[1];
+    if (major !== expected) {
+      throw new Error(`CHAIN_CHROMIUM_MISMATCH: ${page.path} lighthouse ran ${page.user_agent ?? 'an unknown browser'} but playwright-core pins Chromium ${browserVersion}`);
+    }
+  }
+};
+
 export const collectSiteEvidence = async (
   ctx: Ctx,
   config: AuditConfig,
@@ -226,36 +248,11 @@ export const collectSiteEvidence = async (
   } finally {
     await server.close();
   }
-  writeJson(join(stateDir, siteId, 'lighthouse.json'), await collectLighthouseEvidence(siteRoot, config));
+  const lighthouse = await collectLighthouseEvidence(siteRoot, config);
+  assertLighthouseChromium(lighthouse, (await installedChromium()).browserVersion);
+  writeJson(join(stateDir, siteId, 'lighthouse.json'), lighthouse);
   writeJson(join(stateDir, siteId, 'contrast.json'), await collectContrastEvidence(siteRoot, config));
   writeJson(join(stateDir, siteId, 'exiftool.json'), collectExiftoolEvidence(siteRoot));
-};
-
-interface ManifestSite {
-  inputs: Record<string, string>;
-  evidence_key: string;
-  reused_from?: string;
-}
-
-const manifestSites = async (
-  ctx: Ctx,
-  siteIds: string[]
-): Promise<Record<string, ManifestSite>> => {
-  const evidenceCtx: ChainEvidenceContext = {
-    chainRoot: ctx.artifactRoot,
-    controlRoot: ctx.controlRoot,
-    siteIds,
-    frozenTimeIso: FROZEN_ISO
-  };
-  const inputs = await chainEvidenceInputs(evidenceCtx);
-  const entries = await Promise.all(siteIds.map(async (siteId): Promise<[string, ManifestSite]> => [
-    siteId,
-    {
-      inputs: inputs[siteId],
-      evidence_key: await evidenceKeyForSite(inputs, siteId)
-    }
-  ]));
-  return Object.fromEntries(entries);
 };
 
 const blepsisVersion = async (): Promise<string> => {
@@ -283,8 +280,21 @@ const chromeVersion = async (): Promise<string> => {
   }
 };
 
+// One manifest entry per chain site and package state (plan D1): site-1
+// binds the original package in both passes, site-2 binds it in v1 only and
+// site-2-repair binds the repaired package in v2. Keys come from the
+// committed-source synth trees, so selection is render-independent and a
+// state whose key still matches is replayed byte-identically — lighthouse
+// and blepsis run only for the states whose key moved.
+const CHAIN_STATES = ['site-1', 'site-2', 'site-2-repair'] as const;
+const statePackageSpec = (state: (typeof CHAIN_STATES)[number]): Record<string, string> => ({
+  'site-1': 'site-1',
+  'site-2': state === 'site-2-repair' ? 'site-2-repair' : 'site-2'
+});
+
 const main = async (): Promise<void> => {
   const project = createTempProjectRoot('chain-evidence-capture-');
+  const synthRoots: string[] = [];
   try {
     const ctx: Ctx = {
       runRoot: project.root,
@@ -292,6 +302,22 @@ const main = async (): Promise<void> => {
       controlRoot: join(project.root, '.spec/workspaces/seo/satellite-network', CHAIN_NETWORK_ID),
       report: []
     };
+    // lighthouse must run in the Chromium playwright-core pins, whatever
+    // Chrome the machine carries (plan D6); the env rides the spawn env of
+    // every audited tool run this process starts.
+    let chromePath: string;
+    try {
+      chromePath = chromium.executablePath();
+    } catch {
+      const revision = (await installedChromium()).revision;
+      throw new Error('CHAIN_CHROMIUM_MISSING: playwright-core Chromium revision ' + revision + ' is not installed; run: bunx playwright install chromium');
+    }
+    if (!existsSync(chromePath)) {
+      const revision = (await installedChromium()).revision;
+      throw new Error('CHAIN_CHROMIUM_MISSING: playwright-core Chromium revision ' + revision + ' is not installed; run: bunx playwright install chromium');
+    }
+    process.env.CHROME_PATH = chromePath;
+
     await execChainDisplayCopy(ctx);
     await execChainDesignPlan(ctx);
     execChainSiteDesign(ctx);
@@ -299,41 +325,95 @@ const main = async (): Promise<void> => {
 
     const siteIds = chainConfigSites(ctx);
     const config = readJson<AuditConfig>(join(ctx.controlRoot, 'satellite-network-config.json'));
-    const v1Dir = join(EVIDENCE_DIR, 'v1');
-    const v2Dir = join(EVIDENCE_DIR, 'v2');
 
-    await chainRunBuild(ctx, 'live');
-    await withChainRunRoot(ctx, async () => {
-      for (const siteId of siteIds) await collectSiteEvidence(ctx, config, v1Dir, siteId);
-    }, 'live');
-    const v1Sites = await manifestSites(ctx, siteIds);
-
-    const packageDst = join(chainRoot(ctx), 'site-2', '05-design-system', 'site-design');
-    rmSync(packageDst, { recursive: true, force: true });
-    cpSync(join(CHAIN_SITE_PACKAGES, 'site-2-repair'), packageDst, { recursive: true });
-    await chainRunBuild(ctx, 'live');
-    await withChainRunRoot(ctx, async () => {
-      await collectSiteEvidence(ctx, config, v2Dir, 'site-2');
-    }, 'live');
-    mkdirSync(join(v2Dir, 'site-1'), { recursive: true });
-    for (const file of EVIDENCE_FILES) {
-      copyFileSync(join(v1Dir, 'site-1', file), join(v2Dir, 'site-1', file));
+    // Key every state against its own committed-source tree before any
+    // render; live states are the ones whose key the manifest does not hold.
+    const keyByState: Record<string, string> = {};
+    const inputsByState: Record<string, Record<string, string>> = {};
+    for (const state of CHAIN_STATES) {
+      const synthRoot = mkdtempSync(join(tmpdir(), 'chain-evidence-synth-'));
+      synthRoots.push(synthRoot);
+      const inputs = await synthesizeChainInputs(statePackageSpec(state), synthRoot);
+      keyByState[state] = await evidenceKeyForSite(inputs, state === 'site-2-repair' ? 'site-2' : state);
+      inputsByState[state] = inputs[state === 'site-2-repair' ? 'site-2' : state];
     }
-    const v2Sites = await manifestSites(ctx, siteIds);
-    v2Sites['site-1'].reused_from = 'v1';
+    const manifestPath = join(EVIDENCE_DIR, 'manifest.json');
+    const manifest = existsSync(manifestPath) ? readJson<ChainEvidenceManifest>(manifestPath) : null;
+    const completeManifest: ChainEvidenceManifest | null = manifest === null ? null : {
+      ...manifest,
+      states: Object.fromEntries(Object.entries(manifest.states).filter(([, state]) =>
+        state.passes.every((pass) => EVIDENCE_FILES.every((file) =>
+          existsSync(join(EVIDENCE_DIR, pass, state.site_id, file))))))
+    };
+    const plan = planChainCapture(completeManifest, keyByState);
+    console.log('capture plan: live=[' + plan.live.join(',') + '] replay=[' + plan.replay.join(',') + ']');
+    const now = new Date().toISOString();
+    if (plan.live.length === 0 && manifest !== null) {
+      console.log('all states match the committed set; capture skipped');
+      return;
+    }
 
-    writeJson(join(EVIDENCE_DIR, 'manifest.json'), {
+    const stateForPass = (siteId: string, pass: 'v1' | 'v2'): string =>
+      siteId === 'site-1' ? 'site-1' : pass === 'v1' ? 'site-2' : 'site-2-repair';
+    const capturedAt: Record<string, string> = {};
+    const passRuns: Array<{ pass: 'v1' | 'v2'; liveSites: string[] }> = [];
+    const v1Live = siteIds.filter((siteId) => plan.live.includes(siteId === 'site-1' ? 'site-1' : 'site-2'));
+    if (v1Live.length > 0) passRuns.push({ pass: 'v1', liveSites: v1Live });
+    if (plan.live.includes('site-2-repair')) passRuns.push({ pass: 'v2', liveSites: ['site-2'] });
+    for (const { pass, liveSites } of passRuns) {
+      if (pass === 'v2') {
+        const packageDst = join(chainRoot(ctx), 'site-2', '05-design-system', 'site-design');
+        rmSync(packageDst, { recursive: true, force: true });
+        cpSync(join(CHAIN_SITE_PACKAGES, 'site-2-repair'), packageDst, { recursive: true });
+      }
+      await chainRunBuild(ctx, 'live', pass, liveSites);
+      await withChainRunRoot(ctx, async () => {
+        for (const siteId of liveSites) {
+          const state = stateForPass(siteId, pass);
+          await collectSiteEvidence(ctx, config, join(EVIDENCE_DIR, pass), siteId);
+          capturedAt[state] = now;
+          console.log('captured ' + state + ' in ' + pass + '/' + siteId);
+        }
+      }, 'live');
+      if (liveSites.includes('site-1')) {
+        mkdirSync(join(EVIDENCE_DIR, 'v2', 'site-1'), { recursive: true });
+        for (const file of EVIDENCE_FILES) {
+          copyFileSync(join(EVIDENCE_DIR, 'v1', 'site-1', file), join(EVIDENCE_DIR, 'v2', 'site-1', file));
+        }
+      }
+    }
+
+    const passes: Record<(typeof CHAIN_STATES)[number], string[]> = {
+      'site-1': ['v1', 'v2'],
+      'site-2': ['v1'],
+      'site-2-repair': ['v2']
+    };
+    const states: Record<string, ChainEvidenceState> = Object.fromEntries(CHAIN_STATES.map((state) => {
+      const previous = manifest?.states[state];
+      const entry: ChainEvidenceState = {
+        site_id: state === 'site-2-repair' ? 'site-2' : state,
+        inputs: inputsByState[state],
+        evidence_key: keyByState[state],
+        captured_at: capturedAt[state] ?? previous?.captured_at ?? now,
+        passes: passes[state],
+        ...(state === 'site-1' ? { reused_from: { v2: 'v1' } } : {})
+      };
+      return [state, entry];
+    }));
+    writeJson(manifestPath, {
       capture_command: 'bun run chain-evidence:capture',
-      captured_at: new Date().toISOString(),
+      captured_at: now,
       versions: {
         renderer: RENDERER_VERSION,
         lighthouse: await installedLighthouseVersion(),
         blepsis: await blepsisVersion(),
-        chrome: await chromeVersion()
+        chrome: await chromeVersion(),
+        chromium: (await installedChromium()).revision
       },
-      states: { v1: { sites: v1Sites }, v2: { sites: v2Sites } }
+      states
     });
   } finally {
+    for (const root of synthRoots) rmSync(root, { recursive: true, force: true });
     project.cleanup();
   }
 };

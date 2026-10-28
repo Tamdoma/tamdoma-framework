@@ -7,7 +7,8 @@
         "best_practices": 100,
         "performance": 100,
         "seo": 100
-      }
+      },
+      "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36"
     },
     {
       "path": "water-heater-services",
@@ -16,7 +17,8 @@
         "best_practices": 100,
         "performance": 100,
         "seo": 100
-      }
+      },
+      "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36"
     },
     {
       "path": "water-heater-services/iron-horse",
@@ -25,7 +27,8 @@
         "best_practices": 100,
         "performance": 100,
         "seo": 100
-      }
+      },
+      "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36"
     },
     {
       "path": "awards-and-recognition",
@@ -34,7 +37,8 @@
         "best_practices": 100,
         "performance": 100,
         "seo": 100
-      }
+      },
+      "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36"
     },
     {
       "path": "helpful-resources",
@@ -43,7 +47,8 @@
         "best_practices": 100,
         "performance": 100,
         "seo": 100
-      }
+      },
+      "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36"
     },
     {
       "path": "why-you-should-consider-plumbing-as-a-career",
@@ -52,7 +57,8 @@
         "best_practices": 100,
         "performance": 100,
         "seo": 100
-      }
+      },
+      "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36"
     },
     {
       "path": "helpful-resources/thank-you",
@@ -61,7 +67,8 @@
         "best_practices": 100,
         "performance": 100,
         "seo": 69
-      }
+      },
+      "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36"
     }
   ]
 }

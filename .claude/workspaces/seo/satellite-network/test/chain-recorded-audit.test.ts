@@ -10,6 +10,7 @@
 import { describe, expect, test } from 'bun:test';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -39,8 +40,16 @@ const readJson = <T>(path: string): T => JSON.parse(readFileSync(path, 'utf8')) 
 const manifest = readJson<{
   capture_command: string;
   captured_at: string;
-  versions: { renderer: string; lighthouse: string };
+  versions: { renderer: string; lighthouse: string; chromium: string };
 }>(MANIFEST_PATH);
+
+const installedChromiumRevision = (): string => {
+  const req = createRequire(join(HERE, '..', '..', '..', '..', '..', 'package.json'));
+  const browsers = readJson<{ browsers: Array<{ name: string; revision: string }> }>(join(dirname(req.resolve('playwright-core/package.json')), 'browsers.json'));
+  const chromium = browsers.browsers.find((browser) => browser.name === 'chromium');
+  if (chromium === undefined) throw new Error('playwright-core browsers.json has no chromium entry');
+  return chromium.revision;
+};
 
 const ctxFor = (runRoot: string): Ctx => ({
   runRoot,
@@ -155,16 +164,59 @@ describe('chain recorded audit', () => {
     }
   }, 8_000);
 
-  test('toolChecksSummary reports the recorded set and capture date', async () => {
+  chainTest(import.meta.path, 'a chromium revision drift refuses naming both revisions', async () => {
+    const project = createTempProjectRoot('chain-recorded-chromium-');
+    try {
+      const runnerPath: string = '.claude/workspaces/seo/satellite-network/test/run-fixture-network.ts';
+      const evidencePath: string = '.claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain/audit-evidence';
+      const repo: ReturnType<typeof createLinkedRepo> = createLinkedRepo('chain-recorded-chromium-repo-', {
+        dirs: ['.claude'],
+        links: ['node_modules', 'shared'],
+        realDirs: [evidencePath],
+        realFiles: [runnerPath, 'package.json', evidencePath + '/manifest.json']
+      });
+      try {
+        const ctx = ctxFor(project.root);
+        await executeSteps(throughDesignCheck(), ctx);
+        const manifestCopy = join(repo.root, evidencePath, 'manifest.json');
+        const copy = readJson<{ versions: { chromium: string } }>(manifestCopy);
+        copy.versions.chromium = '0';
+        writeFileSync(manifestCopy, JSON.stringify(copy, null, 2) + '\n');
+        const runner: typeof import('./run-fixture-network') = await import(join(repo.root, runnerPath));
+        const thrown = await runner.chainRunBuild(ctx).then(() => '', (error: unknown) => (error as Error).message);
+        expect(thrown).toContain('0');
+        expect(thrown).toContain(installedChromiumRevision());
+        expect(thrown).toContain('bun run chain-evidence:capture');
+        for (const siteId of siteIdsOf(ctx)) {
+          expect(existsSync(join(chainRoot(ctx), siteId, '08-audit', 'deploy-readiness.json'))).toBe(false);
+        }
+        copy.versions.chromium = installedChromiumRevision();
+        writeFileSync(manifestCopy, JSON.stringify(copy, null, 2) + '\n');
+        await runner.chainRunBuild(ctx);
+        expect(existsSync(join(chainRoot(ctx), 'site-1', '08-audit', 'deploy-readiness.json'))).toBe(true);
+      } finally {
+        repo.cleanup();
+      }
+    } finally {
+      project.cleanup();
+    }
+  }, 15_000);
+
+  test('toolChecksSummary reports the recorded set and per-state capture dates', async () => {
     const runner = await import('./run-fixture-network');
-    const toolChecksSummary = (runner as { toolChecksSummary?: () => Record<string, { status: string; set: string; captured_at: string; command: string }> }).toolChecksSummary;
+    const toolChecksSummary = (runner as { toolChecksSummary?: () => Record<string, { status: string; set: string; captured_at: string; command: string; states: Record<string, string> }> }).toolChecksSummary;
     expect(typeof toolChecksSummary).toBe('function');
     const checks = toolChecksSummary!();
+    const full = readJson<{ states: Record<string, { captured_at: string }> }>(MANIFEST_PATH);
     for (const tool of ['lighthouse', 'blepsis', 'exiftool'] as const) {
       expect(checks[tool].status).toBe('recorded');
       expect(checks[tool].set).toContain('audit-evidence');
       expect(checks[tool].captured_at).toBe(manifest.captured_at);
       expect(checks[tool].command).toBe('bun run chain-evidence:capture');
+      expect(Object.keys(checks[tool].states).sort()).toEqual(['site-1', 'site-2', 'site-2-repair'].sort());
+      for (const [name, date] of Object.entries(checks[tool].states)) {
+        expect(date).toBe(full.states[name].captured_at);
+      }
     }
   });
 
@@ -209,12 +261,13 @@ describe('chain recorded audit', () => {
         else if (stdout[i] === '}') { depth--; if (depth === 0) { end = i + 1; break; } }
       }
       const summary = JSON.parse(stdout.slice(start, end)) as {
-        tool_checks: Record<string, { status: string; set: string; captured_at: string; command: string }>;
+        tool_checks: Record<string, { status: string; set: string; captured_at: string; command: string; states: Record<string, string> }>;
       };
       for (const tool of ['lighthouse', 'blepsis', 'exiftool'] as const) {
         expect(summary.tool_checks[tool].status).toBe('recorded');
         expect(summary.tool_checks[tool].set).toContain('audit-evidence');
         expect(summary.tool_checks[tool].captured_at).toBe(manifest.captured_at);
+        expect(Object.keys(summary.tool_checks[tool].states).sort()).toEqual(['site-1', 'site-2', 'site-2-repair'].sort());
       }
     } finally {
       rmSync(dir, { recursive: true, force: true });

@@ -159,6 +159,10 @@ export interface LighthouseRecordedOutput {
       accessibility: number;
       best_practices: number;
     };
+    // The launched browser's user agent as the lighthouse report prints it;
+    // captures pin it to the playwright-core Chromium (chain-recording-upkeep),
+    // recorded replays ignore it.
+    user_agent?: string;
   }>;
 }
 
@@ -1576,9 +1580,9 @@ async function runLighthouse(siteRoot: string, config: AuditConfig): Promise<Lig
       const pageUrl = origin + distRoute(dist, filePath);
       const result = await commandResultAsync(['lighthouse', pageUrl, '--output=json', '--quiet', '--chrome-flags=--headless --disable-crash-reporter'], 'LIGHTHOUSE_RUN_FAILED');
       if (result.exitCode !== 0) console.error('warning: lighthouse exited ' + result.exitCode + ' for ' + pageUrl);
-      let parsed: { categories: Record<string, { score: number | null }> };
+      let parsed: { categories: Record<string, { score: number | null }>; userAgent?: string };
       try {
-        parsed = JSON.parse(result.stdout) as { categories: Record<string, { score: number | null }> };
+        parsed = JSON.parse(result.stdout) as { categories: Record<string, { score: number | null }>; userAgent?: string };
       } catch (error) {
         if (error instanceof SyntaxError) throw new AuditHalt('LIGHTHOUSE_RUN_FAILED', pageUrl);
         throw error;
@@ -1590,7 +1594,8 @@ async function runLighthouse(siteRoot: string, config: AuditConfig): Promise<Lig
           seo: score(parsed, 'seo'),
           accessibility: score(parsed, 'accessibility'),
           best_practices: score(parsed, 'best-practices')
-        }
+        },
+        ...(parsed.userAgent !== undefined ? { user_agent: parsed.userAgent } : {})
       });
     }
     return { pages };

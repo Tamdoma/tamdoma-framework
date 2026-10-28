@@ -7,7 +7,8 @@
         "best_practices": 100,
         "performance": 100,
         "seo": 100
-      }
+      },
+      "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36"
     },
     {
       "path": "leak-detection-services",
@@ -16,7 +17,8 @@
         "best_practices": 100,
         "performance": 100,
         "seo": 100
-      }
+      },
+      "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36"
     },
     {
       "path": "drain-specialists/cottonwood-plumbing-drain",
@@ -25,7 +27,8 @@
         "best_practices": 100,
         "performance": 100,
         "seo": 100
-      }
+      },
+      "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36"
     },
     {
       "path": "water-heater-installers/standard-vs-high-efficiency-heaters",
@@ -34,7 +37,8 @@
         "best_practices": 100,
         "performance": 100,
         "seo": 100
-      }
+      },
+      "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36"
     },
     {
       "path": "licensed-bonded-and-insured",
@@ -43,7 +47,8 @@
         "best_practices": 100,
         "performance": 100,
         "seo": 100
-      }
+      },
+      "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36"
     },
     {
       "path": "24-7-services",
@@ -52,7 +57,8 @@
         "best_practices": 100,
         "performance": 100,
         "seo": 100
-      }
+      },
+      "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36"
     },
     {
       "path": "24-7-services/thank-you",
@@ -61,7 +67,8 @@
         "best_practices": 100,
         "performance": 100,
         "seo": 69
-      }
+      },
+      "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36"
     }
   ]
 }
