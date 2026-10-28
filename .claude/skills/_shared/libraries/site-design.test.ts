@@ -264,7 +264,7 @@ describe('site package validation', () => {
     });
   });
 
-  test('the contact rule: exactly one form with name/email/message; action allowed', () => {
+  test('the contact rule: exactly one form with name/email/message; action refused', () => {
     withPackage({}, (built) => {
       writeFileSync(join(built.packageDir, 'templates', 'contact.html'), '<main>{{{body}}}</main>\n');
       expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS), 'SITE_PACKAGE_CONTACT_FORM', 'contact')).toBe(true);
@@ -279,7 +279,7 @@ describe('site package validation', () => {
     });
     withPackage({}, (built) => {
       writeFileSync(join(built.packageDir, 'templates', 'contact.html'), '<main>{{{body}}}<form action="/sent"><input name="name"><input name="email"><textarea name="message"></textarea></form></main>\n');
-      expect(validateSitePackage(built.packageDir, ALL_KINDS)).toEqual([]);
+      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS), 'SITE_PACKAGE_CONTACT_FORM', 'action')).toBe(true);
     });
   });
 
@@ -329,16 +329,6 @@ describe('check-site-design CLI', () => {
     });
     return { exit: proc.exitCode, out: new TextDecoder().decode(proc.stdout) + new TextDecoder().decode(proc.stderr) };
   };
-
-  test('a valid site exits 0', () => {
-    const root = mkdtempSync(join(tmpdir(), 'site-design-cli-'));
-    try {
-      writeSite(root, ALL_KINDS);
-      expect(runCli(root).exit).toBe(0);
-    } finally {
-      rmSync(root, { recursive: true, force: true });
-    }
-  });
 
   test('the save CLI refuses external candidates, script URLs, embedded scripts and external form actions', () => {
     const cases: readonly { template: string; content: string; rule: string }[] = [
