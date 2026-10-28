@@ -302,19 +302,19 @@ const main = async (): Promise<void> => {
     const v1Dir = join(EVIDENCE_DIR, 'v1');
     const v2Dir = join(EVIDENCE_DIR, 'v2');
 
-    await chainRunBuild(ctx);
+    await chainRunBuild(ctx, 'live');
     await withChainRunRoot(ctx, async () => {
       for (const siteId of siteIds) await collectSiteEvidence(ctx, config, v1Dir, siteId);
-    });
+    }, 'live');
     const v1Sites = await manifestSites(ctx, siteIds);
 
     const packageDst = join(chainRoot(ctx), 'site-2', '05-design-system', 'site-design');
     rmSync(packageDst, { recursive: true, force: true });
     cpSync(join(CHAIN_SITE_PACKAGES, 'site-2-repair'), packageDst, { recursive: true });
-    await chainRunBuild(ctx);
+    await chainRunBuild(ctx, 'live');
     await withChainRunRoot(ctx, async () => {
       await collectSiteEvidence(ctx, config, v2Dir, 'site-2');
-    });
+    }, 'live');
     mkdirSync(join(v2Dir, 'site-1'), { recursive: true });
     for (const file of EVIDENCE_FILES) {
       copyFileSync(join(v1Dir, 'site-1', file), join(v2Dir, 'site-1', file));

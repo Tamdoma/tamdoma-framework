@@ -3,12 +3,13 @@
 // exiftool shimmed to a marker-writing failure — a green run can only have
 // replayed the recordings, never the live tools.
 
-import { describe, expect, test } from 'bun:test';
+import { describe, expect } from 'bun:test';
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createTempProjectRoot } from '../../../../hooks/tests/harness/temp-project-root';
+import { chainTest } from './chain-test';
 import {
   CHAIN_NETWORK_ID,
   chainRoot,
@@ -90,7 +91,7 @@ const recordedPass = async (ctx: Ctx, stateDir: string, markerDir: string): Prom
 };
 
 describe('recorded replay', () => {
-  test('both audited chain passes replay the committed set without live tools', async () => {
+  chainTest(import.meta.path, 'both audited chain passes replay the committed set without live tools', async () => {
     const project = createTempProjectRoot('chain-evidence-recorded-');
     try {
       const ctx = ctxFor(project.root);
@@ -110,5 +111,5 @@ describe('recorded replay', () => {
     } finally {
       project.cleanup();
     }
-  }, 600_000);
+  }, 15_000);
 });

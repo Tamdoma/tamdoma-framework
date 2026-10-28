@@ -20,6 +20,15 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { siteRegion } from '../lib/pool-paths';
 import { rebuildSessionBodies } from '../lib/session-bodies';
+import { parseSitePackage, sitePackageToTokensYaml } from '../../../../skills/_shared/libraries/site-design';
+import { stampTokensFile } from '../../../../skills/design-create-design-system/scripts/verify-token-contrast';
+import { RENDERER_VERSION } from '../../../../skills/dev-render-satellite/scripts/render-sites';
+import {
+  chainEvidenceInputs,
+  evidenceKeyForSite,
+  installedLighthouseVersion,
+  type ChainEvidenceContext
+} from './chain-evidence';
 
 export const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..', '..');
 export const NETWORK_ID = 'fixture-network-2026-q1';
@@ -762,7 +771,8 @@ export const execChainDesignPlan = async (ctx: RunCtx): Promise<string> => {
   const proc = Bun.spawnSync({
     cmd: ['bun', join(REPO, '.claude', 'skills', 'design-satellite-homepage', 'scripts', 'check-homepage-directions.ts'), join(net00, 'homepage-directions.json'), join(chainControl(ctx), 'satellite-network-config.json'), chainRoot(ctx)],
     stdout: 'pipe',
-    stderr: 'pipe'
+    stderr: 'pipe',
+    timeout: CHAIN_STEP_LIMIT_MS
   });
   if (proc.exitCode !== 0) {
     throw new Error('CHAIN_CHECK_FAILED: check-homepage-directions exit ' + proc.exitCode + ': ' + new TextDecoder().decode(proc.stderr));
@@ -793,7 +803,7 @@ export const execChainDesignCheck = (ctx: RunCtx): string => {
   const siteIds = chainConfigSites(ctx);
   const checked: string[] = [];
   for (const siteId of siteIds) {
-    const proc = Bun.spawnSync({ cmd: ['bun', CHECK_SITE_DESIGN, join(chainRoot(ctx), siteId)], stdout: 'pipe', stderr: 'pipe' });
+    const proc = Bun.spawnSync({ cmd: ['bun', CHECK_SITE_DESIGN, join(chainRoot(ctx), siteId)], stdout: 'pipe', stderr: 'pipe', timeout: CHAIN_STEP_LIMIT_MS });
     if (proc.exitCode !== 0) {
       const out = (new TextDecoder().decode(proc.stdout) + new TextDecoder().decode(proc.stderr)).trim();
       throw new Error('CHAIN_DESIGN_CHECK_FAILED: ' + siteId + ' exit ' + proc.exitCode + ': ' + out);
@@ -803,27 +813,32 @@ export const execChainDesignCheck = (ctx: RunCtx): string => {
   return 'design check x' + checked.length;
 };
 
-// The env/cwd/reset seating a chain render wave needs: the audited pass runs
-// real lighthouse + blepsis (review-B F2), so no recorded outputs are staged
-// and the audit falls back to the live tools. Only the exiftool version stays
-// pinned — the binary is not installed and no chain site carries photo
-// evidence it would read. PATH gains node_modules/.bin so the project's own
-// lighthouse entry resolves. renderSites resolves the network through the
-// repo-root cache keyed to CLAUDE_PROJECT_DIR: callers that run steps bare
-// (bun test ctxFor, direct executors) leave the cache on a stale root, so the
-// run-root env + cwd + reset are seated here, the same binding
-// runOnce/insideRun give their callers.
-export const withChainRunRoot = async <T>(ctx: RunCtx, fn: () => Promise<T>): Promise<T> => {
+// The env/cwd/reset seating a chain render wave needs. audit 'recorded'
+// (default) replays the committed audit-evidence set: the lighthouse pin is
+// left for chainRunBuild to seat from the manifest and node_modules/.bin
+// stays off PATH so a live lighthouse or blepsis can only resolve through
+// the ambient PATH. audit 'live' keeps the capture pass's seating:
+// node_modules/.bin prepends so the project's lighthouse entry resolves and
+// the inherited pin is deleted so readiness spawns the live tool. Only the
+// exiftool version stays pinned — the binary is not installed and no chain
+// site carries photo evidence it would read. renderSites resolves the
+// network through the repo-root cache keyed to CLAUDE_PROJECT_DIR: callers
+// that run steps bare (bun test ctxFor, direct executors) leave the cache
+// on a stale root, so the run-root env + cwd + reset are seated here, the
+// same binding runOnce/insideRun give their callers.
+export const withChainRunRoot = async <T>(ctx: RunCtx, fn: () => Promise<T>, audit: 'live' | 'recorded' = 'recorded'): Promise<T> => {
   const { ensureDilutorLivenessStub } = await import(join(REPO, '.claude', 'skills', 'test-audit-satellite-network', 'test', 'dilutor-liveness-stub.ts'));
   ensureDilutorLivenessStub();
   process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION = '13.10';
   const { resetRepoRootCache } = await import(join(REPO, '.claude', 'skills', '_shared', 'libraries', 'repo-paths', 'index.ts'));
   const savedEnv = new Map<string, string | undefined>(['CLAUDE_PROJECT_DIR', 'TAMDOMA_TEST_SPEC_ROOT', 'PATH', 'AUDIT_SATELLITE_LIGHTHOUSE_VERSION', 'AUDIT_SATELLITE_EXIFTOOL_VERSION'].map((key) => [key, process.env[key]]));
-  process.env.PATH = join(REPO, 'node_modules', '.bin') + ':' + (process.env.PATH ?? '');
-  // Cleared only after savedEnv captured the caller's pin: the finally
-  // restores it for the verify legs while the audited render runs the live
-  // tool.
-  delete process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION;
+  if (audit === 'live') {
+    process.env.PATH = join(REPO, 'node_modules', '.bin') + ':' + (process.env.PATH ?? '');
+    // Cleared only after savedEnv captured the caller's pin: the finally
+    // restores it for the verify legs while the audited render runs the live
+    // tool.
+    delete process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION;
+  }
   const savedCwd = process.cwd();
   process.env.CLAUDE_PROJECT_DIR = ctx.runRoot;
   process.env.TAMDOMA_TEST_SPEC_ROOT = join(ctx.runRoot, '.spec');
@@ -848,9 +863,16 @@ export const withChainRunRoot = async <T>(ctx: RunCtx, fn: () => Promise<T>): Pr
 };
 
 // run-sites over both chain sites: the dev-source pass writes the dist the
-// audit evidence samples, then the audited pass runs the real build + per-site
-// audit + network comparison under the recorded renderer-upgrade pin.
-export const chainRunBuild = async (ctx: RunCtx): Promise<void> =>
+// audit evidence samples, then the audited pass renders each package under
+// the recorded renderer-upgrade pin. audit 'recorded' (default) replays the
+// committed audit-evidence set: the helper materializes the package's
+// tokens.yaml (the one bound input the package render writes itself,
+// site-package-render.ts), rebinds every render input through the
+// manifest, seats the manifest's lighthouse pin and passes the state
+// directory as audit_evidence_dir. A missing set, a version drift or any
+// changed input refuses before the audited render naming the capture
+// command; 'live' keeps the capture run's real-tool audited pass.
+export const chainRunBuild = async (ctx: RunCtx, audit: 'live' | 'recorded' = 'recorded'): Promise<void> =>
   withChainRunRoot(ctx, async () => {
     const renderSites = await import(join(REPO, '.claude', 'skills', 'dev-render-satellite', 'scripts', 'render-sites.ts'));
     await renderSites.renderSites(CHAIN_NETWORK_ID, undefined, { dev_source: true });
@@ -862,14 +884,124 @@ export const chainRunBuild = async (ctx: RunCtx): Promise<void> =>
     const recorded = existsSync(upgradePath) ? readJson<{ site_ids?: string[] }>(upgradePath) : {};
     const upgrade = { to_version: renderSites.RENDERER_VERSION, site_ids: recorded.site_ids ?? chainConfigSites(ctx) };
     writeJson(upgradePath, upgrade);
+    const siteIds = chainConfigSites(ctx);
+    let auditEvidenceDir: string | undefined;
+    if (audit === 'recorded') {
+      // tokens.yaml is stamped from the package by the package render
+      // (site-package-render.ts); the bound build_input_hashes.tokens only
+      // reaches its manifest value after that write, so the input rebind
+      // materializes the same deterministic bytes first.
+      for (const siteId of siteIds) {
+        const siteRoot = join(chainRoot(ctx), siteId);
+        const pkgDir = join(siteRoot, '05-design-system', 'site-design');
+        const tokensPath = join(siteRoot, '05-design-system', 'tokens.yaml');
+        writeFileSync(tokensPath, sitePackageToTokensYaml(parseSitePackage(readFileSync(join(pkgDir, 'manifest.json'), 'utf8'))));
+        stampTokensFile(tokensPath);
+      }
+      const state = await assertChainEvidence(ctx, siteIds);
+      auditEvidenceDir = join(CHAIN_AUDIT_EVIDENCE, state);
+      process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION = readJson<ChainEvidenceManifest>(CHAIN_AUDIT_MANIFEST).versions.lighthouse;
+    }
     const summary = await renderSites.renderSites(CHAIN_NETWORK_ID, undefined, {
       renderer_upgrade: upgrade,
-      frozen_time_iso: FROZEN
+      frozen_time_iso: FROZEN,
+      audit_evidence_dir: auditEvidenceDir
     });
     if (summary.comparisonStatus !== 'pass') {
       throw new Error('CHAIN_BUILD_FAILED: network comparison ' + summary.comparisonStatus);
     }
+  }, audit);
+
+// ---------- recorded audit evidence ----------
+
+const CHAIN_AUDIT_EVIDENCE = join(CHAIN_HOME, 'audit-evidence');
+const CHAIN_AUDIT_MANIFEST = join(CHAIN_AUDIT_EVIDENCE, 'manifest.json');
+const CHAIN_AUDIT_FILES = ['lighthouse.json', 'contrast.json', 'exiftool.json'] as const;
+const CHAIN_AUDIT_CAPTURE = 'bun run chain-evidence:capture';
+// Three times the measured post-change durations (implementation/report.md):
+// the --child run watchdog (~24.7 s per script run under full verify → 75 s) and the
+// conservative per-step checker spawn bound; the entry-level watchdog is the
+// package.json `timeout` on test:satellite-fixture-network.
+const CHAIN_RUN_LIMIT_S = 75;
+const CHAIN_STEP_LIMIT_MS = 120_000;
+
+interface ChainEvidenceManifest {
+  capture_command: string;
+  captured_at: string;
+  versions: { renderer: string; lighthouse: string; blepsis?: string; chrome?: string };
+  states: Record<string, { sites: Record<string, { inputs: Record<string, string>; evidence_key: string; reused_from?: string }> }>;
+}
+
+// The audited pass refuses here, before any render output, when the
+// committed recording set cannot stand in for this tree: a missing manifest
+// or state file, a lighthouse/renderer version drift, or any bound input
+// whose recomputed hash differs. Returns the matching manifest state.
+const assertChainEvidence = async (ctx: RunCtx, siteIds: string[]): Promise<string> => {
+  const suffix = '; re-capture with: ' + CHAIN_AUDIT_CAPTURE;
+  if (!existsSync(CHAIN_AUDIT_MANIFEST)) {
+    throw new Error('CHAIN_EVIDENCE_MISSING: ' + CHAIN_AUDIT_MANIFEST + suffix);
+  }
+  const manifest = readJson<ChainEvidenceManifest>(CHAIN_AUDIT_MANIFEST);
+  for (const [name, value] of Object.entries(manifest.states)) {
+    for (const siteId of siteIds) {
+      for (const file of CHAIN_AUDIT_FILES) {
+        const p = join(CHAIN_AUDIT_EVIDENCE, name, siteId, file);
+        if (!existsSync(p)) throw new Error('CHAIN_EVIDENCE_MISSING: ' + p + suffix);
+      }
+    }
+  }
+  const lighthouseInstalled = await installedLighthouseVersion();
+  if (manifest.versions.lighthouse !== lighthouseInstalled) {
+    throw new Error('CHAIN_EVIDENCE_STALE: versions.lighthouse_version manifest ' + manifest.versions.lighthouse + ' != installed ' + lighthouseInstalled + suffix);
+  }
+  if (manifest.versions.renderer !== RENDERER_VERSION) {
+    throw new Error('CHAIN_EVIDENCE_STALE: versions.renderer_version manifest ' + manifest.versions.renderer + ' != installed ' + RENDERER_VERSION + suffix);
+  }
+  const inputs = await chainEvidenceInputs({
+    chainRoot: chainRoot(ctx),
+    controlRoot: chainControl(ctx),
+    siteIds,
+    frozenTimeIso: FROZEN
+  } satisfies ChainEvidenceContext);
+  const keysBySite: Record<string, string> = {};
+  for (const siteId of siteIds) keysBySite[siteId] = await evidenceKeyForSite(inputs, siteId);
+  const stateNames = Object.keys(manifest.states);
+  for (const name of stateNames) {
+    const state = manifest.states[name] as (typeof manifest.states)[string];
+    if (siteIds.every((siteId) => state.sites[siteId]?.evidence_key === keysBySite[siteId])) return name;
+  }
+  // No state binds every site: report each site's first differing input
+  // against its nearest state so the error names the changed input.
+  const details = siteIds.map((siteId) => {
+    const scored = stateNames
+      .filter((name) => manifest.states[name]?.sites[siteId] !== undefined)
+      .map((name) => {
+        const expected = (manifest.states[name] as (typeof manifest.states)[string]).sites[siteId];
+        const current = inputs[siteId] as Record<string, string>;
+        const diffs = Object.keys(current).filter((k) => expected.inputs[k] !== current[k]);
+        return { name, diffs };
+      })
+      .sort((a, b) => a.diffs.length - b.diffs.length);
+    if (scored.length === 0) return siteId + ': no manifest state records this site';
+    const best = scored[0] as { name: string; diffs: string[] };
+    return siteId + ' vs ' + best.name + ': ' + best.diffs.sort().join(', ');
   });
+  throw new Error('CHAIN_EVIDENCE_MISMATCH: ' + details.join(' | ') + suffix);
+};
+
+// Summary `tool_checks`: the audited chain replays the committed recording
+// set, so each audited tool reports the set and the manifest's capture date
+// instead of a live version string.
+export const toolChecksSummary = (): Record<'lighthouse' | 'blepsis' | 'exiftool', { status: string; set: string; captured_at: string; command: string }> => {
+  const manifest = readJson<ChainEvidenceManifest>(CHAIN_AUDIT_MANIFEST);
+  const entry = {
+    status: 'recorded',
+    set: 'homepage-chain/audit-evidence',
+    captured_at: manifest.captured_at,
+    command: manifest.capture_command
+  };
+  return { lighthouse: { ...entry }, blepsis: { ...entry }, exiftool: { ...entry } };
+};
 
 const chainGateHandoff = (ctx: RunCtx, name: string): string => {
   const path = join(chainRoot(ctx), '08-review', 'handoffs', name);
@@ -941,12 +1073,21 @@ export const replayChainReviewLeg = async (
   }
   if (transform !== undefined) transform(findings);
   await records.writeVarietyFindings(chainRoot(ctx), findings);
-  await verifyMod.verifyRenderedReview(CHAIN_NETWORK_ID, chainGateHandoff(ctx, legName + '.json'));
+  // The recorded audit's pin: verify's comparison preflight otherwise spawns
+  // `lighthouse --version`, which criterion 1 forbids on this path.
+  const prevLighthousePin = process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION;
+  process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION = readJson<ChainEvidenceManifest>(CHAIN_AUDIT_MANIFEST).versions.lighthouse;
+  try {
+    await verifyMod.verifyRenderedReview(CHAIN_NETWORK_ID, chainGateHandoff(ctx, legName + '.json'));
+  } finally {
+    if (prevLighthousePin === undefined) delete process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION;
+    else process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION = prevLighthousePin;
+  }
 };
 
 // Site-render stage (renderer-package-cutover D13): the real build on both
-// seeded sites — a dev-source pass feeds the recorded audit evidence, then
-// the audited pass renders each package under the re-pinned renderer-upgrade
+// seeded sites — a dev-source pass builds the current dist, then the audited
+// pass replays the tool recordings under the re-pinned renderer-upgrade
 // and runs the network comparison. Acceptance stays unwritten; the recorded
 // variety-review owns it.
 export const execChainSiteRender = async (ctx: RunCtx): Promise<string> => {
@@ -1462,12 +1603,19 @@ if (!import.meta.main) {
   const reports: any[] = [];
   for (const n of [1, 2]) {
     const root = join(RUNS_DIR, 'run-' + n);
-    const proc = Bun.spawnSync({ cmd: ['bun', fileURLToPath(import.meta.url), '--child', root, ...(TO_GATE ? ['--to-gate'] : [])], stdout: 'pipe', stderr: 'pipe', env: process.env });
+    // The run limit kills the whole child tree on expiry (criterion 5):
+    // coreutils timeout signal-kills the child's process group, where a
+    // spawnSync timeout option would leave the child's spawned steps alive.
+    const proc = Bun.spawnSync({ cmd: ['timeout', '--signal=KILL', CHAIN_RUN_LIMIT_S + 's', 'bun', fileURLToPath(import.meta.url), '--child', root, ...(TO_GATE ? ['--to-gate'] : [])], stdout: 'pipe', stderr: 'pipe', env: process.env });
     const reportPath = join(root, 'report.json');
     if (existsSync(reportPath)) reports.push(readJson<any>(reportPath));
     if (proc.exitCode !== 0) {
       const err = new TextDecoder().decode(proc.stderr);
-      console.log('RUN ' + n + ' FAILED\n' + err.slice(0, 4000));
+      if (proc.exitCode === 124 || proc.exitCode === 137 || proc.exitCode === null) {
+        console.log('RUN ' + n + ' TIMED OUT after ' + CHAIN_RUN_LIMIT_S + 's\n' + err.slice(0, 4000));
+      } else {
+        console.log('RUN ' + n + ' FAILED\n' + err.slice(0, 4000));
+      }
       process.exit(1);
     }
   }
@@ -1475,7 +1623,7 @@ if (!import.meta.main) {
   const summary = {
     network_id: NETWORK_ID,
     ...(TO_GATE ? { stopped_at: GATE_STEP + ' (awaiting approval)' } : {}),
-    tool_checks: { lighthouse: 'not run', blepsis: 'not run', exiftool: 'not run' },
+    tool_checks: toolChecksSummary(),
     steps: reports[0].steps,
     run2_status: reports[1].status,
     determinism: det

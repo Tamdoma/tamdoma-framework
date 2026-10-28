@@ -3,12 +3,13 @@
 // 1.12.0 renderer emits that selection — order and labels — on every page's
 // site-menu on both sites, inside the real audited chain run.
 
-import { describe, expect, test } from 'bun:test';
+import { describe, expect } from 'bun:test';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse as parseHtml } from 'node-html-parser';
 import { createTempProjectRoot } from '../../../../hooks/tests/harness/temp-project-root';
+import { chainTest } from './chain-test';
 import {
   CHAIN_NETWORK_ID,
   chainRoot,
@@ -77,7 +78,7 @@ const ctxFor = (root: string): Ctx => ({
 });
 
 describe('site nav routes', () => {
-  test('every dist page emits the chrome.json nav_routes selection in order', async () => {
+  chainTest(import.meta.path, 'every dist page emits the chrome.json nav_routes selection in order', async () => {
     const project = createTempProjectRoot('site-nav-routes-');
     try {
       const ctx = ctxFor(project.root);
@@ -97,5 +98,5 @@ describe('site nav routes', () => {
     } finally {
       project.cleanup();
     }
-  }, 900_000);
+  }, 12_000);
 });

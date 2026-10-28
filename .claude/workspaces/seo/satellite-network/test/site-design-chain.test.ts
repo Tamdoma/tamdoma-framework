@@ -11,6 +11,7 @@ import { readJson } from '../../../../skills/dev-render-satellite/test/fixture-c
 import { RENDERER_VERSION } from '../../../../skills/dev-render-satellite/scripts/render-sites';
 import { join } from 'node:path';
 import { createTempProjectRoot } from '../../../../hooks/tests/harness/temp-project-root';
+import { chainTest } from './chain-test';
 import {
   CHAIN_NETWORK_ID,
   chainRoot,
@@ -87,7 +88,7 @@ describe('site-design chain stages', () => {
     }
   });
 
-  test('the site-render stage builds audited package dists for both sites', async () => {
+  chainTest(import.meta.path, 'the site-render stage builds audited package dists for both sites', async () => {
     // The render stage runs after design-check and before the recorded
     // variety-review: runPerSite render + audit pass and the audited network
     // comparison over the rendered pair. Acceptance stays unwritten here —
@@ -126,7 +127,7 @@ describe('site-design chain stages', () => {
     } finally {
       project.cleanup();
     }
-  // Real lighthouse + contrast runs per audited site need minutes, not the
-  // bun default.
-  }, 900_000);
+  // Real lighthouse + contrast runs per audited site needed minutes before
+  // the recorded replay; measured under parallel verify ~1.22 s, limit 3x.
+  }, 12_000);
 });
