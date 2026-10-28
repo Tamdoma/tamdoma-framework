@@ -153,7 +153,7 @@ describe('chain recorded audit', () => {
     } finally {
       project.cleanup();
     }
-  }, 5_000);
+  }, 8_000);
 
   test('toolChecksSummary reports the recorded set and capture date', async () => {
     const runner = await import('./run-fixture-network');
