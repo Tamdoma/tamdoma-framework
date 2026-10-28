@@ -151,3 +151,26 @@ Commands run: `check m1-load-measure: 1` (calibration run, T5 red at 31 s — th
 Three `deploy-core.test.ts` capture cases failed under full verify (one in merge run `173ffa17`, three in my calibration run). The leaf changes no files in that path. Narrow retries all pass: `check m2-retry: 0`, `check m2-retry-r2: 0`, `check m2-retry-settle: 0`. Marked inconsistent per the known-red protocol — load-dependent flakiness in the capture-settle tests, outside this leaf's fix scope.
 
 `akrogon verify` green on `3432e3e28`.
+
+## 2026-10-28 check.fix — merge repair current proof (M1 closed)
+
+Head `3432e3e28`, base `48237645d`. No code change this pass; B's check.repair assigned the missing final-head proof to A.
+
+### Rejected merge evidence
+
+- Rejected command: `akrogon verify --attempt 3840c0d7-35e2-4b2c-a1ad-2ee4b281ae42` → configured `bun run framework:verify`, run `173ffa17-d115-46a3-a56b-7a5699597d9f`, exit 1, `verify merge ...: red`, on tested head `a8687648c`, rebase target `48237645d`. Failing unit: `recorded replay > both audited chain passes replay the committed set without live tools` killed by its 5-second watchdog at 5044 ms (`chain-test.ts:25`, `exit null`).
+- Log: `implementation/check-verify-1793194543520-2087394.log` (retained, read back).
+
+### Current rerun (final head, final timeout inputs)
+
+- Command: `node_modules/.bin/bun test --isolate` on the five chain files (replay, site-design-chain, site-nav-routes, chain-recorded-audit, chain-timeout), head `3432e3e28`, base `48237645d`.
+- Result: `check m1-final-proof: 0` — 14 pass, 0 fail. The descendant probes ran 14502.95 ms and 17502.52 ms, matching the current `assertChainDeadline` inputs (12000/15000); the missing-recording bound is the final 8 s; replay/site-render/nav run under their 15/12/12 s bounds.
+- Log: `implementation/check-m1-final-proof-1793196095376-3958162.log`.
+
+### Calibration evidence retained
+
+- Peak floors: replay killed at 5044 ms (merge run `173ffa17`), site-render killed at 4012 ms (`m1-load-measure` under live `framework:verify`), script 24.66 s (`m1-load-measure` direct timing).
+- Rest-d printed durations under the second live full verify: replay 2.40 s, nav 1.81 s, site-render 1.84 s, T1 3.29 s, drift 1.37 s, missing 2.41 s, script 17.0 s (run log `/tmp/framework-verify-load2.log`; not a retained check log).
+- Final bounds: replay 15 s, nav/site-render 12 s, T1 16 s, drift 12 s, missing 8 s, script/package entry/T5 75 s — each ≥3× the higher of rest-d duration and peak floor.
+
+`akrogon verify` green on `3432e3e28` (receipt `d9053242-37b7-4b70-a9a0-2b0f8fb774e3`). M2 retries remain `m2-retry`, `m2-retry-r2`, `m2-retry-settle` all green — inconsistent, no base-red filing due without a failing base comparison.

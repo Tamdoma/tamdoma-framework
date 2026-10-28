@@ -1,7 +1,45 @@
 slug: verify-lane-balance
 phase: plan.synthesis
-created: '2026-10-28'
+created: 2026-10-28
 repo: framework
-blocked-by: [chain-recorded-audit]
+blocked-by:
+  - chain-recorded-audit
 sources:
   - "Tamdoma/tamdoma-framework#456"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 1
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tVD
+worktree: /home/ivan/.akrogon/worktrees/framework/verify-lane-balance
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1PS
+  B: wA:p1PT
+prompted: {}
+prompted_at: {}
+delivery_error:
+  A:
+    command:
+      - herdr
+      - "--session"
+      - infra
+      - agent
+      - prompt
+      - wA:p1PS
+      - plan-issue verify-lane-balance slot=A phase=plan.synthesis leaf=/home/ivan/Work/infra/tamdoma/framework/issues/open/merge-verify-time/verify-lane-balance
+      - "--wait"
+      - "--until"
+      - working
+      - "--timeout"
+      - "5000"
+    code: agent_not_ready
+    message: agent wA:p1PS is not an active named agent
+    pane: wA:p1PS
+    session: /home/ivan/.pi/agent/sessions/--home-ivan-.akrogon-worktrees-framework-verify-lane-balance--/2026-10-28T14-10-26-116Z_01a182d9-10c4-75b7-927d-affc84ef3521.jsonl
+    at: 2026-10-28T14:10:28.163Z

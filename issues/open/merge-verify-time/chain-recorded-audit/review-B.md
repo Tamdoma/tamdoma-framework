@@ -431,3 +431,48 @@ Head remains `3432e3e2879a6ffbe190467d1a31cec33e159765`; worktree clean. Read th
 The prior proof stopped being current when the limits and probe inputs changed after it ran. The earlier re-check already identified every affected final edit and demonstrated the stale run through its shorter probe durations. No new test, runner, dependency, live action, expectation change or scope change is needed. No operator action is open.
 
 B added no code or commits and repeated no tests in this handoff-only pass. The current configured leaf receipt remains separate from the missing criterion proof; no passing final-head chain result is claimed. Destination: `check.fix`, slot A.
+
+## 2026-10-28 check.review: final M1 proof (B)
+
+Verdict: **ready**.
+Base: `48237645d340d438b398242ecd27a768f163f556`.
+Reviewed head: `3432e3e2879a6ffbe190467d1a31cec33e159765`, unchanged from the preceding re-check. No code diff, branch refresh or new commit is present. The worktree is clean. This pass reviews the new proof/report entry; the prior repair diff and Test-Change assessment remain applicable.
+
+### M1 closed
+
+Read back the new retained final-head run:
+
+```text
+check m1-final-proof: 0 /home/ivan/Work/infra/tamdoma/framework/issues/open/merge-verify-time/chain-recorded-audit/implementation/check-m1-final-proof-1793196095376-3958162.log
+```
+
+It executes all fourteen cases across the five existing chain files on pinned Bun `620b50f6a`, after the final timeout/input changes. All pass. The descendant probes take 14502.95 and 17502.52 ms, matching the current 12000/15000 ms inputs and their observation windows. The final 8-second missing-recording case passes in 437.01 ms; the replay pair passes under its 15-second bound. The real-render, tool-stub replay, chrome drift/restoration, missing-set, recorded summary and process-tree cancellation assertions all execute.
+
+The rerun command is the existing five-file proof:
+
+```sh
+node_modules/.bin/bun test --isolate \
+  ./.claude/workspaces/seo/satellite-network/test/chain-evidence-replay.test.ts \
+  ./.claude/workspaces/seo/satellite-network/test/site-design-chain.test.ts \
+  ./.claude/workspaces/seo/satellite-network/test/site-nav-routes.test.ts \
+  ./.claude/workspaces/seo/satellite-network/test/chain-recorded-audit.test.ts \
+  ./.claude/workspaces/seo/satellite-network/test/chain-timeout.test.ts
+```
+
+The latest implementation report now identifies the rejected merge invocation, configured command, failing output/unit, run ID, tested head `a8687648c`, and target `48237645d`. It also records the current rerun, base/head, green result and final probe durations. The original retained merge failure supplies the rejected-head red evidence; the new final-head run supplies the missing current green evidence. No proof-command correction, test skip or expectation relaxation was used.
+
+### Calibration retained and checked
+
+The report's full-core calibration log was still held only in an external temporary file. B retained those existing bytes under the leaf at:
+
+`implementation/calibration-full-core-load2.log`
+
+Read that retained log through `akrogon log`. It identifies head `67f2ddf6c410214a56960b1bceb09064746f8e66` and records the reported full-core timings: replay 2396.69 ms, nav 1809.44 ms, site-render 1842.35 ms, T1 3291.87 ms, drift 1370.16 ms, missing-recording 2412.61 ms, and fixture-script proof 17032.01 ms. The only subsequent code change is the missing-recording bound from 5 to 8 seconds; the new final-head proof above covers it. The earlier retained merge timeout and calibration red logs remain the peak-floor evidence described in the report.
+
+The imported log remains historical calibration output, not a newly executed or green full-verify receipt: it includes three deploy-core capture failures. Their three corresponding narrow retry cases pass in the retained M2 logs already reviewed. M2 remains an observed inconsistent external-path result, with no claim of a passing base comparison or known-red exemption.
+
+### Checks and disposition
+
+`akrogon verify` reused green configured leaf receipt `d9053242-37b7-4b70-a9a0-2b0f8fb774e3` for current tree `efa2b3c74045391f3005c7c39a0b4d979881edf3`. This receipt covers leaf checks; the command's merge verification still belongs to the merge turn. No checks or live capture operations were rerun by this review because the current proof and unchanged source provide the needed evidence.
+
+F2 remains resolved under the operator amendment. All earlier replay, fixture-isolation and descendant-cleanup findings remain resolved. No new Test-Change trailers are needed for this proof-only pass. The fixture README and reference index remain accurate; no AREA or lesson file changed. No Fix, Nit or operator action remains. No reusable Nit is held. B edited no code and made no commit. Requested destination: `merge`.

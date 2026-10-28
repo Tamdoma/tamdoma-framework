@@ -1,13 +1,12 @@
 slug: chain-recorded-audit
-phase: check.fix
+phase: merged
 created: 2026-10-28
 repo: framework
 blocked-by:
   - chain-evidence-capture
 sources:
   - "Tamdoma/tamdoma-framework#456"
-busy_since:
-  A: 2026-10-28T14:00:25.647Z
+busy_since: {}
 busy_notified: {}
 attempts:
   A: 0
@@ -22,12 +21,29 @@ env_generation: 0
 pane:
   A: wA:p1PN
   B: wA:p1PP
-prompted:
-  A: /home/ivan/.pi/agent/sessions/--home-ivan-.akrogon-worktrees-framework-chain-recorded-audit--/2026-10-28T11-18-03-516Z_01a1823b-3ffc-7577-90a2-e103435aa521.jsonl
-prompted_at:
-  A: 2026-10-28T14:00:25.647Z
+prompted: {}
+prompted_at: {}
 delivery_error: {}
-merge_stamp: 2026-10-28T13:20:20.927Z
+merge_stamp: 2026-10-28T14:04:35.270Z
+batch:
+  attempt: a96bfbc5-5e73-4ad1-a09f-36ebddbd44c3
+  started: 2026-10-28T14:04:36.703Z
+  pressure_start:
+    cpu: 7622892307
+    memory: 168301915
+    io: 4705013909
+    boot_id: f5aa5beb-266b-4dc2-b17d-0df2f02c4da4
+  recorded: true
+  built_on: dc2374540c703c0b482d32a25632ded55a31e3a4
+  holder:
+    base: 48237645d340d438b398242ecd27a768f163f556
+    head: 3432e3e2879a6ffbe190467d1a31cec33e159765
+  top: 9adce2ce5fa7c0823267e9ac304c401354ab2a3d
+  tested_top: 9adce2ce5fa7c0823267e9ac304c401354ab2a3d
+  tested_main: dc2374540c703c0b482d32a25632ded55a31e3a4
+  candidate: 9adce2ce5fa7c0823267e9ac304c401354ab2a3d
+  applied: true
+  owner: command
 frozen:
   .claude/workspaces/seo/satellite-network/test/chain-recorded-audit.test.ts: 81d070cde4cd5ece1682348f2895a9a3010ed7ea
 frozen_cited: []
