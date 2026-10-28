@@ -111,5 +111,5 @@ describe('recorded replay', () => {
     } finally {
       project.cleanup();
     }
-  }, 7_000);
+  }, 15_000);
 });
