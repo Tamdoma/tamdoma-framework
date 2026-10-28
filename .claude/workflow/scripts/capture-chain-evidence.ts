@@ -181,7 +181,7 @@ export const assertSiteFonts = async (input: {
 const siteEvidenceComplete = (stateDir: string, siteId: string): boolean =>
   EVIDENCE_FILES.every((file) => existsSync(join(stateDir, siteId, file)));
 
-const collectSiteEvidence = async (
+export const collectSiteEvidence = async (
   ctx: Ctx,
   config: AuditConfig,
   stateDir: string,
