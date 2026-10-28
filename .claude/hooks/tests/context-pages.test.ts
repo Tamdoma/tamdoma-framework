@@ -19,6 +19,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { afterAll, test, expect } from 'bun:test';
+import { classifyDelivery } from '../infrastructure/context-delivery';
 import {
   PAGE_COUNT,
   PAGE_SIZE,
@@ -28,6 +29,7 @@ import {
   formatRefusal,
   paginate,
   pageBody,
+  pageBodies,
 } from '../../skills/_shared/scripts/context-pages';
 
 const repoRoot = path.resolve(__dirname, '../../..');
@@ -161,6 +163,47 @@ test('CLI --page outside 1..PAGE_COUNT exits 2', () => {
   fs.writeFileSync(handoff, JSON.stringify({ $schema: 'handoff-v1', mode: 'direct', skill: 'dev-build-astro', objective: 'test' }));
   const r = run(['dev-build-astro', handoff, '--page', '11']);
   expect(r.code === 2, `expected exit 2, got ${r.code}: ${r.stderr}`).toBeTruthy();
+});
+
+// --- context-page-cut (issue #457) ---
+// The host drops a leading newline from each skill shell output, so a page body
+// starting with '\n' arrives one byte short and the byte-exact checker refuses
+// the delivery. The pager therefore cuts only at the last newline of a run.
+
+// Framing like context-delivery.test.ts's pagedPrompt: host text around the pages.
+function pagedPrompt(pages: string[]): string {
+  return '<!-- handoff header -->\n' + pages.join('\n') + '\n<!-- skill footer -->';
+}
+
+test('a blank line straddling a page cut never starts a body with a newline', () => {
+  // '\n\n' at PAGE_USABLE-1/PAGE_USABLE: the old cutter cut inside the run, so body 2
+  // began with '\n'. The run-aware cutter backs the cut to the 'top' line's newline.
+  const build = 'top\n' + 'x'.repeat(PAGE_USABLE - 5) + '\n\n' + 'tail\n';
+  const bodies = mustPaginate(build).map(pageBody);
+  const realBodies = bodies.filter((b) => b !== '');
+  realBodies.slice(1).forEach((body, i) => {
+    expect(body.startsWith('\n'), `body ${i + 2} starts with a newline`).toBeFalsy();
+  });
+  expect(bodies.join('') === build, 'bodies do not join back to the input').toBeTruthy();
+  const pages = mustPaginate(build);
+  const hostPrompt = pagedPrompt(pages.map((page) => page.replace(/^\n+/, '')));
+  expect(classifyDelivery(hostPrompt)).toEqual({ status: 'ok' });
+});
+
+test('a cut whose only in-budget newlines are run-initial refuses line-over-page', () => {
+  // Run of three newlines straddles the boundary: both in-budget candidates are
+  // run-initial, and the run's last newline sits at PAGE_USABLE, past end - 1.
+  const build = 'x'.repeat(PAGE_USABLE - 2) + '\n\n\n' + 'tail\n';
+  const failures = checkFit({ skill: 'test-skill', route: 'default', batch: null, handoffText: 'ok', text: build });
+  expect(failures.length === 1 && failures[0].reason === 'line-over-page',
+    `expected a single line-over-page refusal, got: ${JSON.stringify(failures)}`).toBeTruthy();
+  // Size is the distance from the page start to the end of the newline run.
+  expect(failures[0].size === PAGE_USABLE + 1, `expected size ${PAGE_USABLE + 1}, got ${failures[0].size}`).toBeTruthy();
+  const cut = pageBodies(build);
+  expect(cut.status === 'fail' && cut.reason === 'line-over-page',
+    `paginate must not produce a result, got: ${JSON.stringify(cut)}`).toBeTruthy();
+  const paged = paginate(build);
+  expect(paged.status === 'fail', 'paginate returned a result for an undeliverable page').toBeTruthy();
 });
 
 test('dropping one char across a page boundary breaks the join', () => {
