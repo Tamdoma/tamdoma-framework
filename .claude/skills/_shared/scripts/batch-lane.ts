@@ -28,6 +28,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import * as yaml from 'js-yaml';
+import { isMap, isScalar, isSeq, parseDocument, type Pair } from 'yaml';
 import { decideSpecPath, normalizePath, specPathFamily } from '../../../hooks/validation/validate-spec-path';
 import { extractFrontmatter, isFrontmatterError } from '../../../hooks/infrastructure/frontmatter-utils';
 import { activeWorkspace } from '../../../hooks/infrastructure/paths';
@@ -619,47 +620,58 @@ const repair = (args: string[]): number => {
 // revisions match disk, so a voided record degrades to pending on its own;
 // status is never sourced from file presence. Never emits in_progress.
 // --units re-evaluates only the listed rows; every other status: line is kept.
+// Binding is by YAML node path, not line indent: only direct pairs of the root
+// units items are patched, so a member unit_id inside members:/fidelity_source
+// never steals its parent's record and any parse error refuses before a write.
 const sync = (args: string[]): number => {
   if (args.length !== 1 && (args.length !== 3 || args[1] !== '--units')) {
     process.stderr.write('usage: batch-lane.ts sync <manifest> [--units <id>[,<id>...]]\n');
     return 2;
   }
   const mAbs = absPath(args[0]);
-  const selected: Set<string> | null = args.length === 3 ? selectUnits(loadYaml(mAbs), args[2].split(',')) : null;
+  const source = readFileSync(mAbs, 'utf8');
+  const doc = parseDocument(source);
+  if (doc.errors.length > 0) fail('cannot parse ' + mAbs + ': ' + doc.errors[0].message);
+  const selected: Set<string> | null = args.length === 3 ? selectUnits(doc.toJS() as Unit, args[2].split(',')) : null;
   const manifestDir = dirname(mAbs);
 
-  const updated = 'updated: ' + "'" + new Date().toISOString().replace(/\.\d{3}Z$/, 'Z') + "'";
-  const lines = readFileSync(mAbs, 'utf8').split('\n');
-  // Item-local binding like the awk at any list indent: '- unit_id:' opens a
-  // record at its own indent, direct status: members bind to it, and a
-  // non-member line at or shallower than the item indent closes it.
-  // status: outside a record passes through untouched.
-  let unitId: string | null = null;
-  let itemIndent = 0;
-  const out = lines.map((line) => {
-    const item = /^(\s*)- unit_id:\s*(\S*)/.exec(line);
-    if (/^[a-zA-Z_]/.test(line)) unitId = null;
-    if (item) {
-      itemIndent = item[1].length;
-      unitId = (item[2] ?? '').replace(/^["']|["']$/g, '');
-    } else if (unitId !== null) {
-      const indent = line.length - line.trimStart().length;
-      const member = indent === itemIndent + 2;
-      if (indent <= itemIndent && line.trim() !== '' && !line.trimStart().startsWith('#')) unitId = null;
-      if (member && /^\s*status:/.test(line) && (selected === null || selected.has(unitId))) {
-        const status = unitStatus(manifestDir, { unit_id: unitId });
-        return line.slice(0, indent) + 'status: ' + status;
+  const updated = "'" + new Date().toISOString().replace(/\.\d{3}Z$/, 'Z') + "'";
+  const patches: { offset: number; end: number; text: string }[] = [];
+  const counts = new Map<string, number>();
+  if (isMap(doc.contents)) {
+    for (const pair of doc.contents.items as Pair[]) {
+      const key = isScalar(pair.key) ? pair.key.value : undefined;
+      const updatedRange = isScalar(pair.value) ? pair.value.range : null;
+      if (key === 'updated' && updatedRange) {
+        patches.push({ offset: updatedRange[0], end: updatedRange[1], text: updated });
+      }
+      if (key !== 'units' || !isSeq(pair.value)) continue;
+      for (const item of pair.value.items) {
+        if (!isMap(item)) continue;
+        let unitId: string | null = null;
+        let statusText: string | null = null;
+        let statusRange: readonly [number, number] | null = null;
+        for (const unitPair of item.items as Pair[]) {
+          const k = isScalar(unitPair.key) ? unitPair.key.value : undefined;
+          if (k === 'unit_id' && isScalar(unitPair.value)) unitId = String(unitPair.value.value);
+          const range = isScalar(unitPair.value) ? unitPair.value.range : null;
+          if (k === 'status' && isScalar(unitPair.value) && range) {
+            statusText = String(unitPair.value.value);
+            statusRange = [range[0], range[1]];
+          }
+        }
+        if (unitId === null || statusText === null || statusRange === null) continue;
+        const status = selected === null || selected.has(unitId) ? unitStatus(manifestDir, { unit_id: unitId }) : statusText;
+        if (status !== statusText) patches.push({ offset: statusRange[0], end: statusRange[1], text: status });
+        counts.set(status, (counts.get(status) ?? 0) + 1);
       }
     }
-    if (/^updated:/.test(line)) return updated;
-    return line;
-  });
-  writeFileSync(mAbs, out.join('\n'));
-  const counts = new Map<string, number>();
-  for (const line of out) {
-    const m = /^\s+status:\s*(\S+)/.exec(line);
-    if (m) counts.set(m[1], (counts.get(m[1]) ?? 0) + 1);
   }
+  let out = source;
+  for (const patch of [...patches].sort((a, b) => b.offset - a.offset)) {
+    out = out.slice(0, patch.offset) + patch.text + out.slice(patch.end);
+  }
+  if (out !== source) writeFileSync(mAbs, out);
   for (const [status, count] of [...counts.entries()].sort()) {
     process.stdout.write(count + ' ' + status + '\n');
   }
