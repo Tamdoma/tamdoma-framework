@@ -58,3 +58,91 @@ test('extracted data matches the recorded goldens and passes render coverage', (
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+// template-member-images #6: extraction writes each member's own alt from the
+// by_page entry and the member's manifest-bound media_path, never the shared
+// entry's alt or another member's image; by_page itself never reaches data.
+test('by_page members extract their own alt and manifest image', () => {
+  const root: string = mkdtempSync(join(tmpdir(), 'extract-bypage-'));
+  try {
+    const media: string = join(root, '.spec/shared/business/media/photos');
+    mkdirSync(media, { recursive: true });
+    writeFileSync(join(media, 'shot-a.png'), 'shot-a-bytes');
+    writeFileSync(join(media, 'shot-b.png'), 'shot-b-bytes');
+
+    const composition: Record<string, unknown> = {
+      $schema: 'template-composition-v1',
+      templateType: 'SERVICE',
+      pageCount: 2,
+      pages: ['alpha', 'beta'],
+      contentArea: {
+        sections: [{
+          order: 1,
+          component: 'comp-hero',
+          variant: 'image',
+          content_mapping: 'hero',
+          images: [{
+            slot: 'shot',
+            alt: 'SHARED ALT MUST NOT WIN',
+            by_page: {
+              alpha: { media_path: '/.spec/shared/business/media/photos/shot-a.png', alt: 'alpha shot' },
+              beta: { media_path: '/.spec/shared/business/media/photos/shot-b.png', alt: 'beta shot' },
+            },
+          }],
+        }],
+      },
+    };
+    const compDir: string = join(root, 'compositions', 'templates');
+    mkdirSync(compDir, { recursive: true });
+    const compPath: string = join(compDir, 'service.json');
+    writeFileSync(compPath, JSON.stringify(composition, null, 2));
+    writeFileSync(join(root, 'compositions', 'assignment-manifest.json'), JSON.stringify({
+      revision: 'r',
+      pool_revision: 'reviewed',
+      slots: [
+        { page: 'alpha', section: 'hero', slot: 'shot', assigned: { source_identity: '/.spec/shared/business/media/photos/shot-a.png', derivative_hash: 'h-a', pool_revision: 'reviewed' } },
+        { page: 'beta', section: 'hero', slot: 'shot', assigned: { source_identity: '/.spec/shared/business/media/photos/shot-b.png', derivative_hash: 'h-b', pool_revision: 'reviewed' } },
+      ],
+    }));
+
+    const writer: string = join(root, 'content');
+    mkdirSync(join(writer, 'pages'), { recursive: true });
+    for (const member of ['alpha', 'beta']) {
+      writeFileSync(join(writer, 'pages', member + '.md'),
+        '# ' + member + '\n\n<!-- section: hero -->\nService copy for ' + member + '.\n');
+    }
+    writeFileSync(join(writer, 'manifest.yaml'),
+      'units:\n' +
+      ['alpha', 'beta'].flatMap((u) => [
+        `  - unit_id: ${u}`,
+        '    unit_type: service-page',
+        `    path: pages/${u}.md`,
+        `    route: /${u}/`,
+        '    status: complete',
+      ]).join('\n') + '\n');
+    writeFileSync(join(root, 'members.json'), JSON.stringify(['alpha', 'beta']));
+
+    const result: SpawnSyncReturns<string> = spawnSync('bun', [
+      join(ROOT, '.claude/skills/dev-build-astro/scripts/extract-template-family.ts'),
+      '--family', 'services',
+      '--composition', compPath,
+      '--members', join(root, 'members.json'),
+      '--writer-manifest', join(writer, 'manifest.yaml'),
+      '--writer', writer,
+      '--out', join(root, 'project'),
+    ], { cwd: ROOT, encoding: 'utf8' });
+    expect(result.status, (result.stderr ?? '') + (result.stdout ?? '')).toBe(0);
+
+    const dataDir: string = join(root, 'project', 'src', 'data', 'services');
+    const expected: Record<string, { slot: string; alt: string; media_path: string }> = {
+      alpha: { slot: 'shot', alt: 'alpha shot', media_path: '/.spec/shared/business/media/photos/shot-a.png' },
+      beta: { slot: 'shot', alt: 'beta shot', media_path: '/.spec/shared/business/media/photos/shot-b.png' },
+    };
+    for (const member of ['alpha', 'beta']) {
+      const data = JSON.parse(readFileSync(join(dataDir, member + '.json'), 'utf8')) as Record<string, { images?: unknown[] }>;
+      expect(data.hero?.images).toEqual([expected[member]]);
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

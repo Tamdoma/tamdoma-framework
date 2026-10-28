@@ -468,6 +468,111 @@ describe('media intake spine', () => {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
   });
+
+  // template-member-images #8: a by_page family runs the real assign, real
+  // extraction and real check --data; each member holds its own image and
+  // alt, one reused image is bound to both, and no shared_identity appears.
+  test('by_page family: real assign, extraction and check bind member images with reuse and no shared_identity', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'isa-bypage-'));
+    try {
+      const compositions = path.join(tmp, 'compositions');
+      const writerDir = path.join(tmp, 'content');
+      const project = path.join(tmp, 'project');
+      const mediaDir = path.join(tmp, '.spec', 'shared', 'business', 'media', 'photos');
+      fs.mkdirSync(mediaDir, { recursive: true });
+      fs.writeFileSync(path.join(mediaDir, 'shot-a.png'), 'shot-a-bytes');
+
+      const shotA = '/.spec/shared/business/media/photos/shot-a.png';
+      const template = {
+        $schema: 'template-composition-v1',
+        templateType: 'SERVICE',
+        pageCount: 2,
+        pages: ['alpha', 'beta'],
+        contentArea: {
+          sections: [{
+            order: 1,
+            component: 'comp-hero',
+            variant: 'image',
+            content_mapping: 'hero',
+            images: [{
+              slot: 'shot',
+              by_page: {
+                alpha: { media_path: shotA, alt: 'alpha shot' },
+                beta: { media_path: shotA, alt: 'beta shot' },
+              },
+            }],
+          }],
+        },
+      };
+      fs.mkdirSync(path.join(compositions, 'templates'), { recursive: true });
+      const servicePath = path.join(compositions, 'templates', 'service.json');
+      fs.writeFileSync(servicePath, JSON.stringify(template, null, 2));
+      fs.mkdirSync(path.join(writerDir, 'pages'), { recursive: true });
+      for (const member of ['alpha', 'beta']) {
+        fs.writeFileSync(path.join(writerDir, 'pages', member + '.md'),
+          '# ' + member + '\n\n<!-- section: hero -->\nService copy for ' + member + '.\n');
+      }
+      const manifestYaml = [
+        'units:',
+        ...['alpha', 'beta'].flatMap((u) => [
+          `  - unit_id: ${u}`, '    unit_type: service-page', `    path: pages/${u}.md`, `    route: /${u}/`, '    status: complete',
+        ]),
+      ].join('\n') + '\n';
+      fs.writeFileSync(path.join(writerDir, 'manifest.yaml'), manifestYaml);
+      const secondary = path.join(tmp, 'secondary.txt');
+      fs.writeFileSync(secondary, '# none\n');
+      const poolMap = path.join(tmp, 'photo-map.json');
+      fs.writeFileSync(poolMap, JSON.stringify({
+        revision: 'isa-pool-r3',
+        recipe_version: '1',
+        entries: [{ source_path: '.spec/shared/business/media/photos/pool-a.jpg', source_hash: 'sh', output_path: '.spec/shared/business/media/web/photos/pool-a.webp', output_hash: 'oh', width: 10, height: 10, bytes: 10, kind: 'photo' }],
+        excluded: [],
+      }));
+
+      const assign = Bun.spawnSync(
+        ['bun', ISA_SCRIPT, 'assign', '--compositions', compositions,
+          '--writer-manifest', path.join(writerDir, 'manifest.yaml'),
+          '--secondary', secondary, '--pool-map', poolMap],
+        { cwd: REPO_ROOT, stdout: 'pipe', stderr: 'pipe' },
+      );
+      expect(assign.exitCode, 'assign failed: ' + assign.stderr.toString()).toBe(0);
+      const manifest = JSON.parse(fs.readFileSync(path.join(compositions, 'assignment-manifest.json'), 'utf8')) as {
+        slots: { page: string; section: string; slot: string; assigned: { source_identity: string; derivative_hash: string; pool_revision: string } }[];
+      };
+      const shotSlots = manifest.slots.filter((s) => s.slot === 'shot');
+      expect(shotSlots).toHaveLength(2);
+      expect(shotSlots.every((s) => s.assigned.pool_revision === 'reviewed')).toBe(true);
+      expect(shotSlots.every((s) => s.assigned.source_identity === shotA)).toBe(true);
+
+      const membersFile = path.join(tmp, 'members.json');
+      fs.writeFileSync(membersFile, JSON.stringify(['alpha', 'beta']));
+      const extracted = runExtract({
+        family: 'services', composition: servicePath, membersFile,
+        writerManifest: path.join(writerDir, 'manifest.yaml'), writer: writerDir, out: project,
+      });
+      expect(extracted.code, extracted.output).toBe(0);
+      const expectedImages: Record<string, { slot: string; alt: string; media_path: string }[]> = {
+        alpha: [{ slot: 'shot', alt: 'alpha shot', media_path: shotA }],
+        beta: [{ slot: 'shot', alt: 'beta shot', media_path: shotA }],
+      };
+      for (const member of ['alpha', 'beta']) {
+        const data = JSON.parse(fs.readFileSync(path.join(project, 'src', 'data', 'services', member + '.json'), 'utf8')) as Record<string, { images?: unknown[] }>;
+        expect(data.hero?.images).toEqual(expectedImages[member]);
+        // Emulate wiring: the shared image resolves to one published URL on both members.
+        data.hero!.images = expectedImages[member]!.map((im) => ({ slot: im.slot, src: '/media/shared-shot.webp', alt: im.alt, source: 'composition' }));
+        fs.writeFileSync(path.join(project, 'src', 'data', 'services', member + '.json'), JSON.stringify(data, null, 2));
+      }
+
+      const recheck = Bun.spawnSync(
+        ['bun', ISA_SCRIPT, 'check', '--compositions', compositions, '--data', path.join(project, 'src', 'data'), '--pool-map', poolMap],
+        { cwd: REPO_ROOT, stdout: 'pipe', stderr: 'pipe' },
+      );
+      expect(recheck.exitCode, 'check output: ' + recheck.stdout.toString()).toBe(0);
+      expect(JSON.parse(recheck.stdout.toString())).toEqual([]);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
 });
 
 const ISA_EXTRACT = path.join(REPO_ROOT, '.claude', 'skills', 'dev-build-astro', 'scripts', 'extract-template-family.ts');
