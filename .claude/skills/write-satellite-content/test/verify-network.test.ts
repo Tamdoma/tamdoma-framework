@@ -816,6 +816,12 @@ describe('verify-network', () => {
     writeBrief(repo, 'site-1', 'page-01', 'article', CLIENT);
     writePage(repo, 'site-1', 'page-01', 'article', LINKED_BODY);
     writeEvidence(repo, 'site-1', 'page-01');
+    // page-01 is a current sitemap page so finalize's keep-set admits it.
+    writeSitemap(repo, 'site-1', 'info_or_blog', [
+      { url_path: '/topics', slug: 'topics', page_kind: 'topic_hub', display_title: 'Topics' },
+      { url_path: '/about', slug: 'about', page_kind: 'about', display_title: 'About' },
+      { url_path: '/page-01', slug: 'page-01', page_kind: 'article', display_title: 'Page 01' }
+    ]);
     writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article' }]);
     writeContentManifest(repo, [{
       unit_id: 'site-1/page-01',
@@ -902,7 +908,8 @@ describe('verify-network', () => {
     });
     writeSitemap(repo, 'site-1', 'info_or_blog', [
       { url_path: '/topics', slug: 'topics', page_kind: 'topic_hub', display_title: 'Topics' },
-      { url_path: '/about', slug: 'about', page_kind: 'about', display_title: 'About' }
+      { url_path: '/about', slug: 'about', page_kind: 'about', display_title: 'About' },
+      { url_path: '/page-01', slug: 'page-01', page_kind: 'article', display_title: 'Page 01' }
     ]);
     writeChrome(repo, 'site-1');
     writePersona(repo, 'site-1');
@@ -1246,7 +1253,8 @@ describe('verify-network', () => {
     writeBrief(repo, 'site-1', 'page-01', 'article');
     writeSitemap(repo, 'site-1', 'info_or_blog', [
       { url_path: '/topics', slug: 'topics', page_kind: 'topic_hub', display_title: 'Topics' },
-      { url_path: '/about', slug: 'about', page_kind: 'about', display_title: 'About' }
+      { url_path: '/about', slug: 'about', page_kind: 'about', display_title: 'About' },
+      { url_path: '/page-01', slug: 'page-01', page_kind: 'article', display_title: 'Page 01' }
     ]);
     writeChrome(repo, 'site-1');
     writePersona(repo, 'site-1');
