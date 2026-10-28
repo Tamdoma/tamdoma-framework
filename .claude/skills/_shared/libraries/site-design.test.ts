@@ -302,8 +302,10 @@ describe('site package validation', () => {
       expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS, MINIMAL), 'SITE_PACKAGE_CONTACT_FORM', 'name')).toBe(true);
     });
     withPackage({}, (built) => {
-      writeFileSync(join(built.packageDir, 'templates', 'contact.html'), contactHtml('<form><input name="name" required><input name="email" required><textarea name="message" required></textarea></form>'));
-      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS, undefined), 'SITE_PACKAGE_CONTACT_FORM', 'profile')).toBe(true);
+      // A site whose sitemap draws no resolvable profile still enforces the
+      // structural rules; the profile field checks do not apply to it.
+      writeFileSync(join(built.packageDir, 'templates', 'contact.html'), contactHtml('<form><input name="name" required><input name="email" required><textarea name="message" required></textarea><input name="anything"></form>'));
+      expect(validateSitePackage(built.packageDir, ALL_KINDS, undefined)).toEqual([]);
     });
   });
 
