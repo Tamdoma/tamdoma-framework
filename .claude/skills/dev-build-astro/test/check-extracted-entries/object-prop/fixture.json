@@ -1,0 +1,8 @@
+{
+  "description": "Object-shaped prop: a real object value passes; a string where the component declares an object still reports props-misfit at the literal pass.",
+  "runs": [
+    { "data": "data/page.json", "log": "log.md", "expectStatus": "pass" },
+    { "data": "data/page-bad.json", "log": "log.md", "expectStatus": "fail",
+      "expectIncludes": ["plumbing intro props-misfit season"], "expectCount": 1 }
+  ]
+}

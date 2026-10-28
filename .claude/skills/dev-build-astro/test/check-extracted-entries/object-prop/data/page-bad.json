@@ -1,0 +1,12 @@
+{
+  "sections": {
+  "intro": {
+    "sectionId": "intro",
+    "parseStatus": "structured",
+    "component": "comp-section-content",
+    "heading": "Seasonal Plumbing",
+    "body": "Winter service schedule for Harrison homes.",
+    "season": "just text"
+  }
+}
+}

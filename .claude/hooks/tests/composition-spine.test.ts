@@ -1124,6 +1124,96 @@ describe('stage 5: candidate-binding function check', () => {
     { producer: BINDING_PRODUCER, siblings: [] })).toEqual([]);
   });
 
+  test('a literal "Word: text" heading or label is prose, never an unresolved ref', () => {
+    const binding: Binding = {
+      consumer_id: 'prose', sources: [], component: 'Prose',
+      props: { heading: { literal: 'Dvojnica: muhara' }, label: { literal: 'Essential: $9/mo' } },
+      shown: ['heading', 'label'],
+    };
+    expect(checkBinding(binding, buildInventory([]),
+      { heading: { shape: 'scalar' }, label: { shape: 'scalar' } },
+      pageArg('plumbing'), { producer: BINDING_PRODUCER, siblings: [] })).toEqual([]);
+  });
+
+  test('prose and bad targets stay apart on the scheme boundary', () => {
+    const proseLink = checkBinding({
+      consumer_id: 'cta', sources: [], component: 'Cta',
+      props: { ctaText: { literal: 'Contact' }, ctaHref: { literal: 'Dvojnica: muhara' } },
+      shown: ['ctaText', 'ctaHref'],
+    }, buildInventory([]),
+      { ctaHref: { required: true, shape: 'scalar' }, ctaText: { shape: 'scalar' } },
+      pageArg('plumbing'), { producer: BINDING_PRODUCER, siblings: [] });
+    expect(hasFinding(proseLink, { rule: 'unresolved-ref', target: 'ctaHref=Dvojnica: muhara' })).toBe(true);
+    const bad = checkBinding({
+      consumer_id: 'prose', sources: [], component: 'Prose',
+      props: { heading: { literal: 'ftp:files' } }, shown: ['heading'],
+    }, buildInventory([]),
+      { heading: { shape: 'scalar' } },
+      pageArg('plumbing'), { producer: BINDING_PRODUCER, siblings: [] });
+    expect(hasFinding(bad, { rule: 'unresolved-ref', target: 'heading=ftp:files' })).toBe(true);
+  });
+
+  test('ref bindings skip literal shape judgment but keep real findings', () => {
+    const props: ComponentProps = loadComponentProps(
+      'interface Props { heading:string; season:Fact; items:Array<{name:string}>; count:number; ok:boolean; }',
+    ) as ComponentProps;
+    const inventory = buildInventory([
+      { id: 'intro', markdown: '## Intro\nBody copy.' },
+      { id: 'offers', markdown: '## Offers\nWinter plan.' },
+    ]);
+    const binding: Binding = {
+      consumer_id: 'shape', sources: ['intro', 'offers'], component: 'Shape',
+      props: {
+        heading: { ref: 'intro' },
+        season: { ref: 'intro' },
+        items: { ref: 'offers' },
+        count: { ref: 'offers' },
+        ok: { ref: 'offers' },
+      },
+      shown: [],
+    };
+    const findings = checkBinding(binding, inventory, props,
+      pageArg('plumbing'), { producer: BINDING_PRODUCER, siblings: [] });
+    expect(findings).toEqual([]);
+    const dangling = checkBinding({
+      consumer_id: 'shape', sources: ['intro', 'nosuch'], component: 'Shape',
+      props: { season: { ref: 'nosuch' } }, shown: [],
+    }, inventory, props, pageArg('plumbing'), { producer: BINDING_PRODUCER, siblings: [] });
+    expect(hasFinding(dangling, { rule: 'unresolved-ref', target: 'nosuch' })).toBe(true);
+    expect(hasFinding(dangling, { rule: 'props-misfit', target: 'season' })).toBe(false);
+  });
+
+  test('literal wrong shapes still report props-misfit', () => {
+    const props: ComponentProps = loadComponentProps(
+      'interface Props { season:Fact; items:Array<{name:string}>; count:number; }',
+    ) as ComponentProps;
+    const bad: Binding = {
+      consumer_id: 'shape', sources: [], component: 'Shape',
+      props: {
+        season: { literal: 'just text' },
+        items: { literal: [{ name: '' }] },
+        count: { literal: 'many' },
+      },
+      shown: [],
+    };
+    const findings = checkBinding(bad, buildInventory([]), props,
+      pageArg('plumbing'), { producer: BINDING_PRODUCER, siblings: [] });
+    for (const prop of ['season', 'items', 'count']) {
+      expect(hasFinding(findings, { rule: 'props-misfit', target: prop })).toBe(true);
+    }
+    const good: Binding = {
+      consumer_id: 'shape', sources: [], component: 'Shape',
+      props: {
+        season: { literal: { name: 'Winter' } },
+        items: { literal: [{ name: 'Sledding' }] },
+        count: { literal: 3 },
+      },
+      shown: [],
+    };
+    expect(checkBinding(good, buildInventory([]), props,
+      pageArg('plumbing'), { producer: BINDING_PRODUCER, siblings: [] })).toEqual([]);
+  });
+
   test('CLI rejects a numeric literal in the real stats heading string prop', () => {
     const composition: { contentArea: { sections: Record<string, unknown>[] } } = readJson(
       path.join(STAGE2, 'output', 'templates', 'service.json'),

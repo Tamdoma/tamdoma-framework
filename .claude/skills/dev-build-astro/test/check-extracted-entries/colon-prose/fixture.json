@@ -1,0 +1,6 @@
+{
+  "description": "Colon prose: 'Dvojnica: muhara' heading and 'Essential: $9/mo' body are literal prose with a colon after a word, never scheme tokens, so finalize coverage reports nothing.",
+  "runs": [
+    { "data": "data/page.json", "log": "log.md", "expectStatus": "pass" }
+  ]
+}
