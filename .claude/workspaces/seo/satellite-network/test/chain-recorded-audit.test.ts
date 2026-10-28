@@ -25,6 +25,7 @@ import {
   type FixtureStep
 } from './run-fixture-network';
 import { RENDERER_VERSION } from '../../../../skills/dev-render-satellite/scripts/render-sites';
+import { chainTest } from './chain-test';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const CHAIN_HOME = join(HERE, 'fixture-network', 'homepage-chain');
@@ -71,7 +72,7 @@ const throughDesignCheck = (): FixtureStep[] =>
 const siteIdsOf = (ctx: Ctx): string[] => chainConfigSites(ctx);
 
 describe('chain recorded audit', () => {
-  test('the chain builds replay recorded evidence with tool stubs on PATH', async () => {
+  chainTest(import.meta.path, 'the chain builds replay recorded evidence with tool stubs on PATH', async () => {
     const project = createTempProjectRoot('chain-recorded-audit-');
     const { markers, binDir } = shimBin(project.root);
     const savedPath = process.env.PATH;
@@ -96,7 +97,7 @@ describe('chain recorded audit', () => {
     }
   }, 6_000);
 
-  test('a one-byte chrome.json change refuses before the audited render', async () => {
+  chainTest(import.meta.path, 'a one-byte chrome.json change refuses before the audited render', async () => {
     const project = createTempProjectRoot('chain-recorded-drift-');
     try {
       const ctx = ctxFor(project.root);
@@ -124,7 +125,7 @@ describe('chain recorded audit', () => {
     }
   }, 3_000);
 
-  test('a missing recording set refuses with the capture command', async () => {
+  chainTest(import.meta.path, 'a missing recording set refuses with the capture command', async () => {
     const project = createTempProjectRoot('chain-recorded-missing-');
     const hidden = MANIFEST_PATH + '.hidden';
     try {
@@ -179,7 +180,7 @@ describe('chain recorded audit', () => {
     }
   }, 30_000);
 
-  test('the fixture-network script replays with tools unable to start and reports the recorded set', async () => {
+  chainTest(import.meta.path, 'the fixture-network script replays with tools unable to start and reports the recorded set', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'chain-recorded-script-'));
     const { markers, binDir } = shimBin(dir);
     try {
