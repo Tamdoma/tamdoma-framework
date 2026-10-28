@@ -559,6 +559,11 @@ function applyCompositionExtras(
         if (typeof item !== 'object' || item === null) return [];
         const image = { ...(item as Record<string, unknown>) };
         delete image.media_path;
+        const member = isRecord(image.by_page) ? image.by_page[slug] : undefined;
+        delete image.by_page;
+        if (isRecord(member) && typeof member.alt === 'string' && member.alt !== '') {
+          image.alt = member.alt;
+        }
         return [image];
       })
     : isRecord(section.image) || section.variant === 'image'
