@@ -29,7 +29,10 @@ describe('single scheme rule', () => {
 
   test('check-extracted-entries uses the export and holds no scheme regex', () => {
     const source = fs.readFileSync(EXTRACTED, 'utf8');
-    expect(source).not.toContain('a-z][a-z0-9+.-]*:');
+    // A scheme rule is the char class ending in a bare ':' test; the
+    // '://' inside the placeholder host matcher is host extraction, not a
+    // scheme test (isPlaceholderTarget in candidate-binding.js mirrors it).
+    expect(/\[a-z\]\[a-z0-9+.-]*:(?!\\\/)/.test(source)).toBe(false);
     expect(source).not.toContain('EXTERNAL_SCHEME_RE');
     expect(source).toContain('EXTERNAL_SCHEME');
   });

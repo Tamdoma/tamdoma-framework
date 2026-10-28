@@ -160,7 +160,7 @@ const CAPTION_PROP = /caption|^alt$/i;
 const PHONE_PROP = /(phone|telephone|fax|(^|_)tel(_|$|[A-Z]))/i;
 const EMAIL_PROP = /e-?mail/i;
 
-const EXTERNAL_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
+const EXTERNAL_SCHEME = /^[a-z][a-z0-9+.-]*:\S/i;
 const ASSET_EXT = /\.(png|jpe?g|gif|webp|avif|svg|mp4|webm|mov|pdf|ico)$/i;
 const PLACEHOLDER_TOKENS = new Set([
   'todo', 'tbd', 'xxx', 'placeholder', 'lorem', 'lorem-ipsum', 'changeme',
@@ -865,6 +865,9 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
     }
   }
   for (const [prop, value] of Object.entries(propValues)) {
+    // Shape judgment applies only to literals: a ref carries provenance, not
+    // the projected value — extraction re-judges the real extracted value.
+    if (propBound[prop].kind !== 'literal') continue;
     if (propsMisfit(props[prop], value)) emitOnce(misfitSeen, 'props-misfit', prop);
   }
 
@@ -1057,4 +1060,4 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
 // same state- and root-aware read (#276). Re-exported here unchanged.
 const { loadComponentProps } = require('../../../_shared/libraries/component-loader/index.js');
 
-module.exports = { PROVIDER_MARKERS, buildInventory, checkBinding, isLandingCopyMarkdown, loadComponentProps, resolvePropValues, normalizeRouteValue };
+module.exports = { PROVIDER_MARKERS, EXTERNAL_SCHEME, buildInventory, checkBinding, isLandingCopyMarkdown, loadComponentProps, resolvePropValues, normalizeRouteValue };
