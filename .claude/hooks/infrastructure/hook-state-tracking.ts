@@ -567,13 +567,36 @@ function sessionMaxClaims(): number {
   }
 }
 
-export function claimSlotDispatch(input: { session_id: string; slot: string; handoff_path: string; tool_use_id?: string }, now: number = Date.now()): void {
+export function claimSlotDispatch(input: { session_id: string; slot: string; handoff_path: string; tool_use_id?: string; transcript_path?: string }, now: number = Date.now()): void {
+  const key = input.session_id + ':' + input.slot;
+  // Collision inspection outside the strict lock: a held claim whose own
+  // call already holds a tool_result in this admission's transcript ended
+  // with that call and is reclaimable. Any tool_result resolves it —
+  // success or error — so presence in the resolved map answers, never the
+  // denial kind. A claim without tool_use_id, or a missing or unparseable
+  // transcript, resolves nothing and stays held.
+  let endedToolUseId: string | null = null;
+  const existing = readHookState(true).slot_dispatches?.[key];
+  if (existing?.tool_use_id !== undefined && input.transcript_path !== undefined) {
+    const resolved = denialKindsForTranscript(
+      input.transcript_path,
+      new Map([[existing.session_id, new Set([existing.tool_use_id])]])
+    );
+    if (resolved.get(existing.session_id)?.has(existing.tool_use_id)) {
+      endedToolUseId = existing.tool_use_id;
+    }
+  }
   mutateHookStateStrict((state) => {
     pruneSlotDispatches(state, now);
     state.slot_dispatches = state.slot_dispatches || {};
-    const key = input.session_id + ':' + input.slot;
-    if (state.slot_dispatches[key]) {
-      throw new Error('slot ' + input.slot + ' occupied');
+    const held = state.slot_dispatches[key];
+    if (held) {
+      // Re-verify inside the lock: only the exact claim the scan proved
+      // ended may be replaced; a claim swapped in since — or one carrying
+      // no id — stays held and the new claim is refused.
+      if (held.tool_use_id === undefined || held.tool_use_id !== endedToolUseId) {
+        throw new Error('slot ' + input.slot + ' occupied');
+      }
     }
     const cap = sessionMaxClaims();
     const live = Object.values(state.slot_dispatches).filter((d) => d.session_id === input.session_id).length;
@@ -593,11 +616,16 @@ export function claimSlotDispatch(input: { session_id: string; slot: string; han
   });
 }
 
-export function releaseSlotDispatch(sessionId: string, slot: string, now: number = Date.now()): void {
+export function releaseSlotDispatch(sessionId: string, slot: string, toolUseId?: string, now: number = Date.now()): void {
   mutateHookStateStrict((state) => {
     pruneSlotDispatches(state, now);
     if (!state.slot_dispatches) return;
-    delete state.slot_dispatches[sessionId + ':' + slot];
+    const key = sessionId + ':' + slot;
+    // Only the call that made this claim releases it: a release carrying no
+    // tool_use_id, or naming a different call, deletes nothing, so a newer
+    // claim on the same slot survives an older call's late completion.
+    if (toolUseId === undefined || state.slot_dispatches[key]?.tool_use_id !== toolUseId) return;
+    delete state.slot_dispatches[key];
     if (Object.keys(state.slot_dispatches).length === 0) {
       delete state.slot_dispatches;
     }

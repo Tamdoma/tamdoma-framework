@@ -933,7 +933,7 @@ function finalizeDispatchRecord(dispatch: SkillDispatch | null, skillName: strin
         verified_units: result.outcome === 'passed' ? doneUnits : []
       });
     if (isSlotSkillName(dispatch.skill)) {
-      releaseSlotDispatch(dispatch.session_id, dispatch.skill);
+      releaseSlotDispatch(dispatch.session_id, dispatch.skill, dispatch.tool_use_id);
     }
   }
   return result;

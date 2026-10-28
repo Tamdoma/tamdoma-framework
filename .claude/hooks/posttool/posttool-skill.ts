@@ -22,7 +22,7 @@ import { normalizeRepoRelative } from '../infrastructure/paths';
 import { parseHandoffFile } from '../infrastructure/handoff';
 import { emit, exitAllow, readHookStdinJson, writeHookSpecificOutput } from '../infrastructure/hook-logger';
 import { getSkillByName, getSkillEffortPin } from '../infrastructure/skill-registry';
-import { bindDispatchAgent, drainPendingStop, lifecycleKey, noStartAfterStop, openPendingInlineCompletion, readHookState, recordSuspendedStop, resolveDispatchByWindowKey, stampDispatchForked, takeCompletionNotices } from '../infrastructure/hook-state';
+import { bindDispatchAgent, drainPendingStop, isSlotSkillName, lifecycleKey, noStartAfterStop, openPendingInlineCompletion, readHookState, recordSuspendedStop, releaseSlotDispatch, resolveDispatchByWindowKey, stampDispatchForked, takeCompletionNotices } from '../infrastructure/hook-state';
 import { waitForForkComplete } from '../infrastructure/effort-evidence';
 import { captureHookStdin, captureSkillResponse } from './dispatch-costs';
 import { isLeaseScoped, leaseNow, refreshLease, withLeaseOwner } from '../infrastructure/session-lease';
@@ -86,6 +86,17 @@ async function main(): Promise<void> {
 
     const skillName = typeof toolInput?.skill === 'string' ? toolInput.skill : '';
     const argsPath = typeof toolInput?.args === 'string' ? toolInput.args : '';
+    const toolUseId = typeof hookData.raw.tool_use_id === 'string' && hookData.raw.tool_use_id !== ''
+      ? hookData.raw.tool_use_id
+      : null;
+
+    // A slot claim never outlives its call: the tool_result that fired this
+    // hook already proves the call ended, so the claim is released before
+    // receipt binding, deferral, the unknown-skill exit and completion —
+    // including when a later step throws or returns without completing.
+    if (isSlotSkillName(skillName) && hookData.sessionId && toolUseId) {
+      releaseSlotDispatch(hookData.sessionId, skillName, toolUseId);
+    }
 
     const skill = getSkillByName(skillName);
     if (!skill) {
@@ -94,9 +105,6 @@ async function main(): Promise<void> {
 
     const handoff = skill.argumentKind === 'handoff' ? parseHandoff(argsPath) : null;
 
-    const toolUseId = typeof hookData.raw.tool_use_id === 'string' && hookData.raw.tool_use_id !== ''
-      ? hookData.raw.tool_use_id
-      : null;
     const forkedReceipt = asForkedReceipt(hookData.raw.tool_response);
     if (forkedReceipt) {
       const windowKey = normalizeRepoRelative(argsPath);

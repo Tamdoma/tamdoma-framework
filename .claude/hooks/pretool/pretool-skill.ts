@@ -421,6 +421,8 @@ async function runAdmission(input: AdmissionInput, held: HeldLease | null): Prom
 
   let claimedSlot = false;
   let windowKey: string | null = null;
+  const rawToolUseId = raw.tool_use_id;
+  const toolUseId = typeof rawToolUseId === 'string' ? rawToolUseId : undefined;
   try {
     // A slot dispatch with no session is refused outright: identity resolves
     // from the handoff now, so the schema mismatch that used to catch this
@@ -436,14 +438,13 @@ async function runAdmission(input: AdmissionInput, held: HeldLease | null): Prom
         diagnostic: `pretool-skill.ts runAdmission slot-unattributable: slot dispatch ${skillName} carries no session_id`
       };
     }
-    const rawToolUseId = raw.tool_use_id;
-    const toolUseId = typeof rawToolUseId === 'string' ? rawToolUseId : undefined;
     if (isSlotSkillName(skillName) && invocation.handoff && invocation.handoffPath && sessionId !== null) {
       claimSlotDispatch({
         session_id: sessionId,
         slot: skillName,
         handoff_path: invocation.handoffPath,
-        tool_use_id: toolUseId
+        tool_use_id: toolUseId,
+        transcript_path: transcriptPath ?? undefined
       });
       claimedSlot = true;
     }
@@ -466,7 +467,7 @@ async function runAdmission(input: AdmissionInput, held: HeldLease | null): Prom
     // Handle blocks
     if (!result.allowed) {
       if (claimedSlot && sessionId !== null) {
-        releaseSlotDispatch(sessionId, skillName);
+        releaseSlotDispatch(sessionId, skillName, toolUseId);
       }
       const message: string = formatResult(result);
       return {
@@ -519,7 +520,7 @@ async function runAdmission(input: AdmissionInput, held: HeldLease | null): Prom
     return { decision: 'allow' };
   } catch (enforcementErr) {
     if (claimedSlot && sessionId !== null) {
-      releaseSlotDispatch(sessionId, skillName);
+      releaseSlotDispatch(sessionId, skillName, toolUseId);
     }
     if (windowKey !== null) {
       abandonDeclaredOutputWindow(windowKey);
