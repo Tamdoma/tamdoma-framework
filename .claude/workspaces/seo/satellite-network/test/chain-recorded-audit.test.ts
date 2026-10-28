@@ -95,7 +95,7 @@ describe('chain recorded audit', () => {
       process.env.PATH = savedPath;
       project.cleanup();
     }
-  }, 6_000);
+  }, 8_000);
 
   chainTest(import.meta.path, 'a one-byte chrome.json change refuses before the audited render', async () => {
     const project = createTempProjectRoot('chain-recorded-drift-');
@@ -123,7 +123,7 @@ describe('chain recorded audit', () => {
     } finally {
       project.cleanup();
     }
-  }, 3_000);
+  }, 4_000);
 
   chainTest(import.meta.path, 'a missing recording set refuses with the capture command', async () => {
     const project = createTempProjectRoot('chain-recorded-missing-');
@@ -211,5 +211,5 @@ describe('chain recorded audit', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
-  }, 35_000);
+  }, 31_000);
 });
