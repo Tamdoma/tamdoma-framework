@@ -49,6 +49,10 @@ const CONFIG_FIXTURE = path.join(
   SOURCE_ROOT,
   '.claude/hooks/tests/fixtures/client-voice-spine/satellite-write/seed/control/satellite-network-config.json',
 );
+const SITEMAP_FIXTURE = path.join(
+  SOURCE_ROOT,
+  '.claude/hooks/tests/fixtures/client-voice-spine/satellite-write/seed/artifact/site-1/03-ia/sitemap.json',
+);
 
 const scratch = createScratchRepo('unit-path-authority-');
 const SITE = 'site-1';
@@ -115,7 +119,32 @@ function seedNetwork(net: string): { netRel: string } {
   writeJson(specNet + '/satellite-network-config.json', config);
   writeText(specNet + '/ledger.json', '{}\n');
 
-  writeJson(netRel + '/' + SITE + '/07-build/build-record.json', { built_at: '2026-10-01T00:00:00Z' });
+  // Schema-current build record (build-record.schema.json): parseBuildRecord
+  // halts on a bare record, and every packaged site reaching the chrome
+  // migration loop hits loadSitemap, so the sitemap fixture comes along.
+  const emptyHash = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
+  writeJson(netRel + '/' + SITE + '/07-build/build-record.json', {
+    _schema_version: '1.0.0',
+    site_id: SITE,
+    renderer_version: '1.12.0',
+    site_url: 'https://' + SITE + '.test',
+    dist_tree_hash: emptyHash,
+    input_hashes: {
+      persona: emptyHash,
+      sitemap: emptyHash,
+      page_schema: emptyHash,
+      link_plan: emptyHash,
+      dilutors: emptyHash,
+      content: emptyHash,
+      weave_manifest: emptyHash,
+      tokens: emptyHash,
+      images: emptyHash,
+      variant_assignment: emptyHash,
+    },
+    built_at: '2026-10-01T00:00:00.000Z',
+  });
+  fs.mkdirSync(path.join(scratch.root, netRel, SITE, '03-ia'), { recursive: true });
+  fs.copyFileSync(SITEMAP_FIXTURE, path.join(scratch.root, netRel, SITE, '03-ia', 'sitemap.json'));
   writeJson(netRel + '/' + SITE + '/04-content/home-display.json', {});
   writeJson(netRel + '/' + SITE + '/05-design-system/site-design/manifest.json', {
     manifest_version: 2,
