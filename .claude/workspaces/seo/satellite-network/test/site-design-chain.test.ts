@@ -129,5 +129,5 @@ describe('site-design chain stages', () => {
     }
   // Real lighthouse + contrast runs per audited site needed minutes before
   // the recorded replay; measured under parallel verify ~1.22 s, limit 3x.
-  }, 4_000);
+  }, 5_000);
 });

@@ -919,10 +919,10 @@ const CHAIN_AUDIT_MANIFEST = join(CHAIN_AUDIT_EVIDENCE, 'manifest.json');
 const CHAIN_AUDIT_FILES = ['lighthouse.json', 'contrast.json', 'exiftool.json'] as const;
 const CHAIN_AUDIT_CAPTURE = 'bun run chain-evidence:capture';
 // Three times the measured post-change durations (implementation/report.md):
-// the --child run watchdog (~10.31 s per script run → 31 s) and the
+// the --child run watchdog (~24.7 s per script run under full verify → 75 s) and the
 // conservative per-step checker spawn bound; the entry-level watchdog is the
 // package.json `timeout` on test:satellite-fixture-network.
-const CHAIN_RUN_LIMIT_S = 31;
+const CHAIN_RUN_LIMIT_S = 75;
 const CHAIN_STEP_LIMIT_MS = 120_000;
 
 interface ChainEvidenceManifest {

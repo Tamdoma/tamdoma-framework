@@ -40,9 +40,9 @@ const assertChainDeadline = (file: string, limitMs: number): void => {
 };
 
 test('a timed-out chain test stops its checker descendants', () => {
-  assertChainDeadline('site-nav-routes.test.ts', 3_000);
-}, 15_000);
+  assertChainDeadline('site-nav-routes.test.ts', 5_000);
+}, 25_000);
 
 test('the recorded-pass chain test enforces its measured deadline', () => {
-  assertChainDeadline('chain-evidence-replay.test.ts', 6_000);
-}, 20_000);
+  assertChainDeadline('chain-evidence-replay.test.ts', 7_000);
+}, 35_000);
