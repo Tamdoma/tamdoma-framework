@@ -1,0 +1,21 @@
+{
+  "sections": {
+    "related": {
+      "sectionId": "related",
+      "parseStatus": "structured",
+      "component": "comp-section-links",
+      "heading": "More reading",
+      "body": "Call us before you book."
+    },
+    "single": {
+      "sectionId": "single",
+      "parseStatus": "structured",
+      "component": "comp-section-links",
+      "heading": "One link",
+      "link": "Alpha",
+      "links": [
+        { "label": "Alpha", "href": "/alpha/" }
+      ]
+    }
+  }
+}

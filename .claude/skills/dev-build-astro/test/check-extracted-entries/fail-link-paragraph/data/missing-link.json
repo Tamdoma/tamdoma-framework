@@ -1,0 +1,13 @@
+{
+  "sections": {
+    "related": {
+      "sectionId": "related",
+      "parseStatus": "structured",
+      "component": "comp-section-links",
+      "heading": "More reading",
+      "links": [
+        { "label": "Alpha", "href": "/alpha/" }
+      ]
+    }
+  }
+}

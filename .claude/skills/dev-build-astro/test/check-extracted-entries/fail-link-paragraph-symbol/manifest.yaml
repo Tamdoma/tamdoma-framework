@@ -1,0 +1,9 @@
+blueprint: fixture
+skill: dev-build-astro
+status: in_progress
+units:
+  - unit_id: related
+    unit_type: page
+    path: data/page.json
+    spec_path: writer/related.md
+    status: pending
