@@ -1,0 +1,54 @@
+{
+  "meta": { "title": "Home" },
+  "sections": {
+    "prices": {
+      "sectionId": "prices",
+      "parseStatus": "structured",
+      "component": "comp-section-prices",
+      "blocks": [
+        { "heading": "Rates", "content": "Flat-rate pricing with no hidden fees.", "shape": "card-grid" }
+      ],
+      "items": [
+        { "service": "Leak tracing", "price": "$50" },
+        { "service": "Pipe replacement", "price": 120 }
+      ]
+    },
+    "features": {
+      "sectionId": "features",
+      "parseStatus": "structured",
+      "component": "comp-section-features",
+      "blocks": [],
+      "rows": [
+        { "title": "Licensed crew", "description": "Every visit by a licensed plumber." },
+        { "title": "Same-week visits", "description": "Book today, fixed this week." }
+      ]
+    },
+    "specs": {
+      "sectionId": "specs",
+      "parseStatus": "structured",
+      "component": "comp-section-specs",
+      "blocks": [],
+      "rows": [
+        ["Drain", "2 inch"],
+        ["Vent", "Through roof"]
+      ]
+    },
+    "gallery": {
+      "sectionId": "gallery",
+      "parseStatus": "structured",
+      "component": "comp-section-gallery",
+      "blocks": [],
+      "images": [
+        { "src": "/public/a.png", "alt": "Technician at work", "caption": "Our crew on site in Harrison" }
+      ]
+    },
+    "stats": {
+      "sectionId": "stats",
+      "parseStatus": "structured",
+      "component": "comp-section-stats",
+      "blocks": [],
+      "count": 24,
+      "label": "Emergency line"
+    }
+  }
+}

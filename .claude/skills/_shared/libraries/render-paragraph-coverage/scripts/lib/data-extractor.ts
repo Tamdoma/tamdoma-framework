@@ -7,6 +7,7 @@ import {
   type SectionRole,
 } from '../../../../schemas/section-shape-contract';
 import { normalizeText } from '../../../mockup-paragraph-coverage/scripts/lib/normalizer';
+import { toRepoRelativePosix } from '../../../page-map/index.js';
 import { resolveRepoPathField } from '../../../repo-paths';
 import { extractParagraphsFromLines, type BodyLine } from './paragraph-splitter';
 import { RenderCoverageHalt, type DataFile, type SkippedFile, type WriterParagraph } from './types';
@@ -45,6 +46,7 @@ interface WalkState {
 
 type LeafClass = SectionFieldRole | 'unclassified';
 
+const ANALYTICS_SINK_PATH = 'src/data/analytics.public.json';
 const ARCHETYPE_KIT_PATH = '.claude/skills/dev-build-astro/kit/nonindexable-archetypes.json';
 const SECONDARY_PROSE_KEYS = new Set(['eyebrow', 'title', 'lead', 'heading', 'body']);
 const PAGE_ENVELOPE_KEYS = new Set(['slug', 'route', 'pageType', 'id']);
@@ -81,6 +83,10 @@ export function extractDataFiles(projectPath: string, compositionMapsPath: strin
     }
     if (!file.endsWith('.json')) {
       skippedFiles.push({ file, reason: 'not a json data file' });
+      continue;
+    }
+    if (toRepoRelativePosix(projectPath, file) === ANALYTICS_SINK_PATH) {
+      skippedFiles.push({ file, reason: 'analytics public-ID sink' });
       continue;
     }
     dataFiles.push(extractDataFile(file, archetypeStems, compositionMapsPath));

@@ -16,7 +16,7 @@ The handoff path is the `test-verify` handoff, not the producer handoff. The run
 
 1. Resolve `project_path`, `dist_path` and `composition_maps_path`. Missing dist is a halt, not a rebuild; there is no build fallback.
 2. Enumerate every `.html` file under `dist_path` and derive its route.
-3. When `src/data/_approved/` exists, walk only its saved page data. Projects without an approved revision use `src/data/`. Skip `shared/`, `_*` files, and `.ts` data modules into `skipped_files`.
+3. When `src/data/_approved/` exists, walk only its saved page data. Projects without an approved revision use `src/data/`. Skip `shared/`, `_*` files, `.ts` data modules, and the analytics public-ID sink `src/data/analytics.public.json` (exact project-relative path) into `skipped_files`.
 4. Classify data leaves using the section vocabulary's `field_roles`, composition bindings and secondary-page prose keys (see Copy Projection). Collect copy-role `content` as prose and other copy leaves as typed payloads. Keep unclassified paths as findings.
 5. Strip HTML comments and inline markdown (`[t](u)` to `t`, `![alt](u)` to `alt`, `**`/`__`/`~~`, paired `*`/`_` emphasis, backticks), split on blank-line paragraph boundaries, and normalize. Typed values are matched atomically (no paragraph splitting).
 6. Pair each data file to one built route (see Pairing).

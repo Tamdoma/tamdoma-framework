@@ -1,0 +1,10 @@
+{
+  "sections": {
+    "extra": {
+      "sectionId": "extra",
+      "parseStatus": "structured",
+      "component": "comp-section-body",
+      "blocks": [{ "heading": "Extra", "content": "Unmapped page data that must halt coverage.", "shape": "body-prose" }]
+    }
+  }
+}
