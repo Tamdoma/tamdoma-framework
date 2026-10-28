@@ -334,6 +334,115 @@ const FIXTURE_HTML = [
     }
   }, 120000);
 
+  // anchor-visible-target: captureAnchor picks the first rendered-visible
+  // h2[id] at the final viewport, not the first h2 id in the HTML source.
+  // A CSS-hidden first heading yields a capture on the next visible one;
+  // all-hidden still measures the passed (source-first) id and reports the
+  // truth; visible-first-kept still lands on the source-first heading.
+  test("anchor capture targets the first rendered-visible h2, not the first in source", async () => {
+    const root = mkdtempSync(join(tmpdir(), "page-measure-hidden-h2-"));
+    const browser = await pageMeasure.launchIsolatedBrowser();
+    const server = await serveStatic(root, null);
+    try {
+      // Hidden-first plus a second heading hidden only at the capture
+      // viewport: the pick must run after setViewport, at 1440 sec-3 is the
+      // first visible h2 while under the ~780px default viewport sec-2 is.
+      writeFileSync(
+        join(root, "hidden-first.html"),
+        FIXTURE_HTML.replace(
+          "h1, h2, h3, [id] { scroll-margin-top: 6rem; }",
+          "h1, h2, h3, [id] { scroll-margin-top: 6rem; } " +
+            "#sec-1 { display: none; } " +
+            "@media (min-width: 1200px) { #sec-2 { display: none; } }",
+        ).replace(
+          '<h2 id="sec-2">Section 2</h2>',
+          '<h2 id="sec-2">Section 2</h2><div class="tall"></div>' +
+            '<h2 id="sec-3">Section 3</h2>',
+        ),
+      );
+      const visible = await pageMeasure.captureAnchor(
+        browser,
+        server.origin + "/hidden-first.html",
+        "sec-1",
+        1440,
+        800,
+        null,
+      );
+      // target_visible needs a painted rect inside the viewport: only the
+      // fragment navigation to sec-3 can produce it (no hash or the hidden
+      // sec-1 hash both report false).
+      expect(visible).toEqual({ target_visible: true, covered_by_pinned: false });
+    } finally {
+      await server.close();
+      await pageMeasure.closeBrowser(browser);
+      rmSync(root, { recursive: true, force: true });
+    }
+  }, 120000);
+
+  test("anchor capture keeps the first visible h2 when it is the covered target", async () => {
+    const root = mkdtempSync(join(tmpdir(), "page-measure-first-covered-"));
+    const browser = await pageMeasure.launchIsolatedBrowser();
+    const server = await serveStatic(root, null);
+    try {
+      // First visible lands under the pinned header (sec-1 alone loses its
+      // scroll-margin) while a later heading measures clear: kept
+      // first-in-order behaviour reports covered on sec-1.
+      writeFileSync(
+        join(root, "first-covered.html"),
+        FIXTURE_HTML.replace(
+          "h1, h2, h3, [id] { scroll-margin-top: 6rem; }",
+          "h1, h2, h3, [id] { scroll-margin-top: 6rem; } #sec-1 { scroll-margin-top: 0; }",
+        ),
+      );
+      const firstCovered = await pageMeasure.captureAnchor(
+        browser,
+        server.origin + "/first-covered.html",
+        "sec-1",
+        1440,
+        800,
+        null,
+      );
+      expect(firstCovered).toEqual({ target_visible: true, covered_by_pinned: true });
+    } finally {
+      await server.close();
+      await pageMeasure.closeBrowser(browser);
+      rmSync(root, { recursive: true, force: true });
+    }
+  }, 120000);
+
+  test("anchor capture reports the truth when every h2 id is hidden", async () => {
+    const root = mkdtempSync(join(tmpdir(), "page-measure-all-hidden-"));
+    const browser = await pageMeasure.launchIsolatedBrowser();
+    const server = await serveStatic(root, null);
+    try {
+      // Every h2 hidden: the capture still measures the passed source-first
+      // id and reports the truth. covered_by_pinned is incidental on an
+      // invisible target: its zero-rect hit-test point clamps into the
+      // pinned header's area, so it measures true today; the review fail
+      // line keys off target_visible either way.
+      writeFileSync(
+        join(root, "all-hidden.html"),
+        FIXTURE_HTML.replace(
+          "h1, h2, h3, [id] { scroll-margin-top: 6rem; }",
+          "h2[id] { display: none; }",
+        ),
+      );
+      const allHidden = await pageMeasure.captureAnchor(
+        browser,
+        server.origin + "/all-hidden.html",
+        "sec-1",
+        1440,
+        800,
+        null,
+      );
+      expect(allHidden.target_visible).toBe(false);
+    } finally {
+      await server.close();
+      await pageMeasure.closeBrowser(browser);
+      rmSync(root, { recursive: true, force: true });
+    }
+  }, 120000);
+
   // homepage-chain-recording G9 reproduction: on a designed homepage the
   // chrome sits on <body>, which keeps the profile font; the design owns
   // <main>. design_profile must read the design surface's heading and
