@@ -5,8 +5,9 @@ import { createHash } from "node:crypto";
 import os from "node:os";
 import path from "node:path";
 import { dump } from "js-yaml";
+import { parse } from "node-html-parser";
 import { EMDASH_BASELINE } from "../../dev-build-astro/kit/astro-baseline.mjs";
-import { copyFixture } from "./helpers/index";
+import { copyFixture, stampJsonLd } from "./helpers/index";
 import { computeWrittenPaths } from "../scripts/export";
 import { scanRouteFamilies } from "../scripts/lib/route-families";
 
@@ -871,6 +872,81 @@ test("route-families repair B-F1 reruns its own offer routes and still rejects c
   expect(changed.out).toContain("GENERATED_FILE_CHANGED");
 }, 120000);
 
+
+// convert-fit-parity criteria 2 and 5: every static route's ld+json blocks
+// are captured into the layout's route map verbatim and the shared
+// common-markup extraction carries no ld+json element, so a block present
+// on every page is still emitted exactly once per route. Under the
+// SITE_GRAPH paste the shared block was captured once for the whole site
+// (and would also land in ANALYTICS_HEAD).
+test("a JSON-LD block on every static page lands once per route in the layout map", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  const shared = JSON.stringify({ "@type": "Organization", "name": "Fixture Site", "@id": "https://fixture-static.test/#org" });
+  stampJsonLd(projectDir, {
+    "index.html": [shared],
+    "404.html": [shared],
+    "about.html": [shared],
+    "categories/widgets.html": [shared],
+    "locations/north-town.html": [shared],
+    "locations/south-ville.html": [shared],
+    "products/widget-a.html": [shared],
+  });
+  const { exitCode, out } = runWriteProfile(baseArgs(projectDir));
+  expect(exitCode, out).toBe(0);
+  const layout = readFileSync(path.join(projectDir, "src", "layouts", "BaseLayout.astro"), "utf8");
+  expect(layout).not.toContain("SITE_GRAPH");
+  expect(layout).not.toContain("[JSON_LD_GRAPH]");
+  expect((layout.split("Fixture Site").length - 1)).toBe(7);
+  // The shared block never entered the common ANALYTICS_* captures; only the
+  // per-route emission element renders ld+json (the pattern's comments also
+  // mention it, so the check targets the captured string literals).
+  for (const name of ["ANALYTICS_HEAD", "ANALYTICS_BODY", "ANALYTICS_BANNER"]) {
+    const captured = new RegExp("const " + name + ': string = "([\\s\\S]*?)"').exec(layout)?.[1] ?? "";
+    expect(captured).not.toContain("application/ld+json");
+  }
+  expect(layout).not.toContain('<script type="application/ld+json">{');
+}, 120000);
+
+test("JSON-LD price range from a built business page is preserved verbatim", async () => {
+  const projectDir: string = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  const source: string = readFileSync(path.resolve(HERE, "../../../workspaces/seo/satellite-network/test/fixture-network/sites/site-1/07-build/dist/index.html"), "utf8");
+  const block: string = parse(source).querySelector('script[type="application/ld+json"]')!.innerHTML;
+  const staticHome: string = path.join(projectDir, "dist", "index.html");
+  await writeFile(staticHome, readFileSync(staticHome, "utf8").replace("</head>", () => '<script type="application/ld+json">' + block + "</script></head>"));
+  const result: RunResult = runWriteProfile(baseArgs(projectDir));
+  expect(result.exitCode, result.out).toBe(0);
+  const layout: string = readFileSync(path.join(projectDir, "src", "layouts", "BaseLayout.astro"), "utf8");
+  expect(layout).toContain(JSON.stringify(block));
+}, 120000);
+
+// convert-fit-parity criterion 5 (first-found selection deleted) and the
+// layout side of criterion 3: with no ld+json in the static output the map
+// is empty, and a block living only under src/ (which the deleted
+// findJsonLdGraph used to pick) never reaches the layout.
+test("no static JSON-LD emits no blocks and src-only JSON-LD is not picked", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  const srcOnly = JSON.stringify({ "@type": "FAQPage", "name": "SRC-ONLY-MARKER-should-not-appear" });
+  const pagePath = path.join(projectDir, "src", "pages", "index.astro");
+  await writeFile(pagePath, readFileSync(pagePath, "utf8")
+    + '\n<script type="application/ld+json">' + srcOnly + "</script>\n");
+  const { exitCode, out } = runWriteProfile(baseArgs(projectDir));
+  expect(exitCode, out).toBe(0);
+  const layout = readFileSync(path.join(projectDir, "src", "layouts", "BaseLayout.astro"), "utf8");
+  expect(layout).not.toContain("SITE_GRAPH");
+  expect(layout).not.toContain("[JSON_LD_GRAPH]");
+  expect(layout).not.toContain("SRC-ONLY-MARKER-should-not-appear");
+  expect(layout).not.toContain('"/":');
+}, 120000);
+
+// convert-fit-parity criterion 8: the kit contract text describes the route
+// map, not a pasted site graph.
+test("the kit layout contract text describes the route map", () => {
+  const pattern = readFileSync(path.join(HERE, "..", "..", "dev-build-astro", "kit", "emdash", "pattern-emdash-layout.astro"), "utf8");
+  const quickref = readFileSync(path.join(HERE, "..", "..", "dev-build-astro", "kit", "quickref.md"), "utf8");
+  expect(pattern).not.toContain("SITE_GRAPH");
+  expect(pattern).not.toContain("[JSON_LD_GRAPH]");
+  expect(quickref).not.toContain("SITE_GRAPH");
+});
 
 test("route-families repair A-F2 reruns an adapted kept static route", async () => {
   const projectDir: string = trackScratch(await copyFixture("fixture", os.tmpdir()));

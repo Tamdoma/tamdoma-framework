@@ -38,7 +38,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-export async function setupContentFixture(opts?: { seedPatch?: (seed: Record<string, unknown>) => void }): Promise<ContentFixture> {
+export async function setupContentFixture(opts?: { seedPatch?: (seed: Record<string, unknown>) => void; preConvert?: (projectDir: string) => void }): Promise<ContentFixture> {
   process.env["TEST_EMDASH_FOOTER_LABEL"] = "U1 Content Footer";
   process.env["TEST_EMDASH_SENDER_DOMAIN"] = "mail.u1-content.invalid";
   const projectDir: string = await copyFixture("fixture", os.tmpdir());
@@ -46,6 +46,7 @@ export async function setupContentFixture(opts?: { seedPatch?: (seed: Record<str
   const cleanupOnFail = async (): Promise<void> => {
     await rm(scratchRoot, { recursive: true, force: true });
   };
+  opts?.preConvert?.(projectDir);
   const profile: RunResult = run(WRITE_PROFILE, [
     "--project", projectDir,
     "--deploy-config", path.join(projectDir, "inputs", "deploy.yaml"),
