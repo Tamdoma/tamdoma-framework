@@ -896,9 +896,14 @@ test("a JSON-LD block on every static page lands once per route in the layout ma
   expect(layout).not.toContain("SITE_GRAPH");
   expect(layout).not.toContain("[JSON_LD_GRAPH]");
   expect((layout.split("Fixture Site").length - 1)).toBe(7);
-  // The only ld+json in the layout is the per-route emission element; the
-  // shared block never entered the common ANALYTICS_* captures.
-  expect((layout.split("application/ld+json").length - 1)).toBe(1);
+  // The shared block never entered the common ANALYTICS_* captures; only the
+  // per-route emission element renders ld+json (the pattern's comments also
+  // mention it, so the check targets the captured string literals).
+  for (const name of ["ANALYTICS_HEAD", "ANALYTICS_BODY", "ANALYTICS_BANNER"]) {
+    const captured = new RegExp("const " + name + ': string = "([\\s\\S]*?)"').exec(layout)?.[1] ?? "";
+    expect(captured).not.toContain("application/ld+json");
+  }
+  expect(layout).not.toContain('<script type="application/ld+json">{');
 }, 120000);
 
 // convert-fit-parity criterion 5 (first-found selection deleted) and the
