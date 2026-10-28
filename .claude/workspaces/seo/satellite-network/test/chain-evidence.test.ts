@@ -22,12 +22,22 @@ import {
   sitePackageToTokensYaml
 } from '../../../../skills/_shared/libraries/site-design';
 import { stampTokensFile } from '../../../../skills/design-create-design-system/scripts/verify-token-contrast';
+import { createLinkedRepo, type LinkedRepo } from '../../../../hooks/tests/harness/linked-repo';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const CHAIN_HOME = join(HERE, 'fixture-network', 'homepage-chain');
 const EVIDENCE_DIR = join(CHAIN_HOME, 'audit-evidence');
 const SITE_PACKAGES = join(CHAIN_HOME, 'site-packages');
 const REPO_ROOT = join(HERE, '..', '..', '..', '..', '..');
+const CAPTURE_SCRIPT = '.claude/workflow/scripts/capture-chain-evidence.ts';
+const CAPTURE_EVIDENCE = '.claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain/audit-evidence';
+
+const captureRepo = (): LinkedRepo => createLinkedRepo('chain-capture-cli-', {
+  dirs: ['.claude', 'node_modules'],
+  links: ['shared'],
+  realDirs: [CAPTURE_EVIDENCE, 'node_modules/.bin'],
+  realFiles: [CAPTURE_SCRIPT, '.claude/workspaces/seo/satellite-network/test/run-fixture-network.ts', 'package.json', CAPTURE_EVIDENCE + '/manifest.json']
+});
 
 const SITE_IDS = ['site-1', 'site-2'] as const;
 const FROZEN_ISO = '2026-05-10T12:00:00.000Z';
@@ -201,6 +211,30 @@ describe('capture manifest', () => {
 });
 
 describe('capture plan', () => {
+  test('capture starts live collection when a matching state has a missing recording', async () => {
+    const repo: LinkedRepo = captureRepo();
+    try {
+      const binDir: string = join(repo.root, 'node_modules/.bin');
+      const marker: string = join(repo.root, 'lighthouse.called');
+      const lighthouse: string = join(binDir, 'lighthouse');
+      rmSync(lighthouse);
+      writeFileSync(lighthouse, '#!/bin/sh\nif [ "$1" = "--version" ]; then printf "%s\\n" "$CAPTURE_TEST_VERSION"; else printf "%s\\n" "$1" > "$CAPTURE_TEST_MARKER"; exit 97; fi\n', { mode: 0o755 });
+      writeFileSync(join(binDir, 'blepsis'), '#!/bin/sh\nexit 97\n', { mode: 0o755 });
+      rmSync(join(repo.root, CAPTURE_EVIDENCE, 'v1/site-1/lighthouse.json'));
+      const proc: Bun.SyncSubprocess = Bun.spawnSync({
+        cmd: [process.execPath, CAPTURE_SCRIPT],
+        cwd: repo.root,
+        env: { ...process.env, PATH: binDir + ':' + process.env.PATH, CAPTURE_TEST_MARKER: marker, CAPTURE_TEST_VERSION: await installedLighthouseVersion() },
+        stdout: 'pipe',
+        stderr: 'pipe'
+      });
+      expect(existsSync(marker), new TextDecoder().decode(proc.stderr)).toBe(true);
+      expect(readFileSync(marker, 'utf8')).toMatch(/^http:\/\/127\.0\.0\.1:/);
+    } finally {
+      repo.cleanup();
+    }
+  }, 15_000);
+
   const manifestWith = (states: Record<string, { evidence_key: string }>) => ({
     capture_command: 'bun run chain-evidence:capture',
     captured_at: '2026-10-28T00:00:00.000Z',
