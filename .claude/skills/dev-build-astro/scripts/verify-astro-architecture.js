@@ -89,6 +89,10 @@ const { parseDistRoot, assertDistRoot } = require('./lib/dist-dir.js');
 function runMarkdownFieldSelfTest() {
   const fixtureRoot = process.env.MARKDOWN_FIELD_FIXTURE_ROOT || path.join(__dirname, '..', 'test', 'markdown-field-fixtures');
   let failures = 0;
+
+  // Check 13: markdownFields render through md()/mdInline() under every
+  // map-declared astroComponent form (bare filename, components-relative
+  // path, src/components/-prefixed path).
   const pass = checkBareProseInterpolation(
     path.join(fixtureRoot, 'pass', 'project'),
     path.join(fixtureRoot, 'pass', 'component-library'),
@@ -103,8 +107,10 @@ function runMarkdownFieldSelfTest() {
     path.join(fixtureRoot, 'fail', 'component-library'),
     null
   );
-  if (fail.ok || !fail.message.includes('component-map markdownFields')) {
-    console.error('[FAIL] fixture fail: markdown field negative fixture should fail');
+  const fail13Names = ['BlockSlaList.astro', 'BlockPrefixed.astro', 'BlockBare.astro'];
+  if (fail.ok || !fail.message.includes('component-map markdownFields') ||
+      !fail13Names.every(name => fail.files.some(f => f.file.includes(name)))) {
+    console.error('[FAIL] fixture fail: markdown field negative fixture should fail all three map path forms');
     failures += 1;
   }
   const missingMap = checkBareProseInterpolation(
@@ -116,13 +122,73 @@ function runMarkdownFieldSelfTest() {
     console.error('[FAIL] fixture fail-missing-map: markdown field missing-map fixture should fail');
     failures += 1;
   }
+
+  // Check 8: only <p set:html={md(...)}> is invalid (md() emits <p>);
+  // <p set:html={mdInline(...)}> is the prescribed inline form and passes.
   const nestedMdInline = checkNestedParagraphSetHtml(
     path.join(fixtureRoot, 'fail-nested-mdinline', 'project')
   );
-  if (nestedMdInline.ok || !nestedMdInline.message.includes('md()/mdInline()')) {
-    console.error('[FAIL] fixture fail-nested-mdinline: nested mdInline paragraph fixture should fail');
+  if (!nestedMdInline.ok) {
+    console.error(`[FAIL] fixture fail-nested-mdinline: inline form should pass: ${nestedMdInline.message}`);
     failures += 1;
   }
+  const nestedMd = checkNestedParagraphSetHtml(
+    path.join(fixtureRoot, 'fail-nested-md', 'project')
+  );
+  if (nestedMd.ok) {
+    console.error('[FAIL] fixture fail-nested-md: nested <p> with md() output should fail');
+    failures += 1;
+  }
+
+  // Check 12: map-parity and legacy prose classes on md() containers across
+  // all astroComponent forms, whole-tag reading, and class:list sources.
+  const pass12 = checkContentAreaClasses(
+    path.join(fixtureRoot, 'check12-pass', 'project'),
+    path.join(fixtureRoot, 'check12-pass', 'component-library'),
+    null
+  );
+  if (!pass12.ok) {
+    console.error(`[FAIL] fixture check12-pass: pass fixture failed: ${pass12.message}`);
+    for (const v of pass12.files) console.error(`   - ${v.file}:${v.line} - ${v.reason}`);
+    failures += 1;
+  }
+  const fail12 = checkContentAreaClasses(
+    path.join(fixtureRoot, 'check12-fail', 'project'),
+    path.join(fixtureRoot, 'check12-fail', 'component-library'),
+    null
+  );
+  // Each file must fail for its own cause: matched entries whose classes are
+  // not certified report 'expected map proseClasses'; the component judged
+  // against another folder's same-named entry has no own map entry and falls
+  // to the legacy 'missing contentAreaClasses' cause.
+  const fail12Names = ['BlockCondObj.astro', 'BlockCondExpr.astro', 'BlockMissing.astro', 'BlockSlaList.astro'];
+  const fail12Reason = (name) => {
+    const v = fail12.files.find(f => f.file.includes(name));
+    return v ? v.reason : '';
+  };
+  const fail12Causes =
+    fail12Reason('BlockCondObj.astro').includes('expected map proseClasses') &&
+    fail12Reason('BlockCondExpr.astro').includes('expected map proseClasses') &&
+    fail12Reason('BlockMissing.astro').includes('expected map proseClasses') &&
+    fail12Reason('BlockSlaList.astro').includes('missing contentAreaClasses');
+  if (fail12.ok || !fail12Names.every(name => fail12.files.some(f => f.file.includes(name))) || !fail12Causes) {
+    console.error(`[FAIL] fixture check12-fail: expected 4 violations (conditional entries, missing classes, wrong-folder map entry): ${fail12.message}`);
+    for (const v of fail12.files) console.error(`   - ${v.file}:${v.line} - ${v.reason}`);
+    failures += 1;
+  }
+
+  // Doc rule 1 must name md() for block and mdInline() for inline contexts,
+  // matching rule 4; "every Markdown value MUST wrap it in md()" is the false claim.
+  const helpersDoc = fs.readFileSync(
+    path.join(__dirname, '..', 'subroutines', 'phases', 'content-rendering-helpers.md'), 'utf-8'
+  );
+  const rulesBlock = helpersDoc.match(/\*\*Hard rules:\*\*([\s\S]*?)(?:\n\*\*|\n```|$)/);
+  const rule1 = rulesBlock && rulesBlock[1].match(/^\s*1\..*$/m);
+  if (!rule1 || !rule1[0].includes('md()') || !rule1[0].includes('mdInline()')) {
+    console.error('[FAIL] doc rule 1: must name md() for block and mdInline() for inline contexts');
+    failures += 1;
+  }
+
   if (failures > 0) return 1;
   console.log('[PASS] markdown field fixtures verified');
   return 0;

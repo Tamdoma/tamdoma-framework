@@ -9,10 +9,18 @@
       "markdownFields": ["statement"]
     },
     "comp-section-service-grid": {
-      "astroComponent": "sections/SectionServiceGrid.astro",
+      "astroComponent": "src/components/sections/SectionServiceGrid.astro",
       "status": "matched",
       "source": "content",
-      "category": "layout"
+      "category": "layout",
+      "markdownFields": ["statement"]
+    },
+    "comp-block-bare-ok": {
+      "astroComponent": "BlockBareOk.astro",
+      "status": "matched",
+      "source": "content",
+      "category": "content-blocks",
+      "markdownFields": ["statement"]
     }
   }
 }

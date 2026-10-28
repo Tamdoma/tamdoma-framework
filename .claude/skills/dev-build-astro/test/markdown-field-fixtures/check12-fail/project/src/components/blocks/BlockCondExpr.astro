@@ -1,0 +1,7 @@
+---
+import { md } from '../../utils/markdown';
+
+const { body, wide } = Astro.props;
+---
+
+<div class:list={[wide && 'prose prose-sky antialiased']} set:html={md(body)} />

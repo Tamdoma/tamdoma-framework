@@ -1,0 +1,8 @@
+---
+import { md } from '../utils/markdown';
+
+const { body } = Astro.props;
+const proseClasses = "prose prose-indigo antialiased";
+---
+
+<div class:list={['block-id', proseClasses]} set:html={md(body)} />

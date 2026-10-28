@@ -1,0 +1,33 @@
+{
+  "$schema": "component-map-v1",
+  "components": {
+    "comp-block-cond-obj": {
+      "astroComponent": "blocks/BlockCondObj.astro",
+      "status": "matched",
+      "source": "content",
+      "category": "content-blocks",
+      "contentArea": { "proseClasses": "prose prose-zinc antialiased" }
+    },
+    "comp-block-cond-expr": {
+      "astroComponent": "BlockCondExpr.astro",
+      "status": "matched",
+      "source": "content",
+      "category": "content-blocks",
+      "contentArea": { "proseClasses": "prose prose-sky antialiased" }
+    },
+    "comp-block-missing": {
+      "astroComponent": "BlockMissing.astro",
+      "status": "matched",
+      "source": "content",
+      "category": "content-blocks",
+      "contentArea": { "proseClasses": "prose prose-violet antialiased" }
+    },
+    "comp-other-folder": {
+      "astroComponent": "sections/BlockSlaList.astro",
+      "status": "matched",
+      "source": "content",
+      "category": "layout",
+      "contentArea": { "proseClasses": "prose prose-slate antialiased" }
+    }
+  }
+}

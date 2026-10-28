@@ -1,0 +1,8 @@
+---
+import { md } from '../../utils/markdown';
+import { contentAreaClasses } from '../../utils/inner-content-styles';
+
+const { body } = Astro.props;
+---
+
+<div class:list={['legacy-block', contentAreaClasses]} set:html={md(body)} />
