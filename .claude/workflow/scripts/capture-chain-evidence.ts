@@ -350,19 +350,6 @@ const main = async (): Promise<void> => {
     const now = new Date().toISOString();
     if (plan.live.length === 0 && manifest !== null) {
       console.log('all states match the committed set; capture skipped');
-      // Provenance can still drift (host tool versions): refresh only the
-      // versions block and the run date, entries stay verbatim.
-      writeJson(manifestPath, {
-        ...manifest,
-        captured_at: now,
-        versions: {
-          renderer: RENDERER_VERSION,
-          lighthouse: await installedLighthouseVersion(),
-          blepsis: await blepsisVersion(),
-          chrome: await chromeVersion(),
-          chromium: (await installedChromium()).revision
-        }
-      });
       return;
     }
 
