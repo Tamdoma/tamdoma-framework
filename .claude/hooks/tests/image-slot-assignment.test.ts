@@ -702,6 +702,146 @@ test('a missing photo map is an empty pool for assignment and slot checking', ()
   }
 });
 
+// --- by_page: member-owned template images ---
+
+const byPageTemplate = {
+  $schema: 'template-composition-v1',
+  templateType: 'SERVICE',
+  pageCount: 3,
+  pages: ['alpha', 'beta', 'gamma'],
+  contentArea: {
+    sections: [{
+      order: 1,
+      component: 'comp-hero',
+      variant: 'image',
+      content_mapping: 'hero',
+      images: [{
+        slot: 'shot',
+        alt: 'SHARED ALT MUST NOT WIN',
+        by_page: {
+          alpha: { media_path: photoPath('shot-a.png'), alt: 'alpha shot' },
+          beta: { media_path: photoPath('shot-a.png'), alt: 'beta shot' },
+          gamma: { media_path: photoPath('shot-b.png'), alt: 'gamma shot' },
+        },
+      }],
+    }],
+  },
+};
+
+const writeShotBytes = (f: Fixture): void => {
+  for (const [name, bytes] of [['shot-a.png', 'shot-a-bytes'], ['shot-b.png', 'shot-b-bytes']] as const) {
+    const file = path.join(f.root, '.spec/shared/business/media/photos', name);
+    mkdirSync(path.dirname(file), { recursive: true });
+    writeFileSync(file, bytes);
+  }
+};
+
+// brief #1: every member's by_page entry becomes a reviewed assignment with
+// the real-byte hash, no pool pick, and no gap for the slot.
+test('by_page members get reviewed assignments and never pool picks', () => {
+  const f = makeFixture([poolEntry('pool-a.jpg'), poolEntry('pool-b.jpg'), poolEntry('pool-c.jpg')], { writerUnits: ['alpha', 'beta', 'gamma'] });
+  try {
+    writeJson(path.join(f.compositions, 'templates', 'service.json'), byPageTemplate);
+    writeShotBytes(f);
+    const manifest = assignAll(f);
+    const shotSlots = manifest.slots.filter((s) => s.slot === 'shot');
+    expect(shotSlots).toHaveLength(3);
+    for (const s of shotSlots) {
+      expect(s.assigned.pool_revision).toBe('reviewed');
+    }
+    for (const member of ['alpha', 'beta']) {
+      const s = shotSlots.find((x) => x.page === member)!;
+      expect(s.assigned.source_identity).toBe(photoPath('shot-a.png'));
+      expect(s.assigned.derivative_hash).toBe(sha256('shot-a-bytes'));
+    }
+    const gamma = shotSlots.find((x) => x.page === 'gamma')!;
+    expect(gamma.assigned.source_identity).toBe(photoPath('shot-b.png'));
+    expect(gamma.assigned.derivative_hash).toBe(sha256('shot-b-bytes'));
+    const gaps = checkImageSlots({ compositions_dir: f.compositions, pool_map_path: f.poolMap });
+    expect(gaps.filter((g) => g.slot === 'shot')).toEqual([]);
+    expect(gaps.filter((g) => ['alpha', 'beta', 'gamma'].includes(g.page))).toEqual([]);
+  } finally {
+    cleanup(f);
+  }
+});
+
+// brief #2: a member without a by_page entry is a missing gap naming that
+// member, and no pool image is assigned to it.
+test('a member without a by_page entry reports missing and takes no pool image', () => {
+  const f = makeFixture([poolEntry('pool-a.jpg'), poolEntry('pool-b.jpg'), poolEntry('pool-c.jpg')], { writerUnits: ['alpha', 'beta', 'gamma'] });
+  try {
+    const t = JSON.parse(JSON.stringify(byPageTemplate)) as typeof byPageTemplate;
+    delete (t.contentArea.sections[0].images[0].by_page as Record<string, unknown>).gamma;
+    writeJson(path.join(f.compositions, 'templates', 'service.json'), t);
+    writeShotBytes(f);
+    const manifest = assignAll(f);
+    const shot = manifest.slots.filter((s) => s.slot === 'shot');
+    expect(shot).toHaveLength(2);
+    expect(shot.find((s) => s.page === 'gamma')).toBeUndefined();
+    const gaps = checkImageSlots({ compositions_dir: f.compositions, pool_map_path: f.poolMap });
+    expect(gapOf(gaps, 'gamma', 'hero', 'shot')?.code).toBe('missing');
+    expect(gaps.filter((g) => ['alpha', 'beta'].includes(g.page))).toEqual([]);
+  } finally {
+    cleanup(f);
+  }
+});
+
+// brief #3: a by_page media_path whose bytes resolve nowhere exits 1 with
+// the named derivative-missing code.
+test('a by_page entry with missing bytes fails SITE_MEDIA_DERIVATIVE_MISSING by name', () => {
+  const f = makeFixture([poolEntry('pool-a.jpg'), poolEntry('pool-b.jpg')], { writerUnits: ['alpha', 'beta', 'gamma'] });
+  try {
+    const t = JSON.parse(JSON.stringify(byPageTemplate)) as typeof byPageTemplate;
+    (t.contentArea.sections[0].images[0].by_page.gamma as { media_path: string }).media_path = photoPath('gone.png');
+    writeJson(path.join(f.compositions, 'templates', 'service.json'), t);
+    writeShotBytes(f);
+    const r = run(['assign', '--compositions', f.compositions, '--writer-manifest', f.writerManifest, '--secondary', f.secondary, '--pool-map', f.poolMap]);
+    expect(r.code).toBe(1);
+    expect(r.stderr).toContain('SITE_MEDIA_DERIVATIVE_MISSING:gamma:hero:shot:' + photoPath('gone.png'));
+  } finally {
+    cleanup(f);
+  }
+});
+
+// brief #4+#5: a reviewed identity shared by two members is exempt in both
+// the composition and wired domains; pool picks keep the shared rule.
+test('reviewed template members may reuse an image while pool picks keep shared_identity', () => {
+  const f = makeFixture([poolEntry('pool-a.jpg'), poolEntry('pool-b.jpg'), poolEntry('pool-c.jpg')], { writerUnits: ['alpha', 'beta', 'gamma'] });
+  try {
+    writeJson(path.join(f.compositions, 'templates', 'service.json'), byPageTemplate);
+    writeShotBytes(f);
+    assignAll(f);
+    const data = path.join(f.root, 'data');
+    for (const member of ['alpha', 'beta']) {
+      writeJson(path.join(data, 'services', member + '.json'), {
+        hero: { component: 'comp-hero', images: [{ slot: 'shot', src: '/media/shared-shot.webp', alt: member }] },
+      });
+    }
+    writeJson(path.join(data, 'services', 'gamma.json'), {
+      hero: { component: 'comp-hero', images: [{ slot: 'shot', src: '/media/gamma-shot.webp', alt: 'gamma' }] },
+    });
+    const gaps = checkImageSlots({ compositions_dir: f.compositions, data_dir: data, pool_map_path: f.poolMap });
+    expect(gaps.filter((g) => ['alpha', 'beta', 'gamma', '/alpha/', '/beta/', '/gamma/'].includes(g.page))).toEqual([]);
+    // The pool rule is untouched: reseed the same slot with one pool identity
+    // on two pages and both domains report shared_identity.
+    writeJson(path.join(f.compositions, 'assignment-manifest.json'), {
+      revision: 'seeded',
+      pool_revision: 'poolrev0001',
+      slots: [
+        { page: 'alpha', section: 'hero', slot: 'shot', assigned: { source_identity: 'same-pool', derivative_hash: 'h', pool_revision: 'poolrev0001' } },
+        { page: 'beta', section: 'hero', slot: 'shot', assigned: { source_identity: 'same-pool', derivative_hash: 'h', pool_revision: 'poolrev0001' } },
+      ],
+    });
+    const reseeded = checkImageSlots({ compositions_dir: f.compositions, data_dir: data, pool_map_path: f.poolMap });
+    expect(gapOf(reseeded, 'alpha', 'hero', 'shot')?.code).toBe('shared_identity');
+    expect(gapOf(reseeded, 'beta', 'hero', 'shot')?.code).toBe('shared_identity');
+    expect(gapOf(reseeded, '/alpha/', 'hero', 'shot')?.code).toBe('shared_identity');
+    expect(gapOf(reseeded, '/beta/', 'hero', 'shot')?.code).toBe('shared_identity');
+  } finally {
+    cleanup(f);
+  }
+});
+
 test('reviewed custom pages may reuse a photo in compositions and wired data', () => {
   const f = makeFixture([]);
   try {

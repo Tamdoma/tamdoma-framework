@@ -146,7 +146,7 @@ Invalid component references → **HALT** with explicit list.
 
 ### Gate 3: Path Safety (BLOCKING)
 
-Scan all `media_path`, `image.media_path`, `images[].media_path`, and `mediaSource.manifest_path` values across all compositions:
+Scan all `media_path`, `image.media_path`, `images[].media_path`, `images[].by_page.*.media_path`, and `mediaSource.manifest_path` values across all compositions:
 
 **HALT if any path matches:**
 - `../` (path traversal)
@@ -155,7 +155,7 @@ Scan all `media_path`, `image.media_path`, `images[].media_path`, and `mediaSour
 - `javascript:` (script injection)
 - Paths with URL-encoded traversal (e.g., `%2e%2e%2f`) after normalization
 - Paths with mixed-case scheme bypass (e.g., `JavaScript:`, `DATA:`) — case-insensitive check
-- `media_path`, `image.media_path`, or `images[].media_path` values NOT starting with `/.spec/` or `/public/`
+- `media_path`, `image.media_path`, `images[].media_path`, or `images[].by_page.*.media_path` values NOT starting with `/.spec/` or `/public/`
 - `mediaSource.manifest_path` values NOT starting with `/.spec/`
 
 This gate reuses the same safety patterns as `dev-build-astro/subroutines/phases/media-asset-integration.md`.
@@ -170,8 +170,8 @@ For each composition file:
 5. Verify every section in CUSTOM compositions declares exactly one authority branch: `content_source` (single writer section ID, ordered non-empty list of writer section IDs, or the literal `"props"` marker) or `dataSource`. A section declaring two branches — including `content_source` alongside `dataSource`, or `"props"` inside a list — -> `HALT: CONTENT_AUTHORITY_AMBIGUOUS: [page, section_order]`; an empty list -> `HALT: CONTENT_SOURCE_EMPTY_LIST: [page, section_order]` and a repeated list entry -> `HALT: CONTENT_SOURCE_DUPLICATE: [page, source_id]`.
 6. Verify every section in template compositions declares exactly one authority branch: `content_mapping` (same ID, ID list, or `"props"` marker forms) or `dataSource`.
 7. When `props` is present: verify it is a plain JSON object (not a string, array, or null)
-8. When `images` is present: verify it is an array of objects each with `slot` (string) and `media_path` (string); verify no duplicate `slot` values within a section
-9. When `images` is present: every `media_path` must pass the same path-safety checks as Gate 3
+8. When `images` is present: verify it is an array of objects each with `slot` (string) and `media_path` (string); on a `template-composition-v1` section an entry may instead carry `by_page`, an object keyed by `pages[]` member unit IDs with each member value a `{ media_path, alt }` record — a `by_page` key not in the template's `pages[]`, or a member value missing `media_path` or `alt` or not a record, is a shape finding; verify no duplicate `slot` values within a section
+9. When `images` is present: every `media_path`, including each `by_page` member `media_path`, must pass the same path-safety checks as Gate 3
 10. When `mediaSource` is present: verify it is `{ kind: "manifest", manifest_path: "/.spec/..." }`; `manifest_path` must pass Gate 3's manifest-specific `/.spec/` path-safety rule
 11. When `background` or `bodyBackground` carries a string value: verify it resolves to a background name declared in the design system at `design_system_path` — a legacy `bg-surface-<name>` value matches declared name `<name>`. `bodyBackground` accepts only a declared name. An unmatched string -> `HALT: BACKGROUND_UNDECLARED: [page, section_id or body]`. Omitted/empty `background` and `{ "component_owned": ... }` values need no name check.
 12. When `videos` is present: verify it is an array of objects each with `slot` (string) and `use_id` (string); verify no duplicate `slot` values within a section; verify each `use_id` names a use declared in the project's `video-uses.json`/`video-map.json`. `use_id` is an identifier, not a path — Gate 3 does not apply to it. A video declared through `images[]` -> `HALT` listing the entry.

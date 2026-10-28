@@ -165,6 +165,9 @@ interface SlotDecl {
   slot: string;
   fill: string | null; // media_path (composition) or src (wired) already bound
   hasSuggestion: boolean;
+  // Template images[] entries may carry per-member media paths under by_page;
+  // each present member binds a reviewed assignment, absent members none.
+  byPage: Record<string, { media_path: string }> | null;
 }
 
 interface SectionDecls {
@@ -178,7 +181,14 @@ const compositionDecls = (section: Record<string, unknown>): SectionDecls => {
       if (!isRecord(entry)) return [];
       const slot = typeof entry.slot === 'string' && entry.slot !== '' ? entry.slot : 'image';
       const media = typeof entry.media_path === 'string' && entry.media_path !== '' ? entry.media_path : null;
-      return [{ slot, fill: media, hasSuggestion: false }];
+      const byPage = isRecord(entry.by_page)
+        ? Object.fromEntries(Object.entries(entry.by_page).flatMap(([member, v]): [string, { media_path: string }][] => {
+            if (!isRecord(v)) return [];
+            const mp = v.media_path;
+            return typeof mp === 'string' && mp !== '' ? [[member, { media_path: mp }]] : [];
+          }))
+        : null;
+      return [{ slot, fill: media, hasSuggestion: false, byPage }];
     });
     return { decls, emptyPlural: decls.length === 0 };
   }
@@ -186,10 +196,10 @@ const compositionDecls = (section: Record<string, unknown>): SectionDecls => {
   if (image !== null) {
     const media = typeof image.media_path === 'string' && image.media_path !== '' ? image.media_path : null;
     const suggestion = typeof image.suggestion === 'string' && image.suggestion !== '';
-    return { decls: [{ slot: 'image', fill: media, hasSuggestion: suggestion }], emptyPlural: false };
+    return { decls: [{ slot: 'image', fill: media, hasSuggestion: suggestion, byPage: null }], emptyPlural: false };
   }
   if (section.variant === 'image') {
-    return { decls: [{ slot: 'image', fill: null, hasSuggestion: false }], emptyPlural: false };
+    return { decls: [{ slot: 'image', fill: null, hasSuggestion: false, byPage: null }], emptyPlural: false };
   }
   return { decls: [], emptyPlural: false };
 };
@@ -338,6 +348,22 @@ export const assignImageSlots = (input: AssignInput): AssignmentManifest => {
           const dedupeKey = page + '|' + sectionId + '|' + decl.slot;
           if (seen.has(dedupeKey)) continue;
           seen.add(dedupeKey);
+          if (decl.byPage !== null && doc.templateType !== null) {
+            // by_page: each named member binds its own media_path as a
+            // reviewed assignment; members absent from by_page get no entry.
+            // by_page slots never pool-pick and claim no pool identity.
+            const member = decl.byPage[page];
+            if (member === undefined) continue;
+            const bytes = resolveMediaBytes(member.media_path, compositionsDir);
+            if (bytes === null) throw new Error('SITE_MEDIA_DERIVATIVE_MISSING:' + page + ':' + sectionId + ':' + decl.slot + ':' + member.media_path);
+            slots.push({
+              page,
+              section: sectionId,
+              slot: decl.slot,
+              assigned: { source_identity: member.media_path, derivative_hash: sha256Hex(bytes), pool_revision: 'reviewed' },
+            });
+            continue;
+          }
           if (decl.fill !== null && doc.templateType === null) {
             // Reviewed assignment: media_path verbatim, real bytes hashed.
             const bytes = resolveMediaBytes(decl.fill, compositionsDir);
@@ -402,12 +428,16 @@ const checkComposition = (compositionsDir: string, poolEligible: number | null):
         }
         for (const decl of decls) {
           const manifestEntry = byKey.get(page + '|' + sectionId + '|' + decl.slot);
-          if (manifestEntry !== undefined) {
-            if (doc.templateType !== null || manifestEntry.assigned.pool_revision !== 'reviewed') {
-              fills.push({ page, section: sectionId, slot: decl.slot, identity: manifestEntry.assigned.source_identity });
-            }
+          if (manifestEntry !== undefined && manifestEntry.assigned.pool_revision !== 'reviewed') {
+            fills.push({ page, section: sectionId, slot: decl.slot, identity: manifestEntry.assigned.source_identity });
           }
           if (doc.templateType !== null) {
+            if (decl.byPage !== null && manifestEntry === undefined) {
+              // A member absent from by_page is always missing, regardless of
+              // the pool or a suggestion on the shared entry.
+              gaps.push({ page, section: sectionId, slot: decl.slot, code: 'missing' });
+              continue;
+            }
             // Template slots are per-entity: the assignment manifest is the
             // binding. A media_path authored on the shared template section
             // is a placeholder, never a fill (C3: no sample fan-out).
@@ -512,12 +542,21 @@ const checkWired = (compositionsDir: string, dataDir: string): SlotGap[] => {
 
   const manifest = loadManifest(compositionsDir);
   const { custom } = loadDocs(compositionsDir);
-  const reviewedCustomKeys = new Set<string>(custom.flatMap(({ slug, doc }) => {
-    const route = slug === 'home' || slug === 'homepage' || slug === 'index' ? '/' : '/' + slug + '/';
-    return doc.sections.flatMap((section, index) => compositionDecls(section).decls
-      .filter((decl) => decl.fill !== null)
-      .map((decl) => route + '|' + sectionIdOf(section, index) + '|' + decl.slot));
-  }));
+  const manifestRoute = (page: string): string =>
+    page === 'home' || page === 'homepage' || page === 'index' ? '/' : '/' + page + '/';
+  // Wired shared_identity exempts reviewed fills: custom composition
+  // media_path slots and manifest slots carrying pool_revision 'reviewed'.
+  const reviewedKeys = new Set<string>([
+    ...custom.flatMap(({ slug, doc }) => {
+      const route = manifestRoute(slug);
+      return doc.sections.flatMap((section, index) => compositionDecls(section).decls
+        .filter((decl) => decl.fill !== null)
+        .map((decl) => route + '|' + sectionIdOf(section, index) + '|' + decl.slot));
+    }),
+    ...manifest.slots
+      .filter((m) => m.assigned.pool_revision === 'reviewed')
+      .map((m) => manifestRoute(m.page) + '|' + m.section + '|' + m.slot),
+  ]);
   const gaps: SlotGap[] = [];
   for (const d of declaredSections.values()) {
     gaps.push({ page: d.route, section: d.section, slot: 'image', code: 'empty_plural' });
@@ -526,13 +565,13 @@ const checkWired = (compositionsDir: string, dataDir: string): SlotGap[] => {
   for (const w of wiredSlots) {
     if (w.src === '') {
       gaps.push({ page: w.route, section: w.section, slot: w.slot, code: 'missing' });
-    } else if (!reviewedCustomKeys.has(w.route + '|' + w.section + '|' + w.slot)) {
+    } else if (!reviewedKeys.has(w.route + '|' + w.section + '|' + w.slot)) {
       fills.push({ page: w.route, section: w.section, slot: w.slot, identity: w.src });
     }
   }
   const wiredKeys = new Set(wiredSlots.map((w) => w.route + '|' + w.section + '|' + w.slot));
   for (const m of manifest.slots) {
-    const route = m.page === 'home' || m.page === 'homepage' || m.page === 'index' ? '/' : '/' + m.page + '/';
+    const route = manifestRoute(m.page);
     if (wiredKeys.has(route + '|' + m.section + '|' + m.slot)) continue;
     gaps.push({ page: m.page, section: m.section, slot: m.slot, code: 'missing' });
   }
