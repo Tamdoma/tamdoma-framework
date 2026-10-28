@@ -385,6 +385,8 @@ interface HandoffOpts {
   units?: string[];
   reportDir?: string;
   dir?: string;
+  omitBlueprint?: boolean;
+  rawBlueprint?: unknown;
 }
 
 function phaseHandoff(skill: string, phase: string, blueprintName: string, opts: HandoffOpts = {}): { abs: string; handoff: Record<string, any> } {
@@ -413,6 +415,11 @@ function phaseHandoff(skill: string, phase: string, blueprintName: string, opts:
     inputs,
     outputs
   };
+  if (opts.omitBlueprint) {
+    delete handoff.blueprint;
+  } else if ('rawBlueprint' in opts) {
+    handoff.blueprint = opts.rawBlueprint;
+  }
   if (opts.units) {
     handoff.work = { items: opts.units.map((unitId) => ({ unit_id: unitId })) };
   }
@@ -482,9 +489,12 @@ function seedRecord(
     evaluateAttempt(handoffArg(h.abs), h.handoff.outputs.log_path);
   }
   const key = dispatchKey(h.abs);
-  const enteredAt = dir === orchestratorDir() ? readState().phaseEnteredAt : wsReadState().phaseEnteredAt;
+  const ws = path.basename(path.dirname(dir));
+  const enteredAt = dir === orchestratorDir() ? readState().phaseEnteredAt : wsReadState(ws).phaseEnteredAt;
   const opened = (enteredAt ?? Date.now()) + 1;
-  const setField = dir === orchestratorDir() ? setHookField : wsSetHookField;
+  const setField = dir === orchestratorDir()
+    ? setHookField
+    : (mutate: (state: any) => void) => wsSetHookField(mutate, ws);
   setField((s) => {
     s.skill_dispatches = s.skill_dispatches || {};
     s.skill_dispatches[key] = {
@@ -1254,16 +1264,16 @@ test('enter: refuses while unfinished blueprint-mode records stay open', () => {
 // Offer-walk family (workspace-scoped state)
 // ============================================================================
 
-function wsOrchestratorDir(): string {
-  return path.join(TEST_SPEC_ROOT, 'workspaces', 'global', 'orchestrator');
+function wsOrchestratorDir(ws = 'global'): string {
+  return path.join(TEST_SPEC_ROOT, 'workspaces', ws, 'orchestrator');
 }
 
-function wsStatePath(): string {
-  return path.join(wsOrchestratorDir(), 'state.md');
+function wsStatePath(ws = 'global'): string {
+  return path.join(wsOrchestratorDir(ws), 'state.md');
 }
 
-function wsHookStatePath(): string {
-  return path.join(wsOrchestratorDir(), '.hook-state.json');
+function wsHookStatePath(ws = 'global'): string {
+  return path.join(wsOrchestratorDir(ws), '.hook-state.json');
 }
 
 function writeRootWorkspaceSentinel(workspace = 'global'): void {
@@ -1271,37 +1281,38 @@ function writeRootWorkspaceSentinel(workspace = 'global'): void {
   resetWorkspaceCache();
 }
 
-function wsWriteState(fm: string): void {
-  fs.mkdirSync(wsOrchestratorDir(), { recursive: true });
-  fs.writeFileSync(wsStatePath(), '---\n' + fm + '\n---\n# state\n');
+function wsWriteState(fm: string, ws = 'global'): void {
+  fs.mkdirSync(wsOrchestratorDir(ws), { recursive: true });
+  fs.writeFileSync(wsStatePath(ws), '---\n' + fm + '\n---\n# state\n');
 }
 
-function wsBlueprintState(blueprintName: string, phase: string, index: number, extra = ''): void {
+function wsBlueprintState(blueprintName: string, phase: string, index: number, extra = '', ws = 'global'): void {
   wsWriteState(
     'mode: blueprint\n' +
     'blueprint: ' + blueprintName + '\n' +
     'phase: ' + phase + '\n' +
     'current_phase_index: ' + index + '\n' +
     'phase_entered_at: ' + Date.now() + '\n' +
-    (extra ? extra + '\n' : '')
+    (extra ? extra + '\n' : ''),
+    ws
   );
 }
 
-function wsReadState(): any {
-  return parseWorkspaceStateSnapshot(fs.readFileSync(wsStatePath(), 'utf8'), wsStatePath());
+function wsReadState(ws = 'global'): any {
+  return parseWorkspaceStateSnapshot(fs.readFileSync(wsStatePath(ws), 'utf8'), wsStatePath(ws));
 }
 
-function wsHookState(): any {
-  const p = wsHookStatePath();
+function wsHookState(ws = 'global'): any {
+  const p = wsHookStatePath(ws);
   return fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : {};
 }
 
-function wsDispatches(): Record<string, any> {
-  return wsHookState().skill_dispatches ?? {};
+function wsDispatches(ws = 'global'): Record<string, any> {
+  return wsHookState(ws).skill_dispatches ?? {};
 }
 
-function wsSetHookField(mutate: (state: any) => void): void {
-  setHookField(mutate, wsOrchestratorDir());
+function wsSetHookField(mutate: (state: any) => void, ws = 'global'): void {
+  setHookField(mutate, wsOrchestratorDir(ws));
 }
 
 function seedWsCompletedRecord(over: Record<string, unknown> = {}): { abs: string; handoff: Record<string, any>; key: string } {
@@ -2555,8 +2566,8 @@ test('a failed gate record keeps the opened-after-closed supersede rule', () => 
 // failed record.
 // ============================================================================
 
-function hardBreakProblemId(factKey: string): string {
-  const problems = Object.values(hookState().triage_problems ?? {});
+function hardBreakProblemId(factKey: string, ws?: string): string {
+  const problems = Object.values((ws === undefined ? hookState() : wsHookState(ws)).triage_problems ?? {});
   return problems.find((problem: any) => problem.kind === 'hard-break' && problem.evidence_revision === factKey).problem_id;
 }
 
@@ -2756,6 +2767,350 @@ test('a preserved attempt names its worker by handoff skill, not the preserved l
     };
   });
   const close = runDecide({ from: 'p1' });
+  expect(close.status).toBe('refused');
+  expect(close.message).toContain(failed.key);
+});
+
+// ============================================================================
+// Blueprint-identity compares (blueprint-identity-progression, criteria 1-4):
+// record selection, both supersede checks and residue replacement compare
+// blueprints by resolved file identity through sameBlueprintIdentity, not by
+// text. A qualified package/name handoff and the bare workspace name naming
+// the same file match, supersede and replace; a different blueprint never
+// does; an absent blueprint only ever matches another absence; a non-string
+// blueprint never matches and never crashes the compare.
+// ============================================================================
+
+const WS_WEBSITE = 'website';
+const ECW = 'ecommerce-website';
+const ECW_QUAL = 'website/ecommerce-website';
+const ECW_OTHER = 'website/other-website';
+
+function websiteOrchestratorDir(): string {
+  return wsOrchestratorDir(WS_WEBSITE);
+}
+
+// The minimal named package carrying the leaf's fixture blueprints: bare
+// 'ecommerce-website' resolves in the active 'website' workspace and
+// 'website/ecommerce-website' resolves through the package, both to the same
+// file. other-website is the different-blueprint counterexample.
+function writeWebsiteBlueprint(file: string, frontmatter: string): void {
+  const dir = path.join(TEMP_ROOT, '.claude', 'workspaces', WS_WEBSITE, 'blueprints');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, file), '---\n' + frontmatter + '---\n# body\n');
+}
+
+function seedWebsitePackage(): void {
+  const pkgDir = path.join(TEMP_ROOT, '.claude', 'workspaces', WS_WEBSITE);
+  fs.mkdirSync(path.join(pkgDir, 'blueprints'), { recursive: true });
+  fs.writeFileSync(
+    path.join(pkgDir, 'manifest.yaml'),
+    'name: website\nscope: named\ndefault_artifact_root: website/\ndefault_planning_root: .spec/workspaces/website/\n'
+  );
+  const head = [
+    'workspace_package: website',
+    'workspace_scope: named',
+    'artifact_root: website/',
+    'planning_root: .spec/workspaces/website/',
+    'phases:',
+    '  - name: units',
+    '    skill: test-pa-worker',
+    '    parallelizable: true',
+    '  - name: review',
+    '    skill: test-pa-worker',
+    '  - name: done',
+    '    skill: test-pa-worker',
+    ''
+  ].join('\n');
+  writeWebsiteBlueprint('ecommerce-website.md', 'blueprint: ecommerce-website\n' + head);
+  writeWebsiteBlueprint('other-website.md', 'blueprint: other-website\n' + head);
+}
+
+function websiteState(phase: string, index: number): void {
+  resetAll();
+  seedWebsitePackage();
+  writeRootWorkspaceSentinel(WS_WEBSITE);
+  wsBlueprintState(ECW, phase, index, '', WS_WEBSITE);
+}
+
+// Move a live record into attempt_records, mirroring what
+// deleteBlueprintPhaseRecords preserves when a later phase closes.
+function preserveAttempt(key: string, ws = WS_WEBSITE): void {
+  wsSetHookField((s) => {
+    const record = s.skill_dispatches[key];
+    s.attempt_records = s.attempt_records || {};
+    s.attempt_records[key + ':' + record.opened_at] = {
+      dispatch_id: key,
+      handoff_path: key,
+      units: [],
+      opened_at: record.opened_at,
+      completed_at: record.completed_at,
+      skill: record.skill,
+      termination: null,
+      preserved_at: record.completed_at + 1
+    };
+    delete s.skill_dispatches[key];
+  }, ws);
+}
+
+test('blueprint-identity: state bare + handoff qualified advances the manifest close', () => {
+  websiteState('units', 0);
+  const m = writeManifest('m-ecw-close.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
+  const manifestRef = specRef(m);
+  seedRecord('test-pa-worker', 'units', ECW_QUAL, { manifestPath: manifestRef, units: ['u1'] }, websiteOrchestratorDir());
+  const close = runDecide({ from: 'units', manifest: manifestRef });
+  expect(close.status).toBe('advanced');
+  expect(close.to).toBe('review');
+});
+
+test('blueprint-identity: bare failed record is superseded by a qualified rerun', () => {
+  websiteState('review', 1);
+  const enteredAt = wsReadState(WS_WEBSITE).phaseEnteredAt;
+  seedRecord('test-pa-worker', 'review', ECW, {
+    record: { failure_evidence: 'run failed', opened_at: enteredAt + 1, completed_at: enteredAt + 20 }
+  }, websiteOrchestratorDir());
+  seedRecord('test-pa-worker', 'review', ECW_QUAL, {
+    record: { opened_at: enteredAt + 30, completed_at: enteredAt + 31 }
+  }, websiteOrchestratorDir());
+  const close = runDecide({ from: 'review' });
+  expect(close.status).toBe('advanced');
+  expect(close.to).toBe('done');
+});
+
+test('blueprint-identity: bare failed units record is superseded by a qualified rerun', () => {
+  websiteState('units', 0);
+  const enteredAt = wsReadState(WS_WEBSITE).phaseEnteredAt;
+  const m = writeManifest('m-ecw-rerun.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
+  const manifestRef = specRef(m);
+  seedRecord('test-pa-worker', 'units', ECW, {
+    manifestPath: manifestRef,
+    units: ['u1'],
+    facts: [{ unit_id: 'u1', result: 'failed' }],
+    record: { failure_evidence: 'LOG_FACTS_UNRESOLVED', opened_at: enteredAt + 1, completed_at: enteredAt + 20 }
+  }, websiteOrchestratorDir());
+  seedRecord('test-pa-worker', 'units', ECW_QUAL, {
+    manifestPath: manifestRef,
+    units: ['u1'],
+    record: { opened_at: enteredAt + 30, completed_at: enteredAt + 31 }
+  }, websiteOrchestratorDir());
+  const close = runDecide({ from: 'units', manifest: manifestRef });
+  expect(close.status).toBe('advanced');
+  expect(close.to).toBe('review');
+});
+
+test('blueprint-identity: qualified rerun replaces a bare-name break', () => {
+  websiteState('review', 1);
+  const enteredAt = wsReadState(WS_WEBSITE).phaseEnteredAt;
+  const broke = seedRecord('test-pa-worker', 'review', ECW, {
+    record: { opened_at: enteredAt + 1, completed_at: enteredAt + 2 }
+  }, websiteOrchestratorDir());
+  const factKey = recordHardBreak('execution', { category: 'execution-failure', detail: 'batch slot crashed', phase: 'review', dispatch: broke.key });
+  // Millisecond granularity: stamp the break clearly after the record that
+  // carried it so the origin attempt is never read as its own replacement.
+  wsSetHookField((s) => { s.hard_breaks[factKey].recorded_at = enteredAt + 50; }, WS_WEBSITE);
+  const breakProblemId = hardBreakProblemId(factKey, WS_WEBSITE);
+  const recordedAt = wsHookState(WS_WEBSITE).hard_breaks[factKey].recorded_at;
+
+  const before = runDecide({ from: 'review' });
+  expect(before.status).toBe('refused');
+  expect(before.message).toContain(breakProblemId);
+
+  seedRecord('test-pa-worker', 'review', ECW_QUAL, {
+    record: { opened_at: recordedAt + 10, completed_at: recordedAt + 20 }
+  }, websiteOrchestratorDir());
+  const close = runDecide({ from: 'review' });
+  expect(close.status).toBe('advanced');
+  expect(close.to).toBe('done');
+});
+
+test('blueprint-identity: preserved bare attempt supersedes a qualified failure', () => {
+  websiteState('review', 1);
+  const enteredAt = wsReadState(WS_WEBSITE).phaseEnteredAt;
+  seedRecord('test-pa-worker', 'review', ECW_QUAL, {
+    record: { failure_evidence: 'run failed', opened_at: enteredAt + 1, completed_at: enteredAt + 20 }
+  }, websiteOrchestratorDir());
+  const rerun = seedRecord('test-pa-worker', 'review', ECW, {
+    record: { opened_at: enteredAt + 30, completed_at: enteredAt + 31 }
+  }, websiteOrchestratorDir());
+  preserveAttempt(rerun.key);
+  const close = runDecide({ from: 'review' });
+  expect(close.status).toBe('advanced');
+  expect(close.to).toBe('done');
+});
+
+test('blueprint-identity: preserved qualified attempt supersedes a bare units failure', () => {
+  websiteState('units', 0);
+  const enteredAt = wsReadState(WS_WEBSITE).phaseEnteredAt;
+  const m = writeManifest('m-ecw-attempt.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
+  const manifestRef = specRef(m);
+  seedRecord('test-pa-worker', 'units', ECW, {
+    manifestPath: manifestRef,
+    units: ['u1'],
+    facts: [{ unit_id: 'u1', result: 'failed' }],
+    record: { failure_evidence: 'LOG_FACT_UNRESOLVED', opened_at: enteredAt + 1, completed_at: enteredAt + 20 }
+  }, websiteOrchestratorDir());
+  const rerun = seedRecord('test-pa-worker', 'units', ECW_QUAL, {
+    manifestPath: manifestRef,
+    units: ['u1'],
+    record: { opened_at: enteredAt + 30, completed_at: enteredAt + 31 }
+  }, websiteOrchestratorDir());
+  preserveAttempt(rerun.key);
+  const close = runDecide({ from: 'units', manifest: manifestRef });
+  expect(close.status).toBe('advanced');
+  expect(close.to).toBe('review');
+});
+
+test('blueprint-identity: an other-blueprint record never matches the phase', () => {
+  websiteState('units', 0);
+  const m = writeManifest('m-ecw-other.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
+  const manifestRef = specRef(m);
+  seedRecord('test-pa-worker', 'units', ECW_OTHER, { manifestPath: manifestRef, units: ['u1'] }, websiteOrchestratorDir());
+  const close = runDecide({ from: 'units', manifest: manifestRef });
+  expect(close.status).toBe('refused');
+  expect(close.message).toContain('matches no admitted record');
+});
+
+test('blueprint-identity: an other-blueprint preserved attempt never supersedes', () => {
+  websiteState('review', 1);
+  const enteredAt = wsReadState(WS_WEBSITE).phaseEnteredAt;
+  const failed = seedRecord('test-pa-worker', 'review', ECW, {
+    record: { failure_evidence: 'run failed', opened_at: enteredAt + 1, completed_at: enteredAt + 20 }
+  }, websiteOrchestratorDir());
+  const other = seedRecord('test-pa-worker', 'review', ECW_OTHER, {
+    record: { opened_at: enteredAt + 30, completed_at: enteredAt + 31 }
+  }, websiteOrchestratorDir());
+  preserveAttempt(other.key);
+  const close = runDecide({ from: 'review' });
+  expect(close.status).toBe('refused');
+  expect(close.message).toContain(failed.key);
+});
+
+test('blueprint-identity: an other-blueprint rerun never replaces a break', () => {
+  websiteState('review', 1);
+  const enteredAt = wsReadState(WS_WEBSITE).phaseEnteredAt;
+  seedRecord('test-pa-worker', 'review', ECW_QUAL, {
+    record: { opened_at: enteredAt + 1, completed_at: enteredAt + 2 }
+  }, websiteOrchestratorDir());
+  const broke = seedRecord('test-pa-worker', 'review', ECW, {
+    record: { opened_at: enteredAt + 3, completed_at: enteredAt + 4 }
+  }, websiteOrchestratorDir());
+  const factKey = recordHardBreak('execution', { category: 'execution-failure', detail: 'batch slot crashed', phase: 'review', dispatch: broke.key });
+  wsSetHookField((s) => { s.hard_breaks[factKey].recorded_at = enteredAt + 50; }, WS_WEBSITE);
+  const breakProblemId = hardBreakProblemId(factKey, WS_WEBSITE);
+  const recordedAt = wsHookState(WS_WEBSITE).hard_breaks[factKey].recorded_at;
+
+  seedRecord('test-pa-worker', 'review', ECW_OTHER, {
+    record: { opened_at: recordedAt + 10, completed_at: recordedAt + 20 }
+  }, websiteOrchestratorDir());
+  const close = runDecide({ from: 'review' });
+  expect(close.status).toBe('refused');
+  expect(close.message).toContain(breakProblemId);
+});
+
+test('blueprint-identity: both-absent blueprints still replace a break', () => {
+  websiteState('review', 1);
+  const enteredAt = wsReadState(WS_WEBSITE).phaseEnteredAt;
+  seedRecord('test-pa-worker', 'review', ECW_QUAL, {
+    record: { opened_at: enteredAt + 1, completed_at: enteredAt + 2 }
+  }, websiteOrchestratorDir());
+  const broke = seedRecord('test-pa-worker', 'review', ECW, {
+    omitBlueprint: true,
+    record: { opened_at: enteredAt + 3, completed_at: enteredAt + 4 }
+  }, websiteOrchestratorDir());
+  const factKey = recordHardBreak('execution', { category: 'execution-failure', detail: 'broke', phase: 'review', dispatch: broke.key });
+  wsSetHookField((s) => { s.hard_breaks[factKey].recorded_at = enteredAt + 50; }, WS_WEBSITE);
+  const recordedAt = wsHookState(WS_WEBSITE).hard_breaks[factKey].recorded_at;
+
+  seedRecord('test-pa-worker', 'review', ECW, {
+    omitBlueprint: true,
+    record: { opened_at: recordedAt + 10, completed_at: recordedAt + 20 }
+  }, websiteOrchestratorDir());
+  const close = runDecide({ from: 'review' });
+  expect(close.status).toBe('advanced');
+  expect(close.to).toBe('done');
+});
+
+test('blueprint-identity: an absent blueprint never replaces a defined break', () => {
+  websiteState('review', 1);
+  const enteredAt = wsReadState(WS_WEBSITE).phaseEnteredAt;
+  seedRecord('test-pa-worker', 'review', ECW_QUAL, {
+    record: { opened_at: enteredAt + 1, completed_at: enteredAt + 2 }
+  }, websiteOrchestratorDir());
+  const broke = seedRecord('test-pa-worker', 'review', ECW, {
+    record: { opened_at: enteredAt + 3, completed_at: enteredAt + 4 }
+  }, websiteOrchestratorDir());
+  const factKey = recordHardBreak('execution', { category: 'execution-failure', detail: 'broke', phase: 'review', dispatch: broke.key });
+  wsSetHookField((s) => { s.hard_breaks[factKey].recorded_at = enteredAt + 50; }, WS_WEBSITE);
+  const breakProblemId = hardBreakProblemId(factKey, WS_WEBSITE);
+  const recordedAt = wsHookState(WS_WEBSITE).hard_breaks[factKey].recorded_at;
+
+  seedRecord('test-pa-worker', 'review', ECW, {
+    omitBlueprint: true,
+    record: { opened_at: recordedAt + 10, completed_at: recordedAt + 20 }
+  }, websiteOrchestratorDir());
+  const close = runDecide({ from: 'review' });
+  expect(close.status).toBe('refused');
+  expect(close.message).toContain(breakProblemId);
+});
+
+test('blueprint-identity: a defined blueprint never replaces an absent break', () => {
+  websiteState('review', 1);
+  const enteredAt = wsReadState(WS_WEBSITE).phaseEnteredAt;
+  seedRecord('test-pa-worker', 'review', ECW_QUAL, {
+    record: { opened_at: enteredAt + 1, completed_at: enteredAt + 2 }
+  }, websiteOrchestratorDir());
+  const broke = seedRecord('test-pa-worker', 'review', ECW, {
+    omitBlueprint: true,
+    record: { opened_at: enteredAt + 3, completed_at: enteredAt + 4 }
+  }, websiteOrchestratorDir());
+  const factKey = recordHardBreak('execution', { category: 'execution-failure', detail: 'broke', phase: 'review', dispatch: broke.key });
+  wsSetHookField((s) => { s.hard_breaks[factKey].recorded_at = enteredAt + 50; }, WS_WEBSITE);
+  const breakProblemId = hardBreakProblemId(factKey, WS_WEBSITE);
+  const recordedAt = wsHookState(WS_WEBSITE).hard_breaks[factKey].recorded_at;
+
+  seedRecord('test-pa-worker', 'review', ECW_QUAL, {
+    record: { opened_at: recordedAt + 10, completed_at: recordedAt + 20 }
+  }, websiteOrchestratorDir());
+  const refused = runDecide({ from: 'review' });
+  expect(refused.status).toBe('refused');
+  expect(refused.message).toContain(breakProblemId);
+
+  seedRecord('test-pa-worker', 'review', ECW, {
+    rawBlueprint: 42,
+    record: { opened_at: recordedAt + 30, completed_at: recordedAt + 40 }
+  }, websiteOrchestratorDir());
+  const stillRefused = runDecide({ from: 'review' });
+  expect(stillRefused.status).toBe('refused');
+  expect(stillRefused.message).toContain(breakProblemId);
+});
+
+test('blueprint-identity: absent and non-string blueprints never match, supersede or crash the close', () => {
+  websiteState('review', 1);
+  const enteredAt = wsReadState(WS_WEBSITE).phaseEnteredAt;
+  seedRecord('test-pa-worker', 'review', ECW_QUAL, {
+    record: { opened_at: enteredAt + 1, completed_at: enteredAt + 2 }
+  }, websiteOrchestratorDir());
+  const failed = seedRecord('test-pa-worker', 'review', ECW_QUAL, {
+    record: { failure_evidence: 'run failed', opened_at: enteredAt + 3, completed_at: enteredAt + 10 }
+  }, websiteOrchestratorDir());
+  // A blueprint-less rerun opened after the failure closed supersedes nothing:
+  // absence never matches a defined blueprint.
+  seedRecord('test-pa-worker', 'review', ECW, {
+    omitBlueprint: true,
+    record: { opened_at: enteredAt + 20, completed_at: enteredAt + 21 }
+  }, websiteOrchestratorDir());
+  // A non-string blueprint reaches the compare unvalidated: the string guard
+  // keeps blueprintFileKey's trim() from crashing on it.
+  seedRecord('test-pa-worker', 'review', ECW, {
+    rawBlueprint: 42,
+    record: { opened_at: enteredAt + 22, completed_at: enteredAt + 23 }
+  }, websiteOrchestratorDir());
+  const noBpAttempt = seedRecord('test-pa-worker', 'review', ECW, {
+    omitBlueprint: true,
+    record: { opened_at: enteredAt + 30, completed_at: enteredAt + 31 }
+  }, websiteOrchestratorDir());
+  preserveAttempt(noBpAttempt.key);
+  const close = runDecide({ from: 'review' });
   expect(close.status).toBe('refused');
   expect(close.message).toContain(failed.key);
 });
