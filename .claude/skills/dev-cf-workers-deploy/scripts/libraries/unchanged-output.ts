@@ -724,26 +724,12 @@ const captureRoute = async (
   page.on("load", onLoad);
   page.on("framenavigated", onFramenav);
 
-  // One settle bound covers the load wait and settlement after each goto
-  // commits; a timeout in either stage throws the same error naming the
-  // route, the width and each unfinished request URL.
-  const settleFor = async (width: number): Promise<void> => {
-    const deadline = Date.now() + settleTimeout;
-    const fail = (): never => {
-      const urls = [...pending.values()].map((entry) => entry.url).join(", ");
-      throw new Error(
-        `capture did not settle for route "${route}" at ${width}px within ${settleTimeout}ms; unfinished requests: ${urls}`,
-      );
-    };
+  const settle = async (): Promise<void> => {
     // One page task: a real macrotask that lets response-driven microtasks
     // and chained work run and start their requests before the next check.
     const pageTask = async (): Promise<void> => {
       await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 0)));
     };
-    // A request still in flight delays the document's load event, so the
-    // load wait ends when load fired or nothing is left to block it.
-    while (!loaded && pending.size > 0 && Date.now() < deadline) await pageTask();
-    if (!loaded && pending.size > 0) fail();
     while (true) {
       if (loaded && pending.size === 0) {
         const observed = startedSeq;
@@ -752,7 +738,6 @@ const captureRoute = async (
       } else {
         await pageTask();
       }
-      if (Date.now() >= deadline) fail();
     }
   };
 
@@ -765,9 +750,27 @@ const captureRoute = async (
         try {
           loaded = false;
           const nav = await page.goto(url, { waitUntil: "commit", timeout: 30_000 });
-          if (width === WIDTHS[0]) documentStatus = nav?.status() ?? null;
-          if (width === WIDTHS[0] && nav) html = await nav.text();
-          await settleFor(width);
+          let timer!: ReturnType<typeof setTimeout>;
+          const timedOut: Promise<never> = new Promise((_resolve, reject) => {
+            timer = setTimeout(() => {
+              const urls: string = [...pending.values()].map((entry) => entry.url).join(", ");
+              reject(new Error(
+                `capture did not settle for route "${route}" at ${width}px within ${settleTimeout}ms; unfinished requests: ${urls}`,
+              ));
+            }, settleTimeout);
+          });
+          try {
+            await Promise.race([
+              (async (): Promise<void> => {
+                if (width === WIDTHS[0]) documentStatus = nav?.status() ?? null;
+                if (width === WIDTHS[0] && nav) html = await nav.text();
+                await settle();
+              })(),
+              timedOut,
+            ]);
+          } finally {
+            clearTimeout(timer);
+          }
         } catch (err) {
           // The page navigated away from this URL; that width is skipped.
           // Any other goto rejection propagates.
