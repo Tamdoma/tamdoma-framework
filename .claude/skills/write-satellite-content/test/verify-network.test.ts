@@ -1868,8 +1868,16 @@ describe('verify-network', () => {
     expect(aboutSentences('First sentence here. Second one! Third… last bit')).toEqual([
       'First sentence here',
       'Second one',
-      'Third',
-      'last bit'
+      'Third… last bit'
+    ]);
+    // sentence-splitter keeps a decimal inside its sentence, never a bare digit.
+    expect(aboutSentences('Google shows a 4.9 rating across 71 reviews.')).toEqual([
+      'Google shows a 4.9 rating across 71 reviews'
+    ]);
+    // List text arrives without the marker, so '1.' never splits off.
+    expect(aboutSentences('1. First step here.\n2. Second step follows.')).toEqual([
+      'First step here',
+      'Second step follows'
     ]);
     expect(aboutSentences('prose.\n\n<footer><a href="https://x.example/">Y</a></footer>')).toEqual(['prose']);
     expect(normalizeSentence('Hello, World!  OK?')).toBe('hello world ok');
@@ -1881,11 +1889,10 @@ describe('verify-network', () => {
     expect(aboutSentences('See the [permit guide](https://www.cabq.gov/planning/permits) here.')).toEqual([
       'See the permit guide here'
     ]);
-    // Bare URL disappears entirely, leaving only prose.
-    const bare = aboutSentences('Notes at https://www.cabq.gov/water/ help.');
-    expect(bare.length).toBe(1);
-    expect(bare[0]).toContain('help');
-    expect(bare.join(' ')).not.toContain('http');
+    // A bare URL is prose: the sentence keeps it whole, never as fragments.
+    expect(aboutSentences('Notes at https://www.cabq.gov/water/ help.')).toEqual([
+      'Notes at https://www.cabq.gov/water/ help'
+    ]);
     // Autolink form likewise drops.
     const auto = aboutSentences('Details <https://example.org/a> follow.');
     expect(auto.join(' ')).not.toContain('http');
@@ -2244,6 +2251,98 @@ describe('verify-network', () => {
     expect((two.items as string[]).some((item) =>
       item.startsWith('cross_site_sentence_repeat:') && item.includes('site-1')
     )).toBe(true);
+  });
+
+  // prose-sentence-split criteria 1-2: the #428 source shapes (numbered
+  // list items, a 4.9 decimal rating, bare domains) reach the floor as whole
+  // sentences, while a real repeated sentence still flags both sites.
+  test('cross-site repeat: list markers, decimals and bare domains compare whole, a true repeat still flags', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1', 'site-2']);
+    writeLedger(repo, ['site-1', 'site-2'], null);
+    writeProviders(repo);
+    writePersona(repo, 'site-1');
+    writePersona(repo, 'site-2');
+    writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'page-01' }]);
+    writeLinkPlan(repo, 'site-2', 'footer', [{ slug: 'page-01' }]);
+    const SHARED = 'Write the answers down.';
+    writePage(repo, 'site-1', 'page-01', 'article',
+      '1. Open the ledger.\n2. Google shows a 4.9 rating across 71 reviews.\n3. ' + SHARED + '\n\n' +
+      'It ranks ahead of Rivet (www.rivet.example) today.\n\nSource: www.example.com, 2026-10-19.\n');
+    writePage(repo, 'site-2', 'page-01', 'article',
+      '1. Close the ledger.\n2. ' + SHARED + '\n\n' +
+      'It ranks ahead of Rivet (www.rivet.example) today.\n\nSource: www.example.com, 2026-10-19.\n');
+    for (const siteId of ['site-1', 'site-2']) {
+      writeBrief(repo, siteId, 'page-01', 'article');
+      writeEvidence(repo, siteId, 'page-01');
+      writeWeaveManifest(repo, siteId, [{ slug: 'page-01', kind: 'article', judgments: [], links: [] }]);
+    }
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const repairs = readRepairs(repo).repairs;
+    // The whole decimal and domain sentences repeat across the sites, so they
+    // flag alongside the short sentence: three repeats per page, every quoted
+    // sentence whole.
+    const expected = [
+      'Write the answers down.',
+      'It ranks ahead of Rivet (www.rivet.example) today.',
+      'Source: www.example.com, 2026-10-19.'
+    ];
+    for (const siteId of ['site-1', 'site-2']) {
+      const other = siteId === 'site-1' ? 'site-2' : 'site-1';
+      const entry = repairs.find((e) => e.unit_id === siteId + '/page-01')!;
+      expect(entry, siteId + ' repair entry').toBeDefined();
+      const repeats = (entry.items as string[]).filter((item) => item.startsWith('cross_site_sentence_repeat:'));
+      const quoted = repeats.map((item) => JSON.parse(item.slice('cross_site_sentence_repeat: '.length, item.lastIndexOf('" also on') + 1)) as string);
+      expect(quoted, siteId + ' quoted sentences: ' + JSON.stringify(quoted)).toEqual(expected);
+      expect(repeats.every((item) => item.includes(other))).toBe(true);
+      for (const sentence of quoted) {
+        expect(sentence).not.toMatch(/^\d+\.?$/);
+        expect(sentence).not.toBe('9 rating across 71 reviews.');
+        expect(sentence).not.toMatch(/^[a-z]+\)\.?$/);
+      }
+    }
+  });
+
+  // prose-sentence-split criterion 3: emphasis splits its two sentences, and
+  // identical headings, code fences and footer text never become sentences.
+  test('cross-site repeat: emphasis splits, headings, code and footer are never sentences', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1', 'site-3']);
+    writeLedger(repo, ['site-1', 'site-3'], null);
+    writeProviders(repo);
+    writePersona(repo, 'site-1');
+    writePersona(repo, 'site-3');
+    writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'page-01' }]);
+    writeLinkPlan(repo, 'site-3', 'footer', [{ slug: 'page-01' }]);
+    writePage(repo, 'site-1', 'page-01', 'article',
+      '**Bring the list.** Write the answers down.\n\n## Gather the pieces.\n\n```\nshared code line.\n```\n\n' +
+      '<footer>Same footer on both sites.</footer>\n');
+    writePage(repo, 'site-3', 'page-01', 'article',
+      'Bring the list. Write the answers down.\n\n## Gather the pieces.\n\n```\nshared code line.\n```\n\n' +
+      '<footer>Same footer on both sites.</footer>\n');
+    for (const siteId of ['site-1', 'site-3']) {
+      writeBrief(repo, siteId, 'page-01', 'article');
+      writeEvidence(repo, siteId, 'page-01');
+      writeWeaveManifest(repo, siteId, [{ slug: 'page-01', kind: 'article', judgments: [], links: [] }]);
+    }
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const repairs = readRepairs(repo).repairs;
+    for (const siteId of ['site-1', 'site-3']) {
+      const entry = repairs.find((e) => e.unit_id === siteId + '/page-01')!;
+      expect(entry, siteId + ' repair entry').toBeDefined();
+      const repeats = (entry.items as string[]).filter((item) => item.startsWith('cross_site_sentence_repeat:'));
+      const quoted = repeats.map((item) => JSON.parse(item.slice('cross_site_sentence_repeat: '.length, item.lastIndexOf('" also on') + 1)) as string);
+      expect(quoted, siteId + ' quoted sentences: ' + JSON.stringify(quoted)).toEqual([
+        'Bring the list.',
+        'Write the answers down.'
+      ]);
+    }
   });
 
   test('D10.3 authored-link negatives: extra body link, client citation, link-less home, second rank item', async () => {
