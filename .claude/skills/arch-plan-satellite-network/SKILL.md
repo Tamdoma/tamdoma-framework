@@ -89,7 +89,7 @@ bun .claude/skills/arch-plan-satellite-network/scripts/network-plan.ts --config 
 
 Both routes print the network ledger path on success. `init` writes the ledger and `00-network/persona-seeds.json`; `plan` writes the eight per-site artifacts above and reads the research fit judgment at `00-network/dilutor-eligibility.json`, which a fresh plan cannot run without. Ledger mutations go through `updateNetworkLedger` in `.claude/workspaces/seo/satellite-network/scripts/satellite-ledger.ts`; instruction-level ledger writes use `satellite-ledger-cli.ts` beside it.
 
-Every pool-dependent draw (persona cell, contact pair, the sitemap group draw with config-order record exclusions, per-page dilutor counts, new_article resolution) is owned by `previewSiteDraws` in `.claude/skills/_shared/scripts/site-draws.ts`: one read-only calculation that `plan` consumes for writes and pool-capacity checks read for answers.
+Every pool-dependent draw (persona cell, contact pair, the sitemap group draw with config-order record and QA identity exclusions, per-page dilutor counts, new_article resolution) is owned by `previewSiteDraws` in `.claude/skills/_shared/scripts/site-draws.ts`: one read-only calculation that `plan` consumes for writes and pool-capacity checks read for answers.
 
 ## Validation Checklist
 
