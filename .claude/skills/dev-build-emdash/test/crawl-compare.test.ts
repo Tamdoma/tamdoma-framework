@@ -278,9 +278,12 @@ test("each served route carries its own static JSON-LD and no other", async () =
   const north = readFileSync(path.join(outDir, "locations", "north-town.html"), "utf8");
   expect(north).toContain("MedicalProcedure");
   expect(north).not.toContain(homeGraph);
-  // dist-emdash/404.html is captured through the unknown-route probe: a route
-  // absent from the captured map emits nothing.
-  expect(readFileSync(path.join(outDir, "404.html"), "utf8")).not.toContain("application/ld+json");
+  // The /404 page route carries its own captured block and nothing else
+  // (dist-emdash/404.html is the 404 HTML the crawler records).
+  const notFound = readFileSync(path.join(outDir, "404.html"), "utf8");
+  expect(notFound).toContain(notFoundBreadcrumb);
+  expect(notFound).not.toContain(homeGraph);
+  expect(notFound).not.toContain(aboutGraph);
 }, 300000);
 
 test("two same-sized images swapped fails image-digest", async () => {
