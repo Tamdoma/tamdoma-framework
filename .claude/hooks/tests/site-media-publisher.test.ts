@@ -808,6 +808,103 @@ test('two repo-relative reviewed paths sharing a basename each publish their exa
   }
 });
 
+// reviewed-brand-publish leaf, criteria 1+2: a reviewed assignment naming a
+// brand-assets screenshot verbatim resolves through the brand lane — the
+// entry under the verbatim identity shares the brand item's planned url and
+// one destination is written once; a recorded hash that no longer matches
+// the source bytes fails by name.
+test('reviewed brand-assets assignment resolves through the brand lane and pins the recorded source hash', async () => {
+  const root = tmp();
+  try {
+    const shot = await solidPng(64, 32, 90, 40, 10);
+    const spec = makeSpecRoot(root, { brand: { 'screenshots/06-nalazi.png': shot } });
+    const bundle = makeBundle(root, [{ rel: 'logo.svg', bytes: 'logo-bytes', kind: 'asset' }]);
+    const verbatim = '/.spec/shared/business/brand/assets/screenshots/06-nalazi.png';
+    const comps = makeManifest(root, [
+      { source_identity: verbatim, derivative_hash: sha256(shot), pool_revision: 'reviewed' },
+    ]);
+    const proj = makeProject(root);
+    const input = { projectPath: proj, specRoot: spec, bundleRoot: bundle, compositionsDir: comps };
+    const map = await computeMediaMap(input);
+    const brandRel = BRAND_DIR + '/screenshots/06-nalazi.png';
+    expect(map.entries[verbatim].url).toBe('/media/brand/06-nalazi.webp');
+    expect(map.entries[verbatim].url).toBe(map.entries[brandRel].url);
+    expect(map.files.filter((f) => f.url_path === 'media/brand/06-nalazi.webp')).toHaveLength(1);
+    expect(map.files).toHaveLength(2);
+    writeJson(proj, 'public/site-media-map.json', map);
+    const pub = await publishMedia(input);
+    expect(pub.copied.filter((c) => c === 'media/brand/06-nalazi.webp')).toHaveLength(1);
+    expect((await sharp(path.join(proj, 'public/media/brand/06-nalazi.webp')).metadata()).format).toBe('webp');
+    // Criterion 2: the recorded hash pins the source bytes at run time.
+    fs.writeFileSync(path.join(spec, brandRel), await solidPng(64, 32, 9, 9, 9));
+    await expect(computeMediaMap(input)).rejects.toThrowError('SITE_MEDIA_DERIVATIVE_MISSING:' + verbatim);
+  } finally {
+    cleanup(root);
+  }
+});
+
+// reviewed-brand-publish leaf, criterion 3: a reviewed assignment outside
+// both the bundle and the brand-assets folder still fails by name, whether
+// the missing file sits under a media path or under a brand prefix that
+// does not exist on disk.
+test('reviewed assignment outside bundle and brand lane fails by name', async () => {
+  const root = tmp();
+  try {
+    const spec = makeSpecRoot(root, { brand: { 'screenshots/06-nalazi.png': 'brand-shot' } });
+    const bundle = makeBundle(root, [{ rel: 'logo.svg', bytes: 'logo-bytes', kind: 'asset' }]);
+    const proj = makeProject(root);
+    const mediaGhost = '/.spec/shared/business/media/web/photos/ghost.webp';
+    const comps = makeManifest(path.join(root, 'a'), [
+      { source_identity: mediaGhost, derivative_hash: sha256('ghost'), pool_revision: 'reviewed' },
+    ]);
+    await expect(computeMediaMap({ projectPath: proj, specRoot: spec, bundleRoot: bundle, compositionsDir: comps }))
+      .rejects.toThrowError('SITE_MEDIA_DERIVATIVE_MISSING:' + mediaGhost);
+    const brandGhost = '/.spec/shared/business/brand/assets/screenshots/ghost.png';
+    const comps2 = makeManifest(path.join(root, 'b'), [
+      { source_identity: brandGhost, derivative_hash: sha256('ghost'), pool_revision: 'reviewed' },
+    ]);
+    await expect(computeMediaMap({ projectPath: proj, specRoot: spec, bundleRoot: bundle, compositionsDir: comps2 }))
+      .rejects.toThrowError('SITE_MEDIA_DERIVATIVE_MISSING:' + brandGhost);
+  } finally {
+    cleanup(root);
+  }
+});
+
+// reviewed-brand-publish leaf, criterion 4: a reviewed assignment found in
+// the bundle resolves through the bundle even when a same-name file exists
+// under brand assets — the verbatim entry carries the bundle photo's url
+// and its recorded hash is checked against the bundle binding.
+test('bundle wins over brand lane for a verbatim identity resolving into the bundle', async () => {
+  const root = tmp();
+  try {
+    const bundlePng = await solidPng(64, 32, 200, 30, 30);
+    const brandPng = await solidPng(64, 32, 10, 200, 10);
+    const spec = makeSpecRoot(root, { brand: { 'screenshots/06-nalazi.png': brandPng } });
+    const bundleParent = path.join(spec, '.spec/shared/mockup');
+    const bundle = makeBundle(bundleParent, [
+      { rel: 'photos/screenshots/06-nalazi.png', bytes: bundlePng, kind: 'photo' },
+      { rel: 'logo.svg', bytes: 'logo-bytes', kind: 'asset' },
+    ]);
+    const verbatim = '/.spec/shared/mockup/bundle/assets/photos/screenshots/06-nalazi.png';
+    const comps = makeManifest(path.join(spec, '.spec/workspaces/ws/deliverables/design/compositions'), [
+      { source_identity: verbatim, derivative_hash: sha256(bundlePng), pool_revision: 'reviewed' },
+    ]);
+    const proj = makeProject(root);
+    const input = { projectPath: proj, specRoot: spec, bundleRoot: bundle, compositionsDir: comps };
+    const map = await computeMediaMap(input);
+    expect(map.entries[verbatim].url).toBe('/media/photos/screenshots/06-nalazi.png');
+    writeJson(proj, 'public/site-media-map.json', map);
+    await publishMedia(input);
+    expect(fs.readFileSync(path.join(proj, 'public/media/photos/screenshots/06-nalazi.png'))).toEqual(bundlePng);
+    const bad = makeManifest(path.join(spec, '.spec/workspaces/ws/deliverables/design/compositions'), [
+      { source_identity: verbatim, derivative_hash: sha256(brandPng), pool_revision: 'reviewed' },
+    ]);
+    await expect(computeMediaMap(input)).rejects.toThrowError('SITE_MEDIA_DERIVATIVE_MISSING:' + verbatim);
+  } finally {
+    cleanup(root);
+  }
+});
+
 test('publish copies each destination once, rewrites data files and sweeps only owned media', () => {
   const f = baseFixture();
   try {
