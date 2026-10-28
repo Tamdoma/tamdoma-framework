@@ -976,6 +976,45 @@ test('evidence of an ended older call cannot replace a newer claim on the slot',
   expect(getSlotDispatches()[sessionId + ':' + SLOT]?.tool_use_id, 'newer claim survives the stale evidence').toBe('tu-new-2');
 }, { timeout: 30000 });
 
+// The inspection→mutation interleave itself: B holds the state lock inside
+// its mutation while it swaps the claim, so A's inspection read (lock-free)
+// always sees the ended claim and A's mutation always reads the post-swap
+// state — only the locked identity check keeps the newer claim.
+test('a claim replaced between collision inspection and the mutation refuses as occupied', async () => {
+  clearStateArtifacts();
+  const sessionId = 'sess-live-race';
+  const transcript = writeTranscript(sessionId, ['tu-old-1']);
+  appendToolResult(transcript, 'tu-old-1', sessionId);
+  claimSlotDispatch({ session_id: sessionId, slot: SLOT, handoff_path: '/.spec/race-old.json', tool_use_id: 'tu-old-1' });
+
+  const env = { ...process.env, CLAUDE_PROJECT_DIR: TEMP_ROOT, TAMDOMA_TEST_MODE: 'true', TAMDOMA_TEST_SPEC_ROOT: path.join(TEMP_ROOT, '.spec') };
+  // B mutates under the lock but stalls before writing, holding it: the
+  // lock-free inspection keeps seeing the ended claim while the mutation
+  // waits, exactly the inspection→mutation interleave.
+  const swapper = Bun.spawn({ cmd: ['bun', '-e', [
+    'const { mutateHookStateStrict } = require(process.env.CORE);',
+    'mutateHookStateStrict((state) => {',
+    '  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 3500);',
+    '  state.slot_dispatches[process.env.KEY] = { session_id: process.env.SID, slot: process.env.SLOT, handoff_path: \'/.spec/race-new.json\', claimed_at: Date.now(), tool_use_id: \'tu-new-2\' };',
+    '});',
+  ].join('\n')], cwd: TEMP_ROOT, env: { ...env, CORE: path.join(SOURCE_ROOT, '.claude', 'hooks', 'infrastructure', 'hook-state-core.ts'), KEY: sessionId + ':' + SLOT, SID: sessionId, SLOT: SLOT }, stdout: 'pipe', stderr: 'pipe' });
+  await Bun.sleep(1200);
+
+  const claimant = spawnSync('bun', ['-e', [
+    'const { claimSlotDispatch } = require(process.env.FACADE);',
+    'try {',
+    '  claimSlotDispatch({ session_id: process.env.SID, slot: process.env.SLOT, handoff_path: \'/.spec/race-a.json\', tool_use_id: \'tu-a-3\', transcript_path: process.env.TP });',
+    '  console.log(\'CLAIMED\');',
+    '} catch (e) { console.log(\'REFUSED:\' + e.message); }',
+  ].join('\n')], { cwd: TEMP_ROOT, encoding: 'utf8', timeout: 20000, env: { ...env, FACADE: path.join(SOURCE_ROOT, '.claude', 'hooks', 'infrastructure', 'hook-state.ts'), SID: sessionId, SLOT: SLOT, TP: transcript } });
+  const out = (claimant.stdout || '') + (claimant.stderr || '');
+  const swapperExit = await swapper.exited;
+  expect(swapperExit, 'swapper mutation commits').toBe(0);
+  expect(out.includes('occupied'), 'stale evidence refused as occupied: ' + out).toBe(true);
+  expect(out.includes('CLAIMED'), 'the colliding call was never admitted: ' + out).toBe(false);
+  expect(getSlotDispatches()[sessionId + ':' + SLOT]?.tool_use_id, 'the swapped-in claim survives').toBe('tu-new-2');
+}, { timeout: 60000 });
+
 afterAll(() => {
   clearStateArtifacts();
   fs.rmSync(TEMP_ROOT, { recursive: true, force: true });
