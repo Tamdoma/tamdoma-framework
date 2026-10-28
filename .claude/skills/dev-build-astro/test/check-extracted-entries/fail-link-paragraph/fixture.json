@@ -1,0 +1,13 @@
+{
+  "description": "The link paragraph stays unbound when a link is missing, an href differs, or the records cross the label/href pairs (one array or different parent records).",
+  "runs": [
+    { "data": "data/missing-link.json", "log": "log.md", "expectStatus": "fail",
+      "expectIncludes": ["related related unbound-unit related#link-2", "related related unbound-unit related#paragraph-1"], "expectCount": 2 },
+    { "data": "data/wrong-href.json", "log": "log.md", "expectStatus": "fail",
+      "expectIncludes": ["related related unbound-unit related#link-2", "related related unbound-unit related#paragraph-1"], "expectCount": 2 },
+    { "data": "data/crossed.json", "log": "log.md", "expectStatus": "fail",
+      "expectIncludes": ["related related unbound-unit related#paragraph-1"], "expectCount": 1 },
+    { "data": "data/crossed-parents.json", "log": "log.md", "expectStatus": "fail",
+      "expectIncludes": ["related related unbound-unit related#paragraph-1"], "expectCount": 1 }
+  ]
+}

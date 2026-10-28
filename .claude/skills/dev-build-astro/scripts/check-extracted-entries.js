@@ -36,7 +36,9 @@
  *
  * Grouping rules inside one entry object: a price part certifies only with
  * its row service, a caption only with its partner image, a link only with
- * both label and href present.
+ * both label and href present. A writer paragraph made only of links and
+ * separators certifies when each parsed link pair's label and href sit in
+ * one extracted record or one embedded markdown pair.
  *
  * Coverage is audited from direct value matches (headings never emit refs,
  * so nothing is expansion-masked); checkBinding's unbound-unit findings are
@@ -451,7 +453,7 @@ function synthesize(entry, section, normalized, cons, inventory, unitsById, shar
     let match;
     const raw = String(item.raw ?? '');
     while ((match = re.exec(raw)) !== null) {
-      embeddedPairs.push({ label: norm(match[1]), href: norm(routeForWriterFile(match[2])) });
+      embeddedPairs.push({ label: norm(match[1]), href: norm(routeForWriterFile(match[2])), key: item.key, group: item.group });
     }
   }
   for (const unit of candidates) {
@@ -466,6 +468,50 @@ function synthesize(entry, section, normalized, cons, inventory, unitsById, shar
       const owner = values.find((item) => sourceFitsValue(label, item.text));
       matched.set(unit.id, { key: owner ? owner.key : '', group: '' });
     }
+  }
+
+  // A writer paragraph made only of markdown links and separators certifies
+  // when every parsed link pair's label and href sit together in one
+  // extracted record — the leaf-path record prefix (links[0].label and
+  // links[0].href belong to links[0]; a leaf without a dot is its own
+  // record) holding the label in one leaf and the href in another — or in
+  // one embedded markdown pair. Crossed records and stray label/href text
+  // do not certify.
+  const LINK_PARA_SEP = /^[\s·•|\/,;\-–—]*$/;
+  const byRecord = new Map();
+  for (const item of values) {
+    if (typeof item.path !== 'string') continue;
+    const dot = item.path.lastIndexOf('.');
+    const record = dot === -1 ? item.path : item.path.slice(0, dot);
+    if (!byRecord.has(record)) byRecord.set(record, []);
+    byRecord.get(record).push(item);
+  }
+  for (const unit of candidates) {
+    if (unit.kind !== 'paragraph' || unit.caption || matched.has(unit.id)) continue;
+    const text = String(unit.text || '');
+    const re = /(?<!!)\[([^\]]*)\]\(([^)]+)\)/g;
+    const pairs = [...text.matchAll(re)].map((m) =>
+      ({ label: norm(m[1]), href: norm(routeForWriterFile(m[2])) }));
+    if (pairs.length === 0) continue;
+    if (!LINK_PARA_SEP.test(text.replace(re, ' '))) continue;
+    let owner = null;
+    const ok = pairs.every((pair) => {
+      const record = [...byRecord.values()].find((items) =>
+        items.some((labelItem) => sourceFitsValue(pair.label, labelItem.text) &&
+          items.some((item) => item !== labelItem && hrefEquals(item.text, pair.href))));
+      if (record) {
+        owner = owner || record[0];
+        return true;
+      }
+      const embedded = embeddedPairs.find((ep) =>
+        sourceFitsValue(pair.label, ep.label) && hrefEquals(ep.href, pair.href));
+      if (embedded) {
+        owner = owner || embedded;
+        return true;
+      }
+      return false;
+    });
+    if (ok) matched.set(unit.id, { key: owner ? owner.key : '', group: '' });
   }
 
   for (const id of matched.keys()) direct.add(id);

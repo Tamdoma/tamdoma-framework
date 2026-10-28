@@ -1,0 +1,8 @@
+{
+  "description": "A separator outside the link set (=) keeps the paragraph unbound on link records alone; it still passes when a value holds its rendered text.",
+  "runs": [
+    { "data": "data/ok-links.json", "log": "log.md", "expectStatus": "fail",
+      "expectIncludes": ["related related unbound-unit related#paragraph-1"], "expectCount": 1 },
+    { "data": "data/full-text.json", "log": "log.md", "expectStatus": "pass" }
+  ]
+}

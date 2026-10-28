@@ -1,0 +1,7 @@
+{
+  "description": "Words outside the links keep the paragraph unbound when the data holds only the link records.",
+  "runs": [
+    { "data": "data/ok-links.json", "log": "log.md", "expectStatus": "fail",
+      "expectIncludes": ["related related unbound-unit related#paragraph-1"], "expectCount": 1 }
+  ]
+}

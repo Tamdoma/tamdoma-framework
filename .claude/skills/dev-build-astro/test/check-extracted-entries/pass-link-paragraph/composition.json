@@ -1,0 +1,12 @@
+{
+  "$schema": "composition-v1",
+  "page": "/related/",
+  "sections": [
+    {
+      "order": 1,
+      "component": "comp-section-links",
+      "content_source": "related",
+      "binding": { "consumer_id": "related", "sources": ["related"], "component": "comp-section-links", "shown": ["heading", "links"] }
+    }
+  ]
+}
