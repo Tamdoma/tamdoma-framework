@@ -83,8 +83,8 @@ bun .claude/skills/_shared/scripts/image-slot-assignment.ts check --compositions
 
 Unmappable findings (`kind: unmappable`, fail verdict, no repairs file):
 
-- Path-safety findings: any `media_path` or `mediaSource.manifest_path` matching the contracts' unsafe patterns (`../`, external URLs, `data:`, `javascript:`, control characters, roots outside `/.spec/` or `public/`).
-- Shape findings: a composition file that does not parse, a section declaring two content authorities, a missing `component`, or a non-sequential `order`.
+- Path-safety findings: any `media_path` — including a `by_page` member `media_path` — or `mediaSource.manifest_path` matching the contracts' unsafe patterns (`../`, external URLs, `data:`, `javascript:`, control characters, roots outside `/.spec/` or `public/`).
+- Shape findings: a composition file that does not parse, a section declaring two content authorities, a missing `component`, a non-sequential `order`, or a `by_page` key that is not a member of the template's `pages[]`.
 - A mappable checklist finding whose file derives no batch unit (manifest absent or carrying no matching unit, or no resolvable `spec_path`): record it unmappable.
 
 ## Unit Derivation
