@@ -170,7 +170,7 @@ grep -rn "\.filter(b =>" src/components/*PageContent*.astro
 **Validation command:**
 ```bash
 # Must return empty. Any output = VIOLATION
-grep -rn "<p.*set:html={md" src/components/
+grep -rn "<p.*set:html={md(" src/components/
 ```
 
 ### Prohibition Enforcement Script
