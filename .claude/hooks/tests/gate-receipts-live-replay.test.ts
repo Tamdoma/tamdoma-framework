@@ -16,6 +16,17 @@ const receiptPath = path.join(
 );
 const checker = path.join(repoRoot, '.claude', 'workflow', 'scripts', 'check-gate-run-receipts.ts');
 
+const committedReceipt = JSON.parse(fs.readFileSync(receiptPath, 'utf8')) as { source_revision: string; epilogue_sha256: string };
+// The historical-hash pin below reads one object: the SKILL.md blob recorded
+// at the receipt's source_revision. Probe that exact object once at load so
+// consumers whose checkout lacks it report the pin as skipped, never failed.
+const epilogueSourceObjectPresent =
+  spawnSync(
+    'git',
+    ['cat-file', '-e', committedReceipt.source_revision + ':.claude/skills/test-verify/SKILL.md'],
+    { cwd: repoRoot, encoding: 'utf8' }
+  ).status === 0;
+
 test('gate-run-receipts live replay: committed receipt replays clean', () => {
   expect(
     fs.existsSync(receiptPath),
@@ -42,7 +53,7 @@ const provenance = (() => {
       built = {
         temporary,
         environment: { ...process.env, GIT_DIR: path.join(temporary, '.git') },
-        receipt: JSON.parse(fs.readFileSync(receiptPath, 'utf8')) as { source_revision: string; epilogue_sha256: string },
+        receipt: committedReceipt,
       };
     }
     return built;
@@ -87,12 +98,14 @@ function epilogueShaOf(skillMdText: string): string {
   return require('crypto').createHash('sha256').update(section).digest('hex');
 }
 
-test('receipt epilogue_sha256 matches the epilogue recorded at source_revision', () => {
-  const receipt = JSON.parse(fs.readFileSync(receiptPath, 'utf8')) as { source_revision: string; epilogue_sha256: string };
-  const show = spawnSync('git', ['show', receipt.source_revision + ':.claude/skills/test-verify/SKILL.md'], {
-    cwd: repoRoot, encoding: 'utf8',
-  });
-  expect(show.status, 'source_revision SKILL.md must be readable: ' + show.stderr).toBe(0);
-  const recorded = epilogueShaOf(show.stdout);
-  expect(receipt.epilogue_sha256, 'the recorded hash must be the epilogue the run actually consumed').toBe(recorded);
-});
+test.skipIf(!epilogueSourceObjectPresent)(
+  'receipt epilogue_sha256 matches the epilogue recorded at source_revision',
+  () => {
+    const show = spawnSync('git', ['show', committedReceipt.source_revision + ':.claude/skills/test-verify/SKILL.md'], {
+      cwd: repoRoot, encoding: 'utf8',
+    });
+    expect(show.status, 'source_revision SKILL.md must be readable: ' + show.stderr).toBe(0);
+    const recorded = epilogueShaOf(show.stdout);
+    expect(committedReceipt.epilogue_sha256, 'the recorded hash must be the epilogue the run actually consumed').toBe(recorded);
+  }
+);
