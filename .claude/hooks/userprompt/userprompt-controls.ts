@@ -206,13 +206,13 @@ function handleCheckpointOverride(prompt: string, controls: HookStateControls): 
     return false;
   }
   const gate = controls.getCheckpointGate();
-  if (!gate || gate.status === 'approved') {
+  if (gate?.status === 'approved') {
     const reason = 'CHECKPOINT OVERRIDE: SKIP refused: no live checkpoint gate to skip.';
     emit('BLOCK', 'checkpoint-override-refused', reason);
     writeHookSpecificOutput('UserPromptSubmit', { additionalContext: reason });
     return true;
   }
-  if (gate.status === 'stopped') {
+  if (gate?.status === 'stopped') {
     const reason = `CHECKPOINT OVERRIDE: SKIP refused: the checkpoint gate for "${gate.phase}" is stopped. Type RESUME to continue the workflow, or leave it stopped.`;
     emit('BLOCK', 'checkpoint-override-refused', reason, {
       phase: gate.phase,
@@ -221,15 +221,18 @@ function handleCheckpointOverride(prompt: string, controls: HookStateControls): 
     writeHookSpecificOutput('UserPromptSubmit', { additionalContext: reason });
     return true;
   }
-  const refusal = deliverableRefusal(gate, controls);
-  if (refusal !== null) {
-    emit('BLOCK', 'checkpoint-verification-blocked', refusal, {
-      phase: gate.phase,
-      skill: gate.skill,
-      action: 'skip'
-    });
-    writeHookSpecificOutput('UserPromptSubmit', { additionalContext: refusal });
-    return true;
+  const target = gate ?? controls.unrunCheckpointSkipTarget();
+  if (target !== null) {
+    const refusal = deliverableRefusal(target, controls);
+    if (refusal !== null) {
+      emit('BLOCK', 'checkpoint-verification-blocked', refusal, {
+        phase: target.phase,
+        skill: target.skill,
+        action: 'skip'
+      });
+      writeHookSpecificOutput('UserPromptSubmit', { additionalContext: refusal });
+      return true;
+    }
   }
   const resolution = controls.resolveCheckpointGate({ action: 'skip' });
   if (resolution.status !== 'resolved') {
@@ -239,8 +242,8 @@ function handleCheckpointOverride(prompt: string, controls: HookStateControls): 
         ? resolution.message
         : `Checkpoint could not be skipped: ${resolution.reason}`;
     emit('BLOCK', 'checkpoint-resolution-blocked', failureMessage, {
-      phase: gate.phase,
-      skill: gate.skill,
+      phase: gate?.phase,
+      skill: gate?.skill,
       action: 'skip'
     });
     writeHookSpecificOutput('UserPromptSubmit', { additionalContext: failureMessage });
@@ -248,10 +251,10 @@ function handleCheckpointOverride(prompt: string, controls: HookStateControls): 
   }
   const message = resolution.advancement?.status === 'advanced'
     ? `Checkpoint skipped for "${resolution.advancement.from}" — advanced to "${resolution.advancement.to}".`
-    : `Checkpoint skipped for "${gate.phase}".`;
+    : `Checkpoint skipped for "${target?.phase ?? 'checkpoint'}".`;
   emit('INFO', 'checkpoint-skipped', 'User skipped checkpoint through the checked transition', {
-    phase: gate.phase,
-    skill: gate.skill
+    phase: target?.phase,
+    skill: target?.skill
   });
   writeHookSpecificOutput('UserPromptSubmit', { additionalContext: message });
   return true;

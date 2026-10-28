@@ -285,7 +285,7 @@ This protocol covers inline skills only. A `context: fork` skill never asks: it 
    - `B` or `Review` -> Gate stays active (status: reviewing)
    - `C` or `Changes` -> Gate stays active (status: changes_requested)
    - `D` or `Stop` -> Gate stays active (status: stopped)
-   - `CHECKPOINT OVERRIDE: SKIP` -> Gate advances once through the same checked transition as approval, recording a durable `skipped` outcome bound to the phase entry; refused with a reason when approval would refuse (deliverable failures open, stale gate, stopped gate, no computable next phase, gate armed under a different phase entry) and always refused at phases marked `approval_required`, whose reply names approve or stop as the alternatives
+   - `CHECKPOINT OVERRIDE: SKIP` -> Gate advances once through the same checked transition as approval, recording a durable `skipped` outcome bound to the phase entry; refused with a reason when approval would refuse (deliverable failures open, stale gate, stopped gate, no computable next phase, gate armed under a different phase entry) and always refused at phases marked `approval_required`, whose reply names approve or stop as the alternatives; with no live gate it also applies when the current phase is a `checkpoint: true` phase whose skill never ran, and is refused otherwise
 
 6. **Update state.md** (after user responds):
 

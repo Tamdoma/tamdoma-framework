@@ -256,6 +256,55 @@ export function getCheckpointGate(): CheckpointGateState | null {
   return state.checkpoint_gate || null;
 }
 
+/**
+ * Gate-shaped skip target for an unrun checkpoint phase: when the locked
+ * snapshot's current effective phase is checkpoint:true, the checked skip
+ * transition runs against this transient record instead of a persisted
+ * gate. It is never written to state.checkpoint_gate; the durable binding
+ * is the checkpoint_outcomes key the transition already records.
+ */
+function transientSkipTarget(
+  phaseResolution: Extract<EffectivePhasesResult, { status: 'resolved' }> | null,
+  snapshot: WorkspaceStateSnapshot
+): CheckpointGateState | null {
+  if (phaseResolution === null || snapshot.currentPhaseIndex === null) {
+    return null;
+  }
+  const current = phaseResolution.phases[snapshot.currentPhaseIndex];
+  if (current === undefined || current.checkpoint !== true) {
+    return null;
+  }
+  return {
+    blueprint: phaseResolution.blueprint,
+    phase: current.name,
+    phaseIndex: snapshot.currentPhaseIndex,
+    skill: current.skill,
+    scope: current.scope,
+    status: 'awaiting_user',
+    createdAt: Date.now(),
+    resolvedAt: null,
+    phase_entered_at: snapshot.phaseEnteredAt
+  };
+}
+
+/**
+ * Read-only probe for the override prompt path: derives the transient skip
+ * target from a fresh state.md read. The transition re-derives it under the
+ * lock, so a null here only skips the deliverable check.
+ */
+export function unrunCheckpointSkipTarget(): CheckpointGateState | null {
+  const stateMdPath = getStateMdPath();
+  if (!fs.existsSync(stateMdPath)) {
+    return null;
+  }
+  const snapshot = parseWorkspaceStateSnapshot(normalizeNewlines(fs.readFileSync(stateMdPath, 'utf8')), stateMdPath);
+  if (!snapshot) {
+    return null;
+  }
+  const resolution = parseEffectivePhases(snapshot);
+  return transientSkipTarget(resolution.status === 'resolved' ? resolution : null, snapshot);
+}
+
 interface GateTransitionOutcome {
   resolution: CheckpointResolutionResult;
   clearedGate: CheckpointGateState | null;
@@ -279,8 +328,8 @@ function emptyTransitionOutcome(resolution: CheckpointResolutionResult): GateTra
  */
 function resolveGateTransition(outcome: CheckpointOutcome['outcome']): CheckpointResolutionResult {
   const result = withLeaseLock(null, () => withProgression<GateTransitionOutcome>((state, snapshot, content): ProgressionOutcome<GateTransitionOutcome> => {
-    const liveGate = state.checkpoint_gate;
-    if (!liveGate) {
+    const persistedGate = state.checkpoint_gate;
+    if (!persistedGate && outcome !== 'skipped') {
       return {
         result: { resolution: { status: 'resolved', gate: null, advancement: null }, clearedGate: null, blueprint: null, commitFiles: [], commitUnproven: [], commitKey: null, commitIndex: 0, commitTotal: 0 },
         write: null
@@ -288,24 +337,25 @@ function resolveGateTransition(outcome: CheckpointOutcome['outcome']): Checkpoin
     }
 
     const clearGate = (): GateTransitionOutcome => {
-      liveGate.status = 'approved';
-      liveGate.resolvedAt = Date.now();
+      persistedGate!.status = 'approved';
+      persistedGate!.resolvedAt = Date.now();
       delete state.checkpoint_gate;
-      return { resolution: { status: 'resolved', gate: liveGate, advancement: null }, clearedGate: liveGate, blueprint: null, commitFiles: [], commitUnproven: [], commitKey: null, commitIndex: 0, commitTotal: 0 };
+      return { resolution: { status: 'resolved', gate: persistedGate!, advancement: null }, clearedGate: persistedGate!, blueprint: null, commitFiles: [], commitUnproven: [], commitKey: null, commitIndex: 0, commitTotal: 0 };
     };
 
     const phaseResolution = parseEffectivePhases(snapshot);
     if (phaseResolution.status === 'invalid-selection') {
       return { result: { resolution: phaseResolution, clearedGate: null, blueprint: null, commitFiles: [], commitUnproven: [], commitKey: null, commitIndex: 0, commitTotal: 0 }, write: null };
     }
+    const liveGate = persistedGate ?? transientSkipTarget(phaseResolution.status === 'resolved' ? phaseResolution : null, snapshot);
     if (phaseResolution.status === 'unavailable') {
       // Approval keeps the legacy clear: a gate whose next phase cannot be
       // computed still resolves. Skip must not clear what it cannot advance.
-      if (outcome === 'skipped') {
+      if (outcome === 'skipped' || !liveGate) {
         return {
           result: emptyTransitionOutcome({
             status: 'invalid-gate',
-            message: `Checkpoint gate ${liveGate.blueprint}:${liveGate.phaseIndex}:${liveGate.phase} cannot skip: ${phaseResolution.reason}`
+            message: `Checkpoint gate ${liveGate?.blueprint ?? 'unknown'}:${liveGate?.phaseIndex ?? snapshot.currentPhaseIndex ?? '?'}:${liveGate?.phase ?? snapshot.phase ?? 'none'} cannot skip: ${phaseResolution.reason}`
           }),
           write: null
         };
@@ -313,6 +363,15 @@ function resolveGateTransition(outcome: CheckpointOutcome['outcome']): Checkpoin
       return {
         result: clearGate(),
         write: (c: string) => clearPendingCheckpointFromStateContent(c)
+      };
+    }
+    if (!liveGate) {
+      return {
+        result: emptyTransitionOutcome({
+          status: 'invalid-gate',
+          message: `Checkpoint ${phaseResolution.blueprint}:${snapshot.currentPhaseIndex ?? '?'}:${snapshot.phase ?? 'none'} cannot skip: the current effective phase is not a checkpoint phase`
+        }),
+        write: null
       };
     }
 
@@ -486,7 +545,9 @@ export function resolveCheckpointGate({ action }: {
 }): CheckpointResolutionResult {
   const gate = readHookState().checkpoint_gate;
 
-  if (!gate) return { status: 'resolved', gate: null, advancement: null };
+  if (!gate && action !== 'approve' && action !== 'skip') {
+    return { status: 'resolved', gate: null, advancement: null };
+  }
 
   const actionMap: Record<string, string> = {
     'approve': 'approved',

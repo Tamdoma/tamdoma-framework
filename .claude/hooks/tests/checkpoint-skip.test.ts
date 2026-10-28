@@ -1,14 +1,18 @@
 /**
- * Checkpoint SKIP tests (done-criteria 1-5, 7)
+ * Checkpoint SKIP tests (done-criteria 1-5, 7 + unrun-checkpoint-skip 1-4)
  *
  * CHECKPOINT OVERRIDE: SKIP resolves the live checkpoint gate through the
  * same checked transition approval uses, advances state.md once, records a
  * durable 'skipped' outcome bound to the phase entry, and refuses with a
  * reason when approval would refuse, when no matching gate is live, or when
- * the phase declares approval_required. Driven through the real
- * UserPromptSubmit entry point against real hook-state and state.md, with
- * the completion boundary proving the next phase's dispatch is credited.
- * Harness follows phase-advance-replays.test.ts.
+ * the phase declares approval_required. With no live gate, SKIP derives a
+ * transient target from the locked snapshot only when the current effective
+ * phase is checkpoint:true with a phase entry time, runs the same checked
+ * transition, and refuses otherwise; APPROVE with no gate does nothing.
+ * Driven through the real UserPromptSubmit entry point against real
+ * hook-state and state.md, with the completion boundary proving the next
+ * phase's dispatch is credited. Harness follows
+ * phase-advance-replays.test.ts.
  */
 
 import { spawnSync, execFileSync } from 'child_process';
@@ -214,7 +218,7 @@ function resetAll(): void {
   fs.writeFileSync(path.join(orchestratorDir(), 'git-config.yaml'), 'git_automation:\n  enabled: true\n');
 }
 
-function blueprintState(blueprintName: string, phase: string, index: number, enteredAt?: number): void {
+function blueprintState(blueprintName: string, phase: string, index: number, enteredAt?: number, extras?: { omitEnteredAt?: boolean; selectedExtensionIds?: string[] }): void {
   fs.mkdirSync(orchestratorDir(), { recursive: true });
   fs.writeFileSync(statePath(), '---\n' +
     'mode: blueprint\n' +
@@ -222,9 +226,9 @@ function blueprintState(blueprintName: string, phase: string, index: number, ent
     'workflow_state: ready\n' +
     'phase: ' + phase + '\n' +
     'current_phase_index: ' + index + '\n' +
-    'phase_entered_at: ' + (enteredAt ?? Date.now()) + '\n' +
+    (extras?.omitEnteredAt ? '' : 'phase_entered_at: ' + (enteredAt ?? Date.now()) + '\n') +
     'blueprint_bindings: {}\n' +
-    'selected_extension_ids: []\n' +
+    'selected_extension_ids: ' + (extras?.selectedExtensionIds ? JSON.stringify(extras.selectedExtensionIds) : '[]') + '\n' +
     '---\n# state\n');
 }
 
@@ -489,16 +493,133 @@ test('qualified batch handoff stays visible through checkpoint approval and reti
   });
 });
 
-test('SKIP with no live gate refuses with a reason and changes nothing', () => {
+// ============================================================================
+// unrun-checkpoint-skip C1-C3: SKIP on a checkpoint phase whose skill never ran
+// ============================================================================
+
+test('SKIP on an unrun checkpoint phase advances once, records skipped, and arms the next manual gate', () => {
   resetAll();
   blueprintState(BP, 'worker_gate', 0);
+  const enteredAt = readState().phaseEnteredAt;
+
+  const reply = runPrompt('CHECKPOINT OVERRIDE: SKIP');
+  expect(reply.status).toBe(0);
+  expect(String(reply.stdout)).toContain('worker_gate');
+  expect(String(reply.stdout)).toContain('manual_gate');
+
+  // C1: one checked advance bound to the phase entry.
+  expect(readState().phase).toBe('manual_gate');
+  expect(readState().currentPhaseIndex).toBe(1);
+  const key = BP + ':0:worker_gate:' + enteredAt;
+  const outcome = checkpointOutcomes()[key];
+  expect(outcome, 'skipped outcome record ' + key + ' got ' + JSON.stringify(checkpointOutcomes())).toBeDefined();
+  expect(outcome.outcome).toBe('skipped');
+  expect(outcome.origin).toBe('user-command');
+
+  // The next phase's manual gate is armed; nothing persisted awaiting the
+  // skipped phase itself.
+  const armed = hookState().checkpoint_gate;
+  expect(armed, 'manual gate armed after unrun-phase skip').toBeDefined();
+  expect(armed.phase).toBe('manual_gate');
+  expect(armed.status).toBe('awaiting_user');
+
+  // A second SKIP resolves the gate now live, landing on the free phase.
+  const reply2 = skipCheckpoint();
+  expect(reply2.status).toBe(0);
+  expect(readState().phase).toBe('free');
+  expect(hookState().checkpoint_gate, 'no gate remains after the last checkpoint').toBeUndefined();
+
+  // The next-phase dispatch opened after entry completes and is credited.
+  const free = completeDispatch(SKILL, 'free', BP);
+  const rec = dispatches()[dispatchKey(free.abs)];
+  expect(rec, 'free dispatch recorded').toBeDefined();
+  expect(rec.completed_at, 'free dispatch credited').toBeDefined();
+  expect(readState().phase, 'blueprint completed after free').toBe('completed');
+});
+
+test('SKIP on an unrun approval_required phase refuses unchanged', () => {
+  resetAll();
+  blueprintState(SEO_BP, 'backlink-review', 3);
   const before = fs.readFileSync(statePath(), 'utf8');
 
   const reply = runPrompt('CHECKPOINT OVERRIDE: SKIP');
   expect(reply.status).toBe(0);
-  expect(String(reply.stdout)).not.toContain('Next phase may proceed');
-  expect(String(reply.stdout).length, 'refusal names a reason').toBeGreaterThan(0);
+  const out = String(reply.stdout);
+  expect(out).not.toContain('Next phase may proceed');
+  expect(/approve|stop/i.test(out), 'refusal names approve or stop: ' + out).toBe(true);
   expect(fs.readFileSync(statePath(), 'utf8')).toBe(before);
+  expect(hookState().checkpoint_gate, 'no gate persisted by the refusal').toBeUndefined();
+  expect(Object.keys(checkpointOutcomes()), 'refusal records no outcome').toHaveLength(0);
+});
+
+test('SKIP on a non-checkpoint phase refuses unchanged', () => {
+  resetAll();
+  blueprintState(BP, 'free', 2);
+  const before = fs.readFileSync(statePath(), 'utf8');
+
+  const reply = runPrompt('CHECKPOINT OVERRIDE: SKIP');
+  expect(reply.status).toBe(0);
+  expect(String(reply.stdout).length, 'refusal names a reason').toBeGreaterThan(0);
+  expect(String(reply.stdout)).not.toContain('Next phase may proceed');
+  expect(fs.readFileSync(statePath(), 'utf8')).toBe(before);
+  expect(hookState().checkpoint_gate, 'no gate persisted by the refusal').toBeUndefined();
+  expect(Object.keys(checkpointOutcomes()), 'refusal records no outcome').toHaveLength(0);
+});
+
+test('SKIP on an unrun checkpoint phase without a phase entry time refuses unchanged', () => {
+  resetAll();
+  blueprintState(BP, 'worker_gate', 0, undefined, { omitEnteredAt: true });
+  const before = fs.readFileSync(statePath(), 'utf8');
+
+  const reply = runPrompt('CHECKPOINT OVERRIDE: SKIP');
+  expect(reply.status).toBe(0);
+  expect(String(reply.stdout).length, 'refusal names a reason').toBeGreaterThan(0);
+  expect(String(reply.stdout)).not.toContain('Next phase may proceed');
+  expect(fs.readFileSync(statePath(), 'utf8')).toBe(before);
+  expect(hookState().checkpoint_gate, 'no gate persisted by the refusal').toBeUndefined();
+  expect(Object.keys(checkpointOutcomes()), 'refusal records no outcome').toHaveLength(0);
+});
+
+test('SKIP refuses unchanged when the effective phase selection is invalid', () => {
+  resetAll();
+  blueprintState(BP, 'worker_gate', 0, undefined, { selectedExtensionIds: ['never-offered-extension'] });
+  const before = fs.readFileSync(statePath(), 'utf8');
+
+  const reply = runPrompt('CHECKPOINT OVERRIDE: SKIP');
+  expect(reply.status).toBe(0);
+  expect(String(reply.stdout).length, 'refusal names a reason').toBeGreaterThan(0);
+  expect(String(reply.stdout)).not.toContain('Next phase may proceed');
+  expect(fs.readFileSync(statePath(), 'utf8')).toBe(before);
+  expect(hookState().checkpoint_gate, 'no gate persisted by the refusal').toBeUndefined();
+  expect(Object.keys(checkpointOutcomes()), 'refusal records no outcome').toHaveLength(0);
+});
+
+test('SKIP on an unrun phase whose saved tuple does not match the effective phase refuses', () => {
+  resetAll();
+  // Saved phase 'worker_gate' disagrees with index 1's 'manual_gate'.
+  blueprintState(BP, 'worker_gate', 1);
+  const before = fs.readFileSync(statePath(), 'utf8');
+
+  const reply = runPrompt('CHECKPOINT OVERRIDE: SKIP');
+  expect(reply.status).toBe(0);
+  expect(String(reply.stdout).length, 'refusal names a reason').toBeGreaterThan(0);
+  expect(String(reply.stdout)).not.toContain('Next phase may proceed');
+  expect(fs.readFileSync(statePath(), 'utf8')).toBe(before);
+  expect(hookState().checkpoint_gate, 'no gate persisted by the refusal').toBeUndefined();
+  expect(Object.keys(checkpointOutcomes()), 'refusal records no outcome').toHaveLength(0);
+});
+
+test('APPROVE with no live gate advances nothing and arms nothing', () => {
+  resetAll();
+  blueprintState(BP, 'worker_gate', 0);
+  const before = fs.readFileSync(statePath(), 'utf8');
+
+  const reply = runPrompt('APPROVE');
+  expect(reply.status).toBe(0);
+  expect(String(reply.stdout), 'no approval reply without a live gate').not.toContain('Checkpoint approved');
+  expect(fs.readFileSync(statePath(), 'utf8')).toBe(before);
+  expect(hookState().checkpoint_gate, 'no gate armed by approval').toBeUndefined();
+  expect(Object.keys(checkpointOutcomes()), 'no outcome recorded').toHaveLength(0);
 });
 
 test('SKIP at a stopped checkpoint refuses and keeps the stopped gate', () => {
