@@ -238,21 +238,15 @@ const artifactRevisionFor = (paths: string[]): { revision: Record<string, string
   return { revision, missing };
 };
 
-const unitPathOf = (unit: Record<string, unknown>, manifest: Record<string, unknown>, manifestDir: string): string | null => {
-  // work.items[] carries the path already rebased under output_dir; the raw
-  // manifest path is relative to output_dir, resolved by the same rule
-  // resolveOutputDir binds. Comparisons run on the collapsed spelling, so a
-  // pre-fix '//' handoff path resolves to the same artifact as its '/' form
-  // instead of being re-rooted under output_dir a second time (#390).
-  const unitPath = unit.path;
-  if (typeof unitPath !== 'string' || unitPath === '') return null;
-  const normalized = unitPath.replace(/\\/g, '/').replace(/\/+/g, '/');
-  if (resolvePath(normalized) === normalized) return normalized;
-  const outputDir = manifest.output_dir;
-  if (typeof outputDir !== 'string' || outputDir === '') return join(manifestDir, normalized);
-  const key = normalizeOutputDirKey(outputDir);
-  if (key.startsWith('/')) return (key === '/' ? '' : key) + '/' + normalized;
-  return join(manifestDir, key, normalized);
+const unitPathOf = (manifestUnit: Record<string, unknown> | undefined, manifest: Record<string, unknown>, manifestDir: string): string | null => {
+  // The manifest unit is the only identity authority (#429/#439): its path
+  // is output_dir-relative and resolves once; handoff fields are never
+  // read here.
+  const declared = manifestUnit?.path;
+  if (typeof declared !== 'string' || declared === '') return null;
+  const resolved = join(resolveOutputDir(manifestDir, manifest.output_dir), declared);
+  const root = repoRoot().replace(/\/+$/, '');
+  return resolved.startsWith(root + '/') ? resolved.slice(root.length) : resolved;
 };
 
 const inputPathsOf = (manifestUnit: Record<string, unknown> | undefined): string[] => {
@@ -484,12 +478,11 @@ const evaluateUnits = (
   return items.map((item): UnitOutcome => {
     const unitId = typeof item.unit_id === 'string' ? item.unit_id : JSON.stringify(item.unit_id);
     const manifestUnit = manifestIndex.get(unitId);
-    // The dispatched item is the worker's view (path already rebased under
-    // output_dir); the manifest unit fills fields items do not re-carry.
-    const unit = { ...manifestUnit, ...item };
-    const kind = kindFor(skill, unit);
+    // Unit identity comes from the manifest unit alone; the dispatched item
+    // only says which unit_ids this attempt ran.
+    const kind = kindFor(skill, manifestUnit);
     const facts = factsByUnit.get(unitId) ?? null;
-    const unitPath = unitPathOf(unit, manifest, manifestDir);
+    const unitPath = unitPathOf(manifestUnit, manifest, manifestDir);
     // A log-declared output that does not resolve as written may be rooted
     // at the manifest's output_dir (unit paths rebase the same way); the
     // output_dir form wins only when it alone exists.
@@ -524,7 +517,7 @@ const evaluateUnits = (
       outputs,
       findings: facts === null && factsError !== null ? [factsError] : (facts?.findings ?? []),
       ...(missing.length > 0 ? { missing } : {}),
-      ...familyEvidence(unit, assignments, unitPath),
+      ...familyEvidence(manifestUnit, assignments, unitPath),
     };
 
     return {
@@ -534,7 +527,7 @@ const evaluateUnits = (
       request_id: requestId,
       attempt_id: attemptId,
       artifact_revision: revision,
-      input_revision: inputRevisionFor(unitId, inputPathsOf(unit), review),
+      input_revision: inputRevisionFor(unitId, inputPathsOf(manifestUnit), review),
       evidence,
       recorded_at: recordedAt,
       ...(logFingerprint !== null ? { log_fingerprint: logFingerprint } : {}),

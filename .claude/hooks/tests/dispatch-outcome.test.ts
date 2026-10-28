@@ -310,8 +310,11 @@ describe('completeDispatch outcome evaluator', () => {
     // blueprint file, so the identity rule must let progression pass.
     const manifestDir = path.join(project.root, '.temp', 'identity-batch');
     fs.mkdirSync(manifestDir, { recursive: true });
-    const artifactAbs = path.join(manifestDir, 'u1.md');
-    const artifactRel = '.temp/identity-batch/u1.md';
+    // Q1: the manifest unit path is output_dir-relative; the artifact lives
+    // at <manifestDir>/out/u1.md.
+    const artifactAbs = path.join(manifestDir, 'out', 'u1.md');
+    const artifactRel = '.temp/identity-batch/out/u1.md';
+    fs.mkdirSync(path.dirname(artifactAbs), { recursive: true });
     fs.writeFileSync(artifactAbs, 'unit one output\n');
     const manifestAbs = path.join(manifestDir, 'manifest.yaml');
     fs.writeFileSync(manifestAbs, [
@@ -319,7 +322,7 @@ describe('completeDispatch outcome evaluator', () => {
       'output_dir: out',
       'units:',
       '  - unit_id: u1',
-      '    path: ' + artifactRel,
+      '    path: u1.md',
     ].join('\n') + '\n');
     writeBlueprintState(0);
     const dispatch = seedDispatch('identity-batch', { expected_pin: undefined });
