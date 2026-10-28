@@ -1,0 +1,6 @@
+---
+import { md } from '../../utils/markdown';
+const { body } = Astro.props;
+---
+
+<p class="[&>p]:mt-2" set:html={md(body)} />

@@ -139,6 +139,10 @@ function runMarkdownFieldSelfTest() {
     console.error('[FAIL] fixture fail-nested-md: nested <p> with md() output should fail');
     failures += 1;
   }
+  if (!nestedMd.files.some(f => f.file.endsWith('BlockParagraphGt.astro'))) {
+    console.error('[FAIL] fixture fail-nested-md: a > inside a class must not hide nested md() output');
+    failures += 1;
+  }
 
   // Check 12: map-parity and legacy prose classes on md() containers across
   // all astroComponent forms, whole-tag reading, and class:list sources.
