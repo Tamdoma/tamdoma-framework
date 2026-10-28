@@ -205,10 +205,12 @@ function checkContentAreaClasses(projectPath, componentLibraryPath, mockupPath) 
         if (!passed) {
           const escapedProseClasses = escapeRegExp(mapProseClasses);
           for (const varName of identifiers) {
-            // Match: const varName = "...classes..." or const varName = `...classes...`
+            // Match a quoted class string assigned to the referenced variable.
             const assignPattern = new RegExp(
               `(?:const|let|var)\\s+${varName}\\s*=\\s*(?:` +
               `"[^"]*${escapedProseClasses}[^"]*"` +
+              `|` +
+              `'[^']*${escapedProseClasses}[^']*'` +
               `|` +
               `\`[^\`]*${escapedProseClasses}[^\`]*\`` +
               `)`
