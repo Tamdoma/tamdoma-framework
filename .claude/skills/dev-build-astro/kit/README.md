@@ -379,9 +379,9 @@ Patterns and pure modules for EmDash-backed projects (EmDash on Cloudflare Worke
 
 ### emdash/pattern-emdash-layout.astro
 
-**Purpose:** Base layout: renders the route-resolved `SeoMeta` (canonical, og:url, twitter:url only when `seo.canonical` is set), the single site `@graph` JSON-LD, header/footer chrome; never imports EmDash head/body components and never touches the route cache.
+**Purpose:** Base layout: renders the route-resolved `SeoMeta` (canonical, og:url, twitter:url only when `seo.canonical` is set), each `application/ld+json` block captured for the current route, header/footer chrome; never imports EmDash head/body components and never touches the route cache.
 
-**Usage:** Copy to `./src/layouts/BaseLayout.astro`; paste the site's JSON-LD object literal into `SITE_GRAPH`.
+**Usage:** Copy to `./src/layouts/BaseLayout.astro`; write-profile inlines the route map into `JSON_LD_BY_ROUTE`, looked up by `Astro.url.pathname` — a route with no entry emits no JSON-LD.
 
 **When to use:** EmDash conversion setup, once per project.
 

@@ -5,10 +5,10 @@
  * Takes the route-resolved SeoMeta and renders <title>/meta from it:
  * canonical, og:url and twitter:url appear whenever seo.canonical is
  * set, including noindex entries; only the 404 route passes
- * canonical: null. The framework @graph
- * JSON-LD is SITE_GRAPH below — the conversion pastes the site's
- * existing object literal there — and is the only JSON-LD emitted.
- * EmDash's EmDashHead/EmDashBodyStart/EmDashBodyEnd are never imported.
+ * canonical: null. Each route's captured application/ld+json
+ * blocks live in JSON_LD_BY_ROUTE — write-profile inlines the
+ * route map keyed by Astro.url.pathname — and are the only
+ * JSON-LD emitted. EmDash's EmDashHead/EmDashBodyStart/EmDashBodyEnd are never imported.
  * The favicon prop carries the single declared URL: the favicon_url
  * value from site-media-map.json (a /media/brand/ destination).
  *
@@ -42,9 +42,11 @@ interface Props {
 
 const { seo, siteName, nav, footerNav, chrome, favicon, lang = "en" } = Astro.props;
 
-// The framework @graph JSON-LD. The conversion pastes the site's object
-// literal here (kit seo-structured-data.md shape); routes never supply it.
-const SITE_GRAPH: unknown = "[JSON_LD_GRAPH]";
+/** Route -> application/ld+json blocks captured from the static build,
+ *  inlined by write-profile; Astro.url.pathname is the lookup key and a
+ *  route with no entry emits no JSON-LD. */
+const JSON_LD_BY_ROUTE: Record<string, string[]> = "[JSON_LD_BY_ROUTE]";
+const jsonLdBlocks = JSON_LD_BY_ROUTE[Astro.url.pathname] ?? [];
 
 /** Approved tracking markup from the static build, substituted verbatim by
  *  write-profile: consent defaults and grant wiring from the project's
@@ -90,7 +92,7 @@ const ANALYTICS_BANNER: string = "[ANALYTICS_BANNER]";
 
     <title>{seo.title}</title>
 
-    {SITE_GRAPH !== null && SITE_GRAPH !== undefined && <script type="application/ld+json" set:html={JSON.stringify(SITE_GRAPH)} />}
+    {jsonLdBlocks.map((block) => <script type="application/ld+json" set:html={block} />)}
 
     <!-- Head slot for route-level preloads (LCP images). -->
     <slot name="head" />
