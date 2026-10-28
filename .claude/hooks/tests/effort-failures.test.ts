@@ -748,6 +748,7 @@ describe('completeDispatch effort evidence', () => {
         worker: SKILL,
         handoff_path: dispatch.handoff_path,
         claimed_at: Date.now(),
+        tool_use_id: 'tu-slot',
       };
     });
     const transcriptPath = writeForkTranscript([assistantEntry({ effort: 'high' })]);
