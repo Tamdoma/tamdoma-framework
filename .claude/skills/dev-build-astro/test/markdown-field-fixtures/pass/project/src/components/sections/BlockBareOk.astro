@@ -1,0 +1,7 @@
+---
+import { mdInline } from '../../utils/markdown';
+
+const { statement } = Astro.props;
+---
+
+<span set:html={mdInline(statement)} />

@@ -10,7 +10,7 @@
  *  2. No disallowed HTML tags in page files (composition-only rule)
  *  3. Each static page imports exactly one page-specific JSON from src/data/**
  *  4. No index.ts files with bulk re-exports
- *  8. No nested <p set:html={md()/mdInline()}> (invalid HTML nesting)
+ *  8. No nested <p set:html={md()}> (invalid HTML nesting; mdInline() emits no <p> and is allowed)
  *  9. No RichBlocks imports/usage (removed abstraction)
  * 10. No content truncation (.substring(0,), .slice(0,), blocks[0]) — expanded to ALL .astro files
  * 11. No block type filtering (.filter(b =>) in PageContent components)
@@ -89,6 +89,10 @@ const { parseDistRoot, assertDistRoot } = require('./lib/dist-dir.js');
 function runMarkdownFieldSelfTest() {
   const fixtureRoot = process.env.MARKDOWN_FIELD_FIXTURE_ROOT || path.join(__dirname, '..', 'test', 'markdown-field-fixtures');
   let failures = 0;
+
+  // Check 13: markdownFields render through md()/mdInline() under every
+  // map-declared astroComponent form (bare filename, components-relative
+  // path, src/components/-prefixed path).
   const pass = checkBareProseInterpolation(
     path.join(fixtureRoot, 'pass', 'project'),
     path.join(fixtureRoot, 'pass', 'component-library'),
@@ -103,8 +107,10 @@ function runMarkdownFieldSelfTest() {
     path.join(fixtureRoot, 'fail', 'component-library'),
     null
   );
-  if (fail.ok || !fail.message.includes('component-map markdownFields')) {
-    console.error('[FAIL] fixture fail: markdown field negative fixture should fail');
+  const fail13Names = ['BlockSlaList.astro', 'BlockPrefixed.astro', 'BlockBare.astro'];
+  if (fail.ok || !fail.message.includes('component-map markdownFields') ||
+      !fail13Names.every(name => fail.files.some(f => f.file.includes(name)))) {
+    console.error('[FAIL] fixture fail: markdown field negative fixture should fail all three map path forms');
     failures += 1;
   }
   const missingMap = checkBareProseInterpolation(
@@ -116,13 +122,86 @@ function runMarkdownFieldSelfTest() {
     console.error('[FAIL] fixture fail-missing-map: markdown field missing-map fixture should fail');
     failures += 1;
   }
+
+  // Check 8: only <p set:html={md(...)}> is invalid (md() emits <p>);
+  // <p set:html={mdInline(...)}> is the prescribed inline form and passes.
   const nestedMdInline = checkNestedParagraphSetHtml(
     path.join(fixtureRoot, 'fail-nested-mdinline', 'project')
   );
-  if (nestedMdInline.ok || !nestedMdInline.message.includes('md()/mdInline()')) {
-    console.error('[FAIL] fixture fail-nested-mdinline: nested mdInline paragraph fixture should fail');
+  if (!nestedMdInline.ok) {
+    console.error(`[FAIL] fixture fail-nested-mdinline: inline form should pass: ${nestedMdInline.message}`);
     failures += 1;
   }
+  const nestedMd = checkNestedParagraphSetHtml(
+    path.join(fixtureRoot, 'fail-nested-md', 'project')
+  );
+  if (nestedMd.ok) {
+    console.error('[FAIL] fixture fail-nested-md: nested <p> with md() output should fail');
+    failures += 1;
+  }
+  if (!nestedMd.files.some(f => f.file.endsWith('BlockParagraphGt.astro'))) {
+    console.error('[FAIL] fixture fail-nested-md: a > inside a class must not hide nested md() output');
+    failures += 1;
+  }
+
+  // Check 12: map-parity and legacy prose classes on md() containers across
+  // all astroComponent forms, whole-tag reading, and class:list sources.
+  const pass12 = checkContentAreaClasses(
+    path.join(fixtureRoot, 'check12-pass', 'project'),
+    path.join(fixtureRoot, 'check12-pass', 'component-library'),
+    null
+  );
+  if (!pass12.ok) {
+    console.error(`[FAIL] fixture check12-pass: pass fixture failed: ${pass12.message}`);
+    for (const v of pass12.files) console.error(`   - ${v.file}:${v.line} - ${v.reason}`);
+    failures += 1;
+  }
+  const legacyPass12 = checkContentAreaClasses(
+    path.join(fixtureRoot, 'check12-legacy-pass', 'project'),
+    null,
+    null
+  );
+  if (!legacyPass12.ok) {
+    console.error('[FAIL] fixture check12-legacy-pass: an unquoted object key with literal true should pass');
+    failures += 1;
+  }
+  const fail12 = checkContentAreaClasses(
+    path.join(fixtureRoot, 'check12-fail', 'project'),
+    path.join(fixtureRoot, 'check12-fail', 'component-library'),
+    null
+  );
+  // Each file must fail for its own cause: matched entries whose classes are
+  // not certified report 'expected map proseClasses'; the component judged
+  // against another folder's same-named entry has no own map entry and falls
+  // to the legacy 'missing contentAreaClasses' cause.
+  const fail12Names = ['BlockCondObj.astro', 'BlockCondExpr.astro', 'BlockMissing.astro', 'BlockSlaList.astro'];
+  const fail12Reason = (name) => {
+    const v = fail12.files.find(f => f.file.includes(name));
+    return v ? v.reason : '';
+  };
+  const fail12Causes =
+    fail12Reason('BlockCondObj.astro').includes('expected map proseClasses') &&
+    fail12Reason('BlockCondExpr.astro').includes('expected map proseClasses') &&
+    fail12Reason('BlockMissing.astro').includes('expected map proseClasses') &&
+    fail12Reason('BlockSlaList.astro').includes('missing contentAreaClasses');
+  if (fail12.ok || !fail12Names.every(name => fail12.files.some(f => f.file.includes(name))) || !fail12Causes) {
+    console.error(`[FAIL] fixture check12-fail: expected 4 violations (conditional entries, missing classes, wrong-folder map entry): ${fail12.message}`);
+    for (const v of fail12.files) console.error(`   - ${v.file}:${v.line} - ${v.reason}`);
+    failures += 1;
+  }
+
+  // Doc rule 1 must name md() for block and mdInline() for inline contexts,
+  // matching rule 4; "every Markdown value MUST wrap it in md()" is the false claim.
+  const helpersDoc = fs.readFileSync(
+    path.join(__dirname, '..', 'subroutines', 'phases', 'content-rendering-helpers.md'), 'utf-8'
+  );
+  const rulesBlock = helpersDoc.match(/\*\*Hard rules:\*\*([\s\S]*?)(?:\n\*\*|\n```|$)/);
+  const rule1 = rulesBlock && rulesBlock[1].match(/^\s*1\..*$/m);
+  if (!rule1 || !rule1[0].includes('md()') || !rule1[0].includes('mdInline()')) {
+    console.error('[FAIL] doc rule 1: must name md() for block and mdInline() for inline contexts');
+    failures += 1;
+  }
+
   if (failures > 0) return 1;
   console.log('[PASS] markdown field fixtures verified');
   return 0;
@@ -730,8 +809,8 @@ function main() {
   }
   console.log('');
 
-  // Check 8: Nested <p> with set:html={md()/mdInline()}
-  console.log('--- Check 8: Nested <p> with md()/mdInline() Output ---');
+  // Check 8: Nested <p> with set:html={md()}
+  console.log('--- Check 8: Nested <p> with md() Output ---');
   const nestedPCheck = checkNestedParagraphSetHtml(projectPath);
   if (!nestedPCheck.ok) {
     console.log(`[FAIL] ${nestedPCheck.message}`);
@@ -1065,7 +1144,7 @@ function main() {
     if (!importCheck.ok) console.log('   - Page import violations (missing/shared JSON)');
     if (!reexportCheck.ok) console.log('   - Index files with bulk re-exports');
     if (!coverageCheck.ok && strict) console.log('   - Insufficient component coverage');
-    if (!nestedPCheck.ok) console.log('   - Nested <p> with md()/mdInline() output (invalid HTML)');
+    if (!nestedPCheck.ok) console.log('   - Nested <p> with md() output (invalid HTML)');
     if (!richBlocksCheck.ok) console.log('   - RichBlocks still referenced (removed abstraction)');
     if (!truncationCheck.ok) console.log('   - Content truncation patterns found');
     if (!filterCheck.ok) console.log('   - Block type filtering found');

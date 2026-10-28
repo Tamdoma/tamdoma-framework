@@ -1,0 +1,7 @@
+---
+import { md } from '../../utils/markdown';
+
+const { body } = Astro.props;
+---
+
+<div class:list={['prose prose-lg max-w-none']} set:html={md(body)} />

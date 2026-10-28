@@ -1,0 +1,7 @@
+---
+import { md } from '../../utils/markdown';
+
+const { body } = Astro.props;
+---
+
+<div class="[&>p]:mt-2 prose prose-lime antialiased" set:html={md(body)} />

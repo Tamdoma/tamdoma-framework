@@ -1,0 +1,61 @@
+{
+  "$schema": "component-map-v1",
+  "components": {
+    "comp-block-bare": {
+      "astroComponent": "BlockBare.astro",
+      "status": "matched",
+      "source": "content",
+      "category": "content-blocks",
+      "contentArea": { "proseClasses": "prose prose-slate antialiased" }
+    },
+    "comp-section-rel": {
+      "astroComponent": "sections/SectionRel.astro",
+      "status": "matched",
+      "source": "content",
+      "category": "layout",
+      "contentArea": { "proseClasses": "prose prose-lg max-w-none" }
+    },
+    "comp-block-prefix": {
+      "astroComponent": "src/components/blocks/BlockPrefix.astro",
+      "status": "matched",
+      "source": "content",
+      "category": "content-blocks",
+      "contentArea": { "proseClasses": "prose prose-sm max-w-2xl" }
+    },
+    "comp-block-id": {
+      "astroComponent": "BlockId.astro",
+      "status": "matched",
+      "source": "content",
+      "category": "content-blocks",
+      "contentArea": { "proseClasses": "prose prose-indigo antialiased" }
+    },
+    "comp-block-cond-true": {
+      "astroComponent": "BlockCondTrue.astro",
+      "status": "matched",
+      "source": "content",
+      "category": "content-blocks",
+      "contentArea": { "proseClasses": "prose prose-rose antialiased" }
+    },
+    "comp-block-gt-before": {
+      "astroComponent": "blocks/BlockGtBefore.astro",
+      "status": "matched",
+      "source": "content",
+      "category": "content-blocks",
+      "contentArea": { "proseClasses": "prose prose-lime antialiased" }
+    },
+    "comp-block-gt-after": {
+      "astroComponent": "BlockGtAfter.astro",
+      "status": "matched",
+      "source": "content",
+      "category": "content-blocks",
+      "contentArea": { "proseClasses": "prose prose-teal antialiased" }
+    },
+    "comp-block-gt-expr": {
+      "astroComponent": "BlockGtExpr.astro",
+      "status": "matched",
+      "source": "content",
+      "category": "content-blocks",
+      "contentArea": { "proseClasses": "prose prose-grid antialiased" }
+    }
+  }
+}

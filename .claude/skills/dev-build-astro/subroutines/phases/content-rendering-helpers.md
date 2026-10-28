@@ -117,7 +117,7 @@ export function mdInline(input: string): string {
 ```
 
 **Hard rules:**
-1. Every `set:html` receiving a `Markdown`-typed value MUST wrap it in `md()`. No exceptions.
+1. Every `set:html` receiving a `Markdown`-typed value renders through `md()` for block contexts or `mdInline()` for inline contexts. No exceptions.
 2. Every `<div set:html={md(...)}>` MUST include either the component's `contentArea.proseClasses` from the map OR `contentAreaClasses` as fallback (Tailwind Preflight Antidote). When the component map entry has a `contentArea` field, use its `proseClasses` value. When absent, import and spread `contentAreaClasses`. Never hand-write child selectors inline.
 3. NEVER use `<p set:html={md(...)}>` -- `md()` produces `<p>` tags, creating invalid nested `<p><p>...</p></p>`. Always use `<div>`.
 4. Use `mdInline()` for inline contexts (`<li>`, `<span>`, `<td>`, inside existing `<p>`) where wrapping `<p>` tags are unwanted.
