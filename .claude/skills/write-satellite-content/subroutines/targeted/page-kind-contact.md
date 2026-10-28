@@ -12,6 +12,7 @@ Inputs to splice:
 - `dilutor_link_count`: the length of the brief's `dilutors[]`
 - `direction.section_intents`: the ordered intents for this page kind, which steer the section plan
 - `editorial_identity`: `site_reason`, `topic_focus`, `research_method`, `voice`
+- `contact_form_fact`: the brief states the page renders a contact form whose messages are not delivered
 
 Every `##` heading you write is written for the reader: choose headings a reader would choose, never placeholder or field names.
 
@@ -23,6 +24,8 @@ Cover these parts:
 
 `direction.section_intents` steers the section plan; part labels name coverage duties, never headings. When inputs disagree, `direction` wins over `editorial_identity`, which wins over the brief's voice fields.
 
+The brief's `contact_form_fact` states it: the page renders a contact form whose messages are not delivered. Never claim the page has no form, and never claim a submitted message is sent, stored, received or answered.
+
 Do not emit `[[BODY_LINK_HOST]]`. A contact brief never carries `client_link`, so contact pages never host body client links. Link each `dilutors[]` URL exactly once as `[worded anchor](url)` when `dilutor_link_count` is nonzero.
 
 ## Validation
@@ -30,4 +33,5 @@ Do not emit `[[BODY_LINK_HOST]]`. A contact brief never carries `client_link`, s
 - Sentinel count is exactly 0.
 - The business details, hours, and map placeholder appear only when `entity_intake` holds real business facts.
 - No invented phone, street address, email, or map location is introduced; without `entity_intake` none appears at all.
+- The body claims neither that the page has no form nor that a message is sent, stored, received or answered; `contact_form_fact` is the fact.
 - Disclaimer rule: see `subroutines/shared/disclaimer-instruction.md`.

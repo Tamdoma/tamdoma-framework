@@ -46,6 +46,7 @@
     "formality": 2,
     "clause_depth_target": 2
   },
+  "contact_form_fact": "The page renders a contact form whose messages are not delivered.",
   "supplied_facts": {
     "author_name": "Mara Ellison",
     "background": "Retired middle-school science teacher who walks in Summit every morning and began reading physical therapy research after her own knee surgery."

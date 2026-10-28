@@ -100,3 +100,22 @@ describe('contact units carry no no-reply part', () => {
     expect(contactSection).toContain(NO_INVENTED_LINE);
   }, 240000);
 });
+
+// contact-form-fact criterion 2: the contact page-kind instruction names the
+// brief field and states the rule against claiming no form, sending, storing,
+// receipt or reply.
+describe('contact page-kind instruction carries the form fact rule', () => {
+  const file = path.join(
+    WORKTREE,
+    '.claude/skills/write-satellite-content/subroutines/targeted/page-kind-contact.md'
+  );
+  const text = fs.readFileSync(file, 'utf8');
+
+  test('the file names contact_form_fact and forbids no-form, send, store, receipt and reply claims', () => {
+    expect(text).toContain('contact_form_fact');
+    expect(text).toMatch(/never claim|do not claim/i);
+    for (const claim of [/no form/i, /sent/i, /stored/i, /received/i, /answer/i]) {
+      expect(text, String(claim)).toMatch(claim);
+    }
+  });
+});
