@@ -454,19 +454,22 @@ export interface StopCondition {
   detail: string;
 }
 
-// Transcript proof that one pruned child (no lifecycle entry) reached its
+// Transcript proof that one launched child the ledger cannot prove
+// terminal (pruned, or retained without a terminal stop) reached its
 // terminal entry before the worker stop it was judged against: the child's
 // own file, its bytes' digest, the accepted terminal entry's stamp and
 // which terminal shape was accepted — the correlated successful handback
-// result or a final end_turn reply. `handback_timestamp` keeps its key and
-// means the accepted terminal entry's stamp, whichever shape was taken.
-// Written onto the replay's effort-evidence record; never onto the ledger.
+// result, a final end_turn reply, or a harness-ended reply recorded as
+// `failed-terminal` so residue reports show a failed child, not a success.
+// `handback_timestamp` keeps its key and means the accepted terminal
+// entry's stamp, whichever shape was taken. Written onto the replay's
+// effort-evidence record; never onto the ledger.
 export interface RecoveredChildProof {
   agent_id: string;
   transcript_path: string;
   transcript_sha256: string;
   handback_timestamp: string;
-  terminal: 'handback' | 'final-reply';
+  terminal: 'handback' | 'final-reply' | 'failed-terminal';
 }
 
 export interface SuspendedStop {
