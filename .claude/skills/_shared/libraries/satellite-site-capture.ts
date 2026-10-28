@@ -96,10 +96,15 @@ const MEASUREMENT_SOURCE_FILES = [
 ] as const;
 
 export const measurementIdentity = async (): Promise<string> => {
-  const self = fileURLToPath(import.meta.url);
+  // SATELLITE_MEASUREMENT_SOURCE_DIR redirects the libraries dir the
+  // relative source paths resolve from; test fixtures point it at a copy so
+  // the real sources in the checkout are never written.
+  const libDir =
+    process.env.SATELLITE_MEASUREMENT_SOURCE_DIR ??
+    path.dirname(fileURLToPath(import.meta.url));
   const normalized = await Promise.all(
     MEASUREMENT_SOURCE_FILES.map(async (rel) =>
-      (await readFile(path.resolve(self, "..", rel), "utf8")).replace(
+      (await readFile(path.resolve(libDir, rel), "utf8")).replace(
         /\r\n?/g,
         "\n",
       ),
