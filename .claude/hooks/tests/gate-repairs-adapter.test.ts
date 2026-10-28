@@ -21,7 +21,9 @@
  */
 
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
+import { execFileSync } from 'child_process';
 import { afterAll, expect, test } from 'bun:test';
 import { parseRepairsEnvelope } from '../../skills/_shared/scripts/repairs-envelope';
 import { gateRunDir, type GateHandoffLike } from '../../skills/_shared/scripts/gate-repairs';
@@ -40,27 +42,30 @@ const SKILL = 'write-batch';
 
 // run-dir's criterion-1 route-table case needs a blueprint that declares
 // development-render-verify without repairs_with (the _template shape).
-// The scratch repo's .claude is a symlink to the real tree, so the fixture
-// file lands inside it and is removed in afterAll.
-const VFB_BLUEPRINT_ABS = path.join(repoRoot, '.claude/workspaces/global/blueprints/test-vfb-gate.md');
-function seedVfbBlueprint(): void {
-  fs.mkdirSync(path.dirname(VFB_BLUEPRINT_ABS), { recursive: true });
-  fs.writeFileSync(VFB_BLUEPRINT_ABS, '---\n' + [
-    'blueprint: test-vfb-gate',
-    'workspace_package: global',
-    'workspace_scope: global',
-    'artifact_root: testing/',
-    'planning_root: /testing/plans/',
-    'phases:',
-    '  - name: development-render-verify',
-    '    skill: test-verify',
-    '    route: render',
-    '  - name: done',
-    '    skill: test-verify',
-    ''
-  ].join('\n') + '---\n# body\n');
-}
-seedVfbBlueprint();
+// An isolated repo root keeps the fixture out of the checkout entirely:
+// its .claude/workspaces/global carries only this blueprint's manifest and
+// file, so run-dir resolves test-vfb-gate with CLAUDE_PROJECT_DIR bound to
+// the temp root instead of the symlinked source tree.
+const vfbRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'gate-repairs-vfb-'));
+const VFB_BP_DIR = path.join(vfbRoot, '.claude', 'workspaces', 'global');
+fs.mkdirSync(path.join(VFB_BP_DIR, 'blueprints'), { recursive: true });
+fs.writeFileSync(path.join(VFB_BP_DIR, 'manifest.yaml'),
+  'name: global\nscope: global\ndefault_artifact_root: null\ndefault_planning_root: .spec/workspaces/global/\n');
+fs.writeFileSync(path.join(VFB_BP_DIR, 'blueprints', 'test-vfb-gate.md'), '---\n' + [
+  'blueprint: test-vfb-gate',
+  'workspace_package: global',
+  'workspace_scope: global',
+  'artifact_root: testing/',
+  'planning_root: /testing/plans/',
+  'phases:',
+  '  - name: development-render-verify',
+  '    skill: test-verify',
+  '    route: render',
+  '  - name: done',
+  '    skill: test-verify',
+  ''
+].join('\n') + '---\n# body\n');
+execFileSync('git', ['init', '-q', vfbRoot]);
 const PHASE = 'test-phase';
 const LOG_DIR = '.spec/testing/logs/write-batch';
 
@@ -76,8 +81,8 @@ function run(cmd: string[]): RunResult {
 // state, so every run-dir test walks in blueprint mode on this blueprint.
 // The state.phase value is irrelevant to resolution (name-membership only).
 const GATE_BP = 'website/local-business-website';
-function blueprintState(phase: string, blueprint: string = GATE_BP): void {
-  const dir = path.join(scratch.root, '.spec', 'orchestrator');
+function blueprintState(phase: string, blueprint: string = GATE_BP, root: string = scratch.root): void {
+  const dir = path.join(root, '.spec', 'orchestrator');
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'state.md'),
     '---\nmode: blueprint\nblueprint: ' + blueprint + '\nphase: ' + phase + '\ncurrent_phase_index: 0\nphase_entered_at: ' + Date.now() + '\n---\n# state\n');
@@ -703,13 +708,17 @@ test('run-dir prints NOT_REPAIRS_GATE for a non-repairs phase, and the run dir f
   // and a blueprint that declares it without repairs_with (the _template
   // shape) must still print the sentinel. The fixture blueprint mirrors
   // _template's declaration.
-  blueprintState('development-render-verify', 'test-vfb-gate');
-  const templateHandoff = writeJson('run-dir', {
+  blueprintState('development-render-verify', 'test-vfb-gate', vfbRoot);
+  const tplHandoffAbs = path.join(vfbRoot, '.temp', 'h-tpl.json');
+  fs.mkdirSync(path.dirname(tplHandoffAbs), { recursive: true });
+  fs.writeFileSync(tplHandoffAbs, JSON.stringify({
     $schema: 'handoff-v1', id: 'gate-tpl-render', mode: 'blueprint',
     skill: 'test-verify', blueprint: 'test-vfb-gate', phase: 'development-render-verify',
-    objective: 'verify render', inputs: {}, outputs: { log_path: rootRef('logs/tpl.md') },
-  });
-  const tpl = run(['bun', gateRepairs, 'run-dir', rel(templateHandoff)]);
+    objective: 'verify render', inputs: {}, outputs: { log_path: '/.spec/testing/logs/tpl.md' },
+  }));
+  const tplEnv = { ...process.env, CLAUDE_PROJECT_DIR: vfbRoot, TAMDOMA_TEST_SPEC_ROOT: path.join(vfbRoot, '.spec') };
+  const tplProc = Bun.spawnSync(['bun', gateRepairs, 'run-dir', '.temp/h-tpl.json'], { cwd: vfbRoot, stdout: 'pipe', stderr: 'pipe', env: tplEnv });
+  const tpl = { code: tplProc.exitCode, stdout: tplProc.stdout.toString(), stderr: tplProc.stderr.toString() };
   expect(tpl.code === 0, 'template run-dir exited ' + tpl.code + ': ' + tpl.stderr).toBe(true);
   expect(tpl.stdout === 'NOT_REPAIRS_GATE\n', 'route-table phase without repairs_with must print NOT_REPAIRS_GATE: ' + tpl.stdout).toBe(true);
 
@@ -755,5 +764,5 @@ test('run-dir refuses loudly when the phase cannot be resolved, never NOT_REPAIR
 
 afterAll(() => {
   scratch.cleanup();
-  fs.rmSync(VFB_BLUEPRINT_ABS, { force: true });
+  fs.rmSync(vfbRoot, { recursive: true, force: true });
 });
