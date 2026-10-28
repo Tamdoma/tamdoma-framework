@@ -36,7 +36,7 @@ const captureRepo = (): LinkedRepo => createLinkedRepo('chain-capture-cli-', {
   dirs: ['.claude', 'node_modules'],
   links: ['shared'],
   realDirs: [CAPTURE_EVIDENCE, 'node_modules/.bin'],
-  realFiles: [CAPTURE_SCRIPT, '.claude/workspaces/seo/satellite-network/test/run-fixture-network.ts', 'package.json', CAPTURE_EVIDENCE + '/manifest.json']
+  realFiles: [CAPTURE_SCRIPT, '.claude/workspaces/seo/satellite-network/test/run-fixture-network.ts', 'package.json', CAPTURE_EVIDENCE + '/manifest.json', CAPTURE_EVIDENCE + '/v1/site-1/lighthouse.json']
 });
 
 const SITE_IDS = ['site-1', 'site-2'] as const;
