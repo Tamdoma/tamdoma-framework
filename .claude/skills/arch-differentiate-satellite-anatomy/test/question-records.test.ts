@@ -154,11 +154,11 @@ describe('question records', () => {
     expect(error.details.field).toBe('group');
   });
 
-  test('a group with no drawable cluster halts PAGE_RECORD_GROUP_CAPACITY naming site, kind, need and have', () => {
+  test('a group with no drawable cluster halts QA_TOPIC_GROUP_CAPACITY naming site, kind, need and have', () => {
     const error = capturedSitemapError(() => generateSitemap(mutatedQuestionsInput('undrawn-group', (questions) => {
       for (const question of questions) question.group = 'Undrawn Group';
     })));
-    expect(error.code).toBe('PAGE_RECORD_GROUP_CAPACITY');
+    expect(error.code).toBe('QA_TOPIC_GROUP_CAPACITY');
     expect(error.details.site_id).toBe('hvac-phoenix-az-persona-01');
     expect(error.details.page_kind).toBe('question_detail');
     expect(error.details.need).toBeGreaterThan(0);
