@@ -159,7 +159,7 @@ Set `batch_assignments_path` to the canonical `/.spec/workspaces/[workspace]/con
 
 ### Step 4.4: Join Form Keys onto Manifest Units
 
-When `prep/forms-provision` published `form-keys.yaml` (`form-keys-v1`) in the unit-specs lane (`/.spec/workspaces/[workspace]/context/development/[project]/unit-specs/form-keys.yaml`), read it before writing the manifest. If the file is absent, skip this step entirely — the build renders no provisioned forms.
+When `prep/forms-provision` published `form-keys.yaml` (`form-keys-v1`) in the unit-specs lane (`/.spec/workspaces/[workspace]/context/development/[project]/unit-specs/form-keys.yaml`), read it before writing the manifest. If the file is absent, skip this step entirely — the build renders no provisioned forms. A present file whose `forms` is `[]` (`forms: []`) means zero forms: read it and continue normally; no unit is stamped. The absent case stays the skip.
 
 Stamp each manifest unit whose `route` matches a form's `routes[]` entry with `form_keys: [<map row verbatim minus routes>]`, where each row is the `form-keys-v1` entry's `{key, owner, form_id, botpoison_public_key, file_upload_field?}` — `routes` stays in the map and is not carried to the unit, and `file_upload_field` is optional, carried verbatim only when the map row declares it. A unit's route is its manifest route (the `src/pages/` path projected to a URL route, per the Step 2.2 projection rule); one route may carry several form entries.
 
