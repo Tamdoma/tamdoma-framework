@@ -106,12 +106,7 @@ const gateThrows = async (fixture: FixtureSite, matcher: string): Promise<void> 
   }
 };
 
-// The boundary cases need a real blepsis browser: under a tools-unavailable
-// proof environment (criterion 1: lighthouse and blepsis cannot start) they
-// report as skipped instead of failing, so the suite passes without a tool
-// launch and no shim is ever called. The pure assessFontEvidence cases
-// above run in every environment.
-describe.skipIf(process.env.SATELLITE_TOOLS_UNAVAILABLE === '1')('font gate at the browser boundary', () => {
+describe('font gate at the browser boundary', () => {
   test('a loaded font missing every visible glyph assigned to it refuses', async () => {
     const fixture = await fixtureSite((packageDir) => {
       const cssPath: string = join(packageDir, 'site.css');
