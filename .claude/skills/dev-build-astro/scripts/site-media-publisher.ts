@@ -454,6 +454,11 @@ const collect = async (input: PublisherInput, mediaRoot: string): Promise<{ item
   if (poolMap !== null) {
     for (const entry of poolMap.entries) poolBySource.set(entry.source_path, entry);
   }
+  const reviewedBrandPaths: ReadonlySet<string> = new Set(
+    assignments.filter((assigned) => assigned.pool_revision === 'reviewed'
+      && !bundleByPath.has(containedIdentity(assigned.source_identity)))
+      .map((assigned) => assigned.source_identity.replace(/^\/+/, '')),
+  );
   const brandByPath = new Map<string, PlannedItem>();
   const brandDir = path.join(specRoot, BRAND_ASSETS_REL);
   for (const rel of walkRel(brandDir, specRoot)) {
@@ -466,7 +471,7 @@ const collect = async (input: PublisherInput, mediaRoot: string): Promise<{ item
     // predicate still keeps chrome/declared/animated/multipage originals.
     const ext = path.posix.extname(rel);
     if (!CHROME_SEO_NAME.test(path.posix.basename(rel)) && !declaredBrand.has(rel)
-      && !BRAND_ENCODE_EXTS.has(ext.slice(1).toLowerCase())) continue;
+      && !BRAND_ENCODE_EXTS.has(ext.slice(1).toLowerCase()) && !reviewedBrandPaths.has(rel)) continue;
     const bytes = fs.readFileSync(path.join(specRoot, rel));
     const hash = sha256Hex(bytes);
     const encoded = await encodeBrandRaster(rel, path.posix.basename(rel), ext.slice(1).toLowerCase(), bytes, declaredBrand);
