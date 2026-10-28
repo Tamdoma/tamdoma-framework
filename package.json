@@ -134,6 +134,7 @@
     "replay:factory-update": "bun .claude/skills/admin-factory-update/test/replay-consumer.ts",
     "replay:satellite-update": "bun .claude/workflow/scripts/run-satellite-update-replay.ts",
     "replay:satellite-cadence": "bun .claude/workflow/scripts/run-satellite-cadence-capture.ts",
+    "chain-evidence:capture": "bun .claude/workflow/scripts/capture-chain-evidence.ts",
     "framework:update": "bun .claude/skills/admin-factory-update/scripts/run-factory-update.ts",
     "test:schema-version-bumps": "bun .claude/skills/admin-factory-update/scripts/schema-producer-gate.ts",
     "validators:verify-fixtures": "bun .claude/skills/_shared/libraries/humanizer-validator/scripts/verify-validator-fixtures.ts",
