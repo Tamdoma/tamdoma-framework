@@ -23,7 +23,7 @@
  * Usage: bun run chain-evidence:capture [--force]
  */
 
-import { copyFileSync, cpSync, existsSync, readFileSync, rmSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createTempProjectRoot } from '../../hooks/tests/harness/temp-project-root';
@@ -291,6 +291,7 @@ const main = async (): Promise<void> => {
     await withChainRunRoot(ctx, async () => {
       await collectSiteEvidence(ctx, config, v2Dir, 'site-2', force);
     });
+    mkdirSync(join(v2Dir, 'site-1'), { recursive: true });
     for (const file of EVIDENCE_FILES) {
       copyFileSync(join(v1Dir, 'site-1', file), join(v2Dir, 'site-1', file));
     }
