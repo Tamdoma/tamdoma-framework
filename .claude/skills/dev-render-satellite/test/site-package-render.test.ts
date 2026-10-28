@@ -191,18 +191,80 @@ describe('site-package render', () => {
 		}
 	});
 
-	test('contact page emits one actionless form with the named fields', async () => {
+	test('contact page emits one actionless form with the drawn profile fields and required state', async () => {
 		const ctx = seedPackageRun('contact');
 		try {
 			await renderNetwork(ctx);
 			const contact = parseHtml(readDist(ctx, 'site-2', '24-7-services/index.html'));
 			const forms = contact.querySelectorAll('form');
 			expect(forms.length).toBe(1);
-			const names = forms[0]
-				.querySelectorAll('[name]')
-				.map((element) => element.getAttribute('name'));
-			for (const field of ['name', 'email', 'message']) expect(names).toContain(field);
+			const elements = forms[0].querySelectorAll('[name]');
+			const names = elements.map((element) => element.getAttribute('name'));
+			// site-2 draws 'detailed': name/email/message required, phone/subject optional.
+			expect(names).toEqual(['name', 'email', 'phone', 'subject', 'message']);
+			for (const field of ['name', 'email', 'message']) {
+				const el = elements.find((element) => element.getAttribute('name') === field);
+				expect(el?.hasAttribute('required'), field + ' should be required').toBe(true);
+			}
+			for (const field of ['phone', 'subject']) {
+				const el = elements.find((element) => element.getAttribute('name') === field);
+				expect(el?.hasAttribute('required'), field + ' should be optional').toBe(false);
+			}
 			expect(forms[0].getAttribute('action')).toBeUndefined();
+		} finally {
+			cleanup();
+		}
+	});
+
+	// contact-form-profiles criterion 1 (build leg), red on the base: a form
+	// matching the drawn split profile must build.
+	test('a package matching a drawn split-name profile builds through the package renderer', async () => {
+		const ctx = seedPackageRun('split');
+		try {
+			const sitemapPath = join(chainRoot(ctx), 'site-2', '03-ia', 'sitemap.json');
+			const sitemap = readJson<{
+				pages: Array<{ page_kind: string; contact_pair?: { field_profile: string } }>;
+			}>(sitemapPath);
+			for (const page of sitemap.pages) {
+				if (page.page_kind === 'contact' && page.contact_pair !== undefined) {
+					page.contact_pair.field_profile = 'split_basic';
+				}
+			}
+			writeFileSync(sitemapPath, JSON.stringify(sitemap, null, 2) + '\n');
+			writeFileSync(
+				join(chainRoot(ctx), 'site-2', SITE_PACKAGE_DIR, 'templates', 'contact.html'),
+				'<main>{{page.title}}{{{body}}}<form><input name="first_name" required><input name="last_name" required><input name="email" required></form></main>\n',
+			);
+			const thrown = await renderNetwork(ctx).then(
+				() => null,
+				(error: unknown) => error,
+			);
+			expect(thrown).toBeNull();
+			const contact = parseHtml(readDist(ctx, 'site-2', '24-7-services/index.html'));
+			expect(contact.querySelectorAll('form').length).toBe(1);
+		} finally {
+			cleanup();
+		}
+	});
+
+	// contact-form-profiles criterion 2 (build leg): a package whose form
+	// differs from the drawn profile halts SITE_PACKAGE_INVALID naming the
+	// difference.
+	test('a package whose form misses a drawn profile field fails the build naming the field', async () => {
+		const ctx = seedPackageRun('mismatch');
+		try {
+			writeFileSync(
+				join(chainRoot(ctx), 'site-2', SITE_PACKAGE_DIR, 'templates', 'contact.html'),
+				'<main>{{page.title}}{{{body}}}<form><input name="name" required><input name="email" required><input name="phone"><input name="subject"><textarea name="message"></textarea></form></main>\n',
+			);
+			const thrown = await renderNetwork(ctx).then(
+				() => null,
+				(error: unknown) => error,
+			);
+			expect(thrown).not.toBeNull();
+			expect(thrown instanceof SiteRenderHalt || thrown instanceof RenderNetworkHalt).toBe(true);
+			expect((thrown as { code?: string }).code).toBe('SITE_PACKAGE_INVALID');
+			expect(String((thrown as Error).message)).toContain('message');
 		} finally {
 			cleanup();
 		}

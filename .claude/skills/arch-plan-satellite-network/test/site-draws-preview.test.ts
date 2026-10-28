@@ -22,6 +22,9 @@ import {
   type DrawPreview,
   type SiteDrawResult
 } from '../../_shared/scripts/site-draws';
+import { CONTACT_FIELD_PROFILES, contactPairs } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
+import { siteSeed } from '../scripts/init';
+import { hashIndex } from '../../arch-define-entity/scripts/generate-persona';
 
 const NETWORK_ID = 'fixture-network-2026-q1';
 const NOW = '2026-10-17T00:00:00.000Z';
@@ -260,6 +263,151 @@ test('criterion 5: an update without its state inputs returns uncertified naming
     result.missing_inputs.includes(peerPersona),
     'the uncertified result should name the missing peer persona, got ' + JSON.stringify(result.missing_inputs)
   ).toBe(true);
+});
+
+test('contact-form-profiles criterion 4: the catalog holds at least 16 profiles with unique field-name sets', () => {
+	expect(CONTACT_FIELD_PROFILES.length).toBeGreaterThanOrEqual(16);
+	const fieldSets = CONTACT_FIELD_PROFILES.map((profile) =>
+		profile.fields.map((field) => field.id).sort().join(',')
+	);
+	expect(new Set(fieldSets).size).toBe(CONTACT_FIELD_PROFILES.length);
+});
+
+// Criterion 5 clone helper: config-shaped copies of site-1 named site-N with
+// a unique name override so the business-name draw never exhausts at 16.
+function cloneSites(count: number): void {
+	const config = configRaw();
+	const sites = config.sites as Array<Record<string, unknown>>;
+	const template = sites[0];
+	while (sites.length < count) {
+		const n = sites.length + 1;
+		sites.push({
+			...template,
+			site_id: 'site-' + String(n),
+			business_name_override: 'Clone Fixture Business ' + String(n)
+		});
+	}
+	writeFileSync(configPath, JSON.stringify(config, null, 2) + '\n');
+}
+
+test('contact-form-profiles criterion 5: a network at the catalog ceiling draws every profile distinct', async () => {
+	await stageFitted();
+	cloneSites(CONTACT_FIELD_PROFILES.length);
+	const result = await preview(null);
+	const drawn = result.sites.filter((entry) => entry.contact_pair !== undefined);
+	expect(drawn.length).toBe(CONTACT_FIELD_PROFILES.length);
+	const profiles = drawn.map((entry) => entry.contact_pair!.field_profile);
+	expect(new Set(profiles).size).toBe(CONTACT_FIELD_PROFILES.length);
+});
+
+test('contact-form-profiles criterion 5: a network one site over the catalog refuses the draw and halts the plan', async () => {
+	await stageFitted();
+	cloneSites(CONTACT_FIELD_PROFILES.length + 1);
+	const result = await preview(null);
+	expect(
+		result.run_failures.some((failure) => failure.code === 'CONTACT_PAIRS_EXHAUSTED'),
+		'the preview should refuse the oversized network, got ' + JSON.stringify(result.run_failures)
+	).toBe(true);
+	const thrown = await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW }).then(
+		() => null,
+		(error: unknown) => error
+	);
+	expect(thrown).not.toBeNull();
+	expect(String((thrown as Error).message)).toContain('CONTACT_PAIRS_EXHAUSTED');
+	expect(String((thrown as Error).message)).toContain('contact field profiles');
+});
+
+test('contact-form-profiles criterion 5: an affected site replays its recorded pair and a fresh pick avoids peer profiles', async () => {
+	await stageFitted();
+	await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+	const sitemapOf = (siteId: string): {
+		pages: Array<{ page_kind: string; contact_pair?: { field_profile: string; layout: string } }>;
+	} => JSON.parse(readFileSync(join(artifactRoot, siteId, '03-ia', 'sitemap.json'), 'utf8'));
+	const pairOf = (siteId: string): { field_profile: string; layout: string } =>
+		sitemapOf(siteId).pages.find((page) => page.page_kind === 'contact')!.contact_pair!;
+	// Reserve a profile under a different layout, chosen so the pair-keyed
+	// base pick provably collides: peer keys enter the exclusion set, so the
+	// pick is recomputed verbatim until a candidate exclusion lands it on the
+	// peer's profile via the sibling layout.
+	const pairs = contactPairs();
+	const pairKey = (pair: { field_profile: string; layout: string }): string => pair.field_profile + ':' + pair.layout;
+	const seed = siteSeed(configHash(), 'site-1');
+	let choice: { peer2: { field_profile: string; layout: string }; peers34: { field_profile: string; layout: string } } | undefined;
+	outer: for (const peers34 of pairs) {
+		for (const peer2 of pairs) {
+			if (pairKey(peer2) === pairKey(peers34)) continue;
+			const excluded = new Set([pairKey(peer2), pairKey(peers34)]);
+			const available = pairs.filter((pair) => !excluded.has(pairKey(pair)));
+			const pick = available[hashIndex(available.length, seed, 'contact-pair')];
+			if (pick !== undefined && pick.field_profile === peer2.field_profile) {
+				choice = { peer2, peers34 };
+				break outer;
+			}
+		}
+	}
+	expect(choice, 'no peer-pair combination makes the base pick collide on a profile').toBeDefined();
+	const peerPairs: Record<string, { field_profile: string; layout: string }> = {
+		'site-2': choice!.peer2,
+		'site-3': choice!.peers34,
+		'site-4': choice!.peers34
+	};
+	for (const siteId of ['site-2', 'site-3', 'site-4']) {
+		const sitemap = sitemapOf(siteId);
+		for (const page of sitemap.pages) {
+			if (page.page_kind === 'contact') page.contact_pair = { ...peerPairs[siteId] };
+		}
+		writeFileSync(join(artifactRoot, siteId, '03-ia', 'sitemap.json'), JSON.stringify(sitemap, null, 2) + '\n');
+	}
+	// site-1 has no recorded sitemap: its update-cycle pick must be fresh and
+	// different from every peer's recorded profile.
+	rmSync(join(artifactRoot, 'site-1', '03-ia', 'sitemap.json'));
+	await updateNetworkLedger(ledgerPath, (ledger) => openUpdateCycle(ledger, {
+		cycle_id: 'cycle-1',
+		opened_at: NOW,
+		sites: [{ site_id: 'site-1', suggestions_sha256: 'a'.repeat(64), baseline_revision: 'b'.repeat(64), baseline_dist_tree_hash: 'c'.repeat(64), ideas: [], state: 'open' }],
+		gate_intent: null
+	}));
+	const before = readFileSync(join(artifactRoot, 'site-2', '03-ia', 'sitemap.json'), 'utf8');
+	const result = await preview(readLedger());
+	const entry = siteEntry(result, 'site-1');
+	const peerProfiles = new Set(['site-2', 'site-3', 'site-4'].map((siteId) => pairOf(siteId).field_profile));
+	expect(
+		peerProfiles.has(entry.contact_pair!.field_profile),
+		'site-1 should not draw a profile a peer records, got ' + JSON.stringify(entry.contact_pair)
+	).toBe(false);
+	expect(
+		readFileSync(join(artifactRoot, 'site-2', '03-ia', 'sitemap.json'), 'utf8'),
+		"peers' recorded profiles must not change"
+	).toBe(before);
+});
+
+test('contact-form-profiles: an affected site with a recorded contact pair replays it verbatim', async () => {
+	await stageFitted();
+	await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+	const sitemapPath = join(artifactRoot, 'site-1', '03-ia', 'sitemap.json');
+	const sitemap = JSON.parse(readFileSync(sitemapPath, 'utf8')) as {
+		pages: Array<{ page_kind: string; contact_pair?: { field_profile: string; layout: string } }>;
+	};
+	const recorded = sitemap.pages.find((page) => page.page_kind === 'contact')!.contact_pair!;
+	const other = contactPairs().find(
+		(pair) => pair.field_profile !== recorded.field_profile && pair.layout !== recorded.layout
+	)!;
+	for (const page of sitemap.pages) {
+		if (page.page_kind === 'contact') page.contact_pair = { ...other };
+	}
+	writeFileSync(sitemapPath, JSON.stringify(sitemap, null, 2) + '\n');
+	await updateNetworkLedger(ledgerPath, (ledger) => openUpdateCycle(ledger, {
+		cycle_id: 'cycle-1',
+		opened_at: NOW,
+		sites: [{ site_id: 'site-1', suggestions_sha256: 'a'.repeat(64), baseline_revision: 'b'.repeat(64), baseline_dist_tree_hash: 'c'.repeat(64), ideas: [], state: 'open' }],
+		gate_intent: null
+	}));
+	const result = await preview(readLedger());
+	const entry = siteEntry(result, 'site-1');
+	expect(
+		entry.contact_pair,
+		'the recorded contact pair should be replayed, not redrawn'
+	).toEqual(other);
 });
 
 test('F1: every new site draws the contact page at /contact and a missing contact pool blocks nothing', async () => {

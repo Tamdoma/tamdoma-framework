@@ -21,6 +21,7 @@ import {
   validateSitePackage,
   type SitePackageFont
 } from '../../../../skills/_shared/libraries/site-design';
+import { CONTACT_FIELD_PROFILES } from '../lib/satellite-vocabulary';
 import { renderSitePackage } from '../../../../skills/dev-render-satellite/scripts/site-package-render';
 import { serveStatic } from '../../../../skills/_shared/libraries/static-http.mjs';
 
@@ -76,7 +77,13 @@ const fixtureSite = async (mutatePackage: (packageDir: string) => void): Promise
   cpSync(SEED_PACKAGE, packageDir, { recursive: true });
   mutatePackage(packageDir);
   const pkg = parseSitePackage(readFileSync(join(packageDir, 'manifest.json'), 'utf8'));
-  expect(validateSitePackage(packageDir, []), 'mutated package still passes static checks').toEqual([]);
+  const sitemap = readJson<{ pages: Array<{ page_kind: string; contact_pair?: { field_profile: string } }> }>(
+    join(siteRoot, '03-ia', 'sitemap.json')
+  );
+  const contactProfile = CONTACT_FIELD_PROFILES.find(
+    (profile) => profile.id === sitemap.pages.find((page) => page.page_kind === 'contact')?.contact_pair?.field_profile
+  );
+  expect(validateSitePackage(packageDir, [], contactProfile), 'mutated package still passes static checks').toEqual([]);
   expect(checkPackageRender(packageDir, pkg), 'mutated package renders').toEqual([]);
   const out = await renderSitePackage({
     siteId: SITE_ID,

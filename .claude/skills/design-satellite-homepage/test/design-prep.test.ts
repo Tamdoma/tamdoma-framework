@@ -21,7 +21,7 @@ const SITEMAP_PAGES = [
 	{ url_path: "/", slug: "home", page_kind: "home", parent_url_path: null, display_title: "Home", depth: 0 },
 	{ url_path: "/furnace-repair", slug: "furnace-repair", page_kind: "service", parent_url_path: "/", display_title: "Furnace Repair", depth: 1 },
 	{ url_path: "/about", slug: "about", page_kind: "about", parent_url_path: "/", display_title: "About", depth: 1 },
-	{ url_path: "/contact", slug: "contact", page_kind: "contact", parent_url_path: "/", display_title: "Contact", depth: 1 },
+	{ url_path: "/contact", slug: "contact", page_kind: "contact", parent_url_path: "/", display_title: "Contact", depth: 1, contact_pair: { field_profile: "standard", layout: "two-column" } },
 	{ url_path: "/contact/thank-you", slug: "thank-you", page_kind: "thank_you", parent_url_path: "/contact", display_title: "Thank You", depth: 2, noindex: true },
 ];
 const SITEMAP_ROOTS = ["/furnace-repair", "/about"];
@@ -334,6 +334,21 @@ describe("design-prep classification", () => {
 		expect(handoffs(root)).toContain("site-1.json");
 		expect(spec(root, "site-1").client_link_placement).toBe("rank");
 	});
+
+	test("the spec carries the site's drawn contact profile (contact-form-profiles criterion 6)", () => {
+		const root = fixtureNetwork({ "site-1": {} });
+		expect(run("test-network", root).status).toBe(0);
+		expect(handoffs(root)).toContain("site-1.json");
+		const emitted = spec(root, "site-1").contact_profile as {
+			field_profile: string;
+			layout: string;
+			fields: Array<{ id: string; label: string; type: string; required: boolean }>;
+		};
+		expect(emitted.field_profile).toBe("standard");
+		expect(emitted.layout).toBe("two-column");
+		expect(emitted.fields.map((field) => field.id)).toEqual(["name", "email", "phone", "message"]);
+		expect(emitted.fields.find((field) => field.id === "phone")?.required).toBe(false);
+	});
 });
 
 describe("design-prep renderer upgrade intent", () => {
@@ -393,13 +408,26 @@ describe("design-prep renderer upgrade intent", () => {
 		expect(await resolveRendererVersion({ siteRoot: join(root, "site-1"), siteId: "site-1" })).toBe("1.12.0");
 	});
 
-	test("an unadmitted below-floor package site stays pinned below the floor until admitted", () => {
-		// B-built: a package site not admitted this run is still listed (it
-		// carries a package and builds through the intent), but an unadmitted
-		// site with no package is never listed.
-		const root = fixtureNetwork({ "site-1": { hasPackage: true, built: true, builtVersion: "1.11.3" }, "site-2": { built: true, builtVersion: "1.11.3" } });
+	test("an unadmitted packaged site keeps its pin whatever its version", () => {
+		// contact-form-profiles criterion 7: only an emitted design unit selects
+		// a site for upgrade; a package on disk alone never does — not below the
+		// package floor and not below the current renderer.
+		const root = fixtureNetwork({ "site-1": { hasPackage: true, built: true, builtVersion: "1.11.3" }, "site-2": { hasPackage: true, built: true, builtVersion: RENDERER_VERSION } });
 		expect(run("test-network", root).status).toBe(0);
 		const pin = JSON.parse(readFileSync(join(root, "00-network", "renderer-upgrade.json"), "utf8"));
+		expect(pin.site_ids).toEqual([]);
+	});
+
+	test("an admitted site pinned below RENDERER_VERSION is listed for upgrade", () => {
+		// contact-form-profiles criterion 7: a redesigned package must build
+		// through the renderer whose contract its new package satisfies.
+		const root = fixtureNetwork(
+			{ "site-1": { hasPackage: true, built: true, builtVersion: "1.12.1" } },
+			{ operatorNamed: ["site-1"] },
+		);
+		expect(run("test-network", root).status).toBe(0);
+		const pin = JSON.parse(readFileSync(join(root, "00-network", "renderer-upgrade.json"), "utf8"));
+		expect(pin.to_version).toBe(RENDERER_VERSION);
 		expect(pin.site_ids).toEqual(["site-1"]);
 	});
 

@@ -10,6 +10,7 @@ import { networkPoolPaths, geoKey, slugify } from '../../../workspaces/seo/satel
 import type { SiteGeography } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
 import type { PageRecord } from '../../../workspaces/seo/satellite-network/lib/page-records';
 import type { PageKind } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
+import { contactPairs } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import { closeCycleSite, openUpdateCycle, setIdeaOutcome, type CycleIdea, type UpdateCycle } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 import { loadPoolSmellBans, smellPoolValues } from '../../_shared/scripts/pool-smell';
 import { currentSnapshot, deployedSnapshotRoot, publishSnapshot, snapshotTreeHash } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
@@ -1590,6 +1591,46 @@ test('an update cycle keeps a recorded pooled contact slug and title', async () 
   const contact = written.pages.find((page) => page.page_kind === 'contact')!;
   expect(contact.slug === pooledSlug && contact.url_path === '/parking' && contact.display_title === 'Parking',
     'the recorded pooled route and title should survive the update, got ' + JSON.stringify(contact)).toBe(true);
+});
+
+test('an update cycle replays the recorded contact pair instead of redrawing it', async () => {
+  // contact-form-profiles: once picks are profile-keyed, a recorded
+  // contact_pair must be replayed or every update run drifts on it.
+  const configPath = await setupNetwork(twoCityConfig);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const sitemapPath = join(artifactRoot, 'site-1', '03-ia', 'sitemap.json');
+  const sitemap = loadSitemap(sitemapPath) as Sitemap & { pages: Array<Sitemap['pages'][number] & { contact_pair?: { field_profile: string; layout: string } }> };
+  const recorded = sitemap.pages.find((page) => page.page_kind === 'contact')!.contact_pair!;
+  const other = contactPairs().find(
+    (pair) => pair.field_profile !== recorded.field_profile && pair.layout !== recorded.layout
+  )!;
+  sitemap.pages = sitemap.pages.map((page) => page.page_kind === 'contact' ? { ...page, contact_pair: { ...other } } : page);
+  writeJson(sitemapPath, sitemap);
+  // Snapshot coverage mirrors the pooled-slug test: persona, the mutated
+  // sitemap and the schema the artifact copy already holds.
+  const revision = 'rev-pair';
+  const snapshotSiteRoot = join(deployedSnapshotRoot(networkId, 'site-1'), 'revisions', revision, 'tree');
+  mkdirSync(join(snapshotSiteRoot, '01-persona'), { recursive: true });
+  mkdirSync(join(snapshotSiteRoot, '03-ia'), { recursive: true });
+  mkdirSync(join(snapshotSiteRoot, '02-schema'), { recursive: true });
+  writeFileSync(join(snapshotSiteRoot, '01-persona', 'persona.json'), readFileSync(join(artifactRoot, 'site-1', '01-persona', 'persona.json')));
+  writeJson(join(snapshotSiteRoot, '03-ia', 'sitemap.json'), sitemap);
+  writeFileSync(join(snapshotSiteRoot, '02-schema', 'schema.json'), readFileSync(join(artifactRoot, 'site-1', '02-schema', 'schema.json')));
+  const snapshotRoot = deployedSnapshotRoot(networkId, 'site-1');
+  writeJson(join(snapshotRoot, 'revisions', revision, 'snapshot.json'), {
+    revision,
+    dist_tree_hash: 'd'.repeat(64),
+    version_id: null,
+    deployed_at: NOW,
+    tree_hash: snapshotTreeHash(join(snapshotRoot, 'revisions', revision, 'tree'))
+  });
+  writeJson(join(snapshotRoot, 'current.json'), { revision });
+  await pushCycle('cycle-1', [{ site_id: 'site-1', state: 'open', ideas: [] }]);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  expect(lastPlanEntry().status === 'completed', 'the update plan should complete, got ' + JSON.stringify(lastPlanEntry())).toBe(true);
+  const written = loadSitemap(sitemapPath) as Sitemap & { pages: Array<Sitemap['pages'][number] & { contact_pair?: { field_profile: string; layout: string } }> };
+  const contact = written.pages.find((page) => page.page_kind === 'contact')!;
+  expect(contact.contact_pair, 'the recorded contact pair should be replayed verbatim').toEqual(other);
 });
 
 test('a handed-off affected site halts UPDATE_SITE_HANDED_OFF', async () => {
