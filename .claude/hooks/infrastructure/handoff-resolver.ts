@@ -106,6 +106,12 @@ function assertProjectBindingAgrees(key: string, value: unknown, bound: string):
   }
 }
 
+function assertWorkspaceBindingAgrees(value: unknown, workspace: string): void {
+  if (value !== workspace) {
+    throw new Error(`WORKSPACE_BINDING_CONFLICT: input "workspace" value ${JSON.stringify(value)} does not match supplied workspace ${JSON.stringify(workspace)}`);
+  }
+}
+
 function boundProjectValue(input: ResolverInput, blueprintContext: EffectiveBlueprintContext | undefined): string | undefined {
   const bindingKey = input.projectBinding ?? (blueprintContext ? parseBlueprintProjectBinding(blueprintContext.blueprint) : null);
   const bound = bindingKey ? blueprintContext?.blueprintBindings[bindingKey] : undefined;
@@ -753,8 +759,8 @@ function createDraftHandoff(
   );
   const mergedInputs = { ...phaseInputs, ...(existing.inputs || {}) };
   if (input.workspace !== undefined) {
-    if (hasValue(mergedInputs.workspace) && mergedInputs.workspace !== input.workspace) {
-      throw new Error(`WORKSPACE_BINDING_CONFLICT: input "workspace" value ${JSON.stringify(mergedInputs.workspace)} does not match supplied workspace ${JSON.stringify(input.workspace)}`);
+    if (hasValue(mergedInputs.workspace)) {
+      assertWorkspaceBindingAgrees(mergedInputs.workspace, input.workspace);
     }
     mergedInputs.workspace = input.workspace;
   }
@@ -1182,6 +1188,9 @@ export function draft(input: ResolverInput): ResolverReport {
   resolveRequiredEntries(requiredEntries, context);
 
   applyRemainingOverlayInputs(context);
+  if (draftInput.workspace !== undefined) {
+    assertWorkspaceBindingAgrees(draftHandoff.inputs!.workspace, draftInput.workspace);
+  }
   applyStrategyPathBinding(context);
   applyUnresolvedProjectReporting(context);
   const outputError = outputOverlayError(draftHandoff.outputs);
