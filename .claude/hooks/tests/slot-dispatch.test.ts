@@ -583,7 +583,7 @@ test('a Skill denied inside a subagent retires through that subagent\'s transcri
 }, { timeout: 60000 });
 
 for (const kind of ['interrupted', 'cancelled']) {
-  test('a ' + kind + ' stamp keeps the record and its claim', () => {
+  test('a ' + kind + ' stamp keeps the record while its ended claim is reclaimed', () => {
     clearStateArtifacts();
     const sessionId = 'sess-denied-' + kind;
     const p = pathsFor('denied-' + kind);
@@ -594,16 +594,19 @@ for (const kind of ['interrupted', 'cancelled']) {
     expect(first.status, 'first dispatch admitted: ' + first.stderr).toBe(0);
     fs.appendFileSync(transcript, denialEntry('tu-keep-1', kind, sessionId) + '\n');
 
+    // The stamp's tool_result proves the call ended: the claim frees and the
+    // re-dispatch admits, while the ambiguous stamp still retires nothing —
+    // the unfinished record is replaced by the second attempt, not denied.
     const second = runPretool(SLOT, p.handoff, { session_id: sessionId, tool_use_id: 'tu-keep-2', transcript_path: transcript });
-    expect(second.status, 'ambiguous stamp keeps today\'s refusal').toBe(2);
+    expect(second.status, 'ended claim frees so the re-dispatch admits: ' + second.stderr).toBe(0);
     const windowKey = '.spec/orchestrator/handoffs/slot-denied-' + kind + '.json';
-    expect(readDispatchState()[windowKey]?.tool_use_id, 'original attempt still holds').toBe('tu-keep-1');
-    expect(readAttemptRecords().filter((a) => a.not_started === 'denied'), 'nothing retired').toEqual([]);
-    expect(getSlotDispatches()[sessionId + ':' + SLOT], 'claim still held').not.toBe(undefined);
+    expect(readDispatchState()[windowKey]?.tool_use_id, 'the live record is the second attempt').toBe('tu-keep-2');
+    expect(readAttemptRecords().filter((a) => a.not_started === 'denied'), 'nothing retired as denied').toEqual([]);
+    expect(getSlotDispatches()[sessionId + ':' + SLOT]?.tool_use_id, 'claim is the second call').toBe('tu-keep-2');
   }, { timeout: 60000 });
 }
 
-test('an execution error without a denial stamp keeps the record', () => {
+test('an execution error without a denial stamp keeps the record while its claim is reclaimed', () => {
   clearStateArtifacts();
   const sessionId = 'sess-denied-unstamped';
   const p = pathsFor('denied-unstamped');
@@ -612,7 +615,8 @@ test('an execution error without a denial stamp keeps the record', () => {
   const transcript = writeTranscript(sessionId, ['tu-unstamped-1', 'tu-unstamped-2']);
   const first = runPretool(SLOT, p.handoff, { session_id: sessionId, tool_use_id: 'tu-unstamped-1', transcript_path: transcript });
   expect(first.status, 'first dispatch admitted: ' + first.stderr).toBe(0);
-  // is_error tool_result, no toolDenialKind: the tool ran and failed.
+  // is_error tool_result, no toolDenialKind: the tool ran and failed, so its
+  // claim frees; the record itself is never retired as denied.
   fs.appendFileSync(transcript, JSON.stringify({
     type: 'user',
     sessionId,
@@ -621,8 +625,10 @@ test('an execution error without a denial stamp keeps the record', () => {
   }) + '\n');
 
   const second = runPretool(SLOT, p.handoff, { session_id: sessionId, tool_use_id: 'tu-unstamped-2', transcript_path: transcript });
-  expect(second.status, 'unstamped error keeps today\'s refusal').toBe(2);
-  expect(readDispatchState()['.spec/orchestrator/handoffs/slot-denied-unstamped.json']?.tool_use_id, 'original attempt still holds').toBe('tu-unstamped-1');
+  expect(second.status, 'ended claim frees so the re-dispatch admits: ' + second.stderr).toBe(0);
+  expect(readDispatchState()['.spec/orchestrator/handoffs/slot-denied-unstamped.json']?.tool_use_id, 'the live record is the second attempt').toBe('tu-unstamped-2');
+  expect(readAttemptRecords().filter((a) => a.not_started === 'denied'), 'unstamped error never retires as denied').toEqual([]);
+  expect(getSlotDispatches()[sessionId + ':' + SLOT]?.tool_use_id, 'claim is the second call').toBe('tu-unstamped-2');
 }, { timeout: 60000 });
 
 // ============================================================================
