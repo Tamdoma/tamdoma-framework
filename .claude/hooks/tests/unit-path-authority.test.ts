@@ -153,8 +153,19 @@ function seedNetwork(net: string): { netRel: string } {
     repairs_used: 0,
   });
   writeJson(netRel + '/00-network/homepage-design-request.json', { operator_named_sites: [SITE] });
+  // The directions gate requires a non-empty idea for every page kind the
+  // sitemap fixture uses (home, about, article, contact) and no extras.
   writeJson(netRel + '/00-network/homepage-directions.json', [
-    { site_id: SITE, direction: 'direct', kinds: {} },
+    {
+      site_id: SITE,
+      direction: 'direct',
+      kinds: {
+        home: 'Lead with the site promise.',
+        about: 'Tell the practice story.',
+        article: 'Answer the injury question.',
+        contact: 'Make booking obvious.',
+      },
+    },
   ]);
   return { netRel };
 }
