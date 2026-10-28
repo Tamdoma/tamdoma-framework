@@ -8,7 +8,7 @@
 
 schema_version: 2
 version: 1.0.0
-last_updated: '2026-10-23'
+last_updated: '2026-10-27'
 input_producers:
   analytics_config_path:
     description: Analytics configuration YAML (GTM container, GA4 config, consent mode, custom events)
@@ -167,6 +167,13 @@ input_producers:
   inputs_derived_path:
     description: Derived analytics requirements JSON (always written; carries privacy_context_path and conflicts[])
     output_path_pattern: /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/inputs-derived.json
+    producer_skill: arch-create-analytics-config
+  integrations_record_path:
+    description: >-
+      Shared integrations record carrying operator-confirmed GTM/GA4 public IDs and analytics decision (targeted route
+      only)
+    format: yaml
+    output_path_pattern: /.spec/shared/business/integrations/google-analytics.yaml
     producer_skill: arch-create-analytics-config
   landing_copy_path:
     description: Conversion copy using Joanna Wiebe's Copyhackers methodology
