@@ -340,8 +340,8 @@ function collectClassValue(raw, strings, identifiers) {
   if (entry.startsWith('{') && entry.endsWith('}')) {
     // Object entry: only a key whose value is the literal true certifies.
     for (const pair of splitTopLevel(entry.slice(1, -1))) {
-      const kv = pair.match(/^\s*["']([^"']*)["']\s*:\s*true\s*$/);
-      if (kv) strings.push(kv[1]);
+      const kv = pair.match(/^\s*(?:["']([^"']*)["']|([a-zA-Z_$][a-zA-Z0-9_$]*))\s*:\s*true\s*$/);
+      if (kv) strings.push(kv[1] ?? kv[2]);
     }
     return;
   }
