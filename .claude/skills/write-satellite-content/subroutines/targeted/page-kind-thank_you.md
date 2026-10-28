@@ -16,7 +16,7 @@ Every `##` heading you write is written for the reader: choose headings a reader
 
 Cover these parts:
 
-- `the confirmation` (prose only): acknowledge the page as the end of the contact path and state that nothing was sent or stored, voiced by `editorial_identity.voice`; write this page's copy fresh for this site, never reusing another site's thank-you wording.
+- `the confirmation` (prose only): acknowledge the page as the end of the contact path, voiced by `editorial_identity.voice`; write this page's copy fresh for this site, never reusing another site's thank-you wording.
 - `the onward reading` (prose only): point the reader back to the site's coverage, consistent with `editorial_identity.topic_focus`; no email, phone, or address.
 
 `direction.section_intents` steers the section plan; part labels name coverage duties, never headings. When inputs disagree, `direction` wins over `editorial_identity`, which wins over the brief's voice fields.

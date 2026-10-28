@@ -28,6 +28,12 @@ const exemptSection = ruleLines.slice(
   ruleLines.findIndex((line, i) => i > ruleLines.findIndex((l) => l.startsWith('## Exempt')) && line.startsWith('## '))
 ).filter((line) => line.startsWith('- '));
 
+// The `## Rule` section ends with cross_site_copy_review finding bullets for
+// the judge and the paragraphs repair worker (reader-focused-copy plan D4):
+// they name what the verify step reports, never what the writer writes, so
+// the writer guidance below does not carry them while verify.md still does.
+const WRITER_RULE_BULLETS = rulesSection.filter((line) => !line.includes('cross_site_copy_review'));
+
 describe('cross-site copy rule agreement', () => {
   test('the injected article writer reads the shared rule and every exemption', () => {
     const specRoot = mkdtempSync(join(tmpdir(), 'copy-rule-context-'));
@@ -58,9 +64,9 @@ describe('cross-site copy rule agreement', () => {
   });
 
   test('the writer guidance states the rule verbatim', () => {
-    expect(rulesSection.length, 'rule bullets found in ' + RULE).toBeGreaterThan(0);
+    expect(WRITER_RULE_BULLETS.length, 'writer-facing rule bullets found in ' + RULE).toBeGreaterThan(0);
     const quickref = readFileSync(QUICKREF, 'utf8');
-    for (const line of rulesSection) {
+    for (const line of WRITER_RULE_BULLETS) {
       expect(quickref, 'quickref missing rule line ' + JSON.stringify(line)).toContain(line);
     }
   });

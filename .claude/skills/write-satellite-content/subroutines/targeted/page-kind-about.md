@@ -21,7 +21,7 @@ Cover these parts:
 
 - `why the site exists` (heading plus prose): open the page in the site's voice on what the reader came for, using the meaning of `editorial_identity.site_reason` as the reason this site exists; no invented founding dates or origin claims. The page never opens with the site describing itself.
 - `what it covers` (heading plus prose): state `editorial_identity.topic_focus` as the scope of coverage.
-- `how it researches` (heading plus prose): state `editorial_identity.research_method` as how the site researches its coverage.
+- `how it researches` (heading plus prose): state `editorial_identity.research_method` as how the site researches its coverage, in terms a reader of the page needs.
 - `what it stands for` (heading plus prose): concise value statements consistent with `editorial_identity.voice`.
 - `the community connection` (heading plus prose): supplied geography/community context. Emit `[[BODY_LINK_HOST]]` in this part only when the brief carries `client_link` and the anchor fits.
 - Optional `the timeline` (heading plus prose): include only when supplied facts support it.

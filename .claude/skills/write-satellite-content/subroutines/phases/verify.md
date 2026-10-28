@@ -56,13 +56,18 @@ Read `00-network/copy-evidence.json` and `subroutines/shared/cross-site-copy-rul
 - No repeated framing: the same claim structured the same way, the same headings, openings or client-mention phrasing as another site.
 - Write each page's headings, opening and client-mention passages in the site's own voice and facts.
 - When the page quotes a verified source or must carry a required factual passage, record the sentence verbatim in the evidence draft's `quotations` (quotations) or bind it in `topic_bindings`/`claim_bindings` (factual passages).
+- Body copy talks to the reader about the topic; it never narrates the writer's drafting inputs, missing sources or drafting constraints. Source attribution, a ranking or review method the reader needs, and the about page's research coverage stay allowed.
+- A point the facts do not back is left out rather than explained.
 - A sentence matching a `supplied_facts` value.
 - A verbatim verified quotation recorded in the page evidence's `quotations`.
 - A required factual passage bound in `topic_bindings[].passage` or `claim_bindings[].claim`.
 - A markdown heading or section-root display title (conventional interface labels).
 - A sentence is never exempt only because it names a topic term or provider.
+- A heading or framing shape repeated across sites is a cross_site_copy_review finding, including the same heading text or a heading sequence or opening-framing pattern that recurs.
+- Headings that narrate the page's drafting inputs, missing sources or drafting constraints are cross_site_copy_review findings on every site that carries them.
+- A unique, reader-useful heading about a ranking or review method or the site's sources.
 
-The mechanical floor already emits its verbatim repeats as `cross_site_sentence_repeat` findings; the judgment is for what the floor missed — repeated framing across sites and token synonyms of another site's copy. A judgment finding is a `cross_site_copy_review`.
+The mechanical floor already emits its verbatim repeats as `cross_site_sentence_repeat` findings; the judgment is for what the floor missed — repeated framing across sites and token synonyms of another site's copy, plus repeated heading or framing shapes and headings narrating drafting inputs, missing sources or drafting constraints. A judgment finding is a `cross_site_copy_review`.
 
 ### 3. Verdict
 
