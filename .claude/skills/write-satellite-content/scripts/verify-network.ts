@@ -31,6 +31,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020';
+import MarkdownIt, { type Token } from 'markdown-it';
+import { SentenceSplitterSyntax, split } from 'sentence-splitter';
 import { resolveRepoPathField } from '../../../hooks/infrastructure/paths';
 import { gateRunDir, main as gateRepairsMain } from '../../_shared/scripts/gate-repairs';
 import {
@@ -1135,28 +1137,60 @@ async function applyDilutorResolutions(networkId: string, site: SiteCtx, cycleId
 
 // ---------- cross-site copy floor and review ----------
 
-// Sentences split after runs of . ! ? and … keeping the terminal mark, so a
-// repair detail quotes the authored sentence; the injected footer is stripped
-// like checkPage does so boilerplate link chrome never counts as prose. Links
-// and URLs go before the split: a URL contains the split punctuation, so it
-// fragments into fake sentences ("cabq") that match across sites. Inline
-// links and images keep their text; reference targets and bare URLs drop.
-// Code fences and markdown heading lines are not prose either: the floor
-// compares authored sentences on every page kind, so '# Pricing' must not
-// read as one.
+// Prose is collected from markdown-it tokens: inline text inside paragraphs,
+// including list-item paragraphs whose markers never reach the inline token,
+// and splits each block with sentence-splitter so decimals and bare domains
+// compare whole. html: true so HTML markup never reads as prose; linkify:
+// false so bare URLs and domains stay text like assemble-page's instance.
+// The injected <footer> block still strips first: a footer adjacent to a
+// paragraph parses as html_inline plus text children, which would leak its
+// inner text. Link and image labels keep their text while targets drop;
+// autolinks (<https://…>) drop their label since it is the target itself.
+// Headings, code, frontmatter and reference definitions never reach an inline
+// token inside a paragraph.
+const PROSE_MARKDOWN = new MarkdownIt({ html: true, linkify: false });
+
+function inlineProse(token: Token): string {
+  const parts: string[] = [];
+  let dropLink = 0;
+  for (const child of token.children ?? []) {
+    if (child.type === 'link_open' && (child.markup === 'autolink' || child.markup === 'linkify')) {
+      dropLink++;
+      continue;
+    }
+    if (child.type === 'link_close' && (child.markup === 'autolink' || child.markup === 'linkify')) {
+      dropLink--;
+      continue;
+    }
+    if (dropLink > 0) continue;
+    if (child.type === 'text' || child.type === 'image') {
+      parts.push(child.content);
+    } else if (child.type === 'softbreak' || child.type === 'hardbreak') {
+      parts.push(' ');
+    }
+  }
+  return parts.join('');
+}
+
 function rawPageSentences(body: string): string[] {
-  return body
-    .replace(/<footer>[\s\S]*?<\/footer>/g, ' ')
-    .replace(/```[\s\S]*?```/g, ' ')
-    .replace(/^\s*#{1,6}\s.*$/gm, ' ')
-    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/\[([^\]]*)\]\[[^\]]*\]/g, '$1')
-    .replace(/^\s*\[[^\]]+\]:\s*\S+.*$/gm, ' ')
-    .replace(/<https?:\/\/[^>]*>/g, ' ')
-    .replace(/https?:\/\/\S+/g, ' ')
-    .split(/(?<=[.!?…])/)
-    .map((part) => part.trim())
-    .filter((part) => part.length > 0);
+  const noFooter = body.replace(/<footer>[\s\S]*?<\/footer>/g, ' ');
+  const tokens = PROSE_MARKDOWN.parse(noFooter, {});
+  const sentences: string[] = [];
+  let inParagraph = false;
+  for (const token of tokens) {
+    if (token.type === 'paragraph_open') {
+      inParagraph = true;
+    } else if (token.type === 'paragraph_close') {
+      inParagraph = false;
+    } else if (inParagraph && token.type === 'inline') {
+      for (const node of split(inlineProse(token))) {
+        if (node.type !== SentenceSplitterSyntax.Sentence) continue;
+        const text = node.raw.trim();
+        if (text.length > 0) sentences.push(text);
+      }
+    }
+  }
+  return sentences;
 }
 
 export function pageSentences(body: string): string[] {
