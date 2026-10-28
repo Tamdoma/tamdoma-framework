@@ -8,12 +8,13 @@
 // post-change duration.
 
 import { describe, expect, test } from 'bun:test';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createTempProjectRoot } from '../../../../hooks/tests/harness/temp-project-root';
+import { createLinkedRepo } from '../../../../hooks/tests/harness/linked-repo';
 import {
   CHAIN_NETWORK_ID,
   chainConfigSites,
@@ -127,22 +128,29 @@ describe('chain recorded audit', () => {
 
   chainTest(import.meta.path, 'a missing recording set refuses with the capture command', async () => {
     const project = createTempProjectRoot('chain-recorded-missing-');
-    const hidden = MANIFEST_PATH + '.hidden';
     try {
-      const ctx = ctxFor(project.root);
-      await executeSteps(throughDesignCheck(), ctx);
-      renameSync(MANIFEST_PATH, hidden);
+      const runnerPath: string = '.claude/workspaces/seo/satellite-network/test/run-fixture-network.ts';
+      const evidencePath: string = '.claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain/audit-evidence';
+      const repo: ReturnType<typeof createLinkedRepo> = createLinkedRepo('chain-recorded-missing-repo-', {
+        dirs: ['.claude'],
+        links: ['node_modules', 'shared'],
+        realDirs: [evidencePath],
+        realFiles: [runnerPath, 'package.json']
+      });
       try {
-        const thrown = await chainRunBuild(ctx).then(() => '', (error: unknown) => (error as Error).message);
+        const ctx = ctxFor(project.root);
+        await executeSteps(throughDesignCheck(), ctx);
+        rmSync(join(repo.root, evidencePath, 'manifest.json'));
+        const runner: typeof import('./run-fixture-network') = await import(join(repo.root, runnerPath));
+        const thrown = await runner.chainRunBuild(ctx).then(() => '', (error: unknown) => (error as Error).message);
         expect(thrown).toContain('bun run chain-evidence:capture');
         for (const siteId of siteIdsOf(ctx)) {
           expect(existsSync(join(chainRoot(ctx), siteId, '08-audit', 'deploy-readiness.json'))).toBe(false);
         }
       } finally {
-        renameSync(hidden, MANIFEST_PATH);
+        repo.cleanup();
       }
     } finally {
-      if (existsSync(hidden)) renameSync(hidden, MANIFEST_PATH);
       project.cleanup();
     }
   }, 3_000);
