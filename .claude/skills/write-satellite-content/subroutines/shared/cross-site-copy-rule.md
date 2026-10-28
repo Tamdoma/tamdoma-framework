@@ -8,6 +8,8 @@ This file is the single source of the cross-site copy rule and its exemption def
 - No repeated framing: the same claim structured the same way, the same headings, openings or client-mention phrasing as another site.
 - Write each page's headings, opening and client-mention passages in the site's own voice and facts.
 - When the page quotes a verified source or must carry a required factual passage, record the sentence verbatim in the evidence draft's `quotations` (quotations) or bind it in `topic_bindings`/`claim_bindings` (factual passages).
+- A heading or framing shape repeated across sites is a cross_site_copy_review finding, including the same heading text or a heading sequence or opening-framing pattern that recurs.
+- Headings that narrate the page's drafting inputs, missing sources or drafting constraints are cross_site_copy_review findings on every site that carries them.
 
 ## Exempt matches
 
@@ -18,6 +20,7 @@ A repeated sentence is exempt only through one of these verbatim normalized matc
 - A required factual passage bound in `topic_bindings[].passage` or `claim_bindings[].claim`.
 - A markdown heading or section-root display title (conventional interface labels).
 - A sentence is never exempt only because it names a topic term or provider.
+- A unique, reader-useful heading about a ranking or review method or the site's sources.
 
 ## Marking
 
