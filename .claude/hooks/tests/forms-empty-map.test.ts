@@ -46,7 +46,10 @@ describe('criterion 2: every forms-provision no-forms surface states the empty m
   });
 
   test('the outputs block states provision_result on the no-forms branch', () => {
-    expect(formsProvision()).toMatch(/provision_result[^]*no provision/);
+    const text = formsProvision();
+    const at = text.indexOf('provision_result');
+    expect(at).toBeGreaterThan(-1);
+    expect(text.slice(at, at + 400)).toContain('no provision');
   });
 });
 
