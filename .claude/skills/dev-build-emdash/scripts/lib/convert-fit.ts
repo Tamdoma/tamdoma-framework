@@ -883,14 +883,19 @@ function replacedFileFindings(projectDir: string, entryComponents: ReadonlyMap<s
     for (const spec of importSpecifiers(activeReplacementSource(readFileSync(target, "utf8")))) {
       const base = basenameOf(spec);
       if (allowed.has(base)) continue;
-      if (spec.startsWith(".") && isUnderDir(path.resolve(path.dirname(target), spec), dataDir)) continue;
       if (collection !== null && entryComponents.get(collection)?.has(base)) continue;
       if (REPLACEMENT_ALLOWED_BASENAMES.has(base)) continue;
+      if (spec.startsWith(".")) {
+        const resolved = resolveModuleFile(path.resolve(path.dirname(target), spec));
+        if (resolved !== null && resolved.endsWith(".json") && isUnderDir(resolved, dataDir)) continue;
+      }
       findings.push({
         code: "REPLACED_FILE_EXTRA",
         path: file,
         detail: file + " imports " + spec + ", which the kit replacement for this file drops",
-        fix: "move the behaviour into the kit replacement's surface (Sections, layout props, or the emdash adapters) or delete the import",
+        fix: spec === "astro:transitions"
+          ? "clear the router through dev-build-astro phases/version-migration (its router removal strips the astro:transitions import and emissions); conversion keeps the migrated surface"
+          : "move the behaviour into the kit replacement's surface (Sections, layout props, or the emdash adapters)",
       });
     }
   }
