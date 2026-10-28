@@ -67,7 +67,6 @@ import {
   type IdeaOutcome,
 } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 import {
-  isNetworkLedgerSchemaValid,
   readNetworkLedger,
   readSatelliteConfig,
   updateNetworkLedger,
@@ -1513,63 +1512,6 @@ function routeCopyVerdict(buckets: Map<string, Bucket>, sites: SiteCtx[], collec
   }
 }
 
-// ---------- copy repair limit ----------
-
-const COPY_ITEM_CODES = new Set(['cross_site_sentence_repeat', 'cross_site_copy_review']);
-
-// One copy repair per page: a page named by a copy item while its ledger row
-// already records a repair against a different body hash halts to the
-// operator. The same hash is the gate's own rerun before the repair lands —
-// the emit re-runs instead of blocking.
-function checkCopyRepairLimit(buckets: Map<string, Bucket>, sites: SiteCtx[], ledger: NetworkLedger): void {
-  for (const bucket of buckets.values()) {
-    const copyItem = bucket.items.find((item) => COPY_ITEM_CODES.has(item.code));
-    if (copyItem === undefined) continue;
-    const record = ledger.sites.find((row) => row.site_id === bucket.site_id)
-      ?.copy_repairs?.find((entry) => entry.slug === bucket.slug);
-    if (record === undefined) continue;
-    const site = sites.find((candidate) => candidate.siteId === bucket.site_id);
-    const body = site === undefined ? null : siteBody(site, bucket.slug)?.body ?? null;
-    if (body !== null && record.body_sha256 === sha256(body)) continue;
-    throw haltErr('COPY_REPAIR_LIMIT: ' + bucket.unit_id + ': ' + copyItem.code + ' (recorded: ' + record.finding + ')');
-  }
-}
-
-// After a successful fail emit, upsert each copy-flagged page's record so a
-// second naming on a changed body halts. Same-slug rows are replaced, never
-// appended twice; peers are never recorded. A ledger that fails the schema
-// before the write (fixture peers carry ids site_ledger's pattern rejects)
-// cannot accept the row, so the skip is loud but not fatal.
-async function recordCopyRepairs(networkId: string, buckets: Map<string, Bucket>, sites: SiteCtx[], ledger: NetworkLedger): Promise<void> {
-  const flagged = [...buckets.values()].flatMap((bucket) => {
-    const item = bucket.items.find((entry) => COPY_ITEM_CODES.has(entry.code));
-    if (item === undefined) return [];
-    const site = sites.find((candidate) => candidate.siteId === bucket.site_id);
-    const body = site === undefined ? null : siteBody(site, bucket.slug)?.body ?? null;
-    return body === null ? [] : [{ site_id: bucket.site_id, slug: bucket.slug, finding: item.code + ': ' + item.detail, body_sha256: sha256(body) }];
-  });
-  if (flagged.length === 0) return;
-  if (!isNetworkLedgerSchemaValid(ledger)) {
-    process.stderr.write('VERIFY_COPY_REPAIR_RECORD_SKIPPED: ledger fails schema: ' + networkId + '\n');
-    return;
-  }
-  await updateNetworkLedger(networkLedgerPath(networkId), (current) => ({
-    ...current,
-    sites: current.sites.map((row) => {
-      const records = flagged.filter((entry) => entry.site_id === row.site_id);
-      if (records.length === 0) return row;
-      const slugs = new Set(records.map((entry) => entry.slug));
-      return {
-        ...row,
-        copy_repairs: [
-          ...(row.copy_repairs ?? []).filter((entry) => !slugs.has(entry.slug)),
-          ...records.map((entry) => ({ slug: entry.slug, finding: entry.finding, body_sha256: entry.body_sha256 })),
-        ],
-      };
-    }),
-  }));
-}
-
 // ---------- repair briefs ----------
 
 // The four voice fields every repair input copies from the persona; the
@@ -1831,7 +1773,6 @@ export async function main(args: string[]): Promise<number> {
           + ' but evidence is ' + String(evidenceDocJson.evidence_sha256));
       }
       if (copyVerdict !== null) routeCopyVerdict(buckets, sites, collected, copyVerdict);
-      checkCopyRepairLimit(buckets, sites, inputs.ledger);
     }
   } catch (error) {
     verdict = 'halt';
@@ -1937,9 +1878,6 @@ export async function main(args: string[]): Promise<number> {
     if (tempFindings !== null) rmSync(tempFindings, { recursive: true, force: true });
   }
   if (emitExitCode !== 0) return emitExitCode;
-  // The copy-repair record lands only after emit returns 0 on a fail verdict:
-  // pass and halt paths record nothing.
-  if (verdict === 'fail') await recordCopyRepairs(networkId, buckets, sites, (inputs as Inputs).ledger);
   return verdict === 'halt' ? 1 : 0;
 }
 

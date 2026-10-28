@@ -21,6 +21,7 @@ import { runMain } from './run-in-process';
 import { parseLogFacts } from '../../../hooks/infrastructure/log-facts';
 import { checkChromeRepeat } from '../../test-audit-satellite-network/scripts/chrome-repeat';
 import type { Payload } from '../../test-audit-satellite-network/scripts/audit-core';
+import { isNetworkLedgerSchemaValid } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 
 const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
 const SCRIPTS = path.join(WORKTREE, '.claude/skills/write-satellite-content/scripts');
@@ -2902,53 +2903,44 @@ describe('verify-network', () => {
       expect(bad.stderr).toContain('VERIFY_COPY_VERDICT_INVALID');
     });
 
-    test('copy repair limit: a page named again after its copy repair halts to the operator; a same-body re-emit does not', async () => {
+    // copy-repair-limit: a legacy copy_repairs row is inert. A page named by a
+    // new copy finding on a changed body gets a paragraphs repair instead of
+    // the old VERIFY_COPY_REPAIR_LIMIT halt, the fail verdict writes no rows,
+    // and the rowed ledger still passes the ledger schema.
+    test('copy repair ledger rows are inert: recorded page repairs again, no rows written, ledger validates', async () => {
       const repo = makeRepo();
       const repeated = 'This guide is written by one person with no outside staff.';
       twoSiteArticles(repo, repeated);
-      // site-1/page-01 already took one copy repair on a different body.
-      writeLedger(repo, ['site-1', 'site-2'], null, {
-        'site-1': [{
-          slug: 'page-01',
-          finding: 'cross_site_sentence_repeat: earlier framing',
-          body_sha256: hash('older-body')
-        }]
-      });
+      // site-1/page-01 carries a row recorded against a different body.
+      const legacyRow = {
+        slug: 'page-01',
+        finding: 'cross_site_sentence_repeat: earlier framing',
+        body_sha256: hash('older-body')
+      };
+      writeLedger(repo, ['site-1', 'site-2'], null, { 'site-1': [legacyRow] });
       for (const siteId of ['site-1', 'site-2']) {
         writeEvidence(repo, siteId, 'page-01');
       }
       const handoff = writeGateHandoff(repo);
-      writeVerdict(repo, 'pass', [], '0'.repeat(64));
 
-      const first = await runVerifyOnce(repo, handoff);
-      expect(first.code).toBe(1);
-      expect(first.stderr).toContain('VERIFY_COPY_VERDICT_STALE');
-      writeVerdict(repo, 'pass', []);
-      const r = await runVerifyOnce(repo, handoff);
-      expect(r.code, 'limit run: ' + r.stderr + r.stdout).toBe(1);
-      expect(r.stderr).toContain('VERIFY_COPY_REPAIR_LIMIT');
-      expect(r.stderr).toContain('site-1/page-01');
-      expect(r.stderr).toContain('cross_site_sentence_repeat');
-      expect(fs.existsSync(repairsPath(repo))).toBe(false);
+      const r = await runVerify(repo, handoff);
+      expect(r.code, 'run: ' + r.stderr + r.stdout).toBe(0);
+      expect(r.stderr).not.toContain('VERIFY_COPY_REPAIR_LIMIT');
+      const repairs = readRepairs(repo).repairs;
+      const entry = repairs.find((e) => e.unit_id === 'site-1/page-01');
+      expect(entry, 'a repair exists for the recorded page').toBeDefined();
+      expect(entry!.kind).toBe('paragraphs');
+      expect(repairs.length).toBe(2);
 
-      // Same record bound to the page's current body: the repair has not
-      // landed, so the emit re-runs rather than blocking.
-      const repoB = makeRepo();
-      twoSiteArticles(repoB, repeated);
-      writeLedger(repoB, ['site-1', 'site-2'], null, {
-        'site-1': [{
-          slug: 'page-01',
-          finding: 'cross_site_sentence_repeat: same round',
-          body_sha256: pageHash(repoB, 'site-1', 'page-01')
-        }]
-      });
-      for (const siteId of ['site-1', 'site-2']) {
-        writeEvidence(repoB, siteId, 'page-01');
-      }
-      const handoffB = writeGateHandoff(repoB);
-      const rb = await runVerify(repoB, handoffB);
-      expect(rb.code, 're-emit run: ' + rb.stderr + rb.stdout).toBe(0);
-      expect(readRepairs(repoB).repairs.length).toBe(2);
+      // The fail verdict with copy findings writes no copy_repairs rows.
+      const ledger = JSON.parse(
+        fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8')
+      ) as { sites: { site_id: string; copy_repairs?: unknown[] }[] };
+      expect(ledger.sites.find((s) => s.site_id === 'site-1')!.copy_repairs).toEqual([legacyRow]);
+      expect(ledger.sites.find((s) => s.site_id === 'site-2')!.copy_repairs).toBeUndefined();
+
+      // The rowed ledger still passes the ledger schema.
+      expect(isNetworkLedgerSchemaValid(ledger)).toBe(true);
     });
 
     test('copy factual passage: a bound passage exempts every sentence', async () => {

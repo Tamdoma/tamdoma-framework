@@ -72,6 +72,10 @@ describe('cross-site copy rule agreement', () => {
       expect(phase, 'verify.md missing line ' + JSON.stringify(line)).toContain(line);
     }
     expect(phase).toContain('cross-site-copy-rule.md');
+    // copy-repair-limit criterion 4: the per-page lifetime cap is gone; the
+    // phase names the shared HALT Protocol round bound instead.
+    expect(phase).not.toContain('VERIFY_COPY_REPAIR_LIMIT');
+    expect(phase).toContain('HALT Protocol');
   });
 
   test('the paragraphs repair subroutine resolves both copy codes and points to the rule', () => {

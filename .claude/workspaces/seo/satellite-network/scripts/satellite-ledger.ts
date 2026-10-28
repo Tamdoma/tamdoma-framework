@@ -51,9 +51,9 @@ export interface PurchaseApproval {
   sites: PurchaseApprovalSite[];
 }
 
-// The content-verify copy floor's one-repair-per-page record: each row pins
-// the body hash the repair was emitted against so a second naming on a
-// changed body reads as a new repair request (verify-network.ts).
+// Legacy content-verify record: rows written by the retired per-page
+// copy-repair limit. Kept so pre-removal ledgers stay valid; nothing reads
+// or writes it now (copy-repair-limit).
 export interface CopyRepairRecord {
   slug: string;
   finding: string;
