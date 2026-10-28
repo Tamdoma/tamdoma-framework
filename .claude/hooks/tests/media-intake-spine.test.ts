@@ -51,6 +51,7 @@ import {
   type VideoRole
 } from '../../skills/_shared/scripts/video-intake-optimizer';
 import { resolveReviewedBundle, stageMockupBundle, type BundleFileEntry, type VideoGroup } from '../../skills/_shared/scripts/mockup-bundle';
+import { assignImageSlots } from '../../skills/_shared/scripts/image-slot-assignment';
 import { type PublishResult, type SiteMediaMap } from '../../skills/dev-build-astro/scripts/site-media-publisher';
 import { checkChildTier, type TranscriptEntry, type SkillDispatchRecord } from '../../workflow/scripts/lib/session-trace';
 import { extractFrontmatter } from '../infrastructure/frontmatter-utils';
@@ -1279,12 +1280,14 @@ describe('media intake spine', () => {
       specRoot: string,
       bundleDir: string,
       offerSlug?: string,
+      compositionsDir?: string,
     ): { code: number; stdout: string; stderr: string } => {
       const proc = Bun.spawnSync(
         ['bun', SMP_SCRIPT, command,
           '--project-path', site,
           '--spec-root', specRoot,
           '--bundle-root', bundleDir,
+          ...(compositionsDir !== undefined ? ['--compositions', compositionsDir] : []),
           ...(offerSlug !== undefined ? ['--offer-slug', offerSlug] : [])],
         { cwd: REPO_ROOT, stdout: 'pipe', stderr: 'pipe' },
       );
@@ -1507,6 +1510,65 @@ describe('media intake spine', () => {
         const offerDistFile = path.join(site, 'dist', 'offers/promo/media/photos/home/bathroom-renovation-8f9a74e1.webp');
         expect(fs.existsSync(offerDistFile), 'offer hero in dist').toBe(true);
         expect(fs.readFileSync(offerDistFile)).toEqual(bundleBytes(OFFER_HERO_IDENTITY));
+      } finally {
+        fs.rmSync(site, { recursive: true, force: true });
+      }
+    }, { timeout: 120000 });
+
+    // reviewed-brand-publish criterion 5: a real assign over a custom
+    // composition whose media_path is a brand-assets screenshot produces a
+    // reviewed assignment; map+publish resolve it through the brand lane,
+    // rewrite the data value, and the astro build consumes the published url.
+    test('reviewed custom assignment to a brand-assets screenshot publishes and the page consumes its url', async () => {
+      const { specRoot, bundleDir } = await stage6Delivery();
+      const site = copyStage6Site();
+      try {
+        const shot = await sharp({ create: { width: 120, height: 60, channels: 3, background: { r: 30, g: 60, b: 120 } } }).png().toBuffer();
+        const shotRel = '.spec/shared/business/brand/assets/screenshots/06-nalazi.png';
+        const shotAbs = path.join(specRoot, shotRel);
+        fs.mkdirSync(path.dirname(shotAbs), { recursive: true });
+        fs.writeFileSync(shotAbs, shot);
+        const verbatim = '/' + shotRel;
+        const compositions = path.join(specRoot, '.spec/workspaces/ws/deliverables/design/compositions');
+        fs.mkdirSync(path.join(compositions, 'custom'), { recursive: true });
+        fs.writeFileSync(path.join(compositions, 'custom', 'shot.json'), JSON.stringify({
+          $schema: 'composition-v1',
+          slug: 'shot',
+          sections: [{ order: 1, component: 'comp-shot', images: [{ slot: 'screenshot', media_path: verbatim }] }],
+        }, null, 2));
+        const manifest = assignImageSlots({ compositions_dir: compositions, pool_map_path: path.join(specRoot, PHOTO_MAP_REL) });
+        const assigned = manifest.slots.find((s) => s.page === 'shot')!.assigned;
+        expect(assigned.source_identity).toBe(verbatim);
+        expect(assigned.pool_revision).toBe('reviewed');
+
+        fs.mkdirSync(path.join(site, 'src', 'data'), { recursive: true });
+        fs.writeFileSync(path.join(site, 'src', 'data', 'shot.json'), JSON.stringify({ shot: verbatim }, null, 2));
+        fs.mkdirSync(path.join(site, 'src', 'pages'), { recursive: true });
+        fs.writeFileSync(path.join(site, 'src', 'pages', 'shot.astro'),
+          '---\nimport data from \'../data/shot.json\';\n---\n<html><body><img src={data.shot} alt="Nalazi" /></body></html>\n');
+
+        const mapRun = runPublisher('map', site, specRoot, bundleDir, undefined, compositions);
+        expect(mapRun.code, 'map failed: ' + mapRun.stderr).toBe(0);
+        const map = JSON.parse(fs.readFileSync(path.join(site, 'public', 'site-media-map.json'), 'utf8')) as SiteMediaMap;
+        expect(map.entries[verbatim]!.url).toBe('/media/brand/06-nalazi.webp');
+        expect(map.entries[verbatim]!.url).toBe(map.entries[shotRel]!.url);
+
+        const pubRun = runPublisher('publish', site, specRoot, bundleDir, undefined, compositions);
+        expect(pubRun.code, 'publish failed: ' + pubRun.stderr).toBe(0);
+        const published = JSON.parse(pubRun.stdout) as PublishResult;
+        expect(published.copied.filter((c) => c === 'media/brand/06-nalazi.webp')).toHaveLength(1);
+        expect(published.rewritten).toContainEqual({ file: 'shot.json', from: verbatim, to: '/media/brand/06-nalazi.webp' });
+        const pubBytes = fs.readFileSync(path.join(site, 'public', 'media', 'brand', '06-nalazi.webp'));
+        expect((await sharp(pubBytes).metadata()).format).toBe('webp');
+
+        const build = Bun.spawnSync(
+          [process.execPath, path.join(REPO_ROOT, 'node_modules', 'astro', 'bin', 'astro.mjs'), 'build', '--root', site],
+          { cwd: site, stdout: 'pipe', stderr: 'pipe' },
+        );
+        expect(build.exitCode, 'astro build failed: ' + build.stderr.toString()).toBe(0);
+        const html = fs.readFileSync(path.join(site, 'dist', 'shot', 'index.html'), 'utf8');
+        expect(html).toContain('/media/brand/06-nalazi.webp');
+        expect(fs.readFileSync(path.join(site, 'dist', 'media', 'brand', '06-nalazi.webp'))).toEqual(pubBytes);
       } finally {
         fs.rmSync(site, { recursive: true, force: true });
       }

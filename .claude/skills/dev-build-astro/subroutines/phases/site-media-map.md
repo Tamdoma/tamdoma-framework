@@ -101,7 +101,7 @@ The written `site-media-map.json` is `site-media-map-v1`:
 }
 ```
 
-- `entries` is keyed by `source_identity`: pool `source_path`, bundle `delivered_path`, the verbatim reviewed assignment `media_path` (repo-relative, sharing its `delivered_path` url), and video `use_id` for the group record.
+- `entries` is keyed by `source_identity`: pool `source_path`, bundle `delivered_path`, the verbatim reviewed assignment `media_path` (repo-relative; resolved through the reviewed bundle first, else by its exact path under `.spec/shared/business/brand/assets` with the recorded hash checked against the source bytes, sharing the resolved item's url), and video `use_id` for the group record.
 - `url` values are site-root-relative planned destinations (`/media/photos/…`, `/media/videos/<use_id>-<hash8>/…`, `/media/brand/…`); with `offer_slug` bound they carry the `/offers/<slug>/` prefix.
 - `files[]` `url_path` is the same destination without the leading slash, for `public/`-relative checks.
 - Brand-lane rasters encode at map time (brand-raster-webp): a single-frame PNG, JPEG or TIFF whose basename is not a chrome/SEO name (`logo*`, `favicon*`, `og*`) and is not the design-system-declared logo plans `media/brand/<stem>.webp` encoded with the photo recipe's WebP settings (`quality: 80, alphaQuality: 100`) at source pixel dimensions. Its `files[].hash` is the encoded derivative's sha256 and `entries[].source_hash` stays the source's. Chrome/SEO names, the declared logo, SVG and other non-raster files, and animated or multipage rasters keep their original bytes and extension. Two sources planning the same `.webp` destination fail `SITE_MEDIA_NAME_COLLISION` naming both.

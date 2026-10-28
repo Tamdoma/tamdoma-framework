@@ -454,11 +454,61 @@ const collect = async (input: PublisherInput, mediaRoot: string): Promise<{ item
   if (poolMap !== null) {
     for (const entry of poolMap.entries) poolBySource.set(entry.source_path, entry);
   }
+  const reviewedBrandPaths: ReadonlySet<string> = new Set(
+    assignments.filter((assigned) => assigned.pool_revision === 'reviewed'
+      && !bundleByPath.has(containedIdentity(assigned.source_identity)))
+      .map((assigned) => assigned.source_identity.replace(/^\/+/, '')),
+  );
+  const brandByPath = new Map<string, PlannedItem>();
+  const brandDir = path.join(specRoot, BRAND_ASSETS_REL);
+  for (const rel of walkRel(brandDir, specRoot)) {
+    // Brand lane carries declared chrome/SEO assets only (B-F3): chrome/SEO
+    // basenames plus any file the design-system deliverable declares by path
+    // (B-F7 — declared names are arbitrary). A full directory mirror would
+    // ship assets no page or chrome declares.
+    // brand-raster-webp: encodable rasters join even without a chrome name
+    // or declaration so client textures publish as WebP; the encode
+    // predicate still keeps chrome/declared/animated/multipage originals.
+    const ext = path.posix.extname(rel);
+    if (!CHROME_SEO_NAME.test(path.posix.basename(rel)) && !declaredBrand.has(rel)
+      && !BRAND_ENCODE_EXTS.has(ext.slice(1).toLowerCase()) && !reviewedBrandPaths.has(rel)) continue;
+    const bytes = fs.readFileSync(path.join(specRoot, rel));
+    const hash = sha256Hex(bytes);
+    const encoded = await encodeBrandRaster(rel, path.posix.basename(rel), ext.slice(1).toLowerCase(), bytes, declaredBrand);
+    const item: PlannedItem = {
+      identity: rel,
+      hash: encoded === null ? hash : sha256Hex(encoded),
+      sourceHash: hash,
+      ext: encoded === null ? ext : '.webp',
+      rawUrlPath: encoded === null
+        ? mediaRoot + 'brand/' + path.posix.basename(rel)
+        : mediaRoot + 'brand/' + path.posix.basename(rel, ext) + '.webp',
+      source: 'brand',
+      kind: 'brand',
+      revision: 'reviewed',
+      bytes: encoded ?? bytes,
+    };
+    push(item);
+    brandByPath.set(rel, item);
+  }
   for (const assigned of assignments) {
     const identity = assigned.source_identity;
     if (assigned.pool_revision === 'reviewed') {
       const file = bundleByPath.get(containedIdentity(identity));
       if (file === undefined) {
+        // reviewed-brand-publish: a reviewed fill outside the bundle resolves
+        // through the brand lane by its exact path under
+        // .spec/shared/business/brand/assets, the recorded hash checked
+        // against the source bytes; the verbatim identity aliases the same
+        // planned item and url. No basename or hash joining.
+        const brand = brandByPath.get(identity.replace(/^\/+/, ''));
+        if (brand !== undefined) {
+          if (assigned.derivative_hash !== brand.sourceHash) {
+            throw derivativeMissing(identity, 'recorded hash ' + assigned.derivative_hash + ' but brand source hashes ' + brand.sourceHash);
+          }
+          push({ ...brand, identity: assigned.source_identity });
+          continue;
+        }
         throw derivativeMissing(identity, 'reviewed assignment is not in the reviewed bundle (or no --bundle-root was given)');
       }
       if (file.derivative_hash !== assigned.derivative_hash) {
@@ -503,35 +553,6 @@ const collect = async (input: PublisherInput, mediaRoot: string): Promise<{ item
     });
   }
 
-  const brandDir = path.join(specRoot, BRAND_ASSETS_REL);
-  for (const rel of walkRel(brandDir, specRoot)) {
-    // Brand lane carries declared chrome/SEO assets only (B-F3): chrome/SEO
-    // basenames plus any file the design-system deliverable declares by path
-    // (B-F7 — declared names are arbitrary). A full directory mirror would
-    // ship assets no page or chrome declares.
-    // brand-raster-webp: encodable rasters join even without a chrome name
-    // or declaration so client textures publish as WebP; the encode
-    // predicate still keeps chrome/declared/animated/multipage originals.
-    const ext = path.posix.extname(rel);
-    if (!CHROME_SEO_NAME.test(path.posix.basename(rel)) && !declaredBrand.has(rel)
-      && !BRAND_ENCODE_EXTS.has(ext.slice(1).toLowerCase())) continue;
-    const bytes = fs.readFileSync(path.join(specRoot, rel));
-    const hash = sha256Hex(bytes);
-    const encoded = await encodeBrandRaster(rel, path.posix.basename(rel), ext.slice(1).toLowerCase(), bytes, declaredBrand);
-    push({
-      identity: rel,
-      hash: encoded === null ? hash : sha256Hex(encoded),
-      sourceHash: hash,
-      ext: encoded === null ? ext : '.webp',
-      rawUrlPath: encoded === null
-        ? mediaRoot + 'brand/' + path.posix.basename(rel)
-        : mediaRoot + 'brand/' + path.posix.basename(rel, ext) + '.webp',
-      source: 'brand',
-      kind: 'brand',
-      revision: 'reviewed',
-      bytes: encoded ?? bytes,
-    });
-  }
   return { items, groups, warnings };
 };
 
