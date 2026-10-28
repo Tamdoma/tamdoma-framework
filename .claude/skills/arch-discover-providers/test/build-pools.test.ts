@@ -5,6 +5,10 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { main } from "../scripts/build-pools";
 import { writeAllEligible } from "./fit-helpers";
+import { configHash } from "../../arch-plan-satellite-network/scripts/dilutor-contract";
+import { requiredPoolCounts, type GenerateInput } from "../../arch-differentiate-satellite-anatomy/scripts/generate-sitemap";
+import { assignPersonaCell, type BlacklistCell, type PersonaCell } from "../../arch-define-entity/scripts/generate-persona";
+import { geoKey, siteGeography, siteRegion, type PoolPaths } from "../../../workspaces/seo/satellite-network/lib/pool-paths";
 
 const FIXTURES = join(import.meta.dir, "fixtures");
 
@@ -117,6 +121,123 @@ function treeHash(root: string): string {
     hash.update(readFileSync(join(root, rel)));
   }
   return hash.digest("hex");
+}
+
+// Mirror of build-pools' planSites bogus paths: the persona cell and the
+// counted needs stay identical to what the script itself computes.
+const TEST_BOGUS_POOL_PATHS: PoolPaths = {
+  name_pool_dir: '/nonexistent/name-pools',
+  slug_pool_dir: '/nonexistent/slug-pools',
+  name_topics: { kind: 'network', name_topics_path: '/nonexistent/name-topics.json' },
+  qa_questions_path: '/nonexistent/qa-questions.json',
+  qa_topics_path: '/nonexistent/qa-topics.json',
+  neighborhoods_path: '/nonexistent/neighborhoods.json',
+  qa_geo_scopes_path: '/nonexistent/qa-geo-scopes.json',
+  page_records_path: '/nonexistent/page-records.json'
+};
+
+interface PlanQaNeed {
+  questions: number;
+  topics: number;
+  scopes: Map<string, number>;
+}
+
+// Per-site QA needs exactly as expectedFiles computes them: persona cells in
+// config order under the live config hash, then requiredPoolCounts.
+function planQaNeeds(config: ConfigFile): Map<string, PlanQaNeed> {
+  const seedHash = configHash(config);
+  const blacklist: BlacklistCell[] = [];
+  const out = new Map<string, PlanQaNeed>();
+  for (const site of config.sites) {
+    const geo = siteGeography(config, site);
+    const seed = `${seedHash}|${site.site_id}`;
+    const cell: PersonaCell = assignPersonaCell({
+      niche: config.client.industry,
+      geography: `${site.target_city}, ${siteRegion(site, config.geography.region)}`,
+      site_type: site.site_type as never,
+      seed,
+      archetype_blacklist: blacklist,
+      identity_blacklist: [],
+      pool_paths: TEST_BOGUS_POOL_PATHS
+    });
+    blacklist.push({ brand_archetype: cell.brand_archetype, temperament: cell.temperament });
+    const input: GenerateInput = {
+      site_type: site.site_type as never,
+      niche: config.client.industry,
+      geography: geo,
+      seed,
+      persona_path: '/nonexistent/persona.json',
+      providers_path: '/nonexistent/providers.json',
+      pool_paths: TEST_BOGUS_POOL_PATHS
+    };
+    const need: PlanQaNeed = { questions: 0, topics: 0, scopes: new Map() };
+    for (const entry of requiredPoolCounts(input, cell)) {
+      if (entry.pool === 'qa_questions') need.questions = entry.count;
+      else if (entry.pool === 'qa_topics') need.topics = entry.count;
+      else if (entry.pool === 'qa_geo_scopes') need.scopes.set(geoKey(geo), entry.count);
+    }
+    out.set(site.site_id, need);
+  }
+  return out;
+}
+
+function letters(index: number): string {
+  let out = '';
+  let value = index;
+  do {
+    out = String.fromCharCode(97 + (value % 26)) + out;
+    value = Math.floor(value / 26) - 1;
+  } while (value >= 0);
+  return out;
+}
+
+function sourced(value: string): SourcedString {
+  return { value, source_url: 'https://pools.example.com/obs', observed_at: '2026-09-26' };
+}
+
+// Sizes QA observations to the summed network need the way the frozen pools
+// must serve it: sites share the question and topic files without
+// replacement, every topic group holds enough questions for the largest
+// single-site draw, and each geo file carries the summed scope count of its
+// sites. Non-QA observations pass through unchanged.
+function padQaObs(doc: ObsFile, config: ConfigFile): void {
+  const needs = planQaNeeds(config);
+  const qaSites = [...needs.values()].filter((need) => need.topics > 0);
+  if (qaSites.length > 0) {
+    const groupSize = Math.max(...qaSites.map((need) => Math.ceil(need.questions / need.topics)));
+    const topicCount = qaSites.reduce((sum, need) => sum + need.topics, 0)
+      + Math.max(...qaSites.map((need) => need.topics));
+    const topics = Array.from({ length: topicCount }, (_v, index) => 'Pad Topic ' + letters(index));
+    doc.qa_topics = topics.map(sourced);
+    doc.qa_questions = topics.flatMap((topic, groupIndex) =>
+      Array.from({ length: groupSize }, (_v, itemIndex) => ({
+        question: 'Pad question ' + letters(groupIndex) + ' ' + letters(itemIndex) + '?',
+        slug: 'pad-q-' + letters(groupIndex) + '-' + letters(itemIndex),
+        group: topic,
+        source_url: 'https://pools.example.com/obs',
+        observed_at: '2026-09-26'
+      })));
+  }
+  const scopeNeed = new Map<string, number>();
+  const hoodNeed = new Map<string, number>();
+  for (const site of config.sites) {
+    const geo = siteGeography(config, site);
+    const key = geoKey(geo);
+    hoodNeed.set(key, 1);
+    scopeNeed.set(key, (scopeNeed.get(key) ?? 0) + (needs.get(site.site_id)?.scopes.get(key) ?? 0));
+  }
+  for (const [key, count] of scopeNeed) {
+    const have = doc.qa_geo_scopes.filter((entry) => entry.geo_key === key).length;
+    for (let index = have; index < count; index += 1) {
+      doc.qa_geo_scopes.push({ ...sourced('Pad Scope ' + key + ' ' + letters(index)), geo_key: key });
+    }
+  }
+  for (const [key, count] of hoodNeed) {
+    const have = doc.neighborhoods.filter((entry) => entry.geo_key === key).length;
+    for (let index = have; index < count; index += 1) {
+      doc.neighborhoods.push({ ...sourced('Pad Borough ' + key + ' ' + letters(index)), geo_key: key });
+    }
+  }
 }
 
 describe("valid build", () => {
@@ -549,6 +670,134 @@ describe("--check preflight (plan C9)", () => {
       expect(treeHash(outputDir(dir))).toBe(before);
     } finally {
       rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  async function buildOnceWith(dir: string, config: ConfigFile, mutateObs?: (doc: ObsFile) => void): Promise<void> {
+    const obs = validObs();
+    obs.network_id = config.network_id;
+    if (mutateObs !== undefined) mutateObs(obs);
+    const result = await runBuild(obs, config, dir);
+    if (result.code !== 0) throw new Error("setup build failed: " + result.stderr);
+    await writeAllEligible(join(dir, "config.json"), outputDir(dir), join(dir, "ledger.json"), "2026-09-26T00:00:00.000Z");
+  }
+
+  // qa-disjoint-draws criterion 3: a shared QA pool sizes to the summed
+  // network need, so a file big enough for any single site but smaller than
+  // the sum halts the preflight naming the pool, the need and the have.
+  test("a QA pool big enough for one site but below the network need halts --check naming pool, size and need", async () => {
+    const dir = tempDir();
+    try {
+      const config: ConfigFile = {
+        network_id: 'qa-summed-need-2026',
+        client: { industry: 'plumbing' },
+        geography: { city: 'Tucson', region: 'AZ', country: 'US' },
+        sites: [
+          { site_id: "site-1", site_type: "local_qa", target_city: "Phoenix" },
+          { site_id: "site-2", site_type: "local_qa", target_city: "Tucson" }
+        ]
+      };
+      const needs = planQaNeeds(config);
+      const singleNeeds = [needs.get("site-1")!.questions, needs.get("site-2")!.questions];
+      const summed = singleNeeds[0] + singleNeeds[1];
+      const have = Math.max(...singleNeeds);
+      expect(have).toBeGreaterThanOrEqual(singleNeeds[0]);
+      expect(have).toBeGreaterThanOrEqual(singleNeeds[1]);
+      expect(have).toBeLessThan(summed);
+      await buildOnceWith(dir, config, (doc) => padQaObs(doc, config));
+
+      const questionsPath = join(outputDir(dir), "pools", "qa-questions.json");
+      const questions = readJson<{ questions: unknown[] }>(questionsPath);
+      questions.questions = questions.questions.slice(0, have);
+      writeFileSync(questionsPath, JSON.stringify(questions, null, 2) + "\n");
+      const before = treeHash(outputDir(dir));
+      const result = await check(dir);
+      expect(result.code).toBe(1);
+      expect(result.stderr).toContain("HALT: FROZEN_POOLS_INVALID:");
+      expect(result.stderr).toContain(`qa-questions.json: size ${have} below need ${summed}`);
+      expect(treeHash(outputDir(dir))).toBe(before);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  // qa-disjoint-draws criterion 4: totals pass every file gate but the topic
+  // groups left after the first site draws cannot cover the second site's
+  // questions, so the draw preview halts naming the site and its need/have.
+  test("sufficient totals with thin topic groups halt --check naming site, need and have", async () => {
+    const dir = tempDir();
+    try {
+      // Find a city whose needs let the first site draw while every group
+      // left over for the second is too thin: g must cover site-1's ratio and
+      // the summed gate, but t2 * g must stay below q2.
+      let config: ConfigFile | null = null;
+      let n1: PlanQaNeed | null = null;
+      let n2: PlanQaNeed | null = null;
+      let groupSize = 0;
+      const cities = ["Boise", "Reno", "Tempe", "Mesa", "Flagstaff", "Chandler", "Scottsdale", "Gilbert", "Glendale", "Peoria", "Surprise", "Yuma", "Salem", "Eugene", "Bend", "Twin Falls"];
+      for (const city of cities) {
+        const candidate: ConfigFile = {
+          network_id: 'qa-capacity-2026',
+          client: { industry: 'plumbing' },
+          geography: { city: 'Tucson', region: 'AZ', country: 'US' },
+          sites: [
+            { site_id: "site-1", site_type: "local_qa", target_city: "Phoenix" },
+            { site_id: "site-2", site_type: "local_qa", target_city: city }
+          ]
+        };
+        const needs = planQaNeeds(candidate);
+        const one = needs.get("site-1")!;
+        const two = needs.get("site-2")!;
+        const lower = Math.max(Math.ceil(one.questions / one.topics), Math.ceil((one.questions + two.questions) / (one.topics + two.topics)));
+        const upper = Math.floor((two.questions - 1) / two.topics);
+        if (lower <= upper) {
+          config = candidate;
+          n1 = one;
+          n2 = two;
+          groupSize = lower;
+          break;
+        }
+      }
+      expect(config, "no candidate city gives a first-feasible/second-thin split; extend the list").not.toBeNull();
+      await buildOnceWith(dir, config!, (doc) => padQaObs(doc, config!));
+
+      const topicCount = n1!.topics + n2!.topics;
+      const topics = Array.from({ length: topicCount }, (_v, index) => 'Thin Topic ' + letters(index));
+      writeFileSync(join(outputDir(dir), "pools", "qa-topics.json"), JSON.stringify({
+        _schema_version: "0.1.0",
+        niche: 'plumbing',
+        topics,
+        sources: ["https://pools.example.com/obs"]
+      }, null, 2) + "\n");
+      writeFileSync(join(outputDir(dir), "pools", "qa-questions.json"), JSON.stringify({
+        _schema_version: "2.0.0",
+        questions: topics.flatMap((topic, groupIndex) =>
+          Array.from({ length: groupSize }, (_v, itemIndex) => ({
+            question: 'Thin question ' + letters(groupIndex) + ' ' + letters(itemIndex) + '?',
+            slug: 'thin-q-' + letters(groupIndex) + '-' + letters(itemIndex),
+            group: topic
+          }))),
+        sources: ["https://pools.example.com/obs"]
+      }, null, 2) + "\n");
+
+      const result = await check(dir);
+      expect(result.code).toBe(1);
+      expect(result.stderr).toContain("HALT: POOL_DRAWS_FAILED:");
+      expect(result.stderr).toContain("site-2: QA_TOPIC_GROUP_CAPACITY");
+      expect(result.stderr).toContain(`need ${n2!.questions}`);
+      expect(result.stderr).toContain(`have ${n2!.topics * groupSize}`);
+      expect(result.stderr).not.toContain("site-1: QA_TOPIC_GROUP_CAPACITY");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  // qa-disjoint-draws criterion 5: the research instructions state the summed
+  // network need for the QA pools, the per-group capacity, and the remedy.
+  test("pool research instructions state the network need for the QA pools", () => {
+    const doc = readFileSync(join(import.meta.dir, "..", "subroutines", "discovery", "search-pools-citations.md"), "utf8");
+    for (const token of ["qa_questions", "qa_topics", "qa_geo_scopes", "local_qa", "POOL_COUNT_INSUFFICIENT", "POOL_DRAWS_FAILED"]) {
+      expect(doc, `search-pools-citations.md should name ${token}`).toContain(token);
     }
   });
 });

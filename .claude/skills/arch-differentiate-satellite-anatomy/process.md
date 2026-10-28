@@ -38,5 +38,6 @@ JSON Schema owns field shape, site_type, page_kind enums, depth maximum, url_pat
 | PROVIDER_SLUG_COLLISION | Two sliced provider names slugify to the same slug. |
 | PAGE_RECORD_POOL_TOO_SMALL | The record or QA pool is smaller than the drawn count; detail carries site_id, page_kind, pool_size, required. |
 | PAGE_RECORD_GROUP_CAPACITY | No record selection satisfies the site page-kind count; detail carries site_id, page_kind, need, have. |
+| QA_TOPIC_GROUP_CAPACITY | No topic combination in the remaining QA pool covers the question count; detail carries site_id, page_kind, need, have. |
 | SCHEMA_VALIDATION_FAILED | The generated sitemap violates the schema contract. |
 | JACCARD_THRESHOLD_UNAVAILABLE | Leaf 9 production threshold contract is unavailable. |

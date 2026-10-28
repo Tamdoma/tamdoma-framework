@@ -31,6 +31,7 @@ import {
 import {
   networkPoolPaths,
   effectiveSiteGeography,
+  slugify,
   type PoolPaths,
   type SiteGeography
 } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
@@ -179,6 +180,7 @@ interface PeerDrawState {
   contactPairKeys: string[];
   recordIds: string[];
   recordDraws: RecordDraw[];
+  qaIdentities: { questionSlugs: string[]; topicSlugs: string[]; geoScopeSlugs: string[] };
 }
 
 // A peer contributes its recorded cell, contact pair and record ids; a
@@ -208,7 +210,21 @@ function peerDrawState(artifactRoot: string, siteId: string, missing: string[]):
     recordIds: sitemap.pages.map((page) => page.record_id).filter((id): id is string => id !== undefined),
     recordDraws: sitemap.pages
       .filter((page) => page.record_id !== undefined)
-      .map((page) => ({ record_id: page.record_id as string, page_kind: page.page_kind, group: page.group ?? '', slug: page.slug }))
+      .map((page) => ({ record_id: page.record_id as string, page_kind: page.page_kind, group: page.group ?? '', slug: page.slug })),
+    qaIdentities: sitemap.site_type === 'local_qa'
+      ? {
+          questionSlugs: sitemap.pages.filter((page) => page.page_kind === 'question_detail').map((page) => page.slug),
+          topicSlugs: sitemap.pages
+            .filter((page) => page.page_kind === 'topic_cluster')
+            .map((page) => page.topic_slug)
+            .filter((slug): slug is string => slug !== undefined),
+          geoScopeSlugs: sitemap.pages
+            .filter((page) => page.page_kind === 'geo_cluster')
+            .map((page) => page.geo_scope)
+            .filter((scope): scope is string => scope !== undefined)
+            .map(slugify)
+        }
+      : { questionSlugs: [], topicSlugs: [], geoScopeSlugs: [] }
   };
 }
 
@@ -631,6 +647,14 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
   for (const peer of peers.values()) {
     for (const id of peer.recordIds) excludedRecordIds.add(id);
   }
+  const excludedQaQuestionSlugs = new Set<string>();
+  const excludedQaTopicSlugs = new Set<string>();
+  const excludedQaGeoScopeSlugs = new Set<string>();
+  for (const peer of peers.values()) {
+    for (const slug of peer.qaIdentities.questionSlugs) excludedQaQuestionSlugs.add(slug);
+    for (const slug of peer.qaIdentities.topicSlugs) excludedQaTopicSlugs.add(slug);
+    for (const slug of peer.qaIdentities.geoScopeSlugs) excludedQaGeoScopeSlugs.add(slug);
+  }
 
   let blocked = run_failures.length > 0;
   for (const [index, configSite] of config.sites.entries()) {
@@ -759,6 +783,11 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
         providers_path: join(artifact_root, '00-network', 'providers.json'),
         pool_paths: previewPoolPaths(artifact_root, geo),
         excluded_record_ids: [...excludedRecordIds],
+        excluded_qa: {
+          question_slugs: [...excludedQaQuestionSlugs],
+          topic_slugs: [...excludedQaTopicSlugs],
+          geo_scope_slugs: [...excludedQaGeoScopeSlugs]
+        },
         contact_slug: contactSlug,
         contact_pair: contactPair
       });
@@ -780,6 +809,13 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
     }
     for (const page of drawnSitemap.pages) {
       if (page.record_id !== undefined) excludedRecordIds.add(page.record_id);
+    }
+    if (site.site_type === 'local_qa') {
+      for (const page of drawnSitemap.pages) {
+        if (page.page_kind === 'question_detail') excludedQaQuestionSlugs.add(page.slug);
+        if (page.page_kind === 'topic_cluster' && page.topic_slug !== undefined) excludedQaTopicSlugs.add(page.topic_slug);
+        if (page.page_kind === 'geo_cluster' && page.geo_scope !== undefined) excludedQaGeoScopeSlugs.add(slugify(page.geo_scope));
+      }
     }
 
     // Emitted pages: resolution simulates on the in-memory ledger clone.

@@ -6,7 +6,7 @@ import { sha256, stableJsonForHash } from '../../../hooks/infrastructure/hash-ca
 import { networkArtifactRoot, networkControlRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 import { updateNetworkLedger, type NetworkLedger } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import type { SatelliteNetworkConfig, SiteDomainConfig } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
-import { networkPoolPaths, geoKey } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
+import { networkPoolPaths, geoKey, slugify } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
 import type { SiteGeography } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
 import type { PageRecord } from '../../../workspaces/seo/satellite-network/lib/page-records';
 import type { PageKind } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
@@ -149,19 +149,27 @@ function probePersonas(config: FullConfig): Map<string, { persona_id: string; br
   return refs;
 }
 
+function letters(index: number): string {
+  let out = '';
+  let value = index;
+  do {
+    out = String.fromCharCode(97 + (value % 26)) + out;
+    value = Math.floor(value / 26) - 1;
+  } while (value >= 0);
+  return out;
+}
+
 function writeSizedPools(config: FullConfig): void {
   const hash = sha256(stableJsonForHash(config as never));
   const refs = probePersonas(config);
   const slugNeeds = new Map<string, number>();
   const neighborhoodsNeed = new Map<string, number>();
-  let qaQuestionNeed = 0;
-  let qaTopicNeed = 0;
-  const geoScopeNeed = new Map<string, number>();
+  const qaSiteNeeds: Array<{ questions: number; topics: number }> = [];
+  const geoScopeNeed = new Map<string, number[]>();
   // page-record needs keep per-site section/child counts: sites share the file
   // and draw disjoint records, so the pool is sized to the summed sections and
   // to children per group at the ratio minimums (never below).
   const pageRecordNeeds: Array<{ section: PageKind; child: PageKind; sectionNeed: number; childNeed: number }> = [];
-  let localQaSites = 0;
   for (const site of config.sites as TestSite[]) {
     const geo = geography(config, site);
     const input: GenerateInput = {
@@ -174,6 +182,8 @@ function writeSizedPools(config: FullConfig): void {
       pool_paths: { ...networkPoolPaths(artifactRoot, geo), name_pool_dir: namePoolDir }
     };
     const needs = requiredPoolCounts(input, refs.get(site.site_id)! as never);
+    let siteQaQuestions = 0;
+    let siteQaTopics = 0;
     for (const need of needs) {
       if (need.pool === 'slug') {
         const key = need.page_kind + '/' + need.route_key;
@@ -181,17 +191,14 @@ function writeSizedPools(config: FullConfig): void {
       } else if (need.pool === 'neighborhoods') {
         neighborhoodsNeed.set(geoKey(geo), Math.max(neighborhoodsNeed.get(geoKey(geo)) ?? 0, need.count));
       } else if (need.pool === 'qa_questions') {
-        qaQuestionNeed = Math.max(qaQuestionNeed, need.count);
+        siteQaQuestions = need.count;
       } else if (need.pool === 'qa_topics') {
-        localQaSites += 1;
-        if (qaTopicNeed !== 0 && qaTopicNeed !== need.count) {
-          throw new Error('fixture: two local_qa sites draw different topic counts; tweak a domain name to reseed');
-        }
-        qaTopicNeed = need.count;
+        siteQaTopics = need.count;
       } else if (need.pool === 'qa_geo_scopes') {
-        geoScopeNeed.set(geoKey(geo), Math.max(geoScopeNeed.get(geoKey(geo)) ?? 0, need.count));
+        geoScopeNeed.set(geoKey(geo), [...(geoScopeNeed.get(geoKey(geo)) ?? []), need.count]);
       }
     }
+    if (siteQaTopics > 0) qaSiteNeeds.push({ questions: siteQaQuestions, topics: siteQaTopics });
     const recordCount = (kind: PageKind): number =>
       needs.find((need) => need.pool === 'page_records' && need.page_kind === kind)?.count ?? 0;
     for (const pair of [
@@ -212,17 +219,26 @@ function writeSizedPools(config: FullConfig): void {
   for (const [key, count] of neighborhoodsNeed) {
     writeJson(join(poolsDir, 'neighborhoods', key + '.json'), { neighborhoods: Array.from({ length: count + 2 }, (_v, i) => 'Fixture Borough ' + String(i)) });
   }
-  for (const [key, count] of geoScopeNeed) {
-    writeJson(join(poolsDir, 'qa-geo-scopes', key + '.json'), { scopes: Array.from({ length: count + 1 }, (_v, i) => 'Fixture Scope ' + String(i)) });
+  for (const [key, counts] of geoScopeNeed) {
+    const total = counts.reduce((sum, count) => sum + count, 0) + Math.max(...counts);
+    writeJson(join(poolsDir, 'qa-geo-scopes', key + '.json'), { scopes: Array.from({ length: total }, (_v, i) => 'Fixture Scope ' + key + ' ' + letters(i)) });
   }
-  if (qaTopicNeed > 0) {
-    const topics = Array.from({ length: qaTopicNeed }, (_v, i) => 'Fixture Topic ' + String.fromCharCode(65 + i));
+  // QA needs: sites draw disjoint question slugs, topic slugs and scope values,
+  // so shared pools size to the summed need. Every topic group holds enough
+  // questions for the largest per-site draw (a later site may pick any subset),
+  // and one max-width site's groups are kept spare for an update redraw.
+  if (qaSiteNeeds.length > 0) {
+    const groupSize = Math.max(...qaSiteNeeds.map((need) => Math.ceil(need.questions / need.topics)));
+    const topicCount = qaSiteNeeds.reduce((sum, need) => sum + need.topics, 0)
+      + Math.max(...qaSiteNeeds.map((need) => need.topics));
+    const topics = Array.from({ length: topicCount }, (_v, index) => 'Fixture Topic ' + letters(index));
+    const questions = topics.flatMap((topic, groupIndex) =>
+      Array.from({ length: groupSize }, (_v, itemIndex) => ({
+        slug: 'fixture-q-' + letters(groupIndex) + '-' + letters(itemIndex),
+        question: 'Fixture question ' + letters(groupIndex) + ' ' + letters(itemIndex) + '?',
+        group: topic
+      })));
     writeJson(join(poolsDir, 'qa-topics.json'), { topics });
-    const questions = Array.from({ length: qaQuestionNeed }, (_v, i) => ({
-      slug: 'fixture-question-' + String(i),
-      question: 'Fixture question ' + String(i) + '?',
-      group: topics[i % topics.length]
-    }));
     writeJson(join(poolsDir, 'qa-questions.json'), { questions });
   }
   const pageRecords = buildFixturePageRecords(pageRecordNeeds);
@@ -552,6 +568,54 @@ function assertNoTargetInSchema(siteId: string): void {
   expect(strings.some((s) => s.includes('/locations/')), siteId + ' schema carries a location target string').toBe(false);
 }
 
+interface QaSiteNeeds {
+  questions: number;
+  topics: number;
+  scopes: number;
+}
+
+// The QA need of one site exactly as the planner computes it: config hash,
+// persona probe and requiredPoolCounts with the file-pinned name pool dir.
+function qaNeeds(labeled: FullConfig, site: TestSite): QaSiteNeeds {
+  const refs = probePersonas(labeled);
+  const hash = sha256(stableJsonForHash(labeled as never));
+  const geo = geography(labeled, site);
+  const input: GenerateInput = {
+    site_type: site.site_type as never,
+    niche: labeled.client.industry,
+    geography: geo,
+    seed: siteSeed(hash, site.site_id),
+    persona: refs.get(site.site_id)! as never,
+    providers_path: join(artifactRoot, '00-network', 'providers.json'),
+    pool_paths: { ...networkPoolPaths(artifactRoot, geo), name_pool_dir: namePoolDir }
+  };
+  const needs = requiredPoolCounts(input, refs.get(site.site_id)! as never);
+  return {
+    questions: needs.find((need) => need.pool === 'qa_questions')?.count ?? 0,
+    topics: needs.find((need) => need.pool === 'qa_topics')?.count ?? 0,
+    scopes: needs.find((need) => need.pool === 'qa_geo_scopes')?.count ?? 0
+  };
+}
+
+interface QaIdentities {
+  questions: Set<string>;
+  topics: Set<string>;
+  scopes: Set<string>;
+}
+
+// The three QA identities a sitemap carries: question_detail by slug,
+// topic_cluster by topic_slug, geo_cluster by slugified geo_scope.
+function qaIdentities(siteId: string): QaIdentities {
+  const sitemap = JSON.parse(readFileSync(join(artifactRoot, siteId, '03-ia/sitemap.json'), 'utf8')) as {
+    pages: Array<{ slug: string; page_kind: string; topic_slug?: string; geo_scope?: string }>
+  };
+  return {
+    questions: new Set(sitemap.pages.filter((page) => page.page_kind === 'question_detail').map((page) => page.slug)),
+    topics: new Set(sitemap.pages.filter((page) => page.page_kind === 'topic_cluster').map((page) => page.topic_slug as string)),
+    scopes: new Set(sitemap.pages.filter((page) => page.page_kind === 'geo_cluster').map((page) => slugify(page.geo_scope as string)))
+  };
+}
+
 const localQaSites = [
   testSite('site-3', 'local_qa', 'Albuquerque'),
   testSite('site-2', 'info_or_blog', 'Evanston')
@@ -591,6 +655,120 @@ test('no expert fields leaves every question_detail author an Organization witho
     expect('jobTitle' in author, 'Organization authors carry no jobTitle key').toBe(false);
   }
 });
+
+// qa-disjoint-draws criterion 1+6: question slugs, topic slugs and slugified
+// geo-scope values drawn by one site are excluded from every later site's
+// draw, including against a read-only peer's recorded sitemap. The pool holds
+// exactly the summed draws, so a repeat on the base is guaranteed; sizing
+// slack for the update redraw comes from writeSizedPools' spare groups, and
+// the test rewrites the QA pools to the exact shape its assertions need.
+test('two local_qa sites draw disjoint QA identities against each other and a staged peer, reruns byte-identical', async () => {
+  const config = testConfig([
+    testSite('site-1', 'local_qa', 'Chicago'),
+    testSite('site-2', 'local_qa', 'Evanston'),
+    testSite('site-3', 'local_qa', 'Naperville')
+  ]);
+  const configPath = await setupNetwork(config);
+  const labeled = JSON.parse(readFileSync(configPath, 'utf8')) as FullConfig;
+  const n1 = qaNeeds(labeled, config.sites[0] as TestSite);
+  const n2 = qaNeeds(labeled, config.sites[1] as TestSite);
+  const n3 = qaNeeds(labeled, config.sites[2] as TestSite);
+  const groupSize = Math.max(n1.questions / n1.topics, n2.questions / n2.topics, n3.questions / n3.topics);
+  const topicCount = n1.topics + n2.topics + n3.topics;
+  const topics = Array.from({ length: topicCount }, (_v, index) => 'Disjoint Topic ' + letters(index));
+  writeJson(join(poolsDir, 'qa-topics.json'), { topics });
+  writeJson(join(poolsDir, 'qa-questions.json'), {
+    questions: topics.flatMap((topic, groupIndex) =>
+      Array.from({ length: Math.ceil(groupSize) }, (_v, itemIndex) => ({
+        slug: 'disjoint-q-' + letters(groupIndex) + '-' + letters(itemIndex),
+        question: 'Disjoint question ' + letters(groupIndex) + ' ' + letters(itemIndex) + '?',
+        group: topic
+      })))
+  });
+  await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+
+  const assertQaDisjoint = (): void => {
+    const ids = ['site-1', 'site-2', 'site-3'].map((siteId) => ({ siteId, ids: qaIdentities(siteId) }));
+    for (const kind of ['questions', 'topics', 'scopes'] as const) {
+      const union = new Set<string>();
+      for (const { siteId, ids: identity } of ids) {
+        for (const value of identity[kind]) {
+          expect(union.has(value), siteId + ' repeats a ' + kind + ' identity drawn earlier: ' + value).toBe(false);
+          union.add(value);
+        }
+      }
+    }
+  };
+  assertQaDisjoint();
+
+  // Criterion 6: a fresh rerun with the same inputs redraws byte-identically.
+  const freshBytes = artifactBytes();
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const freshRerun = artifactBytes();
+  expect(freshRerun.size === freshBytes.size, 'a rerun should write the same file set').toBe(true);
+  for (const [path, bytes] of freshBytes) {
+    expect(freshRerun.get(path)?.equals(bytes) === true, path + ' should be byte-identical across reruns').toBe(true);
+  }
+
+  // Peer leg: site-3 becomes a read-only peer holding site-1's first draw,
+  // and a cycle reopens site-1 plus site-2. The peer's QA identities are
+  // reserved before either affected site draws.
+  const site3SitemapPath = join(artifactRoot, 'site-3', '03-ia/sitemap.json');
+  writeFileSync(site3SitemapPath, readFileSync(join(artifactRoot, 'site-1', '03-ia/sitemap.json')));
+  const peerSitemapBytes = readFileSync(site3SitemapPath);
+  await pushCycle('cycle-1', [
+    { site_id: 'site-1', state: 'open', ideas: [] },
+    { site_id: 'site-2', state: 'open', ideas: [] }
+  ]);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  expect(readFileSync(site3SitemapPath).equals(peerSitemapBytes), 'the unaffected peer keeps its sitemap byte-identical').toBe(true);
+  assertQaDisjoint();
+
+  // Criterion 6 under an open cycle: the update rerun stays byte-identical.
+  const updateBytes = artifactBytes();
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  const updateRerun = artifactBytes();
+  expect(updateRerun.size === updateBytes.size, 'an update rerun should write the same file set').toBe(true);
+  for (const [path, bytes] of updateBytes) {
+    expect(updateRerun.get(path)?.equals(bytes) === true, path + ' should be byte-identical across update reruns').toBe(true);
+  }
+}, { timeout: 300000 });
+
+// qa-disjoint-draws criterion 2: one geo-scope value present in two different
+// geography pool files is drawn by at most one site. Chicago's file holds the
+// shared value plus exactly c1 entries, so site-1 must draw it; Evanston's
+// file holds it plus c2 unique fillers, so after exclusion Evanston draws
+// every filler and the shared value can land on at most one sitemap. File
+// names follow geoKey: <city slug>-<lowercase region>.
+test('a geo-scope value in two geography files is drawn by at most one site', async () => {
+  const config = testConfig([
+    testSite('site-1', 'local_qa', 'Chicago'),
+    testSite('site-2', 'local_qa', 'Evanston')
+  ]);
+  const configPath = await setupNetwork(config);
+  const labeled = JSON.parse(readFileSync(configPath, 'utf8')) as FullConfig;
+  const n1 = qaNeeds(labeled, config.sites[0] as TestSite);
+  const n2 = qaNeeds(labeled, config.sites[1] as TestSite);
+  const shared = 'Fixture Shared County';
+  writeJson(join(poolsDir, 'qa-geo-scopes', 'chicago-illinois.json'), {
+    scopes: [shared, ...Array.from({ length: Math.max(0, n1.scopes - 1) }, (_v, i) => 'Chicago Fixture Reach ' + letters(i))]
+  });
+  const evanstonFillers = Array.from({ length: n2.scopes }, (_v, i) => 'Evanston Fixture Reach ' + letters(i));
+  writeJson(join(poolsDir, 'qa-geo-scopes', 'evanston-illinois.json'), { scopes: [shared, ...evanstonFillers] });
+  await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+
+  const ids1 = qaIdentities('site-1');
+  const ids2 = qaIdentities('site-2');
+  const sharedSlug = slugify(shared);
+  expect(ids1.scopes.has(sharedSlug), 'site-1 draws the shared scope; it holds the file sized to its need').toBe(true);
+  expect(ids2.scopes.has(sharedSlug), 'site-2 must not redraw the shared scope').toBe(false);
+  const evanstonScopes = new Set(evanstonFillers.map((value) => slugify(value)));
+  for (const slug of evanstonScopes) {
+    expect(ids2.scopes.has(slug), 'site-2 draws every filler once the shared value is excluded: ' + slug).toBe(true);
+  }
+}, { timeout: 300000 });
 
 // site-client-target leaf: an optional per-site client_target_url on the
 // primary_site origin routes that site's link plan; identity stays on
