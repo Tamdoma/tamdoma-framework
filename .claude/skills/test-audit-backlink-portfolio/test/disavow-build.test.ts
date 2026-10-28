@@ -15,7 +15,7 @@
  * 10 (rule data in rules-adopted.yaml drives output).
  */
 import { describe, expect, test } from "bun:test";
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, cpSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync, cpSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -652,6 +652,196 @@ test("F6: cumulative entries preserve the first prior spelling per normalized id
   } finally {
     rmSync(resolve(run.runRoot, "../../../.."), { recursive: true });
   }
+});
+
+/** spam-list-markdown: spam-signal kits under an alternate directory. */
+const KIT_LF = join(
+  repoRoot,
+  ".claude",
+  "skills",
+  "test-audit-backlink-portfolio",
+  "kit",
+  "spam-signals",
+);
+
+const crlfDir = (sourceDir: string): string => {
+  const dest = mkdtempSync(join(tmpdir(), "spam-signals-crlf-"));
+  for (const name of readdirSync(sourceDir)) {
+    if (!name.endsWith(".md")) continue;
+    const text = readFileSync(join(sourceDir, name), "utf8").replace(/\r\n/g, "\n").replace(/\n/g, "\r\n");
+    writeFileSync(join(dest, name), text, "utf8");
+  }
+  return dest;
+};
+
+const OUTPUT_FILES = [
+  "disavow.txt",
+  "disavow-tld-aggressive.txt",
+  "disavow-cumulative.txt",
+  "raw/toxic-links.csv",
+  "raw/toxic-links-summary.json",
+  "manifest.json",
+];
+
+const buildWithKit = (kitDir?: string): { root: string; runRoot: string; result: Spawned } => {
+  const run = writeRun(
+    [{ host: "spam-vendor.test", anchor: "casino backlinks telegram" }],
+    { grades: { "spam-vendor.test": "high" } },
+  );
+  const root = resolve(run.runRoot, "../../..");
+  const args = kitDir === undefined ? [] : ["--spam-signals-path", kitDir];
+  return { root, runRoot: run.runRoot, result: runBuilder(run.manifestPath, args) };
+};
+
+const KIT_FRONT = `---
+source_type: spam_signal
+citation_key: spam-signal-test-family
+citation_string: "fixture"
+signal_family: test
+provenance:
+  - fixture
+---
+
+`;
+
+const kitFile = (listFence: string, opts: { pre?: string; post?: string } = {}): string =>
+  `${KIT_FRONT}# Test Family\n\n${opts.pre ?? ""}## Detection list\n${listFence}## Provenance\n\n- fixture\n${opts.post ?? ""}`;
+
+describe("spam-signal detection list (spam-list-markdown)", () => {
+  test("CRLF spam-signal kits produce byte-identical classification and disavow output to LF", () => {
+    const crlf = crlfDir(KIT_LF);
+    const run = buildWithKit(crlf);
+    try {
+      expect(`${run.result.status}: ${run.result.stderr.trim()}`).toBe("0: ");
+      const toxic = read(run.runRoot, "raw/toxic-links.csv");
+      expect(toxic).toContain("spam-signal:");
+      expect(uploadLines(read(run.runRoot, "disavow.txt"))).toEqual(["domain:spam-vendor.test"]);
+      const crlfOutputs = OUTPUT_FILES.map((rel) => read(run.runRoot, rel));
+      const lf = buildWithKit();
+      try {
+        expect(`${lf.result.status}: ${lf.result.stderr.trim()}`).toBe("0: ");
+        const lfOutputs = OUTPUT_FILES.map((rel) => read(lf.runRoot, rel));
+        expect({ file: "outputs", equal: JSON.stringify(crlfOutputs) === JSON.stringify(lfOutputs) }).toEqual({
+          file: "outputs",
+          equal: true,
+        });
+      } finally {
+        rmSync(lf.root, { recursive: true, force: true });
+      }
+    } finally {
+      rmSync(run.root, { recursive: true, force: true });
+      rmSync(crlf, { recursive: true, force: true });
+    }
+  });
+
+  test.skipIf(process.env.SPAM_CRLF_COPY === "1")(
+    "the four backlink checks pass on an isolated copy whose spam-signal kits are CRLF",
+    () => {
+      const copy = mkdtempSync(join(tmpdir(), "spam-list-crlf-tree-"));
+      cpSync(join(repoRoot, ".claude"), join(copy, ".claude"), { recursive: true });
+      cpSync(join(repoRoot, "package.json"), join(copy, "package.json"));
+      symlinkSync(join(repoRoot, "node_modules"), join(copy, "node_modules"));
+      const kitDir = join(copy, ".claude", "skills", "test-audit-backlink-portfolio", "kit", "spam-signals");
+      for (const name of readdirSync(kitDir)) {
+        if (!name.endsWith(".md")) continue;
+        const path = join(kitDir, name);
+        writeFileSync(path, readFileSync(path, "utf8").replace(/\r\n/g, "\n").replace(/\n/g, "\r\n"), "utf8");
+      }
+      const commands: Array<{ name: string; argv: string[] }> = [
+        {
+          name: "test:backlink-toxicity-spam-kits",
+          argv: [
+            "python3",
+            ".claude/skills/test-audit-backlink-portfolio/scripts/verify-toxicity-and-spam-signals-kits.py",
+          ],
+        },
+        {
+          name: "test:backlink-disavow-build",
+          argv: ["bun", "test", "--isolate", "./.claude/skills/test-audit-backlink-portfolio/test/disavow-build.test.ts"],
+        },
+        {
+          name: "test:backlink-disavow-tail-build",
+          argv: [
+            "python3",
+            ".claude/skills/test-audit-backlink-portfolio/scripts/verify-disavow-tail-build-fixtures.py",
+          ],
+        },
+        {
+          name: "test:backlink-audit-spine",
+          argv: ["bun", "test", "--isolate", "./.claude/hooks/tests/backlink-audit-spine.test.ts"],
+        },
+      ];
+      try {
+        for (const { name, argv } of commands) {
+          const result = Bun.spawnSync(argv, {
+            cwd: copy,
+            env: { ...process.env, SPAM_CRLF_COPY: "1" },
+            stdout: "pipe",
+            stderr: "pipe",
+          });
+          const tail = `${result.stdout.toString()}\n${result.stderr.toString()}`.trimEnd().split("\n").slice(-8).join("\n");
+          expect({ name, exit: result.exitCode, tail: result.exitCode === 0 ? "" : tail }).toEqual({
+            name,
+            exit: 0,
+            tail: "",
+          });
+        }
+      } finally {
+        rmSync(copy, { recursive: true, force: true });
+      }
+    },
+    180_000,
+  );
+
+  test("a kit file whose Detection list has no text fence, or an empty one, refuses with kit_resolution_miss", () => {
+    const cases: Array<{ name: string; content: string }> = [
+      {
+        name: "no Detection list section",
+        content: `${KIT_FRONT}# Test Family\n\n## Examples\n\n\`\`\`text\nignored\n\`\`\`\n\n## Provenance\n\n- fixture\n`,
+      },
+      { name: "heading but no fence", content: kitFile("\nplain prose only, no fence\n\n") },
+      { name: "empty text fence", content: kitFile("\n\`\`\`text\n\`\`\`\n") },
+      { name: "whitespace-only text fence", content: kitFile("\n\`\`\`text\n   \n\`\`\`\n") },
+    ];
+    for (const { name, content } of cases) {
+      const kit = mkdtempSync(join(tmpdir(), "spam-kit-mutant-"));
+      writeFileSync(join(kit, "test-family.md"), content, "utf8");
+      const run = buildWithKit(kit);
+      expect({ name, status: run.result.status }).toEqual({ name, status: 2 });
+      expect(run.result.stderr).toContain("kit_resolution_miss");
+      expect(run.result.stderr).toContain("test-family.md");
+      rmSync(run.root, { recursive: true, force: true });
+      rmSync(kit, { recursive: true, force: true });
+    }
+  });
+
+  test("a text fence outside the Detection list section is never read as the list", () => {
+    const listFence = "\n\`\`\`text\nquux anchor phrase\n\`\`\`\n";
+    const strayFence = "## Examples\n\n\`\`\`text\nstray fence signal\n\`\`\`\n\n";
+    const seeds: Array<{ host: string; anchor: string }> = [
+      { host: "stray-host.test", anchor: "stray fence signal" },
+      { host: "list-host.test", anchor: "quux anchor phrase" },
+    ];
+    const grades = { "stray-host.test": "high", "list-host.test": "high" };
+    for (const where of ["before", "after"] as const) {
+      const kit = mkdtempSync(join(tmpdir(), "spam-kit-stray-"));
+      const content =
+        where === "before"
+          ? kitFile(listFence, { pre: strayFence })
+          : kitFile(listFence, { post: strayFence });
+      writeFileSync(join(kit, "test-family.md"), content, "utf8");
+      const run = writeRun(seeds, { grades });
+      const result = runBuilder(run.manifestPath, ["--spam-signals-path", kit]);
+      expect(`${where}: ${result.status}: ${result.stderr.trim()}`).toBe(`${where}: 0: `);
+      expect(read(run.runRoot, "raw/toxic-links.csv")).toContain("spam-signal:spam-signal-test-family");
+      expect({ where, lines: uploadLines(read(run.runRoot, "disavow.txt")) }).toEqual({
+        where,
+        lines: ["domain:list-host.test"],
+      });
+      rmSync(resolve(run.runRoot, "../../.."), { recursive: true, force: true });
+      rmSync(kit, { recursive: true, force: true });
+    }
+  });
 });
 
 test("F8: benign full-export hosts count in the TLD share denominator", () => {
