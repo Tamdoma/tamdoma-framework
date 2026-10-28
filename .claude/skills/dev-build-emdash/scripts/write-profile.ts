@@ -377,7 +377,7 @@ async function main(): Promise<void> {
 
   const jsonLdByRoute = jsonLdRouteMap(staticDir);
   const layout = kit("pattern-emdash-layout.astro")
-    .replace('"[JSON_LD_BY_ROUTE]"', jsonLdByRoute)
+    .replace('"[JSON_LD_BY_ROUTE]"', () => jsonLdByRoute)
     .replace('"[ANALYTICS_HEAD]"', jsStringLiteral(markup.head))
     .replace('"[ANALYTICS_BODY]"', jsStringLiteral(markup.body))
     .replace('"[ANALYTICS_BANNER]"', jsStringLiteral(markup.banner))
