@@ -123,6 +123,7 @@ export interface RenderSitesOptions {
 	renderer_upgrade?: { to_version: string; site_ids: string[] };
 	dev_source?: boolean; // run the source tree; no record/ledger/audit output
 	audit_evidence_dir?: string; // <dir>/<siteId>/{lighthouse,contrast,exiftool}.json recorded outputs
+	audit_evidence_except?: string[]; // site ids inside audit_evidence_dir that run their tools live instead
 	frozen_time_iso?: string;
 	network_dir?: string; // default <networkArtifactRoot>/09-network
 	report_path?: string; // default <networkArtifactRoot>/reports/<networkId>-render-sites.md
@@ -448,6 +449,7 @@ function evidencePaths(
 	siteId: string,
 ): Partial<AuditHandoff["inputs"]> {
 	if (options.audit_evidence_dir === undefined) return {};
+	if (options.audit_evidence_except?.includes(siteId)) return {};
 	const dir = path.join(options.audit_evidence_dir, siteId);
 	return {
 		lighthouse_recorded_output: path.join(dir, "lighthouse.json"),

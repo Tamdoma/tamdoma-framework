@@ -26,8 +26,10 @@ import { RENDERER_VERSION } from '../../../../skills/dev-render-satellite/script
 import {
   chainEvidenceInputs,
   evidenceKeyForSite,
+  installedChromium,
   installedLighthouseVersion,
-  type ChainEvidenceContext
+  type ChainEvidenceContext,
+  type ChainEvidenceManifest
 } from './chain-evidence';
 
 export const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..', '..');
@@ -872,7 +874,15 @@ export const withChainRunRoot = async <T>(ctx: RunCtx, fn: () => Promise<T>, aud
 // directory as audit_evidence_dir. A missing set, a version drift or any
 // changed input refuses before the audited render naming the capture
 // command; 'live' keeps the capture run's real-tool audited pass.
-export const chainRunBuild = async (ctx: RunCtx, audit: 'live' | 'recorded' = 'recorded'): Promise<void> =>
+// pass names which recorded dir (<pass>/<siteId>) the replay resolves.
+// liveSites narrows a 'live' run to a mixed capture: only those sites spawn
+// lighthouse/blepsis; the rest replay their pass dir like 'recorded'.
+export const chainRunBuild = async (
+  ctx: RunCtx,
+  audit: 'live' | 'recorded' = 'recorded',
+  pass: 'v1' | 'v2' = 'v1',
+  liveSites?: string[]
+): Promise<void> =>
   withChainRunRoot(ctx, async () => {
     const renderSites = await import(join(REPO, '.claude', 'skills', 'dev-render-satellite', 'scripts', 'render-sites.ts'));
     await renderSites.renderSites(CHAIN_NETWORK_ID, undefined, { dev_source: true });
@@ -885,8 +895,9 @@ export const chainRunBuild = async (ctx: RunCtx, audit: 'live' | 'recorded' = 'r
     const upgrade = { to_version: renderSites.RENDERER_VERSION, site_ids: recorded.site_ids ?? chainConfigSites(ctx) };
     writeJson(upgradePath, upgrade);
     const siteIds = chainConfigSites(ctx);
+    const mixed = liveSites !== undefined && liveSites.length > 0 && liveSites.length < siteIds.length;
     let auditEvidenceDir: string | undefined;
-    if (audit === 'recorded') {
+    if (audit === 'recorded' || mixed) {
       // tokens.yaml is stamped from the package by the package render
       // (site-package-render.ts); the bound build_input_hashes.tokens only
       // reaches its manifest value after that write, so the input rebind
@@ -898,19 +909,58 @@ export const chainRunBuild = async (ctx: RunCtx, audit: 'live' | 'recorded' = 'r
         writeFileSync(tokensPath, sitePackageToTokensYaml(parseSitePackage(readFileSync(join(pkgDir, 'manifest.json'), 'utf8'))));
         stampTokensFile(tokensPath);
       }
-      const state = await assertChainEvidence(ctx, siteIds);
+      // Mixed capture: live sites are being re-collected, so the rebind
+      // covers the replayed sites only; a pure 'recorded' run checks all.
+      const boundSites = mixed ? siteIds.filter((siteId) => !liveSites!.includes(siteId)) : siteIds;
+      const state = await assertChainEvidence(ctx, boundSites, pass);
       auditEvidenceDir = join(CHAIN_AUDIT_EVIDENCE, state);
       process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION = readJson<ChainEvidenceManifest>(CHAIN_AUDIT_MANIFEST).versions.lighthouse;
     }
     const summary = await renderSites.renderSites(CHAIN_NETWORK_ID, undefined, {
       renderer_upgrade: upgrade,
       frozen_time_iso: FROZEN,
-      audit_evidence_dir: auditEvidenceDir
+      audit_evidence_dir: auditEvidenceDir,
+      audit_evidence_except: mixed ? liveSites : undefined
     });
     if (summary.comparisonStatus !== 'pass') {
       throw new Error('CHAIN_BUILD_FAILED: network comparison ' + summary.comparisonStatus);
     }
   }, audit);
+
+// Render-independent input construction (chain-recording-upkeep plan D4):
+// builds the post-build input tree of one chain state without a render —
+// seed sites + the named packages + the stamped tokens the package render
+// writes + the re-pinned renderer-upgrade — so a capture can key every
+// state before it renders, and tests can recompute manifest keys. Returns
+// chainEvidenceInputs output keyed by site id.
+export const synthesizeChainInputs = async (
+  pkgBySiteId: Record<string, string>,
+  runRoot: string
+): Promise<Record<string, Record<string, string>>> => {
+  const artifactRoot = join(runRoot, 'seo/satellite-network', CHAIN_NETWORK_ID);
+  const controlRoot = join(runRoot, '.spec', 'workspaces', 'seo', 'satellite-network', CHAIN_NETWORK_ID);
+  copyTree(join(CHAIN_SEED, 'control'), controlRoot);
+  copyTree(join(CHAIN_SEED, '00-network'), join(artifactRoot, '00-network'));
+  copyTree(join(CHAIN_SEED, 'sites'), artifactRoot);
+  const siteIds = chainConfigSites({ runRoot, artifactRoot, controlRoot, report: [] });
+  for (const siteId of siteIds) {
+    const siteRoot = join(artifactRoot, siteId);
+    const pkgSrc = join(CHAIN_SITE_PACKAGES, pkgBySiteId[siteId] as string);
+    const pkgDst = join(siteRoot, '05-design-system', 'site-design');
+    rmSync(pkgDst, { recursive: true, force: true });
+    copyTree(pkgSrc, pkgDst);
+    const pkg = parseSitePackage(readFileSync(join(pkgDst, 'manifest.json'), 'utf8'));
+    const tokensPath = join(siteRoot, '05-design-system', 'tokens.yaml');
+    writeFileSync(tokensPath, sitePackageToTokensYaml(pkg));
+    stampTokensFile(tokensPath);
+  }
+  // chainRunBuild re-pins to_version with site_ids in config order.
+  writeJson(join(artifactRoot, '00-network', 'renderer-upgrade.json'), {
+    to_version: RENDERER_VERSION,
+    site_ids: siteIds
+  });
+  return chainEvidenceInputs({ chainRoot: artifactRoot, controlRoot, siteIds, frozenTimeIso: FROZEN });
+};
 
 // ---------- recorded audit evidence ----------
 
@@ -925,37 +975,28 @@ const CHAIN_AUDIT_CAPTURE = 'bun run chain-evidence:capture';
 const CHAIN_RUN_LIMIT_S = 75;
 const CHAIN_STEP_LIMIT_MS = 120_000;
 
-interface ChainEvidenceManifest {
-  capture_command: string;
-  captured_at: string;
-  versions: { renderer: string; lighthouse: string; blepsis?: string; chrome?: string };
-  states: Record<string, { sites: Record<string, { inputs: Record<string, string>; evidence_key: string; reused_from?: string }> }>;
-}
-
 // The audited pass refuses here, before any render output, when the
 // committed recording set cannot stand in for this tree: a missing manifest
-// or state file, a lighthouse/renderer version drift, or any bound input
-// whose recomputed hash differs. Returns the matching manifest state.
-const assertChainEvidence = async (ctx: RunCtx, siteIds: string[]): Promise<string> => {
+// or evidence file, a lighthouse/renderer/chromium version drift, or any
+// bound input whose recomputed hash differs. Each site's key must match one
+// manifest state whose passes serve this render pass; a matching state
+// gives the pass's recorded dir <pass>/<siteId>. Returns the pass name.
+const assertChainEvidence = async (ctx: RunCtx, siteIds: string[], pass: 'v1' | 'v2'): Promise<'v1' | 'v2'> => {
   const suffix = '; re-capture with: ' + CHAIN_AUDIT_CAPTURE;
   if (!existsSync(CHAIN_AUDIT_MANIFEST)) {
     throw new Error('CHAIN_EVIDENCE_MISSING: ' + CHAIN_AUDIT_MANIFEST + suffix);
   }
   const manifest = readJson<ChainEvidenceManifest>(CHAIN_AUDIT_MANIFEST);
-  for (const [name, value] of Object.entries(manifest.states)) {
-    for (const siteId of siteIds) {
-      for (const file of CHAIN_AUDIT_FILES) {
-        const p = join(CHAIN_AUDIT_EVIDENCE, name, siteId, file);
-        if (!existsSync(p)) throw new Error('CHAIN_EVIDENCE_MISSING: ' + p + suffix);
-      }
-    }
-  }
   const lighthouseInstalled = await installedLighthouseVersion();
   if (manifest.versions.lighthouse !== lighthouseInstalled) {
     throw new Error('CHAIN_EVIDENCE_STALE: versions.lighthouse_version manifest ' + manifest.versions.lighthouse + ' != installed ' + lighthouseInstalled + suffix);
   }
   if (manifest.versions.renderer !== RENDERER_VERSION) {
     throw new Error('CHAIN_EVIDENCE_STALE: versions.renderer_version manifest ' + manifest.versions.renderer + ' != installed ' + RENDERER_VERSION + suffix);
+  }
+  const chromiumInstalled = (await installedChromium()).revision;
+  if (manifest.versions.chromium !== chromiumInstalled) {
+    throw new Error('CHAIN_EVIDENCE_STALE: versions.chromium manifest ' + manifest.versions.chromium + ' != installed ' + chromiumInstalled + suffix);
   }
   const inputs = await chainEvidenceInputs({
     chainRoot: chainRoot(ctx),
@@ -966,39 +1007,38 @@ const assertChainEvidence = async (ctx: RunCtx, siteIds: string[]): Promise<stri
   const keysBySite: Record<string, string> = {};
   for (const siteId of siteIds) keysBySite[siteId] = await evidenceKeyForSite(inputs, siteId);
   const stateNames = Object.keys(manifest.states);
-  for (const name of stateNames) {
-    const state = manifest.states[name] as (typeof manifest.states)[string];
-    if (siteIds.every((siteId) => state.sites[siteId]?.evidence_key === keysBySite[siteId])) return name;
+  for (const siteId of siteIds) {
+    const serving = stateNames.filter((name) => manifest.states[name]?.site_id === siteId && manifest.states[name].passes.includes(pass));
+    if (serving.some((name) => manifest.states[name].evidence_key === keysBySite[siteId])) continue;
+    if (serving.length === 0) throw new Error('CHAIN_EVIDENCE_MISMATCH: ' + siteId + ': no manifest state serves ' + pass + suffix);
+    const details = serving.map((name) => {
+      const expected = manifest.states[name].inputs;
+      const current = inputs[siteId];
+      const diffs = Object.keys(current).filter((k) => expected[k] !== current[k]);
+      return siteId + ' vs ' + name + ': ' + diffs.sort().join(', ');
+    });
+    throw new Error('CHAIN_EVIDENCE_MISMATCH: ' + details.join(' | ') + suffix);
   }
-  // No state binds every site: report each site's first differing input
-  // against its nearest state so the error names the changed input.
-  const details = siteIds.map((siteId) => {
-    const scored = stateNames
-      .filter((name) => manifest.states[name]?.sites[siteId] !== undefined)
-      .map((name) => {
-        const expected = (manifest.states[name] as (typeof manifest.states)[string]).sites[siteId];
-        const current = inputs[siteId] as Record<string, string>;
-        const diffs = Object.keys(current).filter((k) => expected.inputs[k] !== current[k]);
-        return { name, diffs };
-      })
-      .sort((a, b) => a.diffs.length - b.diffs.length);
-    if (scored.length === 0) return siteId + ': no manifest state records this site';
-    const best = scored[0] as { name: string; diffs: string[] };
-    return siteId + ' vs ' + best.name + ': ' + best.diffs.sort().join(', ');
-  });
-  throw new Error('CHAIN_EVIDENCE_MISMATCH: ' + details.join(' | ') + suffix);
+  for (const siteId of siteIds) {
+    for (const file of CHAIN_AUDIT_FILES) {
+      const p = join(CHAIN_AUDIT_EVIDENCE, pass, siteId, file);
+      if (!existsSync(p)) throw new Error('CHAIN_EVIDENCE_MISSING: ' + p + suffix);
+    }
+  }
+  return pass;
 };
 
 // Summary `tool_checks`: the audited chain replays the committed recording
-// set, so each audited tool reports the set and the manifest's capture date
-// instead of a live version string.
-export const toolChecksSummary = (): Record<'lighthouse' | 'blepsis' | 'exiftool', { status: string; set: string; captured_at: string; command: string }> => {
+// set, so each audited tool reports the set, the manifest's last capture
+// date and each state's own capture date instead of a live version string.
+export const toolChecksSummary = (): Record<'lighthouse' | 'blepsis' | 'exiftool', { status: string; set: string; captured_at: string; command: string; states: Record<string, string> }> => {
   const manifest = readJson<ChainEvidenceManifest>(CHAIN_AUDIT_MANIFEST);
   const entry = {
     status: 'recorded',
     set: 'homepage-chain/audit-evidence',
     captured_at: manifest.captured_at,
-    command: manifest.capture_command
+    command: manifest.capture_command,
+    states: Object.fromEntries(Object.entries(manifest.states).map(([name, state]) => [name, state.captured_at]))
   };
   return { lighthouse: { ...entry }, blepsis: { ...entry }, exiftool: { ...entry } };
 };
@@ -1098,7 +1138,7 @@ export const execChainSiteRender = async (ctx: RunCtx): Promise<string> => {
       return 'skipped: ' + siteId + ' has no site design package (site-design step did not run)';
     }
   }
-  await chainRunBuild(ctx);
+  await chainRunBuild(ctx, 'recorded', 'v1');
   return 'rendered ' + siteIds.length + ' package sites';
 };
 
@@ -1142,7 +1182,7 @@ export const execChainVarietyReview = async (ctx: RunCtx): Promise<string> => {
   const repairPackage = join(CHAIN_SITE_PACKAGES, 'site-2-repair');
   if (!existsSync(join(repairPackage, 'manifest.json'))) throw new Error('CHAIN_FIXTURE_MISSING: ' + repairPackage);
   copyTree(repairPackage, join(chainRoot(ctx), 'site-2', designRel));
-  await chainRunBuild(ctx);
+  await chainRunBuild(ctx, 'recorded', 'v2');
   await replayChainReviewLeg(ctx, 'accept', 'accept');
   const siteDesign = await import(join(REPO, '.claude', 'skills', '_shared', 'libraries', 'site-design.ts'));
   const reviewRecords2 = await import(join(REPO, '.claude', 'skills', '_shared', 'libraries', 'satellite-review-records.ts'));

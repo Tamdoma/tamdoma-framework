@@ -45,7 +45,7 @@ const manifest = readJson<{
 
 const installedChromiumRevision = (): string => {
   const req = createRequire(join(HERE, '..', '..', '..', '..', '..', 'package.json'));
-  const browsers = readJson<{ browsers: Array<{ name: string; revision: string }> }>(req.resolve('playwright-core/browsers.json'));
+  const browsers = readJson<{ browsers: Array<{ name: string; revision: string }> }>(join(dirname(req.resolve('playwright-core/package.json')), 'browsers.json'));
   const chromium = browsers.browsers.find((browser) => browser.name === 'chromium');
   if (chromium === undefined) throw new Error('playwright-core browsers.json has no chromium entry');
   return chromium.revision;
