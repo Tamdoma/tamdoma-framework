@@ -574,6 +574,74 @@ ${member}status: pending
 }
 
 
+test('sync binds a template unit status by node path past nested member unit_ids', () => {
+  writeFixture('tp/out/templates/service.json', '{ "unit": "tpl" }\n');
+  writeFixture('tp/out/pages/plain.json', '{ "unit": "pln" }\n');
+  const manifestAbs = path.join(fixtureRoot, 'tp/manifest.yaml');
+  writeFixture('tp/manifest.yaml', `blueprint: test-blueprint
+output_dir: out
+# head comment
+updated: '2020-01-01T00:00:00Z' # stamp comment
+units:
+  - unit_id: tpl-pre
+    unit_type: template
+    path: templates/service.json
+    members: # inline comment
+      - unit_id: m1
+        route: /m1/
+      - unit_id: m2
+        route: /m2/
+    status: pending
+  - unit_id: tpl-post
+    unit_type: template
+    path: templates/service.json
+    status: pending
+    members:
+      - unit_id: m3
+        route: /m3/
+  - path: pages/plain.json
+    unit_id: plain
+    status: pending
+nested:
+  status: not-a-unit
+`);
+  const before = fs.readFileSync(manifestAbs, 'utf8');
+  seedComplete(manifestAbs, path.join(fixtureRoot, 'tp'), 'tpl-pre', path.join(fixtureRoot, 'tp/out/templates/service.json'));
+  seedComplete(manifestAbs, path.join(fixtureRoot, 'tp'), 'tpl-post', path.join(fixtureRoot, 'tp/out/templates/service.json'));
+  seedComplete(manifestAbs, path.join(fixtureRoot, 'tp'), 'plain', path.join(fixtureRoot, 'tp/out/pages/plain.json'));
+  const r = run(['bun', batchLane, 'sync', '.temp/batch-lane-fixtures-test/tp/manifest.yaml']);
+  expect(r.code === 0, 'sync exited ' + r.code + ': ' + r.stderr).toBe(true);
+  const after = fs.readFileSync(manifestAbs, 'utf8');
+  expect(after.includes('        route: /m2/\n    status: complete\n'), 'tpl-pre status binds past its members: ' + after).toBe(true);
+  expect(after.includes('    path: templates/service.json\n    status: complete\n    members:'), 'tpl-post status bound ahead of members: ' + after).toBe(true);
+  expect(after.includes('    unit_id: plain\n    status: complete\n'), 'unit_id need not be the first key: ' + after).toBe(true);
+  expect(/^updated: '\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z' # stamp comment$/m.test(after), 'updated value patched, comment kept: ' + after).toBe(true);
+  const keep = (s: string): string[] => s.split('\n').filter((l) => !/^updated:/.test(l) && !/^ {4}status:/.test(l));
+  expect(JSON.stringify(keep(after)) === JSON.stringify(keep(before)), 'every byte outside patched status/updated values must be identical\nBEFORE:\n' + before + 'AFTER:\n' + after).toBe(true);
+  expect(after.includes('    members: # inline comment\n      - unit_id: m1\n        route: /m1/'), 'member lines and comments unchanged: ' + after).toBe(true);
+  expect(after.includes('  status: not-a-unit'), 'nested non-unit status unchanged: ' + after).toBe(true);
+  expect(r.stdout === '3 complete\n', 'counts cover root units only: ' + JSON.stringify(r.stdout)).toBe(true);
+});
+
+test('sync refuses a manifest that fails to parse and leaves the file unchanged', () => {
+  const manifestAbs = path.join(fixtureRoot, 'pe/manifest.yaml');
+  writeFixture('pe/manifest.yaml', `blueprint: test-blueprint
+output_dir: out
+updated: '2020-01-01T00:00:00Z'
+units:
+  - unit_id: pe1
+    path: pages/a.json
+    status: "unterminated
+  - unit_id: pe2
+    path: pages/b.json
+    status: pending
+`);
+  const before = fs.readFileSync(manifestAbs, 'utf8');
+  const r = run(['bun', batchLane, 'sync', '.temp/batch-lane-fixtures-test/pe/manifest.yaml']);
+  expect(r.code === 1, 'unparseable manifest must exit 1: ' + r.stdout).toBe(true);
+  expect(fs.readFileSync(manifestAbs, 'utf8') === before, 'file must be unchanged after refusal').toBe(true);
+});
+
 const SCHEMA_FACTS = {
   route: '/',
   template: 'local-page',
