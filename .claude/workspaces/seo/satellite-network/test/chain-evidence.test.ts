@@ -235,6 +235,33 @@ describe('capture plan', () => {
     }
   }, 15_000);
 
+  test('matching capture leaves manifest bytes unchanged and starts no audit tools', () => {
+    const repo: LinkedRepo = captureRepo();
+    try {
+      const binDir: string = join(repo.root, 'node_modules/.bin');
+      const marker: string = join(repo.root, 'tool.called');
+      for (const tool of ['lighthouse', 'blepsis']) {
+        const executable: string = join(binDir, tool);
+        rmSync(executable, { force: true });
+        writeFileSync(executable, '#!/bin/sh\nprintf called > "$CAPTURE_TEST_MARKER"\nexit 97\n', { mode: 0o755 });
+      }
+      const manifestPath: string = join(repo.root, CAPTURE_EVIDENCE, 'manifest.json');
+      const before: Buffer = readFileSync(manifestPath);
+      const proc: Bun.SyncSubprocess = Bun.spawnSync({
+        cmd: [process.execPath, CAPTURE_SCRIPT],
+        cwd: repo.root,
+        env: { ...process.env, PATH: binDir + ':' + process.env.PATH, CAPTURE_TEST_MARKER: marker },
+        stdout: 'pipe',
+        stderr: 'pipe'
+      });
+      expect(proc.exitCode, new TextDecoder().decode(proc.stderr)).toBe(0);
+      expect(existsSync(marker)).toBe(false);
+      expect(readFileSync(manifestPath).equals(before)).toBe(true);
+    } finally {
+      repo.cleanup();
+    }
+  }, 15_000);
+
   const manifestWith = (states: Record<string, { evidence_key: string }>) => ({
     capture_command: 'bun run chain-evidence:capture',
     captured_at: '2026-10-28T00:00:00.000Z',
