@@ -11,7 +11,6 @@
     "component_map": "/.spec/workspaces/isa/deliverables/design/component-library/_component-map.json",
     "component_library_path": "/.spec/workspaces/isa/deliverables/design/component-library",
     "content_path": "/.spec/workspaces/isa/deliverables/content",
-    "secondary_path": "/.temp/proof-34b/isa/secondary.txt",
     "unit_specs_path": "/.spec/workspaces/isa/context/writing/isa/unit-specs",
     "ia_path": "/.spec/workspaces/isa/deliverables/architecture/ia.md",
     "design_system_path": "/.spec/workspaces/isa/deliverables/design/design-system"

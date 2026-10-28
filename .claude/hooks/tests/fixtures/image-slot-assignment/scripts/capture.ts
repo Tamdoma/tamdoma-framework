@@ -208,7 +208,6 @@ function seedPack(): void {
     ['unit-specs', WS_REL + '/context/writing/isa/unit-specs'],
     ['wireframes', WS_REL + '/deliverables/architecture/wireframes'],
     ['ia.md', WS_REL + '/deliverables/architecture/ia.md'],
-    ['secondary.txt', WORK_TMP + '/secondary.txt'],
   ] as [string, string][]) {
     const src = path.join(pack, from);
     const dst = path.join(CONSUMER, to);
@@ -338,7 +337,6 @@ async function stageAudit(): Promise<void> {
         component_map: '/' + WS_REL + '/deliverables/design/component-library/_component-map.json',
         component_library_path: '/' + WS_REL + '/deliverables/design/component-library',
         content_path: '/' + WS_REL + '/deliverables/content',
-        secondary_path: '/' + WORK_TMP + '/secondary.txt',
         unit_specs_path: '/' + WS_REL + '/context/writing/isa/unit-specs',
         ia_path: '/' + WS_REL + '/deliverables/architecture/ia.md',
         design_system_path: '/' + WS_REL + '/deliverables/design/design-system',
@@ -462,7 +460,7 @@ async function stageRepair(): Promise<void> {
         '.claude/skills/_shared/scripts/image-slot-assignment.ts', 'assign',
         '--compositions', COMP_REL + '/',
         '--writer-manifest', WS_REL + '/deliverables/content/manifest.yaml',
-        '--secondary', WORK_TMP + '/secondary.txt',
+        '--secondary', COMP_REL + '/_secondary-units.txt',
         '--pool-map', POOL_REL,
       ],
       { cwd: CONSUMER, encoding: 'utf8' },

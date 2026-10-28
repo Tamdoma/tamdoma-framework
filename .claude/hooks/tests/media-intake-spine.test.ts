@@ -344,7 +344,7 @@ describe('media intake spine', () => {
       fs.cpSync(path.join(ISA_DIR, 'pack', 'compositions'), path.join(tmp, 'compositions'), { recursive: true });
       fs.cpSync(path.join(ISA_DIR, 'pack', 'content'), path.join(tmp, 'content'), { recursive: true });
       const poolMap = path.join(ISA_DIR, 'pack', 'pool', 'photo-map.json');
-      const secondary = path.join(ISA_DIR, 'pack', 'secondary.txt');
+      const secondary = path.join(tmp, 'compositions', '_secondary-units.txt');
       const compositions = path.join(tmp, 'compositions');
 
       const assign = Bun.spawnSync(
@@ -365,9 +365,52 @@ describe('media intake spine', () => {
       };
       expect(manifest.revision.length).toBeGreaterThan(0);
       expect(manifest.pool_revision).toBe('isa-pool-r1');
+      // The template expands to its member and the SECONDARY page carries no slot.
+      expect(manifest.slots.some((s) => s.page === 'privacy')).toBe(false);
       for (const s of manifest.slots) {
         expect(s.assigned.source_identity.length).toBeGreaterThan(0);
         expect(s.assigned.pool_revision).toBe('isa-pool-r1');
+      }
+
+      // Same pack minus the SECONDARY listing: the written privacy page is
+      // UNASSIGNED_PAGE and the whole tree stays byte-identical.
+      const tmp2 = fs.mkdtempSync(path.join(os.tmpdir(), 'isa-stage3-neg-'));
+      try {
+        fs.cpSync(path.join(ISA_DIR, 'pack', 'compositions'), path.join(tmp2, 'compositions'), { recursive: true });
+        fs.cpSync(path.join(ISA_DIR, 'pack', 'content'), path.join(tmp2, 'content'), { recursive: true });
+        const hashTree = (dir: string): Map<string, string> => {
+          const out = new Map<string, string>();
+          const walk = (d: string): void => {
+            for (const name of fs.readdirSync(d)) {
+              const abs = path.join(d, name);
+              if (fs.statSync(abs).isDirectory()) walk(abs);
+              else out.set(abs, createHash('sha256').update(fs.readFileSync(abs)).digest('hex'));
+            }
+          };
+          walk(dir);
+          return out;
+        };
+        const before = hashTree(path.join(tmp2, 'compositions'));
+        fs.writeFileSync(path.join(tmp2, 'compositions', '_secondary-units.txt'), '# none\n');
+        const refused = Bun.spawnSync(
+          ['bun', ISA_SCRIPT, 'assign',
+            '--compositions', path.join(tmp2, 'compositions'),
+            '--writer-manifest', path.join(tmp2, 'content', 'manifest.yaml'),
+            '--secondary', path.join(tmp2, 'compositions', '_secondary-units.txt'),
+            '--pool-map', poolMap],
+          { cwd: REPO_ROOT, stdout: 'pipe', stderr: 'pipe' },
+        );
+        expect(refused.exitCode).toBe(1);
+        expect(refused.stderr.toString()).toContain('UNASSIGNED_PAGE');
+        expect(refused.stderr.toString()).toContain('privacy');
+        const after = hashTree(path.join(tmp2, 'compositions'));
+        for (const [file, hash] of after) {
+          if (file.endsWith('_secondary-units.txt')) continue;
+          expect(hash, file + ' changed across the refused assign').toBe(before.get(file));
+        }
+        expect([...after.keys()].filter((f) => f.endsWith('assignment-manifest.json'))).toEqual([]);
+      } finally {
+        fs.rmSync(tmp2, { recursive: true, force: true });
       }
 
       const { gaps, exitCode } = runSlotCheck(compositions, poolMap);
@@ -530,7 +573,7 @@ test('two-member template family binds distinct picks through assignment, repair
       })),
       excluded: [],
     }));
-    const secondary = path.join(ISA_DIR, 'pack', 'secondary.txt');
+    const secondary = path.join(compositions, '_secondary-units.txt');
     const assign = Bun.spawnSync(
       ['bun', ISA_SCRIPT, 'assign', '--compositions', compositions,
         '--writer-manifest', path.join(writerDir, 'manifest.yaml'),

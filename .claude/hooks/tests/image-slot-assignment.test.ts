@@ -15,7 +15,7 @@
 
 import { expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import * as path from 'node:path';
 import {
@@ -278,25 +278,6 @@ test('when the pool cannot cover every entity the uncovered slot is a gap, never
   }
 });
 
-test('unresolvable writer manifest still assigns custom pages; template slots stay gaps', () => {
-  const f = makeFixture([poolEntry('pool-a.jpg'), poolEntry('pool-b.jpg'), poolEntry('pool-c.jpg')]);
-  try {
-    const manifest = assignImageSlots({
-      compositions_dir: f.compositions,
-      pool_map_path: f.poolMap,
-      writer_manifest_path: path.join(f.root, 'does-not-exist.yaml'),
-      secondary_path: f.secondary,
-    });
-    expect(manifest.slots.some((s) => s.page === 'alpha' || s.page === 'beta')).toBe(false);
-    expect(manifest.slots.filter((s) => s.page === 'home').length).toBeGreaterThan(0);
-    const gaps = checkImageSlots({ compositions_dir: f.compositions, pool_map_path: f.poolMap });
-    expect(gapOf(gaps, 'alpha', 'hero', 'image')?.code).toBe('suggestion_only');
-    expect(gapOf(gaps, 'beta', 'hero', 'image')?.code).toBe('suggestion_only');
-  } finally {
-    cleanup(f);
-  }
-});
-
 // --- check: gap codes on the composition domain ---
 
 test('check reports suggestion_only, empty_plural and missing on a pre-assign composition tree', () => {
@@ -384,6 +365,105 @@ test('check runs the same predicate on wired src/data entries', () => {
     expect(wiredFilled.every((g) => g.code === 'shared_identity')).toBe(true);
   } finally {
     cleanup(f);
+  }
+});
+
+// --- CLI: template membership is binding (secondary-census-audit) ---
+
+const treeHashes = (dir: string): Map<string, string> => {
+  const hashes = new Map<string, string>();
+  const walk = (d: string): void => {
+    for (const name of readdirSync(d)) {
+      const abs = path.join(d, name);
+      if (statSync(abs).isDirectory()) walk(abs);
+      else hashes.set(abs, sha256(readFileSync(abs, 'utf8')));
+    }
+  };
+  walk(dir);
+  return hashes;
+};
+
+test('assign expands a template composition to its members with SECONDARY census inputs', () => {
+  const f = makeFixture([poolEntry('pool-a.jpg'), poolEntry('pool-b.jpg'), poolEntry('pool-c.jpg')], { writerUnits: ['alpha', 'beta', 'privacy'] });
+  try {
+    writeFileSync(f.secondary, 'privacy\n');
+    const r = run(['assign', '--compositions', f.compositions, '--writer-manifest', f.writerManifest, '--secondary', f.secondary, '--pool-map', f.poolMap]);
+    expect(r.code === 0, 'assign exited ' + r.code + ': ' + r.stderr).toBe(true);
+    const manifest = loadManifest(f);
+    const keys = manifest.slots.map((s) => s.page + '|' + s.section + '|' + s.slot);
+    expect(keys).toContain('alpha|hero|image');
+    expect(keys).toContain('beta|hero|image');
+    // The SECONDARY unit is no composition member: it gains no slot.
+    expect(keys.some((k) => k.startsWith('privacy|'))).toBe(false);
+    const gaps = checkImageSlots({ compositions_dir: f.compositions, pool_map_path: f.poolMap });
+    expect(gaps.some((g) => g.page === 'privacy')).toBe(false);
+  } finally {
+    cleanup(f);
+  }
+});
+
+test('assign refuses UNASSIGNED_PAGE for a written page with no composition or secondary listing', () => {
+  const f = makeFixture([poolEntry('pool-a.jpg'), poolEntry('pool-b.jpg'), poolEntry('pool-c.jpg')], { writerUnits: ['alpha', 'beta', 'privacy'] });
+  try {
+    // privacy is a written writer page in no composition and not in the
+    // SECONDARY list -> the resolver's UNASSIGNED_PAGE, nothing written.
+    const before = treeHashes(f.compositions);
+    const manifestFile = path.join(f.compositions, 'assignment-manifest.json');
+    writeFileSync(manifestFile, '{"revision":"seed","slots":[]}\n');
+    before.set(manifestFile, sha256(readFileSync(manifestFile, 'utf8')));
+    const r = run(['assign', '--compositions', f.compositions, '--writer-manifest', f.writerManifest, '--secondary', f.secondary, '--pool-map', f.poolMap]);
+    expect(r.code).toBe(1);
+    expect(r.stderr).toContain('UNASSIGNED_PAGE');
+    expect(r.stderr).toContain('privacy');
+    const after = treeHashes(f.compositions);
+    expect([...after.keys()].sort()).toEqual([...before.keys()].sort());
+    for (const [file, hash] of before) {
+      expect(after.get(file), file + ' changed across a refused assign').toBe(hash);
+    }
+  } finally {
+    cleanup(f);
+  }
+});
+
+test('assign exits 1 naming the missing census input and writes nothing', () => {
+  const f = makeFixture([poolEntry('pool-a.jpg')], { writerUnits: ['alpha', 'beta'] });
+  try {
+    const beforeHashes = treeHashes(f.compositions);
+    // Census flags absent with a template present.
+    const rNoFlags = run(['assign', '--compositions', f.compositions, '--pool-map', f.poolMap]);
+    expect(rNoFlags.code).toBe(1);
+    expect(rNoFlags.stderr).toContain('--writer-manifest');
+    expect(existsSync(path.join(f.compositions, 'assignment-manifest.json'))).toBe(false);
+    // Flag paths that do not resolve.
+    const rBadManifest = run(['assign', '--compositions', f.compositions, '--writer-manifest', path.join(f.root, 'gone.yaml'), '--secondary', f.secondary, '--pool-map', f.poolMap]);
+    expect(rBadManifest.code).toBe(1);
+    expect(rBadManifest.stderr).toContain('gone.yaml');
+    const rBadSecondary = run(['assign', '--compositions', f.compositions, '--writer-manifest', f.writerManifest, '--secondary', path.join(f.root, 'gone.txt'), '--pool-map', f.poolMap]);
+    expect(rBadSecondary.code).toBe(1);
+    expect(rBadSecondary.stderr).toContain('gone.txt');
+    expect(existsSync(path.join(f.compositions, 'assignment-manifest.json'))).toBe(false);
+    expect(treeHashes(f.compositions)).toEqual(beforeHashes);
+  } finally {
+    cleanup(f);
+  }
+});
+
+test('assign on a custom-only tree runs with no census inputs', () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'isa-custom-'));
+  try {
+    const compositions = path.join(root, 'compositions');
+    writeJson(path.join(compositions, 'custom', 'home.json'), {
+      $schema: 'composition-v1',
+      slug: 'home',
+      sections: [{ order: 1, component: 'comp-hero', variant: 'image', image: { slot: 'image', suggestion: 'photo' } }],
+    });
+    const poolMap = path.join(root, 'pool-map.json');
+    writeJson(poolMap, { revision: 'poolrev0001', recipe_version: '1', entries: [poolEntry('pool-a.jpg')], excluded: [] });
+    const r = run(['assign', '--compositions', compositions, '--pool-map', poolMap]);
+    expect(r.code === 0, 'assign exited ' + r.code + ': ' + r.stderr).toBe(true);
+    expect(existsSync(path.join(compositions, 'assignment-manifest.json'))).toBe(true);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
   }
 });
 
@@ -610,7 +690,7 @@ test('a missing photo map is an empty pool for assignment and slot checking', ()
   const f = makeFixture([]);
   try {
     rmSync(f.poolMap);
-    const assigned = run(['assign', '--compositions', f.compositions, '--pool-map', f.poolMap]);
+    const assigned = run(['assign', '--compositions', f.compositions, '--writer-manifest', f.writerManifest, '--secondary', f.secondary, '--pool-map', f.poolMap]);
     expect(assigned.code).toBe(0);
     const checked = run(['check', '--compositions', f.compositions, '--pool-map', f.poolMap]);
     expect(checked.code).toBe(1);
