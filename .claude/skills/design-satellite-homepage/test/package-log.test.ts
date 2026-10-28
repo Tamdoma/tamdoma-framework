@@ -29,10 +29,13 @@ test('the instructed design and repair logs complete with every package file fin
         .sort();
       const manifestPath: string = join(scenario, 'manifest.yaml');
       const packageManifest: string = join(packageDir, 'manifest.json');
+      // Q1: the manifest unit path is output_dir-relative. '.' keeps the
+      // output dir at the manifest's own directory, and the declared path
+      // names the package manifest under it.
       writeFileSync(manifestPath, dump({
         blueprint: 'satellite-network-v2',
-        output_dir: scenario,
-        units: [{ unit_id: 'site-1', unit_type: 'site', path: packageManifest, status: 'pending' }],
+        output_dir: '.',
+        units: [{ unit_id: 'site-1', unit_type: 'site', path: 'site-design/manifest.json', status: 'pending' }],
       }));
       const handoffPath: string = join(scenario, 'handoff.json');
       writeFileSync(handoffPath, JSON.stringify({
