@@ -24,11 +24,12 @@ const {
   validateUserOverlayShape
 } = require('../infrastructure/handoff-resolver') as typeof import('../infrastructure/handoff-resolver');
 const { loadSubroutineInputs } = require('../infrastructure/subroutine-registry') as typeof import('../infrastructure/subroutine-registry');
-const { validateHandoffSchema } = require('../validation/validate-handoff-schema') as typeof import('../validation/validate-handoff-schema');
+const { validateHandoffSchema, createHandoffValidationContext } = require('../validation/validate-handoff-schema') as typeof import('../validation/validate-handoff-schema');
+const { collectObligations } = require('../infrastructure/deliverable-verification') as typeof import('../infrastructure/deliverable-verification');
 const { activeWorkspace, resetWorkspaceCache, resolveInRepo, rootSpecPath } = require('../infrastructure/paths') as typeof import('../infrastructure/paths');
 const { resetRepoRootCache } = require('../../skills/_shared/libraries/repo-paths') as typeof import('../../skills/_shared/libraries/repo-paths');
 resetRepoRootCache();
-const { writeActiveWorkspaceState } = require('./harness/state-fixtures') as typeof import('./harness/state-fixtures');
+const { writeActiveWorkspaceState, resolvedEffectivePhases } = require('./harness/state-fixtures') as typeof import('./harness/state-fixtures');
 const { parseBlueprintPhases, invalidatePhaseSkillCache } = require('../infrastructure/phase-actor') as typeof import('../infrastructure/phase-actor');
 const { getSkillInputs } = require('../infrastructure/skill-registry') as typeof import('../infrastructure/skill-registry');
 
@@ -2790,6 +2791,142 @@ test('media manifest relocation resolves workspace path via canonical_path', () 
   });
   expect(report.draft_handoff.inputs?.media_manifest_path, 'resolves to acme-interpolated path').toBe('/.spec/workspaces/acme/deliverables/development/media/media-manifest.json');
   expect(report.resolved_fields.find((field) => field.key === 'media_manifest_path')?.source, 'source is canonical_path').toBe('canonical_path');
+});
+
+// ============================================================================
+// Draft handoff identity (brief criteria 1-5, plan T1/T2/T4/T5)
+// ============================================================================
+
+describe('draft-handoff-identity', () => {
+  const NATIONAL_BLUEPRINT = 'website/national-brand-website';
+  const PREP_PHASE = 'development-page-assembly-prep';
+  const ANALYTICS_PATH = '/.spec/workspaces/website/deliverables/architecture/analytics-config/klobuk/analytics-config.yaml';
+
+  function draftPrep(existingInputs: Record<string, unknown>, extra: Record<string, unknown> = {}): ResolverReport {
+    return draft({
+      skillName: 'dev-build-astro',
+      mode: 'blueprint',
+      blueprint: 'national-brand-website',
+      phase: PREP_PHASE,
+      scope: 'page-assembly-prep',
+      dependencyRegistry,
+      existingHandoff: { inputs: existingInputs },
+      userOverlay: { outputs: { log_path: '.spec/test/logs/path-policy.md' } },
+      ...extra
+    });
+  }
+
+  test('T1: page-assembly-prep draft fills [project] from existing inputs.project_name', () => {
+    try {
+      setBlueprintState(NATIONAL_BLUEPRINT, PREP_PHASE);
+      const report = draftPrep({ project_name: 'klobuk', output_path: 'website/klobuk' }, { workspace: 'website' });
+      expect(report.status, `klobuk draft should resolve: ${JSON.stringify(report.missing_fields)}`).toBe('RESOLVED');
+      expect(report.draft_handoff.inputs?.analytics_config_path, '[project] must follow existing project_name, never the phase scope').toBe(ANALYTICS_PATH);
+    } finally {
+      restoreWorkspace();
+    }
+  });
+
+  function assertUnresolvedProjectInput(report: ResolverReport): void {
+    const input = report.draft_handoff.inputs?.analytics_config_path;
+    expect(report.status, 'No project source must not report RESOLVED').not.toBe('RESOLVED');
+    assertField(report, 'analytics_config_path', 'ambiguous_fields');
+    const field = report.ambiguous_fields.find((candidate) => candidate.key === 'analytics_config_path');
+    expect(field?.reason, 'Ambiguity must name the unresolved project placeholder').toBe('unresolved_project_placeholder');
+    expect(JSON.stringify([field?.value, ...(field?.candidates ?? [])]), 'Report must name the literal [project] placeholder').toContain('[project]');
+    expect(report.resolved_fields.some((candidate) => candidate.key === 'analytics_config_path'), 'Demoted input must leave resolved_fields').toBe(false);
+    expect(report.verification_actions.some((action) => action.key === 'analytics_config_path' && action.target.includes('[project]')), 'Demoted input must not keep a templated verification action').toBe(false);
+    if (typeof input === 'string') {
+      expect(input.includes('page-assembly-prep'), 'Scope must never become the project segment').toBe(false);
+      expect(input.includes('national-brand-website'), 'Blueprint name must never become the project segment').toBe(false);
+    }
+  }
+
+  test('T2a: page-assembly-prep draft with no project source reports the optional analytics input unresolved', () => {
+    try {
+      setBlueprintState(NATIONAL_BLUEPRINT, PREP_PHASE);
+      assertUnresolvedProjectInput(draftPrep({ output_path: 'website/klobuk' }, { workspace: 'website' }));
+    } finally {
+      restoreWorkspace();
+    }
+  });
+
+  test('T2b: a required input interpolated with no project source demotes its resolved field and verification', () => {
+    try {
+      setBlueprintState(NATIONAL_BLUEPRINT, PREP_PHASE);
+      const report = draftPrep(
+        { output_path: 'website/klobuk' },
+        {
+          workspace: 'website',
+          manifest: {
+            required: [
+              { key: 'output_path', type: 'path', description: 'Build root' },
+              { key: 'analytics_config_path', type: 'path', description: 'Analytics config' }
+            ]
+          }
+        }
+      );
+      assertUnresolvedProjectInput(report);
+    } finally {
+      restoreWorkspace();
+    }
+  });
+
+  test('T4: page-assembly-prep draft with --workspace writes inputs.workspace and resolves the forms-provision obligation', () => {
+    try {
+      setBlueprintState(NATIONAL_BLUEPRINT, PREP_PHASE);
+      const report = draftPrep({ project_name: 'klobuk', output_path: 'website/klobuk' }, { workspace: 'website' });
+      const handoff = {
+        ...report.draft_handoff,
+        objective: 'Assemble pages for klobuk',
+        user_confirmation: { proceed: true }
+      };
+
+      expect(report.draft_handoff.inputs?.workspace, '--workspace must write inputs.workspace').toBe('website');
+      const phases = parseBlueprintPhases(NATIONAL_BLUEPRINT);
+      expect(phases, 'national-brand-website phases must parse').not.toBeNull();
+      const validation = validateHandoffSchema(
+        handoff,
+        'dev-build-astro',
+        createHandoffValidationContext(() => resolvedEffectivePhases(NATIONAL_BLUEPRINT, phases ?? []))
+      );
+      expect(validation.errors.some((error) => error.includes('subroutine-output-placeholder-unresolved')), `Dispatch validator must not report an unresolved placeholder: ${JSON.stringify(validation.errors)}`).toBe(false);
+      expect(validation.valid, `Drafted handoff must pass the dispatch validator: ${JSON.stringify(validation.errors)}`).toBe(true);
+
+      const { obligations, unknown } = collectObligations(null, handoff, 'dev-build-astro');
+      expect(unknown.length, `Obligation templates must all resolve: ${JSON.stringify(unknown)}`).toBe(0);
+      expect(obligations.some((obligation) => obligation.path === '/.spec/workspaces/website/context/development/klobuk/unit-specs/form-keys.yaml'), 'forms-provision obligation must resolve from inputs.workspace').toBe(true);
+    } finally {
+      restoreWorkspace();
+    }
+  });
+
+  test('T5: workspace binding agreement refuses a differing existing value and never synthesizes the key', () => {
+    try {
+      setBlueprintState(NATIONAL_BLUEPRINT, PREP_PHASE);
+      assertThrowsWith(
+        () => draftPrep({ workspace: 'seo', project_name: 'klobuk', output_path: 'website/klobuk' }, { workspace: 'website' }),
+        'WORKSPACE_BINDING_CONFLICT',
+        'A differing existing inputs.workspace must be refused'
+      );
+      let conflictMessage = '';
+      try {
+        draftPrep({ workspace: 'seo', project_name: 'klobuk', output_path: 'website/klobuk' }, { workspace: 'website' });
+      } catch (error) {
+        conflictMessage = error instanceof Error ? error.message : String(error);
+      }
+      assertContains(conflictMessage, 'seo', 'The conflict must name the existing value');
+      assertContains(conflictMessage, 'website', 'The conflict must name the supplied value');
+
+      const preserved = draftPrep({ workspace: 'seo', project_name: 'klobuk', output_path: 'website/klobuk' });
+      expect(preserved.draft_handoff.inputs?.workspace, 'An existing value survives when no workspace is supplied').toBe('seo');
+
+      const absent = draftPrep({ project_name: 'klobuk', output_path: 'website/klobuk' });
+      expect(absent.draft_handoff.inputs?.workspace, 'No --workspace must never synthesize inputs.workspace').toBe(undefined);
+    } finally {
+      restoreWorkspace();
+    }
+  });
 });
 
 afterAll(() => {
