@@ -1476,6 +1476,13 @@ async function checkRenderedContrast(siteRoot: string, handoff: AuditHandoff, co
   return renderedContrastResult(pages, tokenPath, sampledPageFiles(siteRoot, config));
 }
 
+export async function collectContrastEvidence(siteRoot: string, config: AuditConfig): Promise<ContrastRecordedOutput> {
+  const tokenPath = join(siteRoot, '05-design-system', 'tokens.yaml');
+  const model = readContrastTokenModel(tokenPath, readFileSync(tokenPath, 'utf8'));
+  const expected = expectedContrastPages(siteRoot, config, model);
+  return { pages: await loadContrastPages(siteRoot, siteDist(siteRoot), expected, undefined) };
+}
+
 function validatePostAudit(handoff: AuditHandoff): void {
   if (handoff.inputs.mode === 'per-site') {
     const siteRoot = resolveRepoPathField(handoff.inputs.site_root as string);
@@ -1524,9 +1531,17 @@ function validateLedgerDeliverables(handoff: AuditHandoff, deliverables: string[
   if (!found) throw new AuditHalt('POST_AUDIT_VALIDATION_FAILED', expected.join(','));
 }
 
+function readExifEntries(imagePath: string): Array<Record<string, unknown>> {
+  return JSON.parse(commandOutput(['exiftool', '-G1', '-j', '-EXIF:all', '-XMP:all', '-IPTC:all', imagePath], 'EXIFTOOL_VERSION_MISMATCH')) as Array<Record<string, unknown>>;
+}
+
+export function collectExiftoolEvidence(siteRoot: string): Array<Record<string, unknown>> {
+  return photoPaths(siteRoot).flatMap((imagePath) => readExifEntries(imagePath));
+}
+
 function exifMetadataKeysForImage(imagePath: string, handoff: AuditHandoff): string[] {
   const entries = handoff.inputs.exiftool_recorded_output === undefined
-    ? JSON.parse(commandOutput(['exiftool', '-G1', '-j', '-EXIF:all', '-XMP:all', '-IPTC:all', imagePath], 'EXIFTOOL_VERSION_MISMATCH')) as Array<Record<string, unknown>>
+    ? readExifEntries(imagePath)
     : readJson<Array<Record<string, unknown>>>(resolveRepoPathField(handoff.inputs.exiftool_recorded_output));
   return entries.flatMap((entry) => Object.keys(entry).filter((key) => key !== 'SourceFile').map((key) => `${imagePath}:${key}`));
 }
@@ -1580,6 +1595,10 @@ async function runLighthouse(siteRoot: string, config: AuditConfig): Promise<Lig
     }
     return { pages };
   });
+}
+
+export async function collectLighthouseEvidence(siteRoot: string, config: AuditConfig): Promise<LighthouseRecordedOutput> {
+  return runLighthouse(siteRoot, config);
 }
 
 function score(parsed: { categories: Record<string, { score: number | null }> }, key: string): number {

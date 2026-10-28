@@ -94,6 +94,10 @@ site reviews through the real verify.
   verify on each.
 - `homepage-chain/recordings/` — written once by the paid capture run;
   `s1-display-copy/`. Do not hand-edit.
+- `homepage-chain/audit-evidence/` — captured once by `bun run
+  chain-evidence:capture` (live lighthouse + blepsis); `v1`/`v2` per-state
+  lighthouse/contrast/exiftool JSON plus the input-bound manifest the
+  recorded replay consumes. Do not hand-edit.
 
 Chain steps (`buildSteps()` order, after `network-rendered-review`; the
 recorded step skips until `recordings/` exists):
