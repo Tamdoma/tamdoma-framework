@@ -687,7 +687,7 @@ export const CHAIN_NETWORK_ID = 'homepage-chain-2026-q4';
 export const CHAIN_SEED = join(FIXTURE_ROOT, 'homepage-chain', 'seed');
 const CHAIN_HOME = join(FIXTURE_ROOT, 'homepage-chain');
 const CHAIN_RECORDINGS = join(CHAIN_HOME, 'recordings');
-const CHAIN_SITE_PACKAGES = join(CHAIN_HOME, 'site-packages');
+export const CHAIN_SITE_PACKAGES = join(CHAIN_HOME, 'site-packages');
 const CHAIN_DESIGN_PLAN = join(CHAIN_HOME, 'design-plan');
 const CHAIN_REVIEW_FIXTURES = join(CHAIN_HOME, 'review');
 export const chainRoot = (ctx: RunCtx): string => join(ctx.runRoot, 'seo', 'satellite-network', CHAIN_NETWORK_ID);
@@ -701,7 +701,7 @@ export const seedChain = (ctx: RunCtx) => {
   copyTree(join(CHAIN_SEED, 'sites'), chainRoot(ctx));
 };
 
-const chainConfigSites = (ctx: RunCtx): string[] =>
+export const chainConfigSites = (ctx: RunCtx): string[] =>
   readJson<{ sites: Array<{ site_id: string }> }>(join(chainControl(ctx), 'satellite-network-config.json'))
     .sites.map((site) => site.site_id);
 
@@ -803,23 +803,20 @@ export const execChainDesignCheck = (ctx: RunCtx): string => {
   return 'design check x' + checked.length;
 };
 
-// run-sites over both chain sites: the dev-source pass writes the dist the
-// audit evidence samples, then the audited pass runs the real build + per-site
-// audit + network comparison under the recorded renderer-upgrade pin.
-const chainRunBuild = async (ctx: RunCtx): Promise<void> => {
+// The env/cwd/reset seating a chain render wave needs: the audited pass runs
+// real lighthouse + blepsis (review-B F2), so no recorded outputs are staged
+// and the audit falls back to the live tools. Only the exiftool version stays
+// pinned — the binary is not installed and no chain site carries photo
+// evidence it would read. PATH gains node_modules/.bin so the project's own
+// lighthouse entry resolves. renderSites resolves the network through the
+// repo-root cache keyed to CLAUDE_PROJECT_DIR: callers that run steps bare
+// (bun test ctxFor, direct executors) leave the cache on a stale root, so the
+// run-root env + cwd + reset are seated here, the same binding
+// runOnce/insideRun give their callers.
+export const withChainRunRoot = async <T>(ctx: RunCtx, fn: () => Promise<T>): Promise<T> => {
   const { ensureDilutorLivenessStub } = await import(join(REPO, '.claude', 'skills', 'test-audit-satellite-network', 'test', 'dilutor-liveness-stub.ts'));
   ensureDilutorLivenessStub();
-  // The audited pass runs real lighthouse + blepsis (review-B F2): no
-  // recorded outputs are staged, so the audit falls back to the live tools.
-  // Only the exiftool version stays pinned — the binary is not installed and
-  // no chain site carries photo evidence it would read. PATH gains
-  // node_modules/.bin so the project's own lighthouse entry resolves.
   process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION = '13.10';
-  // renderSites resolves the network through the repo-root cache keyed to
-  // CLAUDE_PROJECT_DIR: callers that run steps bare (bun test ctxFor,
-  // direct executors) leave the cache on a stale root, so seat the run-root
-  // env + cwd + reset here, the same binding runOnce/insideRun give their
-  // callers.
   const { resetRepoRootCache } = await import(join(REPO, '.claude', 'skills', '_shared', 'libraries', 'repo-paths', 'index.ts'));
   const savedEnv = new Map<string, string | undefined>(['CLAUDE_PROJECT_DIR', 'TAMDOMA_TEST_SPEC_ROOT', 'PATH', 'AUDIT_SATELLITE_LIGHTHOUSE_VERSION', 'AUDIT_SATELLITE_EXIFTOOL_VERSION'].map((key) => [key, process.env[key]]));
   process.env.PATH = join(REPO, 'node_modules', '.bin') + ':' + (process.env.PATH ?? '');
@@ -831,7 +828,6 @@ const chainRunBuild = async (ctx: RunCtx): Promise<void> => {
   process.env.CLAUDE_PROJECT_DIR = ctx.runRoot;
   process.env.TAMDOMA_TEST_SPEC_ROOT = join(ctx.runRoot, '.spec');
   resetRepoRootCache();
-  const renderSites = await import(join(REPO, '.claude', 'skills', 'dev-render-satellite', 'scripts', 'render-sites.ts'));
   try {
     // The renderer reads cwd-relative repo assets (photos schema); seedRun
     // lays this symlink for its own callers, bare ctxFor roots need it here.
@@ -840,6 +836,23 @@ const chainRunBuild = async (ctx: RunCtx): Promise<void> => {
     const modulesLink = join(ctx.runRoot, 'node_modules');
     if (!existsSync(modulesLink)) symlinkSync(join(REPO, 'node_modules'), modulesLink, 'dir');
     process.chdir(ctx.runRoot);
+    return await fn();
+  } finally {
+    process.chdir(savedCwd);
+    for (const [key, saved] of savedEnv) {
+      if (saved === undefined) delete process.env[key];
+      else process.env[key] = saved;
+    }
+    resetRepoRootCache();
+  }
+};
+
+// run-sites over both chain sites: the dev-source pass writes the dist the
+// audit evidence samples, then the audited pass runs the real build + per-site
+// audit + network comparison under the recorded renderer-upgrade pin.
+export const chainRunBuild = async (ctx: RunCtx): Promise<void> =>
+  withChainRunRoot(ctx, async () => {
+    const renderSites = await import(join(REPO, '.claude', 'skills', 'dev-render-satellite', 'scripts', 'render-sites.ts'));
     await renderSites.renderSites(CHAIN_NETWORK_ID, undefined, { dev_source: true });
     // The recorded upgrade pin predates package renders (D13): left at its
     // recorded version every package site refuses
@@ -856,15 +869,7 @@ const chainRunBuild = async (ctx: RunCtx): Promise<void> => {
     if (summary.comparisonStatus !== 'pass') {
       throw new Error('CHAIN_BUILD_FAILED: network comparison ' + summary.comparisonStatus);
     }
-  } finally {
-    process.chdir(savedCwd);
-    for (const [key, saved] of savedEnv) {
-      if (saved === undefined) delete process.env[key];
-      else process.env[key] = saved;
-    }
-    resetRepoRootCache();
-  }
-};
+  });
 
 const chainGateHandoff = (ctx: RunCtx, name: string): string => {
   const path = join(chainRoot(ctx), '08-review', 'handoffs', name);
