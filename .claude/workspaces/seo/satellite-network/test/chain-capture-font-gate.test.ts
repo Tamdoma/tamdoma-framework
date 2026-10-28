@@ -107,6 +107,24 @@ const gateThrows = async (fixture: FixtureSite, matcher: string): Promise<void> 
 };
 
 describe('font gate at the browser boundary', () => {
+  test('a loaded font missing every visible glyph assigned to it refuses', async () => {
+    const fixture = await fixtureSite((packageDir) => {
+      const cssPath: string = join(packageDir, 'site.css');
+      writeFileSync(cssPath, readFileSync(cssPath, 'utf8')
+        + "\nbody, body * { font-family: serif !important; }"
+        + "\n.font-use-probe { font-family: 'Roboto' !important; }"
+        + "\nbody::before { content: ' '; font-family: 'Roboto' !important; white-space: pre; }\n");
+      const chromePath: string = join(packageDir, 'chrome.html');
+      writeFileSync(chromePath, readFileSync(chromePath, 'utf8')
+        .replace('</body>', '<p class="font-use-probe">汉字</p></body>'));
+    });
+    try {
+      await gateThrows(fixture, 'Roboto');
+    } finally {
+      fixture.cleanup();
+    }
+  }, 180_000);
+
   test('a loaded fallback font with no visible text use refuses', async () => {
     const fixture = await fixtureSite((packageDir) => {
       const cssPath: string = join(packageDir, 'site.css');
