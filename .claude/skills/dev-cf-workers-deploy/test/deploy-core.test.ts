@@ -10016,6 +10016,289 @@ test("capture resolves past a request the server never answers", async () => {
   }
 }, 300000);
 
+// capture-settle-signal criterion 1: a page that keeps starting a request
+// more often than every 500 ms after load (a quiet window never opens, so
+// networkidle can never fire) still finishes under request settlement and
+// records its assets. Disk-mode fulfillment takes ~milliseconds, so the
+// ~400 ms gaps are far longer than one request takes. The width-390
+// document outlives the production 30 s bound; the 1440 document pings
+// twice. The settleTimeout the caller sets must exceed the ping window.
+test("capture records and finishes a page that pings past load without a quiet window", async () => {
+  const parent = await mkdtemp(path.join(tmpdir(), "capture-settle-ping-"));
+  const distDir = path.join(parent, "dist");
+  const appJs = "document.title = 'ping-page';\n";
+  try {
+    await mkdir(distDir, { recursive: true });
+    await writeFile(
+      path.join(distDir, "index.html"),
+      '<!doctype html><h1>ping-page</h1><script src="/app.js"></script><script>'
+        + "const limit = innerWidth <= 400 ? 80 : 2; let n = 0;"
+        + "const tick = () => { n += 1; fetch('/p.txt?w=' + innerWidth + '&i=' + n); if (n < limit) setTimeout(tick, 400); };"
+        + "tick();"
+        + "</script>",
+    );
+    await writeFile(path.join(distDir, "app.js"), appJs);
+    await writeFile(path.join(distDir, "p.txt"), "ping");
+    const capture = await captureSite({ distDir, browser: sharedCaptureBrowser, settleTimeout: 45_000 });
+    const route = capture.routes["/"];
+    expect(route.documentStatus).toBe(200);
+    expect(route.htmlNormalized).toContain("ping-page");
+    const app = route.responses.find((r) => new URL(r.url).pathname === "/app.js");
+    expect(app?.sha256).toBe(createHash("sha256").update(appJs).digest("hex"));
+    const pings = route.responses.filter((r) => new URL(r.url).pathname === "/p.txt");
+    expect(pings.some((r) => new URL(r.url).searchParams.get("w") === "390")).toBe(true);
+    expect(pings.some((r) => new URL(r.url).searchParams.get("w") === "1440")).toBe(true);
+  } finally {
+    await rm(parent, { recursive: true, force: true });
+  }
+}, 300000);
+
+// capture-settle-signal criterion 2: a request started from the .then of a
+// response that landed after load is waited for and recorded at both
+// widths. A capture that only waits for load misses /b; the digests are
+// computed from the bytes served here, not from a capture.
+test("capture waits for a fetch chained off a delayed response at both widths", async () => {
+  globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => await originalFetch(input, init));
+  const bodyFor = (label: string, width: string): string => `${label}-body-${width}`;
+  const served = await serveHttp((req, res) => {
+    const parsed = new URL(req.url ?? "/", "http://127.0.0.1");
+    const pathname = parsed.pathname;
+    if (pathname === "/") {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(
+        '<!doctype html><script>'
+          + "fetch('/a?w=' + innerWidth).then(() => fetch('/b?w=' + innerWidth));"
+          + "</script>",
+      );
+      return;
+    }
+    if (pathname === "/a") {
+      setTimeout(() => res.writeHead(200, { "content-type": "text/plain" }).end(bodyFor("a", parsed.searchParams.get("w") ?? "?")), 250);
+      return;
+    }
+    if (pathname === "/b") {
+      res.writeHead(200, { "content-type": "text/plain" }).end(bodyFor("b", parsed.searchParams.get("w") ?? "?"));
+      return;
+    }
+    res.writeHead(404).end();
+  });
+  try {
+    const capture = await captureSite({ baseUrl: served.url, routes: ["/"], browser: sharedCaptureBrowser });
+    const responses = capture.routes["/"].responses;
+    for (const width of ["390", "1440"]) {
+      for (const label of ["a", "b"]) {
+        const record = responses.find((r) => {
+          const u = new URL(r.url);
+          return u.pathname === `/${label}` && u.searchParams.get("w") === width;
+        });
+        expect(record?.sha256).toBe(createHash("sha256").update(bodyFor(label, width)).digest("hex"));
+      }
+    }
+  } finally {
+    await served.close();
+  }
+}, 300000);
+
+// capture-settle-signal criterion 3: a request that never finishes fails
+// the capture at its settle bound, naming the route, the width and that
+// request's URL — whether the request blocks load (img) or starts after it
+// (load-event fetch). The bound defaults to 30 s.
+test("capture fails its settle bound naming route, width and a load-blocking request", async () => {
+  globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => await originalFetch(input, init));
+  const served = await serveHttp((req, res) => {
+    const pathname = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
+    if (pathname === "/") {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(
+        '<!doctype html><h1>hung</h1><img src="/hang.img">',
+      );
+      return;
+    }
+    if (pathname === "/hang.img") {
+      res.writeHead(200, { "content-type": "image/png" });
+      res.flushHeaders();
+      return; // never answered
+    }
+    res.writeHead(404).end();
+  });
+  try {
+    const failure = await captureSite({ baseUrl: served.url, routes: ["/"], browser: sharedCaptureBrowser, settleTimeout: 1_000 }).then(
+      () => {
+        throw new Error("captureSite resolved despite the hung image");
+      },
+      (err: unknown) => err,
+    );
+    const message = String(failure instanceof Error ? failure.message : failure);
+    expect(message).toContain('"/"');
+    expect(message).toContain("390");
+    expect(message).toContain(served.url + "/hang.img");
+  } finally {
+    await served.close();
+  }
+}, 300000);
+
+test("capture fails its settle bound naming route, width and a request hung after load", async () => {
+  globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => await originalFetch(input, init));
+  const served = await serveHttp((req, res) => {
+    const pathname = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
+    if (pathname === "/") {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(
+        '<!doctype html><h1>hung</h1><script>'
+          + "addEventListener('load', () => { fetch('/hang.txt'); });"
+          + "</script>",
+      );
+      return;
+    }
+    if (pathname === "/hang.txt") {
+      res.writeHead(200, { "content-type": "text/plain" });
+      res.flushHeaders();
+      return; // never answered
+    }
+    res.writeHead(404).end();
+  });
+  try {
+    const failure = await captureSite({ baseUrl: served.url, routes: ["/"], browser: sharedCaptureBrowser, settleTimeout: 1_000 }).then(
+      () => {
+        throw new Error("captureSite resolved despite the hung fetch");
+      },
+      (err: unknown) => err,
+    );
+    const message = String(failure instanceof Error ? failure.message : failure);
+    expect(message).toContain('"/"');
+    expect(message).toContain("390");
+    expect(message).toContain(served.url + "/hang.txt");
+  } finally {
+    await served.close();
+  }
+}, 300000);
+
+test("capture enforces its settle bound while a load handler blocks page tasks", async () => {
+  globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => await originalFetch(input, init));
+  let hangStarted: number = 0;
+  const served = await serveHttp((req, res) => {
+    const pathname: string = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
+    if (pathname === "/") {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(
+        "<!doctype html><script>fetch('/hang.txt');"
+          + "addEventListener('load', () => { const until = Date.now() + 2500; while (Date.now() < until) {} });"
+          + "</script>",
+      );
+      return;
+    }
+    if (pathname === "/hang.txt") {
+      hangStarted = Date.now();
+      res.writeHead(200, { "content-type": "text/plain" });
+      res.flushHeaders();
+      return;
+    }
+    res.writeHead(404).end();
+  });
+  try {
+    const failure: Error = await captureSite({ baseUrl: served.url, routes: ["/"], browser: sharedCaptureBrowser, settleTimeout: 500 }).then(
+      () => {
+        throw new Error("captureSite resolved despite the hung request");
+      },
+      (err: Error): Error => err,
+    );
+    const elapsedSinceHang: number = Date.now() - hangStarted;
+    expect(hangStarted).toBeGreaterThan(0);
+    expect(failure.message).toContain('"/"');
+    expect(failure.message).toContain("390");
+    expect(failure.message).toContain(served.url + "/hang.txt");
+    expect(elapsedSinceHang).toBeLessThan(1800);
+    await expectNoUnhandledRejection();
+  } finally {
+    await served.close();
+  }
+}, 300000);
+
+test("capture waits for the current document load after a previous document loads during goto", async () => {
+  globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => await originalFetch(input, init));
+  const served = await serveHttp((req, res) => {
+    const pathname: string = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
+    if (pathname === "/") {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(
+        "<!doctype html><body><script>"
+          + "const frame = document.createElement('iframe'); document.body.append(frame);"
+          + "frame.contentDocument.open(); frame.contentDocument.write('<h1>loading</h1>');"
+          + "setTimeout(() => frame.contentDocument.close(), 250);"
+          + "addEventListener('load', () => fetch('/loaded.txt?w=' + innerWidth));"
+          + "</script>",
+      );
+      return;
+    }
+    if (pathname === "/previous") {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end("<!doctype html><h1>previous</h1>");
+      return;
+    }
+    if (pathname === "/loaded.txt") {
+      res.writeHead(200, { "content-type": "text/plain" }).end("loaded");
+      return;
+    }
+    res.writeHead(404).end();
+  });
+  const originalNewContext: typeof sharedCaptureBrowser.newContext = sharedCaptureBrowser.newContext.bind(sharedCaptureBrowser);
+  const contextSpy = spyOn(sharedCaptureBrowser, "newContext").mockImplementation(async (options): Promise<BrowserContext> => {
+    const context: BrowserContext = await originalNewContext(options);
+    context.on("page", (page) => {
+      const originalGoto: typeof page.goto = page.goto.bind(page);
+      // Real navigations place the previous load inside capture's goto,
+      // after its reset and before the current document commits.
+      page.goto = async (url, gotoOptions): ReturnType<typeof page.goto> => {
+        await Promise.all([page.waitForEvent("load"), originalGoto(served.url + "/previous")]);
+        return await originalGoto(url, gotoOptions);
+      };
+    });
+    return context;
+  });
+  try {
+    const capture: SiteCapture = await captureSite({ baseUrl: served.url, routes: ["/"], browser: sharedCaptureBrowser });
+    for (const width of ["390", "1440"]) {
+      const record = capture.routes["/"].responses.find((response) => {
+        const url: URL = new URL(response.url);
+        return url.pathname === "/loaded.txt" && url.searchParams.get("w") === width;
+      });
+      expect(record?.sha256).toBe(createHash("sha256").update("loaded").digest("hex"));
+    }
+  } finally {
+    contextSpy.mockRestore();
+    await served.close();
+  }
+}, 300000);
+
+test("capture defaults its settle bound to the current 30 s", async () => {
+  globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => await originalFetch(input, init));
+  const served = await serveHttp((req, res) => {
+    const pathname = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
+    if (pathname === "/") {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(
+        '<!doctype html><h1>hung</h1><img src="/hang.img">',
+      );
+      return;
+    }
+    if (pathname === "/hang.img") {
+      res.writeHead(200, { "content-type": "image/png" });
+      res.flushHeaders();
+      return; // never answered
+    }
+    res.writeHead(404).end();
+  });
+  try {
+    const started = Date.now();
+    const failure = await captureSite({ baseUrl: served.url, routes: ["/"], browser: sharedCaptureBrowser }).then(
+      () => {
+        throw new Error("captureSite resolved despite the hung image");
+      },
+      (err: unknown) => err,
+    );
+    const elapsed = Date.now() - started;
+    const message = String(failure instanceof Error ? failure.message : failure);
+    expect(elapsed).toBeGreaterThanOrEqual(29_000);
+    expect(message).toContain("30000");
+    expect(message).toContain(served.url + "/hang.img");
+  } finally {
+    await served.close();
+  }
+}, 300000);
+
 test("gate wiring: buildAtCommit builds each recorded commit in its own worktree", async () => {
   const root: string = await mkdtemp(path.join(tmpdir(), "gate-build-at-commit-"));
   fixtureRoots.push(root);

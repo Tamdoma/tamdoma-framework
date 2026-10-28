@@ -6,7 +6,11 @@
  * captureSite serves a dist dir (or takes a base URL) and loads each route in
  * headless Chromium at 390px and 1440px, recording the URL and sha256 of every
  * response body fetched through a context route intercept, covering srcset
- * picks, fonts and files fetched by scripts. HTML normalization replaces
+ * picks, fonts and files fetched by scripts. A route visit settles after the
+ * document's load event once every request the page started has finished or
+ * failed in the browser's own events and one more page task starts nothing
+ * new, bounded by settleTimeout (default 30 s); a page that does not settle
+ * fails naming the route, the width and each unfinished request URL. HTML normalization replaces
  * each loaded-URL reference with `sha256:<digest>` and nothing else;
  * substitution is scoped to URL attributes (href, src, srcset, action,
  * poster) and script/style element text, so prose is never rewritten.
@@ -83,6 +87,9 @@ export type GateResult = {
 type CaptureSource = ({ distDir: string } | { baseUrl: string; routes: string[] }) & {
   browser?: Chromium;
   launchOptions?: Parameters<(typeof import("@playwright/test"))["chromium"]["launch"]>[0];
+  // Per-route bound covering the load wait and request settlement after
+  // each goto commits; defaults to the historical 30 s.
+  settleTimeout?: number;
 };
 
 const WIDTHS = [390, 1440];
@@ -525,6 +532,10 @@ const CONTEXT_DISPOSAL_ERRORS = [
   "Target page, context or browser has been closed",
 ];
 
+// The page navigated away from the captured URL: goto reports the
+// interruption and an in-flight page task reports the destroyed context.
+const NAVIGATED_AWAY = /interrupted by another navigation|Execution context was destroyed/;
+
 const isContextDisposed = (err: unknown): boolean =>
   CONTEXT_DISPOSAL_ERRORS.some((message) => String(err instanceof Error ? err.message : err).includes(message));
 
@@ -573,6 +584,7 @@ const captureRoute = async (
   interception: RouteInterception,
   diskRoot?: string,
   observe?: { routeFetchCount: number },
+  settleTimeout: number = 30_000,
 ): Promise<RouteCapture> => {
   const context = page.context();
   const responses: CapturedResponse[] = [];
@@ -649,6 +661,7 @@ const captureRoute = async (
   // off by the next navigation never emits requestfinished.
   const onFinished = (req: Request): void => {
     if (req.resourceType() === "document") documentUrls.add(req.url());
+    pending.delete(req);
     const sha256 = digests.get(req);
     if (sha256 === undefined) return;
     const key = `${req.url()}\n${sha256}`;
@@ -660,9 +673,74 @@ const captureRoute = async (
     interception.fail(new Error(`service worker registered during capture: ${worker.url()}`));
   };
 
+  // Settlement accounting: every request the page starts stays pending
+  // until its requestfinished or requestfailed event, and the visit settles
+  // after load once a check finds nothing pending and nothing started
+  // since the previous check, one page task between the checks.
+  const pending = new Map<Request, { url: string }>();
+  let startedSeq = 0;
+  let loaded = false;
+  // The main-frame document request seen since the last commit: a
+  // same-document navigation fires framenavigated without one, so pruning
+  // only when it is set cannot drop in-flight requests.
+  let docNavSinceFramenav: Request | null = null;
+  const onRequest = (req: Request): void => {
+    pending.set(req, { url: req.url() });
+    startedSeq += 1;
+    if (req.isNavigationRequest() && req.resourceType() === "document") {
+      try {
+        if (req.frame() === page.mainFrame()) docNavSinceFramenav = req;
+      } catch {
+        // A navigation request whose frame is already gone never commits,
+        // so it is not a cutoff.
+      }
+    }
+  };
+  const onFailed = (req: Request): void => {
+    pending.delete(req);
+  };
+  const onLoad = (): void => {
+    loaded = true;
+  };
+  // A request abandoned by a navigation away emits no terminal event under
+  // interception; at the new document's commit every pending entry except
+  // the navigation request itself belongs to the old document (a resize
+  // can start a srcset request of the old document between the nav request
+  // and the commit).
+  const onFramenav = (frame: ReturnType<Page["mainFrame"]>): void => {
+    if (frame !== page.mainFrame() || docNavSinceFramenav === null) return;
+    loaded = false;
+    const navReq = docNavSinceFramenav;
+    docNavSinceFramenav = null;
+    for (const [abandoned] of pending) {
+      if (abandoned !== navReq) pending.delete(abandoned);
+    }
+  };
+
   await context.route("**/*", invoke);
   context.on("serviceworker", onServiceWorker);
+  page.on("request", onRequest);
   page.on("requestfinished", onFinished);
+  page.on("requestfailed", onFailed);
+  page.on("load", onLoad);
+  page.on("framenavigated", onFramenav);
+
+  const settle = async (): Promise<void> => {
+    // One page task: a real macrotask that lets response-driven microtasks
+    // and chained work run and start their requests before the next check.
+    const pageTask = async (): Promise<void> => {
+      await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    };
+    while (true) {
+      if (loaded && pending.size === 0) {
+        const observed = startedSeq;
+        await pageTask();
+        if (pending.size === 0 && startedSeq === observed) return;
+      } else {
+        await pageTask();
+      }
+    }
+  };
 
   let html = "";
   let documentStatus: number | null = null;
@@ -672,13 +750,31 @@ const captureRoute = async (
         await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
         try {
           const nav = await page.goto(url, { waitUntil: "commit", timeout: 30_000 });
-          if (width === WIDTHS[0]) documentStatus = nav?.status() ?? null;
-          if (width === WIDTHS[0] && nav) html = await nav.text();
-          await page.waitForLoadState("networkidle", { timeout: 30_000 });
+          let timer!: ReturnType<typeof setTimeout>;
+          const timedOut: Promise<never> = new Promise((_resolve, reject) => {
+            timer = setTimeout(() => {
+              const urls: string = [...pending.values()].map((entry) => entry.url).join(", ");
+              reject(new Error(
+                `capture did not settle for route "${route}" at ${width}px within ${settleTimeout}ms; unfinished requests: ${urls}`,
+              ));
+            }, settleTimeout);
+          });
+          try {
+            await Promise.race([
+              (async (): Promise<void> => {
+                if (width === WIDTHS[0]) documentStatus = nav?.status() ?? null;
+                if (width === WIDTHS[0] && nav) html = await nav.text();
+                await settle();
+              })(),
+              timedOut,
+            ]);
+          } finally {
+            clearTimeout(timer);
+          }
         } catch (err) {
           // The page navigated away from this URL; that width is skipped.
           // Any other goto rejection propagates.
-          if (err instanceof Error && err.message.includes("interrupted by another navigation")) continue;
+          if (err instanceof Error && NAVIGATED_AWAY.test(err.message)) continue;
           throw err;
         }
       }
@@ -688,7 +784,11 @@ const captureRoute = async (
     // The route stays installed: unrouting fallback-continues a handler still
     // in flight, so its fulfill fails with "Route is already handled!".
     // captureSite's context.close() ends those handlers instead.
+    page.removeListener("request", onRequest);
     page.removeListener("requestfinished", onFinished);
+    page.removeListener("requestfailed", onFailed);
+    page.removeListener("load", onLoad);
+    page.removeListener("framenavigated", onFramenav);
     context.off("serviceworker", onServiceWorker);
   }
 
@@ -758,7 +858,7 @@ export const captureSite = async (source: CaptureSource, observe?: { routeFetchC
   const browser = source.browser ?? await launchTestBrowser(chromium, { headless: true, ...source.launchOptions } as Record<string, unknown>);
   try {
     // One context per route: an asset request the previous page defers past
-    // networkidle is cancelled by that context's close instead of bleeding
+    // settlement is cancelled by that context's close instead of bleeding
     // into the next route's capture window.
     let firstFailure: unknown;
     const captured: Record<string, RouteCapture> = {};
@@ -769,7 +869,7 @@ export const captureSite = async (source: CaptureSource, observe?: { routeFetchC
         let routeError: unknown;
         try {
           const page = await context.newPage();
-          captured[route] = await captureRoute(page, `${baseUrl}${route === "/" ? "/" : route}`, route, interception, diskRoot, observe);
+          captured[route] = await captureRoute(page, `${baseUrl}${route === "/" ? "/" : route}`, route, interception, diskRoot, observe, source.settleTimeout);
         } catch (err) {
           routeError = err;
         } finally {
