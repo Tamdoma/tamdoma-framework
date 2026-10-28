@@ -349,6 +349,30 @@ test('a staged candidate alone does not satisfy the published assignments obliga
   expect(result.failed.map((item) => item.path)).toContain(`${specDir}/_batch-assignments.yaml`);
 });
 
+test('page-assembly-prep check 4 passes on an empty form-keys map and fails when it is missing', () => {
+  const specRoot = path.join(TEMP_ROOT, 'spec-root');
+  restoreSpecRoot ??= setTestSpecRoot(specRoot);
+  const unitSpecsDir = '.spec/workspaces/landing-pages/context/development/f3-noforms/unit-specs';
+  const logPath = writeFactsLog('astro-prep-noforms', { skill: 'dev-build-astro' });
+  const handoff = routeHandoff(
+    'dev-build-astro',
+    'page-assembly-prep',
+    { workspace: 'landing-pages', project_name: 'f3-noforms' },
+    logPath
+  );
+
+  const missing = runDeliverableVerification(logPath, handoff, 'dev-build-astro');
+  expect(missing.passed).toBe(false);
+  expect(missing.failed.map((item) => item.path)).toContain(`/${unitSpecsDir}/form-keys.yaml`);
+  expect(missing.checks.some((check) => check.name === 'obligation' && !check.passed && check.detail.includes('form-keys.yaml'))).toBe(true);
+
+  writeTempFile(`spec-root/${unitSpecsDir.slice('.spec/'.length)}/form-keys.yaml`, '$schema: form-keys-v1\nforms: []\n');
+  const written = runDeliverableVerification(logPath, handoff, 'dev-build-astro');
+  expect(written.failed).toEqual([]);
+  expect(written.checks.some((check) => check.name === 'obligation' && check.passed && check.detail.includes('form-keys.yaml'))).toBe(true);
+  expect(written.passed).toBe(true);
+});
+
 test('evaluateVerificationDisposition blocks shared outputs when handoff path is missing', () => {
   const deliverablePath = writeTempFile('shared/tokens.md', '# Tokens\n');
   const logPath = writeFactsLog('shared', { skill: FILE_SKILL });
