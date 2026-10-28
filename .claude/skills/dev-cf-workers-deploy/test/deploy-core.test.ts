@@ -10170,6 +10170,46 @@ test("capture fails its settle bound naming route, width and a request hung afte
   }
 }, 300000);
 
+test("capture enforces its settle bound while a load handler blocks page tasks", async () => {
+  globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => await originalFetch(input, init));
+  let hangStarted: number = 0;
+  const served = await serveHttp((req, res) => {
+    const pathname: string = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
+    if (pathname === "/") {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(
+        "<!doctype html><script>fetch('/hang.txt');"
+          + "addEventListener('load', () => { const until = Date.now() + 2500; while (Date.now() < until) {} });"
+          + "</script>",
+      );
+      return;
+    }
+    if (pathname === "/hang.txt") {
+      hangStarted = Date.now();
+      res.writeHead(200, { "content-type": "text/plain" });
+      res.flushHeaders();
+      return;
+    }
+    res.writeHead(404).end();
+  });
+  try {
+    const failure: Error = await captureSite({ baseUrl: served.url, routes: ["/"], browser: sharedCaptureBrowser, settleTimeout: 500 }).then(
+      () => {
+        throw new Error("captureSite resolved despite the hung request");
+      },
+      (err: Error): Error => err,
+    );
+    const elapsedSinceHang: number = Date.now() - hangStarted;
+    expect(hangStarted).toBeGreaterThan(0);
+    expect(failure.message).toContain('"/"');
+    expect(failure.message).toContain("390");
+    expect(failure.message).toContain(served.url + "/hang.txt");
+    expect(elapsedSinceHang).toBeLessThan(1800);
+    await expectNoUnhandledRejection();
+  } finally {
+    await served.close();
+  }
+}, 300000);
+
 test("capture defaults its settle bound to the current 30 s", async () => {
   globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => await originalFetch(input, init));
   const served = await serveHttp((req, res) => {
