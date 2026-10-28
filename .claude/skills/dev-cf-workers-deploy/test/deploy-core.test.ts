@@ -10210,6 +10210,60 @@ test("capture enforces its settle bound while a load handler blocks page tasks",
   }
 }, 300000);
 
+test("capture waits for the current document load after a previous document loads during goto", async () => {
+  globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => await originalFetch(input, init));
+  const served = await serveHttp((req, res) => {
+    const pathname: string = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
+    if (pathname === "/") {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(
+        "<!doctype html><body><script>"
+          + "const frame = document.createElement('iframe'); document.body.append(frame);"
+          + "frame.contentDocument.open(); frame.contentDocument.write('<h1>loading</h1>');"
+          + "setTimeout(() => frame.contentDocument.close(), 250);"
+          + "addEventListener('load', () => fetch('/loaded.txt?w=' + innerWidth));"
+          + "</script>",
+      );
+      return;
+    }
+    if (pathname === "/previous") {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end("<!doctype html><h1>previous</h1>");
+      return;
+    }
+    if (pathname === "/loaded.txt") {
+      res.writeHead(200, { "content-type": "text/plain" }).end("loaded");
+      return;
+    }
+    res.writeHead(404).end();
+  });
+  const originalNewContext: typeof sharedCaptureBrowser.newContext = sharedCaptureBrowser.newContext.bind(sharedCaptureBrowser);
+  const contextSpy = spyOn(sharedCaptureBrowser, "newContext").mockImplementation(async (options): Promise<BrowserContext> => {
+    const context: BrowserContext = await originalNewContext(options);
+    context.on("page", (page) => {
+      const originalGoto: typeof page.goto = page.goto.bind(page);
+      // Real navigations place the previous load inside capture's goto,
+      // after its reset and before the current document commits.
+      page.goto = async (url, gotoOptions): ReturnType<typeof page.goto> => {
+        await Promise.all([page.waitForEvent("load"), originalGoto(served.url + "/previous")]);
+        return await originalGoto(url, gotoOptions);
+      };
+    });
+    return context;
+  });
+  try {
+    const capture: SiteCapture = await captureSite({ baseUrl: served.url, routes: ["/"], browser: sharedCaptureBrowser });
+    for (const width of ["390", "1440"]) {
+      const record = capture.routes["/"].responses.find((response) => {
+        const url: URL = new URL(response.url);
+        return url.pathname === "/loaded.txt" && url.searchParams.get("w") === width;
+      });
+      expect(record?.sha256).toBe(createHash("sha256").update("loaded").digest("hex"));
+    }
+  } finally {
+    contextSpy.mockRestore();
+    await served.close();
+  }
+}, 300000);
+
 test("capture defaults its settle bound to the current 30 s", async () => {
   globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => await originalFetch(input, init));
   const served = await serveHttp((req, res) => {
