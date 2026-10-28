@@ -324,6 +324,25 @@ test("stub capture is byte-deterministic across reruns", async () => {
   }
 });
 
+// anchor-visible-target: firstHeadingId stays the job gate, so a longest
+// page with no h2 id emits no anchor capture at all (kept behaviour).
+test("a longest page with no h2 id emits no anchor capture", async () => {
+  const siteRoot = mkdtempSync(join(tmpdir(), "site-capture-no-h2-"));
+  try {
+    await writeFixtureSite(siteRoot);
+    await writeFile(
+      join(siteRoot, "07-build", "dist", "b", "index.html"),
+      "<html><body><h1>b</h1><p>no headings with ids</p></body></html>",
+    );
+    await captureSite(siteRoot, null);
+    const { pages } = await readManifest(siteRoot);
+    const b = pages.find((page) => page.url_path === "/b");
+    expect(b?.captures.map((c) => c.state)).toEqual(["scrolled"]);
+  } finally {
+    rmSync(siteRoot, { recursive: true, force: true });
+  }
+});
+
 // ---------------------------------------------------------------------------
 // F1 regression: server-observed failed requests are attributed to the job
 // that ran them, not leaked into the next job's entry. The longest page /b

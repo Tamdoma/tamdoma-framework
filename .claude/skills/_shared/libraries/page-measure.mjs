@@ -398,6 +398,17 @@ const EXPR_ANCHOR_STATE = `JSON.stringify((() => {
   };
 })())`;
 
+// anchor-visible-target: the fragment target is the first h2[id] the browser
+// renders visible under the same rule the anchor state applies
+// (checkVisibilityCSS), evaluated at the final viewport. Null when every
+// h2 id is hidden: the caller falls back to the job's planned id, which then
+// fails truthfully through the same measurement.
+const EXPR_FIRST_VISIBLE_H2_ID = `JSON.stringify((() => {
+  const h2 = [...document.querySelectorAll('h2[id]')]
+    .find((el) => el.checkVisibility({ checkVisibilityCSS: true }));
+  return h2 ? h2.id : null;
+})())`;
+
 // Rows and horizontal overflow of the rendered desktop nav row: distinct
 // offsetTop values over rendered items (menu mode renders none -> rows 0).
 // The pooled row set spans both chrome bars (package-chrome-measure D1):
@@ -1355,11 +1366,16 @@ export async function captureAnchor(browser, url, anchorId, width, height, pngPa
   // Viewport BEFORE fragment navigation: the anchor scroll (and its
   // scroll-margin) must resolve at final layout. Navigating first and
   // resizing after reflows content under a settled scroll position and
-  // misplaces the target under the sticky header (live-replay #18).
+  // misplaces the target under the sticky header (live-replay #18). The
+  // visibility pick runs at this same viewport; the fragment-only second
+  // navigation is a same-document anchor arrival with no load wait
+  // (anchor-visible-target).
   const target = await openBlankTab(browser);
   try {
     await setViewport(browser, target, width, height);
-    await navigateTab(browser, target, url + '#' + anchorId);
+    await navigateTab(browser, target, url);
+    const visibleId = await evalOnPage(browser, target, EXPR_FIRST_VISIBLE_H2_ID);
+    await navigateTab(browser, target, url + '#' + (visibleId ?? anchorId));
     if (pngPath) await bcOk(browser.runtimeDir, ['screenshot', target, pngPath]);
     return await evalOnPage(browser, target, EXPR_ANCHOR_STATE);
   } finally {
