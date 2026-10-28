@@ -37,6 +37,11 @@ export interface GenerateInput {
   providers_path: string;
   pool_paths: PoolPaths;
   excluded_record_ids?: string[];
+  excluded_qa?: {
+    question_slugs: string[];
+    topic_slugs: string[];
+    geo_scope_slugs: string[];
+  };
   // The update path supplies the site's recorded slug here; with no input
   // the contact page draws at 'contact'. No slug pool is read either way.
   contact_slug?: string;
@@ -529,6 +534,9 @@ function buildPages(input: GenerateInput, persona: PersonaRef, random: () => num
     : [];
   const geographyKey = geoKey(input.geography);
   const neighborhoods = readJson<NeighborhoodPool>(input.pool_paths.neighborhoods_path).neighborhoods;
+  const excludedQuestionSlugs = new Set(input.excluded_qa?.question_slugs ?? []);
+  const excludedTopicSlugs = new Set(input.excluded_qa?.topic_slugs ?? []);
+  const excludedGeoScopeSlugs = new Set(input.excluded_qa?.geo_scope_slugs ?? []);
   const qaQuestions = input.site_type === 'local_qa'
     ? readJson<QuestionPool>(input.pool_paths.qa_questions_path).questions.map((record, index) => {
         for (const field of ['slug', 'group'] as const) {
@@ -537,13 +545,13 @@ function buildPages(input: GenerateInput, persona: PersonaRef, random: () => num
           }
         }
         return record;
-      })
+      }).filter((record) => !excludedQuestionSlugs.has(record.slug))
     : [];
   const qaTopics = input.site_type === 'local_qa'
-    ? readJson<TopicClusterPool>(input.pool_paths.qa_topics_path).topics
+    ? readJson<TopicClusterPool>(input.pool_paths.qa_topics_path).topics.filter((topic) => !excludedTopicSlugs.has(slugify(topic)))
     : [];
   const qaGeoScopes = input.site_type === 'local_qa'
-    ? readJson<GeoScopePool>(input.pool_paths.qa_geo_scopes_path).scopes
+    ? readJson<GeoScopePool>(input.pool_paths.qa_geo_scopes_path).scopes.filter((scope) => !excludedGeoScopeSlugs.has(slugify(scope)))
     : [];
   const excludedRecordIds = new Set(input.excluded_record_ids ?? []);
   const recordPool = new Map<PageKind, PageRecord[]>();
@@ -574,11 +582,18 @@ function buildPages(input: GenerateInput, persona: PersonaRef, random: () => num
     const childNeed = counts.get('question_detail') ?? 0;
     assertPoolSize(qaTopics.length, sectionNeed, 'QA_TOPIC_POOL_TOO_SMALL', { niche: input.niche });
     assertPoolSize(qaQuestions.length, childNeed, 'QA_QUESTION_POOL_TOO_SMALL', { niche: input.niche });
-    qaJoint = jointSelection(
-      random, siteId, 'topic_cluster', 'question_detail',
-      qaTopics, qaQuestions, sectionNeed, childNeed,
-      (topic) => slugify(topic), (record) => slugify(record.group)
-    );
+    try {
+      qaJoint = jointSelection(
+        random, siteId, 'topic_cluster', 'question_detail',
+        qaTopics, qaQuestions, sectionNeed, childNeed,
+        (topic) => slugify(topic), (record) => slugify(record.group)
+      );
+    } catch (error) {
+      if (error instanceof SitemapGenerationError && error.code === 'PAGE_RECORD_GROUP_CAPACITY') {
+        throw new SitemapGenerationError('QA_TOPIC_GROUP_CAPACITY', error.details);
+      }
+      throw error;
+    }
   };
   const pages: SitemapPage[] = [{ url_path: '/', slug: 'home', page_kind: 'home', parent_url_path: null, display_title: 'Home', depth: 0 }];
 
