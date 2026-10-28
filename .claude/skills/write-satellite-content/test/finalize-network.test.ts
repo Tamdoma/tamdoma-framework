@@ -1098,3 +1098,191 @@ describe('finalize-network', () => {
     expect(suspicious).toEqual([]);
   });
 });
+
+// content-prune-replan: finalize admits only keep-set slugs — sitemap slugs
+// plus pending non-rejected new_article effective slugs. Stray evidence is
+// never assembled, never collects refusals and never reaches the weave
+// manifest.
+describe('content-prune finalize', () => {
+  function strayRefusal(slug: string): Record<string, unknown> {
+    return {
+      page_slug: slug,
+      planned_anchor: 'Client Home',
+      planned_position: 'body',
+      planned_target_url: 'https://client.example/',
+      reason: 'no_natural_host',
+      candidate_section_excerpt: '',
+      probe_response: null,
+      weaver_recommended_action: 'Re-run link planning with this slug excluded.'
+    };
+  }
+
+  test('C5: stray evidence outside the keep-set is neither assembled nor reported', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    const pages = [{ slug: 'page-01', page_kind: 'article' }];
+    writeSitemap(repo, 'site-1', pages);
+    writeLinkPlan(repo, 'site-1', pages);
+    writeDilutors(repo, 'site-1', { 'page-01': [FIXTURE_DILUTOR] });
+    writePage(repo, 'site-1', 'page-01', 'article', BODY);
+    writeBrief(repo, 'site-1', 'page-01', 'article');
+    writeEvidence(repo, 'site-1', 'page-01');
+    // Stray 1: an unstamped evidence file for a non-sitemap slug with no body
+    // draft, carrying a refusal. The old assembly loop halts on it.
+    writeJson(path.join(contentDir(repo, 'site-1'), 'evidence', 'ghost.json'), {
+      _schema_version: '1.0.0',
+      slug: 'ghost',
+      meta_description: 'Description for ghost',
+      anchor_judgments_body_sha256: hash('ghost'),
+      anchor_judgments: [],
+      claim_bindings: [],
+      applied_ideas: [],
+      session_id: 'meta-batch-slot-1',
+      tool_use_id: 'batch-1:ghost',
+      refusals: [strayRefusal('ghost')]
+    });
+    // Stray 2: a stamped evidence file plus page for a non-sitemap slug — the
+    // old extras append listed it and collected its refusal.
+    writePage(repo, 'site-1', 'ghost2', 'article', BODY);
+    writeEvidence(repo, 'site-1', 'ghost2', { refusals: [strayRefusal('ghost2')] });
+    writeContentManifest(repo, [pageUnit('site-1', 'page-01')]);
+
+    const r = await runFinalize(repo);
+    expectOk(r);
+    const manifest = JSON.parse(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'weave-manifest.json'), 'utf8')) as {
+      pages: { slug: string }[];
+    };
+    expect(validateManifest(manifest), JSON.stringify(validateManifest.errors)).toBe(true);
+    expect(manifest.pages.map((p) => p.slug)).toEqual(['page-01']);
+    const refusals = JSON.parse(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'refusals.json'), 'utf8')) as {
+      refusals: unknown[];
+    };
+    expect(refusals.refusals).toEqual([]);
+    expect(fs.existsSync(path.join(contentDir(repo, 'site-1'), 'pages', 'ghost.md'))).toBe(false);
+  });
+
+  test('C5: a pending non-sitemap new_article slug orders after sitemap pages', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    const pages = [{ slug: 'page-01', page_kind: 'article' }];
+    writeSitemap(repo, 'site-1', pages);
+    writeLinkPlan(repo, 'site-1', pages);
+    writeDilutors(repo, 'site-1', { 'page-01': [FIXTURE_DILUTOR] });
+    writeJson(path.join(repo.artifact, 'site-1', '01-persona/persona.json'), { ...PERSONA, editorial_identity: IDENTITY });
+    writeJson(path.join(repo.artifact, 'site-1', '02-schema/schema.json'), { pages: {} });
+    writeDirectionForSite(repo.artifact, 'site-1');
+    writePools(repo);
+    writeLedger(repo, ['site-1'], [
+      {
+        cycle_id: 'cycle-1',
+        opened_at: '2026-09-02T00:00:00Z',
+        sites: [cycleSite('site-1', [
+          {
+            idea: {
+              kind: 'new_article',
+              idea_id: 'idea-new',
+              subject: 'tankless water heaters',
+              title: 'Fresh Post',
+              slug: 'fresh-post',
+              page_kind: 'article',
+              group: 'Pipes',
+              rationale: 'fresh'
+            },
+            outcome: { status: 'pending' },
+            planned_slug: 'fresh-post'
+          }
+        ])],
+        gate_intent: null
+      }
+    ]);
+    writePage(repo, 'site-1', 'page-01', 'article', BODY);
+    writeBrief(repo, 'site-1', 'page-01', 'article');
+    writeEvidence(repo, 'site-1', 'page-01');
+    writePage(repo, 'site-1', 'fresh-post', 'article', BODY);
+    writeBrief(repo, 'site-1', 'fresh-post', 'article');
+    writeEvidence(repo, 'site-1', 'fresh-post');
+    // A stray slug no pending idea names: dropped by the keep-set filter.
+    writePage(repo, 'site-1', 'not-kept', 'article', BODY);
+    writeEvidence(repo, 'site-1', 'not-kept');
+    writeContentManifest(repo, [pageUnit('site-1', 'page-01'), pageUnit('site-1', 'fresh-post')]);
+
+    const r = await runFinalize(repo);
+    expectOk(r);
+    const manifest = JSON.parse(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'weave-manifest.json'), 'utf8')) as {
+      pages: { slug: string }[];
+    };
+    expect(manifest.pages.map((p) => p.slug)).toEqual(['page-01', 'fresh-post']);
+
+    const prep = await runPrep(repo);
+    expectOk(prep);
+    for (const rel of ['pages/fresh-post.md', 'evidence/fresh-post.json']) {
+      expect(fs.existsSync(path.join(contentDir(repo, 'site-1'), rel)), rel + ' pruned').toBe(true);
+    }
+    expect(fs.existsSync(path.join(contentDir(repo, 'site-1'), 'pages', 'not-kept.md'))).toBe(false);
+    expect(fs.existsSync(path.join(contentDir(repo, 'site-1'), 'evidence', 'not-kept.json'))).toBe(false);
+  });
+
+  test('C7: a sitemap-appended new_article is listed and survives prep pending and applied', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    const pages = [{ slug: 'page-01', page_kind: 'article' }, { slug: 'fresh-post', page_kind: 'article' }];
+    writeSitemap(repo, 'site-1', pages);
+    writeLinkPlan(repo, 'site-1', pages);
+    writeDilutors(repo, 'site-1', { 'page-01': [FIXTURE_DILUTOR], 'fresh-post': [FIXTURE_DILUTOR] });
+    writeJson(path.join(repo.artifact, 'site-1', '01-persona/persona.json'), { ...PERSONA, editorial_identity: IDENTITY });
+    writeJson(path.join(repo.artifact, 'site-1', '02-schema/schema.json'), { pages: {} });
+    writeDirectionForSite(repo.artifact, 'site-1');
+    writePools(repo);
+    writeLedger(repo, ['site-1'], [
+      {
+        cycle_id: 'cycle-1',
+        opened_at: '2026-09-02T00:00:00Z',
+        sites: [cycleSite('site-1', [
+          {
+            idea: {
+              kind: 'new_article',
+              idea_id: 'idea-new',
+              subject: 'tankless water heaters',
+              title: 'Fresh Post',
+              slug: 'fresh-post',
+              page_kind: 'article',
+              group: 'Pipes',
+              rationale: 'fresh'
+            },
+            outcome: { status: 'pending' },
+            planned_slug: 'fresh-post'
+          }
+        ])],
+        gate_intent: null
+      }
+    ]);
+    writePage(repo, 'site-1', 'page-01', 'article', BODY);
+    writeBrief(repo, 'site-1', 'page-01', 'article');
+    writeEvidence(repo, 'site-1', 'page-01');
+    writePage(repo, 'site-1', 'fresh-post', 'article', BODY);
+    writeBrief(repo, 'site-1', 'fresh-post', 'article');
+    writeEvidence(repo, 'site-1', 'fresh-post', { cycleId: 'cycle-1', ideaIds: ['idea-new'] });
+    writeContentManifest(repo, [pageUnit('site-1', 'page-01'), pageUnit('site-1', 'fresh-post')]);
+
+    const whilePending = await runPrep(repo);
+    expectOk(whilePending);
+    for (const rel of ['pages/fresh-post.md', 'evidence/fresh-post.json']) {
+      expect(fs.existsSync(path.join(contentDir(repo, 'site-1'), rel)), rel + ' pruned while pending').toBe(true);
+    }
+
+    const r = await runFinalize(repo);
+    expectOk(r);
+    const manifest = JSON.parse(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'weave-manifest.json'), 'utf8')) as {
+      pages: { slug: string }[];
+    };
+    expect(manifest.pages.map((p) => p.slug)).toEqual(['page-01', 'fresh-post']);
+    expect(outcomesFor(repo).get('idea-new')).toMatchObject({ status: 'applied', slugs: ['fresh-post'] });
+
+    const afterApplied = await runPrep(repo);
+    expectOk(afterApplied);
+    for (const rel of ['pages/fresh-post.md', 'evidence/fresh-post.json']) {
+      expect(fs.existsSync(path.join(contentDir(repo, 'site-1'), rel)), rel + ' pruned after applied').toBe(true);
+    }
+  });
+});

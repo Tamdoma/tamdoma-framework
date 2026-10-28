@@ -56,6 +56,7 @@ import {
   type Refusal,
 } from './content-weaver-contract';
 import { ideaSlug, resolveDilutorEntry } from './update-units';
+import { keepSetSlugs } from './prepare-briefs';
 import { main as assembleMain } from './assemble-page';
 
 const SKILL_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -153,7 +154,7 @@ function hashOf(site: SiteContent, slug: string): string | null {
   return body === null ? null : sha256(body);
 }
 
-function loadSite(siteRootAbs: string): SiteContent {
+function loadSite(siteRootAbs: string, keepSet: ReadonlySet<string>): SiteContent {
   const contentDir = join(siteRootAbs, '04-content');
   const evidenceBySlug = new Map<string, EvidenceDoc>();
   const evidenceDir = join(contentDir, 'evidence');
@@ -161,7 +162,7 @@ function loadSite(siteRootAbs: string): SiteContent {
     for (const file of readdirSync(evidenceDir).filter((name) => name.endsWith('.json')).sort()) {
       const doc = readJsonFile<EvidenceDoc>(join(evidenceDir, file));
       const slug = doc.slug ?? file.slice(0, -'.json'.length);
-      if (existsSync(pageFile(contentDir, slug))) {
+      if (keepSet.has(slug) && existsSync(pageFile(contentDir, slug))) {
         evidenceBySlug.set(slug, doc);
       }
     }
@@ -170,7 +171,10 @@ function loadSite(siteRootAbs: string): SiteContent {
   const briefsDir = join(contentDir, 'briefs');
   if (existsSync(briefsDir)) {
     for (const file of readdirSync(briefsDir).filter((name) => name.endsWith('.json')).sort()) {
-      briefsBySlug.set(file.slice(0, -'.json'.length), readJsonFile<BriefDoc>(join(briefsDir, file)));
+      const slug = file.slice(0, -'.json'.length);
+      if (keepSet.has(slug)) {
+        briefsBySlug.set(slug, readJsonFile<BriefDoc>(join(briefsDir, file)));
+      }
     }
   }
   return { contentDir, evidenceBySlug, briefsBySlug, bodies: new Map() };
@@ -190,11 +194,14 @@ function selectedPageSlugs(manifestPath: string, siteId: string): string[] {
     .map((unit) => unit.path.slice(pagePrefix.length, -'.md'.length));
 }
 
-function slugOrder(site: SiteContent): string[] {
+// The weave manifest lists only keep-set pages: sitemap order first, then the
+// pending new_article slugs network-plan has not yet appended, sorted by slug.
+function slugOrder(site: SiteContent, keepSet: ReadonlySet<string>, sitemapSlugs: ReadonlySet<string>): string[] {
   const sitemapFile = join(dirname(site.contentDir), '03-ia', 'sitemap.json');
   const order = loadSitemap(sitemapFile).pages.map((page) => page.slug);
-  const extras = [...site.evidenceBySlug.keys()].filter((slug) => !order.includes(slug)).sort();
-  return order.filter((slug) => site.evidenceBySlug.has(slug)).concat(extras);
+  const pending = [...keepSet].filter((slug) => !sitemapSlugs.has(slug)).sort();
+  return order.filter((slug) => site.evidenceBySlug.has(slug))
+    .concat(pending.filter((slug) => site.evidenceBySlug.has(slug)));
 }
 
 function manifestEntry(siteId: string, slug: string, site: SiteContent, plan: LinkPlanFile, dilutors: DilutorsFile): ManifestPage {
@@ -377,15 +384,25 @@ export async function main(args: string[]): Promise<number> {
   // evidence file: no generation stamp, and no repair gate sits between
   // writing and this phase. The contract draft (brief plus body file) is
   // still on disk, so assemble it now instead of crashing the manifest build.
-  // A unit without the draft cannot be closed here and fails named.
+  // A unit without the draft cannot be closed here and fails named. Evidence
+  // outside the keep-set is skipped entirely — never assembled and never
+  // collected into refusals.
+  const keepSets = new Map<string, ReadonlySet<string>>();
+  const sitemapSlugSets = new Map<string, ReadonlySet<string>>();
   for (const siteId of affected) {
-    const contentDir = join(artifactRoot, siteId, '04-content');
+    const siteRootAbs = join(artifactRoot, siteId);
+    const sitemap = loadSitemap(join(siteRootAbs, '03-ia', 'sitemap.json'));
+    const sitemapSlugs = new Set(sitemap.pages.map((page) => page.slug));
+    sitemapSlugSets.set(siteId, sitemapSlugs);
+    keepSets.set(siteId, keepSetSlugs(sitemapSlugs, openCycleSite(ledger, siteId)?.site.ideas ?? []));
+    const contentDir = join(siteRootAbs, '04-content');
     const evidenceDir = join(contentDir, 'evidence');
     if (!existsSync(evidenceDir)) continue;
     for (const file of readdirSync(evidenceDir).filter((name) => name.endsWith('.json')).sort()) {
       const doc = readJsonFile<EvidenceDoc>(join(evidenceDir, file));
-      if (doc.generation !== undefined) continue;
       const slug = doc.slug ?? file.slice(0, -'.json'.length);
+      if (!keepSets.get(siteId)!.has(slug)) continue;
+      if (doc.generation !== undefined) continue;
       const specPath = join(contentDir, 'briefs', slug + '.json');
       const bodyPath = join(contentDir, 'bodies', slug + '.body.md');
       if (!existsSync(specPath) || !existsSync(bodyPath)) {
@@ -402,7 +419,8 @@ export async function main(args: string[]): Promise<number> {
 
   // Every site input is read and checked before the first write (sync included).
   const outputs: SiteOutputs[] = affected.flatMap((siteId): SiteOutputs[] => {
-    const site = loadSite(join(artifactRoot, siteId));
+    const keepSet = keepSets.get(siteId)!;
+    const site = loadSite(join(artifactRoot, siteId), keepSet);
     if (site.evidenceBySlug.size === 0) {
       const selected = selectedPageSlugs(manifestPath, siteId);
       if (selected.length === 0) return [];
@@ -411,7 +429,7 @@ export async function main(args: string[]): Promise<number> {
     const plan: LinkPlanFile = loadLinkPlan(join(site.contentDir, 'link-plan.json'));
     const dilutorsPath: string = join(site.contentDir, 'dilutors.json');
     const dilutorsDoc: DilutorsFile = loadDilutors(dilutorsPath);
-    const pages: ManifestPage[] = slugOrder(site).map((slug) => manifestEntry(siteId, slug, site, plan, dilutorsDoc));
+    const pages: ManifestPage[] = slugOrder(site, keepSet, sitemapSlugSets.get(siteId)!).map((slug) => manifestEntry(siteId, slug, site, plan, dilutorsDoc));
     const placed = pages.flatMap((page) =>
       page.links
         .filter((link) => link.kind === 'dilutor')

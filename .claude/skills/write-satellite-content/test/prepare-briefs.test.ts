@@ -6,8 +6,10 @@ import * as yaml from 'js-yaml';
 import Ajv2020 from 'ajv/dist/2020';
 import {
   pageBodySha256,
+  parseMarkdownDocument,
   serializeMarkdownDocument,
 } from '../scripts/content-weaver-contract';
+import { isValidChoiceFile, type ChoiceFile } from '../scripts/update-units';
 import { unknownProperNoun } from '../scripts/assemble-page';
 import { networkPoolPaths, skillPoolPaths } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
 import { generatePersona, type Persona } from '../../arch-define-entity/scripts/generate-persona';
@@ -1932,5 +1934,323 @@ describe('editorial-direction brief fields', () => {
       }
       expect(validateBriefSchema(brief), file + ': ' + JSON.stringify(validateBriefSchema.errors)).toBe(true);
     }
+  });
+});
+
+// content-prune-replan: prep removes bodies, pages, evidence, page briefs and
+// repair briefs for slugs outside the keep-set (sitemap slugs plus pending
+// non-rejected new_article effective slugs) after every authoritative input
+// validates, before any write.
+describe('content-prune', () => {
+  function writeBodyDraft(repo: RepoFixture, siteId: string, slug: string, body: string): void {
+    writeFile(path.join(repo.artifact, siteId, '04-content/bodies', slug + '.body.md'), body);
+  }
+
+  function writeRepairBrief(repo: RepoFixture, siteId: string, slug: string): void {
+    writeJson(path.join(repo.artifact, siteId, '04-content/briefs/repairs', slug + '.json'), {
+      _schema_version: '1.0.0',
+      slug,
+      findings: []
+    });
+  }
+
+  function listFiles(dir: string): string[] {
+    if (!fs.existsSync(dir)) return [];
+    return fs.readdirSync(dir, { withFileTypes: true })
+      .flatMap((entry) => entry.isDirectory()
+        ? listFiles(path.join(dir, entry.name)).map((name) => entry.name + '/' + name)
+        : [entry.name])
+      .sort();
+  }
+
+  function contentFiles(repo: RepoFixture, siteId: string): string[] {
+    return listFiles(path.join(repo.artifact, siteId, '04-content'));
+  }
+
+  const stalePaths = (repo: RepoFixture, siteId: string, slug: string): string[] => [
+    path.join(repo.artifact, siteId, '04-content/bodies', slug + '.body.md'),
+    path.join(repo.artifact, siteId, '04-content/pages', slug + '.md'),
+    path.join(repo.artifact, siteId, '04-content/evidence', slug + '.json'),
+    path.join(repo.artifact, siteId, '04-content/briefs', slug + '.json'),
+    path.join(repo.artifact, siteId, '04-content/briefs/repairs', slug + '.json')
+  ];
+
+  test('C1: re-plan drop prunes non-keep-set files; kept slugs and support files survive unchanged', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeSite(repo, 'site-1', [{ slug: 'kept-page', page_kind: 'article', display_title: 'Kept Page' }]);
+    writePools(repo);
+
+    // A kept slug's real content: body draft, page, evidence — all must survive byte-identical.
+    writeBodyDraft(repo, 'site-1', 'kept-page', PAGE_BODY);
+    writePage(repo, 'site-1', 'kept-page', 'article', PAGE_BODY);
+    writeEvidence(repo, 'site-1', 'kept-page', 'cycle-1', [], pageBodySha256(path.join(repo.artifact, 'site-1/04-content/pages/kept-page.md')));
+    const keptFiles = ['bodies/kept-page.body.md', 'pages/kept-page.md', 'evidence/kept-page.json'];
+    const keptBytes = new Map(keptFiles.map((rel) => [
+      rel,
+      fs.readFileSync(path.join(repo.artifact, 'site-1/04-content', rel))
+    ]));
+
+    // The dropped slug carries one file in each of the five pruned locations.
+    writeBodyDraft(repo, 'site-1', 'dropped-page', PAGE_BODY);
+    writePage(repo, 'site-1', 'dropped-page', 'article', PAGE_BODY);
+    writeEvidence(repo, 'site-1', 'dropped-page', 'cycle-1', [], hash('body-dropped'));
+    writeJson(path.join(repo.artifact, 'site-1/04-content/briefs/dropped-page.json'), { _schema_version: '1.0.0', slug: 'dropped-page' });
+    writeRepairBrief(repo, 'site-1', 'dropped-page');
+    writeWeaveManifest(repo, 'site-1', ['kept-page', 'dropped-page']);
+
+    // Choice files and non-per-slug support data keep their current handling.
+    const choiceFile = path.join(repo.artifact, 'site-1/04-content/update-choices/cycle-9/idea-x.json');
+    writeJson(choiceFile, { cycle_id: 'cycle-9', idea_id: 'idea-x', dilutor_url: 'https://d.example/x' });
+    const choiceBrief = path.join(repo.artifact, 'site-1/04-content/briefs/dilutor-choice-cycle-9-idea-x.json');
+    writeJson(choiceBrief, { _schema_version: '1.0.0', slug: 'dilutor-choice-cycle-9-idea-x' });
+    const support = ['link-plan.json', 'dilutors.json', 'editorial-direction.json', 'weave-manifest.json'];
+    const supportBytes = new Map(support.map((rel) => [
+      rel,
+      fs.readFileSync(path.join(repo.artifact, 'site-1/04-content', rel))
+    ]));
+
+    const r = await runPrep(repo);
+    expectOk(r);
+    for (const stale of stalePaths(repo, 'site-1', 'dropped-page')) {
+      expect(fs.existsSync(stale), stale + ' still on disk').toBe(false);
+    }
+    for (const [rel, bytes] of keptBytes) {
+      const file = path.join(repo.artifact, 'site-1/04-content', rel);
+      expect(fs.existsSync(file), rel + ' pruned').toBe(true);
+      expect(fs.readFileSync(file), rel + ' changed').toEqual(bytes);
+    }
+    const keptBrief = JSON.parse(
+      fs.readFileSync(path.join(repo.artifact, 'site-1/04-content/briefs/kept-page.json'), 'utf8')
+    ) as Record<string, unknown>;
+    expect(validateBriefSchema(keptBrief), JSON.stringify(validateBriefSchema.errors)).toBe(true);
+    expect(fs.existsSync(choiceFile), 'choice file pruned').toBe(true);
+    expect(fs.readFileSync(choiceFile, 'utf8')).toContain('idea-x');
+    expect(fs.existsSync(choiceBrief), 'dilutor-choice brief pruned').toBe(true);
+    for (const [rel, bytes] of supportBytes) {
+      expect(fs.readFileSync(path.join(repo.artifact, 'site-1/04-content', rel)), rel + ' changed').toEqual(bytes);
+    }
+
+    // Criterion 4: a rerun on unchanged inputs removes nothing.
+    const beforeRerun = contentFiles(repo, 'site-1');
+    expectOk(await runPrep(repo));
+    expect(contentFiles(repo, 'site-1')).toEqual(beforeRerun);
+  });
+
+  test('C2: pending new_article content survives; a same-run rejected idea keeps nothing alive', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeSite(repo, 'site-1', pages(1));
+    writePools(repo);
+    writeBodyDraft(repo, 'site-1', 'fresh-post', PAGE_BODY);
+    writePage(repo, 'site-1', 'fresh-post', 'article', PAGE_BODY);
+    writeEvidence(repo, 'site-1', 'fresh-post', 'cycle-1', [], pageBodySha256(path.join(repo.artifact, 'site-1/04-content/pages/fresh-post.md')));
+    // idea-collide collides with an existing non-sitemap page so prep rejects it TITLE_COLLISION.
+    writeBodyDraft(repo, 'site-1', 'dropped-page', PAGE_BODY);
+    writePage(repo, 'site-1', 'dropped-page', 'article', PAGE_BODY);
+    writeEvidence(repo, 'site-1', 'dropped-page', 'cycle-1', [], hash('body-dropped'));
+    writeJson(path.join(repo.artifact, 'site-1/04-content/briefs/dropped-page.json'), { _schema_version: '1.0.0', slug: 'dropped-page' });
+    writeRepairBrief(repo, 'site-1', 'dropped-page');
+    writeLedger(repo, ['site-1'], [
+      {
+        cycle_id: 'cycle-1',
+        opened_at: '2026-09-02T00:00:00Z',
+        sites: [
+          cycleSite('site-1', [
+            // network-plan already recorded the slug but has not appended it
+            // to the sitemap: the pending idea keeps its content alive.
+            {
+              idea: {
+                kind: 'new_article',
+                idea_id: 'idea-keep',
+                subject: 'tankless water heaters',
+                title: 'Fresh Post',
+                slug: 'fresh-post',
+                page_kind: 'article',
+                group: 'Pipes',
+                rationale: 'fresh'
+              },
+              outcome: { status: 'pending' },
+              planned_slug: 'fresh-post'
+            },
+            pendingIdea({
+              kind: 'new_article',
+              idea_id: 'idea-collide',
+              subject: 'drain repair',
+              title: 'Dropped Page',
+              slug: 'dropped-page',
+              page_kind: 'article',
+              group: 'Pipes',
+              rationale: 'collision'
+            })
+          ])
+        ],
+        gate_intent: null
+      }
+    ]);
+
+    const r = await runPrep(repo);
+    expectOk(r);
+    for (const rel of ['bodies/fresh-post.body.md', 'pages/fresh-post.md', 'evidence/fresh-post.json', 'briefs/fresh-post.json']) {
+      expect(fs.existsSync(path.join(repo.artifact, 'site-1/04-content', rel)), rel + ' pruned').toBe(true);
+    }
+    const ideas = readLedgerIdeas(repo);
+    const collide = ideas.find((entry) => entry.idea.idea_id === 'idea-collide');
+    expect(collide?.outcome).toMatchObject({ status: 'rejected', reason: 'TITLE_COLLISION' });
+    for (const stale of stalePaths(repo, 'site-1', 'dropped-page')) {
+      expect(fs.existsSync(stale), stale + ' still on disk after rejection').toBe(false);
+    }
+
+    // C: a brief prep wrote for a pending, network-plan-not-yet-planned idea
+    // is not rewritten on a second run.
+    const briefFile = path.join(repo.artifact, 'site-1/04-content/briefs/fresh-post.json');
+    const briefBytes = fs.readFileSync(briefFile, 'utf8');
+    const briefMtime = fs.statSync(briefFile).mtimeMs;
+    expectOk(await runPrep(repo));
+    expect(fs.readFileSync(briefFile, 'utf8')).toBe(briefBytes);
+    expect(fs.statSync(briefFile).mtimeMs).toBe(briefMtime);
+    for (const rel of ['bodies/fresh-post.body.md', 'pages/fresh-post.md', 'evidence/fresh-post.json']) {
+      expect(fs.existsSync(path.join(repo.artifact, 'site-1/04-content', rel)), rel + ' removed on rerun').toBe(true);
+    }
+  });
+
+  test('F1: re-plan choice sources and existing-choice validation use surviving pages', async () => {
+    for (const existingChoice of [false, true]) {
+      const repo: RepoFixture = makeRepo();
+      writeConfig(repo, ['site-1']);
+      writeSite(repo, 'site-1', pages(1));
+      writePools(repo);
+      const body: string = 'Intro.\n\nSee [Old Resource](https://old.example/resource) for details.\n';
+      const sourceSlugs: readonly string[] = ['page-01', 'dropped-page'];
+      for (const slug of sourceSlugs) writePage(repo, 'site-1', slug, 'article', body);
+      writeWeaveManifest(repo, 'site-1', [...sourceSlugs]);
+      writeLedger(repo, ['site-1'], [{
+        cycle_id: 'cycle-1',
+        opened_at: '2026-09-02T00:00:00Z',
+        sites: [cycleSite('site-1', [pendingIdea({
+          kind: 'dilutor_refresh',
+          idea_id: 'idea-d1',
+          replace_url: 'https://old.example/resource',
+          candidate_urls: ['https://new.example/a']
+        })])],
+        gate_intent: null
+      }]);
+      const contentDir: string = path.join(repo.artifact, 'site-1/04-content');
+      const choicePath: string = path.join(contentDir, 'update-choices/cycle-1/idea-d1.json');
+      const priorChoice: ChoiceFile = {
+        cycle_id: 'cycle-1',
+        idea_id: 'idea-d1',
+        candidate_urls: ['https://new.example/a'],
+        judged_sources: sourceSlugs.map((slug) => ({
+          slug,
+          body_sha256: pageBodySha256(path.join(contentDir, 'pages', slug + '.md'))
+        })),
+        dilutor_url: 'https://new.example/a',
+        session_id: 'session-1',
+        tool_use_id: 'toolu_1'
+      };
+      if (existingChoice) writeJson(choicePath, priorChoice);
+
+      expectOk(await runPrep(repo));
+      expect(fs.existsSync(path.join(contentDir, 'pages/dropped-page.md'))).toBe(false);
+      expect(fs.existsSync(choicePath), 'a choice bound to a removed source must re-emit').toBe(false);
+      expect(readManifest(repo).units.map((unit) => unit.unit_id)).toEqual(['site-1/dilutor-choice-cycle-1-idea-d1']);
+      const brief: { update: { sources: { slug: string; body_sha256: string }[] } } = JSON.parse(
+        fs.readFileSync(path.join(contentDir, 'briefs/dilutor-choice-cycle-1-idea-d1.json'), 'utf8')
+      ) as { update: { sources: { slug: string; body_sha256: string }[] } };
+      expect(brief.update.sources.map((source) => source.slug)).toEqual(['page-01']);
+      const workerChoice: ChoiceFile = {
+        ...priorChoice,
+        judged_sources: brief.update.sources.map((source) => ({ slug: source.slug, body_sha256: source.body_sha256 }))
+      };
+      expect(isValidChoiceFile(workerChoice, {
+        cycle_id: 'cycle-1',
+        idea_id: 'idea-d1',
+        candidate_urls: priorChoice.candidate_urls,
+        replace_url: 'https://old.example/resource'
+      }, (slug): string | null => {
+        const file: string = path.join(contentDir, 'pages', slug + '.md');
+        return fs.existsSync(file) ? parseMarkdownDocument(fs.readFileSync(file, 'utf8')).body : null;
+      })).toBe(true);
+    }
+  });
+
+  test('C6: an invalid sitemap halts with nothing removed', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1', 'site-2']);
+    writeSite(repo, 'site-1', pages(2));
+    writeSite(repo, 'site-2', [{ slug: 'Bad-Slug', page_kind: 'article', display_title: 'Bad Slug' }]);
+    writePools(repo);
+    writeLedger(repo, ['site-1', 'site-2'], null);
+    writeBodyDraft(repo, 'site-1', 'dropped-page', PAGE_BODY);
+    writePage(repo, 'site-1', 'dropped-page', 'article', PAGE_BODY);
+    const seeded = stalePaths(repo, 'site-1', 'dropped-page').slice(0, 2);
+    const ledgerBefore = fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8');
+
+    const r = await runPrep(repo);
+    expect(r.code, r.stdout + r.stderr).toBe(1);
+    expect(r.stderr).toContain('SITEMAP_INVALID');
+    for (const stale of seeded) {
+      expect(fs.existsSync(stale), stale + ' removed despite halt').toBe(true);
+    }
+    expect(fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8')).toBe(ledgerBefore);
+  });
+
+  test('C6: schema-invalid ledger update-cycle state halts with nothing removed', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeSite(repo, 'site-1', pages(2));
+    writePools(repo);
+    // A cycle entry missing cycle_id fails ledger.schema.json's required list.
+    writeLedger(repo, ['site-1'], [
+      {
+        opened_at: '2026-09-02T00:00:00Z',
+        sites: [cycleSite('site-1', [])],
+        gate_intent: null
+      }
+    ]);
+    writeBodyDraft(repo, 'site-1', 'dropped-page', PAGE_BODY);
+    writePage(repo, 'site-1', 'dropped-page', 'article', PAGE_BODY);
+    const seeded = stalePaths(repo, 'site-1', 'dropped-page').slice(0, 2);
+    const ledgerBefore = fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8');
+
+    const r = await runPrep(repo);
+    expect(r.code, r.stdout + r.stderr).toBe(1);
+    expect(r.stderr).toContain('LEDGER_SCHEMA_INVALID');
+    for (const stale of seeded) {
+      expect(fs.existsSync(stale), stale + ' removed despite halt').toBe(true);
+    }
+    expect(fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8')).toBe(ledgerBefore);
+  });
+
+  test('C6: a first build with no weave manifest prunes normally', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeSite(repo, 'site-1', pages(2));
+    writePools(repo);
+    writeLedger(repo, ['site-1'], [
+      {
+        cycle_id: 'cycle-1',
+        opened_at: '2026-09-02T00:00:00Z',
+        sites: [cycleSite('site-1', [])],
+        gate_intent: null
+      }
+    ]);
+    writeBodyDraft(repo, 'site-1', 'dropped-page', PAGE_BODY);
+    writePage(repo, 'site-1', 'dropped-page', 'article', PAGE_BODY);
+    writeEvidence(repo, 'site-1', 'dropped-page', 'cycle-1', [], hash('body-dropped'));
+    writeJson(path.join(repo.artifact, 'site-1/04-content/briefs/dropped-page.json'), { _schema_version: '1.0.0', slug: 'dropped-page' });
+    writeRepairBrief(repo, 'site-1', 'dropped-page');
+
+    const r = await runPrep(repo);
+    expectOk(r);
+    for (const stale of stalePaths(repo, 'site-1', 'dropped-page')) {
+      expect(fs.existsSync(stale), stale + ' still on disk').toBe(false);
+    }
+    const manifest = readManifest(repo);
+    expect(new Set(manifest.units.map((u) => u.unit_id))).toEqual(
+      new Set(pages(2).map((p) => 'site-1/' + p.slug))
+    );
   });
 });

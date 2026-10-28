@@ -50,6 +50,7 @@ import {
 } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
 
 import {
+  isNetworkLedgerSchemaValid,
   readNetworkLedger,
   readSatelliteConfig,
   updateNetworkLedger,
@@ -68,7 +69,7 @@ import {
   type SuppliedFacts,
 } from './content-weaver-contract';
 import { requireIntentsFor, loadDirection, type DirectionDoc } from './editorial-direction';
-import { buildUpdateBlock, isValidChoiceFile } from './update-units';
+import { buildUpdateBlock, ideaSlug, isValidChoiceFile } from './update-units';
 import {
   requestIdFor,
   unfinishedUnits,
@@ -321,6 +322,27 @@ interface SiteResolution {
   rejections: { ideaId: string; reason: RejectReason; detail: string }[];
   plannedSlugs: { ideaId: string; slug: string }[];
   choiceDeletes: string[];
+  keepSet: Set<string>;
+}
+
+// The slugs whose per-slug 04-content files survive prep and that finalize
+// admits: the site's current sitemap plus the effective slug of every pending
+// new_article idea rejection resolution leaves live. Content for a pending
+// idea network-plan has not yet appended to the sitemap stays alive until a
+// re-plan settles it.
+export function keepSetSlugs(
+  sitemapSlugs: ReadonlySet<string>,
+  ideas: readonly CycleIdea[],
+  rejectedIdeaIds?: ReadonlySet<string>
+): Set<string> {
+  const keep = new Set(sitemapSlugs);
+  for (const entry of ideas) {
+    if (entry.idea.kind !== 'new_article') continue;
+    if (entry.outcome.status !== 'pending') continue;
+    if (rejectedIdeaIds?.has(entry.idea.idea_id)) continue;
+    keep.add(ideaSlug(entry));
+  }
+  return keep;
 }
 
 function pageExists(siteRootAbs: string, slug: string): boolean {
@@ -372,7 +394,7 @@ function resolveSiteIdeas(
   const siteRootAbs = join(artifactRoot, siteId);
   const manifest = manifestSlugs(siteRootAbs);
   const sitemap = sitemapSlugs(inputs);
-  const out: SiteResolution = { units: [], briefs: [], rejections: [], plannedSlugs: [], choiceDeletes: [] };
+  const out: SiteResolution = { units: [], briefs: [], rejections: [], plannedSlugs: [], choiceDeletes: [], keepSet: new Set() };
 
   const pending = ideas.filter((entry) => entry.outcome.status === 'pending');
   const nonRejected = ideas.filter((entry) => entry.outcome.status !== 'rejected');
@@ -424,9 +446,16 @@ function resolveSiteIdeas(
     }
   }
 
+  out.keepSet = keepSetSlugs(sitemap, ideas, rejected);
+
   for (const [slug, entries] of [...pageIdeas.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
     const live = entries.filter((entry) => !rejected.has(entry.idea.idea_id) && entry.outcome.status !== 'rejected');
     if (live.length === 0) continue;
+    // A pending idea whose slug left the keep-set emits nothing this run: a
+    // unit written for it would have its brief survive the prune and point a
+    // worker at a removed page. The prune then makes it reject SOURCE_MISSING
+    // on the next run.
+    if (!out.keepSet.has(slug)) continue;
     // The unit carries exactly the pending ideas the worker must apply; ideas
     // already evidenced under this cycle stay out so a resume never re-applies.
     const pendingForSlug = live.filter(
@@ -478,7 +507,7 @@ function resolveSiteIdeas(
     if (entry.outcome.status !== 'pending') continue;
     if (rejected.has(idea.idea_id)) continue;
     const sources = (manifest.size > 0 ? [...manifest] : [])
-      .filter((slug) => pageExists(siteRootAbs, slug))
+      .filter((slug) => out.keepSet.has(slug) && pageExists(siteRootAbs, slug))
       .sort()
       .filter((slug) => {
         const body = parseMarkdownDocument(readFileSync(join(siteRootAbs, '04-content', 'pages', slug + '.md'), 'utf8')).body;
@@ -495,7 +524,7 @@ function resolveSiteIdeas(
       const valid = isValidChoiceFile(
         choice,
         { cycle_id: cycleId, idea_id: idea.idea_id, candidate_urls: idea.candidate_urls, replace_url: idea.replace_url },
-        (slug) => pageBodyOf(siteRootAbs, slug)
+        (slug) => out.keepSet.has(slug) ? pageBodyOf(siteRootAbs, slug) : null
       );
       if (valid) continue;
       out.choiceDeletes.push(choiceAbs);
@@ -529,6 +558,30 @@ function resolveSiteIdeas(
     });
   }
   return out;
+}
+
+// Removes per-slug 04-content files for slugs outside the keep-set: bodies,
+// pages, evidence, page briefs and repair briefs. dilutor-choice briefs are
+// not page briefs — stale-choice handling already deletes them when the idea
+// re-emits — and update-choices plus other support data are untouched.
+function pruneSiteContent(siteRootAbs: string, keepSet: ReadonlySet<string>): void {
+  const contentDir = join(siteRootAbs, '04-content');
+  const dirs: { dir: string; suffix: string }[] = [
+    { dir: join(contentDir, 'bodies'), suffix: '.body.md' },
+    { dir: join(contentDir, 'pages'), suffix: '.md' },
+    { dir: join(contentDir, 'evidence'), suffix: '.json' },
+    { dir: join(contentDir, 'briefs'), suffix: '.json' },
+    { dir: join(contentDir, 'briefs', 'repairs'), suffix: '.json' },
+  ];
+  for (const { dir, suffix } of dirs) {
+    if (!existsSync(dir)) continue;
+    for (const file of readdirSync(dir)) {
+      if (!file.endsWith(suffix)) continue;
+      const slug = file.slice(0, -suffix.length);
+      if (dir.endsWith('briefs') && slug.startsWith('dilutor-choice-')) continue;
+      if (!keepSet.has(slug)) rmSync(join(dir, file), { force: true });
+    }
+  }
 }
 
 // ---------- smell gate ----------
@@ -637,6 +690,11 @@ export async function main(args: string[]): Promise<number> {
 
   const config: SatelliteNetworkConfig = await readSatelliteConfig(networkId);
   const ledger = await readNetworkLedger(networkId);
+  // readNetworkLedger only JSON-parses; the update-cycle state feeds every
+  // keep-set, so a schema-invalid ledger halts before anything is removed.
+  if (!isNetworkLedgerSchemaValid(ledger)) {
+    halt('LEDGER_SCHEMA_INVALID', networkLedgerPath(networkId));
+  }
   const affected = affectedSites(ledger, config);
 
   const siteGeos = new Map<string, { city: string; region: string; country: string; suppliedFacts: SuppliedFacts | undefined }>();
@@ -667,6 +725,7 @@ export async function main(args: string[]): Promise<number> {
   const briefWrites: { absPath: string; content: string }[] = [];
   const ledgerOps: { siteId: string; rejections: { ideaId: string; reason: RejectReason; detail: string }[]; plannedSlugs: { ideaId: string; slug: string }[] }[] = [];
   const choiceDeletes: string[] = [];
+  const keepSets = new Map<string, ReadonlySet<string>>();
 
   for (const siteId of affected) {
     const geo = siteGeos.get(siteId);
@@ -682,6 +741,7 @@ export async function main(args: string[]): Promise<number> {
       && cycle.site.ideas.length === 0
       && !existsSync(join(siteRootAbs, '04-content', 'weave-manifest.json'));
     if (cycle === null || firstBuild) {
+      keepSets.set(siteId, sitemapSlugs(inputs));
       for (const page of inputs.sitemap.pages) {
         assertCanonicalPageKind(page.page_kind);
         const unit = unitFor(siteId, page.slug, page.page_kind, relBase, false);
@@ -696,6 +756,7 @@ export async function main(args: string[]): Promise<number> {
 
     const resolution = resolveSiteIdeas(artifactRoot, siteId, relBase, inputs, cycle.cycle_id, cycle.site.ideas);
 
+    keepSets.set(siteId, resolution.keepSet);
     units.push(...resolution.units);
     for (const brief of resolution.briefs) {
       const slugPart = brief.unit.spec_path.split('/').pop() as string;
@@ -751,6 +812,16 @@ export async function main(args: string[]): Promise<number> {
       }
       return next;
     });
+  }
+
+  // A re-plan's dropped slugs leave stale per-slug files behind; remove them
+  // now that every site's inputs resolved and the rejections for this run are
+  // computed. Runs on resume too: the keep-set comes from the sitemap and the
+  // pending non-rejected new_article ideas, never from emitted units. Choice
+  // files and non-per-slug support data keep their existing handling.
+  for (const siteId of affected) {
+    const keepSet = keepSets.get(siteId);
+    if (keepSet !== undefined) pruneSiteContent(join(artifactRoot, siteId), keepSet);
   }
 
   // Prepared inputs (briefs, stale choices) survive a resume; the request

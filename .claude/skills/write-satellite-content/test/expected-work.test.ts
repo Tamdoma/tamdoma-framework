@@ -205,7 +205,18 @@ function writePage(repo: RepoFixture, slug: string, body: string): string {
   return pagePath;
 }
 
+// The planned page is current site content: it joins the keep-set through the
+// sitemap so finalize admits its evidence.
 function writePlannedPage(repo: RepoFixture): string {
+  const sitemapPath = path.join(repo.artifact, SITE, '03-ia/sitemap.json');
+  const sitemap = readJson(sitemapPath) as { pages: Record<string, unknown>[] };
+  writeJson(sitemapPath, {
+    ...sitemap,
+    pages: [
+      ...sitemap.pages,
+      { url_path: '/' + PLANNED_SLUG, slug: PLANNED_SLUG, page_kind: 'blog_post', parent_url_path: '/', display_title: PLANNED_SLUG, depth: 1 }
+    ]
+  });
   return writePage(repo, PLANNED_SLUG, 'Intro paragraph one.\n\nMiddle paragraph two.\n');
 }
 
