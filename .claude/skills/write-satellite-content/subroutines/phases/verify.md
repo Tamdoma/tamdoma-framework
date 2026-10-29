@@ -67,7 +67,7 @@ Read `00-network/copy-evidence.json` and `subroutines/shared/cross-site-copy-rul
 - Headings that narrate the page's drafting inputs, missing sources or drafting constraints are cross_site_copy_review findings on every site that carries them.
 - A unique, reader-useful heading about a ranking or review method or the site's sources.
 
-The mechanical floor already emits its verbatim repeats as `cross_site_sentence_repeat` findings; the judgment is for what the floor missed — repeated framing across sites and token synonyms of another site's copy, plus repeated heading or framing shapes and headings narrating drafting inputs, missing sources or drafting constraints. A judgment finding is a `cross_site_copy_review`.
+The mechanical floor already emits its verbatim repeats as `cross_site_sentence_repeat` and `cross_site_heading_repeat` findings; the judgment is for what the floor missed — repeated framing across sites and token synonyms of another site's copy, plus repeated heading or framing shapes and headings narrating drafting inputs, missing sources or drafting constraints. A judgment finding is a `cross_site_copy_review`.
 
 ### 3. Verdict
 
