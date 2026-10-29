@@ -41,7 +41,7 @@ import type {
 import type { FrozenStepFile } from '../../hooks/infrastructure/hook-state-core';
 import { parseHandoffFile } from '../../hooks/infrastructure/handoff';
 import { normalizeRepoRelative, resolveRepoPathField } from '../../hooks/infrastructure/paths';
-import { buildCurrent, runArtifactsCurrent } from '../../hooks/infrastructure/residue-triage';
+import { buildCurrent, gateInputsCurrent, runArtifactsCurrent } from '../../hooks/infrastructure/residue-triage';
 import { commitStepOutputs, resolveStepOutputs } from '../../hooks/infrastructure/step-commit';
 import { commitSourcesFor } from '../../hooks/infrastructure/step-baseline';
 import { readRetiredPathSet, readRetiredSet } from '../../skills/_shared/scripts/active-set';
@@ -671,6 +671,7 @@ function uncoveredRequiredGates(state: HookStateData, skillName: string, from: s
         run.skill.toLowerCase() === skillName.toLowerCase() && run.gateId === gate.id && run.phase === from
         && (run.entered_at === undefined ? run.at > enteredAt : run.entered_at === enteredAt)
         && run.outcome?.kind !== 'failed'
+        && gateInputsCurrent(run)
         && runArtifactsCurrent(run.artifacts ?? {}) && (run.build === undefined || buildCurrent(run.build)));
       if (!covered) missing.push(gate.id);
     }

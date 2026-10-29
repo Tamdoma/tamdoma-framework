@@ -1,6 +1,7 @@
 {
   "$schema": "verification-gates-v1",
   "skill": "arch-create-analytics-config",
+  "generated_artifacts": ["${deliverable_dir}/offer-import-verify.json"],
   "gates": [
     {
       "id": "analytics-apply-output",

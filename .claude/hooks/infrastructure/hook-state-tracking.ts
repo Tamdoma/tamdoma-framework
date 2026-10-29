@@ -30,6 +30,7 @@ import type {
   ExpectedPin,
   FindingGate,
   GateAttempt,
+  GateInput,
   GateRun,
   HookStateData,
   PendingInlineCompletion,
@@ -1795,6 +1796,7 @@ export interface GateRunWork {
   // interface compatibility, never read by the writer.
   produced?: string[];
   expected_claim?: number | null;
+  inputs?: GateInput[];
 }
 
 export class GateAttemptInvalidated extends Error {}
@@ -1829,6 +1831,7 @@ export function recordGateRun(
       run.entered_at = work.entered_at;
       run.unit_ids = work.unit_ids;
       if (work.outcome !== undefined) run.outcome = work.outcome;
+      if (work.inputs !== undefined) run.inputs = work.inputs;
     }
     if (attempt !== undefined) {
       run.session = attempt.session;

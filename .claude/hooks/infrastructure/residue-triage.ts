@@ -21,6 +21,7 @@ import type {
   AttemptRecord,
   FindingGate,
   GateAttempt,
+  GateInput,
   GateRun,
   HardBreakBoundary,
   HardBreakFact,
@@ -444,6 +445,29 @@ export function runArtifactsCurrent(artifacts: Record<string, string>): boolean 
   return true;
 }
 
+export function gateInputRevision(input: Pick<GateInput, 'path' | 'excludes'>): string | null {
+  const root: string = resolveRepoPathField(input.path);
+  if (!fs.existsSync(root)) return null;
+  if (fs.statSync(root).isFile()) return createHash('sha256').update(fs.readFileSync(root)).digest('hex');
+  const walk = (directory: string): string[] => fs.readdirSync(directory, { withFileTypes: true })
+    .sort((left, right): number => left.name.localeCompare(right.name))
+    .flatMap((entry): string[] => {
+      const absolute: string = path.join(directory, entry.name);
+      const relative: string = path.relative(root, absolute);
+      if (entry.name === '.git' || entry.name === 'node_modules'
+        || entry.name === '.env' || entry.name.startsWith('.env.')
+        || input.excludes.some((excluded: string): boolean => absolute === excluded || absolute.startsWith(excluded + path.sep))) return [];
+      return entry.isDirectory() ? [relative + '/', ...walk(absolute)]
+        : entry.isFile() ? [relative + '\0' + createHash('sha256').update(fs.readFileSync(absolute)).digest('hex')]
+        : [];
+    });
+  return createHash('sha256').update(walk(root).join('\n')).digest('hex');
+}
+
+export function gateInputsCurrent(run: GateRun): boolean {
+  return (run.inputs ?? []).every((input: GateInput): boolean => gateInputRevision(input) === input.revision);
+}
+
 /**
  * Whether a recorded run belongs to this attempt and is still consumable:
  * the identity triple must match field-for-field and the run's recorded
@@ -456,6 +480,7 @@ export function gateRunCurrent(run: GateRun, attempt: GateAttempt | null): boole
     && run.window_key === attempt.window_key
     && run.opened_at === attempt.opened_at
     && runArtifactsCurrent(run.artifacts ?? {})
+    && gateInputsCurrent(run)
     && (run.build === undefined || buildCurrent(run.build));
 }
 

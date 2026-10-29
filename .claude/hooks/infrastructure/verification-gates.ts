@@ -29,9 +29,9 @@ import type { GateRunWork } from './hook-state-tracking';
 import { readPublishedBuildRecord } from './published-build';
 import { loadDeclaredArgTypes } from './subroutine-registry';
 import { treeHashSync } from '../../skills/_shared/libraries/tree-hash';
-import { canonicalJson, gateRunCurrent, readResidueFreshness } from './residue-triage';
+import { canonicalJson, gateInputRevision, gateRunCurrent, readResidueFreshness } from './residue-triage';
 import { readHookState } from './hook-state-core';
-import type { GateAttempt, SignalOrigin, SkillDispatch, TriageBindings, TriageBuildBinding } from './hook-state-core';
+import type { GateAttempt, GateInput, SignalOrigin, SkillDispatch, TriageBindings, TriageBuildBinding } from './hook-state-core';
 import type { ParsedHandoff } from '../types';
 
 export { gateRunCurrent };
@@ -410,7 +410,7 @@ export function gateBindingMatches(gate: Record<string, unknown>, currentPhase: 
 }
 
 export type GateApplicability =
-  | { ok: true; gates: Record<string, unknown>[]; dispatchRoute: { route: string } | null }
+  | { ok: true; gates: Record<string, unknown>[]; dispatchRoute: { route: string } | null; generatedArtifacts: string[] }
   | { ok: false; gateId: string; detail: string };
 
 /**
@@ -429,7 +429,7 @@ export function resolveGateApplicability(
   const skillDir = path.dirname(skill.path);
   const gatesFile = path.join(skillDir, 'verification-gates.json');
   if (!fs.existsSync(gatesFile)) {
-    return { ok: true, gates: [], dispatchRoute: null };
+    return { ok: true, gates: [], dispatchRoute: null, generatedArtifacts: [] };
   }
 
   let gatesConfig: unknown;
@@ -484,7 +484,31 @@ export function resolveGateApplicability(
     }
     dispatchRoute = resolved;
   }
-  return { ok: true, gates, dispatchRoute };
+  const generated: string[] | undefined = (gatesConfig as { generated_artifacts?: string[] }).generated_artifacts;
+  return { ok: true, gates, dispatchRoute, generatedArtifacts: generated ?? [] };
+}
+
+function gateInputs(gate: Record<string, unknown>, skillDir: string, binding: GateArgBinding, generated: string[], window: string): GateInput[] {
+  const rawArgs: string[] = Array.isArray(gate.args) ? gate.args as string[] : [];
+  const evidence: { path?: string } | undefined = gate.evidence as { path?: string } | undefined;
+  const explicit: string[] = Array.isArray(gate.artifacts) ? gate.artifacts as string[] : [];
+  const templates: string[] = [...rawArgs.filter((arg: string): boolean => arg.startsWith('${')
+    && [...arg.matchAll(/\$\{(\w+)\}/g)].some((match: RegExpMatchArray): boolean => binding.types.get(match[1]) === 'path')),
+    ...(gate.type === 'evidence' ? [evidence?.path ?? binding.handoff?.outputs?.log_path ?? ''] : []), ...explicit];
+  const resolvePaths = (values: string[]): string[] => values.flatMap((template: string): string[] => {
+    if (template === '') return [];
+    const result: GateArgResolution = resolveGateArg(template, binding);
+    return result.ok ? [resolveRepoPathField(result.value)] : [];
+  });
+  const excludes: string[] = resolvePaths(generated);
+  const explicitPaths: string[] = resolvePaths(explicit);
+  const paths: string[] = [...resolvePaths(templates), path.join(skillDir, 'verification-gates.json'),
+    ...(typeof gate.script === 'string' ? [path.join(skillDir, gate.script)] : []),
+    ...(window !== '' ? [resolveRepoPathField(window)] : [])];
+  return [...new Set(paths)].map((inputPath: string): GateInput => {
+    const input: Pick<GateInput, 'path' | 'excludes'> = { path: inputPath, excludes: explicitPaths.includes(inputPath) ? [] : excludes };
+    return { ...input, revision: gateInputRevision(input) };
+  });
 }
 
 /**
@@ -525,9 +549,6 @@ export function executeVerificationGates(input: {
       outcome,
       expected_claim: expectedClaim
     });
-    const recordRun = (gateId: string, outcome: { kind: 'passed' } | { kind: 'failed'; output: string }, build?: TriageBuildBinding): void => {
-      recordGateRun(input.skillName, gateId, input.phase, Date.now(), problemCtx.artifacts, build, runWork(outcome), input.attempt);
-    };
     // Dist-tree hashing runs at most once per execution, and only when a
     // gate actually inspects the published build.
     let cachedBuild: TriageBuildBinding | undefined;
@@ -561,6 +582,11 @@ export function executeVerificationGates(input: {
         continue;
       }
       if (gateId !== null) ran.push(gateId);
+
+      const inputs: GateInput[] = gateInputs(gate, skillDir, gateArgBinding, applicability.generatedArtifacts, input.attempt.window_key);
+      const recordRun = (id: string, outcome: { kind: 'passed' } | { kind: 'failed'; output: string }, build?: TriageBuildBinding): void => {
+        recordGateRun(input.skillName, id, input.phase, Date.now(), problemCtx.artifacts, build, { ...runWork(outcome), inputs }, input.attempt);
+      };
 
       const recordGateFailure = (output: string, build?: TriageBuildBinding): void => {
         if (gateId === null) {

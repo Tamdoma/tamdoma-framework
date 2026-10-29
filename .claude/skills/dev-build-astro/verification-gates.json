@@ -1,6 +1,7 @@
 {
   "$schema": "verification-gates-v1",
   "skill": "dev-build-astro",
+  "generated_artifacts": ["${project_path}/.render-coverage-report.json", "${project_path}/.script-execution-report.json"],
   "gates": [
     {
       "id": "default-404",
@@ -31,6 +32,7 @@
     },
     {
       "id": "architecture-compliance",
+      "artifacts": ["${project_path}/.render-coverage-report.json"],
       "routes": ["default", "build-verify", "page-assembly-finalize"],
       "blocking": true,
       "script": "scripts/verify-astro-architecture.js",

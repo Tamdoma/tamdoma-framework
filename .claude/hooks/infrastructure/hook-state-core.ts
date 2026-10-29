@@ -144,12 +144,19 @@ export interface GateAttempt {
   opened_at: number;
 }
 
+export interface GateInput {
+  path: string;
+  excludes: string[];
+  revision: string | null;
+}
+
 export interface GateRun {
   skill: string;
   gateId: string;
   phase: string;
   at: number;
   artifacts: Record<string, string>;
+  inputs?: GateInput[];
   build?: TriageBuildBinding;
   // state.md phase_entered_at the run executed under; absent on records
   // written before residue-verdicts.
