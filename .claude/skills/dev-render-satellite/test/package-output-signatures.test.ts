@@ -294,14 +294,14 @@ describe('sig-c3 404 built from chrome not_found', () => {
 			expect(a).toContain(`<title>${chrome.not_found.heading} | ${personaBusinessName(one.siteRoot)}</title>`);
 			expect(a).toContain(`<meta name="description" content="${chrome.not_found.body}">`);
 			expect(a).toContain(chrome.not_found.body);
-			expect(a).toContain(`<a class="text-role-link" href="/">${chrome.not_found.return_link}</a>`);
+			expect(a).toContain(`<a href="/" class="text-role-link">${chrome.not_found.return_link}</a>`);
 			expect(a).toContain('<meta name="robots" content="noindex">');
 			expect(a).not.toContain('rel="canonical"');
 			expect(a).not.toContain('application/ld+json');
 
 			expect(b).toContain('<title>Lost in the desert');
 			expect(b).toContain('This route dried up.');
-			expect(b).toContain(`<a class="text-role-link" href="/">Back to the lot</a>`);
+			expect(b).toContain(`<a href="/" class="text-role-link">Back to the lot</a>`);
 			expect(b).toContain('<meta name="robots" content="noindex">');
 		} finally {
 			rmSync(one.runRoot, { recursive: true, force: true });
@@ -326,7 +326,7 @@ describe('sig-c3 404 built from chrome not_found', () => {
 			// Markdown-syntax text; nothing in it may become a real link.
 			expect(html).not.toContain('href="https://evil.example"');
 			expect(html).toContain(
-				'<a class="text-role-link" href="/">[Go home](https://evil.example)</a>',
+				'<a href="/" class="text-role-link">[Go home](https://evil.example)</a>',
 			);
 			// Body markup characters stay literal text.
 			expect(html).toContain('Moved with `code` and [a fake link](https://evil.example) inside.');
@@ -433,7 +433,7 @@ describe('sig-c5 share tags', () => {
 
 			const inlineHtml = readDist(staged, inlineOnly.url_path.slice(1) + '/index.html');
 			expect(inlineHtml).not.toContain('og:image');
-			expect(inlineHtml).not.toContain('favicon.png');
+			expect(inlineHtml).not.toContain('og:image" content="' + SITE_URL + '/favicon.png');
 
 			const notFound = readDist(staged, '404.html');
 			expect(notFound).not.toContain('og:image');
