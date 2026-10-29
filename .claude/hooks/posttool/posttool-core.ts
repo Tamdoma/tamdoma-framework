@@ -471,9 +471,7 @@ function checkedProgression(
   }
 
   if (advancement.to !== 'completed') {
-    for (const departed of slot.phases) {
-      deleteBlueprintPhaseRecords(state, progression.blueprintName, departed.name);
-    }
+    deleteBlueprintPhaseRecords(state, progression.blueprintName, progression.phases, advancement.to);
   }
   const enteredIndex = progression.phases.findIndex((phase) => phase.name === advancement.to);
   const armed = enteredIndex < 0

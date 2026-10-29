@@ -919,9 +919,7 @@ export function decide(
   }
 
   if (advancement.to !== 'completed') {
-    for (const departed of currentSlot!.phases) {
-      deleteBlueprintPhaseRecords(state, blueprint, departed.name);
-    }
+    deleteBlueprintPhaseRecords(state, blueprint, phases, advancement.to);
   }
 
   // Commit context for the closing phase, captured before the write
