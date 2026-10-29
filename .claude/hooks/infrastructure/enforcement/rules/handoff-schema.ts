@@ -26,8 +26,6 @@ import { makeRuleResult, pushBlock, pushWarn } from '../../hook-logger';
 import { isTamdomaSkill } from '../normalize';
 import { getSkillByName } from '../../skill-registry';
 import { resolveDispatchIdentity } from '../../hook-state';
-import { recordHardBreak } from '../../residue-triage';
-import { normalizeRepoRelative } from '../../paths';
 import type { NormalizedInvocation, EnforcementContext, RuleResult } from '../../../types';
 
 // Untyped require: these call sites pass skillName as string | null, which the
@@ -58,16 +56,8 @@ const rule = {
       const kindName = invocation.skillName || invocation.skillNameFromText;
       const kind = kindName ? getSkillByName(kindName)?.argumentKind : undefined;
       if (kind === 'positional') return result;
-      // Every refusal below records a contract-input hard-break fact from
-      // this originating boundary: structured fields, never inferred.
       const refuse = (code: string, message: string, detail: Record<string, unknown>): void => {
         pushBlock(result, code, message, detail);
-        recordHardBreak('contract-input', {
-          category: 'invalid-contract-or-input',
-          detail: `${code}: ${message}`,
-          phase: typeof invocation.handoff?.phase === 'string' ? invocation.handoff.phase : 'unknown',
-          dispatch: invocation.handoffPath ? normalizeRepoRelative(invocation.handoffPath) : null
-        });
       };
       if (kind !== 'handoff') {
         refuse('argument-kind-invalid', `Skill ${invocation.skillName} has missing or invalid argument-kind frontmatter.`, { skill: invocation.skillName || '' });

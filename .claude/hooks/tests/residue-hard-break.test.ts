@@ -3,7 +3,8 @@
  *
  * Hard breaks from every originating boundary are reported but never
  * offered: acceptance attempts are refused and classification never reads
- * names or stderr.
+ * names or stderr. A handoff-schema refusal keeps its block and ledger
+ * line but records no contract-input break (refusal-no-break).
  */
 
 import { expect, test as runTest } from 'bun:test';
@@ -46,13 +47,19 @@ function invocation(overrides: Record<string, unknown> = {}) {
 
 const CTX = { phase: 'pre' as const, sessionId: null };
 
-test('refused handoff records a contract-input fact; pass-through records none', () => {
+test('refused handoff blocks with its code and records no contract-input fact or problem; pass-through records none', () => {
   const blocked = rule.run(invocation(), CTX);
   expect(blocked.blocks.length).toBe(1);
-  const facts = Object.values(readHookState().hard_breaks ?? {});
-  expect(facts.length).toBe(1);
-  expect(facts[0].boundary).toBe('contract-input');
-  expect(facts[0].category).toBe('invalid-contract-or-input');
+  expect(blocked.blocks[0].code).toBe('handoff-missing');
+  expect(Object.keys(readHookState().hard_breaks ?? {}).length).toBe(0);
+  expect(readTriageProblems().filter((problem) => problem.kind === 'hard-break').length).toBe(0);
+
+  resetState();
+  const missing = rule.run(invocation({ handoffPath: '.spec/orchestrator/handoffs/missing.json' }), CTX);
+  expect(missing.blocks.length).toBe(1);
+  expect(missing.blocks[0].code).toBe('handoff-invalid');
+  expect(Object.keys(readHookState().hard_breaks ?? {}).length).toBe(0);
+  expect(readTriageProblems().filter((problem) => problem.kind === 'hard-break').length).toBe(0);
 
   resetState();
   const positional = rule.run(invocation({ skillName: 'admin-activate-workspace' }), CTX);

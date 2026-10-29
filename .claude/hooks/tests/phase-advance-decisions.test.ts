@@ -37,7 +37,7 @@ const { readBlueprint } = require('../infrastructure/blueprint-resolution');
 const { readExtensionRegistry } = require('../infrastructure/extension-registry');
 const { resetWorkspaceCache } = require('../infrastructure/paths');
 const { extractFrontmatter } = require('../infrastructure/frontmatter-utils');
-const { applyAnswerToState, checkerProblemId, recordHardBreak } = require('../infrastructure/residue-triage');
+const { applyAnswerToState, attemptEvidenceClear, candidateClear, checkerProblemId, recordHardBreak } = require('../infrastructure/residue-triage');
 const { openDeclaredOutputAuthority } = require('../pretool/declared-output-window');
 const { evaluateAttempt } = require('../../skills/_shared/scripts/unit-outcomes');
 const { decide } = require('../../workflow/scripts/advance-phase');
@@ -3113,4 +3113,72 @@ test('blueprint-identity: absent and non-string blueprints never match, supersed
   const close = runDecide({ from: 'review' });
   expect(close.status).toBe('refused');
   expect(close.message).toContain(failed.key);
+});
+
+// ============================================================================
+// refusal-no-break: a stored contract-input break (a refusal that ran
+// nothing) blocks no close and never counts as carried break evidence;
+// context-delivery breaks keep blocking exactly as before.
+// ============================================================================
+
+test('refusal-no-break: a stored contract-input break with a deleted handoff does not refuse the close', () => {
+  resetAll();
+  blueprintState('test-adv-basic', 'a1', 0);
+  const enteredAt = readState().phaseEnteredAt;
+  // The #486 shape: the refused dispatch's handoff file was deleted, so no
+  // completed attempt on this dispatch can ever exist to replace the fact.
+  const gone = '.spec/orchestrator/handoffs/h-rnb-gone.json';
+  const factKey = recordHardBreak('contract-input', {
+    category: 'invalid-contract-or-input',
+    detail: 'handoff-schema-invalid: skill-not-allowed-in-phase',
+    phase: 'a1',
+    dispatch: gone
+  });
+  setHookField((s) => { s.hard_breaks[factKey].recorded_at = enteredAt + 50; });
+  const breakProblemId = hardBreakProblemId(factKey);
+
+  // Otherwise passing close evidence: one completed record opened in-entry.
+  seedRecord('test-pa-worker', 'a1', 'test-adv-basic', {
+    record: { opened_at: enteredAt + 60, completed_at: enteredAt + 70 }
+  });
+
+  const close = runDecide({ from: 'a1' });
+  expect(close.status, `contract-input break ${breakProblemId} must not block the close`).toBe('advanced');
+  expect(close.to).toBe('ax');
+});
+
+test('refusal-no-break: a context-delivery break still refuses and its carrying attempt is never clear', () => {
+  resetAll();
+  blueprintState('test-adv-basic', 'a1', 0);
+  const enteredAt = readState().phaseEnteredAt;
+  const factKey = recordHardBreak('context-delivery', {
+    category: 'context-delivery-failure',
+    detail: 'no prompt pages delivered',
+    phase: 'a1',
+    dispatch: 'sess-cd:tu-cd'
+  });
+  setHookField((s) => { s.hard_breaks[factKey].recorded_at = enteredAt + 50; });
+  const breakProblemId = hardBreakProblemId(factKey);
+
+  // The attempt the break is attributed to: recorded after it opened,
+  // completed with failure evidence and never replaced.
+  const carrying = {
+    key: 'sess-cd:tu-cd',
+    log_path: '.spec/testing/logs/cd.md',
+    opened_at: enteredAt + 40,
+    completed_at: enteredAt + 45,
+    failure_evidence: 'context-delivery failed'
+  };
+
+  seedRecord('test-pa-worker', 'a1', 'test-adv-basic', {
+    record: { opened_at: enteredAt + 60, completed_at: enteredAt + 70 }
+  });
+
+  const state = hookState();
+  expect(attemptEvidenceClear(state, carrying, { phaseEnteredAt: enteredAt })).toBe(false);
+  expect(candidateClear(state, carrying, { phaseEnteredAt: enteredAt })).toBe(false);
+
+  const close = runDecide({ from: 'a1' });
+  expect(close.status).toBe('refused');
+  expect(close.message).toContain(breakProblemId);
 });

@@ -28,7 +28,7 @@ An accepted problem keeps admitting after the walk advances. With a known curren
 
 ## Hard breaks are reported, never offered
 
-Invalid contract or input, failed context delivery, execution failure, and effort veto are hard breaks. Report them with the same fields, but never offer them as acceptable. An acceptance attempt for a hard break is refused.
+Failed context delivery, execution failure, and effort veto are hard breaks. Report them with the same fields, but never offer them as acceptable. An acceptance attempt for a hard break is refused. A refused dispatch leaves its block-ledger line only.
 
 ## Recording answers
 
