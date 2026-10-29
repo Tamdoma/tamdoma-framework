@@ -455,7 +455,11 @@ async function main(): Promise<void> {
   const footerColumns = (siteChrome["footer"] as { columns?: Array<{ links?: Array<{ label?: string; href?: string }> }> } | undefined)?.columns ?? [];
   const footerItems: Record<string, unknown>[] = [];
   for (const column of footerColumns) {
-    for (const link of column.links ?? []) footerItems.push(toCustomItem(link.label ?? "", link.href ?? "#"));
+    for (const link of column.links ?? []) {
+      // Action entries ride site-chrome.json as {label, href: null, action}; the seed emits no item for them.
+      if (typeof link.href !== "string") continue;
+      footerItems.push(toCustomItem(link.label ?? "", link.href));
+    }
   }
   if (footerItems.length > 0) menus.push({ name: "footer", label: "Footer", items: footerItems });
 
