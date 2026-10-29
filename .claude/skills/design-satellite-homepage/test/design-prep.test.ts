@@ -81,11 +81,13 @@ interface FixtureSite {
 	/** chrome.json overrides; false writes no file; default roots-shape */
 	chrome?: { nav_labels?: Record<string, string>; nav_routes?: string[] } | false;
 	sitemapPages?: typeof SITEMAP_PAGES;
+	/** raw bytes for a planted 00-network/display-copy-handoffs/<site>.json */
+	displayCopyHandoff?: string;
 }
 
 function fixtureNetwork(
 	sites: Record<string, FixtureSite>,
-	opts: { operatorNamed?: string[]; directions?: boolean | unknown[]; plant?: Record<string, string> } = {}
+	opts: { operatorNamed?: string[]; directions?: boolean | unknown[]; plant?: Record<string, string>; upgradeFile?: string } = {}
 ): string {
 	const root = mkdtempSync(join(tmpdir(), "design-prep-"));
 	writeFileSync(
@@ -112,6 +114,9 @@ function fixtureNetwork(
 		for (const [name, contents] of Object.entries(opts.plant)) {
 			writeFileSync(join(root, "00-network", "homepage-design-handoffs", name), contents);
 		}
+	}
+	if (opts.upgradeFile !== undefined) {
+		writeFileSync(join(root, "00-network", "renderer-upgrade.json"), opts.upgradeFile);
 	}
 	for (const [siteId, site] of Object.entries(sites)) {
 		const siteDir = join(root, siteId);
@@ -188,6 +193,10 @@ function fixtureNetwork(
 				join(siteDir, "05-design-system", "design-review-request.json"),
 				JSON.stringify(site.reviewRequest)
 			);
+		}
+		if (site.displayCopyHandoff !== undefined) {
+			mkdirSync(join(root, "00-network", "display-copy-handoffs"), { recursive: true });
+			writeFileSync(join(root, "00-network", "display-copy-handoffs", siteId + ".json"), site.displayCopyHandoff);
 		}
 	}
 	return root;
@@ -474,6 +483,87 @@ describe("design-prep renderer upgrade intent", () => {
 		const migrated = JSON.parse(readFileSync(join(root, "site-1", "04-content", "chrome.json"), "utf8"));
 		expect(migrated.nav_routes).toEqual(SITEMAP_ROOTS);
 	});
+
+	test("a zero-admission rerun keeps pending members and resolves them to the upgrade target", async () => {
+		// rerun-state criterion 2 (issue #499): a prep rerun after repairs
+		// rewrote renderer-upgrade.json with no sites, so build would render
+		// nav_routes chrome on the old pinned renderer. Members with a build
+		// record still below the target survive a run that admits nothing;
+		// members no longer configured, with a missing record, or already at
+		// the target drop out, in one reconcile.
+		const seeded = {
+			to_version: RENDERER_VERSION,
+			site_ids: ["site-1", "site-5", "site-2", "site-3"],
+			note: "extra fields tolerated",
+		};
+		const root = fixtureNetwork({
+			// below target, still configured, not admitted: kept
+			"site-1": { hasPackage: true, built: true, builtVersion: "1.11.3" },
+			// already at the target: dropped
+			"site-2": { hasPackage: true, built: true, builtVersion: RENDERER_VERSION },
+			// configured but its build record vanished: dropped
+			"site-3": { hasPackage: true },
+			// still below target but never listed: reconcile never adds an
+			// unlisted, unadmitted site
+			"site-4": { hasPackage: true, built: true, builtVersion: "1.12.1" },
+			// (site-5 is seeded in the file but absent from config: dropped)
+		}, { upgradeFile: JSON.stringify(seeded) });
+		expect(run("test-network", root).status).toBe(0);
+		const pin = JSON.parse(readFileSync(join(root, "00-network", "renderer-upgrade.json"), "utf8"));
+		expect(pin.to_version).toBe(RENDERER_VERSION);
+		expect(pin.site_ids).toEqual(["site-1"]);
+		expect(await resolveRendererVersion({
+			siteRoot: join(root, "site-1"),
+			siteId: "site-1",
+			upgrade: pin,
+		})).toBe(RENDERER_VERSION);
+	});
+
+	test("a rerun adds this run's admitted sites beside kept members", () => {
+		// rerun-state criterion 2: the union rule applies to every member,
+		// not only this run's emitted units — site-1's membership from the
+		// earlier prep is kept while this run admits site-2.
+		const root = fixtureNetwork({
+			"site-1": { hasPackage: true, built: true, builtVersion: "1.11.3" },
+			"site-2": { built: true, builtVersion: "1.12.1", hasPackage: true },
+		}, {
+			upgradeFile: JSON.stringify({ to_version: RENDERER_VERSION, site_ids: ["site-1"] }),
+		});
+		expect(run("test-network", root).status).toBe(0);
+		let pin = JSON.parse(readFileSync(join(root, "00-network", "renderer-upgrade.json"), "utf8"));
+		expect(pin.site_ids).toEqual(["site-1"]);
+
+		writeFileSync(
+			join(root, "00-network", "homepage-design-request.json"),
+			JSON.stringify({ operator_named_sites: ["site-2"] })
+		);
+		expect(run("test-network", root).status).toBe(0);
+		pin = JSON.parse(readFileSync(join(root, "00-network", "renderer-upgrade.json"), "utf8"));
+		expect(pin.site_ids).toEqual(["site-1", "site-2"]);
+		expect(handoffs(root)).toContain("site-2.json");
+	});
+
+	test("a malformed renderer-upgrade.json halts prep naming its path", () => {
+		// rerun-state criterion 2: the file is the only record that survives a
+		// zero-unit rerun, so an unreadable or wrong-shape member list halts
+		// instead of silently losing pending members. Shape is the consumer
+		// rule: an object with string to_version and string-array site_ids.
+		const bad = [
+			"{not json",
+			JSON.stringify(["site-1"]),
+			JSON.stringify({ to_version: 1, site_ids: ["site-1"] }),
+			JSON.stringify({ to_version: "1.12.0", site_ids: "site-1" }),
+			JSON.stringify({ to_version: "1.12.0", site_ids: ["site-1", 2] }),
+		];
+		for (const bytes of bad) {
+			const root = fixtureNetwork({ "site-1": {} }, { upgradeFile: bytes });
+			const result = run("test-network", root);
+			expect(result.status, JSON.stringify(bytes)).not.toBe(0);
+			const upgradePath = join(root, "00-network", "renderer-upgrade.json");
+			expect(result.out, JSON.stringify(bytes)).toContain(upgradePath);
+			expect(readFileSync(upgradePath, "utf8")).toBe(bytes);
+		}
+	});
 });
 
 describe("design-prep directions revalidation", () => {
@@ -611,122 +701,151 @@ describe("design-prep repair bound", () => {
 	});
 });
 
-// design-attempt-identity (Q2): plan and site handoff ids carry a generation
-// / cycle+revision so a new design generation never reuses a DONE log path,
-// while identical outstanding work keeps its id. The DONE evidence a raised
-// id must clear lives under the spec root (TAMDOMA_TEST_SPEC_ROOT), resolved
-// through the same resolveRepoPathField pretool's log-collision guard uses.
-describe("design-prep attempt identities", () => {
-	const NETWORK = "attempt-network";
+// design-attempt-identity (Q2): plan, site and display-copy handoff ids carry
+// a generation / cycle+revision / n counted past every DONE log so a new
+// attempt never reuses a DONE log path, while identical outstanding work
+// keeps its id. The DONE evidence a raised id must clear lives under the
+// spec root (TAMDOMA_TEST_SPEC_ROOT), resolved through the same
+// resolveRepoPathField pretool's log-collision guard uses.
+const NETWORK = "attempt-network";
 
-	function designLogRel(networkId: string, handoffId: string): string {
-		return join(
-			"workspaces", "seo", "satellite-network", networkId, "design-logs", handoffId + ".md"
-		);
-	}
+function designLogRel(networkId: string, handoffId: string): string {
+	return join(
+		"workspaces", "seo", "satellite-network", networkId, "design-logs", handoffId + ".md"
+	);
+}
 
-	function seedDoneLog(specRoot: string, networkId: string, handoffId: string, frontmatter = "result: DONE\n"): void {
-		const file = join(specRoot, designLogRel(networkId, handoffId));
-		mkdirSync(dirname(file), { recursive: true });
-		writeFileSync(file, `---\nskill: design-satellite-homepage\n${frontmatter}---\n\n# log\n`);
-	}
+function seedDoneLog(
+	specRoot: string,
+	networkId: string,
+	handoffId: string,
+	frontmatter = "result: DONE\n",
+	skill = "design-satellite-homepage"
+): void {
+	const file = join(specRoot, designLogRel(networkId, handoffId));
+	mkdirSync(dirname(file), { recursive: true });
+	writeFileSync(file, `---\nskill: ${skill}\n${frontmatter}---\n\n# log\n`);
+}
 
-	function handoff(root: string, name: string): { id: string; outputs: { log_path: string } } {
-		return JSON.parse(
-			readFileSync(join(root, "00-network", "homepage-design-handoffs", name), "utf8")
-		);
-	}
+function displayCopyHandoffPath(root: string, siteId: string): string {
+	return join(root, "00-network", "display-copy-handoffs", siteId + ".json");
+}
 
-	// Seats the same blueprint state chain-design-close.test.ts uses so the
-	// real pretool-skill admission reaches (and passes) every rule before and
-	// after the log-collision check for the emitted blueprint handoff.
-	function seatPretoolFixture(root: string): void {
-		mkdirSync(join(root, ".claude", "workspaces", "seo", "blueprints"), { recursive: true });
+function readDisplayCopyHandoff(root: string, siteId: string): { id: string; outputs: { log_path: string } } {
+	return JSON.parse(readFileSync(displayCopyHandoffPath(root, siteId), "utf8"));
+}
+
+// Seats the same blueprint state chain-design-close.test.ts uses so the
+// real pretool-skill admission reaches (and passes) every rule before and
+// after the log-collision check for the emitted blueprint handoff.
+function seatPretoolFixture(root: string): void {
+	mkdirSync(join(root, ".claude", "workspaces", "seo", "blueprints"), { recursive: true });
+	copyFileSync(
+		join(REPO_ROOT, ".claude", "workspaces", "seo", "blueprints", "satellite-network-v2.md"),
+		join(root, ".claude", "workspaces", "seo", "blueprints", "satellite-network-v2.md")
+	);
+	writeFileSync(
+		join(root, ".claude", "workspaces", "seo", "manifest.yaml"),
+		"name: seo\nscope: named\ndefault_artifact_root: seo/\ndefault_planning_root: .spec/workspaces/seo/\n"
+	);
+	// The admission rules load their schemas from the fixture checkout.
+	mkdirSync(join(root, ".claude", "schemas"), { recursive: true });
+	for (const schema of ["resume-state.schema.yaml", "state-workspace.schema.yaml", "operator-invariant.schema.yaml"]) {
 		copyFileSync(
-			join(REPO_ROOT, ".claude", "workspaces", "seo", "blueprints", "satellite-network-v2.md"),
-			join(root, ".claude", "workspaces", "seo", "blueprints", "satellite-network-v2.md")
+			join(REPO_ROOT, ".claude", "schemas", schema),
+			join(root, ".claude", "schemas", schema)
 		);
+	}
+	const fixtureSkill = (name: string, model: string, effort: string, outputType: string): void => {
+		mkdirSync(join(root, ".claude", "skills", name), { recursive: true });
 		writeFileSync(
-			join(root, ".claude", "workspaces", "seo", "manifest.yaml"),
-			"name: seo\nscope: named\ndefault_artifact_root: seo/\ndefault_planning_root: .spec/workspaces/seo/\n"
-		);
-		// The admission rules load their schemas from the fixture checkout.
-		mkdirSync(join(root, ".claude", "schemas"), { recursive: true });
-		for (const schema of ["resume-state.schema.yaml", "state-workspace.schema.yaml", "operator-invariant.schema.yaml"]) {
-			copyFileSync(
-				join(REPO_ROOT, ".claude", "schemas", schema),
-				join(root, ".claude", "schemas", schema)
-			);
-		}
-		mkdirSync(join(root, ".claude", "skills", "design-satellite-homepage"), { recursive: true });
-		writeFileSync(
-			join(root, ".claude", "skills", "design-satellite-homepage", "SKILL.md"),
+			join(root, ".claude", "skills", name, "SKILL.md"),
 			[
 				"---",
-				"name: design-satellite-homepage",
+				"name: " + name,
 				"description: fixture skill",
 				"argument-kind: handoff",
-				"output-type: log",
+				"output-type: " + outputType,
 				"context: fork",
-				"model: claude-opus-5-5",
-				"effort: medium",
+				"model: " + model,
+				"effort: " + effort,
 				"---",
 				"# t",
 				""
 			].join("\n")
 		);
-	}
+	};
+	fixtureSkill("design-satellite-homepage", "claude-opus-5-5", "medium", "log");
+	// The display-copy handoffs prep emits dispatch on write-satellite-content
+	// in direct mode; admission needs the same registry pin surface.
+	fixtureSkill("write-satellite-content", "claude-sonnet-5-5", "high", "artifact");
+}
 
-	function seatWorkspaceState(specRoot: string): void {
-		mkdirSync(specRoot, { recursive: true });
-		writeFileSync(join(specRoot, "config.md"), "---\nmode: direct\n---\n\n# Config\n");
-		const rootState = join(specRoot, "orchestrator", "state.md");
-		mkdirSync(dirname(rootState), { recursive: true });
-		writeFileSync(rootState, "---\nmode: direct\nworkspace: seo\n---\n\n# Root State\n");
-		const wsState = join(specRoot, "workspaces", "seo", "orchestrator", "state.md");
-		mkdirSync(dirname(wsState), { recursive: true });
-		writeFileSync(wsState, [
-			"---",
-			"mode: blueprint",
-			"blueprint: satellite-network-v2",
-			"phase: network-homepage-design",
-			"current_phase_index: 9",
-			"phase_entered_at: " + Date.now(),
-			"blueprint_bindings:",
-			"  network_id: " + NETWORK,
-			"selected_extension_ids: []",
-			"---",
-			"",
-			"# Fixture State",
-			""
-		].join("\n"));
-	}
+function seatWorkspaceState(specRoot: string): void {
+	mkdirSync(specRoot, { recursive: true });
+	writeFileSync(join(specRoot, "config.md"), "---\nmode: direct\n---\n\n# Config\n");
+	const rootState = join(specRoot, "orchestrator", "state.md");
+	mkdirSync(dirname(rootState), { recursive: true });
+	writeFileSync(rootState, "---\nmode: direct\nworkspace: seo\n---\n\n# Root State\n");
+	const wsState = join(specRoot, "workspaces", "seo", "orchestrator", "state.md");
+	mkdirSync(dirname(wsState), { recursive: true });
+	writeFileSync(wsState, [
+		"---",
+		"mode: blueprint",
+		"blueprint: satellite-network-v2",
+		"phase: network-homepage-design",
+		"current_phase_index: 9",
+		"phase_entered_at: " + Date.now(),
+		"blueprint_bindings:",
+		"  network_id: " + NETWORK,
+		"selected_extension_ids: []",
+		"---",
+		"",
+		"# Fixture State",
+		""
+	].join("\n"));
+}
 
-	// Runs the real admission hook on an emitted handoff file copied under the
-	// fixture spec root (absolute tool_input.args resolve repo-root-relative).
-	function admitPretool(root: string, specRoot: string, emittedHandoffPath: string): { status: number; out: string } {
-		const specHandoffRel = join("handoffs", emittedHandoffPath.replace(/\//g, "-"));
-		const specHandoffAbs = join(specRoot, specHandoffRel);
-		mkdirSync(dirname(specHandoffAbs), { recursive: true });
-		copyFileSync(emittedHandoffPath, specHandoffAbs);
-		const result = spawnSync("bun", [PRETOOL_SCRIPT], {
-			cwd: root,
-			input: JSON.stringify({
-				tool_name: "Skill",
-				tool_input: { skill: "design-satellite-homepage", args: "/.spec/" + specHandoffRel.replace(/\\/g, "/") },
-				session_id: "sess-attempt-identity",
-				tool_use_id: "tu-attempt-" + emittedHandoffPath,
-			}),
-			encoding: "utf8",
-			timeout: 30000,
-			env: {
-				...process.env,
-				CLAUDE_PROJECT_DIR: root,
-				TAMDOMA_TEST_SPEC_ROOT: specRoot,
-				TAMDOMA_TEST_MODE: "true",
-			},
-		});
-		return { status: result.status ?? 1, out: `${result.stdout ?? ""}${result.stderr ?? ""}` };
+// Runs the real admission hook on an emitted handoff file copied under the
+// fixture spec root (absolute tool_input.args resolve repo-root-relative).
+// `skill` is the invoked skill name; blueprint site/plan handoffs invoke
+// design-satellite-homepage, display-copy handoffs invoke
+// write-satellite-content.
+function admitPretool(
+	root: string,
+	specRoot: string,
+	emittedHandoffPath: string,
+	skill = "design-satellite-homepage"
+): { status: number; out: string } {
+	const specHandoffRel = join("handoffs", emittedHandoffPath.replace(/\//g, "-"));
+	const specHandoffAbs = join(specRoot, specHandoffRel);
+	mkdirSync(dirname(specHandoffAbs), { recursive: true });
+	copyFileSync(emittedHandoffPath, specHandoffAbs);
+	const result = spawnSync("bun", [PRETOOL_SCRIPT], {
+		cwd: root,
+		input: JSON.stringify({
+			tool_name: "Skill",
+			tool_input: { skill, args: "/.spec/" + specHandoffRel.replace(/\\/g, "/") },
+			session_id: "sess-attempt-identity",
+			tool_use_id: "tu-attempt-" + emittedHandoffPath,
+		}),
+		encoding: "utf8",
+		timeout: 30000,
+		env: {
+			...process.env,
+			CLAUDE_PROJECT_DIR: root,
+			TAMDOMA_TEST_SPEC_ROOT: specRoot,
+			TAMDOMA_TEST_MODE: "true",
+		},
+	});
+	return { status: result.status ?? 1, out: `${result.stdout ?? ""}${result.stderr ?? ""}` };
+}
+
+describe("design-prep attempt identities", () => {
+	function handoff(root: string, name: string): { id: string; outputs: { log_path: string } } {
+		return JSON.parse(
+			readFileSync(join(root, "00-network", "homepage-design-handoffs", name), "utf8")
+		);
 	}
 
 	test("a DONE plan-1 log raises the generation and legacy DONE site logs get cycle+revision ids pretool accepts", () => {
@@ -822,5 +941,249 @@ describe("design-prep attempt identities", () => {
 			"homepage-design-test-network-site-1-c2-r2",
 			"homepage-design-test-network-site-1-c2-r3",
 		]));
+	});
+
+	test("a DONE display-copy log raises the id on both emit branches and pretool accepts the re-emitted dispatch", () => {
+		// rerun-state criterion 1 (issue #496): a second design cycle could not
+		// dispatch display copy because the handoff id stayed -1 and its DONE
+		// log path collided. Both emit branches route through one emitter that
+		// counts n past every DONE log: site-1 exercises the missing-copy
+		// branch, site-2 the binding-repair branch (with a PARTIAL log).
+		const root = fixtureNetwork({
+			"site-1": { homeDisplay: false },
+			"site-2": {
+				homeDisplay: false,
+				hasPackage: true,
+				bindingRepair: { site: "site-2", missing: "copy", binding: "{{copy}}" },
+			},
+		});
+		const specRoot = join(root, ".spec");
+		seatPretoolFixture(root);
+		seatWorkspaceState(specRoot);
+		const specEnv = { TAMDOMA_TEST_SPEC_ROOT: specRoot };
+
+		// First cycle already ran: each site's -1 handoff finished.
+		seedDoneLog(specRoot, NETWORK, "display-copy-" + NETWORK + "-site-1-1", "result: DONE\n", "write-satellite-content");
+		seedDoneLog(specRoot, NETWORK, "display-copy-" + NETWORK + "-site-2-1", "status: partial\n", "write-satellite-content");
+
+		expect(run(NETWORK, root, specEnv).status).toBe(0);
+		for (const siteId of ["site-1", "site-2"]) {
+			const emitted = readDisplayCopyHandoff(root, siteId);
+			expect(emitted.id).toBe("display-copy-" + NETWORK + "-" + siteId + "-2");
+			expect(emitted.outputs.log_path).toBe(
+				".spec/" + designLogRel(NETWORK, "display-copy-" + NETWORK + "-" + siteId + "-2")
+			);
+			expect(existsSync(join(specRoot, designLogRel(NETWORK, emitted.id)))).toBe(false);
+			const admission = admitPretool(root, specRoot, displayCopyHandoffPath(root, siteId), "write-satellite-content");
+			expect(admission.status, siteId + ": " + admission.out).toBe(0);
+		}
+	});
+
+	test("an outstanding display-copy handoff is byte-identical on rerun and a completed one is replaced counting past its log", () => {
+		// rerun-state criterion 1: a rerun while the handoff's own log is not
+		// done must not touch the file (the pretool-committed dispatch is still
+		// outstanding); once its log is done, re-emission counts past it.
+		const root = fixtureNetwork({
+			"site-1": {
+				homeDisplay: false,
+				hasPackage: true,
+				bindingRepair: { site: "site-1", missing: "copy", binding: "{{copy}}" },
+				displayCopyHandoff: JSON.stringify({ planted: "site-1 handoff" }, null, 2) + "\n",
+			},
+			"site-2": {
+				homeDisplay: false,
+				displayCopyHandoff: JSON.stringify({
+					id: "display-copy-" + NETWORK + "-site-2-1",
+					outputs: { log_path: ".spec/" + designLogRel(NETWORK, "display-copy-" + NETWORK + "-site-2-1") },
+				}, null, 2) + "\n",
+			},
+		});
+		const specRoot = join(root, ".spec");
+		const specEnv = { TAMDOMA_TEST_SPEC_ROOT: specRoot };
+
+		// Outstanding: site-1 declares no log path and site-2's log holds a
+		// failed run, not a done one. Both files stay byte-identical.
+		const failedLog = join(specRoot, designLogRel(NETWORK, "display-copy-" + NETWORK + "-site-2-1"));
+		mkdirSync(dirname(failedLog), { recursive: true });
+		writeFileSync(failedLog, "---\nskill: write-satellite-content\nresult: failed\n---\n\n# log\n");
+		const before1 = readFileSync(displayCopyHandoffPath(root, "site-1"), "utf8");
+		const before2 = readFileSync(displayCopyHandoffPath(root, "site-2"), "utf8");
+		expect(run(NETWORK, root, specEnv).status).toBe(0);
+		expect(readFileSync(displayCopyHandoffPath(root, "site-1"), "utf8")).toBe(before1);
+		expect(readFileSync(displayCopyHandoffPath(root, "site-2"), "utf8")).toBe(before2);
+
+		// The site's own handoff log completed: the handoff is replaced with an
+		// id counted past that done log, including when the file declares a
+		// completed id that no longer matches the next free one.
+		seedDoneLog(specRoot, NETWORK, "display-copy-" + NETWORK + "-site-1-1", "result: DONE\n", "write-satellite-content");
+		writeFileSync(
+			displayCopyHandoffPath(root, "site-1"),
+			JSON.stringify({
+				id: "display-copy-" + NETWORK + "-site-1-1",
+				outputs: { log_path: ".spec/" + designLogRel(NETWORK, "display-copy-" + NETWORK + "-site-1-1") },
+			}, null, 2) + "\n"
+		);
+		expect(run(NETWORK, root, specEnv).status).toBe(0);
+		expect(readDisplayCopyHandoff(root, "site-1").id).toBe("display-copy-" + NETWORK + "-site-1-2");
+		// site-2's planted handoff stays untouched: it declared no done log.
+		expect(readFileSync(displayCopyHandoffPath(root, "site-2"), "utf8")).toBe(before2);
+	});
+});
+
+describe("design-prep rerun sequence", () => {
+	test("one two-cycle sequence: display-copy redispatch after a DONE log, pending upgrade members kept through repairs, at-target drop beside a later admission", async () => {
+		// rerun-state criterion 3: the reports' two failure modes observed
+		// through the real script and the real pretool admission. On the
+		// pre-fix code this fails at the completed-log collision (leg 2/3)
+		// and at the pending member lost on a zero-unit rerun (leg 5);
+		// every leg collects its observations so both modes show.
+		const failures: { leg: string; error: string }[] = [];
+		const check = async (leg: string, body: () => void | Promise<void>): Promise<void> => {
+			try {
+				await body();
+			} catch (error) {
+				failures.push({ leg, error: error instanceof Error ? String(error.message ?? error) : String(error) });
+			}
+		};
+
+		const root = fixtureNetwork({
+			// site-1: create admission whose display copy completes, is removed,
+			// and must be redispatchable on the rerun.
+			"site-1": { homeDisplay: false },
+			// site-2: pending upgrade member kept across zero-unit reruns, then
+			// dropped once its build reaches the target.
+			"site-2": { hasPackage: true, built: true, builtVersion: "1.11.3" },
+			// site-3: later admission that lands beside the pending member.
+			"site-3": { hasPackage: true, built: true, builtVersion: "1.12.1" },
+		});
+		const specRoot = join(root, ".spec");
+		seatPretoolFixture(root);
+		seatWorkspaceState(specRoot);
+		const specEnv = { TAMDOMA_TEST_SPEC_ROOT: specRoot };
+		const upgradePin = (): { to_version: string; site_ids: string[] } =>
+			JSON.parse(readFileSync(join(root, "00-network", "renderer-upgrade.json"), "utf8"));
+
+		// Leg 1: cycle 1 — the missing-copy branch emits site-1's first
+		// display-copy handoff; its dispatch is admitted and completes, then
+		// the create admission emits the design handoff and the site design
+		// lands (package manifest, revision 1).
+		await check("leg1 emit", () => {
+			expect(run(NETWORK, root, specEnv).status).toBe(0);
+			const emitted = readDisplayCopyHandoff(root, "site-1");
+			expect(emitted.id).toBe("display-copy-" + NETWORK + "-site-1-1");
+		});
+		await check("leg1 admit", () => {
+			const admission = admitPretool(root, specRoot, displayCopyHandoffPath(root, "site-1"), "write-satellite-content");
+			expect(admission.status, admission.out).toBe(0);
+		});
+		seedDoneLog(specRoot, NETWORK, "display-copy-" + NETWORK + "-site-1-1", "result: DONE\n", "write-satellite-content");
+		writeFileSync(join(root, "site-1", "04-content", "home-display.json"), "{}");
+		await check("leg1 design emit", () => {
+			expect(run(NETWORK, root, specEnv).status).toBe(0);
+			expect(handoffs(root)).toContain("site-1.json");
+		});
+		mkdirSync(join(root, "site-1", "05-design-system", "site-design"), { recursive: true });
+		writeFileSync(
+			join(root, "site-1", "05-design-system", "site-design", "manifest.json"),
+			JSON.stringify({ manifest_version: 2, cycle: 1, revision: 1, repairs_used: 0 })
+		);
+
+		// Leg 2: the second design cycle finds copy missing through its
+		// binding-repair record — the re-emitted handoff counts past the DONE
+		// log, and pretool accepts its dispatch. This is the #496 failure:
+		// on pre-fix code the id stays -1 and admission hits log-collision.
+		rmSync(join(root, "site-1", "04-content", "home-display.json"));
+		const site1Repair = join(root, "site-1", "05-design-system", "site-design", "binding-repair.json");
+		writeFileSync(site1Repair, JSON.stringify({ site: "site-1", missing: "copy", binding: "{{copy}}" }));
+		await check("leg2 emit", () => {
+			expect(run(NETWORK, root, specEnv).status).toBe(0);
+			expect(readDisplayCopyHandoff(root, "site-1").id).toBe("display-copy-" + NETWORK + "-site-1-2");
+		});
+		await check("leg2 admit", () => {
+			const admission = admitPretool(root, specRoot, displayCopyHandoffPath(root, "site-1"), "write-satellite-content");
+			expect(admission.status, admission.out).toBe(0);
+		});
+		writeFileSync(join(root, "site-1", "04-content", "home-display.json"), "{}");
+
+		// Leg 3: the outstanding -2 handoff is byte-identical on the next
+		// rerun — its log was never written — and no site is admitted.
+		// The repair record is marked consumed so the lane is quiescent.
+		writeFileSync(
+			site1Repair,
+			JSON.stringify({
+				site: "site-1",
+				missing: "copy",
+				binding: "{{copy}}",
+				consumed_at: "2026-10-29T00:00:00Z",
+				design_revisions: { "site-1": 1 },
+			})
+		);
+		const outstanding = readFileSync(displayCopyHandoffPath(root, "site-1"), "utf8");
+		await check("leg3 keep", () => {
+			expect(run(NETWORK, root, specEnv).status).toBe(0);
+			expect(readFileSync(displayCopyHandoffPath(root, "site-1"), "utf8")).toBe(outstanding);
+		});
+
+		// Leg 4: site-2's recorded repair admits it and lists it for upgrade
+		// (its build pins below RENDERER_VERSION).
+		writeFileSync(
+			join(root, "site-2", "05-design-system", "site-design", "binding-repair.json"),
+			JSON.stringify({ site: "site-2", evidence: "headline binding drift" })
+		);
+		await check("leg4 admit site-2", () => {
+			expect(run(NETWORK, root, specEnv).status).toBe(0);
+			expect(handoffs(root)).toContain("site-2.json");
+			expect(upgradePin().site_ids).toEqual(["site-2"]);
+		});
+		// The repair lands: revision 2 spends the cycle's allowance.
+		writeFileSync(
+			join(root, "site-2", "05-design-system", "site-design", "manifest.json"),
+			JSON.stringify({ manifest_version: 2, cycle: 1, revision: 2, repairs_used: 1 })
+		);
+
+		// Leg 5: a zero-unit rerun keeps the pending member — the build phase
+		// still upgrades site-2 instead of rendering nav_routes chrome on the
+		// old pinned renderer.
+		await check("leg5 zero-unit keep", async () => {
+			expect(run(NETWORK, root, specEnv).status).toBe(0);
+			const pin = upgradePin();
+			expect(pin.site_ids).toEqual(["site-2"]);
+			expect(await resolveRendererVersion({
+				siteRoot: join(root, "site-2"),
+				siteId: "site-2",
+				upgrade: pin,
+			})).toBe(RENDERER_VERSION);
+		});
+
+		// Leg 6: site-3's later admission is added beside the kept member.
+		writeFileSync(
+			join(root, "00-network", "homepage-design-request.json"),
+			JSON.stringify({ operator_named_sites: ["site-3"] })
+		);
+		await check("leg6 admission beside member", () => {
+			expect(run(NETWORK, root, specEnv).status).toBe(0);
+			expect(handoffs(root)).toContain("site-3.json");
+			expect(upgradePin().site_ids).toEqual(["site-2", "site-3"]);
+		});
+
+		// site-3's admitted design landed: revision 2 consumes the request so
+		// later runs keep its pending membership without re-admitting it.
+		writeFileSync(
+			join(root, "site-3", "05-design-system", "site-design", "manifest.json"),
+			JSON.stringify({ manifest_version: 2, cycle: 1, revision: 2, repairs_used: 0 })
+		);
+
+		// Leg 7: site-2's build record reaches the target; the next prep
+		// drops it while site-3's pending membership survives.
+		writeFileSync(
+			join(root, "site-2", "07-build", "build-record.json"),
+			JSON.stringify(buildRecordDoc("site-2", RENDERER_VERSION), null, 2)
+		);
+		await check("leg7 at-target drop", () => {
+			expect(run(NETWORK, root, specEnv).status).toBe(0);
+			expect(upgradePin().site_ids).toEqual(["site-3"]);
+		});
+
+		expect(failures).toEqual([]);
 	});
 });
