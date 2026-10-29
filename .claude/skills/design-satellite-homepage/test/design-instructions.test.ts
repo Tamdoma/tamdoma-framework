@@ -158,7 +158,7 @@ describe("check-design-instructions", () => {
 					// The real render pass parses <body> out of chrome.html (B's F1)
 					// and the audit's carrier check requires one surface+role class
 					// covering every text element (review-A).
-					? "<html><body class=\"bg-surface-base text-role-body\">" + unique.join("") + "</body></html>"
+					? "<html><body class=\"bg-surface-base text-role-body\"><header>{{{nav}}}</header>" + unique.filter((b: string): boolean => b !== "{{{nav}}}").join("") + "</body></html>"
 					: "<main id=\"main\">" + unique.join("") + "</main>";
 				writeFileSync(join(packageDir, target), content);
 				writeFileSync(manifestPath, JSON.stringify({ ...manifest, templates }));
