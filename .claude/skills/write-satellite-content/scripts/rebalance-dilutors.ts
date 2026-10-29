@@ -133,7 +133,7 @@ export async function main(args: string[]): Promise<number> {
     cycleName: 'rebalance-dilutors',
     suggestionsHash: sha256('rebalance-dilutors'),
     notCovered: ctx.deployedSites.filter((siteId) =>
-      [...targets.values()].some((target) => carriersByUrl.get(target.url)!.has(siteId))
+      [...carriersByUrl.values()].some((carriers) => carriers.size > DILUTOR_MAX_SITES_PER_URL && carriers.has(siteId))
     ),
     ideasFor: (siteId: string, current: NetworkLedger): UpdateIdea[] => {
       const ideas = planned.get(siteId) ?? [];
