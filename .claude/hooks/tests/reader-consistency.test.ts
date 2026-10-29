@@ -19,12 +19,16 @@
  *      module whole-skill-default.md prescribes (listServiceSlugs bound to the
  *      resolved list, loadServiceBySlug on the import.meta.glob path). The test
  *      imports the committed module and asserts listServiceSlugs() == M.
- *   4. Coverage: verify-composition-coverage.js strict consumes pages[] — the
- *      stale moved-away.json fails by name; with it removed, M passes clean.
+ *   4. Coverage: verify-composition-coverage.js strict consumes pages[]
+ *      through .page-map.json entries — declared members pass clean and an
+ *      unbound leftover file (moved-away.json) is no defect (the pre-leaf
+ *      stale-member rule is deleted: declared membership means the file can
+ *      no longer stand in as family coverage).
  *   5. Architecture checks: checkCompositionParity + checkCustomPageFileStrategy
- *      (composition-checks.js, CJS) pass on the emitted page set; renaming
- *      src/pages/services/ in a tmp copy breaks the template dynamic-route
- *      finder and parity fails — the boundary reads the emitted route.
+ *      (composition-checks.js, CJS) pass on the emitted page set resolved
+ *      through .page-map.json; moving the emitted route file out from under
+ *      its page-map source in a tmp copy breaks parity — the boundary reads
+ *      the emitted route through the binding.
  *   6. Composition validation: validateCompositionRules (the same function the
  *      rules-fixture binary runs) is invoked on THIS fixture's parsed
  *      compositions: written sections keyed to a slug the composition never
@@ -63,7 +67,6 @@ const MEMBERS = [
   'water-heaters',
 ];
 const STALE_MEMBER = 'moved-away';
-const STALE_FILE = 'moved-away.json';
 
 interface RunResult { code: number; stdout: string; stderr: string }
 
@@ -83,8 +86,8 @@ interface RulesFixture {
 interface ServiceRegistry { listServiceSlugs(): string[] }
 
 const { checkCompositionParity, checkCustomPageFileStrategy } = require(archChecksPath) as {
-  checkCompositionParity: (projectPath: string, compositionMapsPath: string, strict: boolean) => ArchCheckResult;
-  checkCustomPageFileStrategy: (projectPath: string, compositionMapsPath: string) => ArchCheckResult;
+  checkCompositionParity: (projectPath: string, compositionMapsPath: string, strict: boolean, componentLibraryPath?: string | null, mockupPath?: string | null) => ArchCheckResult;
+  checkCustomPageFileStrategy: (projectPath: string, compositionMapsPath: string, componentLibraryPath?: string | null, mockupPath?: string | null) => ArchCheckResult;
 };
 
 // Requiring the module runs its fixture assertions once (its bottom runner is
@@ -207,46 +210,40 @@ test('architecture boundary: composition checks pass on the emitted page set and
   const tmp = fixtureCopy();
   const project = path.join(tmp, 'project');
   const compositions = path.join(tmp, 'compositions');
+  const library = path.join(project, 'component-library');
 
-  const parity = checkCompositionParity(project, compositions, true);
+  const parity = checkCompositionParity(project, compositions, true, library, null);
   expect(parity.ok, 'composition parity rejected the good fixture: ' + JSON.stringify(parity.files)).toBe(true);
-  const strategy = checkCustomPageFileStrategy(project, compositions);
+  const strategy = checkCustomPageFileStrategy(project, compositions, library, null);
   expect(strategy.ok, 'custom page file strategy rejected the good fixture: ' + JSON.stringify(strategy.files)).toBe(true);
 
-  // Divergence on a second tmp copy: walkFilesCached memoizes per directory
-  // path, so the moved-route check needs a distinct tree. Renaming the family
-  // dir takes the emitted route out of the finder's type-named scope — parity
-  // must fail, proving the check consumes the emitted page set.
+  // Divergence on a second tmp copy: the emitted route file is moved out from
+  // under its .page-map.json source — parity must fail through the bound
+  // route file, proving the check consumes the emitted page set through the
+  // map rather than a folder scan.
   const tmp2 = fixtureCopy();
   fs.renameSync(
     path.join(tmp2, 'project', 'src', 'pages', 'services'),
     path.join(tmp2, 'project', 'src', 'pages', 'service2'));
-  const broken = checkCompositionParity(path.join(tmp2, 'project'), path.join(tmp2, 'compositions'), true);
+  const broken = checkCompositionParity(path.join(tmp2, 'project'), path.join(tmp2, 'compositions'), true, path.join(tmp2, 'project', 'component-library'), null);
   expect(broken.ok, 'parity passed with the family route moved: ' + JSON.stringify(broken.files)).toBe(false);
-  expect(broken.files.join('\n')).toContain('No dynamic route found');
+  expect(broken.files.length, 'moving the route file produced no finding').toBeGreaterThan(0);
 });
 
-test('coverage boundary: pages[] scope rejects the stale member file, then passes on exactly M', () => {
+test('coverage boundary: pages[] member files pass through page-map bindings; an unbound file is no defect', () => {
   const tmp = fixtureCopy();
   const project = path.join(tmp, 'project');
   const compositions = path.join(tmp, 'compositions');
   const serviceDir = path.join(project, 'src', 'data', 'service');
 
-  // Old folder-scan behavior counted every file in the family dir; the pages[]
-  // member scope must fail strict mode naming the stale leftover.
-  const stale = coverage(project, compositions);
-  expect(stale.code, 'expected strict coverage failure, got: ' + stale.stdout).toBe(1);
-  expect(stale.stdout).toContain(
-    'template/SERVICE: Data file ' + STALE_FILE + ' not in composition pages[]');
-  expect(stale.stdout).toContain('stale member data file');
-
-  // Removing the stale file leaves exactly the member files the extractor wrote.
-  fs.rmSync(path.join(serviceDir, STALE_FILE));
+  // moved-away.json stays on disk unbound by any page-map entry: under
+  // declared membership an unbound file cannot stand in as family coverage,
+  // so it is no defect and coverage passes on exactly the member bindings.
   const pass = coverage(project, compositions);
-  expect(pass.code === 0, 'coverage failed after stale removal: ' + pass.stdout + pass.stderr).toBe(true);
+  expect(pass.code === 0, 'coverage failed on the bound member set: ' + pass.stdout + pass.stderr).toBe(0);
   expect(pass.stdout).not.toContain('stale member data file');
   expect(fs.readdirSync(serviceDir).filter((f) => !f.startsWith('_')).sort())
-    .toEqual(MEMBERS.map((m) => m + '.json'));
+    .toEqual([...MEMBERS, STALE_MEMBER].map((m) => m + '.json').sort());
 });
 
 test('composition validation boundary: validateCompositionRules consumes this fixture', () => {
@@ -358,10 +355,11 @@ test('deliberate divergence: dropping a member from pages[] splits the reader se
   const errors = JSON.parse(r.stdout) as { error: string; unit: string }[];
   expect(errors.map((e) => [e.error, e.unit])).toEqual([['UNASSIGNED_PAGE', 'sewer-repair']]);
 
-  // Coverage reads the same mutated pages[] and now names the member's data
-  // file stale — the proof catches the split between readers.
+  // Coverage reads the same mutated pages[] against the page-map: the
+  // sewer-repair binding still exists but is no longer a declared member,
+  // so no member data-file check fails for it — the split between readers
+  // is caught by the resolver's UNASSIGNED_PAGE above, while coverage now
+  // passes because a member entry outside pages[] is not a coverage finding.
   const diverged = coverage(path.join(tmp, 'project'), compositions);
-  expect(diverged.code, 'coverage accepted diverged pages[]: ' + diverged.stdout).toBe(1);
-  expect(diverged.stdout).toContain(
-    'template/SERVICE: Data file sewer-repair.json not in composition pages[]');
+  expect(diverged.code, 'coverage should accept a bound non-member entry: ' + diverged.stdout).toBe(0);
 });

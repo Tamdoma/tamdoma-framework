@@ -165,8 +165,8 @@ function expectStatus(name, projectPath, expectedStatus, expectedFinding) {
 }
 
 const PASS_MAP = JSON.stringify([
-  { route: '/', data_file: null, template: 'src/layouts/BaseLayout.astro', sources: ['src/layouts/BaseLayout.astro', 'src/pages/index.astro'] },
-  { route: '/about', data_file: 'src/data/about.json', template: 'src/layouts/BaseLayout.astro', sources: ['src/data/about.json', 'src/layouts/BaseLayout.astro', 'src/pages/about.astro'] }
+  { route: '/', unit_id: 'index', data_file: null, template: 'src/layouts/BaseLayout.astro', sources: ['src/layouts/BaseLayout.astro', 'src/pages/index.astro'] },
+  { route: '/about', unit_id: null, data_file: 'src/data/about.json', template: 'src/layouts/BaseLayout.astro', sources: ['src/data/about.json', 'src/layouts/BaseLayout.astro', 'src/pages/about.astro'] }
 ]);
 
 const PASS_FILES = {
@@ -189,6 +189,20 @@ function selfTest() {
       ...PASS_FILES,
       '.page-map.json': JSON.stringify([{ route: 5, data_file: null, template: null, sources: [] }])
     }, 1, 'PAGE_MAP_SHAPE_MISMATCH'],
+    ['missing-unit-id', {
+      ...PASS_FILES,
+      '.page-map.json': JSON.stringify([
+        { route: '/', data_file: null, template: 'src/layouts/BaseLayout.astro', sources: ['src/pages/index.astro'] },
+        { route: '/about', unit_id: null, data_file: 'src/data/about.json', template: 'src/layouts/BaseLayout.astro', sources: ['src/data/about.json', 'src/layouts/BaseLayout.astro', 'src/pages/about.astro'] }
+      ])
+    }, 1, 'PAGE_MAP_SHAPE_MISMATCH'],
+    ['bad-unit-id-type', {
+      ...PASS_FILES,
+      '.page-map.json': JSON.stringify([
+        { route: '/', unit_id: 42, data_file: null, template: 'src/layouts/BaseLayout.astro', sources: ['src/pages/index.astro'] },
+        { route: '/about', unit_id: null, data_file: 'src/data/about.json', template: 'src/layouts/BaseLayout.astro', sources: ['src/data/about.json', 'src/layouts/BaseLayout.astro', 'src/pages/about.astro'] }
+      ])
+    }, 1, 'PAGE_MAP_SHAPE_MISMATCH'],
     ['empty-route', {
       ...PASS_FILES,
       '.page-map.json': JSON.stringify([{ route: '', data_file: null, template: null, sources: [] }])
@@ -196,7 +210,7 @@ function selfTest() {
     ['missing-route', {
       ...PASS_FILES,
       '.page-map.json': JSON.stringify([
-        { route: '/', data_file: null, template: null, sources: [] }
+        { route: '/', unit_id: null, data_file: null, template: null, sources: [] }
       ])
     }, 1, 'PAGE_MAP_MISSING_ROUTE:/about'],
     ['extra-route', {

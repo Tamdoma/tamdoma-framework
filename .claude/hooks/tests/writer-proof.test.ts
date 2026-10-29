@@ -359,6 +359,35 @@ function proofCoverage(build: ProofBuild): {
   };
 }
 
+describe('page-map writer unit_id contract', () => {
+  // Criterion 3: a binding without unit_id is refused with
+  // PAGE_MAP_BINDINGS_INVALID; a binding carrying unit_id is copied through.
+  test('writer refuses a binding missing unit_id and copies a present one', () => {
+    const base = {
+      route: '/proof/repair/',
+      data_file: 'src/data/_approved/proof/water-heater-repair.json',
+      template: 'src/pages/proof/repair.astro',
+      sources: [
+        'src/data/_approved/proof/water-heater-repair.json',
+        'src/pages/proof/repair.astro',
+      ],
+    };
+
+    const missingDir = fs.mkdtempSync(path.join(os.tmpdir(), 'page-map-missing-unit-id-'));
+    fs.writeFileSync(path.join(missingDir, '.page-bindings.json'), JSON.stringify([base]));
+    const refused = Bun.spawnSync([process.execPath, PAGE_MAP_WRITER, missingDir]);
+    expect(refused.exitCode, 'writer accepted a binding without unit_id').toBe(1);
+    expect(refused.stderr.toString()).toContain('PAGE_MAP_BINDINGS_INVALID');
+
+    const presentDir = fs.mkdtempSync(path.join(os.tmpdir(), 'page-map-present-unit-id-'));
+    fs.writeFileSync(path.join(presentDir, '.page-bindings.json'), JSON.stringify([{ ...base, unit_id: 'water-heater-repair' }]));
+    const accepted = Bun.spawnSync([process.execPath, PAGE_MAP_WRITER, presentDir]);
+    expect(accepted.exitCode, 'writer refused a binding with unit_id: ' + accepted.stderr.toString()).toBe(0);
+    const map = readJson(path.join(presentDir, '.page-map.json'));
+    expect(map[0].unit_id).toBe('water-heater-repair');
+  });
+});
+
 describe('proof render', () => {
   test('real astro build emits both proof pages through the record contract', () => {
     const build = proofBuild();

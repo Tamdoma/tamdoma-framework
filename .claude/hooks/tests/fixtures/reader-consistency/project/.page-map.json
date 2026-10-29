@@ -1,0 +1,44 @@
+[
+  {
+    "route": "/about/",
+    "unit_id": "about",
+    "data_file": "src/data/pages/about.json",
+    "template": null,
+    "sources": ["src/pages/about.astro"]
+  },
+  {
+    "route": "/services/drain-cleaning/",
+    "unit_id": "drain-cleaning",
+    "data_file": "src/data/service/drain-cleaning.json",
+    "template": null,
+    "sources": ["src/pages/services/[...slug].astro"]
+  },
+  {
+    "route": "/services/leak-detection/",
+    "unit_id": "leak-detection",
+    "data_file": "src/data/service/leak-detection.json",
+    "template": null,
+    "sources": ["src/pages/services/[...slug].astro"]
+  },
+  {
+    "route": "/services/plumbing-repair/",
+    "unit_id": "plumbing-repair",
+    "data_file": "src/data/service/plumbing-repair.json",
+    "template": null,
+    "sources": ["src/pages/services/[...slug].astro"]
+  },
+  {
+    "route": "/services/sewer-repair/",
+    "unit_id": "sewer-repair",
+    "data_file": "src/data/service/sewer-repair.json",
+    "template": null,
+    "sources": ["src/pages/services/[...slug].astro"]
+  },
+  {
+    "route": "/services/water-heaters/",
+    "unit_id": "water-heaters",
+    "data_file": "src/data/service/water-heaters.json",
+    "template": null,
+    "sources": ["src/pages/services/[...slug].astro"]
+  }
+]

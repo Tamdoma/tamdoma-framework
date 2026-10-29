@@ -19,7 +19,6 @@ const SCRIPT_DIR = import.meta.dir;
 const repoRoot = join(SCRIPT_DIR, '..', '..', '..', '..');
 const fixtureRoot = process.env.EXTRACT_TEMPLATE_FAMILY_FIXTURE_ROOT || join(SCRIPT_DIR, '..', 'test', 'extract-template-family-fixtures');
 const script = join(SCRIPT_DIR, 'extract-template-family.ts');
-const coverageVerifier = join(SCRIPT_DIR, 'verify-composition-coverage.js');
 
 interface FamilyRun {
   family: string;
@@ -162,50 +161,9 @@ for (const name of readdirSync(fixtureRoot, { withFileTypes: true })
  }
 }
 
-// Membership-scoped coverage: a data file whose slug is not in the template
-// composition's pages[] is stale and must fail strict coverage.
-{
-  const root = mkdtempSync(join(tmpdir(), 'extract-template-family-stale-member-'));
-  try {
-    const compositionDir = join(root, 'compositions');
-    const templatesDir = join(compositionDir, 'templates');
-    const dataDir = join(root, 'project', 'src', 'data', 'services');
-    for (const dir of [templatesDir, dataDir]) mkdirSync(dir, { recursive: true });
-    writeFileSync(
-      join(templatesDir, 'service.json'),
-      JSON.stringify({
-        $schema: 'template-composition-v1',
-        templateType: 'service',
-        pages: ['plumbing'],
-        contentArea: { sections: [{ order: 1, component: 'comp-hero-service', shape: 'hero', content_mapping: 'hero' }] },
-      })
-    );
-    writeFileSync(
-      join(dataDir, 'plumbing.json'),
-      JSON.stringify({ hero: { sectionId: 'hero', parseStatus: 'structured', component: 'comp-hero-service', blocks: [] } })
-    );
-    writeFileSync(join(dataDir, 'moved.json'), JSON.stringify({}));
-    const result = spawnSync('node', [
-      coverageVerifier,
-      '--project-path', join(root, 'project'),
-      '--composition-maps-path', compositionDir,
-    ], { cwd: repoRoot, encoding: 'utf8' });
-    const output = `${result.stdout ?? ''}${result.stderr ?? ''}`;
-    try {
-      assert(result.status !== 0, 'stale member fixture expected non-zero coverage exit');
-      assert(
-        output.includes('moved.json') && output.includes('not in composition pages[]'),
-        `stale member fixture expected a pages[] violation naming moved.json\n${output}`
-      );
-      console.log('[PASS] coverage scopes data files to composition.pages[] (stale member rejected)');
-    } catch (error) {
-      failures += 1;
-      console.error(`[FAIL] stale member coverage: ${error instanceof Error ? error.message : String(error)}`);
-    }
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
-}
-
+// The stale-member coverage case was deleted: an unbound leftover data file
+// is not a coverage defect under declared membership (its old harm — a
+// folder file standing in as family coverage — cannot occur once members
+// bind through .page-map.json unit_id entries). See leaf composition-page-map.
 if (failures > 0) process.exit(1);
 console.log('[PASS] extract-template-family fixtures verified');
