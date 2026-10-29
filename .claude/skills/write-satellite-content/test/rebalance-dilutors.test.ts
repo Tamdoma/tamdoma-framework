@@ -453,10 +453,11 @@ describe('rebalance-dilutors opener', () => {
       writeDilutorsJson(repo, siteId, { 'page-a': [CARRIER_ENTRY] });
     }
     writeEligibility(repo, eligibilityFor(siteIds, [U, NEW_A]));
-    // Corrupt the binding after the well-formed write.
+    // Corrupt the binding after the well-formed write: a schema-valid hash
+    // that does not match the config bytes, so assertFitCurrent fires.
     const file = path.join(repo.artifact, '00-network', 'dilutor-eligibility.json');
     const doc = JSON.parse(fs.readFileSync(file, 'utf8')) as { binding: { config_sha256: string } };
-    doc.binding.config_sha256 = 'stale';
+    doc.binding.config_sha256 = sha256('stale-config');
     fs.writeFileSync(file, JSON.stringify(doc, null, 2) + '\n');
     const before = ledgerBytes(repo);
 
