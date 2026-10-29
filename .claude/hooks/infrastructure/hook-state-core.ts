@@ -438,6 +438,7 @@ export interface SkillDispatch {
   admission_position?: TranscriptPosition;
   scan_position?: TranscriptPosition;
   denied_position?: TranscriptPosition;
+  denial_kind?: string;
   transcript_unavailable?: boolean;
   // Step-commit ownership: baseline captured at admission, intersection
   // roots stamped against every other uncompleted dispatch, and the

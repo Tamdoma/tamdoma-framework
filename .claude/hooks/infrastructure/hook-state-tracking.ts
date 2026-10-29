@@ -1147,6 +1147,10 @@ export function reconcileDeniedDispatchesInState(
   for (const [key, record] of Object.entries(dispatches)) {
     if (record.tool_use_id === undefined) continue;
     if (sessionId !== null && record.session_id !== sessionId) continue;
+    if (record.denial_kind !== undefined && denialConflict(record)) {
+      conflicts.push({ key, kind: record.denial_kind });
+      continue;
+    }
     const transcript = recordTranscriptPath(record, collected.input);
     if (transcript === null) continue;
     const tail = collected.tails.get(transcript);
@@ -1163,6 +1167,7 @@ export function reconcileDeniedDispatchesInState(
       record.scan_position = { ...position, byte: Math.max(floor, tail.nextByte) };
     }
     if (hit === null || !isDenialKind(hit.kind ?? '')) continue;
+    record.denial_kind = hit.kind!;
     if (denialConflict(record)) {
       conflicts.push({ key, kind: hit.kind! });
       emit('WARN', 'denied-dispatch-conflict', 'Denied dispatch kept: the record also holds a receipt, claim or completion', {
