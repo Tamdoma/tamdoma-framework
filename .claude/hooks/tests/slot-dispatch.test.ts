@@ -1040,7 +1040,7 @@ test('a dispatch whose held claim has no valid position refuses the collision na
         slot: SLOT,
         handoff_path: '/.spec/held-unpos.json',
         tool_use_id: 'tu-held-unpos',
-        claimed_at: 1000,
+        claimed_at: Date.now(),
         transcript_path: transcript
       }
     };
