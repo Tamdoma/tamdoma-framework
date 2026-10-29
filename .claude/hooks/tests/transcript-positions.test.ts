@@ -697,3 +697,19 @@ test('F6: legacy inline bootstrap keeps an unknown admission position absent', (
     admission: undefined, start: null, end: { kind: 'skill_tool_use', tool_use_id: 'boundary' }
   });
 });
+
+
+test('F9: an unavailable-marked record never bootstraps history inside admission', () => {
+  const transcript: string = transcriptFor('unavailable-history', Array.from({ length: 20000 }, () => assistantToolUse('pad')));
+  seedRecord('unavailable', { tool_use_id: 'unavailable', caller_transcript_path: transcript, transcript_unavailable: true });
+  const counter: ReturnType<typeof countTranscriptReads> = countTranscriptReads();
+  let bytes: number = 0;
+  try {
+    applyCollected(collectDeniedDispatches({ sessionId: SESSION }));
+    bytes = counter.bytesFor(transcript);
+  } finally {
+    counter.restore();
+  }
+  expect(bytes).toBe(0);
+  expect(scanPositionOf('unavailable')).toBeUndefined();
+});
