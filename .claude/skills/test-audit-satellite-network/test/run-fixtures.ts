@@ -35,6 +35,7 @@ import {
   type Scheme,
   type TextStyleEvidence
 } from '../scripts/contrast-core';
+import { evaluateSiteReachability } from '../scripts/link-payload-core';
 import { AUDIT_RULES } from '../scripts/audit-rules';
 import { assertByteIdentical } from './asserters/byte-identical';
 import { readFileTolerant, walkFiles } from './transient-fs';
@@ -526,6 +527,34 @@ function siteFixtureHtml(siteId: string, options: SiteOptions, bodyText: string 
   const tintStyle = options.legacyTint ? '<style>.bg-surface-tint { background: #F8EEE1; }</style>' : '';
   const tintSection = options.legacyTint ? '<section class="bg-surface-tint"><h2 class="text-role-heading">Hero</h2><p class="text-role-body">Hero copy</p></section>' : '';
   return `<html><head>${generator}${darkMedia}${tintStyle}${noindex}<link rel="icon" type="image/png" sizes="96x96" href="/favicon.png"><script type="application/ld+json">${schema}</script></head><body class="bg-surface-base"><main>${tintSection}<p class="text-role-body">${bodyText}</p><img src="/logo.jpg"></main><footer class="site-footer"><a class="text-role-link" href="https://client.example/">Client</a></footer></body></html>`;
+}
+
+// rendered-reachability: a dist page whose only site-internal anchors are the
+// extras argument; the footer client anchor keeps check-link-payload green so
+// check-reachability is the halting check. Written by hand, not via
+// siteFixtureHtml, so a later nav addition there cannot fake reachability.
+function reachabilityPage(route: string, links: string[] = []): string {
+  const anchors = links.map((href) => `<a class="text-role-link" href="${href}">${href}</a>`).join('');
+  return `<html><head><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"${route}"}</script></head><body class="bg-surface-base"><main><p class="text-role-body">Fixture paragraph for ${route}. ${secondSentence}</p>${anchors}</main><footer><a class="text-role-link" href="https://client.example/">Client</a></footer><img src="/logo.jpg"></body></html>`;
+}
+
+// Overwrite the generated dist pages (and optionally the sitemap) so each
+// route's link set is exactly what the case states.
+function rewriteDistPages(siteRoot: string, pages: Array<{ route: string; links: string[]; noindex?: boolean }>, extraSitemapRoutes: Array<{ slug: string; url_path: string; page_kind?: string; noindex?: boolean }> = []): void {
+  const dist = join(siteRoot, '07-build', 'dist');
+  for (const page of pages) {
+    writeText(page.route === '/' ? join(dist, 'index.html') : join(dist, page.route.slice(1), 'index.html'), reachabilityPage(page.route, page.links));
+  }
+  const sitemapPath = join(siteRoot, '03-ia', 'sitemap.json');
+  const sitemap = readJsonFile<{ pages: Array<{ slug: string; url_path: string; page_kind?: string; noindex?: boolean }> }>(sitemapPath);
+  for (const page of pages) {
+    if (page.noindex === true) {
+      const row = sitemap.pages.find((entry) => entry.url_path === page.route);
+      if (row !== undefined) row.noindex = true;
+    }
+  }
+  sitemap.pages.push(...extraSitemapRoutes);
+  writeJson(sitemapPath, sitemap);
 }
 
 function writeSiteDist(siteRoot: string, siteId: string, options: SiteOptions): SiteFixturePage[] {
@@ -3319,6 +3348,110 @@ async function run(): Promise<CaseResult[]> {
   results.push(await clientLinkFailureCase('rank', 'unranked-list'));
   results.push(await clientLinkFailureCase('rank', 'text-mismatch'));
   results.push(await clientLinkFailureCase('rank', 'extra-item-link'));
+
+  // rendered-reachability criteria 2 and 3: the audit walks rendered
+  // same-origin anchors from home over every dist route and refuses each
+  // indexable sitemap route it cannot reach.
+  results.push(await captureCase('rendered reachability reports an unlinked indexable route by route and passes once linked', async () => {
+    reset();
+    const site = makeSite('site-1', { pages: 3 });
+    rewriteDistPages(site, [
+      { route: '/', links: ['/page-2'] },
+      { route: '/page-2', links: [] },
+      { route: '/page-3', links: [] }
+    ]);
+    try {
+      await runPerSite(perSiteHandoff('site-1', site));
+      fail('unlinked /page-3 passed the audit');
+    } catch (error) {
+      if (!(error instanceof CheckResultHalt && error.code === 'UNREACHED_PAGE' && error.checkResult.id === 'check-reachability' && error.checkResult.details.includes('/page-3'))) throw error;
+    }
+    rewriteDistPages(site, [
+      { route: '/', links: ['/page-2', '/page-3'] },
+      { route: '/page-2', links: [] },
+      { route: '/page-3', links: [] }
+    ]);
+    const readiness = await runPerSite(perSiteHandoff('site-1', site));
+    if (!(readiness.overall_status === 'pass' && readiness.checks.every((check) => check.status === 'pass' || check.status === 'skipped'))) fail('linked site passes');
+  }));
+
+  results.push(await expectHalt('rendered reachability reports a pair linked only to each other', 'UNREACHED_PAGE', async () => {
+    reset();
+    const site = makeSite('site-1', { pages: 3 });
+    rewriteDistPages(site, [
+      { route: '/', links: [] },
+      { route: '/page-2', links: ['/page-3'] },
+      { route: '/page-3', links: ['/page-2'] }
+    ]);
+    await runNamedCheck('check-reachability', perSiteHandoff('site-1', site));
+  }, '/page-2'));
+
+  results.push(await captureCase('rendered reachability walks noindex and 404 intermediates without requiring them', async () => {
+    reset();
+    const site = makeSite('site-1', { pages: 4 });
+    rewriteDistPages(site, [
+      { route: '/', links: ['/page-2', '/404'] },
+      { route: '/page-2', links: [] },
+      { route: '/page-3', links: ['/page-4'], noindex: true },
+      { route: '/page-4', links: [] }
+    ]);
+    writeText(join(site, '07-build', 'dist', '404.html'), reachabilityPage('/404', ['/page-3']));
+    const result = await runNamedCheck('check-reachability', perSiteHandoff('site-1', site));
+    const details = JSON.parse(result.details) as { unreached: string[] };
+    if (!(result.status === 'pass' && details.unreached.length === 0)) fail('noindex and 404 walked, only indexable required: ' + result.details);
+  }));
+
+  results.push(await captureCase('reachability evaluator keeps path spellings equivalent and foreign origins out', () => {
+    const sitemap = {
+      pages: [
+        { slug: 'home', url_path: '/', page_kind: 'home' },
+        { slug: 'contact', url_path: '/contact', page_kind: 'contact' },
+        { slug: 'about', url_path: '/about', page_kind: 'about' },
+        { slug: 'ghost', url_path: '/missing-html', page_kind: 'article' },
+        { slug: 'client-only', url_path: '/client-only', page_kind: 'article' },
+        { slug: 'unlinked', url_path: '/unlinked', page_kind: 'article' }
+      ]
+    };
+    const htmlByRoute = new Map<string, string>([
+      ['/', '<main><a href="contact">c</a><a href="/contact/">c2</a><a href="/about?utm=1">a</a><a href="/about#team">a2</a><a href="/missing-html">m</a><a href="https://client.example/client-only">client</a></main>'],
+      ['/contact', '<main></main>'],
+      ['/about', '<main></main>'],
+      ['/unlinked', '<main></main>']
+    ]);
+    const { unreached } = evaluateSiteReachability({ baseUrl: 'https://site-1.fixture.test', sitemap, htmlByRoute });
+    if (JSON.stringify(unreached) !== JSON.stringify(['/client-only', '/unlinked'])) fail('unreached: ' + JSON.stringify(unreached));
+  }));
+
+  results.push(await captureCase('reachability evaluator reports a page pair linked only to each other', () => {
+    const sitemap = {
+      pages: [
+        { slug: 'home', url_path: '/', page_kind: 'home' },
+        { slug: 'pair-a', url_path: '/pair-a', page_kind: 'article' },
+        { slug: 'pair-b', url_path: '/pair-b', page_kind: 'article' }
+      ]
+    };
+    const htmlByRoute = new Map<string, string>([
+      ['/', '<main></main>'],
+      ['/pair-a', '<main><a href="/pair-b">b</a></main>'],
+      ['/pair-b', '<main><a href="/pair-a">a</a></main>']
+    ]);
+    const { unreached } = evaluateSiteReachability({ baseUrl: 'https://site-1.fixture.test', sitemap, htmlByRoute });
+    if (JSON.stringify(unreached) !== JSON.stringify(['/pair-a', '/pair-b'])) fail('unreached: ' + JSON.stringify(unreached));
+  }));
+
+  results.push(await captureCase('reachability evaluator never requires home, noindex or 404', () => {
+    const sitemap = {
+      pages: [
+        { slug: 'home', url_path: '/', page_kind: 'home' },
+        { slug: 'page-2', url_path: '/page-2', page_kind: 'article' },
+        { slug: 'thanks', url_path: '/thanks', page_kind: 'thank_you', noindex: true },
+        { slug: 'not-found', url_path: '/404', page_kind: 'not_found' }
+      ]
+    };
+    const htmlByRoute = new Map<string, string>([['/', '<main></main>'], ['/page-2', '<main></main>'], ['/thanks', '<main></main>'], ['/404', '<main></main>']]);
+    const { unreached } = evaluateSiteReachability({ baseUrl: 'https://site-1.fixture.test', sitemap, htmlByRoute });
+    if (JSON.stringify(unreached) !== JSON.stringify(['/page-2'])) fail('unreached: ' + JSON.stringify(unreached));
+  }));
 
   results.push(await expectHalt('dilutor liveness dead URL halts DILUTOR_LIVENESS_FAILED', 'DILUTOR_LIVENESS_FAILED', async () => {
     reset();
