@@ -33,7 +33,7 @@ test('backlink review rejects a misspelled approval requirement without a curren
   const blueprintPath = path.join(process.cwd(), '.claude/workspaces/seo/blueprints/backlink-portfolio-audit.md');
   const content = fs.readFileSync(blueprintPath, 'utf8');
   const typo = content.replace('approval_required: true', 'approval_requred: true');
-  const versions: string[] = ['', '_schema_version: "1.0.1"\n', '_schema_version: "1.0.2"\n'];
+  const versions: string[] = ['', '_schema_version: "1.0.1"\n', '_schema_version: "1.0.3"\n'];
   for (const version of versions) {
     expect(validateYamlFrontmatter(blueprintPath, content.replace('---\n', `---\n${version}`)).allowed).toBe(true);
     const result: ReturnType<typeof validateYamlFrontmatter> = validateYamlFrontmatter(
@@ -51,7 +51,7 @@ test('blueprint without extension_points validates', () => {
 name: extension-points-fixture
 version: "1.0.0"
 type: blueprint
-_schema_version: "1.0.2"
+_schema_version: "1.0.3"
 phases:
   - name: build
     skill: dev-build-astro
@@ -69,7 +69,7 @@ test('blueprint with well-formed extension_points validates', () => {
 name: extension-points-fixture
 version: "1.0.0"
 type: blueprint
-_schema_version: "1.0.2"
+_schema_version: "1.0.3"
 phases:
   - name: build
     skill: dev-build-astro
@@ -92,7 +92,7 @@ test('extension_points item missing after_phase is rejected', () => {
 name: extension-points-fixture
 version: "1.0.0"
 type: blueprint
-_schema_version: "1.0.2"
+_schema_version: "1.0.3"
 phases:
   - name: build
     skill: dev-build-astro
@@ -114,7 +114,7 @@ test('extension_points item missing extension_ids is rejected', () => {
 name: extension-points-fixture
 version: "1.0.0"
 type: blueprint
-_schema_version: "1.0.2"
+_schema_version: "1.0.3"
 phases:
   - name: build
     skill: dev-build-astro
@@ -137,7 +137,7 @@ test('project_binding naming an undeclared binding is rejected', () => {
 name: extension-points-fixture
 version: "1.0.0"
 type: blueprint
-_schema_version: "1.0.2"
+_schema_version: "1.0.3"
 phases:
   - name: build
     skill: dev-build-astro
@@ -159,7 +159,7 @@ test('project_binding without bindings is rejected', () => {
 name: extension-points-fixture
 version: "1.0.0"
 type: blueprint
-_schema_version: "1.0.2"
+_schema_version: "1.0.3"
 phases:
   - name: build
     skill: dev-build-astro
