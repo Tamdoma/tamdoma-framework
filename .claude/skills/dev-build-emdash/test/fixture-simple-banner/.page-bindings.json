@@ -1,6 +1,7 @@
 [
   {
     "route": "/",
+    "unit_id": "home",
     "data_file": "src/data/pages/home.json",
     "template": "src/layouts/BaseLayout.astro",
     "sources": [
@@ -11,6 +12,7 @@
   },
   {
     "route": "/404",
+    "unit_id": null,
     "data_file": null,
     "template": null,
     "sources": [
@@ -19,6 +21,7 @@
   },
   {
     "route": "/locations/north-town",
+    "unit_id": "north-town",
     "data_file": "src/data/locations/north-town.json",
     "template": "src/layouts/BaseLayout.astro",
     "sources": [

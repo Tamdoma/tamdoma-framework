@@ -1,6 +1,7 @@
 [
   {
     "route": "/",
+    "unit_id": "home",
     "data_file": "src/data/pages/home.json",
     "template": "src/layouts/BaseLayout.astro",
     "sources": [
@@ -11,6 +12,7 @@
   },
   {
     "route": "/about",
+    "unit_id": "about",
     "data_file": "src/data/pages/about.json",
     "template": "src/layouts/BaseLayout.astro",
     "sources": [

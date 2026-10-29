@@ -1,6 +1,7 @@
 [
   {
     "route": "/botox-filler/claim-thank-you",
+    "unit_id": "claim-thank-you",
     "data_file": "src/data/botox-filler/claim-thank-you.json",
     "template": "src/layouts/BaseLayout.astro",
     "sources": [
@@ -11,6 +12,7 @@
   },
   {
     "route": "/hydrafacial/claim-thank-you",
+    "unit_id": "claim-thank-you",
     "data_file": "src/data/hydrafacial/claim-thank-you.json",
     "template": "src/layouts/BaseLayout.astro",
     "sources": [
