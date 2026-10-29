@@ -4,3 +4,8 @@ container:
   public_id_sink:
     path: src/data/analytics.public.json
     key: gtm_container_id
+privacy:
+  consent:
+    mode: none
+    default: granted
+    regions: [us]

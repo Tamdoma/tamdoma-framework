@@ -2,17 +2,38 @@
 // Stub adapter for the script-execution gate self-test. Simulates the
 // blepsis control surface: navigate fetches the page over HTTP from the
 // gate's own server, discovers loader script srcs, fetches them, and records
-// container state that eval/network answer from.
+// container state that eval/network answer from. Consent state is derived
+// from the served HTML: a [data-consent-accept] marker models the banner
+// accept control (data-consent-loader marks a deferred loader the click
+// injects), and a consent_update listener in the HTML models the CMP bridge
+// (data-bridge-loader marks the loader the bridge injects on dispatch).
+// Every op appends a line to SCRIPT_EXECUTION_STUB_OPS so the self-test can
+// assert grant-before-polls order.
 
-import { existsSync, readFileSync, writeFileSync, unlinkSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, writeFileSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
 const STATE_PATH = process.env.SCRIPT_EXECUTION_STUB_STATE || join(tmpdir(), 'script-execution-stub-state.json');
+const OPS_PATH = process.env.SCRIPT_EXECUTION_STUB_OPS || '';
+
+function logOp(name) {
+  if (OPS_PATH) appendFileSync(OPS_PATH, `${name}\n`);
+}
 
 function readState() {
   if (!existsSync(STATE_PATH)) {
-    return { gtmReady: false, gtmId: null, gtagReady: false, resources: [] };
+    return {
+      gtmReady: false,
+      gtmId: null,
+      gtagReady: false,
+      resources: [],
+      origin: null,
+      accept: false,
+      bannerLoader: null,
+      bridge: false,
+      bridgeLoader: null
+    };
   }
   return JSON.parse(readFileSync(STATE_PATH, 'utf8'));
 }
@@ -37,26 +58,61 @@ async function fetchText(url) {
   return response.text();
 }
 
+// Simulate execution of a fetched loader: the container global only holds
+// when the served script actually installs it, like a real browser.
+function markLoader(state, loaderUrl, body) {
+  state.resources.push({ name: loaderUrl, type: 'script', duration: 8, size: body.length });
+  const idParam = new URL(loaderUrl).searchParams.get('id') || '';
+  if (loaderUrl.includes('gtm.js') && body.includes('google_tag_manager')) {
+    state.gtmReady = true;
+    state.gtmId = idParam;
+  }
+  if (loaderUrl.includes('gtag/js') && body.includes('window.gtag')) {
+    state.gtagReady = true;
+  }
+}
+
+async function injectLoader(state, relativeUrl) {
+  const loaderUrl = new URL(relativeUrl, state.origin).href;
+  try {
+    const body = await fetchText(loaderUrl);
+    markLoader(state, loaderUrl, body);
+  } catch (error) {
+    state.resources.push({ name: loaderUrl, type: 'script', duration: 3, size: 0 });
+  }
+}
+
 async function navigate(url) {
-  const state = { gtmReady: false, gtmId: null, gtagReady: false, resources: [] };
+  const state = {
+    gtmReady: false,
+    gtmId: null,
+    gtagReady: false,
+    resources: [],
+    origin: new URL(url).origin,
+    accept: false,
+    bannerLoader: null,
+    bridge: false,
+    bridgeLoader: null
+  };
   const html = await fetchText(url);
   state.resources.push({ name: url, type: 'document', duration: 12, size: html.length });
+
+  // Derive consent state the way a browser would expose it: the accept
+  // control is a DOM query away, a consent_update listener in the page is
+  // the CMP bridge, and a data-* loader attribute is the deferred script
+  // that the click/dispatch would inject.
+  state.accept = html.includes('data-consent-accept');
+  const bannerMatch = html.match(/data-consent-loader=["']([^"']+)["']/);
+  state.bannerLoader = bannerMatch ? bannerMatch[1] : null;
+  state.bridge = html.includes('consent_update');
+  const bridgeMatch = html.match(/data-bridge-loader=["']([^"']+)["']/);
+  state.bridgeLoader = bridgeMatch ? bridgeMatch[1] : null;
 
   for (const src of loaderSrcs(html)) {
     const loaderUrl = new URL(src, url).href;
     try {
       const body = await fetchText(loaderUrl);
-      state.resources.push({ name: loaderUrl, type: 'script', duration: 8, size: body.length });
-      const idParam = new URL(loaderUrl).searchParams.get('id') || '';
-      // Simulate execution: the container global only holds when the served
-      // script actually installs it, like a real browser running the file.
-      if (loaderUrl.includes('gtm.js') && body.includes('google_tag_manager')) {
-        state.gtmReady = true;
-        state.gtmId = idParam;
-      }
-      if (loaderUrl.includes('gtag/js') && body.includes('window.gtag')) {
-        state.gtagReady = true;
-      }
+      markLoader(state, loaderUrl, body);
     } catch (error) {
       state.resources.push({ name: loaderUrl, type: 'script', duration: 3, size: 0 });
     }
@@ -66,21 +122,46 @@ async function navigate(url) {
   console.log(`Navigated to ${url}`);
 }
 
-function evaluate(expression) {
+async function evaluate(expression) {
   const state = readState();
   const gtmExpr = expression.match(/hasOwnProperty\.call\(window\.google_tag_manager \|\| \{\}, "([^"]+)"\)/);
   if (gtmExpr) {
+    logOp('poll_eval');
     console.log(state.gtmReady && state.gtmId === gtmExpr[1] ? 'true' : 'false');
     return;
   }
   if (expression === "typeof window.gtag === 'function'") {
+    logOp('poll_eval');
     console.log(state.gtagReady ? 'true' : 'false');
+    return;
+  }
+  if (expression.includes('[data-consent-accept]')) {
+    logOp('grant_click');
+    if (!state.accept) {
+      console.log('missing');
+      return;
+    }
+    if (state.bannerLoader) await injectLoader(state, state.bannerLoader);
+    writeState(state);
+    console.log('clicked');
+    return;
+  }
+  if (expression.includes('consent_update') && expression.includes('dispatchEvent')) {
+    logOp('grant_dispatch');
+    if (state.bridge && state.bridgeLoader) {
+      await injectLoader(state, state.bridgeLoader);
+      writeState(state);
+    }
+    // window.dispatchEvent returns true regardless of listener presence;
+    // a bridge-less page fails the polls, not the dispatch.
+    console.log('true');
     return;
   }
   console.log('false');
 }
 
 function network() {
+  logOp('poll_net');
   const state = readState();
   for (const entry of state.resources) {
     console.log(
@@ -111,12 +192,14 @@ if (command === 'open_tab') {
   }
   console.log('Opened new tab: stubtab1  about:blank');
 } else if (command === 'navigate') {
+  logOp('navigate');
   await navigate(args[1]);
 } else if (command === 'eval') {
-  evaluate(args.slice(1).join(' '));
+  await evaluate(args.slice(1).join(' '));
 } else if (command === 'network') {
   network();
 } else if (command === 'stop') {
+  logOp('stop');
   if (existsSync(STATE_PATH)) unlinkSync(STATE_PATH);
 } else {
   console.error(`unknown stub command: ${command}`);

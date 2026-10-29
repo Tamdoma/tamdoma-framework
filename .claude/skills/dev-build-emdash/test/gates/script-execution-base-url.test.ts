@@ -23,7 +23,7 @@ function scratchProject(): string {
   mkdirSync(join(dir, "src", "data"), { recursive: true });
   writeFileSync(
     join(dir, "analytics-config.yaml"),
-    "$schema: analytics-config-v1\ncontainer:\n  type: gtm\n  public_id_sink:\n    path: src/data/analytics.public.json\n    key: gtm_container_id\n",
+    "$schema: analytics-config-v1\ncontainer:\n  type: gtm\n  public_id_sink:\n    path: src/data/analytics.public.json\n    key: gtm_container_id\nprivacy:\n  consent:\n    mode: none\n    default: granted\n",
   );
   writeFileSync(
     join(dir, "src", "data", "analytics.public.json"),
