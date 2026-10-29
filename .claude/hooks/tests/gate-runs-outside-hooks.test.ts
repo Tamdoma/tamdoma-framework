@@ -612,7 +612,7 @@ test('t5b-own-attempt: after the foreign run the attempt\'s own run completes it
 // Criterion 6: retiring findings and clearing unknowns happens at consume
 // ============================================================================
 
-test('t6-retire-at-consume: a recorded run retires nothing until completion consumes it', () => {
+test('t6-retire-at-consume: the executor retires nothing; consume does', () => {
   clearStateArtifacts();
   const { handoff, log, sessionId, toolUseId } = admitPlain('retire');
   writeSuccessLog(log, PLAIN);
@@ -627,17 +627,18 @@ test('t6-retire-at-consume: a recorded run retires nothing until completion cons
     }], unrunChecks: [], hardBreaks: []
   }, { phase: 'direct-mode' }));
 
-  const dispatch = dispatchFor(handoff);
-  const attempt = attemptOf(dispatch);
-  seedGateRun(PLAIN, 'gate-a', 'direct-mode', attempt);
-  seedGateRun(PLAIN, 'gate-b', 'direct-mode', attempt);
-
-  // The runs are recorded but not consumed: findings and problems stay live.
+  // The executor writes the attempt-bound runs itself. Retirement and
+  // clearing are consume work: after the runner exits, the finding and its
+  // checker problem are still live even though the passing run exists.
+  const run = runGateRunner(['--handoff', handoff]);
+  expect(run.status, 'runner records the attempt\'s gates: ' + run.stderr).toBe(0);
   invalidateCache();
   const beforeConsume = readState() as Record<string, any>;
+  expect(gateRuns().length, 'executor wrote both runs').toBe(2);
   expect(beforeConsume.pending_verification_gates?.['gate-a::earlier-f'], 'a written run retires nothing').toBeDefined();
   expect(beforeConsume.triage_problems?.[checkerProblemId('gate-a', 'earlier-f', 'direct-mode')]?.retired_at, 'problem stays live pre-consume').toBeUndefined();
 
+  clearMarks();
   const post = runPosttool(PLAIN, handoff, { session_id: sessionId, tool_use_id: toolUseId });
   expect(post.status, describeSpawn(post)).toBe(0);
   expect(markerNames(), 'consume is read-only: no gate script ran').toEqual([]);
