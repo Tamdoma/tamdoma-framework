@@ -1059,23 +1059,11 @@ export function collectDeniedDispatches(input: DeniedDispatchInput = {}): Denied
     if (sessionId !== null && record.session_id !== sessionId) continue;
     const transcript = recordTranscriptPath(record, input);
     if (transcript === null) continue;
-    // A valid stored position bounds the read even for an
-    // unavailable-marked record; the mark only licenses the first
-    // whole-file read, exactly the verdict those records kept before
-    // positions existed.
-    let fromByte: number;
-    if (record.scan_position !== undefined
-      && record.scan_position.path === transcript
-      && positionHolds(record.scan_position)) {
-      fromByte = record.scan_position.byte;
-    } else if (record.transcript_unavailable === true) {
-      fromByte = 0;
-    } else {
-      continue;
-    }
-    const position: TranscriptPosition | null = record.scan_position ?? stampTranscriptPosition(transcript);
-    if (position === null) continue;
-    collected.records.set(key, { record, position: { ...position, byte: fromByte } });
+    if (record.transcript_unavailable === true || record.scan_position === undefined) continue;
+    const position: TranscriptPosition = record.scan_position;
+    if (position.path !== transcript || !positionHolds(position)) continue;
+    const fromByte: number = position.byte;
+    collected.records.set(key, { record, position });
     starts.set(transcript, Math.min(starts.get(transcript) ?? Number.MAX_SAFE_INTEGER, fromByte));
     const pair = record.session_id + '\u0000' + record.tool_use_id;
     if (seenPairs.has(pair)) continue;
