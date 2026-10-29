@@ -92,7 +92,11 @@ The written `site-media-map.json` is `site-media-map-v1`:
   "revision": "<sha256 of canonical inputs>",
   "favicon_url": "/media/brand/favicon.svg",
   "entries": {
-    "<source_identity>": { "source_hash": "<sha>", "revision": "<rev>", "url": "/media/photos/…", "kind": "photo|video|brand|asset" }
+    "<source_identity>": {
+      "source_hash": "<sha>", "revision": "<rev>", "url": "/media/photos/…", "kind": "photo|video|brand|asset",
+      "width": 1600, "height": 900,
+      "candidates": [{ "url": "/media/photos/…-640w.webp", "width": 640 }, { "url": "/media/photos/…-1024w.webp", "width": 1024 }]
+    }
   },
   "video_groups": {
     "<use_id>": { "role": "…", "video": "/media/videos/<use_id>-<hash8>/video.mp4", "poster": "…", "captions": [{ "url": "…", "srclang": "en", "label": "…" }], "text_alternative": "…" }
@@ -105,6 +109,7 @@ The written `site-media-map.json` is `site-media-map-v1`:
 - `url` values are site-root-relative planned destinations (`/media/photos/…`, `/media/videos/<use_id>-<hash8>/…`, `/media/brand/…`); with `offer_slug` bound they carry the `/offers/<slug>/` prefix.
 - `files[]` `url_path` is the same destination without the leading slash, for `public/`-relative checks.
 - Brand-lane rasters encode at map time (brand-raster-webp): a single-frame PNG, JPEG or TIFF whose basename is not a chrome/SEO name (`logo*`, `favicon*`, `og*`) and is not the design-system-declared logo plans `media/brand/<stem>.webp` encoded with the photo recipe's WebP settings (`quality: 80, alphaQuality: 100`) at source pixel dimensions. Its `files[].hash` is the encoded derivative's sha256 and `entries[].source_hash` stays the source's. Chrome/SEO names, the declared logo, SVG and other non-raster files, and animated or multipage rasters keep their original bytes and extension. Two sources planning the same `.webp` destination fail `SITE_MEDIA_NAME_COLLISION` naming both.
+- Photo entries carry `width`/`height` (probed from the verified bytes, EXIF orientation applied) and `candidates`: for each width in 640 and 1024 strictly below the photo's width, a q80 WebP derivative is encoded from the verified bytes and planned at `<stem>-<w>w.webp` beside the photo (photo-width-candidates). `candidates` lists each as `{url, width}`, ascending width — largest last — and is omitted when the photo is narrower than every candidate width; `url` stays the largest file. A photo whose verified bytes cannot be decoded fails `SITE_MEDIA_PHOTO_UNREADABLE:<identity>`. Candidate files join `files[]` under the parent's `<identity>#<w>w` identity; non-photo lanes never gain candidates.
 - Two identities with equal bytes and extension share one `url`; clashing basenames with different bytes get `-<hash8>` disambiguation (except `.webp` destinations, which collide per above). The map is deterministic: identical inputs produce byte-identical output.
 
 ### Step 3: Record outputs
@@ -120,6 +125,7 @@ Emit `BREADCRUMB: site-media-map written to <path>. Entries: [n], files: [n].` a
 
 - [ ] Map file exists at `<output_path>/public/site-media-map.json` with `$schema: site-media-map-v1`
 - [ ] Every `entries[].url` is a `/media/` planned destination (or `/offers/<slug>/media/` when `offer_slug` is bound); no `/images/` values
+- [ ] Photo entries carry `width`/`height` and `candidates` at 640/1024 strictly below the photo width (largest last); non-photo entries have neither
 - [ ] `favicon_url` populated when the brand lane contains a `favicon*` asset, else null
 - [ ] Re-run with identical inputs produces byte-identical map JSON
 
