@@ -2224,9 +2224,7 @@ test('decide advances a close once a denied record retires to not-started eviden
   const state = hookState();
   const attempts = Object.values(state.attempt_records ?? {}) as Array<Record<string, any>>;
   const retired = attempts.find((attempt) => attempt.dispatch_id === denied.key);
-  expect(retired, 'denied attempt preserved').toBeDefined();
-  expect(retired.not_started).toBe('denied');
-  expect(retired.denial_kind).toBe('permission-rule');
+  expect(retired, 'denied attempt leaves with the phase').toBeUndefined();
   expect(state.skill_dispatches?.[denied.key], 'denied record retired').toBeUndefined();
   expect(state.active_declared_output_windows?.[denied.key], 'window released').toBeUndefined();
   expect(state.slot_dispatches?.[P5_SESSION + ':meta-batch-slot-1'], 'claim released').toBeUndefined();
@@ -2275,7 +2273,7 @@ test('each accepted denial kind retires the record at close', () => {
     const outcome = runDecide({ from: 'units', manifest: specRef(m) });
     expect(outcome.status, probe.kind + ' retires: ' + outcome.message).toBe('advanced');
     const attempts = Object.values(hookState().attempt_records ?? {}) as Array<Record<string, any>>;
-    expect(attempts.some((a) => a.denial_kind === probe.kind), probe.kind + ' preserved').toBe(true);
+    expect(attempts.some((a) => a.dispatch_id === denied.key), probe.kind + ' leaves with the phase').toBe(false);
   }
 });
 
@@ -3140,6 +3138,274 @@ test('blueprint-identity: absent and non-string blueprints never match, supersed
 });
 
 // ============================================================================
+// phase-leave-retention (criteria 1-2): a phase leaving its slot deletes its
+// dispatch records, attempt records, triage problems, residue acceptances,
+// hard-break facts, pending findings, effort failures and gate runs, plus the
+// same classes for every walk phase outside the new slot. The completed
+// transition keeps the last phase's records for the walk receipt. Proven at
+// all three leave sites: decide(), posttool checkedProgression (through
+// processProgression), and resolveCheckpointGate.
+// ============================================================================
+
+const { effortProblemId } = require('../infrastructure/hook-state-core');
+
+writeBlueprint('test-adv-sweep.md', [
+  'blueprint: test-adv-sweep',
+  'workspace_package: global',
+  'workspace_scope: global',
+  'artifact_root: testing/',
+  'planning_root: /testing/plans/',
+  'phases:',
+  '  - name: s1',
+  '    skill: test-pa-worker',
+  '  - name: sx',
+  '    skill: test-pa-worker',
+  '  - name: s2',
+  '    skill: test-pa-worker',
+  '  - name: s3',
+  '    skill: test-pa-worker',
+  '    checkpoint: true',
+  '  - name: s4',
+  '    skill: test-pa-worker',
+  ''
+].join('\n'));
+
+// One attributed item of every swept class for a walk phase. Dispatch and
+// attempt records attribute through their handoff file (seedRecord writes a
+// real one); the rest attribute through their own phase field or, for
+// residue acceptances, the problem id / entry phase. Where `accept` is true
+// the finding's residue problem is created answered so close-time refusal
+// scans pass over it, and the acceptance itself exercises problem-id
+// deletion.
+interface SweepItems {
+  dispatchKey: string;
+  attemptKey: string;
+  problemIds: string[];
+  hardBreakKey: string;
+  effortKey: string;
+  gateKey: string;
+  gateRunKey: string;
+}
+
+function seedSweepItems(phase: string, blueprint: string, opts: { accept?: boolean; orphanAcceptance?: boolean } = {}): SweepItems {
+  const record = seedRecord('test-pa-worker', phase, blueprint);
+  const enteredAt = readState().phaseEnteredAt;
+  const attemptKey = record.key + ':' + (enteredAt + 40);
+  const problemIds: string[] = [];
+  const effortKey = 'effort-' + phase;
+  const gateKey = 'gate-' + phase + '::default';
+  const failure = { skill: 'test-pa-worker', phase, record_id: 'rec-' + phase };
+  setHookField((s) => {
+    s.attempt_records = s.attempt_records || {};
+    s.attempt_records[attemptKey] = {
+      dispatch_id: record.key,
+      handoff_path: record.key,
+      units: [],
+      opened_at: enteredAt + 40,
+      completed_at: enteredAt + 41,
+      skill: 'test-pa-worker',
+      termination: null,
+      preserved_at: enteredAt + 42
+    };
+    s.hard_breaks = s.hard_breaks || {};
+    s.hard_breaks['hb-' + phase] = {
+      boundary: 'execution',
+      category: 'execution-failure',
+      detail: 'sweep break ' + phase,
+      phase,
+      dispatch: record.key,
+      recorded_at: enteredAt + 50
+    };
+    s.effort_failures = s.effort_failures || {};
+    s.effort_failures[effortKey] = { ...failure, status: 'mismatch', handoff_path: null };
+    s.pending_verification_gates = s.pending_verification_gates || {};
+    s.pending_verification_gates[gateKey] = {
+      skill: 'test-pa-worker',
+      gateId: 'gate-' + phase,
+      finding_id: 'default',
+      script: 'check.ts',
+      phase,
+      output: 'finding output',
+      set_at: enteredAt + 51
+    };
+    s.gate_runs = s.gate_runs || {};
+    s.gate_runs['run-' + phase] = {
+      skill: 'test-pa-worker',
+      gateId: 'gate-' + phase,
+      phase,
+      at: enteredAt + 52,
+      artifacts: {}
+    };
+  });
+  if (opts.accept) {
+    // Answered residue problems at the exact keys the close scan
+    // dispositions on: the effort failure's problem and the pending
+    // finding's checker problem; both pass as accepted.
+    for (const problemId of [effortProblemId(effortKey, failure), checkerProblemId('gate-' + phase, 'default', phase)]) {
+      seedTriageProblem({ problem_id: problemId, kind: 'checker', phase, obligation: 'sweep residue ' + problemId });
+      acceptProblem(problemId, phase);
+      problemIds.push(problemId);
+    }
+  }
+  if (opts.orphanAcceptance) {
+    // An acceptance whose problem is already gone but whose own phase field
+    // is a walk phase: leaves by phase attribution alone.
+    setHookField((s) => {
+      s.residue_acceptances = s.residue_acceptances || {};
+      s.residue_acceptances['orphan-' + phase] = {
+        problem_id: 'orphan-' + phase,
+        operator_words: 'accepted earlier',
+        recommendation: 'fix',
+        evidence_revision: 'rev',
+        operator: 'op',
+        date: '2026-10-29',
+        phase,
+        entered_at: enteredAt
+      };
+    });
+  }
+  return {
+    dispatchKey: record.key,
+    attemptKey,
+    problemIds,
+    hardBreakKey: 'hb-' + phase,
+    effortKey,
+    gateKey,
+    gateRunKey: 'run-' + phase
+  };
+}
+
+// Full-class presence check keyed on the SweepItems maps.
+function expectSweepItemsPresent(items: SweepItems, label: string): void {
+  const state = hookState();
+  expect(state.skill_dispatches?.[items.dispatchKey], label + ' dispatch record').toBeDefined();
+  expect(state.attempt_records?.[items.attemptKey], label + ' attempt record').toBeDefined();
+  for (const id of items.problemIds) {
+    expect(state.triage_problems?.[id], label + ' problem ' + id).toBeDefined();
+    expect(state.residue_acceptances?.[id], label + ' acceptance ' + id).toBeDefined();
+  }
+  expect(state.hard_breaks?.[items.hardBreakKey], label + ' hard break').toBeDefined();
+  expect(state.effort_failures?.[items.effortKey], label + ' effort failure').toBeDefined();
+  expect(state.pending_verification_gates?.[items.gateKey], label + ' pending finding').toBeDefined();
+  expect(state.gate_runs?.[items.gateRunKey], label + ' gate run').toBeDefined();
+}
+
+function expectSweepItemsGone(items: SweepItems, label: string): void {
+  const state = hookState();
+  expect(state.skill_dispatches?.[items.dispatchKey], label + ' dispatch record').toBeUndefined();
+  expect(state.attempt_records?.[items.attemptKey], label + ' attempt record').toBeUndefined();
+  for (const id of items.problemIds) {
+    expect(state.triage_problems?.[id], label + ' problem ' + id).toBeUndefined();
+    expect(state.residue_acceptances?.[id], label + ' acceptance ' + id).toBeUndefined();
+  }
+  expect(state.hard_breaks?.[items.hardBreakKey], label + ' hard break').toBeUndefined();
+  expect(state.effort_failures?.[items.effortKey], label + ' effort failure').toBeUndefined();
+  expect(state.pending_verification_gates?.[items.gateKey], label + ' pending finding').toBeUndefined();
+  expect(state.gate_runs?.[items.gateRunKey], label + ' gate run').toBeUndefined();
+}
+
+// Residue that survives every sweep: a problem and its acceptance on a phase
+// no blueprint declares, seeded answered so it never blocks a close.
+function seedNonWalkResidue(): { problemId: string } {
+  const problemId = 'nonwalk-problem';
+  seedTriageProblem({ problem_id: problemId, kind: 'leftover', phase: 'unknown', obligation: 'non-walk residue' });
+  mutateHookStateStrict((state: any) => {
+    applyAnswerToState(state, problemId, 'good enough', 'accepted for test', 'op', { phase: 'unknown', enteredAt: null });
+  });
+  return { problemId };
+}
+
+function expectNonWalkResidue(problemId: string): void {
+  const state = hookState();
+  expect(state.triage_problems?.[problemId], 'non-walk problem kept').toBeDefined();
+  expect(state.residue_acceptances?.[problemId], 'non-walk acceptance kept').toBeDefined();
+}
+
+test('leave: decide() deletes the departing phase and every outside-slot walk phase, keeps the new slot', () => {
+  resetAll();
+  blueprintState('test-adv-sweep', 's1', 0);
+  const departing = seedSweepItems('s1', 'test-adv-sweep', { accept: true });
+  const kept = seedSweepItems('sx', 'test-adv-sweep', { accept: true });
+  const outside = seedSweepItems('s2', 'test-adv-sweep', { orphanAcceptance: true });
+  const future = seedSweepItems('s3', 'test-adv-sweep');
+  const residue = seedNonWalkResidue();
+
+  const close = runDecide({ from: 's1' });
+  expect(close.status).toBe('advanced');
+  expect(close.to).toBe('sx');
+  expectSweepItemsGone(departing, 'departing s1');
+  expectSweepItemsGone(outside, 'outside-slot s2');
+  expectSweepItemsGone(future, 'outside-slot s3');
+  expect(hookState().residue_acceptances?.['orphan-s2'], 'orphan acceptance on s2 gone').toBeUndefined();
+  expectSweepItemsPresent(kept, 'new slot sx');
+  expectNonWalkResidue(residue.problemId);
+});
+
+test('leave: posttool auto-advance deletes the same classes on the same boundaries', () => {
+  resetAll();
+  blueprintState('test-adv-sweep', 's1', 0);
+  const departing = seedSweepItems('s1', 'test-adv-sweep', { accept: true });
+  const kept = seedSweepItems('sx', 'test-adv-sweep', { accept: true });
+  const outside = seedSweepItems('s3', 'test-adv-sweep');
+  const residue = seedNonWalkResidue();
+
+  hookCompletion('test-adv-sweep', 's1');
+  expect(readState().phase).toBe('sx');
+  expectSweepItemsGone(departing, 'departing s1');
+  expectSweepItemsGone(outside, 'outside-slot s3');
+  expectSweepItemsPresent(kept, 'new slot sx');
+  expectNonWalkResidue(residue.problemId);
+});
+
+test('leave: checkpoint approval deletes the same classes, including the singular pending gate', () => {
+  resetAll();
+  blueprintState('test-adv-sweep', 's3', 3);
+  const enteredAt = readState().phaseEnteredAt;
+  const departing = seedSweepItems('s3', 'test-adv-sweep');
+  const stale = seedSweepItems('s1', 'test-adv-sweep');
+  const kept = seedSweepItems('s4', 'test-adv-sweep', { accept: true });
+  const residue = seedNonWalkResidue();
+  setHookField((s) => {
+    s.checkpoint_gate = {
+      blueprint: 'test-adv-sweep', phase: 's3', phaseIndex: 3, skill: 'manual',
+      scope: null, status: 'awaiting_user', createdAt: Date.now(), resolvedAt: null,
+      phase_entered_at: enteredAt
+    };
+    s.pending_verification_gate = {
+      skill: 'test-pa-worker', gateId: 'legacy-gate', script: 'check.ts',
+      phase: 's3', output: 'legacy finding', set_at: enteredAt + 10
+    };
+  });
+
+  const approval = runApprove();
+  expect(approval.status).toBe('resolved');
+  expect(readState().phase).toBe('s4');
+  expectSweepItemsGone(departing, 'departing s3');
+  expectSweepItemsGone(stale, 'outside-slot s1');
+  expect(hookState().pending_verification_gate, 'singular pending gate on s3 gone').toBeUndefined();
+  expectSweepItemsPresent(kept, 'new slot s4');
+  expectNonWalkResidue(residue.problemId);
+});
+
+test('leave: transition to completed keeps the last phase for the walk receipt, which enter writes as before', () => {
+  resetAll();
+  blueprintState('test-adv-sweep', 's4', 4);
+  const finalPhase = seedSweepItems('s4', 'test-adv-sweep', { accept: true });
+  const residue = seedNonWalkResidue();
+
+  const close = runDecide({ from: 's4' });
+  expect(close.status).toBe('advanced');
+  expect(close.to).toBe('completed');
+  expectSweepItemsPresent(finalPhase, 'final phase s4');
+  expectNonWalkResidue(residue.problemId);
+
+  const entered = runEnter({ blueprint: 'test-adv-plain' });
+  expect(entered.status).toBe('entered');
+  expect(entered.receiptPath, 'walk receipt written from surviving records').not.toBeNull();
+  const receipt = JSON.parse(fs.readFileSync(entered.receiptPath, 'utf8'));
+  expect(receipt.finished).toBe(true);
+  expect(receipt.dispatches.some((d: any) => d.key === finalPhase.dispatchKey), 'receipt names the final phase dispatch').toBe(true);
+  expect(hookState().skill_dispatches?.[finalPhase.dispatchKey], 'enter deletes the dispatch record as before').toBeUndefined();
 // refusal-no-break: a stored contract-input break (a refusal that ran
 // nothing) blocks no close and never counts as carried break evidence;
 // context-delivery breaks keep blocking exactly as before.
