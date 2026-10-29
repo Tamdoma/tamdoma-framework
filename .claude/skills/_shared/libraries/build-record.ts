@@ -92,12 +92,12 @@ export async function currentBuildInputHashes(siteRoot: string): Promise<BuildIn
     images: await treeHashOrEmpty(path.join(siteRoot, "06-images")),
     // Pooled-era inputs: a site-design package makes them constant (plan D3),
     // so their slots pin to EMPTY_SHA256 instead of hashing stale pooled files.
+    // chrome is the exception: package renders read chrome.json, so the real
+    // hash is recorded and staleBuildInputs exempts only legacy EMPTY records.
     variant_assignment: hasSitePackage(siteRoot)
       ? EMPTY_SHA256
       : await hashFileBytes(path.join(siteRoot, "07-build", "variant-assignment.json")),
-    chrome: hasSitePackage(siteRoot)
-      ? EMPTY_SHA256
-      : await hashFileBytes(path.join(siteRoot, "04-content", "chrome.json")),
+    chrome: await hashFileBytes(path.join(siteRoot, "04-content", "chrome.json")),
     chrome_plan: hasSitePackage(siteRoot)
       ? EMPTY_SHA256
       : await hashFileBytes(path.join(siteRoot, "03-ia", "chrome-plan.json")),
@@ -173,6 +173,11 @@ export async function parseBuildRecord(siteRoot: string): Promise<BuildRecord> {
 
 export async function staleBuildInputs(siteRoot: string, record: BuildRecord, siteUrl: string): Promise<string[]> {
   const current = await currentBuildInputHashes(siteRoot);
-  const changed = INPUT_HASH_KEYS.filter((key) => record.input_hashes[key] !== current[key]);
+  // Package records written before chrome was hashed (or by chromeless builds)
+  // pin EMPTY_SHA256; exempting them avoids a mass false-stale on every
+  // pre-change network. A recorded real hash still compares normally.
+  const exemptPackageChrome = hasSitePackage(siteRoot) && record.input_hashes.chrome === EMPTY_SHA256;
+  const changed = INPUT_HASH_KEYS.filter((key) =>
+    !(exemptPackageChrome && key === "chrome") && record.input_hashes[key] !== current[key]);
   return record.site_url === siteUrl ? changed : [...changed, "site_url"];
 }

@@ -282,10 +282,11 @@ describe('review surface guards (criterion 5)', () => {
 
   test('build-record stops hashing pooled assignment files for package sites', () => {
     const text = readFileSync(join(repo, '.claude/skills/_shared/libraries/build-record.ts'), 'utf8');
-    // variant_assignment/chrome/chrome_plan are pooled-era inputs: on a
-    // package site their hash slots must be EMPTY_SHA256, gated on
-    // hasSitePackage — not whatever bytes happen to be on disk.
-    for (const key of ['variant_assignment', 'chrome', 'chrome_plan']) {
+    // variant_assignment/chrome_plan are pooled-era inputs: on a package
+    // site their hash slots must be EMPTY_SHA256, gated on hasSitePackage —
+    // not whatever bytes happen to be on disk. chrome is hashed from
+    // chrome.json for every site (package renderers read it).
+    for (const key of ['variant_assignment', 'chrome_plan']) {
       const gated = new RegExp(`${key}:\\s*[^\n]*hasSitePackage`);
       expect(gated.test(text), `${key} hash must be gated on hasSitePackage`).toBe(true);
     }
