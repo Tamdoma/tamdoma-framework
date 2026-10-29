@@ -21,6 +21,7 @@ import {
   bootstrapWorkspaceState,
   readWorkspacePhase,
   advanceChecked,
+  repoRel,
 } from '../../workflow/scripts/run-satellite-live-replay';
 
 const SOURCE_ROOT = process.cwd();
@@ -208,22 +209,28 @@ test('the homepage caller pre-advance step logs live and attempt elapsed before 
     const absC = handoffAbsFor('site-c');
 
     // Records: site-a live, site-b attempt-only, site-c attempt-only.
+    // handoff_path carries the repo-relative '/seo/...' convention the
+    // machinery writes (repoRel), not an absolute path: parseHandoffFile
+    // only resolves repo-relative and .spec-rooted strings.
+    const relA = repoRel(consumerRoot, absA);
+    const relB = repoRel(consumerRoot, absB);
+    const relC = repoRel(consumerRoot, absC);
     const hookState = {
       skill_dispatches: {
-        [absA]: {
+        [relA]: {
           session_id: 'sess-a', skill: 'design-satellite-homepage-site',
-          handoff_path: absA, log_path: absA.replace(/\.json$/, '.md'), window_key: absA,
+          handoff_path: relA, log_path: absA.replace(/\.json$/, '.md'), window_key: relA,
           opened_at: enteredAt + 10, completed_at: enteredAt + 1010
         }
       },
       attempt_records: {
-        [absB + ':' + (enteredAt + 20)]: {
-          dispatch_id: absB, handoff_path: absB, units: ['site-b'],
+        [relB + ':' + (enteredAt + 20)]: {
+          dispatch_id: relB, handoff_path: relB, units: ['site-b'],
           opened_at: enteredAt + 20, completed_at: enteredAt + 620,
           termination: null, preserved_at: enteredAt + 621
         },
-        [absC + ':' + (enteredAt + 30)]: {
-          dispatch_id: absC, handoff_path: absC, units: ['site-c'],
+        [relC + ':' + (enteredAt + 30)]: {
+          dispatch_id: relC, handoff_path: relC, units: ['site-c'],
           opened_at: enteredAt + 30, completed_at: enteredAt + 930,
           termination: null, preserved_at: enteredAt + 931
         }
