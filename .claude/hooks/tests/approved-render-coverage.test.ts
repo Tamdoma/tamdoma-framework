@@ -26,7 +26,7 @@ test('render coverage pairs the saved revision while working files remain', () =
     ], { encoding: 'utf8' });
     expect(result.status).toBe(0);
     writeFileSync(join(root, '.page-map.json'), JSON.stringify([{
-      route: '/', data_file: 'src/data/_approved/pages/home.json', template: null,
+      route: '/', unit_id: 'home', data_file: 'src/data/_approved/pages/home.json', template: null,
       sources: ['src/data/_approved/pages/home.json'],
     }]));
     const data: DataExtraction = extractDataFiles(root, join(root, 'composition-maps'));

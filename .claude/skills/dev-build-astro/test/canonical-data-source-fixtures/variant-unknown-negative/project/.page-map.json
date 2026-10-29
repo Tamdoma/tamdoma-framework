@@ -1,0 +1,9 @@
+[
+  {
+    "route": "/",
+    "unit_id": "homepage",
+    "data_file": "src/data/pages/home.json",
+    "template": null,
+    "sources": []
+  }
+]

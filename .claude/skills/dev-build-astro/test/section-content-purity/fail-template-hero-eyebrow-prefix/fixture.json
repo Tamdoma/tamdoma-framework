@@ -18,7 +18,10 @@
           "content_mapping": "hero"
         }
       ]
-    }
+    },
+    "pages": [
+      "office-cleaning"
+    ]
   },
   "data": {
     "meta": {

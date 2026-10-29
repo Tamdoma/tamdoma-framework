@@ -37,6 +37,13 @@ function materializeFixture(name) {
     writeJson(path.join(compositionMapsPath, '_vocabulary-manifest.json'), fixture.manifest);
   }
 
+  // .page-map.json is the membership/data-file authority (composition-page-map):
+  // bind the materialized page by its composition route.
+  writeJson(path.join(projectPath, '.page-map.json'), [{
+    route: fixture.composition.page || `/${fixture.slug}/`, unit_id: fixture.slug,
+    data_file: `src/data/pages/${fixture.slug}.json`, template: null, sources: [],
+  }]);
+
   return { fixture, projectPath, compositionMapsPath };
 }
 

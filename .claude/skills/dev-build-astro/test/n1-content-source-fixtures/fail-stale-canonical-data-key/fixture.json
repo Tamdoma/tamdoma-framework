@@ -1,18 +1,27 @@
 {
   "slug": "landing",
   "expectStatus": "fail",
-  "expectIncludes": ["expected key \"intro-old\" not found"],
+  "expectIncludes": [
+    "expected key \"intro-old\" not found"
+  ],
   "composition": {
     "$schema": "composition-v1",
     "pageType": "CUSTOM",
     "sections": [
-      { "order": 1, "component": "comp-section-intro", "content_source": "intro" }
-    ]
+      {
+        "order": 1,
+        "component": "comp-section-intro",
+        "content_source": "intro"
+      }
+    ],
+    "page": "/landing/"
   },
   "manifest": {
     "version": "1",
     "sections": {
-      "intro": { "canonicalDataKey": "intro-old" }
+      "intro": {
+        "canonicalDataKey": "intro-old"
+      }
     }
   },
   "data": {
@@ -21,7 +30,12 @@
         "sectionId": "intro",
         "parseStatus": "structured",
         "component": "comp-section-intro",
-        "blocks": [{ "content": "Intro body.", "shape": "body-prose" }]
+        "blocks": [
+          {
+            "content": "Intro body.",
+            "shape": "body-prose"
+          }
+        ]
       }
     }
   }

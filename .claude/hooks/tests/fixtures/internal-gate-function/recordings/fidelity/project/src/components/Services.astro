@@ -1,13 +1,13 @@
 ---
 interface Props {
-  heading: string; // plain-text
-  items: string[]; // plain-text
+  heading: string;
+  items: string[];
 }
 
 const { heading, items } = Astro.props;
 ---
 
 <section data-section="services" id="services-sec" class="grid gap-4 py-8">
-  <h2 class="text-2xl font-semibold">{heading}</h2>
-  <ul class="list-disc pl-6">{items.map((item: string) => <li>{item}</li>)}</ul>
+  <h2 class="text-2xl font-semibold">{heading /* plain-text */}</h2>
+  <ul class="list-disc pl-6">{items.map((item) => <li>{item /* plain-text */}</li>)}</ul>
 </section>

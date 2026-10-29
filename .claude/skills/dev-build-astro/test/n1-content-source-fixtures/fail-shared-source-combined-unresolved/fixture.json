@@ -1,14 +1,33 @@
 {
   "slug": "landing",
   "expectStatus": "fail",
-  "expectIncludes": ["N1_SOURCE_UNRESOLVED", "hub-content"],
+  "expectIncludes": [
+    "N1_SOURCE_UNRESOLVED",
+    "hub-content"
+  ],
   "composition": {
     "$schema": "composition-v1",
     "pageType": "CUSTOM",
     "sections": [
-      { "order": 1, "component": "comp-section-content", "content_source": "hub-content", "props": { "eyebrow": "First Topic" } },
-      { "order": 2, "component": "comp-section-content", "content_source": ["hub-content", "details"], "consumer": "combined-block" }
-    ]
+      {
+        "order": 1,
+        "component": "comp-section-content",
+        "content_source": "hub-content",
+        "props": {
+          "eyebrow": "First Topic"
+        }
+      },
+      {
+        "order": 2,
+        "component": "comp-section-content",
+        "content_source": [
+          "hub-content",
+          "details"
+        ],
+        "consumer": "combined-block"
+      }
+    ],
+    "page": "/landing/"
   },
   "data": {
     "sections": {
@@ -16,13 +35,24 @@
         "sectionId": "hub-content--first-topic",
         "parseStatus": "structured",
         "component": "comp-section-content",
-        "blocks": [{ "heading": "First Topic", "content": "First slice.", "shape": "body-prose" }]
+        "blocks": [
+          {
+            "heading": "First Topic",
+            "content": "First slice.",
+            "shape": "body-prose"
+          }
+        ]
       },
       "combined-block": {
         "sectionId": "combined-block",
         "parseStatus": "structured",
         "component": "comp-section-content",
-        "blocks": [{ "content": "Combined slice.", "shape": "body-prose" }]
+        "blocks": [
+          {
+            "content": "Combined slice.",
+            "shape": "body-prose"
+          }
+        ]
       }
     }
   }

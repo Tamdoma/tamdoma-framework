@@ -2131,6 +2131,7 @@ describe('stage 12: rendered typed-payload coverage', () => {
       const pageMap = readJsonFile(path.join(project, '.page-map.json')) as Array<Record<string, unknown>>;
       pageMap.push({
         route: '/thank-you/',
+        unit_id: null,
         data_file: 'src/data/_approved/pages/thank-you.json',
         template: 'src/pages/thank-you.astro',
         sources: ['src/data/_approved/pages/thank-you.json', 'src/pages/thank-you.astro'],

@@ -18,7 +18,10 @@
           "content_mapping": "listing"
         }
       ]
-    }
+    },
+    "pages": [
+      "plumbing"
+    ]
   },
   "data": {
     "meta": {

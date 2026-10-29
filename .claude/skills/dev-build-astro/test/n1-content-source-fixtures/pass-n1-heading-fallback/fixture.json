@@ -9,15 +9,21 @@
         "order": 1,
         "component": "comp-section-content",
         "content_source": "hub-content",
-        "props": { "eyebrow": "No Matching Unit", "heading": "First Topic" }
+        "props": {
+          "eyebrow": "No Matching Unit",
+          "heading": "First Topic"
+        }
       },
       {
         "order": 2,
         "component": "comp-section-content",
         "content_source": "hub-content",
-        "props": { "heading": "Second Topic" }
+        "props": {
+          "heading": "Second Topic"
+        }
       }
-    ]
+    ],
+    "page": "/landing/"
   },
   "data": {
     "sections": {
@@ -25,13 +31,25 @@
         "sectionId": "hub-content--first-topic",
         "parseStatus": "structured",
         "component": "comp-section-content",
-        "blocks": [{ "heading": "First Topic", "content": "First slice.", "shape": "body-prose" }]
+        "blocks": [
+          {
+            "heading": "First Topic",
+            "content": "First slice.",
+            "shape": "body-prose"
+          }
+        ]
       },
       "hub-content--second-topic": {
         "sectionId": "hub-content--second-topic",
         "parseStatus": "structured",
         "component": "comp-section-content",
-        "blocks": [{ "heading": "Second Topic", "content": "Second slice.", "shape": "body-prose" }]
+        "blocks": [
+          {
+            "heading": "Second Topic",
+            "content": "Second slice.",
+            "shape": "body-prose"
+          }
+        ]
       }
     }
   }
