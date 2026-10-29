@@ -725,19 +725,26 @@ const captureRoute = async (
   page.on("load", onLoad);
   page.on("framenavigated", onFramenav);
 
+  // A quiet check is only proof while no request event can still be in
+  // flight to Node: pageTask is a renderer round-trip, but requestWillBeSent
+  // rides a different CDP emitter and can arrive after it under load. The
+  // quiet condition must therefore survive one bounded real-time window.
+  const settleQuietWindowMs = 100;
   const settle = async (): Promise<void> => {
     // One page task: a real macrotask that lets response-driven microtasks
     // and chained work run and start their requests before the next check.
     const pageTask = async (): Promise<void> => {
       await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 0)));
     };
+    let quietSince: number | null = null;
     while (true) {
+      await pageTask();
       if (loaded && pending.size === 0) {
-        const observed = startedSeq;
-        await pageTask();
-        if (pending.size === 0 && startedSeq === observed) return;
+        const now = Date.now();
+        if (quietSince === null) quietSince = now;
+        else if (now - quietSince >= settleQuietWindowMs) return;
       } else {
-        await pageTask();
+        quietSince = null;
       }
     }
   };
