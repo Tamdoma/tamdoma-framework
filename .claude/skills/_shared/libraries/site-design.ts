@@ -480,10 +480,8 @@ const checkContactForm = (rel: string, content: string, push: (rule: string, det
   if (forms[0].hasAttribute('action')) {
     push('SITE_PACKAGE_CONTACT_FORM', rel + ': form must have no action attribute');
   }
-  // No drawn profile (older or pair-less sitemap) leaves the form checked
-  // only for the structural rules above; the profile field checks apply
-  // whenever the sitemap's contact page carries a resolvable profile.
   if (profile === undefined) {
+    push('SITE_PACKAGE_CONTACT_FORM', rel + ': contact page declares no resolvable contact field profile');
     return;
   }
   const named = forms[0].querySelectorAll('[name]').map((element) => ({ name: element.getAttribute('name') ?? '', element }));
