@@ -641,3 +641,15 @@ test('F3: a pathless claim ignores a later admission transcript until expiry', (
   expect(bytes).toBe(0);
   expect(readHookState(true).slot_dispatches?.[SESSION + ':meta-batch-slot-1']?.tool_use_id).toBe('held');
 });
+
+
+test('F4: expired unpositioned claims do not block their replacement', () => {
+  const transcript: string = transcriptFor('expired-unpositioned', [assistantToolUse('next')]);
+  mutateHookStateStrict((state: import('../infrastructure/hook-state').HookStateData) => {
+    state.slot_dispatches = {
+      [SESSION + ':meta-batch-slot-1']: { session_id: SESSION, slot: 'meta-batch-slot-1', handoff_path: '/.spec/old.json', tool_use_id: 'expired', claimed_at: 1, transcript_path: transcript }
+    };
+  });
+  claimSlotDispatch({ session_id: SESSION, slot: 'meta-batch-slot-1', handoff_path: '/.spec/next.json', tool_use_id: 'next', transcript_path: transcript });
+  expect(readHookState(true).slot_dispatches?.[SESSION + ':meta-batch-slot-1']?.tool_use_id).toBe('next');
+});
