@@ -50,6 +50,7 @@ import { dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
 	activateRunRoot,
+	appendSitePagesCoverage,
 	buildFixtureSites,
 	cloneFixtureSites,
 	copyTree,
@@ -1270,6 +1271,28 @@ async function runPhotoLane(
 				graftSpecPage(page.site_id, page.slug);
 			}
 		}
+	}
+	// Injected and grafted sitemap pages land after reconcileSiteContent's
+	// coverage pass; re-run it so the photo lane's extra routes stay linked
+	// from home for check-reachability.
+	for (const siteId of readdirSync(ctx.artifactRoot)) {
+		const siteRoot = siteRootOf(ctx, siteId);
+		const sitemapPath = join(siteRoot, "03-ia", "sitemap.json");
+		if (!existsSync(sitemapPath)) continue;
+		const sitemap = readJson<{
+			pages: Array<{
+				slug: string;
+				url_path: string;
+				page_kind: string;
+				display_title: string;
+			}>;
+		}>(sitemapPath);
+		const homeSlug = sitemap.pages.find((page) => page.url_path === "/")?.slug;
+		if (homeSlug === undefined) continue;
+		appendSitePagesCoverage(
+			join(siteRoot, "04-content", "pages", homeSlug + ".md"),
+			sitemap.pages,
+		);
 	}
 	for (const siteId of affected) await writeEvidence(siteId);
 	const photoPaths = spec === null ? [] : dropPhotoFiles(ctx, spec);

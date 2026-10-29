@@ -4,6 +4,8 @@ This file is the single source of the chrome writing rule. The prep step and the
 
 Chrome copy is the site's navigation and structural text: the ordered nav selection, nav labels, the menu label, the 404 page copy, the footer line, and an optional strapline. Write it from the persona's `editorial_identity` fields and the sitemap's `display_title` values.
 
+The site-package save check and satellite audit enforce reachability on rendered links, while `nav_routes` selects the header menu.
+
 ## Which contract applies
 
 - Site rendering at renderer **1.12.0 or newer** (every site that has not already been built on an older renderer, and any site named in `00-network/renderer-upgrade.json`): the **selection contract** — write `nav_routes` plus `nav_labels`.
@@ -14,7 +16,6 @@ Chrome copy is the site's navigation and structural text: the ordered nav select
 - `nav_routes` is the ordered list of routes that appear in the header menu, in menu order. Compose it deliberately: the routes a reader needs first, in an order that reads naturally — this replaces the old every-section-root-plus-About default.
 - Every `nav_routes` entry must be a `url_path` that exists in the site's `03-ia/sitemap.json`, must not be `noindex`, and may not appear twice. Home (`/`), contact, and any section page are all selectable.
 - One `nav_labels` entry per `nav_routes` route, keyed by route — no more, no fewer.
-- A section root left out of `nav_routes` must be reachable from the home page body through a link to that route; verify refuses an omitted root the home page never links.
 - `nav_routes` may be empty only when the design genuinely wants no header menu.
 
 ## Roots contract (renderer < 1.12.0)
@@ -47,6 +48,6 @@ File shape (`04-content/chrome.json`):
 
 Sites under the roots contract omit the `nav_routes` key entirely.
 
-The contract doc is `write-satellite-content/data/chrome.schema.json`; enforcement is `parseChromeJson` in the chrome-copy library. The `chrome-copy-complete` gate and verify emit `chrome_copy_invalid`/`CHROME_SET_INVALID` for a `nav_routes` route missing from the sitemap, a `noindex` or duplicated route, a missing label for a selected route, a label for a route outside `nav_routes`, a missing `nav_routes` on a >=1.12.0 site or a present one below it, a label over 22 characters, or a blank required field; verify additionally flags a section root omitted from `nav_routes` that the home page never links.
+The contract doc is `write-satellite-content/data/chrome.schema.json`; enforcement is `parseChromeJson` in the chrome-copy library. The `chrome-copy-complete` gate and verify emit `chrome_copy_invalid`/`CHROME_SET_INVALID` for a `nav_routes` route missing from the sitemap, a `noindex` or duplicated route, a missing label for a selected route, a label for a route outside `nav_routes`, a missing `nav_routes` on a >=1.12.0 site or a present one below it, a label over 22 characters, or a blank required field.
 
 Verify emits `chrome_copy_repeat` when a label field repeats another site's chrome string at any length or a string of 4 or more words repeats on a prose field, and the network audit halts `CHROME_COPY_REPEAT` on the same comparison over pooled sites.

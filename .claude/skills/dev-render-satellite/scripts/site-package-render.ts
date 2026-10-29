@@ -50,6 +50,7 @@ import {
 import { validateStaticSemanticCarrier } from "../../test-audit-satellite-network/scripts/contrast-core";
 import {
 	evaluateClientLinkPlan,
+	evaluateSiteReachability,
 	type ClientLinkViolation,
 } from "../../test-audit-satellite-network/scripts/link-payload-core";
 import { parseTokensYaml } from "./tokens-css";
@@ -871,6 +872,13 @@ export function checkPackagePagesRender(input: {
 				),
 			);
 		}
+	}
+	for (const route of evaluateSiteReachability({
+		baseUrl: loaded.siteUrl,
+		sitemap: { pages: loaded.sitemapPages },
+		htmlByRoute,
+	}).unreached) {
+		violations.push(new SitePackageViolation("SITE_PACKAGE_REACHABILITY", route + " unreached"));
 	}
 	return violations;
 }

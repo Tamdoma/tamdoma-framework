@@ -1,5 +1,6 @@
 // Site-package save check (site-design-contract, plan D15): validates
-// <site_root>/05-design-system/site-design against the sitemap's page kinds.
+// <site_root>/05-design-system/site-design against the sitemap's page kinds,
+// the client-link rule and the rendered-reachability rule.
 //
 // Usage: bun check-site-design.ts <site_root>
 // Prints one "rule: detail" line per violation and exits 1; exits 0 silently

@@ -455,12 +455,75 @@ function reconcileSiteContent(
 	}
 }
 
+/**
+ * Pooled renderers (<1.12.0) ignore nav_routes and emit nav = depth-0 +
+ * sectionRoots only, so a site audited by check-reachability needs its home
+ * page to link every sitemap route the chrome nav would otherwise leave
+ * unreached. Applies appendSitePagesCoverage to each site's home page.
+ * Opt-in per build: frozen renderer-expectation reproduction needs the
+ * recorded inputs untouched (merge F4).
+ */
+export function coverSiteLinkGraph(ctx: RunRoot, siteIds: string[]): void {
+	for (const siteId of siteIds) {
+		const siteRoot = siteRootOf(ctx, siteId);
+		const sitemapPath = join(siteRoot, "03-ia", "sitemap.json");
+		if (!existsSync(sitemapPath)) continue;
+		const sitemap = readJson<{ pages: SitemapPageEntry[] }>(sitemapPath);
+		const pagesDir = join(siteRoot, "04-content", "pages");
+		const homeName =
+			readdirSync(pagesDir)
+				.filter((entry) => entry.endsWith(".md"))
+				.sort()
+				.find(
+					(entry) => fmUrlPath(readFileSync(join(pagesDir, entry), "utf8")) === "/",
+				) ??
+			`${sitemap.pages.find((page) => page.url_path === "/")?.slug ?? "home"}.md`;
+		appendSitePagesCoverage(join(pagesDir, homeName), sitemap.pages);
+	}
+}
+
+/**
+ * Extend a home page file's trailing "## Site pages" list so every sitemap
+ * url_path except home and not_found is linked once; routes already linked
+ * anywhere in the file are skipped. Idempotent, safe to re-run after a
+ * fixture step grafts or injects sitemap pages (check-reachability walks
+ * rendered links).
+ */
+export function appendSitePagesCoverage(
+	homeFile: string,
+	pages: { url_path: string; page_kind: string; display_title: string }[],
+): void {
+	const homeBody = readFileSync(homeFile, "utf8");
+	const linked = new Set(
+		[...homeBody.matchAll(/\]\((\/[^)\s]*)\)/g)].map(
+			(match) => match[1].replace(/\/$/, "") || "/",
+		),
+	);
+	const unlinked = pages.filter(
+		(page) =>
+			page.url_path !== "/" &&
+			page.page_kind !== "not_found" &&
+			!linked.has(page.url_path),
+	);
+	if (unlinked.length === 0) return;
+	writeFileSync(
+		homeFile,
+		homeBody.replace(/\s+$/, "") +
+			(homeBody.includes("## Site pages") ? "\n" : "\n\n## Site pages\n\n") +
+			unlinked
+				.map((page) => `- [${page.display_title}](${page.url_path})`)
+				.join("\n") +
+			"\n",
+	);
+}
+
 /** Build the fixture site inputs under ctx (init, providers, pools, plan, weave). */
 export async function buildFixtureSites(
 	ctx: RunRoot,
 	realRepo: string,
 	siteIds: string[],
 	repairBodyH1s = true,
+	coverReachability = true,
 ): Promise<void> {
 	mkdirSync(ctx.controlRoot, { recursive: true });
 	mkdirSync(ctx.artifactRoot, { recursive: true });
@@ -541,6 +604,9 @@ export async function buildFixtureSites(
 	// Fresh sitemaps re-seed with the frozen hosting labels, so reconcile the
 	// copied weave bodies against every built sitemap, not just affected sites.
 	reconcileSiteContent(ctx, builtSites, repairBodyH1s);
+	// Reachability coverage mutates rendered inputs, so callers reproducing
+	// frozen output pass coverReachability=false (merge F4).
+	if (coverReachability) coverSiteLinkGraph(ctx, builtSites);
 	synthesizeBodyBindings(ctx, builtSites);
 	canChrome(ctx, builtSites);
 	canChromePlan(ctx, builtSites);

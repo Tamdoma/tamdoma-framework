@@ -246,6 +246,7 @@ interface SitemapPageRow {
 	depth: number;
 	parent_url_path: string | null;
 	display_title: string;
+	noindex?: boolean;
 }
 
 const sitemapOf = (id: string): SitemapPageRow[] =>
@@ -264,6 +265,10 @@ function injectIneligiblePages(id: string): void {
 			parent_url_path: "/",
 			slug: "thank-you-extra",
 			url_path: "/thank-you-extra",
+			// Real thank_you pages carry noindex; an indexable row injected
+			// after the build's link-coverage pass would refuse check-reachability
+			// (merge F5).
+			noindex: true,
 		},
 		{
 			depth: 1,

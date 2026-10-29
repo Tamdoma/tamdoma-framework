@@ -815,25 +815,6 @@ function checkChrome(buckets: Map<string, Bucket>, site: SiteCtx): void {
     });
     return;
   }
-  // Selection contract only: a section root left out of nav_routes must
-  // still be reachable through a link on the home page, else the site ships
-  // a page no visitor can find.
-  if (site.usesNavRoutes && chrome.nav_routes !== undefined) {
-    const homeSlug = site.sitemap.pages.find((page) => page.page_kind === 'home')?.slug;
-    const homeDoc = homeSlug === undefined ? null : siteBody(site, homeSlug);
-    const homeTargets = new Set(
-      (homeDoc === null ? [] : bodyLinks(homeDoc.body)).map((link) => targetPath(link.target_url)),
-    );
-    const selected = new Set(chrome.nav_routes);
-    for (const root of site.chromeRoots) {
-      if (!selected.has(root.route) && !homeTargets.has(root.route)) {
-        chromeBucket(buckets, site).items.push({
-          code: 'chrome_copy_invalid',
-          detail: site.siteId + ' ' + root.route + ` nav_routes:${root.route}: section root omitted from nav_routes but not linked from the home page`,
-        });
-      }
-    }
-  }
 }
 
 // Cross-site chrome pass (chrome-copy plan D3, D4): affected sites and

@@ -146,3 +146,58 @@ export function evaluateClientLinkPlan(input: {
 
   return { routes, violations };
 }
+
+export interface ReachabilitySitemapPage {
+  slug: string;
+  url_path?: string;
+  page_kind?: string;
+  kind?: string;
+  pageKind?: string;
+  noindex?: boolean;
+}
+
+// D1: pathnames normalize identically for sitemap routes, htmlByRoute keys and
+// link targets — '/' kept, a terminal /index.html removed, a non-root trailing
+// '/' removed, query and fragment ignored.
+function normalizedRoutePath(pathname: string): string {
+  const stripped = pathname.endsWith('/index.html') ? pathname.slice(0, -'/index.html'.length) || '/' : pathname;
+  return stripped.length > 1 && stripped.endsWith('/') ? stripped.slice(0, -1) : stripped;
+}
+
+// rendered-reachability D1: BFS from '/' over same-origin anchors parsed from
+// every dist route's rendered HTML; a sitemap url_path is unreached when it is
+// indexable, neither home nor the generated 404, and never in the reached set.
+export function evaluateSiteReachability(input: {
+  baseUrl: string;
+  sitemap: { pages?: ReachabilitySitemapPage[] };
+  htmlByRoute: ReadonlyMap<string, string>;
+}): { unreached: string[] } {
+  const siteOrigin = new URL(input.baseUrl).origin;
+  const htmlByRoute = new Map([...input.htmlByRoute].map(([route, html]) => [normalizedRoutePath(route), html] as [string, string]));
+  const reached = new Set<string>(['/']);
+  const queue = ['/'];
+  while (queue.length > 0) {
+    const route = queue.shift() as string;
+    const html = htmlByRoute.get(normalizedRoutePath(route));
+    if (html === undefined) continue;
+    for (const anchor of parse(html).querySelectorAll('a[href]')) {
+      const href = anchor.attributes.href;
+      if (!URL.canParse(href, input.baseUrl + route)) continue;
+      const target = new URL(href, input.baseUrl + route);
+      if ((target.protocol !== 'http:' && target.protocol !== 'https:') || target.origin !== siteOrigin) continue;
+      const targetRoute = target.pathname;
+      if (!reached.has(targetRoute)) {
+        reached.add(targetRoute);
+        queue.push(targetRoute);
+      }
+    }
+  }
+  const reachedRoutes: Set<string> = new Set([...reached].map(normalizedRoutePath));
+  const unreached = (input.sitemap.pages || []).flatMap((page) => {
+    if (page.url_path === undefined || page.noindex === true) return [];
+    if (page.page_kind === 'not_found' || page.kind === 'not_found' || page.pageKind === 'not_found') return [];
+    const route = normalizedRoutePath(page.url_path);
+    return route === '/' || route === '/404' || reachedRoutes.has(route) ? [] : [page.url_path];
+  });
+  return { unreached };
+}

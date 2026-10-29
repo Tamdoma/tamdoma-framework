@@ -2506,14 +2506,16 @@ describe('verify-network', () => {
     expect(brief.label_constraints).toEqual({ min_words: 1, max_words: 3, max_length: 22 });
   });
 
-  test('chrome gate: a nav_routes omission unreachable from the home page flags the root; a linked omission passes', async () => {
+  test('chrome gate: a nav_routes omission the home body does not link is not refused', async () => {
+    // rendered-reachability: the markdown section-root check is deleted;
+    // reachability is judged on rendered pages by the save check and the
+    // audit, so an unlinked section root omitted from nav_routes must pass
+    // content verify.
     const stageSite = (repo: RepoFixture, homeBody: string): void => {
       writeConfig(repo, ['site-1']);
       writeLedger(repo, ['site-1'], null);
       writeProviders(repo);
       writePersona(repo, 'site-1');
-      // nav_routes omits the /about section root; whether verify flags it
-      // turns on whether the home body links /about.
       writePage(repo, 'site-1', 'home', 'home', homeBody);
       writePage(repo, 'site-1', 'topics', 'topic_hub', BODY);
       writePage(repo, 'site-1', 'about', 'about', BODY);
@@ -2532,18 +2534,9 @@ describe('verify-network', () => {
     const unlinked = makeRepo();
     stageSite(unlinked, 'A plain landing page that does not point at the about page.');
     const handoff = writeGateHandoff(unlinked);
-    const refused = await runVerify(unlinked, handoff);
-    expect(refused.code, 'exit ' + refused.code + ': ' + refused.stderr).toBe(0);
-    const refusedItems = readRepairs(unlinked).repairs.find((entry) => entry.unit_id === 'site-1/chrome');
-    expect(refusedItems, 'chrome repair emitted').toBeDefined();
-    expect((refusedItems!.items as string[]).join('\n')).toContain('nav_routes:/about');
-
-    const linked = makeRepo();
-    stageSite(linked, 'Every page here links back to the [about page](/about) when readers ask who writes this.');
-    const linkedHandoff = writeGateHandoff(linked);
-    const r = await runVerify(linked, linkedHandoff);
+    const r = await runVerify(unlinked, handoff);
     expect(r.code, 'exit ' + r.code + ': ' + r.stderr).toBe(0);
-    const chromeRepairs = readRepairs(linked).repairs.filter((entry) => entry.unit_id === 'site-1/chrome');
+    const chromeRepairs = readRepairs(unlinked).repairs.filter((entry) => entry.unit_id === 'site-1/chrome');
     expect(chromeRepairs, JSON.stringify(chromeRepairs)).toHaveLength(0);
   });
 
