@@ -159,17 +159,34 @@ const patchConfig = (consumer: string): void => {
 
 // The recorded producer output the engine consumes: one idea per class per
 // site, page ids taken from the produced sitemap, every emitted URL a citation
-// on the restored network.
+// on the restored network. Dilutor URLs respect the 3-site cap: the fit reuses
+// URLs the site's own dilutors.json already carries, and refresh candidates are
+// citation URLs the site does not carry on at most 2 sites (carriers counted
+// across every planned dilutors.json), so no proposal newly admits a URL to a
+// fourth site.
+const dilutorUrlsOf = (siteRoot: string): string[] => {
+  const file = join(siteRoot, "04-content", "dilutors.json");
+  assert(existsSync(file), `network-plan must produce ${file}`);
+  const pages = readJson<{ pages: { dilutors: { url: string }[] }[] }>(file).pages;
+  return [...new Set(pages.flatMap((page) => page.dilutors.map((dilutor) => dilutor.url)))];
+};
 const recordedProposal = (consumer: string, sites: readonly { site_id: string }[]): Record<string, unknown> & { sites: Record<string, unknown>[] } => {
   const citations = readJson<{ citations: { url: string; title: string; source_url: string }[] }>(join(artifactRootOf(consumer), "00-network", "citations.json")).citations;
   assert(citations.length >= 4, "the restored network must carry at least four citations");
-  const [authority, fit, firstCandidate, secondCandidate] = citations;
+  const [authority] = citations;
+  const carriers = new Map<string, number>();
+  for (const site of sites) {
+    for (const url of dilutorUrlsOf(siteRootOf(consumer, site.site_id))) {
+      carriers.set(url, (carriers.get(url) ?? 0) + 1);
+    }
+  }
   const sourced = (citation: { url: string; title: string; source_url: string }) => ({
     url: citation.url,
     title: citation.title,
     source_url: citation.source_url,
     rationale: "Recorded citation for the synthetic proposal."
   });
+  const sourceUrl = (url: string) => sourced(citations.find((citation) => citation.url === url)!);
   return {
     _schema_version: "1.0.0",
     network_id: NETWORK_ID,
@@ -180,6 +197,11 @@ const recordedProposal = (consumer: string, sites: readonly { site_id: string }[
       const persona = readJson<{ persona_id: string; _schema_version: string }>(join(siteRoot, "01-persona", "persona.json"));
       const slugs = readJson<Sitemap>(join(siteRoot, "03-ia", "sitemap.json")).pages.map((page) => page.slug);
       const [source, target] = [slugs[0], slugs[1] ?? slugs[0]];
+      const own = dilutorUrlsOf(siteRoot);
+      assert(own.length >= 2, `${site.site_id} must carry at least two dilutor URLs for the recorded fit`);
+      const admissible = citations.filter((citation) => !own.includes(citation.url) && (carriers.get(citation.url) ?? 0) < 3);
+      assert(admissible.length >= 2, `${site.site_id} needs at least two under-cap citation URLs for refresh candidates`);
+      const [firstCandidate, secondCandidate] = admissible.map((citation) => citation.url);
       return {
         site_id: site.site_id,
         output_mode: "full",
@@ -194,12 +216,12 @@ const recordedProposal = (consumer: string, sites: readonly { site_id: string }[
           group: null,
           topic_tags: ["blog_post"],
           rationale: "Synthetic seasonal idea.",
-          dilutor_fit: [sourced(fit), sourced(firstCandidate)]
+          dilutor_fit: [sourceUrl(own[0]), sourceUrl(own[1])]
         }],
         refresh_without_rewrite: [{ idea_id: `${site.site_id}-refresh-1`, page_id: source, angle: "Add a current note.", rationale: "Synthetic refresh." }],
         internal_links: slugs.length < 2 ? [] : [{ idea_id: `${site.site_id}-internal-1`, source_page_id: source, target_page_id: target, anchor_text_options: ["related guide"], topical_authority_rationale: "Synthetic link." }],
         outbound_authority_links: [{ idea_id: `${site.site_id}-authority-1`, source_page_id: source, target_url: authority.url, anchor_text_options: [authority.title], authority_rationale: "Recorded authority citation.", source_url: authority.source_url }],
-        dilutor_refreshes: [{ idea_id: `${site.site_id}-dilutor-1`, replace_url: "https://old-dilutor.example/resource", candidates: [sourced(firstCandidate), sourced(secondCandidate)], rationale: "Synthetic refresh." }]
+        dilutor_refreshes: [{ idea_id: `${site.site_id}-dilutor-1`, replace_url: "https://old-dilutor.example/resource", candidates: [sourceUrl(firstCandidate), sourceUrl(secondCandidate)], rationale: "Synthetic refresh." }]
       };
     })
   };
