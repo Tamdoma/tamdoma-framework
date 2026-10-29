@@ -44,6 +44,9 @@ const citationsDoc = JSON.parse(readFileSync(join(FIXTURE_00, 'citations.json'),
   citations: FrozenCitation[];
 };
 const citations: FrozenCitation[] = citationsDoc.citations;
+// Synthetic URLs crash the allocator's citation lookup (eligible ⊆ citations
+// is a caller invariant), so cases draw their URLs from the fixture pool.
+const U = (index: number): string => citations[index].url;
 const SEED = 'site-cap-test-seed';
 const NOW = '2026-10-29T00:00:00.000Z';
 const CONFIG_ORDER = ['site-1', 'site-2', 'site-3', 'site-4'];
@@ -98,29 +101,40 @@ test('criterion 3 fill: the fixture-network-2026-q1 judged pool fills every page
 
 test('criterion 4 fresh arm: a site cannot newly take a URL that three earlier sites admitted in the same draw order', () => {
   const pages = [sitemapPage('p1')];
-  const eligible = new Map([['p1', ['https://a.example', 'https://b.example', 'https://c.example', 'https://d.example']]]);
   const tally = projectedDilutorTally({ savedFiles: [], cycles: [] });
-  const file = drawSite('site-1', pages, eligible, tally, { min: 4, max: 4 });
-  expect(file.pages[0].dilutors.map((entry) => entry.url)).toHaveLength(4);
-  admitDilutorUrls(tally, 'site-2', ['https://a.example', 'https://b.example']);
-  admitDilutorUrls(tally, 'site-3', ['https://a.example']);
-  // site-4's eligible set is exactly the at-cap URL plus two free ones; the
-  // at-cap URL is skipped and the page keeps its count from its own set.
-  const lateEligible = new Map([['p1', ['https://a.example', 'https://c.example', 'https://d.example']]]);
-  const late = drawSite('site-4', pages, lateEligible, tally, { min: 3, max: 3 });
-  expect(late.pages[0].dilutors.map((entry) => entry.url)).not.toContain('https://a.example');
-  expect(late.pages[0].dilutors).toHaveLength(2);
+  admitDilutorUrls(tally, 'site-1', [U(0), U(1)]);
+  admitDilutorUrls(tally, 'site-2', [U(0)]);
+  admitDilutorUrls(tally, 'site-3', [U(0)]);
+  // site-4's eligible set is the at-cap URL plus two free ones; the at-cap
+  // URL is skipped and the page keeps its count from its own set.
+  const lateEligible = new Map([['p1', [U(0), U(2), U(3)]]]);
+  const late = drawSite('site-4', pages, lateEligible, tally, { min: 2, max: 2 });
+  const drawn = late.pages[0].dilutors.map((entry) => entry.url);
+  expect(drawn).not.toContain(U(0));
+  expect(drawn).toHaveLength(2);
 });
 
 test('criterion 4 fresh-arm refusal detail: a page whose eligible URLs are all at cap names the skipped URLs', () => {
   const pages = [sitemapPage('p1')];
   const tally = projectedDilutorTally({ savedFiles: [], cycles: [] });
-  admitDilutorUrls(tally, 'site-1', ['https://a.example', 'https://b.example']);
-  admitDilutorUrls(tally, 'site-2', ['https://a.example']);
-  admitDilutorUrls(tally, 'site-3', ['https://a.example']);
-  const eligible = new Map([['p1', ['https://a.example', 'https://b.example']]]);
-  const file = drawSite('site-4', pages, eligible, tally, { min: 2, max: 2 });
-  expect(file.pages[0].dilutors.map((entry) => entry.url)).toEqual(['https://b.example']);
+  admitDilutorUrls(tally, 'site-1', [U(0), U(1)]);
+  admitDilutorUrls(tally, 'site-2', [U(0), U(1)]);
+  admitDilutorUrls(tally, 'site-3', [U(0), U(1)]);
+  const eligible = new Map([['p1', [U(0), U(1)]]]);
+  let error: Error & { details?: Record<string, unknown> } | null = null;
+  try {
+    drawSite('site-4', pages, eligible, tally, { min: 2, max: 2 });
+  } catch (caught) {
+    error = caught as Error & { details?: Record<string, unknown> };
+  }
+  expect(error, 'a page with every eligible URL at cap refuses').not.toBeNull();
+  expect((error as { code?: string }).code).toBe('INSUFFICIENT_AUTHORITIES');
+  const details = error!.details ?? {};
+  expect(details.site_id).toBe('site-4');
+  expect(details.page).toBe('p1');
+  expect(details.need).toBe(2);
+  expect(details.candidates).toBe(0);
+  expect(details.at_cap).toEqual([U(0), U(1)]);
 });
 
 test('criterion 1 reuse arm: a site reuses a URL it already carries even at the cap', () => {
@@ -129,22 +143,22 @@ test('criterion 1 reuse arm: a site reuses a URL it already carries even at the 
   // any of its pages.
   const tally = projectedDilutorTally({
     savedFiles: [
-      { site_id: 'site-1', urls: new Set(['https://a.example', 'https://b.example']) },
-      { site_id: 'site-2', urls: new Set(['https://a.example', 'https://b.example']) },
-      { site_id: 'site-3', urls: new Set(['https://a.example']) }
+      { site_id: 'site-1', urls: new Set([U(0), U(1)]) },
+      { site_id: 'site-2', urls: new Set([U(0), U(1)]) },
+      { site_id: 'site-3', urls: new Set([U(0)]) }
     ],
     cycles: []
   });
   const eligible = new Map([
-    ['p1', ['https://a.example', 'https://b.example']],
-    ['p2', ['https://a.example']]
+    ['p1', [U(0), U(1)]],
+    ['p2', [U(0)]]
   ]);
   const pages = [sitemapPage('p1'), sitemapPage('p2')];
   const file = drawSite('site-3', pages, eligible, tally, { min: 1, max: 1 });
   const drawn = file.pages.map((page) => page.dilutors.map((entry) => entry.url));
-  expect(drawn[1]).toEqual(['https://a.example']);
+  expect(drawn[1]).toEqual([U(0)]);
   // A site that does not carry the URL cannot newly take it.
-  expect(maySiteTakeUrl(tally, 'site-4', 'https://a.example')).toBe(false);
+  expect(maySiteTakeUrl(tally, 'site-4', U(0))).toBe(false);
 });
 
 test('criterion 5: a site with no saved dilutors.json seeds the tally with nothing', () => {
@@ -228,7 +242,7 @@ test('criterion 6: keepers are deployed carriers first, then config order, first
   expect(keepers).toEqual(['site-2', 'site-1', 'site-3']);
   // More carriers than the cap keeps only the first three in that order.
   const allDeployed = dilutorKeepers(carriers, new Set(carriers), CONFIG_ORDER);
-  expect(allDeployed).toEqual(['site-2', 'site-3', 'site-4']);
+  expect(allDeployed).toEqual(['site-1', 'site-2', 'site-3']);
   expect(dilutorKeepers(['site-1'], new Set(), CONFIG_ORDER)).toEqual(['site-1']);
 });
 

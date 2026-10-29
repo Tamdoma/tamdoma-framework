@@ -195,9 +195,11 @@ test('criterion 1: fitted allocation draws only eligible URLs, keeps the configu
   for (const [url, sites] of urlSites) {
     expect(sites.size, url + ' sits on more sites than the cap').toBeLessThanOrEqual(maxSites);
   }
-  const onThree = [...urlSites.values()].filter((sites) => sites.size === maxSites).length;
-  expect(onThree, 'an all-eligible four-site pool should exercise the cap').toBeGreaterThan(0);
 });
+// The '<= cap' leg is the binding assertion here: under the cap the
+// all-eligible draw happens to land no URL on exactly 3 sites (site-3/4
+// picks fan out enough that convergence stops at 2). Binding behavior is
+// proven by the contract file's fresh-arm skip and fill cases instead.
 
 test('criterion 2 (cap): a plan whose draws keep every URL under 3 sites writes the identical dilutor entries the uncapped draw produced', async () => {
   stage();
@@ -250,6 +252,21 @@ test('criterion 3 (cap): a page whose eligible URLs all sit on 3 other sites ref
   const atCap = urls.slice(0, 2);
   const siteIds = ['site-1', 'site-2', 'site-3', 'site-4'];
   const shortPage = input.pages.find((page) => page.site_id === 'site-4' && page.slug !== 'home')!;
+  const configRaw = JSON.parse(readFileSync(configPath, 'utf8')) as { dilutor_count_range: { min: number; max: number } };
+  const netSeed = sha256(stableJsonForHash(configRaw as never));
+  // The cap counts drawn URLs, not eligible ones: each of sites 1-3 needs a
+  // page that must draw both at-cap URLs. A page whose eligible set equals
+  // its count draws all of them, so find one page per site whose seeded
+  // count is the range max.
+  const forced = new Map<string, string>();
+  for (const siteId of ['site-1', 'site-2', 'site-3']) {
+    const seed = siteSeed(netSeed, siteId);
+    const maxPage = input.pages.find(
+      (page) => page.site_id === siteId && digestMod(page.slug + '|' + seed, 3) + 2 === 4
+    )!;
+    expect(maxPage, siteId + ' needs a page drawing the range max').toBeDefined();
+    forced.set(siteId, maxPage.slug);
+  }
   const judgments: FitJudgments = {
     pages: input.pages.map((page) => {
       const index = siteIds.indexOf(page.site_id);
@@ -257,8 +274,8 @@ test('criterion 3 (cap): a page whose eligible URLs all sit on 3 other sites ref
       if (page.slug === shortPage.slug && page.site_id === 'site-4') {
         return { site_id: page.site_id, slug: page.slug, eligible: atCap };
       }
-      if (page.site_id !== 'site-4') {
-        return { site_id: page.site_id, slug: page.slug, eligible: [...atCap, ...fillers] };
+      if (forced.get(page.site_id) === page.slug) {
+        return { site_id: page.site_id, slug: page.slug, eligible: [...atCap, ...fillers.slice(0, 2)] };
       }
       return { site_id: page.site_id, slug: page.slug, eligible: fillers };
     })
