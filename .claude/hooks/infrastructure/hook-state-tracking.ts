@@ -630,7 +630,7 @@ export function claimSlotDispatch(input: { session_id: string; slot: string; han
   // The read is bounded by the claim's stored scan position; a claim whose
   // position cannot decide it refuses naming the reconcile command, a claim
   // stamped transcript_path: null keeps the pre-position occupied verdict.
-  let endedToolUseId: string | null = null;
+  let endedClaim: { toolUseId: string; position: TranscriptPosition } | null = null;
   const existing = readHookState(true).slot_dispatches?.[key];
   if (existing?.tool_use_id !== undefined && existing.claimed_at + DECLARED_OUTPUT_WINDOW_TTL_MS > now) {
     const claimPath = typeof existing.transcript_path === 'string' ? existing.transcript_path : null;
@@ -644,8 +644,10 @@ export function claimSlotDispatch(input: { session_id: string; slot: string; han
       const tail = readTranscriptTail(claimPath, existing.scan_position!.byte);
       if (tail !== null && tail.dev === existing.scan_position!.dev && tail.ino === existing.scan_position!.ino) {
         const hits = denialHits(tail.lines, new Map([[existing.session_id, new Set([existing.tool_use_id])]]));
-        if (hits.get(existing.session_id)?.has(existing.tool_use_id)) {
-          endedToolUseId = existing.tool_use_id;
+        const hit: DenialHit | undefined = hits.get(existing.session_id)?.get(existing.tool_use_id);
+        if (hit !== undefined) {
+          endedClaim = { toolUseId: existing.tool_use_id,
+            position: { path: claimPath, byte: hit.line.endByte, dev: tail.dev, ino: tail.ino } };
         }
       }
     }
@@ -658,8 +660,8 @@ export function claimSlotDispatch(input: { session_id: string; slot: string; han
       // Re-verify inside the lock: only the exact claim the scan proved
       // ended may be replaced; a claim swapped in since — or one carrying
       // no id — stays held and the new claim is refused.
-      if (held.tool_use_id === undefined || held.tool_use_id !== endedToolUseId
-        || existing === undefined || !slotDispatchMatchesSnapshot(held, existing)) {
+      if (endedClaim === null || held.tool_use_id !== endedClaim.toolUseId
+        || existing === undefined || !slotDispatchMatchesSnapshot(held, existing) || !positionHolds(endedClaim.position)) {
         throw new Error('slot ' + input.slot + ' occupied');
       }
       delete state.slot_dispatches[key];
@@ -1154,6 +1156,7 @@ export function reconcileDeniedDispatchesInState(
     const transcript = candidate.position.path;
     const tail = collected.tails.get(transcript);
     if (tail === undefined || tail.dev !== candidate.position.dev || tail.ino !== candidate.position.ino) continue;
+    if (!positionHolds({ ...candidate.position, byte: tail.nextByte })) continue;
     // The stored position stays bound to the same file the tail was read
     // from; a replaced transcript is never resolved by a stale offset.
     const position = { dev: tail.dev, ino: tail.ino, path: transcript, byte: 0 };

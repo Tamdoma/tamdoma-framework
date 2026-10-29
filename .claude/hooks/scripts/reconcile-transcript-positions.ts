@@ -141,7 +141,7 @@ function main(): void {
       const record = live.skill_dispatches?.[key];
       if (record === undefined || !dispatchMatchesSnapshot(record, dispatches[key])) continue;
       const tail = tails.get(transcript);
-      if (tail === undefined || !positionHolds(positionFor(tail, transcript, 0))) continue;
+      if (tail === undefined || !positionHolds(positionFor(tail, transcript, tail.nextByte))) continue;
       record.scan_position = positionFor(tail, transcript, tail.nextByte);
       collected.records.set(key, { record: structuredClone(record), position: positionFor(tail, transcript, 0) });
       written += 1;
@@ -154,7 +154,7 @@ function main(): void {
       const outcome = claimHits.get(key);
       if (claim === undefined || outcome === undefined || !slotDispatchMatchesSnapshot(claim, snapshot)) continue;
       const tail = tails.get(snapshot.transcript_path as string)!;
-      if (!positionHolds(positionFor(tail, snapshot.transcript_path as string, 0))) continue;
+      if (!positionHolds(positionFor(tail, snapshot.transcript_path as string, tail.nextByte))) continue;
       if (outcome.ended) {
         delete live.slot_dispatches![key];
         released += 1;
