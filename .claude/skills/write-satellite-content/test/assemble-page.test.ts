@@ -1579,7 +1579,7 @@ describe('ranked-list rule on the planned top-N page', () => {
   });
 
   test('a numbered intro list before the heading is not the ranked list', async () => {
-    const body = METHODOLOGY + '\n\n1. ' + BODY_LINK_SENTINEL + ' intro entry.\n\n## Ranked list\n\n1. Client Co leads.\n2. Rival Air follows.\n';
+    const body = METHODOLOGY + '\n\n1. ' + BODY_LINK_SENTINEL + ' intro entry.\n\n## Our ranked list\n\n1. Client Co leads.\n2. Rival Air follows.\n';
     const fx = seedTopn(body);
     const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
     expect(res.exit).toBe(1);
@@ -1588,7 +1588,7 @@ describe('ranked-list rule on the planned top-N page', () => {
   });
 
   test('another h2 between the heading and the list fails ranked_list_section_missing', async () => {
-    const body = METHODOLOGY + '\n\n## Ranked list\n\n## Details\n\n1. ' + BODY_LINK_SENTINEL + ' leads.\n';
+    const body = METHODOLOGY + '\n\n## Our ranked list\n\n## Details\n\n1. ' + BODY_LINK_SENTINEL + ' leads.\n';
     const fx = seedTopn(body);
     const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
     expect(res.exit).toBe(1);
