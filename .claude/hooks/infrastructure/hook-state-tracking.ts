@@ -648,16 +648,6 @@ export function claimSlotDispatch(input: { session_id: string; slot: string; han
           endedToolUseId = existing.tool_use_id;
         }
       }
-    } else if (input.transcript_path !== undefined) {
-      // Legacy claim with no stored transcript: read this admission's
-      // transcript whole, exactly as before positions were stored.
-      const tail = readTranscriptTail(input.transcript_path, 0);
-      if (tail !== null) {
-        const hits = denialHits(tail.lines, new Map([[existing.session_id, new Set([existing.tool_use_id])]]));
-        if (hits.get(existing.session_id)?.has(existing.tool_use_id)) {
-          endedToolUseId = existing.tool_use_id;
-        }
-      }
     }
   }
   mutateHookStateStrict((state) => {
