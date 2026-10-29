@@ -265,6 +265,11 @@ async function verifyScriptExecution(projectPath, analyticsConfigPath, baseUrl =
     return exitCode;
   };
 
+  // Populated once the config's privacy.consent block is read; every report
+  // written afterwards carries it.
+  let consentReport = null;
+  const report = (overrides) => baseReport({ consent: consentReport, ...overrides });
+
   const asserted = assertDistRoot(projectPath, distRoot);
   if (asserted.error) {
     return finish(
@@ -313,10 +318,37 @@ async function verifyScriptExecution(projectPath, analyticsConfigPath, baseUrl =
     );
   }
 
+  // Consent is required the same way verify-consent-lifecycle reads it: a
+  // container config without privacy.consent is a named fail, never a throw
+  // and never an implicit default.
+  const consent = config.privacy && config.privacy.consent;
+  if (!consent || typeof consent.mode !== 'string') {
+    return finish(
+      report({ provider: container.type, verdict: 'fail', reason: 'SCRIPT_EXECUTION_CONSENT_MISSING' }),
+      1,
+      `SCRIPT_EXECUTION_CONSENT_MISSING: ${analyticsConfigPath}: privacy.consent is required when a container is declared`
+    );
+  }
+
+  consentReport = { mode: consent.mode, default: consent.default };
+  // Deny-first sites need a grant before the provider polls; mode none or a
+  // granted default needs none. The framework's own provider instructions
+  // load the loader on first paint with denied defaults, so the grant is
+  // unconditional for deny-first rather than gated on a pre-grant check.
+  const denyFirst =
+    (consent.mode === 'simple_banner' || consent.mode === 'external_cmp')
+    && consent.default === 'denied';
+  const grantStep = consent.mode === 'simple_banner'
+    ? 'click [data-consent-accept]'
+    : 'consent_update dispatch';
+  if (denyFirst && consent.mode === 'external_cmp') {
+    consentReport.coverage = 'bridge';
+  }
+
   const id = resolvePublicId(projectPath, container);
   if (!id) {
     return finish(
-      baseReport({ provider: container.type, verdict: 'fail', reason: 'SCRIPT_EXECUTION_ID_UNRESOLVED' }),
+      report({ provider: container.type, verdict: 'fail', reason: 'SCRIPT_EXECUTION_ID_UNRESOLVED' }),
       1,
       `SCRIPT_EXECUTION_ID_UNRESOLVED: ${analyticsConfigPath}: public id not resolvable from declared sink`
     );
@@ -331,7 +363,7 @@ async function verifyScriptExecution(projectPath, analyticsConfigPath, baseUrl =
       baseOrigin = parsedBase.origin;
     } catch {
       return finish(
-        baseReport({ provider: container.type, id, verdict: 'fail', reason: 'SCRIPT_EXECUTION_BASE_URL_INVALID' }),
+        report({ provider: container.type, id, verdict: 'fail', reason: 'SCRIPT_EXECUTION_BASE_URL_INVALID' }),
         1,
         `SCRIPT_EXECUTION_BASE_URL_INVALID: ${baseUrl}`
       );
@@ -341,7 +373,7 @@ async function verifyScriptExecution(projectPath, analyticsConfigPath, baseUrl =
     htmlFiles = listHtmlFiles(distPath).sort();
     if (htmlFiles.length === 0) {
       return finish(
-        baseReport({ provider: container.type, id, verdict: 'fail', reason: 'SCRIPT_EXECUTION_NO_HTML' }),
+        report({ provider: container.type, id, verdict: 'fail', reason: 'SCRIPT_EXECUTION_NO_HTML' }),
         1,
         `SCRIPT_EXECUTION_NO_HTML: ${distPath}`
       );
@@ -376,7 +408,7 @@ async function verifyScriptExecution(projectPath, analyticsConfigPath, baseUrl =
       const code = adapterErrorCode(opened.stderr) || 'adapter_failed';
       if (attempt >= OPEN_TAB_MAX_ATTEMPTS || !adapterRetryable(opened.stderr)) {
         return finish(
-          baseReport({ provider: container.type, id, url, verdict: 'fail', reason: code }),
+          report({ provider: container.type, id, url, verdict: 'fail', reason: code }),
           1,
           `SCRIPT_EXECUTION_ADAPTER_FAILED: open_tab: ${code} (attempt ${attempt}/${OPEN_TAB_MAX_ATTEMPTS}): ${opened.stderr.trim().slice(0, 500)}`
         );
@@ -387,7 +419,7 @@ async function verifyScriptExecution(projectPath, analyticsConfigPath, baseUrl =
     const targetMatch = opened.stdout.match(/Opened new tab:\s+(\S+)/);
     if (!targetMatch) {
       return finish(
-        baseReport({ provider: container.type, id, url, verdict: 'fail', reason: 'SCRIPT_EXECUTION_ADAPTER_FAILED' }),
+        report({ provider: container.type, id, url, verdict: 'fail', reason: 'SCRIPT_EXECUTION_ADAPTER_FAILED' }),
         1,
         `SCRIPT_EXECUTION_ADAPTER_FAILED: open_tab output missing target id: ${opened.stdout.trim().slice(0, 200)}`
       );
@@ -404,7 +436,7 @@ async function verifyScriptExecution(projectPath, analyticsConfigPath, baseUrl =
       const code = adapterErrorCode(navigated.stderr) || 'adapter_failed';
       if (attempt >= OPEN_TAB_MAX_ATTEMPTS || !adapterRetryable(navigated.stderr)) {
         return finish(
-          baseReport({ provider: container.type, id, url, verdict: 'fail', reason: code }),
+          report({ provider: container.type, id, url, verdict: 'fail', reason: code }),
           1,
           `SCRIPT_EXECUTION_ADAPTER_FAILED: navigate: ${code} (attempt ${attempt}/${OPEN_TAB_MAX_ATTEMPTS}): ${navigated.stderr.trim().slice(0, 500)}`
         );
@@ -413,24 +445,62 @@ async function verifyScriptExecution(projectPath, analyticsConfigPath, baseUrl =
       await clock.sleep(2000);
     }
 
+    // Deny-first grant: the declared path runs once, right after navigate
+    // (which waits for load) and before the poll deadline is set, so both
+    // first-paint and deferred loaders pass.
+    if (denyFirst) {
+      const grantExpression = consent.mode === 'simple_banner'
+        ? "(()=>{const b=document.querySelector('[data-consent-accept]'); if(!b) return 'missing'; b.click(); return 'clicked'})()"
+        : "window.dispatchEvent(new CustomEvent('consent_update', {detail: {analytics_storage: 'granted', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied'}}))";
+      const grantResult = await runAdapter(['eval', target, grantExpression]);
+      if (grantResult.status !== 0) {
+        return finish(
+          report({ provider: container.type, id, url, verdict: 'fail', reason: 'SCRIPT_EXECUTION_ADAPTER_FAILED' }),
+          1,
+          `SCRIPT_EXECUTION_ADAPTER_FAILED: grant ${grantStep}: ${grantResult.stderr.trim().slice(0, 500) || `eval exited ${grantResult.status}`}`
+        );
+      }
+      if (consent.mode === 'simple_banner') {
+        const grantOutcome = grantResult.stdout.trim();
+        consentReport.grant = { step: grantStep, result: grantOutcome };
+        if (grantOutcome === 'missing') {
+          return finish(
+            report({ provider: container.type, id, url, verdict: 'fail', reason: 'SCRIPT_EXECUTION_CONSENT_ACCEPT_MISSING' }),
+            1,
+            `SCRIPT_EXECUTION_CONSENT_ACCEPT_MISSING: ${analyticsConfigPath}: no [data-consent-accept] control`
+          );
+        }
+        if (grantOutcome !== 'clicked') {
+          return finish(
+            report({ provider: container.type, id, url, verdict: 'fail', reason: 'SCRIPT_EXECUTION_ADAPTER_FAILED' }),
+            1,
+            `SCRIPT_EXECUTION_ADAPTER_FAILED: grant ${grantStep}: unexpected eval result: ${grantOutcome.slice(0, 200)}`
+          );
+        }
+      } else {
+        consentReport.grant = { step: grantStep, result: 'dispatched' };
+      }
+    }
+
     const deadline = clock.now() + POLL_DEADLINE_MS;
     const globalResult = await pollContainerGlobal(target, provider.globalExpression(id), deadline);
     const loaderResult = await pollLoaderRequest(target, (line) => provider.loaderMatch(line, id), deadline);
 
     const checks = { containerGlobal: globalResult.ok, loaderRequest: loaderResult.ok };
     const pollError = globalResult.error || loaderResult.error || null;
+    const consentSuffix = denyFirst ? ` (consent step: ${grantStep})` : '';
     if (globalResult.ok && loaderResult.ok) {
       return finish(
-        baseReport({ provider: container.type, id, url, checks, verdict: 'pass' }),
+        report({ provider: container.type, id, url, checks, verdict: 'pass' }),
         0,
         null,
         'script-execution: ok'
       );
     }
     return finish(
-      baseReport({ provider: container.type, id, url, checks, verdict: 'fail', reason: pollError || 'checks did not hold within deadline' }),
+      report({ provider: container.type, id, url, checks, verdict: 'fail', reason: `${pollError || 'checks did not hold within deadline'}${consentSuffix}` }),
       1,
-      `SCRIPT_EXECUTION_FAILED: ${analyticsConfigPath}: containerGlobal=${checks.containerGlobal} loaderRequest=${checks.loaderRequest}${pollError ? ` (${pollError.slice(0, 300)})` : ''}`
+      `SCRIPT_EXECUTION_FAILED: ${analyticsConfigPath}: containerGlobal=${checks.containerGlobal} loaderRequest=${checks.loaderRequest}${pollError ? ` (${pollError.slice(0, 300)})` : ''}${consentSuffix}`
     );
   } finally {
     if (target) {

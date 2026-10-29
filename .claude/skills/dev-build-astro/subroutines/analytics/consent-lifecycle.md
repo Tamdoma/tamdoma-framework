@@ -167,7 +167,14 @@ from `default: granted`.
 |---|---|
 | `none` | Emits only the configured default. Valid with `default: granted` only when consent is not required. `default: denied` with no opener is not a closed lifecycle. |
 | `simple_banner` | Emits deny-first default, visible accept/reject controls, consent persistence, and `gtag('consent', 'update', ...)` when the user accepts. The accept control carries `data-consent-accept`. |
-| `external_cmp` | Emits deny-first default and a bridge that listens for a CMP/dataLayer `consent_update` event and forwards it to `gtag('consent', 'update', ...)`. |
+| `external_cmp` | Emits deny-first default and a bridge that listens on `window` for the CMP's `consent_update` CustomEvent, reads the Consent Mode keys from `event.detail`, and forwards them to `gtag('consent', 'update', ...)`. |
+
+The `script-execution` runtime gate depends on both closures on deny-first
+sites: it grants consent right after page load by clicking
+`[data-consent-accept]` on `simple_banner` sites, and by dispatching
+`window.dispatchEvent(new CustomEvent('consent_update', {detail: {...}}))`
+with the Consent Mode keys on `external_cmp` sites, so a bridge attached to
+a different target or a missing accept marker fails the gate.
 
 ### 4. Provider Integration
 
