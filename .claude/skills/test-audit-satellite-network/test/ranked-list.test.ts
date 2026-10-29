@@ -23,12 +23,16 @@ describe('isRankedListHeading', () => {
     expect(isRankedListHeading('ranked-list')).toBe(true);
     expect(isRankedListHeading('The ranked list')).toBe(true);
     expect(isRankedListHeading('  Our   Ranked   List! ')).toBe(true);
+    // Reader-facing prefix + the marker: the audit finds the ranked list
+    // under a writer-chosen heading, not only under the internal part name.
+    expect(isRankedListHeading('Phoenix clinics ranked list')).toBe(true);
   });
 
   test('rejects headings that only contain the words', () => {
     expect(isRankedListHeading('Ranked listicle')).toBe(false);
     expect(isRankedListHeading('The unranked list')).toBe(false);
     expect(isRankedListHeading('Ranked items')).toBe(false);
+    expect(isRankedListHeading('How we ranked testosterone test clinics')).toBe(false);
   });
 });
 

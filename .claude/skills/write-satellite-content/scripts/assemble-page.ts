@@ -240,11 +240,18 @@ export function paragraphs(body: string): string[] {
   return body.split(/\n[ \t]*\n/).filter((chunk) => chunk.trim().length > 0);
 }
 
-// Heading text meets a part label case- and punctuation-insensitively:
-// lowercase, every non-alphanumeric run becomes a space, collapse, trim.
-// '## The Verdict' and 'the verdict' are the same internal part name.
+// Heading text meets a part label through one shared fold: lowercase, every
+// non-alphanumeric run becomes a space, collapse, trim, then drop one leading
+// article and one trailing 's' per word on both sides. '## The Verdict',
+// 'verdict' and '## Verdicts' are the same internal part name.
 function normalizeLabel(text: string): string {
-  return text.toLowerCase().replace(/[^a-z0-9]/g, ' ').replace(/ +/g, ' ').trim();
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, ' ')
+    .replace(/ +/g, ' ')
+    .trim()
+    .replace(/^(the|a|an) /, '')
+    .replace(/s\b/g, '');
 }
 
 // The paragraph index (1-based) of the paragraph containing a link, or 0 when

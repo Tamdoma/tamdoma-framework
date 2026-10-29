@@ -4,6 +4,7 @@ import * as path from "node:path";
 import * as yaml from "js-yaml";
 import MarkdownIt, { type MarkdownIt as MarkdownItInstance, type StateInline, type Token } from "markdown-it";
 import { type TopicFact } from "../../arch-discover-providers/scripts/topic-facts";
+import { nonHeadingText } from "../../../shared/satellite-markdown/body-h1";
 
 export const BODY_LINK_SENTINEL = "[[BODY_LINK_HOST]]";
 export const CANONICAL_PAGE_KINDS = [
@@ -1219,8 +1220,8 @@ export function assertKnownProperNouns(content: string, allowlist: string[]): vo
 }
 
 export function assertMethodologyNote(content: string, label: string): void {
-  const body = parseMarkdownDocument(content).body;
-  if (!/methodology/i.test(body) || !body.includes(label)) {
+  const prose = nonHeadingText(parseMarkdownDocument(content).body);
+  if (!prose.includes(label)) {
     throw new Error(`METHODOLOGY_NOTE_MISSING: ${label}`);
   }
 }
