@@ -609,3 +609,19 @@ test('the reconcile command reconstructs every position-less record and claim on
   }
   expect(bytesRead, 'no history re-read after bootstrap').toBe(0);
 });
+
+
+test('F2: apply changes only unchanged dispatches selected during collection', () => {
+  const transcript: string = transcriptFor('snapshot', [resultLine('legacy', 'permission-rule'), assistantToolUse('positioned')]);
+  seedRecord('legacy', { tool_use_id: 'legacy', caller_transcript_path: transcript });
+  seedRecord('positioned', { tool_use_id: 'positioned', caller_transcript_path: transcript, scan_position: posAt(transcript, fs.statSync(transcript).size) });
+  applyCollected(collectDeniedDispatches({ sessionId: SESSION }));
+  const legacyAfter: ReturnType<typeof scanPositionOf> = scanPositionOf('legacy');
+  const collected: ReturnType<typeof collectDeniedDispatches> = collectDeniedDispatches({ sessionId: SESSION });
+  fs.renameSync(transcript, transcript + '.old');
+  fs.writeFileSync(transcript, assistantToolUse('replacement') + '\n');
+  const replacement: ReturnType<typeof posAt> = posAt(transcript, fs.statSync(transcript).size);
+  seedRecord('positioned', { tool_use_id: 'replacement', caller_transcript_path: transcript, scan_position: replacement });
+  applyCollected(collected);
+  expect({ legacy: legacyAfter, replacement: scanPositionOf('positioned') }).toEqual({ legacy: undefined, replacement });
+});
