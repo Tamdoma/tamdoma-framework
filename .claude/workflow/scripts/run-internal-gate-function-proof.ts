@@ -680,9 +680,14 @@ async function runStage(outDir: string, stage: RunStage, today: string): Promise
     : {
         project_path: stage.projectRel,
         output_path: stage.projectRel,
+        // forms-provision anchors its form-keys.yaml outputs_written to
+        // [workspace]/[project_name]; without both the handoff-schema hook
+        // blocks the Skill dispatch as placeholder-unresolved.
+        workspace: WS,
+        project_name: 'internal-gate-proof-' + stage.name,
+        business_data_path: '.spec/shared/business/',
         composition_maps_path: STAGE_REL + '/inputs/pre-page/composition-maps',
         analytics_config_path: STAGE_REL + '/inputs/pre-page/analytics-config.yaml',
-        project_name: 'internal-gate-proof-' + stage.name,
       };
   const handoffRel = writeHandoff(stage, inputs, today);
 
