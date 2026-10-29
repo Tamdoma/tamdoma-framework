@@ -38,6 +38,16 @@ class HookStateWriteError extends Error {
   }
 }
 
+// A byte position bound to one transcript file by device and inode
+// (transcript-positions leaf): readers resume at `byte` only while the file
+// at `path` is still the same inode and still reaches the offset.
+export interface TranscriptPosition {
+  path: string;
+  byte: number;
+  dev: number;
+  ino: number;
+}
+
 export interface CheckpointGateState {
   blueprint: string;
   phase: string;
@@ -316,6 +326,10 @@ export interface PendingInlineCompletion {
   skill: string;
   start_tool_use_id: string;
   transcript_path: string;
+  // The dispatch record's admission stamp, copied at deferral (never the
+  // record's advancing scan watermark): the interval locate resumes there.
+  // Explicitly null for record-less dispatches.
+  start_position?: TranscriptPosition | null;
   expected: ExpectedPin;
   ctx: { skillName: string; argsPath: string; toolOutput?: string };
 }
@@ -415,6 +429,16 @@ export interface SkillDispatch {
   unbound_agent_id?: string;
   unbound_task_id?: string;
   expected_pin?: ExpectedPin;
+  // Transcript positions (transcript-positions leaf): the resolved transcript
+  // whose tool_result decides this call, the admission-time stamp, the byte
+  // the denial reconcile resumes from, and the byte of the deny that retired
+  // it. transcript_unavailable marks a record whose transcript was never
+  // resolvable; it keeps the pre-position verdicts forever.
+  transcript_path?: string | null;
+  admission_position?: TranscriptPosition;
+  scan_position?: TranscriptPosition;
+  denied_position?: TranscriptPosition;
+  transcript_unavailable?: boolean;
   // Step-commit ownership: baseline captured at admission, intersection
   // roots stamped against every other uncompleted dispatch, and the
   // completion-frozen candidate list. All absent on records that bypassed
@@ -579,6 +603,11 @@ export interface SlotDispatch {
   handoff_path: string;
   tool_use_id?: string;
   claimed_at: number;
+  // The transcript this claim's collision check reads (the calling lane's at
+  // claim time, explicitly null when the admission carried none) and the
+  // byte the check resumes from, stamped at claim.
+  transcript_path?: string | null;
+  scan_position?: TranscriptPosition;
 }
 
 export interface HookStateData {

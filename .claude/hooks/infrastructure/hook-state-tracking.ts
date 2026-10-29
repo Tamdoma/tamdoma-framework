@@ -49,9 +49,21 @@ import type {
   TriageProblem,
   WorkIdentity
 } from './hook-state-core';
+
+// The outside-hooks command that reconstructs positions for records and
+// claims stamped before this leaf: every refusal that cannot decide an
+// admission because its state lacks a valid position names it.
+export const TRANSCRIPT_RECONCILE_COMMAND = 'bun .claude/hooks/scripts/reconcile-transcript-positions.ts';
 import { intersectRoots, resolveStepOutputs } from './step-baseline';
 import { readTranscriptLinesBackward } from './effort-evidence';
 import type { ParsedHandoff } from '../types';
+import {
+  positionHolds,
+  readTranscriptTail,
+  stampAdmissionPosition,
+  stampTranscriptPosition
+} from './transcript-position';
+import type { TranscriptLine, TranscriptPosition, TranscriptTail } from './transcript-position';
 
 export const DECLARED_OUTPUT_WINDOW_TTL_MS = 3_600_000;
 
@@ -95,34 +107,6 @@ function firstNonEmpty(...values: (string | null | undefined)[]): string | null 
   return null;
 }
 
-// Transcript lines read in chunks so the scan stops at its own hit instead of
-// loading a whole main transcript.
-function* transcriptLines(filePath: string): Generator<string> {
-  const fd = fs.openSync(filePath, 'r');
-  try {
-    const chunk = Buffer.alloc(65_536);
-    let carry = Buffer.alloc(0);
-    for (;;) {
-      const bytes = fs.readSync(fd, chunk, 0, chunk.length, null);
-      if (bytes === 0) break;
-      const buffered = carry.length === 0
-        ? chunk.subarray(0, bytes)
-        : Buffer.concat([carry, chunk.subarray(0, bytes)]);
-      let start = 0;
-      for (let end = buffered.indexOf(0x0a, start); end !== -1; end = buffered.indexOf(0x0a, start)) {
-        yield buffered.toString('utf8', start, end);
-        start = end + 1;
-      }
-      carry = Buffer.from(buffered.subarray(start));
-    }
-    if (carry.length > 0) {
-      yield carry.toString('utf8');
-    }
-  } finally {
-    fs.closeSync(fd);
-  }
-}
-
 function parseTranscriptLine(line: string): Record<string, unknown> | null {
   let parsed: unknown;
   try {
@@ -145,38 +129,37 @@ function hasToolResultFor(entry: Record<string, unknown>, toolUseId: string): bo
     && (block as Record<string, unknown>).tool_use_id === toolUseId);
 }
 
-// The host's denial stamps for a file's wanted ids in one streamed pass: the
-// first transcript entry for a session whose tool_result block carries a wanted
-// id decides that id — a non-empty toolDenialKind is the stamp, anything else
-// resolves null. A resolved id is never revisited, the pass stops once every
-// id resolves, and an unreadable or truncated transcript leaves unresolved
-// ids unanswered, so their records are kept.
-function denialKindsForTranscript(
-  transcriptPath: string,
+export interface DenialHit {
+  kind: string | null;
+  line: TranscriptLine;
+}
+
+// The host's denial stamps for already-buffered transcript lines: the first
+// line for a session whose tool_result block carries a wanted id decides
+// that id — a non-empty toolDenialKind is the stamp, anything else resolves
+// null. A resolved id is never revisited.
+export function denialHits(
+  lines: TranscriptLine[],
   wanted: Map<string, Set<string>>
-): Map<string, Map<string, string | null>> {
-  const resolved = new Map<string, Map<string, string | null>>();
-  try {
-    for (const line of transcriptLines(transcriptPath)) {
-      const entry = parseTranscriptLine(line);
-      if (entry === null || typeof entry.sessionId !== 'string') continue;
-      const ids = wanted.get(entry.sessionId);
-      if (ids === undefined || ids.size === 0) continue;
-      for (const id of [...ids]) {
-        if (!hasToolResultFor(entry, id)) continue;
-        const kind = entry.toolDenialKind;
-        let bySession = resolved.get(entry.sessionId);
-        if (bySession === undefined) {
-          bySession = new Map();
-          resolved.set(entry.sessionId, bySession);
-        }
-        bySession.set(id, typeof kind === 'string' && kind !== '' ? kind : null);
-        ids.delete(id);
+): Map<string, Map<string, DenialHit>> {
+  const resolved = new Map<string, Map<string, DenialHit>>();
+  for (const line of lines) {
+    const entry = parseTranscriptLine(line.text);
+    if (entry === null || typeof entry.sessionId !== 'string') continue;
+    const ids = wanted.get(entry.sessionId);
+    if (ids === undefined || ids.size === 0) continue;
+    for (const id of [...ids]) {
+      if (!hasToolResultFor(entry, id)) continue;
+      const kind = entry.toolDenialKind;
+      let bySession = resolved.get(entry.sessionId);
+      if (bySession === undefined) {
+        bySession = new Map();
+        resolved.set(entry.sessionId, bySession);
       }
-      if ([...wanted.values()].every((sessionIds) => sessionIds.size === 0)) break;
+      bySession.set(id, { kind: typeof kind === 'string' && kind !== '' ? kind : null, line });
+      ids.delete(id);
     }
-  } catch {
-    // Pairs resolved before the failure keep their answers; the rest are kept.
+    if ([...wanted.values()].every((sessionIds) => sessionIds.size === 0)) break;
   }
   return resolved;
 }
@@ -226,6 +209,13 @@ export interface DispatchIdentity {
   // receipt binds). Stored verbatim; the denial reconcile reads them.
   caller_agent_id?: string;
   caller_transcript_path?: string;
+  // Transcript positions fixed by the caller at admission: the resolved
+  // transcript this call's tool_result lands in, its admission stamp (null
+  // when unreadable), and unavailable marking the record's pre-position
+  // verdicts when no transcript could be resolved at all.
+  transcript_path?: string | null;
+  admission_position?: TranscriptPosition | null;
+  transcript_unavailable?: boolean;
   // Work identity fixed by the caller at admission; stored verbatim.
   work_identity?: WorkIdentity;
 }
@@ -272,7 +262,7 @@ export function openDeclaredOutputWindow(
     if (dispatch) {
       pruneSkillDispatches(state, now);
       const existing = state.skill_dispatches?.[normalizedHandoffPath];
-      if (existing && existing.completed_at === undefined && blueprintDispatchMode(existing)) {
+      if (existing && existing.completed_at === undefined) {
         // A dead session's unfinished record is reclaimable: the caller
         // transcript ends on the session-exit marker (cost-state), so the
         // Skill call can never return a completion for that claim.
@@ -284,7 +274,16 @@ export function openDeclaredOutputWindow(
           && existing.caller_transcript_path === endedDispatch.caller_transcript_path) {
           preserveAttemptRecord(state, normalizedHandoffPath, existing);
           delete state.skill_dispatches![normalizedHandoffPath];
-        } else {
+        } else if (recordNeedsPositionReconcile(existing, {})) {
+        // The held record's transcript is resolvable but its position cannot
+        // decide it: the retry blocks until the reconcile command
+        // reconstructs the position once, blueprint mode or not.
+        throw new Error(
+          `Dispatch admission refused: handoff ${normalizedHandoffPath} ` +
+          `has an unreconciled dispatch record whose transcript position is stale or missing ` +
+          `(skill ${existing.skill}, session ${existing.session_id}); run ${TRANSCRIPT_RECONCILE_COMMAND}`
+        );
+        } else if (blueprintDispatchMode(existing)) {
         // Refuse overlapping admission for the same blueprint handoff while
         // its record is unfinished; a completed record is replaced below.
         throw new Error(
@@ -313,6 +312,18 @@ export function openDeclaredOutputWindow(
       }
       if (dispatch.caller_transcript_path !== undefined) {
         record.caller_transcript_path = dispatch.caller_transcript_path;
+      }
+      if (dispatch.transcript_path !== undefined) {
+        record.transcript_path = dispatch.transcript_path;
+      }
+      if (dispatch.admission_position != null) {
+        record.admission_position = dispatch.admission_position;
+        // The denial reconcile resumes at the admission stamp until a tail
+        // scan advances it.
+        record.scan_position = dispatch.admission_position;
+      }
+      if (dispatch.transcript_unavailable === true) {
+        record.transcript_unavailable = true;
       }
       if (dispatch.work_identity !== undefined) {
         record.work_identity = dispatch.work_identity;
@@ -604,23 +615,48 @@ function sessionMaxClaims(): number {
   }
 }
 
-export function claimSlotDispatch(input: { session_id: string; slot: string; handoff_path: string; tool_use_id?: string; transcript_path?: string }, now: number = Date.now()): void {
+export function claimSlotDispatch(input: { session_id: string; slot: string; handoff_path: string; tool_use_id?: string; transcript_path?: string; agent_id?: string }, now: number = Date.now()): void {
   const key = input.session_id + ':' + input.slot;
+  // The claim's transcript is this call's resolved calling lane: an agent
+  // call's tool_result lands in its derived agent transcript.
+  const claimTranscript = input.transcript_path !== undefined && input.agent_id !== undefined
+    ? deriveAgentTranscriptPath(input.transcript_path, input.session_id, input.agent_id) ?? input.transcript_path
+    : input.transcript_path;
   // Collision inspection outside the strict lock: a held claim whose own
-  // call already holds a tool_result in this admission's transcript ended
-  // with that call and is reclaimable. Any tool_result resolves it —
-  // success or error — so presence in the resolved map answers, never the
-  // denial kind. A claim without tool_use_id, or a missing or unparseable
-  // transcript, resolves nothing and stays held.
+  // call already holds a tool_result in its stored transcript ended with
+  // that call and is reclaimable. Any tool_result resolves it — success or
+  // error — so presence in the resolved map answers, never the denial kind.
+  // The read is bounded by the claim's stored scan position; a claim whose
+  // position cannot decide it refuses naming the reconcile command, a claim
+  // stamped transcript_path: null keeps the pre-position occupied verdict.
   let endedToolUseId: string | null = null;
   const existing = readHookState(true).slot_dispatches?.[key];
-  if (existing?.tool_use_id !== undefined && input.transcript_path !== undefined) {
-    const resolved = denialKindsForTranscript(
-      input.transcript_path,
-      new Map([[existing.session_id, new Set([existing.tool_use_id])]])
-    );
-    if (resolved.get(existing.session_id)?.has(existing.tool_use_id)) {
-      endedToolUseId = existing.tool_use_id;
+  if (existing?.tool_use_id !== undefined) {
+    const claimPath = typeof existing.transcript_path === 'string' ? existing.transcript_path : null;
+    if (claimPath !== null) {
+      const heldPosition = existing.scan_position !== undefined
+        && existing.scan_position.path === claimPath
+        && positionHolds(existing.scan_position);
+      if (!heldPosition) {
+        throw new Error(`slot ${input.slot} collision unresolved: the held claim's transcript position is stale or missing; run ${TRANSCRIPT_RECONCILE_COMMAND}`);
+      }
+      const tail = readTranscriptTail(claimPath, existing.scan_position!.byte);
+      if (tail !== null) {
+        const hits = denialHits(tail.lines, new Map([[existing.session_id, new Set([existing.tool_use_id])]]));
+        if (hits.get(existing.session_id)?.has(existing.tool_use_id)) {
+          endedToolUseId = existing.tool_use_id;
+        }
+      }
+    } else if (input.transcript_path !== undefined) {
+      // Legacy claim with no stored transcript: read this admission's
+      // transcript whole, exactly as before positions were stored.
+      const tail = readTranscriptTail(input.transcript_path, 0);
+      if (tail !== null) {
+        const hits = denialHits(tail.lines, new Map([[existing.session_id, new Set([existing.tool_use_id])]]));
+        if (hits.get(existing.session_id)?.has(existing.tool_use_id)) {
+          endedToolUseId = existing.tool_use_id;
+        }
+      }
     }
   }
   mutateHookStateStrict((state) => {
@@ -637,18 +673,41 @@ export function claimSlotDispatch(input: { session_id: string; slot: string; han
       delete state.slot_dispatches[key];
     }
     const cap = sessionMaxClaims();
-    const live = Object.values(state.slot_dispatches).filter((d) => d.session_id === input.session_id).length;
-    if (live >= cap) {
-      throw new Error('session ' + input.session_id + ' reached the slot claim cap of ' + cap);
+    const liveClaims = Object.values(state.slot_dispatches).filter((d) => d.session_id === input.session_id);
+    if (liveClaims.length >= cap) {
+      const unpositioned = liveClaims.some((claim) =>
+        claim.tool_use_id !== undefined
+        && typeof claim.transcript_path === 'string'
+        && !(claim.scan_position !== undefined && claim.scan_position.path === claim.transcript_path && positionHolds(claim.scan_position)));
+      throw new Error(
+        'session ' + input.session_id + ' reached the slot claim cap of ' + cap
+        + (unpositioned ? `; a counted claim's transcript position is stale or missing: run ${TRANSCRIPT_RECONCILE_COMMAND}` : '')
+      );
     }
     const record: SlotDispatch = {
       session_id: input.session_id,
       slot: input.slot,
       handoff_path: input.handoff_path,
-      claimed_at: now
+      claimed_at: now,
+      // The claim records its claim-time resolved transcript: null means no
+      // lane transcript was reported, absent (claims predating this leaf)
+      // means never recorded — bootstrap touches only the recorded-with-path
+      // case.
+      transcript_path: claimTranscript ?? null
     };
     if (input.tool_use_id !== undefined) {
       record.tool_use_id = input.tool_use_id;
+    }
+    // The resume stamp sits at the end of this call's tool_use line, so a
+    // result already appended (canned transcripts) or still to land is
+    // always inside the window; without an id only EOF is honest.
+    const stamp = claimTranscript !== undefined
+      ? (input.tool_use_id !== undefined
+          ? stampAdmissionPosition(claimTranscript, input.tool_use_id)
+          : stampTranscriptPosition(claimTranscript))
+      : null;
+    if (stamp !== null) {
+      record.scan_position = stamp;
     }
     state.slot_dispatches[key] = record;
   });
@@ -933,7 +992,7 @@ export interface DeniedDispatchReport {
 // The transcript that holds this attempt's tool_result: its own caller field,
 // else the admission call's transcript for records written before the field
 // existed. A nested caller resolves through its own agent transcript.
-function callingTranscriptPath(record: SkillDispatch, input: DeniedDispatchInput): string | null {
+export function callingTranscriptPath(record: SkillDispatch, input: DeniedDispatchInput): string | null {
   const transcript = firstNonEmpty(record.caller_transcript_path, input.transcriptPath);
   if (transcript === null) {
     return null;
@@ -942,6 +1001,102 @@ function callingTranscriptPath(record: SkillDispatch, input: DeniedDispatchInput
     ? firstNonEmpty(record.caller_agent_id, input.agentId)
     : record.caller_agent_id ?? null;
   return agentId === null ? transcript : deriveAgentTranscriptPath(transcript, record.session_id, agentId);
+}
+
+// The resolved transcript for a record under collect/apply: the stamp
+// recorded at admission when present, else the legacy derivation.
+export function recordTranscriptPath(record: SkillDispatch, input: DeniedDispatchInput): string | null {
+  return typeof record.transcript_path === 'string' && record.transcript_path !== ''
+    ? record.transcript_path
+    : callingTranscriptPath(record, input);
+}
+
+// A record or claim whose transcript is resolvable but whose position cannot
+// decide it: reconcile skips it, and the admissions it gates refuse naming
+// the reconcile command. Records stamped transcript_unavailable and
+// transcript_path: null keep the pre-position verdicts forever.
+export function recordNeedsPositionReconcile(record: SkillDispatch, input: DeniedDispatchInput): boolean {
+  if (record.transcript_unavailable === true) return false;
+  const resolved = recordTranscriptPath(record, input);
+  if (resolved === null) return false;
+  return !(record.scan_position !== undefined
+    && record.scan_position.path === resolved
+    && positionHolds(record.scan_position));
+}
+
+// The pure transcript IO of a denied-dispatch reconcile, run outside the
+// state lock. Each scannable record contributes its stored scan position to
+// its transcript's read start; the scan consumes the appended tail only.
+export interface DeniedCollect {
+  input: DeniedDispatchInput;
+  tails: Map<string, TranscriptTail>;
+  hits: Map<string, Map<string, DenialHit>>;
+}
+
+export function collectDeniedDispatches(input: DeniedDispatchInput = {}): DeniedCollect {
+  const collected: DeniedCollect = { input, tails: new Map(), hits: new Map() };
+  const dispatches = readHookState(true).skill_dispatches;
+  if (dispatches === undefined) {
+    return collected;
+  }
+  const sessionId = input.sessionId === undefined ? null : input.sessionId;
+  // Wanted ids per resolved transcript and each record's read start. A
+  // record without a valid position is never read here — it blocks only the
+  // admissions its unreconciled state gates, until the reconcile command
+  // reconstructs it once.
+  const wanted = new Map<string, Map<string, Set<string>>>();
+  const starts = new Map<string, number>();
+  const seenPairs = new Set<string>();
+  for (const record of Object.values(dispatches)) {
+    if (record.tool_use_id === undefined) continue;
+    if (sessionId !== null && record.session_id !== sessionId) continue;
+    const transcript = recordTranscriptPath(record, input);
+    if (transcript === null) continue;
+    // A valid stored position bounds the read even for an
+    // unavailable-marked record; the mark only licenses the first
+    // whole-file read, exactly the verdict those records kept before
+    // positions existed.
+    let fromByte: number;
+    if (record.scan_position !== undefined
+      && record.scan_position.path === transcript
+      && positionHolds(record.scan_position)) {
+      fromByte = record.scan_position.byte;
+    } else if (record.transcript_unavailable === true) {
+      fromByte = 0;
+    } else {
+      continue;
+    }
+    starts.set(transcript, Math.min(starts.get(transcript) ?? Number.MAX_SAFE_INTEGER, fromByte));
+    const pair = record.session_id + '\u0000' + record.tool_use_id;
+    if (seenPairs.has(pair)) continue;
+    seenPairs.add(pair);
+    let bySession = wanted.get(transcript);
+    if (bySession === undefined) {
+      bySession = new Map();
+      wanted.set(transcript, bySession);
+    }
+    let ids = bySession.get(record.session_id);
+    if (ids === undefined) {
+      ids = new Set();
+      bySession.set(record.session_id, ids);
+    }
+    ids.add(record.tool_use_id);
+  }
+  for (const [transcript, fromByte] of starts) {
+    const tail = readTranscriptTail(transcript, fromByte);
+    if (tail === null) continue;
+    collected.tails.set(transcript, tail);
+    const fileWanted = wanted.get(transcript)!;
+    for (const [sid, byId] of denialHits(tail.lines, fileWanted)) {
+      let bySession = collected.hits.get(sid);
+      if (bySession === undefined) {
+        bySession = new Map();
+        collected.hits.set(sid, bySession);
+      }
+      for (const [id, hit] of byId) bySession.set(id, hit);
+    }
+  }
+  return collected;
 }
 
 // A stamped record that also holds a receipt, a claim or a completion ran:
@@ -969,72 +1124,55 @@ function releaseAttemptSlotClaim(state: HookStateData, record: SkillDispatch): v
 }
 
 /**
- * Retire the session's host-denied dispatches in one state mutation: a denied
- * attempt becomes `not_started` evidence and releases its window and claim,
- * so the next admission of the same handoff is not refused. Runs inside a
- * caller's mutation (phase close); returns the report for its refusals.
+ * Retire the session's host-denied dispatches in one state mutation from an
+ * already-collected tail scan: a denied attempt becomes `not_started`
+ * evidence and releases its window and claim, so the next admission of the
+ * same handoff is not refused. A resolved id advances its record's
+ * denied_position and scan_position to the deciding line; an unresolved
+ * record advances to the last complete line its tail scan consumed — never
+ * past an incomplete trailing line. Runs inside a caller's mutation (phase
+ * close); returns the report for its refusals.
  */
 export function reconcileDeniedDispatchesInState(
   state: HookStateData,
-  input: DeniedDispatchInput = {}
+  collected: DeniedCollect
 ): DeniedDispatchReport {
   const conflicts: { key: string; kind: string }[] = [];
   const dispatches = state.skill_dispatches;
   if (dispatches === undefined) {
     return { retired: 0, conflicts };
   }
-  const sessionId = input.sessionId === undefined ? null : input.sessionId;
-  // Candidates keep record order; each file's wanted pairs resolve in one
-  // streamed pass instead of one pass per record.
-  const candidates: { key: string; record: SkillDispatch; transcript: string }[] = [];
-  const byTranscript = new Map<string, Map<string, Set<string>>>();
-  const seenPairs = new Set<string>();
+  const sessionId = collected.input.sessionId === undefined ? null : collected.input.sessionId;
+  let retired = 0;
   for (const [key, record] of Object.entries(dispatches)) {
     if (record.tool_use_id === undefined) continue;
     if (sessionId !== null && record.session_id !== sessionId) continue;
-    const transcript = callingTranscriptPath(record, input);
+    const transcript = recordTranscriptPath(record, collected.input);
     if (transcript === null) continue;
-    candidates.push({ key, record, transcript });
-    const pair = record.session_id + '\u0000' + record.tool_use_id;
-    if (seenPairs.has(pair)) continue;
-    seenPairs.add(pair);
-    let bySession = byTranscript.get(transcript);
-    if (bySession === undefined) {
-      bySession = new Map();
-      byTranscript.set(transcript, bySession);
+    const tail = collected.tails.get(transcript);
+    if (tail === undefined) continue;
+    // The stored position stays bound to the same file the tail was read
+    // from; a replaced transcript is never resolved by a stale offset.
+    const position = { dev: tail.dev, ino: tail.ino, path: transcript, byte: 0 };
+    const floor = record.scan_position?.byte ?? 0;
+    const hit = collected.hits.get(record.session_id)?.get(record.tool_use_id) ?? null;
+    if (hit !== null) {
+      record.denied_position = { ...position, byte: hit.line.byte };
+      record.scan_position = { ...position, byte: Math.max(floor, hit.line.endByte) };
+    } else {
+      record.scan_position = { ...position, byte: Math.max(floor, tail.nextByte) };
     }
-    let ids = bySession.get(record.session_id);
-    if (ids === undefined) {
-      ids = new Set();
-      bySession.set(record.session_id, ids);
-    }
-    ids.add(record.tool_use_id);
-  }
-  const kinds = new Map<string, Map<string, string | null>>();
-  for (const [transcript, wanted] of byTranscript) {
-    for (const [sid, byId] of denialKindsForTranscript(transcript, wanted)) {
-      let session = kinds.get(sid);
-      if (session === undefined) {
-        session = new Map();
-        kinds.set(sid, session);
-      }
-      for (const [id, kind] of byId) session.set(id, kind);
-    }
-  }
-  let retired = 0;
-  for (const { key, record } of candidates) {
-    const kind = kinds.get(record.session_id)?.get(record.tool_use_id!) ?? null;
-    if (kind === null || !isDenialKind(kind)) continue;
+    if (hit === null || !isDenialKind(hit.kind ?? '')) continue;
     if (denialConflict(record)) {
-      conflicts.push({ key, kind });
+      conflicts.push({ key, kind: hit.kind! });
       emit('WARN', 'denied-dispatch-conflict', 'Denied dispatch kept: the record also holds a receipt, claim or completion', {
         handoff: key,
         skill: record.skill,
-        kind
+        kind: hit.kind
       });
       continue;
     }
-    preserveAttemptRecord(state, key, record, { not_started: 'denied', denial_kind: kind });
+    preserveAttemptRecord(state, key, record, { not_started: 'denied', denial_kind: hit.kind! });
     releaseAttemptSlotClaim(state, record);
     delete dispatches[key];
     if (state.active_declared_output_windows) {
@@ -1052,8 +1190,9 @@ export function reconcileDeniedDispatchesInState(
 }
 
 /**
- * Admission-time reconcile: one strict mutation over the session's records.
- * A null session reconciles nothing.
+ * Admission-time reconcile: the bounded transcript collection runs outside
+ * the strict lock, then one mutation applies it. A null session reconciles
+ * nothing.
  */
 export function reconcileDeniedDispatches(
   sessionId: string | null,
@@ -1062,11 +1201,12 @@ export function reconcileDeniedDispatches(
   if (sessionId === null) {
     return { retired: 0, conflicts: [] };
   }
-  return mutateHookStateStrict((state) => reconcileDeniedDispatchesInState(state, {
+  const collected = collectDeniedDispatches({
     sessionId,
     transcriptPath: input.transcriptPath,
     agentId: input.agentId
-  }));
+  });
+  return mutateHookStateStrict((state) => reconcileDeniedDispatchesInState(state, collected));
 }
 
 export function resolveDispatchByTaskId(taskId: string, sessionId?: string | null): SkillDispatch | null {

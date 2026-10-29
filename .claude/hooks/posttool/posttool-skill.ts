@@ -255,6 +255,10 @@ async function main(): Promise<void> {
         skill: dispatch?.skill || skillName,
         start_tool_use_id: toolUseId,
         transcript_path: transcriptPath,
+        // The record's admission stamp, never its advancing scan watermark:
+        // the interval locate must reopen at the call, not where the denial
+        // reconcile last consumed.
+        start_position: dispatch?.admission_position ?? null,
         expected,
         ctx: {
           skillName,

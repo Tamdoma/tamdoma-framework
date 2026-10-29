@@ -134,7 +134,7 @@ function reconcileOneInline(
   held: HeldLease | null,
   completeDispatch: typeof import('../posttool/skill-completion').completeDispatch
 ): string | null {
-  if (findInlineInterval(entry.transcript_path, entry.start_tool_use_id).end === null) return null;
+  if (findInlineInterval(entry.transcript_path, entry.start_tool_use_id, entry.start_position).end === null) return null;
 
   const taken = takePendingInlineCompletion(dispatchId);
   if (taken === null) return null;
@@ -144,7 +144,8 @@ function reconcileOneInline(
     transcriptPath: taken.transcript_path,
     startToolUseId: taken.start_tool_use_id,
     endToolUseId: closingToolUseId,
-    operatorPromptUuid: null
+    operatorPromptUuid: null,
+    startPosition: taken.start_position
   };
   const dispatch = resolveDispatchByWindowKey(normalizeRepoRelative(taken.ctx.argsPath));
   if (dispatch === null || dispatch.claimed_at !== undefined) {
@@ -445,7 +446,8 @@ async function runAdmission(input: AdmissionInput, held: HeldLease | null): Prom
         slot: skillName,
         handoff_path: invocation.handoffPath,
         tool_use_id: toolUseId,
-        transcript_path: transcriptPath ?? undefined
+        transcript_path: transcriptPath ?? undefined,
+        agent_id: agentId ?? undefined
       });
       claimedSlot = true;
     }
