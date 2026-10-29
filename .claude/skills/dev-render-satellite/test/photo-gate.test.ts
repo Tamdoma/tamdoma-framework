@@ -1366,11 +1366,32 @@ describe("package-era gates", () => {
 		rmSync(join(siteRoot(id), "07-build", "build-record.json"), { force: true });
 	};
 
-	/** Set current_state 'archived' on every ledger row not in keep. */
+	/**
+	 * Set current_state 'archived' on every ledger row not in keep. Configured
+	 * sites with no ledger row are live by contract (audit-core heldSiteIds),
+	 * so a row-less site gets an archived row cloned from an existing row's
+	 * schema shape.
+	 */
 	const archivePeers = (keep: string[]): void => {
 		const ledger = readJson<{ sites: Array<Record<string, unknown>> }>(ledgerPath());
+		const config = readJson<{ sites: Array<{ site_id: string; site_type: string }> }>(
+			join(ctx.controlRoot, "satellite-network-config.json"),
+		);
+		const template = ledger.sites[0];
 		for (const row of ledger.sites) {
 			if (!keep.includes(String(row.site_id))) row.current_state = "archived";
+		}
+		for (const site of config.sites) {
+			if (keep.includes(site.site_id)) continue;
+			if (ledger.sites.some((row) => row.site_id === site.site_id)) continue;
+			if (template === undefined) throw new Error("no ledger row template");
+			const row = JSON.parse(JSON.stringify(template)) as Record<string, unknown>;
+			row.site_id = site.site_id;
+			row.site_type = site.site_type;
+			row.artifact_root = `${String(template.artifact_root).replace(/site-[0-9]+$/, "")}${site.site_id}`;
+			row.current_state = "archived";
+			delete row.halt_reason;
+			ledger.sites.push(row);
 		}
 		writeJson(ledgerPath(), ledger);
 	};
