@@ -623,7 +623,17 @@ test('F2: apply changes only unchanged dispatches selected during collection', (
   const replacement: ReturnType<typeof posAt> = posAt(transcript, fs.statSync(transcript).size);
   seedRecord('positioned', { tool_use_id: 'replacement', caller_transcript_path: transcript, scan_position: replacement });
   applyCollected(collected);
-  expect({ legacy: legacyAfter, replacement: scanPositionOf('positioned') }).toEqual({ legacy: undefined, replacement });
+  const replacementAfter: ReturnType<typeof scanPositionOf> = scanPositionOf('positioned');
+  resetState();
+  const shrunk: string = transcriptFor('snapshot-shrinks-after-read', [assistantToolUse('live')]);
+  const beforeResult: number = fs.statSync(shrunk).size;
+  seedRecord('shrinks', { tool_use_id: 'live', caller_transcript_path: shrunk, scan_position: posAt(shrunk, beforeResult) });
+  fs.appendFileSync(shrunk, resultLine('live', 'permission-rule') + '\n');
+  const stale: ReturnType<typeof collectDeniedDispatches> = collectDeniedDispatches({ sessionId: SESSION });
+  fs.truncateSync(shrunk, beforeResult);
+  applyCollected(stale);
+  expect({ legacy: legacyAfter, replacement: replacementAfter, keptAfterShrink: readHookState(true).skill_dispatches?.shrinks !== undefined })
+    .toEqual({ legacy: undefined, replacement, keptAfterShrink: true });
 });
 
 
