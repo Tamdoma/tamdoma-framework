@@ -7,8 +7,7 @@
  * One explicit, outside-hooks pass over every dispatch record and slot claim
  * whose transcript is resolvable but whose stored position cannot decide it:
  *
- * - Records (skill_dispatches): reads the calling transcript once, stamps
- *   admission_position at the first line naming the call's tool_use_id, then
+ * - Records (skill_dispatches): reads the calling transcript once and
  *   applies the denial verdict — a host-denied attempt retires to
  *   not_started evidence with its denied_position, an undecided call keeps
  *   its record with scan_position at the read's end.
@@ -40,14 +39,6 @@ import type { TranscriptPosition, TranscriptTail } from '../infrastructure/trans
 
 function positionFor(tail: TranscriptTail, transcript: string, byte: number): TranscriptPosition {
   return { path: transcript, byte, dev: tail.dev, ino: tail.ino };
-}
-
-// The record's admission stamp: the end of the first transcript line naming
-// the call's id — its tool_use entry — so the inline interval locate resumes
-// at the call. Falls back to the file's own start.
-function admissionPositionFor(tail: TranscriptTail, transcript: string, toolUseId: string): TranscriptPosition {
-  const call = tail.lines.find((line) => line.text.includes(toolUseId));
-  return positionFor(tail, transcript, call?.endByte ?? 0);
 }
 
 function main(): void {
@@ -151,9 +142,6 @@ function main(): void {
       if (record === undefined || !dispatchMatchesSnapshot(record, dispatches[key])) continue;
       const tail = tails.get(transcript);
       if (tail === undefined) continue; // unreadable: nothing to bind
-      if (record.admission_position === undefined) {
-        record.admission_position = admissionPositionFor(tail, transcript, record.tool_use_id!);
-      }
       record.scan_position = positionFor(tail, transcript, tail.nextByte);
       collected.records.set(key, { record: structuredClone(record), position: positionFor(tail, transcript, 0) });
       written += 1;
