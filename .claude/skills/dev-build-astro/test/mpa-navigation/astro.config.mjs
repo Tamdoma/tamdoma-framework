@@ -6,6 +6,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const buildOrigin = require('./build-origin.cjs');
 const finalizeSitemapOutput = require('./sitemap-finalizer.cjs');
+const writePageMap = require('./page-map-writer.cjs');
 const resolveSiteUrl = require('./site-url.cjs');
 
 export default defineConfig({
@@ -19,6 +20,14 @@ export default defineConfig({
       hooks: {
         'astro:build:done': ({ dir }) => {
           finalizeSitemapOutput(fileURLToPath(dir));
+        },
+      },
+    },
+    {
+      name: 'page-map',
+      hooks: {
+        'astro:build:done': () => {
+          writePageMap(fileURLToPath(new URL('.', import.meta.url)));
         },
       },
     },
