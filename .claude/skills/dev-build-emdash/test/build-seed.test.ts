@@ -116,6 +116,17 @@ async function negativeRun(code: string): Promise<RunResult> {
 
 test("happy path builds setup and fill seeds", async () => {
   const projectDir = await setupProject();
+  // Footer action entries ({label, href: null, action}) ride site-chrome.json
+  // through shared-data-prepass; the seed emits no menu item for them.
+  const chromePath = path.join(projectDir, "src", "data", "shared", "site-chrome.json");
+  const chrome = JSON.parse(readFileSync(chromePath, "utf8")) as {
+    footer: { columns: Array<{ heading: string; links: Array<Record<string, unknown>> }> };
+  };
+  chrome.footer.columns.push({
+    heading: "Legal",
+    links: [{ label: "Cookie settings", href: null, action: "consent-open" }],
+  });
+  await Bun.write(chromePath, JSON.stringify(chrome, null, 2));
   const { exitCode, out } = run(BUILD_SEED, seedArgs(projectDir, path.join(projectDir, "inputs", "approved-redirect-map.json"), null));
   expect(out).not.toContain("FAILED");
   expect(exitCode).toBe(0);
@@ -158,6 +169,8 @@ test("happy path builds setup and fill seeds", async () => {
   expect(fill.content.site[0].id).toBe("site:main");
   expect(fill.content.site[0].data.site_name).toBe("Fixture Site");
   expect(fill.menus.map((m: { name: string }) => m.name)).toEqual(["primary", "footer"]);
+  const footerMenu = fill.menus.find((m: { name: string }) => m.name === "footer");
+  expect(footerMenu.items).not.toContainEqual(expect.objectContaining({ label: "Cookie settings" }));
   // Dropdown groups seed as nested items (group header -> its links) and
   // cta/mega-menu intent rides cssClasses; menuToNavigation rebuilds the
   // navigation-spec-v1 shape the typed header renders from this menu.
