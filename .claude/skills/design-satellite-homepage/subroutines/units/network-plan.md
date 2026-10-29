@@ -35,6 +35,7 @@ Rules:
 2. `kinds` carries one idea per page kind that site's sitemap uses — read each site's `<network_root>/<site_id>/03-ia/sitemap.json` (`network_root` arrives on the handoff inputs and the spec).
 3. Every direction and every kind idea names only industry-derived design ideas: visual language, typography, mood, composition. Neither may name the client's `name`, `brand`, `business_name_override`, or `domain`, nor a site's real business name or domain.
 4. No two sites share a direction, and no two sites share the same idea for the same page kind — each site gets a distinct direction and distinct ideas so the rendered pages diverge.
+5. Every direction names its site's desktop nav treatment — an inline bar of links, a side rail, or the collapsed menu toggle — and the treatments vary across the network.
 
 ## Repair mode
 

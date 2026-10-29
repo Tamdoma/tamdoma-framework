@@ -39,7 +39,7 @@ SITE_PACKAGE_FILE_MISSING: every declared file exists under the package dir.
 SITE_PACKAGE_THEME_MODE: palette carries exactly the scheme set theme_mode declares (light|dark, or both when theme_mode is both).
 SITE_PACKAGE_PALETTE_KEY: palette groups stay inside surface|text|border|brand|surface_foreground and keys stay inside the renderer token key sets.
 SITE_PACKAGE_PALETTE_VALUE: every token key carries a #rrggbb hex value; surface_foreground.<surface>.<role> is a <group>.<key> token reference inside the token key sets.
-SITE_PACKAGE_BINDING: templates and chrome carry only bindings inside their kind's set — {{name}} text positions, {{{name}}} renderer-owned HTML; unknown ids and stray braces are violations. The sets: home, service, service_city, blog_post, about, contact, thank_you (the generic fallback for any unlisted kind): {{page.title}}, {{site.name}} text, {{{body}}}, {{{logo}}} HTML; comparison, provider_review, topn_list, topic_hub, topic_cluster, geo_cluster: {{page.title}}, {{site.name}} text, {{{body}}}, {{{items}}}, {{{logo}}} HTML; chrome.html: {{site.name}}, {{page.title}} text, {{{body}}}, {{{logo}}}, {{{nav}}}, {{{client_link}}} HTML.
+SITE_PACKAGE_BINDING: templates and chrome carry only bindings inside their kind's set — {{name}} text positions, {{{name}}} renderer-owned HTML; unknown ids and stray braces are violations. The sets: home, service, service_city, blog_post, about, contact, thank_you (the generic fallback for any unlisted kind): {{page.title}}, {{site.name}} text, {{{body}}}, {{{logo}}} HTML; comparison, provider_review, topn_list, topic_hub, topic_cluster, geo_cluster: {{page.title}}, {{site.name}} text, {{{body}}}, {{{items}}}, {{{logo}}} HTML; chrome.html: {{site.name}}, {{page.title}} text, {{{body}}}, {{{logo}}}, {{{nav}}}, {{{nav_links}}}, {{{client_link}}} HTML.
 SITE_PACKAGE_TEMPLATE: every sitemap page kind declares a template.
 SITE_PACKAGE_SCRIPT: no template, chrome or SVG carries <script>.
 SITE_PACKAGE_HANDLER: no element carries an on* attribute.
@@ -51,6 +51,7 @@ SITE_PACKAGE_FONT_NAME: every font file is named <family>-<subset>-<weight>-<sty
 SITE_PACKAGE_FONT_SHA: every font file's sha256 matches the manifest.
 SITE_PACKAGE_CONTRAST: every declared semantic contrast pair of each scheme meets its ratio.
 SITE_PACKAGE_MAIN: every template carries a <main> element for the skip-link target.
+SITE_PACKAGE_HEADER: chrome's {{{nav}}} menu sits under a <header> element or an element carrying site-header or site-topbar, so the header measure can identify the chrome.
 SITE_PACKAGE_H1: chrome and templates carry no literal <h1>; each template emits exactly one h1 source through {{page.title}}.
 SITE_PACKAGE_CARRIER: rendered pages place every text element under exactly one bg-surface-<role> class and one text-role-<role> class (the semantic-carrier contract the audited contrast check enforces).
 SITE_PACKAGE_RENDER: the real page emitter accepts the package — chrome parses, every binding expands, logo.svg viewBox carries unitless width and height.
@@ -61,6 +62,8 @@ SITE_PACKAGE_REACHABILITY: reachability is judged on rendered links by this save
 ## Reading inputs
 
 Read the sitemap at `sitemap_path` for page kinds and slugs, the chrome at `chrome_path`, every page body under `bodies_dir` whose sitemap kind this package covers (bodies bind as `{{{body}}}` and the template styles them — the session designs the container, not the copy), the display sidecar at `home_display_path`, and the photos JSON at `photos_path`.
+
+The direction's named desktop nav treatment picks the chrome's desktop nav form: an inline bar of links, a side rail, or the collapsed menu toggle. An always-visible bar or rail adds one `{{{nav_links}}}` beside `{{{nav}}}`; the toggle alone carries `{{{nav}}}` only. Visible links are preferred when they fit at desktop width. Keep `{{{nav}}}` and the brand inside the header. `display: none` switches between the forms — never show `nav.site-nav` and the toggle at once.
 
 The `contact_profile` object carries the site's drawn contact pair resolved to `field_profile`, `layout` and `fields`; each field carries `id`, `label`, `type` and `required`. The contact template renders one control per field in order — `name` set to `id`, `type` rendered as the control's `type` attribute, `<textarea>` for `type: "textarea"`, `required` present as an attribute only when `field.required` is true, the `label` text beside the control — and no other named field.
 
@@ -107,7 +110,7 @@ It prints the manifest `fonts[]` entry as JSON; paste it verbatim, then set `fir
 ## Constraints
 
 - No `<script>` anywhere — menu behavior is renderer-owned.
-- Renderer-owned hooks the package may style: `details.site-menu` and its `summary` (the `{{{nav}}}` toggle), inside it the empty `.menu-icon` span and the `.menu-label` span carrying the site's `menu_label`. The renderer supplies no icon and no label styling. `section[data-section][style]` is the photo section wrapper the renderer injects around `.bg-surface-card`; it carries a zero-specificity `:where()` default (cover sizing, centered position, `clamp` padding) that any package rule replaces, so no `!important` is needed.
+- Renderer-owned hooks the package may style: `details.site-menu` and its `summary` (the `{{{nav}}}` toggle), inside it the empty `.menu-icon` span and the `.menu-label` span carrying the site's `menu_label`. `nav.site-nav` is the `{{{nav_links}}}` desktop list, and `.site-header`/`.site-topbar` are the header hooks the measure locates. The renderer supplies no icon and no label styling. `section[data-section][style]` is the photo section wrapper the renderer injects around `.bg-surface-card`; it carries a zero-specificity `:where()` default (cover sizing, centered position, `clamp` padding) that any package rule replaces, so no `!important` is needed.
 - Hub/children sections bind verified facts only — absent facts stay absent.
 - No headings that print template part names.
 
