@@ -653,3 +653,24 @@ test('F4: expired unpositioned claims do not block their replacement', () => {
   claimSlotDispatch({ session_id: SESSION, slot: 'meta-batch-slot-1', handoff_path: '/.spec/next.json', tool_use_id: 'next', transcript_path: transcript });
   expect(readHookState(true).slot_dispatches?.[SESSION + ':meta-batch-slot-1']?.tool_use_id).toBe('next');
 });
+
+
+test('F5: bootstrap replaces a scan offset invalidated by transcript shrink', () => {
+  const transcript: string = transcriptFor('bootstrap-shrink', Array.from({ length: 100 }, () => assistantToolUse('live')));
+  seedRecord('shrink', { tool_use_id: 'live', caller_transcript_path: transcript, scan_position: posAt(transcript, fs.statSync(transcript).size) });
+  fs.writeFileSync(transcript, assistantToolUse('live') + '\n');
+  const result: ReturnType<typeof spawnSync> = spawnSync('bun', [path.join(SOURCE_ROOT, '.claude/hooks/scripts/reconcile-transcript-positions.ts')], {
+    cwd: TEMP_ROOT, env: { ...process.env, TAMDOMA_TEST_MODE: 'true' }, encoding: 'utf8'
+  });
+  expect(result.status).toBe(0);
+  expect(scanPositionOf('shrink')?.byte).toBe(fs.statSync(transcript).size);
+  const counter: ReturnType<typeof countTranscriptReads> = countTranscriptReads();
+  let bytes: number = 0;
+  try {
+    applyCollected(collectDeniedDispatches({ sessionId: SESSION }));
+    bytes = counter.bytesFor(transcript);
+  } finally {
+    counter.restore();
+  }
+  expect(bytes).toBe(0);
+});
