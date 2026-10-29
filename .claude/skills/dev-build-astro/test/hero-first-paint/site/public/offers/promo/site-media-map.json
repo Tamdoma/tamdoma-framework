@@ -12,7 +12,8 @@
       "height": 900,
       "candidates": [
         { "url": "/offers/promo/media/photos/hero-640w.webp", "width": 640 },
-        { "url": "/offers/promo/media/photos/hero-1024w.webp", "width": 1024 }
+        { "url": "/offers/promo/media/photos/hero-1024w.webp", "width": 1024 },
+        { "url": "/offers/promo/media/photos/hero.webp", "width": 1600 }
       ]
     }
   },

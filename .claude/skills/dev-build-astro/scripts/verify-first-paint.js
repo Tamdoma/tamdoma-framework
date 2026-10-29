@@ -353,7 +353,10 @@ async function main() {
       const photo = mediaPhotos.find((entry) => entry.url === img.srcPath);
       if (photo === undefined) continue;
       const offered = new Set(img.urls);
-      if (photo.candidates.some((candidate) => offered.has(candidate.url))) continue;
+      // The candidate list ends with the published file itself (its url is
+      // this photo's own url, already shown by the img) — the refusal is
+      // satisfied only by a strictly smaller candidate url.
+      if (photo.candidates.some((candidate) => candidate.url !== photo.url && offered.has(candidate.url))) continue;
       const key = route + '|' + img.selector + '|' + img.src;
       if (reportedMissing.has(key)) continue;
       reportedMissing.add(key);

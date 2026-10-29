@@ -2,8 +2,9 @@
 import OptimizedImage from '../../../../../kit/pattern-optimized-image-template.astro';
 import hero from '../assets/hero.jpg';
 
-// Site-media-map /media form: the publisher-derived candidate list the
-// wiring phase copies onto each SectionImage (photo-width-candidates).
+// Site-media-map /media form: the publisher's responsive list the wiring
+// phase copies onto each SectionImage — derived renditions then the
+// published file itself, largest last (photo-width-candidates).
 const mediaPhoto = {
   src: '/media/photos/hero.webp',
   width: 1600,
@@ -11,6 +12,7 @@ const mediaPhoto = {
   candidates: [
     { url: '/media/photos/hero-640w.webp', width: 640 },
     { url: '/media/photos/hero-1024w.webp', width: 1024 },
+    { url: '/media/photos/hero.webp', width: 1600 },
   ],
 };
 

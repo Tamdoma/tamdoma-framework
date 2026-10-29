@@ -1260,8 +1260,10 @@ test('publish rejects an ownership record that escapes its media root before cop
 
 // --- photo-width-candidates ---
 
-// Photo entries gain the largest file's dimensions and the width-suffixed
-// candidate list (url + width, largest last). Typed against the planned
+// Photo entries gain the largest file's dimensions and the responsive
+// candidate list: the width-suffixed renditions (url + width) then the
+// published file itself at its width, largest last; a photo with no
+// smaller rendition carries no candidates. Typed against the planned
 // shape until the publisher ships it.
 type PhotoEntry = SiteMediaMap['entries'][string] & {
   width?: number;
@@ -1289,6 +1291,7 @@ test('a pool photo wider than 1024 publishes 640w and 1024w candidates beside th
     expect(entry.candidates).toEqual([
       { url: '/media/photos/hero-aaaa1111-640w.webp', width: 640 },
       { url: '/media/photos/hero-aaaa1111-1024w.webp', width: 1024 },
+      { url: '/media/photos/hero-aaaa1111.webp', width: 1600 },
     ]);
     // candidate identities are never entries keys
     for (const key of Object.keys(map.entries)) expect(key.includes('#')).toBe(false);
@@ -1336,6 +1339,7 @@ test('candidate derivation is strictly below the photo width: 1024 gets 640 only
     const map = await computeMediaMap(input);
     expect((map.entries[SOURCE_PHOTOS + '/at1024.jpg'] as PhotoEntry).candidates).toEqual([
       { url: '/media/photos/at1024-aa11-640w.webp', width: 640 },
+      { url: '/media/photos/at1024-aa11.webp', width: 1024 },
     ]);
     expect((map.entries[SOURCE_PHOTOS + '/at640.jpg'] as PhotoEntry).candidates).toBeUndefined();
     expect((map.entries[SOURCE_PHOTOS + '/small.jpg'] as PhotoEntry).candidates).toBeUndefined();
@@ -1380,6 +1384,7 @@ test('a reviewed-bundle photo and an offer-scoped photo get candidates under the
     expect(entry.candidates).toEqual([
       { url: '/media/photos/home/hero-640w.webp', width: 640 },
       { url: '/media/photos/home/hero-1024w.webp', width: 1024 },
+      { url: '/media/photos/home/hero.webp', width: 1400 },
     ]);
     // non-photo lanes never gain candidates
     expect((map.entries['assets/logo.svg'] as PhotoEntry).candidates).toBeUndefined();
@@ -1395,6 +1400,7 @@ test('a reviewed-bundle photo and an offer-scoped photo get candidates under the
     expect((offerMap.entries['assets/photos/home/hero.webp'] as PhotoEntry).candidates).toEqual([
       { url: '/offers/promo/media/photos/home/hero-640w.webp', width: 640 },
       { url: '/offers/promo/media/photos/home/hero-1024w.webp', width: 1024 },
+      { url: '/offers/promo/media/photos/home/hero.webp', width: 1400 },
     ]);
     writeJson(proj, 'public/offers/promo/site-media-map.json', offerMap);
     await publishMedia(offerInput);
@@ -1418,7 +1424,7 @@ test('a tampered pool output fails SITE_MEDIA_DERIVATIVE_MISSING before any cand
     const proj = makeProject(root);
     const input = { projectPath: proj, specRoot: spec, compositionsDir: comps };
     const map = await computeMediaMap(input);
-    expect((map.entries[SOURCE_PHOTOS + '/hero.jpg'] as PhotoEntry).candidates?.length).toBe(2);
+    expect((map.entries[SOURCE_PHOTOS + '/hero.jpg'] as PhotoEntry).candidates?.length).toBe(3);
     writeJson(proj, 'public/site-media-map.json', map);
     await publishMedia(input);
     fs.writeFileSync(path.join(spec, MANAGED_PHOTOS, 'hero-aaaa1111.webp'), 'tampered');

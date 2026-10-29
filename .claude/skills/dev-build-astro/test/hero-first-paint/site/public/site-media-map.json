@@ -12,7 +12,8 @@
       "height": 900,
       "candidates": [
         { "url": "/media/photos/hero-640w.webp", "width": 640 },
-        { "url": "/media/photos/hero-1024w.webp", "width": 1024 }
+        { "url": "/media/photos/hero-1024w.webp", "width": 1024 },
+        { "url": "/media/photos/hero.webp", "width": 1600 }
       ]
     }
   },

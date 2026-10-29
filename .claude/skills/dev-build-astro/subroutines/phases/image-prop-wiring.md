@@ -129,7 +129,8 @@ Build each image as:
   "height": 900,
   "candidates": [
     { "url": "/media/photos/pages/home/hero-640w.webp", "width": 640 },
-    { "url": "/media/photos/pages/home/hero-1024w.webp", "width": 1024 }
+    { "url": "/media/photos/pages/home/hero-1024w.webp", "width": 1024 },
+    { "url": "/media/photos/pages/home/hero.webp", "width": 1600 }
   ]
 }
 ```

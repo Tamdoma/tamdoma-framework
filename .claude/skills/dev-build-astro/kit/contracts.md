@@ -311,8 +311,9 @@ type SectionImage = {
   width?: number;
   /** Rendered height in px, copied verbatim from the map entry. */
   height?: number;
-  /** Publisher width candidates ({url, width}[]), copied verbatim from the
-   *  map entry; the OptimizedImage /media form emits them as srcset. */
+  /** Publisher responsive list ({url, width}[]): derived renditions then
+   *  the published file itself, largest last; copied verbatim from the
+   *  map entry. The OptimizedImage /media form emits them as srcset. */
   candidates?: { url: string; width: number }[];
   treatment?: {
     objectFit?: string;

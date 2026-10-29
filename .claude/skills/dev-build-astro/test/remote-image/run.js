@@ -277,7 +277,7 @@ if (media) {
   check('Media: src', attr(media, 'src') === '/media/photos/hero.webp', attr(media, 'src'));
   check(
     'Media: srcset lists every candidate, largest last',
-    attr(media, 'srcset') === '/media/photos/hero-640w.webp 640w, /media/photos/hero-1024w.webp 1024w',
+    attr(media, 'srcset') === '/media/photos/hero-640w.webp 640w, /media/photos/hero-1024w.webp 1024w, /media/photos/hero.webp 1600w',
     attr(media, 'srcset'),
   );
   check('Media: sizes', attr(media, 'sizes') === '50vw', attr(media, 'sizes'));
@@ -298,7 +298,7 @@ if (mediaPhonePicture) {
 }
 if (mediaPhone) {
   check('MediaPhone: img src', attr(mediaPhone, 'src') === '/media/photos/hero.webp', attr(mediaPhone, 'src'));
-  check('MediaPhone: img srcset', attr(mediaPhone, 'srcset') === '/media/photos/hero-640w.webp 640w, /media/photos/hero-1024w.webp 1024w', attr(mediaPhone, 'srcset'));
+  check('MediaPhone: img srcset', attr(mediaPhone, 'srcset') === '/media/photos/hero-640w.webp 640w, /media/photos/hero-1024w.webp 1024w, /media/photos/hero.webp 1600w', attr(mediaPhone, 'srcset'));
   check('MediaPhone: img sizes', attr(mediaPhone, 'sizes') === '100vw', attr(mediaPhone, 'sizes'));
   check('MediaPhone: width attr', attr(mediaPhone, 'width') === '1600', attr(mediaPhone, 'width'));
   check('MediaPhone: height attr', attr(mediaPhone, 'height') === '900', attr(mediaPhone, 'height'));

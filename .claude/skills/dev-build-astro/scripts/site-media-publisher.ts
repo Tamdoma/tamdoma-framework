@@ -56,7 +56,10 @@ export interface SiteMediaEntry {
   /** Probed pixel dimensions of the published photo bytes (EXIF orientation applied). */
   width?: number;
   height?: number;
-  /** q80 WebP width candidates strictly below the photo width, largest last. */
+  /** q80 WebP width candidates strictly below the photo width followed by
+   * the published file itself at its width — the complete responsive list,
+   * largest last. Omitted when the photo is narrower than every candidate
+   * width. */
   candidates?: { url: string; width: number }[];
 }
 
@@ -692,8 +695,12 @@ const planMedia = async (input: PublisherInput): Promise<MediaPlan> => {
   for (const item of items) {
     if (item.candidateOf !== undefined) continue;
     const url = '/' + (urlOf.get(item.identity) as string);
-    const candidates = item.kind === 'photo'
-      ? candidatesByUrl.get(url)?.sort((a, b) => a.width - b.width)
+    // The list lists the derived smaller renditions then the published
+    // file itself at its width (satellite site-dist precedent); a photo
+    // with no smaller rendition carries no candidates at all.
+    const derived = item.kind === 'photo' ? candidatesByUrl.get(url) : undefined;
+    const candidates = derived !== undefined && derived.length > 0 && item.width !== undefined
+      ? [...derived, { url, width: item.width }].sort((a, b) => a.width - b.width)
       : undefined;
     entries[item.identity] = {
       source_hash: item.sourceHash,
