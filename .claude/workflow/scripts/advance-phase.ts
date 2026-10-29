@@ -59,7 +59,7 @@ import type {
 import type { ParsedHandoff } from '../../hooks/types';
 import { withLeaseLock } from '../../hooks/infrastructure/session-lease';
 import { getSkillByName } from '../../hooks/infrastructure/skill-registry';
-import { attemptEvidenceClear, candidateClear, checkerProblemId, effortProblemId, hardBreakReplaced, residueDisposition } from '../../hooks/infrastructure/residue-triage';
+import { attemptEvidenceClear, candidateClear, checkerProblemId, effortProblemId, gateFindingId, hardBreakReplaced, residueDisposition, type Disposition } from '../../hooks/infrastructure/residue-triage';
 import { parseRepairsEnvelope } from '../../skills/_shared/scripts/repairs-envelope';
 import { gateReceiptDirs, type GateHandoffLike } from '../../skills/_shared/scripts/gate-repairs';
 
@@ -667,11 +667,16 @@ function uncoveredRequiredGates(state: HookStateData, skillName: string, from: s
       // Runs recorded before residue-verdicts carry no entered_at: they
       // count by execution time like before. Newer records count only in
       // the entry they executed under.
-      const covered: boolean = Object.values(state.gate_runs ?? {}).some((run) =>
-        run.skill.toLowerCase() === skillName.toLowerCase() && run.gateId === gate.id && run.phase === from
-        && (run.entered_at === undefined ? run.at > enteredAt : run.entered_at === enteredAt)
-        && gateInputsCurrent(run)
-        && runArtifactsCurrent(run.artifacts ?? {}) && (run.build === undefined || buildCurrent(run.build)));
+      const covered: boolean = Object.values(state.gate_runs ?? {}).some((run) => {
+        const current: boolean = run.skill.toLowerCase() === skillName.toLowerCase() && run.gateId === gate.id && run.phase === from
+          && (run.entered_at === undefined ? run.at > enteredAt : run.entered_at === enteredAt)
+          && gateInputsCurrent(run)
+          && runArtifactsCurrent(run.artifacts ?? {}) && (run.build === undefined || buildCurrent(run.build));
+        if (!current || run.outcome?.kind !== 'failed') return current;
+        const findingId: string = gateFindingId(run.skill, run.phase, run.entered_at ?? null, run.unit_ids ?? null, run.outcome.output);
+        const disposition: Disposition = residueDisposition(state, checkerProblemId(run.gateId, findingId, run.phase), { phaseEnteredAt: enteredAt });
+        return disposition.status === 'accepted' && disposition.current;
+      });
       if (!covered) missing.push(gate.id);
     }
     return missing;

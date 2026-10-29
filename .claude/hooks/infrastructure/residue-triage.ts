@@ -360,6 +360,16 @@ export function canonicalJson(value: unknown): string {
   return `{${entries.join(',')}}`;
 }
 
+export function gateFindingId(skill: string, phase: string, enteredAt: number | null, unitIds: readonly string[] | null, output: string): string {
+  return createHash('sha256').update(canonicalJson({
+    skill,
+    phase,
+    entered_at: enteredAt,
+    unit_ids: [...(unitIds ?? [])].sort(),
+    output
+  })).digest('hex').slice(0, 16);
+}
+
 function fileSha(absolute: string): string | null {
   try {
     return fs.existsSync(absolute) && fs.statSync(absolute).isFile()

@@ -65,7 +65,7 @@ import {
   buildInlineEvidence
 } from '../infrastructure/effort-evidence';
 import { checkContextDelivery } from '../infrastructure/context-delivery';
-import { buildTriageProblems, canonicalJson, checkerProblemId, clearLogLeftovers, readTriageProblems, readResidueFreshness, recordHardBreak, residueDisposition, saveTriageProblems } from '../infrastructure/residue-triage';
+import { buildTriageProblems, checkerProblemId, clearLogLeftovers, gateFindingId, readTriageProblems, readResidueFreshness, recordHardBreak, residueDisposition, saveTriageProblems } from '../infrastructure/residue-triage';
 import type { TriageBindings, TriageProblem } from '../infrastructure/residue-triage';
 import type { FindingGate, GateAttempt, RecoveredChildProof, TriageBuildBinding } from '../infrastructure/hook-state-core';
 import type { LogFacts } from '../infrastructure/log-facts';
@@ -954,13 +954,7 @@ function failGate(
   const unitIds = opts?.scope !== undefined
     ? (opts.scope.unit_ids === null ? null : [...opts.scope.unit_ids].sort())
     : ctx !== null && ctx.units.length > 0 ? [...ctx.units].sort() : null;
-  const finding_id: string = crypto.createHash('sha256').update(canonicalJson({
-    skill: skillName,
-    phase,
-    entered_at: enteredAt,
-    unit_ids: unitIds ?? [],
-    output
-  })).digest('hex').slice(0, 16);
+  const finding_id: string = gateFindingId(skillName, phase, enteredAt, unitIds, output);
   const problems: TriageProblem[] = buildTriageProblems({
     leftovers: [],
     gateFindings: [{
