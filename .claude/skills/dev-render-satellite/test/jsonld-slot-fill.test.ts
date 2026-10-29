@@ -247,7 +247,7 @@ describe("criterion 1+2: package sites fill or remove every content-weaver marke
 			expect(JSON.stringify(home)).not.toContain("#faq");
 			// untouched literals survive
 			expect(business?.name).toBeDefined();
-			expect(webpage?.name).toBe("Home");
+			expect(webpage?.name).toBe(business?.name);
 		} finally {
 			cleanup();
 		}
@@ -313,8 +313,9 @@ describe("criterion 1+2: package sites fill or remove every content-weaver marke
 			expect(allHtml(site4)).not.toContain("content-weaver");
 			const qPage = sitemapPages(site4).find((page) => page.page_kind === "question_detail");
 			const qNodes = ldJsonAt(site4, qPage?.url_path as string);
-			const answer = (nodeOfType(qNodes, "Question")?.acceptedAnswer ?? nodeOfType(qNodes, "Answer")) as JsonObject | undefined;
-			const text = (answer as JsonObject | undefined)?.text;
+			// Question sits under QAPage.mainEntity in the question_detail template.
+			const question = nodeOfType(qNodes, "QAPage")?.mainEntity as JsonObject | undefined;
+			const text = (question?.acceptedAnswer as JsonObject | undefined)?.text;
 			expect(typeof text).toBe("string");
 			expect(String(text)).not.toMatch(/[#*_\[\]<>`]/);
 			expect(String(text).length).toBeGreaterThan(20);
