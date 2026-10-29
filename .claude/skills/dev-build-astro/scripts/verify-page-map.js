@@ -40,6 +40,9 @@ function validateEntries(map) {
     if (typeof entry.route !== 'string' || entry.route.length === 0) {
       findings.push(`PAGE_MAP_SHAPE_MISMATCH:${where}.route: expected a non-empty string`);
     }
+    if (entry.unit_id !== null && typeof entry.unit_id !== 'string') {
+      findings.push(`PAGE_MAP_SHAPE_MISMATCH:${where}.unit_id: expected a string or null`);
+    }
     if (entry.data_file !== null && typeof entry.data_file !== 'string') {
       findings.push(`PAGE_MAP_SHAPE_MISMATCH:${where}.data_file: expected a string or null`);
     }

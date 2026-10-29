@@ -6,9 +6,10 @@
   "items": {
     "type": "object",
     "additionalProperties": false,
-    "required": ["route", "data_file", "template", "sources"],
+    "required": ["route", "unit_id", "data_file", "template", "sources"],
     "properties": {
       "route": { "type": "string", "minLength": 1 },
+      "unit_id": { "type": ["string", "null"] },
       "data_file": { "type": ["string", "null"] },
       "template": { "type": ["string", "null"] },
       "sources": { "type": "array", "items": { "type": "string" } }

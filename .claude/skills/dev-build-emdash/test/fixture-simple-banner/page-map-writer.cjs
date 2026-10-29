@@ -19,6 +19,9 @@ function assertEntryShape(entry, index) {
   if (typeof entry.route !== 'string' || entry.route.length === 0) {
     throw entryInvalid(index, 'route must be a non-empty string');
   }
+  if (entry.unit_id !== null && typeof entry.unit_id !== 'string') {
+    throw entryInvalid(index, 'unit_id must be a string or null');
+  }
   if (entry.data_file !== null && typeof entry.data_file !== 'string') {
     throw entryInvalid(index, 'data_file must be a string or null');
   }
@@ -58,6 +61,7 @@ function writePageMap(projectRoot) {
     .sort((left, right) => (left.route < right.route ? -1 : left.route > right.route ? 1 : 0))
     .map((entry) => ({
       route: entry.route,
+      unit_id: entry.unit_id,
       data_file: entry.data_file,
       template: entry.template,
       sources: entry.sources,

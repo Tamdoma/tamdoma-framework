@@ -3,6 +3,7 @@ import { join, relative } from 'node:path';
 
 export interface PageMapEntry {
   route: string;
+  unit_id: string | null;
   data_file: string | null;
   template: string | null;
   sources: string[];
@@ -60,6 +61,9 @@ function checkEntry(mapPath: string, value: unknown, index: number): PageMapEntr
   if (typeof entry.route !== 'string' || entry.route.length === 0) {
     throw new PageMapError('MANIFEST_SHAPE_MISMATCH', `${at} route must be a non-empty string, got ${JSON.stringify(entry.route)}`);
   }
+  if (entry.unit_id !== null && typeof entry.unit_id !== 'string') {
+    throw new PageMapError('MANIFEST_SHAPE_MISMATCH', `${at} unit_id must be a string or null, got ${JSON.stringify(entry.unit_id)}`);
+  }
   if (entry.data_file !== null && typeof entry.data_file !== 'string') {
     throw new PageMapError('MANIFEST_SHAPE_MISMATCH', `${at} data_file must be a string or null, got ${JSON.stringify(entry.data_file)}`);
   }
@@ -69,5 +73,5 @@ function checkEntry(mapPath: string, value: unknown, index: number): PageMapEntr
   if (!Array.isArray(entry.sources) || !entry.sources.every((source): source is string => typeof source === 'string')) {
     throw new PageMapError('MANIFEST_SHAPE_MISMATCH', `${at} sources must be a string array, got ${JSON.stringify(entry.sources)}`);
   }
-  return { route: entry.route, data_file: entry.data_file, template: entry.template, sources: entry.sources };
+  return { route: entry.route, unit_id: entry.unit_id, data_file: entry.data_file, template: entry.template, sources: entry.sources };
 }
