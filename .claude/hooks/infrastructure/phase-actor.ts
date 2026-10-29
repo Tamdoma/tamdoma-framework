@@ -115,8 +115,9 @@ function workspaceWorkflowState(value: unknown): WorkspaceWorkflowState | null {
 
 export interface InvalidSelectionFailure {
   extensionId: string;
-  reason: 'not-offered' | 'not-in-registry' | 'invalid-manifest';
+  reason: 'not-offered' | 'not-in-registry' | 'invalid-manifest' | 'phase-conflict';
   findings: ExtensionRegistryFinding[];
+  flags?: ('parallelizable' | 'repairs_with')[];
 }
 
 export type EffectivePhasesResult =
@@ -160,6 +161,9 @@ export function formatInvalidSelection(
   failure: Extract<EffectivePhasesResult, { status: 'invalid-selection' }>
 ): string {
   const details = failure.failures.map((item) => {
+    if (item.reason === 'phase-conflict') {
+      return `${item.extensionId} (phase-conflict: declares parallelizable and repairs_with)`;
+    }
     const findings = item.findings
       .map((finding) => `${finding.file}:${finding.field}: ${finding.reason}`)
       .join('; ');
@@ -469,6 +473,18 @@ export function composeEffectivePhases(input: EffectivePhaseCompositionInput): E
       .map((extensionPhase) => normalizePhase(extensionPhase as unknown as Record<string, unknown>) as ParsedPhase);
     return [phase, ...inserted];
   });
+
+  const conflicts = phases
+    .filter((phase) => phase.parallelizable === true && phase.repairs_with !== undefined)
+    .map((phase): InvalidSelectionFailure => ({
+      extensionId: phase.name,
+      reason: 'phase-conflict',
+      flags: ['parallelizable', 'repairs_with'],
+      findings: []
+    }));
+  if (conflicts.length > 0) {
+    return { status: 'invalid-selection', blueprint, failures: conflicts };
+  }
 
   return {
     status: 'resolved',

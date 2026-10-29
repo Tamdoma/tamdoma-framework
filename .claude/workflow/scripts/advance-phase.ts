@@ -485,9 +485,10 @@ export function checkManifestRule(
     if (recordExcusedByAcceptance(state, entry.record, entry.key, { phaseEnteredAt: enteredAt })) continue;
     const units = handoffUnitIds(entry.handoff);
     if (units.length === 0) {
-      // No unit obligations (a gate attempt in a dual-flag phase): a later
-      // same-skill clean completion supersedes a failure, while an unfinished forked
-      // record still holds the live-writer lock.
+      // No unit obligations on the record (the test-adv-par units phase
+      // exercises this branch without repairs_with): a later same-skill clean
+      // completion supersedes a failure, while an unfinished forked record
+      // still holds the live-writer lock.
       if (entry.record.completed_at === undefined) {
         // A record the denied-dispatch reconcile kept as a conflict blocks too:
         // its stamp says the call never ran, its receipt says it did.
@@ -838,9 +839,6 @@ export function decide(
   const needsGate = fromPhase.repairs_with !== undefined;
   if (needsGate && args.gateHandoff === null) {
     return refuse(`phase ${args.from} repairs with ${fromPhase.repairs_with}: pass --gate-handoff <path>`);
-  }
-  if (needsGate && needsManifest && args.manifest === null) {
-    return refuse(`phase ${args.from} is also parallelizable: pass --manifest <path>`);
   }
   if (!needsGate && needsManifest && args.manifest === null) {
     return refuse(`phase ${args.from} is parallelizable: pass --manifest <path>`);

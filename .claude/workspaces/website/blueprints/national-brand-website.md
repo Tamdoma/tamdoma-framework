@@ -197,7 +197,6 @@ phases:
     skill: test-verify
     checkpoint: false
     scope: render
-    parallelizable: true
     inputs:
       component_library_path: /.spec/workspaces/[workspace]/deliverables/design/components/[project]/
       composition_maps_path: /.spec/workspaces/[workspace]/deliverables/design/compositions/[project]/
