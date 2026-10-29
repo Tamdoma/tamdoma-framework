@@ -761,12 +761,13 @@ async function runBatchRecovery(
   paths: ConsumerPaths,
   phaseName: string,
   jobs: BatchChunkJob[],
+  seams?: BatchChunkSeams,
 ): Promise<SessionRecord[]> {
   const retryJobs = jobs.filter((job) => !dispatchOutcome(paths.hookStateFile, job.handoff_rel).passed);
   if (retryJobs.length === 0) {
     return [];
   }
-  return runBatchChunk(consumer, paths, phaseName, retryJobs);
+  return runBatchChunk(consumer, paths, phaseName, retryJobs, seams);
 }
 
 // One recovery pass for a judgment session phase: a transient launch failure
@@ -828,6 +829,7 @@ async function runBatchPhase(
   events: PhaseEvent[],
   sessions: SessionRecord[],
   beforeAdvance?: () => void,
+  seams?: BatchChunkSeams,
 ): Promise<void> {
   const handoffFiles = fs.existsSync(handoffDirAbs)
     ? fs.readdirSync(handoffDirAbs).filter((f) => f.endsWith('.json')).sort()
@@ -853,7 +855,7 @@ async function runBatchPhase(
   const records: SessionRecord[] = [];
   let firstError: { records?: SessionRecord[] } | null = null;
   try {
-    records.push(...(await runBatchChunk(consumer, paths, phaseName, jobs)));
+    records.push(...(await runBatchChunk(consumer, paths, phaseName, jobs, seams)));
   } catch (error) {
     firstError = error as { records?: SessionRecord[] };
     records.push(...(firstError.records ?? []));
@@ -864,7 +866,7 @@ async function runBatchPhase(
   // launch leaves no record, so needsRecovery also covers never-dispatched
   // handoffs; the one-pass cap keeps a genuinely uncompletable phase loud
   // through advanceChecked instead of retrying forever.
-  records.push(...(await runBatchRecovery(consumer, paths, phaseName, jobs)));
+  records.push(...(await runBatchRecovery(consumer, paths, phaseName, jobs, seams)));
   const unresolved = jobs.filter((job) => !dispatchOutcome(paths.hookStateFile, job.handoff_rel).passed);
   if (firstError !== null && unresolved.length > 0) {
     throw firstError;
@@ -999,6 +1001,7 @@ export async function runDesignPhase(
   networkId: string,
   events: PhaseEvent[],
   sessions: SessionRecord[],
+  seams?: BatchChunkSeams,
 ): Promise<void> {
   const { emit } = phaseEmitters(events);
   const net00 = path.join(paths.artifactRoot, '00-network');
@@ -1051,12 +1054,12 @@ export async function runDesignPhase(
     const records: SessionRecord[] = [];
     let firstError: { records?: SessionRecord[] } | null = null;
     try {
-      records.push(...(await runBatchChunk(consumer, paths, 'network-homepage-design', jobs)));
+      records.push(...(await runBatchChunk(consumer, paths, 'network-homepage-design', jobs, seams)));
     } catch (error) {
       firstError = error as { records?: SessionRecord[] };
       records.push(...(firstError.records ?? []));
     }
-    records.push(...(await runBatchRecovery(consumer, paths, 'network-homepage-design', jobs)));
+    records.push(...(await runBatchRecovery(consumer, paths, 'network-homepage-design', jobs, seams)));
     const unresolved = jobs.filter((job) => !dispatchOutcome(paths.hookStateFile, job.handoff_rel).passed);
     if (firstError !== null && unresolved.length > 0) {
       throw firstError;
@@ -1128,6 +1131,7 @@ export async function runDesignPhase(
         events,
         sessions,
         () => recordDesignSteps(consumer.root, (p, e, t) => emit(p, e as PhaseEvent['event'], t), paths, networkId, handoffsDir, prep.design_handoffs),
+        seams,
       );
       return;
     }
