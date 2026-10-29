@@ -2,7 +2,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { listAvailableBlueprints } from '../infrastructure/blueprint-resolution';
-import { parseBlueprintPhases } from '../infrastructure/phase-actor';
+import { parseAllSelectablePhases, parseBlueprintPhases } from '../infrastructure/phase-actor';
 import { test, expect } from 'bun:test';
 
 interface ManualPhaseViolation {
@@ -120,6 +120,33 @@ function blueprintSources(directory: string): string[] {
     return entry.name.endsWith('.md') && path.basename(directory) === 'blueprints' ? [entryPath] : [];
   });
 }
+
+test('every shipped blueprint resolves its effective phases and no phase declares parallelizable with repairs_with', () => {
+  const blueprints = listAvailableBlueprints();
+  const errors: string[] = [];
+  for (const blueprint of blueprints) {
+    const resolution = parseAllSelectablePhases(blueprint.qualified_name);
+    if (resolution.status !== 'resolved') {
+      errors.push(`${blueprint.qualified_name}: effective phases did not resolve (${resolution.status})`);
+      continue;
+    }
+    for (const phase of resolution.phases) {
+      if (phase.parallelizable && phase.repairs_with !== undefined) {
+        errors.push(`${blueprint.qualified_name}: ${phase.name} declares parallelizable and repairs_with`);
+      }
+    }
+  }
+  expect(errors).toEqual([]);
+
+  for (const name of ['website/national-brand-website', 'website/ecommerce-website']) {
+    const phases = parseBlueprintPhases(name);
+    expect(phases !== null, `expected parsed phases for ${name}`).toBe(true);
+    const verify = phases.find((phase) => phase.name === 'development-render-verify');
+    expect(verify !== undefined, `${name} must declare development-render-verify`).toBe(true);
+    expect(verify?.repairs_with, `${name} development-render-verify must repair with dev-assemble-batch`).toBe('dev-assemble-batch');
+    expect(verify?.parallelizable, `${name} development-render-verify must not be parallelizable`).toBe(false);
+  }
+});
 
 test('production blueprint checkpoint cadence matches the reviewed exact sets', () => {
   const productionBlueprints = listAvailableBlueprints()

@@ -42,6 +42,7 @@ for (const subtree of [
 
 const {
   composeEffectivePhases,
+  formatInvalidSelection,
   parseAllSelectablePhases,
   resolvePhaseActor,
   phaseAdmitsSkill,
@@ -540,6 +541,30 @@ selected_extension_ids: [${selectedExtensionIds.join(', ')}]
     expect(result.failures.map((failure) => `${failure.extensionId}:${failure.reason}`).join(',') ===
         'not-offered:not-offered,alpha:invalid-manifest,beta:not-in-registry', `unexpected failures: ${JSON.stringify(result.failures)}`).toBe(true);
     expect(result.failures[1].findings[0].field === 'phases', 'registry findings must be carried verbatim').toBe(true);
+  });
+
+  test('a phase declaring parallelizable and repairs_with is refused as invalid-selection', () => {
+    const dual: ParsedPhase[] = [
+      { name: 'setup', skill: 'manual', checkpoint: false, actor: null, scope: null, parallelizable: false, parallel_with: null },
+      { name: 'verify-gate', skill: 'test-verify', checkpoint: false, actor: null, scope: null, parallelizable: true, parallel_with: null, repairs_with: 'batch-worker' },
+      { name: 'finish', skill: 'test-verify', checkpoint: false, actor: null, scope: null, parallelizable: false, parallel_with: null }
+    ];
+    const result = composeEffectivePhases({
+      blueprint: 'fixture',
+      baselinePhases: dual,
+      extensionPoints: points,
+      selectedExtensionIds: [],
+      registry
+    });
+    expect(result.status === 'invalid-selection', `expected invalid selection, got ${JSON.stringify(result)}`).toBe(true);
+    const conflicts = result.status === 'invalid-selection'
+      ? result.failures.filter((failure) => failure.reason === 'phase-conflict')
+      : [];
+    expect(conflicts.length === 1 && conflicts[0].extensionId === 'verify-gate', `unexpected failures: ${JSON.stringify(result.status === 'invalid-selection' ? result.failures : [])}`).toBe(true);
+    if (result.status === 'invalid-selection') {
+      const message = formatInvalidSelection(result);
+      expect(message.includes('verify-gate') && message.includes('parallelizable') && message.includes('repairs_with'), `refusal must name the phase and both flags: ${message}`).toBe(true);
+    }
   });
 
   test('workspace state parser reads YAML selected_extension_ids', () => {

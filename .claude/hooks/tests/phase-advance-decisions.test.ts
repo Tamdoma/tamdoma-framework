@@ -32,7 +32,7 @@ const { resetRepoRootCache, setRepoRootOverride } = require('../../skills/_share
 const { withProgression, enterBlueprintChecked } = require('../infrastructure/hook-state');
 const { withLeaseLock } = require('../infrastructure/session-lease');
 const { readHookState, invalidateCache, resetState, mutateHookStateStrict } = require('../infrastructure/hook-state');
-const { parseWorkspaceStateSnapshot } = require('../infrastructure/phase-actor');
+const { parseWorkspaceStateSnapshot, parseBlueprintPhases } = require('../infrastructure/phase-actor');
 const { readBlueprint } = require('../infrastructure/blueprint-resolution');
 const { readExtensionRegistry } = require('../infrastructure/extension-registry');
 const { resetWorkspaceCache } = require('../infrastructure/paths');
@@ -701,15 +701,18 @@ test('decide refuses a parallelizable phase without --manifest', () => {
   expect(outcome.message).toContain('--manifest');
 });
 
-test('decide refuses a dual-flag phase missing either flag', () => {
+test('decide refuses a blueprint whose phase declares parallelizable and repairs_with', () => {
   resetAll();
   blueprintState('test-adv-dual', 'd1', 0);
   const gateOnly = runDecide({ from: 'd1', gateHandoff: '/.spec/testing/gates/dual/g.json' });
   expect(gateOnly.status).toBe('refused');
-  expect(gateOnly.message).toContain('--manifest');
+  expect(gateOnly.message).toContain('d1');
+  expect(gateOnly.message).toContain('parallelizable');
+  expect(gateOnly.message).toContain('repairs_with');
   const manifestOnly = runDecide({ from: 'd1', manifest: '/.spec/testing/manifests/m.json' });
   expect(manifestOnly.status).toBe('refused');
-  expect(manifestOnly.message).toContain('--gate-handoff');
+  expect(manifestOnly.message).toContain('d1');
+  expect(manifestOnly.message).toContain('repairs_with');
 });
 
 test('decide refuses a close while a pending_verification_gate finding names the phase', () => {
@@ -1030,16 +1033,27 @@ test('decide advances a log-only gate on the bound <log_dir>/<id> receipt', () =
   expect(outcome.to).toBe('done');
 });
 
-test('decide advances a dual-flag phase when coverage and the accepted envelope both hold', () => {
+test('decide advances the shipped national-brand render-verify on its bound empty repairs.json', () => {
   resetAll();
-  blueprintState('test-adv-dual', 'd1', 0);
-  const m = writeManifest('m-dual.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
-  seedRecord('test-pa-worker', 'd1', 'test-adv-dual', { manifestPath: specRef(m), units: ['u1'] });
-  const g = seedRecord('test-pa-worker', 'd1', 'test-adv-dual', { manifestPath: specRef(m), reportDir: '/.spec/testing/gates/dual1', record: { opened_at: readState().phaseEnteredAt + 50 } });
-  writeRepairs(path.join(TEST_SPEC_ROOT, 'testing/gates/dual1'), g.handoff.id, [], 'test-adv-dual');
-  const outcome = runDecide({ from: 'd1', manifest: specRef(m), gateHandoff: specRef(g.abs) });
+  fs.cpSync(
+    path.join(SOURCE_ROOT, '.claude', 'workspaces', 'website'),
+    path.join(TEMP_ROOT, '.claude', 'workspaces', 'website'),
+    { recursive: true }
+  );
+  writeRootWorkspaceSentinel('website');
+  const phases = parseBlueprintPhases('national-brand-website');
+  const verifyIndex = phases.findIndex((phase: any) => phase.name === 'development-render-verify');
+  wsBlueprintState('national-brand-website', 'development-render-verify', verifyIndex, '', 'website');
+  const enteredAt = wsReadState('website').phaseEnteredAt;
+  seedRecord('dev-assemble-batch', 'development-render-verify', 'national-brand-website',
+    { record: { opened_at: enteredAt + 10 } }, wsOrchestratorDir('website'));
+  const reportDir = '/.spec/workspaces/website/testing/gates/nb-verify';
+  const g = seedRecord('test-verify', 'development-render-verify', 'national-brand-website',
+    { reportDir, record: { opened_at: enteredAt + 50 } }, wsOrchestratorDir('website'));
+  writeRepairs(path.join(TEST_SPEC_ROOT, 'workspaces/website/testing/gates/nb-verify'), g.handoff.id, [], 'national-brand-website');
+  const outcome = runDecide({ from: 'development-render-verify', gateHandoff: specRef(g.abs) });
   expect(outcome.status).toBe('advanced');
-  expect(outcome.to).toBe('d2');
+  expect(outcome.to).toBe('seo-validation');
 });
 
 test('decide closes the final phase to completed', () => {
@@ -1737,7 +1751,6 @@ test('accept: failed gate record closes after acceptance with a bound repairs.js
 // ============================================================================
 
 const { processProgression } = require('../posttool/posttool-core');
-const { parseBlueprintPhases } = require('../infrastructure/phase-actor');
 
 function hookCompletion(blueprintName: string, phaseName: string, logPath = '/.spec/testing/logs/hook.md'): any {
   const statePathNow = statePath();
