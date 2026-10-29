@@ -52,9 +52,13 @@ export function compareChromeStrings(
   left: { field: string; value: string }[],
   right: { field: string; value: string }[]
 ): ChromeRepeatHit | null {
-  const rightByNormalized = new Map(
-    right.map((entry) => [normalizeChromeString(entry.value), entry])
-  );
+  const rightByNormalized = new Map<string, { field: string; value: string }>();
+  for (const entry of right) {
+    const normalized: string = normalizeChromeString(entry.value);
+    if (isRepeatable(entry) || !rightByNormalized.has(normalized)) {
+      rightByNormalized.set(normalized, entry);
+    }
+  }
   for (const entry of left) {
     const match = rightByNormalized.get(normalizeChromeString(entry.value));
     if (match !== undefined && (isRepeatable(entry) || isRepeatable(match))) {
