@@ -742,6 +742,8 @@ test('a reviewed assignment written by image-slot-assign keeps its bundle file i
     const map = await computeMediaMap(input);
     expect(map.entries[mediaPath].url).toBe('/media/photos/home/hero.webp');
     expect(map.entries[mediaPath].url).toBe(map.entries['assets/photos/home/hero.webp'].url);
+    expect(map.entries[mediaPath].candidates).toContainEqual({ url: '/media/photos/home/hero-640w.webp', width: 640 });
+    expect(map.entries[mediaPath].candidates).toEqual(map.entries['assets/photos/home/hero.webp'].candidates);
     writeJson(proj, 'public/site-media-map.json', map);
     const pub = await publishMedia(input);
     expect(fs.readFileSync(path.join(proj, 'public/media/photos/home/hero.webp'))).toEqual(WEBP_HERO);
