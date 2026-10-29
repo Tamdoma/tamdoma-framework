@@ -106,6 +106,7 @@ It prints the manifest `fonts[]` entry as JSON; paste it verbatim, then set `fir
 ## Constraints
 
 - No `<script>` anywhere — menu behavior is renderer-owned.
+- Renderer-owned hooks the package may style: `details.site-menu` and its `summary` (the `{{{nav}}}` toggle), inside it the empty `.menu-icon` span and the `.menu-label` span carrying the site's `menu_label`. The renderer supplies no icon and no label styling. `section[data-section][style]` is the photo section wrapper the renderer injects around `.bg-surface-card`; it carries a zero-specificity `:where()` default (cover sizing, centered position, `clamp` padding) that any package rule replaces, so no `!important` is needed.
 - Hub/children sections bind verified facts only — absent facts stay absent.
 - No headings that print template part names.
 
