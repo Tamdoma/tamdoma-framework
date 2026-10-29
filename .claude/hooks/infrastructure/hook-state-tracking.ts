@@ -50,6 +50,7 @@ import type {
   WorkIdentity
 } from './hook-state-core';
 import { intersectRoots, resolveStepOutputs } from './step-baseline';
+import { readTranscriptLinesBackward } from './effort-evidence';
 import type { ParsedHandoff } from '../types';
 
 export const DECLARED_OUTPUT_WINDOW_TTL_MS = 3_600_000;
@@ -236,8 +237,12 @@ export interface DispatchIdentity {
 function sessionTranscriptEnded(transcriptPath: string | undefined): boolean {
   if (typeof transcriptPath !== 'string' || transcriptPath === '') return false;
   try {
-    const text = fs.readFileSync(transcriptPath, 'utf8');
-    const lastLine = text.split('\n').filter((line) => line.trim() !== '').pop() ?? '';
+    let lastLine = '';
+    for (const line of readTranscriptLinesBackward(transcriptPath)) {
+      if (line.trim() === '') continue;
+      lastLine = line;
+      break;
+    }
     if (lastLine === '') return false;
     return (JSON.parse(lastLine) as { type?: unknown }).type === 'cost-state';
   } catch {

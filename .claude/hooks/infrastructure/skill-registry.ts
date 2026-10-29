@@ -103,24 +103,23 @@ export function isValidSkillName(name: string): boolean {
   return SKILL_NAME_PATTERN.test(name);
 }
 
+// Catalog SKILL.md files live at the one registration depth
+// .claude/skills/<dir>/SKILL.md; skill body directories are never entered.
+// Follows directory links (run-fixtures' scratch .claude/skills links each
+// skill dir) and keeps readdir order so first registration still wins.
 export function findSkillFiles(dir: string, files: string[] = []): string[] {
   if (!fs.existsSync(dir)) return files;
 
   const entries = fs.readdirSync(dir, { withFileTypes: true });
   for (const entry of entries) {
     const fullPath = path.join(dir, entry.name);
-    // Follow directory links: run-fixtures' scratch .claude/skills links each skill dir.
     if (!entry.isDirectory() && !(entry.isSymbolicLink() && fs.statSync(fullPath).isDirectory())) continue;
-    if (entry.name === '_template') continue;
+    if (entry.name === '_template' || !isValidSkillName(entry.name)) continue;
 
-    if (isValidSkillName(entry.name)) {
-      const skillFile = path.join(fullPath, 'SKILL.md');
-      if (fs.existsSync(skillFile)) {
-        files.push(skillFile);
-      }
+    const skillFile = path.join(fullPath, 'SKILL.md');
+    if (fs.existsSync(skillFile)) {
+      files.push(skillFile);
     }
-
-    findSkillFiles(fullPath, files);
   }
 
   return files;
