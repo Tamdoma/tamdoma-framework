@@ -152,6 +152,27 @@ describe('admission timing warning (criterion 3)', () => {
     expect(timingLines(result.stderr)).toHaveLength(1);
   });
 
+  test('a registry error past the threshold still emits exactly one structured warning', () => {
+    const brokenSkill: string = path.join(tempRoot, '.claude/skills/test-broken');
+    fs.symlinkSync(path.join(tempRoot, 'removed-skill-target'), brokenSkill, 'dir');
+    try {
+      const result: SpawnSyncReturns<string> = runAdmission({
+        TAMDOMA_TEST_ADMISSION_STARTED_MS: String(Date.now() - 7000)
+      });
+      expect(result.status).toBe(2);
+      expect(result.stderr).toContain('[pretool-skill-error]');
+      const lines: string[] = timingLines(result.stderr);
+      expect(lines).toHaveLength(1);
+      const meta: Record<string, string> = parseMeta(lines[0]);
+      expect(Number(meta.duration_ms)).toBeGreaterThanOrEqual(6000);
+      const stages: Record<string, number> = JSON.parse(meta.stage_durations_ms);
+      expect(Object.values(stages).reduce((sum: number, ms: number): number => sum + ms, 0))
+        .toBeLessThanOrEqual(Number(meta.duration_ms));
+    } finally {
+      fs.unlinkSync(brokenSkill);
+    }
+  });
+
   test('the timeout stays 8s: module constant matches settings.json', () => {
     const settings = JSON.parse(fs.readFileSync(path.join(sourceRoot, '.claude', 'settings.json'), 'utf8')) as {
       hooks: { PreToolUse: Array<{ matcher: string; hooks: Array<{ command: string; timeout: number }> }> }
