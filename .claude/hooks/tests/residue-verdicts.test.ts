@@ -25,8 +25,12 @@ import {
 import type { SkillDispatch } from '../infrastructure/hook-state';
 import { hardBreakKey } from '../infrastructure/hook-state-core';
 import {
+  attemptEvidenceClear,
   buildTriageProblems,
+  candidateClear,
   checkerProblemId,
+  problemBlocking,
+  readBlockingProblems,
   readTriageProblems,
   recordAnswer,
   recordHardBreak,
@@ -548,6 +552,80 @@ describe('criterion 7: the active report lists only blocking problems', () => {
     expect(ids).not.toContain(acceptedId);
     expect(ids).not.toContain(retiredId);
     expect(ids).not.toContain(replacedBreakId);
+  });
+});
+
+describe('refusal-no-break (criterion 4): contract-input breaks block no reader', () => {
+  // One seed: a completed-with-residue attempt carrying one hard-break
+  // problem and one accepted-current leftover problem attributed to it.
+  function seedCarryingAttempt(boundary: 'contract-input' | 'execution'): { key: string; recordedAt: number; breakProblemId: string; leftoverId: string } {
+    const key = '.spec/orchestrator/handoffs/h-rnb-' + boundary + '.json';
+    const factKey = recordHardBreak(boundary, {
+      category: boundary === 'contract-input' ? 'invalid-contract-or-input' : 'execution-failure',
+      detail: boundary + ' break',
+      phase: PHASE,
+      dispatch: key
+    });
+    const breakProblemId = readTriageProblems().find((problem) => problem.kind === 'hard-break' && problem.evidence_revision === factKey)!.problem_id;
+    const recordedAt = readHookState(true).hard_breaks![factKey].recorded_at;
+    const leftovers = buildTriageProblems({
+      leftovers: [{ location: '.spec/testing/logs/' + SKILL + '/h-rnb-' + boundary + '.md', obligation: 'u1', effect: 'e', evidence: 'ev', uncertainty: 'u', evidence_revision: 'rev-rnb-' + boundary }],
+      gateFindings: [], unrunChecks: [], hardBreaks: []
+    }, { phase: PHASE });
+    mutateHookStateStrict((state) => {
+      leftovers[0].dispatch = key;
+      state.triage_problems = state.triage_problems || {};
+      state.triage_problems[leftovers[0].problem_id] = leftovers[0];
+    });
+    recordAnswer(leftovers[0].problem_id, 'good enough', 'ok', 'ivan', { phase: PHASE, enteredAt: ENTERED_AT });
+    return { key, recordedAt, breakProblemId, leftoverId: leftovers[0].problem_id };
+  }
+
+  const carryingView = (key: string, recordedAt: number) => ({
+    key,
+    log_path: '.spec/testing/logs/' + SKILL + '/h-rnb-' + key.slice(-13, -5) + '.md',
+    opened_at: recordedAt - 10,
+    completed_at: recordedAt + 5,
+    failure_evidence: 'residue coverage'
+  });
+
+  test('refusal-no-break: a stored contract-input problem omits the blocking report and never blocks its attempt clear', () => {
+    const { key, recordedAt, breakProblemId, leftoverId } = seedCarryingAttempt('contract-input');
+    const state = readHookState();
+    const ids = readBlockingProblems(state).map((problem) => problem.problem_id);
+    expect(ids).not.toContain(breakProblemId);
+    expect(problemBlocking(state, state.triage_problems![breakProblemId])).toBe(false);
+    expect(ids, 'the accepted leftover blocks nothing either').not.toContain(leftoverId);
+    const view = carryingView(key, recordedAt);
+    expect(attemptEvidenceClear(state, view)).toBe(true);
+    expect(candidateClear(state, view)).toBe(true);
+  });
+
+  test('refusal-no-break: the same seed at boundary execution lists the problem and never clears the attempt', () => {
+    const { key, recordedAt, breakProblemId } = seedCarryingAttempt('execution');
+    const state = readHookState();
+    expect(readBlockingProblems(state).map((problem) => problem.problem_id)).toContain(breakProblemId);
+    const view = carryingView(key, recordedAt);
+    expect(attemptEvidenceClear(state, view)).toBe(false);
+    expect(candidateClear(state, view)).toBe(false);
+  });
+
+  test('refusal-no-break: a hard-break problem whose fact is missing keeps blocking every reader', () => {
+    const [problem] = buildTriageProblems({
+      leftovers: [], gateFindings: [], unrunChecks: [],
+      hardBreaks: [{
+        location: 'hard-break:contract-input:' + PHASE,
+        obligation: 'invalid-contract-or-input',
+        effect: 'e', evidence: 'ev', uncertainty: 'none: hard break',
+        evidence_revision: 'missing-fact-key'
+      }]
+    }, { phase: PHASE });
+    saveTriageProblems([problem]);
+    const state = readHookState();
+    expect(state.hard_breaks?.['missing-fact-key']).toBeUndefined();
+    expect(problemBlocking(state, problem)).toBe(true);
+    expect(readBlockingProblems(state).map((entry) => entry.problem_id)).toContain(problem.problem_id);
+    expect(triageRefusals(state, PHASE, { enteredAt: ENTERED_AT, skill: SKILL }, []).join(';')).toContain(problem.problem_id);
   });
 });
 
