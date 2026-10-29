@@ -3435,6 +3435,26 @@ async function run(): Promise<CaseResult[]> {
     if (JSON.stringify(unreached) !== JSON.stringify(['/client-only', '/unlinked'])) fail('unreached: ' + JSON.stringify(unreached));
   }));
 
+  results.push(await captureCase('reachability evaluator resolves nested relative links from every reached source spelling', () => {
+    const sourceRoutes: string[] = ['/guides/', '/guides/index.html'];
+    for (const sourceRoute of sourceRoutes) {
+      const sitemap: { pages: Array<{ slug: string; url_path: string }> } = {
+        pages: [
+          { slug: 'home', url_path: '/' },
+          { slug: 'guides', url_path: '/guides' },
+          { slug: 'contact', url_path: '/guides/contact' }
+        ]
+      };
+      const htmlByRoute: Map<string, string> = new Map([
+        ['/', `<a href="/guides">Guides</a><a href="${sourceRoute}?from=home#top">Guides again</a>`],
+        [sourceRoute, '<a href="contact">Contact</a>'],
+        ['/guides/contact', '<p>Contact</p>']
+      ]);
+      const { unreached }: { unreached: string[] } = evaluateSiteReachability({ baseUrl: 'https://site-1.fixture.test', sitemap, htmlByRoute });
+      if (unreached.length !== 0) fail(sourceRoute + ' unreached: ' + JSON.stringify(unreached));
+    }
+  }));
+
   results.push(await captureCase('reachability evaluator reports a page pair linked only to each other', () => {
     const sitemap = {
       pages: [
