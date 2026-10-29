@@ -20,12 +20,12 @@ The page is about `subject`; frame the content around it.
 
 Citation rule, literal: every number, date, or named credential printed about a provider has a matching `claim_bindings[]` entry in the evidence draft and is cited in one of two forms:
 
-- The provider has a `google_business_profile` URL: link the supporting words in that sentence to the profile URL — `a [4.8 rating across 190 reviews](https://www.google.com/maps/place/ChIJaaaa)` — or cover several of that provider's facts with one page-level line `Source: [Sunward Air](https://www.google.com/maps/place/ChIJaaaa), 2026-09-28`.
-- The fact's `source_url` host is the provider's own website, or the provider has no profile: name that host in plain text with no link and no scheme, inline or as `Source: sunwardair.example, 2026-09-28`.
+- The provider has a `google_business_profile` URL: link the supporting words in that sentence to the profile URL — `a [4.8 rating across 190 reviews](https://www.google.com/maps/place/ChIJaaaa)`.
+- The fact's `source_url` host is the provider's own website, or the provider has no profile: name that host in plain text with no link and no scheme in that sentence.
 
 Never print a raw URL. A link whose anchor names a provider targets that provider's `google_business_profile` URL or the link does not exist. A null value is described as unavailable, never printed as a number. Competitors get no claim beyond their sourced facts.
 
-Rank-item link rule: a rank item is a numbered line (`1. ...`). On the planned top-N page — the page whose slug the brief names as `planned_topn_slug` — item 1 links only to the planned client URL and nothing else. On any other top-N page item 1 carries no link either, and rank items 2 and beyond never contain a link of any kind. Put profile source lines and dilutor links outside rank-item lines, in intro or blurb prose.
+Rank-item link rule: a rank item is a numbered line (`1. ...`). On the planned top-N page — the page whose slug the brief names as `planned_topn_slug` — item 1 links only to the planned client URL and nothing else. On any other top-N page item 1 carries no link either, and rank items 2 and beyond never contain a link of any kind. Rank-item lines print no provider numbers, dates or named credentials; every such value appears in methodology, intro or blurb prose with its inline citation there. Cite providers with inline profile links and dilutor links in intro or blurb prose.
 
 Every `##` heading you write is written for the reader: choose headings a reader would choose, never placeholder or field names.
 
