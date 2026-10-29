@@ -666,3 +666,208 @@ describe("producer-fixable refusals write nothing (criterion 6)", () => {
     expectRefusalWritesNothing(root, p, "TITLE_COLLISION", "site-1-new-2");
   });
 });
+
+// dilutor site cap (criteria 1-4): a URL carries at most 3 sites across the
+// network. Carriers seed from every ledger site's saved 04-content/dilutors.json;
+// each proposal fit URL and refresh candidate reserves its site before the next
+// site is validated. Files are authored here because the regenerated fixture
+// ships no dilutors.json.
+const CONTEXT = join(REPO, ".claude", "skills", "write-satellite-publish-cadence", "scripts", "proposal-context.ts");
+const runContext = (fixtureRoot: string): Record<string, unknown> => {
+  const result = spawnSync(["bun", CONTEXT, "--network-id", NETWORK_ID], {
+    cwd: REPO,
+    env: envFor(fixtureRoot),
+    stdout: "pipe",
+    stderr: "pipe"
+  });
+  if (result.exitCode !== 0) throw new Error(`proposal-context failed\n${result.stdout.toString()}\n${result.stderr.toString()}`);
+  return JSON.parse(result.stdout.toString()) as Record<string, unknown>;
+};
+
+const writeDilutorsFile = (fixtureRoot: string, siteId: string, urls: readonly string[]): void => {
+  const p = pathsFor(fixtureRoot);
+  writeJson(join(p.siteRoot(siteId), "04-content", "dilutors.json"), {
+    schema_version: "0.1.0",
+    site_id: siteId,
+    mode: "production",
+    generated_at: "2026-05-01T00:00:00.000Z",
+    dilutor_count_range: { min: 1, max: 10 },
+    pages: [{ slug: "carried", dilutors: urls.map((url) => ({ url, title: `Carried ${url}`, source: "fresh", verified_at: "2026-05-01T00:00:00.000Z" })) }]
+  });
+};
+
+const sourcedUrl = (url: string): Record<string, unknown> => ({ url, title: `Candidate ${url}`, source_url: `https://research.example/${encodeURIComponent(url)}`, rationale: "Recorded candidate." });
+
+const AT_CAP_URL = "https://energy.gov/other";
+const TWO_CARRIER_URL = "https://energy.gov/example";
+
+const contextSite = (context: Record<string, unknown>, siteId: string): Record<string, unknown> => {
+  const sites = context.sites as Record<string, unknown>[];
+  const site = sites.find((entry) => entry.site_id === siteId);
+  if (site === undefined) throw new Error(`context missing site ${siteId}`);
+  return site;
+};
+
+describe("dilutor site cap (criteria 1-4)", () => {
+  test("criterion 1: carried URLs can be reused across new articles and refresh ideas on one site", () => {
+    const root: string = buildFixture();
+    writeDilutorsFile(root, "site-1", [...FIT_URLS, "https://old-dilutor.example/resource", "https://old-dilutor.example/second"]);
+    const proposal: Proposal = mutateSite(validProposal(root), "site-1", (site: ProposalSite): ProposalSite => ({
+      ...site,
+      new_articles: [...site.new_articles, {
+        ...site.new_articles[0],
+        idea_id: "site-1-new-2",
+        title: "site-1 second seasonal planning guide",
+        slug: "site-1-second-seasonal-planning-guide"
+      }],
+      dilutor_refreshes: [...site.dilutor_refreshes, {
+        ...site.dilutor_refreshes[0],
+        idea_id: "site-1-dilutor-2",
+        replace_url: "https://old-dilutor.example/second"
+      }]
+    }));
+    writeProposal(root, proposal);
+    const apply: ReturnType<typeof runEngine> = runEngine(root, ["--apply"]);
+    expect(apply.exitCode, apply.output).toBe(0);
+  });
+
+  test("criterion 1: a fourth site's dilutor_fit is refused DILUTOR_SITE_CAP naming site, idea and URL; the ledger is unchanged", () => {
+    const root = buildFixture();
+    const p = pathsFor(root);
+    for (const carrier of ["site-3", "site-4", "site-5"]) writeDilutorsFile(root, carrier, [AT_CAP_URL]);
+    writeProposal(root, mutateSite(validProposal(root), "site-1", (site) => ({
+      ...site,
+      new_articles: site.new_articles.map((idea) => ({
+        ...idea,
+        dilutor_fit: [...FIT_URLS.map((url) => sourcedUrl(url)), sourcedUrl(AT_CAP_URL)]
+      }))
+    })));
+    const before = hashFile(p.ledgerPath);
+    const run = runEngine(root, ["--apply"]);
+    expect(run.exitCode, run.output).not.toBe(0);
+    expect(run.output).toContain("DILUTOR_SITE_CAP");
+    expect(run.output).toContain("site-1");
+    expect(run.output).toContain("site-1-new-1");
+    expect(run.output).toContain(AT_CAP_URL);
+    expect(hashFile(p.ledgerPath)).toBe(before);
+  });
+
+  test("criterion 1: a site reuses a URL it already carries even when three other sites carry it", () => {
+    const root = buildFixture();
+    for (const carrier of ["site-3", "site-4", "site-5"]) writeDilutorsFile(root, carrier, [AT_CAP_URL]);
+    writeDilutorsFile(root, "site-1", [AT_CAP_URL]);
+    writeProposal(root, mutateSite(validProposal(root), "site-1", (site) => ({
+      ...site,
+      new_articles: site.new_articles.map((idea) => ({
+        ...idea,
+        dilutor_fit: [...FIT_URLS.map((url) => sourcedUrl(url)), sourcedUrl(AT_CAP_URL)]
+      }))
+    })));
+    const apply = runEngine(root, ["--apply"]);
+    expect(apply.exitCode, apply.output).toBe(0);
+  });
+
+  test("criterion 2: a dilutor_refresh candidate that would be a fourth site's admission is refused", () => {
+    const root = buildFixture();
+    const p = pathsFor(root);
+    for (const carrier of ["site-3", "site-4", "site-5"]) writeDilutorsFile(root, carrier, [AT_CAP_URL]);
+    writeProposal(root, mutateSite(validProposal(root), "site-1", (site) => ({
+      ...site,
+      dilutor_refreshes: site.dilutor_refreshes.map((idea) => ({ ...idea, candidates: [sourcedUrl(AT_CAP_URL)] }))
+    })));
+    const before = hashFile(p.ledgerPath);
+    const run = runEngine(root, ["--apply"]);
+    expect(run.exitCode, run.output).not.toBe(0);
+    expect(run.output).toContain("DILUTOR_SITE_CAP");
+    expect(run.output).toContain("site-1");
+    expect(run.output).toContain("site-1-dilutor-1");
+    expect(run.output).toContain(AT_CAP_URL);
+    expect(hashFile(p.ledgerPath)).toBe(before);
+  });
+
+  test("criterion 2: with one admission slot left, the site later in run order is refused", () => {
+    const root = buildFixture();
+    const p = pathsFor(root);
+    for (const carrier of ["site-3", "site-4"]) writeDilutorsFile(root, carrier, [TWO_CARRIER_URL]);
+    const proposal = mutateSite(validProposal(root), "site-1", (site) => ({
+      ...site,
+      dilutor_refreshes: site.dilutor_refreshes.map((idea) => ({ ...idea, candidates: [sourcedUrl(TWO_CARRIER_URL)] }))
+    }));
+    writeProposal(root, mutateSite(proposal, "site-2", (site) => ({
+      ...site,
+      dilutor_refreshes: site.dilutor_refreshes.map((idea) => ({ ...idea, candidates: [sourcedUrl(TWO_CARRIER_URL)] }))
+    })));
+    const before = hashFile(p.ledgerPath);
+    const run = runEngine(root, ["--apply"]);
+    expect(run.exitCode, run.output).not.toBe(0);
+    expect(run.output).toContain("DILUTOR_SITE_CAP");
+    expect(run.output).toContain("site-2");
+    expect(run.output).toContain(TWO_CARRIER_URL);
+    expect(hashFile(p.ledgerPath)).toBe(before);
+  });
+
+  test("criterion 3: the producer context lists carried URLs, non-keeper over-cap targets and remaining admissions", () => {
+    const root = buildFixture();
+    const OVER_CAP_URL = "https://over-cap.example/retired";
+    for (const carrier of ["site-1", "site-2", "site-4", "site-5"]) writeDilutorsFile(root, carrier, [OVER_CAP_URL]);
+    writeDilutorsFile(root, "site-4", [OVER_CAP_URL, TWO_CARRIER_URL]);
+    const context = runContext(root);
+    const site4 = contextSite(context, "site-4");
+    expect(site4.dilutor_urls).toEqual([OVER_CAP_URL, TWO_CARRIER_URL]);
+    // Keepers: deployed carriers (site-1, site-2) then config order (site-4),
+    // so site-5 is the non-keeper carrier.
+    expect(site4.over_cap_dilutor_targets).toEqual([]);
+    const site5 = contextSite(context, "site-5");
+    expect(site5.dilutor_urls).toEqual([OVER_CAP_URL]);
+    expect(site5.over_cap_dilutor_targets).toEqual([OVER_CAP_URL]);
+    const site1 = contextSite(context, "site-1");
+    expect(site1.dilutor_urls).toEqual([OVER_CAP_URL]);
+    expect(site1.over_cap_dilutor_targets).toEqual([]);
+    const remaining = context.dilutor_url_remaining_admissions as Record<string, number>;
+    expect(remaining[OVER_CAP_URL]).toBe(0);
+    expect(remaining[TWO_CARRIER_URL]).toBe(2);
+    expect(Object.keys(remaining)).not.toContain("https://weather.gov/example");
+  });
+
+  test("criterion 3: a proposal refreshing the site's own listed target with a candidate inside remaining admissions passes", () => {
+    const root = buildFixture();
+    const p = pathsFor(root);
+    const OVER_CAP_URL = "https://over-cap.example/retired";
+    // Keepers: deployed carriers (site-1, site-2) then ledger order (site-4),
+    // so eligible full site-9 is the non-keeper carrier of OVER_CAP_URL.
+    for (const carrier of ["site-1", "site-2", "site-4", "site-9"]) writeDilutorsFile(root, carrier, [OVER_CAP_URL]);
+    writeDilutorsFile(root, "site-4", [OVER_CAP_URL, TWO_CARRIER_URL]);
+    const context = runContext(root);
+    expect(contextSite(context, "site-9").over_cap_dilutor_targets).toEqual([OVER_CAP_URL]);
+    const proposal = mutateSite(validProposal(root), "site-9", (site) => ({
+      ...site,
+      dilutor_refreshes: [{
+        idea_id: "site-9-dilutor-1",
+        replace_url: OVER_CAP_URL,
+        candidates: [sourcedUrl(TWO_CARRIER_URL)],
+        rationale: "Retire the over-cap target."
+      }]
+    }));
+    writeProposal(root, proposal);
+    const apply = runEngine(root, ["--apply"]);
+    expect(apply.exitCode, apply.output).toBe(0);
+    const ledger = readJson<LedgerDoc & Record<string, unknown>>(p.ledgerPath);
+    // A handed_off site commits its refresh to drip_history, not a cycle.
+    const history = (ledger.drip_history ?? []) as { site_id: string; suggestions?: { dilutor_replace_urls?: string[] } }[];
+    const site9 = history.find((item) => item.site_id === "site-9");
+    expect(site9?.suggestions?.dilutor_replace_urls).toEqual([OVER_CAP_URL]);
+  });
+
+  test("criterion 4: producer instructions state the 3-site rule, free reuse and over-cap target preference", () => {
+    const skillRoot = join(REPO, ".claude", "skills", "write-satellite-publish-cadence");
+    const quickref = readFileSync(join(skillRoot, "kit", "quickref.md"), "utf8");
+    const perSite = readFileSync(join(skillRoot, "subroutines", "phases", "per-site.md"), "utf8");
+    expect(quickref).toContain("DILUTOR_SITE_CAP");
+    expect(quickref).toContain("3 sites");
+    expect(quickref).toContain("reuse");
+    expect(quickref).toContain("over_cap_dilutor_targets");
+    expect(quickref).toContain("dilutor_url_remaining_admissions");
+    expect(perSite).toContain("3 sites");
+    expect(perSite).toContain("over_cap_dilutor_targets");
+  });
+});

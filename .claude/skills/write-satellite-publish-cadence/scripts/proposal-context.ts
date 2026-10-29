@@ -14,6 +14,7 @@ import {
   bannedOutboundDomains,
   classifySite,
   configHashOf,
+  dilutorCapContext,
   ledgerSiblingDomains,
   readCitations,
   recencyForSite,
@@ -41,7 +42,7 @@ const recencyKeys = (recency: SiteRecency, now: string, refreshDays: number, int
   dilutor_replace_urls: [...withinWindow(recency.dilutor_refresh, now, dilutorDays)].sort()
 });
 
-const main = (): void => {
+const main = async (): Promise<void> => {
   const networkId = parseNetworkId(process.argv.slice(2));
   const now = runTimestamp();
   const config = readJson<NetworkConfig>(networkConfigPath(networkId), "network config");
@@ -49,6 +50,9 @@ const main = (): void => {
   const ledger = readJson<Ledger>(networkLedgerPath(networkId), "ledger");
   assert(ledger.network_id === networkId, "NETWORK_ID_MISMATCH", `ledger network_id ${ledger.network_id} != --network-id ${networkId}`);
   const cadence = config.drip_cadence;
+  // Same rule the engine validates with: carried URLs, non-keeper over-cap
+  // targets and remaining admissions per URL.
+  const dilutors = await dilutorCapContext(networkId, ledger);
   const context = {
     network_id: networkId,
     generated_at: now,
@@ -59,12 +63,15 @@ const main = (): void => {
     banned_domains: bannedOutboundDomains(cadence),
     sibling_domains: ledgerSiblingDomains(ledger),
     citations: readCitations(resolve(networkArtifactRoot(networkId), "00-network", "citations.json")),
+    dilutor_url_remaining_admissions: Object.fromEntries([...dilutors.remainingAdmissions].sort(([left], [right]) => left.localeCompare(right))),
     sites: ledger.sites.map((site) => ({
       site_id: site.site_id,
       site_type: site.site_type,
       current_state: site.current_state,
       drip_state: site.drip_state,
       classification: classifySite(site),
+      dilutor_urls: [...(dilutors.carriedBySite.get(site.site_id) ?? [])],
+      over_cap_dilutor_targets: dilutors.overCapTargetsBySite.get(site.site_id) ?? [],
       recency: recencyKeys(
         recencyForSite(ledger, site.site_id),
         now,
@@ -77,4 +84,4 @@ const main = (): void => {
   console.log(JSON.stringify(context, null, 2));
 };
 
-main();
+await main();

@@ -81,7 +81,7 @@ export interface DilutorTallyInput {
   savedFiles: Array<{ site_id: string; urls: ReadonlySet<string> }>;
   // Every pending dilutor_refresh candidate in an open cycle reserves the
   // URL for its site, so independent choices cannot overflow the cap.
-  cycles: UpdateCycle[];
+  cycles: readonly UpdateCycle[];
 }
 
 export type DilutorTally = Map<string, Set<string>>;

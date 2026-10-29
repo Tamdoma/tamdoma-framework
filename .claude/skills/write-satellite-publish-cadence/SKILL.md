@@ -72,7 +72,7 @@ Read handoff JSON from `$ARGUMENTS` first. Validate `$schema: handoff-v1`, resol
 
 The producer writes exactly one file: `<networkControlRoot>/drip-proposal.json`, resolved through `networkProposalPath(network_id)`. It does not run `run-drip-cadence.ts`, write per-site `09-maintenance` artifacts, append `drip-cadence.log.jsonl`, or touch the ledger.
 
-`admin-satellite-publish-cadence` owns the run: it dispatches this skill, then runs the engine once with `--apply`. The engine validates the proposal in order — schema, then `input_binding`, then site-set and output-mode equality, then membership and domain rules, recency windows, caps, and uniqueness. A refusal names its code and leaves every file byte-unchanged. There is no template fallback for a missing or mismatched proposal.
+`admin-satellite-publish-cadence` owns the run: it dispatches this skill, then runs the engine once with `--apply`. The engine validates the proposal in order — schema, then `input_binding`, then site-set and output-mode equality, then membership and domain rules, recency windows, caps, uniqueness, and the 3-sites-per-URL dilutor admission cap. A refusal names its code and leaves every file byte-unchanged. There is no template fallback for a missing or mismatched proposal.
 
 The producer must not overwrite the proposal while the ledger holds an open `update_cycles` entry.
 
