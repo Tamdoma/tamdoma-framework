@@ -20,23 +20,21 @@
 import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
-import { spawnSync } from 'child_process';
-import { normalizeRepoRelative, resolveDeclaredArtifact, resolveInRepo, resolveRepoPathField } from '../infrastructure/paths';
+import { normalizeRepoRelative, resolveRepoPathField } from '../infrastructure/paths';
 import { emit } from '../infrastructure/hook-logger';
 import { getSkillByName } from '../infrastructure/skill-registry';
 import type { SkillInfo } from '../infrastructure/skill-registry';
-import { resolveHandoffPhaseDetailed } from '../infrastructure/handoff-route';
-import { phaseRouteForSkill, readEffectivePhaseSnapshot, resolvePhaseActor } from '../infrastructure/phase-actor';
+import { readEffectivePhaseSnapshot, resolvePhaseActor } from '../infrastructure/phase-actor';
 import type { EffectivePhasesResult } from '../infrastructure/phase-actor';
 import {
   buildSignalOrigin,
   claimDispatch,
   clearMatchingEffortFailures,
   closeDeclaredOutputWindow,
+  consumeGateRunSideEffects,
   finalizeDispatch,
   mutateHookStateStrict,
   recordDeclaredRoots,
-  recordGateRun,
   isSlotSkillName,
   listPendingVerificationGates,
   putDeferredProgression,
@@ -53,18 +51,23 @@ import {
 } from '../infrastructure/hook-state';
 import type { SignalOrigin, SkillDispatch } from '../infrastructure/hook-state';
 import {
+  bindingsFor,
+  gateBindingMatches,
+  gateRunCurrent,
+  problemRecordContext,
+  resolveDispatchRoute,
+  resolveGateApplicability
+} from '../infrastructure/verification-gates';
+import type { ProblemRecordContext } from '../infrastructure/verification-gates';
+import {
   appendEvidence,
   buildForkEvidence,
   buildInlineEvidence
 } from '../infrastructure/effort-evidence';
 import { checkContextDelivery } from '../infrastructure/context-delivery';
-import { readPublishedBuildRecord } from '../infrastructure/published-build';
-import { loadDeclaredArgTypes } from '../infrastructure/subroutine-registry';
-import { treeHashSync } from '../../skills/_shared/libraries/tree-hash';
-import { load as loadYaml } from 'js-yaml';
-import { buildTriageProblems, canonicalJson, checkerProblemId, clearLogLeftovers, readTriageProblems, readResidueFreshness, recordHardBreak, residueDisposition, saveTriageProblems } from '../infrastructure/residue-triage';
+import { buildTriageProblems, checkerProblemId, clearLogLeftovers, gateFindingId, readTriageProblems, readResidueFreshness, recordHardBreak, residueDisposition, saveTriageProblems } from '../infrastructure/residue-triage';
 import type { TriageBindings, TriageProblem } from '../infrastructure/residue-triage';
-import type { RecoveredChildProof, TriageBuildBinding } from '../infrastructure/hook-state-core';
+import type { FindingGate, GateAttempt, RecoveredChildProof, TriageBuildBinding } from '../infrastructure/hook-state-core';
 import type { LogFacts } from '../infrastructure/log-facts';
 import type {
   EffortEvidenceRecord,
@@ -86,9 +89,8 @@ import type { ParsedHandoff } from '../types';
 // the hooks tsconfig's checked set; a static import would pull that module's
 // pending type errors into this program. Same precedent as
 // validate-handoff-schema.ts and context-delivery.ts.
-const { evaluateAttempt, requestIdFor } = require('../../skills/_shared/scripts/unit-outcomes') as {
+const { evaluateAttempt } = require('../../skills/_shared/scripts/unit-outcomes') as {
   evaluateAttempt: (handoffPath: string, logPath: string | null) => unknown[];
-  requestIdFor: (manifest: { blueprint?: unknown; output_dir?: unknown; units?: unknown }) => string;
 };
 
 // Untyped require: active-set sits under skills/_shared/scripts, outside the
@@ -110,22 +112,6 @@ function signalOriginContext(dispatch: SkillDispatch | null, handoff: ParsedHand
   return origin === null
     ? { origin: null }
     : { origin, isRetired: () => signalOriginRetired(origin, readRetiredPathSet()) };
-}
-
-// Scoped origin for the verification-gate cluster: runVerificationGates and
-// its failGate sites run synchronously inside one completion, so a scoped
-// value avoids threading one parameter through a dozen binding-error sites
-// (which keep blocking as unknown-origin when no scope is set).
-let scopedSignalOrigin: SignalOriginContext | null = null;
-
-function withSignalOrigin<T>(ctx: SignalOriginContext, fn: () => T): T {
-  const previous = scopedSignalOrigin;
-  scopedSignalOrigin = ctx;
-  try {
-    return fn();
-  } finally {
-    scopedSignalOrigin = previous;
-  }
 }
 
 export interface CompleteDispatchContext {
@@ -153,6 +139,13 @@ export interface CompleteDispatchContext {
   // evidence is appended, and progression runs unscoped to a session lease
   // (the script holds the lease lock but owns no session lease).
   recheck?: boolean;
+  // Retained gate-attempt identity for recordless completions (pending
+  // inline entries and deferred progressions carry it); live dispatches
+  // bind their own record triple instead.
+  gateAttempt?: GateAttempt;
+  // Set by recovery callers draining retained entries: names
+  // effort-evidence-reconcile as the unrun recovery command.
+  gateRecovery?: 'reconcile';
 }
 
 interface EffortCompletionEvidence {
@@ -167,7 +160,7 @@ interface EffortCompletionEvidence {
 export type CompletionFailureCode =
   | 'CONTEXT_DELIVERY_FAILED' | 'SKILL_FAILURE' | 'NO_LOG' | 'LOG_RESULT_FAILED'
   | 'LOG_RESIDUE' | 'LOG_FACTS_UNRESOLVED' | 'HALT' | 'STATUS_FAILED'
-  | 'GATE_FAILED' | 'VERIFICATION_FAILED' | 'PROGRESSION_BLOCKED' | 'EFFORT_UNVERIFIED';
+  | 'GATE_FAILED' | 'GATE_UNRUN' | 'VERIFICATION_FAILED' | 'PROGRESSION_BLOCKED' | 'EFFORT_UNVERIFIED';
 
 export type CompletionResult =
   | { outcome: 'passed'; skill: string; log: string }
@@ -222,6 +215,21 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
 
   const skill = getSkillByName(skillName);
   const isHandoffSkill = skill?.argumentKind === 'handoff';
+  const currentPhase = typeof handoff?.phase === 'string' ? handoff.phase : 'direct-mode';
+  // The attempt this completion consumes: a live record's own triple, else
+  // the retained identity a recordless caller carries; null means no run
+  // can bind (unknowns still record, side effects skip).
+  const gateAttempt: GateAttempt | null = dispatch !== null
+    ? { session: dispatch.session_id, window_key: dispatch.window_key, opened_at: dispatch.opened_at }
+    : ctx.gateAttempt ?? null;
+  // Every unrun/skipped notice names the same executable recovery.
+  const recoveryCommand = gateRecoveryCommand({
+    dispatch,
+    gateAttempt,
+    gateRecovery: ctx.gateRecovery,
+    skillName,
+    step: currentPhase !== 'direct-mode' ? currentPhase : skillName
+  });
 
   if (isHandoffSkill) closeSkillDeclaredOutputWindow(dispatch ? dispatch.window_key : argsPath);
 
@@ -281,7 +289,7 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
     recordDispatchSkillFailure(dispatch, deliveryEvidence ?? ctx.skillFailure ?? killedEvidence, deliveryEvidence === null);
     if (skill) {
       try {
-        recordSkippedUnknowns(skill, skillName, handoff, typeof handoff?.phase === 'string' ? handoff.phase : 'direct-mode', dispatch?.window_key ?? null, 'killed run: no log on disk');
+        recordSkippedUnknowns(skill, skillName, handoff, currentPhase, dispatch?.window_key ?? null, 'killed run: no log on disk', recoveryCommand, gateAttempt);
       } catch (error) {
         emit('WARN', 'triage-record', `Skipped-check triage record failed: ${(error as Error).message}`, { skill: skillName });
       }
@@ -330,33 +338,37 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
     : logFailureEvidence !== null ? logFailureEvidence
     : haltOrFailedMatch !== null ? `worker signal: ${haltOrFailedMatch[0]}`
     : null;
-  const currentPhase = typeof handoff?.phase === 'string' ? handoff.phase : 'direct-mode';
-  const gateRunResult = gateSkipReason === null && skill
-    ? withSignalOrigin(originCtx, () => runVerificationGates(skill, skillName, handoff, currentPhase, openedAt, { dispatchKey: dispatch?.window_key ?? null, handoffPath: argsPath }))
-    : { failed: false, produced: [] };
-  const verificationGatesFailed = gateRunResult.failed;
+  const gateConsume = gateSkipReason === null && skill
+    ? consumeVerificationGates(skill, skillName, handoff, currentPhase, gateAttempt,
+      { dispatchKey: dispatch?.window_key ?? null, handoffPath: argsPath, recoveryCommand }, originCtx)
+    : { produced: [], failedGate: null, unrun: [] };
+  const verificationGatesFailed = gateConsume.produced.length > 0;
   if (gateSkipReason !== null && skill) {
     try {
-      recordSkippedUnknowns(skill, skillName, handoff, currentPhase, dispatch?.window_key ?? null, gateSkipReason);
+      recordSkippedUnknowns(skill, skillName, handoff, currentPhase, dispatch?.window_key ?? null, gateSkipReason, recoveryCommand, gateAttempt);
     } catch (error) {
       emit('WARN', 'triage-record', `Skipped-check triage record failed: ${(error as Error).message}`, { skill: skillName });
     }
   }
-  const failedGate = verificationGatesFailed && gateRunResult.produced.length > 0
-    ? listPendingVerificationGates()[gateRunResult.produced[0]] ?? null
+  const failedGate = verificationGatesFailed
+    ? gateConsume.failedGate ?? listPendingVerificationGates()[gateConsume.produced[0]] ?? null
     : null;
   const failedGateId = verificationGatesFailed ? failedGate?.gateId ?? 'unknown' : null;
+  const unrunDetail = gateConsume.unrun.length > 0
+    ? 'verification gates unrun: ' + gateConsume.unrun.map((unrun) => unrun.gateId).join(', ')
+      + '; run ' + gateConsume.unrun[0].detail
+    : null;
   const failureEvidence = deliveryEvidence ?? ctx.skillFailure ?? logFailureEvidence ?? (haltOrFailedMatch !== null
     ? haltOrFailedMatch[0]
     : failedGateId !== null
       ? 'verification gate failed: ' + failedGateId
-      : null);
+      : unrunDetail);
   // Every finding this dispatch produced is already accepted-current: the
   // residue is operator-acknowledged, so the gate run does not block the
   // completion (the accepted findings stay live until a rerun retires or
   // the acceptance voids).
-  const gateExcused = gateRunResult.produced.length > 0
-    && gateRunResult.produced.every((key) => {
+  const gateExcused = gateConsume.produced.length > 0
+    && gateConsume.produced.every((key) => {
       const disposition = residueDisposition(readHookState(true), checkerProblemId(key.split('::')[0], key.split('::').slice(1).join('::'), currentPhase), readResidueFreshness());
       return disposition.status === 'accepted' && disposition.current;
     });
@@ -366,7 +378,7 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
   }
 
   if (deliveryEvidence === null && effort && effort.guarded && effort.status === 'unverified' && logPath) {
-    putDeferredProgression(effort.dispatchId, { skillName, logPath, handoff_path: effort.handoffPath, opened_at: dispatch!.opened_at }, originCtx);
+    putDeferredProgression(effort.dispatchId, { skillName, logPath, handoff_path: effort.handoffPath, session_id: dispatch!.session_id, opened_at: dispatch!.opened_at }, originCtx);
   }
   const effortEligible = effort === null || !effort.guarded || effort.status === 'verified' || effort.status === 'no-model-request';
 
@@ -394,6 +406,7 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
       ? blockedResult(skillName, 'HALT', haltMissingInputs === null || argsPath === '' ? null : argsPath, haltMissingInputs === null ? null : haltMissingInputs.join(', '), haltOrFailedMatch[0], logPath)
     : haltOrFailedMatch !== null ? blockedResult(skillName, 'STATUS_FAILED', null, null, haltOrFailedMatch[0], logPath)
     : failedGateId !== null && !gateExcused ? blockedResult(skillName, 'GATE_FAILED', failedGate?.script ?? null, null, 'verification gate failed: ' + failedGateId, logPath)
+    : unrunDetail !== null ? blockedResult(skillName, 'GATE_UNRUN', null, null, unrunDetail, logPath)
     : logPath === null ? blockedResult(skillName, 'NO_LOG', null, 'outputs.log_path', 'skill output and handoff name no log path', null)
     : completion === null ? blockedResult(skillName, 'EFFORT_UNVERIFIED', logPath, null, 'effort evidence unverified; progression deferred', logPath)
     : completion.verification !== null && !completion.verification.passed
@@ -525,188 +538,6 @@ function recordUnattributedFailureProblem(dispatch: SkillDispatch | null, eviden
   saveTriageProblems([{ ...problem, dispatch: dispatch.window_key }]);
 }
 
-// Handoff unit ids, mirroring advance-phase handoffUnitIds (work.items,
-// top-level unit_id, inputs.unit_id fallbacks).
-function handoffUnitIdsLocal(handoff: ParsedHandoff | null): string[] {
-  if (handoff === null) return [];
-  const work = handoff.work;
-  if (work && typeof work === 'object' && !Array.isArray(work)) {
-    const items = (work as Record<string, unknown>).items;
-    if (Array.isArray(items)) {
-      const ids = items.flatMap((item): string[] => {
-        const unitId = item && typeof item === 'object'
-          ? (item as Record<string, unknown>).unit_id
-          : undefined;
-        return typeof unitId === 'string' && unitId !== '' ? [unitId] : [];
-      });
-      if (ids.length > 0) return ids;
-    }
-  }
-  if (typeof handoff.unit_id === 'string' && handoff.unit_id !== '') return [handoff.unit_id];
-  const inputUnit = handoff.inputs?.unit_id;
-  return typeof inputUnit === 'string' && inputUnit !== '' ? [inputUnit] : [];
-}
-
-// Declared unit artifact paths from the outcomes store (authoritative keys)
-// plus the handoff's own item outputs, per unit. Best-effort: unreadable
-// stores contribute nothing.
-function unitArtifactPaths(handoff: ParsedHandoff | null): Map<string, string[]> {
-  const out = new Map<string, string[]>();
-  if (handoff === null) return out;
-  const units = handoffUnitIdsLocal(handoff);
-  const manifestPath = typeof handoff.inputs?.manifest_path === 'string' ? handoff.inputs.manifest_path : null;
-  if (manifestPath !== null) {
-    const requests = readOutcomeUnits(path.dirname(resolveRepoPathField(manifestPath)));
-    if (requests !== null) {
-      for (const request of Object.values(requests)) {
-        for (const unitId of units) {
-          const revision = request.units[unitId]?.artifact_revision;
-          if (revision !== undefined) {
-            out.set(unitId, [...(out.get(unitId) ?? []), ...Object.keys(revision)]);
-          }
-        }
-      }
-    }
-  }
-  const work = handoff.work;
-  const items = work && typeof work === 'object' && !Array.isArray(work)
-    ? (work as Record<string, unknown>).items
-    : undefined;
-  if (Array.isArray(items)) {
-    for (const item of items) {
-      if (!item || typeof item !== 'object') continue;
-      const record = item as Record<string, unknown>;
-      if (typeof record.unit_id !== 'string' || record.unit_id === '') continue;
-      const extra = [record.output_path, record.path].filter((value): value is string => typeof value === 'string' && value !== '');
-      if (extra.length > 0) out.set(record.unit_id, [...(out.get(record.unit_id) ?? []), ...extra]);
-    }
-  }
-  return out;
-}
-
-function hashArtifacts(paths: string[]): Record<string, string> {
-  const hashed: Record<string, string> = {};
-  for (const declared of [...new Set(paths)].sort()) {
-    try {
-      const abs = resolveDeclaredArtifact(declared);
-      if (abs !== '' && fs.existsSync(abs) && fs.statSync(abs).isFile()) {
-        hashed[declared] = crypto.createHash('sha256').update(fs.readFileSync(abs)).digest('hex');
-      }
-    } catch {
-      // Unreadable artifact: omitted, never trusted.
-    }
-  }
-  return hashed;
-}
-
-// Shared record-time context for triage problems and gate runs: dispatch
-// linkage plus artifact/request/attempt bindings. Identity (problem ids,
-// finding keys) never depends on these bindings.
-export interface ProblemRecordContext {
-  dispatchKey: string | null;
-  units: string[];
-  artifacts: Record<string, string>;
-  perUnitArtifacts: Map<string, Record<string, string>>;
-  // state.md phase_entered_at the runs under this context execute under.
-  enteredAt: number | null;
-  manifest?: { path: string; sha: string };
-  attempt?: { path: string | null; id: string; inputs_sha: string };
-  evaluator?: { manifest_path: string; request_id: string; unit_revisions: Record<string, { attempt_id: string; input_revision: string }> };
-}
-
-// Minimal outcome-store read: unit artifact keys plus request existence.
-// Unlike readOutcomes this skips the full currency computation, which the
-// disposition recheck (not the recorder) owns.
-function readOutcomeUnits(manifestDir: string): Record<string, { units: Record<string, { artifact_revision?: Record<string, string>; attempt_id: string; input_revision: string }> }> | null {
-  try {
-    const file = path.join(manifestDir, 'unit-outcomes.json');
-    if (!fs.existsSync(file)) return null;
-    const store = JSON.parse(fs.readFileSync(file, 'utf8')) as { requests?: unknown };
-    if (store === null || typeof store !== 'object' || !('requests' in store)) return null;
-    return (store as { requests: Record<string, { units: Record<string, { artifact_revision?: Record<string, string>; attempt_id: string; input_revision: string }> }> }).requests;
-  } catch {
-    return null;
-  }
-}
-
-// The published build behind handoff project_path, resolved through the
-// builder's own record: the revision the dist-inspecting gates executed on.
-function resolveRunBuild(handoff: ParsedHandoff | null): TriageBuildBinding | undefined {
-  const projectPath = typeof handoff?.inputs?.project_path === 'string' && handoff.inputs.project_path !== ''
-    ? handoff.inputs.project_path
-    : null;
-  if (projectPath === null) return undefined;
-  try {
-    const record = readPublishedBuildRecord(projectPath);
-    const root = typeof record?.built_root === 'string' && record.built_root !== '' ? record.built_root : null;
-    if (root === null) return undefined;
-    return {
-      project_path: projectPath,
-      root,
-      tree_sha: treeHashSync(resolveRepoPathField(root), []),
-      build_id: typeof record?.build_id === 'string' ? record.build_id : '',
-      built_at: typeof record?.built_at === 'string' || typeof record?.built_at === 'number' ? String(record.built_at) : ''
-    };
-  } catch {
-    return undefined;
-  }
-}
-
-export function problemRecordContext(handoff: ParsedHandoff | null, handoffPath: string | null, dispatchKey: string | null): ProblemRecordContext {
-  const units = handoffUnitIdsLocal(handoff);
-  const perUnit = unitArtifactPaths(handoff);
-  const perUnitArtifacts = new Map<string, Record<string, string>>();
-  for (const [unitId, paths] of perUnit) perUnitArtifacts.set(unitId, hashArtifacts(paths));
-  const artifacts: Record<string, string> = {};
-  for (const hashed of perUnitArtifacts.values()) Object.assign(artifacts, hashed);
-  const ctx: ProblemRecordContext = { dispatchKey, units, artifacts, perUnitArtifacts, enteredAt: readResidueFreshness().phaseEnteredAt };
-  const manifestPath = typeof handoff?.inputs?.manifest_path === 'string' ? handoff.inputs.manifest_path : null;
-  if (manifestPath !== null) {
-    try {
-      const abs = resolveRepoPathField(manifestPath);
-      if (fs.existsSync(abs) && fs.statSync(abs).isFile()) {
-        ctx.manifest = { path: normalizeRepoRelative(manifestPath), sha: crypto.createHash('sha256').update(fs.readFileSync(abs)).digest('hex') };
-        const manifest = loadYaml(fs.readFileSync(abs, 'utf8')) as { blueprint?: unknown; output_dir?: unknown; units?: unknown };
-        const requestId = requestIdFor(manifest);
-        const requests = readOutcomeUnits(path.dirname(abs));
-        if (requests?.[requestId] !== undefined) {
-          ctx.evaluator = {
-            manifest_path: normalizeRepoRelative(manifestPath),
-            request_id: requestId,
-            unit_revisions: Object.fromEntries(Object.entries(requests[requestId].units).map(([unitId, unit]) =>
-              [unitId, { attempt_id: unit.attempt_id, input_revision: unit.input_revision }]))
-          };
-        }
-      }
-    } catch {
-      // Unreadable manifest or store: attempt bindings still apply.
-    }
-  }
-  if (handoff !== null) {
-    ctx.attempt = {
-      path: handoffPath === null ? null : normalizeRepoRelative(handoffPath),
-      id: typeof handoff.id === 'string' ? handoff.id : '',
-      inputs_sha: crypto.createHash('sha256').update(canonicalJson(handoff.inputs ?? null)).digest('hex')
-    };
-  }
-  return ctx;
-}
-
-function bindingsFor(ctx: ProblemRecordContext | null, artifacts: Record<string, string>, opts?: { unitIds?: string[]; build?: TriageBuildBinding }): TriageBindings | undefined {
-  if (ctx === null) return undefined;
-  const evaluator = ctx.evaluator !== undefined && opts?.unitIds !== undefined && opts.unitIds.length > 0
-    ? { ...ctx.evaluator, unit_ids: opts.unitIds, unit_revisions: Object.fromEntries(Object.entries(ctx.evaluator.unit_revisions).filter(([unitId]) => opts.unitIds!.includes(unitId))) }
-    : undefined;
-  const build = opts?.build;
-  if (ctx.attempt === undefined && ctx.manifest === undefined && evaluator === undefined && build === undefined && Object.keys(artifacts).length === 0) return undefined;
-  const bindings: TriageBindings = { artifacts };
-  if (ctx.manifest !== undefined) bindings.manifest = ctx.manifest;
-  if (ctx.attempt !== undefined) bindings.attempt = ctx.attempt;
-  if (evaluator !== undefined) bindings.evaluator = evaluator;
-  if (build !== undefined) bindings.build = build;
-  return bindings;
-}
-
 /**
  * Persist leftover triage problems from a successfully read log: one per
  * residue obligation plus one per unit carrying findings. Logs are the
@@ -755,30 +586,16 @@ export function recordLeftoverProblems(logPath: string, facts: LogFacts, phase: 
   saveTriageProblems(problems);
 }
 
-const RUNNER_ERROR_GATE_ID = 'runner-error';
 const SKIP_REASON_MAX = 300;
-
-/**
- * Record the unknown outcome when the gate runner itself errors before
- * producing check results.
- */
-export function recordRunnerUnknown(skillName: string, phase: string, reason: string, dispatchKey: string | null = null): void {
-  const problems = buildTriageProblems({
-    leftovers: [],
-    gateFindings: [],
-    unrunChecks: [{ gateId: RUNNER_ERROR_GATE_ID, location: `unknown:${skillName}:runner:${phase}`, obligation: phase, evidence_revision: `run:${skillName}:${phase}`, detail: reason }],
-    hardBreaks: []
-  }, { phase });
-  problems[0].dispatch = dispatchKey;
-  saveTriageProblems(problems);
-}
 
 /**
  * Record unknown problems for applicable checks the runner never executed
  * because terminal failure skipped it. Binding-skipped gates are not
  * applicable and record nothing; route-bound gates with an unresolvable
  * route are unknown rather than skipped. Identity is stable per gate so
- * repeated skips merge and a later run clears them via recordGateRun.
+ * repeated skips merge and a later consume clears them via
+ * consumeGateRunSideEffects. Every skipped detail also names the
+ * executable recovery command for this attempt.
  */
 export function recordSkippedUnknowns(
   skill: SkillInfo,
@@ -786,7 +603,9 @@ export function recordSkippedUnknowns(
   handoff: ParsedHandoff | null,
   currentPhase: string,
   dispatchKey: string | null,
-  reason: string
+  reason: string,
+  recoveryCommand: string,
+  attempt: GateAttempt | null = null
 ): void {
   const gatesFile = path.join(path.dirname(skill.path), 'verification-gates.json');
   if (!fs.existsSync(gatesFile)) return;
@@ -818,12 +637,15 @@ export function recordSkippedUnknowns(
       location: `unknown:${skillName}:${gate.id}:${currentPhase}`,
       obligation: currentPhase,
       evidence_revision: `unrun:${skillName}:${gate.id}:${currentPhase}`,
-      detail: `skipped: ${summary}`
+      detail: `skipped: ${summary}; unrun: ${recoveryCommand}`
     });
   }
   if (unrunChecks.length === 0) return;
   const problems = buildTriageProblems({ leftovers: [], gateFindings: [], unrunChecks, hardBreaks: [] }, { phase: currentPhase });
-  for (const problem of problems) problem.dispatch = dispatchKey;
+  for (const problem of problems) {
+    problem.dispatch = dispatchKey;
+    if (attempt !== null) problem.gate_attempt = attempt;
+  }
   saveTriageProblems(problems);
 }
 
@@ -1059,605 +881,6 @@ function recordSkillHalt(toolOutput: string | undefined, skillName: string): str
   return analysis.halt.missingInputs;
 }
 
-/**
- * Per-run cache for lazy gate-arg bindings: project_path resolves once, and
- * the published build record behind ${dist_root} is read at most once.
- */
-interface GateArgBinding {
-  handoff: ParsedHandoff | null;
-  openedAt: number | null;
-  types: Map<string, string | undefined>;
-  projectPath?: GateArgResolution;
-  distRoot?: GateArgResolution;
-}
-
-type GateArgResolution =
-  | { ok: true; value: string }
-  | { ok: false; code: 'GATE_INPUT_UNBOUND'; key: string; reason: string }
-  | { ok: false; code: 'GATE_DIST_ROOT_FOREIGN_BUILD'; key: 'dist_root'; detail: string };
-
-/**
- * Bind one key against the skill's declarations: undeclared and untyped keys
- * fail, a path-typed key resolves once to an absolute repo path, every other
- * type passes the carried string through unchanged.
- */
-function bindDeclaredKey(key: string, binding: GateArgBinding): GateArgResolution {
-  if (!binding.types.has(key)) {
-    return { ok: false, code: 'GATE_INPUT_UNBOUND', key, reason: 'is undeclared' };
-  }
-  const type = binding.types.get(key);
-  if (type === undefined) {
-    return { ok: false, code: 'GATE_INPUT_UNBOUND', key, reason: 'is untyped' };
-  }
-  const outputs = binding.handoff?.outputs as Record<string, unknown> | undefined;
-  const carried = binding.handoff?.inputs?.[key];
-  const value = typeof carried === 'string' && carried !== ''
-    ? carried
-    : outputs?.[key];
-  if (typeof value !== 'string' || value === '') {
-    return { ok: false, code: 'GATE_INPUT_UNBOUND', key, reason: 'has no bound value' };
-  }
-  return { ok: true, value: type === 'path' ? resolveRepoPathField(value) : value };
-}
-
-function resolveGateProjectPath(binding: GateArgBinding): GateArgResolution {
-  if (!binding.projectPath) {
-    binding.projectPath = bindDeclaredKey('project_path', binding);
-  }
-  return binding.projectPath;
-}
-
-// ${dist_root} binds only the build record this dispatch published for the
-// resolved project path; a handoff-carried dist_root input never substitutes.
-function resolveGateDistRoot(binding: GateArgBinding): GateArgResolution {
-  if (!binding.distRoot) {
-    binding.distRoot = resolveGateDistRootUncached(binding);
-  }
-  return binding.distRoot;
-}
-
-function resolveGateDistRootUncached(binding: GateArgBinding): GateArgResolution {
-  const projectPath = resolveGateProjectPath(binding);
-  if (!projectPath.ok) return projectPath;
-
-  const foreign = (reason: string): GateArgResolution => ({
-    ok: false,
-    code: 'GATE_DIST_ROOT_FOREIGN_BUILD',
-    key: 'dist_root',
-    detail: 'project ' + projectPath.value + ' ' + reason + ' (opened_at ' + (binding.openedAt ?? 'none') + ')'
-  });
-
-  if (binding.openedAt === null) {
-    return foreign('cannot bind dist_root: no dispatch opened_at window');
-  }
-  const record = readPublishedBuildRecord(projectPath.value);
-  if (record === null) {
-    return foreign('has no .build-published.json record');
-  }
-  const builtAt = typeof record.built_at === 'number' && Number.isFinite(record.built_at)
-    ? record.built_at
-    : typeof record.built_at === 'string'
-      ? Date.parse(record.built_at)
-      : Number.NaN;
-  if (!Number.isFinite(builtAt)) {
-    return foreign('record has no numeric built_at');
-  }
-  if (builtAt < binding.openedAt) {
-    return foreign('record built_at ' + builtAt + ' predates dispatch');
-  }
-  if (typeof record.built_root !== 'string' || record.built_root === '') {
-    return foreign('record has no built_root');
-  }
-  return { ok: true, value: record.built_root };
-}
-
-/**
- * Bind every ${key} placeholder in one arg. Unbound keys and empty bindings
- * fail the gate before launch; the empty-string drop of unresolved args is
- * gone, so a launchable args list is fully resolved by construction.
- */
-function resolveGateArg(template: string, binding: GateArgBinding): GateArgResolution {
-  let failure: Exclude<GateArgResolution, { ok: true }> | null = null;
-  const value = template.replace(/\$\{(\w+)\}/g, (_: string, key: string): string => {
-    if (failure) return '';
-    let result: GateArgResolution;
-    if (key === 'dist_root') {
-      result = resolveGateDistRoot(binding);
-    } else {
-      result = bindDeclaredKey(key, binding);
-    }
-    if (!result.ok) {
-      failure = result;
-      return '';
-    }
-    return result.value;
-  });
-  if (failure) return failure;
-  return { ok: true, value };
-}
-
-/**
- * Resolve the route this completion dispatched on, mirroring buildContext's
- * resolveRouteName: a blueprint handoff must resolve its phase (unresolvable
- * phase means unresolvable route even when handoff.route is set), a resolved
- * phase with no route on a routed skill is unresolved, then a non-empty
- * handoff.route wins over the phase route. No blueprint: handoff.route or
- * unresolved.
- */
-function resolveDispatchRoute(
-  handoff: ParsedHandoff | null,
-  skillName: string,
-  skill: SkillInfo
-): { route: string; reason?: undefined } | { route: null; reason: string } {
-  if (handoff?.blueprint) {
-    const resolution = resolveHandoffPhaseDetailed(handoff, skillName || handoff.skill);
-    if (resolution.status !== 'resolved') {
-      return { route: null, reason: resolution.reason };
-    }
-    const phaseRoute = phaseRouteForSkill(resolution.phase, skillName || handoff.skill || '');
-    if (phaseRoute === undefined && !skill.batch && skill.routes && Object.keys(skill.routes).length > 0) {
-      return {
-        route: null,
-        reason: 'phase ' + resolution.phase.name + ' in blueprint ' + handoff.blueprint + ' declares no route; add route: to the phase'
-      };
-    }
-    const override = typeof handoff.route === 'string' ? handoff.route.trim() : '';
-    if (override !== '') {
-      return { route: override };
-    }
-    if (typeof phaseRoute === 'string') {
-      return { route: phaseRoute };
-    }
-    return { route: null, reason: 'phase ' + resolution.phase.name + ' resolved no route' };
-  }
-  const directRoute = typeof handoff?.route === 'string' ? handoff.route.trim() : '';
-  if (directRoute !== '') {
-    return { route: directRoute };
-  }
-  return { route: null, reason: 'handoff carries no blueprint or route' };
-}
-
-// Shared gate applicability: the runner and the skip-unknown recorder read
-// the same binding match. dispatchRoute null matches nothing route-bound;
-// callers that cannot resolve a route treat route-bound gates as unknown
-// rather than skipped.
-function gateBindingMatches(gate: Record<string, unknown>, currentPhase: string, dispatchRoute: { route: string } | null): boolean {
-  if (Array.isArray(gate.routes)) {
-    return dispatchRoute !== null && gate.routes.includes(dispatchRoute.route);
-  }
-  if (Array.isArray(gate.phases)) {
-    return gate.phases.includes(currentPhase) || gate.phases.includes('*');
-  }
-  if (typeof gate.phase === 'string') {
-    return gate.phase === currentPhase || gate.phase === '*';
-  }
-  return true;
-}
-
-function failGate(skillName: string, gateId: string, script: string, phase: string, output: string, ctx: ProblemRecordContext | null = null, build?: TriageBuildBinding): string {
-  const finding_id: string = crypto.createHash('sha256').update(canonicalJson({
-    skill: skillName,
-    phase,
-    entered_at: ctx?.enteredAt ?? null,
-    unit_ids: ctx === null ? [] : [...ctx.units].sort(),
-    output
-  })).digest('hex').slice(0, 16);
-  const problems: TriageProblem[] = buildTriageProblems({
-    leftovers: [],
-    gateFindings: [{
-      gateId,
-      finding_id,
-      skill: skillName,
-      location: `checker:${gateId}:${finding_id}`,
-      obligation: phase,
-      effect: `gate ${gateId} failed for ${skillName}`,
-      evidence: output,
-      uncertainty: '',
-      evidence_revision: finding_id
-    }],
-    unrunChecks: [],
-    hardBreaks: []
-  }, { phase });
-  if (ctx !== null) {
-    problems[0].dispatch = ctx.dispatchKey;
-    const bindings: TriageBindings | undefined = bindingsFor(ctx, ctx.artifacts, { unitIds: ctx.units, build });
-    if (bindings !== undefined) problems[0].bindings = bindings;
-  }
-  setPendingVerificationGate({ skill: skillName, gateId, script, phase, output, finding_id, origin: scopedSignalOrigin?.origin ?? null, isRetired: scopedSignalOrigin?.isRetired, unit_ids: ctx !== null && ctx.units.length > 0 ? [...ctx.units].sort() : null }, problems);
-  return `${gateId}::${finding_id}`;
-}
-
-function runVerificationGates(
-  skill: SkillInfo,
-  skillName: string,
-  handoff: ParsedHandoff | null,
-  currentPhase: string,
-  openedAt: number | null,
-  recordCtx?: { dispatchKey: string | null; handoffPath: string | null }
-): { failed: boolean; produced: string[] } {
-  const problemCtx = problemRecordContext(handoff, recordCtx?.handoffPath ?? null, recordCtx?.dispatchKey ?? null);
-  // The work this run finished: its phase entry plus unit scope, and the
-  // findings it produced. recordGateRun retires earlier findings for the
-  // same work.
-  const produced: string[] = [];
-  const runWork = (): { entered_at: number | null; unit_ids: string[] | null; produced: string[] } => ({
-    entered_at: problemCtx.enteredAt,
-    unit_ids: problemCtx.units.length > 0 ? [...problemCtx.units].sort() : null,
-    produced
-  });
-  const gateRun = (gateId: string, build?: TriageBuildBinding): string[] =>
-    recordGateRun(skillName, gateId, currentPhase, Date.now(), problemCtx.artifacts, build, runWork()).retired;
-  // Dist-tree hashing runs at most once per gate run, and only when a gate
-  // actually inspects the published build.
-  let cachedBuild: TriageBuildBinding | undefined;
-  let buildResolved = false;
-  const gateBuild = (usesDist: boolean): TriageBuildBinding | undefined => {
-    if (!usesDist) return undefined;
-    if (!buildResolved) {
-      buildResolved = true;
-      cachedBuild = resolveRunBuild(handoff);
-    }
-    return cachedBuild;
-  };
-  try {
-    const skillDir = path.dirname(skill.path);
-    const gatesFile = path.join(skillDir, 'verification-gates.json');
-
-    if (!fs.existsSync(gatesFile)) return { failed: false, produced };
-
-    let gatesConfig: unknown;
-    try {
-      gatesConfig = JSON.parse(fs.readFileSync(gatesFile, 'utf8'));
-    } catch (parseError) {
-      produced.push(failGate(skillName, 'parse-error', gatesFile, currentPhase, `Failed to parse verification-gates.json: ${(parseError as Error).message}`, problemCtx));
-      emit('WARN', 'verification-gate-parse-error', `Could not parse ${gatesFile}`, { skill: skillName });
-      return { failed: true, produced };
-    }
-
-    const gates = Array.isArray((gatesConfig as { gates?: unknown }).gates)
-      ? (gatesConfig as { gates: Array<Record<string, unknown>> }).gates
-      : [];
-
-    // Bind every launchable gate's routes: list against the skill's declared
-    // routes before any matching or launch; undeclared names and malformed
-    // bindings fail closed with nothing launched. The dispatch route resolves
-    // once, only when the file carries a routes-bound gate, since blueprint
-    // resolution reads orchestrator state.
-    const routeBoundGates = gates.filter((gate) => gate.enabled !== false && gate.blocking === true && gate.routes !== undefined);
-    for (const gate of routeBoundGates) {
-      const routeGateId = typeof gate.id === 'string' ? gate.id : 'unknown';
-      if (!Array.isArray(gate.routes) || gate.phases !== undefined || gate.phase !== undefined) {
-        produced.push(failGate(
-          skillName,
-          routeGateId,
-          typeof gate.script === 'string' ? gate.script : 'verification-gates.json',
-          currentPhase,
-          'GATE_BINDING_CONFLICT: gate "' + routeGateId + '" declares a malformed binding; a gate carries exactly one binding key: routes, or the legacy phases/phase', problemCtx
-        ));
-        return { failed: true, produced };
-      }
-      for (const routeName of gate.routes) {
-        const declared = skill.routes !== null && Object.prototype.hasOwnProperty.call(skill.routes, routeName);
-        if (!declared) {
-          produced.push(failGate(
-            skillName,
-            routeGateId,
-            typeof gate.script === 'string' ? gate.script : 'verification-gates.json',
-            currentPhase,
-            'GATE_ROUTE_UNDECLARED: gate "' + routeGateId + '" binds route "' + String(routeName) + '" which is not a key of ' + skillName + ' routes:', problemCtx
-          ));
-          return { failed: true, produced };
-        }
-      }
-    }
-
-    let dispatchRoute: { route: string } | null = null;
-    if (routeBoundGates.length > 0) {
-      const resolved = resolveDispatchRoute(handoff, skillName, skill);
-      if (resolved.route === null) {
-        const named = routeBoundGates.map((g) => (typeof g.id === 'string' ? g.id : 'unknown')).join(', ');
-        produced.push(failGate(
-          skillName,
-          routeBoundGates.length === 1 && typeof routeBoundGates[0].id === 'string' ? routeBoundGates[0].id : 'route-unresolved',
-          'verification-gates.json',
-          currentPhase,
-          'GATE_ROUTE_UNRESOLVED: skill ' + skillName + ' gates [' + named + '] are route-bound and the completion resolved no route: ' + resolved.reason, problemCtx
-        ));
-        return { failed: true, produced };
-      }
-      dispatchRoute = resolved;
-    }
-
-    const gateArgBinding: GateArgBinding = { handoff, openedAt, types: loadDeclaredArgTypes(skillDir) };
-    let failed = false;
-
-    gateLoop: for (const gate of gates) {
-      if (gate.enabled === false) continue;
-      if (gate.blocking !== true) continue;
-      const gateType = typeof gate.type === 'string' ? gate.type : 'script';
-
-      if (!gateBindingMatches(gate, currentPhase, dispatchRoute)) continue;
-
-      if (gateType !== 'script' && gateType !== 'evidence') {
-        emit(
-          'WARN',
-          'verification-gate-invalid-type',
-          `Gate "${String(gate.id || 'unknown')}" has unsupported type "${gateType}"`,
-          { gateId: gate.id, skill: skillName, gateType }
-        );
-        produced.push(failGate(
-          skillName,
-          typeof gate.id === 'string' ? gate.id : 'invalid-type',
-          typeof gate.script === 'string' ? gate.script : 'verification-gates.json',
-          currentPhase,
-          `Unsupported gate type "${gateType}" in verification-gates.json`, problemCtx
-        ));
-        failed = true;
-        continue;
-      }
-
-      if (gateType === 'evidence') {
-        const evidence = typeof gate.evidence === 'object' && gate.evidence !== null
-          ? gate.evidence as Record<string, unknown>
-          : {};
-        const mustContain = Array.isArray(evidence.mustContain)
-          ? evidence.mustContain.filter((value): value is string => typeof value === 'string')
-          : [];
-        const mustNotContain = Array.isArray(evidence.mustNotContain)
-          ? evidence.mustNotContain.filter((value): value is string => typeof value === 'string')
-          : [];
-        const mustMatch = Array.isArray(evidence.mustMatch)
-          ? evidence.mustMatch.filter((value): value is string => typeof value === 'string')
-          : [];
-        const evidenceUsesDist = typeof evidence.path === 'string' && evidence.path.includes('${dist_root}');
-        const evidenceBuild = gateBuild(evidenceUsesDist);
-        let sourcePathRaw: string | undefined;
-        if (typeof evidence.path === 'string') {
-          const bound = resolveGateArg(evidence.path, gateArgBinding);
-          if (!bound.ok) {
-            emit(
-              'WARN',
-              'verification-gate-evidence-unbound-path',
-              'Evidence gate "' + String(gate.id || 'unknown') + '" evidence.path failed binding',
-              { gateId: gate.id, skill: skillName }
-            );
-            produced.push(failGate(
-              skillName,
-              typeof gate.id === 'string' ? gate.id : 'unknown',
-              'evidence',
-              currentPhase,
-              bound.code === 'GATE_DIST_ROOT_FOREIGN_BUILD'
-                ? bound.code + ': evidence gate "' + String(gate.id || 'unknown') + '" ' + bound.detail
-                : 'GATE_INPUT_UNBOUND: evidence gate "' + String(gate.id || 'unknown') + '" evidence.path placeholder "' + bound.key + '" ' + bound.reason, problemCtx
-            ));
-            failed = true;
-            continue;
-          }
-          sourcePathRaw = bound.value;
-        } else {
-          sourcePathRaw = handoff?.outputs?.log_path;
-        }
-
-        if (!sourcePathRaw) {
-          emit(
-            'WARN',
-            'verification-gate-evidence-missing-path',
-            `Evidence gate "${String(gate.id || 'unknown')}" has no source path`,
-            { gateId: gate.id, skill: skillName }
-          );
-          produced.push(failGate(
-            skillName,
-            typeof gate.id === 'string' ? gate.id : 'unknown',
-            'evidence',
-            currentPhase,
-            `Evidence gate "${String(gate.id || 'unknown')}" missing evidence.path and no handoff.outputs.log_path available`, problemCtx
-          ));
-          failed = true;
-          continue;
-        }
-
-        const sourcePath = resolveRepoPathField(sourcePathRaw);
-        if (!fs.existsSync(sourcePath)) {
-          emit(
-            'WARN',
-            'verification-gate-evidence-file-missing',
-            `Evidence file not found for gate "${String(gate.id || 'unknown')}"`,
-            { gateId: gate.id, skill: skillName, sourcePath }
-          );
-          produced.push(failGate(
-            skillName,
-            typeof gate.id === 'string' ? gate.id : 'unknown',
-            'evidence',
-            currentPhase,
-            `Evidence file not found: ${sourcePath}`, problemCtx
-          ));
-          failed = true;
-          continue;
-        }
-
-        let evidenceContent = '';
-        try {
-          evidenceContent = fs.readFileSync(sourcePath, 'utf8');
-        } catch (error) {
-          emit(
-            'WARN',
-            'verification-gate-evidence-read-error',
-            `Could not read evidence file for gate "${String(gate.id || 'unknown')}"`,
-            { gateId: gate.id, skill: skillName }
-          );
-          produced.push(failGate(
-            skillName,
-            typeof gate.id === 'string' ? gate.id : 'unknown',
-            'evidence',
-            currentPhase,
-            `Could not read evidence file: ${(error as Error).message}`, problemCtx
-          ));
-          failed = true;
-          continue;
-        }
-
-        const violations: string[] = [];
-        for (const needle of mustContain) {
-          if (!evidenceContent.includes(needle)) {
-            violations.push(`missing required evidence token: ${needle}`);
-          }
-        }
-        for (const needle of mustNotContain) {
-          if (evidenceContent.includes(needle)) {
-            violations.push(`forbidden evidence token present: ${needle}`);
-          }
-        }
-        for (const pattern of mustMatch) {
-          try {
-            const regex = new RegExp(pattern, 'm');
-            if (!regex.test(evidenceContent)) {
-              violations.push(`missing required evidence regex: ${pattern}`);
-            }
-          } catch {
-            violations.push(`invalid regex in mustMatch: ${pattern}`);
-          }
-        }
-
-        if (violations.length > 0) {
-          const output = `Evidence gate "${String(gate.id || 'unknown')}" failed:\n- ${violations.join('\n- ')}`;
-          emit(
-            'WARN',
-            'verification-gate-evidence-fail',
-            `Evidence gate "${String(gate.id || 'unknown')}" FAILED for ${skillName}.`,
-            { gateId: gate.id, skill: skillName, output }
-          );
-          produced.push(failGate(
-            skillName,
-            typeof gate.id === 'string' ? gate.id : 'unknown',
-            'evidence',
-            currentPhase,
-            output, problemCtx, evidenceBuild
-          ));
-          if (typeof gate.id === 'string') gateRun(gate.id, evidenceBuild);
-          failed = true;
-          continue;
-        }
-
-        const retiredEvidence = typeof gate.id === 'string' ? gateRun(gate.id, evidenceBuild) : [];
-        if (retiredEvidence.length > 0) {
-          emit('INFO', 'verification-gate-resolved', `Previously failing gate "${String(gate.id)}" now passes - unblocked`, {
-            gateId: gate.id,
-            skill: skillName
-          });
-        } else {
-          emit('INFO', 'verification-gate-pass', `Gate "${String(gate.id)}" passed`, {
-            gateId: gate.id,
-            skill: skillName
-          });
-        }
-        continue;
-      }
-
-      const scriptPath = path.join(skillDir, typeof gate.script === 'string' ? gate.script : '');
-      if (!fs.existsSync(scriptPath)) {
-        emit('WARN', 'verification-gate-missing', `Gate script not found: ${String(gate.script || '')}`, {
-          gateId: gate.id
-        });
-        produced.push(failGate(
-          skillName,
-          typeof gate.id === 'string' ? gate.id : 'unknown',
-          typeof gate.script === 'string' ? gate.script : '',
-          currentPhase,
-          `Gate script not found: ${scriptPath}`, problemCtx
-        ));
-        failed = true;
-        continue;
-      }
-
-      const rawArgs = Array.isArray(gate.args)
-        ? gate.args.filter((value): value is string => typeof value === 'string')
-        : [];
-      const argsBuild = gateBuild(rawArgs.some((arg) => arg.includes('${dist_root}')));
-      const resolvedArgs: string[] = [];
-      for (let argIndex = 0; argIndex < rawArgs.length; argIndex += 1) {
-        const bound = resolveGateArg(rawArgs[argIndex], gateArgBinding);
-        if (!bound.ok) {
-          produced.push(failGate(
-            skillName,
-            typeof gate.id === 'string' ? gate.id : 'unknown',
-            typeof gate.script === 'string' ? gate.script : '',
-            currentPhase,
-            bound.code === 'GATE_DIST_ROOT_FOREIGN_BUILD'
-              ? bound.code + ': gate "' + String(gate.id || 'unknown') + '" ' + bound.detail
-              : 'GATE_INPUT_UNBOUND: gate "' + String(gate.id || 'unknown') + '" arg ' + argIndex + ' placeholder "' + bound.key + '" ' + bound.reason, problemCtx
-          ));
-          failed = true;
-          continue gateLoop;
-        }
-        resolvedArgs.push(bound.value);
-      }
-      const timeout = typeof gate.timeout_ms === 'number' ? gate.timeout_ms : 30000;
-      const result = spawnSync(process.execPath, [scriptPath, ...resolvedArgs], {
-        timeout,
-        stdio: 'pipe',
-        cwd: resolveInRepo('.'),
-        shell: false
-      });
-
-      if (result.status !== 0) {
-        const output = (result.stderr?.toString() || '') + (result.stdout?.toString() || '');
-        emit('WARN', 'verification-gate-fail', `Gate "${String(gate.id || 'unknown')}" FAILED for ${skillName}. Fix issues before proceeding.`, {
-          gateId: gate.id,
-          skill: skillName,
-          output
-        });
-        produced.push(failGate(
-          skillName,
-          typeof gate.id === 'string' ? gate.id : 'unknown',
-          typeof gate.script === 'string' ? gate.script : '',
-          currentPhase,
-          output, problemCtx, argsBuild
-        ));
-        if (typeof gate.id === 'string') gateRun(gate.id, argsBuild);
-        failed = true;
-        continue;
-      }
-
-      const retired = typeof gate.id === 'string' ? gateRun(gate.id, argsBuild) : [];
-      if (retired.length > 0) {
-        emit('INFO', 'verification-gate-resolved', `Previously failing gate "${String(gate.id)}" now passes - unblocked`, {
-          gateId: gate.id,
-          skill: skillName
-        });
-      } else {
-        emit('INFO', 'verification-gate-pass', `Gate "${String(gate.id)}" passed`, {
-          gateId: gate.id,
-          skill: skillName
-        });
-      }
-    }
-
-    return { failed, produced };
-  } catch (gateLoadError) {
-    try {
-      recordRunnerUnknown(skillName, currentPhase, (gateLoadError as Error).message, recordCtx?.dispatchKey ?? null);
-    } catch {
-      // Triage recording must not mask the fail-closed gate record.
-    }
-    setPendingVerificationGate({
-      skill: skillName,
-      gateId: 'runner-error',
-      script: 'verification-gates.json',
-      phase: currentPhase,
-      output: `Verification gate runner error: ${(gateLoadError as Error).message}`,
-      origin: scopedSignalOrigin?.origin ?? null,
-      isRetired: scopedSignalOrigin?.isRetired
-    });
-    emit(
-      'WARN',
-      'verification-gate-error',
-      `Verification gate runner error (fail-closed): ${(gateLoadError as Error).message}`,
-      { skill: skillName }
-    );
-    return { failed: true, produced };
-  }
-}
-
 function closeSkillDeclaredOutputWindow(argsPath: string): void {
   if (!argsPath) return;
   try {
@@ -1684,4 +907,160 @@ function clearKilledSkillRun(logPath: string | null, handoff: ParsedHandoff | nu
     resolvedPath: logPath,
     declaredPath: declared
   });
+}
+
+
+/**
+ * The executable recovery every unrun/skipped notice names, in precedence
+ * order: a live dispatch record replays through recheck-completion (which
+ * executes the missing gates itself); a retained-entry drain names
+ * effort-evidence-reconcile; a retained attempt selector names the gate
+ * runner; a bare recordless completion can only name rerun skill.
+ */
+export function gateRecoveryCommand(input: {
+  dispatch: SkillDispatch | null;
+  gateAttempt: GateAttempt | null;
+  gateRecovery?: 'reconcile';
+  skillName: string;
+  step: string;
+}): string {
+  if (input.dispatch !== null) {
+    return replayCommand(input.dispatch);
+  }
+  if (input.gateRecovery === 'reconcile') {
+    return 'bun .claude/hooks/scripts/effort-evidence-reconcile.ts';
+  }
+  if (input.gateAttempt !== null) {
+    return ['bun', '.claude/hooks/scripts/run-verification-gates.ts', '--step', input.step,
+      '--session', input.gateAttempt.session, '--window', input.gateAttempt.window_key,
+      '--opened_at', String(input.gateAttempt.opened_at)]
+      .map((arg: string): string => /^[A-Za-z0-9_./:-]+$/.test(arg) ? arg : "'" + arg.replace(/'/g, "'\\''") + "'")
+      .join(' ');
+  }
+  return 'rerun skill ' + input.skillName;
+}
+
+function failGate(
+  skillName: string,
+  gateId: string,
+  script: string,
+  phase: string,
+  output: string,
+  ctx: ProblemRecordContext | null,
+  signalOrigin: SignalOriginContext,
+  opts?: { scope?: { entered_at: number | null; unit_ids: string[] | null }; build?: TriageBuildBinding }
+): string {
+  const enteredAt = opts?.scope !== undefined ? opts.scope.entered_at : ctx?.enteredAt ?? null;
+  const unitIds = opts?.scope !== undefined
+    ? (opts.scope.unit_ids === null ? null : [...opts.scope.unit_ids].sort())
+    : ctx !== null && ctx.units.length > 0 ? [...ctx.units].sort() : null;
+  const finding_id: string = gateFindingId(skillName, phase, enteredAt, unitIds, output);
+  const problems: TriageProblem[] = buildTriageProblems({
+    leftovers: [],
+    gateFindings: [{
+      gateId,
+      finding_id,
+      skill: skillName,
+      location: `checker:${gateId}:${finding_id}`,
+      obligation: phase,
+      effect: `gate ${gateId} failed for ${skillName}`,
+      evidence: output,
+      uncertainty: '',
+      evidence_revision: finding_id
+    }],
+    unrunChecks: [],
+    hardBreaks: []
+  }, { phase });
+  if (ctx !== null) {
+    problems[0].dispatch = ctx.dispatchKey;
+    const bindings: TriageBindings | undefined = bindingsFor(ctx, ctx.artifacts, { unitIds: ctx.units, build: opts?.build });
+    if (bindings !== undefined) problems[0].bindings = bindings;
+  }
+  setPendingVerificationGate({ skill: skillName, gateId, script, phase, output, finding_id, origin: signalOrigin.origin, isRetired: signalOrigin.isRetired, unit_ids: unitIds }, problems);
+  return `${gateId}::${finding_id}`;
+}
+
+/**
+ * Read-only gate consumption: the completer never executes a gate. Per
+ * applicable enabled blocking gate it reads the runs recorded under this
+ * attempt's identity triple — a current failed run derives the pending
+ * finding and checker problem with the unchanged recipe (work scope from
+ * the run), a current passed or outcome-less run counts, and a missing or
+ * stale run joins the unrun list with an unknown problem naming the
+ * recovery command. After the loop the attempt's own runs apply their
+ * side effects (unknown clears, same-work finding retirement); a null
+ * attempt writes unknowns but touches nothing else.
+ */
+export function consumeVerificationGates(
+  skill: SkillInfo,
+  skillName: string,
+  handoff: ParsedHandoff | null,
+  phase: string,
+  attempt: GateAttempt | null,
+  recordCtx: { dispatchKey: string | null; handoffPath: string | null; recoveryCommand: string },
+  signalOrigin: SignalOriginContext
+): { produced: string[]; failedGate: FindingGate | null; unrun: { gateId: string; detail: string }[] } {
+  const produced: string[] = [];
+  const unrun: { gateId: string; detail: string }[] = [];
+  const applicability = resolveGateApplicability(skill, skillName, handoff, phase);
+  const problemCtx = problemRecordContext(handoff, recordCtx.handoffPath, recordCtx.dispatchKey);
+  let failedGate: FindingGate | null = null;
+  if (!applicability.ok) {
+    const producedKey = failGate(skillName, applicability.gateId, 'verification-gates.json', phase, applicability.detail, problemCtx, signalOrigin);
+    produced.push(producedKey);
+    failedGate = listPendingVerificationGates()[producedKey] ?? null;
+    return { produced, failedGate, unrun };
+  }
+  const unrunChecks: Array<{ gateId: string; location: string; obligation: string; evidence_revision: string; detail: string }> = [];
+  for (const gate of applicability.gates) {
+    if (gate.enabled === false || gate.blocking !== true) continue;
+    if (!gateBindingMatches(gate, phase, applicability.dispatchRoute)) continue;
+    if (typeof gate.id !== 'string') continue;
+    const gateId = gate.id;
+    const run = Object.values(readHookState(true).gate_runs ?? {}).find((candidate) =>
+      candidate.skill.toLowerCase() === skillName.toLowerCase()
+      && candidate.gateId === gateId && candidate.phase === phase
+      && gateRunCurrent(candidate, attempt));
+    if (run === undefined) {
+      unrun.push({ gateId, detail: recordCtx.recoveryCommand });
+      unrunChecks.push({
+        gateId,
+        location: `unknown:${skillName}:${gateId}:${phase}`,
+        obligation: phase,
+        evidence_revision: `unrun:${skillName}:${gateId}:${phase}`,
+        detail: `unrun: ${recordCtx.recoveryCommand}`
+      });
+      continue;
+    }
+    if (run.outcome?.kind === 'failed') {
+      const producedKey = failGate(
+        skillName,
+        gateId,
+        typeof gate.script === 'string' ? gate.script : 'verification-gates.json',
+        phase,
+        run.outcome.output,
+        problemCtx,
+        signalOrigin,
+        { scope: { entered_at: run.entered_at ?? null, unit_ids: run.unit_ids ?? null }, build: run.build }
+      );
+      produced.push(producedKey);
+      if (failedGate === null) {
+        failedGate = listPendingVerificationGates()[producedKey] ?? null;
+      }
+      continue;
+    }
+    // Passed or outcome-less current run: counted, nothing to record.
+  }
+  if (unrunChecks.length > 0) {
+    const problems = buildTriageProblems({ leftovers: [], gateFindings: [], unrunChecks, hardBreaks: [] }, { phase });
+    for (const problem of problems) {
+      problem.dispatch = recordCtx.dispatchKey;
+      if (attempt !== null) problem.gate_attempt = attempt;
+    }
+    saveTriageProblems(problems);
+  }
+  if (attempt !== null) {
+    consumeGateRunSideEffects(attempt, produced);
+  }
+  return { produced, failedGate, unrun };
 }

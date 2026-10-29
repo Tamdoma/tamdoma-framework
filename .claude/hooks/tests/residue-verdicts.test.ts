@@ -15,7 +15,11 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-project-root';
 import { resetHookState } from './harness';
 import { resetWorkspaceCache } from '../infrastructure/paths';
+import { resetRepoRootCache } from '../../skills/_shared/libraries/repo-paths';
+import { invalidateCache as invalidateSkillCache } from '../infrastructure/skill-registry';
+import { executeVerificationGates } from '../infrastructure/verification-gates';
 import {
+  consumeGateRunSideEffects,
   listPendingVerificationGates,
   mutateHookStateStrict,
   readHookState,
@@ -153,6 +157,19 @@ function seedDispatch(handoff: ParsedHandoff, openedAt: number): SkillDispatch {
   return dispatch;
 }
 
+// Gate execution left the completer (consume-only semantics): this is the
+// runner step the consume reads, bound to this dispatch's attempt triple.
+function runGates(dispatch: SkillDispatch, handoff: ParsedHandoff): void {
+  const phase = typeof handoff.phase === 'string' ? handoff.phase : 'direct-mode';
+  const result = executeVerificationGates({
+    skillName: dispatch.skill,
+    handoff,
+    phase,
+    attempt: { session: dispatch.session_id, window_key: dispatch.window_key, opened_at: dispatch.opened_at }
+  });
+  if (result.error !== null) throw new Error(`executeVerificationGates: ${result.error}`);
+}
+
 function seedCheckerProblem(gateId: string, findingId: string, phase: string = PHASE): string {
   const problems = buildTriageProblems({
     leftovers: [],
@@ -195,6 +212,10 @@ beforeAll(() => {
   blueprintState(ENTERED_AT);
   process.env.RV_MARKER_FILE = markerFile();
   process.chdir(project.root);
+  // Bind this file's root: a prior file's cached root/registry would
+  // otherwise resolve skills against a deleted temp root.
+  resetRepoRootCache();
+  invalidateSkillCache();
 });
 
 afterAll(() => {
@@ -227,6 +248,7 @@ describe('criterion 1: a current acceptance blocks nothing', () => {
     const dispatch = seedDispatch(handoff, Date.now());
     writeLog(dispatch.log_path);
 
+    runGates(dispatch, handoff);
     completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff });
     const problem = checkerProblems()[0];
     expect(problem).toBeDefined();
@@ -260,6 +282,7 @@ describe('criterion 2: a finished rerun replaces earlier findings', () => {
     const h1 = unitHandoff('h-c2a', ['u1']);
     const first = seedDispatch(h1, ENTERED_AT + 10);
     writeLog(first.log_path);
+    runGates(first, h1);
     completeDispatch(first, { skillName: SKILL, argsPath: first.handoff_path, handoff: h1 });
     const firstFinding = Object.values(listPendingVerificationGates())[0];
     const firstProblemId = checkerProblemId('g1', firstFinding.finding_id, PHASE);
@@ -268,6 +291,7 @@ describe('criterion 2: a finished rerun replaces earlier findings', () => {
     const h2 = unitHandoff('h-c2b', ['u1']);
     const second = seedDispatch(h2, ENTERED_AT + 20);
     writeLog(second.log_path);
+    runGates(second, h2);
     completeDispatch(second, { skillName: SKILL, argsPath: second.handoff_path, handoff: h2 });
 
     const pending = Object.values(listPendingVerificationGates());
@@ -283,6 +307,7 @@ describe('criterion 2: a finished rerun replaces earlier findings', () => {
     const h3 = unitHandoff('h-c2c', ['u1']);
     const third = seedDispatch(h3, ENTERED_AT + 30);
     writeLog(third.log_path);
+    runGates(third, h3);
     completeDispatch(third, { skillName: SKILL, argsPath: third.handoff_path, handoff: h3 });
     expect(Object.keys(listPendingVerificationGates()).length).toBe(0);
     expect(checkerProblems().length).toBeGreaterThan(0);
@@ -301,10 +326,14 @@ describe('criterion 3: another unit never retires a finding', () => {
       state.pending_verification_gates!['entry-gate::previous'].set_at = ENTERED_AT - 1;
       state.pending_verification_gates!['entry-gate::current'].set_at = ENTERED_AT + 1;
     });
-    recordGateRun(SKILL, 'entry-gate', PHASE, ENTERED_AT + 10, {}, undefined, { entered_at: ENTERED_AT, unit_ids: null });
+    // Retirement moved to consume: recordGateRun writes the record and
+    // consumeGateRunSideEffects applies it under the binding attempt.
+    const attempt = { session: SESSION, window_key: 'entry-window', opened_at: ENTERED_AT + 10 };
+    recordGateRun(SKILL, 'entry-gate', PHASE, ENTERED_AT + 10, {}, undefined, { entered_at: ENTERED_AT, unit_ids: null }, attempt);
+    consumeGateRunSideEffects(attempt, []);
     expect(findingIds()).toEqual(['previous']);
     expect(readHookState().triage_problems![checkerProblemId('entry-gate', 'previous', PHASE)].retired_at).toBeUndefined();
-    expect(readHookState().triage_problems![checkerProblemId('entry-gate', 'current', PHASE)].retired_at).toBe(ENTERED_AT + 10);
+    expect(readHookState().triage_problems![checkerProblemId('entry-gate', 'current', PHASE)].retired_at).toBeDefined();
     expect(readHookState().triage_problems![orphanId].retired_at).toBeUndefined();
   });
 
@@ -315,6 +344,7 @@ describe('criterion 3: another unit never retires a finding', () => {
       const handoff: ParsedHandoff = unitHandoff('identical-' + unit, [unit]);
       const dispatch: SkillDispatch = seedDispatch(handoff, Date.now());
       writeLog(dispatch.log_path);
+      runGates(dispatch, handoff);
       completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff });
     }
     const firstFinding = Object.values(listPendingVerificationGates()).find((finding) => finding.unit_ids?.includes('u1'));
@@ -325,6 +355,7 @@ describe('criterion 3: another unit never retires a finding', () => {
     const handoff: ParsedHandoff = unitHandoff('identical-u2-pass', ['u2']);
     const dispatch: SkillDispatch = seedDispatch(handoff, Date.now());
     writeLog(dispatch.log_path);
+    runGates(dispatch, handoff);
     completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff });
     expect(Object.values(listPendingVerificationGates()).map((finding) => finding.unit_ids)).toEqual([['u1']]);
     expect(readHookState().triage_problems![checkerProblemId('g1', firstFinding!.finding_id, PHASE)].retired_at).toBeUndefined();
@@ -337,6 +368,7 @@ describe('criterion 3: another unit never retires a finding', () => {
     const h1 = unitHandoff('h-u1', ['u1']);
     const first = seedDispatch(h1, ENTERED_AT + 10);
     writeLog(first.log_path);
+    runGates(first, h1);
     completeDispatch(first, { skillName: SKILL, argsPath: first.handoff_path, handoff: h1 });
     expect(findingIds().length).toBe(1);
 
@@ -344,6 +376,7 @@ describe('criterion 3: another unit never retires a finding', () => {
     const h2 = unitHandoff('h-u2', ['u2']);
     const second = seedDispatch(h2, ENTERED_AT + 20);
     writeLog(second.log_path);
+    runGates(second, h2);
     completeDispatch(second, { skillName: SKILL, argsPath: second.handoff_path, handoff: h2 });
 
     // Unit u2's passing run is not u1's work: u1's finding is still pending
@@ -634,12 +667,17 @@ describe('criterion 8: legacy records attribute from their own fields', () => {
     // Old-shape finding: skill, gate, phase, set_at only — no origin, no unit_ids.
     setPendingVerificationGate({ skill: SKILL, gateId: 'g8', script: 's.sh', phase: PHASE, output: 'legacy-out', finding_id: 'legacy-f' });
     seedCheckerProblem('g8', 'legacy-f');
-    recordGateRun(SKILL, 'g8', PHASE, Date.now());
+    // Retirement moved to consume (D3): a finished attempt-bound run retires
+    // the old-shape finding when the completer consumes it.
+    const attempt = { session: SESSION, window_key: 'legacy-window', opened_at: Date.now() };
+    recordGateRun(SKILL, 'g8', PHASE, Date.now(), {}, undefined, undefined, attempt);
+    consumeGateRunSideEffects(attempt, []);
     expect(findingIds()).not.toContain('legacy-f');
 
     // A record missing the unit a unit-scoped run needs stays live.
     setPendingVerificationGate({ skill: SKILL, gateId: 'g8u', script: 's.sh', phase: PHASE, output: 'o', finding_id: 'no-unit' });
-    recordGateRun(SKILL, 'g8u', PHASE, Date.now(), {}, undefined, { entered_at: ENTERED_AT, unit_ids: ['u2'], produced: [] });
+    recordGateRun(SKILL, 'g8u', PHASE, Date.now(), {}, undefined, { entered_at: ENTERED_AT, unit_ids: ['u2'] }, attempt);
+    consumeGateRunSideEffects(attempt, []);
     expect(findingIds()).toContain('no-unit');
   });
 });

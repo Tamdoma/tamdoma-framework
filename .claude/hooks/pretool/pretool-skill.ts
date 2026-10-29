@@ -24,6 +24,7 @@ import {
   clearMatchingEffortFailures,
   isSlotSkillName,
   mutateHookStateStrict,
+  openPendingInlineCompletion,
   readHookState,
   reconcileDeniedDispatches,
   releaseSlotDispatch,
@@ -111,10 +112,10 @@ function reconcilePendingInline(sessionId: string, toolUseId: string | null, hel
   const pending = readHookState(true).pending_inline_completions ?? {};
   const entries = Object.entries(pending).filter(([, entry]) => entry.session_id === sessionId);
   if (entries.length === 0) return;
-  const { completeDispatch } = require('../posttool/skill-completion') as typeof import('../posttool/skill-completion');
+  const { completeDispatchResult, formatCompletionNotice } = require('../posttool/skill-completion') as typeof import('../posttool/skill-completion');
   for (const [dispatchId, entry] of entries) {
     try {
-      const line = reconcileOneInline(dispatchId, entry, toolUseId, held, completeDispatch);
+      const line = reconcileOneInline(dispatchId, entry, toolUseId, held, { completeDispatchResult, formatCompletionNotice });
       if (line !== null) {
         recordlessNotices.push(line);
       }
@@ -132,12 +133,24 @@ function reconcileOneInline(
   entry: PendingInlineCompletion,
   closingToolUseId: string | null,
   held: HeldLease | null,
-  completeDispatch: typeof import('../posttool/skill-completion').completeDispatch
+  completer: Pick<typeof import('../posttool/skill-completion'), 'completeDispatchResult' | 'formatCompletionNotice'>
 ): string | null {
   if (findInlineInterval(entry.transcript_path, entry.start_tool_use_id, entry.start_position).end === null) return null;
 
   const taken = takePendingInlineCompletion(dispatchId);
   if (taken === null) return null;
+  // An unrun-gates block keeps the retained-identity entry pending so the
+  // named recovery (the reconcile script, which executes the gates under
+  // the same attempt) can drain it; identity-less legacy entries stay
+  // taken and their notice names rerun skill.
+  const restorerUnrun = (code: string | undefined): void => {
+    if (code === 'GATE_UNRUN' && taken.gate_attempt !== undefined) {
+      openPendingInlineCompletion(dispatchId, taken);
+    }
+  };
+  const retainedGateCtx = taken.gate_attempt !== undefined
+    ? { gateAttempt: taken.gate_attempt, gateRecovery: 'reconcile' as const }
+    : {};
 
   const input: InlineObservationInput = {
     kind: 'inline',
@@ -174,7 +187,9 @@ function reconcileOneInline(
           taken.ctx.argsPath !== '' ? taken.ctx.argsPath : null
         );
       }
-      return completeDispatch(null, { ...taken.ctx, handoff }, held);
+      const result = completer.completeDispatchResult(null, { ...taken.ctx, handoff, ...retainedGateCtx }, held);
+      if (result.outcome === 'blocked') restorerUnrun(result.code);
+      return completer.formatCompletionNotice(result);
     } else if (record.status === 'mismatch') {
       const { readRetiredPathSet } = require('../../skills/_shared/scripts/active-set') as {
         readRetiredPathSet: (args?: { statePath?: string }) => Set<string>;
@@ -191,12 +206,14 @@ function reconcileOneInline(
     return null;
   }
 
-  completeDispatch(dispatch, {
+  const completed = completer.completeDispatchResult(dispatch, {
     ...taken.ctx,
     handoff: parseHandoffFile(taken.ctx.argsPath)?.handoff ?? null,
     effortEvidence: input,
-    evidenceSource: 'inline-reconcile'
+    evidenceSource: 'inline-reconcile',
+    ...retainedGateCtx
   }, held);
+  if (completed !== null && completed.outcome === 'blocked') restorerUnrun(completed.code);
   return null;
 }
 

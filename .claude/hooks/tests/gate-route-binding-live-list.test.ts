@@ -4,6 +4,9 @@ import { afterAll, beforeAll, beforeEach, expect, test } from 'bun:test';
 import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-project-root';
 import { resetHookState } from './harness/index';
 import { normalizeRepoRelative, resetWorkspaceCache, specPath } from '../infrastructure/paths';
+import { resetRepoRootCache } from '../../skills/_shared/libraries/repo-paths';
+import { invalidateCache as invalidateSkillCache } from '../infrastructure/skill-registry';
+import { executeVerificationGates } from '../infrastructure/verification-gates';
 import { getPendingVerificationGate, mutateHookStateStrict, readHookState, type SkillDispatch } from '../infrastructure/hook-state';
 import { completeDispatch } from '../posttool/skill-completion';
 import type { ParsedHandoff } from '../types';
@@ -53,6 +56,15 @@ function runCompletion(label: string, mode: 'direct' | 'blueprint', route: strin
     inputs: { project_path: projectPath, composition_maps_path: 'compositions', component_library_path: 'components', analytics_config_path: 'analytics', schema_recommendations_path: 'schema' },
     outputs: { log_path: logPath },
   };
+  // Gate execution left the completer (consume-only semantics): execute
+  // under this dispatch's attempt identity, then the completer consumes
+  // the recorded runs.
+  executeVerificationGates({
+    skillName: SKILL,
+    handoff,
+    phase: typeof handoff.phase === 'string' ? handoff.phase : 'direct-mode',
+    attempt: { session: dispatch.session_id, window_key: dispatch.window_key, opened_at: dispatch.opened_at }
+  });
   completeDispatch(dispatch, { skillName: SKILL, argsPath: handoffPath, handoff });
   expect(getPendingVerificationGate()).toBeNull();
   expect(readHookState(true).skill_dispatches?.[dispatch.window_key]?.failure_evidence).toBeUndefined();
@@ -92,6 +104,10 @@ beforeAll((): void => {
   fs.writeFileSync(path.join(packageDir, 'blueprints', BLUEPRINT + '.md'), '---\nname: ' + BLUEPRINT + '\nversion: "1.0.0"\ntype: blueprint\nworkspace_package: global\nworkspace_scope: global\nartifact_root: gate-live-list/\nplanning_root: .spec/workspaces/global/\nphases:\n' + phases + '---\n');
   process.chdir(project.root);
   resetWorkspaceCache();
+  // Bind this file's root: a prior file's cached root/registry would
+  // otherwise resolve skills against a deleted temp root.
+  resetRepoRootCache();
+  invalidateSkillCache();
 });
 
 beforeEach((): void => {

@@ -155,3 +155,5 @@ Return only:
 DONE
 Log: [handoff.outputs.log_path]
 ```
+
+Last step, run gates: `bun .claude/hooks/scripts/run-verification-gates.ts --handoff $ARGUMENTS`; repeat until it reports the complete set.

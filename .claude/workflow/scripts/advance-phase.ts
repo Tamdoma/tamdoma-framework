@@ -40,9 +40,8 @@ import type {
 } from '../../hooks/infrastructure/hook-state';
 import type { FrozenStepFile } from '../../hooks/infrastructure/hook-state-core';
 import { parseHandoffFile } from '../../hooks/infrastructure/handoff';
-import { createHash } from 'node:crypto';
-import { normalizeRepoRelative, resolveDeclaredArtifact, resolveRepoPathField } from '../../hooks/infrastructure/paths';
-import { buildCurrent } from '../../hooks/infrastructure/residue-triage';
+import { normalizeRepoRelative, resolveRepoPathField } from '../../hooks/infrastructure/paths';
+import { buildCurrent, gateInputsCurrent, runArtifactsCurrent } from '../../hooks/infrastructure/residue-triage';
 import { commitStepOutputs, resolveStepOutputs } from '../../hooks/infrastructure/step-commit';
 import { commitSourcesFor } from '../../hooks/infrastructure/step-baseline';
 import { readRetiredPathSet, readRetiredSet } from '../../skills/_shared/scripts/active-set';
@@ -60,7 +59,7 @@ import type {
 import type { ParsedHandoff } from '../../hooks/types';
 import { withLeaseLock } from '../../hooks/infrastructure/session-lease';
 import { getSkillByName } from '../../hooks/infrastructure/skill-registry';
-import { attemptEvidenceClear, candidateClear, checkerProblemId, effortProblemId, hardBreakReplaced, residueDisposition } from '../../hooks/infrastructure/residue-triage';
+import { attemptEvidenceClear, candidateClear, checkerProblemId, effortProblemId, gateFindingId, hardBreakReplaced, residueDisposition, type Disposition } from '../../hooks/infrastructure/residue-triage';
 import { parseRepairsEnvelope } from '../../skills/_shared/scripts/repairs-envelope';
 import { gateReceiptDirs, type GateHandoffLike } from '../../skills/_shared/scripts/gate-repairs';
 
@@ -640,21 +639,6 @@ function isStaleLeftover(state: HookStateData, location: string, superseded: Set
     && !superseded.has(key));
 }
 
-// Every recorded run artifact must still match live bytes: a run counts only
-// against the revision it executed on.
-function runArtifactsCurrent(artifacts: Record<string, string>): boolean {
-  for (const [declared, sha] of Object.entries(artifacts)) {
-    try {
-      const abs = resolveDeclaredArtifact(declared);
-      if (abs === '' || !fs.existsSync(abs) || !fs.statSync(abs).isFile()) return false;
-      if (createHash('sha256').update(fs.readFileSync(abs)).digest('hex') !== sha) return false;
-    } catch {
-      return false;
-    }
-  }
-  return true;
-}
-
 // Required gates for the phase skill that never ran in this entry. Blocking
 // gates with no binding or a matching phases/phase binding count; routes-
 // bound gates are enforced at completion time by the runner's fail-closed
@@ -683,10 +667,16 @@ function uncoveredRequiredGates(state: HookStateData, skillName: string, from: s
       // Runs recorded before residue-verdicts carry no entered_at: they
       // count by execution time like before. Newer records count only in
       // the entry they executed under.
-      const covered: boolean = Object.values(state.gate_runs ?? {}).some((run) =>
-        run.skill.toLowerCase() === skillName.toLowerCase() && run.gateId === gate.id && run.phase === from
-        && (run.entered_at === undefined ? run.at > enteredAt : run.entered_at === enteredAt)
-        && runArtifactsCurrent(run.artifacts ?? {}) && (run.build === undefined || buildCurrent(run.build)));
+      const covered: boolean = Object.values(state.gate_runs ?? {}).some((run) => {
+        const current: boolean = run.skill.toLowerCase() === skillName.toLowerCase() && run.gateId === gate.id && run.phase === from
+          && (run.entered_at === undefined ? run.at > enteredAt : run.entered_at === enteredAt)
+          && gateInputsCurrent(run)
+          && runArtifactsCurrent(run.artifacts ?? {}) && (run.build === undefined || buildCurrent(run.build));
+        if (!current || run.outcome?.kind !== 'failed') return current;
+        const findingId: string = gateFindingId(run.skill, run.phase, run.entered_at ?? null, run.unit_ids ?? null, run.outcome.output);
+        const disposition: Disposition = residueDisposition(state, checkerProblemId(run.gateId, findingId, run.phase), { phaseEnteredAt: enteredAt });
+        return disposition.status === 'accepted' && disposition.current;
+      });
       if (!covered) missing.push(gate.id);
     }
     return missing;

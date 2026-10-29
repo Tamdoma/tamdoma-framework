@@ -105,6 +105,7 @@ accessibility:
     ], {
       cwd: process.cwd(),
       encoding: 'utf8',
+      env: { ...process.env, CLAUDE_PROJECT_DIR: process.cwd() },
       input: JSON.stringify({
         tool_name: 'Skill',
         tool_input: { skill: 'design-create-design-system', args: path.relative(process.cwd(), handoffPath) },
@@ -115,6 +116,49 @@ accessibility:
     return `${result.stdout}${result.stderr}`;
   } finally {
     fs.rmSync(fixtureRoot, { recursive: true, force: true });
+  }
+}
+
+// Gate execution moved out of the hook (consume-only semantics): the
+// completer consumes attempt-bound GateRun records the executor writes.
+// This probes the real executor under the same fixture the completion
+// consume sees, then reads the recorded outcomes back.
+function executeDesignSystemGates(route: string, outputPath: string): Array<{ gateId: string; outcome?: { kind: string } }> {
+  const specRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'satellite-gates-spec-'));
+  try {
+    const source = process.cwd();
+    const handoff = {
+      $schema: 'handoff-v1',
+      mode: 'direct',
+      skill: 'design-create-design-system',
+      route,
+      inputs: { output_path: outputPath },
+      outputs: { deliverable_dir: path.join(outputPath, '05-design-system') }
+    };
+    const code = [
+      `const { executeVerificationGates } = await import(${JSON.stringify(path.join(source, '.claude/hooks/infrastructure/verification-gates.ts'))});`,
+      `const { readHookState } = await import(${JSON.stringify(path.join(source, '.claude/hooks/infrastructure/hook-state-core.ts'))});`,
+      `const result = executeVerificationGates({ skillName: 'design-create-design-system', handoff: ${JSON.stringify(handoff)}, phase: 'direct-mode', attempt: { session: 'sat-executor', window_key: 'sat-window', opened_at: 1 } });`,
+      `const runs = Object.values(readHookState(true).gate_runs ?? {});`,
+      `console.log(JSON.stringify({ error: result.error, runs }));`
+    ].join('\n');
+    const result = spawnSync(process.execPath, [
+      '--preload',
+      path.join(source, '.claude/hooks/tests/harness/spec-sandbox-preload.ts'),
+      '-e',
+      code
+    ], {
+      cwd: source,
+      encoding: 'utf8',
+      env: { ...process.env, CLAUDE_PROJECT_DIR: source, TAMDOMA_TEST_SPEC_ROOT: specRoot }
+    });
+    expect(result.status, `executor probe should exit cleanly for route ${route}: ${result.stderr}`).toBe(0);
+    const lastLine = (result.stdout as string).trim().split('\n').pop() ?? '';
+    const parsed = JSON.parse(lastLine) as { error: string | null; runs: Array<{ gateId: string; outcome?: { kind: string } }> };
+    expect(parsed.error, `executor should not error for route ${route}`).toBeNull();
+    return parsed.runs;
+  } finally {
+    fs.rmSync(specRoot, { recursive: true, force: true });
   }
 }
 
@@ -440,17 +484,87 @@ test('dev-build-astro verification-gates.json binds gates to SKILL.md route name
 
 test('satellite token gate runner selects only the satellite route', () => {
   const matching = runDesignSystemGatePhase('satellite', true);
-  expect(matching.includes('Gate "satellite-tokens-schema" passed'), `Satellite route should execute the satellite token gate: ${matching}`).toBe(true);
-  // token-contrast is route-bound: on the satellite route it checks
-  // output_path/05-design-system/tokens.yaml, which the fixture stamps.
-  expect(matching.includes('Gate "token-contrast" passed'), `Satellite route should pass token-contrast on the canonical file: ${matching}`).toBe(true);
+  // Consume-only: the completion records both satellite-bound gates unrun
+  // and names the gate ids; a non-satellite gate never reaches the list.
+  expect(matching.includes('GATE_UNRUN'), `Completion must block GATE_UNRUN, it never executes gates: ${matching}`).toBe(true);
+  expect(matching.includes('satellite-tokens-schema'), `Satellite route must bind the satellite token gate: ${matching}`).toBe(true);
+  expect(matching.includes('token-contrast'), `Satellite route must bind its token-contrast entry: ${matching}`).toBe(true);
 
   for (const route of ['default', 'targeted']) {
     const nonMatching = runDesignSystemGatePhase(route, false);
-    expect(nonMatching.includes('satellite-tokens-schema'), `${route} should not execute the satellite token gate`).toBe(false);
-    // token-contrast still binds its route's single file — absent here, so it
-    // must fail rather than vacuously pass (#262).
-    expect(nonMatching.includes('Gate "token-contrast" passed'), `${route} token-contrast must not pass without its bound tokens file`).toBe(false);
+    expect(nonMatching.includes('GATE_UNRUN'), `${route} must block GATE_UNRUN`).toBe(true);
+    expect(nonMatching.includes('satellite-tokens-schema'), `${route} should not bind the satellite token gate`).toBe(false);
+    expect(nonMatching.includes('token-contrast'), `${route} must bind its token-contrast entry`).toBe(true);
+  }
+});
+
+test('route-bound gates record outcomes through the executor the consume reads', () => {
+  // Satellite route with a valid stamped tokens file: both satellite-bound
+  // gates record passed runs. token-contrast binds the canonical file.
+  const satelliteRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'satellite-exec-'));
+  try {
+    const outputPath = path.join(satelliteRoot, 'site');
+    const deliverableDir = path.join(outputPath, '05-design-system');
+    fs.mkdirSync(deliverableDir, { recursive: true });
+    const tokensPath = path.join(deliverableDir, 'tokens.yaml');
+    fs.writeFileSync(tokensPath, `meta:
+  name: test
+  theme_mode: "light"
+primitive:
+  colors:
+    brand:
+      primary:
+        500: "#112233"
+      secondary:
+        500: "#223344"
+      accent:
+        500: "#334455"
+semantic:
+  colors:
+    light:
+      surface:
+        base: "#ffffff"
+        card: "#f5f5f5"
+        elevated: "#eeeeee"
+      text:
+        primary: "#111111"
+        secondary: "#222222"
+        muted: "#444444"
+        inverse: "#111111"
+      brand:
+        accent: "#005577"
+        accentHover: "#003344"
+        onAccent: "#ffffff"
+      surface_foreground:
+        base: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }
+        card: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }
+        elevated: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }
+accessibility:
+  contrast:
+    body_text: "4.5:1"
+`);
+    const stamp = spawnSync(process.execPath, [
+      path.join(process.cwd(), '.claude/skills/design-create-design-system/scripts/verify-token-contrast.ts'),
+      '--stamp',
+      tokensPath
+    ], { cwd: process.cwd(), encoding: 'utf8' });
+    expect(stamp.status, `token-contrast --stamp should succeed: ${stamp.stderr}`).toBe(0);
+
+    const satelliteRuns = executeDesignSystemGates('satellite', outputPath);
+    const byId = new Map(satelliteRuns.map((run) => [run.gateId, run.outcome?.kind]));
+    expect(byId.get('satellite-tokens-schema'), 'satellite route passes the satellite token gate').toBe('passed');
+    expect(byId.get('token-contrast'), 'satellite route passes token-contrast on the canonical file').toBe('passed');
+
+    for (const route of ['default', 'targeted']) {
+      const runs = executeDesignSystemGates(route, path.join(satelliteRoot, 'absent-' + route));
+      // token-contrast still binds its route's single file — absent here, so
+      // it must fail rather than vacuously pass (#262).
+      const contrast = runs.find((run) => run.gateId === 'token-contrast');
+      expect(runs.some((run) => run.gateId === 'satellite-tokens-schema'), `${route} must not record the satellite gate`).toBe(false);
+      expect(contrast?.outcome?.kind, `${route} token-contrast must fail without its bound tokens file`).toBe('failed');
+    }
+  } finally {
+    fs.rmSync(satelliteRoot, { recursive: true, force: true });
   }
 });
 
@@ -476,15 +590,15 @@ test('skill-completion.ts does not contain execSync', () => {
   expect(content.includes('execSync'), 'execSync must be replaced with spawnSync').toBe(false);
 });
 
-test('skill-completion.ts uses spawnSync', () => {
-  const posttoolPath = path.join(process.cwd(), '.claude/hooks/posttool/skill-completion.ts');
-  const content = fs.readFileSync(posttoolPath, 'utf8');
+test('the gate executor uses spawnSync', () => {
+  const executorPath = path.join(process.cwd(), '.claude/hooks/infrastructure/verification-gates.ts');
+  const content = fs.readFileSync(executorPath, 'utf8');
   expect(content.includes('spawnSync'), 'spawnSync should be used for gate execution').toBe(true);
 });
 
-test('skill-completion.ts uses process.execPath for bun binary', () => {
-  const posttoolPath = path.join(process.cwd(), '.claude/hooks/posttool/skill-completion.ts');
-  const content = fs.readFileSync(posttoolPath, 'utf8');
+test('the gate executor uses process.execPath for bun binary', () => {
+  const executorPath = path.join(process.cwd(), '.claude/hooks/infrastructure/verification-gates.ts');
+  const content = fs.readFileSync(executorPath, 'utf8');
   expect(content.includes('process.execPath'), 'process.execPath should resolve the running bun binary').toBe(true);
 });
 
@@ -521,21 +635,22 @@ test('setPendingVerificationGate for malformed JSON stores gate correctly', () =
   expect(gate!.output.includes('parse'), 'Output should mention parse').toBe(true);
 });
 
-test('skill-completion.ts runs verification before core progression dispatch', () => {
+test('skill-completion.ts consumes verification before core progression dispatch', () => {
   const posttoolPath = path.join(process.cwd(), '.claude/hooks/posttool/skill-completion.ts');
   const content = fs.readFileSync(posttoolPath, 'utf8');
 
-  const gateCallPos = content.indexOf('runVerificationGates(skill');
+  const gateCallPos = content.indexOf('consumeVerificationGates(');
   const completionDispatchPos = content.indexOf('processVerifiedSkillCompletion({');
   const helperPos = content.indexOf('function processVerifiedSkillCompletion(');
   const verifyEvalPos = content.indexOf('evaluateVerificationDisposition({', helperPos);
   const progressionPos = content.indexOf('processProgression({', helperPos);
 
-  expect(gateCallPos > 0, 'Unified verification gate call should exist').toBe(true);
+  expect(gateCallPos > 0, 'Unified verification gate consume should exist').toBe(true);
+  expect(content.includes('runVerificationGates'), 'the completer must not execute gates (consume-only semantics)').toBe(false);
   expect(completionDispatchPos > 0, 'Verified completion dispatch should exist').toBe(true);
   expect(verifyEvalPos > 0, 'Core verification evaluation call should exist').toBe(true);
   expect(progressionPos > 0, 'Core progression dispatch should exist').toBe(true);
-  expect(gateCallPos < completionDispatchPos, 'Verification gates must run before verified completion dispatch').toBe(true);
+  expect(gateCallPos < completionDispatchPos, 'Verification gates must be consumed before verified completion dispatch').toBe(true);
   expect(verifyEvalPos < progressionPos, 'Deliverable verification must run before progression dispatch').toBe(true);
 });
 
@@ -550,16 +665,16 @@ test('deliverable verification remains deferred until after verification gates i
   const corePath = path.join(process.cwd(), '.claude/hooks/posttool/posttool-core.ts');
   const coreContent = fs.readFileSync(corePath, 'utf8');
 
-  const gateCallPos = skillContent.indexOf('runVerificationGates(skill');
+  const gateCallPos = skillContent.indexOf('consumeVerificationGates(');
   const completionDispatchPos = skillContent.indexOf('processVerifiedSkillCompletion({');
   const verifyEvalPos = skillContent.indexOf('evaluateVerificationDisposition({');
   const verificationCallPos = coreContent.indexOf('runDeliverableVerification(');
 
-  expect(gateCallPos > 0, 'Verification gate call should exist').toBe(true);
+  expect(gateCallPos > 0, 'Verification gate consume should exist').toBe(true);
   expect(completionDispatchPos > 0, 'Verified completion dispatch should exist').toBe(true);
   expect(verifyEvalPos > 0, 'Skill adapter should dispatch to core deliverable verification evaluation').toBe(true);
   expect(verificationCallPos > 0, 'Core evaluation should own deliverable verification').toBe(true);
-  expect(gateCallPos < completionDispatchPos, 'Core deliverable verification must stay behind verification gates').toBe(true);
+  expect(gateCallPos < completionDispatchPos, 'Core deliverable verification must stay behind gate consumption').toBe(true);
 });
 
 test('deliverable verification is guarded by !verificationGatesFailed', () => {
@@ -631,23 +746,28 @@ test('posttool blueprint mismatch blocks verification and progression mutation',
 // --------------------------------------------------------------------------
 console.log('\nRunner error fail-closed:');
 
-test('runVerificationGates outer catch sets pending gate (fail-closed)', () => {
+test('gate consume fails closed: applicability errors and unrun gates block', () => {
+  // The runner's fail-closed guarantee moved: file-level applicability
+  // errors surface as the same pending finding (failGate), and missing
+  // attempt-bound runs block as GATE_UNRUN rather than passing silently.
   const posttoolPath = path.join(process.cwd(), '.claude/hooks/posttool/skill-completion.ts');
   const content = fs.readFileSync(posttoolPath, 'utf8');
 
-  // The catch block should set a pending gate and return failed (fail-closed)
-  const catchBlock = content.indexOf("gateId: 'runner-error'");
-  expect(catchBlock > 0, 'Outer catch should set pending gate with runner-error gateId').toBe(true);
+  const applicabilityFail = content.indexOf('if (!applicability.ok)');
+  expect(applicabilityFail > 0, 'Consume must branch on applicability errors').toBe(true);
+  const failGateAfter = content.indexOf('failGate(', applicabilityFail);
+  expect(failGateAfter > applicabilityFail, 'Applicability errors must produce the pending gate finding').toBe(true);
 
-  // Verify the catch returns the failed result (fail-closed)
-  const returnTrueAfterCatch = content.indexOf('return { failed: true, produced };', catchBlock);
-  expect(returnTrueAfterCatch > 0 && returnTrueAfterCatch - catchBlock < 500, 'Outer catch must return failed (fail-closed)').toBe(true);
+  expect(content.includes("'GATE_UNRUN'"), 'Unrun gates must block as GATE_UNRUN').toBe(true);
+  const executorPath = path.join(process.cwd(), '.claude/hooks/infrastructure/verification-gates.ts');
+  const executorContent = fs.readFileSync(executorPath, 'utf8');
+  expect(executorContent.includes('return { ran, error:'), 'Executor errors must return an error, never silently pass').toBe(true);
 });
 
-test('skill-completion.ts supports evidence gate type', () => {
-  const posttoolPath = path.join(process.cwd(), '.claude/hooks/posttool/skill-completion.ts');
-  const content = fs.readFileSync(posttoolPath, 'utf8');
-  expect(content.includes('gateType === \'evidence\''), 'runVerificationGates should handle evidence gate type').toBe(true);
+test('the gate executor supports evidence gate type', () => {
+  const executorPath = path.join(process.cwd(), '.claude/hooks/infrastructure/verification-gates.ts');
+  const content = fs.readFileSync(executorPath, 'utf8');
+  expect(content.includes('gateType === \'evidence\''), 'executeVerificationGates should handle evidence gate type').toBe(true);
   expect(content.includes('mustContain'), 'Evidence gates should support mustContain checks').toBe(true);
   expect(content.includes('mustNotContain'), 'Evidence gates should support mustNotContain checks').toBe(true);
   expect(content.includes('mustMatch'), 'Evidence gates should support mustMatch regex checks').toBe(true);

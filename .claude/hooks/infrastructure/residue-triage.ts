@@ -20,6 +20,8 @@ import { applyTriageProblems, checkerProblemId, effortProblemId, hardBreakProble
 import type {
   AttemptRecord,
   FindingGate,
+  GateAttempt,
+  GateInput,
   GateRun,
   HardBreakBoundary,
   HardBreakFact,
@@ -358,6 +360,16 @@ export function canonicalJson(value: unknown): string {
   return `{${entries.join(',')}}`;
 }
 
+export function gateFindingId(skill: string, phase: string, enteredAt: number | null, unitIds: readonly string[] | null, output: string): string {
+  return createHash('sha256').update(canonicalJson({
+    skill,
+    phase,
+    entered_at: enteredAt,
+    unit_ids: [...(unitIds ?? [])].sort(),
+    output
+  })).digest('hex').slice(0, 16);
+}
+
 function fileSha(absolute: string): string | null {
   try {
     return fs.existsSync(absolute) && fs.statSync(absolute).isFile()
@@ -425,6 +437,61 @@ export function buildCurrent(build: TriageBuildBinding): boolean {
   } catch {
     return false;
   }
+}
+
+// Every recorded run artifact must still match live bytes: a run counts
+// only against the revision it executed on. Shared by the completion-time
+// consume and the phase-close coverage check.
+export function runArtifactsCurrent(artifacts: Record<string, string>): boolean {
+  for (const [declared, sha] of Object.entries(artifacts)) {
+    try {
+      const abs = resolveDeclaredArtifact(declared);
+      if (abs === '' || !fs.existsSync(abs) || !fs.statSync(abs).isFile()) return false;
+      if (createHash('sha256').update(fs.readFileSync(abs)).digest('hex') !== sha) return false;
+    } catch {
+      return false;
+    }
+  }
+  return true;
+}
+
+export function gateInputRevision(input: Pick<GateInput, 'path' | 'excludes'>): string | null {
+  const root: string = resolveRepoPathField(input.path);
+  if (!fs.existsSync(root)) return null;
+  if (fs.statSync(root).isFile()) return createHash('sha256').update(fs.readFileSync(root)).digest('hex');
+  const walk = (directory: string): string[] => fs.readdirSync(directory, { withFileTypes: true })
+    .sort((left, right): number => left.name.localeCompare(right.name))
+    .flatMap((entry): string[] => {
+      const absolute: string = path.join(directory, entry.name);
+      const relative: string = path.relative(root, absolute);
+      if (entry.name === '.git' || entry.name === 'node_modules'
+        || entry.name === '.env' || entry.name.startsWith('.env.')
+        || input.excludes.some((excluded: string): boolean => absolute === excluded || absolute.startsWith(excluded + path.sep))) return [];
+      return entry.isDirectory() ? [relative + '/', ...walk(absolute)]
+        : entry.isFile() ? [relative + '\0' + createHash('sha256').update(fs.readFileSync(absolute)).digest('hex')]
+        : [];
+    });
+  return createHash('sha256').update(walk(root).join('\n')).digest('hex');
+}
+
+export function gateInputsCurrent(run: GateRun): boolean {
+  return (run.inputs ?? []).every((input: GateInput): boolean => gateInputRevision(input) === input.revision);
+}
+
+/**
+ * Whether a recorded run belongs to this attempt and is still consumable:
+ * the identity triple must match field-for-field and the run's recorded
+ * artifacts and build must still be current. Records written before
+ * gate-runs-outside-hooks carry no attempt fields and bind to nothing.
+ */
+export function gateRunCurrent(run: GateRun, attempt: GateAttempt | null): boolean {
+  if (attempt === null) return false;
+  return run.session === attempt.session
+    && run.window_key === attempt.window_key
+    && run.opened_at === attempt.opened_at
+    && runArtifactsCurrent(run.artifacts ?? {})
+    && gateInputsCurrent(run)
+    && (run.build === undefined || buildCurrent(run.build));
 }
 
 /**

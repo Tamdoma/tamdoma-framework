@@ -69,3 +69,5 @@ Reply with exactly:
 DONE
 Log: [outputs.log_path]
 ```
+
+Last step, run gates: `bun .claude/hooks/scripts/run-verification-gates.ts --handoff $ARGUMENTS`; repeat until it reports the complete set.

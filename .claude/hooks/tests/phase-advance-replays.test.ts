@@ -798,6 +798,10 @@ test('accept: failed gate record closes after CLI acceptance with bound repairs'
   writeLogFor(g.handoff);
   forkedReceipt(agent, 'test-pa-acc-gate', g.abs, tu);
   expect(stopAgent(agent).status).toBe(0);
+  // Consume-only: the hook records the failed gate's result only after an
+  // outside caller executes it; recheck-completion is that caller here.
+  const replay = runRecheck(selectorArgs('review', dispatches()[dispatchKey(g.abs)]));
+  expect(replay.status).toBe(1);
   writeRepairs(path.join(TEST_SPEC_ROOT, 'testing/gates/acc-g'), g.handoff.id, [], 'test-adv-acc-gate');
 
   const blocked = advance(['--from', 'review', '--gate-handoff', specRef(g.abs)]);
@@ -821,6 +825,70 @@ test('accept: failed gate record closes after CLI acceptance with bound repairs'
 // ============================================================================
 // effort-evidence-reconcile pair (reconcile main is private)
 // ============================================================================
+
+test('accept: a different analytics failure needs consumption and its own acceptance before close', () => {
+  resetAll();
+  const skill: string = 'test-pa-analytics-gate';
+  const blueprint: string = 'test-adv-analytics-gate';
+  const phase: string = 'analytics-apply-execute';
+  const sourceSkill: string = path.join(SOURCE_ROOT, '.claude/skills/arch-create-analytics-config');
+  skillMd(skill, 'model: claude-opus-5-5\neffort: medium\ncontext: fork\ninputs:\n  required:\n    - key: deliverable_dir\n      type: path\n');
+  const skillDir: string = path.join(TEMP_ROOT, '.claude/skills', skill);
+  fs.copyFileSync(path.join(sourceSkill, 'verification-gates.json'), path.join(skillDir, 'verification-gates.json'));
+  fs.symlinkSync(path.join(sourceSkill, 'scripts'), path.join(skillDir, 'scripts'), 'dir');
+  fs.symlinkSync(path.join(SOURCE_ROOT, 'node_modules'), path.join(TEMP_ROOT, 'node_modules'), 'dir');
+  writeBlueprint(blueprint + '.md', [
+    'blueprint: ' + blueprint,
+    'workspace_package: global',
+    'workspace_scope: global',
+    'artifact_root: testing/',
+    'planning_root: /testing/plans/',
+    'phases:',
+    '  - name: ' + phase,
+    '    skill: ' + skill,
+    '    repairs_with: test-pa-worker',
+    '  - name: done',
+    '    skill: test-pa-worker',
+    ''
+  ].join('\n'));
+  blueprintState(blueprint, phase, 0);
+  const deliverables: string = path.join(TEMP_ROOT, '.temp/analytics');
+  fs.cpSync(path.join(sourceSkill, 'scripts/fixtures/analytics-apply/empty-fail'), deliverables, { recursive: true });
+  const g: ReturnType<typeof phaseHandoff> = phaseHandoff(skill, phase, blueprint, { reportDir: '/.spec/testing/gates/analytics' });
+  g.handoff.inputs.deliverable_dir = '/.temp/analytics';
+  writeHandoff(g.abs, g.handoff);
+  const tu: string = nextId('tu');
+  const agent: string = nextId('agent');
+  admit(skill, g.abs, tu);
+  writeLogFor(g.handoff);
+  forkedReceipt(agent, skill, g.abs, tu);
+  expect(stopAgent(agent).status).toBe(0);
+  const selector: string[] = selectorArgs(phase, dispatches()[dispatchKey(g.abs)]);
+  expect(runRecheck(selector).status).toBe(1);
+  writeRepairs(path.join(TEST_SPEC_ROOT, 'testing/gates/analytics'), g.handoff.id, [], blueprint);
+  const problems: Array<{ problem_id: string; evidence: string }> = Object.values(hookState().triage_problems);
+  expect(problems).toHaveLength(1);
+  expect(problems[0].evidence).toContain('ANALYTICS_APPLY_INCOMPLETE');
+  acceptAll({ [problems[0].problem_id]: 'good enough' });
+
+  fs.unlinkSync(path.join(deliverables, 'analytics-apply-branch.json'));
+  const runner: ReturnType<typeof runScript> = runScript(path.join(SOURCE_ROOT, '.claude/hooks/scripts/run-verification-gates.ts'), selector);
+  expect(runner.status).toBe(0);
+  expect(JSON.stringify(hookState().gate_runs)).toContain('ANALYTICS_APPLY_BRANCH_MISSING');
+  expect(Object.keys(hookState().triage_problems)).toEqual([problems[0].problem_id]);
+  const close: ReturnType<typeof advance> = advance(['--from', phase, '--gate-handoff', specRef(g.abs)]);
+  expect(close.status).toBe(1);
+  expect(readState().phase).toBe(phase);
+
+  expect(runRecheck(selector).status).toBe(1);
+  const newProblems: Array<{ problem_id: string; evidence: string }> = Object.values(hookState().triage_problems);
+  const missingBranch: { problem_id: string; evidence: string } = newProblems.find((problem) => problem.evidence.includes('ANALYTICS_APPLY_BRANCH_MISSING'))!;
+  expect(missingBranch.problem_id).not.toBe(problems[0].problem_id);
+  acceptAll({ [missingBranch.problem_id]: 'good enough' });
+  const acceptedClose: ReturnType<typeof advance> = advance(['--from', phase, '--gate-handoff', specRef(g.abs)]);
+  expect(acceptedClose.status, acceptedClose.stderr).toBe(0);
+  expect(readState().phase).toBe('done');
+});
 
 test('effort: forked pinned dispatch defers progression until evidence verifies, then closes', () => {
   resetAll();

@@ -14,6 +14,9 @@ import { spawnSync } from 'child_process';
 import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-project-root';
 import { resetHookState } from './harness/index';
 import { normalizeRepoRelative, resetWorkspaceCache } from '../infrastructure/paths';
+import { resetRepoRootCache } from '../../skills/_shared/libraries/repo-paths';
+import { invalidateCache as invalidateSkillCache } from '../infrastructure/skill-registry';
+import { executeVerificationGates } from '../infrastructure/verification-gates';
 import {
   getPendingVerificationGate,
   listPendingVerificationGates,
@@ -22,7 +25,7 @@ import {
 } from '../infrastructure/hook-state';
 import type { SkillDispatch } from '../infrastructure/hook-state';
 import type { HookStateData } from '../infrastructure/hook-state-core';
-import { completeDispatch, recordLeftoverProblems, recordRunnerUnknown } from '../posttool/skill-completion';
+import { completeDispatch, recordLeftoverProblems } from '../posttool/skill-completion';
 import { readTriageProblems, recordAnswer, residueDisposition } from '../infrastructure/residue-triage';
 import type { ParsedHandoff } from '../types';
 
@@ -69,6 +72,20 @@ function writeScript(name: string, content: string): void {
   const scriptPath = path.join(skillDir, 'scripts', name);
   fs.mkdirSync(path.dirname(scriptPath), { recursive: true });
   fs.writeFileSync(scriptPath, content);
+}
+
+// The runner the completer's consume reads: gates execute outside the
+// hook under this dispatch's attempt identity, then completeDispatch
+// consumes the attempt-bound records (consume-only semantics).
+function runGates(dispatch: SkillDispatch, handoff: ParsedHandoff): void {
+  const phase = typeof handoff.phase === 'string' ? handoff.phase : 'direct-mode';
+  const result = executeVerificationGates({
+    skillName: dispatch.skill,
+    handoff,
+    phase,
+    attempt: { session: dispatch.session_id, window_key: dispatch.window_key, opened_at: dispatch.opened_at }
+  });
+  if (result.error !== null) throw new Error(`executeVerificationGates: ${result.error}`);
 }
 
 function writeGates(gates: Array<Record<string, unknown>>): void {
@@ -173,6 +190,10 @@ beforeAll(() => {
   markDir = path.join(project.root, '.temp', 'residue-marks');
   process.env.RESIDUE_MARK_DIR = markDir;
   process.chdir(project.root);
+  // Bind this file's root: a prior file's cached root/registry would
+  // otherwise resolve skills against a deleted temp root.
+  resetRepoRootCache();
+  invalidateSkillCache();
 });
 
 afterAll(() => {
@@ -198,7 +219,9 @@ describe('residue gate runner', () => {
     const dispatch = seedDispatch('two-fail');
     writeLog(dispatch.log_path, 'status: success', 'Coverage: complete');
 
-    completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff: directHandoff(dispatch.log_path) });
+    const handoff = directHandoff(dispatch.log_path);
+    runGates(dispatch, handoff);
+    completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff });
 
     expect(marker('fail-a')).toBe('ran');
     expect(marker('fail-b')).toBe('ran');
@@ -226,13 +249,17 @@ describe('residue gate runner', () => {
     ]);
     const first = seedDispatch('rerun-first');
     writeLog(first.log_path, 'status: success', 'Coverage: complete');
-    completeDispatch(first, { skillName: SKILL, argsPath: first.handoff_path, handoff: directHandoff(first.log_path) });
+    const firstHandoff = directHandoff(first.log_path);
+    runGates(first, firstHandoff);
+    completeDispatch(first, { skillName: SKILL, argsPath: first.handoff_path, handoff: firstHandoff });
     expect(Object.keys(listPendingVerificationGates()).length).toBe(2);
 
     writeScript('flaky-b.ts', PASS_SCRIPT);
     const second = seedDispatch('rerun-second');
     writeLog(second.log_path, 'status: success', 'Coverage: complete');
-    completeDispatch(second, { skillName: SKILL, argsPath: second.handoff_path, handoff: directHandoff(second.log_path) });
+    const secondHandoff = directHandoff(second.log_path);
+    runGates(second, secondHandoff);
+    completeDispatch(second, { skillName: SKILL, argsPath: second.handoff_path, handoff: secondHandoff });
 
     const gates = listPendingVerificationGates();
     expect(Object.values(gates).map((gate) => gate.gateId)).toEqual(['flaky-a']);
@@ -304,6 +331,7 @@ describe('residue gate runner', () => {
     fs.writeFileSync(handoffAbs, JSON.stringify(handoff));
     writeLog(dispatch.log_path, 'status: success', 'Coverage: complete');
 
+    runGates(dispatch, handoff);
     completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff });
 
     const state = readHookState(true);
@@ -360,6 +388,7 @@ describe('residue gate runner', () => {
       selectionStatus = result.status;
       selectionError = result.stderr;
     });
+    runGates(dispatch, handoff);
     try {
       completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff });
       expect(selected).toBe(true);
@@ -378,15 +407,6 @@ describe('residue gate runner', () => {
       fs.rmSync(workspaceDir, { recursive: true, force: true });
       resetWorkspaceCache();
     }
-  });
-
-  test('recordRunnerUnknown records one unknown problem', () => {
-    recordRunnerUnknown(SKILL, 'build', 'boom');
-    const problems = readTriageProblems().filter((problem) => problem.kind === 'unknown');
-    expect(problems.length).toBe(1);
-    expect(problems[0].acceptable).toBe(false);
-    expect(problems[0].recommendation).toBe('fix');
-    expect(problems[0].evidence).toContain('boom');
   });
 
   test('residue log records unknowns for applicable gates that never ran', () => {
@@ -408,6 +428,9 @@ describe('residue gate runner', () => {
     expect(unknowns[0].acceptable).toBe(false);
     expect(unknowns[0].recommendation).toBe('fix');
     expect(unknowns[0].evidence).toContain('skipped-a');
+    // Skipped-check unknowns name an executable recovery command (D6).
+    expect(unknowns[0].evidence).toContain('unrun:');
+    expect(unknowns[0].evidence).toMatch(/run-verification-gates|recheck-completion/);
     expect(unknowns[0].dispatch).toBe(dispatch.window_key);
     expect(readTriageProblems().filter((problem) => problem.kind === 'leftover').length).toBe(1);
   });
@@ -422,7 +445,9 @@ describe('residue gate runner', () => {
 
     const second = seedDispatch('skip-then-run-2');
     writeLog(second.log_path, 'status: success', 'Coverage: complete');
-    completeDispatch(second, { skillName: SKILL, argsPath: second.handoff_path, handoff: directHandoff(second.log_path) });
+    const secondHandoff = directHandoff(second.log_path);
+    runGates(second, secondHandoff);
+    completeDispatch(second, { skillName: SKILL, argsPath: second.handoff_path, handoff: secondHandoff });
 
     expect(marker('late-run')).toBe('ran');
     expect(readTriageProblems().filter((problem) => problem.kind === 'unknown').length).toBe(0);
@@ -450,6 +475,7 @@ describe('residue gate runner', () => {
     const handoff = directHandoff(dispatch.log_path, { manifest_path: seed.manifestRel });
     (handoff as unknown as { work: unknown }).work = { items: [{ unit_id: 'u-bind' }] };
 
+    runGates(dispatch, handoff);
     completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff });
 
     const problems = readTriageProblems().filter((problem) => problem.kind === 'checker');
@@ -518,6 +544,7 @@ describe('residue gate runner', () => {
     writeLog(dispatch.log_path, 'status: success', 'Coverage: complete');
     const handoff = directHandoff(dispatch.log_path, { project_path: seed.projectPath });
 
+    runGates(dispatch, handoff);
     completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff });
 
     const problems = readTriageProblems().filter((problem) => problem.kind === 'checker');
@@ -547,6 +574,7 @@ describe('residue gate runner', () => {
     const handoff = directHandoff(dispatch.log_path, { manifest_path: manifestRel });
     (handoff as unknown as { work: unknown }).work = { items: [{ unit_id: 'u-eval' }] };
 
+    runGates(dispatch, handoff);
     completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff });
 
     const problems = readTriageProblems().filter((problem) => problem.kind === 'checker');
@@ -611,6 +639,7 @@ describe('residue gate runner', () => {
     writeLog(dispatch.log_path, 'status: success', 'Coverage: complete');
     const handoff = directHandoff(dispatch.log_path, { project_path: seed.projectPath });
 
+    runGates(dispatch, handoff);
     completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff });
 
     const problems = readTriageProblems().filter((problem) => problem.kind === 'checker');
@@ -631,6 +660,7 @@ describe('residue gate runner', () => {
     writeLog(dispatch.log_path, 'status: success', 'Coverage: complete');
     const handoff = directHandoff(dispatch.log_path, { project_path: seed.projectPath });
 
+    runGates(dispatch, handoff);
     completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff });
 
     const problems = readTriageProblems().filter((problem) => problem.kind === 'checker');
@@ -670,6 +700,7 @@ test('B-F2: identical checker rerun cannot accept a changed artifact revision', 
   const h1: ParsedHandoff = { ...directHandoff(first.log_path), work: { items: [{ unit_id: 'unit-1', output_path: artifactRel }] } };
   fs.mkdirSync(path.dirname(path.join(project.root, first.handoff_path)), { recursive: true });
   fs.writeFileSync(path.join(project.root, first.handoff_path), JSON.stringify(h1));
+  runGates(first, h1);
   completeDispatch(first, { skillName: SKILL, argsPath: first.handoff_path, handoff: h1 });
   const problem = readTriageProblems().find((item) => item.kind === 'checker')!;
   recordAnswer(problem.problem_id, 'good enough', 'good enough', 'operator', { phase: 'direct-mode', enteredAt: null });
@@ -680,6 +711,7 @@ test('B-F2: identical checker rerun cannot accept a changed artifact revision', 
   writeLog(second.log_path, 'status: success', 'Coverage: complete');
   const h2: ParsedHandoff = { ...directHandoff(second.log_path), work: h1.work };
   fs.writeFileSync(path.join(project.root, second.handoff_path), JSON.stringify(h2));
+  runGates(second, h2);
   completeDispatch(second, { skillName: SKILL, argsPath: second.handoff_path, handoff: h2 });
   expect(readTriageProblems().filter((item) => item.kind === 'checker')).toHaveLength(1);
   expect(residueDisposition(readHookState(true), problem.problem_id).status).toBe('void');

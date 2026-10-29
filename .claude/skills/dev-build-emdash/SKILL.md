@@ -191,3 +191,5 @@ Load and validate the handoff before any work. A resolved route with entries run
 ## Return
 
 Write the ordinary handoff execution log and return only `DONE` plus its log path.
+
+Last step, run gates: `bun .claude/hooks/scripts/run-verification-gates.ts --handoff $ARGUMENTS`; repeat until it reports the complete set.

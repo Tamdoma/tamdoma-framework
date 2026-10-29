@@ -58,8 +58,10 @@ import {
   lifecycleKey,
   noStartAfterStop,
   replayCommand,
+  resolveDispatchIdentity,
   takeDeferredProgression
 } from '../infrastructure/hook-state';
+import { executeVerificationGates } from '../infrastructure/verification-gates';
 import type { AbsentChildJudgment } from '../infrastructure/hook-state-tracking';
 import type { RecoveredChildProof } from '../infrastructure/hook-state-core';
 import type { TranscriptEntry } from '../infrastructure/effort-evidence';
@@ -618,6 +620,32 @@ function stillWaiting(state: HookStateData, step: string, exceptKey: string): st
   return names.sort();
 }
 
+// Read-only attempt resolution, run twice: once before the lease lock so
+// the executor can stamp this attempt's missing gate runs, and again
+// inside the lock before any write so a concurrent claim or replacement
+// is never acted on. A refusal carries the exact lines main prints.
+function resolveAttempt(state: HookStateData, args: CliArgs): { match: Match } | { lines: string[] } {
+  if (args.selector !== null) {
+    const resolved = resolveSelector(state, args.step, args.selector);
+    return 'refused' in resolved
+      ? { lines: [`recheck-completion: refused: ${resolved.refused}`] }
+      : { match: resolved.match };
+  }
+  const candidates = candidatesForStep(state, args.step);
+  if (candidates.length === 0) {
+    return { lines: [`recheck-completion: unknown step '${args.step}'`] };
+  }
+  if (candidates.length > 1) {
+    return {
+      lines: [
+        `recheck-completion: step '${args.step}' names ${candidates.length} attempts; select one:`,
+        ...candidates.map((candidate) => `candidate: ${replayCommand(candidate.dispatch)}`)
+      ]
+    };
+  }
+  return { match: candidates[0] };
+}
+
 function main(): number {
   const args = parseArgs(process.argv.slice(2));
   if (args === null) {
@@ -625,31 +653,32 @@ function main(): number {
     return 2;
   }
 
+  // Execute the resolved attempt's missing gates before taking the lease
+  // lock: gate scripts never run under the lock. Executing for an attempt
+  // the locked re-resolve later refuses is harmless — the stamped runs
+  // stay bound to that attempt for the completion that replays it.
+  const preResolution = resolveAttempt(readHookState(true), args);
+  if ('match' in preResolution) {
+    const { dispatch, handoff } = preResolution.match;
+    executeVerificationGates({
+      skillName: resolveDispatchIdentity(dispatch.skill, handoff),
+      handoff,
+      phase: preResolution.match.phase ?? 'direct-mode',
+      dispatch,
+      attempt: { session: dispatch.session_id, window_key: dispatch.window_key, opened_at: dispatch.opened_at }
+    });
+  }
+
   return withLeaseLock(null, (held) => {
     const state = readHookState(true);
-    let match: Match;
-    if (args.selector !== null) {
-      const resolved = resolveSelector(state, args.step, args.selector);
-      if ('refused' in resolved) {
-        console.log(`recheck-completion: refused: ${resolved.refused}`);
-        return 1;
+    const resolution = resolveAttempt(state, args);
+    if (!('match' in resolution)) {
+      for (const line of resolution.lines) {
+        console.log(line);
       }
-      match = resolved.match;
-    } else {
-      const candidates = candidatesForStep(state, args.step);
-      if (candidates.length === 0) {
-        console.log(`recheck-completion: unknown step '${args.step}'`);
-        return 1;
-      }
-      if (candidates.length > 1) {
-        console.log(`recheck-completion: step '${args.step}' names ${candidates.length} attempts; select one:`);
-        for (const candidate of candidates) {
-          console.log(`candidate: ${replayCommand(candidate.dispatch)}`);
-        }
-        return 1;
-      }
-      match = candidates[0];
+      return 1;
     }
+    const match = resolution.match;
 
     const { dispatch } = match;
     const kind = replayKind(readHookState(true), dispatch);

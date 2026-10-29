@@ -21,6 +21,7 @@ import {
   readHookState
 } from '../infrastructure/hook-state';
 import type { SkillDispatch } from '../infrastructure/hook-state';
+import { executeVerificationGates } from '../infrastructure/verification-gates';
 import { completeDispatch } from '../posttool/skill-completion';
 import type { ParsedHandoff } from '../types';
 
@@ -94,6 +95,16 @@ function runHookCompletion(label: string): void {
     inputs: siteInputs(),
     outputs: { log_path: logPath },
   };
+  // Gate execution left the hook (consume-only): the worker's runner step
+  // is this executor call bound to the dispatch's attempt, which the
+  // completion then consumes.
+  const gateResult = executeVerificationGates({
+    skillName: SKILL,
+    handoff,
+    phase: 'direct-mode',
+    attempt: { session: dispatch.session_id, window_key: dispatch.window_key, opened_at: dispatch.opened_at }
+  });
+  if (gateResult.error !== null) throw new Error(`executeVerificationGates: ${gateResult.error}`);
   completeDispatch(dispatch, { skillName: SKILL, argsPath: handoffPath, handoff });
 }
 
