@@ -138,7 +138,7 @@ test('admission reconcile reads only the appended tail for a positioned record',
   const size = fs.statSync(transcript).size;
 
   const counter = countTranscriptReads();
-  let report;
+  let report: { retired: number; conflicts: { key: string; kind: string }[] } = { retired: -1, conflicts: [] };
   try {
     const collected = collectDeniedDispatches({ sessionId: SESSION });
     expect(counter.bytesFor(transcript), 'reads bounded by the appended tail, not the file')
@@ -403,7 +403,7 @@ test('an unpositioned record blocks only a same-key retry and is never read by o
   // A reconcile for this session examines the positioned record and never
   // opens the unpositioned record's transcript.
   const counter = countTranscriptReads();
-  let report;
+  let report: { retired: number; conflicts: { key: string; kind: string }[] } = { retired: -1, conflicts: [] };
   try {
     const collected = collectDeniedDispatches({ sessionId: SESSION });
     expect(counter.bytesFor(transcript), 'unpositioned record\'s history is never read').toBe(0);
