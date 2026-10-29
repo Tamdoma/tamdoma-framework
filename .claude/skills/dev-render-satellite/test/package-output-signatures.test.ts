@@ -27,6 +27,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parse as parseHtml, type HTMLElement } from 'node-html-parser';
 import { sha256 } from './fixture-ctx';
 import { renderSiteDist, prepareSiteDist, SiteRenderHalt } from '../scripts/site-dist';
 import { RENDERER_VERSION } from '../scripts/render-sites';
@@ -332,6 +333,45 @@ describe('sig-c3 404 built from chrome not_found', () => {
 			expect(html).toContain('Moved with `code` and [a fake link](https://evil.example) inside.');
 			expect(html).not.toContain('<strong>');
 			expect(html).not.toContain('<code>');
+		} finally {
+			rmSync(staged.runRoot, { recursive: true, force: true });
+		}
+	});
+
+	test('sig-c3-whitespace: accepted 404 whitespace stays literal in source and frozen renders', async () => {
+		const copy: { heading: string; body: string; return_link: string } = {
+			heading: 'Page missing',
+			body: "    We couldn't find this page.\n\n\t**Still missing**.",
+			return_link: 'Go\n\nhome [now](https://example.test)',
+		};
+		const staged: Staged = stageSite('c3space', 'site-1', {
+			mutate: (site: Staged): void => mutateChromeNotFound(site, copy),
+		});
+		try {
+			await render(staged, 'site-1');
+			const sourceHtml: string = readDist(staged, '404.html');
+			const requestPath: string = join(staged.siteRoot, '07-build', '.render-request.json');
+			writeJson(requestPath, {
+				site_root: staged.siteRoot,
+				site_id: 'site-1',
+				site_url: SITE_URL,
+				seed: 'site-1',
+			});
+			const frozen: ReturnType<typeof spawnSync> = spawnSync('bun', [
+				join(SKILL_DIR, 'renderers', RENDERER_VERSION, 'render.js'), requestPath,
+			], { encoding: 'utf8', cwd: SKILL_DIR });
+			expect(frozen.status, String(frozen.stderr)).toBe(0);
+			for (const html of [sourceHtml, readDist(staged, '404.html')]) {
+				const main: HTMLElement = parseHtml(html).querySelector('main')!;
+				expect(main.querySelectorAll('p').map((paragraph: HTMLElement): string => paragraph.text))
+					.toEqual([copy.body, copy.return_link]);
+				expect(main.querySelectorAll('a').map((anchor: HTMLElement): { href: string | undefined; label: string } => ({
+					href: anchor.getAttribute('href'), label: anchor.text,
+				}))).toEqual([{ href: '/', label: copy.return_link }]);
+				expect(main.querySelectorAll('pre, code, strong')).toHaveLength(0);
+			}
+			const save: { status: number; out: string } = runSaveCheck(staged.siteRoot);
+			expect(save.status, save.out).toBe(0);
 		} finally {
 			rmSync(staged.runRoot, { recursive: true, force: true });
 		}
