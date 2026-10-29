@@ -411,8 +411,8 @@ const EXPR_FIRST_VISIBLE_H2_ID = `JSON.stringify((() => {
 
 // Rows and horizontal overflow of the rendered desktop nav row: distinct
 // Desktop nav form (package-desktop-nav P-D5): hooked lists are
-// nav.site-nav ul and details.site-menu ul at document scope plus every ul
-// under the identified chrome root, deduped by element so a nav.site-nav
+// pooled .site-header/.site-topbar nav ul, nav.site-nav ul and
+// details.site-menu ul at document scope, deduped by element so a nav.site-nav
 // inside the menu counts once. A visible list is a non-empty rect under
 // checkVisibilityCSS; a visible details.site-menu > summary is the toggle.
 // Two distinct lists, or a toggle beside a list outside its disclosure,
@@ -430,10 +430,11 @@ const EXPR_HEADER_FIT = `JSON.stringify((() => {
   const headerRoot = ${JS_CHROME_ROOT};
   const pooled = headerRoot !== null && headerRoot.matches('.site-topbar, .site-header');
   const visible = (el) => el.checkVisibility({ checkVisibilityCSS: true });
-  const uls = [...document.querySelectorAll('nav.site-nav ul, details.site-menu ul')];
-  if (headerRoot !== null) {
-    for (const u of headerRoot.querySelectorAll('ul')) if (!uls.includes(u)) uls.push(u);
-  }
+  const uls = [...new Set([
+    ...document.querySelectorAll('.site-header nav ul, .site-topbar nav ul'),
+    ...document.querySelectorAll('nav.site-nav ul'),
+    ...document.querySelectorAll('details.site-menu ul'),
+  ])];
   const visibleUls = uls.filter((u) => {
     const r = u.getBoundingClientRect();
     return r.width > 0 && r.height > 0 && visible(u);
