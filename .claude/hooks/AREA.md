@@ -27,6 +27,7 @@
 - Never spawn the real hooks against the checkout cwd; tests exercise modules in-process or through `harness/run-hook.ts` inside the sandbox.
 - Tests that install packages call `.claude/skills/_shared/libraries/fixture-install/index.mjs`: the install lands in a per-run `os.tmpdir()` root, never in the committed fixture.
 - Hook state lives in `.spec/orchestrator/.hook-state.json`, cleared by `bun run clean:state`.
+- Verification gates never execute inside a hook: completions consume `gate_runs` bound to their attempt `{session, window_key, opened_at}` and missing gates block `GATE_UNRUN`; execution happens in `scripts/run-verification-gates.ts` and the recheck/effort-reconcile scripts outside the lease lock.
 
 ## See also
 
