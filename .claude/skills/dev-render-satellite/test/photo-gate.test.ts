@@ -1716,6 +1716,14 @@ describe("package-era gates", () => {
 		try {
 			activateRunRoot(ctx);
 			resetGateArtifacts(ALL4);
+			// resetGateArtifacts deletes the schema-required operator_intents key;
+			// updateNetworkLedger post-validates, so restore it as the empty array
+			// the wipe intends before the audited render writes the ledger.
+			{
+				const ledger = readJson<Record<string, unknown>>(ledgerPath());
+				ledger.operator_intents = [];
+				writeJson(ledgerPath(), ledger);
+			}
 			// Package site resolving the package line, carrying a legacy
 			// homepage-design folder its renderer never reads. Archive the
 			// unrendered peers so the network comparison's held set is site-1.
