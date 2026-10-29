@@ -164,6 +164,7 @@ const ITEM_KIND: Record<string, string> = {
   dilutor_anchor_empty: 'links',
   dilutor_anchor_is_url: 'links',
   outbound_link_unplanned: 'links',
+  cross_site_heading_repeat: 'paragraphs',
   cross_site_sentence_repeat: 'paragraphs',
   cross_site_copy_review: 'paragraphs',
   chrome_copy_invalid: 'chrome',
@@ -1200,6 +1201,7 @@ interface CollectedPage {
   kind: string;
   body: string | null;
   headings: string[];
+  section_root_titles: Set<string>;
   heading_sequence: number[];
   opening_paragraph: string;
   client_mentions: string[];
@@ -1243,13 +1245,15 @@ function collectPageCopy(
   body: string | null,
   evidence: EvidenceDoc | null,
   suppliedFacts: SuppliedFacts | undefined,
-  titles: string[],
+  sectionRootTitles: string[],
+  pageTitle: string | undefined,
   clientTerms: string[]
 ): CollectedPage {
   const headings: string[] = [];
   const heading_sequence: number[] = [];
   let opening_paragraph = '';
-  const marks: string[] = [...titles];
+  const section_root_titles = new Set(sectionRootTitles.map(normalizeSentence).filter((norm) => norm !== ''));
+  const marks: string[] = [...sectionRootTitles, ...(pageTitle === undefined ? [] : [pageTitle])];
   if (suppliedFacts !== undefined) {
     marks.push(...[suppliedFacts.author_name, suppliedFacts.narrator_headcount, suppliedFacts.background]
       .filter((value): value is string => typeof value === 'string'));
@@ -1264,7 +1268,7 @@ function collectPageCopy(
     }
   }
   if (body === null) {
-    return { slug: entry.slug, kind: entry.kind, body, headings, heading_sequence, opening_paragraph, client_mentions: [], sentences: [], exempt_sentences: [] };
+    return { slug: entry.slug, kind: entry.kind, body, headings, section_root_titles, heading_sequence, opening_paragraph, client_mentions: [], sentences: [], exempt_sentences: [] };
   }
   const prose = body.replace(/<footer>[\s\S]*?<\/footer>/g, ' ').replace(/```[\s\S]*?```/g, ' ');
   for (const line of prose.split('\n')) {
@@ -1293,7 +1297,7 @@ function collectPageCopy(
     .map((sentence) => sentence.text)
     .filter((text) => lowerTerms.some((term) => text.toLowerCase().includes(term)));
   const exempt_sentences = [...new Set(sentences.filter((sentence) => sentence.exempt).map((sentence) => sentence.norm))].sort();
-  return { slug: entry.slug, kind: entry.kind, body, headings, heading_sequence, opening_paragraph, client_mentions, sentences, exempt_sentences };
+  return { slug: entry.slug, kind: entry.kind, body, headings, section_root_titles, heading_sequence, opening_paragraph, client_mentions, sentences, exempt_sentences };
 }
 
 function collectAffectedCopy(site: SiteCtx, clientTerms: string[]): CollectedSite {
@@ -1301,11 +1305,9 @@ function collectAffectedCopy(site: SiteCtx, clientTerms: string[]): CollectedSit
   return {
     site_id: site.siteId,
     read_only: false,
-    pages: site.manifest.pages.map((entry) => {
-      const title = titlesBySlug.get(entry.slug);
-      const titles = [...site.chromeRoots.map((root) => root.display_title), ...(title === undefined ? [] : [title])];
-      return collectPageCopy(entry, siteBody(site, entry.slug)?.body ?? null, evidenceDoc(site, entry.slug), site.suppliedFacts, titles, clientTerms);
-    }),
+    pages: site.manifest.pages.map((entry) =>
+      collectPageCopy(entry, siteBody(site, entry.slug)?.body ?? null, evidenceDoc(site, entry.slug), site.suppliedFacts, site.chromeRoots.map((root) => root.display_title), titlesBySlug.get(entry.slug), clientTerms)
+    ),
   };
 }
 
@@ -1343,11 +1345,9 @@ function collectPeerCopy(artifactRoot: string, siteId: string, config: Satellite
   return {
     site_id: siteId,
     read_only: true,
-    pages: (manifest?.pages ?? []).map((entry) => {
-      const title = titlesBySlug.get(entry.slug);
-      const titles = [...rootTitles, ...(title === undefined ? [] : [title])];
-      return collectPageCopy(entry, readBodyFile(contentDir, entry.slug), peerEvidenceDoc(contentDir, entry.slug), suppliedFacts, titles, clientTerms);
-    }),
+    pages: (manifest?.pages ?? []).map((entry) =>
+      collectPageCopy(entry, readBodyFile(contentDir, entry.slug), peerEvidenceDoc(contentDir, entry.slug), suppliedFacts, rootTitles, titlesBySlug.get(entry.slug), clientTerms)
+    ),
   };
 }
 
@@ -1415,6 +1415,47 @@ function repeatFindings(buckets: Map<string, Bucket>, sites: SiteCtx[], collecte
       const others = [...group.bySite.keys()].filter((id) => id !== site.siteId).sort();
       for (const slug of [...slugs].sort()) {
         add(buckets, site, slug, 'cross_site_sentence_repeat', JSON.stringify(group.sentence) + ' also on ' + others.join(', '));
+      }
+    }
+  }
+}
+
+// Same floor applied to body headings: every collected heading whose
+// normalized text is non-empty and not a section-root title of its own site
+// joins the group for that norm; a norm carried by two or more distinct sites
+// flags once per carrying affected page.
+function headingRepeatFindings(buckets: Map<string, Bucket>, sites: SiteCtx[], collected: CollectedSite[]): void {
+  const occurrences = new Map<string, { text: string; bySite: Map<string, Set<string>> }>();
+  for (const source of collected) {
+    for (const page of source.pages) {
+      const seen = new Set<string>();
+      for (const heading of page.headings) {
+        const norm = normalizeSentence(heading);
+        if (norm === '' || page.section_root_titles.has(norm) || seen.has(norm)) continue;
+        seen.add(norm);
+        let group = occurrences.get(norm);
+        if (group === undefined) {
+          group = { text: heading, bySite: new Map() };
+          occurrences.set(norm, group);
+        }
+        let slugs = group.bySite.get(source.site_id);
+        if (slugs === undefined) {
+          slugs = new Set();
+          group.bySite.set(source.site_id, slugs);
+        }
+        slugs.add(page.slug);
+      }
+    }
+  }
+
+  for (const group of occurrences.values()) {
+    if (group.bySite.size < 2) continue;
+    for (const site of sites) {
+      const slugs = group.bySite.get(site.siteId);
+      if (slugs === undefined) continue;
+      const others = [...group.bySite.keys()].filter((id) => id !== site.siteId).sort();
+      for (const slug of [...slugs].sort()) {
+        add(buckets, site, slug, 'cross_site_heading_repeat', JSON.stringify(group.text) + ' also on ' + others.join(', '));
       }
     }
   }
@@ -1745,6 +1786,7 @@ export async function main(args: string[]): Promise<number> {
       );
       atomicWrite(join(artifactRoot, '00-network', 'copy-evidence.json'), JSON.stringify(evidenceDocJson, null, 2) + '\n');
       repeatFindings(buckets, sites, collected);
+      headingRepeatFindings(buckets, sites, collected);
       // The verdict gate blocks acceptance only: a run with findings emits them
       // regardless, so the repair loop never deadlocks on an unwritten verdict.
       const copyVerdict = loadCopyVerdict(join(artifactRoot, '00-network', 'copy-verdict.json'));
