@@ -259,6 +259,38 @@ describe('desktop nav measure on the frozen package render', () => {
 		}
 	}, 240000);
 
+	test('an unrelated header contact list cannot replace hidden navigation', async () => {
+		const dist = renderSite1('contact-list', RENDERER_VERSION, true);
+		const browser = await pageMeasure.launchIsolatedBrowser();
+		try {
+			const siteRoot = resolve(dist, '..', '..');
+			const chromePath = join(siteRoot, SITE_PACKAGE_DIR, 'chrome.html');
+			writeFileSync(chromePath, readFileSync(chromePath, 'utf8').replace(
+				'</header>', '<ul><li><a href="tel:5550100">Call us</a></li></ul></header>',
+			));
+			const render = Bun.spawnSync({
+				cmd: ['bun', join(SKILL_DIR, 'renderers', RENDERER_VERSION, 'render.js'), join(siteRoot, '07-build', '.render-request.json')],
+				stdout: 'pipe',
+				stderr: 'pipe',
+				cwd: SKILL_DIR,
+			});
+			expect(render.exitCode).toBe(0);
+			const server = await variantServer(dist, '.site-nav,.site-menu{display:none}');
+			try {
+				for (const width of [1024, 1440]) {
+					const fit = await pageMeasure.measureHeaderFit(browser, server.origin + '/', width, 800, null);
+					expect(fit.form).toBe('none');
+					expect(fit.links).toBe(0);
+				}
+			} finally {
+				await server.close();
+			}
+		} finally {
+			await pageMeasure.closeBrowser(browser);
+			cleanup();
+		}
+	}, 240000);
+
 	test('a 1.13.2 package whose desktop nav is only the closed menu measures collapsed', async () => {
 		// Criterion 6: the pre-binding renderer's own chrome — the fixture
 		// package keeps {{{nav}}} alone, the menu toggle is the desktop nav.
