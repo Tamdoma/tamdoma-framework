@@ -456,7 +456,9 @@ test('an accepted phase-A problem whose bound build was rebuilt admits Skill dis
   expect(readState().phase).toBe('b');
 
   rebuild();
-  expect(disposition(problem.problem_id)).toBe('accepted');
+  const state = readHookState(true);
+  expect(state.triage_problems?.[problem.problem_id], 'the leaving phase\'s problem is deleted at close').toBeUndefined();
+  expect(state.residue_acceptances?.[problem.problem_id], 'its acceptance leaves with it').toBeUndefined();
   expect(gateBlocks('other-skill', 'b')).toEqual([]);
 });
 
@@ -471,7 +473,9 @@ test('an accepted phase-A problem whose bound manifest changed admits dispatch a
   expect(runDecide('a').status).toBe('advanced');
 
   rewriteManifest();
-  expect(disposition(problem.problem_id)).toBe('accepted');
+  const afterClose = readHookState(true);
+  expect(afterClose.triage_problems?.[problem.problem_id], 'the leaving phase\'s problem is deleted at close').toBeUndefined();
+  expect(afterClose.residue_acceptances?.[problem.problem_id], 'its acceptance leaves with it').toBeUndefined();
   expect(gateBlocks('other-skill', 'b')).toEqual([]);
 
   // An open phase-b control stays listed; the manifest-bound problem does
@@ -598,10 +602,13 @@ test('a completed walk makes walk-phase residue history; unresolved context keep
   expect(readState().phase).toBe('completed');
   expect(readState().currentPhaseIndex).toBe(2);
 
-  // The binding rots only after the walk is done, and an unaccepted problem
-  // attributed to the closed walk is seeded post-hoc (a live walk could
-  // never leave an unaccepted from-phase problem behind at close).
+  // The binding rots only after the walk is done, and the accepted legacy
+  // problem plus an unaccepted walk-phase problem are seeded post-hoc (a
+  // live walk leaves no walk-phase residue behind at close — the sweep
+  // deletes it — so both are re-seeded to stand for completed-walk history).
   rebuild();
+  seedProblem(problem, false);
+  acceptViaCli(problem);
   const open = checkerProblem('a', { id: 'f-open' });
   seedProblem(open, false);
 
