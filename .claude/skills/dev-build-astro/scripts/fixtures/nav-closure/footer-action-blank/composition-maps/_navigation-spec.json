@@ -1,0 +1,20 @@
+{
+  "$schema": "navigation-spec-v1",
+  "desktop": {
+    "items": []
+  },
+  "footer": {
+    "columns": [
+      {
+        "heading": "Legal",
+        "links": [
+          {
+            "label": "Cookie settings",
+            "href": null,
+            "action": ""
+          }
+        ]
+      }
+    ]
+  }
+}

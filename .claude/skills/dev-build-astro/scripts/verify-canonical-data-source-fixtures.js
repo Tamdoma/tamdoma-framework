@@ -79,7 +79,7 @@ function projectCountyGroupedCities(navigationSpec) {
     .filter((column) => /county/i.test(column.heading) && Array.isArray(column.links) && column.links.length > 0)
     .map((column) => ({
       county: column.heading,
-      cities: column.links
+      cities: column.links.filter((link) => typeof link.href === 'string')
     }));
 }
 
@@ -208,6 +208,24 @@ record('pass-related-page-routes', () => {
   );
 });
 
+record('pass-related-page-routes-footer', () => {
+  const footerCase = readFixtureJson('pass-related-page-routes-footer', 'fixture.json');
+  const footerDataset = projectRelatedPageRoutes(footerCase.navigationSpec, footerCase.pageHref);
+  assert(Array.isArray(footerDataset), 'pass-related-page-routes-footer should resolve the footer container');
+  assert(
+    JSON.stringify(footerDataset) === JSON.stringify(footerCase.expectedDataset),
+    `pass-related-page-routes-footer dataset mismatch\n${JSON.stringify(footerDataset, null, 2)}`
+  );
+  assert(
+    footerDataset.every((entry) => typeof entry.href === 'string'),
+    'pass-related-page-routes-footer must skip the footer action entry'
+  );
+  assert(
+    footerDataset.every((entry) => normalizeRouteHref(entry.href) !== normalizeRouteHref(footerCase.pageHref)),
+    'pass-related-page-routes-footer must exclude the consuming page from its own rail'
+  );
+});
+
 record('fail-related-page-routes-family-of-one', () => {
   const familyOfOne = readFixtureJson('fail-related-page-routes-family-of-one', 'fixture.json');
   const familyOfOneDataset = projectRelatedPageRoutes(familyOfOne.navigationSpec, familyOfOne.pageHref);
@@ -234,6 +252,34 @@ record('pass-flat-link-list', () => {
   const serviceAreaGridTemplate = fs.readFileSync(path.join(repoRoot, '.claude', 'skills', 'design-create-components', 'libraries', 'canonical-sections', 'service-area-grid.md'), 'utf8');
   assert(/label:\s*string;[\s\S]*href:\s*string;/.test(serviceAreaGridTemplate), 'service-area-grid Props must use label/href city items');
   assert(!/name:\s*string;[\s\S]*url:\s*string;/.test(serviceAreaGridTemplate), 'service-area-grid Props must not document stale name/url city items');
+});
+
+record('footer-action-contract-docs', () => {
+  const contractsDoc = fs.readFileSync(path.join(repoRoot, '.claude', 'skills', 'design-create-compositions', 'kit', 'contracts.md'), 'utf8');
+  const navSchemaRegion = contractsDoc.slice(
+    contractsDoc.indexOf('## Navigation Spec Schema'),
+    contractsDoc.indexOf('\n## Validation Rules')
+  );
+  assert(/\["consent-open"\]/.test(navSchemaRegion), 'contracts.md must document the closed action list ["consent-open"]');
+  assert(/"action": "consent-open"/.test(navSchemaRegion), 'contracts.md example footer must show one action entry');
+
+  const validatorDoc = fs.readFileSync(path.join(repoRoot, '.claude', 'skills', 'design-create-compositions', 'subroutines', 'finalize', 'composition-validator.md'), 'utf8');
+  const gate5Region = validatorDoc.slice(validatorDoc.indexOf('### Gate 5'), validatorDoc.indexOf('### Gate 6'));
+  assert(/consent-open/.test(gate5Region), 'composition-validator.md Gate 5 must verify the closed action list');
+
+  const navRenderingDoc = fs.readFileSync(path.join(repoRoot, '.claude', 'skills', 'dev-build-astro', 'libraries', 'typed-nav-rendering.md'), 'utf8');
+  assert(/data-consent-open/.test(navRenderingDoc), 'typed-nav-rendering.md must document the footer data-consent-open button render');
+
+  const prepassDoc = fs.readFileSync(path.join(repoRoot, '.claude', 'skills', 'dev-build-astro', 'subroutines', 'prep', 'shared-data-prepass.md'), 'utf8');
+  assert(/\{label, href: null, action\}/.test(prepassDoc), 'shared-data-prepass.md must document the footer action entry shape');
+
+  const canonicalDocForFooter = fs.readFileSync(path.join(repoRoot, '.claude', 'docs', 'canonical-data-sources.md'), 'utf8');
+  assert(/`county-grouped-cities`\s*\|[^\n]*`action`/.test(canonicalDocForFooter), 'canonical-data-sources.md county-grouped-cities input slice must cover action entries');
+  assert(/`related-page-routes`\s*\|[^\n]*`action`/.test(canonicalDocForFooter), 'canonical-data-sources.md related-page-routes input slice must cover action entries');
+  assert(/pass-related-page-routes-footer/.test(canonicalDocForFooter), 'canonical-data-sources.md fixture list must name pass-related-page-routes-footer');
+
+  const consentDoc = fs.readFileSync(path.join(repoRoot, '.claude', 'skills', 'dev-build-astro', 'subroutines', 'analytics', 'consent-lifecycle.md'), 'utf8');
+  assert(/data-consent-open/.test(consentDoc), 'consent-lifecycle.md must document the data-consent-open reopen control');
 });
 
 record('county-grouped-city-item-shape', () => {

@@ -208,6 +208,7 @@ When `_navigation-spec.json` exists in the output directory:
 6. Verify every `type: "mega-menu"` has at least one category with at least one item
 7. Verify non-clickable headers (`headerClickable: false`) do NOT appear as standalone pages in the IA
 8. Verify chrome zone header components in template compositions can render the navigation structure
+9. Verify each footer `columns[].links[]` entry is exactly one of `{label, href: string}` or `{label, href: null, action}` with `action` from the closed list `["consent-open"]` — refuse entries carrying both a route `href` and an `action`, neither, or an unlisted `action`, and refuse `action` on `desktop.items[]` entries and their nested items
 
 Validation failures → **HALT** with explicit list.
 

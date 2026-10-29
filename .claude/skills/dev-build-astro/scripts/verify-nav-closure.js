@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const {
   extractMetaSlice,
@@ -208,7 +209,7 @@ function captureRun(projectPath, compositionMapsPath, intentPath) {
   return { status, errors, logs };
 }
 
-function expectStatus(name, projectPath, compositionMapsPath, expectedStatus, expectedFinding, expectedOutput) {
+function expectStatus(name, projectPath, compositionMapsPath, expectedStatus, expectedFinding, expectedOutput, expectedFindingContains) {
   const result = captureRun(projectPath, compositionMapsPath, '.navigation-closure-intent.json');
   if (result.status !== expectedStatus) {
     console.error(`${name} expected exit ${expectedStatus}, got ${result.status}`);
@@ -216,6 +217,10 @@ function expectStatus(name, projectPath, compositionMapsPath, expectedStatus, ex
   }
   if (expectedFinding && !result.errors.some((message) => message.startsWith(expectedFinding))) {
     console.error(`${name} expected finding ${expectedFinding}`);
+    return 1;
+  }
+  if (expectedFindingContains && !result.errors.some((message) => message.includes(expectedFindingContains))) {
+    console.error(`${name} expected finding containing ${expectedFindingContains}`);
     return 1;
   }
   if (expectedOutput && !result.logs.some((message) => message.includes(expectedOutput))) {
@@ -238,19 +243,52 @@ function selfTest() {
     ['malformed-manifest', 1, 'NAV_CLOSURE_INTENT_MALFORMED'],
     ['malformed-spec', 1, 'NAV_CLOSURE_SPEC_INVALID'],
     ['root-route', 0],
-    ['spec-absent', 0, null, 'closure not asserted']
+    ['spec-absent', 0, null, 'closure not asserted'],
+    ['consent-open', 0],
+    ['footer-action-unknown', 1, 'NAV_CLOSURE_SPEC_INVALID:', null, 'footer.columns[0].links[0]'],
+    ['footer-action-blank', 1, 'NAV_CLOSURE_SPEC_INVALID:', null, 'footer.columns[0].links[0]'],
+    ['footer-action-both', 1, 'NAV_CLOSURE_SPEC_INVALID:', null, 'footer.columns[0].links[0]'],
+    ['footer-action-neither', 1, 'NAV_CLOSURE_SPEC_INVALID:', null, 'footer.columns[0].links[0]'],
+    ['desktop-action', 1, 'NAV_CLOSURE_SPEC_INVALID:', null, 'desktop.items[0]']
   ];
 
-  for (const [name, expectedStatus, expectedFinding, expectedOutput] of cases) {
+  for (const [name, expectedStatus, expectedFinding, expectedOutput, expectedFindingContains] of cases) {
     const status = expectStatus(
       name,
       path.join(fixtureRoot, name, 'project'),
       path.join(fixtureRoot, name, 'composition-maps'),
       expectedStatus,
       expectedFinding,
-      expectedOutput
+      expectedOutput,
+      expectedFindingContains
     );
     if (status !== 0) failures += 1;
+  }
+
+  const parentActionMapsPath = fs.mkdtempSync(path.join(os.tmpdir(), 'nav-closure-parent-action-'));
+  try {
+    for (const structure of [
+      { type: 'dropdown', groups: [{ header: 'Primary', headerClickable: false, items: [{ label: 'Home', href: '/' }] }] },
+      { type: 'mega-menu', categories: [{ label: 'Primary', items: [{ label: 'Home', href: '/' }] }] }
+    ]) {
+      fs.writeFileSync(path.join(parentActionMapsPath, '_navigation-spec.json'), JSON.stringify({
+        $schema: 'navigation-spec-v1',
+        desktop: { items: [{ label: 'Cookie settings', href: '/', action: 'consent-open', ...structure }] },
+        footer: { columns: [] }
+      }));
+      const status = expectStatus(
+        `desktop-${structure.type}-action`,
+        path.join(fixtureRoot, 'desktop-action', 'project'),
+        parentActionMapsPath,
+        1,
+        'NAV_CLOSURE_SPEC_INVALID:',
+        null,
+        'desktop.items[0].action'
+      );
+      if (status !== 0) failures += 1;
+    }
+  } finally {
+    fs.rmSync(parentActionMapsPath, { recursive: true });
   }
   if (failures > 0) return 1;
 

@@ -176,6 +176,8 @@ sites: it grants consent right after page load by clicking
 with the Consent Mode keys on `external_cmp` sites, so a bridge attached to
 a different target or a missing accept marker fails the gate.
 
+The consent reopen control is a footer-rendered `<button type="button" data-consent-open>` (the footer `action` entry in `libraries/typed-nav-rendering.md`). `simple_banner` wiring reopens the banner on it; `external_cmp` wiring opens the CMP on it.
+
 ### 4. Provider Integration
 
 The provider route entries embed this contract in their `Analytics.astro` output:

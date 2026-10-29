@@ -60,6 +60,10 @@ The layout-level motion mount remains governed by `.claude/skills/dev-build-astr
 
 `typed-mobile-nav-template.astro` renders the same data source with native `<details>/<summary>` accordions. When `mobile.items` is `"inherit"`, mobile rendering uses `desktop.items`. Nested dropdown groups and mega-menu categories render as nested `<details>` sections. The `drawer` strategy may wrap the same accordion body in a drawer shell, but it must not require a separate mobile-only data source.
 
+## Footer Contract
+
+A footer `columns[].links[]` entry with a route `href` renders as an anchor. An entry with `href: null` and a listed `action` renders `<button type="button" data-consent-open>` carrying the entry `label`; the consent wiring in `subroutines/analytics/consent-lifecycle.md` owns its behavior.
+
 ## Slot Recipe
 
 `typed-header-template.astro` renders the nav slot content only. It does not render an outer `<header>` because `.claude/skills/dev-build-astro/kit/pattern-layout-template.astro` already owns:
