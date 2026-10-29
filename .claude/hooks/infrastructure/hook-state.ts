@@ -88,6 +88,8 @@ export {
   deriveAgentTranscriptPath,
   deriveSiblingAgentTranscriptPath,
   collectDeniedDispatches,
+  dispatchMatchesSnapshot,
+  slotDispatchMatchesSnapshot,
   reconcileDeniedDispatchesInState,
   reconcileDeniedDispatches,
   callingTranscriptPath,

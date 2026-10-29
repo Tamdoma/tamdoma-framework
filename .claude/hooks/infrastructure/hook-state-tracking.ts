@@ -59,6 +59,7 @@ import { readTranscriptLinesBackward } from './effort-evidence';
 import type { ParsedHandoff } from '../types';
 import {
   positionHolds,
+  sameTranscriptPosition,
   readTranscriptTail,
   stampAdmissionPosition,
   stampTranscriptPosition
@@ -641,7 +642,7 @@ export function claimSlotDispatch(input: { session_id: string; slot: string; han
         throw new Error(`slot ${input.slot} collision unresolved: the held claim's transcript position is stale or missing; run ${TRANSCRIPT_RECONCILE_COMMAND}`);
       }
       const tail = readTranscriptTail(claimPath, existing.scan_position!.byte);
-      if (tail !== null) {
+      if (tail !== null && tail.dev === existing.scan_position!.dev && tail.ino === existing.scan_position!.ino) {
         const hits = denialHits(tail.lines, new Map([[existing.session_id, new Set([existing.tool_use_id])]]));
         if (hits.get(existing.session_id)?.has(existing.tool_use_id)) {
           endedToolUseId = existing.tool_use_id;
@@ -667,7 +668,8 @@ export function claimSlotDispatch(input: { session_id: string; slot: string; han
       // Re-verify inside the lock: only the exact claim the scan proved
       // ended may be replaced; a claim swapped in since — or one carrying
       // no id — stays held and the new claim is refused.
-      if (held.tool_use_id === undefined || held.tool_use_id !== endedToolUseId) {
+      if (held.tool_use_id === undefined || held.tool_use_id !== endedToolUseId
+        || existing === undefined || !slotDispatchMatchesSnapshot(held, existing)) {
         throw new Error('slot ' + input.slot + ' occupied');
       }
       delete state.slot_dispatches[key];
@@ -1031,10 +1033,25 @@ export interface DeniedCollect {
   input: DeniedDispatchInput;
   tails: Map<string, TranscriptTail>;
   hits: Map<string, Map<string, DenialHit>>;
+  records: Map<string, { record: SkillDispatch; position: TranscriptPosition }>;
+}
+
+export function dispatchMatchesSnapshot(record: SkillDispatch, snapshot: SkillDispatch): boolean {
+  return record.session_id === snapshot.session_id && record.tool_use_id === snapshot.tool_use_id
+    && record.opened_at === snapshot.opened_at && record.transcript_path === snapshot.transcript_path
+    && record.caller_transcript_path === snapshot.caller_transcript_path && record.caller_agent_id === snapshot.caller_agent_id
+    && record.transcript_unavailable === snapshot.transcript_unavailable
+    && sameTranscriptPosition(record.scan_position, snapshot.scan_position);
+}
+
+export function slotDispatchMatchesSnapshot(record: SlotDispatch, snapshot: SlotDispatch): boolean {
+  return record.session_id === snapshot.session_id && record.tool_use_id === snapshot.tool_use_id
+    && record.claimed_at === snapshot.claimed_at && record.transcript_path === snapshot.transcript_path
+    && sameTranscriptPosition(record.scan_position, snapshot.scan_position);
 }
 
 export function collectDeniedDispatches(input: DeniedDispatchInput = {}): DeniedCollect {
-  const collected: DeniedCollect = { input, tails: new Map(), hits: new Map() };
+  const collected: DeniedCollect = { input, tails: new Map(), hits: new Map(), records: new Map() };
   const dispatches = readHookState(true).skill_dispatches;
   if (dispatches === undefined) {
     return collected;
@@ -1047,7 +1064,7 @@ export function collectDeniedDispatches(input: DeniedDispatchInput = {}): Denied
   const wanted = new Map<string, Map<string, Set<string>>>();
   const starts = new Map<string, number>();
   const seenPairs = new Set<string>();
-  for (const record of Object.values(dispatches)) {
+  for (const [key, record] of Object.entries(dispatches)) {
     if (record.tool_use_id === undefined) continue;
     if (sessionId !== null && record.session_id !== sessionId) continue;
     const transcript = recordTranscriptPath(record, input);
@@ -1066,6 +1083,9 @@ export function collectDeniedDispatches(input: DeniedDispatchInput = {}): Denied
     } else {
       continue;
     }
+    const position: TranscriptPosition | null = record.scan_position ?? stampTranscriptPosition(transcript);
+    if (position === null) continue;
+    collected.records.set(key, { record, position: { ...position, byte: fromByte } });
     starts.set(transcript, Math.min(starts.get(transcript) ?? Number.MAX_SAFE_INTEGER, fromByte));
     const pair = record.session_id + '\u0000' + record.tool_use_id;
     if (seenPairs.has(pair)) continue;
@@ -1151,15 +1171,17 @@ export function reconcileDeniedDispatchesInState(
       conflicts.push({ key, kind: record.denial_kind });
       continue;
     }
-    const transcript = recordTranscriptPath(record, collected.input);
-    if (transcript === null) continue;
+    const candidate = collected.records.get(key);
+    if (candidate === undefined || !dispatchMatchesSnapshot(record, candidate.record) || !positionHolds(candidate.position)) continue;
+    const transcript = candidate.position.path;
     const tail = collected.tails.get(transcript);
-    if (tail === undefined) continue;
+    if (tail === undefined || tail.dev !== candidate.position.dev || tail.ino !== candidate.position.ino) continue;
     // The stored position stays bound to the same file the tail was read
     // from; a replaced transcript is never resolved by a stale offset.
     const position = { dev: tail.dev, ino: tail.ino, path: transcript, byte: 0 };
     const floor = record.scan_position?.byte ?? 0;
-    const hit = collected.hits.get(record.session_id)?.get(record.tool_use_id) ?? null;
+    const observed = collected.hits.get(record.session_id)?.get(record.tool_use_id) ?? null;
+    const hit = observed !== null && observed.line.endByte > candidate.position.byte ? observed : null;
     if (hit !== null) {
       record.denied_position = { ...position, byte: hit.line.byte };
       record.scan_position = { ...position, byte: Math.max(floor, hit.line.endByte) };

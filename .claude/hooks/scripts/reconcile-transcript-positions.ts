@@ -28,6 +28,8 @@
 import {
   callingTranscriptPath,
   denialHits,
+  dispatchMatchesSnapshot,
+  slotDispatchMatchesSnapshot,
   mutateHookStateStrict,
   readHookState,
   reconcileDeniedDispatchesInState
@@ -94,7 +96,7 @@ function main(): void {
     }
     return tail;
   };
-  const collected: DeniedCollect = { input: {}, tails: new Map(), hits: new Map() };
+  const collected: DeniedCollect = { input: {}, tails: new Map(), hits: new Map(), records: new Map() };
   const wanted = new Map<string, Map<string, Set<string>>>();
   for (const { transcript } of records) {
     const tail = readTail(transcript);
@@ -140,13 +142,13 @@ function main(): void {
   mutateHookStateStrict((live) => {
     for (const key of unresolvable) {
       const record = live.skill_dispatches?.[key];
-      if (record === undefined) continue;
+      if (record === undefined || !dispatchMatchesSnapshot(record, dispatches[key])) continue;
       record.transcript_unavailable = true;
       written += 1;
     }
     for (const { key, transcript } of records) {
       const record = live.skill_dispatches?.[key];
-      if (record === undefined) continue;
+      if (record === undefined || !dispatchMatchesSnapshot(record, dispatches[key])) continue;
       const tail = tails.get(transcript);
       if (tail === undefined) continue; // unreadable: nothing to bind
       if (record.admission_position === undefined) {
@@ -155,22 +157,23 @@ function main(): void {
       if (record.scan_position === undefined) {
         record.scan_position = record.admission_position;
       }
+      collected.records.set(key, { record: structuredClone(record), position: positionFor(tail, transcript, 0) });
       written += 1;
     }
     // The shared apply: denied records retire, the rest advance their scan
     // position to the read's end. collected.input has no session filter.
     reconcileDeniedDispatchesInState(live, collected);
-    for (const [key] of staleClaims) {
+    for (const [key, snapshot] of staleClaims) {
       const claim = live.slot_dispatches?.[key];
       const outcome = claimHits.get(key);
-      if (claim === undefined || outcome === undefined) continue;
+      if (claim === undefined || outcome === undefined || !slotDispatchMatchesSnapshot(claim, snapshot)) continue;
+      const tail = tails.get(snapshot.transcript_path as string)!;
+      if (!positionHolds(positionFor(tail, snapshot.transcript_path as string, 0))) continue;
       if (outcome.ended) {
         delete live.slot_dispatches![key];
         released += 1;
         continue;
       }
-      const tail = tails.get(claim.transcript_path as string);
-      if (tail === undefined) continue;
       claim.scan_position = positionFor(tail, claim.transcript_path as string, tail.nextByte);
       written += 1;
     }

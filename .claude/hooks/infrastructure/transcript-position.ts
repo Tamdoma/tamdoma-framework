@@ -11,6 +11,12 @@ import type { TranscriptPosition } from './hook-state-core';
 
 export type { TranscriptPosition };
 
+export function sameTranscriptPosition(left: TranscriptPosition | undefined, right: TranscriptPosition | undefined): boolean {
+  return left === undefined || right === undefined
+    ? left === right
+    : left.path === right.path && left.byte === right.byte && left.dev === right.dev && left.ino === right.ino;
+}
+
 // The admission-time stamp: path, current size and the device/inode that
 // identify the file. Null when the path is unreadable.
 export function stampTranscriptPosition(filePath: string): TranscriptPosition | null {
