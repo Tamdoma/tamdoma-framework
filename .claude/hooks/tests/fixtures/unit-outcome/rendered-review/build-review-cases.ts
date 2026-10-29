@@ -194,12 +194,28 @@ const sitemapFor = (i, biz, city, pages) => ({
   external_source_count: 0,
 });
 
+// Label fields may not repeat across a network's sites at any word count
+// (short-label-variety), so the seeded chrome varies each label while keeping
+// it destination-true; prose fields keep the four-word floor and the shared
+// short strings stay exempt.
+const JOBS_LABELS = [
+  'Services', 'Our Services', 'Plumbing Services', 'Repairs & Services',
+  'What We Fix', 'Plumbing Work', 'All Services', 'Plumbing Help',
+  'Service Options', 'Fix-It Services', 'Local Services', 'Service List',
+  'Home Services', 'Pipe Services', 'Book a Service',
+];
+const ABOUT_LABELS = [
+  'About', 'About Us', 'Our Story', 'Who We Are', 'Meet the Team',
+  'The Company', 'Company', 'About the Crew', 'Why Us', 'Our Team',
+  'Meet Us', 'The Team', 'Team & History', 'Inside the Shop', 'About the Shop',
+];
+
 const chromeFor = (i, siteId, biz, city) => {
   const stem = stemFor(i);
   return {
     _schema_version: '1.0.0',
     site_id: siteId,
-    nav_labels: { ['/' + stem + '-jobs']: 'Services', ['/' + stem + '-about']: 'About' },
+    nav_labels: { ['/' + stem + '-jobs']: JOBS_LABELS[i], ['/' + stem + '-about']: ABOUT_LABELS[i] },
     menu_label: 'Menu',
     strapline: biz + ' - ' + city,
     not_found: {
