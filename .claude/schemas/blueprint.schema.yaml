@@ -1,5 +1,5 @@
 name: blueprint-schema
-version: "1.0.2"
+version: "1.0.3"
 description: Validates blueprint frontmatter for multi-phase project workflows
 
 required_fields:
@@ -54,7 +54,7 @@ fields:
       parallelizable:
         type: boolean
         required: false
-        description: "Whether this phase supports parallel execution of its work items. Batch-backed phases are split into prep/exec/finalize triples with the flag on the exec phase; non-batch parallelizable phases keep the flag unsplit. Requires skill to have unit_execution or parallel_mode configured."
+        description: "Whether this phase supports parallel execution of its work items. Batch-backed phases are split into prep/exec/finalize triples with the flag on the exec phase; non-batch parallelizable phases keep the flag unsplit. Requires skill to have unit_execution or parallel_mode configured. A phase declaring parallelizable must not also declare repairs_with; composition refuses the combination."
       parallel-with:
         type: string
         required: false
@@ -70,7 +70,7 @@ fields:
       repairs_with:
         type: string
         required: false
-        description: "Optional batch skill that repairs this gate's findings (e.g., write-batch)."
+        description: "Optional batch skill that repairs this gate's findings (e.g., write-batch). A phase declaring repairs_with must not also declare parallelizable; composition refuses the combination."
       browser_packs:
         type: array
         required: false
