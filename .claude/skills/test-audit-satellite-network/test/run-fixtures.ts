@@ -241,10 +241,17 @@ interface SiteFixturePage {
 }
 
 interface LocalQaSiteOptions {
-  authorType?: 'Person' | 'Organization';
   manifestDilutorUrl?: string;
+  manifestClientUrl?: string;
   topicQuestion?: boolean;
-  authorUrl?: string;
+  answerAuthor?: boolean;
+  answerUrl?: boolean;
+  authorNode?: boolean;
+  authorRef?: boolean;
+  clientSameAs?: boolean;
+  unparseableUrl?: boolean;
+  clientInText?: boolean;
+  pooled?: boolean;
   missingAnswer?: boolean;
 }
 
@@ -800,12 +807,11 @@ function writeRendererArtifacts(siteRoot: string, siteId: string, options: SiteO
 }
 
 function localQaFixturePages(options: Required<LocalQaSiteOptions>): LocalQaFixturePage[] {
-  const authorName = options.authorType === 'Person' ? 'Alex Morgan' : 'Client Example';
   return [
     { slug: 'index', page_kind: 'home', schema: '{"@context":"https://schema.org","@type":"Organization","name":"QA Publisher"}' },
-    { slug: 'page-2', page_kind: 'question_detail', schema: qaSchema(options.authorType, authorName, 'Why does the unit short cycle?', options.authorUrl, !options.missingAnswer) },
-    { slug: 'page-3', page_kind: 'question_detail', schema: qaSchema(options.authorType, authorName, 'When should filters be changed?', options.authorUrl, true) },
-    { slug: 'page-4', page_kind: 'question_detail', schema: qaSchema(options.authorType, authorName, 'How loud should startup be?', options.authorUrl, true) },
+    { slug: 'page-2', page_kind: 'question_detail', schema: qaSchema('Why does the unit short cycle?', !options.missingAnswer, options) },
+    { slug: 'page-3', page_kind: 'question_detail', schema: qaSchema('When should filters be changed?', true, options) },
+    { slug: 'page-4', page_kind: 'question_detail', schema: qaSchema('How loud should startup be?', true, options) },
     { slug: 'page-5', page_kind: 'topic_cluster', schema: options.topicQuestion ? '{"@context":"https://schema.org","@graph":[{"@type":"CollectionPage","name":"Airflow basics"},{"@type":"Question","name":"Out of place question","acceptedAnswer":{"@type":"Answer","text":"Out of place answer"}}]}' : '{"@context":"https://schema.org","@type":"CollectionPage","name":"Airflow basics"}' },
     { slug: 'page-6', page_kind: 'geo_cluster', schema: '{"@context":"https://schema.org","@type":"CollectionPage","name":"Phoenix service area"}' }
   ];
@@ -851,10 +857,17 @@ function writeLocalQaLighthouseFixture(siteRoot: string): void {
 
 function makeLocalQaSite(siteId: string, input: LocalQaSiteOptions = {}): string {
   const options: Required<LocalQaSiteOptions> = {
-    authorType: input.authorType ?? 'Person',
     manifestDilutorUrl: input.manifestDilutorUrl ?? 'https://dilutor.example/',
+    manifestClientUrl: input.manifestClientUrl ?? 'https://client.example/',
     topicQuestion: input.topicQuestion ?? false,
-    authorUrl: input.authorUrl ?? 'https://client.example/',
+    answerAuthor: input.answerAuthor ?? false,
+    answerUrl: input.answerUrl ?? false,
+    authorNode: input.authorNode ?? false,
+    authorRef: input.authorRef ?? false,
+    clientSameAs: input.clientSameAs ?? false,
+    unparseableUrl: input.unparseableUrl ?? false,
+    clientInText: input.clientInText ?? false,
+    pooled: input.pooled ?? false,
     missingAnswer: input.missingAnswer ?? false
   };
   const siteRoot = makeSite(siteId, {
@@ -874,11 +887,21 @@ function makeLocalQaSite(siteId: string, input: LocalQaSiteOptions = {}): string
       slug: page.slug,
       kind: page.page_kind,
       links: page.slug === 'page-2' ? [
-        { kind: 'client', target_url: 'https://client.example/', position: 'body' },
+        { kind: 'client', target_url: options.manifestClientUrl, position: 'body' },
         { kind: 'dilutor', target_url: 'https://dilutor.example/', position: 'dilutor' }
       ] : []
     }))
   });
+  // Package marker: the answer-attribution rule is package-gated; a pooled
+  // variant writes no manifest and stays out of scope.
+  if (!options.pooled) {
+    writeJson(join(siteRoot, '05-design-system', 'site-design', 'manifest.json'), {
+      manifest_version: 2, cycle: 1, revision: 1, repairs_used: 0,
+      theme_mode: 'light', direction: 'fixture direction ' + siteId,
+      palette: {}, fonts: [], acceptance: null,
+      templates: {}, chrome: 'chrome.html', stylesheet: 'site.css', logo: 'logo.svg', mark: 'mark.svg'
+    });
+  }
   return siteRoot;
 }
 
@@ -1182,27 +1205,41 @@ async function clientLinkWrongTargetCase(): Promise<CaseResult> {
   return { ...result, name: 'client-link refusal wrong target still fails' };
 }
 
-function qaSchema(authorType: 'Person' | 'Organization', authorName: string, question: string, authorUrl: string, includeAnswer: boolean): string {
+// The current-renderer local_qa shape: answers carry text only. Options
+// reinsert the removed attribution surfaces one at a time.
+function qaSchema(question: string, includeAnswer: boolean, options: Required<LocalQaSiteOptions>): string {
+  const authorUrl = 'https://client.example/';
+  const authorNode: Record<string, unknown> = {
+    '@type': 'Person',
+    '@id': 'https://site-1.fixture.test#answer-author',
+    name: 'Alex Morgan',
+    url: authorUrl,
+    sameAs: authorUrl
+  };
+  const qaPage: Record<string, unknown> = {
+    '@type': 'QAPage',
+    ...(options.authorRef ? { relatedLink: { '@id': 'https://site-1.fixture.test#answer-author' } } : {}),
+    mainEntity: {
+      '@type': 'Question',
+      name: question,
+      ...(includeAnswer ? { acceptedAnswer: {
+        '@type': 'Answer',
+        text: options.clientInText ? 'Cottonwood Plumbing & Drain clients use a measured diagnostic sequence before replacing parts.' : 'Use a measured diagnostic sequence before replacing parts.',
+        ...(options.answerAuthor ? { author: {
+          '@type': 'Person',
+          name: 'Alex Morgan',
+          url: authorUrl,
+          sameAs: authorUrl
+        } } : {}),
+        ...(options.answerUrl ? { url: authorUrl } : {}),
+        ...(options.clientSameAs ? { sameAs: 'https://client.example/about' } : {})
+      } } : {})
+    },
+    ...(options.unparseableUrl ? { url: 'not a url' } : {})
+  };
   return JSON.stringify({
     '@context': 'https://schema.org',
-    '@graph': [{
-      '@type': 'QAPage',
-      mainEntity: {
-        '@type': 'Question',
-        name: question,
-        ...(includeAnswer ? { acceptedAnswer: {
-          '@type': 'Answer',
-          text: 'Use a measured diagnostic sequence before replacing parts.',
-          author: {
-            '@type': authorType,
-            name: authorName,
-            url: authorUrl,
-            sameAs: authorUrl
-          },
-          url: authorUrl
-        } } : {})
-      }
-    }]
+    '@graph': [qaPage, ...(options.authorNode ? [authorNode] : [])]
   });
 }
 
@@ -3751,10 +3788,6 @@ async function run(): Promise<CaseResult[]> {
   }));
 
 
-  results.push(await expectHalt('ANSWER_AUTHOR_SHAPE_INCONSISTENT', 'ANSWER_AUTHOR_SHAPE_INCONSISTENT', async () => {
-    await runLocalQaNetwork({ authorType: 'Organization' });
-  }));
-
   results.push(await expectHalt('local QA Question/Answer placement rule', 'ENTITY_PLACEMENT_VIOLATION', async () => {
     await runLocalQaNetwork({ topicQuestion: true });
   }));
@@ -3763,8 +3796,50 @@ async function run(): Promise<CaseResult[]> {
     await runLocalQaNetwork({ missingAnswer: true });
   }));
 
-  results.push(await expectHalt('CLIENT_ORIGIN_VIOLATION', 'CLIENT_ORIGIN_VIOLATION', async () => {
-    await runLocalQaNetwork({ authorUrl: 'https://blog.client.example/' });
+  results.push(await captureCase('local QA package refuses a reinserted Answer.author naming site, page, property and repin', async () => {
+    try {
+      await runLocalQaNetwork({ answerAuthor: true });
+      return fail('runLocalQaNetwork did not halt');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      const messageOk = error instanceof AuditHalt && error.code === 'ANSWER_ATTRIBUTION_VIOLATION'
+        && message.includes('site-1') && message.includes('page-2') && message.includes('author') && /repin to (renderer )?\d+\.\d+\.\d+/.test(message);
+      return messageOk ? 'pass' : fail('halt message lacks site/page/property/repin: ' + message);
+    }
+  }));
+
+  results.push(await expectHalt('reinserted Answer.url', 'ANSWER_ATTRIBUTION_VIOLATION', async () => {
+    await runLocalQaNetwork({ answerUrl: true });
+  }));
+
+  results.push(await expectHalt('reinserted answer-author node', 'ANSWER_ATTRIBUTION_VIOLATION', async () => {
+    await runLocalQaNetwork({ authorNode: true });
+  }));
+
+  results.push(await expectHalt('reinserted answer-author reference', 'ANSWER_ATTRIBUTION_VIOLATION', async () => {
+    await runLocalQaNetwork({ authorRef: true });
+  }));
+
+  results.push(await expectHalt('client-host sameAs on any node', 'ANSWER_ATTRIBUTION_VIOLATION', async () => {
+    await runLocalQaNetwork({ clientSameAs: true });
+  }));
+
+  results.push(await expectHalt('unparseable url value', 'ANSWER_ATTRIBUTION_VIOLATION', async () => {
+    await runLocalQaNetwork({ unparseableUrl: true });
+  }));
+
+  results.push(await captureCase('client named in answer text still passes', async () => {
+    await runLocalQaNetwork({ clientInText: true });
+    return 'pass' as const;
+  }));
+
+  results.push(await captureCase('pooled local_qa site is out of the rule scope', async () => {
+    await runLocalQaNetwork({ pooled: true, answerAuthor: true, answerUrl: true, authorNode: true, authorRef: true, clientSameAs: true, unparseableUrl: true });
+    return 'pass' as const;
+  }));
+
+  results.push(await expectHalt('dilutor manifest client link to another origin', 'CLIENT_ORIGIN_VIOLATION', async () => {
+    await runLocalQaNetwork({ manifestClientUrl: 'https://blog.client.example/' });
   }));
 
   results.push(await expectHalt('DILUTOR_LEDGER_MISSING', 'DILUTOR_LEDGER_MISSING', async () => {

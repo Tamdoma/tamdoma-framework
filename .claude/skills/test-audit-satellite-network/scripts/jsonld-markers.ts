@@ -28,7 +28,7 @@ const compareVersions = (left: string, right: string): number => {
 
 // Semver-max frozen renderer directory is the repin target; the site's own
 // build record names the pin it was rendered by.
-function rendererPin(siteRoot: string): string {
+export function rendererPin(siteRoot: string): string {
   const names = readdirSync(join(repoRoot(), RENDERERS_DIR), { withFileTypes: true })
     .filter((entry) => entry.isDirectory() && VERSION_NAME.test(entry.name))
     .map((entry) => entry.name)

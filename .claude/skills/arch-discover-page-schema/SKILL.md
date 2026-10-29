@@ -89,7 +89,7 @@ Required inputs are `site_type`, `sitemap_path`, `persona_path`, `geography`, `s
 2. Confirm `site_type` is one of `partner_business`, `review_or_comparison`, `info_or_blog`, or `local_qa`.
 3. For `partner_business`, bind NAP exclusively from `entity_intake` per `entity-intake.md`. Halt if intake is missing or incomplete.
 4. Compute `_identity_binding_hash` from operator intake plus persona/geography/seed for audit idempotency only.
-5. For `local_qa`, resolve `answer_author` once from `client`: use `{type: "Person", name: client.expert_name}` when `client.expert_name` exists, otherwise `{type: "Organization", name: client.name}`. Use `client.primary_site` for every client-owned `url` and `sameAs`.
+5. For `local_qa`, resolve `answer_author` once from `client`: use `{type: "Person", name: client.expert_name}` when `client.expert_name` exists, otherwise `{type: "Organization", name: client.name}`. Use `client.primary_site` for every client-owned `url` and `sameAs`. The stored binding stays; the renderer removes answer `author`, answer `url` and the `answer-author` node from published local_qa output.
 6. For each sitemap page, resolve the page kind to the site-type mapping and select the matching schema template.
 7. Substitute producer-bound tokens from persona, geography, site, NAP, provider, client, and derived `answer_author` data; preserve all content-weaver `$ref` markers.
 8. Enforce positive type-purity: each page payload top entity must match the mapping for its `(site_type, page_kind)`.

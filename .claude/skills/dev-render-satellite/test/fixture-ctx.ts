@@ -175,60 +175,6 @@ export function cloneFixtureSites(ctx: RunRoot, seedDir: string): void {
 	copyTree(join(seedDir, ".spec"), join(ctx.runRoot, ".spec"));
 }
 
-/** The renderer no longer rewrites JSON-LD authors; local_qa schema payloads get the expert as Person. */
-export function patchLocalQaAuthors(
-	ctx: RunRoot,
-	siteIds: string[],
-	config: Record<string, unknown>,
-): void {
-	const client = (config.client ?? {}) as {
-		primary_site?: string;
-		expert_name?: string;
-	};
-	if (
-		typeof client.primary_site !== "string" ||
-		typeof client.expert_name !== "string" ||
-		client.expert_name.length === 0
-	)
-		return;
-	const siteTypeById = new Map(
-		(
-			(config.sites ?? []) as Array<{ site_id?: string; site_type?: string }>
-		).map((site) => [site.site_id, site.site_type]),
-	);
-	const patchNode = (node: unknown): void => {
-		if (Array.isArray(node)) {
-			for (const entry of node) patchNode(entry);
-			return;
-		}
-		if (typeof node !== "object" || node === null) return;
-		const record = node as Record<string, unknown>;
-		if (
-			record["@type"] === "Organization" &&
-			record.url === client.primary_site &&
-			record.sameAs === client.primary_site
-		) {
-			record["@type"] = "Person";
-			record.name = client.expert_name;
-		}
-		for (const value of Object.values(record)) patchNode(value);
-	};
-	for (const siteId of siteIds) {
-		if (siteTypeById.get(siteId) !== "local_qa") continue;
-		const schemaPath = join(
-			siteRootOf(ctx, siteId),
-			"02-schema",
-			"schema.json",
-		);
-		const schema = readJson<{
-			pages?: Record<string, { payload?: unknown[] }>;
-		}>(schemaPath);
-		for (const page of Object.values(schema.pages ?? {}))
-			patchNode(page.payload ?? []);
-		writeJson(schemaPath, schema);
-	}
-}
-
 interface SitemapPageEntry {
 	url_path: string;
 	slug: string;
@@ -560,10 +506,6 @@ export async function buildFixtureSites(
 	await upstream.execPoolBuild(runCtx);
 	await upstream.execNetworkPlan(runCtx);
 	await upstream.execWeaveCopy(runCtx);
-	const config = readJson<Record<string, unknown>>(
-		join(ctx.controlRoot, "satellite-network-config.json"),
-	);
-	patchLocalQaAuthors(ctx, siteIds, config);
 	// Chrome inputs are per-site renderer requirements, so cover every built
 	// site (affected or not): prepare/render halt without them.
 	const builtSites = readdirSync(ctx.artifactRoot)

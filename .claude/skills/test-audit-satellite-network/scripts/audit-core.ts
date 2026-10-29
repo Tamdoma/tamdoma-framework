@@ -34,7 +34,14 @@ import {
 } from './contrast-core';
 import { advisoryPairs, type TagShinglePage, tagShinglesFromHtml } from './network-near-similarity';
 import { checkChromeRepeat } from './chrome-repeat';
-import { checkJsonLdMarkers } from './jsonld-markers';
+import { checkJsonLdMarkers, rendererPin } from './jsonld-markers';
+import { hasSitePackage } from '../../_shared/libraries/site-design';
+import {
+  isLocalQaAnswerAuthorId,
+  LOCAL_QA_ANSWER_STRIPPED_PROPS,
+  schemaTypeNames,
+  urlHostOrNull
+} from '../../_shared/libraries/local-qa-attribution';
 import { evaluateClientLinkPlan, evaluateSiteReachability, type LinkPlan } from './link-payload-core';
 export type { LinkPlan };
 import { treeHash } from '../../_shared/libraries/tree-hash';
@@ -1638,7 +1645,8 @@ function checkSchemaValidity(siteRoot: string, siteId: string, config: AuditConf
   const siteType = config.sites?.find((site) => site.site_id === siteId)?.site_type;
   const sitemap = readJson<SitemapDocument>(join(siteRoot, '03-ia', 'sitemap.json'));
   const pageKindByRoute = pageKindMap(sitemap);
-  const clientOrigin = config.client?.primary_site === undefined ? undefined : normalizeOrigin(config.client.primary_site);
+  const clientHost = config.client?.primary_site === undefined ? null : urlHostOrNull(config.client.primary_site);
+  const packageSite = hasSitePackage(siteRoot);
   const dist = siteDist(siteRoot);
   const expectedBindingHash = identityBindingFor(siteRoot, siteId, config, handoff);
   for (const filePath of htmlFiles(dist)) {
@@ -1653,7 +1661,10 @@ function checkSchemaValidity(siteRoot: string, siteId: string, config: AuditConf
       }
       if (expectedBindingHash !== undefined) assertIdentityBinding(payload, expectedBindingHash, filePath);
       if (siteType === 'local_qa' && pageKind !== undefined) {
-        checkLocalQaSchema(payload, pageKind, filePath, clientOrigin);
+        checkLocalQaSchema(payload, pageKind, filePath);
+      }
+      if (siteType === 'local_qa' && packageSite) {
+        checkLocalQaAnswerAttribution(siteId, siteRoot, filePath, payload, clientHost);
       }
     }
   }
@@ -1708,7 +1719,7 @@ function pageKindMap(sitemap: SitemapDocument): Record<string, string> {
   }));
 }
 
-function checkLocalQaSchema(payload: unknown, pageKind: string, filePath: string, clientOrigin: string | undefined): void {
+function checkLocalQaSchema(payload: unknown, pageKind: string, filePath: string): void {
   const rule = auditRuleFor('local_qa', pageKind);
   if (rule === undefined) return;
   const nodes = schemaNodes(payload);
@@ -1721,7 +1732,44 @@ function checkLocalQaSchema(payload: unknown, pageKind: string, filePath: string
   }
   if (pageKind === 'question_detail' && !types.includes('Question')) throw new AuditHalt('MIN_FIELD_VIOLATION', `${filePath}:Question`);
   if (pageKind === 'question_detail' && !types.includes('Answer')) throw new AuditHalt('MIN_FIELD_VIOLATION', `${filePath}:Answer`);
-  if (clientOrigin !== undefined) assertAnswerAuthorOrigin(nodes, clientOrigin, filePath);
+}
+
+// local-qa-answer-attribution plan D4/D5: the renderer strips answer
+// attribution from package local_qa output, so the audit refuses what the
+// strip removes — an Answer carrying author or url, an answer-author node or
+// reference, and any url/sameAs/@id whose host is the client's primary_site
+// host or that does not parse — on every built page at any renderer version,
+// naming the repin target. Pooled sites fall outside the package gate.
+function checkLocalQaAnswerAttribution(siteId: string, siteRoot: string, filePath: string, payload: unknown, clientHost: string | null): void {
+  const refuse = (prop: string): never => {
+    throw new AuditHalt('ANSWER_ATTRIBUTION_VIOLATION', siteId + ' ' + filePath + ':' + prop + ' ' + rendererPin(siteRoot));
+  };
+  const walk = (value: unknown): void => {
+    if (Array.isArray(value)) {
+      for (const item of value) walk(item);
+      return;
+    }
+    if (!isRecord(value)) return;
+    for (const [key, item] of Object.entries(value)) {
+      if (key === 'url' || key === 'sameAs' || key === '@id') {
+        for (const member of Array.isArray(item) ? item : [item]) {
+          if (typeof member !== 'string') continue;
+          if (isLocalQaAnswerAuthorId(member)) refuse(key);
+          const host = urlHostOrNull(member);
+          if (host === null) refuse(key);
+          if (clientHost !== null && host === clientHost) refuse(key);
+        }
+      }
+      walk(item);
+    }
+  };
+  for (const node of schemaNodes(payload)) {
+    if (!schemaTypeNames(node['@type']).includes('Answer')) continue;
+    for (const prop of LOCAL_QA_ANSWER_STRIPPED_PROPS) {
+      if (node[prop] !== undefined) refuse(prop);
+    }
+  }
+  walk(payload);
 }
 
 function schemaNodes(payload: unknown): Array<Record<string, unknown>> {
@@ -1744,21 +1792,6 @@ function schemaTypes(value: unknown): string[] {
   if (typeof value === 'string') return [value];
   if (Array.isArray(value)) return value.filter((item): item is string => typeof item === 'string');
   return [];
-}
-
-function assertAnswerAuthorOrigin(nodes: Array<Record<string, unknown>>, clientOrigin: string, filePath: string): void {
-  for (const node of nodes) {
-    if (!schemaTypes(node['@type']).includes('QAPage')) continue;
-    const mainEntity = isRecord(node.mainEntity) ? node.mainEntity : undefined;
-    const acceptedAnswer = isRecord(mainEntity?.acceptedAnswer) ? mainEntity.acceptedAnswer : undefined;
-    const author = isRecord(acceptedAnswer?.author) ? acceptedAnswer.author : undefined;
-    for (const field of ['sameAs', 'url']) {
-      const value = author?.[field];
-      if (typeof value === 'string' && normalizeOrigin(value) !== clientOrigin) {
-        throw new AuditHalt('CLIENT_ORIGIN_VIOLATION', `${filePath}:${field}:${value}`);
-      }
-    }
-  }
 }
 
 function checkSitemapAndRobots(siteRoot: string): void {
@@ -1792,30 +1825,9 @@ function networkQAChecks(payloadPaths: string[], payloads: Payload[], config: Au
     .filter((entry) => siteTypeById[entry.payload.site_id] === 'local_qa');
   if (localQaPayloads.length === 0) return;
 
-  const expectedAuthorType = config.client?.expert_name === undefined ? 'Organization' : 'Person';
-  const authorTypes = localQaPayloads.flatMap((entry) => answerAuthorTypes(entry.siteRoot));
-  const wrongAuthorType = authorTypes.find((authorType) => authorType !== expectedAuthorType);
-  if (wrongAuthorType !== undefined) throw new AuditHalt('ANSWER_AUTHOR_SHAPE_INCONSISTENT', `${wrongAuthorType} != ${expectedAuthorType}`);
-
   for (const entry of localQaPayloads) {
     checkDilutorProvenance(entry.siteRoot, entry.payload.site_id, config);
   }
-}
-
-function answerAuthorTypes(siteRoot: string): string[] {
-  const dist = siteDist(siteRoot);
-  const sitemap = readJson<SitemapDocument>(join(siteRoot, '03-ia', 'sitemap.json'));
-  const pageKindByRoute = pageKindMap(sitemap);
-  return htmlFiles(dist).flatMap((filePath) => {
-    if (pageKindByRoute[distRoute(dist, filePath)] !== 'question_detail') return [];
-    return jsonLdPayloads(filePath).flatMap((payload) => schemaNodes(payload).flatMap((node) => {
-      if (!schemaTypes(node['@type']).includes('QAPage')) return [];
-      const mainEntity = isRecord(node.mainEntity) ? node.mainEntity : undefined;
-      const acceptedAnswer = isRecord(mainEntity?.acceptedAnswer) ? mainEntity.acceptedAnswer : undefined;
-      const author = isRecord(acceptedAnswer?.author) ? acceptedAnswer.author : undefined;
-      return schemaTypes(author?.['@type']);
-    }));
-  });
 }
 
 function jsonLdPayloads(filePath: string): unknown[] {
