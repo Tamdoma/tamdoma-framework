@@ -374,7 +374,7 @@ function blueprintDispatchMode(record: SkillDispatch): boolean {
 
 // Phase of a blueprint-mode handoff record, or null when the record's
 // handoff is missing, unparsable, not blueprint-mode, or has no phase.
-function blueprintHandoffPhase(record: SkillDispatch): string | null {
+function blueprintHandoffPhase(record: { handoff_path: string }): string | null {
   if (record.handoff_path === '') {
     return null;
   }
@@ -486,6 +486,27 @@ function pruneSkillDispatches(state: HookStateData, now: number): void {
   }
   if (state.skill_dispatches && Object.keys(state.skill_dispatches).length === 0) {
     delete state.skill_dispatches;
+  }
+  // Attempt evidence past one TTL drops unless something still attributes it:
+  // a blueprint-mode handoff phase (the walk's own sweep owns it), a live
+  // same-window dispatch, or a standing hard-break fact naming its dispatch.
+  for (const [key, attempt] of Object.entries(state.attempt_records ?? {})) {
+    if (attempt.preserved_at + DECLARED_OUTPUT_WINDOW_TTL_MS > now) {
+      continue;
+    }
+    if (blueprintHandoffPhase(attempt) !== null) {
+      continue;
+    }
+    if (state.skill_dispatches?.[attempt.dispatch_id] !== undefined) {
+      continue;
+    }
+    if (Object.values(state.hard_breaks ?? {}).some((fact) => fact.dispatch === attempt.dispatch_id)) {
+      continue;
+    }
+    delete state.attempt_records![key];
+  }
+  if (state.attempt_records && Object.keys(state.attempt_records).length === 0) {
+    delete state.attempt_records;
   }
   pruneAgentLifecycle(state, now);
   for (const [key, notice] of Object.entries(state.retired_completion_notices ?? {})) {

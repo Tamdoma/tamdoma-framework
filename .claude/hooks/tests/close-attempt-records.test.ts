@@ -4,10 +4,21 @@ import * as os from 'os';
 import * as path from 'path';
 
 /**
- * Attempt-record preservation (phase-close-obligations U1, AC6): the
- * hot-registry deletions preserve each removed dispatch record into
- * append-only attempt_records before deleting it.
+ * Phase-leave deletion (phase-leave-retention): leaving a blueprint phase
+ * deletes its dispatch records and its attempt records instead of
+ * preserving them; records of phases in the entered slot stay. Open-phase
+ * preservation paths (TTL prune, denied retirement, retry replacement)
+ * still produce attempt records, which the TTL arm bounds separately.
  */
+
+// Minimal ParsedPhase set for direct deleteBlueprintPhaseRecords calls:
+// 'units' leaves, 'review' is the entered slot and survives.
+function sweepPhases(): Array<Record<string, unknown>> {
+  return [
+    { name: 'units', skill: 'test-worker', checkpoint: false, actor: null, scope: null, parallelizable: false, parallel_with: null },
+    { name: 'review', skill: 'test-worker', checkpoint: false, actor: null, scope: null, parallelizable: false, parallel_with: null }
+  ];
+}
 
 const TEMP_ROOT = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'close-attempt-records-'));
 const TEST_SPEC_ROOT = path.join(TEMP_ROOT, '.spec');
@@ -74,10 +85,10 @@ function directHandoff(units: string[]): Record<string, unknown> {
   };
 }
 
-test('deleteBlueprintPhaseRecords preserves each deleted record before deleting it', () => {
+test('deleteBlueprintPhaseRecords deletes the leaving phase\'s dispatch and attempt records', () => {
   const handoffPath = writeHandoff('testing/handoffs/h-blue.json', blueprintHandoff('bp', 'units', ['u1', 'u2']));
   const key = '.spec/testing/handoffs/h-blue.json';
-  const termination = { dispatch_id: key, task_id: 'task-1', stopped_at: '2026-10-09T00:00:00.000Z', confirmed: true };
+  const attemptKey = `${key}:1000`;
   const state: Record<string, any> = {
     skill_dispatches: {
       [key]: {
@@ -91,23 +102,28 @@ test('deleteBlueprintPhaseRecords preserves each deleted record before deleting 
         failure_evidence: 'boom'
       }
     },
-    termination_records: { [key]: termination }
+    attempt_records: {
+      [attemptKey]: {
+        dispatch_id: key,
+        handoff_path: handoffPath,
+        units: ['u1', 'u2'],
+        opened_at: 1000,
+        completed_at: 2000,
+        termination: null,
+        preserved_at: 2001
+      }
+    },
+    termination_records: {
+      [key]: { dispatch_id: key, task_id: 'task-1', stopped_at: '2026-10-09T00:00:00.000Z', confirmed: true }
+    }
   };
-  const deleted = deleteBlueprintPhaseRecords(state, 'bp', 'units');
+  const deleted = deleteBlueprintPhaseRecords(state, 'bp', sweepPhases(), 'review');
   expect(deleted).toEqual([key]);
   expect(state.skill_dispatches ?? {}).not.toHaveProperty(key);
-  const entry = state.attempt_records?.[`${key}:1000`];
-  expect(entry).toBeDefined();
-  expect(entry.dispatch_id).toBe(key);
-  expect(entry.handoff_path).toBe(handoffPath);
-  expect(entry.units).toEqual(['u1', 'u2']);
-  expect(entry.opened_at).toBe(1000);
-  expect(entry.completed_at).toBe(2000);
-  expect(entry.failure_evidence).toBe('boom');
-  expect(entry.termination).toEqual(termination);
+  expect(state.attempt_records ?? {}, 'attempt records for the leaving phase are deleted, not preserved').not.toHaveProperty(attemptKey);
 });
 
-test('preservation is idempotent and leaves other phases alone', () => {
+test('the sweep is idempotent and keeps the entered slot\'s records', () => {
   const handoffPath = writeHandoff('testing/handoffs/h-blue.json', blueprintHandoff('bp', 'units', ['u1']));
   const otherPath = writeHandoff('testing/handoffs/h-other.json', blueprintHandoff('bp', 'review', ['u9']));
   const key = '.spec/testing/handoffs/h-blue.json';
@@ -122,13 +138,23 @@ test('preservation is idempotent and leaves other phases alone', () => {
         session_id: 's-2', skill: 'test-worker', handoff_path: otherPath,
         log_path: '/.spec/testing/logs/other.md', window_key: otherKey, opened_at: 3000
       }
+    },
+    attempt_records: {
+      [`${otherKey}:3000`]: {
+        dispatch_id: otherKey,
+        handoff_path: otherPath,
+        units: ['u9'],
+        opened_at: 3000,
+        completed_at: 3100,
+        termination: null,
+        preserved_at: 3101
+      }
     }
   };
-  expect(deleteBlueprintPhaseRecords(state, 'bp', 'units')).toEqual([key]);
-  expect(deleteBlueprintPhaseRecords(state, 'bp', 'units')).toEqual([]);
-  expect(Object.keys(state.attempt_records ?? {})).toEqual([`${key}:1000`]);
-  expect(state.attempt_records[`${key}:1000`].termination).toBeNull();
+  expect(deleteBlueprintPhaseRecords(state, 'bp', sweepPhases(), 'review')).toEqual([key]);
+  expect(deleteBlueprintPhaseRecords(state, 'bp', sweepPhases(), 'review')).toEqual([]);
   expect(Object.keys(state.skill_dispatches ?? {})).toEqual([otherKey]);
+  expect(state.attempt_records?.[`${otherKey}:3000`], 'entered-slot attempt survives').toBeDefined();
 });
 
 test('TTL prune preserves expired records and keeps fresh ones live', () => {
@@ -179,7 +205,7 @@ test('unreadable handoff preserves with empty units', () => {
       }
     }
   };
-  expect(deleteBlueprintPhaseRecords(state, 'bp', 'units')).toEqual([]);
+  expect(deleteBlueprintPhaseRecords(state, 'bp', sweepPhases(), 'review')).toEqual([]);
   mutateHookStateStrict((live: Record<string, any>) => {
     live.skill_dispatches = state.skill_dispatches;
   });
@@ -187,19 +213,20 @@ test('unreadable handoff preserves with empty units', () => {
   openDeclaredOutputWindow(
     '.spec/testing/handoffs/h-next.json',
     { handoff_path: '.spec/testing/handoffs/h-next.json', exact_paths: [], directory_roots: [], business_paths: [] },
-    now + DECLARED_OUTPUT_WINDOW_TTL_MS + 5000,
+    now,
     { session_id: 's-next', skill: 'test-worker', log_path: '/.spec/testing/logs/next.md' }
   );
   const live = readHookState(true);
   const entries = Object.entries((live.attempt_records ?? {}) as Record<string, any>);
   expect(entries.length).toBe(1);
   // Non-blueprint record with an old opened_at prunes by TTL; the handoff is
-  // unreadable so no units are attributed.
+  // unreadable so no units are attributed. The fresh attempt survives the
+  // TTL arm under its horizon; the leaf's arm deletes it only after one TTL.
   expect(entries[0][1].units).toEqual([]);
 });
 
 
-test('same-handoff admission preserves both attempts after close cleanup', () => {
+test('same-handoff attempts are preserved mid-phase and deleted at close', () => {
   const { finalizeDispatch, recordDispatchFailure, recordTermination } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
   const { parseHandoffFile } = require('../infrastructure/handoff') as typeof import('../infrastructure/handoff');
   const handoffPath: string = writeHandoff('testing/handoffs/retry-blue.json', blueprintHandoff('bp', 'units', ['u1', 'u2']));
@@ -215,16 +242,15 @@ test('same-handoff admission preserves both attempts after close cleanup', () =>
     session_id: 's-retry', skill: 'test-worker', log_path: '/.spec/testing/logs/blue.md'
   });
   finalizeDispatch(key, undefined, 4000);
+  const midPhase = readHookState(true);
+  expect(midPhase.attempt_records![key + ':1000'], 'replaced attempt preserved while the phase is open').toBeDefined();
+  expect(midPhase.attempt_records![key + ':1000'].termination!.task_id).toBe('task-first');
   mutateHookStateStrict((state: import('../infrastructure/hook-state').HookStateData) => {
-    deleteBlueprintPhaseRecords(state, 'bp', 'units');
+    deleteBlueprintPhaseRecords(state, 'bp', sweepPhases(), 'review');
   });
   const state: import('../infrastructure/hook-state').HookStateData = readHookState(true);
-  expect(state.attempt_records![key + ':1000']).toBeDefined();
-  expect(state.attempt_records![key + ':1000'].units).toEqual(['u1', 'u2']);
-  expect(state.attempt_records![key + ':1000'].failure_evidence).toBe('first attempt failed');
-  expect(state.attempt_records![key + ':1000'].completed_at).toBe(2000);
-  expect(state.attempt_records![key + ':1000'].termination!.task_id).toBe('task-first');
-  expect(state.attempt_records![key + ':3000'].completed_at).toBe(4000);
+  expect(state.attempt_records?.[key + ':1000'], 'first attempt leaves with the phase').toBeUndefined();
+  expect(state.attempt_records?.[key + ':3000'], 'second attempt leaves with the phase').toBeUndefined();
   expect(state.skill_dispatches).toBeUndefined();
 });
 

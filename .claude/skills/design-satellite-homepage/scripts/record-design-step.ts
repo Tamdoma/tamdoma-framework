@@ -96,12 +96,19 @@ if (evidence === undefined) {
 let elapsed_ms: number | null = null;
 const hookStatePath = specPath('orchestrator', '.hook-state.json');
 if (existsSync(hookStatePath)) {
+	interface TimedRecord { handoff_path?: string; opened_at?: number; completed_at?: number }
 	const state = JSON.parse(readFileSync(hookStatePath, 'utf8')) as {
-		attempt_records?: Record<string, { handoff_path?: string; opened_at?: number; completed_at?: number }>;
+		skill_dispatches?: Record<string, TimedRecord>;
+		attempt_records?: Record<string, TimedRecord>;
 	};
-	const attempt = Object.values(state.attempt_records ?? {}).find((record) => matches(record.handoff_path));
-	if (attempt !== undefined && typeof attempt.opened_at === 'number' && typeof attempt.completed_at === 'number') {
-		elapsed_ms = attempt.completed_at - attempt.opened_at;
+	const latest = (records: TimedRecord[]): TimedRecord | undefined => records
+		.filter((record) => matches(record.handoff_path))
+		.reduce<TimedRecord | undefined>(
+			(best, record) => best === undefined || (record.opened_at ?? Number.NEGATIVE_INFINITY) > (best.opened_at ?? Number.NEGATIVE_INFINITY) ? record : best,
+			undefined);
+	const record = latest(Object.values(state.skill_dispatches ?? {})) ?? latest(Object.values(state.attempt_records ?? {}));
+	if (record !== undefined && typeof record.opened_at === 'number' && typeof record.completed_at === 'number') {
+		elapsed_ms = record.completed_at - record.opened_at;
 	}
 }
 

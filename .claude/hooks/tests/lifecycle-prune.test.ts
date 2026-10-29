@@ -18,7 +18,7 @@ import * as path from 'path';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-project-root';
 import { resetHookState } from './harness/index';
-import { resetWorkspaceCache } from '../infrastructure/paths';
+import { resetWorkspaceCache, specPath } from '../infrastructure/paths';
 import {
   claimDispatch,
   evaluateAgentStop,
@@ -228,5 +228,147 @@ describe('pruneAgentLifecycle retention', () => {
     const commentBlock = source.slice(0, fnAt).match(/(\/\/[^\n]*\n)+\s*$/);
     expect(commentBlock, 'a line-comment block sits directly above pruneAgentLifecycle').not.toBeNull();
     expect(commentBlock![0], 'the comment states the retention rule').toMatch(/retain|referenc/i);
+  });
+});
+
+// ============================================================================
+// phase-leave-retention criterion 3: the prune pass deletes attempt_records
+// whose handoff file no longer attributes a blueprint phase to them once one
+// TTL has passed since preserved_at; it keeps them while a live dispatch
+// record holds their window or a standing hard-break fact names their
+// dispatch, and keeps attributed and under-horizon records.
+// ============================================================================
+
+describe('attempt-record TTL arm (phase-leave-retention C3)', () => {
+  function attemptKey(windowKey: string, openedAt: number): string {
+    return windowKey + ':' + openedAt;
+  }
+
+  function seedAttempt(windowKey: string, fields: Record<string, unknown>): string {
+    const key = attemptKey(windowKey, 7000);
+    mutateHookStateStrict((state) => {
+      state.attempt_records = state.attempt_records || {};
+      state.attempt_records[key] = {
+        dispatch_id: windowKey,
+        handoff_path: '',
+        units: [],
+        opened_at: 7000,
+        completed_at: 7100,
+        termination: null,
+        preserved_at: Date.now(),
+        ...fields
+      };
+    });
+    return key;
+  }
+
+  function attemptsMap(): Record<string, unknown> {
+    return readHookState(true).attempt_records ?? {};
+  }
+
+  function writeHandoffFile(rel: string, handoff: Record<string, unknown>): string {
+    const abs = path.join(specPath('testing', 'handoffs', rel));
+    fs.mkdirSync(path.dirname(abs), { recursive: true });
+    fs.writeFileSync(abs, JSON.stringify(handoff));
+    return '/.spec/testing/handoffs/' + rel;
+  }
+
+  function blueprintHandoffFile(phase: string): Record<string, unknown> {
+    return {
+      $schema: 'handoff-v1', id: 'h-att', mode: 'blueprint', skill: 'test-prune-skill',
+      blueprint: 'bp-ttl', phase, inputs: {}, outputs: { log_path: '/.spec/testing/logs/a.md' }
+    };
+  }
+
+  test('expired attempt with a missing handoff file is deleted', () => {
+    const t1 = Date.now();
+    const key = seedAttempt('win-missing', {
+      handoff_path: '/.spec/testing/handoffs/gone.json',
+      preserved_at: t1 - TTL - 1
+    });
+    pruneAt(t1);
+    expect(attemptsMap()[key], 'unattributed expired attempt deleted').toBeUndefined();
+  });
+
+  test('expired attempt with an unparsable handoff file is deleted', () => {
+    const t1 = Date.now();
+    const rel = path.join(specPath('testing', 'handoffs', 'broken.json'));
+    fs.mkdirSync(path.dirname(rel), { recursive: true });
+    fs.writeFileSync(rel, '{ not json');
+    const key = seedAttempt('win-broken', {
+      handoff_path: '/.spec/testing/handoffs/broken.json',
+      preserved_at: t1 - TTL - 1
+    });
+    pruneAt(t1);
+    expect(attemptsMap()[key], 'unparsable handoff means no blueprint phase').toBeUndefined();
+  });
+
+  test('expired attempt with a direct-mode handoff is deleted; a blueprint-mode handoff keeps it', () => {
+    const t1 = Date.now();
+    const directPath = writeHandoffFile('direct.json', {
+      $schema: 'handoff-v1', id: 'h-dir', mode: 'direct', skill: 'test-prune-skill',
+      inputs: {}, outputs: { log_path: '/.spec/testing/logs/d.md' }
+    });
+    const bpPath = writeHandoffFile('bp.json', blueprintHandoffFile('units'));
+    const directKey = seedAttempt('win-direct', { handoff_path: directPath, preserved_at: t1 - TTL - 1 });
+    const bpKey = seedAttempt('win-bp', { handoff_path: bpPath, preserved_at: t1 - TTL - 1 });
+    pruneAt(t1);
+    expect(attemptsMap()[directKey], 'direct-mode handoff attributes no blueprint phase').toBeUndefined();
+    expect(attemptsMap()[bpKey], 'blueprint-attributed attempt waits for its walk').toBeDefined();
+  });
+
+  test('the horizon boundary: expired deletes at the boundary, one ms under keeps', () => {
+    const t1 = Date.now();
+    const atBoundary = seedAttempt('win-edge', { preserved_at: t1 - TTL });
+    const underBoundary = seedAttempt('win-fresh', { preserved_at: t1 - TTL + 1 });
+    pruneAt(t1);
+    expect(attemptsMap()[atBoundary], 'preserved_at + TTL <= now deletes').toBeUndefined();
+    expect(attemptsMap()[underBoundary], 'preserved_at + TTL > now keeps').toBeDefined();
+  });
+
+  test('a live dispatch record holding the window keeps the expired attempt', () => {
+    const t1 = Date.now();
+    const window = 'win-live-retry';
+    const key = seedAttempt(window, { preserved_at: t1 - TTL - 1 });
+    seedDispatch(window, { opened_at: t1, completed_at: undefined });
+    pruneAt(t1);
+    expect(attemptsMap()[key], 'live retry holds predecessor evidence').toBeDefined();
+  });
+
+  test('a dispatch record whose window differs does not guard the attempt', () => {
+    const t1 = Date.now();
+    const key = seedAttempt('win-other', { preserved_at: t1 - TTL - 1 });
+    seedDispatch('win-unrelated', { opened_at: t1 });
+    pruneAt(t1);
+    expect(attemptsMap()[key], 'only a same-window live record guards').toBeUndefined();
+  });
+
+  test('a standing hard-break fact naming the dispatch keeps the expired attempt', () => {
+    const t1 = Date.now();
+    const window = 'win-break';
+    const key = seedAttempt(window, { preserved_at: t1 - TTL - 1 });
+    mutateHookStateStrict((state) => {
+      state.hard_breaks = state.hard_breaks || {};
+      state.hard_breaks['hb-guard'] = {
+        boundary: 'execution', category: 'execution-failure', detail: 'broke',
+        phase: 'units', dispatch: window, recorded_at: t1 - 1000
+      };
+    });
+    pruneAt(t1);
+    expect(attemptsMap()[key], 'hard-break replacement evidence stays').toBeDefined();
+  });
+
+  test('a hard-break fact naming another dispatch does not guard', () => {
+    const t1 = Date.now();
+    const key = seedAttempt('win-nobreak', { preserved_at: t1 - TTL - 1 });
+    mutateHookStateStrict((state) => {
+      state.hard_breaks = state.hard_breaks || {};
+      state.hard_breaks['hb-else'] = {
+        boundary: 'execution', category: 'execution-failure', detail: 'broke',
+        phase: 'units', dispatch: 'win-elsewhere', recorded_at: t1 - 1000
+      };
+    });
+    pruneAt(t1);
+    expect(attemptsMap()[key], 'only a fact naming this dispatch guards').toBeUndefined();
   });
 });

@@ -2156,11 +2156,11 @@ test('vfb c2: FAILED+complete log on a non-repairs_with phase ends blocked and h
   expect(stopAgent(passAgent).status).toBe(0);
   expect(readState().phase).toBe('done');
   expect(readState().currentPhaseIndex).toBe(1);
-  // The advance retires both prod records into attempt_records.
+  // The advance deletes both prod records outright (phase-leave-retention).
   const passKey = dispatchKey(pass.abs);
   expect(dispatches()[passKey], 'the pass record left with the phase').toBeUndefined();
   const attempts = Object.values(hookState().attempt_records ?? {}) as Array<Record<string, any>>;
-  expect(attempts.some((attempt) => attempt.dispatch_id === passKey), 'the pass run survives as an attempt record').toBe(true);
+  expect(attempts.some((attempt) => attempt.dispatch_id === passKey), 'the pass run leaves no attempt record').toBe(false);
 });
 
 test('vfb c3: a repairs_with FAIL run (DONE log, non-empty repairs) refuses with the unit count; a PASS rerun closes the phase', () => {

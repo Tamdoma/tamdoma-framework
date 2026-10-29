@@ -10,6 +10,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { normalizeNewlines, rewriteFrontmatter, splitFrontmatter } from './frontmatter-utils';
 import { blueprintHandoffForRecord, buildWalkReceipt, walkReceiptPath } from './walk-receipt';
+import { parseHandoffFile } from './handoff';
 import { sameBlueprintIdentity } from './blueprint-resolution';
 import { commitStepOutputs, resolveStepOutputs } from './step-commit';
 import { commitSourcesFor } from './step-baseline';
@@ -27,7 +28,6 @@ import {
   type WorkspaceStateSnapshot
 } from './phase-actor';
 import { mutateHookStateStrict, readHookState, getStateMdPath } from './hook-state-core';
-import { preserveAttemptRecord } from './hook-state-tracking';
 import type { CheckpointGateState, CheckpointOutcome, FrozenStepFile, HookStateData, SkillDispatch } from './hook-state-core';
 import { withLeaseLock } from './session-lease';
 import type { ParsedHandoff } from '../types';
@@ -460,7 +460,7 @@ function resolveGateTransition(outcome: CheckpointOutcome['outcome']): Checkpoin
       : `phase:${phaseResolution.blueprint}:${liveGate.phase}:${snapshot.phaseEnteredAt}`;
 
     if (advancement.to !== 'completed') {
-      deleteBlueprintPhaseRecords(state, phaseResolution.blueprint, liveGate.phase);
+      deleteBlueprintPhaseRecords(state, phaseResolution.blueprint, phaseResolution.phases, advancement.to);
     }
     liveGate.status = outcome;
     liveGate.resolvedAt = Date.now();
@@ -717,27 +717,92 @@ function latestCompletedPhaseRecord(
 }
 
 /**
- * Delete blueprint-mode dispatch records for a phase the progression is
- * leaving. Runs inside the progression callback; returns deleted keys.
+ * Phase names retained at a leave: the slot the progression enters. A name
+ * no slot declares retains nothing.
+ */
+function slotRetention(phases: ParsedPhase[], nextPhaseName: string): Set<string> {
+  const slot = computePhaseSlots(phases).find((candidate) => candidate.phases.some((phase) => phase.name === nextPhaseName));
+  return new Set((slot?.phases ?? []).map((phase) => phase.name));
+}
+
+/**
+ * Delete the leaving walk's records and residue: every class attributed to a
+ * declared walk phase outside the entered slot. Dispatch and attempt records
+ * attribute through their handoff file; the other classes through their own
+ * phase field, with residue acceptances also following their problem's
+ * deletion. Runs inside the progression callback; returns deleted
+ * skill_dispatches keys.
  */
 export function deleteBlueprintPhaseRecords(
   state: HookStateData,
   blueprint: string,
-  phase: string
+  phases: ParsedPhase[],
+  nextPhaseName: string
 ): string[] {
-  const records = state.skill_dispatches;
-  if (!records) return [];
+  const walk = new Set(phases.map((phase) => phase.name));
+  const keep = slotRetention(phases, nextPhaseName);
+  const sweeps = (phase: string | undefined): boolean => phase !== undefined && walk.has(phase) && !keep.has(phase);
+  const attributed = (handoff: ParsedHandoff | null): boolean =>
+    handoff !== null
+    && handoff.mode === 'blueprint'
+    && handoff.blueprint !== undefined
+    && sameBlueprintIdentity(handoff.blueprint, blueprint)
+    && sweeps(handoff.phase);
+
+  const records = state.skill_dispatches ?? {};
   const deleted: string[] = [];
   for (const [key, record] of Object.entries(records)) {
-    const handoff = blueprintHandoffForRecord(record);
-    if (handoff && handoff.blueprint !== undefined && sameBlueprintIdentity(handoff.blueprint, blueprint) && handoff.phase === phase) {
-      preserveAttemptRecord(state, key, record);
-      delete records[key];
-      deleted.push(key);
-    }
+    if (!attributed(blueprintHandoffForRecord(record))) continue;
+    delete records[key];
+    deleted.push(key);
   }
   if (Object.keys(records).length === 0) {
     delete state.skill_dispatches;
+  }
+  const attempts = state.attempt_records ?? {};
+  for (const [key, attempt] of Object.entries(attempts)) {
+    if (attributed(parseHandoffFile(attempt.handoff_path)?.handoff ?? null)) {
+      delete attempts[key];
+    }
+  }
+  const problems = state.triage_problems ?? {};
+  for (const [id, problem] of Object.entries(problems)) {
+    if (sweeps(problem.phase)) {
+      delete problems[id];
+    }
+  }
+  const acceptances = state.residue_acceptances ?? {};
+  for (const [id, acceptance] of Object.entries(acceptances)) {
+    if (sweeps(acceptance.phase) || problems[acceptance.problem_id] === undefined) {
+      delete acceptances[id];
+    }
+  }
+  const breaks = state.hard_breaks ?? {};
+  for (const [key, fact] of Object.entries(breaks)) {
+    if (sweeps(fact.phase)) {
+      delete breaks[key];
+    }
+  }
+  const failures = state.effort_failures ?? {};
+  for (const [key, failure] of Object.entries(failures)) {
+    if (sweeps(failure.phase)) {
+      delete failures[key];
+    }
+  }
+  const gates = state.pending_verification_gates ?? {};
+  for (const [key, gate] of Object.entries(gates)) {
+    if (sweeps(gate.phase)) {
+      delete gates[key];
+    }
+  }
+  const runs = state.gate_runs ?? {};
+  for (const [key, run] of Object.entries(runs)) {
+    if (sweeps(run.phase)) {
+      delete runs[key];
+    }
+  }
+  if (state.pending_verification_gate && sweeps(state.pending_verification_gate.phase)) {
+    delete state.pending_verification_gate;
   }
   return deleted;
 }
