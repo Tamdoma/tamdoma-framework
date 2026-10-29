@@ -5,8 +5,8 @@
       "dir": "fidelity",
       "kind": "fidelity",
       "expected_verdict": "non-blocking",
-      "claude_version": "2.1.295 (Claude Code)",
-      "source_revision": "95f530a84728d5df5807a20f4eff1a49c960434f",
+      "claude_version": "2.1.312 (Claude Code)",
+      "source_revision": "488a156aa05435601b418f6a3cfa7ca0447cda95",
       "gate_text_sha256": "f337bb772831098e020aa19651ee32695c5ea5d0066f920cff0caa280375063f"
     },
     {
@@ -14,8 +14,8 @@
       "dir": "pre-page",
       "kind": "pre-page",
       "expected_verdict": "non-blocking",
-      "claude_version": "2.1.295 (Claude Code)",
-      "source_revision": "95f530a84728d5df5807a20f4eff1a49c960434f",
+      "claude_version": "2.1.312 (Claude Code)",
+      "source_revision": "488a156aa05435601b418f6a3cfa7ca0447cda95",
       "gate_text_sha256": "d8689c7c0f06bed405494cbd1afbbfc71100bfe8e094aa79c3c80cb0b9c1699c"
     }
   ]

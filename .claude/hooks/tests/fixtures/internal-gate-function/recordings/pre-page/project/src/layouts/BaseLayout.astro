@@ -1,6 +1,24 @@
 ---
-import Analytics from '../components/Analytics.astro';
+/**
+ * Base Layout Template
+ *
+ * Main page wrapper with:
+ * - SEO meta tags (OpenGraph, Twitter Cards)
+ * - MPA navigation lifecycle (DOMContentLoaded/pageshow/pagehide)
+ * - Accessibility features (skip link)
+ * - Semantic HTML structure
+ *
+ * Usage:
+ * <BaseLayout title="Page Title" description="SEO description">
+ *   content
+ * </BaseLayout>
+ *
+ * Reference: libraries/seo-structured-data.md
+ */
+
+import '../styles/app.css';
 import { pageUrl } from '../scripts/page-url';
+import Analytics from '../components/Analytics.astro';
 
 interface Props {
   title: string;
@@ -8,6 +26,9 @@ interface Props {
   canonicalUrl?: string;
   ogImage?: string;
   noIndex?: boolean;
+  /** Single declared favicon URL. Supply the favicon_url value from
+   *  site-media-map.json (a /media/brand/ planned destination); never a
+   *  hand-derived /images/ or /favicon.* literal. */
   favicon?: string;
 }
 
@@ -20,7 +41,11 @@ const {
   favicon,
 } = Astro.props;
 
+const siteTitle = 'Proofline Services';
+const fullTitle = `${title} | ${siteTitle}`;
 const mockupBuild = process.env.MOCKUP_BUILD === 'true';
+
+// Build absolute URL for OG image
 const ogImageUrl = new URL(ogImage, Astro.site).href;
 ---
 
@@ -30,25 +55,102 @@ const ogImageUrl = new URL(ogImage, Astro.site).href;
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content={description} />
+
+    <!-- Robots directive -->
     {noIndex && <meta name="robots" content="noindex" />}
+
+    <!-- Favicon: the one declared map URL (site-media-map.json favicon_url) -->
     {favicon && <link rel="icon" href={favicon} />}
+
+    <!--
+      EXTERNAL ORIGINS POLICY:
+
+      Default: Self-host everything via Fontsource. No external origins.
+
+      When the <link> fallback path is used (Fontsource unavailable):
+      1. Document in project's architecture notes
+      2. Add preconnect + dns-prefetch below
+      3. Note CSP relaxation in project docs
+
+      Reference: libraries/performance-checklist.md#third-party-origins-policy
+    -->
+    <!-- FONT DELIVERY - <link> fallback path only (uncomment when Fontsource unavailable): -->
+    <!-- <link rel="preconnect" href="https://fonts.googleapis.com" /> -->
+    <!-- <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /> -->
+    <!-- <link href="{google_fonts_url from tokens.yaml}" rel="stylesheet" /> -->
+
+    <!-- Canonical URL (suppressed on noindex pages) -->
     {!noIndex && <link rel="canonical" href={canonicalUrl} />}
-    <meta property="og:title" content={title} />
+
+    <!-- Open Graph -->
+    <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:image" content={ogImageUrl} />
     {!noIndex && <meta property="og:url" content={canonicalUrl} />}
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={siteTitle} />
+
+    <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content={title} />
+    <meta name="twitter:title" content={fullTitle} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImageUrl} />
     {!noIndex && <meta name="twitter:url" content={canonicalUrl} />}
-    <title>{title}</title>
+
+    <title>{fullTitle}</title>
+
     <Analytics debug={import.meta.env.DEV} />
+
+
+    <!--
+      FONT PRELOADING - populated by font-setup subroutine (Phase 5):
+
+      Path A (Fontsource - default):
+      In frontmatter, add ?url imports for critical above-the-fold weights:
+        import headingFont from '@fontsource/{heading-slug}/files/{heading-slug}-latin-400-normal.woff2?url';
+        import bodyFont from '@fontsource/{body-slug}/files/{body-slug}-latin-400-normal.woff2?url';
+
+      In <head>, add preload links:
+        <link rel="preload" href={headingFont} as="font" type="font/woff2" crossorigin />
+        <link rel="preload" href={bodyFont} as="font" type="font/woff2" crossorigin />
+
+      Path B (<link> fallback - when Fontsource unavailable):
+      Use the <link> tags from the External Origins Policy block above.
+      No ?url imports or preload links needed.
+
+      Reference: subroutines/phases/font-setup.md, libraries/performance-checklist.md#network-dependency-chain
+    -->
+
+    <!--
+      Head slot for page-specific preloads and meta tags.
+
+      USAGE: Pages can inject LCP image preloads here:
+
+      <BaseLayout title="Home">
+        <link
+          rel="preload"
+          as="image"
+          href={heroImage.src}
+          imagesrcset={heroImage.srcSet.attribute}
+          imagesizes="100vw"
+          slot="head"
+        />
+        <HeroSection />
+      </BaseLayout>
+
+      IMPORTANT:
+      - Use getImage() to get the correct optimized URL
+      - Include imagesrcset/imagesizes for responsive images
+      - If you can't guarantee the correct URL, DON'T preload -
+        use fetchpriority="high" on the <Image> instead
+
+      Reference: libraries/performance-checklist.md#precise-lcp-preloading
+    -->
     <slot name="head" />
   </head>
 
   <body class="min-h-screen flex flex-col bg-surface-base text-role-body">
+    <!-- Skip link for accessibility -->
     <a
       href="#main-content"
       class="sr-only focus:not-sr-only focus:absolute focus:top-0 focus:left-0 focus:z-50 focus:bg-surface-elevated focus:text-role-inverse focus:p-4"
@@ -56,26 +158,60 @@ const ogImageUrl = new URL(ogImage, Astro.site).href;
       Skip to main content
     </a>
 
+    <!-- Header with navigation -->
     <header class="site-header">
       <nav class="site-nav max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <slot name="nav" />
+        <slot name="nav">
+          <!-- Default navigation (replace with Header component) -->
+          <div class="flex items-center justify-between h-16">
+            <a href="/" class="font-bold text-xl">[Logo]</a>
+            <ul class="flex gap-6">
+              <li><a href="/" class="text-role-link">Home</a></li>
+              <li><a href="/about" class="text-role-link">About</a></li>
+              <li><a href="/contact" class="text-role-link">Contact</a></li>
+            </ul>
+          </div>
+        </slot>
       </nav>
     </header>
 
+    <!-- Main content -->
     <main id="main-content" class="flex-1">
       <slot />
     </main>
 
+    <!-- Footer -->
     <footer class="site-footer bg-surface-card text-role-body py-8">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <slot name="footer" />
+        <slot name="footer">
+          <!-- Default footer (replace with Footer component) -->
+          <p class="text-center text-role-muted">
+            &copy; {new Date().getFullYear()} {siteTitle}. All rights reserved.
+          </p>
+        </slot>
       </div>
     </footer>
 
+    <!--
+      INLINE SCRIPT COMPLIANCE (MPA):
+
+      Scripts must:
+      1. Initialize on 'DOMContentLoaded'
+      2. Re-run on 'pageshow' when event.persisted is true (bfcache restore)
+      3. Tear down on 'pagehide'
+      4. Re-query DOM nodes (no stale references)
+      5. Use event delegation or prevent duplicate listeners
+    -->
     <script>
       import { initMotion, teardownMotion } from '../scripts/motion-observer.js';
 
+      /**
+       * Main initialization function.
+       * Runs on initial load and after bfcache restore.
+       */
       function init() {
+        // Re-query DOM nodes here (not cached globally)
+        // Initialize dropdowns, modals, carousels, etc.
         initMotion();
       }
 

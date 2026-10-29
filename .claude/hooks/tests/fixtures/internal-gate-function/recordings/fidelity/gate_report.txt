@@ -14,7 +14,7 @@ Mockup:  /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer/.temp/
 Library: /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer/.temp/internal-gate-function-proof/inputs/fidelity/_component-library.html
 Mode:    strict
 Mockup sections: 2
-Component sections: 2
+Component sections: 3
 Library comp-* sections: 3
 Component map: 3 entries
   Status: matched=3, inline=0, needs-creation=0
@@ -23,7 +23,7 @@ Component map: 3 entries
 
 [FINDING]
 - class order differs for "services": mockup class="gap-4 py-8 grid" vs component class="grid gap-4 py-8" (/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer/website/internal-gate-function-proof/fidelity/src/components/Services.astro)
-- Library comp-* "comp-rich-text" has no matching data-section component
+- Component has data-section="rich-text" but mockup does not (/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer/website/internal-gate-function-proof/fidelity/src/components/RichText.astro)
 
 [PASS] Mockup fidelity checks passed
 
