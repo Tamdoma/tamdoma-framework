@@ -53,10 +53,14 @@ import { loadSitemap, parseSitemap } from '../../arch-differentiate-satellite-an
 import { loadPersona, parsePersona } from '../../arch-define-entity/scripts/persona-contract';
 import { loadDilutors, loadLinkPlan, parseDilutors, parseLinkPlan } from './link-plan-contract';
 import {
+  admitDilutorUrls,
   assertFitCurrent,
+  dilutorsUrlSet,
   eligibleBySlug,
   loadDilutorEligibility,
+  maySiteTakeUrl,
   pagesHash,
+  projectedDilutorTally,
   type EligibilityFile
 } from './dilutor-contract';
 import { ArtifactLoadStop } from '../../_shared/libraries/artifact-contract';
@@ -700,6 +704,28 @@ async function planSites(
     }
   }
 
+  // Site-cap tally (design K2): URLs each site already carries plus pending
+  // refresh candidates in open cycles reserve their sites before any draw.
+  // A fresh run seeds only unaffected peers (affected sites are admitted as
+  // they draw); an update run seeds every configured site's saved file,
+  // affected ones included. An absent file contributes nothing; an
+  // unreadable one halts through the loader.
+  const tallySeeds: Array<{ site_id: string; urls: ReadonlySet<string> }> = [];
+  for (const configSite of config.sites) {
+    if (!updateRun && affectedSet.has(configSite.site_id)) continue;
+    const file = join(siteRoot(cli.artifactRoot, configSite.site_id), '04-content', 'dilutors.json');
+    if (!existsSync(file)) continue;
+    let doc: DilutorsFile;
+    try {
+      doc = loadDilutors(file);
+    } catch (error) {
+      if (!(error instanceof ArtifactLoadStop)) throw error;
+      halt(error.code, configSite.site_id + ': ' + error.message);
+    }
+    tallySeeds.push({ site_id: configSite.site_id, urls: dilutorsUrlSet(doc) });
+  }
+  const dilutorTally = projectedDilutorTally({ savedFiles: tallySeeds, cycles: initialLedger.update_cycles ?? [] });
+
   // Pass 1: every pool-dependent draw (persona cell, contact pair,
   // sitemap group draw with config-order record exclusions, per-page dilutor
   // counts, new_article resolution) is computed by previewSiteDraws, the
@@ -1002,7 +1028,16 @@ async function planSites(
       const fitted = eligibility.get(siteId);
       const siteDilutors = fitted === undefined
         ? preservedDilutors(root, siteId)
-        : allocateEligibleDilutors(state.drawnSitemap.pages, site.site_id, citations, config.dilutor_count_range, seed, now, fitted);
+        : allocateEligibleDilutors(
+            state.drawnSitemap.pages,
+            site.site_id,
+            citations,
+            config.dilutor_count_range,
+            seed,
+            now,
+            fitted,
+            (url) => maySiteTakeUrl(dilutorTally, siteId, url)
+          );
       const effectiveTarget = (configSite as { client_target_url?: string }).client_target_url ?? clientUrl;
       const drawnLinks = allocateSiteLinks({
         sitemap: state.drawnSitemap,
@@ -1032,6 +1067,17 @@ async function planSites(
         // only pages it does not hold yet draw.
         const unrecorded = emittedPages.filter((page) => !dilutors.pages.some((entry) => entry.slug === page.slug));
         const drawnPages = unrecorded.filter((page) => !state.fitBySlug.has(page.slug));
+        // A recorded fit lands verbatim; cadence validated it when the
+        // proposal was recorded. Its URLs admit before later draws.
+        for (const page of unrecorded) {
+          const fit = state.fitBySlug.get(page.slug);
+          if (fit !== undefined) admitDilutorUrls(dilutorTally, siteId, fit.map((entry) => entry.url));
+        }
+        // Appended draws exclude the site's own drawn URLs plus every URL
+        // the cap refuses this site.
+        for (const citation of citations) {
+          if (!maySiteTakeUrl(dilutorTally, siteId, citation.url)) usedUrls.add(citation.url);
+        }
         const drawnBySlug = new Map<string, DilutorsFile['pages'][number]['dilutors']>(
           drawnPages.length === 0
             ? []
@@ -1059,6 +1105,9 @@ async function planSites(
         linkPlan = swapped.linkPlan;
         dilutors = swapped.dilutors;
       }
+      // K2: the site's final URLs reserve it before the next affected site
+      // draws in config order.
+      admitDilutorUrls(dilutorTally, siteId, dilutorsUrlSet(dilutors));
       parsePersona(state.personaDoc, join(root, '01-persona', 'persona.json'));
       parseLinkPlan(linkPlan, join(root, '04-content', 'link-plan.json'));
       parseDilutors(dilutors, join(root, '04-content', 'dilutors.json'));

@@ -21,7 +21,7 @@ import {
   pagesHash,
 } from '../../arch-plan-satellite-network/scripts/dilutor-contract';
 import type { SiteDrawResult } from '../../_shared/scripts/site-draws';
-import { currentSnapshot } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
+import { deployedSiteIds } from '../../../workspaces/seo/satellite-network/lib/deployed-set';
 import {
   networkArtifactRoot,
   networkConfigPath,
@@ -83,15 +83,11 @@ export async function main(args: string[]): Promise<number> {
   });
 
   // Never-deployed: no published snapshot and no completed 09-deploy entry.
-  const deployed = new Set(
-    ledger.phase_log
-      .filter((entry) => entry.phase === '09-deploy' && entry.status === 'completed')
-      .map((entry) => entry.site_id)
-  );
+  const deployed = await deployedSiteIds(networkId, config, ledger);
   const neverDeployed: string[] = [];
   const deployedSites: string[] = [];
   for (const site of config.sites) {
-    if (deployed.has(site.site_id) || (await currentSnapshot(networkId, site.site_id)) !== null) {
+    if (deployed.has(site.site_id)) {
       deployedSites.push(site.site_id);
     } else {
       neverDeployed.push(site.site_id);
