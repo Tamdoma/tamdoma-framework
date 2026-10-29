@@ -1180,7 +1180,7 @@ export function reconcileDeniedDispatchesInState(
       });
       continue;
     }
-    preserveAttemptRecord(state, key, record, { not_started: 'denied', denial_kind });
+    preserveAttemptRecord(state, key, record, { not_started: 'denied', denial_kind: kind });
     releaseAttemptSlotClaim(state, record);
     delete dispatches[key];
     if (state.active_declared_output_windows) {
