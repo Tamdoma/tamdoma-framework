@@ -124,13 +124,20 @@ Build each image as:
   "src": "/media/photos/pages/home/hero.webp",
   "alt": "Descriptive alt text",
   "source": "composition",
-  "treatment": {}
+  "treatment": {},
+  "width": 1600,
+  "height": 900,
+  "candidates": [
+    { "url": "/media/photos/pages/home/hero-640w.webp", "width": 640 },
+    { "url": "/media/photos/pages/home/hero-1024w.webp", "width": 1024 }
+  ]
 }
 ```
 
 Rules:
 
 - `src` for composition and media-manifest sources is the `site-media-map.json` `url` resolved in Step 3 (`/media/…` or `/offers/<slug>/media/…`); satellite sources keep their `public/images/` staged path.
+- A `src` resolved through `site-media-map.json` gains `width`, `height` and `candidates` copied verbatim from the resolved map entry when the entry carries them; satellite `image-manifest-v1` images keep their current shape and carry none of the three.
 - `source` is one of `"composition"`, `"media-manifest-v1"`, `"image-manifest-v1"`.
 - `alt` is a non-empty string. Empty decorative alt text is not part of this contract without a future explicit decorative-image flag.
 - `treatment` is copied verbatim from Step 3C output for manifest-derived sources.
@@ -138,7 +145,7 @@ Rules:
 - Unsafe post-translation paths HALT `IMAGE_PROP_UNSAFE_PATH`.
 - Missing files under `public/` HALT `IMAGE_PROP_ASSET_MISSING`.
 - Set `entry.images = SectionImage[]`.
-- If `entry.images.length === 1`, set `entry.image = entry.images[0]`.
+- If `entry.images.length === 1`, set `entry.image = entry.images[0]`; the singular alias carries the same fields, including `width`/`height`/`candidates` when wired.
 - If `entry.images.length > 1`, do not derive `entry.image`.
 
 ### Step 6: Recheck Declared Slots

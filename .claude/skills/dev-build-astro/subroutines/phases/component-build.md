@@ -134,6 +134,7 @@ For components with image variants:
 2. Build image variant component (photo structurally integral)
 3. Both share props interface but have different HTML structure
 4. Wire variant selection in the parent via a `variant` prop
+5. Every `SectionImage` whose `src` resolved through `site-media-map.json` renders through the kit `pattern-optimized-image-template.astro` `/media` form: pass `src`, `alt`, `width`, `height` and `candidates` from the entry verbatim, and author `sizes` as the painted width per `libraries/performance-checklist.md`. This covers both layers of a doubled hero — each layer gets its own OptimizedImage. Pass `phoneSrc` only for a full-bleed cover hero under a scrim/gradient/overlay, setting it to the phone-width candidate url; the section component chooses it, never inferred from `treatment`. For such an image emit no `<link rel="preload" as="image">` hero preload — `priority` (`fetchpriority="high"`) replaces it.
 
 ### Step 6: Handle OverflowContent
 

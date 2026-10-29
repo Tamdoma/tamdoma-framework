@@ -84,6 +84,7 @@ Worked example: a 3:2 photo covering a cell `335px` wide and `clamp(680px, 52vw,
 - Never multiply `sizes` by device pixel ratio; the srcset already carries resolution variants.
 - Contained (non-cover) images keep a plain box-width `sizes`.
 - `sizes` above 1920 is ineffective: photo intake resizes every source to a maximum width of 1920px, so no larger candidate exists.
+- The one exception: OptimizedImage `phoneSrc` emits a `<source media="(max-width: 767px)">` carrying a single phone-width candidate with no `sizes`; the `img` `sizes` still describes its painted width.
 
 ### Precise LCP Preloading (Head Slot Pattern)
 
@@ -160,7 +161,6 @@ This is safer than preloading the wrong URL, which wastes bandwidth and delays L
 
 - [ ] Hero/LCP image uses `loading="eager"` and `fetchpriority="high"`
 - [ ] Preload LCP image in `<head>`
-- [ ] Optimize hero image size (< 200KB for JPEG/WebP)
 - [ ] Use modern formats (WebP, AVIF) with fallbacks
 - [ ] Inline critical CSS (Astro does this automatically)
 - [ ] Minimize render-blocking resources
@@ -735,7 +735,6 @@ background-image: url('/textures/noise.svg');
 | HTML | < 50KB |
 | CSS | < 50KB |
 | JavaScript | < 100KB |
-| Images (hero) | < 200KB |
 | Images (other) | < 100KB each |
 | Fonts | < 100KB total |
 | **Total page weight** | < 1MB |
