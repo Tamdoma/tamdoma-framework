@@ -80,18 +80,7 @@ const { validateTemplateSectionAtoms } = require('./lib/composition/template-ato
 const { checkAliasShadowPatterns } = require('./lib/composition/alias-shadow.js');
 const { loadSanctions, matchSanction } = require('../../_shared/libraries/sanctions-register/index.js');
 const { componentFileFor } = require('../../_shared/libraries/component-loader/index.js');
-
-// D4 normalization, mirrored from verify-page-map.js: resolves .page-map.json
-// routes to custom composition pages. The shared resolver module
-// (lib/architecture/composition-page-map-resolver.js) lands in a follow-up.
-function normalizeRoute(route) {
-  let normalized = route.trim().toLowerCase();
-  if (!normalized.startsWith('/')) normalized = `/${normalized}`;
-  if (normalized.endsWith('.html')) normalized = normalized.slice(0, -'.html'.length);
-  normalized = normalized.replace(/(^|\/)index$/, '');
-  if (normalized.length > 1 && normalized.endsWith('/')) normalized = normalized.slice(0, -1);
-  return normalized === '' ? '/' : normalized;
-}
+const resolver = require('./lib/architecture/composition-page-map-resolver.js');
 
 function main() {
   const args = process.argv.slice(2);
@@ -133,20 +122,10 @@ function main() {
   // custom composition.page resolves by route, template pages[] members by
   // unit_id. Absent or unreadable, the map-dependent lanes (custom data-file
   // resolution, template member file checks) skip while independent lanes run.
-  const pageMapPath = path.join(projectPath, '.page-map.json');
-  let pageMap = null;
-  try {
-    pageMap = JSON.parse(fs.readFileSync(pageMapPath, 'utf8'));
-  } catch (_) {
-    violations.push(`PAGE_MAP_MISSING: ${pageMapPath}`);
+  const pageMap = resolver.readPageMap(projectPath);
+  if (pageMap.missing) {
+    violations.push(`PAGE_MAP_MISSING: ${path.join(projectPath, '.page-map.json')}`);
   }
-
-  const entryForRoute = (route) => !Array.isArray(pageMap) || typeof route !== 'string'
-    ? null
-    : pageMap.find((entry) => entry && typeof entry.route === 'string' && normalizeRoute(entry.route) === normalizeRoute(route)) || null;
-  const entryForUnitId = (unitId) => !Array.isArray(pageMap)
-    ? null
-    : pageMap.find((entry) => entry && entry.unit_id === unitId) || null;
 
   // Check custom compositions
   const customDir = path.join(compositionMapsPath, 'custom');
@@ -165,8 +144,8 @@ function main() {
         // Verify matching data file: the page-map entry for the composition's
         // page route declares the data file (data_file null or a missing file is
         // the same data-file violation).
-        if (pageMap !== null) {
-          const entry = entryForRoute(composition.page);
+        if (!pageMap.missing) {
+          const entry = resolver.entryForRoute(pageMap.entries, composition.page);
           if (!entry) {
             violations.push(`custom/${slug}: no page-map entry for page ${composition.page}`);
           } else {
@@ -586,7 +565,7 @@ function main() {
 
         // Find matching data file to check key resolution: the same page-map
         // entry the data-file gate above consumes.
-        const dataFileEntry = pageMap === null ? null : entryForRoute(composition.page);
+        const dataFileEntry = pageMap.missing ? null : resolver.entryForRoute(pageMap.entries, composition.page);
         const resolvedDataFile = dataFileEntry && typeof dataFileEntry.data_file === 'string'
           && fs.existsSync(path.join(projectPath, dataFileEntry.data_file))
           ? path.join(projectPath, dataFileEntry.data_file)
@@ -870,22 +849,25 @@ function main() {
         // pages[] membership resolves through the page map: each declared member
         // is a unit_id whose entry's data_file is that member's data file. A
         // page-map entry outside pages[] is not a coverage finding.
-        const memberEntries = pageMap === null || !Array.isArray(composition.pages)
+        const memberEntries = pageMap.missing
           ? []
-          : composition.pages.map((p) => {
-              const member = String(p);
-              return { member, entry: entryForUnitId(member) };
-            });
+          : resolver.templateEntries(pageMap.entries, composition);
+
+        if (!pageMap.missing) {
+          const boundMembers = new Set(memberEntries.map((entry) => entry.unit_id));
+          for (const member of composition.pages || []) {
+            if (!boundMembers.has(member)) {
+              const msg = `template/${templateType}: Member "${member}" in composition pages[] has no page-map entry`;
+              if (strict) violations.push(msg);
+              else warnings.push(msg);
+            }
+          }
+        }
 
         const jsonFiles = [];
         const tsFiles = [];
-        for (const { member, entry } of memberEntries) {
-          if (!entry) {
-            const msg = `template/${templateType}: Member "${member}" in composition pages[] has no page-map entry`;
-            if (strict) violations.push(msg);
-            else warnings.push(msg);
-            continue;
-          }
+        for (const entry of memberEntries) {
+          const member = entry.unit_id;
           const memberFile = typeof entry.data_file === 'string'
             ? path.join(projectPath, entry.data_file)
             : null;
