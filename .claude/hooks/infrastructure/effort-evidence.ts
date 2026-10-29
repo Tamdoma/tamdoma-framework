@@ -15,7 +15,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { specPath } from './paths';
 import type { RecoveredChildProof, TranscriptPosition } from './hook-state-core';
-import { firstLineOffsetWith, positionHolds, readTranscriptTail } from './transcript-position';
+import { firstLineOffsetWith, positionHolds, readTranscriptLinesForward } from './transcript-position';
 import {
   HOST_VERSION_FLOOR,
   classifyEvidence,
@@ -186,6 +186,13 @@ function parseTranscriptEntry(line: string): TranscriptEntry | null {
     return entry !== null && typeof entry === 'object' && !Array.isArray(entry) ? entry : null;
   } catch {
     return null;
+  }
+}
+
+function* readTranscriptEntriesForward(transcriptPath: string, fromByte: number): Generator<TranscriptEntry> {
+  for (const line of readTranscriptLinesForward(transcriptPath, fromByte)) {
+    const entry: TranscriptEntry | null = parseTranscriptEntry(line.text);
+    if (entry !== null) yield entry;
   }
 }
 
@@ -777,22 +784,18 @@ export function buildForkEvidence(
  * line mentioning the id by substring and parsing forward from it.
  */
 export function findInlineInterval(transcriptPath: string, startToolUseId: string, startPosition?: TranscriptPosition | null): InlineInterval {
-  let entries: TranscriptEntry[];
+  let entries: Iterable<TranscriptEntry>;
   const positioned = startPosition !== undefined && startPosition !== null
     && startPosition.path === transcriptPath
     && positionHolds(startPosition);
   if (positioned) {
-    entries = (readTranscriptTail(transcriptPath, startPosition.byte)?.lines ?? [])
-      .map((line) => parseTranscriptEntry(line.text))
-      .filter((entry): entry is TranscriptEntry => entry !== null);
+    entries = readTranscriptEntriesForward(transcriptPath, startPosition.byte);
   } else if (startPosition !== undefined) {
     // No usable stamp (absent, or bound to another file or a shrunk
     // transcript): locate the start call's line by its id substring and
     // parse forward from that byte.
     const start = firstLineOffsetWith(transcriptPath, startToolUseId);
-    entries = (readTranscriptTail(transcriptPath, start ?? 0)?.lines ?? [])
-      .map((line) => parseTranscriptEntry(line.text))
-      .filter((entry): entry is TranscriptEntry => entry !== null);
+    entries = readTranscriptEntriesForward(transcriptPath, start ?? 0);
   } else {
     entries = readTranscriptEntries(transcriptPath) ?? [];
   }

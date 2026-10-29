@@ -167,6 +167,46 @@ export interface TranscriptTail {
   ino: number;
 }
 
+function* completeTranscriptLines(fd: number, fromByte: number): Generator<TranscriptLine, number> {
+  const start = lineStartOffset(fd, fromByte);
+  const chunk = Buffer.alloc(65_536);
+  let carry = Buffer.alloc(0);
+  let carryByte = start;
+  let cursor = start;
+  for (;;) {
+    const read = fs.readSync(fd, chunk, 0, chunk.length, cursor);
+    if (read === 0) break;
+    const buffered = carry.length === 0
+      ? chunk.subarray(0, read)
+      : Buffer.concat([carry, chunk.subarray(0, read)]);
+    let offset = 0;
+    for (let end = buffered.indexOf(0x0a, offset); end !== -1; end = buffered.indexOf(0x0a, offset)) {
+      yield { byte: carryByte + offset, endByte: carryByte + end + 1, text: buffered.toString('utf8', offset, end) };
+      offset = end + 1;
+    }
+    carryByte += offset;
+    cursor += read;
+    carry = Buffer.from(buffered.subarray(offset));
+  }
+  return carryByte;
+}
+
+export function* readTranscriptLinesForward(filePath: string, fromByte: number): Generator<TranscriptLine> {
+  let fd: number;
+  try {
+    fd = fs.openSync(filePath, 'r');
+  } catch (error) {
+    const code: string | undefined = (error as NodeJS.ErrnoException).code;
+    if (code === 'ENOENT' || code === 'EACCES' || code === 'ENOTDIR') return;
+    throw error;
+  }
+  try {
+    if (fromByte < fs.fstatSync(fd).size) yield* completeTranscriptLines(fd, fromByte);
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
 // Read the complete lines of a transcript at and after `fromByte`. Null when
 // the file is unreadable. An empty tail performs no byte reads at all.
 export function readTranscriptTail(filePath: string, fromByte: number): TranscriptTail | null {
@@ -182,30 +222,14 @@ export function readTranscriptTail(filePath: string, fromByte: number): Transcri
     if (fromByte >= st.size) {
       return { lines: [], nextByte: fromByte, ...meta };
     }
-    const start = lineStartOffset(fd, fromByte);
     const lines: TranscriptLine[] = [];
-    const chunk = Buffer.alloc(65_536);
-    let carry = Buffer.alloc(0);
-    let carryByte = start;
-    let cursor = start;
-    for (;;) {
-      const read = fs.readSync(fd, chunk, 0, chunk.length, cursor);
-      if (read === 0) break;
-      const buffered = carry.length === 0
-        ? chunk.subarray(0, read)
-        : Buffer.concat([carry, chunk.subarray(0, read)]);
-      let offset = 0;
-      for (let end = buffered.indexOf(0x0a, offset); end !== -1; end = buffered.indexOf(0x0a, offset)) {
-        lines.push({ byte: carryByte + offset, endByte: carryByte + end + 1, text: buffered.toString('utf8', offset, end) });
-        offset = end + 1;
-      }
-      carryByte += offset;
-      cursor += read;
-      carry = Buffer.from(buffered.subarray(offset));
+    const reader: Generator<TranscriptLine, number> = completeTranscriptLines(fd, fromByte);
+    let next: IteratorResult<TranscriptLine, number> = reader.next();
+    while (!next.done) {
+      lines.push(next.value);
+      next = reader.next();
     }
-    // A half-written last line is never consumed: the carry is dropped and
-    // nextByte stays at the start of its incomplete line.
-    return { lines, nextByte: carryByte, ...meta };
+    return { lines, nextByte: next.value, ...meta };
   } catch {
     return null;
   } finally {
