@@ -25,7 +25,8 @@ Chrome copy is the site's navigation and structural text: the ordered nav select
 
 - Every label is 1-3 words and at most 22 characters, and keeps the destination's meaning: the label of a route must still describe what that page is.
 - `strapline` is absent unless the editorial identity supports one; when the key is present it is never blank.
-- No string of 4 or more words may repeat across any site pair; short conventional labels under 4 words are exempt.
+- Label fields — every `nav_labels:<route>` label and `not_found.return_link` — may never repeat across a network's sites at any length, and a network of N sites needs N distinct destination-true labels per route meaning.
+- Prose fields (`menu_label`, `not_found.heading`, `not_found.body`, `footer_line`, `strapline`) keep the four-word rule: a string of 4 or more words may never repeat across any site pair; short conventional prose under 4 words is exempt.
 - Invent nothing about the publisher: no headcount, background, location, or credential that the persona and `supplied_facts` do not state.
 - Functional strings (Skip to content, Close) are renderer constants and never appear in the file.
 
@@ -46,4 +47,6 @@ File shape (`04-content/chrome.json`):
 
 Sites under the roots contract omit the `nav_routes` key entirely.
 
-The contract doc is `write-satellite-content/data/chrome.schema.json`; enforcement is `parseChromeJson` in the chrome-copy library. The `chrome-copy-complete` gate and verify emit `chrome_copy_invalid`/`CHROME_SET_INVALID` for a `nav_routes` route missing from the sitemap, a `noindex` or duplicated route, a missing label for a selected route, a label for a route outside `nav_routes`, a missing `nav_routes` on a >=1.12.0 site or a present one below it, a label over 22 characters, or a blank required field; verify additionally flags a section root omitted from `nav_routes` that the home page never links. They emit `chrome_copy_repeat` when a string of 4 or more words repeats a peer site's string.
+The contract doc is `write-satellite-content/data/chrome.schema.json`; enforcement is `parseChromeJson` in the chrome-copy library. The `chrome-copy-complete` gate and verify emit `chrome_copy_invalid`/`CHROME_SET_INVALID` for a `nav_routes` route missing from the sitemap, a `noindex` or duplicated route, a missing label for a selected route, a label for a route outside `nav_routes`, a missing `nav_routes` on a >=1.12.0 site or a present one below it, a label over 22 characters, or a blank required field; verify additionally flags a section root omitted from `nav_routes` that the home page never links.
+
+Verify emits `chrome_copy_repeat` when a label field repeats another site's chrome string at any length or a string of 4 or more words repeats on a prose field, and the network audit halts `CHROME_COPY_REPEAT` on the same comparison over pooled sites.
