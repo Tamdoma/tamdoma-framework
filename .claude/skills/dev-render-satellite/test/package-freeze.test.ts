@@ -111,7 +111,8 @@ describe('frozen RENDERER_VERSION bundle', () => {
 			seedChain(ctx);
 			copyTree(join(SITE_PACKAGES, 'site-1'), join(chainRoot(ctx), 'site-1', SITE_PACKAGE_DIR));
 			rmSync(join(chainRoot(ctx), 'site-1', '03-ia', 'chrome-plan.json'), { force: true });
-			rmSync(join(chainRoot(ctx), 'site-1', '04-content', 'chrome.json'), { force: true });
+			// chrome.json stays: the seed ships a valid one and the new version
+			// requires it (package-output-signatures).
 			activateRunRoot(ctx);
 			const siteRoot = join(chainRoot(ctx), 'site-1');
 			// No upgrade intent and no build record: the resolver returns the
