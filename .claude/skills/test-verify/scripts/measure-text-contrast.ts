@@ -518,6 +518,7 @@ function copyDir(source: string, target: string): void {
 const FIXTURE_DIST = path.join(import.meta.dir, 'fixtures', 'text-contrast', 'mixed', 'dist');
 const FIXTURE_MAPS = path.join(import.meta.dir, 'fixtures', 'text-contrast', 'mixed', 'composition-maps');
 const FIXTURE_DIST_UNRESOLVED = path.join(import.meta.dir, 'fixtures', 'text-contrast', 'unresolved-only', 'dist');
+const FIXTURE_DIST_OVERLAY = path.join(import.meta.dir, 'fixtures', 'text-contrast', 'overlay', 'dist');
 
 const ORIGIN = {
   site: 'https://example.com',
@@ -636,6 +637,47 @@ async function selfTest(): Promise<number> {
       opacityRun.code === 0 && opacityReport.findings.length === VIEWPORTS.length
         && opacityReport.findings.every((finding) => finding.state === 'unresolved' && finding.reason?.includes('opacity')),
       'exit ' + opacityRun.code + ', findings ' + JSON.stringify(opacityReport.findings));
+
+    const overlayProject = path.join(tmp, 'project-overlay');
+    fs.mkdirSync(overlayProject, { recursive: true });
+    writeFile(overlayProject, '.build-published.json', JSON.stringify(ORIGIN));
+    const overlayDist = path.join(tmp, 'dist-overlay');
+    copyDir(FIXTURE_DIST_OVERLAY, overlayDist);
+    const overlayRun = await captureRun([overlayProject, '--dist-root', overlayDist]);
+    const overlayReport = JSON.parse(fs.readFileSync(path.join(overlayProject, REPORT_NAME), 'utf8')) as Report;
+    failures += expectCase('collector/overlay-exit',
+      overlayRun.code === 1 && overlayReport.verdict === 'fail',
+      'exit ' + overlayRun.code);
+    const overlayHits = (prefix: string): Finding[] =>
+      overlayReport.findings.filter((finding) => finding.excerpt.startsWith(prefix));
+    failures += expectCase('collector/overlay-out-of-flow',
+      ['Absolute header copy', 'Fixed header copy', 'Sticky header copy'].every((prefix) => {
+        const hits = overlayHits(prefix);
+        return hits.length === VIEWPORTS.length
+          && hits.every((finding) => finding.state === 'unresolved' && finding.reason === 'out-of-flow overlay')
+          && new Set(hits.map((finding) => finding.viewport)).size === VIEWPORTS.length;
+      }),
+      JSON.stringify(overlayReport.findings.slice(0, 6)));
+    const overlayDimHits = overlayHits('Dim copy on opaque');
+    failures += expectCase('collector/overlay-opaque-scores',
+      overlayHits('Opaque absolute header').length === 0
+        && overlayHits('Dark sibling section').length === 0
+        && overlayDimHits.length === VIEWPORTS.length
+        && overlayDimHits.every((finding) => finding.state === 'fail'
+          && typeof finding.ratio === 'number' && finding.ratio < (finding.threshold ?? 0)),
+      JSON.stringify(overlayReport.findings.slice(0, 6)));
+    failures += expectCase('collector/overlay-aria-hidden',
+      overlayHits('Decorative word').length === VIEWPORTS.length
+        && overlayHits('Decorative word')
+          .every((finding) => finding.state === 'unresolved'
+            && finding.reason === 'aria-hidden: decorative unless reviewed'),
+      JSON.stringify(overlayReport.findings.slice(0, 6)));
+    failures += expectCase('collector/overlay-measured-count',
+      overlayReport.report.measured_elements === 18
+        && overlayReport.findings.length === 10
+        && overlayReport.report.schemes.join(',') === 'light',
+      'measured ' + overlayReport.report.measured_elements
+        + ', findings ' + overlayReport.findings.length);
 
     if (failures === 0) process.stdout.write('[PASS] text-contrast self-test verified\n');
     return failures === 0 ? 0 : 1;

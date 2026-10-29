@@ -1,0 +1,24 @@
+<!doctype html>
+<html>
+<head><title>overlay contrast fixture</title>
+<style>
+body { background: #ffffff; color: #111111; margin: 0; font-family: sans-serif; }
+header.overlay-absolute { position: absolute; top: 0; left: 0; right: 0; color: #f5f5f5; }
+header.overlay-fixed { position: fixed; top: 0; left: 0; right: 0; color: #f5f5f5; }
+header.overlay-sticky { position: sticky; top: 0; color: #f5f5f5; }
+header.overlay-opaque { position: absolute; top: 260px; left: 0; right: 0; background: #000000; color: #ffffff; }
+header.overlay-opaque-dim { position: absolute; top: 340px; left: 0; right: 0; background: #4d4d4d; color: #777777; }
+section.dark { background: #0a0a1a; color: #eeeeee; }
+</style>
+</head>
+<body>
+<header class="overlay-absolute"><p>Absolute header copy is unresolved.</p></header>
+<header class="overlay-fixed"><p>Fixed header copy is unresolved.</p></header>
+<section class="dark"><p>Dark sibling section copy passes.</p></section>
+<header class="overlay-sticky"><p>Sticky header copy is unresolved.</p></header>
+<header class="overlay-opaque"><p>Opaque absolute header copy passes.</p></header>
+<header class="overlay-opaque-dim"><p>Dim copy on opaque absolute header fails.</p></header>
+<p><span aria-hidden="true">Decorative word is unresolved.</span>Trailing copy passes.</p>
+<main><p>Body copy passes.</p></main>
+</body>
+</html>
