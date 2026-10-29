@@ -125,7 +125,7 @@ export interface SiteInputs {
 	linkPlanClientLink: { url: string; text: string } | null;
 	siteType: SiteType;
 	contactUrlPath: string;
-	chrome?: ChromeJson;
+	chrome: ChromeJson;
 }
 
 function halt(siteId: string, code: string, message: string): never {
@@ -270,22 +270,19 @@ export function loadSiteInputs(
 		return page as unknown as SitemapPage;
 	});
 	// chrome.json carries the ordered nav_routes selection the package
-	// renderer consumes. Pooled renders (<1.12.0) read chrome.json only for
-	// nav labels; absent file -> callers fall back to the derived nav.
+	// renderer consumes; it is a required input of every render (plan D3).
 	const chromePath = path.join(siteRoot, "04-content", "chrome.json");
-	let chrome: ChromeJson | undefined;
-	if (existsSync(chromePath)) {
-		try {
-			chrome = parseChromeJson(
-				readJsonFile(chromePath, siteId, "CHROME_COPY_INVALID"),
-				siteId,
-				{ kind: "routes", sitemap: sitemapPages },
-			);
-		} catch (error) {
-			if (error instanceof ChromeCopyHalt)
-				throw new SiteRenderHalt(error.code, siteId, error.message);
-			throw error;
-		}
+	let chrome: ChromeJson;
+	try {
+		chrome = parseChromeJson(
+			readJsonFile(chromePath, siteId, "INPUT_MISSING"),
+			siteId,
+			{ kind: "routes", sitemap: sitemapPages },
+		);
+	} catch (error) {
+		if (error instanceof ChromeCopyHalt)
+			throw new SiteRenderHalt(error.code, siteId, error.message);
+		throw error;
 	}
 	const contactEntry = sitemapPages.find(
 		(page) => page.page_kind === "contact",
@@ -773,7 +770,7 @@ function loadPhotosFile(
 export function loadPhotos(
 	loaded: SiteInputs,
 	siteId: string,
-): Array<Omit<PlacedPhoto, "href"> & { filePath: string; ext: string }> {
+): Array<Omit<PlacedPhoto, "href"> & { filePath: string; ext: string; slug: string }> {
 	const { entries, contentHashes } = loadPhotosFile(loaded.siteRoot, siteId);
 	if (entries.length === 0) return [];
 	const bodyBySlug = new Map(
@@ -861,6 +858,7 @@ export function loadPhotos(
 		const dims = readImageDimensions(bytes, path.extname(entry.file));
 		return {
 			page: urlPath,
+			slug: entry.page,
 			placement: entry.placement,
 			target: entry.target,
 			filePath,
@@ -885,16 +883,16 @@ export function loadPhotos(
  * hero placements become leading figures through the same hrefs).
  */
 export async function copyPhotosToAssets(
-	photos: Array<Omit<PlacedPhoto, "href"> & { filePath: string; ext: string }>,
+	photos: Array<Omit<PlacedPhoto, "href"> & { filePath: string; ext: string; slug: string }>,
 	assetsDir: string,
 	siteId: string,
 ): Promise<PlacedPhoto[]> {
 	return Promise.all(
-		photos.map(async ({ filePath, ext, ...photo }) => {
+		photos.map(async ({ filePath, ext, slug, ...photo }) => {
 			const href = copyHashedAsset(
 				filePath,
 				assetsDir,
-				path.basename(filePath, `.${ext}`),
+				slug,
 				siteId,
 				ext,
 			);
@@ -923,7 +921,7 @@ export async function copyPhotosToAssets(
 					}
 					break;
 				}
-				const name = `${path.basename(filePath, `.${ext}`)}-${w}w.${sha256Hex(Buffer.from(bytes)).slice(0, 16)}.webp`;
+				const name = `${slug}-${w}w.${sha256Hex(Buffer.from(bytes)).slice(0, 16)}.webp`;
 				writeFileSync(path.join(assetsDir, name), bytes);
 				srcset.push({ width: w, href: `/assets/${name}` });
 			}

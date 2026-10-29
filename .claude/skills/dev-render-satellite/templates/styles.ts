@@ -108,12 +108,9 @@ function packageStylesheetLines(
 ): string[] {
   const lines: string[] = [];
   if (faces !== undefined && faces.length > 0) {
-    lines.push('/* package fonts (woff2, copied into dist/assets/fonts) */');
     lines.push(...fontFaceRules(faces));
   }
-  lines.push('/* generated block: satellite design tokens (' + tokens.themeMode + ') */');
   lines.push(...tokenBlocks(tokens, schemes));
-  lines.push('/* component rules: semantic carriers and renderer-owned behaviours */');
   for (const role of ROLES) {
     lines.push('.text-role-' + role + ' { color: var(--fg-' + role + ');' + (role === 'body' || role === 'heading' ? ' overflow-wrap: anywhere;' : '') + ' }');
   }
@@ -130,7 +127,6 @@ function packageStylesheetLines(
   lines.push('.skip-link { position: absolute; left: -9999px; }');
   lines.push('.skip-link:focus { position: static; padding: 0.25rem 0.5rem; outline: 2px solid var(--focus-' + primary + '-ring); }');
   lines.push('');
-  lines.push('/* package stylesheet (verbatim; model-owned rules win by source order) */');
   lines.push(packageStylesheet.replace(/\n$/, ''));
   return lines;
 }
