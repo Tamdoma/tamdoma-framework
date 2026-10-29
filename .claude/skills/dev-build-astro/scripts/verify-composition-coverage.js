@@ -81,6 +81,18 @@ const { checkAliasShadowPatterns } = require('./lib/composition/alias-shadow.js'
 const { loadSanctions, matchSanction } = require('../../_shared/libraries/sanctions-register/index.js');
 const { componentFileFor } = require('../../_shared/libraries/component-loader/index.js');
 
+// D4 normalization, mirrored from verify-page-map.js: resolves .page-map.json
+// routes to custom composition pages. The shared resolver module
+// (lib/architecture/composition-page-map-resolver.js) lands in a follow-up.
+function normalizeRoute(route) {
+  let normalized = route.trim().toLowerCase();
+  if (!normalized.startsWith('/')) normalized = `/${normalized}`;
+  if (normalized.endsWith('.html')) normalized = normalized.slice(0, -'.html'.length);
+  normalized = normalized.replace(/(^|\/)index$/, '');
+  if (normalized.length > 1 && normalized.endsWith('/')) normalized = normalized.slice(0, -1);
+  return normalized === '' ? '/' : normalized;
+}
+
 function main() {
   const args = process.argv.slice(2);
 
@@ -117,6 +129,25 @@ function main() {
 
   const violations = [];
 
+  // .page-map.json is the membership/data-file authority for compositions:
+  // custom composition.page resolves by route, template pages[] members by
+  // unit_id. Absent or unreadable, the map-dependent lanes (custom data-file
+  // resolution, template member file checks) skip while independent lanes run.
+  const pageMapPath = path.join(projectPath, '.page-map.json');
+  let pageMap = null;
+  try {
+    pageMap = JSON.parse(fs.readFileSync(pageMapPath, 'utf8'));
+  } catch (_) {
+    violations.push(`PAGE_MAP_MISSING: ${pageMapPath}`);
+  }
+
+  const entryForRoute = (route) => !Array.isArray(pageMap) || typeof route !== 'string'
+    ? null
+    : pageMap.find((entry) => entry && typeof entry.route === 'string' && normalizeRoute(entry.route) === normalizeRoute(route)) || null;
+  const entryForUnitId = (unitId) => !Array.isArray(pageMap)
+    ? null
+    : pageMap.find((entry) => entry && entry.unit_id === unitId) || null;
+
   // Check custom compositions
   const customDir = path.join(compositionMapsPath, 'custom');
   if (fs.existsSync(customDir)) {
@@ -131,13 +162,21 @@ function main() {
           continue;
         }
 
-        // Verify matching data file
-        const dataDir = path.join(projectPath, 'src', 'data', 'pages');
-        const dataFile = path.join(dataDir, `${slug}.json`);
-        const homeDataFile = path.join(dataDir, 'home.json');
-        const hasData = fs.existsSync(dataFile) || (slug === 'homepage' && fs.existsSync(homeDataFile));
-        if (!hasData) {
-          violations.push(`custom/${slug}: No matching data file at ${dataFile}`);
+        // Verify matching data file: the page-map entry for the composition's
+        // page route declares the data file (data_file null or a missing file is
+        // the same data-file violation).
+        if (pageMap !== null) {
+          const entry = entryForRoute(composition.page);
+          if (!entry) {
+            violations.push(`custom/${slug}: no page-map entry for page ${composition.page}`);
+          } else {
+            const dataFile = typeof entry.data_file === 'string'
+              ? path.join(projectPath, entry.data_file)
+              : null;
+            if (dataFile === null || !fs.existsSync(dataFile)) {
+              violations.push(`custom/${slug}: No matching data file at ${dataFile === null ? 'no data_file' : dataFile}`);
+            }
+          }
         }
 
         // Verify section components
@@ -545,12 +584,12 @@ function main() {
         const slug = path.basename(file, '.json');
         if (!composition.sections || !Array.isArray(composition.sections)) continue;
 
-        // Find matching data file to check key resolution
-        const dataDir = path.join(projectPath, 'src', 'data', 'pages');
-        const dataFile = path.join(dataDir, `${slug}.json`);
-        const altDataFile = path.join(dataDir, 'home.json');
-        const resolvedDataFile = fs.existsSync(dataFile) ? dataFile
-          : (slug === 'homepage' && fs.existsSync(altDataFile)) ? altDataFile
+        // Find matching data file to check key resolution: the same page-map
+        // entry the data-file gate above consumes.
+        const dataFileEntry = pageMap === null ? null : entryForRoute(composition.page);
+        const resolvedDataFile = dataFileEntry && typeof dataFileEntry.data_file === 'string'
+          && fs.existsSync(path.join(projectPath, dataFileEntry.data_file))
+          ? path.join(projectPath, dataFileEntry.data_file)
           : null;
 
         let dataKeys = new Set();
@@ -827,61 +866,40 @@ function main() {
           });
         }
 
-        // Validate data files for template pages use flat keys (no sections wrapper)
-        const familyDir = path.join(projectPath, 'src', 'data', templateType.toLowerCase() + 's');
-        const altFamilyDir = path.join(projectPath, 'src', 'data', templateType.toLowerCase());
-        const resolvedFamilyDir = fs.existsSync(familyDir) ? familyDir
-          : fs.existsSync(altFamilyDir) ? altFamilyDir
-          : null;
+        // Validate data files for template pages use flat keys (no sections wrapper).
+        // pages[] membership resolves through the page map: each declared member
+        // is a unit_id whose entry's data_file is that member's data file. A
+        // page-map entry outside pages[] is not a coverage finding.
+        const memberEntries = pageMap === null || !Array.isArray(composition.pages)
+          ? []
+          : composition.pages.map((p) => {
+              const member = String(p);
+              return { member, entry: entryForUnitId(member) };
+            });
 
-        // Family membership scope: a composition's pages[] is the resolved member
-        // list (family-membership.ts check). A data file whose slug is not a member
-        // is stale — e.g., the page moved to another family — and cannot stand in
-        // as family coverage. Compositions without pages[] keep validating every
-        // file in the family directory.
-        const memberSlugs = Array.isArray(composition.pages)
-          ? new Set(composition.pages.map((p) => String(p)))
-          : null;
-
-        const foundJsonFiles = resolvedFamilyDir
-          ? walkFiles(resolvedFamilyDir, '.json').filter(f => !path.basename(f).startsWith('_'))
-          : [];
-        const foundTsFiles = resolvedFamilyDir
-          ? walkFiles(resolvedFamilyDir, '.ts').filter(f => !path.basename(f).startsWith('_'))
-          : [];
-        if (memberSlugs !== null) {
-          for (const member of [...memberSlugs].sort()) {
-            const hasFile = foundJsonFiles.some((f) => path.basename(f, '.json') === member)
-              || foundTsFiles.some((f) => path.basename(f, '.ts') === member);
-            if (!hasFile) {
-              const msg = `template/${templateType}: Member "${member}" in composition pages[] has no data file under src/data/${templateType.toLowerCase()}(s)`;
-              if (strict) violations.push(msg);
-              else warnings.push(msg);
-            }
+        const jsonFiles = [];
+        const tsFiles = [];
+        for (const { member, entry } of memberEntries) {
+          if (!entry) {
+            const msg = `template/${templateType}: Member "${member}" in composition pages[] has no page-map entry`;
+            if (strict) violations.push(msg);
+            else warnings.push(msg);
+            continue;
           }
+          const memberFile = typeof entry.data_file === 'string'
+            ? path.join(projectPath, entry.data_file)
+            : null;
+          if (memberFile === null || !fs.existsSync(memberFile)) {
+            const msg = `template/${templateType}: Member "${member}" in composition pages[] has no data file at ${memberFile === null ? 'no data_file' : memberFile}`;
+            if (strict) violations.push(msg);
+            else warnings.push(msg);
+            continue;
+          }
+          if (memberFile.endsWith('.json')) jsonFiles.push(memberFile);
+          else if (memberFile.endsWith('.ts')) tsFiles.push(memberFile);
         }
 
-        if (resolvedFamilyDir) {
-          const jsonFiles = [];
-          for (const f of foundJsonFiles) {
-            if (memberSlugs === null || memberSlugs.has(path.basename(f, '.json'))) {
-              jsonFiles.push(f);
-              continue;
-            }
-            const msg = `template/${templateType}: Data file ${path.basename(f)} not in composition pages[] — stale member data file`;
-            if (strict) violations.push(msg);
-            else warnings.push(msg);
-          }
-          const tsFiles = [];
-          for (const f of foundTsFiles) {
-            if (memberSlugs === null || memberSlugs.has(path.basename(f, '.ts'))) {
-              tsFiles.push(f);
-              continue;
-            }
-            const msg = `template/${templateType}: TS module ${path.basename(f)} not in composition pages[] — stale member data file`;
-            if (strict) violations.push(msg);
-            else warnings.push(msg);
-          }
+        if (memberEntries.length > 0) {
 
           // Check JSON data files (full contract verification)
           for (const df of jsonFiles) {
