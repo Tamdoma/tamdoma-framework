@@ -1404,6 +1404,21 @@ describe("package-era gates", () => {
 	};
 
 	/**
+	 * Make the ledger writable through updateNetworkLedger for a renderSites
+	 * call (success or recorded pre-pass failure both append a phase-log
+	 * entry): resetGateArtifacts deletes the schema-required
+	 * operator_intents key and restrictAffected leaves an update_cycles
+	 * value the 0.3.0 schema variant forbids; the wipe's intent is an empty
+	 * intents array and no open cycle, so restore both.
+	 */
+	const restoreLedgerForRender = (): void => {
+		const ledger = readJson<Record<string, unknown>>(ledgerPath());
+		ledger.operator_intents = [];
+		delete ledger.update_cycles;
+		writeJson(ledgerPath(), ledger);
+	};
+
+	/**
 	 * A page exposing every placement kind: hero (always true), at least one
 	 * data-section and at least one content block, picked from the live sitemap.
 	 */
@@ -1672,7 +1687,10 @@ describe("package-era gates", () => {
 		);
 		try {
 			// Two package-less sites share letter Z; fabricate live held sites
-			// occupying all 24 Z marks so no Z candidate remains.
+			// occupying all 24 Z marks so no Z candidate remains. Each holder
+			// carries a pooled-pin build record: recordless sites resolve to
+			// RENDERER_VERSION and the held scan would skip them as package-era,
+			// leaving every Z mark free.
 			const config = readJson<{
 				sites: Array<Record<string, unknown>>;
 			}>(configPath);
@@ -1689,6 +1707,7 @@ describe("package-era gates", () => {
 					mark_id: mark,
 					letter: "Z",
 				});
+				buildRecordFor(fakeId, FROZEN_PIN);
 			}
 			writeJson(configPath, config);
 			for (const id of ["site-1", "site-2"]) {
@@ -1708,6 +1727,19 @@ describe("package-era gates", () => {
 				expect(existsSync(faviconRecordPath(siteRoot(id)))).toBe(false);
 				expect(existsSync(join(imagesDir(id), "favicon.png"))).toBe(false);
 			}
+			// The same exhausted catalog also feeds the build's favicon plan,
+			// which runs before the site-package pre-pass: network-build on a
+			// package-less package-era site passes favicon planning (no
+			// FAVICON_MARKS_EXHAUSTED) and reaches the contract halt.
+			activateRunRoot(ctx);
+			restoreLedgerForRender();
+			const buildHalt = await renderHaltOf(
+				renderSites(NETWORK_ID, ["site-1"], {
+					frozen_time_iso: FROZEN,
+				}),
+			);
+			expect(buildHalt.code).toBe("SITE_PACKAGE_MISSING");
+			expect(buildHalt.message).toContain("site-1");
 		} finally {
 			writeFileSync(configPath, configBefore);
 			for (const id of ["site-1", "site-2"]) {
@@ -1737,14 +1769,7 @@ describe("package-era gates", () => {
 		try {
 			activateRunRoot(ctx);
 			resetGateArtifacts(ALL4);
-			// resetGateArtifacts deletes the schema-required operator_intents key;
-			// updateNetworkLedger post-validates, so restore it as the empty array
-			// the wipe intends before the audited render writes the ledger.
-			{
-				const ledger = readJson<Record<string, unknown>>(ledgerPath());
-				ledger.operator_intents = [];
-				writeJson(ledgerPath(), ledger);
-			}
+			restoreLedgerForRender();
 			// Package site resolving the package line, carrying a legacy
 			// homepage-design folder its renderer never reads. Archive the
 			// unrendered peers so the network comparison's held set is site-1.
