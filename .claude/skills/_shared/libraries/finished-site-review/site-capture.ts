@@ -131,10 +131,10 @@ export function readBuildOriginRoutes(distRoot: string): string[] {
   const routes: string[] = [];
   const seen = new Set<string>();
   for (const entry of origin.routes) {
-    if (typeof entry !== "string" || entry === "") {
+    if (typeof entry !== "string") {
       throw new SiteCaptureHalt(
         "BUILD_ORIGIN_ROUTES_MISSING",
-        `path=${recordPath}: route entries must be non-empty strings`,
+        `path=${recordPath}: route entries must be strings`,
       );
     }
     let route = entry.startsWith("/") ? entry : `/${entry}`;
