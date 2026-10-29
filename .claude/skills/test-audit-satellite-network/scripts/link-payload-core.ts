@@ -178,25 +178,26 @@ export function evaluateSiteReachability(input: {
   const queue = ['/'];
   while (queue.length > 0) {
     const route = queue.shift() as string;
-    const html = htmlByRoute.get(route);
+    const html = htmlByRoute.get(normalizedRoutePath(route));
     if (html === undefined) continue;
     for (const anchor of parse(html).querySelectorAll('a[href]')) {
       const href = anchor.attributes.href;
       if (!URL.canParse(href, input.baseUrl + route)) continue;
       const target = new URL(href, input.baseUrl + route);
       if ((target.protocol !== 'http:' && target.protocol !== 'https:') || target.origin !== siteOrigin) continue;
-      const targetRoute = normalizedRoutePath(target.pathname);
+      const targetRoute = target.pathname;
       if (!reached.has(targetRoute)) {
         reached.add(targetRoute);
         queue.push(targetRoute);
       }
     }
   }
+  const reachedRoutes: Set<string> = new Set([...reached].map(normalizedRoutePath));
   const unreached = (input.sitemap.pages || []).flatMap((page) => {
     if (page.url_path === undefined || page.noindex === true) return [];
     if (page.page_kind === 'not_found' || page.kind === 'not_found' || page.pageKind === 'not_found') return [];
     const route = normalizedRoutePath(page.url_path);
-    return route === '/' || route === '/404' || reached.has(route) ? [] : [page.url_path];
+    return route === '/' || route === '/404' || reachedRoutes.has(route) ? [] : [page.url_path];
   });
   return { unreached };
 }
