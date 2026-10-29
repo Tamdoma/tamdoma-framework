@@ -185,7 +185,7 @@ describe('check-site-design render coverage', () => {
 		try {
 			writeFileSync(
 				join(chromeSite, '05-design-system', 'site-design', 'chrome.html'),
-				'<html lang="en"><body><header>{{{logo}}}{{{nav}}}{{{nav_links}}}</header>{{{body}}}{{site.name}}{{page.title}}</body></html>\n',
+				'<html lang="en"><body class="bg-surface-base text-role-body"><header>{{{logo}}}{{{nav}}}{{{nav_links}}}</header>{{{body}}}{{site.name}}{{page.title}}</body></html>\n',
 			);
 			const result = runCheck(chromeSite);
 			expect(result.status).toBe(0);
