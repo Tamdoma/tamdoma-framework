@@ -90,4 +90,62 @@ describe('cross-site copy rule agreement', () => {
     expect(repair).toContain('cross_site_copy_review');
     expect(repair).toContain('cross-site-copy-rule.md');
   });
+
+  // archetype-copy-rules criterion 4: the deterministic heading floor's new
+  // code is named where the floor's output is described and where repairs
+  // resolve items, including the ranked-list ending a top-N heading keeps.
+  test('the floor description and the paragraphs repair resolve cross_site_heading_repeat', () => {
+    const phase = readFileSync(VERIFY_PHASE, 'utf8');
+    expect(phase).toContain('cross_site_sentence_repeat');
+    expect(phase).toContain('cross_site_heading_repeat');
+    const repair = readFileSync(REPAIR_PARAGRAPHS, 'utf8');
+    expect(repair).toContain('cross_site_heading_repeat');
+    expect(repair).toContain('ranked list');
+  });
+});
+
+// archetype-copy-rules criterion 5: the three review page-kind subroutines
+// and the writer context a top-N unit carries stop offering the page-level
+// Source: line in either shape; the inline profile-link and plain-host forms
+// are the only citation forms named.
+describe('review page-kind citation agreement', () => {
+  const PAGE_KINDS = ['page-kind-provider_review.md', 'page-kind-comparison.md', 'page-kind-topn_list.md'];
+  // The page-level line in both shapes the writer could copy: a linked
+  // profile name or a bare host followed by a comma and an ISO date.
+  const PAGE_LEVEL_LINE = /Source:\s*(\[[^\]]+\]\([^)]*\)|[^,\s][^,]*)\s*,\s*\d{4}-\d{2}-\d{2}/;
+
+  test('no review page kind offers the page-level Source: line', () => {
+    for (const name of PAGE_KINDS) {
+      const text = readFileSync(resolve(SKILL, 'subroutines/targeted', name), 'utf8');
+      expect(PAGE_LEVEL_LINE.test(text), name + ' still offers a page-level Source: line').toBe(false);
+      expect(text, name + ' drops the inline profile-link form').toContain('link the supporting words in that sentence to the profile URL');
+      expect(text, name + ' drops the plain-host form').toContain('name that host in plain text');
+    }
+    // The rank-item link ban stays: only the planned client URL inside item 1
+    // of the planned page, nothing else in any rank item.
+    const topn = readFileSync(resolve(SKILL, 'subroutines/targeted/page-kind-topn_list.md'), 'utf8');
+    expect(topn).toContain('item 1 links only to the planned client URL');
+    expect(topn).toContain('never contain a link');
+  });
+
+  test('the top-N writer context carries no page-level Source: line or profile source lines rule', () => {
+    const specRoot = mkdtempSync(join(tmpdir(), 'topn-context-'));
+    const previousSpecRoot = process.env[TEST_SPEC_ROOT_ENV];
+    process.env[TEST_SPEC_ROOT_ENV] = specRoot;
+    try {
+      writeFileSync(join(specRoot, 'handoff.json'), JSON.stringify({
+        skill: 'write-satellite-batch',
+        work: { items: [{ unit_id: 'site-1/best-tucson-hvac', unit_type: 'topn_list', spec_path: 'fixture-brief.json' }] }
+      }));
+      const result = buildContext({ skillName: 'write-satellite-batch', handoffPath: '/.spec/handoff.json' });
+      if (result.status === 'fail') throw new Error(result.reason);
+      expect(result.text).toContain('## Subroutine: targeted/page-kind-topn_list');
+      expect(PAGE_LEVEL_LINE.test(result.text), 'top-N writer context still offers a page-level Source: line').toBe(false);
+      expect(result.text, 'top-N writer context still names profile source lines').not.toContain('profile source lines');
+    } finally {
+      if (previousSpecRoot === undefined) delete process.env[TEST_SPEC_ROOT_ENV];
+      else process.env[TEST_SPEC_ROOT_ENV] = previousSpecRoot;
+      rmSync(specRoot, { recursive: true, force: true });
+    }
+  });
 });

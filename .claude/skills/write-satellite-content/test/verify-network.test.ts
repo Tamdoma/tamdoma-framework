@@ -2355,6 +2355,149 @@ describe('verify-network', () => {
     }
   });
 
+  // archetype-copy-rules criteria 1-3: identical normalized heading text is a
+  // deterministic cross_site_heading_repeat finding routed to paragraphs —
+  // one item per carrying affected page, peers contributing occurrences and
+  // never receiving items, section-root display titles of the carrying site
+  // and punctuation-only headings dropped before grouping.
+  describe('cross-site heading floor', () => {
+    // One writer per page and site: every page gets the fixture spine
+    // (brief, evidence, manifest row, footer link plan).
+    function headingSite(repo: RepoFixture, siteId: string, bodies: Record<string, string>): void {
+      writeLinkPlan(repo, siteId, 'footer', Object.keys(bodies).map((slug) => ({ slug })));
+      for (const [slug, body] of Object.entries(bodies)) {
+        writePage(repo, siteId, slug, 'article', body);
+        writeBrief(repo, siteId, slug, 'article');
+        writeEvidence(repo, siteId, slug);
+      }
+      writeWeaveManifest(repo, siteId, Object.keys(bodies).map((slug) => ({ slug, kind: 'article' })));
+    }
+
+    test('criteria 1/2: identical normalized headings flag each carrying page; peers and exemptions hold', async () => {
+      const repo = makeRepo();
+      writeConfig(repo, ['site-1', 'site-2']);
+      writeLedger(repo, ['site-1', 'site-2', 'peer-9'], null);
+      writeProviders(repo);
+      writePersona(repo, 'site-1');
+      writePersona(repo, 'site-2');
+      headingSite(repo, 'site-1', {
+        'page-01': 'site-1 own notes.\n\n## Why this site exists.\n\nsite-1 page-01 middle.\n\n## Why this site exists.\n\nsite-1 page-01 close.\n\n## ---\n',
+        'page-02': 'site-1 page-02 notes.\n\n## Why this site exists\n'
+      });
+      headingSite(repo, 'site-2', {
+        // '## House style' repeats across site-2's own pages only: a norm
+        // carried by one site never repeats, whatever its page count.
+        'page-01': 'site-2 own notes.\n\n## why this site exists!\n\nsite-2 page-01 close.\n\n## House style\n',
+        'page-02': 'site-2 page-02 notes.\n\n## Quiet field notes\n\nsite-2 page-02 middle.\n\n## House style\n'
+      });
+      // Peer carries the shared heading on its own page: occurrences count,
+      // items never do, and nothing lands under the peer dir.
+      writePage(repo, 'peer-9', 'page-01', 'article', 'peer-9 notes.\n\n## why this site exists\n');
+      writeWeaveManifest(repo, 'peer-9', [{ slug: 'page-01', kind: 'article' }]);
+      const peerBefore = fs.readFileSync(path.join(contentDir(repo, 'peer-9'), 'weave-manifest.json'), 'utf8');
+      const handoff = writeGateHandoff(repo);
+
+      const r = await runVerify(repo, handoff);
+      expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+      const repairs = readRepairs(repo).repairs;
+      const units = repairs.map((e) => e.unit_id).sort();
+      expect(units).toEqual(['site-1/page-01', 'site-1/page-02', 'site-2/page-01']);
+      for (const entry of repairs) {
+        expect(entry.kind, entry.unit_id + ' routed kind').toBe('paragraphs');
+        expect(fs.existsSync(repairSpecAbs(repo, entry)), entry.unit_id + ' repair brief written').toBe(true);
+      }
+      const headingItems = (entry: Record<string, unknown>): string[] =>
+        (entry.items as string[]).filter((item) => item.startsWith('cross_site_heading_repeat:'));
+      for (const unitId of ['site-1/page-01', 'site-1/page-02', 'site-2/page-01']) {
+        const entry = repairs.find((e) => e.unit_id === unitId)!;
+        const items = headingItems(entry);
+        // One item per carrying page even when the page prints the heading twice.
+        expect(items.length, unitId + ' heading items ' + JSON.stringify(items)).toBe(1);
+        expect(items[0]).toContain('Why this site exists');
+      }
+      const one = repairs.find((e) => e.unit_id === 'site-1/page-01')!;
+      const two = repairs.find((e) => e.unit_id === 'site-2/page-01')!;
+      expect(headingItems(one)[0]).toContain('site-2');
+      expect(headingItems(one)[0]).toContain('peer-9');
+      expect(headingItems(two)[0]).toContain('site-1');
+      // The punctuation-only heading on site-1/page-01 groups to the empty
+      // norm and never reaches an item; the peer dir stays untouched.
+      expect(headingItems(one).join(' ')).not.toContain('---');
+      expect(fs.existsSync(path.join(contentDir(repo, 'peer-9'), 'briefs'))).toBe(false);
+      expect(fs.readFileSync(path.join(contentDir(repo, 'peer-9'), 'weave-manifest.json'), 'utf8')).toBe(peerBefore);
+    });
+
+    test('criterion 2: a heading equal to a section-root display title of its own site is never a carrier', async () => {
+      const repo = makeRepo();
+      writeConfig(repo, ['site-1', 'site-2']);
+      writeLedger(repo, ['site-1', 'site-2'], null);
+      writeProviders(repo);
+      writePersona(repo, 'site-1');
+      writePersona(repo, 'site-2');
+      // site-2's /topics root displays as Field Notes, so 'Topics' is a plain
+      // heading there while it exempts on site-1. With site-1's copy dropped
+      // the norm has one carrier, so it never repeats; the shared 'Shared
+      // frame' heading on the same pages is the positive control that flags.
+      writeSitemap(repo, 'site-2', 'info_or_blog', [
+        { url_path: '/topics', slug: 'topics', page_kind: 'topic_hub', display_title: 'Field Notes' },
+        { url_path: '/about', slug: 'about', page_kind: 'about', display_title: 'About' }
+      ]);
+      writeChrome(repo, 'site-2', { nav_labels: { '/topics': 'Field Notes', '/about': 'About' } });
+      headingSite(repo, 'site-1', {
+        'page-01': 'site-1 own notes.\n\n## Topics\n\nsite-1 page-01 middle.\n\n## Shared frame\n\nsite-1 page-01 close.\n'
+      });
+      headingSite(repo, 'site-2', {
+        'page-01': 'site-2 own notes.\n\n## Topics!\n\nsite-2 page-01 middle.\n\n## Shared frame\n\nsite-2 page-01 close.\n'
+      });
+      const handoff = writeGateHandoff(repo);
+
+      const r = await runVerify(repo, handoff);
+      expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+      const repairs = readRepairs(repo).repairs;
+      const units = repairs.map((e) => e.unit_id).sort();
+      expect(units).toEqual(['site-1/page-01', 'site-2/page-01']);
+      for (const entry of repairs) {
+        const items = (entry.items as string[]).filter((item) => item.startsWith('cross_site_heading_repeat:'));
+        expect(items.length, entry.unit_id + ' heading items ' + JSON.stringify(items)).toBe(1);
+        expect(items[0]).toContain('Shared frame');
+        expect(items.join(' '), entry.unit_id + ' exempt heading never named').not.toContain('Topics');
+      }
+    });
+
+    test('criterion 3: a heading repair clears through the normal verdict-refresh protocol', async () => {
+      const repo = makeRepo();
+      writeConfig(repo, ['site-1', 'site-2']);
+      writeLedger(repo, ['site-1', 'site-2'], null);
+      writeProviders(repo);
+      writePersona(repo, 'site-1');
+      writePersona(repo, 'site-2');
+      headingSite(repo, 'site-1', {
+        'page-01': 'site-1 own notes.\n\n## Why this site exists\n\nsite-1 page-01 close.\n'
+      });
+      headingSite(repo, 'site-2', {
+        'page-01': 'site-2 own notes.\n\n## why this site exists\n\nsite-2 page-01 close.\n'
+      });
+      const handoff = writeGateHandoff(repo);
+
+      const first = await runVerify(repo, handoff);
+      expect(first.code, 'exit ' + first.code + ': ' + first.stderr + first.stdout).toBe(0);
+      expect(readRepairs(repo).repairs.length).toBe(2);
+      // The verify session judges and binds a pass verdict to this evidence;
+      // the heading repair then rewrites site-1's heading to unique text.
+      writeVerdict(repo, 'pass', []);
+      writePage(repo, 'site-1', 'page-01', 'article', 'site-1 own notes.\n\n## What this journal covers\n\nsite-1 page-01 close.\n');
+      writeEvidence(repo, 'site-1', 'page-01');
+      writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article' }]);
+      const stale = await runVerifyOnce(repo, handoff);
+      expect(stale.code, 'stale exit ' + stale.code + ': ' + stale.stderr + stale.stdout).toBe(1);
+      expect(stale.stderr).toContain('COPY_VERDICT_STALE');
+      writeVerdict(repo, 'pass', []);
+      const clear = await runVerifyOnce(repo, handoff);
+      expect(clear.code, 'clear exit ' + clear.code + ': ' + clear.stderr + clear.stdout).toBe(0);
+      expect(readRepairs(repo).repairs).toEqual([]);
+    });
+  });
+
   test('D10.3 authored-link negatives: extra body link, client citation, link-less home, second rank item', async () => {
     const repo = makeRepo();
     const sites = ['site-4', 'site-5', 'site-2', 'site-1'];
