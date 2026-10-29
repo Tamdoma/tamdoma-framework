@@ -256,6 +256,12 @@ export function openDeclaredOutputWindow(
   now: number = Date.now(),
   dispatch?: DispatchIdentity
 ): void {
+  const candidate: SkillDispatch | null = dispatch ? resolveDispatchByWindowKey(normalizedHandoffPath) : null;
+  const endedDispatch: SkillDispatch | null = candidate !== null
+    && candidate.completed_at === undefined
+    && blueprintDispatchMode(candidate)
+    && sessionTranscriptEnded(candidate.caller_transcript_path)
+    ? candidate : null;
   mutateHookStateStrict((state) => {
     state.active_declared_output_windows = state.active_declared_output_windows || {};
     state.active_declared_output_windows[normalizedHandoffPath] = {
@@ -270,7 +276,12 @@ export function openDeclaredOutputWindow(
         // A dead session's unfinished record is reclaimable: the caller
         // transcript ends on the session-exit marker (cost-state), so the
         // Skill call can never return a completion for that claim.
-        if (sessionTranscriptEnded(existing.caller_transcript_path)) {
+        if (endedDispatch !== null
+          && existing.session_id === endedDispatch.session_id
+          && existing.opened_at === endedDispatch.opened_at
+          && existing.handoff_path === endedDispatch.handoff_path
+          && existing.tool_use_id === endedDispatch.tool_use_id
+          && existing.caller_transcript_path === endedDispatch.caller_transcript_path) {
           preserveAttemptRecord(state, normalizedHandoffPath, existing);
           delete state.skill_dispatches![normalizedHandoffPath];
         } else {
