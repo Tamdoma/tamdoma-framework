@@ -303,6 +303,9 @@ test('contact-form-profiles criterion 5: a network at the catalog ceiling draws 
 test('contact-form-profiles criterion 5: a network one site over the catalog refuses the draw and halts the plan', async () => {
 	await stageFitted();
 	cloneSites(CONTACT_FIELD_PROFILES.length + 1);
+	// The cloned config is the planned network, so the staged ledger must
+	// bind its hash: the config-drift guard runs before the capacity check.
+	await updateNetworkLedger(ledgerPath, (ledger) => ({ ...ledger, config_hash: configHash() }));
 	const result = await preview(null);
 	expect(
 		result.run_failures.some((failure) => failure.code === 'CONTACT_PAIRS_EXHAUSTED'),
