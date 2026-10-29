@@ -154,9 +154,7 @@ function main(): void {
       if (record.admission_position === undefined) {
         record.admission_position = admissionPositionFor(tail, transcript, record.tool_use_id!);
       }
-      if (record.scan_position === undefined) {
-        record.scan_position = record.admission_position;
-      }
+      record.scan_position = positionFor(tail, transcript, tail.nextByte);
       collected.records.set(key, { record: structuredClone(record), position: positionFor(tail, transcript, 0) });
       written += 1;
     }
