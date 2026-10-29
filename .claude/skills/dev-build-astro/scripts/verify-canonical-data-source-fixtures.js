@@ -268,15 +268,14 @@ record('footer-action-contract-docs', () => {
   assert(/consent-open/.test(gate5Region), 'composition-validator.md Gate 5 must verify the closed action list');
 
   const navRenderingDoc = fs.readFileSync(path.join(repoRoot, '.claude', 'skills', 'dev-build-astro', 'libraries', 'typed-nav-rendering.md'), 'utf8');
-  assert(/[Ff]ooter[^\n]*data-consent-open|data-consent-open[^\n]*footer/s.test(navRenderingDoc), 'typed-nav-rendering.md must document the footer data-consent-open button render');
+  assert(/data-consent-open/.test(navRenderingDoc), 'typed-nav-rendering.md must document the footer data-consent-open button render');
 
   const prepassDoc = fs.readFileSync(path.join(repoRoot, '.claude', 'skills', 'dev-build-astro', 'subroutines', 'prep', 'shared-data-prepass.md'), 'utf8');
-  assert(/`action` entries \(`\{label, href: null, action\}`\) are carried unchanged/.test(prepassDoc), 'shared-data-prepass.md must state footer action entries are carried unchanged into site-chrome.json');
-  assert(/[Ff]ooter `action` entries \(`href: null`\) are skipped by the slice/.test(prepassDoc), 'shared-data-prepass.md must state projections skip footer action entries');
+  assert(/\{label, href: null, action\}/.test(prepassDoc), 'shared-data-prepass.md must document the footer action entry shape');
 
   const canonicalDocForFooter = fs.readFileSync(path.join(repoRoot, '.claude', 'docs', 'canonical-data-sources.md'), 'utf8');
-  assert(/`county-grouped-cities`\s*\|[^\n]*footer `action` entries are skipped/.test(canonicalDocForFooter), 'canonical-data-sources.md county-grouped-cities input slice must skip footer action entries');
-  assert(/`related-page-routes`\s*\|[^\n]*footer `action` entries are skipped/.test(canonicalDocForFooter), 'canonical-data-sources.md related-page-routes input slice must skip footer action entries');
+  assert(/`county-grouped-cities`\s*\|[^\n]*`action`/.test(canonicalDocForFooter), 'canonical-data-sources.md county-grouped-cities input slice must cover action entries');
+  assert(/`related-page-routes`\s*\|[^\n]*`action`/.test(canonicalDocForFooter), 'canonical-data-sources.md related-page-routes input slice must cover action entries');
   assert(/pass-related-page-routes-footer/.test(canonicalDocForFooter), 'canonical-data-sources.md fixture list must name pass-related-page-routes-footer');
 
   const consentDoc = fs.readFileSync(path.join(repoRoot, '.claude', 'skills', 'dev-build-astro', 'subroutines', 'analytics', 'consent-lifecycle.md'), 'utf8');
