@@ -585,6 +585,7 @@ export function attemptEvidenceClear(
   const carriesBreak: boolean = attributed.some((problem) => {
     if (problem.kind !== 'hard-break') return false;
     const fact: HardBreakFact | undefined = state.hard_breaks?.[problem.evidence_revision];
+    if (fact?.boundary === 'contract-input') return false;
     return fact === undefined || attempt.opened_at === undefined || fact.recorded_at >= attempt.opened_at;
   });
   if (carriesBreak) return false;
@@ -730,6 +731,7 @@ export function problemBlocking(
   if (problem.retired_at !== undefined) return false;
   if (problem.kind === 'hard-break') {
     const fact = state.hard_breaks?.[problem.evidence_revision];
+    if (fact?.boundary === 'contract-input') return false;
     if (fact !== undefined && hardBreakReplaced(state, fact, fresh)) return false;
   }
   const disposition = residueDisposition(state, problem.problem_id, fresh);
