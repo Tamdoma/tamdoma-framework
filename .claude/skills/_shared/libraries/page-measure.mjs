@@ -410,43 +410,88 @@ const EXPR_FIRST_VISIBLE_H2_ID = `JSON.stringify((() => {
 })())`;
 
 // Rows and horizontal overflow of the rendered desktop nav row: distinct
-// offsetTop values over rendered items (menu mode renders none -> rows 0).
-// The pooled row set spans both chrome bars (package-chrome-measure D1):
-// .site-header/.site-topbar nav ul first then the site's menu ul; on
-// renderer-owned chrome, the site menu's ul only. No root means
-// unidentified chrome -> null fields. Overflow compares link content rects
-// against the header container rect: the flex row keeps overflow:visible,
-// where scrollWidth never exceeds clientWidth, the row itself grows freely
-// with its content, and inline link rects span the full text even when a
-// flex item shrinks.
+// Desktop nav form (package-desktop-nav P-D5): hooked lists are
+// nav.site-nav ul and details.site-menu ul at document scope plus every ul
+// under the identified chrome root, deduped by element so a nav.site-nav
+// inside the menu counts once. A visible list is a non-empty rect under
+// checkVisibilityCSS; a visible details.site-menu > summary is the toggle.
+// form derives from the two visibilities (list -> inline, toggle ->
+// collapsed, both -> both, neither -> none); links/rows/wrapped/
+// broken_labels/overflow_px measure only the visible lists. rows groups
+// link rects by top within 4px; wrapped needs a row holding >=2 links so a
+// single-column rail never wraps. broken_labels counts links whose
+// mid-word Range rects either span >1 top (a word split across lines) or
+// straddle the right viewport edge (a word clipped mid-word). overflow_px
+// is the rightmost link extent past min(navBound.right, viewport), navBound
+// resolved ul.closest('nav.site-nav') ?? ul.closest('.container') ?? (pooled
+// ? ul : (headerRoot ?? ul)).
 const EXPR_HEADER_FIT = `JSON.stringify((() => {
   const headerRoot = ${JS_CHROME_ROOT};
-  if (headerRoot === null) return { rows: null, overflow_px: null };
-  const rendered = (li) => li.checkVisibility({ checkVisibilityCSS: true });
-  const renderedUl = (scope) => [...scope.querySelectorAll('ul')].find((u) => [...u.querySelectorAll('li')].some(rendered));
-  const pooled = headerRoot.matches('.site-topbar, .site-header');
-  let ul = null;
-  if (pooled) {
-    ul = [...document.querySelectorAll('.site-header nav ul, .site-topbar nav ul')].find((u) => [...u.querySelectorAll('li')].some(rendered)) ?? null;
+  const pooled = headerRoot !== null && headerRoot.matches('.site-topbar, .site-header');
+  const visible = (el) => el.checkVisibility({ checkVisibilityCSS: true });
+  const uls = [...document.querySelectorAll('nav.site-nav ul, details.site-menu ul')];
+  if (headerRoot !== null) {
+    for (const u of headerRoot.querySelectorAll('ul')) if (!uls.includes(u)) uls.push(u);
   }
-  if (ul === null) {
-    const menu = headerRoot.querySelector('details.site-menu');
-    ul = menu !== null ? renderedUl(menu) : null;
-  }
-  if (ul === null || ul === undefined) return { rows: 0, overflow_px: 0 };
-  const items = [...ul.querySelectorAll('li')].filter(rendered);
-  const tops = new Set(items.map((li) => li.offsetTop));
-  const bound = ul.closest('.container') || (pooled ? ul : headerRoot);
-  const br = bound.getBoundingClientRect();
+  const visibleUls = uls.filter((u) => {
+    const r = u.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && visible(u);
+  });
+  const summary = document.querySelector('details.site-menu > summary');
+  const toggleVisible = summary !== null && visible(summary);
+  const links = [];
   let overflow = 0;
-  for (const li of items) {
-    for (const a of li.querySelectorAll('a[href]')) {
+  const rowReps = [];
+  const rowFor = (top) => {
+    for (let i = 0; i < rowReps.length; i += 1) {
+      if (Math.abs(top - rowReps[i]) <= 4) return i;
+    }
+    rowReps.push(top);
+    return rowReps.length - 1;
+  };
+  const rowCounts = [];
+  for (const u of visibleUls) {
+    const bound = u.closest('nav.site-nav') ?? u.closest('.container') ?? (pooled ? u : (headerRoot ?? u));
+    const boundRight = Math.min(bound.getBoundingClientRect().right, window.innerWidth);
+    for (const a of u.querySelectorAll('a')) {
+      if (!visible(a) || links.includes(a)) continue;
+      links.push(a);
       const r = a.getBoundingClientRect();
-      if (r.width === 0) continue;
-      overflow = Math.max(overflow, br.left - r.left, r.right - br.right);
+      const i = rowFor(r.top);
+      rowCounts[i] = (rowCounts[i] ?? 0) + 1;
+      if (r.right > boundRight) overflow = Math.max(overflow, r.right - boundRight);
     }
   }
-  return { rows: tops.size, overflow_px: Math.round(Math.max(0, overflow)) };
+  const rows = rowReps.length;
+  const wrapped = rows > 1 && rowCounts.some((c) => c >= 2);
+  const range = document.createRange();
+  let broken = 0;
+  for (const a of links) {
+    const texts = [...a.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE);
+    let bad = false;
+    for (const node of texts) {
+      const parts = node.textContent.split(/(\\s+)/);
+      let offset = 0;
+      for (const part of parts) {
+        if (part.trim() === '') {
+          offset += part.length;
+          continue;
+        }
+        range.setStart(node, offset);
+        range.setEnd(node, offset + part.length);
+        const wordTops = [];
+        for (const rect of range.getClientRects()) {
+          if (rect.left < window.innerWidth && rect.right > window.innerWidth) bad = true;
+          if (wordTops.some((t) => Math.abs(t - rect.top) > 4)) bad = true;
+          else wordTops.push(rect.top);
+        }
+        offset += part.length;
+      }
+    }
+    if (bad) broken += 1;
+  }
+  const form = visibleUls.length > 0 ? (toggleVisible ? 'both' : 'inline') : (toggleVisible ? 'collapsed' : 'none');
+  return { form, wrapped, broken_labels: broken, overflow_px: Math.round(Math.max(0, overflow)), links: links.length, rows };
 })())`;
 
 const EXPR_STRUCTURE = `JSON.stringify((() => {
