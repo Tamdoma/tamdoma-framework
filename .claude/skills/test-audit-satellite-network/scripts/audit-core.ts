@@ -34,7 +34,7 @@ import {
 } from './contrast-core';
 import { advisoryPairs, type TagShinglePage, tagShinglesFromHtml } from './network-near-similarity';
 import { checkChromeRepeat } from './chrome-repeat';
-import { evaluateClientLinkPlan, type LinkPlan } from './link-payload-core';
+import { evaluateClientLinkPlan, evaluateSiteReachability, type LinkPlan } from './link-payload-core';
 export type { LinkPlan };
 import { treeHash } from '../../_shared/libraries/tree-hash';
 import { drawFaviconPng, markId } from '../../../shared/favicon-marks/draw';
@@ -395,6 +395,7 @@ export async function runNamedCheck(checkId: string, handoff: AuditHandoff): Pro
   const siteId = resolveSiteId(handoff, siteRoot, config);
   auditContract(handoff);
   if (checkId === 'check-link-payload') return checkLinkPayload(siteRoot, siteId);
+  if (checkId === 'check-reachability') return await checkReachability(siteRoot, siteId);
   if (checkId === 'check-dilutor-liveness') return await checkDilutorLiveness(siteRoot, config);
   if (checkId === 'check-generator-metadata') checkGeneratorMetadata(siteRoot);
   if (checkId === 'check-image-slots-and-exif') checkImageSlotsAndExif(siteRoot, handoff);
@@ -1042,6 +1043,27 @@ function checkLinkPayload(siteRoot: string, siteId: string): CheckResult {
     evidence_paths: []
   };
   if (violations.length > 0) throw new CheckResultHalt('CLIENT_LINK_PAYLOAD_MISSING', checkResult);
+  return checkResult;
+}
+
+// rendered-reachability: same reads as checkLinkPayload plus the build
+// record's site_url; the pure rule in link-payload-core.ts owns the BFS.
+async function checkReachability(siteRoot: string, siteId: string): Promise<CheckResult> {
+  const record = await parseBuildRecord(siteRoot);
+  const sitemap = readJson<SitemapDocument>(join(siteRoot, '03-ia', 'sitemap.json'));
+  const dist = siteDist(siteRoot);
+  const htmlByRoute = new Map(htmlFiles(dist).map((filePath) => [distRoute(dist, filePath), readFileSync(filePath, 'utf8')]));
+  const { unreached } = evaluateSiteReachability({ baseUrl: normalizeOrigin(record.site_url), sitemap, htmlByRoute });
+
+  const checkResult: CheckResult = {
+    id: 'check-reachability',
+    name: 'check reachability',
+    status: unreached.length === 0 ? 'pass' : 'fail',
+    severity: 'critical',
+    details: stableJson({ site_id: siteId, routes_checked: htmlByRoute.size, unreached }),
+    evidence_paths: []
+  };
+  if (unreached.length > 0) throw new CheckResultHalt('UNREACHED_PAGE', checkResult);
   return checkResult;
 }
 
@@ -1885,6 +1907,7 @@ function renderReport(readiness: Readiness): string {
 function perSiteCheckIds(): string[] {
   return [
     'check-link-payload',
+    'check-reachability',
     'check-dilutor-liveness',
     'check-cross-site-content-overlap-deferred',
     'check-dom-uniqueness-deferred',

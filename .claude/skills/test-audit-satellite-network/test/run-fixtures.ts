@@ -519,14 +519,20 @@ function siteFixturePages(siteRoot: string, options: SiteOptions): SiteFixturePa
 
 const secondSentence = 'The second sentence runs considerably longer than the first and keeps the prose variance healthy.';
 
-function siteFixtureHtml(siteId: string, options: SiteOptions, bodyText: string = options.bodyText ?? `Distinct fixture paragraph for ${siteId}. ${secondSentence}`, robotsNoindex = false): string {
+// rendered-reachability D5: every generated dist page links every sitemap
+// route so check-reachability only halts when a case strips the links.
+function siteNav(routes: string[]): string {
+  return `<nav aria-label="Site"><ul>${routes.map((route) => `<li><a class="text-role-link" href="${route}">${route}</a></li>`).join('')}</ul></nav>`;
+}
+
+function siteFixtureHtml(siteId: string, options: SiteOptions, bodyText: string = options.bodyText ?? `Distinct fixture paragraph for ${siteId}. ${secondSentence}`, robotsNoindex = false, routes: string[] = []): string {
   const schema = options.invalidSchema ? '{"@context":' : '{"@context":"https://schema.org","@type":"WebPage","name":"Fixture"}';
   const generator = options.generatorMetadata ? '<meta name="generator" content="Astro">' : '';
   const noindex = robotsNoindex ? '<meta name="robots" content="noindex">' : '';
   const darkMedia = options.themeMode === 'both' || options.forceDarkMedia ? '<style>@media (prefers-color-scheme: dark) { body { background:#111; color:#fff; } }</style>' : '';
   const tintStyle = options.legacyTint ? '<style>.bg-surface-tint { background: #F8EEE1; }</style>' : '';
   const tintSection = options.legacyTint ? '<section class="bg-surface-tint"><h2 class="text-role-heading">Hero</h2><p class="text-role-body">Hero copy</p></section>' : '';
-  return `<html><head>${generator}${darkMedia}${tintStyle}${noindex}<link rel="icon" type="image/png" sizes="96x96" href="/favicon.png"><script type="application/ld+json">${schema}</script></head><body class="bg-surface-base"><main>${tintSection}<p class="text-role-body">${bodyText}</p><img src="/logo.jpg"></main><footer class="site-footer"><a class="text-role-link" href="https://client.example/">Client</a></footer></body></html>`;
+  return `<html><head>${generator}${darkMedia}${tintStyle}${noindex}<link rel="icon" type="image/png" sizes="96x96" href="/favicon.png"><script type="application/ld+json">${schema}</script></head><body class="bg-surface-base"><main>${siteNav(routes)}${tintSection}<p class="text-role-body">${bodyText}</p><img src="/logo.jpg"></main><footer class="site-footer"><a class="text-role-link" href="https://client.example/">Client</a></footer></body></html>`;
 }
 
 // rendered-reachability: a dist page whose only site-internal anchors are the
@@ -559,7 +565,8 @@ function rewriteDistPages(siteRoot: string, pages: Array<{ route: string; links:
 
 function writeSiteDist(siteRoot: string, siteId: string, options: SiteOptions): SiteFixturePage[] {
   const pages = siteFixturePages(siteRoot, options);
-  pages.forEach((page) => { writeText(page.output_path, siteFixtureHtml(siteId, options, page.bodyText ?? options.bodyText, options.noindexMeta?.includes(page.slug) === true)); });
+  const routes = pages.map((page) => page.slug === 'index' ? '/' : `/${page.slug}`);
+  pages.forEach((page) => { writeText(page.output_path, siteFixtureHtml(siteId, options, page.bodyText ?? options.bodyText, options.noindexMeta?.includes(page.slug) === true, routes)); });
   writeText(join(siteRoot, '07-build', 'dist', 'robots.txt'), options.invalidSitemap ? 'bad robots' : 'User-agent: *\nAllow: /\n');
   writeText(join(siteRoot, '07-build', 'dist', 'sitemap.xml'), options.invalidSitemap ? '<bad />' : '<urlset><url><loc>/</loc></url></urlset>');
   writeText(join(siteRoot, '07-build', 'dist', 'logo.jpg'), 'fixture image');
@@ -819,10 +826,11 @@ function localQaPlannedPages(pages: LocalQaFixturePage[]): ClientLinkPlanPage[] 
 }
 
 function writeLocalQaPages(siteRoot: string, siteId: string, pages: LocalQaFixturePage[]): void {
+  const nav = siteNav(pages.map((page) => page.slug === 'index' ? '/' : `/${page.slug}`));
   for (const page of pages) {
     const pagePath = page.slug === 'index' ? join(siteRoot, '07-build', 'dist', 'index.html') : join(siteRoot, '07-build', 'dist', page.slug, 'index.html');
     const clientLink = '<a class="text-role-link" href="https://client.example/">Client</a>';
-    writeText(pagePath, `<html><head><script type="application/ld+json">${page.schema}</script></head><body class="bg-surface-base"><main><p class="text-role-body">Local QA answer text for ${siteId}. ${secondSentence}</p><img src="/logo.jpg"></main><footer>${clientLink}</footer></body></html>`);
+    writeText(pagePath, `<html><head><script type="application/ld+json">${page.schema}</script></head><body class="bg-surface-base"><main>${nav}<p class="text-role-body">Local QA answer text for ${siteId}. ${secondSentence}</p><img src="/logo.jpg"></main><footer>${clientLink}</footer></body></html>`);
   }
 }
 
@@ -970,13 +978,14 @@ function makeClientLinkSite(scenario: ClientLinkScenario): string {
   }
   writeLinkPlan(siteRoot, 'site-1', planPages, 'footer');
   const selected = rendered[scenario];
+  const nav = siteNav(['/', '/page-2']);
   writeText(
     join(siteRoot, '07-build', 'dist', 'index.html'),
-    `<html><head><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Home"}</script></head><body class="bg-surface-base"><p class="text-role-body">Home fixture paragraph with several words. Short tail.</p>${selected.home}<img src="/logo.jpg"></body></html>`
+    `<html><head><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Home"}</script></head><body class="bg-surface-base"><main>${nav}<p class="text-role-body">Home fixture paragraph with several words. Short tail.</p></main>${selected.home}<img src="/logo.jpg"></body></html>`
   );
   writeText(
     join(siteRoot, '07-build', 'dist', 'page-2', 'index.html'),
-    `<html><head><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Nested"}</script></head><body class="bg-surface-base"><p class="text-role-body">Nested fixture paragraph with several words. Short tail.</p>${selected.nested}<img src="/logo.jpg"></body></html>`
+    `<html><head><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Nested"}</script></head><body class="bg-surface-base"><main>${nav}<p class="text-role-body">Nested fixture paragraph with several words. Short tail.</p></main>${selected.nested}<img src="/logo.jpg"></body></html>`
   );
   if (scenario === 'route-page-missing') rmSync(join(siteRoot, '07-build', 'dist', 'page-2', 'index.html'));
   return siteRoot;
@@ -1001,13 +1010,14 @@ function makeHomeLinkSite(scenario: HomeLinkScenario): string {
     'link-off-route': { home: '<main><p class="text-role-body">Home fixture paragraph with several words. Short tail.</p></main>', nested: `<main>${anchor}</main>` }
   };
   const selected = rendered[scenario];
+  const nav = siteNav(['/', '/page-2']);
   writeText(
     join(siteRoot, '07-build', 'dist', 'index.html'),
-    `<html><head><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Home"}</script></head><body class="bg-surface-base">${selected.home}<img src="/logo.jpg"></body></html>`
+    `<html><head><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Home"}</script></head><body class="bg-surface-base">${nav}${selected.home}<img src="/logo.jpg"></body></html>`
   );
   writeText(
     join(siteRoot, '07-build', 'dist', 'page-2', 'index.html'),
-    `<html><head><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Nested"}</script></head><body class="bg-surface-base"><main><p class="text-role-body">Nested fixture paragraph with several words. Short tail.</p>${selected.nested}</main><img src="/logo.jpg"></body></html>`
+    `<html><head><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Nested"}</script></head><body class="bg-surface-base"><main>${nav}<p class="text-role-body">Nested fixture paragraph with several words. Short tail.</p>${selected.nested}</main><img src="/logo.jpg"></body></html>`
   );
   return siteRoot;
 }
@@ -1052,13 +1062,14 @@ function makeRankLinkSite(scenario: RankLinkScenario): string {
     'extra-item-link': { home: homeBody, nested: mainFromMarkdown(`${nestedParagraph}\n\n## Ranked list\n\n1. ${clientLink}\n2. Vendor B\n3. Vendor C\n\n1) ${clientLink}\n`) }
   };
   const selected = rendered[scenario];
+  const nav = siteNav(['/', '/page-2']);
   writeText(
     join(siteRoot, '07-build', 'dist', 'index.html'),
-    `<html><head><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Home"}</script></head><body class="bg-surface-base">${selected.home}<img src="/logo.jpg"></body></html>`
+    `<html><head><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Home"}</script></head><body class="bg-surface-base"><main>${nav}</main>${selected.home}<img src="/logo.jpg"></body></html>`
   );
   writeText(
     join(siteRoot, '07-build', 'dist', 'page-2', 'index.html'),
-    `<html><head><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Nested"}</script></head><body class="bg-surface-base">${selected.nested}<img src="/logo.jpg"></body></html>`
+    `<html><head><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Nested"}</script></head><body class="bg-surface-base"><main>${nav}</main>${selected.nested}<img src="/logo.jpg"></body></html>`
   );
   return siteRoot;
 }
@@ -1681,7 +1692,7 @@ async function manifestShingleSelectionCase(): Promise<CaseResult> {
   writeBaseConfig({ cross_site_content_overlap_threshold: 0.3, sentence_length_variance_min: 0, sentence_length_variance_max: 100 });
   const site1 = makeSite('site-1', { bodyText: 'Careful local roofing teams inspect every flashing joint before winter storms arrive across the valley.' });
   const site2 = makeSite('site-2', { bodyText: 'Homeowners receive practical guidance about weatherproof materials, maintenance schedules, warranties, and seasonal leak prevention.' });
-  const identical404 = '<html><head><link rel="icon" type="image/png" sizes="96x96" href="/favicon.png"><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"404"}</script></head><body class="bg-surface-base"><main><p class="text-role-body">Page not found. Return to the homepage.</p><a class="text-role-link" href="https://client.example/">Client</a><img src="/logo.jpg"></main></body></html>';
+  const identical404 = '<html><head><link rel="icon" type="image/png" sizes="96x96" href="/favicon.png"><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"404"}</script></head><body class="bg-surface-base"><main>' + siteNav(['/']) + '<p class="text-role-body">Page not found. Return to the homepage.</p><a class="text-role-link" href="https://client.example/">Client</a><img src="/logo.jpg"></main></body></html>';
   writeText(join(site1, '07-build', 'dist', '404.html'), identical404);
   writeText(join(site2, '07-build', 'dist', '404.html'), identical404);
   await faviconize(site1, 'site-1');
@@ -1720,8 +1731,9 @@ const reviewSha256File = (filePath: string): string => sha256(existsSync(filePat
 const writeReviewGapSite = async (siteId: string, bodyText: string): Promise<string> => {
   const siteRoot = join(networkArtifactRoot(REVIEW_GAP_NETWORK), siteId);
   const dist = join(siteRoot, '07-build', 'dist');
-  writeText(join(dist, 'index.html'), '<html><body><header><nav><a href="/">Home</a></nav></header><main><h1>' + siteId + '</h1><p>' + siteId + ' ' + bodyText + '</p></main><footer>F</footer></body></html>');
-  writeText(join(dist, 'articles', 'guide', 'index.html'), '<html><body><main><p>' + siteId + ' ' + bodyText + ' guide.</p></main></body></html>');
+  const gapNav = siteNav(['/', '/articles/guide']);
+  writeText(join(dist, 'index.html'), '<html><body><header><nav><a href="/">Home</a></nav></header><main>' + gapNav + '<h1>' + siteId + '</h1><p>' + siteId + ' ' + bodyText + '</p></main><footer>F</footer></body></html>');
+  writeText(join(dist, 'articles', 'guide', 'index.html'), '<html><body><main>' + gapNav + '<p>' + siteId + ' ' + bodyText + ' guide.</p></main></body></html>');
   writeText(join(dist, 'robots.txt'), 'User-agent: *' + '\n' + 'Allow: /' + '\n');
   writeText(join(dist, 'sitemap.xml'), '<urlset><url><loc>/</loc></url></urlset>');
   writeJson(join(siteRoot, '01-persona', 'persona.json'), {
@@ -1953,8 +1965,8 @@ interface ReviewSitePage { url_path: string; page_kind: string; depth?: number; 
 interface ReviewSiteSpec { siteId: string; pages: ReviewSitePage[]; with404?: boolean; bodyText?: string; rendererVersion?: string; designed?: boolean }
 interface ReviewNetSpec { updateCycles?: object[]; prepare?: boolean; writeVariety?: boolean }
 
-const reviewPageHtml = (siteId: string, page: ReviewSitePage, bodyText: string): string =>
-  page.html ?? '<html><head><title>' + siteId + ' ' + page.url_path + '</title></head><body><header><nav><a href="/">Home</a></nav></header><main><p>' + siteId + ' ' + bodyText + '</p></main><footer>F</footer></body></html>';
+const reviewPageHtml = (siteId: string, page: ReviewSitePage, bodyText: string, routes: string[]): string =>
+  page.html ?? '<html><head><title>' + siteId + ' ' + page.url_path + '</title></head><body><header><nav><a href="/">Home</a></nav></header><main>' + siteNav(routes) + '<p>' + siteId + ' ' + bodyText + '</p></main><footer>F</footer></body></html>';
 
 async function writeReviewNetwork(networkId: string, controlRoot: string, sites: ReviewSiteSpec[], options: ReviewNetSpec = {}): Promise<void> {
   const networkIdRoot = networkArtifactRoot(networkId);
@@ -2013,11 +2025,12 @@ async function writeReviewNetwork(networkId: string, controlRoot: string, sites:
     const siteRoot = join(networkIdRoot, site.siteId);
     const dist = join(siteRoot, '07-build', 'dist');
     const bodyText = site.bodyText ?? 'fixture body';
+    const navRoutes = site.pages.map((page) => page.url_path);
     for (const page of site.pages) {
       const file = page.url_path === '/' ? 'index.html' : page.url_path.slice(1) + '/index.html';
-      writeText(join(dist, file), reviewPageHtml(site.siteId, page, bodyText));
+      writeText(join(dist, file), reviewPageHtml(site.siteId, page, bodyText, navRoutes));
     }
-    if (site.with404 !== false) writeText(join(dist, '404.html'), '<html><body><p>not found</p></body></html>');
+    if (site.with404 !== false) writeText(join(dist, '404.html'), '<html><body>' + siteNav(navRoutes) + '<p>not found</p></body></html>');
     writeText(join(dist, 'robots.txt'), 'User-agent: *\nAllow: /\n');
     writeText(join(dist, 'sitemap.xml'), '<urlset><url><loc>/</loc></url></urlset>');
     writeJson(join(siteRoot, '01-persona', 'persona.json'), {
@@ -2411,7 +2424,7 @@ async function run(): Promise<CaseResult[]> {
 
   results.push(await expectHalt('STALE_PAYLOAD_DETECTED', 'STALE_PAYLOAD_DETECTED', async () => {
     const fixture = await runPassingNetwork();
-    writeText(join(fixture.site1, '07-build', 'dist', 'index.html'), '<html><body><main><p>Mutated paragraph after audit.</p><a href="https://client.example/">Client</a></main></body></html>');
+    writeText(join(fixture.site1, '07-build', 'dist', 'index.html'), '<html><body><main>' + siteNav(['/']) + '<p>Mutated paragraph after audit.</p><a href="https://client.example/">Client</a></main></body></html>');
     await runNetworkComparison(networkHandoff([fixture.payload1, fixture.payload2], 'stale'));
   }));
 
@@ -3175,7 +3188,7 @@ async function run(): Promise<CaseResult[]> {
     reset();
     writeBaseConfig({ lighthouse_sample_size_per_site: 1, sentence_length_variance_min: 0, sentence_length_variance_max: 100 });
     const site = makeSite('site-1', { pages: 2, pageKinds: ['home', 'home'] });
-    writeText(join(site, '07-build', 'dist', 'page-2', 'index.html'), '<html><body class="bg-surface-base"><p class="text-role-muted">Unsampled unreadable text</p><footer><a class="text-role-link" href="https://client.example/">Client</a></footer></body></html>');
+    writeText(join(site, '07-build', 'dist', 'page-2', 'index.html'), '<html><body class="bg-surface-base">' + siteNav(['/', '/page-2']) + '<p class="text-role-muted">Unsampled unreadable text</p><footer><a class="text-role-link" href="https://client.example/">Client</a></footer></body></html>');
     const tokenPath = join(site, '05-design-system', 'tokens.yaml');
     writeText(tokenPath, readFileSync(tokenPath, 'utf8').replace('muted: "#444444"', 'muted: "#ffffff"'));
     const lighthouse = lighthouseRecorded({ performance: 100, seo: 100, accessibility: 100, best_practices: 100 }, ['index']);
