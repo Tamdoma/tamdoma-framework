@@ -431,16 +431,12 @@ function renderPackagePage(
 
 // ---------- Shared chrome-copy 404 (plan D4) ----------
 
-const ASCII_PUNCTUATION = /[!-/:-@[-`{-~]/g;
-
 /**
- * Chrome copy as literal markdown text: every ASCII punctuation char is
- * backslash-escaped so markdown-it emits it verbatim (no emphasis, code or
- * link markup survives), and 2+ trailing spaces collapse to one so a copy
- * tail can never become a hard break.
+ * Entities decode after Markdown structure is parsed, so punctuation and
+ * whitespace remain text even at block boundaries or inside a link label.
  */
 function mdLiteral(text: string): string {
-	return text.replace(ASCII_PUNCTUATION, "\\$&").replace(/ {2,}(?=\n|$)/g, " ");
+	return text.replace(/[!-/:-@[-`{-~\s]/g, (character: string): string => "&#" + character.charCodeAt(0) + ";");
 }
 
 /**
