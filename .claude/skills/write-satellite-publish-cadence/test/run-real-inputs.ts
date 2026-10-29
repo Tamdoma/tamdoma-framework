@@ -174,12 +174,21 @@ const recordedProposal = (consumer: string, sites: readonly { site_id: string }[
   const citations = readJson<{ citations: { url: string; title: string; source_url: string }[] }>(join(artifactRootOf(consumer), "00-network", "citations.json")).citations;
   assert(citations.length >= 4, "the restored network must carry at least four citations");
   const [authority] = citations;
-  const carriers = new Map<string, number>();
+  // Carrier counts merge saved dilutors.json files with URLs this proposal
+  // already newly admitted to earlier sites in run order (K6 reservation).
+  const carriers = new Map<string, Set<string>>();
   for (const site of sites) {
     for (const url of dilutorUrlsOf(siteRootOf(consumer, site.site_id))) {
-      carriers.set(url, (carriers.get(url) ?? 0) + 1);
+      const set = carriers.get(url) ?? new Set<string>();
+      set.add(site.site_id);
+      carriers.set(url, set);
     }
   }
+  const admit = (siteId: string, url: string): void => {
+    const set = carriers.get(url) ?? new Set<string>();
+    set.add(siteId);
+    carriers.set(url, set);
+  };
   const sourced = (citation: { url: string; title: string; source_url: string }) => ({
     url: citation.url,
     title: citation.title,
@@ -199,9 +208,11 @@ const recordedProposal = (consumer: string, sites: readonly { site_id: string }[
       const [source, target] = [slugs[0], slugs[1] ?? slugs[0]];
       const own = dilutorUrlsOf(siteRoot);
       assert(own.length >= 2, `${site.site_id} must carry at least two dilutor URLs for the recorded fit`);
-      const admissible = citations.filter((citation) => !own.includes(citation.url) && (carriers.get(citation.url) ?? 0) < 3);
+      const admissible = citations.filter((citation) => !own.includes(citation.url) && !(carriers.get(citation.url)?.has(site.site_id)) && (carriers.get(citation.url)?.size ?? 0) < 3);
       assert(admissible.length >= 2, `${site.site_id} needs at least two under-cap citation URLs for refresh candidates`);
       const [firstCandidate, secondCandidate] = admissible.map((citation) => citation.url);
+      admit(site.site_id, firstCandidate);
+      admit(site.site_id, secondCandidate);
       return {
         site_id: site.site_id,
         output_mode: "full",

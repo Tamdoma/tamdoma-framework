@@ -8,7 +8,7 @@ Output path, resolved through `networkProposalPath(network_id)`:
 
 Inputs:
 
-- `bun .claude/skills/write-satellite-publish-cadence/scripts/proposal-context.ts --network-id <network_id>` prints the run binding (`config_hash`, `ledger_updated_at`), each site's `full` or `typed_empty` classification, the per-class recency keys, the citation URLs from `00-network/citations.json`, and the banned and sibling domain sets. The producer uses that output verbatim.
+- `bun .claude/skills/write-satellite-publish-cadence/scripts/proposal-context.ts --network-id <network_id>` prints the run binding (`config_hash`, `ledger_updated_at`), each site's `full` or `typed_empty` classification, its `dilutor_urls` and `over_cap_dilutor_targets`, the network-wide `dilutor_url_remaining_admissions`, the per-class recency keys, the citation URLs from `00-network/citations.json`, and the banned and sibling domain sets. The producer uses that output verbatim.
 - `drip_cadence` in `.spec/workspaces/seo/satellite-network/<network_id>/satellite-network-config.json` supplies per-class caps, recency windows, and the ban policy. The proposal context resolves the inline or legacy-file policy into `banned_domains`; consume it unchanged, including `[]`. Defaults are documented in `data/cadence-defaults.json`. The min side of a configured range is guidance, not a validation boundary; the engine enforces only the max side.
 - Site pages come from `03-ia/sitemap.json` entries intersected with `04-content/weave-manifest.json` slugs, ordered as the sitemap lists them; each page body hashes from `04-content/pages/<slug>.md`.
 
@@ -20,6 +20,11 @@ Proposal shape:
 - Every URL-bearing entry carries `source_url` and `rationale` or `authority_rationale`.
 
 The five suggestion classes are new articles, refresh-without-rewrite, within-site internal linking, outbound authority linking, and dilutor refresh. Satellite-network sites are never linked to each other. Authority and dilutor targets are citation URLs, minus banned and sibling domains.
+
+Dilutor site cap:
+
+- A dilutor URL may sit on at most 3 sites in the network. Reuse within a site is free: any URL in the site's own `dilutor_urls` stays valid on its pages at any count. A `dilutor_fit` URL or `dilutor_refresh` candidate that would newly admit a URL to a site beyond the remaining admissions in `dilutor_url_remaining_admissions` is refused `DILUTOR_SITE_CAP`.
+- `over_cap_dilutor_targets` lists the URLs a site carries as a non-keeper on an over-cap URL; prefer them as `dilutor_refresh` `replace_url` values.
 
 Curation:
 
@@ -46,5 +51,6 @@ Common failures:
 - `SATELLITE_SIBLING_TARGET` / `BANNED_DOMAIN_TARGET`: the target domain is a sibling site or on the banned list.
 - `SELF_TARGET_INTERNAL_LINK` / `SELF_REPLACEMENT_DILUTOR`: the idea points a page or a dilutor at itself.
 - `RECENCY_VIOLATION` / `CAP_OVERFLOW` / `TITLE_COLLISION`: the idea repeats a recently suggested key, exceeds a configured maximum, or reuses a title or slug.
+- `DILUTOR_SITE_CAP`: a `dilutor_fit` URL or refresh candidate would put the URL on a fourth site; pick a URL the site already carries or one with remaining admissions.
 
 A refusal leaves every file byte-unchanged.

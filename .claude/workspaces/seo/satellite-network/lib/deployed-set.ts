@@ -3,12 +3,13 @@
 // a completed 09-deploy entry for it or a current snapshot exists.
 
 import { currentSnapshot } from './deployed-snapshot';
-import type { NetworkLedger, SatelliteNetworkConfig } from '../scripts/satellite-ledger';
 
+// Only these fields are read; callers pass their own config and ledger shapes
+// (the cadence engine's narrower ledger satisfies both).
 export async function deployedSiteIds(
   networkId: string,
-  config: SatelliteNetworkConfig,
-  ledger: NetworkLedger
+  config: { sites: readonly { site_id: string }[] },
+  ledger: { phase_log: readonly { phase: string; site_id: string | null; status: string }[] }
 ): Promise<Set<string>> {
   const fromLedger = new Set(
     ledger.phase_log

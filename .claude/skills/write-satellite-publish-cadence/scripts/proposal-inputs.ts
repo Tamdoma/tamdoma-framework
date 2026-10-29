@@ -11,6 +11,16 @@ import addFormats from "ajv-formats";
 import { sha256, stableJsonForHash } from "../../../hooks/infrastructure/hash-canonical";
 import { repoRoot } from "../../../hooks/infrastructure/paths";
 import type { UpdateCycle } from "../../../workspaces/seo/satellite-network/lib/update-cycle";
+import { deployedSiteIds } from "../../../workspaces/seo/satellite-network/lib/deployed-set";
+import { siteArtifactRoot } from "../../../workspaces/seo/satellite-network/lib/network-paths";
+import {
+  DILUTOR_MAX_SITES_PER_URL,
+  dilutorKeepers,
+  dilutorsUrlSet,
+  projectedDilutorTally
+} from "../../arch-plan-satellite-network/scripts/dilutor-contract";
+import type { DilutorTally } from "../../arch-plan-satellite-network/scripts/dilutor-contract";
+import { loadDilutors } from "../../arch-plan-satellite-network/scripts/link-plan-contract";
 
 export type TriggerReason = "scheduled_quarterly" | "persona_content_changed" | "force_flag" | "manual_invocation";
 export type OutputMode = "full" | "typed_empty";
@@ -335,4 +345,61 @@ export const loadProposal = (path: string): { readonly proposal: Proposal; reado
     throw new DripCadenceError("PROPOSAL_INVALID", `${path}: ${first?.instancePath ?? "(root)"}: ${first?.message ?? "schema violation"}`);
   }
   return { proposal: parsed as Proposal, sha256: sha256(text) };
+};
+
+// D1 (dilutor-cadence-admission): the URLs each ledger site already carries,
+// read from <site>/04-content/dilutors.json. An absent file contributes
+// nothing; an unreadable or invalid one propagates the loader's
+// ArtifactLoadStop, the same rule network-plan.ts ships.
+export const readDilutorCarriers = (networkId: string, ledger: Ledger): Map<string, Set<string>> => {
+  const carriers = new Map<string, Set<string>>();
+  for (const site of ledger.sites) {
+    const file = resolve(siteArtifactRoot(networkId, site.site_id), "04-content", "dilutors.json");
+    if (!existsSync(file)) continue;
+    carriers.set(site.site_id, dilutorsUrlSet(loadDilutors(file)));
+  }
+  return carriers;
+};
+
+// One projected tally per run: saved carriers plus pending dilutor_refresh
+// candidates in open cycles. The engine refuses to run while a cycle is open,
+// so pending reservations are empty at validation; passing the cycles keeps
+// one input contract for every caller.
+export const dilutorAdmissionTally = (networkId: string, ledger: Ledger): DilutorTally => {
+  const savedFiles = [...readDilutorCarriers(networkId, ledger)].map(([site_id, urls]) => ({ site_id, urls }));
+  return projectedDilutorTally({ savedFiles, cycles: ledger.update_cycles ?? [] });
+};
+
+export type DilutorCapContext = {
+  readonly carriedBySite: Map<string, Set<string>>;
+  readonly overCapTargetsBySite: Map<string, string[]>;
+  readonly remainingAdmissions: Map<string, number>;
+};
+
+// The producer context's dilutor view, derived by the same rule functions the
+// engine validates with: each site's carried URLs, the over-cap URLs it
+// carries as a non-keeper (deployed carriers keep first, then config order,
+// first cap keep), and the remaining new-site admissions per carried URL.
+export const dilutorCapContext = async (networkId: string, ledger: Ledger): Promise<DilutorCapContext> => {
+  const carriedBySite = readDilutorCarriers(networkId, ledger);
+  const tally = projectedDilutorTally({
+    savedFiles: [...carriedBySite].map(([site_id, urls]) => ({ site_id, urls })),
+    cycles: ledger.update_cycles ?? []
+  });
+  const overCapEntries = [...tally].filter(([, carriers]) => carriers.size > DILUTOR_MAX_SITES_PER_URL);
+  const overCapTargetsBySite = new Map<string, string[]>(ledger.sites.map((site) => [site.site_id, []]));
+  if (overCapEntries.length > 0) {
+    const deployed = await deployedSiteIds(networkId, ledger, ledger);
+    const configOrder = ledger.sites.map((site) => site.site_id);
+    for (const [url, carriers] of overCapEntries) {
+      const keepers = new Set(dilutorKeepers(carriers, deployed, configOrder));
+      for (const [siteId, carried] of carriedBySite) {
+        if (carried.has(url) && !keepers.has(siteId)) overCapTargetsBySite.get(siteId)!.push(url);
+      }
+    }
+  }
+  const remainingAdmissions = new Map<string, number>(
+    [...tally].map(([url, carriers]) => [url, Math.max(0, DILUTOR_MAX_SITES_PER_URL - carriers.size)])
+  );
+  return { carriedBySite, overCapTargetsBySite, remainingAdmissions };
 };

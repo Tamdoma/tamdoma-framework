@@ -792,7 +792,12 @@ describe("dilutor site cap (criteria 1-4)", () => {
     const context = runContext(root);
     const site4 = contextSite(context, "site-4");
     expect(site4.dilutor_urls).toEqual([OVER_CAP_URL, TWO_CARRIER_URL]);
-    expect(site4.over_cap_dilutor_targets).toEqual([OVER_CAP_URL]);
+    // Keepers: deployed carriers (site-1, site-2) then config order (site-4),
+    // so site-5 is the non-keeper carrier.
+    expect(site4.over_cap_dilutor_targets).toEqual([]);
+    const site5 = contextSite(context, "site-5");
+    expect(site5.dilutor_urls).toEqual([OVER_CAP_URL]);
+    expect(site5.over_cap_dilutor_targets).toEqual([OVER_CAP_URL]);
     const site1 = contextSite(context, "site-1");
     expect(site1.dilutor_urls).toEqual([OVER_CAP_URL]);
     expect(site1.over_cap_dilutor_targets).toEqual([]);
@@ -809,7 +814,7 @@ describe("dilutor site cap (criteria 1-4)", () => {
     for (const carrier of ["site-1", "site-2", "site-4", "site-5"]) writeDilutorsFile(root, carrier, [OVER_CAP_URL]);
     writeDilutorsFile(root, "site-4", [OVER_CAP_URL, TWO_CARRIER_URL]);
     const context = runContext(root);
-    expect(contextSite(context, "site-4").over_cap_dilutor_targets).toEqual([OVER_CAP_URL]);
+    expect(contextSite(context, "site-5").over_cap_dilutor_targets).toEqual([OVER_CAP_URL]);
     const proposal = mutateSite(validProposal(root), "site-1", (site) => ({
       ...site,
       dilutor_refreshes: [{

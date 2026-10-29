@@ -18,6 +18,7 @@ import {
   bannedOutboundDomains,
   classifySite,
   configHashOf,
+  dilutorAdmissionTally,
   domainOf,
   internalLinkKey,
   ledgerSiblingDomains,
@@ -29,6 +30,8 @@ import {
   triggerReasonFor,
   withinWindow
 } from "./proposal-inputs";
+import { admitDilutorUrls, maySiteTakeUrl } from "../../arch-plan-satellite-network/scripts/dilutor-contract";
+import type { DilutorTally } from "../../arch-plan-satellite-network/scripts/dilutor-contract";
 import type {
   Citation,
   DripCadenceConfig,
@@ -242,7 +245,8 @@ const validateSiteEntry = (
   now: string,
   seenTitles: Set<string>,
   seenSlugs: Set<string>,
-  consumed: Map<string, string>
+  consumed: Map<string, string>,
+  dilutorTally: DilutorTally
 ): void => {
   const siteId = entry.site_id;
   const knownPage = (pageId: string): SitePage => {
@@ -301,6 +305,8 @@ const validateSiteEntry = (
     for (const fit of idea.dilutor_fit) {
       const citation = requireCitation(fit.url, siteId, policy);
       assert(!fitUrls.has(fit.url), "PROPOSAL_INVALID", `${siteId}: ${idea.idea_id}: duplicate dilutor_fit ${fit.url}`);
+      assert(maySiteTakeUrl(dilutorTally, siteId, fit.url), "DILUTOR_SITE_CAP", `${siteId}: ${idea.idea_id}: ${fit.url}`);
+      admitDilutorUrls(dilutorTally, siteId, [fit.url]);
       fitUrls.add(fit.url);
       consumed.set(citation.url, citation.source_url);
     }
@@ -309,6 +315,8 @@ const validateSiteEntry = (
   for (const idea of entry.dilutor_refreshes) {
     for (const candidate of idea.candidates) {
       assert(!candidateUrls.has(candidate.url), "PROPOSAL_INVALID", `${siteId}: ${idea.idea_id}: duplicate candidate ${candidate.url}`);
+      assert(maySiteTakeUrl(dilutorTally, siteId, candidate.url), "DILUTOR_SITE_CAP", `${siteId}: ${idea.idea_id}: ${candidate.url}`);
+      admitDilutorUrls(dilutorTally, siteId, [candidate.url]);
       candidateUrls.add(candidate.url);
     }
   }
@@ -499,6 +507,10 @@ const main = async (): Promise<void> => {
     assert(processedIds.has(siteId), "PROPOSAL_SITE_MISMATCH", `${siteId}: not an engine-processed site`);
   }
 
+  // The site-cap tally seeds once per run from every ledger site's saved
+  // dilutors.json (plus pending refresh candidates, empty here since the
+  // open-cycle gate ran above), then reserves each admitted URL in run order.
+  const dilutorTally = dilutorAdmissionTally(networkId, ledger);
   const consumed = new Map<string, string>();
   const cycleMembers: { readonly run: SiteRun; readonly pagesById: ReadonlyMap<string, SitePage> }[] = [];
   const handedOffHistory: DripHistoryItem[] = [];
@@ -515,7 +527,7 @@ const main = async (): Promise<void> => {
     const domain = site.domain;
     assert(domain !== null && domain.name.length > 0, "MISSING_INPUT", ledgerPath);
     const pagesById = new Map(sitePages(run.siteRoot, domain.name, run.sitemap).map((page) => [page.page_id, page]));
-    validateSiteEntry(entry, pagesById, recencyForSite(ledger, site.site_id), cadence, config.dilutor_count_range, policy, startedAt, seenTitles, seenSlugs, consumed);
+    validateSiteEntry(entry, pagesById, recencyForSite(ledger, site.site_id), cadence, config.dilutor_count_range, policy, startedAt, seenTitles, seenSlugs, consumed, dilutorTally);
     if (site.current_state === "live" && ideaCount(entry) > 0) {
       cycleMembers.push({ run, pagesById });
     }
