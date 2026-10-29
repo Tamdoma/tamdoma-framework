@@ -3,12 +3,13 @@ import { contentAreaClasses } from '../utils/inner-content-styles';
 import { md } from '../utils/markdown';
 
 interface Props {
-  content: string;
+  /** Markdown — render with set:html={md(body)} */
+  body: string;
 }
 
-const { content } = Astro.props;
+const { body } = Astro.props;
 ---
 
 <div data-section="rich-text">
-  <div class={`content-specimen ${contentAreaClasses}`} set:html={md(content)} />
+  <div class={contentAreaClasses} set:html={md(body)} />
 </div>

@@ -5,11 +5,11 @@
     ".claude/workflow/scripts/run-internal-gate-function-proof.ts",
     "--record"
   ],
-  "claude_version": "2.1.312 (Claude Code)",
-  "captured_at": "2026-10-29T11:21:17.378Z",
+  "claude_version": "2.1.295 (Claude Code)",
+  "captured_at": "2026-10-10T00:44:59.008Z",
   "model": "claude-sonnet-5-5",
   "effort": "high",
-  "source_revision": "23cb4589b1dea571e6c6dcb03a42aac4a85e7cbf",
+  "source_revision": "95f530a84728d5df5807a20f4eff1a49c960434f",
   "gate_text_sha256": "f337bb772831098e020aa19651ee32695c5ea5d0066f920cff0caa280375063f",
   "gate_file": ".claude/skills/dev-build-astro/subroutines/phases/fidelity-gate.md",
   "expected_verdict": "non-blocking",
@@ -27,6 +27,6 @@
     "expect_exit": 0,
     "expect_marker": "[FINDING]"
   },
-  "agent_id": "a2063dec1ae4efcab",
-  "session_id": "76d182a0-322e-42f2-8b5e-3d1e4d0049c7"
+  "agent_id": "a00b29231b736cb73",
+  "session_id": "fd90d9e1-200c-4dba-852b-4d640173d21e"
 }

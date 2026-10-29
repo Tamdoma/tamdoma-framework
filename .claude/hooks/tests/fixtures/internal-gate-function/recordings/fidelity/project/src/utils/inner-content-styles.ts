@@ -2,7 +2,7 @@
 // Tailwind child selectors that counteract Preflight CSS reset on ALL elements md() can produce.
 // MUST be applied to every <div set:html={md(...)}> container.
 
-export const contentAreaClasses = [
+export const contentAreaClasses: string = [
   // Paragraphs
   '[&>p]:mb-4 [&>p:last-child]:mb-0',
   // Headings
@@ -25,7 +25,7 @@ export const contentAreaClasses = [
 ].join(' ');
 
 // Compact variant for FAQ answers and other tight contexts
-export const contentAreaClassesTight = [
+export const contentAreaClassesTight: string = [
   '[&>p]:mb-3 [&>p:last-child]:mb-0',
   '[&>h3]:text-lg [&>h3]:font-semibold [&>h3]:mt-4 [&>h3]:mb-2',
   '[&>h4]:text-base [&>h4]:font-semibold [&>h4]:mt-3 [&>h4]:mb-1',
