@@ -806,7 +806,7 @@ test('an ended claim is reclaimed when the session is at the claim cap', () => {
   const sessionId: string = 'sess-live-at-cap';
   const transcript: string = writeTranscript(sessionId, ['tu-full-1', 'tu-live-2']);
   for (let i: number = 1; i <= 5; i++) {
-    claimSlotDispatch({ session_id: sessionId, slot: 'meta-batch-slot-' + i, handoff_path: '/.spec/full-' + i + '.json', tool_use_id: 'tu-full-' + i });
+    claimSlotDispatch({ session_id: sessionId, slot: 'meta-batch-slot-' + i, handoff_path: '/.spec/full-' + i + '.json', tool_use_id: 'tu-full-' + i, transcript_path: transcript });
   }
   appendToolResult(transcript, 'tu-full-1', sessionId);
 
@@ -822,7 +822,7 @@ test('a pretool-blocked call whose error tool_result is stamped frees its claim-
   // The claim with no skill_dispatches record: the shape a pretool block
   // after claim but before admission leaves, and a pretool timeout orphans.
   const transcript = writeTranscript(sessionId, ['tu-orphan-1', 'tu-live-2']);
-  claimSlotDispatch({ session_id: sessionId, slot: SLOT, handoff_path: '/.spec/orphan.json', tool_use_id: 'tu-orphan-1' });
+  claimSlotDispatch({ session_id: sessionId, slot: SLOT, handoff_path: '/.spec/orphan.json', tool_use_id: 'tu-orphan-1', transcript_path: transcript });
   appendToolResult(transcript, 'tu-orphan-1', sessionId, true);
 
   const second = spawnSecondDispatch(sessionId, transcript);
@@ -834,7 +834,7 @@ test('a claim whose call has no tool_result yet still blocks the next admission'
   clearStateArtifacts();
   const sessionId = 'sess-live-pending';
   const transcript = writeTranscript(sessionId, ['tu-pend-1', 'tu-live-2']);
-  claimSlotDispatch({ session_id: sessionId, slot: SLOT, handoff_path: '/.spec/pending.json', tool_use_id: 'tu-pend-1' });
+  claimSlotDispatch({ session_id: sessionId, slot: SLOT, handoff_path: '/.spec/pending.json', tool_use_id: 'tu-pend-1', transcript_path: transcript });
 
   const second = spawnSecondDispatch(sessionId, transcript);
   expect(second.status, 'live claim still refuses').toBe(2);
@@ -852,7 +852,7 @@ test('claims without tool_use_id or transcript stay held until the TTL', () => {
   expect(getSlotDispatches()[sessionId + ':' + SLOT].tool_use_id, 'id-less claim untouched').toBe(undefined);
 
   clearStateArtifacts();
-  claimSlotDispatch({ session_id: sessionId, slot: SLOT, handoff_path: '/.spec/noresult.json', tool_use_id: 'tu-noresult-1' });
+  claimSlotDispatch({ session_id: sessionId, slot: SLOT, handoff_path: '/.spec/noresult.json', tool_use_id: 'tu-noresult-1', transcript_path: transcript });
   second = spawnSecondDispatch(sessionId, transcript);
   expect(second.status, 'call with no tool_result held').toBe(2);
   expect(getSlotDispatches()[sessionId + ':' + SLOT].tool_use_id, 'unresulted claim untouched').toBe('tu-noresult-1');
@@ -950,7 +950,7 @@ test('a refused re-dispatch never frees the claim it collided with', () => {
   clearStateArtifacts();
   const sessionId = 'sess-live-refused';
   const transcript = writeTranscript(sessionId, ['tu-keep-1', 'tu-live-2']);
-  claimSlotDispatch({ session_id: sessionId, slot: SLOT, handoff_path: '/.spec/keep.json', tool_use_id: 'tu-keep-1' });
+  claimSlotDispatch({ session_id: sessionId, slot: SLOT, handoff_path: '/.spec/keep.json', tool_use_id: 'tu-keep-1', transcript_path: transcript });
   const second = spawnSecondDispatch(sessionId, transcript);
   expect(second.status, 'occupied refusal').toBe(2);
   expect(getSlotDispatches()[sessionId + ':' + SLOT]?.tool_use_id, 'the refused admission left the live claim held').toBe('tu-keep-1');
@@ -964,7 +964,7 @@ test('evidence of an ended older call cannot replace a newer claim on the slot',
   // The slot was reclaimed between inspection and mutation: the live claim
   // belongs to a newer call with no result, and only the older call's
   // tool_result is in the transcript.
-  claimSlotDispatch({ session_id: sessionId, slot: SLOT, handoff_path: '/.spec/newest.json', tool_use_id: 'tu-new-2' });
+  claimSlotDispatch({ session_id: sessionId, slot: SLOT, handoff_path: '/.spec/newest.json', tool_use_id: 'tu-new-2', transcript_path: transcript });
 
   let message = '';
   try {
@@ -984,8 +984,16 @@ test('a claim replaced between collision inspection and the mutation refuses as 
   clearStateArtifacts();
   const sessionId = 'sess-live-race';
   const transcript = writeTranscript(sessionId, ['tu-old-1']);
+  // The claim's scan position sits before its call's result line, so the
+  // collision inspection sees the ended claim while the mutation waits on
+  // the swapper's lock.
+  const stampAt = fs.statSync(transcript).size;
   appendToolResult(transcript, 'tu-old-1', sessionId);
-  claimSlotDispatch({ session_id: sessionId, slot: SLOT, handoff_path: '/.spec/race-old.json', tool_use_id: 'tu-old-1' });
+  const st = fs.statSync(transcript);
+  claimSlotDispatch({ session_id: sessionId, slot: SLOT, handoff_path: '/.spec/race-old.json', tool_use_id: 'tu-old-1', transcript_path: transcript });
+  mutateHookStateStrict((state: Record<string, any>) => {
+    state.slot_dispatches[sessionId + ':' + SLOT].scan_position = { path: transcript, byte: stampAt, dev: st.dev, ino: st.ino };
+  });
 
   const env = { ...process.env, CLAUDE_PROJECT_DIR: TEMP_ROOT, TAMDOMA_TEST_MODE: 'true', TAMDOMA_TEST_SPEC_ROOT: path.join(TEMP_ROOT, '.spec') };
   // B mutates under the lock but stalls before writing, holding it: the
@@ -1013,6 +1021,66 @@ test('a claim replaced between collision inspection and the mutation refuses as 
   expect(out.includes('occupied'), 'stale evidence refused as occupied: ' + out).toBe(true);
   expect(out.includes('CLAIMED'), 'the colliding call was never admitted: ' + out).toBe(false);
   expect(getSlotDispatches()[sessionId + ':' + SLOT]?.tool_use_id, 'the swapped-in claim survives').toBe('tu-new-2');
+}, { timeout: 60000 });
+
+// ============================================================================
+// Transcript positions (transcript-positions leaf, criterion 5): a record or
+// slot claim without a valid position blocks only the admissions its
+// unreconciled state can change, each refusal naming the reconcile command.
+// ============================================================================
+
+test('a dispatch whose held claim has no valid position refuses the collision naming the reconcile command', () => {
+  clearStateArtifacts();
+  const sessionId = 'sess-unpositioned-claim';
+  const transcript = writeTranscript(sessionId, ['tu-held-unpos', 'tu-live-2']);
+  mutateHookStateStrict((state: Record<string, any>) => {
+    state.slot_dispatches = {
+      [sessionId + ':' + SLOT]: {
+        session_id: sessionId,
+        slot: SLOT,
+        handoff_path: '/.spec/held-unpos.json',
+        tool_use_id: 'tu-held-unpos',
+        claimed_at: 1000,
+        transcript_path: transcript
+      }
+    };
+  });
+
+  const second = spawnSecondDispatch(sessionId, transcript);
+  expect(second.status, 'unpositioned claim refuses: ' + second.stdout).toBe(2);
+  const combined = (second.stderr || '') + (second.stdout || '');
+  expect(combined.includes('reconcile-transcript-positions.ts'), 'refusal names the command: ' + combined).toBe(true);
+  expect(getSlotDispatches()[sessionId + ':' + SLOT]?.tool_use_id, 'held claim untouched').toBe('tu-held-unpos');
+}, { timeout: 60000 });
+
+test('a same-key retry over a record with no valid position is refused naming the reconcile command', () => {
+  clearStateArtifacts();
+  const sessionId = 'sess-unpositioned-record';
+  const p = pathsFor('unpositioned-record');
+  writeHandoff(p.handoff, p.log, p.deliverable, 'unpositioned-record');
+  removeLog(p.log);
+  const transcript = writeTranscript(sessionId, ['tu-unpos-old', 'tu-unpos-new']);
+  const windowKey = '.spec/orchestrator/handoffs/slot-unpositioned-record.json';
+  mutateHookStateStrict((state: Record<string, any>) => {
+    state.skill_dispatches = {
+      [windowKey]: {
+        session_id: sessionId,
+        skill: SLOT,
+        handoff_path: p.handoff,
+        log_path: p.log,
+        window_key: windowKey,
+        tool_use_id: 'tu-unpos-old',
+        opened_at: 1000,
+        caller_transcript_path: transcript
+      }
+    };
+  });
+
+  const retry = runPretool(SLOT, p.handoff, { session_id: sessionId, tool_use_id: 'tu-unpos-new', transcript_path: transcript });
+  expect(retry.status, 'same-key retry refused: ' + retry.stdout).toBe(2);
+  const combined = (retry.stderr || '') + (retry.stdout || '');
+  expect(combined.includes('reconcile-transcript-positions.ts'), 'refusal names the command: ' + combined).toBe(true);
+  expect(readState().skill_dispatches![windowKey].tool_use_id, 'unreconciled record kept').toBe('tu-unpos-old');
 }, { timeout: 60000 });
 
 afterAll(() => {

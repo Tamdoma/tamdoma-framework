@@ -33,6 +33,7 @@ const {
   resetWorkspaceCache
 } = require('../infrastructure/paths') as typeof import('../infrastructure/paths');
 const {
+  collectDeniedDispatches,
   invalidateCache,
   mutateHookStateStrict,
   readHookState,
@@ -263,9 +264,11 @@ function acceptViaCli(problem: Record<string, any>): void {
 }
 
 function runDecide(from: string): any {
-  return withLeaseLock(null, () =>
-    withProgression((state: any, snapshot: any, content: string) =>
-      decide({ from, manifest: null, gateHandoff: null }, state, snapshot, content)));
+  return withLeaseLock(null, () => {
+    const collected = collectDeniedDispatches();
+    return withProgression((state: any, snapshot: any, content: string) =>
+      decide({ from, manifest: null, gateHandoff: null }, state, snapshot, content, collected));
+  });
 }
 
 function gateBlocks(skillName = 'other-skill', phase = 'b'): string[] {

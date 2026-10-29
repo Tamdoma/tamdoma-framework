@@ -31,7 +31,7 @@ delete process.env.CLAUDE_CODE_MODEL;
 const { resetRepoRootCache, setRepoRootOverride } = require('../../skills/_shared/libraries/repo-paths');
 const { withProgression, enterBlueprintChecked } = require('../infrastructure/hook-state');
 const { withLeaseLock } = require('../infrastructure/session-lease');
-const { readHookState, invalidateCache, resetState, mutateHookStateStrict } = require('../infrastructure/hook-state');
+const { readHookState, invalidateCache, resetState, mutateHookStateStrict, collectDeniedDispatches } = require('../infrastructure/hook-state');
 const { parseWorkspaceStateSnapshot, parseBlueprintPhases } = require('../infrastructure/phase-actor');
 const { readBlueprint } = require('../infrastructure/blueprint-resolution');
 const { readExtensionRegistry } = require('../infrastructure/extension-registry');
@@ -542,9 +542,11 @@ function writeRepairs(dirAbs: string, gateHandoffId: string, repairs: unknown[],
 // ============================================================================
 
 function runDecide(args: { from: string; manifest?: string | null; gateHandoff?: string | null }): any {
-  return withLeaseLock(null, () =>
-    withProgression((state, snapshot, content) =>
-      decide({ from: args.from, manifest: args.manifest ?? null, gateHandoff: args.gateHandoff ?? null }, state, snapshot, content)));
+  return withLeaseLock(null, () => {
+    const collected = collectDeniedDispatches();
+    return withProgression((state, snapshot, content) =>
+      decide({ from: args.from, manifest: args.manifest ?? null, gateHandoff: args.gateHandoff ?? null }, state, snapshot, content, collected));
+  });
 }
 
 function runEnter(input: { blueprint: string; bindings?: Record<string, string>; atPhase?: string | null }): any {
@@ -612,9 +614,11 @@ test('decide refuses a close when no current phase is recorded', () => {
   try {
     resetAll();
     writeState('mode: blueprint\nblueprint: test-adv-basic\nphase: a2\ncurrent_phase_index: 2\nphase_entered_at: ' + Date.now() + '\n');
-    const outcome = withLeaseLock(null, () =>
-      withProgression((state, snapshot, content) =>
-        decide({ from: 'a1', manifest: null, gateHandoff: null }, state, snapshot, content)));
+    const outcome = withLeaseLock(null, () => {
+      const collected = collectDeniedDispatches();
+      return withProgression((state, snapshot, content) =>
+        decide({ from: 'a1', manifest: null, gateHandoff: null }, state, snapshot, content, collected));
+    });
     expect(outcome.status).toBe('refused');
     expect(outcome.message).toContain('a1');
   } finally {
@@ -2183,6 +2187,13 @@ interface DeniedSeed {
   record?: Record<string, unknown>;
 }
 
+// A TranscriptPosition binding a transcript at byte 0, standing in for the
+// admission stamp on seeded records.
+function positionAt(filePath: string, byte: number): Record<string, unknown> {
+  const st = fs.statSync(filePath);
+  return { path: filePath, byte, dev: st.dev, ino: st.ino };
+}
+
 // An unfinished dispatch record with caller fields and a calling transcript
 // that stamps its tool_result with toolDenialKind, as admission wrote them
 // before the host denied the call. fixtures default to p5 (permission-rule).
@@ -2199,6 +2210,7 @@ function seedDeniedRecord(
       tool_use_id: opts.toolUse ?? P5_TOOL_USE,
       caller_transcript_path: transcript,
       completed_at: undefined,
+      scan_position: positionAt(transcript, 0),
       ...(opts.record ?? {})
     }
   });
@@ -2325,7 +2337,7 @@ test('a stamped record holding only a completion is kept and reported as a confl
   blueprintState('test-adv-par', 'units', 0);
   const denied = seedDeniedRecord('units', 'test-adv-par', { record: { completed_at: Date.now() - 50 } });
 
-  const report = mutateHookStateStrict((state: Record<string, any>) => reconcileDeniedDispatchesInState(state));
+  const report = mutateHookStateStrict((state: Record<string, any>) => reconcileDeniedDispatchesInState(state, collectDeniedDispatches()));
   expect(report.conflicts, 'completed record reported as conflict').toEqual([{ key: denied.key, kind: 'permission-rule' }]);
   expect(report.retired, 'completed record never retired').toBe(0);
   const state = hookState();
@@ -2345,7 +2357,8 @@ test('retirement never touches another session\'s record or a later attempt of t
       session_id: 'sess-foreign',
       tool_use_id: P5_TOOL_USE,
       caller_transcript_path: path.join(DENIED_FIXTURES, 'p5-main.jsonl'),
-      completed_at: undefined
+      completed_at: undefined,
+      scan_position: positionAt(path.join(DENIED_FIXTURES, 'p5-main.jsonl'), 0)
     }
   });
   // Later attempt of the same handoff shape: its own tool_use_id is unstamped.
@@ -2353,7 +2366,8 @@ test('retirement never touches another session\'s record or a later attempt of t
     record: {
       tool_use_id: 'tu-later-attempt',
       caller_transcript_path: path.join(DENIED_FIXTURES, 'p5-main.jsonl'),
-      completed_at: undefined
+      completed_at: undefined,
+      scan_position: positionAt(path.join(DENIED_FIXTURES, 'p5-main.jsonl'), 0)
     }
   });
   seedRecord('test-pa-worker', 'units', 'test-adv-par', { manifestPath: specRef(m), units: ['u1'] });

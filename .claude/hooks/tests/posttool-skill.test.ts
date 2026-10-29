@@ -433,6 +433,61 @@ test('inline deferral reconciles to verified on the next Skill dispatch with one
   expect(dispatchRecord()?.completed_at, 'repeat reconcile does not re-complete').toBe(completedAt);
 });
 
+test('a deferred inline entry carries the record\'s admission position, not the scan watermark', () => {
+  const sessionId = 'sess-inline-pos';
+  const toolUseId = 'tu-inline-pos';
+  const transcript = writeTranscript('inline-pos', [
+    assistantEntry(sessionId),
+    toolResultEntry(sessionId, toolUseId),
+    assistantEntry(sessionId)
+  ]);
+  openPinnedWindow(sessionId, toolUseId);
+  // Simulate an admission stamp taken at PreToolUse (before the call's
+  // result) and a later reconcile watermark that advanced past it. The
+  // pending entry must bind the earlier admission byte or the interval's
+  // start is skipped.
+  const st = fs.statSync(transcript);
+  const admissionPos = { path: transcript, byte: 0, dev: st.dev, ino: st.ino };
+  mutateHookStateStrict((state) => {
+    const dispatch = state.skill_dispatches?.[HANDOFF_REL];
+    if (dispatch) {
+      dispatch.admission_position = admissionPos;
+      dispatch.scan_position = { ...admissionPos, byte: fs.statSync(transcript).size };
+    }
+  });
+
+  const result = runHook({}, {
+    tool_output: 'DONE\nLog: /' + LOG_REL + '\nCoverage: complete',
+    session_id: sessionId,
+    tool_use_id: toolUseId,
+    transcript_path: transcript
+  });
+
+  expect(result.status, `deferred completion exit: ${result.stderr}`).toBe(0);
+  const pending = pendingInline();
+  const entry = pending[sessionId + ':' + toolUseId];
+  expect(entry, 'pending entry stored').toBeDefined();
+  expect(entry.start_position, 'entry binds the admission position, never the scan watermark').toEqual(admissionPos);
+});
+
+test('a deferred positional entry records that no position exists', () => {
+  const sessionId = 'sess-positional-pos';
+  const toolUseId = 'tu-positional-pos';
+  const transcript = writeTranscript('positional-pos', [toolResultEntry(sessionId, toolUseId)]);
+
+  const deferred = runHook({ skill: POSITIONAL_SKILL, args: POSITIONAL_ARGS }, {
+    tool_output: 'DONE\nLog: /' + POSITIONAL_LOG_REL + '\nCoverage: complete',
+    session_id: sessionId,
+    tool_use_id: toolUseId,
+    transcript_path: transcript
+  });
+  expect(deferred.status, `positional deferral exit: ${deferred.stderr}`).toBe(0);
+  const pending = pendingInline();
+  const entry = pending[sessionId + ':' + toolUseId];
+  expect(entry, 'positional dispatch defers').toBeDefined();
+  expect(entry.start_position, 'no dispatch record: no position exists').toBe(null);
+});
+
 test('inline positional dispatch defers on the frontmatter pin and reconciles to verified', () => {
   const sessionId = 'sess-positional-inline';
   const toolUseId = 'tu-positional-inline';

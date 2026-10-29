@@ -22,7 +22,7 @@ delete process.env.CLAUDE_CODE_EFFORT_LEVEL;
 delete process.env.CLAUDE_CODE_MODEL;
 
 const { resetRepoRootCache, setRepoRootOverride } = require('../../skills/_shared/libraries/repo-paths');
-const { withProgression, readHookState, resetState, mutateHookStateStrict } = require('../infrastructure/hook-state');
+const { withProgression, readHookState, resetState, mutateHookStateStrict, collectDeniedDispatches } = require('../infrastructure/hook-state');
 const { withLeaseLock } = require('../infrastructure/session-lease');
 const { parseWorkspaceStateSnapshot } = require('../infrastructure/phase-actor');
 const { resetWorkspaceCache } = require('../infrastructure/paths');
@@ -227,9 +227,11 @@ function writeRepairs(dirRef: string, gateHandoffId: string): void {
 }
 
 function runDecide(args: { from: string; manifest?: string | null; gateHandoff?: string | null }): any {
-  return withLeaseLock(null, () =>
-    withProgression((state: any, snapshot: any, content: any) =>
-      decide({ from: args.from, manifest: args.manifest ?? null, gateHandoff: args.gateHandoff ?? null }, state, snapshot, content)));
+  return withLeaseLock(null, () => {
+    const collected = collectDeniedDispatches();
+    return withProgression((state: any, snapshot: any, content: any) =>
+      decide({ from: args.from, manifest: args.manifest ?? null, gateHandoff: args.gateHandoff ?? null }, state, snapshot, content, collected));
+  });
 }
 
 const HALT_TEXT = 'HALT: MISSING_INPUT: [providers_path]';

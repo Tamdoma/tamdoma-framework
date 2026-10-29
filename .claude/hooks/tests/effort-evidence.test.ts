@@ -16,6 +16,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-project-root';
+import { countTranscriptReads } from './harness/transcript-read-counter';
 import { resetHookState } from './harness/index';
 import { resetWorkspaceCache, specPath } from '../infrastructure/paths';
 import {
@@ -442,6 +443,77 @@ describe('findInlineInterval', () => {
     const interval = findInlineInterval(transcriptPath, START_TOOL_USE);
     expect(interval.entries).toEqual([]);
     expect(interval.end).toBeNull();
+  });
+
+  test('a stored position parses forward from it and never reads the prefix', () => {
+    // The admission position is stamped after the call's tool_use line and
+    // before its tool_result: parsing forward from there yields the whole
+    // interval while reading only the appended tail.
+    const transcriptPath = writeTranscript([
+      assistantEntry(),
+      skillCallEntry(START_TOOL_USE),
+      toolResultEntry(START_TOOL_USE),
+      assistantEntry(),
+      skillCallEntry('toolu_next'),
+    ]);
+    const callLine = JSON.stringify(assistantEntry());
+    const position = callLine.length + 1 + JSON.stringify(skillCallEntry(START_TOOL_USE)).length + 1;
+    const st = fs.statSync(transcriptPath);
+    const startPosition = { path: transcriptPath, byte: position, dev: st.dev, ino: st.ino };
+
+    const counter = countTranscriptReads();
+    let bytesRead = 0;
+    let fileReads = 0;
+    try {
+      const interval = findInlineInterval(transcriptPath, START_TOOL_USE, startPosition);
+      expect(interval.entries.length).toBe(1);
+      expect(interval.end).toEqual({ kind: 'skill_tool_use', tool_use_id: 'toolu_next' });
+      bytesRead = counter.bytesFor(transcriptPath);
+      fileReads = counter.fileReadsFor(transcriptPath);
+    } finally {
+      counter.restore();
+    }
+    expect(fileReads, 'no whole-file read for a positioned interval').toBe(0);
+    expect(bytesRead, 'only the tail after the stored position is read')
+      .toBeLessThanOrEqual(st.size - position);
+  });
+
+  test('a position bound to another file falls back to the id-substring locate', () => {
+    const transcriptPath = writeTranscript([
+      toolResultEntry(START_TOOL_USE),
+      assistantEntry(),
+      skillCallEntry('toolu_next'),
+    ]);
+    const other = writeTranscript([assistantEntry()]);
+    const st = fs.statSync(other);
+    const foreign = { path: other, byte: 0, dev: st.dev, ino: st.ino };
+    const interval = findInlineInterval(transcriptPath, START_TOOL_USE, foreign);
+    expect(interval.entries.length).toBe(1);
+    expect(interval.end).toEqual({ kind: 'skill_tool_use', tool_use_id: 'toolu_next' });
+  });
+
+  test('an invalid position falls back to the id-substring locate', () => {
+    const transcriptPath = writeTranscript([
+      toolResultEntry(START_TOOL_USE),
+      assistantEntry(),
+      skillCallEntry('toolu_next'),
+    ]);
+    const stale = { path: transcriptPath, byte: fs.statSync(transcriptPath).size + 1000, dev: 1, ino: 1 };
+    const interval = findInlineInterval(transcriptPath, START_TOOL_USE, stale);
+    expect(interval.entries.length).toBe(1);
+    expect(interval.end).toEqual({ kind: 'skill_tool_use', tool_use_id: 'toolu_next' });
+  });
+
+  test('a null position locates the start line by id substring and parses forward', () => {
+    const transcriptPath = writeTranscript([
+      skillCallEntry(START_TOOL_USE),
+      toolResultEntry(START_TOOL_USE),
+      assistantEntry(),
+      skillCallEntry('toolu_next'),
+    ]);
+    const interval = findInlineInterval(transcriptPath, START_TOOL_USE, null);
+    expect(interval.entries.length).toBe(1);
+    expect(interval.end).toEqual({ kind: 'skill_tool_use', tool_use_id: 'toolu_next' });
   });
 });
 

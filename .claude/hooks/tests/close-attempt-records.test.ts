@@ -284,7 +284,7 @@ test('same-args direct receipt preserves the replaced attempt through TTL cleanu
 // one identity-checked mutation keeps the attempt as not-started evidence
 // with the denial kind and releases that attempt's window and slot claim.
 test('retirement keeps the denied attempt as not-started evidence and releases its window and claim', () => {
-  const { reconcileDeniedDispatchesInState } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
+  const { collectDeniedDispatches, reconcileDeniedDispatchesInState } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
   const handoffPath = writeHandoff('testing/handoffs/denied.json', directHandoff(['u-denied']));
   const key = '.spec/testing/handoffs/denied.json';
   const transcript = path.join(TEMP_ROOT, '.temp', 'denied-transcript.jsonl');
@@ -298,7 +298,8 @@ test('retirement keeps the denied attempt as not-started evidence and releases i
       [key]: {
         session_id: 'sess-denied', skill: 'test-worker', handoff_path: handoffPath,
         log_path: '/.spec/testing/logs/direct.md', window_key: key, tool_use_id: 'tu-denied',
-        opened_at: 1000, caller_transcript_path: transcript
+        opened_at: 1000, caller_transcript_path: transcript,
+        scan_position: positionAt(transcript, 0)
       }
     };
     state.active_declared_output_windows = {
@@ -311,7 +312,7 @@ test('retirement keeps the denied attempt as not-started evidence and releases i
   });
 
   const report = mutateHookStateStrict((state: Record<string, any>) =>
-    reconcileDeniedDispatchesInState(state, { sessionId: 'sess-denied' }));
+    reconcileDeniedDispatchesInState(state, collectDeniedDispatches({ sessionId: 'sess-denied' })));
   expect(report.conflicts, 'no conflicts on a clean denial').toEqual([]);
   const state = readHookState(true);
   const attempt = state.attempt_records![key + ':1000'];
@@ -331,10 +332,21 @@ test('retirement keeps the denied attempt as not-started evidence and releases i
 
 const SINGLE_SESSION = 'sess-single';
 
+function positionAt(filePath: string, byte: number): Record<string, unknown> {
+  const st = fs.statSync(filePath);
+  return { path: filePath, byte, dev: st.dev, ino: st.ino };
+}
+
 function dispatchRecord(handoffPath: string, key: string, fields: Record<string, unknown>): Record<string, unknown> {
+  const caller = fields.caller_transcript_path;
   return {
     session_id: SINGLE_SESSION, skill: 'test-worker', handoff_path: handoffPath,
     log_path: '/.spec/testing/logs/direct.md', window_key: key, opened_at: 1000,
+    // Records admitted under transcript-positions carry a scan position bound
+    // to their calling transcript; byte 0 stands in for the admission stamp.
+    ...(typeof caller === 'string' && fs.existsSync(caller)
+      ? { scan_position: positionAt(caller, 0) }
+      : {}),
     ...fields
   };
 }
@@ -366,7 +378,7 @@ function opensFor(spy: ReturnType<typeof spyOn>, transcript: string): number {
 }
 
 test('a reconcile over records sharing one calling transcript opens that file once', () => {
-  const { reconcileDeniedDispatchesInState } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
+  const { collectDeniedDispatches, reconcileDeniedDispatchesInState } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
   const transcript = writeTranscriptLines('single-pass.jsonl',
     Array.from({ length: 12 }, (_, i) => resultEntry('tu-shared-' + i, 'permission-rule', SINGLE_SESSION)));
   mutateHookStateStrict((state: Record<string, any>) => {
@@ -383,10 +395,10 @@ test('a reconcile over records sharing one calling transcript opens that file on
   let report = { retired: 0, conflicts: [] as { key: string; kind: string }[] };
   let opens = 0;
   try {
-    const reconciled = mutateHookStateStrict((state: Record<string, any>) =>
-      reconcileDeniedDispatchesInState(state, { sessionId: SINGLE_SESSION }));
+    const collected = collectDeniedDispatches({ sessionId: SINGLE_SESSION });
     opens = opensFor(spy, transcript);
-    report = reconciled;
+    report = mutateHookStateStrict((state: Record<string, any>) =>
+      reconcileDeniedDispatchesInState(state, collected));
   } finally {
     spy.mockRestore();
   }
@@ -395,7 +407,7 @@ test('a reconcile over records sharing one calling transcript opens that file on
 });
 
 test('one reconcile decides every record the way the per-record check did', () => {
-  const { reconcileDeniedDispatchesInState } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
+  const { collectDeniedDispatches, reconcileDeniedDispatchesInState } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
   const transcript = writeTranscriptLines('mixed-batch.jsonl', [
     resultEntry('tu-denied', 'user-rejected', SINGLE_SESSION),
     resultEntry('tu-unstamped', null, SINGLE_SESSION),
@@ -439,7 +451,7 @@ test('one reconcile decides every record the way the per-record check did', () =
   });
 
   const report = mutateHookStateStrict((state: Record<string, any>) =>
-    reconcileDeniedDispatchesInState(state, { sessionId: SINGLE_SESSION }));
+    reconcileDeniedDispatchesInState(state, collectDeniedDispatches({ sessionId: SINGLE_SESSION })));
 
   expect(report.retired).toBe(1);
   expect(report.conflicts).toEqual([{ key: keys.conflict, kind: 'automode-blocked' }]);
@@ -456,7 +468,7 @@ test('one reconcile decides every record the way the per-record check did', () =
 });
 
 test('records resolved to different calling transcripts are each decided from their own file', () => {
-  const { reconcileDeniedDispatchesInState } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
+  const { collectDeniedDispatches, reconcileDeniedDispatchesInState } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
   const mainTranscript = writeTranscriptLines('caller-main.jsonl', [
     resultEntry('tu-main', 'permission-rule', SINGLE_SESSION)
   ]);
@@ -481,11 +493,11 @@ test('records resolved to different calling transcripts are each decided from th
   let mainOpens = 0;
   let nestedOpens = 0;
   try {
-    const reconciled = mutateHookStateStrict((state: Record<string, any>) =>
-      reconcileDeniedDispatchesInState(state));
+    const collected = collectDeniedDispatches();
     mainOpens = opensFor(spy, mainTranscript);
     nestedOpens = opensFor(spy, nestedTranscript);
-    report = reconciled;
+    report = mutateHookStateStrict((state: Record<string, any>) =>
+      reconcileDeniedDispatchesInState(state, collected));
   } finally {
     spy.mockRestore();
   }
@@ -499,7 +511,7 @@ test('records resolved to different calling transcripts are each decided from th
 });
 
 test('an unreadable calling transcript keeps its records while other files still decide', () => {
-  const { reconcileDeniedDispatchesInState } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
+  const { collectDeniedDispatches, reconcileDeniedDispatchesInState } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
   const readable = writeTranscriptLines('readable.jsonl', [resultEntry('tu-ok', 'permission-rule', SINGLE_SESSION)]);
   const missing = path.join(TEMP_ROOT, '.temp', 'missing-transcript.jsonl');
   const okKey = '.spec/testing/handoffs/u-ok.json';
@@ -516,7 +528,7 @@ test('an unreadable calling transcript keeps its records while other files still
   });
 
   const report = mutateHookStateStrict((state: Record<string, any>) =>
-    reconcileDeniedDispatchesInState(state));
+    reconcileDeniedDispatchesInState(state, collectDeniedDispatches()));
 
   expect(report.retired).toBe(1);
   const state = readHookState(true);
