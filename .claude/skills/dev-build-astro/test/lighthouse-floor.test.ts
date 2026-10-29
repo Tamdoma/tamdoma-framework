@@ -23,6 +23,8 @@ const require2 = createRequire(import.meta.url);
 const gate = require2(GATE) as {
   FLOOR: number;
   PAGE_LIMIT: number;
+  MAX_PAGE_RUNS: number;
+  ENVIRONMENT_BENCHMARK_MAX: number;
   routeFor: (rel: string) => string;
   selectPages: (distRoot: string) => string[] | null;
   evaluatePage: (route: string, report: unknown) => {
@@ -31,6 +33,12 @@ const gate = require2(GATE) as {
     blockingLines: string[];
     scoreMissing: string | null;
   };
+  decidePageRun: (route: string, reports: unknown[]) =>
+    | { kind: 'rerun' }
+    | { kind: 'pass' }
+    | { kind: 'floor'; floorLine: string; blockingLines: string[] }
+    | { kind: 'environment'; line: string }
+    | { kind: 'scoreMissing'; line: string };
 };
 
 interface GateResult {
@@ -151,14 +159,19 @@ test('floor verdict on captured real Lighthouse output: below floor names page, 
   const blocking = verdict.blockingLines.join('\n');
   expect(blocking).toMatch(/LIGHTHOUSE_FLOOR_BLOCKING:\/:.*big\.css/);
   expect(blocking).toMatch(/LIGHTHOUSE_FLOOR_BLOCKING:\/:.*blocking\.js/);
-  expect(verdict.routeLine).toMatch(/^lighthouse-floor: route=\/ version=12\.8\.2 chrome="[^"]*" throttling=simulate$/);
+  // Every run line carries score, benchmarkIndex and the 1-minute load average.
+  const belowEnv = (below.report as { environment: { benchmarkIndex: number } }).environment;
+  expect(verdict.routeLine).toMatch(new RegExp(
+    '^lighthouse-floor: route=/ version=12\\.8\\.2 chrome="[^"]*" throttling=simulate'
+    + ' score=' + score + ' benchmarkIndex=' + belowEnv.benchmarkIndex + ' load1=\\d+(\\.\\d+)?$'
+  ));
 
   const pass = readFixture('pass-index.json');
   const passVerdict = gate.evaluatePage('/', pass.report);
   expect(passVerdict.scoreMissing).toBeNull();
   expect(passVerdict.floorLine).toBeNull();
   expect(passVerdict.blockingLines).toEqual([]);
-  expect(passVerdict.routeLine).toMatch(/^lighthouse-floor: route=\/ version=/);
+  expect(passVerdict.routeLine).toMatch(/^lighthouse-floor: route=\/ version=.* score=100 benchmarkIndex=\d+(\.\d+)? load1=\d+(\.\d+)?$/);
 
   // Synthetic negative (allowed below the runner): performance score absent
   // surfaces the runtimeError code as LIGHTHOUSE_SCORE_MISSING.
@@ -172,6 +185,72 @@ test('floor verdict on captured real Lighthouse output: below floor names page, 
   });
   expect(missing.scoreMissing).toBe('LIGHTHOUSE_SCORE_MISSING:/x/:runtimeError=NO_LCP');
   expect(missing.floorLine).toBeNull();
+  expect(missing.routeLine).toMatch(/ score=missing benchmarkIndex=missing load1=\d+(\.\d+)?$/);
+});
+
+// Run-policy sequences feed decidePageRun the committed real reports with
+// score or environment.benchmarkIndex edited in-test, as hand-written edge
+// input on top of real captures.
+const belowReport = (score: number, benchmarkIndex?: number): Record<string, unknown> => {
+  const report = JSON.parse(JSON.stringify(readFixture('below-floor-index.json').report)) as {
+    categories: { performance: { score: number } };
+    environment: { benchmarkIndex?: number };
+  };
+  report.categories.performance.score = score;
+  if (benchmarkIndex === undefined) delete report.environment.benchmarkIndex;
+  else report.environment.benchmarkIndex = benchmarkIndex;
+  return report as Record<string, unknown>;
+};
+const passReport = (): Record<string, unknown> =>
+  JSON.parse(JSON.stringify(readFixture('pass-index.json').report)) as Record<string, unknown>;
+const missingScoreReport = (): Record<string, unknown> => {
+  const report = JSON.parse(JSON.stringify(readFixture('pass-index.json').report)) as {
+    categories: { performance: Record<string, unknown> };
+  };
+  delete report.categories.performance.score;
+  return report as Record<string, unknown>;
+};
+
+test('run policy: pass once, retry to pass, three below floor all above 1000 is LIGHTHOUSE_FLOOR with the best run', () => {
+  expect(gate.MAX_PAGE_RUNS).toBe(3);
+  expect(gate.ENVIRONMENT_BENCHMARK_MAX).toBe(1000);
+  expect(gate.decidePageRun('/', [passReport()])).toEqual({ kind: 'pass' });
+
+  const retry = gate.decidePageRun('/a/', [belowReport(0.56, 4000)]);
+  expect(retry).toEqual({ kind: 'rerun' });
+  const retried = gate.decidePageRun('/a/', [belowReport(0.56, 4000), passReport()]);
+  expect(retried).toEqual({ kind: 'pass' });
+
+  const three = gate.decidePageRun('/', [belowReport(0.50, 4000), belowReport(0.56, 4000), belowReport(0.52, 4000)]);
+  if (three.kind !== 'floor') throw new Error('expected floor, got ' + three.kind);
+  expect(three.floorLine).toBe('LIGHTHOUSE_FLOOR:/:score=56:lcp_ms=' + Math.round(
+    ((readFixture('below-floor-index.json').report as { audits: Record<string, { numericValue: number }> })
+      .audits['largest-contentful-paint'].numericValue)
+  ));
+  expect(three.blockingLines.join('\n')).toContain('LIGHTHOUSE_FLOOR_BLOCKING:/:');
+});
+
+test('run policy: a below-floor run at or under benchmarkIndex 1000 ends the page as LIGHTHOUSE_ENVIRONMENT at once', () => {
+  const env = gate.decidePageRun('/a/', [belowReport(0.56, 4000), belowReport(0.60, 1000)]);
+  expect(env).toEqual({ kind: 'environment', line: 'LIGHTHOUSE_ENVIRONMENT:/a/' });
+
+  // Precedence over the run-count rule: environment on the third run cannot
+  // be reported as LIGHTHOUSE_FLOOR.
+  const envThird = gate.decidePageRun('/a/', [belowReport(0.56, 4000), belowReport(0.60, 4000), belowReport(0.55, 900)]);
+  expect(envThird).toEqual({ kind: 'environment', line: 'LIGHTHOUSE_ENVIRONMENT:/a/' });
+
+  // A missing benchmarkIndex is not a slow host: the page keeps retrying.
+  expect(gate.decidePageRun('/a/', [belowReport(0.56)])).toEqual({ kind: 'rerun' });
+  const noBenchThree = gate.decidePageRun('/a/', [belowReport(0.56), belowReport(0.56), belowReport(0.56)]);
+  expect(noBenchThree.kind).toBe('floor');
+});
+
+test('run policy: a missing score keeps LIGHTHOUSE_SCORE_MISSING on run one and inside a retry', () => {
+  const first = gate.decidePageRun('/x/', [missingScoreReport()]);
+  if (first.kind !== 'scoreMissing') throw new Error('expected scoreMissing, got ' + first.kind);
+  expect(first.line).toMatch(/^LIGHTHOUSE_SCORE_MISSING:\/x\//);
+  const inside = gate.decidePageRun('/x/', [belowReport(0.56, 4000), missingScoreReport()]);
+  expect(inside.kind).toBe('scoreMissing');
 });
 
 test('fixture: captured reports name page, version, date and capture command; version matches installed Lighthouse', () => {
