@@ -265,21 +265,34 @@ export function allocateEligibleDilutors(
   dilutorRange: { min: number; max: number },
   seed: string,
   now: string,
-  eligibleBySlug: Map<string, string[]>
+  eligibleBySlug: Map<string, string[]>,
+  takeable?: (url: string) => boolean
 ): DilutorsFile {
   const perPageCounts = pages.map((page) => digestMod(page.slug + '|' + seed, dilutorRange.max - dilutorRange.min + 1) + dilutorRange.min);
+  // A URL this call already drew for the site is reusable on later pages
+  // regardless of the cap (K1); takeable covers every other admission.
+  const siteTaken = new Set<string>();
   const draws = pages.map((page, index) => {
     const eligible = eligibleBySlug.get(page.slug) ?? [];
-    if (eligible.length < perPageCounts[index]) {
+    const atCap = takeable === undefined
+      ? []
+      : eligible.filter((url) => !siteTaken.has(url) && !takeable(url));
+    const filtered = takeable === undefined
+      ? eligible
+      : eligible.filter((url) => siteTaken.has(url) || takeable(url));
+    if (filtered.length < perPageCounts[index]) {
       refuse('INSUFFICIENT_AUTHORITIES', {
         site_id: siteId,
         page: page.slug,
         subject: page.subject ?? page.display_title,
         need: perPageCounts[index],
-        candidates: eligible.length
+        candidates: filtered.length,
+        at_cap: atCap
       });
     }
-    return hashOrder(eligible, '', seed).slice(0, perPageCounts[index]);
+    const drawn = hashOrder(filtered, '', seed).slice(0, perPageCounts[index]);
+    for (const url of drawn) siteTaken.add(url);
+    return drawn;
   });
   const dilutors: DilutorsFile = {
     schema_version: '0.1.0',

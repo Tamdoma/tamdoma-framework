@@ -13,7 +13,8 @@ import addFormats from 'ajv-formats';
 import { sha256, stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
 import { loadJsonArtifact, parseWithSchema } from '../../_shared/libraries/artifact-contract';
 import type { DrawPreview, SiteDrawResult } from '../../_shared/scripts/site-draws';
-import type { FrozenCitation } from './link-allocator';
+import type { FrozenCitation, DilutorsFile } from './link-allocator';
+import type { UpdateCycle } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 
 export interface FitBinding {
   config_sha256: string;
@@ -67,6 +68,73 @@ export interface ExpectedFit {
   configHash: string;
   pagesHash: string;
   citationsSha256: string;
+}
+
+// The site cap (design Q1/K1/K2/K10): a dilutor URL may sit on at most this
+// many sites. A site that already carries a URL reuses it freely; only a
+// new site admission needs the projected carrier count below the cap.
+export const DILUTOR_MAX_SITES_PER_URL = 3;
+
+export interface DilutorTallyInput {
+  // Parsed carriers per site; an absent file contributes an empty set and a
+  // configured site may be omitted entirely.
+  savedFiles: Array<{ site_id: string; urls: ReadonlySet<string> }>;
+  // Every pending dilutor_refresh candidate in an open cycle reserves the
+  // URL for its site, so independent choices cannot overflow the cap.
+  cycles: UpdateCycle[];
+}
+
+export type DilutorTally = Map<string, Set<string>>;
+
+export function admitDilutorUrls(tally: DilutorTally, siteId: string, urls: Iterable<string>): void {
+  for (const url of urls) {
+    const carriers = tally.get(url);
+    if (carriers === undefined) {
+      tally.set(url, new Set([siteId]));
+    } else {
+      carriers.add(siteId);
+    }
+  }
+}
+
+export function projectedDilutorTally(input: DilutorTallyInput): DilutorTally {
+  const tally: DilutorTally = new Map();
+  for (const file of input.savedFiles) admitDilutorUrls(tally, file.site_id, file.urls);
+  for (const cycle of input.cycles) {
+    for (const site of cycle.sites) {
+      if (site.state !== 'open') continue;
+      for (const entry of site.ideas) {
+        if (entry.idea.kind !== 'dilutor_refresh' || entry.outcome.status !== 'pending') continue;
+        admitDilutorUrls(tally, site.site_id, entry.idea.candidate_urls);
+      }
+    }
+  }
+  return tally;
+}
+
+// K1: reuse by a carrier is always allowed; a new admission needs fewer than
+// the cap projected carriers.
+export function maySiteTakeUrl(tally: DilutorTally, siteId: string, url: string): boolean {
+  const carriers = tally.get(url);
+  if (carriers === undefined) return true;
+  return carriers.has(siteId) || carriers.size < DILUTOR_MAX_SITES_PER_URL;
+}
+
+// Deployed carriers first in config order, then never-deployed carriers in
+// config order, the first cap entries keep the URL (design K3).
+export function dilutorKeepers(carriers: Iterable<string>, deployed: ReadonlySet<string>, configOrder: readonly string[]): string[] {
+  const carrierSet = new Set(carriers);
+  const rank = (siteId: string): number => {
+    const index = configOrder.indexOf(siteId);
+    return index < 0 ? configOrder.length : index;
+  };
+  const ordered = [...deployed].filter((siteId) => carrierSet.has(siteId)).sort((a, b) => rank(a) - rank(b));
+  const rest = configOrder.filter((siteId) => carrierSet.has(siteId) && !deployed.has(siteId));
+  return [...ordered, ...rest].slice(0, DILUTOR_MAX_SITES_PER_URL);
+}
+
+export function dilutorsUrlSet(file: DilutorsFile): Set<string> {
+  return new Set(file.pages.flatMap((page) => page.dilutors.map((entry) => entry.url)));
 }
 
 const ajv = new Ajv2020({ allErrors: true, strict: false });
