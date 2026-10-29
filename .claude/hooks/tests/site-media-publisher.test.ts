@@ -31,6 +31,18 @@ const FIXTURE = path.resolve(import.meta.dir, 'fixtures', 'site-media-publisher'
 
 const sha256 = (bytes: string | Buffer): string => createHash('sha256').update(bytes).digest('hex');
 
+const solidPng = (w: number, h: number, r: number, g: number, b: number): Promise<Buffer> =>
+  sharp({ create: { width: w, height: h, channels: 3, background: { r, g, b } } }).png().toBuffer();
+
+const webp = (w: number, h: number, color: { r: number; g: number; b: number }): Promise<Buffer> =>
+  sharp({ create: { width: w, height: h, channels: 3, background: color } }).webp().toBuffer();
+
+// Precomputed photo bytes: the publisher decodes every planned photo, so
+// fixtures must be real rasters. WEBP_CARD/WEBP_HERO are distinct small
+// files used across the standard fixtures.
+const WEBP_CARD = await webp(320, 200, { r: 30, g: 120, b: 90 });
+const WEBP_HERO = await webp(800, 500, { r: 140, g: 40, b: 40 });
+
 const SOURCE_PHOTOS = '.spec/shared/business/media/photos';
 const MANAGED_PHOTOS = '.spec/shared/business/media/web/photos';
 const PHOTO_MAP = '.spec/shared/business/media/web/photo-map.json';
@@ -40,7 +52,7 @@ const VIDEO_USES = '.spec/shared/business/media/video-uses.json';
 interface PoolPhoto {
   sourceRel: string; // under SOURCE_PHOTOS
   outputRel: string; // under MANAGED_PHOTOS
-  bytes: string; // derivative bytes
+  bytes: string | Buffer; // derivative bytes (real raster for planned photos)
   kind?: string;
 }
 
@@ -190,13 +202,13 @@ const cliArgs = (proj: string, spec: string, extra: string[] = []): string[] =>
 const baseFixture = (): { root: string; spec: string; bundle: string; comps: string; proj: string } => {
   const root = tmp();
   const spec = makeSpecRoot(root, {
-    photos: [{ sourceRel: 'card.jpg', outputRel: 'card-1111aaaa.webp', bytes: 'card-derivative' }],
+    photos: [{ sourceRel: 'card.jpg', outputRel: 'card-1111aaaa.webp', bytes: WEBP_CARD }],
     brand: { 'logo.svg': 'logo-bytes' }, // same bytes as the bundle logo: dedupes onto its dest
   });
   writeFile(spec, '.spec/shared/business/media/videos/stray.mp4', 'raw-upload');
   writeJson(spec, VIDEO_USES, { uses: [] });
   const bundle = makeBundle(root, [
-    { rel: 'photos/home/hero.webp', bytes: 'hero-derivative', kind: 'photo' },
+    { rel: 'photos/home/hero.webp', bytes: WEBP_HERO, kind: 'photo' },
     { rel: 'logo.svg', bytes: 'logo-bytes', kind: 'asset' },
     { rel: 'favicon.svg', bytes: 'favicon-bytes', kind: 'asset' },
     // Reference fixtures, not published media: the page no longer names them
@@ -205,8 +217,8 @@ const baseFixture = (): { root: string; spec: string; bundle: string; comps: str
     { rel: 'fonts/inter.woff2', bytes: 'font-bytes', kind: 'asset' },
   ], [], ['css/site.css', 'fonts/inter.woff2']);
   const comps = makeManifest(root, [
-    { source_identity: SOURCE_PHOTOS + '/card.jpg', derivative_hash: sha256('card-derivative'), pool_revision: 'poolrev01' },
-    { source_identity: 'assets/photos/home/hero.webp', derivative_hash: sha256('hero-derivative'), pool_revision: 'reviewed' },
+    { source_identity: SOURCE_PHOTOS + '/card.jpg', derivative_hash: sha256(WEBP_CARD), pool_revision: 'poolrev01' },
+    { source_identity: 'assets/photos/home/hero.webp', derivative_hash: sha256(WEBP_HERO), pool_revision: 'reviewed' },
   ]);
   const proj = makeProject(root);
   return { root, spec, bundle, comps, proj };
@@ -347,16 +359,16 @@ test('two identities with equal bytes share one url and one file', async () => {
   const root = tmp();
   try {
     const spec = makeSpecRoot(root, {
-      photos: [{ sourceRel: 'card.jpg', outputRel: 'card-1111aaaa.webp', bytes: 'card-derivative' }],
+      photos: [{ sourceRel: 'card.jpg', outputRel: 'card-1111aaaa.webp', bytes: WEBP_CARD }],
     });
     // the bundle photo carries the same bytes as the pool derivative
     const bundle = makeBundle(root, [
-      { rel: 'photos/shared.webp', bytes: 'card-derivative', kind: 'photo' },
-      { rel: 'photos/home/hero.webp', bytes: 'hero-derivative', kind: 'photo' },
+      { rel: 'photos/shared.webp', bytes: WEBP_CARD, kind: 'photo' },
+      { rel: 'photos/home/hero.webp', bytes: WEBP_HERO, kind: 'photo' },
     ]);
     const comps = makeManifest(root, [
-      { source_identity: SOURCE_PHOTOS + '/card.jpg', derivative_hash: sha256('card-derivative'), pool_revision: 'poolrev01' },
-      { source_identity: 'assets/photos/home/hero.webp', derivative_hash: sha256('hero-derivative'), pool_revision: 'reviewed' },
+      { source_identity: SOURCE_PHOTOS + '/card.jpg', derivative_hash: sha256(WEBP_CARD), pool_revision: 'poolrev01' },
+      { source_identity: 'assets/photos/home/hero.webp', derivative_hash: sha256(WEBP_HERO), pool_revision: 'reviewed' },
     ]);
     const proj = makeProject(root);
     const map = await computeMediaMap({ projectPath: proj, specRoot: spec, bundleRoot: bundle, compositionsDir: comps });
@@ -376,8 +388,8 @@ test('same-basename brand collisions get -<hash8> destinations; photo subdirs st
     const bundle = makeBundle(root, [
       { rel: 'logo.png', bytes: 'logo-a', kind: 'asset' },
       { rel: 'alt/logo.png', bytes: 'logo-b', kind: 'asset' },
-      { rel: 'photos/a/logo.png', bytes: 'photo-a', kind: 'photo' },
-      { rel: 'photos/b/logo.png', bytes: 'photo-b', kind: 'photo' },
+      { rel: 'photos/a/logo.png', bytes: await solidPng(48, 24, 200, 30, 30), kind: 'photo' },
+      { rel: 'photos/b/logo.png', bytes: await solidPng(48, 24, 30, 30, 200), kind: 'photo' },
     ]);
     const spec = makeSpecRoot(root);
     const proj = makeProject(root);
@@ -398,9 +410,6 @@ test('same-basename brand collisions get -<hash8> destinations; photo subdirs st
 // publish as WebP with the photo recipe's encode settings; everything else
 // keeps original bytes. Fixture helpers (solidPng, buildTiff, APNG bytes)
 // mirror photo-intake-optimizer.test.ts.
-
-const solidPng = (w: number, h: number, r: number, g: number, b: number): Promise<Buffer> =>
-  sharp({ create: { width: w, height: h, channels: 3, background: { r, g, b } } }).png().toBuffer();
 
 /** Minimal TIFF writer: 1x1 grayscale pages (sharp cannot author multipage). */
 const buildTiff = (pages: { bits: 8 | 16; data: Buffer }[]): Buffer => {
@@ -707,7 +716,7 @@ test('a reviewed assignment written by image-slot-assign keeps its bundle file i
     // 'home/hero.webp' is staged but not referenced by any bundle text file:
     // only the assignment's declared identity keeps it in closure.
     const bundle = makeBundle(bundleParent, [
-      { rel: 'photos/home/hero.webp', bytes: 'hero-derivative', kind: 'photo' },
+      { rel: 'photos/home/hero.webp', bytes: WEBP_HERO, kind: 'photo' },
     ], [], ['photos/home/hero.webp']);
     const comps = path.join(spec, '.spec/workspaces/ws/deliverables/design/compositions');
     const mediaPath = '/.spec/shared/mockup/bundle/assets/photos/home/hero.webp';
@@ -733,9 +742,11 @@ test('a reviewed assignment written by image-slot-assign keeps its bundle file i
     const map = await computeMediaMap(input);
     expect(map.entries[mediaPath].url).toBe('/media/photos/home/hero.webp');
     expect(map.entries[mediaPath].url).toBe(map.entries['assets/photos/home/hero.webp'].url);
+    expect(map.entries[mediaPath].candidates).toContainEqual({ url: '/media/photos/home/hero-640w.webp', width: 640 });
+    expect(map.entries[mediaPath].candidates).toEqual(map.entries['assets/photos/home/hero.webp'].candidates);
     writeJson(proj, 'public/site-media-map.json', map);
     const pub = await publishMedia(input);
-    expect(fs.readFileSync(path.join(proj, 'public/media/photos/home/hero.webp'), 'utf8')).toBe('hero-derivative');
+    expect(fs.readFileSync(path.join(proj, 'public/media/photos/home/hero.webp'))).toEqual(WEBP_HERO);
     expect(pub.rewritten).toEqual([{ file: 'hero.json', from: mediaPath, to: '/media/photos/home/hero.webp' }]);
     const hero = JSON.parse(fs.readFileSync(path.join(proj, 'src/data/hero.json'), 'utf8')) as { heroImage: string };
     expect(hero.heroImage).toBe('/media/photos/home/hero.webp');
@@ -753,7 +764,7 @@ test('repo-relative reviewed identities fail SITE_MEDIA_DERIVATIVE_MISSING by na
     const spec = makeSpecRoot(root);
     const bundleParent = path.join(spec, '.spec/shared/mockup');
     const bundle = makeBundle(bundleParent, [
-      { rel: 'photos/home/hero.webp', bytes: 'hero-derivative', kind: 'photo' },
+      { rel: 'photos/home/hero.webp', bytes: WEBP_HERO, kind: 'photo' },
     ]);
     writeFile(spec, '.spec/shared/mockup/bundle/pages/ghost.jpg', 'unprovenanced-bytes');
     const proj = makeProject(root);
@@ -784,15 +795,17 @@ test('two repo-relative reviewed paths sharing a basename each publish their exa
   try {
     const spec = makeSpecRoot(root);
     const bundleParent = path.join(spec, '.spec/shared/mockup');
+    const bytesA = await webp(400, 300, { r: 200, g: 20, b: 20 });
+    const bytesB = await webp(400, 300, { r: 20, g: 20, b: 200 });
     const bundle = makeBundle(bundleParent, [
-      { rel: 'photos/a/hero.webp', bytes: 'a-bytes', kind: 'photo' },
-      { rel: 'photos/b/hero.webp', bytes: 'b-bytes', kind: 'photo' },
+      { rel: 'photos/a/hero.webp', bytes: bytesA, kind: 'photo' },
+      { rel: 'photos/b/hero.webp', bytes: bytesB, kind: 'photo' },
     ]);
     const pathA = '/.spec/shared/mockup/bundle/assets/photos/a/hero.webp';
     const pathB = '/.spec/shared/mockup/bundle/assets/photos/b/hero.webp';
     const comps = makeManifest(root, [
-      { source_identity: pathA, derivative_hash: sha256('a-bytes'), pool_revision: 'reviewed' },
-      { source_identity: pathB, derivative_hash: sha256('b-bytes'), pool_revision: 'reviewed' },
+      { source_identity: pathA, derivative_hash: sha256(bytesA), pool_revision: 'reviewed' },
+      { source_identity: pathB, derivative_hash: sha256(bytesB), pool_revision: 'reviewed' },
     ]);
     const proj = makeProject(root);
     const input = { projectPath: proj, specRoot: spec, bundleRoot: bundle, compositionsDir: comps };
@@ -801,8 +814,8 @@ test('two repo-relative reviewed paths sharing a basename each publish their exa
     expect(map.entries[pathB].url).toBe('/media/photos/b/hero.webp');
     writeJson(proj, 'public/site-media-map.json', map);
     await publishMedia(input);
-    expect(fs.readFileSync(path.join(proj, 'public/media/photos/a/hero.webp'), 'utf8')).toBe('a-bytes');
-    expect(fs.readFileSync(path.join(proj, 'public/media/photos/b/hero.webp'), 'utf8')).toBe('b-bytes');
+    expect(fs.readFileSync(path.join(proj, 'public/media/photos/a/hero.webp'))).toEqual(bytesA);
+    expect(fs.readFileSync(path.join(proj, 'public/media/photos/b/hero.webp'))).toEqual(bytesB);
   } finally {
     cleanup(root);
   }
@@ -1056,11 +1069,11 @@ test('older pool revision still publishes the recorded bytes with a WARN', () =>
   const root = tmp();
   try {
     const spec = makeSpecRoot(root, {
-      photos: [{ sourceRel: 'card.jpg', outputRel: 'card-1111aaaa.webp', bytes: 'card-derivative' }],
+      photos: [{ sourceRel: 'card.jpg', outputRel: 'card-1111aaaa.webp', bytes: WEBP_CARD }],
       revision: 'poolrev02',
     });
     const comps = makeManifest(root, [
-      { source_identity: SOURCE_PHOTOS + '/card.jpg', derivative_hash: sha256('card-derivative'), pool_revision: 'poolrev01' },
+      { source_identity: SOURCE_PHOTOS + '/card.jpg', derivative_hash: sha256(WEBP_CARD), pool_revision: 'poolrev01' },
     ]);
     const proj = makeProject(root);
     const args = cliArgs(proj, spec, ['--compositions', comps]);
@@ -1070,7 +1083,7 @@ test('older pool revision still publishes the recorded bytes with a WARN', () =>
     const res = run(['publish', ...args]);
     expect(res.code).toBe(0);
     expect(res.stderr).toContain('WARN');
-    expect(fs.readFileSync(path.join(proj, 'public/media/photos/card-1111aaaa.webp'), 'utf8')).toBe('card-derivative');
+    expect(fs.readFileSync(path.join(proj, 'public/media/photos/card-1111aaaa.webp'))).toEqual(WEBP_CARD);
   } finally {
     cleanup(root);
   }
@@ -1102,12 +1115,12 @@ test('unreferenced pool originals stay out of the map and public/', async () => 
   try {
     const spec = makeSpecRoot(root, {
       photos: [
-        { sourceRel: 'used.jpg', outputRel: 'used-aaaa1111.webp', bytes: 'used-bytes' },
-        { sourceRel: 'unused.jpg', outputRel: 'unused-bbbb2222.webp', bytes: 'unused-bytes' },
+        { sourceRel: 'used.jpg', outputRel: 'used-aaaa1111.webp', bytes: WEBP_CARD },
+        { sourceRel: 'unused.jpg', outputRel: 'unused-bbbb2222.webp', bytes: WEBP_HERO },
       ],
     });
     const comps = makeManifest(root, [
-      { source_identity: SOURCE_PHOTOS + '/used.jpg', derivative_hash: sha256('used-bytes'), pool_revision: 'poolrev01' },
+      { source_identity: SOURCE_PHOTOS + '/used.jpg', derivative_hash: sha256(WEBP_CARD), pool_revision: 'poolrev01' },
     ]);
     const proj = makeProject(root);
     const map = await computeMediaMap({ projectPath: proj, specRoot: spec, compositionsDir: comps });
@@ -1242,5 +1255,204 @@ test('publish rejects an ownership record that escapes its media root before cop
     expect(fs.existsSync(path.join(f.proj, 'public/media'))).toBe(false);
   } finally {
     cleanup(f.root);
+  }
+});
+
+// --- photo-width-candidates ---
+
+// Photo entries gain the largest file's dimensions and the responsive
+// candidate list: the width-suffixed renditions (url + width) then the
+// published file itself at its width, largest last; a photo with no
+// smaller rendition carries no candidates. Typed against the planned
+// shape until the publisher ships it.
+type PhotoEntry = SiteMediaMap['entries'][string] & {
+  width?: number;
+  height?: number;
+  candidates?: { url: string; width: number }[];
+};
+
+test('a pool photo wider than 1024 publishes 640w and 1024w candidates beside the largest file', async () => {
+  const root = tmp();
+  try {
+    const hero = await webp(1600, 900, { r: 60, g: 90, b: 140 });
+    const spec = makeSpecRoot(root, {
+      photos: [{ sourceRel: 'hero.jpg', outputRel: 'hero-aaaa1111.webp', bytes: hero }],
+    });
+    const comps = makeManifest(root, [
+      { source_identity: SOURCE_PHOTOS + '/hero.jpg', derivative_hash: sha256(hero), pool_revision: 'poolrev01' },
+    ]);
+    const proj = makeProject(root);
+    const input = { projectPath: proj, specRoot: spec, compositionsDir: comps };
+    const map = await computeMediaMap(input);
+    const entry = map.entries[SOURCE_PHOTOS + '/hero.jpg'] as PhotoEntry;
+    expect(entry.url).toBe('/media/photos/hero-aaaa1111.webp');
+    expect(entry.width).toBe(1600);
+    expect(entry.height).toBe(900);
+    expect(entry.candidates).toEqual([
+      { url: '/media/photos/hero-aaaa1111-640w.webp', width: 640 },
+      { url: '/media/photos/hero-aaaa1111-1024w.webp', width: 1024 },
+      { url: '/media/photos/hero-aaaa1111.webp', width: 1600 },
+    ]);
+    // candidate identities are never entries keys
+    for (const key of Object.keys(map.entries)) expect(key.includes('#')).toBe(false);
+    const files = map.files.map((f) => f.url_path);
+    expect(files).toContain('media/photos/hero-aaaa1111-640w.webp');
+    expect(files).toContain('media/photos/hero-aaaa1111-1024w.webp');
+    writeJson(proj, 'public/site-media-map.json', map);
+    const pub = await publishMedia(input);
+    expect(pub.copied).toEqual([
+      'media/photos/hero-aaaa1111-1024w.webp',
+      'media/photos/hero-aaaa1111-640w.webp',
+      'media/photos/hero-aaaa1111.webp',
+    ]);
+    const c640 = await sharp(path.join(proj, 'public/media/photos/hero-aaaa1111-640w.webp')).metadata();
+    expect(c640.format).toBe('webp');
+    expect(c640.width).toBe(640);
+    const c1024 = await sharp(path.join(proj, 'public/media/photos/hero-aaaa1111-1024w.webp')).metadata();
+    expect(c1024.format).toBe('webp');
+    expect(c1024.width).toBe(1024);
+  } finally {
+    cleanup(root);
+  }
+});
+
+test('candidate derivation is strictly below the photo width: 1024 gets 640 only, <=640 gets none', async () => {
+  const root = tmp();
+  try {
+    const p1024 = await webp(1024, 768, { r: 80, g: 80, b: 80 });
+    const p640 = await webp(640, 480, { r: 90, g: 90, b: 90 });
+    const pSmall = await webp(600, 400, { r: 100, g: 100, b: 100 });
+    const spec = makeSpecRoot(root, {
+      photos: [
+        { sourceRel: 'at1024.jpg', outputRel: 'at1024-aa11.webp', bytes: p1024 },
+        { sourceRel: 'at640.jpg', outputRel: 'at640-bb22.webp', bytes: p640 },
+        { sourceRel: 'small.jpg', outputRel: 'small-cc33.webp', bytes: pSmall },
+      ],
+    });
+    const comps = makeManifest(root, [
+      { source_identity: SOURCE_PHOTOS + '/at1024.jpg', derivative_hash: sha256(p1024), pool_revision: 'poolrev01' },
+      { source_identity: SOURCE_PHOTOS + '/at640.jpg', derivative_hash: sha256(p640), pool_revision: 'poolrev01' },
+      { source_identity: SOURCE_PHOTOS + '/small.jpg', derivative_hash: sha256(pSmall), pool_revision: 'poolrev01' },
+    ]);
+    const proj = makeProject(root);
+    const input = { projectPath: proj, specRoot: spec, compositionsDir: comps };
+    const map = await computeMediaMap(input);
+    expect((map.entries[SOURCE_PHOTOS + '/at1024.jpg'] as PhotoEntry).candidates).toEqual([
+      { url: '/media/photos/at1024-aa11-640w.webp', width: 640 },
+      { url: '/media/photos/at1024-aa11.webp', width: 1024 },
+    ]);
+    expect((map.entries[SOURCE_PHOTOS + '/at640.jpg'] as PhotoEntry).candidates).toBeUndefined();
+    expect((map.entries[SOURCE_PHOTOS + '/small.jpg'] as PhotoEntry).candidates).toBeUndefined();
+    writeJson(proj, 'public/site-media-map.json', map);
+    await publishMedia(input);
+    const photos = fs.readdirSync(path.join(proj, 'public/media/photos')).sort();
+    expect(photos).toEqual([
+      'at1024-aa11-640w.webp',
+      'at1024-aa11.webp',
+      'at640-bb22.webp',
+      'small-cc33.webp',
+    ]);
+  } finally {
+    cleanup(root);
+  }
+});
+
+test('a reviewed-bundle photo and an offer-scoped photo get candidates under their own media root', async () => {
+  const root = tmp();
+  try {
+    const big = await webp(1400, 800, { r: 50, g: 60, b: 70 });
+    const spec = makeSpecRoot(root);
+    const bundle = makeBundle(root, [
+      { rel: 'photos/home/hero.webp', bytes: big, kind: 'photo' },
+      { rel: 'logo.svg', bytes: 'logo-bytes', kind: 'asset' },
+      { rel: 'videos/tour/clip.mp4', bytes: 'clip-bytes', kind: 'video' },
+      { rel: 'videos/tour/poster.webp', bytes: 'poster-bytes', kind: 'video-poster' },
+    ], [
+      {
+        use_id: 'Tour',
+        video: 'assets/videos/tour/clip.mp4',
+        poster: 'assets/videos/tour/poster.webp',
+      },
+    ]);
+    const proj = makeProject(root);
+    const input = { projectPath: proj, specRoot: spec, bundleRoot: bundle };
+    const map = await computeMediaMap(input);
+    const entry = map.entries['assets/photos/home/hero.webp'] as PhotoEntry;
+    expect(entry.url).toBe('/media/photos/home/hero.webp');
+    expect(entry.width).toBe(1400);
+    expect(entry.height).toBe(800);
+    expect(entry.candidates).toEqual([
+      { url: '/media/photos/home/hero-640w.webp', width: 640 },
+      { url: '/media/photos/home/hero-1024w.webp', width: 1024 },
+      { url: '/media/photos/home/hero.webp', width: 1400 },
+    ]);
+    // non-photo lanes never gain candidates
+    expect((map.entries['assets/logo.svg'] as PhotoEntry).candidates).toBeUndefined();
+    expect((map.entries['assets/videos/tour/poster.webp'] as PhotoEntry).candidates).toBeUndefined();
+    expect((map.entries['assets/videos/tour/clip.mp4'] as PhotoEntry).candidates).toBeUndefined();
+    writeJson(proj, 'public/site-media-map.json', map);
+    const pub = await publishMedia(input);
+    expect(pub.copied).toContain('media/photos/home/hero-640w.webp');
+    expect(pub.copied).toContain('media/photos/home/hero-1024w.webp');
+    // offer-scoped publish roots candidates under offers/<slug>/media/
+    const offerInput = { ...input, offerSlug: 'promo' };
+    const offerMap = await computeMediaMap(offerInput);
+    expect((offerMap.entries['assets/photos/home/hero.webp'] as PhotoEntry).candidates).toEqual([
+      { url: '/offers/promo/media/photos/home/hero-640w.webp', width: 640 },
+      { url: '/offers/promo/media/photos/home/hero-1024w.webp', width: 1024 },
+      { url: '/offers/promo/media/photos/home/hero.webp', width: 1400 },
+    ]);
+    writeJson(proj, 'public/offers/promo/site-media-map.json', offerMap);
+    await publishMedia(offerInput);
+    expect(fs.existsSync(path.join(proj, 'public/offers/promo/media/photos/home/hero-640w.webp'))).toBe(true);
+    expect(fs.existsSync(path.join(proj, 'public/offers/promo/media/photos/home/hero-1024w.webp'))).toBe(true);
+  } finally {
+    cleanup(root);
+  }
+});
+
+test('a tampered pool output fails SITE_MEDIA_DERIVATIVE_MISSING before any candidate is written', async () => {
+  const root = tmp();
+  try {
+    const hero = await webp(1600, 900, { r: 60, g: 90, b: 140 });
+    const spec = makeSpecRoot(root, {
+      photos: [{ sourceRel: 'hero.jpg', outputRel: 'hero-aaaa1111.webp', bytes: hero }],
+    });
+    const comps = makeManifest(root, [
+      { source_identity: SOURCE_PHOTOS + '/hero.jpg', derivative_hash: sha256(hero), pool_revision: 'poolrev01' },
+    ]);
+    const proj = makeProject(root);
+    const input = { projectPath: proj, specRoot: spec, compositionsDir: comps };
+    const map = await computeMediaMap(input);
+    expect((map.entries[SOURCE_PHOTOS + '/hero.jpg'] as PhotoEntry).candidates?.length).toBe(3);
+    writeJson(proj, 'public/site-media-map.json', map);
+    await publishMedia(input);
+    fs.writeFileSync(path.join(spec, MANAGED_PHOTOS, 'hero-aaaa1111.webp'), 'tampered');
+    await expect(publishMedia(input)).rejects.toThrowError('SITE_MEDIA_DERIVATIVE_MISSING');
+  } finally {
+    cleanup(root);
+  }
+});
+
+test('a pool photo whose verified bytes cannot be decoded fails the publish naming its identity', async () => {
+  const root = tmp();
+  try {
+    const spec = makeSpecRoot(root, {
+      photos: [{ sourceRel: 'garbage.jpg', outputRel: 'garbage-aa11.webp', bytes: 'not-a-raster' }],
+    });
+    const comps = makeManifest(root, [
+      { source_identity: SOURCE_PHOTOS + '/garbage.jpg', derivative_hash: sha256('not-a-raster'), pool_revision: 'poolrev01' },
+    ]);
+    const proj = makeProject(root);
+    const input = { projectPath: proj, specRoot: spec, compositionsDir: comps };
+    await expect(computeMediaMap(input))
+      .rejects.toThrowError('SITE_MEDIA_PHOTO_UNREADABLE:' + SOURCE_PHOTOS + '/garbage.jpg');
+    await expect(publishMedia(input))
+      .rejects.toThrowError('SITE_MEDIA_PHOTO_UNREADABLE:' + SOURCE_PHOTOS + '/garbage.jpg');
+    const res = run(['publish', ...cliArgs(proj, spec, ['--compositions', comps])]);
+    expect(res.code).toBe(1);
+    expect(res.stderr).toContain('SITE_MEDIA_PHOTO_UNREADABLE:' + SOURCE_PHOTOS + '/garbage.jpg');
+  } finally {
+    cleanup(root);
   }
 });

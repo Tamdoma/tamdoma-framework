@@ -306,6 +306,15 @@ type SectionImage = {
   src: string;
   alt: string;
   source: "composition" | "media-manifest-v1" | "image-manifest-v1" | "site-media-map";
+  /** Rendered width in px, copied verbatim from the site-media-map.json entry
+   *  when src resolved through the map; absent on satellite /images/ sources. */
+  width?: number;
+  /** Rendered height in px, copied verbatim from the map entry. */
+  height?: number;
+  /** Publisher responsive list ({url, width}[]): derived renditions then
+   *  the published file itself, largest last; copied verbatim from the
+   *  map entry. The OptimizedImage /media form emits them as srcset. */
+  candidates?: { url: string; width: number }[];
   treatment?: {
     objectFit?: string;
     aspectRatio?: string;
@@ -319,7 +328,9 @@ type SectionImage = {
 
 `alt` MUST be a non-empty string. Decorative-image semantics require a future explicit contract field before empty alt text is allowed; the current verifier rejects empty strings to keep the data shape deterministic.
 
-`entry.images` is always the canonical multi-slot field. When `entry.images.length === 1`, `entry.image` is derived from and byte-equivalent to `entry.images[0]` for components whose Props contract expects a singular `image` prop. When more than one image is present, no singular alias is derived.
+The `width`, `height` and `candidates` copy rule is the one in `phases/image-prop-wiring.md` Step 5: present only when the resolved `site-media-map.json` entry carries them; satellite `image-manifest-v1` images staged under `/images/` keep their current shape.
+
+`entry.images` is always the canonical multi-slot field. When `entry.images.length === 1`, `entry.image` is derived from and byte-equivalent to `entry.images[0]` for components whose Props contract expects a singular `image` prop, so the alias carries the same fields including `width`/`height`/`candidates`. When more than one image is present, no singular alias is derived.
 
 Source precedence is:
 

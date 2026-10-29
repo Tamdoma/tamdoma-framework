@@ -267,6 +267,44 @@ if (coverLocal) {
   check('CoverLocal: width attr', attr(coverLocal, 'width') === '640', attr(coverLocal, 'width'));
 }
 
+// photo-width-candidates criterion 3: a local /media string src with the
+// publisher's candidate list emits a plain <img> carrying every candidate in
+// srcset with the caller's sizes; phoneSrc wraps it in a <picture> whose
+// (max-width: 767px) source offers that one candidate.
+const media = imgTag('Media');
+check('Media: img tag present', !!media);
+if (media) {
+  check('Media: src', attr(media, 'src') === '/media/photos/hero.webp', attr(media, 'src'));
+  check(
+    'Media: srcset lists every candidate, largest last',
+    attr(media, 'srcset') === '/media/photos/hero-640w.webp 640w, /media/photos/hero-1024w.webp 1024w, /media/photos/hero.webp 1600w',
+    attr(media, 'srcset'),
+  );
+  check('Media: sizes', attr(media, 'sizes') === '50vw', attr(media, 'sizes'));
+  check('Media: width attr', attr(media, 'width') === '1600', attr(media, 'width'));
+  check('Media: height attr', attr(media, 'height') === '900', attr(media, 'height'));
+  check('Media: lazy', attr(media, 'loading') === 'lazy', attr(media, 'loading'));
+}
+
+const mediaPhone = imgTag('MediaPhone');
+check('MediaPhone: img tag present', !!mediaPhone);
+const mediaPhonePicture = html.match(/<picture>[\s\S]*?<\/picture>/);
+check('MediaPhone: picture emitted', !!mediaPhonePicture);
+if (mediaPhonePicture) {
+  const srcMedia = mediaPhonePicture[0].match(/<source[^>]*media="([^"]*)"/);
+  check('MediaPhone: source media (max-width: 767px)', srcMedia !== null && srcMedia[1] === '(max-width: 767px)', mediaPhonePicture[0].slice(0, 300));
+  const srcSrcset = mediaPhonePicture[0].match(/<source[^>]*srcset="([^"]*)"/);
+  check('MediaPhone: source srcset is the phone candidate', srcSrcset !== null && srcSrcset[1] === '/media/photos/hero-640w.webp', mediaPhonePicture[0].slice(0, 300));
+}
+if (mediaPhone) {
+  check('MediaPhone: img src', attr(mediaPhone, 'src') === '/media/photos/hero.webp', attr(mediaPhone, 'src'));
+  check('MediaPhone: img srcset', attr(mediaPhone, 'srcset') === '/media/photos/hero-640w.webp 640w, /media/photos/hero-1024w.webp 1024w, /media/photos/hero.webp 1600w', attr(mediaPhone, 'srcset'));
+  check('MediaPhone: img sizes', attr(mediaPhone, 'sizes') === '100vw', attr(mediaPhone, 'sizes'));
+  check('MediaPhone: width attr', attr(mediaPhone, 'width') === '1600', attr(mediaPhone, 'width'));
+  check('MediaPhone: height attr', attr(mediaPhone, 'height') === '900', attr(mediaPhone, 'height'));
+  check('MediaPhone: eager + fetchpriority', attr(mediaPhone, 'loading') === 'eager' && attr(mediaPhone, 'fetchpriority') === 'high', mediaPhone);
+}
+
 // Criterion 6: the checklist's remote example uses the pattern, not a raw
 // <img>. Section: performance-checklist.md "For remote images".
 const checklist = fs.readFileSync(

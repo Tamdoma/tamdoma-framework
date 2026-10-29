@@ -168,6 +168,55 @@ async function main() {
       'exit ' + res.code + ' :: ' + output.slice(-800));
   }
 
+  // photo-width-candidates criterion 4: a route whose <img> shows the
+  // largest file of a candidate-bearing photo without offering any smaller
+  // candidate is refused with FIRST_PAINT_CANDIDATE_MISSING naming route and
+  // selector; rendering the same photo with the candidate srcset (plain or
+  // phone-source picture) passes. Offer-scoped maps are read the same way.
+  for (const c of [
+    { name: 'media-plain', routes: ['/media-plain'], code: 1, markers: ['FIRST_PAINT_CANDIDATE_MISSING:/media-plain', '/media/photos/hero.webp'] },
+    { name: 'media-offer-plain', routes: ['/offers/promo'], code: 1, markers: ['FIRST_PAINT_CANDIDATE_MISSING:/offers/promo', '/offers/promo/media/photos/hero.webp'] },
+    { name: 'media-wired', routes: ['/media-wired'], code: 0 },
+    { name: 'media-picture', routes: ['/media-picture'], code: 0 },
+  ]) {
+    const distRoot = makeDist(siteDir, c.name, new Set(c.routes));
+    const res = await runGate(siteDir, distRoot);
+    const output = res.stdout + res.stderr;
+    let ok = c.code === 0 ? res.code === 0 : res.code !== 0;
+    if (ok && c.markers) {
+      for (const m of c.markers) {
+        if (!output.includes(m)) {
+          ok = false;
+          break;
+        }
+      }
+    }
+    if (ok && c.code === 0) ok = !output.includes('FIRST_PAINT_CANDIDATE_MISSING');
+    report(ok, 'gate case ' + c.name, 'exit ' + res.code + ' :: ' + output.slice(-1200));
+  }
+
+  // A dist without any site media map carries no candidate-bearing photos
+  // and passes as before.
+  {
+    const distRoot = makeDist(siteDir, 'media-no-map', new Set(['/media-plain', '/media-wired', '/media-picture']));
+    fs.rmSync(path.join(distRoot, 'site-media-map.json'), { force: true });
+    fs.rmSync(path.join(distRoot, 'offers', 'promo', 'site-media-map.json'), { force: true });
+    const res = await runGate(siteDir, distRoot);
+    const output = res.stdout + res.stderr;
+    report(res.code === 0 && !output.includes('FIRST_PAINT_CANDIDATE_MISSING'), 'gate case media-no-map',
+      'exit ' + res.code + ' :: ' + output.slice(-800));
+  }
+
+  // The gate serves dist through the shared serveStatic helper; its private
+  // MIME table, file resolver and HTTP server are deleted.
+  {
+    const src = fs.readFileSync(GATE, 'utf8');
+    const ok = !src.includes('node:http')
+      && !src.includes('MIME_TYPES')
+      && src.includes('static-http.mjs');
+    report(ok, 'gate serves through static-http serveStatic', 'verify-first-paint.js still owns a server or MIME table');
+  }
+
   // Zero routes probed.
   {
     const distRoot = makeDist(siteDir, 'zero', new Set());
@@ -200,6 +249,8 @@ async function main() {
       [path.join(skillDir, 'scripts', 'lib', 'dist-dir.js'), 'dev-build-astro/scripts/lib/dist-dir.js'],
       [path.join(skillDir, '..', '_shared', 'libraries', 'browser-owner', 'index.mjs'), '_shared/libraries/browser-owner/index.mjs'],
       [path.join(skillDir, '..', '_shared', 'libraries', 'browser-owner', 'reaper.mjs'), '_shared/libraries/browser-owner/reaper.mjs'],
+      [path.join(skillDir, '..', '_shared', 'libraries', 'static-http.mjs'), '_shared/libraries/static-http.mjs'],
+      [path.join(skillDir, '..', '..', '..', 'integrations', 'lens', 'mockup-types.ts'), 'integrations/lens/mockup-types.ts'],
     ];
     const mirrorRoot = path.join(mirror, 'skill');
     for (const [src, rel] of pairs) {

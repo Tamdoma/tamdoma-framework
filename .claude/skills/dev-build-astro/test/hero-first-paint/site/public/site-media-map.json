@@ -1,0 +1,26 @@
+{
+  "$schema": "site-media-map-v1",
+  "revision": "fixture",
+  "favicon_url": null,
+  "entries": {
+    ".spec/shared/business/media/photos/hero.jpg": {
+      "source_hash": "fixture",
+      "revision": "fixture",
+      "url": "/media/photos/hero.webp",
+      "kind": "photo",
+      "width": 1600,
+      "height": 900,
+      "candidates": [
+        { "url": "/media/photos/hero-640w.webp", "width": 640 },
+        { "url": "/media/photos/hero-1024w.webp", "width": 1024 },
+        { "url": "/media/photos/hero.webp", "width": 1600 }
+      ]
+    }
+  },
+  "video_groups": {},
+  "files": [
+    { "url_path": "media/photos/hero-1024w.webp", "identity": ".spec/shared/business/media/photos/hero.jpg#1024w", "hash": "fixture", "source": "pool" },
+    { "url_path": "media/photos/hero-640w.webp", "identity": ".spec/shared/business/media/photos/hero.jpg#640w", "hash": "fixture", "source": "pool" },
+    { "url_path": "media/photos/hero.webp", "identity": ".spec/shared/business/media/photos/hero.jpg", "hash": "fixture", "source": "pool" }
+  ]
+}

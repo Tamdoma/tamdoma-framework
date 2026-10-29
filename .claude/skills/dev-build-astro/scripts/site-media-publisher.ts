@@ -53,6 +53,14 @@ export interface SiteMediaEntry {
   revision: string;
   url: string;
   kind: 'photo' | 'video' | 'brand' | 'asset';
+  /** Probed pixel dimensions of the published photo bytes (EXIF orientation applied). */
+  width?: number;
+  height?: number;
+  /** q80 WebP width candidates strictly below the photo width followed by
+   * the published file itself at its width — the complete responsive list,
+   * largest last. Omitted when the photo is narrower than every candidate
+   * width. */
+  candidates?: { url: string; width: number }[];
 }
 
 export interface SiteMediaCaption {
@@ -113,6 +121,7 @@ const ASSIGNMENT_MANIFEST_NAME = 'assignment-manifest.json';
 const BRAND_ASSETS_REL = '.spec/shared/business/brand/assets';
 
 const ERR_DERIVATIVE = 'SITE_MEDIA_DERIVATIVE_MISSING';
+const ERR_PHOTO_UNREADABLE = 'SITE_MEDIA_PHOTO_UNREADABLE';
 const ERR_MAP_MISSING = 'SITE_MEDIA_MAP_MISSING';
 const ERR_MAP_STALE = 'SITE_MEDIA_MAP_STALE';
 const ERR_NAME_COLLISION = 'SITE_MEDIA_NAME_COLLISION';
@@ -157,6 +166,9 @@ const walkRel = (dir: string, root: string): string[] => {
 
 const derivativeMissing = (identity: string, detail: string): Error =>
   new Error(ERR_DERIVATIVE + ':' + identity + ' ' + detail);
+
+const photoUnreadable = (identity: string, err: unknown): Error =>
+  new Error(ERR_PHOTO_UNREADABLE + ':' + identity + ' ' + ((err as Error).message ?? String(err)));
 
 // ---------------------------------------------------------------------------
 // input lanes
@@ -220,6 +232,12 @@ interface PlannedItem {
   source: 'bundle' | 'pool' | 'brand';
   kind: 'photo' | 'video' | 'brand' | 'asset';
   revision: string;
+  /** photo-width-candidates: parent photo identity when this item is a
+   * derived width candidate; absent for planned sources. */
+  candidateOf?: string;
+  /** Probed dimensions of the photo's published bytes (EXIF orientation applied). */
+  width?: number;
+  height?: number;
   /** Published bytes: the WebP derivative for encoded brand rasters, else
    * the staged source bytes. */
   bytes: Buffer;
@@ -250,6 +268,45 @@ const encodeBrandRaster = async (
     return await applyPhotoWebpEncode(sharp(sourceBytes).rotate()).toBuffer();
   } catch {
     return null;
+  }
+};
+
+/** photo-width-candidates D1-D3: every photo wider than a fixed width
+ * emits a q80 WebP candidate at that width, encoded from the verified
+ * source bytes (the same recipe as the intake pool). */
+const CANDIDATE_WIDTHS: readonly number[] = [640, 1024];
+
+/** Probe the photo's published bytes and derive its width candidates.
+ * Any decode or encode failure is SITE_MEDIA_PHOTO_UNREADABLE — a verified
+ * byte set that cannot be decoded is a broken source, never a publish. */
+const derivePhotoItem = async (item: PlannedItem): Promise<PlannedItem[]> => {
+  try {
+    const meta: Metadata = await sharp(item.bytes).metadata();
+    const rotated = meta.orientation !== undefined && meta.orientation >= 5 && meta.orientation <= 8;
+    item.width = rotated ? meta.height : meta.width;
+    item.height = rotated ? meta.width : meta.height;
+    const stem = item.rawUrlPath.slice(0, item.rawUrlPath.length - path.posix.extname(item.rawUrlPath).length);
+    const candidates: PlannedItem[] = [];
+    for (const w of CANDIDATE_WIDTHS) {
+      if (item.width === undefined || w >= item.width) continue;
+      const bytes = await applyPhotoWebpEncode(sharp(item.bytes).rotate().resize({ width: w })).toBuffer();
+      candidates.push({
+        identity: item.identity + '#' + w + 'w',
+        candidateOf: item.identity,
+        hash: sha256Hex(bytes),
+        sourceHash: sha256Hex(bytes),
+        ext: '.webp',
+        rawUrlPath: stem + '-' + w + 'w.webp',
+        source: item.source,
+        kind: 'photo',
+        revision: item.revision,
+        width: w,
+        bytes,
+      });
+    }
+    return candidates;
+  } catch (err) {
+    throw photoUnreadable(item.identity, err);
   }
 };
 
@@ -435,7 +492,7 @@ const collect = async (input: PublisherInput, mediaRoot: string): Promise<{ item
       if (encoded !== null) {
         rawUrlPath = rawUrlPath.slice(0, rawUrlPath.length - ext.length) + '.webp';
       }
-      push({
+      const item: PlannedItem = {
         identity: file.delivered_path,
         hash: encoded === null ? hash : sha256Hex(encoded),
         sourceHash: hash,
@@ -445,7 +502,9 @@ const collect = async (input: PublisherInput, mediaRoot: string): Promise<{ item
         kind,
         revision: 'reviewed',
         bytes: encoded ?? file.bytes,
-      });
+      };
+      push(item);
+      if (kind === 'photo') for (const candidate of await derivePhotoItem(item)) push(candidate);
     }
   }
 
@@ -540,7 +599,7 @@ const collect = async (input: PublisherInput, mediaRoot: string): Promise<{ item
     }
     const rel = underPrefix(toPosix(entry.output_path), MANAGED_PHOTOS_REL);
     if (rel === null) throw derivativeMissing(identity, 'output_path escapes the managed pool: ' + entry.output_path);
-    push({
+    const item: PlannedItem = {
       identity,
       hash,
       sourceHash: hash,
@@ -550,7 +609,9 @@ const collect = async (input: PublisherInput, mediaRoot: string): Promise<{ item
       kind: 'photo',
       revision: assigned.pool_revision,
       bytes,
-    });
+    };
+    push(item);
+    for (const candidate of await derivePhotoItem(item)) push(candidate);
   }
 
   return { items, groups, warnings };
@@ -619,10 +680,37 @@ const planMedia = async (input: PublisherInput): Promise<MediaPlan> => {
   const { items, groups, warnings } = await collect(input, mediaRoot);
   const urlOf = resolveDestinations(items);
 
+  const candidatesByParent = new Map<string, { url: string; width: number }[]>();
+  for (const item of items) {
+    if (item.candidateOf === undefined) continue;
+    const list = candidatesByParent.get(item.candidateOf) ?? [];
+    list.push({ url: '/' + (urlOf.get(item.identity) as string), width: item.width as number });
+    candidatesByParent.set(item.candidateOf, list);
+  }
+  const candidatesByUrl = new Map<string, { url: string; width: number }[]>(
+    [...candidatesByParent].map(([identity, list]) => ['/' + (urlOf.get(identity) as string), list]),
+  );
+
   const entries: Record<string, SiteMediaEntry> = {};
   for (const item of items) {
+    if (item.candidateOf !== undefined) continue;
     const url = '/' + (urlOf.get(item.identity) as string);
-    entries[item.identity] = { source_hash: item.sourceHash, revision: item.revision, url, kind: item.kind };
+    // The list lists the derived smaller renditions then the published
+    // file itself at its width (satellite site-dist precedent); a photo
+    // with no smaller rendition carries no candidates at all.
+    const derived = item.kind === 'photo' ? candidatesByUrl.get(url) : undefined;
+    const candidates = derived !== undefined && derived.length > 0 && item.width !== undefined
+      ? [...derived, { url, width: item.width }].sort((a, b) => a.width - b.width)
+      : undefined;
+    entries[item.identity] = {
+      source_hash: item.sourceHash,
+      revision: item.revision,
+      url,
+      kind: item.kind,
+      ...(item.width !== undefined ? { width: item.width } : {}),
+      ...(item.height !== undefined ? { height: item.height } : {}),
+      ...(candidates !== undefined && candidates.length > 0 ? { candidates } : {}),
+    };
   }
 
   const videoGroups: Record<string, SiteMediaVideoGroup> = {};

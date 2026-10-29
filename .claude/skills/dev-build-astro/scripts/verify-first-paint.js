@@ -5,7 +5,10 @@
 // playback rate 0) and stubs IntersectionObserver before navigation to model
 // the first painted frame; pass B loads untouched, settles, reads, scrolls a
 // quarter viewport, settles, reads again. A candidate hidden in pass A and
-// shown in either pass B read is a finding.
+// shown in either pass B read is a finding. A route whose <img> shows a
+// candidate-bearing site-media photo while offering none of that photo's
+// smaller candidate urls is a FIRST_PAINT_CANDIDATE_MISSING finding; the
+// check reads authored src/srcset and never judges currentSrc or sizes.
 // Sanctioned exception: .claude/docs/browser-default.md#documented-exceptions
 //
 // Coverage: CSS start states (rules, keyframes, transitions, ancestors) and
@@ -13,7 +16,6 @@
 // and clip, mask, or off-screen-transform hides.
 
 const fs = require('node:fs');
-const http = require('node:http');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { parseDistRoot, assertDistRoot } = require('./lib/dist-dir.js');
@@ -22,24 +24,9 @@ const BROWSER_OWNER = pathToFileURL(
   path.resolve(__dirname, '..', '..', '_shared', 'libraries', 'browser-owner', 'index.mjs')
 ).href;
 
-const MIME_TYPES = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.mjs': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json; charset=utf-8',
-  '.svg': 'image/svg+xml',
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.gif': 'image/gif',
-  '.webp': 'image/webp',
-  '.ico': 'image/x-icon',
-  '.woff': 'font/woff',
-  '.woff2': 'font/woff2',
-  '.xml': 'application/xml; charset=utf-8',
-  '.txt': 'text/plain; charset=utf-8'
-};
+const STATIC_HTTP = pathToFileURL(
+  path.resolve(__dirname, '..', '..', '_shared', 'libraries', 'static-http.mjs')
+).href;
 
 const VIEWPORTS = [
   { name: '412x823', options: { viewport: { width: 412, height: 823 }, deviceScaleFactor: 1.75, isMobile: true } },
@@ -64,7 +51,9 @@ const PASS_A_INIT = () => {
 // with a non-zero rect that carries direct text, is media, has a url()
 // background-image, or carries data-lcp. For each: a DOM-path selector,
 // whether it is hidden (opacity product 0 or a non-visible visibility on the
-// element/ancestor chain), and what hides it.
+// element/ancestor chain), and what hides it. Also returns every <img> with
+// its authored src plus the urls offered through its srcset and through any
+// enclosing <picture>'s <source> srcsets, for the site-media candidate check.
 const READ_CANDIDATES = () => {
   const escapeClass = (name) => name.replace(/([^\w-])/g, (m) => '\\' + m);
 
@@ -172,9 +161,38 @@ const READ_CANDIDATES = () => {
       hiding: info.hiding
     });
   }
+  const srcsetUrls = (el) =>
+    (el.getAttribute('srcset') || '').split(',')
+      .map((part) => part.trim().split(/\s+/)[0])
+      .filter((url) => url !== '');
+
+  const pathnameOf = (url) => {
+    try {
+      return new URL(url, location.href).pathname;
+    } catch {
+      return url;
+    }
+  };
+
+  const imgs = [];
+  for (const img of document.querySelectorAll('img')) {
+    const picture = img.closest('picture');
+    const sourceUrls = picture === null ? [] : Array.from(picture.querySelectorAll('source'))
+      .flatMap((source) => srcsetUrls(source));
+    const authored = img.getAttribute('src');
+    imgs.push({
+      selector: selectorFor(img),
+      src: authored,
+      srcPath: authored === null ? '' : pathnameOf(authored),
+      urls: [authored, ...srcsetUrls(img), ...sourceUrls]
+        .filter((url) => url !== null && url !== '')
+        .map(pathnameOf)
+    });
+  }
   return {
     sentinel: '__firstPaintStub' in window,
-    candidates
+    candidates,
+    imgs
   };
 };
 
@@ -200,47 +218,35 @@ function routeFor(distRoot, htmlPath) {
   return '/' + rel.replace(/index\.html$/, '').replace(/\.html$/, '');
 }
 
-function resolveFile(distRoot, pathname) {
-  const filePath = path.join(distRoot, ...pathname.split('/'));
-  const candidates = [filePath, filePath + '.html', path.join(filePath, 'index.html')];
-  for (const candidate of candidates) {
-    if (candidate.startsWith(distRoot + path.sep)
-      && fs.existsSync(candidate)
-      && fs.statSync(candidate).isFile()) {
-      return candidate;
-    }
-  }
-  return null;
+function listSiteMediaMaps(root) {
+  const entries = fs.readdirSync(root, { withFileTypes: true });
+  return entries.flatMap((entry) => {
+    const entryPath = path.join(root, entry.name);
+    if (entry.isDirectory()) return listSiteMediaMaps(entryPath);
+    if (entry.isFile() && entry.name === 'site-media-map.json') return [entryPath];
+    return [];
+  });
 }
 
-function serveDist(distRoot) {
-  const server = http.createServer((request, response) => {
-    const requestUrl = new URL(request.url, 'http://127.0.0.1');
-    let pathname;
+// Site media inventory: every site-media-map.json under dist (site root and
+// offer-scoped maps alike), reduced to its candidate-bearing photo entries.
+// An unreadable or unparseable map is skipped.
+function readMediaPhotos(distRoot) {
+  const photos = [];
+  for (const mapPath of listSiteMediaMaps(distRoot)) {
+    let map;
     try {
-      pathname = decodeURIComponent(requestUrl.pathname);
+      map = JSON.parse(fs.readFileSync(mapPath, 'utf8'));
     } catch {
-      response.writeHead(400).end('Bad request');
-      return;
+      continue;
     }
-    const normalized = path.posix.normalize(pathname);
-    if (normalized === '..' || normalized.startsWith('../') || normalized.startsWith('..\\')) {
-      response.writeHead(404).end('Not found');
-      return;
+    for (const entry of Object.values(map.entries || {})) {
+      if (entry && entry.kind === 'photo' && Array.isArray(entry.candidates) && entry.candidates.length > 0) {
+        photos.push({ url: entry.url, candidates: entry.candidates });
+      }
     }
-    const relative = normalized.replace(/^\/+/, '');
-    const file = resolveFile(distRoot, relative);
-    if (file === null) {
-      response.writeHead(404).end('Not found');
-      return;
-    }
-    const contentType = MIME_TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream';
-    response.writeHead(200, { 'Content-Type': contentType }).end(fs.readFileSync(file));
-  });
-  return new Promise((resolve, reject) => {
-    server.once('error', reject);
-    server.listen(0, '127.0.0.1', () => resolve(server));
-  });
+  }
+  return photos;
 }
 
 async function loadRoute(page, url) {
@@ -271,7 +277,11 @@ async function passB(context, url) {
   await page.evaluate(SETTLE);
   await sleep(700);
   const second = await page.evaluate(READ_CANDIDATES);
-  return { sentinel: first.sentinel || second.sentinel, reads: [first.candidates, second.candidates] };
+  return {
+    sentinel: first.sentinel || second.sentinel,
+    reads: [first.candidates, second.candidates],
+    imgs: first.imgs
+  };
 }
 
 function fail(code, detail) {
@@ -313,16 +323,55 @@ async function main() {
 
   const { launchTestBrowser } = await import(BROWSER_OWNER);
 
-  const server = await serveDist(distRoot);
-  const serverHost = '127.0.0.1:' + server.address().port;
+  // static-http.mjs imports integrations/lens/mockup-types.ts; under plain
+  // node that .ts file is in "type": "commonjs" scope and cannot be imported,
+  // so register a strip-types load hook. Bun resolves .ts natively and does
+  // not export registerHooks, so the hook applies under node only.
+  const { registerHooks, stripTypeScriptTypes } = require('node:module');
+  if (typeof registerHooks === 'function' && typeof stripTypeScriptTypes === 'function') {
+    registerHooks({
+      load(url, context, nextLoad) {
+        if (url.endsWith('.ts')) {
+          return {
+            format: 'module',
+            source: stripTypeScriptTypes(fs.readFileSync(new URL(url), 'utf8')),
+            shortCircuit: true
+          };
+        }
+        return nextLoad(url, context);
+      }
+    });
+  }
+  const { serveStatic } = await import(STATIC_HTTP);
+  const server = await serveStatic(distRoot, null);
+  const serverHost = '127.0.0.1:' + server.port;
   const baseUrl = 'http://' + serverHost;
+  const mediaPhotos = readMediaPhotos(distRoot);
+  const reportedMissing = new Set();
+  const reportMissing = (route, viewport, imgs) => {
+    for (const img of imgs) {
+      const photo = mediaPhotos.find((entry) => entry.url === img.srcPath);
+      if (photo === undefined) continue;
+      const offered = new Set(img.urls);
+      // The candidate list ends with the published file itself (its url is
+      // this photo's own url, already shown by the img) — the refusal is
+      // satisfied only by a strictly smaller candidate url.
+      if (photo.candidates.some((candidate) => candidate.url !== photo.url && offered.has(candidate.url))) continue;
+      const key = route + '|' + img.selector + '|' + img.src;
+      if (reportedMissing.has(key)) continue;
+      reportedMissing.add(key);
+      const line = 'FIRST_PAINT_CANDIDATE_MISSING:' + route + ':' + viewport + ':' + img.selector + ':' + img.src;
+      findings.push(line);
+      console.log(line);
+    }
+  };
   let blocked = 0;
 
   let browser;
   try {
     browser = await launchTestBrowser(chromium, { channel: 'chromium', headless: true });
   } catch (error) {
-    await new Promise((resolve) => server.close(resolve));
+    await server.close();
     fail('FIRST_PAINT_CHROMIUM_MISSING',
       'Chromium launch failed (' + (error && error.message ? String(error.message).split('\n')[0] : String(error))
       + '); run npx playwright install chromium');
@@ -390,6 +439,7 @@ async function main() {
           sentinelFailure = 'FIRST_PAINT_PASS_B_SENTINEL_PRESENT';
           break;
         }
+        reportMissing(route, vp.name, resultB.imgs);
 
         const shown = new Set();
         for (const list of resultB.reads) {
@@ -408,7 +458,7 @@ async function main() {
     }
   } finally {
     await browser.close();
-    await new Promise((resolve) => server.close(resolve));
+    await server.close();
   }
 
   if (blocked > 0) {

@@ -3,7 +3,7 @@
  * OptimizedImage Component Template
  *
  * Wrapper around Astro's <Image> for local images, plus a remote form for
- * absolute URLs.
+ * absolute URLs and a /media form for site-media-map-resolved strings.
  * Prevents CLS by requiring dimensions.
  * Enforces lazy loading for below-fold images.
  *
@@ -43,7 +43,8 @@ import { Image } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
 
 interface Props {
-  /** Imported ImageMetadata, or an absolute http(s) URL for the remote form */
+  /** Imported ImageMetadata, an absolute http(s) URL for the remote form,
+   *  or a /media string resolved from site-media-map.json */
   src: ImageMetadata | string;
   /** Alt text - required for accessibility */
   alt: string;
@@ -53,10 +54,15 @@ interface Props {
   sizes?: string;
   /** Additional CSS classes */
   class?: string;
-  /** Rendered width in px - required for remote sources */
+  /** Rendered width in px - required for remote and candidates sources */
   width?: number;
-  /** Rendered height in px - required for remote sources */
+  /** Rendered height in px - required for remote and candidates sources */
   height?: number;
+  /** Publisher candidate list for a /media string src: emitted as the srcset */
+  candidates?: { url: string; width: number }[];
+  /** Phone-width candidate url: wraps the img in <picture> with a
+   *  (max-width: 767px) source; must equal one of candidates[].url */
+  phoneSrc?: string;
 }
 
 const {
@@ -67,6 +73,8 @@ const {
   class: className,
   width,
   height,
+  candidates,
+  phoneSrc,
 } = Astro.props;
 
 // LCP images get eager loading and high priority
@@ -77,53 +85,92 @@ const fetchpriority = priority ? 'high' : undefined;
 // caps upscale at the original size, so a fixed list is safe for any source.
 const REMOTE_WIDTHS = [400, 800, 1200, 1600, 2048];
 
-const isRemote = typeof src === 'string';
+const isStringSrc = typeof src === 'string';
 
-let remoteImg: {
+let plainImg: {
   src: string;
   srcset?: string;
-  width: number;
-  height: number;
+  sizes?: string;
+  width?: number;
+  height?: number;
 } | null = null;
+let phoneSource: string | null = null;
 
-if (isRemote) {
-  let url: URL;
+if (isStringSrc) {
+  let url: URL | null = null;
   try {
     url = new URL(src);
   } catch {
-    throw new Error(
-      `OptimizedImage: remote src must be an absolute URL, got "${src}". Import local images as modules instead.`,
-    );
+    // Non-absolute strings take the /media form below.
   }
-  if (width === undefined || height === undefined) {
-    throw new Error(
-      'OptimizedImage: remote src requires explicit width and height props.',
-    );
-  }
-  // Shopify CDN serves width-sized renditions through its documented
-  // ?width= URL parameter: the cdn.shopify.com host and store-domain
-  // /cdn/shop/ paths. Other hosts get no added parameter.
-  const isShopifyCdn =
-    url.hostname === 'cdn.shopify.com' || url.pathname.startsWith('/cdn/shop/');
-  if (isShopifyCdn) {
-    const srcUrl = new URL(url);
-    srcUrl.searchParams.set('width', String(width));
-    const srcset = REMOTE_WIDTHS.map((w) => {
-      const candidate = new URL(url);
-      candidate.searchParams.set('width', String(w));
-      return `${candidate.toString()} ${w}w`;
-    }).join(', ');
-    remoteImg = { src: srcUrl.toString(), srcset, width, height };
+
+  if (url !== null) {
+    if (width === undefined || height === undefined) {
+      throw new Error(
+        'OptimizedImage: remote src requires explicit width and height props.',
+      );
+    }
+    // Shopify CDN serves width-sized renditions through its documented
+    // ?width= URL parameter: the cdn.shopify.com host and store-domain
+    // /cdn/shop/ paths. Other hosts get no added parameter.
+    const isShopifyCdn =
+      url.hostname === 'cdn.shopify.com' || url.pathname.startsWith('/cdn/shop/');
+    if (isShopifyCdn) {
+      const srcUrl = new URL(url);
+      srcUrl.searchParams.set('width', String(width));
+      const srcset = REMOTE_WIDTHS.map((w) => {
+        const candidate = new URL(url);
+        candidate.searchParams.set('width', String(w));
+        return `${candidate.toString()} ${w}w`;
+      }).join(', ');
+      plainImg = { src: srcUrl.toString(), srcset, sizes, width, height };
+    } else {
+      plainImg = { src: url.toString(), width, height };
+    }
   } else {
-    remoteImg = { src: url.toString(), width, height };
+    // /media form: a site-media-map-resolved string with the publisher's
+    // candidate list renders a plain <img> srcset; without candidates the
+    // string is emitted as-authored.
+    if (candidates !== undefined) {
+      if (width === undefined || height === undefined) {
+        throw new Error(
+          'OptimizedImage: /media src with candidates requires explicit width and height props.',
+        );
+      }
+      if (sizes === undefined) {
+        throw new Error(
+          'OptimizedImage: /media src with candidates requires an explicit sizes prop.',
+        );
+      }
+      plainImg = {
+        src,
+        srcset: candidates.map((c) => `${c.url} ${c.width}w`).join(', '),
+        sizes,
+        width,
+        height,
+      };
+    } else {
+      plainImg = { src, sizes, width, height };
+    }
+    if (phoneSrc !== undefined) {
+      if (
+        candidates === undefined ||
+        !candidates.some((c) => c.url === phoneSrc)
+      ) {
+        throw new Error(
+          `OptimizedImage: phoneSrc "${phoneSrc}" must equal one of candidates[].url.`,
+        );
+      }
+      phoneSource = phoneSrc;
+    }
   }
 }
 
 // Local images only: rendered width defaults to the source width, and
 // candidates span small phones up to 2x rendered (capped at source width).
-const imageWidth = isRemote ? 0 : (width ?? (src as ImageMetadata).width);
-const imageHeight = isRemote ? 0 : (height ?? (src as ImageMetadata).height);
-const localWidths = isRemote
+const imageWidth = isStringSrc ? 0 : (width ?? (src as ImageMetadata).width);
+const imageHeight = isStringSrc ? 0 : (height ?? (src as ImageMetadata).height);
+const localWidths = isStringSrc
   ? []
   : [
       ...new Set(
@@ -135,19 +182,37 @@ const localWidths = isRemote
 ---
 
 {
-  remoteImg ? (
-    <img
-      src={remoteImg.src}
-      srcset={remoteImg.srcset}
-      sizes={remoteImg.srcset ? sizes : undefined}
-      width={remoteImg.width}
-      height={remoteImg.height}
-      alt={alt}
-      loading={loading}
-      fetchpriority={fetchpriority}
-      decoding="async"
-      class={className}
-    />
+  plainImg ? (
+    phoneSource !== null ? (
+      <picture>
+        <source media="(max-width: 767px)" srcset={phoneSource} />
+        <img
+          src={plainImg.src}
+          srcset={plainImg.srcset}
+          sizes={plainImg.sizes}
+          width={plainImg.width}
+          height={plainImg.height}
+          alt={alt}
+          loading={loading}
+          fetchpriority={fetchpriority}
+          decoding="async"
+          class={className}
+        />
+      </picture>
+    ) : (
+      <img
+        src={plainImg.src}
+        srcset={plainImg.srcset}
+        sizes={plainImg.sizes}
+        width={plainImg.width}
+        height={plainImg.height}
+        alt={alt}
+        loading={loading}
+        fetchpriority={fetchpriority}
+        decoding="async"
+        class={className}
+      />
+    )
   ) : (
     <Image
       src={src as ImageMetadata}
@@ -167,18 +232,36 @@ const localWidths = isRemote
 <!--
   USAGE NOTES:
 
-  1. Local images: ALWAYS import as modules, never use string paths:
+  1. Local images from src/assets: ALWAYS import as modules, never use
+     relative string paths:
 
      // GOOD
      import heroImage from '../assets/hero.jpg';
      <OptimizedImage src={heroImage} alt="Hero" priority />
 
      // BAD - will not work
-     <OptimizedImage src="/media/photos/hero.jpg" alt="Hero" />
+     <OptimizedImage src="../assets/hero.jpg" alt="Hero" />
 
      The component emits a srcset of width candidates automatically
      (400/800/1200 plus the rendered width and 2x it, capped at the source
      width); pair it with an accurate sizes prop.
+
+     Published /media images are a different path: pass the
+     site-media-map.json entry's url as a string src together with its
+     width, height and candidates, and the caller's painted-width sizes:
+
+     <OptimizedImage
+       src={image.src}
+       alt={image.alt}
+       width={image.width}
+       height={image.height}
+       candidates={image.candidates}
+       sizes="50vw"
+     />
+
+     phoneSrc wraps the same <img> in a <picture> whose (max-width: 767px)
+     <source> carries that one candidate url; the section component passes
+     it and it must equal one of candidates[].url.
 
   2. Remote images take an absolute http(s) URL plus explicit width and
      height:

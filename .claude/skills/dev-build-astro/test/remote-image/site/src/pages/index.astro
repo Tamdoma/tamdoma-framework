@@ -2,6 +2,20 @@
 import OptimizedImage from '../../../../../kit/pattern-optimized-image-template.astro';
 import hero from '../assets/hero.jpg';
 
+// Site-media-map /media form: the publisher's responsive list the wiring
+// phase copies onto each SectionImage — derived renditions then the
+// published file itself, largest last (photo-width-candidates).
+const mediaPhoto = {
+  src: '/media/photos/hero.webp',
+  width: 1600,
+  height: 900,
+  candidates: [
+    { url: '/media/photos/hero-640w.webp', width: 640 },
+    { url: '/media/photos/hero-1024w.webp', width: 1024 },
+    { url: '/media/photos/hero.webp', width: 1600 },
+  ],
+};
+
 // Live Shopify CDN shape proven anonymously (readiness.yaml proof): the
 // mock.shop demo store serves ?width=N renditions at this host.
 const shopifyPlain =
@@ -23,5 +37,7 @@ const shopifyPreWidth = shopifyPlain + '?width=900&v=1690000000';
     <OptimizedImage src={hero} alt="Local" width={800} height={450} sizes="100vw" />
     <!-- Width below half the 1600px source: the object-fit: cover case -->
     <OptimizedImage src={hero} alt="CoverLocal" width={640} height={360} sizes="50vw" />
+    <OptimizedImage src={mediaPhoto.src} alt="Media" width={mediaPhoto.width} height={mediaPhoto.height} candidates={mediaPhoto.candidates} sizes="50vw" />
+    <OptimizedImage src={mediaPhoto.src} alt="MediaPhone" width={mediaPhoto.width} height={mediaPhoto.height} candidates={mediaPhoto.candidates} sizes="100vw" phoneSrc="/media/photos/hero-640w.webp" priority />
   </body>
 </html>
