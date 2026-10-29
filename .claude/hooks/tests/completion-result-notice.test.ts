@@ -17,6 +17,7 @@ import { resetHookState } from './harness/index';
 import { normalizeRepoRelative, resetWorkspaceCache, specPath } from '../infrastructure/paths';
 import { mutateHookStateStrict, readHookState } from '../infrastructure/hook-state';
 import type { SkillDispatch } from '../infrastructure/hook-state';
+import { executeVerificationGates } from '../infrastructure/verification-gates';
 import { completeDispatch } from '../posttool/skill-completion';
 import type { ParsedHandoff } from '../types';
 
@@ -206,7 +207,17 @@ const KINDS: Array<{ kind: string; run: (channel: Channel) => Run; check: (notic
     run: (channel) => {
       const dispatch = seed('gate', channel, GATED_SKILL);
       writeRepoFile(dispatch.log_path, factsLog(GATED_SKILL, 'DONE', COMPLETE));
-      const returned = completeDispatch(dispatch, { skillName: GATED_SKILL, argsPath: dispatch.handoff_path, handoff: handoffFor(dispatch.log_path) });
+      // Consume-only: the outside runner records the attempt-bound run
+      // the completion consumes into the blocked notice.
+      const handoff = handoffFor(dispatch.log_path);
+      const gateResult = executeVerificationGates({
+        skillName: GATED_SKILL,
+        handoff,
+        phase: 'direct-mode',
+        attempt: { session: dispatch.session_id, window_key: dispatch.window_key, opened_at: dispatch.opened_at }
+      });
+      if (gateResult.error !== null) throw new Error(`executeVerificationGates: ${gateResult.error}`);
+      const returned = completeDispatch(dispatch, { skillName: GATED_SKILL, argsPath: dispatch.handoff_path, handoff });
       return { logPath: dispatch.log_path, windowKey: dispatch.window_key, returned: returned ?? null };
     },
     check: (notice, run) => {

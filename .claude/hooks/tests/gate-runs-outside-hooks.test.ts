@@ -872,8 +872,11 @@ test('F1: real analytics gate results expire when its non-unit inputs change', (
     "assert.deepEqual(executeVerificationGates(input).ran, ['analytics-apply-output']);",
     "assert.equal(Object.values(readHookState(true).gate_runs)[0].outcome.kind, 'passed');"
   ].join('\n');
+  // The probe needs repo-root script imports; env() already spreads
+  // process.env and binds the sandbox root, and this override rebinds the
+  // project root for the child alone.
   const probe = spawnSync('bun', ['-e', code], {
-    cwd: SOURCE_ROOT, env: env({ CLAUDE_PROJECT_DIR: SOURCE_ROOT }), encoding: 'utf8'
+    cwd: SOURCE_ROOT, env: { ...process.env, ...env({ CLAUDE_PROJECT_DIR: SOURCE_ROOT }) }, encoding: 'utf8'
   });
   expect(probe.status, probe.stdout + probe.stderr).toBe(0);
 }, { timeout: 120000 });

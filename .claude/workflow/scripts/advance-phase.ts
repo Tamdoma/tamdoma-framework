@@ -670,7 +670,6 @@ function uncoveredRequiredGates(state: HookStateData, skillName: string, from: s
       const covered: boolean = Object.values(state.gate_runs ?? {}).some((run) =>
         run.skill.toLowerCase() === skillName.toLowerCase() && run.gateId === gate.id && run.phase === from
         && (run.entered_at === undefined ? run.at > enteredAt : run.entered_at === enteredAt)
-        && run.outcome?.kind !== 'failed'
         && gateInputsCurrent(run)
         && runArtifactsCurrent(run.artifacts ?? {}) && (run.build === undefined || buildCurrent(run.build)));
       if (!covered) missing.push(gate.id);

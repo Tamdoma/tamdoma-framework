@@ -32,6 +32,7 @@ import {
 import { takeCompletionNotices, writeHookState } from '../infrastructure/hook-state';
 import { leasePath } from '../infrastructure/session-lease';
 import type { SkillDispatch } from '../infrastructure/hook-state';
+import { executeVerificationGates } from '../infrastructure/verification-gates';
 import { completeDispatch } from '../posttool/skill-completion';
 import type { ParsedHandoff } from '../types';
 
@@ -260,7 +261,17 @@ describe('completeDispatch outcome evaluator', () => {
     const dispatch = seedDispatch('gated', { skill: GATED_SKILL });
     writeLog(dispatch.log_path, 'complete', GATED_SKILL);
 
-    completeDispatch(dispatch, { skillName: GATED_SKILL, argsPath: dispatch.handoff_path, handoff: handoffFor(dispatch.log_path) });
+    // Consume-only: the outside runner records the attempt-bound run the
+    // completion consumes.
+    const handoff = handoffFor(dispatch.log_path);
+    const gateResult = executeVerificationGates({
+      skillName: GATED_SKILL,
+      handoff,
+      phase: 'direct-mode',
+      attempt: { session: dispatch.session_id, window_key: dispatch.window_key, opened_at: dispatch.opened_at }
+    });
+    if (gateResult.error !== null) throw new Error(`executeVerificationGates: ${gateResult.error}`);
+    completeDispatch(dispatch, { skillName: GATED_SKILL, argsPath: dispatch.handoff_path, handoff });
 
     const stored = dispatchOf(dispatch.window_key);
     expect(stored?.failure_evidence).toMatch(/verification gate failed: always-fail/);

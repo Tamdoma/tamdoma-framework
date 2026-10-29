@@ -798,6 +798,10 @@ test('accept: failed gate record closes after CLI acceptance with bound repairs'
   writeLogFor(g.handoff);
   forkedReceipt(agent, 'test-pa-acc-gate', g.abs, tu);
   expect(stopAgent(agent).status).toBe(0);
+  // Consume-only: the hook records the failed gate's result only after an
+  // outside caller executes it; recheck-completion is that caller here.
+  const replay = runRecheck(selectorArgs('review', dispatches()[dispatchKey(g.abs)]));
+  expect(replay.status).toBe(1);
   writeRepairs(path.join(TEST_SPEC_ROOT, 'testing/gates/acc-g'), g.handoff.id, [], 'test-adv-acc-gate');
 
   const blocked = advance(['--from', 'review', '--gate-handoff', specRef(g.abs)]);

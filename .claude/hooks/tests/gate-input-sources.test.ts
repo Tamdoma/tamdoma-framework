@@ -26,7 +26,7 @@ import { extractFrontmatter, isFrontmatterError } from '../infrastructure/frontm
 import { resolveRouteEntries, readSubroutineInputs, readSubroutineFrontmatter } from '../infrastructure/subroutine-registry';
 import { getSkillByName } from '../infrastructure/skill-registry';
 import { validateHandoffSchema, createHandoffValidationContext } from '../validation/validate-handoff-schema';
-import { getPendingVerificationGate, resetState } from '../infrastructure/hook-state';
+import { getPendingVerificationGate, readHookState, resetState } from '../infrastructure/hook-state';
 import type { HandoffObject } from '../types/contracts';
 
 const REPO = process.cwd();
@@ -409,9 +409,13 @@ function runDesignSystemCompletion(route: string, opts: { writeDefaultTokens?: b
     }));
     // shareSpecRoot spawns without the sandbox preload: the child inherits
     // TAMDOMA_TEST_SPEC_ROOT from this test process, so its pending-gate
-    // state is visible to in-process admission checks.
+    // state is visible to in-process admission checks. Consume-only gates
+    // need it everywhere: the completion's recordless first pass records
+    // unrun problems naming an executable gate-runner command, the runner
+    // writes the attempt-bound results, and the replayed completion
+    // consumes them.
     const argv = opts.shareSpecRoot ? [POSTTOOL] : ['--preload', GATE_SANDBOX, POSTTOOL];
-    const result = spawnSync(process.execPath, argv, {
+    const spawnPosttool = (): ReturnType<typeof spawnSync> => spawnSync(process.execPath, argv, {
       cwd: REPO,
       encoding: 'utf8',
       input: JSON.stringify({
@@ -420,8 +424,21 @@ function runDesignSystemCompletion(route: string, opts: { writeDefaultTokens?: b
         tool_result: 'DONE'
       })
     });
+    const result = spawnPosttool();
     expect(result.status, `posttool runner should exit cleanly: ${result.stderr}`).toBe(0);
-    return `${result.stdout}${result.stderr}`;
+    let out = `${result.stdout}${result.stderr}`;
+    if (opts.shareSpecRoot) {
+      const problems = Object.values(readHookState(true).triage_problems ?? {}) as Array<{ kind?: string; evidence?: string }>;
+      const command = problems.find((problem) => problem.kind === 'unknown')?.evidence?.split('unrun: ')[1];
+      if (command !== undefined) {
+        const runner = spawnSync('sh', ['-c', command], { cwd: REPO, encoding: 'utf8' });
+        expect(runner.status, `gate runner should exit cleanly: ${runner.stderr}`).toBe(0);
+        const replay = spawnPosttool();
+        expect(replay.status, `posttool replay should exit cleanly: ${replay.stderr}`).toBe(0);
+        out = `${result.stdout}${result.stderr}${runner.stdout}${runner.stderr}${replay.stdout}${replay.stderr}`;
+      }
+    }
+    return out;
   } finally {
     fs.rmSync(fixtureRoot, { recursive: true, force: true });
   }
@@ -475,12 +492,42 @@ test('an absent value fails the real binder with GATE_INPUT_UNBOUND', () => {
       })
     });
     const out2 = `${result.stdout}${result.stderr}`;
-    // The block names the gate; GATE_INPUT_UNBOUND detail lives in the
-    // pending-gate record, not stdout. No verification-gate-fail means the
-    // script never launched — the binder refused it pre-launch.
+    // Consume-only: the completion names the unrun gate; the recorded
+    // GATE_INPUT_UNBOUND run is produced by the outside executor below.
     expect(out2).toContain('token-contrast');
     expect(out2).not.toContain('verification-gate-fail');
     expect(out2).not.toContain('Gate "token-contrast" passed');
+
+    // Drive the real executor with the same unbound handoff: arg binding
+    // must refuse the gate pre-launch (outcome carries GATE_INPUT_UNBOUND,
+    // never a launched script's verification-gate-fail).
+    const specRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'gate-unbound-spec-'));
+    try {
+      const code = [
+        `const { executeVerificationGates } = await import(${JSON.stringify(path.join(REPO, '.claude/hooks/infrastructure/verification-gates.ts'))});`,
+        `const { readHookState } = await import(${JSON.stringify(path.join(REPO, '.claude/hooks/infrastructure/hook-state-core.ts'))});`,
+        `const fs2 = await import('node:fs');`,
+        `const handoff = JSON.parse(fs2.readFileSync(${JSON.stringify(handoffPath)}, 'utf8'));`,
+        `const result = executeVerificationGates({ skillName: 'design-create-design-system', handoff, phase: 'direct-mode', attempt: { session: 'unbound-probe', window_key: 'unbound-window', opened_at: 1 } });`,
+        `console.log(JSON.stringify({ error: result.error, runs: Object.values(readHookState(true).gate_runs ?? {}) }));`
+      ].join('\n');
+      const probe = spawnSync(process.execPath, ['--preload', GATE_SANDBOX, '-e', code], {
+        cwd: REPO, encoding: 'utf8',
+        env: { ...process.env, CLAUDE_PROJECT_DIR: REPO, TAMDOMA_TEST_SPEC_ROOT: specRoot }
+      });
+      expect(probe.status, `executor probe should exit cleanly: ${probe.stderr}`).toBe(0);
+      const parsed = JSON.parse((probe.stdout as string).trim().split('\n').pop() ?? '') as {
+        error: string | null;
+        runs: Array<{ gateId: string; outcome?: { kind: string; output?: string } }>;
+      };
+      expect(parsed.error).toBeNull();
+      const contrast = parsed.runs.find((run) => run.gateId === 'token-contrast');
+      expect(contrast?.outcome?.kind, 'the binder must fail token-contrast on the unbound output_path').toBe('failed');
+      expect(contrast?.outcome?.output ?? '', 'pre-launch binder refusal names GATE_INPUT_UNBOUND').toContain('GATE_INPUT_UNBOUND');
+      expect(probe.stdout + probe.stderr).not.toContain('verification-gate-fail');
+    } finally {
+      fs.rmSync(specRoot, { recursive: true, force: true });
+    }
   } finally {
     fs.rmSync(fixtureRoot, { recursive: true, force: true });
   }
@@ -573,11 +620,11 @@ test('page-assembly-finalize handoff missing composition_maps_path is refused na
 test('criterion 1+2: default route passes with output_path/tokens.yaml and fails naming it when absent', () => {
   // targetedPath: null — a real default create handoff carries no
   // design_system_path; only output_path/tokens.yaml may satisfy the gate.
-  const pass = runDesignSystemCompletion('default', { writeDefaultTokens: true, targetedPath: null });
+  const pass = runDesignSystemCompletion('default', { writeDefaultTokens: true, targetedPath: null, shareSpecRoot: true });
   expect(pass).toContain('Gate "token-contrast" passed');
 
   // satellite tokens exist but output_path/tokens.yaml does not — no stand-in.
-  const miss = runDesignSystemCompletion('default', { writeSatelliteTokens: true });
+  const miss = runDesignSystemCompletion('default', { writeSatelliteTokens: true, shareSpecRoot: true });
   expect(miss).not.toContain('Gate "token-contrast" passed');
   expect(miss).toContain('token-contrast');
   expect(miss).toContain('tokens file not found');
@@ -591,12 +638,12 @@ test('criterion 1+2: default route passes with output_path/tokens.yaml and fails
 });
 
 test('criterion 3: satellite route checks only output_path/05-design-system/tokens.yaml', () => {
-  const pass = runDesignSystemCompletion('satellite', { writeSatelliteTokens: true });
+  const pass = runDesignSystemCompletion('satellite', { writeSatelliteTokens: true, shareSpecRoot: true });
   expect(pass).toContain('Gate "token-contrast" passed');
 
   // default-route file present, satellite file absent → must fail on the
   // absent bound file, never on the present default file's content.
-  const miss = runDesignSystemCompletion('satellite', { writeDefaultTokens: true });
+  const miss = runDesignSystemCompletion('satellite', { writeDefaultTokens: true, shareSpecRoot: true });
   expect(miss).not.toContain('Gate "token-contrast" passed');
   expect(miss).toContain('tokens file not found');
   expect(miss).not.toContain('CONTRAST_VERIFIED_STALE');
@@ -640,6 +687,6 @@ test('criterion 3: targeted route checks only its bound design_system_path', () 
   // design_system_path holds a good one. The wildcard-candidate gate would
   // pick the first existing candidate (deliverable_dir's) and fail; the
   // route-bound gate must check only design_system_path and pass.
-  const pass = runDesignSystemCompletion('targeted', { writeSatelliteUnstamped: true });
+  const pass = runDesignSystemCompletion('targeted', { writeSatelliteUnstamped: true, shareSpecRoot: true });
   expect(pass).toContain('Gate "token-contrast" passed');
 });
