@@ -27,6 +27,7 @@
 
 import { spawnSync } from "node:child_process";
 import {
+	copyFileSync,
 	existsSync,
 	mkdirSync,
 	mkdtempSync,
@@ -42,6 +43,7 @@ import {
 	activateRunRoot,
 	buildFixtureSites,
 	cloneFixtureSites,
+	coverSiteLinkGraph,
 	copyTree,
 	fixtureSiteUrl,
 	linkOrSandboxClaude,
@@ -159,6 +161,14 @@ function seedPackageSites(ctx: RunRoot): void {
 		// chrome-plan.json stays deleted (criterion 7); chrome.json stays — it
 		// carries the nav selection the package renderer now reads.
 		rmSync(join(root, siteId, "03-ia", "chrome-plan.json"), { force: true });
+	}
+	// Frozen package expectations were recorded before the chain seed's
+	// reachability coverage (chrome nav expansion, home page links). Restore
+	// the recorded inputs so reproduction stays byte-identical; the covered
+	// seed stays what live chain steps run (merge F4).
+	const pins = join(SKILL_DIR, "test", "fixtures", "renderer-expectations", "seed-pins");
+	if (existsSync(pins)) {
+		for (const rel of walk(pins)) copyFileSync(join(pins, rel), join(root, rel));
 	}
 	activateRunRoot(ctx);
 }
@@ -986,12 +996,15 @@ async function main(): Promise<number> {
 		const seedCtx = makeRunRoot(seedDir);
 		mkdirSync(seedCtx.runRoot, { recursive: true });
 		linkOrSandboxClaude(seedCtx, REPO, null);
-		await buildFixtureSites(seedCtx, REPO, SITE_IDS, true);
+		// Reproduction seeds render frozen expectations byte-for-byte: no
+		// reachability coverage edits (merge F4). Audit-facing fixture
+		// builds keep the default coverage.
+		await buildFixtureSites(seedCtx, REPO, SITE_IDS, true, false);
 		const origSeedDir = join(runRoot, "seed-orig");
 		const origSeedCtx = makeRunRoot(origSeedDir);
 		mkdirSync(origSeedCtx.runRoot, { recursive: true });
 		linkOrSandboxClaude(origSeedCtx, REPO, null);
-		await buildFixtureSites(origSeedCtx, REPO, SITE_IDS, false);
+		await buildFixtureSites(origSeedCtx, REPO, SITE_IDS, false, false);
 		const defaultCtx = prepareModeRoot(runRoot, seedDir, "default", null);
 		const origCtx = prepareModeRoot(runRoot, origSeedDir, "orig", null);
 		const packageCtx = preparePackageRoot(runRoot);
@@ -1033,6 +1046,14 @@ async function main(): Promise<number> {
 						seedDir,
 						name,
 						SCENARIO_SKILLS[name],
+					);
+					// The repro seed is uncovered by design; scenarios that audit
+					// their own render need the coverage the seed cannot carry.
+					coverSiteLinkGraph(
+						ctx,
+						readdirSync(ctx.artifactRoot).filter(
+							(entry) => entry !== "00-network",
+						),
 					);
 					await SCENARIOS[name](ctx);
 				},
