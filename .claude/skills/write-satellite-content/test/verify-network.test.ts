@@ -3918,17 +3918,24 @@ describe('dilutor overlap', () => {
   const SWAP_NEW = 'https://new.example/swap';
 
   // A full-content affected site on one page. linkUrl embeds the site id in
-  // the link sentence so cross-site copy-repeat never flags the carriers.
+  // the link sentence so cross-site copy-repeat never flags the carriers;
+  // the prep brief carries the dilutor like a real post-finalize brief, so
+  // assembly's swap path rewrites it to the chosen URL.
   function contentSite(repo: RepoFixture, siteId: string, linkUrl: string | null): void {
-    writeLinkPlan(repo, siteId, 'footer', [{ slug: 'page-01' }]);
+    writeLinkPlan(repo, siteId, 'home', [{ slug: 'page-01' }], 'page-01');
     const linkLine = linkUrl === null ? '' : '\nSee [Shared ' + siteId + '](' + linkUrl + ') on ' + siteId + '.\n';
-    writePage(repo, siteId, 'page-01', 'article', siteBody(siteId, 'page-01') + linkLine);
-    writeBrief(repo, siteId, 'page-01', 'article');
+    writePage(repo, siteId, 'page-01', 'article', siteLinkedBody(siteId, 'page-01') + linkLine);
+    writeBriefWith(repo, siteId, 'page-01', 'article', linkUrl === null ? {} : {
+      dilutors: [{ url: linkUrl, title: 'Shared ' + siteId }]
+    });
     writeEvidence(repo, siteId, 'page-01');
     writeWeaveManifest(repo, siteId, [{
       slug: 'page-01',
       kind: 'article',
-      ...(linkUrl === null ? {} : { links: [{ kind: 'dilutor', anchor_text: 'Shared ' + siteId, anchor_type: 'dilutor', target_url: linkUrl, position: 'dilutor' }] })
+      links: [
+        { kind: 'client', anchor_text: CLIENT.anchor_text, anchor_type: 'branded', target_url: CLIENT.url, position: 'body' },
+        ...(linkUrl === null ? [] : [{ kind: 'dilutor', anchor_text: 'Shared ' + siteId, anchor_type: 'dilutor', target_url: linkUrl, position: 'dilutor' }])
+      ]
     }]);
   }
 
@@ -4090,7 +4097,13 @@ describe('dilutor overlap', () => {
     writeLedger(repo, siteIds, null);
     writeProviders(repo);
     for (const siteId of siteIds) {
-      writeSitemap(repo, siteId, 'info_or_blog', [{ url_path: '/page-01', slug: 'page-01', page_kind: 'article', display_title: 'Page 01' }]);
+      // The default chrome selects /topics and /about, so the explicit
+      // sitemap (needed for the eligibility binding) keeps those roots.
+      writeSitemap(repo, siteId, 'info_or_blog', [
+        { url_path: '/topics', slug: 'topics', page_kind: 'topic_hub', display_title: 'Topics' },
+        { url_path: '/about', slug: 'about', page_kind: 'about', display_title: 'About' },
+        { url_path: '/page-01', slug: 'page-01', page_kind: 'article', display_title: 'Page 01' }
+      ]);
       contentSite(repo, siteId, U_OVER);
       writeDilutors(repo, siteId, { 'page-01': [U_ENTRY] });
     }
@@ -4117,6 +4130,8 @@ describe('dilutor overlap', () => {
       },
       pages: siteIds.flatMap((siteId) => [
         { site_id: siteId, slug: 'home', eligible: [NEW_A] },
+        { site_id: siteId, slug: 'topics', eligible: [NEW_A] },
+        { site_id: siteId, slug: 'about', eligible: [NEW_A] },
         { site_id: siteId, slug: 'page-01', eligible: siteId === 'site-4' ? [U_OVER, SWAP_NEW] : [U_OVER, NEW_A] }
       ])
     });
