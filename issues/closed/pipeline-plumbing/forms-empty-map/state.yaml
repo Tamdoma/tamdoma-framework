@@ -1,0 +1,36 @@
+slug: forms-empty-map
+phase: merged
+created: 2026-10-28
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#450"
+  - "Tamdoma/tamdoma-framework#451"
+  - "Tamdoma/tamdoma-framework#454"
+  - "Tamdoma/tamdoma-framework#457"
+  - "Tamdoma/tamdoma-framework#459"
+  - "Tamdoma/tamdoma-framework#466"
+  - "Tamdoma/tamdoma-framework#467"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tVY
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1QV
+  B: wA:p1QW
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-28T23:57:43.357Z
+frozen:
+  .claude/hooks/tests/deliverable-verification.test.ts: 896033c5300a00017252299f640f034800bf9c4b
+  .claude/hooks/tests/forms-empty-map.test.ts: bc3236165943962374031d2f830fb9c556509d46
+  .claude/workflow/scripts/check-formspark-build-wiring-proof.test.ts: 938a3d08bd51bfb7ffbd8dfc1029fcd9edac61c6
+frozen_cited: []

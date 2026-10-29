@@ -1,0 +1,55 @@
+slug: architecture-gate
+phase: merged
+created: 2026-10-28
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#448"
+  - "Tamdoma/tamdoma-framework#449"
+  - "Tamdoma/tamdoma-framework#452"
+  - "Tamdoma/tamdoma-framework#453"
+  - "Tamdoma/tamdoma-framework#455"
+  - "Tamdoma/tamdoma-framework#458"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tVN
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1Q9
+  B: wA:p1QA
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-28T22:00:30.838Z
+frozen:
+  .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js: bb768f45d9c7189b8a3fb35e9343ac50312202ac
+  .claude/skills/dev-build-astro/test/markdown-field-fixtures/check12-fail/component-library/_component-map.json: a8b95134a130bdf230507011eb34198c70d7a133
+  .claude/skills/dev-build-astro/test/markdown-field-fixtures/check12-fail/project/src/components/blocks/BlockCondExpr.astro: 7f2b338ebe7af65883c333649453e989b84fc987
+  .claude/skills/dev-build-astro/test/markdown-field-fixtures/check12-fail/project/src/components/blocks/BlockCondObj.astro: c15a53732369c2915b12418e66032c0f5742b8a2
+  .claude/skills/dev-build-astro/test/markdown-field-fixtures/check12-fail/project/src/components/blocks/BlockMissing.astro: c3c3f725a4446404291d3f5f8393853822039910
+  .claude/skills/dev-build-astro/test/markdown-field-fixtures/check12-fail/project/src/components/blocks/BlockSlaList.astro: ffe1415cc21312125aa5f72a1a453a48eb594894
+  .claude/skills/dev-build-astro/test/markdown-field-fixtures/check12-pass/component-library/_component-map.json: 3b1fb2d8d8b4d6fe2ba840aa4c52d781ca16b0f7
+  .claude/skills/dev-build-astro/test/markdown-field-fixtures/check12-pass/project/src/components/BlockCondTrue.astro: 4369f1744093162345292583e717406d63eaeb6c
+  .claude/skills/dev-build-astro/test/markdown-field-fixtures/check12-pass/project/src/components/BlockGtAfter.astro: d4ede28950b4eacb9c33a884515f01df98494d4d
+  .claude/skills/dev-build-astro/test/markdown-field-fixtures/check12-pass/project/src/components/BlockGtExpr.astro: b410261705dd7307743434e2bc56e24ea29071a2
+  .claude/skills/dev-build-astro/test/markdown-field-fixtures/check12-pass/project/src/components/BlockId.astro: 84fbb39f282396c8e8d264900d87abfa4b26f3c6
+  .claude/skills/dev-build-astro/test/markdown-field-fixtures/check12-pass/project/src/components/blocks/BlockGtBefore.astro: ded3b3035c3ce2d514c5664928bcce0b66eba4aa
+  .claude/skills/dev-build-astro/test/markdown-field-fixtures/check12-pass/project/src/components/blocks/BlockPrefix.astro: 34883afc282a43b0116088fb584160fa42b0e49e
+  .claude/skills/dev-build-astro/test/markdown-field-fixtures/check12-pass/project/src/components/blocks/LegacyList.astro: de21ba9c8981663be5cf10933c8f7f4f4cf2ca1f
+  .claude/skills/dev-build-astro/test/markdown-field-fixtures/check12-pass/project/src/components/sections/BlockBare.astro: ffe1415cc21312125aa5f72a1a453a48eb594894
+  .claude/skills/dev-build-astro/test/markdown-field-fixtures/check12-pass/project/src/components/sections/SectionRel.astro: d80addd306de113cbf56c76c05b2c610e489a4ae
+  .claude/skills/dev-build-astro/test/markdown-field-fixtures/fail-nested-md/project/src/components/blocks/BlockParagraphMisuse.astro: a3a838fdbd15b7bb4e8db9e1ec493f07bdd8998f
+  .claude/skills/dev-build-astro/test/markdown-field-fixtures/fail/component-library/_component-map.json: 20525cbc1d3191d55b2fb1abadbfbc3451727d60
+  .claude/skills/dev-build-astro/test/markdown-field-fixtures/fail/project/src/components/blocks/BlockPrefixed.astro: 8b20ba81209d3ec716eb696a4e7c654ec8694ee9
+  .claude/skills/dev-build-astro/test/markdown-field-fixtures/fail/project/src/components/sections/BlockBare.astro: 8b20ba81209d3ec716eb696a4e7c654ec8694ee9
+  .claude/skills/dev-build-astro/test/markdown-field-fixtures/pass/component-library/_component-map.json: 3ba81bdb0935d8e233ab39bf92d6dad4f537b1d1
+  .claude/skills/dev-build-astro/test/markdown-field-fixtures/pass/project/src/components/sections/BlockBareOk.astro: 7938834eadd01eed14a7e16a386914ce79c7a420
+  .claude/skills/dev-build-astro/test/markdown-field-fixtures/pass/project/src/components/sections/SectionServiceGrid.astro: 31daed5dadd24985ae8fb6e1433e606c70f1d29d
+frozen_cited: []

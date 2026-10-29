@@ -1,0 +1,33 @@
+slug: reader-focused-copy
+phase: merged
+created: 2026-10-28
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#462"
+  - "Tamdoma/tamdoma-framework#463"
+  - "Tamdoma/tamdoma-framework#464"
+  - "Tamdoma/tamdoma-framework#465"
+  - "Tamdoma/tamdoma-framework#468"
+  - "Tamdoma/tamdoma-framework#469"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tVS
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1QH
+  B: wA:p1QJ
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-28T22:18:45.203Z
+frozen:
+  .claude/skills/write-satellite-content/test/reader-focused-copy.test.ts: f07544c7e610c4c89fabe5e434a542dd85b1c15e
+frozen_cited: []

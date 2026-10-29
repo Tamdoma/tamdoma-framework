@@ -1,0 +1,53 @@
+slug: binding-checks
+phase: merged
+created: 2026-10-28
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#448"
+  - "Tamdoma/tamdoma-framework#449"
+  - "Tamdoma/tamdoma-framework#452"
+  - "Tamdoma/tamdoma-framework#453"
+  - "Tamdoma/tamdoma-framework#455"
+  - "Tamdoma/tamdoma-framework#458"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tVK
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1Q5
+  B: wA:p1Q6
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-28T22:07:56.534Z
+frozen:
+  .claude/hooks/tests/binding-checks.test.ts: edbdd695f19d602b4a716622f229ea93770f7fab
+  .claude/hooks/tests/composition-spine.test.ts: c1a60e1fb91198829fa4d8b0370967124e47bde8
+  .claude/skills/dev-build-astro/test/check-extracted-entries/colon-prose/component-map.json: 9cabc032427bfa724b972659dd32d890969e9771
+  .claude/skills/dev-build-astro/test/check-extracted-entries/colon-prose/components/comp-section-content.astro: 4e91c4370402acc7bcda009592427ce231f3a7bc
+  .claude/skills/dev-build-astro/test/check-extracted-entries/colon-prose/composition.json: 702685d55e9a49df2742715b66ec0554dc7ca2d1
+  .claude/skills/dev-build-astro/test/check-extracted-entries/colon-prose/data/page.json: 96d4ff08937a8d7521d463f59cb1dae5b576769c
+  .claude/skills/dev-build-astro/test/check-extracted-entries/colon-prose/fixture.json: be5a37188ddfa09c168c4cf754894130f59dffd8
+  .claude/skills/dev-build-astro/test/check-extracted-entries/colon-prose/log.md: e75b0bb9ef2ce7c11a1e40e3c810715a7e573c2f
+  .claude/skills/dev-build-astro/test/check-extracted-entries/colon-prose/manifest.yaml: df3f1b4690fa0a854112e0000e1dddacd70c8b03
+  .claude/skills/dev-build-astro/test/check-extracted-entries/colon-prose/writer-manifest.yaml: d668a6589955f636859d3b950e4c0c66b0d25e71
+  .claude/skills/dev-build-astro/test/check-extracted-entries/colon-prose/writer/plumbing.md: 7f393d8b294ded220c76248aeddf01879f7d061e
+  .claude/skills/dev-build-astro/test/check-extracted-entries/object-prop/component-map.json: 9cabc032427bfa724b972659dd32d890969e9771
+  .claude/skills/dev-build-astro/test/check-extracted-entries/object-prop/components/comp-section-content.astro: e31c759b3e7ff5bb5e81748db90f0f62981d801b
+  .claude/skills/dev-build-astro/test/check-extracted-entries/object-prop/composition.json: 702685d55e9a49df2742715b66ec0554dc7ca2d1
+  .claude/skills/dev-build-astro/test/check-extracted-entries/object-prop/data/page-bad.json: c3f2bc9979ccef8fc34b0c90b0588e299653c8fe
+  .claude/skills/dev-build-astro/test/check-extracted-entries/object-prop/data/page.json: 3958a2c4f3121675c85975a7ad998eac3c73366d
+  .claude/skills/dev-build-astro/test/check-extracted-entries/object-prop/fixture.json: 1b1e0ae6beb6b56d3a62dcd381660647d42f8cf3
+  .claude/skills/dev-build-astro/test/check-extracted-entries/object-prop/log.md: e75b0bb9ef2ce7c11a1e40e3c810715a7e573c2f
+  .claude/skills/dev-build-astro/test/check-extracted-entries/object-prop/manifest.yaml: df3f1b4690fa0a854112e0000e1dddacd70c8b03
+  .claude/skills/dev-build-astro/test/check-extracted-entries/object-prop/writer-manifest.yaml: d668a6589955f636859d3b950e4c0c66b0d25e71
+  .claude/skills/dev-build-astro/test/check-extracted-entries/object-prop/writer/plumbing.md: 1fd3daaa1453b99cceb330688bfd76b7f133745c
+frozen_cited: []

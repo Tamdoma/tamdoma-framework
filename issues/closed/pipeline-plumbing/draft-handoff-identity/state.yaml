@@ -1,0 +1,54 @@
+slug: draft-handoff-identity
+phase: merged
+created: 2026-10-28
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#450"
+  - "Tamdoma/tamdoma-framework#451"
+  - "Tamdoma/tamdoma-framework#454"
+  - "Tamdoma/tamdoma-framework#457"
+  - "Tamdoma/tamdoma-framework#459"
+  - "Tamdoma/tamdoma-framework#466"
+  - "Tamdoma/tamdoma-framework#467"
+busy_since:
+  B: 2026-10-29T01:12:45.611Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 3
+verdict: {}
+tab: wA:tVX
+worktree: /home/ivan/.akrogon/worktrees/framework/draft-handoff-identity
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1QS
+  B: wA:p1QT
+prompted:
+  B: 01a184b6-8298-7401-8782-ccea0e8996fe
+prompted_at:
+  B: 2026-10-29T01:12:45.611Z
+delivery_error: {}
+merge_stamp: 2026-10-29T01:04:11.939Z
+broadcast:
+  kind: issue
+  name: pipeline-plumbing
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/pipeline-plumbing
+  pushed: 8f093c924620a7d12ae2bb6e2c7b3df6a1b75200
+  sources:
+    - "Tamdoma/tamdoma-framework#450"
+    - "Tamdoma/tamdoma-framework#451"
+    - "Tamdoma/tamdoma-framework#454"
+    - "Tamdoma/tamdoma-framework#457"
+    - "Tamdoma/tamdoma-framework#459"
+    - "Tamdoma/tamdoma-framework#466"
+    - "Tamdoma/tamdoma-framework#467"
+frozen:
+  .claude/hooks/infrastructure/handoff-resolver.ts: ebd88eb333f0b7c481a06f0b1042d34d851f04e5
+  .claude/hooks/tests/handoff-resolver.test.ts: 7a36979c32d9cfa22418ede2023a15f201e894fe
+  .claude/workflow/orchestrator/handoff-drafting.md: 68c7273c9010db7c02c4ce304cef2d00ca992fa2
+frozen_cited:
+  - ".claude/hooks/tests/handoff-resolver.test.ts new draft-handoff-identity describe covers brief criteria 1-5 (resolver identity sources, unresolved-placeholder reporting, workspace binding)"

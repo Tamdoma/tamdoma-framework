@@ -1,0 +1,30 @@
+slug: release-strays
+phase: merged
+created: 2026-10-28
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#447"
+  - "Tamdoma/tamdoma-framework#460"
+  - "Tamdoma/tamdoma-framework#461"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tVJ
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1Q3
+  B: wA:p1Q4
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-28T21:15:08.654Z
+frozen:
+  .claude/skills/admin-factory-update/test/release-strays.fixtures.ts: 24a8aea68b4c7c981d4dab24050086279d198840
+frozen_cited: []

@@ -1,0 +1,34 @@
+slug: blueprint-identity-progression
+phase: merged
+created: 2026-10-28
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#450"
+  - "Tamdoma/tamdoma-framework#451"
+  - "Tamdoma/tamdoma-framework#454"
+  - "Tamdoma/tamdoma-framework#457"
+  - "Tamdoma/tamdoma-framework#459"
+  - "Tamdoma/tamdoma-framework#466"
+  - "Tamdoma/tamdoma-framework#467"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tV0
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1QZ
+  B: wA:p1Q0
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-28T23:04:03.927Z
+frozen:
+  .claude/hooks/tests/phase-advance-decisions.test.ts: 4fd61a0d14ac1b388a041cbae720a735fedafdd9
+frozen_cited: []

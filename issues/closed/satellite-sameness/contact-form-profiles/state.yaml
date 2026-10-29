@@ -1,0 +1,40 @@
+slug: contact-form-profiles
+phase: merged
+created: 2026-10-28
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#462"
+  - "Tamdoma/tamdoma-framework#463"
+  - "Tamdoma/tamdoma-framework#464"
+  - "Tamdoma/tamdoma-framework#465"
+  - "Tamdoma/tamdoma-framework#468"
+  - "Tamdoma/tamdoma-framework#469"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 4
+verdict: {}
+tab: wA:tVW
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1QQ
+  B: wA:p1QR
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-29T00:58:15.311Z
+frozen:
+  .claude/skills/_shared/libraries/site-design.test.ts: 040e0a1152ac306db42166f44f96397cbe01dd13
+  .claude/skills/_shared/scripts/check-site-design.test.ts: 6a500c6bffa2e5481c172d1cde7459de9517f027
+  .claude/skills/arch-plan-satellite-network/test/network-plan.test.ts: 6b83ed69d4cfcfc59d1969d05fb6ac0e6576bf4b
+  .claude/skills/arch-plan-satellite-network/test/site-draws-preview.test.ts: ce678c787cffebfa88c72901f484e2600a37a039
+  .claude/skills/design-satellite-homepage/test/design-instructions.test.ts: 90c0af58f844da7e83d5497d451bca62dcdc96c4
+  .claude/skills/design-satellite-homepage/test/design-prep.test.ts: af8a09eed2935bd682655fc505bd169df77248c7
+  .claude/skills/dev-render-satellite/test/site-package-render.test.ts: 5d3c107465739fd4b8ad4a8cbc69e2dd64d02505
+  .claude/workspaces/seo/satellite-network/test/chain-capture-font-gate.test.ts: d0efa7e7695202312ae9ede92ec4e4c6c721764a
+frozen_cited: []

@@ -1,0 +1,31 @@
+slug: site-design-suite
+phase: merged
+created: 2026-10-28
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#447"
+  - "Tamdoma/tamdoma-framework#460"
+  - "Tamdoma/tamdoma-framework#461"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tVG
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1PZ
+  B: wA:p1P0
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-28T21:18:55.188Z
+frozen:
+  .claude/hooks/tests/verify-aliases.test.ts: bd717c7c70852c600210d19902fa9ac7f7eacbce
+  .claude/skills/_shared/libraries/site-design.test.ts: b5f93f6d95bcbceadba080ea03f7a67c45ae05f5
+frozen_cited: []

@@ -1,0 +1,38 @@
+slug: chain-recording-upkeep
+phase: merged
+created: 2026-10-28
+repo: framework
+blocked-by:
+  - verify-lane-balance
+sources: []
+busy_since:
+  B: 2026-10-28T18:14:58.214Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tVF
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1PX
+  B: wA:p1PY
+prompted:
+  B: 01a18393-7dfd-7fa1-a5a3-c84f56cfed78
+prompted_at:
+  B: 2026-10-28T18:14:58.214Z
+delivery_error: {}
+merge_stamp: 2026-10-28T18:10:50.324Z
+broadcast:
+  kind: issue
+  name: verify-time-tradeoffs
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/verify-time-tradeoffs
+  pushed: 867f672f99e92e22e2489c2060563b73a6aecaf0
+  sources: []
+frozen:
+  .claude/workspaces/seo/satellite-network/test/chain-evidence.test.ts: e072b970c49fd8fe0050713217362796606df942
+  .claude/workspaces/seo/satellite-network/test/chain-recorded-audit.test.ts: 4245c976453195ffe2a19541b4dcbecc4c6b1fdf
+frozen_cited: []

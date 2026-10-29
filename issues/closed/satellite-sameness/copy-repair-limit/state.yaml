@@ -1,0 +1,34 @@
+slug: copy-repair-limit
+phase: merged
+created: 2026-10-28
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#462"
+  - "Tamdoma/tamdoma-framework#463"
+  - "Tamdoma/tamdoma-framework#464"
+  - "Tamdoma/tamdoma-framework#465"
+  - "Tamdoma/tamdoma-framework#468"
+  - "Tamdoma/tamdoma-framework#469"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tVT
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1QK
+  B: wA:p1QM
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-28T22:15:31.691Z
+frozen:
+  .claude/skills/write-satellite-content/test/cross-site-copy-rule.test.ts: 92c6fa9859d124846d0936a5d68c83108df0352c
+  .claude/skills/write-satellite-content/test/verify-network.test.ts: 7bb9428b9f9340531af8ae5846a900c4d29f64ef
+frozen_cited: []

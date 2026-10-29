@@ -1,0 +1,89 @@
+slug: link-paragraph-coverage
+phase: merged
+created: 2026-10-28
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#448"
+  - "Tamdoma/tamdoma-framework#449"
+  - "Tamdoma/tamdoma-framework#452"
+  - "Tamdoma/tamdoma-framework#453"
+  - "Tamdoma/tamdoma-framework#455"
+  - "Tamdoma/tamdoma-framework#458"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tVM
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1Q7
+  B: wA:p1Q8
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-28T22:18:42.179Z
+frozen:
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-link-paragraph-symbol/component-map.json: adfce3062ede7b377bc1a7482471b545b66ec58e
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-link-paragraph-symbol/components/comp-section-links.astro: 58f175047172f51402742cc19361a788f78c3eda
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-link-paragraph-symbol/composition.json: f596c43ec7d40745c227f7415758bcb04b383df0
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-link-paragraph-symbol/data/full-text.json: dba571d2c551d6a799d88fe41cb8739f9925004a
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-link-paragraph-symbol/data/ok-links.json: 8f1c21b8be11ec71d606fbdce5f98ce9a3a50c06
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-link-paragraph-symbol/fixture.json: 56e719d09a319c7098294948d49c4189b8ecceed
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-link-paragraph-symbol/ia.md: d54d3492d2896f45e5ad09882df0c1ce0f725b34
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-link-paragraph-symbol/log.md: 16b1b5e39064a2d4ee80861b98e3bd3650c10fa9
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-link-paragraph-symbol/manifest.yaml: ef08b4cff19c23ec746f3fefb14e7c5a6a08c9ee
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-link-paragraph-symbol/writer-manifest.yaml: 197e36bfccaa147d700c9a92f5414dd93d75a41b
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-link-paragraph-symbol/writer/related.md: 147cd530539a72868408bc1f72f4a25e88ee4801
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-link-paragraph-words/component-map.json: adfce3062ede7b377bc1a7482471b545b66ec58e
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-link-paragraph-words/components/comp-section-links.astro: 58f175047172f51402742cc19361a788f78c3eda
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-link-paragraph-words/composition.json: f596c43ec7d40745c227f7415758bcb04b383df0
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-link-paragraph-words/data/ok-links.json: 8f1c21b8be11ec71d606fbdce5f98ce9a3a50c06
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-link-paragraph-words/fixture.json: 88dab8c6248cf7b45e82b9c3b45033b713839a97
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-link-paragraph-words/ia.md: d54d3492d2896f45e5ad09882df0c1ce0f725b34
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-link-paragraph-words/log.md: 16b1b5e39064a2d4ee80861b98e3bd3650c10fa9
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-link-paragraph-words/manifest.yaml: ef08b4cff19c23ec746f3fefb14e7c5a6a08c9ee
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-link-paragraph-words/writer-manifest.yaml: 197e36bfccaa147d700c9a92f5414dd93d75a41b
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-link-paragraph-words/writer/related.md: ec88f28dff49e51ebc1698a92095583a66f27e37
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-link-paragraph/component-map.json: adfce3062ede7b377bc1a7482471b545b66ec58e
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-link-paragraph/components/comp-section-links.astro: 58f175047172f51402742cc19361a788f78c3eda
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-link-paragraph/composition.json: f596c43ec7d40745c227f7415758bcb04b383df0
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-link-paragraph/data/crossed-parents.json: 1d64ac3ea2bd1d1cd7e3bf8fec2ec5688ba45ff4
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-link-paragraph/data/crossed.json: 245bcd036d3def09694f93ffe413ef07d4569f41
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-link-paragraph/data/missing-link.json: f4d810b525beae8cadf490ec4aaf5965d6275539
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-link-paragraph/data/wrong-href.json: 23a5155bd1a01075659e4699554b1a17fb2cb383
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-link-paragraph/fixture.json: 560f34f1dfc6e4e11fac5a57f5f3fc0320c0273f
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-link-paragraph/ia.md: d54d3492d2896f45e5ad09882df0c1ce0f725b34
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-link-paragraph/log.md: 16b1b5e39064a2d4ee80861b98e3bd3650c10fa9
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-link-paragraph/manifest.yaml: ef08b4cff19c23ec746f3fefb14e7c5a6a08c9ee
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-link-paragraph/writer-manifest.yaml: 197e36bfccaa147d700c9a92f5414dd93d75a41b
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-link-paragraph/writer/related.md: cba5d4a5b41f16bcbf7ad390bcf11df86305aa89
+  .claude/skills/dev-build-astro/test/check-extracted-entries/pass-link-forms/component-map.json: adfce3062ede7b377bc1a7482471b545b66ec58e
+  .claude/skills/dev-build-astro/test/check-extracted-entries/pass-link-forms/components/comp-section-links.astro: 58f175047172f51402742cc19361a788f78c3eda
+  .claude/skills/dev-build-astro/test/check-extracted-entries/pass-link-forms/composition.json: 18f50b8d74f779327aa15ee427c5e1bab1333cf7
+  .claude/skills/dev-build-astro/test/check-extracted-entries/pass-link-forms/data/links-only.json: c7d6477306ee953885e9f9d440af4a732b44037a
+  .claude/skills/dev-build-astro/test/check-extracted-entries/pass-link-forms/data/one-link.json: c7d6477306ee953885e9f9d440af4a732b44037a
+  .claude/skills/dev-build-astro/test/check-extracted-entries/pass-link-forms/fixture.json: 77b17b8973fb6ccbb99c32fc4df0005d03e029ca
+  .claude/skills/dev-build-astro/test/check-extracted-entries/pass-link-forms/ia.md: d54d3492d2896f45e5ad09882df0c1ce0f725b34
+  .claude/skills/dev-build-astro/test/check-extracted-entries/pass-link-forms/log.md: 16b1b5e39064a2d4ee80861b98e3bd3650c10fa9
+  .claude/skills/dev-build-astro/test/check-extracted-entries/pass-link-forms/manifest.yaml: ef08b4cff19c23ec746f3fefb14e7c5a6a08c9ee
+  .claude/skills/dev-build-astro/test/check-extracted-entries/pass-link-forms/writer-manifest.yaml: 197e36bfccaa147d700c9a92f5414dd93d75a41b
+  .claude/skills/dev-build-astro/test/check-extracted-entries/pass-link-forms/writer/related.md: bf4b7a218f8109b210f7fc60a60433c5bbaf2e00
+  .claude/skills/dev-build-astro/test/check-extracted-entries/pass-link-paragraph/component-map.json: adfce3062ede7b377bc1a7482471b545b66ec58e
+  .claude/skills/dev-build-astro/test/check-extracted-entries/pass-link-paragraph/components/comp-section-links.astro: 58f175047172f51402742cc19361a788f78c3eda
+  .claude/skills/dev-build-astro/test/check-extracted-entries/pass-link-paragraph/composition.json: f596c43ec7d40745c227f7415758bcb04b383df0
+  .claude/skills/dev-build-astro/test/check-extracted-entries/pass-link-paragraph/data/embedded.json: 305cd37ee6238697e3e7507299dd46ab496dc502
+  .claude/skills/dev-build-astro/test/check-extracted-entries/pass-link-paragraph/data/joint.json: 0b89c48c1429ba7ba642538661f9bfa4d4a94960
+  .claude/skills/dev-build-astro/test/check-extracted-entries/pass-link-paragraph/data/ok.json: 8f1c21b8be11ec71d606fbdce5f98ce9a3a50c06
+  .claude/skills/dev-build-astro/test/check-extracted-entries/pass-link-paragraph/fixture.json: e1efad9f6f34138b3dfdaaeecdb5aef290984b18
+  .claude/skills/dev-build-astro/test/check-extracted-entries/pass-link-paragraph/ia.md: d54d3492d2896f45e5ad09882df0c1ce0f725b34
+  .claude/skills/dev-build-astro/test/check-extracted-entries/pass-link-paragraph/log.md: 16b1b5e39064a2d4ee80861b98e3bd3650c10fa9
+  .claude/skills/dev-build-astro/test/check-extracted-entries/pass-link-paragraph/manifest.yaml: ef08b4cff19c23ec746f3fefb14e7c5a6a08c9ee
+  .claude/skills/dev-build-astro/test/check-extracted-entries/pass-link-paragraph/writer-manifest.yaml: 197e36bfccaa147d700c9a92f5414dd93d75a41b
+  .claude/skills/dev-build-astro/test/check-extracted-entries/pass-link-paragraph/writer/related.md: cba5d4a5b41f16bcbf7ad390bcf11df86305aa89
+frozen_cited: []

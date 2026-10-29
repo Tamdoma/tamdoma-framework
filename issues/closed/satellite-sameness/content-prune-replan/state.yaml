@@ -1,0 +1,34 @@
+slug: content-prune-replan
+phase: merged
+created: 2026-10-28
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#462"
+  - "Tamdoma/tamdoma-framework#463"
+  - "Tamdoma/tamdoma-framework#464"
+  - "Tamdoma/tamdoma-framework#465"
+  - "Tamdoma/tamdoma-framework#468"
+  - "Tamdoma/tamdoma-framework#469"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tVV
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1QN
+  B: wA:p1QP
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-28T22:57:01.110Z
+frozen:
+  .claude/skills/write-satellite-content/test/finalize-network.test.ts: 04e5727ad9a4b3c855b6f816c078a4661fa0aab5
+  .claude/skills/write-satellite-content/test/prepare-briefs.test.ts: 50594294d4add324f623bcf45c3590105ce0e1b3
+frozen_cited: []

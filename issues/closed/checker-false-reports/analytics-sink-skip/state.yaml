@@ -1,0 +1,53 @@
+slug: analytics-sink-skip
+phase: merged
+created: 2026-10-28
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#448"
+  - "Tamdoma/tamdoma-framework#449"
+  - "Tamdoma/tamdoma-framework#452"
+  - "Tamdoma/tamdoma-framework#453"
+  - "Tamdoma/tamdoma-framework#455"
+  - "Tamdoma/tamdoma-framework#458"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tVP
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1QB
+  B: wA:p1QC
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-28T21:43:28.098Z
+frozen:
+  .claude/hooks/tests/analytics-sink-skip.test.ts: 525ff1fcdcff9745406bf71e8195ed9d07bb6710
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-analytics-sink-nested-same-name/composition-maps/templates/home.json: 051e8f56884241ad02e3d7dd7da1fbc325c3b341
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-analytics-sink-nested-same-name/expected.json: c508f49c810252655181792009885ef6327e8e0f
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-analytics-sink-nested-same-name/project/.page-bindings.json: 7ef041100e3ef8db666005c31dd20e154b48db45
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-analytics-sink-nested-same-name/project/dist/index.html: 576fea4bb2bcbb8784208782b5c989d14e9f317b
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-analytics-sink-nested-same-name/project/src/data/analytics.public.json: b5c0bb8f0dd3b93d22b96f69dfa4e1080c657da5
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-analytics-sink-nested-same-name/project/src/data/pages/analytics.public.json: 80633683c5da5d3ddf9c2ae93f7e530303560669
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-analytics-sink-nested-same-name/project/src/data/pages/home.json: e1f8686be1afd0e3583d190ff40071b58e2bfb8b
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-analytics-sink-unmapped-json/composition-maps/templates/home.json: 051e8f56884241ad02e3d7dd7da1fbc325c3b341
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-analytics-sink-unmapped-json/expected.json: c508f49c810252655181792009885ef6327e8e0f
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-analytics-sink-unmapped-json/project/.page-bindings.json: 7ef041100e3ef8db666005c31dd20e154b48db45
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-analytics-sink-unmapped-json/project/dist/index.html: 576fea4bb2bcbb8784208782b5c989d14e9f317b
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-analytics-sink-unmapped-json/project/src/data/a-unmapped.json: c2953273e251e93804ff2f75022675f0f00ba2ae
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-analytics-sink-unmapped-json/project/src/data/analytics.public.json: b5c0bb8f0dd3b93d22b96f69dfa4e1080c657da5
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-analytics-sink-unmapped-json/project/src/data/pages/home.json: e1f8686be1afd0e3583d190ff40071b58e2bfb8b
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-analytics-sink-skipped/composition-maps/templates/home.json: 051e8f56884241ad02e3d7dd7da1fbc325c3b341
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-analytics-sink-skipped/expected.json: e9f08474beecc47743f323ab7229950605f50afd
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-analytics-sink-skipped/project/.page-bindings.json: 7ef041100e3ef8db666005c31dd20e154b48db45
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-analytics-sink-skipped/project/dist/index.html: 576fea4bb2bcbb8784208782b5c989d14e9f317b
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-analytics-sink-skipped/project/src/data/analytics.public.json: b5c0bb8f0dd3b93d22b96f69dfa4e1080c657da5
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-analytics-sink-skipped/project/src/data/pages/home.json: e1f8686be1afd0e3583d190ff40071b58e2bfb8b
+frozen_cited: []

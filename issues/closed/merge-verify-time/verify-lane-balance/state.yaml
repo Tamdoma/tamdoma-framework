@@ -1,0 +1,38 @@
+slug: verify-lane-balance
+phase: merged
+created: 2026-10-28
+repo: framework
+blocked-by:
+  - chain-recorded-audit
+sources:
+  - "Tamdoma/tamdoma-framework#456"
+busy_since:
+  B: 2026-10-28T15:27:13.477Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tVD
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1PS
+  B: wA:p1PT
+prompted:
+  B: 01a1830a-3ddc-7031-a821-ae5ae8f5caa2
+prompted_at:
+  B: 2026-10-28T15:27:13.477Z
+delivery_error: {}
+merge_stamp: 2026-10-28T15:15:34.059Z
+broadcast:
+  kind: issue
+  name: merge-verify-time
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/merge-verify-time
+  pushed: 1520752bf8e56add2b151b84834f834e4c9d1147
+  sources:
+    - "Tamdoma/tamdoma-framework#456"
+frozen: {}
+frozen_cited: []

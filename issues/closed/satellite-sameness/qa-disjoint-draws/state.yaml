@@ -1,0 +1,35 @@
+slug: qa-disjoint-draws
+phase: merged
+created: 2026-10-28
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#462"
+  - "Tamdoma/tamdoma-framework#463"
+  - "Tamdoma/tamdoma-framework#464"
+  - "Tamdoma/tamdoma-framework#465"
+  - "Tamdoma/tamdoma-framework#468"
+  - "Tamdoma/tamdoma-framework#469"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tVQ
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1QD
+  B: wA:p1QE
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-28T23:05:54.385Z
+frozen:
+  .claude/skills/arch-differentiate-satellite-anatomy/test/question-records.test.ts: 6de6e54d290b27d16c7d0e05314b80e1480f3d69
+  .claude/skills/arch-discover-providers/test/build-pools.test.ts: 134609a5aaf29f6c3f4d0b8d7e033196fa6d4a47
+  .claude/skills/arch-plan-satellite-network/test/network-plan.test.ts: 0f1324d590038cd8e9555d89723e1b51b1e704a0
+frozen_cited: []

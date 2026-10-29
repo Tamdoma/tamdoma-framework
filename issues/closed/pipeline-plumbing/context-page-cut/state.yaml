@@ -1,0 +1,34 @@
+slug: context-page-cut
+phase: merged
+created: 2026-10-28
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#450"
+  - "Tamdoma/tamdoma-framework#451"
+  - "Tamdoma/tamdoma-framework#454"
+  - "Tamdoma/tamdoma-framework#457"
+  - "Tamdoma/tamdoma-framework#459"
+  - "Tamdoma/tamdoma-framework#466"
+  - "Tamdoma/tamdoma-framework#467"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tVZ
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1QX
+  B: wA:p1QY
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-28T22:47:12.688Z
+frozen:
+  .claude/hooks/tests/context-pages.test.ts: 6ea74357383470f3f41f4ebcc952802b4485830e
+frozen_cited: []

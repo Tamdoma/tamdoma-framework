@@ -1,0 +1,34 @@
+slug: ended-child-terminal
+phase: merged
+created: 2026-10-28
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#450"
+  - "Tamdoma/tamdoma-framework#451"
+  - "Tamdoma/tamdoma-framework#454"
+  - "Tamdoma/tamdoma-framework#457"
+  - "Tamdoma/tamdoma-framework#459"
+  - "Tamdoma/tamdoma-framework#466"
+  - "Tamdoma/tamdoma-framework#467"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tW1
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1R1
+  B: wA:p1R2
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-28T22:59:04.888Z
+frozen:
+  .claude/hooks/tests/pruned-child-replay.test.ts: 8b2fce60fb1d5f0c68f19fcdd273deedf24ca614
+frozen_cited: []

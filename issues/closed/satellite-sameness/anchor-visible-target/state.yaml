@@ -1,0 +1,34 @@
+slug: anchor-visible-target
+phase: merged
+created: 2026-10-28
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#462"
+  - "Tamdoma/tamdoma-framework#463"
+  - "Tamdoma/tamdoma-framework#464"
+  - "Tamdoma/tamdoma-framework#465"
+  - "Tamdoma/tamdoma-framework#468"
+  - "Tamdoma/tamdoma-framework#469"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tVR
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1QF
+  B: wA:p1QG
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-28T22:26:38.064Z
+frozen:
+  .claude/skills/_shared/libraries/page-measure.test.ts: 9011318ad496ebefff313987ba7d824b55e9d8d4
+  .claude/skills/_shared/libraries/satellite-site-capture.test.ts: 5acd86d7158a6833b35d04f76c0e8f0f3b201926
+frozen_cited: []

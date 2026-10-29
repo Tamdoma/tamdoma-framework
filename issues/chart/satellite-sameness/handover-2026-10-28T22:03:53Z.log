@@ -1,0 +1,5 @@
+{"t":"2026-10-28T22:04:13.566Z","step":"wait-turn-end","result":"turn ended"}
+{"t":"2026-10-28T22:04:13.568Z","step":"recheck","result":"identity held"}
+{"t":"2026-10-28T22:04:13.872Z","step":"send-reset","result":"sent","reset":"/clear"}
+{"t":"2026-10-28T22:04:14.379Z","step":"wait-new-session","result":"confirmed","session":"db276aa6-045c-47f3-b845-d0b785cac07d"}
+{"t":"2026-10-28T22:04:15.384Z","step":"send-start-prompt","result":"sent"}

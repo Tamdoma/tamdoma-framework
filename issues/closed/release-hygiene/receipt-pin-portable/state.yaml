@@ -1,0 +1,29 @@
+slug: receipt-pin-portable
+phase: merged
+created: 2026-10-28
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#447"
+  - "Tamdoma/tamdoma-framework#460"
+  - "Tamdoma/tamdoma-framework#461"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tVH
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1Q1
+  B: wA:p1Q2
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-28T21:18:48.665Z
+frozen: {}
+frozen_cited: []

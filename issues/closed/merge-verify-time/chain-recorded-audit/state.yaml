@@ -1,0 +1,29 @@
+slug: chain-recorded-audit
+phase: merged
+created: 2026-10-28
+repo: framework
+blocked-by:
+  - chain-evidence-capture
+sources:
+  - "Tamdoma/tamdoma-framework#456"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 4
+verdict: {}
+tab: wA:tVB
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1PN
+  B: wA:p1PP
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-28T14:04:35.270Z
+frozen:
+  .claude/workspaces/seo/satellite-network/test/chain-recorded-audit.test.ts: 81d070cde4cd5ece1682348f2895a9a3010ed7ea
+frozen_cited: []
