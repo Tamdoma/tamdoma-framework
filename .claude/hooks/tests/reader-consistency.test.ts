@@ -240,7 +240,7 @@ test('coverage boundary: pages[] member files pass through page-map bindings; an
   // declared membership an unbound file cannot stand in as family coverage,
   // so it is no defect and coverage passes on exactly the member bindings.
   const pass = coverage(project, compositions);
-  expect(pass.code === 0, 'coverage failed on the bound member set: ' + pass.stdout + pass.stderr).toBe(0);
+  expect(pass.code, 'coverage failed on the bound member set: ' + pass.stdout + pass.stderr).toBe(0);
   expect(pass.stdout).not.toContain('stale member data file');
   expect(fs.readdirSync(serviceDir).filter((f) => !f.startsWith('_')).sort())
     .toEqual([...MEMBERS, STALE_MEMBER].map((m) => m + '.json').sort());

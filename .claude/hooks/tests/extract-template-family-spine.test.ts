@@ -48,6 +48,15 @@ test('extracted data matches the recorded goldens and passes render coverage', (
     const mapsRoot: string = join(root, 'compositions');
     mkdirSync(join(mapsRoot, 'templates'), { recursive: true });
     cpSync(STAGE2_COMPOSITION, join(mapsRoot, 'templates', 'service.json'));
+    // Membership is declared through .page-map.json (composition-page-map):
+    // each pages[] member binds its extracted data file by unit_id.
+    writeFileSync(join(root, 'project', '.page-map.json'), JSON.stringify(PAGES.map((slug) => ({
+      route: `/services/${slug}/`,
+      unit_id: slug,
+      data_file: `src/data/services/${slug}.json`,
+      template: 'service',
+      sources: [],
+    }))));
     const coverage: SpawnSyncReturns<string> = spawnSync('bun', [
       join(ROOT, '.claude/skills/dev-build-astro/scripts/verify-composition-coverage.js'),
       '--project-path', join(root, 'project'),

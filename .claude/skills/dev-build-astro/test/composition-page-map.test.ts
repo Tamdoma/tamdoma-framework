@@ -335,7 +335,7 @@ test('criterion 1: #483-shaped project passes checks 16-18 and coverage; shared 
     const idx = arch.output.indexOf(`--- ${name}`);
     expect(idx, `${name} header missing:\n${arch.output}`).toBeGreaterThan(-1);
     const tail = arch.output.slice(idx);
-    const blockEnd = tail.indexOf('--- Check');
+    const blockEnd = tail.indexOf('\n--- Check');
     const block = blockEnd > 0 ? tail.slice(0, blockEnd) : tail;
     expect(block, `${name} reported a finding:\n${block}`).not.toContain('[FAIL]');
   }
@@ -510,7 +510,7 @@ test('break: composition maps path with no .page-map.json reports PAGE_MAP_MISSI
     const idx = arch.output.indexOf(`--- ${name}`);
     expect(idx, `${name} header missing:\n${arch.output}`).toBeGreaterThan(-1);
     const tail = arch.output.slice(idx);
-    const end = tail.indexOf('--- Check');
+    const end = tail.indexOf('\n--- Check');
     const block = end > 0 ? tail.slice(0, end) : tail;
     expect(block, `${name} must report PAGE_MAP_MISSING:\n${block}`).toContain('PAGE_MAP_MISSING');
   }
