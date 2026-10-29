@@ -150,6 +150,26 @@ const walk = (root: string, base = ""): string[] =>
 const nodeOfType = (nodes: JsonObject[], type: string): JsonObject | undefined =>
 	nodes.find((node) => node["@type"] === type || (Array.isArray(node["@type"]) && (node["@type"] as string[]).includes(type)));
 
+/** Every literal `description` value anywhere in a page's ld+json graph. */
+const descriptionsOf = (value: unknown): string[] => {
+	if (Array.isArray(value)) return value.flatMap(descriptionsOf);
+	if (value === null || typeof value !== "object") return [];
+	return Object.entries(value as JsonObject).flatMap(([key, entry]) =>
+		key === "description" && typeof entry === "string"
+			? [entry]
+			: descriptionsOf(entry),
+	);
+};
+
+/** Criterion 1: every emitted description equals that page's meta_description.
+ * Pages whose graph carries no description (thank_you) assert nothing. */
+const assertDescriptionsEqualMeta = (siteRoot: string, slug: string): void => {
+	const sitemap = sitemapPages(siteRoot).find((page) => page.slug === slug);
+	const nodes = ldJsonAt(siteRoot, sitemap?.url_path as string);
+	for (const description of nodes.flatMap(descriptionsOf))
+		expect(description).toBe(metaDescription(siteRoot, slug));
+};
+
 const metaDescription = (siteRoot: string, slug: string): string => {
 	const md = readFileSync(join(siteRoot, "04-content", "pages", slug + ".md"), "utf8");
 	const match = /^meta_description:\s*(.+)$/m.exec(md);
@@ -248,6 +268,9 @@ describe("criterion 1+2: package sites fill or remove every content-weaver marke
 			// untouched literals survive
 			expect(business?.name).toBeDefined();
 			expect(webpage?.name).toBe(business?.name);
+			// every description on every page equals that page's meta_description
+			for (const page of sitemapPages(siteRoot))
+				assertDescriptionsEqualMeta(siteRoot, page.slug as string);
 		} finally {
 			cleanup();
 		}
@@ -276,6 +299,9 @@ describe("criterion 1+2: package sites fill or remove every content-weaver marke
 			const comparisonNodes = ldJsonAt(siteRoot, comparison?.url_path as string);
 			expect(nodeOfType(comparisonNodes, "ItemList")).toBeUndefined();
 			expect(JSON.stringify(comparisonNodes)).not.toContain("#comparison");
+			// every description on every page equals that page's meta_description
+			for (const page of sitemapPages(siteRoot))
+				assertDescriptionsEqualMeta(siteRoot, page.slug as string);
 		} finally {
 			cleanup();
 		}
@@ -316,9 +342,16 @@ describe("criterion 1+2: package sites fill or remove every content-weaver marke
 			// Question sits under QAPage.mainEntity in the question_detail template.
 			const question = nodeOfType(qNodes, "QAPage")?.mainEntity as JsonObject | undefined;
 			const text = (question?.acceptedAnswer as JsonObject | undefined)?.text;
-			expect(typeof text).toBe("string");
-			expect(String(text)).not.toMatch(/[#*_\[\]<>`]/);
-			expect(String(text).length).toBeGreaterThan(20);
+			expect(text).toBe(expectedPlain(pageBody(site4, qPage?.slug as string)));
+			// topic_cluster question list: own question_detail children, sitemap order.
+			const cluster = sitemapPages(site4).find((page) => page.page_kind === "topic_cluster");
+			const clusterNodes = ldJsonAt(site4, cluster?.url_path as string);
+			const clusterList = nodeOfType(clusterNodes, "ItemList")?.itemListElement as JsonObject[];
+			const expectedQuestions = childrenOfKind(site4, cluster?.url_path as string, "question_detail");
+			expect(clusterList.map((el) => el.name)).toEqual(expectedQuestions.map((page) => page.display_title));
+			const site4Url = configSiteUrl(ctx, NETWORK_ID, "site-4");
+			expect(clusterList.map((el) => el.url)).toEqual(expectedQuestions.map((page) => site4Url + page.url_path));
+			expect(clusterList.map((el) => el.position)).toEqual(expectedQuestions.map((_page, index) => index + 1));
 			// geo_cluster question lists are always empty (question_detail only
 			// sits under topic_cluster): the ItemList node drops.
 			const geo = sitemapPages(site4).find((page) => page.page_kind === "geo_cluster");
@@ -348,6 +381,76 @@ describe("criterion 1+2: package sites fill or remove every content-weaver marke
 			const result = runBundle(FILL_VERSION, siteRoot, "site-2", configSiteUrl(ctx, CHAIN_NETWORK_ID, "site-2"));
 			expect(result.status, FILL_VERSION + " bundle: " + result.stderr.slice(-400)).toBe(0);
 			expect(allHtml(siteRoot)).not.toContain("content-weaver");
+		} finally {
+			cleanup();
+		}
+	});
+
+	test("frozen 1.13.2 fills site-1 the same as the dev route; 1.13.1 emits its markers", () => {
+		const ctx = seedChainSites();
+		try {
+			const siteRoot = join(chainRoot(ctx), "site-1");
+			const prev = runBundle(PREV_VERSION, siteRoot, "site-1", configSiteUrl(ctx, CHAIN_NETWORK_ID, "site-1"));
+			expect(prev.status, "1.13.1 bundle: " + prev.stderr.slice(-400)).toBe(0);
+			expect(allHtml(siteRoot)).toContain("content-weaver");
+			const next = runBundle(FILL_VERSION, siteRoot, "site-1", configSiteUrl(ctx, CHAIN_NETWORK_ID, "site-1"));
+			expect(next.status, FILL_VERSION + " bundle: " + next.stderr.slice(-400)).toBe(0);
+			expect(allHtml(siteRoot)).not.toContain("content-weaver");
+			const home = ldJsonAt(siteRoot, "/");
+			expect(nodeOfType(home, "FAQPage")).toBeUndefined();
+			expect(JSON.stringify(home)).not.toContain("#faq");
+			for (const page of sitemapPages(siteRoot))
+				assertDescriptionsEqualMeta(siteRoot, page.slug as string);
+		} finally {
+			cleanup();
+		}
+	});
+
+	test("frozen 1.13.2 fills site-3 and site-4 the same as the dev route; 1.13.1 emits their markers", async () => {
+		const ctx = newCtx("bundle-types");
+		try {
+			linkOrSandboxClaude(ctx, REPO, null);
+			await buildFixtureSites(ctx, REPO, []);
+			for (const siteId of ["site-3", "site-4"]) {
+				const siteRoot = siteRootOf(ctx, siteId);
+				patchContactPair(siteRoot);
+				const kinds = sitemapPages(siteRoot).map((page) => page.page_kind as string);
+				writeMinimalPackage(siteRoot, kinds);
+			}
+			activateRunRoot(ctx);
+			const site4Url = configSiteUrl(ctx, NETWORK_ID, "site-4");
+			for (const siteId of ["site-3", "site-4"]) {
+				const siteRoot = siteRootOf(ctx, siteId);
+				const prev = runBundle(PREV_VERSION, siteRoot, siteId, configSiteUrl(ctx, NETWORK_ID, siteId));
+				expect(prev.status, siteId + " 1.13.1 bundle: " + prev.stderr.slice(-400)).toBe(0);
+				expect(allHtml(siteRoot)).toContain("content-weaver");
+				const next = runBundle(FILL_VERSION, siteRoot, siteId, configSiteUrl(ctx, NETWORK_ID, siteId));
+				expect(next.status, siteId + " " + FILL_VERSION + " bundle: " + next.stderr.slice(-400)).toBe(0);
+				expect(allHtml(siteRoot)).not.toContain("content-weaver");
+			}
+			// frozen bundle fills the same values the dev route asserted
+			const site3 = siteRootOf(ctx, "site-3");
+			const articlePage = sitemapPages(site3).find((page) => page.page_kind === "article");
+			const article = ldJsonAt(site3, articlePage?.url_path as string);
+			const articleNode = nodeOfType(article, "Article");
+			expect(articleNode?.articleBody).toBe(expectedPlain(pageBody(site3, articlePage?.slug as string)));
+			const hub = sitemapPages(site3).find((page) => page.page_kind === "topic_hub");
+			const hubList = nodeOfType(ldJsonAt(site3, hub?.url_path as string), "ItemList")?.itemListElement as JsonObject[];
+			expect(hubList.map((el) => el.name)).toEqual(childrenOfKind(site3, hub?.url_path as string, "article").map((page) => page.display_title));
+			for (const page of sitemapPages(site3)) assertDescriptionsEqualMeta(site3, page.slug as string);
+			const site4 = siteRootOf(ctx, "site-4");
+			const qPage = sitemapPages(site4).find((page) => page.page_kind === "question_detail");
+			const question = nodeOfType(ldJsonAt(site4, qPage?.url_path as string), "QAPage")?.mainEntity as JsonObject | undefined;
+			expect((question?.acceptedAnswer as JsonObject | undefined)?.text).toBe(expectedPlain(pageBody(site4, qPage?.slug as string)));
+			const cluster = sitemapPages(site4).find((page) => page.page_kind === "topic_cluster");
+			const clusterList = nodeOfType(ldJsonAt(site4, cluster?.url_path as string), "ItemList")?.itemListElement as JsonObject[];
+			const expectedQuestions = childrenOfKind(site4, cluster?.url_path as string, "question_detail");
+			expect(clusterList.map((el) => el.name)).toEqual(expectedQuestions.map((page) => page.display_title));
+			expect(clusterList.map((el) => el.url)).toEqual(expectedQuestions.map((page) => site4Url + page.url_path));
+			expect(clusterList.map((el) => el.position)).toEqual(expectedQuestions.map((_page, index) => index + 1));
+			const geo = sitemapPages(site4).find((page) => page.page_kind === "geo_cluster");
+			expect(nodeOfType(ldJsonAt(site4, geo?.url_path as string), "ItemList")).toBeUndefined();
+			for (const page of sitemapPages(site4)) assertDescriptionsEqualMeta(site4, page.slug as string);
 		} finally {
 			cleanup();
 		}
