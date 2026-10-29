@@ -632,7 +632,7 @@ export function claimSlotDispatch(input: { session_id: string; slot: string; han
   // stamped transcript_path: null keeps the pre-position occupied verdict.
   let endedToolUseId: string | null = null;
   const existing = readHookState(true).slot_dispatches?.[key];
-  if (existing?.tool_use_id !== undefined) {
+  if (existing?.tool_use_id !== undefined && existing.claimed_at + DECLARED_OUTPUT_WINDOW_TTL_MS > now) {
     const claimPath = typeof existing.transcript_path === 'string' ? existing.transcript_path : null;
     if (claimPath !== null) {
       const heldPosition = existing.scan_position !== undefined
