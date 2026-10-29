@@ -709,6 +709,28 @@ const contextSite = (context: Record<string, unknown>, siteId: string): Record<s
 };
 
 describe("dilutor site cap (criteria 1-4)", () => {
+  test("criterion 1: carried URLs can be reused across new articles and refresh ideas on one site", () => {
+    const root: string = buildFixture();
+    writeDilutorsFile(root, "site-1", [...FIT_URLS, "https://old-dilutor.example/resource", "https://old-dilutor.example/second"]);
+    const proposal: Proposal = mutateSite(validProposal(root), "site-1", (site: ProposalSite): ProposalSite => ({
+      ...site,
+      new_articles: [...site.new_articles, {
+        ...site.new_articles[0],
+        idea_id: "site-1-new-2",
+        title: "site-1 second seasonal planning guide",
+        slug: "site-1-second-seasonal-planning-guide"
+      }],
+      dilutor_refreshes: [...site.dilutor_refreshes, {
+        ...site.dilutor_refreshes[0],
+        idea_id: "site-1-dilutor-2",
+        replace_url: "https://old-dilutor.example/second"
+      }]
+    }));
+    writeProposal(root, proposal);
+    const apply: ReturnType<typeof runEngine> = runEngine(root, ["--apply"]);
+    expect(apply.exitCode, apply.output).toBe(0);
+  });
+
   test("criterion 1: a fourth site's dilutor_fit is refused DILUTOR_SITE_CAP naming site, idea and URL; the ledger is unchanged", () => {
     const root = buildFixture();
     const p = pathsFor(root);
