@@ -213,14 +213,15 @@ test('unreadable handoff preserves with empty units', () => {
   openDeclaredOutputWindow(
     '.spec/testing/handoffs/h-next.json',
     { handoff_path: '.spec/testing/handoffs/h-next.json', exact_paths: [], directory_roots: [], business_paths: [] },
-    now + DECLARED_OUTPUT_WINDOW_TTL_MS + 5000,
+    now,
     { session_id: 's-next', skill: 'test-worker', log_path: '/.spec/testing/logs/next.md' }
   );
   const live = readHookState(true);
   const entries = Object.entries((live.attempt_records ?? {}) as Record<string, any>);
   expect(entries.length).toBe(1);
   // Non-blueprint record with an old opened_at prunes by TTL; the handoff is
-  // unreadable so no units are attributed.
+  // unreadable so no units are attributed. The fresh attempt survives the
+  // TTL arm under its horizon; the leaf's arm deletes it only after one TTL.
   expect(entries[0][1].units).toEqual([]);
 });
 
