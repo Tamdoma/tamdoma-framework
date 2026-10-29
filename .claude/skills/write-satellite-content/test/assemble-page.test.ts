@@ -1546,7 +1546,7 @@ describe('ranked-list rule on the planned top-N page', () => {
     ...overrides
   });
 
-  const rankedBody = (list: string, heading = '## Ranked list'): string =>
+  const rankedBody = (list: string, heading = '## Our ranked list'): string =>
     METHODOLOGY + '\n\n' + heading + '\n\n' + list + '\n';
 
   const injectedList = '1. ' + BODY_LINK_SENTINEL + ' leads the local ranking.\n2. Rival Air follows.\n';
