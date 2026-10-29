@@ -409,6 +409,38 @@ describe('rebalance-dilutors opener', () => {
     expect(bySite.get('site-5')!.ideas.length).toBe(1);
   });
 
+  test('F1: deployed-only over-cap carriers remain in not_covered', async (): Promise<void> => {
+    const repo: RepoFixture = makeRepo();
+    const overCapSiteIds: string[] = ['site-1', 'site-2', 'site-3', 'site-4'];
+    const siteIds: string[] = [...overCapSiteIds, 'site-5'];
+    seedSites(repo, siteIds);
+    for (const siteId of overCapSiteIds) {
+      writeDilutorsJson(repo, siteId, { 'page-a': [CARRIER_ENTRY] });
+    }
+    writeDilutorsJson(repo, 'site-5', { 'page-a': [CARRIER_ENTRY_2] });
+    writeEligibility(repo, eligibilityFor(siteIds, [U, U2, NEW_A]));
+    writeJson(path.join(repo.control, 'ledger.json'), {
+      ...readLedger(repo),
+      phase_log: siteIds.map((siteId) => ({
+        site_id: siteId,
+        phase: '09-deploy',
+        status: 'completed',
+        started_at: '2026-10-01T00:00:00Z',
+        completed_at: '2026-10-01T00:00:00Z',
+        input_hash: sha256('in-' + siteId),
+        output_hash: sha256('out-' + siteId),
+        deliverables: [],
+        error: null
+      }))
+    });
+
+    const result: Awaited<ReturnType<typeof runRebalance>> = await runRebalance(repo);
+    expect(result.code, result.stderr).toBe(0);
+    const receipt: { not_covered: string[]; ideas: { site_id: string; idea_id: string }[] } = JSON.parse(result.stdout);
+    expect(receipt.not_covered).toEqual(overCapSiteIds);
+    expect(receipt.ideas).toEqual([]);
+  });
+
   test('criterion 2: a candidate URL reserved by the first site in config order is denied to the second', async () => {
     const repo = makeRepo();
     const siteIds = ['site-1', 'site-2', 'site-3', 'site-4', 'site-5'];
