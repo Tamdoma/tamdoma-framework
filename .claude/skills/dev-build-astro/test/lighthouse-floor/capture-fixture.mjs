@@ -3,6 +3,8 @@
 // Serves the dist over the same loopback static-http the gate uses, runs the
 // framework-resolved Lighthouse CLI once with the gate's flags, and writes
 // { captured: {page, lighthouseVersion, date, command}, report: <raw lhr> }.
+// Provenance: fixtures recaptured after the compressing serveStatic lands are
+// served through it, so transfer fields differ from pre-compression captures.
 import { spawn } from 'node:child_process';
 import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
