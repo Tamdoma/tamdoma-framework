@@ -319,7 +319,7 @@ const FIXTURE_HTML = [
           "@media all {",
         ).replace(
           "</style>",
-          ".site-header nav ul { display: block; } .site-header nav li { display: block; } </style>",
+          ".site-header .site-menu nav ul { display: block; } .site-header nav li { display: block; } </style>",
         ),
       );
       const rail = await pageMeasure.measureHeaderFit(
@@ -339,7 +339,7 @@ const FIXTURE_HTML = [
         join(root, "wrapped.html"),
         FIXTURE_HTML.replace(
           "</style>",
-          ".site-header > .container { max-width: 10rem; flex-wrap: wrap; } </style>",
+          ".site-header > .container { max-width: 10rem; flex-wrap: wrap; } .site-header .site-menu nav ul { flex-wrap: wrap; max-width: 3.5rem; } </style>",
         ),
       );
       const wrapped = await pageMeasure.measureHeaderFit(
@@ -407,7 +407,7 @@ const FIXTURE_HTML = [
         FIXTURE_HTML.replace(
           '<nav aria-label="Site">',
           '<nav class="site-nav" aria-label="Site">',
-        ).replace("min-width: 70rem", "all"),
+        ).replace("min-width: 70rem", "min-width: 1rem"),
       );
       const dedup = await pageMeasure.measureHeaderFit(
         browser,
