@@ -36,7 +36,7 @@ import {
   type SiteGeography
 } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
 import { assertValidPageRecord, PageRecordError, type PageRecord } from '../../../workspaces/seo/satellite-network/lib/page-records';
-import { contactPairs, type ContactPair, type PageKind, type SiteType } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
+import { CONTACT_FIELD_PROFILES, contactPairs, type ContactPair, type PageKind, type SiteType } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import { currentSnapshot } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
 import type { NetworkLedger, SatelliteNetworkConfig } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import { loadPoolSmellBans } from './pool-smell';
@@ -103,6 +103,7 @@ export interface SiteDrawResult {
   failure?: PreviewFailure;
   independent_failures?: Array<{ code: string; detail: string }>;
   appended?: SitemapPage[];
+  contact_pair?: ContactPair;
   idea_decisions?: IdeaDecision[];
   cycle_id?: string | null;
   seed?: string;
@@ -177,7 +178,7 @@ export function previewPoolPaths(artifactRoot: string, geo: SiteGeography): Pool
 interface PeerDrawState {
   cell: PersonaCell;
   businessName: string;
-  contactPairKeys: string[];
+  contactProfiles: string[];
   recordIds: string[];
   recordDraws: RecordDraw[];
   qaIdentities: { questionSlugs: string[]; topicSlugs: string[]; geoScopeSlugs: string[] };
@@ -203,10 +204,10 @@ function peerDrawState(artifactRoot: string, siteId: string, missing: string[]):
       temperament: persona.temperament
     },
     businessName: persona.business_name,
-    contactPairKeys: contactPages
+    contactProfiles: contactPages
       .map((page) => (page as SitemapPage & { contact_pair?: ContactPair }).contact_pair)
       .filter((pair): pair is ContactPair => pair !== undefined)
-      .map((pair) => pair.field_profile + ':' + pair.layout),
+      .map((pair) => pair.field_profile),
     recordIds: sitemap.pages.map((page) => page.record_id).filter((id): id is string => id !== undefined),
     recordDraws: sitemap.pages
       .filter((page) => page.record_id !== undefined)
@@ -232,13 +233,13 @@ function peerDrawState(artifactRoot: string, siteId: string, missing: string[]):
 // minus the exclusions that preceded it in config order; a first pick landing
 // on a trailing peer's recorded value retries once with the full reservation
 // set folded in.
-function drawContactPair(reserved: Set<string>, excluded: Set<string>, seed: string): ContactPair {
+export function drawContactPair(reserved: Set<string>, excluded: Set<string>, seed: string): ContactPair {
   const pairs = contactPairs();
-  const available = pairs.filter((pair) => !excluded.has(pair.field_profile + ':' + pair.layout));
+  const available = pairs.filter((pair) => !excluded.has(pair.field_profile));
   let pair = available[hashIndex(available.length, seed, 'contact-pair')];
-  if (reserved.has(pair.field_profile + ':' + pair.layout)) {
+  if (reserved.has(pair.field_profile)) {
     const widened = new Set([...excluded, ...reserved]);
-    const retryPool = pairs.filter((entry) => !widened.has(entry.field_profile + ':' + entry.layout));
+    const retryPool = pairs.filter((entry) => !widened.has(entry.field_profile));
     pair = retryPool[hashIndex(retryPool.length, seed, 'contact-pair:retry')];
   }
   return pair;
@@ -492,9 +493,8 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
   } catch (error) {
     runFailure(error as Error, 'identity_pool_exhausted', (error as Error).message);
   }
-  const contactPairPool = contactPairs();
-  if (config.sites.length > contactPairPool.length) {
-    runFailure(new Error('CONTACT_PAIRS_EXHAUSTED'), 'CONTACT_PAIRS_EXHAUSTED', config.network_id + ': ' + config.sites.length + ' sites > ' + contactPairPool.length + ' contact pairs');
+  if (config.sites.length > CONTACT_FIELD_PROFILES.length) {
+    runFailure(new Error('CONTACT_PAIRS_EXHAUSTED'), 'CONTACT_PAIRS_EXHAUSTED', config.network_id + ': ' + config.sites.length + ' sites > ' + CONTACT_FIELD_PROFILES.length + ' contact field profiles');
   }
 
   let simLedger: NetworkLedger | null = args.ledger === null ? null : structuredClone(args.ledger);
@@ -642,7 +642,7 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
     const override = effectivePreviewSite(config, configSite.site_id).business_name_override;
     if (override !== undefined) reservedNames.push({ name: override, site_id: configSite.site_id });
   }
-  const reservedContactPairs = new Set([...peers.values()].flatMap((peer) => peer.contactPairKeys));
+  const reservedContactPairs = new Set([...peers.values()].flatMap((peer) => peer.contactProfiles));
   const excludedRecordIds = new Set<string>();
   for (const peer of peers.values()) {
     for (const id of peer.recordIds) excludedRecordIds.add(id);
@@ -673,17 +673,60 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
       };
       if (peer !== undefined) {
         blacklist.push({ brand_archetype: peer.cell.brand_archetype, temperament: peer.cell.temperament });
-        for (const key of peer.contactPairKeys) contactPairBlacklist.add(key);
+        for (const key of peer.contactProfiles) contactPairBlacklist.add(key);
       }
-      continue;
-    }
-    if (blocked) {
-      sites[index] = { site_id: siteId, status: 'blocked', independent_failures: independentFailures };
       continue;
     }
     const site = effectivePreviewSite(config, siteId);
     const geo = siteGeographyOf(config, site);
     const seed = siteSeed(args.config_hash, siteId);
+
+    // The recorded sitemap feeds the contact slug, the contact pair and the
+    // idea-collision slugs: the deployed snapshot's copy first, then the
+    // artifact copy for an update-cycle site that lacks snapshot coverage.
+    // Fresh plans resolve the contact route to 'contact' with no recorded
+    // input.
+    const current = updateMode ? snapshotBySiteId.get(siteId) ?? null : null;
+    const snapshot: { tree_root: string } | null = current === null ? null : { tree_root: current.tree_root };
+    const snapshotSitemapPath = snapshot === null ? null : join(snapshot.tree_root, '03-ia', 'sitemap.json');
+    const artifactSitemapPath = join(artifact_root, siteId, '03-ia', 'sitemap.json');
+    const recordedSitemapPath = snapshotSitemapPath !== null && existsSync(snapshotSitemapPath)
+      ? snapshotSitemapPath
+      : updateMode && existsSync(artifactSitemapPath)
+        ? artifactSitemapPath
+        : null;
+
+    // Every affected site resolves its pair before the name and sitemap
+    // draws can exit it: blocked and failed entries still report the pick.
+    let recordedSitemap: Sitemap | null;
+    let contactPair: ContactPair | undefined;
+    try {
+      recordedSitemap = recordedSitemapPath === null ? null : loadSitemap(recordedSitemapPath);
+      // A recorded pair replays verbatim (update cycles); only a site with
+      // no recorded pair draws, its profile then joining the blacklist.
+      const recordedContactPair = (recordedSitemap?.pages.find((page) => page.page_kind === 'contact') as (SitemapPage & { contact_pair?: ContactPair }) | undefined)?.contact_pair;
+      contactPair = recordedContactPair ?? drawContactPair(reservedContactPairs, contactPairBlacklist, seed);
+      contactPairBlacklist.add(contactPair.field_profile);
+    } catch (error) {
+      const err = error as Error;
+      const details = (error as Partial<SitemapGenerationError>).details as Record<string, unknown> | undefined;
+      const code = (error as Partial<SitemapGenerationError>).code ?? 'DRAW_FAILED';
+      sites[index] = {
+        site_id: siteId,
+        status: 'failed',
+        contact_pair: contactPair,
+        independent_failures: independentFailures,
+        failure: previewFailure(err, code, err.message, true, details),
+        seed,
+        geography: geo
+      };
+      blocked = true;
+      continue;
+    }
+    if (blocked) {
+      sites[index] = { site_id: siteId, status: 'blocked', independent_failures: independentFailures, contact_pair: contactPair };
+      continue;
+    }
     const personaInputs: HandoffInputs = {
       niche: config.client.industry,
       geography: geo.city + ', ' + geo.region,
@@ -718,6 +761,7 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
             true,
             { need: 1, have: 0 }
           ),
+          contact_pair: contactPair,
           seed,
           geography: geo
         };
@@ -742,6 +786,7 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
             true,
             allocation.details
           ),
+          contact_pair: contactPair,
           seed,
           geography: geo
         };
@@ -751,27 +796,8 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
       businessName = allocation.name;
       reservedNames.push({ name: allocation.name, site_id: siteId });
     }
-    const contactPair = drawContactPair(reservedContactPairs, contactPairBlacklist, seed);
-    contactPairBlacklist.add(contactPair.field_profile + ':' + contactPair.layout);
-
-    // The recorded sitemap feeds the contact slug and the idea-collision
-    // slugs: the deployed snapshot's copy first, then the artifact copy for
-    // an update-cycle site that lacks snapshot coverage. Fresh plans resolve
-    // the contact route to 'contact' with no recorded input.
-    const current = updateMode ? snapshotBySiteId.get(siteId) ?? null : null;
-    const snapshot: { tree_root: string } | null = current === null ? null : { tree_root: current.tree_root };
-    const snapshotSitemapPath = snapshot === null ? null : join(snapshot.tree_root, '03-ia', 'sitemap.json');
-    const artifactSitemapPath = join(artifact_root, siteId, '03-ia', 'sitemap.json');
-    const recordedSitemapPath = snapshotSitemapPath !== null && existsSync(snapshotSitemapPath)
-      ? snapshotSitemapPath
-      : updateMode && existsSync(artifactSitemapPath)
-        ? artifactSitemapPath
-        : null;
-
     let drawnSitemap: Sitemap;
-    let recordedSitemap: Sitemap | null;
     try {
-      recordedSitemap = recordedSitemapPath === null ? null : loadSitemap(recordedSitemapPath);
       const contactSlug = recordedSitemap?.pages.find((page) => page.page_kind === 'contact')?.slug ?? 'contact';
       drawnSitemap = generateSitemap({
         site_type: site.site_type,
@@ -799,6 +825,7 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
         site_id: siteId,
         status: 'failed',
         persona_cell: cell,
+        contact_pair: contactPair,
         independent_failures: independentFailures,
         failure: previewFailure(err, code, err.message, true, details),
         seed,
@@ -853,6 +880,7 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
           status: 'failed',
           persona_cell: cell,
           sitemap: drawnSitemap,
+          contact_pair: contactPair,
           independent_failures: independentFailures,
           failure: previewFailure(err, 'EMIT_RESOLUTION_FAILED', err.message, true),
           seed,
@@ -896,6 +924,7 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
       persona_cell: cell,
       business_name: businessName,
       sitemap: drawnSitemap,
+      contact_pair: contactPair,
       record_draws: drawnSitemap.pages
         .filter((page) => page.record_id !== undefined)
         .map((page) => ({ record_id: page.record_id as string, page_kind: page.page_kind, group: page.group ?? '', slug: page.slug })),

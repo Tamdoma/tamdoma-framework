@@ -37,13 +37,13 @@ import {
 	networkConfigPath,
 } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 import { affectedSites, cycleBaseline, openCycleSite } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
+import { CONTACT_FIELD_PROFILES } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import {
 	readNetworkLedger,
 	readSatelliteConfig,
 	type NetworkLedger,
 } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import {
-	PACKAGE_MIN_RENDERER,
 	RENDERER_VERSION,
 	resolveRendererVersion,
 	siteUsesNavRoutes,
@@ -590,6 +590,14 @@ for (const siteId of siteIds) {
 		writeJson(handoffPath, handoff);
 	}
 	const direction = directionBySiteId.get(siteId);
+	// The spec carries the site's drawn contact pair resolved to its field
+	// definitions; no contact page or an unresolvable profile emits null.
+	const contactPage = loadSitemap(join(siteRoot, '03-ia', 'sitemap.json')).pages
+		.find((page) => page.page_kind === 'contact');
+	const pair = contactPage?.contact_pair;
+	const profile = pair === undefined
+		? undefined
+		: CONTACT_FIELD_PROFILES.find((entry) => entry.id === pair.field_profile);
 	// The link plan is optional and the field is informational: a missing or
 	// malformed plan emits null, not a prep halt.
 	let clientLinkPlacement: string | null = null;
@@ -616,6 +624,9 @@ for (const siteId of siteIds) {
 		revision: unit.revision,
 		repairs_used: unit.repairsUsed,
 		client_link_placement: clientLinkPlacement,
+		contact_profile: pair === undefined || profile === undefined
+			? null
+			: { field_profile: pair.field_profile, layout: pair.layout, fields: profile.fields },
 	};
 	if (unit.repair !== null) spec.repair = unit.repair;
 	writeSpec(siteId, spec);
@@ -638,19 +649,19 @@ writeFileSync(
 		spec_path: siteSpecRel(unit.siteId),
 	})), now)
 );
-// The pin is narrow: site_ids covers only designed sites (a package on
-// disk or an emitted unit, whose package lands with the dispatched worker)
-// whose build record pins the renderer below PACKAGE_MIN_RENDERER. A
-// never-built site resolves RENDERER_VERSION without it; an absent record
-// pins nothing.
+// The pin is narrow: only an emitted design unit selects a site, whose
+// build record must pin the renderer below RENDERER_VERSION. A package on
+// disk alone selects nothing; a never-built site resolves RENDERER_VERSION
+// without it; an absent record pins nothing. PACKAGE_MIN_RENDERER is
+// unchanged — it still gates frozen-bundle renders, not this selection.
 const designedSiteIds = new Set(designUnits.map((unit) => unit.siteId));
 const upgradeSiteIds: string[] = [];
 for (const siteId of siteIds) {
 	const siteRoot = join(artifactRoot, siteId);
-	if (readPackage(siteRoot) === null && !designedSiteIds.has(siteId)) continue;
+	if (!designedSiteIds.has(siteId)) continue;
 	if (!existsSync(join(siteRoot, '07-build', 'build-record.json'))) continue;
 	const record = await parseBuildRecord(siteRoot);
-	if (versionLt(record.renderer_version, PACKAGE_MIN_RENDERER)) upgradeSiteIds.push(siteId);
+	if (versionLt(record.renderer_version, RENDERER_VERSION)) upgradeSiteIds.push(siteId);
 }
 writeJson(join(networkRel, 'renderer-upgrade.json'), {
 	to_version: RENDERER_VERSION,

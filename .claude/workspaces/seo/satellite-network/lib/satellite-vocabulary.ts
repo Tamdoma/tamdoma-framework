@@ -100,6 +100,73 @@ export const CONTACT_FIELD_PROFILES: readonly ContactFieldProfile[] = [
       { id: 'email', label: 'Email', type: 'email', required: true },
       { id: 'subject', label: 'Subject', type: 'text', required: false }
     ]
+  },
+  {
+    id: 'split_basic',
+    fields: [
+      { id: 'first_name', label: 'First name', type: 'text', required: true },
+      { id: 'last_name', label: 'Last name', type: 'text', required: true },
+      { id: 'email', label: 'Email', type: 'email', required: true }
+    ]
+  },
+  {
+    id: 'split_message',
+    fields: [
+      { id: 'first_name', label: 'First name', type: 'text', required: true },
+      { id: 'last_name', label: 'Last name', type: 'text', required: true },
+      { id: 'email', label: 'Email', type: 'email', required: true },
+      { id: 'message', label: 'Message', type: 'textarea', required: true }
+    ]
+  },
+  {
+    id: 'split_phone',
+    fields: [
+      { id: 'first_name', label: 'First name', type: 'text', required: true },
+      { id: 'last_name', label: 'Last name', type: 'text', required: true },
+      { id: 'email', label: 'Email', type: 'email', required: true },
+      { id: 'phone', label: 'Phone', type: 'tel', required: false },
+      { id: 'message', label: 'Message', type: 'textarea', required: true }
+    ]
+  },
+  {
+    id: 'split_callback',
+    fields: [
+      { id: 'first_name', label: 'First name', type: 'text', required: true },
+      { id: 'last_name', label: 'Last name', type: 'text', required: true },
+      { id: 'phone', label: 'Phone', type: 'tel', required: true }
+    ]
+  },
+  {
+    id: 'name_only',
+    fields: [
+      { id: 'name', label: 'Name', type: 'text', required: true },
+      { id: 'message', label: 'Message', type: 'textarea', required: true }
+    ]
+  },
+  {
+    id: 'email_only',
+    fields: [
+      { id: 'email', label: 'Email', type: 'email', required: true }
+    ]
+  },
+  {
+    id: 'phone_first',
+    fields: [
+      { id: 'phone', label: 'Phone', type: 'tel', required: true },
+      { id: 'email', label: 'Email', type: 'email', required: false },
+      { id: 'message', label: 'Message', type: 'textarea', required: false }
+    ]
+  },
+  {
+    id: 'full',
+    fields: [
+      { id: 'name', label: 'Name', type: 'text', required: true },
+      { id: 'company', label: 'Company', type: 'text', required: false },
+      { id: 'email', label: 'Email', type: 'email', required: true },
+      { id: 'phone', label: 'Phone', type: 'tel', required: false },
+      { id: 'subject', label: 'Subject', type: 'text', required: true },
+      { id: 'message', label: 'Message', type: 'textarea', required: true }
+    ]
   }
 ];
 

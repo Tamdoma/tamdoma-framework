@@ -32,6 +32,7 @@ import {
 	type SitePackage,
 } from "../../_shared/libraries/site-design";
 import {
+	CONTACT_FIELD_PROFILES,
 	pageRoute,
 	type SiteType,
 } from "../../../workspaces/seo/satellite-network/lib/satellite-vocabulary";
@@ -507,7 +508,12 @@ export async function renderSitePackage(input: {
 
 	const loaded = loadSiteInputs(input.siteRoot, siteId, input.siteUrl, input.seed);
 	const requiredKinds = [...new Set(loaded.sitemapPages.map((page) => page.page_kind))];
-	const invalid = validateSitePackage(packageDir, requiredKinds);
+	// The contact template is checked against the field profile the site's
+	// sitemap contact page drew; an absent or unresolvable profile passes
+	// undefined and the validator emits the rule violation.
+	const profileId = loaded.sitemapPages.find((page) => page.page_kind === "contact")?.contact_pair?.field_profile;
+	const contactProfile = CONTACT_FIELD_PROFILES.find((entry) => entry.id === profileId);
+	const invalid = validateSitePackage(packageDir, requiredKinds, contactProfile);
 	if (invalid.length > 0) {
 		pkgHalt(siteId, "SITE_PACKAGE_INVALID", "site " + siteId + " package: " + violationsToDetail(invalid));
 	}

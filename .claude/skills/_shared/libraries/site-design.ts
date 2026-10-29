@@ -11,6 +11,7 @@ import { basename, join } from 'node:path';
 import { dump as dumpYaml } from 'js-yaml';
 import { parse as parseHtml } from 'node-html-parser';
 import { checkSatellitePairs, type YamlValue } from '../../test-audit-satellite-network/scripts/contrast-core';
+import type { ContactFieldProfile } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 
 export const SITE_PACKAGE_DIR = join('05-design-system', 'site-design');
 export const MANIFEST_VERSION = 2;
@@ -83,7 +84,6 @@ export const PAGE_KIND_BINDINGS: Readonly<Record<string, BindingSet>> = {
 
 export const EXTERNAL_ATTRIBUTES = ['href', 'src', 'xlink:href', 'data', 'cite', 'poster', 'formaction', 'action'] as const;
 export const SRCSET_ATTRIBUTES = ['srcset', 'imagesrcset'] as const;
-export const CONTACT_FIELDS = ['name', 'email', 'message'] as const;
 export const FONT_FACE_NAME = /^(.+)-([a-z0-9]+)-(\d{3})-(normal|italic)\.woff2$/;
 
 // --- site-package-rules begin ---
@@ -100,7 +100,6 @@ export interface SitePackageRuleFacts {
   paletteGroups: readonly string[];
   externalAttributes: readonly string[];
   srcsetAttributes: readonly string[];
-  contactFields: readonly string[];
   bindings: Readonly<Record<string, BindingSet>>;
   genericBindings: BindingSet;
 }
@@ -111,7 +110,6 @@ const ruleFacts = (overrides?: Partial<SitePackageRuleFacts>): SitePackageRuleFa
   paletteGroups: Object.keys(PALETTE_KEY_SETS),
   externalAttributes: EXTERNAL_ATTRIBUTES,
   srcsetAttributes: SRCSET_ATTRIBUTES,
-  contactFields: CONTACT_FIELDS,
   bindings: PAGE_KIND_BINDINGS,
   genericBindings: GENERIC_BINDINGS,
   ...overrides
@@ -152,7 +150,7 @@ export function sitePackageRules(overrides?: Partial<SitePackageRuleFacts>): str
     'SITE_PACKAGE_SCRIPT: no template, chrome or SVG carries <script>.',
     'SITE_PACKAGE_HANDLER: no element carries an on* attribute.',
     `SITE_PACKAGE_EXTERNAL: ${facts.externalAttributes.join('/')} and ${facts.srcsetAttributes.join('/')} never carry external or javascript: references; CSS url() and @import never reference external URLs.`,
-    `SITE_PACKAGE_CONTACT_FORM: the contact template carries exactly one form with ${facts.contactFields.join('/')} fields and no action attribute.`,
+    'SITE_PACKAGE_CONTACT_FORM: the contact template carries exactly one form matching the site\'s drawn contact field profile — every field the profile names present with its required state and no other named field — and no action attribute.',
     'SITE_PACKAGE_VIEWBOX: logo.svg and mark.svg declare a viewBox.',
     'SITE_PACKAGE_MARK_TEXT: mark.svg carries no <text> element.',
     'SITE_PACKAGE_FONT_NAME: every font file is named <family>-<subset>-<weight>-<style>.woff2 and its declared weight/style agree with the decoded name.',
@@ -472,7 +470,7 @@ const checkSafety = (rel: string, content: string, push: (rule: string, detail: 
 
 // ---------- Contact form ----------
 
-const checkContactForm = (rel: string, content: string, push: (rule: string, detail: string) => void): void => {
+const checkContactForm = (rel: string, content: string, push: (rule: string, detail: string) => void, profile?: ContactFieldProfile): void => {
   const root = parseHtml(content);
   const forms = root.querySelectorAll('form');
   if (forms.length !== 1) {
@@ -482,9 +480,35 @@ const checkContactForm = (rel: string, content: string, push: (rule: string, det
   if (forms[0].hasAttribute('action')) {
     push('SITE_PACKAGE_CONTACT_FORM', rel + ': form must have no action attribute');
   }
-  for (const field of CONTACT_FIELDS) {
-    const present = forms[0].querySelectorAll('[name]').some((element) => element.getAttribute('name') === field);
-    if (!present) push('SITE_PACKAGE_CONTACT_FORM', rel + ': missing field ' + field);
+  if (profile === undefined) {
+    push('SITE_PACKAGE_CONTACT_FORM', rel + ': contact page declares no resolvable contact field profile');
+    return;
+  }
+  const named = forms[0].querySelectorAll('[name]').map((element) => ({ name: element.getAttribute('name') ?? '', element }));
+  for (const field of profile.fields) {
+    const elements = named.filter((entry) => entry.name === field.id).map((entry) => entry.element);
+    if (elements.length === 0) {
+      push('SITE_PACKAGE_CONTACT_FORM', rel + ': missing field ' + field.id);
+      continue;
+    }
+    for (const element of elements) {
+      if (field.required && !element.hasAttribute('required')) {
+        push('SITE_PACKAGE_CONTACT_FORM', rel + ': field ' + field.id + ' must carry the required attribute');
+      } else if (!field.required && element.hasAttribute('required')) {
+        push('SITE_PACKAGE_CONTACT_FORM', rel + ': field ' + field.id + ' must not carry the required attribute');
+      }
+    }
+  }
+  const profileIds = new Set(profile.fields.map((field) => field.id));
+  const counts = new Map<string, number>();
+  for (const entry of named) {
+    counts.set(entry.name, (counts.get(entry.name) ?? 0) + 1);
+    if (!profileIds.has(entry.name)) {
+      push('SITE_PACKAGE_CONTACT_FORM', rel + ': unexpected field ' + entry.name);
+    }
+  }
+  for (const [name, count] of counts) {
+    if (count > 1) push('SITE_PACKAGE_CONTACT_FORM', rel + ': field ' + name + ' appears more than once');
   }
 };
 
@@ -503,7 +527,7 @@ const checkSvg = (rel: string, content: string, isMark: boolean, push: (rule: st
 
 // ---------- Validator ----------
 
-export function validateSitePackage(packageDir: string, requiredKinds: readonly string[]): SitePackageViolation[] {
+export function validateSitePackage(packageDir: string, requiredKinds: readonly string[], contactProfile?: ContactFieldProfile): SitePackageViolation[] {
   const violations: SitePackageViolation[] = [];
   const push = (rule: string, detail: string): void => {
     violations.push(violation(rule, detail));
@@ -578,7 +602,7 @@ export function validateSitePackage(packageDir: string, requiredKinds: readonly 
 
   const contactRel = pkg.templates.contact;
   if (contactRel !== undefined) {
-    checkFile(contactRel, (content) => checkContactForm(contactRel, content, push));
+    checkFile(contactRel, (content) => checkContactForm(contactRel, content, push, contactProfile));
   }
 
   checkFile(pkg.logo, (content) => checkSvg(pkg.logo, content, false, push));

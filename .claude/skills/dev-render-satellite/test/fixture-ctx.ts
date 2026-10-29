@@ -508,6 +508,36 @@ export async function buildFixtureSites(
 				existsSync(join(ctx.artifactRoot, name, "03-ia", "sitemap.json")),
 		)
 		.sort();
+	// A committed package pins the contact profile it was authored against;
+	// a fresh draw can land on another profile, so sites with a staged
+	// package keep their seed sitemap's recorded pair exactly as an update
+	// cycle would replay it. Runs before reconcileSiteContent so the
+	// synthesized contact brief inherits the same pair.
+	for (const siteId of builtSites) {
+		const seedSitemapPath = join(
+			realRepo,
+			FIXTURE_REL,
+			"homepage-chain",
+			"seed",
+			"sites",
+			siteId,
+			"03-ia",
+			"sitemap.json",
+		);
+		if (!existsSync(seedSitemapPath)) continue;
+		if (!existsSync(join(realRepo, FIXTURE_REL, "homepage-chain", "site-packages", siteId))) continue;
+		const liveSitemapPath = join(siteRootOf(ctx, siteId), "03-ia", "sitemap.json");
+		const live = readJson<{
+			pages: { page_kind?: string; contact_pair?: { field_profile: string; layout: string } }[];
+		}>(liveSitemapPath);
+		const recorded = readJson<typeof live>(seedSitemapPath).pages.find(
+			(page) => page.page_kind === "contact",
+		)?.contact_pair;
+		const page = live.pages.find((entry) => entry.page_kind === "contact");
+		if (page === undefined || recorded === undefined) continue;
+		page.contact_pair = recorded;
+		writeFileSync(liveSitemapPath, `${JSON.stringify(live, null, 2)}\n`);
+	}
 	// Fresh sitemaps re-seed with the frozen hosting labels, so reconcile the
 	// copied weave bodies against every built sitemap, not just affected sites.
 	reconcileSiteContent(ctx, builtSites, repairBodyH1s);

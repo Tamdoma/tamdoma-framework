@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import {
-	CONTACT_FIELDS,
+	EXTERNAL_ATTRIBUTES,
 	PAGE_KIND_BINDINGS,
 	SITE_PACKAGE_RULES,
 	parseSitePackage,
@@ -88,7 +88,7 @@ describe("check-design-instructions", () => {
 			}
 		};
 		const changed = sitePackageRules({
-			contactFields: [...CONTACT_FIELDS, "phone"],
+			externalAttributes: [...EXTERNAL_ATTRIBUTES, "ping"],
 		});
 		expect(changed).not.toBe(SITE_PACKAGE_RULES);
 		const tmp = mkdtempSync(join(tmpdir(), "design-instructions-agreement-"));

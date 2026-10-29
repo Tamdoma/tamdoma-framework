@@ -165,6 +165,86 @@ describe('check-site-design render coverage', () => {
 		}
 	});
 
+	// contact-form-profiles criterion 1, shown red on the base: a form whose
+	// fields match the drawn split profile must pass the save check.
+	test('a form matching the drawn split-name profile passes the save check', () => {
+		const siteRoot: string = stageSite('site-2');
+		try {
+			const sitemapPath = join(siteRoot, '03-ia', 'sitemap.json');
+			const sitemap = JSON.parse(readFileSync(sitemapPath, 'utf8')) as {
+				pages: Array<{ page_kind: string; contact_pair?: { field_profile: string } }>;
+			};
+			for (const page of sitemap.pages) {
+				if (page.page_kind === 'contact' && page.contact_pair !== undefined) {
+					page.contact_pair.field_profile = 'split_basic';
+				}
+			}
+			writeFileSync(sitemapPath, JSON.stringify(sitemap, null, 2) + '\n');
+			writeFileSync(
+				join(siteRoot, '05-design-system', 'site-design', 'templates', 'contact.html'),
+				'<main>{{page.title}}{{{body}}}<form><label>First name <input name="first_name" required></label><label>Last name <input name="last_name" required></label><label>Email <input name="email" required></label></form></main>\n',
+			);
+			const result: ReturnType<typeof runCheck> = runCheck(siteRoot);
+			expect(result.status).toBe(0);
+		} finally {
+			cleanup();
+		}
+	});
+
+	test('a missing or unknown drawn contact profile fails the save check', () => {
+		for (const profileId of [undefined, 'not-in-catalog'] as const) {
+			const siteRoot: string = stageSite('site-2');
+			try {
+				const sitemapPath: string = join(siteRoot, '03-ia', 'sitemap.json');
+				const sitemap: {
+					pages: Array<{ page_kind: string; contact_pair?: { field_profile: string; layout: string } }>;
+				} = JSON.parse(readFileSync(sitemapPath, 'utf8'));
+				for (const page of sitemap.pages) {
+					if (page.page_kind === 'contact') {
+						page.contact_pair = profileId === undefined
+							? undefined
+							: { field_profile: profileId, layout: 'stacked' };
+					}
+				}
+				writeFileSync(sitemapPath, JSON.stringify(sitemap, null, 2) + '\n');
+				const result: ReturnType<typeof runCheck> = runCheck(siteRoot);
+				expect(result.status).toBe(1);
+				expect(result.out).toContain('SITE_PACKAGE_CONTACT_FORM');
+				expect(result.out).toContain('contact field profile');
+			} finally {
+				cleanup();
+			}
+		}
+	});
+
+	// contact-form-profiles criterion 2: a form that differs from the drawn
+	// profile fails SITE_PACKAGE_CONTACT_FORM naming the difference.
+	test('a form missing a drawn profile field fails naming the field', () => {
+		const siteRoot: string = stageSite('site-2');
+		try {
+			const sitemapPath = join(siteRoot, '03-ia', 'sitemap.json');
+			const sitemap = JSON.parse(readFileSync(sitemapPath, 'utf8')) as {
+				pages: Array<{ page_kind: string; contact_pair?: { field_profile: string } }>;
+			};
+			for (const page of sitemap.pages) {
+				if (page.page_kind === 'contact' && page.contact_pair !== undefined) {
+					page.contact_pair.field_profile = 'split_basic';
+				}
+			}
+			writeFileSync(sitemapPath, JSON.stringify(sitemap, null, 2) + '\n');
+			writeFileSync(
+				join(siteRoot, '05-design-system', 'site-design', 'templates', 'contact.html'),
+				'<main>{{page.title}}{{{body}}}<form><input name="first_name" required><input name="email" required></form></main>\n',
+			);
+			const result: ReturnType<typeof runCheck> = runCheck(siteRoot);
+			expect(result.status).toBe(1);
+			expect(result.out).toContain('SITE_PACKAGE_CONTACT_FORM');
+			expect(result.out).toContain('last_name');
+		} finally {
+			cleanup();
+		}
+	});
+
 	test('chrome without a <body> fails through the real render pass', () => {
 		const siteRoot: string = stageSite('site-1');
 		try {

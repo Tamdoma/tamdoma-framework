@@ -86,7 +86,7 @@ import {
 } from './link-allocator';
 import { planImageSlots } from './slot-planner';
 import { assertControlRoot, siteSeed } from './init';
-import { contactPairs, type SiteType } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
+import { CONTACT_FIELD_PROFILES, type SiteType } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 
 export interface PlanCli {
   config: string;
@@ -624,19 +624,6 @@ async function planSites(
       : {})
   };
 
-  // Every config site draws an editorial identity; refuse to start when the
-  // pool cannot cover the network (halt names pool size and site count).
-  const identityPool = readJsonFile<{ records: EditorialIdentity[] }>(join(entitySkillData, 'editorial-identities.json'), 'PLAN_IDENTITY_POOL_MISSING');
-  assertIdentityPoolFits(identityPool.records.length, config.sites.length);
-  const identityPoolIds = new Set(identityPool.records.map((record) => record.identity_id));
-
-  // D2: a network larger than the contact pair list can never allocate;
-  // refuse before any write naming both numbers.
-  const contactPairPool = contactPairs();
-  if (config.sites.length > contactPairPool.length) {
-    halt('CONTACT_PAIRS_EXHAUSTED', networkId + ': ' + config.sites.length + ' sites > ' + contactPairPool.length + ' contact pairs');
-  }
-
   // Pre-scan every read-only peer: a 1.1.0 peer reserves its
   // editorial_identity.identity_id regardless of where it sits in config order.
   // 1.0.0 peers have no editorial_identity and contribute nothing.
@@ -657,6 +644,18 @@ async function planSites(
       error.planSiteId = siteId;
       throw error;
     }
+  }
+
+  // Every config site draws an editorial identity; refuse to start when the
+  // pool cannot cover the network (halt names pool size and site count).
+  const identityPool = readJsonFile<{ records: EditorialIdentity[] }>(join(entitySkillData, 'editorial-identities.json'), 'PLAN_IDENTITY_POOL_MISSING');
+  assertIdentityPoolFits(identityPool.records.length, config.sites.length);
+  const identityPoolIds = new Set(identityPool.records.map((record) => record.identity_id));
+
+  // A network larger than the contact profile catalog can never allocate;
+  // refuse before any write naming both numbers.
+  if (config.sites.length > CONTACT_FIELD_PROFILES.length) {
+    halt('CONTACT_PAIRS_EXHAUSTED', networkId + ': ' + config.sites.length + ' sites > ' + CONTACT_FIELD_PROFILES.length + ' contact field profiles');
   }
 
   // deployed-persona-keep D2(i): an update run stages a snapshot-covered

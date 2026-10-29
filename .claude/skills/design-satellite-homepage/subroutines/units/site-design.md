@@ -44,7 +44,7 @@ SITE_PACKAGE_TEMPLATE: every sitemap page kind declares a template.
 SITE_PACKAGE_SCRIPT: no template, chrome or SVG carries <script>.
 SITE_PACKAGE_HANDLER: no element carries an on* attribute.
 SITE_PACKAGE_EXTERNAL: href/src/xlink:href/data/cite/poster/formaction/action and srcset/imagesrcset never carry external or javascript: references; CSS url() and @import never reference external URLs.
-SITE_PACKAGE_CONTACT_FORM: the contact template carries exactly one form with name/email/message fields and no action attribute.
+SITE_PACKAGE_CONTACT_FORM: the contact template carries exactly one form matching the site's drawn contact field profile — every field the profile names present with its required state and no other named field — and no action attribute.
 SITE_PACKAGE_VIEWBOX: logo.svg and mark.svg declare a viewBox.
 SITE_PACKAGE_MARK_TEXT: mark.svg carries no <text> element.
 SITE_PACKAGE_FONT_NAME: every font file is named <family>-<subset>-<weight>-<style>.woff2 and its declared weight/style agree with the decoded name.
@@ -60,6 +60,8 @@ SITE_PACKAGE_CLIENT_LINK: rendered pages carry the link plan's client link — a
 ## Reading inputs
 
 Read the sitemap at `sitemap_path` for page kinds and slugs, the chrome at `chrome_path`, every page body under `bodies_dir` whose sitemap kind this package covers (bodies bind as `{{{body}}}` and the template styles them — the session designs the container, not the copy), the display sidecar at `home_display_path`, and the photos JSON at `photos_path`.
+
+The `contact_profile` object carries the site's drawn contact pair resolved to `field_profile`, `layout` and `fields`; each field carries `id`, `label`, `type` and `required`. The contact template renders one control per field in order — `name` set to `id`, `type` rendered as the control's `type` attribute, `<textarea>` for `type: "textarea"`, `required` present as an attribute only when `field.required` is true, the `label` text beside the control — and no other named field.
 
 ## Output contract
 

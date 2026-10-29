@@ -78,7 +78,7 @@ import {
 	VariantAssignmentHalt,
 } from "./variant-assignment";
 
-export const RENDERER_VERSION = "1.12.1";
+export const RENDERER_VERSION = "1.13.0";
 
 /** First renderer that requires a site-design package instead of the pooled inputs (plan D1). */
 export const PACKAGE_MIN_RENDERER = "1.12.0";
@@ -741,6 +741,10 @@ export async function renderSites(
 			});
 		} catch (error) {
 			if (error instanceof RenderNetworkHalt) throw error;
+			// dev_source is the unwrapped pipeline: the per-site halt (for
+			// example SITE_PACKAGE_INVALID) reaches the caller verbatim instead
+			// of collapsing into NETWORK_BUILD_FAILED.
+			if (devSource && error instanceof SiteRenderHalt) throw error;
 			if (!devSource) {
 				await appendSiteRenderEntry(
 					networkId,

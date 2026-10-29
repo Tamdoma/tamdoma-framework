@@ -40,7 +40,7 @@ SITE_PACKAGE_TEMPLATE: every sitemap page kind declares a template.
 SITE_PACKAGE_SCRIPT: no template, chrome or SVG carries <script>.
 SITE_PACKAGE_HANDLER: no element carries an on* attribute.
 SITE_PACKAGE_EXTERNAL: href/src/xlink:href/data/cite/poster/formaction/action and srcset/imagesrcset never carry external or javascript: references; CSS url() and @import never reference external URLs.
-SITE_PACKAGE_CONTACT_FORM: the contact template carries exactly one form with name/email/message fields and no action attribute.
+SITE_PACKAGE_CONTACT_FORM: the contact template carries exactly one form matching the site's drawn contact field profile — every field the profile names present with its required state and no other named field — and no action attribute.
 SITE_PACKAGE_VIEWBOX: logo.svg and mark.svg declare a viewBox.
 SITE_PACKAGE_MARK_TEXT: mark.svg carries no <text> element.
 SITE_PACKAGE_FONT_NAME: every font file is named <family>-<subset>-<weight>-<style>.woff2 and its declared weight/style agree with the decoded name.
@@ -58,6 +58,8 @@ SITE_PACKAGE_CLIENT_LINK: rendered pages carry the link plan's client link — a
 Re-read the existing package under `05-design-system/site-design/` (`manifest.json`, `chrome.html`, `site.css`, `logo.svg`, `mark.svg`, `templates/`, `fonts/`) and the spec fields. The steering input is `repair.reasons`; apply it to the existing package — everything else stays.
 
 The output contract, the reading inputs, the font-fetch step and the constraints are the same as `units/site-design.md`; follow it. Write `manifest.json` with `cycle`, `revision` and `repairs_used` copied from the spec and `acceptance: null`.
+
+The `contact_profile` object carries the site's drawn contact pair resolved to `field_profile`, `layout` and `fields`; each field carries `id`, `label`, `type` and `required`. The contact template renders one control per field in order — `name` set to `id`, `type` rendered as the control's `type` attribute, `<textarea>` for `type: "textarea"`, `required` present as an attribute only when `field.required` is true, the `label` text beside the control — and no other named field.
 
 ## Final gate
 

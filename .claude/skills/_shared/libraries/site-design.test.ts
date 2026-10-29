@@ -16,6 +16,7 @@ import {
   SitePackageViolation,
   type SitePackage,
 } from './site-design';
+import { CONTACT_FIELD_PROFILES } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..');
 const GENERIC_KINDS = ['home', 'service', 'service_city', 'about', 'blog_post', 'thank_you'] as const;
@@ -57,7 +58,10 @@ const schemeFor = (scheme: 'light' | 'dark'): Record<string, unknown> => {
 };
 
 const GENERIC_TEMPLATE = '<main>{{{body}}}{{page.title}}{{site.name}}</main>\n';
-const CONTACT_TEMPLATE = '<main>{{{body}}}{{page.title}}{{site.name}}<form><input name="name"><input name="email"><textarea name="message"></textarea></form></main>\n';
+const CONTACT_TEMPLATE = '<main>{{{body}}}{{page.title}}{{site.name}}<form><input name="name" required><input name="email" required><textarea name="message" required></textarea></form></main>\n';
+
+const MINIMAL = CONTACT_FIELD_PROFILES.find((profile) => profile.id === 'minimal');
+const SPLIT_BASIC = CONTACT_FIELD_PROFILES.find((profile) => profile.id === 'split_basic');
 const LOGO_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 20"><path d="M0 0h100v20H0z"/></svg>\n';
 const MARK_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M0 0h20v20H0z"/></svg>\n';
 const FONT_BYTES = Buffer.from('stub woff2 bytes');
@@ -144,7 +148,7 @@ const writeSite = (root: string, kinds: readonly string[], opts: PackageOptions 
   mkdirSync(join(root, '03-ia'), { recursive: true });
   writeFileSync(
     join(root, '03-ia', 'sitemap.json'),
-    JSON.stringify({ pages: kinds.map((kind) => ({ page_kind: kind, url_path: '/' + kind })) })
+    JSON.stringify({ pages: kinds.map((kind) => ({ page_kind: kind, url_path: '/' + kind, ...(kind === CONTACT ? { contact_pair: { field_profile: 'minimal', layout: 'stacked' } } : {}) })) })
   );
   return writePackage(root, opts);
 };
@@ -160,7 +164,7 @@ describe('site package validation', () => {
 
   test('a valid package validates clean and decodes every font face', () => {
     withPackage({}, (built) => {
-      expect(validateSitePackage(built.packageDir, ALL_KINDS)).toEqual([]);
+      expect(validateSitePackage(built.packageDir, ALL_KINDS, MINIMAL)).toEqual([]);
       const pkg = parseSitePackage(readFileSync(built.manifestPath, 'utf8')) as SitePackage;
       expect(pkg.fonts[0].files[0].weight).toBe(400);
       expect(pkg.fonts[0].files[0].style).toBe('normal');
@@ -172,7 +176,7 @@ describe('site package validation', () => {
       const manifest = structuredClone(built.manifest) as { palette: { light: { brand: Record<string, string> } } };
       manifest.palette.light.brand.bogusAccent = '#123456';
       rewriteManifest(built, manifest);
-      const violations = validateSitePackage(built.packageDir, ALL_KINDS);
+      const violations = validateSitePackage(built.packageDir, ALL_KINDS, MINIMAL);
       expect(hasRule(violations, 'SITE_PACKAGE_PALETTE_KEY', 'bogusAccent', 'light')).toBe(true);
       const thrown = (() => {
         try {
@@ -189,13 +193,13 @@ describe('site package validation', () => {
 
   test('a dark-only package passes, and a both package missing dark is refused naming dark', () => {
     withPackage({ mode: 'dark' }, (built) => {
-      expect(validateSitePackage(built.packageDir, ALL_KINDS)).toEqual([]);
+      expect(validateSitePackage(built.packageDir, ALL_KINDS, MINIMAL)).toEqual([]);
     });
     withPackage({ mode: 'both' }, (built) => {
       const manifest = structuredClone(built.manifest) as { palette: Record<string, unknown> };
       delete manifest.palette.dark;
       rewriteManifest(built, manifest);
-      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS), 'SITE_PACKAGE_THEME_MODE', 'dark')).toBe(true);
+      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS, MINIMAL), 'SITE_PACKAGE_THEME_MODE', 'dark')).toBe(true);
     });
   });
 
@@ -204,7 +208,7 @@ describe('site package validation', () => {
       const manifest = structuredClone(built.manifest) as { palette: { light: { text: Record<string, string>; surface: Record<string, string> } } };
       manifest.palette.light.text.primary = manifest.palette.light.surface.base;
       rewriteManifest(built, manifest);
-      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS), 'SITE_PACKAGE_CONTRAST', 'light')).toBe(true);
+      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS, MINIMAL), 'SITE_PACKAGE_CONTRAST', 'light')).toBe(true);
     });
   });
 
@@ -213,19 +217,19 @@ describe('site package validation', () => {
       const manifest = structuredClone(built.manifest) as { fonts: Array<{ files: Array<{ path: string }> }> };
       manifest.fonts[0].files[0].path = 'fonts/inter-regular.woff2';
       rewriteManifest(built, manifest);
-      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS), 'SITE_PACKAGE_FONT_NAME', 'inter-regular.woff2')).toBe(true);
+      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS, MINIMAL), 'SITE_PACKAGE_FONT_NAME', 'inter-regular.woff2')).toBe(true);
     });
     withPackage({}, (built) => {
       const manifest = structuredClone(built.manifest) as { fonts: Array<{ files: Array<{ weight: number }> }> };
       manifest.fonts[0].files[0].weight = 700;
       rewriteManifest(built, manifest);
-      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS), 'SITE_PACKAGE_FONT_NAME', 'inter-latin-400-normal.woff2')).toBe(true);
+      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS, MINIMAL), 'SITE_PACKAGE_FONT_NAME', 'inter-latin-400-normal.woff2')).toBe(true);
     });
   });
 
   test('a missing template for a sitemap kind is refused naming the kind', () => {
     withPackage({ kinds: ['home'] }, (built) => {
-      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS), 'SITE_PACKAGE_TEMPLATE', 'contact')).toBe(true);
+      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS, MINIMAL), 'SITE_PACKAGE_TEMPLATE', 'contact')).toBe(true);
     });
   });
 
@@ -233,7 +237,7 @@ describe('site package validation', () => {
     for (const binding of ['{{bogus}}', '{{{bogus}}}']) {
       withPackage({}, (built) => {
         writeFileSync(join(built.packageDir, 'templates', 'home.html'), `<main>${binding}</main>\n`);
-        expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS), 'SITE_PACKAGE_BINDING', 'bogus', 'home')).toBe(true);
+        expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS, MINIMAL), 'SITE_PACKAGE_BINDING', 'bogus', 'home')).toBe(true);
       });
     }
   });
@@ -241,56 +245,91 @@ describe('site package validation', () => {
   test('script, event-handler attribute and external reference are refused', () => {
     withPackage({}, (built) => {
       writeFileSync(join(built.packageDir, 'templates', 'home.html'), '<main><script>alert(1)</script>{{{body}}}</main>\n');
-      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS), 'SITE_PACKAGE_SCRIPT', 'home.html')).toBe(true);
+      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS, MINIMAL), 'SITE_PACKAGE_SCRIPT', 'home.html')).toBe(true);
     });
     withPackage({}, (built) => {
       writeFileSync(join(built.packageDir, 'templates', 'home.html'), '<main onhover="x()">{{{body}}}</main>\n');
-      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS), 'SITE_PACKAGE_HANDLER', 'onhover', 'home.html')).toBe(true);
+      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS, MINIMAL), 'SITE_PACKAGE_HANDLER', 'onhover', 'home.html')).toBe(true);
     });
     withPackage({}, (built) => {
       writeFileSync(join(built.packageDir, 'templates', 'home.html'), '<main>{{{body}}}<img src="https://evil.example/x.png"></main>\n');
-      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS), 'SITE_PACKAGE_EXTERNAL', 'https://evil.example/x.png', 'home.html')).toBe(true);
+      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS, MINIMAL), 'SITE_PACKAGE_EXTERNAL', 'https://evil.example/x.png', 'home.html')).toBe(true);
     });
     withPackage({}, (built) => {
       writeFileSync(join(built.packageDir, 'mark.svg'), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><image href="https://evil.example/x.png"/></svg>\n');
-      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS), 'SITE_PACKAGE_EXTERNAL', 'mark.svg')).toBe(true);
+      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS, MINIMAL), 'SITE_PACKAGE_EXTERNAL', 'mark.svg')).toBe(true);
     });
   });
 
   test('an SVG gradient reference within the same logo is allowed', () => {
     withPackage({}, (built) => {
       writeFileSync(join(built.packageDir, 'logo.svg'), '<svg viewBox="0 0 20 20"><defs><linearGradient id="grad"><stop stop-color="#000"/><stop offset="1" stop-color="#fff"/></linearGradient></defs><path fill="url(#grad)" d="M0 0h20v20H0z"/></svg>');
-      expect(validateSitePackage(built.packageDir, ALL_KINDS)).toEqual([]);
+      expect(validateSitePackage(built.packageDir, ALL_KINDS, MINIMAL)).toEqual([]);
     });
   });
 
-  test('the contact rule: exactly one form with name/email/message; action refused', () => {
+  test('the contact rule: exactly one form matching the drawn profile; action refused', () => {
     withPackage({}, (built) => {
       writeFileSync(join(built.packageDir, 'templates', 'contact.html'), '<main>{{{body}}}</main>\n');
-      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS), 'SITE_PACKAGE_CONTACT_FORM', 'contact')).toBe(true);
+      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS, MINIMAL), 'SITE_PACKAGE_CONTACT_FORM', 'contact')).toBe(true);
     });
     withPackage({}, (built) => {
-      writeFileSync(join(built.packageDir, 'templates', 'contact.html'), '<main>{{{body}}}<form><input name="name"><input name="email"></form></main>\n');
-      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS), 'SITE_PACKAGE_CONTACT_FORM', 'message')).toBe(true);
+      writeFileSync(join(built.packageDir, 'templates', 'contact.html'), '<main>{{{body}}}<form><input name="name" required><input name="email" required></form></main>\n');
+      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS, MINIMAL), 'SITE_PACKAGE_CONTACT_FORM', 'message')).toBe(true);
     });
     withPackage({}, (built) => {
-      writeFileSync(join(built.packageDir, 'templates', 'contact.html'), '<main>{{{body}}}<form><input name="name"><input name="email"><textarea name="message"></textarea></form><form></form></main>\n');
-      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS), 'SITE_PACKAGE_CONTACT_FORM', 'contact')).toBe(true);
+      writeFileSync(join(built.packageDir, 'templates', 'contact.html'), '<main>{{{body}}}<form><input name="name" required><input name="email" required><textarea name="message" required></textarea></form><form></form></main>\n');
+      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS, MINIMAL), 'SITE_PACKAGE_CONTACT_FORM', 'contact')).toBe(true);
     });
     withPackage({}, (built) => {
-      writeFileSync(join(built.packageDir, 'templates', 'contact.html'), '<main>{{{body}}}<form action="/sent"><input name="name"><input name="email"><textarea name="message"></textarea></form></main>\n');
-      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS), 'SITE_PACKAGE_CONTACT_FORM', 'action')).toBe(true);
+      writeFileSync(join(built.packageDir, 'templates', 'contact.html'), '<main>{{{body}}}<form action="/sent"><input name="name" required><input name="email" required><textarea name="message" required></textarea></form></main>\n');
+      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS, MINIMAL), 'SITE_PACKAGE_CONTACT_FORM', 'action')).toBe(true);
+    });
+  });
+
+  test('the contact rule names missing, unexpected, duplicate and required-state differences', () => {
+    const contactHtml = (form: string): string => '<main>{{{body}}}' + form + '</main>\n';
+    withPackage({}, (built) => {
+      writeFileSync(join(built.packageDir, 'templates', 'contact.html'), contactHtml('<form><input name="name" required><input name="email" required><textarea name="message" required></textarea><input name="phone"></form>'));
+      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS, MINIMAL), 'SITE_PACKAGE_CONTACT_FORM', 'phone')).toBe(true);
+    });
+    withPackage({}, (built) => {
+      writeFileSync(join(built.packageDir, 'templates', 'contact.html'), contactHtml('<form><input name="name"><input name="email" required><textarea name="message" required></textarea></form>'));
+      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS, MINIMAL), 'SITE_PACKAGE_CONTACT_FORM', 'name')).toBe(true);
+    });
+    withPackage({}, (built) => {
+      writeFileSync(join(built.packageDir, 'templates', 'contact.html'), contactHtml('<form><input name="name" required><input name="name" required><input name="email" required><textarea name="message" required></textarea></form>'));
+      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS, MINIMAL), 'SITE_PACKAGE_CONTACT_FORM', 'name')).toBe(true);
+    });
+    withPackage({}, (built) => {
+      // A contact template with no resolvable profile to check against is a
+      // contract violation: the gate cannot certify what it cannot compare.
+      writeFileSync(join(built.packageDir, 'templates', 'contact.html'), contactHtml('<form><input name="name" required><input name="email" required><textarea name="message" required></textarea></form>'));
+      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS, undefined), 'SITE_PACKAGE_CONTACT_FORM', 'profile')).toBe(true);
+    });
+  });
+
+  test('the contact rule follows the drawn profile, not a fixed field list', () => {
+    expect(SPLIT_BASIC).toBeDefined();
+    const splitForm = '<main>{{{body}}}<form><input name="first_name" required><input name="last_name" required><input name="email" required></form></main>\n';
+    withPackage({}, (built) => {
+      writeFileSync(join(built.packageDir, 'templates', 'contact.html'), splitForm);
+      expect(validateSitePackage(built.packageDir, ALL_KINDS, SPLIT_BASIC)).toEqual([]);
+      // The same form fails under a profile it does not satisfy, naming the
+      // profile field that is missing.
+      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS, MINIMAL), 'SITE_PACKAGE_CONTACT_FORM', 'name')).toBe(true);
+      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS, MINIMAL), 'SITE_PACKAGE_CONTACT_FORM', 'first_name')).toBe(true);
     });
   });
 
   test('logo and mark shape rules', () => {
     withPackage({}, (built) => {
       writeFileSync(join(built.packageDir, 'logo.svg'), '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0h100v20H0z"/></svg>\n');
-      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS), 'SITE_PACKAGE_VIEWBOX', 'logo.svg')).toBe(true);
+      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS, MINIMAL), 'SITE_PACKAGE_VIEWBOX', 'logo.svg')).toBe(true);
     });
     withPackage({}, (built) => {
       writeFileSync(join(built.packageDir, 'mark.svg'), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><text x="0" y="10">A</text></svg>\n');
-      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS), 'SITE_PACKAGE_MARK_TEXT', 'mark.svg')).toBe(true);
+      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS, MINIMAL), 'SITE_PACKAGE_MARK_TEXT', 'mark.svg')).toBe(true);
     });
   });
 });
