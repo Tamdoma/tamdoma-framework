@@ -192,6 +192,22 @@ function readLedger(repo: RepoFixture): Record<string, unknown> {
   return JSON.parse(fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8')) as Record<string, unknown>;
 }
 
+// write-network-link-plan/dilutors.schema.json shape; rows decide which URLs
+// a site's saved file carries for the projected tally.
+function writeDilutorsJson(repo: RepoFixture, siteId: string, bySlug: Record<string, { url: string; title: string }[]>): void {
+  writeJson(path.join(repo.artifact, siteId, '04-content', 'dilutors.json'), {
+    schema_version: '0.1.0',
+    site_id: siteId,
+    mode: 'production',
+    generated_at: '2026-10-01T00:00:00Z',
+    dilutor_count_range: { min: 1, max: 10 },
+    pages: Object.entries(bySlug).map(([slug, dilutors]) => ({
+      slug,
+      dilutors: dilutors.map((dilutor) => ({ ...dilutor, source: 'fresh', verified_at: '2026-10-01T00:00:00Z' }))
+    }))
+  });
+}
+
 interface CycleSiteLike {
   site_id: string;
   state: string;
@@ -433,5 +449,55 @@ describe('predeploy-dilutor-swap opener', () => {
     expect(entry.ideas[1].idea.replace_url).toBe(OLD2_URL);
     expect(entry.ideas[1].idea.candidate_urls).toEqual([NEW_A, NEW_B, NEW_C]);
     expect(entry.ideas[1].outcome.status).toBe('pending');
+  });
+
+  test('criterion 5 (rebalance leaf): candidates a citing site may not newly take never list, including one reserved by an earlier site in the same run', async () => {
+    const repo = makeRepo();
+    const siteIds = ['site-1', 'site-2', 'site-3', 'site-4', 'site-5'];
+    writeConfig(repo, siteIds);
+    writeLedger(repo, siteIds, null);
+    for (const siteId of siteIds) {
+      writeSitemap(repo, siteId, [{ slug: 'page-a' }]);
+      writePageFile(repo, siteId, 'home', 'home', 'home body.\n');
+    }
+    // Saved carriers: NEW_A already sits on site-1..site-3, so no fourth
+    // site may newly take it. NEW_B sits on site-1..site-2, one slot free.
+    for (const siteId of ['site-1', 'site-2', 'site-3']) {
+      writePageFile(repo, siteId, 'page-a', 'article', 'Unrelated body.\n');
+    }
+    writeDilutorsJson(repo, 'site-1', { 'page-a': [{ url: NEW_A, title: 'A' }, { url: NEW_B, title: 'B' }] });
+    writeDilutorsJson(repo, 'site-2', { 'page-a': [{ url: NEW_A, title: 'A' }, { url: NEW_B, title: 'B' }] });
+    writeDilutorsJson(repo, 'site-3', { 'page-a': [{ url: NEW_A, title: 'A' }] });
+    // site-4 and site-5 cite the failed URL; their eligible sets compete.
+    writePageFile(repo, 'site-4', 'page-a', 'article', CITING_BODY);
+    writePageFile(repo, 'site-5', 'page-a', 'article', CITING_BODY);
+    writeDilutorsJson(repo, 'site-4', { 'page-a': [{ url: OTHER_URL, title: 'Other' }] });
+    writeDilutorsJson(repo, 'site-5', { 'page-a': [{ url: OTHER_URL, title: 'Other' }] });
+    writeCitations(repo, [
+      { url: OLD_URL, title: 'Old' },
+      { url: NEW_A, title: 'A' },
+      { url: NEW_B, title: 'B' },
+      { url: NEW_C, title: 'C' }
+    ]);
+    writeEligibility(repo, {
+      pages: {
+        'site-1': { home: [NEW_A], 'page-a': [NEW_A, NEW_B] },
+        'site-2': { home: [NEW_A], 'page-a': [NEW_A, NEW_B] },
+        'site-3': { home: [NEW_A], 'page-a': [NEW_A] },
+        'site-4': { home: [NEW_A], 'page-a': [OLD_URL, NEW_A, NEW_B, NEW_C] },
+        'site-5': { home: [NEW_A], 'page-a': [OLD_URL, NEW_A, NEW_B, NEW_C] }
+      }
+    });
+
+    const result = await runOpener(repo, OLD_URL);
+    expect(result.code, result.stderr).toBe(0);
+    const cycle = lastCycle(repo);
+    const bySite = new Map(cycle.sites.map((site) => [site.site_id, site]));
+    // NEW_A is at cap (three saved carriers): neither citing site may list it.
+    // NEW_B has one slot; site-4 reserves it first in config order, so
+    // site-5's list drops it too.
+    expect(bySite.get('site-4')!.ideas[0].idea.candidate_urls).toEqual([NEW_B, NEW_C]);
+    expect(bySite.get('site-5')!.ideas[0].idea.candidate_urls).toEqual([NEW_C]);
+    expect(bySite.get('site-1')!.ideas).toEqual([]);
   });
 });

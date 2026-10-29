@@ -54,6 +54,13 @@ import { loadPersona } from '../../arch-define-entity/scripts/persona-contract';
 import type { Persona } from '../../arch-define-entity/scripts/generate-persona';
 import { loadDilutors, loadLinkPlan, parseDilutors } from '../../arch-plan-satellite-network/scripts/link-plan-contract';
 import { applyDilutorSwaps } from '../../arch-plan-satellite-network/scripts/link-allocator';
+import {
+  DILUTOR_MAX_SITES_PER_URL,
+  dilutorKeepers,
+  dilutorsUrlSet,
+} from '../../arch-plan-satellite-network/scripts/dilutor-contract';
+import { deployedSiteIds } from '../../../workspaces/seo/satellite-network/lib/deployed-set';
+import type { UpdateCycle } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 import { findChromeCollisions } from './dedupe-chrome';
 import { resolveRendererVersion, siteUsesNavRoutes } from '../../dev-render-satellite/scripts/render-sites';
 import type { SiteType } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
@@ -1729,6 +1736,10 @@ export async function main(args: string[]): Promise<number> {
   const sites: SiteCtx[] = [];
   const cyclesBySite = new Map<string, { cycle_id: string; ideas: CycleIdea[] } | null>();
   const chromeRepeats = new Map<string, ChromeRepeat>();
+  // The network dilutor-overlap measure: one row per URL carried by more
+  // than the cap sites, with its never-deployed non-keepers that lack a
+  // pending repair idea and whether any holds a rejected one instead.
+  const overlapRows: { url: string; sites: string[]; nonKeepers: string[]; haltPairs: string[]; widenFit: boolean }[] = [];
 
   let inputs: Inputs | null = null;
   try {
@@ -1772,6 +1783,47 @@ export async function main(args: string[]): Promise<number> {
       .map((id) => chromeSource(join(artifactRoot, id, '04-content'), id))
       .filter((source): source is { siteId: string; chrome: ChromeJson } => source !== null);
     chromeRepeatFindings(buckets, chromeRepeats, sites, peerChromes);
+    // Dilutor overlap measure (K4/K8): carriers are read from every
+    // configured site's final dilutors.json, after the per-site loop's
+    // applyDilutorResolutions has written its swaps. A site without the file
+    // carries nothing; an unreadable one halts through loadDilutors. The
+    // halt waits for the copy gate below so repairs always run first.
+    const carriersByUrl = new Map<string, Set<string>>();
+    const configOrder = inputs.config.sites.map((site) => site.site_id);
+    for (const siteId of configOrder) {
+      const file = join(artifactRoot, siteId, '04-content', 'dilutors.json');
+      if (!existsSync(file)) continue;
+      for (const url of dilutorsUrlSet(loadDilutors(file))) {
+        let carriers = carriersByUrl.get(url);
+        if (carriers === undefined) {
+          carriers = new Set();
+          carriersByUrl.set(url, carriers);
+        }
+        carriers.add(siteId);
+      }
+    }
+    const deployed = await deployedSiteIds(networkId, inputs.config, inputs.ledger);
+    const pairs = new Map<string, 'pending' | 'rejected'>();
+    for (const cycle of (inputs.ledger.update_cycles as UpdateCycle[] | null | undefined) ?? []) {
+      for (const site of cycle.sites) {
+        if (site.state !== 'open') continue;
+        for (const entry of site.ideas) {
+          if (entry.idea.kind !== 'dilutor_refresh') continue;
+          const key = site.site_id + '\n' + entry.idea.replace_url;
+          if (entry.outcome.status === 'pending' || entry.outcome.status === 'rejected') {
+            if (pairs.get(key) !== 'pending') pairs.set(key, entry.outcome.status);
+          }
+        }
+      }
+    }
+    for (const [url, carriers] of carriersByUrl) {
+      if (carriers.size <= DILUTOR_MAX_SITES_PER_URL) continue;
+      const keepers = new Set(dilutorKeepers(carriers, deployed, configOrder));
+      const nonKeepers = configOrder.filter((id) => carriers.has(id) && !keepers.has(id));
+      const haltPairs = nonKeepers.filter((id) => !deployed.has(id) && pairs.get(id + '\n' + url) !== 'pending');
+      const widenFit = haltPairs.some((id) => pairs.get(id + '\n' + url) === 'rejected');
+      overlapRows.push({ url, sites: [...carriers].sort((a, b) => configOrder.indexOf(a) - configOrder.indexOf(b)), nonKeepers, haltPairs, widenFit });
+    }
     // No affected site means nothing is accepted this run: the copy gate,
     // evidence write and repair limit all stand down.
     if (sites.length > 0) {
@@ -1796,6 +1848,20 @@ export async function main(args: string[]): Promise<number> {
           + ' but evidence is ' + String(evidenceDocJson.evidence_sha256));
       }
       if (copyVerdict !== null) routeCopyVerdict(buckets, sites, collected, copyVerdict);
+    }
+    // The overlap halt follows the COPY_VERDICT_MISSING precedent: only when
+    // the run produced no other findings, so repairs always run first (K8).
+    const haltedPairs = overlapRows.flatMap((row) => row.haltPairs.map((siteId) => ({ row, siteId })));
+    if (sites.length > 0 && buckets.size === 0 && haltedPairs.length > 0) {
+      const widenFit = haltedPairs.some(({ row }) => row.widenFit);
+      throw haltErr(
+        'DILUTOR_SITE_OVERLAP: ' +
+        haltedPairs.map(({ row, siteId }) => row.url + ' carriers ' + row.sites.join(' ') + ' non-keepers ' + row.nonKeepers.join(' ') + ' uncovered ' + siteId).join('; ') +
+        ': remedy: run rebalance-dilutors.ts ' + networkId +
+        (widenFit
+          ? '; widen fit first — rerun arch-discover-providers finalize/dilutor-fit (preview, judge, freeze); run its network-research citations step first when the citation pool is short'
+          : '')
+      );
     }
   } catch (error) {
     verdict = 'halt';
@@ -1884,6 +1950,7 @@ export async function main(args: string[]): Promise<number> {
       'verdict: ' + verdict,
       'pages: ' + sites.reduce((n, s) => n + s.manifest.pages.length, 0),
       'findings: ' + findings.length,
+      ...overlapRows.map((row) => 'dilutor_overlap: ' + row.url + ' sites ' + row.sites.join(' ') + ' non-keepers ' + row.nonKeepers.join(' ')),
       ...(haltDetail === null ? [] : ['halt_detail: ' + haltDetail]),
       '',
     ].join('\n'));

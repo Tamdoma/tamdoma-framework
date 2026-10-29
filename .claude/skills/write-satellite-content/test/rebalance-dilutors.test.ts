@@ -1,0 +1,622 @@
+// rebalance-dilutors opener (brief done-criteria 1-4): on a never-deployed
+// network with a dilutor URL on more than DILUTOR_MAX_SITES_PER_URL sites, the
+// opener writes one open cycle entry per never-deployed site with the
+// no-baseline form and one pending dilutor_refresh idea per never-deployed
+// non-keeper per over-cap URL; candidates are eligible on every citing page
+// (dilutors.json rows), unlinked on those pages, and newly takeable under the
+// projected tally that each site's new lists join before the next site's.
+// Stale fit, empty candidate sets and identical rejected lists halt before
+// the single ledger write; a pending idea for the pair opens nothing new.
+import { afterEach, describe, expect, test } from 'bun:test';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import {
+  serializeMarkdownDocument,
+  sha256,
+} from '../scripts/content-weaver-contract';
+import { main as rebalanceMain } from '../scripts/rebalance-dilutors';
+import {
+  configHash,
+  pagesHash,
+} from '../../arch-plan-satellite-network/scripts/dilutor-contract';
+import { snapshotTreeHash } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
+import { runMain } from './run-in-process';
+
+const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
+const FIXTURE_CONFIG = path.join(
+  WORKTREE,
+  '.claude/workspaces/seo/satellite-network/test/fixture-network/control/satellite-network-config.json'
+);
+const NETWORK_ID = 'rebalance-test-2026-10';
+const U = 'https://old.example/shared';
+const U2 = 'https://old.example/shared-2';
+const NEW_A = 'https://new.example/a';
+const NEW_B = 'https://new.example/b';
+const NEW_C = 'https://new.example/c';
+const NEW_X = 'https://new.example/x';
+
+const tmpRoots: string[] = [];
+afterEach(() => {
+  while (tmpRoots.length > 0) fs.rmSync(tmpRoots.pop()!, { recursive: true, force: true });
+});
+
+interface RepoFixture {
+  root: string;
+  control: string;
+  artifact: string;
+}
+
+function makeRepo(): RepoFixture {
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'rebalance-dilutors-')));
+  tmpRoots.push(root);
+  const control = path.join(root, '.spec/workspaces/seo/satellite-network', NETWORK_ID);
+  const artifact = path.join(root, 'seo/satellite-network', NETWORK_ID);
+  fs.mkdirSync(control, { recursive: true });
+  fs.mkdirSync(artifact, { recursive: true });
+  return { root, control, artifact };
+}
+
+function writeJson(file: string, value: unknown): void {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, JSON.stringify(value, null, 2) + '\n');
+}
+
+function writeConfig(repo: RepoFixture, siteIds: string[]): void {
+  const template = JSON.parse(fs.readFileSync(FIXTURE_CONFIG, 'utf8')) as Record<string, unknown>;
+  const siteTemplate = (template.sites as Record<string, unknown>[])[0];
+  writeJson(path.join(repo.control, 'satellite-network-config.json'), {
+    ...template,
+    network_id: NETWORK_ID,
+    sites: siteIds.map((id) => ({
+      ...siteTemplate,
+      site_id: id,
+      target_city: 'Tucson',
+      domain: { mode: 'new', preferred_name: id.replace('-', '') + '.example' }
+    })),
+    per_site_overrides: []
+  });
+}
+
+function writeLedger(repo: RepoFixture, siteIds: string[], cycles: unknown[] | null): void {
+  writeJson(path.join(repo.control, 'ledger.json'), {
+    _schema_version: '0.4.0',
+    network_id: NETWORK_ID,
+    config_hash: 'confighash',
+    current_state: 'building',
+    created_at: '2026-10-01T00:00:00Z',
+    updated_at: '2026-10-01T00:00:00Z',
+    sites: siteIds.map((id) => ({
+      site_id: id,
+      site_type: 'info_or_blog',
+      current_state: 'approved',
+      artifact_root: 'seo/satellite-network/' + NETWORK_ID + '/' + id,
+      domain: { mode: 'new', name: id.replace('-', '') + '.example', status: 'purchased' },
+      drip_state: 'pending',
+      drip_last_run_ts: null,
+      last_updated_at: '2026-10-01T00:00:00Z'
+    })),
+    phase_log: [],
+    drip_history: null,
+    teardown: null,
+    indexing: null,
+    operator_intents: null,
+    update_cycles: cycles
+  });
+}
+
+interface SitemapPageSpec {
+  slug: string;
+  page_kind?: string;
+}
+
+function writeSitemap(repo: RepoFixture, siteId: string, pages: SitemapPageSpec[]): void {
+  writeJson(path.join(repo.artifact, siteId, '03-ia', 'sitemap.json'), {
+    _schema_version: '0.1.0',
+    site_id: siteId,
+    site_type: 'info_or_blog',
+    niche: 'fixture',
+    geography: { city: 'Tucson', region: 'AZ', country: 'US' },
+    seed: 'seed-' + siteId,
+    pages: [
+      { url_path: '/', slug: 'home', page_kind: 'home', parent_url_path: null, display_title: 'Home', depth: 0 },
+      ...pages
+        .filter((page) => page.slug !== 'home')
+        .map((page) => ({
+          url_path: '/' + page.slug,
+          slug: page.slug,
+          page_kind: page.page_kind ?? 'article',
+          parent_url_path: '/',
+          display_title: page.slug,
+          depth: 1
+        }))
+    ]
+  });
+}
+
+function writePageFile(repo: RepoFixture, siteId: string, slug: string, kind: string, body: string): string {
+  const pagePath = path.join(repo.artifact, siteId, '04-content', 'pages', slug + '.md');
+  fs.mkdirSync(path.dirname(pagePath), { recursive: true });
+  fs.writeFileSync(
+    pagePath,
+    serializeMarkdownDocument({
+      slug,
+      kind,
+      _schema_version: '2.0.0',
+      title: slug,
+      meta_description: 'Description for ' + slug,
+      schema_payload_path: '02-schema/schema.json',
+      url_path: '/' + slug,
+      _weaver_seed: 'seed',
+      _weaver_skill_version: '0.1.0',
+      _weave_run_id: 'run-1'
+    }, body)
+  );
+  return pagePath;
+}
+
+// write-network-link-plan/dilutors.schema.json shape; a row on slug means the
+// page carries the URL (the citing page the opener measures).
+function writeDilutorsJson(repo: RepoFixture, siteId: string, bySlug: Record<string, { url: string; title: string }[]>): void {
+  writeJson(path.join(repo.artifact, siteId, '04-content', 'dilutors.json'), {
+    schema_version: '0.1.0',
+    site_id: siteId,
+    mode: 'production',
+    generated_at: '2026-10-01T00:00:00Z',
+    dilutor_count_range: { min: 1, max: 10 },
+    pages: Object.entries(bySlug).map(([slug, dilutors]) => ({
+      slug,
+      dilutors: dilutors.map((dilutor) => ({ ...dilutor, source: 'fresh', verified_at: '2026-10-01T00:00:00Z' }))
+    }))
+  });
+}
+
+function writeCitations(repo: RepoFixture, urls: { url: string; title: string }[]): void {
+  writeJson(path.join(repo.artifact, '00-network', 'citations.json'), urls);
+}
+
+interface EligibilitySpec {
+  // site_id -> slug -> eligible URLs; every sitemap page needs a row.
+  pages: Record<string, Record<string, string[]>>;
+}
+
+function writeEligibility(repo: RepoFixture, spec: EligibilitySpec): void {
+  const configRaw = JSON.parse(fs.readFileSync(path.join(repo.control, 'satellite-network-config.json'), 'utf8')) as Record<string, unknown>;
+  const citationsPath = path.join(repo.artifact, '00-network', 'citations.json');
+  const siteIds = (configRaw.sites as { site_id: string }[]).map((site) => site.site_id);
+  const pagesHashInput = siteIds.map((siteId) => {
+    const sitemap = JSON.parse(fs.readFileSync(path.join(repo.artifact, siteId, '03-ia', 'sitemap.json'), 'utf8')) as {
+      pages: { slug: string; display_title: string; page_kind: string }[]
+    };
+    return { site_id: siteId, sitemap: { pages: sitemap.pages } };
+  });
+  writeJson(path.join(repo.artifact, '00-network', 'dilutor-eligibility.json'), {
+    schema_version: '1.0.0',
+    network_id: NETWORK_ID,
+    generated_at: '2026-10-01T00:00:00Z',
+    binding: {
+      config_sha256: configHash(configRaw),
+      pages_sha256: pagesHash(pagesHashInput as never),
+      citations_sha256: sha256(fs.readFileSync(citationsPath))
+    },
+    pages: siteIds.flatMap((siteId) =>
+      Object.entries(spec.pages[siteId] ?? {}).map(([slug, eligible]) => ({ site_id: siteId, slug, eligible }))
+    )
+  });
+}
+
+function readLedger(repo: RepoFixture): Record<string, unknown> {
+  return JSON.parse(fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8')) as Record<string, unknown>;
+}
+
+interface CycleSiteLike {
+  site_id: string;
+  state: string;
+  baseline?: unknown;
+  baseline_revision?: string;
+  baseline_dist_tree_hash?: string;
+  ideas: { idea: { kind: string; idea_id: string; replace_url?: string; candidate_urls?: string[] }; outcome: { status: string; reason?: string } }[];
+}
+
+function lastCycle(repo: RepoFixture): { cycle_id: string; sites: CycleSiteLike[] } {
+  const cycles = (readLedger(repo).update_cycles as { cycle_id: string; sites: CycleSiteLike[] }[] | undefined) ?? [];
+  return cycles[cycles.length - 1];
+}
+
+function ledgerBytes(repo: RepoFixture): string {
+  return fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8');
+}
+
+function runRebalance(repo: RepoFixture): Promise<{ code: number; stdout: string; stderr: string }> {
+  return runMain(rebalanceMain, [NETWORK_ID], {
+    repoRoot: repo.root,
+    specRoot: path.join(repo.root, '.spec')
+  });
+}
+
+const CARRIER_ENTRY = { url: U, title: 'Shared' };
+const CARRIER_ENTRY_2 = { url: U2, title: 'Shared 2' };
+
+// Five never-deployed sites, every one with one article 'page-a' whose body
+// links nothing (bodies carry no outbound links, so the not-linked filter
+// never fires). writeDilutorsJson decides who carries which URL.
+function seedSites(repo: RepoFixture, siteIds: string[]): void {
+  writeConfig(repo, siteIds);
+  writeLedger(repo, siteIds, null);
+  for (const siteId of siteIds) {
+    writeSitemap(repo, siteId, [{ slug: 'page-a' }]);
+    writePageFile(repo, siteId, 'home', 'home', 'home body.\n');
+    writePageFile(repo, siteId, 'page-a', 'article', 'Intro paragraph, no outbound links.\n');
+  }
+  writeCitations(repo, [
+    { url: U, title: 'Shared' },
+    { url: U2, title: 'Shared 2' },
+    { url: NEW_A, title: 'A' },
+    { url: NEW_B, title: 'B' },
+    { url: NEW_C, title: 'C' },
+    { url: NEW_X, title: 'X' }
+  ]);
+}
+
+// spec: site_id -> slug -> eligible URLs; 'home' defaults to [NEW_A] when a
+// site map omits it. A flat string[] applies to 'page-a' on every site.
+function eligibilityFor(siteIds: string[], spec: Record<string, Record<string, string[]>> | string[]): EligibilitySpec {
+  const pages: Record<string, Record<string, string[]>> = {};
+  for (const siteId of siteIds) {
+    if (Array.isArray(spec)) {
+      pages[siteId] = { home: [NEW_A], 'page-a': spec };
+    } else {
+      pages[siteId] = { home: [NEW_A], ...(spec[siteId] ?? {}) };
+    }
+  }
+  return { pages };
+}
+
+describe('rebalance-dilutors opener', () => {
+  test('criterion 1: over-cap URL gets one pending idea per never-deployed non-keeper, keepers and deployed get none, one ledger write', async () => {
+    const repo = makeRepo();
+    const siteIds = ['site-1', 'site-2', 'site-3', 'site-4', 'site-5'];
+    seedSites(repo, siteIds);
+    // U on five sites: keepers site-1..site-3, non-keepers site-4, site-5.
+    for (const siteId of siteIds) {
+      writeDilutorsJson(repo, siteId, { 'page-a': [CARRIER_ENTRY] });
+    }
+    writeEligibility(repo, eligibilityFor(siteIds, {
+      'site-1': { 'page-a': [U, NEW_A] },
+      'site-2': { 'page-a': [U, NEW_A] },
+      'site-3': { 'page-a': [U, NEW_A] },
+      'site-4': { 'page-a': [U, NEW_A, NEW_B] },
+      'site-5': { 'page-a': [U, NEW_A, NEW_C] }
+    }));
+
+    const before = ledgerBytes(repo);
+    const result = await runRebalance(repo);
+    expect(result.code, result.stderr).toBe(0);
+
+    const ledger = readLedger(repo);
+    const cycles = ledger.update_cycles as { cycle_id: string; opened_at: string; sites: CycleSiteLike[] }[];
+    // One ledger write: exactly one cycle was appended to a null list.
+    expect(cycles.length).toBe(1);
+    const cycle = cycles[0];
+    expect(cycle.cycle_id.startsWith('rebalance-dilutors-')).toBe(true);
+    expect(cycle.sites.map((site) => site.site_id)).toEqual(siteIds);
+    for (const site of cycle.sites) {
+      expect(site.state).toBe('open');
+      expect(site.baseline).toBe('none');
+    }
+    const bySite = new Map(cycle.sites.map((site) => [site.site_id, site]));
+    for (const keeper of ['site-1', 'site-2', 'site-3']) {
+      expect(bySite.get(keeper)!.ideas).toEqual([]);
+    }
+    for (const nonKeeper of ['site-4', 'site-5']) {
+      const ideas = bySite.get(nonKeeper)!.ideas;
+      expect(ideas.length).toBe(1);
+      expect(ideas[0].idea.kind).toBe('dilutor_refresh');
+      expect(ideas[0].idea.replace_url).toBe(U);
+      expect(ideas[0].outcome.status).toBe('pending');
+      // Candidates: eligible on every citing page, not the replaced URL, not
+      // linked on the citing pages (empty bodies link nothing), takeable.
+      expect(ideas[0].idea.candidate_urls).not.toContain(U);
+      for (const url of ideas[0].idea.candidate_urls ?? []) {
+        expect(url).not.toBe(U);
+      }
+    }
+    expect(bySite.get('site-4')!.ideas[0].idea.candidate_urls).toEqual([NEW_A, NEW_B]);
+    expect(bySite.get('site-5')!.ideas[0].idea.candidate_urls).toEqual([NEW_A, NEW_C]);
+
+    const receipt = JSON.parse(result.stdout) as { network_id: string; cycle_id: string; mode: string; ideas: { site_id: string; idea_id: string }[]; not_covered: string[] };
+    expect(receipt.network_id).toBe(NETWORK_ID);
+    expect(receipt.mode).toBe('create');
+    expect(receipt.cycle_id).toBe(cycle.cycle_id);
+    expect(receipt.ideas.map((entry) => entry.site_id).sort()).toEqual(['site-4', 'site-5']);
+    expect(receipt.not_covered).toEqual([]);
+
+    // The ledger file grew by exactly the one cycle; a second write would
+    // have either appended a second cycle or mutated entries in place.
+    expect(ledgerBytes(repo)).not.toBe(before);
+  });
+
+  test('criterion 1 same-site arm: two over-cap URLs on the same site each get an idea, and the other URL stays a candidate by carrier reuse', async () => {
+    const repo = makeRepo();
+    const siteIds = ['site-1', 'site-2', 'site-3', 'site-4'];
+    seedSites(repo, siteIds);
+    // U and U2 both sit on all four sites: site-4 is the sole non-keeper and
+    // gets one idea per URL. The site's own second over-cap URL remains
+    // eligible as a candidate for the first idea because a carrier's reuse
+    // is always takeable (K1).
+    for (const siteId of siteIds) {
+      writeDilutorsJson(repo, siteId, { 'page-a': [CARRIER_ENTRY, CARRIER_ENTRY_2] });
+    }
+    writeEligibility(repo, eligibilityFor(siteIds, {
+      'site-1': { 'page-a': [U, U2, NEW_A] },
+      'site-2': { 'page-a': [U, U2, NEW_A] },
+      'site-3': { 'page-a': [U, U2, NEW_A] },
+      'site-4': { 'page-a': [U, U2, NEW_A, NEW_B] }
+    }));
+
+    const result = await runRebalance(repo);
+    expect(result.code, result.stderr).toBe(0);
+    const cycle = lastCycle(repo);
+    const site4 = cycle.sites.find((site) => site.site_id === 'site-4')!;
+    expect(site4.ideas.length).toBe(2);
+    expect(site4.ideas[0].idea.replace_url).toBe(U);
+    expect(site4.ideas[0].idea.candidate_urls).toEqual([U2, NEW_A, NEW_B]);
+    expect(site4.ideas[1].idea.replace_url).toBe(U2);
+    expect(site4.ideas[1].idea.candidate_urls).toEqual([U, NEW_A, NEW_B]);
+    expect(site4.ideas[0].idea.idea_id).not.toBe(site4.ideas[1].idea.idea_id);
+  });
+
+  test('criterion 1 deployed arm: a deployed carrier is a keeper-adjacent not_covered entry, never an idea', async () => {
+    const repo = makeRepo();
+    const siteIds = ['site-1', 'site-2', 'site-3', 'site-4', 'site-5'];
+    seedSites(repo, siteIds);
+    // site-1 is deployed (snapshot only, no 09-deploy entry) and carries U:
+    // it is keeper rank 1 among carriers, and lands in not_covered.
+    for (const siteId of siteIds) {
+      writeDilutorsJson(repo, siteId, { 'page-a': [CARRIER_ENTRY] });
+    }
+    writeEligibility(repo, eligibilityFor(siteIds, {
+      'site-1': { 'page-a': [U, NEW_A] },
+      'site-2': { 'page-a': [U, NEW_A] },
+      'site-3': { 'page-a': [U, NEW_A] },
+      'site-4': { 'page-a': [U, NEW_A, NEW_B] },
+      'site-5': { 'page-a': [U, NEW_A, NEW_C] }
+    }));
+    const treeRoot = path.join(repo.control, 'deployed', 'site-1', 'revisions', 'rev-1', 'tree');
+    fs.mkdirSync(path.join(treeRoot, '04-content'), { recursive: true });
+    fs.writeFileSync(path.join(treeRoot, '04-content', 'dilutors.json'), '{}\n');
+    writeJson(path.join(repo.control, 'deployed', 'site-1', 'revisions', 'rev-1', 'snapshot.json'), {
+      revision: 'rev-1',
+      dist_tree_hash: 'd'.repeat(64),
+      tree_hash: snapshotTreeHash(treeRoot),
+      version_id: null,
+      deployed_at: '2026-10-01T00:00:00Z'
+    });
+    writeJson(path.join(repo.control, 'deployed', 'site-1', 'current.json'), { revision: 'rev-1' });
+
+    const result = await runRebalance(repo);
+    expect(result.code, result.stderr).toBe(0);
+    const receipt = JSON.parse(result.stdout) as { not_covered: string[]; ideas: { site_id: string }[] };
+    expect(receipt.not_covered).toContain('site-1');
+    const cycle = lastCycle(repo);
+    // Deployed site-1 gets no open entry; keepers site-2, site-3 get entries
+    // with no ideas; non-keepers site-4, site-5 get the two ideas.
+    expect(cycle.sites.map((site) => site.site_id)).toEqual(['site-2', 'site-3', 'site-4', 'site-5']);
+    const bySite = new Map(cycle.sites.map((site) => [site.site_id, site]));
+    expect(bySite.get('site-2')!.ideas).toEqual([]);
+    expect(bySite.get('site-3')!.ideas).toEqual([]);
+    expect(bySite.get('site-4')!.ideas.length).toBe(1);
+    expect(bySite.get('site-5')!.ideas.length).toBe(1);
+  });
+
+  test('F1: deployed-only over-cap carriers remain in not_covered', async (): Promise<void> => {
+    const repo: RepoFixture = makeRepo();
+    const overCapSiteIds: string[] = ['site-1', 'site-2', 'site-3', 'site-4'];
+    const siteIds: string[] = [...overCapSiteIds, 'site-5'];
+    seedSites(repo, siteIds);
+    for (const siteId of overCapSiteIds) {
+      writeDilutorsJson(repo, siteId, { 'page-a': [CARRIER_ENTRY] });
+    }
+    writeDilutorsJson(repo, 'site-5', { 'page-a': [CARRIER_ENTRY_2] });
+    writeEligibility(repo, eligibilityFor(siteIds, [U, U2, NEW_A]));
+    writeJson(path.join(repo.control, 'ledger.json'), {
+      ...readLedger(repo),
+      phase_log: siteIds.map((siteId) => ({
+        site_id: siteId,
+        phase: '09-deploy',
+        status: 'completed',
+        started_at: '2026-10-01T00:00:00Z',
+        completed_at: '2026-10-01T00:00:00Z',
+        input_hash: sha256('in-' + siteId),
+        output_hash: sha256('out-' + siteId),
+        deliverables: [],
+        error: null
+      }))
+    });
+
+    const result: Awaited<ReturnType<typeof runRebalance>> = await runRebalance(repo);
+    expect(result.code, result.stderr).toBe(0);
+    const receipt: { not_covered: string[]; ideas: { site_id: string; idea_id: string }[] } = JSON.parse(result.stdout);
+    expect(receipt.not_covered).toEqual(overCapSiteIds);
+    expect(receipt.ideas).toEqual([]);
+  });
+
+  test('criterion 1 citing-page arm: a candidate linked on a citing page, or not eligible on every citing page, never lists', async () => {
+    const repo = makeRepo();
+    const siteIds = ['site-1', 'site-2', 'site-3', 'site-4'];
+    seedSites(repo, siteIds);
+    // U sits on all four sites; site-4 is the sole non-keeper and carries it
+    // on two citing pages. page-a's body already links NEW_C, and NEW_B is
+    // eligible only on page-a: each filter must drop its candidate.
+    writeSitemap(repo, 'site-4', [{ slug: 'page-a' }, { slug: 'page-b' }]);
+    writePageFile(repo, 'site-4', 'page-a', 'article',
+      'Intro paragraph.\nSee [Already There](' + NEW_C + ') for context.\n');
+    writePageFile(repo, 'site-4', 'page-b', 'article', 'Second citing page, no outbound links.\n');
+    for (const siteId of ['site-1', 'site-2', 'site-3']) {
+      writeDilutorsJson(repo, siteId, { 'page-a': [CARRIER_ENTRY] });
+    }
+    writeDilutorsJson(repo, 'site-4', { 'page-a': [CARRIER_ENTRY], 'page-b': [CARRIER_ENTRY] });
+    writeEligibility(repo, eligibilityFor(siteIds, {
+      'site-1': { 'page-a': [U, NEW_A] },
+      'site-2': { 'page-a': [U, NEW_A] },
+      'site-3': { 'page-a': [U, NEW_A] },
+      'site-4': { 'page-a': [U, NEW_A, NEW_B, NEW_C], 'page-b': [U, NEW_A, NEW_C] }
+    }));
+
+    const result = await runRebalance(repo);
+    expect(result.code, result.stderr).toBe(0);
+    const cycle = lastCycle(repo);
+    const site4 = cycle.sites.find((site) => site.site_id === 'site-4')!;
+    expect(site4.ideas.length).toBe(1);
+    expect(site4.ideas[0].idea.replace_url).toBe(U);
+    // NEW_C is eligible on both citing pages but linked on page-a; NEW_B is
+    // unlinked but not eligible on page-b. Only NEW_A clears both filters.
+    expect(site4.ideas[0].idea.candidate_urls).toEqual([NEW_A]);
+  });
+
+  test('criterion 2: a candidate URL reserved by the first site in config order is denied to the second', async () => {
+    const repo = makeRepo();
+    const siteIds = ['site-1', 'site-2', 'site-3', 'site-4', 'site-5'];
+    seedSites(repo, siteIds);
+    // U over cap; NEW_X is carried by saved carriers site-6? No: NEW_X must
+    // reach the cap only through site-4's same-run reservation. NEW_X sits on
+    // two saved carriers, so admitting it to site-4 makes it at-cap and
+    // site-5 cannot list it.
+    const site6 = 'site-6';
+    const site7 = 'site-7';
+    const all = [...siteIds, site6, site7];
+    seedSites(repo, all);
+    for (const siteId of siteIds) {
+      writeDilutorsJson(repo, siteId, { 'page-a': [CARRIER_ENTRY] });
+    }
+    writeDilutorsJson(repo, site6, { 'page-a': [{ url: NEW_X, title: 'X' }] });
+    writeDilutorsJson(repo, site7, { 'page-a': [{ url: NEW_X, title: 'X' }] });
+    writeEligibility(repo, eligibilityFor(all, {
+      'site-1': { 'page-a': [U, NEW_A] },
+      'site-2': { 'page-a': [U, NEW_A] },
+      'site-3': { 'page-a': [U, NEW_A] },
+      'site-4': { 'page-a': [U, NEW_X, NEW_B] },
+      'site-5': { 'page-a': [U, NEW_X, NEW_C] },
+      'site-6': { 'page-a': [NEW_X, NEW_A] },
+      'site-7': { 'page-a': [NEW_X, NEW_A] }
+    }));
+
+    const result = await runRebalance(repo);
+    expect(result.code, result.stderr).toBe(0);
+    const cycle = lastCycle(repo);
+    const bySite = new Map(cycle.sites.map((site) => [site.site_id, site]));
+    // site-4 (earlier in config order) lists NEW_X; site-5 must not.
+    expect(bySite.get('site-4')!.ideas[0].idea.candidate_urls).toEqual([NEW_X, NEW_B]);
+    expect(bySite.get('site-5')!.ideas[0].idea.candidate_urls).toEqual([NEW_C]);
+  });
+
+  test('criterion 3: stale fit halts PLAN_FIT_STALE and leaves the ledger byte-identical', async () => {
+    const repo = makeRepo();
+    const siteIds = ['site-1', 'site-2', 'site-3', 'site-4'];
+    seedSites(repo, siteIds);
+    for (const siteId of siteIds) {
+      writeDilutorsJson(repo, siteId, { 'page-a': [CARRIER_ENTRY] });
+    }
+    writeEligibility(repo, eligibilityFor(siteIds, [U, NEW_A]));
+    // Corrupt the binding after the well-formed write: a schema-valid hash
+    // that does not match the config bytes, so assertFitCurrent fires.
+    const file = path.join(repo.artifact, '00-network', 'dilutor-eligibility.json');
+    const doc = JSON.parse(fs.readFileSync(file, 'utf8')) as { binding: { config_sha256: string } };
+    doc.binding.config_sha256 = sha256('stale-config');
+    fs.writeFileSync(file, JSON.stringify(doc, null, 2) + '\n');
+    const before = ledgerBytes(repo);
+
+    const result = await runRebalance(repo);
+    expect(result.code).not.toBe(0);
+    expect(result.stderr).toContain('PLAN_FIT_STALE');
+    expect(ledgerBytes(repo)).toBe(before);
+  });
+
+  test('criterion 3: an empty candidate set halts REBALANCE_NO_CANDIDATES naming site and URL, ledger byte-identical', async () => {
+    const repo = makeRepo();
+    const siteIds = ['site-1', 'site-2', 'site-3', 'site-4'];
+    seedSites(repo, siteIds);
+    for (const siteId of siteIds) {
+      writeDilutorsJson(repo, siteId, { 'page-a': [CARRIER_ENTRY] });
+    }
+    // site-4's citing page is eligible only for the replaced URL itself.
+    writeEligibility(repo, eligibilityFor(siteIds, {
+      'site-1': { 'page-a': [U, NEW_A] },
+      'site-2': { 'page-a': [U, NEW_A] },
+      'site-3': { 'page-a': [U, NEW_A] },
+      'site-4': { 'page-a': [U] }
+    }));
+    const before = ledgerBytes(repo);
+
+    const result = await runRebalance(repo);
+    expect(result.code).not.toBe(0);
+    expect(result.stderr).toContain('REBALANCE_NO_CANDIDATES');
+    expect(result.stderr).toContain('site-4');
+    expect(result.stderr).toContain(U);
+    expect(ledgerBytes(repo)).toBe(before);
+  });
+
+  test('criterion 3: an identical rejected list halts REBALANCE_SAME_CANDIDATES, ledger byte-identical', async () => {
+    const repo = makeRepo();
+    const siteIds = ['site-1', 'site-2', 'site-3', 'site-4'];
+    seedSites(repo, siteIds);
+    for (const siteId of siteIds) {
+      writeDilutorsJson(repo, siteId, { 'page-a': [CARRIER_ENTRY] });
+    }
+    writeEligibility(repo, eligibilityFor(siteIds, {
+      'site-1': { 'page-a': [U, NEW_A] },
+      'site-2': { 'page-a': [U, NEW_A] },
+      'site-3': { 'page-a': [U, NEW_A] },
+      'site-4': { 'page-a': [U, NEW_A, NEW_B] }
+    }));
+    // A closed earlier cycle records the same rejected list for site-4 + U.
+    const rejectedEntry = {
+      site_id: 'site-4',
+      state: 'discarded',
+      suggestions_sha256: sha256('suggestions'),
+      baseline: 'none',
+      ideas: [{
+        idea: { kind: 'dilutor_refresh', idea_id: 'site-dilutor-old', replace_url: U, candidate_urls: [NEW_A, NEW_B] },
+        outcome: { status: 'rejected', reason: 'NO_REPLACEMENT_CHOSEN', detail: 'rejected' },
+        planned_slug: null
+      }]
+    };
+    writeLedger(repo, siteIds, [{ cycle_id: 'cycle-closed', opened_at: '2026-10-01T00:00:00Z', gate_intent: null, sites: [rejectedEntry] }]);
+    const before = ledgerBytes(repo);
+
+    const result = await runRebalance(repo);
+    expect(result.code).not.toBe(0);
+    expect(result.stderr).toContain('REBALANCE_SAME_CANDIDATES');
+    expect(result.stderr).toContain('site-4');
+    expect(ledgerBytes(repo)).toBe(before);
+  });
+
+  test('criterion 4: a second run while the ideas are pending opens no new idea and writes nothing new', async () => {
+    const repo = makeRepo();
+    const siteIds = ['site-1', 'site-2', 'site-3', 'site-4'];
+    seedSites(repo, siteIds);
+    for (const siteId of siteIds) {
+      writeDilutorsJson(repo, siteId, { 'page-a': [CARRIER_ENTRY] });
+    }
+    writeEligibility(repo, eligibilityFor(siteIds, {
+      'site-1': { 'page-a': [U, NEW_A] },
+      'site-2': { 'page-a': [U, NEW_A] },
+      'site-3': { 'page-a': [U, NEW_A] },
+      'site-4': { 'page-a': [U, NEW_A, NEW_B] }
+    }));
+
+    const first = await runRebalance(repo);
+    expect(first.code, first.stderr).toBe(0);
+    const afterFirst = ledgerBytes(repo);
+
+    const second = await runRebalance(repo);
+    expect(second.code, second.stderr).toBe(0);
+    const receipt = JSON.parse(second.stdout) as { mode: string; ideas: unknown[] };
+    expect(receipt.mode).toBe('append');
+    expect(receipt.ideas).toEqual([]);
+    const cycle = lastCycle(repo);
+    expect(cycle.sites.find((site) => site.site_id === 'site-4')!.ideas.length).toBe(1);
+    // No new idea and no new cycle entry: the sites list is unchanged.
+    expect(ledgerBytes(repo)).toBe(afterFirst);
+  });
+});
