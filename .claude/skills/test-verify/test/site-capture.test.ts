@@ -2,6 +2,8 @@ import { expect, test } from "bun:test";
 import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { createRequire } from "node:module";
 import { spawnSync } from "node:child_process";
 import {
   assertSiteDistRoot,
@@ -236,6 +238,79 @@ test("readBuildOriginRoutes normalizes slashes and rejects non-string routes", (
     writeFileSync(
       join(root, ".build-origin.json"),
       JSON.stringify({ build_id: "x", routes: ["/", 42] }),
+    );
+    expect(() => readBuildOriginRoutes(root)).toThrowError(/BUILD_ORIGIN_ROUTES_MISSING/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('readBuildOriginRoutes maps "" to "/" and dedupes', () => {
+  const root = mkdtempSync(join(tmpdir(), "site-capture-root-"));
+  try {
+    writeFileSync(
+      join(root, ".build-origin.json"),
+      JSON.stringify({ build_id: "x", routes: ["", "/", "about/", "/about"] }),
+    );
+    expect(readBuildOriginRoutes(root)).toEqual(["/", "/about"]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('readBuildOriginRoutes accepts the kit-emitted record whose root pathname is ""', () => {
+  const require = createRequire(import.meta.url);
+  const integration = require("../../dev-build-astro/kit/pattern-build-origin.cjs") as {
+    hooks: Record<string, (args: Record<string, unknown>) => void>;
+  };
+  const root = mkdtempSync(join(tmpdir(), "site-capture-kit-"));
+  try {
+    const projectRoot = join(root, "project");
+    const distDir = join(root, "dist");
+    mkdirSync(projectRoot, { recursive: true });
+    mkdirSync(distDir, { recursive: true });
+    writeFileSync(join(distDir, "index.html"), "<html></html>");
+    integration.hooks["astro:config:done"]({
+      config: {
+        site: "https://example.com",
+        base: "/",
+        build: { format: "directory" },
+        trailingSlash: "never",
+        root: pathToFileURL(projectRoot + "/"),
+      },
+    });
+    integration.hooks["astro:build:done"]({
+      dir: pathToFileURL(distDir + "/"),
+      pages: [{ pathname: "" }, { pathname: "/about" }],
+    });
+    const record = JSON.parse(
+      readFileSync(join(distDir, ".build-origin.json"), "utf8"),
+    ) as { routes: string[] };
+    expect(record.routes).toEqual(["", "/about"]);
+    expect(readBuildOriginRoutes(distDir)).toEqual(["/", "/about"]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("readBuildOriginRoutes still refuses non-string entries and missing or non-array routes", () => {
+  const root = mkdtempSync(join(tmpdir(), "site-capture-refuse-"));
+  try {
+    writeFileSync(
+      join(root, ".build-origin.json"),
+      JSON.stringify({ build_id: "x", routes: ["/", 42] }),
+    );
+    expect(() => readBuildOriginRoutes(root)).toThrowError(/BUILD_ORIGIN_ROUTES_MISSING/);
+
+    writeFileSync(
+      join(root, ".build-origin.json"),
+      JSON.stringify({ build_id: "x" }),
+    );
+    expect(() => readBuildOriginRoutes(root)).toThrowError(/BUILD_ORIGIN_ROUTES_MISSING/);
+
+    writeFileSync(
+      join(root, ".build-origin.json"),
+      JSON.stringify({ build_id: "x", routes: "nope" }),
     );
     expect(() => readBuildOriginRoutes(root)).toThrowError(/BUILD_ORIGIN_ROUTES_MISSING/);
   } finally {
