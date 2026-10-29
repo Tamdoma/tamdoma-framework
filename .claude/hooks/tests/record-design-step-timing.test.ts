@@ -14,6 +14,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-project-root';
 import { resetWorkspaceCache, specPath } from '../infrastructure/paths';
+import { resetRepoRootCache } from '../../skills/_shared/libraries/repo-paths';
 import { parseBlueprintPhases } from '../infrastructure/phase-actor';
 import { evaluateAttempt } from '../../skills/_shared/scripts/unit-outcomes';
 import {
@@ -21,7 +22,12 @@ import {
   bootstrapWorkspaceState,
   readWorkspacePhase,
   advanceChecked,
+  runDesignPhase,
   repoRel,
+  type BatchChunkSeams,
+  type PhaseEvent,
+  type ReplayConsumer,
+  type SessionRecord,
 } from '../../workflow/scripts/run-satellite-live-replay';
 
 const SOURCE_ROOT = process.cwd();
@@ -261,6 +267,206 @@ test('the homepage caller pre-advance step logs live and attempt elapsed before 
     expect(siteC!.elapsed_ms, 'no live or attempt record survives the leave').toBeNull();
   } finally {
     consumer.cleanup();
+    // repoRoot() caches the consumer root; drop it or the next consumer
+    // resolves blueprints against a deleted checkout.
+    resetRepoRootCache();
+    resetWorkspaceCache();
+  }
+}, 120000);
+
+// --- Full caller wiring: runDesignPhase writes step rows pre-advance -------
+
+const CONFIG_FIXTURE = path.join(
+  SOURCE_ROOT,
+  '.claude/hooks/tests/fixtures/client-voice-spine/satellite-write/seed/control/satellite-network-config.json',
+);
+const SITEMAP_FIXTURE = path.join(
+  SOURCE_ROOT,
+  '.claude/hooks/tests/fixtures/client-voice-spine/satellite-write/seed/artifact/site-1/03-ia/sitemap.json',
+);
+
+// A built site named for redesign: package manifest, schema-current build
+// record, sitemap, display copy, a request naming the site and valid
+// directions — the shape design-prep emits a site design handoff for.
+function seedDesignFixture(consumerRoot: string, paths: ReturnType<typeof consumerPaths>, site: string): void {
+  const config = JSON.parse(fs.readFileSync(CONFIG_FIXTURE, 'utf8')) as Record<string, unknown>;
+  config.network_id = 'net-2026-10';
+  const sites = config.sites as Record<string, unknown>[];
+  sites.length = 1;
+  sites[0] = { ...sites[0], site_id: site };
+  fs.mkdirSync(path.dirname(paths.configPath), { recursive: true });
+  fs.writeFileSync(paths.configPath, JSON.stringify(config, null, 2));
+  const ledger = path.join(path.dirname(paths.configPath), 'ledger.json');
+  fs.writeFileSync(ledger, '{}\n');
+
+  const siteRoot = path.join(paths.artifactRoot, site);
+  const emptyHash = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
+  writeJson(path.join(siteRoot, '07-build', 'build-record.json'), {
+    _schema_version: '1.0.0',
+    site_id: site,
+    renderer_version: '1.12.0',
+    site_url: 'https://' + site + '.test',
+    dist_tree_hash: emptyHash,
+    input_hashes: {
+      persona: emptyHash,
+      sitemap: emptyHash,
+      page_schema: emptyHash,
+      link_plan: emptyHash,
+      dilutors: emptyHash,
+      content: emptyHash,
+      weave_manifest: emptyHash,
+      tokens: emptyHash,
+      images: emptyHash,
+      variant_assignment: emptyHash,
+    },
+    built_at: '2026-10-01T00:00:00.000Z',
+  });
+  fs.mkdirSync(path.join(siteRoot, '03-ia'), { recursive: true });
+  fs.copyFileSync(SITEMAP_FIXTURE, path.join(siteRoot, '03-ia', 'sitemap.json'));
+  writeJson(path.join(siteRoot, '04-content', 'home-display.json'), {});
+  writeJson(path.join(siteRoot, '05-design-system', 'site-design', 'manifest.json'), {
+    manifest_version: 2,
+    cycle: 1,
+    revision: 1,
+    repairs_used: 0,
+  });
+  const net00 = path.join(paths.artifactRoot, '00-network');
+  writeJson(path.join(net00, 'homepage-design-request.json'), { operator_named_sites: [site] });
+  writeJson(path.join(net00, 'homepage-directions.json'), [
+    {
+      site_id: site,
+      direction: 'direct',
+      kinds: {
+        home: 'Lead with the site promise.',
+        about: 'Tell the practice story.',
+        article: 'Answer the injury question.',
+        contact: 'Make booking obvious.',
+      },
+    },
+  ]);
+}
+
+test('runDesignPhase writes design-step rows through its batch callback while the phase is still open', async () => {
+  const consumer = createTempProjectRoot('design-lane-');
+  const consumerRoot = consumer.root;
+  try {
+    fs.symlinkSync(path.join(SOURCE_ROOT, '.claude'), path.join(consumerRoot, '.claude'));
+    resetWorkspaceCache();
+
+    const paths = consumerPaths(consumerRoot, 'net-2026-10');
+    bootstrapWorkspaceState(paths);
+    const phases = parseBlueprintPhases('satellite-network-v2');
+    const phaseIndex = phases.findIndex((phase) => phase.name === 'network-homepage-design');
+    expect(phaseIndex, 'network-homepage-design declared').toBeGreaterThan(-1);
+    const enteredAt = Date.now() - 60_000;
+    fs.writeFileSync(paths.wsStatePath, [
+      '---',
+      'mode: blueprint',
+      'blueprint: satellite-network-v2',
+      'phase: network-homepage-design',
+      'current_phase_index: ' + phaseIndex,
+      'phase_entered_at: ' + enteredAt,
+      'blueprint_bindings: {}',
+      'selected_extension_ids: []',
+      '---',
+      '# state',
+      ''
+    ].join('\n'));
+    writeJson(paths.hookStateFile, {});
+
+    seedDesignFixture(consumerRoot, paths, 'site-1');
+
+    // Stubbed launches, real wiring: each job completes like a finished
+    // dispatch — a live skill_dispatches record (completed, passed) plus the
+    // manifest unit outcomes the checked close needs.
+    let n = 0;
+    const seams: BatchChunkSeams = {
+      launch: (job) => {
+        n += 1;
+        const sessionId = 'sess-fake-' + n;
+        const handoffAbs = path.join(consumerRoot, job.handoff_rel);
+        const handoff = JSON.parse(fs.readFileSync(handoffAbs, 'utf8'));
+        const logAbs = path.join(consumerRoot, handoff.outputs.log_path);
+        fs.mkdirSync(path.dirname(logAbs), { recursive: true });
+        fs.writeFileSync(logAbs, [
+          '---',
+          'skill: design-satellite-homepage',
+          'result: DONE',
+          'coverage: complete',
+          'units:',
+          '  - unit_id: site-1',
+          '    result: done',
+          '    outputs: []',
+          '    findings: []',
+          '---',
+          '# log'
+        ].join('\n'));
+        const openedAt = Date.now();
+        const state = JSON.parse(fs.readFileSync(paths.hookStateFile, 'utf8'));
+        state.skill_dispatches = state.skill_dispatches ?? {};
+        state.skill_dispatches[job.handoff_rel] = {
+          session_id: sessionId,
+          skill: 'design-satellite-homepage',
+          handoff_path: '/' + job.handoff_rel,
+          log_path: '/' + path.relative(consumerRoot, logAbs),
+          window_key: job.handoff_rel,
+          opened_at: openedAt,
+          completed_at: openedAt + 1000,
+          completion_outcome: 'passed'
+        };
+        fs.writeFileSync(paths.hookStateFile, JSON.stringify(state));
+        evaluateAttempt(handoffAbs, logAbs);
+        writeEvidence(handoffAbs);
+        const dispatch = {
+          session_id: sessionId,
+          skill: 'design-satellite-homepage',
+          handoff_path: job.handoff_rel,
+          tool_use_id: 'tu-' + n,
+          agent_id: 'agent-' + n,
+          child_transcript_path: '/tmp/t-' + n + '.jsonl',
+          dispatched_at: new Date(openedAt).toISOString(),
+          stopped_at: new Date(openedAt + 1000).toISOString()
+        };
+        const record: SessionRecord = {
+          argv: ['claude', '-p'],
+          cwd: consumerRoot,
+          session_id: sessionId,
+          dispatches: [dispatch]
+        };
+        return Promise.resolve({ done: Promise.resolve(record) });
+      },
+      watchDispatch: () => Promise.resolve(null),
+      release: () => {}
+    };
+
+    const replay: ReplayConsumer = {
+      root: consumerRoot,
+      revision: 'test',
+      env: {},
+      trap_log_path: path.join(consumerRoot, 'trap.log'),
+      trap_preload_flag: '',
+      tracked_bytes: []
+    };
+    const events: PhaseEvent[] = [];
+    const sessions: SessionRecord[] = [];
+
+    await runDesignPhase(replay, paths, 'net-2026-10', events, sessions, seams);
+
+    expect(readWorkspacePhase(paths).phase, 'the lane advanced to network-build').toBe('network-build');
+    const designLog = path.join(paths.artifactRoot, '00-network', 'homepage-design-log.jsonl');
+    const rows = fs.readFileSync(designLog, 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line));
+    const siteRow = rows.find((row) => row.site === 'site-1' && row.step === 'design');
+    expect(siteRow, 'the caller wrote a design-step row for the site handoff').toBeDefined();
+    expect(siteRow!.elapsed_ms, 'elapsed read while the record was still live').toBeGreaterThan(0);
+    const toolIds = events.map((event) => event.tool_use_id);
+    const stepIdx = toolIds.indexOf('script:record-design-step:site-1');
+    const doneIdx = events.findIndex((event) => event.phase === 'network-homepage-design' && event.event === 'completed');
+    expect(stepIdx, 'a record-design-step event was emitted').toBeGreaterThan(-1);
+    expect(stepIdx, 'the step rows were written before the phase completed').toBeLessThan(doneIdx);
+    expect(sessions.length, 'one stubbed session record').toBe(1);
+  } finally {
+    consumer.cleanup();
+    resetRepoRootCache();
     resetWorkspaceCache();
   }
 }, 120000);
