@@ -98,10 +98,18 @@ function spyReadSurface(targetPath: string): ReadSurface {
   return surface;
 }
 
-function assertTailOnly(surface: ReadSurface, fileSize: number): void {
+function assertTailOnly(surface: ReadSurface, fileSize: number, opts: { allowWhole?: boolean } = {}): void {
   expect(surface.readFileCalls, 'readFileSync must not touch the transcript').toBe(0);
   expect(surface.totalBytes, 'must read at least some bytes').toBeGreaterThan(0);
-  expect(surface.totalBytes, 'bytes read must fit inside the file (never beyond the needed boundary)').toBeLessThanOrEqual(fileSize);
+  if (opts.allowWhole) {
+    // A transcript whose last line spans the needed boundary legitimately
+    // consumes the whole file; reads may still never exceed it.
+    expect(surface.totalBytes, 'bytes read must fit inside the file (never beyond the needed boundary)').toBeLessThanOrEqual(fileSize);
+  } else {
+    // A transcript whose needed boundary is a short tail must not be read
+    // whole: a single readSync at position 0 for the full file fails here.
+    expect(surface.totalBytes, 'bytes read must be a tail window smaller than the file').toBeLessThan(fileSize);
+  }
   expect(
     surface.minPosition,
     `earliest read position ${surface.minPosition} must sit inside the tail window [${fileSize - surface.totalBytes}, ${fileSize})`
@@ -267,7 +275,7 @@ describe('sessionTranscriptEnded via openDeclaredOutputWindow reclaim', () => {
     expect(thrown, 'a last line longer than the first window must still be read whole').toBeNull();
     expect(dispatches(readState())[NEW_KEY].session_id).toBe('sess-new');
     const size = fs.statSync(transcript).size;
-    assertTailOnly(surface, size);
+    assertTailOnly(surface, size, { allowWhole: true });
     expect(surface.totalBytes, 'window must grow to cover the >100KB last line').toBeGreaterThanOrEqual(WINDOW_GROWTH_LINE.length);
   });
 
@@ -345,7 +353,7 @@ describe('latestVersionStamp tail reads', () => {
       surface.restore();
     }
     expect(stamp).toBe('2.9.9');
-    assertTailOnly(surface, fs.statSync(p).size);
+    assertTailOnly(surface, fs.statSync(p).size, { allowWhole: true });
   });
 
   test('named exception: a non-object JSON line after the last stamp now returns the stamp', () => {
