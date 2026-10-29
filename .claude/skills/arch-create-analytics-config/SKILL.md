@@ -405,6 +405,8 @@ DONE
 Log: [log_path]
 ```
 
+Last step, run gates: `bun .claude/hooks/scripts/run-verification-gates.ts --handoff $ARGUMENTS`; repeat until it reports the complete set.
+
 ## Validation Checklist
 
 See `kit/contracts.md` for full checklist. Key items:

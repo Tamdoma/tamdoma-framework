@@ -155,3 +155,5 @@ bun run skills:scan --json
 bun run hooks:typecheck
 bun run framework:verify
 ```
+
+Last step, run gates: `bun .claude/hooks/scripts/run-verification-gates.ts --handoff $ARGUMENTS`; repeat until it reports the complete set.
