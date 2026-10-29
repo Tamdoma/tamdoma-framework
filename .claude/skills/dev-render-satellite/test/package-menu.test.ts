@@ -19,10 +19,13 @@ const TEST_TIMEOUT_MS = 120000;
 // Minimal model-authored chrome fragment + the renderer's {{{nav}}} expansion,
 // emitted the way site-package-render splices them: model markup decides the
 // layout, the menu script travels inside the expansion.
-const navHtml = (await import('../scripts/site-package-render')).packageMenuHtml([
-	{ urlPath: '/', title: 'Home', depth: 0 },
-	{ urlPath: '/services', title: 'Services', depth: 0 },
-]);
+const navHtml = (await import('../scripts/site-package-render')).packageMenuHtml(
+	[
+		{ urlPath: '/', title: 'Home', depth: 0 },
+		{ urlPath: '/services', title: 'Services', depth: 0 },
+	],
+	'Menu',
+);
 
 const pageHtml = `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head>
 <body><header class="custom-chrome"><div class="custom-brand"><img class="site-logo" src="/logo.svg" width="200" height="40" alt=""></div>

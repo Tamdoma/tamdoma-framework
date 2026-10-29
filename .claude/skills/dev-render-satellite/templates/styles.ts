@@ -124,9 +124,9 @@ function packageStylesheetLines(
   lines.push('.site-logo { max-width: 100%; height: auto; }');
   lines.push('.site-menu > summary { list-style: none; cursor: pointer; }');
   lines.push('.site-menu > summary::-webkit-details-marker { display: none; }');
-  lines.push('.site-menu > summary .menu-icon { display: inline-block; width: 1.25rem; text-align: center; }');
-  lines.push('.site-menu > summary .menu-icon::before { content: "\\2630"; }');
-  lines.push('.site-menu[open] > summary .menu-icon::before { content: "\\00D7"; }');
+  // Renderer-injected photo wrapper (render-page bodyWithPhotos): default
+  // geometry at zero specificity so any package rule replaces it.
+  lines.push(':where(section[data-section][style]) { background-size: cover; background-position: center; padding: clamp(1.5rem, 4vw, 3rem); }');
   lines.push('.skip-link { position: absolute; left: -9999px; }');
   lines.push('.skip-link:focus { position: static; padding: 0.25rem 0.5rem; outline: 2px solid var(--focus-' + primary + '-ring); }');
   lines.push('');

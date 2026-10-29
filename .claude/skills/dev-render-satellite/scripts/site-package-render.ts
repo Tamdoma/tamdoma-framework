@@ -150,7 +150,7 @@ export function expandPackageBindings(template: string, ctx: PackageBindingConte
  * refocuses the summary, focus leaving closes without moving focus. Layout
  * is model-owned; the renderer keeps only this markup and behaviour.
  */
-export function packageMenuHtml(nav: NavEntry[]): string {
+export function packageMenuHtml(nav: NavEntry[], menuLabel: string): string {
 	const items = nav
 		.map(
 			(entry) =>
@@ -162,7 +162,9 @@ export function packageMenuHtml(nav: NavEntry[]): string {
 		)
 		.join("");
 	return (
-		'<details class="site-menu"><summary><span class="menu-icon"></span><span class="menu-label">Menu</span></summary>' +
+		'<details class="site-menu"><summary><span class="menu-icon"></span><span class="menu-label">' +
+		esc(menuLabel) +
+		"</span></summary>" +
 		"<ul>" +
 		items +
 		"</ul></details><script>(function () {" +
@@ -571,7 +573,7 @@ export async function renderSitePackage(input: {
 		sources.map((source) => [source.urlPath, packageItemsHtml(loaded, source.urlPath)]),
 	);
 	const clientLinkHtml = packageClientLinkHtml(loaded);
-	const menuHtml = packageMenuHtml(packageNav(loaded));
+	const menuHtml = packageMenuHtml(packageNav(loaded), loaded.chrome?.menu_label ?? "Menu");
 	const chromeSource = readFileSync(path.join(packageDir, pkg.chrome), "utf8");
 
 	const photos = input.prepare ? [] : loadPhotos(loaded, siteId);
@@ -803,7 +805,7 @@ export function checkPackagePagesRender(input: {
 			loaded.sitemapPages.map((page) => [page.url_path, page.display_title]),
 		),
 		chrome,
-		menuHtml: packageMenuHtml(packageNav(loaded)),
+		menuHtml: packageMenuHtml(packageNav(loaded), loaded.chrome?.menu_label ?? "Menu"),
 		itemsHtmlByPath: new Map(
 			loaded.sitemapPages.map((page) => [page.url_path, packageItemsHtml(loaded, page.url_path)]),
 		),

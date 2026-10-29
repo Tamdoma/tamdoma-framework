@@ -261,6 +261,9 @@ function runBundle(version: string, siteRoot: string): BundleResult {
 	);
 	const proc = spawnSync("bun", [join(RENDERERS, version, "render.js"), requestPath], {
 		encoding: "utf8",
+		// #494: sibling test files chdir into run roots they delete; never
+		// inherit the shared process cwd.
+		cwd: SKILL_DIR,
 	});
 	rmSync(requestPath, { force: true });
 	let code: string | null = null;
@@ -435,6 +438,8 @@ describe("criterion 4: freeze artifacts and earlier-version byte identity", () =
 			if (version === NEW_VERSION) continue;
 			const hashed = spawnSync("git", ["hash-object", "--", join(SKILL_DIR, rel)], {
 				encoding: "utf8",
+				// #494: hash-object fails outright under a deleted process cwd.
+				cwd: SKILL_DIR,
 			});
 			if (hashed.status !== 0 || hashed.stdout.trim() !== match[1]) changed.push(rel);
 		}

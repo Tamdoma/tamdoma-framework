@@ -26,6 +26,11 @@ import {
 } from '../../../workspaces/seo/satellite-network/test/run-fixture-network';
 import { SITE_PACKAGE_DIR } from '../../_shared/libraries/site-design';
 import { RENDERER_VERSION, resolveRendererVersion } from '../scripts/render-sites';
+import {
+	BUILD_RECORD_SCHEMA_VERSION,
+	currentBuildInputHashes,
+	writeBuildRecord,
+} from '../../_shared/libraries/build-record';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 const SKILL_DIR = resolve(HERE, '..');
@@ -106,6 +111,9 @@ describe('frozen RENDERER_VERSION bundle', () => {
 			);
 			const proc = spawnSync('bun', [join(VERSION_DIR, 'render.js'), requestPath], {
 				encoding: 'utf8',
+				// #494: sibling test files chdir into run roots they delete; never
+				// inherit the shared process cwd.
+				cwd: SKILL_DIR,
 			});
 			expect(proc.status).toBe(0);
 			const out = JSON.parse(proc.stdout.trim().split('\n').pop() ?? '') as {
@@ -115,6 +123,50 @@ describe('frozen RENDERER_VERSION bundle', () => {
 			const index = readFileSync(join(siteRoot, '07-build', 'dist', 'index.html'), 'utf8');
 			expect(index).toContain('<header');
 			expect(index).not.toContain('{{');
+		} finally {
+			rmSync(runRoot, { recursive: true, force: true });
+		}
+	});
+
+	test('a build-record pin keeps its renderer unless the site is named in an upgrade', async () => {
+		const runRoot = mkdtempSync(join(tmpdir(), 'package-freeze-pin-'));
+		try {
+			const ctx = makeRunRoot(runRoot);
+			linkOrSandboxClaude(ctx, REPO, null);
+			seedChain(ctx);
+			const siteRoot = join(chainRoot(ctx), 'site-1');
+			activateRunRoot(ctx);
+			mkdirSync(join(siteRoot, '07-build'), { recursive: true });
+			await writeBuildRecord(siteRoot, {
+				_schema_version: BUILD_RECORD_SCHEMA_VERSION,
+				site_id: 'site-1',
+				renderer_version: '1.12.1',
+				site_url: 'https://site-1.fixture.test',
+				dist_tree_hash:
+					'0000000000000000000000000000000000000000000000000000000000000000',
+				input_hashes: await currentBuildInputHashes(siteRoot),
+				built_at: '2026-05-10T12:00:00.000Z',
+			});
+			// Criterion 3: the record pin wins over RENDERER_VERSION...
+			await expect(
+				resolveRendererVersion({ siteRoot, siteId: 'site-1' }),
+			).resolves.toBe('1.12.1');
+			// ...for every site an upgrade does not name...
+			await expect(
+				resolveRendererVersion({
+					siteRoot,
+					siteId: 'site-1',
+					upgrade: { to_version: RENDERER_VERSION, site_ids: ['site-2'] },
+				}),
+			).resolves.toBe('1.12.1');
+			// ...and only an explicit upgrade naming the site moves it.
+			await expect(
+				resolveRendererVersion({
+					siteRoot,
+					siteId: 'site-1',
+					upgrade: { to_version: RENDERER_VERSION, site_ids: ['site-1'] },
+				}),
+			).resolves.toBe(RENDERER_VERSION);
 		} finally {
 			rmSync(runRoot, { recursive: true, force: true });
 		}
