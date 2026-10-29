@@ -586,17 +586,20 @@ export async function renderSites(
 		}
 		throw error;
 	}
-	// Homepage-design pre-pass (design-render-path D10/D13): a designed site
-	// on a pre-1.11.0 renderer halts DESIGN_VERSION_UNSUPPORTED, and binding
+	// Homepage-design pre-pass (design-render-path D10/D13), pooled-only:
+	// package-era sites (resolved renderer at or above PACKAGE_MIN_RENDERER)
+	// skip the legacy folder entirely. A designed pooled site on a
+	// pre-1.11.0 renderer halts DESIGN_VERSION_UNSUPPORTED, and binding
 	// validation runs here so a design halt precedes the ledger write, the
 	// assignment pre-pass and every site output — the same before-any-write
 	// ordering assertBodyBindings owns. dev_source validates inside the
 	// pipeline instead.
 	if (!devSource) {
 		for (const siteId of targets) {
+			const rendererVersion = versionBySiteId.get(siteId) as string;
+			if (!versionLt(rendererVersion, PACKAGE_MIN_RENDERER)) continue;
 			const siteRoot = siteArtifactRoot(networkId, siteId);
 			if (!hasHomepageDesign(siteRoot)) continue;
-			const rendererVersion = versionBySiteId.get(siteId) as string;
 			if (designVersionLt(rendererVersion, DESIGN_MIN_RENDERER)) {
 				throw new RenderNetworkHalt(
 					"DESIGN_VERSION_UNSUPPORTED",

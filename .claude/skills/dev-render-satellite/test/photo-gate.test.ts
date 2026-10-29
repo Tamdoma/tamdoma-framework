@@ -1350,3 +1350,492 @@ describe("photo gate favicon pins", () => {
 		expect(halt()).toBe("FAVICON_REASSIGN_NOT_TARGET");
 	});
 });
+
+// ---------- package-era gates ----------
+
+// package-era-gates: sites resolving at or above PACKAGE_MIN_RENDERER split
+// into package sites (package lane unchanged) and package-less sites
+// (folders, request and photos.json only — no prepare, no favicon work).
+// The favicon plan excludes package-era sites from the catalog entirely,
+// and renderSites validates legacy homepage-design folders only for
+// sub-floor sites.
+
+describe("package-era gates", () => {
+	/** Drop the pooled pin so the site resolves RENDERER_VERSION (package line). */
+	const unpinSite = (id: string): void => {
+		rmSync(join(siteRoot(id), "07-build", "build-record.json"), { force: true });
+	};
+
+	/**
+	 * Set current_state 'archived' on every ledger row not in keep. Configured
+	 * sites with no ledger row are live by contract (audit-core heldSiteIds),
+	 * so a row-less site gets an archived row cloned from an existing row's
+	 * schema shape.
+	 */
+	const archivePeers = (keep: string[]): void => {
+		const ledger = readJson<{ sites: Array<Record<string, unknown>> }>(ledgerPath());
+		const config = readJson<{ sites: Array<{ site_id: string; site_type: string }> }>(
+			join(ctx.controlRoot, "satellite-network-config.json"),
+		);
+		const template = ledger.sites[0];
+		for (const row of ledger.sites) {
+			if (!keep.includes(String(row.site_id))) row.current_state = "archived";
+		}
+		for (const site of config.sites) {
+			if (keep.includes(site.site_id)) continue;
+			if (ledger.sites.some((row) => row.site_id === site.site_id)) continue;
+			if (template === undefined) throw new Error("no ledger row template");
+			const row = JSON.parse(JSON.stringify(template)) as Record<string, unknown>;
+			row.site_id = site.site_id;
+			row.site_type = site.site_type;
+			row.artifact_root = `${String(template.artifact_root).replace(/site-[0-9]+$/, "")}${site.site_id}`;
+			row.current_state = "archived";
+			delete row.halt_reason;
+			ledger.sites.push(row);
+		}
+		writeJson(ledgerPath(), ledger);
+	};
+
+	/** Restore live state on every ledger row (PEG tests archive peers). */
+	const restoreLivePeers = (): void => {
+		const ledger = readJson<{ sites: Array<Record<string, unknown>> }>(ledgerPath());
+		for (const row of ledger.sites) delete row.current_state;
+		writeJson(ledgerPath(), ledger);
+	};
+
+	/**
+	 * Make the ledger writable through updateNetworkLedger for a renderSites
+	 * call (success or recorded pre-pass failure both append a phase-log
+	 * entry): resetGateArtifacts deletes the schema-required
+	 * operator_intents key and restrictAffected leaves an update_cycles
+	 * value the 0.3.0 schema variant forbids; the wipe's intent is an empty
+	 * intents array and no open cycle, so restore both.
+	 */
+	const restoreLedgerForRender = (): void => {
+		const ledger = readJson<Record<string, unknown>>(ledgerPath());
+		ledger.operator_intents = [];
+		delete ledger.update_cycles;
+		writeJson(ledgerPath(), ledger);
+	};
+
+	/**
+	 * A page exposing every placement kind: hero (always true), at least one
+	 * data-section and at least one content block, picked from the live sitemap.
+	 */
+	const pickPlacementTargets = (id: string): { slug: string; sectionId: string; inlineTarget: string } => {
+		for (const page of sitemapOf(id)) {
+			if (["thank_you", "not_found"].includes(page.page_kind) || page.url_path === "/404") continue;
+			const catalog = listPhotoTargets(siteRoot(id), page.slug);
+			const section = catalog.sections[0];
+			const block = catalog.blocks[0];
+			if (section !== undefined && block !== undefined) {
+				return { slug: page.slug, sectionId: section.id, inlineTarget: `${block.index}:after` };
+			}
+		}
+		throw new Error(`no ${id} page exposes a section and a block`);
+	};
+
+	const writeJpegIntoDrop = (id: string, slug: string, name: string): void => {
+		const dir = join(siteRoot(id), "06-images", "pages", slug);
+		mkdirSync(dir, { recursive: true });
+		writeFileSync(join(dir, name), jpegBytes(1024, 768));
+	};
+
+	/** Plant a legacy homepage-design dir whose bindings never resolve. */
+	const writeLegacyDesign = (id: string): void => {
+		const dir = join(siteRoot(id), "05-design-system", "homepage-design");
+		mkdirSync(dir, { recursive: true });
+		writeJson(join(dir, "manifest.json"), {
+			manifest_version: 1,
+			direction: "fixture design",
+			palette: {},
+			fonts: [],
+			revision: 1,
+			repairs_used: 0,
+			acceptance: null,
+		});
+		writeFileSync(
+			join(dir, "home.html"),
+			'<h1>{{display.headline}}</h1><div>{{copy.no_such_section}}</div>',
+		);
+		writeFileSync(join(dir, "home.css"), "h1 { font-family: inherit; }\n");
+	};
+
+	const renderHaltOf = async (promise: Promise<unknown>): Promise<{ code: string; message: string }> => {
+		try {
+			await promise;
+		} catch (error) {
+			expect(error).toBeInstanceOf(RenderNetworkHalt);
+			return { code: (error as RenderNetworkHalt).code, message: (error as Error).message };
+		}
+		throw new Error("expected render halt");
+	};
+
+	// Audit-evidence replication of render-fixture-run's writeToolEvidence:
+	// the runner self-executes on import, so the evidence shape is copied.
+	const predictedSampleFiles = (root: string, sampleSize: number): string[] => {
+		const dist = join(root, "07-build", "dist");
+		const sitemap = readJson<{
+			pages: Array<{ slug: string; url_path?: string; page_kind?: string }>;
+		}>(join(root, "03-ia", "sitemap.json"));
+		const entries = (sitemap.pages || [])
+			.filter((page) => page.url_path !== undefined)
+			.map((page) => {
+				const route = page.url_path as string;
+				const rel = route === "/" ? "index.html" : `${route.slice(1)}/index.html`;
+				return { slug: page.slug, page_kind: page.page_kind ?? page.slug, file_path: join(dist, rel) };
+			});
+		const byKind = new Map<string, (typeof entries)[number]>();
+		for (const entry of entries) {
+			if (!byKind.has(entry.page_kind)) byKind.set(entry.page_kind, entry);
+		}
+		const home = entries.find(
+			(entry) => entry.route === "/" || entry.slug === "index" || entry.page_kind === "home",
+		);
+		const required = [home, ...[...byKind.values()].filter((entry) => entry !== home)]
+			.filter((entry): entry is NonNullable<typeof entry> => entry !== undefined);
+		const remaining = entries
+			.filter((entry) => !required.some((req) => req.file_path === entry.file_path))
+			.sort((left, right) => sha256(left.file_path).localeCompare(sha256(right.file_path)));
+		return [...required, ...remaining].slice(0, sampleSize).map((entry) => entry.file_path);
+	};
+
+	const slugForFile = (dist: string, filePath: string): string => {
+		const rel = filePath
+			.slice(dist.length + 1)
+			.replace(/\\/g, "/")
+			.replace(/\/index\.html$/, "")
+			.replace(/\.html$/, "");
+		return rel === "index" || rel.length === 0 ? "index" : rel;
+	};
+
+	const writeToolEvidence = (id: string): void => {
+		const root = siteRoot(id);
+		const dist = join(root, "07-build", "dist");
+		const config = readJson<Record<string, unknown>>(
+			join(ctx.controlRoot, "satellite-network-config.json"),
+		);
+		const sampled = predictedSampleFiles(
+			root,
+			Number(config.lighthouse_sample_size_per_site ?? 6),
+		);
+		const tokens = readFileSync(join(root, "05-design-system", "tokens.yaml"), "utf8");
+		const themeMode = tokens.match(/^\s*theme_mode:\s*(\w+)/m)?.[1] ?? "light";
+		const schemes = themeMode === "both" ? ["light", "dark"] : [themeMode];
+		const evidenceDir = join(ctx.runRoot, ".fixture-evidence", id);
+		mkdirSync(evidenceDir, { recursive: true });
+		writeJson(join(evidenceDir, "lighthouse.json"), {
+			pages: sampled.map((file) => ({
+				path: slugForFile(dist, file),
+				scores: { performance: 96, seo: 98, accessibility: 97, best_practices: 96 },
+			})),
+		});
+		writeJson(join(evidenceDir, "contrast.json"), {
+			pages: sampled.flatMap((file) =>
+				schemes.map((scheme) => ({
+					path: slugForFile(dist, file),
+					scheme,
+					records: [
+						{
+							selector: ".text-role-body",
+							excerpt: "sample text",
+							foreground: "#1F2937",
+							fontSizePx: 16,
+							fontWeight: 400,
+							opacity: 1,
+							backgrounds: [
+								{ selector: "body", color: "#FAF6EF", image: "none", opacity: 1 },
+							],
+						},
+					],
+				})),
+			),
+		});
+		writeJson(join(evidenceDir, "exiftool.json"), []);
+	};
+
+	test("criterion 1: a fresh package-era network ends awaiting_reply with folders and request, no preview, and every reply completes", async () => {
+		resetGateArtifacts(ALL4);
+		restrictAffected(ALL4);
+		for (const id of ALL4) unpinSite(id);
+		try {
+			const ask = await runPhotoGate({ network_id: NETWORK_ID });
+			expect(ask.status).toBe("awaiting_reply");
+			for (const id of ALL4) {
+				const expected = sitemapOf(id)
+					.filter(
+						(page) =>
+							!["thank_you", "not_found"].includes(page.page_kind) &&
+							page.url_path !== "/404",
+					)
+					.map((page) => page.slug);
+				expect(readdirSync(pagesDropDir(id)).sort()).toEqual([...expected].sort());
+				// Package-less package-era sites get no render outputs.
+				expect(existsSync(join(imagesDir(id), "preview"))).toBe(false);
+				expect(existsSync(join(imagesDir(id), "favicon.png"))).toBe(false);
+				expect(existsSync(variantAssignmentPath(siteRoot(id)))).toBe(false);
+				expect(ask.written).not.toContain(`${id}/06-images/favicon.png`);
+				expect(ask.written).not.toContain(`${id}/07-build/favicon-assignment.json`);
+			}
+			expect(existsSync(join(ctx.artifactRoot, "photo-request.md"))).toBe(true);
+			const skip = await runPhotoGate({ network_id: NETWORK_ID, reply: "skip" });
+			expect(skip.status).toBe("completed");
+			for (const id of ALL4) {
+				expect(photosDoc(id).entries).toEqual([]);
+				expect(photosDoc(id)._content_hashes).toEqual({});
+			}
+			const placed = pickPlacementTargets("site-1");
+			writeJpegIntoDrop("site-1", placed.slug, "hero.jpg");
+			writeJpegIntoDrop("site-1", placed.slug, "section.jpg");
+			writeJpegIntoDrop("site-1", placed.slug, "inline.jpg");
+			const entries: PhotoEntry[] = [
+				{
+					file: "hero.jpg",
+					page: placed.slug,
+					placement: "hero-image",
+					target: "hero",
+					decorative: false,
+					alt: "Crew in front of the first shop.",
+				},
+				{
+					file: "section.jpg",
+					page: placed.slug,
+					placement: "section-background",
+					target: placed.sectionId,
+					decorative: true,
+				},
+				{
+					file: "inline.jpg",
+					page: placed.slug,
+					placement: "inline",
+					target: placed.inlineTarget,
+					decorative: true,
+				},
+			];
+			const done = await runPhotoGate({
+				network_id: NETWORK_ID,
+				reply: "done",
+				placements: [{ site_id: "site-1", entries }],
+			});
+			expect(done.status).toBe("completed");
+			const doc = photosDoc("site-1");
+			expect(doc.entries).toHaveLength(3);
+			expect(doc._content_hashes[placed.slug]).toBe(bodyHash("site-1", placed.slug));
+			const keep = await runPhotoGate({ network_id: NETWORK_ID, reply: "keep" });
+			expect(keep.status).toBe("completed");
+			expect(photosDoc("site-1")._content_hashes[placed.slug]).toBe(bodyHash("site-1", placed.slug));
+		} finally {
+			pinSeededSites();
+		}
+	}, 300_000);
+
+	test("criterion 2: pooled, package and package-less sites in one gate write per-lane outputs", async () => {
+		resetGateArtifacts(ALL4);
+		restrictAffected(["site-1", "site-2", "site-3"]);
+		writeProbePackage("site-1");
+		unpinSite("site-1");
+		unpinSite("site-3");
+		try {
+			const gate = await runPhotoGate({
+				network_id: NETWORK_ID,
+				site_ids: ["site-1", "site-2", "site-3"],
+				reply: "skip",
+			});
+			expect(gate.status).toBe("completed");
+			// Pooled site-2: frozen bundle preview plus catalog favicon outputs.
+			expect(existsSync(join(imagesDir("site-2"), "preview", "home.html"))).toBe(true);
+			const pooledRecord = readJson<{ source?: string; png_sha256: string }>(
+				faviconRecordPath(siteRoot("site-2")),
+			);
+			expect(pooledRecord.source).toBe("catalog");
+			expect(sha256(readFileSync(join(imagesDir("site-2"), "favicon.png")))).toBe(pooledRecord.png_sha256);
+			expect(gate.written).toContain("site-2/06-images/favicon.png");
+			expect(gate.written).toContain("site-2/07-build/favicon-assignment.json");
+			// Package site-1: package previews plus 06-images/favicon.png from mark.svg.
+			expect(existsSync(join(imagesDir("site-1"), "preview", "home.html"))).toBe(true);
+			expect(existsSync(join(imagesDir("site-1"), "favicon.png"))).toBe(true);
+			const packageRecord = readJson<{ source?: string }>(
+				faviconRecordPath(siteRoot("site-1")),
+			);
+			expect(packageRecord.source).toBe("package");
+			expect(gate.written).toContain("site-1/06-images/favicon.png");
+			expect(gate.written).toContain("site-1/07-build/favicon-assignment.json");
+			// Package-less site-3: folders and photos.json only.
+			expect(existsSync(join(imagesDir("site-3"), "preview"))).toBe(false);
+			expect(existsSync(join(imagesDir("site-3"), "favicon.png"))).toBe(false);
+			expect(existsSync(faviconRecordPath(siteRoot("site-3")))).toBe(false);
+			expect(existsSync(variantAssignmentPath(siteRoot("site-3")))).toBe(false);
+			expect(gate.written).not.toContain("site-3/06-images/favicon.png");
+			expect(gate.written).not.toContain("site-3/07-build/favicon-assignment.json");
+			expect(photosDoc("site-3").entries).toEqual([]);
+		} finally {
+			rmSync(join(siteRoot("site-1"), "05-design-system", "site-design"), { recursive: true, force: true });
+			pinSeededSites();
+		}
+	}, 300_000);
+
+	test("criterion 3: package-era sites outnumbering free catalog marks never consume one", async () => {
+		resetGateArtifacts(ALL4);
+		restrictAffected(["site-1", "site-2"]);
+		const configPath = join(ctx.controlRoot, "satellite-network-config.json");
+		const configBefore = readFileSync(configPath, "utf8");
+		const personaBefore = new Map(
+			["site-1", "site-2"].map((id) => [
+				id,
+				readFileSync(join(siteRoot(id), "01-persona", "persona.json"), "utf8"),
+			]),
+		);
+		try {
+			// Two package-less sites share letter Z; fabricate live held sites
+			// occupying all 24 Z marks so no Z candidate remains. Each holder
+			// carries a pooled-pin build record: recordless sites resolve to
+			// RENDERER_VERSION and the held scan would skip them as package-era,
+			// leaving every Z mark free.
+			const config = readJson<{
+				sites: Array<Record<string, unknown>>;
+			}>(configPath);
+			const template = config.sites.find((site) => site.site_id === "site-3");
+			if (template === undefined) throw new Error("no config site site-3");
+			const zMarks = markCandidates("Z");
+			for (const [index, mark] of zMarks.entries()) {
+				const fakeId = `site-${10 + index}`;
+				const entry = JSON.parse(JSON.stringify(template)) as Record<string, unknown>;
+				entry.site_id = fakeId;
+				(entry.domain as Record<string, unknown>).preferred_name = `${fakeId}.fixture.test`;
+				config.sites.push(entry);
+				writeJson(faviconRecordPath(siteRoot(fakeId)), {
+					mark_id: mark,
+					letter: "Z",
+				});
+				buildRecordFor(fakeId, FROZEN_PIN);
+			}
+			writeJson(configPath, config);
+			for (const id of ["site-1", "site-2"]) {
+				unpinSite(id);
+				const personaPath = join(siteRoot(id), "01-persona", "persona.json");
+				const persona = readJson<Record<string, unknown>>(personaPath);
+				persona.business_name = "Zulu Fixture " + id;
+				writeJson(personaPath, persona);
+			}
+			const gate = await runPhotoGate({
+				network_id: NETWORK_ID,
+				site_ids: ["site-1", "site-2"],
+				reply: "skip",
+			});
+			expect(gate.status).toBe("completed");
+			for (const id of ["site-1", "site-2"]) {
+				expect(existsSync(faviconRecordPath(siteRoot(id)))).toBe(false);
+				expect(existsSync(join(imagesDir(id), "favicon.png"))).toBe(false);
+			}
+			// The same exhausted catalog also feeds the build's favicon plan,
+			// which runs before the site-package pre-pass: network-build on a
+			// package-less package-era site passes favicon planning (no
+			// FAVICON_MARKS_EXHAUSTED) and reaches the contract halt.
+			activateRunRoot(ctx);
+			restoreLedgerForRender();
+			const buildHalt = await renderHaltOf(
+				renderSites(NETWORK_ID, ["site-1"], {
+					frozen_time_iso: FROZEN,
+				}),
+			);
+			expect(buildHalt.code).toBe("SITE_PACKAGE_MISSING");
+			expect(buildHalt.message).toContain("site-1");
+		} finally {
+			writeFileSync(configPath, configBefore);
+			for (const id of ["site-1", "site-2"]) {
+				writeFileSync(join(siteRoot(id), "01-persona", "persona.json"), personaBefore.get(id) as string);
+				pinSite(id);
+			}
+			for (let index = 0; index < markCandidates("Z").length; index += 1) {
+				rmSync(siteRoot(`site-${10 + index}`), { recursive: true, force: true });
+			}
+		}
+	}, 300_000);
+
+	test("criterion 4: a package site's ignored legacy design builds while pooled halts survive", async () => {
+		process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION = "12.4.0";
+		process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION = "13.10";
+		const { ensureDilutorLivenessStub } = await import(
+			join(
+				REPO,
+				".claude",
+				"skills",
+				"test-audit-satellite-network",
+				"test",
+				"dilutor-liveness-stub.ts",
+			)
+		);
+		const restoreFetch = ensureDilutorLivenessStub();
+		try {
+			activateRunRoot(ctx);
+			resetGateArtifacts(ALL4);
+			restoreLedgerForRender();
+			// Package site resolving the package line, carrying a legacy
+			// homepage-design folder its renderer never reads. Archive the
+			// unrendered peers so the network comparison's held set is site-1.
+			writeProbePackage("site-1");
+			unpinSite("site-1");
+			archivePeers(["site-1"]);
+			const { renderSiteDist } = await import(
+				join(REPO, ".claude", "skills", "dev-render-satellite", "scripts", "site-dist.ts")
+			);
+			const seededDist = await renderSiteDist({
+				siteId: "site-1",
+				siteRoot: siteRoot("site-1"),
+				siteUrl: "https://site-1.fixture.test",
+				rendererVersion: "1.13.0",
+			});
+			expect(seededDist.written.length).toBeGreaterThan(0);
+			writeToolEvidence("site-1");
+			writeLegacyDesign("site-1");
+			const designDir = join(siteRoot("site-1"), "05-design-system", "homepage-design");
+			const summary = await renderSites(NETWORK_ID, ["site-1"], {
+				audit_evidence_dir: join(ctx.runRoot, ".fixture-evidence"),
+				frozen_time_iso: FROZEN,
+			});
+			expect(summary.sites.map((site) => site.siteId)).toEqual(["site-1"]);
+			expect(summary.sites[0]?.auditStatus).toBe("pass");
+			// The ignored folder produced no binding repair.
+			expect(existsSync(join(designDir, "binding-repair.json"))).toBe(false);
+
+			// A pooled site carrying the same unresolvable design still halts
+			// DESIGN_BINDING_UNRESOLVED and writes the repair request.
+			writeLegacyDesign("site-2");
+			const s2Halt = await renderHaltOf(
+				renderSites(NETWORK_ID, ["site-2"], {
+					audit_evidence_dir: join(ctx.runRoot, ".fixture-evidence"),
+					frozen_time_iso: FROZEN,
+				}),
+			);
+			expect(s2Halt.code).toBe("DESIGN_BINDING_UNRESOLVED");
+			expect(s2Halt.message).toContain("site-2");
+			expect(
+				existsSync(join(siteRoot("site-2"), "05-design-system", "homepage-design", "binding-repair.json")),
+			).toBe(true);
+
+			// A pooled site pinned below DESIGN_MIN_RENDERER still halts
+			// DESIGN_VERSION_UNSUPPORTED.
+			buildRecordFor("site-3", "1.10.0");
+			writeLegacyDesign("site-3");
+			const s3Halt = await renderHaltOf(
+				renderSites(NETWORK_ID, ["site-3"], {
+					audit_evidence_dir: join(ctx.runRoot, ".fixture-evidence"),
+					frozen_time_iso: FROZEN,
+				}),
+			);
+			expect(s3Halt.code).toBe("DESIGN_VERSION_UNSUPPORTED");
+			expect(s3Halt.message).toContain("site-3");
+		} finally {
+			restoreFetch();
+			delete process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION;
+			delete process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION;
+			rmSync(join(siteRoot("site-1"), "05-design-system", "site-design"), { recursive: true, force: true });
+			for (const id of ["site-1", "site-2", "site-3"]) {
+				rmSync(join(siteRoot(id), "05-design-system", "homepage-design"), { recursive: true, force: true });
+			}
+			rmSync(join(ctx.runRoot, ".fixture-evidence"), { recursive: true, force: true });
+			restoreLivePeers();
+			pinSeededSites();
+		}
+	}, 300_000);
+});

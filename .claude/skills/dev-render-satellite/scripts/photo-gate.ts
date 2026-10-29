@@ -9,7 +9,9 @@
  * thank_you / not_found / /404, write <networkRoot>/photo-request.md and print
  * the same operator message, then run the frozen bundle's prepare mode so
  * tokens, the variant assignment and the no-photo preview exist before any
- * placement input is consumed.
+ * placement input is consumed. A site resolving at or above the package
+ * floor with no site-design package skips prepare entirely: it still gets
+ * drop folders, photo-request.md and photos.json, but no render outputs.
  *
  * Reply input: "skip" or "done" with empty folders writes an empty photos.json
  * per site; "done" with placements validates the canned entries (ajv schema
@@ -66,6 +68,7 @@ import {
 import { loadSitemap } from "../../arch-differentiate-satellite-anatomy/scripts/sitemap-contract";
 import { listPhotoTargets } from "./photo-targets";
 import {
+	PACKAGE_MIN_RENDERER,
 	RENDERER_VERSION,
 	RenderNetworkHalt,
 	resolveRendererVersion,
@@ -560,6 +563,9 @@ export async function runPhotoGate(
 			}
 			continue;
 		}
+		// Package-era site without a package: folders, request and
+		// photos.json only — no prepare, no favicon, no variant assignment.
+		if (!versionLt(plan.rendererVersion, PACKAGE_MIN_RENDERER)) continue;
 		if (versionLt(plan.rendererVersion, FAVICON_MIN_VERSION)) {
 			written.push(
 				...prepareSite(plan).map((rel) => `${plan.siteId}/${rel}`),
