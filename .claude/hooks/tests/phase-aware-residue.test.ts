@@ -107,6 +107,9 @@ function setHookField(mutate: (state: any) => void): void {
   const raw = JSON.parse(fs.readFileSync(p, 'utf8'));
   mutate(raw);
   fs.writeFileSync(p, JSON.stringify(raw));
+  // Raw writes bypass the state cache; drop it so in-process readers see
+  // the seeded fields inside the cache TTL.
+  invalidateCache();
 }
 
 function checkerProblem(phase: string, opts: { binding?: boolean; id?: string; skill?: string } = {}): Record<string, any> {
@@ -412,12 +415,14 @@ test('unaccepted residue of a closed phase admits dispatch; direct-mode and unkn
   expect(reconcileBlocked(readHookState(true), 'd-eff-a', null, { skill: EFFORT_SKILL, phase: 'a' })).toBeNull();
 
   // Residue attributed to non-walk phases stays open under today's rules.
-  seedProblem(checkerProblem('direct-mode', { id: 'f-dm' }));
+  // The effort branch is asserted first: the rule returns at the first
+  // blocking branch, so pending findings would hide a blocked effort entry.
   seedEffortMismatch('d-eff-unk', 'unknown');
+  expect(gateBlocks('other-skill', 'b').join(';')).toContain('d-eff-unk');
+  seedProblem(checkerProblem('direct-mode', { id: 'f-dm' }));
   seedProblem(checkerProblem('ghost', { id: 'f-ghost' }));
   const blocked = gateBlocks('other-skill', 'b').join(';');
   expect(blocked).toContain('f-dm');
-  expect(blocked).toContain('d-eff-unk');
   expect(blocked).toContain('f-ghost');
 
   // Their matching reruns still admit: same skill + same phase.
@@ -461,8 +466,6 @@ test('an accepted phase-A problem whose bound manifest changed admits dispatch a
   writeState('a', 0, ENTERED);
   const { problem, rewriteManifest } = checkerProblemBoundManifest('a');
   seedProblem(problem);
-  const open = checkerProblem('b', { id: 'f-open-b' });
-  seedProblem(open, false);
   acceptViaCli(problem);
   seedCompletedRecord('a');
   expect(runDecide('a').status).toBe('advanced');
@@ -471,6 +474,10 @@ test('an accepted phase-A problem whose bound manifest changed admits dispatch a
   expect(disposition(problem.problem_id)).toBe('accepted');
   expect(gateBlocks('other-skill', 'b')).toEqual([]);
 
+  // An open phase-b control stays listed; the manifest-bound problem does
+  // not.
+  const open = checkerProblem('b', { id: 'f-open-b' });
+  seedProblem(open, false);
   const report = runAcceptCli(['--print-report']);
   expect(report.status).toBe(0);
   const ids = (JSON.parse(report.stdout) as Array<{ problem_id: string }>).map((row) => row.problem_id);
