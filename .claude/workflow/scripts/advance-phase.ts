@@ -748,7 +748,7 @@ export function triageRefusals(
     if (problem.kind === 'unknown') continue;
     if (problem.kind === 'hard-break') {
       const fact = state.hard_breaks?.[problem.evidence_revision];
-      if (fact?.boundary === 'effort') continue;
+      if (fact?.boundary === 'effort' || fact?.boundary === 'contract-input') continue;
       // A window whose units all prove complete replaced its break the same
       // way a clear completion did.
       if (fact !== undefined && (hardBreakReplaced(state, fact, fresh)
