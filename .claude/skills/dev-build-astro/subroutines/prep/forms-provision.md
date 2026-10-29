@@ -7,6 +7,8 @@ description: |
   runs bun run integration formspark provision once, and publishes
   form-keys.yaml (form-keys-v1) joining provision receipt IDs to rendered
   routes, so batch workers wire every form from its key-resolved entry.
+  When the build renders no forms the run writes the same file as an
+  empty `form-keys-v1` map (`forms: []`) without a network call.
 inputs:
   required:
     - key: workspace
@@ -38,7 +40,7 @@ outputs:
     description: "Resolved path to form-keys.yaml in the unit-specs lane"
   - key: provision_result
     type: object
-    description: "Parsed provision stdout result (status, entries, actions, problems, info)"
+    description: "Parsed provision stdout result (status, entries, actions, problems, info); `null` on the no-forms branch — no provision run happened"
 ---
 
 # Subroutine: prep/forms-provision
@@ -200,16 +202,19 @@ One stop; the operator acts and reruns — provision is resumable.
 
 - Non-JSON stdout or a thrown command → `HALT: FORMSPARK_PROVISION_FAILED`
   naming the run's `artifact` path under `.temp/integrations/formspark/`.
-- **No rendered forms** → skip the call entirely (zero network), write
-  nothing, return DONE.
+- **No rendered forms** → skip the provision call (zero network), write
+  the empty `form-keys-v1` map (`$schema: form-keys-v1`, `forms: []`) at
+  the same path — a no-forms rerun replaces any earlier map — and return
+  DONE.
 - `recipients_confirmation_unknown` entries → log one WARN line per entry
   (`WARN: recipients unconfirmed for <key>`) and continue; they never halt.
 
 ## Output
 
-`form-keys.yaml` (`form-keys-v1`) in the unit-specs lane, or nothing when
-no forms are rendered. The provision input and the run artifact stay under
-`.temp/integrations/formspark/`.
+`form-keys.yaml` (`form-keys-v1`) is always written to the unit-specs
+lane; when no forms are rendered it is the empty `form-keys-v1` map
+(`$schema: form-keys-v1`, `forms: []`). The provision input and the run
+artifact stay under `.temp/integrations/formspark/`.
 
 ## Validation Checklist
 
@@ -221,13 +226,13 @@ no forms are rendered. The provision input and the run artifact stay under
 - [ ] Provision ran once with `--agent-acknowledged-write true` at the repo root
 - [ ] `form-keys.yaml` carries `$schema: form-keys-v1` and `{key, owner, form_id, botpoison_public_key, file_upload_field?, routes[]}` per form
 - [ ] `action-needed` halted once with `problems[]`+`actions[]` verbatim; non-JSON/throw halted with the artifact path
-- [ ] No rendered forms → zero network, nothing written, DONE
+- [ ] No rendered forms → zero network, empty `form-keys-v1` map (`forms: []`) written, DONE
 - [ ] `recipients_confirmation_unknown` logged as WARN, never halted
 - [ ] No `forms.yaml`, `offers.yaml`, or receipt write — single-writer rules stand
 
 ## Return Values
 
-- **DONE** — map written, or no forms rendered (nothing written)
+- **DONE** — map written; an empty `form-keys-v1` map (`forms: []`) when no forms are rendered
 - **HALT: FORMSPARK_INPUT_PROBLEMS** — all malformed/unclear/missing input cases, including unclear attachment-field declarations, before any provision call
 - **HALT: FORMSPARK_PROVISION_ACTION_NEEDED** — result `ok: false`/`action-needed`; prints `problems[]` and `actions[]` verbatim
 - **HALT: FORMSPARK_PROVISION_FAILED** — non-JSON or thrown provision run; names the artifact path

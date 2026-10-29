@@ -305,7 +305,7 @@ export interface CaseEvidence {
 export interface CaseSpec {
   name: string;
   calls: CallExpect;
-  expect_forms: FormKeyExpect[] | 'absent' | null; // null = no form-keys assertion
+  expect_forms: FormKeyExpect[] | 'absent' | null; // [] = file written with zero rows; 'absent' = pre-publish halt writes no file; null = no form-keys assertion
   expect_halt: string | null;                       // FORMSPARK_* code or null for DONE
   expect_warn_min: number;
   rerun_of: string | null;
@@ -334,6 +334,9 @@ export function verdictCase(spec: CaseSpec, evidence: CaseEvidence): { pass: boo
       failures.push('form-keys-missing');
     } else {
       failures.push(...evidence.form_keys.failures);
+      if (spec.expect_forms.length === 0 && evidence.form_keys.forms !== null && evidence.form_keys.forms.length > 0) {
+        failures.push('form-keys-not-empty: ' + evidence.form_keys.forms.length);
+      }
     }
   }
   return { pass: failures.length === 0, failures };
@@ -529,7 +532,7 @@ const CASES: ProofCase[] = [
     composition_kind: 'none',
     intents: [],
     receipt_entries: SITE_RECEIPT,
-  }, { calls: 'zero', expect_forms: 'absent', expect_halt: null, expect_warn_min: 0, rerun_of: null }),
+  }, { calls: 'zero', expect_forms: [], expect_halt: null, expect_warn_min: 0, rerun_of: null }),
 
   // Rerun of local-business seeds: ready receipt entries must read back
   // BOTPOISON and produce a GET-only log with an identical form-keys.yaml.
@@ -1731,7 +1734,11 @@ realCase('landing-noform', async (root) => {
       && (prepLogLower.includes('zero provision calls') || prepLogLower.includes('no provision call')
         || prepLogLower.includes('zero network')),
       'prep log excerpt missing zero-provision outcome');
-    check(assertions, 'no-form-keys', formKeysRows(bc.consumer.root, bc.workspace, spec.projectName) === null);
+    const rows = formKeysRows(bc.consumer.root, bc.workspace, spec.projectName);
+    check(assertions, 'form-keys-empty', rows !== null && rows.length === 0,
+      rows === null ? 'form-keys.yaml absent' : 'rows: ' + String(rows.length));
+    check(assertions, 'batch-assignments',
+      assignmentsRows(bc.consumer.root, bc.workspace, spec.projectName) !== null);
     const formsDoc = readConsumerYaml(bc.consumer.root, FORMS_YAML_REL(bc.workspace));
     check(assertions, 'forms-yaml-empty', formsDoc !== null
       && Array.isArray(formsDoc.forms) && (formsDoc.forms as unknown[]).length === 0,

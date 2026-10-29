@@ -211,6 +211,15 @@ test('verifyFormKeys enforces owner scope and botpoison_public_key', () => {
   );
 });
 
+const EMPTY_FORM_KEYS = '$schema: form-keys-v1\nforms: []\n';
+
+test('verifyFormKeys accepts the empty form-keys-v1 map', () => {
+  const check = verifyFormKeys(EMPTY_FORM_KEYS, []);
+  expect(check.failures).toEqual([]);
+  expect(check.pass).toBe(true);
+  expect(check.forms).toEqual([]);
+});
+
 test('verifyFormKeys fails on schema mismatch and unparseable text', () => {
   expect(verifyFormKeys('$schema: other\nforms: []\n', []).failures[0]).toContain('schema-mismatch');
   expect(verifyFormKeys(': [broken', []).failures[0]).toContain('form-keys-unparseable');
@@ -277,9 +286,32 @@ test('verdictCase enforces the expected halt code', () => {
   expect(wrongHalt.failures.some((failure) => failure.startsWith('halt-mismatch'))).toBe(true);
 });
 
-test('verdictCase rejects form-keys on a no-form case and enforces WARN minimum', () => {
-  const noForm: CaseSpec = { ...SITE_SPEC, name: 'no-form-control', calls: 'zero', expect_forms: 'absent' };
-  const { failures } = verdictCase(noForm, evidence({ call_log: classifyCallLog('') }));
+test('verdictCase expects the empty map on a no-form case: absent file or stray rows fail', () => {
+  const noForm: CaseSpec = { ...SITE_SPEC, name: 'no-form-control', calls: 'zero', expect_forms: [] };
+
+  const written = verdictCase(noForm, evidence({
+    call_log: classifyCallLog(''),
+    form_keys: verifyFormKeys(EMPTY_FORM_KEYS, []),
+  }));
+  expect(written.failures).toEqual([]);
+
+  const missing = verdictCase(noForm, evidence({
+    call_log: classifyCallLog(''),
+    form_keys: null,
+    form_keys_written: false,
+  }));
+  expect(missing.failures).toContain('form-keys-missing');
+
+  const strayRows = verdictCase(noForm, evidence({
+    call_log: classifyCallLog(''),
+    form_keys: verifyFormKeys(FORM_KEYS_YAML, []),
+  }));
+  expect(strayRows.failures).toContain('form-keys-not-empty: 1');
+});
+
+test('verdictCase rejects a written map on a pre-publish halt case and enforces WARN minimum', () => {
+  const halted: CaseSpec = { ...SITE_SPEC, name: 'problems-before-api', calls: 'zero', expect_forms: 'absent' };
+  const { failures } = verdictCase(halted, evidence({ call_log: classifyCallLog('') }));
   expect(failures).toContain('form-keys-unexpected: file written for a no-form case');
 
   const warnSpec: CaseSpec = { ...SITE_SPEC, name: 'recipients-warn', calls: 'get-plus-one-patch', expect_warn_min: 1 };
