@@ -71,7 +71,7 @@ libraries:
 
 ## Purpose
 
-Create a deterministic `02-schema/schema.json` artifact for one satellite property. The output maps each sitemap page slug to the page-appropriate Schema.org `@graph`, using literal producer-owned values where this leaf owns the data and preserving content-weaver `$ref` markers for deferred content fields. For `partner_business` sites, all NAP and geo identity comes from operator `entity_intake`.
+Create a deterministic `02-schema/schema.json` artifact for one satellite property. The output maps each sitemap page slug to the page-appropriate Schema.org `@graph`, using literal producer-owned values where this leaf owns the data and preserving content-weaver `$ref` markers for deferred content fields, resolved by the renderer at build. For `partner_business` sites, all NAP and geo identity comes from operator `entity_intake`.
 
 ## Dispatch
 

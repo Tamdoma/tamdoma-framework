@@ -44,7 +44,7 @@ import {
 	designVersionLt,
 } from "./homepage-design-render";
 import { listPhotoTargets } from "./photo-targets";
-import type { PageSource } from "./render-page";
+import { bodyPlainText, type PageSource } from "./render-page";
 import {
 	loadVariantModuleFile,
 	ownModulesPath,
@@ -102,6 +102,8 @@ export interface SitemapPage {
 	depth: number;
 	noindex?: boolean;
 	contact_pair?: ContactPair;
+	providers?: string[];
+	provider_name?: string;
 }
 
 export interface SiteInputs {
@@ -332,6 +334,234 @@ export function escapeXml(value: string): string {
 		.replace(/>/g, "&gt;");
 }
 
+/** Marker object a page-schema template emits where the renderer owns the value. */
+const isContentWeaverMarker = (value: unknown): value is { $ref: string } =>
+	isRecord(value) &&
+	typeof value.$ref === "string" &&
+	value.$ref.startsWith("content-weaver:");
+
+const MARKER_PREFIX = "content-weaver:";
+const markerSlot = (marker: { $ref: string }): string =>
+	marker.$ref.slice(MARKER_PREFIX.length);
+
+/** Removal request not yet satisfied: walks up to the nearest @type object. */
+const DROP: unique symbol = Symbol("schema-slot-drop");
+/** This subtree is the removed object; its carrier deletes the reference. */
+const DROPPED: unique symbol = Symbol("schema-slot-dropped");
+
+type SlotResult = unknown | typeof DROP | typeof DROPPED;
+
+/**
+ * Resolve a page's schema.json payload before render: every
+ * {"$ref":"content-weaver:<slot>"} marker is filled from page data, removed
+ * with the nearest enclosing @type object (itemListElement fills that come up
+ * empty, comparison_table under itemListElement, faq_pairs under mainEntity),
+ * or halts SCHEMA_SLOT_UNRESOLVED naming site, slug and JSON path. Removed
+ * nodes' @ids are stripped from {"@id": ref} values elsewhere in the payload.
+ * Untouched values keep their object identity; nothing mutates the input.
+ */
+function fillSchemaPayload(
+	siteId: string,
+	slug: string,
+	payload: unknown[],
+	sitemapPages: SitemapPage[],
+	metaDescription: string,
+	bodyMarkdown: string,
+	siteUrl: string,
+): unknown[] {
+	const removedIds = new Set<string>();
+	const collectIds = (value: unknown): void => {
+		if (Array.isArray(value)) {
+			for (const item of value) collectIds(item);
+			return;
+		}
+		if (!isRecord(value)) return;
+		if (typeof value["@id"] === "string") removedIds.add(value["@id"]);
+		for (const item of Object.values(value)) collectIds(item);
+	};
+	const page = sitemapPages.find((entry) => entry.slug === slug);
+	const childrenOfKind = (kind: string): Record<string, unknown>[] =>
+		sitemapPages
+			.filter(
+				(entry) =>
+					entry.parent_url_path === page?.url_path &&
+					entry.page_kind === kind,
+			)
+			.map((child) => ({
+				"@type": "ListItem",
+				position: 0,
+				name: child.display_title,
+				url: siteUrl + child.url_path,
+			}));
+	const providerReviewUrls = new Map(
+		sitemapPages
+			.filter(
+				(entry) =>
+					entry.page_kind === "provider_review" &&
+					typeof entry.provider_name === "string",
+			)
+			.map((entry) => [
+				entry.provider_name as string,
+				siteUrl + entry.url_path,
+			]),
+	);
+	let bodyText: string | null = null;
+	const bodyAsText = (): string => {
+		if (bodyText === null) bodyText = bodyPlainText(bodyMarkdown);
+		return bodyText;
+	};
+	/** Members for an itemListElement marker; [] removes the enclosing node. */
+	const listMembers = (slot: string): Record<string, unknown>[] | null => {
+		switch (slot) {
+			case "topic_hub_articles":
+				return childrenOfKind("article");
+			case "topic_question_list":
+			case "geo_question_list":
+				return childrenOfKind("question_detail");
+			case "topn_list_items": {
+				if (!Array.isArray(page?.providers)) return [];
+				return page.providers.map((name) => {
+					const url = providerReviewUrls.get(name);
+					return {
+						"@type": "ListItem",
+						position: 0,
+						name,
+						...(url === undefined ? {} : { url }),
+					};
+				});
+			}
+			default:
+				return null;
+		}
+	};
+	/** Filled value or DROP for one marker keyed by its parent property. */
+	const resolveMarker = (
+		slot: string,
+		prop: string,
+		path: string,
+	): SlotResult => {
+		switch (prop) {
+			case "description":
+				switch (slot) {
+					case "page_description":
+					case "about_body":
+					case "contact_body":
+					case "service_description":
+					case "service_city_description":
+					case "expert_bio":
+						return metaDescription;
+				}
+				break;
+			case "articleBody":
+				if (slot === "article_body" || slot === "blog_post_body")
+					return bodyAsText();
+				break;
+			case "text":
+				if (slot === "answer_body") return bodyAsText();
+				break;
+			case "itemListElement": {
+				if (slot === "comparison_table") return DROP;
+				const members = listMembers(slot);
+				if (members !== null)
+					return members.length === 0
+						? DROP
+						: members.map((member, index) => ({
+							...member,
+							position: index + 1,
+						}));
+				break;
+			}
+			case "mainEntity":
+				if (slot === "faq_pairs") return DROP;
+				break;
+		}
+		halt(
+			siteId,
+			"SCHEMA_SLOT_UNRESOLVED",
+			`${siteId} ${slug}: marker content-weaver:${slot} at ${path} has no fill rule`,
+		);
+	};
+	const resolveValue = (value: unknown, prop: string, path: string): SlotResult => {
+		if (isContentWeaverMarker(value))
+			return resolveMarker(markerSlot(value), prop, path);
+		if (Array.isArray(value)) {
+			const items: unknown[] = [];
+			let drop = false;
+			for (const [itemIndex, item] of value.entries()) {
+				const resolved = resolveValue(item, prop, `${path}[${itemIndex}]`);
+				if (resolved === DROP) {
+					drop = true;
+					continue;
+				}
+				if (resolved !== DROPPED) items.push(resolved);
+			}
+			if (drop) {
+				collectIds(items);
+				return DROP;
+			}
+			return items;
+		}
+		if (!isRecord(value)) return value;
+		const out: Record<string, unknown> = {};
+		let drop = false;
+		for (const [key, item] of Object.entries(value)) {
+			const resolved = resolveValue(item, key, `${path}.${key}`);
+			if (resolved === DROP) {
+				drop = true;
+				continue;
+			}
+			if (resolved !== DROPPED) out[key] = resolved;
+		}
+		if (drop) {
+			collectIds(out);
+			if (out["@type"] !== undefined) {
+				if (typeof out["@id"] === "string")
+					removedIds.add(out["@id"]);
+				return DROPPED;
+			}
+			return DROP;
+		}
+		return out;
+	};
+	const resolved: unknown[] = [];
+	for (const [nodeIndex, node] of payload.entries()) {
+		const value = resolveValue(node, "", `payload[${nodeIndex}]`);
+		if (value === DROP || value === DROPPED) {
+			collectIds(node);
+			continue;
+		}
+		resolved.push(value);
+	}
+	// Second pass: drop {"@id": <removed node @id>} reference values anywhere.
+	const stripRefs = (value: unknown): unknown => {
+		if (Array.isArray(value)) {
+			return value
+				.map(stripRefs)
+				.filter(
+					(item) =>
+						!(
+							isRecord(item) &&
+							typeof item["@id"] === "string" &&
+							removedIds.has(item["@id"])
+						),
+				);
+		}
+		if (!isRecord(value)) return value;
+		const out: Record<string, unknown> = {};
+		for (const [key, item] of Object.entries(value)) {
+			if (
+				isRecord(item) &&
+				typeof item["@id"] === "string" &&
+				removedIds.has(item["@id"])
+			)
+				continue;
+			out[key] = stripRefs(item);
+		}
+		return out;
+	};
+	return resolved.map(stripRefs);
+}
+
 export function collectSources(inputs: SiteInputs, siteId: string): PageSource[] {
 	const byPath = new Map<string, { fm: PageFrontmatter; body: string }>();
 	for (const file of readdirSync(inputs.pagesDir)
@@ -372,7 +602,15 @@ export function collectSources(inputs: SiteInputs, siteId: string): PageSource[]
 			parentUrlPath: route.parent_url_path,
 			noindex: route.noindex === true,
 			bodyMarkdown: page.body,
-			schemaGraph: schemaEntry.payload,
+			schemaGraph: fillSchemaPayload(
+				siteId,
+				page.fm.slug,
+				schemaEntry.payload,
+				inputs.sitemapPages,
+				page.fm.meta_description,
+				page.body,
+				inputs.siteUrl,
+			),
 		});
 	}
 	for (const urlPath of byPath.keys()) {
