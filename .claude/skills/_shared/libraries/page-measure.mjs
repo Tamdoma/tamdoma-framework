@@ -423,7 +423,7 @@ const EXPR_FIRST_VISIBLE_H2_ID = `JSON.stringify((() => {
 // single-column rail never wraps. broken_labels counts links whose
 // mid-word Range rects either span >1 top (a word split across lines) or
 // straddle the right viewport edge (a word clipped mid-word). overflow_px
-// is the rightmost link extent past min(navBound.right, viewport), navBound
+// compares link extents against both navBound and viewport edges, navBound
 // resolved ul.closest('nav.site-nav') ?? ul.closest('.container') ?? (pooled
 // ? ul : (headerRoot ?? ul)).
 const EXPR_HEADER_FIT = `JSON.stringify((() => {
@@ -453,14 +453,16 @@ const EXPR_HEADER_FIT = `JSON.stringify((() => {
   const rowCounts = [];
   for (const u of visibleUls) {
     const bound = u.closest('nav.site-nav') ?? u.closest('.container') ?? (pooled ? u : (headerRoot ?? u));
-    const boundRight = Math.min(bound.getBoundingClientRect().right, window.innerWidth);
+    const bounds = bound.getBoundingClientRect();
+    const boundLeft = Math.max(bounds.left, 0);
+    const boundRight = Math.min(bounds.right, window.innerWidth);
     for (const a of u.querySelectorAll('a')) {
       if (!visible(a) || links.includes(a)) continue;
       links.push(a);
       const r = a.getBoundingClientRect();
       const i = rowFor(r.top);
       rowCounts[i] = (rowCounts[i] ?? 0) + 1;
-      if (r.right > boundRight) overflow = Math.max(overflow, r.right - boundRight);
+      overflow = Math.max(overflow, boundLeft - r.left, r.right - boundRight);
     }
   }
   const rows = rowReps.length;
