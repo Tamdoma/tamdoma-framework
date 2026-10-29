@@ -265,6 +265,11 @@ async function verifyScriptExecution(projectPath, analyticsConfigPath, baseUrl =
     return exitCode;
   };
 
+  // Populated once the config's privacy.consent block is read; every report
+  // written afterwards carries it.
+  let consentReport = null;
+  const report = (overrides) => baseReport({ consent: consentReport, ...overrides });
+
   const asserted = assertDistRoot(projectPath, distRoot);
   if (asserted.error) {
     return finish(
@@ -313,10 +318,37 @@ async function verifyScriptExecution(projectPath, analyticsConfigPath, baseUrl =
     );
   }
 
+  // Consent is required the same way verify-consent-lifecycle reads it: a
+  // container config without privacy.consent is a named fail, never a throw
+  // and never an implicit default.
+  const consent = config.privacy && config.privacy.consent;
+  if (!consent || typeof consent.mode !== 'string') {
+    return finish(
+      report({ provider: container.type, verdict: 'fail', reason: 'SCRIPT_EXECUTION_CONSENT_MISSING' }),
+      1,
+      `SCRIPT_EXECUTION_CONSENT_MISSING: ${analyticsConfigPath}: privacy.consent is required when a container is declared`
+    );
+  }
+
+  consentReport = { mode: consent.mode, default: consent.default };
+  // Deny-first sites need a grant before the provider polls; mode none or a
+  // granted default needs none. The framework's own provider instructions
+  // load the loader on first paint with denied defaults, so the grant is
+  // unconditional for deny-first rather than gated on a pre-grant check.
+  const denyFirst =
+    (consent.mode === 'simple_banner' || consent.mode === 'external_cmp')
+    && consent.default === 'denied';
+  const grantStep = consent.mode === 'simple_banner'
+    ? 'click [data-consent-accept]'
+    : 'consent_update dispatch';
+  if (denyFirst && consent.mode === 'external_cmp') {
+    consentReport.coverage = 'bridge';
+  }
+
   const id = resolvePublicId(projectPath, container);
   if (!id) {
     return finish(
-      baseReport({ provider: container.type, verdict: 'fail', reason: 'SCRIPT_EXECUTION_ID_UNRESOLVED' }),
+      report({ provider: container.type, verdict: 'fail', reason: 'SCRIPT_EXECUTION_ID_UNRESOLVED' }),
       1,
       `SCRIPT_EXECUTION_ID_UNRESOLVED: ${analyticsConfigPath}: public id not resolvable from declared sink`
     );
@@ -331,7 +363,7 @@ async function verifyScriptExecution(projectPath, analyticsConfigPath, baseUrl =
       baseOrigin = parsedBase.origin;
     } catch {
       return finish(
-        baseReport({ provider: container.type, id, verdict: 'fail', reason: 'SCRIPT_EXECUTION_BASE_URL_INVALID' }),
+        report({ provider: container.type, id, verdict: 'fail', reason: 'SCRIPT_EXECUTION_BASE_URL_INVALID' }),
         1,
         `SCRIPT_EXECUTION_BASE_URL_INVALID: ${baseUrl}`
       );
@@ -341,7 +373,7 @@ async function verifyScriptExecution(projectPath, analyticsConfigPath, baseUrl =
     htmlFiles = listHtmlFiles(distPath).sort();
     if (htmlFiles.length === 0) {
       return finish(
-        baseReport({ provider: container.type, id, verdict: 'fail', reason: 'SCRIPT_EXECUTION_NO_HTML' }),
+        report({ provider: container.type, id, verdict: 'fail', reason: 'SCRIPT_EXECUTION_NO_HTML' }),
         1,
         `SCRIPT_EXECUTION_NO_HTML: ${distPath}`
       );
@@ -376,7 +408,7 @@ async function verifyScriptExecution(projectPath, analyticsConfigPath, baseUrl =
       const code = adapterErrorCode(opened.stderr) || 'adapter_failed';
       if (attempt >= OPEN_TAB_MAX_ATTEMPTS || !adapterRetryable(opened.stderr)) {
         return finish(
-          baseReport({ provider: container.type, id, url, verdict: 'fail', reason: code }),
+          report({ provider: container.type, id, url, verdict: 'fail', reason: code }),
           1,
           `SCRIPT_EXECUTION_ADAPTER_FAILED: open_tab: ${code} (attempt ${attempt}/${OPEN_TAB_MAX_ATTEMPTS}): ${opened.stderr.trim().slice(0, 500)}`
         );
@@ -387,7 +419,7 @@ async function verifyScriptExecution(projectPath, analyticsConfigPath, baseUrl =
     const targetMatch = opened.stdout.match(/Opened new tab:\s+(\S+)/);
     if (!targetMatch) {
       return finish(
-        baseReport({ provider: container.type, id, url, verdict: 'fail', reason: 'SCRIPT_EXECUTION_ADAPTER_FAILED' }),
+        report({ provider: container.type, id, url, verdict: 'fail', reason: 'SCRIPT_EXECUTION_ADAPTER_FAILED' }),
         1,
         `SCRIPT_EXECUTION_ADAPTER_FAILED: open_tab output missing target id: ${opened.stdout.trim().slice(0, 200)}`
       );
@@ -404,7 +436,7 @@ async function verifyScriptExecution(projectPath, analyticsConfigPath, baseUrl =
       const code = adapterErrorCode(navigated.stderr) || 'adapter_failed';
       if (attempt >= OPEN_TAB_MAX_ATTEMPTS || !adapterRetryable(navigated.stderr)) {
         return finish(
-          baseReport({ provider: container.type, id, url, verdict: 'fail', reason: code }),
+          report({ provider: container.type, id, url, verdict: 'fail', reason: code }),
           1,
           `SCRIPT_EXECUTION_ADAPTER_FAILED: navigate: ${code} (attempt ${attempt}/${OPEN_TAB_MAX_ATTEMPTS}): ${navigated.stderr.trim().slice(0, 500)}`
         );
@@ -413,24 +445,62 @@ async function verifyScriptExecution(projectPath, analyticsConfigPath, baseUrl =
       await clock.sleep(2000);
     }
 
+    // Deny-first grant: the declared path runs once, right after navigate
+    // (which waits for load) and before the poll deadline is set, so both
+    // first-paint and deferred loaders pass.
+    if (denyFirst) {
+      const grantExpression = consent.mode === 'simple_banner'
+        ? "(()=>{const b=document.querySelector('[data-consent-accept]'); if(!b) return 'missing'; b.click(); return 'clicked'})()"
+        : "window.dispatchEvent(new CustomEvent('consent_update', {detail: {analytics_storage: 'granted', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied'}}))";
+      const grantResult = await runAdapter(['eval', target, grantExpression]);
+      if (grantResult.status !== 0) {
+        return finish(
+          report({ provider: container.type, id, url, verdict: 'fail', reason: 'SCRIPT_EXECUTION_ADAPTER_FAILED' }),
+          1,
+          `SCRIPT_EXECUTION_ADAPTER_FAILED: grant ${grantStep}: ${grantResult.stderr.trim().slice(0, 500) || `eval exited ${grantResult.status}`}`
+        );
+      }
+      if (consent.mode === 'simple_banner') {
+        const grantOutcome = grantResult.stdout.trim();
+        consentReport.grant = { step: grantStep, result: grantOutcome };
+        if (grantOutcome === 'missing') {
+          return finish(
+            report({ provider: container.type, id, url, verdict: 'fail', reason: 'SCRIPT_EXECUTION_CONSENT_ACCEPT_MISSING' }),
+            1,
+            `SCRIPT_EXECUTION_CONSENT_ACCEPT_MISSING: ${analyticsConfigPath}: no [data-consent-accept] control`
+          );
+        }
+        if (grantOutcome !== 'clicked') {
+          return finish(
+            report({ provider: container.type, id, url, verdict: 'fail', reason: 'SCRIPT_EXECUTION_ADAPTER_FAILED' }),
+            1,
+            `SCRIPT_EXECUTION_ADAPTER_FAILED: grant ${grantStep}: unexpected eval result: ${grantOutcome.slice(0, 200)}`
+          );
+        }
+      } else {
+        consentReport.grant = { step: grantStep, result: 'dispatched' };
+      }
+    }
+
     const deadline = clock.now() + POLL_DEADLINE_MS;
     const globalResult = await pollContainerGlobal(target, provider.globalExpression(id), deadline);
     const loaderResult = await pollLoaderRequest(target, (line) => provider.loaderMatch(line, id), deadline);
 
     const checks = { containerGlobal: globalResult.ok, loaderRequest: loaderResult.ok };
     const pollError = globalResult.error || loaderResult.error || null;
+    const consentSuffix = denyFirst ? ` (consent step: ${grantStep})` : '';
     if (globalResult.ok && loaderResult.ok) {
       return finish(
-        baseReport({ provider: container.type, id, url, checks, verdict: 'pass' }),
+        report({ provider: container.type, id, url, checks, verdict: 'pass' }),
         0,
         null,
         'script-execution: ok'
       );
     }
     return finish(
-      baseReport({ provider: container.type, id, url, checks, verdict: 'fail', reason: pollError || 'checks did not hold within deadline' }),
+      report({ provider: container.type, id, url, checks, verdict: 'fail', reason: `${pollError || 'checks did not hold within deadline'}${consentSuffix}` }),
       1,
-      `SCRIPT_EXECUTION_FAILED: ${analyticsConfigPath}: containerGlobal=${checks.containerGlobal} loaderRequest=${checks.loaderRequest}${pollError ? ` (${pollError.slice(0, 300)})` : ''}`
+      `SCRIPT_EXECUTION_FAILED: ${analyticsConfigPath}: containerGlobal=${checks.containerGlobal} loaderRequest=${checks.loaderRequest}${pollError ? ` (${pollError.slice(0, 300)})` : ''}${consentSuffix}`
     );
   } finally {
     if (target) {
@@ -470,9 +540,34 @@ function assertArtifact(name, fixtureRoot, expectations) {
     console.error(`fixture ${name}: expected loaderRequest ${expectations.loaderRequest}, got ${artifact.checks.loaderRequest}`);
     return 1;
   }
-  if (expectations.reason && typeof artifact.reason !== 'string') {
+  if (expectations.reason === true && typeof artifact.reason !== 'string') {
     console.error(`fixture ${name}: expected a recorded reason`);
     return 1;
+  }
+  if (typeof expectations.reason === 'string' && artifact.reason !== expectations.reason) {
+    console.error(`fixture ${name}: expected reason ${expectations.reason}, got ${artifact.reason}`);
+    return 1;
+  }
+  if (expectations.consent !== undefined) {
+    const consent = artifact.consent;
+    if (!consent || consent.mode !== expectations.consent.mode) {
+      console.error(`fixture ${name}: expected consent.mode ${expectations.consent.mode}, got ${consent && consent.mode}`);
+      return 1;
+    }
+    if (expectations.consent.grant !== undefined) {
+      const grant = consent.grant;
+      if (!grant || grant.step !== expectations.consent.grant.step || grant.result !== expectations.consent.grant.result) {
+        console.error(`fixture ${name}: expected grant ${JSON.stringify(expectations.consent.grant)}, got ${JSON.stringify(grant)}`);
+        return 1;
+      }
+    } else if (consent.grant !== undefined && consent.grant !== null) {
+      console.error(`fixture ${name}: expected no recorded grant, got ${JSON.stringify(consent.grant)}`);
+      return 1;
+    }
+    if (expectations.consent.coverage !== undefined && consent.coverage !== expectations.consent.coverage) {
+      console.error(`fixture ${name}: expected coverage ${expectations.consent.coverage}, got ${consent.coverage}`);
+      return 1;
+    }
   }
   return 0;
 }
@@ -488,6 +583,8 @@ async function runFixture(name, options) {
     : path.join(fixtureRoot, 'analytics-config.yaml');
   const stubStatePath = process.env.SCRIPT_EXECUTION_STUB_STATE;
   if (stubStatePath && fs.existsSync(stubStatePath)) fs.rmSync(stubStatePath, { force: true });
+  const stubOpsPath = process.env.SCRIPT_EXECUTION_STUB_OPS;
+  if (stubOpsPath && fs.existsSync(stubOpsPath)) fs.rmSync(stubOpsPath, { force: true });
   try {
     if (options.stubOpenTabFailures !== undefined) {
       process.env.SCRIPT_EXECUTION_STUB_OPEN_TAB_FAILURES = String(options.stubOpenTabFailures);
@@ -500,6 +597,15 @@ async function runFixture(name, options) {
     }
     const artifactResult = assertArtifact(name, fixtureRoot, options.artifact);
     if (artifactResult !== 0) return artifactResult;
+    if (options.ops !== undefined) {
+      const ops = stubOpsPath && fs.existsSync(stubOpsPath)
+        ? fs.readFileSync(stubOpsPath, 'utf8').split('\n').filter((line) => line !== '')
+        : [];
+      if (JSON.stringify(ops) !== JSON.stringify(options.ops)) {
+        console.error(`fixture ${name}: expected ops ${JSON.stringify(options.ops)}, got ${JSON.stringify(ops)}`);
+        return 1;
+      }
+    }
     console.log(`[PASS] ${name}`);
     return 0;
   } finally {
@@ -524,9 +630,10 @@ async function selfTest() {
   adapterPathPrefix = path.join(scriptExecutionGateFixtureRoot(), 'bin') + ':';
   clock = virtualClock();
   process.env.SCRIPT_EXECUTION_STUB_STATE = path.join(os.tmpdir(), `script-execution-stub-${process.pid}.json`);
+  process.env.SCRIPT_EXECUTION_STUB_OPS = path.join(os.tmpdir(), `script-execution-ops-${process.pid}.txt`);
 
   const cases = [
-    ['gtm-pass', { exit: 0, artifact: { verdict: 'pass', containerGlobal: true, loaderRequest: true } }],
+    ['gtm-pass', { exit: 0, artifact: { verdict: 'pass', containerGlobal: true, loaderRequest: true, consent: { mode: 'none' } } }],
     // One retryable launch failure: the single retry must recover the pass.
     ['open-tab-retry-pass', { exit: 0, fixture: 'gtm-pass', stubOpenTabFailures: 2, artifact: { verdict: 'pass' } }],
     // Two retryable launch failures: exactly one retry, so the run must fail.
@@ -535,7 +642,71 @@ async function selfTest() {
     ['open-tab-nonretryable-fail', { exit: 1, fixture: 'gtm-pass', stubOpenTabFailures: 1, stubOpenTabRetryable: false, artifact: { verdict: 'fail' } }],
     ['gtm-missing-fail', { exit: 1, artifact: { verdict: 'fail' } }],
     ['no-config-noop', { exit: 0, artifact: { verdict: 'noop', reason: true } }],
-    ['ga4-pass', { exit: 0, artifact: { verdict: 'pass', containerGlobal: true, loaderRequest: true } }],
+    ['ga4-pass', { exit: 0, artifact: { verdict: 'pass', containerGlobal: true, loaderRequest: true, consent: { mode: 'none' } } }],
+    // #485: deny-first site whose loader only fires after the accept click.
+    // The grant click must precede the polls; the report records the step.
+    ['banner-deferred-pass', {
+      exit: 0,
+      artifact: {
+        verdict: 'pass',
+        containerGlobal: true,
+        loaderRequest: true,
+        consent: { mode: 'simple_banner', grant: { step: 'click [data-consent-accept]', result: 'clicked' } }
+      },
+      ops: ['navigate', 'grant_click', 'poll_eval', 'poll_net', 'stop']
+    }],
+    // Deny-first site that loads the provider on first paint: the grant
+    // click is harmless and the pass is unchanged.
+    ['banner-firstpaint-pass', {
+      exit: 0,
+      artifact: {
+        verdict: 'pass',
+        containerGlobal: true,
+        loaderRequest: true,
+        consent: { mode: 'simple_banner', grant: { step: 'click [data-consent-accept]', result: 'clicked' } }
+      },
+      ops: ['navigate', 'grant_click', 'poll_eval', 'poll_net', 'stop']
+    }],
+    // Deny-first site with no accept control: named fail before any poll.
+    ['banner-accept-missing-fail', {
+      exit: 1,
+      artifact: {
+        verdict: 'fail',
+        reason: 'SCRIPT_EXECUTION_CONSENT_ACCEPT_MISSING',
+        consent: { mode: 'simple_banner', grant: { step: 'click [data-consent-accept]', result: 'missing' } }
+      },
+      ops: ['navigate', 'grant_click', 'stop']
+    }],
+    // external_cmp: the window consent_update dispatch drives the bridge,
+    // which loads the provider; the report records bridge coverage.
+    ['external-cmp-pass', {
+      exit: 0,
+      artifact: {
+        verdict: 'pass',
+        containerGlobal: true,
+        loaderRequest: true,
+        consent: { mode: 'external_cmp', grant: { step: 'consent_update dispatch', result: 'dispatched' }, coverage: 'bridge' }
+      },
+      ops: ['navigate', 'grant_dispatch', 'poll_eval', 'poll_net', 'stop']
+    }],
+    // A bridge that does not load the provider fails naming the consent step.
+    ['external-cmp-bridge-fail', {
+      exit: 1,
+      artifact: {
+        verdict: 'fail',
+        containerGlobal: false,
+        loaderRequest: false,
+        reason: 'checks did not hold within deadline (consent step: consent_update dispatch)',
+        consent: { mode: 'external_cmp', grant: { step: 'consent_update dispatch', result: 'dispatched' }, coverage: 'bridge' }
+      }
+    }],
+    // A container config without privacy.consent is a named fail, not a throw,
+    // and the gate never reaches the browser.
+    ['consent-missing-fail', {
+      exit: 1,
+      artifact: { verdict: 'fail', reason: 'SCRIPT_EXECUTION_CONSENT_MISSING' },
+      ops: []
+    }],
     ['missing-config-path', {
       exit: 0,
       configPath: path.join(scriptExecutionGateFixtureRoot(), 'missing-config-path', 'absent.yaml'),
@@ -573,6 +744,9 @@ async function selfTest() {
     const statePath = process.env.SCRIPT_EXECUTION_STUB_STATE;
     if (statePath && fs.existsSync(statePath)) fs.unlinkSync(statePath);
     delete process.env.SCRIPT_EXECUTION_STUB_STATE;
+    const opsPath = process.env.SCRIPT_EXECUTION_STUB_OPS;
+    if (opsPath && fs.existsSync(opsPath)) fs.unlinkSync(opsPath);
+    delete process.env.SCRIPT_EXECUTION_STUB_OPS;
   }
 }
 

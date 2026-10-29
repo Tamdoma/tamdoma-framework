@@ -1,0 +1,3 @@
+// Stub gtag loader: installs the gtag function the gate's eval asserts on.
+window.dataLayer = window.dataLayer || [];
+window.gtag = function () { window.dataLayer.push(arguments); };
