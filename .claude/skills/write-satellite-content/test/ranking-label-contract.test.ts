@@ -161,4 +161,19 @@ describe('methodology note requires the label', () => {
     const failures = check('topn_list', storedLabel, 'Methodology: ranked by licensed response time. Sunward Air leads.');
     expect(failures.some((failure) => failure.reason === 'methodology_note_missing')).toBe(true);
   });
+
+  test.each(['topn_list', 'comparison'])('a %s body naming the label in prose with no methodology word passes', (kind) => {
+    const failures = check(kind, storedLabel, 'Ranked by Licensed response time. Sunward Air leads.');
+    expect(failures.filter((failure) => failure.reason === 'methodology_note_missing')).toEqual([]);
+  });
+
+  test.each(['topn_list', 'comparison'])('a %s body naming the label only inside a heading refuses methodology_note_missing', (kind) => {
+    for (const body of [
+      '## Ranked by Licensed response time\n\nSunward Air leads the providers.\n',
+      'Ranked by Licensed response time\n=================================\n\nSunward Air leads the providers.\n',
+    ]) {
+      const failures = check(kind, storedLabel, body);
+      expect(failures.some((failure) => failure.reason === 'methodology_note_missing'), JSON.stringify(body)).toBe(true);
+    }
+  });
 });

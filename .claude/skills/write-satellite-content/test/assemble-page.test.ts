@@ -1620,6 +1620,18 @@ describe('ranked-list rule on the planned top-N page', () => {
     expect(resFmt.exit, resFmt.stdout + resFmt.stderr).toBe(0);
   });
 
+  test('reader headings that only contain the label assemble, and detection follows the ranked-list-named heading', async () => {
+    // The writer's reader-facing headings are not part labels, and the audit's
+    // ranked-list detection keys on the heading ending in the ranked-list
+    // marker, so the list under `## Phoenix clinics ranked list` is the one
+    // whose first item must carry the client link.
+    const body = METHODOLOGY + '\n\n## Phoenix clinics ranked list\n\n' + injectedList + '\n## How we ranked testosterone test clinics\n\nRival Air trails on review count.\n';
+    const fx = seedTopn(body);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(res.exit, res.stdout + res.stderr).toBe(0);
+    expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
+  });
+
   test('a non-planned top-N page gets no ranked-list finding', async () => {
     // planned_topn_slug names another page, so this page keeps the plain
     // rank-item rules and the finder never runs even without a heading.
@@ -1873,6 +1885,22 @@ describe('part-label heading findings refuse with the heading text', () => {
     expect(res.exit, res.stdout + res.stderr).toBe(1);
     expect(res.stdout).toContain('part_label_heading');
     expect(res.stdout).toContain('The Verdict');
+    expect(fs.existsSync(fx.pagePath)).toBe(false);
+  });
+
+  test('question_detail bodies headed like their article-less and plural-folded parts refuse naming each heading', async () => {
+    const fx = makeSite();
+    const brief = baseBrief({ page_kind: 'question_detail' });
+    writeJson(fx.briefPath, brief);
+    const body = 'Cold mornings strain old pipe joints in Tucson homes.\n\n## Short answer\n\n## Diagnostic context\n\n## Next step\n\nSee [the permit checklist](' + DILUTOR.url + ') before starting.\n';
+    write(fx.bodyPath, body);
+    const finalBody = expectedFinalBody(body, brief);
+    writeDraft(fx, finalBody);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(res.exit, res.stdout + res.stderr).toBe(1);
+    for (const heading of ['Short answer', 'Diagnostic context', 'Next step']) {
+      expect(res.stdout, heading).toContain('part_label_heading: ' + heading);
+    }
     expect(fs.existsSync(fx.pagePath)).toBe(false);
   });
 
