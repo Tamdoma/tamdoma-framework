@@ -5,13 +5,23 @@
     "/",
     "/water-heater-services",
     "/plumbing-installation-services",
-    "/appliance-installation"
+    "/appliance-installation",
+    "/water-heater-services/iron-horse",
+    "/plumbing-installation-services/poets-square",
+    "/awards-and-recognition",
+    "/why-you-should-consider-plumbing-as-a-career",
+    "/roto-rooter-jingle-turns-67"
   ],
   "nav_labels": {
     "/": "Home",
     "/water-heater-services": "Water Heater Services",
     "/plumbing-installation-services": "Plumbing Installation",
-    "/appliance-installation": "Appliance Installation"
+    "/appliance-installation": "Appliance Installation",
+    "/water-heater-services/iron-horse": "Iron Horse",
+    "/plumbing-installation-services/poets-square": "Poets Square",
+    "/awards-and-recognition": "Awards",
+    "/why-you-should-consider-plumbing-as-a-career": "Plumbing Career",
+    "/roto-rooter-jingle-turns-67": "Roto Jingle"
   },
   "menu_label": "Menu",
   "not_found": {

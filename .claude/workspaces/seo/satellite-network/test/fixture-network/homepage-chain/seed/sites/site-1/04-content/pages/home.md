@@ -40,3 +40,12 @@ Start with the service page closest to the system you are watching, and write do
 ## Footer
 
 Tucson home aging notes: plan past the next fix.
+
+## Site pages
+
+- [Helpful resources](/helpful-resources) for water, permits and household plumbing upkeep.
+- Water heater service in [Iron Horse](/water-heater-services/iron-horse).
+- Plumbing installation service in [Poets Square](/plumbing-installation-services/poets-square).
+- The crew's record on the [awards and recognition](/awards-and-recognition) page.
+- [Why you should consider plumbing as a career](/why-you-should-consider-plumbing-as-a-career).
+- How the [Roto-Rooter jingle turns 67](/roto-rooter-jingle-turns-67) story went.
