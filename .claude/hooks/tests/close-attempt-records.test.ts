@@ -205,7 +205,7 @@ test('unreadable handoff preserves with empty units', () => {
       }
     }
   };
-  expect(deleteBlueprintPhaseRecords(state, 'bp', 'units')).toEqual([]);
+  expect(deleteBlueprintPhaseRecords(state, 'bp', sweepPhases(), 'review')).toEqual([]);
   mutateHookStateStrict((live: Record<string, any>) => {
     live.skill_dispatches = state.skill_dispatches;
   });

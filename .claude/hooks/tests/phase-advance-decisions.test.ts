@@ -3406,6 +3406,9 @@ test('leave: transition to completed keeps the last phase for the walk receipt, 
   expect(receipt.finished).toBe(true);
   expect(receipt.dispatches.some((d: any) => d.key === finalPhase.dispatchKey), 'receipt names the final phase dispatch').toBe(true);
   expect(hookState().skill_dispatches?.[finalPhase.dispatchKey], 'enter deletes the dispatch record as before').toBeUndefined();
+});
+
+// ============================================================================
 // refusal-no-break: a stored contract-input break (a refusal that ran
 // nothing) blocks no close and never counts as carried break evidence;
 // context-delivery breaks keep blocking exactly as before.
