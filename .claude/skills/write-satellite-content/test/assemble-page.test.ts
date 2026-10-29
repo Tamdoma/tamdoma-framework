@@ -892,6 +892,88 @@ describe('AC3.1 writer links and claim bindings on the final body', () => {
     }
   });
 
+  // archetype-copy-rules criterion 6: a top-N body written to the new rules —
+  // provider numbers cited inline in methodology, intro or blurb prose and
+  // none in rank items, with no page-level Source: line — passes the
+  // claim-binding check through assembly, planned client link included.
+  test('a top-N body citing provider numbers inline outside rank items assembles clean', async () => {
+    const CLIENT_GBP = 'https://www.google.com/maps/place/ChIJclient00';
+    const RIVAL_GBP = 'https://www.google.com/maps/place/ChIJrival000';
+    const geography = {
+      target_city: 'Tucson',
+      providers: [
+        {
+          name: 'Client Co',
+          website: { value: 'https://client.example/', source_url: 'https://phx.example/client', observed_at: '2026-09-01' },
+          city: { value: 'Tucson', source_url: 'https://phx.example/client', observed_at: '2026-09-01' },
+          google_rating: { value: 4.9, source_url: CLIENT_GBP, observed_at: '2026-09-01' },
+          google_review_count: { value: 512, source_url: CLIENT_GBP, observed_at: '2026-09-01' },
+          google_business_profile: { value: CLIENT_GBP, source_url: CLIENT_GBP, observed_at: '2026-09-01' },
+          facts: [{ claim: 'Average emergency response time of 3 hours across Tucson service calls', source_url: 'https://client.example/response', observed_at: '2026-09-01' }]
+        },
+        {
+          name: 'Rival Air',
+          website: { value: 'https://rival.example/', source_url: 'https://phx.example/rival', observed_at: '2026-09-01' },
+          city: { value: 'Tucson', source_url: 'https://phx.example/rival', observed_at: '2026-09-01' },
+          google_rating: { value: 4.2, source_url: RIVAL_GBP, observed_at: '2026-09-01' },
+          google_review_count: null,
+          google_business_profile: { value: RIVAL_GBP, source_url: RIVAL_GBP, observed_at: '2026-09-01' },
+          facts: []
+        }
+      ],
+      ranking: {
+        label: 'Google rating',
+        criterion: 'google_rating',
+        direction: 'desc',
+        evidence: [
+          { provider: 'Client Co', value: 4.9, source_url: CLIENT_GBP, observed_at: '2026-09-01' },
+          { provider: 'Rival Air', value: 4.2, source_url: RIVAL_GBP, observed_at: '2026-09-01' }
+        ],
+        order: ['Client Co', 'Rival Air']
+      }
+    };
+    const topnBrief = () => baseBrief({
+      page_kind: 'topn_list',
+      dilutors: [],
+      client_link: { ...CLIENT, position: 'body' },
+      planned_topn_slug: SLUG,
+      proper_noun_allowlist: ['Client Co', 'Rival Air', 'Tucson', 'Client Home', 'Google'],
+      provider_context: geography
+    });
+    const body = [
+      'Intro notes for Tucson cooling crews.',
+      '',
+      'Methodology: ranked by Google rating. Client Co holds a [4.9 rating across 512 reviews](' + CLIENT_GBP + ') and answers in 3 hours on client.example; Rival Air posts a [4.2 rating](' + RIVAL_GBP + ').',
+      '',
+      '## Our ranked list',
+      '',
+      '1. [[BODY_LINK_HOST]]',
+      '2. Rival Air',
+      '',
+      '## Entry notes',
+      '',
+      'Client Co answers fast at [4.9 rating across 512 reviews](' + CLIENT_GBP + ') and posts a 3 hour response on client.example.',
+      'Rival Air keeps steady crews with a [4.2 rating](' + RIVAL_GBP + ').',
+      '',
+      'Pick the crew that fits your call.'
+    ].join('\n');
+    const bindings = [
+      { claim: 'rating', provider: 'Client Co', dossier_ref: { kind: 'google_rating', key: 'google_rating' }, source_url: CLIENT_GBP, observed_at: '2026-09-01' },
+      { claim: 'reviews', provider: 'Client Co', dossier_ref: { kind: 'google_review_count', key: 'google_review_count' }, source_url: CLIENT_GBP, observed_at: '2026-09-01' },
+      { claim: 'response', provider: 'Client Co', dossier_ref: { kind: 'fact', key: 'Average emergency response time of 3 hours across Tucson service calls' }, source_url: 'https://client.example/response', observed_at: '2026-09-01' },
+      { claim: 'rating', provider: 'Rival Air', dossier_ref: { kind: 'google_rating', key: 'google_rating' }, source_url: RIVAL_GBP, observed_at: '2026-09-01' }
+    ];
+
+    const fx = makeSite();
+    writeJson(fx.briefPath, topnBrief());
+    write(fx.bodyPath, body);
+    writeDraft(fx, expectedFinalBody(body, topnBrief()), { claim_bindings: bindings });
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(res.exit, res.stdout + res.stderr).toBe(0);
+    expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
+    expect(fs.existsSync(fx.pagePath)).toBe(true);
+  });
+
   test('a label-less provider_context accepts the derived label and flags the raw criterion', async () => {
     // criterion-label criterion 4: a pre-fix prep brief's ranking has no label,
     // so the check derives "number of Google reviews" and the body must name it.
