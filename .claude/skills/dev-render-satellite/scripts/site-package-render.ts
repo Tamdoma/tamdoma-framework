@@ -21,7 +21,6 @@ import {
 import path from "node:path";
 import { sha256 as sha256Hex } from "../../../hooks/infrastructure/hash-canonical";
 import { findBodyH1s } from "../../../shared/satellite-markdown/body-h1";
-import { sectionRoots } from "../../_shared/libraries/chrome-copy";
 import {
 	checkPackageRender,
 	parseSitePackage,
@@ -285,8 +284,12 @@ function packageHead(
 	},
 	source: PageSource,
 	assets: PackagePageAssets,
+	pagePhotos: PlacedPhoto[],
 ): string {
 	const isNotFound = source.pageKind === "not_found";
+	const hero = pagePhotos.find(
+		(photo) => photo.placement === "hero-image" || photo.placement === "hero-background",
+	);
 	return (
 		'<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
 		(source.title === ctx.businessName
@@ -308,7 +311,16 @@ function packageHead(
 		'<meta property="og:title" content="' + escAttr(source.title) + '">' +
 		'<meta property="og:description" content="' + escAttr(source.metaDescription) + '">' +
 		'<meta property="og:url" content="' + escAttr(canonicalUrl(ctx.siteUrl, source.urlPath)) + '">' +
-		'<meta property="og:image" content="' + escAttr(ctx.siteUrl + "/favicon.png") + '">' +
+		'<meta property="og:type" content="website">' +
+		'<meta property="og:site_name" content="' + escAttr(ctx.businessName) + '">' +
+		(hero === undefined
+			? ""
+			: '<meta property="og:image" content="' + escAttr(ctx.siteUrl + hero.href) + '">' +
+				'<meta property="og:image:width" content="' + String(hero.width) + '">' +
+				'<meta property="og:image:height" content="' + String(hero.height) + '">' +
+				(hero.decorative
+					? ""
+					: '<meta property="og:image:alt" content="' + escAttr(hero.alt) + '">')) +
 		jsonLdBlock(source.schemaGraph)
 	);
 }
@@ -401,7 +413,7 @@ function renderPackagePage(
 		"<!doctype html><html" +
 		ctx.chrome.htmlAttrs +
 		"><head>" +
-		packageHead(ctx, source, assets) +
+		packageHead(ctx, source, assets, photos) +
 		"</head><body" +
 		ctx.chrome.bodyAttrs +
 		'>' +
@@ -417,36 +429,50 @@ function renderPackagePage(
 	};
 }
 
-// ---------- Nav ----------
+// ---------- Shared chrome-copy 404 (plan D4) ----------
+
+const ASCII_PUNCTUATION = /[!-/:-@[-`{-~]/g;
 
 /**
- * chrome.json nav_routes when the writer supplied a selection (ordered,
- * labeled by nav_labels); otherwise depth-0 pages plus section roots,
- * deduped, labeled by display_title.
+ * Chrome copy as literal markdown text: every ASCII punctuation char is
+ * backslash-escaped so markdown-it emits it verbatim (no emphasis, code or
+ * link markup survives), and 2+ trailing spaces collapse to one so a copy
+ * tail can never become a hard break.
  */
-function packageNav(loaded: SiteInputs): NavEntry[] {
-	if (loaded.chrome?.nav_routes !== undefined) {
-		return loaded.chrome.nav_routes.map((route) => ({
-			urlPath: route,
-			title: loaded.chrome?.nav_labels[route] ?? route,
-			depth: 0,
-		}));
-	}
-	const entries: NavEntry[] = [];
-	const seen = new Set<string>();
-	const push = (urlPath: string, title: string): void => {
-		if (seen.has(urlPath)) return;
-		seen.add(urlPath);
-		entries.push({ urlPath, title, depth: 0 });
+function mdLiteral(text: string): string {
+	return text.replace(ASCII_PUNCTUATION, "\\$&").replace(/ {2,}(?=\n|$)/g, " ");
+}
+
+/**
+ * The one PageSource for /404 built from chrome.json not_found, shared by the
+ * dist write and the save-check render pass so the two cannot drift. The body
+ * is escaped copy plus exactly one real link: the ](/) anchor whose label is
+ * the literal return_link text.
+ */
+export function packageNotFoundSource(loaded: SiteInputs): PageSource {
+	const notFound = loaded.chrome.not_found;
+	return {
+		urlPath: "/404",
+		title: notFound.heading,
+		metaDescription: notFound.body,
+		pageKind: "not_found",
+		depth: 0,
+		parentUrlPath: null,
+		noindex: true,
+		bodyMarkdown: mdLiteral(notFound.body) + "\n\n[" + mdLiteral(notFound.return_link) + "](/)",
+		schemaGraph: [],
 	};
-	for (const page of loaded.sitemapPages.filter((entry) => entry.depth === 0)) {
-		push(page.url_path, page.display_title);
-	}
-	for (const root of sectionRoots(loaded.sitemapPages, loaded.siteType)) {
-		const title = loaded.sitemapPages.find((page) => page.url_path === root.route)?.display_title;
-		push(root.route, title ?? root.route);
-	}
-	return entries;
+}
+
+// ---------- Nav ----------
+
+/** The ordered nav_routes selection chrome.json carries, labeled by nav_labels. */
+function packageNav(loaded: SiteInputs): NavEntry[] {
+	return loaded.chrome.nav_routes!.map((route) => ({
+		urlPath: route,
+		title: loaded.chrome.nav_labels[route],
+		depth: 0,
+	}));
 }
 
 // ---------- Fonts ----------
@@ -492,13 +518,17 @@ function copyPackageFonts(
 			if (file.first_screen) preloads.push(href);
 		}
 	}
+	const licencesCopied = new Set<string>();
 	for (const font of pkg.fonts) {
 		const src = path.join(packageDir, font.licence_path);
 		if (!existsSync(src)) {
 			pkgHalt(siteId, "SITE_PACKAGE_FONT", "font licence " + font.licence_path + " declared but missing");
 		}
-		mkdirSync(fontsDir, { recursive: true });
-		copyFileSync(src, path.join(fontsDir, path.basename(font.licence_path)));
+		if (licencesCopied.has(font.licence_path)) continue;
+		licencesCopied.add(font.licence_path);
+		const dest = path.join(outDir, font.licence_path);
+		mkdirSync(path.dirname(dest), { recursive: true });
+		copyFileSync(src, dest);
 	}
 	return { faces, preloads };
 }
@@ -589,7 +619,7 @@ export async function renderSitePackage(input: {
 	);
 	const clientLinkHtml = packageClientLinkHtml(loaded);
 	const nav = packageNav(loaded);
-	const menuHtml = packageMenuHtml(nav, loaded.chrome?.menu_label ?? "Menu");
+	const menuHtml = packageMenuHtml(nav, loaded.chrome.menu_label);
 	const navLinksHtml = packageNavLinksHtml(nav);
 	const chromeSource = readFileSync(path.join(packageDir, pkg.chrome), "utf8");
 
@@ -688,17 +718,7 @@ export async function renderSitePackage(input: {
 		writeFileSync(outPath, page.html);
 		rendered.push(page);
 	}
-	const notFound = renderPackagePage(ctx, {
-		urlPath: "/404",
-		title: "Page not found",
-		metaDescription: "The page you were looking for does not exist.",
-		pageKind: "not_found",
-		depth: 0,
-		parentUrlPath: null,
-		noindex: true,
-		bodyMarkdown: "The page you were looking for does not exist.\n\n[Return to the homepage](/)",
-		schemaGraph: [],
-	}, assets);
+	const notFound = renderPackagePage(ctx, packageNotFoundSource(loaded), assets);
 	writeFileSync(path.join(distDir, "404.html"), notFound.html);
 	rendered.push(notFound);
 
@@ -825,7 +845,7 @@ export function checkPackagePagesRender(input: {
 			loaded.sitemapPages.map((page) => [page.url_path, page.display_title]),
 		),
 		chrome,
-		menuHtml: packageMenuHtml(nav, loaded.chrome?.menu_label ?? "Menu"),
+		menuHtml: packageMenuHtml(nav, loaded.chrome.menu_label),
 		navLinksHtml: packageNavLinksHtml(nav),
 		itemsHtmlByPath: new Map(
 			loaded.sitemapPages.map((page) => [page.url_path, packageItemsHtml(loaded, page.url_path)]),
@@ -842,17 +862,7 @@ export function checkPackagePagesRender(input: {
 	};
 	const sources: PageSource[] = [
 		...collectSources(loaded, siteId),
-		{
-			urlPath: "/404",
-			title: "Page not found",
-			metaDescription: "The page you were looking for does not exist.",
-			pageKind: "not_found",
-			depth: 0,
-			parentUrlPath: null,
-			noindex: true,
-			bodyMarkdown: "The page you were looking for does not exist.\n\n[Return to the homepage](/)",
-			schemaGraph: [],
-		},
+		packageNotFoundSource(loaded),
 	];
 	// The in-memory pages double as the audit's dist html: the save check
 	// runs the same client-link payload rule on the pages it just rendered
