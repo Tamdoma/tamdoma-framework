@@ -17,6 +17,19 @@ const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
 const INJECT = path.join(WORKTREE, '.claude/skills/_shared/scripts/inject-context.ts');
 
 const NO_INVENTED_LINE = 'No invented phone, street address, email, or map location';
+// contact-vendor-line criterion: the contact writer's one copy of the rule.
+const VENDOR_CLAUSE = 'form service or provider';
+const PRIVACY_CLAUSE = 'data collection, storage or privacy handling';
+
+// The rendered section for one subroutine: from its header to the next
+// section boundary so clause assertions cannot pass on a sibling's text.
+const subroutineSection = (stdout: string, name: string): string => {
+  const header = '## Subroutine: ' + name;
+  const start = stdout.indexOf(header);
+  if (start === -1) return '';
+  const boundary = stdout.indexOf('\n---\n', start + header.length);
+  return boundary === -1 ? stdout.slice(start) : stdout.slice(start, boundary);
+};
 
 interface BriefDoc {
   page_kind: string;
@@ -98,6 +111,66 @@ describe('contact units carry no no-reply part', () => {
     expect(contactSection).not.toMatch(/reach.?note/i);
     expect(contactSection).not.toMatch(/no way to send/i);
     expect(contactSection).toContain(NO_INVENTED_LINE);
+    const contactSub = subroutineSection(stdout, 'targeted/page-kind-contact');
+    expect(contactSub).toContain(VENDOR_CLAUSE);
+    expect(contactSub).toContain(PRIVACY_CLAUSE);
+  }, 240000);
+
+  // The same unit as a repair item (the shape batch-lane repair emits:
+  // verify-network stamps unit_type, batch-lane adds repair.kind/items):
+  // context-build still splices targeted/page-kind-contact, so the one copy
+  // of the rule reaches the repair writer too.
+  test('the injected contact subroutine carries the vendor/privacy rule in repair mode', async () => {
+    const { ctx, siteIds } = await livePrepRun();
+
+    const handoffDir = path.join(ctx.controlRoot, 'content-handoffs', 'round-1');
+    const contactItem = fs
+      .readdirSync(handoffDir)
+      .filter((name) => name.endsWith('.json') && name !== 'objective.md')
+      .flatMap((name) => (readJson<HandoffDoc>(path.join(handoffDir, name))).work.items)
+      .find((item) => item.unit_type === 'contact');
+    expect(contactItem, 'no contact unit in emitted handoffs for ' + siteIds.join(',')).toBeDefined();
+
+    const repairItem = {
+      ...contactItem,
+      repair: { kind: 'paragraphs', items: ['cross_site_sentence_repeat: same opening sentence'] },
+    };
+    const repairHandoffPath = path.join(ctx.controlRoot, 'contact-repair-handoff.json');
+    fs.writeFileSync(
+      repairHandoffPath,
+      JSON.stringify(
+        {
+          $schema: 'handoff-v1',
+          id: 'contact-form-copy-repair-context',
+          mode: 'blueprint',
+          skill: 'write-satellite-batch',
+          blueprint: 'satellite-network-v2',
+          phase: 'content-writing',
+          work: { batchId: 'b1', parallel_max: 1, items: [repairItem] },
+        },
+        null,
+        2
+      ) + '\n'
+    );
+
+    const render = Bun.spawnSync({
+      cmd: [process.execPath, INJECT, 'write-satellite-batch', repairHandoffPath],
+      cwd: WORKTREE,
+      env: {
+        ...process.env,
+        CLAUDE_PROJECT_DIR: WORKTREE,
+        TAMDOMA_TEST_SPEC_ROOT: path.join(ctx.runRoot, '.spec'),
+      },
+      stdout: 'pipe',
+      stderr: 'pipe',
+    });
+    const stdout = render.stdout.toString();
+    expect(render.exitCode, 'inject-context exit: ' + render.stderr.toString()).toBe(0);
+    expect(stdout).toContain('## Subroutine: targeted/repair-paragraphs');
+    const contactSub = subroutineSection(stdout, 'targeted/page-kind-contact');
+    expect(contactSub, 'contact subroutine absent from repair-mode render').not.toBe('');
+    expect(contactSub).toContain(VENDOR_CLAUSE);
+    expect(contactSub).toContain(PRIVACY_CLAUSE);
   }, 240000);
 });
 
@@ -117,5 +190,9 @@ describe('contact page-kind instruction carries the form fact rule', () => {
     for (const claim of [/no form/i, /sent/i, /stored/i, /received/i, /answer/i]) {
       expect(text, String(claim)).toMatch(claim);
     }
+    // Criterion 2: the existing fact rule stays worded exactly as the brief states it.
+    expect(text).toContain(
+      'Never claim the page has no form, and never claim a submitted message is sent, stored, received or answered.'
+    );
   });
 });
