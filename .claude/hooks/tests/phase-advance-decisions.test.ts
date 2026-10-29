@@ -3489,3 +3489,16 @@ test('refusal-no-break: a context-delivery break still refuses and its carrying 
   expect(close.status).toBe('refused');
   expect(close.message).toContain(breakProblemId);
 });
+
+test('F1: repeated phase close retains an observed denial conflict', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'units', 0);
+  const manifest: string = writeManifest('m-repeated-denial.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
+  seedDeniedRecord('units', 'test-adv-par', { record: { forked: false } });
+  seedRecord('test-pa-worker', 'units', 'test-adv-par', { manifestPath: specRef(manifest), units: ['u1'] });
+  const first: ReturnType<typeof runDecide> = runDecide({ from: 'units', manifest: specRef(manifest) });
+  const second: ReturnType<typeof runDecide> = runDecide({ from: 'units', manifest: specRef(manifest) });
+  expect(first.status).toBe('refused');
+  expect(second.status).toBe('refused');
+  expect(second.message).toContain('denial-conflict');
+});
