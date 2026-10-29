@@ -164,6 +164,27 @@ test("checkChromeRepeat halts CHROME_COPY_REPEAT on pooled sites sharing a short
   expect(result).toContain("site-2:nav_labels:/about");
 });
 
+test("checkChromeRepeat refuses a label shadowed by same-value prose in either site order", () => {
+  const site1: string = makeSite("site-1", chrome("site-1", { menu_label: "Explore" }));
+  const site2: string = makeSite("site-2", chrome("site-2", {
+    nav_labels: { "/services": "Explore" },
+    menu_label: "Explore"
+  }));
+  const sites: { root: string; id: string }[] = [
+    { root: site1, id: "site-1" },
+    { root: site2, id: "site-2" }
+  ];
+  for (const order of [sites, [...sites].reverse()]) {
+    const result: string | null = haltCode(() => checkChromeRepeat(
+      order.map((site) => payloadPath(site.root)),
+      order.map((site) => payload(site.id))
+    ));
+    expect(result).toContain("CHROME_COPY_REPEAT");
+    expect(result).toContain("site-1:menu_label");
+    expect(result).toContain("site-2:nav_labels:/services");
+  }
+});
+
 test("checkChromeRepeat passes when two pooled sites differ on every label field", () => {
   const site1 = makeSite("site-1", chrome("site-1"));
   const site2 = makeSite("site-2", chrome("site-2"));
