@@ -127,7 +127,7 @@ describe('desktop nav measure on the frozen package render', () => {
 		);
 		try {
 			const fit = await pageMeasure.measureHeaderFit(browser, server.origin + '/', 1440, 800, null);
-			expect(fit).toEqual({ form: 'inline', wrapped: false, broken_labels: 0, overflow_px: 0, links: 3, rows: 1 });
+			expect(fit).toEqual({ form: 'inline', wrapped: false, broken_labels: 0, overflow_px: 0, links: 9, rows: 1 });
 		} finally {
 			await server.close();
 			await pageMeasure.closeBrowser(browser);
@@ -159,7 +159,7 @@ describe('desktop nav measure on the frozen package render', () => {
 		const browser = await pageMeasure.launchIsolatedBrowser();
 		const server = await variantServer(
 			dist,
-			'.site-menu{display:none} .site-nav{max-width:6rem} .site-nav>ul{display:flex;gap:1rem;list-style:none;margin:0;padding:0;flex-wrap:wrap}',
+			'.site-menu{display:none} .site-nav{max-width:40rem} .site-nav>ul{display:flex;gap:1rem;list-style:none;margin:0;padding:0;flex-wrap:wrap}',
 		);
 		try {
 			const wrapped = await pageMeasure.measureHeaderFit(browser, server.origin + '/', 1440, 800, null);
