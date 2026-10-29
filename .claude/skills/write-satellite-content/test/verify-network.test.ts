@@ -365,10 +365,11 @@ function writeChrome(repo: RepoFixture, siteId: string, overrides: Record<string
   const doc: Record<string, unknown> = {
     _schema_version: '1.0.0',
     site_id: siteId,
-    nav_labels: { '/topics': 'Topics', '/about': 'About' },
+    // Label fields (nav_labels:* and not_found.return_link) may not repeat
+    // across sites at any word count, so both embed the site id; short prose
+    // (menu_label, heading, body, footer_line) stays shared and exempt.
+    nav_labels: { '/topics': 'Topics ' + siteId, '/about': 'About ' + siteId },
     menu_label: 'Menu',
-    // The return link is the only default over the four-word repeat
-    // threshold, so it varies per site to keep the fixture under the gate.
     not_found: { heading: 'Nothing here', body: 'The page moved.', return_link: 'Back to the start ' + siteId },
     footer_line: 'Written locally.',
     ...overrides
@@ -1070,8 +1071,8 @@ describe('verify-network', () => {
       { slug: 'pipes', kind: 'topic_cluster' },
       { slug: 'question-a', kind: 'question_detail' }
     ]);
-    writeChrome(repo, 'site-1', { nav_labels: { '/topics': 'Topics', '/about': 'About' } });
-    writeChrome(repo, 'site-2', { nav_labels: { '/pipes': 'Pipes', '/about': 'About' } });
+    writeChrome(repo, 'site-1', { nav_labels: { '/topics': 'Topics site-1', '/about': 'About site-1' } });
+    writeChrome(repo, 'site-2', { nav_labels: { '/pipes': 'Pipes site-2', '/about': 'About site-2' } });
     writeLedger(repo, ['site-1', 'site-2'], [
       {
         cycle_id: 'cycle-1',
@@ -2631,14 +2632,15 @@ describe('verify-network', () => {
     );
   });
 
-  test('chrome gate: sites sharing only short labels produce no chrome_copy_repeat items', async () => {
+  test('chrome gate: sites sharing only short prose strings produce no chrome_copy_repeat items', async () => {
     const repo = makeRepo();
     const sites = ['site-1', 'site-2', 'site-3'];
     writeConfig(repo, sites);
     writeLedger(repo, sites, null);
     writeProviders(repo);
-    // Default chrome already shares the Menu label and the 1-3 word nav and
-    // not-found strings; none reach the four-word repeat threshold.
+    // Default chrome shares the menu_label, the 1-3 word not_found prose and
+    // the footer_line; all are under the four-word prose floor and none are
+    // label fields.
     for (const siteId of sites) {
       writeLinkPlan(repo, siteId, 'footer', [{ slug: 'page-01' }]);
       writePage(repo, siteId, 'page-01', 'article', siteBody(siteId, 'page-01'));
@@ -2650,6 +2652,151 @@ describe('verify-network', () => {
     const r = await runVerify(repo, handoff);
     expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
     expect(readRepairs(repo).repairs).toEqual([]);
+  });
+
+  test('chrome gate: a shared short nav label and return_link flag per affected site naming the label fields', async () => {
+    const repo = makeRepo();
+    const sites = ['site-1', 'site-2'];
+    writeConfig(repo, sites);
+    writeLedger(repo, sites, null);
+    writeProviders(repo);
+    for (const siteId of sites) {
+      writeLinkPlan(repo, siteId, 'footer', [{ slug: 'page-01' }]);
+      writePage(repo, siteId, 'page-01', 'article', siteBody(siteId, 'page-01'));
+      writeEvidence(repo, siteId, 'page-01');
+      writeWeaveManifest(repo, siteId, [{ slug: 'page-01', kind: 'article' }]);
+      // nav_labels:* and not_found.return_link repeat at any word count.
+      writeChrome(repo, siteId, {
+        nav_labels: { '/topics': 'Topics ' + siteId, '/about': 'About' },
+        not_found: { heading: 'Nothing here ' + siteId, body: 'The page moved.', return_link: 'Home' }
+      });
+    }
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const repairs = readRepairs(repo).repairs;
+    const chromeRepairs = repairs.filter((entry) => entry.unit_type === 'chrome');
+    expect(chromeRepairs.length, JSON.stringify(repairs.map((x) => [x.unit_id, x.items]))).toBe(2);
+    for (const siteId of sites) {
+      const entry = chromeRepairs.find((repair) => repair.unit_id === siteId + '/chrome')!;
+      expect(entry, siteId + ' chrome repair').toBeDefined();
+      expect(entry.kind).toBe('chrome');
+      const items = entry.items as string[];
+      const peer = sites.find((id) => id !== siteId)!;
+      expect(items.some((item) =>
+        item === 'chrome_copy_repeat: ' + siteId + ' nav_labels:/about repeats ' + peer + ' nav_labels:/about: "About"'
+      ), siteId + ' items: ' + JSON.stringify(items)).toBe(true);
+      expect(items.some((item) =>
+        item === 'chrome_copy_repeat: ' + siteId + ' not_found.return_link repeats ' + peer + ' not_found.return_link: "Home"'
+      ), siteId + ' items: ' + JSON.stringify(items)).toBe(true);
+      const brief = JSON.parse(fs.readFileSync(repairSpecAbs(repo, entry), 'utf8')) as Record<string, unknown>;
+      expect(brief.colliding_fields).toEqual(expect.arrayContaining(['nav_labels:/about', 'not_found.return_link']));
+      const peerStrings = brief.peer_strings as { site_id: string; field: string; value: string }[];
+      expect(peerStrings.every((peer) => peer.site_id !== siteId)).toBe(true);
+      expect(peerStrings.map((peer) => peer.field)).toEqual(expect.arrayContaining(['nav_labels:/about', 'not_found.return_link']));
+    }
+  });
+
+  test('chrome gate: a label used twice on one site is not a finding', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'page-01' }]);
+    writePage(repo, 'site-1', 'page-01', 'article', siteBody('site-1', 'page-01'));
+    writeEvidence(repo, 'site-1', 'page-01');
+    writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article' }]);
+    // site-1 reuses one label on two of its own routes: a site is never its
+    // own peer, so the intra-site duplicate is not a cross-site repeat.
+    writeChrome(repo, 'site-1', {
+      nav_labels: { '/topics': 'Shared Label', '/about': 'Shared Label' }
+    });
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    expect(readRepairs(repo).repairs).toEqual([]);
+  });
+
+  test('chrome gate: a shared label with a read-only peer flags only the affected site', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1', 'peer-9'], null);
+    writeProviders(repo);
+    writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'page-01' }]);
+    writePage(repo, 'site-1', 'page-01', 'article', siteBody('site-1', 'page-01'));
+    writeEvidence(repo, 'site-1', 'page-01');
+    writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article' }]);
+    writeChrome(repo, 'site-1', {
+      nav_labels: { '/topics': 'Topics site-1', '/about': 'Shared Label' }
+    });
+    // The read-only ledger peer contributes chrome strings but is not an
+    // affected site, so it never receives the chrome_copy_repeat item.
+    writeWeaveManifest(repo, 'peer-9', [{ slug: 'page-01', kind: 'article', judgments: [], links: [] }]);
+    writeChrome(repo, 'peer-9', {
+      nav_labels: { '/topics': 'Peer Topics', '/about': 'Shared Label' }
+    });
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const repairs = readRepairs(repo).repairs;
+    const chromeRepairs = repairs.filter((entry) => entry.unit_type === 'chrome');
+    expect(chromeRepairs.length, JSON.stringify(repairs.map((x) => [x.unit_id, x.items]))).toBe(1);
+    const entry = chromeRepairs[0];
+    expect(entry.unit_id).toBe('site-1/chrome');
+    const items = entry.items as string[];
+    expect(items).toEqual([
+      'chrome_copy_repeat: site-1 nav_labels:/about repeats peer-9 nav_labels:/about: "Shared Label"'
+    ]);
+    const brief = JSON.parse(fs.readFileSync(repairSpecAbs(repo, entry), 'utf8')) as Record<string, unknown>;
+    expect(brief.colliding_fields).toEqual(['nav_labels:/about']);
+    const peerStrings = brief.peer_strings as { site_id: string; field: string; value: string }[];
+    expect(peerStrings).toEqual([{ site_id: 'peer-9', field: 'nav_labels:/about', value: 'Shared Label' }]);
+  });
+
+  test('chrome gate: ten distinct label sets pass; one repeat flags the pair only', async () => {
+    const repo = makeRepo();
+    const sites = Array.from({ length: 10 }, (_, i) => 'site-' + (i + 1));
+    writeConfig(repo, sites);
+    writeLedger(repo, sites, null);
+    writeProviders(repo);
+    for (const siteId of sites) {
+      writeLinkPlan(repo, siteId, 'footer', [{ slug: 'page-01' }]);
+      writePage(repo, siteId, 'page-01', 'article', siteBody(siteId, 'page-01'));
+      writeEvidence(repo, siteId, 'page-01');
+      writeWeaveManifest(repo, siteId, [{ slug: 'page-01', kind: 'article' }]);
+    }
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    expect(readRepairs(repo).repairs).toEqual([]);
+
+    // One label repeats between site-3 and site-7; every other label field on
+    // every site stays distinct, so only that pair is flagged.
+    writeChrome(repo, 'site-7', {
+      nav_labels: { '/topics': 'Topics site-7', '/about': 'About site-3' }
+    });
+    const repeat = await runVerify(repo, handoff);
+    expect(repeat.code, 'exit ' + repeat.code + ': ' + repeat.stderr + repeat.stdout).toBe(0);
+    const repairs = readRepairs(repo).repairs;
+    expect(repairs.length, JSON.stringify(repairs.map((x) => [x.unit_id, x.items]))).toBe(2);
+    const units = repairs.map((entry) => entry.unit_id).sort();
+    expect(units).toEqual(['site-3/chrome', 'site-7/chrome']);
+    for (const siteId of ['site-3', 'site-7']) {
+      const entry = repairs.find((repair) => repair.unit_id === siteId + '/chrome')!;
+      const peer = siteId === 'site-3' ? 'site-7' : 'site-3';
+      const items = entry.items as string[];
+      expect(items).toEqual([
+        'chrome_copy_repeat: ' + siteId + ' nav_labels:/about repeats ' + peer + ' nav_labels:/about: "About site-3"'
+      ]);
+      const brief = JSON.parse(fs.readFileSync(repairSpecAbs(repo, entry), 'utf8')) as Record<string, unknown>;
+      expect(brief.colliding_fields).toEqual(['nav_labels:/about']);
+      const peerStrings = brief.peer_strings as { site_id: string; field: string; value: string }[];
+      expect(peerStrings).toEqual([{ site_id: peer, field: 'nav_labels:/about', value: 'About site-3' }]);
+    }
   });
 
   test('D6b a page naming its own title subject verifies clean', async () => {
