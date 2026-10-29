@@ -162,6 +162,7 @@ export interface HandoffObject {
 export type ResolverStatus = 'RESOLVED' | 'AMBIGUOUS' | 'MISSING';
 
 export type ResolverSource =
+  | 'cli_arg'
   | 'existing_handoff'
   | 'blueprint_phase'
   | 'blueprint_binding'
