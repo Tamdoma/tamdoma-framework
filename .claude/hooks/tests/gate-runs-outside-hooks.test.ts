@@ -790,6 +790,30 @@ test('t8b-effort-reconcile: a retained pending entry drains through gates execut
   expect(pendingEntries()[dispatchId], 'entry drained').toBeUndefined();
 }, { timeout: 120000 });
 
+test('F2: direct recordless completion retains an executable selector through recovery', () => {
+  clearStateArtifacts();
+  const { handoff, log } = pathsFor('direct-recovery', PLAIN);
+  const sessionId: string = 'sess-direct-recovery';
+  writeHandoff(handoff, log, 'direct-recovery', PLAIN);
+  writeSuccessLog(log, PLAIN);
+  const post = runPosttool(PLAIN, handoff, { session_id: sessionId });
+  expect(post.status, describeSpawn(post)).toBe(0);
+  const unknowns = triageProblems().filter((problem) => problem.kind === 'unknown');
+  const command: string = unknowns[0].evidence.split('unrun: ')[1];
+  expect(command).toContain('run-verification-gates.ts --step ' + PLAIN);
+  const hooksPath: string = path.join(TEMP_ROOT, '.claude/hooks');
+  if (!fs.existsSync(hooksPath)) fs.symlinkSync(path.join(SOURCE_ROOT, '.claude/hooks'), hooksPath, 'dir');
+  const recovery = spawnSync('sh', ['-c', command], { cwd: TEMP_ROOT, env: env(), encoding: 'utf8' });
+  expect(recovery.status, recovery.stdout + recovery.stderr).toBe(0);
+  expect(gateRuns().length).toBe(2);
+  expect(gateRuns().every((run) => run.session === sessionId)).toBe(true);
+  clearMarks();
+  const replay = runPosttool(PLAIN, handoff, { session_id: sessionId });
+  expect(replay.status, describeSpawn(replay)).toBe(0);
+  expect(markerNames()).toEqual([]);
+  expect(triageProblems().filter((problem) => problem.kind === 'unknown')).toEqual([]);
+}, { timeout: 120000 });
+
 afterAll(() => {
   clearStateArtifacts();
   fs.rmSync(TEMP_ROOT, { recursive: true, force: true });
