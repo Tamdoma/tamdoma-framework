@@ -37,6 +37,7 @@ const {
   mutateHookStateStrict,
   readHookState,
   resetState,
+  setEffortFailure,
   withProgression
 } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
 const {
@@ -50,12 +51,16 @@ const {
 } = require('../infrastructure/phase-actor') as typeof import('../infrastructure/phase-actor');
 const {
   checkerProblemId,
+  problemBlocking,
   readResidueFreshness,
   residueDisposition
 } = require('../infrastructure/residue-triage') as typeof import('../infrastructure/residue-triage');
 const {
   decide
 } = require('../../workflow/scripts/advance-phase') as typeof import('../../workflow/scripts/advance-phase');
+const {
+  reconcileBlocked
+} = require('../scripts/effort-evidence-reconcile') as typeof import('../scripts/effort-evidence-reconcile');
 
 const gateRule =
   require('../infrastructure/enforcement/rules/verification-gate-failure').default as
@@ -63,6 +68,7 @@ const gateRule =
 
 const ACCEPT_CLI = path.join(SOURCE_ROOT, '.claude', 'workflow', 'scripts', 'record-residue-acceptance.ts');
 const SKILL = 'test-pr-worker';
+const EFFORT_SKILL = 'test-pr-effort';
 const ENTERED = 1000;
 const REENTERED = 2000;
 
@@ -101,9 +107,12 @@ function setHookField(mutate: (state: any) => void): void {
   const raw = JSON.parse(fs.readFileSync(p, 'utf8'));
   mutate(raw);
   fs.writeFileSync(p, JSON.stringify(raw));
+  // Raw writes bypass the state cache; drop it so in-process readers see
+  // the seeded fields inside the cache TTL.
+  invalidateCache();
 }
 
-function checkerProblem(phase: string, opts: { binding?: boolean; id?: string } = {}): Record<string, any> {
+function checkerProblem(phase: string, opts: { binding?: boolean; id?: string; skill?: string } = {}): Record<string, any> {
   const finding = opts.id ?? 'f1';
   const problem: Record<string, any> = {
     problem_id: checkerProblemId('g1', finding, phase),
@@ -111,7 +120,7 @@ function checkerProblem(phase: string, opts: { binding?: boolean; id?: string } 
     location: `checker:g1:${finding}`,
     obligation: `gate g1 finding ${finding}`,
     phase,
-    skill: SKILL,
+    skill: opts.skill ?? SKILL,
     effect: 'e',
     recommendation: 'harmless',
     evidence: 'out',
@@ -131,6 +140,62 @@ function checkerProblem(phase: string, opts: { binding?: boolean; id?: string } 
   return problem;
 }
 
+// A dist tree plus `.build-published.json` record the way dev-build writes
+// it, hashed into a build binding; `rebuild()` changes both so the binding
+// goes stale.
+function buildBindingProject(): { binding: Record<string, any>; rebuild: () => void } {
+  const projDir = path.join(TEMP_ROOT, 'site-pr');
+  const distDir = path.join(projDir, 'dist');
+  fs.mkdirSync(distDir, { recursive: true });
+  const publish = (version: string): { record: Record<string, unknown>; treeSha: string } => {
+    fs.writeFileSync(path.join(distDir, 'index.html'), `<html>${version}</html>`);
+    const record = {
+      site: 'https://example.com', base: '/', built_root: distDir,
+      build_id: `build-${version}`, built_at: `2026-01-01T00:00:0${version === 'v1' ? '1' : '2'}Z`,
+      routes: ['/']
+    };
+    fs.writeFileSync(path.join(projDir, '.build-published.json'), JSON.stringify(record));
+    const { treeHashSync } = require('../../skills/_shared/libraries/tree-hash') as { treeHashSync: (root: string, exclusions: string[]) => string };
+    return { record, treeSha: treeHashSync(distDir, []) };
+  };
+  const first = publish('v1');
+  return {
+    binding: {
+      project_path: projDir,
+      root: distDir,
+      tree_sha: first.treeSha,
+      build_id: first.record.build_id,
+      built_at: first.record.built_at
+    },
+    rebuild: () => { publish('v2'); }
+  };
+}
+
+function checkerProblemBoundBuild(phase: string, opts: { id?: string } = {}): { problem: Record<string, any>; rebuild: () => void } {
+  const problem = checkerProblem(phase, opts);
+  const { binding, rebuild } = buildBindingProject();
+  problem.bindings = { artifacts: {}, build: binding };
+  return { problem, rebuild };
+}
+
+function checkerProblemBoundManifest(phase: string, opts: { id?: string } = {}): { problem: Record<string, any>; rewriteManifest: () => void } {
+  const problem = checkerProblem(phase, opts);
+  const rel = 'manifest-pr.yaml';
+  const abs = path.join(TEMP_ROOT, rel);
+  fs.writeFileSync(abs, 'units: [u1]');
+  problem.bindings = {
+    artifacts: {},
+    manifest: { path: rel, sha: createHash('sha256').update('units: [u1]').digest('hex') }
+  };
+  return { problem, rewriteManifest: () => fs.writeFileSync(abs, 'units: [u1, u2]') };
+}
+
+// The real writer, so the effort problem and hard-break fact land beside
+// the failure record.
+function seedEffortMismatch(dispatchId: string, phase: string, skill = EFFORT_SKILL): void {
+  setEffortFailure(dispatchId, { skill, phase, handoff_path: null, status: 'mismatch', record_id: `r-${dispatchId}` });
+}
+
 function seedProblem(problem: Record<string, any>, gate = true): void {
   setHookField((s) => {
     s.triage_problems = s.triage_problems || {};
@@ -146,7 +211,7 @@ function seedProblem(problem: Record<string, any>, gate = true): void {
   });
 }
 
-function seedCompletedRecord(phase: string, blueprint = 'test-pr-ab'): void {
+function seedCompletedRecord(phase: string, blueprint = 'test-pr-ab', openedAt = ENTERED + 1): void {
   const handoffAbs = path.join(orchestratorDir(), 'handoffs', `h-${phase}.json`);
   fs.mkdirSync(path.dirname(handoffAbs), { recursive: true });
   const handoff = {
@@ -172,8 +237,8 @@ function seedCompletedRecord(phase: string, blueprint = 'test-pr-ab'): void {
       handoff_path: key,
       log_path: `/.spec/orchestrator/logs/${phase}.md`,
       window_key: key,
-      opened_at: ENTERED + 1,
-      completed_at: ENTERED + 2
+      opened_at: openedAt,
+      completed_at: openedAt + 1
     };
   });
 }
@@ -231,6 +296,25 @@ beforeAll(() => {
     '---', `name: ${SKILL}`, 'description: fixture skill', 'argument-kind: handoff', 'output-type: log', '---',
     `# ${SKILL}`, ''
   ].join('\n'));
+
+  // Effort-pinned fork skill so the gate's effort branch engages on seeded
+  // mismatches.
+  const effortDir = path.join(TEMP_ROOT, '.claude', 'skills', EFFORT_SKILL);
+  fs.mkdirSync(effortDir, { recursive: true });
+  fs.writeFileSync(path.join(effortDir, 'SKILL.md'), [
+    '---', `name: ${EFFORT_SKILL}`, 'description: fixture effort skill', 'context: fork',
+    'model: test-model', 'effort: high', 'argument-kind: handoff', 'output-type: log', '---',
+    `# ${EFFORT_SKILL}`, ''
+  ].join('\n'));
+
+  // buildCurrent reads the published-build record through the builder's own
+  // module, resolved inside the fixture repo.
+  const distTarget = path.join(TEMP_ROOT, '.claude', 'skills', 'dev-build-astro', 'scripts', 'lib', 'dist-dir.js');
+  fs.mkdirSync(path.dirname(distTarget), { recursive: true });
+  fs.copyFileSync(
+    path.join(SOURCE_ROOT, '.claude', 'skills', 'dev-build-astro', 'scripts', 'lib', 'dist-dir.js'),
+    distTarget
+  );
 
   const writeBlueprint = (file: string, fm: string[]): void => {
     fs.writeFileSync(path.join(pkgDir, 'blueprints', file), '---\n' + fm.join('\n') + '\n---\n# body\n');
@@ -309,24 +393,60 @@ test('re-entry into the accepted phase voids the acceptance again', () => {
   expect(gateBlocks('other-skill', 'a')).not.toEqual([]);
 });
 
-// Criterion 3: an unaccepted phase-A problem still blocks in B.
-test('an unaccepted checker problem from phase A still blocks Skill dispatch in phase B', () => {
+// Criterion 3 (rewritten): closed-phase residue is history. The unaccepted
+// phase-A problem still refuses A's own close and blocks while A is current,
+// but in B it blocks nothing — pending findings, checker problems and effort
+// mismatches all go quiet outside the current slot. Direct-mode, unknown and
+// unlisted phase names keep today's blocking and rerun admission.
+test('unaccepted residue of a closed phase admits dispatch; direct-mode and unknown still block', () => {
   writeState('a', 0, ENTERED);
   seedProblem(checkerProblem('a'));
   seedCompletedRecord('a');
-  const outcome = runDecide('a');
-  expect(outcome.status).toBe('refused');
 
-  // Move the walk to B directly; the unaccepted problem still blocks.
+  // Open-slot behaviour today: A's close refuses and the gate blocks.
+  expect(runDecide('a').status).toBe('refused');
+  expect(gateBlocks('other-skill', 'a').join(';')).toContain('g1');
+
+  // Outside the current slot, the same unaccepted finding admits — plus an
+  // effort mismatch seeded for A.
+  seedEffortMismatch('d-eff-a', 'a');
   writeState('b', 1);
-  const blocks = gateBlocks('other-skill', 'b');
-  expect(blocks.join(';')).toContain('g1');
+  expect(gateBlocks('other-skill', 'b')).toEqual([]);
+  expect(reconcileBlocked(readHookState(true), 'd-eff-a', null, { skill: EFFORT_SKILL, phase: 'a' })).toBeNull();
+
+  // Residue attributed to non-walk phases stays open under today's rules.
+  // The effort branch is asserted first: the rule returns at the first
+  // blocking branch, so pending findings would hide a blocked effort entry.
+  seedEffortMismatch('d-eff-unk', 'unknown');
+  expect(gateBlocks('other-skill', 'b').join(';')).toContain('d-eff-unk');
+  seedProblem(checkerProblem('direct-mode', { id: 'f-dm' }));
+  seedProblem(checkerProblem('ghost', { id: 'f-ghost' }));
+  const blocked = gateBlocks('other-skill', 'b').join(';');
+  expect(blocked).toContain('f-dm');
+  expect(blocked).toContain('f-ghost');
+
+  // Their matching reruns still admit: same skill + same phase.
+  const rerun = gateRule.run({
+    tool: 'Skill', skillName: SKILL, subagentType: null, taskPrompt: null,
+    handoffPath: null, handoff: { phase: 'direct-mode' }, skillPath: null, filePath: null,
+    content: null, model: null, raw: {}
+  } as never, { phase: 'pre' } as never);
+  expect((rerun.blocks as Array<{ message: string }>).map((b) => b.message).join(';')).not.toContain('f-dm');
+  const effortRerun = gateRule.run({
+    tool: 'Skill', skillName: EFFORT_SKILL, subagentType: null, taskPrompt: null,
+    handoffPath: null, handoff: { phase: 'unknown' }, skillPath: null, filePath: null,
+    content: null, model: null, raw: {}
+  } as never, { phase: 'pre' } as never);
+  expect((effortRerun.blocks as Array<{ message: string }>).map((b) => b.message).join(';')).not.toContain('d-eff-unk');
 });
 
-// Criterion 4: changed bindings still void the accepted phase-A problem in B.
-test('an accepted phase-A problem whose bound artifact changed still blocks in phase B', () => {
+// Criterion 1 (rewritten; #492 shape): a checker problem accepted at A's
+// entry and bound to a published build is history once the walk leaves A's
+// slot — a later rebuild of that bound build vetoes nothing and the
+// acceptance keeps admitting.
+test('an accepted phase-A problem whose bound build was rebuilt admits Skill dispatch in phase B', () => {
   writeState('a', 0, ENTERED);
-  const problem = checkerProblem('a', { binding: true });
+  const { problem, rebuild } = checkerProblemBoundBuild('a');
   seedProblem(problem);
   acceptViaCli(problem);
   seedCompletedRecord('a');
@@ -335,10 +455,34 @@ test('an accepted phase-A problem whose bound artifact changed still blocks in p
   expect(outcome.status).toBe('advanced');
   expect(readState().phase).toBe('b');
 
-  fs.writeFileSync(path.join(TEMP_ROOT, 'bound.txt'), 'v2');
-  expect(disposition(problem.problem_id)).toBe('void');
-  const blocks = gateBlocks('other-skill', 'b');
-  expect(blocks.join(';')).toContain('g1');
+  rebuild();
+  expect(disposition(problem.problem_id)).toBe('accepted');
+  expect(gateBlocks('other-skill', 'b')).toEqual([]);
+});
+
+// Criterion 2: the same holds when the changed binding is the manifest sha
+// (#493's batch-lane sync), and --print-report drops the problem.
+test('an accepted phase-A problem whose bound manifest changed admits dispatch and leaves the report', () => {
+  writeState('a', 0, ENTERED);
+  const { problem, rewriteManifest } = checkerProblemBoundManifest('a');
+  seedProblem(problem);
+  acceptViaCli(problem);
+  seedCompletedRecord('a');
+  expect(runDecide('a').status).toBe('advanced');
+
+  rewriteManifest();
+  expect(disposition(problem.problem_id)).toBe('accepted');
+  expect(gateBlocks('other-skill', 'b')).toEqual([]);
+
+  // An open phase-b control stays listed; the manifest-bound problem does
+  // not.
+  const open = checkerProblem('b', { id: 'f-open-b' });
+  seedProblem(open, false);
+  const report = runAcceptCli(['--print-report']);
+  expect(report.status).toBe(0);
+  const ids = (JSON.parse(report.stdout) as Array<{ problem_id: string }>).map((row) => row.problem_id);
+  expect(ids).not.toContain(problem.problem_id);
+  expect(ids).toContain(open.problem_id);
 });
 
 // Criterion 5: a cohort slot's shared entry admits an acceptance on the
@@ -390,6 +534,92 @@ describe('underivable slot keeps the time-only void', () => {
     writeState('a', 1, REENTERED);
     expect(disposition(id)).toBe('void');
   });
+});
+
+// Criterion 4: a problem whose phase sits in the current slot keeps every
+// freshness and rerun rule — including an already-completed cohort member.
+// With c1 closed inside its slot and a changed bound build on c2's problem,
+// an unrelated dispatch still blocks and a rerun of the complained skill in
+// its own phase still admits.
+test('a current-slot problem with a changed bound build still blocks; its own-skill rerun admits', () => {
+  writeState('c1', 0, ENTERED, 'test-pr-cohort');
+  const { problem, rebuild } = checkerProblemBoundBuild('c2');
+  seedProblem(problem, false);
+  acceptViaCli(problem);
+
+  rebuild();
+  expect(disposition(problem.problem_id)).toBe('void');
+  const blocked = gateBlocks('other-skill', 'c1').join(';');
+  expect(blocked).toContain('g1');
+
+  // Rerun of the complained skill in its own phase is the legal recovery.
+  expect(gateBlocks(SKILL, 'c2')).toEqual([]);
+});
+
+// Criterion 4 (F1 case): an already-completed cohort member keeps its slot
+// rules. c2 closes through the real cohort-waiting path — its member is
+// recorded completed while the slot stays current — and its changed bound
+// build still blocks an unrelated dispatch while its own-skill rerun admits.
+test('a completed cohort member with a changed bound build still blocks; its own-skill rerun admits', () => {
+  writeState('c1', 0, ENTERED, 'test-pr-cohort');
+  const { problem, rebuild } = checkerProblemBoundBuild('c2');
+  seedProblem(problem, false);
+  acceptViaCli(problem);
+  seedCompletedRecord('c2', 'test-pr-cohort');
+
+  // Real cohort path: c2's close records the member and waits on c1; the
+  // slot (snapshot phase) stays current.
+  const waiting = runDecide('c2');
+  expect(waiting.status).toBe('cohort-waiting');
+  expect(readHookState(true).cohort_tracker?.completed).toContain('c2');
+  expect(readState().phase).toBe('c1');
+
+  rebuild();
+  expect(disposition(problem.problem_id)).toBe('void');
+  expect(gateBlocks('other-skill', 'c1').join(';')).toContain('g1');
+  expect(gateBlocks(SKILL, 'c2')).toEqual([]);
+});
+
+// Criterion 6: a real final advance writes the checked completed tuple
+// (phase: completed, index = phase count); every walk-phase residue then
+// blocks nothing — dispatch, close and report all ignore it. Unresolved
+// phase context keeps today's every-phase behaviour.
+test('a completed walk makes walk-phase residue history; unresolved context keeps blocking', () => {
+  writeState('a', 0, ENTERED);
+  const { problem, rebuild } = checkerProblemBoundBuild('a');
+  seedProblem(problem, false);
+  acceptViaCli(problem);
+  seedCompletedRecord('a');
+
+  expect(runDecide('a').status).toBe('advanced');
+  seedCompletedRecord('b', 'test-pr-ab', Date.now() + 1000);
+  const final = runDecide('b');
+  expect(final.status).toBe('advanced');
+  expect(readState().phase).toBe('completed');
+  expect(readState().currentPhaseIndex).toBe(2);
+
+  // The binding rots only after the walk is done, and an unaccepted problem
+  // attributed to the closed walk is seeded post-hoc (a live walk could
+  // never leave an unaccepted from-phase problem behind at close).
+  rebuild();
+  const open = checkerProblem('a', { id: 'f-open' });
+  seedProblem(open, false);
+
+  // Accepted-with-changed-binding and unaccepted walk-phase residue both
+  // block nothing once the walk is completed.
+  expect(disposition(problem.problem_id)).toBe('accepted');
+  expect(gateBlocks('other-skill', 'completed')).toEqual([]);
+  const report = runAcceptCli(['--print-report']);
+  expect(report.status).toBe(0);
+  const ids = (JSON.parse(report.stdout) as Array<{ problem_id: string }>).map((row) => row.problem_id);
+  expect(ids).not.toContain(problem.problem_id);
+  expect(ids).not.toContain(open.problem_id);
+
+  // With phase resolution unresolved (stale name/index tuple → no slot
+  // shape), the same changed-binding acceptance blocks again, as today.
+  writeState('b', 0);
+  expect(disposition(problem.problem_id)).toBe('void');
+  expect(gateBlocks('other-skill', 'b').join(';')).toContain('g1');
 });
 
 // Criterion 7: --print-report drops the accepted phase-A problem in B.

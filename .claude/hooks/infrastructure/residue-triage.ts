@@ -78,10 +78,15 @@ export interface Disposition {
 
 export interface DispositionFreshness {
   phaseEnteredAt: number | null;
+  // Phase-name set of the effective walk. Present on every resolved return
+  // (normal slot and completed walk); absent when phase resolution fails or
+  // the tuple is stale, where every item stays open under today's rules.
+  walkPhases?: ReadonlySet<string>;
   // Phase-name set of the current entry's execution slot. Absent when the
   // slot cannot be derived (no resolved blueprint, no current index, or a
   // stale index/name tuple): the entry-time void then applies to every
-  // problem, as before. Never an empty set.
+  // problem, as before. An empty set marks the checked completed walk:
+  // every walk phase is outside the slot.
   currentSlotPhases?: ReadonlySet<string>;
 }
 
@@ -93,6 +98,15 @@ export function readResidueFreshness(): DispositionFreshness {
     return { phaseEnteredAt: entered };
   }
   const { snapshot, resolution } = phase;
+  const walkPhases = new Set(resolution.phases.map((item) => item.name));
+  // The checked completed walk advanceFromChecked writes on the final
+  // advance: phase 'completed' at the index just past the last phase. Read
+  // before the indexed-name check so the out-of-range index is not treated
+  // as unknown context; every walk phase is history and the slot set stays
+  // empty.
+  if (snapshot.phase === 'completed' && snapshot.currentPhaseIndex === resolution.phases.length) {
+    return { phaseEnteredAt: entered, walkPhases, currentSlotPhases: new Set<string>() };
+  }
   const indexed = resolution.phases[snapshot.currentPhaseIndex as number];
   if (indexed?.name !== snapshot.phase) {
     return { phaseEnteredAt: entered };
@@ -101,7 +115,20 @@ export function readResidueFreshness(): DispositionFreshness {
   if (slot === null) {
     return { phaseEnteredAt: entered };
   }
-  return { phaseEnteredAt: entered, currentSlotPhases: new Set(slot.phases.map((item) => item.name)) };
+  return { phaseEnteredAt: entered, walkPhases, currentSlotPhases: new Set(slot.phases.map((item) => item.name)) };
+}
+
+/**
+ * The one open-phase predicate every blocking reader shares: an item is
+ * history when its phase is a named phase of the effective walk outside the
+ * current slot — any walk phase once the walk is completed. Items with
+ * phase 'direct-mode', 'unknown', empty or a name the walk does not hold
+ * stay open, and unresolved phase context keeps today's every-phase rules.
+ */
+export function phaseIsHistory(phase: string, fresh: DispositionFreshness | undefined): boolean {
+  return fresh?.walkPhases !== undefined
+    && fresh.walkPhases.has(phase)
+    && !(fresh.currentSlotPhases?.has(phase) ?? false);
 }
 
 export interface LeftoverInput {
@@ -475,6 +502,12 @@ export function residueDisposition(state: HookStateData, problemId: string, fres
       && (fresh.currentSlotPhases === undefined || fresh.currentSlotPhases.has(problem.phase))) {
       return { status: 'void', current: false };
     }
+    // A closed-phase acceptance keeps admitting: close already judged its
+    // phase, so the artifact, bindings-sha and bindings-current rechecks
+    // apply only while the phase sits in the current slot.
+    if (phaseIsHistory(problem.phase, fresh)) {
+      return { status: 'accepted', current: true };
+    }
     if (!artifactCurrent(problem)) {
       return { status: 'void', current: false };
     }
@@ -729,6 +762,7 @@ export function problemBlocking(
   fresh?: DispositionFreshness
 ): boolean {
   if (problem.retired_at !== undefined) return false;
+  if (phaseIsHistory(problem.phase, fresh)) return false;
   if (problem.kind === 'hard-break') {
     const fact = state.hard_breaks?.[problem.evidence_revision];
     if (fact?.boundary === 'contract-input') return false;

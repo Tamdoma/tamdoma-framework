@@ -43,7 +43,7 @@ import {
   takePendingInlineCompletion
 } from '../infrastructure/hook-state';
 import type { HookStateData } from '../infrastructure/hook-state';
-import { effortProblemId, readResidueFreshness, residueDisposition } from '../infrastructure/residue-triage';
+import { effortProblemId, phaseIsHistory, readResidueFreshness, residueDisposition } from '../infrastructure/residue-triage';
 import type { PendingInlineCompletion } from '../infrastructure/hook-state';
 import { completeDispatch } from '../posttool/skill-completion';
 import type { ParsedHandoff } from '../types';
@@ -168,7 +168,7 @@ export function writeFailure(dispatchId: string, skill: string, handoffPath: str
 export function reconcileBlocked(state: HookStateData, dispatchId: string, logPath: string | null, target: { skill: string; phase: string }): string | null {
   const fresh = readResidueFreshness();
   const failure = state.effort_failures?.[dispatchId];
-  if (failure !== undefined) {
+  if (failure !== undefined && !phaseIsHistory(failure.phase, fresh)) {
     const disposition = residueDisposition(state, effortProblemId(dispatchId, failure), fresh);
     if (!(disposition.status === 'accepted' && disposition.current)) {
       return `effort ${dispatchId} blocked (disposition: ${disposition.status})`;
@@ -176,6 +176,7 @@ export function reconcileBlocked(state: HookStateData, dispatchId: string, logPa
   }
   for (const problem of Object.values(state.triage_problems ?? {})) {
     if (problem.kind !== 'checker' || problem.skill !== target.skill || problem.phase !== target.phase) continue;
+    if (phaseIsHistory(problem.phase, fresh)) continue;
     const disposition = residueDisposition(state, problem.problem_id, fresh);
     if (!(disposition.status === 'accepted' && disposition.current)) {
       return `checker ${problem.location} blocked (disposition: ${disposition.status})`;
@@ -183,14 +184,13 @@ export function reconcileBlocked(state: HookStateData, dispatchId: string, logPa
   }
   if (logPath !== null) {
     const norm = normalizeRepoRelative(logPath);
-    const ids = Object.values(state.triage_problems ?? {})
-      .filter((problem) => normalizeRepoRelative(problem.location) === norm)
-      .map((problem) => problem.problem_id)
-      .sort();
-    for (const problemId of ids) {
-      const disposition = residueDisposition(state, problemId, fresh);
+    const problems = Object.values(state.triage_problems ?? {})
+      .filter((problem) => normalizeRepoRelative(problem.location) === norm && !phaseIsHistory(problem.phase, fresh))
+      .sort((a, b) => a.problem_id.localeCompare(b.problem_id));
+    for (const problem of problems) {
+      const disposition = residueDisposition(state, problem.problem_id, fresh);
       if (!(disposition.status === 'accepted' && disposition.current)) {
-        return `log ${logPath} problem ${problemId} blocked (disposition: ${disposition.status})`;
+        return `log ${logPath} problem ${problem.problem_id} blocked (disposition: ${disposition.status})`;
       }
     }
   }

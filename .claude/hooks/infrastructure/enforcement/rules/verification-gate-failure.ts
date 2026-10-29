@@ -25,7 +25,7 @@
 import { makeRuleResult, pushBlock } from '../../hook-logger';
 import type { NormalizedInvocation, EnforcementContext, Rule, RuleResult } from '../../../types';
 import { effortFailureRerunMatch, listEffortFailures, listPendingVerificationGates, readHookState } from '../../hook-state';
-import { checkerProblemId, readResidueFreshness, residueDisposition } from '../../residue-triage';
+import { checkerProblemId, phaseIsHistory, readResidueFreshness, residueDisposition } from '../../residue-triage';
 import { getSkillEffortPin } from '../../skill-registry';
 
 const rule: Rule = {
@@ -53,8 +53,11 @@ const rule: Rule = {
     };
     const findings = Object.entries(listPendingVerificationGates());
     if (findings.length > 0) {
-      // Accepted-current findings admit; every other finding still blocks.
+      // Accepted-current findings admit; every other finding still blocks —
+      // except residue of a walk phase outside the current slot, which is
+      // history and blocks nothing.
       const remaining = findings.filter(([, finding]) => {
+        if (phaseIsHistory(finding.phase, fresh)) return false;
         const disposition = residueDisposition(state, checkerProblemId(finding.gateId, finding.finding_id, finding.phase), fresh);
         return !(disposition.status === 'accepted' && disposition.current);
       });
@@ -82,6 +85,7 @@ const rule: Rule = {
     const pendingIds = new Set(findings.map(([, finding]) => checkerProblemId(finding.gateId, finding.finding_id, finding.phase)));
     const unmatchedProblems = Object.values(state.triage_problems ?? {}).filter((problem) => {
       if (problem.kind !== 'checker' || problem.retired_at !== undefined || pendingIds.has(problem.problem_id)) return false;
+      if (phaseIsHistory(problem.phase, fresh)) return false;
       const disposition = residueDisposition(state, problem.problem_id, fresh);
       return !(disposition.status === 'accepted' && disposition.current) && !isGateRerun(problem.skill, problem.phase);
     });
@@ -99,6 +103,7 @@ const rule: Rule = {
     const failures = listEffortFailures();
     const entries = Object.entries(failures)
       .filter(([, failure]) => failure.status === 'mismatch')
+      .filter(([, failure]) => !phaseIsHistory(failure.phase, fresh))
       .filter(([, failure]) => getSkillEffortPin(failure.skill.toLowerCase()) !== null);
     if (entries.length === 0) {
       return result;
