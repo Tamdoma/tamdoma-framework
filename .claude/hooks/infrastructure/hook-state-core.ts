@@ -227,6 +227,7 @@ export interface TriageProblem {
   skill?: string;
   dispatch?: string | null;
   bindings?: TriageBindings;
+  gate_attempt?: GateAttempt;
   effect: string;
   recommendation: TriageRecommendation;
   evidence: string;

@@ -27,6 +27,7 @@ import { waitForForkComplete } from '../infrastructure/effort-evidence';
 import { captureHookStdin, captureSkillResponse } from './dispatch-costs';
 import { isLeaseScoped, leaseNow, refreshLease, withLeaseOwner } from '../infrastructure/session-lease';
 import { completeDispatch } from './skill-completion';
+import type { GateAttempt } from '../infrastructure/hook-state';
 import type { ParsedHandoff } from '../types';
 
 function parseHandoff(argsPath: string): ParsedHandoff | null {
@@ -248,6 +249,15 @@ async function main(): Promise<void> {
     // Positional skills have no dispatch record, so the pin falls back to the
     // skill's own frontmatter.
     const expected = dispatch?.expected_pin ?? (skillName !== '' ? getSkillEffortPin(skillName) : null);
+    const windowKey: string = normalizeRepoRelative(argsPath);
+    const gateSession: string = hookData.sessionId ?? '';
+    const recordlessAttempt: GateAttempt | undefined = dispatch === null
+      ? Object.values(readHookState(true).triage_problems ?? {})
+        .find((problem) => problem.kind === 'unknown'
+          && problem.gate_attempt?.session === gateSession
+          && problem.gate_attempt.window_key === windowKey)?.gate_attempt
+        ?? { session: gateSession, window_key: windowKey, opened_at: Date.now() }
+      : undefined;
     if (expected !== null && hookData.sessionId && toolUseId && transcriptPath) {
       const deferSession = hookData.sessionId;
       // Retained gate-attempt identity: the live record's own triple, else
@@ -255,7 +265,7 @@ async function main(): Promise<void> {
       // attempt-bound runs under (and name as its recovery command).
       const gateAttempt = dispatch !== null
         ? { session: dispatch.session_id, window_key: dispatch.window_key, opened_at: dispatch.opened_at }
-        : { session: deferSession, window_key: normalizeRepoRelative(argsPath), opened_at: Date.now() };
+        : recordlessAttempt!;
       openPendingInlineCompletion(deferSession + ':' + toolUseId, {
         session_id: deferSession,
         skill: dispatch?.skill || skillName,
@@ -280,6 +290,7 @@ async function main(): Promise<void> {
       skillName,
       argsPath,
       handoff,
+      gateAttempt: recordlessAttempt,
       toolOutput: typeof toolOutput === 'string' ? toolOutput : undefined
     });
     const noticeSession = hookData.sessionId ?? dispatch?.session_id ?? null;

@@ -289,7 +289,7 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
     recordDispatchSkillFailure(dispatch, deliveryEvidence ?? ctx.skillFailure ?? killedEvidence, deliveryEvidence === null);
     if (skill) {
       try {
-        recordSkippedUnknowns(skill, skillName, handoff, currentPhase, dispatch?.window_key ?? null, 'killed run: no log on disk', recoveryCommand);
+        recordSkippedUnknowns(skill, skillName, handoff, currentPhase, dispatch?.window_key ?? null, 'killed run: no log on disk', recoveryCommand, gateAttempt);
       } catch (error) {
         emit('WARN', 'triage-record', `Skipped-check triage record failed: ${(error as Error).message}`, { skill: skillName });
       }
@@ -345,7 +345,7 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
   const verificationGatesFailed = gateConsume.produced.length > 0;
   if (gateSkipReason !== null && skill) {
     try {
-      recordSkippedUnknowns(skill, skillName, handoff, currentPhase, dispatch?.window_key ?? null, gateSkipReason, recoveryCommand);
+      recordSkippedUnknowns(skill, skillName, handoff, currentPhase, dispatch?.window_key ?? null, gateSkipReason, recoveryCommand, gateAttempt);
     } catch (error) {
       emit('WARN', 'triage-record', `Skipped-check triage record failed: ${(error as Error).message}`, { skill: skillName });
     }
@@ -604,7 +604,8 @@ export function recordSkippedUnknowns(
   currentPhase: string,
   dispatchKey: string | null,
   reason: string,
-  recoveryCommand: string
+  recoveryCommand: string,
+  attempt: GateAttempt | null = null
 ): void {
   const gatesFile = path.join(path.dirname(skill.path), 'verification-gates.json');
   if (!fs.existsSync(gatesFile)) return;
@@ -641,7 +642,10 @@ export function recordSkippedUnknowns(
   }
   if (unrunChecks.length === 0) return;
   const problems = buildTriageProblems({ leftovers: [], gateFindings: [], unrunChecks, hardBreaks: [] }, { phase: currentPhase });
-  for (const problem of problems) problem.dispatch = dispatchKey;
+  for (const problem of problems) {
+    problem.dispatch = dispatchKey;
+    if (attempt !== null) problem.gate_attempt = attempt;
+  }
   saveTriageProblems(problems);
 }
 
@@ -927,10 +931,11 @@ export function gateRecoveryCommand(input: {
     return 'bun .claude/hooks/scripts/effort-evidence-reconcile.ts';
   }
   if (input.gateAttempt !== null) {
-    return 'bun .claude/hooks/scripts/run-verification-gates.ts --step ' + input.step
-      + ' --session ' + input.gateAttempt.session
-      + ' --window ' + input.gateAttempt.window_key
-      + ' --opened_at ' + input.gateAttempt.opened_at;
+    return ['bun', '.claude/hooks/scripts/run-verification-gates.ts', '--step', input.step,
+      '--session', input.gateAttempt.session, '--window', input.gateAttempt.window_key,
+      '--opened_at', String(input.gateAttempt.opened_at)]
+      .map((arg: string): string => /^[A-Za-z0-9_./:-]+$/.test(arg) ? arg : "'" + arg.replace(/'/g, "'\\''") + "'")
+      .join(' ');
   }
   return 'rerun skill ' + input.skillName;
 }
@@ -1054,7 +1059,10 @@ export function consumeVerificationGates(
   }
   if (unrunChecks.length > 0) {
     const problems = buildTriageProblems({ leftovers: [], gateFindings: [], unrunChecks, hardBreaks: [] }, { phase });
-    for (const problem of problems) problem.dispatch = recordCtx.dispatchKey;
+    for (const problem of problems) {
+      problem.dispatch = recordCtx.dispatchKey;
+      if (attempt !== null) problem.gate_attempt = attempt;
+    }
     saveTriageProblems(problems);
   }
   if (attempt !== null) {
