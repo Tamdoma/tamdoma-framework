@@ -52,7 +52,7 @@ import {
 	seedChain,
 } from "../../../workspaces/seo/satellite-network/test/run-fixture-network";
 import { SITE_PACKAGE_DIR } from "../../_shared/libraries/site-design";
-import { resolveRendererVersion } from "../scripts/render-sites";
+import { RENDERER_VERSION, resolveRendererVersion } from "../scripts/render-sites";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SKILL_DIR = resolve(HERE, "..");
@@ -279,7 +279,7 @@ describe("criterion 1: per-site menu label, no renderer glyph", () => {
 					siteRoot: build.siteRoot,
 					siteId: "site-1",
 				}),
-			).resolves.toBe(RELEASE_VERSION);
+			).resolves.toBe(RENDERER_VERSION);
 			const indexHtml = readFileSync(
 				join(build.distDir, "index.html"),
 				"utf8",
