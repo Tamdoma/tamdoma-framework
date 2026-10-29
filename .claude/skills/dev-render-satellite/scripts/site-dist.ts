@@ -18,6 +18,11 @@ import Ajv2020, { type ValidateFunction } from "ajv/dist/2020";
 import { load as loadYaml, YAMLException } from "js-yaml";
 import { sha256 as sha256Hex } from "../../../hooks/infrastructure/hash-canonical";
 import { hasSitePackage } from "../../_shared/libraries/site-design";
+import {
+	isLocalQaAnswerAuthorId,
+	LOCAL_QA_ANSWER_STRIPPED_PROPS,
+	schemaTypeNames,
+} from "../../_shared/libraries/local-qa-attribution";
 import type {
 	ContactPair,
 	SiteType,
@@ -368,6 +373,7 @@ function fillSchemaPayload(
 	metaDescription: string,
 	bodyMarkdown: string,
 	siteUrl: string,
+	siteType: SiteType,
 ): unknown[] {
 	const removedIds = new Set<string>();
 	const collectIds = (value: unknown): void => {
@@ -542,7 +548,9 @@ function fillSchemaPayload(
 						!(
 							isRecord(item) &&
 							typeof item["@id"] === "string" &&
-							removedIds.has(item["@id"])
+							(removedIds.has(item["@id"]) ||
+								(siteType === "local_qa" &&
+									isLocalQaAnswerAuthorId(item["@id"])))
 						),
 				);
 		}
@@ -552,13 +560,57 @@ function fillSchemaPayload(
 			if (
 				isRecord(item) &&
 				typeof item["@id"] === "string" &&
-				removedIds.has(item["@id"])
+				(removedIds.has(item["@id"]) ||
+					(siteType === "local_qa" &&
+						isLocalQaAnswerAuthorId(item["@id"])))
 			)
 				continue;
 			out[key] = stripRefs(item);
 		}
 		return out;
 	};
+	// local_qa package output carries no answer attribution: the stored schema
+	// binds every Answer to the client expert and repeats the expert as the
+	// answer-author node, so a package render deletes author and url from
+	// every Answer record and removes every node or {"@id"} reference whose
+	// @id fragment is answer-author, on the fragment alone so a render URL
+	// foreign to the planned domain still matches.
+	if (siteType === "local_qa") {
+		const stripAttribution = (value: unknown): SlotResult => {
+			if (Array.isArray(value)) {
+				const items: unknown[] = [];
+				for (const item of value) {
+					const stripped = stripAttribution(item);
+					if (stripped !== DROPPED) items.push(stripped);
+				}
+				return items;
+			}
+			if (!isRecord(value)) return value;
+			if (
+				typeof value["@id"] === "string" &&
+				isLocalQaAnswerAuthorId(value["@id"])
+			) {
+				removedIds.add(value["@id"]);
+				return DROPPED;
+			}
+			const out: Record<string, unknown> = {};
+			for (const [key, item] of Object.entries(value)) {
+				const stripped = stripAttribution(item);
+				if (stripped !== DROPPED) out[key] = stripped;
+			}
+			if (schemaTypeNames(out["@type"]).includes("Answer")) {
+				for (const prop of LOCAL_QA_ANSWER_STRIPPED_PROPS)
+					delete out[prop];
+			}
+			return out;
+		};
+		const stripped: unknown[] = [];
+		for (const node of resolved) {
+			const value = stripAttribution(node);
+			if (value !== DROPPED) stripped.push(value);
+		}
+		return stripped.map(stripRefs);
+	}
 	return resolved.map(stripRefs);
 }
 
@@ -610,6 +662,7 @@ export function collectSources(inputs: SiteInputs, siteId: string): PageSource[]
 				page.fm.meta_description,
 				page.body,
 				inputs.siteUrl,
+				inputs.siteType,
 			),
 		});
 	}

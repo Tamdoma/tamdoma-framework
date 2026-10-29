@@ -483,9 +483,9 @@ describe("criterion 1: package local_qa loses answer attribution at the new rend
 				const removedIds = answerAuthorIds(prevGraphs);
 				for (const [rel, prevBlocks] of prevGraphs) {
 					const nextBlocks = nextGraphs.get(rel) ?? [];
-					const normalized = prevBlocks.map((block) =>
-						expectedRemoval(block, removedIds),
-					);
+					const normalized = prevBlocks
+						.map((block) => expectedRemoval(block, removedIds))
+						.filter((block) => block !== undefined);
 					expect(nextBlocks, rel).toEqual(normalized);
 				}
 			});

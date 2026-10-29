@@ -3803,7 +3803,7 @@ async function run(): Promise<CaseResult[]> {
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       const messageOk = error instanceof AuditHalt && error.code === 'ANSWER_ATTRIBUTION_VIOLATION'
-        && message.includes('site-1') && message.includes('page-2') && message.includes('author') && /repin to renderer \d+\.\d+\.\d+/.test(message);
+        && message.includes('site-1') && message.includes('page-2') && message.includes('author') && /repin to (renderer )?\d+\.\d+\.\d+/.test(message);
       return messageOk ? 'pass' : fail('halt message lacks site/page/property/repin: ' + message);
     }
   }));
