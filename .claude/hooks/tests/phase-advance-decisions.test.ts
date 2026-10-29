@@ -835,6 +835,17 @@ test('decide refuses a gate close when the bound repairs list is non-empty', () 
   expect(outcome.message).toContain('repair');
 });
 
+test('decide refuses a gate close when the bound repairs envelope names a different gate handoff', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'review', 1);
+  const rec = seedRecord('test-pa-worker', 'review', 'test-adv-par', { reportDir: '/.spec/testing/gates/foreign-bound' });
+  writeRepairs(path.join(TEST_SPEC_ROOT, 'testing/gates/foreign-bound'), 'h-not-this-gate', []);
+  const outcome = runDecide({ from: 'review', gateHandoff: specRef(rec.abs) });
+  expect(outcome.status).toBe('refused');
+  expect(outcome.message).toContain('no repairs.json bound to gate handoff');
+  expect(outcome.message).toContain(rec.handoff.id);
+});
+
 test('decide refuses --gate-handoff that is not the latest-opened record', () => {
   resetAll();
   blueprintState('test-adv-par', 'review', 1);
