@@ -132,6 +132,50 @@ export interface InlineInterval {
   end: IntervalEnd | null;
 }
 
+const TAIL_WINDOW = 64 * 1024;
+
+// Segments of `content.split('\n')` in reverse order, reading the file from
+// its end backward in growing windows: the final segment (no trailing\n// newline) first, then each newline-terminated line oldest-boundary last.
+// The window grows until a segment's opening line is complete or the file
+// start is reached, so a line longer than the first window still yields
+// whole. Never reads before the needed boundary.
+export function* readTranscriptLinesBackward(transcriptPath: string): Generator<string> {
+  let fd: number;
+  try {
+    fd = fs.openSync(transcriptPath, 'r');
+  } catch {
+    return;
+  }
+  try {
+    const size = fs.fstatSync(fd).size;
+    let end = size;
+    let tail = '';
+    while (end > 0) {
+      const start = Math.max(0, end - TAIL_WINDOW);
+      const buffer = Buffer.alloc(end - start);
+      fs.readSync(fd, buffer, 0, end - start, start);
+      const text = buffer.toString('utf8') + tail;
+      const lastBreak = text.lastIndexOf('\n');
+      if (lastBreak === -1) {
+        tail = text;
+        end = start;
+        continue;
+      }
+      const lines = text.split('\n');
+      tail = lines[0];
+      for (let i = lines.length - 1; i >= 1; i -= 1) {
+        yield lines[i];
+      }
+      end = start;
+    }
+    if (tail !== '') {
+      yield tail;
+    }
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
 function readTranscriptEntries(transcriptPath: string): TranscriptEntry[] | null {
   let content: string;
   try {
@@ -153,12 +197,20 @@ function readTranscriptEntries(transcriptPath: string): TranscriptEntry[] | null
   return entries;
 }
 
-/** Latest `version` stamp in a transcript, scanning back to front; null when unreadable or unstamped. */
+/** Latest `version` stamp in a transcript, reading backward from the end to the stamped line; null when unreadable or unstamped. */
 export function latestVersionStamp(transcriptPath: string): string | null {
-  const entries = readTranscriptEntries(transcriptPath);
-  if (entries === null) return null;
-  for (let i = entries.length - 1; i >= 0; i--) {
-    const version = entries[i].version;
+  for (const line of readTranscriptLinesBackward(transcriptPath)) {
+    if (line.trim() === '') continue;
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(line);
+    } catch {
+      continue;
+    }
+    // Non-object lines (the base aborted the whole scan here) are skipped:
+    // the tail's stamp still wins.
+    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) continue;
+    const version = (parsed as { version?: unknown }).version;
     if (typeof version === 'string' && version !== '') return version;
   }
   return null;

@@ -42,6 +42,7 @@ import { readEffortSettings } from '../infrastructure/effort-settings';
 import { isLeaseScoped, leaseNow, refreshLease, withLeaseAdmission } from '../infrastructure/session-lease';
 import type { AdmissionOutcome, HeldLease } from '../infrastructure/session-lease';
 import { appendEvidence, buildInlineEvidence, findInlineInterval, latestVersionStamp } from '../infrastructure/effort-evidence';
+import { admissionStartedAt, warnAdmissionTiming } from '../infrastructure/admission-timing';
 import type { EvidenceMeta, InlineObservationInput } from '../infrastructure/effort-evidence';
 import { parseHandoffFile } from '../infrastructure/handoff';
 import type { EnforcementResult, NormalizedInvocation } from '../types';
@@ -543,6 +544,12 @@ async function runAdmission(input: AdmissionInput, held: HeldLease | null): Prom
 }
 
 async function main(): Promise<void> {
+  // Wall-clock start of this admission; the timing warning fires on return
+  // paths that crossed 75% of the configured Skill timeout.
+  const startedAt = admissionStartedAt();
+  const marks: Array<readonly [string, number]> = [];
+  const mark = (stage: string): void => { marks.push([stage, Date.now()] as const); };
+  const timingWarn = (): void => warnAdmissionTiming({ startedAt, now: Date.now(), marks });
   const stdinResult = await readRequiredHookStdinJson();
   // Prevents a framework Skill call from running with every admission check
   // skipped because the hook could not parse its stdin. Accepts valid input
@@ -563,6 +570,7 @@ async function main(): Promise<void> {
 
   try {
     const { toolName, toolInput, sessionId } = stdinResult.data;
+    mark('stdin');
     captureHookStdin('pretool', stdinResult.data.raw);
 
     if (sessionId !== null) {
@@ -579,6 +587,7 @@ async function main(): Promise<void> {
 
     // Must be a framework skill (registry-based check)
     const skill = getSkillByName(skillName);
+    mark('registry');
     if (!skill && browserDecision.status !== 'blocked') {
       // Non-framework calls still reconcile this session's pending inline
       // completions and host-denied dispatches; no lease context exists on
@@ -592,6 +601,7 @@ async function main(): Promise<void> {
         });
       }
       deliverCompletionNotices(sessionId);
+      timingWarn();
       exitAllow(); // Allow non-framework skills without enforcement
     }
 
@@ -611,7 +621,9 @@ async function main(): Promise<void> {
     const outcome: AdmissionOutcome = sessionId !== null && isLeaseScoped(skillName, invocation.handoff !== null)
       ? await leaseAdmission(sessionId, input)
       : await runAdmission(input, null);
+    mark('admission');
     if (outcome.decision === 'block') {
+      timingWarn();
       const rawToolUseId = stdinResult.data.raw.tool_use_id;
       exitBlock({
         rule: outcome.rule,
@@ -624,11 +636,16 @@ async function main(): Promise<void> {
       }, outcome.message);
     }
     deliverCompletionNotices(sessionId);
+    timingWarn();
     exitAllow();
   } catch (error) {
     // Prevents a framework skill from launching unchecked when the registry,
     // invocation normalizing or lease admission throws. Accepts a failed lease
     // refresh, which is swallowed above.
+    if (stdinResult.data.toolName === 'Skill') {
+      mark('error');
+      timingWarn();
+    }
     const meta: Record<string, unknown> = { script: 'pretool-skill.ts', error: (error as Error).message };
     emit('BLOCK', 'pretool-skill-error', 'Skill pre-enforcement error, blocking', meta);
     const rawToolUseId = stdinResult.data.raw.tool_use_id;
