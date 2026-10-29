@@ -1,6 +1,6 @@
 import { afterAll, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import {
@@ -37,6 +37,36 @@ const record: BuildRecord = {
     chrome: "11", chrome_plan: "12", design: "13",
   },
   built_at: "2026-09-27T00:00:00.000Z",
+};
+
+const EMPTY = createHash("sha256").update("").digest("hex");
+
+const makePackageSite = (): string => {
+  const root = makeSite();
+  const packageDir = join(root, "05-design-system", "site-design");
+  mkdirSync(packageDir, { recursive: true });
+  writeFileSync(join(packageDir, "manifest.json"), JSON.stringify({
+    manifest_version: 2,
+    cycle: 1,
+    revision: 1,
+    repairs_used: 0,
+    theme_mode: "light",
+    direction: "test package",
+    palette: {},
+    fonts: [],
+    templates: {},
+    chrome: "chrome.html",
+    stylesheet: "site.css",
+    logo: "logo.svg",
+    mark: "mark.svg",
+    acceptance: {},
+  }) + "\n");
+  for (const file of ["chrome.html", "site.css", "logo.svg", "mark.svg"]) {
+    writeFileSync(join(packageDir, file), file + "\n");
+  }
+  mkdirSync(join(root, "04-content"), { recursive: true });
+  writeFileSync(join(root, "04-content", "chrome.json"), '{"nav_routes":["/about"]}' + "\n");
+  return root;
 };
 
 const writeRecord = (siteRoot: string, value: unknown): void => {
@@ -159,6 +189,45 @@ test("staleBuildInputs reports chrome after a nav_routes-order-only change", asy
   writeFileSync(file, '{"nav_routes":["/b","/a"]}' + "\n");
   const stale = await staleBuildInputs(siteRoot, { ...record, input_hashes: current }, record.site_url);
   expect(stale).toEqual(["chrome"]);
+});
+
+test("a package site records the chrome.json hash and stales on a chrome-only edit", async () => {
+  const siteRoot = makePackageSite();
+  const built = await currentBuildInputHashes(siteRoot);
+  const expected = createHash("sha256")
+    .update(readFileSync(join(siteRoot, "04-content", "chrome.json")))
+    .digest("hex");
+  expect(built.chrome).toBe(expected);
+  writeFileSync(join(siteRoot, "04-content", "chrome.json"), '{"nav_routes":["/contact"]}' + "\n");
+  const stale = await staleBuildInputs(siteRoot, { ...record, input_hashes: built }, record.site_url);
+  expect(stale).toEqual(["chrome"]);
+});
+
+test("a package record holding the empty chrome hash stays exempt once chrome.json exists", async () => {
+  const siteRoot = makePackageSite();
+  const current = await currentBuildInputHashes(siteRoot);
+  const oldRecord = { ...record, input_hashes: { ...current, chrome: EMPTY } };
+  expect(await staleBuildInputs(siteRoot, oldRecord, record.site_url)).toEqual([]);
+});
+
+test("a package record written before the chrome key stays exempt through parseBuildRecord", async () => {
+  const siteRoot = makePackageSite();
+  const current = await currentBuildInputHashes(siteRoot);
+  const oldRecord = JSON.parse(JSON.stringify(record)) as Record<string, unknown>;
+  oldRecord.input_hashes = { ...current } as Record<string, unknown>;
+  delete (oldRecord.input_hashes as Record<string, unknown>).chrome;
+  writeRecord(siteRoot, oldRecord);
+  const parsed = await parseBuildRecord(siteRoot);
+  expect(parsed.input_hashes.chrome).toBe(EMPTY);
+  expect(await staleBuildInputs(siteRoot, parsed, record.site_url)).toEqual([]);
+});
+
+test("a package site's chrome exemption covers only the chrome key", async () => {
+  const siteRoot = makePackageSite();
+  const current = await currentBuildInputHashes(siteRoot);
+  const drifted = { ...record, input_hashes: { ...current, chrome: EMPTY, tokens: "changed" } };
+  expect(await staleBuildInputs(siteRoot, drifted, record.site_url)).toEqual(["tokens"]);
+  expect(await staleBuildInputs(siteRoot, drifted, "https://other.com")).toEqual(["tokens", "site_url"]);
 });
 
 test("staleBuildInputs names changed keys plus site_url", async () => {
