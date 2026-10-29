@@ -3494,11 +3494,20 @@ test('F1: repeated phase close retains an observed denial conflict', () => {
   resetAll();
   blueprintState('test-adv-par', 'units', 0);
   const manifest: string = writeManifest('m-repeated-denial.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
-  seedDeniedRecord('units', 'test-adv-par', { record: { forked: false } });
+  const denied: ReturnType<typeof seedDeniedRecord> = seedDeniedRecord('units', 'test-adv-par', { record: { forked: false } });
+  const transcript: string = path.join(TEMP_ROOT, '.temp', 'repeated-denial.jsonl');
+  fs.mkdirSync(path.dirname(transcript), { recursive: true });
+  fs.copyFileSync(path.join(DENIED_FIXTURES, 'p5-main.jsonl'), transcript);
+  setHookField((state) => {
+    state.skill_dispatches[denied.key].caller_transcript_path = transcript;
+    state.skill_dispatches[denied.key].scan_position = positionAt(transcript, 0);
+  });
   seedRecord('test-pa-worker', 'units', 'test-adv-par', { manifestPath: specRef(manifest), units: ['u1'] });
   const first: ReturnType<typeof runDecide> = runDecide({ from: 'units', manifest: specRef(manifest) });
+  fs.appendFileSync(transcript, JSON.stringify({ type: 'system', sessionId: P5_SESSION, message: 'later session activity' }) + '\n');
   const second: ReturnType<typeof runDecide> = runDecide({ from: 'units', manifest: specRef(manifest) });
   expect(first.status).toBe('refused');
   expect(second.status).toBe('refused');
   expect(second.message).toContain('denial-conflict');
+  expect(hookState().skill_dispatches[denied.key].scan_position.byte).toBe(fs.statSync(transcript).size);
 });
