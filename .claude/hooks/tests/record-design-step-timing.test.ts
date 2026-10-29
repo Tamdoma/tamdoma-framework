@@ -134,14 +134,10 @@ test('with no live record the latest attempt for the handoff supplies elapsed', 
 // --- Caller seam boundary: pre-advance timing over a scratch walk ----------
 
 test('the homepage caller pre-advance step logs live and attempt elapsed before the phase advances', () => {
-  const savedProjectDir = process.env.CLAUDE_PROJECT_DIR;
-  const savedSpecRoot = process.env.TAMDOMA_TEST_SPEC_ROOT;
-  fs.mkdirSync(path.join(SOURCE_ROOT, '.temp'), { recursive: true });
-  const consumerRoot = fs.mkdtempSync(path.join(SOURCE_ROOT, '.temp', 'design-seam-'));
+  const consumer = createTempProjectRoot('design-seam-');
+  const consumerRoot = consumer.root;
   try {
     fs.symlinkSync(path.join(SOURCE_ROOT, '.claude'), path.join(consumerRoot, '.claude'));
-    process.env.CLAUDE_PROJECT_DIR = consumerRoot;
-    process.env.TAMDOMA_TEST_SPEC_ROOT = path.join(consumerRoot, '.spec');
     resetWorkspaceCache();
 
     const paths = consumerPaths(consumerRoot, 'net-test');
@@ -264,11 +260,7 @@ test('the homepage caller pre-advance step logs live and attempt elapsed before 
     expect(siteC, 'post-advance row exists').toBeDefined();
     expect(siteC!.elapsed_ms, 'no live or attempt record survives the leave').toBeNull();
   } finally {
-    if (savedProjectDir === undefined) delete process.env.CLAUDE_PROJECT_DIR;
-    else process.env.CLAUDE_PROJECT_DIR = savedProjectDir;
-    if (savedSpecRoot === undefined) delete process.env.TAMDOMA_TEST_SPEC_ROOT;
-    else process.env.TAMDOMA_TEST_SPEC_ROOT = savedSpecRoot;
+    consumer.cleanup();
     resetWorkspaceCache();
-    fs.rmSync(consumerRoot, { recursive: true, force: true });
   }
 }, 120000);
