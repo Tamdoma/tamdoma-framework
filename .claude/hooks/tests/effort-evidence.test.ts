@@ -698,3 +698,22 @@ describe('effort state helpers', () => {
     expect(Object.keys(listEffortFailures())).toEqual(['sess-1:t1']);
   });
 });
+
+
+test('F7: positioned inline reads stop at the first close despite later history', () => {
+  const transcript: string = writeTranscript([skillCallEntry(START_TOOL_USE), toolResultEntry(START_TOOL_USE), assistantEntry(), skillCallEntry('boundary')]);
+  const position: number = Buffer.byteLength(JSON.stringify(skillCallEntry(START_TOOL_USE)) + '\n');
+  const intervalSize: number = fs.statSync(transcript).size - position;
+  fs.appendFileSync(transcript, (JSON.stringify(assistantEntry()) + '\n').repeat(20000));
+  const stat: fs.Stats = fs.statSync(transcript);
+  const counter: ReturnType<typeof countTranscriptReads> = countTranscriptReads();
+  let bytes: number = 0;
+  try {
+    expect(findInlineInterval(transcript, START_TOOL_USE, { path: transcript, byte: position, dev: stat.dev, ino: stat.ino }).end)
+      .toEqual({ kind: 'skill_tool_use', tool_use_id: 'boundary' });
+    bytes = counter.bytesFor(transcript);
+  } finally {
+    counter.restore();
+  }
+  expect(bytes).toBeLessThanOrEqual(intervalSize + 65537);
+});
