@@ -441,6 +441,39 @@ describe('rebalance-dilutors opener', () => {
     expect(receipt.ideas).toEqual([]);
   });
 
+  test('criterion 1 citing-page arm: a candidate linked on a citing page, or not eligible on every citing page, never lists', async () => {
+    const repo = makeRepo();
+    const siteIds = ['site-1', 'site-2', 'site-3', 'site-4'];
+    seedSites(repo, siteIds);
+    // U sits on all four sites; site-4 is the sole non-keeper and carries it
+    // on two citing pages. page-a's body already links NEW_C, and NEW_B is
+    // eligible only on page-a: each filter must drop its candidate.
+    writeSitemap(repo, 'site-4', [{ slug: 'page-a' }, { slug: 'page-b' }]);
+    writePageFile(repo, 'site-4', 'page-a', 'article',
+      'Intro paragraph.\nSee [Already There](' + NEW_C + ') for context.\n');
+    writePageFile(repo, 'site-4', 'page-b', 'article', 'Second citing page, no outbound links.\n');
+    for (const siteId of ['site-1', 'site-2', 'site-3']) {
+      writeDilutorsJson(repo, siteId, { 'page-a': [CARRIER_ENTRY] });
+    }
+    writeDilutorsJson(repo, 'site-4', { 'page-a': [CARRIER_ENTRY], 'page-b': [CARRIER_ENTRY] });
+    writeEligibility(repo, eligibilityFor(siteIds, {
+      'site-1': { 'page-a': [U, NEW_A] },
+      'site-2': { 'page-a': [U, NEW_A] },
+      'site-3': { 'page-a': [U, NEW_A] },
+      'site-4': { 'page-a': [U, NEW_A, NEW_B, NEW_C], 'page-b': [U, NEW_A, NEW_C] }
+    }));
+
+    const result = await runRebalance(repo);
+    expect(result.code, result.stderr).toBe(0);
+    const cycle = lastCycle(repo);
+    const site4 = cycle.sites.find((site) => site.site_id === 'site-4')!;
+    expect(site4.ideas.length).toBe(1);
+    expect(site4.ideas[0].idea.replace_url).toBe(U);
+    // NEW_C is eligible on both citing pages but linked on page-a; NEW_B is
+    // unlinked but not eligible on page-b. Only NEW_A clears both filters.
+    expect(site4.ideas[0].idea.candidate_urls).toEqual([NEW_A]);
+  });
+
   test('criterion 2: a candidate URL reserved by the first site in config order is denied to the second', async () => {
     const repo = makeRepo();
     const siteIds = ['site-1', 'site-2', 'site-3', 'site-4', 'site-5'];
