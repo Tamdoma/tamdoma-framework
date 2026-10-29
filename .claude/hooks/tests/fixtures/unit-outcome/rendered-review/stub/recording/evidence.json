@@ -86,8 +86,8 @@
   "capture_command": "bun .claude/workflow/scripts/run-unit-outcome-proof.ts --kind rendered-review --case /home/ivan/.akrogon/worktrees/framework/rubric-scrim-pass/.claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case",
   "source_revision": "ad289419231f058531a3e90c6046242e3b6072e8",
   "re_derived": {
-    "at": "2026-10-27",
-    "revision": "f36038a5dc15c0372e50fb5b83b972cc23344f3c",
-    "reason": "all-kind-design-review deleted the P2 review stage; this recording's files/ and seeded-files.json snapshots were re-derived in place to the P1-only record shape so the evaluator replays the current schema. source_revision stays the capture-time consumer revision."
+    "at": "2026-10-29",
+    "revision": "3f6e2e05cdbd7913f02826aeadf97e237b8aa610",
+    "reason": "all-kind-design-review deleted the P2 review stage; this recording's files/ and seeded-files.json snapshots were re-derived in place to the P1-only record shape so the evaluator replays the current schema. source_revision stays the capture-time consumer revision. package-desktop-nav migrates the synthetic desktop header measurements under plan P-D8; snapshot hashes and byte counts are re-derived from the committed mirror and the artifact contract is bound to the current rubric. The historical model session, log, facts and dispositions remain unchanged. Prior artifact binding: f36038a5dc15c0372e50fb5b83b972cc23344f3c."
   }
 }
