@@ -600,8 +600,8 @@ async function main(): Promise<void> {
           agentId: rawAgentId(stdinResult.data.raw)
         });
       }
-      timingWarn();
       deliverCompletionNotices(sessionId);
+      timingWarn();
       exitAllow(); // Allow non-framework skills without enforcement
     }
 
@@ -622,8 +622,8 @@ async function main(): Promise<void> {
       ? await leaseAdmission(sessionId, input)
       : await runAdmission(input, null);
     mark('admission');
-    timingWarn();
     if (outcome.decision === 'block') {
+      timingWarn();
       const rawToolUseId = stdinResult.data.raw.tool_use_id;
       exitBlock({
         rule: outcome.rule,
@@ -636,11 +636,16 @@ async function main(): Promise<void> {
       }, outcome.message);
     }
     deliverCompletionNotices(sessionId);
+    timingWarn();
     exitAllow();
   } catch (error) {
     // Prevents a framework skill from launching unchecked when the registry,
     // invocation normalizing or lease admission throws. Accepts a failed lease
     // refresh, which is swallowed above.
+    if (stdinResult.data.toolName === 'Skill') {
+      mark('error');
+      timingWarn();
+    }
     const meta: Record<string, unknown> = { script: 'pretool-skill.ts', error: (error as Error).message };
     emit('BLOCK', 'pretool-skill-error', 'Skill pre-enforcement error, blocking', meta);
     const rawToolUseId = stdinResult.data.raw.tool_use_id;
