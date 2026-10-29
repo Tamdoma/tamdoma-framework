@@ -75,11 +75,25 @@ function makeSite(siteId: string, pages: Array<[string, string]>): string {
 		"02-schema/schema.json",
 		JSON.stringify({ pages: { home: { payload: [] }, contact: { payload: [] }, "thank-you": { payload: [] } } }),
 	);
-	// The package render reads no pooled design inputs (chrome-plan,
-	// chrome.json, variant-assignment are gone); the committed package gives
-	// renderSiteDist a valid site-design package and the pipeline writes
-	// tokens.yaml from its palette.
+	// The package render reads no pooled design inputs (chrome-plan and
+	// variant-assignment are gone); the committed package gives renderSiteDist
+	// a valid site-design package and the pipeline writes tokens.yaml from its
+	// palette. chrome.json is a required package render input
+	// (package-output-signatures): a canned routes-shape file keeps these
+	// frontmatter cases rendering.
 	cpSync(PACKAGE_SRC, join(root, "05-design-system", "site-design"), { recursive: true });
+	put(
+		"04-content/chrome.json",
+		JSON.stringify({
+			_schema_version: "1.0.0",
+			site_id: siteId,
+			nav_routes: ["/", "/contact"],
+			nav_labels: { "/": "Home", "/contact": "Contact" },
+			menu_label: "Menu",
+			not_found: { heading: "Page not found", body: "That page is gone.", return_link: "Back home" },
+			footer_line: "Probe footer.",
+		}),
+	);
 	for (const [name, content] of pages) put("04-content/pages/" + name, content);
 	return root;
 }
@@ -305,7 +319,9 @@ describe("criterion 4: typed, blank, non-mapping and malformed front matter halt
 				seed: siteId + "-seed",
 				rendererVersion: RENDERER_VERSION,
 			});
-			expect(readFileSync(join(out.distDir, "index.html"), "utf8")).toContain("probe");
+			// package-output-signatures: the emitted asset is named from the page
+			// slug ('home'), not the source file basename.
+			expect(readFileSync(join(out.distDir, "index.html"), "utf8")).toContain("/assets/home.");
 		} finally {
 			rmSync(dirname(siteRoot), { recursive: true, force: true });
 		}

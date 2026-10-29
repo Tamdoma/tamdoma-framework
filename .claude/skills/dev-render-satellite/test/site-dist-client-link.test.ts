@@ -160,6 +160,19 @@ function makeSiteRoot(siteId: string, spec: PlacementSpec): string {
 	// package; the chrome override carries the {{{client_link}}} binding the
 	// link-plan footer placement expands into.
 	cpSync(PACKAGE_SRC, join(root, "05-design-system", "site-design"), { recursive: true });
+	// chrome.json is a required package render input (package-output-signatures), canned here.
+	put(
+		"04-content/chrome.json",
+		JSON.stringify({
+			_schema_version: "1.0.0",
+			site_id: siteId,
+			nav_routes: ["/", "/contact"],
+			nav_labels: { "/": "Home", "/contact": "Contact" },
+			menu_label: "Menu",
+			not_found: { heading: "Page not found", body: "That page is gone.", return_link: "Back home" },
+			footer_line: "Probe footer.",
+		}),
+	);
 	put(
 		"05-design-system/site-design/chrome.html",
 		'<html><body class="bg-surface-base text-role-body"><header>{{{logo}}}{{{nav}}}</header>{{{body}}}<footer>{{{client_link}}}</footer></body></html>',

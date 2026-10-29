@@ -245,8 +245,9 @@ describe("renderSiteDist photos", () => {
 			]);
 			const result = await render(siteRoot);
 			const assets = readdirSync(join(siteRoot, "07-build", "dist", "assets"));
-			const heroAsset = assets.find((name) => /^hero\.[0-9a-f]{16}\.webp$/.test(name));
-			const drainAsset = assets.find((name) => /^drain\.[0-9a-f]{16}\.jpg$/.test(name));
+			// package-output-signatures: emitted names come from the page slug.
+			const heroAsset = assets.find((name) => new RegExp(`^${home.slug}\\.[0-9a-f]{16}\\.webp$`).test(name));
+			const drainAsset = assets.find((name) => new RegExp(`^${other.slug}\\.[0-9a-f]{16}\\.jpg$`).test(name));
 			expect(heroAsset).toBeDefined();
 			expect(drainAsset).toBeDefined();
 			const homeHtml = readFileSync(
@@ -268,7 +269,7 @@ describe("renderSiteDist photos", () => {
 			expect(otherHtml).toContain('<figure class="photo-inline">');
 			if (section !== undefined) {
 				expect(otherHtml).toContain(`data-section="${section}"`);
-				expect(otherHtml).toMatch(/style="background-image: url\('[^']+wall\.[0-9a-f]{16}\.webp'\)"/);
+				expect(otherHtml).toMatch(new RegExp(`style="background-image: url\\('[^']+${other.slug}\\.[0-9a-f]{16}\\.webp'\\)"`));
 				expect(otherHtml).toContain('alt=""');
 			}
 			expect(result.pages.length).toBeGreaterThan(0);
@@ -396,14 +397,14 @@ describe("responsive photo srcset", () => {
 			const srcset = (base: string, ext: string): string =>
 				`srcset="${candidate(base, 640)} 640w, ${candidate(base, 1024)} 1024w, ${hashedSource(base, ext)} ${srcW}w"`;
 			const homeHtml = readFileSync(join(siteRoot, "07-build", "dist", "index.html"), "utf8");
-			const heroImg = homeHtml.match(new RegExp(`<img[^>]*src="/assets/hero\\.[^"]+"[^>]*>`));
-			expect(heroImg?.[0], "hero <img>").toContain(srcset("hero", "jpg"));
+			const heroImg = homeHtml.match(new RegExp(`<img[^>]*src="/assets/${home.slug}\\.[^"]+"[^>]*>`));
+			expect(heroImg?.[0], "hero <img>").toContain(srcset(home.slug, "jpg"));
 			expect(heroImg?.[0]).toContain('sizes="100vw"');
 			expect(heroImg?.[0]).toContain('loading="eager"');
 			expect(heroImg?.[0]).toContain('fetchpriority="high"');
 			const otherHtml = readFileSync(join(siteRoot, "07-build", "dist", `${other.url_path.slice(1)}/index.html`), "utf8");
-			const inlineImg = otherHtml.match(new RegExp(`<img[^>]*src="/assets/inline\\.[^"]+"[^>]*>`));
-			expect(inlineImg?.[0], "inline <img>").toContain(srcset("inline", "jpg"));
+			const inlineImg = otherHtml.match(new RegExp(`<img[^>]*src="/assets/${other.slug}\\.[^"]+"[^>]*>`));
+			expect(inlineImg?.[0], "inline <img>").toContain(srcset(other.slug, "jpg"));
 			expect(inlineImg?.[0]).toContain('sizes="auto, 100vw"');
 			expect(inlineImg?.[0]).toContain('loading="lazy"');
 			expect(inlineImg?.[0]).not.toContain("fetchpriority");
@@ -423,10 +424,10 @@ describe("responsive photo srcset", () => {
 			]);
 			await render(siteRoot);
 			const assets = readdirSync(join(siteRoot, "07-build", "dist", "assets"));
-			expect(assets.some((a) => /^small\.[0-9a-f]{16}\.jpg$/.test(a))).toBe(true);
-			expect(assets.some((a) => /^small-\d+w\./.test(a))).toBe(false);
+			expect(assets.some((a) => new RegExp(`^${other.slug}\\.[0-9a-f]{16}\\.jpg$`).test(a))).toBe(true);
+			expect(assets.some((a) => new RegExp(`^${other.slug}-\\d+w\\.`).test(a))).toBe(false);
 			const otherHtml = readFileSync(join(siteRoot, "07-build", "dist", `${other.url_path.slice(1)}/index.html`), "utf8");
-			const smallImg = otherHtml.match(new RegExp(`<img[^>]*src="/assets/small\\.[^"]+"[^>]*>`));
+			const smallImg = otherHtml.match(new RegExp(`<img[^>]*src="/assets/${other.slug}\\.[^"]+"[^>]*>`));
 			expect(smallImg?.[0], "small <img>").not.toContain("srcset");
 			expect(smallImg?.[0]).not.toContain("sizes");
 			expect(smallImg?.[0]).toContain('width="500"');
@@ -454,10 +455,10 @@ describe("responsive photo srcset", () => {
 			}
 			expect(warnings.some((line) => line.includes("derivative decode failed"))).toBe(true);
 			const assets = readdirSync(join(siteRoot, "07-build", "dist", "assets"));
-			expect(assets.some((a) => /^stub\.[0-9a-f]{16}\.jpg$/.test(a))).toBe(true);
-			expect(assets.some((a) => /^stub-\d+w\./.test(a))).toBe(false);
+			expect(assets.some((a) => new RegExp(`^${home.slug}\\.[0-9a-f]{16}\\.jpg$`).test(a))).toBe(true);
+			expect(assets.some((a) => new RegExp(`^${home.slug}-\\d+w\\.`).test(a))).toBe(false);
 			const homeHtml = readFileSync(join(siteRoot, "07-build", "dist", "index.html"), "utf8");
-			const stubImg = homeHtml.match(new RegExp(`<img[^>]*src="/assets/stub\\.[^"]+"[^>]*>`));
+			const stubImg = homeHtml.match(new RegExp(`<img[^>]*src="/assets/${home.slug}\\.[^"]+"[^>]*>`));
 			expect(stubImg?.[0], "stub <img>").not.toContain("srcset");
 			expect(stubImg?.[0]).toContain('fetchpriority="high"');
 		} finally {

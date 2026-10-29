@@ -7,7 +7,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { basename, join } from 'node:path';
+import { basename, join, posix } from 'node:path';
 import { dump as dumpYaml } from 'js-yaml';
 import { NodeType, parse as parseHtml } from 'node-html-parser';
 import { checkSatellitePairs, type YamlValue } from '../../test-audit-satellite-network/scripts/contrast-core';
@@ -266,16 +266,31 @@ const parseFontFace = (value: unknown, field: string): FontFace => {
   return { path, sha256: requireString(record, 'sha256', field + '.sha256'), first_screen: firstScreen, weight: decoded.weight, style: decoded.style };
 };
 
-const parseFont = (value: unknown, field: string): SitePackageFont => {
+const parseFont = (value: unknown, field: string, fontFiles: { basename: string }[]): SitePackageFont => {
   const record = requireRecord(value, field);
   if (!Array.isArray(record.files)) {
     throw violation('SITE_PACKAGE_MANIFEST', field + '.files: ' + (record.files === undefined ? 'missing' : 'expected array'));
+  }
+  const licencePath = requireString(record, 'licence_path', field + '.licence_path');
+  // The licence lands at <out>/<licence_path> beside the fonts/ font copies,
+  // so it must be a normalized fonts/-relative path and may not equal any
+  // declared font file's output path fonts/<basename> (a collision would
+  // overwrite the copied font).
+  if (
+    licencePath.includes('\\') ||
+    posix.normalize(licencePath) !== licencePath ||
+    !licencePath.startsWith('fonts/')
+  ) {
+    throw violation('SITE_PACKAGE_MANIFEST', field + '.licence_path: expected a normalized fonts/-relative path, got ' + JSON.stringify(licencePath));
+  }
+  if (fontFiles.some((file) => 'fonts/' + file.basename === licencePath)) {
+    throw violation('SITE_PACKAGE_MANIFEST', field + '.licence_path: ' + licencePath + ' collides with a declared font file output path');
   }
   return {
     family: requireString(record, 'family', field + '.family'),
     role: requireString(record, 'role', field + '.role'),
     licence: requireString(record, 'licence', field + '.licence'),
-    licence_path: requireString(record, 'licence_path', field + '.licence_path'),
+    licence_path: licencePath,
     files: record.files.map((file, index) => parseFontFace(file, field + '.files[' + index + ']'))
   };
 };
@@ -302,6 +317,11 @@ export function parseSitePackage(jsonText: string): SitePackage {
   if (!('acceptance' in root)) {
     throw violation('SITE_PACKAGE_MANIFEST', 'acceptance: missing');
   }
+  const fontFileBasenames = (root.fonts as unknown[]).flatMap((font) =>
+    isRecord(font) && Array.isArray(font.files)
+      ? font.files.map((file) => ({ basename: basename(isRecord(file) && typeof file.path === 'string' ? file.path : '') }))
+      : []
+  );
   const templates = requireRecord(root.templates, 'templates');
   const parsedTemplates: Record<string, string> = {};
   for (const [kind, path] of Object.entries(templates)) {
@@ -318,7 +338,7 @@ export function parseSitePackage(jsonText: string): SitePackage {
     theme_mode: themeMode as ThemeMode,
     direction: requireString(root, 'direction'),
     palette: requireRecord(root.palette, 'palette') as Record<string, PaletteRow>,
-    fonts: root.fonts.map((font, index) => parseFont(font, 'fonts[' + index + ']')),
+    fonts: root.fonts.map((font, index) => parseFont(font, 'fonts[' + index + ']', fontFileBasenames)),
     templates: parsedTemplates,
     chrome: requireString(root, 'chrome'),
     stylesheet: requireString(root, 'stylesheet'),
