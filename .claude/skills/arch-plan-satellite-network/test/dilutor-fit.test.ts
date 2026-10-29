@@ -527,20 +527,23 @@ test('criterion 4 (cap): an update run seeds the tally from preserved files and 
   const site3Urls = new Set(siteDilutors('site-3').pages.flatMap((page) => page.dilutors.map((entry) => entry.url)));
   // site-3's update-run seed: the ledger's recorded config_hash, drawn the
   // same way runPlan draws it. The appended-page pool excludes site-3's own
-  // carried URLs, so rank the free URLs in draw order and put the two
-  // earliest at cap. The uncapped draw must take them; the capped rule
-  // skips them.
+  // carried URLs, so rank the free URLs in draw order: the earliest three
+  // each sit at cap through a different tally source, the two free ones
+  // stay takeable. urlG already has 3 carriers — only the recorded fit
+  // admission this criterion names makes site-3 a carrier, letting it reuse
+  // urlG as the top-priority pick. urlW carries no saved carrier — only
+  // the three pending refresh candidates reserve it.
   const seedHash = (JSON.parse(readFileSync(ledgerPath, 'utf8')) as { config_hash: string }).config_hash;
   const seed3 = siteSeed(seedHash, 'site-3');
   const freeRanked = hashOrder(urlPool.filter((url) => !site3Urls.has(url)), '', seed3);
-  const urlX = freeRanked[0];
-  const urlW = freeRanked[1];
-  // Re-write the preserved files so sites 1, 2 and 4 carry urlX (at the cap
-  // for site-3) and sites 1 and 2 carry urlG pending a recorded fit on
-  // site-3.
-  const urlG = freeRanked[2];
-  const freeUrls = freeRanked.slice(3, 6);
-  for (const [siteId, extra] of [['site-1', [urlX, urlW, urlG]], ['site-2', [urlX, urlW, urlG]], ['site-4', [urlX, urlW]]] as const) {
+  const urlG = freeRanked[0];
+  const urlX = freeRanked[1];
+  const urlW = freeRanked[2];
+  const freeUrls = freeRanked.slice(3, 5);
+  // Re-write the preserved files: sites 1, 2 and 4 carry urlG and urlX (at
+  // cap for a new site admission on each). urlW stays un-carried on every
+  // saved file so the pending candidates below are its only tally source.
+  for (const [siteId, extra] of [['site-1', [urlG, urlX]], ['site-2', [urlG, urlX]], ['site-4', [urlG, urlX]]] as const) {
     const file = join(artifactRoot, siteId, '04-content', 'dilutors.json');
     const doc = JSON.parse(readFileSync(file, 'utf8')) as { pages: Array<{ slug: string; dilutors: Array<{ url: string; title: string; source: string; verified_at: string }> }> };
     for (const url of extra) doc.pages[0].dilutors.push({ url, title: 'planted', source: 'fresh', verified_at: NOW });
@@ -554,20 +557,27 @@ test('criterion 4 (cap): an update run seeds the tally from preserved files and 
   const hub = sitemap3.pages.find((page) => page.page_kind === 'topic_hub' && typeof page.group === 'string' && page.group.length > 0)!;
   expect(hub, 'site-3 needs a grouped topic_hub to parent the appended articles').toBeDefined();
   // site-3's appended pages: one recorded-fit page (verbatim) and one drawn
-  // page that must skip urlX (3 preserved carriers) and urlW (3 pending
-  // refresh candidates on sites 1, 2, 4).
+  // page that must reuse urlG (the fit admission makes site-3 a carrier),
+  // skip urlX (3 preserved carriers, no admission) and skip urlW (3 pending
+  // candidates, no carriers).
   const ideaFit = 'idea-fit-page';
   const ideaDraw = 'idea-draw-page';
+  // The drawn page needs count 2 so its drawn set is exactly {urlG, free0}
+  // in pool order; pick the slug the seeded count lands on 2 for.
+  const drawnSlug = Array.from({ length: 20 }, (_, index) => 'drawn-cap-article-' + index)
+    .find((slug) => digestMod(slug + '|' + seed3, 3) + 2 === 2)!;
+  expect(drawnSlug, 'a slug whose seeded count is the range minimum must exist').toBeDefined();
   const fitEntry = [
     { url: urlG, title: 'Fit URL' },
     { url: freeUrls[0], title: 'Fit Only' }
   ];
   // Force the proof: the citation pool for the update run holds exactly the
-  // two at-cap URLs, the fit URLs and the free URLs. The uncapped draw
-  // takes urlX and urlW first; under the cap only the takeable set remains.
+  // three at-cap URLs and the two free ones in the fitted order. Without
+  // the fit admission urlG is at-cap like urlX and the draw falls back to
+  // the free pair; with it the drawn page takes urlG plus free0.
   const shrunk = {
     ...(JSON.parse(readFileSync(join(net00, 'citations.json'), 'utf8')) as Record<string, unknown>),
-    citations: allCitations.filter((citation) => [urlX, urlW, urlG, ...freeUrls].includes(citation.url))
+    citations: allCitations.filter((citation) => [urlG, urlX, urlW, ...freeUrls].includes(citation.url))
   };
   writeFileSync(join(net00, 'citations.json'), JSON.stringify(shrunk, null, 2) + '\n');
   const articleSpec = (ideaId: string, slug: string, fit?: typeof fitEntry) => ({
@@ -584,7 +594,7 @@ test('criterion 4 (cap): an update run seeds the tally from preserved files and 
   const proposalSite = {
     site_id: 'site-3',
     output_mode: 'full',
-    new_articles: [articleSpec(ideaFit, 'fit-bound-article', fitEntry), articleSpec(ideaDraw, 'drawn-cap-article')],
+    new_articles: [articleSpec(ideaFit, 'fit-bound-article', fitEntry), articleSpec(ideaDraw, drawnSlug)],
     refresh_without_rewrite: [],
     internal_links: [],
     outbound_authority_links: [],
@@ -625,7 +635,7 @@ test('criterion 4 (cap): an update run seeds the tally from preserved files and 
       { site_id: 'site-2', suggestions_sha256: 'a'.repeat(64), baseline: 'none', state: 'open', ideas: [
         { idea: { kind: 'dilutor_refresh' as const, idea_id: 'pend-2', replace_url: 'https://old.example', candidate_urls: [urlW] }, outcome: { status: 'pending' as const }, planned_slug: null }
       ] },
-      { site_id: 'site-3', suggestions_sha256: sha256(stableJsonForHash(proposalSite as never)), baseline: 'none', state: 'open', ideas: [ideaEntry(articleSpec(ideaFit, 'fit-bound-article')), ideaEntry(articleSpec(ideaDraw, 'drawn-cap-article'))] },
+      { site_id: 'site-3', suggestions_sha256: sha256(stableJsonForHash(proposalSite as never)), baseline: 'none', state: 'open', ideas: [ideaEntry(articleSpec(ideaFit, 'fit-bound-article')), ideaEntry(articleSpec(ideaDraw, drawnSlug))] },
       { site_id: 'site-4', suggestions_sha256: 'a'.repeat(64), baseline: 'none', state: 'open', ideas: [
         { idea: { kind: 'dilutor_refresh' as const, idea_id: 'pend-4', replace_url: 'https://old.example', candidate_urls: [urlW] }, outcome: { status: 'pending' as const }, planned_slug: null }
       ] }
@@ -636,14 +646,13 @@ test('criterion 4 (cap): an update run seeds the tally from preserved files and 
   const doc = siteDilutors('site-3');
   const fitPage = doc.pages.find((page) => page.slug === 'fit-bound-article');
   expect(fitPage?.dilutors.map((entry) => entry.url), 'the recorded fit stays verbatim').toEqual(fitEntry.map((entry) => entry.url));
-  const drawnPage = doc.pages.find((page) => page.slug === 'drawn-cap-article');
+  const drawnPage = doc.pages.find((page) => page.slug === drawnSlug);
   expect(drawnPage, 'the drawn appended page should exist').toBeDefined();
   const drawnUrls = drawnPage!.dilutors.map((entry) => entry.url);
+  expect(drawnUrls, 'the recorded fit admission makes site-3 a urlG carrier, so reuse stays allowed at cap').toContain(urlG);
   expect(drawnUrls, 'a URL on 3 preserved carriers is at cap').not.toContain(urlX);
   expect(drawnUrls, 'a URL reserved by 3 pending candidates is at cap').not.toContain(urlW);
-  // The appended page's count is the same digestMod the allocator uses.
-  const count = digestMod('drawn-cap-article|' + seed3, 3) + 2;
-  expect(drawnUrls.length, 'the drawn page keeps its configured count').toBe(count);
+  expect(drawnUrls.length, 'the drawn page keeps its configured count').toBe(2);
   const allowed = new Set([urlG, ...freeUrls]);
   for (const url of drawnUrls) expect(allowed.has(url), url + ' is not takeable').toBe(true);
 });
