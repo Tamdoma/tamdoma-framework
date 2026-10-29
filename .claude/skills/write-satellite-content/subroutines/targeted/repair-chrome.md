@@ -24,7 +24,6 @@ A repair unit whose `repair.kind` is `chrome`. Its findings carry item code `chr
 - `nav_routes` missing on a site at renderer >=1.12.0 — write the ordered selection per `subroutines/shared/chrome-copy-instruction.md`, then ensure every route has a label.
 - `nav_routes` present on a site pinned below 1.12.0 — drop the `nav_routes` key; the frozen renderer cannot consume it.
 - `nav_routes` route not in the sitemap, `noindex`, or listed twice — remove the offending entries; when the sitemap lacks the route entirely, the repair must not invent a page, so pick the closest valid route or drop it.
-- Section root omitted from `nav_routes` and not linked from the home page — either add the route to `nav_routes` (with its label), or leave it out only if the home page body already links it.
 - Label over 22 characters — shorten it to at most 22 characters, 1-3 words, keeping the meaning.
 - Blank required field, including a present-but-blank `strapline` — rewrite it from the brief's `editorial_identity`, or drop the `strapline` key when the identity does not support one.
 - Unparseable or shape-wrong file — rewrite the whole file to the contract shape in `write-satellite-content/data/chrome.schema.json`.
