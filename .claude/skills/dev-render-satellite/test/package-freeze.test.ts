@@ -181,10 +181,15 @@ describe('frozen RENDERER_VERSION bundle', () => {
 	});
 
 	// package-desktop-nav criterion 4: a package that never uses {{{nav_links}}}
-	// renders byte-identical dist under the new bundle and 1.13.2.
-	test('frozen RENDERER_VERSION renders a no-nav_links package byte-identical to 1.13.2', async () => {
+	// is unaffected by the binding — under the same version the {{{nav_links}}}
+	// variant differs only by the inserted <nav class="site-nav"> element.
+	// package-output-signatures F2 correction: cross-version byte identity can
+	// no longer hold once the same RENDERER_VERSION also carries output changes
+	// (stylesheet banners, chrome 404, share tags); comparing the two package
+	// variants inside one version isolates the nav binding itself.
+	test('frozen RENDERER_VERSION adds only nav.site-nav for a {{{nav_links}}} package', async () => {
 		const dists: Array<Record<string, string>> = [];
-		for (const version of ['1.13.2', RENDERER_VERSION]) {
+		for (const withNavLinks of [false, true]) {
 			const runRoot = mkdtempSync(join(tmpdir(), 'package-freeze-diff-'));
 			try {
 				const ctx = makeRunRoot(runRoot);
@@ -194,7 +199,14 @@ describe('frozen RENDERER_VERSION bundle', () => {
 				rmSync(join(chainRoot(ctx), 'site-1', '03-ia', 'chrome-plan.json'), { force: true });
 				activateRunRoot(ctx);
 				const siteRoot = join(chainRoot(ctx), 'site-1');
-				frozenRender(version, siteRoot, SITE1_URL, 'site-1');
+				if (withNavLinks) {
+					const chromePath = join(siteRoot, SITE_PACKAGE_DIR, 'chrome.html');
+					writeFileSync(
+						chromePath,
+						readFileSync(chromePath, 'utf8').replace('{{{nav}}}', '{{{nav}}}{{{nav_links}}}'),
+					);
+				}
+				frozenRender(RENDERER_VERSION, siteRoot, SITE1_URL, 'site-1');
 				const distDir = join(siteRoot, '07-build', 'dist');
 				dists.push(
 					Object.fromEntries(
@@ -205,7 +217,18 @@ describe('frozen RENDERER_VERSION bundle', () => {
 				rmSync(runRoot, { recursive: true, force: true });
 			}
 		}
-		expect(dists[1]).toEqual(dists[0]);
+		const [stock, withNav] = dists;
+		expect(Object.keys(withNav).sort()).toEqual(Object.keys(stock).sort());
+		const NAV_SITE_RE = /<nav class="site-nav">.*?<\/nav>/;
+		let navInserted = 0;
+		for (const rel of Object.keys(stock)) {
+			if (withNav[rel] === stock[rel]) continue;
+			const stripped = withNav[rel].replace(NAV_SITE_RE, '');
+			expect(stripped, rel).toBe(stock[rel]);
+			navInserted++;
+		}
+		// The binding has to actually fire somewhere, or the whole check is vacuous.
+		expect(navInserted).toBeGreaterThan(0);
 	});
 
 	test('a build-record pin keeps its renderer unless the site is named in an upgrade', async () => {
