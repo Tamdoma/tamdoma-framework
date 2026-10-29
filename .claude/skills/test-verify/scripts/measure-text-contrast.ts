@@ -51,6 +51,7 @@ interface LayerEvidence {
   color: string;
   image: string;
   opacity: number;
+  position: string;
 }
 
 interface ElementEvidence {
@@ -60,6 +61,7 @@ interface ElementEvidence {
   fontSizePx: number;
   fontWeight: number;
   dataSection: string | null;
+  ariaHidden: boolean;
   layers: LayerEvidence[];
   pseudoBackgrounds: string[];
 }
@@ -156,14 +158,17 @@ function collectPageEvidence(): ElementEvidence[] {
     const layers: LayerEvidence[] = [];
     const pseudoBackgrounds: string[] = [];
     let dataSection: string | null = null;
+    let ariaHidden = false;
     for (let node: Element | null = element; node; node = node.parentElement) {
       const style = getComputedStyle(node);
       layers.push({
         selector: selectorFor(node),
         color: style.backgroundColor,
         image: style.backgroundImage,
-        opacity: Number.parseFloat(style.opacity)
+        opacity: Number.parseFloat(style.opacity),
+        position: style.position
       });
+      if (node.getAttribute('aria-hidden') === 'true') ariaHidden = true;
       for (const pseudo of ['::before', '::after']) {
         const hit = pseudoBackground(node, pseudo);
         if (hit !== null) pseudoBackgrounds.push(selectorFor(node) + ' ' + hit);
@@ -180,6 +185,7 @@ function collectPageEvidence(): ElementEvidence[] {
       fontSizePx: Number.parseFloat(computed.fontSize),
       fontWeight: Number.parseFloat(computed.fontWeight) || (computed.fontWeight === 'bold' ? 700 : 400),
       dataSection,
+      ariaHidden,
       layers,
       pseudoBackgrounds
     });
@@ -199,6 +205,9 @@ function resolveBackground(evidence: ElementEvidence): { color?: Rgba; reason?: 
   if (opacityLayer !== undefined) {
     return { reason: 'opacity ' + opacityLayer.opacity + ' layer at ' + opacityLayer.selector };
   }
+  if (evidence.ariaHidden) {
+    return { reason: 'aria-hidden: decorative unless reviewed' };
+  }
   const layers: Rgba[] = [];
   for (const layer of evidence.layers) {
     if (layer.image !== 'none') {
@@ -212,6 +221,9 @@ function resolveBackground(evidence: ElementEvidence): { color?: Rgba; reason?: 
     }
     layers.push(color);
     if (color.alpha === 1) break;
+    if (layer.position === 'absolute' || layer.position === 'fixed' || layer.position === 'sticky') {
+      return { reason: 'out-of-flow overlay' };
+    }
   }
   const base: Rgba = { red: 255, green: 255, blue: 255, alpha: 1 };
   return { color: layers.reverse().reduce((background, layer) => compositeColor(layer, background), base) };
