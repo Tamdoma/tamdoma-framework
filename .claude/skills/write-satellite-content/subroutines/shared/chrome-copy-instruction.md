@@ -4,6 +4,8 @@ This file is the single source of the chrome writing rule. The prep step and the
 
 Chrome copy is the site's navigation and structural text: the ordered nav selection, nav labels, the menu label, the 404 page copy, the footer line, and an optional strapline. Write it from the persona's `editorial_identity` fields and the sitemap's `display_title` values.
 
+The site-package save check and satellite audit enforce reachability on rendered links, while `nav_routes` selects the header menu.
+
 ## Which contract applies
 
 - Site rendering at renderer **1.12.0 or newer** (every site that has not already been built on an older renderer, and any site named in `00-network/renderer-upgrade.json`): the **selection contract** — write `nav_routes` plus `nav_labels`.
