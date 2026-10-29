@@ -369,6 +369,20 @@ const HOME_JSON = JSON.stringify({
 
 const ASTRO_CONFIG = 'import { defineConfig } from "astro/config";\nexport default defineConfig({});\n';
 
+// Coverage resolves membership through .page-map.json (leaf
+// composition-page-map): the staged site carries the one build-emitted record
+// for its '/' custom page or the re-verify lane exits 1 PAGE_MAP_MISSING
+// instead of the marker warnings this stage proves.
+const PAGE_MAP_JSON = JSON.stringify([
+  {
+    route: '/',
+    unit_id: 'homepage',
+    data_file: 'src/data/pages/home.json',
+    template: null,
+    sources: ['src/pages/index.astro'],
+  },
+], null, 2) + '\n';
+
 const SITE_PACKAGE_JSON = JSON.stringify({
   name: 'internal-gate-proof', private: true, type: 'module',
   scripts: { dev: 'astro dev', build: 'astro build', preview: 'astro preview' },
@@ -438,6 +452,7 @@ function stagePrePageInputs(): void {
   writeText(path.join(site, 'src', 'components', 'Services.astro'), SERVICES_ASTRO);
   writeText(path.join(site, 'src', 'layouts', 'BaseLayout.astro'), BASE_LAYOUT);
   writeText(path.join(site, 'src', 'pages', 'index.astro'), INDEX_ASTRO);
+  writeText(path.join(site, '.page-map.json'), PAGE_MAP_JSON);
 }
 
 // Seeded after canonicalState() because enter-blueprint may reset .spec.
