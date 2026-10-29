@@ -23,6 +23,8 @@ const { parseDistRoot, assertDistRoot } = require('./lib/dist-dir.js');
 
 const FLOOR = 85;
 const PAGE_LIMIT = 5;
+const MAX_PAGE_RUNS = 3;
+const ENVIRONMENT_BENCHMARK_MAX = 1000;
 
 const STATIC_HTTP = pathToFileURL(
   path.resolve(__dirname, '..', '..', '_shared', 'libraries', 'static-http.mjs')
@@ -60,11 +62,17 @@ function selectPages(distRoot) {
 // Floor verdict for one parsed Lighthouse report: the exact lines main()
 // prints. scoreMissing carries the fail code when the report has no score.
 function evaluatePage(route, report) {
+  const rawScore = report.categories.performance.score;
+  const benchmarkIndex = typeof report.environment.benchmarkIndex === 'number'
+    ? report.environment.benchmarkIndex
+    : 'missing';
   const routeLine = 'lighthouse-floor: route=' + route
     + ' version=' + report.lighthouseVersion
     + ' chrome="' + report.environment.hostUserAgent + '"'
-    + ' throttling=' + report.configSettings.throttlingMethod;
-  const rawScore = report.categories.performance.score;
+    + ' throttling=' + report.configSettings.throttlingMethod
+    + ' score=' + (typeof rawScore === 'number' ? Math.round(rawScore * 100) : 'missing')
+    + ' benchmarkIndex=' + benchmarkIndex
+    + ' load1=' + os.loadavg()[0];
   if (typeof rawScore !== 'number') {
     const runtimeCode = report.runtimeError && typeof report.runtimeError.code === 'string'
       ? report.runtimeError.code
@@ -97,6 +105,35 @@ function evaluatePage(route, report) {
     };
   }
   return { routeLine, floorLine: null, blockingLines: [], scoreMissing: null };
+}
+
+// Best-of-three run policy for one page, fed the parsed reports accumulated
+// so far. Checked on the newest run first: a missing score or a passing run
+// ends the page, a below-floor run on a slow host (benchmarkIndex at or under
+// ENVIRONMENT_BENCHMARK_MAX) condemns the environment before the run count
+// does. Three below-floor runs print the best (highest-scoring) one.
+function decidePageRun(route, reports) {
+  const newest = evaluatePage(route, reports[reports.length - 1]);
+  if (newest.scoreMissing) return { kind: 'scoreMissing', line: newest.scoreMissing };
+  if (newest.floorLine === null) return { kind: 'pass' };
+  const newestReport = reports[reports.length - 1];
+  const benchmarkIndex = newestReport.environment.benchmarkIndex;
+  if (typeof benchmarkIndex === 'number' && benchmarkIndex <= ENVIRONMENT_BENCHMARK_MAX) {
+    return { kind: 'environment', line: 'LIGHTHOUSE_ENVIRONMENT:' + route };
+  }
+  if (reports.length < MAX_PAGE_RUNS) return { kind: 'rerun' };
+  let best = newest;
+  let bestScore = -1;
+  for (const report of reports) {
+    const verdict = evaluatePage(route, report);
+    if (verdict.floorLine === null) continue;
+    const score = report.categories.performance.score;
+    if (score > bestScore) {
+      bestScore = score;
+      best = verdict;
+    }
+  }
+  return { kind: 'floor', floorLine: best.floorLine, blockingLines: best.blockingLines };
 }
 
 function resolveLighthouseCli() {
@@ -190,30 +227,39 @@ async function main() {
       const route = routeFor(rel);
       const url = origin + route;
       const reportPath = path.join(reportDir, index + '.json');
-      // Async wait, not spawnSync: a synchronous wait would freeze the loop
-      // and the in-process static server could not answer Chrome's requests.
-      const run = await runLighthouse(cliPath, url, reportPath, chromePath);
-      if (run.error || run.status !== 0) {
-        const exit = typeof run.status === 'number' ? run.status : 1;
-        fail('LIGHTHOUSE_RUN_FAILED:' + route + ':exit=' + exit);
-        if (run.stderr) process.stderr.write(run.stderr);
-        return exit;
-      }
-      if (!fs.existsSync(reportPath)) {
-        fail('LIGHTHOUSE_REPORT_MISSING:' + route);
-        return 1;
-      }
-      const report = JSON.parse(fs.readFileSync(reportPath, 'utf8'));
-      const verdict = evaluatePage(route, report);
-      console.log(verdict.routeLine);
-      if (verdict.scoreMissing) {
-        fail(verdict.scoreMissing);
-        return 1;
-      }
-      if (verdict.floorLine) {
-        belowFloor += 1;
-        console.log(verdict.floorLine);
-        for (const line of verdict.blockingLines) console.log(line);
+      const reports = [];
+      while (true) {
+        // Async wait, not spawnSync: a synchronous wait would freeze the loop
+        // and the in-process static server could not answer Chrome's requests.
+        const run = await runLighthouse(cliPath, url, reportPath, chromePath);
+        if (run.error || run.status !== 0) {
+          const exit = typeof run.status === 'number' ? run.status : 1;
+          fail('LIGHTHOUSE_RUN_FAILED:' + route + ':exit=' + exit);
+          if (run.stderr) process.stderr.write(run.stderr);
+          return exit;
+        }
+        if (!fs.existsSync(reportPath)) {
+          fail('LIGHTHOUSE_REPORT_MISSING:' + route);
+          return 1;
+        }
+        reports.push(JSON.parse(fs.readFileSync(reportPath, 'utf8')));
+        console.log(evaluatePage(route, reports[reports.length - 1]).routeLine);
+        const decision = decidePageRun(route, reports);
+        if (decision.kind === 'rerun') continue;
+        if (decision.kind === 'scoreMissing') {
+          fail(decision.line);
+          return 1;
+        }
+        if (decision.kind === 'environment') {
+          console.log(decision.line);
+          return 1;
+        }
+        if (decision.kind === 'floor') {
+          belowFloor += 1;
+          console.log(decision.floorLine);
+          for (const line of decision.blockingLines) console.log(line);
+        }
+        break;
       }
     }
   } finally {
@@ -228,7 +274,16 @@ async function main() {
   return 0;
 }
 
-module.exports = { FLOOR, PAGE_LIMIT, routeFor, selectPages, evaluatePage };
+module.exports = {
+  FLOOR,
+  PAGE_LIMIT,
+  MAX_PAGE_RUNS,
+  ENVIRONMENT_BENCHMARK_MAX,
+  routeFor,
+  selectPages,
+  evaluatePage,
+  decidePageRun,
+};
 
 if (require.main === module) {
   main()

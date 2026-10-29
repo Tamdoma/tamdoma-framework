@@ -8,11 +8,28 @@
 // elements expose a real seekable range, matching real static hosts (Lens
 // serves ranges). Malformed or unsatisfiable ranges get 416; multi-range
 // requests fall through to a plain 200.
+// Compression: responses whose extension is in COMPRESSIBLE_EXTENSIONS and
+// whose post-transform body reaches the 50-byte floor carry
+// 'vary: accept-encoding' and negotiate br, then gzip, then identity against
+// the request's accept-encoding. Range responses and other types stay
+// identity bytes.
 
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, resolve, sep } from 'node:path';
+import { brotliCompressSync, constants as zlibConstants, gzipSync } from 'node:zlib';
 import { LENS_MOCKUP_CONTENT_TYPES as MIME } from '../../../../integrations/lens/mockup-types.ts';
+
+const COMPRESSIBLE_EXTENSIONS = new Set(['.html', '.css', '.js', '.mjs', '.json', '.svg', '.xml', '.txt', '.vtt']);
+const COMPRESS_MIN_BYTES = 50;
+
+const accepts = (header, name) =>
+  typeof header === 'string' && header.split(',').some((token) => {
+    const [coding, ...params] = token.trim().toLowerCase().split(';');
+    if (coding !== name && coding !== '*') return false;
+    const q = params.map((p) => /q\s*=\s*([\d.]+)/.exec(p.trim())).find(Boolean);
+    return q === undefined || Number(q[1]) > 0;
+  });
 
 export function resolveStaticFile(root, pathname) {
   const filePath = resolve(root, '.' + pathname);
@@ -70,9 +87,24 @@ export function serveStatic(root, transform) {
       res.end(bytes.subarray(start, end + 1));
       return;
     }
+    const body = ext === '.html' && transform !== null ? transform(bytes.toString('utf8')) : bytes;
+    let out = body;
+    const headers = { 'content-type': mime, 'accept-ranges': 'bytes' };
+    if (COMPRESSIBLE_EXTENSIONS.has(ext) && Buffer.byteLength(body) >= COMPRESS_MIN_BYTES) {
+      headers['vary'] = 'accept-encoding';
+      const acceptEncoding = req.headers['accept-encoding'];
+      if (accepts(acceptEncoding, 'br')) {
+        headers['content-encoding'] = 'br';
+        out = brotliCompressSync(body, { params: { [zlibConstants.BROTLI_PARAM_QUALITY]: 5 } });
+      } else if (accepts(acceptEncoding, 'gzip')) {
+        headers['content-encoding'] = 'gzip';
+        out = gzipSync(body);
+      }
+    }
+    headers['content-length'] = Buffer.byteLength(out);
     requests.push({ path: pathname, status: 200 });
-    res.writeHead(200, { 'content-type': mime, 'accept-ranges': 'bytes' });
-    res.end(ext === '.html' && transform !== null ? transform(bytes.toString('utf8')) : bytes);
+    res.writeHead(200, headers);
+    res.end(out);
   });
   return new Promise((resolvePromise, rejectPromise) => {
     server.once('error', rejectPromise);
