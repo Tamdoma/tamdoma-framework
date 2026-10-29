@@ -43,7 +43,12 @@ import {
 	parseSitePackage,
 	SITE_PACKAGE_DIR,
 } from "../../_shared/libraries/site-design";
-import { RenderNetworkHalt, versionLt } from "./render-sites";
+import {
+	PACKAGE_MIN_RENDERER,
+	RenderNetworkHalt,
+	RENDERER_VERSION,
+	versionLt,
+} from "./render-sites";
 import { parseTokensYaml } from "./tokens-css";
 
 /** Lowest frozen renderer whose pages link /favicon.png (satellite-pinned-favicons). */
@@ -178,6 +183,24 @@ function readRecordedMark(recordPath: string): RecordedMark | "corrupt" | null {
 	}
 }
 
+// The resolved renderer for a non-target site: the recorded renderer_version
+// or undefined when the build record is absent, unparseable or fieldless —
+// recordless sites resolve to RENDERER_VERSION and are package-era.
+function readRecordedRendererVersion(siteRoot: string): string | undefined {
+	const recordPath = path.join(siteRoot, "07-build", "build-record.json");
+	if (!existsSync(recordPath)) return undefined;
+	try {
+		const record = JSON.parse(readFileSync(recordPath, "utf8")) as {
+			renderer_version?: unknown;
+		};
+		return typeof record.renderer_version === "string"
+			? record.renderer_version
+			: undefined;
+	} catch {
+		return undefined;
+	}
+}
+
 /**
  * The marks this run must produce: every live held site's recorded mark, plus
  * one entry per render target that needs a mark (no record yet or operator
@@ -196,13 +219,18 @@ export function planFavicons(input: {
 	// The bundle a site is pinned to decides whether its pages link
 	// /favicon.png: every frozen bundle from 1.7.0 onward emits the link, so
 	// eligibility follows that floor rather than the live renderer version.
-	// Package sites draw their mark from the package, never the catalog.
+	// Catalog favicon planning is pooled-renderer-only: package sites draw
+	// their mark from the package and sites resolved at or above
+	// PACKAGE_MIN_RENDERER never consume a catalog mark, so held catalog
+	// marks they carry stay excluded from the held set.
+	const catalogEligible = (siteId: string, version: string): boolean =>
+		!hasSitePackage(siteRoot(siteId)) && versionLt(version, PACKAGE_MIN_RENDERER);
 	const faviconTargets = new Set(
 		[...input.targets.entries()]
 			.filter(
 				([siteId, version]) =>
 					!versionLt(version, FAVICON_MIN_VERSION) &&
-					!hasSitePackage(siteRoot(siteId)),
+					catalogEligible(siteId, version),
 			)
 			.map(([siteId]) => siteId),
 	);
@@ -221,6 +249,11 @@ export function planFavicons(input: {
 		if (archivedIds.has(site.site_id)) continue;
 		liveIds.push(site.site_id);
 		if (hasSitePackage(siteRoot(site.site_id))) continue;
+		const resolved =
+			input.targets.get(site.site_id) ??
+			readRecordedRendererVersion(siteRoot(site.site_id)) ??
+			RENDERER_VERSION;
+		if (!versionLt(resolved, PACKAGE_MIN_RENDERER)) continue;
 		const recorded = readRecordedMark(
 			faviconRecordPath(siteRoot(site.site_id)),
 		);
