@@ -556,6 +556,30 @@ test('a current-slot problem with a changed bound build still blocks; its own-sk
   expect(gateBlocks(SKILL, 'c2')).toEqual([]);
 });
 
+// Criterion 4 (F1 case): an already-completed cohort member keeps its slot
+// rules. c2 closes through the real cohort-waiting path — its member is
+// recorded completed while the slot stays current — and its changed bound
+// build still blocks an unrelated dispatch while its own-skill rerun admits.
+test('a completed cohort member with a changed bound build still blocks; its own-skill rerun admits', () => {
+  writeState('c1', 0, ENTERED, 'test-pr-cohort');
+  const { problem, rebuild } = checkerProblemBoundBuild('c2');
+  seedProblem(problem, false);
+  acceptViaCli(problem);
+  seedCompletedRecord('c2', 'test-pr-cohort');
+
+  // Real cohort path: c2's close records the member and waits on c1; the
+  // slot (snapshot phase) stays current.
+  const waiting = runDecide('c2');
+  expect(waiting.status).toBe('cohort-waiting');
+  expect(readHookState(true).cohort_tracker?.completed).toContain('c2');
+  expect(readState().phase).toBe('c1');
+
+  rebuild();
+  expect(disposition(problem.problem_id)).toBe('void');
+  expect(gateBlocks('other-skill', 'c1').join(';')).toContain('g1');
+  expect(gateBlocks(SKILL, 'c2')).toEqual([]);
+});
+
 // Criterion 6: a real final advance writes the checked completed tuple
 // (phase: completed, index = phase count); every walk-phase residue then
 // blocks nothing — dispatch, close and report all ignore it. Unresolved
