@@ -299,8 +299,8 @@ const validateSiteEntry = (
     seenSlugs.add(idea.slug);
   }
 
-  const fitUrls = new Set<string>();
   for (const idea of entry.new_articles) {
+    const fitUrls = new Set<string>();
     assert(idea.dilutor_fit.length >= dilutorRange.min && idea.dilutor_fit.length <= dilutorRange.max, "CAP_OVERFLOW", `${siteId}: ${idea.idea_id}: dilutor_fit count ${idea.dilutor_fit.length} outside ${dilutorRange.min}..${dilutorRange.max}`);
     for (const fit of idea.dilutor_fit) {
       const citation = requireCitation(fit.url, siteId, policy);
@@ -311,8 +311,8 @@ const validateSiteEntry = (
       consumed.set(citation.url, citation.source_url);
     }
   }
-  const candidateUrls = new Set<string>();
   for (const idea of entry.dilutor_refreshes) {
+    const candidateUrls = new Set<string>();
     for (const candidate of idea.candidates) {
       assert(!candidateUrls.has(candidate.url), "PROPOSAL_INVALID", `${siteId}: ${idea.idea_id}: duplicate candidate ${candidate.url}`);
       assert(maySiteTakeUrl(dilutorTally, siteId, candidate.url), "DILUTOR_SITE_CAP", `${siteId}: ${idea.idea_id}: ${candidate.url}`);
