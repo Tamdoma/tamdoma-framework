@@ -22,13 +22,17 @@ import {
   deleteBlueprintPhaseRecords,
   handoffWritePaths,
   isNeverForked,
+  collectDeniedDispatches,
   reconcileDeniedDispatchesInState,
+  recordNeedsPositionReconcile,
+  TRANSCRIPT_RECONCILE_COMMAND,
   replayCommand,
   signalOriginRetired,
   terminationBlocking,
   withProgression
 } from '../../hooks/infrastructure/hook-state';
 import type {
+  DeniedCollect,
   HookStateData,
   ProgressionOutcome,
   SignalOrigin,
@@ -328,6 +332,15 @@ function runningWorker(record: SkillDispatch): string {
     : '';
 }
 
+// The close-time form of the scoped refusal: an unfinished record whose
+// position cannot decide it is named with the reconcile command, the only
+// path that reconstructs it.
+function recordPositionHint(record: SkillDispatch): string {
+  return recordNeedsPositionReconcile(record, {})
+    ? `; transcript position unresolved: run ${TRANSCRIPT_RECONCILE_COMMAND}`
+    : '';
+}
+
 // Units whose obligation an accepted-current triage problem covers for this
 // manifest: accepted residue is a terminal outcome for the named obligation,
 // so those units are not missing. Freshness rides on the disposition.
@@ -494,7 +507,7 @@ export function checkManifestRule(
         // its stamp says the call never ran, its receipt says it did.
         if (conflicts.has(entry.key)
           || (!isNeverForked(entry.record) && state.termination_records?.[entry.key] === undefined)) {
-          return `unfinished dispatch records for phase ${from}: ${recordKeyMention(entry.key, conflicts)}${runningWorker(entry.record)}${recordReplayHint(entry.record)}`;
+          return `unfinished dispatch records for phase ${from}: ${recordKeyMention(entry.key, conflicts)}${runningWorker(entry.record)}${recordPositionHint(entry.record)}${recordReplayHint(entry.record)}`;
         }
         continue;
       }
@@ -507,7 +520,7 @@ export function checkManifestRule(
     const unproven = units.filter((id) => unitOutcomes().unitStatus(manifestDir, { unit_id: id }) !== 'complete');
     const named = (unproven.length > 0 ? unproven : units).join(', ');
     if (entry.record.completed_at === undefined) {
-      return `unfinished dispatch records for phase ${from}: ${recordKeyMention(entry.key, conflicts)}${runningWorker(entry.record)}${recordReplayHint(entry.record)} (unproven units: ${named})`;
+      return `unfinished dispatch records for phase ${from}: ${recordKeyMention(entry.key, conflicts)}${runningWorker(entry.record)}${recordPositionHint(entry.record)}${recordReplayHint(entry.record)} (unproven units: ${named})`;
     }
     return `failed record ${entry.key} is not superseded for phase ${from}: uncovered units: ${named}${recordReplayHint(entry.record)}`;
   }
@@ -541,7 +554,7 @@ function checkGateRule(
     return `gate record ${latest.record.handoff_path} opened at ${latest.record.opened_at}, not after phase_entered_at ${enteredAt}`;
   }
   if (latest.record.completed_at === undefined) {
-    return `gate record ${latest.record.handoff_path} is unfinished${runningWorker(latest.record)}${recordReplayHint(latest.record)}`;
+    return `gate record ${latest.record.handoff_path} is unfinished${runningWorker(latest.record)}${recordPositionHint(latest.record)}${recordReplayHint(latest.record)}`;
   }
   for (const entry of records.filter((entry) => entry.record.failure_evidence !== undefined)) {
     if (!recordSuperseded(entry, records, state, { phaseEnteredAt: enteredAt })
@@ -781,7 +794,8 @@ export function decide(
   args: CliArgs,
   state: HookStateData,
   snapshot: WorkspaceStateSnapshot,
-  content: string
+  content: string,
+  collected: DeniedCollect
 ): ProgressionOutcome<AdvanceDecision> {
   const refuse = (message: string): ProgressionOutcome<AdvanceDecision> => ({
     result: { status: 'refused', message },
@@ -845,7 +859,7 @@ export function decide(
   }
   // Denied dispatches retire here, in this mutation, so the refusals below
   // read the state the close will persist.
-  const deniedConflicts = new Set(reconcileDeniedDispatchesInState(state).conflicts.map((conflict) => conflict.key));
+  const deniedConflicts = new Set(reconcileDeniedDispatchesInState(state, collected).conflicts.map((conflict) => conflict.key));
 
   const pending = pendingRefusals(state, args.from, { enteredAt });
   if (pending.length > 0) {
@@ -861,7 +875,7 @@ export function decide(
     }
     const unfinished = records.filter((entry) => entry.record.completed_at === undefined);
     if (unfinished.length > 0) {
-      return refuse(`unfinished dispatch records for phase ${args.from}: ${unfinished.map((entry) => `${recordKeyMention(entry.key, deniedConflicts)}${runningWorker(entry.record)}${recordReplayHint(entry.record)}`).join(', ')}`);
+      return refuse(`unfinished dispatch records for phase ${args.from}: ${unfinished.map((entry) => `${recordKeyMention(entry.key, deniedConflicts)}${runningWorker(entry.record)}${recordPositionHint(entry.record)}${recordReplayHint(entry.record)}`).join(', ')}`);
     }
     for (const entry of records.filter((entry) => entry.record.failure_evidence !== undefined)) {
       if (!recordSuperseded(entry, records, state, { phaseEnteredAt: enteredAt })
@@ -970,8 +984,11 @@ function main(): void {
 
   let decision: AdvanceDecision;
   try {
-    decision = withLeaseLock(null, () => withProgression<AdvanceDecision>((state, snapshot, content) =>
-      decide(args, state, snapshot, content)));
+    decision = withLeaseLock(null, () => {
+      const collected = collectDeniedDispatches();
+      return withProgression<AdvanceDecision>((state, snapshot, content) =>
+        decide(args, state, snapshot, content, collected));
+    });
   } catch (error) {
     process.stderr.write(`advance-phase: ${error instanceof Error ? error.message : String(error)}\n`);
     process.exit(1);

@@ -116,6 +116,7 @@ function rebuildInput(record: EffortEvidenceRecord): EffortObservationInput | nu
       kind: 'inline',
       transcriptPath: record.transcript_path ?? '',
       startToolUseId: record.interval.start_tool_use_id,
+      startPosition: null,
       endToolUseId: end !== null && end.kind === 'skill_tool_use' ? end.tool_use_id : null,
       operatorPromptUuid: end !== null && end.kind === 'operator_prompt' ? end.uuid : null
     };
@@ -215,6 +216,7 @@ function reconcilePendingEntry(dispatchId: string, entry: PendingInlineCompletio
     kind: 'inline',
     transcriptPath: entry.transcript_path,
     startToolUseId: entry.start_tool_use_id,
+    startPosition: entry.start_position ?? null,
     endToolUseId: null,
     operatorPromptUuid: null
   };

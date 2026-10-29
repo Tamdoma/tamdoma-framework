@@ -543,3 +543,34 @@ test('deferred dispatch retired by a verified re-run is not replayed', () => {
 afterAll(() => {
   project.cleanup();
 });
+
+
+test('F8: the reconcile CLI reads a positioned pending entry without its prefix', () => {
+  const start: string = 'tu-positioned-cli';
+  const prefix: string = (JSON.stringify({ type: 'assistant', sessionId: SESSION, message: { role: 'assistant', content: [{ type: 'text', text: 'history' }] } }) + '\n').repeat(10000);
+  const transcript: string = writeForkTranscript('positioned-cli', AGENT, SESSION, [
+    { type: 'user', sessionId: SESSION, message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: start, content: 'ok' }] } },
+    { type: 'assistant', sessionId: SESSION, message: { role: 'assistant', content: [{ type: 'tool_use', name: 'Skill', id: 'boundary', input: {} }] } }
+  ]);
+  const interval: string = fs.readFileSync(transcript, 'utf8');
+  fs.writeFileSync(transcript, prefix + interval);
+  const stat: fs.Stats = fs.statSync(transcript);
+  openPendingInlineCompletion(SESSION + ':' + start, {
+    session_id: SESSION, skill: SKILL, start_tool_use_id: start, transcript_path: transcript,
+    start_position: { path: transcript, byte: Buffer.byteLength(prefix), dev: stat.dev, ino: stat.ino },
+    expected: EXPECTED, ctx: { skillName: SKILL, argsPath: '' }
+  });
+  const preload: string = path.join(TEMP_ROOT, 'positioned-cli-reads.ts');
+  fs.writeFileSync(preload, `import { countTranscriptReads } from ${JSON.stringify(path.join(SOURCE_ROOT, '.claude/hooks/tests/harness/transcript-read-counter'))};
+const counter = countTranscriptReads();
+process.on('exit', () => process.stderr.write(JSON.stringify({ bytes: counter.bytesFor(${JSON.stringify(transcript)}), whole: counter.fileReadsFor(${JSON.stringify(transcript)}) }) + '\\n'));
+`);
+  const result: SpawnSyncReturns<string> = spawnSync('bun', ['--preload', preload, RECONCILE_PATH], {
+    cwd: TEMP_ROOT, encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: TEMP_ROOT, TAMDOMA_TEST_SPEC_ROOT: path.join(TEMP_ROOT, '.spec'), TAMDOMA_TEST_MODE: 'true' }
+  });
+  expect(result.status, result.stderr).toBe(0);
+  const measured: { bytes: number; whole: number } = JSON.parse(result.stderr.trim().split('\n').at(-1)!);
+  expect(measured.whole).toBe(0);
+  expect(measured.bytes).toBeGreaterThan(0);
+  expect(measured.bytes).toBeLessThanOrEqual(Buffer.byteLength(interval) + 1);
+});

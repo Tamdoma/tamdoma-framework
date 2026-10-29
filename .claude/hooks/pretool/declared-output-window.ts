@@ -1,11 +1,12 @@
 import type { ParsedHandoff } from '../types';
 import { emit } from '../infrastructure/hook-logger';
 import { loadGitConfig } from '../infrastructure/git-config';
-import { buildDeclaredOutputAuthority, openDeclaredOutputWindow, handoffUnitIds } from '../infrastructure/hook-state';
+import { buildDeclaredOutputAuthority, openDeclaredOutputWindow, handoffUnitIds, callingTranscriptPath } from '../infrastructure/hook-state';
+import { stampAdmissionPosition, stampTranscriptPosition } from '../infrastructure/transcript-position';
 import { normalizeRepoRelative as normalizePath } from '../infrastructure/paths';
 import { captureStepBaseline } from '../infrastructure/step-commit';
 import { readEffectivePhaseSnapshot } from '../infrastructure/phase-actor';
-import type { WorkIdentity } from '../infrastructure/hook-state-core';
+import type { SkillDispatch, WorkIdentity } from '../infrastructure/hook-state-core';
 
 export { buildDeclaredOutputAuthority } from '../infrastructure/hook-state';
 
@@ -49,6 +50,19 @@ export function openDeclaredOutputAuthority(
     const baseline = identity !== undefined && loadGitConfig().enabled
       ? captureStepBaseline(handoff)
       : undefined;
+    // The admission stamp: the resolved calling transcript and its size now
+    // (the tool_use line just landed), stamped outside the lock. Null when
+    // the path is unreadable; unavailable when none resolves at all.
+    const resolvedTranscript = identity !== undefined
+      ? callingTranscriptPath(
+        { session_id: identity.sessionId ?? '', caller_agent_id: identity.callerAgentId, caller_transcript_path: identity.callerTranscriptPath } as SkillDispatch,
+        {})
+      : null;
+    const admissionStamp = resolvedTranscript === null
+      ? null
+      : (identity !== undefined && identity.toolUseId !== undefined
+          ? stampAdmissionPosition(resolvedTranscript, identity.toolUseId)
+          : stampTranscriptPosition(resolvedTranscript));
     openDeclaredOutputWindow(
       normalized,
       buildDeclaredOutputAuthority(handoffPath, handoff),
@@ -60,6 +74,9 @@ export function openDeclaredOutputAuthority(
         tool_use_id: identity.toolUseId,
         caller_agent_id: identity.callerAgentId,
         caller_transcript_path: identity.callerTranscriptPath,
+        transcript_path: resolvedTranscript,
+        admission_position: admissionStamp,
+        transcript_unavailable: resolvedTranscript === null || admissionStamp === null,
         baseline,
         work_identity: workIdentityFor(normalized, handoff, identity.skillName)
       } : undefined

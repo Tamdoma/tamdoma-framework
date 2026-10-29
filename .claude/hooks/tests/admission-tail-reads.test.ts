@@ -136,6 +136,19 @@ function seedState(callerTranscriptPath: string | undefined): void {
     opened_at: Date.now(),
   };
   if (callerTranscriptPath !== undefined) dispatch.caller_transcript_path = callerTranscriptPath;
+  // transcript-positions: a resolvable transcript without a valid position
+  // makes the record unreconciled, so same-key admission refuses naming the
+  // reconcile command before the blueprint checks run. Seeds that exercise
+  // the reclaim/refusal path must carry a position that holds.
+  if (typeof callerTranscriptPath === 'string' && fs.existsSync(callerTranscriptPath)) {
+    const st = fs.statSync(callerTranscriptPath);
+    dispatch.transcript_path = callerTranscriptPath;
+    dispatch.scan_position = { path: callerTranscriptPath, byte: 0, dev: st.dev, ino: st.ino };
+  } else if (callerTranscriptPath !== undefined) {
+    // A transcript that was never resolvable: keeps the pre-position verdict.
+    dispatch.transcript_path = callerTranscriptPath;
+    dispatch.transcript_unavailable = true;
+  }
   fs.writeFileSync(statePath, JSON.stringify({ skill_dispatches: { [NEW_KEY]: dispatch } }));
 }
 

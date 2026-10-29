@@ -14,7 +14,8 @@ import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 import { specPath } from './paths';
-import type { RecoveredChildProof } from './hook-state-core';
+import type { RecoveredChildProof, TranscriptPosition } from './hook-state-core';
+import { firstLineOffsetWith, positionHolds, readTranscriptLinesForward } from './transcript-position';
 import {
   HOST_VERSION_FLOOR,
   classifyEvidence,
@@ -44,6 +45,9 @@ export interface InlineObservationInput {
   startToolUseId: string;
   endToolUseId: string | null;
   operatorPromptUuid: string | null;
+  // The admission stamp copied onto the pending entry: the interval locate
+  // resumes there instead of re-reading the history.
+  startPosition?: TranscriptPosition | null;
 }
 
 export type EffortObservationInput = ForkObservationInput | InlineObservationInput;
@@ -173,6 +177,22 @@ export function* readTranscriptLinesBackward(transcriptPath: string): Generator<
     }
   } finally {
     fs.closeSync(fd);
+  }
+}
+
+function parseTranscriptEntry(line: string): TranscriptEntry | null {
+  try {
+    const entry: TranscriptEntry | null = JSON.parse(line);
+    return entry !== null && typeof entry === 'object' && !Array.isArray(entry) ? entry : null;
+  } catch {
+    return null;
+  }
+}
+
+function* readTranscriptEntriesForward(transcriptPath: string, fromByte: number): Generator<TranscriptEntry> {
+  for (const line of readTranscriptLinesForward(transcriptPath, fromByte)) {
+    const entry: TranscriptEntry | null = parseTranscriptEntry(line.text);
+    if (entry !== null) yield entry;
   }
 }
 
@@ -757,9 +777,26 @@ export function buildForkEvidence(
  * tool_result. Returns the main-lane assistant entries inside the interval
  * and the boundary that closed it, or null end when still open. A missing
  * start tool_result yields an empty open interval.
+ *
+ * `startPosition` bounds the parse to bytes at and after the stored stamp
+ * when it still holds for this exact file (same path, dev and inode, no
+ * shrink); a missing or stale position falls back to locating the first
+ * line mentioning the id by substring and parsing forward from it.
  */
-export function findInlineInterval(transcriptPath: string, startToolUseId: string): InlineInterval {
-  const entries = readTranscriptEntries(transcriptPath) ?? [];
+export function findInlineInterval(transcriptPath: string, startToolUseId: string, startPosition?: TranscriptPosition | null): InlineInterval {
+  let entries: Iterable<TranscriptEntry>;
+  const positioned = startPosition !== undefined && startPosition !== null
+    && startPosition.path === transcriptPath
+    && positionHolds(startPosition);
+  if (positioned) {
+    entries = readTranscriptEntriesForward(transcriptPath, startPosition.byte);
+  } else {
+    // No usable stamp (absent, or bound to another file or a shrunk
+    // transcript): locate the start call's line by its id substring and
+    // parse forward from that byte.
+    const start = firstLineOffsetWith(transcriptPath, startToolUseId);
+    entries = start === null ? [] : readTranscriptEntriesForward(transcriptPath, start);
+  }
   const intervalEntries: TranscriptEntry[] = [];
   let started = false;
   for (const entry of entries) {
@@ -796,7 +833,7 @@ export function buildInlineEvidence(
   input: InlineObservationInput,
   meta: EvidenceMeta,
 ): EffortEvidenceRecord {
-  const scanned = findInlineInterval(input.transcriptPath, input.startToolUseId);
+  const scanned = findInlineInterval(input.transcriptPath, input.startToolUseId, input.startPosition);
   // The transcript scan decides completeness; a caller-supplied boundary never
   // closes an interval the scan left open, so the record keeps end: null.
   const complete = scanned.end !== null;
