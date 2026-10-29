@@ -827,6 +827,7 @@ async function runBatchPhase(
   closeTo: string,
   events: PhaseEvent[],
   sessions: SessionRecord[],
+  beforeAdvance?: () => void,
 ): Promise<void> {
   const handoffFiles = fs.existsSync(handoffDirAbs)
     ? fs.readdirSync(handoffDirAbs).filter((f) => f.endsWith('.json')).sort()
@@ -877,6 +878,7 @@ async function runBatchPhase(
     }
     events.push({ phase: phaseName, event: 'dispatched', at: dispatch.dispatched_at, tool_use_id: dispatch.tool_use_id });
   });
+  beforeAdvance?.();
   advanceChecked(consumer.root, phaseName, '--manifest', manifestRel, closeTo);
   // Exactly one completed per phase: the per-slot dispatches above stay in
   // sessions[].dispatches, so the completed sequence equals the manifest prefix.
@@ -922,6 +924,65 @@ async function runRepairSession(
   events.push({ phase: phaseName, event: 'dispatched', at: dispatch.dispatched_at, tool_use_id: dispatch.tool_use_id });
 }
 
+interface DesignHandoffDoc {
+  id?: string;
+  inputs?: { repair?: unknown };
+  work?: { items?: { unit_id?: unknown }[] };
+}
+
+const readDesignHandoff = (abs: string): DesignHandoffDoc =>
+  JSON.parse(fs.readFileSync(abs, 'utf8')) as DesignHandoffDoc;
+
+// One record-design-step call: site from the handoff's first work item,
+// revision from the site's design manifest, else the handoff id tail.
+function recordDesignStep(
+  consumerRoot: string,
+  emit: (phase: string, event: PhaseEvent['event'], toolUseId: string) => void,
+  paths: ConsumerPaths,
+  networkId: string,
+  handoffAbs: string,
+  step: 'plan' | 'design' | 'repair' | 'display-copy',
+  toolUseId: string,
+): void {
+  const doc = readDesignHandoff(handoffAbs);
+  const site = String(doc.work?.items?.[0]?.unit_id ?? '-');
+  const manifestAbs = path.join(paths.artifactRoot, site, '05-design-system', 'site-design', 'manifest.json');
+  const siteRevision = site !== '-' && fs.existsSync(manifestAbs)
+    ? (JSON.parse(fs.readFileSync(manifestAbs, 'utf8')) as { revision?: unknown }).revision
+    : undefined;
+  const idTail = /-(\d+)$/.exec(String(doc.id ?? ''))?.[1];
+  const revision = typeof siteRevision === 'number' ? String(siteRevision) : (idTail ?? 'null');
+  emit('network-homepage-design', 'dispatched', toolUseId);
+  runBun(
+    [RECORD_DESIGN_SCRIPT, '--handoff', handoffAbs, '--step', step, '--site', site, '--revision', revision, '--network', networkId],
+    consumerRoot,
+    'record-design-step ' + step + ' ' + site,
+  );
+}
+
+// The design wave's step records run through runBatchPhase's beforeAdvance so
+// they are written while the phase is still open: the close deletes the
+// dispatch records elapsed is read from.
+export function recordDesignSteps(
+  consumerRoot: string,
+  emit: (phase: string, event: string, toolUseId: string) => void,
+  paths: ConsumerPaths,
+  networkId: string,
+  handoffsDir: string,
+  files: string[]
+): void {
+  for (const file of files) {
+    const abs = path.join(handoffsDir, file);
+    const doc = readDesignHandoff(abs);
+    const site = String(doc.work?.items?.[0]?.unit_id ?? '-');
+    recordDesignStep(
+      consumerRoot, emit, paths, networkId, abs,
+      doc.inputs?.repair !== undefined ? 'repair' : 'design',
+      'script:record-design-step:' + site,
+    );
+  }
+}
+
 // network-homepage-design: one staged lane. design-prep runs first and
 // re-runs after every settled detour (N1): directions absent it emits only
 // the network-plan handoff; directions present it emits site design handoffs
@@ -965,34 +1026,15 @@ export async function runDesignPhase(
     display_copy_handoffs: string[];
     blocked: string[];
   }
-  interface DesignHandoffDoc {
-    id?: string;
-    inputs?: { repair?: unknown };
-    work?: { items?: { unit_id?: unknown }[] };
-  }
   const readPrep = (): DesignPrep =>
     JSON.parse(fs.readFileSync(path.join(net00, 'homepage-design-prep.json'), 'utf8')) as DesignPrep;
-  const readHandoff = (abs: string): DesignHandoffDoc => JSON.parse(fs.readFileSync(abs, 'utf8')) as DesignHandoffDoc;
   const runPrep = (runId: string): DesignPrep => {
     emit('network-homepage-design', 'dispatched', 'script:network-homepage-design:' + runId);
     runBun([DESIGN_PREP_SCRIPT, networkId], consumer.root, 'network-homepage-design prep ' + runId);
     return readPrep();
   };
   const recordStep = (handoffAbs: string, step: 'plan' | 'design' | 'repair' | 'display-copy', toolUseId: string): void => {
-    const doc = readHandoff(handoffAbs);
-    const site = String(doc.work?.items?.[0]?.unit_id ?? '-');
-    const manifestAbs = path.join(paths.artifactRoot, site, '05-design-system', 'site-design', 'manifest.json');
-    const siteRevision = site !== '-' && fs.existsSync(manifestAbs)
-      ? (JSON.parse(fs.readFileSync(manifestAbs, 'utf8')) as { revision?: unknown }).revision
-      : undefined;
-    const idTail = /-(\d+)$/.exec(String(doc.id ?? ''))?.[1];
-    const revision = typeof siteRevision === 'number' ? String(siteRevision) : (idTail ?? 'null');
-    emit('network-homepage-design', 'dispatched', toolUseId);
-    runBun(
-      [RECORD_DESIGN_SCRIPT, '--handoff', handoffAbs, '--step', step, '--site', site, '--revision', revision, '--network', networkId],
-      consumer.root,
-      'record-design-step ' + step + ' ' + site,
-    );
+    recordDesignStep(consumer.root, emit, paths, networkId, handoffAbs, step, toolUseId);
   };
   const jobFor = (workerSkill: string, slot: string, handoffAbs: string): BatchChunkJob => ({
     slot,
@@ -1065,7 +1107,7 @@ export async function runDesignPhase(
       const copyAbsList = prep.display_copy_handoffs.map((file) => path.join(displayCopyDir, file));
       await runWave(copyAbsList.map((abs, i) => jobFor(PREP_SKILL, displayCopySlots[i % displayCopySlots.length], abs)));
       for (const abs of copyAbsList) {
-        const site = String(readHandoff(abs).work?.items?.[0]?.unit_id ?? '-');
+        const site = String(readDesignHandoff(abs).work?.items?.[0]?.unit_id ?? '-');
         recordStep(abs, 'display-copy', 'script:record-design-step:display-copy:' + site);
       }
     }
@@ -1085,13 +1127,8 @@ export async function runDesignPhase(
         'network-build',
         events,
         sessions,
+        () => recordDesignSteps(consumer.root, (p, e, t) => emit(p, e as PhaseEvent['event'], t), paths, networkId, handoffsDir, prep.design_handoffs),
       );
-      for (const file of prep.design_handoffs) {
-        const abs = path.join(handoffsDir, file);
-        const doc = readHandoff(abs);
-        const site = String(doc.work?.items?.[0]?.unit_id ?? '-');
-        recordStep(abs, doc.inputs?.repair !== undefined ? 'repair' : 'design', 'script:record-design-step:' + site);
-      }
       return;
     }
     // Detours only this run: loop so the next prep sees their outputs.
