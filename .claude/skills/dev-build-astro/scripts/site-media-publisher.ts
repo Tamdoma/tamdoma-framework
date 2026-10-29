@@ -684,12 +684,17 @@ const planMedia = async (input: PublisherInput): Promise<MediaPlan> => {
     list.push({ url: '/' + (urlOf.get(item.identity) as string), width: item.width as number });
     candidatesByParent.set(item.candidateOf, list);
   }
+  const candidatesByUrl = new Map<string, { url: string; width: number }[]>(
+    [...candidatesByParent].map(([identity, list]) => ['/' + (urlOf.get(identity) as string), list]),
+  );
 
   const entries: Record<string, SiteMediaEntry> = {};
   for (const item of items) {
     if (item.candidateOf !== undefined) continue;
     const url = '/' + (urlOf.get(item.identity) as string);
-    const candidates = candidatesByParent.get(item.identity)?.sort((a, b) => a.width - b.width);
+    const candidates = item.kind === 'photo'
+      ? candidatesByUrl.get(url)?.sort((a, b) => a.width - b.width)
+      : undefined;
     entries[item.identity] = {
       source_hash: item.sourceHash,
       revision: item.revision,
