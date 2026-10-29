@@ -674,3 +674,26 @@ test('F5: bootstrap replaces a scan offset invalidated by transcript shrink', ()
   }
   expect(bytes).toBe(0);
 });
+
+
+test('F6: legacy inline bootstrap keeps an unknown admission position absent', () => {
+  const transcript: string = transcriptFor('bootstrap-inline', [resultLine('inline-legacy', null), assistantToolUse('boundary')]);
+  seedRecord('inline', { tool_use_id: 'inline-legacy', caller_transcript_path: transcript });
+  mutateHookStateStrict((state: import('../infrastructure/hook-state').HookStateData) => {
+    state.pending_inline_completions = {
+      [SESSION + ':inline-legacy']: { session_id: SESSION, skill: 'test-worker', start_tool_use_id: 'inline-legacy', transcript_path: transcript,
+        expected: { model: 'claude-opus-5-5', effort: 'medium' }, ctx: { skillName: 'test-worker', argsPath: '' } }
+    };
+  });
+  const result: ReturnType<typeof spawnSync> = spawnSync('bun', [path.join(SOURCE_ROOT, '.claude/hooks/scripts/reconcile-transcript-positions.ts')], {
+    cwd: TEMP_ROOT, env: { ...process.env, TAMDOMA_TEST_MODE: 'true' }, encoding: 'utf8'
+  });
+  expect(result.status).toBe(0);
+  const state: import('../infrastructure/hook-state').HookStateData = readHookState(true);
+  const entry: import('../infrastructure/hook-state-core').PendingInlineCompletion = state.pending_inline_completions![SESSION + ':inline-legacy'];
+  const { findInlineInterval } = require('../infrastructure/effort-evidence') as typeof import('../infrastructure/effort-evidence');
+  expect({ admission: state.skill_dispatches!.inline.admission_position, start: entry.start_position,
+    end: findInlineInterval(transcript, entry.start_tool_use_id, entry.start_position).end }).toEqual({
+    admission: undefined, start: null, end: { kind: 'skill_tool_use', tool_use_id: 'boundary' }
+  });
+});
