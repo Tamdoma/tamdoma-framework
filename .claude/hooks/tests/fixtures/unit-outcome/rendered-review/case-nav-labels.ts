@@ -11,6 +11,6 @@ const ABOUT_LABELS: readonly string[] = [
 ];
 
 export const caseNavLabels = (siteNumber: number, stem: string): Record<string, string> => ({
-  ['/' + stem + '-jobs']: JOBS_LABELS[siteNumber],
-  ['/' + stem + '-about']: ABOUT_LABELS[siteNumber],
+  ['/' + stem + '-jobs']: JOBS_LABELS[siteNumber - 1],
+  ['/' + stem + '-about']: ABOUT_LABELS[siteNumber - 1],
 });
