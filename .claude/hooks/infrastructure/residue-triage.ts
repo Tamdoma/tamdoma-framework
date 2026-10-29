@@ -20,6 +20,7 @@ import { applyTriageProblems, checkerProblemId, effortProblemId, hardBreakProble
 import type {
   AttemptRecord,
   FindingGate,
+  GateAttempt,
   GateRun,
   HardBreakBoundary,
   HardBreakFact,
@@ -425,6 +426,37 @@ export function buildCurrent(build: TriageBuildBinding): boolean {
   } catch {
     return false;
   }
+}
+
+// Every recorded run artifact must still match live bytes: a run counts
+// only against the revision it executed on. Shared by the completion-time
+// consume and the phase-close coverage check.
+export function runArtifactsCurrent(artifacts: Record<string, string>): boolean {
+  for (const [declared, sha] of Object.entries(artifacts)) {
+    try {
+      const abs = resolveDeclaredArtifact(declared);
+      if (abs === '' || !fs.existsSync(abs) || !fs.statSync(abs).isFile()) return false;
+      if (createHash('sha256').update(fs.readFileSync(abs)).digest('hex') !== sha) return false;
+    } catch {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * Whether a recorded run belongs to this attempt and is still consumable:
+ * the identity triple must match field-for-field and the run's recorded
+ * artifacts and build must still be current. Records written before
+ * gate-runs-outside-hooks carry no attempt fields and bind to nothing.
+ */
+export function gateRunCurrent(run: GateRun, attempt: GateAttempt | null): boolean {
+  if (attempt === null) return false;
+  return run.session === attempt.session
+    && run.window_key === attempt.window_key
+    && run.opened_at === attempt.opened_at
+    && runArtifactsCurrent(run.artifacts ?? {})
+    && (run.build === undefined || buildCurrent(run.build));
 }
 
 /**

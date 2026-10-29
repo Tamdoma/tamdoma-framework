@@ -38,6 +38,8 @@ export type {
   SignalOrigin,
   EffortFailure,
   ExpectedPin,
+  GateAttempt,
+  GateRun,
   HookStateData,
   PendingInlineCompletion,
   PendingSkillStop,
@@ -61,6 +63,7 @@ export {
   getPendingVerificationGate,
   listPendingVerificationGates,
   recordGateRun,
+  consumeGateRunSideEffects,
   resolveVerificationGate,
   DECLARED_OUTPUT_WINDOW_TTL_MS,
   buildDeclaredOutputAuthority,
@@ -149,6 +152,7 @@ export type {
   DeniedDispatchInput,
   DeniedDispatchReport,
   DispatchIdentity,
+  GateRunWork,
   RecordedStop,
   SignalWriteOptions
 } from './hook-state-tracking';

@@ -15,7 +15,7 @@ import {
   getSlotForPhaseIndex,
   readEffectivePhaseSnapshot
 } from './phase-actor';
-import { checkerProblemGate, findingUnitIds, runCoversFinding } from './residue-triage';
+import { checkerProblemGate, findingUnitIds, gateRunCurrent, runCoversFinding } from './residue-triage';
 import { getSkillByName } from './skill-registry';
 import { applyTriageProblems, appendRetiredSignal, BUSINESS_RECORD_LANE_SKILL, DEFAULT_FINDING_ID, effortProblemId, gateRunKey, hardBreakProblem, mutateHookStateStrict, readHookState, verificationGateKey, writeHardBreakFact } from './hook-state-core';
 import type {
@@ -29,6 +29,7 @@ import type {
   EffortFailure,
   ExpectedPin,
   FindingGate,
+  GateAttempt,
   GateRun,
   HookStateData,
   PendingInlineCompletion,
@@ -1779,19 +1780,19 @@ export function clearEffortFailure(dispatchId: string): void {
 }
 
 /**
- * Record one gate execution for close coverage and retire same-work
- * findings. Latest run wins per key; the key and record carry the unit
- * scope and phase entry the run executed under. A finished run replaces
- * every earlier finding for the same work — pass or fail — except the
- * findings it just produced (work.produced). Retired findings leave the
- * pending map, their checker problems are stamped retired_at and stay
- * readable in triage_problems and retired_signals as history.
+ * Record one gate execution for close coverage and consume. Latest run
+ * wins per key; the key and record carry the unit scope, phase entry and
+ * attempt identity the run executed under. This function writes run
+ * records only: unknown-problem clearing and same-work finding retirement
+ * are consume side effects owned by consumeGateRunSideEffects.
  */
 export interface GateRunWork {
   entered_at: number | null;
   unit_ids: string[] | null;
-  // Finding keys (`gateId::finding_id`) this same run produced; never
-  // retired by its own record.
+  // The executor's verdict for this run.
+  outcome?: GateRun['outcome'];
+  // Finding keys (`gateId::finding_id`) this same run produced; carried for
+  // interface compatibility, never read by the writer.
   produced?: string[];
 }
 
@@ -1802,73 +1803,101 @@ export function recordGateRun(
   now: number = Date.now(),
   artifacts: Record<string, string> = {},
   build?: TriageBuildBinding,
-  work?: GateRunWork
-): { retired: string[] } {
-  return mutateHookStateStrict((state) => {
+  work?: GateRunWork,
+  attempt?: GateAttempt
+): void {
+  mutateHookStateStrict((state) => {
     state.gate_runs = state.gate_runs || {};
     const run: GateRun = { skill, gateId, phase, at: now, artifacts };
     if (build !== undefined) run.build = build;
     if (work !== undefined) {
       run.entered_at = work.entered_at;
       run.unit_ids = work.unit_ids;
+      if (work.outcome !== undefined) run.outcome = work.outcome;
     }
-    state.gate_runs[gateRunKey(skill, gateId, phase, work?.unit_ids ?? null)] = run;
-    for (const [id, problem] of Object.entries(state.triage_problems ?? {})) {
-      if (problem.kind === 'unknown'
-        && (problem.location === `unknown:${skill}:${gateId}:${phase}`
-          || problem.location === `unknown:${skill}:runner:${phase}`)) {
-        delete state.triage_problems![id];
-        if (state.residue_acceptances) delete state.residue_acceptances[id];
-      }
+    if (attempt !== undefined) {
+      run.session = attempt.session;
+      run.window_key = attempt.window_key;
+      run.opened_at = attempt.opened_at;
     }
+    state.gate_runs[gateRunKey(skill, gateId, phase, work?.unit_ids ?? null, attempt)] = run;
+  });
+}
+
+/**
+ * Consume-time side effects of this attempt's recorded runs: every current
+ * attempt-bound run clears its unknown problem and retires same-work
+ * findings — pass or fail — except the findings this same consume just
+ * produced (producedKeys). Retired findings leave the pending map, their
+ * checker problems are stamped retired_at and stay readable in
+ * triage_problems and retired_signals as history.
+ */
+export function consumeGateRunSideEffects(attempt: GateAttempt, producedKeys: string[]): { retired: string[] } {
+  const produced = new Set(producedKeys);
+  return mutateHookStateStrict((state) => {
     const retired: string[] = [];
     const retiredAt = new Date().toISOString();
-    for (const [id, problem] of Object.entries(state.triage_problems ?? {})) {
-      if (problem.kind !== 'checker' || problem.retired_at !== undefined) continue;
-      const owner = checkerProblemGate(problem);
-      if (owner === null || owner.gateId !== gateId || problem.phase !== phase) continue;
-      if (problem.skill !== undefined && problem.skill !== skill) continue;
-      const pendingKey = `${gateId}::${owner.findingId}`;
-      if (work?.produced?.includes(pendingKey)) continue;
-      const pending = state.pending_verification_gates?.[pendingKey];
-      // The pending finding carries the authoritative scope; an orphan
-      // problem falls back to its evaluator binding.
-      const scopeUnits = pending !== undefined
-        ? findingUnitIds(pending)
-        : problem.bindings?.evaluator?.unit_ids ?? null;
-      if (!runCoversFinding(run, scopeUnits, pending?.set_at ?? null)) continue;
-      problem.retired_at = now;
-      if (state.residue_acceptances) delete state.residue_acceptances[id];
-      if (state.pending_verification_gates !== undefined) {
-        delete state.pending_verification_gates[pendingKey];
-        if (Object.keys(state.pending_verification_gates).length === 0) {
-          delete state.pending_verification_gates;
+    const now = Date.now();
+    for (const run of Object.values(state.gate_runs ?? {})) {
+      if (!gateRunCurrent(run, attempt)) continue;
+      const { skill, gateId, phase } = run;
+      const runRetired: string[] = [];
+      for (const [id, problem] of Object.entries(state.triage_problems ?? {})) {
+        if (problem.kind === 'unknown'
+          && (problem.location === `unknown:${skill}:${gateId}:${phase}`
+            || problem.location === `unknown:${skill}:runner:${phase}`)) {
+          delete state.triage_problems![id];
+          if (state.residue_acceptances) delete state.residue_acceptances[id];
         }
       }
-      retired.push(pendingKey);
-    }
-    // Pending findings whose checker problem never existed (or was already
-    // retired) still retire under the same-work rule.
-    for (const [key, finding] of Object.entries(state.pending_verification_gates ?? {})) {
-      if (work?.produced?.includes(key)) continue;
-      if (finding.skill !== skill || finding.gateId !== gateId || finding.phase !== phase) continue;
-      if (!runCoversFinding(run, findingUnitIds(finding), finding.set_at)) continue;
-      delete state.pending_verification_gates![key];
-      retired.push(key);
-    }
-    if (state.pending_verification_gates !== undefined && Object.keys(state.pending_verification_gates).length === 0) {
-      delete state.pending_verification_gates;
-    }
-    if (retired.length > 0) {
-      appendRetiredSignal(state, {
-        kind: 'verification',
-        skill,
-        reason: `gate run ${gateId} for ${phase} retired ${retired.length} finding(s)`,
-        origin: null,
-        retired_at: retiredAt,
-        gate_id: gateId,
-        finding_ids: retired
-      });
+      for (const [id, problem] of Object.entries(state.triage_problems ?? {})) {
+        if (problem.kind !== 'checker' || problem.retired_at !== undefined) continue;
+        const owner = checkerProblemGate(problem);
+        if (owner === null || owner.gateId !== gateId || problem.phase !== phase) continue;
+        if (problem.skill !== undefined && problem.skill !== skill) continue;
+        const pendingKey = `${gateId}::${owner.findingId}`;
+        if (produced.has(pendingKey)) continue;
+        const pending = state.pending_verification_gates?.[pendingKey];
+        // The pending finding carries the authoritative scope; an orphan
+        // problem falls back to its evaluator binding.
+        const scopeUnits = pending !== undefined
+          ? findingUnitIds(pending)
+          : problem.bindings?.evaluator?.unit_ids ?? null;
+        if (!runCoversFinding(run, scopeUnits, pending?.set_at ?? null)) continue;
+        problem.retired_at = now;
+        if (state.residue_acceptances) delete state.residue_acceptances[id];
+        if (state.pending_verification_gates !== undefined) {
+          delete state.pending_verification_gates[pendingKey];
+          if (Object.keys(state.pending_verification_gates).length === 0) {
+            delete state.pending_verification_gates;
+          }
+        }
+        runRetired.push(pendingKey);
+      }
+      // Pending findings whose checker problem never existed (or was
+      // already retired) still retire under the same-work rule.
+      for (const [key, finding] of Object.entries(state.pending_verification_gates ?? {})) {
+        if (produced.has(key)) continue;
+        if (finding.skill !== skill || finding.gateId !== gateId || finding.phase !== phase) continue;
+        if (!runCoversFinding(run, findingUnitIds(finding), finding.set_at)) continue;
+        delete state.pending_verification_gates![key];
+        runRetired.push(key);
+      }
+      if (state.pending_verification_gates !== undefined && Object.keys(state.pending_verification_gates).length === 0) {
+        delete state.pending_verification_gates;
+      }
+      if (runRetired.length > 0) {
+        retired.push(...runRetired);
+        appendRetiredSignal(state, {
+          kind: 'verification',
+          skill,
+          reason: `gate run ${gateId} for ${phase} retired ${runRetired.length} finding(s)`,
+          origin: null,
+          retired_at: retiredAt,
+          gate_id: gateId,
+          finding_ids: runRetired
+        });
+      }
     }
     if (state.triage_problems && Object.keys(state.triage_problems).length === 0) {
       delete state.triage_problems;
@@ -1924,7 +1953,10 @@ export function putDeferredProgression(dispatchId: string, progression: Deferred
       return;
     }
     state.deferred_progressions = state.deferred_progressions || {};
-    state.deferred_progressions[dispatchId] = opts?.origin ? { ...progression, origin: opts.origin } : progression;
+    const stored: DeferredProgression = progression.session_id === undefined
+      ? { ...progression, session_id: dispatchId.split(':')[0] }
+      : progression;
+    state.deferred_progressions[dispatchId] = opts?.origin ? { ...stored, origin: opts.origin } : stored;
   });
 }
 

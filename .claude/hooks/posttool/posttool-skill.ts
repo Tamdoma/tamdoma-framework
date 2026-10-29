@@ -250,6 +250,12 @@ async function main(): Promise<void> {
     const expected = dispatch?.expected_pin ?? (skillName !== '' ? getSkillEffortPin(skillName) : null);
     if (expected !== null && hookData.sessionId && toolUseId && transcriptPath) {
       const deferSession = hookData.sessionId;
+      // Retained gate-attempt identity: the live record's own triple, else
+      // a fabricated selector a recordless reconcile can still consume
+      // attempt-bound runs under (and name as its recovery command).
+      const gateAttempt = dispatch !== null
+        ? { session: dispatch.session_id, window_key: dispatch.window_key, opened_at: dispatch.opened_at }
+        : { session: deferSession, window_key: normalizeRepoRelative(argsPath), opened_at: Date.now() };
       openPendingInlineCompletion(deferSession + ':' + toolUseId, {
         session_id: deferSession,
         skill: dispatch?.skill || skillName,
@@ -260,6 +266,7 @@ async function main(): Promise<void> {
         // reconcile last consumed.
         start_position: dispatch?.admission_position ?? null,
         expected,
+        gate_attempt: gateAttempt,
         ctx: {
           skillName,
           argsPath,

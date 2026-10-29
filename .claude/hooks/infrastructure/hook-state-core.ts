@@ -134,6 +134,16 @@ export function verificationGateKey(gateId: string, findingId: string): string {
   return `${gateId}::${findingId}`;
 }
 
+// The selector triple identifying one dispatch attempt: a live record's
+// session, window and admission time, or a retained triple for recordless
+// completions. Gate runs stamp it so a completion consumes only its own
+// attempt's evidence.
+export interface GateAttempt {
+  session: string;
+  window_key: string;
+  opened_at: number;
+}
+
 export interface GateRun {
   skill: string;
   gateId: string;
@@ -146,13 +156,28 @@ export interface GateRun {
   entered_at?: number | null;
   // Sorted unit ids the run covered; null/absent means a phase-scoped run.
   unit_ids?: string[] | null;
+  // Attempt identity stamped at execution; absent on records written
+  // before gate-runs-outside-hooks.
+  session?: string;
+  window_key?: string;
+  opened_at?: number;
+  // The executor's verdict for this run; absent on records written before
+  // gate-runs-outside-hooks.
+  outcome?: { kind: 'passed' } | { kind: 'failed'; output: string };
 }
 
-export function gateRunKey(skill: string, gateId: string, phase: string, unitIds?: string[] | null): string {
+export function gateRunKey(
+  skill: string,
+  gateId: string,
+  phase: string,
+  unitIds?: string[] | null,
+  attempt?: GateAttempt
+): string {
   const scope = unitIds !== undefined && unitIds !== null && unitIds.length > 0
     ? `::${[...unitIds].sort().join(',')}`
     : '';
-  return `${skill.toLowerCase()}::${gateId}::${phase}${scope}`;
+  const bound = attempt !== undefined ? `::${attempt.session}:${attempt.opened_at}` : '';
+  return `${skill.toLowerCase()}::${gateId}::${phase}${scope}${bound}`;
 }
 
 export type HardBreakBoundary = 'contract-input' | 'context-delivery' | 'execution' | 'effort';
@@ -332,6 +357,10 @@ export interface PendingInlineCompletion {
   start_position?: TranscriptPosition | null;
   expected: ExpectedPin;
   ctx: { skillName: string; argsPath: string; toolOutput?: string };
+  // Gate-attempt identity retained at deferral: the record's own attempt,
+  // or a fabricated selector ({session, window_key: handoff path,
+  // opened_at: defer time}) for recordless deferrals.
+  gate_attempt?: GateAttempt;
 }
 
 export interface EffortFailure {
@@ -348,6 +377,9 @@ export interface DeferredProgression {
   logPath: string;
   handoff_path: string | null;
   origin?: SignalOrigin;
+  // Session of the completing dispatch that wrote the entry; legacy
+  // entries lack it and fall back to the dispatchId first-colon prefix.
+  session_id?: string;
   // Entries written before the checked-progression leaf lack opened_at; no
   // admission time is invented for them. Such an entry can never pass the
   // checked completion and must drain (be deleted) before the phase closes.

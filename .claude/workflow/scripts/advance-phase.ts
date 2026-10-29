@@ -40,9 +40,8 @@ import type {
 } from '../../hooks/infrastructure/hook-state';
 import type { FrozenStepFile } from '../../hooks/infrastructure/hook-state-core';
 import { parseHandoffFile } from '../../hooks/infrastructure/handoff';
-import { createHash } from 'node:crypto';
-import { normalizeRepoRelative, resolveDeclaredArtifact, resolveRepoPathField } from '../../hooks/infrastructure/paths';
-import { buildCurrent } from '../../hooks/infrastructure/residue-triage';
+import { normalizeRepoRelative, resolveRepoPathField } from '../../hooks/infrastructure/paths';
+import { buildCurrent, runArtifactsCurrent } from '../../hooks/infrastructure/residue-triage';
 import { commitStepOutputs, resolveStepOutputs } from '../../hooks/infrastructure/step-commit';
 import { commitSourcesFor } from '../../hooks/infrastructure/step-baseline';
 import { readRetiredPathSet, readRetiredSet } from '../../skills/_shared/scripts/active-set';
@@ -640,21 +639,6 @@ function isStaleLeftover(state: HookStateData, location: string, superseded: Set
     && !superseded.has(key));
 }
 
-// Every recorded run artifact must still match live bytes: a run counts only
-// against the revision it executed on.
-function runArtifactsCurrent(artifacts: Record<string, string>): boolean {
-  for (const [declared, sha] of Object.entries(artifacts)) {
-    try {
-      const abs = resolveDeclaredArtifact(declared);
-      if (abs === '' || !fs.existsSync(abs) || !fs.statSync(abs).isFile()) return false;
-      if (createHash('sha256').update(fs.readFileSync(abs)).digest('hex') !== sha) return false;
-    } catch {
-      return false;
-    }
-  }
-  return true;
-}
-
 // Required gates for the phase skill that never ran in this entry. Blocking
 // gates with no binding or a matching phases/phase binding count; routes-
 // bound gates are enforced at completion time by the runner's fail-closed
@@ -686,6 +670,7 @@ function uncoveredRequiredGates(state: HookStateData, skillName: string, from: s
       const covered: boolean = Object.values(state.gate_runs ?? {}).some((run) =>
         run.skill.toLowerCase() === skillName.toLowerCase() && run.gateId === gate.id && run.phase === from
         && (run.entered_at === undefined ? run.at > enteredAt : run.entered_at === enteredAt)
+        && run.outcome?.kind !== 'failed'
         && runArtifactsCurrent(run.artifacts ?? {}) && (run.build === undefined || buildCurrent(run.build)));
       if (!covered) missing.push(gate.id);
     }
