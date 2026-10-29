@@ -1,0 +1,13 @@
+---
+---
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>media-picture</title></head>
+<body>
+  <h1>Picture hero image</h1>
+  <picture>
+    <source media="(max-width: 767px)" srcset="/media/photos/hero-640w.webp" />
+    <img src="/media/photos/hero.webp" srcset="/media/photos/hero-640w.webp 640w, /media/photos/hero-1024w.webp 1024w" sizes="100vw" width="1600" height="900" alt="Hero" loading="eager" fetchpriority="high" />
+  </picture>
+</body>
+</html>
