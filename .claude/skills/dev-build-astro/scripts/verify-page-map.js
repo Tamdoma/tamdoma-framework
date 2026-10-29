@@ -5,17 +5,7 @@ const os = require('os');
 const path = require('path');
 const { parseDistRoot, assertDistRoot } = require('./lib/dist-dir');
 const { fileRoute } = require('../../_shared/libraries/file-route/index.js');
-
-// D4 normalization, mirrored from _shared/libraries/page-map: consumer projects
-// cannot import framework code.
-function normalizeRoute(route) {
-  let normalized = route.trim().toLowerCase();
-  if (!normalized.startsWith('/')) normalized = `/${normalized}`;
-  if (normalized.endsWith('.html')) normalized = normalized.slice(0, -'.html'.length);
-  normalized = normalized.replace(/(^|\/)index$/, '');
-  if (normalized.length > 1 && normalized.endsWith('/')) normalized = normalized.slice(0, -1);
-  return normalized === '' ? '/' : normalized;
-}
+const { normalizeRoute } = require('./lib/architecture/composition-page-map-resolver.js');
 
 function walkHtmlFiles(inputPath) {
   if (!fs.existsSync(inputPath)) return [];

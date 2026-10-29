@@ -978,48 +978,6 @@ function main() {
   }
   console.log('');
 
-  // Check 16: Composition map parity (BLOCKING when composition_maps_path provided)
-  console.log('--- Check 16: Composition Map Parity ---');
-  const compositionCheck = checkCompositionParity(projectPath, compositionMapsPath, strict);
-  if (!compositionCheck.ok) {
-    console.log(`[FAIL] ${compositionCheck.message}`);
-    for (const f of compositionCheck.files) {
-      console.log(`   - ${f}`);
-    }
-    failures++;
-  } else {
-    console.log(`[PASS] ${compositionCheck.message}`);
-  }
-  console.log('');
-
-  // Check 17: Overflow compliance (BLOCKING when maps provided)
-  console.log('--- Check 17: Overflow Compliance ---');
-  const overflowCheck = checkOverflowCompliance(projectPath, compositionMapsPath, componentLibraryPath, mockupPath);
-  if (!overflowCheck.ok) {
-    console.log(`[FAIL] ${overflowCheck.message}`);
-    for (const v of overflowCheck.files) {
-      console.log(`   - ${v.file} [${v.section}]: ${v.issue}`);
-    }
-    failures++;
-  } else {
-    console.log(`[PASS] ${overflowCheck.message}`);
-  }
-  console.log('');
-
-  // Check 18: CUSTOM page file strategy (BLOCKING — hard architectural invariant)
-  console.log('--- Check 18: CUSTOM Page File Strategy ---');
-  const customFileCheck = checkCustomPageFileStrategy(projectPath, compositionMapsPath);
-  if (!customFileCheck.ok) {
-    console.log(`[FAIL] ${customFileCheck.message}`);
-    for (const f of customFileCheck.files) {
-      console.log(`   - ${f}`);
-    }
-    failures++;
-  } else {
-    console.log(`[PASS] ${customFileCheck.message}`);
-  }
-  console.log('');
-
   // Check 19: CSS Cascade Layer Discipline (Tailwind v4) (BLOCKING)
   console.log('--- Check 19: CSS Cascade Layer Discipline (Tailwind v4) ---');
   const layerCheck = checkCascadeLayerDiscipline(projectPath);
@@ -1132,6 +1090,48 @@ function main() {
   const helperLoadingReport = reportHelperLoadingCheck(projectPath);
   const helperLoadingCheck = helperLoadingReport.check;
   failures += helperLoadingReport.failures;
+
+  // Check 16: Composition map parity (BLOCKING when composition_maps_path provided)
+  console.log('--- Check 16: Composition Map Parity ---');
+  const compositionCheck = checkCompositionParity(projectPath, compositionMapsPath, strict, componentLibraryPath, mockupPath);
+  if (!compositionCheck.ok) {
+    console.log(`[FAIL] ${compositionCheck.message}`);
+    for (const f of compositionCheck.files) {
+      console.log(`   - ${f}`);
+    }
+    failures++;
+  } else {
+    console.log(`[PASS] ${compositionCheck.message}`);
+  }
+  console.log('');
+
+  // Check 17: Overflow compliance (BLOCKING when maps provided)
+  console.log('--- Check 17: Overflow Compliance ---');
+  const overflowCheck = checkOverflowCompliance(projectPath, compositionMapsPath, componentLibraryPath, mockupPath);
+  if (!overflowCheck.ok) {
+    console.log(`[FAIL] ${overflowCheck.message}`);
+    for (const v of overflowCheck.files) {
+      console.log(`   - ${v.file} [${v.section}]: ${v.issue}`);
+    }
+    failures++;
+  } else {
+    console.log(`[PASS] ${overflowCheck.message}`);
+  }
+  console.log('');
+
+  // Check 18: CUSTOM page file strategy (BLOCKING — hard architectural invariant)
+  console.log('--- Check 18: CUSTOM Page File Strategy ---');
+  const customFileCheck = checkCustomPageFileStrategy(projectPath, compositionMapsPath, componentLibraryPath, mockupPath);
+  if (!customFileCheck.ok) {
+    console.log(`[FAIL] ${customFileCheck.message}`);
+    for (const f of customFileCheck.files) {
+      console.log(`   - ${f}`);
+    }
+    failures++;
+  } else {
+    console.log(`[PASS] ${customFileCheck.message}`);
+  }
+  console.log('');
 
   // Summary
   console.log('================================================================');
