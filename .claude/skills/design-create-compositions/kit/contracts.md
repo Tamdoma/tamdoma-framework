@@ -316,7 +316,8 @@ Produced alongside composition files when `navigation.md` exists in the IA deliv
         "heading": "Services",
         "links": [
           { "label": "Plumbing", "href": "/services/plumbing/" },
-          { "label": "Electrical", "href": "/services/electrical/" }
+          { "label": "Electrical", "href": "/services/electrical/" },
+          { "label": "Privacy Settings", "href": null, "action": "consent-open" }
         ]
       }
     ]
@@ -342,6 +343,8 @@ Produced alongside composition files when `navigation.md` exists in the IA deliv
 - Non-clickable headers (`headerClickable: false`) must NOT appear as standalone pages in the IA
 - Every `type: "dropdown"` must have at least one group with at least one item
 - Every `type: "mega-menu"` must have at least one category with at least one item
+- Footer column `links[]` entries are a union: `{label, href: string}` (route link) or `{label, href: null, action}` with `action` from the closed list `["consent-open"]`; an entry carrying both a route `href` and an `action`, neither, or an unlisted `action` is refused
+- `action` is refused on `desktop.items[]` entries and their nested group/category items
 - `mobile.items` must be `"inherit"` or a separate items array
 
 ## Validation Rules

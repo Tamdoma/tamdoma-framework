@@ -154,7 +154,7 @@ When `composition_maps_path` is provided, read `_vocabulary-manifest.json` after
 2. For each canonical entry, dispatch by `projection` and `variant`.
 3. Production projection: `county-grouped-cities`.
    - Source: `_navigation-spec.json` with `$schema: "navigation-spec-v1"`.
-   - Input slice: county-parent `desktop.items[].groups[]` from dropdown navigation, or `footer.columns[]` with county labels.
+   - Input slice: county-parent `desktop.items[].groups[]` from dropdown navigation, or `footer.columns[]` with county labels. Footer `action` entries (`href: null`) are skipped by the slice.
    - Output: `src/data/shared/county-grouped-cities.json` for the default variant, or `src/data/shared/county-grouped-cities--<service-slug>.json` for a per-service variant.
    - Shape: array of county groups, each with county label and city link items, assignable to the consuming component's Props interface.
 4. Production projection: `service-family-routes`.
@@ -171,7 +171,7 @@ When `composition_maps_path` is provided, read `_vocabulary-manifest.json` after
    - Source: `_navigation-spec.json` with `$schema: "navigation-spec-v1"`.
    - Demand-driven: generate only the per-page variants consumed by current compositions.
    - Mandatory per-consuming-page variant `--<page-route-slug>`, where `<page-route-slug>` is the consuming page's full route path with slashes stripped and segments kebab-joined (`/services/plumbing/` -> `services-plumbing`; the root route `/` uses `home`). A bare or `default` variant -> `HALT: CANONICAL_VARIANT_UNKNOWN`.
-   - Input slice: the first navigation container whose normalized hrefs include the consuming page's route, resolved in order dropdown `groups[]` -> mega-menu `categories[]` -> `footer.columns[]`. A page resident in no container -> `HALT: CANONICAL_VARIANT_UNKNOWN`.
+   - Input slice: the first navigation container whose normalized hrefs include the consuming page's route, resolved in order dropdown `groups[]` -> mega-menu `categories[]` -> `footer.columns[]`. Footer `action` entries (`href: null`) are skipped by the slice. A page resident in no container -> `HALT: CANONICAL_VARIANT_UNKNOWN`.
    - Exact normalized-href self-exclusion: the consuming page's own route is removed from its rail. Normalize hrefs by lowercasing, stripping fragments, retaining the leading slash, and trimming trailing slashes except `/`.
    - Navigation order is preserved; `isFeatured` passes through.
    - Output: `src/data/shared/related-page-routes--<page-route-slug>.json`.
@@ -229,7 +229,7 @@ Write `src/data/shared/site-chrome.json` as a plain JSON document with exactly f
 
 **Header chrome:** carry the resolved logo (below), the `desktop.items` hierarchy from `navigation.json`, and the `cta` entry.
 
-**Footer chrome:** carry `footer.columns[]` from `_navigation-spec.json` when the spec provides them; otherwise carry the flat link list from `navigation.json`. Include the contact block under `footer.contact` as well.
+**Footer chrome:** carry `footer.columns[]` from `_navigation-spec.json` when the spec provides them; otherwise carry the flat link list from `navigation.json`. Footer `action` entries (`{label, href: null, action}`) are carried unchanged into `site-chrome.json`. Include the contact block under `footer.contact` as well.
 
 **Logo resolution order:**
 1. When `design_system_path` is provided and the deliverable's `design-system.md` frontmatter `logo:` records a file path, that recorded path wins and is used verbatim as `logo.src` (the site-media publisher declares the same file as a brand-lane member via `--design-system` and rewrites the recorded path at publish).
