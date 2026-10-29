@@ -37,7 +37,7 @@ Read:
 
 Cross-reference:
 1. Run `bun .claude/skills/test-verify/scripts/measure-text-contrast.ts <project_path> --dist-root <dist_root>`, adding `--composition-maps-path <composition_maps_path>` when the input is declared.
-2. The script serves `dist_root` over loopback and measures every rendered text element in headless Chromium at 360px and 1440px viewports, in light scheme plus dark scheme when the emitted CSS carries `prefers-color-scheme: dark`. Each element's background is resolved by compositing alpha layers up the ancestor chain; gradient/image backgrounds, opacity-below-1 layers, and pseudo-element backgrounds resolve to `unresolved`, never a pass. Thresholds are WCAG AA text: 4.5:1, or 3:1 for text at 18pt+/14pt bold+ (links and buttons included).
+2. The script serves `dist_root` over loopback and measures every rendered text element in headless Chromium at 360px and 1440px viewports, in light scheme plus dark scheme when the emitted CSS carries `prefers-color-scheme: dark`. Each element's background is resolved by compositing alpha layers up the ancestor chain; gradient/image backgrounds, opacity-below-1 layers, pseudo-element backgrounds, `out-of-flow overlay`, and `aria-hidden: decorative unless reviewed` resolve to `unresolved`, never a pass. Thresholds are WCAG AA text: 4.5:1, or 3:1 for text at 18pt+/14pt bold+ (links and buttons included).
 3. Read the emitted report at `<project_path>/.text-contrast-report.json`: `{findings: [{route, viewport, scheme, selector, ratio, threshold, state, producer}], coverage_basis}`. `producer` is the page composition's component id when composition maps are discoverable, else `dev-build-astro`.
 4. Script exit 0 is a clean report; exit 1 means at least one `fail` finding, or a named `DIST_ROOT_*` error on stderr before measurement.
 
@@ -51,6 +51,8 @@ FAIL threshold:
 
 Unresolved handling (W3C G18 pixel-evidence path):
 - For each `unresolved` finding the agent may obtain numeric pixel evidence: sample the rendered pixels immediately adjacent to the element's glyphs, derive the effective background color, compute the contrast ratio against the measured foreground, and classify the element pass/fail inline with the sampled values cited in the log. Alternatively repair the styling (remove the image/gradient, opacity, or pseudo-element background; or declare a solid backing layer) and rerun the script.
+- A finding with reason `aria-hidden: decorative unless reviewed` is resolved when the reviewer records the text as decorative, or measures it with pixel evidence and records the result.
+- An unresolved finding is never a measured pass.
 - An unresolved finding left unexamined stays reported; it does not produce a repairs row.
 
 coverage_basis: scope=census; surface=every built HTML route and every rendered text element; renditions=rendered DOM at 360px and 1440px viewports in light scheme plus dark scheme when emitted
