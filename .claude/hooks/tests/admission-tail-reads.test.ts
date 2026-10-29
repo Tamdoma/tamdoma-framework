@@ -20,7 +20,7 @@ import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-proj
 import { resetHookState } from './harness/index';
 import { resetWorkspaceCache, rootSpecDir } from '../infrastructure/paths';
 import { latestVersionStamp } from '../infrastructure/effort-evidence';
-import { openDeclaredOutputWindow } from '../infrastructure/hook-state';
+import { mutateHookStateStrict, openDeclaredOutputWindow, type HookStateData, type SkillDispatch } from '../infrastructure/hook-state';
 
 const worktreeRoot = path.resolve(__dirname, '..', '..', '..');
 const evidenceUrl = pathToFileURL(path.join(worktreeRoot, '.claude', 'hooks', 'infrastructure', 'effort-evidence.ts')).href;
@@ -197,6 +197,42 @@ describe('sessionTranscriptEnded via openDeclaredOutputWindow reclaim', () => {
     expect(attemptKeys(state).some((k) => k.startsWith(NEW_KEY)), 'old record preserved in attempt_records').toBe(true);
     expect(dispatches(state)[NEW_KEY].session_id).toBe('sess-new');
     assertTailOnly(surface, fs.statSync(transcript).size);
+  });
+
+  test('observes the transcript outside the state lock and refuses a replaced dispatch', () => {
+    const transcript: string = writeTranscript('reclaim-race.jsonl', [JSON.stringify({ type: 'cost-state' })]);
+    const liveTranscript: string = writeTranscript('reclaim-race-live.jsonl', transcriptEntries(1));
+    seedState(transcript);
+    const statePath: string = path.join(rootSpecDir(), STATE_REL);
+    const locksAtRead: boolean[] = [];
+    const originalOpen: typeof fs.openSync = fs.openSync;
+    const openSpy: ReturnType<typeof spyOn<typeof fs, 'openSync'>> = spyOn(fs, 'openSync')
+      .mockImplementation(((file: fs.PathLike, flags: fs.OpenMode, mode?: fs.Mode): number => {
+        if (String(file) === transcript) {
+          const locked: boolean = fs.existsSync(`${statePath}.lock`);
+          locksAtRead.push(locked);
+          if (!locked) {
+            mutateHookStateStrict((state: HookStateData): void => {
+              const existing: SkillDispatch = state.skill_dispatches![NEW_KEY];
+              state.skill_dispatches![NEW_KEY] = {
+                ...existing,
+                session_id: 'sess-concurrent',
+                opened_at: existing.opened_at + 1,
+                caller_transcript_path: liveTranscript
+              };
+            });
+          }
+        }
+        return originalOpen(file, flags, mode);
+      }) as typeof fs.openSync);
+    try {
+      expect(() => openWindow()).toThrow('Blueprint dispatch admission refused');
+    } finally {
+      openSpy.mockRestore();
+    }
+    expect(locksAtRead).toEqual([false]);
+    expect(dispatches(readState())[NEW_KEY].session_id).toBe('sess-concurrent');
+    expect(attemptKeys(readState())).toEqual([]);
   });
 
   test('refuses a live transcript (no cost-state last line), tail reads only', () => {
