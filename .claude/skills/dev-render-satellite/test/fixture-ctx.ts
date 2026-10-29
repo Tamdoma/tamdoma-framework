@@ -147,9 +147,11 @@ export function linkOrSandboxClaude(
 			}
 		}
 	}
-	const nmLink = join(ctx.runRoot, "node_modules");
-	if (!existsSync(nmLink))
-		symlinkSync(join(realRepo, "node_modules"), nmLink, "dir");
+	for (const name of ["node_modules", "shared"] as const) {
+		const linkPath = join(ctx.runRoot, name);
+		if (!existsSync(linkPath))
+			symlinkSync(join(realRepo, name), linkPath, "dir");
+	}
 }
 
 /**
