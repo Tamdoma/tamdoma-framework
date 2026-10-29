@@ -664,6 +664,7 @@ function main(): number {
       skillName: resolveDispatchIdentity(dispatch.skill, handoff),
       handoff,
       phase: preResolution.match.phase ?? 'direct-mode',
+      dispatch,
       attempt: { session: dispatch.session_id, window_key: dispatch.window_key, opened_at: dispatch.opened_at }
     });
   }

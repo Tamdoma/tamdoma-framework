@@ -106,6 +106,7 @@ interface GateTarget {
   handoff: ParsedHandoff | null;
   phase: string;
   attempt: GateAttempt;
+  dispatch?: SkillDispatch;
 }
 
 // Applicable enabled blocking gates still missing a current attempt-bound
@@ -149,6 +150,7 @@ function main(): number {
     const handoff = record.handoff_path === '' ? null : parseHandoffFile(record.handoff_path)?.handoff ?? null;
     target = {
       skillName: record.skill,
+      dispatch: record,
       handoff,
       phase: phaseOf(handoff),
       attempt: { session: record.session_id, window_key: record.window_key, opened_at: record.opened_at }
@@ -170,7 +172,8 @@ function main(): number {
     skillName: target.skillName,
     handoff: target.handoff,
     phase: target.phase,
-    attempt: target.attempt
+    attempt: target.attempt,
+    dispatch: target.dispatch
   });
   if (result.error !== null) {
     console.log('run-verification-gates: error: ' + result.error);

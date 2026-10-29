@@ -24,13 +24,14 @@ import { getSkillByName } from './skill-registry';
 import type { SkillInfo } from './skill-registry';
 import { resolveHandoffPhaseDetailed } from './handoff-route';
 import { phaseRouteForSkill } from './phase-actor';
-import { recordGateRun } from './hook-state-tracking';
+import { assertGateAttempt, recordGateRun } from './hook-state-tracking';
+import type { GateRunWork } from './hook-state-tracking';
 import { readPublishedBuildRecord } from './published-build';
 import { loadDeclaredArgTypes } from './subroutine-registry';
 import { treeHashSync } from '../../skills/_shared/libraries/tree-hash';
 import { canonicalJson, gateRunCurrent, readResidueFreshness } from './residue-triage';
 import { readHookState } from './hook-state-core';
-import type { GateAttempt, SignalOrigin, TriageBindings, TriageBuildBinding } from './hook-state-core';
+import type { GateAttempt, SignalOrigin, SkillDispatch, TriageBindings, TriageBuildBinding } from './hook-state-core';
 import type { ParsedHandoff } from '../types';
 
 export { gateRunCurrent };
@@ -501,6 +502,7 @@ export function executeVerificationGates(input: {
   handoff: ParsedHandoff | null;
   phase: string;
   attempt: GateAttempt;
+  dispatch?: SkillDispatch;
   origin?: GateExecutionOrigin;
 }): { ran: string[]; error: string | null } {
   const ran: string[] = [];
@@ -514,11 +516,14 @@ export function executeVerificationGates(input: {
   }
   try {
     const skillDir = path.dirname(skill.path);
+    const dispatch: SkillDispatch | undefined = input.dispatch ?? readHookState(true).skill_dispatches?.[input.attempt.window_key];
+    const expectedClaim: number | null | undefined = dispatch === undefined ? undefined : dispatch.claimed_at ?? null;
     const problemCtx = problemRecordContext(input.handoff, input.attempt.window_key, null);
-    const runWork = (outcome: { kind: 'passed' } | { kind: 'failed'; output: string }) => ({
+    const runWork = (outcome: { kind: 'passed' } | { kind: 'failed'; output: string }): GateRunWork => ({
       entered_at: problemCtx.enteredAt,
       unit_ids: problemCtx.units.length > 0 ? [...problemCtx.units].sort() : null,
-      outcome
+      outcome,
+      expected_claim: expectedClaim
     });
     const recordRun = (gateId: string, outcome: { kind: 'passed' } | { kind: 'failed'; output: string }, build?: TriageBuildBinding): void => {
       recordGateRun(input.skillName, gateId, input.phase, Date.now(), problemCtx.artifacts, build, runWork(outcome), input.attempt);
@@ -544,6 +549,8 @@ export function executeVerificationGates(input: {
       const gateType = typeof gate.type === 'string' ? gate.type : 'script';
 
       if (!gateBindingMatches(gate, input.phase, applicability.dispatchRoute)) continue;
+
+      if (expectedClaim !== undefined) assertGateAttempt(readHookState(true), input.attempt, expectedClaim);
 
       const gateId = typeof gate.id === 'string' ? gate.id : null;
       if (gateId !== null

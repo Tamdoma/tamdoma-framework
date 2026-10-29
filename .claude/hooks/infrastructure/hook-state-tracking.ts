@@ -1794,6 +1794,18 @@ export interface GateRunWork {
   // Finding keys (`gateId::finding_id`) this same run produced; carried for
   // interface compatibility, never read by the writer.
   produced?: string[];
+  expected_claim?: number | null;
+}
+
+export class GateAttemptInvalidated extends Error {}
+
+export function assertGateAttempt(state: HookStateData, attempt: GateAttempt, expectedClaim: number | null): void {
+  const record: SkillDispatch | undefined = state.skill_dispatches?.[attempt.window_key];
+  if (record === undefined || record.session_id !== attempt.session
+    || record.window_key !== attempt.window_key || record.opened_at !== attempt.opened_at
+    || (record.claimed_at ?? null) !== expectedClaim) {
+    throw new GateAttemptInvalidated(`Gate attempt invalidated: ${attempt.session}/${attempt.window_key}/${attempt.opened_at}`);
+  }
 }
 
 export function recordGateRun(
@@ -1807,6 +1819,9 @@ export function recordGateRun(
   attempt?: GateAttempt
 ): void {
   mutateHookStateStrict((state) => {
+    if (attempt !== undefined && work?.expected_claim !== undefined) {
+      assertGateAttempt(state, attempt, work.expected_claim);
+    }
     state.gate_runs = state.gate_runs || {};
     const run: GateRun = { skill, gateId, phase, at: now, artifacts };
     if (build !== undefined) run.build = build;
