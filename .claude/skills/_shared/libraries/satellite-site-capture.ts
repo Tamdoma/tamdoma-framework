@@ -295,8 +295,9 @@ const STATE_FIELD: Record<StateCaptureState, string> = {
 };
 
 // Stub values keep pass-shaped, deterministic bytes for every state.
-// phone-chrome-fit: header is width-polymorphic — the desktop rows shape at
-// 1024/1440, the phone shape at 360/390 (same capture contract verify gates).
+// phone-chrome-fit, package-desktop-nav: header is width-polymorphic — the
+// desktop form shape at 1024/1440, the phone shape at 360/390 (same capture
+// contract verify gates).
 const PHONE_HEADER_STUB: Record<string, unknown> = {
   brand_clipped: false,
   brand_text: "stub",
@@ -314,7 +315,14 @@ const STUB_STATE_MEASURE: Record<StateCaptureState, Record<string, unknown>> = {
   },
   scrolled: { scroll_y: 0, pinned_visible: true },
   anchor: { target_visible: true, covered_by_pinned: false },
-  header: { rows: 1, overflow_px: 0 },
+  header: {
+    form: "inline",
+    wrapped: false,
+    broken_labels: 0,
+    overflow_px: 0,
+    links: 3,
+    rows: 1,
+  },
 };
 
 const stubStateJson = (job: CaptureJob): Record<string, unknown> => ({
