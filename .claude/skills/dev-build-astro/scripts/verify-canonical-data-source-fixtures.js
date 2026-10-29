@@ -79,7 +79,7 @@ function projectCountyGroupedCities(navigationSpec) {
     .filter((column) => /county/i.test(column.heading) && Array.isArray(column.links) && column.links.length > 0)
     .map((column) => ({
       county: column.heading,
-      cities: column.links
+      cities: column.links.filter((link) => typeof link.href === 'string')
     }));
 }
 

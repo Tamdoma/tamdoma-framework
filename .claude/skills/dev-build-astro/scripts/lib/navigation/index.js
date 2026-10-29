@@ -28,11 +28,12 @@ function projectRelatedPageRoutes(navigationSpec, pageHref) {
     ...items
       .filter((item) => item.type === 'mega-menu' && Array.isArray(item.categories))
       .flatMap((item) => item.categories.map((category) => category.items)),
-    ...navigationSpec.footer.columns.map((column) => column.links)
+    ...navigationSpec.footer.columns.map((column) => column.links.filter((link) => typeof link.href === 'string'))
   ].filter((links) => Array.isArray(links));
   const container = containers.find((links) => links.some((link) => normalizeRouteHref(link.href) === target));
   if (!container) return null;
   return container
+    .filter((link) => typeof link.href === 'string')
     .filter((link) => normalizeRouteHref(link.href) !== target)
     .map((link) => {
       const segments = normalizeRouteHref(link.href).split('/').filter(Boolean);
@@ -99,11 +100,26 @@ function collectNavigationClosureHrefs(navigationSpec) {
   return entries;
 }
 
+const NAVIGATION_ACTIONS = ['consent-open'];
+
 function invalidLink(link, label) {
   if (link === null || typeof link !== 'object') return `${label} must be an object`;
   if (typeof link.label !== 'string') return `${label}.label must be a string`;
+  if (link.action !== undefined) return `${label}.action is not allowed`;
   if (typeof link.href !== 'string') return `${label}.href must be a string`;
   return null;
+}
+
+function invalidFooterLink(link, label) {
+  if (link === null || typeof link !== 'object') return `${label} must be an object`;
+  if (typeof link.label !== 'string') return `${label}.label must be a string`;
+  if (link.action !== undefined) {
+    if (link.href !== null) return `${label}.href must be null when action is set`;
+    if (typeof link.action !== 'string' || link.action === '') return `${label}.action must be a non-empty string`;
+    if (!NAVIGATION_ACTIONS.includes(link.action)) return `${label}.action must be one of: ${NAVIGATION_ACTIONS.join(', ')}`;
+    return null;
+  }
+  return invalidLink(link, label);
 }
 
 function invalidNavigationItem(item, index) {
@@ -167,7 +183,7 @@ function invalidNavigationSpec(spec) {
     if (column === null || typeof column !== 'object') return `${columnLabel} must be an object`;
     if (!Array.isArray(column.links)) return `${columnLabel}.links must be an array`;
     for (const [linkIndex, link] of column.links.entries()) {
-      const linkError = invalidLink(link, `${columnLabel}.links[${linkIndex}]`);
+      const linkError = invalidFooterLink(link, `${columnLabel}.links[${linkIndex}]`);
       if (linkError !== null) return linkError;
     }
   }
@@ -189,6 +205,7 @@ function loadNavigationSpec(specPath) {
 }
 
 module.exports = {
+  NAVIGATION_ACTIONS,
   normalizeRouteHref,
   projectRelatedPageRoutes,
   collectNavigationClosureHrefs,
