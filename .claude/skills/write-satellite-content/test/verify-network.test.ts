@@ -22,6 +22,7 @@ import { parseLogFacts } from '../../../hooks/infrastructure/log-facts';
 import { checkChromeRepeat } from '../../test-audit-satellite-network/scripts/chrome-repeat';
 import type { Payload } from '../../test-audit-satellite-network/scripts/audit-core';
 import { isNetworkLedgerSchemaValid } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
+import { configHash, pagesHash } from '../../arch-plan-satellite-network/scripts/dilutor-contract';
 
 const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
 const SCRIPTS = path.join(WORKTREE, '.claude/skills/write-satellite-content/scripts');
@@ -3903,5 +3904,301 @@ describe('paragraphs repair carries the page direction', () => {
     expect(repairBrief.temperament).toBe(BRIEF_VOICE.temperament);
     expect(repairBrief.writing_instructions).toBe(BRIEF_VOICE.writing_instructions);
     expect(repairBrief.voice_seed).toEqual(BRIEF_VOICE.voice_seed);
+  });
+});
+
+// dilutor overlap (brief done-criteria 6-7): after the per-site loop and its
+// dilutor applies, a clean run whose saved dilutors.json files put one URL on
+// more than three sites halts DILUTOR_SITE_OVERLAP unless every never-deployed
+// non-keeper holds a pending repair idea; deployed-only overlap logs and
+// passes; the rebalance opener's idea drives the existing swap repair chain
+// until the carrier count drops to the cap.
+describe('dilutor overlap', () => {
+  const U_OVER = 'https://shared.example/over';
+  const SWAP_NEW = 'https://new.example/swap';
+
+  // A full-content affected site on one page. linkUrl embeds the site id in
+  // the link sentence so cross-site copy-repeat never flags the carriers.
+  function contentSite(repo: RepoFixture, siteId: string, linkUrl: string | null): void {
+    writeLinkPlan(repo, siteId, 'footer', [{ slug: 'page-01' }]);
+    const linkLine = linkUrl === null ? '' : '\nSee [Shared ' + siteId + '](' + linkUrl + ') on ' + siteId + '.\n';
+    writePage(repo, siteId, 'page-01', 'article', siteBody(siteId, 'page-01') + linkLine);
+    writeBrief(repo, siteId, 'page-01', 'article');
+    writeEvidence(repo, siteId, 'page-01');
+    writeWeaveManifest(repo, siteId, [{
+      slug: 'page-01',
+      kind: 'article',
+      ...(linkUrl === null ? {} : { links: [{ kind: 'dilutor', anchor_text: 'Shared ' + siteId, anchor_type: 'dilutor', target_url: linkUrl, position: 'dilutor' }] })
+    }]);
+  }
+
+  const U_ENTRY = { url: U_OVER, title: 'Shared' };
+
+  function openEntry(siteId: string, ideas: Record<string, unknown>[]): Record<string, unknown> {
+    return { site_id: siteId, state: 'open', suggestions_sha256: hash('suggestions-' + siteId), baseline: 'none', ideas };
+  }
+
+  function deployedEntry(repo: RepoFixture, siteIds: string[]): void {
+    const ledger = JSON.parse(fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8')) as Record<string, unknown>;
+    writeJson(path.join(repo.control, 'ledger.json'), {
+      ...ledger,
+      phase_log: siteIds.map((id) => ({
+        site_id: id,
+        phase: '09-deploy',
+        status: 'completed',
+        started_at: '2026-09-01T00:00:00Z',
+        completed_at: '2026-09-01T00:00:00Z',
+        input_hash: hash('in-' + id),
+        output_hash: hash('out-' + id),
+        deliverables: [],
+        error: null
+      }))
+    });
+  }
+
+  function verifyLog(repo: RepoFixture): string {
+    const file = path.join(repo.control, 'verify', 'verify.log');
+    return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
+  }
+
+  test('criterion 6: a clean run halts VERIFY_DILUTOR_SITE_OVERLAP for affected and peer never-deployed non-keepers, naming carriers and the remedy', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1', 'site-2', 'site-3', 'site-4', 'site-5']);
+    // site-1..4 hold open no-baseline entries (affected); site-5 is a peer.
+    // site-4's rejected idea for the same URL flips the remedy to widen-fit.
+    writeLedger(repo, ['site-1', 'site-2', 'site-3', 'site-4', 'site-5'], [{
+      cycle_id: 'rebalance-1',
+      opened_at: '2026-09-02T00:00:00Z',
+      sites: [
+        openEntry('site-1', []),
+        openEntry('site-2', []),
+        openEntry('site-3', []),
+        openEntry('site-4', [{
+          idea: { kind: 'dilutor_refresh', idea_id: 'site-dilutor-old', replace_url: U_OVER, candidate_urls: [NEW_A] },
+          outcome: { status: 'rejected', reason: 'NO_REPLACEMENT_CHOSEN', detail: 'chose null' },
+          planned_slug: null
+        }])
+      ],
+      gate_intent: null
+    }]);
+    writeProviders(repo);
+    for (const siteId of ['site-1', 'site-2', 'site-3', 'site-4']) {
+      contentSite(repo, siteId, U_OVER);
+      writeDilutors(repo, siteId, { 'page-01': [U_ENTRY] });
+    }
+    // The peer non-keeper: a saved dilutors.json and nothing else.
+    writeDilutors(repo, 'site-5', { 'page-01': [U_ENTRY] });
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'stderr: ' + r.stderr).toBe(1);
+    expect(r.stderr).toContain('VERIFY_DILUTOR_SITE_OVERLAP');
+    expect(r.stderr).toContain(U_OVER);
+    expect(r.stderr).toContain('site-4');
+    expect(r.stderr).toContain('site-5');
+    expect(r.stderr).toContain('rebalance-dilutors.ts');
+    expect(r.stderr).toContain('widen fit');
+    const log = verifyLog(repo);
+    expect(log).toContain('result: FAILED');
+    expect(log).toContain('halt_detail: VERIFY_DILUTOR_SITE_OVERLAP');
+    expect(log).toContain('dilutor_overlap: ' + U_OVER);
+    expect(log).toContain('non-keepers site-4 site-5');
+  });
+
+  test('criterion 6: pending repair ideas let the run reach the existing update findings instead of the halt', async () => {
+    const repo = makeRepo();
+    const siteIds = ['site-1', 'site-2', 'site-3', 'site-4', 'site-5'];
+    writeConfig(repo, siteIds);
+    writeLedger(repo, siteIds, [{
+      cycle_id: 'rebalance-1',
+      opened_at: '2026-09-02T00:00:00Z',
+      sites: siteIds.map((id) => openEntry(id,
+        ['site-4', 'site-5'].includes(id)
+          ? [pendingIdea({ kind: 'dilutor_refresh', idea_id: 'site-dilutor-' + id, replace_url: U_OVER, candidate_urls: [SWAP_NEW] })]
+          : []
+      )),
+      gate_intent: null
+    }]);
+    writeProviders(repo);
+    for (const siteId of siteIds) {
+      contentSite(repo, siteId, U_OVER);
+      writeDilutors(repo, siteId, { 'page-01': [U_ENTRY] });
+    }
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'stderr: ' + r.stderr).toBe(0);
+    expect(r.stderr).not.toContain('DILUTOR_SITE_OVERLAP');
+    const repairs = readRepairs(repo).repairs;
+    expect(repairs.some((entry) => String(entry.unit_id).includes('dilutor-choice'))).toBe(true);
+    expect(verifyLog(repo)).toContain('dilutor_overlap: ' + U_OVER);
+  });
+
+  test('criterion 6: an over-cap URL on deployed sites only passes and still logs the dilutor_overlap line', async () => {
+    const repo = makeRepo();
+    const siteIds = ['site-1', 'site-2', 'site-3', 'site-4', 'site-5'];
+    writeConfig(repo, siteIds);
+    writeLedger(repo, siteIds, null);
+    deployedEntry(repo, ['site-1', 'site-2', 'site-3', 'site-4']);
+    writeProviders(repo);
+    for (const siteId of siteIds) {
+      contentSite(repo, siteId, U_OVER);
+    }
+    for (const siteId of ['site-1', 'site-2', 'site-3', 'site-4']) {
+      writeDilutors(repo, siteId, { 'page-01': [U_ENTRY] });
+    }
+    // site-5 has no dilutors.json at all: a site without the file carries nothing.
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'stderr: ' + r.stderr).toBe(0);
+    expect(readRepairs(repo).repairs).toEqual([]);
+    const log = verifyLog(repo);
+    expect(log).toContain('dilutor_overlap: ' + U_OVER);
+    expect(log).toContain('non-keepers site-4');
+  });
+
+  test('criterion 6: findings run first, so an over-cap network with a page finding emits repairs and never halts', async () => {
+    const repo = makeRepo();
+    const siteIds = ['site-1', 'site-2', 'site-3', 'site-4'];
+    writeConfig(repo, siteIds);
+    writeLedger(repo, siteIds, null);
+    writeProviders(repo);
+    for (const siteId of siteIds) {
+      contentSite(repo, siteId, U_OVER);
+      writeDilutors(repo, siteId, { 'page-01': [U_ENTRY] });
+    }
+    // A deliberate content finding on site-1 keeps buckets non-empty.
+    writePage(repo, 'site-1', 'page-01', 'article', siteBody('site-1', 'page-01') + '\nThe Acme Consortium matters.\n');
+    writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article' }]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'stderr: ' + r.stderr).toBe(0);
+    expect(r.stderr).not.toContain('DILUTOR_SITE_OVERLAP');
+    expect(readRepairs(repo).repairs.length).toBeGreaterThan(0);
+    expect(verifyLog(repo)).toContain('dilutor_overlap: ' + U_OVER);
+  });
+
+  // criterion 7: the rebalance opener's idea drives the existing choice ->
+  // swap repair -> applied chain until the URL drops to the cap and the halt
+  // clears.
+  test('criterion 7: rebalance idea, hand-written choice, real swap assembly, applied outcome, no overlap halt', async () => {
+    const repo = makeRepo();
+    const siteIds = ['site-1', 'site-2', 'site-3', 'site-4'];
+    writeConfig(repo, siteIds);
+    writeLedger(repo, siteIds, null);
+    writeProviders(repo);
+    for (const siteId of siteIds) {
+      writeSitemap(repo, siteId, 'info_or_blog', [{ url_path: '/page-01', slug: 'page-01', page_kind: 'article', display_title: 'Page 01' }]);
+      contentSite(repo, siteId, U_OVER);
+      writeDilutors(repo, siteId, { 'page-01': [U_ENTRY] });
+    }
+    // The fit binding the opener asserts: every sitemap page gets a row;
+    // site-4's citing page is eligible for the replacement candidate.
+    writeJson(path.join(repo.artifact, '00-network', 'citations.json'), [
+      { url: U_OVER, title: 'Shared' },
+      { url: SWAP_NEW, title: 'Swap' },
+      { url: NEW_A, title: 'A' }
+    ]);
+    const configRaw = JSON.parse(fs.readFileSync(path.join(repo.control, 'satellite-network-config.json'), 'utf8')) as Record<string, unknown>;
+    const pagesHashInput = siteIds.map((siteId) => {
+      const sitemap = JSON.parse(fs.readFileSync(path.join(repo.artifact, siteId, '03-ia', 'sitemap.json'), 'utf8')) as { pages: { slug: string; display_title: string; page_kind: string }[] };
+      return { site_id: siteId, sitemap: { pages: sitemap.pages } };
+    });
+    writeJson(path.join(repo.artifact, '00-network', 'dilutor-eligibility.json'), {
+      schema_version: '1.0.0',
+      network_id: NETWORK_ID,
+      generated_at: '2026-09-01T00:00:00Z',
+      binding: {
+        config_sha256: configHash(configRaw),
+        pages_sha256: pagesHash(pagesHashInput as never),
+        citations_sha256: sha256(fs.readFileSync(path.join(repo.artifact, '00-network', 'citations.json')))
+      },
+      pages: siteIds.flatMap((siteId) => [
+        { site_id: siteId, slug: 'home', eligible: [NEW_A] },
+        { site_id: siteId, slug: 'page-01', eligible: siteId === 'site-4' ? [U_OVER, SWAP_NEW] : [U_OVER, NEW_A] }
+      ])
+    });
+    const handoff = writeGateHandoff(repo);
+
+    // The opener writes one pending idea on the never-deployed non-keeper.
+    const { main: rebalanceMain } = await import('../scripts/rebalance-dilutors');
+    const opened = await runMain(rebalanceMain, [NETWORK_ID], { repoRoot: repo.root, specRoot: path.join(repo.root, '.spec') });
+    expect(opened.code, opened.stderr).toBe(0);
+    const ledgerAfterOpen = JSON.parse(fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8')) as {
+      update_cycles: { cycle_id: string; sites: { site_id: string; ideas: { idea: { idea_id: string; replace_url: string; candidate_urls: string[] }; outcome: { status: string } }[] }[] }[]
+    };
+    const cycle = ledgerAfterOpen.update_cycles[0];
+    const site4 = cycle.sites.find((site) => site.site_id === 'site-4')!;
+    expect(site4.ideas.length).toBe(1);
+    const idea = site4.ideas[0].idea;
+    expect(idea.replace_url).toBe(U_OVER);
+    expect(idea.candidate_urls).toEqual([SWAP_NEW]);
+
+    // Pass 1: no choice file -> the dilutor_choice repair unit is the only
+    // finding, and the pending idea shields the run from the overlap halt.
+    const v1 = await runVerify(repo, handoff);
+    expect(v1.code, 'verify pass 1: ' + v1.stderr + v1.stdout).toBe(0);
+    const repairs1 = readRepairs(repo).repairs;
+    expect(repairs1.some((entry) => entry.unit_type === 'dilutor_choice')).toBe(true);
+    expect(v1.stderr).not.toContain('DILUTOR_SITE_OVERLAP');
+
+    // The choice worker records the swap target for site-4/page-01.
+    writeChoice(repo, 'site-4', cycle.cycle_id, idea.idea_id, {
+      cycle_id: cycle.cycle_id,
+      idea_id: idea.idea_id,
+      candidate_urls: idea.candidate_urls,
+      judged_sources: [{ slug: 'page-01', body_sha256: pageHash(repo, 'site-4', 'page-01') }],
+      dilutor_url: SWAP_NEW,
+      session_id: 'session-1',
+      tool_use_id: 'toolu-1'
+    });
+
+    // Pass 2: page repair for the pending swap.
+    const v2 = await runVerify(repo, handoff);
+    expect(v2.code, 'verify pass 2: ' + v2.stderr + v2.stdout).toBe(0);
+    const repairs2 = readRepairs(repo).repairs;
+    const swapUnit = repairs2.find((entry) => entry.unit_id === 'site-4/page-01');
+    expect(swapUnit, JSON.stringify(repairs2.map((entry) => entry.unit_id))).toBeDefined();
+    expect((swapUnit!.items as string[]).some((item) => item.startsWith('dilutor_swap_pending: ' + U_OVER + ' -> ' + SWAP_NEW))).toBe(true);
+
+    // The swap repair body replaces the URL and renames the anchor; the
+    // evidence binds the assembled body's hashes as the chain test does.
+    const preBody = fs.readFileSync(path.join(contentDir(repo, 'site-4'), 'pages', 'page-01.md'), 'utf8');
+    const sessionBody = parseMarkdownDocument(preBody).body
+      .replace(U_OVER, SWAP_NEW)
+      .replace('Shared site-4', 'Swapped Resource');
+    const expectedFinal = '\n' + sessionBody.trimStart();
+    writeFile(path.join(contentDir(repo, 'site-4'), 'bodies', 'page-01.body.md'), sessionBody);
+    writeEvidence(repo, 'site-4', 'page-01', {
+      bodyHash: sha256(expectedFinal),
+      judgmentsHash: sha256(expectedFinal),
+      judgments: judgmentsFor(expectedFinal),
+      ideaIds: [idea.idea_id],
+      cycleId: cycle.cycle_id
+    });
+    const asm = await runScript(repo, ASSEMBLE, [repairSpecAbs(repo, swapUnit!), path.join(contentDir(repo, 'site-4'), 'bodies', 'page-01.body.md')]);
+    expect(asm.code, 'assemble: ' + asm.stderr + asm.stdout).toBe(0);
+    expect(asm.stdout).toContain('ASSEMBLY_OK page-01');
+
+    // Pass 3: the swap applied, site-4 dropped the URL (three carriers left),
+    // no overlap halt and no repairs.
+    const v3 = await runVerify(repo, handoff);
+    expect(v3.code, 'verify pass 3: ' + v3.stderr + v3.stdout).toBe(0);
+    expect(v3.stderr).not.toContain('DILUTOR_SITE_OVERLAP');
+    expect(readRepairs(repo).repairs).toEqual([]);
+    const ledger = JSON.parse(fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8')) as {
+      update_cycles: { sites: { site_id: string; ideas: { outcome: { status: string; slugs?: string[]; dilutor_url?: string | null } }[] }[] }[]
+    };
+    const outcome = ledger.update_cycles[0].sites.find((site) => site.site_id === 'site-4')!.ideas[0].outcome;
+    expect(outcome.status).toBe('applied');
+    expect(outcome.dilutor_url).toBe(SWAP_NEW);
+    const dilutors = JSON.parse(fs.readFileSync(path.join(contentDir(repo, 'site-4'), 'dilutors.json'), 'utf8')) as {
+      pages: { slug: string; dilutors: { url: string }[] }[]
+    };
+    const urls = new Set(dilutors.pages.flatMap((page) => page.dilutors.map((d) => d.url)));
+    expect(urls.has(U_OVER)).toBe(false);
+    expect(urls.has(SWAP_NEW)).toBe(true);
   });
 });
