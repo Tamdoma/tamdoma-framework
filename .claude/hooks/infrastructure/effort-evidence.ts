@@ -790,14 +790,12 @@ export function findInlineInterval(transcriptPath: string, startToolUseId: strin
     && positionHolds(startPosition);
   if (positioned) {
     entries = readTranscriptEntriesForward(transcriptPath, startPosition.byte);
-  } else if (startPosition !== undefined) {
+  } else {
     // No usable stamp (absent, or bound to another file or a shrunk
     // transcript): locate the start call's line by its id substring and
     // parse forward from that byte.
     const start = firstLineOffsetWith(transcriptPath, startToolUseId);
-    entries = readTranscriptEntriesForward(transcriptPath, start ?? 0);
-  } else {
-    entries = readTranscriptEntries(transcriptPath) ?? [];
+    entries = start === null ? [] : readTranscriptEntriesForward(transcriptPath, start);
   }
   const intervalEntries: TranscriptEntry[] = [];
   let started = false;

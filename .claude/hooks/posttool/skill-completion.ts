@@ -867,7 +867,9 @@ function buildUnclassifiableRecord(
 function recordEffortEvidence(dispatch: SkillDispatch, ctx: CompleteDispatchContext, skillName: string, originCtx: SignalOriginContext): EffortCompletionEvidence {
   const dispatchId = dispatch.session_id + ':' + (dispatch.tool_use_id ?? dispatch.window_key);
   const expected = dispatch.expected_pin ?? ctx.expectedPin ?? null;
-  const input = ctx.effortEvidence;
+  const input: CompleteDispatchContext['effortEvidence'] = ctx.effortEvidence?.kind === 'inline'
+    ? { ...ctx.effortEvidence, startPosition: ctx.effortEvidence.startPosition ?? dispatch.admission_position ?? null }
+    : ctx.effortEvidence;
   const phase = typeof ctx.handoff?.phase === 'string' ? ctx.handoff.phase : 'direct-mode';
   const handoffPath = dispatch.handoff_path !== '' ? dispatch.handoff_path : null;
 
