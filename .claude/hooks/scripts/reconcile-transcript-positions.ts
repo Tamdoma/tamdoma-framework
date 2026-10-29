@@ -141,7 +141,7 @@ function main(): void {
       const record = live.skill_dispatches?.[key];
       if (record === undefined || !dispatchMatchesSnapshot(record, dispatches[key])) continue;
       const tail = tails.get(transcript);
-      if (tail === undefined) continue; // unreadable: nothing to bind
+      if (tail === undefined || !positionHolds(positionFor(tail, transcript, 0))) continue;
       record.scan_position = positionFor(tail, transcript, tail.nextByte);
       collected.records.set(key, { record: structuredClone(record), position: positionFor(tail, transcript, 0) });
       written += 1;
