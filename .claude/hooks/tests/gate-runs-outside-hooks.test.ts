@@ -846,6 +846,38 @@ test('F3: a live runner refuses result writes after its attempt is replaced', as
   }
 }, { timeout: 120000 });
 
+test('F1: real analytics gate results expire when its non-unit inputs change', () => {
+  clearStateArtifacts();
+  const fixtures: string = path.join(SOURCE_ROOT, '.claude/skills/arch-create-analytics-config/scripts/fixtures/analytics-apply');
+  const deliverableDir: string = path.join(TEMP_ROOT, '.temp/analytics-inputs');
+  fs.cpSync(path.join(fixtures, 'configured-pass'), deliverableDir, { recursive: true });
+  const handoff = { skill: 'arch-create-analytics-config', phase: 'analytics-apply-execute', inputs: { deliverable_dir: deliverableDir }, outputs: {} };
+  const code: string = [
+    "import fs from 'node:fs'; import assert from 'node:assert/strict';",
+    `const { executeVerificationGates } = await import(${JSON.stringify(path.join(SOURCE_ROOT, '.claude/hooks/infrastructure/verification-gates.ts'))});`,
+    `const { consumeVerificationGates } = await import(${JSON.stringify(path.join(SOURCE_ROOT, '.claude/hooks/posttool/skill-completion.ts'))});`,
+    `const { getSkillByName } = await import(${JSON.stringify(path.join(SOURCE_ROOT, '.claude/hooks/infrastructure/skill-registry.ts'))});`,
+    `const { readHookState } = await import(${JSON.stringify(path.join(SOURCE_ROOT, '.claude/hooks/infrastructure/hook-state-core.ts'))});`,
+    `const handoff = ${JSON.stringify(handoff)};`,
+    "const attempt = { session: 'analytics-repair', window_key: '.spec/analytics.json', opened_at: 1 };",
+    "const input = { skillName: handoff.skill, phase: handoff.phase, handoff, attempt };",
+    "assert.deepEqual(executeVerificationGates(input).ran, ['analytics-apply-output']);",
+    "assert.deepEqual(executeVerificationGates(input).ran, []);",
+    `fs.copyFileSync(${JSON.stringify(path.join(fixtures, 'empty-fail/outputs.json'))}, ${JSON.stringify(path.join(deliverableDir, 'outputs.json'))});`,
+    "const consumed = consumeVerificationGates(getSkillByName(handoff.skill), handoff.skill, handoff, handoff.phase, attempt, { dispatchKey: null, handoffPath: null, recoveryCommand: 'review' }, { origin: null });",
+    "assert.deepEqual(consumed.unrun.map(item => item.gateId), ['analytics-apply-output']);",
+    "assert.deepEqual(executeVerificationGates(input).ran, ['analytics-apply-output']);",
+    "assert.equal(Object.values(readHookState(true).gate_runs)[0].outcome.kind, 'failed');",
+    `fs.copyFileSync(${JSON.stringify(path.join(fixtures, 'configured-pass/outputs.json'))}, ${JSON.stringify(path.join(deliverableDir, 'outputs.json'))});`,
+    "assert.deepEqual(executeVerificationGates(input).ran, ['analytics-apply-output']);",
+    "assert.equal(Object.values(readHookState(true).gate_runs)[0].outcome.kind, 'passed');"
+  ].join('\n');
+  const probe = spawnSync('bun', ['-e', code], {
+    cwd: SOURCE_ROOT, env: env({ CLAUDE_PROJECT_DIR: SOURCE_ROOT }), encoding: 'utf8'
+  });
+  expect(probe.status, probe.stdout + probe.stderr).toBe(0);
+}, { timeout: 120000 });
+
 afterAll(() => {
   clearStateArtifacts();
   fs.rmSync(TEMP_ROOT, { recursive: true, force: true });
