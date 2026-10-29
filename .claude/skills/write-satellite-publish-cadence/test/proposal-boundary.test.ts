@@ -829,18 +829,20 @@ describe("dilutor site cap (criteria 1-4)", () => {
     expect(Object.keys(remaining)).not.toContain("https://weather.gov/example");
   });
 
-  test("criterion 3: a proposal refreshing a listed target with a candidate inside remaining admissions passes", () => {
+  test("criterion 3: a proposal refreshing the site's own listed target with a candidate inside remaining admissions passes", () => {
     const root = buildFixture();
     const p = pathsFor(root);
     const OVER_CAP_URL = "https://over-cap.example/retired";
-    for (const carrier of ["site-1", "site-2", "site-4", "site-5"]) writeDilutorsFile(root, carrier, [OVER_CAP_URL]);
+    // Keepers: deployed carriers (site-1, site-2) then ledger order (site-4),
+    // so eligible full site-9 is the non-keeper carrier of OVER_CAP_URL.
+    for (const carrier of ["site-1", "site-2", "site-4", "site-9"]) writeDilutorsFile(root, carrier, [OVER_CAP_URL]);
     writeDilutorsFile(root, "site-4", [OVER_CAP_URL, TWO_CARRIER_URL]);
     const context = runContext(root);
-    expect(contextSite(context, "site-5").over_cap_dilutor_targets).toEqual([OVER_CAP_URL]);
-    const proposal = mutateSite(validProposal(root), "site-1", (site) => ({
+    expect(contextSite(context, "site-9").over_cap_dilutor_targets).toEqual([OVER_CAP_URL]);
+    const proposal = mutateSite(validProposal(root), "site-9", (site) => ({
       ...site,
       dilutor_refreshes: [{
-        idea_id: "site-1-dilutor-1",
+        idea_id: "site-9-dilutor-1",
         replace_url: OVER_CAP_URL,
         candidates: [sourcedUrl(TWO_CARRIER_URL)],
         rationale: "Retire the over-cap target."
@@ -850,10 +852,10 @@ describe("dilutor site cap (criteria 1-4)", () => {
     const apply = runEngine(root, ["--apply"]);
     expect(apply.exitCode, apply.output).toBe(0);
     const ledger = readJson<LedgerDoc & Record<string, unknown>>(p.ledgerPath);
-    const cycle = (ledger.update_cycles as NonNullable<LedgerDoc["update_cycles"]>)[0];
-    const site1Ideas = cycle.sites.find((site) => site.site_id === "site-1")!.ideas;
-    const swap = site1Ideas.find((entry) => entry.idea.kind === "dilutor_refresh");
-    expect(swap?.idea.candidate_urls).toEqual([TWO_CARRIER_URL]);
+    // A handed_off site commits its refresh to drip_history, not a cycle.
+    const history = (ledger.drip_history ?? []) as { site_id: string; suggestions?: { dilutor_replace_urls?: string[] } }[];
+    const site9 = history.find((item) => item.site_id === "site-9");
+    expect(site9?.suggestions?.dilutor_replace_urls).toEqual([OVER_CAP_URL]);
   });
 
   test("criterion 4: producer instructions state the 3-site rule, free reuse and over-cap target preference", () => {
