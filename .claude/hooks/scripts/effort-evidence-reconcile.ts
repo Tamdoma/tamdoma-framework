@@ -34,6 +34,8 @@ import {
   clearEffortFailure,
   clearMatchingEffortFailures,
   isSlotSkillName,
+  openPendingInlineCompletion,
+  putDeferredProgression,
   readHookState,
   resolveDispatchByWindowKey,
   resolveDispatchIdentity,
@@ -44,8 +46,9 @@ import {
 } from '../infrastructure/hook-state';
 import type { HookStateData } from '../infrastructure/hook-state';
 import { effortProblemId, phaseIsHistory, readResidueFreshness, residueDisposition } from '../infrastructure/residue-triage';
-import type { PendingInlineCompletion } from '../infrastructure/hook-state';
-import { completeDispatch } from '../posttool/skill-completion';
+import type { GateAttempt, PendingInlineCompletion } from '../infrastructure/hook-state';
+import { executeVerificationGates } from '../infrastructure/verification-gates';
+import { completeDispatchResult } from '../posttool/skill-completion';
 import type { ParsedHandoff } from '../types';
 
 // Untyped require: active-set sits under skills/_shared/scripts, outside the
@@ -199,16 +202,42 @@ export function reconcileBlocked(state: HookStateData, dispatchId: string, logPa
 }
 
 function applyDeferredProgression(dispatchId: string): void {
+  const stored = readHookState(true).deferred_progressions?.[dispatchId];
+  // The drain consumes runs bound to the completing dispatch's attempt;
+  // entries predating opened_at carry no consumable identity and drain
+  // without a gate pass.
+  const attempt: GateAttempt | null = stored !== undefined && typeof stored.opened_at === 'number'
+    ? {
+        session: stored.session_id ?? dispatchId.split(':')[0],
+        window_key: stored.handoff_path ?? '',
+        opened_at: stored.opened_at
+      }
+    : null;
+  if (attempt !== null && stored !== undefined) {
+    const handoff = parseHandoff(stored.handoff_path);
+    executeVerificationGates({
+      skillName: stored.skillName,
+      handoff,
+      phase: typeof handoff?.phase === 'string' ? handoff.phase : 'direct-mode',
+      attempt
+    });
+  }
   const deferred = takeDeferredProgression(dispatchId);
   if (deferred === null) return;
   const handoff = parseHandoff(deferred.handoff_path);
-  completeDispatch(null, {
+  const result = completeDispatchResult(null, {
     skillName: deferred.skillName,
     argsPath: deferred.handoff_path ?? '',
     handoff,
     toolOutput: 'Log: ' + deferred.logPath,
-    opened_at: deferred.opened_at
+    opened_at: deferred.opened_at,
+    ...(attempt !== null ? { gateAttempt: attempt, gateRecovery: 'reconcile' as const } : {})
   });
+  // Unrun gates keep the entry for the next sweep, which executes them
+  // under this same retained identity before draining again.
+  if (result.outcome === 'blocked' && result.code === 'GATE_UNRUN' && attempt !== null) {
+    putDeferredProgression(dispatchId, deferred);
+  }
 }
 
 function reconcilePendingEntry(dispatchId: string, entry: PendingInlineCompletion, supersedes: string | null): string {
@@ -242,8 +271,31 @@ function reconcilePendingEntry(dispatchId: string, entry: PendingInlineCompletio
     if (blocked !== null) return 'blocked:' + blocked;
   }
 
+  // The drain consumes runs bound to the entry's retained attempt; the
+  // executor records any still-missing gates under it first, outside any
+  // lease lock. Identity-less legacy entries drain without a gate pass.
+  if (entry.gate_attempt !== undefined) {
+    const handoff = parseHandoff(entry.ctx.argsPath);
+    executeVerificationGates({
+      skillName: resolveDispatchIdentity(entry.ctx.skillName, handoff),
+      handoff,
+      phase: typeof handoff?.phase === 'string' ? handoff.phase : 'direct-mode',
+      attempt: entry.gate_attempt
+    });
+  }
+
   const taken = takePendingInlineCompletion(dispatchId);
   if (taken === null) return 'already-taken';
+  // An unrun-gates block re-stores a retained-identity entry so the next
+  // sweep re-executes and drains it; identity-less entries stay taken.
+  const restorerUnrun = (code: string | undefined): void => {
+    if (code === 'GATE_UNRUN' && taken.gate_attempt !== undefined) {
+      openPendingInlineCompletion(dispatchId, taken);
+    }
+  };
+  const retainedGateCtx = taken.gate_attempt !== undefined
+    ? { gateAttempt: taken.gate_attempt, gateRecovery: 'reconcile' as const }
+    : {};
 
   const dispatch = resolveDispatchByWindowKey(normalizeRepoRelative(taken.ctx.argsPath));
   if (dispatch === null || dispatch.claimed_at !== undefined) {
@@ -251,7 +303,8 @@ function reconcilePendingEntry(dispatchId: string, entry: PendingInlineCompletio
     // and apply the completion effects only when the evidence clears.
     appendEvidence(probe);
     if (probe.status === 'verified' || probe.status === 'no-model-request') {
-      completeDispatch(null, { ...taken.ctx, handoff: parseHandoff(taken.ctx.argsPath) });
+      const result = completeDispatchResult(null, { ...taken.ctx, handoff: parseHandoff(taken.ctx.argsPath), ...retainedGateCtx });
+      if (result.outcome === 'blocked') restorerUnrun(result.code);
     } else {
       writeFailure(dispatchId, entry.skill, probe.handoff_path, probe);
     }
@@ -259,12 +312,14 @@ function reconcilePendingEntry(dispatchId: string, entry: PendingInlineCompletio
   }
 
   clearEffortFailure(dispatchId);
-  completeDispatch(dispatch, {
+  const completed = completeDispatchResult(dispatch, {
     ...taken.ctx,
     handoff: parseHandoff(taken.ctx.argsPath),
     effortEvidence: input,
-    evidenceSource: 'cli-reconcile'
+    evidenceSource: 'cli-reconcile',
+    ...retainedGateCtx
   });
+  if (completed !== null && completed.outcome === 'blocked') restorerUnrun(completed.code);
   return probe.status;
 }
 
