@@ -30,8 +30,8 @@ Run the complete per-site render plus audit pipeline for the affected sites and 
 
 1. Read the parent handoff; resolve `network_id`, optional `site_ids`, `renderer_upgrade_path`, `audit_evidence_dir`.
    - Photo inputs come from the preceding `photo-gate` route: each site may carry `06-images/photos.json` plus photo files under `06-images/pages/<page>/`. The build validates entries and copies photo bytes into `dist/assets`; a site with no `photos.json` renders exactly as before.
-   - A site carrying `05-design-system/homepage-design/` renders its homepage from the saved design (binding kinds and halt codes: SKILL.md "Homepage Design"); designed sites need the upgrade pin to reach renderer 1.11.0 and halt `DESIGN_VERSION_UNSUPPORTED` below it, and every design halt precedes tokens.yaml and dist writes.
-   - Gate prep already ran the shared network variant-assignment pre-pass and the frozen bundle's prepare step, so `07-build/variant-assignment.json` exists for every affected site; `run-sites` reruns the same pre-pass (migrating upgrade-listed files, releasing unprotected duplicate pairs, spreading missing files) and the build honors the resulting assignment verbatim while regenerating byte-identical `05-design-system/tokens.yaml` from the same persona.
+   - A pooled site (resolved renderer below 1.12.0) carrying `05-design-system/homepage-design/` renders its homepage from the saved design (binding kinds and halt codes: SKILL.md "Homepage Design"); designed pooled sites need the upgrade pin to reach renderer 1.11.0 and halt `DESIGN_VERSION_UNSUPPORTED` below it, and every design halt precedes tokens.yaml and dist writes. Sites resolving at or above 1.12.0 ignore this legacy folder and render from their required site-design package.
+   - For pooled sites, gate prep already ran the shared network variant-assignment pre-pass and the frozen bundle's prepare step, so `07-build/variant-assignment.json` exists for every affected pooled site; `run-sites` reruns the same pre-pass (migrating upgrade-listed files, releasing unprotected duplicate pairs, spreading missing files) and the build honors the resulting assignment verbatim while regenerating byte-identical `05-design-system/tokens.yaml` from the same persona. Package-era sites use no pooled variant assignment.
 2. Shell the CLI:
    `bun .claude/skills/dev-render-satellite/scripts/run-sites.ts --network <network_id> [--sites a,b] [--upgrade <file>] [--audit-evidence-dir <dir>] [--dev-source]`
    - `--dev-source` renders from the source tree for development; it writes no build record, ledger entry or audit.
@@ -40,7 +40,7 @@ Run the complete per-site render plus audit pipeline for the affected sites and 
 
 ## Output
 
-- Per-site `07-build/dist`, `build-record.json`, `variant-assignment.json`.
+- Per-site `07-build/dist`, `build-record.json`; pooled sites also have `variant-assignment.json`.
 - Per-site `08-audit` readiness + comparison payload.
 - `09-network/` comparison artifacts; `reports/<network>-render-sites.md`.
 - Ledger entries `site-render` (per site) and `network-build` (batch).
