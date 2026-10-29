@@ -244,7 +244,14 @@ test("stub capture adds state entries: filenames, heights, page placement", asyn
     const desktopHeader = JSON.parse(
       (await readFile(join(captureDir, "home-1024-header.json"))).toString("utf8"),
     ) as Record<string, unknown>;
-    expect(desktopHeader.header_fit).toEqual({ rows: 1, overflow_px: 0 });
+    expect(desktopHeader.header_fit).toEqual({
+      form: "inline",
+      wrapped: false,
+      broken_labels: 0,
+      overflow_px: 0,
+      links: 3,
+      rows: 1,
+    });
 
     const anchorJson = JSON.parse(
       (await readFile(join(captureDir, "b-1440-anchor.json"))).toString("utf8"),

@@ -5109,6 +5109,19 @@ async function run(): Promise<CaseResult[]> {
       });
     }));
 
+  results.push(await expectVerifyHalt('gate halts REVIEW_CAPTURE_RECAPTURE on a pre-nav-contract desktop header capture', 'gate-desktop-oldshape-2026-q2',
+    [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }],
+    {}, ['REVIEW_CAPTURE_RECAPTURE', 'site-1', 'home-1440-header.json', 'missing field: form'], {},
+    (root) => {
+      // package-desktop-nav: {rows, overflow_px} is the pre-contract desktop
+      // header_fit shape; the form fields it lacks force a recapture.
+      writeJson(join(root, 'site-1', '08-review', 'capture', 'home-1440-header.json'), {
+        url_path: '/', width: 1440, height: 800, state: 'header',
+        header_fit: { rows: 1, overflow_px: 0 },
+        failed_requests: [],
+      });
+    }));
+
   results.push(await captureCase('gate accepts a review that fails the measured defect', async () => {
       const { networkId, networkRoot, controlRoot } = reviewNet('gate-judged-2026-q2');
       try {

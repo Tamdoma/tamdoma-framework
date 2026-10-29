@@ -114,6 +114,7 @@ export interface PackageBindingContext {
 	body: string; // html for {{{body}}}: markdown expansion in a template, page body in chrome
 	items: string; // html for {{{items}}}
 	nav: string; // html for {{{nav}}}
+	navLinks: string; // html for {{{nav_links}}}
 	logo: string; // html for {{{logo}}}
 	clientLink: string; // html for {{{client_link}}}
 	siteName: string;
@@ -123,12 +124,12 @@ export interface PackageBindingContext {
 }
 
 const TEXT_BINDING_RE = /\{\{\s*(site\.name|page\.title)\s*\}\}/g;
-const HTML_BINDING_RE = /\{\{\{\s*(body|items|nav|logo|client_link)\s*\}\}\}/g;
+const HTML_BINDING_RE = /\{\{\{\s*(body|items|nav|nav_links|logo|client_link)\s*\}\}\}/g;
 const ANY_BINDING_RE = /\{\{+[^\{\}]*\}+/g;
 
 /** Expand the binding grammar in one template/chrome fragment. */
 export function expandPackageBindings(template: string, ctx: PackageBindingContext): string {
-	const html = { body: ctx.body, items: ctx.items, nav: ctx.nav, logo: ctx.logo, client_link: ctx.clientLink };
+	const html = { body: ctx.body, items: ctx.items, nav: ctx.nav, nav_links: ctx.navLinks, logo: ctx.logo, client_link: ctx.clientLink };
 	const text = { "site.name": ctx.siteName, "page.title": ctx.pageTitle };
 	const expanded = template
 		.replace(HTML_BINDING_RE, (match, name: string) => html[name as keyof typeof html])
@@ -151,8 +152,9 @@ export function expandPackageBindings(template: string, ctx: PackageBindingConte
  * refocuses the summary, focus leaving closes without moving focus. Layout
  * is model-owned; the renderer keeps only this markup and behaviour.
  */
-export function packageMenuHtml(nav: NavEntry[], menuLabel: string): string {
-	const items = nav
+/** The shared <li> item list {{{nav}}} and {{{nav_links}}} emit. */
+function packageNavItemsHtml(nav: NavEntry[]): string {
+	return nav
 		.map(
 			(entry) =>
 				'<li><a class="text-role-link" href="' +
@@ -162,6 +164,15 @@ export function packageMenuHtml(nav: NavEntry[], menuLabel: string): string {
 				"</a></li>",
 		)
 		.join("");
+}
+
+/** The optional chrome-only desktop nav: the menu's list without its details/summary wrapper or script. */
+function packageNavLinksHtml(nav: NavEntry[]): string {
+	return '<nav class="site-nav"><ul>' + packageNavItemsHtml(nav) + "</ul></nav>";
+}
+
+export function packageMenuHtml(nav: NavEntry[], menuLabel: string): string {
+	const items = packageNavItemsHtml(nav);
 	return (
 		'<details class="site-menu"><summary><span class="menu-icon"></span><span class="menu-label">' +
 		esc(menuLabel) +
@@ -313,6 +324,7 @@ interface PackageRenderContext {
 	titleByPath: Map<string, string>;
 	chrome: { htmlAttrs: string; bodyAttrs: string; inner: string };
 	menuHtml: string;
+	navLinksHtml: string;
 	itemsHtmlByPath: Map<string, string>;
 	clientLinkHtml: string;
 	logoHtml: string;
@@ -364,6 +376,7 @@ function renderPackagePage(
 			body: innerBody,
 			items: ctx.itemsHtmlByPath.get(source.urlPath) ?? "<ul></ul>",
 			nav: ctx.menuHtml,
+			navLinks: ctx.navLinksHtml,
 			logo: ctx.logoHtml,
 			clientLink: ctx.clientLinkHtml,
 			siteName: ctx.businessName,
@@ -378,6 +391,7 @@ function renderPackagePage(
 		body: packageBreadcrumbs(source.urlPath, source.depth, ctx.titleByPath) + templateExpanded,
 		items: ctx.itemsHtmlByPath.get(source.urlPath) ?? "<ul></ul>",
 		nav: ctx.menuHtml,
+		navLinks: ctx.navLinksHtml,
 		logo: ctx.logoHtml,
 		clientLink: ctx.clientLinkHtml,
 		siteName: ctx.businessName,
@@ -574,7 +588,9 @@ export async function renderSitePackage(input: {
 		sources.map((source) => [source.urlPath, packageItemsHtml(loaded, source.urlPath)]),
 	);
 	const clientLinkHtml = packageClientLinkHtml(loaded);
-	const menuHtml = packageMenuHtml(packageNav(loaded), loaded.chrome?.menu_label ?? "Menu");
+	const nav = packageNav(loaded);
+	const menuHtml = packageMenuHtml(nav, loaded.chrome?.menu_label ?? "Menu");
+	const navLinksHtml = packageNavLinksHtml(nav);
 	const chromeSource = readFileSync(path.join(packageDir, pkg.chrome), "utf8");
 
 	const photos = input.prepare ? [] : loadPhotos(loaded, siteId);
@@ -604,6 +620,7 @@ export async function renderSitePackage(input: {
 			titleByPath,
 			chrome: chromeParts(chromeSource, siteId),
 			menuHtml,
+			navLinksHtml,
 			itemsHtmlByPath,
 			clientLinkHtml,
 			logoHtml,
@@ -651,6 +668,7 @@ export async function renderSitePackage(input: {
 		titleByPath,
 		chrome: chromeParts(chromeSource, siteId),
 		menuHtml,
+		navLinksHtml,
 		itemsHtmlByPath,
 		clientLinkHtml,
 		logoHtml,
@@ -794,6 +812,7 @@ export function checkPackagePagesRender(input: {
 		}
 		throw error;
 	}
+	const nav = packageNav(loaded);
 	const ctx: PackageRenderContext = {
 		siteId,
 		siteUrl: loaded.siteUrl,
@@ -806,7 +825,8 @@ export function checkPackagePagesRender(input: {
 			loaded.sitemapPages.map((page) => [page.url_path, page.display_title]),
 		),
 		chrome,
-		menuHtml: packageMenuHtml(packageNav(loaded), loaded.chrome?.menu_label ?? "Menu"),
+		menuHtml: packageMenuHtml(nav, loaded.chrome?.menu_label ?? "Menu"),
+		navLinksHtml: packageNavLinksHtml(nav),
 		itemsHtmlByPath: new Map(
 			loaded.sitemapPages.map((page) => [page.url_path, packageItemsHtml(loaded, page.url_path)]),
 		),

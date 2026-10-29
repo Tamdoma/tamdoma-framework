@@ -48,7 +48,7 @@ bun -e 'import { createHash } from "node:crypto"; import { readFileSync } from "
 Each manifest's `pages[]` entries carry a `page_kind` and one `captures[]` entry per width (`width` one of 360, 390, 1024, 1440) and state, each naming a PNG under the manifest's directory. For every site, view the rendered captures this pair needs:
 
 - `default` state, one per shared page kind: the kind's captured page at 1440 carries the desktop composition and at 360 the phone shape (read the 390 PNG when the shape is unclear).
-- `desktop-chrome` state: the home `header` captures at 1024 and 1440 — the desktop shell presentation.
+- `desktop-chrome` state: the home `header` captures at 1024 and 1440 — the desktop shell presentation. The measured `header_fit` records the rendered nav `form`, whether the bar `wrapped`, `broken_labels` and `overflow_px` counts, and the `links` count; compare what the PNGs show, not the numbers.
 - `phone-menu-open` state: the home `menu-open` capture at 390 — the phone shell with the menu open.
 - Brand artwork: view the logo in the page/header captures and read each site’s rendered favicon at `<site_root>/07-build/dist/favicon.png`. Derive `site_root` by removing `08-review/capture/manifest.json` from that site’s manifest path. The favicon is separate image evidence because page screenshots do not show the browser tab. Its bytes are covered by the manifest’s `dist_tree_hash`.
 
@@ -59,7 +59,7 @@ The `not_found` page and the `scrolled` and `anchor` state captures are not vari
 For every unordered pair of `sites`, emit one pair entry per judged kind/state:
 
 - One `state: 'default'` entry per page kind the two sites' spec `page_kinds` share, naming it in `page_kind`: decide whether the two rendered pages of that kind read as the same design.
-- One `state: 'desktop-chrome'` entry (no `page_kind`): compare the desktop shells, visible logos and rendered favicons. Set `same_design` to true when the shells, logos or favicons read alike, even when the page layouts differ. Name the matching or differing artwork in the `imagery` reason.
+- One `state: 'desktop-chrome'` entry (no `page_kind`): compare the desktop shells, visible logos and rendered favicons. Name each site's rendered desktop nav treatment (inline bar, side rail or collapsed toggle) in the `composition` reason. Set `same_design` to true when the shells, logos or favicons read alike, even when the page layouts differ. Name the matching or differing artwork in the `imagery` reason.
 - One `state: 'phone-menu-open'` entry (no `page_kind`): decide whether the two open phone menus read as the same design.
 
 Record `same_design` plus a non-empty reason for each aspect:

@@ -88,7 +88,18 @@ export interface MenuOpenMeasure {
 }
 export interface ScrolledMeasure { scroll_y: number; pinned_visible: boolean; anchor_covered: boolean }
 export interface AnchorMeasure { target_visible: boolean; covered_by_pinned: boolean }
-export interface HeaderFitMeasure { rows: number | null; overflow_px: number | null }
+// package-desktop-nav: the desktop nav form the page shows at >=1024.
+// inline/collapsed pass the review rule; none/both fail it; wrapped,
+// broken_labels and overflow_px judge an inline form; rows and links are
+// unjudged diagnostics.
+export interface HeaderFitMeasure {
+  form: 'inline' | 'collapsed' | 'none' | 'both';
+  wrapped: boolean;
+  broken_labels: number;
+  overflow_px: number;
+  links: number;
+  rows: number;
+}
 // header_fit is width-polymorphic (phone-chrome-fit D7): this shape at
 // widths under 70rem, HeaderFitMeasure at 1024 and 1440.
 export interface PhoneHeaderMeasure {

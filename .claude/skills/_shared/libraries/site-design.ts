@@ -9,7 +9,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { dump as dumpYaml } from 'js-yaml';
-import { parse as parseHtml } from 'node-html-parser';
+import { NodeType, parse as parseHtml } from 'node-html-parser';
 import { checkSatellitePairs, type YamlValue } from '../../test-audit-satellite-network/scripts/contrast-core';
 import type { ContactFieldProfile } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 
@@ -61,7 +61,7 @@ const GENERIC_BINDINGS: BindingSet = { html: ['body', 'logo'], text: ['page.titl
 const LIST_BINDINGS: BindingSet = { html: ['body', 'items', 'logo'], text: ['page.title', 'site.name'] };
 
 export const PAGE_KIND_BINDINGS: Readonly<Record<string, BindingSet>> = {
-  chrome: { html: ['body', 'logo', 'nav', 'client_link'], text: ['site.name', 'page.title'] },
+  chrome: { html: ['body', 'logo', 'nav', 'nav_links', 'client_link'], text: ['site.name', 'page.title'] },
   home: GENERIC_BINDINGS,
   service: GENERIC_BINDINGS,
   service_city: GENERIC_BINDINGS,
@@ -157,6 +157,7 @@ export function sitePackageRules(overrides?: Partial<SitePackageRuleFacts>): str
     'SITE_PACKAGE_FONT_SHA: every font file\'s sha256 matches the manifest.',
     'SITE_PACKAGE_CONTRAST: every declared semantic contrast pair of each scheme meets its ratio.',
     'SITE_PACKAGE_MAIN: every template carries a <main> element for the skip-link target.',
+    'SITE_PACKAGE_HEADER: chrome\'s {{{nav}}} menu sits under a <header> element or an element carrying site-header or site-topbar, so the header measure can identify the chrome.',
     'SITE_PACKAGE_H1: chrome and templates carry no literal <h1>; each template emits exactly one h1 source through {{page.title}}.',
     'SITE_PACKAGE_CARRIER: rendered pages place every text element under exactly one bg-surface-<role> class and one text-role-<role> class (the semantic-carrier contract the audited contrast check enforces).',
     'SITE_PACKAGE_RENDER: the real page emitter accepts the package — chrome parses, every binding expands, logo.svg viewBox carries unitless width and height.',
@@ -663,6 +664,24 @@ export function checkPackageRender(packageDir: string, pkg: SitePackage): SitePa
     }
     const logos = countOccurrences(chrome, '{{{logo}}}');
     if (logos > 1) push('SITE_PACKAGE_BINDING', pkg.chrome + ': expected at most one {{{logo}}}, found ' + String(logos));
+    const navLinks = countOccurrences(chrome, '{{{nav_links}}}');
+    if (navLinks > 1) push('SITE_PACKAGE_BINDING', pkg.chrome + ': expected at most one {{{nav_links}}}, found ' + String(navLinks));
+    // The header-ancestor check runs only on a clean {{{nav}}} count — a
+    // missing or doubled binding is already a SITE_PACKAGE_BINDING failure.
+    if (countOccurrences(chrome, '{{{nav}}}') === 1) {
+      const navHost = parseHtml(chrome)
+        .querySelectorAll('*')
+        .find((element) => element.childNodes.some((node) => node.nodeType === NodeType.TEXT_NODE && node.rawText.includes('{{{nav}}}')));
+      // A binding no element contains is a structural failure the render
+      // pass already owns (no <body>); only an element's missing header
+      // ancestor is this rule's finding.
+      if (
+        navHost !== undefined &&
+        (navHost.closest('header') ?? navHost.closest('.site-header') ?? navHost.closest('.site-topbar')) === null
+      ) {
+        push('SITE_PACKAGE_HEADER', pkg.chrome + ': {{{nav}}} outside <header>/.site-header/.site-topbar');
+      }
+    }
     const literalH1s = chrome.match(LITERAL_H1)?.length ?? 0;
     if (literalH1s > 0) push('SITE_PACKAGE_H1', pkg.chrome + ': ' + String(literalH1s) + ' literal <h1> element(s); the h1 must come from {{page.title}}');
   }

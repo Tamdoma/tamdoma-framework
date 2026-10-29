@@ -9,6 +9,7 @@ import { generateSatelliteTokens } from '../../design-create-design-system/scrip
 import type { Persona } from '../../arch-define-entity/scripts/generate-persona';
 import { loadSatelliteTokens } from '../../../workspaces/seo/satellite-network/lib/satellite-tokens.mjs';
 import {
+  checkPackageRender,
   parseSitePackage,
   sitePackageHash,
   sitePackageToTokensYaml,
@@ -117,7 +118,7 @@ const writePackage = (root: string, opts: PackageOptions = {}): BuiltPackage => 
   };
   write('manifest.json', JSON.stringify(manifest, null, 2) + '\n');
   write('site.css', 'body { color: var(--text-primary); }\n');
-  write('chrome.html', '<html><body>{{{nav}}}{{{body}}}{{site.name}}{{page.title}}</body></html>\n');
+  write('chrome.html', '<html><body><header>{{{nav}}}</header>{{{body}}}{{site.name}}{{page.title}}</body></html>\n');
   for (const kind of kinds) write(`templates/${kind}.html`, kind === CONTACT ? CONTACT_TEMPLATE : GENERIC_TEMPLATE);
   write('logo.svg', LOGO_SVG);
   write('mark.svg', MARK_SVG);
@@ -330,6 +331,59 @@ describe('site package validation', () => {
     withPackage({}, (built) => {
       writeFileSync(join(built.packageDir, 'mark.svg'), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><text x="0" y="10">A</text></svg>\n');
       expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS, MINIMAL), 'SITE_PACKAGE_MARK_TEXT', 'mark.svg')).toBe(true);
+    });
+  });
+
+  // package-desktop-nav: {{{nav_links}}} is chrome-only at most once, and
+  // {{{nav}}} must sit under a header ancestor (SITE_PACKAGE_HEADER).
+  describe('desktop nav contract', () => {
+    const HEADER_CHROME = '<html><body><header>{{{nav}}}</header>{{{body}}}{{site.name}}{{page.title}}</body></html>\n';
+    const renderViolations = (built: BuiltPackage) => {
+      const pkg = parseSitePackage(readFileSync(built.manifestPath, 'utf8'));
+      return checkPackageRender(built.packageDir, pkg);
+    };
+
+    test('a chrome whose {{{nav}}} sits outside any header ancestor is refused', () => {
+      for (const chrome of [
+        '<html><body>{{{nav}}}{{{body}}}</body></html>\n',
+        '<html><body><main>{{{nav}}}</main>{{{body}}}</body></html>\n',
+        '<html><body><div class="chrome-nav">{{{nav}}}</div>{{{body}}}</body></html>\n',
+      ]) {
+        withPackage({}, (built) => {
+          writeFileSync(join(built.packageDir, 'chrome.html'), chrome);
+          expect(hasRule(renderViolations(built), 'SITE_PACKAGE_HEADER', 'chrome.html')).toBe(true);
+        });
+      }
+    });
+
+    test('a chrome whose {{{nav}}} sits under <header>, .site-header or .site-topbar is accepted', () => {
+      for (const wrapper of [
+        '<header>{{{nav}}}</header>',
+        '<div class="site-header">{{{nav}}}</div>',
+        '<div class="site-topbar">{{{nav}}}</div>',
+      ]) {
+        withPackage({}, (built) => {
+          writeFileSync(join(built.packageDir, 'chrome.html'), '<html><body>' + wrapper + '{{{body}}}</body></html>\n');
+          expect(hasRule(renderViolations(built), 'SITE_PACKAGE_HEADER')).toBe(false);
+        });
+      }
+    });
+
+    test('{{{nav_links}}} on a template is refused, in chrome at most once', () => {
+      withPackage({}, (built) => {
+        writeFileSync(join(built.packageDir, 'chrome.html'), HEADER_CHROME);
+        writeFileSync(join(built.packageDir, 'templates', 'home.html'), '<main>{{{nav_links}}}{{page.title}}{{site.name}}</main>\n');
+        expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS, MINIMAL), 'SITE_PACKAGE_BINDING', 'nav_links', 'home.html')).toBe(true);
+      });
+      withPackage({}, (built) => {
+        writeFileSync(join(built.packageDir, 'chrome.html'), HEADER_CHROME.replace('{{{nav}}}', '{{{nav}}}{{{nav_links}}}'));
+        expect(hasRule(renderViolations(built), 'SITE_PACKAGE_HEADER')).toBe(false);
+        expect(hasRule(renderViolations(built), 'SITE_PACKAGE_BINDING', 'nav_links')).toBe(false);
+      });
+      withPackage({}, (built) => {
+        writeFileSync(join(built.packageDir, 'chrome.html'), HEADER_CHROME.replace('{{{nav}}}', '{{{nav}}}{{{nav_links}}}{{{nav_links}}}'));
+        expect(hasRule(renderViolations(built), 'SITE_PACKAGE_BINDING', 'nav_links')).toBe(true);
+      });
     });
   });
 });

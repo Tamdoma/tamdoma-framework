@@ -210,15 +210,18 @@ export function requireMenuOpenEvidence(siteId: string, review: SiteReview): voi
   }
 }
 
-// phone-chrome-fit D9/D10: the rubric's measured state rules as code — the
-// cross-check and the reviewer run one rule. Returns failure strings; a
-// "missing field: <name>" entry names a required measured field absent from
-// the capture (a recapture condition, not a judged defect). header_fit is
-// width-polymorphic: rows/overflow_px is the desktop shape, the brand/toggle
-// fields are the phone shape.
+// phone-chrome-fit D9/D10, package-desktop-nav D6/D9: the rubric's measured
+// state rules as code — the cross-check and the reviewer run one rule.
+// Returns failure strings; a "missing field: <name>" entry names a required
+// measured field absent from the capture (a recapture condition, not a judged
+// defect). header_fit is width-polymorphic: at 1024 and wider the desktop
+// contract judges form/wrapped/broken_labels/overflow_px with links required
+// and rows carried as a diagnostic; the brand/toggle fields are the phone
+// shape.
 export function measuredStateFailures(
   state: "menu-open" | "header",
   measured: Record<string, unknown>,
+  width: number,
 ): string[] {
   const failures: string[] = [];
   const missing = (field: string): void => {
@@ -248,11 +251,16 @@ export function measuredStateFailures(
     flag(jsOff?.closes, "js_off.closes");
     return failures;
   }
-  if ("rows" in measured) {
-    if (typeof measured.rows !== "number" || measured.rows > 1) {
-      failures.push(`rows is ${JSON.stringify(measured.rows)}`);
+  if (width >= 1024) {
+    if (measured.form === undefined) missing("form");
+    else if (measured.form === "none" || measured.form === "both") {
+      failures.push(`form is ${JSON.stringify(measured.form)}`);
     }
+    if (measured.wrapped === undefined) missing("wrapped");
+    else if (measured.wrapped === true) failures.push("wrapped is true");
+    zero(measured.broken_labels, "broken_labels");
     zero(measured.overflow_px, "overflow_px");
+    if (measured.links === undefined) missing("links");
     return failures;
   }
   if (measured.brand_clipped === undefined) missing("brand_clipped");
@@ -265,7 +273,7 @@ export function measuredStateFailures(
 }
 
 // The capture states the cross-check judges: every menu-open and every
-// phone header capture on an affected site must either measure clean or be
+// header capture on an affected site must either measure clean or be
 // failed by the review on the exact (url_path, width, state). Peers are
 // exempt: their captures are comparison inputs verified by hash (same shape
 // as requireMenuOpenEvidence's peer exemption), and their recapture route is
@@ -306,11 +314,8 @@ const requireMeasuredJudged = (
   for (const page of manifest.pages ?? []) {
     for (const capture of page.captures ?? []) {
       const isMenu = capture.state === "menu-open";
-      const isPhoneHeader =
-        capture.state === "header" &&
-        typeof capture.width === "number" &&
-        capture.width < 1024;
-      if (!isMenu && !isPhoneHeader) continue;
+      const isHeader = capture.state === "header";
+      if (!isMenu && !isHeader) continue;
       const tuple = `${String(page.url_path)}|${String(capture.width)}|${String(capture.state)}`;
       const p1 = review.p1.find(
         (entry) =>
@@ -339,14 +344,7 @@ const requireMeasuredJudged = (
           `site=${siteId}: missing field ${isMenu ? "menu_open" : "header_fit"} in ${String(capture.measured_json)}`,
         );
       }
-      const measured: Record<string, unknown> = isMenu ? value : {
-        brand_clipped: value.brand_clipped,
-        brand_text: value.brand_text,
-        clip_ancestors: value.clip_ancestors,
-        overflow_x_px: value.overflow_x_px,
-        toggle_visible: value.toggle_visible,
-      };
-      const failures = measuredStateFailures(capture.state as "menu-open" | "header", measured);
+      const failures = measuredStateFailures(capture.state as "menu-open" | "header", value, p1.width);
       const missingField = failures.find((failure) => failure.startsWith("missing field"));
       if (missingField !== undefined) {
         throw new GateHalt(

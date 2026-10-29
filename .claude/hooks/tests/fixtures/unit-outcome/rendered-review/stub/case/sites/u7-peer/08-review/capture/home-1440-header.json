@@ -4,8 +4,12 @@
   "height": 800,
   "state": "header",
   "header_fit": {
-    "rows": 1,
-    "overflow_px": 0
+    "form": "inline",
+    "wrapped": false,
+    "broken_labels": 0,
+    "overflow_px": 0,
+    "links": 3,
+    "rows": 1
   },
   "failed_requests": [],
   "stub": true
