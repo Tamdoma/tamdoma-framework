@@ -415,8 +415,9 @@ const EXPR_FIRST_VISIBLE_H2_ID = `JSON.stringify((() => {
 // under the identified chrome root, deduped by element so a nav.site-nav
 // inside the menu counts once. A visible list is a non-empty rect under
 // checkVisibilityCSS; a visible details.site-menu > summary is the toggle.
-// form derives from the two visibilities (list -> inline, toggle ->
-// collapsed, both -> both, neither -> none); links/rows/wrapped/
+// Two distinct lists, or a toggle beside a list outside its disclosure,
+// report both; one list reports inline, a lone toggle collapsed, neither
+// none. links/rows/wrapped/
 // broken_labels/overflow_px measure only the visible lists. rows groups
 // link rects by top within 4px; wrapped needs a row holding >=2 links so a
 // single-column rail never wraps. broken_labels counts links whose
@@ -490,7 +491,8 @@ const EXPR_HEADER_FIT = `JSON.stringify((() => {
     }
     if (bad) broken += 1;
   }
-  const form = visibleUls.length > 0 ? (toggleVisible ? 'both' : 'inline') : (toggleVisible ? 'collapsed' : 'none');
+  const both = visibleUls.length > 1 || (toggleVisible && visibleUls.some((u) => !summary.parentElement.contains(u)));
+  const form = both ? 'both' : visibleUls.length > 0 ? 'inline' : toggleVisible ? 'collapsed' : 'none';
   return { form, wrapped, broken_labels: broken, overflow_px: Math.round(Math.max(0, overflow)), links: links.length, rows };
 })())`;
 
