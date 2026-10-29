@@ -235,6 +235,30 @@ describe('desktop nav measure on the frozen package render', () => {
 		}
 	}, 240000);
 
+	test('links left of the nav container or viewport report overflow', async () => {
+		const dist = renderSite1('left-overflow', RENDERER_VERSION, true);
+		const browser = await pageMeasure.launchIsolatedBrowser();
+		try {
+			for (const shift of [30, 200]) {
+				const server = await variantServer(
+					dist,
+					`.site-menu{display:none} .site-nav{margin-left:100px;width:800px} .site-nav>ul{display:block;list-style:none;margin:0;padding:0} .site-nav a{display:block;transform:translateX(-${shift}px)}`,
+				);
+				try {
+					for (const width of [1024, 1440]) {
+						const fit = await pageMeasure.measureHeaderFit(browser, server.origin + '/', width, 800, null);
+						expect(fit.overflow_px).toBeGreaterThan(0);
+					}
+				} finally {
+					await server.close();
+				}
+			}
+		} finally {
+			await pageMeasure.closeBrowser(browser);
+			cleanup();
+		}
+	}, 240000);
+
 	test('a 1.13.2 package whose desktop nav is only the closed menu measures collapsed', async () => {
 		// Criterion 6: the pre-binding renderer's own chrome — the fixture
 		// package keeps {{{nav}}} alone, the menu toggle is the desktop nav.
