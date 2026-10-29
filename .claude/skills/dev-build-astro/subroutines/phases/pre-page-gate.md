@@ -80,5 +80,7 @@ Runs before page assembly.
 bun .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js <project-path> --mockup-path <mockup-path> --component-library-path <library-path>
 
 # Without mockup path (composition_maps_path-primary flow):
-bun .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js <project-path> --component-library-path <library-path> --composition-maps-path <composition-path>
+bun .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js <project-path> --component-library-path <library-path>
 ```
+
+`--composition-maps-path` is dropped here because checks 16–18 resolve through `.page-map.json`, which does not exist before pages are assembled.
