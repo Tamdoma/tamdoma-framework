@@ -550,6 +550,34 @@ export function sessionLogStatus(logPath: string): string | null {
   return mirror[result[1].toUpperCase()] ?? null;
 }
 
+// Route entries the pre-page handoff objective deliberately does not scope.
+// A 'partial' session log is admitted for the pre-page stage only when every
+// coverage.residue entry is one of these; any other residue means the agent
+// skipped in-scope work and the stage still fails. Fidelity keeps 'success'.
+const PRE_PAGE_ALLOWED_RESIDUE = new Set([
+  'phases/plugin-dependency-setup',
+  'prep/forms-provision',
+  'prep/compute-batch-assignments',
+]);
+
+// Returns the residue list when the session log's coverage.residue is a
+// string array contained in allow, null otherwise (absent or non-list residue
+// never promotes a 'partial' status).
+export function sessionLogResidueWithin(logPath: string, allow: Set<string>): string[] | null {
+  if (!fs.existsSync(logPath)) return null;
+  const text = fs.readFileSync(logPath, 'utf8');
+  const frontmatter = text.match(/^---\n([\s\S]*?)\n---/);
+  if (frontmatter === null) return null;
+  const block = frontmatter[1].match(/^coverage:\s*\n((?:[ \t]+[^\n]*\n)+)/m);
+  if (block === null) return null;
+  const residue = block[1].match(/^[ \t]*residue:\s*\n((?:[ \t]*-[^\n]*\n)+)/m);
+  if (residue === null) return null;
+  const entries = residue[1].split('\n')
+    .map((line) => line.replace(/^[ \t]*-[ \t]*/, '').trim())
+    .filter((line) => line !== '');
+  return entries.every((entry) => allow.has(entry)) ? entries : null;
+}
+
 // Caller guarantees the file exists (missing transcript => failed earlier).
 function scanHaltEvidence(transcriptPath: string): string[] {
   const hits: string[] = [];
@@ -744,13 +772,21 @@ async function runStage(outDir: string, stage: RunStage, today: string): Promise
     return finish();
   }
   manifest.halt_evidence = scanHaltEvidence(dispatch.child_transcript_path);
+  // Operator decision (leaf composition-page-map check.fix): the pre-page
+  // objective scopes a subset of the route, so an honest 'partial' log is
+  // the expected status when the residue is exactly the unscored entries.
+  const residue = sessionStatus === 'partial' && stage.name === 'pre-page'
+    ? sessionLogResidueWithin(logAbs, PRE_PAGE_ALLOWED_RESIDUE)
+    : null;
+  const effectiveStatus = residue !== null ? 'success' : sessionStatus;
   manifest.verdict = runVerdict({
     haltEvidence: manifest.halt_evidence,
-    sessionStatus,
+    sessionStatus: effectiveStatus,
     reverifyOk: collected.reverify.ok,
   });
-  if (manifest.verdict === 'failed' && sessionStatus !== 'success') {
-    manifest.launch_error = 'session log status is ' + JSON.stringify(sessionStatus) + ', expected success';
+  if (manifest.verdict === 'failed' && effectiveStatus !== 'success') {
+    manifest.launch_error = 'session log status is ' + JSON.stringify(sessionStatus) + ', expected success'
+      + (sessionStatus === 'partial' ? ' (residue outside allowed set or unparseable)' : '');
   }
   return finish();
 }
