@@ -215,6 +215,26 @@ describe('desktop nav measure on the frozen package render', () => {
 		}
 	}, 240000);
 
+	test('two distinct visible lists without a summary measure both', async () => {
+		const dist = renderSite1('two-lists', RENDERER_VERSION, true);
+		const browser = await pageMeasure.launchIsolatedBrowser();
+		const server = await variantServer(
+			dist,
+			'.site-menu > summary{display:none} .site-menu::details-content{content-visibility:visible} .site-menu>ul,.site-nav>ul{display:block;list-style:none;margin:0;padding:0}',
+		);
+		try {
+			for (const width of [1024, 1440]) {
+				const fit = await pageMeasure.measureHeaderFit(browser, server.origin + '/', width, 800, null);
+				expect(fit.form).toBe('both');
+				expect(fit.links).toBe(18);
+			}
+		} finally {
+			await server.close();
+			await pageMeasure.closeBrowser(browser);
+			cleanup();
+		}
+	}, 240000);
+
 	test('a 1.13.2 package whose desktop nav is only the closed menu measures collapsed', async () => {
 		// Criterion 6: the pre-binding renderer's own chrome — the fixture
 		// package keeps {{{nav}}} alone, the menu toggle is the desktop nav.
