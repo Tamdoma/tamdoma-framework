@@ -108,13 +108,99 @@ test("checkChromeRepeat halts CHROME_COPY_REPEAT on same normalized string diffe
   expect(result).toContain("Same shared menu line");
 });
 
-test("checkChromeRepeat passes when two sites share short conventional labels", () => {
+test("checkChromeRepeat passes when two sites share short conventional prose strings", () => {
   const shared = {
     menu_label: "Menu",
-    not_found: { heading: "Page not found", body: "Missing page copy.", return_link: "Home" }
+    not_found: { heading: "Page not found", body: "Missing page copy." }
   };
-  const site1 = makeSite("site-1", chrome("site-1", shared));
-  const site2 = makeSite("site-2", chrome("site-2", shared));
+  // return_link is a label field now, so it stays site-distinct.
+  const site1 = makeSite("site-1", chrome("site-1", { ...shared, not_found: { ...shared.not_found, return_link: "Home site-1" } }));
+  const site2 = makeSite("site-2", chrome("site-2", { ...shared, not_found: { ...shared.not_found, return_link: "Home site-2" } }));
+  expect(() => checkChromeRepeat(
+    [payloadPath(site1), payloadPath(site2)],
+    [payload("site-1"), payload("site-2")]
+  )).not.toThrow();
+});
+
+test("compareChromeStrings flags a shared short label value", () => {
+  const left = [{ field: "nav_labels:/about", value: "About" }];
+  const right = [{ field: "nav_labels:/about", value: "About" }];
+  expect(compareChromeStrings(left, right)).toEqual({
+    leftField: "nav_labels:/about",
+    rightField: "nav_labels:/about",
+    value: "About"
+  });
+});
+
+test("compareChromeStrings flags a label value that repeats a prose field", () => {
+  // The refusal is on the repeated string, not on a same-class pair: a label
+  // colliding with an under-floor prose string still repeats.
+  const left = [{ field: "nav_labels:/about", value: "Menu" }];
+  const right = [{ field: "menu_label", value: "Menu" }];
+  expect(compareChromeStrings(left, right)).toEqual({
+    leftField: "nav_labels:/about",
+    rightField: "menu_label",
+    value: "Menu"
+  });
+  const proseLeft = [{ field: "footer_line", value: "Shared tagline for all" }];
+  const labelRight = [{ field: "not_found.return_link", value: "shared tagline for all" }];
+  expect(compareChromeStrings(proseLeft, labelRight)).toEqual({
+    leftField: "footer_line",
+    rightField: "not_found.return_link",
+    value: "Shared tagline for all"
+  });
+});
+
+test("checkChromeRepeat halts CHROME_COPY_REPEAT on pooled sites sharing a short label", () => {
+  const site1 = makeSite("site-1", chrome("site-1", { nav_labels: { "/services": "Services site-1", "/about": "About" } }));
+  const site2 = makeSite("site-2", chrome("site-2", { nav_labels: { "/services": "Services site-2", "/about": "About" } }));
+  const result = haltCode(() => checkChromeRepeat(
+    [payloadPath(site1), payloadPath(site2)],
+    [payload("site-1"), payload("site-2")]
+  ));
+  expect(result).not.toBeNull();
+  expect(result).toContain("CHROME_COPY_REPEAT");
+  expect(result).toContain("site-1:nav_labels:/about");
+  expect(result).toContain("site-2:nav_labels:/about");
+});
+
+test("checkChromeRepeat refuses a label shadowed by same-value prose in either site order", () => {
+  const site1: string = makeSite("site-1", chrome("site-1", { menu_label: "Explore" }));
+  const site2: string = makeSite("site-2", chrome("site-2", {
+    nav_labels: { "/services": "Explore" },
+    menu_label: "Explore"
+  }));
+  const sites: { root: string; id: string }[] = [
+    { root: site1, id: "site-1" },
+    { root: site2, id: "site-2" }
+  ];
+  for (const order of [sites, [...sites].reverse()]) {
+    const result: string | null = haltCode(() => checkChromeRepeat(
+      order.map((site) => payloadPath(site.root)),
+      order.map((site) => payload(site.id))
+    ));
+    expect(result).toContain("CHROME_COPY_REPEAT");
+    expect(result).toContain("site-1:menu_label");
+    expect(result).toContain("site-2:nav_labels:/services");
+  }
+});
+
+test("checkChromeRepeat passes when two pooled sites differ on every label field", () => {
+  const site1 = makeSite("site-1", chrome("site-1"));
+  const site2 = makeSite("site-2", chrome("site-2"));
+  expect(() => checkChromeRepeat(
+    [payloadPath(site1), payloadPath(site2)],
+    [payload("site-1"), payload("site-2")]
+  )).not.toThrow();
+});
+
+test("checkChromeRepeat skips a package site whose chrome.json collides with a pooled site", () => {
+  const site1 = makeSite("site-1", chrome("site-1", { nav_labels: { "/about": "About" } }));
+  const site2 = makeSite("site-2", chrome("site-2", { nav_labels: { "/about": "About" } }));
+  // Package sites author chrome inside the design package, so chrome.json is
+  // never read for them even when a stray file is on disk.
+  mkdirSync(join(site2, "05-design-system", "site-design"), { recursive: true });
+  writeFileSync(join(site2, "05-design-system", "site-design", "manifest.json"), "{}");
   expect(() => checkChromeRepeat(
     [payloadPath(site1), payloadPath(site2)],
     [payload("site-1"), payload("site-2")]

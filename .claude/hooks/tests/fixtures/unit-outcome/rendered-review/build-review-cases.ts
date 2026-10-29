@@ -34,6 +34,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { caseNavLabels } from './case-nav-labels';
 
 const FIXTURE_ROOT = dirname(fileURLToPath(import.meta.url));
 const REPO = join(FIXTURE_ROOT, '..', '..', '..', '..', '..', '..');
@@ -194,12 +195,16 @@ const sitemapFor = (i, biz, city, pages) => ({
   external_source_count: 0,
 });
 
+// Label fields may not repeat across a network's sites at any word count
+// (short-label-variety), so the seeded chrome varies each label while keeping
+// it destination-true; prose fields keep the four-word floor and the shared
+// short strings stay exempt.
 const chromeFor = (i, siteId, biz, city) => {
   const stem = stemFor(i);
   return {
     _schema_version: '1.0.0',
     site_id: siteId,
-    nav_labels: { ['/' + stem + '-jobs']: 'Services', ['/' + stem + '-about']: 'About' },
+    nav_labels: caseNavLabels(i, stem),
     menu_label: 'Menu',
     strapline: biz + ' - ' + city,
     not_found: {

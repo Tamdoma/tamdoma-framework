@@ -1,11 +1,12 @@
 // Pure peer-dedupe detection over flattened chrome strings (chrome-copy plan
-// D1, D2). Reports each site's own fields whose normalized 4+ word string
-// repeats on another site; U2 consumes the rows to attribute findings per site.
+// D1, D2). Reports each site's own fields whose normalized string repeats on
+// another site under the shared field-aware rule in compareChromeStrings —
+// label fields at any word count, prose at four or more words; U2 consumes
+// the rows to attribute findings per site.
 
 import { compareChromeStrings } from "../../test-audit-satellite-network/scripts/chrome-repeat";
 import {
   chromeStrings,
-  normalizeChromeString,
   type ChromeJson
 } from "../../_shared/libraries/chrome-copy";
 
@@ -17,20 +18,17 @@ export interface ChromeCollision {
   peerField: string;
 }
 
-const isRepeatable = (entry: { field: string; value: string }): boolean =>
-  normalizeChromeString(entry.value).split(" ").length >= 4;
-
 export function findChromeCollisions(
   sites: { siteId: string; chrome: ChromeJson }[]
 ): ChromeCollision[] {
-  const repeatable = sites.map((site) => ({
+  const flattened = sites.map((site) => ({
     siteId: site.siteId,
-    strings: chromeStrings(site.chrome).filter(isRepeatable)
+    strings: chromeStrings(site.chrome)
   }));
   const collisions: ChromeCollision[] = [];
   const seen = new Set<string>();
-  for (const site of repeatable) {
-    for (const peer of repeatable) {
+  for (const site of flattened) {
+    for (const peer of flattened) {
       if (peer.siteId === site.siteId) continue;
       const left = [...site.strings];
       const right = [...peer.strings];

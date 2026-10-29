@@ -114,3 +114,79 @@ test("findChromeCollisions never reports a site against itself", () => {
   ]);
   expect(collisions).toEqual([]);
 });
+
+// short-label-variety: nav_labels:* and not_found.return_link are label fields;
+// a label repeat counts at any word count while prose fields keep the
+// four-word floor.
+test("findChromeCollisions flags a repeated short label on nav fields", () => {
+  const collisions = findChromeCollisions([
+    site("site-1", { nav_labels: { "/about": "About" } }),
+    site("site-2", { nav_labels: { "/services": "About" } })
+  ]);
+  expect(hasRow(collisions, "site-1", "nav_labels:/about", "site-2", "nav_labels:/services")).toBe(true);
+  expect(hasRow(collisions, "site-2", "nav_labels:/services", "site-1", "nav_labels:/about")).toBe(true);
+});
+
+test("findChromeCollisions flags a repeated short not_found.return_link", () => {
+  const collisions = findChromeCollisions([
+    site("site-1", { not_found: { heading: "Gone", body: "Moved away.", return_link: "Home" } }),
+    site("site-2", { not_found: { heading: "Absent", body: "Elsewhere.", return_link: "home" } })
+  ]);
+  expect(hasRow(collisions, "site-1", "not_found.return_link", "site-2", "not_found.return_link")).toBe(true);
+  expect(hasRow(collisions, "site-2", "not_found.return_link", "site-1", "not_found.return_link")).toBe(true);
+});
+
+// A repeating label value stays refused when the string it repeats lives on a
+// prose field, and a prose string long enough to be a repeat stays refused
+// when it lands on a label field: the refusal is on the repeated string, not
+// on a same-class pair.
+test("findChromeCollisions flags cross-class repeats in both directions", () => {
+  const labelAgainstShortProse = findChromeCollisions([
+    site("site-1", { menu_label: "Menu" }),
+    site("site-2", { nav_labels: { "/about": "Menu" } })
+  ]);
+  expect(hasRow(labelAgainstShortProse, "site-2", "nav_labels:/about", "site-1", "menu_label")).toBe(true);
+  expect(hasRow(labelAgainstShortProse, "site-1", "menu_label", "site-2", "nav_labels:/about")).toBe(true);
+
+  const proseAgainstLabel = findChromeCollisions([
+    site("site-1", { footer_line: "Shared tagline for all" }),
+    site("site-2", { nav_labels: { "/about": "Shared tagline for all" } })
+  ]);
+  expect(hasRow(proseAgainstLabel, "site-1", "footer_line", "site-2", "nav_labels:/about")).toBe(true);
+  expect(hasRow(proseAgainstLabel, "site-2", "nav_labels:/about", "site-1", "footer_line")).toBe(true);
+});
+
+test("findChromeCollisions flags a repeated label normalized differently", () => {
+  const collisions = findChromeCollisions([
+    site("site-1", { nav_labels: { "/about": "Back to Home" } }),
+    site("site-2", { nav_labels: { "/services": "back  to home!" } })
+  ]);
+  expect(hasRow(collisions, "site-1", "nav_labels:/about", "site-2", "nav_labels:/services")).toBe(true);
+});
+
+// Group size proof (design C-L5): at N sites each label field meaning needs N
+// distinct destination-true labels, so all-distinct passes and one repeat
+// flags that pair only.
+test("findChromeCollisions: ten distinct label sets pass; one repeat flags the pair only", () => {
+  const distinct = Array.from({ length: 10 }, (_, i) => {
+    const id = "site-" + (i + 1);
+    return site(id, {
+      nav_labels: { "/about": "About " + id, "/team": "Team " + id },
+      not_found: { heading: "Gone " + id, body: "Moved away here.", return_link: "Home " + id }
+    });
+  });
+  expect(findChromeCollisions(distinct)).toEqual([]);
+
+  const repeated = distinct.map((entry) =>
+    entry.siteId === "site-7"
+      ? site("site-7", {
+          nav_labels: { "/about": "About site-3", "/team": "Team site-7" },
+          not_found: { heading: "Gone site-7", body: "Moved away here.", return_link: "Home site-7" }
+        })
+      : entry
+  );
+  const collisions = findChromeCollisions(repeated);
+  expect(hasRow(collisions, "site-7", "nav_labels:/about", "site-3", "nav_labels:/about")).toBe(true);
+  expect(hasRow(collisions, "site-3", "nav_labels:/about", "site-7", "nav_labels:/about")).toBe(true);
+  expect(collisions).toHaveLength(2);
+});

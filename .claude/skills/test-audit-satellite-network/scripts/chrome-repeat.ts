@@ -1,9 +1,10 @@
 #!/usr/bin/env bun
 
 // Purpose: fail-closed cross-site chrome repeat check for network comparison
-// (chrome-copy plan D12; brief criterion 6). Reads each payload site's
-// 04-content/chrome.json and halts when any normalized string repeats across
-// a site pair, read-only peers included.
+// (chrome-copy plan D12; brief criterion 6; short-label-variety). Reads each
+// payload site's 04-content/chrome.json and halts when a label field repeats
+// across a site pair at any word count, or a prose string of four or more
+// words repeats, read-only peers included.
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -27,29 +28,42 @@ export interface ChromeRepeatHit {
   value: string;
 }
 
-// Brief-8 gate: cross-site uniqueness applies only to strings of
-// MIN_REPEAT_WORDS or more; short conventional labels ("Menu", "Page not
-// found") are exempt. Words are counted on the normalized string so the count
-// mirrors normalizeChromeString (lowercase, punctuation to space, collapsed).
+// Field-aware repeat rule (short-label-variety): label fields — every
+// nav_labels:<route> entry and not_found.return_link — count as cross-site
+// repeats at any word count; every other field keeps the MIN_REPEAT_WORDS
+// floor. menu_label stays a prose field (chart Off route). Words are counted
+// on the normalized string so the count mirrors normalizeChromeString
+// (lowercase, punctuation to space, collapsed).
 const MIN_REPEAT_WORDS = 4;
 
-const isRepeatable = (value: string): boolean =>
-  normalizeChromeString(value).split(" ").length >= MIN_REPEAT_WORDS;
+const isLabelField = (field: string): boolean =>
+  field.startsWith("nav_labels:") || field === "not_found.return_link";
+
+export const isRepeatable = (entry: { field: string; value: string }): boolean =>
+  isLabelField(entry.field) ||
+  normalizeChromeString(entry.value).split(" ").length >= MIN_REPEAT_WORDS;
 
 // Pure compare over flattened chromeStrings multisets; a hit names both field
-// paths (they may differ) and the raw offending string.
+// paths (they may differ) and the raw offending string. A normalized match
+// counts when either side's field is a repeat candidate: the refusal is on
+// the repeated string, so a label value repeating a peer's short prose field
+// (or a peer's label value matching this site's short prose) still repeats.
 export function compareChromeStrings(
   left: { field: string; value: string }[],
   right: { field: string; value: string }[]
 ): ChromeRepeatHit | null {
-  const rightByNormalized = new Map(
-    right.filter((entry) => isRepeatable(entry.value))
-      .map((entry) => [normalizeChromeString(entry.value), entry])
-  );
+  const rightByNormalized = new Map<string, { field: string; value: string }>();
+  for (const entry of right) {
+    const normalized: string = normalizeChromeString(entry.value);
+    if (isRepeatable(entry) || !rightByNormalized.has(normalized)) {
+      rightByNormalized.set(normalized, entry);
+    }
+  }
   for (const entry of left) {
-    if (!isRepeatable(entry.value)) continue;
     const match = rightByNormalized.get(normalizeChromeString(entry.value));
-    if (match !== undefined) return { leftField: entry.field, rightField: match.field, value: entry.value };
+    if (match !== undefined && (isRepeatable(entry) || isRepeatable(match))) {
+      return { leftField: entry.field, rightField: match.field, value: entry.value };
+    }
   }
   return null;
 }
