@@ -208,8 +208,14 @@ const FIXTURE_HTML = [
         800,
         null,
       );
-      expect(fit1440.rows).toBe(1);
-      expect(fit1440.overflow_px).toBe(0);
+      expect(fit1440).toEqual({
+        form: "inline",
+        wrapped: false,
+        broken_labels: 0,
+        overflow_px: 0,
+        links: 3,
+        rows: 1,
+      });
 
       const fit1024 = await pageMeasure.measureHeaderFit(
         browser,
@@ -218,9 +224,16 @@ const FIXTURE_HTML = [
         800,
         null,
       );
-      // Menu mode at 1024: no desktop nav row rendered.
-      expect(fit1024.rows).toBe(0);
-      expect(fit1024.overflow_px).toBe(0);
+      // Menu mode at 1024: the closed menu's list stays hidden and its
+      // toggle is the only desktop nav surface.
+      expect(fit1024).toEqual({
+        form: "collapsed",
+        wrapped: false,
+        broken_labels: 0,
+        overflow_px: 0,
+        links: 0,
+        rows: 0,
+      });
 
       // phone-chrome-fit: the phone header measure reports clipped brand
       // text, page overflow and toggle visibility on the visible chrome.
@@ -285,14 +298,133 @@ const FIXTURE_HTML = [
         800,
         null,
       );
+      expect(fitWide.form).toBe("inline");
+      expect(fitWide.wrapped).toBe(false);
       expect(fitWide.rows).toBe(1);
+      expect(fitWide.links).toBe(12);
       expect(fitWide.overflow_px).toBeGreaterThan(0);
+
+      // package-desktop-nav: the desktop nav form set. Each variant is the
+      // same fixture page restyled; hooks stay document-scope (pooled uls,
+      // nav.site-nav, details.site-menu) deduped by element.
+
+      // A single-column rail passes wrapped:false even with many rows.
+      writeFileSync(
+        join(root, "rail.html"),
+        FIXTURE_HTML.replace(
+          '<nav aria-label="Site">',
+          '<nav class="site-nav" aria-label="Site">',
+        ).replace(
+          "@media (min-width: 70rem) {",
+          "@media all {",
+        ).replace(
+          "</style>",
+          ".site-header nav ul { display: block; } .site-header nav li { display: block; } </style>",
+        ),
+      );
+      const rail = await pageMeasure.measureHeaderFit(
+        browser,
+        server.origin + "/rail.html",
+        1440,
+        800,
+        null,
+      );
+      expect(rail.form).toBe("inline");
+      expect(rail.wrapped).toBe(false);
+      expect(rail.links).toBe(3);
+      expect(rail.rows).toBeGreaterThan(1);
+
+      // A bar whose items wrap to a second row reports wrapped.
+      writeFileSync(
+        join(root, "wrapped.html"),
+        FIXTURE_HTML.replace(
+          "</style>",
+          ".site-header > .container { max-width: 10rem; flex-wrap: wrap; } </style>",
+        ),
+      );
+      const wrapped = await pageMeasure.measureHeaderFit(
+        browser,
+        server.origin + "/wrapped.html",
+        1440,
+        800,
+        null,
+      );
+      expect(wrapped.form).toBe("inline");
+      expect(wrapped.wrapped).toBe(true);
+      expect(wrapped.rows).toBeGreaterThan(1);
+
+      // One label split mid-word across two rows: broken_labels without a
+      // wrapped list (single item cannot share a row).
+      writeFileSync(
+        join(root, "broken-label.html"),
+        FIXTURE_HTML.replace(
+          '<li><a href="/a">A</a></li><li><a href="/b">B</a></li><li><a href="/c">C</a></li>',
+          '<li><a href="/a">Antidisestablishment</a></li>',
+        ).replace(
+          "</style>",
+          ".site-header nav a { display: inline-block; max-width: 3.5ch; overflow-wrap: anywhere; } </style>",
+        ),
+      );
+      const broken = await pageMeasure.measureHeaderFit(
+        browser,
+        server.origin + "/broken-label.html",
+        1440,
+        800,
+        null,
+      );
+      expect(broken.form).toBe("inline");
+      expect(broken.wrapped).toBe(false);
+      expect(broken.broken_labels).toBe(1);
+
+      // The {{{nav_links}}} list beside the visible collapsed toggle is the
+      // forbidden both form.
+      writeFileSync(
+        join(root, "both.html"),
+        FIXTURE_HTML.replace(
+          "</details>",
+          '</details><nav class="site-nav"><ul><li><a class="text-role-link" href="/a">A</a></li><li><a class="text-role-link" href="/b">B</a></li></ul></nav>',
+        ).replace("min-width: 70rem", "min-width: 999rem"),
+      );
+      const both = await pageMeasure.measureHeaderFit(
+        browser,
+        server.origin + "/both.html",
+        1440,
+        800,
+        null,
+      );
+      expect(both).toEqual({
+        form: "both",
+        wrapped: false,
+        broken_labels: 0,
+        overflow_px: 0,
+        links: 2,
+        rows: 1,
+      });
+
+      // A nav.site-nav inside the menu counts once across the three hooks.
+      writeFileSync(
+        join(root, "dedup.html"),
+        FIXTURE_HTML.replace(
+          '<nav aria-label="Site">',
+          '<nav class="site-nav" aria-label="Site">',
+        ).replace("min-width: 70rem", "all"),
+      );
+      const dedup = await pageMeasure.measureHeaderFit(
+        browser,
+        server.origin + "/dedup.html",
+        1440,
+        800,
+        null,
+      );
+      expect(dedup.form).toBe("inline");
+      expect(dedup.links).toBe(3);
+      expect(dedup.rows).toBe(1);
     } finally {
       await server.close();
       await pageMeasure.closeBrowser(browser);
       rmSync(root, { recursive: true, force: true });
     }
-  }, 120000);
+  }, 240000);
 
   test("a fragment arrival under the pinned header still reports covered", async () => {
     const root = mkdtempSync(join(tmpdir(), "page-measure-covered-"));
@@ -1466,8 +1598,14 @@ describe("package chrome measurement", () => {
 
     const fit = await pageMeasure.measureHeaderFit(b, url("index.html"), 1440, 800, artifactPng("pkg-fit-1440"));
     await artifactJson("pkg-fit-1440", fit);
-    expect(fit.rows).toBe(1);
-    expect(fit.overflow_px).toBe(0);
+    expect(fit).toEqual({
+      form: "inline",
+      wrapped: false,
+      broken_labels: 0,
+      overflow_px: 0,
+      links: 3,
+      rows: 1,
+    });
 
     const scrolled = await pageMeasure.captureScrolled(b, url("index.html"), 1440, 800, artifactPng("pkg-scrolled"));
     await artifactJson("pkg-scrolled", scrolled);
@@ -1537,8 +1675,28 @@ describe("package chrome measurement", () => {
 
     const fit = await pageMeasure.measureHeaderFit(b, url("noheader.html"), 1440, 800, artifactPng("noheader-fit"));
     await artifactJson("noheader-fit", fit);
-    expect(fit.rows).toBeNull();
-    expect(fit.overflow_px).toBeNull();
+    // Renderer hooks are document-scope: the closed menu still measures
+    // collapsed even though no header element wraps it.
+    expect(fit).toEqual({
+      form: "collapsed",
+      wrapped: false,
+      broken_labels: 0,
+      overflow_px: 0,
+      links: 0,
+      rows: 0,
+    });
+
+    // A page with no nav hooks at all reports form none.
+    const fitNone = await pageMeasure.measureHeaderFit(b, url("nomenu.html"), 1440, 800, artifactPng("nomenu-fit"));
+    await artifactJson("nomenu-fit", fitNone);
+    expect(fitNone).toEqual({
+      form: "none",
+      wrapped: false,
+      broken_labels: 0,
+      overflow_px: 0,
+      links: 0,
+      rows: 0,
+    });
 
     const menu = await pageMeasure.captureMenuOpen(b, url("noheader.html"), 390, 844, artifactPng("noheader-menu"));
     await artifactJson("noheader-menu", menu);
@@ -1558,7 +1716,14 @@ describe("package chrome measurement", () => {
   test("pooled two-bar header measures the sibling desktop nav row", async () => {
     const { b, url } = await setup();
     const fit = await pageMeasure.measureHeaderFit(b, url("topbar.html"), 1440, 800, null);
-    expect(fit).toEqual({ rows: 1, overflow_px: 0 });
+    expect(fit).toEqual({
+      form: "inline",
+      wrapped: false,
+      broken_labels: 0,
+      overflow_px: 0,
+      links: 3,
+      rows: 1,
+    });
   }, 120000);
 
   test("pooled header keeps the anchor brand rule and measures unchanged", async () => {
@@ -1581,11 +1746,18 @@ describe("package chrome measurement", () => {
     await artifactJson("statictopbar-scrolled", scrolled);
     expect(scrolled.pinned_visible).toBe(false);
 
-    // Package menu mode on identified chrome: no rendered row, still a
-    // clean {rows:0}, never the null missing-chrome shape.
+    // Package menu mode: the closed menu's list stays hidden and the
+    // visible toggle reports collapsed, the form a 1.13.x package shows
+    // when its desktop nav is the menu alone.
     const menuMode = await pageMeasure.measureHeaderFit(b, url("menumode.html"), 1440, 800, artifactPng("menumode-fit"));
     await artifactJson("menumode-fit", menuMode);
-    expect(menuMode.rows).toBe(0);
-    expect(menuMode.overflow_px).toBe(0);
+    expect(menuMode).toEqual({
+      form: "collapsed",
+      wrapped: false,
+      broken_labels: 0,
+      overflow_px: 0,
+      links: 0,
+      rows: 0,
+    });
   }, 240000);
 });

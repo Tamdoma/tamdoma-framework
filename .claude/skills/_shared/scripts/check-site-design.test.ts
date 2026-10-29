@@ -150,6 +150,51 @@ describe('check-site-design render coverage', () => {
 		}
 	});
 
+	// package-desktop-nav: the save check enforces the nav chrome contract —
+	// {{{nav}}} under a header ancestor, {{{nav_links}}} chrome-only once.
+	test('chrome whose {{{nav}}} sits outside a header fails SITE_PACKAGE_HEADER', () => {
+		const siteRoot = stageSite('site-1');
+		try {
+			writeFileSync(
+				join(siteRoot, '05-design-system', 'site-design', 'chrome.html'),
+				'<html lang="en"><body>{{{logo}}}<main>{{{nav}}}</main>{{{body}}}{{site.name}}{{page.title}}</body></html>\n',
+			);
+			const result = runCheck(siteRoot);
+			expect(result.status).toBe(1);
+			expect(result.out).toContain('SITE_PACKAGE_HEADER');
+		} finally {
+			cleanup();
+		}
+	});
+
+	test('a template carrying {{{nav_links}}} fails; one {{{nav_links}}} in chrome passes', () => {
+		const templateSite = stageSite('site-1');
+		try {
+			writeFileSync(
+				join(templateSite, '05-design-system', 'site-design', 'templates', 'home.html'),
+				'<main>{{{nav_links}}}{{page.title}}{{site.name}}</main>\n',
+			);
+			const result = runCheck(templateSite);
+			expect(result.status).toBe(1);
+			expect(result.out).toContain('SITE_PACKAGE_BINDING');
+			expect(result.out).toContain('nav_links');
+		} finally {
+			cleanup();
+		}
+		const chromeSite = stageSite('site-1');
+		try {
+			writeFileSync(
+				join(chromeSite, '05-design-system', 'site-design', 'chrome.html'),
+				'<html lang="en"><body><header>{{{logo}}}{{{nav}}}{{{nav_links}}}</header>{{{body}}}{{site.name}}{{page.title}}</body></html>\n',
+			);
+			const result = runCheck(chromeSite);
+			expect(result.status).toBe(0);
+			expect(result.out).toBe('');
+		} finally {
+			cleanup();
+		}
+	});
+
 	test('a contact form with an action fails the shared save check', () => {
 		const siteRoot: string = stageSite('site-1');
 		try {

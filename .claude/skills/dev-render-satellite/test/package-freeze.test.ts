@@ -26,6 +26,7 @@ import {
 } from '../../../workspaces/seo/satellite-network/test/run-fixture-network';
 import { SITE_PACKAGE_DIR } from '../../_shared/libraries/site-design';
 import { RENDERER_VERSION, resolveRendererVersion } from '../scripts/render-sites';
+import { parse as parseHtml } from 'node-html-parser';
 import {
 	BUILD_RECORD_SCHEMA_VERSION,
 	currentBuildInputHashes,
@@ -64,6 +65,26 @@ const walk = (root: string, base = ''): string[] =>
 					? walk(full, join(base, entry.name))
 					: [join(base, entry.name)];
 			});
+
+// package-desktop-nav: stage site-1's committed package the way the other
+// cases do, then spawn a frozen bundle's render.js for it.
+const frozenRender = (version: string, siteRoot: string, siteUrl: string, seed: string): void => {
+	mkdirSync(join(siteRoot, '07-build'), { recursive: true });
+	const requestPath = join(siteRoot, '07-build', '.render-request.json');
+	writeFileSync(
+		requestPath,
+		JSON.stringify({ site_root: siteRoot, site_id: 'site-1', site_url: siteUrl, seed }),
+	);
+	const proc = spawnSync('bun', [join(SKILL_DIR, 'renderers', version, 'render.js'), requestPath], {
+		encoding: 'utf8',
+		cwd: SKILL_DIR,
+	});
+	if (proc.status !== 0) {
+		throw new Error(`render.js ${version} failed: ${String(proc.stderr).slice(-800)}`);
+	}
+};
+
+const SITE1_URL = 'https://valleyrouteplumbing.example';
 
 describe('frozen RENDERER_VERSION bundle', () => {
 	test('ships no pooled machinery', () => {
@@ -126,6 +147,64 @@ describe('frozen RENDERER_VERSION bundle', () => {
 		} finally {
 			rmSync(runRoot, { recursive: true, force: true });
 		}
+	});
+
+	// package-desktop-nav criterion 1: the new bundle expands {{{nav_links}}}
+	// to nav.site-nav carrying the same <li> markup the menu list emits.
+	test('frozen RENDERER_VERSION expands {{{nav_links}}} to nav.site-nav matching the menu list', async () => {
+		const runRoot = mkdtempSync(join(tmpdir(), 'package-freeze-navlinks-'));
+		try {
+			const ctx = makeRunRoot(runRoot);
+			linkOrSandboxClaude(ctx, REPO, null);
+			seedChain(ctx);
+			copyTree(join(SITE_PACKAGES, 'site-1'), join(chainRoot(ctx), 'site-1', SITE_PACKAGE_DIR));
+			rmSync(join(chainRoot(ctx), 'site-1', '03-ia', 'chrome-plan.json'), { force: true });
+			activateRunRoot(ctx);
+			const siteRoot = join(chainRoot(ctx), 'site-1');
+			const chromePath = join(siteRoot, SITE_PACKAGE_DIR, 'chrome.html');
+			writeFileSync(
+				chromePath,
+				readFileSync(chromePath, 'utf8').replace('{{{nav}}}', '{{{nav}}}{{{nav_links}}}'),
+			);
+			frozenRender(RENDERER_VERSION, siteRoot, SITE1_URL, 'site-1');
+			const index = readFileSync(join(siteRoot, '07-build', 'dist', 'index.html'), 'utf8');
+			const root = parseHtml(index);
+			const navLis = root.querySelector('nav.site-nav')?.querySelectorAll('ul > li').map((li) => li.toString()) ?? [];
+			const menuLis = root.querySelector('details.site-menu')?.querySelectorAll('ul > li').map((li) => li.toString()) ?? [];
+			expect(navLis.length).toBeGreaterThan(0);
+			expect(navLis).toEqual(menuLis);
+			expect(root.querySelector('nav.site-nav')?.querySelector('script')).toBeNull();
+		} finally {
+			rmSync(runRoot, { recursive: true, force: true });
+		}
+	});
+
+	// package-desktop-nav criterion 4: a package that never uses {{{nav_links}}}
+	// renders byte-identical dist under the new bundle and 1.13.2.
+	test('frozen RENDERER_VERSION renders a no-nav_links package byte-identical to 1.13.2', async () => {
+		const dists: Array<Record<string, string>> = [];
+		for (const version of ['1.13.2', RENDERER_VERSION]) {
+			const runRoot = mkdtempSync(join(tmpdir(), 'package-freeze-diff-'));
+			try {
+				const ctx = makeRunRoot(runRoot);
+				linkOrSandboxClaude(ctx, REPO, null);
+				seedChain(ctx);
+				copyTree(join(SITE_PACKAGES, 'site-1'), join(chainRoot(ctx), 'site-1', SITE_PACKAGE_DIR));
+				rmSync(join(chainRoot(ctx), 'site-1', '03-ia', 'chrome-plan.json'), { force: true });
+				activateRunRoot(ctx);
+				const siteRoot = join(chainRoot(ctx), 'site-1');
+				frozenRender(version, siteRoot, SITE1_URL, 'site-1');
+				const distDir = join(siteRoot, '07-build', 'dist');
+				dists.push(
+					Object.fromEntries(
+						walk(distDir).map((rel) => [rel, readFileSync(join(distDir, rel), 'utf8')]),
+					),
+				);
+			} finally {
+				rmSync(runRoot, { recursive: true, force: true });
+			}
+		}
+		expect(dists[1]).toEqual(dists[0]);
 	});
 
 	test('a build-record pin keeps its renderer unless the site is named in an upgrade', async () => {

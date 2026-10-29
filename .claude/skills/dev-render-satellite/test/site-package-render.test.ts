@@ -171,6 +171,41 @@ describe('site-package render', () => {
 		}
 	});
 
+	// package-desktop-nav criterion 1: chrome may carry one {{{nav_links}}}
+	// beside {{{nav}}}; it expands to nav.site-nav whose <li> entries are the
+	// same markup the menu's list emits, with no added script.
+	test('chrome {{{nav_links}}} emits nav.site-nav with the menu list\'s entries (site-1)', async () => {
+		const ctx = seedPackageRun('s1-navlinks');
+		try {
+			const chromePath = join(
+				chainRoot(ctx),
+				'site-1',
+				SITE_PACKAGE_DIR,
+				'chrome.html',
+			);
+			writeFileSync(
+				chromePath,
+				readFileSync(chromePath, 'utf8').replace('{{{nav}}}', '{{{nav}}}{{{nav_links}}}'),
+			);
+			await renderNetwork(ctx);
+			const root = parseHtml(readDist(ctx, 'site-1', 'index.html'));
+			const siteNav = root.querySelector('nav.site-nav');
+			expect(siteNav, 'nav.site-nav present').not.toBeNull();
+			const navLis = siteNav?.querySelectorAll('ul > li').map((li) => li.toString()) ?? [];
+			const menuLis =
+				root.querySelector('details.site-menu')?.querySelectorAll('ul > li').map((li) => li.toString()) ?? [];
+			expect(navLis.length).toBeGreaterThan(0);
+			expect(navLis).toEqual(menuLis);
+			for (const li of navLis) expect(li).toContain('class="text-role-link"');
+			// The list carries no script: the only script remains the menu's
+			// self-locating toggle handler and the JSON-LD block(s).
+			expect(siteNav?.querySelector('script')).toBeNull();
+			expect(readDist(ctx, 'site-1', 'index.html')).not.toContain('{{{nav');
+		} finally {
+			cleanup();
+		}
+	});
+
 	test('items binding lists sitemap children on list kinds (site-2)', async () => {
 		const ctx = seedPackageRun('items');
 		try {

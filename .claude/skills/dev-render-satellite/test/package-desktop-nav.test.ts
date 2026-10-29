@@ -1,0 +1,233 @@
+/**
+ * package-desktop-nav criteria 1, 5, 6: the rendered-boundary proof of the
+ * desktop nav contract. A committed package chrome gains {{{nav_links}}},
+ * renders through the frozen RENDERER_VERSION bundle, and the measure judges
+ * each restyled desktop nav form; the 1.13.2 bundle renders the unmodified
+ * package and its closed menu measures collapsed.
+ */
+
+import { describe, expect, test } from 'bun:test';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parse as parseHtml } from 'node-html-parser';
+import {
+	activateRunRoot,
+	copyTree,
+	linkOrSandboxClaude,
+	makeRunRoot,
+} from './fixture-ctx';
+import {
+	CHAIN_NETWORK_ID,
+	chainRoot,
+	seedChain,
+} from '../../../workspaces/seo/satellite-network/test/run-fixture-network';
+import { SITE_PACKAGE_DIR } from '../../_shared/libraries/site-design';
+import { RENDERER_VERSION } from '../scripts/render-sites';
+import { serveStatic } from '../../_shared/libraries/static-http.mjs';
+import * as pageMeasure from '../../_shared/libraries/page-measure.mjs';
+
+const HERE = fileURLToPath(new URL('.', import.meta.url));
+const SKILL_DIR = resolve(HERE, '..');
+const REPO = resolve(SKILL_DIR, '..', '..', '..');
+const SITE_PACKAGES = join(
+	REPO,
+	'.claude',
+	'workspaces',
+	'seo',
+	'satellite-network',
+	'test',
+	'fixture-network',
+	'homepage-chain',
+	'site-packages',
+);
+const SITE1_URL = 'https://valleyrouteplumbing.example';
+
+const roots: string[] = [];
+
+/** Stage site-1's committed package and render it through a frozen bundle. */
+const renderSite1 = (tag: string, version: string, navLinks: boolean): string => {
+	const runRoot = mkdtempSync(join(tmpdir(), 'desktop-nav-' + tag + '-'));
+	roots.push(runRoot);
+	const ctx = makeRunRoot(runRoot);
+	linkOrSandboxClaude(ctx, REPO, null);
+	seedChain(ctx);
+	copyTree(join(SITE_PACKAGES, 'site-1'), join(chainRoot(ctx), 'site-1', SITE_PACKAGE_DIR));
+	rmSync(join(chainRoot(ctx), 'site-1', '03-ia', 'chrome-plan.json'), { force: true });
+	activateRunRoot(ctx);
+	const siteRoot = join(chainRoot(ctx), 'site-1');
+	if (navLinks) {
+		const chromePath = join(siteRoot, SITE_PACKAGE_DIR, 'chrome.html');
+		writeFileSync(
+			chromePath,
+			readFileSync(chromePath, 'utf8').replace('{{{nav}}}', '{{{nav}}}{{{nav_links}}}'),
+		);
+	}
+	mkdirSync(join(siteRoot, '07-build'), { recursive: true });
+	const requestPath = join(siteRoot, '07-build', '.render-request.json');
+	writeFileSync(
+		requestPath,
+		JSON.stringify({ site_root: siteRoot, site_id: 'site-1', site_url: SITE1_URL, seed: 'site-1' }),
+	);
+	const proc = Bun.spawnSync({
+		cmd: ['bun', join(SKILL_DIR, 'renderers', version, 'render.js'), requestPath],
+		stdout: 'pipe',
+		stderr: 'pipe',
+		cwd: SKILL_DIR,
+	});
+	if (proc.exitCode !== 0) {
+		throw new Error(`render.js ${version} failed: ${new TextDecoder().decode(proc.stderr).slice(-800)}`);
+	}
+	return join(siteRoot, '07-build', 'dist');
+};
+
+const cleanup = (): void => {
+	for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
+};
+
+// One <style> block per case appended before </head> by the transform.
+const variantServer = async (dist: string, css: string) =>
+	serveStatic(dist, (html) =>
+		html.includes('</head>')
+			? html.replace('</head>', `<style>${css}</style></head>`)
+			: html,
+	);
+
+describe('desktop nav measure on the frozen package render', () => {
+	test('{{{nav_links}}} beside the closed menu measures both, and its list matches the menu items', async () => {
+		const dist = renderSite1('both', RENDERER_VERSION, true);
+		const browser = await pageMeasure.launchIsolatedBrowser();
+		const server = await variantServer(dist, '');
+		try {
+			// Criterion 1 at the rendered boundary: the emitted nav.site-nav
+			// list carries the same <li> markup the menu list emits.
+			const root = parseHtml(readFileSync(join(dist, 'index.html'), 'utf8'));
+			const navLis = root.querySelector('nav.site-nav')?.querySelectorAll('ul > li').map((li) => li.toString()) ?? [];
+			const menuLis = root.querySelector('details.site-menu')?.querySelectorAll('ul > li').map((li) => li.toString()) ?? [];
+			expect(navLis.length).toBeGreaterThan(0);
+			expect(navLis).toEqual(menuLis);
+
+			const fit = await pageMeasure.measureHeaderFit(browser, server.origin + '/', 1440, 800, null);
+			expect(fit.form).toBe('both');
+			expect(fit.links).toBe(navLis.length);
+		} finally {
+			await server.close();
+			await pageMeasure.closeBrowser(browser);
+			cleanup();
+		}
+	}, 240000);
+
+	test('a one-row nav_links bar measures inline clean', async () => {
+		const dist = renderSite1('bar', RENDERER_VERSION, true);
+		const browser = await pageMeasure.launchIsolatedBrowser();
+		const server = await variantServer(
+			dist,
+			'.site-menu{display:none} .site-nav>ul{display:flex;gap:1rem;list-style:none;margin:0;padding:0}',
+		);
+		try {
+			const fit = await pageMeasure.measureHeaderFit(browser, server.origin + '/', 1440, 800, null);
+			expect(fit).toEqual({ form: 'inline', wrapped: false, broken_labels: 0, overflow_px: 0, links: 3, rows: 1 });
+		} finally {
+			await server.close();
+			await pageMeasure.closeBrowser(browser);
+			cleanup();
+		}
+	}, 240000);
+
+	test('a single-column rail measures inline, never wrapped', async () => {
+		const dist = renderSite1('rail', RENDERER_VERSION, true);
+		const browser = await pageMeasure.launchIsolatedBrowser();
+		const server = await variantServer(
+			dist,
+			'.site-menu{display:none} .site-nav>ul{display:block;list-style:none;margin:0;padding:0} .site-nav>ul>li{display:block}',
+		);
+		try {
+			const fit = await pageMeasure.measureHeaderFit(browser, server.origin + '/', 1440, 800, null);
+			expect(fit.form).toBe('inline');
+			expect(fit.wrapped).toBe(false);
+			expect(fit.rows).toBeGreaterThan(1);
+		} finally {
+			await server.close();
+			await pageMeasure.closeBrowser(browser);
+			cleanup();
+		}
+	}, 240000);
+
+	test('a wrapped bar, a broken label and an overflowing bar each report their defect', async () => {
+		const dist = renderSite1('defects', RENDERER_VERSION, true);
+		const browser = await pageMeasure.launchIsolatedBrowser();
+		const server = await variantServer(
+			dist,
+			'.site-menu{display:none} .site-nav{max-width:6rem} .site-nav>ul{display:flex;gap:1rem;list-style:none;margin:0;padding:0;flex-wrap:wrap}',
+		);
+		try {
+			const wrapped = await pageMeasure.measureHeaderFit(browser, server.origin + '/', 1440, 800, null);
+			expect(wrapped.form).toBe('inline');
+			expect(wrapped.wrapped).toBe(true);
+		} finally {
+			await server.close();
+		}
+		const brokenServer = await variantServer(
+			dist,
+			'.site-menu{display:none} .site-nav>ul{list-style:none;margin:0;padding:0} .site-nav a{display:inline-block;max-width:3.5ch;overflow-wrap:anywhere}',
+		);
+		try {
+			const broken = await pageMeasure.measureHeaderFit(browser, brokenServer.origin + '/', 1440, 800, null);
+			expect(broken.form).toBe('inline');
+			expect(broken.broken_labels).toBeGreaterThan(0);
+		} finally {
+			await brokenServer.close();
+		}
+		const overflowServer = await variantServer(
+			dist,
+			'.site-menu{display:none} .site-nav>ul{display:flex;gap:1rem;list-style:none;margin:0;padding:0;flex-wrap:nowrap;white-space:nowrap} .site-nav li{padding-right:12rem}',
+		);
+		try {
+			const over = await pageMeasure.measureHeaderFit(browser, overflowServer.origin + '/', 1440, 800, null);
+			expect(over.form).toBe('inline');
+			expect(over.overflow_px).toBeGreaterThan(0);
+		} finally {
+			await overflowServer.close();
+			await pageMeasure.closeBrowser(browser);
+			cleanup();
+		}
+	}, 240000);
+
+	test('nav_links hidden with the toggle visible measures collapsed; both hidden measures none', async () => {
+		const dist = renderSite1('forms', RENDERER_VERSION, true);
+		const browser = await pageMeasure.launchIsolatedBrowser();
+		const collapsedServer = await variantServer(dist, '.site-nav{display:none}');
+		try {
+			const collapsed = await pageMeasure.measureHeaderFit(browser, collapsedServer.origin + '/', 1440, 800, null);
+			expect(collapsed).toEqual({ form: 'collapsed', wrapped: false, broken_labels: 0, overflow_px: 0, links: 0, rows: 0 });
+		} finally {
+			await collapsedServer.close();
+		}
+		const noneServer = await variantServer(dist, '.site-nav{display:none} .site-menu{display:none}');
+		try {
+			const none = await pageMeasure.measureHeaderFit(browser, noneServer.origin + '/', 1440, 800, null);
+			expect(none).toEqual({ form: 'none', wrapped: false, broken_labels: 0, overflow_px: 0, links: 0, rows: 0 });
+		} finally {
+			await noneServer.close();
+			await pageMeasure.closeBrowser(browser);
+			cleanup();
+		}
+	}, 240000);
+
+	test('a 1.13.2 package whose desktop nav is only the closed menu measures collapsed', async () => {
+		// Criterion 6: the pre-binding renderer's own chrome — the fixture
+		// package keeps {{{nav}}} alone, the menu toggle is the desktop nav.
+		const dist = renderSite1('frozen-1132', '1.13.2', false);
+		const browser = await pageMeasure.launchIsolatedBrowser();
+		const server = await variantServer(dist, '');
+		try {
+			const fit = await pageMeasure.measureHeaderFit(browser, server.origin + '/', 1440, 800, null);
+			expect(fit).toEqual({ form: 'collapsed', wrapped: false, broken_labels: 0, overflow_px: 0, links: 0, rows: 0 });
+		} finally {
+			await server.close();
+			await pageMeasure.closeBrowser(browser);
+			cleanup();
+		}
+	}, 240000);
+});

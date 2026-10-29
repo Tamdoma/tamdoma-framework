@@ -188,37 +188,54 @@ const PASSING_PHONE_HEADER = {
   overflow_x_px: 0,
   toggle_visible: true,
 };
-const PASSING_DESKTOP_HEADER = { rows: 1, overflow_px: 0 };
+// package-desktop-nav: the desktop shape is the emitted nav form plus the
+// inline-only judged fields; rows and links ride along as diagnostics.
+const PASSING_DESKTOP_HEADER = {
+  form: "inline",
+  wrapped: false,
+  broken_labels: 0,
+  overflow_px: 0,
+  links: 3,
+  rows: 1,
+};
 
 const MEASURED_CASES: Array<{
   name: string;
   state: "menu-open" | "header";
+  width: number;
   measured: Record<string, unknown>;
   failures: string[];
 }> = [
-  { name: "menu-open passes", state: "menu-open", measured: PASSING_MENU_OPEN, failures: [] },
-  { name: "menu-open still open", state: "menu-open", measured: { ...PASSING_MENU_OPEN, open: false }, failures: ["open"] },
-  { name: "menu-open no controls", state: "menu-open", measured: { ...PASSING_MENU_OPEN, controls: 0 }, failures: ["controls"] },
-  { name: "menu-open last link hidden", state: "menu-open", measured: { ...PASSING_MENU_OPEN, last_link_visible: false }, failures: ["last_link_visible"] },
-  { name: "menu-open tap did not close", state: "menu-open", measured: { ...PASSING_MENU_OPEN, closes: { tap: { closed: false, focus_on_toggle: true } } }, failures: ["closes.tap.closed"] },
-  { name: "menu-open close dropped focus", state: "menu-open", measured: { ...PASSING_MENU_OPEN, closes: { tap: { closed: true, focus_on_toggle: false } } }, failures: ["closes.tap.focus_on_toggle"] },
-  { name: "menu-open JS-off open failed", state: "menu-open", measured: { ...PASSING_MENU_OPEN, js_off: { opens: false, closes: true } }, failures: ["js_off.opens"] },
-  { name: "menu-open JS-off close failed", state: "menu-open", measured: { ...PASSING_MENU_OPEN, js_off: { opens: true, closes: false } }, failures: ["js_off.closes"] },
-  { name: "phone header passes", state: "header", measured: PASSING_PHONE_HEADER, failures: [] },
-  { name: "phone header clips the brand", state: "header", measured: { ...PASSING_PHONE_HEADER, brand_clipped: true }, failures: ["brand_clipped"] },
-  { name: "phone header overflows the page", state: "header", measured: { ...PASSING_PHONE_HEADER, overflow_x_px: 4 }, failures: ["overflow_x_px"] },
-  { name: "phone header hides the toggle", state: "header", measured: { ...PASSING_PHONE_HEADER, toggle_visible: false }, failures: ["toggle_visible"] },
-  { name: "desktop header passes", state: "header", measured: PASSING_DESKTOP_HEADER, failures: [] },
-  { name: "desktop header two rows", state: "header", measured: { rows: 2, overflow_px: 0 }, failures: ["rows"] },
-  { name: "desktop header overflow", state: "header", measured: { rows: 1, overflow_px: 9 }, failures: ["overflow_px"] },
-  { name: "menu-open missing closes field", state: "menu-open", measured: { open: true, controls: 1, last_link_visible: true }, failures: ["closes"] },
-  { name: "menu-open missing js_off field", state: "menu-open", measured: { ...PASSING_MENU_OPEN, js_off: undefined }, failures: ["js_off"] },
-  { name: "phone header missing brand fields", state: "header", measured: { overflow_x_px: 0 }, failures: ["brand_clipped"] },
+  { name: "menu-open passes", state: "menu-open", width: 390, measured: PASSING_MENU_OPEN, failures: [] },
+  { name: "menu-open still open", state: "menu-open", width: 390, measured: { ...PASSING_MENU_OPEN, open: false }, failures: ["open"] },
+  { name: "menu-open no controls", state: "menu-open", width: 390, measured: { ...PASSING_MENU_OPEN, controls: 0 }, failures: ["controls"] },
+  { name: "menu-open last link hidden", state: "menu-open", width: 390, measured: { ...PASSING_MENU_OPEN, last_link_visible: false }, failures: ["last_link_visible"] },
+  { name: "menu-open tap did not close", state: "menu-open", width: 390, measured: { ...PASSING_MENU_OPEN, closes: { tap: { closed: false, focus_on_toggle: true } } }, failures: ["closes.tap.closed"] },
+  { name: "menu-open close dropped focus", state: "menu-open", width: 390, measured: { ...PASSING_MENU_OPEN, closes: { tap: { closed: true, focus_on_toggle: false } } }, failures: ["closes.tap.focus_on_toggle"] },
+  { name: "menu-open JS-off open failed", state: "menu-open", width: 390, measured: { ...PASSING_MENU_OPEN, js_off: { opens: false, closes: true } }, failures: ["js_off.opens"] },
+  { name: "menu-open JS-off close failed", state: "menu-open", width: 390, measured: { ...PASSING_MENU_OPEN, js_off: { opens: true, closes: false } }, failures: ["js_off.closes"] },
+  { name: "phone header passes", state: "header", width: 360, measured: PASSING_PHONE_HEADER, failures: [] },
+  { name: "phone header clips the brand", state: "header", width: 360, measured: { ...PASSING_PHONE_HEADER, brand_clipped: true }, failures: ["brand_clipped"] },
+  { name: "phone header overflows the page", state: "header", width: 360, measured: { ...PASSING_PHONE_HEADER, overflow_x_px: 4 }, failures: ["overflow_x_px"] },
+  { name: "phone header hides the toggle", state: "header", width: 360, measured: { ...PASSING_PHONE_HEADER, toggle_visible: false }, failures: ["toggle_visible"] },
+  { name: "desktop header passes a one-row bar", state: "header", width: 1440, measured: PASSING_DESKTOP_HEADER, failures: [] },
+  { name: "desktop header passes a rail", state: "header", width: 1440, measured: { ...PASSING_DESKTOP_HEADER, rows: 4 }, failures: [] },
+  { name: "desktop header passes a collapsed toggle", state: "header", width: 1024, measured: { form: "collapsed", wrapped: false, broken_labels: 0, overflow_px: 0, links: 0, rows: 0 }, failures: [] },
+  { name: "desktop header wrapped", state: "header", width: 1440, measured: { ...PASSING_DESKTOP_HEADER, wrapped: true, rows: 2 }, failures: ["wrapped"] },
+  { name: "desktop header broken label", state: "header", width: 1440, measured: { ...PASSING_DESKTOP_HEADER, broken_labels: 1 }, failures: ["broken_labels"] },
+  { name: "desktop header overflow", state: "header", width: 1440, measured: { ...PASSING_DESKTOP_HEADER, overflow_px: 9 }, failures: ["overflow_px"] },
+  { name: "desktop header no nav", state: "header", width: 1440, measured: { form: "none", wrapped: false, broken_labels: 0, overflow_px: 0, links: 0, rows: 0 }, failures: ["form"] },
+  { name: "desktop header bar plus toggle", state: "header", width: 1440, measured: { ...PASSING_DESKTOP_HEADER, form: "both" }, failures: ["form"] },
+  { name: "desktop header old shape needs recapture", state: "header", width: 1440, measured: { rows: 1, overflow_px: 0 }, failures: ["missing field: form"] },
+  { name: "desktop header missing links needs recapture", state: "header", width: 1440, measured: { form: "inline", wrapped: false, broken_labels: 0, overflow_px: 0, rows: 1 }, failures: ["missing field: links"] },
+  { name: "menu-open missing closes field", state: "menu-open", width: 390, measured: { open: true, controls: 1, last_link_visible: true }, failures: ["closes"] },
+  { name: "menu-open missing js_off field", state: "menu-open", width: 390, measured: { ...PASSING_MENU_OPEN, js_off: undefined }, failures: ["js_off"] },
+  { name: "phone header missing brand fields", state: "header", width: 360, measured: { overflow_x_px: 0 }, failures: ["brand_clipped"] },
 ];
 
 test("measuredStateFailures returns the rubric's failure per shared case", () => {
   for (const c of MEASURED_CASES) {
-    const failures = measuredStateFailures(c.state, c.measured);
+    const failures = measuredStateFailures(c.state, c.measured, c.width);
     for (const expected of c.failures) {
       expect(
         failures.some((failure) => failure.includes(expected)),
@@ -281,6 +298,10 @@ test("the rubric names every field the cross-check judges", () => {
     "toggle_visible",
     "rows",
     "overflow_px",
+    "form",
+    "wrapped",
+    "broken_labels",
+    "links",
   ]) {
     expect(rubric, "rubric must name " + token).toContain(token);
   }
