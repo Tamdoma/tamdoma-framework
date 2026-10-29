@@ -16,7 +16,7 @@
       "expected_verdict": "non-blocking",
       "claude_version": "2.1.295 (Claude Code)",
       "source_revision": "95f530a84728d5df5807a20f4eff1a49c960434f",
-      "gate_text_sha256": "17694dee23cbab945f73a2177b0069a2aa1bc6f1110ddba9288fd47997ff3a1a"
+      "gate_text_sha256": "d8689c7c0f06bed405494cbd1afbbfc71100bfe8e094aa79c3c80cb0b9c1699c"
     }
   ]
 }
