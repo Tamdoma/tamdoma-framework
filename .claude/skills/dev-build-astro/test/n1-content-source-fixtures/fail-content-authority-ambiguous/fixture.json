@@ -1,13 +1,25 @@
 {
   "slug": "landing",
   "expectStatus": "fail",
-  "expectIncludes": ["CONTENT_AUTHORITY_AMBIGUOUS"],
+  "expectIncludes": [
+    "CONTENT_AUTHORITY_AMBIGUOUS"
+  ],
   "composition": {
     "$schema": "composition-v1",
     "pageType": "CUSTOM",
     "sections": [
-      { "order": 1, "component": "comp-section-content", "content_source": "intro", "dataSource": { "kind": "canonical", "source": "navigation-spec-v1", "projection": "county-grouped-cities" } }
-    ]
+      {
+        "order": 1,
+        "component": "comp-section-content",
+        "content_source": "intro",
+        "dataSource": {
+          "kind": "canonical",
+          "source": "navigation-spec-v1",
+          "projection": "county-grouped-cities"
+        }
+      }
+    ],
+    "page": "/landing/"
   },
   "data": {
     "sections": {}

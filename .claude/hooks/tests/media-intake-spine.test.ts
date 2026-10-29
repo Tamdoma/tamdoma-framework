@@ -658,6 +658,11 @@ test('recorded template repair passes pre-assembly only with its assigned slot a
     fs.writeFileSync(source, bytes);
     const { asset } = wireExtractedImages(project, 'services', page, section.consumer, source);
     fs.mkdirSync(project, { recursive: true });
+    // Coverage resolves declared members through .page-map.json by unit_id.
+    fs.writeFileSync(path.join(project, '.page-map.json'), JSON.stringify(repaired.pages.map((slug) => ({
+      route: `/services/${slug}/`, unit_id: slug,
+      data_file: `src/data/services/${slug}.json`, template: 'service', sources: [],
+    }))));
     fs.copyFileSync(path.join(rec, 'inputs', 'component-map.json'), path.join(project, '_component-map.json'));
     const verify = (): { exitCode: number; output: string } => {
       const proc = Bun.spawnSync(['node', path.join(REPO_ROOT, '.claude/skills/dev-build-astro/scripts/verify-composition-coverage.js'),

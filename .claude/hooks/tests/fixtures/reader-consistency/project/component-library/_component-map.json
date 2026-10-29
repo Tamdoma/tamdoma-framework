@@ -1,0 +1,9 @@
+{
+  "$schema": "component-map-v1",
+  "components": {
+    "comp-hero": { "status": "matched", "astroComponent": "hero.astro", "source": "variant", "category": "content" },
+    "comp-section-cta": { "status": "matched", "astroComponent": "section-cta.astro", "source": "variant", "category": "content" },
+    "comp-hero-main": { "status": "matched", "astroComponent": "hero-main.astro", "source": "variant", "category": "content" },
+    "comp-body-prose": { "status": "matched", "astroComponent": "body-prose.astro", "source": "variant", "category": "content" }
+  }
+}

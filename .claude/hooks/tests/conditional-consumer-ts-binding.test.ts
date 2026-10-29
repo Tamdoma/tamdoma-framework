@@ -31,6 +31,12 @@ for (const scenario of cases) {
       writeFileSync(join(family, '_compositions.ts'), 'export default {};\n');
       const entries: string[] = Object.entries(scenario.data).map(([key, entry]) => `${JSON.stringify(key)}: ${JSON.stringify(entry)},`);
       writeFileSync(join(family, 'drain-cleaning.ts'), ['export default {', ...entries, '};'].join('\n'));
+      // Membership is declared through .page-map.json (composition-page-map):
+      // drain-cleaning binds its TS module; plumbing is declared but unbound.
+      writeFileSync(join(project, '.page-map.json'), JSON.stringify([
+        { route: '/services/drain-cleaning/', unit_id: 'drain-cleaning', data_file: 'src/data/services/drain-cleaning.ts', template: 'service', sources: [] },
+        { route: '/services/plumbing/', unit_id: 'plumbing', data_file: null, template: 'service', sources: [] },
+      ]));
       const result: SpawnSyncReturns<string> = spawnSync('node', [join(repo, '.claude/skills/dev-build-astro/scripts/verify-composition-coverage.js'), '--project-path', project, '--composition-maps-path', maps], { encoding: 'utf8' });
       const output: string = result.stdout + result.stderr;
       expect(output).toContain('UNVERIFIABLE_IMAGE_PROP_WIRING');

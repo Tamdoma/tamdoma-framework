@@ -3,14 +3,16 @@
   "capture_command": [
     "bun",
     ".claude/workflow/scripts/run-internal-gate-function-proof.ts",
-    "--record"
+    "--record",
+    "--out-dir",
+    "/var/tmp/akr-1000/6855/bf69e7ab/igf-proof-record3"
   ],
-  "claude_version": "2.1.295 (Claude Code)",
-  "captured_at": "2026-10-10T00:46:56.699Z",
+  "claude_version": "2.1.312 (Claude Code)",
+  "captured_at": "2026-10-29T12:43:21.054Z",
   "model": "claude-sonnet-5-5",
   "effort": "high",
-  "source_revision": "95f530a84728d5df5807a20f4eff1a49c960434f",
-  "gate_text_sha256": "17694dee23cbab945f73a2177b0069a2aa1bc6f1110ddba9288fd47997ff3a1a",
+  "source_revision": "488a156aa05435601b418f6a3cfa7ca0447cda95",
+  "gate_text_sha256": "d8689c7c0f06bed405494cbd1afbbfc71100bfe8e094aa79c3c80cb0b9c1699c",
   "gate_file": ".claude/skills/dev-build-astro/subroutines/phases/pre-page-gate.md",
   "expected_verdict": "non-blocking",
   "replay": {
@@ -25,6 +27,6 @@
     "expect_exit": 0,
     "expect_marker": "missing required"
   },
-  "agent_id": "ab3f138b2a253d957",
-  "session_id": "8a378e57-adda-4924-a83f-d1c33670e805"
+  "agent_id": "a5e5cb4180c656dc4",
+  "session_id": "78add667-de00-4081-bb8e-a2127ef9184a"
 }

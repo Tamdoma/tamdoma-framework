@@ -1,0 +1,521 @@
+/**
+ * composition-page-map proofs (issue #483, brief criteria 1-2)
+ *
+ * Criterion 1: a project whose IA nests custom pages under a hub, serves two
+ * template families through one [hub]/[slug].astro, renders a hero through its
+ * component-map imageVariant under a relative import alias, and splits an
+ * overflow body inside the component reports no finding from checks 16, 17,
+ * 18 and verify-composition-coverage.js — while check 16 prints a [WARN] line
+ * naming the shared route file's unchecked order.
+ *
+ * Criterion 2: each deliberate break of the same project produces its own
+ * named finding.
+ *
+ * Projects are materialized in tmp dirs and both scripts run at their CLI.
+ */
+import { expect, test } from 'bun:test';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const ROOT = join(import.meta.dir, '..', '..', '..');
+const SCRIPTS = join(import.meta.dir, '..', 'scripts');
+const ARCH = join(SCRIPTS, 'verify-astro-architecture.js');
+const COVERAGE = join(SCRIPTS, 'verify-composition-coverage.js');
+
+const roots: string[] = [];
+function tmp(): string {
+  const dir = mkdtempSync(join(tmpdir(), 'composition-page-map-'));
+  roots.push(dir);
+  return dir;
+}
+process.on('exit', () => {
+  for (const dir of roots.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
+
+function write(root: string, rel: string, content: string): string {
+  const abs = join(root, rel);
+  mkdirSync(join(abs, '..'), { recursive: true });
+  writeFileSync(abs, content);
+  return abs;
+}
+
+function writeJson(root: string, rel: string, value: unknown): string {
+  return write(root, rel, JSON.stringify(value, null, 2) + '\n');
+}
+
+/** The component map the #483-shaped project carries. */
+const COMPONENT_MAP = {
+  $schema: 'component-map-v1',
+  components: {
+    'comp-hero': {
+      status: 'matched',
+      astroComponent: 'sections/SectionHero.astro',
+      imageVariant: 'comp-hero-image',
+    },
+    'comp-hero-image': {
+      status: 'matched',
+      astroComponent: 'heroes/HeroPhoto.astro',
+    },
+    'comp-body': {
+      status: 'matched',
+      astroComponent: 'sections/SectionBody.astro',
+    },
+    'comp-prose': {
+      status: 'matched',
+      astroComponent: 'sections/SectionProse.astro',
+      contentArea: { maxParagraphs: 6 },
+    },
+    'comp-family-hero': {
+      status: 'matched',
+      astroComponent: 'sections/FamilyHero.astro',
+    },
+    'comp-family-body': {
+      status: 'matched',
+      astroComponent: 'sections/FamilyBody.astro',
+    },
+    'comp-family-faq': {
+      status: 'matched',
+      astroComponent: 'sections/FamilyFaq.astro',
+    },
+    'comp-alt-hero': {
+      status: 'matched',
+      astroComponent: 'sections/AltHero.astro',
+    },
+    'comp-alt-list': {
+      status: 'matched',
+      astroComponent: 'sections/AltList.astro',
+    },
+  },
+};
+
+/** One-page custom composition served under the gljive hub. */
+const GLJIVA_A = {
+  $schema: 'composition-v1',
+  slug: 'gljiva-a',
+  page: '/gljive/gljiva-a/',
+  pageType: 'CUSTOM',
+  sections: [
+    { order: 1, component: 'comp-hero', shape: 'hero', content_source: 'hero' },
+    { order: 2, component: 'comp-prose', shape: 'body-prose', content_source: 'prose', overflow: true },
+  ],
+};
+
+const GLJIVA_B = {
+  $schema: 'composition-v1',
+  slug: 'gljiva-b',
+  page: '/gljive/gljiva-b/',
+  pageType: 'CUSTOM',
+  sections: [
+    // variant image resolves through comp-hero's imageVariant component,
+    // imported under a local alias from a different folder depth.
+    { order: 1, component: 'comp-hero', shape: 'hero', variant: 'image', content_source: 'hero' },
+    { order: 2, component: 'comp-body', shape: 'body-prose', content_source: 'body' },
+  ],
+};
+
+/** Two template families sharing one [hub]/[slug].astro route file. */
+const GLJIVA_FAMILY = {
+  $schema: 'template-composition-v1',
+  templateType: 'gljiva',
+  pages: ['gljiva-c', 'gljiva-d'],
+  contentArea: {
+    sections: [
+      { order: 1, component: 'comp-family-hero', shape: 'hero', content_mapping: 'hero' },
+      { order: 2, component: 'comp-family-faq', shape: 'faq', content_mapping: 'faq' },
+    ],
+  },
+};
+const LOKACIJA_FAMILY = {
+  $schema: 'template-composition-v1',
+  templateType: 'lokacija',
+  pages: ['lokacija-x'],
+  contentArea: {
+    sections: [
+      { order: 1, component: 'comp-family-hero', shape: 'hero', content_mapping: 'hero' },
+      { order: 2, component: 'comp-family-body', shape: 'body-prose', content_mapping: 'body' },
+    ],
+  },
+};
+/** A second template type with its own route file, for single-family order checks. */
+const USLUGA_FAMILY = {
+  $schema: 'template-composition-v1',
+  templateType: 'usluga',
+  pages: ['usluga-m'],
+  contentArea: {
+    sections: [
+      { order: 1, component: 'comp-alt-hero', shape: 'hero', content_mapping: 'hero' },
+      { order: 2, component: 'comp-alt-list', shape: 'list-items', content_mapping: 'list' },
+    ],
+  },
+};
+
+const GLJIVA_A_DATA = {
+  meta: { title: 'Gljiva A' },
+  sections: {
+    hero: { sectionId: 'hero', parseStatus: 'structured', component: 'comp-hero', eyebrow: 'E', heading: 'H', subheadline: 'S', blocks: [] },
+    prose: { sectionId: 'prose', parseStatus: 'structured', component: 'comp-prose', blocks: [{ shape: 'body-prose', intro: 'i', items: [], heading: '', content: 'c' }] },
+  },
+};
+const GLJIVA_B_DATA = {
+  meta: { title: 'Gljiva B' },
+  sections: {
+    hero: { sectionId: 'hero', parseStatus: 'structured', component: 'comp-hero', eyebrow: 'E', heading: 'H', subheadline: 'S', blocks: [] },
+    body: { sectionId: 'body', parseStatus: 'structured', component: 'comp-body', blocks: [] },
+  },
+};
+const MEMBER_DATA = (component: string, key: string) => ({
+  meta: { title: 'member' },
+  [key]: { sectionId: key, parseStatus: 'structured', component, eyebrow: 'E', heading: 'H', subheadline: 'S', blocks: [] },
+});
+
+/** The shared [hub] route renders both families' sections; order between families is not defined. */
+const HUB_ROUTE = `---
+import FamilyHero from '../../components/sections/FamilyHero.astro';
+import FamilyFaq from '../../components/sections/FamilyFaq.astro';
+import FamilyBody from '../../components/sections/FamilyBody.astro';
+---
+<html><body><FamilyHero {...Astro.props.hero} /><FamilyFaq {...Astro.props.faq} /><FamilyBody {...Astro.props.body} /></body></html>
+`;
+
+const USLUGA_ROUTE = `---
+import AltHero from '../../components/sections/AltHero.astro';
+import AltList from '../../components/sections/AltList.astro';
+---
+<html><body><AltHero {...Astro.props.hero} /><AltList {...Astro.props.list} /></body></html>
+`;
+
+/** gljiva-a page: imports under a relative specifier; the overflow body split lives in SectionProse. */
+const GLJIVA_A_PAGE = `---
+import SectionHero from '../../components/sections/SectionHero.astro';
+import ProseBlock from '../../components/sections/SectionProse.astro';
+import data from '../../data/pages/gljiva-a.json';
+---
+<html><body><SectionHero {...data.sections.hero} /><ProseBlock {...data.sections.prose} /></body></html>
+`;
+
+const SECTION_PROSE = `---
+const paragraphs = Astro.props.body ? Astro.props.body.split(/\\n\\n/) : [];
+---
+<section>{paragraphs.map((p: string) => <p>{p}</p>)}</section>
+`;
+
+const GLJIVA_B_PAGE = `---
+import PhotoHero from '../../components/heroes/HeroPhoto.astro';
+import SectionBody from '../../components/sections/SectionBody.astro';
+import data from '../../data/pages/gljiva-b.json';
+---
+<html><body><PhotoHero {...data.sections.hero} /><SectionBody {...data.sections.body} /></body></html>
+`;
+
+const COMPONENT_FILES: Record<string, string> = {
+  'src/components/sections/SectionHero.astro': '<section />',
+  'src/components/heroes/HeroPhoto.astro': '<section />',
+  'src/components/sections/SectionBody.astro': '<section />',
+  'src/components/sections/SectionProse.astro': SECTION_PROSE,
+  'src/components/sections/FamilyHero.astro': '<section />',
+  'src/components/sections/FamilyFaq.astro': '<section />',
+  'src/components/sections/FamilyBody.astro': '<section />',
+  'src/components/sections/AltHero.astro': '<section />',
+  'src/components/sections/AltList.astro': '<section />',
+};
+
+interface ProjectOverrides {
+  pageMap?: unknown[];
+  skipPageMap?: boolean;
+  pages?: Record<string, string>;
+  compositionsCustom?: Record<string, unknown>;
+  compositionsTemplates?: Record<string, unknown>;
+  componentMap?: unknown;
+}
+
+function materialize(overrides: ProjectOverrides = {}): { project: string; maps: string; library: string } {
+  const root = tmp();
+  const project = join(root, 'project');
+  const maps = join(root, 'composition-maps');
+  const library = join(root, 'component-library');
+
+  const customs = overrides.compositionsCustom ?? { 'gljiva-a': GLJIVA_A, 'gljiva-b': GLJIVA_B };
+  for (const [name, comp] of Object.entries(customs)) writeJson(maps, `custom/${name}.json`, comp);
+  const templates = overrides.compositionsTemplates ?? {
+    gljiva: GLJIVA_FAMILY,
+    lokacija: LOKACIJA_FAMILY,
+    usluga: USLUGA_FAMILY,
+  };
+  for (const [name, comp] of Object.entries(templates)) writeJson(maps, `templates/${name}.json`, comp);
+
+  writeJson(library, '_component-map.json', overrides.componentMap ?? COMPONENT_MAP);
+
+  const pages = overrides.pages ?? {
+    'src/pages/gljive/gljiva-a.astro': GLJIVA_A_PAGE,
+    'src/pages/gljive/gljiva-b.astro': GLJIVA_B_PAGE,
+    'src/pages/[hub]/[slug].astro': HUB_ROUTE,
+    'src/pages/usluge/[slug].astro': USLUGA_ROUTE,
+  };
+  for (const [rel, content] of Object.entries(pages)) write(project, rel, content);
+  for (const [rel, content] of Object.entries(COMPONENT_FILES)) write(project, rel, content);
+
+  writeJson(project, 'src/data/pages/gljiva-a.json', GLJIVA_A_DATA);
+  writeJson(project, 'src/data/pages/gljiva-b.json', GLJIVA_B_DATA);
+  writeJson(project, 'src/data/members/gljiva-c.json', {
+    meta: { title: 'C' },
+    hero: { sectionId: 'hero', parseStatus: 'structured', component: 'comp-family-hero', eyebrow: 'E', heading: 'H', subheadline: 'S', blocks: [] },
+    faq: { sectionId: 'faq', parseStatus: 'structured', component: 'comp-family-faq', eyebrow: 'E', heading: 'H', subheadline: 'S', blocks: [] },
+  });
+  writeJson(project, 'src/data/members/gljiva-d.json', {
+    meta: { title: 'D' },
+    hero: { sectionId: 'hero', parseStatus: 'structured', component: 'comp-family-hero', eyebrow: 'E', heading: 'H', subheadline: 'S', blocks: [] },
+    faq: { sectionId: 'faq', parseStatus: 'structured', component: 'comp-family-faq', eyebrow: 'E', heading: 'H', subheadline: 'S', blocks: [] },
+  });
+  writeJson(project, 'src/data/members/lokacija-x.json', {
+    meta: { title: 'X' },
+    hero: { sectionId: 'hero', parseStatus: 'structured', component: 'comp-family-hero', eyebrow: 'E', heading: 'H', subheadline: 'S', blocks: [] },
+    body: { sectionId: 'body', parseStatus: 'structured', component: 'comp-family-body', eyebrow: 'E', heading: 'H', subheadline: 'S', blocks: [] },
+  });
+  writeJson(project, 'src/data/members/usluga-m.json', {
+    meta: { title: 'M' },
+    hero: { sectionId: 'hero', parseStatus: 'structured', component: 'comp-alt-hero', eyebrow: 'E', heading: 'H', subheadline: 'S', blocks: [] },
+    list: { sectionId: 'list', parseStatus: 'structured', component: 'comp-alt-list', eyebrow: 'E', heading: 'H', subheadline: 'S', blocks: [] },
+  });
+
+  // checks 16-18 run inside the architecture CLI, whose --dist-root needs a
+  // dist carrying a .build-origin.json matching the published build record.
+  writeJson(project, '.build-published.json', { build_id: 'composition-page-map-test', built_root: 'dist' });
+  writeJson(project, 'dist/.build-origin.json', { build_id: 'composition-page-map-test', built_root: 'dist' });
+  write(project, 'dist/index.html', '<!doctype html><html></html>\n');
+
+  if (!overrides.skipPageMap) {
+    writeJson(project, '.page-map.json', overrides.pageMap ?? [
+      { route: '/gljive/gljiva-a/', unit_id: 'gljiva-a', data_file: 'src/data/pages/gljiva-a.json', template: null, sources: ['src/pages/gljive/gljiva-a.astro'] },
+      { route: '/gljive/gljiva-b/', unit_id: 'gljiva-b', data_file: 'src/data/pages/gljiva-b.json', template: null, sources: ['src/pages/gljive/gljiva-b.astro'] },
+      { route: '/gljive/gljiva-c/', unit_id: 'gljiva-c', data_file: 'src/data/members/gljiva-c.json', template: null, sources: ['src/pages/[hub]/[slug].astro'] },
+      { route: '/gljive/gljiva-d/', unit_id: 'gljiva-d', data_file: 'src/data/members/gljiva-d.json', template: null, sources: ['src/pages/[hub]/[slug].astro'] },
+      { route: '/lokacije/lokacija-x/', unit_id: 'lokacija-x', data_file: 'src/data/members/lokacija-x.json', template: null, sources: ['src/pages/[hub]/[slug].astro'] },
+      { route: '/usluge/usluga-m/', unit_id: 'usluga-m', data_file: 'src/data/members/usluga-m.json', template: null, sources: ['src/pages/usluge/[slug].astro'] },
+    ]);
+  }
+
+  return { project, maps, library };
+}
+
+interface RunResult { status: number; output: string }
+
+function runArchitecture(project: string, maps: string, library: string): RunResult {
+  const result = spawnSync('node', [
+    ARCH, project,
+    '--composition-maps-path', maps,
+    '--component-library-path', library,
+    '--strict',
+    '--dist-root', join(project, 'dist'),
+  ], { encoding: 'utf8' });
+  return { status: result.status ?? -1, output: `${result.stdout ?? ''}${result.stderr ?? ''}` };
+}
+
+function runCoverage(project: string, maps: string, library: string): RunResult {
+  const result = spawnSync('node', [
+    COVERAGE,
+    '--project-path', project,
+    '--composition-maps-path', maps,
+    '--component-library-path', library,
+  ], { encoding: 'utf8' });
+  return { status: result.status ?? -1, output: `${result.stdout ?? ''}${result.stderr ?? ''}` };
+}
+
+// ---------------------------------------------------------------------------
+// Criterion 1: the #483-shaped project reports no finding and check 16 warns
+// on the shared route file's unchecked order.
+// ---------------------------------------------------------------------------
+
+test('criterion 1: #483-shaped project passes checks 16-18 and coverage; shared route order warned unchecked', () => {
+  const { project, maps, library } = materialize();
+  const arch = runArchitecture(project, maps, library);
+  const checks = ['Check 16', 'Check 17', 'Check 18'];
+  for (const name of checks) {
+    const idx = arch.output.indexOf(`--- ${name}`);
+    expect(idx, `${name} header missing:\n${arch.output}`).toBeGreaterThan(-1);
+    const tail = arch.output.slice(idx);
+    const blockEnd = tail.indexOf('\n--- Check');
+    const block = blockEnd > 0 ? tail.slice(0, blockEnd) : tail;
+    expect(block, `${name} reported a finding:\n${block}`).not.toContain('[FAIL]');
+  }
+  expect(arch.output).toContain('[WARN]');
+  // The shared [hub]/[slug].astro file serves two families; its order is
+  // reported unchecked, naming the route file and the families.
+  expect(arch.output).toMatch(/\[hub\]\/\[slug\]\.astro/);
+
+  const cov = runCoverage(project, maps, library);
+  expect(cov.status, `coverage findings:\n${cov.output}`).toBe(0);
+});
+
+// ---------------------------------------------------------------------------
+// Criterion 2: deliberate breaks each produce their own named finding.
+// ---------------------------------------------------------------------------
+
+test('break: custom composition page with no page-map entry is a named finding', () => {
+  const { project, maps, library } = materialize();
+  const map = JSON.parse(readFileSync(join(project, '.page-map.json'), 'utf8')) as unknown[];
+  writeJson(project, '.page-map.json', (map as Array<{ route: string }>).filter((e) => e.route !== '/gljive/gljiva-a/'));
+  const arch = runArchitecture(project, maps, library);
+  expect(arch.status).toBe(1);
+  expect(arch.output).toMatch(/gljiva-a.*page.?map|page.?map.*gljiva-a/i);
+
+  const cov = runCoverage(project, maps, library);
+  expect(cov.status).toBe(1);
+  expect(cov.output).toMatch(/gljiva-a.*page.?map|page.?map.*gljiva-a/i);
+});
+
+test('break: page-map entry with zero or two src/pages sources is a named finding', () => {
+  const { project, maps, library } = materialize();
+
+  const zero = JSON.parse(readFileSync(join(project, '.page-map.json'), 'utf8')) as Array<Record<string, unknown>>;
+  zero[0] = { ...zero[0], sources: ['src/data/pages/gljiva-a.json'] };
+  writeJson(project, '.page-map.json', zero);
+  let arch = runArchitecture(project, maps, library);
+  expect(arch.status).toBe(1);
+  expect(arch.output).toMatch(/gljiva-a/);
+
+  const two = JSON.parse(readFileSync(join(project, '.page-map.json'), 'utf8')) as Array<Record<string, unknown>>;
+  two[0] = { ...two[0], sources: ['src/pages/gljive/gljiva-a.astro', 'src/pages/gljive/gljiva-b.astro'] };
+  writeJson(project, '.page-map.json', two);
+  arch = runArchitecture(project, maps, library);
+  expect(arch.status).toBe(1);
+  expect(arch.output).toMatch(/gljiva-a/);
+});
+
+test('break: swapped section order on a custom page and a single-family route file is a named finding', () => {
+  const { project, maps, library } = materialize();
+
+  write(project, 'src/pages/gljive/gljiva-b.astro', `---
+import PhotoHero from '../../components/heroes/HeroPhoto.astro';
+import SectionBody from '../../components/sections/SectionBody.astro';
+import data from '../../data/pages/gljiva-b.json';
+---
+<html><body><SectionBody {...data.sections.body} /><PhotoHero {...data.sections.hero} /></body></html>
+`);
+  let arch = runArchitecture(project, maps, library);
+  expect(arch.status).toBe(1);
+  expect(arch.output).toMatch(/gljiva-b.*order|order.*gljiva-b/i);
+
+  write(project, 'src/pages/gljive/gljiva-b.astro', GLJIVA_B_PAGE);
+  write(project, 'src/pages/usluge/[slug].astro', `---
+import AltHero from '../../components/sections/AltHero.astro';
+import AltList from '../../components/sections/AltList.astro';
+---
+<html><body><AltList {...Astro.props.list} /><AltHero {...Astro.props.hero} /></body></html>
+`);
+  arch = runArchitecture(project, maps, library);
+  expect(arch.status).toBe(1);
+  expect(arch.output).toMatch(/usluga.*order|order.*usluga/i);
+});
+
+test('break: extra section component imported in a page is a named finding', () => {
+  const { project, maps, library } = materialize();
+  write(project, 'src/pages/gljive/gljiva-b.astro', `---
+import PhotoHero from '../../components/heroes/HeroPhoto.astro';
+import SectionBody from '../../components/sections/SectionBody.astro';
+import FamilyFaq from '../../components/sections/FamilyFaq.astro';
+import data from '../../data/pages/gljiva-b.json';
+---
+<html><body><PhotoHero {...data.sections.hero} /><SectionBody {...data.sections.body} /><FamilyFaq {...data.sections.faq} /></body></html>
+`);
+  const arch = runArchitecture(project, maps, library);
+  expect(arch.status).toBe(1);
+  expect(arch.output).toMatch(/gljiva-b.*(extra|FamilyFaq)|(extra|FamilyFaq).*gljiva-b/i);
+});
+
+test('break: custom page served only by a [param] route file is a named finding', () => {
+  const { project, maps, library } = materialize();
+  const map = JSON.parse(readFileSync(join(project, '.page-map.json'), 'utf8')) as Array<Record<string, unknown>>;
+  map[0] = { ...map[0], sources: ['src/pages/[hub]/[slug].astro'] };
+  writeJson(project, '.page-map.json', map);
+  const arch = runArchitecture(project, maps, library);
+  expect(arch.status).toBe(1);
+  const idx = arch.output.indexOf('--- Check 18');
+  expect(idx).toBeGreaterThan(-1);
+  expect(arch.output.slice(idx)).toContain('[FAIL]');
+  expect(arch.output.slice(idx)).toMatch(/gljiva-a/);
+});
+
+test('break: template member unit id with no page-map entry is a named finding', () => {
+  const { project, maps, library } = materialize();
+  const map = JSON.parse(readFileSync(join(project, '.page-map.json'), 'utf8')) as Array<Record<string, unknown>>;
+  writeJson(project, '.page-map.json', map.filter((e) => e.unit_id !== 'lokacija-x'));
+  const cov = runCoverage(project, maps, library);
+  expect(cov.status).toBe(1);
+  expect(cov.output).toMatch(/lokacija-x/);
+});
+
+test('break: import resolving to a same-named file in another folder, or to no file, is a named finding', () => {
+  const { project, maps, library } = materialize();
+
+  // Decoy: same file name, different folder — the endsWith folder match must reject it.
+  write(project, 'src/pages/decoys/SectionBody.astro', '<section />');
+  write(project, 'src/pages/gljive/gljiva-b.astro', `---
+import PhotoHero from '../../components/heroes/HeroPhoto.astro';
+import SectionBody from '../decoys/SectionBody.astro';
+import data from '../../data/pages/gljiva-b.json';
+---
+<html><body><PhotoHero {...data.sections.hero} /><SectionBody {...data.sections.body} /></body></html>
+`);
+  let arch = runArchitecture(project, maps, library);
+  expect(arch.status).toBe(1);
+  expect(arch.output).toMatch(/gljiva-b.*comp-body|comp-body.*gljiva-b|gljiva-b.*SectionBody|SectionBody.*gljiva-b/i);
+
+  write(project, 'src/pages/gljive/gljiva-b.astro', `---
+import PhotoHero from '../../components/heroes/HeroPhoto.astro';
+import SectionBody from '../missing/SectionBody.astro';
+import data from '../../data/pages/gljiva-b.json';
+---
+<html><body><PhotoHero {...data.sections.hero} /><SectionBody {...data.sections.body} /></body></html>
+`);
+  arch = runArchitecture(project, maps, library);
+  expect(arch.status).toBe(1);
+  expect(arch.output).toMatch(/resolv/i);
+});
+
+test('break: overflow section split in neither the page nor its component is a named finding', () => {
+  const { project, maps, library } = materialize();
+  write(project, 'src/components/sections/SectionProse.astro', '<section><p>{Astro.props.body}</p></section>\n');
+  const arch = runArchitecture(project, maps, library);
+  expect(arch.status).toBe(1);
+  const idx = arch.output.indexOf('--- Check 17');
+  expect(idx).toBeGreaterThan(-1);
+  expect(arch.output.slice(idx)).toContain('[FAIL]');
+  expect(arch.output.slice(idx)).toMatch(/split|partition/i);
+});
+
+test('break: section component needs-creation or absent from the component map is a named finding', () => {
+  const needsCreation = JSON.parse(JSON.stringify(COMPONENT_MAP)) as typeof COMPONENT_MAP;
+  (needsCreation.components as Record<string, { status: string }>)['comp-body'].status = 'needs-creation';
+  let m = materialize({ componentMap: needsCreation });
+  let arch = runArchitecture(m.project, m.maps, m.library);
+  expect(arch.status).toBe(1);
+  expect(arch.output).toMatch(/comp-body/);
+
+  const absent = JSON.parse(JSON.stringify(COMPONENT_MAP)) as typeof COMPONENT_MAP;
+  delete (absent.components as Record<string, unknown>)['comp-body'];
+  m = materialize({ componentMap: absent });
+  arch = runArchitecture(m.project, m.maps, m.library);
+  expect(arch.status).toBe(1);
+  expect(arch.output).toMatch(/comp-body/);
+});
+
+test('break: composition maps path with no .page-map.json reports PAGE_MAP_MISSING from each check and coverage', () => {
+  const { project, maps, library } = materialize({ skipPageMap: true });
+
+  const arch = runArchitecture(project, maps, library);
+  expect(arch.status).toBe(1);
+  for (const name of ['Check 16', 'Check 17', 'Check 18']) {
+    const idx = arch.output.indexOf(`--- ${name}`);
+    expect(idx, `${name} header missing:\n${arch.output}`).toBeGreaterThan(-1);
+    const tail = arch.output.slice(idx);
+    const end = tail.indexOf('\n--- Check');
+    const block = end > 0 ? tail.slice(0, end) : tail;
+    expect(block, `${name} must report PAGE_MAP_MISSING:\n${block}`).toContain('PAGE_MAP_MISSING');
+  }
+
+  const cov = runCoverage(project, maps, library);
+  expect(cov.status).toBe(1);
+  expect(cov.output).toContain('PAGE_MAP_MISSING');
+});

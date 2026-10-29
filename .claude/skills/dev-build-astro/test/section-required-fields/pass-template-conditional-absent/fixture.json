@@ -16,7 +16,10 @@
           "conditional": true
         }
       ]
-    }
+    },
+    "pages": [
+      "plumbing"
+    ]
   },
   "data": {
     "meta": {

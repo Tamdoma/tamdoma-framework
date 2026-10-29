@@ -15,7 +15,10 @@
           "content_mapping": "hero"
         }
       ]
-    }
+    },
+    "pages": [
+      "plumbing"
+    ]
   },
   "data": {
     "meta": {

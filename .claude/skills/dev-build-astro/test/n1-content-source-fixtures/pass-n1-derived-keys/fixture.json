@@ -9,15 +9,20 @@
         "order": 1,
         "component": "comp-section-content",
         "content_source": "hub-content",
-        "props": { "eyebrow": "Intake & Planning" }
+        "props": {
+          "eyebrow": "Intake & Planning"
+        }
       },
       {
         "order": 2,
         "component": "comp-section-content",
         "content_source": "hub-content",
-        "props": { "eyebrow": "Care + Repair?" }
+        "props": {
+          "eyebrow": "Care + Repair?"
+        }
       }
-    ]
+    ],
+    "page": "/landing/"
   },
   "data": {
     "sections": {
@@ -25,13 +30,25 @@
         "sectionId": "hub-content--intake-planning",
         "parseStatus": "structured",
         "component": "comp-section-content",
-        "blocks": [{ "heading": "Intake & Planning", "content": "Planning slice.", "shape": "body-prose" }]
+        "blocks": [
+          {
+            "heading": "Intake & Planning",
+            "content": "Planning slice.",
+            "shape": "body-prose"
+          }
+        ]
       },
       "hub-content--care-repair": {
         "sectionId": "hub-content--care-repair",
         "parseStatus": "structured",
         "component": "comp-section-content",
-        "blocks": [{ "heading": "Care + Repair?", "content": "Repair slice.", "shape": "body-prose" }]
+        "blocks": [
+          {
+            "heading": "Care + Repair?",
+            "content": "Repair slice.",
+            "shape": "body-prose"
+          }
+        ]
       }
     }
   }

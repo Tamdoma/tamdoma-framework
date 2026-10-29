@@ -1,6 +1,7 @@
 [
   {
     "route": "/services/drain-cleaning",
+    "unit_id": "drain-cleaning",
     "data_file": "src/data/services/drain-cleaning.json",
     "template": "src/layouts/BaseLayout.astro",
     "sources": [

@@ -130,17 +130,26 @@ function materializeFixture(name: string): { fixture: FixtureDescriptor; extraAr
         throw new Error(`fixture ${name}: custom kind requires a non-empty slug`);
       }
       writeJson(path.join(compositionMapsPath, 'custom', `${fixture.slug}.json`), fixture.composition);
-      writeJson(
-        path.join(projectPath, 'src', 'data', 'pages', `${fixture.slug === 'homepage' ? 'home' : fixture.slug}.json`),
-        fixture.data
-      );
+      const dataRel = `src/data/pages/${fixture.slug === 'homepage' ? 'home' : fixture.slug}.json`;
+      writeJson(path.join(projectPath, dataRel), fixture.data);
+      const page = (fixture.composition as { page?: string }).page ?? `/${fixture.slug}/`;
+      // Custom pages bind through .page-map.json by route (composition-page-map).
+      writeJson(path.join(projectPath, '.page-map.json'), [{
+        route: page, unit_id: fixture.slug, data_file: dataRel, template: null, sources: [],
+      }]);
     } else {
       if (typeof fixture.templateType !== 'string' || fixture.templateType === ''
           || typeof fixture.slug !== 'string' || fixture.slug === '') {
         throw new Error(`fixture ${name}: template kind requires non-empty slug and templateType`);
       }
       writeJson(path.join(compositionMapsPath, 'templates', `${fixture.templateType}.json`), fixture.composition);
-      writeJson(path.join(projectPath, 'src', 'data', `${fixture.templateType}s`, `${fixture.slug}.json`), fixture.data);
+      const dataRel = `src/data/${fixture.templateType}s/${fixture.slug}.json`;
+      writeJson(path.join(projectPath, dataRel), fixture.data);
+      // Template members bind through .page-map.json by unit_id (composition-page-map).
+      writeJson(path.join(projectPath, '.page-map.json'), [{
+        route: `/${fixture.templateType}s/${fixture.slug}/`, unit_id: fixture.slug,
+        data_file: dataRel, template: fixture.templateType, sources: [],
+      }]);
     }
     return { fixture, extraArgs: ['--project-path', projectPath, '--composition-maps-path', compositionMapsPath] };
   }

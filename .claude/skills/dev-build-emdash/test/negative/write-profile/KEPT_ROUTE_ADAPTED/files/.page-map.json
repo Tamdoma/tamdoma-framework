@@ -1,6 +1,7 @@
 [
   {
     "route": "/",
+    "unit_id": "home",
     "data_file": "src/data/pages/home.json",
     "template": "src/layouts/BaseLayout.astro",
     "sources": [
@@ -11,6 +12,7 @@
   },
   {
     "route": "/404",
+    "unit_id": null,
     "data_file": null,
     "template": null,
     "sources": [
@@ -19,6 +21,7 @@
   },
   {
     "route": "/about",
+    "unit_id": "about",
     "data_file": "src/data/pages/about.json",
     "template": "src/layouts/BaseLayout.astro",
     "sources": [
@@ -29,6 +32,7 @@
   },
   {
     "route": "/categories/widgets",
+    "unit_id": "widgets",
     "data_file": "src/data/categories/widgets.json",
     "template": "src/layouts/BaseLayout.astro",
     "sources": [
@@ -39,6 +43,7 @@
   },
   {
     "route": "/locations/north-town",
+    "unit_id": "north-town",
     "data_file": "src/data/locations/north-town.json",
     "template": "src/layouts/BaseLayout.astro",
     "sources": [
@@ -49,6 +54,7 @@
   },
   {
     "route": "/locations/south-ville",
+    "unit_id": "south-ville",
     "data_file": "src/data/locations/south-ville.json",
     "template": "src/layouts/BaseLayout.astro",
     "sources": [
@@ -59,6 +65,7 @@
   },
   {
     "route": "/products/widget-a",
+    "unit_id": "widget-a",
     "data_file": "src/data/products/widget-a.json",
     "template": "src/layouts/BaseLayout.astro",
     "sources": [
@@ -69,6 +76,7 @@
   },
   {
     "route": "/team",
+    "unit_id": "team",
     "data_file": null,
     "template": "src/layouts/BaseLayout.astro",
     "sources": [

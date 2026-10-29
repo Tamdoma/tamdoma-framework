@@ -12,6 +12,7 @@ const HOME_DATA: string = '{"meta":{"title":"Home"},"sections":{}}';
 const SINK_DATA: string = '{"gtm_container_id":"GTM-EXAMPLE1"}';
 const PAGE_MAP: string = JSON.stringify([{
   route: '/',
+  unit_id: 'home',
   data_file: 'src/data/pages/home.json',
   template: null,
   sources: ['src/data/pages/home.json'],

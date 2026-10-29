@@ -12,15 +12,20 @@
         "order": 1,
         "component": "comp-section-content",
         "content_source": "hub-content",
-        "props": { "eyebrow": "First Topic" }
+        "props": {
+          "eyebrow": "First Topic"
+        }
       },
       {
         "order": 2,
         "component": "comp-section-content",
         "content_source": "hub-content",
-        "props": { "eyebrow": "Second Topic" }
+        "props": {
+          "eyebrow": "Second Topic"
+        }
       }
-    ]
+    ],
+    "page": "/landing/"
   },
   "data": {
     "sections": {
@@ -28,13 +33,25 @@
         "sectionId": "hub-content--first-topic",
         "parseStatus": "structured",
         "component": "comp-section-content",
-        "blocks": [{ "heading": "Repeat", "content": "The same supporting detail.", "shape": "body-prose" }]
+        "blocks": [
+          {
+            "heading": "Repeat",
+            "content": "The same supporting detail.",
+            "shape": "body-prose"
+          }
+        ]
       },
       "hub-content--second-topic": {
         "sectionId": "hub-content--second-topic",
         "parseStatus": "structured",
         "component": "comp-section-content",
-        "blocks": [{ "heading": "Repeat", "content": "The same supporting detail.", "shape": "body-prose" }]
+        "blocks": [
+          {
+            "heading": "Repeat",
+            "content": "The same supporting detail.",
+            "shape": "body-prose"
+          }
+        ]
       }
     }
   }

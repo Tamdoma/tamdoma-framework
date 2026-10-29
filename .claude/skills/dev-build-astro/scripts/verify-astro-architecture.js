@@ -980,7 +980,7 @@ function main() {
 
   // Check 16: Composition map parity (BLOCKING when composition_maps_path provided)
   console.log('--- Check 16: Composition Map Parity ---');
-  const compositionCheck = checkCompositionParity(projectPath, compositionMapsPath, strict);
+  const compositionCheck = checkCompositionParity(projectPath, compositionMapsPath, strict, componentLibraryPath, mockupPath);
   if (!compositionCheck.ok) {
     console.log(`[FAIL] ${compositionCheck.message}`);
     for (const f of compositionCheck.files) {
@@ -1008,7 +1008,7 @@ function main() {
 
   // Check 18: CUSTOM page file strategy (BLOCKING — hard architectural invariant)
   console.log('--- Check 18: CUSTOM Page File Strategy ---');
-  const customFileCheck = checkCustomPageFileStrategy(projectPath, compositionMapsPath);
+  const customFileCheck = checkCustomPageFileStrategy(projectPath, compositionMapsPath, componentLibraryPath, mockupPath);
   if (!customFileCheck.ok) {
     console.log(`[FAIL] ${customFileCheck.message}`);
     for (const f of customFileCheck.files) {

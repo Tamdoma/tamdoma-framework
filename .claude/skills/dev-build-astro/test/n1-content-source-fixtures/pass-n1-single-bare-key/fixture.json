@@ -9,9 +9,12 @@
         "order": 1,
         "component": "comp-section-content",
         "content_source": "solo",
-        "props": { "eyebrow": "Ignored for N=1" }
+        "props": {
+          "eyebrow": "Ignored for N=1"
+        }
       }
-    ]
+    ],
+    "page": "/landing/"
   },
   "data": {
     "sections": {
@@ -19,7 +22,13 @@
         "sectionId": "solo",
         "parseStatus": "structured",
         "component": "comp-section-content",
-        "blocks": [{ "heading": "Solo", "content": "Single source slice.", "shape": "body-prose" }]
+        "blocks": [
+          {
+            "heading": "Solo",
+            "content": "Single source slice.",
+            "shape": "body-prose"
+          }
+        ]
       }
     }
   }

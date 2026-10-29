@@ -1,6 +1,7 @@
 [
   {
     "route": "/",
+    "unit_id": "home",
     "data_file": "src/data/pages/home.json",
     "template": "src/layouts/BaseLayout.astro",
     "sources": [
@@ -11,6 +12,7 @@
   },
   {
     "route": "/services/plumbing",
+    "unit_id": "plumbing",
     "data_file": "src/data/services/plumbing.json",
     "template": "src/layouts/BaseLayout.astro",
     "sources": [

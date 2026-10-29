@@ -1,6 +1,6 @@
 [
-  { "route": "/", "data_file": null, "template": null, "sources": [] },
-  { "route": "/about", "data_file": null, "template": null, "sources": [] },
-  { "route": "/privacy", "data_file": null, "template": null, "sources": [] },
-  { "route": "/404", "data_file": null, "template": null, "sources": [] }
+  { "route": "/", "unit_id": "home", "data_file": null, "template": null, "sources": [] },
+  { "route": "/about", "unit_id": "about", "data_file": null, "template": null, "sources": [] },
+  { "route": "/privacy", "unit_id": "privacy", "data_file": null, "template": null, "sources": [] },
+  { "route": "/404", "unit_id": null, "data_file": null, "template": null, "sources": [] }
 ]

@@ -1,6 +1,7 @@
 [
   {
     "route": "/services/plumbing/",
+    "unit_id": "plumbing",
     "data_file": "src/data/_approved/services/plumbing.json",
     "template": "src/pages/services/[...slug].astro",
     "sources": [
@@ -10,6 +11,7 @@
   },
   {
     "route": "/services/drain-cleaning/",
+    "unit_id": "drain-cleaning",
     "data_file": "src/data/_approved/services/drain-cleaning.json",
     "template": "src/pages/services/[...slug].astro",
     "sources": [

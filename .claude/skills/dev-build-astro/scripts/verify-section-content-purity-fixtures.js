@@ -44,6 +44,26 @@ function materializeFixture(name) {
     writeJson(path.join(projectPath, 'src', 'data', `${fixture.templateType}s`, `${fixture.slug}.json`), fixture.data);
   }
 
+  // .page-map.json is the membership/data-file authority for compositions
+  // (composition-page-map): bind each materialized page by its unit id.
+  if (fixture.kind === 'custom') {
+    const bindingOf = (slug, pageRoute, rel) => ({
+      route: pageRoute, unit_id: slug, data_file: rel, template: null, sources: [],
+    });
+    const entries = [bindingOf(fixture.slug, fixture.composition.page || `/${fixture.slug}/`, `src/data/pages/${fixture.slug === 'homepage' ? 'home' : fixture.slug}.json`)];
+    for (const extra of fixture.extraPages || []) {
+      entries.push(bindingOf(extra.slug, extra.composition.page || `/${extra.slug}/`, `src/data/pages/${extra.slug}.json`));
+    }
+    writeJson(path.join(projectPath, '.page-map.json'), entries);
+  } else if (fixture.kind === 'template') {
+    const ext = fixture.tsData ? 'ts' : 'json';
+    writeJson(path.join(projectPath, '.page-map.json'), [{
+      route: `/${fixture.templateType}s/${fixture.slug}/`, unit_id: fixture.slug,
+      data_file: `src/data/${fixture.templateType}s/${fixture.slug}.${ext}`,
+      template: fixture.templateType, sources: [],
+    }]);
+  }
+
   let componentLibraryPath = null;
   if (typeof fixture.component === 'string') {
     componentLibraryPath = path.join(root, 'component-library');

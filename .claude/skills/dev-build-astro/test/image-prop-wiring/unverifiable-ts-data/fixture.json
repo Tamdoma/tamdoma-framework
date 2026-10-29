@@ -3,18 +3,29 @@
   "templateType": "service",
   "slug": "plumbing",
   "expectStatus": "fail",
-  "expectIncludes": ["UNVERIFIABLE_IMAGE_PROP_WIRING"],
+  "expectIncludes": [
+    "UNVERIFIABLE_IMAGE_PROP_WIRING"
+  ],
   "components": {
-    "comp-hero-service-image": { "requiresImage": true }
+    "comp-hero-service-image": {
+      "requiresImage": true
+    }
   },
   "composition": {
     "$schema": "template-composition-v1",
     "templateType": "service",
     "contentArea": {
       "sections": [
-        { "order": 1, "component": "comp-hero-service-image", "content_mapping": "hero" }
+        {
+          "order": 1,
+          "component": "comp-hero-service-image",
+          "content_mapping": "hero"
+        }
       ]
-    }
+    },
+    "pages": [
+      "plumbing"
+    ]
   },
   "tsComposition": "export const compositions = { plumbing: { sections: [\"hero\"] } };\n",
   "tsData": "export const hero = { sectionId: \"hero\", parseStatus: \"structured\", component: \"comp-hero-service-image\", blocks: [] };\n"

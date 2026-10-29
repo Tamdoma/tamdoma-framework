@@ -369,6 +369,20 @@ const HOME_JSON = JSON.stringify({
 
 const ASTRO_CONFIG = 'import { defineConfig } from "astro/config";\nexport default defineConfig({});\n';
 
+// Coverage resolves membership through .page-map.json (leaf
+// composition-page-map): the staged site carries the one build-emitted record
+// for its '/' custom page or the re-verify lane exits 1 PAGE_MAP_MISSING
+// instead of the marker warnings this stage proves.
+const PAGE_MAP_JSON = JSON.stringify([
+  {
+    route: '/',
+    unit_id: 'homepage',
+    data_file: 'src/data/pages/home.json',
+    template: null,
+    sources: ['src/pages/index.astro'],
+  },
+], null, 2) + '\n';
+
 const SITE_PACKAGE_JSON = JSON.stringify({
   name: 'internal-gate-proof', private: true, type: 'module',
   scripts: { dev: 'astro dev', build: 'astro build', preview: 'astro preview' },
@@ -438,6 +452,7 @@ function stagePrePageInputs(): void {
   writeText(path.join(site, 'src', 'components', 'Services.astro'), SERVICES_ASTRO);
   writeText(path.join(site, 'src', 'layouts', 'BaseLayout.astro'), BASE_LAYOUT);
   writeText(path.join(site, 'src', 'pages', 'index.astro'), INDEX_ASTRO);
+  writeText(path.join(site, '.page-map.json'), PAGE_MAP_JSON);
 }
 
 // Seeded after canonicalState() because enter-blueprint may reset .spec.
@@ -533,6 +548,34 @@ export function sessionLogStatus(logPath: string): string | null {
   if (result === null) return null;
   const mirror: Record<string, string> = { DONE: 'success', PARTIAL: 'partial', FAILED: 'failed' };
   return mirror[result[1].toUpperCase()] ?? null;
+}
+
+// Route entries the pre-page handoff objective deliberately does not scope.
+// A 'partial' session log is admitted for the pre-page stage only when every
+// coverage.residue entry is one of these; any other residue means the agent
+// skipped in-scope work and the stage still fails. Fidelity keeps 'success'.
+const PRE_PAGE_ALLOWED_RESIDUE = new Set([
+  'phases/plugin-dependency-setup',
+  'prep/forms-provision',
+  'prep/compute-batch-assignments',
+]);
+
+// Returns the residue list when the session log's coverage.residue is a
+// string array contained in allow, null otherwise (absent or non-list residue
+// never promotes a 'partial' status).
+export function sessionLogResidueWithin(logPath: string, allow: Set<string>): string[] | null {
+  if (!fs.existsSync(logPath)) return null;
+  const text = fs.readFileSync(logPath, 'utf8');
+  const frontmatter = text.match(/^---\n([\s\S]*?)\n---/);
+  if (frontmatter === null) return null;
+  const block = frontmatter[1].match(/^coverage:\s*\n((?:[ \t]+[^\n]*\n)+)/m);
+  if (block === null) return null;
+  const residue = block[1].match(/^[ \t]*residue:\s*\n((?:[ \t]*-[^\n]*\n)+)/m);
+  if (residue === null) return null;
+  const entries = residue[1].split('\n')
+    .map((line) => line.replace(/^[ \t]*-[ \t]*/, '').trim())
+    .filter((line) => line !== '');
+  return entries.every((entry) => allow.has(entry)) ? entries : null;
 }
 
 // Caller guarantees the file exists (missing transcript => failed earlier).
@@ -665,9 +708,14 @@ async function runStage(outDir: string, stage: RunStage, today: string): Promise
     : {
         project_path: stage.projectRel,
         output_path: stage.projectRel,
+        // forms-provision anchors its form-keys.yaml outputs_written to
+        // [workspace]/[project_name]; without both the handoff-schema hook
+        // blocks the Skill dispatch as placeholder-unresolved.
+        workspace: WS,
+        project_name: 'internal-gate-proof-' + stage.name,
+        business_data_path: '.spec/shared/business/',
         composition_maps_path: STAGE_REL + '/inputs/pre-page/composition-maps',
         analytics_config_path: STAGE_REL + '/inputs/pre-page/analytics-config.yaml',
-        project_name: 'internal-gate-proof-' + stage.name,
       };
   const handoffRel = writeHandoff(stage, inputs, today);
 
@@ -724,13 +772,21 @@ async function runStage(outDir: string, stage: RunStage, today: string): Promise
     return finish();
   }
   manifest.halt_evidence = scanHaltEvidence(dispatch.child_transcript_path);
+  // Operator decision (leaf composition-page-map check.fix): the pre-page
+  // objective scopes a subset of the route, so an honest 'partial' log is
+  // the expected status when the residue is exactly the unscored entries.
+  const residue = sessionStatus === 'partial' && stage.name === 'pre-page'
+    ? sessionLogResidueWithin(logAbs, PRE_PAGE_ALLOWED_RESIDUE)
+    : null;
+  const effectiveStatus = residue !== null ? 'success' : sessionStatus;
   manifest.verdict = runVerdict({
     haltEvidence: manifest.halt_evidence,
-    sessionStatus,
+    sessionStatus: effectiveStatus,
     reverifyOk: collected.reverify.ok,
   });
-  if (manifest.verdict === 'failed' && sessionStatus !== 'success') {
-    manifest.launch_error = 'session log status is ' + JSON.stringify(sessionStatus) + ', expected success';
+  if (manifest.verdict === 'failed' && effectiveStatus !== 'success') {
+    manifest.launch_error = 'session log status is ' + JSON.stringify(sessionStatus) + ', expected success'
+      + (sessionStatus === 'partial' ? ' (residue outside allowed set or unparseable)' : '');
   }
   return finish();
 }

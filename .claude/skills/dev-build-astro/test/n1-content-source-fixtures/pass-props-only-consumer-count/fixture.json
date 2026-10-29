@@ -5,15 +5,53 @@
     "$schema": "composition-v1",
     "pageType": "CUSTOM",
     "sections": [
-      { "order": 1, "component": "comp-section-intro", "content_source": "intro" },
-      { "order": 2, "component": "comp-section-stats", "shape": "stats", "content_source": "props", "consumer": "trust-stats", "props": { "stats": [{ "value": "25+", "label": "Years serving" }] } },
-      { "order": 3, "component": "comp-section-stats", "shape": "stats", "content_source": "props", "consumer": "coverage-stats", "props": { "stats": [{ "value": "900", "label": "Jobs done" }] } }
-    ]
+      {
+        "order": 1,
+        "component": "comp-section-intro",
+        "content_source": "intro"
+      },
+      {
+        "order": 2,
+        "component": "comp-section-stats",
+        "shape": "stats",
+        "content_source": "props",
+        "consumer": "trust-stats",
+        "props": {
+          "stats": [
+            {
+              "value": "25+",
+              "label": "Years serving"
+            }
+          ]
+        }
+      },
+      {
+        "order": 3,
+        "component": "comp-section-stats",
+        "shape": "stats",
+        "content_source": "props",
+        "consumer": "coverage-stats",
+        "props": {
+          "stats": [
+            {
+              "value": "900",
+              "label": "Jobs done"
+            }
+          ]
+        }
+      }
+    ],
+    "page": "/landing/"
   },
   "manifest": {
     "version": "1",
     "sections": {
-      "intro": { "canonicalDataKey": "intro", "consumerCountByPage": { "landing": 1 } }
+      "intro": {
+        "canonicalDataKey": "intro",
+        "consumerCountByPage": {
+          "landing": 1
+        }
+      }
     }
   },
   "data": {
@@ -22,21 +60,37 @@
         "sectionId": "intro",
         "parseStatus": "structured",
         "component": "comp-section-intro",
-        "blocks": [{ "heading": "Welcome", "content": "Intro body.", "shape": "body-prose" }]
+        "blocks": [
+          {
+            "heading": "Welcome",
+            "content": "Intro body.",
+            "shape": "body-prose"
+          }
+        ]
       },
       "trust-stats": {
         "sectionId": "trust-stats",
         "parseStatus": "structured",
         "component": "comp-section-stats",
         "blocks": [],
-        "stats": [{ "value": "25+", "label": "Years serving" }]
+        "stats": [
+          {
+            "value": "25+",
+            "label": "Years serving"
+          }
+        ]
       },
       "coverage-stats": {
         "sectionId": "coverage-stats",
         "parseStatus": "structured",
         "component": "comp-section-stats",
         "blocks": [],
-        "stats": [{ "value": "900", "label": "Jobs done" }]
+        "stats": [
+          {
+            "value": "900",
+            "label": "Jobs done"
+          }
+        ]
       }
     }
   }

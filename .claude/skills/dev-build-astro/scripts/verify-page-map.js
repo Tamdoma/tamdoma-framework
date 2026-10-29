@@ -5,17 +5,7 @@ const os = require('os');
 const path = require('path');
 const { parseDistRoot, assertDistRoot } = require('./lib/dist-dir');
 const { fileRoute } = require('../../_shared/libraries/file-route/index.js');
-
-// D4 normalization, mirrored from _shared/libraries/page-map: consumer projects
-// cannot import framework code.
-function normalizeRoute(route) {
-  let normalized = route.trim().toLowerCase();
-  if (!normalized.startsWith('/')) normalized = `/${normalized}`;
-  if (normalized.endsWith('.html')) normalized = normalized.slice(0, -'.html'.length);
-  normalized = normalized.replace(/(^|\/)index$/, '');
-  if (normalized.length > 1 && normalized.endsWith('/')) normalized = normalized.slice(0, -1);
-  return normalized === '' ? '/' : normalized;
-}
+const { normalizeRoute } = require('./lib/architecture/composition-page-map-resolver.js');
 
 function walkHtmlFiles(inputPath) {
   if (!fs.existsSync(inputPath)) return [];
@@ -49,6 +39,9 @@ function validateEntries(map) {
     }
     if (typeof entry.route !== 'string' || entry.route.length === 0) {
       findings.push(`PAGE_MAP_SHAPE_MISMATCH:${where}.route: expected a non-empty string`);
+    }
+    if (entry.unit_id !== null && typeof entry.unit_id !== 'string') {
+      findings.push(`PAGE_MAP_SHAPE_MISMATCH:${where}.unit_id: expected a string or null`);
     }
     if (entry.data_file !== null && typeof entry.data_file !== 'string') {
       findings.push(`PAGE_MAP_SHAPE_MISMATCH:${where}.data_file: expected a string or null`);
@@ -165,8 +158,8 @@ function expectStatus(name, projectPath, expectedStatus, expectedFinding) {
 }
 
 const PASS_MAP = JSON.stringify([
-  { route: '/', data_file: null, template: 'src/layouts/BaseLayout.astro', sources: ['src/layouts/BaseLayout.astro', 'src/pages/index.astro'] },
-  { route: '/about', data_file: 'src/data/about.json', template: 'src/layouts/BaseLayout.astro', sources: ['src/data/about.json', 'src/layouts/BaseLayout.astro', 'src/pages/about.astro'] }
+  { route: '/', unit_id: 'index', data_file: null, template: 'src/layouts/BaseLayout.astro', sources: ['src/layouts/BaseLayout.astro', 'src/pages/index.astro'] },
+  { route: '/about', unit_id: null, data_file: 'src/data/about.json', template: 'src/layouts/BaseLayout.astro', sources: ['src/data/about.json', 'src/layouts/BaseLayout.astro', 'src/pages/about.astro'] }
 ]);
 
 const PASS_FILES = {
@@ -189,6 +182,20 @@ function selfTest() {
       ...PASS_FILES,
       '.page-map.json': JSON.stringify([{ route: 5, data_file: null, template: null, sources: [] }])
     }, 1, 'PAGE_MAP_SHAPE_MISMATCH'],
+    ['missing-unit-id', {
+      ...PASS_FILES,
+      '.page-map.json': JSON.stringify([
+        { route: '/', data_file: null, template: 'src/layouts/BaseLayout.astro', sources: ['src/pages/index.astro'] },
+        { route: '/about', unit_id: null, data_file: 'src/data/about.json', template: 'src/layouts/BaseLayout.astro', sources: ['src/data/about.json', 'src/layouts/BaseLayout.astro', 'src/pages/about.astro'] }
+      ])
+    }, 1, 'PAGE_MAP_SHAPE_MISMATCH'],
+    ['bad-unit-id-type', {
+      ...PASS_FILES,
+      '.page-map.json': JSON.stringify([
+        { route: '/', unit_id: 42, data_file: null, template: 'src/layouts/BaseLayout.astro', sources: ['src/pages/index.astro'] },
+        { route: '/about', unit_id: null, data_file: 'src/data/about.json', template: 'src/layouts/BaseLayout.astro', sources: ['src/data/about.json', 'src/layouts/BaseLayout.astro', 'src/pages/about.astro'] }
+      ])
+    }, 1, 'PAGE_MAP_SHAPE_MISMATCH'],
     ['empty-route', {
       ...PASS_FILES,
       '.page-map.json': JSON.stringify([{ route: '', data_file: null, template: null, sources: [] }])
@@ -196,7 +203,7 @@ function selfTest() {
     ['missing-route', {
       ...PASS_FILES,
       '.page-map.json': JSON.stringify([
-        { route: '/', data_file: null, template: null, sources: [] }
+        { route: '/', unit_id: null, data_file: null, template: null, sources: [] }
       ])
     }, 1, 'PAGE_MAP_MISSING_ROUTE:/about'],
     ['extra-route', {

@@ -1,1 +1,62 @@
-[]
+[
+  {
+    "route": "/",
+    "unit_id": "index",
+    "data_file": "src/data/pages/index.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/data/pages/index.json",
+      "src/layouts/BaseLayout.astro",
+      "src/pages/index.astro"
+    ]
+  },
+  {
+    "route": "/about",
+    "unit_id": "about",
+    "data_file": "src/data/pages/about.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/data/pages/about.json",
+      "src/layouts/BaseLayout.astro",
+      "src/pages/about.astro"
+    ]
+  },
+  {
+    "route": "/contact",
+    "unit_id": "contact",
+    "data_file": "src/data/pages/contact.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/data/pages/contact.json",
+      "src/layouts/BaseLayout.astro",
+      "src/pages/contact.astro"
+    ]
+  },
+  {
+    "route": "/404",
+    "unit_id": null,
+    "data_file": null,
+    "template": null,
+    "sources": [
+      "src/pages/404.astro"
+    ]
+  },
+  {
+    "route": "/form-error",
+    "unit_id": null,
+    "data_file": null,
+    "template": null,
+    "sources": [
+      "src/pages/form-error.astro"
+    ]
+  },
+  {
+    "route": "/thank-you",
+    "unit_id": null,
+    "data_file": null,
+    "template": null,
+    "sources": [
+      "src/pages/thank-you.astro"
+    ]
+  }
+]

@@ -1,6 +1,7 @@
 [
   {
     "route": "/proof/repair/",
+    "unit_id": "water-heater-repair",
     "data_file": "src/data/_approved/proof/water-heater-repair.json",
     "template": "src/pages/proof/repair.astro",
     "sources": [
@@ -10,6 +11,7 @@
   },
   {
     "route": "/proof/plans/",
+    "unit_id": "water-heater-plans",
     "data_file": "src/data/_approved/proof/water-heater-plans.json",
     "template": "src/pages/proof/plans.astro",
     "sources": [

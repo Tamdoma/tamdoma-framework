@@ -12,15 +12,20 @@
         "order": 1,
         "component": "comp-section-content",
         "content_source": "hub-content",
-        "props": { "eyebrow": "A&B" }
+        "props": {
+          "eyebrow": "A&B"
+        }
       },
       {
         "order": 2,
         "component": "comp-section-content",
         "content_source": "hub-content",
-        "props": { "eyebrow": "A B" }
+        "props": {
+          "eyebrow": "A B"
+        }
       }
-    ]
+    ],
+    "page": "/landing/"
   },
   "data": {
     "sections": {
@@ -28,7 +33,13 @@
         "sectionId": "hub-content--a-b",
         "parseStatus": "structured",
         "component": "comp-section-content",
-        "blocks": [{ "heading": "A&B", "content": "First slice.", "shape": "body-prose" }]
+        "blocks": [
+          {
+            "heading": "A&B",
+            "content": "First slice.",
+            "shape": "body-prose"
+          }
+        ]
       }
     }
   }

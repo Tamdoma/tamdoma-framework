@@ -312,7 +312,7 @@ indexable.
 
 ### Step 11: Collect Page Bindings
 
-Gather the `{route, data_file, template, sources}` bindings the page batches
+Gather the `{route, data_file, template, sources, unit_id}` bindings the page batches
 returned (one per assembled page, one per collection entry for dynamic
 routes) and append one binding for every finalize-owned page: the default 404,
 the shared `thank-you`/`form-error` pages, and each per-form `thank_you_path`
@@ -322,7 +322,7 @@ from Step 8 when one was logged. For finalize-owned pages, set `data_file` only
 when a route-mirrored project data file exists (for example
 `src/data/pages/thank-you.json` for `/thank-you`, including a file Step 8
 produced); otherwise `data_file` is
-null. Write the assembled array to `[output_path]/.page-bindings.json` in
+null. Status/generated bindings append `unit_id: null` (null for finalize-owned status pages). Write the assembled array to `[output_path]/.page-bindings.json` in
 assembly order; the writer sorts by `route` at build end.
 
 ### Step 12: Install the Page-Map Writer and Config Hook
@@ -353,7 +353,7 @@ Page files: [src/pages/404.astro or unchanged; public/robots.txt or unchanged; a
 
 ## Output
 
-After finalize completes, the Astro project has a real `src/pages/404.astro` and a `public/robots.txt` with the Sitemap line unless project-authored overrides were already present, the generated `src/pages/thank-you.astro` / `src/pages/form-error.astro` (plus one page per distinct `thank_you_path`) when form entries were collected, and `.indexability-intent.json` records the nonindexable archetype routes stamped and emitted by this finalization pass. `.page-bindings.json` holds one `{route, data_file, template, sources}` binding per assembled and finalize-owned page, `page-map-writer.cjs` is installed beside `astro.config.mjs`, and the config's `page-map` hook turns the bindings into `.page-map.json` at build end.
+After finalize completes, the Astro project has a real `src/pages/404.astro` and a `public/robots.txt` with the Sitemap line unless project-authored overrides were already present, the generated `src/pages/thank-you.astro` / `src/pages/form-error.astro` (plus one page per distinct `thank_you_path`) when form entries were collected, and `.indexability-intent.json` records the nonindexable archetype routes stamped and emitted by this finalization pass. `.page-bindings.json` holds one `{route, data_file, template, sources, unit_id}` binding per assembled and finalize-owned page, `page-map-writer.cjs` is installed beside `astro.config.mjs`, and the config's `page-map` hook turns the bindings into `.page-map.json` at build end.
 
 ## Validation Checklist
 
@@ -375,7 +375,7 @@ After finalize completes, the Astro project has a real `src/pages/404.astro` and
 - [ ] Generated thank-you pages inline `kit/status-lead.js` in `slot="head"` with the `initStatusLead({transport, forms})` call stamped from `analytics.public.json`, each `forms[].key` set to the entry's `form_key` verbatim; `form-error.astro` carries no lead script and no page was written with an unsatisfied required prop.
 - [ ] No verifier invocation or JSON-LD graph write happened in finalize; bound schema conformance is left to the `schema-conformance` gate in post-build-gate after build-verify publishes `dist_root`.
 - [ ] `.indexability-intent.json` lists the stamped routes plus every emitted archetype route with `nonindexable-archetype:<terminal-segment>` reasons.
-- [ ] `.page-bindings.json` was written with one `{route, data_file, template, sources}` binding per assembled page and per collection entry, plus one per finalize-owned page (including project-authored overrides at status-page targets).
+- [ ] `.page-bindings.json` was written with one `{route, data_file, template, sources, unit_id}` binding per assembled page and per collection entry, plus one per finalize-owned page (including project-authored overrides at status-page targets).
 - [ ] Kit-page bindings set `data_file` only when a route-mirrored project data file exists.
 - [ ] `page-map-writer.cjs` was installed byte-identical to `kit/pattern-page-map-writer.cjs` beside `astro.config.mjs`.
 - [ ] `astro.config.mjs` carries the `page-map` integration's `astro:build:done` hook.
