@@ -12,6 +12,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-project-root';
 import { resetHookState } from './harness/index';
 import { resetWorkspaceCache } from '../infrastructure/paths';
+import { resetRepoRootCache } from '../../skills/_shared/libraries/repo-paths';
+import { invalidateCache as invalidateSkillCache } from '../infrastructure/skill-registry';
 import {
   listPendingVerificationGates,
   mutateHookStateStrict,
@@ -101,6 +103,11 @@ beforeAll(() => {
     distTarget
   );
   process.chdir(project.root);
+  // uncoveredRequiredGates resolves the skill through the registry; bind
+  // this file's root so a prior file's cached root/registry (or a stale
+  // CLAUDE_PROJECT_DIR) cannot shadow it.
+  resetRepoRootCache();
+  invalidateSkillCache();
 });
 
 afterAll(() => {

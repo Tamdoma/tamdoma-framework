@@ -21,7 +21,7 @@ import { afterAll, expect, test } from 'bun:test';
  * - 2h pre-launch PostToolUseFailure closes the window (failure hook class)
  * - taskstop match-complete + unknown no-op (posttool-taskstop matcher)
  * - 3a/3b userprompt notice dedup (stdout IS the assertion)
- * - effort-g: verification-gate-pass stdout survives an effort mismatch
+ * - effort-g: a GATE_UNRUN block survives an effort mismatch
  */
 
 const SOURCE_ROOT = process.cwd();
@@ -680,7 +680,7 @@ function expectSingleEvidence(run: EffortRun, worker: string = EFFORT_WORKER): R
   return record;
 }
 
-test('effort-g: mismatch with passing ordinary gates still blocks progression', () => {
+test('effort-g: mismatch with unrun ordinary gates still blocks progression', () => {
   clearStateArtifacts();
   ensureEffortSkill(EFFORT_SLOT);
   ensureEffortSkill(EFFORT_GATED_WORKER);
@@ -704,7 +704,13 @@ test('effort-g: mismatch with passing ordinary gates still blocks progression', 
     effort: { level: 'medium' }
   });
   expect(stop.status, 'stop exit: ' + stop.stderr).toBe(0);
-  expect(String(stop.stderr).includes('verification-gate-pass'), 'ordinary gate passed: ' + stop.stderr).toBe(true);
+  // Completion no longer executes the gate inline: the consume finds no
+  // attempt-bound run and blocks GATE_UNRUN on the dispatch record
+  // (consume-only semantics). The notice the worker would have seen is
+  // queued on the record for the next admission.
+  const key = normalizeRepoRelative(run.handoff);
+  expect(String(getDispatches()[key]?.notice_line ?? ''), 'unrun gate blocks the completion').toContain('GATE_UNRUN');
+  expect(String(getDispatches()[key]?.failure_evidence ?? ''), 'the unrun gate names the failure').toContain('verification gates unrun: coverage-complete');
 
   const record = expectSingleEvidence(run, EFFORT_GATED_WORKER);
   expect(record.status).toBe('mismatch');

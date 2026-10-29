@@ -22,6 +22,9 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-project-root';
 import { resetHookState } from './harness/index';
 import { normalizeRepoRelative, resetWorkspaceCache } from '../infrastructure/paths';
+import { resetRepoRootCache } from '../../skills/_shared/libraries/repo-paths';
+import { invalidateCache as invalidateSkillCache } from '../infrastructure/skill-registry';
+import { executeVerificationGates } from '../infrastructure/verification-gates';
 import {
   getPendingVerificationGate,
   mutateHookStateStrict,
@@ -85,6 +88,15 @@ function seedDispatch(skill: string, label: string): SkillDispatch {
 
 function runCompletion(skill: string, dispatch: SkillDispatch, handoff: ParsedHandoff): void {
   writeSuccessLog(skill, dispatch.log_path);
+  // Gate execution left the completer (consume-only semantics): execute
+  // under this dispatch's attempt identity, then the completer consumes
+  // the recorded runs.
+  executeVerificationGates({
+    skillName: skill,
+    handoff,
+    phase: typeof handoff.phase === 'string' ? handoff.phase : 'direct-mode',
+    attempt: { session: dispatch.session_id, window_key: dispatch.window_key, opened_at: dispatch.opened_at }
+  });
   completeDispatch(dispatch, { skillName: skill, argsPath: dispatch.handoff_path, handoff });
 }
 
@@ -194,6 +206,10 @@ beforeAll(() => {
   process.env.GATE_MARK_DIR = markDir;
   process.chdir(project.root);
   resetWorkspaceCache();
+  // Bind this file's root: a prior file's cached root/registry would
+  // otherwise resolve skills against a deleted temp root.
+  resetRepoRootCache();
+  invalidateSkillCache();
 });
 
 afterAll(() => {

@@ -21,6 +21,9 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-project-root';
 import { resetHookState } from './harness/index';
 import { normalizeRepoRelative, resetWorkspaceCache, specPath } from '../infrastructure/paths';
+import { resetRepoRootCache } from '../../skills/_shared/libraries/repo-paths';
+import { invalidateCache as invalidateSkillCache } from '../infrastructure/skill-registry';
+import { executeVerificationGates } from '../infrastructure/verification-gates';
 import {
   getPendingVerificationGate,
   mutateHookStateStrict,
@@ -161,6 +164,16 @@ function directHandoff(logPath: string, route?: string, inputs: Record<string, s
 
 function runCompletion(dispatch: SkillDispatch, handoff: ParsedHandoff): void {
   writeSuccessLogFor(dispatch.log_path, dispatch.skill);
+  // Gate execution left the completer (consume-only semantics): execute
+  // under this dispatch's attempt identity first; an applicability error
+  // returns without writing, and the completer's consume derives the same
+  // fail-closed finding it always did.
+  executeVerificationGates({
+    skillName: dispatch.skill,
+    handoff,
+    phase: typeof handoff.phase === 'string' ? handoff.phase : 'direct-mode',
+    attempt: { session: dispatch.session_id, window_key: dispatch.window_key, opened_at: dispatch.opened_at }
+  });
   completeDispatch(dispatch, { skillName: dispatch.skill, argsPath: dispatch.handoff_path, handoff });
 }
 
@@ -244,6 +257,10 @@ beforeAll(() => {
   process.env.GATE_MARK_DIR = markDir;
 
   process.chdir(project.root);
+  // Bind this file's root: a prior file's cached root/registry would
+  // otherwise resolve skills against a deleted temp root.
+  resetRepoRootCache();
+  invalidateSkillCache();
 });
 
 afterAll(() => {
