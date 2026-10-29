@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const {
   extractMetaSlice,
@@ -262,6 +263,32 @@ function selfTest() {
       expectedFindingContains
     );
     if (status !== 0) failures += 1;
+  }
+
+  const parentActionMapsPath = fs.mkdtempSync(path.join(os.tmpdir(), 'nav-closure-parent-action-'));
+  try {
+    for (const structure of [
+      { type: 'dropdown', groups: [{ header: 'Primary', headerClickable: false, items: [{ label: 'Home', href: '/' }] }] },
+      { type: 'mega-menu', categories: [{ label: 'Primary', items: [{ label: 'Home', href: '/' }] }] }
+    ]) {
+      fs.writeFileSync(path.join(parentActionMapsPath, '_navigation-spec.json'), JSON.stringify({
+        $schema: 'navigation-spec-v1',
+        desktop: { items: [{ label: 'Cookie settings', href: '/', action: 'consent-open', ...structure }] },
+        footer: { columns: [] }
+      }));
+      const status = expectStatus(
+        `desktop-${structure.type}-action`,
+        path.join(fixtureRoot, 'desktop-action', 'project'),
+        parentActionMapsPath,
+        1,
+        'NAV_CLOSURE_SPEC_INVALID:',
+        null,
+        'desktop.items[0].action'
+      );
+      if (status !== 0) failures += 1;
+    }
+  } finally {
+    fs.rmSync(parentActionMapsPath, { recursive: true });
   }
   if (failures > 0) return 1;
 
