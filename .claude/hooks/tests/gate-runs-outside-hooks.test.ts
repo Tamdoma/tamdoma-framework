@@ -814,6 +814,38 @@ test('F2: direct recordless completion retains an executable selector through re
   expect(triageProblems().filter((problem) => problem.kind === 'unknown')).toEqual([]);
 }, { timeout: 120000 });
 
+test('F3: a live runner refuses result writes after its attempt is replaced', async () => {
+  clearStateArtifacts();
+  const { handoff, log, sessionId } = admitPlain('write-race');
+  writeSuccessLog(log, PLAIN);
+  const dispatch = dispatchFor(handoff);
+  writeFile(path.join(TEMP_ROOT, '.claude/skills', PLAIN, 'scripts/gate-a.ts'), [
+    "import fs from 'node:fs';",
+    "import path from 'node:path';",
+    "fs.mkdirSync(process.env.GATE_MARK_DIR, { recursive: true });",
+    "fs.writeFileSync(path.join(process.env.GATE_MARK_DIR, 'started'), 'started');",
+    'await Bun.sleep(700);'
+  ].join('\n'));
+  try {
+    const child = Bun.spawn(['bun', path.join(SOURCE_ROOT, '.claude/hooks/scripts/run-verification-gates.ts'), '--handoff', handoff], {
+      cwd: TEMP_ROOT, env: env(), stdout: 'pipe', stderr: 'pipe'
+    });
+    for (let n: number = 0; n < 200 && !markerNames().includes('started'); n += 1) await Bun.sleep(10);
+    expect(markerNames()).toContain('started');
+    const { claimDispatch, bindDispatchAgent } = require('../infrastructure/hook-state-tracking') as typeof import('../infrastructure/hook-state-tracking');
+    expect(claimDispatch(dispatch.window_key)).toBe(true);
+    const replacement = bindDispatchAgent(dispatch.window_key, { session_id: sessionId, agent_id: 'replacement-agent', skill: PLAIN }, Date.now() + 1);
+    expect(replacement.status).toBe('bound');
+    const status: number = await child.exited;
+    const output: string = await new Response(child.stdout).text() + await new Response(child.stderr).text();
+    expect(status, output).toBe(1);
+    expect(gateRuns().some((run) => run.opened_at === dispatch.opened_at)).toBe(false);
+    expect(markerNames()).not.toContain('gate-b');
+  } finally {
+    writeGateScripts(PLAIN);
+  }
+}, { timeout: 120000 });
+
 afterAll(() => {
   clearStateArtifacts();
   fs.rmSync(TEMP_ROOT, { recursive: true, force: true });
