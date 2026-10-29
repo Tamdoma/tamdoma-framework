@@ -208,7 +208,7 @@ function captureRun(projectPath, compositionMapsPath, intentPath) {
   return { status, errors, logs };
 }
 
-function expectStatus(name, projectPath, compositionMapsPath, expectedStatus, expectedFinding, expectedOutput) {
+function expectStatus(name, projectPath, compositionMapsPath, expectedStatus, expectedFinding, expectedOutput, expectedFindingContains) {
   const result = captureRun(projectPath, compositionMapsPath, '.navigation-closure-intent.json');
   if (result.status !== expectedStatus) {
     console.error(`${name} expected exit ${expectedStatus}, got ${result.status}`);
@@ -216,6 +216,10 @@ function expectStatus(name, projectPath, compositionMapsPath, expectedStatus, ex
   }
   if (expectedFinding && !result.errors.some((message) => message.startsWith(expectedFinding))) {
     console.error(`${name} expected finding ${expectedFinding}`);
+    return 1;
+  }
+  if (expectedFindingContains && !result.errors.some((message) => message.includes(expectedFindingContains))) {
+    console.error(`${name} expected finding containing ${expectedFindingContains}`);
     return 1;
   }
   if (expectedOutput && !result.logs.some((message) => message.includes(expectedOutput))) {
@@ -238,17 +242,24 @@ function selfTest() {
     ['malformed-manifest', 1, 'NAV_CLOSURE_INTENT_MALFORMED'],
     ['malformed-spec', 1, 'NAV_CLOSURE_SPEC_INVALID'],
     ['root-route', 0],
-    ['spec-absent', 0, null, 'closure not asserted']
+    ['spec-absent', 0, null, 'closure not asserted'],
+    ['consent-open', 0],
+    ['footer-action-unknown', 1, 'NAV_CLOSURE_SPEC_INVALID:', null, 'footer.columns[0].links[0]'],
+    ['footer-action-blank', 1, 'NAV_CLOSURE_SPEC_INVALID:', null, 'footer.columns[0].links[0]'],
+    ['footer-action-both', 1, 'NAV_CLOSURE_SPEC_INVALID:', null, 'footer.columns[0].links[0]'],
+    ['footer-action-neither', 1, 'NAV_CLOSURE_SPEC_INVALID:', null, 'footer.columns[0].links[0]'],
+    ['desktop-action', 1, 'NAV_CLOSURE_SPEC_INVALID:', null, 'desktop.items[0]']
   ];
 
-  for (const [name, expectedStatus, expectedFinding, expectedOutput] of cases) {
+  for (const [name, expectedStatus, expectedFinding, expectedOutput, expectedFindingContains] of cases) {
     const status = expectStatus(
       name,
       path.join(fixtureRoot, name, 'project'),
       path.join(fixtureRoot, name, 'composition-maps'),
       expectedStatus,
       expectedFinding,
-      expectedOutput
+      expectedOutput,
+      expectedFindingContains
     );
     if (status !== 0) failures += 1;
   }

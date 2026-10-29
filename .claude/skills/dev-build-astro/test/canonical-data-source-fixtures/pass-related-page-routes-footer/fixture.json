@@ -1,0 +1,46 @@
+{
+  "fixtureOnly": "agent-mediated contract check for the related-page-routes projection reference implementation",
+  "pageHref": "/privacy",
+  "navigationSpec": {
+    "desktop": {
+      "items": [
+        {
+          "type": "dropdown",
+          "label": "Services",
+          "groups": [
+            {
+              "header": "Core Services",
+              "items": [
+                { "label": "Plumbing", "href": "/services/plumbing/" },
+                { "label": "Electrical", "href": "/services/electrical/", "isFeatured": true },
+                { "label": "HVAC", "href": "/services/hvac/" }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "footer": {
+      "columns": [
+        {
+          "heading": "Legal",
+          "links": [
+            { "label": "Cookie settings", "href": null, "action": "consent-open" }
+          ]
+        },
+        {
+          "heading": "Company",
+          "links": [
+            { "label": "Privacy", "href": "/privacy/" },
+            { "label": "Terms", "href": "/terms/" },
+            { "label": "Contact", "href": "/contact/" }
+          ]
+        }
+      ]
+    }
+  },
+  "expectedDataset": [
+    { "id": "terms", "slug": "terms", "label": "Terms", "href": "/terms/" },
+    { "id": "contact", "slug": "contact", "label": "Contact", "href": "/contact/" }
+  ]
+}

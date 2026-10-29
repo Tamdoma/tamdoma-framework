@@ -1,0 +1,28 @@
+{
+  "$schema": "navigation-spec-v1",
+  "desktop": {
+    "items": [
+      {
+        "type": "dropdown",
+        "label": "Services",
+        "href": null,
+        "groups": [
+          {
+            "header": "Primary",
+            "headerClickable": false,
+            "items": [
+              {
+                "label": "Cookie settings",
+                "href": "/",
+                "action": "consent-open"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "footer": {
+    "columns": []
+  }
+}

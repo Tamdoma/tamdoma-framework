@@ -208,6 +208,24 @@ record('pass-related-page-routes', () => {
   );
 });
 
+record('pass-related-page-routes-footer', () => {
+  const footerCase = readFixtureJson('pass-related-page-routes-footer', 'fixture.json');
+  const footerDataset = projectRelatedPageRoutes(footerCase.navigationSpec, footerCase.pageHref);
+  assert(Array.isArray(footerDataset), 'pass-related-page-routes-footer should resolve the footer container');
+  assert(
+    JSON.stringify(footerDataset) === JSON.stringify(footerCase.expectedDataset),
+    `pass-related-page-routes-footer dataset mismatch\n${JSON.stringify(footerDataset, null, 2)}`
+  );
+  assert(
+    footerDataset.every((entry) => typeof entry.href === 'string'),
+    'pass-related-page-routes-footer must skip the footer action entry'
+  );
+  assert(
+    footerDataset.every((entry) => normalizeRouteHref(entry.href) !== normalizeRouteHref(footerCase.pageHref)),
+    'pass-related-page-routes-footer must exclude the consuming page from its own rail'
+  );
+});
+
 record('fail-related-page-routes-family-of-one', () => {
   const familyOfOne = readFixtureJson('fail-related-page-routes-family-of-one', 'fixture.json');
   const familyOfOneDataset = projectRelatedPageRoutes(familyOfOne.navigationSpec, familyOfOne.pageHref);
