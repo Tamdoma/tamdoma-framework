@@ -625,3 +625,19 @@ test('F2: apply changes only unchanged dispatches selected during collection', (
   applyCollected(collected);
   expect({ legacy: legacyAfter, replacement: scanPositionOf('positioned') }).toEqual({ legacy: undefined, replacement });
 });
+
+
+test('F3: a pathless claim ignores a later admission transcript until expiry', () => {
+  const transcript: string = transcriptFor('pathless-collision', [resultLine('held', null), assistantToolUse('next')]);
+  claimSlotDispatch({ session_id: SESSION, slot: 'meta-batch-slot-1', handoff_path: '/.spec/held.json', tool_use_id: 'held' });
+  const counter: ReturnType<typeof countTranscriptReads> = countTranscriptReads();
+  let bytes: number = 0;
+  try {
+    expect(() => claimSlotDispatch({ session_id: SESSION, slot: 'meta-batch-slot-1', handoff_path: '/.spec/next.json', tool_use_id: 'next', transcript_path: transcript })).toThrow('occupied');
+    bytes = counter.bytesFor(transcript);
+  } finally {
+    counter.restore();
+  }
+  expect(bytes).toBe(0);
+  expect(readHookState(true).slot_dispatches?.[SESSION + ':meta-batch-slot-1']?.tool_use_id).toBe('held');
+});
