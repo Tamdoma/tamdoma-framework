@@ -138,7 +138,7 @@ Renderer 1.12.0 requires `05-design-system/site-design/manifest.json` and its de
 
 The shared [site-design contract](../_shared/libraries/site-design.ts) defines package validation and binding sets. Check a saved package with `bun .claude/skills/_shared/scripts/check-site-design.ts <site_root>` from the repo root. The renderer keeps head metadata, schema, canonical links, binding expansion and safety checks. It sizes the logo from its viewBox and derives the favicon from the package mark.
 
-New sites use 1.13.1. A package pinned below 1.12.0 halts `SITE_PACKAGE_VERSION_UNSUPPORTED`; a package-less site at 1.12.0 or newer halts `SITE_PACKAGE_MISSING` in `network-build`. The photo gate does not apply that halt: it completes package-less package-era sites without rendering, writing folders, the request and `photos.json` only. Already-built sites below 1.12.0 rebuild through their frozen bundle, including any legacy `homepage-design/` input. Their pooled data stays frozen rather than being regenerated from source.
+New sites use 1.13.2. The renderer resolves every content-weaver JSON-LD $ref marker in 02-schema/schema.json at page-input assembly: fill, remove, or halt SCHEMA_SLOT_UNRESOLVED. A package pinned below 1.12.0 halts `SITE_PACKAGE_VERSION_UNSUPPORTED`; a package-less site at 1.12.0 or newer halts `SITE_PACKAGE_MISSING` in `network-build`. The photo gate does not apply that halt: it completes package-less package-era sites without rendering, writing folders, the request and `photos.json` only. Already-built sites below 1.12.0 rebuild through their frozen bundle, including any legacy `homepage-design/` input. Their pooled data stays frozen rather than being regenerated from source.
 
 ## Validation Checklist
 
@@ -156,7 +156,7 @@ New sites use 1.13.1. A package pinned below 1.12.0 halts `SITE_PACKAGE_VERSION_
 Good outputs:
 - Render is deterministic given identical inputs and renderer version.
 - Audit passes without skill edits on the audit side.
-- Halts are typed and named (RAW_HTML_IN_PAGE, BODY_H1_PRESENT, SCHEMA_PAYLOAD_MISSING, VARIANT_ASSIGNMENT_INVALID, RENDERER_VERSION_UNAVAILABLE, SATELLITE_BODY_BINDING_STALE; SEMANTIC_CONTRAST only in frozen versions <= 1.11.0).
+- Halts are typed and named (RAW_HTML_IN_PAGE, BODY_H1_PRESENT, SCHEMA_PAYLOAD_MISSING, SCHEMA_SLOT_UNRESOLVED, VARIANT_ASSIGNMENT_INVALID, RENDERER_VERSION_UNAVAILABLE, SATELLITE_BODY_BINDING_STALE; SEMANTIC_CONTRAST only in frozen versions <= 1.11.0).
 
 Bad outputs:
 - Silently skipping raw HTML, missing schema payloads, or contrast failures.

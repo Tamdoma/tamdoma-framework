@@ -11,6 +11,7 @@ import MarkdownIt, { type MarkdownIt as MarkdownItInstance, type Token } from 'm
 import type { PlacedPhoto } from '../templates/context';
 import { esc, escAttr } from '../templates/context';
 import { SATELLITE_MARKDOWN_OPTIONS } from '../../../shared/satellite-markdown/body-h1';
+import { decodeHtml } from '../../../../shared/html-entities';
 
 export class RenderPageHalt extends Error {
   constructor(
@@ -103,6 +104,58 @@ function createMarkdown(): MarkdownItInstance {
 
 export function markdownBodyToHtml(body: string): string {
   return createMarkdown().render(body);
+}
+
+/**
+ * Body markdown as plain text for JSON-LD fills (articleBody, QA answer text):
+ * same createMarkdown() tokenize as parseBodyBlocks, block text joined by ' '.
+ * Images contribute nothing; inline formatting, list and quote markers drop.
+ */
+export function bodyPlainText(body: string): string {
+  const tokens = createMarkdown().parse(body, {});
+  const blocks: string[] = [];
+  let parts: string[] = [];
+  const flush = (): void => {
+    const text = decodeHtml(parts.join(' ').replace(/\s+/g, ' ')).trim();
+    if (text.length > 0) blocks.push(text);
+    parts = [];
+  };
+  let index = 0;
+  while (index < tokens.length) {
+    // Same top-level grouping as parseBodyBlocks: the first token opens the
+    // block, members continue while nesting or level keeps them inside it.
+    const group = [tokens[index] as Token];
+    let depth = (tokens[index] as Token).nesting;
+    index += 1;
+    while (index < tokens.length && (depth > 0 || (tokens[index] as Token).level > 0)) {
+      const token = tokens[index] as Token;
+      group.push(token);
+      depth += token.nesting;
+      index += 1;
+    }
+    for (const token of group) {
+      if (token.type === 'fence' || token.type === 'code_block') {
+        parts.push(token.content);
+        continue;
+      }
+      if (token.type !== 'inline' || !Array.isArray(token.children)) continue;
+      // Each inline token is one line-ish unit (paragraph, heading, list item,
+      // table cell); list items and cells must not fuse, so each is a part.
+      parts.push(
+        token.children
+          .map((child) =>
+            child.type === 'image'
+              ? ''
+              : child.type === 'softbreak' || child.type === 'hardbreak'
+                ? ' '
+                : child.content
+          )
+          .join('')
+      );
+    }
+    flush();
+  }
+  return blocks.join(' ');
 }
 
 /** Heading slug scheme shared with parseBodyBlocks section ids: lowercase alnum runs joined by '-'. */

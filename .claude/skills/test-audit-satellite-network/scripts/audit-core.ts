@@ -34,6 +34,7 @@ import {
 } from './contrast-core';
 import { advisoryPairs, type TagShinglePage, tagShinglesFromHtml } from './network-near-similarity';
 import { checkChromeRepeat } from './chrome-repeat';
+import { checkJsonLdMarkers } from './jsonld-markers';
 import { evaluateClientLinkPlan, evaluateSiteReachability, type LinkPlan } from './link-payload-core';
 export type { LinkPlan };
 import { treeHash } from '../../_shared/libraries/tree-hash';
@@ -1633,6 +1634,7 @@ function score(parsed: { categories: Record<string, { score: number | null }> },
 }
 
 function checkSchemaValidity(siteRoot: string, siteId: string, config: AuditConfig, handoff: AuditHandoff): void {
+  checkJsonLdMarkers(siteRoot, siteId);
   const siteType = config.sites?.find((site) => site.site_id === siteId)?.site_type;
   const sitemap = readJson<SitemapDocument>(join(siteRoot, '03-ia', 'sitemap.json'));
   const pageKindByRoute = pageKindMap(sitemap);

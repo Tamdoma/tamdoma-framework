@@ -6208,6 +6208,55 @@ async function run(): Promise<CaseResult[]> {
     }
   ));
 
+  // jsonld-slot-fill criterion 5: check-schema-validity refuses a package
+  // site's built page carrying content-weaver:, naming the page and the
+  // repin; pooled sites are not scanned. makeSite's ld+json carries no
+  // _identity_binding_hash, so assertIdentityBinding is a no-op and the
+  // check resolves unless the marker scan fires first.
+  const markerLd = '{"@context":"https://schema.org","@graph":[{"@type":"Organization","description":{"$ref":"content-weaver:page_description"}},{"@type":"WebPage","name":"Fixture"}]}';
+  const writeSiteDesignManifest = (siteRoot: string): void =>
+    writeJson(join(siteRoot, '05-design-system', 'site-design', 'manifest.json'), { manifest_version: 2 });
+  const injectMarker = (siteRoot: string): string => {
+    const indexPath = join(siteRoot, '07-build', 'dist', 'index.html');
+    const html = readFileSync(indexPath, 'utf8');
+    const updated = html.replace(/<script type="application\/ld\+json">[^<]+<\/script>/, '<script type="application/ld+json">' + markerLd + '</script>');
+    if (updated === html) fail('dist ld+json block not found for marker injection');
+    writeText(indexPath, updated);
+    return indexPath;
+  };
+
+  results.push(await captureCase('check-schema-validity refuses a package site whose dist carries content-weaver', async () => {
+    reset();
+    const siteRoot = makeSite('site-1');
+    writeSiteDesignManifest(siteRoot);
+    injectMarker(siteRoot);
+    try {
+      await runNamedCheck('check-schema-validity', perSiteHandoff('site-1', siteRoot));
+      return fail('runNamedCheck did not halt');
+    } catch (error) {
+      if (error instanceof FixtureFail) throw error;
+      if (!(error instanceof AuditHalt) || error.code !== 'JSON_LD_MARKER_UNRESOLVED') throw error;
+      const message = error.message;
+      if (!message.includes('site-1')) return fail('halt message misses the site: ' + message);
+      if (!message.includes('index.html') && !message.includes('/')) return fail('halt message misses the page: ' + message);
+      if (!/1\.\d+\.\d+/.test(message)) return fail('halt message misses the repin version: ' + message);
+    }
+  }));
+
+  results.push(await captureCase('check-schema-validity passes a marker-free package dist', async () => {
+    reset();
+    const siteRoot = makeSite('site-1');
+    writeSiteDesignManifest(siteRoot);
+    await runNamedCheck('check-schema-validity', perSiteHandoff('site-1', siteRoot));
+  }));
+
+  results.push(await captureCase('check-schema-validity does not scan a pooled site carrying markers', async () => {
+    reset();
+    const siteRoot = makeSite('site-1');
+    injectMarker(siteRoot);
+    await runNamedCheck('check-schema-validity', perSiteHandoff('site-1', siteRoot));
+  }));
+
   return results;
 }
 
