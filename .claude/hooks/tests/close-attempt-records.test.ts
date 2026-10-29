@@ -339,13 +339,19 @@ function positionAt(filePath: string, byte: number): Record<string, unknown> {
 
 function dispatchRecord(handoffPath: string, key: string, fields: Record<string, unknown>): Record<string, unknown> {
   const caller = fields.caller_transcript_path;
+  // The position binds the resolved calling transcript: an agent-lane
+  // caller's tool_result lands in its derived agent file, matching
+  // callingTranscriptPath.
+  const resolved = typeof caller === 'string' && typeof fields.caller_agent_id === 'string'
+    ? path.join(path.dirname(caller), SINGLE_SESSION, 'subagents', 'agent-' + fields.caller_agent_id + '.jsonl')
+    : caller;
   return {
     session_id: SINGLE_SESSION, skill: 'test-worker', handoff_path: handoffPath,
     log_path: '/.spec/testing/logs/direct.md', window_key: key, opened_at: 1000,
     // Records admitted under transcript-positions carry a scan position bound
     // to their calling transcript; byte 0 stands in for the admission stamp.
-    ...(typeof caller === 'string' && fs.existsSync(caller)
-      ? { scan_position: positionAt(caller, 0) }
+    ...(typeof resolved === 'string' && fs.existsSync(resolved)
+      ? { transcript_path: resolved, scan_position: positionAt(resolved, 0) }
       : {}),
     ...fields
   };

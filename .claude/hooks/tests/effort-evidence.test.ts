@@ -474,8 +474,10 @@ describe('findInlineInterval', () => {
       counter.restore();
     }
     expect(fileReads, 'no whole-file read for a positioned interval').toBe(0);
+    // The tail is bounded by the stored position plus the one-byte probe
+    // that proves the position sits on a line boundary.
     expect(bytesRead, 'only the tail after the stored position is read')
-      .toBeLessThanOrEqual(st.size - position);
+      .toBeLessThanOrEqual(st.size - position + 1);
   });
 
   test('a position bound to another file falls back to the id-substring locate', () => {

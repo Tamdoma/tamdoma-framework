@@ -78,6 +78,24 @@ function posAt(filePath: string, byte: number): Record<string, unknown> {
   return { path: filePath, byte, dev: st.dev, ino: st.ino };
 }
 
+// The same-key retry refusal only fires for blueprint-mode records: write a
+// blueprint handoff at the record's handoff_path before seeding.
+function writeBlueprintHandoff(key: string): void {
+  const abs = path.join(TEMP_ROOT, key);
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(abs, JSON.stringify({
+    $schema: 'handoff-v1',
+    id: key,
+    mode: 'blueprint',
+    skill: 'test-worker',
+    blueprint: 'bp',
+    phase: 'units',
+    inputs: {},
+    outputs: { log_path: '/.spec/testing/logs/blue.md' },
+    work: { items: [{ unit_id: 'u1' }] }
+  }));
+}
+
 function seedRecord(key: string, fields: Record<string, unknown>): void {
   mutateHookStateStrict((state: Record<string, any>) => {
     state.skill_dispatches = state.skill_dispatches || {};
@@ -138,19 +156,21 @@ test('admission reconcile reads only the appended tail for a positioned record',
 
 test('a positioned claim\'s collision check reads only the appended tail and releases it', () => {
   const key = SESSION + ':meta-batch-slot-1';
-  const filler = Array.from({ length: 40 }, (_, i) => assistantToolUse('tu-pad-c' + i));
+  const filler = Array.from({ length: 1000 }, (_, i) => assistantToolUse('tu-pad-c' + i));
   const transcript = transcriptFor('claim-tail', filler);
   mutateHookStateStrict((state: Record<string, any>) => {
     state.slot_dispatches = {
       [key]: {
         session_id: SESSION, slot: 'meta-batch-slot-1', handoff_path: '/.spec/old.json',
-        tool_use_id: 'tu-old', claimed_at: 1000,
+        tool_use_id: 'tu-old', claimed_at: Date.now(),
         transcript_path: transcript,
         scan_position: posAt(transcript, fs.statSync(transcript).size)
       }
     };
   });
-  const tail = resultLine('tu-old', null) + '\n';
+  // A real admission's transcript always carries the call's own tool_use
+  // line; the admission stamp's backward window finds it there.
+  const tail = assistantToolUse('tu-new') + '\n' + resultLine('tu-old', null) + '\n';
   fs.appendFileSync(transcript, tail);
   const size = fs.statSync(transcript).size;
 
@@ -162,7 +182,7 @@ test('a positioned claim\'s collision check reads only the appended tail and rel
   } finally {
     counter.restore();
   }
-  expect(bytesRead, 'collision read bounded by the tail').toBeLessThan(size / 2);
+  expect(bytesRead, 'collision read + stamp bounded by one window and the tail').toBeLessThan(size / 2);
   const claim = (readHookState(true).slot_dispatches ?? {})[key] as Record<string, any>;
   expect(claim?.tool_use_id, 'ended claim replaced by the colliding admission').toBe('tu-new');
 });
@@ -266,6 +286,7 @@ test('an admission position stamped mid-line re-reads the completed line', () =>
 test('a shrunk transcript invalidates the stored position; a same-key retry names the reconcile command', () => {
   const key = '.spec/testing/handoffs/shrunk.json';
   const transcript = transcriptFor('shrunk', [assistantToolUse('tu-shrink'), resultLine('tu-shrink', 'permission-rule')]);
+  writeBlueprintHandoff(key);
   seedRecord(key, {
     tool_use_id: 'tu-shrink',
     caller_transcript_path: transcript,
@@ -296,6 +317,7 @@ test('a replaced transcript invalidates the stored position; the stale offset ne
   const key = '.spec/testing/handoffs/replaced.json';
   const transcript = transcriptFor('replaced', [assistantToolUse('tu-rep')]);
   const position = fs.statSync(transcript).size;
+  writeBlueprintHandoff(key);
   seedRecord(key, {
     tool_use_id: 'tu-rep',
     caller_transcript_path: transcript,
@@ -335,7 +357,7 @@ test('a replaced transcript keeps a held claim\'s collision check refused, namin
     state.slot_dispatches = {
       [key]: {
         session_id: SESSION, slot: 'meta-batch-slot-2', handoff_path: '/.spec/old.json',
-        tool_use_id: 'tu-claim-old', claimed_at: 1000,
+        tool_use_id: 'tu-claim-old', claimed_at: Date.now(),
         transcript_path: transcript,
         scan_position: posAt(transcript, position)
       }
@@ -364,6 +386,7 @@ test('a replaced transcript keeps a held claim\'s collision check refused, namin
 test('an unpositioned record blocks only a same-key retry and is never read by other reconciles', () => {
   const key = '.spec/testing/handoffs/unpositioned.json';
   const transcript = transcriptFor('unpositioned', [resultLine('tu-unpos', 'permission-rule')]);
+  writeBlueprintHandoff(key);
   seedRecord(key, {
     tool_use_id: 'tu-unpos',
     caller_transcript_path: transcript
@@ -421,11 +444,11 @@ test('an unpositioned claim refuses a claim on its slot naming the command; a nu
     state.slot_dispatches = {
       [heldKey]: {
         session_id: SESSION, slot: 'meta-batch-slot-3', handoff_path: '/.spec/h.json',
-        tool_use_id: 'tu-held', claimed_at: 1000, transcript_path: claimTranscript
+        tool_use_id: 'tu-held', claimed_at: Date.now(), transcript_path: claimTranscript
       },
       [nullKey]: {
         session_id: SESSION, slot: 'meta-batch-slot-4', handoff_path: '/.spec/h2.json',
-        tool_use_id: 'tu-held-null', claimed_at: 1000, transcript_path: null
+        tool_use_id: 'tu-held-null', claimed_at: Date.now(), transcript_path: null
       }
     };
   });
@@ -453,13 +476,13 @@ test('an unpositioned claim counting toward the session cap makes the refusal na
   const transcript = transcriptFor('cap-unpos', [assistantToolUse('tu-cap-held')]);
   mutateHookStateStrict((state: Record<string, any>) => {
     state.slot_dispatches = {
-      [SESSION + ':meta-batch-slot-1']: { session_id: SESSION, slot: 'meta-batch-slot-1', handoff_path: '/.spec/a.json', tool_use_id: 'tu-1', claimed_at: 1, transcript_path: null },
-      [SESSION + ':meta-batch-slot-2']: { session_id: SESSION, slot: 'meta-batch-slot-2', handoff_path: '/.spec/b.json', tool_use_id: 'tu-2', claimed_at: 1, transcript_path: null },
-      [SESSION + ':meta-batch-slot-3']: { session_id: SESSION, slot: 'meta-batch-slot-3', handoff_path: '/.spec/c.json', tool_use_id: 'tu-3', claimed_at: 1, transcript_path: null },
-      [SESSION + ':meta-batch-slot-4']: { session_id: SESSION, slot: 'meta-batch-slot-4', handoff_path: '/.spec/d.json', tool_use_id: 'tu-4', claimed_at: 1, transcript_path: null },
+      [SESSION + ':meta-batch-slot-1']: { session_id: SESSION, slot: 'meta-batch-slot-1', handoff_path: '/.spec/a.json', tool_use_id: 'tu-1', claimed_at: Date.now(), transcript_path: null },
+      [SESSION + ':meta-batch-slot-2']: { session_id: SESSION, slot: 'meta-batch-slot-2', handoff_path: '/.spec/b.json', tool_use_id: 'tu-2', claimed_at: Date.now(), transcript_path: null },
+      [SESSION + ':meta-batch-slot-3']: { session_id: SESSION, slot: 'meta-batch-slot-3', handoff_path: '/.spec/c.json', tool_use_id: 'tu-3', claimed_at: Date.now(), transcript_path: null },
+      [SESSION + ':meta-batch-slot-4']: { session_id: SESSION, slot: 'meta-batch-slot-4', handoff_path: '/.spec/d.json', tool_use_id: 'tu-4', claimed_at: Date.now(), transcript_path: null },
       [SESSION + ':meta-batch-slot-5']: {
         session_id: SESSION, slot: 'meta-batch-slot-5', handoff_path: '/.spec/e.json',
-        tool_use_id: 'tu-cap-held', claimed_at: 1, transcript_path: transcript
+        tool_use_id: 'tu-cap-held', claimed_at: Date.now(), transcript_path: transcript
       }
     };
   });

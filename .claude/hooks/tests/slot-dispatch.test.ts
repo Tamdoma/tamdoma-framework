@@ -1070,7 +1070,7 @@ test('a same-key retry over a record with no valid position is refused naming th
         log_path: p.log,
         window_key: windowKey,
         tool_use_id: 'tu-unpos-old',
-        opened_at: 1000,
+        opened_at: Date.now(),
         caller_transcript_path: transcript
       }
     };
