@@ -347,8 +347,29 @@ function siteHandoff(unit: SiteUnit): Handoff {
 	};
 }
 
+// The display-copy id counts past every DONE log at its own path, the same
+// rule planGeneration runs: a rerun after a finished dispatch must never
+// declare a path the pretool log-collision guard already holds (issue 496).
+function displayCopyId(siteId: string): string {
+	let n = 1;
+	while (logIsDone(logDirRel + '/display-copy-' + networkId + '-' + siteId + '-' + n + '.md')) n += 1;
+	return 'display-copy-' + networkId + '-' + siteId + '-' + n;
+}
+
+// Emitted by both display-copy branches: an existing handoff whose own
+// outputs.log_path is not done is still dispatchable and kept byte-identical;
+// one whose log finished is replaced at the next free id.
+function emitDisplayCopyHandoff(siteId: string): void {
+	mkdirSync(displayCopyDir, { recursive: true });
+	const filePath = join(displayCopyDir, siteId + '.json');
+	const previous: Handoff | null = readJsonIf<Handoff>(filePath);
+	const previousLog = previous?.outputs?.log_path;
+	if (previous !== null && (typeof previousLog !== 'string' || !logIsDone(previousLog))) return;
+	writeJson(filePath, displayCopyHandoff(siteId));
+}
+
 function displayCopyHandoff(siteId: string): Handoff {
-	const id = 'display-copy-' + networkId + '-' + siteId + '-1';
+	const id = displayCopyId(siteId);
 	return {
 		$schema: 'handoff-v1',
 		id,
@@ -516,10 +537,7 @@ for (const siteId of siteIds) {
 	let requestPath: string | null = null;
 	if (pkg !== null && bindingRepair !== null && !isConsumed(bindingRepair, siteId, currentRevision)) {
 		if (bindingRepair.missing === 'copy' && !hasDisplayCopy) {
-			mkdirSync(displayCopyDir, { recursive: true });
-			if (!existsSync(join(displayCopyDir, siteId + '.json'))) {
-				writeJson(join(displayCopyDir, siteId + '.json'), displayCopyHandoff(siteId));
-			}
+			emitDisplayCopyHandoff(siteId);
 			prep.needs_display_copy.push(siteId);
 			prep.display_copy_handoffs.push(siteId + '.json');
 			continue;
@@ -564,10 +582,7 @@ for (const siteId of siteIds) {
 		// Display copy is an emitted-before-design input (N8): the design
 		// worker's spec declares home_display_path, so a site without it takes
 		// the display-copy dispatch this run and its design unit next run.
-		mkdirSync(displayCopyDir, { recursive: true });
-		if (!existsSync(join(displayCopyDir, siteId + '.json'))) {
-			writeJson(join(displayCopyDir, siteId + '.json'), displayCopyHandoff(siteId));
-		}
+		emitDisplayCopyHandoff(siteId);
 		prep.needs_display_copy.push(siteId);
 		prep.display_copy_handoffs.push(siteId + '.json');
 		continue;
@@ -649,21 +664,49 @@ writeFileSync(
 		spec_path: siteSpecRel(unit.siteId),
 	})), now)
 );
+// The upgrade file is the only record that survives a zero-unit rerun
+// (issue 499): keep every listed member whose build record still pins a
+// renderer below RENDERER_VERSION, add this run's admitted design sites
+// under the same rule, and drop members whose build reached the target,
+// whose record went missing, or which left the configured site set.
+// An absent file means no members; an unreadable or wrong-shape file halts
+// rather than silently losing pending work.
+const upgradeFilePath = join(networkRel, 'renderer-upgrade.json');
+const priorUpgrade: string[] = [];
+if (existsSync(upgradeFilePath)) {
+	let parsed: unknown;
+	try {
+		parsed = JSON.parse(readFileSync(upgradeFilePath, 'utf8'));
+	} catch (error) {
+		process.stderr.write('RENDERER_UPGRADE_INVALID: ' + upgradeFilePath + ': ' + (error instanceof Error ? error.message : String(error)) + '\n');
+		process.exit(1);
+	}
+	const shape = parsed as { to_version?: unknown; site_ids?: unknown };
+	if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)
+		|| typeof shape.to_version !== 'string'
+		|| !Array.isArray(shape.site_ids)
+		|| shape.site_ids.some((entry) => typeof entry !== 'string')) {
+		process.stderr.write('RENDERER_UPGRADE_INVALID: ' + upgradeFilePath + ': expected {to_version: string, site_ids: string[]}\n');
+		process.exit(1);
+	}
+	priorUpgrade.push(...(shape.site_ids as string[]));
+}
 // The pin is narrow: only an emitted design unit selects a site, whose
 // build record must pin the renderer below RENDERER_VERSION. A package on
 // disk alone selects nothing; a never-built site resolves RENDERER_VERSION
 // without it; an absent record pins nothing. PACKAGE_MIN_RENDERER is
 // unchanged — it still gates frozen-bundle renders, not this selection.
-const designedSiteIds = new Set(designUnits.map((unit) => unit.siteId));
+const upgradeCandidates: string[] = [...new Set([...priorUpgrade, ...designUnits.map((unit) => unit.siteId)])];
+const configuredSiteIds = new Set(config.sites.map((site) => site.site_id));
 const upgradeSiteIds: string[] = [];
-for (const siteId of siteIds) {
+for (const siteId of upgradeCandidates) {
+	if (!configuredSiteIds.has(siteId)) continue;
 	const siteRoot = join(artifactRoot, siteId);
-	if (!designedSiteIds.has(siteId)) continue;
 	if (!existsSync(join(siteRoot, '07-build', 'build-record.json'))) continue;
 	const record = await parseBuildRecord(siteRoot);
 	if (versionLt(record.renderer_version, RENDERER_VERSION)) upgradeSiteIds.push(siteId);
 }
-writeJson(join(networkRel, 'renderer-upgrade.json'), {
+writeJson(upgradeFilePath, {
 	to_version: RENDERER_VERSION,
 	site_ids: upgradeSiteIds,
 });
