@@ -17,6 +17,7 @@ import {
   pagesHash,
 } from '../../arch-plan-satellite-network/scripts/dilutor-contract';
 import { affectedSites } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
+import { snapshotTreeHash } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
 import { runMain } from './run-in-process';
 
 const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
@@ -350,6 +351,40 @@ describe('predeploy-dilutor-swap opener', () => {
     expect(result.stderr).toContain('site-');
     expect(result.stderr).toContain(OLD_URL);
     expect(fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8')).toBe(before);
+  });
+
+  test('criterion 7: a site with a deployed snapshot and no 09-deploy entry counts as deployed', async () => {
+    const repo = makeRepo();
+    seedThreeSites(repo);
+    writeEligibility(repo, {
+      pages: {
+        'site-1': { home: [NEW_A], 'page-a': [OLD_URL, NEW_A, NEW_B] },
+        'site-2': { home: [NEW_A], 'page-b': [OLD_URL, NEW_B] },
+        'site-3': { home: [NEW_A], 'page-c': [NEW_A] }
+      }
+    });
+    // site-2 carries the failed URL but is deployed: a snapshot tree with no
+    // completed 09-deploy entry. It must land in not_covered, not the cycle.
+    const treeRoot = path.join(repo.control, 'deployed', 'site-2', 'revisions', 'rev-1', 'tree');
+    fs.mkdirSync(path.join(treeRoot, '04-content'), { recursive: true });
+    fs.writeFileSync(path.join(treeRoot, '04-content', 'dilutors.json'), '{}\n');
+    writeJson(path.join(repo.control, 'deployed', 'site-2', 'revisions', 'rev-1', 'snapshot.json'), {
+      revision: 'rev-1',
+      dist_tree_hash: 'd'.repeat(64),
+      tree_hash: snapshotTreeHash(treeRoot),
+      version_id: null,
+      deployed_at: '2026-10-01T00:00:00Z'
+    });
+    writeJson(path.join(repo.control, 'deployed', 'site-2', 'current.json'), { revision: 'rev-1' });
+
+    const result = await runOpener(repo, OLD_URL);
+    expect(result.code, result.stderr).toBe(0);
+    const receipt = JSON.parse(result.stdout) as { not_covered: string[]; ideas: { site_id: string }[] };
+    expect(receipt.not_covered).toContain('site-2');
+    expect(receipt.ideas.map((entry) => entry.site_id)).not.toContain('site-2');
+    const cycle = lastCycle(repo);
+    expect(cycle.sites.map((site) => site.site_id)).toEqual(['site-1', 'site-3']);
+    expect(cycle.sites.find((site) => site.site_id === 'site-2')).toBeUndefined();
   });
 
   test('criterion 3: a second failed URL appends into the open entries, first idea untouched', async () => {

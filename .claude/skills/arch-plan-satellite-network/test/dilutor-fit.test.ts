@@ -30,7 +30,7 @@ import {
 import { loadDilutorEligibility } from '../scripts/dilutor-contract';
 import { runInit, siteSeed, type InitDeps } from '../scripts/init';
 import { memoryHostingLedger } from '../../_shared/libraries/hosting-ledger/index';
-import { allocateDilutors } from '../scripts/link-allocator';
+import { allocateDilutors, digestMod, hashOrder } from '../scripts/link-allocator';
 import { runPlan } from '../scripts/network-plan';
 import { readPlanCitations } from '../../_shared/scripts/site-draws';
 import { planFirstBuild, type ReplayCtx } from '../../../workflow/scripts/run-satellite-update-replay';
@@ -170,6 +170,7 @@ test('criterion 1: fitted allocation draws only eligible URLs, keeps the configu
   const input = await previewFitInput(configPath, net00);
   const counts = new Map(input.pages.map((page) => [page.site_id + '/' + page.slug, page.count]));
   const urlUsers = new Map<string, number>();
+  const urlSites = new Map<string, Set<string>>();
   for (const siteId of ['site-1', 'site-2', 'site-3', 'site-4']) {
     const doc = siteDilutors(siteId);
     const slugs = siteSitemapSlugs(siteId);
@@ -182,12 +183,97 @@ test('criterion 1: fitted allocation draws only eligible URLs, keeps the configu
       for (const entry of page.dilutors) {
         expect(set!.has(entry.url), key + ' drew ineligible URL ' + entry.url).toBe(true);
         urlUsers.set(entry.url, (urlUsers.get(entry.url) ?? 0) + 1);
+        if (!urlSites.has(entry.url)) urlSites.set(entry.url, new Set());
+        urlSites.get(entry.url)!.add(siteId);
       }
     }
     expect(doc.pages.map((page) => page.slug), siteId + ' dilutor pages should cover the sitemap').toEqual(slugs);
   }
   const reused = [...urlUsers.values()].filter((count) => count > 1).length;
   expect(reused, 'at least one URL should serve several pages').toBeGreaterThan(0);
+  const maxSites = (await import('../scripts/dilutor-contract')).DILUTOR_MAX_SITES_PER_URL;
+  for (const [url, sites] of urlSites) {
+    expect(sites.size, url + ' sits on more sites than the cap').toBeLessThanOrEqual(maxSites);
+  }
+  const onThree = [...urlSites.values()].filter((sites) => sites.size === maxSites).length;
+  expect(onThree, 'an all-eligible four-site pool should exercise the cap').toBeGreaterThan(0);
+});
+
+test('criterion 2 (cap): a plan whose draws keep every URL under 3 sites writes the identical dilutor entries the uncapped draw produced', async () => {
+  stage();
+  await buildInputs();
+  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
+  const input = await previewFitInput(configPath, net00);
+  const urls = input.citations.map((citation) => citation.url);
+  // Every URL is eligible on at most two sites, so the cap can never bind and
+  // the filtered draw must equal today's unfiltered one.
+  const siteIds = ['site-1', 'site-2', 'site-3', 'site-4'];
+  const perSite = new Map(siteIds.map((siteId) => [siteId, new Map<string, string[]>()]));
+  for (const page of input.pages) {
+    const index = siteIds.indexOf(page.site_id);
+    perSite.get(page.site_id)!.set(
+      page.slug,
+      urls.filter((_, urlIndex) => urlIndex % siteIds.length === index || urlIndex % siteIds.length === (index + 1) % siteIds.length)
+    );
+  }
+  const judgments: FitJudgments = {
+    pages: input.pages.map((page) => ({
+      site_id: page.site_id,
+      slug: page.slug,
+      eligible: perSite.get(page.site_id)!.get(page.slug)!
+    }))
+  };
+  await writeEligibility(configPath, net00, ledgerPath, judgments, NOW);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const configRaw = JSON.parse(readFileSync(configPath, 'utf8')) as { dilutor_count_range: { min: number; max: number } };
+  const netSeed = sha256(stableJsonForHash(configRaw as never));
+  const counts = new Map(input.pages.map((page) => [page.site_id + '/' + page.slug, page.count]));
+  for (const siteId of siteIds) {
+    const seed = siteSeed(netSeed, siteId);
+    const doc = siteDilutors(siteId);
+    for (const page of doc.pages) {
+      const expected = hashOrder(perSite.get(siteId)!.get(page.slug)!, '', seed).slice(0, counts.get(siteId + '/' + page.slug)!);
+      expect(
+        page.dilutors.map((entry) => entry.url),
+        siteId + '/' + page.slug + ' should keep the uncapped draw'
+      ).toEqual(expected);
+    }
+  }
+});
+
+test('criterion 3 (cap): a page whose eligible URLs all sit on 3 other sites refuses INSUFFICIENT_AUTHORITIES naming site, page, need, candidates and the at-cap URLs', async () => {
+  stage();
+  await buildInputs();
+  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
+  const input = await previewFitInput(configPath, net00);
+  const urls = input.citations.map((citation) => citation.url);
+  const atCap = urls.slice(0, 2);
+  const siteIds = ['site-1', 'site-2', 'site-3', 'site-4'];
+  const shortPage = input.pages.find((page) => page.site_id === 'site-4' && page.slug !== 'home')!;
+  const judgments: FitJudgments = {
+    pages: input.pages.map((page) => {
+      const index = siteIds.indexOf(page.site_id);
+      const fillers = urls.slice(2).filter((_, urlIndex) => urlIndex % 4 === index || urlIndex % 4 === (index + 1) % 4);
+      if (page.slug === shortPage.slug && page.site_id === 'site-4') {
+        return { site_id: page.site_id, slug: page.slug, eligible: atCap };
+      }
+      if (page.site_id !== 'site-4') {
+        return { site_id: page.site_id, slug: page.slug, eligible: [...atCap, ...fillers] };
+      }
+      return { site_id: page.site_id, slug: page.slug, eligible: fillers };
+    })
+  };
+  await writeEligibility(configPath, net00, ledgerPath, judgments, NOW);
+  const error = await planError();
+  expect(error.message.includes('INSUFFICIENT_AUTHORITIES'), 'the halt should be INSUFFICIENT_AUTHORITIES, got: ' + error.message).toBe(true);
+  const details = (error as { details?: Record<string, unknown> }).details ?? {};
+  expect(details.site_id, 'the details should name the site').toBe('site-4');
+  expect(details.page, 'the details should name the page').toBe(shortPage.slug);
+  expect(details.subject, 'the details should name the page subject').toBe(shortPage.subject ?? shortPage.display_title);
+  expect(details.need, 'the details should carry the needed count').toBe(shortPage.count);
+  expect(details.candidates, 'the details should carry the remaining candidate count').toBe(0);
+  expect(new Set(details.at_cap as string[]), 'the details should name the skipped at-cap URLs').toEqual(new Set(atCap));
+  expect(existsSync(join(artifactRoot, 'site-4', '04-content', 'dilutors.json')), 'no dilutors file should be written on the halt').toBe(false);
 });
 
 test('criterion 2: a page with fewer eligible URLs than its count halts naming page, subject, need and candidates, taking nothing from other sets', async () => {
@@ -412,6 +498,137 @@ test('criterion 5b: a legacy network update keeps its append and swap results wi
   for (const entry of appended.dilutors) {
     expect(excluded.has(entry.url), 'appended pages still draw outside the preserved URLs').toBe(false);
   }
+});
+
+test('criterion 4 (cap): an update run seeds the tally from preserved files and pending candidates, skips at-cap URLs, and keeps a recorded fit verbatim', async () => {
+  stage();
+  await buildInputs();
+  await seedFitted();
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const allCitations = citations();
+  const urlPool = allCitations.map((citation) => citation.url);
+  const site3Urls = new Set(siteDilutors('site-3').pages.flatMap((page) => page.dilutors.map((entry) => entry.url)));
+  // site-3's update-run seed: the ledger's recorded config_hash, drawn the
+  // same way runPlan draws it. The appended-page pool excludes site-3's own
+  // carried URLs, so rank the free URLs in draw order and put the two
+  // earliest at cap. The uncapped draw must take them; the capped rule
+  // skips them.
+  const seedHash = (JSON.parse(readFileSync(ledgerPath, 'utf8')) as { config_hash: string }).config_hash;
+  const seed3 = siteSeed(seedHash, 'site-3');
+  const freeRanked = hashOrder(urlPool.filter((url) => !site3Urls.has(url)), '', seed3);
+  const urlX = freeRanked[0];
+  const urlW = freeRanked[1];
+  // Re-write the preserved files so sites 1, 2 and 4 carry urlX (at the cap
+  // for site-3) and sites 1 and 2 carry urlG pending a recorded fit on
+  // site-3.
+  const urlG = freeRanked[2];
+  const freeUrls = freeRanked.slice(3, 6);
+  for (const [siteId, extra] of [['site-1', [urlX, urlW, urlG]], ['site-2', [urlX, urlW, urlG]], ['site-4', [urlX, urlW]]] as const) {
+    const file = join(artifactRoot, siteId, '04-content', 'dilutors.json');
+    const doc = JSON.parse(readFileSync(file, 'utf8')) as { pages: Array<{ slug: string; dilutors: Array<{ url: string; title: string; source: string; verified_at: string }> }> };
+    for (const url of extra) doc.pages[0].dilutors.push({ url, title: 'planted', source: 'fresh', verified_at: NOW });
+    writeFileSync(file, JSON.stringify(doc, null, 2) + '\n');
+  }
+  // An appended article on site-3 parents under a topic_hub carrying the
+  // idea's group; read the group the first plan drew.
+  const sitemap3 = JSON.parse(readFileSync(join(artifactRoot, 'site-3', '03-ia', 'sitemap.json'), 'utf8')) as {
+    pages: Array<{ slug: string; page_kind: string; group?: string }>
+  };
+  const hub = sitemap3.pages.find((page) => page.page_kind === 'topic_hub' && typeof page.group === 'string' && page.group.length > 0)!;
+  expect(hub, 'site-3 needs a grouped topic_hub to parent the appended articles').toBeDefined();
+  // site-3's appended pages: one recorded-fit page (verbatim) and one drawn
+  // page that must skip urlX (3 preserved carriers) and urlW (3 pending
+  // refresh candidates on sites 1, 2, 4).
+  const ideaFit = 'idea-fit-page';
+  const ideaDraw = 'idea-draw-page';
+  const fitEntry = [
+    { url: urlG, title: 'Fit URL' },
+    { url: freeUrls[0], title: 'Fit Only' }
+  ];
+  // Force the proof: the citation pool for the update run holds exactly the
+  // two at-cap URLs, the fit URLs and the free URLs. The uncapped draw
+  // takes urlX and urlW first; under the cap only the takeable set remains.
+  const shrunk = {
+    ...(JSON.parse(readFileSync(join(net00, 'citations.json'), 'utf8')) as Record<string, unknown>),
+    citations: allCitations.filter((citation) => [urlX, urlW, urlG, ...freeUrls].includes(citation.url))
+  };
+  writeFileSync(join(net00, 'citations.json'), JSON.stringify(shrunk, null, 2) + '\n');
+  const articleSpec = (ideaId: string, slug: string, fit?: typeof fitEntry) => ({
+    idea_id: ideaId,
+    subject: 'cap subject',
+    title: 'Cap Bound Article ' + slug,
+    slug,
+    page_kind: 'article',
+    group: hub.group,
+    topic_tags: ['cap'],
+    rationale: 'r',
+    ...(fit === undefined ? {} : { dilutor_fit: fit })
+  });
+  const proposalSite = {
+    site_id: 'site-3',
+    output_mode: 'full',
+    new_articles: [articleSpec(ideaFit, 'fit-bound-article', fitEntry), articleSpec(ideaDraw, 'drawn-cap-article')],
+    refresh_without_rewrite: [],
+    internal_links: [],
+    outbound_authority_links: [],
+    dilutor_refreshes: []
+  };
+  writeFileSync(
+    join(controlRoot, 'drip-proposal.json'),
+    JSON.stringify({
+      _schema_version: '1.0.0',
+      network_id: NETWORK_ID,
+      generated_at: NOW_UPDATE,
+      producer: { skill: 'write-satellite-publish-cadence', skill_version: '1.0.0', model_used: 'cap-fixture' },
+      input_binding: { config_hash: '0'.repeat(64), ledger_updated_at: NOW_UPDATE },
+      sites: [proposalSite]
+    }, null, 2) + '\n'
+  );
+  const ideaEntry = (spec: ReturnType<typeof articleSpec>) => ({
+    idea: {
+      kind: 'new_article' as const,
+      idea_id: spec.idea_id,
+      subject: spec.subject,
+      title: spec.title,
+      slug: spec.slug,
+      page_kind: spec.page_kind as 'article',
+      group: spec.group as string,
+      rationale: 'r'
+    },
+    outcome: { status: 'pending' as const },
+    planned_slug: null
+  });
+  await updateNetworkLedger(ledgerPath, (ledger) => openUpdateCycle(ledger, {
+    cycle_id: 'cycle-cap',
+    opened_at: NOW_UPDATE,
+    sites: [
+      { site_id: 'site-1', suggestions_sha256: 'a'.repeat(64), baseline: 'none', state: 'open', ideas: [
+        { idea: { kind: 'dilutor_refresh' as const, idea_id: 'pend-1', replace_url: 'https://old.example', candidate_urls: [urlW] }, outcome: { status: 'pending' as const }, planned_slug: null }
+      ] },
+      { site_id: 'site-2', suggestions_sha256: 'a'.repeat(64), baseline: 'none', state: 'open', ideas: [
+        { idea: { kind: 'dilutor_refresh' as const, idea_id: 'pend-2', replace_url: 'https://old.example', candidate_urls: [urlW] }, outcome: { status: 'pending' as const }, planned_slug: null }
+      ] },
+      { site_id: 'site-3', suggestions_sha256: sha256(stableJsonForHash(proposalSite as never)), baseline: 'none', state: 'open', ideas: [ideaEntry(articleSpec(ideaFit, 'fit-bound-article')), ideaEntry(articleSpec(ideaDraw, 'drawn-cap-article'))] },
+      { site_id: 'site-4', suggestions_sha256: 'a'.repeat(64), baseline: 'none', state: 'open', ideas: [
+        { idea: { kind: 'dilutor_refresh' as const, idea_id: 'pend-4', replace_url: 'https://old.example', candidate_urls: [urlW] }, outcome: { status: 'pending' as const }, planned_slug: null }
+      ] }
+    ],
+    gate_intent: null
+  }));
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_UPDATE });
+  const doc = siteDilutors('site-3');
+  const fitPage = doc.pages.find((page) => page.slug === 'fit-bound-article');
+  expect(fitPage?.dilutors.map((entry) => entry.url), 'the recorded fit stays verbatim').toEqual(fitEntry.map((entry) => entry.url));
+  const drawnPage = doc.pages.find((page) => page.slug === 'drawn-cap-article');
+  expect(drawnPage, 'the drawn appended page should exist').toBeDefined();
+  const drawnUrls = drawnPage!.dilutors.map((entry) => entry.url);
+  expect(drawnUrls, 'a URL on 3 preserved carriers is at cap').not.toContain(urlX);
+  expect(drawnUrls, 'a URL reserved by 3 pending candidates is at cap').not.toContain(urlW);
+  // The appended page's count is the same digestMod the allocator uses.
+  const count = digestMod('drawn-cap-article|' + seed3, 3) + 2;
+  expect(drawnUrls.length, 'the drawn page keeps its configured count').toBe(count);
+  const allowed = new Set([urlG, ...freeUrls]);
+  for (const url of drawnUrls) expect(allowed.has(url), url + ' is not takeable').toBe(true);
 });
 
 test('criterion 6: pools frozen with eligibility absent never pass as fitted, then the artifact completes the plan', async () => {
