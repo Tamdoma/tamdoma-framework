@@ -1147,10 +1147,6 @@ export function reconcileDeniedDispatchesInState(
   for (const [key, record] of Object.entries(dispatches)) {
     if (record.tool_use_id === undefined) continue;
     if (sessionId !== null && record.session_id !== sessionId) continue;
-    if (record.denial_kind !== undefined && denialConflict(record)) {
-      conflicts.push({ key, kind: record.denial_kind });
-      continue;
-    }
     const candidate = collected.records.get(key);
     if (candidate === undefined || !dispatchMatchesSnapshot(record, candidate.record) || !positionHolds(candidate.position)) continue;
     const transcript = candidate.position.path;
@@ -1169,18 +1165,22 @@ export function reconcileDeniedDispatchesInState(
     } else {
       record.scan_position = { ...position, byte: Math.max(floor, tail.nextByte) };
     }
-    if (hit === null || !isDenialKind(hit.kind ?? '')) continue;
-    record.denial_kind = hit.kind!;
+    if (hit !== null && isDenialKind(hit.kind ?? '')) record.denial_kind = hit.kind!;
+  }
+  for (const [key, record] of Object.entries(dispatches)) {
+    if (sessionId !== null && record.session_id !== sessionId) continue;
+    const kind: string | undefined = record.denial_kind;
+    if (kind === undefined) continue;
     if (denialConflict(record)) {
-      conflicts.push({ key, kind: hit.kind! });
+      conflicts.push({ key, kind });
       emit('WARN', 'denied-dispatch-conflict', 'Denied dispatch kept: the record also holds a receipt, claim or completion', {
         handoff: key,
         skill: record.skill,
-        kind: hit.kind
+        kind
       });
       continue;
     }
-    preserveAttemptRecord(state, key, record, { not_started: 'denied', denial_kind: hit.kind! });
+    preserveAttemptRecord(state, key, record, { not_started: 'denied', denial_kind });
     releaseAttemptSlotClaim(state, record);
     delete dispatches[key];
     if (state.active_declared_output_windows) {
