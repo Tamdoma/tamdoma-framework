@@ -126,6 +126,7 @@ function invalidNavigationItem(item, index) {
   const label = `desktop.items[${index}]`;
   if (item === null || typeof item !== 'object') return `${label} must be an object`;
   if (typeof item.label !== 'string') return `${label}.label must be a string`;
+  if (item.action !== undefined) return `${label}.action is not allowed`;
   if (item.href !== undefined && item.href !== null && typeof item.href !== 'string') return `${label}.href must be a string`;
 
   if (item.type === 'link' || item.type === 'cta') {
