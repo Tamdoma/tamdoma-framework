@@ -38,3 +38,24 @@ export function findBodyH1s(markdown: string): BodyH1[] {
 		.filter((heading) => heading.tag === "h1")
 		.map((heading) => ({ line: heading.line, text: heading.text }));
 }
+
+// The body's prose with every heading removed: inline token content outside
+// heading blocks, so ATX and setext headings of any length never leak their
+// text, and code fences and HTML blocks contribute nothing.
+export function nonHeadingText(markdown: string): string {
+	const tokens = md.parse(markdown, {});
+	const prose: string[] = [];
+	let inHeading = false;
+	for (const token of tokens) {
+		if (token.type === "heading_open") {
+			inHeading = true;
+			continue;
+		}
+		if (token.type === "heading_close") {
+			inHeading = false;
+			continue;
+		}
+		if (!inHeading && token.type === "inline") prose.push(token.content);
+	}
+	return prose.join("\n");
+}

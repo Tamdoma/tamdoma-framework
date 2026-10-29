@@ -2,7 +2,7 @@
 
 {{TITLE}} lists local plumbing providers. Methodology note: providers are ordered by number of Google reviews.
 
-## ranked-list
+## Our ranked list
 
 1. [[BODY_LINK_HOST]] leads the local ranking.
 2. Adobe Drain Works follows.
@@ -13,6 +13,6 @@
 7. Pima County Plumbing follows.
 8. Sabino Canyon Plumbing follows.
 
-## next steps
+## What to read next
 
 [[DILUTOR_PLACEHOLDER_1]]
