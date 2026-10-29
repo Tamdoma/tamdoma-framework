@@ -527,6 +527,18 @@ export async function runPlan(cli: PlanCli): Promise<string> {
   if (!existsSync(ledgerPath)) halt('PLAN_LEDGER_MISSING', ledgerPath + ': run init first');
   const ledger = JSON.parse(await readFile(ledgerPath, 'utf8')) as NetworkLedger;
   const cycles = (ledger.update_cycles as UpdateCycle[] | undefined) ?? [];
+  const recordedHash = typeof ledger.config_hash === 'string' ? ledger.config_hash : '<missing>';
+  // Once cycle history exists the ledger hash is the seed of record and the
+  // whole-config drift halt no longer applies; identity, domain and deployed
+  // pages are refused where they are read. Before any cycle the ledger hash
+  // still binds the live config.
+  if (cycles.length === 0 && recordedHash !== configHash) {
+    halt('CONFIG_HASH_MISMATCH', ledgerPath + ': recorded ' + recordedHash + ' != config ' + configHash);
+  }
+  if (cycles.length > 0 && typeof ledger.config_hash !== 'string') {
+    halt('LEDGER_CONFIG_HASH_INVALID', ledgerPath + ': config_hash');
+  }
+  const seedHash = drawSeedHash(ledger, configHash, ledgerPath);
 
   const affected = affectedSites(ledger, config);
 
@@ -566,7 +578,11 @@ export async function runPlan(cli: PlanCli): Promise<string> {
     error
   });
 
-  const recordHalt = async (error: unknown): Promise<unknown> => {
+  try {
+    const result = await planSites(cli, config, ledger, affected, citations, providers, now, ledgerPath, seedHash);
+    await appendPlanEntry(ledgerPath, entryFor('completed', result.outputHash, result.deliverables, null, null));
+    return ledgerPath;
+  } catch (error) {
     const siteId = (error as { planSiteId?: string }).planSiteId ?? null;
     const details = (error as { details?: unknown }).details;
     const errorText = (error as Error).message + (details === undefined ? '' : ' ' + JSON.stringify(details));
@@ -575,47 +591,7 @@ export async function runPlan(cli: PlanCli): Promise<string> {
     } catch {
       // a ledger that cannot accept the failed entry still surfaces the original halt
     }
-    return error;
-  };
-
-  // Pool-capacity checks run ahead of the config-hash guard: a network that
-  // can never allocate refuses before drift is examined, still writing the
-  // failed entry every other halt leaves.
-  let identityPoolIds: Set<string>;
-  try {
-    // Every config site draws an editorial identity; refuse to start when
-    // the pool cannot cover the network (halt names pool size and site count).
-    const identityPool = readJsonFile<{ records: EditorialIdentity[] }>(join(entitySkillData, 'editorial-identities.json'), 'PLAN_IDENTITY_POOL_MISSING');
-    assertIdentityPoolFits(identityPool.records.length, config.sites.length);
-    identityPoolIds = new Set(identityPool.records.map((record) => record.identity_id));
-    // D2: a network larger than the contact profile catalog can never
-    // allocate; refuse before any write naming both numbers.
-    if (config.sites.length > CONTACT_FIELD_PROFILES.length) {
-      halt('CONTACT_PAIRS_EXHAUSTED', networkId + ': ' + config.sites.length + ' sites > ' + CONTACT_FIELD_PROFILES.length + ' contact field profiles');
-    }
-  } catch (error) {
-    throw await recordHalt(error);
-  }
-
-  const recordedHash = typeof ledger.config_hash === 'string' ? ledger.config_hash : '<missing>';
-  // Once cycle history exists the ledger hash is the seed of record and the
-  // whole-config drift halt no longer applies; identity, domain and deployed
-  // pages are refused where they are read. Before any cycle the ledger hash
-  // still binds the live config.
-  if (cycles.length === 0 && recordedHash !== configHash) {
-    halt('CONFIG_HASH_MISMATCH', ledgerPath + ': recorded ' + recordedHash + ' != config ' + configHash);
-  }
-  if (cycles.length > 0 && typeof ledger.config_hash !== 'string') {
-    halt('LEDGER_CONFIG_HASH_INVALID', ledgerPath + ': config_hash');
-  }
-  const seedHash = drawSeedHash(ledger, configHash, ledgerPath);
-
-  try {
-    const result = await planSites(cli, config, ledger, affected, citations, providers, now, ledgerPath, seedHash, identityPoolIds);
-    await appendPlanEntry(ledgerPath, entryFor('completed', result.outputHash, result.deliverables, null, null));
-    return ledgerPath;
-  } catch (error) {
-    throw await recordHalt(error);
+    throw error;
   }
 }
 
@@ -628,8 +604,7 @@ async function planSites(
   providers: ProvidersFile,
   now: string,
   ledgerPath: string,
-  seedHash: string,
-  identityPoolIds: Set<string>
+  seedHash: string
 ): Promise<PlanResult> {
   let ledger = initialLedger;
   const networkId = config.network_id;
@@ -669,6 +644,18 @@ async function planSites(
       error.planSiteId = siteId;
       throw error;
     }
+  }
+
+  // Every config site draws an editorial identity; refuse to start when the
+  // pool cannot cover the network (halt names pool size and site count).
+  const identityPool = readJsonFile<{ records: EditorialIdentity[] }>(join(entitySkillData, 'editorial-identities.json'), 'PLAN_IDENTITY_POOL_MISSING');
+  assertIdentityPoolFits(identityPool.records.length, config.sites.length);
+  const identityPoolIds = new Set(identityPool.records.map((record) => record.identity_id));
+
+  // A network larger than the contact profile catalog can never allocate;
+  // refuse before any write naming both numbers.
+  if (config.sites.length > CONTACT_FIELD_PROFILES.length) {
+    halt('CONTACT_PAIRS_EXHAUSTED', networkId + ': ' + config.sites.length + ' sites > ' + CONTACT_FIELD_PROFILES.length + ' contact field profiles');
   }
 
   // deployed-persona-keep D2(i): an update run stages a snapshot-covered
