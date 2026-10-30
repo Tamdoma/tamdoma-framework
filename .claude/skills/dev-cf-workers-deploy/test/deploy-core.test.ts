@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from "bun:test";
-import { chromium, request, type APIResponse, type BrowserContext } from "@playwright/test";
+import { chromium, request, type APIResponse, type BrowserContext, type Frame, type Page, type Request as PlaywrightRequest } from "@playwright/test";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, symlinkSync } from "fs";
 import { chmod, cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "fs/promises";
 import { tmpdir } from "os";
@@ -10053,12 +10053,71 @@ test("capture records and finishes a page that pings past load without a quiet w
   }
 }, 300000);
 
+// capture-settle-trace: one recorder serving both capture-settle cases.
+// Each case attaches it inside its newContext spy's context.on("page")
+// listener, so its listeners register before captureRoute's on the same
+// emitter and record Node-side arrival order; captureRoute's own cleanup
+// leaves them attached, so the page close at context.close() and the test's
+// captureSite-return mark end the trace. Page events after the close are
+// teardown noise and are dropped so the trace always ends page close, then
+// the captureSite return. The trace text is passed as the digest expect's
+// message, so it prints only when a digest is missing.
+const captureTrace = (): { attach: (page: Page) => void; mark: (label: string) => void; render: () => string } => {
+  const events: Array<{ t: number; label: string }> = [];
+  const t0 = Date.now();
+  const mark = (label: string): void => {
+    events.push({ t: Date.now(), label });
+  };
+  let pageClosed = false;
+  const pageMark = (label: string): void => {
+    if (!pageClosed) mark(label);
+  };
+  const attach = (page: Page): void => {
+    const originalGoto: typeof page.goto = page.goto.bind(page);
+    page.goto = async (url, gotoOptions): ReturnType<typeof page.goto> => {
+      pageMark(`goto start ${url}`);
+      return await originalGoto(url, gotoOptions);
+    };
+    const isMainDocument = (req: PlaywrightRequest): boolean => {
+      try {
+        return req.isNavigationRequest() && req.resourceType() === "document" && req.frame() === page.mainFrame();
+      } catch {
+        return false;
+      }
+    };
+    page.on("request", (req: PlaywrightRequest) => {
+      pageMark(`${isMainDocument(req) ? "main-document request" : "request"} ${req.url()}`);
+    });
+    page.on("requestfinished", (req: PlaywrightRequest) => {
+      pageMark(`requestfinished ${req.url()}`);
+    });
+    page.on("requestfailed", (req: PlaywrightRequest) => {
+      const failure = req.failure()?.errorText;
+      pageMark(`requestfailed ${req.url()}${failure === undefined ? "" : ` (${failure})`}`);
+    });
+    page.on("load", () => {
+      pageMark("load");
+    });
+    page.on("framenavigated", (frame: Frame) => {
+      if (frame === page.mainFrame()) pageMark(`framenavigated ${frame.url()}`);
+    });
+    page.on("close", () => {
+      pageClosed = true;
+      mark("page close");
+    });
+  };
+  const render = (): string =>
+    "capture trace (ms from listener attach):\n" + events.map((event) => `+${event.t - t0}ms ${event.label}`).join("\n");
+  return { attach, mark, render };
+};
+
 // capture-settle-signal criterion 2: a request started from the .then of a
 // response that landed after load is waited for and recorded at both
 // widths. A capture that only waits for load misses /b; the digests are
 // computed from the bytes served here, not from a capture.
 test("capture waits for a fetch chained off a delayed response at both widths", async () => {
   globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => await originalFetch(input, init));
+  const trace = captureTrace();
   const bodyFor = (label: string, width: string): string => `${label}-body-${width}`;
   const served = await serveHttp((req, res) => {
     const parsed = new URL(req.url ?? "/", "http://127.0.0.1");
@@ -10081,8 +10140,17 @@ test("capture waits for a fetch chained off a delayed response at both widths", 
     }
     res.writeHead(404).end();
   });
+  const originalNewContext: typeof sharedCaptureBrowser.newContext = sharedCaptureBrowser.newContext.bind(sharedCaptureBrowser);
+  const contextSpy = spyOn(sharedCaptureBrowser, "newContext").mockImplementation(async (options): Promise<BrowserContext> => {
+    const context: BrowserContext = await originalNewContext(options);
+    context.on("page", (page) => {
+      trace.attach(page);
+    });
+    return context;
+  });
   try {
     const capture = await captureSite({ baseUrl: served.url, routes: ["/"], browser: sharedCaptureBrowser });
+    trace.mark("captureSite returned");
     const responses = capture.routes["/"].responses;
     for (const width of ["390", "1440"]) {
       for (const label of ["a", "b"]) {
@@ -10090,10 +10158,11 @@ test("capture waits for a fetch chained off a delayed response at both widths", 
           const u = new URL(r.url);
           return u.pathname === `/${label}` && u.searchParams.get("w") === width;
         });
-        expect(record?.sha256).toBe(createHash("sha256").update(bodyFor(label, width)).digest("hex"));
+        expect(record?.sha256, trace.render()).toBe(createHash("sha256").update(bodyFor(label, width)).digest("hex"));
       }
     }
   } finally {
+    contextSpy.mockRestore();
     await served.close();
   }
 }, 300000);
@@ -10236,9 +10305,13 @@ test("capture waits for the current document load after a previous document load
     res.writeHead(404).end();
   });
   const originalNewContext: typeof sharedCaptureBrowser.newContext = sharedCaptureBrowser.newContext.bind(sharedCaptureBrowser);
+  const trace = captureTrace();
   const contextSpy = spyOn(sharedCaptureBrowser, "newContext").mockImplementation(async (options): Promise<BrowserContext> => {
     const context: BrowserContext = await originalNewContext(options);
     context.on("page", (page) => {
+      // Attached before the previous-document wrapper so both real
+      // navigations record a goto start in arrival order.
+      trace.attach(page);
       const originalGoto: typeof page.goto = page.goto.bind(page);
       // Real navigations place the previous load inside capture's goto,
       // after its reset and before the current document commits.
@@ -10251,12 +10324,13 @@ test("capture waits for the current document load after a previous document load
   });
   try {
     const capture: SiteCapture = await captureSite({ baseUrl: served.url, routes: ["/"], browser: sharedCaptureBrowser });
+    trace.mark("captureSite returned");
     for (const width of ["390", "1440"]) {
       const record = capture.routes["/"].responses.find((response) => {
         const url: URL = new URL(response.url);
         return url.pathname === "/loaded.txt" && url.searchParams.get("w") === width;
       });
-      expect(record?.sha256).toBe(createHash("sha256").update("loaded").digest("hex"));
+      expect(record?.sha256, trace.render()).toBe(createHash("sha256").update("loaded").digest("hex"));
     }
   } finally {
     contextSpy.mockRestore();
