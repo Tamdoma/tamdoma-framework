@@ -2456,8 +2456,11 @@ describe('verify-network', () => {
   // snapshot, new findings route only to changed affected pages, copy repair
   // rounds are bounded by 2, and residuals resolve through a decisions file.
   describe('copy cycle bound', () => {
-    const COLLIDING = (siteId: string, slug: string, passage: string): { site_id: string; slug: string; passage: string } =>
-      ({ site_id: siteId, slug, passage });
+    // copy-repair-directions contract: every member a finding may route a
+    // repair to carries a non-empty direction; distinct text keeps routed
+    // items readable.
+    const COLLIDING = (siteId: string, slug: string, passage: string): { site_id: string; slug: string; passage: string; direction: string } =>
+      ({ site_id: siteId, slug, passage, direction: 'distinct target for ' + siteId + '/' + slug });
 
     // Two affected sites plus a read-only ledger peer, distinct bodies so
     // the floor stays quiet; the copy judgment is the only copy source.
