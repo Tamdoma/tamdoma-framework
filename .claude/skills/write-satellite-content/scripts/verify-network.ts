@@ -20,14 +20,12 @@
 import {
   existsSync,
   mkdirSync,
-  mkdtempSync,
   readFileSync,
   renameSync,
   readdirSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020';
@@ -2552,22 +2550,18 @@ export async function main(args: string[]): Promise<number> {
     ].join('\n'));
   }
 
-  // Emit owns every write rule; on halt the findings doc lives in a temp dir so
-  // the gate run directory keeps neither file (AC7.3).
-  const tempFindings = verdict === 'halt' ? mkdtempSync(join(tmpdir(), 'verify-findings-')) : null;
-  let emitExitCode = 0;
-  try {
-    const emitFindingsFile = tempFindings === null ? findingsFile : join(tempFindings, 'findings.json');
-    atomicWrite(emitFindingsFile, JSON.stringify(doc, null, 2) + '\n');
-    emitExitCode = gateRepairsMain(['emit', emitFindingsFile, repairsFile]);
-  } finally {
-    if (tempFindings !== null) rmSync(tempFindings, { recursive: true, force: true });
+  if (verdict === 'halt') {
+    rmSync(findingsFile, { force: true });
+    rmSync(repairsFile, { force: true });
+    return 1;
   }
+  atomicWrite(findingsFile, JSON.stringify(doc, null, 2) + '\n');
+  const emitExitCode = gateRepairsMain(['emit', findingsFile, repairsFile]);
   if (emitExitCode !== 0) return emitExitCode;
-  if (verdict !== 'halt' && pendingCopyState !== null) {
+  if (pendingCopyState !== null) {
     writeCopyCycle(pendingCopyState.file, pendingCopyState.cycle);
   }
-  return verdict === 'halt' ? 1 : 0;
+  return 0;
 }
 
 if (import.meta.main) {
