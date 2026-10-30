@@ -2655,7 +2655,7 @@ describe('verify-network', () => {
       const newHandoff = await runVerifyOnce(repo, writeGateHandoff(repo, 'gate-2'), decisions);
       expect(newHandoff.stderr).toContain('VERIFY_COPY_BOUND');
       expect(fs.existsSync(path.join(repo.control, 'verify', 'gate-2', 'repairs.json'))).toBe(false);
-      const later = await runVerifyOnce(repo, handoff);
+      const later = await runVerifyOnce(repo, writeGateHandoff(repo));
       expect(later.stderr).toContain('VERIFY_COPY_BOUND');
       expect(readCopyState(repo)!.rounds).toBe(2);
       expect(fs.existsSync(repairsPath(repo))).toBe(false);
