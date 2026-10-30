@@ -2602,6 +2602,27 @@ describe('verify-network', () => {
       expect(fs.existsSync(repairsPath(repo))).toBe(false);
     });
 
+    test('F9 acceptance binds the residual subset rather than pages already removed', async () => {
+      const repo = makeRepo();
+      copyRepo(repo);
+      const handoff = writeGateHandoff(repo);
+      await seedResidual(repo, handoff);
+      writePage(repo, 'site-1', 'page-01', 'article', 'site-1 changes its opening.\n\nsite-1 field notes.\n');
+      writeEvidence(repo, 'site-1', 'page-01');
+      writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article', judgments: [], links: [] }]);
+      expect((await runVerifyOnce(repo, handoff)).stderr).toContain('COPY_VERDICT_STALE');
+      writeVerdict(repo, 'findings', [{
+        finding: 'peer colliding framing',
+        reference: 0,
+        pages: [COLLIDING('peer-9', 'page-01', 'peer notes')]
+      }]);
+      const decisions = writeDecisions(repo, [{ reference: 'f0', choice: 'accept', reason: 'unchanged peer passage is acceptable' }]);
+      const result = await runVerifyOnce(repo, handoff, decisions);
+      expect(result.code).toBe(0);
+      expect(readRepairs(repo).repairs).toEqual([]);
+      expect((readEnvelope(repo).operator_dispositions as { judgment: string }[])[0].judgment).toBe('unchanged peer passage is acceptable');
+    });
+
     test('criterion 1: the round count survives a new handoff, rerun and evidence hash; a new entry starts fresh', async () => {
       const repo = makeRepo();
       copyRepo(repo);
