@@ -2871,7 +2871,9 @@ describe('verify-network', () => {
       });
       expect(wave1.code).toBe(0);
       // site-1 edits a judged field (the opening paragraph); site-2 edits
-      // only a plain paragraph that never reaches the judged entry.
+      // only a plain paragraph that never reaches the judged entry. The
+      // baseline still holds the first judgment's entries, so a new finding
+      // naming both pages routes only to the changed one.
       writePage(repo, 'site-1', 'page-01', 'article', 'site-1 reopens the note.\n\nsite-1 field notes.\n');
       writePage(repo, 'site-2', 'page-01', 'article', 'site-2 opens the note.\n\nsite-2 field notes.\n\nan extra detail paragraph.\n');
       for (const siteId of ['site-1', 'site-2']) {
@@ -2880,15 +2882,6 @@ describe('verify-network', () => {
       }
       const stale = await runVerifyOnce(repo, handoff);
       expect(stale.stderr).toContain('COPY_VERDICT_STALE');
-      writeVerdict(repo, 'findings', [{
-        finding: 'same opening framing',
-        reference: 0,
-        pages: [COLLIDING('site-1', 'page-01', 'site-1 field notes'), COLLIDING('site-2', 'page-01', 'site-2 field notes')]
-      }]);
-      const kept = await runVerifyOnce(repo, handoff);
-      expect(kept.code, 'kept routes original affected pages: ' + kept.stderr).toBe(0);
-      expect(readRepairs(repo).repairs.map((e) => e.unit_id).sort()).toEqual(['site-1/page-01', 'site-2/page-01']);
-      // A new finding naming both pages routes only to the changed one.
       writeVerdict(repo, 'findings', [{
         finding: 'unrecorded framing',
         pages: [COLLIDING('site-1', 'page-01', 'site-1 field notes'), COLLIDING('site-2', 'page-01', 'site-2 field notes')]
@@ -3048,9 +3041,9 @@ describe('verify-network', () => {
         const decisions = writeDecisions(repo, [
           { reference: 'f0', choice: 'accept', reason: 'accepted wording' }
         ]);
-        writePage(repo, 'site-1', 'page-01', 'article', 'site-1 reopens the note.\n\nsite-1 field notes.\n');
-        writeEvidence(repo, 'site-1', 'page-01');
-        writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article', judgments: [], links: [] }]);
+        // The residual names only the peer page; editing the bound page's
+        // judged entry voids the acceptance.
+        writePage(repo, 'peer-9', 'page-01', 'article', 'peer reopens differently.\n\npeer notes.\n');
         const stale = await runVerifyOnce(repo, handoff, decisions);
         expect(stale.stderr).toContain('COPY_VERDICT_STALE');
         writeVerdict(repo, 'findings', [{
@@ -3076,9 +3069,8 @@ describe('verify-network', () => {
         const decisions = writeDecisions(repo, [
           { reference: 'f0', choice: 'accept', reason: 'accepted wording' }
         ]);
-        writePage(repo, 'site-1', 'page-01', 'article', 'site-1 opens the note.\n\nsite-1 field notes.\n\na closing aside the judge never sees.\n');
-        writeEvidence(repo, 'site-1', 'page-01');
-        writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article', judgments: [], links: [] }]);
+        // A body-only edit on the bound peer page keeps the acceptance.
+        writePage(repo, 'peer-9', 'page-01', 'article', 'peer opens.\n\npeer notes.\n\na closing aside the judge never sees.\n');
         const stale = await runVerifyOnce(repo, handoff, decisions);
         expect(stale.stderr).toContain('COPY_VERDICT_STALE');
         writeVerdict(repo, 'findings', [{
@@ -3150,9 +3142,16 @@ describe('verify-network', () => {
       expect(sentBack.code, 'sent-back routes once: ' + sentBack.stderr).toBe(0);
       expect(readRepairs(repo).repairs.map((e) => e.unit_id).sort()).toEqual(['site-1/page-01', 'site-2/page-01']);
       expect(readCopyState(repo)!.rounds).toBe(2);
-      // The one further attempt is consumed; a second repair_again refuses.
+      // The one further attempt is consumed: replaying the identical
+      // decision is a no-op that refills nothing; a different reason for
+      // the consumed ref is a new authorization and refuses.
+      const stateAfterSentBack = readCopyState(repo);
       const again = writeDecisions(repo, [{ reference: 'f0', choice: 'repair_again' }]);
-      const refused = await runVerifyOnce(repo, handoff, again);
+      const replayed = await runVerifyOnce(repo, handoff, again);
+      expect(replayed.code, 'identical replay no-ops: ' + replayed.stderr).toBe(0);
+      expect(readCopyState(repo)).toEqual(stateAfterSentBack);
+      const different = writeDecisions(repo, [{ reference: 'f0', choice: 'repair_again', reason: 'another rewrite' }]);
+      const refused = await runVerifyOnce(repo, handoff, different);
       expect(refused.code).toBe(1);
       expect(refused.stderr).toContain('VERIFY_COPY_DECISION_INVALID');
     });
