@@ -1,0 +1,31 @@
+slug: dilutor-rebalance
+phase: merged
+created: 2026-10-29
+repo: framework
+blocked-by:
+  - dilutor-site-cap
+sources:
+  - "Tamdoma/tamdoma-framework#502"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tWZ
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1SX
+  B: wA:p1SY
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-29T20:26:02.262Z
+frozen:
+  .claude/skills/write-satellite-content/test/predeploy-dilutor-swap.test.ts: 3c723c641890300729f658bd4863041b877d9a3f
+  .claude/skills/write-satellite-content/test/rebalance-dilutors.test.ts: 8d8c28e38074fbd69acb5ba71b8b02a4283f6b11
+  .claude/skills/write-satellite-content/test/verify-network.test.ts: 43d98a4a0509aab3b984276f0b5c86e3c52093d2
+frozen_cited: []

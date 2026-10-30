@@ -1,0 +1,34 @@
+slug: overlay-contrast
+phase: merged
+created: 2026-10-29
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#483"
+  - "Tamdoma/tamdoma-framework#484"
+  - "Tamdoma/tamdoma-framework#485"
+  - "Tamdoma/tamdoma-framework#490"
+  - "Tamdoma/tamdoma-framework#491"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tWG
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1RZ
+  B: wA:p1R0
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-29T11:10:21.947Z
+frozen:
+  .claude/skills/test-verify/scripts/fixtures/text-contrast/overlay/dist/.build-origin.json: 411b43abdda4ad121e3b260a3b0c86d86eb88376
+  .claude/skills/test-verify/scripts/fixtures/text-contrast/overlay/dist/index.html: ef6b88d3875097ba693a76df624c4c57358a95ee
+  .claude/skills/test-verify/scripts/measure-text-contrast.ts: 4721277f536770af275c1fa9e10ab8f830fa9056
+frozen_cited: []

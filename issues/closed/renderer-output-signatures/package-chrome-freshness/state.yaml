@@ -1,0 +1,28 @@
+slug: package-chrome-freshness
+phase: merged
+created: 2026-10-29
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#503"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tWW
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1SQ
+  B: wA:p1SR
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-29T18:27:37.595Z
+frozen:
+  .claude/skills/_shared/libraries/build-record.test.ts: 9c0c098c155ee7bc9d0f5570a3c180d7c12f7c88
+frozen_cited: []

@@ -1,0 +1,10 @@
+# nav-contract, final shape round 2 (corrections from nav-contract-final-check-B.md F1 and nav-contract-final-check-C.md FC1-FC3; [corr2] marks each)
+
+Base: nav-contract-final-shape.md items 1-6, changed as below.
+
+- [corr2, F1/FC1] Item 3 also changes the other producers of the desktop shape: `satellite-site-capture.ts` `STUB_STATE_MEASURE.header` emits a passing instance of the new desktop shape (`form: 'inline'`, `wrapped: false`, `broken_labels: 0`, `overflow_px: 0`, `links` >= 1), and `page-measure.d.mts` `HeaderFitMeasure` declares the new desktop fields. The required-field check stays.
+- [corr2, FC2, new mechanism] Chrome contract: the `{{{nav}}}` binding must have a `<header>` element ancestor in chrome.html (a rail is that header styled as a rail; the brand belongs in it). `checkPackageRender` refuses otherwise with a new rule `SITE_PACKAGE_HEADER` (parsed with the node-html-parser already imported by site-design.ts), and the site-design.md and site-design-repair.md rule lines state it. `{{{nav_links}}}` may sit anywhere in chrome. Older frozen renderer bundles keep their own compiled check, so pinned sites are unaffected. `JS_CHROME_ROOT` is unchanged.
+- [corr2, FC3] Split: leaf `package-nav-links` = renderer binding and frozen version (item 1), `checkPackageRender` count for `{{{nav_links}}}`, and the `SITE_PACKAGE_HEADER` rule with its instruction lines; the binding stays undocumented to the design lane. Leaf `desktop-nav-measure` (blocked-by `package-nav-links`) = items 3, 4, 5, the stub and type changes, plus all design-lane activation: the `{{{nav_links}}}` binding-set lines in site-design.md/site-design-repair.md, the desktop forms guidance, the network-plan nav treatment sentence and the variety `desktop-chrome` sentence. No merged state lets packages use a form the measures cannot locate.
+
+## Check
+Return "none" or each concrete defect in the [corr2] items only: a mechanism that cannot work as written, a consumer it breaks, or a contradiction with code. Do not reargue held dissents.

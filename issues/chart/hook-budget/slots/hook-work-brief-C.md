@@ -1,0 +1,20 @@
+# Fork notes brief, slot C: hook-work
+
+You are consultant slot C for chart hook-budget. Work blind: read no other slot's file under /home/ivan/Work/infra/tamdoma/framework/issues/chart/hook-budget/slots/ except map-merged.md, map-rebuttal-B.md and map-rebuttal-C.md.
+
+## Reading rule
+
+Read process text by named section for the step you are answering: locate the section before reading it, batch independent reads in one call with output bounded to those sections, and read content you already hold at most once. Sections not yet read, changed content and content lost to compaction stay readable; the full source stays allowed when the source is the subject of the work. Reads name sections, never line ranges.
+
+## Inputs
+
+- Intake: /home/ivan/Work/infra/tamdoma/framework/issues/chart/hook-budget/INTAKE.md (#476 #479 #488 verbatim, operator words, agent findings).
+- Question and Carries: /home/ivan/Work/infra/tamdoma/framework/issues/chart/hook-budget/forks/hook-work.md, sections Question and Carries only (Findings and Taken are A's and empty).
+- Related: /home/ivan/Work/infra/tamdoma/framework/issues/chart/denied-dispatch-scan/ (earlier chart on the same scan), live source under /home/ivan/Work/infra/tamdoma/framework/.claude/hooks/, Claude Code hook documentation for which events fire on a host-denied tool call.
+- Note definition: /home/ivan/.claude/skills/chart-issues/assets/questions.md, section Blind peer exchange (the five parts of a returned peer file).
+
+## Task
+
+Blind notes per question Q1, Q2, Q3 in the five parts. Operator values for picks: simplicity, function over form, removing over adding, systems thinking, speed and price. Do not change any repo file; measurements in a scratch copy only.
+
+Return: write to exactly /home/ivan/Work/infra/tamdoma/framework/issues/chart/hook-budget/slots/hook-work-C.md and end your turn.

@@ -1,0 +1,30 @@
+slug: lighthouse-floor-delivery
+phase: merged
+created: 2026-10-29
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#481"
+  - "Tamdoma/tamdoma-framework#482"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tWQ
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1SD
+  B: wA:p1SE
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-29T13:36:45.349Z
+frozen:
+  .claude/skills/_shared/libraries/static-http.test.ts: f91d7c67d13a42d7a3ccb257e8aadb45fe9ed466
+  .claude/skills/dev-build-astro/test/lighthouse-floor.test.ts: a21b21d3b2915dd8676f2d2def2e6a2b1b455123
+frozen_cited: []

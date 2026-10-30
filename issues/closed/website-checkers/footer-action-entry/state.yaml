@@ -1,0 +1,60 @@
+slug: footer-action-entry
+phase: merged
+created: 2026-10-29
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#483"
+  - "Tamdoma/tamdoma-framework#484"
+  - "Tamdoma/tamdoma-framework#485"
+  - "Tamdoma/tamdoma-framework#490"
+  - "Tamdoma/tamdoma-framework#491"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tWE
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1RV
+  B: wA:p1RW
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-29T11:04:43.555Z
+frozen:
+  .claude/skills/dev-build-astro/scripts/fixtures/nav-closure/consent-open/composition-maps/_navigation-spec.json: 5f04de13dd510c9f7d18a17fbecb3097776fbd45
+  .claude/skills/dev-build-astro/scripts/fixtures/nav-closure/consent-open/project/.build-published.json: 0cb84f71eac0f1dc599463ef35d9e1eb06093255
+  .claude/skills/dev-build-astro/scripts/fixtures/nav-closure/consent-open/project/dist/.build-origin.json: 0cb84f71eac0f1dc599463ef35d9e1eb06093255
+  .claude/skills/dev-build-astro/scripts/fixtures/nav-closure/consent-open/project/dist/about/index.html: fdb26e0df61caf2ec6327f49014fd7c3a6d069ae
+  .claude/skills/dev-build-astro/scripts/fixtures/nav-closure/consent-open/project/dist/index.html: 519e928671e26f17b0d214f7a4a0e66b2c82d33e
+  .claude/skills/dev-build-astro/scripts/fixtures/nav-closure/desktop-action/composition-maps/_navigation-spec.json: 2a8c57f7bada99ec11b9de9f8837f3f2d1090862
+  .claude/skills/dev-build-astro/scripts/fixtures/nav-closure/desktop-action/project/.build-published.json: 1a15058747f2d29d4270e950da376506be2c448e
+  .claude/skills/dev-build-astro/scripts/fixtures/nav-closure/desktop-action/project/dist/.build-origin.json: 1a15058747f2d29d4270e950da376506be2c448e
+  .claude/skills/dev-build-astro/scripts/fixtures/nav-closure/desktop-action/project/dist/index.html: 519e928671e26f17b0d214f7a4a0e66b2c82d33e
+  .claude/skills/dev-build-astro/scripts/fixtures/nav-closure/footer-action-blank/composition-maps/_navigation-spec.json: 7f98d22c517e522bd5c296584a332a57d262b030
+  .claude/skills/dev-build-astro/scripts/fixtures/nav-closure/footer-action-blank/project/.build-published.json: 1a15058747f2d29d4270e950da376506be2c448e
+  .claude/skills/dev-build-astro/scripts/fixtures/nav-closure/footer-action-blank/project/dist/.build-origin.json: 1a15058747f2d29d4270e950da376506be2c448e
+  .claude/skills/dev-build-astro/scripts/fixtures/nav-closure/footer-action-blank/project/dist/index.html: 519e928671e26f17b0d214f7a4a0e66b2c82d33e
+  .claude/skills/dev-build-astro/scripts/fixtures/nav-closure/footer-action-both/composition-maps/_navigation-spec.json: 4da313ac3b5cfccb9a654266393c0069b6482f86
+  .claude/skills/dev-build-astro/scripts/fixtures/nav-closure/footer-action-both/project/.build-published.json: 1a15058747f2d29d4270e950da376506be2c448e
+  .claude/skills/dev-build-astro/scripts/fixtures/nav-closure/footer-action-both/project/dist/.build-origin.json: 1a15058747f2d29d4270e950da376506be2c448e
+  .claude/skills/dev-build-astro/scripts/fixtures/nav-closure/footer-action-both/project/dist/index.html: 519e928671e26f17b0d214f7a4a0e66b2c82d33e
+  .claude/skills/dev-build-astro/scripts/fixtures/nav-closure/footer-action-neither/composition-maps/_navigation-spec.json: c3ab154224069791bddb4824fc9c83f3a9cf4ec3
+  .claude/skills/dev-build-astro/scripts/fixtures/nav-closure/footer-action-neither/project/.build-published.json: 1a15058747f2d29d4270e950da376506be2c448e
+  .claude/skills/dev-build-astro/scripts/fixtures/nav-closure/footer-action-neither/project/dist/.build-origin.json: 1a15058747f2d29d4270e950da376506be2c448e
+  .claude/skills/dev-build-astro/scripts/fixtures/nav-closure/footer-action-neither/project/dist/index.html: 519e928671e26f17b0d214f7a4a0e66b2c82d33e
+  .claude/skills/dev-build-astro/scripts/fixtures/nav-closure/footer-action-unknown/composition-maps/_navigation-spec.json: 04430a128875625eede9b4547bd427bf6e4412ff
+  .claude/skills/dev-build-astro/scripts/fixtures/nav-closure/footer-action-unknown/project/.build-published.json: 1a15058747f2d29d4270e950da376506be2c448e
+  .claude/skills/dev-build-astro/scripts/fixtures/nav-closure/footer-action-unknown/project/dist/.build-origin.json: 1a15058747f2d29d4270e950da376506be2c448e
+  .claude/skills/dev-build-astro/scripts/fixtures/nav-closure/footer-action-unknown/project/dist/index.html: 519e928671e26f17b0d214f7a4a0e66b2c82d33e
+  .claude/skills/dev-build-astro/scripts/verify-canonical-data-source-fixtures.js: 8d20fb3b435f20d81e025ed669b96f6e908ad83e
+  .claude/skills/dev-build-astro/scripts/verify-nav-closure.js: fa3b6bb29138c20c645e4a9424b6bce7b8acd4a8
+  .claude/skills/dev-build-astro/test/canonical-data-source-fixtures/pass-related-page-routes-footer/fixture.json: 246c8ab63b516e144237273fbe0a07bb9278ed3c
+  .claude/skills/dev-build-emdash/test/build-seed.test.ts: f78a076e4baa5ce339901a474867f62ee099b2b9
+frozen_cited: []

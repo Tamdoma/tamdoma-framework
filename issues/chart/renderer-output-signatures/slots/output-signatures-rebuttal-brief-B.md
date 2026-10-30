@@ -1,0 +1,4 @@
+# Rebuttal, slot B: output-signatures
+Read only /home/ivan/Work/infra/tamdoma/framework/issues/chart/renderer-output-signatures/slots/output-signatures-merged.md (plus code it cites if you need to check a claim). Return one disagreement-only rebuttal: each point where you disagree with the merged notes or another slot's position, with evidence (tier, source, date). Answer specifically: (1) whether restoring the package chrome hash in build-record.ts marks existing package builds stale and whether that matters; (2) whether the licence collision fix belongs in this version's leaf. Nothing on points you agree with.
+Return path: /home/ivan/Work/infra/tamdoma/framework/issues/chart/renderer-output-signatures/slots/output-signatures-rebuttal-B.md
+Reading rule: read process text by named section, bounded output, content you hold at most once; changed or unread sections stay readable; full source allowed when it is the subject of the work.

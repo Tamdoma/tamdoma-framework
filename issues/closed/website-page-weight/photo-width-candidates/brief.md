@@ -1,0 +1,23 @@
+# Brief: photo-width-candidates
+
+## What
+
+Website builds publish phone-sized photo files and put them on the page.
+
+- `dev-build-astro/scripts/site-media-publisher.ts` derives WebP q80 candidates at 640 and 1024 px, each strictly below the photo's width, from the verified largest bytes it publishes, for every published photo (pool lane, reviewed-bundle lane, offer-scoped roots). Each candidate has a width-suffixed file name, an internal identity that is never an `entries` key, and a `files` row. Each photo map entry gains the largest file's `width` and `height` and a candidate list (url and width, largest last). `entries[].url` is unchanged.
+- `phases/image-prop-wiring` copies the candidate list, `width` and `height` from the map entry onto each `SectionImage` it resolves through `site-media-map.json`; `kit/contracts.md` documents the fields.
+- `kit/pattern-optimized-image-template.astro` accepts a local `/media/...` or `/offers/<slug>/media/...` string with candidates and a caller `sizes`, renders `<img src srcset sizes width height>` with its existing loading and priority rules, and takes an opt-in phone source (one candidate url) rendered as `<picture><source media="(max-width: 767px)" srcset="…">` around that `<img>`. Its ImageMetadata and remote forms keep their output.
+- `subroutines/phases/component-build.md` requires every SectionImage resolved through the site media map to render through this component (both layers of a doubled hero included), the phone source only for full-bleed cover heroes under a scrim, gradient or overlay chosen by the section component, and no hero preload for such an image (`fetchpriority` instead). `libraries/performance-checklist.md` names the phone source as the one exception to the painted-width `sizes` rule and deletes both generic 200 KB hero statements, leaving Rule 3 as the one hero budget.
+- `scripts/verify-first-paint.js` refuses a route whose `<img>` shows a photo listed with candidates in any `site-media-map.json` under the dist (root and `offers/*/`) without offering any of that photo's smaller candidate urls; it never judges `currentSrc` or `sizes`. It serves dist through `_shared/libraries/static-http.mjs` `serveStatic` and its private MIME table, file resolver and HTTP server are deleted.
+
+## Why
+
+#481: photo intake writes one 1920 px WebP per photo and every viewport downloads it; a 427 KB hero made `/` score 85 (LCP 4.3 s), while a 1024 px phone source scored 91. The kit image component throws on `/media` strings, so per-site components hand-write plain `<img>` tags and nothing notices. The satellite lane already publishes 640/1024 candidates; the website lane did not.
+
+## Done-criteria
+
+1. Publishing a site whose pool photo is wider than 1024 px writes 640 and 1024 px WebP files beside the largest file, and its map entry lists both with the largest last plus the largest file's width and height; a photo 1024 px wide gets only the 640 candidate, a photo under 640 px gets none, logos and video posters get none, a reviewed-bundle photo and an offer-scoped photo get candidates under their own media root; a tampered source still fails with `SITE_MEDIA_DERIVATIVE_MISSING` before any candidate is written; a photo whose verified bytes cannot be decoded fails the publish naming its identity (A,B); on the base commit no candidate is written.
+2. `phases/image-prop-wiring.md` and `kit/contracts.md` state that a `SectionImage` resolved through the site media map (and its single `image` alias) carries that entry's candidate list, width and height, and that a satellite `image-manifest-v1` image keeps its current shape; a built page that drops the candidate list is refused by criterion 4's gate, while dropped dimensions are not gate-checked. (A,B,C)
+3. A built kit page rendering a `/media` SectionImage through the image component emits `srcset` with every candidate and the caller's `sizes`; with the phone source it emits a `<picture>` whose `(max-width: 767px)` source offers that candidate around the same `<img>`; the component's ImageMetadata and remote forms emit the same HTML as on the base commit.
+4. The first-paint gate fails a built route whose `<img>` shows a candidate-bearing `/media` photo with no smaller candidate offered, naming route and selector, and passes the same route when the image renders through the component, with or without the phone source; a dist with no site media map passes as on the base commit; its existing hidden-hero cases keep their verdicts while it serves through `serveStatic`, and the file no longer contains its own HTTP server.
+5. `component-build.md` and `performance-checklist.md` state the component, phone-source and preload rules above, and the checklist holds one hero byte budget.

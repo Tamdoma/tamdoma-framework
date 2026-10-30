@@ -1,0 +1,34 @@
+slug: short-label-variety
+phase: merged
+created: 2026-10-29
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#474"
+  - "Tamdoma/tamdoma-framework#475"
+  - "Tamdoma/tamdoma-framework#477"
+  - "Tamdoma/tamdoma-framework#487"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tWN
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1S9
+  B: wA:p1SA
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-29T12:21:05.858Z
+frozen:
+  .claude/skills/test-audit-satellite-network/test/chrome-repeat.test.ts: 59a5cbfcc619d09165458c3fa30813789bd60e6b
+  .claude/skills/write-satellite-content/test/chrome-copy-instruction.test.ts: 80fd500576bdeeb33b78234c39b237cd7829c102
+  .claude/skills/write-satellite-content/test/dedupe-chrome.test.ts: 15db3b13d9ff4e8b674ee1df7e6c9828b6747b60
+  .claude/skills/write-satellite-content/test/verify-network.test.ts: b408acd9e7721428931ecc110f36e35511346ab0
+frozen_cited: []

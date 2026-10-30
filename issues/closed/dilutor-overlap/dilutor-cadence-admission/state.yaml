@@ -1,0 +1,30 @@
+slug: dilutor-cadence-admission
+phase: merged
+created: 2026-10-29
+repo: framework
+blocked-by:
+  - dilutor-site-cap
+sources:
+  - "Tamdoma/tamdoma-framework#502"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tW0
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1SZ
+  B: wA:p1S0
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-29T20:24:07.690Z
+frozen:
+  .claude/skills/write-satellite-publish-cadence/test/proposal-boundary.test.ts: 1316555d6130a2168185f8cb6ae689aa902a85b5
+  .claude/skills/write-satellite-publish-cadence/test/run-real-inputs.ts: 31ce64de8a5bcc913b7338e3756b96f77ffac5c5
+frozen_cited: []

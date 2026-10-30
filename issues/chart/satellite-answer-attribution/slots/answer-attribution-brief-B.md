@@ -1,0 +1,6 @@
+# Fork notes, slot B: answer-attribution (chart satellite-answer-attribution)
+Write blind fork notes per question, as defined in /home/ivan/.claude/skills/chart-issues/assets/questions.md section "Blind peer exchange" (the five parts). Your own position, not a review of anyone.
+Permitted context: /home/ivan/Work/infra/tamdoma/framework/issues/chart/satellite-answer-attribution/INTAKE.md, the fork's Question and Carries in /home/ivan/Work/infra/tamdoma/framework/issues/chart/satellite-answer-attribution/forks/answer-attribution.md (ignore its Findings), the code and files it names, outside sources you find (for example Google's QAPage structured-data documentation), and your own opening map and rebuttal at /home/ivan/Work/infra/tamdoma/framework/issues/chart/design-prep-reruns/slots/map-B.md and map-rebuttal-B.md. Do not read other slots' files.
+Values for picks: simplicity, function over form, removing over adding, systems thinking, speed and price.
+Return path: /home/ivan/Work/infra/tamdoma/framework/issues/chart/satellite-answer-attribution/slots/answer-attribution-B.md
+Reading rule: read process text by named section, bounded output, content you hold at most once; changed or unread sections stay readable; full source allowed when it is the subject of the work.

@@ -1,0 +1,38 @@
+slug: transcript-positions
+phase: merged
+created: 2026-10-29
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#476"
+  - "Tamdoma/tamdoma-framework#479"
+  - "Tamdoma/tamdoma-framework#488"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tW3
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1R5
+  B: wA:p1R6
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-29T10:25:09.602Z
+frozen:
+  .claude/hooks/tests/close-attempt-records.test.ts: 119fae53519b77c880ae728e8e35196b149ec835
+  .claude/hooks/tests/effort-evidence.test.ts: c7eb67f8894934cbf63641df77fe22259aca645a
+  .claude/hooks/tests/failure-path-close.test.ts: f5d483e794d55d11b0d58f48aaadc90fb4b0ad70
+  .claude/hooks/tests/harness/transcript-read-counter.ts: 684f02daf33285b047f125c52ae099839c2e6b1e
+  .claude/hooks/tests/phase-advance-decisions.test.ts: 017d52d1e19d4473a5b673b90a7362467364bd02
+  .claude/hooks/tests/phase-aware-residue.test.ts: 43a2794a645f554108ee88680c0740745926b7cd
+  .claude/hooks/tests/posttool-skill.test.ts: 3e022f226161a517d71dfdda3bfb2c368b5bb97c
+  .claude/hooks/tests/slot-dispatch.test.ts: 8c6e1487a2b0064645ff470efdef6bc1f9d38b24
+  .claude/hooks/tests/transcript-positions.test.ts: e2bdb5762a2308b9f59436c170d9c736d6100e01
+frozen_cited: []

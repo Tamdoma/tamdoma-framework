@@ -1,0 +1,32 @@
+slug: jsonld-slot-fill
+phase: merged
+created: 2026-10-29
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#474"
+  - "Tamdoma/tamdoma-framework#475"
+  - "Tamdoma/tamdoma-framework#477"
+  - "Tamdoma/tamdoma-framework#487"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tWK
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1S5
+  B: wA:p1S6
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-29T12:47:00.736Z
+frozen:
+  .claude/skills/dev-render-satellite/test/jsonld-slot-fill.test.ts: 270e6d7867663e6135fd14b87100d8c6c4e8eaac
+  .claude/skills/test-audit-satellite-network/test/run-fixtures.ts: 4aad8b74794c42973a448e7c87df0b6e2f0c7a3a
+frozen_cited: []

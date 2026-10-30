@@ -1,0 +1,36 @@
+slug: capture-settle-trace
+phase: merged
+created: 2026-10-30
+repo: framework
+blocked-by: []
+sources: []
+busy_since:
+  B: 2026-10-30T00:45:25.082Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tX7
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1T7
+  B: wA:p1T8
+prompted:
+  B: 01a18a3e-c74b-7ae3-9678-9305e0abbdec
+prompted_at:
+  B: 2026-10-30T00:45:25.083Z
+delivery_error: {}
+merge_stamp: 2026-10-30T00:41:08.232Z
+broadcast:
+  kind: issue
+  name: capture-settle-order
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/capture-settle-order
+  pushed: 37a3263d573c5cbb693b703eefd9892b7b9eb0c7
+  sources: []
+frozen:
+  .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts: 580f142d9e6b0b2bfa02b2840080b96fc20760a9
+frozen_cited: []

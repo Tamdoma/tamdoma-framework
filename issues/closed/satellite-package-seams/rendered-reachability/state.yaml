@@ -1,0 +1,37 @@
+slug: rendered-reachability
+phase: merged
+created: 2026-10-29
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#471"
+  - "Tamdoma/tamdoma-framework#472"
+  - "Tamdoma/tamdoma-framework#473"
+  - "Tamdoma/tamdoma-framework#480"
+  - "Tamdoma/tamdoma-framework#489"
+  - "Tamdoma/tamdoma-framework#494"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tWC
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1RQ
+  B: wA:p1RR
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-29T12:36:42.639Z
+frozen:
+  .claude/skills/_shared/scripts/check-site-design-reachability.test.ts: 7930a5e187f648e967f15dce3a2f8b9cf8c15ea4
+  .claude/skills/test-audit-satellite-network/test/run-fixtures.ts: c4de18042f0a878dcb51cea66efee848f22dd88c
+  .claude/skills/write-satellite-content/test/verify-network.test.ts: 5a658e12622d4ea2f59743946760d00e16aa9fed
+  package.json: f1a0a9271d0771340c1dd22169f1afc8c6bacbcd
+frozen_cited:
+  - ".claude/skills/test-audit-satellite-network/test/run-fixtures.ts added check-reachability audit cases, rewriteDistPages/reachabilityPage helpers and evaluateSiteReachability unit cases for brief criteria 2-3; no existing expectation changed"

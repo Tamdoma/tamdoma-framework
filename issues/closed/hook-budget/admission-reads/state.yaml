@@ -1,0 +1,38 @@
+slug: admission-reads
+phase: merged
+created: 2026-10-29
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#476"
+  - "Tamdoma/tamdoma-framework#479"
+  - "Tamdoma/tamdoma-framework#488"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tW4
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1R7
+  B: wA:p1R8
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-29T09:06:16.686Z
+frozen:
+  .claude/hooks/infrastructure/admission-timing.ts: e32496e67e941fca042933cb34c93ba2e4f32e03
+  .claude/hooks/infrastructure/effort-evidence.ts: 218b263ee360158bcc6fd6bc76c8bedcd6c5c90e
+  .claude/hooks/infrastructure/hook-state-tracking.ts: 3f8d067d9a5ae11aa9f5112bc22b90bdd450bbe2
+  .claude/hooks/infrastructure/skill-registry.ts: 07d4e5bf6500d3b838696eb01df43b2d138858f3
+  .claude/hooks/pretool/pretool-skill.ts: e57fd0ddb5301772efad0ed3d05bb13afc277d1d
+  .claude/hooks/tests/admission-scratch-479.test.ts: 70a6ad174cee9b6c1dcdf65cbfe6653f46f4f82c
+  .claude/hooks/tests/admission-skill-catalog.test.ts: 82a68db231fba5552c58ae3672ea876061a9b542
+  .claude/hooks/tests/admission-tail-reads.test.ts: 435261b8dcffad7fdaf13a6415589e9f11a95669
+  .claude/hooks/tests/admission-timing.test.ts: 1b54fdc32afd765e32bf8fcc0a5eb1e516437cdd
+frozen_cited: []

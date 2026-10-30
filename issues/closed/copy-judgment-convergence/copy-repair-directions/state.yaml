@@ -1,0 +1,28 @@
+slug: copy-repair-directions
+phase: merged
+created: 2026-10-30
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#505"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tX9
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1TB
+  B: wA:p1TC
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-30T01:17:44.203Z
+frozen:
+  .claude/skills/write-satellite-content/test/verify-network.test.ts: 8737b16fb135635fa2bbc0f2ec51627734b83aa4
+frozen_cited: []

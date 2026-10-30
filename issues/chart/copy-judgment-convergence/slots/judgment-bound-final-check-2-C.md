@@ -1,0 +1,22 @@
+# judgment-bound final-shape check, slot C (round 2)
+
+Not "none". Two defects in the [R2] parts.
+
+## R2-F1. "Recorded" versus "new" has no matching rule, so the recorded-finding exemption either wrongly rejects continuations or lets the judge bypass the scope
+
+The [R2] recorded-findings clause makes a finding's status decisive: recorded findings stay routable on all their original affected pages even when unchanged, new findings need a changed page and route only to changed pages. But the shape never says how the script decides that a recheck finding is a recorded one. The current verdict format has no finding identifier or reference to match on: a finding is free text plus a pages list. Every available matching rule has a failing state:
+
+- Match by exact finding text and page set: a true continuation is misread as new whenever the judge rewords the finding, or drops one resolved page and keeps the still-colliding subset. If that subset's pages are unchanged (their repairs failed or did not alter the judged fields), the finding is COPY_VERDICT_INVALID. That is round 1 defect F1 returning for subset continuations: a known unresolved finding the judge cannot legally state.
+- Match by any page overlap, or trust the judge to label continuations: the judge can attach a genuinely new shape, or a new unchanged page, to a recorded finding and route repairs to unchanged pages the changed-page scope exists to protect. The scope then holds only where the judge does not exercise the exemption.
+
+What removes it: the shape names the matching rule. The recheck verdict references each recorded finding in the stored latest verdict by its position in that stored file, the pages a kept recorded finding may name are a subset of that recorded finding's original pages, and any finding without such a reference, or naming a page outside the referenced subset, is new and falls under the changed-page rule. The same reference gives the HALT early end a working definition of an identical returning finding (same reference, same pages, same passages), which free-text comparison across sessions would almost never produce.
+
+Evidence: tier direct code read, HEAD be6bb957cf, 2026-10-30, `verify-network.ts` sections `loadCopyVerdict` and `routeCopyVerdict` and the `CopyVerdict` shape they validate: findings carry a `finding` string and `pages` only, no identifier, reference or round. Tier recorded lesson, `learnings/history/2026-10-29-veto-recovery-illegal-after-advance.md`, 2026-10-29, for why the wrongly-rejected subset state matters. Tier proposed-shape text, `judgment-bound-final-shape-2.md` section "Q1 (1a)", read 2026-10-30, which uses "recorded" and "new" without a matching rule.
+
+## R2-F2. The direction "exactly" set is undefined where routing is suppressed, so the operator-stop verdict can be rejected as invalid
+
+[R2] requires a direction exactly for each page a repair routes to. Two [R2] outcomes route nowhere by design: at the round bound the gate writes no copy repairs and stops for the operator, and a valid finding whose only changed member gets no repair becomes an operator residual. The shape does not say whether the direction check runs against the routes before suppression or after it. After suppression the routed set is empty, so a judge who writes directions for the kept findings' pages (the natural reading of the Q2 clause) has directions for non-routed pages and fails "exactly". Before suppression, a judge who omits directions for pages that will receive no repair may equally fail. Either reading can turn the verdict that should reach the operator stop into COPY_VERDICT_INVALID, including in the shape's own proof case where the third round yields the operator stop instead of repairs. What removes it: one clause stating the order, for example that direction presence is checked only over repairs actually routed in that run, and residual or bound-stopped findings require and permit no direction check.
+
+Evidence: tier proposed-shape text, `judgment-bound-final-shape-2.md` sections "Q1 (1a)", "Q2 (2a)" and "Proof direction", read 2026-10-30. No code confirms an ordering, since directions, residuals for this gate and the round count do not exist in `verify-network.ts` at HEAD be6bb957cf, direct code read 2026-10-30.
+
+Bottom line: R2-F1 must be settled in the shape, not left to implementation, because the two readings produce opposite failures (wrongly rejected findings versus a scope that does not hold). R2-F2 is a one-clause ordering fix.

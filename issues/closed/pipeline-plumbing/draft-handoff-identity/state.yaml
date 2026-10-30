@@ -21,7 +21,6 @@ done: []
 fix_rounds: 3
 verdict: {}
 tab: wA:tVX
-worktree: /home/ivan/.akrogon/worktrees/framework/draft-handoff-identity
 env_names: []
 env_generation: 0
 pane:

@@ -1,0 +1,62 @@
+# Hook work: what admission and completion hooks may do inside their 8 s budgets
+
+## Question
+
+### Q1. How does Skill admission learn that an earlier Skill call was denied by the host, without reading the transcript from its start on every admission?
+
+Today `pretool-skill.ts` `runAdmission` calls `reconcileDeniedDispatches` on every Skill admission. `reconcileDeniedDispatchesInState` (`hook-state-tracking.ts`) gathers every session dispatch record with a `tool_use_id`, including records that already hold a receipt or completion, and `denialKindsForTranscript` streams and JSON-parses the calling transcript from its first line until every wanted id resolves. Ids still running never resolve, so the pass reads to the end of the file. A denial must retire the record before the unfinished-record refusal, slot occupancy and claim counts see it. Options to weigh: record the outcome at event time from an existing hook (if any host hook fires on a denial), narrow the wanted set to records with no receipt, completion or claim evidence, read from a stored offset instead of the start, or move reconciliation out of admission.
+
+### Q2. Which other per-admission costs that grow with session or network size are in scope, and what removes each?
+
+Reported profiles (#476, #479): `sessionTranscriptEnded` reads the whole transcript to see its last line; `.hook-state.json` (10.6 MB) is parsed and rewritten per mutation, with append-only `attempt_records` copying baselines and terminal snapshots; `buildSkillRegistry` rebuilds from every SKILL.md per fresh bun process; `captureStepBaseline` hashes dirty files under declared outputs (network root). Decide which are in this chart and the removal for each.
+
+### Q3. Where do a dispatch's declared verification gates run, so they finish and leave run records?
+
+Today forked completion runs through `subagentstop-skill.ts` (8 s) into `completeDispatch` → `runVerificationGates` (`skill-completion.ts`), synchronously; dev-build-astro declares 18 blocking gates whose timeouts sum to 740-900 s, browser gates at 60, 110 and 300 s. The harness kills the hook after the fast gates; the slow gates leave no run record, and residue refuses acceptance of an unrun check. `recheck-completion.ts` can replay completion out of the hook (after a 5-minute claim window), which is the reported workaround. Options to weigh: gates leave the hook and run in the existing close/replay path; the worker runs the shared completion inside its own lifetime and the hook consumes an attempt-bound result; raise hook timeouts.
+
+### Carries
+
+- Operator words (2026-10-29): "Be a systems thinker: see if there are redundant parts of the system that will reduce the amount of code, and not just stack new code so that the complexity is increased. Look at inputs and outputs and all types of feedback loops that make these issues continue happening and being reported."
+- Locks: lifecycle route; framework repo; edits under issues/ are the door's.
+- Prior decisions (issues/chart/denied-dispatch-scan/CHART.md, handed off): one streamed pass per calling transcript per reconcile; `"onFailure": "block"` on the pretool-skill Skill entry (fail closed). Its Off route already named `sessionTranscriptEnded`, `latestVersionStamp`, `findInlineInterval` as residual whole-transcript reads.
+- Prior decision (issues/chart/pipeline-plumbing, slot-claim-liveness, merged `808046af4b`): slot collision reclaim scans the current hook input's transcript for the claim's tool_result.
+- Map dependency (B-R5): removing historical attempt records from hot state depends on phase-validity's retention rule (consumers residue-triage, advance-phase, step-commit).
+- Shared map: slots/map-merged.md and rebuttals.
+
+## Findings
+
+Merged notes: [slots/hook-work-merged.md](../slots/hook-work-merged.md); blind notes slots/hook-work-B.md, slots/hook-work-C.md; rebuttals slots/hook-work-rebuttal-B.md, slots/hook-work-rebuttal-C.md.
+
+- Q1 research: better-than-training · code.claude.com/docs/en/hooks (2026-10-29, via docs agent and B) · PostToolUseFailure excludes permission denials, PermissionDenied fires only in auto mode, PermissionRequest lacks tool_use_id · no event-only design. C scratch (276 MB transcript, warm): full parse 287 ms, substring filter 86 ms, trailing 2 MB 1 ms.
+- Q1 (B, HB-R2): `denialConflict` conflicts feed advance-phase's close veto (`advance-phase.ts:491-498`); filtering conflict-bearing records would drop that veto.
+- Q1 (C, X3): no standalone reconcile command exists; reconcile runs only at admission and inside advance-phase close.
+- Q2 research: B scratch, direct catalog discovery 0.29 ms vs recursive 17 ms, same 94 files; C, 4,724 directories walked for 100 SKILL.md files (2026-10-29). B E1: identical porcelain status, size and nanosecond mtime with different bytes and SHA-256 (`/tmp/hook-work-B-metadata-proof.log`).
+- Q3 research (A, source 2026-10-29): `pretool-skill.ts` reconcilePendingInline → `completeDispatch` (lines 113-192) → `skill-completion.ts:333-335` `runVerificationGates`; C adds callers `posttool-taskstop-skill.ts:164` and `posttool-failure-skill.ts:91` (8 s hooks) and the unbounded `effort-evidence-reconcile.ts`. 8 s timeouts date to 2026-04 (`1b47c6a21b`), no recorded rationale; docs default command-hook timeout 600 s.
+- Q3 (B, HB-R1): recheck-completion holds the lease lock across replay (`recheck-completion.ts:628-683`); long gates must run outside it. (C, X2): moving gates needs a progression rule so no phase advances on unrun gates.
+
+## Taken
+
+A's picks under autopilot, 2026-10-29 (round in door pane wA:pMT): 1a 2a 3a.
+
+- Q1 = 1a: each dispatch record and slot claim stores the calling transcript's byte position at admission; reconciliation reads only complete lines appended since, substring-filtered for wanted ids, outside the state lock, and applies results inside the lock re-validated per record; the position is bound to the resolved transcript path, resets on shrink or replacement, and advances only past complete lines. One reader serves denial retirement, slot-claim release and phase-close conflicts; conflict evidence is kept, retirement eligibility is separate from conflict observation. Records without a position get one substring-filtered full read on the first admission after the update, outside the lock. Reason: removes the growth term with today's semantics. Rejected: filter-only (still grows), close-time reconcile (blocks retries), event-only hooks (no hook covers every denial kind), timeout raise. Dissent: none standing (B accepted conflict retention as folded in).
+- Q2 = 2a: `sessionTranscriptEnded`, `latestVersionStamp` and `findInlineInterval` read backward from the end until their boundary, growing the window to a complete line; skill catalog discovery at its two fixed depths, recursive walk deleted; baseline keeps SHA-256 of actual dirty bytes, roots narrowed only through the existing `resolveStepOutputs` work-item selection where the write contract permits; transcript reads outside `mutateHookStateStrict`; admission emits one structured timing warning through the hook logger when it passes a stated fraction of its timeout. Historical attempt-record retention: rule and implementation belong to phase-validity. Reason: each growing read removed at its cause, no new cache files, a sensor so growth is seen before it blocks. Rejected: registry cache file, metadata-keyed hash reuse (B proof), pruning here.
+- Q3 = 3a: no hook executes gate scripts. `completeDispatch` consumes gate results by default; only the unbounded callers (`recheck-completion.ts`, `effort-evidence-reconcile.ts`) execute. The worker runs one gate-runner command, taking the recheck selector, as its last step; results are bound to the attempt and current build. A completion without a complete current result set records the gates as unrun and names the command; unrun gates keep blocking phase advance through the existing unrun-check refusal. Long gate execution runs outside the lease lock. Reason: one execution home that has time, consumption in every hook path including inline admission. Rejected: 900 s completion timeouts (misses the admission path; B withdrew it, HB-R1), close-command-only execution (needs a progression rule and delays findings), detached/async runner (new lifetime owner). Dissent: none standing.
+
+### Correction 2026-10-29 (A, after final-shape check slots/hook-work-final-check-B.md and -C.md; binding over the Taken lines it changes)
+
+- Q1 bootstrap (B, FC-B1; replaces "one substring-filtered full read on the first admission"): records without a position, and positions invalidated by shrink or replacement, are reconstructed by one explicit reconcile command run outside hooks; admission does not scan unbounded history, stays blocked for the affected record and names that command.
+- Q1 phase close (C, D5): the reader splits into collect (reads transcript bytes, no lock) and apply (inside the caller's mutation, re-validated per record); admission and `advance-phase` both call collect before their mutations; `reconcileDeniedDispatchesInState` keeps only the apply half.
+- Q2 `findInlineInterval` (C, D3; replaces its "read backward" grouping): the pending-inline entry stores the transcript byte position when it opens, and the interval is parsed forward from there to the first closing boundary, so cost is the interval's size.
+- Q2 baseline (C, D4; replaces "roots narrowed"): baseline hashing is unchanged in this chart; its cost under a `deliverable_dir` root is a named residual watched by the timing warning, not claimed as removed.
+- Q3 attempt binding (C, D1): the gate-runner command takes the handoff path, resolves the live dispatch record by window key, refuses if it is missing or already claimed, and stamps each run with that record's session and `opened_at` (new `GateRun` fields); `completeDispatch` consumes only runs carrying its own attempt's session and `opened_at`.
+- Q3 build binding (B, FC-B2; replaces "bound to the current build"): runs bind to the attempt, gate identity and inspected artifact revisions; the published-build binding is required only for gates that inspect dist, as `gateBuild(usesDist)` does today.
+- Q3 resumable runner (C, D2): each runner invocation runs only gates with no current attempt-bound run and records each gate as it finishes; the worker repeats the command until it reports the complete set, so a killed invocation loses at most the gate in flight.
+
+### Correction 2 2026-10-29 (A, after second check slots/hook-work-final-check2-B.md and -C.md; refinements of Correction 2026-10-29, carried to leaf review)
+
+- Inline position (C, D1; replaces the "stores the transcript byte position when it opens" line): the pending-inline entry carries the admission byte position stored on its dispatch record at PreToolUse, taken before the Skill call ran; for positional skills with no dispatch record the entry records that no position exists and the scan locates the start line by id substring before parsing forward.
+- Inline recovery identity (B, FC2-B1): pending-inline completion retains the original attempt identity and replay inputs; recordless or claimed inline recovery consumes retained gate evidence or names an executable outside-hook recovery path built from those inputs, never an unrun obligation whose runner needs a live unclaimed record.
+- Attempt identity (B, FC2-B2; extends the GateRun fields): runs are stamped and matched on session, window_key and opened_at captured when execution starts, with the existing gate, unit and artifact/build checks kept, and that identity re-validated when results are written.
+- Run side effects (C, D2): the runner writes run records only; retiring earlier findings and clearing `unknown:` problems for a gate move to `completeDispatch` at consume time, applied to the set it consumes for its own attempt.
+- Replacement detection (C, D3): each stored position carries the transcript's device and inode from the same `fstat` that took its size; a mismatch, or a size below the position, invalidates it and routes the record to the bootstrap command.
+- Blocking scope (C, D4): a record or slot claim without a valid position blocks only admissions its unreconciled state can change (a same-key retry, a claim on its slot, a claim while it counts toward the session cap); those refusals name the bootstrap command; all other admissions proceed without reading its history.

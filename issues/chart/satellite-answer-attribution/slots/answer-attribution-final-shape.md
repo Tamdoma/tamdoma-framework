@@ -1,0 +1,8 @@
+# answer-attribution proposed final shape (A's pick 1a 2a 3a), corrections versus merged notes marked [corr]
+
+Full text: /home/ivan/Work/infra/tamdoma/framework/issues/chart/satellite-answer-attribution/forks/answer-attribution.md section Taken.
+
+1. Renderer (`site-dist.ts` `fillSchemaPayload` page-input assembly, next frozen version) removes `author` and `url` from every `Answer` node (by `@type`, anywhere) in local_qa payloads, and the node whose `@id` is exactly `<site base_url>#answer-author` [corr: exact id, B4] with its `{"@id"}` references; everything else unchanged.
+2. Templates, mapper, stored schema, `expert_name`/`expert_title` unchanged; SKILL step 5 and the renderer downstream contract say the renderer removes them from published output; existing networks via explicit renderer upgrade and rebuild.
+3. Audit: delete `networkQAChecks` author-type expectation and `assertAnswerAuthorOrigin`. New rule on package local_qa sites at every renderer version [corr: package only, A,B; C dissent held because pooled fixture site-4's 20 recorded pages carry the client author and `test:satellite-fixture-network` runs in `framework:verify:cheap`], walking every built page of those sites [corr: all page kinds, C R3]: refuse Answer `author`/`url`; refuse the exact author id node or reference; refuse any `url`/`sameAs`/`@id` whose parsed host equals the parsed `client.primary_site` host, and an unparseable such value [corr: host rule kept, C R1; B1 dissent held]. Halt names site, page, property, the upgrade.
+4. `fixture-ctx.ts` `patchLocalQaAuthors` updated or removed in the same leaf.

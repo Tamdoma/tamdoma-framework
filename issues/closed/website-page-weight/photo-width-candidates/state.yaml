@@ -1,0 +1,44 @@
+slug: photo-width-candidates
+phase: merged
+created: 2026-10-29
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#481"
+  - "Tamdoma/tamdoma-framework#482"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tWP
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1SB
+  B: wA:p1SC
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-29T13:11:42.478Z
+frozen:
+  .claude/hooks/tests/site-media-publisher.test.ts: bb0438b163f64a3fabad33b5da376fec13803e60
+  .claude/skills/dev-build-astro/test/hero-first-paint/run.js: 15349a44b07ebc456a24b909a7c924678f2d9f6d
+  .claude/skills/dev-build-astro/test/hero-first-paint/site/public/media/photos/hero-1024w.webp: 9a68e07fd7732e8bf37c4bd0e7612bb36cb73546
+  .claude/skills/dev-build-astro/test/hero-first-paint/site/public/media/photos/hero-640w.webp: a654ed4ceeca37934baeebf7ee20295aa78d9f78
+  .claude/skills/dev-build-astro/test/hero-first-paint/site/public/media/photos/hero.webp: a812bb1fcad627df16a140df8e938ede091179e7
+  .claude/skills/dev-build-astro/test/hero-first-paint/site/public/offers/promo/media/photos/hero-1024w.webp: 9a68e07fd7732e8bf37c4bd0e7612bb36cb73546
+  .claude/skills/dev-build-astro/test/hero-first-paint/site/public/offers/promo/media/photos/hero-640w.webp: a654ed4ceeca37934baeebf7ee20295aa78d9f78
+  .claude/skills/dev-build-astro/test/hero-first-paint/site/public/offers/promo/media/photos/hero.webp: a812bb1fcad627df16a140df8e938ede091179e7
+  .claude/skills/dev-build-astro/test/hero-first-paint/site/public/offers/promo/site-media-map.json: 18f68937584753a2aac776292e402ed39dc01406
+  .claude/skills/dev-build-astro/test/hero-first-paint/site/public/site-media-map.json: f6601e346ef5729e8c69fa78a25b6a39bd21a1c3
+  .claude/skills/dev-build-astro/test/hero-first-paint/site/src/pages/media-picture.astro: 8e33c6cd6d2a1bde52dc71e743e5005daa0f2895
+  .claude/skills/dev-build-astro/test/hero-first-paint/site/src/pages/media-plain.astro: 0b95afccd3968a022fedd8e6cae17f136c92b263
+  .claude/skills/dev-build-astro/test/hero-first-paint/site/src/pages/media-wired.astro: ccfee0226a1504f099623c062ec89cbfec7242b9
+  .claude/skills/dev-build-astro/test/hero-first-paint/site/src/pages/offers/promo.astro: 4792d670c75f6c59ad0d89027fabaa67d17150b6
+  .claude/skills/dev-build-astro/test/remote-image/run.js: 89b356c0ee9c5ecd2ab121dcaf97ffb6404372ea
+  .claude/skills/dev-build-astro/test/remote-image/site/src/pages/index.astro: 2cd61965f8cdcb843c8de78eb53aae47dd61c582
+frozen_cited: []

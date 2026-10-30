@@ -1,0 +1,23 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: operator
+      date: '2026-10-29'
+      answer: 'use claude sonnet 5.5 if you need to by using claude -p (operator to watch session, answering B F1 operator blocker)'
+    principal: the leaf's implementer seat on this host, running run-internal-gate-function-proof.ts --record
+    account: operator's local Claude Code login on this host
+    credential:
+      name: claude CLI login (home-directory config of the claude command, never copied)
+      holder: /home/ivan
+    targets: ['Claude model sessions launched by claude -p inside run-internal-gate-function-proof.ts, pin claude-sonnet-5-5 high']
+    fixtures: []
+    operations:
+      - bun .claude/workflow/scripts/run-internal-gate-function-proof.ts --record (fidelity and pre-page skill sessions)
+      - the driver's scratch consumer setup, cleanup and absence check
+    effects: billing only; no public, DNS, retention or destructive effect; recordings land under .claude/hooks/tests/fixtures/internal-gate-function/recordings/
+    bounds: at most 4 --record runs of the driver for this leaf; 3 were used on 2026-10-29 (2 blocked by missing handoff inputs, 1 refused on the pre-page session log status partial), so 1 remains for the run after the verdict-contract fix (operator approved 2026-10-29 "Nudge it ... make the tests pass. Only retest the part that failed.")
+    stop_line: any other capture driver, a model or pin change, or a fifth run needs new operator approval
+    expires: when the leaf merges or is abandoned
+retained: []
+proofs: []

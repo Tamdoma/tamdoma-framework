@@ -1,0 +1,32 @@
+slug: single-close-contract
+phase: merged
+created: 2026-10-29
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#486"
+  - "Tamdoma/tamdoma-framework#492"
+  - "Tamdoma/tamdoma-framework#493"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tW9
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1RH
+  B: wA:p1RJ
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-29T09:45:44.127Z
+frozen:
+  .claude/hooks/tests/blueprint-checkpoint-cadence.test.ts: c4e72da55c24a6092e9fe774da4ca186d0f08c43
+  .claude/hooks/tests/phase-actor.test.ts: 450c317c5a89116af6f8c90928f16fa3017e74da
+  .claude/hooks/tests/phase-advance-decisions.test.ts: eb2a8702cd5312a84f81b769fe721f72b2ab960a
+frozen_cited: []

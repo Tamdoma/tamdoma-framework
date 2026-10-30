@@ -1,0 +1,40 @@
+slug: archetype-copy-rules
+phase: merged
+created: 2026-10-29
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#504"
+busy_since:
+  B: 2026-10-29T20:15:35.408Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tWY
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1SV
+  B: wA:p1SW
+prompted:
+  B: 01a18935-b9a2-7232-94a4-64377a53695d
+prompted_at:
+  B: 2026-10-29T20:15:35.408Z
+delivery_error: {}
+merge_stamp: 2026-10-29T20:10:46.126Z
+broadcast:
+  kind: issue
+  name: archetype-templates
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/archetype-templates
+  pushed: ab2010ba3c67c2c50c71c2b7110b968ad82c6a4f
+  sources:
+    - "Tamdoma/tamdoma-framework#504"
+frozen:
+  .claude/skills/write-satellite-content/test/assemble-page.test.ts: e21ad99b3847d4cb27a2f98fef73738fa6cf5015
+  .claude/skills/write-satellite-content/test/cross-site-copy-rule.test.ts: 8ce2ef5eb049dbad8abddc2fb85301549223b67e
+  .claude/skills/write-satellite-content/test/verify-network.test.ts: 45a722f40ce889315adae18291c37a7e04e5b279
+frozen_cited: []

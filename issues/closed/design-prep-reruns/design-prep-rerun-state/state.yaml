@@ -1,0 +1,32 @@
+slug: design-prep-rerun-state
+phase: merged
+created: 2026-10-29
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#496"
+  - "Tamdoma/tamdoma-framework#499"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tWR
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1SF
+  B: wA:p1SG
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-29T16:25:56.315Z
+frozen:
+  .claude/skills/design-satellite-homepage/SKILL.md: 454720b40993e4d5652a0ed2e7e09f30a33297fb
+  .claude/skills/design-satellite-homepage/scripts/design-prep.ts: c971db792ab486f94c8beddcf0b6101ad5696da7
+  .claude/skills/design-satellite-homepage/test/design-prep.test.ts: c1dbd9348e8d5215c76d972febbac7b3cf7c5860
+  .claude/workspaces/seo/satellite-network/runbook.md: 0cb4aa9c6c89b0db2202d95811847f877d0c6101
+frozen_cited: []

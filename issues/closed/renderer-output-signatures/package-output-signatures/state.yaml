@@ -1,0 +1,42 @@
+slug: package-output-signatures
+phase: merged
+created: 2026-10-29
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#503"
+busy_since:
+  B: 2026-10-29T19:50:50.130Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tWV
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1SN
+  B: wA:p1SP
+prompted:
+  B: 01a188fa-6b89-7e13-9c64-80258343de01
+prompted_at:
+  B: 2026-10-29T19:50:50.130Z
+delivery_error: {}
+merge_stamp: 2026-10-29T19:37:47.163Z
+broadcast:
+  kind: issue
+  name: renderer-output-signatures
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/renderer-output-signatures
+  pushed: 841baa1b55ae34b8ac7e062c662ea864af64906c
+  sources:
+    - "Tamdoma/tamdoma-framework#503"
+frozen:
+  .claude/skills/dev-render-satellite/test/package-freeze.test.ts: 6a824457d62e2b3c6285bf5ff273f1fe4f9094f3
+  .claude/skills/dev-render-satellite/test/package-output-signatures.test.ts: 600cac787b2abfd71257a07cc6b32022a9a0b235
+  .claude/skills/dev-render-satellite/test/site-dist-client-link.test.ts: 8aa2c5fbcba353375768d3e59f3a3c5a30cd78f0
+  .claude/skills/dev-render-satellite/test/site-dist-frontmatter.test.ts: 97bb0f5e89f65e279eefc9644ad75fd074c77c62
+  .claude/skills/dev-render-satellite/test/site-dist-photos.test.ts: 7dcc13dffd1f122417587d870d71397634fd7a05
+frozen_cited: []

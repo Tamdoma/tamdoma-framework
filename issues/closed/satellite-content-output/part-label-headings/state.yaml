@@ -1,0 +1,33 @@
+slug: part-label-headings
+phase: merged
+created: 2026-10-29
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#474"
+  - "Tamdoma/tamdoma-framework#475"
+  - "Tamdoma/tamdoma-framework#477"
+  - "Tamdoma/tamdoma-framework#487"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tWJ
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1S3
+  B: wA:p1S4
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-29T11:44:36.346Z
+frozen:
+  .claude/skills/test-audit-satellite-network/test/ranked-list.test.ts: d8084d9ea1d7a795da7c4eb60e26d27b2a0e5f18
+  .claude/skills/write-satellite-content/test/assemble-page.test.ts: 7e1afa44abc42693f1f7d12ac330dfc5f1a7569b
+  .claude/skills/write-satellite-content/test/ranking-label-contract.test.ts: e114012dbb3a638b6fdcf09ad2ce8343e0d9c601
+frozen_cited: []

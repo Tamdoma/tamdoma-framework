@@ -1,0 +1,29 @@
+# Design: gate-runs-outside-hooks
+
+## Binding decisions, verbatim
+
+Source fork: issues/chart/hook-budget/forks/hook-work.md (A's picks under autopilot, 2026-10-29, with standing consultant dissent: none). Corrections below are binding over the Taken lines they change.
+
+- Q3 = 3a: no hook executes gate scripts. `completeDispatch` consumes gate results by default; only the unbounded callers (`recheck-completion.ts`, `effort-evidence-reconcile.ts`) execute. The worker runs one gate-runner command, taking the recheck selector, as its last step; results are bound to the attempt and current build. A completion without a complete current result set records the gates as unrun and names the command; unrun gates keep blocking phase advance through the existing unrun-check refusal. Long gate execution runs outside the lease lock. Reason: one execution home that has time, consumption in every hook path including inline admission. Rejected: 900 s completion timeouts (misses the admission path; B withdrew it, HB-R1), close-command-only execution (needs a progression rule and delays findings), detached/async runner (new lifetime owner). Dissent: none standing.
+
+Correction 2026-10-29:
+
+- Q3 attempt binding (C, D1): the gate-runner command takes the handoff path, resolves the live dispatch record by window key, refuses if it is missing or already claimed, and stamps each run with that record's session and `opened_at` (new `GateRun` fields); `completeDispatch` consumes only runs carrying its own attempt's session and `opened_at`.
+- Q3 build binding (B, FC-B2; replaces "bound to the current build"): runs bind to the attempt, gate identity and inspected artifact revisions; the published-build binding is required only for gates that inspect dist, as `gateBuild(usesDist)` does today.
+- Q3 resumable runner (C, D2): each runner invocation runs only gates with no current attempt-bound run and records each gate as it finishes; the worker repeats the command until it reports the complete set, so a killed invocation loses at most the gate in flight.
+
+Correction 2 2026-10-29:
+
+- Inline recovery identity (B, FC2-B1): pending-inline completion retains the original attempt identity and replay inputs; recordless or claimed inline recovery consumes retained gate evidence or names an executable outside-hook recovery path built from those inputs, never an unrun obligation whose runner needs a live unclaimed record.
+- Attempt identity (B, FC2-B2; extends the GateRun fields): runs are stamped and matched on session, window_key and opened_at captured when execution starts, with the existing gate, unit and artifact/build checks kept, and that identity re-validated when results are written.
+- Run side effects (C, D2): the runner writes run records only; retiring earlier findings and clearing `unknown:` problems for a gate move to `completeDispatch` at consume time, applied to the set it consumes for its own attempt.
+
+/home/ivan/.claude/skills/chart-issues/assets/standing-design.md: bugs fixed here show the failing case on the base first; proofs run at the real module/CLI boundary with scratch transcripts and state built in the test, no live model call and no new proof machinery; expected results come from the base run or independent fixtures, never from the code under change; no hand-copied lists of skills or gates.
+
+## Leaf architecture
+
+Owned surfaces: `.claude/hooks/posttool/skill-completion.ts` (`completeDispatch` consumes by default, execute only for unbounded callers; `runVerificationGates` reachable from the runner; side effects moved to consume), `.claude/hooks/infrastructure/hook-state-tracking.ts` (`recordGateRun` writes records only), `.claude/hooks/infrastructure/hook-state-core.ts` (`GateRun` keeps its scope and freshness fields and gains session, window_key, opened_at and outcome: { kind: 'passed' } | { kind: 'failed', output: string } with the produced finding ids; the runner stores the failure evidence today supplied to `failGate` without mutating triage, and `completeDispatch` in consume mode derives checker findings, the acceptance verdict and then retirement solely from runs stamped with its own attempt) (B,C); `PendingInlineCompletion` gains the original gate attempt identity and replay inputs (B), `.claude/hooks/posttool/posttool-skill.ts` pending-inline construction (captures the original gate attempt identity and replay inputs when the pending entry is created) and `.claude/hooks/pretool/pretool-skill.ts` plus CLI recovery (propagate them) (B), `.claude/hooks/scripts/recheck-completion.ts` and `effort-evidence-reconcile.ts` (execute outside the lease lock), one new gate-runner command, the last-step instruction in the seven skills carrying `verification-gates.json` (arch-create-analytics-config, design-create-design-system, design-satellite-homepage, dev-build-astro, dev-build-emdash, dev-create-pitch, write-satellite-content), and tests.
+
+Excluded: hook timeout values (unchanged); admission transcript reads (transcript-positions, admission-reads).
+
+State relied on: `advance-phase.ts` missing-gate coverage reads `gate_runs` (skill, gate, phase, entered_at, artifacts, build); it must keep refusing on unrun gates and accept runs with the new identity fields. `verification-gate-failure.ts` blocks on unresolved checker problems; retirement timing moves to consume. Workers use repeated foreground resumable invocations, each finishing at least one pending gate under its declared timeout; no background or detached execution owner is added (B,C). Direct-mode completions follow the Correction 2 recordless-recovery rule: gates recorded unrun with the retained selector (session, handoff path, opened_at), the runner accepts that selector in place of a live record, no phase advances, and the skill name is the recheck step (B,C). Applicable gates are the enabled blocking gates whose routes/phases bind to the dispatch, as `gateBindingMatches` selects today (B).

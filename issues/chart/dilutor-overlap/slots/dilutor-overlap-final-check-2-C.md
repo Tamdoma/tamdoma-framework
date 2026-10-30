@@ -1,0 +1,9 @@
+# Final-shape check 2, slot C: dilutor-overlap (K1-K6)
+
+Code inspected 2026-10-29.
+
+Closures: F1 closed by K3 (one deployed-set helper, set passed into the pure keeper function). F4 closed by K2 plus K6 (pending candidates reserve in the projected tally, and each cadence admission or candidate reserves in run order, so independent choices cannot overflow). F2's loop is closed by K4 plus K5 subject to G2 below. F3's branch is chosen by K5 subject to G2.
+
+G1. K4 makes overlap a halt, and in `verify-network.ts` a halt is an execution failure, not a gate finding. The log writer records `result: FAILED` only for verdict `halt` ("only an operational halt is FAILED"), repair briefs are skipped when the verdict is halt, and the findings doc is written to a temp dir and deleted. Overlap is a content state with an operator remedy; as written it reaches gate consumers as a failed verify run, and every other finding from that run loses its brief. Placement is also undefined: `applyDilutorResolutions` is called per site inside the main loop (verify-network.ts:1705), so halting "after" it at that call site skips the remaining sites' checks while the log still claims `coverage: complete`. The halt needs a stated post-loop placement, and its consumer classification needs to be a gate outcome, not FAILED execution.
+
+G2. K5's remedy, "rerun finalize/dilutor-fit," is missing its judgments producer. `dilutor-fit.ts` never judges: `--freeze` only turns a `fit-judgments.json` into the eligibility artifact, and `assertJudgmentsUsable` in dilutor-contract.ts requires exact coverage of every page in the bound input. Widening fit on a mid-life network therefore means producing fresh judgments for all pages, which today is a model step inside research finalize. At content-review time, no named step produces those judgments, so both K4's "widen fit first" exit and K5's `PLAN_FIT_STALE` remedy point at a script rerun that cannot by itself change the candidate set.

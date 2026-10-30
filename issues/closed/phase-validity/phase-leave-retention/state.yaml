@@ -1,0 +1,46 @@
+slug: phase-leave-retention
+phase: merged
+created: 2026-10-29
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#486"
+  - "Tamdoma/tamdoma-framework#492"
+  - "Tamdoma/tamdoma-framework#493"
+busy_since:
+  B: 2026-10-29T10:39:00.459Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tW8
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1RF
+  B: wA:p1RG
+prompted:
+  B: 01a18717-0b51-7ff0-bf1e-aa8212761932
+prompted_at:
+  B: 2026-10-29T10:39:00.459Z
+delivery_error: {}
+merge_stamp: 2026-10-29T10:20:39.451Z
+broadcast:
+  kind: issue
+  name: phase-validity
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/phase-validity
+  pushed: bacdbf1eb5f85955dfe70cc0c971b2fab101701a
+  sources:
+    - "Tamdoma/tamdoma-framework#486"
+    - "Tamdoma/tamdoma-framework#492"
+    - "Tamdoma/tamdoma-framework#493"
+frozen:
+  .claude/hooks/tests/close-attempt-records.test.ts: 70b06910daa8cdd0765d19a7da79fc998dd47a38
+  .claude/hooks/tests/lifecycle-prune.test.ts: 17126c00ba5168363db4c83e61c659778ea8dfd8
+  .claude/hooks/tests/phase-advance-decisions.test.ts: 98067881ae3459e4ab65857fff59667924a85a06
+  .claude/hooks/tests/phase-advance-replays.test.ts: 32acbb70755c751526930fea591a5882f4e90cae
+  .claude/hooks/tests/record-design-step-timing.test.ts: 14d31059f3ce8cf0c2fe3c261d6b727bd2f29315
+frozen_cited: []

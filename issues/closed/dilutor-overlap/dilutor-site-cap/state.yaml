@@ -1,0 +1,30 @@
+slug: dilutor-site-cap
+phase: merged
+created: 2026-10-29
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#502"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tWX
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1SS
+  B: wA:p1ST
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-29T19:35:07.862Z
+frozen:
+  .claude/skills/arch-plan-satellite-network/test/dilutor-fit.test.ts: 14b08b8103b996c88a103a73dec2b2884e3614ec
+  .claude/skills/arch-plan-satellite-network/test/dilutor-site-cap.test.ts: c49f187867bfe434f17ec14464148f3e6c29c783
+  .claude/skills/write-satellite-content/test/predeploy-dilutor-swap.test.ts: 61a4cdef34e8953cd3d9992f3711b098308a832f
+frozen_cited: []

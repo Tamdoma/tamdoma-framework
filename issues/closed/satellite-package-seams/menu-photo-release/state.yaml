@@ -1,0 +1,36 @@
+slug: menu-photo-release
+phase: merged
+created: 2026-10-29
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#471"
+  - "Tamdoma/tamdoma-framework#472"
+  - "Tamdoma/tamdoma-framework#473"
+  - "Tamdoma/tamdoma-framework#480"
+  - "Tamdoma/tamdoma-framework#489"
+  - "Tamdoma/tamdoma-framework#494"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tWA
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1RK
+  B: wA:p1RM
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-29T10:14:25.314Z
+frozen:
+  .claude/skills/dev-render-satellite/test/menu-photo-release.test.ts: b893db10fe6f49cbcdd9dde51f4f92e14fc18c64
+  .claude/skills/dev-render-satellite/test/package-freeze.test.ts: f9a6303c542c530ceba2772bfb00accacd466380
+  .claude/skills/dev-render-satellite/test/package-menu.test.ts: a330a2afea7cf36f772d95f8edfa37b63c8db96d
+  .claude/skills/dev-render-satellite/test/renderer-pair-release.test.ts: 6cc0b5a6b369fbca9ccc7c0f960790cc591d3b8b
+frozen_cited: []

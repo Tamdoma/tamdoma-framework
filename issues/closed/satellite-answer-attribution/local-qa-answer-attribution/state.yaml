@@ -1,0 +1,39 @@
+slug: local-qa-answer-attribution
+phase: merged
+created: 2026-10-29
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#501"
+busy_since:
+  B: 2026-10-29T17:57:39.017Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tWS
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1SH
+  B: wA:p1SJ
+prompted:
+  B: 01a188c7-3d3e-7f93-ba70-da93e99b2a85
+prompted_at:
+  B: 2026-10-29T17:57:39.017Z
+delivery_error: {}
+merge_stamp: 2026-10-29T17:52:42.641Z
+broadcast:
+  kind: issue
+  name: satellite-answer-attribution
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/satellite-answer-attribution
+  pushed: bee577fdb5bfda10a32803dfddd0fd693988f3e2
+  sources:
+    - "Tamdoma/tamdoma-framework#501"
+frozen:
+  .claude/skills/dev-render-satellite/test/local-qa-answer-attribution.test.ts: 17dec78ff1a8adc830f68fae4bbca388525bcf18
+  .claude/skills/test-audit-satellite-network/test/run-fixtures.ts: cffd23e8161aa98159552547447ed3a84125812f
+frozen_cited: []

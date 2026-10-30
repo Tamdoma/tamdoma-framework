@@ -1,0 +1,17 @@
+# Brief: composition-page-map
+
+## What
+
+Composition parity (check 16), overflow compliance (check 17), CUSTOM page file strategy (check 18) and `verify-composition-coverage.js` find each composition's page file, data file and section components from records the pipeline already writes: the composition's `page`, the build's `.page-map.json` (whose bindings gain `unit_id`), and the component map. One resolver module replaces the file-name, folder and PascalCase guesses. The pre-page checkpoint stops running these page checks before pages exist.
+
+## Why
+
+#483: on a correct site whose IA nests custom pages under a hub (`src/pages/gljive/<slug>.astro`), serves a template through `src/pages/[hub]/[slug].astro`, renders a hero through its image variant and splits a body inside the component, the checks report 18+ false findings, because they derive page identity from composition file names and fixed folders. Owners accept the findings as residue and the phase-validity loop follows. The facts the checks need are already declared by the composition, the page bindings and the component map.
+
+## Done-criteria
+
+1. On a built project with custom pages under `src/pages/gljive/<slug>.astro`, two template families whose members are served by one `src/pages/[hub]/[slug].astro`, a section with `variant: "image"` rendered by the component map's `imageVariant` component under a local import alias, and an overflow section whose component splits its own body, checks 16, 17 and 18 of `verify-astro-architecture.js` and `verify-composition-coverage.js` report no finding, and check 16 prints a `[WARN]` line naming the shared route file's order as unchecked; on the base commit the same project reports the #483 findings.
+2. On that project each deliberate break gives its own named finding: a custom composition whose `page` has no page-map entry; a page-map entry with zero or two `src/pages/` sources; a section order swapped in a custom page or a single-family route file; an extra section component; a custom page served only by a `[param]` route file; a template member unit id with no page-map entry; a page import whose relative source resolves to a file other than the mapped component (same file name, other folder) or to no file; an overflow section split in neither the page nor its component; a section whose component map entry is `needs-creation` or absent; and a composition maps path with no `.page-map.json` (`PAGE_MAP_MISSING`, reported by each of the four checks).
+3. The kit page-map writer refuses a binding without `unit_id` (`PAGE_MAP_BINDINGS_INVALID`) and writes `unit_id` (string or null) into `.page-map.json`, and the `page-map` gate accepts and shape-checks it.
+4. Content, variant, image-prop, canonical-source, section-field and approved-data findings of composition coverage, and the page-map writer's build-end output, stay the same on the projects the existing fixture runners and hook tests build once their bindings carry `unit_id`; the outdated expectation that a family data file outside `pages[]` fails coverage is removed with its reason.
+5. The two scripts no longer derive a page from a composition file name, a component tag from a comp id, or a data file from a `src/data/pages/` or `src/data/<templateType>(s)/` folder; the pre-page checkpoint's composition-primary command no longer passes `--composition-maps-path`; page-assembly steps 7 and 8, page-assembly-finalize step 11 and the page-map schema name `unit_id` and its source.

@@ -1,0 +1,42 @@
+slug: gate-runs-outside-hooks
+phase: merged
+created: 2026-10-29
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#476"
+  - "Tamdoma/tamdoma-framework#479"
+  - "Tamdoma/tamdoma-framework#488"
+busy_since:
+  B: 2026-10-29T11:48:02.893Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tW5
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1R9
+  B: wA:p1RA
+prompted:
+  B: 01a18710-1e95-7860-b952-e74b149642f7
+prompted_at:
+  B: 2026-10-29T11:48:02.894Z
+delivery_error: {}
+merge_stamp: 2026-10-29T11:35:02.577Z
+broadcast:
+  kind: issue
+  name: hook-budget
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/hook-budget
+  pushed: 9e723bb005590fdeb94cbb5cdbdcd10c51e7b4e2
+  sources:
+    - "Tamdoma/tamdoma-framework#476"
+    - "Tamdoma/tamdoma-framework#479"
+    - "Tamdoma/tamdoma-framework#488"
+frozen:
+  .claude/hooks/tests/gate-runs-outside-hooks.test.ts: 3924572afb2c46795414788aa6498bc9bc69ba6b
+frozen_cited: []

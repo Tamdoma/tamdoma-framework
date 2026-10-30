@@ -1,0 +1,175 @@
+slug: package-desktop-nav
+phase: merged
+created: 2026-10-29
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#497"
+  - "Tamdoma/tamdoma-framework#498"
+  - "Tamdoma/tamdoma-framework#500"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tWT
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1SK
+  B: wA:p1SM
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-29T18:48:02.279Z
+frozen:
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-1/08-review/capture/home-1024-header.json: e72c5d80935b03f06bcaa9beef217784c07a5f2b
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-1/08-review/capture/home-1440-header.json: 2bc96ef4a31a786bdb0e8d298cf75256acf0baca
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-10/08-review/capture/home-1024-header.json: e72c5d80935b03f06bcaa9beef217784c07a5f2b
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-10/08-review/capture/home-1440-header.json: 2bc96ef4a31a786bdb0e8d298cf75256acf0baca
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-11/08-review/capture/home-1024-header.json: e72c5d80935b03f06bcaa9beef217784c07a5f2b
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-11/08-review/capture/home-1440-header.json: 2bc96ef4a31a786bdb0e8d298cf75256acf0baca
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-12/08-review/capture/home-1024-header.json: e72c5d80935b03f06bcaa9beef217784c07a5f2b
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-12/08-review/capture/home-1440-header.json: 2bc96ef4a31a786bdb0e8d298cf75256acf0baca
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-13/08-review/capture/home-1024-header.json: e72c5d80935b03f06bcaa9beef217784c07a5f2b
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-13/08-review/capture/home-1440-header.json: 2bc96ef4a31a786bdb0e8d298cf75256acf0baca
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-14/08-review/capture/home-1024-header.json: e72c5d80935b03f06bcaa9beef217784c07a5f2b
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-14/08-review/capture/home-1440-header.json: 2bc96ef4a31a786bdb0e8d298cf75256acf0baca
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-15/08-review/capture/home-1024-header.json: e72c5d80935b03f06bcaa9beef217784c07a5f2b
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-15/08-review/capture/home-1440-header.json: 2bc96ef4a31a786bdb0e8d298cf75256acf0baca
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-2/08-review/capture/home-1024-header.json: e72c5d80935b03f06bcaa9beef217784c07a5f2b
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-2/08-review/capture/home-1440-header.json: 2bc96ef4a31a786bdb0e8d298cf75256acf0baca
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-3/08-review/capture/home-1024-header.json: e72c5d80935b03f06bcaa9beef217784c07a5f2b
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-3/08-review/capture/home-1440-header.json: 2bc96ef4a31a786bdb0e8d298cf75256acf0baca
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-4/08-review/capture/home-1024-header.json: e72c5d80935b03f06bcaa9beef217784c07a5f2b
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-4/08-review/capture/home-1440-header.json: 2bc96ef4a31a786bdb0e8d298cf75256acf0baca
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-5/08-review/capture/home-1024-header.json: e72c5d80935b03f06bcaa9beef217784c07a5f2b
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-5/08-review/capture/home-1440-header.json: 2bc96ef4a31a786bdb0e8d298cf75256acf0baca
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-6/08-review/capture/home-1024-header.json: e72c5d80935b03f06bcaa9beef217784c07a5f2b
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-6/08-review/capture/home-1440-header.json: 2bc96ef4a31a786bdb0e8d298cf75256acf0baca
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-7/08-review/capture/home-1024-header.json: e72c5d80935b03f06bcaa9beef217784c07a5f2b
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-7/08-review/capture/home-1440-header.json: 2bc96ef4a31a786bdb0e8d298cf75256acf0baca
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-8/08-review/capture/home-1024-header.json: e72c5d80935b03f06bcaa9beef217784c07a5f2b
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-8/08-review/capture/home-1440-header.json: 2bc96ef4a31a786bdb0e8d298cf75256acf0baca
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-9/08-review/capture/home-1024-header.json: e72c5d80935b03f06bcaa9beef217784c07a5f2b
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-9/08-review/capture/home-1440-header.json: 2bc96ef4a31a786bdb0e8d298cf75256acf0baca
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-1/08-review/capture/home-1024-header.json: e72c5d80935b03f06bcaa9beef217784c07a5f2b
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-1/08-review/capture/home-1440-header.json: 2bc96ef4a31a786bdb0e8d298cf75256acf0baca
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-10/08-review/capture/home-1024-header.json: e72c5d80935b03f06bcaa9beef217784c07a5f2b
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-10/08-review/capture/home-1440-header.json: 2bc96ef4a31a786bdb0e8d298cf75256acf0baca
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-11/08-review/capture/home-1024-header.json: e72c5d80935b03f06bcaa9beef217784c07a5f2b
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-11/08-review/capture/home-1440-header.json: 2bc96ef4a31a786bdb0e8d298cf75256acf0baca
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-12/08-review/capture/home-1024-header.json: e72c5d80935b03f06bcaa9beef217784c07a5f2b
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-12/08-review/capture/home-1440-header.json: 2bc96ef4a31a786bdb0e8d298cf75256acf0baca
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-13/08-review/capture/home-1024-header.json: e72c5d80935b03f06bcaa9beef217784c07a5f2b
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-13/08-review/capture/home-1440-header.json: 2bc96ef4a31a786bdb0e8d298cf75256acf0baca
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-14/08-review/capture/home-1024-header.json: e72c5d80935b03f06bcaa9beef217784c07a5f2b
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-14/08-review/capture/home-1440-header.json: 2bc96ef4a31a786bdb0e8d298cf75256acf0baca
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-15/08-review/capture/home-1024-header.json: e72c5d80935b03f06bcaa9beef217784c07a5f2b
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-15/08-review/capture/home-1440-header.json: 2bc96ef4a31a786bdb0e8d298cf75256acf0baca
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-2/08-review/capture/home-1024-header.json: e72c5d80935b03f06bcaa9beef217784c07a5f2b
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-2/08-review/capture/home-1440-header.json: 2bc96ef4a31a786bdb0e8d298cf75256acf0baca
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-3/08-review/capture/home-1024-header.json: e72c5d80935b03f06bcaa9beef217784c07a5f2b
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-3/08-review/capture/home-1440-header.json: 2bc96ef4a31a786bdb0e8d298cf75256acf0baca
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-4/08-review/capture/home-1024-header.json: e72c5d80935b03f06bcaa9beef217784c07a5f2b
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-4/08-review/capture/home-1440-header.json: 2bc96ef4a31a786bdb0e8d298cf75256acf0baca
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-5/08-review/capture/home-1024-header.json: e72c5d80935b03f06bcaa9beef217784c07a5f2b
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-5/08-review/capture/home-1440-header.json: 2bc96ef4a31a786bdb0e8d298cf75256acf0baca
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-6/08-review/capture/home-1024-header.json: e72c5d80935b03f06bcaa9beef217784c07a5f2b
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-6/08-review/capture/home-1440-header.json: 2bc96ef4a31a786bdb0e8d298cf75256acf0baca
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-7/08-review/capture/home-1024-header.json: e72c5d80935b03f06bcaa9beef217784c07a5f2b
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-7/08-review/capture/home-1440-header.json: 2bc96ef4a31a786bdb0e8d298cf75256acf0baca
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-8/08-review/capture/home-1024-header.json: e72c5d80935b03f06bcaa9beef217784c07a5f2b
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-8/08-review/capture/home-1440-header.json: 2bc96ef4a31a786bdb0e8d298cf75256acf0baca
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-9/08-review/capture/home-1024-header.json: e72c5d80935b03f06bcaa9beef217784c07a5f2b
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-9/08-review/capture/home-1440-header.json: 2bc96ef4a31a786bdb0e8d298cf75256acf0baca
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-judge/08-review/capture/home-1024-header.json: 78fc523f98df3b2b8312d085e18ad16cf1647da4
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-judge/08-review/capture/home-1440-header.json: f8c4b643fd85dcb04e445f3d187ba300ff45013a
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-peer/08-review/capture/home-1024-header.json: 78fc523f98df3b2b8312d085e18ad16cf1647da4
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-peer/08-review/capture/home-1440-header.json: f8c4b643fd85dcb04e445f3d187ba300ff45013a
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/home-1024-header.json: 78fc523f98df3b2b8312d085e18ad16cf1647da4
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/home-1440-header.json: f8c4b643fd85dcb04e445f3d187ba300ff45013a
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/home-1024-header.json: 78fc523f98df3b2b8312d085e18ad16cf1647da4
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/home-1440-header.json: f8c4b643fd85dcb04e445f3d187ba300ff45013a
+  .claude/skills/_shared/libraries/page-measure.d.mts: 9ca45a61e89563ca9803dd5a5faafa484ac9b16c
+  .claude/skills/_shared/libraries/page-measure.test.ts: 717be6f8f3543617f94d34cf65daf5bb77bfecbe
+  .claude/skills/_shared/libraries/satellite-site-capture.test.ts: 98bee7a956905eea39cad3878fa829f9cd98ab70
+  .claude/skills/_shared/libraries/site-design.test.ts: 15bfbeb241c5751e402aa446e0dc7e718098059b
+  .claude/skills/_shared/scripts/check-site-design.test.ts: 82ebb69383fb6b8c35502b30ce713edc5cc3eede
+  .claude/skills/dev-render-satellite/test/package-desktop-nav.test.ts: 03c961cc6e12c691b0711f8212f8b0fd02dc1552
+  .claude/skills/dev-render-satellite/test/package-freeze.test.ts: a3b2e31c5ee11f781cf7ebf6affebc67fbab792b
+  .claude/skills/dev-render-satellite/test/site-package-render.test.ts: 5515cd1893243f47ace1c541114da33e7613d100
+  .claude/skills/test-audit-satellite-network/test/run-fixtures.ts: 396bed2f53a1e709ebba7c73ac21f515e8722e7a
+  .claude/skills/test-audit-satellite-network/test/verify-rendered-review.test.ts: 285904a8b5b09c7afed9d075b579588a413c6143
+frozen_cited:
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-1/08-review/capture/home-1024-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-1/08-review/capture/home-1440-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-10/08-review/capture/home-1024-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-10/08-review/capture/home-1440-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-11/08-review/capture/home-1024-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-11/08-review/capture/home-1440-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-12/08-review/capture/home-1024-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-12/08-review/capture/home-1440-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-13/08-review/capture/home-1024-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-13/08-review/capture/home-1440-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-14/08-review/capture/home-1024-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-14/08-review/capture/home-1440-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-15/08-review/capture/home-1024-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-15/08-review/capture/home-1440-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-2/08-review/capture/home-1024-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-2/08-review/capture/home-1440-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-3/08-review/capture/home-1024-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-3/08-review/capture/home-1440-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-4/08-review/capture/home-1024-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-4/08-review/capture/home-1440-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-5/08-review/capture/home-1024-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-5/08-review/capture/home-1440-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-6/08-review/capture/home-1024-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-6/08-review/capture/home-1440-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-7/08-review/capture/home-1024-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-7/08-review/capture/home-1440-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-8/08-review/capture/home-1024-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-8/08-review/capture/home-1440-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-9/08-review/capture/home-1024-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case/sites/site-9/08-review/capture/home-1440-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-1/08-review/capture/home-1024-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-1/08-review/capture/home-1440-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-10/08-review/capture/home-1024-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-10/08-review/capture/home-1440-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-11/08-review/capture/home-1024-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-11/08-review/capture/home-1440-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-12/08-review/capture/home-1024-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-12/08-review/capture/home-1440-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-13/08-review/capture/home-1024-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-13/08-review/capture/home-1440-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-14/08-review/capture/home-1024-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-14/08-review/capture/home-1440-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-15/08-review/capture/home-1024-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-15/08-review/capture/home-1440-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-2/08-review/capture/home-1024-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-2/08-review/capture/home-1440-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-3/08-review/capture/home-1024-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-3/08-review/capture/home-1440-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-4/08-review/capture/home-1024-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-4/08-review/capture/home-1440-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-5/08-review/capture/home-1024-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-5/08-review/capture/home-1440-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-6/08-review/capture/home-1024-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-6/08-review/capture/home-1440-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-7/08-review/capture/home-1024-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-7/08-review/capture/home-1440-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-8/08-review/capture/home-1024-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-8/08-review/capture/home-1440-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-9/08-review/capture/home-1024-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/files/seo/satellite-network/u6-review-net-2026-07/site-9/08-review/capture/home-1440-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-judge/08-review/capture/home-1024-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-judge/08-review/capture/home-1440-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-peer/08-review/capture/home-1024-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-peer/08-review/capture/home-1440-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/home-1024-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/home-1440-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/home-1024-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/home-1440-header.json — desktop header_fit restamped to the form/wrapped/broken_labels/links/rows shape (package-desktop-nav P-D8, criterion 7)"

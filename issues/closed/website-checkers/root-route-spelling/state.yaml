@@ -1,0 +1,32 @@
+slug: root-route-spelling
+phase: merged
+created: 2026-10-29
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#483"
+  - "Tamdoma/tamdoma-framework#484"
+  - "Tamdoma/tamdoma-framework#485"
+  - "Tamdoma/tamdoma-framework#490"
+  - "Tamdoma/tamdoma-framework#491"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tWH
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1S1
+  B: wA:p1S2
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-29T10:39:48.778Z
+frozen:
+  .claude/skills/test-verify/test/site-capture.test.ts: 8625cf903c093a62c2d29c8114be68b514268276
+frozen_cited: []

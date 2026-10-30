@@ -1,0 +1,67 @@
+# Nav contract and desktop nav measures
+
+## Question
+
+### Q1 · How does a site-design package ship a desktop nav that is not the collapsed "Menu" box?
+
+Today `{{{nav}}}` is the only nav binding (`.claude/skills/dev-render-satellite/scripts/site-package-render.ts` `packageMenuHtml`, `expandPackageBindings`), it always renders `<details class="site-menu"><summary>…</summary><ul>…</ul></details>` plus the Escape/focus-leave script, and `checkPackageRender` (`.claude/skills/_shared/libraries/site-design.ts`) requires exactly one `{{{nav}}}` in chrome.html. Every package can only restyle a collapsed disclosure at desktop (#500). Candidate shapes:
+
+- 1a: a new optional chrome binding `{{{nav_links}}}` renders a plain renderer-owned list (for example `<nav class="site-nav"><ul>…same nav entries…</ul></nav>`); `{{{nav}}}` stays required once, so phones keep the disclosure; the package shows one form per width with its own CSS. Cut in a new frozen renderer version.
+- 1b: no renderer change; the design lane may force the closed disclosure's content visible at desktop with `::details-content { content-visibility: visible }` and hide the summary (the #500 consumer workaround).
+- 1c: `{{{nav_links}}}` replaces `{{{nav}}}` as the package's choice and the package writes its own disclosure around it (the #497 consumer's local renderer `1.12.1-local`).
+
+### Q2 · What desktop header rule tells a wrapped top bar from a deliberate side rail, without empty passes?
+
+`verify-rendered-review.ts` `measuredStateFailures` fails desktop `header_fit` on `rows > 1` (code, not only the rubric line 74 in `test-audit-design-impeccable/subroutines/phases/rendered-satellite-review.md`). `page-measure.mjs` `EXPR_HEADER_FIT` counts distinct `offsetTop` over the rendered menu `ul` items, so a vertical rail of 4 links reads `rows 4` and fails (#498), and a root with no rendered list returns `rows 0`, a pass (#497 item 3; truthful only when the collapsed toggle is the visible desktop nav). A label wrapping mid-word inside one row (#497 site-2 at 1024) reads `rows 1`. Candidate rules:
+
+- 2a: the measure reports the visible desktop nav form (`inline`, `collapsed`, `none`) and, for an inline list, whether it wrapped (more than one row with some row holding two or more links), whether any link label broke over lines, and `overflow_px`; fail on wrapped, broken labels, overflow, or `none`; a single row, a single-column rail, and a visible collapsed toggle pass. Reviewer rubric and verifier read the same rule.
+- 2b: keep `rows`/`overflow_px`, add `columns`; a single column passes, otherwise `rows > 1` fails as today; `rows 0` stays a pass.
+- 2c: drop the desktop rows rule; the reviewer judges desktop nav on the screenshot only.
+
+### Q3 · How does each site end up with a different desktop nav, not the same new default?
+
+The design lane today tells packages only to style `details.site-menu` (`design-satellite-homepage/subroutines/units/site-design.md`), and the network directions file (`subroutines/units/network-plan.md`, `scripts/check-homepage-directions.ts`) carries free-text direction plus per-kind ideas with no nav field. Candidates:
+
+- 3a: each directions entry gains a desktop nav form (`top-bar`, `side-rail`, `collapsed`); the directions checker refuses a network of two or more sites where every site has the same form; site-design builds the assigned form.
+- 3b: site-design instructions list the available forms and leave the choice to each site's model.
+- 3c: no lane change; packages may use the new form when they want.
+
+### Carries
+
+- Intake: issues/chart/satellite-nav-contract/INTAKE.md (#497, #498, #500, operator words).
+- Opening map verdicts (issues/chart/design-prep-reruns/slots/map-merged.md): already fixed upstream for #497: `captureMenuOpen` returns a measured failure instead of throwing, `JS_PINNED_COVER` uses computed sticky/fixed, `measurementIdentity` hashes page-measure.mjs into capture freshness. Still true: `JS_CHROME_ROOT` and menu expressions key on renderer hooks (`.site-topbar`, `.site-header`, `details.site-menu` and its `closest('header')`); `EXPR_HEADER_FIT` returns null for unidentified chrome; rows 0 vacuous pass. No framework renderer binds `{{{nav_links}}}`.
+- Measures must key at the renderer contract boundary, never a structural guess that could select article headers or FAQ disclosures (B,C pitfall in the map).
+- Frozen renderers: sites pinned at older versions keep their output; measures must keep working on mixed versions in one network.
+- Cross-chart sequencing: satellite-answer-attribution (leaf local-qa-answer-attribution) and renderer-output-signatures each also cut a renderer version after 1.13.2; whichever merges later re-freezes at the next number (sequencing, not blocked-by).
+- Autopilot values for A's pick: simplicity, function over form, removing over adding, systems thinking, speed and price.
+
+## Findings
+
+Merged notes: slots/nav-contract-merged.md (A, B, C blind notes in slots/nav-contract-{A,B,C}.md); rebuttals slots/nav-contract-rebuttal-{B,C}.md.
+
+- Q1: 1a (A,B,C). 1b: ::details-content is Baseline 2025 (Chrome 131, Safari 18.4 2025-03-31, Firefox 143 2025-09-16; better-than-training, MDN and web-features explorer, read 2026-10-29); keeps the restriction and identical DOM; its AT behaviour is unmeasured, not proven broken (B rebuttal B4). 1c loses renderer-owned Escape/focus-leave (packages ship no script) and stable hooks (A,B,C).
+- Practitioner: NN/g Pernice and Budiu 2016 "Hamburger Menus and Hidden Navigation Hurt UX Metrics" (179 users; hidden nav worse on desktop) (A,B,C); Adrian Roselli 2016 "Avoid the Hamburger Menu for Desktop Layouts" (A); Roselli 2019 "Details / Summary Are Not [insert control here]" and Scott O'Hara 2018/2022 on details/summary (B,C): details is a disclosure, plain lists preferred where they fit; NN/g Kaplan 2025-06-13: icon recognition improved, task performance not shown (B).
+- Verifier gap (B, confirmed by A at `verify-rendered-review.ts` `requireMeasuredJudged`): header captures at width >= 1024 are skipped and only phone fields are projected, so the desktop `rows` branch of `measuredStateFailures` is dead code; #498's failures came from the reviewer applying rubric line 74.
+- Chrome location: list lookup by renderer hooks at document scope (C) because a rail may sit outside `<header>`; B wants a package chrome hook for brand and pinned (B1); A first had closest('header').
+- Q2 definitions (C): rows grouped by getBoundingClientRect top with tolerance; broken label = one word split across lines via per-word Range; every link of the visible list counted; overflow against the nav container and viewport. Limit (B): geometry is evidence, not intent; a bar wrapped one item per line looks like a rail and stays with screenshot judgment.
+- Variety owner exists: `rendered-satellite-variety.md` judges a `desktop-chrome` pair entry over the 1024/1440 header captures for every site pair (A, inspected 2026-10-29); `check-homepage-directions.ts` checks distinct normalized direction text only (B,C).
+
+## Taken
+
+A's pick under autopilot (2026-10-29), not operator words: **1a 2a 3b (amended)**.
+
+- Q1 · 1a. New optional chrome-only binding `{{{nav_links}}}` renders `<nav class="site-nav"><ul>` + one `<li><a class="text-role-link" href>` per entry, from the same `packageNav` entries and one shared items builder as `{{{nav}}}`; `{{{nav}}}` stays required exactly once in chrome (phone disclosure with the Escape/focus-leave script), `{{{nav_links}}}` at most once, chrome only. Packages switch forms per width with `display: none`. Cut in a new frozen renderer version (the next free number after 1.13.2 at merge). Consumer-local renderers such as `1.12.1-local` are not a supported surface; their packages convert to `{{{nav}}}` plus `{{{nav_links}}}` on rebuild. Reason: works in every browser with no package script, keeps menu behaviour renderer-owned and gives measures unique renderer hooks. Rejected: 1b (browser-gated, keeps one DOM form on every site, AT behaviour unmeasured), 1c (no package script, so behaviour and stable hooks are lost).
+- Q2 · 2a. The desktop header measure locates nav lists only through renderer hooks at document scope (`nav.site-nav`, `details.site-menu`, pooled `.site-header nav ul`/`.site-topbar nav ul`), reports the visible form (`inline`, `collapsed`, `none`, `both`) and, for inline, `wrapped`, `broken_labels`, `overflow_px`; fail on wrapped, broken labels, overflow over 0, `none`, `both`; pass one row, a single-column rail, or a visible collapsed toggle. Definitions per C (rect-top rows with tolerance, per-word mid-word break, every visible link counted, overflow against the nav container and viewport). The verifier judges desktop header captures with the same rule as the rubric. Brand and pinned measures keep the existing chrome root. A multi-row deliberate bar is not a supported desktop form now (A's product pick). Reason: measures the actual defects (#498 rail false fail, #497 empty pass and mid-word wrap) with one rule in reviewer and checker. Rejected: 2b (keeps the empty pass and the mid-word pass), 2c (no repeatable evidence).
+- Q3 · 3b amended (B). site-design instructions list the desktop forms (inline bar, side rail, collapsed toggle), prefer visible links when they fit, and follow the direction's nav treatment; network-plan writes each site's desktop nav treatment into its existing `direction` prose and varies treatments across sites; the existing variety unit judges sameness on renders, with the desktop nav treatment named in its `desktop-chrome` judgment. No enum, no checker change. Reason: fewest new parts; judges rendered output rather than labels; a styled visible top bar is not the shared widget #500 named. Rejected: 3a (labels, not renders; quota pressure toward hidden menus), 3c (unused capability).
+- Standing dissent: B, a validated package chrome hook for brand and pinned measures (B1); B, multi-row wrap should be evidence for visual judgment unless an operator restricts it (B3); C, an enum field with a half-share cap checked before design spend (RB2); C, a per-link hit test (RB3, not blocking).
+
+### Correction 2026-10-29 (A, after the focused final-shape checks: slots/nav-contract-final-shape.md, -final-check-{B,C}.md, -final-shape-2.md, -final-check-2-{B,C}.md)
+
+- Desktop shape producers: `satellite-site-capture.ts` `STUB_STATE_MEASURE.header` emits a passing instance of the new desktop shape and `page-measure.d.mts` `HeaderFitMeasure` declares the new fields; the required-field check stays (B F1, C FC1).
+- Chrome contract: `checkPackageRender` gains `SITE_PACKAGE_HEADER`: `{{{nav}}}` in chrome.html must have an ancestor that the existing `JS_CHROME_ROOT` lookup finds, a `<header>` element or an element classed `site-header` or `site-topbar` (C FC2-1). It applies at every save and render of the current code, pinned packages included at their next design save; a package it refuses already fails rendered review today (null chrome root gives empty brand and `toggle_visible` false), so it moves a known review failure to save time with the repair named (wrap the brand and `{{{nav}}}` in a `<header>`). The rule text and its instruction lines change together. Fixtures without a header that test other rules gain one (`site-design.test.ts` `writePackage`, `check-site-design.test.ts` missing-body case) (B F2, F3; C FC2-1). `JS_CHROME_ROOT` is unchanged; `{{{nav_links}}}` may sit anywhere in chrome.
+- Split: leaf `package-nav-links` = renderer binding expansion and shared items builder, the `{{{nav_links}}}` at-most-once render count in `checkPackageRender`, the new frozen renderer version, and `SITE_PACKAGE_HEADER` with its rule lines; the save-time binding set (`PAGE_KIND_BINDINGS.chrome`) does not admit `nav_links` yet, so the binding is dormant. Leaf `desktop-nav-measure` (blocked-by `package-nav-links`) = the desktop measure, verifier, rubric, stub and type, and all design-lane activation: `PAGE_KIND_BINDINGS.chrome` admits `nav_links` together with the verbatim `SITE_PACKAGE_RULES` blocks in site-design.md and site-design-repair.md (C FC2-2), the desktop forms guidance, the network-plan nav treatment sentence and the variety `desktop-chrome` sentence (C FC3). No merged state lets packages use a form the measures cannot locate.
+
+### Correction 2026-10-29, second (A, after the leaf review: slots/leaf-review-B.md F4, slots/leaf-review-C.md LR1)
+
+- One leaf, `package-desktop-nav`, replaces the two-leaf split. Reason: rendering runs `validateSitePackage` with `PAGE_KIND_BINDINGS.chrome` before expansion, and the frozen bundle compiles that binding set, so the renderer cannot render `{{{nav_links}}}` unless the binding set admits it; admitting it publishes it in the verbatim rule blocks before the measures exist (B F4). No split leaves a merged state where packages can use a form the measures cannot locate, so the renderer, the freeze, the measures, the verifier and the design-lane activation land together. Every other part of the first Correction stands.
+- Candidate desktop nav lists are deduplicated by element identity (hooks tried in precedence order: pooled list, `nav.site-nav` list, `details.site-menu` list), and `both` counts distinct visible list elements plus a visible summary, never selector matches, because pooled chrome nests its only list inside `details.site-menu` and a package header classed `site-header` contains `nav.site-nav` (C LR1).

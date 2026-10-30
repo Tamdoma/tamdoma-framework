@@ -1,0 +1,75 @@
+slug: consent-script-execution
+phase: merged
+created: 2026-10-29
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#483"
+  - "Tamdoma/tamdoma-framework#484"
+  - "Tamdoma/tamdoma-framework#485"
+  - "Tamdoma/tamdoma-framework#490"
+  - "Tamdoma/tamdoma-framework#491"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tWF
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1RX
+  B: wA:p1RY
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-29T10:51:04.313Z
+frozen:
+  .claude/skills/dev-build-astro/scripts/fixtures/script-execution-gate/banner-accept-missing-fail/.build-published.json: 0e2944ec0b42d5271268715ad5b5ea63a4e7cb5e
+  .claude/skills/dev-build-astro/scripts/fixtures/script-execution-gate/banner-accept-missing-fail/analytics-config.yaml: f8fdfa3b9a8ae7c3b47ca2dfdda35a884d30c391
+  .claude/skills/dev-build-astro/scripts/fixtures/script-execution-gate/banner-accept-missing-fail/dist/.build-origin.json: b8328049e7a62f7033159160fb623a0877b8ae3f
+  .claude/skills/dev-build-astro/scripts/fixtures/script-execution-gate/banner-accept-missing-fail/dist/gtm.js: d971fae82d13e7b5a42c504dee67cb2f7df86fa3
+  .claude/skills/dev-build-astro/scripts/fixtures/script-execution-gate/banner-accept-missing-fail/dist/index.html: 1b9cca6397291268536275747861d4ebe1ae5835
+  .claude/skills/dev-build-astro/scripts/fixtures/script-execution-gate/banner-accept-missing-fail/src/data/analytics.public.json: f632d5753932ed8e6e9b07d0e388e36dde168f78
+  .claude/skills/dev-build-astro/scripts/fixtures/script-execution-gate/banner-deferred-pass/.build-published.json: 7accb7ef57a1556029f9203ffc555f571939dc66
+  .claude/skills/dev-build-astro/scripts/fixtures/script-execution-gate/banner-deferred-pass/analytics-config.yaml: 92356a3c01783b779dde1c1b10c9af34d53d417f
+  .claude/skills/dev-build-astro/scripts/fixtures/script-execution-gate/banner-deferred-pass/dist/.build-origin.json: f6b1937538cf49e652b3f379672b6043ed4d6f69
+  .claude/skills/dev-build-astro/scripts/fixtures/script-execution-gate/banner-deferred-pass/dist/gtag/js: 7afbd6b6212f6f235edbf94a9a2753332f25421d
+  .claude/skills/dev-build-astro/scripts/fixtures/script-execution-gate/banner-deferred-pass/dist/index.html: 3df6fa6ac24f1ec718039be6bfd9d34c9f7cff2d
+  .claude/skills/dev-build-astro/scripts/fixtures/script-execution-gate/banner-deferred-pass/src/data/analytics.public.json: 606d3a35431641f62134a284672ebfad788c4b17
+  .claude/skills/dev-build-astro/scripts/fixtures/script-execution-gate/banner-firstpaint-pass/.build-published.json: 64e7a74fb1e4190b9ce9cdde1b63ac0ef4d09833
+  .claude/skills/dev-build-astro/scripts/fixtures/script-execution-gate/banner-firstpaint-pass/analytics-config.yaml: f8fdfa3b9a8ae7c3b47ca2dfdda35a884d30c391
+  .claude/skills/dev-build-astro/scripts/fixtures/script-execution-gate/banner-firstpaint-pass/dist/.build-origin.json: 3b493609939b9985cfb953a98448ac539ea31d00
+  .claude/skills/dev-build-astro/scripts/fixtures/script-execution-gate/banner-firstpaint-pass/dist/gtm.js: d971fae82d13e7b5a42c504dee67cb2f7df86fa3
+  .claude/skills/dev-build-astro/scripts/fixtures/script-execution-gate/banner-firstpaint-pass/dist/index.html: 13b048ec7de1d0f55f5f2d9e5ace13beef1e4206
+  .claude/skills/dev-build-astro/scripts/fixtures/script-execution-gate/banner-firstpaint-pass/src/data/analytics.public.json: f632d5753932ed8e6e9b07d0e388e36dde168f78
+  .claude/skills/dev-build-astro/scripts/fixtures/script-execution-gate/bin/blepsis.mjs: 1e30424b7c124f27481a7cda0ffaafc67f6aed56
+  .claude/skills/dev-build-astro/scripts/fixtures/script-execution-gate/consent-missing-fail/.build-published.json: ea8dcde5a38d2c23e068b865047336f4b8a1fae1
+  .claude/skills/dev-build-astro/scripts/fixtures/script-execution-gate/consent-missing-fail/analytics-config.yaml: ffe29ed1cb260deb26de065957362d53222ad9e0
+  .claude/skills/dev-build-astro/scripts/fixtures/script-execution-gate/consent-missing-fail/dist/.build-origin.json: 0050439fd757776a56fdf866246d39b5b5b3b935
+  .claude/skills/dev-build-astro/scripts/fixtures/script-execution-gate/consent-missing-fail/dist/gtm.js: d971fae82d13e7b5a42c504dee67cb2f7df86fa3
+  .claude/skills/dev-build-astro/scripts/fixtures/script-execution-gate/consent-missing-fail/dist/index.html: d71883e246301c68d3ce78703e6202ce6773db10
+  .claude/skills/dev-build-astro/scripts/fixtures/script-execution-gate/consent-missing-fail/src/data/analytics.public.json: f632d5753932ed8e6e9b07d0e388e36dde168f78
+  .claude/skills/dev-build-astro/scripts/fixtures/script-execution-gate/external-cmp-bridge-fail/.build-published.json: 38130dd3e19c523e7779571330d86cae00474757
+  .claude/skills/dev-build-astro/scripts/fixtures/script-execution-gate/external-cmp-bridge-fail/analytics-config.yaml: 232ad598eddccfe3d902f3bdc676ecfe8113ea3b
+  .claude/skills/dev-build-astro/scripts/fixtures/script-execution-gate/external-cmp-bridge-fail/dist/.build-origin.json: 1f6426522ce7914b53bc09641b0a362554edc137
+  .claude/skills/dev-build-astro/scripts/fixtures/script-execution-gate/external-cmp-bridge-fail/dist/index.html: 794fad5dd773779ef335d06685b0239adbe5af58
+  .claude/skills/dev-build-astro/scripts/fixtures/script-execution-gate/external-cmp-bridge-fail/src/data/analytics.public.json: f632d5753932ed8e6e9b07d0e388e36dde168f78
+  .claude/skills/dev-build-astro/scripts/fixtures/script-execution-gate/external-cmp-pass/.build-published.json: 7028f5b41ef5722992868cb2d6eaa37775174821
+  .claude/skills/dev-build-astro/scripts/fixtures/script-execution-gate/external-cmp-pass/analytics-config.yaml: 232ad598eddccfe3d902f3bdc676ecfe8113ea3b
+  .claude/skills/dev-build-astro/scripts/fixtures/script-execution-gate/external-cmp-pass/dist/.build-origin.json: 344fddb27325ee4b9253221a0cc1d67a2370dfe2
+  .claude/skills/dev-build-astro/scripts/fixtures/script-execution-gate/external-cmp-pass/dist/gtm.js: d971fae82d13e7b5a42c504dee67cb2f7df86fa3
+  .claude/skills/dev-build-astro/scripts/fixtures/script-execution-gate/external-cmp-pass/dist/index.html: e01d54a16310034490d1ec11e356fc105c7ae567
+  .claude/skills/dev-build-astro/scripts/fixtures/script-execution-gate/external-cmp-pass/src/data/analytics.public.json: f632d5753932ed8e6e9b07d0e388e36dde168f78
+  .claude/skills/dev-build-astro/scripts/fixtures/script-execution-gate/ga4-pass/analytics-config.yaml: f9641e884497f67410caf8baf4b9fe0cca64cd43
+  .claude/skills/dev-build-astro/scripts/fixtures/script-execution-gate/gtm-missing-fail/analytics-config.yaml: fac80c1ba47101075884697dc0e58c2993843c9b
+  .claude/skills/dev-build-astro/scripts/fixtures/script-execution-gate/gtm-pass/analytics-config.yaml: ce8db572dbcd1dcd2fce2e7e7b8b505321a4e7f3
+  .claude/skills/dev-build-astro/scripts/verify-script-execution.js: 457ca48536e02fce861ad914a3ac493c5d0f74cb
+  .claude/skills/dev-build-emdash/test/gates/script-execution-base-url.test.ts: 41b923e3138834f50fbb44d97c01dcdfccacb319
+frozen_cited:
+  - .claude/skills/dev-build-astro/scripts/fixtures/script-execution-gate/gtm-pass/analytics-config.yaml gains privacy.consent mode none / default granted — the gate now requires the block on container configs.
+  - .claude/skills/dev-build-astro/scripts/fixtures/script-execution-gate/ga4-pass/analytics-config.yaml same consent block for the granted path.
+  - ".claude/skills/dev-build-astro/scripts/fixtures/script-execution-gate/gtm-missing-fail/analytics-config.yaml gains privacy.consent mode none / default denied so the case keeps failing on the missing loader, not the consent read."

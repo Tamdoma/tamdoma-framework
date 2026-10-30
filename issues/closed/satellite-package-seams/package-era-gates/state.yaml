@@ -1,0 +1,33 @@
+slug: package-era-gates
+phase: merged
+created: 2026-10-29
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#471"
+  - "Tamdoma/tamdoma-framework#472"
+  - "Tamdoma/tamdoma-framework#473"
+  - "Tamdoma/tamdoma-framework#480"
+  - "Tamdoma/tamdoma-framework#489"
+  - "Tamdoma/tamdoma-framework#494"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tWB
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1RN
+  B: wA:p1RP
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-29T11:11:36.968Z
+frozen:
+  .claude/skills/dev-render-satellite/test/photo-gate.test.ts: c7fdb48f5780c797e59a57518acc6c36f14bcc28
+frozen_cited: []

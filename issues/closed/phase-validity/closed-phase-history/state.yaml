@@ -1,0 +1,30 @@
+slug: closed-phase-history
+phase: merged
+created: 2026-10-29
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#486"
+  - "Tamdoma/tamdoma-framework#492"
+  - "Tamdoma/tamdoma-framework#493"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tW7
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1RD
+  B: wA:p1RE
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-29T09:37:21.001Z
+frozen:
+  .claude/hooks/tests/phase-aware-residue.test.ts: 272d3ae489f59b4f01d69e3f2cb88a362a7d5540
+frozen_cited: []

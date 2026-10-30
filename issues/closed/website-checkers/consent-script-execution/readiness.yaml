@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: blepsis eval click of the declared accept control, then network listing
+    command: "blepsis open_tab; blepsis navigate <tab> http://127.0.0.1:47123/; blepsis network <tab>; blepsis eval <tab> \"typeof window.gtag\"; blepsis eval <tab> \"(()=>{const b=document.querySelector('[data-consent-accept]'); if(!b) return 'missing'; b.click(); return 'clicked'})()\"; blepsis network <tab>; blepsis stop <tab>"
+    identity: local user ivan, blepsis at /home/ivan/.local/bin/blepsis, hidden Chrome-family browser, loopback only
+    target: scratch deny-first page on 127.0.0.1:47123 whose accept click injects gtag/js?id=G-PROBE00000
+    version: blepsis 0.1.0
+    date: '2026-10-29'
+    result: before the click 0 gtag/js network lines and typeof window.gtag function; eval returned clicked; after 2 s the network log listed https://www.googletagmanager.com/gtag/js?id=G-PROBE00000
+    cleanup: per-tab daemons stopped with blepsis stop; loopback server stopped (curl 000); scratch page removed; blepsis has no tab-close op, as in the gate's own finally today
+    limits: one loopback page; not a generated site banner, not external_cmp, not delivery to an analytics account
+    record: issues/chart/website-checkers/forks/declared-facts.md

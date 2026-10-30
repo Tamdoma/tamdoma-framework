@@ -1,0 +1,31 @@
+slug: contact-vendor-line
+phase: merged
+created: 2026-10-29
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#474"
+  - "Tamdoma/tamdoma-framework#475"
+  - "Tamdoma/tamdoma-framework#477"
+  - "Tamdoma/tamdoma-framework#487"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tWM
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1S7
+  B: wA:p1S8
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-29T11:35:35.180Z
+frozen:
+  .claude/skills/write-satellite-content/test/contact-no-reply.test.ts: 976d8d57a24d54f02799ec0ddf270866028ae83e
+frozen_cited: []

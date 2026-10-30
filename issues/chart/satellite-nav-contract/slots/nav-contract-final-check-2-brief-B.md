@@ -1,0 +1,4 @@
+# Focused final-shape check 2, slot B: nav-contract
+Read /home/ivan/Work/infra/tamdoma/framework/issues/chart/satellite-nav-contract/slots/nav-contract-final-shape-2.md. Check only the [corr2] items for a concrete defect: a mechanism that cannot work as written, a consumer it breaks (for example existing packages, fixtures or tests that a SITE_PACKAGE_HEADER rule would refuse), or a contradiction with code. Do not reargue held dissents. Return "none" or each defect with evidence (tier, source, date).
+Return path: /home/ivan/Work/infra/tamdoma/framework/issues/chart/satellite-nav-contract/slots/nav-contract-final-check-2-B.md
+Reading rule: read process text by named section, bounded output, content you hold at most once; changed or unread sections stay readable; full source allowed when it is the subject of the work.

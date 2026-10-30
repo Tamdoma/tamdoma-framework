@@ -1,0 +1,33 @@
+slug: refusal-no-break
+phase: merged
+created: 2026-10-29
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#486"
+  - "Tamdoma/tamdoma-framework#492"
+  - "Tamdoma/tamdoma-framework#493"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tW6
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1RB
+  B: wA:p1RC
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-29T09:25:42.500Z
+frozen:
+  .claude/hooks/tests/phase-advance-decisions.test.ts: 2aa686837b53feea15aa2d7723e5350e21cb2e5d
+  .claude/hooks/tests/refusal-no-break.test.ts: a161819719d06617920642cebc449d76a6ba47bd
+  .claude/hooks/tests/residue-hard-break.test.ts: eb6c3be7de6d3f4774f90e481bb326d3e1748b49
+  .claude/hooks/tests/residue-verdicts.test.ts: c22755eafccfe49efa58c2025cf6ebd1415fe5b1
+frozen_cited: []

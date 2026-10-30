@@ -1,0 +1,55 @@
+# Chart: website-page-weight
+
+## Destination
+
+Website photos reach phones at suitable widths through the media publisher and the kit image component, and the Lighthouse floor measures compressed text the way the deploy target serves it and does not fail a page on one load-distorted run.
+
+Route: lifecycle
+
+## Forks taken
+
+- [page-weight](forks/page-weight.md): publisher 640/1024 candidates, kit OptimizedImage `/media` form with opt-in phone source, first-paint guard plus server dedup, no early check, shared server always compresses text, best-of-3 plus benchmark fast exit, two parallel leaves (A's pick; B dissents on producer, compression opt-in, mockup measurement, load probe)
+
+## Open forks
+
+none
+
+## Fog
+
+none
+
+## Off route
+
+- Video posters get no candidates (no measured heavy poster).
+- CSS background photos are not covered by the `<img>` guard.
+- Third private static server in `dev-build-astro/scripts/migrate-to-baseline.js`: not this chart's outcome.
+- Satellite network audit Lighthouse gate (`test-audit-satellite-network`) gains compression through the shared server; its environment verdict is its own chart.
+- Full-photo AVIF, a 1280 width, a width list shared with the satellite lane.
+
+## Pending steps
+
+none
+
+## Mode record
+
+- mode 2026-10-29T07:34:42Z wA:pMT db276aa6-045c-47f3-b845-d0b785cac07d: on autopilot, handed list [26 open framework reports #434 #471-#495, split at the opening map into hook-budget, phase-validity, satellite-package-seams, website-checkers, satellite-content-output, website-page-weight], consultants [B wA:p1PH codex, C wA:p1PJ pi]. Operator words in INTAKE.md Source: operator 2026-10-29T07:14Z.
+- mode 2026-10-29T08:13:20Z wA:pMT db276aa6-045c-47f3-b845-d0b785cac07d: handover 2026-10-29T08:13:20Z /home/ivan/Work/infra/tamdoma/framework/issues/chart/hook-budget/handover-2026-10-29T08:13:20Z.log: handed phase-validity (#486 #492 #493), satellite-package-seams (#471 #472 #473 #480 #489 #494; #495 recorded), website-checkers (#483 #484 #485 #490 #491), satellite-content-output (#474 #475 #477 #478 #487; #434 recorded), website-page-weight (#481 #482); consultants B codex wA:p1PH, C pi wA:p1PJ; instructions none beyond the operator words in each INTAKE.md; door practice carried from this session: one chart per destination in the listed order; the shared opening map (A,B,C) and its rebuttals live in issues/chart/hook-budget/slots/map-*.md and count for every chart; consultants restart at each chart entry; stay in turn while consultants work (no background peer waits); one fork file per chart where its questions present together; merge, one rebuttal each, A's round and pick, one focused final-shape check (a further check only when a correction adds a mechanism), leaf drafts in the scratchpad reviewed by B and C, then transfer with state.yaml last; cross-chart record: hook-budget Taken Q2 assigns historical attempt-record retention in hot state (rule and implementation) to phase-validity (consumers residue-triage hardBreakReplaced, advance-phase attempt evidence, step-commit predecessor ownership).
+- mode 2026-10-29T08:59:43Z wA:pMT 7fe10ff8-3c8a-4c18-b3e8-f103b9cc63b6: handover 2026-10-29T08:59:43Z /home/ivan/Work/infra/tamdoma/framework/issues/chart/phase-validity/handover-2026-10-29T08:59:43Z.log: handed satellite-package-seams (#471 #472 #473 #480 #489 #494; #495 recorded), website-checkers (#483 #484 #485 #490 #491), satellite-content-output (#474 #475 #477 #478 #487; #434 recorded), website-page-weight (#481 #482); consultants B codex wA:p1PH, C pi wA:p1PJ; instructions none beyond the operator words in each INTAKE.md; door practice carried from this session: one chart per destination in the listed order; the shared opening map (A,B,C) and its rebuttals live in issues/chart/hook-budget/slots/map-*.md and count for every chart; consultants restart at each chart entry; stay in turn while consultants work (no background peer waits); one fork file per chart where its questions present together; A's own notes file before reading peers; merge, one rebuttal each, A's round and pick, one focused final-shape check, leaf drafts in the scratchpad reviewed by B and C as the further check, then transfer with state.yaml last; done-criteria are proven by leaf-own tests because `cheap` runs no hook tests; cross-chart record: phase-validity handed off (issues/open/phase-validity/), lesson learnings/history/2026-10-29-veto-recovery-illegal-after-advance.md; the lesson rule file /home/ivan/.claude/skills/lesson-rule.md is absent.
+- mode 2026-10-29T09:34:22Z wA:pMT 8f0391e4-0409-40f7-a453-fd0b84d62f5b: handover 2026-10-29T09:34:22Z /home/ivan/Work/infra/tamdoma/framework/issues/chart/satellite-package-seams/handover-2026-10-29T09:34:22Z.log: handed website-checkers (#483 #484 #485 #490 #491), satellite-content-output (#474 #475 #477 #478 #487; #434 recorded), website-page-weight (#481 #482); consultants B codex wA:p1PH, C pi wA:p1PJ; instructions none beyond the operator words in each INTAKE.md; door practice carried from this session: one chart per destination in the listed order; the shared opening map (A,B,C) and its rebuttals live in issues/chart/hook-budget/slots/map-*.md and count for every chart; consultants restart at each chart entry; stay in turn while consultants work (no background peer waits); one fork file per chart where its questions present together; A's own notes file before reading peers; merge, one rebuttal each, A's round and pick, one focused final-shape check, leaf drafts in the scratchpad reviewed by B and C as the further check, then transfer with state.yaml last; done-criteria are proven by leaf-own tests because `cheap` runs no hook or render-satellite tests (`test:renderer-expectations` runs only in merge verify); cross-chart record: satellite-package-seams handed off (issues/open/satellite-package-seams/); its Off route assigns menu-label variety (short-label exemption in `dedupe-chrome.ts`) to #475 in satellite-content-output; seed #496 (design-prep display-copy handoff id) pulled 2026-10-29, outside the handed list, recorded only.
+- mode 2026-10-29T10:28:52Z wA:pMT debc05af-f1af-4605-8d76-6fbeecca698e: handover 2026-10-29T10:28:52Z /home/ivan/Work/infra/tamdoma/framework/issues/chart/website-checkers/handover-2026-10-29T10:28:52Z.log: handed satellite-content-output (#474 #475 #477 #478 #487; #434 recorded), website-page-weight (#481 #482); consultants B codex wA:p1PH, C pi wA:p1PJ; instructions none beyond the operator words in each INTAKE.md; door practice carried from this session: one chart per destination in the listed order; the shared opening map (A,B,C) and its rebuttals live in issues/chart/hook-budget/slots/map-*.md and count for every chart; consultants restart at each chart entry; stay in turn while consultants work (no background peer waits); one fork file per chart where its questions present together; A's own notes file before reading peers; merge, one rebuttal each, A's round and pick, one focused final-shape check, leaf drafts in the scratchpad reviewed by B and C as the further check (a focused re-check only when that review's correction adds or removes a mechanism), then transfer with state.yaml last; done-criteria are proven by leaf-own tests because `cheap` runs no hook or render-satellite tests (`test:renderer-expectations` runs only in merge verify); write scratchpad files with the Write tool or quoted heredocs (unquoted heredocs expand backticks); never `pkill -f`/`pgrep -f` a pattern that appears in the same shell command; cross-chart record: website-checkers handed off (issues/open/website-checkers/); its Off route records framework consent guidance contradicting itself (consent-patterns.md vs ga4-direct.md/gtm.md loader timing); seeds #497 and #498 (satellite rendered-review capture and side-rail rows) pulled 2026-10-29, outside the handed list, recorded only.
+- mode 2026-10-29T11:08:23Z wA:pMT a3d7bb15-52cb-411b-aac0-cb54f6299d90: handover 2026-10-29T11:08:23Z /home/ivan/Work/infra/tamdoma/framework/issues/chart/satellite-content-output/handover-2026-10-29T11:08:23Z.log: handed website-page-weight (#481 #482); consultants B codex wA:p1PH, C pi wA:p1PJ; instructions none beyond the operator words in each INTAKE.md; door practice carried from this session: one chart per destination in the listed order; the shared opening map (A,B,C) and its rebuttals live in issues/chart/hook-budget/slots/map-*.md and count for every chart; consultants restart at each chart entry; stay in turn while consultants work (no background peer waits); one fork file per chart where its questions present together; A's own notes file before reading peers; merge, one rebuttal each, A's round and pick, one focused final-shape check, leaf drafts in the scratchpad reviewed by B and C as the further check (a focused re-check only when that review's correction adds or removes a mechanism), then transfer with state.yaml last; designs quote Taken and each correction verbatim and separately with reasons; done-criteria are proven by leaf-own tests because `cheap` runs no hook or render-satellite tests (`test:renderer-expectations` runs only in merge verify), while `test:satellite-fixture-network` is in `framework:verify:cheap` and replays recorded model output (04-content) that is never hand-edited; write scratchpad files with the Write tool or quoted heredocs; never `pkill -f`/`pgrep -f` a pattern that appears in the same shell command; cross-chart record: satellite-content-output handed off (issues/open/satellite-content-output/, four leaves), #478 closed as delivered by 16b609369e, lesson learnings/history/2026-10-29-drift-locked-plan-values-fix-at-consumer.md (renderers from 1.12.0 render package sites only; stored plan values are drift-locked); seeds #499 and #500 pulled 2026-10-29, outside the handed list, recorded only.
+- mode 2026-10-29T11:09:32Z wA:pMT fe0cd6a0-0d0f-448d-a85c-63d74f96c053: continue autopilot (handover 2026-10-29T11:08:23Z)
+- mode 2026-10-29T11:47:22Z wA:pMT fe0cd6a0-0d0f-448d-a85c-63d74f96c053: off (every handed chart handed off: hook-budget, phase-validity, satellite-package-seams, website-checkers, satellite-content-output, website-page-weight)
+
+## Autopilot
+
+- switch-on: [INTAKE.md](INTAKE.md) Source: operator 2026-10-29T07:14Z
+- consultant: B wA:p1PH codex; C wA:p1PJ pi
+- route: lifecycle
+- handed off: issues/open/website-page-weight/photo-width-candidates, issues/open/website-page-weight/lighthouse-floor-delivery (plan.synthesis, akrogon status valid); sources #481 #482 stay open until the issue completes; dispatch waits for the operator's watcher
+- consultant: B and C restarted at entry, both answered every exchange (notes, rebuttal, final-shape check, leaf review, re-check); none dropped
+- main step: lesson learnings/history/2026-10-29-lighthouse-slow-host-signal-misses-load.md with its LESSONS.md line
+- recorded only: seed #488 (forked gate runs inside the SubagentStop hook timeout) names lighthouse-floor but belongs to hook-budget's handed list
+- usage: see [USAGE.md](USAGE.md)
+
+Handed off 2026-10-29

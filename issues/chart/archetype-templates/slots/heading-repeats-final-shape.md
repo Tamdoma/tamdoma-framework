@@ -1,0 +1,12 @@
+# Proposed final shape after A's heading-repeats pick (autopilot)
+
+Pick 1a (forks/heading-repeats.md Taken). Changes against round 1's leaf shape (slots/archetype-templates-final-shape.md with K2, K4), marked:
+
+- [H1] Leaf `archetype-copy-rules` drops the exemption-bullet edit and the reader-focused-copy.test.ts update. It gains: in `verify-network.ts`, a floor function over the headings `collectPageCopy` already collects (affected sites and peers), flagging a normalized heading carried on two or more distinct sites as `cross_site_heading_repeat` on each affected carrying page, peers never receiving, headings equal to a section-root display title of their own site exempt, detail naming the text and other sites; the code joins the `paragraphs` kind map entry beside `cross_site_sentence_repeat`.
+- [H2] `subroutines/targeted/repair-paragraphs.md` gains one resolving line for `cross_site_heading_repeat`: rewrite the named heading in the site's own voice so it no longer matches the listed sites; a ranked-list heading keeps its "ranked list" ending.
+- [H3] `subroutines/phases/verify.md` step 2's sentence "The mechanical floor already emits its verbatim repeats as `cross_site_sentence_repeat` findings" also names `cross_site_heading_repeat` for identical heading text. No other judge text changes; `cross-site-copy-rule.md` is unchanged.
+- [H4] Done-criteria replacing round-1 criterion 1:
+  1a. Two affected sites whose pages carry the same heading text (differing only in case, punctuation or spacing) each get a `cross_site_heading_repeat` repair item routed to `paragraphs`, naming the text and the other site; an affected site sharing a heading only with a read-only peer gets the item and the peer gets none; a heading equal to a section-root display title of its own site gets none; changing one site's heading to unique text clears the finding for both on the next run.
+  1b. The paragraph repair instructions tell the writer how to resolve `cross_site_heading_repeat`, including keeping a ranked-list heading's "ranked list" ending.
+  Criteria 2 and 3 (Source line) unchanged.
+- [H5] Exclusions: no claim that repeats stop network-wide or that repair rounds converge (#505's territory); no judge rule change; no change to `rawPageSentences`, `repeatFindings` sentence behavior or the batch lane. Existing tests that reuse one body across two sites and newly fail are fixed in the leaf by changing the fixture, not by exempting.

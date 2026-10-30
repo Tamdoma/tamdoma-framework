@@ -1,0 +1,56 @@
+slug: composition-page-map
+phase: merged
+created: 2026-10-29
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#483"
+  - "Tamdoma/tamdoma-framework#484"
+  - "Tamdoma/tamdoma-framework#485"
+  - "Tamdoma/tamdoma-framework#490"
+  - "Tamdoma/tamdoma-framework#491"
+busy_since:
+  B: 2026-10-29T13:43:12.005Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tWD
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1RS
+  B: wA:p1RT
+prompted:
+  B: 01a1876f-cb61-7ab2-9109-9c5f76c99843
+prompted_at:
+  B: 2026-10-29T13:43:12.006Z
+delivery_error: {}
+merge_stamp: 2026-10-29T13:29:03.265Z
+broadcast:
+  kind: issue
+  name: website-checkers
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/website-checkers
+  pushed: ab759413c1ce4821b999bc0df968bb7680b95665
+  sources:
+    - "Tamdoma/tamdoma-framework#483"
+    - "Tamdoma/tamdoma-framework#484"
+    - "Tamdoma/tamdoma-framework#485"
+    - "Tamdoma/tamdoma-framework#490"
+    - "Tamdoma/tamdoma-framework#491"
+frozen:
+  .claude/hooks/tests/fixtures/reader-consistency/project/.page-map.json: e4a57e4583a30e2c2003985911945c37dd6655fc
+  .claude/hooks/tests/fixtures/reader-consistency/project/component-library/_component-map.json: 6ccaf39b5ff10d2d9276e3f113ed7bd38ccb1152
+  .claude/hooks/tests/fixtures/reader-consistency/project/src/components/body-prose.astro: cf6b69ab7d74fa93ff5f5efcf27ac18daefa5d4c
+  .claude/hooks/tests/fixtures/reader-consistency/project/src/components/hero-main.astro: cf6b69ab7d74fa93ff5f5efcf27ac18daefa5d4c
+  .claude/hooks/tests/fixtures/reader-consistency/project/src/components/hero.astro: cf6b69ab7d74fa93ff5f5efcf27ac18daefa5d4c
+  .claude/hooks/tests/fixtures/reader-consistency/project/src/components/section-cta.astro: cf6b69ab7d74fa93ff5f5efcf27ac18daefa5d4c
+  .claude/hooks/tests/reader-consistency.test.ts: 84763cf975c7d7b35b0cf7633b9df024b8e980ea
+  .claude/hooks/tests/writer-proof.test.ts: 8645ffcf13d66e1423e25c71adca776c3ba55e1a
+  .claude/skills/dev-build-astro/scripts/verify-extract-template-family-fixtures.ts: bba7d4021622f41448fee7932e4d42e75015e409
+  .claude/skills/dev-build-astro/scripts/verify-page-map.js: a9607aa58776da4f89a40c7001a9d734b51164e0
+  .claude/skills/dev-build-astro/test/composition-page-map.test.ts: 77b0579e873e412fc08b9cc5172a5cd4b31e3989
+frozen_cited: []
