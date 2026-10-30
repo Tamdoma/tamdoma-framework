@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// verify-network.ts <network_id> <gate_handoff_path>
+// verify-network.ts <network_id> <gate_handoff_path> [decisions_json_path]
 //
 // Content-verify gate for one satellite network: reruns the assembly check
 // set over every finalized page (weave-manifest slugs of each affected site)
@@ -33,7 +33,11 @@ import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020';
 import MarkdownIt, { type Token } from 'markdown-it';
 import { SentenceSplitterSyntax, split } from 'sentence-splitter';
-import { resolveRepoPathField } from '../../../hooks/infrastructure/paths';
+import { resolveRepoPathField, specPath } from '../../../hooks/infrastructure/paths';
+import {
+  parseWorkspaceStateSnapshot,
+  type WorkspaceStateSnapshot,
+} from '../../../hooks/infrastructure/phase-actor';
 import { gateRunDir, main as gateRepairsMain } from '../../_shared/scripts/gate-repairs';
 import {
   ChromeCopyHalt,
@@ -1477,10 +1481,16 @@ interface CopyVerdictPage {
   direction?: string;
 }
 
+interface CopyVerdictFinding {
+  finding: string;
+  pages: CopyVerdictPage[];
+  reference?: number;
+}
+
 interface CopyVerdict {
   verdict: 'pass' | 'findings';
   bound_evidence_sha256: string;
-  findings: { finding: string; pages: CopyVerdictPage[] }[];
+  findings: CopyVerdictFinding[];
 }
 
 function isCopyVerdictPage(value: unknown): value is CopyVerdictPage {
@@ -1510,7 +1520,8 @@ function loadCopyVerdict(file: string): CopyVerdict | null {
     && findings.every((entry) => {
       if (typeof entry !== 'object' || entry === null) return false;
       const finding = entry as Record<string, unknown>;
-      return typeof finding.finding === 'string' && Array.isArray(finding.pages) && finding.pages.every(isCopyVerdictPage);
+      return typeof finding.finding === 'string' && Array.isArray(finding.pages) && finding.pages.every(isCopyVerdictPage)
+        && (finding.reference === undefined || (typeof finding.reference === 'number' && Number.isInteger(finding.reference) && finding.reference >= 0));
     });
   if (!shapeOk) throw haltErr('COPY_VERDICT_INVALID: ' + file + ': wrong shape');
   return {
@@ -1520,25 +1531,442 @@ function loadCopyVerdict(file: string): CopyVerdict | null {
   };
 }
 
-// A findings verdict routes a paragraphs repair to every named affected page;
-// peer members appear in the item detail but never receive a repair. Members
-// absent from the collected evidence make the verdict invalid. Every member
-// that receives a repair needs a non-empty direction — the judge's distinct
-// target for that page — and the item carries it verbatim beside the
-// colliding-passage detail; members receiving no repair need none.
-function routeCopyVerdict(buckets: Map<string, Bucket>, sites: SiteCtx[], collected: CollectedSite[], verdict: CopyVerdict): void {
-  if (verdict.verdict !== 'findings') return;
+// ---------- copy judgment cycle ----------
+// The bounded copy cycle: 00-network/copy-judgment-state.json keys one cycle
+// to the content-verify phase entry that started it. A findings verdict whose
+// judged pages changed on rerun is re-judged; verdict findings carry an
+// optional `reference` index back into the snapshot they recheck. Findings
+// routing to no affected page are residuals (operator decisions resolve
+// them), and the third routed wave halts COPY_BOUND at round 2.
+
+const COPY_CYCLE_FILE = 'copy-judgment-state.json';
+const COPY_CYCLE_ROUNDS_BOUND = 2;
+const COPY_DECISION_CHOICES = ['accept', 'repair_again', 'stop', 'discard_state'] as const;
+
+type CopyCycleEntry = {
+  blueprint: string;
+  phase: string;
+  current_phase_index: number;
+  phase_entered_at: number;
+  network_id: string;
+};
+
+interface AwaitingBoundPage {
+  site_id: string;
+  slug: string;
+  judged_entry: unknown;
+}
+
+interface AwaitingEntry {
+  ref: string;
+  generation: number;
+  finding: string;
+  pages: CopyVerdictPage[];
+  bound_pages: AwaitingBoundPage[];
+  repaired_once: boolean;
+  sent_back: boolean;
+}
+
+interface ConsumedEntry {
+  generation: number;
+  reference: string;
+  choice: string;
+  reason: string | null;
+  emitted: boolean;
+}
+
+interface CopyCycle {
+  entry: CopyCycleEntry;
+  verdict_snapshot: { bound_evidence_sha256: string; findings: CopyVerdictFinding[] } | null;
+  baseline: { sites: { site_id: string; read_only: boolean; pages: JsonRecord[] }[] } | null;
+  rounds: number;
+  awaiting: AwaitingEntry[];
+  consumed: ConsumedEntry[];
+  awaiting_generation: number;
+  discard: { reason: string; renamed_to: string } | null;
+}
+
+interface CopyDecision {
+  reference: string;
+  choice: string;
+  reason: string | null;
+}
+
+// The cycle's identity: the workspace state's content-verify phase entry plus
+// its network binding. Any missing or wrong field halts naming the field and
+// its value — a cycle only exists under the entry that opened it.
+function copyCycleEntry(networkId: string): CopyCycleEntry {
+  const statePath = specPath('orchestrator', 'state.md');
+  const snapshot = existsSync(statePath)
+    ? parseWorkspaceStateSnapshot(readFileSync(statePath, 'utf8'), statePath)
+    : null;
+  const bad = (field: string, value: unknown): never => {
+    throw haltErr('PHASE_ENTRY: ' + field + ' is ' + JSON.stringify(value) + ', expected a content-verify entry for ' + networkId);
+  };
+  if (snapshot === null) bad('snapshot', 'unreadable');
+  const entry = snapshot as WorkspaceStateSnapshot;
+  if (entry.mode !== 'blueprint') bad('mode', entry.mode);
+  if (entry.blueprint !== BLUEPRINT) bad('blueprint', entry.blueprint);
+  const boundId = entry.blueprintBindings.network_id;
+  if (boundId !== networkId) bad('blueprint_bindings.network_id', boundId);
+  if (entry.phase !== 'content-verify') bad('phase', entry.phase);
+  if (typeof entry.currentPhaseIndex !== 'number' || !Number.isFinite(entry.currentPhaseIndex)) {
+    bad('current_phase_index', entry.currentPhaseIndex);
+  }
+  if (typeof entry.phaseEnteredAt !== 'number' || !Number.isFinite(entry.phaseEnteredAt)) {
+    bad('phase_entered_at', entry.phaseEnteredAt);
+  }
+  return {
+    blueprint: BLUEPRINT,
+    phase: 'content-verify',
+    current_phase_index: entry.currentPhaseIndex as number,
+    phase_entered_at: entry.phaseEnteredAt as number,
+    network_id: networkId,
+  };
+}
+
+function sameCopyEntry(a: CopyCycleEntry, b: CopyCycleEntry): boolean {
+  return a.blueprint === b.blueprint && a.phase === b.phase
+    && a.current_phase_index === b.current_phase_index
+    && a.phase_entered_at === b.phase_entered_at
+    && a.network_id === b.network_id;
+}
+
+function freshCopyCycle(entry: CopyCycleEntry, discard: CopyCycle['discard']): CopyCycle {
+  return {
+    entry,
+    verdict_snapshot: null,
+    baseline: null,
+    rounds: 0,
+    awaiting: [],
+    consumed: [],
+    awaiting_generation: 1,
+    discard,
+  };
+}
+
+// Shape validation for the state file: a parseable object with the required
+// keys and types validates (extra keys ride along); anything else is invalid
+// and recoverable only by the operator's discard_state decision. A valid
+// file from another phase entry is a fresh cycle, not invalid.
+function isCopyCycleDoc(doc: Record<string, unknown>): boolean {
+  if (doc._schema_version !== '1.0.0') return false;
+  const entry = doc.entry;
+  if (typeof entry !== 'object' || entry === null) return false;
+  const e = entry as Record<string, unknown>;
+  if (typeof e.blueprint !== 'string' || typeof e.phase !== 'string' || typeof e.network_id !== 'string'
+    || typeof e.current_phase_index !== 'number' || !Number.isFinite(e.current_phase_index)
+    || typeof e.phase_entered_at !== 'number' || !Number.isFinite(e.phase_entered_at)) return false;
+  const snap = doc.verdict_snapshot;
+  if (snap !== null && snap !== undefined) {
+    if (typeof snap !== 'object' || typeof (snap as Record<string, unknown>).bound_evidence_sha256 !== 'string'
+      || !Array.isArray((snap as Record<string, unknown>).findings)) return false;
+  }
+  const baseline = doc.baseline;
+  if (baseline !== null && baseline !== undefined
+    && !Array.isArray((baseline as Record<string, unknown> | null)?.sites)) return false;
+  if (typeof doc.rounds !== 'number' || !Number.isFinite(doc.rounds)) return false;
+  if (typeof doc.awaiting_generation !== 'number' || !Number.isFinite(doc.awaiting_generation)) return false;
+  if (!Array.isArray(doc.awaiting) || !Array.isArray(doc.consumed)) return false;
+  const discard = doc.discard;
+  if (discard !== undefined && discard !== null
+    && (typeof discard !== 'object'
+      || typeof (discard as Record<string, unknown>).reason !== 'string'
+      || typeof (discard as Record<string, unknown>).renamed_to !== 'string')) return false;
+  return true;
+}
+
+function asCopyCycle(doc: Record<string, unknown>): CopyCycle {
+  return {
+    entry: doc.entry as CopyCycleEntry,
+    verdict_snapshot: (doc.verdict_snapshot ?? null) as CopyCycle['verdict_snapshot'],
+    baseline: (doc.baseline ?? null) as CopyCycle['baseline'],
+    rounds: doc.rounds as number,
+    awaiting: (doc.awaiting ?? []) as AwaitingEntry[],
+    consumed: (doc.consumed ?? []) as ConsumedEntry[],
+    awaiting_generation: doc.awaiting_generation as number,
+    discard: (doc.discard ?? null) as CopyCycle['discard'],
+  };
+}
+
+function writeCopyCycle(file: string, cycle: CopyCycle): void {
+  const doc: JsonRecord = {
+    _schema_version: '1.0.0',
+    entry: cycle.entry,
+    verdict_snapshot: cycle.verdict_snapshot === null
+      ? null
+      : { bound_evidence_sha256: cycle.verdict_snapshot.bound_evidence_sha256, findings: cycle.verdict_snapshot.findings },
+    baseline: cycle.baseline,
+    rounds: cycle.rounds,
+    awaiting: cycle.awaiting,
+    consumed: cycle.consumed,
+    awaiting_generation: cycle.awaiting_generation,
+  };
+  if (cycle.discard !== null) doc.discard = cycle.discard;
+  atomicWrite(file, JSON.stringify(doc, null, 2) + '\n');
+}
+
+// The operator decisions file: `{decisions: [{reference, choice, reason}]}`.
+// Wrong file or wrong shape is COPY_DECISION_INVALID; per-ref and per-choice
+// rules are enforced when the decisions apply against the loaded cycle.
+function readCopyDecisions(file: string): CopyDecision[] {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(readFileSync(file, 'utf8'));
+  } catch (error) {
+    throw haltErr('COPY_DECISION_INVALID: ' + file + ': ' + (error instanceof Error ? error.message : String(error)));
+  }
+  const doc = parsed as Record<string, unknown>;
+  const entries = doc?.decisions;
+  if (!Array.isArray(entries)) throw haltErr('COPY_DECISION_INVALID: ' + file + ': wrong shape');
+  return entries.map((entry): CopyDecision => {
+    const record = entry as Record<string, unknown>;
+    const shape = typeof entry === 'object' && entry !== null
+      && typeof record.reference === 'string' && record.reference !== ''
+      && typeof record.choice === 'string' && (COPY_DECISION_CHOICES as readonly string[]).includes(record.choice)
+      && (record.reason === undefined || typeof record.reason === 'string');
+    if (!shape) throw haltErr('COPY_DECISION_INVALID: ' + file + ': wrong shape');
+    return {
+      reference: record.reference as string,
+      choice: record.choice as string,
+      reason: typeof record.reason === 'string' ? record.reason : null,
+    };
+  });
+}
+
+// An invalid state file recovers only through the discard_state decision
+// (`reference: "state"`, reason required): the file is renamed aside, never
+// deleted, and the cycle starts fresh with the discard recorded. discard_state
+// while the state validates is refused.
+function loadCopyCycle(file: string, entry: CopyCycleEntry, decisions: CopyDecision[]): CopyCycle {
+  const discardDecision = decisions.find((decision) => decision.choice === 'discard_state');
+  if (!existsSync(file)) {
+    if (discardDecision !== undefined) {
+      throw haltErr('COPY_DECISION_INVALID: discard_state needs an invalid state file');
+    }
+    const cycle = freshCopyCycle(entry, null);
+    writeCopyCycle(file, cycle);
+    return cycle;
+  }
+  let parsed: unknown = null;
+  let parseError = '';
+  try {
+    parsed = JSON.parse(readFileSync(file, 'utf8'));
+  } catch (error) {
+    parseError = error instanceof Error ? error.message : String(error);
+  }
+  const invalidReason = parseError !== ''
+    ? 'unparseable: ' + parseError
+    : (typeof parsed !== 'object' || parsed === null || !isCopyCycleDoc(parsed as Record<string, unknown>))
+      ? 'wrong shape'
+      : null;
+  if (invalidReason !== null) {
+    if (discardDecision === undefined) {
+      throw haltErr('COPY_STATE_INVALID: ' + file + ': ' + invalidReason
+        + '; recovery: operator decision discard state');
+    }
+    if (discardDecision.reference !== 'state'
+      || discardDecision.reason === null || discardDecision.reason.trim() === '') {
+      throw haltErr('COPY_DECISION_INVALID: discard_state needs reference "state" and a reason');
+    }
+    let renamed = file + '.invalid';
+    for (let suffix = 1; existsSync(renamed); suffix++) renamed = file + '.invalid-' + suffix;
+    renameSync(file, renamed);
+    const cycle = freshCopyCycle(entry, { reason: discardDecision.reason, renamed_to: renamed.slice(file.lastIndexOf('/') + 1) });
+    writeCopyCycle(file, cycle);
+    return cycle;
+  }
+  if (discardDecision !== undefined) {
+    throw haltErr('COPY_DECISION_INVALID: discard_state refused while the state file validates');
+  }
+  const cycle = asCopyCycle(parsed as Record<string, unknown>);
+  return sameCopyEntry(cycle.entry, entry) ? cycle : freshCopyCycle(entry, null);
+}
+
+// The judged surface the cycle compares and binds: the serialized evidence
+// entry minus body_sha256. A page absent from the baseline counts as changed;
+// body-only edits leave the judged entry equal.
+function judgedEntryOf(page: CollectedPage): JsonRecord {
+  return {
+    slug: page.slug,
+    kind: page.kind,
+    headings: page.headings,
+    opening_paragraph: page.opening_paragraph,
+    client_mentions: page.client_mentions,
+    heading_sequence: page.heading_sequence,
+    exempt_sentences: page.exempt_sentences,
+  };
+}
+
+function judgedEntries(collected: CollectedSite[]): Map<string, JsonRecord> {
+  const map = new Map<string, JsonRecord>();
+  for (const site of collected) {
+    for (const page of site.pages) map.set(site.site_id + '/' + page.slug, judgedEntryOf(page));
+  }
+  return map;
+}
+
+function judgedBaseline(collected: CollectedSite[]): NonNullable<CopyCycle['baseline']> {
+  return {
+    sites: collected.map((site) => ({
+      site_id: site.site_id,
+      read_only: site.read_only,
+      pages: site.pages.map(judgedEntryOf),
+    })),
+  };
+}
+
+function baselineEntry(cycle: CopyCycle, unitId: string): JsonRecord | undefined {
+  if (cycle.baseline === null) return undefined;
+  for (const site of cycle.baseline.sites) {
+    for (const page of site.pages) {
+      if (site.site_id + '/' + String(page.slug) === unitId) return page;
+    }
+  }
+  return undefined;
+}
+
+// Operator decisions apply before routing: unknown refs, conflicting
+// re-decisions and invalid choices halt COPY_DECISION_INVALID; accepts whose
+// bound pages' judged entries changed are voided (unconsumed, the residual
+// stays awaiting); stops halt without consuming anything. The consumed set
+// gains only valid accept and repair_again decisions.
+function applyCopyDecisions(
+  cycle: CopyCycle,
+  decisions: CopyDecision[],
+  judged: Map<string, JsonRecord>,
+  affectedIds: Set<string>
+): { pending: ConsumedEntry[]; voided: AwaitingEntry[] } {
+  const pending: ConsumedEntry[] = [];
+  const voided: AwaitingEntry[] = [];
+  const stopped: string[] = [];
+  const byRef = new Map(cycle.awaiting.map((entry) => [entry.ref, entry]));
+  for (const decision of decisions) {
+    if (decision.choice === 'discard_state') {
+      throw haltErr('COPY_DECISION_INVALID: discard_state refused while the state file validates');
+    }
+    const entry = byRef.get(decision.reference);
+    if (entry === undefined) {
+      const past = cycle.consumed.find((c) => c.reference === decision.reference);
+      if (past === undefined) {
+        throw haltErr('COPY_DECISION_INVALID: unknown reference ' + decision.reference);
+      }
+      if (past.choice === 'repair_again' || past.choice !== decision.choice || past.reason !== decision.reason) {
+        throw haltErr('COPY_DECISION_INVALID: conflicting decision for consumed ' + decision.reference);
+      }
+      continue;
+    }
+    if (cycle.consumed.some((c) => c.reference === entry.ref && c.generation === entry.generation)
+      || pending.some((c) => c.reference === entry.ref)) {
+      throw haltErr('COPY_DECISION_INVALID: conflicting decision for ' + decision.reference);
+    }
+    if (decision.choice === 'stop') {
+      stopped.push(decision.reference);
+      continue;
+    }
+    if (decision.choice === 'accept') {
+      if (decision.reason === null || decision.reason.trim() === '') {
+        throw haltErr('COPY_DECISION_INVALID: accept for ' + decision.reference + ' needs a reason');
+      }
+      const changed = entry.bound_pages.some((bound) => {
+        const current = judged.get(bound.site_id + '/' + bound.slug);
+        return current === undefined || JSON.stringify(current) !== JSON.stringify(bound.judged_entry);
+      });
+      if (changed) {
+        voided.push(entry);
+        continue;
+      }
+      pending.push({ generation: entry.generation, reference: entry.ref, choice: 'accept', reason: decision.reason, emitted: false });
+      cycle.awaiting = cycle.awaiting.filter((other) => other !== entry);
+      continue;
+    }
+    // repair_again: the residual must still route an affected member and may
+    // be sent back once.
+    if (entry.repaired_once || !entry.pages.some((page) => affectedIds.has(page.site_id))) {
+      throw haltErr('COPY_DECISION_INVALID: repair_again refused for ' + decision.reference);
+    }
+    entry.sent_back = true;
+    entry.repaired_once = true;
+    pending.push({ generation: entry.generation, reference: entry.ref, choice: 'repair_again', reason: decision.reason, emitted: false });
+  }
+  if (stopped.length > 0) {
+    throw haltErr('COPY_STOPPED: operator stopped ' + stopped.join(', '));
+  }
+  return { pending, voided };
+}
+
+interface CopyFindingOutcome {
+  ref: string;
+  finding: CopyVerdictFinding;
+  kept: boolean;
+  routedAffected: { member: CopyVerdictPage; site: SiteCtx }[];
+  residual: boolean;
+  sentBack: boolean;
+}
+
+// First judgment: every named affected member routes exactly like the old
+// gate. Recheck: a kept finding (`reference` resolving into the snapshot with
+// a non-empty pages subset) routes its named affected members; anything else
+// is new and routes only affected members whose judged entry changed since
+// the baseline — a new finding with no changed named pages is invalid.
+// Whatever the class, a finding routing to no affected member is a residual.
+function routeCopyVerdict(
+  buckets: Map<string, Bucket>,
+  sites: SiteCtx[],
+  collected: CollectedSite[],
+  verdict: CopyVerdict,
+  cycle: CopyCycle,
+  judged: Map<string, JsonRecord>,
+  consumedThisRun: ConsumedEntry[]
+): CopyFindingOutcome[] {
+  const outcomes: CopyFindingOutcome[] = [];
+  if (verdict.verdict !== 'findings') return outcomes;
   const known = new Set(collected.flatMap((site) => site.pages.map((page) => site.site_id + '/' + page.slug)));
   const sitesById = new Map(sites.map((site) => [site.siteId, site]));
-  for (const entry of verdict.findings) {
-    const routed: { member: CopyVerdictPage; site: SiteCtx }[] = [];
+  const snapshot = cycle.verdict_snapshot;
+  const consumed = [...cycle.consumed, ...consumedThisRun];
+  for (const [index, entry] of verdict.findings.entries()) {
+    const snapshotFinding = snapshot !== null && entry.reference !== undefined
+      ? snapshot.findings[entry.reference]
+      : undefined;
+    const kept = snapshotFinding !== undefined && entry.pages.length > 0
+      && entry.pages.every((page) => snapshotFinding.pages.some((sp) =>
+        sp.site_id === page.site_id && sp.slug === page.slug && sp.passage === page.passage && sp.direction === page.direction));
+    const snapshotRef = kept ? 'f' + String(entry.reference) : null;
+    const ref = 'f' + String(index);
+    const sentBack = snapshotRef !== null
+      && consumed.some((c) => c.reference === snapshotRef && c.choice === 'repair_again');
+    if (snapshotRef !== null
+      && consumed.some((c) => c.reference === snapshotRef && c.choice === 'accept')) {
+      continue;
+    }
     for (const member of entry.pages) {
       const unitId = member.site_id + '/' + member.slug;
       if (!known.has(unitId)) throw haltErr('COPY_VERDICT_INVALID: finding names a page absent from the evidence: ' + unitId);
-      const site = sitesById.get(member.site_id);
-      if (site !== undefined) routed.push({ member, site });
     }
-    const directed = routed.map(({ member, site }) => {
+    let routedAffected: { member: CopyVerdictPage; site: SiteCtx }[];
+    if (snapshot === null || kept) {
+      routedAffected = entry.pages.flatMap((member) => {
+        const site = sitesById.get(member.site_id);
+        return site === undefined ? [] : [{ member, site }];
+      });
+    } else {
+      const changed = entry.pages.filter((member) => {
+        const unitId = member.site_id + '/' + member.slug;
+        const current = judged.get(unitId);
+        const before = baselineEntry(cycle, unitId);
+        return current === undefined || before === undefined
+          || JSON.stringify(current) !== JSON.stringify(before);
+      });
+      if (changed.length === 0) {
+        throw haltErr('COPY_VERDICT_INVALID: new finding names no changed page: ' + JSON.stringify(entry.finding));
+      }
+      routedAffected = changed.flatMap((member) => {
+        const site = sitesById.get(member.site_id);
+        return site === undefined ? [] : [{ member, site }];
+      });
+    }
+    const directed = routedAffected.map(({ member, site }) => {
       const direction = member.direction;
       if (typeof direction !== 'string' || direction.trim() === '') {
         throw haltErr('COPY_VERDICT_INVALID: finding routes to ' + member.site_id + '/' + member.slug + ' without a direction');
@@ -1554,8 +1982,58 @@ function routeCopyVerdict(buckets: Map<string, Bucket>, sites: SiteCtx[], collec
         + ' direction: ' + direction;
       add(buckets, site, member.slug, 'cross_site_copy_review', detail);
     }
+    outcomes.push({ ref, finding: entry, kept, routedAffected, residual: routedAffected.length === 0, sentBack });
   }
+  return outcomes;
 }
+
+// The awaiting record for a residual or bound finding: the verdict finding
+// and its pages verbatim plus the judged entries the acceptance later binds.
+// For a kept finding boundPages spans the snapshot finding's pages — the
+// acceptance binds the recorded collision context.
+function recordAwaiting(
+  ref: string,
+  finding: CopyVerdictFinding,
+  pages: CopyVerdictPage[],
+  boundPages: CopyVerdictPage[],
+  judged: Map<string, JsonRecord>,
+  generation: number,
+  repairedOnce: boolean
+): AwaitingEntry {
+  return {
+    ref,
+    generation,
+    finding: finding.finding,
+    pages,
+    bound_pages: boundPages.map((page) => ({
+      site_id: page.site_id,
+      slug: page.slug,
+      judged_entry: judged.get(page.site_id + '/' + page.slug) ?? null,
+    })),
+    repaired_once: repairedOnce,
+    sent_back: false,
+  };
+}
+
+function residualDetail(entries: AwaitingEntry[]): string {
+  return entries.map((entry) => entry.ref + ' ' + JSON.stringify(entry.finding) + ': '
+    + entry.pages.map((page) => page.site_id + '/' + page.slug + ' ' + JSON.stringify(page.passage)).join(', ')
+  ).join('; ');
+}
+
+// Merge recorded entries into the awaiting set by ref: a re-recorded ref
+// replaces its entry (fresh bound pages, preserved repaired_once via the
+// caller), the rest carry over.
+function mergeAwaiting(cycle: CopyCycle, records: AwaitingEntry[]): void {
+  const byRef = new Map(cycle.awaiting.map((entry) => [entry.ref, entry]));
+  for (const record of records) {
+    const prior = byRef.get(record.ref);
+    byRef.set(record.ref, prior === undefined ? record : { ...record, repaired_once: prior.repaired_once || record.repaired_once });
+  }
+  cycle.awaiting = [...byRef.values()];
+}
+
+
 
 // ---------- repair briefs ----------
 
@@ -1733,9 +2211,9 @@ function repairBrief(
 // ---------- main ----------
 
 export async function main(args: string[]): Promise<number> {
-  const [networkId, gateHandoffArg] = args;
-  if (!networkId || !gateHandoffArg || args.length !== 2) {
-    process.stderr.write('usage: verify-network.ts <network_id> <gate_handoff_path>\n');
+  const [networkId, gateHandoffArg, decisionsArg] = args;
+  if (!networkId || !gateHandoffArg || args.length < 2 || args.length > 3) {
+    process.stderr.write('usage: verify-network.ts <network_id> <gate_handoff_path> [decisions_json_path]\n');
     return 2;
   }
   const artifactRoot = networkArtifactRoot(networkId);
@@ -1756,6 +2234,10 @@ export async function main(args: string[]): Promise<number> {
   // than the cap sites, with its never-deployed non-keepers that lack a
   // pending repair idea and whether any holds a rejected one instead.
   const overlapRows: { url: string; sites: string[]; nonKeepers: string[]; haltPairs: string[]; widenFit: boolean }[] = [];
+  // Copy cycle state persisted only after a clean emit; halt paths inside the
+  // copy block write their own state before throwing.
+  let pendingCopyState: { file: string; cycle: CopyCycle } | null = null;
+  let copyDispositions: JsonRecord[] = [];
 
   let inputs: Inputs | null = null;
   try {
@@ -1857,13 +2339,108 @@ export async function main(args: string[]): Promise<number> {
       headingRepeatFindings(buckets, sites, collected);
       // The verdict gate blocks acceptance only: a run with findings emits them
       // regardless, so the repair loop never deadlocks on an unwritten verdict.
+      // The bounded copy-judgment cycle keys to the content-verify phase
+      // entry; a new entry restarts the cycle, a mismatch halts.
+      const entry = copyCycleEntry(networkId);
+      const stateFile = join(artifactRoot, '00-network', COPY_CYCLE_FILE);
+      const decisions = decisionsArg === undefined ? [] : readCopyDecisions(resolveRepoPathField(decisionsArg));
+      const cycle = loadCopyCycle(stateFile, entry, decisions);
+      const judged = judgedEntries(collected);
+      const affectedIds = new Set(sites.map((site) => site.siteId));
       const copyVerdict = loadCopyVerdict(join(artifactRoot, '00-network', 'copy-verdict.json'));
-      if (copyVerdict === null && buckets.size === 0) throw haltErr('COPY_VERDICT_MISSING: 00-network/copy-verdict.json');
+      const wave = cycle.verdict_snapshot === null ? 'first judgment' : 'recheck';
+      if (copyVerdict === null && buckets.size === 0) {
+        throw haltErr('COPY_VERDICT_MISSING: 00-network/copy-verdict.json (' + wave + ')');
+      }
       if (copyVerdict !== null && copyVerdict.bound_evidence_sha256 !== evidenceDocJson.evidence_sha256) {
         throw haltErr('COPY_VERDICT_STALE: bound ' + copyVerdict.bound_evidence_sha256
-          + ' but evidence is ' + String(evidenceDocJson.evidence_sha256));
+          + ' but evidence is ' + String(evidenceDocJson.evidence_sha256) + ' (' + wave + ')');
       }
-      if (copyVerdict !== null) routeCopyVerdict(buckets, sites, collected, copyVerdict);
+      const baseline = judgedBaseline(collected);
+      // Every persist records this run's verdict as the new snapshot and the
+      // collected judged entries as the new baseline; a null verdict keeps
+      // the prior snapshot.
+      const persistedCycle = (extraConsumed: ConsumedEntry[], over: Partial<CopyCycle>): CopyCycle => ({
+        ...cycle,
+        verdict_snapshot: copyVerdict === null
+          ? cycle.verdict_snapshot
+          : { bound_evidence_sha256: String(evidenceDocJson.evidence_sha256), findings: copyVerdict.findings },
+        // The baseline binds to the first accepted judgment's judged entries;
+        // later runs do not rebase it, so a changed page stays changed across
+        // the whole recheck.
+        baseline: cycle.verdict_snapshot === null ? baseline : (cycle.baseline ?? baseline),
+        consumed: [...cycle.consumed, ...extraConsumed],
+        ...over,
+      });
+      const persist = (extraConsumed: ConsumedEntry[]): void => writeCopyCycle(stateFile, persistedCycle(extraConsumed, {}));
+      const { pending, voided } = applyCopyDecisions(cycle, decisions, judged, affectedIds);
+      let outcomes: CopyFindingOutcome[] = [];
+      if (copyVerdict !== null) {
+        outcomes = routeCopyVerdict(buckets, sites, collected, copyVerdict, cycle, judged, pending);
+      }
+      // A residual is any unrouted verdict finding, any voided acceptance, or
+      // any still-awaiting entry; sent-back entries stay only when their
+      // finding re-residuals.
+      // A kept finding's bound pages span the snapshot finding's full page
+      // set — the acceptance binds the recorded collision context, not just
+      // the subset the recheck named.
+      const boundPagesFor = (o: CopyFindingOutcome): CopyVerdictPage[] => {
+        const referenced = o.kept && o.finding.reference !== undefined ? cycle.verdict_snapshot?.findings[o.finding.reference] : undefined;
+        return referenced === undefined ? o.finding.pages : referenced.pages;
+      };
+      const residualEntries = outcomes.filter((o) => o.residual)
+        .map((o) => {
+          const prior = cycle.awaiting.find((a) => a.ref === o.ref);
+          return recordAwaiting(o.ref, o.finding, o.finding.pages, boundPagesFor(o), judged, cycle.awaiting_generation, prior?.repaired_once ?? false);
+        });
+      const awaitingNow = cycle.awaiting.filter((a) => !a.sent_back);
+      if (residualEntries.length > 0 || voided.length > 0) {
+        mergeAwaiting(cycle, [...residualEntries, ...voided]);
+        cycle.awaiting_generation += 1;
+        persist(pending);
+        const named = [...residualEntries, ...voided];
+        throw haltErr('COPY_RESIDUAL: ' + residualDetail(named));
+      }
+      // The bound guards re-routed waves of recorded findings: only a kept
+      // finding routing again counts against it; a new finding and a
+      // sent-back residual each get their one wave exempt.
+      const boundEligible = outcomes.filter((o) => !o.residual && o.kept && !o.sentBack);
+      if (cycle.rounds >= COPY_CYCLE_ROUNDS_BOUND && boundEligible.length > 0) {
+        const records = boundEligible.map((o) => {
+          const prior = cycle.awaiting.find((a) => a.ref === o.ref);
+          return recordAwaiting(o.ref, o.finding, o.finding.pages, boundPagesFor(o), judged, cycle.awaiting_generation, prior?.repaired_once ?? false);
+        });
+        mergeAwaiting(cycle, records);
+        persist(pending);
+        throw haltErr('COPY_BOUND: round bound ' + String(COPY_CYCLE_ROUNDS_BOUND) + ' reached: ' + residualDetail(records));
+      }
+      if (awaitingNow.length > 0) {
+        persist(pending);
+        throw haltErr('COPY_RESIDUAL: unanswered ' + residualDetail(awaitingNow));
+      }
+      // A routed wave is one round; sent-back residuals are exempt so the
+      // sent-back pass does not spend a round.
+      pendingCopyState = {
+        file: stateFile,
+        cycle: persistedCycle([], {
+          rounds: cycle.rounds + (outcomes.some((o) => !o.residual && !o.sentBack) ? 1 : 0),
+          awaiting: awaitingNow,
+          consumed: [...cycle.consumed, ...pending].map((c) => c.choice === 'accept' && !c.emitted ? { ...c, emitted: true } : c),
+        }),
+      };
+      copyDispositions = [...cycle.consumed, ...pending]
+        .filter((c) => c.choice === 'accept' && !c.emitted)
+        .map((c): JsonRecord => {
+          const finding = cycle.verdict_snapshot?.findings[Number(c.reference.slice(1))];
+          return {
+            unit_id: c.reference,
+            kind: 'cross_site_copy_review',
+            path: '00-network/' + COPY_CYCLE_FILE,
+            items: ['cross_site_copy_review: ' + JSON.stringify(finding?.finding ?? c.reference) + ' accepted: ' + String(c.reason)],
+            producer: 'operator',
+            judgment: c.reason,
+          };
+        });
     }
     // The overlap halt follows the COPY_VERDICT_MISSING precedent: only when
     // the run produced no other findings, so repairs always run first (K8).
@@ -1933,7 +2510,10 @@ export async function main(args: string[]): Promise<number> {
       evidence_path: evidenceRel(bucket),
     };
   });
+  // The gate verdict counts only produced findings; operator dispositions
+  // ride the doc so an accepted residual still closes as pass.
   if (verdict !== 'halt') verdict = findings.length > 0 ? 'fail' : 'pass';
+  if (verdict !== 'halt') findings.push(...copyDispositions);
 
   const doc: JsonRecord = {
     route: ROUTE,
@@ -1984,6 +2564,9 @@ export async function main(args: string[]): Promise<number> {
     if (tempFindings !== null) rmSync(tempFindings, { recursive: true, force: true });
   }
   if (emitExitCode !== 0) return emitExitCode;
+  if (verdict !== 'halt' && pendingCopyState !== null) {
+    writeCopyCycle(pendingCopyState.file, pendingCopyState.cycle);
+  }
   return verdict === 'halt' ? 1 : 0;
 }
 
