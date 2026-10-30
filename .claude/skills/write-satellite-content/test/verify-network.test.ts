@@ -2678,6 +2678,38 @@ describe('verify-network', () => {
       expect(fs.existsSync(repairsPath(repo))).toBe(false);
     });
 
+    test('F7 nested state corruption halts with discard recovery before using the state', async () => {
+      const repo = makeRepo();
+      copyRepo(repo);
+      const handoff = writeGateHandoff(repo);
+      expect((await firstWave(repo, handoff, {
+        finding: 'same opening framing',
+        pages: [COLLIDING('site-1', 'page-01', 'site-1 field notes')]
+      })).code).toBe(0);
+      const state = readCopyState(repo)!;
+      writeVerdict(repo, 'pass', []);
+      const corruptions: Record<string, unknown>[] = [
+        { awaiting: [{}] },
+        { consumed: [{}] },
+        { verdict_snapshot: { bound_evidence_sha256: '0'.repeat(64), findings: [{}] } },
+        { baseline: { sites: [{}] } },
+        { rounds: -1 }
+      ];
+      for (const corruption of corruptions) {
+        writeCopyState(repo, { ...state, ...corruption });
+        const result = await runVerifyOnce(repo, handoff);
+        expect(result.stderr).toContain('VERIFY_COPY_STATE_INVALID');
+        expect(result.stderr).toContain('discard state');
+      }
+      const invalid = fs.readFileSync(copyStatePath(repo), 'utf8');
+      fs.rmSync(copyVerdictPath(repo));
+      const decisions = writeDecisions(repo, [{ reference: 'state', choice: 'discard_state', reason: 'replace corrupt nested state' }]);
+      expect((await runVerifyOnce(repo, handoff, decisions)).stderr).toContain('VERIFY_COPY_VERDICT_MISSING');
+      expect(fs.readFileSync(copyStatePath(repo) + '.invalid', 'utf8')).toBe(invalid);
+      expect(readCopyState(repo)!.rounds).toBe(0);
+      expect((await runVerifyOnce(repo, handoff, decisions)).stderr).toContain('VERIFY_COPY_DECISION_INVALID');
+    });
+
     test('criterion 1: the round count survives a new handoff, rerun and evidence hash; a new entry starts fresh', async () => {
       const repo = makeRepo();
       copyRepo(repo);
