@@ -2577,6 +2577,31 @@ describe('verify-network', () => {
       expect(fs.existsSync(repairsPath(repo))).toBe(false);
     });
 
+    test('F4 a consumed acceptance expires when a bound page changes later', async () => {
+      const repo = makeRepo();
+      copyRepo(repo);
+      const handoff = writeGateHandoff(repo);
+      const finding = {
+        finding: 'same opening framing',
+        pages: [COLLIDING('site-1', 'page-01', 'site-1 field notes')]
+      };
+      expect((await firstWave(repo, handoff, finding)).code).toBe(0);
+      writeVerdict(repo, 'findings', [{ ...finding, reference: 0 }]);
+      expect((await runVerifyOnce(repo, handoff)).code).toBe(0);
+      expect((await runVerifyOnce(repo, handoff)).stderr).toContain('VERIFY_COPY_BOUND');
+      const decisions = writeDecisions(repo, [{ reference: 'f0', choice: 'accept', reason: 'approved current wording' }]);
+      expect((await runVerifyOnce(repo, handoff, decisions)).code).toBe(0);
+      writePage(repo, 'site-1', 'page-01', 'article', 'site-1 changes its opening.\n\nsite-1 field notes.\n');
+      writeEvidence(repo, 'site-1', 'page-01');
+      writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article', judgments: [], links: [] }]);
+      expect((await runVerifyOnce(repo, handoff)).stderr).toContain('COPY_VERDICT_STALE');
+      writeVerdict(repo, 'findings', [{ ...finding, reference: 0 }]);
+      const result = await runVerifyOnce(repo, handoff);
+      expect(result.code).toBe(1);
+      expect(result.stderr).toContain('f0');
+      expect(fs.existsSync(repairsPath(repo))).toBe(false);
+    });
+
     test('criterion 1: the round count survives a new handoff, rerun and evidence hash; a new entry starts fresh', async () => {
       const repo = makeRepo();
       copyRepo(repo);
