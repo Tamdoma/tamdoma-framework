@@ -1474,6 +1474,7 @@ interface CopyVerdictPage {
   site_id: string;
   slug: string;
   passage: string;
+  direction?: string;
 }
 
 interface CopyVerdict {
@@ -1485,7 +1486,8 @@ interface CopyVerdict {
 function isCopyVerdictPage(value: unknown): value is CopyVerdictPage {
   if (typeof value !== 'object' || value === null) return false;
   const page = value as Record<string, unknown>;
-  return typeof page.site_id === 'string' && typeof page.slug === 'string' && typeof page.passage === 'string';
+  return typeof page.site_id === 'string' && typeof page.slug === 'string' && typeof page.passage === 'string'
+    && (page.direction === undefined || typeof page.direction === 'string');
 }
 
 // The verdict is a session artifact parsed defensively: any unreadable file
@@ -1520,22 +1522,36 @@ function loadCopyVerdict(file: string): CopyVerdict | null {
 
 // A findings verdict routes a paragraphs repair to every named affected page;
 // peer members appear in the item detail but never receive a repair. Members
-// absent from the collected evidence make the verdict invalid.
+// absent from the collected evidence make the verdict invalid. Every member
+// that receives a repair needs a non-empty direction — the judge's distinct
+// target for that page — and the item carries it verbatim beside the
+// colliding-passage detail; members receiving no repair need none.
 function routeCopyVerdict(buckets: Map<string, Bucket>, sites: SiteCtx[], collected: CollectedSite[], verdict: CopyVerdict): void {
   if (verdict.verdict !== 'findings') return;
   const known = new Set(collected.flatMap((site) => site.pages.map((page) => site.site_id + '/' + page.slug)));
   const sitesById = new Map(sites.map((site) => [site.siteId, site]));
   for (const entry of verdict.findings) {
+    const routed: { member: CopyVerdictPage; site: SiteCtx }[] = [];
     for (const member of entry.pages) {
       const unitId = member.site_id + '/' + member.slug;
       if (!known.has(unitId)) throw haltErr('COPY_VERDICT_INVALID: finding names a page absent from the evidence: ' + unitId);
       const site = sitesById.get(member.site_id);
-      if (site === undefined) continue;
+      if (site !== undefined) routed.push({ member, site });
+    }
+    const directed = routed.map(({ member, site }) => {
+      const direction = member.direction;
+      if (typeof direction !== 'string' || direction.trim() === '') {
+        throw haltErr('COPY_VERDICT_INVALID: finding routes to ' + member.site_id + '/' + member.slug + ' without a direction');
+      }
+      return { member, site, direction };
+    });
+    for (const { member, site, direction } of directed) {
       const others = entry.pages.filter((page) => page !== member);
       const detail = JSON.stringify(entry.finding)
         + ': this page ' + JSON.stringify(member.passage)
         + ' collides with '
-        + others.map((page) => page.site_id + '/' + page.slug + ' ' + JSON.stringify(page.passage)).join(', ');
+        + others.map((page) => page.site_id + '/' + page.slug + ' ' + JSON.stringify(page.passage)).join(', ')
+        + ' direction: ' + direction;
       add(buckets, site, member.slug, 'cross_site_copy_review', detail);
     }
   }

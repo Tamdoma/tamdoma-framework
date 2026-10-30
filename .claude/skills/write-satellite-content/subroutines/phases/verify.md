@@ -79,12 +79,12 @@ Write `00-network/copy-verdict.json`:
   "verdict": "pass",
   "bound_evidence_sha256": "<the evidence file's evidence_sha256>",
   "provenance": "verify-session",
-  "findings": [{ "finding": "<what repeats and why>", "pages": [{ "site_id": "<site>", "slug": "<page>", "passage": "<the colliding text>" }] }]
+  "findings": [{ "finding": "<what repeats and why>", "pages": [{ "site_id": "<site>", "slug": "<page>", "passage": "<the colliding text>", "direction": "<structure to use and shapes to avoid for this page>" }] }]
 }
 ```
 
-`verdict` is `pass` with an empty `findings` array or `findings` with every judgment finding. `bound_evidence_sha256` equals the `evidence_sha256` of the evidence file just judged, so a changed or repaired page stales the verdict. Each `pages` entry names one colliding page and its passage verbatim.
+`verdict` is `pass` with an empty `findings` array or `findings` with every judgment finding. `bound_evidence_sha256` equals the `evidence_sha256` of the evidence file just judged, so a changed or repaired page stales the verdict. Each `pages` entry names one colliding page and its passage verbatim. Each page the finding routes a repair to — every affected-site member, peers excluded — also carries a `direction`: this page's concrete structure to use and the shapes it must avoid, written against the current passages so each routed page gets a distinct target. Members that receive no repair need none.
 
 ### 4. Rerun
 
-Run the same command again. A `findings` verdict routes `paragraphs` repairs to each named affected page, naming each colliding passage and site; peers named in a finding only inform the repair text and never get a repair. A missing, stale or invalid verdict exits 1 naming `VERIFY_COPY_VERDICT_MISSING`, `VERIFY_COPY_VERDICT_STALE` or `VERIFY_COPY_VERDICT_INVALID` and never writes `repairs.json`. Repeated copy repair rounds on the same page follow the shared HALT Protocol round bound in `/.claude/skills/_shared/common-boilerplate.md#halt-protocol`; there is no per-page mechanical cap. Any other non-zero exit or `HALT` line stops the phase; report the printed code verbatim.
+Run the same command again. A `findings` verdict routes `paragraphs` repairs to each named affected page, naming each colliding passage and site; peers named in a finding only inform the repair text and never get a repair. A missing, stale or invalid verdict exits 1 naming `VERIFY_COPY_VERDICT_MISSING`, `VERIFY_COPY_VERDICT_STALE` or `VERIFY_COPY_VERDICT_INVALID` and never writes `repairs.json`; a verdict that leaves a routed page's `direction` absent or empty is invalid and the halt names the page. Repeated copy repair rounds on the same page follow the shared HALT Protocol round bound in `/.claude/skills/_shared/common-boilerplate.md#halt-protocol`; there is no per-page mechanical cap. Any other non-zero exit or `HALT` line stops the phase; report the printed code verbatim.
