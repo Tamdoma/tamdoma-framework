@@ -1572,6 +1572,7 @@ interface ConsumedEntry {
   reason: string | null;
   emitted: boolean;
   bound_pages: AwaitingBoundPage[];
+  verdict_sha256: string;
 }
 
 interface CopyCycle {
@@ -1838,7 +1839,8 @@ function applyCopyDecisions(
   cycle: CopyCycle,
   decisions: CopyDecision[],
   judged: Map<string, JsonRecord>,
-  affectedIds: Set<string>
+  affectedIds: Set<string>,
+  verdictSha256: string
 ): { pending: ConsumedEntry[]; voided: AwaitingEntry[] } {
   cycle.consumed = cycle.consumed.filter((entry) => entry.choice !== 'accept' || copyBindingMatches(entry.bound_pages, judged));
   const pending: ConsumedEntry[] = [];
@@ -1876,7 +1878,7 @@ function applyCopyDecisions(
         voided.push(entry);
         continue;
       }
-      pending.push({ generation: entry.generation, reference: entry.ref, choice: 'accept', reason: decision.reason, emitted: false, bound_pages: entry.bound_pages });
+      pending.push({ generation: entry.generation, reference: entry.ref, choice: 'accept', reason: decision.reason, emitted: false, bound_pages: entry.bound_pages, verdict_sha256: verdictSha256 });
       cycle.awaiting = cycle.awaiting.filter((other) => other !== entry);
       continue;
     }
@@ -1887,7 +1889,7 @@ function applyCopyDecisions(
     }
     entry.sent_back = true;
     entry.repaired_once = true;
-    pending.push({ generation: entry.generation, reference: entry.ref, choice: 'repair_again', reason: decision.reason, emitted: false, bound_pages: entry.bound_pages });
+    pending.push({ generation: entry.generation, reference: entry.ref, choice: 'repair_again', reason: decision.reason, emitted: false, bound_pages: entry.bound_pages, verdict_sha256: verdictSha256 });
   }
   if (stopped.length > 0) {
     throw haltErr('COPY_STOPPED: operator stopped ' + stopped.join(', '));
@@ -1916,7 +1918,9 @@ function routeCopyVerdict(
   verdict: CopyVerdict,
   cycle: CopyCycle,
   judged: Map<string, JsonRecord>,
-  consumedThisRun: ConsumedEntry[]
+  consumedThisRun: ConsumedEntry[],
+  decisions: CopyDecision[],
+  verdictSha256: string
 ): CopyFindingOutcome[] {
   const outcomes: CopyFindingOutcome[] = [];
   if (verdict.verdict !== 'findings') return outcomes;
@@ -1934,7 +1938,9 @@ function routeCopyVerdict(
     const snapshotRef = kept ? 'f' + String(entry.reference) : null;
     const ref = 'f' + String(index);
     const sentBack = snapshotRef !== null
-      && consumed.some((c) => c.reference === snapshotRef && c.choice === 'repair_again');
+      && (consumedThisRun.some((c) => c.reference === snapshotRef && c.choice === 'repair_again')
+        || cycle.consumed.some((c) => c.reference === snapshotRef && c.choice === 'repair_again'
+          && c.verdict_sha256 === verdictSha256 && decisions.some((decision) => decision.reference === c.reference)));
     if (snapshotRef !== null
       && consumed.some((c) => c.reference === snapshotRef && c.choice === 'accept')) {
       continue;
@@ -2371,10 +2377,11 @@ export async function main(args: string[]): Promise<number> {
         ...over,
       });
       const persist = (extraConsumed: ConsumedEntry[]): void => writeCopyCycle(stateFile, persistedCycle(extraConsumed, {}));
-      const { pending, voided } = applyCopyDecisions(cycle, decisions, judged, affectedIds);
+      const verdictSha256 = sha256(JSON.stringify(copyVerdict));
+      const { pending, voided } = applyCopyDecisions(cycle, decisions, judged, affectedIds, verdictSha256);
       let outcomes: CopyFindingOutcome[] = [];
       if (copyVerdict !== null) {
-        outcomes = routeCopyVerdict(sites, collected, copyVerdict, cycle, judged, pending);
+        outcomes = routeCopyVerdict(sites, collected, copyVerdict, cycle, judged, pending, decisions, verdictSha256);
       }
       // A residual is any unrouted verdict finding, any voided acceptance, or
       // any still-awaiting entry; sent-back entries stay only when their
