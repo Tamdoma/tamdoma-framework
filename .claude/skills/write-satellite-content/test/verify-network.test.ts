@@ -2623,6 +2623,24 @@ describe('verify-network', () => {
       expect((readEnvelope(repo).operator_dispositions as { judgment: string }[])[0].judgment).toBe('unchanged peer passage is acceptable');
     });
 
+    test('F5 repeating the same repair decision does not consume another attempt', async () => {
+      const repo = makeRepo();
+      copyRepo(repo);
+      const handoff = writeGateHandoff(repo);
+      const finding = { finding: 'same opening framing', pages: [COLLIDING('site-1', 'page-01', 'site-1 field notes')] };
+      expect((await firstWave(repo, handoff, finding)).code).toBe(0);
+      writeVerdict(repo, 'findings', [{ ...finding, reference: 0 }]);
+      expect((await runVerifyOnce(repo, handoff)).code).toBe(0);
+      expect((await runVerifyOnce(repo, handoff)).stderr).toContain('VERIFY_COPY_BOUND');
+      const decisions = writeDecisions(repo, [{ reference: 'f0', choice: 'repair_again', reason: 'one final rewrite' }]);
+      expect((await runVerifyOnce(repo, handoff, decisions)).code).toBe(0);
+      const state = readCopyState(repo);
+      const envelope = readRepairs(repo);
+      expect((await runVerifyOnce(repo, handoff, decisions)).code).toBe(0);
+      expect(readCopyState(repo)).toEqual(state);
+      expect(readRepairs(repo)).toEqual(envelope);
+    });
+
     test('criterion 1: the round count survives a new handoff, rerun and evidence hash; a new entry starts fresh', async () => {
       const repo = makeRepo();
       copyRepo(repo);
