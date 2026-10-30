@@ -2530,6 +2530,27 @@ describe('verify-network', () => {
       expect(fs.existsSync(path.join(repo.control, 'verify', 'gate-3', 'repairs.json'))).toBe(false);
     });
 
+    test('F2 a judged pass advances the changed-page baseline', async () => {
+      const repo = makeRepo();
+      copyRepo(repo);
+      const handoff = writeGateHandoff(repo);
+      expect((await firstWave(repo, handoff, {
+        finding: 'same opening framing',
+        pages: [COLLIDING('site-1', 'page-01', 'site-1 field notes')]
+      })).code).toBe(0);
+      writePage(repo, 'site-1', 'page-01', 'article', 'site-1 changes its opening.\n\nsite-1 field notes.\n');
+      writeEvidence(repo, 'site-1', 'page-01');
+      writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article', judgments: [], links: [] }]);
+      expect((await runVerifyOnce(repo, handoff)).stderr).toContain('COPY_VERDICT_STALE');
+      writeVerdict(repo, 'pass', []);
+      expect((await runVerifyOnce(repo, handoff)).code).toBe(0);
+      writeVerdict(repo, 'findings', [{
+        finding: 'a new finding without another judged edit',
+        pages: [COLLIDING('site-1', 'page-01', 'site-1 field notes')]
+      }]);
+      expect((await runVerifyOnce(repo, handoff)).stderr).toContain('VERIFY_COPY_VERDICT_INVALID');
+    });
+
     test('criterion 1: the round count survives a new handoff, rerun and evidence hash; a new entry starts fresh', async () => {
       const repo = makeRepo();
       copyRepo(repo);
