@@ -1855,7 +1855,7 @@ function applyCopyDecisions(
       if (past === undefined) {
         throw haltErr('COPY_DECISION_INVALID: unknown reference ' + decision.reference);
       }
-      if (past.choice === 'repair_again' || past.choice !== decision.choice || past.reason !== decision.reason) {
+      if (past.choice !== decision.choice || past.reason !== decision.reason) {
         throw haltErr('COPY_DECISION_INVALID: conflicting decision for consumed ' + decision.reference);
       }
       continue;
