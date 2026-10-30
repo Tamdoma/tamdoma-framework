@@ -24,7 +24,7 @@ import { resolveHandoffPhaseDetailed } from '../../../hooks/infrastructure/hando
 
 const ROUTE_KINDS: Record<string, readonly string[]> = {
   'content-writing-verify': ['missing_sections', 'violations'],
-  'content-verify': ['paragraphs', 'review', 'links', 'chrome', 'display'],
+  'content-verify': ['paragraphs', 'review', 'links', 'chrome', 'display', 'cross_site_copy_review'],
   'development-foundation-verify': ['missing_fields'],
   'development-foundation-data-verify': ['missing_fields'],
   'development-foundation-component-verify': ['component'],
@@ -156,7 +156,9 @@ export function mapFindings(route: string, findings: Unit): Envelope {
   const operatorDispositions: Finding[] = [];
   for (const [idx, raw] of list.entries()) {
     const f = isRecord(raw) ? raw : {};
-    const disposition: boolean = route === 'development-render-verify' && f.kind === 'rendered_review' && f.producer === 'operator';
+    const disposition: boolean = f.producer === 'operator' && (
+      (route === 'development-render-verify' && f.kind === 'rendered_review') ||
+      (route === 'content-verify' && f.kind === 'cross_site_copy_review'));
     checkFinding(f, verdict === 'fail' || disposition, idx);
     if (!kinds.includes(f.kind as string)) {
       throw new UnmappableFinding(route, f.kind as string, f.unit_id as string);
