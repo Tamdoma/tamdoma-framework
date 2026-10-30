@@ -3174,9 +3174,9 @@ describe('verify-network', () => {
     expect(source).not.toContain(footerLiteral);
   });
 
-  test('AC7.6 the content-verify route row exists with the five repair kinds', () => {
+  test('AC7.6 the content-verify route row exists with the six repair kinds', () => {
     const source = fs.readFileSync(GATE_REPAIRS, 'utf8');
-    expect(source).toContain("'content-verify': ['paragraphs', 'review', 'links', 'chrome', 'display']");
+    expect(source).toContain("'content-verify': ['paragraphs', 'review', 'links', 'chrome', 'display', 'cross_site_copy_review']");
   });
 
   test('chrome gate: missing chrome.json halts with VERIFY_CHROME_MISSING naming the file', async () => {
