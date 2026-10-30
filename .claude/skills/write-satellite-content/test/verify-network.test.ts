@@ -2676,6 +2676,12 @@ describe('verify-network', () => {
       const result = await runVerifyOnce(repo, handoff);
       expect(result.stderr).toContain('VERIFY_COPY_BOUND');
       expect(fs.existsSync(repairsPath(repo))).toBe(false);
+      const repeatedRepo = makeRepo();
+      copyRepo(repeatedRepo);
+      const repeatedHandoff = writeGateHandoff(repeatedRepo);
+      const unreferenced = { finding: 'same opening framing', pages: [COLLIDING('site-1', 'page-01', 'site-1 field notes')] };
+      expect((await firstWave(repeatedRepo, repeatedHandoff, unreferenced)).code).toBe(0);
+      expect((await runVerifyOnce(repeatedRepo, repeatedHandoff)).stderr).toContain('VERIFY_COPY_VERDICT_INVALID');
     });
 
     test('F7 nested state corruption halts with discard recovery before using the state', async () => {
