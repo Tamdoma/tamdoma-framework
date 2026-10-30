@@ -1650,32 +1650,107 @@ function freshCopyCycle(entry: CopyCycleEntry, discard: CopyCycle['discard']): C
 // keys and types validates (extra keys ride along); anything else is invalid
 // and recoverable only by the operator's discard_state decision. A valid
 // file from another phase entry is a fresh cycle, not invalid.
-function isCopyCycleDoc(doc: Record<string, unknown>): boolean {
-  if (doc._schema_version !== '1.0.0') return false;
-  const entry = doc.entry;
-  if (typeof entry !== 'object' || entry === null) return false;
-  const e = entry as Record<string, unknown>;
-  if (typeof e.blueprint !== 'string' || typeof e.phase !== 'string' || typeof e.network_id !== 'string'
-    || typeof e.current_phase_index !== 'number' || !Number.isFinite(e.current_phase_index)
-    || typeof e.phase_entered_at !== 'number' || !Number.isFinite(e.phase_entered_at)) return false;
-  const snap = doc.verdict_snapshot;
-  if (snap !== null && snap !== undefined) {
-    if (typeof snap !== 'object' || typeof (snap as Record<string, unknown>).bound_evidence_sha256 !== 'string'
-      || !Array.isArray((snap as Record<string, unknown>).findings)) return false;
-  }
-  const baseline = doc.baseline;
-  if (baseline !== null && baseline !== undefined
-    && !Array.isArray((baseline as Record<string, unknown> | null)?.sites)) return false;
-  if (typeof doc.rounds !== 'number' || !Number.isFinite(doc.rounds)) return false;
-  if (typeof doc.awaiting_generation !== 'number' || !Number.isFinite(doc.awaiting_generation)) return false;
-  if (!Array.isArray(doc.awaiting) || !Array.isArray(doc.consumed)) return false;
-  const discard = doc.discard;
-  if (discard !== undefined && discard !== null
-    && (typeof discard !== 'object'
-      || typeof (discard as Record<string, unknown>).reason !== 'string'
-      || typeof (discard as Record<string, unknown>).renamed_to !== 'string')) return false;
-  return true;
-}
+const validateCopyCycle = ajv.compile({
+  type: 'object',
+  required: ['_schema_version', 'entry', 'verdict_snapshot', 'baseline', 'rounds', 'awaiting', 'consumed', 'awaiting_generation'],
+  properties: {
+    _schema_version: { const: '1.0.0' },
+    entry: {
+      type: 'object',
+      required: ['blueprint', 'phase', 'network_id', 'current_phase_index', 'phase_entered_at'],
+      properties: {
+        blueprint: { type: 'string' }, phase: { type: 'string' }, network_id: { type: 'string' },
+        current_phase_index: { type: 'integer', minimum: 0 }, phase_entered_at: { type: 'number' },
+      },
+    },
+    verdict_snapshot: {
+      anyOf: [{ type: 'null' }, {
+        type: 'object', required: ['bound_evidence_sha256', 'findings'],
+        properties: {
+          bound_evidence_sha256: { type: 'string' },
+          findings: { type: 'array', items: { $ref: '#/$defs/finding' } },
+        },
+      }],
+    },
+    baseline: {
+      anyOf: [{ type: 'null' }, {
+        type: 'object', required: ['sites'],
+        properties: {
+          sites: {
+            type: 'array', items: {
+              type: 'object', required: ['site_id', 'read_only', 'pages'],
+              properties: {
+                site_id: { type: 'string' }, read_only: { type: 'boolean' },
+                pages: { type: 'array', items: { $ref: '#/$defs/judgedEntry' } },
+              },
+            },
+          },
+        },
+      }],
+    },
+    rounds: { type: 'integer', minimum: 0 },
+    awaiting_generation: { type: 'integer', minimum: 1 },
+    awaiting: {
+      type: 'array', items: {
+        type: 'object', required: ['ref', 'generation', 'finding', 'pages', 'bound_pages', 'repaired_once', 'sent_back'],
+        properties: {
+          ref: { type: 'string', pattern: '^f[0-9]+$' }, generation: { type: 'integer', minimum: 1 },
+          finding: { type: 'string' }, pages: { type: 'array', items: { $ref: '#/$defs/page' } },
+          bound_pages: { $ref: '#/$defs/binding' }, repaired_once: { type: 'boolean' }, sent_back: { type: 'boolean' },
+        },
+      },
+    },
+    consumed: {
+      type: 'array', items: {
+        type: 'object', required: ['generation', 'reference', 'choice', 'reason', 'emitted', 'bound_pages', 'verdict_sha256', 'snapshot_reference'],
+        properties: {
+          generation: { type: 'integer', minimum: 1 }, reference: { type: 'string', pattern: '^f[0-9]+$' },
+          choice: { enum: ['accept', 'repair_again'] }, reason: { type: ['string', 'null'] }, emitted: { type: 'boolean' },
+          bound_pages: { $ref: '#/$defs/binding' }, verdict_sha256: { type: 'string' },
+          snapshot_reference: { type: ['integer', 'null'], minimum: 0 },
+        },
+      },
+    },
+    discard: {
+      anyOf: [{ type: 'null' }, {
+        type: 'object', required: ['reason', 'renamed_to'],
+        properties: { reason: { type: 'string' }, renamed_to: { type: 'string' } },
+      }],
+    },
+  },
+  $defs: {
+    page: {
+      type: 'object', required: ['site_id', 'slug', 'passage'],
+      properties: { site_id: { type: 'string' }, slug: { type: 'string' }, passage: { type: 'string' }, direction: { type: 'string' } },
+    },
+    finding: {
+      type: 'object', required: ['finding', 'pages'],
+      properties: {
+        finding: { type: 'string' }, reference: { type: 'integer', minimum: 0 },
+        pages: { type: 'array', items: { $ref: '#/$defs/page' } },
+      },
+    },
+    judgedEntry: {
+      type: 'object', required: ['slug', 'kind', 'headings', 'opening_paragraph', 'client_mentions', 'heading_sequence', 'exempt_sentences'],
+      properties: {
+        slug: { type: 'string' }, kind: { type: 'string' }, opening_paragraph: { type: 'string' },
+        headings: { type: 'array', items: { type: 'string' } },
+        client_mentions: { type: 'array', items: { type: 'string' } },
+        heading_sequence: { type: 'array', items: { type: 'integer' } },
+        exempt_sentences: { type: 'array', items: { type: 'string' } },
+      },
+    },
+    binding: {
+      type: 'array', items: {
+        type: 'object', required: ['site_id', 'slug', 'judged_entry'],
+        properties: {
+          site_id: { type: 'string' }, slug: { type: 'string' },
+          judged_entry: { anyOf: [{ type: 'null' }, { $ref: '#/$defs/judgedEntry' }] },
+        },
+      },
+    },
+  },
+});
 
 function asCopyCycle(doc: Record<string, unknown>): CopyCycle {
   return {
@@ -1758,7 +1833,7 @@ function loadCopyCycle(file: string, entry: CopyCycleEntry, decisions: CopyDecis
   }
   const invalidReason = parseError !== ''
     ? 'unparseable: ' + parseError
-    : (typeof parsed !== 'object' || parsed === null || !isCopyCycleDoc(parsed as Record<string, unknown>))
+    : !validateCopyCycle(parsed)
       ? 'wrong shape'
       : null;
   if (invalidReason !== null) {
