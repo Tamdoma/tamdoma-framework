@@ -3156,8 +3156,8 @@ describe('verify-network', () => {
         {
           finding: 'same opening framing',
           pages: [
-            { site_id: 'site-1', slug: 'p1', passage: 'site-1 keeps field notes' },
-            { site_id: 'site-1', slug: 'p2', passage: 'site-1 second page' },
+            { site_id: 'site-1', slug: 'p1', passage: 'site-1 keeps field notes', direction: 'lead with the field log' },
+            { site_id: 'site-1', slug: 'p2', passage: 'site-1 second page', direction: 'open on the quiet close' },
             { site_id: 'peer-9', slug: 'q1', passage: 'peer keeps field notes' }
           ]
         },
