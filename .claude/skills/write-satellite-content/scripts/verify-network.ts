@@ -2401,10 +2401,8 @@ export async function main(args: string[]): Promise<number> {
         const named = [...residualEntries, ...voided];
         throw haltErr('COPY_RESIDUAL: ' + residualDetail(named));
       }
-      // The bound guards re-routed waves of recorded findings: only a kept
-      // finding routing again counts against it; a new finding and a
-      // sent-back residual each get their one wave exempt.
-      const boundEligible = outcomes.filter((o) => !o.residual && o.kept && !o.sentBack);
+      // Only an operator's sent-back attempt is exempt from the round bound.
+      const boundEligible = outcomes.filter((o) => !o.residual && !o.sentBack);
       if (cycle.rounds >= COPY_CYCLE_ROUNDS_BOUND && boundEligible.length > 0) {
         const records = boundEligible.map((o) => {
           const prior = cycle.awaiting.find((a) => a.ref === o.ref);
