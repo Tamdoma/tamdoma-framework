@@ -29,6 +29,7 @@ import {
   type LinkPlanPage
 } from '../scripts/content-weaver-contract';
 import { runMain } from './run-in-process';
+import { resetWorkspaceCache } from '../../../hooks/infrastructure/paths';
 
 const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
 const FIXTURES = path.join(import.meta.dir, 'fixtures', 'readable-outbound-links');
@@ -250,12 +251,36 @@ async function renderAssembled(repoRoot: string, siteId: string, urlPath: string
   return page.html;
 }
 
+// One content-verify phase entry: the seo workspace selector plus the
+// workspace state whose blueprint/binding/phase/index/entered_at identify
+// the cycle verify gates on.
+function seedPhaseEntry(root: string): void {
+  writeFile(path.join(root, '.spec', 'orchestrator', 'state.md'), '---\nworkspace: seo\n---\n');
+  const fields: Record<string, string> = {
+    mode: 'blueprint',
+    blueprint: 'satellite-network-v2',
+    phase: 'content-verify',
+    current_phase_index: '7',
+    phase_entered_at: '1000',
+    blueprint_bindings: '{"network_id":"' + NETWORK_ID + '"}',
+    selected_extension_ids: '[]'
+  };
+  const lines = Object.entries(fields).map(([key, value]) => key + ': ' + value);
+  writeFile(path.join(root, '.spec', 'workspaces', 'seo', 'orchestrator', 'state.md'),
+    '---\n' + lines.join('\n') + '\n---\n\n# state\n');
+  resetWorkspaceCache();
+}
+
 function makeRepo(): { root: string; control: string; artifact: string } {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'rol-e2e-')));
   const control = path.join(root, '.spec/workspaces/seo/satellite-network', NETWORK_ID);
   const artifact = path.join(root, 'seo/satellite-network', NETWORK_ID);
   fs.mkdirSync(control, { recursive: true });
   fs.mkdirSync(artifact, { recursive: true });
+  // copy-judgment-bound: the copy gate binds its cycle to the content-verify
+  // phase entry, so every fixture seeds the workspace state the entry read
+  // resolves against.
+  seedPhaseEntry(root);
   return { root, control, artifact };
 }
 
