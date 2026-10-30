@@ -3195,6 +3195,134 @@ describe('verify-network', () => {
       expect(bad.stderr).toContain('VERIFY_COPY_VERDICT_INVALID');
     });
 
+    // copy-repair-directions (criterion 1): a member routed a copy repair
+    // needs a non-empty direction; missing, whitespace-only or non-string
+    // directions reject COPY_VERDICT_INVALID naming the page, before any
+    // repairs.json or repair brief is written.
+    test('copy verdict direction: a routed page without a non-empty direction is invalid naming the page', async () => {
+      const repo = makeRepo();
+      writeConfig(repo, ['site-1']);
+      writeLedger(repo, ['site-1'], null);
+      writeProviders(repo);
+      writePersona(repo, 'site-1');
+      writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'p1' }, { slug: 'p2' }]);
+      writePage(repo, 'site-1', 'p1', 'article', 'site-1 intro.\n\nsite-1 keeps field notes.\n');
+      writePage(repo, 'site-1', 'p2', 'article', 'site-1 second page.\n\nsite-1 closes quietly.\n');
+      writeBrief(repo, 'site-1', 'p1', 'article');
+      writeBrief(repo, 'site-1', 'p2', 'article');
+      writeEvidence(repo, 'site-1', 'p1');
+      writeEvidence(repo, 'site-1', 'p2');
+      writeWeaveManifest(repo, 'site-1', [
+        { slug: 'p1', kind: 'article', judgments: [], links: [] },
+        { slug: 'p2', kind: 'article', judgments: [], links: [] }
+      ]);
+      const handoff = writeGateHandoff(repo);
+
+      const collect = await runVerifyOnce(repo, handoff);
+      expect(collect.code, 'collect: ' + collect.stderr).toBe(1);
+      expect(collect.stderr).toContain('VERIFY_COPY_VERDICT_MISSING');
+
+      const finding = {
+        finding: 'same opening framing',
+        pages: [
+          { site_id: 'site-1', slug: 'p1', passage: 'site-1 keeps field notes' },
+          { site_id: 'site-1', slug: 'p2', passage: 'site-1 closes quietly' }
+        ]
+      };
+      writeVerdict(repo, 'findings', [finding]);
+      const missing = await runVerifyOnce(repo, handoff);
+      expect(missing.code, 'missing direction: ' + missing.stderr).toBe(1);
+      expect(missing.stderr).toContain('VERIFY_COPY_VERDICT_INVALID');
+      expect(missing.stderr).toContain('site-1/p1');
+      expect(fs.existsSync(repairsPath(repo))).toBe(false);
+      expect(fs.existsSync(path.join(contentDir(repo, 'site-1'), 'briefs', 'repairs'))).toBe(false);
+
+      writeVerdict(repo, 'findings', [{
+        ...finding,
+        pages: [
+          { site_id: 'site-1', slug: 'p1', passage: 'site-1 keeps field notes', direction: '   ' },
+          { site_id: 'site-1', slug: 'p2', passage: 'site-1 closes quietly', direction: 'lead with the permit story' }
+        ]
+      }]);
+      const blank = await runVerifyOnce(repo, handoff);
+      expect(blank.code, 'blank direction: ' + blank.stderr).toBe(1);
+      expect(blank.stderr).toContain('VERIFY_COPY_VERDICT_INVALID');
+      expect(blank.stderr).toContain('site-1/p1');
+
+      writeVerdict(repo, 'findings', [{
+        ...finding,
+        pages: [
+          { site_id: 'site-1', slug: 'p1', passage: 'site-1 keeps field notes', direction: 5 },
+          { site_id: 'site-1', slug: 'p2', passage: 'site-1 closes quietly', direction: 'lead with the permit story' }
+        ]
+      }]);
+      const wrongShape = await runVerifyOnce(repo, handoff);
+      expect(wrongShape.code, 'non-string direction: ' + wrongShape.stderr).toBe(1);
+      expect(wrongShape.stderr).toContain('VERIFY_COPY_VERDICT_INVALID');
+
+      writeVerdict(repo, 'pass', []);
+      const pass = await runVerifyOnce(repo, handoff);
+      expect(pass.code, 'bound pass: ' + pass.stderr + pass.stdout).toBe(0);
+      expect(readRepairs(repo).repairs).toEqual([]);
+    });
+
+    // copy-repair-directions (criteria 1-2): a verdict giving every routed
+    // page a direction is accepted and each routed item carries that page's
+    // direction verbatim beside the colliding-passage detail; a read-only
+    // peer member receives no repair and needs no direction.
+    test('copy verdict direction: routed items carry the page direction verbatim beside the passage detail', async () => {
+      const repo = makeRepo();
+      writeConfig(repo, ['site-1']);
+      writeLedger(repo, ['site-1', 'peer-9'], null);
+      writeProviders(repo);
+      writePersona(repo, 'site-1');
+      writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'p1' }, { slug: 'p2' }]);
+      writePage(repo, 'site-1', 'p1', 'article', 'site-1 intro.\n\nsite-1 keeps field notes.\n');
+      writePage(repo, 'site-1', 'p2', 'article', 'site-1 second page.\n\nsite-1 closes quietly.\n');
+      writeBrief(repo, 'site-1', 'p1', 'article');
+      writeBrief(repo, 'site-1', 'p2', 'article');
+      writeEvidence(repo, 'site-1', 'p1');
+      writeEvidence(repo, 'site-1', 'p2');
+      writeWeaveManifest(repo, 'site-1', [
+        { slug: 'p1', kind: 'article', judgments: [], links: [] },
+        { slug: 'p2', kind: 'article', judgments: [], links: [] }
+      ]);
+      writePage(repo, 'peer-9', 'q1', 'article', 'peer keeps field notes.\n');
+      writeWeaveManifest(repo, 'peer-9', [{ slug: 'q1', kind: 'article', judgments: [], links: [] }]);
+      const handoff = writeGateHandoff(repo);
+
+      const collect = await runVerifyOnce(repo, handoff);
+      expect(collect.code, 'collect: ' + collect.stderr).toBe(1);
+      expect(collect.stderr).toContain('VERIFY_COPY_VERDICT_MISSING');
+
+      const p1Direction = 'Open with the inspector\'s "one visit" story; avoid the Reading-on lead and any questions-list frame';
+      const p2Direction = 'Use the ranked checklist shape from the permit file; avoid narrative openings';
+      writeVerdict(repo, 'findings', [{
+        finding: 'same opening framing',
+        pages: [
+          { site_id: 'site-1', slug: 'p1', passage: 'site-1 keeps field notes', direction: p1Direction },
+          { site_id: 'site-1', slug: 'p2', passage: 'site-1 closes quietly', direction: p2Direction },
+          { site_id: 'peer-9', slug: 'q1', passage: 'peer keeps field notes' }
+        ]
+      }]);
+      const r = await runVerifyOnce(repo, handoff);
+      expect(r.code, 'route run: ' + r.stderr + r.stdout).toBe(0);
+      const repairs = readRepairs(repo).repairs;
+      expect(repairs.map((e) => e.unit_id).sort()).toEqual(['site-1/p1', 'site-1/p2']);
+      const itemOf = (unitId: string): string =>
+        (repairs.find((e) => e.unit_id === unitId)!.items as string[])
+          .find((i) => i.startsWith('cross_site_copy_review:'))!;
+      const p1Item = itemOf('site-1/p1');
+      const p2Item = itemOf('site-1/p2');
+      expect(p1Item).toContain('site-1 keeps field notes');
+      expect(p1Item).toContain(p1Direction);
+      expect(p1Item).not.toContain(p2Direction);
+      expect(p2Item).toContain('site-1 closes quietly');
+      expect(p2Item).toContain(p2Direction);
+      expect(p2Item).not.toContain(p1Direction);
+      expect(fs.existsSync(path.join(contentDir(repo, 'peer-9'), 'briefs'))).toBe(false);
+    });
+
     // copy-repair-limit: a legacy copy_repairs row is inert. A page named by a
     // new copy finding on a changed body gets a paragraphs repair instead of
     // the old VERIFY_COPY_REPAIR_LIMIT halt, the fail verdict writes no rows,
