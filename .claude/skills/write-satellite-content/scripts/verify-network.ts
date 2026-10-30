@@ -1573,6 +1573,7 @@ interface ConsumedEntry {
   emitted: boolean;
   bound_pages: AwaitingBoundPage[];
   verdict_sha256: string;
+  snapshot_reference: number | null;
 }
 
 interface CopyCycle {
@@ -1830,6 +1831,28 @@ function copyBindingMatches(pages: AwaitingBoundPage[], judged: Map<string, Json
   return pages.every((page) => JSON.stringify(judged.get(page.site_id + '/' + page.slug)) === JSON.stringify(page.judged_entry));
 }
 
+function copyFindingReferences(verdict: CopyVerdict, snapshot: CopyCycle['verdict_snapshot']): (number | null)[] {
+  const replay = snapshot !== null && verdict.bound_evidence_sha256 === snapshot.bound_evidence_sha256
+    && JSON.stringify(verdict.findings) === JSON.stringify(snapshot.findings);
+  return verdict.findings.map((finding, index) => {
+    if (replay) return index;
+    const previous = snapshot !== null && finding.reference !== undefined ? snapshot.findings[finding.reference] : undefined;
+    return previous !== undefined && finding.pages.length > 0
+      && finding.pages.every((page) => previous.pages.some((member) => member.site_id === page.site_id && member.slug === page.slug))
+      ? finding.reference as number
+      : null;
+  });
+}
+
+function rebaseCopyDecisions(entries: ConsumedEntry[], verdict: CopyVerdict | null, snapshot: CopyCycle['verdict_snapshot']): ConsumedEntry[] {
+  if (verdict === null) return entries;
+  const references = copyFindingReferences(verdict, snapshot);
+  return entries.map((entry) => {
+    const index = entry.snapshot_reference === null ? -1 : references.indexOf(entry.snapshot_reference);
+    return { ...entry, snapshot_reference: index < 0 ? null : index };
+  });
+}
+
 // Operator decisions apply before routing: unknown refs, conflicting
 // re-decisions and invalid choices halt COPY_DECISION_INVALID; accepts whose
 // bound pages' judged entries changed are voided (unconsumed, the residual
@@ -1853,7 +1876,7 @@ function applyCopyDecisions(
     }
     const entry = byRef.get(decision.reference);
     if (entry === undefined) {
-      const past = cycle.consumed.find((c) => c.reference === decision.reference);
+      const past = cycle.consumed.findLast((c) => c.reference === decision.reference);
       if (past === undefined) {
         throw haltErr('COPY_DECISION_INVALID: unknown reference ' + decision.reference);
       }
@@ -1878,7 +1901,7 @@ function applyCopyDecisions(
         voided.push(entry);
         continue;
       }
-      pending.push({ generation: entry.generation, reference: entry.ref, choice: 'accept', reason: decision.reason, emitted: false, bound_pages: entry.bound_pages, verdict_sha256: verdictSha256 });
+      pending.push({ generation: entry.generation, reference: entry.ref, choice: 'accept', reason: decision.reason, emitted: false, bound_pages: entry.bound_pages, verdict_sha256: verdictSha256, snapshot_reference: Number(entry.ref.slice(1)) });
       cycle.awaiting = cycle.awaiting.filter((other) => other !== entry);
       continue;
     }
@@ -1889,7 +1912,7 @@ function applyCopyDecisions(
     }
     entry.sent_back = true;
     entry.repaired_once = true;
-    pending.push({ generation: entry.generation, reference: entry.ref, choice: 'repair_again', reason: decision.reason, emitted: false, bound_pages: entry.bound_pages, verdict_sha256: verdictSha256 });
+    pending.push({ generation: entry.generation, reference: entry.ref, choice: 'repair_again', reason: decision.reason, emitted: false, bound_pages: entry.bound_pages, verdict_sha256: verdictSha256, snapshot_reference: Number(entry.ref.slice(1)) });
   }
   if (stopped.length > 0) {
     throw haltErr('COPY_STOPPED: operator stopped ' + stopped.join(', '));
@@ -1901,6 +1924,7 @@ interface CopyFindingOutcome {
   ref: string;
   finding: CopyVerdictFinding;
   kept: boolean;
+  snapshotReference: number | null;
   routedAffected: { member: CopyVerdictPage; site: SiteCtx }[];
   residual: boolean;
   sentBack: boolean;
@@ -1927,22 +1951,18 @@ function routeCopyVerdict(
   const known = new Set(collected.flatMap((site) => site.pages.map((page) => site.site_id + '/' + page.slug)));
   const sitesById = new Map(sites.map((site) => [site.siteId, site]));
   const snapshot = cycle.verdict_snapshot;
+  const references = copyFindingReferences(verdict, snapshot);
   const consumed = [...cycle.consumed, ...consumedThisRun];
   for (const [index, entry] of verdict.findings.entries()) {
-    const snapshotFinding = snapshot !== null && entry.reference !== undefined
-      ? snapshot.findings[entry.reference]
-      : undefined;
-    const kept = snapshotFinding !== undefined && entry.pages.length > 0
-      && entry.pages.every((page) => snapshotFinding.pages.some((sp) =>
-        sp.site_id === page.site_id && sp.slug === page.slug));
-    const snapshotRef = kept ? 'f' + String(entry.reference) : null;
+    const snapshotReference = references[index];
+    const kept = snapshotReference !== null;
     const ref = 'f' + String(index);
-    const sentBack = snapshotRef !== null
-      && (consumedThisRun.some((c) => c.reference === snapshotRef && c.choice === 'repair_again')
-        || cycle.consumed.some((c) => c.reference === snapshotRef && c.choice === 'repair_again'
+    const sentBack = snapshotReference !== null
+      && (consumedThisRun.some((c) => c.snapshot_reference === snapshotReference && c.choice === 'repair_again')
+        || cycle.consumed.some((c) => c.snapshot_reference === snapshotReference && c.choice === 'repair_again'
           && c.verdict_sha256 === verdictSha256 && decisions.some((decision) => decision.reference === c.reference)));
-    if (snapshotRef !== null
-      && consumed.some((c) => c.reference === snapshotRef && c.choice === 'accept')) {
+    if (snapshotReference !== null
+      && consumed.some((c) => c.snapshot_reference === snapshotReference && c.choice === 'accept')) {
       continue;
     }
     for (const member of entry.pages) {
@@ -1971,7 +1991,7 @@ function routeCopyVerdict(
         return site === undefined ? [] : [{ member, site }];
       });
     }
-    outcomes.push({ ref, finding: entry, kept, routedAffected, residual: routedAffected.length === 0, sentBack });
+    outcomes.push({ ref, finding: entry, kept, snapshotReference, routedAffected, residual: routedAffected.length === 0, sentBack });
   }
   return outcomes;
 }
@@ -2028,14 +2048,14 @@ function residualDetail(entries: AwaitingEntry[]): string {
   ).join('; ');
 }
 
-// Merge recorded entries into the awaiting set by ref: a re-recorded ref
+// Merge recorded entries into the awaiting set by generation: a kept finding
 // replaces its entry (fresh bound pages, preserved repaired_once via the
 // caller), the rest carry over.
 function mergeAwaiting(cycle: CopyCycle, records: AwaitingEntry[]): void {
-  const byRef = new Map(cycle.awaiting.map((entry) => [entry.ref, entry]));
+  const byRef = new Map(cycle.awaiting.map((entry) => [entry.generation, entry]));
   for (const record of records) {
-    const prior = byRef.get(record.ref);
-    byRef.set(record.ref, prior === undefined ? record : { ...record, repaired_once: prior.repaired_once || record.repaired_once });
+    const prior = byRef.get(record.generation);
+    byRef.set(record.generation, prior === undefined ? record : { ...record, repaired_once: prior.repaired_once || record.repaired_once });
   }
   cycle.awaiting = [...byRef.values()];
 }
@@ -2373,7 +2393,7 @@ export async function main(args: string[]): Promise<number> {
           ? cycle.verdict_snapshot
           : { bound_evidence_sha256: String(evidenceDocJson.evidence_sha256), findings: copyVerdict.findings },
         baseline: copyVerdict === null ? cycle.baseline : baseline,
-        consumed: [...cycle.consumed, ...extraConsumed],
+        consumed: rebaseCopyDecisions([...cycle.consumed, ...extraConsumed], copyVerdict, cycle.verdict_snapshot),
         ...over,
       });
       const persist = (extraConsumed: ConsumedEntry[]): void => writeCopyCycle(stateFile, persistedCycle(extraConsumed, {}));
@@ -2386,15 +2406,17 @@ export async function main(args: string[]): Promise<number> {
       // A residual is any unrouted verdict finding, any voided acceptance, or
       // any still-awaiting entry; sent-back entries stay only when their
       // finding re-residuals.
-      const residualEntries = outcomes.filter((o) => o.residual)
-        .map((o) => {
-          const prior = cycle.awaiting.find((a) => a.ref === o.ref);
-          return recordAwaiting(o.ref, o.finding, o.finding.pages, judged, cycle.awaiting_generation, prior?.repaired_once ?? false);
-        });
+      const awaitingRecordFor = (outcome: CopyFindingOutcome): AwaitingEntry => {
+        const prior = outcome.kept ? cycle.awaiting.find((item) => item.ref === 'f' + String(outcome.snapshotReference)) : undefined;
+        const consumed = outcome.kept ? cycle.consumed.findLast((item) => item.snapshot_reference === outcome.snapshotReference) : undefined;
+        return recordAwaiting(outcome.ref, outcome.finding, outcome.finding.pages, judged,
+          prior?.generation ?? consumed?.generation ?? cycle.awaiting_generation++,
+          prior?.repaired_once === true || consumed?.choice === 'repair_again');
+      };
+      const residualEntries = outcomes.filter((o) => o.residual).map(awaitingRecordFor);
       const awaitingNow = cycle.awaiting.filter((a) => !a.sent_back);
       if (residualEntries.length > 0 || voided.length > 0) {
         mergeAwaiting(cycle, [...residualEntries, ...voided]);
-        cycle.awaiting_generation += 1;
         persist(pending);
         const named = [...residualEntries, ...voided];
         throw haltErr('COPY_RESIDUAL: ' + residualDetail(named));
@@ -2402,10 +2424,7 @@ export async function main(args: string[]): Promise<number> {
       // Only an operator's sent-back attempt is exempt from the round bound.
       const boundEligible = outcomes.filter((o) => !o.residual && !o.sentBack);
       if (cycle.rounds >= COPY_CYCLE_ROUNDS_BOUND && boundEligible.length > 0) {
-        const records = boundEligible.map((o) => {
-          const prior = cycle.awaiting.find((a) => a.ref === o.ref);
-          return recordAwaiting(o.ref, o.finding, o.finding.pages, judged, cycle.awaiting_generation, prior?.repaired_once ?? false);
-        });
+        const records = boundEligible.map(awaitingRecordFor);
         mergeAwaiting(cycle, records);
         persist(pending);
         throw haltErr('COPY_BOUND: round bound ' + String(COPY_CYCLE_ROUNDS_BOUND) + ' reached: ' + residualDetail(records));
@@ -2422,13 +2441,14 @@ export async function main(args: string[]): Promise<number> {
         cycle: persistedCycle([], {
           rounds: cycle.rounds + (outcomes.some((o) => !o.residual && !o.sentBack) ? 1 : 0),
           awaiting: awaitingNow,
-          consumed: [...cycle.consumed, ...pending].map((c) => c.choice === 'accept' && !c.emitted ? { ...c, emitted: true } : c),
+          consumed: rebaseCopyDecisions([...cycle.consumed, ...pending], copyVerdict, cycle.verdict_snapshot)
+            .map((c) => c.choice === 'accept' && !c.emitted ? { ...c, emitted: true } : c),
         }),
       };
       copyDispositions = [...cycle.consumed, ...pending]
         .filter((c) => c.choice === 'accept' && !c.emitted)
         .map((c): JsonRecord => {
-          const finding = cycle.verdict_snapshot?.findings[Number(c.reference.slice(1))];
+          const finding = c.snapshot_reference === null ? undefined : cycle.verdict_snapshot?.findings[c.snapshot_reference];
           return {
             unit_id: c.reference,
             kind: 'cross_site_copy_review',
