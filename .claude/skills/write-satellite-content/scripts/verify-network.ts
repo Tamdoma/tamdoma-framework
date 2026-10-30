@@ -1571,6 +1571,7 @@ interface ConsumedEntry {
   choice: string;
   reason: string | null;
   emitted: boolean;
+  bound_pages: AwaitingBoundPage[];
 }
 
 interface CopyCycle {
@@ -1824,6 +1825,10 @@ function baselineEntry(cycle: CopyCycle, unitId: string): JsonRecord | undefined
   return undefined;
 }
 
+function copyBindingMatches(pages: AwaitingBoundPage[], judged: Map<string, JsonRecord>): boolean {
+  return pages.every((page) => JSON.stringify(judged.get(page.site_id + '/' + page.slug)) === JSON.stringify(page.judged_entry));
+}
+
 // Operator decisions apply before routing: unknown refs, conflicting
 // re-decisions and invalid choices halt COPY_DECISION_INVALID; accepts whose
 // bound pages' judged entries changed are voided (unconsumed, the residual
@@ -1835,6 +1840,7 @@ function applyCopyDecisions(
   judged: Map<string, JsonRecord>,
   affectedIds: Set<string>
 ): { pending: ConsumedEntry[]; voided: AwaitingEntry[] } {
+  cycle.consumed = cycle.consumed.filter((entry) => entry.choice !== 'accept' || copyBindingMatches(entry.bound_pages, judged));
   const pending: ConsumedEntry[] = [];
   const voided: AwaitingEntry[] = [];
   const stopped: string[] = [];
@@ -1866,15 +1872,11 @@ function applyCopyDecisions(
       if (decision.reason === null || decision.reason.trim() === '') {
         throw haltErr('COPY_DECISION_INVALID: accept for ' + decision.reference + ' needs a reason');
       }
-      const changed = entry.bound_pages.some((bound) => {
-        const current = judged.get(bound.site_id + '/' + bound.slug);
-        return current === undefined || JSON.stringify(current) !== JSON.stringify(bound.judged_entry);
-      });
-      if (changed) {
+      if (!copyBindingMatches(entry.bound_pages, judged)) {
         voided.push(entry);
         continue;
       }
-      pending.push({ generation: entry.generation, reference: entry.ref, choice: 'accept', reason: decision.reason, emitted: false });
+      pending.push({ generation: entry.generation, reference: entry.ref, choice: 'accept', reason: decision.reason, emitted: false, bound_pages: entry.bound_pages });
       cycle.awaiting = cycle.awaiting.filter((other) => other !== entry);
       continue;
     }
@@ -1885,7 +1887,7 @@ function applyCopyDecisions(
     }
     entry.sent_back = true;
     entry.repaired_once = true;
-    pending.push({ generation: entry.generation, reference: entry.ref, choice: 'repair_again', reason: decision.reason, emitted: false });
+    pending.push({ generation: entry.generation, reference: entry.ref, choice: 'repair_again', reason: decision.reason, emitted: false, bound_pages: entry.bound_pages });
   }
   if (stopped.length > 0) {
     throw haltErr('COPY_STOPPED: operator stopped ' + stopped.join(', '));
