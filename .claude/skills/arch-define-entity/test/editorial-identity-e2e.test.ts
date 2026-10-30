@@ -293,6 +293,10 @@ describe('editorial identity end-to-end', () => {
     expect(briefAt(net, 'site-2', site2About).supplied_facts?.author_name).toBe(AUTHOR);
 
     // Verify-network repeat pass over the assembled content.
+    writeFile(join(net.root, '.spec', 'orchestrator', 'state.md'), '---\nworkspace: seo\n---\n');
+    writeFile(join(net.root, '.spec', 'workspaces', 'seo', 'orchestrator', 'state.md'),
+      '---\nmode: blueprint\nblueprint: satellite-network-v2\nphase: content-verify\n' +
+      'current_phase_index: 7\nphase_entered_at: 1000\nblueprint_bindings: {"network_id":"' + NETWORK_ID + '"}\nselected_extension_ids: []\n---\n');
     const handoffPath = join(net.controlRoot, 'verify', 'handoff.json');
     writeJson(handoffPath, {
       $schema: 'handoff-v1',

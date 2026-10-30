@@ -36,14 +36,14 @@ Recheck every finalized page of the network's affected sites plus update-cycle f
 
 ## Procedure
 
-The phase is collect, judge, verdict, rerun. The same command runs collect and the acceptance gate; the judgment and verdict are session work between the two runs.
+The phase is collect, judge, verdict, rerun — plus an operator decisions step when the bounded copy cycle halts for answers. The same command runs collect and the acceptance gate; the judgment, verdict and decisions are session work between the runs.
 
 ### 1. Collect
 
 Run from the repo root:
 
 ```bash
-bun .claude/skills/write-satellite-content/scripts/verify-network.ts <network_id> <gate_handoff_path>
+bun .claude/skills/write-satellite-content/scripts/verify-network.ts <network_id> <gate_handoff_path> [decisions_json_path]
 ```
 
 The script writes `00-network/copy-evidence.json` — per site, each page's `slug`, `kind`, `body_sha256`, `headings`, `opening_paragraph`, `client_mentions`, `heading_sequence` and `exempt_sentences`, with read-only ledger peers marked `read_only` — plus its top-level `evidence_sha256`. When no `00-network/copy-verdict.json` binds that evidence it exits 1 naming `VERIFY_COPY_VERDICT_MISSING`, `VERIFY_COPY_VERDICT_STALE` or `VERIFY_COPY_VERDICT_INVALID`; those exits open the judgment step and are not a phase halt. Any other non-zero exit or `HALT` line stops the phase; report the printed code verbatim.
@@ -71,6 +71,8 @@ The mechanical floor already emits its verbatim repeats as `cross_site_sentence_
 
 ### 3. Verdict
 
+One walk entry into content-verify is one copy cycle. The run halts `VERIFY_PHASE_ENTRY` when the workspace state lacks a `content-verify` entry matching this network, and one entry's judgments, rechecks and decisions share the cycle state `00-network/copy-judgment-state.json`, fresh on a new entry. The first judged verdict of a cycle is a full judgment of every collected page; each later judged verdict is a recheck against the recorded findings, keeping or closing each by `reference` and judging only changed pages as new.
+
 Write `00-network/copy-verdict.json`:
 
 ```json
@@ -79,12 +81,28 @@ Write `00-network/copy-verdict.json`:
   "verdict": "pass",
   "bound_evidence_sha256": "<the evidence file's evidence_sha256>",
   "provenance": "verify-session",
-  "findings": [{ "finding": "<what repeats and why>", "pages": [{ "site_id": "<site>", "slug": "<page>", "passage": "<the colliding text>", "direction": "<structure to use and shapes to avoid for this page>" }] }]
+  "findings": [{ "finding": "<what repeats and why>", "reference": 0, "pages": [{ "site_id": "<site>", "slug": "<page>", "passage": "<the colliding text>", "direction": "<structure to use and shapes to avoid for this page>" }] }]
 }
 ```
 
-`verdict` is `pass` with an empty `findings` array or `findings` with every judgment finding. `bound_evidence_sha256` equals the `evidence_sha256` of the evidence file just judged, so a changed or repaired page stales the verdict. Each `pages` entry names one colliding page and its passage verbatim. Each page the finding routes a repair to — every affected-site member, peers excluded — also carries a `direction`: this page's concrete structure to use and the shapes it must avoid, written against the current passages so each routed page gets a distinct target. Members that receive no repair need none.
+`verdict` is `pass` with an empty `findings` array or `findings` with every judgment finding. `bound_evidence_sha256` equals the `evidence_sha256` of the evidence file just judged, so a changed or repaired page stales the verdict. Each `pages` entry names one colliding page and its passage verbatim. Each page the finding routes a repair to — every affected-site member, peers excluded — also carries a `direction`: this page's concrete structure to use and the shapes it must avoid, written against the current passages so each routed page gets a distinct target. Members that receive no repair need none. In a recheck, `reference` is the integer index of a recorded finding in the stored verdict: a kept finding names its `reference` plus the `pages` subset still colliding, and a recorded finding left out of the recheck is closed. A finding without `reference`, or naming a page outside the referenced subset, is new; it must name at least one changed page, else `COPY_VERDICT_INVALID`. It may also name unchanged pages and read-only peers as collision context; repairs route only to its changed affected pages. Changed is measured on the page's judged evidence entry — the serialized entry without `body_sha256` — against the latest judged pass, and a page absent from the recorded baseline counts as changed.
 
 ### 4. Rerun
 
-Run the same command again. A `findings` verdict routes `paragraphs` repairs to each named affected page, naming each colliding passage and site; peers named in a finding only inform the repair text and never get a repair. A missing, stale or invalid verdict exits 1 naming `VERIFY_COPY_VERDICT_MISSING`, `VERIFY_COPY_VERDICT_STALE` or `VERIFY_COPY_VERDICT_INVALID` and never writes `repairs.json`; a verdict that leaves a routed page's `direction` absent or empty is invalid and the halt names the page. Repeated copy repair rounds on the same page follow the shared HALT Protocol round bound in `/.claude/skills/_shared/common-boilerplate.md#halt-protocol`; there is no per-page mechanical cap. Any other non-zero exit or `HALT` line stops the phase; report the printed code verbatim.
+Run the same command again. A `findings` verdict routes `paragraphs` repairs to each named affected page, naming each colliding passage and site; peers named in a finding only inform the repair text and never get a repair. A missing, stale or invalid verdict exits 1 naming `VERIFY_COPY_VERDICT_MISSING`, `VERIFY_COPY_VERDICT_STALE` or `VERIFY_COPY_VERDICT_INVALID` and never writes `repairs.json`; a verdict that leaves a routed page's `direction` absent or empty is invalid and the halt names the page. Any other non-zero exit or `HALT` line stops the phase; report the printed code verbatim.
+
+A `00-network/copy-judgment-state.json` that cannot be parsed or validated halts `VERIFY_COPY_STATE_INVALID` naming `discard state` as the recovery decision; a `discard_state` decision renames the file to `copy-judgment-state.json.invalid` and the cycle restarts at a full judgment with the count at 0. The same decision against a valid state file is refused.
+
+The cycle is bounded under the shared HALT Protocol round bound in `/.claude/skills/_shared/common-boilerplate.md#halt-protocol`: each run that routes copy repairs charges one round, at most 2, and a verdict that would route a third wave stops the cycle instead of writing repairs. A kept or new finding that routes to no affected page — every named member a peer — is a residual. Either end writes no `repairs.json`, records the awaiting set and halts naming each residual's reference, pages and passages — `VERIFY_COPY_BOUND` at the bound, `VERIFY_COPY_RESIDUAL` for an unroutable finding. A residual left unanswered halts again on the next run. Exhaustion is never acceptance: the gate stays open until the operator answers each residual.
+
+### 5. Decisions
+
+Answer each residual by writing a decisions JSON file and rerunning with it as the third argument:
+
+```json
+{ "decisions": [{ "reference": "<residual ref>", "choice": "accept|repair_again|stop|discard_state", "reason": "<the operator's words>" }] }
+```
+
+`accept` closes the residual and requires a `reason`; the run emits the residual and its reason in the envelope's `operator_dispositions` and routes no repair for it — floor and every other item on the same pages still route, so with nothing else blocking `repairs` is `[]` and the gate closes. The acceptance binds every page the residual names, affected and peer alike, by its judged entry: a changed judged entry on a bound page voids it, leaves the decision unconsumed and returns the finding to judgment, while a body-only change keeps it. `repair_again` sends the residual back through routing once, lawful only while it still routes to an affected page. `stop` ends the cycle halted with no `repairs.json` and no closing rerun. `discard_state` applies only while the state file is invalid, carrying the reference `state` and a `reason`.
+
+A decision naming a reference outside the awaiting set, a second `repair_again` for one residual, a `repair_again` for a residual that routes nowhere, or a `discard_state` against valid state halts `VERIFY_COPY_DECISION_INVALID`. Repeating an already-consumed decision exactly — same reference, choice and reason — is a no-op, so the same file can ride collect and rerun; a different choice or reason for a consumed reference halts `VERIFY_COPY_DECISION_INVALID`.

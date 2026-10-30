@@ -14,6 +14,7 @@ import { main as prepMain } from '../scripts/prepare-briefs';
 import { main as verifyMain } from '../scripts/verify-network';
 import { runMain } from './run-in-process';
 import { writeDirectionForSite } from './direction-fixture';
+import { resetWorkspaceCache } from '../../../hooks/infrastructure/paths';
 
 const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
 const SKILL_SCRIPTS = path.join(WORKTREE, '.claude/skills/write-satellite-content/scripts');
@@ -90,6 +91,32 @@ function writeJson(file: string, value: unknown): void {
   fs.writeFileSync(file, JSON.stringify(value, null, 2) + '\n');
 }
 
+function writeFile(file: string, content: string): void {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, content);
+}
+
+// One content-verify phase entry: the seo workspace selector plus the
+// workspace state whose blueprint/binding/phase/index/entered_at identify
+// the cycle verify gates on.
+function seedPhaseEntry(repo: RepoFixture): void {
+  const rootState = path.join(repo.root, '.spec', 'orchestrator', 'state.md');
+  writeFile(rootState, '---\nworkspace: seo\n---\n');
+  const wsState = path.join(repo.root, '.spec', 'workspaces', 'seo', 'orchestrator', 'state.md');
+  const fields: Record<string, string> = {
+    mode: 'blueprint',
+    blueprint: 'satellite-network-v2',
+    phase: 'content-verify',
+    current_phase_index: '7',
+    phase_entered_at: '1000',
+    blueprint_bindings: '{"network_id":"' + NETWORK_ID + '"}',
+    selected_extension_ids: '[]'
+  };
+  const lines = Object.entries(fields).map(([key, value]) => key + ': ' + value);
+  writeFile(wsState, '---\n' + lines.join('\n') + '\n---\n\n# state\n');
+  resetWorkspaceCache();
+}
+
 interface RepoFixture {
   root: string;
   control: string;
@@ -115,7 +142,12 @@ function makeRepo(): RepoFixture {
   fs.mkdirSync(workerSkillDir, { recursive: true });
   fs.writeFileSync(path.join(workerSkillDir, 'SKILL.md'),
     '---\nname: write-satellite-batch\ndescription: "Fixture batch worker"\nmodel: claude-sonnet-5-5\neffort: high\nargument-kind: handoff\noutput-type: log\n---\n\n# write-satellite-batch\n');
-  return { root, control, artifact };
+  const repo = { root, control, artifact };
+  // copy-judgment-bound: the copy gate binds its cycle to the content-verify
+  // phase entry, so every fixture seeds the workspace state the entry read
+  // resolves against.
+  seedPhaseEntry(repo);
+  return repo;
 }
 
 function writeConfig(repo: RepoFixture, siteIds: string[]): void {

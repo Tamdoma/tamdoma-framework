@@ -569,6 +569,14 @@ async function main(): Promise<void> {
 
   // Stage: finalize (weave-manifest) then verify-network (real gate CLI).
   runStep([join(SCRIPTS, 'write-satellite-content', 'scripts', 'finalize-network.ts'), NETWORK_ID], RUN_ROOT, 'finalize-network');
+  const rootStatePath = join(RUN_ROOT, '.spec', 'orchestrator', 'state.md');
+  const workspaceStatePath = join(RUN_ROOT, '.spec', 'workspaces', 'seo', 'orchestrator', 'state.md');
+  mkdirSync(dirname(rootStatePath), { recursive: true });
+  writeFileSync(rootStatePath, '---\nworkspace: seo\n---\n');
+  mkdirSync(dirname(workspaceStatePath), { recursive: true });
+  writeFileSync(workspaceStatePath,
+    '---\nmode: blueprint\nblueprint: satellite-network-v2\nphase: content-verify\n' +
+    'current_phase_index: 7\nphase_entered_at: 1000\nblueprint_bindings: {"network_id":"' + NETWORK_ID + '"}\nselected_extension_ids: []\n---\n');
   const gateHandoffPath = join(RUN_ROOT, 'gate-handoff.json');
   writeJson(gateHandoffPath, {
     $schema: 'handoff-v1',

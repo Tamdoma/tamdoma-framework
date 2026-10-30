@@ -379,6 +379,9 @@ describe('satellite lane rerun on a built network', () => {
 		// The gate accepts only behind a bound copy verdict: a MISSING/STALE/
 		// INVALID exit gets one hand-written pass verdict bound to the
 		// collected evidence hash and one rerun.
+		writeText(join(root, '.spec', 'workspaces', 'seo', 'orchestrator', 'state.md'),
+			'---\nmode: blueprint\nblueprint: satellite-network-v2\nphase: content-verify\n' +
+			'current_phase_index: 7\nphase_entered_at: 1000\nblueprint_bindings: {"network_id":"' + NETWORK_ID + '"}\nselected_extension_ids: []\n---\n');
 		const collect = runScript(root, VERIFY_SCRIPT, [NETWORK_ID, gateHandoffPath]);
 		let verify = collect;
 		if (collect.code !== 0 && /VERIFY_COPY_VERDICT_(MISSING|STALE|INVALID)/.test(collect.stderr)) {
