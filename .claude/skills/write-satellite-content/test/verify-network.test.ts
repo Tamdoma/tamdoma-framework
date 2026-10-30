@@ -2641,6 +2641,23 @@ describe('verify-network', () => {
       expect(readRepairs(repo)).toEqual(envelope);
     });
 
+    test('F6 a consumed repair authorization does not exempt later rechecks', async () => {
+      const repo = makeRepo();
+      copyRepo(repo);
+      const handoff = writeGateHandoff(repo);
+      const finding = { finding: 'same opening framing', pages: [COLLIDING('site-1', 'page-01', 'site-1 field notes')] };
+      expect((await firstWave(repo, handoff, finding)).code).toBe(0);
+      writeVerdict(repo, 'findings', [{ ...finding, reference: 0 }]);
+      expect((await runVerifyOnce(repo, handoff)).code).toBe(0);
+      expect((await runVerifyOnce(repo, handoff)).stderr).toContain('VERIFY_COPY_BOUND');
+      const decisions = writeDecisions(repo, [{ reference: 'f0', choice: 'repair_again', reason: 'one final rewrite' }]);
+      expect((await runVerifyOnce(repo, handoff, decisions)).code).toBe(0);
+      const later = await runVerifyOnce(repo, handoff);
+      expect(later.stderr).toContain('VERIFY_COPY_BOUND');
+      expect(readCopyState(repo)!.rounds).toBe(2);
+      expect(fs.existsSync(repairsPath(repo))).toBe(false);
+    });
+
     test('criterion 1: the round count survives a new handoff, rerun and evidence hash; a new entry starts fresh', async () => {
       const repo = makeRepo();
       copyRepo(repo);
