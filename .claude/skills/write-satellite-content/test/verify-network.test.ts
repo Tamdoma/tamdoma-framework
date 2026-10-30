@@ -2551,6 +2551,32 @@ describe('verify-network', () => {
       expect((await runVerifyOnce(repo, handoff)).stderr).toContain('VERIFY_COPY_VERDICT_INVALID');
     });
 
+    test('F3 a kept page subset allows current passages and directions, and needs none at the bound', async () => {
+      const repo = makeRepo();
+      copyRepo(repo);
+      const handoff = writeGateHandoff(repo);
+      const finding = {
+        finding: 'same opening framing',
+        pages: [COLLIDING('site-1', 'page-01', 'site-1 field notes'), COLLIDING('site-2', 'page-01', 'site-2 field notes')]
+      };
+      expect((await firstWave(repo, handoff, finding)).code).toBe(0);
+      writeVerdict(repo, 'findings', [{
+        ...finding,
+        reference: 0,
+        pages: finding.pages.map((page) => ({ ...page, passage: page.site_id + ' opens the note', direction: 'new structure for ' + page.site_id }))
+      }]);
+      expect((await runVerifyOnce(repo, handoff)).code).toBe(0);
+      expect(readRepairs(repo).repairs.map((entry) => entry.unit_id).sort()).toEqual(['site-1/page-01', 'site-2/page-01']);
+      writeVerdict(repo, 'findings', [{
+        ...finding,
+        reference: 0,
+        pages: finding.pages.map(({ direction: _direction, ...page }) => page)
+      }]);
+      const halted = await runVerifyOnce(repo, handoff);
+      expect(halted.stderr).toContain('VERIFY_COPY_BOUND');
+      expect(fs.existsSync(repairsPath(repo))).toBe(false);
+    });
+
     test('criterion 1: the round count survives a new handoff, rerun and evidence hash; a new entry starts fresh', async () => {
       const repo = makeRepo();
       copyRepo(repo);
