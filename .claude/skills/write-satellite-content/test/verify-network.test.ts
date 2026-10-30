@@ -2658,6 +2658,26 @@ describe('verify-network', () => {
       expect(fs.existsSync(repairsPath(repo))).toBe(false);
     });
 
+    test('F8 an accepted snapshot position cannot accept a later unrelated finding', async () => {
+      const repo = makeRepo();
+      copyRepo(repo);
+      const handoff = writeGateHandoff(repo);
+      await seedResidual(repo, handoff);
+      const decisions = writeDecisions(repo, [{ reference: 'f0', choice: 'accept', reason: 'approved peer residual' }]);
+      expect((await runVerifyOnce(repo, handoff, decisions)).code).toBe(0);
+      writePage(repo, 'site-1', 'page-01', 'article', 'site-1 changes its opening.\n\nsite-1 field notes.\n');
+      writeEvidence(repo, 'site-1', 'page-01');
+      writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article', judgments: [], links: [] }]);
+      expect((await runVerifyOnce(repo, handoff)).stderr).toContain('COPY_VERDICT_STALE');
+      const later = { finding: 'different framing collision', pages: [COLLIDING('site-1', 'page-01', 'site-1 changes its opening')] };
+      writeVerdict(repo, 'findings', [later]);
+      expect((await runVerifyOnce(repo, handoff)).code).toBe(0);
+      writeVerdict(repo, 'findings', [{ ...later, reference: 0 }]);
+      const result = await runVerifyOnce(repo, handoff);
+      expect(result.stderr).toContain('VERIFY_COPY_BOUND');
+      expect(fs.existsSync(repairsPath(repo))).toBe(false);
+    });
+
     test('criterion 1: the round count survives a new handoff, rerun and evidence hash; a new entry starts fresh', async () => {
       const repo = makeRepo();
       copyRepo(repo);
