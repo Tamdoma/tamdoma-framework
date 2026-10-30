@@ -1574,6 +1574,7 @@ interface ConsumedEntry {
   bound_pages: AwaitingBoundPage[];
   verdict_sha256: string;
   snapshot_reference: number | null;
+  gate_handoff_id: string;
 }
 
 interface CopyCycle {
@@ -1702,12 +1703,13 @@ const validateCopyCycle = ajv.compile({
     },
     consumed: {
       type: 'array', items: {
-        type: 'object', required: ['generation', 'reference', 'choice', 'reason', 'emitted', 'bound_pages', 'verdict_sha256', 'snapshot_reference'],
+        type: 'object', required: ['generation', 'reference', 'choice', 'reason', 'emitted', 'bound_pages', 'verdict_sha256', 'snapshot_reference', 'gate_handoff_id'],
         properties: {
           generation: { type: 'integer', minimum: 1 }, reference: { type: 'string', pattern: '^f[0-9]+$' },
           choice: { enum: ['accept', 'repair_again'] }, reason: { type: ['string', 'null'] }, emitted: { type: 'boolean' },
           bound_pages: { $ref: '#/$defs/binding' }, verdict_sha256: { type: 'string' },
           snapshot_reference: { type: ['integer', 'null'], minimum: 0 },
+          gate_handoff_id: { type: 'string' },
         },
       },
     },
@@ -1935,7 +1937,8 @@ function applyCopyDecisions(
   decisions: CopyDecision[],
   judged: Map<string, JsonRecord>,
   affectedIds: Set<string>,
-  verdictSha256: string
+  verdictSha256: string,
+  gateHandoffId: string
 ): { pending: ConsumedEntry[]; voided: AwaitingEntry[] } {
   cycle.consumed = cycle.consumed.filter((entry) => entry.choice !== 'accept' || copyBindingMatches(entry.bound_pages, judged));
   const pending: ConsumedEntry[] = [];
@@ -1973,7 +1976,7 @@ function applyCopyDecisions(
         voided.push(entry);
         continue;
       }
-      pending.push({ generation: entry.generation, reference: entry.ref, choice: 'accept', reason: decision.reason, emitted: false, bound_pages: entry.bound_pages, verdict_sha256: verdictSha256, snapshot_reference: Number(entry.ref.slice(1)) });
+      pending.push({ generation: entry.generation, reference: entry.ref, choice: 'accept', reason: decision.reason, emitted: false, bound_pages: entry.bound_pages, verdict_sha256: verdictSha256, snapshot_reference: Number(entry.ref.slice(1)), gate_handoff_id: gateHandoffId });
       cycle.awaiting = cycle.awaiting.filter((other) => other !== entry);
       continue;
     }
@@ -1984,7 +1987,7 @@ function applyCopyDecisions(
     }
     entry.sent_back = true;
     entry.repaired_once = true;
-    pending.push({ generation: entry.generation, reference: entry.ref, choice: 'repair_again', reason: decision.reason, emitted: false, bound_pages: entry.bound_pages, verdict_sha256: verdictSha256, snapshot_reference: Number(entry.ref.slice(1)) });
+    pending.push({ generation: entry.generation, reference: entry.ref, choice: 'repair_again', reason: decision.reason, emitted: false, bound_pages: entry.bound_pages, verdict_sha256: verdictSha256, snapshot_reference: Number(entry.ref.slice(1)), gate_handoff_id: gateHandoffId });
   }
   if (stopped.length > 0) {
     throw haltErr('COPY_STOPPED: operator stopped ' + stopped.join(', '));
@@ -2016,7 +2019,8 @@ function routeCopyVerdict(
   judged: Map<string, JsonRecord>,
   consumedThisRun: ConsumedEntry[],
   decisions: CopyDecision[],
-  verdictSha256: string
+  verdictSha256: string,
+  gateHandoffId: string
 ): CopyFindingOutcome[] {
   const outcomes: CopyFindingOutcome[] = [];
   if (verdict.verdict !== 'findings') return outcomes;
@@ -2032,7 +2036,8 @@ function routeCopyVerdict(
     const sentBack = snapshotReference !== null
       && (consumedThisRun.some((c) => c.snapshot_reference === snapshotReference && c.choice === 'repair_again')
         || cycle.consumed.some((c) => c.snapshot_reference === snapshotReference && c.choice === 'repair_again'
-          && c.verdict_sha256 === verdictSha256 && decisions.some((decision) => decision.reference === c.reference)));
+          && c.gate_handoff_id === gateHandoffId && c.verdict_sha256 === verdictSha256
+          && decisions.some((decision) => decision.reference === c.reference)));
     if (snapshotReference !== null
       && consumed.some((c) => c.snapshot_reference === snapshotReference && c.choice === 'accept')) {
       continue;
@@ -2470,10 +2475,10 @@ export async function main(args: string[]): Promise<number> {
       });
       const persist = (extraConsumed: ConsumedEntry[]): void => writeCopyCycle(stateFile, persistedCycle(extraConsumed, {}));
       const verdictSha256 = sha256(JSON.stringify(copyVerdict));
-      const { pending, voided } = applyCopyDecisions(cycle, decisions, judged, affectedIds, verdictSha256);
+      const { pending, voided } = applyCopyDecisions(cycle, decisions, judged, affectedIds, verdictSha256, handoff.id);
       let outcomes: CopyFindingOutcome[] = [];
       if (copyVerdict !== null) {
-        outcomes = routeCopyVerdict(sites, collected, copyVerdict, cycle, judged, pending, decisions, verdictSha256);
+        outcomes = routeCopyVerdict(sites, collected, copyVerdict, cycle, judged, pending, decisions, verdictSha256, handoff.id);
       }
       // A residual is any unrouted verdict finding, any voided acceptance, or
       // any still-awaiting entry; sent-back entries stay only when their
