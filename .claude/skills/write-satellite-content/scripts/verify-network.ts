@@ -2365,10 +2365,7 @@ export async function main(args: string[]): Promise<number> {
         verdict_snapshot: copyVerdict === null
           ? cycle.verdict_snapshot
           : { bound_evidence_sha256: String(evidenceDocJson.evidence_sha256), findings: copyVerdict.findings },
-        // The baseline binds to the first accepted judgment's judged entries;
-        // later runs do not rebase it, so a changed page stays changed across
-        // the whole recheck.
-        baseline: cycle.verdict_snapshot === null ? baseline : (cycle.baseline ?? baseline),
+        baseline: copyVerdict === null ? cycle.baseline : baseline,
         consumed: [...cycle.consumed, ...extraConsumed],
         ...over,
       });
