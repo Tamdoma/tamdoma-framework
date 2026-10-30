@@ -1993,13 +1993,10 @@ function addCopyRepairs(buckets: Map<string, Bucket>, outcomes: CopyFindingOutco
 
 // The awaiting record for a residual or bound finding: the verdict finding
 // and its pages verbatim plus the judged entries the acceptance later binds.
-// For a kept finding boundPages spans the snapshot finding's pages — the
-// acceptance binds the recorded collision context.
 function recordAwaiting(
   ref: string,
   finding: CopyVerdictFinding,
   pages: CopyVerdictPage[],
-  boundPages: CopyVerdictPage[],
   judged: Map<string, JsonRecord>,
   generation: number,
   repairedOnce: boolean
@@ -2009,7 +2006,7 @@ function recordAwaiting(
     generation,
     finding: finding.finding,
     pages,
-    bound_pages: boundPages.map((page) => ({
+    bound_pages: pages.map((page) => ({
       site_id: page.site_id,
       slug: page.slug,
       judged_entry: judged.get(page.site_id + '/' + page.slug) ?? null,
@@ -2382,17 +2379,10 @@ export async function main(args: string[]): Promise<number> {
       // A residual is any unrouted verdict finding, any voided acceptance, or
       // any still-awaiting entry; sent-back entries stay only when their
       // finding re-residuals.
-      // A kept finding's bound pages span the snapshot finding's full page
-      // set — the acceptance binds the recorded collision context, not just
-      // the subset the recheck named.
-      const boundPagesFor = (o: CopyFindingOutcome): CopyVerdictPage[] => {
-        const referenced = o.kept && o.finding.reference !== undefined ? cycle.verdict_snapshot?.findings[o.finding.reference] : undefined;
-        return referenced === undefined ? o.finding.pages : referenced.pages;
-      };
       const residualEntries = outcomes.filter((o) => o.residual)
         .map((o) => {
           const prior = cycle.awaiting.find((a) => a.ref === o.ref);
-          return recordAwaiting(o.ref, o.finding, o.finding.pages, boundPagesFor(o), judged, cycle.awaiting_generation, prior?.repaired_once ?? false);
+          return recordAwaiting(o.ref, o.finding, o.finding.pages, judged, cycle.awaiting_generation, prior?.repaired_once ?? false);
         });
       const awaitingNow = cycle.awaiting.filter((a) => !a.sent_back);
       if (residualEntries.length > 0 || voided.length > 0) {
@@ -2407,7 +2397,7 @@ export async function main(args: string[]): Promise<number> {
       if (cycle.rounds >= COPY_CYCLE_ROUNDS_BOUND && boundEligible.length > 0) {
         const records = boundEligible.map((o) => {
           const prior = cycle.awaiting.find((a) => a.ref === o.ref);
-          return recordAwaiting(o.ref, o.finding, o.finding.pages, boundPagesFor(o), judged, cycle.awaiting_generation, prior?.repaired_once ?? false);
+          return recordAwaiting(o.ref, o.finding, o.finding.pages, judged, cycle.awaiting_generation, prior?.repaired_once ?? false);
         });
         mergeAwaiting(cycle, records);
         persist(pending);
