@@ -471,6 +471,79 @@ afterAll(() => {
   rmSync(specRoot, { recursive: true, force: true });
 });
 
+// copy-judgment-bound: the halted bound/residual run leaves no repairs.json
+// so checkGateRule refuses; the accepted rerun's envelope carries
+// operator_dispositions with repairs: [] and closes; a floor repair still
+// routed on the accepted page refuses close. advance-phase reads the seeded
+// envelope exactly as verify-network writes it.
+describe('content-verify operator dispositions', () => {
+  function enterContentVerify(networkId: string): number {
+    const entry = enterBlueprint(networkId);
+    expect(entry.code).toBe(0);
+    for (let i = 0; i < 4; i += 1) {
+      const result = advancePhase();
+      expect(result.status).toBe('advanced');
+    }
+    expect(currentPhaseTuple().phase).toBe('content-writing');
+    const sites = writeNetwork(networkId, 1);
+    const units = sites.map((siteId) => ({ unitId: siteId, relPath: siteId + '/page-1.md' }));
+    const writing = writeManifest(networkId, 'content-manifest', units, units.length);
+    const writingEnteredAt = currentPhaseTuple().enteredAt;
+    seedBatchRecords(networkId, 'content-writing', 'write-satellite-batch', writing.manifestRel, units.map((u) => u.unitId), writingEnteredAt);
+    const closed = runCli(ADVANCE_PHASE, ['--from', 'content-writing', '--manifest', writing.manifestRel]);
+    expectAdvance(closed, 'content-writing', 'content-finalize');
+    expectCompletionAdvance('content-review');
+    expectCompletionAdvance('content-verify');
+    return currentPhaseTuple().enteredAt;
+  }
+
+  test('the halted bound run refuses close, the accepted rerun closes', () => {
+    resetState();
+    const networkId = 'v2disp-a-2026-q2';
+    const enteredAt = enterContentVerify(networkId);
+    const gate = seedGateRecord(networkId, 'content-verify', 'write-satellite-content', enteredAt, []);
+    // The halted bound run wrote no repairs.json in the gate run dir.
+    rmSync(gate.repairsPath);
+    const refused = runCli(ADVANCE_PHASE, ['--from', 'content-verify', '--gate-handoff', gate.gateHandoffRel]);
+    expect(refused.code).toBe(1);
+    expect(refused.stderr).toContain('no repairs.json bound');
+
+    // The accepted rerun's envelope: every residual dispositioned, no repairs.
+    writeJson(gate.repairsPath, {
+      blueprint: BLUEPRINT,
+      gate_handoff_id: 'content-verify-gate-r1',
+      output_dir: '',
+      repairs: [],
+      operator_dispositions: [
+        { unit_id: 'f0', kind: 'cross_site_copy_review', path: '00-network/copy-judgment-state.json', items: ['cross_site_copy_review: residual'], producer: 'operator', judgment: 'accepted wording' }
+      ]
+    });
+    const closed = runCli(ADVANCE_PHASE, ['--from', 'content-verify', '--gate-handoff', gate.gateHandoffRel]);
+    expectAdvance(closed, 'content-verify', 'network-photo-gate');
+  });
+
+  test('a floor item still routed on an accepted page refuses close', () => {
+    resetState();
+    const networkId = 'v2disp-b-2026-q2';
+    const enteredAt = enterContentVerify(networkId);
+    const gate = seedGateRecord(networkId, 'content-verify', 'write-satellite-content', enteredAt, []);
+    writeJson(gate.repairsPath, {
+      blueprint: BLUEPRINT,
+      gate_handoff_id: 'content-verify-gate-r1',
+      output_dir: '',
+      repairs: [
+        { unit_id: 'site-1/page-01', path: 'site-1/04-content/pages/page-01.md', kind: 'paragraphs', items: ['cross_site_sentence_repeat: "shared" also on site-2'] }
+      ],
+      operator_dispositions: [
+        { unit_id: 'f0', kind: 'cross_site_copy_review', path: '00-network/copy-judgment-state.json', items: ['cross_site_copy_review: residual'], producer: 'operator', judgment: 'accepted wording' }
+      ]
+    });
+    const refused = runCli(ADVANCE_PHASE, ['--from', 'content-verify', '--gate-handoff', gate.gateHandoffRel]);
+    expect(refused.code).toBe(1);
+    expect(refused.stderr).toContain('did not accept');
+  });
+});
+
 describe('v2 close order at 10 sites (one batch)', () => {
   test('manifest, completion and gate closes land on network-human-gate', () => {
     resetState();
