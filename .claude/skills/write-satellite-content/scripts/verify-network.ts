@@ -1911,7 +1911,6 @@ interface CopyFindingOutcome {
 // the baseline — a new finding with no changed named pages is invalid.
 // Whatever the class, a finding routing to no affected member is a residual.
 function routeCopyVerdict(
-  buckets: Map<string, Bucket>,
   sites: SiteCtx[],
   collected: CollectedSite[],
   verdict: CopyVerdict,
@@ -1931,7 +1930,7 @@ function routeCopyVerdict(
       : undefined;
     const kept = snapshotFinding !== undefined && entry.pages.length > 0
       && entry.pages.every((page) => snapshotFinding.pages.some((sp) =>
-        sp.site_id === page.site_id && sp.slug === page.slug && sp.passage === page.passage && sp.direction === page.direction));
+        sp.site_id === page.site_id && sp.slug === page.slug));
     const snapshotRef = kept ? 'f' + String(entry.reference) : null;
     const ref = 'f' + String(index);
     const sentBack = snapshotRef !== null
@@ -1966,6 +1965,13 @@ function routeCopyVerdict(
         return site === undefined ? [] : [{ member, site }];
       });
     }
+    outcomes.push({ ref, finding: entry, kept, routedAffected, residual: routedAffected.length === 0, sentBack });
+  }
+  return outcomes;
+}
+
+function addCopyRepairs(buckets: Map<string, Bucket>, outcomes: CopyFindingOutcome[]): void {
+  for (const { finding: entry, routedAffected } of outcomes) {
     const directed = routedAffected.map(({ member, site }) => {
       const direction = member.direction;
       if (typeof direction !== 'string' || direction.trim() === '') {
@@ -1982,9 +1988,7 @@ function routeCopyVerdict(
         + ' direction: ' + direction;
       add(buckets, site, member.slug, 'cross_site_copy_review', detail);
     }
-    outcomes.push({ ref, finding: entry, kept, routedAffected, residual: routedAffected.length === 0, sentBack });
   }
-  return outcomes;
 }
 
 // The awaiting record for a residual or bound finding: the verdict finding
@@ -2373,7 +2377,7 @@ export async function main(args: string[]): Promise<number> {
       const { pending, voided } = applyCopyDecisions(cycle, decisions, judged, affectedIds);
       let outcomes: CopyFindingOutcome[] = [];
       if (copyVerdict !== null) {
-        outcomes = routeCopyVerdict(buckets, sites, collected, copyVerdict, cycle, judged, pending);
+        outcomes = routeCopyVerdict(sites, collected, copyVerdict, cycle, judged, pending);
       }
       // A residual is any unrouted verdict finding, any voided acceptance, or
       // any still-awaiting entry; sent-back entries stay only when their
@@ -2413,6 +2417,7 @@ export async function main(args: string[]): Promise<number> {
         persist(pending);
         throw haltErr('COPY_RESIDUAL: unanswered ' + residualDetail(awaitingNow));
       }
+      addCopyRepairs(buckets, outcomes);
       // A routed wave is one round; sent-back residuals are exempt so the
       // sent-back pass does not spend a round.
       pendingCopyState = {
