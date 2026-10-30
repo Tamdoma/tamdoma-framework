@@ -1907,10 +1907,7 @@ function copyBindingMatches(pages: AwaitingBoundPage[], judged: Map<string, Json
 }
 
 function copyFindingReferences(verdict: CopyVerdict, snapshot: CopyCycle['verdict_snapshot']): (number | null)[] {
-  const replay = snapshot !== null && verdict.bound_evidence_sha256 === snapshot.bound_evidence_sha256
-    && JSON.stringify(verdict.findings) === JSON.stringify(snapshot.findings);
-  return verdict.findings.map((finding, index) => {
-    if (replay) return index;
+  return verdict.findings.map((finding) => {
     const previous = snapshot !== null && finding.reference !== undefined ? snapshot.findings[finding.reference] : undefined;
     return previous !== undefined && finding.pages.length > 0
       && finding.pages.every((page) => previous.pages.some((member) => member.site_id === page.site_id && member.slug === page.slug))
