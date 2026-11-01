@@ -110,6 +110,8 @@ routes:
     - phases/per-site
   per-pitch:
     - phases/per-pitch
+  per-network:
+    - phases/per-network
 ---
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-cf-pages-deploy "$ARGUMENTS" --page 1`
@@ -135,6 +137,7 @@ Deploy either one satellite-network site or one assembled pitch presentation to 
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |---|---|---|---|---|---|
 | `phases/per-site` | Run the full per-site deploy pipeline. | A `domain_ready` site is ready to publish. | ordered-only | handoff path | deploy_log, ledger live state |
+| `phases/per-network` | Run the full network deploy pipeline for every domain-ready affected site. | A `satellite-network` handoff is ready to publish. | ordered-only | handoff path | deploy logs, ledger live state, STATUS |
 | `phases/per-pitch` | Run the full pitch deploy pipeline. | An assembled pitch page is ready to publish. | ordered-only | handoff path | pitch deploy evidence |
 | `phases/shutdown` | Script-entry shutdown operation through `scripts/run-per-site.ts` with a shutdown `mode` handoff. Not a routed phase. | Never dispatched as an agent route. | no | n/a | n/a |
 | `prep/pick-hosting-account` | Select or validate sticky Cloudflare hosting assignment. | Account selection needs isolated review. | yes | config, ledger site | account label/account id |
@@ -148,7 +151,7 @@ Deploy either one satellite-network site or one assembled pitch presentation to 
 | `validation/url-smoke` | Fetch every emitted page URL (canonical, og:url, sitemap locs, internal links) with redirects off; require direct 200 and self-canonical on indexable pages. | After liveness, before any success path reaches live. | yes | dist path, domain | url_smoke evidence or typed halt |
 | `validation/post-deploy` | Write deploy logs, deploy index, and final ledger fields. | Deploy, liveness and URL smoke succeeded. | yes | deploy result | deploy artifacts |
 
-When the resolved route carries no entries, use `handoff.objective` and resolved `deploy_mode` to choose `phases/per-site` or `phases/per-pitch`. Halt with `NEEDS_CLARIFICATION` when the objective cannot be mapped safely. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
+When the resolved route carries no entries, use `handoff.objective` and resolved `deploy_mode` to choose `phases/per-site`, `phases/per-network`, or `phases/per-pitch`. Halt with `NEEDS_CLARIFICATION` when the objective cannot be mapped safely. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
 
 ## Dispatch
 
@@ -175,7 +178,7 @@ bun .claude/skills/dev-cf-pages-deploy/scripts/run-per-site.ts "$ARGUMENTS"
 
 Targeted subroutine invocations use the matching `subroutines/<partition>/<name>.md` procedure for inspection or step-level repair, but production deployment stays owned by `scripts/deploy-core.ts` so all Wrangler calls, REST calls, atomic writes, halt codes, and redaction pass through one implementation.
 
-For `deploy_mode: satellite-network` (v2 networks), run:
+For `deploy_mode: satellite-network` on `phases/per-network` (v2 networks), run:
 
 ```bash
 bun .claude/skills/dev-cf-pages-deploy/scripts/run-network.ts "$ARGUMENTS"

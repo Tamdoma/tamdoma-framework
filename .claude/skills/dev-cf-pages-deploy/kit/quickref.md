@@ -6,7 +6,7 @@ Use this skill after build, anonymization, audit, approval, and domain purchase 
 
 Satellite handoffs pass `deploy_mode: satellite`, `site_id`, `site_root`, `network_config_path`, `ledger_path`, and `outputs.log_path`.
 
-Satellite-network (v2) handoffs pass `deploy_mode: satellite-network`, `network_config_path`, `ledger_path`, `network_root`, and `outputs.log_path`; `scripts/run-network.ts` reconciles pending attempts, deploys affected ready sites in config order, and renders the final STATUS.
+Satellite-network (v2) handoffs pass `deploy_mode: satellite-network`, `network_config_path`, `ledger_path`, `network_root`, and `outputs.log_path` on the `per-network` route; `scripts/run-network.ts` reconciles pending attempts, deploys affected ready sites in config order, and renders the final STATUS.
 
 Pitch handoffs pass `deploy_mode: pitch`, `pitch_id`, `pitch_root`, `pitch_deploy_mode`, `target_project_name`, `hosting_account_label`, `cf_account_id_env`, `cf_api_token_env`, `target_host`, `target_path` when `pitch_deploy_mode: subfolder`, optional `pitch_ledger_path`, optional `cf_workers_compatibility_date`, and `outputs.log_path`.
 
