@@ -1231,8 +1231,8 @@ export type AnchorJudgment = {
   target_url: string;
   verdict: "YES" | "NO";
   rationale: string;
-  session_id: string;
-  tool_use_id: string;
+  session_id?: string;
+  tool_use_id?: string;
 };
 
 export type BodyLink = {

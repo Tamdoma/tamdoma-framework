@@ -85,8 +85,6 @@
           "additionalProperties": false,
           "required": [
             "source",
-            "session_id",
-            "tool_use_id",
             "body_sha256"
           ],
           "properties": {
@@ -170,9 +168,7 @@
         "anchor_text",
         "target_url",
         "verdict",
-        "rationale",
-        "session_id",
-        "tool_use_id"
+        "rationale"
       ],
       "properties": {
         "anchor_text": {

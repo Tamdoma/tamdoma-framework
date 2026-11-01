@@ -9,8 +9,8 @@ export type ChoiceFile = {
   candidate_urls: string[];
   judged_sources: { slug: string; body_sha256: string }[];
   dilutor_url: string | null;
-  session_id: string;
-  tool_use_id: string;
+  session_id?: string;
+  tool_use_id?: string;
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {

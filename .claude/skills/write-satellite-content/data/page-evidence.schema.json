@@ -11,9 +11,7 @@
     "anchor_judgments_body_sha256",
     "anchor_judgments",
     "claim_bindings",
-    "applied_ideas",
-    "session_id",
-    "tool_use_id"
+    "applied_ideas"
   ],
   "dependentRequired": {
     "disclaimer_sentences": ["disclaimer_body_sha256"]
@@ -81,7 +79,7 @@
     "generation": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["source", "session_id", "tool_use_id", "body_sha256"],
+      "required": ["source", "body_sha256"],
       "properties": {
         "source": { "const": "session" },
         "session_id": { "type": "string", "minLength": 1 },
@@ -98,9 +96,7 @@
         "anchor_text",
         "target_url",
         "verdict",
-        "rationale",
-        "session_id",
-        "tool_use_id"
+        "rationale"
       ],
       "properties": {
         "anchor_text": { "type": "string", "minLength": 1 },
