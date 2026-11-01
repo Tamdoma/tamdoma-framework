@@ -148,6 +148,16 @@ function handleCheckpoint(prompt: string, controls: HookStateControls): boolean 
     return false;
   }
   if (decision.action === 'approve') {
+    if (gate.approval_skill) {
+      const reason = `Phase "${gate.phase}" is approved only through ${gate.approval_skill}; run that skill to resolve this checkpoint — this response resolved nothing.`;
+      emit('BLOCK', 'checkpoint-approval-skill-blocked', reason, {
+        phase: gate.phase,
+        skill: gate.skill,
+        action: decision.action
+      });
+      writeHookSpecificOutput('UserPromptSubmit', { additionalContext: reason });
+      return true;
+    }
     const refusal = deliverableRefusal(gate, controls);
     if (refusal !== null) {
       emit('BLOCK', 'checkpoint-verification-blocked', refusal, {
@@ -222,6 +232,16 @@ function handleCheckpointOverride(prompt: string, controls: HookStateControls): 
     return true;
   }
   const target = gate ?? controls.unrunCheckpointSkipTarget();
+  if (target !== null && target.approval_skill) {
+    const reason = `Phase "${target.phase}" is resolved only through ${target.approval_skill}; run that skill to resolve this checkpoint — this response resolved nothing.`;
+    emit('BLOCK', 'checkpoint-approval-skill-blocked', reason, {
+      phase: target.phase,
+      skill: target.skill,
+      action: 'skip'
+    });
+    writeHookSpecificOutput('UserPromptSubmit', { additionalContext: reason });
+    return true;
+  }
   if (target !== null) {
     const refusal = deliverableRefusal(target, controls);
     if (refusal !== null) {

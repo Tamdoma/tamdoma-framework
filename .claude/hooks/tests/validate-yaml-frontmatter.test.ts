@@ -33,7 +33,7 @@ test('backlink review rejects a misspelled approval requirement without a curren
   const blueprintPath = path.join(process.cwd(), '.claude/workspaces/seo/blueprints/backlink-portfolio-audit.md');
   const content = fs.readFileSync(blueprintPath, 'utf8');
   const typo = content.replace('approval_required: true', 'approval_requred: true');
-  const versions: string[] = ['', '_schema_version: "1.0.1"\n', '_schema_version: "1.0.3"\n'];
+  const versions: string[] = ['', '_schema_version: "1.0.1"\n', '_schema_version: "1.0.4"\n'];
   for (const version of versions) {
     expect(validateYamlFrontmatter(blueprintPath, content.replace('---\n', `---\n${version}`)).allowed).toBe(true);
     const result: ReturnType<typeof validateYamlFrontmatter> = validateYamlFrontmatter(
@@ -51,7 +51,7 @@ test('blueprint without extension_points validates', () => {
 name: extension-points-fixture
 version: "1.0.0"
 type: blueprint
-_schema_version: "1.0.3"
+_schema_version: "1.0.4"
 phases:
   - name: build
     skill: dev-build-astro
@@ -69,7 +69,7 @@ test('blueprint with well-formed extension_points validates', () => {
 name: extension-points-fixture
 version: "1.0.0"
 type: blueprint
-_schema_version: "1.0.3"
+_schema_version: "1.0.4"
 phases:
   - name: build
     skill: dev-build-astro
@@ -92,7 +92,7 @@ test('extension_points item missing after_phase is rejected', () => {
 name: extension-points-fixture
 version: "1.0.0"
 type: blueprint
-_schema_version: "1.0.3"
+_schema_version: "1.0.4"
 phases:
   - name: build
     skill: dev-build-astro
@@ -114,7 +114,7 @@ test('extension_points item missing extension_ids is rejected', () => {
 name: extension-points-fixture
 version: "1.0.0"
 type: blueprint
-_schema_version: "1.0.3"
+_schema_version: "1.0.4"
 phases:
   - name: build
     skill: dev-build-astro
@@ -137,7 +137,7 @@ test('project_binding naming an undeclared binding is rejected', () => {
 name: extension-points-fixture
 version: "1.0.0"
 type: blueprint
-_schema_version: "1.0.3"
+_schema_version: "1.0.4"
 phases:
   - name: build
     skill: dev-build-astro
@@ -159,7 +159,7 @@ test('project_binding without bindings is rejected', () => {
 name: extension-points-fixture
 version: "1.0.0"
 type: blueprint
-_schema_version: "1.0.3"
+_schema_version: "1.0.4"
 phases:
   - name: build
     skill: dev-build-astro
@@ -315,5 +315,40 @@ test('bound advertising-landing-page frontmatter validates', () => {
 
   const result = validateYamlFrontmatter(advertisingPath, content);
   assertEqual(result.allowed, true, 'Bound advertising-landing-page frontmatter should validate');
+});
+
+// ---------- gate-approval-skill leaf: approval_skill phase field (criterion 5) ----------
+
+function approvalSkillBlueprint(version: string, field: string): string {
+  return `---
+name: extension-points-fixture
+version: "1.0.0"
+type: blueprint
+${version}phases:
+  - name: gate
+    skill: manual
+    checkpoint: true
+    ${field}
+---
+
+# Approval Skill Fixture
+`;
+}
+
+for (const [label, version] of [
+  ['unpinned', ''],
+  ['legacy pin', '_schema_version: "1.0.0"\n'],
+  ['current pin', '_schema_version: "1.0.4"\n']
+] as const) {
+  test(`non-string approval_skill is refused with a ${label} _schema_version`, () => {
+    const result = validateBlueprint(approvalSkillBlueprint(version, 'approval_skill: 3'));
+    expect(result.allowed, `${label}: non-string approval_skill refused`).toBe(false);
+    expect(result.message, `${label}: refusal names the field type`).toContain('phases[0].approval_skill: must be a string');
+  });
+}
+
+test('string approval_skill validates at the current schema version', () => {
+  const result = validateBlueprint(approvalSkillBlueprint('_schema_version: "1.0.4"\n', 'approval_skill: admin-satellite-approve'));
+  expect(result.allowed, 'string approval_skill validates: ' + result.message).toBe(true);
 });
 

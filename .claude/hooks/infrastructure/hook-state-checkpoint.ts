@@ -159,13 +159,14 @@ function syncPendingCheckpointToStateMd(gate: CheckpointGateState | null, status
  * Forces orchestrator to wait for explicit user approval before next phase
  * NO TTL - checkpoint gates persist until user resolves
  */
-export function setCheckpointGate({ blueprint, phase, phaseIndex, skill, scope, phaseEnteredAt }: {
+export function setCheckpointGate({ blueprint, phase, phaseIndex, skill, scope, phaseEnteredAt, approvalSkill }: {
   blueprint: string;
   phase: string;
   phaseIndex: number;
   skill: string;
   scope?: string;
   phaseEnteredAt?: number;
+  approvalSkill?: string;
 }): void {
   const gate: CheckpointGateState = {
     blueprint,
@@ -176,7 +177,8 @@ export function setCheckpointGate({ blueprint, phase, phaseIndex, skill, scope, 
     status: 'awaiting_user', // awaiting_user | reviewing | changes_requested | approved | skipped | stopped
     createdAt: Date.now(),
     resolvedAt: null,
-    phase_entered_at: phaseEnteredAt ?? null
+    phase_entered_at: phaseEnteredAt ?? null,
+    approval_skill: approvalSkill
   };
   mutateHookStateStrict((state) => {
     state.checkpoint_gate = gate;
@@ -242,7 +244,8 @@ function armManualCheckpointGateForPhase(
     status: 'awaiting_user',
     createdAt: Date.now(),
     resolvedAt: null,
-    phase_entered_at: enteredAt
+    phase_entered_at: enteredAt,
+    approval_skill: entered.approval_skill
   };
   state.checkpoint_gate = gate;
   return gate;
@@ -283,7 +286,8 @@ function transientSkipTarget(
     status: 'awaiting_user',
     createdAt: Date.now(),
     resolvedAt: null,
-    phase_entered_at: snapshot.phaseEnteredAt
+    phase_entered_at: snapshot.phaseEnteredAt,
+    approval_skill: current.approval_skill
   };
 }
 

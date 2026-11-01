@@ -281,11 +281,11 @@ This protocol covers inline skills only. A `context: fork` skill never asks: it 
    - Cannot be bypassed by orchestrator decisions or "continue without questions" instructions
 
    The user's response is detected by the UserPromptSubmit hook:
-   - `A` or `Approve` -> Gate cleared, next phase proceeds, unless deliverable verification failures are still open for the phase: then the hook refuses with a plain reply naming the phase and failed checks, and the phase stays put until the failure clears on rechecked evidence or scoped acceptance
+   - `A` or `Approve` -> Gate cleared, next phase proceeds, unless deliverable verification failures are still open for the phase: then the hook refuses with a plain reply naming the phase and failed checks, and the phase stays put until the failure clears on rechecked evidence or scoped acceptance; at phases declaring `approval_skill` a generic approve is refused naming the owning skill
    - `B` or `Review` -> Gate stays active (status: reviewing)
    - `C` or `Changes` -> Gate stays active (status: changes_requested)
    - `D` or `Stop` -> Gate stays active (status: stopped)
-   - `CHECKPOINT OVERRIDE: SKIP` -> Gate advances once through the same checked transition as approval, recording a durable `skipped` outcome bound to the phase entry; refused with a reason when approval would refuse (deliverable failures open, stale gate, stopped gate, no computable next phase, gate armed under a different phase entry) and always refused at phases marked `approval_required`, whose reply names approve or stop as the alternatives; with no live gate it also applies when the current phase is a `checkpoint: true` phase whose skill never ran, and is refused otherwise
+   - `CHECKPOINT OVERRIDE: SKIP` -> Gate advances once through the same checked transition as approval, recording a durable `skipped` outcome bound to the phase entry; refused with a reason when approval would refuse (deliverable failures open, stale gate, stopped gate, no computable next phase, gate armed under a different phase entry) always refused at phases marked `approval_required`, whose reply names approve or stop as the alternatives; and refused at phases declaring `approval_skill`, whose reply names the owning skill; with no live gate it also applies when the current phase is a `checkpoint: true` phase whose skill never ran, and is refused otherwise
 
 6. **Update state.md** (after user responds):
 

@@ -33,4 +33,4 @@ Common placements:
 
 ## Checkpoints
 
-If a phase has `checkpoint: true`, the orchestrator sets `checkpoint_gate` after the phase work and any adjacent verification phases that belong before user review. `approval_required: true` on a checkpoint phase makes it approval-only: `CHECKPOINT OVERRIDE: SKIP` is refused.
+If a phase has `checkpoint: true`, the orchestrator sets `checkpoint_gate` after the phase work and any adjacent verification phases that belong before user review. `approval_required: true` on a checkpoint phase makes it approval-only: `CHECKPOINT OVERRIDE: SKIP` is refused. A checkpoint phase may declare `approval_skill` naming the skill that owns approval; a generic Approve or `CHECKPOINT OVERRIDE: SKIP` on such a phase is refused naming that skill.

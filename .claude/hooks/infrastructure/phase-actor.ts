@@ -58,6 +58,7 @@ export interface ParsedPhase {
   browser_packs?: string[];  // optional browser pack ids the phase may invoke
   invokes_blueprint?: string; // optional package-qualified blueprint call target
   approval_required?: boolean; // true when blueprint marks the phase approval-only
+  approval_skill?: string; // optional skill that owns this checkpoint's approval
 }
 
 /**
@@ -322,7 +323,8 @@ function normalizePhase(phase: Record<string, unknown>): ParsedPhase | null {
     repairs_with: optionalString(phase.repairs_with)?.toLowerCase(),
     browser_packs: optionalValues(browserPacks),
     invokes_blueprint: optionalString(phase.invokes_blueprint),
-    approval_required: phase.approval_required === true
+    approval_required: phase.approval_required === true,
+    approval_skill: optionalString(phase.approval_skill)
   };
 }
 

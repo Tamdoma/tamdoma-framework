@@ -419,7 +419,8 @@ function checkedProgression(
       status: 'awaiting_user',
       createdAt: Date.now(),
       resolvedAt: null,
-      phase_entered_at: enteredAt
+      phase_entered_at: enteredAt,
+      approval_skill: progression.matchedPhase.approval_skill
     };
     state.checkpoint_gate = gate;
     return {
