@@ -3199,7 +3199,7 @@ async function run(): Promise<CaseResult[]> {
     reset();
     const site = makeSite('site-1');
     const config = readJsonFile<AuditConfig>(configPath);
-    const env = installLighthouseQueueStub([lighthouseReport(80, 100, 100, 100), lighthousePassReport], 0);
+    const env = installLighthouseQueueStub([lighthouseReport(80, 100, 100, 100), lighthouseReport(90, 100, 100, 100)], 0);
     await withEnv(env, async () => {
       const collected = await collectLighthouseEvidence(resolve(site), config);
       const page = collected.pages[0];
@@ -3208,7 +3208,7 @@ async function run(): Promise<CaseResult[]> {
       }
     });
     if (lighthouseStubCalls(env) !== 2) fail('page ran twice');
-    const env2 = installLighthouseQueueStub([lighthouseReport(80, 100, 100, 100), lighthousePassReport], 0);
+    const env2 = installLighthouseQueueStub([lighthouseReport(80, 100, 100, 100), lighthouseReport(90, 100, 100, 100)], 0);
     await withEnv(env2, () => runNamedCheck('check-lighthouse', liveLighthouseHandoff(site)));
     if (lighthouseStubCalls(env2) !== 2) fail('audit passed after two runs');
   }));
@@ -3248,13 +3248,14 @@ async function run(): Promise<CaseResult[]> {
     const env2 = installLighthouseQueueStub([
       lighthousePassReport,
       lighthouseReport(80, 30, 100, 100),
+      lighthouseReport(80, 30, 100, 100),
       lighthouseReport(80, 30, 100, 100)
     ], 0);
     const halt = await withEnv(env2, () => auditHaltFor('LIGHTHOUSE_FLOOR_FAILED', () => runNamedCheck('check-lighthouse', liveLighthouseHandoff(failSite))));
-    const named = ['page-2#2:performance', 'page-2#3:performance'].every((entry) => halt.message.includes(entry));
+    const named = ['page-2#1:performance', 'page-2#2:performance', 'page-2#3:performance'].every((entry) => halt.message.includes(entry));
     if (!named) fail('failure names every run');
     if (halt.message.includes('page-2#') && /page-2#\d:seo/.test(halt.message)) fail('noindex seo never named');
-    if (lighthouseStubCalls(env2) !== 3) fail('three calls: index once, page-2 twice');
+    if (lighthouseStubCalls(env2) !== 4) fail('four calls: index once, page-2 capped at three runs');
   }));
 
   results.push(await captureCase('lighthouse repeat: page meeting every floor runs once', async () => {
