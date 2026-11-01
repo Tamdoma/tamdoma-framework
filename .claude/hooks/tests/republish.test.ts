@@ -1,10 +1,12 @@
 
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
-import { dirname } from 'node:path';
-import { stableJsonForHash } from '../infrastructure/hash-canonical';
+import { dirname, join } from 'node:path';
+import { sha256, stableJsonForHash } from '../infrastructure/hash-canonical';
 import { networkControlRoot, networkLedgerPath } from '../../workspaces/seo/satellite-network/lib/network-paths';
-import { writeSiteState } from '../../workspaces/seo/satellite-network/scripts/satellite-ledger';
+import { publishSnapshot } from '../../workspaces/seo/satellite-network/lib/deployed-snapshot';
+import { affectedSites } from '../../workspaces/seo/satellite-network/lib/update-cycle';
+import { writeHandoffState, type SatelliteNetworkConfig } from '../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import { appendPhaseLog as appendDeployPhaseLog, transitionSite, updateLedgerAtomic } from '../../skills/dev-cf-pages-deploy/scripts/libraries/ledger';
 import { republishSite } from '../../skills/admin-satellite-republish/scripts/republish';
 import { createTempProjectRoot } from './harness/temp-project-root';
@@ -24,12 +26,63 @@ interface FixtureSite {
   [key: string]: unknown;
 }
 
+interface FixtureCycleSite {
+  site_id: string;
+  state: string;
+  suggestions_sha256: string;
+  baseline_revision?: string;
+  baseline_dist_tree_hash?: string;
+  baseline?: string;
+  ideas: unknown[];
+}
+
 interface FixtureLedger {
   network_id: string;
   current_state: string;
   sites: FixtureSite[];
   phase_log: Array<{ phase: string; event_type?: string; [key: string]: unknown }>;
+  update_cycles?: Array<{ cycle_id: string; sites: FixtureCycleSite[] }>;
   [key: string]: unknown;
+}
+
+const DEPLOYED_REVISION = 'b'.repeat(64);
+const DEPLOYED_HASH = 'a'.repeat(64);
+
+function deployLogEntry(siteId: string, outputHash = DEPLOYED_HASH): object {
+  return {
+    phase: '09-deploy',
+    site_id: siteId,
+    started_at: '2026-05-09T00:30:00.000Z',
+    completed_at: '2026-05-09T00:30:00.000Z',
+    status: 'completed',
+    input_hash: '',
+    output_hash: outputHash,
+    deliverables: [],
+    error: null
+  };
+}
+
+async function seedDeployedSnapshot(siteId: string, opts: { revision?: string; distTreeHash?: string } = {}): Promise<void> {
+  const siteRoot = join(project.root, 'sites', siteId);
+  mkdirSync(join(siteRoot, '07-build', 'dist'), { recursive: true });
+  writeFileSync(join(siteRoot, '07-build', 'dist', 'index.html'), `<title>${siteId}</title>`);
+  await publishSnapshot(networkId, siteId, siteRoot, {
+    revision: opts.revision ?? DEPLOYED_REVISION,
+    dist_tree_hash: opts.distTreeHash ?? DEPLOYED_HASH,
+    version_id: 'version-1',
+    deployed_at: '2026-05-09T00:30:00.000Z'
+  });
+}
+
+function fixtureConfig(siteIds: string[]): SatelliteNetworkConfig {
+  return { sites: siteIds.map((site_id) => ({ site_id })) } as unknown as SatelliteNetworkConfig;
+}
+
+function validateLedger(ledger: FixtureLedger): void {
+  const ajv = new Ajv2020({ strict: false, allErrors: true });
+  addFormats(ajv);
+  const validate = ajv.compile(ledgerSchema);
+  expect(validate(ledger), `written ledger must validate against ledger.schema.json: ${JSON.stringify(validate.errors)}`).toBe(true);
 }
 
 function writeJson(path: string, value: object): void {
@@ -50,7 +103,11 @@ function fixtureSite(siteId: string, currentState: string): FixtureSite {
   };
 }
 
-function writeFixture(sites: FixtureSite[], schemaVersion: '0.3.0' | '0.4.0' = '0.4.0'): void {
+function writeFixture(
+  sites: FixtureSite[],
+  options: { schemaVersion?: '0.3.0' | '0.4.0'; phaseLog?: object[]; updateCycles?: object[] } = {}
+): void {
+  const schemaVersion = options.schemaVersion ?? '0.4.0';
   rmSync(controlRoot, { recursive: true, force: true });
   writeJson(ledgerPath, {
     _schema_version: schemaVersion,
@@ -60,12 +117,12 @@ function writeFixture(sites: FixtureSite[], schemaVersion: '0.3.0' | '0.4.0' = '
     created_at: '2026-05-09T00:00:00.000Z',
     updated_at: '2026-05-09T00:00:00.000Z',
     sites,
-    phase_log: [],
+    phase_log: options.phaseLog ?? [],
     drip_history: [],
     teardown: null,
     indexing: [],
     operator_intents: [],
-    ...(schemaVersion === '0.4.0' ? { update_cycles: [] } : {})
+    ...(schemaVersion === '0.4.0' ? { update_cycles: options.updateCycles ?? [] } : {})
   });
 }
 
@@ -104,18 +161,129 @@ async function expectReject(name: string, action: () => Promise<void>, expected:
   }
 }
 
-test('republishSite moves a live site to built and records a republish phase-log event', async () => {
-  writeFixture([fixtureSite('site-1', 'live')]);
-  await republishSite(networkId, 'site-1', '2026-05-11T00:00:00.000Z');
+test('republishSite keeps a live site live and opens a cycle entry at the deployed baseline', async () => {
+  writeFixture([fixtureSite('site-1', 'live')], { phaseLog: [deployLogEntry('site-1')] });
+  await seedDeployedSnapshot('site-1');
+  const result = await republishSite(networkId, 'site-1', '2026-05-11T00:00:00.000Z');
+  expect(result.outcome).toBe('republished');
   const ledger = readLedger();
-  expect(ledger.sites[0].current_state === 'built', 'republish should set current_state to built').toBe(true);
-  expect(ledger.phase_log.length === 1, 'republish should append one phase_log event').toBe(true);
-  expect(ledger.phase_log[0].phase === 'republish', 'republish event should use phase republish').toBe(true);
-  expect(ledger.phase_log[0].event_type === 'republish', 'republish event should record republish event_type').toBe(true);
-  const ajv = new Ajv2020({ strict: false, allErrors: true });
-  addFormats(ajv);
-  const validate = ajv.compile(ledgerSchema);
-  expect(validate(ledger), `written ledger must validate against ledger.schema.json: ${JSON.stringify(validate.errors)}`).toBe(true);
+  expect(ledger.sites[0].current_state === 'live', 'republish should keep current_state live').toBe(true);
+  const cycles = ledger.update_cycles ?? [];
+  expect(cycles.length === 1, 'republish should open exactly one cycle').toBe(true);
+  const entry = cycles[0].sites[0];
+  expect(entry.site_id).toBe('site-1');
+  expect(entry.state).toBe('open');
+  expect(entry.ideas).toEqual([]);
+  expect(entry.baseline_revision).toBe(DEPLOYED_REVISION);
+  expect(entry.baseline_dist_tree_hash).toBe(DEPLOYED_HASH);
+  expect(entry.suggestions_sha256).toBe(sha256(stableJsonForHash({ republish: 'site-1', baseline_revision: DEPLOYED_REVISION })));
+  // D4: the republish digest never matches a drip proposal entry
+  expect(entry.suggestions_sha256).not.toBe(sha256(stableJsonForHash({ site_id: 'site-1', new_articles: [] })));
+  expect(affectedSites(ledger as never, fixtureConfig(['site-1']))).toEqual(['site-1']);
+  expect(ledger.phase_log.at(-1)?.phase === 'republish', 'republish should append a republish phase-log event').toBe(true);
+  expect(ledger.phase_log.at(-1)?.event_type === 'republish', 'republish event should record republish event_type').toBe(true);
+  validateLedger(ledger);
+});
+
+test('republishSite joins the open cycle and reports already-open for a held entry', async () => {
+  writeFixture(
+    [fixtureSite('site-1', 'live'), fixtureSite('site-2', 'live')],
+    { phaseLog: [deployLogEntry('site-1'), deployLogEntry('site-2')] }
+  );
+  await seedDeployedSnapshot('site-1');
+  await seedDeployedSnapshot('site-2');
+  await republishSite(networkId, 'site-1', '2026-05-11T00:00:00.000Z');
+  await republishSite(networkId, 'site-2', '2026-05-11T00:01:00.000Z');
+  const cycles = readLedger().update_cycles ?? [];
+  expect(cycles.length === 1, 'both republishes should share one open cycle').toBe(true);
+  expect(cycles[0].sites.map((site) => site.site_id).sort()).toEqual(['site-1', 'site-2']);
+  expect(affectedSites(readLedger() as never, fixtureConfig(['site-1', 'site-2']))).toEqual(['site-1', 'site-2']);
+  const before = readFileSync(ledgerPath, 'utf8');
+  const again = await republishSite(networkId, 'site-1', '2026-05-11T00:02:00.000Z');
+  expect(again.outcome).toBe('already_open');
+  expect(readFileSync(ledgerPath, 'utf8')).toBe(before);
+});
+
+test('republishSite halts REPUBLISH_CYCLE_BUSY when the open cycle holds a closed entry for the site', async () => {
+  for (const state of ['deployed', 'discarded'] as const) {
+    writeFixture(
+      [fixtureSite('site-1', 'live'), fixtureSite('site-2', 'live')],
+      {
+        phaseLog: [deployLogEntry('site-1'), deployLogEntry('site-2')],
+        updateCycles: [{
+          cycle_id: 'cycle-1',
+          opened_at: '2026-05-10T00:00:00.000Z',
+          sites: [
+            { site_id: 'site-1', suggestions_sha256: 'c'.repeat(64), baseline_revision: DEPLOYED_REVISION, baseline_dist_tree_hash: DEPLOYED_HASH, ideas: [], state },
+            { site_id: 'site-2', suggestions_sha256: 'd'.repeat(64), baseline_revision: DEPLOYED_REVISION, baseline_dist_tree_hash: DEPLOYED_HASH, ideas: [], state: 'open' }
+          ],
+          gate_intent: null
+        }]
+      }
+    );
+    await seedDeployedSnapshot('site-1');
+    const before = readFileSync(ledgerPath, 'utf8');
+    let message = '';
+    try {
+      await republishSite(networkId, 'site-1');
+    } catch (error) {
+      message = (error as Error).message;
+    }
+    expect(message.includes('REPUBLISH_CYCLE_BUSY'), `${state} entry should halt REPUBLISH_CYCLE_BUSY, got: ${message}`).toBe(true);
+    expect(message.includes('cycle-1'), 'busy halt should name the cycle').toBe(true);
+    expect(message.includes('site-2'), 'busy halt should name the cycle open sites').toBe(true);
+    expect(readFileSync(ledgerPath, 'utf8')).toBe(before);
+  }
+});
+
+test('republishSite records the deployed snapshot baseline even after a rebuild, and halts when it is absent or disagrees', async () => {
+  // Operator already rebuilt: the live dist may differ from the deployed snapshot;
+  // the baseline still records the deployed pair.
+  writeFixture([fixtureSite('site-1', 'live')], { phaseLog: [deployLogEntry('site-1')] });
+  await seedDeployedSnapshot('site-1');
+  await republishSite(networkId, 'site-1');
+  const entry = (readLedger().update_cycles ?? [])[0].sites[0];
+  expect(entry.baseline_dist_tree_hash).toBe(DEPLOYED_HASH);
+
+  writeFixture([fixtureSite('site-1', 'live')], { phaseLog: [deployLogEntry('site-1')] });
+  let missing = '';
+  try {
+    await republishSite(networkId, 'site-1');
+  } catch (error) {
+    missing = (error as Error).message;
+  }
+  expect(missing.includes('REPUBLISH_BASELINE_MISSING'), `no snapshot should halt REPUBLISH_BASELINE_MISSING, got: ${missing}`).toBe(true);
+  expect(missing.includes('site-1'), 'missing halt should name the site').toBe(true);
+  expect(readLedger().update_cycles ?? []).toEqual([]);
+
+  writeFixture([fixtureSite('site-1', 'live')], { phaseLog: [deployLogEntry('site-1', 'f'.repeat(64))] });
+  await seedDeployedSnapshot('site-1');
+  await expectReject('mismatched baseline', () => republishSite(networkId, 'site-1'), 'REPUBLISH_BASELINE_MISMATCH');
+});
+
+test('republishSite opens a new cycle when the last cycle is fully closed', async () => {
+  writeFixture(
+    [fixtureSite('site-1', 'live'), fixtureSite('site-2', 'live')],
+    {
+      phaseLog: [deployLogEntry('site-1'), deployLogEntry('site-2')],
+      updateCycles: [{
+        cycle_id: 'cycle-1',
+        opened_at: '2026-05-10T00:00:00.000Z',
+        sites: [
+          { site_id: 'site-1', suggestions_sha256: 'c'.repeat(64), baseline_revision: DEPLOYED_REVISION, baseline_dist_tree_hash: DEPLOYED_HASH, ideas: [], state: 'deployed' },
+          { site_id: 'site-2', suggestions_sha256: 'd'.repeat(64), baseline_revision: DEPLOYED_REVISION, baseline_dist_tree_hash: DEPLOYED_HASH, ideas: [], state: 'discarded' }
+        ],
+        gate_intent: null
+      }]
+    }
+  );
+  await seedDeployedSnapshot('site-1');
+  await republishSite(networkId, 'site-1');
+  const cycles = readLedger().update_cycles ?? [];
+  expect(cycles.length === 2, 'republish should open a second cycle').toBe(true);
+  expect(cycles[1].sites[0].site_id).toBe('site-1');
+  expect(cycles[1].sites[0].state).toBe('open');
+  expect(affectedSites(readLedger() as never, fixtureConfig(['site-1', 'site-2']))).toEqual(['site-1']);
 });
 
 test('republishSite refuses non-live sites and leaves the ledger unchanged', async () => {
@@ -128,8 +296,26 @@ test('republishSite refuses non-live sites and leaves the ledger unchanged', asy
   }
 });
 
+test('republishSite refuses a handoff completed while it waits for the ledger lock', async () => {
+  writeFixture([fixtureSite('site-1', 'live')], { phaseLog: [deployLogEntry('site-1')] });
+  await seedDeployedSnapshot('site-1');
+  const lockPath: string = `${ledgerPath}.lock`;
+  mkdirSync(lockPath);
+  const pending: Promise<void> = expectReject('concurrent handoff', () => republishSite(networkId, 'site-1'), 'SATELLITE_REPUBLISH_REFUSED');
+  try {
+    await Bun.sleep(80);
+    rmSync(lockPath, { recursive: true });
+    await writeHandoffState(networkId, 'site-1');
+    const before: string = readFileSync(ledgerPath, 'utf8');
+    await pending;
+    expect(readFileSync(ledgerPath, 'utf8')).toBe(before);
+  } finally {
+    rmSync(lockPath, { recursive: true, force: true });
+  }
+});
+
 test('republishSite refuses a frozen 0.3.0 ledger and leaves it unchanged', async () => {
-  writeFixture([fixtureSite('site-1', 'live')], '0.3.0');
+  writeFixture([fixtureSite('site-1', 'live')], { schemaVersion: '0.3.0' });
   await expectReject('0.3.0 refusal', () => republishSite(networkId, 'site-1'), 'SATELLITE_REPUBLISH_REFUSED');
   const ledger = readLedger();
   expect(ledger.sites[0].current_state === 'live', '0.3.0 refusal should keep current_state').toBe(true);
@@ -137,19 +323,31 @@ test('republishSite refuses a frozen 0.3.0 ledger and leaves it unchanged', asyn
 });
 
 test('republish CLI refuses a frozen 0.3.0 ledger', async () => {
-  writeFixture([fixtureSite('site-1', 'live')], '0.3.0');
+  writeFixture([fixtureSite('site-1', 'live')], { schemaVersion: '0.3.0' });
   const result = await runRepublishCli([networkId, 'site-1', '--confirm']);
   expect(result.code !== 0, 'CLI on a 0.3.0 ledger should exit nonzero').toBe(true);
   expect(result.stderr.includes('SATELLITE_REPUBLISH_REFUSED'), 'CLI should report SATELLITE_REPUBLISH_REFUSED').toBe(true);
   expect(readLedger().sites[0].current_state === 'live', 'refused CLI should leave the ledger unchanged').toBe(true);
 }, { timeout: 30000 });
 
-test('republish CLI moves a live 0.4.0 site to built', async () => {
-  writeFixture([fixtureSite('site-1', 'live')], '0.4.0');
+test('republish CLI opens the update cycle on a live 0.4.0 site', async () => {
+  writeFixture([fixtureSite('site-1', 'live')], { phaseLog: [deployLogEntry('site-1')] });
+  await seedDeployedSnapshot('site-1');
   const result = await runRepublishCli([networkId, 'site-1', '--confirm']);
   expect(result.code === 0, 'CLI on a live 0.4.0 site should exit zero: ' + result.stderr).toBe(true);
   expect(result.stdout.includes('republished site-1'), 'CLI should print the republished line').toBe(true);
-  expect(readLedger().sites[0].current_state === 'built', 'CLI should set current_state to built').toBe(true);
+  const ledger = readLedger();
+  expect(ledger.sites[0].current_state === 'live', 'CLI should keep current_state live').toBe(true);
+  expect((ledger.update_cycles ?? [])[0].sites[0].state).toBe('open');
+}, { timeout: 30000 });
+
+test('republish CLI prints already-open when the site entry is open', async () => {
+  writeFixture([fixtureSite('site-1', 'live')], { phaseLog: [deployLogEntry('site-1')] });
+  await seedDeployedSnapshot('site-1');
+  await runRepublishCli([networkId, 'site-1', '--confirm']);
+  const result = await runRepublishCli([networkId, 'site-1', '--confirm']);
+  expect(result.code === 0, 'already-open CLI should exit zero: ' + result.stderr).toBe(true);
+  expect(result.stdout.includes('already open'), 'CLI should report the entry is already open: ' + result.stdout).toBe(true);
 }, { timeout: 30000 });
 
 test('republishSite throws on an unknown site', async () => {
@@ -165,13 +363,11 @@ test('republish CLI without --confirm exits nonzero with MISSING_CONFIRM', async
   expect(readLedger().sites[0].current_state === 'live', 'refused CLI should leave the ledger unchanged').toBe(true);
 }, { timeout: 30000 });
 
-test('republished site traverses the deploy chain back to live and deploy appendPhaseLog keeps event_type', async () => {
-  writeFixture([fixtureSite('site-1', 'live')]);
+test('republished site deploys back to live through the live cycle branch and deploy appendPhaseLog keeps event_type', async () => {
+  writeFixture([fixtureSite('site-1', 'live')], { phaseLog: [deployLogEntry('site-1')] });
+  await seedDeployedSnapshot('site-1');
   const now = '2026-05-11T00:00:00.000Z';
   await republishSite(networkId, 'site-1', now);
-  for (const state of ['audited', 'awaiting_approval', 'approved', 'domain_ready'] as const) {
-    await writeSiteState(networkId, 'site-1', state, now);
-  }
   await updateLedgerAtomic(ledgerPath, (ledger) => transitionSite(ledger, 'site-1', 'deploying', now));
   await updateLedgerAtomic(ledgerPath, (ledger) =>
     appendDeployPhaseLog(transitionSite(ledger, 'site-1', 'live', now), {
@@ -185,7 +381,7 @@ test('republished site traverses the deploy chain back to live and deploy append
       event_type: 'republish'
     }, now));
   const ledger = readLedger();
-  expect(ledger.sites[0].current_state === 'live', 'republished site should reach live through the deploy chain').toBe(true);
+  expect(ledger.sites[0].current_state === 'live', 'republished site should return to live through the deploy chain').toBe(true);
   const lastEntry = ledger.phase_log[ledger.phase_log.length - 1];
   expect(lastEntry.event_type === 'republish', 'deploy appendPhaseLog should persist event_type').toBe(true);
 });

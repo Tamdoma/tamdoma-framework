@@ -359,6 +359,16 @@ const writeEarlyFailure = async (handoffPath: string, error: DeployHalt): Promis
   await writeJsonAtomic(path.join(siteRoot, DEPLOY_ERROR_PATH), payload, deployErrorSchema);
 };
 
+// A mutating wrangler call marks the point of no return for 09-deploy cleanup:
+// a halt before any upload leaves the dir (and the ledger deploy_log path it
+// names) in place; a halt after upload may still retire it like today.
+const uploadAttempted = (run: DeploymentRun): boolean =>
+  run.wrangler.invocations.some(
+    (invocation) =>
+      invocation.args[0] === "deploy" ||
+      (invocation.args[0] === "versions" && invocation.args[1] === "upload"),
+  );
+
 const renameTerminalDeployDir = async (run: DeploymentRun): Promise<void> => {
   const stamp = new Date().toISOString().replace(/[:]/g, "-");
   for (let attempt = 0; ; attempt += 1) {
@@ -600,7 +610,7 @@ export const runSingleSiteDeploy = async (
       } else if (typeof handoffInput === "string") {
         await writeEarlyFailure(handoffInput, error);
       }
-      if (error.code !== "LIVENESS_SKIPPED" && run && run.pending === null) await renameTerminalDeployDir(run);
+      if (error.code !== "LIVENESS_SKIPPED" && run && run.pending === null && uploadAttempted(run)) await renameTerminalDeployDir(run);
     }
     throw error;
   }

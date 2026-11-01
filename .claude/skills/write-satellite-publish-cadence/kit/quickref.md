@@ -43,7 +43,7 @@ Common failures:
 
 - `MISSING_INPUT`: the ledger, persona, sitemap, weave manifest, page file, `config_hash`, or `ledger_updated_at` is absent, neither ban source is configured, the legacy ban file is missing, or `drip-proposal.json` is missing when the engine runs. Stop with the proposal context's code on any ban-source refusal.
 - `UPDATE_CYCLE_OPEN`: the ledger already has an open update cycle; close it before rerunning.
-- `UPDATE_BASELINE_MISSING` / `UPDATE_BASELINE_MISMATCH`: a cycle-member site lacks a deployed snapshot, or that snapshot disagrees with the recorded build; redeploy or republish before rerunning.
+- `UPDATE_BASELINE_MISSING` / `UPDATE_BASELINE_MISMATCH`: a cycle-member site lacks a deployed snapshot, or that snapshot disagrees with the recorded build; rerun the deploy lane to repair the snapshot, then rerun.
 - `PROPOSAL_INVALID`: the proposal fails `data/drip-proposal.schema.json`.
 - `PROPOSAL_BINDING_MISMATCH`: `input_binding` disagrees with the ledger's `config_hash` or `ledger_updated_at`; rerun the producer.
 - `PROPOSAL_SITE_MISMATCH` / `PROPOSAL_PERSONA_MISMATCH` / `PROPOSAL_PAGE_UNKNOWN`: the site set, a persona id or schema version, or a page id disagrees with disk.
