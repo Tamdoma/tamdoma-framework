@@ -1699,7 +1699,9 @@ test('replay: equal-at terminal stop supersedes by ledger order', () => {
   const r = runRecheck(selectorArgs('a1', dispatches()[rec.key]));
   expect(r.status).toBe(0);
   expect(r.stdout + r.stderr).toContain('completed');
-  expect(dispatches()[rec.key].completed_at).toBeDefined();
+  // The completed record is deleted with the departed phase; the phase
+  // move is the observable completion.
+  expect(readState().phase).toBe('a2');
 }, 90000);
 
 test('replay: saved selector never acts on a replaced attempt; archived attempt refused', () => {
