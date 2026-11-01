@@ -712,7 +712,7 @@ test("republished live site with changed dist deploys through the live cycle bra
     _schema_version: "1.0.0",
     site_id: "site-1",
     renderer_version: "1.0.0",
-    site_url: "https://site-1.net-deploy.test/",
+    site_url: "https://site-1.net-deploy.test",
     dist_tree_hash: rebuiltDistHash,
     input_hashes: await currentBuildInputHashes(fixture.siteRoot("site-1")),
     built_at: "2026-05-09T00:41:00.000Z",
