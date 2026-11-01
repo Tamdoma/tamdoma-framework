@@ -4,7 +4,10 @@ import { mkdir, readFile, readdir, writeFile } from "fs/promises";
 import path from "path";
 import { closeCycleSite } from "../../../workspaces/seo/satellite-network/lib/update-cycle";
 import { publishSnapshot } from "../../../workspaces/seo/satellite-network/lib/deployed-snapshot";
+import { networkControlRoot } from "../../../workspaces/seo/satellite-network/lib/network-paths";
 import { updateNetworkLedger } from "../../../workspaces/seo/satellite-network/scripts/satellite-ledger";
+import { republishSite } from "../../admin-satellite-republish/scripts/republish";
+import { currentBuildInputHashes, writeBuildRecord } from "../../_shared/libraries/build-record";
 import type { DeployPending } from "../scripts/libraries/contracts";
 import {
   NETWORK_ID,
@@ -660,4 +663,116 @@ test("no-baseline cycle entry: first deploy runs the real path and closes the en
   expect(await wranglerCalls(fixture, /^deploy /)).toHaveLength(1);
   expect(await wranglerCalls(fixture, /^versions /)).toHaveLength(0);
   expect(await snapshotRevisions(fixture, "site-1")).toEqual([await fixture.buildRecordHash("site-1")]);
+});
+
+test("republished live site with changed dist deploys through the live cycle branch", async () => {
+  const fixture = await setupNetwork("republish-redeploy", [
+    { siteId: "site-1", state: "live", domainStatus: "configured", deployedVersionId: OLD_VERSION, deployedDistHash: "current" },
+  ]);
+
+  // republishSite resolves the ledger and deployed snapshot under the control
+  // root (TAMDOMA_TEST_SPEC_ROOT), so the fixture ledger is mirrored there,
+  // republish runs against the real script, and the result is copied back.
+  const deployedDistHash = await fixture.distHash("site-1");
+  const savedSpecRoot = process.env.TAMDOMA_TEST_SPEC_ROOT;
+  try {
+    process.env.TAMDOMA_TEST_SPEC_ROOT = fixture.specRoot;
+    const controlLedgerPath = path.join(networkControlRoot(NETWORK_ID), "ledger.json");
+    await publishSnapshot(NETWORK_ID, "site-1", fixture.siteRoot("site-1"), {
+      revision: await fixture.buildRecordHash("site-1"),
+      dist_tree_hash: deployedDistHash,
+      version_id: OLD_VERSION,
+      deployed_at: "2026-05-09T00:30:00.000Z",
+    });
+    await mkdir(path.dirname(controlLedgerPath), { recursive: true });
+    await writeFile(controlLedgerPath, await readFile(fixture.ledgerPath, "utf8"));
+    const republished = await republishSite(NETWORK_ID, "site-1", "2026-05-09T00:40:00.000Z");
+    expect(republished.outcome).toBe("republished");
+    await writeFile(fixture.ledgerPath, await readFile(controlLedgerPath, "utf8"));
+  } finally {
+    if (savedSpecRoot === undefined) delete process.env.TAMDOMA_TEST_SPEC_ROOT;
+    else process.env.TAMDOMA_TEST_SPEC_ROOT = savedSpecRoot;
+  }
+  const ledgerWithCycle = await fixture.readLedger();
+  const cycleEntry = ledgerWithCycle.update_cycles?.[0].sites.find((site) => site.site_id === "site-1");
+  expect(cycleEntry?.state).toBe("open");
+  expect((cycleEntry as { baseline_dist_tree_hash?: string } | undefined)?.baseline_dist_tree_hash).toBe(deployedDistHash);
+
+  // Operator rebuild: dist changes and the build record + site-render receipt
+  // move with it, so preflight freshness holds against the new dist.
+  await writeFile(
+    path.join(fixture.siteRoot("site-1"), "07-build", "dist", "index.html"),
+    '<!doctype html><title>site-1 v2</title>'
+    + '<link rel="canonical" href="https://site-1.net-deploy.test/">'
+    + '<meta property="og:url" content="https://site-1.net-deploy.test/">'
+    + "<p>site-1 rebuilt</p>",
+  );
+  const rebuiltDistHash = await fixture.distHash("site-1");
+  const rebuiltRecordHash = await writeBuildRecord(fixture.siteRoot("site-1"), {
+    _schema_version: "1.0.0",
+    site_id: "site-1",
+    renderer_version: "1.0.0",
+    site_url: "https://site-1.net-deploy.test/",
+    dist_tree_hash: rebuiltDistHash,
+    input_hashes: await currentBuildInputHashes(fixture.siteRoot("site-1")),
+    built_at: "2026-05-09T00:41:00.000Z",
+  });
+  await updateNetworkLedger(fixture.ledgerPath, (ledger) => ({
+    ...ledger,
+    phase_log: [
+      ...ledger.phase_log,
+      {
+        phase: "site-render",
+        site_id: "site-1",
+        started_at: "2026-05-09T00:41:00.000Z",
+        completed_at: "2026-05-09T00:41:00.000Z",
+        status: "completed" as const,
+        input_hash: "",
+        output_hash: rebuiltDistHash,
+        deliverables: [],
+        error: null,
+      },
+    ],
+  }));
+
+  const run = await runNetworkDeploy(fixture);
+  expect(run.exitCode).toBe(0);
+  expect(run.stderr + run.stdout).not.toContain("LEDGER_STATE_CONTRACT_VIOLATION");
+  expect(await unmatchedCalls(fixture)).toHaveLength(0);
+  expect(await siteStateOf(fixture, "site-1")).toBe("live");
+  const ledger = await fixture.readLedger();
+  expect(ledger.update_cycles?.[0].sites.find((site) => site.site_id === "site-1")?.state).toBe("deployed");
+  expect(deployEntriesFor(ledger, "site-1", "completed").at(-1)?.output_hash).toBe(rebuiltDistHash);
+  // The live open-cycle path is the versions pipeline: one tagged upload and
+  // one activation, no flat deploy.
+  expect(await wranglerCalls(fixture, /^versions upload /)).toHaveLength(1);
+  expect(await wranglerCalls(fixture, /^versions deploy /)).toHaveLength(1);
+  expect(await wranglerCalls(fixture, /^deploy /)).toHaveLength(0);
+  expect(existsSync(pendingPath(fixture, "site-1"))).toBe(false);
+  expect(await snapshotRevisions(fixture, "site-1")).toEqual([rebuiltRecordHash]);
+});
+
+test("preflight failure keeps 09-deploy and the recorded deploy log path in place", async () => {
+  const fixture = await setupNetwork("preflight-keeps-deploy-dir", [
+    { siteId: "site-1", state: "live", domainStatus: "configured", deployedVersionId: OLD_VERSION, deployedDistHash: "current", openCycle: "older" },
+  ]);
+  // Dist drifts after the recorded build: preflight halts STALE_BUILD_DETECTED
+  // before any wrangler call.
+  await writeFile(
+    path.join(fixture.siteRoot("site-1"), "07-build", "dist", "index.html"),
+    "<title>stale</title>",
+  );
+  const run = await runNetworkDeploy(fixture);
+  expect(run.exitCode).toBe(1);
+  expect(run.stderr + run.stdout).toContain("STALE_BUILD_DETECTED");
+  // Only the version probe ran; no mutating deploy or upload call happened.
+  expect(await wranglerCalls(fixture, /^(deploy|versions) /)).toHaveLength(0);
+  const deployDir = path.join(fixture.siteRoot("site-1"), "09-deploy");
+  expect(existsSync(deployDir)).toBe(true);
+  expect((await readdir(fixture.siteRoot("site-1"))).some((name) => name.startsWith("09-deploy.failed"))).toBe(false);
+  const ledger = await fixture.readLedger();
+  const row = ledger.sites.find((site) => site.site_id === "site-1") as { deploy_log?: string };
+  expect(typeof row.deploy_log).toBe("string");
+  expect(existsSync(row.deploy_log as string)).toBe(true);
+  expect(existsSync(path.join(deployDir, "deploy_error.json"))).toBe(true);
 });
