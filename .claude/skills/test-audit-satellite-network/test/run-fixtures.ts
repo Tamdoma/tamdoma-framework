@@ -1491,7 +1491,7 @@ function installLighthouseQueueStub(reports: string[], exitCode: number): Record
   mkdirSync(queueDir, { recursive: true });
   rmSync(argvLog, { force: true });
   writeFileSync(cursorPath, '1');
-  reports.forEach((report, index) => writeFileSync(join(queueDir, `${index + 1}.json`), report));
+  reports.forEach((report, index) => { writeFileSync(join(queueDir, `${index + 1}.json`), report); });
   writeFileSync(join(queueDir, 'last.json'), reports[reports.length - 1]);
   writeFileSync(join(binDir, 'lighthouse'), `#!/bin/sh
 printf '%s\n' "$*" >> "$LIGHTHOUSE_STUB_ARGV"
