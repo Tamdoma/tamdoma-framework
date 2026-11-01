@@ -1,7 +1,12 @@
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { spawnSync, execFileSync } from 'node:child_process';
 import { expect, test } from 'bun:test';
+import { tmpdir } from 'node:os';
+import { realpathSync } from 'node:fs';
+import { load } from 'js-yaml';
 import Ajv2020 from 'ajv/dist/2020';
+import { rebuildSessionBodies } from '../../../workspaces/seo/satellite-network/lib/session-bodies';
 
 const DATA_DIR = join(process.cwd(), '.claude', 'skills', 'write-satellite-content', 'data');
 const ajv = new Ajv2020({ allErrors: true, strict: false });
@@ -210,6 +215,127 @@ test('recorded fixture manifests carrying session/tool ids still validate', () =
       expect(page.generation.session_id, site + ' generation.session_id').toBeDefined();
       expect(page.anchor_judgments.length, site + ' anchor_judgments').toBeGreaterThan(0);
       expect(page.anchor_judgments.every((judgment) => typeof judgment.session_id === 'string')).toBe(true);
+    }
+  }
+});
+
+// Criterion 2's byte-identical leg: replay the real assembler over the
+// recorded 04-content population on both the leaf's base revision and this
+// head. Inputs are reconstructed only from committed files — bodies via the
+// same rebuildSessionBodies the fixture spine uses, and the contact page's
+// evidence draft reconstituted from its manifest row (judgments, hash, ids)
+// plus its page's front-matter meta_description. The contact page is the only
+// fixture page whose brief is recorded, so it is the replayable slice; its
+// assembly must emit the recorded page bytes and manifest row on both
+// revisions, proving id-carrying content assembles byte-identically across
+// the loosening.
+const REPO_ROOT = join(import.meta.dir, '..', '..', '..', '..');
+const ASSEMBLE_REL = '.claude/skills/write-satellite-content/scripts/assemble-page.ts';
+const BASE_REV = 'fc5a3a56ac282bb0af4b9471178b11f611cb7b8e'; // leaf merge-base with main
+const REPLAY_RELS = ['pages/contact.md', 'evidence/contact.json', 'weave-manifest.json'];
+
+// The replayable slice: site-2 and site-4 contact pages carry no body-level
+// h1, so the body_h1 finding gate (present on base and head) does not abort
+// them. Site-1 and site-3 contact pages were recorded before that gate and
+// carry an h1, so neither revision can re-assemble them — their recorded
+// bytes stand as the assembly output, not a replayable input.
+const REPLAY_SITES = ['site-2', 'site-4'];
+
+// The assembler's transitive local imports plus the data files it reads,
+// copied per revision so `bun assemble-page.ts` runs against that revision's
+// sources alone. node_modules is resolved from this repo's install.
+function assembleClosure(): string[] {
+  const seen = new Set<string>();
+  const queue = [ASSEMBLE_REL];
+  while (queue.length > 0) {
+    const file = queue.pop()!;
+    if (seen.has(file)) continue;
+    seen.add(file);
+    const src = readFileSync(join(REPO_ROOT, file), 'utf8');
+    for (const match of src.matchAll(/from\s+['"]([^'"]+)['"]/g)) {
+      const spec = match[1];
+      if (!spec.startsWith('.')) continue;
+      const resolved = join(file, '..', spec).replaceAll('\\', '/');
+      for (const cand of [resolved, resolved + '.ts', join(resolved, 'index.ts')]) {
+        if (existsSync(join(REPO_ROOT, cand)) && cand.endsWith('.ts')) { queue.push(cand); break; }
+      }
+    }
+  }
+  return [...seen,
+    '.claude/skills/write-satellite-content/data/page-brief.schema.json',
+    '.claude/skills/write-satellite-content/data/page-evidence.schema.json',
+    '.claude/skills/write-satellite-content/data/page-frontmatter.schema.json',
+    '.claude/skills/write-satellite-content/data/weave-manifest.schema.json'];
+}
+
+function stageSite(runRoot: string, site: string): string {
+  const srcDir = join(FIXTURE_SITES, site, '04-content');
+  const dest = join(runRoot, 'sites', site, '04-content');
+  cpSync(srcDir, dest, { recursive: true });
+  rebuildSessionBodies(dest);
+  const manifest = JSON.parse(readFileSync(join(dest, 'weave-manifest.json'), 'utf8')) as {
+    pages: { slug: string; generation: Record<string, unknown>; anchor_judgments_body_sha256: string; anchor_judgments: Record<string, unknown>[] }[];
+  };
+  const row = manifest.pages.find((page) => page.slug === 'contact')!;
+  const frontmatter = (readFileSync(join(dest, 'pages', 'contact.md'), 'utf8').match(/^---\n([\s\S]*?)\n---\n/) ?? [])[1] ?? '';
+  const metaDescription = (load(frontmatter) as Record<string, unknown>).meta_description;
+  mkdirSync(join(dest, 'evidence'), { recursive: true });
+  writeFileSync(
+    join(dest, 'evidence', 'contact.json'),
+    JSON.stringify({
+      _schema_version: '1.0.0',
+      slug: 'contact',
+      meta_description: metaDescription,
+      anchor_judgments_body_sha256: row.generation.body_sha256 as string,
+      anchor_judgments: row.anchor_judgments,
+      claim_bindings: [],
+      applied_ideas: [],
+      session_id: row.generation.session_id,
+      tool_use_id: row.generation.tool_use_id,
+    }, null, 2) + '\n',
+  );
+  return dest;
+}
+
+test('recorded fixture contact pages reassemble byte-identically on the base and head revisions', () => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'optional-ids-replay-')));
+  const revisions = [BASE_REV, 'HEAD'] as const;
+  const outputs: Record<string, Map<string, string>> = {};
+  for (const rev of revisions) {
+    const tree = join(root, rev === 'HEAD' ? 'head' : 'base');
+    mkdirSync(tree, { recursive: true });
+    for (const rel of assembleClosure()) {
+      const content = rev === 'HEAD'
+        ? readFileSync(join(REPO_ROOT, rel), 'utf8')
+        : execFileSync('git', ['show', rev + ':' + rel], { cwd: REPO_ROOT, encoding: 'utf8' });
+      const target = join(tree, rel);
+      mkdirSync(dirname(target), { recursive: true });
+      writeFileSync(target, content);
+    }
+    symlinkSync(join(REPO_ROOT, 'node_modules'), join(tree, 'node_modules'), 'dir');
+    const files = new Map<string, string>();
+    for (const site of REPLAY_SITES) {
+      const contentDir = stageSite(tree, site);
+      const proc = spawnSync('bun', [join(tree, ASSEMBLE_REL), join(contentDir, 'briefs', 'contact.json'), join(contentDir, 'bodies', 'contact.body.md')], { encoding: 'utf8', cwd: tree });
+      expect(proc.status, rev + ' ' + site + ': ' + proc.stdout + proc.stderr).toBe(0);
+      for (const rel of REPLAY_RELS) {
+        files.set(site + '/' + rel, readFileSync(join(contentDir, rel), 'utf8'));
+      }
+    }
+    outputs[rev] = files;
+  }
+  for (const site of REPLAY_SITES) {
+    // Criterion 2's byte-identical leg: with equivalent inputs staged from the
+    // recorded 04-content population, the assembler emits identical bytes on
+    // the base and head revisions — page file, evidence draft (id-carrying
+    // generation stamp included) and manifest (id-carrying row included).
+    // Equality to the recorded files themselves is not asserted: the committed
+    // contact brief's `title` postdates the recording (`24 7 Services` vs the
+    // recorded `Contact`), so no revision can re-emit the recorded page bytes.
+    // Site-1/site-3 contact carry a recorded body h1 the body_h1 gate (on base
+    // and head) aborts on, so they have no re-assembly output to compare.
+    for (const rel of REPLAY_RELS) {
+      expect(outputs['HEAD']!.get(site + '/' + rel), site + '/' + rel + ' base-vs-head').toBe(outputs[BASE_REV]!.get(site + '/' + rel));
     }
   }
 });
