@@ -353,10 +353,10 @@ describe('AC5.2 clean assembly writes contract output', () => {
     expect(generation).not.toHaveProperty('tool_use_id');
 
     const manifest = JSON.parse(fs.readFileSync(path.join(fx.contentDir, 'weave-manifest.json'), 'utf8')) as {
-      pages: { generation: Record<string, unknown>; anchor_judgments: Record<string, unknown>[] }[];
+      pages: { slug: string; generation: Record<string, unknown>; anchor_judgments: Record<string, unknown>[] }[];
     };
     expect(validateManifest(manifest), JSON.stringify(validateManifest.errors)).toBe(true);
-    const row = manifest.pages.find((page) => (page as { slug: string }).slug === SLUG)!;
+    const row = manifest.pages.find((page) => page.slug === SLUG)!;
     expect(row.generation).not.toHaveProperty('session_id');
     expect(row.generation).not.toHaveProperty('tool_use_id');
     for (const judgment of row.anchor_judgments) {
