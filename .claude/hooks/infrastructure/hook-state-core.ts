@@ -59,6 +59,8 @@ export interface CheckpointGateState {
   resolvedAt: number | null;
   /** state.md phase_entered_at the gate was armed under; SKIP refuses a gate armed under a different entry */
   phase_entered_at?: number | null;
+  /** skill that owns this checkpoint's approval; absent on gates armed before the field existed */
+  approval_skill?: string;
 }
 
 export interface CheckpointOutcome {
