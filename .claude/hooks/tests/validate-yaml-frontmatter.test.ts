@@ -317,3 +317,38 @@ test('bound advertising-landing-page frontmatter validates', () => {
   assertEqual(result.allowed, true, 'Bound advertising-landing-page frontmatter should validate');
 });
 
+// ---------- gate-approval-skill leaf: approval_skill phase field (criterion 5) ----------
+
+function approvalSkillBlueprint(version: string, field: string): string {
+  return `---
+name: extension-points-fixture
+version: "1.0.0"
+type: blueprint
+${version}phases:
+  - name: gate
+    skill: manual
+    checkpoint: true
+    ${field}
+---
+
+# Approval Skill Fixture
+`;
+}
+
+for (const [label, version] of [
+  ['unpinned', ''],
+  ['legacy pin', '_schema_version: "1.0.0"\n'],
+  ['current pin', '_schema_version: "1.0.4"\n']
+] as const) {
+  test(`non-string approval_skill is refused with a ${label} _schema_version`, () => {
+    const result = validateBlueprint(approvalSkillBlueprint(version, 'approval_skill: 3'));
+    expect(result.allowed, `${label}: non-string approval_skill refused`).toBe(false);
+    expect(result.message, `${label}: refusal names the field type`).toContain('phases[0].approval_skill: must be a string');
+  });
+}
+
+test('string approval_skill validates at the current schema version', () => {
+  const result = validateBlueprint(approvalSkillBlueprint('_schema_version: "1.0.4"\n', 'approval_skill: admin-satellite-approve'));
+  expect(result.allowed, 'string approval_skill validates: ' + result.message).toBe(true);
+});
+

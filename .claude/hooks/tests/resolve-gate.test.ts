@@ -563,6 +563,31 @@ test('renderer approval rejects invalid caps programmatically without touching t
   }
 });
 
+// ---------- gate-approval-skill leaf: owning skill still resolves (criterion 3) ----------
+
+test('approveSatelliteGate resolves an armed approval_skill gate, records caps, and advances the phase', async () => {
+  await writeRendererNetwork();
+  await writeRendererReviews();
+  setCheckpointGate({
+    blueprint: 'satellite-network-v2',
+    phase: 'network-human-gate',
+    phaseIndex: phaseIndex('network-human-gate'),
+    skill: 'manual',
+    approvalSkill: 'admin-satellite-approve'
+  });
+  await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', { max_network_spend: 500, max_account_spend: 200 });
+  expect(getCheckpointGate() === null, 'approval_skill gate resolved by the owning skill').toBe(true);
+  const ledger = JSON.parse(readFileSync(networkLedgerPath(networkId), 'utf8')) as {
+    purchase_approval?: { max_network_spend?: number; max_account_spend?: number };
+    current_state: string;
+  };
+  expect(ledger.purchase_approval?.max_network_spend, 'caps recorded').toBe(500);
+  expect(ledger.purchase_approval?.max_account_spend, 'caps recorded').toBe(200);
+  expect(ledger.current_state).toBe('approved');
+  const state = readFileSync(stateMdPath, 'utf8');
+  expect(state.includes('phase: per-site-domain-purchase'), 'phase advanced past the gate').toBe(true);
+});
+
 // CLI-level caps parsing (B-F1): bad flag shapes halt before any approval work.
 const resolveGateScript = join(sourceRoot, '.claude', 'skills', 'admin-satellite-approve', 'scripts', 'resolve-gate.ts');
 const runGateCli = (args: string[]): { exitCode: number; stderr: string } => {
