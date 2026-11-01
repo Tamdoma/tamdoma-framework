@@ -45,6 +45,7 @@ interface SchemaItemFieldRules {
   required?: boolean;
   description?: string;
   format?: string;
+  always_check_type?: boolean;
 }
 
 interface Schema {
@@ -196,6 +197,11 @@ function validateFrontmatter(
       for (const itemKey of Object.keys(phase)) {
         if (!Object.hasOwn(phaseFields, itemKey)) {
           errors.push(`phases[${index}].${itemKey}: unknown phase field`);
+        } else {
+          const itemRules = phaseFields[itemKey];
+          if (itemRules?.always_check_type === true && itemRules.type === 'string' && typeof phase[itemKey] !== 'string') {
+            errors.push(`phases[${index}].${itemKey}: must be a string`);
+          }
         }
       }
     }

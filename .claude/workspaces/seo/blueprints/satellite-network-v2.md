@@ -2,6 +2,7 @@
 name: satellite-network-v2
 version: "2.0.0"
 type: blueprint
+_schema_version: "1.0.4"
 workspace_package: seo
 workspace_scope: named
 artifact_root: seo/
@@ -75,6 +76,7 @@ phases:
   - name: network-human-gate
     skill: manual
     checkpoint: true
+    approval_skill: admin-satellite-approve
     actor: user
   - name: per-site-domain-purchase
     skill: dev-cf-domain-purchase
