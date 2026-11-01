@@ -59,14 +59,14 @@ interface AnchorJudgment {
   target_url: string;
   verdict: string;
   rationale: string;
-  session_id: string;
-  tool_use_id: string;
+  session_id?: string;
+  tool_use_id?: string;
 }
 
 interface ManifestPage {
   slug: string;
   kind: string;
-  generation: { source: string; session_id: string; tool_use_id: string; body_sha256: string };
+  generation: { source: string; session_id?: string; tool_use_id?: string; body_sha256: string };
   links: ManifestLink[];
   anchor_judgments_body_sha256: string;
   anchor_judgments: AnchorJudgment[];
@@ -172,8 +172,10 @@ export function assertSiteContract(siteRootPath: string, configSiteId: string): 
     if (entry.generation.source !== 'session') {
       fail('CONTRACT_GENERATION', label + ': generation.source=' + entry.generation.source + ' != session');
     }
+    // session_id/tool_use_id are optional under the loosened schema: checked
+    // only when the worker chose to write them (optional-evidence-ids D5).
     for (const field of ['session_id', 'tool_use_id'] as const) {
-      if (!nonEmpty(entry.generation[field])) fail('CONTRACT_GENERATION', label + ': generation.' + field + ' is missing or empty');
+      if (entry.generation[field] !== undefined && !nonEmpty(entry.generation[field])) fail('CONTRACT_GENERATION', label + ': generation.' + field + ' is empty');
     }
     if (!Array.isArray(entry.links)) {
       fail('CONTRACT_LINK', label + ': links is missing or not an array');
@@ -195,8 +197,11 @@ export function assertSiteContract(siteRootPath: string, configSiteId: string): 
       if (!VERDICTS.includes(judgment.verdict)) {
         fail('CONTRACT_JUDGMENT', judgmentLabel + ': verdict=' + judgment.verdict + ' outside {YES, NO}');
       }
-      for (const field of ['anchor_text', 'target_url', 'rationale', 'session_id', 'tool_use_id'] as const) {
+      for (const field of ['anchor_text', 'target_url', 'rationale'] as const) {
         if (!nonEmpty(judgment[field])) fail('CONTRACT_JUDGMENT', judgmentLabel + ': ' + field + ' is missing or empty');
+      }
+      for (const field of ['session_id', 'tool_use_id'] as const) {
+        if (judgment[field] !== undefined && !nonEmpty(judgment[field])) fail('CONTRACT_JUDGMENT', judgmentLabel + ': ' + field + ' is empty');
       }
     });
     checkBody(body, label);

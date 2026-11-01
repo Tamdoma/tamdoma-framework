@@ -99,7 +99,7 @@ interface BriefDoc {
 
 interface EvidenceDoc {
   slug?: string;
-  generation?: { source: string; session_id: string; tool_use_id: string; body_sha256: string };
+  generation?: { source: string; session_id?: string; tool_use_id?: string; body_sha256: string };
   anchor_judgments_body_sha256?: string;
   anchor_judgments?: AnchorJudgment[];
   applied_ideas?: { cycle_id: string; idea_id: string }[];
@@ -117,7 +117,7 @@ interface ManifestLink {
 interface ManifestPage {
   slug: string;
   kind: string;
-  generation: { source: string; session_id: string; tool_use_id: string; body_sha256: string };
+  generation: { source: string; session_id?: string; tool_use_id?: string; body_sha256: string };
   links: ManifestLink[];
   anchor_judgments_body_sha256: string;
   anchor_judgments: AnchorJudgment[];

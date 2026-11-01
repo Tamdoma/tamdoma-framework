@@ -156,8 +156,8 @@ interface EvidenceDraft {
   claim_bindings: ClaimBinding[];
   topic_bindings?: TopicBinding[];
   applied_ideas: { cycle_id: string; idea_id: string }[];
-  session_id: string;
-  tool_use_id: string;
+  session_id?: string;
+  tool_use_id?: string;
   client_anchor_text?: string;
   refusals?: Refusal[];
   disclaimer_sentences?: string[];
@@ -176,7 +176,7 @@ interface ManifestLinkRow {
 interface ManifestPageRow {
   slug: string;
   kind: string;
-  generation: { source: string; session_id: string; tool_use_id: string; body_sha256: string };
+  generation: { source: string; session_id?: string; tool_use_id?: string; body_sha256: string };
   links: ManifestLinkRow[];
   anchor_judgments_body_sha256: string;
   anchor_judgments: AnchorJudgment[];
@@ -699,8 +699,8 @@ function assemble(briefPath: string, bodyPath: string): number {
     refusals: [...draftRefusals, ...autoRefusals],
     generation: {
       source: 'session',
-      session_id: draft.session_id,
-      tool_use_id: draft.tool_use_id,
+      ...(draft.session_id === undefined ? {} : { session_id: draft.session_id }),
+      ...(draft.tool_use_id === undefined ? {} : { tool_use_id: draft.tool_use_id }),
       body_sha256: finalHash,
     },
   };
