@@ -1,4 +1,4 @@
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { spawnSync, execFileSync } from 'node:child_process';
 import { expect, test } from 'bun:test';
@@ -299,44 +299,48 @@ function stageSite(runRoot: string, site: string): string {
 
 test('recorded fixture contact pages reassemble byte-identically on the base and head revisions', () => {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'optional-ids-replay-')));
-  const revisions = [BASE_REV, 'HEAD'] as const;
-  const outputs: Record<string, Map<string, string>> = {};
-  for (const rev of revisions) {
-    const tree = join(root, rev === 'HEAD' ? 'head' : 'base');
-    mkdirSync(tree, { recursive: true });
-    for (const rel of assembleClosure()) {
-      const content = rev === 'HEAD'
-        ? readFileSync(join(REPO_ROOT, rel), 'utf8')
-        : execFileSync('git', ['show', rev + ':' + rel], { cwd: REPO_ROOT, encoding: 'utf8' });
-      const target = join(tree, rel);
-      mkdirSync(dirname(target), { recursive: true });
-      writeFileSync(target, content);
+  try {
+    const revisions = [BASE_REV, 'HEAD'] as const;
+    const outputs: Record<string, Map<string, string>> = {};
+    for (const rev of revisions) {
+      const tree = join(root, rev === 'HEAD' ? 'head' : 'base');
+      mkdirSync(tree, { recursive: true });
+      for (const rel of assembleClosure()) {
+        const content = rev === 'HEAD'
+          ? readFileSync(join(REPO_ROOT, rel), 'utf8')
+          : execFileSync('git', ['show', rev + ':' + rel], { cwd: REPO_ROOT, encoding: 'utf8' });
+        const target = join(tree, rel);
+        mkdirSync(dirname(target), { recursive: true });
+        writeFileSync(target, content);
+      }
+      symlinkSync(join(REPO_ROOT, 'node_modules'), join(tree, 'node_modules'), 'dir');
+      const files = new Map<string, string>();
+      for (const site of REPLAY_SITES) {
+        const contentDir = stageSite(tree, site);
+        const proc = spawnSync('bun', [join(tree, ASSEMBLE_REL), join(contentDir, 'briefs', 'contact.json'), join(contentDir, 'bodies', 'contact.body.md')], { encoding: 'utf8', cwd: tree });
+        expect(proc.status, rev + ' ' + site + ': ' + proc.stdout + proc.stderr).toBe(0);
+        for (const rel of REPLAY_RELS) {
+          files.set(site + '/' + rel, readFileSync(join(contentDir, rel), 'utf8'));
+        }
+      }
+      outputs[rev] = files;
     }
-    symlinkSync(join(REPO_ROOT, 'node_modules'), join(tree, 'node_modules'), 'dir');
-    const files = new Map<string, string>();
     for (const site of REPLAY_SITES) {
-      const contentDir = stageSite(tree, site);
-      const proc = spawnSync('bun', [join(tree, ASSEMBLE_REL), join(contentDir, 'briefs', 'contact.json'), join(contentDir, 'bodies', 'contact.body.md')], { encoding: 'utf8', cwd: tree });
-      expect(proc.status, rev + ' ' + site + ': ' + proc.stdout + proc.stderr).toBe(0);
+      // Criterion 2's byte-identical leg: with equivalent inputs staged from the
+      // recorded 04-content population, the assembler emits identical bytes on
+      // the base and head revisions — page file, evidence draft (id-carrying
+      // generation stamp included) and manifest (id-carrying row included).
+      // Equality to the recorded files themselves is not asserted: the committed
+      // contact brief's `title` postdates the recording (`24 7 Services` vs the
+      // recorded `Contact`), so no revision can re-emit the recorded page bytes.
+      // Site-1/site-3 contact carry a recorded body h1 the body_h1 gate (on base
+      // and head) aborts on, so they have no re-assembly output to compare.
       for (const rel of REPLAY_RELS) {
-        files.set(site + '/' + rel, readFileSync(join(contentDir, rel), 'utf8'));
+        expect(outputs['HEAD']!.get(site + '/' + rel), site + '/' + rel + ' base-vs-head').toBe(outputs[BASE_REV]!.get(site + '/' + rel));
       }
     }
-    outputs[rev] = files;
-  }
-  for (const site of REPLAY_SITES) {
-    // Criterion 2's byte-identical leg: with equivalent inputs staged from the
-    // recorded 04-content population, the assembler emits identical bytes on
-    // the base and head revisions — page file, evidence draft (id-carrying
-    // generation stamp included) and manifest (id-carrying row included).
-    // Equality to the recorded files themselves is not asserted: the committed
-    // contact brief's `title` postdates the recording (`24 7 Services` vs the
-    // recorded `Contact`), so no revision can re-emit the recorded page bytes.
-    // Site-1/site-3 contact carry a recorded body h1 the body_h1 gate (on base
-    // and head) aborts on, so they have no re-assembly output to compare.
-    for (const rel of REPLAY_RELS) {
-      expect(outputs['HEAD']!.get(site + '/' + rel), site + '/' + rel + ' base-vs-head').toBe(outputs[BASE_REV]!.get(site + '/' + rel));
-    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
   }
 });
 
