@@ -1,0 +1,48 @@
+---
+name: per-network
+parent_skill: dev-cf-pages-deploy
+inputs:
+  required:
+  - key: deploy_mode
+    type: enum
+    values:
+    - satellite-network
+    description: Deployment lane to execute. Required; no default.
+  optional:
+  - key: dry_run
+    type: boolean
+    description: Emit shaped deploy evidence without external mutations or ledger
+      advancement.
+  - key: skip_liveness_check
+    type: boolean
+    description: Stop after domain attachment with LIVENESS_SKIPPED for later follow-up.
+  - key: deploy_at_planned
+    type: string
+    description: Operator-approved planned deploy timestamp recorded on each site's
+      deploy log.
+  variants:
+  - when:
+      deploy_mode: satellite-network
+    required:
+    - key: network_config_path
+      type: path
+      description: Satellite network configuration JSON (0.4.0 renderer contract).
+    - key: ledger_path
+      type: path
+      description: Network ledger JSON.
+    - key: network_root
+      type: path
+      path_class: workspace-artifact-root
+      description: Network artifact root seo/satellite-network/<network_id> containing
+        the site folders.
+---
+
+# Per-Network Deploy
+
+Run the complete deploy pipeline for every domain-ready site in the network:
+
+```bash
+bun .claude/skills/dev-cf-pages-deploy/scripts/run-network.ts "$ARGUMENTS"
+```
+
+This path reconciles every `09-deploy/deploy_pending.json` holder in config order, deploys each domain-ready site in `affectedSites` order through the per-site deploy code, publishes missing snapshots for hash-identical updates, halts `NETWORK_INCOMPLETE` naming each unfinished site, and renders the network STATUS through `runPerNetwork`.

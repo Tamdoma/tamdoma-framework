@@ -69,7 +69,7 @@ const expectedPhasesV2: BlueprintPhase[] = [
   { name: 'network-review-verify', skill: 'test-audit-satellite-network', route: 'rendered-review-verify', checkpoint: false, repairs_with: 'test-rendered-satellite-batch' },
   { name: 'network-human-gate', skill: 'manual', checkpoint: true, actor: 'user' },
   { name: 'per-site-domain-purchase', skill: 'dev-cf-domain-purchase', route: 'per-site', checkpoint: false },
-  { name: 'network-deploy', skill: 'dev-cf-pages-deploy', route: 'default', checkpoint: false, inputs: { deploy_mode: 'satellite-network' } }
+  { name: 'network-deploy', skill: 'dev-cf-pages-deploy', route: 'per-network', checkpoint: false, inputs: { deploy_mode: 'satellite-network' } }
 ];
 
 const satelliteV2SkillNames = [

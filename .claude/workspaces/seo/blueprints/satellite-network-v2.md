@@ -85,7 +85,7 @@ phases:
     checkpoint: false
     inputs:
       deploy_mode: satellite-network
-    route: default
+    route: per-network
 ---
 
 # Satellite Network v2
