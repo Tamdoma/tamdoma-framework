@@ -10,6 +10,8 @@
  */
 
 import * as fs from 'fs';
+import * as path from 'path';
+import * as yaml from 'js-yaml';
 import { batchParentFromContent, extractFrontmatter, isFrontmatterError, removeFrontmatter } from './frontmatter-utils';
 import { resolveHandoffRouteEntries } from './handoff-route';
 import { parseHandoffFile } from './handoff';
@@ -445,6 +447,44 @@ export function logFactsContextForLogPath(logPath: string): LogFactsContext | nu
   }
 
   return null;
+}
+
+export interface LogFactsWrite {
+  skill: string;
+  outcome: Outcome;
+  coverage: LogCoverage;
+  units: LogFactsUnit[];
+  inventory: string[];
+  local_plans: string[];
+}
+
+function renderFactsYaml(facts: LogFactsWrite): string {
+  const coverage: unknown = facts.coverage.kind === 'complete'
+    ? 'complete'
+    : { residue: facts.coverage.obligations };
+  const frontmatter: Record<string, unknown> = {
+    skill: facts.skill,
+    result: facts.outcome,
+    coverage,
+    units: facts.units,
+    inventory: facts.inventory,
+    local_plans: facts.local_plans
+  };
+  return yaml.dump(frontmatter, { sortKeys: false }).replace(/\n$/, '');
+}
+
+/**
+ * The one writer for the facts format: renders frontmatter plus a free body
+ * and validates the rendered bytes through the same parser path completion
+ * reads (schema, contradictions, dispatch-context checks via
+ * logFactsContextForLogPath), so a log that cannot resolve is never written.
+ */
+export async function writeLogFacts(logPath: string, facts: LogFactsWrite, body: string): Promise<void> {
+  const resolved = resolveRepoPathField(logPath);
+  const content = `---\n${renderFactsYaml(facts)}\n---\n\n${body}`;
+  parseLogFacts(content, logFactsContextForLogPath(logPath));
+  await fs.promises.mkdir(path.dirname(resolved), { recursive: true });
+  await fs.promises.writeFile(resolved, content);
 }
 
 export function renderLogFactsContract(): string {

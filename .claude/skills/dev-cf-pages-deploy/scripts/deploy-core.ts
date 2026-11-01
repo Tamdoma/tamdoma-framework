@@ -2,6 +2,7 @@ import { existsSync } from "fs";
 import { mkdir, readFile, rename, rm, writeFile } from "fs/promises";
 import path from "path";
 import { resolveRepoPathField } from "../../../hooks/infrastructure/paths";
+import { writeLogFacts } from "../../../hooks/infrastructure/log-facts";
 import deployErrorSchema from "../data/deploy-error.schema.json";
 import deployLogSchema from "../data/deploy-log.schema.json";
 import { readJsonFile, writeJsonAtomic } from "./libraries/atomic-write";
@@ -26,6 +27,9 @@ import { makeDeployLog, recordDeployFailure, transitionToDeploying, transitionTo
 
 export { updateDeployIndex } from "../subroutines/validation/post-deploy";
 export { runShutdownDeploy } from "./shutdown-core";
+
+// The dispatched skill every outputs.log_path write reports facts under.
+export const SKILL_NAME = "dev-cf-pages-deploy";
 
 const DEFAULT_WORKERS_COMPATIBILITY_DATE = "2026-06-14";
 
@@ -387,7 +391,9 @@ const finishLivenessFollowUp = async (run: DeploymentRun, prior: DeployLog): Pro
   await rm(path.join(run.handoff.inputs.site_root, DEPLOY_ERROR_PATH), { force: true });
   await transitionToLive(run, log, deployLogPath);
   await updateDeployIndex(run, deployLogPath, log);
-  await writeFile(run.handoff.outputs.log_path, `DONE\nLog: ${deployLogPath}\n`);
+  await writeLogFacts(run.handoff.outputs.log_path, {
+    skill: SKILL_NAME, outcome: "DONE", coverage: { kind: "complete" }, units: [], inventory: [], local_plans: [],
+  }, `DONE\nLog: ${deployLogPath}\n`);
   return log;
 };
 
@@ -497,7 +503,9 @@ const finishActivatedDeploy = async (run: DeploymentRun, pending: DeployPending,
       run.pending = null;
     }
   }
-  await writeFile(run.handoff.outputs.log_path, `DONE\nLog: ${deployLogPath}\n`);
+  await writeLogFacts(run.handoff.outputs.log_path, {
+    skill: SKILL_NAME, outcome: "DONE", coverage: { kind: "complete" }, units: [], inventory: [], local_plans: [],
+  }, `DONE\nLog: ${deployLogPath}\n`);
   return settledLog;
 };
 
@@ -519,7 +527,9 @@ export const runSingleSiteDeploy = async (
     if (networkMode && !run.dryRun) {
       const identical = await maybeHashIdenticalUpdate(run);
       if (identical !== null) {
-        await writeFile(run.handoff.outputs.log_path, `DONE\nLog: ${path.join(run.handoff.inputs.site_root, DEPLOY_LOG_PATH)}\n`);
+        await writeLogFacts(run.handoff.outputs.log_path, {
+          skill: SKILL_NAME, outcome: "DONE", coverage: { kind: "complete" }, units: [], inventory: [], local_plans: [],
+        }, `DONE\nLog: ${path.join(run.handoff.inputs.site_root, DEPLOY_LOG_PATH)}\n`);
         return identical;
       }
     }
@@ -578,7 +588,9 @@ export const runSingleSiteDeploy = async (
     if (run.skipLiveness) halt("LIVENESS_SKIPPED", "operator requested liveness follow-up", "validation/liveness", { deploy_log_path: deployLogPath });
     await transitionToLive(run, log, deployLogPath);
     if (!run.dryRun) await updateDeployIndex(run, deployLogPath, log);
-    await writeFile(run.handoff.outputs.log_path, `DONE\nLog: ${deployLogPath}\n`);
+    await writeLogFacts(run.handoff.outputs.log_path, {
+      skill: SKILL_NAME, outcome: "DONE", coverage: { kind: "complete" }, units: [], inventory: [], local_plans: [],
+    }, `DONE\nLog: ${deployLogPath}\n`);
     return log;
   } catch (error) {
     if (error instanceof DeployHalt) {
@@ -750,7 +762,8 @@ export const runPerPitchDeploy = async (handoffPath: string): Promise<PitchDeplo
   const deployLogPath = path.join(run.handoff.inputs.pitch_root, "deploy", "pitch-deploy-log.json");
   await mkdir(path.dirname(deployLogPath), { recursive: true });
   await writeFile(deployLogPath, `${JSON.stringify(log, null, 2)}\n`);
-  await mkdir(path.dirname(run.handoff.outputs.log_path), { recursive: true });
-  await writeFile(run.handoff.outputs.log_path, `DONE\nLog: ${deployLogPath}\n`);
+  await writeLogFacts(run.handoff.outputs.log_path, {
+    skill: SKILL_NAME, outcome: "DONE", coverage: { kind: "complete" }, units: [], inventory: [], local_plans: [],
+  }, `DONE\nLog: ${deployLogPath}\n`);
   return log;
 };
