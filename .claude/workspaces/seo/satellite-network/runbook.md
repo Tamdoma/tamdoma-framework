@@ -39,7 +39,7 @@ The diagram above is the network machine. The site machine is defined by `SITE_S
 | `/satellite-decommission-stage2` | teardown stage2 | Cooldown elapsed | `current_state: archived` |
 | `/satellite-decommission-abort` | teardown abort | Teardown before stage2 | Abort event |
 | `/satellite-mark-handoff` | mark_handoff | Site live | Site `handed_off` |
-| `/satellite-republish` | republish | Site live, `--confirm` | `current_state: built`, republish phase-log event |
+| `/satellite-republish` | republish | Site live, `--confirm` | Open update-cycle entry (deployed snapshot baseline, no ideas), republish phase-log event; site stays live. A live site with no deployed snapshot halts REPUBLISH_BASELINE_MISSING; an open cycle already holding a deployed/discarded entry for the site halts REPUBLISH_CYCLE_BUSY |
 | `/satellite-help` | documentation | None | None |
 
 Alias-smoke-check status: the integration runner verifies that `getSkillByName('satellite-status')` resolves through the live skill registry alias map. Canonical commands are `/admin-satellite-*`. Deprecated `/pbn-*` aliases still resolve during the migration window.
@@ -54,7 +54,7 @@ Alias-smoke-check status: the integration runner verifies that `getSkillByName('
 
 ## Resume
 
-Resume re-enters a halted site after its upstream prerequisites validate. Live sites return to `built` through `/satellite-republish`, not through resume.
+Resume re-enters a halted site after its upstream prerequisites validate. Live sites re-enter the deploy lane through `/satellite-republish` (open-cycle entry), not through resume.
 
 ## Rework
 
