@@ -15,7 +15,12 @@
  *
  * Replay kinds, in order: a deferred progression re-verifies effort from the
  * worker transcript and drains through the completer; a suspended record
- * re-judges its retained stop against the lifecycle ledger (only child
+ * re-judges the worker's latest ledger stop — a stop stored terminal with
+ * no later SubagentStart is trusted outright (its outcome already judged
+ * that stop's own live tasks and children at record time, so the frozen
+ * suspended snapshot is superseded, and ledger position decides, never a
+ * timestamp cut); a stop still stored suspended re-judges its retained
+ * snapshot against the lifecycle ledger (only child
  * terminal stops recorded before that stop count, a launched child the
  * ledger cannot prove terminal — retained or pruned — proves terminal from
  * its own transcript: ending on the correlated successful handback result,
@@ -322,9 +327,15 @@ function proveAbsentChildTerminal(childAgentId: string, sessionId: string, worke
 }
 
 // The shared re-judge one replay route runs where the stored stop outcome
-// was trusted before: the worker's latest recorded stop is re-evaluated
-// under evaluateAgentStopBefore with the transcript judge for pruned
-// children. Returns the terminal evidence the route's completer reads plus
+// was trusted before. The worker's latest stop is picked by ledger position
+// (findLastIndex), never by timestamp: a later terminal stop supersedes an
+// earlier suspended one even when their `at` values coincide. A stop stored
+// terminal needs no re-evaluation — recordAgentStop computed that outcome
+// from the stop's own live background_tasks and children, so the stored
+// verdict already proves the shells ended and the frozen suspended snapshot
+// is superseded (#514). A stop stored suspended is re-evaluated under
+// evaluateAgentStopBefore with the transcript judge for pruned children.
+// Returns the terminal evidence the route's completer reads plus
 // the recovered-child proofs, or the refusal line (without the
 // 'unresolved: ' prefix) naming what still stands.
 function rejudgeLatestWorkerStop(state: HookStateData, dispatch: SkillDispatch):
@@ -340,6 +351,15 @@ function rejudgeLatestWorkerStop(state: HookStateData, dispatch: SkillDispatch):
     return { refused: `worker ${agentId} still running` };
   }
   const latestStop = entry.events[stopIndex];
+  if (latestStop.outcome === 'terminal') {
+    return {
+      terminal: {
+        evidence: entry.handback?.message ?? latestStop.message ?? dispatch.suspended_stop?.last_assistant_message,
+        lastMessage: latestStop.message ?? dispatch.suspended_stop?.last_assistant_message ?? null,
+        recovered: []
+      }
+    };
+  }
   const parentTranscript = workerTranscript(state, dispatch).transcriptPath;
   // The stop was judged on the offer resolution frozen on its event. A
   // pre-leaf record without a snapshot re-resolves the same transcript the
