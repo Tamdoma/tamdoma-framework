@@ -64,7 +64,7 @@ Default tests use fixture sites and recorded Lighthouse JSON when a fixture need
 | `MISSING_INPUTS` | missing image manifest fixture |
 | `LIGHTHOUSE_SAMPLE_DRIFT` | recorded Lighthouse page-count drift |
 | `LIGHTHOUSE_NOINDEX_META_MISSING` | sitemap-flagged noindex page without the rendered robots meta |
-| `LIGHTHOUSE_FLOOR_FAILED` | recorded Lighthouse score below floor |
+| `LIGHTHOUSE_FLOOR_FAILED` | no run of a sampled page met every applicable floor; names every run |
 | `LIGHTHOUSE_RUN_FAILED` | Lighthouse run failed without parseable report JSON |
 | `CONTRAST_BELOW_AA` | recorded dark-desync and link-on-dark evidence below AA |
 | `CONTRAST_BACKGROUND_UNRESOLVED` | malformed tokens, static carrier, and evidence-boundary fixtures |

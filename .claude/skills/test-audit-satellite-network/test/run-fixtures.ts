@@ -12,6 +12,7 @@ import {
   CheckResultHalt,
   assertRuntimePackageMajor,
   buildPayload,
+  collectLighthouseEvidence,
   preflight,
   runNetworkComparison,
   runNamedCheck,
@@ -1474,6 +1475,67 @@ exit "\${LIGHTHOUSE_STUB_EXIT:-0}"
     LIGHTHOUSE_STUB_EXIT: String(exitCode),
     LIGHTHOUSE_TEST_RECORDED_OUTPUT: ''
   };
+}
+
+// satellite-lighthouse-repeat: a queue variant of the lighthouse stub. Each
+// call emits queue file NN in order (cursor starts at 1); once the queue is
+// empty it re-emits last.json, so a run beyond the planned queue never fails
+// silently. argv log + cursor are fresh per install so call counts read clean.
+function installLighthouseQueueStub(reports: string[], exitCode: number): Record<string, string> {
+  const binDir = join(tempRoot, 'lighthouse-stub-bin');
+  const queueDir = join(tempRoot, 'lighthouse-stub-queue');
+  const argvLog = join(tempRoot, 'lighthouse-stub-argv.log');
+  const cursorPath = join(tempRoot, 'lighthouse-stub-cursor');
+  mkdirSync(binDir, { recursive: true });
+  rmSync(queueDir, { recursive: true, force: true });
+  mkdirSync(queueDir, { recursive: true });
+  rmSync(argvLog, { force: true });
+  writeFileSync(cursorPath, '1');
+  reports.forEach((report, index) => { writeFileSync(join(queueDir, `${index + 1}.json`), report); });
+  writeFileSync(join(queueDir, 'last.json'), reports[reports.length - 1]);
+  writeFileSync(join(binDir, 'lighthouse'), `#!/bin/sh
+printf '%s\n' "$*" >> "$LIGHTHOUSE_STUB_ARGV"
+CURSOR=$(cat "$LIGHTHOUSE_STUB_CURSOR")
+if [ -f "$LIGHTHOUSE_STUB_QUEUE/$CURSOR.json" ]; then
+  cat "$LIGHTHOUSE_STUB_QUEUE/$CURSOR.json"
+else
+  cat "$LIGHTHOUSE_STUB_QUEUE/last.json"
+fi
+printf '%s' $((CURSOR + 1)) > "$LIGHTHOUSE_STUB_CURSOR"
+exit "\${LIGHTHOUSE_STUB_EXIT:-0}"
+`);
+  chmodSync(join(binDir, 'lighthouse'), 0o755);
+  return {
+    PATH: `${binDir}:${process.env.PATH ?? ''}`,
+    LIGHTHOUSE_STUB_ARGV: argvLog,
+    LIGHTHOUSE_STUB_QUEUE: queueDir,
+    LIGHTHOUSE_STUB_CURSOR: cursorPath,
+    LIGHTHOUSE_STUB_EXIT: String(exitCode),
+    LIGHTHOUSE_TEST_RECORDED_OUTPUT: ''
+  };
+}
+
+function lighthouseStubCalls(env: Record<string, string>): number {
+  return existsSync(env.LIGHTHOUSE_STUB_ARGV) ? readFileSync(env.LIGHTHOUSE_STUB_ARGV, 'utf8').split('\n').filter((line) => line.length > 0).length : 0;
+}
+
+// Scores here are the 0-100 numbers the floors compare, divided by 100 into
+// the report's 0-1 fractions like the real Lighthouse categories shape.
+function lighthouseReport(performance: number, seo: number, accessibility: number, bestPractices: number): string {
+  const category = (value: number): string => `{"score":${value / 100}}`;
+  return `{"categories":{"performance":${category(performance)},"seo":${category(seo)},"accessibility":${category(accessibility)},"best-practices":${category(bestPractices)}}}`;
+}
+
+const lighthousePassReport = lighthouseReport(100, 100, 100, 100);
+
+async function auditHaltFor(code: string, action: () => Promise<unknown>): Promise<AuditHalt> {
+  try {
+    await action();
+  } catch (error) {
+    if (error instanceof AuditHalt && error.code === code) return error;
+    throw error;
+  }
+  fail(`action did not halt with ${code}`);
 }
 
 function liveLighthouseHandoff(siteRoot: string): AuditHandoff {
@@ -3132,6 +3194,100 @@ async function run(): Promise<CaseResult[]> {
   }));
 
   results.push(await lighthouseNonZeroExitCase(lighthouseStubReport));
+
+  results.push(await captureCase('lighthouse repeat: until a run meets every floor', async () => {
+    reset();
+    const site = makeSite('site-1');
+    const config = readJsonFile<AuditConfig>(configPath);
+    const env = installLighthouseQueueStub([lighthouseReport(80, 100, 100, 100), lighthouseReport(90, 100, 100, 100)], 0);
+    await withEnv(env, async () => {
+      const collected = await collectLighthouseEvidence(resolve(site), config);
+      const page = collected.pages[0];
+      if (!(page.scores.performance === 90 && page.runs?.length === 2 && page.runs[0].performance === 80 && page.runs[1].performance === 90)) {
+        fail('scores = passing run, runs records both runs in order');
+      }
+    });
+    if (lighthouseStubCalls(env) !== 2) fail('page ran twice');
+    const env2 = installLighthouseQueueStub([lighthouseReport(80, 100, 100, 100), lighthouseReport(90, 100, 100, 100)], 0);
+    await withEnv(env2, () => runNamedCheck('check-lighthouse', liveLighthouseHandoff(site)));
+    if (lighthouseStubCalls(env2) !== 2) fail('audit passed after two runs');
+  }));
+
+  results.push(await captureCase('lighthouse repeat: fails after three runs and names every run', async () => {
+    reset();
+    const site = makeSite('site-1');
+    const env = installLighthouseQueueStub([lighthouseReport(80, 100, 100, 100), lighthouseReport(80, 100, 100, 100), lighthouseReport(80, 100, 100, 100)], 0);
+    const halt = await withEnv(env, () => auditHaltFor('LIGHTHOUSE_FLOOR_FAILED', () => runNamedCheck('check-lighthouse', liveLighthouseHandoff(site))));
+    const named = ['index#1:performance', 'index#2:performance', 'index#3:performance'].every((entry) => halt.message.includes(entry));
+    if (!named) fail('failure names every run');
+    if (lighthouseStubCalls(env) !== 3) fail('page ran exactly three times');
+  }));
+
+  results.push(await captureCase('lighthouse repeat: never combines categories across runs', async () => {
+    reset();
+    const site = makeSite('site-1');
+    const env = installLighthouseQueueStub([
+      lighthouseReport(100, 80, 100, 100),
+      lighthouseReport(80, 100, 100, 100),
+      lighthouseReport(80, 80, 100, 100)
+    ], 0);
+    const halt = await withEnv(env, () => auditHaltFor('LIGHTHOUSE_FLOOR_FAILED', () => runNamedCheck('check-lighthouse', liveLighthouseHandoff(site))));
+    const named = ['index#1:seo', 'index#2:performance'].every((entry) => halt.message.includes(entry));
+    if (!named) fail('failure names every run');
+    if (lighthouseStubCalls(env) !== 3) fail('combined categories never pass: three runs');
+  }));
+
+  results.push(await captureCase('lighthouse repeat: noindex page exempts seo on every run', async () => {
+    reset();
+    const site = makeSite('site-1', { pages: 2, sitemapNoindex: ['page-2'], noindexMeta: ['page-2'] });
+    const env = installLighthouseQueueStub([lighthousePassReport, lighthouseReport(100, 30, 100, 100)], 0);
+    await withEnv(env, () => runNamedCheck('check-lighthouse', liveLighthouseHandoff(site)));
+    if (lighthouseStubCalls(env) !== 2) fail('noindex page passes in one run with only seo below floor');
+    reset();
+    const failSite = makeSite('site-1', { pages: 2, sitemapNoindex: ['page-2'], noindexMeta: ['page-2'] });
+    const env2 = installLighthouseQueueStub([
+      lighthousePassReport,
+      lighthouseReport(80, 30, 100, 100),
+      lighthouseReport(80, 30, 100, 100),
+      lighthouseReport(80, 30, 100, 100)
+    ], 0);
+    const halt = await withEnv(env2, () => auditHaltFor('LIGHTHOUSE_FLOOR_FAILED', () => runNamedCheck('check-lighthouse', liveLighthouseHandoff(failSite))));
+    const named = ['page-2#1:performance', 'page-2#2:performance', 'page-2#3:performance'].every((entry) => halt.message.includes(entry));
+    if (!named) fail('failure names every run');
+    if (halt.message.includes('page-2#') && /page-2#\d:seo/.test(halt.message)) fail('noindex seo never named');
+    if (lighthouseStubCalls(env2) !== 4) fail('four calls: index once, page-2 capped at three runs');
+  }));
+
+  results.push(await captureCase('lighthouse repeat: page meeting every floor runs once', async () => {
+    reset();
+    const site = makeSite('site-1');
+    const env = installLighthouseQueueStub([lighthousePassReport], 0);
+    await withEnv(env, () => runNamedCheck('check-lighthouse', liveLighthouseHandoff(site)));
+    if (lighthouseStubCalls(env) !== 1) fail('passing page ran exactly once');
+  }));
+
+  results.push(await captureCase('lighthouse repeat: unparseable second run halts LIGHTHOUSE_RUN_FAILED', async () => {
+    reset();
+    const site = makeSite('site-1');
+    const env = installLighthouseQueueStub([lighthouseReport(80, 100, 100, 100), 'not json'], 0);
+    await withEnv(env, () => auditHaltFor('LIGHTHOUSE_RUN_FAILED', () => runNamedCheck('check-lighthouse', liveLighthouseHandoff(site))));
+    if (lighthouseStubCalls(env) !== 2) fail('unparseable run halts at once and counts no rerun');
+  }));
+
+  results.push(await captureCase('lighthouse repeat: recorded runs replay names every run', async () => {
+    reset();
+    const site = makeSite('site-1');
+    writeJson(join(site, 'lighthouse-recorded.json'), { pages: [{
+      path: 'index',
+      scores: { performance: 80, seo: 100, accessibility: 100, best_practices: 100 },
+      runs: [
+        { performance: 80, seo: 100, accessibility: 100, best_practices: 100 },
+        { performance: 80, seo: 100, accessibility: 100, best_practices: 100 }
+      ]
+    }] });
+    const halt = await auditHaltFor('LIGHTHOUSE_FLOOR_FAILED', () => runNamedCheck('check-lighthouse', perSiteHandoff('site-1', site)));
+    if (!['index#1:performance', 'index#2:performance'].every((entry) => halt.message.includes(entry))) fail('replay names every run');
+  }));
 
   results.push(await captureCase('LIGHTHOUSE_RUN_FAILED', async () => {
     reset();
