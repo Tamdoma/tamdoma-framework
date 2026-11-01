@@ -301,6 +301,11 @@ describe('AC5.2 clean assembly writes contract output', () => {
     const generation = evidence.generation as Record<string, unknown>;
     expect(generation.body_sha256).toBe(sha256(finalBody));
     expect(generation.source).toBe('session');
+    // The generation stamp carries the draft's ids through unchanged, so an
+    // already-written draft assembles byte-identically under the loosened
+    // schema (optional-evidence-ids D4).
+    expect(generation.session_id).toBe('session-1');
+    expect(generation.tool_use_id).toBe('toolu-1');
 
     const manifest = {
       _schema_version: '1.0.0',
@@ -320,6 +325,44 @@ describe('AC5.2 clean assembly writes contract output', () => {
       ],
     };
     expect(validateManifest(manifest), JSON.stringify(validateManifest.errors)).toBe(true);
+  });
+
+  test('a draft without session/tool ids assembles, and its stamp and manifest validate without them', async () => {
+    const fx = makeSite();
+    const { finalBody } = seedClean(fx);
+    // A writer that never saw harness ids omits them at every level the old
+    // schema required them: draft root, each anchor judgment; the assembled
+    // generation stamp must then carry none either (optional-evidence-ids).
+    const draft = JSON.parse(fs.readFileSync(fx.evidencePath, 'utf8')) as Record<string, unknown>;
+    delete draft.session_id;
+    delete draft.tool_use_id;
+    for (const judgment of draft.anchor_judgments as Record<string, unknown>[]) {
+      delete judgment.session_id;
+      delete judgment.tool_use_id;
+    }
+    fs.writeFileSync(fx.evidencePath, JSON.stringify(draft, null, 2) + '\n');
+
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(res.exit, res.stderr + res.stdout).toBe(0);
+    expect(res.stdout.trim()).toBe('ASSEMBLY_OK ' + SLUG + ' ' + sha256(finalBody));
+
+    const evidence = JSON.parse(fs.readFileSync(fx.evidencePath, 'utf8')) as Record<string, unknown>;
+    expect(validateEvidence(evidence), JSON.stringify(validateEvidence.errors)).toBe(true);
+    const generation = evidence.generation as Record<string, unknown>;
+    expect(generation).not.toHaveProperty('session_id');
+    expect(generation).not.toHaveProperty('tool_use_id');
+
+    const manifest = JSON.parse(fs.readFileSync(path.join(fx.contentDir, 'weave-manifest.json'), 'utf8')) as {
+      pages: { generation: Record<string, unknown>; anchor_judgments: Record<string, unknown>[] }[];
+    };
+    expect(validateManifest(manifest), JSON.stringify(validateManifest.errors)).toBe(true);
+    const row = manifest.pages.find((page) => (page as { slug: string }).slug === SLUG)!;
+    expect(row.generation).not.toHaveProperty('session_id');
+    expect(row.generation).not.toHaveProperty('tool_use_id');
+    for (const judgment of row.anchor_judgments) {
+      expect(judgment).not.toHaveProperty('session_id');
+      expect(judgment).not.toHaveProperty('tool_use_id');
+    }
   });
 
   test('body-position client link replaces the sentinel and stays judged', async () => {

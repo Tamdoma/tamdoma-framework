@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'bun:test';
 import Ajv2020 from 'ajv/dist/2020';
@@ -184,6 +184,45 @@ test('page-brief schema accepts supplied_facts only as a non-empty known-key obj
 
 test('page-evidence schema accepts a final evidence record', () => {
   expect(validateEvidence(VALID_EVIDENCE), JSON.stringify(validateEvidence.errors)).toBe(true);
+});
+
+// The recorded weave output carries invented worker ids (issue #519: every
+// write-satellite-batch session stamped its own). Loosening `required` must
+// keep those committed files valid at every level they carry the ids — draft
+// root, generation stamp, each anchor judgment — under the same
+// _schema_version (optional-evidence-ids D1).
+const FIXTURE_SITES = join(process.cwd(), '.claude', 'workspaces', 'seo', 'satellite-network', 'test', 'fixture-network', 'sites');
+
+test('recorded fixture manifests carrying session/tool ids still validate', () => {
+  const sites = readdirSync(FIXTURE_SITES, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .filter((site) => existsSync(join(FIXTURE_SITES, site, '04-content', 'weave-manifest.json')));
+  expect(sites.length).toBeGreaterThan(0);
+  for (const site of sites) {
+    const manifest = JSON.parse(readFileSync(join(FIXTURE_SITES, site, '04-content', 'weave-manifest.json'), 'utf8')) as {
+      pages: { generation: Record<string, unknown>; anchor_judgments: Record<string, unknown>[] }[];
+    };
+    expect(validateManifest(manifest), site + ': ' + JSON.stringify(validateManifest.errors)).toBe(true);
+    // The fixture really is the id-carrying population: assert ids are present
+    // so a fixture rewrite that drops them cannot silently weaken this proof.
+    for (const page of manifest.pages) {
+      expect(page.generation.session_id, site + ' generation.session_id').toBeDefined();
+      expect(page.anchor_judgments.length, site + ' anchor_judgments').toBeGreaterThan(0);
+      expect(page.anchor_judgments.every((judgment) => typeof judgment.session_id === 'string')).toBe(true);
+    }
+  }
+});
+
+test('recorded fixture evidence drafts carrying session/tool ids still validate', () => {
+  const dir = join(process.cwd(), '.claude', 'skills', 'write-satellite-content', 'test', 'fixtures', 'readable-outbound-links', 'evidence');
+  const files = readdirSync(dir).filter((name) => name.endsWith('.json'));
+  expect(files.length).toBeGreaterThan(0);
+  for (const name of files) {
+    const evidence = JSON.parse(readFileSync(join(dir, name), 'utf8')) as Record<string, unknown>;
+    expect(evidence.session_id, name + ' session_id').toBeDefined();
+    expect(validateEvidence(evidence), name + ': ' + JSON.stringify(validateEvidence.errors)).toBe(true);
+  }
 });
 
 test('page-evidence schema accepts a meta_description over 180 characters', () => {

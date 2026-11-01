@@ -541,11 +541,17 @@ describe('finalize-network', () => {
     const manifest = JSON.parse(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'weave-manifest.json'), 'utf8')) as {
       site_id: string;
       placed_dilutor_urls: { site_id: string; page_slug: string; url: string; iso_timestamp: string }[];
-      pages: { slug: string; kind: string; generation: { body_sha256: string }; links: { kind: string; target_url: string }[] }[];
+      pages: { slug: string; kind: string; generation: { body_sha256: string; session_id?: string; tool_use_id?: string }; links: { kind: string; target_url: string }[] }[];
     };
     expect(validateManifest(manifest), JSON.stringify(validateManifest.errors)).toBe(true);
     expect(manifest.site_id).toBe('site-1');
     expect(manifest.pages.map((p) => p.slug)).toEqual(['page-01', 'page-02']);
+    // Id-carrying evidence round-trips: finalize copies the evidence generation
+    // stamp verbatim, so existing files keep validating (optional-evidence-ids D4).
+    for (const page of manifest.pages) {
+      expect(page.generation.session_id).toBe('session-1');
+      expect(page.generation.tool_use_id).toBe('toolu-1');
+    }
     const p2 = manifest.pages.find((p) => p.slug === 'page-02')!;
     expect(p2.kind).toBe('blog_post');
     expect(p2.links.some((l) => l.kind === 'client')).toBe(true);
