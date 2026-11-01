@@ -1615,6 +1615,93 @@ test('replay: suspended record on a running shell stays unresolved naming it', (
   expect(r.stdout + r.stderr).toContain('shell-9');
 }, 90000);
 
+// The #514 seed: the worker stopped suspended with two shells running,
+// resumed after they exited and handed back DONE with a terminal stop.
+// Each variant appends the caller's tail events after the judged suspended
+// stop; the terminal stop carries an equal or later `at` on the ledger.
+function seedSuspendedShells(worker: { session_id: string; agent_id: string; transcript_path: string }, tail: (stopAt: number) => Array<Record<string, unknown>>): { key: string; abs: string; handoff: Record<string, any> } {
+  const rec = seedSuspendedRecord('test-pa-worker', 'a1', 'test-adv-basic', worker,
+    { background_tasks: [
+      { id: 'sh-a', type: 'shell', status: 'running' },
+      { id: 'sh-b', type: 'shell', status: 'running' }
+    ] }, (entry) => {
+      entry.launched_shells.push('sh-a', 'sh-b');
+      entry.handback = { tool_use_id: 'tu-hb-sup', message: 'DONE report', at: 0 };
+      entry.events.push(
+        { kind: 'start', at: 0 },
+        { kind: 'stop', at: 0, outcome: 'suspended', offer: { state: 'offered', detail: null }, message: 'waiting' }
+      );
+    });
+  setHookField((s: any) => {
+    const record = s.skill_dispatches[rec.key];
+    const entry = s.agent_lifecycle[worker.session_id + ':' + worker.agent_id];
+    const stopAt = record.suspended_stop.at;
+    entry.events[0].at = stopAt - 10;
+    entry.events[1].at = stopAt;
+    entry.handback.at = stopAt + 5;
+    for (const event of tail(stopAt)) entry.events.push(event);
+    entry.updated_at = stopAt + 5;
+  });
+  writeLogFor(rec.handoff);
+  return rec;
+}
+
+test('replay: terminal stop after a suspended stop supersedes it and the close stops reporting the worker running', () => {
+  resetAll();
+  blueprintState('test-adv-basic', 'a1', 0);
+  const transcript = synthPinnedTranscript('agent-replay-t1', 'sess-replay');
+  const rec = seedSuspendedShells(
+    { session_id: 'sess-replay', agent_id: 'agent-replay-t1', transcript_path: transcript },
+    (stopAt) => [{ kind: 'stop', at: stopAt + 5, outcome: 'terminal', offer: { state: 'offered', detail: null }, message: 'DONE' }]
+  );
+
+  const r = runRecheck(selectorArgs('a1', dispatches()[rec.key]));
+  expect(r.status).toBe(0);
+  expect(r.stdout + r.stderr).toContain('completed');
+  expect(readState().phase).toBe('a2');
+
+  const close = advance(['--from', 'a1']);
+  expect(close.stdout + close.stderr).not.toContain('still running');
+}, 90000);
+
+test('replay: start after a terminal stop still refuses', () => {
+  resetAll();
+  blueprintState('test-adv-basic', 'a1', 0);
+  const transcript = synthPinnedTranscript('agent-replay-t2', 'sess-replay');
+  const rec = seedSuspendedShells(
+    { session_id: 'sess-replay', agent_id: 'agent-replay-t2', transcript_path: transcript },
+    (stopAt) => [
+      { kind: 'stop', at: stopAt + 5, outcome: 'terminal', offer: { state: 'offered', detail: null }, message: 'DONE' },
+      { kind: 'start', at: stopAt + 10 }
+    ]
+  );
+
+  const r = runRecheck(selectorArgs('a1', dispatches()[rec.key]));
+  expect(r.status).toBe(1);
+  const out = r.stdout + r.stderr;
+  expect(out).toContain('unresolved');
+  expect(out).toContain('agent-replay-t2');
+  expect(out).toMatch(/still running/i);
+  expect(dispatches()[rec.key].completed_at).toBeUndefined();
+}, 90000);
+
+test('replay: equal-at terminal stop supersedes by ledger order', () => {
+  resetAll();
+  blueprintState('test-adv-basic', 'a1', 0);
+  const transcript = synthPinnedTranscript('agent-replay-t4', 'sess-replay');
+  const rec = seedSuspendedShells(
+    { session_id: 'sess-replay', agent_id: 'agent-replay-t4', transcript_path: transcript },
+    // The terminal stop lands after the suspended stop in the events array
+    // but carries an equal `at`: ledger order, not the timestamp, decides.
+    (stopAt) => [{ kind: 'stop', at: stopAt, outcome: 'terminal', offer: { state: 'offered', detail: null }, message: 'DONE' }]
+  );
+
+  const r = runRecheck(selectorArgs('a1', dispatches()[rec.key]));
+  expect(r.status).toBe(0);
+  expect(r.stdout + r.stderr).toContain('completed');
+  expect(dispatches()[rec.key].completed_at).toBeDefined();
+}, 90000);
+
 test('replay: saved selector never acts on a replaced attempt; archived attempt refused', () => {
   resetAll();
   blueprintState('test-adv-basic', 'a1', 0);
