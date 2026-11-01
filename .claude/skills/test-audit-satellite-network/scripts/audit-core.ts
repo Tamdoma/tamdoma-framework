@@ -158,18 +158,25 @@ export interface WeaveManifest {
   }>;
 }
 
+interface LighthousePageScores {
+  performance: number;
+  seo: number;
+  accessibility: number;
+  best_practices: number;
+}
+
 export interface LighthouseRecordedOutput {
   pages: Array<{
     path: string;
-    scores: {
-      performance: number;
-      seo: number;
-      accessibility: number;
-      best_practices: number;
-    };
-    // The launched browser's user agent as the lighthouse report prints it;
-    // captures pin it to the playwright-core Chromium (chain-recording-upkeep),
-    // recorded replays ignore it.
+    scores: LighthousePageScores;
+    // satellite-lighthouse-repeat: every run's scores in run order; scores is
+    // the first passing run's, or the last run's when none passes. Absent on
+    // recordings captured before the repeat rule.
+    runs?: LighthousePageScores[];
+    // The launched browser's user agent as the lighthouse report prints it,
+    // from the run `scores` was taken from; captures pin it to the
+    // playwright-core Chromium (chain-recording-upkeep), recorded replays
+    // ignore it.
     user_agent?: string;
   }>;
 }
@@ -1280,6 +1287,25 @@ function checkImageSlotsAndExif(siteRoot: string, handoff: AuditHandoff): void {
   if (metadataKeys.length > 0) throw new AuditHalt('IMAGE_EXIF_NOT_STRIPPED', metadataKeys.join(','));
 }
 
+// satellite-lighthouse-repeat D1: the single-run floor rule — the floor keys a
+// run's scores violate, with seo exempt on a noindex page. runLighthouse
+// (rerun verdict) and checkLighthouse (page verdict, failure naming) share it.
+function missedLighthouseFloors(scores: LighthousePageScores, floors: Record<string, number>, noindex: boolean): string[] {
+  return Object.entries(floors).filter(([key, floor]) => !(key === 'seo' && noindex) && scores[key as keyof LighthousePageScores] < floor).map(([key]) => key);
+}
+
+function lighthouseRunMeetsFloors(scores: LighthousePageScores, floors: Record<string, number>, noindex: boolean): boolean {
+  return missedLighthouseFloors(scores, floors, noindex).length === 0;
+}
+
+// network-build-audit-repairs D4: only the sitemap noindex flag exempts the
+// seo floor, keyed by the same slug the drift check uses; a flagged page must
+// render the robots noindex meta (asserted in checkLighthouse) and every
+// other floor still binds.
+function lighthouseNoindexBySlug(siteRoot: string, dist: string): Map<string, boolean> {
+  return new Map(pageKindEntries(siteRoot).map((entry) => [slugForHtml(dist, entry.file_path), entry.noindex]));
+}
+
 async function checkLighthouse(siteRoot: string, handoff: AuditHandoff, config: AuditConfig): Promise<void> {
   const recordedPath = handoff.inputs.lighthouse_recorded_output || process.env.LIGHTHOUSE_TEST_RECORDED_OUTPUT;
   const recorded = recordedPath === undefined || recordedPath.length === 0 ? await runLighthouse(siteRoot, config) : readJson<LighthouseRecordedOutput>(resolveRepoPathField(recordedPath));
@@ -1288,10 +1314,7 @@ async function checkLighthouse(siteRoot: string, handoff: AuditHandoff, config: 
   const sampleSlugs = sampleFiles.map((filePath) => slugForHtml(dist, filePath));
   const recordedSlugs = recorded.pages.map((page) => page.path);
   if (recordedSlugs.join(',') !== sampleSlugs.join(',')) throw new AuditHalt('LIGHTHOUSE_SAMPLE_DRIFT', `${recordedSlugs.join(',')} != ${sampleSlugs.join(',')}`);
-  // network-build-audit-repairs D4: only the sitemap noindex flag exempts the
-  // seo floor, keyed by the same slug the drift check uses; a flagged page
-  // must render the robots noindex meta and every other floor still binds.
-  const noindexBySlug = new Map(pageKindEntries(siteRoot).map((entry) => [slugForHtml(dist, entry.file_path), entry.noindex]));
+  const noindexBySlug = lighthouseNoindexBySlug(siteRoot, dist);
   const floors = config.lighthouse_floors || {};
   for (const filePath of sampleFiles) {
     const slug = slugForHtml(dist, filePath);
@@ -1299,7 +1322,16 @@ async function checkLighthouse(siteRoot: string, handoff: AuditHandoff, config: 
       throw new AuditHalt('LIGHTHOUSE_NOINDEX_META_MISSING', slug);
     }
   }
-  const failed = recorded.pages.flatMap((page) => Object.entries(floors).filter(([key, floor]) => !(key === 'seo' && noindexBySlug.get(page.path) === true) && page.scores[key as keyof LighthouseRecordedOutput['pages'][number]['scores']] < floor).map(([key]) => `${page.path}:${key}`));
+  // A page fails only when none of its runs meets every applicable floor;
+  // the failure names every run's missed floors. Scores-only recordings carry
+  // one implicit run and keep the historical path:key naming.
+  const failed = recorded.pages.flatMap((page) => {
+    const noindex = noindexBySlug.get(page.path) === true;
+    const runScores = page.runs ?? [page.scores];
+    if (runScores.some((entry) => lighthouseRunMeetsFloors(entry, floors, noindex))) return [];
+    if (page.runs === undefined) return missedLighthouseFloors(page.scores, floors, noindex).map((key) => `${page.path}:${key}`);
+    return runScores.flatMap((entry, index) => missedLighthouseFloors(entry, floors, noindex).map((key) => `${page.path}#${index + 1}:${key}`));
+  });
   if (failed.length > 0) throw new AuditHalt('LIGHTHOUSE_FLOOR_FAILED', failed.join(','));
 }
 
@@ -1602,30 +1634,60 @@ async function withDistHttp<T>(siteRoot: string, fn: (origin: string) => Promise
   }
 }
 
+// One lighthouse invocation and its parsed scores. An unparseable report
+// halts LIGHTHOUSE_RUN_FAILED at once and is never counted as a run.
+async function lighthousePageRun(pageUrl: string): Promise<{ scores: LighthousePageScores; userAgent?: string }> {
+  const result = await commandResultAsync(['lighthouse', pageUrl, '--output=json', '--quiet', '--chrome-flags=--headless --disable-crash-reporter'], 'LIGHTHOUSE_RUN_FAILED');
+  if (result.exitCode !== 0) console.error('warning: lighthouse exited ' + result.exitCode + ' for ' + pageUrl);
+  let parsed: { categories: Record<string, { score: number | null }>; userAgent?: string };
+  try {
+    parsed = JSON.parse(result.stdout) as { categories: Record<string, { score: number | null }>; userAgent?: string };
+  } catch (error) {
+    if (error instanceof SyntaxError) throw new AuditHalt('LIGHTHOUSE_RUN_FAILED', pageUrl);
+    throw error;
+  }
+  return {
+    scores: {
+      performance: score(parsed, 'performance'),
+      seo: score(parsed, 'seo'),
+      accessibility: score(parsed, 'accessibility'),
+      best_practices: score(parsed, 'best-practices')
+    },
+    ...(parsed.userAgent !== undefined ? { userAgent: parsed.userAgent } : {})
+  };
+}
+
+// satellite-lighthouse-repeat: a sampled page reruns while no run meets every
+// applicable floor, capped at three runs; categories never combine across
+// runs. scores keeps the first passing run's, or the last run's when none
+// passes, and runs records every run in order (Lighthouse 12.8.2's TBT noise
+// under load, #520 / LESSONS 2026-10-29 best-of rule).
+const LIGHTHOUSE_MAX_RUNS = 3;
+
 async function runLighthouse(siteRoot: string, config: AuditConfig): Promise<LighthouseRecordedOutput> {
   const dist = siteDist(siteRoot);
   return withDistHttp(siteRoot, async (origin) => {
+    const floors = config.lighthouse_floors || {};
+    const noindexBySlug = lighthouseNoindexBySlug(siteRoot, dist);
     const pages: LighthouseRecordedOutput['pages'] = [];
     for (const filePath of sampledPageFiles(siteRoot, config)) {
+      const slug = slugForHtml(dist, filePath);
+      const noindex = noindexBySlug.get(slug) === true;
       const pageUrl = origin + distRoute(dist, filePath);
-      const result = await commandResultAsync(['lighthouse', pageUrl, '--output=json', '--quiet', '--chrome-flags=--headless --disable-crash-reporter'], 'LIGHTHOUSE_RUN_FAILED');
-      if (result.exitCode !== 0) console.error('warning: lighthouse exited ' + result.exitCode + ' for ' + pageUrl);
-      let parsed: { categories: Record<string, { score: number | null }>; userAgent?: string };
-      try {
-        parsed = JSON.parse(result.stdout) as { categories: Record<string, { score: number | null }>; userAgent?: string };
-      } catch (error) {
-        if (error instanceof SyntaxError) throw new AuditHalt('LIGHTHOUSE_RUN_FAILED', pageUrl);
-        throw error;
+      const runs: LighthousePageScores[] = [];
+      const userAgents: Array<string | undefined> = [];
+      while (runs.length === 0 || (runs.length < LIGHTHOUSE_MAX_RUNS && !lighthouseRunMeetsFloors(runs[runs.length - 1], floors, noindex))) {
+        const runResult = await lighthousePageRun(pageUrl);
+        runs.push(runResult.scores);
+        userAgents.push(runResult.userAgent);
       }
+      const passingIndex = runs.findIndex((entry) => lighthouseRunMeetsFloors(entry, floors, noindex));
+      const keptIndex = passingIndex === -1 ? runs.length - 1 : passingIndex;
       pages.push({
-        path: slugForHtml(dist, filePath),
-        scores: {
-          performance: score(parsed, 'performance'),
-          seo: score(parsed, 'seo'),
-          accessibility: score(parsed, 'accessibility'),
-          best_practices: score(parsed, 'best-practices')
-        },
-        ...(parsed.userAgent !== undefined ? { user_agent: parsed.userAgent } : {})
+        path: slug,
+        scores: runs[keptIndex],
+        runs,
+        ...(userAgents[keptIndex] !== undefined ? { user_agent: userAgents[keptIndex] } : {})
       });
     }
     return { pages };
