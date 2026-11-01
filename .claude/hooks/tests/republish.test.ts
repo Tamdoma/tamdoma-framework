@@ -6,7 +6,7 @@ import { sha256, stableJsonForHash } from '../infrastructure/hash-canonical';
 import { networkControlRoot, networkLedgerPath } from '../../workspaces/seo/satellite-network/lib/network-paths';
 import { publishSnapshot } from '../../workspaces/seo/satellite-network/lib/deployed-snapshot';
 import { affectedSites } from '../../workspaces/seo/satellite-network/lib/update-cycle';
-import type { SatelliteNetworkConfig } from '../../workspaces/seo/satellite-network/scripts/satellite-ledger';
+import { writeHandoffState, type SatelliteNetworkConfig } from '../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import { appendPhaseLog as appendDeployPhaseLog, transitionSite, updateLedgerAtomic } from '../../skills/dev-cf-pages-deploy/scripts/libraries/ledger';
 import { republishSite } from '../../skills/admin-satellite-republish/scripts/republish';
 import { createTempProjectRoot } from './harness/temp-project-root';
@@ -293,6 +293,24 @@ test('republishSite refuses non-live sites and leaves the ledger unchanged', asy
     const ledger = readLedger();
     expect(ledger.sites[0].current_state === state, `${state} refusal should keep current_state`).toBe(true);
     expect(ledger.phase_log.length === 0, `${state} refusal should not append phase_log events`).toBe(true);
+  }
+});
+
+test('republishSite refuses a handoff completed while it waits for the ledger lock', async () => {
+  writeFixture([fixtureSite('site-1', 'live')], { phaseLog: [deployLogEntry('site-1')] });
+  await seedDeployedSnapshot('site-1');
+  const lockPath: string = `${ledgerPath}.lock`;
+  mkdirSync(lockPath);
+  const pending: Promise<void> = expectReject('concurrent handoff', () => republishSite(networkId, 'site-1'), 'SATELLITE_REPUBLISH_REFUSED');
+  try {
+    await Bun.sleep(80);
+    rmSync(lockPath, { recursive: true });
+    await writeHandoffState(networkId, 'site-1');
+    const before: string = readFileSync(ledgerPath, 'utf8');
+    await pending;
+    expect(readFileSync(ledgerPath, 'utf8')).toBe(before);
+  } finally {
+    rmSync(lockPath, { recursive: true, force: true });
   }
 });
 
