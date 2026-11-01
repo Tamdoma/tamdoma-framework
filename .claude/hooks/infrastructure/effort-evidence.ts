@@ -217,6 +217,19 @@ function readTranscriptEntries(transcriptPath: string): TranscriptEntry[] | null
   return entries;
 }
 
+// An attachment entry a hook appends after the run's real entries
+// (hook_cancelled, hook_non_blocking_error and kin; the subtype lives in
+// attachment.type, see the committed hook_success fixture): skipped when
+// picking the terminal entry only — a user or assistant entry can never
+// be skipped, and a non-'hook_' attachment still decides.
+function isHookTrailer(entry: TranscriptEntry): boolean {
+  if (entry.type !== 'attachment') return false;
+  const attachment = entry.attachment;
+  if (attachment === null || typeof attachment !== 'object' || Array.isArray(attachment)) return false;
+  const subtype = (attachment as { type?: unknown }).type;
+  return typeof subtype === 'string' && subtype.startsWith('hook_');
+}
+
 /** Latest `version` stamp in a transcript, reading backward from the end to the stamped line; null when unreadable or unstamped. */
 export function latestVersionStamp(transcriptPath: string): string | null {
   for (const line of readTranscriptLinesBackward(transcriptPath)) {
@@ -462,15 +475,18 @@ interface TaskNotice {
 }
 
 // The accepted terminal shape of an attributed transcript: the last
-// attributed entry is the correlated successful SubagentHandback result
-// ('handback'), an assistant entry with stop_reason end_turn, non-empty
-// text and no tool_use block ('final-reply'), or an assistant entry whose
-// stop_reason is non-null and not end_turn/tool_use/pause_turn with no
-// tool_use block ('ended': the harness ended the run; its text carries no
-// requirement). Anything else — a tool_use, a pending or failed tool
-// result, a reply without end_turn or a harness stop — is no terminal
-// entry (null). 'ended' is terminal evidence only for a judged child,
-// never a successful worker ending: handbackMessage stays unset for it.
+// attributed non-trailer entry is the correlated successful
+// SubagentHandback result ('handback'), an assistant entry with
+// stop_reason end_turn, non-empty text and no tool_use block ('final-
+// reply'), or an assistant entry whose stop_reason is non-null and not
+// end_turn/tool_use/pause_turn with no tool_use block ('ended': the
+// harness ended the run; its text carries no requirement). Anything else
+// — a tool_use, a pending or failed tool result, a reply without
+// end_turn or a harness stop — is no terminal entry (null). Trailing
+// attributed attachment entries whose attachment.type begins with
+// 'hook_' never decide the terminal entry; every other trailing entry
+// does. 'ended' is terminal evidence only for a judged child, never a
+// successful worker ending: handbackMessage stays unset for it.
 // index is the transcript line index, timestamp the entry's raw timestamp
 // field for the caller to parse and bound.
 export interface WorkerTerminal {
@@ -555,13 +571,23 @@ export function inspectWorkerTranscript(
     }
   }
 
-  // The last attributed entry is the terminal entry the run ended on: the
-  // final handback call's successful result, an end_turn assistant reply
-  // with non-empty text and no tool_use block, or a harness-ended reply
-  // (any other non-null stop_reason, no tool_use). Everything else — a
+  // The last attributed non-trailer entry is the terminal entry the run
+  // ended on: the final handback call's successful result, an end_turn
+  // assistant reply with non-empty text and no tool_use block, or a
+  // harness-ended reply (any other non-null stop_reason, no tool_use).
+  // Trailing attributed hook attachments (hook_cancelled,
+  // hook_non_blocking_error and kin — what a lost SubagentStop leaves
+  // after the real entries) are skipped for this pick only; launches,
+  // notices and offer evidence still read them. Everything else — a
   // tool_use, a pending or failed result, a reply without end_turn or a
   // harness stop — has no terminal.
-  const last = attributed[attributed.length - 1];
+  let last: { entry: TranscriptEntry; index: number } | undefined;
+  for (let i = attributed.length - 1; i >= 0; i -= 1) {
+    const candidate = attributed[i];
+    if (isHookTrailer(candidate.entry)) continue;
+    last = candidate;
+    break;
+  }
   let terminal: WorkerTerminal | null = null;
   if (last !== undefined) {
     if (last.entry.type === 'user' && isHandbackResult(last.entry, entries, last.index)) {
@@ -597,8 +623,8 @@ export function inspectWorkerTranscript(
     if (closed) closedIds.add(launch.toolUseId);
   }
 
-  // The handback message stands only when the last attributed entry is the
-  // final call's successful result.
+  // The handback message stands only when the last attributed
+  // non-trailer entry is the final call's successful result.
   const handbackMessage = terminal !== null && terminal.shape === 'handback'
     ? finalCallMessage
     : null;

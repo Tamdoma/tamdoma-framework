@@ -35,6 +35,14 @@ import { forkPromptEntry } from './harness/paged-prompt';
  * failed-terminal (it owes no handback). A recorded start after the offered
  * ending keeps the child blocking. New cases are labelled `ended-cN` and
  * reuse the file's seeded scenario harness.
+ *
+ * The transcript-hook-trailers leaf (#513) adds: trailing attributed
+ * attachment entries whose attachment.type begins with `hook_` (the
+ * hook_cancelled / hook_non_blocking_error entries a lost SubagentStop
+ * leaves after the handback) do not decide the terminal entry — the walk
+ * skips them and the last real entry still judges. An assistant tool_use or
+ * a plain user entry after the handback still refuses. Cases are labelled
+ * `trailer-cN`.
  */
 
 const SOURCE_ROOT = process.cwd();
@@ -275,7 +283,9 @@ interface ChildVariant {
     | 'entry-after' | 'launch-agent' | 'launch-bash' | 'no-handback' | 'offer-unknown'
     | 'final-reply' | 'early-handback' | 'last-tool-use' | 'pending-result' | 'no-end-turn'
     | 'offered-no-handback' | 'launch-bash-final' | 'bash-notice-noncomplete'
-    | 'ended' | 'ended-tool-use' | 'ended-pause' | 'ended-tool-mix' | 'ended-late';
+    | 'ended' | 'ended-tool-use' | 'ended-pause' | 'ended-tool-mix' | 'ended-late'
+    | 'ok-hook-trailers' | 'last-tool-use-hook-trailers'
+    | 'user-after-hook-trailers' | 'delta-after-hook-trailers';
   childId?: string;
   // A retained child keeps its ledger entry: one start stamped before its
   // transcript opens plus caller-supplied later events, and never a
@@ -291,6 +301,39 @@ interface ChildVariant {
 // probes. `final-reply` carries no offer signal (resolves not-offered);
 // `early-handback` keeps the offer and its success result mid-transcript.
 function childTranscriptLines(childId: string, variant: ChildVariant['kind']): string[] {
+  // The #513 trailer shapes: a base variant plus trailing attributed
+  // attachment entries whose attachment.type begins with `hook_` — the
+  // hook_cancelled and hook_non_blocking_error entries the transcript
+  // carries when its SubagentStop record was lost. `user-after-` and
+  // `delta-after-` place one non-hook entry (a plain user message, a
+  // non-hook_ attachment) between the handback and the trailers: that
+  // entry still decides and refuses.
+  if (variant === 'ok-hook-trailers' || variant === 'last-tool-use-hook-trailers'
+    || variant === 'user-after-hook-trailers' || variant === 'delta-after-hook-trailers') {
+    const base = variant === 'last-tool-use-hook-trailers' ? 'last-tool-use' : 'ok';
+    const lines = childTranscriptLines(childId, base);
+    if (variant === 'user-after-hook-trailers') {
+      lines.push(JSON.stringify({
+        type: 'user', agentId: childId, sessionId: SESSION, timestamp: '2026-10-20T10:00:01.000Z',
+        message: { role: 'user', content: 'keep going' }
+      }));
+    }
+    if (variant === 'delta-after-hook-trailers') {
+      lines.push(JSON.stringify({
+        type: 'attachment', agentId: childId, sessionId: SESSION, timestamp: '2026-10-20T10:00:01.000Z',
+        attachment: { type: 'deferred_tools_delta', addedNames: ['Bash'], removedNames: [] }
+      }));
+    }
+    lines.push(JSON.stringify({
+      type: 'attachment', agentId: childId, sessionId: SESSION, timestamp: '2026-10-20T10:00:02.000Z',
+      attachment: { type: 'hook_cancelled', hookName: 'SubagentStop', hookEvent: 'SubagentStop', content: 'cancelled' }
+    }));
+    lines.push(JSON.stringify({
+      type: 'attachment', agentId: childId, sessionId: SESSION, timestamp: '2026-10-20T10:00:03.000Z',
+      attachment: { type: 'hook_non_blocking_error', hookName: 'SubagentStop', hookEvent: 'SubagentStop', content: 'hook state lock timed out' }
+    }));
+    return lines;
+  }
   const HB = 'toolu_pcr_child_hb';
   const ts = variant === 'at-stop' ? CHILD_EQ_TS
     : variant === 'late-stop' ? CHILD_LATE_TS
@@ -895,6 +938,67 @@ test('criterion 5: recovery writes no ledger entry or event and the evidence rec
     expect(proof[0].handback_timestamp).toBe(CHILD_OK_TS);
   });
 }, { timeout: 120000 });
+
+test('trailer-c1: a child transcript ending on its handback plus hook trailers completes the dispatch', async () => {
+  for (const route of ['suspended', 'deferred'] as const) {
+    await inTempRoot(async () => {
+      const seeded = await seedScenario('tc1-' + route, route, {
+        children: [{ kind: 'ok-hook-trailers' }]
+      });
+      const result = runRecheck(seeded);
+      const out = String(result.stdout);
+      expect(result.status, route + ': ' + out + ' ' + String(result.stderr)).toBe(0);
+      expect(out, route + ': recheck completes').toContain('completed');
+      const dispatch = getDispatches()[seeded.dispatch.window_key];
+      expect(dispatch?.completed_at, route + ': dispatch completed').not.toBeUndefined();
+      expect(dispatch?.completion_outcome, route + ': completion passed').toBe('passed');
+      const proofs = readEvidenceRecords()
+        .flatMap((r) => (Array.isArray(r.recovered_children) ? r.recovered_children : []));
+      expect(proofs.length, route + ': one recovered-child proof').toBe(1);
+      expect(proofs[0].agent_id).toBe(CHILD);
+      expect(proofs[0].terminal, route + ': the handback result is the terminal entry').toBe('handback');
+      expect(proofs[0].handback_timestamp, route + ': the handback stamp, not a trailer stamp').toBe(CHILD_OK_TS);
+    });
+  }
+}, { timeout: 180000 });
+
+test('trailer-c2: a last message entry that is a tool_use still refuses behind hook trailers', async () => {
+  for (const route of ['suspended', 'deferred'] as const) {
+    await inTempRoot(async () => {
+      const seeded = await seedScenario('tc2-' + route, route, {
+        children: [{ kind: 'last-tool-use-hook-trailers' }]
+      });
+      const result = runRecheck(seeded);
+      const out = String(result.stdout);
+      expect(result.status, route + ': ' + out + ' ' + String(result.stderr)).toBe(1);
+      expect(out, route + ': unresolved').toContain('unresolved');
+      expect(out, route + ': names the child').toContain(CHILD);
+      expect(out, route + ': the tool_use ending still refuses').toContain('does not end on a successful handback, an end_turn reply or a harness-ended reply');
+      expect(getDispatches()[seeded.dispatch.window_key]?.completed_at, route + ': not completed').toBeUndefined();
+    });
+  }
+}, { timeout: 180000 });
+
+test('trailer-c3: a non-hook trailing entry still decides the terminal judgment', async () => {
+  const cases: Array<{ label: string; variant: ChildVariant['kind'] }> = [
+    { label: 'user message after the handback', variant: 'user-after-hook-trailers' },
+    { label: 'non-hook attachment after the handback', variant: 'delta-after-hook-trailers' }
+  ];
+  for (const c of cases) {
+    await inTempRoot(async () => {
+      const seeded = await seedScenario('tc3-' + c.variant, 'suspended', {
+        children: [{ kind: c.variant }]
+      });
+      const result = runRecheck(seeded);
+      const out = String(result.stdout);
+      expect(result.status, c.label + ': ' + out + ' ' + String(result.stderr)).toBe(1);
+      expect(out, c.label + ': unresolved').toContain('unresolved');
+      expect(out, c.label + ': names the child').toContain(CHILD);
+      expect(out, c.label + ': the trailing entry still refuses').toContain('does not end on a successful handback, an end_turn reply or a harness-ended reply');
+      expect(getDispatches()[seeded.dispatch.window_key]?.completed_at, c.label + ': not completed').toBeUndefined();
+    });
+  }
+}, { timeout: 180000 });
 
 afterAll(() => {
   clearStateArtifacts();

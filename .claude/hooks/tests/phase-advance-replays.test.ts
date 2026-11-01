@@ -2360,3 +2360,73 @@ test('vfb c3: a repairs_with FAIL run (DONE log, non-empty repairs) refuses with
   expect(closed.stdout).toContain('review -> done');
   expect(readState().phase).toBe('done');
 });
+
+// ============================================================================
+// transcript-hook-trailers (#513), worker lane: the pre-ledger
+// legacyTerminalEvidence path reads the same inspectWorkerTranscript
+// selection, so a worker transcript ending on its successful handback plus
+// trailing attributed `hook_` attachment entries completes instead of
+// refusing 'does not end on its own successful handback'. A worker whose
+// last message entry is an end_turn reply still refuses (no handback
+// message). Synthetic seeded transcripts, labelled.
+// ============================================================================
+
+const TRAILER_WORKER = 'aWorkerTrailer01';
+const TRAILER_SESSION = 'sess-trailer-worker';
+
+// The #513 worker transcript shape: the successful SubagentHandback result
+// followed by the attributed hook_cancelled / hook_non_blocking_error
+// attachment entries a lost SubagentStop leaves behind (same layout as the
+// committed hook_success fixture, attributed like a child transcript).
+function trailerWorkerTranscript(lastMessageEntry: 'handback' | 'end-reply'): string {
+  const hb = nextId('toolu-hb');
+  const lines: TranscriptLine[] = [
+    { type: 'assistant', agentId: TRAILER_WORKER, sessionId: TRAILER_SESSION, version: '2.1.302', effort: 'medium',
+      message: { role: 'assistant', model: 'claude-haiku-5-5', stop_reason: 'tool_use',
+        content: [{ type: 'tool_use', id: hb, name: 'SubagentHandback', input: { message: 'WORKER-DONE report' } }] } },
+    { type: 'user', agentId: TRAILER_WORKER, sessionId: TRAILER_SESSION,
+      toolUseResult: { success: true, message: 'Report delivered to your caller.' }, toolEndsTurn: true,
+      message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: hb, content: 'Report delivered to your caller.' }] } }
+  ];
+  if (lastMessageEntry === 'end-reply') {
+    lines.push({ type: 'assistant', agentId: TRAILER_WORKER, sessionId: TRAILER_SESSION, version: '2.1.302', effort: 'medium',
+      message: { role: 'assistant', model: 'claude-haiku-5-5', stop_reason: 'end_turn',
+        content: [{ type: 'text', text: 'plain reply instead of a handback' }] } });
+  }
+  lines.push(
+    { type: 'attachment', agentId: TRAILER_WORKER, sessionId: TRAILER_SESSION,
+      attachment: { type: 'hook_cancelled', hookName: 'SubagentStop', hookEvent: 'SubagentStop', content: 'cancelled' } },
+    { type: 'attachment', agentId: TRAILER_WORKER, sessionId: TRAILER_SESSION,
+      attachment: { type: 'hook_non_blocking_error', hookName: 'SubagentStop', hookEvent: 'SubagentStop', content: 'hook state lock timed out' } }
+  );
+  return writeTranscriptVariant(lines);
+}
+
+test('trailer-c4: a pre-ledger worker transcript ending on its handback plus hook trailers completes', () => {
+  resetAll();
+  writeState('mode: direct\nworkflow_state: ready\n');
+  const transcript = trailerWorkerTranscript('handback');
+  const rec = seedLegacyDeferredRecord({ session_id: TRAILER_SESSION, agent_id: TRAILER_WORKER, transcript_path: transcript });
+
+  const r = runRecheck(selectorArgs(LEGACY_SKILL, dispatches()[rec.key]));
+  expect(r.status, String(r.stdout) + String(r.stderr)).toBe(0);
+  expect(r.stdout + r.stderr).toContain('completed');
+  expect(dispatches()[rec.key].completion_outcome).toBe('passed');
+  expect(Object.keys(hookState().deferred_progressions ?? {}).length).toBe(0);
+  const appended = fs.readFileSync(path.join(TEST_SPEC_ROOT, 'orchestrator', 'effort-evidence.jsonl'), 'utf8')
+    .split('\n').filter((line) => line.trim() !== '').map((line) => JSON.parse(line));
+  expect(appended.some((e) => e.status === 'verified' && e.source === 'cli-replay')).toBe(true);
+}, 90000);
+
+test('trailer-c4b: a worker ending on an end_turn reply behind hook trailers still refuses', () => {
+  resetAll();
+  writeState('mode: direct\nworkflow_state: ready\n');
+  const transcript = trailerWorkerTranscript('end-reply');
+  const rec = seedLegacyDeferredRecord({ session_id: TRAILER_SESSION, agent_id: TRAILER_WORKER, transcript_path: transcript });
+
+  const r = runRecheck(selectorArgs(LEGACY_SKILL, dispatches()[rec.key]));
+  expect(r.status, String(r.stdout) + String(r.stderr)).toBe(1);
+  expect(r.stdout + r.stderr).toContain('unresolved');
+  expect(r.stdout + r.stderr).toContain('worker transcript does not end on its own successful handback');
+  expect(dispatches()[rec.key].completion_outcome, 'still blocked').toBe('blocked');
+}, 90000);
