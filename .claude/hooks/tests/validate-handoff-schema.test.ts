@@ -1357,6 +1357,7 @@ describe('input-manifest-vocabulary', () => {
     'dev-cf-pages-deploy.inputs.variants[deploy_mode=satellite-network].network_root',
     'dev-cf-pages-deploy.inputs.variants[deploy_mode=satellite].site_root',
     'dev-cf-pages-deploy/phases/per-pitch.inputs.variants[deploy_mode=pitch].pitch_root',
+    'dev-cf-pages-deploy/phases/per-network.inputs.variants[deploy_mode=satellite-network].network_root',
     'dev-cf-pages-deploy/phases/per-site.inputs.optional.network_root',
     'dev-cf-pages-deploy/phases/per-site.inputs.variants[deploy_mode=satellite].site_root',
     'dev-cf-pages-deploy/prep/pick-hosting-account.inputs.optional.network_root',
@@ -4077,6 +4078,7 @@ const LEAF_DECLARED_INPUTS: LeafDeclaredInputs[] = [
   { skill: 'dev-cf-domain-purchase', entry: 'prep/generate-slug-candidates', optional: ['operator_candidates_path'] },
   { skill: 'dev-cf-domain-purchase', entry: 'validation/preflight', required: ['network_config_path', 'ledger_path'] },
   { skill: 'dev-cf-pages-deploy', entry: 'phases/per-pitch', required: ['pitch_root'], optional: ['pitch_ledger_path'] },
+  { skill: 'dev-cf-pages-deploy', entry: 'phases/per-network', required: ['network_config_path', 'ledger_path', 'network_root'] },
   { skill: 'dev-cf-pages-deploy', entry: 'phases/per-site', required: ['site_root', 'network_config_path', 'ledger_path'] },
   { skill: 'dev-cf-pages-deploy', entry: 'prep/pick-hosting-account', required: ['network_config_path', 'ledger_path'] },
   { skill: 'dev-cf-pages-deploy', entry: 'prep/pick-pitch-hosting-account', required: ['pitch_root'], optional: ['pitch_ledger_path'] },
@@ -4493,6 +4495,100 @@ test('handoff blueprint mismatch blocks before effective continuity can be skipp
   const result = validateHandoffSchema(handoff, 'test-audit-technical-seo');
 
   assertContains(result.errors, 'handoff-blueprint-mismatch', 'Should block state/handoff blueprint mismatch explicitly');
+});
+
+console.log('');
+console.log('network-deploy per-network route:');
+
+const NETWORK_DEPLOY_BLUEPRINT = 'seo/satellite-network-v2';
+const NETWORK_DEPLOY_PHASE = 'network-deploy';
+
+function seoWorkspaceState(): void {
+  writeActiveWorkspaceState(ROOT_STATE_PATH, 'seo');
+  const seoStatePath = rootSpecPath('workspaces', 'seo', 'orchestrator', 'state.md');
+  fs.mkdirSync(path.dirname(seoStatePath), { recursive: true });
+  fs.writeFileSync(seoStatePath, `---
+mode: blueprint
+blueprint: ${NETWORK_DEPLOY_BLUEPRINT}
+phase: ${NETWORK_DEPLOY_PHASE}
+current_phase_index: ${blueprintPhaseIndex(NETWORK_DEPLOY_BLUEPRINT, NETWORK_DEPLOY_PHASE)}
+selected_extension_ids: []
+---
+`, 'utf8');
+  pathsModule.resetWorkspaceCache();
+}
+
+function networkDeployPhase(): ParsedPhase {
+  const phases = parseBlueprintPhases(NETWORK_DEPLOY_BLUEPRINT);
+  const phase = (phases ?? []).find((candidate) => candidate.name === NETWORK_DEPLOY_PHASE);
+  expect(phase !== undefined, `Blueprint ${NETWORK_DEPLOY_BLUEPRINT} must declare phase ${NETWORK_DEPLOY_PHASE}`).toBe(true);
+  return phase as ParsedPhase;
+}
+
+function networkDeployContext(phase: ParsedPhase): ReturnType<typeof createHandoffValidationContext> {
+  return createHandoffValidationContext(() => resolvedEffectivePhases(NETWORK_DEPLOY_BLUEPRINT, [phase]));
+}
+
+function makeNetworkDeployHandoff(inputOverrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    $schema: 'handoff-v1',
+    id: 'network-deploy-per-network',
+    skill: 'dev-cf-pages-deploy',
+    mode: 'blueprint',
+    blueprint: NETWORK_DEPLOY_BLUEPRINT,
+    phase: NETWORK_DEPLOY_PHASE,
+    objective: 'Deploy every domain-ready site in the network.',
+    inputs: {
+      deploy_mode: 'satellite-network',
+      network_config_path: createPlaceholder('network-config.json'),
+      ledger_path: createPlaceholder('ledger.json'),
+      network_root: 'seo/satellite-network/net-1',
+      ...inputOverrides
+    },
+    outputs: {
+      deliverable_dir: '.spec/development/deliverables/test-subroutine-contracts/',
+      log_path: '.spec/development/logs/dev-cf-pages-deploy/network-deploy.log'
+    },
+    verified_inputs: ['network_root', 'network_config_path', 'ledger_path'],
+    user_confirmation: { proceed: true }
+  };
+}
+
+test('network-deploy phase route resolves to the per-network receiver', () => {
+  const phase = networkDeployPhase();
+  const resolved = resolveRouteEntries('dev-cf-pages-deploy', phase);
+  expect(resolved.route, 'network-deploy phase selects its SKILL.md route by name').toBe('per-network');
+  expect(resolved.entries, 'per-network route entries resolve the receiving subroutine').toEqual(['phases/per-network']);
+});
+
+test('network-deploy blueprint handoff with deploy_mode satellite-network is admitted', () => {
+  seoWorkspaceState();
+  const handoff = makeNetworkDeployHandoff();
+  const result = validateHandoffSchema(handoff, 'dev-cf-pages-deploy', networkDeployContext(networkDeployPhase()));
+  assertNotContains(result.errors, 'expected one of [satellite, pitch]', 'per-network receiver must not apply the per-site enum');
+  expect(result.valid, `satellite-network handoff on route per-network should validate. Errors: ${JSON.stringify(result.errors)}`).toBe(true);
+});
+
+test('route per-network refuses deploy_mode satellite while default keeps admitting it', () => {
+  seoWorkspaceState();
+  const routedSatellite = makeNetworkDeployHandoff({ deploy_mode: 'satellite', site_id: 'site-1', site_root: 'seo/satellite-network/net-1/site-1' });
+  routedSatellite.route = 'per-network';
+  const refused = validateHandoffSchema(routedSatellite, 'dev-cf-pages-deploy', networkDeployContext(networkDeployPhase()));
+  assertContains(refused.errors, 'expected one of [satellite-network], got satellite', 'per-network enum must refuse satellite');
+
+  const perSite = {
+    ...makePagesDeployHandoff(),
+    inputs: {
+      deploy_mode: 'satellite',
+      site_id: 'site-1',
+      site_root: 'seo/satellite-network/net-1/site-1',
+      network_config_path: createPlaceholder('network-config.json'),
+      ledger_path: createPlaceholder('ledger.json')
+    }
+  };
+  const admitted = validateHandoffSchema(perSite, 'dev-cf-pages-deploy');
+  assertNotContains(admitted.errors, 'expected one of [satellite, pitch], got satellite', 'default route keeps the per-site enum');
+  expect(admitted.valid, `per-site handoff on route default should still validate. Errors: ${JSON.stringify(admitted.errors)}`).toBe(true);
 });
 
 describe('handoff blueprint canonical identity', () => {
