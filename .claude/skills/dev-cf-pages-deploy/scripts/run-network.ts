@@ -1,12 +1,12 @@
-import { mkdir, writeFile } from "fs/promises";
 import path from "path";
 import { resolveRepoPathField } from "../../../hooks/infrastructure/paths";
+import { writeLogFacts } from "../../../hooks/infrastructure/log-facts";
 import { readJsonFile } from "./libraries/atomic-write";
 import { DeployLog, SatelliteHandoff, SatelliteNetworkHandoff, Ledger } from "./libraries/contracts";
 import { DeployHalt, halt } from "./libraries/halt-codes";
 import { findLedgerSite, appendPhaseLog, readLedger, updateLedgerAtomic } from "./libraries/ledger";
 import { BUILD_DIST_PATH, DEPLOY_LOG_PATH } from "./libraries/paths";
-import { readDeployPending, reconcilePendingSite, runSingleSiteDeploy } from "./deploy-core";
+import { readDeployPending, reconcilePendingSite, runSingleSiteDeploy, SKILL_NAME } from "./deploy-core";
 import { buildRecordFileHash, BuildRecordHalt, ledgerBuildContract, parseBuildRecord, staleBuildInputs } from "../../_shared/libraries/build-record";
 import { treeHash } from "../../_shared/libraries/tree-hash";
 import { affectedSites, openCycleSite } from "../../../workspaces/seo/satellite-network/lib/update-cycle";
@@ -247,16 +247,19 @@ export const runNetworkDeploy = async (handoffPath: string): Promise<SiteOutcome
     statusNote = `STATUS_RENDER_FAILED: ${error instanceof Error ? error.message : String(error)}`;
   }
 
-  await mkdir(path.dirname(handoff.outputs.log_path), { recursive: true });
   const pendingSites = outcomes.filter((outcome) => outcome.status === "failed" || outcome.status === "not_ready");
   const lines = outcomes.map((outcome) => `${outcome.site_id}: ${outcome.status}${outcome.reason === null ? "" : " (" + outcome.reason + ")"}`);
   if (pendingSites.length > 0) {
-    await writeFile(handoff.outputs.log_path, `FAILED\n${lines.join("\n")}\n${statusNote}\n`);
+    await writeLogFacts(handoff.outputs.log_path, {
+      skill: SKILL_NAME, outcome: "FAILED", coverage: { kind: "complete" }, units: [], inventory: [], local_plans: [],
+    }, `FAILED\n${lines.join("\n")}\n${statusNote}\n`);
     halt("NETWORK_INCOMPLETE", `network deploy incomplete: ${pendingSites.map((outcome) => outcome.site_id).join(", ")}`, "phases/per-network", {
       sites: pendingSites.map((outcome) => `${outcome.site_id}:${outcome.reason ?? outcome.status}`).join(","),
     });
   }
-  await writeFile(handoff.outputs.log_path, `DONE\n${lines.join("\n")}\n${statusNote}\n`);
+  await writeLogFacts(handoff.outputs.log_path, {
+    skill: SKILL_NAME, outcome: "DONE", coverage: { kind: "complete" }, units: [], inventory: [], local_plans: [],
+  }, `DONE\n${lines.join("\n")}\n${statusNote}\n`);
   return outcomes;
 };
 

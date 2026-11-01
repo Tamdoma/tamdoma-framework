@@ -3,6 +3,9 @@ import { existsSync } from "fs";
 import { mkdir, readFile, writeFile } from "fs/promises";
 import path from "path";
 import type { DeployPending } from "../scripts/libraries/contracts";
+import { logFactsContextForLogPath, readLogFacts } from "../../../hooks/infrastructure/log-facts";
+import { openDeclaredOutputWindow } from "../../../hooks/infrastructure/hook-state";
+import { normalizeRepoRelative, rootSpecPath } from "../../../hooks/infrastructure/paths";
 const snapshotRoot = (fixture: NetFixture, siteId: string): string =>
   path.join(fixture.specRoot, "workspaces", "seo", "satellite-network", NETWORK_ID, "deployed", siteId);
 import {
@@ -23,6 +26,33 @@ const unmatched = async (fixture: NetFixture) =>
 
 const siteState = async (fixture: NetFixture, siteId: string) =>
   (await fixture.readLedger()).sites.find((site) => site.site_id === siteId)?.current_state;
+
+// The dispatch-context reader resolves a log's skill/unit context from hook
+// state. Seed one window+dispatch for the fixture's log path, backed by a
+// handoff JSON under the fixture spec root (parseHandoffFile resolves
+// `/.spec/...` there). The dispatched skill is the deploy skill and the
+// handoff carries no work.items, so the reader requires units: [].
+const seedDispatchContext = async (label: string, logPath: string): Promise<void> => {
+  const handoffPath = `/.spec/orchestrator/handoffs/${label}.json`;
+  const handoff = {
+    skill: "dev-cf-pages-deploy",
+    mode: "direct",
+    inputs: {},
+    outputs: { log_path: logPath },
+  };
+  const handoffDisk = rootSpecPath("orchestrator", "handoffs", `${label}.json`);
+  await mkdir(path.dirname(handoffDisk), { recursive: true });
+  await writeFile(handoffDisk, JSON.stringify(handoff), "utf8");
+  openDeclaredOutputWindow(normalizeRepoRelative(handoffPath), {
+    handoff_path: handoffPath,
+    exact_paths: [normalizeRepoRelative(logPath)],
+    directory_roots: [],
+  }, Date.now(), {
+    session_id: `sess-${label}`,
+    skill: "dev-cf-pages-deploy",
+    log_path: logPath,
+  });
+};
 
 test("satellite-network deploys every domain-ready affected site in order and renders STATUS", async () => {
   const fixture = await setupNetwork("deploy-all", [
@@ -186,4 +216,34 @@ test("a STATUS render failure is recorded in the run log instead of claiming the
   expect(logText).toContain("DONE");
   expect(logText).toContain("STATUS_RENDER_FAILED");
   expect(logText).not.toContain("STATUS: ");
+});
+
+const networkLogPath = (fixture: NetFixture): string => path.join(fixture.root, "network-deploy.log");
+
+test("run-network log resolves DONE through the dispatch-context reader", async () => {
+  const fixture = await setupNetwork("log-facts-done", [
+    { siteId: "site-1", state: "domain_ready", domainStatus: "configured", deployedVersionId: null },
+  ]);
+  await seedDispatchContext("network-deploy-done", networkLogPath(fixture));
+  const run = await runNetworkDeploy(fixture);
+  expect(run.exitCode).toBe(0);
+  const logPath = networkLogPath(fixture);
+  const facts = readLogFacts(logPath, logFactsContextForLogPath(logPath));
+  expect(facts.outcome).toBe("DONE");
+  expect(facts.coverage).toEqual({ kind: "complete" });
+  expect(facts.units).toEqual([]);
+});
+
+test("run-network failed log resolves FAILED through the dispatch-context reader", async () => {
+  const fixture = await setupNetwork("log-facts-failed", [
+    { siteId: "site-1", state: "domain_ready", domainStatus: "configured", deployedVersionId: null },
+    { siteId: "site-2", state: "domain_ready", domainStatus: "planned", deployedVersionId: null },
+  ]);
+  await seedDispatchContext("network-deploy-failed", networkLogPath(fixture));
+  const run = await runNetworkDeploy(fixture);
+  expect(run.exitCode).toBe(1);
+  const logPath = networkLogPath(fixture);
+  const facts = readLogFacts(logPath, logFactsContextForLogPath(logPath));
+  expect(facts.outcome).toBe("FAILED");
+  expect(facts.coverage).toEqual({ kind: "complete" });
 });

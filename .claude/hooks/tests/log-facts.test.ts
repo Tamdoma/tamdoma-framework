@@ -2,6 +2,7 @@ import { afterAll, describe, expect, test } from 'bun:test';
 import * as fs from 'fs';
 import * as path from 'path';
 import { createTempProjectRoot } from './harness/temp-project-root';
+import type { LogFactsWrite } from '../infrastructure/log-facts';
 
 const SOURCE_ROOT = process.cwd();
 const tempRoot = createTempProjectRoot('log-facts-');
@@ -13,7 +14,8 @@ const {
   logFactsContextForLogPath,
   parseLogFacts,
   readLogFacts,
-  renderLogFactsContract
+  renderLogFactsContract,
+  writeLogFacts
 } = require('../infrastructure/log-facts') as typeof import('../infrastructure/log-facts');
 const {
   closeDeclaredOutputWindow,
@@ -21,7 +23,8 @@ const {
   readHookState
 } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
 const {
-  normalizeRepoRelative: normalizePath
+  normalizeRepoRelative: normalizePath,
+  rootSpecPath
 } = require('../infrastructure/paths') as typeof import('../infrastructure/paths');
 
 afterAll(() => {
@@ -424,6 +427,82 @@ Turns: 2
 
   test('neither-format string throws naming the format', () => {
     expectUnresolved('# just prose\nnothing structured', null, ['neither']);
+  });
+});
+
+describe('writer: writeLogFacts', () => {
+  const HANDOFF_PATH = '/.spec/orchestrator/handoffs/writer-dispatch.json';
+
+  const seedDispatch = (unitIds: string[], logPath: string): void => {
+    const handoff = {
+      skill: 'dev-cf-pages-deploy',
+      mode: 'direct',
+      inputs: {},
+      outputs: { log_path: logPath },
+      ...(unitIds.length === 0 ? {} : { work: { items: unitIds.map((id) => ({ unit_id: id })) } })
+    };
+    const handoffDisk = rootSpecPath('orchestrator', 'handoffs', 'writer-dispatch.json');
+    fs.mkdirSync(path.dirname(handoffDisk), { recursive: true });
+    fs.writeFileSync(handoffDisk, JSON.stringify(handoff), 'utf8');
+    openDeclaredOutputWindow(normalizePath(HANDOFF_PATH), {
+      handoff_path: HANDOFF_PATH,
+      exact_paths: [normalizePath(logPath)],
+      directory_roots: []
+    }, Date.now(), {
+      session_id: 'sess-writer',
+      skill: 'dev-cf-pages-deploy',
+      log_path: logPath
+    });
+  };
+
+  test('writeLogFacts renders facts that parse back through the dispatch-context reader', async () => {
+    const logPath = path.join(TEMP_ROOT, 'writer-roundtrip.log');
+    seedDispatch(['u1'], logPath);
+    await writeLogFacts(logPath, {
+      skill: 'dev-cf-pages-deploy',
+      outcome: 'DONE',
+      coverage: { kind: 'complete' },
+      units: [{ unit_id: 'u1', result: 'done', outputs: ['/.spec/out/u1.md'], findings: ['edge: μ handled'] }],
+      inventory: ['/.spec/out/u1.md'],
+      local_plans: []
+    } satisfies LogFactsWrite, '# Run log\n');
+    const facts = readLogFacts(logPath, logFactsContextForLogPath(logPath));
+    expect(facts.skill).toBe('dev-cf-pages-deploy');
+    expect(facts.outcome).toBe('DONE');
+    expect(facts.coverage).toEqual({ kind: 'complete' });
+    expect(facts.units).toEqual([
+      { unit_id: 'u1', result: 'done', outputs: ['/.spec/out/u1.md'], findings: ['edge: μ handled'] }
+    ]);
+    expect(facts.inventory).toEqual(['/.spec/out/u1.md']);
+    expect(facts.local_plans).toEqual([]);
+  });
+
+  test('writeLogFacts refuses contradictory facts and writes nothing', async () => {
+    const logPath = path.join(TEMP_ROOT, 'writer-refused.log');
+    seedDispatch([], logPath);
+    await expect(writeLogFacts(logPath, {
+      skill: 'dev-cf-pages-deploy',
+      outcome: 'PARTIAL',
+      coverage: { kind: 'complete' },
+      units: [],
+      inventory: [],
+      local_plans: []
+    } satisfies LogFactsWrite, '# Run log\n')).rejects.toThrow(UnresolvedLogFacts);
+    expect(fs.existsSync(logPath)).toBe(false);
+  });
+
+  test('writeLogFacts refuses units that do not match the dispatch context', async () => {
+    const logPath = path.join(TEMP_ROOT, 'writer-units-refused.log');
+    seedDispatch(['u1'], logPath);
+    await expect(writeLogFacts(logPath, {
+      skill: 'dev-cf-pages-deploy',
+      outcome: 'DONE',
+      coverage: { kind: 'complete' },
+      units: [],
+      inventory: [],
+      local_plans: []
+    } satisfies LogFactsWrite, '# Run log\n')).rejects.toThrow(/missing unit ids/);
+    expect(fs.existsSync(logPath)).toBe(false);
   });
 });
 

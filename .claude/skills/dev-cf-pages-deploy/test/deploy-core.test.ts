@@ -12,6 +12,9 @@ import { renderProjectName } from "../scripts/libraries/project-name";
 import { validateWithSchema } from "../scripts/libraries/json-schema";
 import { parseWranglerVersion } from "../scripts/libraries/wrangler-runner";
 import { runPerPitchDeploy, runPerSiteDeploy, runSingleSiteDeploy, reconcilePendingSite, updateDeployIndex } from "../scripts/deploy-core";
+import { logFactsContextForLogPath, readLogFacts } from "../../../hooks/infrastructure/log-facts";
+import { openDeclaredOutputWindow } from "../../../hooks/infrastructure/hook-state";
+import { normalizeRepoRelative, rootSpecPath } from "../../../hooks/infrastructure/paths";
 import { requestCloudflareWorkersApi, renderWorkersStaticAssetsConfig } from "../../_shared/libraries/cf-workers-deploy";
 import { createFixture, createRendererFixture, type Fixture } from "./_helpers/site-fixture";
 import { treeHash } from "../../_shared/libraries/tree-hash";
@@ -35,6 +38,33 @@ const writeWranglerWrapper = async (fixture: Awaited<ReturnType<typeof createFix
   const shSet = Object.entries(env).map(([key, value]) => `${key}="${value.replaceAll('"', '\\"')}"`).join(" ");
   await writeFile(path.join(fixture.binDir, "wrangler.cmd"), `@echo off\r\n${cmdSet}\r\nbun "${shimPath}" %*\r\n`);
   await writeFile(path.join(fixture.binDir, "wrangler"), `#!/usr/bin/env sh\n${shSet} bun "${shimPath}" "$@"\n`);
+};
+
+// Dispatch context for the log-facts reader: seed a window+dispatch whose
+// log_path is the deploy log, backed by a handoff JSON under the active spec
+// root (createFixture rebinds TAMDOMA_TEST_SPEC_ROOT, so seed after it). The
+// dispatched skill is dev-cf-pages-deploy and the handoff has no work.items,
+// so the reader requires units: [].
+const seedDeployDispatchContext = async (label: string, logPath: string): Promise<void> => {
+  const handoffPath = `/.spec/orchestrator/handoffs/${label}.json`;
+  const handoff = {
+    skill: "dev-cf-pages-deploy",
+    mode: "direct",
+    inputs: {},
+    outputs: { log_path: logPath },
+  };
+  const handoffDisk = rootSpecPath("orchestrator", "handoffs", `${label}.json`);
+  await mkdir(path.dirname(handoffDisk), { recursive: true });
+  await writeFile(handoffDisk, JSON.stringify(handoff), "utf8");
+  openDeclaredOutputWindow(normalizeRepoRelative(handoffPath), {
+    handoff_path: handoffPath,
+    exact_paths: [normalizeRepoRelative(logPath)],
+    directory_roots: [],
+  }, Date.now(), {
+    session_id: `sess-${label}`,
+    skill: "dev-cf-pages-deploy",
+    log_path: logPath,
+  });
 };
 
 beforeEach(() => {
@@ -61,6 +91,53 @@ beforeEach(() => {
 afterEach(() => {
   process.env = { ...originalEnv };
   globalThis.fetch = originalFetch;
+});
+
+test("per-site deploy log resolves DONE through the dispatch-context reader", async () => {
+  const fixture = await createFixture("log-facts-site");
+  process.env.PATH = `${fixture.binDir}${path.delimiter}${process.env.PATH}`;
+  const logPath = path.join(fixture.siteRoot, "09-deploy", "deploy.log");
+  await seedDeployDispatchContext("per-site-done", logPath);
+  await runPerSiteDeploy(fixture.handoffPath);
+  const facts = readLogFacts(logPath, logFactsContextForLogPath(logPath));
+  expect(facts.outcome).toBe("DONE");
+  expect(facts.coverage).toEqual({ kind: "complete" });
+  expect(facts.units).toEqual([]);
+});
+
+test("per-pitch deploy log resolves DONE through the dispatch-context reader", async () => {
+  const fixture = await createFixture("log-facts-pitch");
+  const pitchRoot = path.join(fixture.root, "pitch", "audit");
+  const handoffPath = path.join(fixture.root, "pitch-handoff.json");
+  const logPath = path.join(pitchRoot, "deploy", "done.log");
+  await mkdir(pitchRoot, { recursive: true });
+  await writeFile(path.join(pitchRoot, "index.html"), '<!doctype html><html><head><meta name="robots" content="noindex,nofollow"><title>Pitch</title></head><body></body></html>');
+  await writeFile(path.join(pitchRoot, "_headers"), "/*\n  X-Robots-Tag: noindex, nofollow\n");
+  await writeFile(handoffPath, `${JSON.stringify({
+    $schema: "handoff-v1",
+    inputs: {
+      deploy_mode: "pitch",
+      pitch_id: "audit",
+      pitch_root: pitchRoot,
+      pitch_deploy_mode: "subdomain",
+      target_project_name: "tamdoma-audit-pitch",
+      hosting_account_label: "pool-a",
+      cf_account_id_env: "CF_TEST_ACCOUNT_ID",
+      cf_api_token_env: "CF_TEST_API_TOKEN",
+      target_host: "reports.example.test",
+      cf_workers_compatibility_date: "2026-07-01",
+    },
+    outputs: {
+      log_path: logPath,
+    },
+  }, null, 2)}\n`);
+  process.env.PATH = `${fixture.binDir}${path.delimiter}${process.env.PATH}`;
+  await seedDeployDispatchContext("per-pitch-done", logPath);
+  await runPerPitchDeploy(handoffPath);
+  const facts = readLogFacts(logPath, logFactsContextForLogPath(logPath));
+  expect(facts.outcome).toBe("DONE");
+  expect(facts.coverage).toEqual({ kind: "complete" });
+  expect(facts.units).toEqual([]);
 });
 
 test("dry run writes shaped deploy log and leaves ledger domain_ready", async () => {
