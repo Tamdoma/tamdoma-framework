@@ -23,12 +23,7 @@ function lastCycle(ledger: NetworkLedger): UpdateCycle | null {
   return list.length === 0 ? null : list[list.length - 1];
 }
 
-// Republish = the open-cycle redeploy lane for a live renderer site: it keeps
-// the site live and adds an idea-less open entry carrying the deployed snapshot
-// baseline. Build/deploy then run the designed update path (affectedSites ->
-// render -> run-network live branch) and close the entry.
-export async function republishSite(networkId: string, siteId: string, nowIso = new Date().toISOString()): Promise<RepublishOutcome> {
-  const ledger = await readNetworkLedger(networkId);
+function assertRepublishable(ledger: NetworkLedger, networkId: string, siteId: string): void {
   const site = ledger.sites.find((entry) => entry.site_id === siteId);
   if (!site) halt('SATELLITE_SITE_NOT_FOUND', `[${siteId}]`);
   if (ledger._schema_version === '0.3.0') {
@@ -37,6 +32,15 @@ export async function republishSite(networkId: string, siteId: string, nowIso = 
   if (site.current_state !== 'live') {
     halt('SATELLITE_REPUBLISH_REFUSED', `[${site.current_state}] network_id=${networkId} site_id=${siteId}`);
   }
+}
+
+// Republish = the open-cycle redeploy lane for a live renderer site: it keeps
+// the site live and adds an idea-less open entry carrying the deployed snapshot
+// baseline. Build/deploy then run the designed update path (affectedSites ->
+// render -> run-network live branch) and close the entry.
+export async function republishSite(networkId: string, siteId: string, nowIso = new Date().toISOString()): Promise<RepublishOutcome> {
+  const ledger = await readNetworkLedger(networkId);
+  assertRepublishable(ledger, networkId, siteId);
   const held = lastCycle(ledger)?.sites.find((entry) => entry.site_id === siteId);
   if (held?.state === 'open') {
     return { outcome: 'already_open', cycle_id: lastCycle(ledger)!.cycle_id };
@@ -55,6 +59,7 @@ export async function republishSite(networkId: string, siteId: string, nowIso = 
   };
   let outcome: RepublishOutcome = { outcome: 'republished', cycle_id: '' };
   await updateNetworkLedger(networkLedgerPath(networkId), (current) => {
+    assertRepublishable(current, networkId, siteId);
     const last = lastCycle(current);
     const heldInLock = last?.sites.find((candidate) => candidate.site_id === siteId);
     if (heldInLock?.state === 'open') {
