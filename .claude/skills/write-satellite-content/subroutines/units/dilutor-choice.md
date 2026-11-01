@@ -22,7 +22,7 @@ A `dilutor_choice` unit resolves one `dilutor_refresh` idea for a whole site. Th
 ```json
 { "cycle_id": "...", "idea_id": "...", "candidate_urls": ["..."],
   "judged_sources": [{ "slug": "...", "body_sha256": "..." }],
-  "dilutor_url": "https://... or null", "session_id": "...", "tool_use_id": "..." }
+  "dilutor_url": "https://... or null" }
 ```
 
 Copy `cycle_id`, `idea_id`, `candidate_urls` and `judged_sources` (slug plus `body_sha256` only, no `body`) from the brief. `dilutor_url` is one candidate or `null`. Edit no page and run no assembly — finalize applies the swap, and `null` rejects the idea `NO_REPLACEMENT_CHOSEN`.

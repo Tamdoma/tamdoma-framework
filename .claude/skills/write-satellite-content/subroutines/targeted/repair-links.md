@@ -39,7 +39,7 @@ A swap repair — the brief's `update.ideas` holds a `dilutor_refresh` idea with
 
 ## Evidence, judgments, assembly
 
-Write the repaired body to `bodies/<slug>.body.md` and the evidence draft to `evidence/<slug>.json`, both under the `04-content` ancestor of the repair brief. Keep the prior `meta_description` when still valid, and preserve `session_id`/`tool_use_id` fields per the evidence schema. Compute the assembled final body and its hash with the final-body command in ## Work — for a swap repair the published-body variant, since nothing is injected — then write one `anchor_judgments` entry per link it carries (the injected client link and the writer's dilutor links for a draft repair; all existing links for a swap repair) plus the new `anchor_judgments_body_sha256`. A `verdict` of `NO` is for an anchor truly incompatible with its target; otherwise `YES` with a short `rationale`.
+Write the repaired body to `bodies/<slug>.body.md` and the evidence draft to `evidence/<slug>.json`, both under the `04-content` ancestor of the repair brief. Keep the prior `meta_description` when still valid. Compute the assembled final body and its hash with the final-body command in ## Work — for a swap repair the published-body variant, since nothing is injected — then write one `anchor_judgments` entry per link it carries (the injected client link and the writer's dilutor links for a draft repair; all existing links for a swap repair) plus the new `anchor_judgments_body_sha256`. A `verdict` of `NO` is for an anchor truly incompatible with its target; otherwise `YES` with a short `rationale`.
 
 Run `assemble-page.ts <spec_path> <body_path>`; rewrite the flagged paragraph or draft field and rerun until `ASSEMBLY_OK`.
 
