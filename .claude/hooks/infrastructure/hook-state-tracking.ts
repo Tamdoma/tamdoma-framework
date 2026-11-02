@@ -478,22 +478,26 @@ export function preserveAttemptRecord(
   state.attempt_records[attemptKey] = preserved;
 }
 
+function skillDispatchExpired(dispatch: SkillDispatch, now: number, slotPhases: ReadonlySet<string> | null): boolean {
+  if (slotPhases === null || slotPhases.size > 0) {
+    const phase: string | null = blueprintHandoffPhase(dispatch);
+    if (phase !== null && (slotPhases === null || slotPhases.has(phase))) {
+      return false;
+    }
+  }
+  const horizon: number = dispatch.completed_at !== undefined
+    ? dispatch.completed_at + DECLARED_OUTPUT_WINDOW_TTL_MS
+    : dispatch.opened_at + DECLARED_OUTPUT_WINDOW_TTL_MS;
+  return horizon <= now;
+}
+
 function pruneSkillDispatches(state: HookStateData, now: number): void {
   // Blueprint-mode records for the current phase or current slot are exempt
   // from the TTL; withProgression deletes them when an advance leaves their
   // phase. An indeterminable current phase exempts every blueprint record.
   const slotPhases = currentSlotPhaseNames();
   for (const [key, dispatch] of Object.entries(state.skill_dispatches ?? {})) {
-    if (slotPhases === null || slotPhases.size > 0) {
-      const phase = blueprintHandoffPhase(dispatch);
-      if (phase !== null && (slotPhases === null || slotPhases.has(phase))) {
-        continue;
-      }
-    }
-    const horizon = dispatch.completed_at !== undefined
-      ? dispatch.completed_at + DECLARED_OUTPUT_WINDOW_TTL_MS
-      : dispatch.opened_at + DECLARED_OUTPUT_WINDOW_TTL_MS;
-    if (horizon <= now) {
+    if (skillDispatchExpired(dispatch, now, slotPhases)) {
       preserveAttemptRecord(state, key, dispatch);
       delete state.skill_dispatches![key];
     }
@@ -753,8 +757,10 @@ export function bindDispatchAgentInState(
   binding: { agent_id: string; task_id?: string; session_id?: string; skill?: string; tool_use_id?: string; expected_pin?: ExpectedPin },
   now: number = Date.now()
 ): BindResult {
-    pruneSkillDispatches(state, now);
-    const existing = state.skill_dispatches?.[windowKey];
+    const recorded: SkillDispatch | undefined = state.skill_dispatches?.[windowKey];
+    const existing: SkillDispatch | undefined = recorded !== undefined && !skillDispatchExpired(recorded, now, currentSlotPhaseNames())
+      ? recorded
+      : undefined;
     const blueprintMode = parseHandoffFile(windowKey)?.handoff.mode === 'blueprint';
     if (blueprintMode) {
       // Blueprint dispatches bind only to their admission record: it must
@@ -776,7 +782,7 @@ export function bindDispatchAgentInState(
       return { status: 'bound', record: existing };
     }
     state.skill_dispatches = state.skill_dispatches || {};
-    const target = state.skill_dispatches[windowKey];
+    const target = existing;
     if (target && target.claimed_at !== undefined) {
       // The prior dispatch on this window already completed; a same-args
       // re-dispatch gets a fresh record so its stop is not swallowed.
@@ -840,6 +846,9 @@ export function bindDispatchAgentInState(
     if (binding.expected_pin !== undefined) {
       created.expected_pin = binding.expected_pin;
     }
+    if (recorded !== undefined) {
+      preserveAttemptRecord(state, windowKey, recorded);
+    }
     state.skill_dispatches[windowKey] = created;
     return { status: 'bound', record: created };
 }
@@ -849,7 +858,11 @@ export function bindDispatchAgent(
   binding: { agent_id: string; task_id?: string; session_id?: string; skill?: string; tool_use_id?: string; expected_pin?: ExpectedPin },
   now: number = Date.now()
 ): BindResult {
-  const result = mutateHookStateStrict((state): BindResult => bindDispatchAgentInState(state, windowKey, binding, now));
+  const result = mutateHookStateStrict((state): BindResult => {
+    const bound: BindResult = bindDispatchAgentInState(state, windowKey, binding, now);
+    pruneSkillDispatches(state, now);
+    return bound;
+  });
   if (result.status === 'rejected') {
     emit('WARN', 'dispatch-bind-rejected', `Blueprint dispatch bind rejected (${result.reason})`, {
       handoff: windowKey,
@@ -1769,6 +1782,9 @@ export function persistForkedSkillReceipt(
           expected_pin: input.expected_pin
         }, now)
       : null;
+    if (bind !== null) {
+      pruneSkillDispatches(state, now);
+    }
     if (bind !== null && bind.status === 'bound') {
       stampDispatchForkedInState(state, windowKey, true);
     } else {
