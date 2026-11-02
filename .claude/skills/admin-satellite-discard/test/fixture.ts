@@ -413,9 +413,12 @@ export async function createFixture(options: FixtureOptions = {}): Promise<Disca
     })),
     p2_coverage: []
   });
+  // Audit freshness is creation-relative: the approve gate compares this stamp
+  // with the real clock under the configured TTL, so the fixture must not
+  // reuse FIXTURE_NOW here (unlike every historical record above).
   writeJson(join(artifactRoot, '09-network', 'network-deploy-readiness.json'), {
     overall_status: 'pass',
-    network_audit_completed_at: FIXTURE_NOW
+    network_audit_completed_at: new Date().toISOString()
   });
 
   const env = (): NodeJS.ProcessEnv => ({
