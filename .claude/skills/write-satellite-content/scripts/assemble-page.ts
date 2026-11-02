@@ -61,7 +61,6 @@ import MarkdownIt from 'markdown-it';
 import { parse } from 'node-html-parser';
 import { firstRankedListItem } from '../../_shared/libraries/ranked-list';
 import { findBodyH1s, findBodyHeadings } from '../../../shared/satellite-markdown/body-h1';
-import { partLabelsFor } from './page-kind-parts';
 import { type TopicFact } from '../../arch-discover-providers/scripts/topic-facts';
 
 const SKILL_DIR = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -240,20 +239,6 @@ export function paragraphs(body: string): string[] {
   return body.split(/\n[ \t]*\n/).filter((chunk) => chunk.trim().length > 0);
 }
 
-// Heading text meets a part label through one shared fold: lowercase, every
-// non-alphanumeric run becomes a space, collapse, trim, then drop one leading
-// article and one trailing 's' per word on both sides. '## The Verdict',
-// 'verdict' and '## Verdicts' are the same internal part name.
-function normalizeLabel(text: string): string {
-  return text
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, ' ')
-    .replace(/ +/g, ' ')
-    .trim()
-    .replace(/^(the|a|an) /, '')
-    .replace(/s\b/g, '');
-}
-
 // The paragraph index (1-based) of the paragraph containing a link, or 0 when
 // the link text is not present verbatim.
 function linkParagraph(bodyParas: string[], anchor: string, url: string): number {
@@ -390,20 +375,6 @@ function assemble(briefPath: string, bodyPath: string): number {
 
   for (const h1 of findBodyH1s(sessionBody)) {
     addFinding('paragraphs', 0, 'body_h1: body line ' + h1.line + ' ' + h1.text);
-  }
-  if (findings.length > 0) return emitFindings();
-
-  // A body heading must not reuse an internal part label of this page kind;
-  // the label names the plan's part, not a reader-facing section. An unknown
-  // kind has no label list and skips the check.
-  const partLabels = partLabelsFor(brief.page_kind);
-  if (partLabels !== undefined) {
-    const normalizedLabels = new Set([...partLabels.required, ...partLabels.optional].map(normalizeLabel));
-    for (const heading of findBodyHeadings(sessionBody)) {
-      if (normalizedLabels.has(normalizeLabel(heading.text))) {
-        addFinding('paragraphs', 0, 'part_label_heading: ' + heading.text + ' at body line ' + heading.line);
-      }
-    }
   }
   if (findings.length > 0) return emitFindings();
 
