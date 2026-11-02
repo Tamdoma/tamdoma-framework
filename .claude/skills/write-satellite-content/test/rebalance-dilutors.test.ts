@@ -35,6 +35,11 @@ const NEW_A = 'https://new.example/a';
 const NEW_B = 'https://new.example/b';
 const NEW_C = 'https://new.example/c';
 const NEW_X = 'https://new.example/x';
+const V = 'https://old.example/shared-v';
+const NEW_P = 'https://new.example/p';
+const NEW_Q = 'https://new.example/q';
+const NEW_T = 'https://new.example/t';
+const U_PEND = 'https://new.example/pending-candidate';
 
 const tmpRoots: string[] = [];
 afterEach(() => {
@@ -336,7 +341,105 @@ describe('rebalance-dilutors opener', () => {
     expect(ledgerBytes(repo)).not.toBe(before);
   });
 
-  test('criterion 1 same-site arm: two over-cap URLs on the same site each get an idea, and the other URL stays a candidate by carrier reuse', async () => {
+  test('criterion 3 (fair share): several over-cap URLs in one run give every non-keeper idea a candidate when an assignment exists', async () => {
+    const repo = makeRepo();
+    const siteIds = ['site-1', 'site-2', 'site-3', 'site-4', 'site-5', 'site-6', 'site-7'];
+    seedSites(repo, siteIds);
+    // U over cap on sites 1-5 (non-keepers site-4, site-5); V over cap on
+    // sites 1,2,3,5 (non-keeper site-5). NEW_P and NEW_Q each hold one free
+    // slot on non-citing carriers site-6 and site-7.
+    for (const siteId of ['site-1', 'site-2', 'site-3', 'site-4', 'site-5']) {
+      writeDilutorsJson(repo, siteId, { 'page-a': [CARRIER_ENTRY] });
+    }
+    writeDilutorsJson(repo, 'site-5', { 'page-a': [CARRIER_ENTRY, { url: V, title: 'Shared V' }] });
+    writeDilutorsJson(repo, 'site-6', { 'page-a': [{ url: NEW_P, title: 'P' }, { url: NEW_Q, title: 'Q' }] });
+    writeDilutorsJson(repo, 'site-7', { 'page-a': [{ url: NEW_P, title: 'P' }, { url: NEW_Q, title: 'Q' }] });
+    writeCitations(repo, [
+      { url: U, title: 'Shared' },
+      { url: V, title: 'Shared V' },
+      { url: NEW_P, title: 'P' },
+      { url: NEW_Q, title: 'Q' }
+    ]);
+    writeEligibility(repo, eligibilityFor(siteIds, {
+      'site-1': { 'page-a': [U, V, NEW_P] },
+      'site-2': { 'page-a': [U, V, NEW_P] },
+      'site-3': { 'page-a': [U, V, NEW_P] },
+      'site-4': { 'page-a': [U, NEW_P, NEW_Q] },
+      'site-5': { 'page-a': [U, NEW_P, NEW_Q] },
+      'site-6': { 'page-a': [NEW_P, NEW_Q] },
+      'site-7': { 'page-a': [NEW_P, NEW_Q] }
+    }));
+
+    const result = await runRebalance(repo);
+    expect(result.code, result.stderr).toBe(0);
+
+    const cycle = lastCycle(repo);
+    const bySite = new Map(cycle.sites.map((site) => [site.site_id, site]));
+    // site-4's one idea and both of site-5's ideas each hold a candidate.
+    const site4Ideas = bySite.get('site-4')!.ideas;
+    const site5Ideas = bySite.get('site-5')!.ideas;
+    expect(site4Ideas.length).toBe(1);
+    expect(site5Ideas.length).toBe(2);
+    expect(site4Ideas[0].idea.replace_url).toBe(U);
+    expect(site5Ideas[0].idea.replace_url).toBe(U);
+    expect(site5Ideas[1].idea.replace_url).toBe(V);
+    for (const entry of [...site4Ideas, ...site5Ideas]) {
+      expect(entry.idea.candidate_urls!.length, entry.idea.idea_id).toBeGreaterThan(0);
+    }
+    // No two ideas of site-5 share a candidate.
+    for (const url of site5Ideas[0].idea.candidate_urls!) {
+      expect(site5Ideas[1].idea.candidate_urls).not.toContain(url);
+    }
+    // site-5's V idea can take its own saved U back by carrier reuse.
+    expect(site5Ideas[1].idea.candidate_urls).toContain(U);
+  });
+
+  test('criterion 3 same-site disjointness (fair share): a site\'s pending ideas from earlier runs bound its new lists', async () => {
+    const repo = makeRepo();
+    const siteIds = ['site-1', 'site-2', 'site-3', 'site-4'];
+    seedSites(repo, siteIds);
+    for (const siteId of siteIds) {
+      writeDilutorsJson(repo, siteId, { 'page-a': [CARRIER_ENTRY] });
+    }
+    writeCitations(repo, [
+      { url: U, title: 'Shared' },
+      { url: U_PEND, title: 'Pending candidate' },
+      { url: NEW_T, title: 'T' }
+    ]);
+    writeEligibility(repo, eligibilityFor(siteIds, {
+      'site-1': { 'page-a': [U, NEW_A] },
+      'site-2': { 'page-a': [U, NEW_A] },
+      'site-3': { 'page-a': [U, NEW_A] },
+      'site-4': { 'page-a': [U, U_PEND, NEW_T] }
+    }));
+    // site-4 already holds a pending idea reserving U_PEND for another URL.
+    writeLedger(repo, siteIds, [{
+      cycle_id: 'cycle-open',
+      opened_at: '2026-10-01T00:00:00Z',
+      gate_intent: null,
+      sites: [{
+        site_id: 'site-4',
+        state: 'open',
+        suggestions_sha256: sha256('suggestions'),
+        baseline: 'none',
+        ideas: [{
+          idea: { kind: 'dilutor_refresh', idea_id: 'site-dilutor-other', replace_url: NEW_X, candidate_urls: [U_PEND] },
+          outcome: { status: 'pending' },
+          planned_slug: null
+        }]
+      }]
+    }]);
+
+    const result = await runRebalance(repo);
+    expect(result.code, result.stderr).toBe(0);
+    const cycle = lastCycle(repo);
+    const site4 = cycle.sites.find((site) => site.site_id === 'site-4')!;
+    const newIdea = site4.ideas.find((entry) => entry.idea.replace_url === U)!;
+    // U_PEND is reserved by site-4's pending idea and is never re-offered.
+    expect(newIdea.idea.candidate_urls).toEqual([NEW_T]);
+  });
+
+  test('criterion 1 same-site arm: two over-cap URLs on the same site each get an idea with disjoint candidate lists by carrier reuse', async () => {
     const repo = makeRepo();
     const siteIds = ['site-1', 'site-2', 'site-3', 'site-4'];
     seedSites(repo, siteIds);
@@ -360,9 +463,16 @@ describe('rebalance-dilutors opener', () => {
     const site4 = cycle.sites.find((site) => site.site_id === 'site-4')!;
     expect(site4.ideas.length).toBe(2);
     expect(site4.ideas[0].idea.replace_url).toBe(U);
-    expect(site4.ideas[0].idea.candidate_urls).toEqual([U2, NEW_A, NEW_B]);
     expect(site4.ideas[1].idea.replace_url).toBe(U2);
-    expect(site4.ideas[1].idea.candidate_urls).toEqual([U, NEW_A, NEW_B]);
+    const firstList = site4.ideas[0].idea.candidate_urls!;
+    const secondList = site4.ideas[1].idea.candidate_urls!;
+    // Disjoint per-site lists: the first idea keeps carrier-reuse of U2, the
+    // second of U, and NEW_A/NEW_B split round-robin between them.
+    expect(firstList[0]).toBe(U2);
+    expect(secondList[0]).toBe(U);
+    for (const url of firstList) {
+      expect(secondList).not.toContain(url);
+    }
     expect(site4.ideas[0].idea.idea_id).not.toBe(site4.ideas[1].idea.idea_id);
   });
 
@@ -553,6 +663,13 @@ describe('rebalance-dilutors opener', () => {
     expect(result.stderr).toContain('REBALANCE_NO_CANDIDATES');
     expect(result.stderr).toContain('site-4');
     expect(result.stderr).toContain(U);
+    // Exhaustion names the count after each filter: eligible on the citing
+    // page (U only), after already-linked exclusion, after the cap and after
+    // same-run reservations.
+    expect(result.stderr).toContain('eligible_on_citing_pages=1');
+    expect(result.stderr).toContain('after_linked=0');
+    expect(result.stderr).toContain('after_cap=0');
+    expect(result.stderr).toContain('after_reserved=0');
     expect(ledgerBytes(repo)).toBe(before);
   });
 
