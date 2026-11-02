@@ -7,7 +7,7 @@ import Ajv2020 from 'ajv/dist/2020';
 import addFormats from 'ajv-formats';
 import { sha256, stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
 import { ArtifactLoadStop } from '../../_shared/libraries/artifact-contract';
-import { previewSiteDraws, drawSeedHash, type DrawPreview } from '../../_shared/scripts/site-draws';
+import { fitPageSelection, drawSeedHash, type DrawPreview } from '../../_shared/scripts/site-draws';
 import {
   configHash,
   eligibleBySlug,
@@ -809,9 +809,11 @@ function shortageLines(preview: DrawPreview, verdict: EvidenceVerdict, citationC
   }));
 }
 
-// Fails exactly when network-plan's draws would fail on the same pool bytes:
-// the shared draw preview first, then the dilutor eligibility gate a fresh
-// plan applies after its draws succeed.
+// Fails exactly when network-plan's draws would fail on the same pool bytes.
+// The fit page selection comes first: the recorded sitemap page set once the
+// ledger carries a completed network-plan entry, the live draw otherwise;
+// then the dilutor eligibility gate a fresh plan applies after its draws
+// succeed.
 async function parityGate(args: ParityGateArgs): Promise<number> {
   const configHashValue = configHash(args.configRaw);
   const ledger = existsSync(args.ledgerPath)
@@ -821,14 +823,14 @@ async function parityGate(args: ParityGateArgs): Promise<number> {
   const rawConfig = args.configRaw as SatelliteNetworkConfig & {
     dilutor_count_range?: { min: number; max: number };
   };
-  const preview = await previewSiteDraws({
+  const preview = await fitPageSelection({
     // D2: a config that never provisioned dilutors or overrides previews as
     // zero counts and no overrides, so no shortage is invented for it.
     config: {
       ...rawConfig,
       dilutor_count_range: rawConfig.dilutor_count_range ?? { min: 0, max: 0 },
       per_site_overrides: rawConfig.per_site_overrides ?? []
-    } as Parameters<typeof previewSiteDraws>[0]['config'],
+    } as Parameters<typeof fitPageSelection>[0]['config'],
     config_hash: seedHash,
     artifact_root: args.artifactRoot,
     ledger

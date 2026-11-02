@@ -9,6 +9,11 @@
 // is a read. network-plan consumes the drawn sitemap, appended pages and idea
 // decisions; the pool check (pool-parity) consumes the same result.
 //
+// Recorded fit (ledger carries a completed network-plan entry):
+// fitPageSelection binds exactly the recorded 03-ia/sitemap.json page set —
+// config order, counts digested over sitemap.seed — instead of redrawing.
+// A missing or unloadable recorded sitemap halts naming site and file.
+//
 // Update mode (an open update cycle in the ledger): non-affected sites are
 // peers whose recorded persona cell, sitemap record ids and contact pair
 // feed the same blacklists. A missing peer file returns status 'uncertified'
@@ -123,6 +128,53 @@ export interface PreviewArgs {
   config_hash: string;
   artifact_root: string;
   ledger: NetworkLedger | null;
+}
+
+// Per-page dilutor count: the digestMod formula allocateDilutors uses. The
+// draw path calls it with the live siteSeed; the recorded path with the
+// recorded sitemap's own seed.
+export function dilutorDigestCount(slug: string, seed: string, range: { min: number; max: number }): number {
+  return digestMod(slug + '|' + seed, range.max - range.min + 1) + range.min;
+}
+
+// Any completed network-plan entry marks the network recorded; a later
+// failed or halted replan leaves the recorded page set in force.
+export function isPlanRecorded(ledger: NetworkLedger | null): boolean {
+  return ledger !== null && (ledger.phase_log ?? []).some(
+    (entry) => entry.phase === 'network-plan' && entry.status === 'completed'
+  );
+}
+
+export function recordedFitSites(
+  config: SatelliteNetworkConfig & { dilutor_count_range: { min: number; max: number } },
+  artifactRoot: string
+): SiteDrawResult[] {
+  return config.sites.map((site): SiteDrawResult => {
+    const sitemapPath = join(artifactRoot, site.site_id, '03-ia', 'sitemap.json');
+    let sitemap: Sitemap;
+    try {
+      sitemap = loadSitemap(sitemapPath);
+    } catch (error) {
+      if (!(error instanceof ArtifactLoadStop)) throw error;
+      const stop = error as ArtifactLoadStop;
+      throw new Error('HALT: ' + stop.code + ': ' + site.site_id + ' ' + sitemapPath + ': ' + stop.message);
+    }
+    const dilutor_counts: Record<string, number> = {};
+    for (const page of sitemap.pages) {
+      dilutor_counts[page.slug] = dilutorDigestCount(page.slug, sitemap.seed, config.dilutor_count_range);
+    }
+    return { site_id: site.site_id, status: 'drawn', sitemap, appended: [], dilutor_counts };
+  });
+}
+
+export async function fitPageSelection(args: PreviewArgs): Promise<DrawPreview> {
+  if (!isPlanRecorded(args.ledger)) return previewSiteDraws(args);
+  return {
+    status: 'certified',
+    missing_inputs: [],
+    run_failures: [],
+    sites: recordedFitSites(args.config, args.artifact_root)
+  };
 }
 
 export interface EffectiveSite {
@@ -897,7 +949,7 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
     const range = config.dilutor_count_range;
     const dilutor_counts: Record<string, number> = {};
     const digestCount = (page: SitemapPage): number =>
-      digestMod(page.slug + '|' + seed, range.max - range.min + 1) + range.min;
+      dilutorDigestCount(page.slug, seed, range);
     const drawnCounts = drawnSitemap.pages.map(digestCount);
     // plan D8: a bound proposal records an appended page's fit; its length is
     // the count, and its URLs come from outside the citation pool.

@@ -1270,9 +1270,17 @@ const steps: StepSpec[] = [
     ]
   },
   {
-    name: 'dilutor-fit-assert', kind: 'script', run: { mode: 'real' }, exec: execDilutorFitAssert,
+    // recorded-fit-pages: the assert runs after network-plan, whose recorded
+    // fit binds the sitemaps it wrote; the plan-stage seed was draw-bound, so
+    // the step first re-fits through execDilutorFit's own producer path.
+    name: 'dilutor-fit-assert', kind: 'script', run: { mode: 'real' }, exec: async (ctx: RunCtx): Promise<string> => {
+      const eligibilityPath = join(ctx.artifactRoot, '00-network', 'dilutor-eligibility.json');
+      if (existsSync(eligibilityPath)) rmSync(eligibilityPath);
+      await execDilutorFit(ctx);
+      return execDilutorFitAssert(ctx);
+    },
     reads: [NET + '/00-network/dilutor-eligibility.json'],
-    writes: []
+    writes: [NET + '/00-network/dilutor-eligibility.json']
   },
   {
     name: 'per-site-persona', kind: 'script', run: { mode: 'real' }, exec: execPersonas,

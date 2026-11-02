@@ -3,8 +3,10 @@
 // (arch-discover-providers/scripts/dilutor-fit.ts) and the fresh-plan consumer
 // (network-plan.ts) share these functions, so the pages hash and the binding
 // axes cannot drift between writer and reader. The artifact binds each planned
-// page's judged eligible citation URLs to the config bytes, the planned pages
-// drawn by the shared preview and the frozen citations bytes.
+// page's judged eligible citation URLs to the config bytes, the fit page set
+// (the recorded sitemap pages once the ledger carries a completed network-plan
+// entry, the shared preview's drawn pages otherwise) and the frozen citations
+// bytes.
 
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';

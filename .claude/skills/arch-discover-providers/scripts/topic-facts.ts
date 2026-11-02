@@ -4,10 +4,12 @@
 // plan D1-D5). Four modes over one bound input. --capture fetches a source URL
 // anonymously, normalizes the page text with normalizeCaptureText (the same
 // function the freeze verifies excerpts under) and writes one record per URL
-// under captures/. --preview writes the binding, the drawn topic pages, the
+// under captures/. --preview writes the binding, the topic pages (the
+// recorded sitemap page set once the ledger carries a completed network-plan
+// entry, the live pool draw otherwise), the
 // citations and the capture status a judgments file is authored from.
 // --freeze turns topic-facts-judgments.json into the schema-validated
-// topic-facts.json: every judged page is a drawn topic page, every fact's
+// topic-facts.json: every judged page is a bound topic page, every fact's
 // excerpt occurs verbatim in its usable capture, and the file binds config,
 // pages, citations and captures. --check names whether the artifact is
 // absent, stale on one binding axis, or invalid. The script never judges.

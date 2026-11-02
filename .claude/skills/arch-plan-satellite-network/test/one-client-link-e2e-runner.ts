@@ -455,6 +455,10 @@ async function main(): Promise<void> {
   if (partialHomeIds.length !== 1) fail('expected one partial_match home site, got ' + JSON.stringify(partialHomeIds));
 
   // AC3: identical rerun must be byte-stable on the emitted plan artifacts.
+  // recorded-fit-pages: once planned the fit binds the recorded sitemaps; the
+  // pre-plan artifact is draw-bound, so the recorded refit runs through the
+  // producer helper before the rerun.
+  await writeAllEligible(join(CONTROL_ROOT, 'satellite-network-config.json'), join(ARTIFACT_ROOT, '00-network'), join(CONTROL_ROOT, 'ledger.json'), NOW);
   await runPlan({ config: join(CONTROL_ROOT, 'satellite-network-config.json'), controlRoot: CONTROL_ROOT, artifactRoot: ARTIFACT_ROOT, now: NOW });
   for (const site of SITES) {
     if (readFileSync(linkPlanPath(site.site_id), 'utf8') !== planBytes.get(site.site_id + '/link-plan')) {

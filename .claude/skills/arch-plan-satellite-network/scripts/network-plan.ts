@@ -45,8 +45,10 @@ import { assertPoolPathsExist } from '../../arch-differentiate-satellite-anatomy
 import {
   applyIdeaDecisions,
   drawSeedHash,
+  isPlanRecorded,
   previewSiteDraws,
   readPlanCitations,
+  recordedFitSites,
   type SiteDrawResult
 } from '../../_shared/scripts/site-draws';
 import { loadSitemap, parseSitemap } from '../../arch-differentiate-satellite-anatomy/scripts/sitemap-contract';
@@ -842,10 +844,15 @@ async function planSites(
       if (!(error instanceof ArtifactLoadStop)) throw error;
       halt('PLAN_FIT_INVALID', fitPath + ': ' + error.message);
     }
+    // recorded-fit-pages: once a completed network-plan entry exists the fit
+    // binds the recorded sitemaps, not this run's draws.
+    const expectedSites = isPlanRecorded(ledger)
+      ? recordedFitSites(config as Parameters<typeof recordedFitSites>[0], cli.artifactRoot)
+      : preview.sites;
     assertFitCurrent(fitFile, {
       configHash: seedHash,
       citationsSha256: sha256(readFileSync(join(cli.artifactRoot, '00-network', 'citations.json'))),
-      pagesHash: pagesHash(preview.sites)
+      pagesHash: pagesHash(expectedSites)
     });
     eligibility = eligibilityForSites(fitFile, affected);
   }
