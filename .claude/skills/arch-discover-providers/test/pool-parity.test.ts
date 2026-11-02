@@ -23,7 +23,7 @@ import { openUpdateCycle } from '../../../workspaces/seo/satellite-network/lib/u
 import { publishSnapshot } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
 import { main as buildPoolsMain } from '../scripts/build-pools';
 import { buildProviders } from '../scripts/build-providers';
-import { previewFitInput, writeAllEligible, writeEligibility, type FitJudgments } from './fit-helpers';
+import { previewFitInput, writeAllEligible, writeEligibility, writeEligibilityOnly, type FitJudgments } from './fit-helpers';
 import { runInit, siteSeed, type InitDeps } from '../../arch-plan-satellite-network/scripts/init';
 import { assignPersonaCell } from '../../arch-define-entity/scripts/generate-persona';
 import { networkPoolPaths, siteGeography } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
@@ -114,16 +114,71 @@ async function checkPools(): Promise<CliResult> {
   return { code, stdout, stderr };
 }
 
-async function buildPools(): Promise<CliResult> {
+async function buildPools(observationsPath?: string): Promise<CliResult> {
   let stdout = '';
   let stderr = '';
   const code = await buildPoolsMain(
-    ['--network-config', configPath, '--observations', join(net00, 'pool-observations.json'), '--output-dir', net00],
+    ['--network-config', configPath, '--observations', observationsPath ?? join(net00, 'pool-observations.json'), '--output-dir', net00],
     (chunk) => { stdout += chunk; },
     (chunk) => { stderr += chunk; }
   );
   return { code, stdout, stderr };
 }
+
+// Path+byte snapshot of every file under root; equal snapshot means zero bytes moved.
+function treeBytes(root: string): Map<string, string> {
+  const out = new Map<string, string>();
+  const walk = (dir: string, rel: string): void => {
+    if (!existsSync(dir)) return;
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const path = join(dir, entry.name);
+      const key = rel === '' ? entry.name : rel + '/' + entry.name;
+      if (entry.isDirectory()) walk(path, key);
+      else out.set(key, readFileSync(path, 'utf8'));
+    }
+  };
+  walk(root, '');
+  return out;
+}
+
+function artifactTreeBytes(): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const siteId of ['site-1', 'site-2', 'site-3', 'site-4']) {
+    for (const [key, bytes] of treeBytes(join(artifactRoot, siteId))) out.set(siteId + '/' + key, bytes);
+  }
+  return out;
+}
+
+// A recorded-build observations file: every pool array empty, only the given
+// citations present.
+function writeCitationsOnlyObservations(path: string, citations: unknown[]): void {
+  const doc = {
+    network_id: NETWORK_ID,
+    name_topics: [],
+    slug_pools: [],
+    qa_questions: [],
+    qa_topics: [],
+    neighborhoods: [],
+    qa_geo_scopes: [],
+    page_records: [],
+    citations
+  };
+  writeFileSync(path, JSON.stringify(doc, null, 2) + '\n');
+}
+
+const NEW_CITATION = {
+  url: 'https://fresh.example.com/plumbing-research-note',
+  title: 'Fresh research note',
+  publisher: 'Example Research',
+  source_url: 'https://fresh.example.com/plumbing-research-note',
+  observed_at: '2026-10-20',
+  probe: {
+    http_status: 200,
+    final_url: 'https://fresh.example.com/plumbing-research-note',
+    fetched_title: 'Fresh research note',
+    probed_at: '2026-10-20'
+  }
+};
 
 async function planError(): Promise<Error | null> {
   try {
@@ -242,12 +297,154 @@ test('criterion 6: EMPTY output stays on an empty output directory', async () =>
   expect(result.stdout).toBe('EMPTY\n');
 });
 
-test('update rebuild previews candidate pools with the existing peer state', async () => {
+// recorded-citation-refresh criterion 1: on a recorded network the check
+// validates citations.json and the evidence verdicts only — a frozen QA pool
+// file truncated below today's drawn need must not fail it.
+test('a recorded network with undersized frozen pools passes --check on citations and evidence', async () => {
+  stage();
+  expect((await buildPools()).code).toBe(0);
+  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
+  // The plan gates on the eligibility artifact, so the pre-plan
+  // (draw-bound) evidence seeds first; the recorded reseed follows below.
+  await writeAllEligible(configPath, net00, ledgerPath, NOW);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  // recorded-fit-pages: once planned the fit binds the recorded sitemaps;
+  // the pre-plan artifact is draw-bound, so the recorded refit reseeds.
+  await writeAllEligible(configPath, net00, ledgerPath, NOW);
+
+  const questionsPath = join(net00, 'pools', 'qa-questions.json');
+  const questions = JSON.parse(readFileSync(questionsPath, 'utf8')) as { questions: unknown[] };
+  questions.questions = [];
+  writeFileSync(questionsPath, stableJsonForHash(questions as never), 'utf8');
+
+  const result = await checkPools();
+  expect(result.code, 'recorded check must not consult pool sizes: ' + result.stderr + result.stdout).toBe(0);
+  expect(result.stderr).not.toContain('FROZEN_POOLS_INVALID');
+  expect(result.stderr).not.toContain('POOL_DRAWS_FAILED');
+});
+
+// recorded-citation-refresh criterion 2+4: build on a recorded network
+// appends accepted new citations deduped case-insensitively against the
+// frozen file, writes citations.json and nothing else, and the follow-up
+// check names the fit step then the facts step through the verdicts.
+test('a recorded build appends only new citations, then --check names fit then facts', async () => {
+  stage();
+  expect((await buildPools()).code).toBe(0);
+  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
+  // The plan gates on the eligibility artifact, so the pre-plan
+  // (draw-bound) evidence seeds first; the recorded reseed follows below.
+  await writeAllEligible(configPath, net00, ledgerPath, NOW);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  // recorded-fit-pages: once planned the fit binds the recorded sitemaps;
+  // the pre-plan artifact is draw-bound, so the recorded refit reseeds.
+  await writeAllEligible(configPath, net00, ledgerPath, NOW);
+  expect((await checkPools()).code, 'bound baseline must pass').toBe(0);
+
+  const frozen = JSON.parse(readFileSync(join(net00, 'citations.json'), 'utf8')) as {
+    citations: Array<{ url: string }>;
+    sources: string[];
+    item_sources: Record<string, { source_url: string; observed_at: string }>;
+  };
+  const duplicate = {
+    ...NEW_CITATION,
+    url: frozen.citations[0].url.toUpperCase(),
+    title: 'Duplicate in shouting case',
+    source_url: frozen.citations[0].url,
+    probe: { ...NEW_CITATION.probe, final_url: frozen.citations[0].url }
+  };
+  const poolsBefore = treeBytes(join(net00, 'pools'));
+  const artifactsBefore = artifactTreeBytes();
+
+  const obsPath = join(net00, 'refresh-observations.json');
+  writeCitationsOnlyObservations(obsPath, [NEW_CITATION, duplicate]);
+  const built = await buildPools(obsPath);
+  expect(built.code, 'recorded build must pass: ' + built.stderr).toBe(0);
+
+  const merged = JSON.parse(readFileSync(join(net00, 'citations.json'), 'utf8')) as typeof frozen;
+  expect(merged.citations.length).toBe(frozen.citations.length + 1);
+  const appended = merged.citations[frozen.citations.length];
+  expect(appended.url).toBe(NEW_CITATION.url);
+  expect(appended.source_url).toBe(NEW_CITATION.url);
+  expect(merged.citations.slice(0, frozen.citations.length).map((entry) => entry.url))
+    .toEqual(frozen.citations.map((entry) => entry.url));
+  for (const url of Object.keys(frozen.item_sources ?? {})) {
+    expect((merged.item_sources ?? {})[url], 'frozen item_sources entry ' + url + ' must survive').toEqual(frozen.item_sources[url]);
+  }
+  expect(treeBytes(join(net00, 'pools')), 'pools/ must stay byte-identical').toEqual(poolsBefore);
+  expect(artifactsBefore).toEqual(artifactTreeBytes());
+
+  const afterAppend = await checkPools();
+  expect(afterAppend.code, 'an append must stale the fit on citations: ' + afterAppend.stdout + afterAppend.stderr).toBe(4);
+  expect(afterAppend.stdout).toContain('STALE citations');
+
+  // Rebind only the fit artifact: the facts verdict now names the stale step.
+  await writeEligibilityOnly(configPath, net00, ledgerPath, NOW);
+  const factsStale = await checkPools();
+  expect(factsStale.code, 'with fit rebound the facts verdict must name the step: ' + factsStale.stdout + factsStale.stderr).toBe(4);
+  expect(factsStale.stdout).toContain('STALE citations');
+
+  await writeAllEligible(configPath, net00, ledgerPath, NOW);
+  const settled = await checkPools();
+  expect(settled.code, 'rebound facts must settle the check: ' + settled.stderr + settled.stdout).toBe(0);
+});
+
+// recorded-citation-refresh criterion 3: the probe gate judges the accepted
+// new URLs — a frozen URL re-observed with a failing probe is skipped before
+// the gate, a new URL failing the gate halts with POOLS_SOURCE_REJECTED and
+// nothing is written.
+test('a recorded build gates probes on new urls only and writes nothing on reject', async () => {
   stage();
   expect((await buildPools()).code).toBe(0);
   await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
   await writeAllEligible(configPath, net00, ledgerPath, NOW);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  await writeAllEligible(configPath, net00, ledgerPath, NOW);
+
+  const frozen = JSON.parse(readFileSync(join(net00, 'citations.json'), 'utf8')) as { citations: Array<{ url: string }> };
+  const badFrozen = {
+    ...NEW_CITATION,
+    url: frozen.citations[0].url.toUpperCase(),
+    source_url: frozen.citations[0].url,
+    probe: { http_status: 404, final_url: frozen.citations[0].url, fetched_title: 'Not Found', probed_at: '2026-10-20' }
+  };
+  const badNew = {
+    ...NEW_CITATION,
+    url: 'https://walled.example.com/dead-research',
+    source_url: 'https://walled.example.com/dead-research',
+    probe: { http_status: 200, final_url: 'https://walled.example.com/dead-research', fetched_title: 'Just a moment...', probed_at: '2026-10-20' }
+  };
+  const citationsBefore = readFileSync(join(net00, 'citations.json'), 'utf8');
+
+  const obsPath = join(net00, 'refresh-observations.json');
+  writeCitationsOnlyObservations(obsPath, [badFrozen, badNew]);
+  const rejected = await buildPools(obsPath);
+  expect(rejected.code, 'a probe-failing new observation must halt: ' + rejected.stderr).toBe(1);
+  expect(rejected.stderr).toContain('POOLS_SOURCE_REJECTED');
+  expect(rejected.stderr).toContain('walled.example.com/dead-research');
+  expect(rejected.stderr).not.toContain(frozen.citations[0].url.toUpperCase());
+  expect(readFileSync(join(net00, 'citations.json'), 'utf8'), 'the halt must write nothing').toBe(citationsBefore);
+
+  writeCitationsOnlyObservations(obsPath, [badFrozen]);
+  const skipped = await buildPools(obsPath);
+  expect(skipped.code, 'a duplicate whose probe fails must be skipped, not gated: ' + skipped.stderr).toBe(0);
+  expect(readFileSync(join(net00, 'citations.json'), 'utf8'), 'a skipped duplicate must not rewrite the file').toBe(citationsBefore);
+});
+
+// recorded-citation-refresh criteria 2+5: under an open update cycle on a
+// recorded network, --check reports the evidence verdicts (the cycles early
+// return is gone) and build appends new citations instead of rebuilding
+// pools; pools and peer artifacts stay byte-identical.
+test('a recorded network under an open cycle reports the fit verdict and appends citations without touching pools or peers', async () => {
+  stage();
+  expect((await buildPools()).code).toBe(0);
+  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
+  // The plan gates on the eligibility artifact, so the pre-plan
+  // (draw-bound) evidence seeds first; the recorded reseed follows below.
+  await writeAllEligible(configPath, net00, ledgerPath, NOW);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  // recorded-fit-pages: once planned the fit binds the recorded sitemaps;
+  // the pre-plan artifact is draw-bound, so the recorded refit reseeds.
+  await writeAllEligible(configPath, net00, ledgerPath, NOW);
   for (const siteId of ['site-1', 'site-2', 'site-3', 'site-4']) {
     await publishSnapshot(NETWORK_ID, siteId, join(artifactRoot, siteId), {
       revision: 'rev-1-' + siteId,
@@ -269,14 +466,38 @@ test('update rebuild previews candidate pools with the existing peer state', asy
     }],
     gate_intent: null
   }));
-  const peerPaths: string[] = ['site-2', 'site-3', 'site-4'].flatMap((siteId) =>
-    ['01-persona/persona.json', '03-ia/sitemap.json'].map((file) => join(artifactRoot, siteId, file)));
-  const peerBytes: Buffer[] = peerPaths.map((path) => readFileSync(path));
   const checked: CliResult = await checkPools();
-  expect(checked.code, checked.stderr).toBe(0);
-  const built: CliResult = await buildPools();
-  expect(built.code, built.stderr).toBe(0);
-  expect(peerPaths.map((path) => readFileSync(path))).toEqual(peerBytes);
+  expect(checked.code, 'recorded preflight must pass: ' + checked.stderr + checked.stdout).toBe(0);
+
+  const poolsBefore = treeBytes(join(net00, 'pools'));
+  const peersBefore = artifactTreeBytes();
+  const citationsBefore = readFileSync(join(net00, 'citations.json'), 'utf8');
+
+  const obsPath = join(net00, 'refresh-observations.json');
+  writeCitationsOnlyObservations(obsPath, [NEW_CITATION]);
+  const built = await buildPools(obsPath);
+  expect(built.code, 'recorded build must append the citation: ' + built.stderr).toBe(0);
+  expect(built.stdout).toContain('wrote');
+  expect(built.stdout).toContain('citations.json');
+  expect(built.stdout).not.toContain('pools');
+  expect(treeBytes(join(net00, 'pools')), 'pools/ must stay byte-identical under cycles').toEqual(poolsBefore);
+  expect(artifactTreeBytes(), 'peer artifacts must stay byte-identical').toEqual(peersBefore);
+  const citationsAfter = JSON.parse(readFileSync(join(net00, 'citations.json'), 'utf8')) as { citations: Array<{ url: string }> };
+  expect(citationsAfter.citations.length).toBe((JSON.parse(citationsBefore) as { citations: unknown[] }).citations.length + 1);
+  expect(citationsAfter.citations.some((entry) => entry.url === NEW_CITATION.url)).toBe(true);
+
+  const stale = await checkPools();
+  expect(stale.code, 'cycles must not bypass the verdict: ' + stale.stdout + stale.stderr).toBe(4);
+  expect(stale.stdout).toContain('STALE citations');
+
+  rmSync(eligibilityPath);
+  const missing = await checkPools();
+  expect(missing.code, 'a deleted fit under cycles must be reported: ' + missing.stdout + missing.stderr).toBe(4);
+  expect(missing.stdout).toContain('MISSING dilutor-eligibility.json');
+
+  await writeAllEligible(configPath, net00, ledgerPath, NOW);
+  const settled = await checkPools();
+  expect(settled.code, 'rebound artifacts must settle the check: ' + settled.stderr + settled.stdout).toBe(0);
 });
 
 // update-cycle-seed criterion 1: after a non-identity config edit, the parity
