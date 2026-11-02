@@ -512,6 +512,10 @@ test('an update --check after a non-identity edit still sizes pools from the led
   await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
   await writeAllEligible(configPath, net00, ledgerPath, NOW);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  // recorded-fit-pages: a fit frozen before planning binds the drawn pages;
+  // once planned the gate reads the recorded sitemap set, so the recorded
+  // refit reseeds before the drift probe.
+  await writeAllEligible(configPath, net00, ledgerPath, NOW);
   for (const siteId of ['site-1', 'site-2', 'site-3', 'site-4']) {
     await publishSnapshot(NETWORK_ID, siteId, join(artifactRoot, siteId), {
       revision: 'rev-1-' + siteId,
