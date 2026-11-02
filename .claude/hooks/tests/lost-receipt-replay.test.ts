@@ -33,7 +33,7 @@ process.env.TAMDOMA_TEST_SPEC_ROOT = TEST_SPEC_ROOT;
 delete process.env.CLAUDE_CODE_EFFORT_LEVEL;
 delete process.env.CLAUDE_CODE_MODEL;
 
-const { readHookState, recordAgentStart, recordAgentStop, recordShellLaunch } = require('../infrastructure/hook-state');
+const { readHookState, recordAgentStart, recordAgentStop, recordShellLaunch, claimDispatch, finalizeDispatch, bindAndClaimDispatchAttempt, lifecycleKey } = require('../infrastructure/hook-state');
 const { resetWorkspaceCache } = require('../infrastructure/paths');
 const { unitStatus } = require('../../skills/_shared/scripts/unit-outcomes');
 
@@ -759,4 +759,77 @@ test('B-F1: an expired direct replay refuses without replacing or claiming the a
     expect(result.status, result.stdout + result.stderr).toBe(1);
     expect(hookState()).toEqual(before);
   }
+}, 90000);
+
+// B-F2: the after-read competing-completer outcome criterion 2 names. The
+// judged read is the snapshot the fork route carries into its one write;
+// a live completer's claim or completion landing between that read and
+// the write must be refused and left standing, recheck adding nothing.
+test('criterion 2: a competing claim or completion after the judged read stands and recheck adds nothing', () => {
+  const judged = (key: string, worker: string) => {
+    const record = dispatches()[key];
+    const entry = hookState().agent_lifecycle?.[lifecycleKey(SESSION, worker)];
+    const stopIndex = entry.events.map((e: { kind: string }) => e.kind).lastIndexOf('stop');
+    return {
+      session_id: record.session_id,
+      opened_at: record.opened_at,
+      tool_use_id: record.tool_use_id,
+      agent_id: worker,
+      judged_latest_stop_index: stopIndex,
+      claimed_at: record.claimed_at,
+      completed_at: record.completed_at
+    };
+  };
+
+  // Case 1: another completer claims between the judged read and the write.
+  resetAll();
+  unitsPhase();
+  const manifest = specRef(writeManifest('m-lrr-c2k.json', [{ unit_id: 'u2', path: 'u2.txt' }]));
+  const seed = seedLostReceipt(['u2'], manifest, { stop: 'held-terminal' });
+  writeFactsLog(seed.handoff, [{ unit_id: 'u2', result: 'done' }]);
+  const expected = judged(seed.key, seed.stopAgentId);
+  expect(claimDispatch(seed.key)).toBe(true);
+  const winnerClaim = dispatches()[seed.key].claimed_at;
+
+  const write = bindAndClaimDispatchAttempt(seed.key, expected);
+  expect(write.status).toBe('rejected');
+  expect(write.reason).toContain('claimed or completed');
+
+  const afterClaim = dispatches()[seed.key];
+  expect(afterClaim.claimed_at).toBe(winnerClaim);
+  expect(afterClaim.agent_id).toBeUndefined();
+  expect(afterClaim.completed_at).toBeUndefined();
+  expect(pendingStops()[SESSION + ':' + seed.worker]).toBeDefined();
+
+  const refused = runRecheck(selectorArgs('units', afterClaim));
+  expect(refused.status).toBe(1);
+  const afterRefuse = dispatches()[seed.key];
+  expect(afterRefuse.claimed_at).toBe(winnerClaim);
+  expect(afterRefuse.completed_at).toBeUndefined();
+  const manifestDir = path.dirname(path.join(TEMP_ROOT, manifest.slice(1)));
+  expect(unitStatus(manifestDir, { unit_id: 'u2' })).not.toBe('complete');
+
+  // Case 2: another completer claims and completes between read and write,
+  // on a bound record — no bind backstop, the mutation's own check is the
+  // only thing refusing the stale write.
+  const seed2 = seedLostReceipt(['u2'], manifest, { stop: 'held-terminal', boundTo: 'agent-c2k-winner' });
+  writeFactsLog(seed2.handoff, [{ unit_id: 'u2', result: 'done' }]);
+  const expected2 = judged(seed2.key, seed2.stopAgentId);
+  expect(claimDispatch(seed2.key)).toBe(true);
+  finalizeDispatch(seed2.key, undefined, Date.now(), 'passed');
+  const winner = dispatches()[seed2.key];
+
+  const write2 = bindAndClaimDispatchAttempt(seed2.key, expected2);
+  expect(write2.status).toBe('rejected');
+  expect(write2.reason).toContain('claimed or completed');
+
+  const refused2 = runRecheck(selectorArgs('units', winner));
+  expect(refused2.status).toBe(1);
+  expect(refused2.stdout + refused2.stderr).toContain('completion already passed');
+  const afterDone = dispatches()[seed2.key];
+  expect(afterDone.claimed_at).toBe(winner.claimed_at);
+  expect(afterDone.completed_at).toBe(winner.completed_at);
+  expect(afterDone.completion_outcome).toBe('passed');
+  expect(afterDone.agent_id).toBe('agent-c2k-winner');
+  expect(pendingStops()[SESSION + ':' + seed2.stopAgentId]).toBeDefined();
 }, 90000);
