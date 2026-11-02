@@ -510,6 +510,10 @@ test('two-city network: every affected site gets all eight files and the ledger 
 test('a rerun with the same --now produces byte-identical artifacts', async () => {
   const configPath = await setupNetwork(twoCityConfig);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  // recorded-fit-pages: once planned the fit binds the recorded sitemaps; the
+  // pre-plan artifact is draw-bound, so the recorded refit runs through the
+  // same producer helper before the rerun under test.
+  await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
   const before = artifactBytes();
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
   const after = artifactBytes();
@@ -517,9 +521,12 @@ test('a rerun with the same --now produces byte-identical artifacts', async () =
   for (const [path, bytes] of before) {
     expect(after.get(path)?.equals(bytes) === true, path + ' should be byte-identical across reruns').toBe(true);
   }
+  // recorded-fit-pages: the recorded refit changed the artifact set after run 1,
+  // so the identical-hash pair is run 2 against run 3.
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
   const entries = readLedger().phase_log.filter((entry) => entry.phase === 'network-plan');
-  expect(entries.length === 2, 'each run appends its own entry').toBe(true);
-  expect(entries[0].input_hash === entries[1].input_hash && entries[0].output_hash === entries[1].output_hash, 'identical inputs and outputs hash identically').toBe(true);
+  expect(entries.length === 3, 'each run appends its own entry').toBe(true);
+  expect(entries[1].input_hash === entries[2].input_hash && entries[1].output_hash === entries[2].output_hash, 'identical inputs and outputs hash identically').toBe(true);
 });
 
 interface SchemaAuthor {
@@ -704,6 +711,9 @@ test('two local_qa sites draw disjoint QA identities against each other and a st
   assertQaDisjoint();
 
   // Criterion 6: a fresh rerun with the same inputs redraws byte-identically.
+  // recorded-fit-pages: once planned the fit binds the recorded sitemaps, so
+  // the recorded refit runs through the producer helper before the rerun.
+  await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
   const freshBytes = artifactBytes();
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
   const freshRerun = artifactBytes();

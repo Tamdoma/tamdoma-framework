@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { executeSteps, type Ctx, type FixtureStep, type StepExecutor } from './run-fixture-network';
-import { execDilutorFitAssert, execNetworkInit, execNetworkPlan, execPoolBuild, execProviderBuild, NETWORK_ID, seedRun } from './run-fixture-network';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { execDilutorFit, execDilutorFitAssert, execNetworkInit, execNetworkPlan, execPoolBuild, execProviderBuild, execTopicFacts, NETWORK_ID, seedRun } from './run-fixture-network';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createTempProjectRoot } from '../../../../hooks/tests/harness/temp-project-root';
 import { resetRepoRootCache } from '../../../../skills/_shared/libraries/repo-paths';
@@ -23,6 +23,10 @@ test('fixture planning preserves a staged judgment and checks its binding and al
     await execNetworkInit(ctx);
     await execProviderBuild(ctx);
     await execPoolBuild(ctx);
+    // recorded-fit-pages: once planned the fit binds the recorded sitemaps, so
+    // the staged judgment is authored after the plan, against the recorded
+    // pages, through the same producer helpers --check uses.
+    await execNetworkPlan(ctx);
     const net00: string = join(ctx.artifactRoot, '00-network');
     const bound: Awaited<ReturnType<typeof boundFitInput>> = await boundFitInput(
       join(ctx.controlRoot, 'satellite-network-config.json'), net00, join(ctx.controlRoot, 'ledger.json')
@@ -36,6 +40,10 @@ test('fixture planning preserves a staged judgment and checks its binding and al
     const eligibilityPath: string = join(net00, 'dilutor-eligibility.json');
     writeJsonFile(eligibilityPath, file);
     const recorded: string = readFileSync(eligibilityPath, 'utf8');
+    // recorded-fit-pages: the plan-stage freeze is draw-bound; the recorded
+    // refit rewrites the facts artifact through the real stage entry.
+    rmSync(join(net00, 'topic-facts.json'));
+    await execTopicFacts(ctx);
     await execNetworkPlan(ctx);
     expect(readFileSync(eligibilityPath, 'utf8')).toBe(recorded);
     await execDilutorFitAssert(ctx);
@@ -82,11 +90,20 @@ test('fixture planning freezes bound topic facts from committed captures and pre
     }
 
     // A staged bound artifact survives a later plan run verbatim.
+    // recorded-fit-pages: once planned the fit binds the recorded sitemaps and
+    // the pre-plan artifacts are draw-bound, so the recorded refit runs through
+    // the real stage entries before the rerun under test (execDilutorFit
+    // early-returns on a present file, so the drawn-bound copy is removed).
+    rmSync(join(ctx.artifactRoot, '00-network', 'dilutor-eligibility.json'));
+    await execDilutorFit(ctx);
+    rmSync(factsPath);
+    await execTopicFacts(ctx);
+    const rebind: string = readFileSync(factsPath, 'utf8');
     await execNetworkPlan(ctx);
-    expect(readFileSync(factsPath, 'utf8')).toBe(written);
+    expect(readFileSync(factsPath, 'utf8')).toBe(rebind);
 
     // A corrupted binding fails the stage check.
-    const doc = JSON.parse(written) as { binding: { citations_sha256: string } };
+    const doc = JSON.parse(rebind) as { binding: { citations_sha256: string } };
     writeJsonFile(factsPath, { ...doc, binding: { ...doc.binding, citations_sha256: '0'.repeat(64) } });
     await expect(execNetworkPlan(ctx)).rejects.toThrow();
   } finally {

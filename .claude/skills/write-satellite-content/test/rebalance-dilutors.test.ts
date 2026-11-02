@@ -83,6 +83,15 @@ function writeConfig(repo: RepoFixture, siteIds: string[]): void {
   });
 }
 
+// The staged networks stand in for planned networks: a completed network-plan
+// entry keeps the fit binding on the recorded 03-ia sitemaps (recorded-fit-pages
+// plan D9), matching the sitemap pages these tests seed and hash.
+const PLAN_COMPLETED_ENTRY = {
+  site_id: null, phase: 'network-plan', status: 'completed',
+  started_at: '2026-10-01T00:00:00Z', completed_at: '2026-10-01T00:00:00Z',
+  input_hash: sha256('plan-input'), output_hash: sha256('plan-output'), deliverables: [], error: null
+};
+
 function writeLedger(repo: RepoFixture, siteIds: string[], cycles: unknown[] | null): void {
   writeJson(path.join(repo.control, 'ledger.json'), {
     _schema_version: '0.4.0',
@@ -101,7 +110,7 @@ function writeLedger(repo: RepoFixture, siteIds: string[], cycles: unknown[] | n
       drip_last_run_ts: null,
       last_updated_at: '2026-10-01T00:00:00Z'
     })),
-    phase_log: [],
+    phase_log: [PLAN_COMPLETED_ENTRY],
     drip_history: null,
     teardown: null,
     indexing: null,
@@ -535,7 +544,7 @@ describe('rebalance-dilutors opener', () => {
     writeEligibility(repo, eligibilityFor(siteIds, [U, U2, NEW_A]));
     writeJson(path.join(repo.control, 'ledger.json'), {
       ...readLedger(repo),
-      phase_log: siteIds.map((siteId) => ({
+      phase_log: [PLAN_COMPLETED_ENTRY, ...siteIds.map((siteId) => ({
         site_id: siteId,
         phase: '09-deploy',
         status: 'completed',
@@ -545,7 +554,7 @@ describe('rebalance-dilutors opener', () => {
         output_hash: sha256('out-' + siteId),
         deliverables: [],
         error: null
-      }))
+      }))]
     });
 
     const result: Awaited<ReturnType<typeof runRebalance>> = await runRebalance(repo);
