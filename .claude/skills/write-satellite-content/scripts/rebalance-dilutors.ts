@@ -18,7 +18,6 @@ import {
   admitDilutorUrls,
   DILUTOR_MAX_SITES_PER_URL,
   dilutorKeepers,
-  maySiteTakeUrl,
 } from '../../arch-plan-satellite-network/scripts/dilutor-contract';
 import type { UpdateCycle, UpdateIdea } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 import type { NetworkLedger } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
@@ -27,8 +26,10 @@ import {
   loadSwapContext,
   pendingIdeas,
   recordSwapIdeas,
+  selectSwapCandidates,
   siteIdeas,
   uniqueIdeaId,
+  type SwapCandidateIdea,
 } from './dilutor-opener';
 
 function halt(code: string, detail: string): never {
@@ -70,12 +71,12 @@ export async function main(args: string[]): Promise<number> {
     if (sites.length > 0) targets.set(url, { url, keepers, sites });
   }
 
-  // Plan each site's ideas in config order, admitting each site's new
-  // candidate lists into the tally before the next site's (K7). A pair whose
-  // site already holds a pending idea for the URL opens nothing new.
-  const planned = new Map<string, UpdateIdea[]>();
+  // Plan each site's ideas site-then-URL (config order, then first-seen URL
+  // order). A pair whose site already holds a pending idea for the URL opens
+  // nothing new; the shared selector assigns one disjoint list per idea
+  // under the projected cap (K7).
+  const ideas: SwapCandidateIdea[] = [];
   for (const siteId of ctx.neverDeployed) {
-    const ideas: UpdateIdea[] = [];
     for (const target of targets.values()) {
       if (!target.sites.includes(siteId)) continue;
       const url = target.url;
@@ -105,28 +106,45 @@ export async function main(args: string[]): Promise<number> {
       if (firstSet === undefined) {
         halt('REBALANCE_FIT_PAGE_MISSING', siteId + '/' + citingSlugs[0]);
       }
-      const candidates = [...firstSet]
-        .filter((candidate) => candidate !== url && !linked.has(candidate))
+      const eligible = [...firstSet]
         .filter((candidate) =>
           citingSlugs.every((slug) => {
             const set = ctx.eligibleByKey.get(siteId + '/' + slug);
             if (set === undefined) halt('REBALANCE_FIT_PAGE_MISSING', siteId + '/' + slug);
             return set.has(candidate);
           })
-        )
-        .filter((candidate) => maySiteTakeUrl(ctx.tally, siteId, candidate));
-      if (candidates.length === 0) {
-        halt('REBALANCE_NO_CANDIDATES', siteId + ' has no eligible replacement for ' + url);
-      }
-      ideas.push({
-        kind: 'dilutor_refresh',
-        idea_id: 'site-dilutor-' + sha256(url).slice(0, 8),
-        replace_url: url,
-        candidate_urls: candidates,
-      });
-      admitDilutorUrls(ctx.tally, siteId, candidates);
+        );
+      ideas.push({ site_id: siteId, replace_url: url, eligible, linked });
     }
-    planned.set(siteId, ideas);
+  }
+
+  const pendingBySite = new Map(ideas.map((idea) => [
+    idea.site_id,
+    pendingIdeas(ctx.ledger, idea.site_id)
+      .filter((pending) => pending.kind === 'dilutor_refresh')
+      .map((pending) => pending.candidate_urls),
+  ]));
+  const { lists, exhausted } = selectSwapCandidates(ideas, pendingBySite, ctx.tally);
+  if (exhausted.length > 0) {
+    halt('REBALANCE_NO_CANDIDATES', exhausted.map((entry) =>
+      entry.idea.site_id + ' replace ' + entry.idea.replace_url +
+      ' eligible_on_citing_pages=' + String(entry.counts.eligible_on_citing_pages) +
+      ' after_linked=' + String(entry.counts.after_linked) +
+      ' after_cap=' + String(entry.counts.after_cap) +
+      ' after_reserved=' + String(entry.counts.after_reserved)
+    ).join('; '));
+  }
+  const planned = new Map<string, UpdateIdea[]>();
+  for (const idea of ideas) {
+    admitDilutorUrls(ctx.tally, idea.site_id, lists.get(idea.site_id + '/' + idea.replace_url)!);
+    const siteIdeasList = planned.get(idea.site_id) ?? [];
+    siteIdeasList.push({
+      kind: 'dilutor_refresh',
+      idea_id: 'site-dilutor-' + sha256(idea.replace_url).slice(0, 8),
+      replace_url: idea.replace_url,
+      candidate_urls: lists.get(idea.site_id + '/' + idea.replace_url)!,
+    });
+    planned.set(idea.site_id, siteIdeasList);
   }
 
   const receipt = await recordSwapIdeas(ctx, {

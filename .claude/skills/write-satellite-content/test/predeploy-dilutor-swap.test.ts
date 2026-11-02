@@ -32,6 +32,16 @@ const OTHER_URL = 'https://other.example/ref';
 const NEW_A = 'https://new.example/a';
 const NEW_B = 'https://new.example/b';
 const NEW_C = 'https://new.example/c';
+const NEW_W = 'https://new.example/w';
+const CANDIDATE_URLS = [
+  'https://new.example/n1',
+  'https://new.example/n2',
+  'https://new.example/n3',
+  'https://new.example/n4',
+  'https://new.example/n5',
+  'https://new.example/n6',
+  'https://new.example/n7',
+];
 
 const tmpRoots: string[] = [];
 afterEach(() => {
@@ -253,6 +263,18 @@ function seedThreeSites(repo: RepoFixture): void {
   ]);
 }
 
+// `count` never-deployed sites each with one article; every article body
+// cites `dead` (through CITING_BODY). Sitemap page slug 'page-a'.
+function seedCitingSites(repo: RepoFixture, siteIds: string[]): void {
+  writeConfig(repo, siteIds);
+  writeLedger(repo, siteIds, null);
+  for (const siteId of siteIds) {
+    writeSitemap(repo, siteId, [{ slug: 'page-a' }]);
+    writePageFile(repo, siteId, 'home', 'home', 'home body.\n');
+    writePageFile(repo, siteId, 'page-a', 'article', CITING_BODY);
+  }
+}
+
 describe('predeploy-dilutor-swap opener', () => {
   test('F1: joining a live-site cycle creates ideas for newly added citing sites', async () => {
     const repo = makeRepo();
@@ -416,6 +438,7 @@ describe('predeploy-dilutor-swap opener', () => {
       'article',
       'Intro.\n\nSee [Old Resource](' + OLD_URL + ') and [Second Old](' + OLD2_URL + ') here.\n'
     );
+    const NEW_D = 'https://new.example/d';
     writeCitations(repo, [
       { url: OLD_URL, title: 'Old' },
       { url: OLD2_URL, title: 'Old 2' },
@@ -434,6 +457,22 @@ describe('predeploy-dilutor-swap opener', () => {
     const cycleAfterFirst = lastCycle(repo);
     const firstIdeaJson = JSON.stringify(cycleAfterFirst.sites[0].ideas[0]);
 
+    // The pending idea reserves every URL it was offered, so the second run
+    // can only append after fit is widened with a new citation (Q2's route).
+    writeCitations(repo, [
+      { url: OLD_URL, title: 'Old' },
+      { url: OLD2_URL, title: 'Old 2' },
+      { url: NEW_A, title: 'A' },
+      { url: NEW_B, title: 'B' },
+      { url: NEW_C, title: 'C' },
+      { url: NEW_D, title: 'D' }
+    ]);
+    writeEligibility(repo, {
+      pages: {
+        'site-1': { home: [NEW_A], 'page-a': [OLD_URL, OLD2_URL, NEW_A, NEW_B, NEW_C, NEW_D] }
+      }
+    });
+
     const second = await runOpener(repo, OLD2_URL);
     expect(second.code, second.stderr).toBe(0);
 
@@ -447,8 +486,187 @@ describe('predeploy-dilutor-swap opener', () => {
     expect(JSON.stringify(entry.ideas[0])).toBe(firstIdeaJson);
     expect(entry.ideas[1].idea.kind).toBe('dilutor_refresh');
     expect(entry.ideas[1].idea.replace_url).toBe(OLD2_URL);
-    expect(entry.ideas[1].idea.candidate_urls).toEqual([NEW_A, NEW_B, NEW_C]);
+    // The pending idea's candidates are reserved for site-1: only the newly
+    // eligible NEW_D is left to offer the second URL's idea.
+    expect(entry.ideas[1].idea.candidate_urls).toEqual([NEW_D]);
     expect(entry.ideas[1].outcome.status).toBe('pending');
+  });
+
+  test('criterion 1 (fair share): seven citing sites each get a candidate and no offered URL ends on more than three sites', async () => {
+    const repo = makeRepo();
+    const siteIds = ['site-1', 'site-2', 'site-3', 'site-4', 'site-5', 'site-6', 'site-7'];
+    seedCitingSites(repo, siteIds);
+    // Every site saves dilutors.json carrying the dead URL (its existing
+    // carriers); the opener must leave them byte-identical.
+    for (const siteId of siteIds) {
+      writeDilutorsJson(repo, siteId, { 'page-a': [{ url: OLD_URL, title: 'Old' }] });
+    }
+    writeCitations(repo, [
+      { url: OLD_URL, title: 'Old' },
+      ...CANDIDATE_URLS.map((url) => ({ url, title: url }))
+    ]);
+    writeEligibility(repo, {
+      pages: Object.fromEntries(siteIds.map((siteId) => [
+        siteId,
+        { home: [CANDIDATE_URLS[0]], 'page-a': [OLD_URL, ...CANDIDATE_URLS] }
+      ]))
+    });
+    const savedBefore = new Map(siteIds.map((siteId) => [
+      siteId,
+      fs.readFileSync(path.join(repo.artifact, siteId, '04-content', 'dilutors.json'), 'utf8')
+    ]));
+
+    const result = await runOpener(repo, OLD_URL);
+    expect(result.code, result.stderr).toBe(0);
+
+    const cycle = lastCycle(repo);
+    const bySite = new Map(cycle.sites.map((site) => [site.site_id, site]));
+    const offered = new Map<string, Set<string>>();
+    for (const siteId of siteIds) {
+      const ideas = bySite.get(siteId)!.ideas;
+      expect(ideas.length).toBe(1);
+      expect(ideas[0].idea.kind).toBe('dilutor_refresh');
+      expect(ideas[0].idea.replace_url).toBe(OLD_URL);
+      expect(ideas[0].outcome.status).toBe('pending');
+      const candidates = ideas[0].idea.candidate_urls ?? [];
+      expect(candidates.length).toBeGreaterThan(0);
+      for (const url of candidates) {
+        const sites = offered.get(url) ?? new Set<string>();
+        sites.add(siteId);
+        offered.set(url, sites);
+      }
+    }
+    // The 3-site cap bounds every URL offered in this run.
+    for (const [url, sites] of offered) {
+      expect(sites.size, url + ' offered to ' + [...sites].join(',')).toBeLessThanOrEqual(3);
+    }
+    // The dead URL's existing carriers are unchanged.
+    for (const siteId of siteIds) {
+      expect(fs.readFileSync(path.join(repo.artifact, siteId, '04-content', 'dilutors.json'), 'utf8'))
+        .toBe(savedBefore.get(siteId));
+    }
+  });
+
+  test('criterion 2 (fair share): a valid assignment the earlier site\'s greedy pick blocks still gives both ideas a candidate', async () => {
+    const repo = makeRepo();
+    const siteIds = ['site-1', 'site-2', 'site-3', 'site-4'];
+    seedCitingSites(repo, siteIds);
+    // site-1 and site-2 do not cite but their saved files fill NEW_A and
+    // NEW_B to one free slot each.
+    writeDilutorsJson(repo, 'site-1', { 'page-a': [{ url: NEW_A, title: 'A' }, { url: NEW_B, title: 'B' }] });
+    writeDilutorsJson(repo, 'site-2', { 'page-a': [{ url: NEW_A, title: 'A' }, { url: NEW_B, title: 'B' }] });
+    writePageFile(repo, 'site-1', 'page-a', 'article', 'Unrelated body.\n');
+    writePageFile(repo, 'site-2', 'page-a', 'article', 'Unrelated body.\n');
+    writeCitations(repo, [
+      { url: OLD_URL, title: 'Old' },
+      { url: NEW_A, title: 'A' },
+      { url: NEW_B, title: 'B' }
+    ]);
+    writeEligibility(repo, {
+      pages: {
+        'site-1': { home: [NEW_A], 'page-a': [NEW_A, NEW_B] },
+        'site-2': { home: [NEW_A], 'page-a': [NEW_A, NEW_B] },
+        'site-3': { home: [NEW_A], 'page-a': [OLD_URL, NEW_A, NEW_B] },
+        'site-4': { home: [NEW_A], 'page-a': [OLD_URL, NEW_A] }
+      }
+    });
+
+    const result = await runOpener(repo, OLD_URL);
+    expect(result.code, result.stderr).toBe(0);
+
+    const cycle = lastCycle(repo);
+    const bySite = new Map(cycle.sites.map((site) => [site.site_id, site]));
+    // site-4 can only take NEW_A; capacity matching leaves NEW_B to site-3,
+    // and pass 2 cannot extend site-3 onto the now-full NEW_A.
+    expect(bySite.get('site-4')!.ideas[0].idea.candidate_urls).toEqual([NEW_A]);
+    expect(bySite.get('site-3')!.ideas[0].idea.candidate_urls).toEqual([NEW_B]);
+  });
+
+  test('criterion 4 (fair share): exhaustion names each exhausted site with counts after each filter and writes nothing', async () => {
+    const repo = makeRepo();
+    const siteIds = ['site-1', 'site-2', 'site-3', 'site-4', 'site-5', 'site-6'];
+    seedCitingSites(repo, siteIds);
+    // sites 2, 4, 6 cite DEAD; sites 1, 3, 5 are non-citing saved carriers:
+    // NEW_B and NEW_D already at cap, NEW_A holding one free slot that
+    // site-2's pick reserves. site-4 (pool NEW_A/NEW_B) and site-6 (pool
+    // NEW_D) both end uncovered; site-2 stays covered.
+    const NEW_D = 'https://new.example/d';
+    for (const siteId of ['site-1', 'site-3']) {
+      writePageFile(repo, siteId, 'page-a', 'article', 'Unrelated body.\n');
+      writeDilutorsJson(repo, siteId, { 'page-a': [{ url: NEW_A, title: 'A' }, { url: NEW_B, title: 'B' }, { url: NEW_D, title: 'D' }] });
+    }
+    writePageFile(repo, 'site-5', 'page-a', 'article', 'Unrelated body.\n');
+    writeDilutorsJson(repo, 'site-5', { 'page-a': [{ url: NEW_B, title: 'B' }, { url: NEW_D, title: 'D' }] });
+    writeCitations(repo, [
+      { url: OLD_URL, title: 'Old' },
+      { url: NEW_A, title: 'A' },
+      { url: NEW_B, title: 'B' },
+      { url: NEW_D, title: 'D' }
+    ]);
+    writeEligibility(repo, {
+      pages: {
+        'site-1': { home: [NEW_A], 'page-a': [NEW_A, NEW_B, NEW_D] },
+        'site-2': { home: [NEW_A], 'page-a': [OLD_URL, NEW_A] },
+        'site-3': { home: [NEW_A], 'page-a': [NEW_A, NEW_B, NEW_D] },
+        'site-4': { home: [NEW_A], 'page-a': [OLD_URL, NEW_A, NEW_B] },
+        'site-5': { home: [NEW_A], 'page-a': [NEW_A, NEW_B, NEW_D] },
+        'site-6': { home: [NEW_A], 'page-a': [OLD_URL, NEW_D] }
+      }
+    });
+    const before = fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8');
+
+    const result = await runOpener(repo, OLD_URL);
+    expect(result.code).not.toBe(0);
+    // Both uncovered sites are named with their per-filter counts; the
+    // covered citing site is not.
+    expect(result.stderr).toContain('site-4');
+    expect(result.stderr).toContain('site-6');
+    expect(result.stderr).toContain(OLD_URL);
+    expect(result.stderr).not.toContain('site-2');
+    // site-4: 3 eligible (incl. replace URL), 2 after linked exclusion, 1
+    // takeable, 0 unreserved. site-6: 2, 1, 0, 0.
+    expect(result.stderr).toContain('site-4 replace ' + OLD_URL + ' eligible_on_citing_pages=3 after_linked=2 after_cap=1 after_reserved=0');
+    expect(result.stderr).toContain('site-6 replace ' + OLD_URL + ' eligible_on_citing_pages=2 after_linked=1 after_cap=0 after_reserved=0');
+    expect(fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8')).toBe(before);
+  });
+
+  test('criterion 5 (fair share): a saved carrier is offered its URL without spending cap capacity', async () => {
+    const repo = makeRepo();
+    const siteIds = ['site-1', 'site-2', 'site-3', 'site-4'];
+    seedCitingSites(repo, siteIds);
+    // U sits on four saved carriers including site-4 (over cap); site-4 also
+    // cites DEAD on page-a while carrying U on page-b. NEW_W is free.
+    const U = 'https://old.example/shared';
+    writeDilutorsJson(repo, 'site-1', { 'page-a': [{ url: U, title: 'Shared' }] });
+    writeDilutorsJson(repo, 'site-2', { 'page-a': [{ url: U, title: 'Shared' }] });
+    writeDilutorsJson(repo, 'site-3', { 'page-a': [{ url: U, title: 'Shared' }] });
+    writeSitemap(repo, 'site-4', [{ slug: 'page-a' }, { slug: 'page-b' }]);
+    writePageFile(repo, 'site-4', 'page-b', 'article', 'Carrier page, no outbound links.\n');
+    writeDilutorsJson(repo, 'site-4', { 'page-b': [{ url: U, title: 'Shared' }] });
+    writePageFile(repo, 'site-1', 'page-a', 'article', 'Unrelated body.\n');
+    writePageFile(repo, 'site-2', 'page-a', 'article', 'Unrelated body.\n');
+    writePageFile(repo, 'site-3', 'page-a', 'article', 'Unrelated body.\n');
+    writeCitations(repo, [
+      { url: OLD_URL, title: 'Old' },
+      { url: U, title: 'Shared' },
+      { url: NEW_W, title: 'W' }
+    ]);
+    writeEligibility(repo, {
+      pages: {
+        'site-1': { home: [NEW_W], 'page-a': [U, NEW_W] },
+        'site-2': { home: [NEW_W], 'page-a': [U, NEW_W] },
+        'site-3': { home: [NEW_W], 'page-a': [U, NEW_W] },
+        'site-4': { home: [NEW_W], 'page-a': [OLD_URL, U, NEW_W], 'page-b': [U, NEW_W] }
+      }
+    });
+
+    const result = await runOpener(repo, OLD_URL);
+    expect(result.code, result.stderr).toBe(0);
+    const cycle = lastCycle(repo);
+    const site4 = cycle.sites.find((site) => site.site_id === 'site-4')!;
+    // maySiteTakeUrl carrier reuse: U is offered to its carrier site-4 even
+    // though four carriers already fill the cap.
+    expect(site4.ideas[0].idea.candidate_urls).toContain(U);
   });
 
   test('criterion 5 (rebalance leaf): candidates a citing site may not newly take never list, including one reserved by an earlier site in the same run', async () => {
@@ -494,8 +712,8 @@ describe('predeploy-dilutor-swap opener', () => {
     const cycle = lastCycle(repo);
     const bySite = new Map(cycle.sites.map((site) => [site.site_id, site]));
     // NEW_A is at cap (three saved carriers): neither citing site may list it.
-    // NEW_B has one slot; site-4 reserves it first in config order, so
-    // site-5's list drops it too.
+    // NEW_B has one slot; capacity matching gives it to site-4 and site-5
+    // falls back to NEW_C, the only URL left under the cap.
     expect(bySite.get('site-4')!.ideas[0].idea.candidate_urls).toEqual([NEW_B, NEW_C]);
     expect(bySite.get('site-5')!.ideas[0].idea.candidate_urls).toEqual([NEW_C]);
     expect(bySite.get('site-1')!.ideas).toEqual([]);

@@ -14,7 +14,6 @@ import { join } from 'node:path';
 import { sha256 } from '../../../hooks/infrastructure/hash-canonical';
 import {
   admitDilutorUrls,
-  maySiteTakeUrl,
 } from '../../arch-plan-satellite-network/scripts/dilutor-contract';
 import type {
   UpdateIdea,
@@ -22,8 +21,11 @@ import type {
 import { bodyLinks, parseMarkdownDocument } from './content-weaver-contract';
 import {
   loadSwapContext,
+  pendingIdeas,
   recordSwapIdeas,
+  selectSwapCandidates,
   uniqueIdeaId,
+  type SwapCandidateIdea,
 } from './dilutor-opener';
 
 function halt(code: string, detail: string): never {
@@ -41,12 +43,11 @@ export async function main(args: string[]): Promise<number> {
   const ctx = await loadSwapContext(networkId);
 
   // Per never-deployed site: sitemap slugs whose body links failed_url, then
-  // the eligible URLs on every citing page in the first page's order, minus
-  // failed_url, every URL any citing page already links and every URL the
-  // citing site may not newly take. A citing site with an empty set halts;
-  // a missing eligibility row halts first. Each site's new candidates join
-  // the projected tally before the next site's list (K7).
-  const citing = new Map<string, string[]>();
+  // the eligible URLs on every citing page in the first page's order. A site
+  // already holding a pending idea for this URL plans nothing new; a missing
+  // eligibility row halts. The shared selector assigns one list per idea
+  // under the projected cap with per-site disjoint candidates (K7).
+  const ideas: SwapCandidateIdea[] = [];
   for (const siteId of ctx.neverDeployed) {
     const citingSlugs: { slug: string; links: Set<string> }[] = [];
     for (const page of ctx.sitemaps.get(siteId)!.pages) {
@@ -60,20 +61,45 @@ export async function main(args: string[]): Promise<number> {
       if (links.has(failedUrl)) citingSlugs.push({ slug: page.slug, links });
     }
     if (citingSlugs.length === 0) continue;
-    const linked = new Set(citingSlugs.flatMap((page) => [...page.links]));
-    const candidates = [...(ctx.eligibleByKey.get(siteId + '/' + citingSlugs[0].slug) ?? halt('PREDEPLOY_FIT_PAGE_MISSING', siteId + '/' + citingSlugs[0].slug))]
-      .filter((url) => url !== failedUrl && !linked.has(url))
+    if (
+      pendingIdeas(ctx.ledger, siteId).some(
+        (idea) => idea.kind === 'dilutor_refresh' && idea.replace_url === failedUrl
+      )
+    ) {
+      continue;
+    }
+    const eligible = [...(ctx.eligibleByKey.get(siteId + '/' + citingSlugs[0].slug) ?? halt('PREDEPLOY_FIT_PAGE_MISSING', siteId + '/' + citingSlugs[0].slug))]
       .filter((url) => citingSlugs.every((page) => {
         const set = ctx.eligibleByKey.get(siteId + '/' + page.slug);
         if (set === undefined) halt('PREDEPLOY_FIT_PAGE_MISSING', siteId + '/' + page.slug);
         return set.has(url);
-      }))
-      .filter((url) => maySiteTakeUrl(ctx.tally, siteId, url));
-    if (candidates.length === 0) {
-      halt('PREDEPLOY_NO_CANDIDATES', siteId + ' has no eligible replacement for ' + failedUrl);
-    }
-    citing.set(siteId, candidates);
-    admitDilutorUrls(ctx.tally, siteId, candidates);
+      }));
+    ideas.push({
+      site_id: siteId,
+      replace_url: failedUrl,
+      eligible,
+      linked: new Set(citingSlugs.flatMap((page) => [...page.links])),
+    });
+  }
+
+  const pendingBySite = new Map(ideas.map((idea) => [
+    idea.site_id,
+    pendingIdeas(ctx.ledger, idea.site_id)
+      .filter((pending) => pending.kind === 'dilutor_refresh')
+      .map((pending) => pending.candidate_urls),
+  ]));
+  const { lists, exhausted } = selectSwapCandidates(ideas, pendingBySite, ctx.tally);
+  if (exhausted.length > 0) {
+    halt('PREDEPLOY_NO_CANDIDATES', exhausted.map((entry) =>
+      entry.idea.site_id + ' replace ' + entry.idea.replace_url +
+      ' eligible_on_citing_pages=' + String(entry.counts.eligible_on_citing_pages) +
+      ' after_linked=' + String(entry.counts.after_linked) +
+      ' after_cap=' + String(entry.counts.after_cap) +
+      ' after_reserved=' + String(entry.counts.after_reserved)
+    ).join('; '));
+  }
+  for (const idea of ideas) {
+    admitDilutorUrls(ctx.tally, idea.site_id, lists.get(idea.site_id + '/' + idea.replace_url)!);
   }
 
   const suggestionsHash = sha256('predeploy-dilutor-swap:' + failedUrl);
@@ -84,7 +110,7 @@ export async function main(args: string[]): Promise<number> {
     suggestionsHash,
     notCovered: ctx.deployedSites,
     ideasFor: (siteId, current): UpdateIdea[] => {
-      const candidates = citing.get(siteId);
+      const candidates = lists.get(siteId + '/' + failedUrl);
       if (candidates === undefined) return [];
       const cycles = (current.update_cycles as { sites: { site_id: string; state: string; ideas: { idea: UpdateIdea; outcome: { status: string } }[] }[] } | null | undefined) ?? [];
       const entry = cycles.flatMap((cycle) => cycle.sites).find((site) => site.site_id === siteId && site.state === 'open');
