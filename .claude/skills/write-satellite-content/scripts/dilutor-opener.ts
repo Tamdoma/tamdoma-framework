@@ -17,8 +17,10 @@ import {
   admitDilutorUrls,
   assertFitCurrent,
   configHash,
+  DILUTOR_MAX_SITES_PER_URL,
   eligibleBySlug,
   loadDilutorEligibility,
+  maySiteTakeUrl,
   pagesHash,
   projectedDilutorTally,
   type DilutorTally,
@@ -155,6 +157,232 @@ export function uniqueIdeaId(existing: { idea: { idea_id: string } }[], base: st
   let ideaId = base;
   for (let suffix = 2; taken.has(ideaId); suffix += 1) ideaId = base + '-' + String(suffix);
   return ideaId;
+}
+
+// One run's idea for the shared candidate selector: the site, the URL it
+// replaces, its eligible URLs in the first citing page's eligibility order
+// (the caller intersects every citing page), and the URLs already linked on
+// its citing pages.
+export interface SwapCandidateIdea {
+  site_id: string;
+  replace_url: string;
+  eligible: string[];
+  linked: ReadonlySet<string>;
+}
+
+export interface SwapCandidateCounts {
+  eligible_on_citing_pages: number;
+  after_linked: number;
+  after_cap: number;
+  after_reserved: number;
+}
+
+export interface SwapCandidateExhausted {
+  idea: SwapCandidateIdea;
+  counts: SwapCandidateCounts;
+}
+
+export interface SwapCandidateResult {
+  // Keyed `${site_id}/${replace_url}` for every idea the run could cover.
+  lists: Map<string, string[]>;
+  exhausted: SwapCandidateExhausted[];
+}
+
+// Deterministic Dinic over idea -> (site,url) -> url-slot -> sink. Idea order
+// and each idea's eligible order fix adjacency, so the run's assignment is
+// reproducible. A carrier site edges straight to the sink, spending none of
+// the URL's `cap - |carriers|` slots; the (site,url) node's single unit of
+// flow keeps a site's ideas on disjoint URLs.
+function passOneMatching(
+  ideas: SwapCandidateIdea[],
+  pools: string[][],
+  tally: DilutorTally
+): Map<number, string> {
+  const pairId = new Map<string, number>();
+  const slotId = new Map<string, number>();
+  interface Edge {
+    to: number;
+    rev: number;
+    cap: number;
+  }
+  const graph: Edge[][] = [];
+  const node = (): number => {
+    graph.push([]);
+    return graph.length - 1;
+  };
+  const addEdge = (from: number, to: number, cap: number): void => {
+    graph[from].push({ to, rev: graph[to].length, cap });
+    graph[to].push({ to: from, rev: graph[from].length - 1, cap: 0 });
+  };
+  const src = node();
+  const ideaNodes = ideas.map(() => node());
+  const sink = node();
+  for (const ideaNode of ideaNodes) addEdge(src, ideaNode, 1);
+  for (const [index, idea] of ideas.entries()) {
+    for (const url of pools[index]) {
+      const pairKey = idea.site_id + '\u0000' + url;
+      let pair = pairId.get(pairKey);
+      if (pair === undefined) {
+        pair = node();
+        pairId.set(pairKey, pair);
+        const carriers = tally.get(url);
+        if (carriers !== undefined && carriers.has(idea.site_id)) {
+          // Carrier reuse spends no capacity: bypass the shared slots.
+          addEdge(pair, sink, 1);
+        } else {
+          let slot = slotId.get(url);
+          if (slot === undefined) {
+            slot = node();
+            slotId.set(url, slot);
+            addEdge(slot, sink, DILUTOR_MAX_SITES_PER_URL - (carriers?.size ?? 0));
+          }
+          addEdge(pair, slot, 1);
+        }
+      }
+      addEdge(ideaNodes[index], pair, 1);
+    }
+  }
+  // Dinic: BFS levels then DFS blocking flow until the source saturates.
+  const level = new Array<number>(graph.length);
+  const it = new Array<number>(graph.length);
+  const bfs = (): boolean => {
+    level.fill(-1);
+    level[src] = 0;
+    const queue = [src];
+    for (let head = 0; head < queue.length; head += 1) {
+      for (const edge of graph[queue[head]]) {
+        if (edge.cap > 0 && level[edge.to] < 0) {
+          level[edge.to] = level[queue[head]] + 1;
+          queue.push(edge.to);
+        }
+      }
+    }
+    return level[sink] >= 0;
+  };
+  const dfs = (at: number, flow: number): number => {
+    if (at === sink) return flow;
+    for (; it[at] < graph[at].length; it[at] += 1) {
+      const edge = graph[at][it[at]];
+      if (edge.cap > 0 && level[edge.to] === level[at] + 1) {
+        const pushed = dfs(edge.to, Math.min(flow, edge.cap));
+        if (pushed > 0) {
+          edge.cap -= pushed;
+          graph[edge.to][edge.rev].cap += pushed;
+          return pushed;
+        }
+      }
+    }
+    return 0;
+  };
+  while (bfs()) {
+    it.fill(0);
+    while (dfs(src, Number.POSITIVE_INFINITY) > 0) {
+      // keep pushing while an augmenting path exists
+    }
+  }
+  const picks = new Map<number, string>();
+  const pairUrlById = new Map<number, string>();
+  for (const [key, id] of pairId) pairUrlById.set(id, key.split('\u0000')[1]);
+  for (const [index] of ideas.entries()) {
+    // A covered idea saturates exactly one edge to a (site,url) pair node;
+    // the src residual edge is ignored.
+    const edge = graph[ideaNodes[index]].find((candidate) => pairUrlById.has(candidate.to) && candidate.cap === 0);
+    if (edge !== undefined) picks.set(index, pairUrlById.get(edge.to)!);
+  }
+  return picks;
+}
+
+// The shared candidate selector (design Q3): pass 1 gives every idea one
+// candidate whenever an assignment exists under the projected site cap,
+// charged per new (site, URL) carrier with a site's pending and same-run
+// ideas never sharing a URL; pass 2 extends every list round-robin from
+// leftover capacity, reserving each offer in the working tally. Exhausted
+// ideas carry the count after each filter for the caller's halt.
+export function selectSwapCandidates(
+  ideas: SwapCandidateIdea[],
+  pendingBySite: ReadonlyMap<string, string[][]>,
+  tally: DilutorTally
+): SwapCandidateResult {
+  const pendingSets = new Map<string, Set<string>>();
+  for (const idea of ideas) {
+    if (!pendingSets.has(idea.site_id)) {
+      pendingSets.set(idea.site_id, new Set((pendingBySite.get(idea.site_id) ?? []).flat()));
+    }
+  }
+  const poolOf = (index: number): string[] => {
+    const idea = ideas[index];
+    const pending = pendingSets.get(idea.site_id)!;
+    return idea.eligible.filter(
+      (url) => url !== idea.replace_url && !idea.linked.has(url) && !pending.has(url)
+    );
+  };
+  const countsOf = (index: number, reserved: ReadonlySet<string>): SwapCandidateCounts => {
+    const idea = ideas[index];
+    const pending = pendingSets.get(idea.site_id)!;
+    const eligible = idea.eligible.length;
+    const afterLinked = idea.eligible.filter(
+      (url) => url !== idea.replace_url && !idea.linked.has(url)
+    );
+    const afterCap = afterLinked.filter(
+      (url) => !pending.has(url) && maySiteTakeUrl(tally, idea.site_id, url)
+    );
+    return {
+      eligible_on_citing_pages: eligible,
+      after_linked: afterLinked.length,
+      after_cap: afterCap.length,
+      after_reserved: afterCap.filter((url) => !reserved.has(url)).length,
+    };
+  };
+
+  const pools = ideas.map((_, index) => poolOf(index));
+  const takeable = pools.map((pool, index) =>
+    pool.filter((url) => maySiteTakeUrl(tally, ideas[index].site_id, url))
+  );
+  const picks = passOneMatching(ideas, takeable, tally);
+  const reserved = new Set<string>();
+  for (const url of picks.values()) reserved.add(url);
+
+  const lists = new Map<string, string[]>();
+  const exhausted: SwapCandidateExhausted[] = [];
+  const working: DilutorTally = new Map([...tally].map(([url, sites]) => [url, new Set(sites)]));
+  const listOf = new Map<number, string[]>();
+  for (const [index, url] of picks) {
+    listOf.set(index, [url]);
+    admitDilutorUrls(working, ideas[index].site_id, [url]);
+  }
+  if (picks.size === ideas.length) {
+    // Pass 2: extend lists round-robin while leftover capacity remains.
+    for (;;) {
+      let extended = false;
+      for (const [index, idea] of ideas.entries()) {
+        const list = listOf.get(index)!;
+        const next = takeable[index].find(
+          (url) =>
+            !list.includes(url) &&
+            maySiteTakeUrl(working, idea.site_id, url) &&
+            !ideas.some(
+              (other, otherIndex) =>
+                otherIndex !== index &&
+                other.site_id === idea.site_id &&
+                (listOf.get(otherIndex) ?? []).includes(url)
+            )
+        );
+        if (next === undefined) continue;
+        list.push(next);
+        admitDilutorUrls(working, idea.site_id, [next]);
+        extended = true;
+      }
+      if (!extended) break;
+    }
+    for (const [index, list] of listOf) {
+      lists.set(ideas[index].site_id + '/' + ideas[index].replace_url, list);
+    }
+  } else {
+    for (const [index, idea] of ideas.entries()) {
+      if (!picks.has(index)) exhausted.push({ idea, counts: countsOf(index, reserved) });
+    }
+  }
+  return { lists, exhausted };
 }
 
 // Every idea the site holds anywhere in the ledger's cycles, newest last.
