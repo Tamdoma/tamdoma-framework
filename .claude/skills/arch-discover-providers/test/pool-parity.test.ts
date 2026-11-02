@@ -529,9 +529,10 @@ test('a recorded network under an open cycle reports the fit verdict and appends
 // update-cycle-seed criterion 1: after a non-identity config edit, the parity
 // gate seeds its preview from the ledger config_hash, not the live bytes. The
 // probe picks an edit that flips a site's persona archetype to one the frozen
-// pools never built, so a live-seeded check provably needs a pool file that
-// does not exist while the ledger-seeded check stays aligned with the frozen
-// pools.
+// pools never built; on a recorded network those starved pool files are never
+// read — the check instead reports the bound artifacts' config staleness and
+// the recorded refresh (append, then refit) resolves it, proving the
+// producers' live-config binding is what the gate compares.
 test('an update --check after a non-identity edit still sizes pools from the ledger seed', async () => {
   stage();
   expect((await buildPools()).code).toBe(0);
@@ -647,17 +648,29 @@ test('an update --check after a non-identity edit still sizes pools from the led
   }
   expect(drifted, 'no audit_evidence_ttl_days value in 1-3000 flips site-1 under the live seed; extend the range').not.toBeNull();
   writeFileSync(configPath, stableJsonForHash(drifted as never), 'utf8');
-  // Under the pre-leaf live seed the check demands slug files for the
-  // drifted archetype, which now hold zero slugs. The ledger-seeded check
-  // recomputes the frozen needs and stays green on identical pool bytes.
-  const checked = await checkPools();
-  expect(checked.code, 'the update --check must stay aligned with the frozen pools: ' + checked.stderr + checked.stdout).toBe(0);
-  // Guard the signal: the drifted config really moves site-1's draw under
-  // the live seed, so a passing check must be reading the ledger seed.
+  // Guard the probe: the drifted config really moves site-1's draw under
+  // the live seed, so the post-edit surface differs from the recorded one.
   expect(
     driftedArchetype,
     'site-1 must draw ' + driftedArchetype + ' under the live seed, off the ledger archetype ' + ledgerCells.get('site-1')?.brand_archetype
   ).not.toBe(ledgerCells.get('site-1')?.brand_archetype);
+  // check.fix B/F1: the evidence/facts producers stamp config_sha256 from
+  // the live config bytes, so after a non-identity edit every bound
+  // artifact reports STALE config — the verdict the refresh route then
+  // repairs. Comparing the verdict against the ledger seed would hide the
+  // drift and make the post-edit refreeze unresolvable.
+  const drifted1 = await checkPools();
+  expect(drifted1.code, 'post-edit check must report the config staleness: ' + drifted1.stdout + drifted1.stderr).toBe(4);
+  expect(drifted1.stdout).toContain('STALE config');
+  const obsPath = join(net00, 'refresh-observations.json');
+  writeCitationsOnlyObservations(obsPath, [NEW_CITATION]);
+  expect((await buildPools(obsPath)).code, 'the recorded append must still run post-edit').toBe(0);
+  const drifted2 = await checkPools();
+  expect(drifted2.code, 'the append cannot clear the config staleness: ' + drifted2.stdout + drifted2.stderr).toBe(4);
+  expect(drifted2.stdout).toContain('STALE config');
+  await writeAllEligible(configPath, net00, ledgerPath, NOW);
+  const resolved = await checkPools();
+  expect(resolved.code, 'the refit rebinding to the live config must settle the check: ' + resolved.stderr + resolved.stdout).toBe(0);
   writeFileSync(configPath, savedConfig);
 });
 
