@@ -952,6 +952,7 @@ function runRecordedBuild(
 ): number {
   const citationsPath = join(outputDir, 'citations.json');
   const frozen = readPoolFile(citationsPath, { path: citationsPath, need: 0, kind: 'citations', label: 'citations.json' });
+  checkPoolFile(frozen, 'FROZEN_POOLS_INVALID');
   const frozenUrls = new Set((frozen.body.citations as Array<{ url: string }>).map((entry) => entry.url.toLowerCase()));
   const fresh = observations.citations.filter((entry) => !frozenUrls.has(entry.url.toLowerCase()));
   assertCitationsAccepted({ ...observations, citations: fresh });
