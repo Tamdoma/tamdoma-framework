@@ -77,6 +77,8 @@ export {
   businessReadDecision,
   listDeclaredOutputWindowHandoffPaths,
   bindDispatchAgent,
+  bindDispatchAgentInState,
+  persistForkedSkillReceipt,
   claimDispatch,
   finalizeDispatch,
   takeCompletionNotices,
@@ -152,6 +154,7 @@ export type {
   DeniedDispatchInput,
   DeniedDispatchReport,
   DispatchIdentity,
+  ForkedReceiptWrite,
   GateRunWork,
   RecordedStop,
   SignalWriteOptions
