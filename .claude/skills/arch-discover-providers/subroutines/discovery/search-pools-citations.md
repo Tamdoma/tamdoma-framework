@@ -4,6 +4,10 @@
 
 Collect sourced pool and citation observations for the network and write `pool-observations.json`. This subroutine gathers evidence only; the build step owns every check and halt code. It runs inside the same WebSearch session as the provider search, once per network, and involves no Anthropic SDK or API adapter.
 
+## Recorded network
+
+A network is recorded once its ledger carries a completed `network-plan` entry. On a recorded network this subroutine collects only the `citations` array — every other array is written empty in `pool-observations.json` — and the same probe rule applies to each candidate. The build then appends the accepted new citations to `citations.json` instead of building pools.
+
 ## Procedure
 
 1. Read the network config at `network_config_path`. Resolve `network_id`, `client.industry`, and the distinct site geographies: one per distinct `target_city` plus resolved region across all sites, where a site's region is `site.region` when set else `geography.region`. The `geo_key` for each geography is the city slugified then hyphen plus lowercase region (for example `tucson-az`).
