@@ -3,6 +3,7 @@ import { spawn, spawnSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
 import { forkPromptEntry } from './harness/paged-prompt';
+import type { HookStateData } from '../infrastructure/hook-state';
 
 /**
  * lost-receipt-replay Test
@@ -722,3 +723,40 @@ test('criterion 2: a second completer adds nothing — sequential and concurrent
   expect(statuses, a.stdout + a.stderr + ' | ' + b.stdout + b.stderr).toEqual([0, 1]);
   expect(dispatches()[seed2.key].completion_outcome).toBe('passed');
 }, 120000);
+
+test('B-F1: an expired direct replay refuses without replacing or claiming the attempt', () => {
+  for (const bound of [false, true]) {
+    resetAll();
+    const h = phaseHandoff('test-lrr-haiku', 'units', [], '');
+    const direct = {
+      ...h.handoff,
+      mode: 'direct',
+      blueprint: undefined,
+      phase: undefined,
+      work: undefined,
+      inputs: {}
+    };
+    fs.writeFileSync(h.abs, JSON.stringify(direct));
+    const toolUseId: string = nextId('tu-direct');
+    const agentId: string = nextId('agent-direct');
+    const caller: string = callerTranscript(toolUseId);
+    admit('test-lrr-haiku', h.abs, toolUseId, { transcript_path: caller });
+    fs.appendFileSync(caller, JSON.stringify(receiptLine(toolUseId, agentId)) + '\n');
+    recordAgentStart(SESSION, agentId);
+    const stop = stopAgent(agentId, { agent_transcript_path: workerTranscript(agentId) });
+    expect(stop.status, stop.stdout + stop.stderr).toBe(0);
+    fs.writeFileSync(specRel(direct.outputs.log_path), [
+      '---', 'skill: test-lrr-haiku', 'result: DONE',
+      'coverage: complete', 'units: []', '---', '# log', ''
+    ].join('\n'));
+    const key: string = dispatchKey(h.abs);
+    setHookField((state: HookStateData): void => {
+      state.skill_dispatches![key].opened_at -= 3_600_001;
+      if (bound) state.skill_dispatches![key].agent_id = agentId;
+    });
+    const before: HookStateData = hookState();
+    const result = runRecheck(selectorArgs('test-lrr-haiku', before.skill_dispatches![key]));
+    expect(result.status, result.stdout + result.stderr).toBe(1);
+    expect(hookState()).toEqual(before);
+  }
+}, 90000);
