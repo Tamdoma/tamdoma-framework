@@ -478,22 +478,26 @@ export function preserveAttemptRecord(
   state.attempt_records[attemptKey] = preserved;
 }
 
+function skillDispatchExpired(dispatch: SkillDispatch, now: number, slotPhases: ReadonlySet<string> | null): boolean {
+  if (slotPhases === null || slotPhases.size > 0) {
+    const phase: string | null = blueprintHandoffPhase(dispatch);
+    if (phase !== null && (slotPhases === null || slotPhases.has(phase))) {
+      return false;
+    }
+  }
+  const horizon: number = dispatch.completed_at !== undefined
+    ? dispatch.completed_at + DECLARED_OUTPUT_WINDOW_TTL_MS
+    : dispatch.opened_at + DECLARED_OUTPUT_WINDOW_TTL_MS;
+  return horizon <= now;
+}
+
 function pruneSkillDispatches(state: HookStateData, now: number): void {
   // Blueprint-mode records for the current phase or current slot are exempt
   // from the TTL; withProgression deletes them when an advance leaves their
   // phase. An indeterminable current phase exempts every blueprint record.
   const slotPhases = currentSlotPhaseNames();
   for (const [key, dispatch] of Object.entries(state.skill_dispatches ?? {})) {
-    if (slotPhases === null || slotPhases.size > 0) {
-      const phase = blueprintHandoffPhase(dispatch);
-      if (phase !== null && (slotPhases === null || slotPhases.has(phase))) {
-        continue;
-      }
-    }
-    const horizon = dispatch.completed_at !== undefined
-      ? dispatch.completed_at + DECLARED_OUTPUT_WINDOW_TTL_MS
-      : dispatch.opened_at + DECLARED_OUTPUT_WINDOW_TTL_MS;
-    if (horizon <= now) {
+    if (skillDispatchExpired(dispatch, now, slotPhases)) {
       preserveAttemptRecord(state, key, dispatch);
       delete state.skill_dispatches![key];
     }
@@ -709,19 +713,23 @@ export function claimSlotDispatch(input: { session_id: string; slot: string; han
   });
 }
 
+function releaseSlotDispatchInState(state: HookStateData, sessionId: string, slot: string, toolUseId?: string, now: number = Date.now()): void {
+  pruneSlotDispatches(state, now);
+  if (!state.slot_dispatches) return;
+  const key = sessionId + ':' + slot;
+  // Only the call that made this claim releases it: a release carrying no
+  // tool_use_id, or naming a different call, deletes nothing, so a newer
+  // claim on the same slot survives an older call's late completion.
+  if (toolUseId === undefined || state.slot_dispatches[key]?.tool_use_id !== toolUseId) return;
+  delete state.slot_dispatches[key];
+  if (Object.keys(state.slot_dispatches).length === 0) {
+    delete state.slot_dispatches;
+  }
+}
+
 export function releaseSlotDispatch(sessionId: string, slot: string, toolUseId?: string, now: number = Date.now()): void {
   mutateHookStateStrict((state) => {
-    pruneSlotDispatches(state, now);
-    if (!state.slot_dispatches) return;
-    const key = sessionId + ':' + slot;
-    // Only the call that made this claim releases it: a release carrying no
-    // tool_use_id, or naming a different call, deletes nothing, so a newer
-    // claim on the same slot survives an older call's late completion.
-    if (toolUseId === undefined || state.slot_dispatches[key]?.tool_use_id !== toolUseId) return;
-    delete state.slot_dispatches[key];
-    if (Object.keys(state.slot_dispatches).length === 0) {
-      delete state.slot_dispatches;
-    }
+    releaseSlotDispatchInState(state, sessionId, slot, toolUseId, now);
   });
 }
 
@@ -743,14 +751,16 @@ export type BindResult =
   | { status: 'bound'; record: SkillDispatch }
   | { status: 'rejected'; reason: 'missing' | 'claimed' | 'identity-mismatch' };
 
-export function bindDispatchAgent(
+export function bindDispatchAgentInState(
+  state: HookStateData,
   windowKey: string,
   binding: { agent_id: string; task_id?: string; session_id?: string; skill?: string; tool_use_id?: string; expected_pin?: ExpectedPin },
   now: number = Date.now()
 ): BindResult {
-  const result = mutateHookStateStrict((state): BindResult => {
-    pruneSkillDispatches(state, now);
-    const existing = state.skill_dispatches?.[windowKey];
+    const recorded: SkillDispatch | undefined = state.skill_dispatches?.[windowKey];
+    const existing: SkillDispatch | undefined = recorded !== undefined && !skillDispatchExpired(recorded, now, currentSlotPhaseNames())
+      ? recorded
+      : undefined;
     const blueprintMode = parseHandoffFile(windowKey)?.handoff.mode === 'blueprint';
     if (blueprintMode) {
       // Blueprint dispatches bind only to their admission record: it must
@@ -772,7 +782,7 @@ export function bindDispatchAgent(
       return { status: 'bound', record: existing };
     }
     state.skill_dispatches = state.skill_dispatches || {};
-    const target = state.skill_dispatches[windowKey];
+    const target = existing;
     if (target && target.claimed_at !== undefined) {
       // The prior dispatch on this window already completed; a same-args
       // re-dispatch gets a fresh record so its stop is not swallowed.
@@ -836,8 +846,22 @@ export function bindDispatchAgent(
     if (binding.expected_pin !== undefined) {
       created.expected_pin = binding.expected_pin;
     }
+    if (recorded !== undefined) {
+      preserveAttemptRecord(state, windowKey, recorded);
+    }
     state.skill_dispatches[windowKey] = created;
     return { status: 'bound', record: created };
+}
+
+export function bindDispatchAgent(
+  windowKey: string,
+  binding: { agent_id: string; task_id?: string; session_id?: string; skill?: string; tool_use_id?: string; expected_pin?: ExpectedPin },
+  now: number = Date.now()
+): BindResult {
+  const result = mutateHookStateStrict((state): BindResult => {
+    const bound: BindResult = bindDispatchAgentInState(state, windowKey, binding, now);
+    pruneSkillDispatches(state, now);
+    return bound;
   });
   if (result.status === 'rejected') {
     emit('WARN', 'dispatch-bind-rejected', `Blueprint dispatch bind rejected (${result.reason})`, {
@@ -1237,28 +1261,37 @@ export function resolveDispatchByTaskId(taskId: string, sessionId?: string | nul
 
 // Stamp the fork outcome from the Skill response. Skips unknown window
 // keys: a response for an unadmitted dispatch stamps nothing.
+function stampDispatchForkedInState(
+  state: HookStateData,
+  windowKey: string,
+  forked: boolean,
+  unbound?: { agent_id: string; task_id?: string }
+): void {
+  const dispatch = state.skill_dispatches?.[windowKey];
+  if (!dispatch) {
+    return;
+  }
+  // Monotonic: one call yields one response, so a recorded fork is never
+  // downgraded by a duplicate delivery.
+  if (dispatch.forked === true && forked === false) {
+    return;
+  }
+  dispatch.forked = forked;
+  if (unbound !== undefined) {
+    dispatch.unbound_agent_id = unbound.agent_id;
+    if (unbound.task_id !== undefined) {
+      dispatch.unbound_task_id = unbound.task_id;
+    }
+  }
+}
+
 export function stampDispatchForked(
   windowKey: string,
   forked: boolean,
   unbound?: { agent_id: string; task_id?: string }
 ): void {
   mutateHookStateStrict((state) => {
-    const dispatch = state.skill_dispatches?.[windowKey];
-    if (!dispatch) {
-      return;
-    }
-    // Monotonic: one call yields one response, so a recorded fork is never
-    // downgraded by a duplicate delivery.
-    if (dispatch.forked === true && forked === false) {
-      return;
-    }
-    dispatch.forked = forked;
-    if (unbound !== undefined) {
-      dispatch.unbound_agent_id = unbound.agent_id;
-      if (unbound.task_id !== undefined) {
-        dispatch.unbound_task_id = unbound.task_id;
-      }
-    }
+    stampDispatchForkedInState(state, windowKey, forked, unbound);
   });
 }
 
@@ -1684,23 +1717,95 @@ export function holdPendingStop(
   });
 }
 
+function drainPendingStopInState(
+  state: HookStateData,
+  sessionId: string,
+  agentId: string,
+  now: number = Date.now()
+): PendingSkillStop | null {
+  prunePendingSkillStops(state, now);
+  const key = pendingSkillStopKey(sessionId, agentId);
+  const stop = state.pending_skill_stops?.[key] ?? null;
+  if (stop && state.pending_skill_stops) {
+    delete state.pending_skill_stops[key];
+    if (Object.keys(state.pending_skill_stops).length === 0) {
+      delete state.pending_skill_stops;
+    }
+  }
+  return stop;
+}
+
 export function drainPendingStop(
   sessionId: string,
   agentId: string,
   now: number = Date.now()
 ): PendingSkillStop | null {
-  return mutateHookStateStrict((state) => {
-    prunePendingSkillStops(state, now);
-    const key = pendingSkillStopKey(sessionId, agentId);
-    const stop = state.pending_skill_stops?.[key] ?? null;
-    if (stop && state.pending_skill_stops) {
-      delete state.pending_skill_stops[key];
-      if (Object.keys(state.pending_skill_stops).length === 0) {
-        delete state.pending_skill_stops;
-      }
+  return mutateHookStateStrict((state) => drainPendingStopInState(state, sessionId, agentId, now));
+}
+
+export interface ForkedReceiptWrite {
+  bind: BindResult | null;
+  held: PendingSkillStop | null;
+}
+
+// One strict write per forked Skill receipt: the slot claim is released
+// first on every bind outcome, then the bind runs or the real ids stay as
+// unbound ids, the fork stamp lands, and a held stop drains only when the
+// bind succeeded. bind_permitted covers the paths that never attempt a bind
+// (a lease refusal without admission proof, or no receipt session); the
+// caller's lease check stays outside this hook-state write.
+export function persistForkedSkillReceipt(
+  windowKey: string,
+  input: {
+    agent_id: string;
+    task_id?: string;
+    session_id?: string;
+    skill?: string;
+    tool_use_id?: string;
+    expected_pin?: ExpectedPin;
+    slot?: string;
+    bind_permitted: boolean;
+  },
+  now: number = Date.now()
+): ForkedReceiptWrite {
+  const write = mutateHookStateStrict((state): ForkedReceiptWrite => {
+    if (input.slot !== undefined && input.session_id !== undefined && input.tool_use_id !== undefined) {
+      releaseSlotDispatchInState(state, input.session_id, input.slot, input.tool_use_id, now);
     }
-    return stop;
+    const bind = input.bind_permitted
+      ? bindDispatchAgentInState(state, windowKey, {
+          agent_id: input.agent_id,
+          task_id: input.task_id,
+          session_id: input.session_id,
+          skill: input.skill,
+          tool_use_id: input.tool_use_id,
+          expected_pin: input.expected_pin
+        }, now)
+      : null;
+    if (bind !== null) {
+      pruneSkillDispatches(state, now);
+    }
+    if (bind !== null && bind.status === 'bound') {
+      stampDispatchForkedInState(state, windowKey, true);
+    } else {
+      stampDispatchForkedInState(state, windowKey, true, { agent_id: input.agent_id, task_id: input.task_id });
+    }
+    const drainSession = bind !== null && bind.status === 'bound'
+      ? (input.session_id ?? bind.record.session_id ?? null)
+      : null;
+    const held = drainSession !== null
+      ? drainPendingStopInState(state, drainSession, input.agent_id, now)
+      : null;
+    return { bind, held };
   });
+  if (write.bind !== null && write.bind.status === 'rejected') {
+    emit('WARN', 'dispatch-bind-rejected', `Blueprint dispatch bind rejected (${write.bind.reason})`, {
+      handoff: windowKey,
+      reason: write.bind.reason,
+      agent_id: input.agent_id
+    });
+  }
+  return write;
 }
 
 // ============================================================================

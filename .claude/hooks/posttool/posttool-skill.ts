@@ -22,7 +22,7 @@ import { normalizeRepoRelative } from '../infrastructure/paths';
 import { parseHandoffFile } from '../infrastructure/handoff';
 import { emit, exitAllow, readHookStdinJson, writeHookSpecificOutput } from '../infrastructure/hook-logger';
 import { getSkillByName, getSkillEffortPin } from '../infrastructure/skill-registry';
-import { bindDispatchAgent, drainPendingStop, isSlotSkillName, lifecycleKey, noStartAfterStop, openPendingInlineCompletion, readHookState, recordSuspendedStop, releaseSlotDispatch, resolveDispatchByWindowKey, stampDispatchForked, takeCompletionNotices } from '../infrastructure/hook-state';
+import { bindDispatchAgent, isSlotSkillName, lifecycleKey, noStartAfterStop, openPendingInlineCompletion, persistForkedSkillReceipt, readHookState, recordSuspendedStop, releaseSlotDispatch, resolveDispatchByWindowKey, stampDispatchForked, takeCompletionNotices } from '../infrastructure/hook-state';
 import { waitForForkComplete } from '../infrastructure/effort-evidence';
 import { captureHookStdin, captureSkillResponse } from './dispatch-costs';
 import { isLeaseScoped, leaseNow, refreshLease, withLeaseOwner } from '../infrastructure/session-lease';
@@ -91,42 +91,48 @@ async function main(): Promise<void> {
       ? hookData.raw.tool_use_id
       : null;
 
+    const skill = getSkillByName(skillName);
+    const forkedReceipt = asForkedReceipt(hookData.raw.tool_response);
     // A slot claim never outlives its call: the tool_result that fired this
     // hook already proves the call ended, so the claim is released before
     // receipt binding, deferral, the unknown-skill exit and completion —
-    // including when a later step throws or returns without completing.
-    if (isSlotSkillName(skillName) && hookData.sessionId && toolUseId) {
+    // including when a later step throws or returns without completing. A
+    // forked receipt for a known skill releases inside the receipt write
+    // below instead of taking a second lock here.
+    if (isSlotSkillName(skillName) && hookData.sessionId && toolUseId && !(forkedReceipt !== null && skill !== null)) {
       releaseSlotDispatch(hookData.sessionId, skillName, toolUseId);
     }
 
-    const skill = getSkillByName(skillName);
     if (!skill) {
       exitAllow();
     }
 
     const handoff = skill.argumentKind === 'handoff' ? parseHandoff(argsPath) : null;
 
-    const forkedReceipt = asForkedReceipt(hookData.raw.tool_response);
     if (forkedReceipt) {
       const windowKey = normalizeRepoRelative(argsPath);
+      const receiptInput = {
+        agent_id: forkedReceipt.agentId,
+        task_id: receiptTaskId(forkedReceipt),
+        session_id: hookData.sessionId ?? undefined,
+        skill: skillName,
+        tool_use_id: toolUseId ?? undefined,
+        expected_pin: getSkillEffortPin(skillName) ?? undefined,
+        slot: isSlotSkillName(skillName) ? skillName : undefined
+      };
       // Lease-scoped receipts bind only while this session owns the lease;
       // refusal leaves the record and any held stop untouched. Non-lease-
       // scoped receipts bind directly, including under another session's lease.
       let bind: ReturnType<typeof bindDispatchAgent> | null = null;
+      let held: ReturnType<typeof persistForkedSkillReceipt>['held'] = null;
       if (isLeaseScoped(skillName, argsPath !== '')) {
         const receiptSession = hookData.sessionId ?? null;
         if (receiptSession !== null) {
           const leaseResult = withLeaseOwner(receiptSession, leaseNow(), null, () =>
-            bindDispatchAgent(windowKey, {
-              agent_id: forkedReceipt.agentId,
-              task_id: receiptTaskId(forkedReceipt),
-              session_id: hookData.sessionId ?? undefined,
-              skill: skillName,
-              tool_use_id: toolUseId ?? undefined,
-              expected_pin: getSkillEffortPin(skillName) ?? undefined
-            }));
+            persistForkedSkillReceipt(windowKey, { ...receiptInput, session_id: receiptSession, bind_permitted: true }));
           if (leaseResult.status === 'owner') {
-            bind = leaseResult.value;
+            bind = leaseResult.value.bind;
+            held = leaseResult.value.held;
           } else {
             // The forked response arrives at worker completion, so a chunked
             // lane that released the lease after admission sees its own
@@ -134,49 +140,31 @@ async function main(): Promise<void> {
             // admission record proves this session and tool_use_id; anything
             // else keeps the unbound ids for a later stop resolution.
             const admission = readHookState(true).skill_dispatches?.[windowKey];
-            if (admission?.session_id === receiptSession && toolUseId !== null && admission.tool_use_id === toolUseId) {
-              bind = bindDispatchAgent(windowKey, {
-                agent_id: forkedReceipt.agentId,
-                task_id: receiptTaskId(forkedReceipt),
-                session_id: receiptSession,
-                skill: skillName,
-                tool_use_id: toolUseId,
-                expected_pin: getSkillEffortPin(skillName) ?? undefined
-              });
-            }
-            if (bind === null || bind.status !== 'bound') {
+            const permitted = admission?.session_id === receiptSession && toolUseId !== null && admission.tool_use_id === toolUseId;
+            if (!permitted) {
               emit('INFO', 'session-lease-refused', 'Skipping forked-receipt bind: session does not hold the lease', {
                 session_id: receiptSession,
                 reason: leaseResult.reason
               });
-              stampDispatchForked(windowKey, true, { agent_id: forkedReceipt.agentId, task_id: receiptTaskId(forkedReceipt) });
             }
+            const write = persistForkedSkillReceipt(windowKey, { ...receiptInput, session_id: receiptSession, bind_permitted: permitted });
+            bind = write.bind;
+            held = write.held;
           }
         } else {
-          stampDispatchForked(windowKey, true, { agent_id: forkedReceipt.agentId, task_id: receiptTaskId(forkedReceipt) });
+          const write = persistForkedSkillReceipt(windowKey, { ...receiptInput, bind_permitted: false });
+          bind = write.bind;
+          held = write.held;
         }
       } else {
-        bind = bindDispatchAgent(windowKey, {
-          agent_id: forkedReceipt.agentId,
-          task_id: receiptTaskId(forkedReceipt),
-          session_id: hookData.sessionId ?? undefined,
-          skill: skillName,
-          tool_use_id: toolUseId ?? undefined,
-          expected_pin: getSkillEffortPin(skillName) ?? undefined
-        });
-      }
-      if (bind !== null && bind.status === 'bound') {
-        stampDispatchForked(windowKey, true);
-      } else if (bind !== null) {
-        // Receipt is real but the bind was rejected: a worker was forked,
-        // so keep its real ids for a later stop.
-        stampDispatchForked(windowKey, true, { agent_id: forkedReceipt.agentId, task_id: receiptTaskId(forkedReceipt) });
+        const write = persistForkedSkillReceipt(windowKey, { ...receiptInput, bind_permitted: true });
+        bind = write.bind;
+        held = write.held;
       }
       if (bind !== null && bind.status === 'bound') {
         // A rejected blueprint bind never completes the held stop: no claim,
         // no progression, no mutation beyond the bound record's identity.
         const sessionId = hookData.sessionId ?? bind.record.session_id ?? null;
-        const held = sessionId ? drainPendingStop(sessionId, forkedReceipt.agentId) : null;
         if (held) {
           // The drain judges the held stop by the same terminal rule it was
           // evaluated with at arrival: a held suspended stop keeps the

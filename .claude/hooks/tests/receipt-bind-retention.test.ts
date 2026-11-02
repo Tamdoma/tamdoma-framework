@@ -1,0 +1,81 @@
+import * as fs from 'fs';
+import * as path from 'path';
+import { expect, test } from 'bun:test';
+import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-project-root';
+import { setTestSpecRoot } from '../infrastructure/paths';
+import {
+  bindDispatchAgent,
+  bindDispatchAgentInState,
+  DECLARED_OUTPUT_WINDOW_TTL_MS,
+  evaluateAgentStop,
+  mutateHookStateStrict,
+  openDeclaredOutputWindow,
+  persistForkedSkillReceipt,
+  readHookState,
+  recordAgentLaunch,
+  recordAgentStart,
+  recordAgentStop,
+  recordShellLaunch,
+  type AgentStopInput,
+  type BindResult,
+  type HookStateData
+} from '../infrastructure/hook-state';
+
+test('binding an old worker preserves its child and shell evidence before pruning', () => {
+  const project: TempProjectRoot = createTempProjectRoot('receipt-bind-retention-');
+  setTestSpecRoot(path.join(project.root, '.spec'));
+  try {
+    const now: number = Date.now();
+    const admittedAt: number = now - DECLARED_OUTPUT_WINDOW_TTL_MS - 60_000;
+    for (const route of ['state', 'wrapper', 'receipt'] as const) {
+      const session: string = 'session-' + route;
+      const key: string = '.spec/orchestrator/handoffs/' + route + '.json';
+      const handoffPath: string = path.join(project.root, key);
+      fs.mkdirSync(path.dirname(handoffPath), { recursive: true });
+      fs.writeFileSync(handoffPath, JSON.stringify({
+        $schema: 'handoff-v1',
+        id: route,
+        mode: 'blueprint',
+        blueprint: 'test',
+        phase: 'p1',
+        skill: 'test-worker',
+        inputs: {},
+        outputs: { log_path: '/.spec/testing/logs/test-worker/' + route + '.md' }
+      }));
+      openDeclaredOutputWindow(key, { handoff_path: key, exact_paths: [], directory_roots: [] }, admittedAt, {
+        session_id: session,
+        tool_use_id: 'tool',
+        skill: 'test-worker',
+        log_path: '/.spec/testing/logs/test-worker/' + route + '.md'
+      });
+      recordAgentStart(session, 'worker', admittedAt + 1);
+      recordAgentLaunch(session, 'worker', 'completed-child', admittedAt + 2);
+      recordAgentStop(session, 'completed-child', { offer: { state: 'not-offered', detail: null } }, admittedAt + 3);
+      recordAgentLaunch(session, 'worker', 'running-child', admittedAt + 4);
+      recordAgentStart(session, 'running-child', admittedAt + 5);
+      recordShellLaunch(session, 'worker', 'running-shell', admittedAt + 6);
+      const stop: AgentStopInput = {
+        offer: { state: 'not-offered', detail: null },
+        background_tasks: [{ id: 'running-shell', status: 'running' }]
+      };
+      const before: HookStateData = readHookState(true);
+      const binding: { agent_id: string; session_id: string; tool_use_id: string } = {
+        agent_id: 'worker', session_id: session, tool_use_id: 'tool'
+      };
+      const result: BindResult | null = route === 'state'
+        ? mutateHookStateStrict((state: HookStateData): BindResult => bindDispatchAgentInState(state, key, binding, now))
+        : route === 'wrapper'
+          ? bindDispatchAgent(key, binding, now)
+          : persistForkedSkillReceipt(key, { ...binding, bind_permitted: true }, now).bind;
+      expect(result).toMatchObject({ status: 'bound' });
+      const after: HookStateData = readHookState(true);
+      expect(recordAgentStop(session, 'worker', stop, now + 1).outcome).toBe('suspended');
+      expect(after.agent_lifecycle?.[session + ':worker']).toEqual(before.agent_lifecycle?.[session + ':worker']);
+      expect(after.agent_lifecycle?.[session + ':completed-child']).toEqual(before.agent_lifecycle?.[session + ':completed-child']);
+      expect(after.agent_lifecycle?.[session + ':running-child']).toEqual(before.agent_lifecycle?.[session + ':running-child']);
+      expect(evaluateAgentStop(after, session, 'worker', stop)).toEqual(evaluateAgentStop(before, session, 'worker', stop));
+    }
+  } finally {
+    project.cleanup();
+  }
+});
