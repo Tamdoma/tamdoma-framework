@@ -1519,12 +1519,12 @@ describe('sourced-name-allowlist assembly', () => {
     expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
   });
 
-  // criterion 4: a pre-fix brief (label-less ranking, baked allowlist without
-  // fact names) assembles a body naming the fact person and the derived label.
-  test('a pre-fix brief assembles a fact person and the derived label', async () => {
+  // criterion 4: a pre-fix brief (baked allowlist without fact names, a
+  // custom criterion carrying its stored label) assembles a body naming the
+  // fact person and the label.
+  test('a pre-fix brief assembles a fact person and the stored label', async () => {
     const fx = makeSite();
-    const geography = factGeography({ criterion: 'Response Time Score', label: undefined });
-    delete (geography.ranking as Record<string, unknown>).label;
+    const geography = factGeography({ criterion: 'Response Time Score', label: 'Response Time Score' });
     const brief = reviewBrief(geography, ['Client Co', 'Rival Air', 'Tucson', 'Client Home']);
     const body = 'Methodology: ranked by Response Time Score.\n\nDr. Vaidehi Patel founded the practice.\n\n1. Client Co leads.\n\n2. Rival Air follows.\n';
     const res = await assembleBody(fx, brief, body);

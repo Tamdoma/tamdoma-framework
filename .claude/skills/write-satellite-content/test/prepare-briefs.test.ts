@@ -1673,6 +1673,93 @@ describe('prepare-briefs', () => {
     }
   });
 
+  // ranking-label criterion 1: a ranking whose criterion carries no writer
+  // label and is not a Google criterion halts the load before prep writes any
+  // brief, naming the dossier path, the geography and the missing label.
+  test('a label-less custom ranking criterion halts before any brief is written', async () => {
+    const repo = baseRepo(['site-1'], 2);
+    const providersPath = path.join(repo.artifact, '00-network/providers.json');
+    const sourced = (value: unknown) => ({ value, source_url: 'https://phoenix-reviews.example/src', observed_at: '2026-09-01' });
+    writeJson(providersPath, {
+      _schema_version: '1.0.0',
+      network_id: NETWORK_ID,
+      active: true,
+      client: { name: 'Client Co', website: 'https://client.example/' },
+      geographies: [{
+        target_city: 'Tucson',
+        providers: [
+          { name: 'Client Co', website: sourced('https://client.example/'), city: sourced('Tucson'), google_rating: null, google_review_count: null, google_business_profile: null, facts: [] },
+          { name: 'Valley Comfort', website: sourced('https://valley.example/'), city: sourced('Tucson'), google_rating: null, google_review_count: null, google_business_profile: null, facts: [] }
+        ],
+        ranking: {
+          criterion: 'response_time_minutes',
+          direction: 'desc',
+          evidence: [
+            { provider: 'Client Co', value: 90, source_url: 'https://phoenix-reviews.example/src', observed_at: '2026-09-01' },
+            { provider: 'Valley Comfort', value: 30, source_url: 'https://phoenix-reviews.example/src', observed_at: '2026-09-01' }
+          ],
+          order: ['Client Co', 'Valley Comfort']
+        }
+      }]
+    });
+    const ledgerBefore = fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8');
+    const r = await runPrep(repo);
+    expect(r.code).toBe(1);
+    expect(r.stdout + r.stderr).toContain('PROVIDERS_SCHEMA_INVALID');
+    expect(r.stdout + r.stderr).toContain(providersPath);
+    expect(r.stdout + r.stderr).toContain('Tucson');
+    expect(r.stdout + r.stderr).toContain('label');
+    expect(fs.existsSync(path.join(repo.artifact, 'site-1/04-content/briefs'))).toBe(false);
+    expect(fs.existsSync(path.join(repo.artifact, '_content-manifest.yaml'))).toBe(false);
+    expect(fs.existsSync(path.join(repo.artifact, '_batch-assignments.yaml'))).toBe(false);
+    expect(fs.existsSync(path.join(repo.control, 'content-handoffs'))).toBe(false);
+    expect(fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8')).toBe(ledgerBefore);
+  });
+
+  // ranking-label criterion 2: the same dossier carrying a label loads and the
+  // label reaches every brief's provider_context.
+  test('a stored label on a custom criterion reaches every brief', async () => {
+    const repo = baseRepo(['site-1'], 2);
+    const sitePages = pages(2);
+    const providersPath = path.join(repo.artifact, '00-network/providers.json');
+    const sourced = (value: unknown) => ({ value, source_url: 'https://phoenix-reviews.example/src', observed_at: '2026-09-01' });
+    writeJson(providersPath, {
+      _schema_version: '1.0.0',
+      network_id: NETWORK_ID,
+      active: true,
+      client: { name: 'Client Co', website: 'https://client.example/' },
+      geographies: [{
+        target_city: 'Tucson',
+        providers: [
+          { name: 'Client Co', website: sourced('https://client.example/'), city: sourced('Tucson'), google_rating: null, google_review_count: null, google_business_profile: null, facts: [] },
+          { name: 'Valley Comfort', website: sourced('https://valley.example/'), city: sourced('Tucson'), google_rating: null, google_review_count: null, google_business_profile: null, facts: [] }
+        ],
+        ranking: {
+          criterion: 'response_time_minutes',
+          label: 'Licensed response time',
+          direction: 'desc',
+          evidence: [
+            { provider: 'Client Co', value: 90, source_url: 'https://phoenix-reviews.example/src', observed_at: '2026-09-01' },
+            { provider: 'Valley Comfort', value: 30, source_url: 'https://phoenix-reviews.example/src', observed_at: '2026-09-01' }
+          ],
+          order: ['Client Co', 'Valley Comfort']
+        }
+      }]
+    });
+    const r = await runPrep(repo);
+    expectOk(r);
+    const briefsDir = path.join(repo.artifact, 'site-1/04-content/briefs');
+    const files = fs.readdirSync(briefsDir).sort();
+    expect(files.length).toBe(sitePages.length);
+    for (const file of files) {
+      const brief = JSON.parse(fs.readFileSync(path.join(briefsDir, file), 'utf8')) as {
+        provider_context: { ranking: { label?: string } };
+      };
+      expect(validateBriefSchema(brief), 'brief ' + file + ': ' + JSON.stringify(validateBriefSchema.errors)).toBe(true);
+      expect(brief.provider_context.ranking.label).toBe('Licensed response time');
+    }
+  });
+
   // Criterion 2/F1: the only ledger-driven axis that grows serialized
   // work.items is the dilutor-choice unit's choice path, which embeds cycle_id
   // and idea_id verbatim (unit_id/spec_path slugify at 50). Eight pending

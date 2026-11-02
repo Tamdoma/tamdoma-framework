@@ -477,7 +477,7 @@ test("author name joins the review allowlist only when nonblank", () => {
       google_review_count: null,
       facts: []
     }],
-    ranking: { criterion: "rating", direction: "desc", evidence: [], order: ["Sunward Air"] }
+    ranking: { criterion: "google_rating", direction: "desc", evidence: [], order: ["Sunward Air"] }
   };
   const base = buildReviewProperNounAllowlist(geography, {});
   const withAuthor = buildReviewProperNounAllowlist(geography, {}, { author_name: "Dana Ruiz" });
