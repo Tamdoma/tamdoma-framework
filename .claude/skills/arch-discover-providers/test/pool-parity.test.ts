@@ -430,6 +430,32 @@ test('a recorded build gates probes on new urls only and writes nothing on rejec
   expect(readFileSync(join(net00, 'citations.json'), 'utf8'), 'a skipped duplicate must not rewrite the file').toBe(citationsBefore);
 });
 
+test('a recorded build halts on malformed frozen citations before writing', async () => {
+  stage();
+  expect((await buildPools()).code).toBe(0);
+  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
+  await writeAllEligible(configPath, net00, ledgerPath, NOW);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+
+  const citationsPath: string = join(net00, 'citations.json');
+  const frozen: { citations: Array<{ url: string }>; sources: string[] } = JSON.parse(readFileSync(citationsPath, 'utf8'));
+  const malformedBodies: string[] = [
+    JSON.stringify({ ...frozen, citations: 'not-an-array' }),
+    JSON.stringify({ ...frozen, sources: null })
+  ];
+  const obsPath: string = join(net00, 'refresh-observations.json');
+  writeCitationsOnlyObservations(obsPath, [NEW_CITATION]);
+
+  for (const body of malformedBodies) {
+    writeFileSync(citationsPath, body);
+    const before: Map<string, string> = treeBytes(net00);
+    const result: CliResult = await buildPools(obsPath);
+    expect(result.code).toBe(1);
+    expect(result.stderr).toContain('HALT: FROZEN_POOLS_INVALID: citations.json:');
+    expect(treeBytes(net00)).toEqual(before);
+  }
+});
+
 // recorded-citation-refresh criteria 2+5: under an open update cycle on a
 // recorded network, --check reports the evidence verdicts (the cycles early
 // return is gone) and build appends new citations instead of rebuilding
