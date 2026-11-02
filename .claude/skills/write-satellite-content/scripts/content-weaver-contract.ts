@@ -519,24 +519,31 @@ function validateDossierProvider(raw: unknown, cause: string): void {
 }
 
 // The label is the writer-facing name of the criterion: a stored label wins
-// trimmed; a label-less pre-fix dossier derives one from the criterion.
+// trimmed; a label-less pre-fix dossier derives one only under the two Google
+// criteria and any other label-less criterion halts rather than printing the
+// raw key (#528).
 export function parseRanking(ranking: DossierRanking): DossierRanking & { label: string } {
-  const label = ranking.label === undefined
-    ? ranking.criterion === "google_rating"
-      ? "Google rating"
-      : ranking.criterion === "google_review_count"
-        ? "number of Google reviews"
-        : ranking.criterion
-    : ranking.label.trim();
-  return { ...ranking, label };
+  if (ranking.label !== undefined) {
+    return { ...ranking, label: ranking.label.trim() };
+  }
+  if (ranking.criterion === "google_rating") {
+    return { ...ranking, label: "Google rating" };
+  }
+  if (ranking.criterion === "google_review_count") {
+    return { ...ranking, label: "number of Google reviews" };
+  }
+  providersInvalid(`ranking criterion ${ranking.criterion} requires a label`);
 }
 
-function validateDossierRanking(raw: unknown, cause: string): void {
+function validateDossierRanking(raw: unknown, cause: string, providersPath: string): void {
   if (!isRecord(raw) || typeof raw.criterion !== "string" || (raw.direction !== "desc" && raw.direction !== "asc") || !Array.isArray(raw.evidence) || !Array.isArray(raw.order) || raw.order.some((entry) => typeof entry !== "string")) {
     providersInvalid(cause);
   }
   if (raw.label !== undefined && (typeof raw.label !== "string" || raw.label.trim().length === 0)) {
     providersInvalid(cause);
+  }
+  if (raw.label === undefined && raw.criterion !== "google_rating" && raw.criterion !== "google_review_count") {
+    providersInvalid(`${providersPath}: ${cause} criterion ${raw.criterion} requires a label`);
   }
   raw.evidence.forEach((entry, index) => {
     if (!isRecord(entry) || typeof entry.provider !== "string" || typeof entry.value !== "number" || typeof entry.source_url !== "string" || typeof entry.observed_at !== "string" || !OBSERVED_AT_PATTERN.test(entry.observed_at)) {
@@ -545,7 +552,7 @@ function validateDossierRanking(raw: unknown, cause: string): void {
   });
 }
 
-function validateDossierGeography(raw: unknown, clientName: string): void {
+function validateDossierGeography(raw: unknown, clientName: string, providersPath: string): void {
   const cause = "geography";
   if (!isRecord(raw) || typeof raw.target_city !== "string" || !Array.isArray(raw.providers)) {
     providersInvalid(`${cause} shape`);
@@ -553,7 +560,7 @@ function validateDossierGeography(raw: unknown, clientName: string): void {
   raw.providers.forEach((provider, index) => {
     validateDossierProvider(provider, `geography ${raw.target_city} providers[${index}]`);
   });
-  validateDossierRanking(raw.ranking, `geography ${raw.target_city} ranking`);
+  validateDossierRanking(raw.ranking, `geography ${raw.target_city} ranking`, providersPath);
   const geography = raw as unknown as DossierGeography;
   const names = geography.providers.map((provider) => provider.name);
   if (names.filter((name) => name === clientName).length !== 1) {
@@ -611,7 +618,7 @@ export function loadProvidersDossier(providersPath: string): ProvidersDossier {
     providersInvalid("inactive dossier carries geographies");
   }
   if (raw.active === true) {
-    for (const geography of raw.geographies) validateDossierGeography(geography, (raw.client as { name: string }).name);
+    for (const geography of raw.geographies) validateDossierGeography(geography, (raw.client as { name: string }).name, providersPath);
   }
   const dossier = raw as unknown as ProvidersDossier;
   for (const geography of dossier.geographies) {
