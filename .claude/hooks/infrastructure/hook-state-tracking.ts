@@ -929,6 +929,9 @@ export function bindAndClaimDispatchAttempt(
     if (record.agent_id !== undefined && record.agent_id !== expected.agent_id) {
       return { status: 'rejected', reason: `another agent ${record.agent_id} is bound to attempt ${windowKey}` };
     }
+    if (skillDispatchExpired(record, now, currentSlotPhaseNames())) {
+      return { status: 'rejected', reason: `attempt ${windowKey} expired before replay could bind and claim it` };
+    }
     const events = state.agent_lifecycle?.[lifecycleKey(record.session_id, expected.agent_id)]?.events ?? [];
     let freshStop = events.length - 1;
     while (freshStop >= 0 && events[freshStop].kind !== 'stop') freshStop -= 1;
