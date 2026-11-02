@@ -930,7 +930,8 @@ export function bindAndClaimDispatchAttempt(
       return { status: 'rejected', reason: `another agent ${record.agent_id} is bound to attempt ${windowKey}` };
     }
     const events = state.agent_lifecycle?.[lifecycleKey(record.session_id, expected.agent_id)]?.events ?? [];
-    const freshStop = events.findLastIndex((event) => event.kind === 'stop');
+    let freshStop = events.length - 1;
+    while (freshStop >= 0 && events[freshStop].kind !== 'stop') freshStop -= 1;
     if (expected.judged_latest_stop_index === -1) {
       if (events.some((event) => event.kind === 'start')) {
         return { status: 'rejected', reason: `worker ${expected.agent_id} has ledger events the legacy transcript proof never saw` };
