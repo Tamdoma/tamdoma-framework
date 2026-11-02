@@ -749,7 +749,7 @@ type FactsVerdict =
 // topic-facts --check's verdict vocabulary: bound, or why the artifact is not.
 // The expected axes come from the producer's own bound input so the gate reads
 // the same captures/citations/config/pages hashes the freeze wrote.
-async function factsVerdict(path: string, args: ParityGateArgs, configHashExpected: string): Promise<FactsVerdict> {
+async function factsVerdict(path: string, args: ParityGateArgs): Promise<FactsVerdict> {
   if (!existsSync(path)) return { kind: 'missing' };
   let file: TopicFactsFile;
   try {
@@ -760,7 +760,7 @@ async function factsVerdict(path: string, args: ParityGateArgs, configHashExpect
   }
   const bound = await boundFactsInput(args.networkConfig, args.outputDir, args.ledgerPath);
   const axis = factsStaleAxis(file, {
-    configHash: configHashExpected,
+    configHash: bound.binding.config_sha256,
     pagesHash: bound.binding.pages_sha256,
     citationsSha256: bound.binding.citations_sha256,
     capturesSha256: bound.binding.captures_sha256
@@ -849,9 +849,7 @@ async function parityGate(args: ParityGateArgs): Promise<number> {
 
   const citationsBytes = readFileSync(join(args.artifactRoot, '00-network', 'citations.json'));
   const verdict = evidenceVerdict(join(args.outputDir, 'dilutor-eligibility.json'), {
-    // The plan gates the same artifact on its draw seed (the ledger's
-    // recorded config_hash once a ledger exists), not the live config bytes.
-    configHash: seedHash,
+    configHash: configHashValue,
     pagesHash: pagesHash(preview.sites),
     citationsSha256: sha256(citationsBytes)
   });
@@ -862,7 +860,7 @@ async function parityGate(args: ParityGateArgs): Promise<number> {
     return 4;
   }
   if (args.mode === 'check') {
-    const facts = await factsVerdict(join(args.outputDir, 'topic-facts.json'), args, seedHash);
+    const facts = await factsVerdict(join(args.outputDir, 'topic-facts.json'), args);
     if (facts.kind !== 'bound') {
       args.stdout(facts.kind === 'missing'
         ? 'MISSING topic-facts.json\n'
