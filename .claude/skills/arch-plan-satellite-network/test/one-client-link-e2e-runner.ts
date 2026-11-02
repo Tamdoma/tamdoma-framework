@@ -161,6 +161,16 @@ function buildConfig(): Json {
   return config;
 }
 
+// earned-rank: the client item is the client's rank in the dossier order,
+// read back from the file the runner wrote.
+function readProvidersClientRank(): number {
+  const dossier = readJson<{
+    geographies: Array<{ target_city: string; ranking: { order: string[] } }>
+  }>(join(ARTIFACT_ROOT, '00-network', 'providers.json'));
+  const order = dossier.geographies.find((geo) => geo.target_city === CITY_TUCSON)!.ranking.order;
+  return order.indexOf(CLIENT_NAME) + 1;
+}
+
 function writeProviders(): void {
   writeJson(join(ARTIFACT_ROOT, '00-network', 'providers.json'), {
     _schema_version: '1.0.0',
@@ -236,7 +246,7 @@ async function main(): Promise<void> {
   const { generatePersona } = await import(join(WORKTREE, '.claude/skills/arch-define-entity/scripts/generate-persona.ts'));
   const { requiredPoolCounts } = await import(join(WORKTREE, '.claude/skills/arch-differentiate-satellite-anatomy/scripts/generate-sitemap.ts'));
   const weaver = await import(join(WORKTREE, '.claude/skills/write-satellite-content/scripts/content-weaver-contract.ts'));
-  const { firstRankedListItem } = await import(join(WORKTREE, '.claude/skills/_shared/libraries/ranked-list.ts'));
+  const { rankedListItems } = await import(join(WORKTREE, '.claude/skills/_shared/libraries/ranked-list.ts'));
 
   writeProviders();
   writeCitations();
@@ -720,9 +730,11 @@ async function main(): Promise<void> {
       } else if (route === rankRoute) {
         if (planned === undefined || planned.position !== 'body') fail('rank plan page lacks body client_link');
         if (anchors.length !== 1) fail('rank route ' + route + ' rendered ' + anchors.length + ' client anchors');
-        const item = firstRankedListItem(root);
-        if (item === null) fail('ranked-list item missing on ' + route);
-        if (!descendsFrom(anchors[0], item)) fail('client anchor not first ranked item on ' + route);
+        const clientRank = readProvidersClientRank();
+        const items = rankedListItems(root);
+        const item = items[clientRank - 1];
+        if (item === undefined) fail('ranked-list item ' + clientRank + ' missing on ' + route);
+        if (!descendsFrom(anchors[0], item)) fail('client anchor not in ranked item ' + clientRank + ' on ' + route);
         if (anchors[0].text.trim() !== planned.anchor_text) fail('rank anchor text mismatch');
       } else {
         if (anchors.length !== 0) fail('unexpected client link on ' + site.site_id + ' ' + route);

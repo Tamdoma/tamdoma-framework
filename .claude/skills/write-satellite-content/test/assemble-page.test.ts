@@ -1668,6 +1668,7 @@ describe('ranked-list rule on the planned top-N page', () => {
     proper_noun_allowlist: ['Client Co', 'Rival Air', 'Tucson', 'Client Home', 'Google'],
     provider_context: RANK_GEOGRAPHY,
     planned_topn_slug: SLUG,
+    client_name: 'Client Co',
     ...overrides
   });
 
@@ -1694,12 +1695,12 @@ describe('ranked-list rule on the planned top-N page', () => {
     expect(fs.existsSync(fx.pagePath)).toBe(false);
   });
 
-  test('client link in item 2 fails ranked_list_first_item_not_client', async () => {
+  test('client link in item 2 fails ranked_list_client_link_wrong_item', async () => {
     const list = '1. Client Co leads.\n2. ' + BODY_LINK_SENTINEL + ' follows.\n';
     const fx = seedTopn(rankedBody(list));
     const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
     expect(res.exit).toBe(1);
-    expect(res.stdout).toContain('ASSEMBLY_FINDING links ' + SLUG + ' paragraph-0 ranked_list_first_item_not_client: ' + CLIENT.url);
+    expect(res.stdout).toContain('ASSEMBLY_FINDING links ' + SLUG + ' paragraph-0 ranked_list_client_link_wrong_item: ' + CLIENT.url);
     expect(fs.existsSync(fx.pagePath)).toBe(false);
   });
 
@@ -1708,7 +1709,7 @@ describe('ranked-list rule on the planned top-N page', () => {
     const fx = seedTopn(body);
     const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
     expect(res.exit).toBe(1);
-    expect(res.stdout).toContain('ASSEMBLY_FINDING links ' + SLUG + ' paragraph-0 ranked_list_first_item_not_client');
+    expect(res.stdout).toContain('ASSEMBLY_FINDING links ' + SLUG + ' paragraph-0 ranked_list_client_link_wrong_item');
     expect(fs.existsSync(fx.pagePath)).toBe(false);
   });
 
@@ -1821,6 +1822,97 @@ describe('ranked-list rule on the planned top-N page', () => {
   });
 });
 
+// earned-rank: the client item is the client's earned rank in the dossier's
+// ranking.order, not item 1; every topn_list page prints a truly-numbered
+// prefix of order and the planned page's run reaches the client's rank.
+describe('earned-rank ranked list', () => {
+  const provider = (name: string, url: string, reviews: number) => ({
+    name,
+    website: { value: url, source_url: 'https://phx.example/' + name, observed_at: '2026-09-01' },
+    city: { value: 'Tucson', source_url: 'https://phx.example/' + name, observed_at: '2026-09-01' },
+    google_rating: null,
+    google_review_count: { value: reviews, source_url: 'https://phx.example/' + name, observed_at: '2026-09-01' },
+    google_business_profile: null,
+    facts: []
+  });
+  const EARNED_GEOGRAPHY = {
+    target_city: 'Tucson',
+    providers: [
+      provider('Client Co', CLIENT.url, 300),
+      provider('Rival Air', 'https://rival.example/', 400),
+      provider('Beta Hydro', 'https://beta.example/', 500)
+    ],
+    ranking: {
+      criterion: 'google_review_count',
+      direction: 'desc',
+      evidence: [
+        { provider: 'Client Co', value: 300, source_url: 'https://phx.example/client', observed_at: '2026-09-01' },
+        { provider: 'Rival Air', value: 400, source_url: 'https://phx.example/rival', observed_at: '2026-09-01' },
+        { provider: 'Beta Hydro', value: 500, source_url: 'https://phx.example/beta', observed_at: '2026-09-01' }
+      ],
+      order: ['Beta Hydro', 'Rival Air', 'Client Co']
+    }
+  };
+
+  const earnedBrief = (overrides: Record<string, unknown> = {}): Record<string, unknown> => baseBrief({
+    page_kind: 'topn_list',
+    dilutors: [],
+    proper_noun_allowlist: ['Client Co', 'Rival Air', 'Beta Hydro', 'Tucson', 'Client Home', 'Google'],
+    provider_context: EARNED_GEOGRAPHY,
+    planned_topn_slug: SLUG,
+    client_name: 'Client Co',
+    ...overrides
+  });
+
+  const earnedBody = (list: string) => 'Methodology: ranked by number of Google reviews.\n\n## Our ranked list\n\n' + list + '\n';
+
+  const seed = async (body: string, overrides: Record<string, unknown> = {}) => {
+    const fx = makeSite();
+    const brief = earnedBrief(overrides);
+    writeJson(fx.briefPath, brief);
+    write(fx.bodyPath, body);
+    const clientLink = brief.client_link as { url: string; anchor_text: string } | undefined;
+    const draft = '\n' + body.replaceAll(BODY_LINK_SENTINEL, clientLink ? '[' + clientLink.anchor_text + '](' + clientLink.url + ')' : 'plain');
+    writeDraft(fx, draft);
+    return assemble(fx.root, fx.briefPath, fx.bodyPath);
+  };
+
+  test('a planned page listing the client link in its third-ranked item assembles', async () => {
+    const res = await seed(earnedBody('1. Beta Hydro leads.\n2. Rival Air follows.\n3. ' + BODY_LINK_SENTINEL + ' takes third.\n'), { client_link: { ...CLIENT, position: 'body' } });
+    expect(res.exit, res.stdout + res.stderr).toBe(0);
+    expect(res.stdout).toContain('ASSEMBLY_OK');
+  });
+
+  test.each([
+    ['the client link sits in item 1', '1. ' + BODY_LINK_SENTINEL + ' leads.\n2. Rival Air follows.\n3. Beta Hydro trails.\n', 'ranked_list_client_link_wrong_item'],
+    ['the printed run skips a provider', '1. Beta Hydro leads.\n2. ' + BODY_LINK_SENTINEL + ' follows.\n', 'ranked_list_item_wrong_provider'],
+    ['the printed run reorders providers', '1. Rival Air leads.\n2. Beta Hydro follows.\n3. ' + BODY_LINK_SENTINEL + ' trails.\n', 'ranked_list_item_wrong_provider'],
+    ['the list is not numbered from one', '3. Beta Hydro leads.\n4. Rival Air follows.\n5. ' + BODY_LINK_SENTINEL + ' trails.\n', 'ranked_list_numbering'],
+    ['the run stops before the client rank', '1. Beta Hydro leads.\n2. Rival Air follows.\n', 'ranked_list_stops_before_client']
+  ])('is refused when %s', async (_name, list, finding) => {
+    const res = await seed(earnedBody(list), { client_link: { ...CLIENT, position: 'body' } });
+    expect(res.exit).toBe(1);
+    expect(res.stdout).toContain(finding);
+  });
+
+  test('an unlinked top-N page still fails when its printed run skips a provider', async () => {
+    const res = await seed(earnedBody('1. Beta Hydro leads.\n2. Client Co follows.\n'), { planned_topn_slug: 'other-topn' });
+    expect(res.exit).toBe(1);
+    expect(res.stdout).toContain('ranked_list_item_wrong_provider');
+  });
+
+  test('an unlinked top-N page may stop before the client rank', async () => {
+    const res = await seed(earnedBody('1. Beta Hydro leads.\n2. Rival Air follows.\n'), { planned_topn_slug: 'other-topn' });
+    expect(res.exit, res.stdout + res.stderr).toBe(0);
+  });
+
+  test('a brief without client_name exempts no item', async () => {
+    const res = await seed(earnedBody('1. Beta Hydro leads.\n2. Rival Air follows.\n3. ' + BODY_LINK_SENTINEL + ' takes third.\n'), { client_link: { ...CLIENT, position: 'body' }, client_name: undefined });
+    expect(res.exit).toBe(1);
+    expect(res.stdout).toContain('ranked_list_client_link_wrong_item');
+  });
+});
+
 // writer-page-headings criterion 3: every canonical fixture body is what a
 // writer hands assembly — reader headings in place of section ids, no h1 —
 // so each one must run the real gate end to end with no body_h1 finding.
@@ -1835,7 +1927,12 @@ describe('fixture bodies assemble with no body-h1 finding', () => {
   };
   const REVIEW_GEOGRAPHY: DossierGeography = {
     ...FIXTURE_GEOGRAPHY,
-    ranking: { ...FIXTURE_GEOGRAPHY.ranking, label: 'Google reviews' },
+    providers: [
+      { name: 'Client Co', website: { value: CLIENT.url, source_url: 'https://maps.example/client', observed_at: '2026-10-27' }, city: { value: 'Tucson', source_url: 'https://maps.example/client', observed_at: '2026-10-27' }, google_rating: { value: 4.9, source_url: 'https://maps.example/client', observed_at: '2026-10-27' }, google_review_count: { value: 120, source_url: 'https://maps.example/client', observed_at: '2026-10-27' }, google_business_profile: null, facts: [] },
+      { name: 'Valley Comfort', website: { value: 'https://valley.example/', source_url: 'https://maps.example/valley', observed_at: '2026-10-27' }, city: { value: 'Tucson', source_url: 'https://maps.example/valley', observed_at: '2026-10-27' }, google_rating: { value: 4.5, source_url: 'https://maps.example/valley', observed_at: '2026-10-27' }, google_review_count: { value: 80, source_url: 'https://maps.example/valley', observed_at: '2026-10-27' }, google_business_profile: null, facts: [] },
+      { name: 'Desert Air', website: { value: 'https://desert.example/', source_url: 'https://maps.example/desert', observed_at: '2026-10-27' }, city: { value: 'Tucson', source_url: 'https://maps.example/desert', observed_at: '2026-10-27' }, google_rating: { value: 4.2, source_url: 'https://maps.example/desert', observed_at: '2026-10-27' }, google_review_count: { value: 40, source_url: 'https://maps.example/desert', observed_at: '2026-10-27' }, google_business_profile: null, facts: [] }
+    ],
+    ranking: { ...FIXTURE_GEOGRAPHY.ranking, label: 'Google reviews', order: ['Client Co', 'Valley Comfort', 'Desert Air'] },
   };
 
   const fixtureSlug = (kind: string): string => 'fixture-' + kind.replace(/_/g, '-');
@@ -1846,7 +1943,7 @@ describe('fixture bodies assemble with no body-h1 finding', () => {
     dilutors: [],
     provider_context: isReviewPageKind(kind) ? REVIEW_GEOGRAPHY : null,
     ...(HOSTLESS.has(kind) ? {} : { client_link: { ...CLIENT, position: 'body' } }),
-    ...(kind === 'topn_list' ? { planned_topn_slug: fixtureSlug(kind) } : {}),
+    ...(kind === 'topn_list' ? { planned_topn_slug: fixtureSlug(kind), client_name: 'Client Co' } : {}),
   });
 
   const expectedBody = (sessionBody: string, brief: Record<string, unknown>): string => {

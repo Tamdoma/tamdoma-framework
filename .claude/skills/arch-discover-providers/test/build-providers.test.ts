@@ -79,7 +79,7 @@ describe("providers.schema.json", () => {
   });
 
   test.each([
-    ["order[0] not client", (doc: ProvidersFile) => { doc.geographies[0].ranking.order.reverse(); }],
+    ["order not sorted by evidence", (doc: ProvidersFile) => { doc.geographies[0].ranking.order.reverse(); }],
     ["dangling order name", (doc: ProvidersFile) => { doc.geographies[0].ranking.order.push("Ghost Plumbing"); }],
     ["duplicate provider names case-insensitively", (doc: ProvidersFile) => { doc.geographies[0].providers[1].name = doc.geographies[0].providers[0].name.toUpperCase(); }],
     ["non-permutation order", (doc: ProvidersFile) => { doc.geographies[0].ranking.order = doc.geographies[0].ranking.order.slice(1); }],
@@ -106,16 +106,38 @@ describe("provider-observations.schema.json", () => {
 });
 
 describe("two-city fixture", () => {
-  test("builds one geography per city with client strictly first", () => {
+  test("builds one geography per city in evidence order", () => {
     const file = builtTwoCities();
     expect(file.active).toBe(true);
     expect(file.geographies.map((g) => g.target_city)).toEqual(["Austin", "Denver"]);
     for (const geography of file.geographies) {
       const names = geography.providers.map((p) => p.name);
-      expect(geography.ranking.order[0]).toBe("Acme Plumbing");
       expect([...geography.ranking.order].sort()).toEqual([...names].sort());
       expect(new Set(geography.ranking.order).size).toBe(names.length);
     }
+  });
+
+  test("a client ranked third by its evidence builds with that order", () => {
+    const observations = structuredClone(fixture<ObservationsFile>("observations-two-cities.json"));
+    const austin = observations.observations.filter((o) => o.target_city === "Austin");
+    const client = austin.find((o) => o.name === "Acme Plumbing")!;
+    (client.google_rating as { value: number }).value = 4.4;
+    const file = buildProviders(observations, fixture("config-two-review-cities.json"), { minProviders: 12 });
+    const geography = file.geographies.find((g) => g.target_city === "Austin")!;
+    expect(geography.ranking.order[2]).toBe("Acme Plumbing");
+    expect(geography.ranking.evidence.find((e) => e.provider === "Acme Plumbing")?.value).toBe(4.4);
+    validateProviders(file);
+  });
+
+  test("a tie between the client and another provider builds without halting", () => {
+    const observations = structuredClone(fixture<ObservationsFile>("observations-two-cities.json"));
+    const austin = observations.observations.filter((o) => o.target_city === "Austin");
+    const client = austin.find((o) => o.name === "Acme Plumbing")!;
+    (client.google_rating as { value: number }).value = (austin.find((o) => o.name !== "Acme Plumbing")!.google_rating as { value: number }).value;
+    const file = buildProviders(observations, fixture("config-two-review-cities.json"), { minProviders: 12 });
+    const geography = file.geographies.find((g) => g.target_city === "Austin")!;
+    expect(geography.ranking.order.length).toBe(austin.length);
+    validateProviders(file);
   });
 
   test("repeat CLI runs write byte-identical output", () => {
@@ -166,15 +188,17 @@ describe("halts", () => {
     ...extra
   ];
 
-  test("trailing client halts CLIENT_NOT_RANKABLE with the comparison table on stdout", () => {
+  test("a trailing client writes its evidence-earned order", () => {
     const dir = tempDir();
     try {
       const result = runCli(baseArgv("observations-client-trails.json", dir));
-      expect(result.code).toBe(1);
-      expect(result.stderr).toContain("HALT: CLIENT_NOT_RANKABLE:");
-      expect(result.stdout).toContain("Acme Plumbing");
-      expect(result.stdout).toContain("Austin Pro Plumbers");
-      expect(result.stdout).toContain("4.8");
+      expect(result.code, result.stderr).toBe(0);
+      const file = readJson<ProvidersFile>(join(dir, "providers.json"));
+      const austin = file.geographies.find((g) => g.target_city === "Austin")!;
+      expect(austin.ranking.order[0]).toBe("Austin Pro Plumbers");
+      expect(austin.ranking.order[1]).toBe("Acme Plumbing");
+      const denver = file.geographies.find((g) => g.target_city === "Denver")!;
+      expect(denver.ranking.order[0]).toBe("Acme Plumbing");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -240,13 +264,20 @@ describe("operator_ranking", () => {
     }
   });
 
-  test("losing override halts CLIENT_NOT_RANKABLE", () => {
+  test("an override ranking the client mid-order writes that evidence order", () => {
     const dir = tempDir();
     try {
       const result = runCli(argv("operator-ranking-losing.json", dir));
-      expect(result.code).toBe(1);
-      expect(result.stderr).toContain("HALT: CLIENT_NOT_RANKABLE:");
-      expect(result.stdout).toContain("Acme Plumbing");
+      expect(result.code, result.stderr).toBe(0);
+      const file = readJson<ProvidersFile>(join(dir, "providers.json"));
+      for (const geography of file.geographies) {
+        const rank = geography.ranking.order.indexOf("Acme Plumbing") + 1;
+        expect(rank).toBeGreaterThan(1);
+        const expected = [...geography.ranking.evidence]
+          .sort((a, b) => a.value - b.value || a.provider.localeCompare(b.provider))
+          .map((entry) => entry.provider);
+        expect(geography.ranking.order).toEqual(expected);
+      }
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

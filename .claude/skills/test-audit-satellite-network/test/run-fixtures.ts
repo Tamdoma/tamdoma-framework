@@ -1061,13 +1061,22 @@ function mainFromMarkdown(markdown: string): string {
   return `<main>${markdownBodyToHtml(markdown)}</main>`;
 }
 
-// Rank-placement site: one client link in the first item of the numbered
-// ranked-list on the planned top-N route, none elsewhere.
-type RankLinkScenario = 'clean' | 'the-ranked-list' | 'link-missing' | 'extra-route-link' | 'second-item' | 'unranked-list' | 'text-mismatch' | 'extra-item-link';
+// Rank-placement site: the sitemap's providers row ranks the client second,
+// so the clean shape is the client link inside the second item of the
+// numbered ranked-list on the planned top-N route, none elsewhere.
+type RankLinkScenario = 'clean' | 'the-ranked-list' | 'link-missing' | 'extra-route-link' | 'first-item' | 'unranked-list' | 'text-mismatch' | 'extra-item-link' | 'no-providers';
 type RankLinkPassScenario = 'clean' | 'the-ranked-list';
 
 function makeRankLinkSite(scenario: RankLinkScenario): string {
   const siteRoot = makeSite('site-1', { pages: 2, pageKinds: ['home', 'topn_list'] });
+  // The ranked top-N page's sitemap row carries the dossier order (client 2nd).
+  if (scenario !== 'no-providers') {
+    const sitemapPath = join(siteRoot, '03-ia', 'sitemap.json');
+    const sitemap = readJsonFile<{ pages: Array<{ slug: string; providers?: string[] }> }>(sitemapPath);
+    const topnRow = sitemap.pages.find((entry) => entry.slug === 'page-2');
+    if (topnRow) topnRow.providers = ['Vendor B', 'Client Co', 'Vendor C'];
+    writeJson(sitemapPath, sitemap);
+  }
   const clientLink = '[Client Co](https://client.example/)';
   const nestedParagraph = 'Nested fixture paragraph with several words. Short tail.';
   writeLinkPlan(siteRoot, 'site-1', [
@@ -1076,14 +1085,15 @@ function makeRankLinkSite(scenario: RankLinkScenario): string {
   ], 'rank', 'page-2');
   const homeBody = '<main><p class="text-role-body">Home fixture paragraph with several words. Short tail.</p></main>';
   const rendered: Record<RankLinkScenario, { home: string; nested: string }> = {
-    'clean': { home: homeBody, nested: mainFromMarkdown(`${nestedParagraph}\n\n## Ranked list\n\n1. ${clientLink}\n2. Vendor B\n3. Vendor C\n`) },
-    'the-ranked-list': { home: homeBody, nested: mainFromMarkdown(`${nestedParagraph}\n\n## The ranked list\n\n1. ${clientLink}\n2. Vendor B\n3. Vendor C\n`) },
-    'link-missing': { home: homeBody, nested: mainFromMarkdown(`${nestedParagraph}\n\n## Ranked list\n\n1. Client Co\n2. Vendor B\n3. Vendor C\n`) },
-    'extra-route-link': { home: mainFromMarkdown(`Home fixture paragraph with several words. Short tail. ${clientLink}`), nested: mainFromMarkdown(`${nestedParagraph}\n\n## Ranked list\n\n1. ${clientLink}\n2. Vendor B\n3. Vendor C\n`) },
-    'second-item': { home: homeBody, nested: mainFromMarkdown(`${nestedParagraph}\n\n## Ranked list\n\n1. Vendor B\n2. ${clientLink}\n3. Vendor C\n`) },
+    'clean': { home: homeBody, nested: mainFromMarkdown(`${nestedParagraph}\n\n## Ranked list\n\n1. Vendor B\n2. ${clientLink}\n3. Vendor C\n`) },
+    'the-ranked-list': { home: homeBody, nested: mainFromMarkdown(`${nestedParagraph}\n\n## The ranked list\n\n1. Vendor B\n2. ${clientLink}\n3. Vendor C\n`) },
+    'link-missing': { home: homeBody, nested: mainFromMarkdown(`${nestedParagraph}\n\n## Ranked list\n\n1. Vendor B\n2. Client Co\n3. Vendor C\n`) },
+    'extra-route-link': { home: mainFromMarkdown(`Home fixture paragraph with several words. Short tail. ${clientLink}`), nested: mainFromMarkdown(`${nestedParagraph}\n\n## Ranked list\n\n1. Vendor B\n2. ${clientLink}\n3. Vendor C\n`) },
+    'first-item': { home: homeBody, nested: mainFromMarkdown(`${nestedParagraph}\n\n## Ranked list\n\n1. ${clientLink}\n2. Vendor B\n3. Vendor C\n`) },
     'unranked-list': { home: homeBody, nested: mainFromMarkdown(`${nestedParagraph}\n\n- ${clientLink}\n`) },
-    'text-mismatch': { home: homeBody, nested: mainFromMarkdown(`${nestedParagraph}\n\n## ranked-list\n\n1. [Client Other](https://client.example/)\n2. Vendor B\n3. Vendor C\n`) },
-    'extra-item-link': { home: homeBody, nested: mainFromMarkdown(`${nestedParagraph}\n\n## Ranked list\n\n1. ${clientLink}\n2. Vendor B\n3. Vendor C\n\n1) ${clientLink}\n`) }
+    'text-mismatch': { home: homeBody, nested: mainFromMarkdown(`${nestedParagraph}\n\n## ranked-list\n\n1. Vendor B\n2. [Client Other](https://client.example/)\n3. Vendor C\n`) },
+    'extra-item-link': { home: homeBody, nested: mainFromMarkdown(`${nestedParagraph}\n\n## Ranked list\n\n1. Vendor B\n2. ${clientLink}\n3. Vendor C\n\n1) ${clientLink}\n`) },
+    'no-providers': { home: homeBody, nested: mainFromMarkdown(`${nestedParagraph}\n\n## Ranked list\n\n1. Vendor B\n2. ${clientLink}\n3. Vendor C\n`) }
   };
   const selected = rendered[scenario];
   const nav = siteNav(['/', '/page-2']);
@@ -1101,10 +1111,11 @@ function makeRankLinkSite(scenario: RankLinkScenario): string {
 const expectedRankViolations: Record<Exclude<RankLinkScenario, RankLinkPassScenario>, ClientLinkViolationRow[]> = {
   'link-missing': [{ slug: 'page-2', route: '/page-2', reason: 'link_missing' }],
   'extra-route-link': [{ slug: 'home', route: '/', reason: 'extra_link' }],
-  'second-item': [{ slug: 'page-2', route: '/page-2', reason: 'position_mismatch' }],
+  'first-item': [{ slug: 'page-2', route: '/page-2', reason: 'position_mismatch' }],
   'unranked-list': [{ slug: 'page-2', route: '/page-2', reason: 'position_mismatch' }],
   'text-mismatch': [{ slug: 'page-2', route: '/page-2', reason: 'anchor_text_mismatch', expected: 'Client Co', actual: 'Client Other' }],
-  'extra-item-link': [{ slug: 'page-2', route: '/page-2', reason: 'extra_link' }]
+  'extra-item-link': [{ slug: 'page-2', route: '/page-2', reason: 'extra_link' }],
+  'no-providers': [{ slug: 'page-2', route: '/page-2', reason: 'position_mismatch' }]
 };
 
 function violationRows(details: string): ClientLinkViolationRow[] {
@@ -3550,10 +3561,11 @@ async function run(): Promise<CaseResult[]> {
   results.push(await clientLinkFailureCase('home', 'link-off-route'));
   results.push(await clientLinkFailureCase('rank', 'link-missing'));
   results.push(await clientLinkFailureCase('rank', 'extra-route-link'));
-  results.push(await clientLinkFailureCase('rank', 'second-item'));
+  results.push(await clientLinkFailureCase('rank', 'first-item'));
   results.push(await clientLinkFailureCase('rank', 'unranked-list'));
   results.push(await clientLinkFailureCase('rank', 'text-mismatch'));
   results.push(await clientLinkFailureCase('rank', 'extra-item-link'));
+  results.push(await clientLinkFailureCase('rank', 'no-providers'));
 
   // rendered-reachability criteria 2 and 3: the audit walks rendered
   // same-origin anchors from home over every dist route and refuses each
