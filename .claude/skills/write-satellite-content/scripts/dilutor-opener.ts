@@ -11,7 +11,6 @@ import { existsSync } from 'node:fs';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { sha256 } from '../../../hooks/infrastructure/hash-canonical';
-import { loadSitemap } from '../../arch-differentiate-satellite-anatomy/scripts/sitemap-contract';
 import type { Sitemap } from '../../arch-differentiate-satellite-anatomy/scripts/generate-sitemap';
 import {
   admitDilutorUrls,
@@ -28,7 +27,10 @@ import {
 } from '../../arch-plan-satellite-network/scripts/dilutor-contract';
 import { loadDilutors } from '../../arch-plan-satellite-network/scripts/link-plan-contract';
 import type { DilutorsFile } from '../../arch-plan-satellite-network/scripts/link-allocator';
-import type { SiteDrawResult } from '../../_shared/scripts/site-draws';
+import {
+  drawSeedHash,
+  fitPageSelection,
+} from '../../_shared/scripts/site-draws';
 import { deployedSiteIds } from '../../../workspaces/seo/satellite-network/lib/deployed-set';
 import {
   networkArtifactRoot,
@@ -77,23 +79,25 @@ export async function loadSwapContext(networkId: string): Promise<SwapContext> {
   const citationsBytes = readFileSync(join(artifactRoot, '00-network', 'citations.json'));
   const configRaw = JSON.parse(readFileSync(networkConfigPath(networkId), 'utf8')) as unknown;
 
-  // Fit binding: config bytes, frozen citations bytes and the sitemap pages in
-  // config order; a stale axis halts PLAN_FIT_STALE before any write.
+  // Fit binding: config bytes, frozen citations bytes and the fit page
+  // selection — the recorded sitemap page set once the ledger carries a
+  // completed network-plan entry, the live draw otherwise. A stale axis
+  // halts PLAN_FIT_STALE before any write.
+  const selection = await fitPageSelection({
+    config,
+    config_hash: drawSeedHash(ledger, configHash(configRaw), networkLedgerPath(networkId)),
+    artifact_root: artifactRoot,
+    ledger,
+  });
   const sitemaps = new Map(
-    config.sites.map((site) => [
-      site.site_id,
-      loadSitemap(join(artifactRoot, site.site_id, '03-ia', 'sitemap.json')),
-    ])
+    selection.sites
+      .filter((site) => site.sitemap !== undefined)
+      .map((site) => [site.site_id, site.sitemap as Sitemap])
   );
   assertFitCurrent(eligibility, {
     configHash: configHash(configRaw),
     citationsSha256: sha256(citationsBytes),
-    pagesHash: pagesHash(
-      config.sites.map((site) => ({
-        site_id: site.site_id,
-        sitemap: { pages: sitemaps.get(site.site_id)!.pages },
-      })) as SiteDrawResult[]
-    ),
+    pagesHash: pagesHash(selection.sites),
   });
 
   const deployed = await deployedSiteIds(networkId, config, ledger);

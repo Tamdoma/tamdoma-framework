@@ -2,7 +2,9 @@
 
 // dilutor-fit.ts: the research finalize fit producer (dilutor-fit plan D2).
 // Three modes over one bound input: --preview runs the shared pool-dependent
-// draw (previewSiteDraws) and writes the pages, citations and binding the
+// draw (fitPageSelection — the recorded sitemap page set once the ledger
+// carries a completed network-plan entry, the live pool draw otherwise) and
+// writes the pages, citations and binding the
 // judgment reads; --freeze turns a fit-judgments.json into the schema-validated
 // dilutor-eligibility.json bound to that input; --check names whether the
 // artifact is absent, stale on one binding axis, or invalid. The script never
@@ -14,7 +16,7 @@ import { dirname, join } from 'node:path';
 import { stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
 import { ArtifactLoadStop } from '../../_shared/libraries/artifact-contract';
 import {
-  previewSiteDraws,
+  fitPageSelection,
   drawSeedHash,
   readPlanCitations,
   type DrawPreview
@@ -108,7 +110,7 @@ export async function boundFitInput(networkConfig: string, outputDir: string, le
   } as SatelliteNetworkConfig & { dilutor_count_range: { min: number; max: number } };
   const artifactRoot = dirname(outputDir);
   const ledger = existsSync(ledgerPath) ? (JSON.parse(readFileSync(ledgerPath, 'utf8')) as NetworkLedger) : null;
-  const preview = await previewSiteDraws({
+  const preview = await fitPageSelection({
     config,
     // update-cycle-seed: the update preview draws under the ledger's recorded
     // config_hash once a ledger exists; only a ledger-less run seeds live.

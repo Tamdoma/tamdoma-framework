@@ -231,6 +231,15 @@ function writeConfig(repo: RepoFixture, siteIds: string[], suppliedFacts?: Recor
   });
 }
 
+// recorded-fit-pages: the staged ledgers stand in for planned networks; a
+// completed network-plan entry keeps the openers' fit binding on the
+// recorded sitemaps (plan D9).
+const PLAN_COMPLETED_ENTRY = {
+  site_id: null, phase: 'network-plan', status: 'completed',
+  started_at: '2026-09-01T00:00:00Z', completed_at: '2026-09-01T00:00:00Z',
+  input_hash: hash('plan-input'), output_hash: hash('plan-output'), deliverables: [], error: null
+};
+
 function writeLedger(repo: RepoFixture, siteIds: string[], cycles: unknown[] | null, copyRepairs?: Record<string, unknown[]>): void {
   writeJson(path.join(repo.control, 'ledger.json'), {
     _schema_version: '0.4.0',
@@ -250,7 +259,9 @@ function writeLedger(repo: RepoFixture, siteIds: string[], cycles: unknown[] | n
       last_updated_at: '2026-09-01T00:00:00Z',
       ...(copyRepairs?.[id] === undefined ? {} : { copy_repairs: copyRepairs[id] })
     })),
-    phase_log: [],
+    // recorded-fit-pages: a live ledger carries the completed plan marker, so
+    // the openers' fit binding selects the recorded sitemap pages.
+    phase_log: [PLAN_COMPLETED_ENTRY],
     drip_history: null,
     teardown: null,
     indexing: null,
@@ -4893,7 +4904,9 @@ describe('dilutor overlap', () => {
     const ledger = JSON.parse(fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8')) as Record<string, unknown>;
     writeJson(path.join(repo.control, 'ledger.json'), {
       ...ledger,
-      phase_log: siteIds.map((id) => ({
+      // recorded-fit-pages: merge, not replace — the plan marker must survive
+      // for the opener fit binding (plan D9).
+      phase_log: [PLAN_COMPLETED_ENTRY, ...siteIds.map((id) => ({
         site_id: id,
         phase: '09-deploy',
         status: 'completed',
@@ -4903,7 +4916,7 @@ describe('dilutor overlap', () => {
         output_hash: hash('out-' + id),
         deliverables: [],
         error: null
-      }))
+      }))]
     });
   }
 
