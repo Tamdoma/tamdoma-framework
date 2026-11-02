@@ -396,6 +396,34 @@ async function runPools(repo: RepoFixture, argv: string[]): Promise<{ code: numb
 
 const fitArgs = (repo: RepoFixture): string[] => ['--network-config', configPath(repo), '--output-dir', net00(repo)];
 
+// Snapshot every input the recorded round trip must leave alone: config,
+// each configured sitemap and the complete pools tree (paths plus bytes).
+function inputBytes(repo: RepoFixture): Map<string, Buffer> {
+  const files = new Map<string, Buffer>();
+  const take = (file: string): void => {
+    files.set(path.relative(repo.root, file), fs.readFileSync(file));
+  };
+  take(configPath(repo));
+  for (const siteId of SITE_IDS) take(path.join(repo.artifact, siteId, '03-ia', 'sitemap.json'));
+  const poolsDir = path.join(repo.artifact, '00-network', 'pools');
+  const visit = (dir: string): void => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) visit(full);
+      else take(full);
+    }
+  };
+  visit(poolsDir);
+  return files;
+}
+
+function expectSameBytes(before: Map<string, Buffer>, after: Map<string, Buffer>): void {
+  expect([...after.keys()].sort(), 'input file set changed').toEqual([...before.keys()].sort());
+  for (const [file, bytes] of before) {
+    expect(after.get(file)?.equals(bytes) ?? false, file + ' bytes changed').toBe(true);
+  }
+}
+
 // Freeze the fit through the real producer: --freeze + --check on judgments
 // covering every page of the just-written fit input.
 async function freezeRecorded(repo: RepoFixture, input: FitInputDoc): Promise<void> {
@@ -413,6 +441,7 @@ describe('recorded-fit-pages', () => {
     const repo = makeRepo();
     stageRecordedNetwork(repo, 'undersized');
     const outPath = path.join(repo.root, 'fit-input.json');
+    const inputsBefore = inputBytes(repo);
 
     const preview = await runFit(repo, ['--preview', ...fitArgs(repo), '--out', outPath]);
     expect(preview.code, 'preview stderr: ' + preview.stderr).toBe(0);
@@ -442,6 +471,10 @@ describe('recorded-fit-pages', () => {
     const check = await runFit(repo, ['--check', ...fitArgs(repo)]);
     expect(check.code, 'check stderr: ' + check.stderr).toBe(0);
     expect(check.stdout).toContain('OK');
+
+    // The recorded round trip writes only its own outputs: config, sitemaps
+    // and pool bytes are untouched.
+    expectSameBytes(inputsBefore, inputBytes(repo));
   });
 
   test('criterion 2: both openers pass the fit assertion on the criterion-1 artifact', async () => {
