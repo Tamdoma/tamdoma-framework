@@ -6,7 +6,7 @@ Collect sourced pool and citation observations for the network and write `pool-o
 
 ## Recorded network
 
-A network is recorded once its ledger carries a completed `network-plan` entry. On a recorded network this subroutine collects only the `citations` array — every other array is written empty in `pool-observations.json` — and the same probe rule applies to each candidate. The build then appends the accepted new citations to `citations.json` instead of building pools.
+A network is recorded once its ledger carries a completed `network-plan` entry. A requested citation refresh runs after preflight exit 0 or 4 without requiring EMPTY. On this path, collect only the `citations` array using its query templates below; write every other array empty in `pool-observations.json`, and apply the same probe rule to each candidate. Then run `finalize/build-pools-file` to append accepted new citations to `citations.json`, `finalize/dilutor-fit`, `finalize/topic-facts`, and rerun the named swap or rebalance remedy. Run no provider search or provider build.
 
 ## Procedure
 
