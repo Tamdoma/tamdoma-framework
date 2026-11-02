@@ -348,10 +348,14 @@ describe('rebalance-dilutors opener', () => {
     // U over cap on sites 1-5 (non-keepers site-4, site-5); V over cap on
     // sites 1,2,3,5 (non-keeper site-5). NEW_P and NEW_Q each hold one free
     // slot on non-citing carriers site-6 and site-7.
-    for (const siteId of ['site-1', 'site-2', 'site-3', 'site-4', 'site-5']) {
+    const V_ENTRY = { url: V, title: 'Shared V' };
+    for (const siteId of ['site-1', 'site-2', 'site-3', 'site-4']) {
       writeDilutorsJson(repo, siteId, { 'page-a': [CARRIER_ENTRY] });
     }
-    writeDilutorsJson(repo, 'site-5', { 'page-a': [CARRIER_ENTRY, { url: V, title: 'Shared V' }] });
+    for (const siteId of ['site-1', 'site-2', 'site-3']) {
+      writeDilutorsJson(repo, siteId, { 'page-a': [CARRIER_ENTRY, V_ENTRY] });
+    }
+    writeDilutorsJson(repo, 'site-5', { 'page-a': [CARRIER_ENTRY, V_ENTRY] });
     writeDilutorsJson(repo, 'site-6', { 'page-a': [{ url: NEW_P, title: 'P' }, { url: NEW_Q, title: 'Q' }] });
     writeDilutorsJson(repo, 'site-7', { 'page-a': [{ url: NEW_P, title: 'P' }, { url: NEW_Q, title: 'Q' }] });
     writeCitations(repo, [

@@ -623,12 +623,10 @@ describe('predeploy-dilutor-swap opener', () => {
     expect(result.stderr).toContain('site-6');
     expect(result.stderr).toContain(OLD_URL);
     expect(result.stderr).not.toContain('site-2');
-    expect(result.stderr).toContain('eligible_on_citing_pages=2');
-    expect(result.stderr).toContain('eligible_on_citing_pages=1');
-    expect(result.stderr).toContain('after_linked=2');
-    expect(result.stderr).toContain('after_cap=1');
-    expect(result.stderr).toContain('after_cap=0');
-    expect(result.stderr).toContain('after_reserved=0');
+    // site-4: 3 eligible (incl. replace URL), 2 after linked exclusion, 1
+    // takeable, 0 unreserved. site-6: 2, 1, 0, 0.
+    expect(result.stderr).toContain('site-4 replace ' + OLD_URL + ' eligible_on_citing_pages=3 after_linked=2 after_cap=1 after_reserved=0');
+    expect(result.stderr).toContain('site-6 replace ' + OLD_URL + ' eligible_on_citing_pages=2 after_linked=1 after_cap=0 after_reserved=0');
     expect(fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8')).toBe(before);
   });
 
