@@ -1,20 +1,23 @@
-// editorial-direction criteria 4, 5 and 6: the page-kind subroutines stop
-// prescribing part order, the topic_hub glossary, a closing heading and
-// sitemap presentation order while keeping required coverage tokens; home
-// and about forbid the site describing itself; the same PART_LABELS the
-// assembly part_label_heading check reads names the sections each file lists.
+// editorial-direction criteria 4, 5 and 6 plus writer-part-lists criteria
+// 1-5: the page-kind subroutines prescribe no part lists or link hosts while
+// keeping required coverage tokens and per-kind duties; home and about forbid
+// the site describing itself; the part-label mirror names appear nowhere in
+// code or instruction; the review lane, quickref, batch step and prep rule
+// carry the new wording.
 
 import { describe, expect, test } from 'bun:test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { PART_LABELS } from '../scripts/page-kind-parts';
+import { CANONICAL_PAGE_KINDS } from '../scripts/content-weaver-contract';
 import { DIRECTION_SCHEMA } from '../scripts/editorial-direction';
 
 const SKILLS = path.resolve(__dirname, '../../..') + '/skills';
+const REPO = path.resolve(__dirname, '../../../..');
 const TARGETED = 'write-satellite-content/subroutines/targeted';
 const read = (rel: string): string => fs.readFileSync(path.join(SKILLS, rel), 'utf8');
+const readRepo = (rel: string): string => fs.readFileSync(path.join(REPO, rel), 'utf8');
 
-const KIND_FILES: { kind: string; file: string }[] = Object.keys(PART_LABELS).map((kind) => ({
+const KIND_FILES: { kind: string; file: string }[] = CANONICAL_PAGE_KINDS.map((kind) => ({
   kind,
   file: TARGETED + '/page-kind-' + kind + '.md'
 }));
@@ -29,19 +32,51 @@ const ORDER_PRESCRIPTIONS: RegExp[] = [
   /sitemap presentation order/i
 ];
 
+// writer-part-lists criterion 1: the named-part mandate is gone. Any of these
+// strings on a template is the mandate returning.
+const MANDATE_PATTERNS: RegExp[] = [
+  /required_sections/,
+  /optional_sections/,
+  /body_link_host/,
+  /Cover these parts/
+];
+
 // Coverage tokens every file must still state. Sentinels, dilutor counts and
-// supplied-fact limits are binding by the design's outline-source decision.
-const REQUIRED_TOKENS = ['required_sections', 'dilutor_link_count', '[[BODY_LINK_HOST]]'];
+// direction splicing are binding duties, not part names.
+const REQUIRED_TOKENS = ['dilutor_link_count', '[[BODY_LINK_HOST]]', 'direction.', 'disclaimer-instruction.md'];
+
+// Per-kind duties restated without part names (criterion 1). Each pattern must
+// match somewhere in the kind's file after the part lists are gone.
+const NEVER_HOST_KINDS = new Set(['contact', 'thank_you', 'topic_cluster', 'geo_cluster']);
+const KIND_DUTIES: Record<string, RegExp[]> = {
+  topn_list: [/ranked list/i, /heading that ends in the words/i, /claim_bindings/],
+  comparison: [/comparison table/i, /claim_bindings/],
+  provider_review: [/claim_bindings/, /google_business_profile/],
+  topic_hub: [/children\[\]/],
+  topic_cluster: [/children\[\]/],
+  contact: [/contact_form_fact/],
+  thank_you: [/noindex/],
+};
 
 describe('page-kind files keep coverage, drop order prescription', () => {
   for (const { kind, file } of KIND_FILES) {
-    test(path.basename(file) + ' names its coverage, never its order', () => {
+    test(path.basename(file) + ' names its duties and coverage, never a part list or its order', () => {
       const text = read(file);
       for (const token of REQUIRED_TOKENS) {
         expect(text.includes(token), file + ' missing coverage token ' + token).toBe(true);
       }
       for (const rule of ORDER_PRESCRIPTIONS) {
         expect(rule.test(text), file + ' still prescribes order: ' + rule.source).toBe(false);
+      }
+      for (const pattern of MANDATE_PATTERNS) {
+        expect(pattern.test(text), file + ' still names the part mandate: ' + pattern.source).toBe(false);
+      }
+      expect(text, file + ' must still bound the sentinel count').toMatch(/sentinel count is (0 or 1|exactly 0)/i);
+      for (const pattern of KIND_DUTIES[kind] ?? []) {
+        expect(text, file + ' must still state duty ' + pattern.source).toMatch(pattern);
+      }
+      if (NEVER_HOST_KINDS.has(kind)) {
+        expect(text, file + ' must still say it never hosts a body link').toMatch(/never host|hosts no body|no body (client )?link/i);
       }
     });
   }
@@ -62,6 +97,69 @@ describe('page-kind files keep coverage, drop order prescription', () => {
       expect(text, file + ' must still name site_reason').toContain('site_reason');
       expect(text, file + ' must forbid the self-descriptive opening').toMatch(/never open|never (start|begin) (with|by) (the site|this site|describing)/i);
     }
+  });
+});
+
+describe('the part-label mirror names no code or instruction', () => {
+  // writer-part-lists criterion 2: with page-kind-parts.ts deleted and the
+  // refusal removed, the identifiers and the finding name must vanish from
+  // product code and instructions. Tests are excluded (they may document the
+  // removal); recorded transcript/session bytes are excluded; the fixture
+  // consumers READMEs and meta.json descriptions are not.
+  const NAMED = /PART_LABELS|part_label_heading/;
+  const walk = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const file = path.join(dir, entry.name);
+    if (entry.isDirectory()) return walk(file);
+    return /\.(ts|md|json)$/.test(entry.name) ? [file] : [];
+  });
+  const files: string[] = [
+    ...walk(path.join(SKILLS, 'write-satellite-content')),
+    ...walk(path.join(SKILLS, 'write-review-copy')),
+    ...walk(path.join(SKILLS, 'write-satellite-batch')),
+  ].filter((file) => !file.endsWith('.test.ts'));
+  const extras = [
+    '.claude/workspaces/seo/satellite-network/schemas/page-kind-anatomies.schema.json',
+    '.claude/hooks/tests/fixtures/client-voice-spine/satellite-write/README.md',
+    '.claude/hooks/tests/fixtures/client-voice-spine/satellite-write/recording/meta.json',
+    '.claude/hooks/tests/fixtures/client-voice-spine/review/satellite/README.md',
+    '.claude/hooks/tests/fixtures/client-voice-spine/review/satellite/meta.json',
+    '.claude/hooks/tests/client-voice-spine.test.ts',
+  ].map((rel) => path.join(REPO, rel));
+
+  test('no product file, instruction or fixture doc names the part-label mirror', () => {
+    for (const file of [...files, ...extras]) {
+      const text = fs.readFileSync(file, 'utf8');
+      expect(NAMED.test(text), path.relative(REPO, file) + ' still names the part-label mirror').toBe(false);
+    }
+  });
+});
+
+describe('the review lane, writing brief, batch step and prep carry the new rules', () => {
+  test('the satellite lane drops the missing-part restore sentence', () => {
+    const lane = read('write-review-copy/subroutines/lanes/satellite.md');
+    expect(lane, 'lane must not name the part mandate').not.toMatch(/required_sections/);
+    expect(lane, 'lane must point at direction.section_intents').toContain('direction.section_intents');
+  });
+
+  test('the writing brief states the client-link placement rule once', () => {
+    const quickref = read('write-satellite-content/kit/quickref.md');
+    const brief = quickref.slice(quickref.indexOf('## Writing brief'));
+    expect(brief, 'writing brief must bound the client link placement').toMatch(/describes itself/i);
+    expect(brief, 'writing brief must bound the sole-provider framing').toMatch(/one provider/i);
+  });
+
+  test('the batch page-unit step places the sentinel by the writing brief rule', () => {
+    const skill = read('write-satellite-batch/SKILL.md');
+    expect(skill, 'batch step must not name a template host spot').not.toMatch(/host spot/);
+    expect(skill, 'batch step must not point at the dead per-site file').not.toMatch(/per-site\.md/);
+    expect(skill, 'batch step must place the sentinel by the client-link rule').toMatch(/client-link rule/i);
+    expect(skill, 'batch step keeps the never-host refusal').toMatch(/never host(s)? a body link/i);
+  });
+
+  test('prep states required_facts are facts, never stock wording', () => {
+    const prep = read('write-satellite-content/subroutines/phases/prep.md');
+    expect(prep, 'prep must forbid stock wording').toMatch(/never stock wording/i);
+    expect(prep, 'prep must forbid every-page disclosure repetition').toMatch(/never an instruction to repeat/i);
   });
 });
 
@@ -87,17 +185,6 @@ describe('the instructions and the gate read the one direction schema module', (
     for (const { file } of KIND_FILES) {
       const text = read(file);
       expect(text, file + ' must splice direction.section_intents').toContain('direction.');
-    }
-  });
-
-  test('the part-label list the docs read is the one assembly enforces', () => {
-    for (const { kind, file } of KIND_FILES) {
-      const text = read(file);
-      const labels = PART_LABELS[kind as keyof typeof PART_LABELS];
-      expect(labels, kind + ' needs a label list').toBeDefined();
-      for (const label of [...labels.required, ...labels.optional]) {
-        expect(text, file + ' must name label ' + label).toContain('`' + label + '`');
-      }
     }
   });
 });

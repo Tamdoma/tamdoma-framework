@@ -1993,55 +1993,19 @@ test('a repair copied from a pre-direction stored brief assembles without rewrit
   expect(fs.readFileSync(fx.briefPath, 'utf8')).toBe(storedBytes);
 });
 
-// editorial-direction criterion 6: a body heading that equals an internal
-// part label of the brief's page_kind refuses assembly naming the heading;
-// every other heading text still assembles. The label list is the same
-// PART_LABELS map the page-kind instructions' agreement test reads.
-describe('part-label heading findings refuse with the heading text', () => {
-  test('a provider_review body headed like its verdict part is refused naming the heading', async () => {
-    const fx = makeSite();
-    const brief = baseBrief({ page_kind: 'provider_review' });
-    writeJson(fx.briefPath, brief);
-    const body = 'Cold mornings strain old pipe joints in Tucson homes.\n\n## The Verdict\n\nSee [the permit checklist](' + DILUTOR.url + ') before starting.\n';
-    write(fx.bodyPath, body);
-    const finalBody = expectedFinalBody(body, brief);
-    writeDraft(fx, finalBody);
-    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
-    expect(res.exit, res.stdout + res.stderr).toBe(1);
-    expect(res.stdout).toContain('part_label_heading');
-    expect(res.stdout).toContain('The Verdict');
-    expect(fs.existsSync(fx.pagePath)).toBe(false);
-  });
-
-  test('question_detail bodies headed like their article-less and plural-folded parts refuse naming each heading', async () => {
-    const fx = makeSite();
-    const brief = baseBrief({ page_kind: 'question_detail' });
-    writeJson(fx.briefPath, brief);
-    const body = 'Cold mornings strain old pipe joints in Tucson homes.\n\n## Short answer\n\n## Diagnostic context\n\n## Next step\n\nSee [the permit checklist](' + DILUTOR.url + ') before starting.\n';
-    write(fx.bodyPath, body);
-    const finalBody = expectedFinalBody(body, brief);
-    writeDraft(fx, finalBody);
-    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
-    expect(res.exit, res.stdout + res.stderr).toBe(1);
-    for (const heading of ['Short answer', 'Diagnostic context', 'Next step']) {
-      expect(res.stdout, heading).toContain('part_label_heading: ' + heading);
-    }
-    expect(fs.existsSync(fx.pagePath)).toBe(false);
-  });
-
-  test('the same body headed like a reader-facing verdict section assembles clean', async () => {
-    const fx = makeSite();
-    // A non-review kind keeps this case about the heading alone: a review
-    // kind with null provider_context is refused on purpose.
-    const brief = baseBrief({ page_kind: 'article' });
-    writeJson(fx.briefPath, brief);
-    const body = 'Cold mornings strain old pipe joints in Tucson homes.\n\n## What the Rating Means for Your Home\n\nSee [the permit checklist](' + DILUTOR.url + ') before starting.\n';
-    write(fx.bodyPath, body);
-    const finalBody = expectedFinalBody(body, brief);
-    writeDraft(fx, finalBody);
-    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
-    expect(res.exit, res.stdout + res.stderr).toBe(0);
-    expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
-    expect(fs.existsSync(fx.pagePath)).toBe(true);
-  });
+// writer-part-lists criterion 2: with the part-label mirror deleted, a body
+// heading that used to equal an internal part label is ordinary reader-facing
+// text — the former mandate, not the heading, was the problem.
+test('a home body whose heading is \'Who writes it\' assembles without any part-label finding', async () => {
+  const fx = makeSite();
+  const brief = baseBrief({ page_kind: 'home' });
+  writeJson(fx.briefPath, brief);
+  const body = 'Cold mornings strain old pipe joints in Tucson homes.\n\n## Who writes it\n\nSee [the permit checklist](' + DILUTOR.url + ') before starting.\n';
+  write(fx.bodyPath, body);
+  const finalBody = expectedFinalBody(body, brief);
+  writeDraft(fx, finalBody);
+  const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+  expect(res.exit, res.stdout + res.stderr).toBe(0);
+  expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
+  expect(fs.existsSync(fx.pagePath)).toBe(true);
 });

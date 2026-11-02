@@ -72,6 +72,6 @@
     "direction_source": "../../satellite-write/seed/artifact/site-1/04-content/editorial-direction.json",
     "voice_source": "../../satellite-write/seed/artifact/site-1/01-persona/persona.json",
     "proof": "bun test .claude/hooks/tests/client-voice-spine-adaptations.test.ts replays each declared transform over original/ and reproduces the committed file byte-for-byte; the diff.txt case regenerates it from the live before/after trees",
-    "consumers": "expectSatelliteVerifies places the untouched reviewer output first via reviewCaptured() and asserts its part_label_heading refusal at real assembly, then reruns on the adapted copies as an explicitly labeled compatibility example."
+    "consumers": "expectSatelliteVerifies places the untouched reviewer output first via reviewCaptured() and asserts its clean assembly, finalize and verify at real assembly now that the part-label mirror is deleted, then reruns on the adapted copies as an explicitly labeled compatibility example."
   }
 }

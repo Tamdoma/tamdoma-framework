@@ -1623,11 +1623,11 @@ describe('stage 4: write', () => {
       expect(nonEmpty[nonEmpty.length - 1], 'home closing part carries no heading').not.toMatch(/^#{1,6} /);
     });
 
-    // The untouched 2026-10-23 writer output predates the part-label
-    // refusal: its real current outcome at assembly is exit 1 with
-    // part_label_heading. That refusal, not a green replay, is what the
-    // captured bytes prove today (check.fix review-B F2).
-    test('(e-untouched) the untouched capture now refuses part-label headings at real assembly', () => {
+    // writer-part-lists: with the part-label mirror deleted, the untouched
+    // 2026-10-23 writer output assembles at exit 0 — reader-facing headings
+    // like "## Who writes it" are no longer refused. The green replay, not a
+    // refusal, is what the captured bytes prove now.
+    test('(e-untouched) the untouched capture assembles at real assembly', () => {
       const root: string = prepared().root;
       const dir: string = contentDir(root);
       const place = (from: string[], to: string): void => {
@@ -1635,23 +1635,17 @@ describe('stage 4: write', () => {
       };
       place(['chrome.json'], 'chrome.json');
       const briefs: Map<string, string> = prepared().briefs;
-      const refused: string[] = [];
       const assembled: string[] = [];
       for (const briefName of briefs.keys()) {
         const slug: string = briefName.slice(0, -'.json'.length);
         place(['bodies', slug + '.body.md'], path.join('bodies', slug + '.body.md'));
         place(['evidence', slug + '.json'], path.join('evidence', slug + '.json'));
         const result: RunResult = runScript(root, ASSEMBLE_SCRIPT, [path.join(dir, 'briefs', briefName), path.join(dir, 'bodies', slug + '.body.md')]);
-        if (result.code === 0) {
-          assembled.push(slug);
-        } else {
-          expect(result.code, slug + ' refused with exit ' + result.code).toBe(1);
-          expect(result.stdout + result.stderr, slug + ' refusal reason').toContain('part_label_heading');
-          refused.push(slug);
-        }
+        expectOk(result, 'untouched assemble-page ' + slug);
+        expect(result.stdout, 'untouched assemble-page ' + slug).toContain('ASSEMBLY_OK');
+        assembled.push(slug);
       }
-      expect(refused.sort(), 'captured slugs refused for part-label headings').toEqual(['about', 'home']);
-      expect(assembled.sort(), 'captured slugs with no label heading').toEqual(['contact', 'walking-back-after-a-knee-injury']);
+      expect(assembled.sort(), 'captured slugs assemble').toEqual(['about', 'contact', 'home', 'walking-back-after-a-knee-injury']);
     });
 
     // Compatibility example, explicitly separate from the captured output
@@ -1804,12 +1798,11 @@ function reviewContent(lane: ReviewLane, side: 'before' | 'after', rel: string):
 }
 
 // The recorded post-review network: reviewed chrome, bodies and evidence placed
-// on the real prepared briefs. The untouched 2026-10-23 reviewer output
-// predates the part-label refusal, so its real current outcome is exit 1
-// with part_label_heading on the label-colliding bodies — that refusal is
-// what the captured bytes prove today (check.fix review-B F2). The adapted
-// copies in after/ then run as an explicitly labeled compatibility example
-// of the positive path.
+// on the real prepared briefs. writer-part-lists deleted the part-label
+// refusal, so the untouched 2026-10-23 reviewer output now assembles,
+// finalizes and verifies like the adapted copies — the green replay is what
+// the captured bytes prove now. The adapted copies still run as an
+// explicitly labeled compatibility example of the positive path.
 function expectSatelliteVerifies(): void {
   for (const label of ['untouched', 'compat'] as const) {
     const root: string = makeRepo();
@@ -1825,23 +1818,12 @@ function expectSatelliteVerifies(): void {
     };
     place('chrome.json');
     injectNavRoutes(dir);
-    const refused: string[] = [];
     for (const briefName of preparedBriefs(root).keys()) {
       const slug: string = briefName.slice(0, -'.json'.length);
       place(path.join('bodies', slug + '.body.md'));
       place(path.join('evidence', slug + '.json'));
       const result: RunResult = runScript(root, ASSEMBLE_SCRIPT, [path.join(dir, 'briefs', briefName), path.join(dir, 'bodies', slug + '.body.md')]);
-      if (label === 'untouched' && (slug === 'about' || slug === 'home')) {
-        expect(result.code, label + ' assemble ' + slug + ' exit ' + result.code).toBe(1);
-        expect(result.stdout + result.stderr, label + ' ' + slug + ' refusal reason').toContain('part_label_heading');
-        refused.push(slug);
-        continue;
-      }
       expectOk(result, label + ' assemble-page ' + slug);
-    }
-    if (label === 'untouched') {
-      expect(refused.sort(), 'untouched reviewer output refused for part labels').toEqual(['about', 'home']);
-      continue;
     }
     expectOk(runScript(root, FINALIZE_SCRIPT, [NETWORK_ID]), 'finalize-network');
     const gateHandoff: string = path.join(root, '.spec', 'workspaces', 'seo', 'orchestrator', 'handoffs', 'content-verify-gate-1.json');
@@ -1872,9 +1854,10 @@ const LANE_CHECKS: Readonly<Record<ReviewLane, { label: string; run: () => void 
     },
   },
   satellite: {
-    // Untouched reviewer output now refuses part-label headings at real
-    // assembly; the adapted copies verify as a compatibility example.
-    label: 'the untouched post-review network refuses part-label headings at assembly and the compatibility copies verify at exit 0',
+    // Untouched reviewer output assembles, finalizes and verifies at real
+    // assembly now that the part-label mirror is gone; the adapted copies
+    // verify as a compatibility example.
+    label: 'the untouched post-review network assembles and verifies at exit 0 and the compatibility copies verify at exit 0',
     run: expectSatelliteVerifies,
   },
 };
