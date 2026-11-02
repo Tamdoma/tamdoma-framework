@@ -13,14 +13,21 @@
  * `--step` alone acts on the single claimed candidate; with several, it
  * prints each candidate's selector and acts on none.
  *
- * Replay kinds, in order: a deferred progression re-verifies effort from the
- * worker transcript and drains through the completer; a suspended record
- * re-judges the worker's latest ledger stop — a stop stored terminal with
+ * Replay kinds, in order: a deferred progression re-verifies effort from
+ * the worker transcript and drains through the completer; every other
+ * unclaimed record replays through the one fork route — a never-bound
+ * record (PostToolUse:Skill receipt lost) recovers its worker id from the
+ * caller transcript's forked receipt, and any unclaimed record re-judges
+ * the worker's latest ledger stop, binds and claims the exact attempt in
+ * one checked write, then completes. A stop stored terminal with
  * no later SubagentStart is trusted outright (its outcome already judged
  * that stop's own live tasks and children at record time, so the frozen
  * suspended snapshot is superseded, and ledger position decides, never a
  * timestamp cut); a stop still stored suspended re-judges its retained
- * snapshot against the lifecycle ledger (only child
+ * snapshot — the record's suspended_stop, else the still-held
+ * pending_skill_stops entry, and a launched-shell entry with neither is
+ * refused, never judged on an empty list — against the lifecycle ledger
+ * (only child
  * terminal stops recorded before that stop count, a launched child the
  * ledger cannot prove terminal — retained or pruned — proves terminal from
  * its own transcript: ending on the correlated successful handback result,
@@ -44,6 +51,7 @@
 
 import * as crypto from 'crypto';
 import * as fs from 'fs';
+import * as path from 'path';
 import { specPath } from '../infrastructure/paths';
 import { parseHandoffFile } from '../infrastructure/handoff';
 import {
@@ -54,18 +62,24 @@ import {
 } from '../infrastructure/effort-evidence';
 import type { EffortEvidenceRecord } from '../infrastructure/effort-evidence';
 import { readHookState } from '../infrastructure/hook-state';
-import type { AgentLifecycleEntry, AgentLifecycleEvent, HookStateData, SkillDispatch, SuspendedStop } from '../infrastructure/hook-state';
+import type { AgentLifecycleEntry, AgentLifecycleEvent, HookStateData, PendingSkillStop, SkillDispatch } from '../infrastructure/hook-state';
 import {
-  claimDispatch,
+  bindAndClaimDispatchAttempt,
   clearEffortFailure,
+  deriveAgentTranscriptPath,
   deriveSiblingAgentTranscriptPath,
   evaluateAgentStopBefore,
+  hasToolResultFor,
   lifecycleKey,
   noStartAfterStop,
+  parseTranscriptLine,
+  pendingSkillStopKey,
+  recordTranscriptPath,
   replayCommand,
   resolveDispatchIdentity,
   takeDeferredProgression
 } from '../infrastructure/hook-state';
+import { positionHolds, readTranscriptTail } from '../infrastructure/transcript-position';
 import { executeVerificationGates } from '../infrastructure/verification-gates';
 import type { AbsentChildJudgment } from '../infrastructure/hook-state-tracking';
 import type { RecoveredChildProof } from '../infrastructure/hook-state-core';
@@ -146,21 +160,22 @@ function matchFor(record: SkillDispatch): Match {
   return { dispatch: record, handoff, phase: typeof handoff?.phase === 'string' && handoff.phase !== '' ? handoff.phase : null };
 }
 
-// Candidates naming the step: a claimed record is replayable as before, and
-// an unclaimed record counts only when it carries a retained suspended stop
-// the replay can re-judge.
+// Candidates naming the step: unfinished records first, so a --step scan
+// never hands back a passed sibling ahead of an open one; with no
+// unfinished record the passed ones stand so 'completion already passed'
+// still reports.
 function candidatesForStep(state: HookStateData, step: string): Match[] {
   const matches: Match[] = [];
+  const passed: Match[] = [];
   for (const record of Object.values(state.skill_dispatches ?? {})) {
     const match = matchFor(record);
     const names = match.phase !== null ? match.phase === step : record.skill === step;
     if (!names) continue;
-    if (record.claimed_at !== undefined || record.suspended_stop !== undefined) {
-      matches.push(match);
-    }
+    (record.completion_outcome === 'passed' ? passed : matches).push(match);
   }
   matches.sort((a, b) => b.dispatch.opened_at - a.dispatch.opened_at);
-  return matches;
+  passed.sort((a, b) => b.dispatch.opened_at - a.dispatch.opened_at);
+  return matches.length > 0 ? matches : passed;
 }
 
 // The one attempt a selector resolves to, re-checked inside the lease lock
@@ -223,18 +238,37 @@ function latestEvidenceRecord(dispatchId: string): EffortEvidenceRecord | null {
 }
 
 // The worker's transcript and agent for an evidence rebuild: the retained
-// suspended stop first, then the latest evidence record; the record's own
-// agent_id as the agent of last resort.
-function workerTranscript(state: HookStateData, record: SkillDispatch): { transcriptPath: string | null; agentId: string | null } {
+// suspended stop first, then the still-held pending stop a lost receipt
+// left behind, then the latest evidence record, then the path derived
+// from the caller transcript (sibling when the caller is itself a
+// subagent). The record's own agent_id wins over the judged agent only
+// when present (a never-bound record carries none).
+function workerTranscript(state: HookStateData, record: SkillDispatch, agentId: string | undefined): { transcriptPath: string | null; agentId: string | null; held: PendingSkillStop | null } {
+  const resolvedAgent = record.agent_id ?? agentId ?? null;
+  const held = resolvedAgent !== null
+    ? state.pending_skill_stops?.[pendingSkillStopKey(record.session_id, resolvedAgent)] ?? null
+    : null;
   const stop = record.suspended_stop;
   if (stop?.agent_transcript_path !== undefined) {
-    return { transcriptPath: stop.agent_transcript_path, agentId: record.agent_id ?? null };
+    return { transcriptPath: stop.agent_transcript_path, agentId: resolvedAgent, held };
+  }
+  if (held?.agent_transcript_path !== undefined) {
+    return { transcriptPath: held.agent_transcript_path, agentId: resolvedAgent, held };
   }
   const latest = latestEvidenceRecord(dispatchIdOf(record));
   if (latest?.transcript_path) {
-    return { transcriptPath: latest.transcript_path, agentId: latest.agent_id ?? record.agent_id ?? null };
+    return { transcriptPath: latest.transcript_path, agentId: latest.agent_id ?? resolvedAgent, held };
   }
-  return { transcriptPath: null, agentId: record.agent_id ?? null };
+  if (resolvedAgent !== null) {
+    const caller = recordTranscriptPath(record, {});
+    if (caller !== null) {
+      const derived = record.caller_agent_id !== undefined || path.basename(path.dirname(caller)) === 'subagents'
+        ? deriveSiblingAgentTranscriptPath(caller, resolvedAgent)
+        : deriveAgentTranscriptPath(caller, record.session_id, resolvedAgent);
+      return { transcriptPath: derived, agentId: resolvedAgent, held };
+    }
+  }
+  return { transcriptPath: null, agentId: resolvedAgent, held };
 }
 
 function ledgerEntry(state: HookStateData, record: SkillDispatch): AgentLifecycleEntry | null {
@@ -338,10 +372,9 @@ function proveAbsentChildTerminal(childAgentId: string, sessionId: string, worke
 // Returns the terminal evidence the route's completer reads plus
 // the recovered-child proofs, or the refusal line (without the
 // 'unresolved: ' prefix) naming what still stands.
-function rejudgeLatestWorkerStop(state: HookStateData, dispatch: SkillDispatch):
-  | { terminal: { evidence: string | undefined; lastMessage: string | null; recovered: RecoveredChildProof[] } }
+function rejudgeLatestWorkerStop(state: HookStateData, dispatch: SkillDispatch, agentId: string | undefined):
+  | { terminal: { evidence: string | undefined; lastMessage: string | null; recovered: RecoveredChildProof[]; stopIndex: number } }
   | { refused: string } {
-  const agentId = dispatch.agent_id;
   if (agentId === undefined) return { refused: 'no bound worker agent' };
   const entry = state.agent_lifecycle?.[lifecycleKey(dispatch.session_id, agentId)];
   if (entry === undefined) return { refused: `no lifecycle evidence for agent ${agentId}` };
@@ -356,18 +389,28 @@ function rejudgeLatestWorkerStop(state: HookStateData, dispatch: SkillDispatch):
       terminal: {
         evidence: entry.handback?.message ?? latestStop.message ?? dispatch.suspended_stop?.last_assistant_message,
         lastMessage: latestStop.message ?? dispatch.suspended_stop?.last_assistant_message ?? null,
-        recovered: []
+        recovered: [],
+        stopIndex
       }
     };
   }
-  const parentTranscript = workerTranscript(state, dispatch).transcriptPath;
+  const source = workerTranscript(state, dispatch, agentId);
+  const parentTranscript = source.transcriptPath;
+  // The task snapshot rides the record's suspended stop first, then the
+  // still-held pending stop a lost receipt left behind. A suspended latest
+  // stop with launched shells and neither snapshot is refused, never
+  // judged on an empty list.
+  const tasks = dispatch.suspended_stop?.background_tasks ?? source.held?.background_tasks;
+  if (entry.launched_shells.length > 0 && tasks === undefined) {
+    return { refused: `latest suspended stop for agent ${agentId} lacks its task snapshot; ${entry.launched_shells.length} launched shell(s) unjudged` };
+  }
   // The stop was judged on the offer resolution frozen on its event. A
   // pre-leaf record without a snapshot re-resolves the same transcript the
   // stop was judged on (a stopped worker's transcript never shrinks).
   const offer = latestStop.offer ?? resolveHandbackOffer(parentTranscript, agentId, dispatch.session_id);
   const verdict = evaluateAgentStopBefore(state, dispatch.session_id, agentId, {
     offer,
-    background_tasks: dispatch.suspended_stop?.background_tasks
+    background_tasks: tasks
   }, latestStop.at, (childId, childEvents) =>
     proveAbsentChildTerminal(childId, dispatch.session_id, parentTranscript, latestStop.at, childEvents));
   if (verdict.outcome !== 'terminal') {
@@ -377,7 +420,8 @@ function rejudgeLatestWorkerStop(state: HookStateData, dispatch: SkillDispatch):
     terminal: {
       evidence: entry.handback?.message ?? latestStop.message ?? dispatch.suspended_stop?.last_assistant_message,
       lastMessage: latestStop.message ?? dispatch.suspended_stop?.last_assistant_message ?? null,
-      recovered: verdict.recovered_children ?? []
+      recovered: verdict.recovered_children ?? [],
+      stopIndex
     }
   };
 }
@@ -385,10 +429,10 @@ function rejudgeLatestWorkerStop(state: HookStateData, dispatch: SkillDispatch):
 // Terminal evidence for a pre-ledger record: the worker transcript carries
 // no async Agent or background Bash launch and ends on its own successful
 // handback. Returns the handback report or the unresolved reason.
-function legacyTerminalEvidence(state: HookStateData, record: SkillDispatch):
+function legacyTerminalEvidence(state: HookStateData, record: SkillDispatch, agentId: string | undefined):
   | { handback: string; transcriptPath: string; agentId: string | null }
   | { unresolved: string } {
-  const source = workerTranscript(state, record);
+  const source = workerTranscript(state, record, agentId);
   if (source.transcriptPath === null || source.agentId === null) {
     return { unresolved: 'no worker transcript or agent on record' };
   }
@@ -424,17 +468,17 @@ function replayDeferred(state: HookStateData, attempt: Attempt, held: Parameters
   let lastMessage: string | null = null;
   let recovered: RecoveredChildProof[] = [];
   if (ledger === null) {
-    const terminal = legacyTerminalEvidence(state, dispatch);
+    const terminal = legacyTerminalEvidence(state, dispatch, dispatch.agent_id);
     if ('unresolved' in terminal) return 'unresolved: ' + terminal.unresolved;
     terminalEvidence = terminal.handback;
   } else {
-    const rejudge = rejudgeLatestWorkerStop(state, dispatch);
+    const rejudge = rejudgeLatestWorkerStop(state, dispatch, dispatch.agent_id);
     if ('refused' in rejudge) return 'unresolved: ' + rejudge.refused;
     terminalEvidence = rejudge.terminal.evidence;
     lastMessage = rejudge.terminal.lastMessage;
     recovered = rejudge.terminal.recovered;
   }
-  const source = workerTranscript(state, dispatch);
+  const source = workerTranscript(state, dispatch, dispatch.agent_id);
   if (source.transcriptPath === null || dispatch.expected_pin === undefined) {
     return 'unresolved: no worker transcript to rebuild effort from';
   }
@@ -503,40 +547,139 @@ function appendReplayEvidence(record: EffortEvidenceRecord): void {
   fs.appendFileSync(filePath, JSON.stringify(record) + '\n');
 }
 
-// A suspended record re-judges its retained stop against the current ledger:
-// only child terminal stops recorded before the stop count, a worker start
-// after it is never terminal, and a still-live suspension reports what is
-// still live or missing.
-function replaySuspended(state: HookStateData, attempt: Attempt, held: Parameters<typeof completeDispatch>[2]): CompletionResult | string {
-  const { dispatch } = attempt.match;
-  const stop = dispatch.suspended_stop as SuspendedStop;
-  const rejudge = rejudgeLatestWorkerStop(state, dispatch);
-  if ('refused' in rejudge) return 'unresolved: ' + rejudge.refused;
-  const source = workerTranscript(state, dispatch);
-  if (source.transcriptPath === null) return 'unresolved: no worker transcript to rebuild effort from';
-  // The suspended completion never claimed the record; the replay claims it
-  // so the recheck path's claim check stands. The completer reads the claim
-  // off this snapshot, so mirror it locally.
-  if (dispatch.claimed_at === undefined) {
-    if (!claimDispatch(dispatch.window_key)) {
-      return `refused: completion already claimed for ${dispatch.window_key}`;
-    }
-    dispatch.claimed_at = Date.now();
+// Recover the worker id a lost PostToolUse:Skill receipt never bound: the
+// caller transcript's user entry whose tool_result block names the record's
+// tool_use_id and whose toolUseResult is a forked receipt (status 'forked'
+// plus a non-empty agentId), read from the admission stamp when it still
+// holds and from the file head otherwise — the result only ever lands
+// after the stamped call. The record's own tool_use_id and a resolvable
+// caller transcript are required; anything else refuses naming what was
+// checked.
+function recoverForkedReceipt(record: SkillDispatch):
+  | { receipt: { agentId: string; taskId?: string } }
+  | { refused: string } {
+  if (record.tool_use_id === undefined || record.tool_use_id === '') {
+    return { refused: 'no tool_use_id on record' };
   }
+  const transcript = recordTranscriptPath(record, {});
+  if (transcript === null) {
+    return { refused: 'no caller transcript on record' };
+  }
+  const stamp = record.admission_position;
+  const fromByte = stamp !== undefined && stamp.path === transcript && positionHolds(stamp) ? stamp.byte : 0;
+  const tail = readTranscriptTail(transcript, fromByte);
+  if (tail === null) {
+    return { refused: `caller transcript unreadable: ${transcript}` };
+  }
+  let otherSession: string | null = null;
+  for (const line of tail.lines) {
+    const entry = parseTranscriptLine(line.text);
+    if (entry === null || !hasToolResultFor(entry, record.tool_use_id)) continue;
+    const entrySession = entry.sessionId;
+    if (entrySession !== record.session_id) {
+      otherSession = typeof entrySession === 'string' ? entrySession : 'unknown';
+      continue;
+    }
+    const result = entry.toolUseResult;
+    if (result === null || typeof result !== 'object' || Array.isArray(result)) {
+      return { refused: `tool_result for ${record.tool_use_id} is not a forked receipt` };
+    }
+    const receipt = result as Record<string, unknown>;
+    if (receipt.status !== 'forked' || typeof receipt.agentId !== 'string' || receipt.agentId === '') {
+      return { refused: `tool_result for ${record.tool_use_id} is not a forked receipt` };
+    }
+    const taskId = typeof receipt.taskId === 'string' && receipt.taskId !== ''
+      ? receipt.taskId
+      : typeof receipt.task_id === 'string' && receipt.task_id !== ''
+        ? receipt.task_id
+        : undefined;
+    return { receipt: { agentId: receipt.agentId, taskId } };
+  }
+  if (otherSession !== null) {
+    return { refused: `tool_result for ${record.tool_use_id} belongs to session ${otherSession}, not ${record.session_id}` };
+  }
+  return { refused: `no tool_result for tool_use_id ${record.tool_use_id} in caller transcript` };
+}
+
+// The one fork route for unclaimed records: a suspended record re-judges
+// its retained stop, a never-bound record (lost receipt) recovers its
+// worker from the caller transcript first. Both prove the latest ledger
+// stop terminal — or the legacy transcript rule for pre-ledger records —
+// then bind and claim the exact attempt in one checked write and complete
+// through the shared completer.
+function replayForkAttempt(state: HookStateData, attempt: Attempt, held: Parameters<typeof completeDispatch>[2]): CompletionResult | string {
+  const { dispatch } = attempt.match;
+  let agentId = dispatch.agent_id;
+  let taskId: string | undefined;
+  const transcriptKnown = dispatch.tool_use_id !== undefined && recordTranscriptPath(dispatch, {}) !== null;
+  if (dispatch.agent_id === undefined || transcriptKnown) {
+    const recovered = recoverForkedReceipt(dispatch);
+    if ('refused' in recovered) {
+      if (dispatch.agent_id === undefined) return 'refused: ' + recovered.refused;
+    } else if (dispatch.agent_id === undefined) {
+      agentId = recovered.receipt.agentId;
+      taskId = recovered.receipt.taskId;
+    } else if (recovered.receipt.agentId !== dispatch.agent_id) {
+      return `refused: another agent ${dispatch.agent_id} is bound to this attempt; the receipt names ${recovered.receipt.agentId}`;
+    }
+  }
+  if (agentId === undefined) {
+    return 'refused: no bound worker agent and no forked receipt in the caller transcript';
+  }
+  const hasLedger = state.agent_lifecycle?.[lifecycleKey(dispatch.session_id, agentId)] !== undefined;
+  let terminalEvidence: string | undefined;
+  let lastMessage: string | null = null;
+  let recovered: RecoveredChildProof[] = [];
+  let judgedStopIndex = -1;
+  if (hasLedger) {
+    const rejudge = rejudgeLatestWorkerStop(state, dispatch, agentId);
+    if ('refused' in rejudge) return 'unresolved: ' + rejudge.refused;
+    terminalEvidence = rejudge.terminal.evidence;
+    lastMessage = rejudge.terminal.lastMessage;
+    recovered = rejudge.terminal.recovered;
+    judgedStopIndex = rejudge.terminal.stopIndex;
+  } else {
+    const terminal = legacyTerminalEvidence(state, dispatch, agentId);
+    if ('unresolved' in terminal) return 'unresolved: ' + terminal.unresolved;
+    terminalEvidence = terminal.handback;
+  }
+  const source = workerTranscript(state, dispatch, agentId);
+  if (source.transcriptPath === null) {
+    return 'unresolved: no worker transcript to rebuild effort from';
+  }
+  const write = bindAndClaimDispatchAttempt(dispatch.window_key, {
+    session_id: dispatch.session_id,
+    opened_at: dispatch.opened_at,
+    tool_use_id: dispatch.tool_use_id,
+    agent_id: agentId,
+    task_id: taskId,
+    judged_latest_stop_index: judgedStopIndex,
+    claimed_at: dispatch.claimed_at,
+    completed_at: dispatch.completed_at
+  });
+  if (write.status !== 'bound-claimed') {
+    return 'refused: ' + write.reason;
+  }
+  // The completer checks the claim and the bound identity off this
+  // snapshot: mirror the mutation's writes.
+  dispatch.agent_id = write.record.agent_id;
+  dispatch.task_id = write.record.task_id;
+  dispatch.forked = write.record.forked;
+  dispatch.claimed_at = write.record.claimed_at;
   const result = completeDispatchResult(dispatch, {
     skillName: dispatch.skill,
     argsPath: dispatch.handoff_path,
     handoff: attempt.match.handoff,
-    terminalEvidence: rejudge.terminal.evidence,
+    terminalEvidence,
     effortEvidence: {
       kind: 'fork' as const,
       transcriptPath: source.transcriptPath,
       agentId: source.agentId,
       sessionId: dispatch.session_id,
-      hookEffortLevel: stop.effort_level ?? null,
-      lastAssistantMessage: rejudge.terminal.lastMessage
+      hookEffortLevel: dispatch.suspended_stop?.effort_level ?? source.held?.effort_level ?? null,
+      lastAssistantMessage: lastMessage ?? source.held?.last_assistant_message ?? null
     },
-    recovered_children: rejudge.terminal.recovered.length > 0 ? rejudge.terminal.recovered : undefined,
+    recovered_children: recovered.length > 0 ? recovered : undefined,
     evidenceSource: 'cli-replay',
     recheck: true
   }, held);
@@ -554,17 +697,17 @@ function replayForkCompletion(state: HookStateData, attempt: Attempt, held: Para
   let recovered: RecoveredChildProof[] = [];
   let effort: ReturnType<typeof workerTranscript> | null = null;
   if (ledger !== null) {
-    const rejudge = rejudgeLatestWorkerStop(state, dispatch);
+    const rejudge = rejudgeLatestWorkerStop(state, dispatch, dispatch.agent_id);
     if ('refused' in rejudge) return 'unresolved: ' + rejudge.refused;
     terminalEvidence = rejudge.terminal.evidence;
     lastMessage = rejudge.terminal.lastMessage;
     recovered = rejudge.terminal.recovered;
-    effort = workerTranscript(state, dispatch);
+    effort = workerTranscript(state, dispatch, dispatch.agent_id);
   } else {
-    const terminal = legacyTerminalEvidence(state, dispatch);
+    const terminal = legacyTerminalEvidence(state, dispatch, dispatch.agent_id);
     if ('unresolved' in terminal) return 'unresolved: ' + terminal.unresolved;
     terminalEvidence = terminal.handback;
-    effort = { transcriptPath: terminal.transcriptPath, agentId: terminal.agentId };
+    effort = { transcriptPath: terminal.transcriptPath, agentId: terminal.agentId, held: null };
   }
   if (effort.transcriptPath === null) {
     return 'unresolved: no worker transcript to rebuild effort from';
@@ -601,7 +744,10 @@ function eligibility(match: Match, phaseNow: string | null): Eligibility {
     return { eligible: false, reason: 'completion already passed' };
   }
   if (dispatch.completed_at === undefined) {
-    return Date.now() - (dispatch.claimed_at as number) < RECHECK_CLAIM_LIVE_MS
+    if (dispatch.claimed_at === undefined) {
+      return { eligible: true };
+    }
+    return Date.now() - dispatch.claimed_at < RECHECK_CLAIM_LIVE_MS
       ? { eligible: false, reason: 'completion still running' }
       : { eligible: true };
   }
@@ -702,10 +848,6 @@ function main(): number {
 
     const { dispatch } = match;
     const kind = replayKind(readHookState(true), dispatch);
-    if (kind === 'completion' && dispatch.claimed_at === undefined) {
-      console.log(`recheck-completion: refused: record ${dispatch.window_key} has no claim and no blocking verdict`);
-      return 1;
-    }
 
     if (kind === 'deferred') {
       const outcome = replayDeferred(readHookState(true), { match, kind }, held);
@@ -715,14 +857,17 @@ function main(): number {
       }
       return reportVerified(state, args.step, dispatch);
     }
-    if (kind === 'suspended') {
-      const outcome = replaySuspended(readHookState(true), { match, kind }, held);
-      return reportAfterCompleting(outcome, args.step, dispatch);
-    }
     const gate = eligibility(match, workspacePhase());
     if (!gate.eligible) {
       console.log(`recheck-completion: refused: ${gate.reason} (step '${args.step}')`);
       return 1;
+    }
+    if (dispatch.claimed_at === undefined) {
+      // The one fork route for unclaimed records: suspended, never-bound
+      // (lost receipt) and bound-but-unclaimed all bind or claim through
+      // the checked write after terminal proof.
+      const outcome = replayForkAttempt(readHookState(true), { match, kind }, held);
+      return reportAfterCompleting(outcome, args.step, dispatch);
     }
     if (kind === 'killed' || dispatch.agent_id !== undefined || latestEvidenceRecord(dispatchIdOf(dispatch))?.dispatch_kind === 'fork') {
       const outcome = replayForkCompletion(readHookState(true), { match, kind }, held);

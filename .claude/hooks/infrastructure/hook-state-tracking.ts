@@ -110,7 +110,7 @@ function firstNonEmpty(...values: (string | null | undefined)[]): string | null 
   return null;
 }
 
-function parseTranscriptLine(line: string): Record<string, unknown> | null {
+export function parseTranscriptLine(line: string): Record<string, unknown> | null {
   let parsed: unknown;
   try {
     parsed = JSON.parse(line);
@@ -122,7 +122,7 @@ function parseTranscriptLine(line: string): Record<string, unknown> | null {
     : null;
 }
 
-function hasToolResultFor(entry: Record<string, unknown>, toolUseId: string): boolean {
+export function hasToolResultFor(entry: Record<string, unknown>, toolUseId: string): boolean {
   const message = entry.message;
   if (message === null || typeof message !== 'object') return false;
   const content = (message as { content?: unknown }).content;
@@ -882,6 +882,81 @@ export function claimDispatch(windowKey: string, now: number = Date.now()): bool
     }
     dispatch.claimed_at = now;
     return true;
+  });
+}
+
+export type BindClaimResult =
+  | { status: 'bound-claimed'; record: SkillDispatch }
+  | { status: 'rejected'; reason: string };
+
+// The recheck route's one write for an unclaimed record: recheck the exact
+// attempt inside the mutation (a claim or completion landed since the
+// judged read keeps that completer's work — recheck adds nothing), refuse
+// when a different agent bound or a worker start superseded the judged
+// stop, then bind a never-bound record through the shared helper and take
+// the claim. A bound record (for example suspended) claims when its
+// agent_id equals the judged worker. Pruning runs only after the bind, so
+// the worker's ledger entry is rooted before retention sweeps. -1 for
+// judged_latest_stop_index marks the legacy transcript rule: any recorded
+// start at all supersedes it.
+export function bindAndClaimDispatchAttempt(
+  windowKey: string,
+  expected: {
+    session_id: string;
+    opened_at: number;
+    tool_use_id?: string;
+    agent_id: string;
+    task_id?: string;
+    judged_latest_stop_index: number;
+    claimed_at?: number;
+    completed_at?: number;
+  },
+  now: number = Date.now()
+): BindClaimResult {
+  return mutateHookStateStrict((state): BindClaimResult => {
+    const record: SkillDispatch | undefined = state.skill_dispatches?.[windowKey];
+    if (record === undefined) {
+      return { status: 'rejected', reason: `attempt ${windowKey} no longer has a live record` };
+    }
+    if (record.session_id !== expected.session_id || record.opened_at !== expected.opened_at
+      || record.tool_use_id !== expected.tool_use_id) {
+      return { status: 'rejected', reason: `attempt ${windowKey} was replaced since the judged read` };
+    }
+    if ((record.claimed_at ?? null) !== (expected.claimed_at ?? null)
+      || (record.completed_at ?? null) !== (expected.completed_at ?? null)) {
+      return { status: 'rejected', reason: `attempt ${windowKey} was claimed or completed after the judged read` };
+    }
+    if (record.agent_id !== undefined && record.agent_id !== expected.agent_id) {
+      return { status: 'rejected', reason: `another agent ${record.agent_id} is bound to attempt ${windowKey}` };
+    }
+    const events = state.agent_lifecycle?.[lifecycleKey(record.session_id, expected.agent_id)]?.events ?? [];
+    const freshStop = events.findLastIndex((event) => event.kind === 'stop');
+    if (expected.judged_latest_stop_index === -1) {
+      if (events.some((event) => event.kind === 'start')) {
+        return { status: 'rejected', reason: `worker ${expected.agent_id} has ledger events the legacy transcript proof never saw` };
+      }
+    } else if (freshStop !== expected.judged_latest_stop_index
+      || events.slice(freshStop + 1).some((event) => event.kind === 'start')) {
+      return { status: 'rejected', reason: `worker ${expected.agent_id} ledger advanced past the judged stop` };
+    }
+    let bound = record;
+    if (record.agent_id === undefined) {
+      const bind = bindDispatchAgentInState(state, windowKey, {
+        agent_id: expected.agent_id,
+        task_id: expected.task_id,
+        session_id: record.session_id,
+        skill: record.skill,
+        tool_use_id: record.tool_use_id
+      }, now);
+      if (bind.status !== 'bound') {
+        return { status: 'rejected', reason: `bind rejected (${bind.reason}) for attempt ${windowKey}` };
+      }
+      bound = bind.record;
+      bound.forked = true;
+    }
+    bound.claimed_at = now;
+    pruneSkillDispatches(state, now);
+    return { status: 'bound-claimed', record: bound };
   });
 }
 
