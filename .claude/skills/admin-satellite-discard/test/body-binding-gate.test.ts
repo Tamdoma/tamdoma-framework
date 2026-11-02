@@ -7,7 +7,7 @@
 import { describe, expect, test } from 'bun:test';
 import { appendFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { createFixture, writeJson, type DiscardFixture } from './fixture';
+import { createFixture, type DiscardFixture } from './fixture';
 
 const CODE = 'SATELLITE_BODY_BINDING_STALE';
 
@@ -18,19 +18,9 @@ async function readyGate(options?: { withIntent?: boolean }): Promise<DiscardFix
   await fix.rebuildCycleSite('site-2');
   if (options?.withIntent === true) await fix.recordGateIntent();
   await fix.rereview();
-  refreshReadiness(fix);
   fix.writeGate();
   fix.writeGatePhase();
   return fix;
-}
-
-// Deploy-readiness freshness is recomputed per run so the TTL check never
-// ages out this fixture.
-function refreshReadiness(fix: DiscardFixture): void {
-  writeJson(join(fix.artifactRoot, '09-network', 'network-deploy-readiness.json'), {
-    overall_status: 'pass',
-    network_audit_completed_at: new Date().toISOString()
-  });
 }
 
 const editBody = (fix: DiscardFixture, siteId: string, slug: string): void => {
@@ -119,7 +109,6 @@ describe('body-binding gate refusal', () => {
     try {
       await fix2.rebuildCycleSite('site-2');
       await fix2.rereview();
-      refreshReadiness(fix2);
       fix2.writeGate();
       const rejected = fix2.runReject(['site-1'], 'copy regression');
       expect(rejected.code).toBe(0);
