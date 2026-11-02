@@ -7,7 +7,7 @@ import Ajv2020 from 'ajv/dist/2020';
 import addFormats from 'ajv-formats';
 import { sha256, stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
 import { ArtifactLoadStop } from '../../_shared/libraries/artifact-contract';
-import { fitPageSelection, drawSeedHash, type DrawPreview } from '../../_shared/scripts/site-draws';
+import { fitPageSelection, drawSeedHash, isPlanRecorded, type DrawPreview } from '../../_shared/scripts/site-draws';
 import {
   configHash,
   eligibleBySlug,
@@ -584,7 +584,15 @@ function buildFiles(observations: ObservationsFile, outputDir: string, niche: st
     }
   });
 
-  files.set(join(outputDir, 'citations.json'), {
+  files.set(join(outputDir, 'citations.json'), citationsPoolFile(outputDir, observations.citations));
+
+  return files;
+}
+
+// The one citations.json body builder: fresh builds call it through
+// buildFiles, the recorded build calls it for the accepted new entries.
+function citationsPoolFile(outputDir: string, citations: CitationEntry[]): PoolFile {
+  return {
     path: join(outputDir, 'citations.json'),
     def: 'citations',
     arrayKey: 'citations',
@@ -592,22 +600,20 @@ function buildFiles(observations: ObservationsFile, outputDir: string, niche: st
     label: 'citations.json',
     body: {
       _schema_version: '1.0.0',
-      citations: observations.citations.map((entry) => ({
+      citations: citations.map((entry) => ({
         url: entry.url,
         title: entry.probe.fetched_title,
         ...(entry.publisher === undefined ? {} : { publisher: entry.publisher }),
         source_url: entry.url,
         observed_at: entry.observed_at
       })),
-      sources: sourcesOf(observations.citations.map((entry) => ({ source_url: entry.url }))),
+      sources: sourcesOf(citations.map((entry) => ({ source_url: entry.url }))),
       item_sources: itemSourcesOf(
-        observations.citations.map((entry) => ({ key: entry.url, source_url: entry.url, observed_at: entry.observed_at })),
+        citations.map((entry) => ({ key: entry.url, source_url: entry.url, observed_at: entry.observed_at })),
         (entry) => entry.key
       ) as unknown as JsonValue
     }
-  });
-
-  return files;
+  };
 }
 
 function checkPoolFile(file: PoolFile, code: 'POOLS_SCHEMA_INVALID' | 'FROZEN_POOLS_INVALID'): void {
@@ -841,10 +847,6 @@ async function parityGate(args: ParityGateArgs): Promise<number> {
   const draws = drawReport(preview);
   if (draws.length > 0) throw new HaltError('POOL_DRAWS_FAILED', draws.join('\n'));
 
-  // An update run keeps the eligibility evidence its first plan recorded.
-  const cycles = (ledger?.update_cycles as unknown[] | undefined) ?? [];
-  if (cycles.length > 0) return 0;
-
   const citationsBytes = readFileSync(join(args.artifactRoot, '00-network', 'citations.json'));
   const verdict = evidenceVerdict(join(args.outputDir, 'dilutor-eligibility.json'), {
     configHash: configHashValue,
@@ -908,6 +910,73 @@ async function runCheck(
   const gate = await parityGate({ mode: 'check', configRaw, networkConfig, outputDir, artifactRoot: dirname(outputDir), ledgerPath, stdout });
   if (gate !== 0) return gate;
   stdout(`OK ${expected.size} files pass\n`);
+  return 0;
+}
+
+// recorded-citation-refresh: once the ledger carries a completed
+// network-plan entry the pool set is frozen by the plan; --check validates
+// citations.json alone, then the fit/facts verdicts against the recorded
+// pages. No EMPTY branch: the pre-plan signal does not apply, a missing
+// file is FROZEN_POOLS_INVALID.
+async function runRecordedCheck(
+  outputDir: string,
+  configRaw: unknown,
+  networkConfig: string,
+  ledgerPath: string,
+  stdout: (chunk: string) => void
+): Promise<number> {
+  const citationsPath = join(outputDir, 'citations.json');
+  const def: ExpectedFile = { path: citationsPath, need: 0, kind: 'citations', label: 'citations.json' };
+  if (!existsSync(citationsPath)) {
+    throw new HaltError('FROZEN_POOLS_INVALID', 'citations.json: file missing');
+  }
+  const poolFile = readPoolFile(citationsPath, def);
+  checkPoolFile(poolFile, 'FROZEN_POOLS_INVALID');
+  assertPoolsSmellClean([poolFile], outputDir);
+  const gate = await parityGate({ mode: 'check', configRaw, networkConfig, outputDir, artifactRoot: dirname(outputDir), ledgerPath, stdout });
+  if (gate !== 0) return gate;
+  stdout('OK 1 files pass\n');
+  return 0;
+}
+
+// The recorded build appends accepted new citation observations to the
+// frozen citations.json and writes nothing else: the plan owns every other
+// pool file. Deduping against the frozen URLs happens before the probe
+// gate, so re-observed frozen citations are skipped, never re-judged.
+function runRecordedBuild(
+  observations: ObservationsFile,
+  outputDir: string,
+  stdout: (chunk: string) => void
+): number {
+  const citationsPath = join(outputDir, 'citations.json');
+  const frozen = readPoolFile(citationsPath, { path: citationsPath, need: 0, kind: 'citations', label: 'citations.json' });
+  checkPoolFile(frozen, 'FROZEN_POOLS_INVALID');
+  const frozenUrls = new Set((frozen.body.citations as Array<{ url: string }>).map((entry) => entry.url.toLowerCase()));
+  const fresh = observations.citations.filter((entry) => !frozenUrls.has(entry.url.toLowerCase()));
+  assertCitationsAccepted({ ...observations, citations: fresh });
+  if (fresh.length === 0) {
+    stdout('citations.json unchanged: no new citations\n');
+    return 0;
+  }
+  const added = citationsPoolFile(outputDir, fresh);
+  const merged: PoolFile = {
+    ...frozen,
+    body: {
+      ...frozen.body,
+      citations: [...(frozen.body.citations as JsonValue[]), ...(added.body.citations as JsonValue[])],
+      sources: [...new Set([...(frozen.body.sources as JsonValue[]), ...(added.body.sources as JsonValue[])])],
+      item_sources: {
+        ...(frozen.body.item_sources as JsonObject | undefined),
+        ...(added.body.item_sources as JsonObject | undefined)
+      }
+    }
+  };
+  checkPoolFile(merged, 'POOLS_SCHEMA_INVALID');
+  assertPoolsSmellClean([merged], outputDir);
+  const tmpPath = `${citationsPath}.tmp-${process.pid}`;
+  writeFileSync(tmpPath, stableJsonForHash(merged.body as JsonValue), 'utf8');
+  renameSync(tmpPath, citationsPath);
+  stdout(`wrote ${citationsPath}\n`);
   return 0;
 }
 
@@ -979,11 +1048,14 @@ export async function main(
       ? (JSON.parse(readFileSync(ledgerPath, 'utf8')) as NetworkLedger)
       : null;
     const seedHash = drawSeedHash(preLedger, configHash(config), ledgerPath);
-    const plans = planSites(config, seedHash);
-    const expected = expectedFiles(args.outputDir, plans);
+    const recorded = isPlanRecorded(preLedger);
+    const plans = recorded ? [] : planSites(config, seedHash);
+    const expected = recorded ? new Map<string, ExpectedFile>() : expectedFiles(args.outputDir, plans);
 
     if (args.check) {
-      return await runCheck(args.outputDir, expected, config, args.networkConfig, ledgerPath, stdout);
+      return recorded
+        ? await runRecordedCheck(args.outputDir, config, args.networkConfig, ledgerPath, stdout)
+        : await runCheck(args.outputDir, expected, config, args.networkConfig, ledgerPath, stdout);
     }
 
     const observations = readJsonFile(args.observations ?? '');
@@ -992,6 +1064,9 @@ export async function main(
       schemaInvalid(`observations network_id ${observations.network_id} does not match config ${config.network_id}`);
     }
     checkObservationsNonEmpty(observations);
+    if (recorded) {
+      return runRecordedBuild(observations, args.outputDir, stdout);
+    }
     assertCitationsAccepted(observations);
     const files = buildFiles(observations, args.outputDir, config.client.industry);
 
@@ -1058,6 +1133,10 @@ export async function main(
   } catch (error) {
     if (error instanceof HaltError) {
       stderr(`HALT: ${error.code}: ${error.detail}\n`);
+      return 1;
+    }
+    if (error instanceof Error && error.message.startsWith('HALT: ')) {
+      stderr(error.message + '\n');
       return 1;
     }
     throw error;

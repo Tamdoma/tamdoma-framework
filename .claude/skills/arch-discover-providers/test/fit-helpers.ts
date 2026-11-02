@@ -68,8 +68,10 @@ async function writeSeededFacts(configPath: string, outputDir: string, ledgerPat
 
 // The four-argument form (no judgments) seeds every drawn page eligible for
 // the full citation pool; the five-argument form freezes the given judgments.
-// Both also write the bound check-satisfying topic-facts.json.
-export async function writeEligibility(
+// writeEligibilityOnly writes only dilutor-eligibility.json — the
+// recorded-citation-refresh tests need the fit-bound/facts-stale intermediate
+// state, which writeEligibility's facts reseed would erase.
+export async function writeEligibilityOnly(
   configPath: string,
   outputDir: string,
   ledgerPath: string,
@@ -82,7 +84,17 @@ export async function writeEligibility(
     : judgmentsOrNow;
   const now = typeof judgmentsOrNow === 'string' ? judgmentsOrNow : (nowArg ?? '');
   writeJsonFile(join(outputDir, ELIGIBILITY_FILENAME), buildEligibilityFile(judgments, bound.input, now, bound.networkId));
-  await writeSeededFacts(configPath, outputDir, ledgerPath, now);
+}
+
+export async function writeEligibility(
+  configPath: string,
+  outputDir: string,
+  ledgerPath: string,
+  judgmentsOrNow: FitJudgments | string,
+  nowArg?: string
+): Promise<void> {
+  await writeEligibilityOnly(configPath, outputDir, ledgerPath, judgmentsOrNow, nowArg);
+  await writeSeededFacts(configPath, outputDir, ledgerPath, typeof judgmentsOrNow === 'string' ? judgmentsOrNow : (nowArg ?? ''));
 }
 
 // writeAllEligible seeds the eligibility artifact every sandbox fresh-plan run
