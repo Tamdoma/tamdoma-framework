@@ -62,6 +62,8 @@ verdict.
 | `sites/site-*/08-domain/` | recorded `per-site-domain-purchase` external output |
 | `homepage-chain/` | two-site seed plus committed design-plan, site-design packages and review findings feeding the design/variety chain |
 
+Named `04-content` units re-record through `.claude/workflow/scripts/record-fixture-weave.ts --grant "<approved literal>" --units site-N/<slug>[,site-M/chrome]...`: a `--grant`-gated recorder that drives one real `write-satellite-batch` session per named site inside a scratch consumer, lands the real finalize and copy-verdict cycle, and leaves every unnamed unit byte-identical; `sites/site-*/04-content/recording-meta.json` names the grant, model, sessions, cost and revision of the last run.
+
 ## Homepage chain
 
 `homepage-chain/` is the two-site case (`homepage-chain-2026-q4`) for the
@@ -122,6 +124,10 @@ inventory.
 ## Command inventory
 
 - Fixture spine: `bun .claude/workspaces/seo/satellite-network/test/run-fixture-network.ts`
+- Fixture weave: `bun ./.claude/workflow/scripts/record-fixture-weave.ts --grant "fixture-weave re-record under the 2026-11-03 operator grants" --units site-3/our-story`
+  — `--units` accepts comma-separated `site-N/<slug>` and `site-N/chrome` units.
+  The recorded grants are consumed; another paid run requires renewed operator
+  approval and the command's grant literal must match that approval.
 - Recorded G23 capture: `bun ./.claude/workflow/scripts/record-homepage-chain.ts --grant "G23: the two-site rerun replacing failed G22 under per-session working roots and the sampled-route contrast check (operator, 2026-10-24)"`
   — spend bounded at USD 15. Wrote `homepage-chain/recordings/` and removed
   the run root and trust entries. G23 is consumed; any rerun requires a new

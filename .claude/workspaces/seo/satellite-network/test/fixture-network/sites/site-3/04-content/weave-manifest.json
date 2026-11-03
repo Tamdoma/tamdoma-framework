@@ -245,20 +245,20 @@
     {
       "site_id": "site-3",
       "page_slug": "our-story",
-      "url": "https://azagc.org/industry-resources/contractor-licensing-arizona",
-      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+      "url": "https://www.iccsafe.org/content/international-plumbing-code-ipc-home-page/",
+      "iso_timestamp": "2026-11-03T23:09:37.423Z"
     },
     {
       "site_id": "site-3",
       "page_slug": "our-story",
-      "url": "https://www.accuweather.com/en/winter-weather/how-to-prevent-frozen-pipes-during-a-winter-storm-and-what-to-do-if-they-freeze/1855471",
-      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+      "url": "https://codes.iapmo.org/",
+      "iso_timestamp": "2026-11-03T23:09:37.423Z"
     },
     {
       "site_id": "site-3",
       "page_slug": "our-story",
-      "url": "https://codes.iccsafe.org/content/IPC2021P1/preface",
-      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+      "url": "https://www.thisoldhouse.com/bathrooms/21017864/how-to-fix-a-leaky-or-runny-toilet",
+      "iso_timestamp": "2026-11-03T23:09:37.423Z"
     },
     {
       "site_id": "site-3",
@@ -1086,58 +1086,50 @@
       "kind": "about",
       "generation": {
         "source": "session",
-        "session_id": "content-fixture-network-2026-q1-r1-b7",
-        "tool_use_id": "write-satellite-batch:our-story",
-        "body_sha256": "99758b7a020ff1ae14e6a45d223b8d7b8fecfdb779f23ef94ccd9cc7d1ab784c"
+        "body_sha256": "e22ab31f13718ed56770db13628f107e728a7253f770ec7a37dffe9bd268853f"
       },
       "links": [
         {
           "kind": "dilutor",
-          "anchor_text": "the Arizona contractor license requirements guide",
+          "anchor_text": "a plain case for the model plumbing code",
           "anchor_type": "dilutor",
-          "target_url": "https://azagc.org/industry-resources/contractor-licensing-arizona",
+          "target_url": "https://www.iccsafe.org/content/international-plumbing-code-ipc-home-page/",
           "position": "dilutor"
         },
         {
           "kind": "dilutor",
-          "anchor_text": "this guide on preventing frozen pipes during a winter storm",
+          "anchor_text": "a searchable library of plumbing codes",
           "anchor_type": "dilutor",
-          "target_url": "https://www.accuweather.com/en/winter-weather/how-to-prevent-frozen-pipes-during-a-winter-storm-and-what-to-do-if-they-freeze/1855471",
+          "target_url": "https://codes.iapmo.org/",
           "position": "dilutor"
         },
         {
           "kind": "dilutor",
-          "anchor_text": "the preface to the 2021 International Plumbing Code",
+          "anchor_text": "a step-by-step guide to fixing a leaking toilet",
           "anchor_type": "dilutor",
-          "target_url": "https://codes.iccsafe.org/content/IPC2021P1/preface",
+          "target_url": "https://www.thisoldhouse.com/bathrooms/21017864/how-to-fix-a-leaky-or-runny-toilet",
           "position": "dilutor"
         }
       ],
-      "anchor_judgments_body_sha256": "99758b7a020ff1ae14e6a45d223b8d7b8fecfdb779f23ef94ccd9cc7d1ab784c",
+      "anchor_judgments_body_sha256": "e22ab31f13718ed56770db13628f107e728a7253f770ec7a37dffe9bd268853f",
       "anchor_judgments": [
         {
-          "anchor_text": "the Arizona contractor license requirements guide",
-          "target_url": "https://azagc.org/industry-resources/contractor-licensing-arizona",
+          "target_url": "https://www.iccsafe.org/content/international-plumbing-code-ipc-home-page/",
+          "anchor_text": "a plain case for the model plumbing code",
           "verdict": "YES",
-          "rationale": "Anchor names the Arizona contractor license requirements guide as an example published document, matching the target.",
-          "session_id": "content-fixture-network-2026-q1-r1-b7",
-          "tool_use_id": "write-satellite-batch:our-story"
+          "rationale": "Points readers to the code publisher's own page on the plumbing code, which the sentence offers as rules behind a line item."
         },
         {
-          "anchor_text": "this guide on preventing frozen pipes during a winter storm",
-          "target_url": "https://www.accuweather.com/en/winter-weather/how-to-prevent-frozen-pipes-during-a-winter-storm-and-what-to-do-if-they-freeze/1855471",
+          "target_url": "https://codes.iapmo.org/",
+          "anchor_text": "a searchable library of plumbing codes",
           "verdict": "YES",
-          "rationale": "Anchor names the frozen pipes prevention guide, matching the target title.",
-          "session_id": "content-fixture-network-2026-q1-r1-b7",
-          "tool_use_id": "write-satellite-batch:our-story"
+          "rationale": "Points readers to a code library for the rules the sentence mentions."
         },
         {
-          "anchor_text": "the preface to the 2021 International Plumbing Code",
-          "target_url": "https://codes.iccsafe.org/content/IPC2021P1/preface",
+          "target_url": "https://www.thisoldhouse.com/bathrooms/21017864/how-to-fix-a-leaky-or-runny-toilet",
+          "anchor_text": "a step-by-step guide to fixing a leaking toilet",
           "verdict": "YES",
-          "rationale": "Anchor names the 2021 International Plumbing Code preface, matching the target.",
-          "session_id": "content-fixture-network-2026-q1-r1-b7",
-          "tool_use_id": "write-satellite-batch:our-story"
+          "rationale": "A repair guide that shows what a common plumbing repair involves before it is priced."
         }
       ]
     },

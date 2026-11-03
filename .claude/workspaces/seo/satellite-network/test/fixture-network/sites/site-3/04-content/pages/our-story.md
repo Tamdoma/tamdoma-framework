@@ -4,40 +4,31 @@ _weave_run_id: content-batch-site-3
 _weaver_seed: aa99a344ebecd20c
 _weaver_skill_version: 1.0.0
 kind: about
-meta_description: 'Why this site exists, what it covers and how it researches costs: published price ranges and permit fee schedules, reconstructed into realistic totals.'
+meta_description: Why these pages count the costs a plumbing quote tends to leave out, what they cover, and how the totals are built for Albuquerque readers.
 schema_payload_path: 02-schema/schema.json
 slug: our-story
 title: Our Story
 url_path: /our-story
 ---
 
-# Our Story
+A quote is a starting number. The bill you pay is the quote plus everything the quote left out. If you are checking a plumbing budget in Albuquerque, that gap is the part worth understanding before you sign anything.
 
-## Why this site exists
+## What you will find here
 
-This site is here to help readers budget honestly. That includes the costs a quote tends to leave out.
+Honest budgeting counts the costs quotes tend to leave out. That is the reason these pages exist. Each one takes a job and splits it into line items, so you can see what each part adds to the total.
 
-## What the site covers
+## The costs we itemize
 
-Coverage is line-item cost breakdowns, hidden fees, and the places where a quote and the final invoice come apart.
+Coverage stays inside three things: line-item cost breakdowns, hidden fees, and the places where quotes diverge from final bills.
 
-## How the research works
+## How we work out the numbers
 
-The method is to collect published price ranges and permit fee schedules, then reconstruct realistic totals from them. One example of a published document a reader might consult is [the Arizona contractor license requirements guide](https://azagc.org/industry-resources/contractor-licensing-arizona).
+We collect published price ranges and official fee schedules. From those, we reconstruct realistic totals. Every total is built from listed parts, so you can follow the addition and disagree with a line if your situation differs.
 
-## Values
+## Where to check the rules yourself
 
-- Show the math, so a reader can check every total.
-- Print a number only when it has a published source.
-- Say what is not known instead of filling the gap.
-- Keep the language plain.
+If you want to read the rules behind a line item, [a plain case for the model plumbing code](https://www.iccsafe.org/content/international-plumbing-code-ipc-home-page/) and [a searchable library of plumbing codes](https://codes.iapmo.org/) are good places to start. For smaller repairs, [a step-by-step guide to fixing a leaking toilet](https://www.thisoldhouse.com/bathrooms/21017864/how-to-fix-a-leaky-or-runny-toilet) shows what a simple job involves before you price it.
 
-A related read for the cost articles is [this guide on preventing frozen pipes during a winter storm](https://www.accuweather.com/en/winter-weather/how-to-prevent-frozen-pipes-during-a-winter-storm-and-what-to-do-if-they-freeze/1855471).
+## Set your quote beside a breakdown
 
-## The community this site names
-
-The geography this site names is Albuquerque.
-
-## Next step
-
-Start with the water heater and drain guides, then fill in the worksheet beside a quote you have. If you want a job priced, use the request service page on this site. For reference, [the preface to the 2021 International Plumbing Code](https://codes.iccsafe.org/content/IPC2021P1/preface) is available to read.
+Pick the job closest to yours and read its breakdown from the top. Put your own quote beside it, and compare line by line.

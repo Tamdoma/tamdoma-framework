@@ -60,7 +60,7 @@ import {
   DirtyWorktreeError,
   type ReplayConsumer,
 } from './lib/satellite-replay-consumer';
-export { readPinnedTier };
+export { readPinnedTier, slotGroupMembers };
 import { sampledPageFiles } from '../../skills/test-audit-satellite-network/scripts/audit-core';
 import { distRoute } from '../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import { serveStatic } from '../../skills/_shared/libraries/static-http.mjs';
@@ -548,7 +548,7 @@ export function skillPrompt(skill: string, args: string): string {
 // pointer so a schema-invalid handoff does not masquerade as infra failure.
 const BLOCKED_DISPATCH_HINT = ' (if a PreToolUse hook blocked the dispatch, its reason is in the session transcript under ~/.claude/projects/)';
 
-async function launchChecked(launch: SkillLaunch): Promise<SessionRecord> {
+export async function launchChecked(launch: SkillLaunch): Promise<SessionRecord> {
   try {
     return await launchSkillSession(launch);
   } catch (error) {
@@ -898,7 +898,7 @@ async function runBatchPhase(
 // One repair batch inside a gate phase: same slot session path, no advance
 // (the gate phase stays open until the rerun gate handoff closes it). The
 // slot comes from the repair worker's own pin, read from the handoff skill.
-async function runRepairSession(
+export async function runRepairSession(
   consumer: ReplayConsumer,
   phaseName: string,
   handoffAbs: string,
