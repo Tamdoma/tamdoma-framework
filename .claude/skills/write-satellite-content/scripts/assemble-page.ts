@@ -513,9 +513,7 @@ function assemble(briefPath: string, bodyPath: string): number {
         return href !== undefined && URL.canParse(href) && new URL(href).href === new URL(clientUrl).href;
       });
       if (items.length === 0) {
-        if (effectiveLink !== undefined) {
-          addFinding('links', 0, 'ranked_list_section_missing');
-        }
+        addFinding('links', 0, 'ranked_list_section_missing');
       } else {
         const start = (items[0].parentNode as HTMLElement).getAttribute('start');
         if (start !== undefined && start !== '1') {
@@ -531,7 +529,7 @@ function assemble(briefPath: string, bodyPath: string): number {
         });
         if (slug === brief.planned_topn_slug) {
           const clientItem = clientRank === 0 ? undefined : items[clientRank - 1];
-          if (effectiveLink !== undefined && items.length < clientRank) {
+          if (items.length < clientRank) {
             addFinding('links', 0, 'ranked_list_stops_before_client');
           }
           if (effectiveLink !== undefined && injectionRefusal === null && (clientItem === undefined || !itemLinksClient(clientItem))) {
