@@ -157,8 +157,10 @@ describe("check-design-instructions", () => {
 				const content: string = kind === "chrome"
 					// The real render pass parses <body> out of chrome.html (B's F1)
 					// and the audit's carrier check requires one surface+role class
-					// covering every text element (review-A).
-					? "<html><body class=\"bg-surface-base text-role-body\"><header>{{{nav}}}</header>" + unique.filter((b: string): boolean => b !== "{{{nav}}}").join("") + "</body></html>"
+					// covering every text element (review-A). {{{client_link}}} is
+					// written inside its own block because the own-block rule
+					// (footer-link-block) refuses a slot sharing one.
+					? "<html><body class=\"bg-surface-base text-role-body\"><header>{{{nav}}}</header><footer><p>{{{client_link}}}</p></footer>" + unique.filter((b: string): boolean => b !== "{{{nav}}}" && b !== "{{{client_link}}}").join("") + "</body></html>"
 					: "<main id=\"main\">" + unique.join("") + "</main>";
 				writeFileSync(join(packageDir, target), content);
 				writeFileSync(manifestPath, JSON.stringify({ ...manifest, templates }));
@@ -190,6 +192,17 @@ describe("check-design-instructions", () => {
 	test("the instructions point the session at the real save check", () => {
 		const subroutine = readFileSync(join(SUBROUTINES, "units", "site-design.md"), "utf8");
 		expect(subroutine).toContain("check-site-design.ts");
+	});
+
+	test("the published client-link rule states the own-block contract", () => {
+		// footer-link-block criterion 4: the rule line the designer reads must
+		// carry the own-block clause the validator enforces, or the rendered
+		// link rules and the template rule can never agree. The verbatim
+		// agreement with both docs is the --check-subroutines case above.
+		const rule: string = SITE_PACKAGE_RULES.split("\n").find((line: string): boolean => line.startsWith("SITE_PACKAGE_CLIENT_LINK:"))!;
+		expect(rule).toContain("own block");
+		expect(rule).toContain("nearest non-inline ancestor");
+		expect(rule).toContain("span");
 	});
 
 	test("the site-design unit instructions name the spec's client_link_placement", () => {

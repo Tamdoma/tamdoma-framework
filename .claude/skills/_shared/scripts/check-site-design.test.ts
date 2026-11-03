@@ -378,3 +378,85 @@ describe('check-site-design render coverage', () => {
 		}
 	});
 });
+
+// footer-link-block: every {{{client_link}}} slot in chrome.html sits alone in
+// its own block — the nearest non-inline ancestor holds no text other than the
+// slot and no non-inline child elements, with a, span, small, strong, em, b, i
+// as the inline wrappers. The rule runs on the template source, so a labelled
+// empty slot on a home-placement site is the same refusal as a labelled footer
+// anchor (#527's shape, criteria 1-3).
+describe('check-site-design client-link own-block rule', () => {
+	const chromePath = (siteRoot: string): string =>
+		join(siteRoot, '05-design-system', 'site-design', 'chrome.html');
+	const insertFooter = (siteRoot: string, footer: string): void => {
+		const path = chromePath(siteRoot);
+		writeFileSync(path, readFileSync(path, 'utf8').replace('</body>', footer + '</body>'));
+	};
+
+	const labelledFooters = [
+		['plain label', '<footer><p>Greenwich location: {{{client_link}}}</p></footer>'],
+		['label inside an inline wrapper', '<footer><p><span>Greenwich location:</span> {{{client_link}}}</p></footer>'],
+		['label beside a spaced binding', '<footer><p>Greenwich location: {{{ client_link }}}</p></footer>'],
+	] as const;
+	for (const [label, footer] of labelledFooters) {
+		test(`designer text beside the slot in its block fails on a footer site (${label})`, () => {
+			const siteRoot: string = stageFooterSite('site-1');
+			try {
+				insertFooter(siteRoot, footer);
+				const result: ReturnType<typeof runCheck> = runCheck(siteRoot);
+				expect(result.status).toBe(1);
+				expect(result.out).toContain('SITE_PACKAGE_CLIENT_LINK');
+			} finally {
+				cleanup();
+			}
+		});
+	}
+
+	test('designer text beside a slot that renders empty fails the same on a home-placement site', () => {
+		const siteRoot: string = stageSite('site-1');
+		try {
+			insertFooter(siteRoot, '<footer><p>Greenwich location: {{{client_link}}}</p></footer>');
+			const result: ReturnType<typeof runCheck> = runCheck(siteRoot);
+			expect(result.status).toBe(1);
+			expect(result.out).toContain('SITE_PACKAGE_CLIENT_LINK');
+		} finally {
+			cleanup();
+		}
+	});
+
+	const looseFooters = [
+		['text sibling block', '<footer><p class="text-role-muted">© {{site.name}}</p>{{{client_link}}}</footer>'],
+		['empty non-inline sibling', '<footer><hr>{{{client_link}}}</footer>'],
+	] as const;
+	for (const [label, footer] of looseFooters) {
+		test(`a slot loose in the footer beside sibling blocks fails (${label})`, () => {
+			const siteRoot: string = stageFooterSite('site-1');
+			try {
+				insertFooter(siteRoot, footer);
+				const result: ReturnType<typeof runCheck> = runCheck(siteRoot);
+				expect(result.status).toBe(1);
+				expect(result.out).toContain('SITE_PACKAGE_CLIENT_LINK');
+			} finally {
+				cleanup();
+			}
+		});
+	}
+
+	test('a slot alone in its own block passes with other footer text in sibling blocks', () => {
+		for (const footer of [
+			'<footer><p class="text-role-muted">© {{site.name}}</p><p>{{{client_link}}}</p></footer>',
+			'<footer><p class="text-role-muted">© {{site.name}}</p><p><span>{{{client_link}}}</span></p></footer>',
+			'<footer><p>\n  {{{client_link}}}\n</p></footer>',
+		]) {
+			const siteRoot: string = stageFooterSite('site-1');
+			try {
+				insertFooter(siteRoot, footer);
+				const result: ReturnType<typeof runCheck> = runCheck(siteRoot);
+				expect(result.status).toBe(0);
+				expect(result.out).toBe('');
+			} finally {
+				cleanup();
+			}
+		}
+	});
+});

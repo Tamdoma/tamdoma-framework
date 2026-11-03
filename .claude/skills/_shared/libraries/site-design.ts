@@ -9,7 +9,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { basename, join, posix } from 'node:path';
 import { dump as dumpYaml } from 'js-yaml';
-import { NodeType, parse as parseHtml } from 'node-html-parser';
+import { NodeType, parse as parseHtml, type HTMLElement } from 'node-html-parser';
 import { checkSatellitePairs, type YamlValue } from '../../test-audit-satellite-network/scripts/contrast-core';
 import type { ContactFieldProfile } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 
@@ -86,6 +86,13 @@ export const EXTERNAL_ATTRIBUTES = ['href', 'src', 'xlink:href', 'data', 'cite',
 export const SRCSET_ATTRIBUTES = ['srcset', 'imagesrcset'] as const;
 export const FONT_FACE_NAME = /^(.+)-([a-z0-9]+)-(\d{3})-(normal|italic)\.woff2$/;
 
+// The inline wrappers a {{{client_link}}} slot may sit inside; every other
+// element around it is the block it must own (footer-link-block Q1/1a).
+export const CLIENT_LINK_INLINE_TAGS = ['a', 'span', 'small', 'strong', 'em', 'b', 'i'] as const;
+
+const isClientLinkInline = (element: HTMLElement): boolean =>
+  (CLIENT_LINK_INLINE_TAGS as readonly string[]).includes((element.tagName ?? '').toLowerCase());
+
 // --- site-package-rules begin ---
 // The published rule statement the design instructions carry verbatim
 // (BINDING_RULE precedent): a sibling unit embeds this text in its
@@ -102,6 +109,7 @@ export interface SitePackageRuleFacts {
   srcsetAttributes: readonly string[];
   bindings: Readonly<Record<string, BindingSet>>;
   genericBindings: BindingSet;
+  clientLinkInlineTags: readonly string[];
 }
 
 const ruleFacts = (overrides?: Partial<SitePackageRuleFacts>): SitePackageRuleFacts => ({
@@ -112,6 +120,7 @@ const ruleFacts = (overrides?: Partial<SitePackageRuleFacts>): SitePackageRuleFa
   srcsetAttributes: SRCSET_ATTRIBUTES,
   bindings: PAGE_KIND_BINDINGS,
   genericBindings: GENERIC_BINDINGS,
+  clientLinkInlineTags: CLIENT_LINK_INLINE_TAGS,
   ...overrides
 });
 
@@ -161,7 +170,7 @@ export function sitePackageRules(overrides?: Partial<SitePackageRuleFacts>): str
     'SITE_PACKAGE_H1: chrome and templates carry no literal <h1>; each template emits exactly one h1 source through {{page.title}}.',
     'SITE_PACKAGE_CARRIER: rendered pages place every text element under exactly one bg-surface-<role> class and one text-role-<role> class (the semantic-carrier contract the audited contrast check enforces).',
     'SITE_PACKAGE_RENDER: the real page emitter accepts the package — chrome parses, every binding expands, logo.svg viewBox carries unitless width and height.',
-    'SITE_PACKAGE_CLIENT_LINK: rendered pages carry the link plan\'s client link — a footer-placement site\'s chrome carries {{{client_link}}} in its footer, and every sitemap route\'s client-anchor count, position, text and target match the audit\'s link payload rule.',
+    'SITE_PACKAGE_CLIENT_LINK: rendered pages carry the link plan\'s client link — a footer-placement site\'s chrome carries {{{client_link}}} in its footer, and every sitemap route\'s client-anchor count, position, text and target match the audit\'s link payload rule. Every {{{client_link}}} slot in chrome.html sits alone in its own block: its nearest non-inline ancestor holds no text other than the slot and no non-inline child elements (inline wrappers ' + facts.clientLinkInlineTags.join(', ') + ' allowed).',
     'SITE_PACKAGE_REACHABILITY: reachability is judged on rendered links by this save check and the audit, so every indexable page needs a link chain from home through chrome or content — nav_routes remains only the menu selection.'
   ].join('\n');
 }
@@ -665,6 +674,8 @@ const countOccurrences = (content: string, needle: string): number =>
 
 const LITERAL_H1 = /<h1(?=[\s/>]|$)/gi;
 const TITLE_BINDING = /\{\{\s*page\.title\s*\}\}/g;
+const CLIENT_LINK_BINDING = /\{\{\{\s*client_link\s*\}\}\}/;
+const CLIENT_LINK_BINDING_ALL = /\{\{\{\s*client_link\s*\}\}\}/g;
 
 export function checkPackageRender(packageDir: string, pkg: SitePackage): SitePackageViolation[] {
   const violations: SitePackageViolation[] = [];
@@ -704,6 +715,33 @@ export function checkPackageRender(packageDir: string, pkg: SitePackage): SitePa
     }
     const literalH1s = chrome.match(LITERAL_H1)?.length ?? 0;
     if (literalH1s > 0) push('SITE_PACKAGE_H1', pkg.chrome + ': ' + String(literalH1s) + ' literal <h1> element(s); the h1 must come from {{page.title}}');
+
+    // footer-link-block: every {{{client_link}}} sits alone in its own block.
+    // The nearest non-inline ancestor of the slot's text node may hold no
+    // text other than the slot (other bindings count as text) and no
+    // non-inline child elements; a, span, small, strong, em, b and i may
+    // wrap the slot. The rule is unconditional — on rank and home
+    // placements the slot renders empty and a labelled empty slot is the
+    // same #527 shape, so the check needs no link plan.
+    if (CLIENT_LINK_BINDING.test(chrome)) {
+      const chromeRoot = parseHtml(chrome);
+      const checked = new Set<HTMLElement>();
+      for (const host of [chromeRoot, ...chromeRoot.querySelectorAll('*')]) {
+        if (!host.childNodes.some((node) => node.nodeType === NodeType.TEXT_NODE && CLIENT_LINK_BINDING.test(node.rawText))) continue;
+        let block = host;
+        while (isClientLinkInline(block)) block = block.parentNode;
+        if (checked.has(block)) continue;
+        checked.add(block);
+        const residual = block.rawText.replace(CLIENT_LINK_BINDING_ALL, '').trim();
+        const nestedBlock = block.childNodes.find((node) => node.nodeType === NodeType.ELEMENT_NODE && !isClientLinkInline(node as HTMLElement)) as HTMLElement | undefined;
+        if (residual === '' && nestedBlock === undefined) continue;
+        const faults = [
+          residual !== '' ? 'holds other text ' + JSON.stringify(residual.slice(0, 60)) : '',
+          nestedBlock !== undefined ? 'holds non-inline child <' + nestedBlock.tagName.toLowerCase() + '>' : ''
+        ].filter((fault) => fault !== '').join(' and ');
+        push('SITE_PACKAGE_CLIENT_LINK', pkg.chrome + ': {{{client_link}}} must sit alone in its own block; its nearest non-inline ancestor <' + (block.tagName ?? '#document').toLowerCase() + '> ' + faults);
+      }
+    }
   }
 
   for (const [kind, rel] of Object.entries(pkg.templates)) {
