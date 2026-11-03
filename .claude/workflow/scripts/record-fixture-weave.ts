@@ -474,8 +474,6 @@ async function judgmentSession(consumer: ReplayConsumer, paths: ConsumerPaths, h
 
 // batch-lane create over the reconciled manifest emits one handoff per batch;
 // named sites are batch groups, so one handoff per site holds named units.
-// Handoffs are collected from the newest round directory holding .json files
-// (the create round in a real run).
 function emitCreateRound(consumer: ReplayConsumer, paths: ConsumerPaths, round: number): string[] {
   const manifestAbs = path.join(paths.artifactRoot, CONTENT_MANIFEST);
   const assignmentsAbs = path.join(paths.artifactRoot, '_batch-assignments.yaml');
@@ -490,17 +488,7 @@ function emitCreateRound(consumer: ReplayConsumer, paths: ConsumerPaths, round: 
     'content-' + NETWORK_ID, String(round), objectiveAbs, logDir,
     'content-writing', 'write-satellite-batch',
   ], consumer.root, 'batch-lane create round-' + round);
-  const handoffsRoot = path.join(paths.controlRoot, 'content-handoffs');
-  const rounds = fs.readdirSync(handoffsRoot, { withFileTypes: true })
-    .filter((d) => d.isDirectory() && /^round-\d+$/.test(d.name))
-    .map((d) => ({ name: d.name, n: Number(d.name.slice('round-'.length)) }))
-    .sort((a, b) => b.n - a.n);
-  for (const r of rounds) {
-    const dir = path.join(handoffsRoot, r.name);
-    const files = fs.readdirSync(dir).filter((f) => f.endsWith('.json')).sort().map((f) => path.join(dir, f));
-    if (files.length > 0) return files;
-  }
-  return [];
+  return fs.readdirSync(roundDir).filter((file) => file.endsWith('.json')).sort().map((file) => path.join(roundDir, file));
 }
 
 // ---------- recording ----------
