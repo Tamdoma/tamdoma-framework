@@ -250,6 +250,24 @@ describe('network sentence-repeat pass', () => {
 		}
 	});
 
+	test('a manifest font parse error keeps its rule in the refusal and repair request', () => {
+		const root: string = networkRoot({ 'site-1': {} });
+		try {
+			const path: string = join(root, 'site-1', '05-design-system', 'site-design', 'manifest.json');
+			const pkg: { fonts: { family: string; role: string; licence: string; licence_path: string; files: { path: string }[] }[] } = JSON.parse(readFileSync(path, 'utf8'));
+			pkg.fonts = [{ family: 'Inter', role: 'body', licence: 'OFL-1.1', licence_path: 'fonts/OFL.txt', files: [{ path: 'fonts/Inter.woff2' }] }];
+			writeFileSync(path, JSON.stringify(pkg));
+
+			const result: { status: number; out: string } = runNetwork(root);
+			expect(result.status).toBe(1);
+			expect(result.out).toContain('SITE_PACKAGE_FONT_NAME:');
+			expect(result.out.startsWith('SITE_PACKAGE_FONT_NAME:')).toBe(true);
+			expect(readRequest(root, 'site-1').reasons).toEqual([result.out]);
+		} finally {
+			cleanup();
+		}
+	});
+
 	test('SITE_PACKAGE_RULES carries the network rule (writer/repair/checker share one definition)', () => {
 		expect(SITE_PACKAGE_RULES).toContain('SITE_PACKAGE_TEXT_REPEAT');
 	});
