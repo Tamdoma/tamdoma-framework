@@ -121,11 +121,11 @@ describe("two-city fixture", () => {
     const observations = structuredClone(fixture<ObservationsFile>("observations-two-cities.json"));
     const austin = observations.observations.filter((o) => o.target_city === "Austin");
     const client = austin.find((o) => o.name === "Acme Plumbing")!;
-    (client.google_rating as { value: number }).value = 4.75;
+    (client.google_rating as { value: number }).value = 4.65;
     const file = buildProviders(observations, fixture("config-two-review-cities.json"), { minProviders: 12 });
     const geography = file.geographies.find((g) => g.target_city === "Austin")!;
     expect(geography.ranking.order[2]).toBe("Acme Plumbing");
-    expect(geography.ranking.evidence.find((e) => e.provider === "Acme Plumbing")?.value).toBe(4.75);
+    expect(geography.ranking.evidence.find((e) => e.provider === "Acme Plumbing")?.value).toBe(4.65);
     validateProviders(file);
   });
 
