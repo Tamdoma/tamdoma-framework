@@ -1402,27 +1402,24 @@ export async function captureMenuOpen(browser, url, width, height, pngPath) {
 // viewport on all four edges and its a[href] links probed for hidden
 // (checkVisibilityCSS or a zero-size rect) entries.
 const EXPR_NAV_GROUP_COUNT = `JSON.stringify(document.querySelectorAll('details.site-nav-group').length)`;
-const EXPR_NAV_GROUP_OPEN = (i) => `JSON.stringify((document.querySelectorAll('details.site-nav-group')[${i}].open = true))`;
-const EXPR_NAV_GROUP_STATE = `JSON.stringify((() => {
-  const groups = [...document.querySelectorAll('details.site-nav-group')];
-  if (groups.length === 0) return { groups: 0, overflow_px: 0, hidden_links: 0 };
+const EXPR_NAV_GROUP_STATE = (i) => `JSON.stringify((() => {
+  const group = document.querySelectorAll('details.site-nav-group')[${i}];
+  group.open = true;
   let overflow = 0;
   let hidden = 0;
-  for (const d of groups) {
-    const panel = d.querySelector('ul');
-    if (panel !== null) {
-      const r = panel.getBoundingClientRect();
-      overflow = Math.max(overflow, 0 - r.top, r.bottom - window.innerHeight, 0 - r.left, r.right - window.innerWidth);
-      for (const a of panel.querySelectorAll('a[href]')) {
-        const ar = a.getBoundingClientRect();
-        if (!a.checkVisibility({ checkVisibilityCSS: true }) || ar.width === 0 || ar.height === 0) hidden += 1;
-      }
+  const panel = group.querySelector('ul');
+  if (panel !== null) {
+    const r = panel.getBoundingClientRect();
+    overflow = Math.max(overflow, 0 - r.top, r.bottom - window.innerHeight, 0 - r.left, r.right - window.innerWidth);
+    for (const a of panel.querySelectorAll('a[href]')) {
+      const ar = a.getBoundingClientRect();
+      if (!a.checkVisibility({ checkVisibilityCSS: true }) || ar.width === 0 || ar.height === 0) hidden += 1;
     }
   }
   // One-pixel allowance, same as the phone-header clipping rule: a panel
   // edge crossing the viewport by a subpixel or border sliver is not
   // "extending past the viewport".
-  return { groups: groups.length, overflow_px: Math.round(Math.max(0, overflow - 1)), hidden_links: hidden };
+  return { overflow_px: Math.round(Math.max(0, overflow - 1)), hidden_links: hidden };
 })())`;
 
 /**
@@ -1434,11 +1431,15 @@ export async function captureNavGroupsOpen(browser, url, width, height, pngPath)
   try {
     await setViewport(browser, target, width, height);
     const count = await evalOnPage(browser, target, EXPR_NAV_GROUP_COUNT);
+    let overflow = 0;
+    let hidden = 0;
     for (let i = 0; i < count; i += 1) {
-      await evalOnPage(browser, target, EXPR_NAV_GROUP_OPEN(i));
+      const measured = await evalOnPage(browser, target, EXPR_NAV_GROUP_STATE(i));
+      overflow = Math.max(overflow, measured.overflow_px);
+      hidden += measured.hidden_links;
     }
     if (pngPath) await bcOk(browser.runtimeDir, ['screenshot', target, pngPath]);
-    return await evalOnPage(browser, target, EXPR_NAV_GROUP_STATE);
+    return { groups: count, overflow_px: overflow, hidden_links: hidden };
   } finally {
     await closePage(browser, target);
   }
