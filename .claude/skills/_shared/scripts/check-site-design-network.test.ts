@@ -250,6 +250,43 @@ describe('network sentence-repeat pass', () => {
 		}
 	});
 
+	test('HTML boundaries keep interface labels separate and inline sentence text intact', () => {
+		const labels: string = '<nav><a>Home</a> <a>About</a> <a>Contact</a></nav><button>Call now.</button>';
+		const cases: { sites: Record<string, SiteSpec>; status: number }[] = [
+			{
+				sites: {
+					'site-1': { chrome: CHROME(SHARED_FOOTER).replace('<footer>', '<footer><a>About</a>') },
+					'site-2': { chrome: CHROME(SHARED_FOOTER).replace('<footer>', '<footer><a>Contact</a>') },
+				},
+				status: 1,
+			},
+			{
+				sites: { 'site-1': { chrome: CHROME(labels) }, 'site-2': { chrome: CHROME(labels) } },
+				status: 0,
+			},
+			{
+				sites: {
+					'site-1': { templates: { home: HOME_TPL(`<p>${SHARED_FOOTER}</p>`) } },
+					'site-2': { chrome: CHROME('General education, not medi<em>cal</em> advice.') },
+				},
+				status: 1,
+			},
+		];
+		try {
+			const results: { status: number; out: string }[] = cases.map(({ sites }) => runNetwork(networkRoot(sites)));
+			expect(results.map(({ status }) => status)).toEqual(cases.map(({ status }) => status));
+			for (const result of results.filter(({ status }) => status === 1)) {
+				expect(result.out).toContain(SHARED_FOOTER);
+				expect(result.out).toContain('also on site-1');
+				expect(result.out).toContain('also on site-2');
+				expect(result.out).not.toContain('About');
+				expect(result.out).not.toContain('Contact');
+			}
+		} finally {
+			cleanup();
+		}
+	});
+
 	test('a manifest font parse error keeps its rule in the refusal and repair request', () => {
 		const root: string = networkRoot({ 'site-1': {} });
 		try {
