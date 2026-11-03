@@ -48,6 +48,9 @@ export type AttemptRecord = Omit<UnitOutcome, 'unit_id' | 'request_id'>;
 
 export interface StoredUnitOutcome extends UnitOutcome {
   attempts: AttemptRecord[];
+  // Set by transferInventory: the predecessor request id this record was
+  // carried from across an inventory transition.
+  carried_from?: string;
   // Computed by readOutcomes: the record still belongs to a live request and
   // its recorded revisions match the bytes on disk. Absent only in stores
   // written by hand or older writers.
@@ -131,14 +134,14 @@ export function resolveOutputDir(envelopeDir: string, outputDir: unknown): strin
   return join(envelopeDir, normalized);
 }
 
-export function requestIdFor(manifest: { blueprint?: unknown; output_dir?: unknown; units?: unknown }): string {
-  // units[].status is bookkeeping written by batch-lane sync / prep renders,
-  // not request identity: dropping it keeps a request live across the status
-  // rewrites those consumers perform.
-  const units = Array.isArray(manifest.units)
-    ? manifest.units.map((unit) =>
-        isRecord(unit) ? Object.fromEntries(Object.entries(unit).filter(([key]) => key !== 'status')) : unit)
-    : manifest.units;
+// units[].status is bookkeeping written by batch-lane sync / prep renders,
+// not request identity: one strip rule shared by requestIdFor's hash input
+// and transferInventory's entry-equality carry check.
+const unitMinusStatus = (unit: unknown): unknown =>
+  isRecord(unit) ? Object.fromEntries(Object.entries(unit).filter(([key]) => key !== 'status')) : unit;
+
+export function requestIdFor(manifest: { blueprint?: unknown; output_dir?: unknown; units?: unknown; inventory_generation?: unknown }): string {
+  const units = Array.isArray(manifest.units) ? manifest.units.map(unitMinusStatus) : manifest.units;
   return sha256Field(JSON.stringify(sortKeys(asJson({
     blueprint: manifest.blueprint,
     // Spellings of one folder hash one request: the normalized key, never
@@ -148,6 +151,10 @@ export function requestIdFor(manifest: { blueprint?: unknown; output_dir?: unkno
       ? normalizeOutputDirKey(manifest.output_dir)
       : manifest.output_dir,
     units,
+    // Each inventory transition bumps inventory_generation so a retired unit
+    // re-added verbatim never revisits its old request id; a manifest
+    // without the field hashes exactly as before (#516).
+    ...(manifest.inventory_generation !== undefined ? { inventory_generation: manifest.inventory_generation } : {}),
   }))));
 }
 
@@ -611,26 +618,12 @@ export function evaluateAttempt(handoffPath: string, logPath: string | null): Un
     ? manifestRecord.request_manifest_path : manifestField;
   const requestId: string = requestIdFor(requestManifest);
 
-  const lockPath: string = outcomesPath(manifestDir) + '.lock';
-  const native: OutcomeLockApi = dlopen('libc.so.6', {
-    flock: { args: [FFIType.i32, FFIType.i32], returns: FFIType.i32 },
-    __errno_location: { args: [], returns: FFIType.ptr },
-  });
-  const descriptor: number = openSync(lockPath, 'a', 0o600);
-  try {
-    if (native.symbols.flock(descriptor, 2) !== 0) {
-      const errorCode: number = read.i32(native.symbols.__errno_location() as Pointer);
-      throw new Error('unit-outcomes: flock failed for ' + lockPath + ': ' + getSystemErrorName(-errorCode));
-    }
-    const store: OutcomeStore = readStoreFile(manifestDir);
+  return withOutcomeLock(manifestDir, (store) => {
     const outcomes: UnitOutcome[] = evaluateUnits(handoff, requestManifest, manifestDir, requestId, logPath);
     recordOutcomes(store, manifestDir, requestManifest, requestId,
       { ...handoff, inputs: { ...inputs, manifest_path: requestManifestPath } }, outcomes);
     return outcomes;
-  } finally {
-    closeSync(descriptor);
-    native.close();
-  }
+  });
 }
 
 // Revisions still describe the bytes on disk: every recorded artifact path
@@ -651,6 +644,28 @@ const revisionsMatch = (record: StoredUnitOutcome, manifestUnit: Record<string, 
       : (() => { const parsed = parseVarietyArtifact(artifactPath); return { review: null, ownHash: null, peerHashes: parsed.liveHashes }; })();
   }
   return inputRevisionFor(record.unit_id, inputPathsOf(manifestUnit), rendered) === record.input_revision;
+};
+
+// One store-writer serialization point: <store>.lock under the manifest dir,
+// exclusive flock, read inside. evaluateAttempt and transferInventory both
+// write through this.
+const withOutcomeLock = <T>(manifestDir: string, fn: (store: OutcomeStore) => T): T => {
+  const lockPath: string = outcomesPath(manifestDir) + '.lock';
+  const native: OutcomeLockApi = dlopen('libc.so.6', {
+    flock: { args: [FFIType.i32, FFIType.i32], returns: FFIType.i32 },
+    __errno_location: { args: [], returns: FFIType.ptr },
+  });
+  const descriptor: number = openSync(lockPath, 'a', 0o600);
+  try {
+    if (native.symbols.flock(descriptor, 2) !== 0) {
+      const errorCode: number = read.i32(native.symbols.__errno_location() as Pointer);
+      throw new Error('unit-outcomes: flock failed for ' + lockPath + ': ' + getSystemErrorName(-errorCode));
+    }
+    return fn(readStoreFile(manifestDir));
+  } finally {
+    closeSync(descriptor);
+    native.close();
+  }
 };
 
 export function readOutcomes(manifestDir: string): OutcomeStore {
@@ -705,4 +720,80 @@ export function unitStatus(manifestDir: string, unit: { unit_id: string }): 'com
     if (record !== undefined && record.disposition === 'complete' && record.current === true) return 'complete';
   }
   return 'pending';
+}
+
+// Inventory transition carry (#516): the manifest is rewritten in place and
+// inventory_generation bumped, so the successor request is a new id. Before
+// the rewrite is published, this copies each retained unit's predecessor
+// record that is complete, current, entry-equal (minus status) and outside
+// the transition's rewrite set into the successor request under the same
+// store lock. The copy keeps attempts[], attempt_id and log_fingerprint
+// verbatim, rewrites request_id and marks carried_from; a unit already
+// recorded under the successor request is never overwritten.
+export function transferInventory(
+  manifestPath: string,
+  successorPath: string,
+  rewriteUnits: ReadonlySet<string>,
+): { request_id: string; carried: string[] } {
+  const manifestAbs = resolveDeclaredPath(manifestPath);
+  if (!existsSync(manifestAbs)) {
+    throw new Error('unit-outcomes: transfer predecessor manifest missing: ' + manifestPath);
+  }
+  const manifestDir = dirname(manifestAbs);
+  const manifest: unknown = loadYaml(readFileSync(manifestAbs, 'utf8'));
+  const predRequest: Record<string, unknown> = requestManifestFor(isRecord(manifest) ? manifest : {});
+  const successorAbs = resolveDeclaredPath(successorPath);
+  if (!existsSync(successorAbs)) {
+    throw new Error('unit-outcomes: transfer successor manifest missing: ' + successorPath);
+  }
+  const succParsed: unknown = loadYaml(readFileSync(successorAbs, 'utf8'));
+  const succRequest: Record<string, unknown> = requestManifestFor(isRecord(succParsed) ? succParsed : {});
+  const predId = requestIdFor(predRequest);
+  const succId = requestIdFor(succRequest);
+  if (predId === succId) return { request_id: succId, carried: [] };
+
+  const succIndex = manifestUnitIndex(succRequest);
+  return withOutcomeLock(manifestDir, (store) => {
+    const carried: string[] = [];
+    const pred = store.requests[predId];
+    if (pred === undefined) return { request_id: succId, carried };
+    if (!liveRequestIds(store).has(predId)) return { request_id: succId, carried };
+    // Same index readOutcomes builds for revision checks: the units of the
+    // manifest the predecessor request recorded, through requestManifestFor.
+    let predIndex = new Map<string, Record<string, unknown>>();
+    try {
+      const predManifestFile = resolveDeclaredPath(pred.manifest_path);
+      if (existsSync(predManifestFile)) {
+        const predManifest: unknown = loadYaml(readFileSync(predManifestFile, 'utf8'));
+        if (isRecord(predManifest)) predIndex = manifestUnitIndex(predManifest);
+      }
+    } catch {
+      predIndex = new Map();
+    }
+    for (const [unitId, record] of Object.entries(pred.units)) {
+      if (rewriteUnits.has(unitId)) continue;
+      if (record.disposition !== 'complete' || !revisionsMatch(record, predIndex.get(unitId))) continue;
+      const succEntry = succIndex.get(unitId);
+      const predEntry = predIndex.get(unitId);
+      if (succEntry === undefined || predEntry === undefined) continue;
+      if (JSON.stringify(sortKeys(asJson(unitMinusStatus(succEntry))))
+        !== JSON.stringify(sortKeys(asJson(unitMinusStatus(predEntry))))) continue;
+      carried.push(unitId);
+      const next: RequestRecord = store.requests[succId] ?? {
+        phase: pred.phase,
+        manifest_path: pred.manifest_path,
+        units: {},
+      };
+      store.requests[succId] = next;
+      if (next.units[unitId] !== undefined) continue;
+      const copy = JSON.parse(JSON.stringify(record)) as StoredUnitOutcome;
+      delete copy.current;
+      delete copy.revisions_current;
+      copy.request_id = succId;
+      copy.carried_from = predId;
+      next.units[unitId] = copy;
+    }
+    writeStoreAtomic(manifestDir, store);
+    return { request_id: succId, carried: carried.sort() };
+  });
 }
