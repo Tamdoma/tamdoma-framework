@@ -226,7 +226,7 @@ test('unreadable handoff preserves with empty units', () => {
 });
 
 
-test('same-handoff attempts are preserved mid-phase and deleted at close', () => {
+test('same-handoff attempts are preserved mid-phase; a failed attempt survives close, a clean one leaves', () => {
   const { finalizeDispatch, recordDispatchFailure, recordTermination } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
   const { parseHandoffFile } = require('../infrastructure/handoff') as typeof import('../infrastructure/handoff');
   const handoffPath: string = writeHandoff('testing/handoffs/retry-blue.json', blueprintHandoff('bp', 'units', ['u1', 'u2']));
@@ -249,8 +249,11 @@ test('same-handoff attempts are preserved mid-phase and deleted at close', () =>
     deleteBlueprintPhaseRecords(state, 'bp', sweepPhases(), 'review');
   });
   const state: import('../infrastructure/hook-state').HookStateData = readHookState(true);
-  expect(state.attempt_records?.[key + ':1000'], 'first attempt leaves with the phase').toBeUndefined();
-  expect(state.attempt_records?.[key + ':3000'], 'second attempt leaves with the phase').toBeUndefined();
+  // copy-decision-replay criterion 4: the failed attempt stays on the
+  // record past its phase's close; the clean retry's record leaves.
+  expect(state.attempt_records?.[key + ':1000'], 'failed attempt outlives the phase').toBeDefined();
+  expect(state.attempt_records?.[key + ':1000'].failure_evidence).toContain('first attempt failed');
+  expect(state.attempt_records?.[key + ':3000'], 'clean attempt leaves with the phase').toBeUndefined();
   expect(state.skill_dispatches).toBeUndefined();
 });
 
