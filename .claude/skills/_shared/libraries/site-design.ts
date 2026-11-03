@@ -901,12 +901,8 @@ export async function sitePackageHash(siteRoot: string): Promise<string> {
 
 // ---------- Network sentence-repeat (package-text-repeat) ----------
 
-// Designer-written literal sentences are compared across the network's saved
-// packages: bindings and tags drop before splitting, so inline markup inside
-// a sentence never breaks it and short interface labels never reach the four
-// words a compared sentence needs. pageSentences is deliberately not reused —
-// it strips footers, where stock lines like "General education, not medical
-// advice." live.
+// Keep HTML blocks separate and inline text contiguous before splitting.
+// pageSentences is not reused because it strips footers.
 export interface PackageSentence {
   text: string;
   norm: string;
@@ -914,12 +910,11 @@ export interface PackageSentence {
 }
 
 export function packageSentences(html: string, file: string): PackageSentence[] {
-  const literals = html
+  const literals: string = parseHtml(html
     .replace(/\{\{\{[^{}]*\}\}\}/g, ' ')
-    .replace(/\{\{[^{}]*\}\}/g, ' ')
-    .replace(/<[^>]*>/g, ' ');
+    .replace(/\{\{[^{}]*\}\}/g, ' ')).structuredText;
   const sentences: PackageSentence[] = [];
-  for (const node of split(literals)) {
+  for (const node of literals.split('\n').flatMap((line: string) => split(line))) {
     if (node.type !== SentenceSplitterSyntax.Sentence) continue;
     const text = node.raw.trim();
     if (!/[.!?…]$/.test(text)) continue;
