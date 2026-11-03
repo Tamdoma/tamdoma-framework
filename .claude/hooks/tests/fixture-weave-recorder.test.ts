@@ -72,6 +72,12 @@ mock.module(path.join(repo, '.claude/workflow/scripts/run-satellite-live-replay.
   advanceOrdinary: () => {}, advanceChecked: () => {},
   readPinnedTier: () => ({ model: 'claude-sonnet-5-5', effort: 'high' }),
   slotGroupMembers: () => ['meta-batch-slot-6'],
+  spawnBun: (args: string[]) => {
+    const handoff = JSON.parse(fs.readFileSync(args[2], 'utf8'));
+    fs.mkdirSync(handoff.outputs.report_dir, { recursive: true });
+    fs.writeFileSync(path.join(handoff.outputs.report_dir, 'repairs.json'), JSON.stringify({ repairs: [] }));
+    return { code: 0, stdout: '', stderr: '' };
+  },
   runBun: (args: string[], cwd: string, label: string) => {
     if (label.includes('prepare-briefs')) {
       const handoffs: string = path.join(replay.consumerPaths(cwd, 'fixture-network-2026-q1').controlRoot, 'content-handoffs/round-1');

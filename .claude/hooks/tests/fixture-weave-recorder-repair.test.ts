@@ -1,0 +1,123 @@
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { afterEach, expect, test } from 'bun:test';
+
+const repo: string = path.resolve(import.meta.dir, '../../..');
+const recorderRel: string = '.claude/workflow/scripts/record-fixture-weave.ts';
+const fixtureRel: string = '.claude/workspaces/seo/satellite-network/test/fixture-network';
+const grant: string = 'fixture-weave re-record under the 2026-11-03 operator grants';
+const roots: string[] = [];
+
+afterEach((): void => {
+  for (const root of roots.splice(0)) fs.rmSync(root, { recursive: true, force: true });
+});
+
+function recordingFixture(seams: string): string {
+  const root: string = fs.mkdtempSync(path.join(os.tmpdir(), 'fixture-weave-repair-'));
+  roots.push(root);
+  const scripts: string = path.join(root, '.claude/workflow/scripts');
+  fs.mkdirSync(scripts, { recursive: true });
+  fs.copyFileSync(path.join(repo, recorderRel), path.join(root, recorderRel));
+  for (const rel of ['lib', 'run-satellite-live-replay.ts']) {
+    fs.symlinkSync(path.join(repo, '.claude/workflow/scripts', rel), path.join(scripts, rel));
+  }
+  fs.symlinkSync(path.join(repo, '.claude/skills'), path.join(root, '.claude/skills'));
+  fs.symlinkSync(path.join(repo, 'node_modules'), path.join(root, 'node_modules'));
+  const runnerDir: string = path.join(root, path.dirname(fixtureRel));
+  fs.mkdirSync(runnerDir, { recursive: true });
+  fs.symlinkSync(path.join(repo, path.dirname(fixtureRel), 'run-fixture-network.ts'), path.join(runnerDir, 'run-fixture-network.ts'));
+  for (const rel of ['control', '00-network']) {
+    fs.cpSync(path.join(repo, fixtureRel, rel), path.join(root, fixtureRel, rel), { recursive: true });
+  }
+  for (const site of fs.readdirSync(path.join(repo, fixtureRel, 'sites'))) {
+    fs.cpSync(path.join(repo, fixtureRel, 'sites', site, '04-content'), path.join(root, fixtureRel, 'sites', site, '04-content'), { recursive: true });
+    const buildDir: string = path.join(root, fixtureRel, 'sites', site, '07-build');
+    fs.mkdirSync(buildDir, { recursive: true });
+    fs.copyFileSync(path.join(repo, fixtureRel, 'sites', site, '07-build/build-record.json'), path.join(buildDir, 'build-record.json'));
+  }
+  execFileSync('git', ['init', '-q'], { cwd: root });
+  execFileSync('git', ['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.test', 'commit', '-q', '--allow-empty', '-m', 'fixture'], { cwd: root });
+  fs.writeFileSync(path.join(root, '.claude.json'), '{"projects":{}}');
+  fs.writeFileSync(path.join(root, 'preload.ts'), `
+import { mock } from 'bun:test';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+const root: string = ${JSON.stringify(root)};
+const repo: string = ${JSON.stringify(repo)};
+const os = await import('os');
+mock.module('os', () => ({ ...os, homedir: () => root }));
+const recordEvent = (event: string): void => fs.appendFileSync(path.join(root, 'events.jsonl'), JSON.stringify(event) + '\\n');
+const consumerPath: string = path.join(repo, '.claude/workflow/scripts/lib/satellite-replay-consumer.ts');
+const consumerModule = await import(consumerPath);
+mock.module(consumerPath, () => ({ ...consumerModule, createReplayConsumer: async (evidenceDir: string) => {
+  const consumer: string = path.join(evidenceDir, 'consumer');
+  fs.mkdirSync(path.join(consumer, '.claude'), { recursive: true });
+  fs.writeFileSync(path.join(consumer, '.claude/settings.json'), '{}');
+  for (const rel of ['skills', 'hooks', 'workflow', 'workspaces']) {
+    fs.symlinkSync(path.join(repo, '.claude', rel), path.join(consumer, '.claude', rel));
+  }
+  fs.symlinkSync(path.join(repo, 'node_modules'), path.join(consumer, 'node_modules'));
+  consumerModule.acceptConsumerTrust(consumer, path.join(root, '.claude.json'));
+  return { root: consumer, revision: 'fixture-recording', env: {}, trap_log_path: '', trap_preload_flag: '', tracked_bytes: [] };
+} }));
+const replayPath: string = path.join(repo, '.claude/workflow/scripts/run-satellite-live-replay.ts');
+const replayModule = await import(replayPath);
+const replay = { ...replayModule };
+const refuseLaunch = (): never => { throw new Error('UNEXPECTED_PAID_LAUNCH'); };
+${seams}
+`);
+  return root;
+}
+
+function fixtureBytes(root: string): Map<string, string> {
+  const bytes: Map<string, string> = new Map();
+  const walk = (dir: string): void => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const file: string = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(file);
+      else bytes.set(path.relative(root, file), Bun.hash(fs.readFileSync(file)).toString(16));
+    }
+  };
+  walk(path.join(root, fixtureRel));
+  return bytes;
+}
+
+function runRecorder(root: string, units: string): { code: number; stderr: string; stdout: string } {
+  const result: ReturnType<typeof Bun.spawnSync> = Bun.spawnSync({
+    cmd: [process.execPath, '--preload', path.join(root, 'preload.ts'), path.join(root, recorderRel), '--grant', grant, '--units', units],
+    cwd: root,
+    stdout: 'pipe',
+    stderr: 'pipe',
+  });
+  return { code: result.exitCode, stderr: result.stderr.toString(), stdout: result.stdout.toString() };
+}
+
+test('F1: baseline precedes writing and a new outside finding refuses without fixture changes', (): void => {
+  const root: string = recordingFixture(`
+let wrote: boolean = false;
+mock.module(replayPath, () => ({ ...replay,
+  advanceChecked: (cwd: string, from: string, _flag: string, _arg: string, to: string) => replay.advanceOrdinary(cwd, from, to),
+  runBatchChunk: async () => { wrote = true; recordEvent('batch'); return []; },
+  runRepairSession: refuseLaunch, launchChecked: refuseLaunch,
+  spawnBun: (args: string[], cwd: string) => {
+    if (!args[0].endsWith('verify-network.ts')) return replay.spawnBun(args, cwd);
+    recordEvent(wrote ? 'verify-written' : 'verify-untouched');
+    const handoff = JSON.parse(fs.readFileSync(args[2], 'utf8'));
+    fs.mkdirSync(handoff.outputs.report_dir, { recursive: true });
+    const repairs = [{ unit_id: 'site-3/home', kind: 'paragraphs', items: ['body_h1: recorded body'] }];
+    if (wrote) repairs[0].items.push('cross_site_heading_repeat: new collision from the named page');
+    fs.writeFileSync(path.join(handoff.outputs.report_dir, 'repairs.json'), JSON.stringify({ repairs }));
+    return { code: 0, stdout: '', stderr: '' };
+  },
+}));
+`);
+  const before: Map<string, string> = fixtureBytes(root);
+  const result: ReturnType<typeof runRecorder> = runRecorder(root, 'site-3/our-story');
+  expect(result.code).toBe(1);
+  expect(result.stderr).toContain('new findings outside named units');
+  expect(fs.readFileSync(path.join(root, 'events.jsonl'), 'utf8').trim().split('\n').map((line: string): string => JSON.parse(line) as string))
+    .toEqual(['verify-untouched', 'batch', 'verify-written']);
+  expect(fixtureBytes(root)).toEqual(before);
+}, 30_000);
