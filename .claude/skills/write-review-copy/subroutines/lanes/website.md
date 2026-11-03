@@ -13,7 +13,7 @@ Map write-content pages into the review: where the copy is, whose voice it is, w
 
 ## Process
 
-1. Group pages into batches by their frontmatter `page_type`, up to 8 siblings per batch.
+1. Group pages into batches by their frontmatter `page_type`, up to 8 siblings per batch. When the handoff carries a unit selection, resolve each unit id to its page through `manifest.yaml` beside the pages dir (`units[].path`) and batch only those pages; pass `--units <selection ids>` to SKILL.md Step 3's `record` command and the Exit `check` command below. Record once before editing, at Step 3.
 2. Review each batch per SKILL.md Step 4.
 3. Keep byte-identical:
    - the frontmatter block
@@ -29,5 +29,5 @@ Map write-content pages into the review: where the copy is, whose voice it is, w
 ## Exit
 
 ```bash
-bun .claude/skills/write-review-copy/scripts/check-review-edit.ts check website <outputs.deliverable_dir> <log_path stem>.before.json
+bun .claude/skills/write-review-copy/scripts/check-review-edit.ts check website <outputs.deliverable_dir> <log_path stem>.before.json [--units <selection ids>]
 ```

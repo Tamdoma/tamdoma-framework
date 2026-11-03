@@ -53,7 +53,7 @@ inputs:
       description: "Who approved a plain neutral draft without a client voice source, and when, as the operator recorded it"
     - key: rewrite_unit_ids
       type: array
-      description: "Unit ids for a prep rewrite: re-spec only these units and mark the manifest, leaving other specs, units[] and batch assignments untouched"
+      description: "Unit ids for a prep rewrite; prep subroutine handoffs may also carry retire_unit_ids/add_unit_ids, with extract-unit-specs selecting rewrite and add ids and init-manifest reconciling the inventory"
     - key: no_customer_words_approval
       type: string
       description: "Who approved drafting without customer words, when and why, as the operator recorded it"
