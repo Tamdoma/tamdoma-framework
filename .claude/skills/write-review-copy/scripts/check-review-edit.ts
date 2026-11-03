@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
-// check-review-edit.ts record <lane> <target> <out.json>
-// check-review-edit.ts check <lane> <target> <before.json>
+// check-review-edit.ts record <lane> <target> <out.json> [--units <id>[,<id>...]]
+// check-review-edit.ts check <lane> <target> <before.json> [--units <id>[,<id>...]]
 //
 // Records the structure a copy review must keep for one lane, then compares
 // the reviewed copy against that record. `check` prints one
@@ -9,8 +9,9 @@
 //
 // Targets: website the pages dir, landing the project copy dir, pitch the
 // pitch-copy.json path, satellite the network_root (scans */04-content).
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
+import { load } from 'js-yaml';
 import {
   BODY_LINK_SENTINEL,
   bodyLinks,
@@ -109,10 +110,10 @@ const satellitePage = (text: string): SatellitePage => ({
 
 const read = (target: string, file: string): string => readFileSync(join(target, file), 'utf8');
 
-export function recordLane(lane: ReviewLane, target: string): LaneRecord {
+export function recordLane(lane: ReviewLane, target: string, selection?: ReadonlySet<string>): LaneRecord {
   const pages: [string, PageInvariants][] =
     lane === 'website'
-      ? scan(target, '**/*.md').map((file) => [file, websitePage(read(target, file))])
+      ? scan(target, '**/*.md').filter((file) => selection === undefined || selection.has(file)).map((file) => [file, websitePage(read(target, file))])
       : lane === 'landing'
         ? [['landing-page.md', landingPage(read(target, 'landing-page.md'))]]
         : lane === 'pitch'
@@ -193,13 +194,40 @@ export function compareLane(before: LaneRecord, after: LaneRecord): EditFinding[
   });
 }
 
+// --units ids bind to manifest.yaml beside the target: units[].unit_id ->
+// units[].path, and that path is the scan key (output_dir-relative, target IS
+// the output dir). Fails closed on any resolution gap.
+const resolveSelection = (target: string, ids: string[]): ReadonlySet<string> => {
+  const manifest = load(readFileSync(join(target, 'manifest.yaml'), 'utf8')) as { units?: { unit_id: string; path: string }[] } | undefined;
+  const units: { unit_id: string; path: string }[] = manifest?.units ?? [];
+  return new Set(
+    ids.map((id) => {
+      const path: string | undefined = units.find((unit) => unit.unit_id === id)?.path;
+      if (path === undefined) throw new Error(`unit '${id}' not found in ${join(target, 'manifest.yaml')} units[]`);
+      if (!existsSync(join(target, path))) throw new Error(`unit '${id}' page file missing: ${join(target, path)}`);
+      return path;
+    }),
+  );
+};
+
 if (import.meta.main) {
-  const [command, lane, target, recordPath] = process.argv.slice(2);
+  const [command, lane, target, recordPath, ...rest] = process.argv.slice(2);
+  const usage = 'usage: check-review-edit.ts record|check <website|landing|pitch|satellite> <target> <record.json> [--units <id>[,<id>...]]';
   if (!['record', 'check'].includes(command) || !LANES.includes(lane as ReviewLane) || target === undefined || recordPath === undefined) {
-    console.error('usage: check-review-edit.ts record|check <website|landing|pitch|satellite> <target> <record.json>');
+    console.error(usage);
     process.exit(2);
   }
-  const current: LaneRecord = recordLane(lane as ReviewLane, target);
+  const unitsFlag: number = rest.indexOf('--units');
+  const ids: string[] | undefined = unitsFlag === -1 ? undefined : [...new Set((rest[unitsFlag + 1] ?? '').split(','))];
+  if (rest.length !== (unitsFlag === -1 ? 0 : 2) || (ids !== undefined && ids.some((id) => id === ''))) {
+    console.error(usage);
+    process.exit(2);
+  }
+  if (ids !== undefined && lane !== 'website') {
+    throw new Error(`--units is only defined for the website lane, got '${lane}'`);
+  }
+  const selection: ReadonlySet<string> | undefined = ids === undefined ? undefined : resolveSelection(target, ids);
+  const current: LaneRecord = recordLane(lane as ReviewLane, target, selection);
   if (command === 'record') {
     writeFileSync(recordPath, `${JSON.stringify(current, null, 2)}\n`);
     process.exit(0);
