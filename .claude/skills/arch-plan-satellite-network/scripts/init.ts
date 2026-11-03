@@ -9,7 +9,7 @@
 //
 // Usage: bun init.ts --config <path> --control-root <dir> --artifact-root <dir> [--now <iso>] [--handoff-network-id <id>]
 
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { sha256, stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
@@ -17,21 +17,28 @@ import {
   assertValidSatelliteConfig,
   createNetworkLedger,
   newLedgerHeader,
+  readSatelliteConfig,
   type NetworkLedger,
   type PhaseLogEntry,
   type PlanConfig,
   type SatelliteHostingPoolEntry,
   type SiteLedger
 } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
-import { networkControlRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
+import { networkConfigPath, networkControlRoot, networkLedgerPath } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 import { effectiveSiteDomain } from '../../dev-cf-domain-purchase/libraries/domain-purchase-core';
 import {
   createHostingLedger,
   networkKeyForOrigin,
   resolveConsumerOrigin,
   type AccountRow,
+  type ExcludedAccount,
   type HostingLedger
 } from '../../_shared/libraries/hosting-ledger/index';
+import {
+  pickHostingAccount,
+  type HostingAccountLedger,
+  type HostingPoolConfig
+} from '../../dev-cf-pages-deploy/subroutines/prep/pick-hosting-account';
 
 export interface InitCli {
   config: string;
@@ -95,6 +102,53 @@ function groupByAccount<T extends { site_id: string; account_id: string | undefi
 }
 
 const USAGE = 'bun init.ts --config <path> --control-root <dir> --artifact-root <dir> [--now <iso>] [--handoff-network-id <id>]';
+
+// Accounts sibling networks of the same repo already hold: every other
+// configured network under the spec root resolves each of its sites through
+// its own cf_hosting_pool exactly as deploy does (pick-hosting-account),
+// skipping sites its ledger marks archived or aborted. A ledger site's
+// recorded cf_account_id is the account it holds outright; label resolution
+// only runs for sites without one. Siblings without ledger.json count every
+// config site (pre-ledger networks are invisible to the ledger prefix rule).
+async function siblingHeldAccounts(networkId: string): Promise<ExcludedAccount[]> {
+  const siblingsRoot = join(networkControlRoot(''));
+  if (!existsSync(siblingsRoot)) return [];
+  const held = new Map<string, string>();
+  for (const entry of readdirSync(siblingsRoot, { withFileTypes: true })) {
+    if (!entry.isDirectory() || entry.name === networkId) continue;
+    const siblingId = entry.name;
+    if (!existsSync(networkConfigPath(siblingId))) continue;
+    const config = await readSatelliteConfig(siblingId);
+    const ledgerSites = existsSync(networkLedgerPath(siblingId))
+      ? (JSON.parse(await readFile(networkLedgerPath(siblingId), 'utf8')) as NetworkLedger).sites
+      : [];
+    const inLedger = new Set(ledgerSites.map((site) => site.site_id));
+    const pickLedger: HostingAccountLedger = {
+      sites: [
+        ...ledgerSites,
+        ...config.sites.filter((site) => !inLedger.has(site.site_id)).map((site) => ({ site_id: site.site_id }))
+      ]
+    };
+    const pool = config.infrastructure?.cf_hosting_pool ?? [];
+    const hostingConfig: HostingPoolConfig = {
+      infrastructure: {
+        cf_hosting_pool: pool,
+        cf_deploy_rotation_strategy: config.infrastructure?.cf_deploy_rotation_strategy
+      },
+      per_site_overrides: config.per_site_overrides
+    };
+    for (const site of config.sites) {
+      const ledgerSite = ledgerSites.find((candidate) => candidate.site_id === site.site_id);
+      if (ledgerSite?.current_state === 'archived' || ledgerSite?.current_state === 'aborted') continue;
+      let accountId = ledgerSite?.cf_account_id;
+      if (accountId === undefined && pool.length > 0) {
+        accountId = pickHostingAccount(hostingConfig, pickLedger, site.site_id).account_id;
+      }
+      if (accountId !== undefined && !held.has(accountId)) held.set(accountId, siblingId);
+    }
+  }
+  return [...held.entries()].map(([account_id, network_id]) => ({ account_id, network_id }));
+}
 
 function parseFlags(args: string[]): Record<string, string> {
   const flags: Record<string, string> = {};
@@ -209,9 +263,15 @@ export async function runInit(cli: InitCli, deps?: InitDeps): Promise<string> {
       + shared.map((assignment) => assignment.site_id + ' (' + assignment.cf_hosting_label + ')').join(', '));
   }
 
+  const excluded = await siblingHeldAccounts(networkId);
   const { rows } = await hostingLedger.assign(
     networkKey,
-    config.sites.map((site) => ({ site_id: site.site_id, pinnedAccountId: pins.get(site.site_id)?.account_id ?? null }))
+    config.sites.map((site) => ({
+      site_id: site.site_id,
+      pinnedAccountId: pins.get(site.site_id)?.account_id ?? null,
+      pinnedLabel: config.per_site_overrides.find((override) => override.site_id === site.site_id)?.overrides.cf_hosting_label
+    })),
+    excluded
   );
 
   const siteAccounts = new Map<string, AccountRow>(
