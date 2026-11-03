@@ -72,6 +72,7 @@ import {
   evaluateAgentStopBefore,
   lifecycleKey,
   noStartAfterStop,
+  parseTranscriptLine,
   pendingSkillStopKey,
   recordTranscriptPath,
   recoverForkedReceipt,
