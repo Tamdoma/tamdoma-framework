@@ -2524,11 +2524,12 @@ export async function main(args: string[]): Promise<number> {
           prior?.generation ?? consumed?.generation ?? cycle.awaiting_generation++,
           prior?.repaired_once === true || consumed?.choice === 'repair_again');
       };
-      // A residual still awaiting (a replay that answered nothing) stays
-      // unanswered rather than re-residualing.
+      // An unchanged replay leaves an awaiting residual unanswered;
+      // a changed verdict refreshes its finding and bound pages.
+      const replay: boolean = copyVerdict !== null && copyVerdictReplay(copyVerdict, cycle.verdict_snapshot);
       const residualEntries = outcomes
         .filter((o) => o.residual)
-        .filter((o) => o.snapshotReference === null
+        .filter((o) => !replay || o.snapshotReference === null
           || !cycle.awaiting.some((entry) => entry.ref === 'f' + String(o.snapshotReference)))
         .map(awaitingRecordFor);
       const awaitingNow = cycle.awaiting.filter((a) => !a.sent_back);
