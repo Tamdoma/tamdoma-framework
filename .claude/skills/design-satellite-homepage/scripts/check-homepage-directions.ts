@@ -23,6 +23,8 @@ interface DirectionEntry {
 	site_id: string;
 	direction?: string;
 	kinds?: Record<string, string>;
+	lockup?: string;
+	pinning?: string;
 }
 
 export interface ConfigSite {
@@ -40,7 +42,18 @@ export interface ValidatedDirection {
 	site_id: string;
 	direction: string;
 	kinds: Record<string, string>;
+	lockup: 'integrated' | 'separate';
+	pinning: 'sticky' | 'static';
 }
+
+// The spread rule this validator enforces and the network-plan subroutine
+// carries verbatim; check-design-instructions.ts refuses a network-plan.md
+// whose rule text differs (directions-variety-axes D2).
+export const DIRECTION_SPREAD_RULE =
+	'for a network of 3 or more sites each axis takes at least two values and no value covers more than two thirds of the sites';
+
+export const LOCKUP_VALUES = ['integrated', 'separate'] as const;
+export const PINNING_VALUES = ['sticky', 'static'] as const;
 
 export type DirectionsValidation =
 	| { valid: true; directions: ValidatedDirection[] }
@@ -56,7 +69,7 @@ export function validateHomepageDirections(
 	const violations: string[] = [];
 
 	if (!Array.isArray(directions)) {
-		violations.push('expected an array of {site_id, direction, kinds}');
+		violations.push('expected an array of {site_id, direction, kinds, lockup, pinning}');
 		return { valid: false, violations };
 	}
 	const entries = directions as DirectionEntry[];
@@ -77,6 +90,44 @@ export function validateHomepageDirections(
 			violations.push('site ' + entry.site_id + ' missing a non-empty direction');
 		} else {
 			directionTexts.push({ site_id: entry.site_id, direction: entry.direction });
+		}
+	}
+
+	// Declared variety axes (D1): every entry declares lockup and pinning;
+	// the refusal is per-entry and independent of the spread rule's size gate.
+	for (const entry of entries) {
+		if (typeof entry.lockup !== 'string' || !(LOCKUP_VALUES as readonly string[]).includes(entry.lockup)) {
+			violations.push(
+				'site ' + entry.site_id + ' lockup: ' +
+				(entry.lockup === undefined ? 'missing' : 'unknown value ' + JSON.stringify(entry.lockup) + '; expected ' + LOCKUP_VALUES.join('|'))
+			);
+		}
+		if (typeof entry.pinning !== 'string' || !(PINNING_VALUES as readonly string[]).includes(entry.pinning)) {
+			violations.push(
+				'site ' + entry.site_id + ' pinning: ' +
+				(entry.pinning === undefined ? 'missing' : 'unknown value ' + JSON.stringify(entry.pinning) + '; expected ' + PINNING_VALUES.join('|'))
+			);
+		}
+	}
+
+	// Spread rule (D2): for 3 or more config sites each axis takes at least
+	// two values and no value covers more than floor(2n/3) sites.
+	if (configSites.length >= 3) {
+		for (const axis of ['lockup', 'pinning'] as const) {
+			const counts = new Map<string, number>();
+			for (const entry of entries) {
+				const value = entry[axis];
+				if (typeof value === 'string') counts.set(value, (counts.get(value) ?? 0) + 1);
+			}
+			if (counts.size > 0 && counts.size < 2) {
+				violations.push(axis + ' declares only ' + [...counts.keys()].join(', ') + ' across ' + String(configSites.length) + ' sites; ' + DIRECTION_SPREAD_RULE);
+			}
+			const cap = Math.floor((configSites.length * 2) / 3);
+			for (const [value, count] of counts) {
+				if (count > cap) {
+					violations.push(axis + ' value ' + JSON.stringify(value) + ' covers ' + String(count) + ' of ' + String(configSites.length) + ' sites; ' + DIRECTION_SPREAD_RULE);
+				}
+			}
 		}
 	}
 
@@ -179,6 +230,8 @@ export function validateHomepageDirections(
 		site_id: entry.site_id,
 		direction: entry.direction as string,
 		kinds: Object.fromEntries(ideaBySiteKind.get(entry.site_id) ?? []),
+		lockup: entry.lockup as ValidatedDirection['lockup'],
+		pinning: entry.pinning as ValidatedDirection['pinning'],
 	}));
 	return { valid: true, directions: validated };
 }

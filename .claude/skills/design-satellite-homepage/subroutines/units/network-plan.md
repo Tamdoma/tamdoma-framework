@@ -26,7 +26,7 @@ inputs:
 Read the network config at `network_config_path`. Write `directions_path` as a JSON array:
 
 ```json
-[{"site_id": "<site>", "direction": "<direction>", "kinds": {"<page_kind>": "<idea>"}}]
+[{"site_id": "<site>", "direction": "<direction>", "kinds": {"<page_kind>": "<idea>"}, "lockup": "<integrated|separate>", "pinning": "<sticky|static>"}]
 ```
 
 Rules:
@@ -36,6 +36,7 @@ Rules:
 3. Every direction and every kind idea names only industry-derived design ideas: visual language, typography, mood, composition. Neither may name the client's `name`, `brand`, `business_name_override`, or `domain`, nor a site's real business name or domain.
 4. No two sites share a direction, and no two sites share the same idea for the same page kind — each site gets a distinct direction and distinct ideas so the rendered pages diverge.
 5. Every direction names its site's desktop nav treatment — an inline bar of links, a side rail, a grouped menu (dropdown, mega-panel or rail flyout), or the collapsed menu toggle — and the treatments vary across the network.
+6. Every entry declares `lockup` — `integrated` (the site name is part of the logo artwork) or `separate` (a mark beside a text wordmark) — and `pinning` — `sticky` or `static`. Pick each site's values so for a network of 3 or more sites each axis takes at least two values and no value covers more than two thirds of the sites.
 
 ## Repair mode
 
