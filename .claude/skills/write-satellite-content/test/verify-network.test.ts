@@ -3437,6 +3437,32 @@ describe('verify-network', () => {
       expect(readRepairs(repo)).toEqual(repairsJson);
     });
 
+    test('replay: a changed peer residual recheck refreshes its acceptance binding', async () => {
+      const repo = makeRepo();
+      copyRepo(repo);
+      const handoff = writeGateHandoff(repo);
+      await seedResidual(repo, handoff);
+      writePage(repo, 'peer-9', 'page-01', 'article', 'peer revised opening.\n\npeer notes.\n');
+      expect((await runVerifyOnce(repo, handoff)).stderr).toContain('COPY_VERDICT_STALE');
+      writeVerdict(repo, 'findings', [{
+        finding: 'peer colliding framing, rechecked after peer update',
+        reference: 0,
+        pages: [COLLIDING('peer-9', 'page-01', 'peer notes')]
+      }]);
+      const rechecked = await runVerifyOnce(repo, handoff);
+      expect(rechecked.code).toBe(1);
+      expect(rechecked.stderr).toContain('VERIFY_COPY_RESIDUAL');
+      const reason = 'accept current peer wording after recheck';
+      const decisions = writeDecisions(repo, [{ reference: 'f0', choice: 'accept', reason }]);
+      const accepted = await runVerifyOnce(repo, handoff, decisions);
+      expect(accepted.code, accepted.stderr).toBe(0);
+      const envelope = readEnvelope(repo);
+      expect(envelope.repairs).toEqual([]);
+      expect(envelope.operator_dispositions).toEqual([
+        expect.objectContaining({ unit_id: 'f0', judgment: reason })
+      ]);
+    });
+
     test('replay: a changed verdict is judged by the current rules, not replayed', async () => {
       // Arm A: identical bound hash but different finding text, then
       // identical findings with a different bound hash: neither is the
