@@ -59,7 +59,7 @@ The `not_found` page and the `scrolled` and `anchor` state captures are not vari
 For every unordered pair of `sites`, emit one pair entry per judged kind/state:
 
 - One `state: 'default'` entry per page kind the two sites' spec `page_kinds` share, naming it in `page_kind`: decide whether the two rendered pages of that kind read as the same design.
-- One `state: 'desktop-chrome'` entry (no `page_kind`): compare the desktop shells, visible logos and rendered favicons. Name each site's rendered desktop nav treatment (inline bar, side rail or collapsed toggle) in the `composition` reason. Set `same_design` to true when the shells, logos or favicons read alike, even when the page layouts differ. Name the matching or differing artwork in the `imagery` reason.
+- One `state: 'desktop-chrome'` entry (no `page_kind`): compare the desktop shells, visible logos and rendered favicons. Name each site's rendered desktop nav treatment (inline bar, side rail, collapsed toggle, or a grouped menu such as a dropdown, mega panel or rail flyout) in the `composition` reason. Set `same_design` to true when the shells, logos or favicons read alike, even when the page layouts differ. Name the matching or differing artwork in the `imagery` reason.
 - One `state: 'phone-menu-open'` entry (no `page_kind`): decide whether the two open phone menus read as the same design.
 
 Record `same_design` plus a non-empty reason for each aspect:

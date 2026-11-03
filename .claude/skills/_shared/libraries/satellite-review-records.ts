@@ -293,12 +293,13 @@ const parseP1 = (value: unknown): P1Result[] => {
       state !== "menu-open" &&
       state !== "scrolled" &&
       state !== "anchor" &&
-      state !== "header"
+      state !== "header" &&
+      state !== "nav-groups"
     ) {
       throw new ReviewRecordHalt(
         "SITE_REVIEW_INVALID",
         `${field}.state`,
-        `expected default|menu-open|scrolled|anchor|header, got ${JSON.stringify(state)}`,
+        `expected default|menu-open|scrolled|anchor|header|nav-groups, got ${JSON.stringify(state)}`,
       );
     }
     const result = requireResult(entry, "result", `${field}.result`);

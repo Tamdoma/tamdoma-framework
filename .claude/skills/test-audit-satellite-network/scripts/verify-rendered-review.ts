@@ -217,9 +217,10 @@ export function requireMenuOpenEvidence(siteId: string, review: SiteReview): voi
 // defect). header_fit is width-polymorphic: at 1024 and wider the desktop
 // contract judges form/wrapped/broken_labels/overflow_px with links required
 // and rows carried as a diagnostic; the brand/toggle fields are the phone
-// shape.
+// shape. grouped-site-nav D6: nav_groups rides the desktop header widths and
+// judges groups/overflow_px/hidden_links.
 export function measuredStateFailures(
-  state: "menu-open" | "header",
+  state: "menu-open" | "header" | "nav-groups",
   measured: Record<string, unknown>,
   width: number,
 ): string[] {
@@ -251,6 +252,15 @@ export function measuredStateFailures(
     flag(jsOff?.closes, "js_off.closes");
     return failures;
   }
+  if (state === "nav-groups") {
+    if (measured.groups === undefined) missing("groups");
+    else if (typeof measured.groups !== "number" || measured.groups < 0) {
+      failures.push(`groups is ${JSON.stringify(measured.groups)}`);
+    }
+    zero(measured.overflow_px, "overflow_px");
+    zero(measured.hidden_links, "hidden_links");
+    return failures;
+  }
   if (width >= 1024) {
     if (measured.form === undefined) missing("form");
     else if (measured.form === "none" || measured.form === "both") {
@@ -272,9 +282,10 @@ export function measuredStateFailures(
   return failures;
 }
 
-// The capture states the cross-check judges: every menu-open and every
-// header capture on an affected site must either measure clean or be
-// failed by the review on the exact (url_path, width, state). Peers are
+// The capture states the cross-check judges: every menu-open, every
+// header and every nav-groups capture on an affected site must either
+// measure clean or be failed by the review on the exact
+// (url_path, width, state). Peers are
 // exempt: their captures are comparison inputs verified by hash (same shape
 // as requireMenuOpenEvidence's peer exemption), and their recapture route is
 // their own cycle. One direction only: a model fail where measured passes
@@ -315,7 +326,8 @@ const requireMeasuredJudged = (
     for (const capture of page.captures ?? []) {
       const isMenu = capture.state === "menu-open";
       const isHeader = capture.state === "header";
-      if (!isMenu && !isHeader) continue;
+      const isNavGroups = capture.state === "nav-groups";
+      if (!isMenu && !isHeader && !isNavGroups) continue;
       const tuple = `${String(page.url_path)}|${String(capture.width)}|${String(capture.state)}`;
       const p1 = review.p1.find(
         (entry) =>
@@ -337,14 +349,15 @@ const requireMeasuredJudged = (
         );
       }
       const measuredJson = JSON.parse(readFileSync(measuredPath, "utf8")) as Record<string, unknown>;
-      const value = isMenu ? measuredJson.menu_open : measuredJson.header_fit;
+      const stateField = isMenu ? "menu_open" : isHeader ? "header_fit" : "nav_groups";
+      const value = measuredJson[stateField];
       if (!isRecord(value)) {
         throw new GateHalt(
           "REVIEW_CAPTURE_RECAPTURE",
-          `site=${siteId}: missing field ${isMenu ? "menu_open" : "header_fit"} in ${String(capture.measured_json)}`,
+          `site=${siteId}: missing field ${stateField} in ${String(capture.measured_json)}`,
         );
       }
-      const failures = measuredStateFailures(capture.state as "menu-open" | "header", value, p1.width);
+      const failures = measuredStateFailures(capture.state as "menu-open" | "header" | "nav-groups", value, p1.width);
       const missingField = failures.find((failure) => failure.startsWith("missing field"));
       if (missingField !== undefined) {
         throw new GateHalt(
