@@ -327,8 +327,13 @@ describe('grouped site nav', () => {
 			expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('SUMMARY');
 
 			// Opening the second group closes the first (one open at a time).
+			// The toggle event is queued as a task, so wait for it to dispatch.
 			await groups.nth(0).locator('summary').click();
 			await groups.nth(1).locator('summary').click();
+			await page.waitForFunction(
+				() => !document.querySelectorAll('details.site-nav-group')[0].open,
+				{ timeout: 3000 },
+			);
 			expect(await groups.nth(0).getAttribute('open')).toBeNull();
 			expect(await groups.nth(1).getAttribute('open')).not.toBeNull();
 
