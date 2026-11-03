@@ -799,7 +799,10 @@ export function checkPackagePinning(
     .map((selector) => chromeRoot.querySelector(selector))
     .find((element) => element !== null);
   if (header === undefined) return violations;
-  const css = readFileSync(cssPath, 'utf8');
+  const css: string = [
+    readFileSync(cssPath, 'utf8'),
+    ...chromeRoot.querySelectorAll('style').map((style) => style.rawText),
+  ].join('\n');
   const pinsHeader = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].some((rule) => {
     if (!/\bposition\s*:\s*(sticky|fixed)\b/.test(rule[2])) return false;
     return rule[1].split(',').some((rawSelector) => {
