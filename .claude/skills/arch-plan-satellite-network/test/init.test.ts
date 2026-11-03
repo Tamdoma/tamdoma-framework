@@ -1057,6 +1057,31 @@ test('a pin naming an account a sibling holds halts INIT_HOSTING_CLIENT_COLLISIO
   expect(existsSync(ledgerPath), 'the halt must not create the ledger').toBe(false);
 });
 
+test('a shared account collision names every config sibling holding it (F1)', async () => {
+  resetRoots();
+  const configPath = writeConfig(defaultConfig);
+  const deps = await freshDeps(0);
+  await seedAccounts(deps.hosting!, [sib('c1'), sib('d1')]);
+  for (const siblingId of ['net-s-2026-q1', 'net-p-2026-q1']) {
+    writeSibling({
+      network_id: siblingId,
+      sites: [siblingSite('site-1')],
+      pool: [sibAccount('c1', 'sib-c1')],
+      overrides: [{ site_id: 'site-1', overrides: { cf_hosting_label: 'sib-c1' } }],
+      noLedger: true
+    });
+  }
+
+  const message = await haltMessage(configPath, undefined, deps);
+  expect(message).toContain('INIT_HOSTING_CLIENT_COLLISION');
+  expect(message).toContain('net-s-2026-q1');
+  expect(message).toContain('net-p-2026-q1');
+  expect(message).toContain(sib('c1'));
+  expect(await deps.hosting!.assignmentsFor(LEDGER_KEY)).toEqual([]);
+  expect(existsSync(ledgerPath)).toBe(false);
+  expect(existsSync(seedsPath)).toBe(false);
+});
+
 afterAll(() => {
   resetRoots();
   rmSync(networkControlRoot('net-s-2026-q1'), { recursive: true, force: true });
