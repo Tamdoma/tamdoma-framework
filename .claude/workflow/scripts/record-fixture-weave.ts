@@ -725,6 +725,27 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
   const batchRecords = await runBatchChunk(consumer, paths, 'content-writing', jobs, BIND_SEAMS);
   sessions.push(...batchRecords);
 
+  // reconcile --retire physically removes every retired unit's output and
+  // spec files; restore the unnamed units' recorded 04-content bytes from the
+  // fixture so finalize and verify see the full keep-set.
+  for (const siteId of namedSites) {
+    const fixtureContent = path.join(FIXTURE_ROOT, 'sites', siteId, '04-content');
+    const siteContent = path.join(paths.artifactRoot, siteId, '04-content');
+    const namedSlugs = new Set(units.filter((u) => u.siteId === siteId && u.slug !== 'chrome').map((u) => u.slug));
+    const recorded = recordedManifests.get(siteId);
+    if (recorded !== undefined) {
+      for (const entry of recorded.pages) {
+        if (namedSlugs.has(entry.slug)) continue;
+        copyIfExists(path.join(fixtureContent, 'pages', entry.slug + '.md'), path.join(siteContent, 'pages', entry.slug + '.md'));
+        copyIfExists(path.join(fixtureContent, 'briefs', entry.slug + '.json'), path.join(siteContent, 'briefs', entry.slug + '.json'));
+        copyIfExists(path.join(fixtureContent, 'bodies', entry.slug + '.body.md'), path.join(siteContent, 'bodies', entry.slug + '.body.md'));
+      }
+    }
+    if (!namedChromeSites.has(siteId)) {
+      copyIfExists(path.join(fixtureContent, 'chrome.json'), path.join(siteContent, 'chrome.json'));
+    }
+  }
+
   advanceChecked(consumer.root, 'content-writing', '--manifest', paths.networkOut + '/' + CONTENT_MANIFEST, 'content-finalize');
 
   // Evidence for every unnamed keep-set page so real finalize rebuilds the
