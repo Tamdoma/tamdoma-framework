@@ -199,9 +199,13 @@ const PASSING_DESKTOP_HEADER = {
   rows: 1,
 };
 
+// grouped-site-nav criterion 7: the open-panel capture passes a fitting
+// panel and fails overflow past the viewport or a hidden panel link.
+const PASSING_NAV_GROUPS = { groups: 2, overflow_px: 0, hidden_links: 0 };
+
 const MEASURED_CASES: Array<{
   name: string;
-  state: "menu-open" | "header";
+  state: "menu-open" | "header" | "nav-groups";
   width: number;
   measured: Record<string, unknown>;
   failures: string[];
@@ -231,6 +235,11 @@ const MEASURED_CASES: Array<{
   { name: "menu-open missing closes field", state: "menu-open", width: 390, measured: { open: true, controls: 1, last_link_visible: true }, failures: ["closes"] },
   { name: "menu-open missing js_off field", state: "menu-open", width: 390, measured: { ...PASSING_MENU_OPEN, js_off: undefined }, failures: ["js_off"] },
   { name: "phone header missing brand fields", state: "header", width: 360, measured: { overflow_x_px: 0 }, failures: ["brand_clipped"] },
+  { name: "nav-groups passes a fitting panel", state: "nav-groups", width: 1024, measured: PASSING_NAV_GROUPS, failures: [] },
+  { name: "nav-groups passes at 1440", state: "nav-groups", width: 1440, measured: PASSING_NAV_GROUPS, failures: [] },
+  { name: "nav-groups panel overflows the viewport", state: "nav-groups", width: 1024, measured: { ...PASSING_NAV_GROUPS, overflow_px: 340 }, failures: ["overflow_px"] },
+  { name: "nav-groups hides a panel link", state: "nav-groups", width: 1440, measured: { ...PASSING_NAV_GROUPS, hidden_links: 1 }, failures: ["hidden_links"] },
+  { name: "nav-groups missing groups needs recapture", state: "nav-groups", width: 1024, measured: { overflow_px: 0, hidden_links: 0 }, failures: ["missing field: groups"] },
 ];
 
 test("measuredStateFailures returns the rubric's failure per shared case", () => {
@@ -302,6 +311,9 @@ test("the rubric names every field the cross-check judges", () => {
     "wrapped",
     "broken_labels",
     "links",
+    "nav-groups",
+    "hidden_links",
+    "groups",
   ]) {
     expect(rubric, "rubric must name " + token).toContain(token);
   }

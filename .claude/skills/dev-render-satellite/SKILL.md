@@ -69,7 +69,7 @@ routes:
 
 Render each affected satellite site into a semantic-carrier static dist, run the shared per-site audit against it as-is, and leave ledger receipts (site-render per site, network-build for the batch). Site handoff shape stays compatible with the existing audit and deploy pipeline: sitemap.xml, robots.txt, JSON-LD payloads, and link-plan footer links all match what it reads.
 
-Renderer 1.12.0 uses the saved site-design package for every page's chrome and page-kind template. Package markup and CSS own header behaviour and menu layout. The renderer supplies the native `<details class="site-menu">` through `{{{nav}}}` — built from the ordered `nav_routes` selection in the required `04-content/chrome.json` — and the only script besides JSON-LD: Escape closes the menu and refocuses its toggle, and focus leaving closes it. Opening and toggle-closing work with JS disabled. Only already-built sites pinned below 1.12.0 use frozen pooled chrome and `03-ia/chrome-plan.json`; their `chrome.json` must not carry `nav_routes`.
+Renderer 1.12.0 uses the saved site-design package for every page's chrome and page-kind template. Package markup and CSS own header behaviour and menu layout. The renderer supplies the native `<details class="site-menu">` through `{{{nav}}}` — the ordered `nav_routes` selection in the required `04-content/chrome.json` emitted as nested lists — and an optional `{{{nav_links}}}` beside it emits `nav.site-nav` with one `<details class="site-nav-group">` disclosure per grouped entry plus a script keeping groups exclusive and closing them on Escape or focus leaving. The only other script besides JSON-LD is the menu's: Escape closes the menu and refocuses its toggle, and focus leaving closes it. Opening and toggle-closing work with JS disabled. Only already-built sites pinned below 1.12.0 use frozen pooled chrome and `03-ia/chrome-plan.json`; their `chrome.json` must not carry `nav_routes`.
 
 ## Subroutines
 
@@ -138,12 +138,12 @@ Renderer 1.12.0 requires `05-design-system/site-design/manifest.json` and its de
 
 The shared [site-design contract](../_shared/libraries/site-design.ts) defines package validation and binding sets. Check a saved package with `bun .claude/skills/_shared/scripts/check-site-design.ts <site_root>` from the repo root. The renderer keeps head metadata, schema, canonical links, binding expansion and safety checks. It sizes the logo from its viewBox and derives the favicon from the package mark.
 
-New sites use 1.13.5. The renderer resolves every content-weaver JSON-LD $ref marker in 02-schema/schema.json at page-input assembly: fill, remove, or halt SCHEMA_SLOT_UNRESOLVED. For package local_qa sites it also removes answer `author`, answer `url` and the `answer-author` node from published JSON-LD. A package pinned below 1.12.0 halts `SITE_PACKAGE_VERSION_UNSUPPORTED`; a package-less site at 1.12.0 or newer halts `SITE_PACKAGE_MISSING` in `network-build`. The photo gate does not apply that halt: it completes package-less package-era sites without rendering, writing folders, the request and `photos.json` only. Already-built sites below 1.12.0 rebuild through their frozen bundle, including any legacy `homepage-design/` input. Their pooled data stays frozen rather than being regenerated from source.
+New sites use 1.14.0. The renderer resolves every content-weaver JSON-LD $ref marker in 02-schema/schema.json at page-input assembly: fill, remove, or halt SCHEMA_SLOT_UNRESOLVED. For package local_qa sites it also removes answer `author`, answer `url` and the `answer-author` node from published JSON-LD. A package pinned below 1.12.0 halts `SITE_PACKAGE_VERSION_UNSUPPORTED`; a package-less site at 1.12.0 or newer halts `SITE_PACKAGE_MISSING` in `network-build`. The photo gate does not apply that halt: it completes package-less package-era sites without rendering, writing folders, the request and `photos.json` only. Already-built sites below 1.12.0 rebuild through their frozen bundle, including any legacy `homepage-design/` input. Their pooled data stays frozen rather than being regenerated from source.
 
 ## Validation Checklist
 
 - [ ] Every emitted page carries exactly one bg-surface ancestor and one text-role class per text element.
-- [ ] Only JSON-LD script tags plus the single inline site-menu Escape/focus-leave handler are emitted.
+- [ ] Only JSON-LD script tags plus the inline site-menu and site-nav Escape/focus-leave handlers are emitted.
 - [ ] Stylesheet and logo assets exist under dist/assets/ with content-hash naming.
 - [ ] Package sites generate no pooled assignment, profile, chrome plan or catalog assets.
 - [ ] Package font files and licences land in dist/assets/fonts/; preload links match the faces marked first_screen.

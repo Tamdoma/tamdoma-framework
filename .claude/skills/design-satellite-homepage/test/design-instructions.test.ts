@@ -211,4 +211,19 @@ describe("check-design-instructions", () => {
 		const subroutine = readFileSync(join(SUBROUTINES, "units", "site-design.md"), "utf8");
 		expect(subroutine).toContain("client_link_placement");
 	});
+
+	test("the design and writer lanes name the nav-group hooks", () => {
+		// grouped-site-nav criterion 8: the designer must know the
+		// renderer-owned group hooks exist to style them, and the writer's
+		// chrome instruction must state the selection rule.
+		const siteDesign = readFileSync(join(SUBROUTINES, "units", "site-design.md"), "utf8");
+		expect(siteDesign).toContain("site-nav-group");
+		const networkPlan = readFileSync(join(SUBROUTINES, "units", "network-plan.md"), "utf8");
+		expect(networkPlan).toMatch(/group/i);
+		const chromeCopy = readFileSync(
+			join(import.meta.dir, "..", "..", "write-satellite-content", "subroutines", "shared", "chrome-copy-instruction.md"),
+			"utf8",
+		);
+		expect(chromeCopy).toContain("group");
+	});
 });

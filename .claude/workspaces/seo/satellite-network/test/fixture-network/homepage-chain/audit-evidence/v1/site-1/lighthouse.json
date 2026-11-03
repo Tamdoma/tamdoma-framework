@@ -2,6 +2,14 @@
   "pages": [
     {
       "path": "index",
+      "runs": [
+        {
+          "accessibility": 100,
+          "best_practices": 100,
+          "performance": 100,
+          "seo": 100
+        }
+      ],
       "scores": {
         "accessibility": 100,
         "best_practices": 100,
@@ -12,6 +20,14 @@
     },
     {
       "path": "water-heater-services",
+      "runs": [
+        {
+          "accessibility": 100,
+          "best_practices": 100,
+          "performance": 100,
+          "seo": 100
+        }
+      ],
       "scores": {
         "accessibility": 100,
         "best_practices": 100,
@@ -22,6 +38,14 @@
     },
     {
       "path": "water-heater-services/iron-horse",
+      "runs": [
+        {
+          "accessibility": 95,
+          "best_practices": 100,
+          "performance": 100,
+          "seo": 100
+        }
+      ],
       "scores": {
         "accessibility": 95,
         "best_practices": 100,
@@ -32,6 +56,14 @@
     },
     {
       "path": "awards-and-recognition",
+      "runs": [
+        {
+          "accessibility": 100,
+          "best_practices": 100,
+          "performance": 100,
+          "seo": 100
+        }
+      ],
       "scores": {
         "accessibility": 100,
         "best_practices": 100,
@@ -42,6 +74,14 @@
     },
     {
       "path": "helpful-resources",
+      "runs": [
+        {
+          "accessibility": 100,
+          "best_practices": 100,
+          "performance": 100,
+          "seo": 100
+        }
+      ],
       "scores": {
         "accessibility": 100,
         "best_practices": 100,
@@ -52,6 +92,14 @@
     },
     {
       "path": "why-you-should-consider-plumbing-as-a-career",
+      "runs": [
+        {
+          "accessibility": 100,
+          "best_practices": 100,
+          "performance": 100,
+          "seo": 100
+        }
+      ],
       "scores": {
         "accessibility": 100,
         "best_practices": 100,
@@ -62,6 +110,14 @@
     },
     {
       "path": "helpful-resources/thank-you",
+      "runs": [
+        {
+          "accessibility": 95,
+          "best_practices": 100,
+          "performance": 100,
+          "seo": 69
+        }
+      ],
       "scores": {
         "accessibility": 95,
         "best_practices": 100,

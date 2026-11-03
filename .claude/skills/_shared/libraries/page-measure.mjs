@@ -418,7 +418,11 @@ const EXPR_FIRST_VISIBLE_H2_ID = `JSON.stringify((() => {
 // Two distinct lists, or a toggle beside a list outside its disclosure,
 // report both; one list reports inline, a lone toggle collapsed, neither
 // none. links/rows/wrapped/
-// broken_labels/overflow_px measure only the visible lists. rows groups
+// broken_labels/overflow_px measure only the visible lists, and only
+// top-level ones: grouped-site-nav D4 drops any ul nested under another ul
+// (a details.site-nav-group panel) and counts each top-level li once, its
+// item the group's summary or its anchor, so an open panel's links never
+// become extra items, a second row, or a 'both' form. rows groups
 // link rects by top within 4px; wrapped needs a row holding >=2 links so a
 // single-column rail never wraps. broken_labels counts links whose
 // mid-word Range rects either span >1 top (a word split across lines) or
@@ -434,7 +438,7 @@ const EXPR_HEADER_FIT = `JSON.stringify((() => {
     ...document.querySelectorAll('.site-header nav ul, .site-topbar nav ul'),
     ...document.querySelectorAll('nav.site-nav ul'),
     ...document.querySelectorAll('details.site-menu ul'),
-  ])];
+  ])].filter((u) => !u.parentElement?.closest('ul'));
   const visibleUls = uls.filter((u) => {
     const r = u.getBoundingClientRect();
     return r.width > 0 && r.height > 0 && visible(u);
@@ -457,8 +461,9 @@ const EXPR_HEADER_FIT = `JSON.stringify((() => {
     const bounds = bound.getBoundingClientRect();
     const boundLeft = Math.max(bounds.left, 0);
     const boundRight = Math.min(bounds.right, window.innerWidth);
-    for (const a of u.querySelectorAll('a')) {
-      if (!visible(a) || links.includes(a)) continue;
+    for (const li of u.querySelectorAll(':scope > li')) {
+      const a = li.querySelector(':scope > details.site-nav-group > summary') ?? li.querySelector(':scope > a');
+      if (a === null || !visible(a) || links.includes(a)) continue;
       links.push(a);
       const r = a.getBoundingClientRect();
       const i = rowFor(r.top);
@@ -1386,6 +1391,56 @@ export async function captureMenuOpen(browser, url, width, height, pngPath) {
       await closePage(browser, offTab);
     }
     return { open: menuOpen.open, controls: menuOpen.controls, last_link_visible: lastLinkVisible, closes, js_off };
+  } finally {
+    await closePage(browser, target);
+  }
+}
+
+// grouped-site-nav D5: the nav-groups measure. The zero shape returns
+// when no details.site-nav-group renders; otherwise every group is opened
+// and each panel (the ul inside the details) is measured against the
+// viewport on all four edges and its a[href] links probed for hidden
+// (checkVisibilityCSS or a zero-size rect) entries.
+const EXPR_NAV_GROUP_COUNT = `JSON.stringify(document.querySelectorAll('details.site-nav-group').length)`;
+const EXPR_NAV_GROUP_STATE = (i) => `JSON.stringify((() => {
+  for (const other of document.querySelectorAll('details.site-nav-group[open]')) other.open = false;
+  const group = document.querySelectorAll('details.site-nav-group')[${i}];
+  group.open = true;
+  let overflow = 0;
+  let hidden = 0;
+  const panel = group.querySelector('ul');
+  if (panel !== null) {
+    const r = panel.getBoundingClientRect();
+    overflow = Math.max(overflow, 0 - r.top, r.bottom - window.innerHeight, 0 - r.left, r.right - window.innerWidth);
+    for (const a of panel.querySelectorAll('a[href]')) {
+      const ar = a.getBoundingClientRect();
+      if (!a.checkVisibility({ checkVisibilityCSS: true }) || ar.width === 0 || ar.height === 0) hidden += 1;
+    }
+  }
+  // One-pixel allowance, same as the phone-header clipping rule: a panel
+  // edge crossing the viewport by a subpixel or border sliver is not
+  // "extending past the viewport".
+  return { overflow_px: Math.round(Math.max(0, overflow - 1)), hidden_links: hidden };
+})())`;
+
+/**
+ * Open every details.site-nav-group at the given viewport and report panel
+ * overflow and hidden links. Returns nav_groups fields.
+ */
+export async function captureNavGroupsOpen(browser, url, width, height, pngPath) {
+  const target = await openPage(browser, url);
+  try {
+    await setViewport(browser, target, width, height);
+    const count = await evalOnPage(browser, target, EXPR_NAV_GROUP_COUNT);
+    let overflow = 0;
+    let hidden = 0;
+    for (let i = 0; i < count; i += 1) {
+      const measured = await evalOnPage(browser, target, EXPR_NAV_GROUP_STATE(i));
+      overflow = Math.max(overflow, measured.overflow_px);
+      hidden += measured.hidden_links;
+    }
+    if (pngPath) await bcOk(browser.runtimeDir, ['screenshot', target, pngPath]);
+    return { groups: count, overflow_px: overflow, hidden_links: hidden };
   } finally {
     await closePage(browser, target);
   }

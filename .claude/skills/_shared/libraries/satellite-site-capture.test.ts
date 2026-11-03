@@ -162,6 +162,8 @@ test("stub capture adds state entries: filenames, heights, page placement", asyn
     const home = pages.find((page) => page.url_path === "/");
     const a = pages.find((page) => page.url_path === "/a");
     const b = pages.find((page) => page.url_path === "/b");
+    // grouped-site-nav criterion 7: nav-groups rides the desktop header
+    // width set; the stub emits a passing open-panel shape at each width.
     expect(home?.captures.map((c) => [c.state, c.width, c.height])).toEqual([
       ["default", 360, 800],
       ["default", 1440, 800],
@@ -170,6 +172,8 @@ test("stub capture adds state entries: filenames, heights, page placement", asyn
       ["header", 390, 800],
       ["header", 1024, 800],
       ["header", 1440, 800],
+      ["nav-groups", 1024, 800],
+      ["nav-groups", 1440, 800],
     ]);
     expect(a?.captures.map((c) => [c.state, c.width, c.height])).toEqual([
       ["default", 360, 800],
@@ -203,6 +207,8 @@ test("stub capture adds state entries: filenames, heights, page placement", asyn
       "home-390-header.png",
       "home-1024-header.png",
       "home-1440-header.png",
+      "home-1024-nav-groups.png",
+      "home-1440-nav-groups.png",
     ]);
     expect(b?.captures.map((c) => c.png)).toEqual([
       "b-1440-scrolled.png",
@@ -252,6 +258,20 @@ test("stub capture adds state entries: filenames, heights, page placement", asyn
       links: 3,
       rows: 1,
     });
+
+    const navGroups1024 = JSON.parse(
+      (await readFile(join(captureDir, "home-1024-nav-groups.json"))).toString("utf8"),
+    ) as Record<string, unknown>;
+    expect(navGroups1024.state).toBe("nav-groups");
+    expect(navGroups1024.nav_groups).toEqual({
+      groups: 2,
+      overflow_px: 0,
+      hidden_links: 0,
+    });
+    const navGroups1440 = JSON.parse(
+      (await readFile(join(captureDir, "home-1440-nav-groups.json"))).toString("utf8"),
+    ) as Record<string, unknown>;
+    expect(navGroups1440.nav_groups).toEqual(navGroups1024.nav_groups);
 
     const anchorJson = JSON.parse(
       (await readFile(join(captureDir, "b-1440-anchor.json"))).toString("utf8"),

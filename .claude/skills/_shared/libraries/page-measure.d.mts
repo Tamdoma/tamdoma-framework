@@ -100,6 +100,13 @@ export interface HeaderFitMeasure {
   links: number;
   rows: number;
 }
+// grouped-site-nav D5: open-panel measure for details.site-nav-group at
+// desktop widths; the zero shape reports a page with no groups.
+export interface NavGroupsMeasure {
+  groups: number;
+  overflow_px: number;
+  hidden_links: number;
+}
 // header_fit is width-polymorphic (phone-chrome-fit D7): this shape at
 // widths under 70rem, HeaderFitMeasure at 1024 and 1440.
 export interface PhoneHeaderMeasure {
@@ -110,6 +117,7 @@ export interface PhoneHeaderMeasure {
   toggle_visible: boolean;
 }
 export function captureMenuOpen(browser: IsolatedBrowser | CaseBrowser, url: string, width: number, height: number, pngPath: string | null): Promise<MenuOpenMeasure>;
+export function captureNavGroupsOpen(browser: IsolatedBrowser | CaseBrowser, url: string, width: number, height: number, pngPath: string | null): Promise<NavGroupsMeasure>;
 export function captureScrolled(browser: IsolatedBrowser | CaseBrowser, url: string, width: number, height: number, pngPath: string | null): Promise<ScrolledMeasure>;
 export function captureAnchor(browser: IsolatedBrowser | CaseBrowser, url: string, anchorId: string, width: number, height: number, pngPath: string | null): Promise<AnchorMeasure>;
 export function measureHeaderFit(browser: IsolatedBrowser | CaseBrowser, url: string, width: number, height: number, pngPath: string | null): Promise<HeaderFitMeasure>;

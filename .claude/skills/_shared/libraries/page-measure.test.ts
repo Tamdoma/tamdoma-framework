@@ -6,6 +6,8 @@ import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as pageMeasure from "./page-measure.mjs";
 import { serveStatic } from "./static-http.mjs";
+import { loadSiteInputs } from "../../dev-render-satellite/scripts/site-dist";
+import { packageNav, packageNavLinksHtml } from "../../dev-render-satellite/scripts/site-package-render";
 
 const LIB_DIR = dirname(fileURLToPath(import.meta.url));
 const REVIEW_VARIANTS = resolve(
@@ -1759,5 +1761,126 @@ describe("package chrome measurement", () => {
       links: 0,
       rows: 0,
     });
+  }, 240000);
+
+  // grouped-site-nav criteria 6+7: the header measure counts top-level
+  // items only (a group counted once by its summary, its nested list never
+  // a second list), and captureNavGroupsOpen measures each open panel's
+  // viewport overflow and hidden links.
+  const NAVGROUP_PAGE = (groupOpen: string, panelStyle: string, extraLink: string): string =>
+    [
+      "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>",
+      "body { margin: 0; font-family: sans-serif; }",
+      ".site-header > .container { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }",
+      "nav.site-nav > ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 1rem; white-space: nowrap; }",
+      "nav.site-nav li { position: relative; }",
+      `details.site-nav-group > ul { position: absolute; top: 100%; left: 0; list-style: none; margin: 0; padding: 0.5rem; background: #fff; border: 1px solid #ccc; ${panelStyle} }`,
+      "details.site-nav-group > summary { cursor: pointer; white-space: nowrap; }",
+      "</style></head><body>",
+      '<header class="site-header"><div class="container"><a href="/">Brand</a>',
+      '<nav class="site-nav"><ul>',
+      '<li><a class="text-role-link" href="/">Home</a></li>',
+      '<li><a class="text-role-link" href="/about">About</a></li>',
+      `<li><details class="site-nav-group" ${groupOpen}><summary>Water Heater Services</summary><ul>`,
+      '<li><a class="text-role-link" href="/water-heater-services">Water Heater Services</a></li>',
+      `<li><a class="text-role-link" href="/water-heater-services/iron-horse">Iron Horse</a></li>${extraLink}</ul></details></li>`,
+      '<li><a class="text-role-link" href="/contact">Contact</a></li>',
+      '<li><details class="site-nav-group"><summary>Plumbing Installation</summary><ul>',
+      '<li><a class="text-role-link" href="/plumbing-installation-services">Plumbing Installation</a></li>',
+      '<li><a class="text-role-link" href="/plumbing-installation-services/poets-square">Poets Square</a></li></ul></details></li>',
+      "</ul></nav></div></header><main>Body</main></body></html>",
+    ].join("\n");
+
+  test("nav-group measure counts top-level items only", async () => {
+    const root = mkdtempSync(join(tmpdir(), "page-measure-navgroup-"));
+    const browser = await pageMeasure.launchIsolatedBrowser();
+    const server = await serveStatic(root, null);
+    try {
+      // criterion 6 main case: 9 routes in 5 top-level items (2 groups
+      // closed). Each top-level item counts once; a group is one item
+      // measured by its summary.
+      writeFileSync(join(root, "closed.html"), NAVGROUP_PAGE("", "", ""));
+      const closed = await pageMeasure.measureHeaderFit(browser, server.origin + "/closed.html", 1024, 800, null);
+      expect(closed.form).toBe("inline");
+      expect(closed.wrapped).toBe(false);
+      expect(closed.links).toBe(5);
+      expect(closed.rows).toBe(1);
+
+      // criterion 6 second half: a group held open never turns the fit
+      // into 'both' and the open panel's links count neither as items nor
+      // as a second row.
+      writeFileSync(join(root, "open.html"), NAVGROUP_PAGE("open", "", ""));
+      const open = await pageMeasure.measureHeaderFit(browser, server.origin + "/open.html", 1024, 800, null);
+      expect(open.form).toBe("inline");
+      expect(open.links).toBe(5);
+      expect(open.rows).toBe(1);
+    } finally {
+      await server.close();
+      await pageMeasure.closeBrowser(browser);
+      rmSync(root, { recursive: true, force: true });
+    }
+  }, 240000);
+
+  test("nav-group capture measures real exclusive groups while each panel is open", async () => {
+    const siteRoot = resolve(LIB_DIR, "../../../workspaces/seo/satellite-network/test/fixture-network/homepage-chain/seed/sites/site-1");
+    const site = loadSiteInputs(siteRoot, "site-1", "https://site-1.fixture.test", null);
+    const nav = packageNavLinksHtml(packageNav(site));
+    const root = mkdtempSync(join(tmpdir(), "page-measure-exclusive-groups-"));
+    const browser = await pageMeasure.launchIsolatedBrowser();
+    const server = await serveStatic(root, null);
+    const css = "body{margin:0}nav>ul{display:flex;gap:12px;list-style:none}.site-nav-group{position:relative}.site-nav-group>ul{position:absolute;left:0;top:100%;width:210px;background:white;margin:0;padding:0;list-style:none}";
+    try {
+      writeFileSync(join(root, "fit.html"), `<!doctype html><style>${css}</style>${nav}`);
+      const fit = await pageMeasure.captureNavGroupsOpen(browser, server.origin + "/fit.html", 1024, 800, join(root, "fit.png"));
+      expect(fit).toEqual({ groups: 2, overflow_px: 0, hidden_links: 0 });
+
+      writeFileSync(join(root, "overflow.html"), `<!doctype html><style>${css}nav>ul>li:nth-child(2)>.site-nav-group>ul{width:2000px}</style>${nav}`);
+      const overflow = await pageMeasure.captureNavGroupsOpen(browser, server.origin + "/overflow.html", 1024, 800, null);
+      expect(overflow.overflow_px).toBeGreaterThan(0);
+      expect(overflow.hidden_links).toBe(0);
+
+      writeFileSync(join(root, "hidden.html"), `<!doctype html><style>${css}nav>ul>li:nth-child(2)>.site-nav-group>ul>li:last-child>a{display:none}</style>${nav}`);
+      const hidden = await pageMeasure.captureNavGroupsOpen(browser, server.origin + "/hidden.html", 1024, 800, null);
+      expect(hidden).toEqual({ groups: 2, overflow_px: 0, hidden_links: 1 });
+    } finally {
+      await server.close();
+      await pageMeasure.closeBrowser(browser);
+      rmSync(root, { recursive: true, force: true });
+    }
+  }, 240000);
+
+  test("nav-group capture opens each group and reports panel overflow and hidden links", async () => {
+    const root = mkdtempSync(join(tmpdir(), "page-measure-navgroup-cap-"));
+    const browser = await pageMeasure.launchIsolatedBrowser();
+    const server = await serveStatic(root, null);
+    try {
+      // criterion 7 passing half: both panels fit the viewport.
+      writeFileSync(join(root, "fit.html"), NAVGROUP_PAGE("", "", ""));
+      const fit = await pageMeasure.captureNavGroupsOpen(browser, server.origin + "/fit.html", 1024, 800, null);
+      expect(fit).toEqual({ groups: 2, overflow_px: 0, hidden_links: 0 });
+
+      // criterion 7 failing half A: a panel 2000px wide extends past the
+      // viewport; its overflow is reported.
+      writeFileSync(join(root, "overflow.html"), NAVGROUP_PAGE("", "min-width: 2000px;", ""));
+      const overflow = await pageMeasure.captureNavGroupsOpen(browser, server.origin + "/overflow.html", 1024, 800, null);
+      expect(overflow.groups).toBe(2);
+      expect(overflow.overflow_px).toBeGreaterThan(0);
+
+      // criterion 7 failing half B: a panel link hidden by package CSS is
+      // counted.
+      writeFileSync(join(root, "hidden.html"), NAVGROUP_PAGE("", "", '<li><a class="text-role-link" href="/ghost" style="display:none">Ghost</a></li>'));
+      const hidden = await pageMeasure.captureNavGroupsOpen(browser, server.origin + "/hidden.html", 1024, 800, null);
+      expect(hidden.groups).toBe(2);
+      expect(hidden.hidden_links).toBe(1);
+
+      // No groups: the zero shape, never a throw.
+      writeFileSync(join(root, "none.html"), NAVGROUP_PAGE("", "", "").replace(/<details class="site-nav-group"[\s\S]*?<\/details><\/li>/g, ""));
+      const none = await pageMeasure.captureNavGroupsOpen(browser, server.origin + "/none.html", 1024, 800, null);
+      expect(none).toEqual({ groups: 0, overflow_px: 0, hidden_links: 0 });
+    } finally {
+      await server.close();
+      await pageMeasure.closeBrowser(browser);
+      rmSync(root, { recursive: true, force: true });
+    }
   }, 240000);
 });

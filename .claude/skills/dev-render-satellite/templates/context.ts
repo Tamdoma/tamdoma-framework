@@ -6,6 +6,7 @@ export interface NavEntry {
   urlPath: string;
   title: string;
   depth: number;
+  children: NavEntry[];
 }
 
 export interface PlacedPhoto {

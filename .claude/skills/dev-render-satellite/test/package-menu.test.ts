@@ -21,8 +21,8 @@ const TEST_TIMEOUT_MS = 120000;
 // layout, the menu script travels inside the expansion.
 const navHtml = (await import('../scripts/site-package-render')).packageMenuHtml(
 	[
-		{ urlPath: '/', title: 'Home', depth: 0 },
-		{ urlPath: '/services', title: 'Services', depth: 0 },
+		{ urlPath: '/', title: 'Home', depth: 0, children: [] },
+		{ urlPath: '/services', title: 'Services', depth: 0, children: [] },
 	],
 	'Menu',
 );

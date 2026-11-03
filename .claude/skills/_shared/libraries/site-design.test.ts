@@ -11,6 +11,7 @@ import { loadSatelliteTokens } from '../../../workspaces/seo/satellite-network/l
 import {
   checkPackageRender,
   parseSitePackage,
+  SITE_PACKAGE_RULES,
   sitePackageHash,
   sitePackageToTokensYaml,
   validateSitePackage,
@@ -384,6 +385,13 @@ describe('site package validation', () => {
         writeFileSync(join(built.packageDir, 'chrome.html'), HEADER_CHROME.replace('{{{nav}}}', '{{{nav}}}{{{nav_links}}}{{{nav_links}}}'));
         expect(hasRule(renderViolations(built), 'SITE_PACKAGE_BINDING', 'nav_links')).toBe(true);
       });
+    });
+
+    // grouped-site-nav criterion 8: the published rule text names the
+    // renderer-owned group hooks so packages know they may style them.
+    test('the package rules name the site-nav-group hooks', () => {
+      expect(SITE_PACKAGE_RULES).toContain('site-nav-group');
+      expect(SITE_PACKAGE_RULES).toContain('summary');
     });
   });
 });

@@ -17,6 +17,7 @@ The site-package save check and satellite audit enforce reachability on rendered
 - Every `nav_routes` entry must be a `url_path` that exists in the site's `03-ia/sitemap.json`, must not be `noindex`, and may not appear twice. Home (`/`), contact, and any section page are all selectable.
 - One `nav_labels` entry per `nav_routes` route, keyed by route — no more, no fewer.
 - `nav_routes` may be empty only when the design genuinely wants no header menu.
+- A selected route whose sitemap parent (`parent_url_path`) is also selected shows inside that parent's group in the rendered menu.
 
 ## Roots contract (renderer < 1.12.0)
 

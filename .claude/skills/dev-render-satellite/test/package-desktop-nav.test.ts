@@ -100,13 +100,22 @@ describe('desktop nav measure on the frozen package render', () => {
 		const browser = await pageMeasure.launchIsolatedBrowser();
 		const server = await variantServer(dist, '');
 		try {
-			// Criterion 1 at the rendered boundary: the emitted nav.site-nav
-			// list carries the same <li> markup the menu list emits.
+			// Criterion 1 at the rendered boundary (grouped-site-nav): the
+			// emitted nav.site-nav groups selected parent-child pairs; its
+			// flattened anchor set equals the menu's, and top-level items are
+			// what the header measure counts.
 			const root = parseHtml(readFileSync(join(dist, 'index.html'), 'utf8'));
-			const navLis = root.querySelector('nav.site-nav')?.querySelectorAll('ul > li').map((li) => li.toString()) ?? [];
-			const menuLis = root.querySelector('details.site-menu')?.querySelectorAll('ul > li').map((li) => li.toString()) ?? [];
-			expect(navLis.length).toBeGreaterThan(0);
-			expect(navLis).toEqual(menuLis);
+			const siteNav = root.querySelector('nav.site-nav');
+			// Top-level items only: lis whose parent is the first (top) list —
+			// a group's li counts once, its panel lis never.
+			const topUl = siteNav?.querySelector('ul');
+			const navLis = (siteNav?.querySelectorAll('li') ?? []).filter((li) => li.parentNode === topUl);
+			const navLinks = siteNav?.querySelectorAll('a').map((a) => a.getAttribute('href') ?? '') ?? [];
+			const menuLinks = root.querySelector('details.site-menu')?.querySelectorAll('a').map((a) => a.getAttribute('href') ?? '') ?? [];
+			expect(navLinks.length).toBeGreaterThan(0);
+			expect([...navLinks].sort()).toEqual([...menuLinks].sort());
+			expect(siteNav?.querySelectorAll('details.site-nav-group').length ?? 0).toBe(2);
+			expect(navLis.length).toBe(7);
 
 			const fit = await pageMeasure.measureHeaderFit(browser, server.origin + '/', 1440, 800, null);
 			expect(fit.form).toBe('both');
@@ -127,7 +136,7 @@ describe('desktop nav measure on the frozen package render', () => {
 		);
 		try {
 			const fit = await pageMeasure.measureHeaderFit(browser, server.origin + '/', 1440, 800, null);
-			expect(fit).toEqual({ form: 'inline', wrapped: false, broken_labels: 0, overflow_px: 0, links: 9, rows: 1 });
+			expect(fit).toEqual({ form: 'inline', wrapped: false, broken_labels: 0, overflow_px: 0, links: 7, rows: 1 });
 		} finally {
 			await server.close();
 			await pageMeasure.closeBrowser(browser);
@@ -226,7 +235,7 @@ describe('desktop nav measure on the frozen package render', () => {
 			for (const width of [1024, 1440]) {
 				const fit = await pageMeasure.measureHeaderFit(browser, server.origin + '/', width, 800, null);
 				expect(fit.form).toBe('both');
-				expect(fit.links).toBe(18);
+				expect(fit.links).toBe(14);
 			}
 		} finally {
 			await server.close();
