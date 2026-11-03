@@ -214,7 +214,7 @@ export function packageNavLinksHtml(nav: NavEntry[]): string {
 			"var other = others[index];" +
 			"if (other !== group) other.open = false;" +
 			"}" +
-			"});" +
+			"}, true);" +
 			'document.addEventListener("keydown", function (event) {' +
 			'if (event.key !== "Escape") return;' +
 			'var open = nav.querySelectorAll("details.site-nav-group[open]");' +
