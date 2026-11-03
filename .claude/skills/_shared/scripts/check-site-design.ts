@@ -3,26 +3,136 @@
 // the client-link rule and the rendered-reachability rule.
 //
 // Usage: bun check-site-design.ts <site_root>
+//        bun check-site-design.ts --network <network_root>
 // Prints one "rule: detail" line per violation and exits 1; exits 0 silently
 // on a clean package. A missing or unreadable sitemap prints
 // SITE_PACKAGE_SITEMAP with the path and exits 1.
+// --network runs the design round's closing cross-site pass
+// (package-text-repeat): it compares package-authored literal sentences
+// across every saved package under <network_root>, prints
+// SITE_PACKAGE_TEXT_REPEAT violations and writes a design-review-request.json
+// per refused site so design-prep routes it to site-design repair.
 
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import {
+  checkNetworkPackageSentences,
   checkPackageRender,
+  hasSitePackage,
   parseSitePackage,
   SITE_PACKAGE_DIR,
+  SitePackageViolation,
   validateSitePackage,
 } from '../libraries/site-design';
 import {
   checkPackagePagesRender,
 } from '../../dev-render-satellite/scripts/site-package-render';
 import { CONTACT_FIELD_PROFILES } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
+import { writeJsonAtomic } from '../libraries/atomic-write';
 
-const [siteRoot] = process.argv.slice(2);
+const args = process.argv.slice(2);
+
+// ---------- network mode ----------
+
+interface ReviewRequest {
+  reasons?: unknown;
+  pairs?: unknown;
+  consumed_at?: unknown;
+  [key: string]: unknown;
+}
+
+const REVIEW_REQUEST_SCHEMA = {
+  type: 'object',
+  required: ['reasons', 'pairs', 'source'],
+  properties: {
+    reasons: { type: 'array' },
+    pairs: { type: 'array' },
+    source: { type: 'string' },
+  },
+};
+
+// A refusal joins an unconsumed request (its pending reasons survive) but
+// replaces a consumed one: design-prep's isConsumed keys on
+// design_revisions[siteId] >= revision, so merging into a consumed request
+// would eat the new refusal and no repair handoff would ever emit.
+const mergeReviewRequest = (existing: ReviewRequest | null, reasons: string[], pairs: string[][]): ReviewRequest => {
+  if (existing === null || existing.consumed_at !== undefined) {
+    return { reasons, pairs, source: 'package-text-repeat' };
+  }
+  const mergedReasons = [...(Array.isArray(existing.reasons) ? existing.reasons : []), ...reasons];
+  const mergedPairs = [...(Array.isArray(existing.pairs) ? existing.pairs : []), ...pairs];
+  return {
+    ...existing,
+    reasons: [...new Set(mergedReasons)],
+    pairs: [...new Set(mergedPairs)],
+    source: existing.source ?? 'package-text-repeat',
+  };
+};
+
+if (args[0] === '--network') {
+  const networkRoot = args[1];
+  if (networkRoot === undefined || args.length !== 2) {
+    console.error('usage: bun check-site-design.ts --network <network_root>');
+    process.exit(2);
+  }
+  interface NetworkEntry {
+    siteId: string;
+    packageDir: string;
+    pkg: ReturnType<typeof parseSitePackage> | null;
+    parseError?: string;
+  }
+  const entries: NetworkEntry[] = readdirSync(networkRoot, { withFileTypes: true })
+    .filter((dirent) => dirent.isDirectory())
+    .flatMap((dirent): NetworkEntry[] => {
+      const siteRoot = join(networkRoot, dirent.name);
+      const packageDir = join(siteRoot, SITE_PACKAGE_DIR);
+      if (!hasSitePackage(siteRoot)) return [];
+      try {
+        return [{ siteId: dirent.name, packageDir, pkg: parseSitePackage(readFileSync(join(packageDir, 'manifest.json'), 'utf8')) }];
+      } catch (error) {
+        if (error instanceof SitePackageViolation) {
+          return [{ siteId: dirent.name, packageDir, pkg: null, parseError: `${error.rule}: ${error.detail}` }];
+        }
+        throw error;
+      }
+    });
+
+  const violations = checkNetworkPackageSentences(
+    entries.filter((entry): entry is NetworkEntry & { pkg: NonNullable<NetworkEntry['pkg']> } => entry.pkg !== null)
+  );
+  const perSite = new Map<string, { reasons: string[]; pairs: string[][] }>();
+  const siteRow = (siteId: string): { reasons: string[]; pairs: string[][] } => {
+    const row = perSite.get(siteId) ?? { reasons: [], pairs: [] };
+    perSite.set(siteId, row);
+    return row;
+  };
+  for (const entry of entries) {
+    if (entry.parseError !== undefined) {
+      siteRow(entry.siteId).reasons.push('SITE_PACKAGE_MANIFEST: ' + entry.parseError);
+    }
+  }
+  for (const found of violations) {
+    // detail: <siteId>/<file>: "<sentence>" also on <siteId>[, <siteId>...]
+    const siteId = found.detail.slice(0, found.detail.indexOf('/'));
+    const others = (found.detail.split(' also on ')[1] ?? '').split(', ');
+    const row = siteRow(siteId);
+    row.reasons.push(found.rule + ': ' + found.detail);
+    row.pairs.push([siteId, ...others]);
+  }
+  for (const [siteId, row] of perSite) {
+    const requestPath = join(networkRoot, siteId, '05-design-system', 'design-review-request.json');
+    const existing: ReviewRequest | null = existsSync(requestPath)
+      ? (JSON.parse(readFileSync(requestPath, 'utf8')) as ReviewRequest)
+      : null;
+    await writeJsonAtomic(requestPath, mergeReviewRequest(existing, row.reasons, row.pairs), REVIEW_REQUEST_SCHEMA);
+    for (const reason of row.reasons) console.log(reason);
+  }
+  process.exit(perSite.size === 0 ? 0 : 1);
+}
+
+const [siteRoot] = args;
 if (siteRoot === undefined || siteRoot === '') {
-  console.error('usage: bun check-site-design.ts <site_root>');
+  console.error('usage: bun check-site-design.ts <site_root>\n       bun check-site-design.ts --network <network_root>');
   process.exit(2);
 }
 
