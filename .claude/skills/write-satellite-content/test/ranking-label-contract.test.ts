@@ -1,7 +1,9 @@
 // criterion-label: the ranking label is the writer-facing name of the ranking
-// criterion. parseRanking derives it for pre-fix dossiers, loadProvidersDossier
-// attaches it on the way out, the schema copies reject a blank stored label,
-// and runReviewPageChecks requires the label (not the raw criterion) inside the
+// criterion. parseRanking derives it for pre-fix dossiers only under the two
+// Google criteria, loadProvidersDossier attaches it on the way out and halts
+// PROVIDERS_SCHEMA_INVALID naming the dossier path and geography on any other
+// label-less criterion, the schema copies reject a blank stored label, and
+// runReviewPageChecks requires the label (not the raw criterion) inside the
 // methodology note.
 import { describe, expect, test } from 'bun:test';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
@@ -70,8 +72,8 @@ describe('parseRanking', () => {
     expect(parseRanking(ranking({ criterion })).label).toBe(label);
   });
 
-  test('any other label-less criterion comes back as written', () => {
-    expect(parseRanking(ranking({ criterion: 'response_time_minutes' })).label).toBe('response_time_minutes');
+  test('any other label-less criterion halts', () => {
+    expect(() => parseRanking(ranking({ criterion: 'response_time_minutes' }))).toThrow(/PROVIDERS_SCHEMA_INVALID/);
   });
 });
 
@@ -87,6 +89,34 @@ describe('loadProvidersDossier labels', () => {
     (doc.geographies[0].ranking as DossierRanking & { label?: string }).label = 'Licensed response time';
     const dossier = loadProvidersDossier(writeTempDossier(doc));
     expect((dossier.geographies[0].ranking as { label: string }).label).toBe('Licensed response time');
+  });
+
+  test('a stored label on a custom criterion loads verbatim', () => {
+    const doc = fixtureDossier();
+    const ranking = doc.geographies[0].ranking as DossierRanking & { label?: string };
+    ranking.criterion = 'response_time_minutes';
+    ranking.label = 'Licensed response time';
+    const dossier = loadProvidersDossier(writeTempDossier(doc));
+    expect((dossier.geographies[0].ranking as { label: string }).label).toBe('Licensed response time');
+  });
+
+  test.each([0, 1])('a label-less custom criterion in geographies[%i] halts naming the dossier path, geography and missing label', (index) => {
+    const doc = fixtureDossier();
+    const city = doc.geographies[index].target_city;
+    (doc.geographies[index].ranking as DossierRanking & { label?: string }).criterion = 'response_time_minutes';
+    const file = writeTempDossier(doc);
+    let thrown: Error | null = null;
+    try {
+      loadProvidersDossier(file);
+    } catch (error) {
+      thrown = error as Error;
+    }
+    expect(thrown).not.toBeNull();
+    expect(thrown!.message).toContain('PROVIDERS_SCHEMA_INVALID');
+    expect(thrown!.message).toContain(file);
+    expect(thrown!.message).toContain(`geography ${city}`);
+    expect(thrown!.message).toContain('response_time_minutes');
+    expect(thrown!.message).toContain('label');
   });
 
   test.each(['', '   '])('a stored label of %s is rejected', (blank) => {
