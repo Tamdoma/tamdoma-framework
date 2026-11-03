@@ -72,6 +72,7 @@ import {
 	loadSiteInputs,
 	SiteRenderHalt,
 	type SiteInputs,
+	type SitemapPage,
 } from "./site-dist";
 
 const PACKAGE_ASSETS = "assets";
@@ -145,33 +146,107 @@ export function expandPackageBindings(template: string, ctx: PackageBindingConte
 
 // ---------- Menu (plan D6) ----------
 
+/** The one <li><a> string a nav entry emits in any list. */
+function navLinkHtml(entry: NavEntry): string {
+	return (
+		'<li><a class="text-role-link" href="' +
+		escAttr(entry.urlPath) +
+		'">' +
+		esc(entry.title) +
+		"</a></li>"
+	);
+}
+
+/** {{{nav}}}: the tree as plain nested lists, never a nested disclosure. */
+function packageMenuItemsHtml(nav: NavEntry[]): string {
+	return nav
+		.map((entry) => {
+			const link = navLinkHtml(entry);
+			if (entry.children.length === 0) return link;
+			const items = entry.children.map((child) => navLinkHtml(child)).join("");
+			return link.slice(0, -"</li>".length) + "<ul>" + items + "</ul></li>";
+		})
+		.join("");
+}
+
+/** {{{nav_links}}}: one details.site-nav-group per entry with children, else a plain link. */
+function packageNavLinksItemsHtml(nav: NavEntry[]): string {
+	return nav
+		.map((entry) => {
+			if (entry.children.length === 0) return navLinkHtml(entry);
+			const items = [entry, ...entry.children]
+				.map(
+					(child) =>
+						'<li><a class="text-role-link" href="' +
+						escAttr(child.urlPath) +
+						'">' +
+						esc(child.title) +
+						"</a></li>",
+				)
+				.join("");
+			return (
+				'<li><details class="site-nav-group"><summary>' +
+				esc(entry.title) +
+				"</summary><ul>" +
+				items +
+				"</ul></details></li>"
+			);
+		})
+		.join("");
+}
+
+/**
+ * The optional chrome-only desktop nav: the grouped selection as disclosure
+ * groups plus, iff at least one group exists, the self-locating script that
+ * keeps groups exclusive and closes them on Escape or focus leaving the nav.
+ */
+export function packageNavLinksHtml(nav: NavEntry[]): string {
+	const items = packageNavLinksItemsHtml(nav);
+	const script = nav.some((entry) => entry.children.length > 0)
+		? "<script>(function () {" +
+			"var nav = document.currentScript.parentElement;" +
+			"if (!nav) return;" +
+			'nav.addEventListener("toggle", function (event) {' +
+			"var group = event.target;" +
+			'if (!group.open) return;' +
+			'var others = nav.querySelectorAll("details.site-nav-group[open]");' +
+			"for (var index = 0; index < others.length; index += 1) {" +
+			"var other = others[index];" +
+			"if (other !== group) other.open = false;" +
+			"}" +
+			"});" +
+			'document.addEventListener("keydown", function (event) {' +
+			'if (event.key !== "Escape") return;' +
+			'var open = nav.querySelectorAll("details.site-nav-group[open]");' +
+			"if (open.length === 0) return;" +
+			"var closedBy = null;" +
+			"for (var index = 0; index < open.length; index += 1) {" +
+			"var group = open[index];" +
+			"group.open = false;" +
+			"if (closedBy === null || group.contains(event.target)) closedBy = group;" +
+			"}" +
+			'var button = closedBy.querySelector("summary");' +
+			"if (button) button.focus();" +
+			"});" +
+			'nav.addEventListener("focusout", function (event) {' +
+			"var next = event.relatedTarget;" +
+			"if (next !== null && nav.contains(next)) return;" +
+			'var open = nav.querySelectorAll("details.site-nav-group[open]");' +
+			"for (var index = 0; index < open.length; index += 1) open[index].open = false;" +
+			"});" +
+			"})();</script>"
+		: "";
+	return '<nav class="site-nav"><ul>' + items + "</ul>" + script + "</nav>";
+}
+
 /**
  * The one labelled site menu under model chrome: native <details> so opening
  * needs no JS, plus the sanctioned self-locating script — Escape closes and
  * refocuses the summary, focus leaving closes without moving focus. Layout
  * is model-owned; the renderer keeps only this markup and behaviour.
  */
-/** The shared <li> item list {{{nav}}} and {{{nav_links}}} emit. */
-function packageNavItemsHtml(nav: NavEntry[]): string {
-	return nav
-		.map(
-			(entry) =>
-				'<li><a class="text-role-link" href="' +
-				escAttr(entry.urlPath) +
-				'">' +
-				esc(entry.title) +
-				"</a></li>",
-		)
-		.join("");
-}
-
-/** The optional chrome-only desktop nav: the menu's list without its details/summary wrapper or script. */
-function packageNavLinksHtml(nav: NavEntry[]): string {
-	return '<nav class="site-nav"><ul>' + packageNavItemsHtml(nav) + "</ul></nav>";
-}
-
 export function packageMenuHtml(nav: NavEntry[], menuLabel: string): string {
-	const items = packageNavItemsHtml(nav);
+	const items = packageMenuItemsHtml(nav);
 	return (
 		'<details class="site-menu"><summary><span class="menu-icon"></span><span class="menu-label">' +
 		esc(menuLabel) +
@@ -462,13 +537,62 @@ export function packageNotFoundSource(loaded: SiteInputs): PageSource {
 
 // ---------- Nav ----------
 
-/** The ordered nav_routes selection chrome.json carries, labeled by nav_labels. */
-function packageNav(loaded: SiteInputs): NavEntry[] {
-	return loaded.chrome.nav_routes!.map((route) => ({
-		urlPath: route,
-		title: loaded.chrome.nav_labels[route],
-		depth: 0,
-	}));
+/**
+ * The nav tree the nav_routes selection carries: each selected route whose
+ * farthest selected non-home ancestor exists attaches under that ancestor
+ * at depth 1, keeping nav_routes order at both levels. "/" is skipped when
+ * collecting ancestors, so home never groups and never anchors; a depth-0
+ * sitemap route parented under another page is home-equivalent and anchors
+ * nothing either.
+ */
+export function packageNav(loaded: SiteInputs): NavEntry[] {
+	const routes = loaded.chrome.nav_routes!;
+	const selected = new Set(routes);
+	const pageByPath = new Map(loaded.sitemapPages.map((page) => [page.url_path, page]));
+	const anchorOf = (route: string): string | null => {
+		const chain: SitemapPage[] = [];
+		let cursor = pageByPath.get(route)?.parent_url_path ?? null;
+		while (cursor !== null) {
+			const page = pageByPath.get(cursor);
+			if (page === undefined) break;
+			chain.push(page);
+			cursor = page.parent_url_path;
+		}
+		const candidates = chain.filter(
+			(page) =>
+				page.url_path !== "/" &&
+				selected.has(page.url_path) &&
+				(page.depth > 0 || page.parent_url_path === null),
+		);
+		return candidates.length === 0 ? null : candidates[candidates.length - 1]!.url_path;
+	};
+	const topLevel: NavEntry[] = [];
+	const topByPath = new Map<string, NavEntry>();
+	const pendingChildren: { anchor: string; entry: NavEntry }[] = [];
+	for (const route of routes) {
+		const anchor = anchorOf(route);
+		const entry: NavEntry = {
+			urlPath: route,
+			title: loaded.chrome.nav_labels[route],
+			depth: anchor === null ? 0 : 1,
+			children: [],
+		};
+		if (anchor === null) {
+			topLevel.push(entry);
+			topByPath.set(route, entry);
+		} else {
+			const parent = topByPath.get(anchor);
+			if (parent === undefined) {
+				pendingChildren.push({ anchor, entry });
+			} else {
+				parent.children.push(entry);
+			}
+		}
+	}
+	for (const pending of pendingChildren) {
+		topByPath.get(pending.anchor)?.children.push(pending.entry);
+	}
+	return topLevel;
 }
 
 // ---------- Fonts ----------
