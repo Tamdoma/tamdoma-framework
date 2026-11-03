@@ -331,8 +331,28 @@ export function mergeManifest(recorded: WeaveManifest, finalized: WeaveManifest,
   for (const slug of recordedBySlug.keys()) {
     if (!finalized.pages.some((p) => p.slug === slug)) fail('merge: recorded page ' + slug + ' dropped by finalize');
   }
-  const recordedPlaced = new Map(recorded.placed_dilutor_urls.map((r) => [r.page_slug + ' ' + r.url, r]));
-  const placed = finalized.placed_dilutor_urls.map((r) => recordedPlaced.get(r.page_slug + ' ' + r.url) ?? r);
+  // placed_dilutor_urls rows are per-page facts: unnamed slugs' rows are
+  // recorded bytes (the regenerated dilutor set differs from the recorded
+  // one); named slugs' rows are the session's and come from finalize.
+  const placed: WeaveManifest['placed_dilutor_urls'] = [];
+  const emittedNamed = new Set<string>();
+  const namedRows = finalized.placed_dilutor_urls.filter((r) => namedSlugs.has(r.page_slug));
+  for (const row of recorded.placed_dilutor_urls) {
+    if (namedSlugs.has(row.page_slug)) {
+      if (!emittedNamed.has(row.page_slug)) {
+        emittedNamed.add(row.page_slug);
+        placed.push(...namedRows.filter((r) => r.page_slug === row.page_slug));
+      }
+    } else {
+      placed.push(row);
+    }
+  }
+  for (const row of namedRows) {
+    if (!emittedNamed.has(row.page_slug)) {
+      emittedNamed.add(row.page_slug);
+      placed.push(row);
+    }
+  }
   return { ...finalized, pages, placed_dilutor_urls: placed };
 }
 
