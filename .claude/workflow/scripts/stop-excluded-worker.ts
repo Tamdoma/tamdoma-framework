@@ -3,7 +3,7 @@
  * stop-excluded-worker.ts - stop an excluded worker by its recorded task id
  * and confirm termination before close or any colliding write is allowed.
  *
- *   stop-excluded-worker.ts <task-id> [--state <state.md>] [--still-ms <n>] [--force]
+ *   stop-excluded-worker.ts <task-id> [--state <state.md>] [--still-ms <n>] [--force] [--session-ended]
  *
  * The id resolves through the framework's recorded-task lookup, including
  * real receipt ids stashed when a bind was refused or lost. The agent loop
@@ -15,29 +15,43 @@
  * declared output authority. --force bypasses only excluded attribution,
  * never termination attestation, completion, or stillness.
  *
+ * --session-ended replaces the TaskStop loop for a worker whose session
+ * already died: instead of attestation it proves the harness's session task
+ * directory and every launched shell's output file exist unheld and still,
+ * then closes the record as a killed run in one identity-guarded write. On
+ * a completed record the flag changes nothing.
+ *
  * Exit 0 after the termination record is written (or already present);
  * exit 1 with a STOP_EXCLUDED_* refusal; exit 2 on usage; exit 3 when the
  * worker is still running (TaskStop instruction on stdout).
  */
 
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import {
   buildDeclaredOutputAuthority,
-  getTerminationRecord,
+  closeSessionEndedAttempt,
   handoffWritePaths,
+  isNeverForked,
+  lifecycleKey,
+  readHookState,
+  recordDeclaredRoots,
   recordTermination,
+  recoverForkedReceipt,
   resolveDispatchByTaskId,
+  terminationForAttempt,
   type ConfirmedTermination,
   type SkillDispatch
 } from '../../hooks/infrastructure/hook-state';
 import { parseHandoffFile } from '../../hooks/infrastructure/handoff';
+import { captureTerminalSnapshot } from '../../hooks/infrastructure/step-baseline';
 import { extractFrontmatter, isFrontmatterError } from '../../hooks/infrastructure/frontmatter-utils';
-import { normalizeRepoRelative, resolveInRepo, resolveRepoPathField } from '../../hooks/infrastructure/paths';
+import { normalizeRepoRelative, repoRoot, resolveInRepo, resolveRepoPathField } from '../../hooks/infrastructure/paths';
 import { readRetiredSet } from '../../skills/_shared/scripts/active-set';
 import type { ParsedHandoff } from '../../hooks/types';
 
-const USAGE = 'usage: stop-excluded-worker.ts <task-id> [--state <state.md>] [--still-ms <n>] [--force]';
+const USAGE = 'usage: stop-excluded-worker.ts <task-id> [--state <state.md>] [--still-ms <n>] [--force] [--session-ended]';
 
 export interface StillSample {
   mtimeMs: number;
@@ -47,6 +61,10 @@ export interface StillSample {
 export interface StillDeps {
   stat: (target: string) => StillSample | null;
   sleep: (ms: number) => Promise<void>;
+  // Re-reads the target set at each sample; defaults to the fixed `targets`
+  // argument. A live lister catches files created mid-window under a
+  // declared directory.
+  list?: () => string[];
 }
 
 function defaultStat(target: string): StillSample | null {
@@ -65,16 +83,29 @@ export async function confirmStill(
   stillMs: number,
   deps: StillDeps = { stat: defaultStat, sleep: Bun.sleep }
 ): Promise<boolean> {
-  const before = targets.map(deps.stat);
+  const list = deps.list ?? (() => targets);
+  const before = new Map(list().map((target) => [target, deps.stat(target)]));
   await deps.sleep(stillMs);
-  const after = targets.map(deps.stat);
-  return before.every((sample, index) => {
-    const next = after[index];
-    if (sample === null || next === null) {
-      return sample === null && next === null;
+  const after = new Map(list().map((target) => [target, deps.stat(target)]));
+  if (before.size !== after.size) {
+    return false;
+  }
+  for (const [target, sample] of before) {
+    if (!after.has(target)) {
+      return false;
     }
-    return sample.mtimeMs === next.mtimeMs && sample.size === next.size;
-  });
+    const next = after.get(target) as StillSample | null;
+    if (sample === null || next === null) {
+      if (sample !== next) {
+        return false;
+      }
+      continue;
+    }
+    if (sample.mtimeMs !== next.mtimeMs || sample.size !== next.size) {
+      return false;
+    }
+  }
+  return true;
 }
 
 export class StopRefusal extends Error {
@@ -242,7 +273,11 @@ export async function confirmDispatchTermination(
       'dispatch ' + windowKey + ' has no harness attestation that its worker ended (no taskstop/subagentstop capture, stop evidence, or DONE log)'
     );
   }
-  const still = await confirmStill(windowTargets(dispatch, handoff), opts.stillMs);
+  const still = await confirmStill(windowTargets(dispatch, handoff), opts.stillMs, {
+    stat: defaultStat,
+    sleep: Bun.sleep,
+    list: () => windowTargets(dispatch, handoff)
+  });
   if (!still) {
     throw new StopRefusal(
       'STOP_EXCLUDED_STILL_WRITING',
@@ -259,11 +294,12 @@ export async function confirmDispatchTermination(
   return record;
 }
 
-function parseArgs(argv: string[]): { taskId: string; statePath?: string; stillMs: number; force: boolean } {
+function parseArgs(argv: string[]): { taskId: string; statePath?: string; stillMs: number; force: boolean; sessionEnded: boolean } {
   let taskId: string | null = null;
   let statePath: string | undefined;
   let stillMs = 8000;
   let force = false;
+  let sessionEnded = false;
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--state') {
@@ -282,6 +318,8 @@ function parseArgs(argv: string[]): { taskId: string; statePath?: string; stillM
       i++;
     } else if (arg === '--force') {
       force = true;
+    } else if (arg === '--session-ended') {
+      sessionEnded = true;
     } else if (!arg.startsWith('-') && taskId === null) {
       taskId = arg;
     } else {
@@ -291,7 +329,7 @@ function parseArgs(argv: string[]): { taskId: string; statePath?: string; stillM
   if (taskId === null) {
     throw new Error(USAGE);
   }
-  return { taskId, statePath, stillMs, force };
+  return { taskId, statePath, stillMs, force, sessionEnded };
 }
 
 function bestTaskId(dispatch: SkillDispatch, requested: string): string {
@@ -299,8 +337,197 @@ function bestTaskId(dispatch: SkillDispatch, requested: string): string {
     ?? dispatch.unbound_task_id ?? dispatch.unbound_agent_id ?? requested;
 }
 
+// The harness's per-session task directory: <tmpRoot>/<cwd slug>/<session>/
+// tasks. The slug is the Claude projects-dir encoding of the session's cwd —
+// every '/' and '.' replaced by '-' — recovered from the resolved calling
+// transcript's directory when the record carries one, else from the repo
+// root. Shell outputs land as <dir>/<shellId>.output.
+function sessionTasksDir(record: SkillDispatch): string {
+  const tmpRoot = process.env.CLAUDE_CODE_TMPDIR ?? path.join(os.tmpdir(), 'claude-' + os.userInfo().uid);
+  const transcript = record.caller_transcript_path ?? record.transcript_path;
+  const slug = typeof transcript === 'string' && transcript !== ''
+    ? path.basename(path.dirname(transcript))
+    : repoRoot().replace(/[/.]/g, '-');
+  return path.join(tmpRoot, slug, record.session_id, 'tasks');
+}
+
+// Live *.output files under the session task directory, re-read on each
+// call so a file appearing mid-window fails stillness.
+function taskDirOutputs(dir: string): string[] {
+  let entries: fs.Dirent[];
+  try {
+    entries = fs.readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return [];
+  }
+  return entries
+    .filter((entry) => entry.isFile() && entry.name.endsWith('.output'))
+    .map((entry) => path.join(dir, entry.name));
+}
+
+function linkHoldsTarget(link: string, target: string): boolean {
+  return link === target || link.startsWith(target + '/');
+}
+
+// Type of an fd's link target through /proc (the link itself always
+// resolves); null on vanished targets, non-files, or any scan race.
+function fdTargetKind(fdLink: string): 'file' | 'directory' | null {
+  try {
+    const stat = fs.statSync(fdLink);
+    return stat.isDirectory() ? 'directory' : stat.isFile() ? 'file' : null;
+  } catch {
+    return null;
+  }
+}
+
+// An fd holds a directory target only when the fd is a directory handle
+// inside it; a file target only when the fd names that exact path. An fd
+// open on a file *under* a directory never holds the directory itself.
+function fdHoldsTarget(procDir: string, fd: string, target: string): boolean {
+  const fdLink = procDir + '/fd/' + fd;
+  let link: string;
+  try {
+    link = fs.readlinkSync(fdLink);
+  } catch {
+    return false;
+  }
+  const kind = fdTargetKind(fdLink);
+  if (kind === 'directory') {
+    return linkHoldsTarget(link, target);
+  }
+  return kind === 'file' && link === target;
+}
+
+// Pids holding the target open under /proc: a cwd, root, or fd symlink
+// resolving to the target or a path beneath it. Own pid and parent are
+// excluded. Returns null when /proc itself is unreadable so callers can
+// fail closed; per-pid scan races (exit, foreign uid) just skip the pid.
+function holderPids(target: string): number[] | null {
+  let entries: fs.Dirent[];
+  try {
+    entries = fs.readdirSync('/proc', { withFileTypes: true });
+  } catch {
+    return null;
+  }
+  const self = process.pid;
+  const parent = process.ppid;
+  const pids: number[] = [];
+  for (const entry of entries) {
+    if (!entry.isDirectory() || !/^\d+$/.test(entry.name)) {
+      continue;
+    }
+    const pid = Number(entry.name);
+    if (pid === self || pid === parent) {
+      continue;
+    }
+    const procDir = '/proc/' + entry.name;
+    try {
+      const held = [procDir + '/cwd', procDir + '/root'].some((linkPath) => {
+        try {
+          return linkHoldsTarget(fs.readlinkSync(linkPath), target);
+        } catch {
+          return false;
+        }
+      }) || fs.readdirSync(procDir + '/fd').some((fd) => fdHoldsTarget(procDir, fd, target));
+      if (held) {
+        pids.push(pid);
+      }
+    } catch {
+      // Process gone or fd dir unreadable: no observable hold.
+    }
+  }
+  return pids;
+}
+
+function heldRefusal(code: string, target: string, pids: number[] | null): StopRefusal {
+  return pids === null
+    ? new StopRefusal(code, 'cannot read /proc to prove ' + target + ' unheld')
+    : new StopRefusal(code, target + ' is held by pid(s) ' + pids.join(', '));
+}
+
+// The worker identity a dead-session close must prove gone: the bound
+// agent, the stashed unbound receipt, or a receipt recovered from the
+// caller transcript. A never-forked record spawned no worker, so no
+// identity and no launched shells exist to prove.
+function sessionWorker(dispatch: SkillDispatch): { agentId: string; taskId: string } {
+  const agentId = dispatch.agent_id ?? dispatch.unbound_agent_id ?? null;
+  if (agentId !== null) {
+    return { agentId, taskId: dispatch.task_id ?? dispatch.unbound_task_id ?? agentId };
+  }
+  const recovered = recoverForkedReceipt(dispatch);
+  if ('receipt' in recovered) {
+    return { agentId: recovered.receipt.agentId, taskId: recovered.receipt.taskId ?? recovered.receipt.agentId };
+  }
+  throw new StopRefusal(
+    'STOP_EXCLUDED_WORKER_UNRESOLVED',
+    'dispatch ' + dispatch.window_key + ': ' + recovered.refused
+  );
+}
+
+// Proof-gated close for an unfinished record whose session died (D1-D4):
+// resolve the worker, prove the session task directory exists unheld, prove
+// every launched shell's output exists unheld, prove stillness across the
+// declared window plus live task-dir outputs, then close in one
+// identity-guarded write. Every refusal leaves hook state byte-identical.
+async function closeEndedSession(
+  dispatch: SkillDispatch,
+  handoff: ParsedHandoff | null,
+  opts: ConfirmOptions
+): Promise<void> {
+  const windowKey = dispatch.window_key;
+  const worker = isNeverForked(dispatch) ? null : sessionWorker(dispatch);
+  const shells = worker === null ? [] : readHookState(true).agent_lifecycle?.[lifecycleKey(dispatch.session_id, worker.agentId)]?.launched_shells ?? [];
+  const taskDir = sessionTasksDir(dispatch);
+  if (!fs.existsSync(taskDir)) {
+    throw new StopRefusal('STOP_EXCLUDED_TASK_DIR_MISSING', 'session task directory ' + taskDir + ' does not exist');
+  }
+  const dirHolders = holderPids(taskDir);
+  if (dirHolders === null || dirHolders.length > 0) {
+    throw heldRefusal('STOP_EXCLUDED_SESSION_HELD', taskDir, dirHolders);
+  }
+  for (const shellId of shells) {
+    const output = path.join(taskDir, shellId + '.output');
+    if (!fs.existsSync(output)) {
+      throw new StopRefusal('STOP_EXCLUDED_SHELL_OUTPUT_MISSING', 'launched shell ' + shellId + ' has no output file ' + output);
+    }
+    const holders = holderPids(output);
+    if (holders === null || holders.length > 0) {
+      throw heldRefusal('STOP_EXCLUDED_SHELL_OUTPUT_HELD', 'launched shell ' + shellId + ' output ' + output, holders);
+    }
+  }
+  // Snapshot the attempt identity before the still window so the guarded
+  // write rejects any record replaced, claimed, or completed since.
+  const expected = {
+    session_id: dispatch.session_id,
+    opened_at: dispatch.opened_at,
+    tool_use_id: dispatch.tool_use_id,
+    claimed_at: dispatch.claimed_at,
+    completed_at: undefined
+  };
+  const still = await confirmStill([], opts.stillMs, {
+    stat: defaultStat,
+    sleep: Bun.sleep,
+    list: () => [...windowTargets(dispatch, handoff), ...taskDirOutputs(taskDir)]
+  });
+  if (!still) {
+    throw new StopRefusal(
+      'STOP_EXCLUDED_STILL_WRITING',
+      'dispatch ' + windowKey + ' output changed during the still window; rerun after writes stop'
+    );
+  }
+  const taskId = worker?.taskId ?? bestTaskId(dispatch, windowKey);
+  const result = closeSessionEndedAttempt(windowKey, expected, {
+    task_id: taskId,
+    terminal_snapshot: captureTerminalSnapshot(recordDeclaredRoots(dispatch))
+  });
+  if (result.status === 'rejected') {
+    throw new StopRefusal('STOP_EXCLUDED_ATTEMPT_REPLACED', result.reason);
+  }
+  process.stdout.write('stop-excluded-worker: session ' + dispatch.session_id + ' ended; record closed as killed run (task ' + taskId + ')\n');
+}
+
 async function main(): Promise<void> {
-  let args: { taskId: string; statePath?: string; stillMs: number; force: boolean };
+  let args: { taskId: string; statePath?: string; stillMs: number; force: boolean; sessionEnded: boolean };
   try {
     args = parseArgs(process.argv.slice(2));
   } catch (error) {
@@ -309,11 +536,14 @@ async function main(): Promise<void> {
   }
   const dispatch = resolveDispatchByTaskId(args.taskId);
   if (dispatch === null) {
-    process.stderr.write('STOP_EXCLUDED_UNKNOWN_TASK: no dispatch recorded for task id ' + args.taskId + '\n');
+    // --session-ended reports the failed lookup as a worker-resolution
+    // refusal: the close's first proof is that the worker can be named.
+    const code = args.sessionEnded ? 'STOP_EXCLUDED_WORKER_UNRESOLVED' : 'STOP_EXCLUDED_UNKNOWN_TASK';
+    process.stderr.write(code + ': no dispatch recorded for task id ' + args.taskId + '\n');
     process.exit(1);
   }
   const windowKey = dispatch.window_key;
-  const existing = getTerminationRecord(windowKey);
+  const existing = terminationForAttempt(readHookState(true), windowKey, dispatch);
   if (existing !== null) {
     process.stdout.write('stop-excluded-worker: termination already confirmed for ' + existing.task_id + ' at ' + existing.stopped_at + '\n');
     process.exit(0);
@@ -330,6 +560,18 @@ async function main(): Promise<void> {
     process.stderr.write('stop-excluded-worker: warning: handoff ' + dispatch.handoff_path + ' is missing or unparsable; proceeding unattributed\n');
   }
   if (dispatch.completed_at === undefined) {
+    if (args.sessionEnded) {
+      try {
+        await closeEndedSession(dispatch, handoff, { stillMs: args.stillMs });
+        process.exit(0);
+      } catch (error) {
+        if (error instanceof StopRefusal) {
+          process.stderr.write(error.message + '\n');
+          process.exit(1);
+        }
+        throw error;
+      }
+    }
     const id = bestTaskId(dispatch, args.taskId);
     process.stdout.write(
       'stop-excluded-worker: dispatch ' + windowKey + ' (skill ' + dispatch.skill + ') is still running.\n' +
