@@ -55,7 +55,7 @@ mock.module(consumerPath, () => ({ ...consumerModule, createReplayConsumer: asyn
   const consumer: string = path.join(evidenceDir, 'consumer');
   fs.mkdirSync(path.join(consumer, '.claude'), { recursive: true });
   fs.writeFileSync(path.join(consumer, '.claude/settings.json'), '{}');
-  for (const rel of ['skills', 'hooks', 'workflow', 'workspaces']) {
+  for (const rel of ['skills', 'hooks', 'workflow', 'workspaces', 'schemas']) {
     fs.symlinkSync(path.join(repo, '.claude', rel), path.join(consumer, '.claude', rel));
   }
   fs.symlinkSync(path.join(repo, 'node_modules'), path.join(consumer, 'node_modules'));
@@ -160,6 +160,14 @@ mock.module(replayPath, () => ({ ...replay,
   runBatchChunk: async () => { wrote = true; recordEvent('batch'); return []; },
   runRepairSession: refuseLaunch,
   launchChecked: async (launch: { consumer: string }) => {
+    const paths = replay.consumerPaths(launch.consumer, 'fixture-network-2026-q1');
+    const handoff: string = path.join(paths.handoffDir, 'content-verify-copy-judgment-1.json');
+    const code: string = 'const m=await import(' + JSON.stringify(path.join(repo, '.claude/hooks/validation/validate-handoff-schema.ts')) + ');'
+      + 'const fs=await import("node:fs");const file=' + JSON.stringify(handoff) + ';'
+      + 'const result=m.validateHandoffSchema(JSON.parse(fs.readFileSync(file,"utf8")),"write-satellite-content",m.createHandoffValidationContext(undefined,{handoffPath:file}));'
+      + 'if(!result.valid){console.error(JSON.stringify(result.errors));process.exit(1);}';
+    const validation = replay.spawnBun(['-e', code], launch.consumer);
+    if (validation.code !== 0) throw new Error(validation.stdout + validation.stderr);
     judged = true;
     recordEvent('judgment');
     const transcript: string = path.join(launch.consumer, 'judgment.jsonl');
@@ -176,6 +184,8 @@ mock.module(replayPath, () => ({ ...replay,
     if (!args[0].endsWith('verify-network.ts')) return replay.spawnBun(args, cwd);
     recordEvent(wrote ? (judged ? 'verify-judged' : 'verify-written') : 'verify-untouched');
     const handoff = JSON.parse(fs.readFileSync(args[2], 'utf8'));
+    const network: string = replay.consumerPaths(cwd, 'fixture-network-2026-q1').artifactRoot;
+    fs.writeFileSync(path.join(network, '00-network/copy-evidence.json'), JSON.stringify({ evidence_sha256: 'copy-proof-evidence', sites: [] }));
     fs.mkdirSync(handoff.outputs.report_dir, { recursive: true });
     fs.writeFileSync(path.join(handoff.outputs.report_dir, 'repairs.json'), JSON.stringify({
       repairs: [{ unit_id: 'site-3/home', kind: 'paragraphs', items: ['body_h1: recorded body'] }],
