@@ -670,6 +670,7 @@ test('session-ended close retains an unclaimed worker shell proof across pruning
   fs.writeFileSync(handoffFile, JSON.stringify({ ...handoff, mode: 'blueprint', blueprint: 'local-business-website', phase: 'mockups' }));
   const agent: string = seedCloseFixture({ handoff: handoffA, task: 'task-pruned', unbound: true, suspended: true, shells: [] });
   const old: number = Date.now() - DECLARED_OUTPUT_WINDOW_TTL_MS - 10000;
+  mutateHookStateStrict((state) => { state.skill_dispatches![handoffA].opened_at = old; });
   recordShellLaunch('sess-stop', agent, 'shell-pruned', old);
   recordAgentStop('sess-stop', agent, {
     offer: { state: 'not-offered', detail: null },
