@@ -11,6 +11,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { load as loadYaml } from "js-yaml";
 import { SITE_PACKAGE_RULES } from "../../_shared/libraries/site-design";
+import { DIRECTION_SPREAD_RULE } from "./check-homepage-directions";
 
 const DEFAULT_SUBROUTINES_DIR = join(import.meta.dir, "..", "subroutines");
 // Steering tokens count only in key position: the instructions name them
@@ -20,7 +21,7 @@ const FORBIDDEN_TOKENS = ["style_hints:", "section_list:", "layout_catalog:", "l
 const VENDORED_SKILL = "_shared/libraries/frontend-design/SKILL.md";
 
 const NETWORK_PLAN_KEYS = new Set(["unit", "industry", "site_ids", "directions_path", "output", "network_root"]);
-const SITE_KEYS = new Set(["unit", "site_id", "industry", "direction", "kinds", "sitemap_path", "chrome_path", "bodies_dir", "home_display_path", "photos_path", "site_root", "output_dir", "cycle", "revision", "repairs_used", "repair", "client_link_placement", "contact_profile"]);
+const SITE_KEYS = new Set(["unit", "site_id", "industry", "direction", "kinds", "sitemap_path", "chrome_path", "bodies_dir", "home_display_path", "photos_path", "site_root", "output_dir", "cycle", "revision", "repairs_used", "repair", "client_link_placement", "contact_profile", "lockup", "pinning"]);
 const REPAIR_KEYS = new Set(["reasons", "revision", "repairs_used"]);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -73,6 +74,11 @@ export function checkSubroutines(dir: string = DEFAULT_SUBROUTINES_DIR): string[
 	const networkPlan = readSubroutine(dir, join("units", "network-plan.md"));
 	if (!networkPlan.includes("check-homepage-directions.ts")) {
 		failures.push(fail("network-plan", "units/network-plan.md: missing check-homepage-directions.ts"));
+	}
+	// directions-variety-axes D2: the spread rule is authored once in
+	// check-homepage-directions.ts; network-plan.md must carry it verbatim.
+	if (!networkPlan.includes(DIRECTION_SPREAD_RULE)) {
+		failures.push(fail("network-plan", "units/network-plan.md: missing the directions spread rule text verbatim"));
 	}
 
 	// site-design.md is the file that shapes every design — it is the

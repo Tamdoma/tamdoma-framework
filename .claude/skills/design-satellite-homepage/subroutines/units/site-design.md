@@ -21,7 +21,7 @@ inputs:
 
 ## Inputs
 
-Read the spec YAML at `work.items[0].spec_path`. Fields: `unit`, `site_id`, `industry`, `direction`, `kinds` (page_kind → idea map), `sitemap_path`, `chrome_path`, `bodies_dir`, `home_display_path`, `photos_path`, `site_root`, `output_dir` (`05-design-system/site-design`), `cycle`, `revision`, `repairs_used`, `client_link_placement` (the site's link-plan placement: footer | rank | home | null — when it is footer the chrome must carry `{{{client_link}}}` inside its footer), and optionally `repair` carrying `{reasons, revision, repairs_used}`.
+Read the spec YAML at `work.items[0].spec_path`. Fields: `unit`, `site_id`, `industry`, `direction`, `kinds` (page_kind → idea map), `sitemap_path`, `chrome_path`, `bodies_dir`, `home_display_path`, `photos_path`, `site_root`, `output_dir` (`05-design-system/site-design`), `cycle`, `revision`, `repairs_used`, `client_link_placement` (the site's link-plan placement: footer | rank | home | null — when it is footer the chrome must carry `{{{client_link}}}` inside its footer), `lockup` (the directions-declared brand lockup: `integrated` means the site name is part of the logo artwork, `separate` means a mark beside a text wordmark), `pinning` (the directions-declared header pinning: `sticky` or `static` — SITE_PACKAGE_PINNING below binds the header's CSS position to it), and optionally `repair` carrying `{reasons, revision, repairs_used}`.
 
 ## Session reading
 
@@ -52,6 +52,7 @@ SITE_PACKAGE_FONT_SHA: every font file's sha256 matches the manifest.
 SITE_PACKAGE_CONTRAST: every declared semantic contrast pair of each scheme meets its ratio.
 SITE_PACKAGE_MAIN: every template carries a <main> element for the skip-link target.
 SITE_PACKAGE_HEADER: chrome's {{{nav}}} menu sits under a <header> element or an element carrying site-header or site-topbar, so the header measure can identify the chrome. The renderer also emits details.site-nav-group disclosures with a summary per group in {{{nav_links}}} — renderer-owned hooks a package may style.
+SITE_PACKAGE_PINNING: the site spec's pinning value (sticky|static) binds the chrome header's position — a sticky spec needs a CSS rule giving the chrome's first <header> element or element carrying site-header or site-topbar position sticky or fixed, a static spec forbids such a rule, and a site root whose spec declares no pinning is not checked for it.
 SITE_PACKAGE_H1: chrome and templates carry no literal <h1>; each template emits exactly one h1 source through {{page.title}}.
 SITE_PACKAGE_CARRIER: rendered pages place every text element under exactly one bg-surface-<role> class and one text-role-<role> class (the semantic-carrier contract the audited contrast check enforces).
 SITE_PACKAGE_RENDER: the real page emitter accepts the package — chrome parses, every binding expands, logo.svg viewBox carries unitless width and height.
