@@ -253,6 +253,7 @@ interface HandoffOpts {
   manifestPath?: string;
   units?: string[];
   reportDir?: string;
+  decisionsPath?: string;
 }
 
 function phaseHandoff(skill: string, phase: string, blueprintName: string, opts: HandoffOpts = {}): {
@@ -265,6 +266,7 @@ function phaseHandoff(skill: string, phase: string, blueprintName: string, opts:
   if (opts.reportDir) outputs.report_dir = opts.reportDir;
   const inputs: Record<string, unknown> = {};
   if (opts.manifestPath) inputs.manifest_path = opts.manifestPath;
+  if (opts.decisionsPath) inputs.decisions_path = opts.decisionsPath;
   const handoff: Record<string, unknown> = {
     $schema: 'handoff-v1',
     id: 'h-' + n,
@@ -550,16 +552,55 @@ test('content-verify gate: a halted dispatch superseded by a decision-bearing co
     expect(Object.values(attempts).some((a) => a.failure_evidence?.includes('VERIFY_COPY_BOUND'))).toBe(true);
 
     // The decision rerun is a fresh dispatch admitted through the real
-    // hooks; its clean completion supersedes the halted record. With no
-    // report_dir the gate reads repairs from dirname(log_path)/<handoff id>.
-    const gate = completeDispatch('test-cb-content', 'content-verify', BP_CLOSE);
+    // hooks carrying the operator decisions file in its inputs; its clean
+    // completion supersedes the halted record. With no report_dir the gate
+    // reads repairs from dirname(log_path)/<handoff id>.
+    const decisionsRef = '/.spec/testing/decisions/copy-decisions.json';
+    const decisionsAbs = path.join(TEST_SPEC_ROOT, 'testing/decisions');
+    fs.mkdirSync(decisionsAbs, { recursive: true });
+    fs.writeFileSync(path.join(decisionsAbs, 'copy-decisions.json'), JSON.stringify({
+      decisions: [{ reference: 'f0', choice: 'accept', reason: 'accept the shared framing' }]
+    }));
+    const gate = completeDispatch('test-cb-content', 'content-verify', BP_CLOSE, {
+      decisionsPath: decisionsRef
+    });
     const gateId = (gate.handoff as { id: string }).id;
     writeRepairs(path.join(TEST_SPEC_ROOT, 'testing/logs', gateId), gateId, []);
+
+    // The completing dispatch is decision-bearing: its record points at
+    // the handoff whose inputs name the decisions file.
+    const live = (hookState().skill_dispatches ?? {}) as Record<string, {
+      handoff_path: string | null;
+      completed_at?: number;
+      failure_evidence?: string;
+    }>;
+    const preserved = (hookState().attempt_records ?? {}) as Record<string, {
+      handoff_path: string | null;
+      completed_at?: number;
+      failure_evidence?: string;
+    }>;
+    const completed = [...Object.values(live), ...Object.values(preserved)]
+      .find((a) => a.completed_at !== undefined && a.failure_evidence === undefined);
+    expect(completed === undefined ? 'missing' : 'found').toBe('found');
+    const completedInputs = (JSON.parse(fs.readFileSync(
+      path.join(TEST_SPEC_ROOT, completed!.handoff_path!.slice('/.spec/'.length)), 'utf8')
+    ).inputs ?? {}) as Record<string, unknown>;
+    expect(completedInputs.decisions_path).toBe(decisionsRef);
 
     const close = advance(['--from', 'content-verify', '--gate-handoff', specRef(gate.abs)]);
     expect(close.status, close.stderr + close.stdout).toBe(0);
     expect(close.stdout).toContain('content-verify -> done');
     expect(readState().phase).toBe('done');
+
+    // After completion and advancement the halted attempt stays preserved
+    // as failed with its evidence.
+    const after = (hookState().attempt_records ?? {}) as Record<string, {
+      completed_at?: number;
+      failure_evidence?: string;
+    }>;
+    const halted = Object.values(after).find((a) => a.failure_evidence?.includes('VERIFY_COPY_BOUND'));
+    expect(halted === undefined ? 'missing' : 'preserved').toBe('preserved');
+    expect(halted!.completed_at === undefined ? 'unfinished' : 'completed').toBe('completed');
   }
   // Arm B: an unrelated failed record in the same phase still refuses the
   // close even when the halted same-skill record is superseded.
