@@ -124,6 +124,10 @@ inventory.
 ## Command inventory
 
 - Fixture spine: `bun .claude/workspaces/seo/satellite-network/test/run-fixture-network.ts`
+- Fixture weave: `bun ./.claude/workflow/scripts/record-fixture-weave.ts --grant "fixture-weave re-record under the 2026-11-03 operator grants" --units site-3/our-story`
+  — `--units` accepts comma-separated `site-N/<slug>` and `site-N/chrome` units.
+  The recorded grants are consumed; another paid run requires renewed operator
+  approval and the command's grant literal must match that approval.
 - Recorded G23 capture: `bun ./.claude/workflow/scripts/record-homepage-chain.ts --grant "G23: the two-site rerun replacing failed G22 under per-session working roots and the sampled-route contrast check (operator, 2026-10-24)"`
   — spend bounded at USD 15. Wrote `homepage-chain/recordings/` and removed
   the run root and trust entries. G23 is consumed; any rerun requires a new
