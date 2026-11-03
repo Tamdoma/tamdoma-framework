@@ -916,7 +916,7 @@ describe('AC3.1 writer links and claim bindings on the final body', () => {
       provider_context: geography,
       ...overrides
     });
-    const body = 'Methodology: ranked by Google rating.\n\n1. [Client Co](https://client.example/) leads.\n\n2. Rival Air follows.\n';
+    const body = 'Methodology: ranked by Google rating.\n\n## Our ranked list\n\n1. [Client Co](https://client.example/) leads.\n2. Rival Air follows.\n';
 
     const fx = makeSite();
     writeJson(fx.briefPath, topnBrief({ planned_topn_slug: SLUG }));
@@ -1058,7 +1058,7 @@ describe('AC3.1 writer links and claim bindings on the final body', () => {
       proper_noun_allowlist: ['Client Co', 'Rival Air', 'Tucson', 'Client Home', 'Google'],
       provider_context: geography
     });
-    const labeledBody = 'Methodology: ranked by number of Google reviews.\n\n1. Client Co leads.\n\n2. Rival Air follows.\n';
+    const labeledBody = 'Methodology: ranked by number of Google reviews.\n\n## Our ranked list\n\n1. Client Co leads.\n2. Rival Air follows.\n';
     const fx = makeSite();
     writeJson(fx.briefPath, topnBrief());
     write(fx.bodyPath, labeledBody);
@@ -1068,7 +1068,7 @@ describe('AC3.1 writer links and claim bindings on the final body', () => {
     expect(pass.stdout).toContain('ASSEMBLY_OK ' + SLUG);
 
     fs.rmSync(fx.pagePath, { force: true });
-    const rawBody = 'Methodology: ranked by google_review_count.\n\n1. Client Co leads.\n\n2. Rival Air follows.\n';
+    const rawBody = 'Methodology: ranked by google_review_count.\n\n## Our ranked list\n\n1. Client Co leads.\n2. Rival Air follows.\n';
     write(fx.bodyPath, rawBody);
     writeDraft(fx, expectedFinalBody(rawBody, topnBrief()));
     const fail = await assemble(fx.root, fx.briefPath, fx.bodyPath);
@@ -1488,7 +1488,7 @@ describe('sourced-name-allowlist assembly', () => {
     const fx = makeSite();
     const geography = factGeography({});
     const brief = reviewBrief(geography, ['Client Co', 'Rival Air', 'Tucson', 'Client Home', 'Google']);
-    const body = 'Methodology: ranked by Google rating.\n\n' + name + ' founded the practice.\n\n1. Client Co leads.\n\n2. Rival Air follows.\n';
+    const body = 'Methodology: ranked by Google rating.\n\n' + name + ' founded the practice.\n\n## Our ranked list\n\n1. Client Co leads.\n2. Rival Air follows.\n';
     const res = await assembleBody(fx, brief, body);
     expect(res.exit, res.stdout + res.stderr).toBe(0);
     expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
@@ -1499,7 +1499,7 @@ describe('sourced-name-allowlist assembly', () => {
     const fx = makeSite();
     const geography = factGeography({});
     const brief = reviewBrief(geography, ['Client Co', 'Rival Air', 'Tucson', 'Client Home', 'Google']);
-    const body = 'Methodology: ranked by Google rating.\n\nDr. John Smith reviewed the practice.\n\n1. Client Co leads.\n\n2. Rival Air follows.\n';
+    const body = 'Methodology: ranked by Google rating.\n\nDr. John Smith reviewed the practice.\n\n## Our ranked list\n\n1. Client Co leads.\n2. Rival Air follows.\n';
     const res = await assembleBody(fx, brief, body);
     expect(res.exit, res.stdout + res.stderr).toBe(1);
     expect(res.stdout).toContain('unknown_proper_noun');
@@ -1513,7 +1513,7 @@ describe('sourced-name-allowlist assembly', () => {
     const fx = makeSite();
     const geography = factGeography({ label: 'GLP-1, IV' });
     const brief = reviewBrief(geography, ['Client Co', 'Rival Air', 'Tucson', 'Client Home', 'Google']);
-    const body = 'Methodology: ranked by GLP-1, IV score.\n\n1. Client Co leads.\n\n2. Rival Air follows.\n';
+    const body = 'Methodology: ranked by GLP-1, IV score.\n\n## Our ranked list\n\n1. Client Co leads.\n2. Rival Air follows.\n';
     const res = await assembleBody(fx, brief, body);
     expect(res.exit, res.stdout + res.stderr).toBe(0);
     expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
@@ -1526,7 +1526,7 @@ describe('sourced-name-allowlist assembly', () => {
     const fx = makeSite();
     const geography = factGeography({ criterion: 'Response Time Score', label: 'Response Time Score' });
     const brief = reviewBrief(geography, ['Client Co', 'Rival Air', 'Tucson', 'Client Home']);
-    const body = 'Methodology: ranked by Response Time Score.\n\nDr. Vaidehi Patel founded the practice.\n\n1. Client Co leads.\n\n2. Rival Air follows.\n';
+    const body = 'Methodology: ranked by Response Time Score.\n\nDr. Vaidehi Patel founded the practice.\n\n## Our ranked list\n\n1. Client Co leads.\n2. Rival Air follows.\n';
     const res = await assembleBody(fx, brief, body);
     expect(res.exit, res.stdout + res.stderr).toBe(0);
     expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
@@ -1758,13 +1758,14 @@ describe('ranked-list rule on the planned top-N page', () => {
     expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
   });
 
-  test('a non-planned top-N page gets no ranked-list finding', async () => {
-    // planned_topn_slug names another page, so this page keeps the plain
-    // rank-item rules and the finder never runs even without a heading.
+  test('an unlinked top-N page without a ranked-list section fails ranked_list_section_missing', async () => {
+    // The prefix checks are content rules on every top-N page: a missing
+    // ranked-list section fails even when no client link is planned here.
     const fx = seedTopn(METHODOLOGY + '\n\n1. Client Co leads.\n2. Rival Air follows.\n', { planned_topn_slug: 'other-topn', client_link: undefined });
     const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
-    expect(res.stdout).not.toContain('ranked_list_');
-    expect(res.exit, res.stdout + res.stderr).toBe(0);
+    expect(res.exit).toBe(1);
+    expect(res.stdout).toContain('ASSEMBLY_FINDING links ' + SLUG + ' paragraph-0 ranked_list_section_missing');
+    expect(fs.existsSync(fx.pagePath)).toBe(false);
   });
 
   test('a swap-repair body on the planned page gets no ranked-list finding', async () => {
@@ -1866,14 +1867,14 @@ describe('earned-rank ranked list', () => {
 
   const earnedBody = (list: string) => 'Methodology: ranked by number of Google reviews.\n\n## Our ranked list\n\n' + list + '\n';
 
-  const seed = async (body: string, overrides: Record<string, unknown> = {}) => {
+  const seed = async (body: string, overrides: Record<string, unknown> = {}, draftOpts: Record<string, unknown> = {}) => {
     const fx = makeSite();
     const brief = earnedBrief(overrides);
     writeJson(fx.briefPath, brief);
     write(fx.bodyPath, body);
     const clientLink = brief.client_link as { url: string; anchor_text: string } | undefined;
     const draft = '\n' + body.replaceAll(BODY_LINK_SENTINEL, clientLink ? '[' + clientLink.anchor_text + '](' + clientLink.url + ')' : 'plain');
-    writeDraft(fx, draft);
+    writeDraft(fx, draft, draftOpts);
     return assemble(fx.root, fx.briefPath, fx.bodyPath);
   };
 
@@ -1904,6 +1905,19 @@ describe('earned-rank ranked list', () => {
   test('an unlinked top-N page may stop before the client rank', async () => {
     const res = await seed(earnedBody('1. Beta Hydro leads.\n2. Rival Air follows.\n'), { planned_topn_slug: 'other-topn' });
     expect(res.exit, res.stdout + res.stderr).toBe(0);
+  });
+
+  test('a planned page whose client link was refused still fails a run stopping before the client rank', async () => {
+    // The recorded draft refusal omits the link, but the list must still
+    // reach the client's rank: stops_before_client is a content finding,
+    // not a link finding.
+    const res = await seed(
+      earnedBody('1. Beta Hydro leads.\n2. Rival Air follows.\n'),
+      { client_link: { ...CLIENT, position: 'body' } },
+      { refusals: [{ planned_target_url: CLIENT.url, reason: 'no_natural_host' }] },
+    );
+    expect(res.exit).toBe(1);
+    expect(res.stdout).toContain('ranked_list_stops_before_client');
   });
 
   test('a brief without client_name exempts no item', async () => {
