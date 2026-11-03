@@ -881,7 +881,9 @@ async function recordExpectations(
 	linkOrSandboxClaude(ctx, REPO, null);
 	const packageMode = packageModeFor(version);
 	if (packageMode) seedPackageSites(ctx);
-	else await buildFixtureSites(ctx, REPO, SITE_IDS, bundleHaltsBodyH1(versionDir));
+	// coverReachability=false: verifyVersion reproduces on seeds built without
+	// coverage edits, so recorded inputs must match those seeds.
+	else await buildFixtureSites(ctx, REPO, SITE_IDS, bundleHaltsBodyH1(versionDir), false);
 	const sites = siteRefsFor(ctx, packageMode);
 	// Same persona staging as verifyVersion: old frozen bundles validate
 	// against their own schema while the live generator emits newer versions.
