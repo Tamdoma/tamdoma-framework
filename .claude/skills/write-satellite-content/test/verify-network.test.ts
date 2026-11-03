@@ -717,6 +717,18 @@ function repairSpecAbs(repo: RepoFixture, entry: Record<string, unknown>): strin
   return path.join(repo.root, String(entry.spec_path));
 }
 
+// One writer per page and site: every page gets the fixture spine
+// (brief, evidence, manifest row, footer link plan).
+function headingSite(repo: RepoFixture, siteId: string, bodies: Record<string, string>): void {
+  writeLinkPlan(repo, siteId, 'footer', Object.keys(bodies).map((slug) => ({ slug })));
+  for (const [slug, body] of Object.entries(bodies)) {
+    writePage(repo, siteId, slug, 'article', body);
+    writeBrief(repo, siteId, slug, 'article');
+    writeEvidence(repo, siteId, slug);
+  }
+  writeWeaveManifest(repo, siteId, Object.keys(bodies).map((slug) => ({ slug, kind: 'article' })));
+}
+
 describe('verify-network', () => {
   test('AC7.1 full pass writes repairs: []; a content finding writes one repair entry for that page', async () => {
     const repo = makeRepo();
@@ -3247,18 +3259,6 @@ describe('verify-network', () => {
   // never receiving items, section-root display titles of the carrying site
   // and punctuation-only headings dropped before grouping.
   describe('cross-site heading floor', () => {
-    // One writer per page and site: every page gets the fixture spine
-    // (brief, evidence, manifest row, footer link plan).
-    function headingSite(repo: RepoFixture, siteId: string, bodies: Record<string, string>): void {
-      writeLinkPlan(repo, siteId, 'footer', Object.keys(bodies).map((slug) => ({ slug })));
-      for (const [slug, body] of Object.entries(bodies)) {
-        writePage(repo, siteId, slug, 'article', body);
-        writeBrief(repo, siteId, slug, 'article');
-        writeEvidence(repo, siteId, slug);
-      }
-      writeWeaveManifest(repo, siteId, Object.keys(bodies).map((slug) => ({ slug, kind: 'article' })));
-    }
-
     test('criteria 1/2: identical normalized headings flag each carrying page; peers and exemptions hold', async () => {
       const repo = makeRepo();
       writeConfig(repo, ['site-1', 'site-2']);
@@ -3381,6 +3381,168 @@ describe('verify-network', () => {
       const clear = await runVerifyOnce(repo, handoff);
       expect(clear.code, 'clear exit ' + clear.code + ': ' + clear.stderr + clear.stdout).toBe(0);
       expect(readRepairs(repo).repairs).toEqual([]);
+    });
+  });
+
+  // heading-floor-scale (network-spread): the floor exercised at the #530
+  // network size — every config site affected, bodies carrying the verbatim
+  // heading table — plus the empty-affected and missing-body edges criterion
+  // 2 names. Paraphrase-class headings stay planted as non-flagging controls.
+  describe('heading floor at network scale', () => {
+    // The #530 table verbatim, exact repeats only. The single-site
+    // "…in this section/topic" headings and site-10's own heading carry no
+    // cross-site norm and flag nothing.
+    const HEADINGS_BY_SITE: Record<string, string[]> = {
+      'site-1': ['What we cover'],
+      'site-2': ['About this site', 'Where to go next', 'Where to start', 'Pages in this section'],
+      'site-3': ['Where to go from here', 'Where to begin', 'Guides in this topic'],
+      'site-4': ['What we cover', 'About this site', 'Where to go from here', 'Where to start', 'Pages in this section', 'What you will find here'],
+      'site-5': ['About this site', 'Where to go next'],
+      'site-6': ['What we cover', 'About this site', 'Where to go next', 'What you will find here'],
+      'site-7': ['What we cover', 'About this site'],
+      'site-8': ['What we cover'],
+      'site-9': ['What we cover', 'Where to begin', 'Questions in this topic'],
+      'site-10': ['Own closing notes']
+    };
+    const CARRIERS: Record<string, string[]> = {};
+    for (const [siteId, headings] of Object.entries(HEADINGS_BY_SITE)) {
+      for (const heading of headings) {
+        if (!(heading in CARRIERS)) CARRIERS[heading] = [];
+        CARRIERS[heading].push(siteId);
+      }
+    }
+    const headingBody = (siteId: string, headings: string[]): string =>
+      headings
+        .map((heading, index) =>
+          (index === 0 ? siteId + ' own opening notes.\n\n' : '') +
+          '## ' + heading + '\n\n' + siteId + ' notes under ' + heading.toLowerCase() + '.\n\n'
+        )
+        .join('');
+
+    test('criterion 1: the #530 heading table across 10 affected sites flags every carrier page naming the other carriers', async () => {
+      const repo = makeRepo();
+      const siteIds = Object.keys(HEADINGS_BY_SITE);
+      writeConfig(repo, siteIds);
+      writeLedger(repo, siteIds, null);
+      writeProviders(repo);
+      for (const [siteId, headings] of Object.entries(HEADINGS_BY_SITE)) {
+        headingSite(repo, siteId, { home: headingBody(siteId, headings) });
+      }
+      const handoff = writeGateHandoff(repo);
+
+      const r = runVerifyCli(repo, handoff);
+      expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+      // All ten config sites verified as affected: the collected evidence
+      // carries them all, none read-only.
+      const evidence = JSON.parse(fs.readFileSync(copyEvidencePath(repo), 'utf8')) as {
+        sites: { site_id: string; read_only: boolean; pages: { slug: string; headings: string[] }[] }[];
+      };
+      expect(evidence.sites.map((site) => site.site_id)).toEqual(siteIds);
+      expect(evidence.sites.every((site) => !site.read_only)).toBe(true);
+      const repairs = readRepairs(repo).repairs;
+      const expectedUnits = siteIds
+        .filter((siteId) => HEADINGS_BY_SITE[siteId].some((heading) => CARRIERS[heading].length > 1))
+        .map((siteId) => siteId + '/home')
+        .sort();
+      expect(repairs.map((entry) => entry.unit_id).sort(), 'carrier units').toEqual(expectedUnits);
+      let headingItemCount = 0;
+      for (const entry of repairs) {
+        expect(entry.kind, entry.unit_id + ' routed kind').toBe('paragraphs');
+        expect(fs.existsSync(repairSpecAbs(repo, entry)), entry.unit_id + ' repair brief written').toBe(true);
+        const siteId = String(entry.unit_id).split('/')[0];
+        const expected = HEADINGS_BY_SITE[siteId].filter((heading) => CARRIERS[heading].length > 1).length;
+        const seen: Record<string, string[]> = {};
+        for (const item of entry.items as string[]) {
+          expect(item, entry.unit_id + ' item is the heading floor').toContain('cross_site_heading_repeat:');
+          const match = /^cross_site_heading_repeat: "(.*)" also on (.+)$/.exec(item);
+          expect(match, entry.unit_id + ' item shape ' + item).not.toBeNull();
+          seen[match![1]] = match![2].split(', ');
+          headingItemCount++;
+        }
+        const rows = Object.entries(CARRIERS).filter(([heading, sites]) => sites.includes(siteId) && sites.length > 1);
+        for (const [heading, others] of rows) {
+          expect(seen[heading], entry.unit_id + ' carries ' + heading).toEqual(others.filter((id) => id !== siteId).sort());
+        }
+        expect(Object.keys(seen).length, entry.unit_id + ' heading item count').toBe(expected);
+      }
+      expect(headingItemCount, 'one item per affected carrier page per repeat').toBe(24);
+    });
+
+    test('criterion 2: an all-deployed cycle leaves the affected set empty and the copy gate stands down', async () => {
+      const repo = makeRepo();
+      writeConfig(repo, ['site-1', 'site-2']);
+      writeLedger(repo, ['site-1', 'site-2'], [{
+        cycle_id: 'cycle-1',
+        opened_at: '2026-09-02T00:00:00Z',
+        sites: [
+          { site_id: 'site-1', state: 'deployed', suggestions_sha256: hash('suggestions-site-1'), baseline: 'none', ideas: [] },
+          { site_id: 'site-2', state: 'deployed', suggestions_sha256: hash('suggestions-site-2'), baseline: 'none', ideas: [] }
+        ],
+        gate_intent: null
+      }]);
+      writeProviders(repo);
+      // Positive control: the shared heading would flag if the gate ran.
+      headingSite(repo, 'site-1', { home: 'site-1 own notes.\n\n## What we cover\n\nsite-1 close.\n' });
+      headingSite(repo, 'site-2', { home: 'site-2 own notes.\n\n## What we cover\n\nsite-2 close.\n' });
+      const handoff = writeGateHandoff(repo);
+
+      const r = await runVerify(repo, handoff);
+      expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+      expect(readRepairs(repo).repairs).toEqual([]);
+      expect(fs.existsSync(copyEvidencePath(repo)), 'no affected sites: evidence never collected').toBe(false);
+      expect(fs.existsSync(copyStatePath(repo)), 'no affected sites: no copy cycle state').toBe(false);
+    });
+
+    test('criterion 2: an affected carrier whose body file is missing gets page_unreadable, which emit reports unmappable', async () => {
+      const repo = makeRepo();
+      writeConfig(repo, ['site-1', 'site-2']);
+      writeLedger(repo, ['site-1', 'site-2'], null);
+      writeProviders(repo);
+      // The carrier page exists in the link plan and manifest but never on
+      // disk: today's contract is the page_unreadable finding, which emit
+      // cannot map to a repair kind.
+      writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'home' }]);
+      writeWeaveManifest(repo, 'site-1', [{ slug: 'home', kind: 'article' }]);
+      headingSite(repo, 'site-2', { home: 'site-2 own notes.\n\n## What we cover\n\nsite-2 close.\n' });
+      const handoff = writeGateHandoff(repo);
+
+      const r = await runVerifyOnce(repo, handoff);
+      expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(1);
+      expect(r.stderr).toContain('UNMAPPABLE_FINDING:content-verify:page_unreadable:site-1/home');
+      const doc = JSON.parse(fs.readFileSync(findingsPath(repo), 'utf8')) as {
+        findings: { unit_id: string; items: string[] }[];
+      };
+      expect(doc.findings.map((unit) => unit.unit_id)).toEqual(['site-1/home']);
+      expect(doc.findings[0].items.some((item) => item.startsWith('page_unreadable:'))).toBe(true);
+      expect(fs.existsSync(repairsPath(repo))).toBe(false);
+    });
+
+    test('criterion 2: a peer with missing content contributes no headings and receives no repair', async () => {
+      const repo = makeRepo();
+      writeConfig(repo, ['site-1']);
+      writeLedger(repo, ['site-1', 'peer-9'], null);
+      writeProviders(repo);
+      headingSite(repo, 'site-1', { home: 'site-1 own notes.\n\n## Shared frame\n\nsite-1 close.\n' });
+      // The peer's manifest row names a page that never landed: the read-only
+      // contract shrinks its surface to nothing instead of halting or
+      // flagging, and nothing is written under the peer dir.
+      writeWeaveManifest(repo, 'peer-9', [{ slug: 'home', kind: 'article' }]);
+      const peerBefore = fs.readFileSync(path.join(contentDir(repo, 'peer-9'), 'weave-manifest.json'), 'utf8');
+      const handoff = writeGateHandoff(repo);
+
+      const r = await runVerify(repo, handoff);
+      expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+      const evidence = JSON.parse(fs.readFileSync(copyEvidencePath(repo), 'utf8')) as {
+        sites: { site_id: string; read_only: boolean; pages: { slug: string; body_sha256: string | null; headings: string[] }[] }[];
+      };
+      expect(evidence.sites.map((site) => site.site_id)).toEqual(['site-1', 'peer-9']);
+      const peer = evidence.sites[1];
+      expect(peer.read_only).toBe(true);
+      expect(peer.pages[0].body_sha256).toBeNull();
+      expect(peer.pages[0].headings).toEqual([]);
+      expect(readRepairs(repo).repairs).toEqual([]);
+      expect(fs.existsSync(path.join(contentDir(repo, 'peer-9'), 'briefs'))).toBe(false);
+      expect(fs.readFileSync(path.join(contentDir(repo, 'peer-9'), 'weave-manifest.json'), 'utf8')).toBe(peerBefore);
     });
   });
 
