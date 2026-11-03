@@ -46,6 +46,8 @@ import {
 } from '../scripts/site-package-render';
 import type { NavEntry } from '../templates/context';
 import type { SiteInputs, SitemapPage } from '../scripts/site-dist';
+import { loadSiteInputs } from '../scripts/site-dist';
+import { parseChromeJson } from '../../_shared/libraries/chrome-copy';
 import { RENDERER_VERSION } from '../scripts/render-sites';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -223,6 +225,26 @@ describe('grouped site nav', () => {
 		);
 		expect(orphan.map((entry) => entry.urlPath)).toEqual(['/q/r', '/z']);
 		expect(flatten(orphan).every((entry) => entry.children.length === 0)).toBe(true);
+	});
+
+	test('nav_routes preserves sibling order across a selected parent', () => {
+		const site = loadSiteInputs(
+			join(REPO, '.claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain/seed/sites/site-2'),
+			'site-2',
+			'https://site-2.fixture.test',
+			null,
+		);
+		const parent = site.sitemapPages.find((entry) => entry.url_path !== '/' && site.sitemapPages.filter((child) => child.parent_url_path === entry.url_path).length >= 2)!;
+		const children = site.sitemapPages.filter((entry) => entry.parent_url_path === parent.url_path).slice(0, 2);
+		const routes = [children[0].url_path, parent.url_path, children[1].url_path];
+		const chrome = parseChromeJson({
+			...site.chrome,
+			nav_routes: routes,
+			nav_labels: Object.fromEntries(routes.map((route, index) => [route, `Label ${index}`])),
+		}, 'site-2', { kind: 'routes', sitemap: site.sitemapPages });
+		const tree = packageNav({ ...site, chrome });
+		expect(tree.map((entry) => entry.urlPath)).toEqual([parent.url_path]);
+		expect(tree[0].children.map((entry) => entry.urlPath)).toEqual(children.map((entry) => entry.url_path));
 	});
 
 	test('criterion 1: frozen new version renders both groups on site-1', () => {
