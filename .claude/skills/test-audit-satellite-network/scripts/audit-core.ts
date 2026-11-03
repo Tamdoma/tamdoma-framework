@@ -196,7 +196,7 @@ interface ExpectedContrastPage {
 }
 
 export interface SitemapDocument {
-  pages?: Array<{ slug: string; url_path?: string; page_kind?: string; kind?: string; pageKind?: string; noindex?: boolean }>;
+  pages?: Array<{ slug: string; url_path?: string; page_kind?: string; kind?: string; pageKind?: string; noindex?: boolean; providers?: string[] }>;
 }
 
 interface Readiness {
