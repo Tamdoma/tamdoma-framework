@@ -29,6 +29,7 @@ import {
   replayCommand,
   signalOriginRetired,
   terminationBlocking,
+  terminationForAttempt,
   withProgression
 } from '../../hooks/infrastructure/hook-state';
 import type {
@@ -430,7 +431,7 @@ function recordExcusedByProof(state: HookStateData, entry: PhaseRecord, records:
   if (!unitsProvenComplete(state, entry, records, manifestDir, fresh)) return false;
   if (isNeverForked(entry.record)) return true;
   if (entry.record.completed_at !== undefined && !isKilledRecord(entry.record)) return true;
-  return state.termination_records?.[entry.key] !== undefined;
+  return terminationForAttempt(state, entry.key, entry.record) !== null;
 }
 
 // Units a signal origin attributes: the single unit when known, else every
@@ -505,7 +506,7 @@ export function checkManifestRule(
         // A record the denied-dispatch reconcile kept as a conflict blocks too:
         // its stamp says the call never ran, its receipt says it did.
         if (conflicts.has(entry.key)
-          || (!isNeverForked(entry.record) && state.termination_records?.[entry.key] === undefined)) {
+          || (!isNeverForked(entry.record) && terminationForAttempt(state, entry.key, entry.record) === null)) {
           return `unfinished dispatch records for phase ${from}: ${recordKeyMention(entry.key, conflicts)}${runningWorker(entry.record)}${recordPositionHint(entry.record)}${recordReplayHint(entry.record)}`;
         }
         continue;
