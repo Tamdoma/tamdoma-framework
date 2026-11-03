@@ -589,6 +589,10 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
   applyConsumerEnv(consumer);
   for (const key of STRIPPED_SESSION_ENV) delete process.env[key];
   const paths: ConsumerPaths = consumerPaths(consumer.root, NETWORK_ID);
+  // In-process spec-path resolution and every upstream exec call must follow
+  // the consumer roots from here on.
+  process.env.TAMDOMA_TEST_SPEC_ROOT = paths.specRoot;
+  process.chdir(consumer.root);
   const batchPin = readPinnedTier(consumer.root, 'write-satellite-batch');
   const gatePin = readPinnedTier(consumer.root, GATE_SKILL);
   const models = [...new Set([batchPin.model, gatePin.model])];
@@ -640,10 +644,6 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
       path.join(paths.artifactRoot, siteId, '07-build', 'build-record.json'),
     );
   }
-
-  // In-process spec-path resolution must follow the consumer roots.
-  process.env.TAMDOMA_TEST_SPEC_ROOT = paths.specRoot;
-  process.chdir(consumer.root);
 
   bootstrapWorkspaceState(paths);
   enterBlueprint(consumer.root, NETWORK_ID);
