@@ -940,7 +940,7 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
     writeJson(path.join(fixtureContent, 'recording-meta.json'), {
       capture_command: CAPTURE_COMMAND,
       grant: GRANT,
-      source_revision: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
+      source_revision: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8', cwd: ROOT }).trim(),
       consumer_revision: consumer.revision,
       recorded_at_utc: new Date().toISOString(),
       cycle_id: cycle.cycleId,
