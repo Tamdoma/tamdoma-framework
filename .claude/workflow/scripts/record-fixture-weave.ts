@@ -905,12 +905,12 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
   let round: VerifyRound = runVerifyRound(consumer, paths, nextGate(), repairsAbs);
   for (;;) {
     checkOutsideBaseline(round.entries);
-    if (round.kind === 'verdict_needed') {
+    const namedPending = round.entries.filter((e) => allowedUnit(e.unit_id)).map((e) => e.unit_id);
+    if (round.kind === 'verdict_needed' || (namedPending.length === 0 && budget.judgmentSessions === 0)) {
       await judgmentSession(consumer, paths, 'content-verify-copy-judgment-' + gateSeq, budget, sessions);
       round = runVerifyRound(consumer, paths, nextGate(), repairsAbs);
       continue;
     }
-    const namedPending = round.entries.filter((e) => allowedUnit(e.unit_id)).map((e) => e.unit_id);
     if (namedPending.length === 0) break; // accepted: only baseline residue outside named units
     const copyRouted = namedPending.length > 0 && budget.judgmentSessions > 0;
     if (copyRouted && copyRepairs >= MAX_COPY_REPAIR_ROUNDS) fail('copy repair round 2 exceeds the granted bound');
