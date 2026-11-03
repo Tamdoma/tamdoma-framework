@@ -1,6 +1,7 @@
 // Site-package save check (site-design-contract, plan D15): validates
 // <site_root>/05-design-system/site-design against the sitemap's page kinds,
-// the client-link rule and the rendered-reachability rule.
+// the client-link rule, the rendered-reachability rule and the site spec's
+// declared header pinning (directions-variety-axes D5).
 //
 // Usage: bun check-site-design.ts <site_root>
 //        bun check-site-design.ts --network <network_root>
@@ -14,15 +15,18 @@
 // per refused site so design-prep routes it to site-design repair.
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
+import { load as loadYaml } from 'js-yaml';
 import {
   checkNetworkPackageSentences,
+  checkPackagePinning,
   checkPackageRender,
   hasSitePackage,
   parseSitePackage,
   SITE_PACKAGE_DIR,
   SitePackageViolation,
   validateSitePackage,
+  type HeaderPinning,
 } from '../libraries/site-design';
 import {
   checkPackagePagesRender,
@@ -162,6 +166,23 @@ const kinds = new Set<string>((pages as unknown[]).map(pageKind));
 // The contact template is checked against the field profile the site's
 // sitemap contact page drew; an absent or unresolvable profile passes
 // undefined and the validator emits the rule violation.
+// directions-variety-axes D5: the design spec sits beside the site root at
+// <artifact_root>/00-network/homepage-design-specs/<site_id>.yaml (the path
+// design-prep emits). An absent file or a spec without a pinning key stands
+// the pinning check down; a spec carrying any other value is refused.
+const specPath = join(dirname(siteRoot), '00-network', 'homepage-design-specs', basename(siteRoot) + '.yaml');
+let declaredPinning: HeaderPinning | undefined;
+let unknownPinning: string | undefined;
+if (existsSync(specPath)) {
+  const spec = loadYaml(readFileSync(specPath, 'utf8')) as { pinning?: unknown } | null;
+  const value = spec !== null && typeof spec === 'object' ? spec.pinning : undefined;
+  if (value === 'sticky' || value === 'static') {
+    declaredPinning = value;
+  } else if (value !== undefined) {
+    unknownPinning = JSON.stringify(value);
+  }
+}
+
 const contactPage = (pages as unknown[]).find((page) => pageKind(page) === 'contact') as { contact_pair?: { field_profile?: unknown } } | undefined;
 const profileId = contactPage?.contact_pair?.field_profile;
 const contactProfile = typeof profileId === 'string'
@@ -178,6 +199,15 @@ if (violations.length === 0) {
   // audit's carrier check.
   const pkg = parseSitePackage(readFileSync(join(packageDir, 'manifest.json'), 'utf8'));
   violations.push(...checkPackageRender(packageDir, pkg));
+  if (unknownPinning !== undefined) {
+    violations.push({
+      rule: 'SITE_PACKAGE_PINNING',
+      detail: specPath + ': pinning ' + unknownPinning + ' is not sticky or static',
+    });
+  }
+  if (declaredPinning !== undefined) {
+    violations.push(...checkPackagePinning(packageDir, pkg, declaredPinning));
+  }
   if (violations.length === 0) {
     violations.push(...checkPackagePagesRender({
       siteId: siteRoot.split('/').pop() ?? 'site',

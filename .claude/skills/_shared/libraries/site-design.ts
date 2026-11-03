@@ -778,6 +778,56 @@ export function checkPackageRender(packageDir: string, pkg: SitePackage): SitePa
   return violations;
 }
 
+// directions-variety-axes D5: the spec's declared pinning binds the chrome
+// header's CSS position. A rule matches the header when one of its
+// selectors selects the header element in chrome.html — the first <header>,
+// else .site-header, else .site-topbar (HEADER_SELECTOR_PRIORITY).
+export function checkPackagePinning(
+  packageDir: string,
+  pkg: SitePackage,
+  pinning: HeaderPinning,
+): SitePackageViolation[] {
+  const violations: SitePackageViolation[] = [];
+  const chromePath = join(packageDir, pkg.chrome);
+  const cssPath = join(packageDir, pkg.stylesheet);
+  // Missing package files are already SITE_PACKAGE_MANIFEST findings; the
+  // header hook's absence is SITE_PACKAGE_HEADER's, so this check adds no
+  // finding of its own for either.
+  if (!existsSync(chromePath) || !existsSync(cssPath)) return violations;
+  const chromeRoot = parseHtml(readFileSync(chromePath, 'utf8'));
+  const header = HEADER_SELECTOR_PRIORITY
+    .map((selector) => chromeRoot.querySelector(selector))
+    .find((element) => element !== null);
+  if (header === undefined) return violations;
+  const css = readFileSync(cssPath, 'utf8');
+  const pinsHeader = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].some((rule) => {
+    if (!/\bposition\s*:\s*(sticky|fixed)\b/.test(rule[2])) return false;
+    return rule[1].split(',').some((rawSelector) => {
+      const selector = rawSelector.trim();
+      if (selector === '') return false;
+      try {
+        return chromeRoot.querySelectorAll(selector).includes(header);
+      } catch {
+        // A selector the parser rejects cannot match the header.
+        return false;
+      }
+    });
+  });
+  if (pinning === 'sticky' && !pinsHeader) {
+    violations.push(violation(
+      'SITE_PACKAGE_PINNING',
+      pkg.stylesheet + ': the spec declares sticky; no rule gives the chrome header position: sticky or fixed',
+    ));
+  }
+  if (pinning === 'static' && pinsHeader) {
+    violations.push(violation(
+      'SITE_PACKAGE_PINNING',
+      pkg.stylesheet + ': the spec declares static; a rule gives the chrome header position: sticky or fixed',
+    ));
+  }
+  return violations;
+}
+
 // ---------- tokens.yaml conversion ----------
 
 export function sitePackageToTokensYaml(pkg: SitePackage): string {
