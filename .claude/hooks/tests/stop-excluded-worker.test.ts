@@ -486,6 +486,20 @@ function hookStateBytes(): string {
   return fs.readFileSync(HOOK_STATE, 'utf8');
 }
 
+test('session-ended close locates tasks for a nested-agent caller transcript', () => {
+  const { handoffA } = seedAll();
+  const { deriveAgentTranscriptPath } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
+  const mainTranscript: string = path.join(TEMP_ROOT, '.claude', 'projects', TEMP_ROOT.replace(/[/.]/g, '-'), 'sess-stop.jsonl');
+  const caller: string = deriveAgentTranscriptPath(mainTranscript, 'sess-stop', 'nested-caller')!;
+  seedCloseFixture({ handoff: handoffA, task: 'task-nested', caller, unbound: true, suspended: true, shells: ['shell-nested'] });
+  const dir: string = sessionTasksDir();
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'shell-nested.output'), 'tail\n');
+  const result: ReturnType<typeof runStop> = runStop(['task-nested', '--session-ended', '--still-ms', '20', '--force']);
+  expect(result.status, result.stderr).toBe(0);
+  expect(readHookState(true).skill_dispatches[handoffA].failure_evidence).toMatch(/^killed run:/);
+});
+
 test('session-ended close completes a suspended claimed record with a bound termination', () => {
   const { handoffA } = seedAll();
   seedCloseFixture({ handoff: handoffA, task: 'task-dead-1', claimed: true, suspended: true, shells: ['shell-1'] });
