@@ -123,7 +123,9 @@ function briefSlugs(net: RunNet, siteId: string): string[] {
 // Fresh-path runInit calls inject a memory ledger mirroring the config's
 // cf_hosting_pool: the pool's labels and env names survive the published
 // bytes unchanged so the seeded draws match production, and the seed keeps
-// one enabled account per site plus headroom. Tests never touch D1.
+// one enabled account per site plus headroom — seven spare, enough that an
+// earlier same-repo sibling holding five seeded ids still leaves one free
+// account per site plus two. Tests never touch D1.
 async function hostingDeps(configPath: string): Promise<InitDeps> {
   const config = JSON.parse(readFileSync(configPath, 'utf8')) as {
     network_id: string;
@@ -139,7 +141,7 @@ async function hostingDeps(configPath: string): Promise<InitDeps> {
       [entry.account_id, entry.cf_hosting_label, entry.account_id_env, entry.api_token_env]
     );
   }
-  for (let index = pool.length; index < config.sites.length + 2; index += 1) {
+  for (let index = pool.length; index < config.sites.length + 7; index += 1) {
     const env = 'CF_ACCT_' + String(index + 1);
     await hosting.query(
       "INSERT INTO accounts (account_id, label, account_id_env, api_token_env, other_sites, enabled, source, observed_at) VALUES (?, ?, ?, ?, 0, 1, 'seed', '2026-01-01T00:00:00Z')",
