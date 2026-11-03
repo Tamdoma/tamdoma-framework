@@ -22657,16 +22657,11 @@ function packageNav(loaded) {
       topLevel.push(entry);
       topByPath.set(route, entry);
     } else {
-      const parent = topByPath.get(anchor);
-      if (parent === undefined) {
-        pendingChildren.push({ anchor, entry });
-      } else {
-        parent.children.push(entry);
-      }
+      pendingChildren.push({ anchor, entry });
     }
   }
   for (const pending of pendingChildren) {
-    topByPath.get(pending.anchor)?.children.push(pending.entry);
+    topByPath.get(pending.anchor).children.push(pending.entry);
   }
   return topLevel;
 }
