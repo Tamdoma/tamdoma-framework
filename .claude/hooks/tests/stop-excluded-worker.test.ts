@@ -662,6 +662,52 @@ test('session-ended close refuses while a launched shell output file is held', a
   }
 });
 
+test('session-ended close retains an unclaimed worker shell proof across pruning', async () => {
+  const { handoffA } = seedAll();
+  const { claimDispatch, mutateHookStateStrict, recordAgentStop, recordShellLaunch, DECLARED_OUTPUT_WINDOW_TTL_MS } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
+  const handoffFile: string = path.join(TEMP_ROOT, handoffA);
+  const handoff: { mode: string; blueprint: string; phase: string } = JSON.parse(fs.readFileSync(handoffFile, 'utf8'));
+  fs.writeFileSync(handoffFile, JSON.stringify({ ...handoff, mode: 'blueprint', blueprint: 'local-business-website', phase: 'mockups' }));
+  const agent: string = seedCloseFixture({ handoff: handoffA, task: 'task-pruned', unbound: true, suspended: true, shells: [] });
+  const old: number = Date.now() - DECLARED_OUTPUT_WINDOW_TTL_MS - 10000;
+  recordShellLaunch('sess-stop', agent, 'shell-pruned', old);
+  recordAgentStop('sess-stop', agent, {
+    offer: { state: 'not-offered', detail: null },
+    background_tasks: [{ id: 'shell-pruned', type: 'shell', status: 'running' }]
+  }, old + 1);
+  claimDispatch('missing-window');
+  expect(readHookState(true).skill_dispatches[handoffA]).toBeDefined();
+  const dir: string = sessionTasksDir();
+  fs.mkdirSync(dir, { recursive: true });
+  const output: string = path.join(dir, 'shell-pruned.output');
+  fs.writeFileSync(output, 'tail\n');
+  const holder: Bun.Subprocess<'ignore', 'ignore', 'ignore'> = Bun.spawn(['bash', '-c', 'exec 9< "$1"; exec sleep 8', 'holder', output], {
+    stdin: 'ignore', stdout: 'ignore', stderr: 'ignore'
+  });
+  try {
+    await Bun.sleep(100);
+    const before: string = hookStateBytes();
+    const result: ReturnType<typeof runStop> = runStop(['task-pruned', '--session-ended', '--still-ms', '20', '--force']);
+    expect(result.status, result.stdout + result.stderr).toBe(1);
+    expect(result.stderr).toContain('STOP_EXCLUDED_SHELL_OUTPUT_HELD');
+    expect(hookStateBytes()).toBe(before);
+    expect(readHookState(true).agent_lifecycle['sess-stop:' + agent].launched_shells).toEqual(['shell-pruned']);
+    const retained: NonNullable<ReturnType<typeof readHookState>['agent_lifecycle']> = readHookState(true).agent_lifecycle!;
+    mutateHookStateStrict((state) => { delete state.agent_lifecycle; });
+    const missingBefore: string = hookStateBytes();
+    const missing: ReturnType<typeof runStop> = runStop(['task-pruned', '--session-ended', '--still-ms', '20', '--force']);
+    expect(missing.status, missing.stdout + missing.stderr).toBe(1);
+    expect(missing.stderr).toContain('STOP_EXCLUDED_WORKER_UNRESOLVED');
+    expect(hookStateBytes()).toBe(missingBefore);
+    mutateHookStateStrict((state) => { state.agent_lifecycle = retained; });
+  } finally {
+    holder.kill();
+    await holder.exited;
+  }
+  const released: ReturnType<typeof runStop> = runStop(['task-pruned', '--session-ended', '--still-ms', '20', '--force']);
+  expect(released.status, released.stderr).toBe(0);
+});
+
 test('session-ended close refuses naming the missing task directory and missing shell output', () => {
   const { handoffA } = seedAll();
   seedCloseFixture({ handoff: handoffA, task: 'task-miss-1', claimed: true, suspended: true, shells: [] });
