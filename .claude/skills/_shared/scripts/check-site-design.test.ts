@@ -202,6 +202,26 @@ describe('check-site-design render coverage', () => {
 		}
 	});
 
+	test('chrome style rules obey the declared header pinning', () => {
+		try {
+			const pinnings = ['sticky', 'static'] as const;
+			const results: Array<ReturnType<typeof runCheck>> = pinnings.map((pinning) => {
+				const siteRoot: string = stageSite('site-1');
+				stageSpec(siteRoot, { lockup: 'separate', pinning });
+				const chromePath: string = join(siteRoot, '05-design-system', 'site-design', 'chrome.html');
+				writeFileSync(
+					chromePath,
+					readFileSync(chromePath, 'utf8').replace('</body>', '<style>header { position: sticky; top: 0; }</style></body>'),
+				);
+				return runCheck(siteRoot);
+			});
+			expect(results.map((result) => result.status)).toEqual([0, 1]);
+			expect(results[1].out).toContain('SITE_PACKAGE_PINNING');
+		} finally {
+			cleanup();
+		}
+	});
+
 	test('a site root with no declared pinning is not checked for it', () => {
 		try {
 			const siteRoot = stageSite('site-1');
