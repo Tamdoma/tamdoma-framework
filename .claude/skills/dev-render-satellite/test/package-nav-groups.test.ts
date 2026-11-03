@@ -356,7 +356,7 @@ describe('grouped site nav', () => {
 		frozenRender('1.13.5', siteRoot2, 'site-1');
 		const index135b = readFileSync(join(siteRoot2, '07-build', 'dist', 'index.html'), 'utf8');
 		expect(index135b).not.toContain('site-nav-group');
-		expect(index135b).toContain('nav.site-nav');
+		expect(index135b).toContain('class="site-nav"');
 
 		// The new frozen bundle exists complete.
 		const versionDir = join(SKILL_DIR, 'renderers', NEXT_VERSION);

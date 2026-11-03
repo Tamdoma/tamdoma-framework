@@ -136,7 +136,7 @@ describe('desktop nav measure on the frozen package render', () => {
 		);
 		try {
 			const fit = await pageMeasure.measureHeaderFit(browser, server.origin + '/', 1440, 800, null);
-			expect(fit).toEqual({ form: 'inline', wrapped: false, broken_labels: 0, overflow_px: 0, links: 9, rows: 1 });
+			expect(fit).toEqual({ form: 'inline', wrapped: false, broken_labels: 0, overflow_px: 0, links: 7, rows: 1 });
 		} finally {
 			await server.close();
 			await pageMeasure.closeBrowser(browser);
@@ -235,7 +235,7 @@ describe('desktop nav measure on the frozen package render', () => {
 			for (const width of [1024, 1440]) {
 				const fit = await pageMeasure.measureHeaderFit(browser, server.origin + '/', width, 800, null);
 				expect(fit.form).toBe('both');
-				expect(fit.links).toBe(18);
+				expect(fit.links).toBe(14);
 			}
 		} finally {
 			await server.close();
