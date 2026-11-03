@@ -3252,6 +3252,266 @@ describe('verify-network', () => {
       expect(stopped.stderr).toContain('f0');
       expect(fs.existsSync(path.join(repo.control, 'verify', 'gate-3', 'repairs.json'))).toBe(false);
     });
+
+    // copy-decision-replay: a rerun carrying the verbatim verdict that halted
+    // binds each finding to its own snapshot index, so f<i> decisions reach
+    // the finding the halt named. Without the binding the unchanged verdict is
+    // judged as new findings naming no changed page (COPY_VERDICT_INVALID) and
+    // the gate can never close (Tamdoma/tamdoma-framework#535).
+    test('replay: verbatim verdict replay after COPY_BOUND accepts the residual', async () => {
+      const repo = makeRepo();
+      copyRepo(repo);
+      const handoff = writeGateHandoff(repo);
+      const finding = {
+        finding: 'same opening framing',
+        pages: [COLLIDING('site-1', 'page-01', 'site-1 field notes'), COLLIDING('site-2', 'page-01', 'site-2 field notes')]
+      };
+      expect((await firstWave(repo, handoff, finding)).code).toBe(0);
+      writeVerdict(repo, 'findings', [{ ...finding, reference: 0 }]);
+      expect((await runVerifyOnce(repo, handoff)).code).toBe(0);
+      writePage(repo, 'site-1', 'page-01', 'article', 'site-1 changes its opening.\n\nsite-1 field notes.\n');
+      writeEvidence(repo, 'site-1', 'page-01');
+      writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article', judgments: [], links: [] }]);
+      expect((await runVerifyOnce(repo, handoff)).stderr).toContain('COPY_VERDICT_STALE');
+      writeVerdict(repo, 'findings', [{
+        finding: 'a rewrite created another collision',
+        pages: [COLLIDING('site-1', 'page-01', 'site-1 changes its opening'), COLLIDING('site-2', 'page-01', 'site-2 field notes')]
+      }]);
+      const bound = await runVerifyOnce(repo, handoff);
+      expect(bound.code).toBe(1);
+      expect(bound.stderr).toContain('VERIFY_COPY_BOUND');
+      expect(bound.stderr).toContain('f0');
+      // The halt recorded this verdict as the snapshot; rerunning it verbatim
+      // with an accept decision for f0 closes the residual instead of
+      // re-judging it as a new finding.
+      const decisions = writeDecisions(repo, [{ reference: 'f0', choice: 'accept', reason: 'approved at the round bound' }]);
+      const rerun = await runVerifyOnce(repo, handoff, decisions);
+      expect(rerun.code, 'replay accept: ' + rerun.stderr).toBe(0);
+      const envelope = readEnvelope(repo);
+      expect(envelope.repairs).toEqual([]);
+      const dispositions = envelope.operator_dispositions as { unit_id: string; judgment: string; items: string[] }[];
+      expect(dispositions.map((d) => ({ unit_id: d.unit_id, judgment: d.judgment }))).toEqual([
+        { unit_id: 'f0', judgment: 'approved at the round bound' }
+      ]);
+      const state = readCopyState(repo)!;
+      expect(state.awaiting).toEqual([]);
+      expect((state.consumed as { choice: string }[]).map((c) => c.choice)).toContain('accept');
+    });
+
+    test('replay: verbatim verdict replay after COPY_BOUND repair_again routes the finding once', async () => {
+      const repo = makeRepo();
+      copyRepo(repo);
+      const handoff = writeGateHandoff(repo);
+      const finding = {
+        finding: 'same opening framing',
+        pages: [COLLIDING('site-1', 'page-01', 'site-1 field notes'), COLLIDING('site-2', 'page-01', 'site-2 field notes')]
+      };
+      expect((await firstWave(repo, handoff, finding)).code).toBe(0);
+      writeVerdict(repo, 'findings', [{ ...finding, reference: 0 }]);
+      expect((await runVerifyOnce(repo, handoff)).code).toBe(0);
+      writePage(repo, 'site-1', 'page-01', 'article', 'site-1 changes its opening.\n\nsite-1 field notes.\n');
+      writeEvidence(repo, 'site-1', 'page-01');
+      writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article', judgments: [], links: [] }]);
+      expect((await runVerifyOnce(repo, handoff)).stderr).toContain('COPY_VERDICT_STALE');
+      writeVerdict(repo, 'findings', [{
+        finding: 'a rewrite created another collision',
+        pages: [COLLIDING('site-1', 'page-01', 'site-1 changes its opening'), COLLIDING('site-2', 'page-01', 'site-2 field notes')]
+      }]);
+      const bound = await runVerifyOnce(repo, handoff);
+      expect(bound.stderr).toContain('VERIFY_COPY_BOUND');
+      const decisions = writeDecisions(repo, [{ reference: 'f0', choice: 'repair_again', reason: 'one final rewrite' }]);
+      const sentBack = await runVerifyOnce(repo, handoff, decisions);
+      expect(sentBack.code, 'sent-back replay: ' + sentBack.stderr).toBe(0);
+      expect(readRepairs(repo).repairs.map((e) => e.unit_id).sort()).toEqual(['site-1/page-01', 'site-2/page-01']);
+      expect(readCopyState(repo)!.rounds).toBe(2);
+      // Repeating the same decisions file changes nothing and charges no round.
+      const state = readCopyState(repo);
+      const envelope = readRepairs(repo);
+      const again = await runVerifyOnce(repo, handoff, decisions);
+      expect(again.code, 'repeat no-op: ' + again.stderr).toBe(0);
+      expect(readCopyState(repo)).toEqual(state);
+      expect(readRepairs(repo)).toEqual(envelope);
+    });
+
+    test('replay: verbatim verdict replay after COPY_RESIDUAL accepts; unanswered and repair_again still halt', async () => {
+      const repo = makeRepo();
+      copyRepo(repo);
+      const handoff = writeGateHandoff(repo);
+      expect((await firstWave(repo, handoff, {
+        finding: 'peer colliding framing',
+        pages: [COLLIDING('site-1', 'page-01', 'site-1 field notes'), COLLIDING('peer-9', 'page-01', 'peer notes')]
+      })).code).toBe(0);
+      // An unreferenced verdict naming only the read-only peer halts
+      // COPY_RESIDUAL; the halt's verdict becomes the stored snapshot.
+      writePage(repo, 'peer-9', 'page-01', 'article', 'peer reopens the note.\n\npeer notes.\n');
+      expect((await runVerifyOnce(repo, handoff)).stderr).toContain('COPY_VERDICT_STALE');
+      writeVerdict(repo, 'findings', [{
+        finding: 'peer colliding framing',
+        pages: [COLLIDING('peer-9', 'page-01', 'peer notes')]
+      }]);
+      const residual = await runVerifyOnce(repo, handoff);
+      expect(residual.code).toBe(1);
+      expect(residual.stderr).toContain('VERIFY_COPY_RESIDUAL');
+      expect(residual.stderr).toContain('f0');
+      // repair_again still refuses on the identical replay: the residual
+      // routes to no affected page, exactly as verify.md section 5 states.
+      const repairAgain = writeDecisions(repo, [{ reference: 'f0', choice: 'repair_again' }]);
+      const refused = await runVerifyOnce(repo, handoff, repairAgain);
+      expect(refused.code).toBe(1);
+      expect(refused.stderr).toContain('VERIFY_COPY_DECISION_INVALID');
+      // The same verdict rerun without a decision answers nothing: the
+      // residual stays awaiting and halts unanswered, not invalid.
+      const unanswered = await runVerifyOnce(repo, handoff);
+      expect(unanswered.code).toBe(1);
+      expect(unanswered.stderr).toContain('VERIFY_COPY_RESIDUAL');
+      expect(unanswered.stderr).toContain('unanswered');
+      expect(unanswered.stderr).not.toContain('COPY_VERDICT_INVALID');
+      const decisions = writeDecisions(repo, [{ reference: 'f0', choice: 'accept', reason: 'unchanged peer passage is acceptable' }]);
+      const rerun = await runVerifyOnce(repo, handoff, decisions);
+      expect(rerun.code, 'residual replay accept: ' + rerun.stderr).toBe(0);
+      const envelope = readEnvelope(repo);
+      expect(envelope.repairs).toEqual([]);
+      const dispositions = envelope.operator_dispositions as { unit_id: string; judgment: string }[];
+      expect(dispositions.map((d) => ({ unit_id: d.unit_id, judgment: d.judgment }))).toEqual([
+        { unit_id: 'f0', judgment: 'unchanged peer passage is acceptable' }
+      ]);
+      expect(readCopyState(repo)!.awaiting).toEqual([]);
+    });
+
+    test('replay: mixed kept and new findings bind by index, floor items still route, the repeat is a no-op', async () => {
+      const repo = makeRepo();
+      copyRepo(repo);
+      // A shared sentence flags site-1 and site-2 as floor findings.
+      for (const siteId of ['site-1', 'site-2']) {
+        writePage(repo, siteId, 'page-01', 'article',
+          siteId + ' opens the note.\n\nThe shared floor sentence repeats here.\n\n' + siteId + ' field notes.\n');
+        writeEvidence(repo, siteId, 'page-01');
+        writeWeaveManifest(repo, siteId, [{ slug: 'page-01', kind: 'article', judgments: [], links: [] }]);
+      }
+      const handoff = writeGateHandoff(repo);
+      expect((await runVerifyOnce(repo, handoff)).code).toBe(0);
+      writeVerdict(repo, 'findings', [{
+        finding: 'peer colliding framing',
+        pages: [COLLIDING('site-1', 'page-01', 'site-1 field notes'), COLLIDING('peer-9', 'page-01', 'peer notes')]
+      }]);
+      expect((await runVerifyOnce(repo, handoff)).code).toBe(0);
+      // Wave 2: the peer page changes; the recheck keeps finding 0 on its
+      // peer subset and adds one new residual finding. Both route to no
+      // affected page, so the halt's awaiting set names f0 and f1.
+      writePage(repo, 'peer-9', 'page-01', 'article', 'peer reopens the note.\n\npeer notes.\n');
+      expect((await runVerifyOnce(repo, handoff)).stderr).toContain('COPY_VERDICT_STALE');
+      writeVerdict(repo, 'findings', [
+        { finding: 'peer colliding framing', reference: 0, pages: [COLLIDING('peer-9', 'page-01', 'peer notes')] },
+        { finding: 'reworded peer framing', pages: [COLLIDING('peer-9', 'page-01', 'peer reopens the note')] }
+      ]);
+      const residual = await runVerifyOnce(repo, handoff);
+      expect(residual.code).toBe(1);
+      expect(residual.stderr).toContain('VERIFY_COPY_RESIDUAL');
+      const awaiting = (readCopyState(repo)!.awaiting as { ref: string }[]);
+      expect(awaiting.map((a) => a.ref).sort()).toEqual(['f0', 'f1']);
+      const decisions = writeDecisions(repo, [
+        { reference: 'f0', choice: 'accept', reason: 'first residual accepted' },
+        { reference: 'f1', choice: 'accept', reason: 'second residual accepted' }
+      ]);
+      const rerun = await runVerifyOnce(repo, handoff, decisions);
+      expect(rerun.code, 'mixed replay: ' + rerun.stderr).toBe(0);
+      const envelope = readEnvelope(repo);
+      const units = (envelope.repairs as { unit_id: string; items: string[] }[]).map((e) => e.unit_id).sort();
+      expect(units).toEqual(['site-1/page-01', 'site-2/page-01']);
+      for (const entry of envelope.repairs as { items: string[] }[]) {
+        expect(entry.items.some((item) => item.startsWith('cross_site_sentence_repeat:'))).toBe(true);
+      }
+      // Each f<i> decision bound to the finding the halt named at index i.
+      const dispositions = envelope.operator_dispositions as { unit_id: string; judgment: string; items: string[] }[];
+      expect(dispositions.map((d) => ({ unit_id: d.unit_id, judgment: d.judgment }))).toEqual([
+        { unit_id: 'f0', judgment: 'first residual accepted' },
+        { unit_id: 'f1', judgment: 'second residual accepted' }
+      ]);
+      expect(dispositions[0].items[0]).toContain('peer colliding framing');
+      expect(dispositions[1].items[0]).toContain('reworded peer framing');
+      const state = readCopyState(repo);
+      const repairsJson = readRepairs(repo);
+      const again = await runVerifyOnce(repo, handoff, decisions);
+      expect(again.code, 'repeat no-op: ' + again.stderr).toBe(0);
+      expect(readCopyState(repo)).toEqual(state);
+      expect(readRepairs(repo)).toEqual(repairsJson);
+    });
+
+    test('replay: a changed verdict is judged by the current rules, not replayed', async () => {
+      // Arm A: identical bound hash but different finding text, then
+      // identical findings with a different bound hash: neither is the
+      // verdict that halted, so the unreferenced finding naming no changed
+      // page stays COPY_VERDICT_INVALID rather than binding by index.
+      {
+        const repo = makeRepo();
+        copyRepo(repo);
+        const handoff = writeGateHandoff(repo);
+        const finding = {
+          finding: 'same opening framing',
+          pages: [COLLIDING('site-1', 'page-01', 'site-1 field notes'), COLLIDING('site-2', 'page-01', 'site-2 field notes')]
+        };
+        expect((await firstWave(repo, handoff, finding)).code).toBe(0);
+        writeVerdict(repo, 'findings', [{ ...finding, reference: 0 }]);
+        expect((await runVerifyOnce(repo, handoff)).code).toBe(0);
+        writePage(repo, 'site-1', 'page-01', 'article', 'site-1 changes its opening.\n\nsite-1 field notes.\n');
+        writeEvidence(repo, 'site-1', 'page-01');
+        writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article', judgments: [], links: [] }]);
+        expect((await runVerifyOnce(repo, handoff)).stderr).toContain('COPY_VERDICT_STALE');
+        const halted = {
+          finding: 'a rewrite created another collision',
+          pages: [COLLIDING('site-1', 'page-01', 'site-1 changes its opening'), COLLIDING('site-2', 'page-01', 'site-2 field notes')]
+        };
+        writeVerdict(repo, 'findings', [halted]);
+        const bound = await runVerifyOnce(repo, handoff);
+        expect(bound.stderr).toContain('VERIFY_COPY_BOUND');
+        writeVerdict(repo, 'findings', [{ ...halted, finding: 'different finding text' }]);
+        const changed = await runVerifyOnce(repo, handoff);
+        expect(changed.code).toBe(1);
+        expect(changed.stderr).toContain('VERIFY_COPY_VERDICT_INVALID');
+        expect(changed.stderr).toContain('new finding names no changed page');
+        // Same findings, different bound hash (the peer page changed the
+        // evidence): still not the halted verdict, still judged as new.
+        writePage(repo, 'peer-9', 'page-01', 'article', 'peer reopens the note.\n\npeer notes.\n');
+        expect((await runVerifyOnce(repo, handoff)).stderr).toContain('COPY_VERDICT_STALE');
+        writeVerdict(repo, 'findings', [halted]);
+        const rebound = await runVerifyOnce(repo, handoff);
+        expect(rebound.code).toBe(1);
+        expect(rebound.stderr).toContain('VERIFY_COPY_VERDICT_INVALID');
+      }
+      // Arm B: the replay itself passes the earlier acceptance check, but a
+      // verdict rebound after a bound page's judged entry changed voids the
+      // acceptance exactly as a normal recheck would.
+      {
+        const repo = makeRepo();
+        copyRepo(repo);
+        const handoff = writeGateHandoff(repo);
+        expect((await firstWave(repo, handoff, {
+          finding: 'peer colliding framing',
+          pages: [COLLIDING('site-1', 'page-01', 'site-1 field notes'), COLLIDING('peer-9', 'page-01', 'peer notes')]
+        })).code).toBe(0);
+        writePage(repo, 'peer-9', 'page-01', 'article', 'peer reopens the note.\n\npeer notes.\n');
+        expect((await runVerifyOnce(repo, handoff)).stderr).toContain('COPY_VERDICT_STALE');
+        const residualVerdict = [{
+          finding: 'peer colliding framing',
+          pages: [COLLIDING('peer-9', 'page-01', 'peer notes')]
+        }];
+        writeVerdict(repo, 'findings', residualVerdict);
+        expect((await runVerifyOnce(repo, handoff)).stderr).toContain('VERIFY_COPY_RESIDUAL');
+        const decisions = writeDecisions(repo, [{ reference: 'f0', choice: 'accept', reason: 'unchanged peer passage is acceptable' }]);
+        expect((await runVerifyOnce(repo, handoff, decisions)).code).toBe(0);
+        // A judged-entry change on the bound peer page voids the consumed
+        // acceptance; the rebound verdict re-residuals the finding.
+        writePage(repo, 'peer-9', 'page-01', 'article', 'peer opens once more.\n\npeer notes.\n');
+        expect((await runVerifyOnce(repo, handoff)).stderr).toContain('COPY_VERDICT_STALE');
+        writeVerdict(repo, 'findings', residualVerdict);
+        const voided = await runVerifyOnce(repo, handoff);
+        expect(voided.code).toBe(1);
+        expect(voided.stderr).toContain('VERIFY_COPY_RESIDUAL');
+        const state = readCopyState(repo)!;
+        expect((state.consumed ?? []) as unknown[]).toEqual([]);
+        expect((state.awaiting as { ref: string }[]).map((a) => a.ref)).toContain('f0');
+      }
+    });
   });
 
   // deterministic cross_site_heading_repeat finding routed to paragraphs —
