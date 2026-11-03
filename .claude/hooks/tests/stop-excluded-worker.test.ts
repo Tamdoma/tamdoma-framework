@@ -486,6 +486,37 @@ function hookStateBytes(): string {
   return fs.readFileSync(HOOK_STATE, 'utf8');
 }
 
+test('normal confirmation rejects a retry admitted during stillness', async () => {
+  const { handoffA } = seedAll();
+  seedDispatches([{ key: handoffA, handoff: handoffA, task: 'task-confirm-a', completed: true, evidence: 'killed run: no log on disk' }]);
+  const confirming: Bun.Subprocess<'ignore', 'pipe', 'pipe'> = Bun.spawn(['bun', STOP_CLI, 'task-confirm-a', '--still-ms', '1500', '--force'], {
+    env: childEnv(), cwd: TEMP_ROOT, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe'
+  });
+  const stdout: Promise<string> = new Response(confirming.stdout).text();
+  const stderr: Promise<string> = new Response(confirming.stderr).text();
+  try {
+    await Bun.sleep(500);
+    expect(confirming.exitCode).toBeNull();
+    const { openDeclaredOutputWindow, buildDeclaredOutputAuthority, stampDispatchForked } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
+    const { parseHandoffFile } = require('../infrastructure/handoff') as typeof import('../infrastructure/handoff');
+    const authority: ReturnType<typeof buildDeclaredOutputAuthority> = buildDeclaredOutputAuthority(handoffA, parseHandoffFile(handoffA)!.handoff);
+    openDeclaredOutputWindow(handoffA, authority, Date.now(), {
+      session_id: 'sess-confirm-b', skill: 'test-stop', log_path: LOG_REL, tool_use_id: 'tu-confirm-b'
+    });
+    stampDispatchForked(handoffA, true, { agent_id: 'agent-confirm-b', task_id: 'task-confirm-b' });
+    const before: string = hookStateBytes();
+    expect(await confirming.exited, await stdout).toBe(1);
+    expect(await stderr).toContain('STOP_EXCLUDED_ATTEMPT_REPLACED');
+    expect(hookStateBytes()).toBe(before);
+    const retry: ReturnType<typeof runStop> = runStop(['task-confirm-b', '--force']);
+    expect(retry.status, retry.stdout + retry.stderr).toBe(3);
+    expect(readHookState(true).termination_records).toBeUndefined();
+  } finally {
+    if (confirming.exitCode === null) confirming.kill();
+    await confirming.exited;
+  }
+});
+
 test('session-ended close locates tasks for a nested-agent caller transcript', () => {
   const { handoffA } = seedAll();
   const { deriveAgentTranscriptPath } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
