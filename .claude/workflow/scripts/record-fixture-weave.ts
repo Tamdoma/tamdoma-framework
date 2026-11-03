@@ -675,7 +675,30 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
     );
   }
 
+  const config = readJson<{ sites: { site_id: string; site_type: string; target_city?: string }[]; per_site_overrides?: { site_id: string; overrides?: Record<string, unknown> }[]; client: { name: string; website: string; primary_site?: string } }>(paths.configPath);
+  const cycle = await seedCycle(paths, namedSites, config, 'seo/satellite-network/' + NETWORK_ID);
+  const allowedUnit = (id: string): boolean => namedPageUnits.has(id) || (namedChromeSites.has(id.split('/')[0]) && id === id.split('/')[0] + '/chrome');
+  const findingCode = (entry: RepairEntry): string[] => {
+    const codes: string[] = entry.items.map((item) => item.split(':')[0].trim()).filter((c) => c !== '');
+    if (codes.length === 0 && entry.kind !== '') codes.push(entry.kind);
+    return codes;
+  };
   bootstrapWorkspaceState(paths);
+  runBun([
+    '.claude/workflow/scripts/enter-blueprint.ts', BLUEPRINT,
+    '--bind', 'network_id=' + NETWORK_ID, '--at', 'content-review',
+  ], consumer.root, 'enter baseline content-review');
+  advanceOrdinary(consumer.root, 'content-review', 'content-verify');
+  const baselineRound: VerifyRound = runVerifyRound(
+    consumer, paths, 'content-verify-baseline', path.join(paths.artifactRoot, '08-review', 'baseline', 'repairs.json'),
+  );
+  const baseline: Map<string, Set<string>> = new Map();
+  for (const entry of baselineRound.entries) {
+    if (allowedUnit(entry.unit_id)) continue;
+    const codes: Set<string> = baseline.get(entry.unit_id) ?? new Set<string>();
+    for (const code of findingCode(entry)) codes.add(code);
+    baseline.set(entry.unit_id, codes);
+  }
   enterBlueprint(consumer.root, NETWORK_ID);
   for (const [from, to] of [
     ['foundation-init', 'network-research'],
@@ -685,11 +708,8 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
     advanceOrdinary(consumer.root, from, to);
   }
 
-  const config = readJson<{ sites: { site_id: string; site_type: string; target_city?: string }[]; per_site_overrides?: { site_id: string; overrides?: Record<string, unknown> }[]; client: { name: string; website: string; primary_site?: string } }>(paths.configPath);
-
   // D1: open update cycle per named site + deleted weave-manifest => the real
   // prepare-briefs emits every sitemap unit in create mode.
-  const cycle = await seedCycle(paths, namedSites, config, 'seo/satellite-network/' + NETWORK_ID);
   const recordedManifests = new Map<string, WeaveManifest>();
   for (const siteId of namedSites) {
     const manifestAbs = path.join(paths.artifactRoot, siteId, '04-content', 'weave-manifest.json');
@@ -829,33 +849,11 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
   }
 
   const repairsAbs = path.join(paths.artifactRoot, '08-review', 'repairs.json');
-  const allowedUnit = (id: string): boolean => namedPageUnits.has(id) || (namedChromeSites.has(id.split('/')[0]) && id === id.split('/')[0] + '/chrome');
-
-  // D14 baseline diff: the first repairs-bearing verify round's findings on
-  // units outside the named set are the recorded fixture's pre-existing debt,
-  // keyed by unit id and finding kind; they are never repaired and a round
-  // whose outside-named findings are all baseline entries counts accepted.
-  const findingCode = (entry: RepairEntry): string[] => {
-    const codes = entry.items.map((item) => item.split(':')[0].trim()).filter((c) => c !== '');
-    if (codes.length === 0 && entry.kind !== '') codes.push(entry.kind);
-    return codes;
-  };
-  let baseline: Map<string, Set<string>> | null = null;
-  const captureBaseline = (entries: RepairEntry[]): void => {
-    if (baseline !== null || entries.length === 0) return;
-    baseline = new Map();
-    for (const entry of entries) {
-      if (allowedUnit(entry.unit_id)) continue;
-      const set = baseline.get(entry.unit_id) ?? new Set<string>();
-      for (const code of findingCode(entry)) set.add(code);
-      baseline.set(entry.unit_id, set);
-    }
-  };
   const checkOutsideBaseline = (entries: RepairEntry[]): void => {
     const novel: { unit_id: string; code: string }[] = [];
     for (const entry of entries) {
       if (allowedUnit(entry.unit_id)) continue;
-      const set = baseline?.get(entry.unit_id);
+      const set = baseline.get(entry.unit_id);
       for (const code of findingCode(entry)) {
         if (set === undefined || !set.has(code)) novel.push({ unit_id: entry.unit_id, code });
       }
@@ -904,11 +902,8 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
   };
 
   // Copy cycle: collect -> repairs or verdict -> judgment -> recheck, bounded.
-  // The baseline is captured at the first repairs-bearing round; rounds with
-  // no repairs (verdict_needed exits) write no envelope to read.
   let round: VerifyRound = runVerifyRound(consumer, paths, nextGate(), repairsAbs);
   for (;;) {
-    captureBaseline(round.entries);
     checkOutsideBaseline(round.entries);
     if (round.kind === 'verdict_needed') {
       await judgmentSession(consumer, paths, 'content-verify-copy-judgment-' + gateSeq, budget, sessions);
@@ -985,7 +980,7 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
       planted_chrome_defects: planted.filter((p) => p.siteId === siteId),
       verify_gate_rounds: gateSeq,
       copy_judgment_sessions: budget.judgmentSessions,
-      verify_baseline_findings: baseline === null ? {} : Object.fromEntries([...(baseline as Map<string, Set<string>>).entries()].filter(([unit]) => unit.split('/')[0] === siteId).map(([unit, codes]) => [unit, [...codes].sort()])),
+      verify_baseline_findings: Object.fromEntries([...baseline.entries()].filter(([unit]) => unit.split('/')[0] === siteId).map(([unit, codes]) => [unit, [...codes].sort()])),
       wall_seconds: Math.round((Date.now() - startedAt) / 1000),
     });
   }
