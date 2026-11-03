@@ -86,39 +86,10 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "required_sections",
-        "optional_sections",
-        "body_link_host",
         "dilutor_placeholder_count_range",
         "target_word_count_band"
       ],
       "properties": {
-        "required_sections": {
-          "type": "array",
-          "minItems": 1,
-          "items": {
-            "type": "string",
-            "minLength": 1
-          }
-        },
-        "optional_sections": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "minLength": 1
-          }
-        },
-        "body_link_host": {
-          "anyOf": [
-            {
-              "type": "string",
-              "minLength": 1
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
         "dilutor_placeholder_count_range": {
           "$ref": "#/$defs/integer_range"
         },

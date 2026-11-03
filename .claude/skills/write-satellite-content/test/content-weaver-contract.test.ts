@@ -107,7 +107,6 @@ test("canonical page kinds stay lockstep with sitemap enum and contact has no ho
   assert.deepEqual(CANONICAL_PAGE_KINDS, liveKinds);
   const anatomy = readJson(".claude/skills/write-satellite-content/test/fixtures/page-kind-anatomies.example.json");
   assert.deepEqual(Object.keys(anatomy.page_kinds), liveKinds);
-  assert.equal(anatomy.page_kinds.contact.body_link_host, null);
   assert.throws(() => assertCanonicalPageKind("service-city"), /PAGE_KIND_ALIAS_REJECTED/);
 });
 
@@ -133,7 +132,6 @@ test("frontmatter schema kind enum matches canonical page kinds and validates qu
 });
 
 test("all canonical page-kind subroutines preserve canonical fixture expectations", () => {
-  const anatomy = readJson(".claude/skills/write-satellite-content/test/fixtures/page-kind-anatomies.example.json");
   for (const kind of CANONICAL_PAGE_KINDS) {
     const subroutine = fs.readFileSync(path.join(skillDir, "subroutines", "targeted", `page-kind-${kind}.md`), "utf8");
     assert.equal(
@@ -148,28 +146,10 @@ test("all canonical page-kind subroutines preserve canonical fixture expectation
     // heading quality is judged by rendered review, not a blacklist (F3).
     assert.equal(/\bH1\b/.test(subroutine), false, `${kind}: body H1 ask`);
     assert.equal(subroutine.includes("written for the reader"), true, `${kind}: reader-heading line`);
-    if (anatomy.page_kinds[kind].body_link_host !== null) {
-      assert.equal(subroutine.includes("[[BODY_LINK_HOST]]"), true, kind);
-    }
-  }
-});
-
-test("contact and thank_you anatomies carry no form or receipt sections", () => {
-  const anatomy = readJson(".claude/skills/write-satellite-content/test/fixtures/page-kind-anatomies.example.json");
-  const contact = anatomy.page_kinds.contact;
-  const thankYou = anatomy.page_kinds.thank_you;
-  // Contact: the page carries a real designed form, so the #297-era
-  // no-reply note contradicts it; only the invitation stays required.
-  assert.deepEqual(contact.required_sections, ["invitation"]);
-  assert.deepEqual(contact.optional_sections, ["nap-block", "hours", "map-placeholder", "service-area-note"]);
-  // Thank-you: confirmation names the dead-end page state and no privacy-note
-  // remains because nothing describes a submission anymore.
-  assert.deepEqual(thankYou.required_sections, ["confirmation", "next-steps"]);
-  assert.deepEqual(thankYou.optional_sections, []);
-  for (const [kind, sections] of [["contact", contact.required_sections], ["thank_you", [...thankYou.required_sections, ...thankYou.optional_sections]]] as const) {
-    for (const section of sections) {
-      assert.equal(section.includes("form"), false, `${kind}: ${section} must not name a form`);
-    }
+    // Every kind states the sentinel contract: an emit rule for kinds that
+    // host, a never-host rule for kinds that do not — the token appears in
+    // both shapes.
+    assert.equal(subroutine.includes("[[BODY_LINK_HOST]]"), true, kind);
   }
 });
 
@@ -180,34 +160,43 @@ test("contact writer instructions carry no no-reply part and keep the no-invente
   assert.equal(subroutine.includes("No invented phone, street address, email, or map location"), true, "contact subroutine: no-invented-contact rule stays");
 });
 
+// writer-part-lists: anatomy no longer carries section or host fields, so
+// generated bodies are four generic reader-headed sections sized to the kind's
+// word band; the sentinel belongs only to kinds whose subroutine does not
+// state a never-host rule.
 function fixtureBodyForKind(kind: string, anatomy: any): string {
-  const sections = anatomy.page_kinds[kind].required_sections;
-  const bodySentinel = anatomy.page_kinds[kind].body_link_host === null ? "" : "\n[[BODY_LINK_HOST]]\n";
-  const dilutorCount = (anatomy.page_kinds[kind].dilutor_placeholder_count_range ?? anatomy.page_kinds[kind].dilutor_link_count_range).min;
+  const contract = anatomy.page_kinds[kind];
+  const subroutine = fs.readFileSync(path.join(skillDir, "subroutines", "targeted", `page-kind-${kind}.md`), "utf8");
+  const bodySentinel = neverHostsBodyLink(subroutine) ? "" : "\n[[BODY_LINK_HOST]]\n";
+  const dilutorCount = contract.dilutor_placeholder_count_range.min;
   const dilutors = Array.from({ length: dilutorCount }, (_value, index) => `[Dilutor ${index + 1}](https://authority.example/d-${index + 1})`).join("\n");
-  const wordsPerSection = Math.ceil(anatomy.page_kinds[kind].target_word_count_band.min / sections.length);
+  const sectionCount = 4;
+  const wordsPerSection = Math.ceil(contract.target_word_count_band.min / sectionCount);
   return [
-    // Reader headings, not section ids (writer-page-headings): the old
-    // `## <section-id>` shape is the false expectation this leaf deletes.
-    ...sections.map((section: string, index: number) => `## Part ${index + 1}\n${Array.from({ length: wordsPerSection }, () => "plain").join(" ")}`),
+    ...Array.from({ length: sectionCount }, (_value, index) => `## Part ${index + 1}\n${Array.from({ length: wordsPerSection }, () => "plain").join(" ")}`),
     bodySentinel,
     dilutors
   ].join("\n\n");
 }
 
+function neverHostsBodyLink(subroutine: string): boolean {
+  return /never host|hosts no body|no body (client )?link/i.test(subroutine);
+}
+
 function validateGeneratedBodyForKind(kind: string, body: string, anatomy: any): void {
   const contract = anatomy.page_kinds[kind];
+  const subroutine = fs.readFileSync(path.join(skillDir, "subroutines", "targeted", `page-kind-${kind}.md`), "utf8");
   assert.equal(/^# /m.test(body), false, `${kind}: body H1`);
   const sentinelCount = body.split(BODY_LINK_SENTINEL).length - 1;
   assert.equal(sentinelCount <= 1, true, `${kind}: sentinel max`);
-  assert.equal(contract.body_link_host === null ? sentinelCount === 0 : sentinelCount <= 1, true, `${kind}: sentinel rule`);
+  assert.equal(neverHostsBodyLink(subroutine) ? sentinelCount === 0 : sentinelCount <= 1, true, `${kind}: sentinel rule`);
   const dilutorCount = [...body.matchAll(/\[[^\]]*\]\([^)]*\)/g)].length;
-  const range = contract.dilutor_placeholder_count_range ?? contract.dilutor_link_count_range;
+  const range = contract.dilutor_placeholder_count_range;
   assert.equal(dilutorCount >= range.min, true, `${kind}: dilutor min`);
   assert.equal(dilutorCount <= range.max, true, `${kind}: dilutor max`);
   const wordCount = body.split(/\s+/).filter((word: string) => /^[a-z0-9-]+$/i.test(word)).length;
   assert.equal(wordCount >= contract.target_word_count_band.min, true, `${kind}: word min`);
-  assert.equal(wordCount <= contract.target_word_count_band.max + contract.required_sections.length * 2, true, `${kind}: word max`);
+  assert.equal(wordCount <= contract.target_word_count_band.max + 8, true, `${kind}: word max`);
 }
 
 test("per-kind structural validation exercises every canonical generator anatomy", () => {

@@ -38,6 +38,7 @@ Worked examples:
 - A point the facts do not back is left out rather than explained.
 - A brief's `topic_facts` records carry each fact's excerpt and publisher; the writer may state a fact only in prose naming its publisher, never as a link, and records each stated fact in the evidence draft's `topic_bindings` as `{fact_id, passage}` with `passage` equal to the printed text.
 - The page's job comes from its page-kind subroutine.
+- The client link never sits in a paragraph where the publisher describes itself or its method, and copy never presents the client as the one provider the site reads or recommends.
 - Sentences are plain and clear.
 - There are no word counts and no banned-word lists.
 - Never repeat another network site's authored sentence verbatim.

@@ -56,6 +56,6 @@
     "direction_source": "../../seed/artifact/site-1/04-content/editorial-direction.json (hand-written fixture per the leaf's no-paid-run rule)",
     "voice_source": "../../seed/artifact/site-1/01-persona/persona.json",
     "proof": "bun test .claude/hooks/tests/client-voice-spine-adaptations.test.ts replays each declared transform over original/ and reproduces the committed file byte-for-byte",
-    "consumers": "client-voice-spine.test.ts reads untouched bytes via captured() for capture-outcome assertions (the untouched home/about bodies now refuse part_label_heading at real assembly, asserted as the capture's current outcome); the positive pipeline test places the adapted copies as an explicitly labeled compatibility example."
+    "consumers": "client-voice-spine.test.ts reads untouched bytes via captured() for capture-outcome assertions (the untouched home/about bodies now assemble at exit 0 at real assembly, asserted as the capture's current outcome); the positive pipeline test places the adapted copies as an explicitly labeled compatibility example."
   }
 }

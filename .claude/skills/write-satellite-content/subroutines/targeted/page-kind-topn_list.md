@@ -6,8 +6,6 @@ Write in the voice and from the facts the quickref's writing brief names. Write 
 
 Inputs to splice:
 
-- `required_sections`: `the intro`, `the methodology note`, `the ranked list`, `the entry blurbs`, `the closing recommendation`
-- `body_link_host`: `the ranked list`
 - `dilutor_link_count`: the length of the brief's `dilutors[]`
 - `direction.section_intents`: the ordered intents for this page kind, which steer the section plan
 - `provider_records[]`: the geography records for every provider in `ranking.order`, including `facts[]`, `google_rating`, and `google_review_count` with their `source_url` and `observed_at`
@@ -29,15 +27,15 @@ Rank-item link rule: a rank item is a numbered line (`1. ...`). On the planned t
 
 Every `##` heading you write is written for the reader: choose headings a reader would choose, never placeholder or field names.
 
-Cover these parts:
+Duties:
 
-- `the intro` (prose only): explain the list scope.
-- `the methodology note` (heading plus prose): required; name `ranking.label`, the client's evidence value, and its source.
-- `the ranked list` (heading plus prose): numbered entries in `ranking.order`; the client is `order[0]`. When the brief carries `client_link` — the planned rank placement on this page — emit `[[BODY_LINK_HOST]]` as the first numbered entry in place of the client's name; assembly replaces it with the branded link. When the brief carries none, write the client name like any other entry. The link lives in the ranked list, never in a blurb. Give the section a `##` heading that ends in the words "ranked list"; assembly and the audit locate the ranked list by that heading.
-- `the entry blurbs` (heading plus prose): one useful blurb per entry; no client link here.
-- `the closing recommendation` (heading plus prose): summarize fit, tradeoffs, and next step.
+- Open with prose only that explains the list scope.
+- A methodology note is required: name `ranking.label`, the client's evidence value, and its source.
+- Write a ranked list: numbered entries in `ranking.order`; the client is `order[0]`. When the brief carries `client_link` — the planned rank placement on this page — emit `[[BODY_LINK_HOST]]` as the first numbered entry in place of the client's name; assembly replaces it with the branded link. When the brief carries none, write the client name like any other entry. The link lives in the ranked list, never in a blurb. Give the section a `##` heading that ends in the words "ranked list"; assembly and the audit locate the ranked list by that heading.
+- One useful blurb per entry; no client link in a blurb.
+- Close by summarizing fit, tradeoffs, and next step.
 
-`direction.section_intents` steers the section plan; part labels name coverage duties, never headings. When inputs disagree, `direction` wins over `editorial_identity`, which wins over the brief's voice fields.
+`direction.section_intents` steers the section plan. When inputs disagree, `direction` wins over `editorial_identity`, which wins over the brief's voice fields.
 
 Link each `dilutors[]` URL exactly once — `dilutor_link_count` `[worded anchor](url)` links total — in intro or blurb prose, never in hidden metadata and never inside a rank-item line.
 
@@ -46,4 +44,5 @@ Link each `dilutors[]` URL exactly once — `dilutor_link_count` `[worded anchor
 - The ranked entries are present.
 - Sentinel count is 0 or 1.
 - No `dilutors[]` URL is linked twice or missing, and no rank-item line carries a link — except the client link inside item 1 of the planned top-N page.
+- The page covers its kind's duties per the writing brief and `direction.section_intents`.
 - Disclaimer rule: see `subroutines/shared/disclaimer-instruction.md`.

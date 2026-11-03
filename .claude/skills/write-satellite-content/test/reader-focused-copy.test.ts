@@ -168,13 +168,13 @@ describe('page-kind instruction changes', () => {
     const file = read(THANK_YOU);
     expect(file, 'sent-or-stored mandate gone').not.toContain('sent or ' + 'stored');
     expect(file, 'delivery-claim ban stays').toContain('The confirmation claims no delivery, receipt, or reading');
-    expect(file, 'required parts named').toContain('the confirmation');
-    expect(file).toContain('the onward reading');
+    expect(file, 'confirmation duty stays').toContain('Acknowledge the page as the end of the contact path');
+    expect(file, 'onward-reading duty stays').toContain('Point the reader back');
   });
 
-  test('the about page keeps its required research section tied to the reader-focus rule', () => {
+  test('the about page keeps its required research duty tied to the reader-focus rule', () => {
     const file = read(ABOUT);
-    expect(file).toContain('how it researches');
+    expect(file).toContain('how the site researches');
     expect(file).toContain('research_method');
     expect(file, 'research coverage is named reader-facing').toContain('reader');
   });
