@@ -252,10 +252,14 @@ test('criterion 1: reconcile retires b, adds d, carries c, prints a and d', () =
   expect(dSpecAfter.batch).toEqual({ batch_id: 'b-g2-1', sequence: 0 });
   expect(fs.existsSync(f.pageAbs('b')), 'b page deleted').toBe(false);
   expect(fs.existsSync(f.specAbs('b')), 'b spec deleted').toBe(false);
-  for (const id of ['a', 'c', 'd']) {
+  for (const id of ['a', 'c']) {
     expect(fs.existsSync(f.pageAbs(id)), id + ' page kept').toBe(true);
+  }
+  for (const id of ['a', 'c', 'd']) {
     expect(fs.existsSync(f.specAbs(id)), id + ' spec kept').toBe(true);
   }
+  // d's page does not exist yet: the rewrite --units dispatch writes it.
+  expect(fs.existsSync(f.pageAbs('d')), 'd page written by the rewrite dispatch, not reconcile').toBe(false);
 
   // Published pair passes fit and create's partition/dispatch path.
   const fit = run(['bun', batchLane, 'fit', f.manifestRel, rel(f.assignmentsAbs), SKILL]);
