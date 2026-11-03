@@ -1,6 +1,7 @@
-// site-nav-routes criterion 1: the committed homepage-chain seed sites carry
-// hand-written chrome.json files naming an ordered nav_routes selection; the
-// 1.12.0 renderer emits that selection — order and labels — on every page's
+// site-nav-routes criterion 1 (amended by grouped-site-nav criterion 1):
+// the committed homepage-chain seed sites carry hand-written chrome.json
+// files naming an ordered nav_routes selection; the package renderer emits
+// that selection — labels and grouped parent/child order — on every page's
 // site-menu on both sites, inside the real audited chain run.
 
 import { describe, expect } from 'bun:test';
@@ -26,6 +27,12 @@ interface ChromeSelection {
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
+interface SitemapRoute {
+  url_path: string;
+  parent_url_path: string | null;
+  depth: number;
+}
+
 const seedChrome = (siteId: string): ChromeSelection =>
   JSON.parse(
     readFileSync(
@@ -42,6 +49,25 @@ const seedChrome = (siteId: string): ChromeSelection =>
       'utf8'
     )
   ) as ChromeSelection;
+
+const seedSitemap = (siteId: string): SitemapRoute[] =>
+  (
+    JSON.parse(
+      readFileSync(
+        join(
+          HERE,
+          'fixture-network',
+          'homepage-chain',
+          'seed',
+          'sites',
+          siteId,
+          '03-ia',
+          'sitemap.json'
+        ),
+        'utf8'
+      )
+    ) as { pages: SitemapRoute[] }
+  ).pages;
 
 const distHtmlFiles = (dir: string): string[] => {
   const out: string[] = [];
@@ -64,7 +90,38 @@ const navSequence = (html: string): Array<{ href: string; label: string }> => {
 
 const expectedSequence = (siteId: string): Array<{ href: string; label: string }> => {
   const chrome = seedChrome(siteId);
-  return chrome.nav_routes.map((route) => ({
+  const selected = new Set(chrome.nav_routes);
+  const pages = seedSitemap(siteId);
+  const pageByPath = new Map(pages.map((p) => [p.url_path, p]));
+  // grouped-site-nav: the renderer anchors each selected route at its
+  // farthest selected non-home sitemap ancestor (one level) and emits the
+  // tree in nav_routes order; flatten the expected selection the same way.
+  const anchorOf = (route: string): string | null => {
+    const chain: SitemapRoute[] = [];
+    let cursor = pageByPath.get(route)?.parent_url_path ?? null;
+    while (cursor !== null) {
+      const page = pageByPath.get(cursor);
+      if (page === undefined) break;
+      chain.push(page);
+      cursor = page.parent_url_path;
+    }
+    const candidates = chain.filter(
+      (p) =>
+        p.url_path !== '/' &&
+        selected.has(p.url_path) &&
+        (p.depth > 0 || p.parent_url_path === null)
+    );
+    return candidates.length === 0 ? null : (candidates[candidates.length - 1] as SitemapRoute).url_path;
+  };
+  const childrenOf = new Map<string, string[]>();
+  const topLevel: string[] = [];
+  for (const route of chrome.nav_routes) {
+    const anchor = anchorOf(route);
+    if (anchor === null) topLevel.push(route);
+    else childrenOf.set(anchor, [...(childrenOf.get(anchor) ?? []), route]);
+  }
+  const order = topLevel.flatMap((route) => [route, ...(childrenOf.get(route) ?? [])]);
+  return order.map((route) => ({
     href: route,
     label: chrome.nav_labels[route] as string
   }));
