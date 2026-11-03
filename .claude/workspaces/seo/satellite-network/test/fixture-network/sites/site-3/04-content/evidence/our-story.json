@@ -1,0 +1,35 @@
+{
+  "_schema_version": "1.0.0",
+  "slug": "our-story",
+  "meta_description": "Why these pages count the costs a plumbing quote tends to leave out, what they cover, and how the totals are built for Albuquerque readers.",
+  "applied_ideas": [],
+  "claim_bindings": [],
+  "quotations": [],
+  "anchor_judgments": [
+    {
+      "target_url": "https://www.iccsafe.org/content/international-plumbing-code-ipc-home-page/",
+      "anchor_text": "ICC explains why the International Plumbing Code matters",
+      "verdict": "YES",
+      "rationale": "Points readers to the code publisher's own page on the plumbing code the body mentions."
+    },
+    {
+      "target_url": "https://codes.iapmo.org/",
+      "anchor_text": "IAPMO's code library",
+      "verdict": "YES",
+      "rationale": "Points readers to a code library for the plumbing codes the body mentions."
+    },
+    {
+      "target_url": "https://www.thisoldhouse.com/bathrooms/21017864/how-to-fix-a-leaky-or-runny-toilet",
+      "anchor_text": "This Old House's guide to fixing a leaking toilet",
+      "verdict": "YES",
+      "rationale": "A repair guide that shows what a common plumbing repair involves."
+    }
+  ],
+  "anchor_judgments_body_sha256": "d0cd85569a7e57ede04a61042db64a03a833bb5ffe9e15194b8c32c30551361c",
+  "topic_bindings": [],
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "d0cd85569a7e57ede04a61042db64a03a833bb5ffe9e15194b8c32c30551361c"
+  }
+}
