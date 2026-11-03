@@ -6,6 +6,8 @@ import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as pageMeasure from "./page-measure.mjs";
 import { serveStatic } from "./static-http.mjs";
+import { loadSiteInputs } from "../../dev-render-satellite/scripts/site-dist";
+import { packageNav, packageNavLinksHtml } from "../../dev-render-satellite/scripts/site-package-render";
 
 const LIB_DIR = dirname(fileURLToPath(import.meta.url));
 const REVIEW_VARIANTS = resolve(
@@ -1812,6 +1814,34 @@ describe("package chrome measurement", () => {
       expect(open.form).toBe("inline");
       expect(open.links).toBe(5);
       expect(open.rows).toBe(1);
+    } finally {
+      await server.close();
+      await pageMeasure.closeBrowser(browser);
+      rmSync(root, { recursive: true, force: true });
+    }
+  }, 240000);
+
+  test("nav-group capture measures real exclusive groups while each panel is open", async () => {
+    const siteRoot = resolve(LIB_DIR, "../../../workspaces/seo/satellite-network/test/fixture-network/homepage-chain/seed/sites/site-1");
+    const site = loadSiteInputs(siteRoot, "site-1", "https://site-1.fixture.test", null);
+    const nav = packageNavLinksHtml(packageNav(site));
+    const root = mkdtempSync(join(tmpdir(), "page-measure-exclusive-groups-"));
+    const browser = await pageMeasure.launchIsolatedBrowser();
+    const server = await serveStatic(root, null);
+    const css = "body{margin:0}nav>ul{display:flex;gap:12px;list-style:none}.site-nav-group{position:relative}.site-nav-group>ul{position:absolute;left:0;top:100%;width:210px;background:white;margin:0;padding:0;list-style:none}";
+    try {
+      writeFileSync(join(root, "fit.html"), `<!doctype html><style>${css}</style>${nav}`);
+      const fit = await pageMeasure.captureNavGroupsOpen(browser, server.origin + "/fit.html", 1024, 800, join(root, "fit.png"));
+      expect(fit).toEqual({ groups: 2, overflow_px: 0, hidden_links: 0 });
+
+      writeFileSync(join(root, "overflow.html"), `<!doctype html><style>${css}nav>ul>li:nth-child(2)>.site-nav-group>ul{width:2000px}</style>${nav}`);
+      const overflow = await pageMeasure.captureNavGroupsOpen(browser, server.origin + "/overflow.html", 1024, 800, null);
+      expect(overflow.overflow_px).toBeGreaterThan(0);
+      expect(overflow.hidden_links).toBe(0);
+
+      writeFileSync(join(root, "hidden.html"), `<!doctype html><style>${css}nav>ul>li:nth-child(2)>.site-nav-group>ul>li:last-child>a{display:none}</style>${nav}`);
+      const hidden = await pageMeasure.captureNavGroupsOpen(browser, server.origin + "/hidden.html", 1024, 800, null);
+      expect(hidden).toEqual({ groups: 2, overflow_px: 0, hidden_links: 1 });
     } finally {
       await server.close();
       await pageMeasure.closeBrowser(browser);
