@@ -62,6 +62,8 @@ verdict.
 | `sites/site-*/08-domain/` | recorded `per-site-domain-purchase` external output |
 | `homepage-chain/` | two-site seed plus committed design-plan, site-design packages and review findings feeding the design/variety chain |
 
+Named `04-content` units re-record through `.claude/workflow/scripts/record-fixture-weave.ts --grant "<approved literal>" --units site-N/<slug>[,site-M/chrome]...`: a `--grant`-gated recorder that drives one real `write-satellite-batch` session per named site inside a scratch consumer, lands the real finalize and copy-verdict cycle, and leaves every unnamed unit byte-identical; `sites/site-*/04-content/recording-meta.json` names the grant, model, sessions, cost and revision of the last run.
+
 ## Homepage chain
 
 `homepage-chain/` is the two-site case (`homepage-chain-2026-q4`) for the
