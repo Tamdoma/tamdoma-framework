@@ -428,7 +428,7 @@ function guardBatch(budget: SessionBudget): void {
   budget.batchLaunches += 1;
 }
 
-async function judgmentSession(consumer: ReplayConsumer, paths: ConsumerPaths, handoffId: string, budget: SessionBudget, sessions: SessionRecord[]): Promise<SkillDispatchRecord> {
+async function judgmentSession(consumer: ReplayConsumer, paths: ConsumerPaths, handoffId: string, gateId: string, budget: SessionBudget, sessions: SessionRecord[]): Promise<SkillDispatchRecord> {
   if (budget.judgmentSessions >= MAX_COPY_JUDGMENT_SESSIONS) {
     fail('session guard: copy judgment session ' + (budget.judgmentSessions + 1) + ' exceeds bound ' + MAX_COPY_JUDGMENT_SESSIONS);
   }
@@ -447,10 +447,13 @@ async function judgmentSession(consumer: ReplayConsumer, paths: ConsumerPaths, h
       mode: 'verify',
       network_id: NETWORK_ID,
       network_root: paths.networkOut,
+      network_config_path: repoRel(consumer.root, paths.configPath),
+      providers_path: repoRel(consumer.root, path.join(paths.artifactRoot, '00-network', 'providers.json')),
+      gate_handoff_path: repoRel(consumer.root, path.join(paths.handoffDir, gateId + '.json')),
       copy_evidence_path: 'seo/satellite-network/' + NETWORK_ID + '/00-network/copy-evidence.json',
       copy_verdict_path: 'seo/satellite-network/' + NETWORK_ID + '/00-network/copy-verdict.json',
     },
-    verified_inputs: ['network_root', 'copy_evidence_path'],
+    verified_inputs: ['network_root', 'network_config_path', 'providers_path', 'gate_handoff_path', 'copy_evidence_path'],
     outputs: {
       deliverable_dir: paths.networkOut + '/00-network',
       log_path: repoRel(consumer.root, path.join(paths.wsSpec, 'logs', 'writing', GATE_SKILL, new Date().toISOString().slice(0, 10) + '-' + handoffId + '.md')),
@@ -909,7 +912,7 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
     checkOutsideBaseline(round.entries);
     const namedPending = round.entries.filter((e) => allowedUnit(e.unit_id)).map((e) => e.unit_id);
     if (round.kind === 'verdict_needed' || (namedPending.length === 0 && budget.judgmentSessions === 0)) {
-      await judgmentSession(consumer, paths, 'content-verify-copy-judgment-' + gateSeq, budget, sessions);
+      await judgmentSession(consumer, paths, 'content-verify-copy-judgment-' + gateSeq, round.gateId, budget, sessions);
       round = runVerifyRound(consumer, paths, nextGate(), repairsAbs);
       continue;
     }
