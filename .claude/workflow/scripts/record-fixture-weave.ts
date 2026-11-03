@@ -766,33 +766,8 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
     writeJson(path.join(siteContent, 'weave-manifest.json'), recordedManifests.get(siteId) as WeaveManifest);
   }
 
-  runBun([
-    '.claude/workflow/scripts/enter-blueprint.ts', BLUEPRINT,
-    '--bind', 'network_id=' + NETWORK_ID, '--at', 'content-review',
-  ], consumer.root, 'enter baseline content-review');
-  advanceOrdinary(consumer.root, 'content-review', 'content-verify');
-  const baselineRound: VerifyRound = runVerifyRound(
-    consumer, paths, 'content-verify-baseline', path.join(paths.artifactRoot, '08-review', 'baseline', 'repairs.json'),
-  );
-  const baseline: Map<string, Set<string>> = new Map();
-  for (const entry of baselineRound.entries) {
-    if (allowedUnit(entry.unit_id)) continue;
-    const codes: Set<string> = baseline.get(entry.unit_id) ?? new Set<string>();
-    for (const code of findingCode(entry)) codes.add(code);
-    baseline.set(entry.unit_id, codes);
-  }
-  enterBlueprint(consumer.root, NETWORK_ID);
-  for (const [from, to] of [...prepPhases, ['content-prep', 'content-writing']] as [string, string][]) {
-    advanceOrdinary(consumer.root, from, to);
-  }
-  const sessions: SessionRecord[] = [];
-  for (const job of jobs) guardBatch(budget);
-  const batchRecords = await runBatchChunk(consumer, paths, 'content-writing', jobs, BIND_SEAMS);
-  sessions.push(...batchRecords);
-  advanceChecked(consumer.root, 'content-writing', '--manifest', paths.networkOut + '/' + CONTENT_MANIFEST, 'content-finalize');
-
-  // Evidence for every unnamed keep-set page so real finalize rebuilds the
-  // manifest over the whole site and real verify checks it.
+  // Evidence for every unnamed keep-set page so baseline and final verify
+  // check the same recorded bodies with the same reconstructed evidence.
   const contract = await weaveContract();
   const dossier = contract.loadProvidersDossier(path.join(paths.artifactRoot, '00-network', 'providers.json'));
   for (const siteId of namedSites) {
@@ -822,6 +797,31 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
       writeJson(path.join(siteRootAbs, '04-content', 'evidence', entry.slug + '.json'), evidence);
     }
   }
+
+  runBun([
+    '.claude/workflow/scripts/enter-blueprint.ts', BLUEPRINT,
+    '--bind', 'network_id=' + NETWORK_ID, '--at', 'content-review',
+  ], consumer.root, 'enter baseline content-review');
+  advanceOrdinary(consumer.root, 'content-review', 'content-verify');
+  const baselineRound: VerifyRound = runVerifyRound(
+    consumer, paths, 'content-verify-baseline', path.join(paths.artifactRoot, '08-review', 'baseline', 'repairs.json'),
+  );
+  const baseline: Map<string, Set<string>> = new Map();
+  for (const entry of baselineRound.entries) {
+    if (allowedUnit(entry.unit_id)) continue;
+    const codes: Set<string> = baseline.get(entry.unit_id) ?? new Set<string>();
+    for (const code of findingCode(entry)) codes.add(code);
+    baseline.set(entry.unit_id, codes);
+  }
+  enterBlueprint(consumer.root, NETWORK_ID);
+  for (const [from, to] of [...prepPhases, ['content-prep', 'content-writing']] as [string, string][]) {
+    advanceOrdinary(consumer.root, from, to);
+  }
+  const sessions: SessionRecord[] = [];
+  for (const job of jobs) guardBatch(budget);
+  const batchRecords = await runBatchChunk(consumer, paths, 'content-writing', jobs, BIND_SEAMS);
+  sessions.push(...batchRecords);
+  advanceChecked(consumer.root, 'content-writing', '--manifest', paths.networkOut + '/' + CONTENT_MANIFEST, 'content-finalize');
 
   const finalizeContent = (): void => {
     runBun([FINALIZE_SCRIPT, NETWORK_ID], consumer.root, 'finalize-network');
