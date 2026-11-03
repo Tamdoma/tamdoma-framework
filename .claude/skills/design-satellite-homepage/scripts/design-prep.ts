@@ -628,6 +628,11 @@ for (const siteId of siteIds) {
 		industry,
 		direction: direction!.direction,
 		kinds: direction!.kinds,
+		// The directions-declared variety axes (directions-variety-axes D3):
+		// create, redesign and repair units share this one spec writer, so
+		// every emitted spec carries both fields.
+		lockup: direction!.lockup,
+		pinning: direction!.pinning,
 		sitemap_path: '03-ia/sitemap.json',
 		chrome_path: '04-content/chrome.json',
 		bodies_dir: '04-content/pages',

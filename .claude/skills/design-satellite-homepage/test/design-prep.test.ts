@@ -578,6 +578,8 @@ describe("design-prep directions revalidation", () => {
 				site_id: "site-1",
 				direction: 42,
 				kinds: ideaMap(SITEMAP_PAGES.filter((p) => p.page_kind !== "about"), 0),
+				lockup: "separate",
+				pinning: "static",
 			}],
 		});
 		try {
