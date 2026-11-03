@@ -11,6 +11,7 @@ import {
 	sitePackageRules,
 	type SitePackage,
 } from "../../_shared/libraries/site-design";
+import * as homepageDirections from "../scripts/check-homepage-directions";
 import { checkSubroutines } from "../scripts/check-design-instructions";
 
 const SCRIPT = join(import.meta.dir, "..", "scripts", "check-design-instructions.ts");
@@ -43,6 +44,8 @@ cycle: 1
 revision: 1
 repairs_used: 0
 client_link_placement: rank
+lockup: integrated
+pinning: sticky
 `;
 
 describe("check-design-instructions", () => {
@@ -210,6 +213,34 @@ describe("check-design-instructions", () => {
 		// these instructions; the text must state the field (criterion 4).
 		const subroutine = readFileSync(join(SUBROUTINES, "units", "site-design.md"), "utf8");
 		expect(subroutine).toContain("client_link_placement");
+	});
+
+	test("network-plan carries the spread rule text the directions gate exports", () => {
+		// directions-variety-axes criterion 3: the spread rule is authored once
+		// in check-homepage-directions.ts and network-plan.md carries it
+		// verbatim; a staged file dropping the sentence must fail agreement
+		// while the committed file containing it passes.
+		const rule = (homepageDirections as { DIRECTION_SPREAD_RULE?: string }).DIRECTION_SPREAD_RULE;
+		expect(typeof rule).toBe("string");
+		const tmp = mkdtempSync(join(tmpdir(), "design-instructions-spread-"));
+		try {
+			for (const rel of ["units/site-design.md", "units/network-plan.md", "repairs/site-design-repair.md"]) {
+				const content = readFileSync(join(SUBROUTINES, rel), "utf8");
+				cpSync(join(SUBROUTINES, rel), join(tmp, rel));
+				writeFileSync(join(tmp, rel), rel === "units/network-plan.md" ? content.replace(rule!, "") : content);
+			}
+			expect(checkSubroutines(tmp).length).toBeGreaterThan(0);
+			expect(checkSubroutines(SUBROUTINES)).toEqual([]);
+		} finally {
+			rmSync(tmp, { recursive: true, force: true });
+		}
+	});
+
+	test("the published rule block carries the pinning rule", () => {
+		// criterion 3: the pinning rule lives in the shared SITE_PACKAGE_RULES
+		// block, which both site-design subroutines already carry verbatim and
+		// the staged-mutation case above refuses on drift.
+		expect(SITE_PACKAGE_RULES).toContain("SITE_PACKAGE_PINNING");
 	});
 
 	test("the design and writer lanes name the nav-group hooks", () => {

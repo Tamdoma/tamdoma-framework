@@ -190,7 +190,9 @@ function runDesignPrep(repo: RepoFixture, siteIds: string[], operatorNamed: stri
     return {
       site_id,
       direction: `direction-${site_id}`,
-      kinds: Object.fromEntries(kinds.map((kind) => [kind, `${kind}-idea-${site_id}`]))
+      kinds: Object.fromEntries(kinds.map((kind) => [kind, `${kind}-idea-${site_id}`])),
+      lockup: 'integrated',
+      pinning: 'sticky'
     };
   }));
   writeJson(path.join(repo.artifact, '00-network/homepage-design-request.json'), { operator_named_sites: operatorNamed });

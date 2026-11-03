@@ -165,6 +165,8 @@ function seedNetwork(net: string): { netRel: string } {
         article: 'Answer the injury question.',
         contact: 'Make booking obvious.',
       },
+      lockup: 'integrated',
+      pinning: 'sticky',
     },
   ]);
   return { netRel };

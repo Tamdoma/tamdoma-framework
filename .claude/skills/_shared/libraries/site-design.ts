@@ -95,6 +95,17 @@ export const CLIENT_LINK_INLINE_TAGS = ['a', 'span', 'small', 'strong', 'em', 'b
 const isClientLinkInline = (element: HTMLElement): boolean =>
   (CLIENT_LINK_INLINE_TAGS as readonly string[]).includes((element.tagName ?? '').toLowerCase());
 
+// Header pinning (directions-variety-axes D4/D5): the site spec's `pinning`
+// value binds the chrome header's CSS position. The chrome header is the
+// first <header> element in chrome.html, else the first element carrying
+// site-header, else site-topbar — the same hooks SITE_PACKAGE_HEADER names.
+// check-site-design.ts enforces this from the spec at
+// <artifact_root>/00-network/homepage-design-specs/<site_id>.yaml.
+export const PINNING_VALUES = ['sticky', 'static'] as const;
+export type HeaderPinning = (typeof PINNING_VALUES)[number];
+export const PINNING_POSITIONS = ['sticky', 'fixed'] as const;
+export const HEADER_SELECTOR_PRIORITY = ['header', '.site-header', '.site-topbar'] as const;
+
 // --- site-package-rules begin ---
 // The published rule statement the design instructions carry verbatim
 // (BINDING_RULE precedent): a sibling unit embeds this text in its
@@ -169,6 +180,7 @@ export function sitePackageRules(overrides?: Partial<SitePackageRuleFacts>): str
     'SITE_PACKAGE_CONTRAST: every declared semantic contrast pair of each scheme meets its ratio.',
     'SITE_PACKAGE_MAIN: every template carries a <main> element for the skip-link target.',
     'SITE_PACKAGE_HEADER: chrome\'s {{{nav}}} menu sits under a <header> element or an element carrying site-header or site-topbar, so the header measure can identify the chrome. The renderer also emits details.site-nav-group disclosures with a summary per group in {{{nav_links}}} — renderer-owned hooks a package may style.',
+    'SITE_PACKAGE_PINNING: the site spec\'s pinning value (sticky|static) binds the chrome header\'s position — a sticky spec needs a CSS rule giving the chrome\'s first <header> element or element carrying site-header or site-topbar position sticky or fixed, a static spec forbids such a rule, and a site root whose spec declares no pinning is not checked for it.',
     'SITE_PACKAGE_H1: chrome and templates carry no literal <h1>; each template emits exactly one h1 source through {{page.title}}.',
     'SITE_PACKAGE_CARRIER: rendered pages place every text element under exactly one bg-surface-<role> class and one text-role-<role> class (the semantic-carrier contract the audited contrast check enforces).',
     'SITE_PACKAGE_RENDER: the real page emitter accepts the package — chrome parses, every binding expands, logo.svg viewBox carries unitless width and height.',
@@ -762,6 +774,59 @@ export function checkPackageRender(packageDir: string, pkg: SitePackage): SitePa
     if (literalH1s + titles !== 1) {
       push('SITE_PACKAGE_H1', rel + ' (' + kind + '): emits ' + String(literalH1s + titles) + ' h1 sources, expected exactly one ({{page.title}})');
     }
+  }
+  return violations;
+}
+
+// directions-variety-axes D5: the spec's declared pinning binds the chrome
+// header's CSS position. A rule matches the header when one of its
+// selectors selects the header element in chrome.html — the first <header>,
+// else .site-header, else .site-topbar (HEADER_SELECTOR_PRIORITY).
+export function checkPackagePinning(
+  packageDir: string,
+  pkg: SitePackage,
+  pinning: HeaderPinning,
+): SitePackageViolation[] {
+  const violations: SitePackageViolation[] = [];
+  const chromePath = join(packageDir, pkg.chrome);
+  const cssPath = join(packageDir, pkg.stylesheet);
+  // Missing package files are already SITE_PACKAGE_MANIFEST findings; the
+  // header hook's absence is SITE_PACKAGE_HEADER's, so this check adds no
+  // finding of its own for either.
+  if (!existsSync(chromePath) || !existsSync(cssPath)) return violations;
+  const chromeRoot = parseHtml(readFileSync(chromePath, 'utf8'));
+  const header = HEADER_SELECTOR_PRIORITY
+    .map((selector) => chromeRoot.querySelector(selector))
+    .find((element) => element !== null);
+  if (header === undefined) return violations;
+  const css: string = [
+    readFileSync(cssPath, 'utf8'),
+    ...chromeRoot.querySelectorAll('style').map((style) => style.rawText),
+  ].join('\n');
+  const pinsHeader = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].some((rule) => {
+    if (!/\bposition\s*:\s*(sticky|fixed)\b/.test(rule[2])) return false;
+    return rule[1].split(',').some((rawSelector) => {
+      const selector = rawSelector.trim();
+      if (selector === '') return false;
+      try {
+        return chromeRoot.querySelectorAll(selector).includes(header);
+      } catch {
+        // A selector the parser rejects cannot match the header.
+        return false;
+      }
+    });
+  });
+  if (pinning === 'sticky' && !pinsHeader) {
+    violations.push(violation(
+      'SITE_PACKAGE_PINNING',
+      pkg.stylesheet + ': the spec declares sticky; no rule gives the chrome header position: sticky or fixed',
+    ));
+  }
+  if (pinning === 'static' && pinsHeader) {
+    violations.push(violation(
+      'SITE_PACKAGE_PINNING',
+      pkg.stylesheet + ': the spec declares static; a rule gives the chrome header position: sticky or fixed',
+    ));
   }
   return violations;
 }

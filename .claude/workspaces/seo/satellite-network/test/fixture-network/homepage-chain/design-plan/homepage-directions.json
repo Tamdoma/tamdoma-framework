@@ -10,7 +10,9 @@
       "contact": "Reassuring single-card form panel beside a short response-time promise and workshop photo.",
       "blog_post": "Casual field-note article pages with generous reading measure and inline wrench-and-pipe spot art.",
       "thank_you": "Friendly confirmation panel mirroring the workshop palette with a next-steps strip."
-    }
+    },
+    "lockup": "separate",
+    "pinning": "static"
   },
   {
     "site_id": "site-2",
@@ -23,6 +25,8 @@
       "about": "Methodology-led page: data sources, rating rubric and editorial standards in ledger-like rows.",
       "contact": "Compact intake form with labeled spec-style fields and a short verification note.",
       "thank_you": "Minimal confirmation card restating the request as a logged spec entry."
-    }
+    },
+    "lockup": "integrated",
+    "pinning": "static"
   }
 ]

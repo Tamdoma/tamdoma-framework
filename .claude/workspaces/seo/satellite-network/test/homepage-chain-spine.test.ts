@@ -65,10 +65,18 @@ describe('homepage chain spine steps', () => {
       join(CHAIN_HOME, 'seed', 'sites'),
     ], { encoding: 'utf8' });
     expect(check.status, String(check.stderr)).toBe(0);
-    const directions = JSON.parse(readFileSync(directionsPath, 'utf8')) as Array<{ kinds?: Record<string, string> }>;
+    const directions = JSON.parse(readFileSync(directionsPath, 'utf8')) as Array<{
+      kinds?: Record<string, string>;
+      lockup?: string;
+      pinning?: string;
+    }>;
     for (const entry of directions) {
       expect(typeof entry.kinds).toBe('object');
       expect(Object.keys(entry.kinds ?? {}).length).toBeGreaterThan(0);
+      // directions-variety-axes criterion 3: the committed fixture declares
+      // both fields and still passes the real gate above.
+      expect(['integrated', 'separate']).toContain(entry.lockup);
+      expect(['sticky', 'static']).toContain(entry.pinning);
     }
   });
 
