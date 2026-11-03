@@ -24,22 +24,30 @@ const REPLAY_SITES = ['site-2', 'site-4'];
 
 // The assembler's transitive local imports plus the data files it reads,
 // copied per revision so the spawned assemble script runs against that
-// revision's sources alone. node_modules is resolved from this repo's
+// revision's sources alone. The import closure is discovered inside the
+// revision's own sources — a removed module still present at BASE_REV must
+// stage with the base tree. node_modules is resolved from this repo's
 // install.
-function assembleClosure(): string[] {
+function assembleClosure(rev: string): string[] {
+  const readSource = (rel: string): string => rev === 'HEAD'
+    ? readFileSync(join(REPO_ROOT, rel), 'utf8')
+    : execFileSync('git', ['show', rev + ':' + rel], { cwd: REPO_ROOT, encoding: 'utf8' });
+  const sourceExists = (rel: string): boolean => rev === 'HEAD'
+    ? existsSync(join(REPO_ROOT, rel))
+    : spawnSync('git', ['cat-file', '-e', rev + ':' + rel], { cwd: REPO_ROOT }).status === 0;
   const seen = new Set<string>();
   const queue = [ASSEMBLE_REL];
   while (queue.length > 0) {
     const file = queue.pop()!;
     if (seen.has(file)) continue;
     seen.add(file);
-    const src = readFileSync(join(REPO_ROOT, file), 'utf8');
+    const src = readSource(file);
     for (const match of src.matchAll(/from\s+['"]([^'"]+)['"]/g)) {
       const spec = match[1];
       if (!spec.startsWith('.')) continue;
       const resolved = join(file, '..', spec).replaceAll('\\', '/');
       for (const cand of [resolved, resolved + '.ts', join(resolved, 'index.ts')]) {
-        if (existsSync(join(REPO_ROOT, cand)) && cand.endsWith('.ts')) { queue.push(cand); break; }
+        if (sourceExists(cand) && cand.endsWith('.ts')) { queue.push(cand); break; }
       }
     }
   }
@@ -93,7 +101,7 @@ export function runReplay(tempParent?: string, bunBin = 'bun'): Map<string, Map<
     for (const rev of revisions) {
       const tree = join(root, rev === 'HEAD' ? 'head' : 'base');
       mkdirSync(tree, { recursive: true });
-      for (const rel of assembleClosure()) {
+      for (const rel of assembleClosure(rev)) {
         const content = rev === 'HEAD'
           ? readFileSync(join(REPO_ROOT, rel), 'utf8')
           : execFileSync('git', ['show', rev + ':' + rel], { cwd: REPO_ROOT, encoding: 'utf8' });
