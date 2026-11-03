@@ -106,10 +106,9 @@ const USAGE = 'bun init.ts --config <path> --control-root <dir> --artifact-root 
 // Accounts sibling networks of the same repo already hold: every other
 // configured network under the spec root resolves each of its sites through
 // its own cf_hosting_pool exactly as deploy does (pick-hosting-account),
-// skipping sites its ledger marks archived or aborted. A ledger site's
-// recorded cf_account_id is the account it holds outright; label resolution
-// only runs for sites without one. Siblings without ledger.json count every
-// config site (pre-ledger networks are invisible to the ledger prefix rule).
+// skipping sites its ledger marks archived or aborted. Siblings without
+// ledger.json count every config site (pre-ledger networks are invisible to
+// the ledger prefix rule).
 async function siblingHeldAccounts(networkId: string): Promise<ExcludedAccount[]> {
   const siblingsRoot = join(networkControlRoot(''));
   if (!existsSync(siblingsRoot)) return [];
@@ -141,11 +140,8 @@ async function siblingHeldAccounts(networkId: string): Promise<ExcludedAccount[]
     for (const site of config.sites) {
       const ledgerSite = ledgerSites.find((candidate) => candidate.site_id === site.site_id);
       if (ledgerSite?.current_state === 'archived' || ledgerSite?.current_state === 'aborted') continue;
-      let accountId = ledgerSite?.cf_account_id;
-      if (accountId === undefined && pool.length > 0) {
-        accountId = pickHostingAccount(hostingConfig, pickLedger, site.site_id).account_id;
-      }
-      if (accountId !== undefined) accountIds.add(accountId);
+      const accountId = pickHostingAccount(hostingConfig, pickLedger, site.site_id).account_id;
+      accountIds.add(accountId);
     }
     for (const account_id of accountIds) held.push({ account_id, network_id: siblingId });
   }
