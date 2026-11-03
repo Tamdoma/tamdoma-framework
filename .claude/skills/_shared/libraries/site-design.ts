@@ -12,7 +12,7 @@ import { dump as dumpYaml } from 'js-yaml';
 import { NodeType, parse as parseHtml, type HTMLElement } from 'node-html-parser';
 import { SentenceSplitterSyntax, split } from 'sentence-splitter';
 import { checkSatellitePairs, type YamlValue } from '../../test-audit-satellite-network/scripts/contrast-core';
-import { normalizeSentence } from '../../write-satellite-content/scripts/verify-network';
+import { normalizeSentence } from './sentence-normalize';
 import type { ContactFieldProfile } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 
 export const SITE_PACKAGE_DIR = join('05-design-system', 'site-design');
