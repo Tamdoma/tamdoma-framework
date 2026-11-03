@@ -346,7 +346,7 @@ function sessionTasksDir(record: SkillDispatch): string {
   const tmpRoot = process.env.CLAUDE_CODE_TMPDIR ?? path.join(os.tmpdir(), 'claude-' + os.userInfo().uid);
   const transcript = record.caller_transcript_path ?? record.transcript_path;
   const slug = typeof transcript === 'string' && transcript !== ''
-    ? path.basename(path.dirname(transcript))
+    ? transcript.match(/\/projects\/([^/]+)\//)?.[1] ?? path.basename(path.dirname(transcript))
     : repoRoot().replace(/[/.]/g, '-');
   return path.join(tmpRoot, slug, record.session_id, 'tasks');
 }
