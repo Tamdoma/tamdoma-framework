@@ -140,6 +140,25 @@ beforeAll(() => {
     '    skill: test-lrr-worker',
     ''
   ].join('\n') + '---\n# body\n');
+
+  // forked-final-replay fixture: the batch skill #533 blocked on. Units are
+  // kind rendered-review under unit-outcomes, so advance-phase needs a
+  // schema-valid site-review artifact per unit.
+  skillMd('test-rendered-satellite-batch', 'model: claude-opus-5-5\neffort: medium\ncontext: fork\n');
+  fs.writeFileSync(path.join(BP_DIR, 'test-ffr-rendered.md'), '---\n' + [
+    'blueprint: test-ffr-rendered',
+    'workspace_package: global',
+    'workspace_scope: global',
+    'artifact_root: testing/',
+    'planning_root: /testing/plans/',
+    'phases:',
+    '  - name: review',
+    '    skill: test-rendered-satellite-batch',
+    '    parallelizable: true',
+    '  - name: done',
+    '    skill: test-lrr-worker',
+    ''
+  ].join('\n') + '---\n# body\n');
 });
 
 afterAll(() => {
@@ -179,6 +198,12 @@ function unitsPhase(): void {
     '---\nmode: blueprint\nblueprint: test-lrr-basic\nphase: units\ncurrent_phase_index: 0\nphase_entered_at: ' + Date.now() + '\n---\n# state\n');
 }
 
+function reviewPhase(): void {
+  fs.mkdirSync(orchestratorDir(), { recursive: true });
+  fs.writeFileSync(path.join(orchestratorDir(), 'state.md'),
+    '---\nmode: blueprint\nblueprint: test-ffr-rendered\nphase: review\ncurrent_phase_index: 0\nphase_entered_at: ' + Date.now() + '\n---\n# state\n');
+}
+
 function hookState(): any {
   return readHookState(true);
 }
@@ -193,14 +218,14 @@ function pendingStops(): Record<string, any> {
 
 let handoffSeq = 0;
 
-function phaseHandoff(skill: string, phase: string, units: string[], manifestRef: string) {
+function phaseHandoff(skill: string, phase: string, units: string[], manifestRef: string, blueprint = 'test-lrr-basic') {
   const n = ++handoffSeq;
   const handoff = {
     $schema: 'handoff-v1',
     id: 'h-lrr-' + n,
     mode: 'blueprint',
     skill,
-    blueprint: 'test-lrr-basic',
+    blueprint,
     phase,
     objective: 'phase ' + phase + ' work',
     inputs: { manifest_path: manifestRef },
@@ -723,6 +748,250 @@ test('criterion 2: a second completer adds nothing — sequential and concurrent
   expect(statuses, a.stdout + a.stderr + ' | ' + b.stdout + b.stderr).toEqual([0, 1]);
   expect(dispatches()[seed2.key].completion_outcome).toBe('passed');
 }, 120000);
+
+// ============================================================================
+// forked-final-reply (Tamdoma/tamdoma-framework#533): a never-bound forked
+// attempt whose receipt AND SubagentStop writes were both lost has no
+// agent_lifecycle entry; the no-ledger route accepts the worker's own
+// end_turn final reply as the terminal when the worker was never offered a
+// handback. Offered/unknown/ended/tool-call/open-launch still refuse.
+// Synthetic transcripts, labelled.
+// ============================================================================
+
+const OPUS_PIN = { model: 'claude-opus-5-5', effort: 'medium' };
+const ffrSha = (s: string): string => require('crypto').createHash('sha256').update(s).digest('hex');
+
+// Schema-valid site review (shape copied from unit-outcomes.test.ts's
+// writeSiteReview): rendered-review units need it under domainCheck.
+function writeSiteReviewJson(file: string): void {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, JSON.stringify({
+    _schema_version: '1.0.0',
+    site_id: 'site-a',
+    build_record_hash: ffrSha('build'),
+    dist_tree_hash: ffrSha('dist'),
+    capture_manifest_hash: ffrSha('capture'),
+    review_session_id: 'sess-1',
+    p1: [{ url_path: '/', width: 360, state: 'default', result: 'pass', evidence: [] }],
+    result: 'pass',
+    findings: []
+  }, null, 2) + '\n');
+}
+
+// The manifest a rendered-review batch closes on: unit paths resolve under
+// the manifest dir (output_dir '' → envelope dir), one review artifact
+// planted per unit. Returns the spec-ref the handoff names.
+function writeReviewManifest(name: string, units: Array<{ unit_id: string }>): string {
+  const dir = path.join(TEST_SPEC_ROOT, 'testing', 'manifests');
+  fs.mkdirSync(dir, { recursive: true });
+  const abs = path.join(dir, name);
+  const lines = [
+    'blueprint: test-ffr-rendered',
+    'output_dir: ' + dir,
+    'units:',
+    ...units.flatMap((unit) => [
+      '  - unit_id: ' + unit.unit_id,
+      '    path: ' + unit.unit_id + '/08-review/site-review.json',
+      '    status: pending',
+    ]),
+  ];
+  fs.writeFileSync(abs, lines.join('\n') + '\n');
+  for (const unit of units) {
+    writeSiteReviewJson(path.join(dir, unit.unit_id, '08-review', 'site-review.json'));
+  }
+  return specRef(abs);
+}
+
+interface FfrTranscriptOpts {
+  ending?: 'final-reply' | 'handback' | 'tool-call' | 'ended';
+  offer?: 'none' | 'offered' | 'unknown';
+  openLaunch?: boolean;
+  hookTrailer?: boolean;
+  lastText?: string;
+}
+
+// Synthetic pinned worker transcript (labelled synthetic), written at the
+// path deriveAgentTranscriptPath resolves for the never-bound record:
+// <caller dir>/<session>/subagents/agent-<agent>.jsonl. The default shape
+// reproduces #533: an end_turn final reply, a hook_cancelled SubagentStop
+// attachment trailer, and no handback offer anywhere.
+function ffrWorkerTranscript(dest: string, agentId: string, opts: FfrTranscriptOpts = {}): void {
+  const ending = opts.ending ?? 'final-reply';
+  const lines: Array<Record<string, unknown>> = [forkPromptEntry(agentId, SESSION)];
+  if (opts.offer === 'offered') {
+    lines.push({
+      type: 'user', isMeta: true, agentId, sessionId: SESSION,
+      message: { role: 'user', content: 'Your final report is delivered through SubagentHandback' }
+    });
+  } else if (opts.offer === 'unknown') {
+    lines.push({
+      type: 'user', isMeta: true, agentId: 'agent-ffr-other', sessionId: SESSION,
+      message: { role: 'user', content: 'Your final report is delivered through SubagentHandback' }
+    });
+  }
+  if (opts.openLaunch === true) {
+    lines.push({
+      type: 'assistant', agentId, sessionId: SESSION, version: '2.1.280', effort: OPUS_PIN.effort,
+      message: { role: 'assistant', model: OPUS_PIN.model, stop_reason: null,
+        content: [{ type: 'tool_use', id: 'toolu-ffr-launch', name: 'Bash', input: { command: 'sleep 30', run_in_background: true } }] }
+    });
+  }
+  if (ending === 'handback') {
+    const hb = nextId('toolu-ffr-hb');
+    lines.push(
+      { type: 'assistant', agentId, sessionId: SESSION, version: '2.1.280', effort: OPUS_PIN.effort,
+        message: { role: 'assistant', model: OPUS_PIN.model, stop_reason: 'tool_use',
+          content: [{ type: 'tool_use', id: hb, name: 'SubagentHandback', input: { message: opts.lastText ?? 'done' } }] } },
+      { type: 'user', agentId, sessionId: SESSION, toolEndsTurn: true,
+        toolUseResult: { success: true, message: 'Report delivered to your caller.' },
+        message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: hb, content: 'Report delivered to your caller.' }] } }
+    );
+  } else if (ending === 'tool-call') {
+    lines.push({
+      type: 'assistant', agentId, sessionId: SESSION, version: '2.1.280', effort: OPUS_PIN.effort,
+      message: { role: 'assistant', model: OPUS_PIN.model, stop_reason: 'tool_use',
+        content: [{ type: 'tool_use', id: 'toolu-ffr-read', name: 'Read', input: { file_path: '/x' } }] }
+    });
+  } else if (ending === 'ended') {
+    lines.push({
+      type: 'assistant', agentId, sessionId: SESSION, version: '2.1.280', effort: OPUS_PIN.effort,
+      message: { role: 'assistant', model: OPUS_PIN.model, stop_reason: 'max_tokens',
+        content: [{ type: 'text', text: 'truncated run' }] }
+    });
+  } else {
+    lines.push({
+      type: 'assistant', agentId, sessionId: SESSION, version: '2.1.280', effort: OPUS_PIN.effort,
+      message: { role: 'assistant', model: OPUS_PIN.model, stop_reason: 'end_turn',
+        content: [{ type: 'text', text: opts.lastText ?? 'done' }] }
+    });
+  }
+  if (opts.hookTrailer !== false) {
+    lines.push({
+      type: 'attachment', agentId, sessionId: SESSION,
+      attachment: { type: 'hook_cancelled', hookName: 'SubagentStop', hookEvent: 'SubagentStop', content: 'cancelled' }
+    });
+  }
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  fs.writeFileSync(dest, lines.map((line) => JSON.stringify(line)).join('\n') + '\n');
+}
+
+interface FfrSeedOpts extends FfrTranscriptOpts {
+  units: string[];
+  manifestRef: string;
+  taskId?: string;
+  writeWorkerTranscript?: boolean;
+}
+
+// The #533 attempt: the real pretool admission runs (record carries
+// session_id, tool_use_id, transcript_path, admission_position and the
+// skill's expected pin), the caller transcript keeps the forked receipt,
+// and the worker's only surviving record is its own transcript at the
+// derived path — the PostToolUse:Skill receipt write and the SubagentStop
+// write were both lost, so no agent_id, no ledger entry, no pending stop.
+function seedForkedNoLedger(opts: FfrSeedOpts) {
+  const h = phaseHandoff('test-rendered-satellite-batch', 'review', opts.units, opts.manifestRef, 'test-ffr-rendered');
+  const toolUseId = nextId('tu');
+  const worker = nextId('agent');
+  const mainT = callerTranscript(toolUseId);
+  admit('test-rendered-satellite-batch', h.abs, toolUseId, { transcript_path: mainT });
+  fs.appendFileSync(mainT, JSON.stringify(receiptLine(toolUseId, worker, { taskId: opts.taskId })) + '\n');
+  const wt = path.join(path.dirname(mainT), SESSION, 'subagents', 'agent-' + worker + '.jsonl');
+  if (opts.writeWorkerTranscript !== false) {
+    ffrWorkerTranscript(wt, worker, opts);
+  }
+  return { abs: h.abs, handoff: h.handoff, key: dispatchKey(h.abs), worker, toolUseId, mainT };
+}
+
+function expectNoLedger(key: string, worker: string): void {
+  const record = dispatches()[key];
+  expect(record.agent_id).toBeUndefined();
+  expect(record.claimed_at).toBeUndefined();
+  expect(record.completed_at).toBeUndefined();
+  expect(record.completion_outcome).toBeUndefined();
+  expect(hookState().agent_lifecycle?.[SESSION + ':' + worker]).toBeUndefined();
+  expect(pendingStops()[SESSION + ':' + worker]).toBeUndefined();
+}
+
+test('forked-final-reply criterion 1: a no-ledger forked attempt ending on a final reply completes and closes the phase', () => {
+  // --step completes the single open attempt.
+  resetAll();
+  reviewPhase();
+  const manifest = writeReviewManifest('m-ffr-c1.yaml', [{ unit_id: 'site-a' }]);
+  const seed = seedForkedNoLedger({ units: ['site-a'], manifestRef: manifest, taskId: 'task-ffr-r11' });
+  writeFactsLog(seed.handoff, [{ unit_id: 'site-a', result: 'done' }]);
+  expectNoLedger(seed.key, seed.worker);
+
+  const r = runRecheck(['--step', 'review']);
+  expect(r.status, r.stdout + r.stderr).toBe(0);
+  expect(r.stdout + r.stderr).toContain('completed');
+
+  const after = dispatches()[seed.key];
+  expect(after.agent_id).toBe(seed.worker);
+  expect(after.task_id).toBe('task-ffr-r11');
+  expect(after.forked).toBe(true);
+  expect(after.claimed_at).not.toBeUndefined();
+  expect(after.completed_at).not.toBeUndefined();
+  expect(after.completion_outcome).toBe('passed');
+
+  // The exact selector completes a second attempt before the phase closes;
+  // a repeated selector prints 'completion already passed' (criterion 3's
+  // spot check).
+  const seed2 = seedForkedNoLedger({ units: ['site-a'], manifestRef: manifest });
+  writeFactsLog(seed2.handoff, [{ unit_id: 'site-a', result: 'done' }]);
+  expectNoLedger(seed2.key, seed2.worker);
+  const sel = runRecheck(selectorArgs('review', dispatches()[seed2.key]));
+  expect(sel.status, sel.stdout + sel.stderr).toBe(0);
+  expect(sel.stdout + sel.stderr).toContain('completed');
+  const again = runRecheck(selectorArgs('review', dispatches()[seed2.key]));
+  expect(again.status).toBe(1);
+  expect(again.stdout + again.stderr).toContain('completion already passed');
+
+  const manifestDir = path.dirname(path.join(TEMP_ROOT, manifest.slice(1)));
+  expect(unitStatus(manifestDir, { unit_id: 'site-a' })).toBe('complete');
+
+  const close = advance(['--from', 'review', '--manifest', manifest]);
+  expect(close.status, close.stdout + close.stderr).toBe(0);
+  expect(close.stdout + close.stderr).toContain('review -> done');
+}, 120000);
+
+function expectRefused(label: string, reason: string, opts: Omit<FfrSeedOpts, 'units' | 'manifestRef'>): void {
+  resetAll();
+  reviewPhase();
+  const manifest = writeReviewManifest('m-ffr-' + nextId('c2') + '.yaml', [{ unit_id: 'site-a' }]);
+  const seed = seedForkedNoLedger({ units: ['site-a'], manifestRef: manifest, ...opts });
+  writeFactsLog(seed.handoff, [{ unit_id: 'site-a', result: 'done' }]);
+  expectNoLedger(seed.key, seed.worker);
+  const r = runRecheck(selectorArgs('review', dispatches()[seed.key]));
+  expect(r.status, label + ': ' + r.stdout + r.stderr).toBe(1);
+  expect(r.stdout + r.stderr, label).toContain('unresolved');
+  expect(r.stdout + r.stderr, label).toContain(reason);
+  expectUnfinished(seed.key);
+  expect(hookState().agent_lifecycle?.[SESSION + ':' + seed.worker]).toBeUndefined();
+}
+
+test('forked-final-reply criterion 2: an offered worker without a handback stays unresolved', () => {
+  expectRefused('offered', 'worker was offered SubagentHandback and has not handed back', { offer: 'offered' });
+}, 90000);
+
+test('forked-final-reply criterion 2: an unattributed offer entry stays unresolved', () => {
+  expectRefused('unattributed offer entry', 'handback offer evidence unreadable', { offer: 'unknown' });
+}, 90000);
+
+test('forked-final-reply criterion 2: an unreadable worker transcript stays unresolved', () => {
+  expectRefused('unreadable transcript', 'handback offer evidence unreadable', { writeWorkerTranscript: false });
+}, 90000);
+
+test('forked-final-reply criterion 2: a transcript ending on a tool call stays unresolved', () => {
+  expectRefused('tool call', 'worker transcript does not end on a handback or final reply', { ending: 'tool-call' });
+}, 90000);
+
+test('forked-final-reply criterion 2: a harness-ended transcript stays unresolved', () => {
+  expectRefused('ended', 'worker transcript ended without a final reply or handback', { ending: 'ended' });
+}, 90000);
+
+test('forked-final-reply criterion 2: an open background launch stays unresolved', () => {
+  expectRefused('open launch', 'recorded launches still open', { openLaunch: true });
+}, 90000);
 
 test('B-F1: an expired direct replay refuses without replacing or claiming the attempt', () => {
   for (const bound of [false, true]) {
