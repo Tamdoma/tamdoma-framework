@@ -40,7 +40,13 @@ inputs:
       description: "Pre-extracted geographical/topical vectors"
     - key: rewrite_unit_ids
       type: array
-      description: "Unit ids to re-spec in rewrite mode; every other spec, the link map and the batch candidate stay untouched"
+      description: "Unit ids to re-spec in rewrite mode, together with add_unit_ids; every other spec, the link map and the batch candidate stay untouched"
+    - key: add_unit_ids
+      type: array
+      description: "New unit ids to spec in rewrite mode before init-manifest reconciles the inventory"
+    - key: retire_unit_ids
+      type: array
+      description: "Unit ids init-manifest will retire; selects rewrite mode without re-speccing those units"
 outputs:
   - key: unit_spec_files
     type: path
@@ -81,6 +87,8 @@ Transforms IA deliverable and business data into deterministic YAML unit spec fi
 - `word_count_targets`: Pre-computed targets from competitor analysis
 - `entity_vectors`: Pre-extracted geographical/topical vectors
 - `rewrite_unit_ids`: Unit ids to re-spec in rewrite mode (see Rewrite Mode)
+- `add_unit_ids`: New unit ids to spec in rewrite mode (see Rewrite Mode)
+- `retire_unit_ids`: Unit ids to retire through init-manifest (see Rewrite Mode)
 
 ## Token Efficiency Principle
 
@@ -100,9 +108,9 @@ Transforms IA deliverable and business data into deterministic YAML unit spec fi
 
 ### Rewrite Mode
 
-When the handoff carries `rewrite_unit_ids`:
+When the handoff carries `rewrite_unit_ids`, `add_unit_ids` or `retire_unit_ids`, use Rewrite Mode. The selected spec ids are the deduplicated union of `rewrite_unit_ids` and `add_unit_ids`, treating an absent list as empty. A retire-only change selects no specs: return without running Steps 0-8 or writing any files, and pass the existing published `_batch-assignments.yaml` to init-manifest.
 
-1. Before any write, every id must name an IA page that Steps 1 and 4 map to that `unit_id`. Otherwise `HALT: REWRITE_UNIT_UNKNOWN` naming the ids, and write nothing. An id the IA maps but with no existing `[spec_output_path]/[unit_id].yaml` is an add: its spec is written new.
+1. Before any write, every selected id must name an IA page that Steps 1 and 4 map to that `unit_id`. Otherwise `HALT: REWRITE_UNIT_UNKNOWN` naming the ids, and write nothing. An id the IA maps but with no existing `[spec_output_path]/[unit_id].yaml` is an add: its spec is written new.
 2. Steps 0-3, 5 and 5b run for the selected units only. Specs of other units are not written.
 3. Step 6 (`internal-links.yaml`) and Step 8 (batch candidate, including the 8.4 batch fields) are skipped. Each re-specced unit keeps the `batch:` block from its existing spec verbatim. A spec written for an add carries no `batch:` block; `batch-lane.ts reconcile` writes it.
 4. Each re-specced unit gets the new `prep_run`. Untouched specs keep their earlier `prep_run`.
