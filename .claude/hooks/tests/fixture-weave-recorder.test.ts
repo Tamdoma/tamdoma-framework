@@ -79,8 +79,9 @@ mock.module(path.join(repo, '.claude/workflow/scripts/run-satellite-live-replay.
     return { code: 0, stdout: '', stderr: '' };
   },
   runBun: (args: string[], cwd: string, label: string) => {
-    if (label.includes('prepare-briefs')) {
-      const handoffs: string = path.join(replay.consumerPaths(cwd, 'fixture-network-2026-q1').controlRoot, 'content-handoffs/round-1');
+    if (label.includes('prepare-briefs') || label === 'batch-lane create round-2') {
+      const round: string = label.includes('prepare-briefs') ? 'round-1' : 'round-2';
+      const handoffs: string = path.join(replay.consumerPaths(cwd, 'fixture-network-2026-q1').controlRoot, 'content-handoffs', round);
       fs.mkdirSync(handoffs, { recursive: true });
       fs.writeFileSync(path.join(handoffs, 'fixture.json'), '{}');
       fs.writeFileSync(path.join(handoffs, 'objective.md'), '');

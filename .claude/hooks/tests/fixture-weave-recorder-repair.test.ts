@@ -122,6 +122,32 @@ mock.module(replayPath, () => ({ ...replay,
   expect(fixtureBytes(root)).toEqual(before);
 }, 30_000);
 
+test('F3: chrome-only recording reaches the real chrome repair handoff without page sessions', (): void => {
+  const root: string = recordingFixture(`
+mock.module(replayPath, () => ({ ...replay,
+  advanceChecked: (cwd: string, from: string, _flag: string, _arg: string, to: string) => replay.advanceOrdinary(cwd, from, to),
+  runBatchChunk: async (_consumer: object, _paths: object, _phase: string, jobs: object[]) => {
+    if (jobs.length !== 0) refuseLaunch();
+    recordEvent('no-page-sessions');
+    return [];
+  },
+  launchChecked: refuseLaunch,
+  runRepairSession: async (_consumer: object, _phase: string, file: string) => {
+    const handoff: { work: { items: { unit_id: string }[] } } = JSON.parse(fs.readFileSync(file, 'utf8'));
+    recordEvent(JSON.stringify(handoff.work.items.map((item) => item.unit_id)));
+    throw new Error('PROOF_CHROME_REPAIR_REACHED');
+  },
+}));
+`);
+  const before: Map<string, string> = fixtureBytes(root);
+  const result: ReturnType<typeof runRecorder> = runRecorder(root, 'site-3/chrome');
+  expect(result.code).toBe(1);
+  expect(result.stderr).toContain('PROOF_CHROME_REPAIR_REACHED');
+  expect(fs.readFileSync(path.join(root, 'events.jsonl'), 'utf8').trim().split('\n').map((line: string): string => JSON.parse(line) as string))
+    .toEqual(['no-page-sessions', '["site-3/chrome"]']);
+  expect(fixtureBytes(root)).toEqual(before);
+}, 30_000);
+
 test('F2: baseline residue still requires copy judgment and a verifying rerun before recording', (): void => {
   const root: string = recordingFixture(`
 let wrote: boolean = false;
