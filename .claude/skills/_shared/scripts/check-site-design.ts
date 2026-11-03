@@ -108,7 +108,7 @@ if (args[0] === '--network') {
   };
   for (const entry of entries) {
     if (entry.parseError !== undefined) {
-      siteRow(entry.siteId).reasons.push('SITE_PACKAGE_MANIFEST: ' + entry.parseError);
+      siteRow(entry.siteId).reasons.push(entry.parseError);
     }
   }
   for (const found of violations) {
