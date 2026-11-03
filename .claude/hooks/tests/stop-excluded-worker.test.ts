@@ -21,6 +21,7 @@ delete process.env.CLAUDE_CODE_MODEL;
 
 const STOP_CLI = path.join(SOURCE_ROOT, '.claude/workflow/scripts/stop-excluded-worker.ts');
 const POSTTOOL_SKILL = path.join(SOURCE_ROOT, '.claude/hooks/posttool/posttool-skill.ts');
+const CLAUDE_TMP = path.join(TEMP_ROOT, 'claude-tmp');
 
 const { resetRepoRootCache } = require('../../skills/_shared/libraries/repo-paths');
 const { resetWorkspaceCache, setTestSpecRoot } = require('../infrastructure/paths');
@@ -47,7 +48,8 @@ function childEnv(): NodeJS.ProcessEnv {
   return {
     ...process.env,
     CLAUDE_PROJECT_DIR: TEMP_ROOT,
-    TAMDOMA_TEST_SPEC_ROOT: TEST_SPEC_ROOT
+    TAMDOMA_TEST_SPEC_ROOT: TEST_SPEC_ROOT,
+    CLAUDE_CODE_TMPDIR: CLAUDE_TMP
   };
 }
 
@@ -409,6 +411,402 @@ test('lease-refused receipt stashes real unbound ids', () => {
     fs.rmSync(leasePath() + '.lock', { force: true });
   }
 });
+
+// --- session-ended close (dead-session-close) ---------------------------------
+
+// The harness task directory the close proves dead: the runtime temp root
+// plus the cwd slug plus the record's session id.
+function sessionTasksDir(session = 'sess-stop'): string {
+  return path.join(CLAUDE_TMP, TEMP_ROOT.replace(/[/.]/g, '-'), session, 'tasks');
+}
+
+function seedCloseFixture(entry: {
+  handoff: string; task: string; agent?: string; unbound?: boolean;
+  claimed?: boolean; suspended?: boolean; shells?: string[];
+  noIds?: boolean; caller?: string; session?: string;
+}): string {
+  const session = entry.session ?? 'sess-stop';
+  const agentId = entry.agent ?? 'agent-' + entry.task;
+  const now = Date.now();
+  const record: Record<string, unknown> = {
+    session_id: session,
+    skill: 'test-stop',
+    handoff_path: entry.handoff,
+    log_path: LOG_REL,
+    window_key: entry.handoff,
+    opened_at: now - 60000
+  };
+  if (entry.unbound) {
+    record.unbound_agent_id = agentId;
+    record.unbound_task_id = entry.task;
+    record.forked = true;
+  } else if (!entry.noIds) {
+    record.agent_id = agentId;
+    record.task_id = entry.task;
+    record.forked = true;
+  }
+  if (entry.claimed) record.claimed_at = now - 50000;
+  if (entry.caller) record.caller_transcript_path = entry.caller;
+  if (entry.suspended) {
+    record.suspended_stop = {
+      at: now - 40000,
+      conditions: [{ kind: 'shell-running', id: 'shell-held', detail: 'background shell still running' }]
+    };
+  }
+  const state: Record<string, unknown> = {
+    skill_dispatches: { [entry.handoff]: record },
+    active_declared_output_windows: {
+      [entry.handoff]: {
+        handoff_path: entry.handoff,
+        exact_paths: [LOG_REL],
+        directory_roots: [MOCKUPS_REL],
+        opened_at: now - 60000,
+        expires_at: now + 3600000
+      }
+    }
+  };
+  if (!entry.noIds) {
+    (state as Record<string, any>).agent_lifecycle = {
+      [session + ':' + agentId]: {
+        session_id: session,
+        agent_id: agentId,
+        launched_agents: [],
+        launched_shells: entry.shells ?? [],
+        events: entry.suspended ? [{ kind: 'stop', at: now - 40000, outcome: 'suspended' }] : [],
+        updated_at: now - 39000
+      }
+    };
+  }
+  fs.writeFileSync(HOOK_STATE, JSON.stringify(state, null, 2));
+  invalidateCache();
+  return agentId;
+}
+
+function hookStateBytes(): string {
+  return fs.readFileSync(HOOK_STATE, 'utf8');
+}
+
+test('normal confirmation rejects a retry admitted during stillness', async () => {
+  const { handoffA } = seedAll();
+  seedDispatches([{ key: handoffA, handoff: handoffA, task: 'task-confirm-a', completed: true, evidence: 'killed run: no log on disk' }]);
+  const confirming: Bun.Subprocess<'ignore', 'pipe', 'pipe'> = Bun.spawn(['bun', STOP_CLI, 'task-confirm-a', '--still-ms', '1500', '--force'], {
+    env: childEnv(), cwd: TEMP_ROOT, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe'
+  });
+  const stdout: Promise<string> = new Response(confirming.stdout).text();
+  const stderr: Promise<string> = new Response(confirming.stderr).text();
+  try {
+    await Bun.sleep(500);
+    expect(confirming.exitCode).toBeNull();
+    const { openDeclaredOutputWindow, buildDeclaredOutputAuthority, stampDispatchForked } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
+    const { parseHandoffFile } = require('../infrastructure/handoff') as typeof import('../infrastructure/handoff');
+    const authority: ReturnType<typeof buildDeclaredOutputAuthority> = buildDeclaredOutputAuthority(handoffA, parseHandoffFile(handoffA)!.handoff);
+    openDeclaredOutputWindow(handoffA, authority, Date.now(), {
+      session_id: 'sess-confirm-b', skill: 'test-stop', log_path: LOG_REL, tool_use_id: 'tu-confirm-b'
+    });
+    stampDispatchForked(handoffA, true, { agent_id: 'agent-confirm-b', task_id: 'task-confirm-b' });
+    const before: string = hookStateBytes();
+    expect(await confirming.exited, await stdout).toBe(1);
+    expect(await stderr).toContain('STOP_EXCLUDED_ATTEMPT_REPLACED');
+    expect(hookStateBytes()).toBe(before);
+    const retry: ReturnType<typeof runStop> = runStop(['task-confirm-b', '--force']);
+    expect(retry.status, retry.stdout + retry.stderr).toBe(3);
+    expect(readHookState(true).termination_records).toBeUndefined();
+  } finally {
+    if (confirming.exitCode === null) confirming.kill();
+    await confirming.exited;
+  }
+});
+
+test('session-ended close locates tasks for a nested-agent caller transcript', () => {
+  const { handoffA } = seedAll();
+  const { deriveAgentTranscriptPath } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
+  const mainTranscript: string = path.join(TEMP_ROOT, '.claude', 'projects', TEMP_ROOT.replace(/[/.]/g, '-'), 'sess-stop.jsonl');
+  const caller: string = deriveAgentTranscriptPath(mainTranscript, 'sess-stop', 'nested-caller')!;
+  seedCloseFixture({ handoff: handoffA, task: 'task-nested', caller, unbound: true, suspended: true, shells: ['shell-nested'] });
+  const dir: string = sessionTasksDir();
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'shell-nested.output'), 'tail\n');
+  const result: ReturnType<typeof runStop> = runStop(['task-nested', '--session-ended', '--still-ms', '20', '--force']);
+  expect(result.status, result.stderr).toBe(0);
+  expect(readHookState(true).skill_dispatches[handoffA].failure_evidence).toMatch(/^killed run:/);
+});
+
+test('session-ended close completes a suspended claimed record with a bound termination', () => {
+  const { handoffA } = seedAll();
+  seedCloseFixture({ handoff: handoffA, task: 'task-dead-1', claimed: true, suspended: true, shells: ['shell-1'] });
+  const dir = sessionTasksDir();
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'shell-1.output'), 'tail\n');
+  const r = runStop(['task-dead-1', '--session-ended', '--still-ms', '20', '--force']);
+  expect(r.status, 'stdout=' + r.stdout + ' stderr=' + r.stderr).toBe(0);
+  const state = readHookState(true);
+  const rec = state.skill_dispatches[handoffA];
+  expect(rec.completed_at).toBeDefined();
+  expect(rec.failure_evidence).toMatch(/^killed run: session sess-stop ended/);
+  expect(rec.completion_outcome).toBe('blocked');
+  const term = state.termination_records[handoffA];
+  expect(term.confirmed).toBe(true);
+  expect(term.task_id).toBe('task-dead-1');
+  expect(term.attempt.session_id).toBe('sess-stop');
+  expect(term.attempt.opened_at).toBe(rec.opened_at);
+  // The killed-run hard-break fact set lands with the stamp.
+  const facts = Object.values(state.hard_breaks ?? {}) as Array<{ boundary: string; dispatch: string }>;
+  expect(facts.some((fact) => fact.boundary === 'execution' && fact.dispatch === handoffA)).toBe(true);
+  const problems = Object.values(state.triage_problems ?? {}) as Array<{ kind: string; dispatch?: string | null }>;
+  expect(problems.some((p) => p.kind === 'hard-break' && p.dispatch === handoffA)).toBe(true);
+});
+
+test('session-ended close on an unclaimed suspended record recovers the worker and closes', () => {
+  const { handoffA } = seedAll();
+  seedCloseFixture({ handoff: handoffA, task: 'task-dead-2', unbound: true, suspended: true, shells: ['shell-2'] });
+  const dir = sessionTasksDir();
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'shell-2.output'), 'tail\n');
+  const r = runStop(['task-dead-2', '--session-ended', '--still-ms', '20', '--force']);
+  expect(r.status, 'stdout=' + r.stdout + ' stderr=' + r.stderr).toBe(0);
+  const state = readHookState(true);
+  const rec = state.skill_dispatches[handoffA];
+  expect(rec.completed_at).toBeDefined();
+  expect(rec.failure_evidence).toMatch(/^killed run:/);
+  expect(state.termination_records[handoffA].task_id).toBe('task-dead-2');
+});
+
+test('session-ended close admits a re-dispatch of the same handoff and preserves the bound termination', () => {
+  const { handoffA } = seedAll();
+  seedCloseFixture({ handoff: handoffA, task: 'task-dead-3', claimed: true, suspended: true, shells: [] });
+  const dir = sessionTasksDir();
+  fs.mkdirSync(dir, { recursive: true });
+  const close = runStop(['task-dead-3', '--session-ended', '--still-ms', '20', '--force']);
+  expect(close.status, 'stdout=' + close.stdout + ' stderr=' + close.stderr).toBe(0);
+  const openedA = readHookState(true).skill_dispatches[handoffA].opened_at;
+  // Re-dispatch of the same handoff: the finished record is replaced and
+  // preserved with its bound termination.
+  const { openDeclaredOutputWindow, buildDeclaredOutputAuthority } = require('../infrastructure/hook-state');
+  const { parseHandoffFile } = require('../infrastructure/handoff');
+  const authority = buildDeclaredOutputAuthority(handoffA, parseHandoffFile(handoffA).handoff);
+  openDeclaredOutputWindow(handoffA, authority, Date.now(), {
+    session_id: 'sess-retry', skill: 'test-stop', log_path: LOG_REL, tool_use_id: 'tu-retry'
+  });
+  const state = readHookState(true);
+  expect(state.skill_dispatches[handoffA].session_id).toBe('sess-retry');
+  expect(state.skill_dispatches[handoffA].completed_at).toBeUndefined();
+  const attempt = state.attempt_records[handoffA + ':' + openedA];
+  expect(attempt).toBeDefined();
+  expect(attempt.termination.attempt.opened_at).toBe(openedA);
+  expect(attempt.termination.attempt.session_id).toBe('sess-stop');
+});
+
+test('the retry at the same handoff is not confirmed by the killed attempt\'s termination', () => {
+  const { handoffA } = seedAll();
+  seedCloseFixture({ handoff: handoffA, task: 'task-dead-4', claimed: true, suspended: true, shells: [] });
+  const dir = sessionTasksDir();
+  fs.mkdirSync(dir, { recursive: true });
+  const close = runStop(['task-dead-4', '--session-ended', '--still-ms', '20', '--force']);
+  expect(close.status, 'stdout=' + close.stdout + ' stderr=' + close.stderr).toBe(0);
+  const { openDeclaredOutputWindow, buildDeclaredOutputAuthority } = require('../infrastructure/hook-state');
+  const { parseHandoffFile } = require('../infrastructure/handoff');
+  const authority = buildDeclaredOutputAuthority(handoffA, parseHandoffFile(handoffA).handoff);
+  openDeclaredOutputWindow(handoffA, authority, Date.now(), {
+    session_id: 'sess-retry', skill: 'test-stop', log_path: LOG_REL, tool_use_id: 'tu-retry'
+  });
+  fs.writeFileSync(HOOK_STATE, JSON.stringify((() => { const s = readHookState(true); s.skill_dispatches[handoffA].agent_id = 'agent-retry'; s.skill_dispatches[handoffA].task_id = 'task-retry'; s.skill_dispatches[handoffA].forked = true; return s; })(), null, 2));
+  invalidateCache();
+  const r = runStop(['task-retry']);
+  expect(r.status, 'stdout=' + r.stdout + ' stderr=' + r.stderr).toBe(3);
+  expect(r.stdout).toContain('TaskStop');
+  expect(r.stdout).not.toContain('already confirmed');
+  expect(r.stdout).not.toContain('termination confirmed');
+  // The blocking read sees the live attempt, not the bound record.
+  const blocking = pendingRefusals(readHookState(true), 'mockups', { enteredAt: Date.now() }) as string[];
+  expect(blocking.some((entry) => entry.includes('unconfirmed-termination') && entry.includes('task-retry'))).toBe(true);
+});
+
+test('session-ended close refuses while the session task directory is held', async () => {
+  const { handoffA } = seedAll();
+  seedCloseFixture({ handoff: handoffA, task: 'task-held-1', claimed: true, suspended: true, shells: [] });
+  const dir = sessionTasksDir();
+  fs.mkdirSync(dir, { recursive: true });
+  const holder = Bun.spawn(['bash', '-c', 'cd ' + JSON.stringify(dir) + ' && sleep 8']);
+  await Bun.sleep(300);
+  try {
+    const before = hookStateBytes();
+    const r = runStop(['task-held-1', '--session-ended', '--still-ms', '20', '--force']);
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('STOP_EXCLUDED_SESSION_HELD');
+    expect(hookStateBytes()).toBe(before);
+  } finally {
+    holder.kill();
+    await holder.exited;
+  }
+});
+
+test('session-ended close refuses while a launched shell output file is held', async () => {
+  const { handoffA } = seedAll();
+  seedCloseFixture({ handoff: handoffA, task: 'task-held-2', claimed: true, suspended: true, shells: ['shell-9'] });
+  const dir = sessionTasksDir();
+  fs.mkdirSync(dir, { recursive: true });
+  const output = path.join(dir, 'shell-9.output');
+  fs.writeFileSync(output, 'tail\n');
+  const holder = Bun.spawn(['bash', '-c', 'exec 9< ' + JSON.stringify(output) + ' && sleep 8']);
+  await Bun.sleep(300);
+  try {
+    const before = hookStateBytes();
+    const r = runStop(['task-held-2', '--session-ended', '--still-ms', '20', '--force']);
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('STOP_EXCLUDED_SHELL_OUTPUT_HELD');
+    expect(r.stderr).toContain('shell-9');
+    expect(hookStateBytes()).toBe(before);
+  } finally {
+    holder.kill();
+    await holder.exited;
+  }
+});
+
+test('session-ended close retains an unclaimed worker shell proof across pruning', async () => {
+  const { handoffA } = seedAll();
+  const { claimDispatch, mutateHookStateStrict, recordAgentStop, recordShellLaunch, DECLARED_OUTPUT_WINDOW_TTL_MS } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
+  const handoffFile: string = path.join(TEMP_ROOT, handoffA);
+  const handoff: { mode: string; blueprint: string; phase: string } = JSON.parse(fs.readFileSync(handoffFile, 'utf8'));
+  fs.writeFileSync(handoffFile, JSON.stringify({ ...handoff, mode: 'blueprint', blueprint: 'local-business-website', phase: 'mockups' }));
+  const agent: string = seedCloseFixture({ handoff: handoffA, task: 'task-pruned', unbound: true, suspended: true, shells: [] });
+  const old: number = Date.now() - DECLARED_OUTPUT_WINDOW_TTL_MS - 10000;
+  mutateHookStateStrict((state) => { state.skill_dispatches![handoffA].opened_at = old; });
+  recordShellLaunch('sess-stop', agent, 'shell-pruned', old);
+  recordAgentStop('sess-stop', agent, {
+    offer: { state: 'not-offered', detail: null },
+    background_tasks: [{ id: 'shell-pruned', type: 'shell', status: 'running' }]
+  }, old + 1);
+  claimDispatch('missing-window');
+  expect(readHookState(true).skill_dispatches[handoffA]).toBeDefined();
+  const dir: string = sessionTasksDir();
+  fs.mkdirSync(dir, { recursive: true });
+  const output: string = path.join(dir, 'shell-pruned.output');
+  fs.writeFileSync(output, 'tail\n');
+  const holder: Bun.Subprocess<'ignore', 'ignore', 'ignore'> = Bun.spawn(['bash', '-c', 'exec 9< "$1"; exec sleep 8', 'holder', output], {
+    stdin: 'ignore', stdout: 'ignore', stderr: 'ignore'
+  });
+  try {
+    await Bun.sleep(100);
+    const before: string = hookStateBytes();
+    const result: ReturnType<typeof runStop> = runStop(['task-pruned', '--session-ended', '--still-ms', '20', '--force']);
+    expect(result.status, result.stdout + result.stderr).toBe(1);
+    expect(result.stderr).toContain('STOP_EXCLUDED_SHELL_OUTPUT_HELD');
+    expect(hookStateBytes()).toBe(before);
+    expect(readHookState(true).agent_lifecycle['sess-stop:' + agent].launched_shells).toEqual(['shell-pruned']);
+    const retained: NonNullable<ReturnType<typeof readHookState>['agent_lifecycle']> = readHookState(true).agent_lifecycle!;
+    mutateHookStateStrict((state) => { delete state.agent_lifecycle; });
+    const missingBefore: string = hookStateBytes();
+    const missing: ReturnType<typeof runStop> = runStop(['task-pruned', '--session-ended', '--still-ms', '20', '--force']);
+    expect(missing.status, missing.stdout + missing.stderr).toBe(1);
+    expect(missing.stderr).toContain('STOP_EXCLUDED_WORKER_UNRESOLVED');
+    expect(hookStateBytes()).toBe(missingBefore);
+    mutateHookStateStrict((state) => { state.agent_lifecycle = retained; });
+  } finally {
+    holder.kill();
+    await holder.exited;
+  }
+  const released: ReturnType<typeof runStop> = runStop(['task-pruned', '--session-ended', '--still-ms', '20', '--force']);
+  expect(released.status, released.stderr).toBe(0);
+});
+
+test('session-ended close refuses naming the missing task directory and missing shell output', () => {
+  const { handoffA } = seedAll();
+  seedCloseFixture({ handoff: handoffA, task: 'task-miss-1', claimed: true, suspended: true, shells: [] });
+  fs.rmSync(sessionTasksDir(), { recursive: true, force: true });
+  const missing = runStop(['task-miss-1', '--session-ended', '--still-ms', '20', '--force']);
+  expect(missing.status).toBe(1);
+  expect(missing.stderr).toContain('STOP_EXCLUDED_TASK_DIR_MISSING');
+
+  seedCloseFixture({ handoff: handoffA, task: 'task-miss-2', claimed: true, suspended: true, shells: ['shell-7'] });
+  const dir = sessionTasksDir();
+  fs.mkdirSync(dir, { recursive: true });
+  const before = hookStateBytes();
+  const noOutput = runStop(['task-miss-2', '--session-ended', '--still-ms', '20', '--force']);
+  expect(noOutput.status).toBe(1);
+  expect(noOutput.stderr).toContain('STOP_EXCLUDED_SHELL_OUTPUT_MISSING');
+  expect(noOutput.stderr).toContain('shell-7');
+  expect(hookStateBytes()).toBe(before);
+});
+
+test('session-ended close refuses when a new file lands under a declared directory mid-window', async () => {
+  const { handoffA } = seedAll();
+  seedCloseFixture({ handoff: handoffA, task: 'task-late', claimed: true, suspended: true, shells: [] });
+  fs.mkdirSync(sessionTasksDir(), { recursive: true });
+  const writer = Bun.spawn(['bash', '-c', 'sleep 0.4 && echo late > ' + JSON.stringify(path.join(MOCKUPS_DIR, 'late.txt'))]);
+  const r = runStop(['task-late', '--session-ended', '--still-ms', '1500', '--force']);
+  await writer.exited;
+  expect(r.status).toBe(1);
+  expect(r.stderr).toContain('STOP_EXCLUDED_STILL_WRITING');
+});
+
+test('a repeated session-ended close is idempotent and a no-shells worker closes on the directory alone', () => {
+  const { handoffA } = seedAll();
+  seedCloseFixture({ handoff: handoffA, task: 'task-idem', claimed: true, suspended: true, shells: [] });
+  fs.mkdirSync(sessionTasksDir(), { recursive: true });
+  const first = runStop(['task-idem', '--session-ended', '--still-ms', '20', '--force']);
+  expect(first.status, 'stdout=' + first.stdout + ' stderr=' + first.stderr).toBe(0);
+  const after = hookStateBytes();
+  const second = runStop(['task-idem', '--session-ended', '--still-ms', '20', '--force']);
+  expect(second.status).toBe(0);
+  expect(second.stdout).toContain('already confirmed');
+  expect(hookStateBytes()).toBe(after);
+});
+
+test('session-ended close refuses when the worker cannot be resolved', () => {
+  const { handoffA } = seedAll();
+  seedCloseFixture({ handoff: handoffA, task: 'task-unresolved', unbound: true });
+  // Forked with no bound id, no unbound id, and no tool_use_id to recover
+  // a receipt from: the worker identity cannot be proven.
+  setHookStateField((s: any) => {
+    delete s.skill_dispatches[handoffA].unbound_agent_id;
+    delete s.skill_dispatches[handoffA].unbound_task_id;
+  });
+  fs.mkdirSync(sessionTasksDir(), { recursive: true });
+  const before = hookStateBytes();
+  const r = runStop(['task-unresolved', '--session-ended', '--still-ms', '20', '--force']);
+  expect(r.status).toBe(1);
+  expect(r.stderr).toContain('STOP_EXCLUDED_WORKER_UNRESOLVED');
+  expect(hookStateBytes()).toBe(before);
+});
+
+test('--session-ended on a completed record runs the normal attestation path', () => {
+  const { handoffA } = seedAll();
+  seedDispatches([{ key: handoffA, task: 'task-done-1', handoff: handoffA, completed: true, evidence: 'stopped by TaskStop' }]);
+  const r = runStop(['task-done-1', '--session-ended', '--still-ms', '20']);
+  expect(r.status, 'stdout=' + r.stdout + ' stderr=' + r.stderr).toBe(0);
+  seedDispatches([{ key: handoffA, task: 'task-done-2', handoff: handoffA, completed: true }]);
+  const refused = runStop(['task-done-2', '--session-ended', '--still-ms', '20']);
+  expect(refused.status).toBe(1);
+  expect(refused.stderr).toContain('STOP_EXCLUDED_UNATTESTED');
+});
+
+test('closeSessionEndedAttempt rejects a record replaced since the proofs ran', () => {
+  const { handoffA } = seedAll();
+  seedCloseFixture({ handoff: handoffA, task: 'task-race', claimed: true, suspended: true, shells: [] });
+  const record = readHookState(true).skill_dispatches[handoffA];
+  const expected = {
+    session_id: record.session_id,
+    opened_at: record.opened_at,
+    tool_use_id: undefined as string | undefined,
+    claimed_at: record.claimed_at as number | undefined,
+    completed_at: undefined as number | undefined
+  };
+  setHookStateField((s: any) => { s.skill_dispatches[handoffA].session_id = 'sess-replaced'; });
+  const { closeSessionEndedAttempt } = require('../infrastructure/hook-state');
+  const result = closeSessionEndedAttempt(handoffA, expected, { task_id: 'task-race' });
+  expect(result.status).toBe('rejected');
+  const after = readHookState(true).skill_dispatches[handoffA];
+  expect(after.completed_at).toBeUndefined();
+  expect(after.failure_evidence).toBeUndefined();
+  expect(readHookState(true).termination_records ?? {}).toEqual({});
+});
+
+function setHookStateField(mutate: (state: any) => void): void {
+  const raw = JSON.parse(hookStateBytes());
+  mutate(raw);
+  fs.writeFileSync(HOOK_STATE, JSON.stringify(raw));
+  invalidateCache();
+}
 
 test('never-forked dispatches do not block close or writes', () => {
   const { handoffA } = seedAll();

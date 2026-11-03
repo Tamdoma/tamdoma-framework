@@ -114,8 +114,11 @@ export {
   dispatchWritesRetired,
   recordTermination,
   getTerminationRecord,
+  terminationForAttempt,
   terminationBlocking,
   terminationBlockForPath,
+  closeSessionEndedAttempt,
+  recoverForkedReceipt,
   pendingSkillStopKey,
   lifecycleKey,
   holdPendingStop,
@@ -162,6 +165,7 @@ export type {
   ForkedReceiptWrite,
   GateRunWork,
   RecordedStop,
+  SessionEndedCloseResult,
   SignalWriteOptions
 } from './hook-state-tracking';
 
