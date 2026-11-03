@@ -24,7 +24,7 @@ Every `##` heading you write is written for the reader: choose headings a reader
 Duties:
 
 - Open with a line or two naming the provider from `proper_noun_allowlist[]`; it carries no heading because the hero prints the planned title.
-- A careful, evidence-light verdict. For the client page, state `ranking.label`, its direction, and the client's evidence value as the reason for first place.
+- A careful, evidence-light verdict. For the client page, state `ranking.label`, its direction, and the client's evidence value as the reason for its rank — its position in `ranking.order`.
 - Balanced pros and cons bullets without fake firsthand claims.
 - Supplied pricing context only.
 - A comparison of fit and alternatives.
