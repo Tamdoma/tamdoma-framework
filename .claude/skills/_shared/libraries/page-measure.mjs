@@ -1403,6 +1403,7 @@ export async function captureMenuOpen(browser, url, width, height, pngPath) {
 // (checkVisibilityCSS or a zero-size rect) entries.
 const EXPR_NAV_GROUP_COUNT = `JSON.stringify(document.querySelectorAll('details.site-nav-group').length)`;
 const EXPR_NAV_GROUP_STATE = (i) => `JSON.stringify((() => {
+  for (const other of document.querySelectorAll('details.site-nav-group[open]')) other.open = false;
   const group = document.querySelectorAll('details.site-nav-group')[${i}];
   group.open = true;
   let overflow = 0;
