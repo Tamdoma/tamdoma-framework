@@ -16,6 +16,7 @@ import { hasSitePackage, sitePackageHash } from "./site-design";
 import {
   captureAnchor,
   captureMenuOpen,
+  captureNavGroupsOpen,
   capturePage,
   captureScrolled,
   measureHeaderFit,
@@ -60,7 +61,8 @@ export type CaptureState =
   | "menu-open"
   | "scrolled"
   | "anchor"
-  | "header";
+  | "header"
+  | "nav-groups";
 
 export interface CaptureEntry {
   width: number;
@@ -292,6 +294,7 @@ const STATE_FIELD: Record<StateCaptureState, string> = {
   scrolled: "scrolled",
   anchor: "anchor",
   header: "header_fit",
+  "nav-groups": "nav_groups",
 };
 
 // Stub values keep pass-shaped, deterministic bytes for every state.
@@ -323,6 +326,7 @@ const STUB_STATE_MEASURE: Record<StateCaptureState, Record<string, unknown>> = {
     links: 3,
     rows: 1,
   },
+  "nav-groups": { groups: 2, overflow_px: 0, hidden_links: 0 },
 };
 
 const stubStateJson = (job: CaptureJob): Record<string, unknown> => ({
@@ -385,6 +389,10 @@ const stateCaptureJobs = async (
   }
   for (const width of [1024, 1440] as const) {
     push(homePath, { width, height: 800, state: "header", anchor_id: null });
+  }
+  // grouped-site-nav D5: nav-groups rides the desktop header widths only.
+  for (const width of [1024, 1440] as const) {
+    push(homePath, { width, height: 800, state: "nav-groups", anchor_id: null });
   }
   return jobs;
 };
@@ -518,9 +526,11 @@ const captureSitePages = async (
                 ? await captureScrolled(caseBrowser, url, job.width, job.height, pngPath)
                 : job.state === "anchor"
                   ? await captureAnchor(caseBrowser, url, job.anchor_id ?? "", job.width, job.height, pngPath)
-                  : job.width < 1024
-                    ? await measurePhoneHeader(caseBrowser, url, job.width, job.height, pngPath)
-                    : await measureHeaderFit(caseBrowser, url, job.width, job.height, pngPath);
+                  : job.state === "nav-groups"
+                    ? await captureNavGroupsOpen(caseBrowser, url, job.width, job.height, pngPath)
+                    : job.width < 1024
+                      ? await measurePhoneHeader(caseBrowser, url, job.width, job.height, pngPath)
+                      : await measureHeaderFit(caseBrowser, url, job.width, job.height, pngPath);
           merged = {
             url_path: urlPath,
             width: job.width,
