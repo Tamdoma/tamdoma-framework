@@ -360,6 +360,23 @@ export function mergeManifest(recorded: WeaveManifest, finalized: WeaveManifest,
 
 interface RepairEntry { unit_id: string; kind: string; items: string[] }
 
+export interface CopyFinding {
+  finding: string;
+  reference?: number;
+  pages: { site_id: string; slug: string; passage: string; direction?: string }[];
+}
+
+export function scopeCopyReview(entries: readonly RepairEntry[], findings: readonly CopyFinding[], namedUnits: ReadonlySet<string>): { entries: RepairEntry[]; carried: CopyFinding[] } {
+  const citedUnits: Set<string> = new Set(findings.flatMap((finding) => finding.pages.map((page) => page.site_id + '/' + page.slug)));
+  return {
+    entries: entries.flatMap((entry): RepairEntry[] => {
+      const items: string[] = entry.items.filter((item) => !item.startsWith('cross_site_copy_review:') || !citedUnits.has(entry.unit_id) || namedUnits.has(entry.unit_id));
+      return items.length === 0 ? [] : [{ ...entry, items }];
+    }),
+    carried: findings.filter((finding) => !finding.pages.some((page) => namedUnits.has(page.site_id + '/' + page.slug))),
+  };
+}
+
 interface VerifyRound {
   kind: 'accepted' | 'repairs' | 'verdict_needed';
   entries: RepairEntry[];
@@ -428,7 +445,7 @@ function guardBatch(budget: SessionBudget): void {
   budget.batchLaunches += 1;
 }
 
-async function judgmentSession(consumer: ReplayConsumer, paths: ConsumerPaths, handoffId: string, gateId: string, budget: SessionBudget, sessions: SessionRecord[]): Promise<SkillDispatchRecord> {
+async function judgmentSession(consumer: ReplayConsumer, paths: ConsumerPaths, handoffId: string, gateId: string, namedUnits: ReadonlySet<string>, budget: SessionBudget, sessions: SessionRecord[]): Promise<SkillDispatchRecord> {
   if (budget.judgmentSessions >= MAX_COPY_JUDGMENT_SESSIONS) {
     fail('session guard: copy judgment session ' + (budget.judgmentSessions + 1) + ' exceeds bound ' + MAX_COPY_JUDGMENT_SESSIONS);
   }
@@ -441,7 +458,7 @@ async function judgmentSession(consumer: ReplayConsumer, paths: ConsumerPaths, h
     mode: 'blueprint',
     blueprint: BLUEPRINT,
     phase: 'content-verify',
-    objective: 'Run the verify route judgment step for network ' + NETWORK_ID + ': read seo/satellite-network/' + NETWORK_ID + '/00-network/copy-evidence.json and subroutines/shared/cross-site-copy-rule.md, then write 00-network/copy-verdict.json binding the evidence_sha256 exactly as subroutines/phases/verify.md step 3 specifies.',
+    objective: 'Run the verify route judgment step for network ' + NETWORK_ID + ': read seo/satellite-network/' + NETWORK_ID + '/00-network/copy-evidence.json and subroutines/shared/cross-site-copy-rule.md, then write 00-network/copy-verdict.json binding the evidence_sha256 exactly as subroutines/phases/verify.md step 3 specifies. The initial judgment covers every collected page. This recorder writes only inputs.recorder_named_units; findings citing no named unit are carried unchanged. On recheck, omit those carried findings and recheck only recorded findings citing a named unit, judging changed named pages against all peers as context.',
     session_run: { model: pin.model, effort: pin.effort },
     inputs: {
       mode: 'verify',
@@ -450,6 +467,7 @@ async function judgmentSession(consumer: ReplayConsumer, paths: ConsumerPaths, h
       network_config_path: repoRel(consumer.root, paths.configPath),
       providers_path: repoRel(consumer.root, path.join(paths.artifactRoot, '00-network', 'providers.json')),
       gate_handoff_path: repoRel(consumer.root, path.join(paths.handoffDir, gateId + '.json')),
+      recorder_named_units: [...namedUnits],
       copy_evidence_path: 'seo/satellite-network/' + NETWORK_ID + '/00-network/copy-evidence.json',
       copy_verdict_path: 'seo/satellite-network/' + NETWORK_ID + '/00-network/copy-verdict.json',
     },
@@ -854,6 +872,17 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
   }
 
   const repairsAbs = path.join(paths.artifactRoot, '08-review', 'repairs.json');
+  const assertUnnamedPagesUnchanged = (): void => {
+    for (const site of config.sites) {
+      const fixturePages: string = path.join(FIXTURE_ROOT, 'sites', site.site_id, '04-content', 'pages');
+      for (const rel of walkRel(fixturePages)) {
+        const unit: string = site.site_id + '/' + path.basename(rel, '.md');
+        if (!namedPageUnits.has(unit) && sha256File(path.join(fixturePages, rel)) !== sha256File(path.join(paths.artifactRoot, site.site_id, '04-content', 'pages', rel))) {
+          fail('unnamed page changed in consumer: ' + unit);
+        }
+      }
+    }
+  };
   const checkOutsideBaseline = (entries: RepairEntry[]): void => {
     const novel: { unit_id: string; code: string }[] = [];
     for (const entry of entries) {
@@ -907,12 +936,19 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
   };
 
   // Copy cycle: collect -> repairs or verdict -> judgment -> recheck, bounded.
+  const carriedCopyFindings: Map<string, CopyFinding> = new Map();
   let round: VerifyRound = runVerifyRound(consumer, paths, nextGate(), repairsAbs);
   for (;;) {
-    checkOutsideBaseline(round.entries);
-    const namedPending = round.entries.filter((e) => allowedUnit(e.unit_id)).map((e) => e.unit_id);
+    assertUnnamedPagesUnchanged();
+    const copyFindings: CopyFinding[] = round.entries.some((entry) => entry.items.some((item) => item.startsWith('cross_site_copy_review:')))
+      ? readJson<{ findings: CopyFinding[] }>(path.join(paths.artifactRoot, '00-network', 'copy-verdict.json')).findings
+      : [];
+    const scoped: ReturnType<typeof scopeCopyReview> = scopeCopyReview(round.entries, copyFindings, namedPageUnits);
+    for (const finding of scoped.carried) carriedCopyFindings.set(JSON.stringify(finding), finding);
+    checkOutsideBaseline(scoped.entries);
+    const namedPending = scoped.entries.filter((e) => allowedUnit(e.unit_id)).map((e) => e.unit_id);
     if (round.kind === 'verdict_needed' || (namedPending.length === 0 && budget.judgmentSessions === 0)) {
-      await judgmentSession(consumer, paths, 'content-verify-copy-judgment-' + gateSeq, round.gateId, budget, sessions);
+      await judgmentSession(consumer, paths, 'content-verify-copy-judgment-' + gateSeq, round.gateId, namedPageUnits, budget, sessions);
       round = runVerifyRound(consumer, paths, nextGate(), repairsAbs);
       continue;
     }
@@ -986,6 +1022,7 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
       verify_gate_rounds: gateSeq,
       copy_judgment_sessions: budget.judgmentSessions,
       verify_baseline_findings: Object.fromEntries([...baseline.entries()].filter(([unit]) => unit.split('/')[0] === siteId).map(([unit, codes]) => [unit, [...codes].sort()])),
+      carried_copy_findings: [...carriedCopyFindings.values()],
       wall_seconds: Math.round((Date.now() - startedAt) / 1000),
     });
   }
