@@ -609,6 +609,11 @@ export interface ConfirmedTermination {
   task_id: string;
   stopped_at: string;
   confirmed: true;
+  // The dispatch attempt this termination was confirmed against: a later
+  // retry on the same window key must never inherit it. Absent on records
+  // written before attempt-binding; readers fall back to the stopped_at
+  // horizon for those.
+  attempt?: { session_id: string; opened_at: number; tool_use_id?: string };
 }
 
 // Durable copy of a dispatch attempt, written before the hot registry

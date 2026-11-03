@@ -69,17 +69,15 @@ import {
   deriveAgentTranscriptPath,
   deriveSiblingAgentTranscriptPath,
   evaluateAgentStopBefore,
-  hasToolResultFor,
   lifecycleKey,
   noStartAfterStop,
-  parseTranscriptLine,
   pendingSkillStopKey,
   recordTranscriptPath,
+  recoverForkedReceipt,
   replayCommand,
   resolveDispatchIdentity,
   takeDeferredProgression
 } from '../infrastructure/hook-state';
-import { positionHolds, readTranscriptTail } from '../infrastructure/transcript-position';
 import { executeVerificationGates } from '../infrastructure/verification-gates';
 import type { AbsentChildJudgment } from '../infrastructure/hook-state-tracking';
 import type { RecoveredChildProof } from '../infrastructure/hook-state-core';
@@ -545,60 +543,6 @@ function appendReplayEvidence(record: EffortEvidenceRecord): void {
   const filePath = specPath('orchestrator', 'effort-evidence.jsonl');
   fs.mkdirSync(specPath('orchestrator'), { recursive: true });
   fs.appendFileSync(filePath, JSON.stringify(record) + '\n');
-}
-
-// Recover the worker id a lost PostToolUse:Skill receipt never bound: the
-// caller transcript's user entry whose tool_result block names the record's
-// tool_use_id and whose toolUseResult is a forked receipt (status 'forked'
-// plus a non-empty agentId), read from the admission stamp when it still
-// holds and from the file head otherwise — the result only ever lands
-// after the stamped call. The record's own tool_use_id and a resolvable
-// caller transcript are required; anything else refuses naming what was
-// checked.
-function recoverForkedReceipt(record: SkillDispatch):
-  | { receipt: { agentId: string; taskId?: string } }
-  | { refused: string } {
-  if (record.tool_use_id === undefined || record.tool_use_id === '') {
-    return { refused: 'no tool_use_id on record' };
-  }
-  const transcript = recordTranscriptPath(record, {});
-  if (transcript === null) {
-    return { refused: 'no caller transcript on record' };
-  }
-  const stamp = record.admission_position;
-  const fromByte = stamp !== undefined && stamp.path === transcript && positionHolds(stamp) ? stamp.byte : 0;
-  const tail = readTranscriptTail(transcript, fromByte);
-  if (tail === null) {
-    return { refused: `caller transcript unreadable: ${transcript}` };
-  }
-  let otherSession: string | null = null;
-  for (const line of tail.lines) {
-    const entry = parseTranscriptLine(line.text);
-    if (entry === null || !hasToolResultFor(entry, record.tool_use_id)) continue;
-    const entrySession = entry.sessionId;
-    if (entrySession !== record.session_id) {
-      otherSession = typeof entrySession === 'string' ? entrySession : 'unknown';
-      continue;
-    }
-    const result = entry.toolUseResult;
-    if (result === null || typeof result !== 'object' || Array.isArray(result)) {
-      return { refused: `tool_result for ${record.tool_use_id} is not a forked receipt` };
-    }
-    const receipt = result as Record<string, unknown>;
-    if (receipt.status !== 'forked' || typeof receipt.agentId !== 'string' || receipt.agentId === '') {
-      return { refused: `tool_result for ${record.tool_use_id} is not a forked receipt` };
-    }
-    const taskId = typeof receipt.taskId === 'string' && receipt.taskId !== ''
-      ? receipt.taskId
-      : typeof receipt.task_id === 'string' && receipt.task_id !== ''
-        ? receipt.task_id
-        : undefined;
-    return { receipt: { agentId: receipt.agentId, taskId } };
-  }
-  if (otherSession !== null) {
-    return { refused: `tool_result for ${record.tool_use_id} belongs to session ${otherSession}, not ${record.session_id}` };
-  }
-  return { refused: `no tool_result for tool_use_id ${record.tool_use_id} in caller transcript` };
 }
 
 // The one fork route for unclaimed records: a suspended record re-judges

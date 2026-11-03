@@ -448,7 +448,7 @@ export function preserveAttemptRecord(
     handoff_path: record.handoff_path,
     units: record.work_identity?.units ?? handoffUnitIds(handoff),
     opened_at: record.opened_at,
-    termination: state.termination_records?.[key] ?? null,
+    termination: terminationForAttempt(state, key, record),
     preserved_at: Date.now(),
     skill: record.skill,
     log_path: record.log_path
@@ -993,6 +993,13 @@ export function finalizeDispatch(
       dispatch.notice_pending = true;
       dispatch.notice_line = notice.notice_line;
     }
+    // The window already carries a termination record: journal this
+    // completion now so attempt history shows which attempt the
+    // termination bound to before the record ever departs — a
+    // phase-exempt record may live indefinitely.
+    if (state.termination_records?.[windowKey] !== undefined) {
+      preserveAttemptRecord(state, windowKey, dispatch);
+    }
     pruneSkillDispatches(state, now);
   });
 }
@@ -1108,6 +1115,60 @@ export function recordTranscriptPath(record: SkillDispatch, input: DeniedDispatc
   return typeof record.transcript_path === 'string' && record.transcript_path !== ''
     ? record.transcript_path
     : callingTranscriptPath(record, input);
+}
+
+// Recover the worker id a lost PostToolUse:Skill receipt never bound: the
+// caller transcript's user entry whose tool_result block names the record's
+// tool_use_id and whose toolUseResult is a forked receipt (status 'forked'
+// plus a non-empty agentId), read from the admission stamp when it still
+// holds and from the file head otherwise — the result only ever lands
+// after the stamped call. The record's own tool_use_id and a resolvable
+// caller transcript are required; anything else refuses naming what was
+// checked.
+export function recoverForkedReceipt(record: SkillDispatch):
+  | { receipt: { agentId: string; taskId?: string } }
+  | { refused: string } {
+  if (record.tool_use_id === undefined || record.tool_use_id === '') {
+    return { refused: 'no tool_use_id on record' };
+  }
+  const transcript = recordTranscriptPath(record, {});
+  if (transcript === null) {
+    return { refused: 'no caller transcript on record' };
+  }
+  const stamp = record.admission_position;
+  const fromByte = stamp !== undefined && stamp.path === transcript && positionHolds(stamp) ? stamp.byte : 0;
+  const tail = readTranscriptTail(transcript, fromByte);
+  if (tail === null) {
+    return { refused: `caller transcript unreadable: ${transcript}` };
+  }
+  let otherSession: string | null = null;
+  for (const line of tail.lines) {
+    const entry = parseTranscriptLine(line.text);
+    if (entry === null || !hasToolResultFor(entry, record.tool_use_id)) continue;
+    const entrySession = entry.sessionId;
+    if (entrySession !== record.session_id) {
+      otherSession = typeof entrySession === 'string' ? entrySession : 'unknown';
+      continue;
+    }
+    const result = entry.toolUseResult;
+    if (result === null || typeof result !== 'object' || Array.isArray(result)) {
+      return { refused: `tool_result for ${record.tool_use_id} is not a forked receipt` };
+    }
+    const receipt = result as Record<string, unknown>;
+    if (receipt.status !== 'forked' || typeof receipt.agentId !== 'string' || receipt.agentId === '') {
+      return { refused: `tool_result for ${record.tool_use_id} is not a forked receipt` };
+    }
+    const taskId = typeof receipt.taskId === 'string' && receipt.taskId !== ''
+      ? receipt.taskId
+      : typeof receipt.task_id === 'string' && receipt.task_id !== ''
+        ? receipt.task_id
+        : undefined;
+    return { receipt: { agentId: receipt.agentId, taskId } };
+  }
+  if (otherSession !== null) {
+    return { refused: `tool_result for ${record.tool_use_id} belongs to session ${otherSession}, not ${record.session_id}` };
+  }
+  return { refused: `no tool_result for tool_use_id ${record.tool_use_id} in caller transcript` };
 }
 
 // A record or claim whose transcript is resolvable but whose position cannot
@@ -1471,9 +1532,50 @@ export function dispatchWritesRetired(dispatch: SkillDispatch, retiredPaths: Set
   return handoffWritePaths(handoff).some((written) => retiredPaths.has(normalizeRepoRelative(written)));
 }
 
+// Whether the window's stored termination was confirmed against this
+// exact attempt: an explicit `attempt` binding must equal the record's
+// {session_id, opened_at, tool_use_id}; a legacy record with no binding
+// covers attempts opened at or before the recorded stop. Anything else
+// means the termination belongs to an earlier attempt and must not excuse
+// this one.
+export function terminationForAttempt(
+  state: HookStateData,
+  windowKey: string,
+  record: SkillDispatch
+): ConfirmedTermination | null {
+  const termination = state.termination_records?.[windowKey];
+  if (termination === undefined) {
+    return null;
+  }
+  if (termination.attempt !== undefined) {
+    const attempt = termination.attempt;
+    return attempt.session_id === record.session_id
+      && attempt.opened_at === record.opened_at
+      && attempt.tool_use_id === record.tool_use_id
+      ? termination
+      : null;
+  }
+  return record.opened_at <= Date.parse(termination.stopped_at) ? termination : null;
+}
+
 export function recordTermination(windowKey: string, record: ConfirmedTermination): void {
   mutateHookStateStrict((state) => {
     state.termination_records = state.termination_records || {};
+    // Bind the termination to the live attempt when the caller left it
+    // unset so a retry never inherits it (U1/D9).
+    if (record.attempt === undefined) {
+      const live = state.skill_dispatches?.[windowKey];
+      if (live !== undefined) {
+        record = {
+          ...record,
+          attempt: {
+            session_id: live.session_id,
+            opened_at: live.opened_at,
+            ...(live.tool_use_id !== undefined ? { tool_use_id: live.tool_use_id } : {})
+          }
+        };
+      }
+    }
     state.termination_records[windowKey] = record;
   });
 }
@@ -1491,7 +1593,7 @@ export function terminationBlocking(state: HookStateData, retiredPaths: Set<stri
   }
   const names: string[] = [];
   for (const [key, dispatch] of Object.entries(state.skill_dispatches ?? {})) {
-    if (state.termination_records?.[key] !== undefined) {
+    if (terminationForAttempt(state, key, dispatch) !== null) {
       continue;
     }
     if (isNeverForked(dispatch)) {
@@ -1512,7 +1614,7 @@ export function terminationBlockForPath(normalizedPath: string, retiredPaths: Se
   const state = readHookState(true);
   const dispatches = state.skill_dispatches ?? {};
   for (const [key, dispatch] of Object.entries(dispatches)) {
-    if (state.termination_records?.[key] !== undefined) {
+    if (terminationForAttempt(state, key, dispatch) !== null) {
       continue;
     }
     if (isNeverForked(dispatch)) {
@@ -1527,6 +1629,74 @@ export function terminationBlockForPath(normalizedPath: string, retiredPaths: Se
     }
   }
   return null;
+}
+
+export type SessionEndedCloseResult =
+  | { status: 'closed'; record: SkillDispatch }
+  | { status: 'rejected'; reason: string };
+
+// The one write for a proven-dead session's unfinished attempt (D5): the
+// identity guard re-checks the exact record the proofs ran against —
+// session/opened/tool_use plus the claim and completion stamps — so a
+// replaced, claimed or mid-window-completed record is never overwritten.
+// On match the attempt is stamped blocked with the killed-run evidence,
+// the execution hard-break fact + triage problem (same shape as
+// recordDispatchFailure), and a termination record bound to the attempt.
+export function closeSessionEndedAttempt(
+  windowKey: string,
+  expected: {
+    session_id: string;
+    opened_at: number;
+    tool_use_id?: string;
+    claimed_at?: number;
+    completed_at?: number;
+  },
+  extras: { task_id: string; terminal_snapshot?: TerminalOutputSnapshot },
+  now: number = Date.now()
+): SessionEndedCloseResult {
+  return mutateHookStateStrict((state): SessionEndedCloseResult => {
+    const record: SkillDispatch | undefined = state.skill_dispatches?.[windowKey];
+    if (record === undefined) {
+      return { status: 'rejected', reason: `attempt ${windowKey} no longer has a live record` };
+    }
+    if (record.session_id !== expected.session_id || record.opened_at !== expected.opened_at
+      || record.tool_use_id !== expected.tool_use_id) {
+      return { status: 'rejected', reason: `attempt ${windowKey} was replaced since the proofs ran` };
+    }
+    if ((record.claimed_at ?? null) !== (expected.claimed_at ?? null)
+      || (record.completed_at ?? null) !== (expected.completed_at ?? null)) {
+      return { status: 'rejected', reason: `attempt ${windowKey} was claimed or completed after the proofs ran` };
+    }
+    const evidence = `killed run: session ${record.session_id} ended`;
+    record.completed_at = now;
+    record.completion_outcome = 'blocked';
+    record.failure_evidence = evidence;
+    record.verified_units = [];
+    if (extras.terminal_snapshot !== undefined) {
+      record.terminal_snapshot = extras.terminal_snapshot;
+    }
+    const parsed = parseHandoffFile(record.handoff_path);
+    const phase = typeof parsed?.handoff.phase === 'string' ? parsed.handoff.phase : 'unknown';
+    const fact = { category: 'execution-failure', detail: evidence, phase, dispatch: windowKey };
+    const factKey = writeHardBreakFact(state, 'execution', fact);
+    state.triage_problems = state.triage_problems || {};
+    const problem = hardBreakProblem('execution', fact, factKey);
+    state.triage_problems[problem.problem_id] = problem;
+    state.termination_records = state.termination_records || {};
+    state.termination_records[windowKey] = {
+      dispatch_id: windowKey,
+      task_id: extras.task_id,
+      stopped_at: new Date(now).toISOString(),
+      confirmed: true,
+      attempt: {
+        session_id: record.session_id,
+        opened_at: record.opened_at,
+        ...(record.tool_use_id !== undefined ? { tool_use_id: record.tool_use_id } : {})
+      }
+    };
+    pruneSkillDispatches(state, now);
+    return { status: 'closed', record };
+  });
 }
 
 export function pendingSkillStopKey(sessionId: string, agentId: string): string {
