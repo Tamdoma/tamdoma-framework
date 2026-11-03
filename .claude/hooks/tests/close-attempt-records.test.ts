@@ -257,6 +257,51 @@ test('same-handoff attempts are preserved mid-phase; a failed attempt survives c
   expect(state.skill_dispatches).toBeUndefined();
 });
 
+test('a termination bound to an earlier attempt never lands on a later attempt\'s history', () => {
+  const { finalizeDispatch, recordTermination, recordDispatchFailure } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
+  const { parseHandoffFile } = require('../infrastructure/handoff') as typeof import('../infrastructure/handoff');
+  const handoffPath: string = writeHandoff('testing/handoffs/retry-bound.json', blueprintHandoff('bp', 'units', ['u1']));
+  const key: string = '.spec/testing/handoffs/retry-bound.json';
+  const authority: ReturnType<typeof buildDeclaredOutputAuthority> = buildDeclaredOutputAuthority(handoffPath, parseHandoffFile(handoffPath)!.handoff);
+  openDeclaredOutputWindow(key, authority, 1000, {
+    session_id: 's-first', skill: 'test-worker', log_path: '/.spec/testing/logs/blue.md'
+  });
+  recordDispatchFailure(key, 'killed run: session s-first ended', 1500, true);
+  finalizeDispatch(key, undefined, 2000);
+  // The close binds its termination to attempt s-first@1000.
+  mutateHookStateStrict((state: Record<string, any>) => {
+    state.termination_records = state.termination_records || {};
+    state.termination_records[key] = {
+      dispatch_id: key,
+      task_id: 'task-first',
+      stopped_at: '2026-10-09T00:00:00.000Z',
+      confirmed: true,
+      attempt: { session_id: 's-first', opened_at: 1000 }
+    };
+  });
+  openDeclaredOutputWindow(key, authority, 3000, {
+    session_id: 's-retry', skill: 'test-worker', log_path: '/.spec/testing/logs/blue.md'
+  });
+  finalizeDispatch(key, undefined, 4000);
+  const state = readHookState(true);
+  expect(state.attempt_records![key + ':1000'].termination!.task_id).toBe('task-first');
+  expect(state.attempt_records![key + ':3000'].termination, 'retry attempt must not inherit the bound termination').toBeNull();
+});
+
+test('recordTermination stamps the attempt binding from the live record', () => {
+  const { recordTermination } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
+  const { parseHandoffFile } = require('../infrastructure/handoff') as typeof import('../infrastructure/handoff');
+  const handoffPath: string = writeHandoff('testing/handoffs/bound-stamp.json', blueprintHandoff('bp', 'units', ['u1']));
+  const key: string = '.spec/testing/handoffs/bound-stamp.json';
+  const authority: ReturnType<typeof buildDeclaredOutputAuthority> = buildDeclaredOutputAuthority(handoffPath, parseHandoffFile(handoffPath)!.handoff);
+  openDeclaredOutputWindow(key, authority, 5000, {
+    session_id: 's-live', skill: 'test-worker', log_path: '/.spec/testing/logs/blue.md', tool_use_id: 'tu-live'
+  });
+  recordTermination(key, { dispatch_id: key, task_id: 'task-live', stopped_at: '2026-10-09T00:00:00.000Z', confirmed: true });
+  const term = readHookState(true).termination_records![key];
+  expect(term.attempt).toEqual({ session_id: 's-live', opened_at: 5000, tool_use_id: 'tu-live' });
+});
+
 test('same-args direct receipt preserves the replaced attempt through TTL cleanup', () => {
   const { bindDispatchAgent } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
   const handoffPath: string = writeHandoff('testing/handoffs/retry-direct.json', directHandoff(['u1']));

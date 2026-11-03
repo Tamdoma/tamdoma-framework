@@ -961,6 +961,85 @@ test('decide refuses live triage problems for the phase (leftover, checker, hard
   expect(outcome.message).toContain(hb.problem_id);
 });
 
+test('a session-ended close lets the phase advance once a later dispatch\'s units prove', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'units', 0);
+  const { closeSessionEndedAttempt } = require('../infrastructure/hook-state');
+  const { unitStatus } = require('../../skills/_shared/scripts/unit-outcomes');
+  const m = writeManifest('m-dead.json', [{ unit_id: 'u-dead', path: 'u-dead.txt' }]);
+  // Attempt A: suspended killed-session record, same handoff obligation as B.
+  const a = seedRecord('test-pa-worker', 'units', 'test-adv-par', {
+    units: ['u-dead'],
+    record: {
+      completed_at: undefined,
+      forked: true, agent_id: 'agent-dead', task_id: 'task-dead',
+      suspended_stop: { at: readState().phaseEnteredAt + 1, conditions: [{ kind: 'shell-running', id: 'sh-1', detail: 'running' }] }
+    }
+  });
+  const aRec = hookState().skill_dispatches[a.key];
+  const closed = closeSessionEndedAttempt(a.key, {
+    session_id: aRec.session_id,
+    opened_at: aRec.opened_at,
+    tool_use_id: aRec.tool_use_id,
+    claimed_at: aRec.claimed_at,
+    completed_at: undefined
+  }, { task_id: 'task-dead' });
+  expect(closed.status).toBe('closed');
+  // A's own units stay pending: the close wrote no outcome for them.
+  expect(unitStatus(path.dirname(m), { unit_id: 'u-dead' })).not.toBe('complete');
+  // Attempt B: a different handoff of the same phase completes its units.
+  const b = seedRecord('test-pa-worker', 'units', 'test-adv-par', {
+    manifestPath: specRef(m),
+    units: ['u-dead'],
+    record: { opened_at: readState().phaseEnteredAt + 50 }
+  });
+  expect(b.key).not.toBe(a.key);
+  const outcome = runDecide({ from: 'units', manifest: specRef(m) });
+  expect(outcome.status, JSON.stringify(outcome)).toBe('advanced');
+  expect(outcome.to).toBe('review');
+});
+
+test('a retry admitted at the killed attempt\'s handoff is not excused by its termination', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'units', 0);
+  const m = writeManifest('m-retry.json', [{ unit_id: 'u-retry', path: 'u-retry.txt' }]);
+  const enteredAt = readState().phaseEnteredAt;
+  // Attempt A on handoff K: killed-session close with a bound termination.
+  const a = seedRecord('test-pa-worker', 'units', 'test-adv-par', {
+    record: { completed_at: undefined, forked: true, agent_id: 'agent-a', task_id: 'task-a' }
+  });
+  const aRec = hookState().skill_dispatches[a.key];
+  const { closeSessionEndedAttempt } = require('../infrastructure/hook-state');
+  const closed = closeSessionEndedAttempt(a.key, {
+    session_id: aRec.session_id,
+    opened_at: aRec.opened_at,
+    tool_use_id: aRec.tool_use_id,
+    claimed_at: aRec.claimed_at,
+    completed_at: undefined
+  }, { task_id: 'task-a' });
+  expect(closed.status).toBe('closed');
+  // Attempt B admitted at the same handoff: same window key, different
+  // attempt identity; units proven through A's own manifest record.
+  const { openDeclaredOutputWindow, buildDeclaredOutputAuthority } = require('../infrastructure/hook-state');
+  const { parseHandoffFile } = require('../infrastructure/handoff');
+  const authority = buildDeclaredOutputAuthority(handoffArg(a.abs), parseHandoffFile(handoffArg(a.abs)).handoff);
+  openDeclaredOutputWindow(a.key, authority, Date.now(), {
+    session_id: 'sess-b', skill: 'test-pa-worker', log_path: a.handoff.outputs.log_path, tool_use_id: 'tu-b'
+  });
+  setHookField((s) => {
+    s.skill_dispatches[a.key].forked = true;
+    s.skill_dispatches[a.key].agent_id = 'agent-b';
+    s.skill_dispatches[a.key].task_id = 'task-b';
+  });
+  // A's killed attempt record carries the handoff's units; a proving record
+  // completes them so B's units pass, yet B still owes its own termination.
+  const proven = seedRecord('test-pa-worker', 'units', 'test-adv-par', { manifestPath: specRef(m), units: ['u-retry'], record: { opened_at: enteredAt + 60 } });
+  expect(proven.key).not.toBe(a.key);
+  const outcome = runDecide({ from: 'units', manifest: specRef(m) });
+  expect(outcome.status).toBe('refused');
+  expect(outcome.message).toContain('unfinished dispatch records');
+});
+
 test('decide refuses a non-member close against a seeded cohort tracker', () => {
   resetAll();
   blueprintState('test-adv-cohort2', 'c1', 0);
