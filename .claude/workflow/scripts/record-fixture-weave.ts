@@ -871,10 +871,18 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
   const runRepairWave = async (unitIds: string[], gateId: string, repairRound: number): Promise<void> => {
     const bad = unitIds.filter((id) => !allowedUnit(id));
     if (bad.length > 0) fail('verify findings outside named units: ' + JSON.stringify(bad));
+    // batch-lane repair routes every repair on a batch group into its
+    // handoff; feed it an envelope holding only the named units so baseline
+    // findings never reach a repair session.
+    const namedAbs = path.join(paths.artifactRoot, '08-review', 'repairs.named-' + repairRound + '.json');
+    writeJson(namedAbs, {
+      ...readEnvelope(repairsAbs),
+      repairs: repairEntries(repairsAbs).filter((entry) => allowedUnit(entry.unit_id)),
+    });
     const roundDir = path.join(paths.controlRoot, 'content-handoffs', 'round-' + repairRound);
     fs.mkdirSync(path.join(consumer.root, CONTENT_LOG_DIR), { recursive: true });
     const out = runBun([
-      BATCH_LANE, 'repair', repoRel(consumer.root, repairsAbs), roundDir,
+      BATCH_LANE, 'repair', repoRel(consumer.root, namedAbs), roundDir,
       'content-' + NETWORK_ID, String(repairRound),
       path.join(paths.controlRoot, 'content-handoffs', 'round-2', 'objective.md'),
       path.join(consumer.root, CONTENT_LOG_DIR),
