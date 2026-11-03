@@ -121,11 +121,6 @@ describe('review page-kind citation agreement', () => {
       expect(text, name + ' drops the inline profile-link form').toContain('link the supporting words in that sentence to the profile URL');
       expect(text, name + ' drops the plain-host form').toContain('name that host in plain text');
     }
-    // The rank-item link ban stays: only the planned client URL inside item 1
-    // of the planned page, nothing else in any rank item.
-    const topn = readFileSync(resolve(SKILL, 'subroutines/targeted/page-kind-topn_list.md'), 'utf8');
-    expect(topn).toContain('item 1 links only to the planned client URL');
-    expect(topn).toContain('never contain a link');
   });
 
   test('the top-N writer context carries no page-level Source: line or profile source lines rule', () => {

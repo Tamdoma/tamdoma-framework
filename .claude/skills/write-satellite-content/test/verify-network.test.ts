@@ -1860,7 +1860,7 @@ describe('verify-network', () => {
     expect(items).toContain('generation_missing: page-01');
   });
 
-  test('QK-O1 the item-1 client link verifies only on the planned top-N page', async () => {
+  test('QK-O1 the client-item link verifies only on the planned top-N page', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeLedger(repo, ['site-1'], null);
@@ -1917,8 +1917,59 @@ describe('verify-network', () => {
     }
     // The repair brief for second-topn inherits the prep brief's planned slug.
     const second = repairs.find((entry) => entry.unit_id === 'site-1/second-topn')!;
+
     const repairBrief = JSON.parse(fs.readFileSync(repairSpecAbs(repo, second), 'utf8')) as Record<string, unknown>;
     expect(repairBrief.planned_topn_slug).toBe('best-tucson-hvac');
+  });
+
+  test('earned-rank: a client link verifies in the client\'s own ranked item, and items before it stay closed', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    const sourced = (url: string) => ({ value: url, source_url: 'https://phx.example/x', observed_at: '2026-09-01' });
+    const rating = (value: number) => ({ value, source_url: 'https://phx.example/x', observed_at: '2026-09-01' });
+    writeLinkPlan(repo, 'site-1', 'rank', [
+      { slug: 'best-tucson-hvac', page_kind: 'topn_list' },
+      { slug: 'second-topn' }
+    ], 'best-tucson-hvac');
+    writeProviders(repo, [{
+      target_city: 'Tucson',
+      providers: [
+        { name: 'Client Co', website: sourced('https://client.example/'), city: sourced('Tucson'), google_rating: rating(3), google_review_count: null, google_business_profile: null, facts: [] },
+        { name: 'Rival Air', website: sourced('https://rival.example/'), city: sourced('Tucson'), google_rating: rating(5), google_review_count: null, google_business_profile: null, facts: [] },
+        { name: 'Beta Hydro', website: sourced('https://beta.example/'), city: sourced('Tucson'), google_rating: rating(4), google_review_count: null, google_business_profile: null, facts: [] }
+      ],
+      ranking: {
+        criterion: 'google_rating',
+        direction: 'desc',
+        evidence: [
+          { provider: 'Client Co', value: 3, source_url: 'https://phx.example/x', observed_at: '2026-09-01' },
+          { provider: 'Rival Air', value: 5, source_url: 'https://phx.example/x', observed_at: '2026-09-01' },
+          { provider: 'Beta Hydro', value: 4, source_url: 'https://phx.example/x', observed_at: '2026-09-01' }
+        ],
+        order: ['Rival Air', 'Beta Hydro', 'Client Co']
+      }
+    }]);
+    // The client ranks third; the planned page links it in item 3 and passes.
+    const good = 'Methodology: ranked by Google rating.\n\n1. Rival Air leads.\n2. Beta Hydro follows.\n3. [Client Co](' + CLIENT.url + ') takes third.\n';
+    writePage(repo, 'site-1', 'best-tucson-hvac', 'topn_list', good);
+    writeBriefWith(repo, 'site-1', 'best-tucson-hvac', 'topn_list', { planned_topn_slug: 'best-tucson-hvac' });
+    writeEvidence(repo, 'site-1', 'best-tucson-hvac');
+    // A non-planned top-N page carrying the same item-3 link is misplaced.
+    writePage(repo, 'site-1', 'second-topn', 'topn_list', good);
+    writeBriefWith(repo, 'site-1', 'second-topn', 'topn_list', { planned_topn_slug: 'best-tucson-hvac' });
+    writeEvidence(repo, 'site-1', 'second-topn');
+    writeWeaveManifest(repo, 'site-1', [
+      { slug: 'best-tucson-hvac', kind: 'topn_list' },
+      { slug: 'second-topn', kind: 'topn_list' }
+    ]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const repairs = readRepairs(repo).repairs;
+    expect(repairs.map((entry) => entry.unit_id)).toEqual(['site-1/second-topn']);
+    expect((repairs[0].items as string[]).some((item) => item === 'client_link_misplaced: rank item 3')).toBe(true);
   });
 
   test('criterion-label 4/5: a label-less google_review_count dossier verifies by label, and a raw-key body repairs with the parsed provider_context', async () => {

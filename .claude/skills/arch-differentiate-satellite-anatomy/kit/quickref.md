@@ -28,7 +28,7 @@ Each record carries record_id (equal to its slug), subject, title, slug, group, 
 
 review_or_comparison uses hub-and-spoke structure. topn_list pages sit below home; provider_review and comparison pages sit below topn_list hubs.
 
-Provider names come from the providers file at providers_path (shape per data/providers.schema.json), not a slug pool. The skill selects the geography where target_city equals geography.city, then draws provider_review names as ranking.order.slice(0, count) in order with client.name first. topn_list pages carry the full ranking.order in providers.
+Provider names come from the providers file at providers_path (shape per data/providers.schema.json), not a slug pool. The skill selects the geography where target_city equals geography.city, then draws provider_review names as ranking.order.slice(0, count) in order. topn_list pages carry the full ranking.order in providers.
 
 ## Jaccard Boundary
 

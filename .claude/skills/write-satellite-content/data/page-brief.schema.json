@@ -112,6 +112,10 @@
       "type": "string",
       "minLength": 1
     },
+    "client_name": {
+      "type": "string",
+      "minLength": 1
+    },
     "planned_topn_slug": {
       "type": ["string", "null"],
       "minLength": 1

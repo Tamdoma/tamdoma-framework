@@ -442,9 +442,6 @@ function loadProviderOrder(input: GenerateInput, requiredCount: number): string[
   if (new Set(order).size !== order.length || order.length !== names.length || ![...order].sort().every((name, index) => name === sortedNames[index])) {
     throw new SitemapGenerationError('PROVIDERS_SCHEMA_INVALID', { reason: 'order is not a duplicate-free permutation of provider names' });
   }
-  if (order[0] !== clientName) {
-    throw new SitemapGenerationError('PROVIDERS_SCHEMA_INVALID', { reason: 'order[0] is not client.name' });
-  }
   if (names.filter((name) => name === clientName).length !== 1) {
     throw new SitemapGenerationError('PROVIDERS_SCHEMA_INVALID', { reason: 'providers missing exactly one client.name record' });
   }
@@ -461,10 +458,6 @@ function loadProviderOrder(input: GenerateInput, requiredCount: number): string[
   const sortedByValue = [...evidence].sort((left, right) => direction === 'desc' ? right.value - left.value : left.value - right.value);
   if (!sortedByValue.every((entry, index) => entry.provider === order[index])) {
     throw new SitemapGenerationError('PROVIDERS_SCHEMA_INVALID', { reason: 'evidence sorted by value does not equal order' });
-  }
-  const clientEvidence = evidence.find((entry) => entry.provider === clientName)!;
-  if (!evidence.every((entry) => entry.provider === clientName || (direction === 'desc' ? clientEvidence.value > entry.value : clientEvidence.value < entry.value))) {
-    throw new SitemapGenerationError('PROVIDERS_SCHEMA_INVALID', { reason: 'client value is not strictly best' });
   }
   if (geography.ranking.criterion === 'google_rating' && geography.providers.some((provider) => provider.google_rating === null)) {
     throw new SitemapGenerationError('PROVIDERS_SCHEMA_INVALID', { reason: 'null google_rating under google_rating criterion' });

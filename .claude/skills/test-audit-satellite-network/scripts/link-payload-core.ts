@@ -4,7 +4,7 @@
 
 import { parse, type HTMLElement } from 'node-html-parser';
 import { pageRoute } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
-import { firstRankedListItem } from '../../_shared/libraries/ranked-list';
+import { rankedListItems } from '../../_shared/libraries/ranked-list';
 
 // 0.2.0 read shape: one site link placement plus optional per-page client_link.
 export interface LinkPlan {
@@ -47,6 +47,7 @@ export interface ClientLinkViolation {
 export interface ClientLinkSitemapPage {
   slug: string;
   url_path?: string;
+  providers?: string[];
 }
 
 // I5: an anchor is a client link when its host equals the client host or is a
@@ -68,7 +69,7 @@ function isDescendant(node: HTMLElement, ancestor: HTMLElement): boolean {
 // side: footer sites carry the link on every routed page; rank carries it on
 // rank_topn_slug; home carries it on the homepage route. Rendered side: every
 // sitemap route's anchors whose host matches I5 are counted; the planned route
-// must hold exactly one at the placement (footer element, body, or the first
+// must hold exactly one at the placement (footer element, body, or the earned
 // ranked-list item) with the planned text where the plan fixes it, every other
 // route must hold zero, and extra links fail.
 export function evaluateClientLinkPlan(input: {
@@ -82,6 +83,7 @@ export function evaluateClientLinkPlan(input: {
   const routes = [...new Map((sitemap.pages || []).flatMap((page) => page.url_path === undefined ? [] : [[pageRoute({ url_path: page.url_path }), page.slug]] as Array<[string, string]>)).entries()].map(([route, slug]) => ({ route, slug }));
   const clientHost = new URL(plan.client_url).hostname;
   const rankRoute = plan.site_placement === 'rank' && plan.rank_topn_slug !== undefined ? routeBySlug.get(plan.rank_topn_slug) : undefined;
+  const rankRow = (sitemap.pages || []).find((page) => page.slug === plan.rank_topn_slug);
 
   const violations: ClientLinkViolation[] = [];
   for (const page of plan.pages || []) {
@@ -132,7 +134,7 @@ export function evaluateClientLinkPlan(input: {
     const placementHolds =
       plan.site_placement === 'footer' ? anchor.closest('footer') !== null
         : plan.site_placement === 'home' ? anchor.closest('footer') === null
-          : (() => { const item = firstRankedListItem(root); return item !== null && isDescendant(anchor, item); })();
+          : (() => { const k = (rankRow?.providers ?? []).indexOf(plannedLink?.anchor_text ?? '') + 1; return k > 0 && isDescendant(anchor, rankedListItems(root)[k - 1] as HTMLElement); })();
     if (!placementHolds) violations.push({ slug: entry.slug, route: entry.route, reason: 'position_mismatch' });
     const plannedText = plan.site_placement === 'footer' || plan.site_placement === 'rank' ? plannedLink?.anchor_text : undefined;
     if (plannedText !== undefined && anchor.text.trim() !== plannedText) {

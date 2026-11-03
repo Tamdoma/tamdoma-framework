@@ -49,7 +49,7 @@ All halts print `HALT: <CODE>: <detail>` on stderr from the script; surface them
 
 | Code | Cause |
 |---|---|
-| `CLIENT_NOT_RANKABLE` | Client missing, tied, or not strictly first under the ranking criterion; a comparison table prints on stdout |
+| `CLIENT_NOT_RANKABLE` | Client missing or has no value under the ranking criterion (or missing from override evidence); a comparison table prints on stdout |
 | `PROVIDER_SEARCH_INSUFFICIENT` | A review city has fewer than `min_providers` observations |
 | `PROVIDERS_SCHEMA_INVALID` | Observations, config, or output fails schema or invariant validation |
 | `POOLS_SCHEMA_INVALID` | Pool observations, config, or a built pool file fails schema, vocabulary, uniqueness, empty, or source validation |
@@ -64,7 +64,7 @@ All halts print `HALT: <CODE>: <detail>` on stderr from the script; surface them
 | Check | Pass condition |
 |---|---|
 | Cities | one geography per distinct review-site `target_city` |
-| Client | exactly one provider named `client.name` per city, `order[0]` is the client |
+| Client | `order` is the evidence sort; the client needs exactly one provider record per city |
 | Sourcing | every ranked or printed field carries `source_url` + `observed_at` |
 | Inactive | no review sites produces `active: false`, `geographies: []` |
 | Preflight | For a requested recorded citation refresh, exit 0 or 4 continues to citation collection; otherwise exit 0 skips the session, exit 3 runs the session, and exit 4 resumes at the verdict's evidence step. Exit 1 halts verbatim. |

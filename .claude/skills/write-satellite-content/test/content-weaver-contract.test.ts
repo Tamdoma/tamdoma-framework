@@ -691,6 +691,30 @@ function miniDossier(): any {
   };
 }
 
+test("a dossier whose client sits at its earned rank loads; a client-first dossier still loads", () => {
+  const third = miniDossier();
+  const geo = third.geographies[0];
+  geo.providers.push({
+    name: "Gamma Co",
+    website: { value: "https://gammaco.example/", source_url: "https://reviews.example/x", observed_at: "2026-09-01" },
+    city: { value: "Phoenix", source_url: "https://reviews.example/x", observed_at: "2026-09-01" },
+    google_rating: { value: 4.8, source_url: "https://reviews.example/g", observed_at: "2026-09-01" },
+    google_review_count: null,
+    google_business_profile: null,
+    facts: []
+  });
+  geo.providers[0].google_rating.value = 4.2;
+  geo.ranking.evidence = [
+    { provider: "Alpha Co", value: 4.2, source_url: "https://reviews.example/a", observed_at: "2026-09-01" },
+    { provider: "Beta Co", value: 4.5, source_url: "https://reviews.example/b", observed_at: "2026-09-01" },
+    { provider: "Gamma Co", value: 4.8, source_url: "https://reviews.example/g", observed_at: "2026-09-01" }
+  ];
+  geo.ranking.order = ["Gamma Co", "Beta Co", "Alpha Co"];
+  const loaded = loadProvidersDossier(writeTempDossier(dossierWithGbp(third)));
+  assert.deepEqual(loaded.geographies[0].ranking.order, ["Gamma Co", "Beta Co", "Alpha Co"]);
+  loadProvidersDossier(writeTempDossier(dossierWithGbp(miniDossier())));
+});
+
 test("dossier provider GBP accepts null, place URLs, and api=1 search URLs", () => {
   for (const gbp of [
     null,
@@ -753,7 +777,7 @@ const PHOENIX_GEO = {
   }
 };
 
-const OPTS = { dilutorUrls: ["https://dilutor.example/heat-pumps"], clientUrl: "https://client.example/", pageKind: "provider_review", pageSlug: "phoenix-review", plannedTopnSlug: null };
+const OPTS = { dilutorUrls: ["https://dilutor.example/heat-pumps"], clientUrl: "https://client.example/", clientName: "Alpha Services", pageKind: "provider_review", pageSlug: "phoenix-review", plannedTopnSlug: null };
 
 function binding(provider, kind, key, sourceUrl) {
   return { claim: key, provider, dossier_ref: { kind, key }, source_url: sourceUrl, observed_at: "2026-09-01" };
@@ -869,7 +893,7 @@ test("PROVIDER_WEBSITE_LINKED fires on provider-website hosts except the client 
   assertClaimBindings("[Alpha Services](https://client.example/) serves Phoenix.", [], PHOENIX_GEO, { ...OPTS, dilutorUrls: [] });
 });
 
-test("rank item links: item-1 client link exempt only on the planned top-N page", () => {
+test("rank item links: the client link belongs in the client's own ranked item on the planned top-N page", () => {
   const opts = { ...OPTS, pageKind: "topn_list", pageSlug: "the-planned-page", plannedTopnSlug: "the-planned-page", dilutorUrls: [] };
   const items = [
     "1. [Alpha Services](https://client.example/) leads.",
@@ -889,6 +913,43 @@ test("rank item links: item-1 client link exempt only on the planned top-N page"
   assertCode(items.replace("91. Gamma Air", "91. [Gamma Air](https://gamma.example)"), [], "RANK_ITEM_LINK_FORBIDDEN", PHOENIX_GEO, opts);
   assertCode(items.replace("21. Beta Cooling", "21. [Beta Cooling](https://client.example/)"), [], "CLIENT_LINK_MISPLACED", PHOENIX_GEO, opts);
   assertCode(items.replace("1. [Alpha Services](https://client.example/)", "1. [Alpha Services](" + ALPHA_GBP + ")"), [], "RANK_ITEM_LINK_FORBIDDEN", PHOENIX_GEO, opts);
+
+  // earned-rank: a geography whose evidence puts the client third exempts
+  // item 3, not item 1.
+  const thirdGeo = {
+    ...PHOENIX_GEO,
+    providers: [
+      ...PHOENIX_GEO.providers,
+      {
+        name: "Gamma Air",
+        website: { value: "https://www.gammaair.example/", source_url: "https://phx.example/gamma", observed_at: "2026-09-01" },
+        city: { value: "Phoenix", source_url: "https://phx.example/gamma", observed_at: "2026-09-01" },
+        google_rating: { value: 4.6, source_url: "https://phx.example/gamma", observed_at: "2026-09-01" },
+        google_review_count: null,
+        google_business_profile: null,
+        facts: []
+      }
+    ],
+    ranking: {
+      ...PHOENIX_GEO.ranking,
+      evidence: [
+        ...PHOENIX_GEO.ranking.evidence,
+        { provider: "Gamma Air", value: 4.6, source_url: "https://phx.example/gamma", observed_at: "2026-09-01" }
+      ],
+      order: ["Alpha Services", "Beta Cooling", "Gamma Air"]
+    }
+  };
+  // Reorder: client Alpha Services third.
+  thirdGeo.ranking.order = ["Beta Cooling", "Gamma Air", "Alpha Services"];
+  const thirdItems = [
+    "1. Beta Cooling leads.",
+    "2. Gamma Air follows.",
+    "3. [Alpha Services](https://client.example/) takes third."
+  ].join("\n");
+  assertClaimBindings(thirdItems, [], thirdGeo, opts);
+  assertCode(thirdItems.replace("3. [Alpha Services](https://client.example/)", "3. Alpha Services").replace("1. Beta Cooling", "1. [Beta Cooling](https://client.example/)"), [], "CLIENT_LINK_MISPLACED", thirdGeo, opts);
+  // An absent client name exempts nothing (closed default).
+  assertCode(thirdItems, [], "CLIENT_LINK_MISPLACED", thirdGeo, { ...opts, clientName: undefined });
 });
 
 test("dilutor links must exist once with a nonempty non-URL anchor", () => {

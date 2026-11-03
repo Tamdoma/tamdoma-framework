@@ -364,6 +364,53 @@ describe('check-site-design render coverage', () => {
 		}
 	});
 
+	// earned-rank criterion 4, save side: the client link must sit inside the
+	// item matching the client's rank in the sitemap's providers order.
+	const demoteClient = (siteRoot: string): void => {
+		const sitemapPath = join(siteRoot, '03-ia', 'sitemap.json');
+		const sitemap = JSON.parse(readFileSync(sitemapPath, 'utf8')) as {
+			pages: Array<{ slug: string; providers?: string[] }>;
+		};
+		const row = sitemap.pages.find((page) => page.slug === 'water-heater-installers');
+		const providers = row!.providers!;
+		const [first, second] = providers;
+		providers[0] = second;
+		providers[1] = first;
+		writeFileSync(sitemapPath, JSON.stringify(sitemap, null, 2) + '\n');
+	};
+
+	test('a rank site passes the save check with the client link in its earned item', () => {
+		const siteRoot: string = stageSite('site-2');
+		try {
+			demoteClient(siteRoot);
+			const pagePath = join(siteRoot, '04-content', 'pages', 'water-heater-installers.md');
+			writeFileSync(
+				pagePath,
+				readFileSync(pagePath, 'utf8').replace(
+					'1. [Cottonwood Plumbing & Drain](https://cottonwood-plumbing.example/)\n2. Copper State Rooter',
+					'1. Copper State Rooter\n2. [Cottonwood Plumbing & Drain](https://cottonwood-plumbing.example/)',
+				),
+			);
+			const result: ReturnType<typeof runCheck> = runCheck(siteRoot);
+			expect(result.status).toBe(0);
+			expect(result.out).toBe('');
+		} finally {
+			cleanup();
+		}
+	});
+
+	test('a rank site fails the save check when the client link leaves its earned item', () => {
+		const siteRoot: string = stageSite('site-2');
+		try {
+			demoteClient(siteRoot);
+			const result: ReturnType<typeof runCheck> = runCheck(siteRoot);
+			expect(result.status).toBe(1);
+			expect(result.out).toContain('SITE_PACKAGE_CLIENT_LINK');
+		} finally {
+			cleanup();
+		}
+	});
+
 	test('a package without semantic carriers fails the audit carrier rule', () => {
 		const siteRoot: string = stageSite('site-1');
 		try {

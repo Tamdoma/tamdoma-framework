@@ -313,7 +313,6 @@ function validateProviderPipeline(): void {
   const providerReviews = sitemap.pages.filter((page) => page.page_kind === 'provider_review');
   assert(providerReviews.length >= 5 && providerReviews.length <= 8, `provider_review count out of range: ${providerReviews.length}`);
   assert(providerReviews.every((page, index) => page.provider_name === order[index]), 'provider_review pages do not follow ranking.order');
-  assert(providerReviews[0].provider_name === clientName, 'client is not the first provider_review');
   assert(providerReviews.every((page) => page.slug === slugifyProvider(page.provider_name!)), 'provider_review slug is not slugify(provider_name)');
   const topnPages = sitemap.pages.filter((page) => page.page_kind === 'topn_list');
   assert(topnPages.length > 0, 'no topn_list pages generated');
@@ -359,6 +358,25 @@ function validateProviderPipeline(): void {
     file.geographies[0].ranking.evidence = file.geographies[0].ranking.evidence.map((entry) => ({ ...entry, provider: renames.get(entry.provider) ?? entry.provider }));
   }) }));
   assert(colliding.code === 'PROVIDER_SLUG_COLLISION', `unexpected colliding-slugs code ${colliding.code}`);
+
+  // earned-rank: a dossier whose evidence puts the client third is a valid
+  // input; the sitemap keeps the evidence order and provider_review pages
+  // stay the evidence prefix with no client guarantee.
+  const thirdPath = writeMutant('client-third', (file) => {
+    const geo = file.geographies.find((entry) => entry.target_city === 'Phoenix')!;
+    const rating = (name: string) => geo.ranking.evidence.find((entry) => entry.provider === name)!.value;
+    const client = geo.ranking.order[0];
+    geo.ranking.evidence.find((entry) => entry.provider === client)!.value = geo.ranking.evidence[1].value - 0.15;
+    geo.ranking.order = [...geo.ranking.evidence].sort((a, b) => b.value - a.value).map((entry) => entry.provider);
+    assert(geo.ranking.order.indexOf(client) === 2, 'client is not third after the mutate');
+  });
+  const thirdSitemap = generateSitemap({ ...reviewInput, providers_path: thirdPath });
+  const thirdOrder = readJson<ProvidersFileLike>(thirdPath).geographies.find((entry) => entry.target_city === 'Phoenix')!.ranking.order;
+  const thirdReviews = thirdSitemap.pages.filter((page) => page.page_kind === 'provider_review');
+  assert(thirdReviews.every((page, index) => page.provider_name === thirdOrder[index]), 'client-third provider_review pages do not follow ranking.order');
+  assert(thirdReviews[0].provider_name !== clientName, 'client-third dossier still puts the client first');
+  const thirdTopn = thirdSitemap.pages.filter((page) => page.page_kind === 'topn_list');
+  assert(thirdTopn.every((page) => JSON.stringify(page.providers) === JSON.stringify(thirdOrder)), 'client-third topn_list.providers is not the full ranking.order');
 }
 
 function slugifyProvider(value: string): string {

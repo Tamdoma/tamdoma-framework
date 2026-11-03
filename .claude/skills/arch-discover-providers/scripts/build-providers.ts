@@ -194,9 +194,6 @@ export function validateProviders(doc: unknown): asserts doc is ProvidersFile {
     if ([...order].sort().join('\n') !== [...names].sort().join('\n')) {
       schemaInvalid(`${geography.target_city}: ranking.order is not a permutation of provider names`);
     }
-    if (order[0] !== file.client.name) {
-      schemaInvalid(`${geography.target_city}: ranking.order[0] must be the client`);
-    }
     const evidence = geography.ranking.evidence;
     const seen = new Set<string>();
     for (const entry of evidence) {
@@ -222,10 +219,6 @@ export function validateProviders(doc: unknown): asserts doc is ProvidersFile {
     const expectedOrder = [...sorted.map((e) => e.provider), ...order.filter((n) => !seen.has(n.toLowerCase()))];
     if (order.join('\n') !== expectedOrder.join('\n')) {
       schemaInvalid(`${geography.target_city}: ranking.order does not equal evidence sorted under direction`);
-    }
-    const clientEntry = evidence.find((e) => e.provider === file.client.name);
-    if (!clientEntry || sorted[0]?.provider !== file.client.name || sorted[1]?.value === clientEntry.value) {
-      schemaInvalid(`${geography.target_city}: client is not strictly best under ${geography.ranking.criterion}`);
     }
   }
 }
@@ -304,13 +297,6 @@ function rankGeography(
       comparisonTable('google_rating', evidence)
     );
   }
-  if (sorted[0]?.name !== clientName || sorted[1]?.google_rating?.value === clientRating.value) {
-    throw new HaltError(
-      'CLIENT_NOT_RANKABLE',
-      `${city}: client ${clientName} is not strictly first under criterion google_rating`,
-      comparisonTable('google_rating', evidence)
-    );
-  }
   return {
     criterion: 'google_rating',
     label: 'Google rating',
@@ -360,13 +346,6 @@ function rankWithOverride(
     throw new HaltError(
       'CLIENT_NOT_RANKABLE',
       `${city}: client ${clientName} has no value under criterion ${operatorRanking.criterion}`,
-      table
-    );
-  }
-  if (sorted[0]?.provider !== clientName || sorted[1]?.value === clientEntry.value) {
-    throw new HaltError(
-      'CLIENT_NOT_RANKABLE',
-      `${city}: client ${clientName} is not strictly first under criterion ${operatorRanking.criterion}`,
       table
     );
   }

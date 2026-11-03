@@ -1535,6 +1535,13 @@ describe('prepare-briefs', () => {
       const brief = JSON.parse(fs.readFileSync(path.join(briefsDir, file), 'utf8')) as Record<string, unknown>;
       expect(brief.planned_topn_slug).toBe(null);
     }
+    // earned-rank: this repo carries no providers.json, so provider_context is
+    // null and client_name is omitted (only written beside provider_context).
+    for (const file of fs.readdirSync(briefsDir).sort()) {
+      const brief = JSON.parse(fs.readFileSync(path.join(briefsDir, file), 'utf8')) as Record<string, unknown>;
+      expect(brief.provider_context).toBe(null);
+      expect(brief.client_name).toBeUndefined();
+    }
   });
 
   test('B1.1 prep maps only planned body links and drops body_link_planning', async () => {
@@ -1665,6 +1672,7 @@ describe('prepare-briefs', () => {
         'brief ' + file + ': ' + JSON.stringify(validateBriefSchema.errors)
       ).toBe(true);
       expect(brief.provider_context.target_city).toBe('Tucson');
+      expect((brief as { client_name?: string }).client_name).toBe('Client Co');
       expect(brief.provider_context.providers.map((p) => p.name)).toEqual(['Client Co', 'Valley Comfort']);
       const client = brief.provider_context.providers[0];
       expect(client.google_business_profile).toEqual(gbp);
