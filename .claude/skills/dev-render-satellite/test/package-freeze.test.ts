@@ -150,9 +150,12 @@ describe('frozen RENDERER_VERSION bundle', () => {
 		}
 	});
 
-	// package-desktop-nav criterion 1: the new bundle expands {{{nav_links}}}
-	// to nav.site-nav carrying the same <li> markup the menu list emits.
-	test('frozen RENDERER_VERSION expands {{{nav_links}}} to nav.site-nav matching the menu list', async () => {
+	// package-desktop-nav criterion 1 (amended by grouped-site-nav): the new
+	// bundle expands {{{nav_links}}} to nav.site-nav grouping selected
+	// parent-child pairs into details.site-nav-group disclosures whose
+	// flattened anchors equal the menu's; the group script rides inside the
+	// nav (renderer-owned, emitted only because groups exist).
+	test('frozen RENDERER_VERSION expands {{{nav_links}}} to nav.site-nav with grouped disclosures', async () => {
 		const runRoot = mkdtempSync(join(tmpdir(), 'package-freeze-navlinks-'));
 		try {
 			const ctx = makeRunRoot(runRoot);
@@ -170,11 +173,16 @@ describe('frozen RENDERER_VERSION bundle', () => {
 			frozenRender(RENDERER_VERSION, siteRoot, SITE1_URL, 'site-1');
 			const index = readFileSync(join(siteRoot, '07-build', 'dist', 'index.html'), 'utf8');
 			const root = parseHtml(index);
-			const navLis = root.querySelector('nav.site-nav')?.querySelectorAll('ul > li').map((li) => li.toString()) ?? [];
-			const menuLis = root.querySelector('details.site-menu')?.querySelectorAll('ul > li').map((li) => li.toString()) ?? [];
-			expect(navLis.length).toBeGreaterThan(0);
-			expect(navLis).toEqual(menuLis);
-			expect(root.querySelector('nav.site-nav')?.querySelector('script')).toBeNull();
+			const siteNav = root.querySelector('nav.site-nav');
+			expect(siteNav, 'nav.site-nav present').not.toBeNull();
+			const navLinks = siteNav?.querySelectorAll('a').map((a) => a.getAttribute('href') ?? '') ?? [];
+			const menuLinks = root.querySelector('details.site-menu')?.querySelectorAll('a').map((a) => a.getAttribute('href') ?? '') ?? [];
+			expect(navLinks.length).toBeGreaterThan(0);
+			expect([...navLinks].sort()).toEqual([...menuLinks].sort());
+			expect(siteNav?.querySelectorAll('details.site-nav-group').length ?? 0).toBe(2);
+			const script = siteNav?.querySelector('script');
+			expect(script).not.toBeNull();
+			expect(script?.textContent ?? '').toContain('site-nav-group');
 		} finally {
 			rmSync(runRoot, { recursive: true, force: true });
 		}

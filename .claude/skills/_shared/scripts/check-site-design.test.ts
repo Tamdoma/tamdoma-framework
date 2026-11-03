@@ -424,6 +424,41 @@ describe('check-site-design render coverage', () => {
 			cleanup();
 		}
 	});
+
+	// grouped-site-nav criterion 8: site.css may style the renderer-owned
+	// details.site-nav-group / summary hooks — the save check accepts the
+	// styled package, and still adjudicates it (a companion rule break on
+	// the same styled package must fail).
+	test('a chrome styling details.site-nav-group passes; the styled package still fails other rules', () => {
+		const groupCss =
+			'\n/* nav groups */\ndetails.site-nav-group > summary { list-style: none; cursor: pointer; }\ndetails.site-nav-group[open] > ul { position: absolute; z-index: 30; }\n';
+		const okRoot: string = stageSite('site-1');
+		try {
+			const cssPath = join(okRoot, '05-design-system', 'site-design', 'site.css');
+			writeFileSync(cssPath, readFileSync(cssPath, 'utf8') + groupCss);
+			const result: ReturnType<typeof runCheck> = runCheck(okRoot);
+			expect(result.status).toBe(0);
+			expect(result.out).toBe('');
+		} finally {
+			cleanup();
+		}
+		// Condition case: group styling must not mask the check's other
+		// rules — the same styled package with chrome missing {{{nav}}} fails.
+		const badRoot: string = stageSite('site-1');
+		try {
+			const cssPath = join(badRoot, '05-design-system', 'site-design', 'site.css');
+			writeFileSync(cssPath, readFileSync(cssPath, 'utf8') + groupCss);
+			writeFileSync(
+				join(badRoot, '05-design-system', 'site-design', 'chrome.html'),
+				'<body>{{site.name}}{{{body}}}</body>\n',
+			);
+			const result: ReturnType<typeof runCheck> = runCheck(badRoot);
+			expect(result.status).toBe(1);
+			expect(result.out).toContain('SITE_PACKAGE_');
+		} finally {
+			cleanup();
+		}
+	});
 });
 
 // footer-link-block: every {{{client_link}}} slot in chrome.html sits alone in

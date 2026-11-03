@@ -171,10 +171,14 @@ describe('site-package render', () => {
 		}
 	});
 
-	// package-desktop-nav criterion 1: chrome may carry one {{{nav_links}}}
-	// beside {{{nav}}}; it expands to nav.site-nav whose <li> entries are the
-	// same markup the menu's list emits, with no added script.
-	test('chrome {{{nav_links}}} emits nav.site-nav with the menu list\'s entries (site-1)', async () => {
+	// package-desktop-nav criterion 1 (amended by grouped-site-nav criterion
+	// 1): chrome may carry one {{{nav_links}}} beside {{{nav}}}; it expands
+	// to nav.site-nav grouping selected parent-child sitemap pairs as
+	// details.site-nav-group disclosures. Every link still matches an anchor
+	// the menu emits (flattened set equality), all other routes stay
+	// top-level, and the phone menu keeps nested <ul>s — never a <details>
+	// inside details.site-menu.
+	test('chrome {{{nav_links}}} emits nav.site-nav with grouped disclosures (site-1)', async () => {
 		const ctx = seedPackageRun('s1-navlinks');
 		try {
 			const chromePath = join(
@@ -191,15 +195,60 @@ describe('site-package render', () => {
 			const root = parseHtml(readDist(ctx, 'site-1', 'index.html'));
 			const siteNav = root.querySelector('nav.site-nav');
 			expect(siteNav, 'nav.site-nav present').not.toBeNull();
-			const navLis = siteNav?.querySelectorAll('ul > li').map((li) => li.toString()) ?? [];
-			const menuLis =
-				root.querySelector('details.site-menu')?.querySelectorAll('ul > li').map((li) => li.toString()) ?? [];
-			expect(navLis.length).toBeGreaterThan(0);
-			expect(navLis).toEqual(menuLis);
-			for (const li of navLis) expect(li).toContain('class="text-role-link"');
-			// The list carries no script: the only script remains the menu's
-			// self-locating toggle handler and the JSON-LD block(s).
-			expect(siteNav?.querySelector('script')).toBeNull();
+
+			const navLinks = (siteNav?.querySelectorAll('a') ?? []).map((a) => a.getAttribute('href') ?? '');
+			const menuLinks = (root.querySelector('details.site-menu')?.querySelectorAll('a') ?? []).map(
+				(a) => a.getAttribute('href') ?? '',
+			);
+			expect(navLinks.length).toBeGreaterThan(0);
+			expect([...navLinks].sort()).toEqual([...menuLinks].sort());
+			for (const a of siteNav?.querySelectorAll('a') ?? []) {
+				expect(a.getAttribute('class') ?? '').toContain('text-role-link');
+			}
+
+			// site-1's two selected parent-child pairs emit exactly two groups,
+			// each panel listing the parent link then the child; every other
+			// selected route — home included — stays a top-level link.
+			const groups = siteNav?.querySelectorAll('details.site-nav-group') ?? [];
+			expect(groups.length).toBe(2);
+			const groupHrefs = groups.map((g) =>
+				(g.querySelectorAll('ul a') ?? []).map((a) => a.getAttribute('href') ?? ''),
+			);
+			expect(groupHrefs).toContainEqual(['/water-heater-services', '/water-heater-services/iron-horse']);
+			expect(groupHrefs).toContainEqual(['/plumbing-installation-services', '/plumbing-installation-services/poets-square']);
+			for (const g of groups) {
+				expect(g.querySelector('summary')).not.toBeNull();
+			}
+			const topUl = siteNav?.querySelector('ul');
+			const topLis = (siteNav?.querySelectorAll('li') ?? []).filter(
+				(li) => li.parentNode === topUl,
+			);
+			const topKeys = topLis.map((li) =>
+				li.querySelector('details.site-nav-group') !== null
+					? 'group'
+					: (li.querySelector('a')?.getAttribute('href') ?? ''),
+			);
+			expect(topKeys).toEqual([
+				'/',
+				'group',
+				'group',
+				'/appliance-installation',
+				'/awards-and-recognition',
+				'/why-you-should-consider-plumbing-as-a-career',
+				'/roto-rooter-jingle-turns-67',
+			]);
+
+			// The menu shows the same tree as plain nested lists — no
+			// <details> may nest inside details.site-menu.
+			const menu = root.querySelector('details.site-menu');
+			expect(menu?.querySelectorAll('details.site-nav-group').length ?? 0).toBe(0);
+			expect(menu?.querySelectorAll('ul ul a').length ?? 0).toBe(2);
+
+			// Group behaviour rides the renderer's own script: it exists
+			// exactly because groups exist and it is not the package's.
+			const script = siteNav?.querySelector('script');
+			expect(script).not.toBeNull();
+			expect(script?.text ?? '').toContain('site-nav-group');
 			expect(readDist(ctx, 'site-1', 'index.html')).not.toContain('{{{nav');
 		} finally {
 			cleanup();
