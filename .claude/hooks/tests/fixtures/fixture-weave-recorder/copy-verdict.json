@@ -1,0 +1,125 @@
+{
+  "_schema_version": "1.0.0",
+  "verdict": "findings",
+  "bound_evidence_sha256": "8cc6c9d22462b0c87e6fd8f80b17be6055b433e8b7eae78860f26b18e5885814",
+  "provenance": "verify-session",
+  "findings": [
+    {
+      "finding": "Site-3 home and contact open the purpose statement with the 'This site exists to ...' frame that every other network site also uses to state its reason (site-4 uses it on home, about and contact, site-2 on home, about and contact, site-1 on its about page). Site-3 also repeats the same frame between its own home and contact pages.",
+      "reference": 0,
+      "pages": [
+        {
+          "site_id": "site-3",
+          "slug": "home",
+          "passage": "This site exists to help readers budget honestly, including the costs quotes tend to leave out, and each guide shows its math so you can run the sums yourself.",
+          "direction": "Keep the first two sentences ('A quote is one number. A budget is the list behind it.'). Replace the purpose sentence with one that describes what a reader does with a guide, in the reader's terms: take the quote, list its lines, add them up. State it as an action or a promise about the guides, not as a statement of why the site exists. Avoid 'This site exists to', 'exists to explain', and 'before a real quote is on the table'."
+        },
+        {
+          "site_id": "site-3",
+          "slug": "contact",
+          "passage": "This site exists to help readers budget honestly, and a real quote gives it something concrete to work from.",
+          "direction": "Open on the reader's action: send in a quote, or a job, that you cannot add up. Do not restate the site's purpose on this page, because the home and our-story pages already carry it. Make the second sentence say what a submitted quote lets the site do for that reader. Avoid 'This site exists to' and avoid reusing the home page's 'budget honestly' sentence."
+        },
+        {
+          "site_id": "site-4",
+          "slug": "home",
+          "passage": "This site exists to explain what a fair price looks like before a real quote is on the table."
+        },
+        {
+          "site_id": "site-2",
+          "slug": "home",
+          "passage": "This site exists to explain how maintenance schedules shift when a household actually uses the space hard."
+        },
+        {
+          "site_id": "site-1",
+          "slug": "awards-and-recognition",
+          "passage": "This site exists to explain how homes age and which systems demand attention at each stage."
+        }
+      ]
+    },
+    {
+      "finding": "The form-flow pages use heading text and shapes that recur on other sites. Site-3 contact repeats the heading 'What happens next' (site-1 contact and site-4 contact use it verbatim, site-2 uses 'What happens after you send') in the same invitation, form, what-happens-next order. Site-3 thank-you repeats the heading 'Where to go next' (site-2 thank-you verbatim, site-1 as 'Where to read next') and its 'Your request went through' heading matches the 'Your message went through' / 'Your form went through' opening on the other three sites.",
+      "reference": 1,
+      "pages": [
+        {
+          "site_id": "site-3",
+          "slug": "contact",
+          "passage": "What happens next",
+          "direction": "Rename the three headings so each names the concrete step in this site's quote-budget terms and drop the invitation, form, what-happens-next sequence. For example: a heading about sending the quote you cannot add up, a heading about what to put in the message, and a heading about what the site does with it. Avoid 'What happens next', 'An invitation', 'How to use the form', 'Write to us' and 'How to reach us'."
+        },
+        {
+          "site_id": "site-3",
+          "slug": "thank-you",
+          "passage": "Where to go next",
+          "direction": "Replace both headings with ones that name the specific action in this site's terms, for example one that confirms the quote is in and one that points the reader to the guides or the worksheet. Avoid 'went through', 'Where to go next' and 'Where to read next'."
+        },
+        {
+          "site_id": "site-1",
+          "slug": "contact",
+          "passage": "What happens next"
+        },
+        {
+          "site_id": "site-4",
+          "slug": "contact",
+          "passage": "What happens next"
+        },
+        {
+          "site_id": "site-2",
+          "slug": "thank-you",
+          "passage": "Where to go next"
+        },
+        {
+          "site_id": "site-1",
+          "slug": "thank-you",
+          "passage": "Where to read next"
+        }
+      ]
+    },
+    {
+      "finding": "Five site-3 articles end their opening paragraph with the same sentence narrating that no published figures were supplied. That narrates the writer's missing sources to the reader, which the writer guidance forbids, and it repeats the 'this page does not X because nothing backs it' framing used on site-4 question pages and a site-2 list page.",
+      "reference": 2,
+      "pages": [
+        {
+          "site_id": "site-3",
+          "slug": "bleeding-the-radiant-loop",
+          "passage": "The page prints no prices, because no published figures were supplied for it.",
+          "direction": "Cut the sentence and any other 'no prices because ...' wording in the body. End the opening on the overlap with a tank sediment flush and what the worksheet lets the reader do: put the numbers from the radiant loop line and the flush line of their own quote in separate rows. Avoid 'prints no prices', 'no published figures' and any 'because' clause about missing inputs."
+        },
+        {
+          "site_id": "site-3",
+          "slug": "reading-a-main-cleanout-cap",
+          "passage": "It prints no prices, because no published figures were supplied for it.",
+          "direction": "Cut the sentence and any other wording about missing figures in the body. End the opening on the cap job as one row among the other lines of the visit, with the worksheet inviting the reader to enter the amount their quote shows for it. Avoid 'prints no prices', 'no published figures' and any 'because' clause about missing inputs."
+        },
+        {
+          "site_id": "site-3",
+          "slug": "testing-high-limit-switch",
+          "passage": "The page prints no prices, because no published figures were supplied for it.",
+          "direction": "Cut the sentence and any other wording about missing figures in the body. Close the opening by saying what the reader ends up with after filling in the worksheet: a quote with two jobs split into separate, labeled rows. Avoid 'prints no prices', 'no published figures' and any 'because' clause about missing inputs."
+        },
+        {
+          "site_id": "site-3",
+          "slug": "cleaning-the-pop-up-stopper",
+          "passage": "The page prints no prices, because no published figures were supplied for it.",
+          "direction": "Cut the sentence and any other wording about missing figures in the body. Replace it with an instruction to the reader: copy each line from your quote into the worksheet, one row per job, stopper and kitchen drain separately. Avoid 'prints no prices', 'no published figures' and any 'because' clause about missing inputs."
+        },
+        {
+          "site_id": "site-3",
+          "slug": "testing-the-pressure-relief-valve",
+          "passage": "The page prints no prices, because no published figures were supplied for it.",
+          "direction": "Cut the sentence and any other wording about missing figures in the body. Keep the opening to the test as its own line on a quote, and add one short sentence telling the reader to enter the amount their quote shows on that line. Avoid 'prints no prices', 'no published figures' and any 'because' clause about missing inputs."
+        },
+        {
+          "site_id": "site-4",
+          "slug": "whats-the-importance-of-water-pressure-maintenance",
+          "passage": "This page does not say why pressure matters or what a good reading is, because nothing it draws on backs either claim."
+        },
+        {
+          "site_id": "site-2",
+          "slug": "tank-water-heater-sizing",
+          "passage": "It gives no sizing numbers, because the facts we have do not back any."
+        }
+      ]
+    }
+  ]
+}

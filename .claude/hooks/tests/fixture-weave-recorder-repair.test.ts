@@ -3,6 +3,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { afterEach, expect, test } from 'bun:test';
+import type { CopyFinding } from '../../workflow/scripts/record-fixture-weave';
 
 const repo: string = path.resolve(import.meta.dir, '../../..');
 const recorderRel: string = '.claude/workflow/scripts/record-fixture-weave.ts';
@@ -122,6 +123,31 @@ mock.module(replayPath, () => ({ ...replay,
   expect(fixtureBytes(root)).toEqual(before);
 }, 30_000);
 
+test('D14: carry recorded unrelated copy findings and repair only named members of a mixed finding', async (): Promise<void> => {
+  const { scopeCopyReview } = await import('../../workflow/scripts/record-fixture-weave');
+  type CopyFinding = ReturnType<typeof scopeCopyReview>['carried'][number];
+  type RepairEntry = ReturnType<typeof scopeCopyReview>['entries'][number];
+  const recorded: { findings: CopyFinding[] } = JSON.parse(fs.readFileSync(path.join(import.meta.dir, 'fixtures/fixture-weave-recorder/copy-verdict.json'), 'utf8'));
+  const entriesFor = (findings: CopyFinding[]): RepairEntry[] => findings.flatMap((finding: CopyFinding): RepairEntry[] => finding.pages
+    .filter((page): boolean => page.site_id === 'site-3')
+    .map((page): RepairEntry => ({ unit_id: page.site_id + '/' + page.slug, kind: 'paragraphs', items: ['cross_site_copy_review: ' + finding.finding] })));
+  const named: ReadonlySet<string> = new Set(['site-3/our-story']);
+  const carried: ReturnType<typeof scopeCopyReview> = scopeCopyReview(entriesFor(recorded.findings), recorded.findings, named);
+  expect(carried.entries).toEqual([]);
+  expect(carried.carried).toEqual(recorded.findings);
+
+  const mixed: CopyFinding = { finding: 'The named page repeats an unnamed page.', pages: [
+    { ...recorded.findings[0].pages[0], site_id: 'site-3', slug: 'our-story' },
+    recorded.findings[0].pages[0],
+  ] };
+  const findings: CopyFinding[] = [...recorded.findings, mixed];
+  const scoped: ReturnType<typeof scopeCopyReview> = scopeCopyReview(entriesFor(findings), findings, named);
+  expect(scoped.entries.map((entry: RepairEntry): string => entry.unit_id)).toEqual(['site-3/our-story']);
+  expect(scoped.carried).toEqual(recorded.findings);
+  const mechanical: RepairEntry = { unit_id: 'site-3/home', kind: 'paragraphs', items: ['body_h1: recorded body'] };
+  expect(scopeCopyReview([...entriesFor(findings), mechanical], findings, named).entries).toContainEqual(mechanical);
+});
+
 test('F3: chrome-only recording reaches the real chrome repair handoff without page sessions', (): void => {
   const root: string = recordingFixture(`
 mock.module(replayPath, () => ({ ...replay,
@@ -186,10 +212,17 @@ mock.module(replayPath, () => ({ ...replay,
     const handoff = JSON.parse(fs.readFileSync(args[2], 'utf8'));
     const network: string = replay.consumerPaths(cwd, 'fixture-network-2026-q1').artifactRoot;
     fs.writeFileSync(path.join(network, '00-network/copy-evidence.json'), JSON.stringify({ evidence_sha256: 'copy-proof-evidence', sites: [] }));
+    const copy: { findings: { finding: string; pages: { site_id: string; slug: string }[] }[] } = judged
+      ? JSON.parse(fs.readFileSync(path.join(repo, '.claude/hooks/tests/fixtures/fixture-weave-recorder/copy-verdict.json'), 'utf8'))
+      : { findings: [] };
+    if (judged) fs.writeFileSync(path.join(network, '00-network/copy-verdict.json'), JSON.stringify({ ...copy, bound_evidence_sha256: 'copy-proof-evidence' }));
+    const units: string[] = [...new Set(['site-3/home', ...copy.findings.flatMap((finding) => finding.pages.filter((page) => page.site_id === 'site-3').map((page) => page.site_id + '/' + page.slug))])];
+    const repairs = units.map((unit: string) => ({ unit_id: unit, kind: 'paragraphs', items: [
+      ...(unit === 'site-3/home' ? ['body_h1: recorded body'] : []),
+      ...copy.findings.filter((finding) => finding.pages.some((page) => page.site_id + '/' + page.slug === unit)).map((finding) => 'cross_site_copy_review: ' + finding.finding),
+    ] }));
     fs.mkdirSync(handoff.outputs.report_dir, { recursive: true });
-    fs.writeFileSync(path.join(handoff.outputs.report_dir, 'repairs.json'), JSON.stringify({
-      repairs: [{ unit_id: 'site-3/home', kind: 'paragraphs', items: ['body_h1: recorded body'] }],
-    }));
+    fs.writeFileSync(path.join(handoff.outputs.report_dir, 'repairs.json'), JSON.stringify({ repairs }));
     return { code: 0, stdout: '', stderr: '' };
   },
 }));
@@ -200,9 +233,11 @@ mock.module(replayPath, () => ({ ...replay,
   expect(result.code).toBe(0);
   expect(fs.readFileSync(path.join(root, 'events.jsonl'), 'utf8').trim().split('\n').map((line: string): string => JSON.parse(line) as string))
     .toEqual(['verify-untouched', 'batch', 'verify-written', 'judgment', 'verify-judged']);
-  const meta: { copy_judgment_sessions: number; total_cost_usd: number } = JSON.parse(fs.readFileSync(path.join(root, fixtureRel, 'sites/site-3/04-content/recording-meta.json'), 'utf8'));
+  const meta: { copy_judgment_sessions: number; total_cost_usd: number; carried_copy_findings: CopyFinding[] } = JSON.parse(fs.readFileSync(path.join(root, fixtureRel, 'sites/site-3/04-content/recording-meta.json'), 'utf8'));
   expect(meta.copy_judgment_sessions).toBe(1);
   expect(meta.total_cost_usd).toBe(0.37);
+  const recordedCopy: { findings: CopyFinding[] } = JSON.parse(fs.readFileSync(path.join(import.meta.dir, 'fixtures/fixture-weave-recorder/copy-verdict.json'), 'utf8'));
+  expect(meta.carried_copy_findings).toEqual(recordedCopy.findings);
   const after: Map<string, string> = fixtureBytes(root);
   for (const [file, hash] of before) {
     if (!file.endsWith('/weave-manifest.json') && !file.endsWith('/recording-meta.json')) expect(after.get(file)).toBe(hash);
