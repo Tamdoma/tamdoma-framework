@@ -121,3 +121,54 @@ mock.module(replayPath, () => ({ ...replay,
     .toEqual(['verify-untouched', 'batch', 'verify-written']);
   expect(fixtureBytes(root)).toEqual(before);
 }, 30_000);
+
+test('F2: baseline residue still requires copy judgment and a verifying rerun before recording', (): void => {
+  const root: string = recordingFixture(`
+let wrote: boolean = false;
+let judged: boolean = false;
+const tracePath: string = path.join(repo, '.claude/workflow/scripts/lib/session-trace.ts');
+const traceModule = await import(tracePath);
+mock.module(tracePath, () => ({ ...traceModule, checkChildTier: () => ({ pass: true, failure: null }) }));
+mock.module(replayPath, () => ({ ...replay,
+  advanceChecked: (cwd: string, from: string, _flag: string, _arg: string, to: string) => replay.advanceOrdinary(cwd, from, to),
+  runBatchChunk: async () => { wrote = true; recordEvent('batch'); return []; },
+  runRepairSession: refuseLaunch,
+  launchChecked: async (launch: { consumer: string }) => {
+    judged = true;
+    recordEvent('judgment');
+    const transcript: string = path.join(launch.consumer, 'judgment.jsonl');
+    fs.writeFileSync(transcript, '');
+    const capture: string = path.join(launch.consumer, '.temp/hook-capture');
+    fs.mkdirSync(capture, { recursive: true });
+    fs.writeFileSync(path.join(capture, 'result-copy-proof.json'), JSON.stringify({ total_cost_usd: 0.37 }));
+    return { argv: [], cwd: launch.consumer, session_id: 'copy-proof', dispatches: [{
+      session_id: 'copy-proof', skill: 'write-satellite-content', handoff_path: '', tool_use_id: 'copy-proof-tool',
+      agent_id: 'copy-proof-agent', child_transcript_path: transcript, dispatched_at: '', stopped_at: '',
+    }] };
+  },
+  spawnBun: (args: string[], cwd: string) => {
+    if (!args[0].endsWith('verify-network.ts')) return replay.spawnBun(args, cwd);
+    recordEvent(wrote ? (judged ? 'verify-judged' : 'verify-written') : 'verify-untouched');
+    const handoff = JSON.parse(fs.readFileSync(args[2], 'utf8'));
+    fs.mkdirSync(handoff.outputs.report_dir, { recursive: true });
+    fs.writeFileSync(path.join(handoff.outputs.report_dir, 'repairs.json'), JSON.stringify({
+      repairs: [{ unit_id: 'site-3/home', kind: 'paragraphs', items: ['body_h1: recorded body'] }],
+    }));
+    return { code: 0, stdout: '', stderr: '' };
+  },
+}));
+`);
+  const before: Map<string, string> = fixtureBytes(root);
+  const result: ReturnType<typeof runRecorder> = runRecorder(root, 'site-3/our-story');
+  expect(result.stderr).toBe('');
+  expect(result.code).toBe(0);
+  expect(fs.readFileSync(path.join(root, 'events.jsonl'), 'utf8').trim().split('\n').map((line: string): string => JSON.parse(line) as string))
+    .toEqual(['verify-untouched', 'batch', 'verify-written', 'judgment', 'verify-judged']);
+  const meta: { copy_judgment_sessions: number; total_cost_usd: number } = JSON.parse(fs.readFileSync(path.join(root, fixtureRel, 'sites/site-3/04-content/recording-meta.json'), 'utf8'));
+  expect(meta.copy_judgment_sessions).toBe(1);
+  expect(meta.total_cost_usd).toBe(0.37);
+  const after: Map<string, string> = fixtureBytes(root);
+  for (const [file, hash] of before) {
+    if (!file.endsWith('/weave-manifest.json') && !file.endsWith('/recording-meta.json')) expect(after.get(file)).toBe(hash);
+  }
+}, 30_000);
