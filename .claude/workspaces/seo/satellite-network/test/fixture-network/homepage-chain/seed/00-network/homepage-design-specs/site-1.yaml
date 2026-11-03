@@ -1,0 +1,4 @@
+unit: site
+site_id: site-1
+lockup: separate
+pinning: static

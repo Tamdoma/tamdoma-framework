@@ -7,9 +7,9 @@
  */
 
 import { describe, expect, test } from 'bun:test';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync, cpSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, cpSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 
@@ -45,6 +45,18 @@ const runCheck = (siteRoot: string): { status: number; out: string } => {
 		status: proc.status ?? 1,
 		out: (proc.stdout + proc.stderr).trim(),
 	};
+};
+
+// The pinning check reads the site spec design-prep emits at
+// <artifact_root>/00-network/homepage-design-specs/<site_id>.yaml — the
+// sibling of each site root. Writing that file beside a staged site stages
+// the declaration; leaving it absent stages a non-network site root.
+const stageSpec = (siteRoot: string, fields: Record<string, unknown>): void => {
+	const specsDir = join(dirname(siteRoot), '00-network', 'homepage-design-specs');
+	mkdirSync(specsDir, { recursive: true });
+	const lines = ['unit: site', `site_id: ${basename(siteRoot)}`];
+	for (const [key, value] of Object.entries(fields)) lines.push(`${key}: ${value}`);
+	writeFileSync(join(specsDir, `${basename(siteRoot)}.yaml`), lines.join('\n') + '\n');
 };
 
 const roots: string[] = [];
@@ -113,6 +125,102 @@ describe('check-site-design render coverage', () => {
 				expect(result.status).toBe(0);
 				expect(result.out).toBe('');
 			}
+		} finally {
+			cleanup();
+		}
+	});
+
+	test('the committed packages pass under their seeded static specs', () => {
+		// directions-variety-axes criterion 4: the hand-written homepage-chain
+		// packages pass with their declared values; the chain specs declare
+		// pinning: static and the packages carry no header position rule.
+		try {
+			for (const siteId of ['site-1', 'site-2']) {
+				const siteRoot = stageSite(siteId);
+				stageSpec(siteRoot, { lockup: 'separate', pinning: 'static' });
+				const result = runCheck(siteRoot);
+				expect(result.status).toBe(0);
+				expect(result.out).toBe('');
+			}
+		} finally {
+			cleanup();
+		}
+	});
+
+	test('a sticky-declared package without a header position rule is refused', () => {
+		try {
+			const siteRoot = stageSite('site-1');
+			stageSpec(siteRoot, { lockup: 'separate', pinning: 'sticky' });
+			const result = runCheck(siteRoot);
+			expect(result.status).toBe(1);
+			expect(result.out).toContain('SITE_PACKAGE_PINNING');
+		} finally {
+			cleanup();
+		}
+	});
+
+	test('a sticky-declared package with a sticky or fixed header rule passes', () => {
+		try {
+			for (const rule of ['header { position: sticky; }', 'body > header { position: fixed; }']) {
+				const siteRoot = stageSite('site-1');
+				stageSpec(siteRoot, { lockup: 'separate', pinning: 'sticky' });
+				const css = join(siteRoot, '05-design-system', 'site-design', 'site.css');
+				writeFileSync(css, readFileSync(css, 'utf8') + '\n' + rule + '\n');
+				const result = runCheck(siteRoot);
+				expect(result.status, rule).toBe(0);
+			}
+			// A classed chrome header matches a class-named rule.
+			const siteRoot = stageSite('site-1');
+			stageSpec(siteRoot, { lockup: 'separate', pinning: 'sticky' });
+			const packageDir = join(siteRoot, '05-design-system', 'site-design');
+			const chromePath = join(packageDir, 'chrome.html');
+			writeFileSync(
+				chromePath,
+				readFileSync(chromePath, 'utf8').replace('<header>', '<header class="site-topbar">'),
+			);
+			const css = join(packageDir, 'site.css');
+			writeFileSync(css, readFileSync(css, 'utf8') + '\n.site-topbar { position: fixed; }\n');
+			expect(runCheck(siteRoot).status).toBe(0);
+		} finally {
+			cleanup();
+		}
+	});
+
+	test('a static-declared package with a header position rule is refused', () => {
+		try {
+			for (const rule of ['header { position: sticky; }', 'body > header { position: fixed; }']) {
+				const siteRoot = stageSite('site-1');
+				stageSpec(siteRoot, { lockup: 'separate', pinning: 'static' });
+				const css = join(siteRoot, '05-design-system', 'site-design', 'site.css');
+				writeFileSync(css, readFileSync(css, 'utf8') + '\n' + rule + '\n');
+				const result = runCheck(siteRoot);
+				expect(result.status).toBe(1);
+				expect(result.out).toContain('SITE_PACKAGE_PINNING');
+			}
+		} finally {
+			cleanup();
+		}
+	});
+
+	test('a site root with no declared pinning is not checked for it', () => {
+		try {
+			const siteRoot = stageSite('site-1');
+			const css = join(siteRoot, '05-design-system', 'site-design', 'site.css');
+			writeFileSync(css, readFileSync(css, 'utf8') + '\nheader { position: sticky; }\n');
+			const result = runCheck(siteRoot);
+			expect(result.status).toBe(0);
+		} finally {
+			cleanup();
+		}
+	});
+
+	test('a spec carrying another pinning value is refused', () => {
+		try {
+			const siteRoot = stageSite('site-1');
+			stageSpec(siteRoot, { lockup: 'separate', pinning: 'pinned' });
+			const result = runCheck(siteRoot);
+			expect(result.status).toBe(1);
+			expect(result.out).toContain('SITE_PACKAGE_PINNING');
 		} finally {
 			cleanup();
 		}

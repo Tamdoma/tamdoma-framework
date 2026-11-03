@@ -210,6 +210,9 @@ function ideaMap(pages: typeof SITEMAP_PAGES, index: number): Record<string, str
 	);
 }
 
+const LOCKUP_VALUES = ["integrated", "separate"] as const;
+const PINNING_VALUES = ["sticky", "static"] as const;
+
 function writeDirections(root: string, sites: Record<string, FixtureSite>): void {
 	writeFileSync(
 		join(root, "00-network", "homepage-directions.json"),
@@ -218,6 +221,8 @@ function writeDirections(root: string, sites: Record<string, FixtureSite>): void
 				site_id,
 				direction: `direction-${i}`,
 				kinds: ideaMap(site.sitemapPages ?? SITEMAP_PAGES, i),
+				lockup: LOCKUP_VALUES[i % LOCKUP_VALUES.length],
+				pinning: PINNING_VALUES[i % PINNING_VALUES.length],
 			}))
 		)
 	);
@@ -601,8 +606,8 @@ describe("design-prep directions revalidation", () => {
 			{ "site-1": {}, "site-2": {} },
 			{
 				directions: [
-					{ site_id: "site-1", direction: "direction-0", kinds: { home: "idea-0", about: "about-idea-0" } },
-					{ site_id: "site-2", direction: "direction-1", kinds: { home: "idea-1" } },
+					{ site_id: "site-1", direction: "direction-0", kinds: { home: "idea-0", about: "about-idea-0" }, lockup: "integrated", pinning: "sticky" },
+					{ site_id: "site-2", direction: "direction-1", kinds: { home: "idea-1" }, lockup: "separate", pinning: "static" },
 				],
 				plant: { "site-1.json": "{}" },
 			}
@@ -653,8 +658,8 @@ describe("design-prep directions revalidation", () => {
 		// C3/D1: two violations from different check stages pin the collected
 		// list — a fail-fast refactor drops the second one.
 		const directions = [
-			{ site_id: "site-1", direction: "shared direction", kinds: ideaMap(SITEMAP_PAGES, 0) },
-			{ site_id: "site-2", direction: "shared direction", kinds: ideaMap(SITEMAP_PAGES.filter((p) => p.page_kind !== "about"), 1) },
+			{ site_id: "site-1", direction: "shared direction", kinds: ideaMap(SITEMAP_PAGES, 0), lockup: "integrated", pinning: "sticky" },
+			{ site_id: "site-2", direction: "shared direction", kinds: ideaMap(SITEMAP_PAGES.filter((p) => p.page_kind !== "about"), 1), lockup: "separate", pinning: "static" },
 		];
 		const root = fixtureNetwork({ "site-1": {}, "site-2": {} }, { directions });
 		expect(run("test-network", root).status).toBe(0);
@@ -673,6 +678,48 @@ describe("design-prep directions revalidation", () => {
 });
 
 describe("design-prep repair bound", () => {
+	test("the spec carries the site's declared lockup and pinning on a create unit", () => {
+		const root = fixtureNetwork({ "site-1": {} });
+		expect(run("test-network", root).status).toBe(0);
+		expect(handoffs(root)).toContain("site-1.json");
+		const emitted = spec(root, "site-1");
+		expect(emitted.lockup).toBe("integrated");
+		expect(emitted.pinning).toBe("sticky");
+	});
+
+	test("the spec carries lockup and pinning on a repair unit", () => {
+		const root = fixtureNetwork({
+			"site-1": { hasPackage: true, cycle: 2, revision: 1, repairsUsed: 0, reviewRequest: { reasons: ["too similar to site-2"] } },
+		});
+		expect(run("test-network", root).status).toBe(0);
+		const emitted = spec(root, "site-1");
+		expect((emitted.repair as { reasons?: string[] } | undefined)?.reasons).toEqual(["too similar to site-2"]);
+		expect(emitted.lockup).toBe("integrated");
+		expect(emitted.pinning).toBe("sticky");
+	});
+
+	test("directions without the fields send prep into plan repair, and a repaired file lets prep continue", () => {
+		const root = fixtureNetwork({ "site-1": {}, "site-2": {} }, {
+			directions: [
+				{ site_id: "site-1", direction: "direction-0", kinds: ideaMap(SITEMAP_PAGES, 0) },
+				{ site_id: "site-2", direction: "direction-1", kinds: ideaMap(SITEMAP_PAGES, 1) },
+			],
+		});
+		expect(run("test-network", root).status).toBe(0);
+		expect(handoffs(root)).toEqual(["network-plan.json"]);
+		const plan = readHandoff(root, "network-plan.json");
+		const violations = (plan.inputs as Record<string, unknown>).directions_violations as string[];
+		expect(violations.join("\n")).toContain("site-1");
+		expect(violations.join("\n")).toContain("site-2");
+		expect(violations.join("\n")).toContain("lockup");
+		expect(violations.join("\n")).toContain("pinning");
+		// Repair adds only the fields; the next prep emits the site units.
+		writeDirections(root, { "site-1": {}, "site-2": {} });
+		expect(run("test-network", root).status).toBe(0);
+		expect(handoffs(root)).toContain("site-1.json");
+		expect(handoffs(root)).toContain("site-2.json");
+	});
+
 	test("a review request after the one cycle repair reports blocked, whatever the revision", () => {
 		// The revision bumped twice since the spent repair; the bound reads
 		// repairs_used within the cycle, not the revision number.

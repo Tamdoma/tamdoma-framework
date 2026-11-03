@@ -65,8 +65,38 @@ function setup(directions: unknown, kinds: Record<string, string[]> = SITE_KINDS
 	return { dir, directionsPath, configPath, networkRoot };
 }
 
-function entry(site_id: string, direction: string, ideas: Record<string, string> = DEFAULT_IDEAS[site_id] ?? {}): unknown {
-	return { site_id, direction, kinds: ideas };
+function entry(
+	site_id: string,
+	direction: string,
+	ideas: Record<string, string> = DEFAULT_IDEAS[site_id] ?? {},
+	axes: { lockup?: string; pinning?: string } = { lockup: "integrated", pinning: "sticky" },
+): unknown {
+	return { site_id, direction, kinds: ideas, ...axes };
+}
+
+// Spread-rule fixture: n sites, one entry per site with per-value axis
+// counts. Kinds ideas stay distinct per site so the spread violation is the
+// only refusal signal.
+function spreadSetup(
+	n: number,
+	lockups: string[],
+	pinnings: string[],
+	withAxes = true,
+): Setup {
+	const sites = Array.from({ length: n }, (_, index) => `site-${index + 1}`);
+	const kinds: Record<string, string[]> = Object.fromEntries(
+		sites.map((site) => [site, ["home", "contact"]]),
+	);
+	const directions = sites.map((site_id, index) => ({
+		site_id,
+		direction: `direction-${index + 1}`,
+		kinds: {
+			home: `${site_id} home idea`,
+			contact: `${site_id} contact idea`,
+		},
+		...(withAxes ? { lockup: lockups[index % lockups.length], pinning: pinnings[index % pinnings.length] } : {}),
+	}));
+	return setup(directions, kinds);
 }
 
 describe("check-homepage-directions", () => {
@@ -230,5 +260,78 @@ describe("check-homepage-directions", () => {
 		expect(gate).toBeDefined();
 		expect(gate.routes).toEqual(["network-plan"]);
 		expect(gate.blocking).toBe(true);
+	});
+
+	describe("declared variety axes", () => {
+		test("refuses a 10-site file where every site declares separate", () => {
+			const { dir, directionsPath, configPath, networkRoot } = spreadSetup(
+				10,
+				Array(10).fill("separate"),
+				["sticky", "sticky", "sticky", "sticky", "sticky", "static", "static", "static", "static", "static"],
+			);
+			try {
+				const result = run([directionsPath, configPath, networkRoot]);
+				expect(result.status).toBe(1);
+				expect(result.out).toContain("lockup");
+			} finally {
+				rmSync(dir, { recursive: true });
+			}
+		});
+
+		test("refuses a 10-site file where 7 of 10 declare static pinning", () => {
+			const { dir, directionsPath, configPath, networkRoot } = spreadSetup(
+				10,
+				["integrated", "separate"],
+				["sticky", "sticky", "sticky", "static", "static", "static", "static", "static", "static", "static"],
+			);
+			try {
+				const result = run([directionsPath, configPath, networkRoot]);
+				expect(result.status).toBe(1);
+				expect(result.out).toContain("pinning");
+			} finally {
+				rmSync(dir, { recursive: true });
+			}
+		});
+
+		test("accepts a 10-site file at 5/5 lockup and 6/4 pinning", () => {
+			const { dir, directionsPath, configPath, networkRoot } = spreadSetup(
+				10,
+				["integrated", "separate"],
+				["sticky", "sticky", "sticky", "sticky", "sticky", "sticky", "static", "static", "static", "static"],
+			);
+			try {
+				expect(run([directionsPath, configPath, networkRoot]).status).toBe(0);
+			} finally {
+				rmSync(dir, { recursive: true });
+			}
+		});
+
+		test("refuses an entry missing either field and an entry carrying another value", () => {
+			const site1Ideas = DEFAULT_IDEAS["site-1"];
+			for (const bad of [
+				[{ site_id: "site-1", direction: "one", kinds: site1Ideas, pinning: "sticky" }, entry("site-2", "two")],
+				[{ site_id: "site-1", direction: "one", kinds: site1Ideas, lockup: "separate" }, entry("site-2", "two")],
+				[{ site_id: "site-1", direction: "one", kinds: site1Ideas, lockup: "wordmark", pinning: "sticky" }, entry("site-2", "two")],
+				[{ site_id: "site-1", direction: "one", kinds: site1Ideas, lockup: "separate", pinning: "pinned" }, entry("site-2", "two")],
+			]) {
+				const { dir, directionsPath, configPath, networkRoot } = setup(bad);
+				try {
+					const result = run([directionsPath, configPath, networkRoot]);
+					expect(result.status).toBe(1);
+					expect(result.out).toContain("site-1");
+				} finally {
+					rmSync(dir, { recursive: true });
+				}
+			}
+		});
+
+		test("a 2-site network is not held to the spread rule", () => {
+			const { dir, directionsPath, configPath, networkRoot } = spreadSetup(2, ["separate"], ["static"]);
+			try {
+				expect(run([directionsPath, configPath, networkRoot]).status).toBe(0);
+			} finally {
+				rmSync(dir, { recursive: true });
+			}
+		});
 	});
 });

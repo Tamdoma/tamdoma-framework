@@ -167,6 +167,8 @@ test('F4: a completed photo gate releases the pending homepage repair', async ()
 		return {
 			site_id: site.site_id, direction: 'industry direction ' + index,
 			kinds: Object.fromEntries(sitemap.pages.map((page) => [page.page_kind, 'kind idea ' + index + ' ' + page.page_kind])),
+			lockup: index % 2 === 0 ? 'integrated' : 'separate',
+			pinning: index % 2 === 0 ? 'sticky' : 'static',
 		};
 	}));
 	writeJson(join(siteRootOf(ctx, 'site-1'), '04-content/home-display.json'), { headline: { text: 'Comfort', claims: [] }, lines: [] });

@@ -52,7 +52,7 @@ function withNetwork(check: (root: string) => void): void {
 	const root: string = mkdtempSync(join(tmpdir(), 'design-repair-regression-'));
 	try {
 		writeJson(root, 'network.json', { client: { industry: 'HVAC' }, sites: [{ site_id: 'site-1' }] });
-		writeJson(root, '00-network/homepage-directions.json', [{ site_id: 'site-1', direction: 'airflow and precision', kinds: { home: 'duct-map editorial' } }]);
+		writeJson(root, '00-network/homepage-directions.json', [{ site_id: 'site-1', direction: 'airflow and precision', kinds: { home: 'duct-map editorial' }, lockup: 'integrated', pinning: 'sticky' }]);
 		writeJson(root, 'site-1/04-content/home-display.json', { headline: { text: 'Comfort', claims: [] }, lines: [] });
 		writeJson(root, 'site-1/06-images/photos.json', { _schema_version: '1.0.0', entries: [], _content_hashes: {} });
 		writeJson(root, 'site-1/03-ia/sitemap.json', {

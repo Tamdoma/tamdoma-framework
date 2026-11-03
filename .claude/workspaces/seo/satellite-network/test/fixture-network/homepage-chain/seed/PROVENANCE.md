@@ -100,3 +100,5 @@ Generated 2026-10-23 from source revision 77c567b4f7c65ed1aff4c6d2f30dda3fe0a268
   verbatim from the source config.
 
 Amendment (2026-10-23, slot A): `network_comparison_min_sites` corrected to 2 — at 4 the network comparison reports INSUFFICIENT_SITES ("skipped"), and `verifyRenderedReview` halts on any overall_status other than "pass".
+
+Amendment (2026-11-03, directions-variety-axes): `00-network/homepage-design-specs/site-{1,2}.yaml` seeded hand-written — the designer spec path `check-site-design.ts` derives from the site root. Each declares `lockup` and `pinning: static`; the committed packages carry no header position rule, matching `static`.

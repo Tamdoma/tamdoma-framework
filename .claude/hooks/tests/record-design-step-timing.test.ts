@@ -342,6 +342,8 @@ function seedDesignFixture(consumerRoot: string, paths: ReturnType<typeof consum
         article: 'Answer the injury question.',
         contact: 'Make booking obvious.',
       },
+      lockup: 'integrated',
+      pinning: 'sticky',
     },
   ]);
 }
