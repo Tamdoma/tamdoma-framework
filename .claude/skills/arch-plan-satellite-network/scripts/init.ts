@@ -113,7 +113,7 @@ const USAGE = 'bun init.ts --config <path> --control-root <dir> --artifact-root 
 async function siblingHeldAccounts(networkId: string): Promise<ExcludedAccount[]> {
   const siblingsRoot = join(networkControlRoot(''));
   if (!existsSync(siblingsRoot)) return [];
-  const held = new Map<string, string>();
+  const held: ExcludedAccount[] = [];
   for (const entry of readdirSync(siblingsRoot, { withFileTypes: true })) {
     if (!entry.isDirectory() || entry.name === networkId) continue;
     const siblingId = entry.name;
@@ -137,6 +137,7 @@ async function siblingHeldAccounts(networkId: string): Promise<ExcludedAccount[]
       },
       per_site_overrides: config.per_site_overrides
     };
+    const accountIds = new Set<string>();
     for (const site of config.sites) {
       const ledgerSite = ledgerSites.find((candidate) => candidate.site_id === site.site_id);
       if (ledgerSite?.current_state === 'archived' || ledgerSite?.current_state === 'aborted') continue;
@@ -144,10 +145,11 @@ async function siblingHeldAccounts(networkId: string): Promise<ExcludedAccount[]
       if (accountId === undefined && pool.length > 0) {
         accountId = pickHostingAccount(hostingConfig, pickLedger, site.site_id).account_id;
       }
-      if (accountId !== undefined && !held.has(accountId)) held.set(accountId, siblingId);
+      if (accountId !== undefined) accountIds.add(accountId);
     }
+    for (const account_id of accountIds) held.push({ account_id, network_id: siblingId });
   }
-  return [...held.entries()].map(([account_id, network_id]) => ({ account_id, network_id }));
+  return held;
 }
 
 function parseFlags(args: string[]): Record<string, string> {
