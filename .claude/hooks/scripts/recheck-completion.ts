@@ -39,8 +39,9 @@
  * claimed record replays as before. Terminal evidence is the ledger for
  * post-ledger records and, for pre-ledger records, a transcript with no
  * async Agent or background Bash launch that ends on its own successful
- * handback. The deferred, fork-completion and suspended routes share the
- * one stop re-judge; live SubagentStop evaluation never reads child
+ * handback or, when the worker was never offered one, on its own end_turn
+ * final reply. The deferred, fork-completion and suspended routes share
+ * the one stop re-judge; live SubagentStop evaluation never reads child
  * transcripts.
  *
  * Report shapes (stdout): `completed` exit 0; `verified; phase still waits
@@ -60,7 +61,7 @@ import {
   isHandbackResult,
   resolveHandbackOffer
 } from '../infrastructure/effort-evidence';
-import type { EffortEvidenceRecord } from '../infrastructure/effort-evidence';
+import type { EffortEvidenceRecord, WorkerTerminal } from '../infrastructure/effort-evidence';
 import { readHookState } from '../infrastructure/hook-state';
 import type { AgentLifecycleEntry, AgentLifecycleEvent, HookStateData, PendingSkillStop, SkillDispatch } from '../infrastructure/hook-state';
 import {
@@ -424,12 +425,51 @@ function rejudgeLatestWorkerStop(state: HookStateData, dispatch: SkillDispatch, 
   };
 }
 
+// The reply text of the terminal entry a final-reply worker ended on,
+// read once more at its line index; the index counts the same non-empty
+// lines this walk reads, so the entry can never be absent.
+function terminalReplyText(transcriptPath: string, index: number): string | null {
+  let content: string;
+  try {
+    content = fs.readFileSync(transcriptPath, 'utf8');
+  } catch {
+    return null;
+  }
+  const line = content.split('\n').filter((text) => text.trim() !== '')[index];
+  const entry = line === undefined ? null : parseTranscriptLine(line);
+  if (entry === null) return null;
+  const message = entry.message;
+  const contentBlocks = message !== null && typeof message === 'object' && !Array.isArray(message)
+    ? (message as { content?: unknown }).content
+    : null;
+  if (!Array.isArray(contentBlocks)) return null;
+  const text = contentBlocks
+    .filter((block): block is Record<string, unknown> => block !== null && typeof block === 'object')
+    .filter((block) => block.type === 'text' && typeof block.text === 'string')
+    .map((block) => block.text as string)
+    .join('');
+  return text === '' ? null : text;
+}
+
 // Terminal evidence for a pre-ledger record: the worker transcript carries
-// no async Agent or background Bash launch and ends on its own successful
-// handback. Returns the handback report or the unresolved reason.
+// no open async Agent or background Bash launch and ends on an accepted
+// terminal entry — its own successful handback, or its own end_turn final
+// reply when the worker was never offered a handback (the contract a
+// never-delivered fork leaves behind). An offered worker without a
+// handback, unreadable or unattributed offer evidence, a harness-ended
+// reply, a tool-call ending and open launches all refuse in that order.
+// Returns the accepted terminal's shape, the evidence text the caller
+// feeds the completer, and for a final reply the reply text
+// lastAssistantMessage needs to prove the transcript closed on it (null
+// on a handback).
 function legacyTerminalEvidence(state: HookStateData, record: SkillDispatch, agentId: string | undefined):
-  | { handback: string; transcriptPath: string; agentId: string | null }
-  | { unresolved: string } {
+  | { terminal: { shape: 'handback' | 'final-reply'; evidence: string; lastMessage: string | null }; transcriptPath: string; agentId: string | null }
+  | { unresolved: string; terminalShape?: WorkerTerminal['shape'] | null } {
+  // terminalShape is set on every refusal after the transcript inspection
+  // ran (the refused terminal's shape, null when there is no terminal
+  // entry); the deferred route maps those to its handback-only reason.
+  const postInspection = (reason: string, terminal: WorkerTerminal | null) =>
+    ({ unresolved: reason, terminalShape: terminal === null ? null : terminal.shape });
   const source = workerTranscript(state, record, agentId);
   if (source.transcriptPath === null || source.agentId === null) {
     return { unresolved: 'no worker transcript or agent on record' };
@@ -438,10 +478,28 @@ function legacyTerminalEvidence(state: HookStateData, record: SkillDispatch, age
   if (inspection.launches.length > 0) {
     return { unresolved: 'recorded launches still open: ' + inspection.launches.join(', ') };
   }
-  if (inspection.handbackMessage === null) {
-    return { unresolved: 'worker transcript does not end on its own successful handback' };
+  if (inspection.handbackMessage !== null) {
+    return { terminal: { shape: 'handback', evidence: inspection.handbackMessage, lastMessage: null }, transcriptPath: source.transcriptPath, agentId: source.agentId };
   }
-  return { handback: inspection.handbackMessage, transcriptPath: source.transcriptPath, agentId: source.agentId };
+  const offer = resolveHandbackOffer(source.transcriptPath, source.agentId, record.session_id);
+  if (offer.state === 'unknown') {
+    return postInspection('handback offer evidence unreadable (' + (offer.detail ?? 'unreadable offer evidence') + ')', inspection.terminal);
+  }
+  const terminal = inspection.terminal;
+  if (terminal === null) {
+    return postInspection('worker transcript does not end on a handback or final reply', null);
+  }
+  if (terminal.shape === 'ended') {
+    return postInspection('worker transcript ended without a final reply or handback', terminal);
+  }
+  if (offer.state === 'offered') {
+    return postInspection('worker was offered SubagentHandback and has not handed back', terminal);
+  }
+  const reply = terminalReplyText(source.transcriptPath, terminal.index);
+  if (reply === null) {
+    return postInspection('worker transcript final-reply entry carries no text', terminal);
+  }
+  return { terminal: { shape: 'final-reply', evidence: reply, lastMessage: reply }, transcriptPath: source.transcriptPath, agentId: source.agentId };
 }
 
 function conditionReason(condition: { kind: string; id?: string; detail: string }): string {
@@ -467,8 +525,20 @@ function replayDeferred(state: HookStateData, attempt: Attempt, held: Parameters
   let recovered: RecoveredChildProof[] = [];
   if (ledger === null) {
     const terminal = legacyTerminalEvidence(state, dispatch, dispatch.agent_id);
-    if ('unresolved' in terminal) return 'unresolved: ' + terminal.unresolved;
-    terminalEvidence = terminal.handback;
+    if ('unresolved' in terminal) {
+      // The deferred route stays handback-only: every refusal after the
+      // transcript inspection ran keeps its pre-leaf reason; the earlier
+      // source and launch failures keep theirs.
+      return terminal.terminalShape === undefined
+        ? 'unresolved: ' + terminal.unresolved
+        : 'unresolved: worker transcript does not end on its own successful handback';
+    }
+    // A final reply proves the worker ended but cannot re-deliver the
+    // report its deferral holds.
+    if (terminal.terminal.shape !== 'handback') {
+      return 'unresolved: worker transcript does not end on its own successful handback';
+    }
+    terminalEvidence = terminal.terminal.evidence;
   } else {
     const rejudge = rejudgeLatestWorkerStop(state, dispatch, dispatch.agent_id);
     if ('refused' in rejudge) return 'unresolved: ' + rejudge.refused;
@@ -585,7 +655,8 @@ function replayForkAttempt(state: HookStateData, attempt: Attempt, held: Paramet
   } else {
     const terminal = legacyTerminalEvidence(state, dispatch, agentId);
     if ('unresolved' in terminal) return 'unresolved: ' + terminal.unresolved;
-    terminalEvidence = terminal.handback;
+    terminalEvidence = terminal.terminal.evidence;
+    lastMessage = terminal.terminal.lastMessage;
   }
   const source = workerTranscript(state, dispatch, agentId);
   if (source.transcriptPath === null) {
@@ -650,7 +721,8 @@ function replayForkCompletion(state: HookStateData, attempt: Attempt, held: Para
   } else {
     const terminal = legacyTerminalEvidence(state, dispatch, dispatch.agent_id);
     if ('unresolved' in terminal) return 'unresolved: ' + terminal.unresolved;
-    terminalEvidence = terminal.handback;
+    terminalEvidence = terminal.terminal.evidence;
+    lastMessage = terminal.terminal.lastMessage;
     effort = { transcriptPath: terminal.transcriptPath, agentId: terminal.agentId, held: null };
   }
   if (effort.transcriptPath === null) {
