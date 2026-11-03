@@ -338,14 +338,24 @@ export function mergeManifest(recorded: WeaveManifest, finalized: WeaveManifest,
 
 // ---------- copy verdict cycle ----------
 
+interface RepairEntry { unit_id: string; kind: string; items: string[] }
+
 interface VerifyRound {
   kind: 'accepted' | 'repairs' | 'verdict_needed';
-  repairUnitIds: string[];
+  entries: RepairEntry[];
   gateId: string;
 }
 
-function readEnvelope(repairsAbs: string): { repairs?: { unit_id?: unknown }[] } {
-  return JSON.parse(fs.readFileSync(repairsAbs, 'utf8')) as { repairs?: { unit_id?: unknown }[] };
+function readEnvelope(repairsAbs: string): { repairs?: { unit_id?: unknown; kind?: unknown; items?: unknown }[] } {
+  return JSON.parse(fs.readFileSync(repairsAbs, 'utf8')) as { repairs?: { unit_id?: unknown; kind?: unknown; items?: unknown }[] };
+}
+
+function repairEntries(repairsAbs: string): RepairEntry[] {
+  return (readEnvelope(repairsAbs).repairs ?? []).map((r) => ({
+    unit_id: String(r.unit_id),
+    kind: typeof r.kind === 'string' ? r.kind : '',
+    items: Array.isArray(r.items) ? r.items.map((i) => String(i)) : [],
+  }));
 }
 
 // One verify-network invocation on its own gate handoff: exit 0 means the
@@ -376,10 +386,10 @@ function runVerifyRound(consumer: ReplayConsumer, paths: ConsumerPaths, gateId: 
   const run = spawnBun([VERIFY_SCRIPT, NETWORK_ID, handoffAbs], consumer.root);
   if (run.code === 0) {
     if (!fs.existsSync(repairsAbs)) fail('verify ' + gateId + ' exited 0 but wrote no repairs.json');
-    return { kind: 'repairs', repairUnitIds: (readEnvelope(repairsAbs).repairs ?? []).map((r) => String(r.unit_id)), gateId };
+    return { kind: 'repairs', entries: repairEntries(repairsAbs), gateId };
   }
   const text = run.stderr + run.stdout;
-  if (/COPY_VERDICT_(MISSING|STALE|INVALID)/.test(text)) return { kind: 'verdict_needed', repairUnitIds: [], gateId };
+  if (/COPY_VERDICT_(MISSING|STALE|INVALID)/.test(text)) return { kind: 'verdict_needed', entries: [], gateId };
   fail('verify ' + gateId + ' exited ' + run.code + ': ' + text.slice(-1500));
 }
 
@@ -801,6 +811,38 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
   const repairsAbs = path.join(paths.artifactRoot, '08-review', 'repairs.json');
   const allowedUnit = (id: string): boolean => namedPageUnits.has(id) || (namedChromeSites.has(id.split('/')[0]) && id === id.split('/')[0] + '/chrome');
 
+  // D14 baseline diff: the first repairs-bearing verify round's findings on
+  // units outside the named set are the recorded fixture's pre-existing debt,
+  // keyed by unit id and finding kind; they are never repaired and a round
+  // whose outside-named findings are all baseline entries counts accepted.
+  const findingCode = (entry: RepairEntry): string[] => {
+    const codes = entry.items.map((item) => item.split(':')[0].trim()).filter((c) => c !== '');
+    if (codes.length === 0 && entry.kind !== '') codes.push(entry.kind);
+    return codes;
+  };
+  let baseline: Map<string, Set<string>> | null = null;
+  const captureBaseline = (entries: RepairEntry[]): void => {
+    if (baseline !== null || entries.length === 0) return;
+    baseline = new Map();
+    for (const entry of entries) {
+      if (allowedUnit(entry.unit_id)) continue;
+      const set = baseline.get(entry.unit_id) ?? new Set<string>();
+      for (const code of findingCode(entry)) set.add(code);
+      baseline.set(entry.unit_id, set);
+    }
+  };
+  const checkOutsideBaseline = (entries: RepairEntry[]): void => {
+    const novel: { unit_id: string; code: string }[] = [];
+    for (const entry of entries) {
+      if (allowedUnit(entry.unit_id)) continue;
+      const set = baseline?.get(entry.unit_id);
+      for (const code of findingCode(entry)) {
+        if (set === undefined || !set.has(code)) novel.push({ unit_id: entry.unit_id, code });
+      }
+    }
+    if (novel.length > 0) fail('new findings outside named units: ' + JSON.stringify(novel));
+  };
+
   let mechanicalRepairs = 0;
   let copyRepairs = 0;
   let gateSeq = 0;
@@ -833,20 +875,25 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
   };
 
   // Copy cycle: collect -> repairs or verdict -> judgment -> recheck, bounded.
+  // The baseline is captured at the first repairs-bearing round; rounds with
+  // no repairs (verdict_needed exits) write no envelope to read.
   let round: VerifyRound = runVerifyRound(consumer, paths, nextGate(), repairsAbs);
   for (;;) {
+    captureBaseline(round.entries);
+    checkOutsideBaseline(round.entries);
     if (round.kind === 'verdict_needed') {
       await judgmentSession(consumer, paths, 'content-verify-copy-judgment-' + gateSeq, budget, sessions);
       round = runVerifyRound(consumer, paths, nextGate(), repairsAbs);
       continue;
     }
-    if (round.repairUnitIds.length === 0) break; // accepted
-    const copyRouted = round.repairUnitIds.length > 0 && budget.judgmentSessions > 0;
+    const namedPending = round.entries.filter((e) => allowedUnit(e.unit_id)).map((e) => e.unit_id);
+    if (namedPending.length === 0) break; // accepted: only baseline residue outside named units
+    const copyRouted = namedPending.length > 0 && budget.judgmentSessions > 0;
     if (copyRouted && copyRepairs >= MAX_COPY_REPAIR_ROUNDS) fail('copy repair round 2 exceeds the granted bound');
     if (!copyRouted && mechanicalRepairs >= MAX_MECHANICAL_REPAIR_ROUNDS) fail('mechanical repair round 2 exceeds the bound');
     const repairRound = 3 + mechanicalRepairs + copyRepairs;
     if (copyRouted) copyRepairs += 1; else mechanicalRepairs += 1;
-    await runRepairWave(round.repairUnitIds, round.gateId, repairRound);
+    await runRepairWave(namedPending, round.gateId, repairRound);
     round = runVerifyRound(consumer, paths, nextGate(), repairsAbs);
   }
   log('verify accepted after ' + gateSeq + ' gate round(s), ' + sessions.length + ' session(s)');
@@ -909,6 +956,7 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
       planted_chrome_defects: planted.filter((p) => p.siteId === siteId),
       verify_gate_rounds: gateSeq,
       copy_judgment_sessions: budget.judgmentSessions,
+      verify_baseline_findings: baseline === null ? {} : Object.fromEntries([...(baseline as Map<string, Set<string>>).entries()].filter(([unit]) => unit.split('/')[0] === siteId).map(([unit, codes]) => [unit, [...codes].sort()])),
       wall_seconds: Math.round((Date.now() - startedAt) / 1000),
     });
   }
