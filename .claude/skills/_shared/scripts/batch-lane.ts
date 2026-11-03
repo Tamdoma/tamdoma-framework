@@ -867,15 +867,6 @@ const reconcile = (args: string[]): number => {
     const spec = loadYaml(abs);
     spec.batch = specBatch.get(s.id);
     writeFileSync(abs, yaml.dump(spec));
-    // The added unit's output file must exist under output_dir for census and
-    // review readers; an existing page is kept, an absent one is stubbed empty.
-    if (jqTruthy(spec.output_relpath)) {
-      const page = absPath(outdirRel + '/' + jqRender(spec.output_relpath));
-      if (!fileExists(page)) {
-        mkdirSync(dirname(page), { recursive: true });
-        writeFileSync(page, '');
-      }
-    }
   }
   for (const id of retired) {
     const u = byId.get(id);
