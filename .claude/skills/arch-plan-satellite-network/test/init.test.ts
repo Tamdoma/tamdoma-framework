@@ -76,6 +76,9 @@ function writeConfig(config: SatelliteNetworkConfig): string {
 function resetRoots(): void {
   rmSync(controlRoot, { recursive: true, force: true });
   rmSync(artifactRoot, { recursive: true, force: true });
+  for (const sibling of ['net-s-2026-q1', 'net-x-2026-q1', 'net-p-2026-q1']) {
+    rmSync(networkControlRoot(sibling), { recursive: true, force: true });
+  }
 }
 
 interface FixtureLedgerSite {
@@ -680,9 +683,9 @@ async function seededLedger(count: number, opts?: { disabledIndexes?: number[] }
   const inner = client;
   const wrapped: HostingLedger = {
     ...inner,
-    assign: async (key, sites) => {
+    assign: async (key, sites, excluded) => {
       seeded.assignCalls += 1;
-      return inner.assign(key, sites);
+      return inner.assign(key, sites, excluded);
     }
   };
   seeded.client = wrapped;
@@ -855,8 +858,282 @@ test('producer to reader: purchase approval and the deploy picker return the acc
   expect(() => pickHostingAccount(written, driftLedger, written.sites[0].site_id)).toThrow(/POOL_ACCOUNT_DRIFT/);
 });
 
+// same-client-accounts: sibling network configs under the repo's own
+// `.spec/workspaces/seo/satellite-network/` supply accounts init must avoid,
+// resolved through each sibling's own cf_hosting_pool the way deploy does.
+// Sites the sibling ledger marks archived/aborted skip.
+
+const sib = (id: string): string => id + '0'.repeat(32 - id.length);
+const sibAccount = (id: string, label: string) => ({
+  cf_hosting_label: label,
+  account_id: sib(id),
+  account_id_env: 'CF_' + id.toUpperCase() + '_ACCOUNT_ID',
+  api_token_env: 'CF_' + id.toUpperCase() + '_API_TOKEN'
+});
+
+interface SiblingSpec {
+  network_id: string;
+  sites: TestSite[];
+  pool: ReturnType<typeof sibAccount>[];
+  overrides?: SatelliteNetworkConfig['per_site_overrides'];
+  ledgerStates?: Record<string, string>;
+  noLedger?: boolean;
+}
+
+function siblingConfig(spec: SiblingSpec): SatelliteNetworkConfig {
+  const config = satelliteConfigFixture({
+    network_id: spec.network_id,
+    sites: spec.sites as SatelliteNetworkConfig['sites']
+  });
+  config.infrastructure = {
+    ...config.infrastructure,
+    cf_hosting_pool: spec.pool
+  };
+  config.per_site_overrides = spec.overrides ?? [];
+  return config;
+}
+
+function writeSibling(spec: SiblingSpec): void {
+  const dir = networkControlRoot(spec.network_id);
+  writeJson(join(dir, 'satellite-network-config.json'), siblingConfig(spec));
+  if (spec.noLedger) return;
+  const states = spec.ledgerStates ?? {};
+  writeJson(join(dir, 'ledger.json'), {
+    ...existingLedger(
+      spec.sites.map((site) => ({
+        ...ledgerSite(site.site_id, states[site.site_id] ?? 'live'),
+        cf_hosting_label: spec.overrides?.find((override) => override.site_id === site.site_id)?.overrides.cf_hosting_label
+      })),
+      undefined,
+      '0.4.0'
+    ),
+    network_id: spec.network_id
+  });
+}
+
+async function seedAccounts(ledger: HostingLedger, ids: string[], labels?: Record<string, string>): Promise<void> {
+  for (const id of ids) {
+    const env = 'CF_' + id.slice(0, 8).toUpperCase();
+    await ledger.query(
+      `INSERT INTO accounts (account_id, label, account_id_env, api_token_env, other_sites, enabled, source, observed_at)
+       VALUES (?, ?, ?, ?, 0, 1, 'seed', '2026-01-01T00:00:00Z')`,
+      [id, labels?.[id] ?? 'acct-' + id.slice(0, 2), env + '_ACCOUNT_ID', env + '_API_TOKEN']
+    );
+  }
+}
+
+async function insertAssignment(ledger: HostingLedger, networkKey: string, siteId: string, accountId: string): Promise<void> {
+  await ledger.query(
+    'INSERT INTO assignments (network_key, site_id, account_id, legacy, assigned_at) VALUES (?, ?, ?, 0, ?)',
+    [networkKey, siteId, accountId, '2026-01-01T00:00:00Z']
+  );
+}
+
+const siblingSite = (id: string): TestSite =>
+  schemaSite(id, { mode: 'new', preferred_name: id + '-sibling.example' });
+
+async function assignedIds(deps: InitDeps, key: string): Promise<Set<string>> {
+  const rows = await deps.hosting!.assignmentsFor(key);
+  return new Set(rows.map((row) => row.account_id));
+}
+
+test('sibling configs exclude their resolved accounts; archived/aborted sites stay assignable (c2, c5)', async () => {
+  resetRoots();
+  const configPath = writeConfig(defaultConfig);
+  const deps = await freshDeps(0);
+  await seedAccounts(deps.hosting!, [sib('c1'), sib('c2'), sib('d1'), sib('d2'), sib('x1')]);
+
+  // net-s: two live sites pinned by config override to c1/c2, an archived
+  // site on d1 and an aborted site on d2 — both terminal states free their
+  // accounts, so net-b must claim exactly d1 and d2. net-x lives under a
+  // different repo id so only its config folders matter to the sibling scan
+  // — but its accounts must not be held because x1 sits under o/r_x, not o/r.
+  writeSibling({
+    network_id: 'net-s-2026-q1',
+    sites: [siblingSite('site-1'), siblingSite('site-2'), siblingSite('site-3'), siblingSite('site-4')],
+    pool: [sibAccount('c1', 'sib-c1'), sibAccount('c2', 'sib-c2'), sibAccount('d1', 'sib-d1'), sibAccount('d2', 'sib-d2')],
+    overrides: [
+      { site_id: 'site-1', overrides: { cf_hosting_label: 'sib-c1' } },
+      { site_id: 'site-2', overrides: { cf_hosting_label: 'sib-c2' } },
+      { site_id: 'site-3', overrides: { cf_hosting_label: 'sib-d1' } },
+      { site_id: 'site-4', overrides: { cf_hosting_label: 'sib-d2' } }
+    ],
+    ledgerStates: { 'site-3': 'archived', 'site-4': 'aborted' }
+  });
+  writeSibling({
+    network_id: 'net-x-2026-q1',
+    sites: [siblingSite('site-1')],
+    pool: [sibAccount('x1', 'sib-x1')],
+    overrides: [{ site_id: 'site-1', overrides: { cf_hosting_label: 'sib-x1' } }]
+  });
+
+  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, deps);
+  const ids = await assignedIds(deps, LEDGER_KEY);
+  expect(ids.size).toBe(2);
+  expect(ids.has(sib('c1')) || ids.has(sib('c2')), 'net-b must avoid net-s live-site accounts, got: ' + [...ids]).toBe(false);
+  expect(ids.has(sib('d1')), 'net-b takes the account the archived site freed, got: ' + [...ids]).toBe(true);
+  expect(ids.has(sib('d2')), 'net-b takes the account the aborted site freed, got: ' + [...ids]).toBe(true);
+  expect(ids.has(sib('x1')), 'net-x under the same repo scan is a config sibling too, got: ' + [...ids]).toBe(false);
+});
+
+test('a sibling under a different repo id does not supply exclusions (c5)', async () => {
+  resetRoots();
+  const configPath = writeConfig(defaultConfig);
+  const deps = await freshDeps(0);
+  await seedAccounts(deps.hosting!, [sib('c1'), sib('c2'), sib('c3')]);
+  await insertAssignment(deps.hosting!, 'o/r_x/net-a', 'site-1', sib('c1'));
+
+  writeSibling({
+    network_id: 'net-s-2026-q1',
+    sites: [siblingSite('site-1')],
+    pool: [sibAccount('c1', 'sib-c1'), sibAccount('c2', 'sib-c2')],
+    overrides: [{ site_id: 'site-1', overrides: { cf_hosting_label: 'sib-c1' } }]
+  });
+
+  // c1 is held by the foreign-repo row AND resolves through net-s's config;
+  // net-b must still avoid it (config sibling), while o/r_x rows alone never
+  // block: with no siblings the same rows leave c1 assignable.
+  const ids = await assignedIdsAfterRun(deps, configPath);
+  expect(ids.has(sib('c1'))).toBe(false);
+});
+
+async function assignedIdsAfterRun(deps: InitDeps, configPath: string): Promise<Set<string>> {
+  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, deps);
+  return assignedIds(deps, LEDGER_KEY);
+}
+
+test('more sibling-held accounts than free accounts halts INIT_HOSTING_CLIENT_COLLISION naming every sibling and held account (c3)', async () => {
+  resetRoots();
+  const configPath = writeConfig(defaultConfig);
+  const configBytes = readFileSync(configPath);
+  const deps = await freshDeps(0);
+  deps.networkKey = 'o/r/' + networkId;
+  await seedAccounts(deps.hosting!, [sib('c1'), sib('c2'), sib('d1')]);
+  await insertAssignment(deps.hosting!, 'o/r/net-a-2026-q1', 'site-1', sib('c1'));
+  await insertAssignment(deps.hosting!, 'o/r/net-a-2026-q1', 'site-2', sib('c2')); 
+
+  writeSibling({
+    network_id: 'net-p-2026-q1',
+    sites: [siblingSite('site-1')],
+    pool: [sibAccount('d1', 'sib-d1')],
+    overrides: [{ site_id: 'site-1', overrides: { cf_hosting_label: 'sib-d1' } }]
+  });
+
+  const message = await haltMessage(configPath, undefined, deps);
+  expect(message.includes('INIT_HOSTING_CLIENT_COLLISION'), 'expected client collision, got: ' + message).toBe(true);
+  expect(message.includes(networkId), 'halt names the new network, got: ' + message).toBe(true);
+  expect(message.includes('net-a-2026-q1'), 'halt names the ledger sibling, got: ' + message).toBe(true);
+  expect(message.includes('net-p-2026-q1'), 'halt names the config sibling, got: ' + message).toBe(true);
+  for (const id of [sib('c1'), sib('c2'), sib('d1')]) {
+    expect(message.includes(id), 'halt names held account ' + id + ', got: ' + message).toBe(true);
+  }
+  expect(await deps.hosting!.assignmentsFor(deps.networkKey!)).toEqual([]);
+  expect(readFileSync(configPath).equals(configBytes), 'the halt leaves the config byte-identical').toBe(true);
+  expect(existsSync(ledgerPath), 'the halt must not create the ledger').toBe(false);
+  expect(existsSync(seedsPath), 'the halt must not write the seeds').toBe(false);
+});
+
+test('a pin naming an account a sibling holds halts INIT_HOSTING_CLIENT_COLLISION naming site, label and sibling (c4)', async () => {
+  resetRoots();
+  const config = testConfig({
+    per_site_overrides: [{ site_id: 'site-1', overrides: { cf_hosting_label: 'sib-c1' } }]
+  });
+  const configPath = writeConfig(config);
+  const configBytes = readFileSync(configPath);
+  const deps = await freshDeps(0);
+  await seedAccounts(deps.hosting!, [sib('c1'), sib('c2'), sib('d1')], { [sib('c1')]: 'sib-c1' });
+
+  writeSibling({
+    network_id: 'net-p-2026-q1',
+    sites: [siblingSite('site-1')],
+    pool: [sibAccount('c1', 'sib-c1')],
+    overrides: [{ site_id: 'site-1', overrides: { cf_hosting_label: 'sib-c1' } }]
+  });
+
+  const message = await haltMessage(configPath, undefined, deps);
+  expect(message.includes('INIT_HOSTING_CLIENT_COLLISION'), 'expected client collision, got: ' + message).toBe(true);
+  expect(message.includes('site-1'), 'halt names the pinned site, got: ' + message).toBe(true);
+  expect(message.includes('sib-c1'), 'halt names the pinned label, got: ' + message).toBe(true);
+  expect(message.includes('net-p-2026-q1'), 'halt names the sibling network, got: ' + message).toBe(true);
+  expect(await deps.hosting!.assignmentsFor(LEDGER_KEY)).toEqual([]);
+  expect(readFileSync(configPath).equals(configBytes), 'the halt leaves the config byte-identical').toBe(true);
+  expect(existsSync(ledgerPath), 'the halt must not create the ledger').toBe(false);
+});
+
+test('a shared account collision names every config sibling holding it (F1)', async () => {
+  resetRoots();
+  const configPath = writeConfig(defaultConfig);
+  const deps = await freshDeps(0);
+  await seedAccounts(deps.hosting!, [sib('c1'), sib('d1')]);
+  for (const siblingId of ['net-s-2026-q1', 'net-p-2026-q1']) {
+    writeSibling({
+      network_id: siblingId,
+      sites: [siblingSite('site-1')],
+      pool: [sibAccount('c1', 'sib-c1')],
+      overrides: [{ site_id: 'site-1', overrides: { cf_hosting_label: 'sib-c1' } }],
+      noLedger: true
+    });
+  }
+
+  const message = await haltMessage(configPath, undefined, deps);
+  expect(message).toContain('INIT_HOSTING_CLIENT_COLLISION');
+  expect(message).toContain('net-s-2026-q1');
+  expect(message).toContain('net-p-2026-q1');
+  expect(message).toContain(sib('c1'));
+  expect(await deps.hosting!.assignmentsFor(LEDGER_KEY)).toEqual([]);
+  expect(existsSync(ledgerPath)).toBe(false);
+  expect(existsSync(seedsPath)).toBe(false);
+});
+
+test('sibling resolver errors halt init before any assignment or file write (F2)', async () => {
+  const outcomes: Array<{ halt: string; rows: number; ledger: boolean; seeds: boolean; configUnchanged: boolean }> = [];
+  for (const scenario of ['account-drift', 'missing-pool'] as const) {
+    resetRoots();
+    const configPath = writeConfig(defaultConfig);
+    const configBytes = readFileSync(configPath);
+    const deps = await freshDeps(0);
+    await seedAccounts(deps.hosting!, [sib('c1'), sib('c2'), sib('d1')]);
+    const siblingId = 'net-s-2026-q1';
+    const config = siblingConfig({
+      network_id: siblingId,
+      sites: [siblingSite('site-1')],
+      pool: [sibAccount('c1', 'sib-c1')],
+      overrides: [{ site_id: 'site-1', overrides: { cf_hosting_label: 'sib-c1' } }]
+    });
+    if (scenario === 'missing-pool') delete config.infrastructure!.cf_hosting_pool;
+    writeJson(join(networkControlRoot(siblingId), 'satellite-network-config.json'), config);
+    writeJson(join(networkControlRoot(siblingId), 'ledger.json'), {
+      ...existingLedger([{
+        ...ledgerSite('site-1', 'live'),
+        cf_hosting_label: 'sib-c1',
+        ...(scenario === 'account-drift' ? { cf_account_id: sib('c2') } : {})
+      }]),
+      network_id: siblingId
+    });
+
+    outcomes.push({
+      halt: await haltMessage(configPath, undefined, deps),
+      rows: (await deps.hosting!.assignmentsFor(LEDGER_KEY)).length,
+      ledger: existsSync(ledgerPath),
+      seeds: existsSync(seedsPath),
+      configUnchanged: readFileSync(configPath).equals(configBytes)
+    });
+  }
+
+  expect(outcomes).toEqual(['POOL_ACCOUNT_DRIFT', 'EMPTY_HOSTING_POOL'].map((code) => ({
+    halt: expect.stringContaining(code),
+    rows: 0,
+    ledger: false,
+    seeds: false,
+    configUnchanged: true
+  })));
+});
+
 afterAll(() => {
   resetRoots();
+  rmSync(networkControlRoot('net-s-2026-q1'), { recursive: true, force: true });
+  rmSync(networkControlRoot('net-x-2026-q1'), { recursive: true, force: true });
+  rmSync(networkControlRoot('net-p-2026-q1'), { recursive: true, force: true });
   rmSync(join(project.root, 'config.json'), { force: true });
   rmSync(join(project.root, 'config-changed.json'), { force: true });
   project.cleanup();

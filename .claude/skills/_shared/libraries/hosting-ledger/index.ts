@@ -55,14 +55,17 @@ export type DisposableDb = {
   name: string;
 };
 
-export type AssignSite = { site_id: string; pinnedAccountId: string | null };
+export type AssignSite = { site_id: string; pinnedAccountId: string | null; pinnedLabel?: string };
+// An account a sibling of this repo's networks already holds (pre-ledger
+// sibling config resolution feeds it); assign refuses to hand it out again.
+export type ExcludedAccount = { account_id: string; network_id: string };
 export type AssignResult = { rows: AssignmentRow[]; paramCounts: number[] };
 
 export interface HostingLedger {
   ensureSchema(): Promise<void>;
   query(sql: string, params?: readonly unknown[]): Promise<unknown[]>;
   importSheet(csvText: string): Promise<ImportCounts>;
-  assign(networkKey: string, sites: readonly AssignSite[]): Promise<AssignResult>;
+  assign(networkKey: string, sites: readonly AssignSite[], excluded?: readonly ExcludedAccount[]): Promise<AssignResult>;
   release(networkKey: string, siteId: string, ref: string): Promise<'released' | 'noop'>;
   assignmentsFor(networkKey: string): Promise<AssignmentRow[]>;
   listAccounts(): Promise<AccountRow[]>;
@@ -313,19 +316,35 @@ const createLedger = (exec: Executor, seed?: readonly MemorySeed[]): HostingLedg
   // resolved account id gated on enabled=1), then unpinned statements that
   // pick the least-used enabled account in SQL. Statement 0 carries the
   // whole-network guard so a second request fails NOT NULL and rolls back.
-  const assign = async (networkKey: string, sites: readonly AssignSite[]): Promise<AssignResult> => {
+  // Both value expressions refuse accounts an unreleased same-repo row or a
+  // caller-supplied excluded id holds: the repo is the '<owner>/<repo>/'
+  // prefix of networkKey (substr + =, never LIKE) and excluded ids travel as
+  // one json_each parameter so the bound-parameter count stays constant.
+  const assign = async (
+    networkKey: string,
+    sites: readonly AssignSite[],
+    excluded: readonly ExcludedAccount[] = []
+  ): Promise<AssignResult> => {
     await ensure();
     if (sites.length === 0) return { rows: [], paramCounts: [] };
+    const repoPrefix = networkKey.slice(0, networkKey.lastIndexOf('/') + 1);
+    const excludedJson = JSON.stringify(excluded.map((entry) => entry.account_id));
     const ordered = [
       ...sites.filter((site) => site.pinnedAccountId !== null),
       ...sites.filter((site) => site.pinnedAccountId === null)
     ];
     const guard = 'CASE WHEN EXISTS (SELECT 1 FROM assignments WHERE network_key = ?) THEN NULL ELSE ';
-    const pinnedValue = '(SELECT account_id FROM accounts WHERE account_id = ? AND enabled = 1)';
+    const heldSubquery =
+      'SELECT account_id FROM assignments WHERE released_at IS NULL AND substr(network_key, 1, length(?)) = ?';
+    const pinnedValue =
+      `(SELECT account_id FROM accounts WHERE account_id = ? AND enabled = 1` +
+      ` AND ? NOT IN (SELECT value FROM json_each(?))` +
+      ` AND ? NOT IN (${heldSubquery}))`;
     const candidateValue =
-      '(SELECT a.account_id FROM accounts a WHERE a.enabled = 1 AND a.account_id NOT IN ' +
-      '(SELECT account_id FROM assignments WHERE network_key = ? AND released_at IS NULL) ' +
-      'ORDER BY a.other_sites + (SELECT COUNT(*) FROM assignments x WHERE x.account_id = a.account_id AND x.released_at IS NULL), a.account_id LIMIT 1)';
+      `(SELECT a.account_id FROM accounts a WHERE a.enabled = 1` +
+      ` AND a.account_id NOT IN (SELECT value FROM json_each(?))` +
+      ` AND a.account_id NOT IN (${heldSubquery})` +
+      ` ORDER BY a.other_sites + (SELECT COUNT(*) FROM assignments x WHERE x.account_id = a.account_id AND x.released_at IS NULL), a.account_id LIMIT 1)`;
     const assignedAt = nowIso();
     const statements = ordered.map((site, index) => {
       const isFirst = index === 0;
@@ -333,15 +352,15 @@ const createLedger = (exec: Executor, seed?: readonly MemorySeed[]): HostingLedg
         return {
           sql: `INSERT INTO assignments (network_key, site_id, account_id, legacy, assigned_at) VALUES (?, ?, ${isFirst ? guard + pinnedValue + ' END' : pinnedValue}, 0, ?)`,
           params: isFirst
-            ? [networkKey, site.site_id, networkKey, site.pinnedAccountId, assignedAt]
-            : [networkKey, site.site_id, site.pinnedAccountId, assignedAt]
+            ? [networkKey, site.site_id, networkKey, site.pinnedAccountId, site.pinnedAccountId, excludedJson, site.pinnedAccountId, repoPrefix, repoPrefix, assignedAt]
+            : [networkKey, site.site_id, site.pinnedAccountId, site.pinnedAccountId, excludedJson, site.pinnedAccountId, repoPrefix, repoPrefix, assignedAt]
         };
       }
       return {
         sql: `INSERT INTO assignments (network_key, site_id, account_id, legacy, assigned_at) VALUES (?, ?, ${isFirst ? guard + candidateValue + ' END' : candidateValue}, 0, ?)`,
         params: isFirst
-          ? [networkKey, site.site_id, networkKey, networkKey, assignedAt]
-          : [networkKey, site.site_id, networkKey, assignedAt]
+          ? [networkKey, site.site_id, networkKey, excludedJson, repoPrefix, repoPrefix, assignedAt]
+          : [networkKey, site.site_id, excludedJson, repoPrefix, repoPrefix, assignedAt]
       };
     });
     const paramCounts = statements.map((statement) => statement.params.length);
@@ -365,6 +384,42 @@ const createLedger = (exec: Executor, seed?: readonly MemorySeed[]): HostingLedg
       if (adoptable) return { rows: stored, paramCounts };
       const reason = error instanceof Error ? error.message : String(error);
       if (stored.length === 0) {
+        // A sibling holds an enabled account this network could otherwise
+        // use when either an unreleased same-repo row or an excluded entry
+        // lands on an enabled account. That is a client collision; every
+        // other failure stays pool exhaustion.
+        const siblingRows = asAssignments(
+          await exec.query(
+            `SELECT ${ASSIGNMENT_COLUMNS} FROM assignments WHERE released_at IS NULL AND substr(network_key, 1, length(?)) = ?`,
+            [repoPrefix, repoPrefix]
+          )
+        );
+        const enabledIds = new Set(
+          asAccounts(await exec.query('SELECT account_id, enabled FROM accounts WHERE enabled = 1', [])).map(
+            (account) => account.account_id
+          )
+        );
+        const heldBy = new Map<string, Set<string>>();
+        const hold = (networkId: string, accountId: string): void => {
+          if (!enabledIds.has(accountId)) return;
+          const set = heldBy.get(networkId) ?? new Set<string>();
+          set.add(accountId);
+          heldBy.set(networkId, set);
+        };
+        for (const row of siblingRows) hold(row.network_key.slice(repoPrefix.length), row.account_id);
+        for (const entry of excluded) hold(entry.network_id, entry.account_id);
+        if (heldBy.size > 0) {
+          const parts = [...heldBy.entries()].map(
+            ([networkId, ids]) => `${networkId} holds ${[...ids].sort().join(', ')}`
+          );
+          const pinned = sites
+            .filter((site) => site.pinnedAccountId !== null && enabledIds.has(site.pinnedAccountId))
+            .map((site) => `${site.site_id} (${site.pinnedLabel ?? site.pinnedAccountId})`);
+          const pinText = pinned.length > 0 ? ` pinned: ${pinned.join(', ')}` : '';
+          throw new Error(
+            `HALT: INIT_HOSTING_CLIENT_COLLISION: ${networkKey} requested ${sites.length} sites; ${parts.join('; ')}${pinText}`
+          );
+        }
         throw new Error(`HALT: INIT_HOSTING_POOL_EXHAUSTED: ${networkKey} requested ${sites.length} sites (${reason})`);
       }
       throw new Error(`HALT: INIT_HOSTING_ASSIGN_CONFLICT: ${networkKey} stored rows do not match the request (${reason})`);
