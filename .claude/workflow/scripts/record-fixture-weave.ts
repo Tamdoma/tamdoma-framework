@@ -875,9 +875,10 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
     // handoff; feed it an envelope holding only the named units so baseline
     // findings never reach a repair session.
     const namedAbs = path.join(paths.artifactRoot, '08-review', 'repairs.named-' + repairRound + '.json');
+    const envelope = readEnvelope(repairsAbs);
     writeJson(namedAbs, {
-      ...readEnvelope(repairsAbs),
-      repairs: repairEntries(repairsAbs).filter((entry) => allowedUnit(entry.unit_id)),
+      ...envelope,
+      repairs: (envelope.repairs ?? []).filter((entry) => allowedUnit(String(entry.unit_id))),
     });
     const roundDir = path.join(paths.controlRoot, 'content-handoffs', 'round-' + repairRound);
     fs.mkdirSync(path.join(consumer.root, CONTENT_LOG_DIR), { recursive: true });
