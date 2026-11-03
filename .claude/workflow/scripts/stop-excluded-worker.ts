@@ -288,9 +288,16 @@ export async function confirmDispatchTermination(
     dispatch_id: windowKey,
     task_id: dispatch.task_id ?? dispatch.unbound_task_id ?? dispatch.agent_id ?? dispatch.unbound_agent_id ?? windowKey,
     stopped_at: new Date().toISOString(),
-    confirmed: true
+    confirmed: true,
+    attempt: {
+      session_id: dispatch.session_id,
+      opened_at: dispatch.opened_at,
+      ...(dispatch.tool_use_id !== undefined ? { tool_use_id: dispatch.tool_use_id } : {})
+    }
   };
-  recordTermination(windowKey, record);
+  if (!recordTermination(windowKey, record)) {
+    throw new StopRefusal('STOP_EXCLUDED_ATTEMPT_REPLACED', 'dispatch ' + windowKey + ' was replaced since the proofs ran');
+  }
   return record;
 }
 

@@ -1558,13 +1558,19 @@ export function terminationForAttempt(
   return record.opened_at <= Date.parse(termination.stopped_at) ? termination : null;
 }
 
-export function recordTermination(windowKey: string, record: ConfirmedTermination): void {
-  mutateHookStateStrict((state) => {
+export function recordTermination(windowKey: string, record: ConfirmedTermination): boolean {
+  return mutateHookStateStrict((state): boolean => {
+    const live: SkillDispatch | undefined = state.skill_dispatches?.[windowKey];
+    const attempt: ConfirmedTermination['attempt'] = record.attempt;
+    if (attempt !== undefined && (live === undefined
+      || live.session_id !== attempt.session_id || live.opened_at !== attempt.opened_at
+      || live.tool_use_id !== attempt.tool_use_id)) {
+      return false;
+    }
     state.termination_records = state.termination_records || {};
     // Bind the termination to the live attempt when the caller left it
     // unset so a retry never inherits it (U1/D9).
     if (record.attempt === undefined) {
-      const live = state.skill_dispatches?.[windowKey];
       if (live !== undefined) {
         record = {
           ...record,
@@ -1577,6 +1583,7 @@ export function recordTermination(windowKey: string, record: ConfirmedTerminatio
       }
     }
     state.termination_records[windowKey] = record;
+    return true;
   });
 }
 
