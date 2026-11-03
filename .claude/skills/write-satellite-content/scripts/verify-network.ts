@@ -1197,9 +1197,8 @@ export function pageSentences(body: string): string[] {
 // Kept for the test surface; the floor collects every page kind now.
 export const aboutSentences = pageSentences;
 
-export function normalizeSentence(sentence: string): string {
-  return sentence.toLowerCase().replace(/\p{P}+/gu, ' ').replace(/\s+/g, ' ').trim();
-}
+import { normalizeSentence } from '../../_shared/libraries/sentence-normalize';
+export { normalizeSentence };
 
 // The collected copy surface: every manifest page of every affected site plus
 // read-only ledger peers, written to 00-network/copy-evidence.json so the

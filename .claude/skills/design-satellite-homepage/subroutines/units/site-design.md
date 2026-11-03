@@ -57,6 +57,7 @@ SITE_PACKAGE_CARRIER: rendered pages place every text element under exactly one 
 SITE_PACKAGE_RENDER: the real page emitter accepts the package — chrome parses, every binding expands, logo.svg viewBox carries unitless width and height.
 SITE_PACKAGE_CLIENT_LINK: rendered pages carry the link plan's client link — a footer-placement site's chrome carries {{{client_link}}} in its footer, and every sitemap route's client-anchor count, position, text and target match the audit's link payload rule. Every {{{client_link}}} slot in chrome.html sits alone in its own block: its nearest non-inline ancestor holds no text other than the slot and no non-inline child elements (inline wrappers a, span, small, strong, em, b, i allowed).
 SITE_PACKAGE_REACHABILITY: reachability is judged on rendered links by this save check and the audit, so every indexable page needs a link chain from home through chrome or content — nav_routes remains only the menu selection.
+SITE_PACKAGE_TEXT_REPEAT: the network save pass (`bun .claude/skills/_shared/scripts/check-site-design.ts --network <network_root>`, run once per design round after its site packages are saved) refuses each site whose chrome or template literal sentence — normalized, at least four words, ending in sentence punctuation — equals a literal sentence in another site's package, naming the sentence and the other sites. Bindings and short interface labels are never compared, and refused sites take a design-review-request repair like the gate's other violations.
 ```
 
 ## Reading inputs

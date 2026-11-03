@@ -812,6 +812,13 @@ export const execChainDesignCheck = (ctx: RunCtx): string => {
     }
     checked.push(siteId);
   }
+  // The design round's closing cross-site pass (package-text-repeat): one
+  // network run over the saved packages refusing repeated literal sentences.
+  const net = Bun.spawnSync({ cmd: ['bun', CHECK_SITE_DESIGN, '--network', chainRoot(ctx)], stdout: 'pipe', stderr: 'pipe', timeout: CHAIN_STEP_LIMIT_MS });
+  if (net.exitCode !== 0) {
+    const out = (new TextDecoder().decode(net.stdout) + new TextDecoder().decode(net.stderr)).trim();
+    throw new Error('CHAIN_DESIGN_CHECK_FAILED: network exit ' + net.exitCode + ': ' + out);
+  }
   return 'design check x' + checked.length;
 };
 
@@ -1349,7 +1356,7 @@ const steps: StepSpec[] = [
     name: 'chain-per-site-design-check', kind: 'script', run: { mode: 'real' }, exec: execChainDesignCheck,
     group: 'design', network: CHAIN_NETWORK_ID,
     reads: [...chainSiteDirs('05-design-system/site-design/'), ...chainSiteDirs('03-ia/sitemap.json')],
-    writes: []
+    writes: chainSiteDirs('05-design-system/design-review-request.json')
   },
   {
     name: 'chain-per-site-site-render', kind: 'script', run: { mode: 'real' }, exec: execChainSiteRender,

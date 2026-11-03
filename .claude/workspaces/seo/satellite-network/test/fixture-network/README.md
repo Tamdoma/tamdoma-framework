@@ -70,7 +70,8 @@ network inside the same run root. The recorded step replays one paid
 recording, `chain-network-design-plan` and `chain-per-site-site-design` copy
 the committed `design-plan/` directions and `site-packages/` in place of the
 model's outputs, `chain-per-site-design-check` runs the
-real `check-site-design.ts` over each copied package, and
+real `check-site-design.ts` over each copied package plus one
+`--network` sentence-repeat pass across them, and
 `chain-network-variety-review` replays the committed `review/` findings and
 site reviews through the real verify.
 

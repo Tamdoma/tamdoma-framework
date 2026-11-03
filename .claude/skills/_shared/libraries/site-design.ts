@@ -10,7 +10,9 @@ import { readFile } from 'node:fs/promises';
 import { basename, join, posix } from 'node:path';
 import { dump as dumpYaml } from 'js-yaml';
 import { NodeType, parse as parseHtml, type HTMLElement } from 'node-html-parser';
+import { SentenceSplitterSyntax, split } from 'sentence-splitter';
 import { checkSatellitePairs, type YamlValue } from '../../test-audit-satellite-network/scripts/contrast-core';
+import { normalizeSentence } from './sentence-normalize';
 import type { ContactFieldProfile } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 
 export const SITE_PACKAGE_DIR = join('05-design-system', 'site-design');
@@ -171,7 +173,8 @@ export function sitePackageRules(overrides?: Partial<SitePackageRuleFacts>): str
     'SITE_PACKAGE_CARRIER: rendered pages place every text element under exactly one bg-surface-<role> class and one text-role-<role> class (the semantic-carrier contract the audited contrast check enforces).',
     'SITE_PACKAGE_RENDER: the real page emitter accepts the package — chrome parses, every binding expands, logo.svg viewBox carries unitless width and height.',
     'SITE_PACKAGE_CLIENT_LINK: rendered pages carry the link plan\'s client link — a footer-placement site\'s chrome carries {{{client_link}}} in its footer, and every sitemap route\'s client-anchor count, position, text and target match the audit\'s link payload rule. Every {{{client_link}}} slot in chrome.html sits alone in its own block: its nearest non-inline ancestor holds no text other than the slot and no non-inline child elements (inline wrappers ' + facts.clientLinkInlineTags.join(', ') + ' allowed).',
-    'SITE_PACKAGE_REACHABILITY: reachability is judged on rendered links by this save check and the audit, so every indexable page needs a link chain from home through chrome or content — nav_routes remains only the menu selection.'
+    'SITE_PACKAGE_REACHABILITY: reachability is judged on rendered links by this save check and the audit, so every indexable page needs a link chain from home through chrome or content — nav_routes remains only the menu selection.',
+    'SITE_PACKAGE_TEXT_REPEAT: the network save pass (`bun .claude/skills/_shared/scripts/check-site-design.ts --network <network_root>`, run once per design round after its site packages are saved) refuses each site whose chrome or template literal sentence — normalized, at least four words, ending in sentence punctuation — equals a literal sentence in another site\'s package, naming the sentence and the other sites. Bindings and short interface labels are never compared, and refused sites take a design-review-request repair like the gate\'s other violations.'
   ].join('\n');
 }
 
@@ -894,6 +897,71 @@ export async function sitePackageHash(siteRoot: string): Promise<string> {
     await pushFile(rel, path);
   }
   return hash.digest('hex');
+}
+
+// ---------- Network sentence-repeat (package-text-repeat) ----------
+
+// Keep HTML blocks separate and inline text contiguous before splitting.
+// pageSentences is not reused because it strips footers.
+export interface PackageSentence {
+  text: string;
+  norm: string;
+  file: string;
+}
+
+export function packageSentences(html: string, file: string): PackageSentence[] {
+  const literals: string = parseHtml(html
+    .replace(/\{\{\{[^{}]*\}\}\}/g, ' ')
+    .replace(/\{\{[^{}]*\}\}/g, ' ')).structuredText;
+  const sentences: PackageSentence[] = [];
+  for (const node of literals.split('\n').flatMap((line: string) => split(line))) {
+    if (node.type !== SentenceSplitterSyntax.Sentence) continue;
+    const text = node.raw.trim();
+    if (!/[.!?…]$/.test(text)) continue;
+    if (text.split(/\s+/).filter((word) => word.length > 0).length < 4) continue;
+    const norm = normalizeSentence(text);
+    if (norm === '') continue;
+    sentences.push({ text, norm, file });
+  }
+  return sentences;
+}
+
+// One pass over a network's saved packages: for every sentence normalized to
+// the same key on 2+ sites, each site gets one SITE_PACKAGE_TEXT_REPEAT
+// violation naming the sentence and the other sites.
+export function checkNetworkPackageSentences(
+  entries: { siteId: string; packageDir: string; pkg: SitePackage }[]
+): SitePackageViolation[] {
+  const byNorm = new Map<string, Map<string, PackageSentence>>();
+  for (const entry of entries) {
+    const files = [entry.pkg.chrome, ...Object.values(entry.pkg.templates)];
+    for (const rel of new Set(files)) {
+      const path = join(entry.packageDir, rel);
+      if (!existsSync(path)) continue;
+      for (const sentence of packageSentences(readFileSync(path, 'utf8'), rel)) {
+        let sites = byNorm.get(sentence.norm);
+        if (sites === undefined) {
+          sites = new Map();
+          byNorm.set(sentence.norm, sites);
+        }
+        if (!sites.has(entry.siteId)) sites.set(entry.siteId, sentence);
+      }
+    }
+  }
+  const violations: SitePackageViolation[] = [];
+  for (const sites of byNorm.values()) {
+    if (sites.size < 2) continue;
+    for (const [siteId, sentence] of sites) {
+      const others = [...sites.keys()].filter((id) => id !== siteId).join(', ');
+      violations.push(
+        violation(
+          'SITE_PACKAGE_TEXT_REPEAT',
+          `${siteId}/${sentence.file}: "${sentence.text}" also on ${others}`
+        )
+      );
+    }
+  }
+  return violations;
 }
 
 // Synchronous twin of sitePackageHash: same name:len:bytes update order and
