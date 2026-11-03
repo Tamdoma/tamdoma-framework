@@ -574,9 +574,6 @@ function validateDossierGeography(raw: unknown, clientName: string, providersPat
   if (new Set(order).size !== order.length || order.length !== names.length || !order.every((name) => names.includes(name))) {
     providersInvalid(`geography ${geography.target_city} order is not a duplicate-free permutation`);
   }
-  if (order[0] !== clientName) {
-    providersInvalid(`geography ${geography.target_city} order[0] is not the client`);
-  }
   const evidence = geography.ranking.evidence;
   const evidenceNames = evidence.map((entry) => entry.provider);
   if (new Set(evidenceNames).size !== evidenceNames.length || !names.every((name) => evidenceNames.includes(name))) {
@@ -591,10 +588,6 @@ function validateDossierGeography(raw: unknown, clientName: string, providersPat
   const sorted = orderedValues.every((value, index) => index === 0 || (descending ? orderedValues[index - 1] >= value : orderedValues[index - 1] <= value));
   if (!sorted) {
     providersInvalid(`geography ${geography.target_city} order does not match evidence sorted by value`);
-  }
-  const clientValue = orderedValues[0];
-  if (orderedValues.slice(1).some((value) => (descending ? value >= clientValue : value <= clientValue))) {
-    providersInvalid(`geography ${geography.target_city} client value is not strictly best`);
   }
 }
 
@@ -896,9 +889,12 @@ export function assertClaimBindings(
   body: string,
   bindings: ClaimBinding[],
   geography: DossierGeography,
-  opts: { dilutorUrls: string[]; clientUrl: string; pageKind: string; pageSlug: string; plannedTopnSlug: string | null }
+  opts: { dilutorUrls: string[]; clientUrl: string; clientName?: string; pageKind: string; pageSlug: string; plannedTopnSlug: string | null }
 ): void {
   const { links, prose, linkStripped } = scanPageLinks(body);
+  // The client's ranked item is its earned rank in the dossier order; an
+  // absent name gives k = 0, which exempts nothing.
+  const clientRank = opts.clientName === undefined ? 0 : geography.ranking.order.indexOf(opts.clientName) + 1;
   const providerByName = new Map(geography.providers.map((provider) => [provider.name, provider]));
   const gbpByName = new Map(geography.providers.filter((provider) => provider.google_business_profile != null).map((provider) => [provider.name, (provider.google_business_profile as Sourced<string>).value]));
   const providerByGbp = new Map(geography.providers.filter((provider) => provider.google_business_profile != null).map((provider) => [(provider.google_business_profile as Sourced<string>).value, provider.name]));
@@ -921,12 +917,17 @@ export function assertClaimBindings(
       }
     }
   }
-  const reviewText = prose.split("\n").map((line) => /^\s*Source:/.test(line) ? " ".repeat(line.length) : line).join("\n");
+  // Rank-item markers ("3. Alpha") are list numbering, not printed numbers:
+  // the marker is masked like a Source: line so a dossier value equal to an
+  // item index never demands a binding.
+  const reviewText = prose.split("\n").map((line) => /^\s*Source:/.test(line)
+    ? " ".repeat(line.length)
+    : line.replace(/^\d+\.\s/, (match) => " ".repeat(match.length))).join("\n");
 
   // Image spans are collapsed for the prose/URL view but are not links.
   const anchors = links.filter((link) => !link.image);
 
-  assertPageLinks(body, anchors, opts, { providerByName, gbpByName, providerByGbp, providerByWebsiteHost });
+  assertPageLinks(body, anchors, opts, clientRank, { providerByName, gbpByName, providerByGbp, providerByWebsiteHost });
 
   const resolved = bindings.map((binding) => resolveBinding(binding, providerByName, geography.ranking));
 
@@ -1054,6 +1055,7 @@ function assertPageLinks(
   body: string,
   anchors: PageLink[],
   opts: { dilutorUrls: string[]; clientUrl: string; pageKind: string; pageSlug: string; plannedTopnSlug: string | null },
+  clientRank: number,
   maps: {
     providerByName: Map<string, DossierProvider>;
     gbpByName: Map<string, string>;
@@ -1061,8 +1063,8 @@ function assertPageLinks(
     providerByWebsiteHost: Map<string, string>;
   }
 ): void {
-  // QK-O1: the item-1 client-link exemption holds only on the planned top-N
-  // page; a null plannedTopnSlug exempts nothing.
+  // QK-O1: the client-link exemption holds only inside the client's ranked
+  // item on the planned top-N page; a null plannedTopnSlug exempts nothing.
   const plannedTopnPage = opts.pageKind === "topn_list"
     && opts.plannedTopnSlug !== null
     && opts.pageSlug === opts.plannedTopnSlug;
@@ -1072,7 +1074,7 @@ function assertPageLinks(
     const item = itemByLine.get(link.line);
     if (item !== undefined) {
       const clientTarget = link.target === opts.clientUrl;
-      if (item === 1 && clientTarget && plannedTopnPage) {
+      if (clientTarget && plannedTopnPage && item === clientRank) {
         continue;
       }
       if (clientTarget) {
@@ -1303,6 +1305,7 @@ export type ReviewPageContext = {
   claim_bindings: ClaimBinding[];
   dilutor_urls: string[];
   client_url: string;
+  client_name?: string;
   page_slug: string;
   planned_topn_slug: string | null;
 };
@@ -1313,7 +1316,7 @@ export function runReviewPageChecks(page: LinkPlanPage, written: string, ctx: Re
   }
   const label = parseRanking(ctx.geography.ranking).label;
   const checks: Array<{ reason: RefusalReason; run: () => void }> = [
-    { reason: "unsourced_number", run: () => assertClaimBindings(parseMarkdownDocument(written).body, ctx.claim_bindings, ctx.geography, { dilutorUrls: ctx.dilutor_urls, clientUrl: ctx.client_url, pageKind: page.page_kind, pageSlug: ctx.page_slug, plannedTopnSlug: ctx.planned_topn_slug }) },
+    { reason: "unsourced_number", run: () => assertClaimBindings(parseMarkdownDocument(written).body, ctx.claim_bindings, ctx.geography, { dilutorUrls: ctx.dilutor_urls, clientUrl: ctx.client_url, clientName: ctx.client_name ?? ctx.geography.ranking.order[0], pageKind: page.page_kind, pageSlug: ctx.page_slug, plannedTopnSlug: ctx.planned_topn_slug }) },
     { reason: "unknown_proper_noun", run: () => assertKnownProperNouns(written, ctx.allowlist) },
     ...(page.page_kind === "provider_review" ? [] : [{ reason: "methodology_note_missing" as RefusalReason, run: () => assertMethodologyNote(written, label) }])
   ];

@@ -210,6 +210,7 @@ interface SiteInputs {
   allowlist: string[];
   suppliedFacts: SuppliedFacts | undefined;
   clientUrl: string;
+  clientName: string;
   plannedTopnSlug: string | null;
 }
 
@@ -247,6 +248,7 @@ function siteInputs(
     allowlist,
     suppliedFacts,
     clientUrl: linkPlan.client_url ?? dossier.client.website,
+    clientName: dossier.client.name,
     plannedTopnSlug: typeof linkPlan.planned_topn_slug === 'string'
       ? linkPlan.planned_topn_slug
       : (typeof linkPlan.rank_topn_slug === 'string' ? linkPlan.rank_topn_slug : null),
@@ -942,6 +944,7 @@ function briefJson(
     proper_noun_allowlist: buildPageProperNounAllowlist(inputs.allowlist, fields.title, sitemapPage ?? {}, (factsEntry?.facts ?? []).map((fact) => fact.publisher)),
     ...(factsEntry === undefined ? {} : { topic_facts: factsEntry.facts }),
     provider_context: inputs.geography,
+    ...(inputs.geography === null ? {} : { client_name: inputs.clientName }),
     client_url: inputs.clientUrl,
     planned_topn_slug: inputs.plannedTopnSlug,
     editorial_identity: inputs.persona.editorial_identity,

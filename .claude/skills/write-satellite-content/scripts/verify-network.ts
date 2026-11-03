@@ -167,6 +167,12 @@ const ITEM_KIND: Record<string, string> = {
   provider_website_linked: 'links',
   rank_item_link_forbidden: 'links',
   client_link_misplaced: 'links',
+  ranked_list_section_missing: 'links',
+  ranked_list_numbering: 'links',
+  ranked_list_item_wrong_provider: 'links',
+  ranked_list_extra_item: 'links',
+  ranked_list_stops_before_client: 'links',
+  ranked_list_client_link_wrong_item: 'links',
   dilutor_link_missing: 'links',
   dilutor_link_duplicate: 'links',
   dilutor_anchor_empty: 'links',
@@ -677,14 +683,14 @@ function checkPage(buckets: Map<string, Bucket>, site: SiteCtx, entry: ManifestP
           cross_links: [],
         };
         const written = '---\nslug: ' + slug + '\n---\n' + doc.body;
-        for (const failure of runReviewPageChecks(planPage, written, { geography: site.geography, allowlist: pageAllowlist, claim_bindings: bindings, dilutor_urls: dilutorUrls, client_url: clientUrl, page_slug: slug, planned_topn_slug: plannedTopnSlug })) {
+        for (const failure of runReviewPageChecks(planPage, written, { geography: site.geography, allowlist: pageAllowlist, claim_bindings: bindings, dilutor_urls: dilutorUrls, client_url: clientUrl, page_slug: slug, planned_topn_slug: plannedTopnSlug, client_name: inputs.dossier.client.name })) {
           if (failure.reason === 'unknown_proper_noun') continue;
           addCheck(failure.message);
         }
       }
     } else {
       try {
-        assertClaimBindings(doc.body, bindings, site.geography ?? EMPTY_GEOGRAPHY, { dilutorUrls, clientUrl, pageKind: entry.kind, pageSlug: slug, plannedTopnSlug: plannedTopnSlug });
+        assertClaimBindings(doc.body, bindings, site.geography ?? EMPTY_GEOGRAPHY, { dilutorUrls, clientUrl, clientName: inputs.dossier.client.name, pageKind: entry.kind, pageSlug: slug, plannedTopnSlug: plannedTopnSlug });
       } catch (error) {
         addCheck((error as Error).message);
       }

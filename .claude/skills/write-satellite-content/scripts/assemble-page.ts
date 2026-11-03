@@ -40,6 +40,7 @@ import {
   assertTopicBindings,
   BODY_LINK_SENTINEL,
   bodyLinks,
+  buildReviewProperNounAllowlist,
   effectiveClientAnchor,
   injectClientLink,
   isReviewPageKind,
@@ -48,7 +49,6 @@ import {
   runReviewPageChecks,
   serializeMarkdownDocument,
   sha256,
-  sourcedProperNouns,
   type AnchorJudgment,
   type ClaimBinding,
   type Dilutor,
@@ -58,8 +58,8 @@ import {
   type TopicBinding,
 } from './content-weaver-contract';
 import MarkdownIt from 'markdown-it';
-import { parse } from 'node-html-parser';
-import { firstRankedListItem } from '../../_shared/libraries/ranked-list';
+import { parse, type HTMLElement } from 'node-html-parser';
+import { rankedListItems } from '../../_shared/libraries/ranked-list';
 import { findBodyH1s, findBodyHeadings } from '../../../shared/satellite-markdown/body-h1';
 import { type TopicFact } from '../../arch-discover-providers/scripts/topic-facts';
 
@@ -142,6 +142,7 @@ interface Brief {
   // The planned client URL regardless of a client_link on this page: claim
   // binding needs the client target even when the page emits no link.
   client_url?: string;
+  client_name?: string;
   planned_topn_slug?: string | null;
   topic_facts?: TopicFact[];
   update?: UpdateBlock;
@@ -322,7 +323,7 @@ function assemble(briefPath: string, bodyPath: string): number {
   // fact's publisher. null context and no topic_facts contribute nothing.
   const properNounAllowlist = [...new Set([
     ...brief.proper_noun_allowlist,
-    ...(brief.provider_context === null ? [] : sourcedProperNouns(brief.provider_context)),
+    ...(brief.provider_context === null ? [] : buildReviewProperNounAllowlist(brief.provider_context, {})),
     ...(brief.topic_facts ?? []).map((fact) => fact.publisher),
   ])];
 
@@ -495,17 +496,48 @@ function assemble(briefPath: string, bodyPath: string): number {
     if (effectiveLink === undefined && finalBody.includes(BODY_LINK_SENTINEL)) {
       addFinding('links', 0, 'body_link_sentinel_leftover: ' + slug);
     }
-    // The planned top-N page must carry the client link in the first item of
-    // its ranked-list section; skipped when injection refused or never ran.
-    if (effectiveLink !== undefined && injectionRefusal === null && brief.page_kind === 'topn_list' && slug === brief.planned_topn_slug) {
-      const firstItem = firstRankedListItem(parse(new MarkdownIt({ html: false, linkify: false }).render(linkedBody)));
-      if (firstItem === null) {
-        addFinding('links', 0, 'ranked_list_section_missing');
-      } else if (!firstItem.querySelectorAll('a').some((anchor) => {
+    // Every top-N page with a dossier prints a truly-numbered prefix of
+    // ranking.order; on the planned page the run reaches the client's earned
+    // rank and its item carries the client link. The prefix checks also run
+    // on refused-injection bodies; the anchor check stays gated on a placed
+    // link, and nothing runs on swap repairs.
+    if (brief.page_kind === 'topn_list' && brief.provider_context !== null) {
+      const root = parse(new MarkdownIt({ html: false, linkify: false }).render(linkedBody));
+      const items = rankedListItems(root);
+      const order = brief.provider_context.ranking.order;
+      // A brief without client_name predates the field: the client is the
+      // head of the dossier order, the pre-change invariant.
+      const clientRank = order.indexOf(brief.client_name ?? order[0] ?? '') + 1;
+      const itemLinksClient = (item: HTMLElement): boolean => item.querySelectorAll('a').some((anchor) => {
         const href = anchor.getAttribute('href');
-        return href !== undefined && URL.canParse(href) && new URL(href).href === new URL(effectiveLink.url).href;
-      })) {
-        addFinding('links', 0, 'ranked_list_first_item_not_client: ' + effectiveLink.url);
+        return href !== undefined && URL.canParse(href) && new URL(href).href === new URL(clientUrl).href;
+      });
+      if (items.length === 0) {
+        if (effectiveLink !== undefined) {
+          addFinding('links', 0, 'ranked_list_section_missing');
+        }
+      } else {
+        const start = (items[0].parentNode as HTMLElement).getAttribute('start');
+        if (start !== undefined && start !== '1') {
+          addFinding('links', 0, 'ranked_list_numbering');
+        }
+        items.forEach((item, index) => {
+          const expected = index < order.length ? order[index] : undefined;
+          if (expected === undefined) {
+            addFinding('links', 0, 'ranked_list_extra_item: ' + item.text.trim());
+          } else if (!item.text.includes(expected) && (index !== clientRank - 1 || !itemLinksClient(item))) {
+            addFinding('links', 0, 'ranked_list_item_wrong_provider: ' + item.text.trim());
+          }
+        });
+        if (slug === brief.planned_topn_slug) {
+          const clientItem = clientRank === 0 ? undefined : items[clientRank - 1];
+          if (effectiveLink !== undefined && items.length < clientRank) {
+            addFinding('links', 0, 'ranked_list_stops_before_client');
+          }
+          if (effectiveLink !== undefined && injectionRefusal === null && (clientItem === undefined || !itemLinksClient(clientItem))) {
+            addFinding('links', 0, 'ranked_list_client_link_wrong_item: ' + effectiveLink.url);
+          }
+        }
       }
     }
   } else {
@@ -616,6 +648,7 @@ function assemble(briefPath: string, bodyPath: string): number {
             claim_bindings: bindings,
             dilutor_urls: dilutorUrls,
             client_url: clientUrl,
+            client_name: brief.client_name,
             page_slug: slug,
             planned_topn_slug: brief.planned_topn_slug ?? null,
           }
@@ -626,7 +659,7 @@ function assemble(briefPath: string, bodyPath: string): number {
       }
     } else {
       try {
-        assertClaimBindings(finalBody, bindings, brief.provider_context ?? EMPTY_GEOGRAPHY, { dilutorUrls, clientUrl, pageKind: brief.page_kind, pageSlug: slug, plannedTopnSlug: brief.planned_topn_slug ?? null });
+        assertClaimBindings(finalBody, bindings, brief.provider_context ?? EMPTY_GEOGRAPHY, { dilutorUrls, clientUrl, clientName: brief.client_name, pageKind: brief.page_kind, pageSlug: slug, plannedTopnSlug: brief.planned_topn_slug ?? null });
       } catch (error) {
         addCheckFinding((error as Error).message, 'links');
       }
