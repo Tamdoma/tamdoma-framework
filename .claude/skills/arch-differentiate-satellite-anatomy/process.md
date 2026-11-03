@@ -6,7 +6,7 @@
 2. Read persona_path.
 3. Select page counts from data/page-mix-tables.json.
 4. Repair the per-site page floor with filler_kind.
-5. For review_or_comparison, load and validate the providers file at providers_path before any pool loads: schema shape per data/providers.schema.json, exact target_city match on geography.city, ranking.order as a duplicate-free permutation of provider names with client.name first, evidence consistency, then slice ranking.order to the provider_review count and check slug collisions.
+5. For review_or_comparison, load and validate the providers file at providers_path before any pool loads: schema shape per data/providers.schema.json, exact target_city match on geography.city, ranking.order as a duplicate-free permutation of provider names sorted by evidence, evidence consistency, then slice ranking.order to the provider_review count and check slug collisions.
 6. Resolve pools: page records for the record kinds article, topic_hub, topn_list, and comparison via pool_paths.page_records_path, slug-pool routes for the other kinds.
 7. Draw with the seeded PRNG: record sections plus their child pages are selected together in one combination search over exact group matches, legacy kinds draw slugs without replacement.
 8. Wire parent-child relationships: record children under the section page of their group, question_detail under the topic_cluster matching its group, provider_review and service_city children round-robin over rule-named parents ordered by sha256(seed + slug) ascending, the rest by rule.

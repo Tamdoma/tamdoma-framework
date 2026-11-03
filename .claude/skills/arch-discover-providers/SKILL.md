@@ -1,6 +1,6 @@
 ---
 name: arch-discover-providers
-description: Builds the frozen provider dossier plus frozen pools and citations for a satellite network in one WebSearch session. Providers gather local providers per review_or_comparison target city with Google rating, review count, website, and source-cited facts; pools and citations gather sourced name topics, slug pools, QA material, neighborhoods, geo scopes, and citations. build-providers.ts ranks each geography with the client strictly first or halts; build-pools.ts checks and freezes validated pools plus citations or halts. Writes provider-observations.json, pool-observations.json, providers.json, pools/, citations.json, dilutor-eligibility.json, captures/, and topic-facts.json under 00-network.
+description: Builds the frozen provider dossier plus frozen pools and citations for a satellite network in one WebSearch session. Providers gather local providers per review_or_comparison target city with Google rating, review count, website, and source-cited facts; pools and citations gather sourced name topics, slug pools, QA material, neighborhoods, geo scopes, and citations. build-providers.ts ranks each geography by evidence order, halting `CLIENT_NOT_RANKABLE` when the client has no value under the criterion; build-pools.ts checks and freezes validated pools plus citations or halts. Writes provider-observations.json, pool-observations.json, providers.json, pools/, citations.json, dilutor-eligibility.json, captures/, and topic-facts.json under 00-network.
 version: "0.1.0"
 _schema_version: "3.0.1"
 model: claude-opus-5-5
@@ -92,7 +92,7 @@ routes:
 
 ## Purpose
 
-Produce the network-level provider dossier plus the frozen pools and citations once per network in a single WebSearch session. The provider search gathers sourced provider observations for each distinct `review_or_comparison` target city; the pools search gathers sourced name topics, slug pools, page records, QA material, neighborhoods, geo scopes, and citations. The provider build freezes `providers.json` with a per-city ranking that places the client strictly first or halts; the pools build freezes `pools/` plus `citations.json` or halts. The skill does no ranking math and no pool counting itself.
+Produce the network-level provider dossier plus the frozen pools and citations once per network in a single WebSearch session. The provider search gathers sourced provider observations for each distinct `review_or_comparison` target city; the pools search gathers sourced name topics, slug pools, page records, QA material, neighborhoods, geo scopes, and citations. The provider build freezes `providers.json` with a per-city ranking by evidence order, halting `CLIENT_NOT_RANKABLE` when the client has no value under the criterion; the pools build freezes `pools/` plus `citations.json` or halts. The skill does no ranking math and no pool counting itself.
 
 ## Subroutines
 
