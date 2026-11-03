@@ -6,10 +6,10 @@
     "fixture-weave re-record under the 2026-11-03 operator grants"
   ],
   "grant": "fixture-weave re-record under the 2026-11-03 operator grants",
-  "source_revision": "6dde388fc633c6b3b7d0cb86bb8fea8714b39005",
-  "consumer_revision": "6dde388fc633c6b3b7d0cb86bb8fea8714b39005",
-  "recorded_at_utc": "2026-11-03T22:02:44.880Z",
-  "cycle_id": "fixture-weave-rerecord-2026-11-03T22-01-23-189Z",
+  "source_revision": "b8d996a9c48bef3d607216b937254beed51da9a5",
+  "consumer_revision": "b8d996a9c48bef3d607216b937254beed51da9a5",
+  "recorded_at_utc": "2026-11-03T23:10:16.572Z",
+  "cycle_id": "fixture-weave-rerecord-2026-11-03T23-08-01-439Z",
   "units": [
     "our-story"
   ],
@@ -28,7 +28,7 @@
   ],
   "sessions": [
     {
-      "session_id": "0db6c9cb-3b8a-4364-bb07-9c6cef4830d1",
+      "session_id": "c98f1f41-dbfd-45b7-bd0d-bc79c58954ce",
       "argv": [
         "claude",
         "-p",
@@ -44,15 +44,57 @@
       "dispatches": [
         {
           "skill": "meta-batch-slot-6",
-          "tool_use_id": "toolu_016pbnd6sTb8cqVBFZwghuE8"
+          "tool_use_id": "toolu_01776FucTdJ4h95JNrbYGzu4"
+        }
+      ]
+    },
+    {
+      "session_id": "9e5673a2-18e6-4629-954e-0bc1e1733724",
+      "argv": [
+        "claude",
+        "-p",
+        "--output-format",
+        "json",
+        "--model",
+        "claude-sonnet-5-5",
+        "--effort",
+        "high",
+        "Invoke the Skill tool with skill \"meta-batch-slot-6\" and args \".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-3/content-fixture-network-2026-q1-r3-b1.json\". Then stop.",
+        "--dangerously-skip-permissions"
+      ],
+      "dispatches": [
+        {
+          "skill": "meta-batch-slot-6",
+          "tool_use_id": "toolu_01RyZxr5mDEvezLaKLESvJ6C"
+        }
+      ]
+    },
+    {
+      "session_id": "ab01204a-75ac-46c5-afcc-0c01f2f136f1",
+      "argv": [
+        "claude",
+        "-p",
+        "--output-format",
+        "json",
+        "--model",
+        "claude-sonnet-5-5",
+        "--effort",
+        "high",
+        "Invoke the Skill tool with skill \"write-satellite-content\" and args \".spec/workspaces/seo/orchestrator/handoffs/content-verify-copy-judgment-2.json\". Then stop.",
+        "--dangerously-skip-permissions"
+      ],
+      "dispatches": [
+        {
+          "skill": "write-satellite-content",
+          "tool_use_id": "toolu_01VrDXoFkT13U13aNpA97HMm"
         }
       ]
     }
   ],
-  "total_cost_usd": 0.3122948,
+  "total_cost_usd": 0.8152699999999999,
   "planted_chrome_defects": [],
-  "verify_gate_rounds": 1,
-  "copy_judgment_sessions": 0,
+  "verify_gate_rounds": 3,
+  "copy_judgment_sessions": 1,
   "verify_baseline_findings": {
     "site-3/home": [
       "body_h1",
@@ -61,91 +103,64 @@
     "site-3/water-heater-upkeep-hub": [
       "body_h1",
       "cross_site_heading_repeat",
-      "dilutor_link_missing",
-      "hub_child_link_missing",
-      "link_target_missing"
+      "hub_child_link_missing"
     ],
     "site-3/drain-and-sewer-care-hub": [
       "body_h1",
       "cross_site_heading_repeat",
-      "dilutor_link_missing",
-      "hub_child_link_missing",
-      "link_target_missing"
+      "hub_child_link_missing"
     ],
     "site-3/draining-scale-fast": [
       "body_h1",
-      "cross_site_heading_repeat",
-      "dilutor_link_missing",
-      "link_target_missing"
+      "cross_site_heading_repeat"
     ],
     "site-3/decoding-gurgle-sounds": [
       "body_h1",
-      "cross_site_heading_repeat",
-      "dilutor_link_missing",
-      "link_target_missing"
+      "cross_site_heading_repeat"
     ],
     "site-3/calibrating-a-heater-thermostat": [
       "body_h1",
-      "cross_site_heading_repeat",
-      "dilutor_link_missing",
-      "link_target_missing"
+      "cross_site_heading_repeat"
     ],
     "site-3/choosing-a-safer-drain-cleaner": [
       "body_h1",
-      "cross_site_heading_repeat",
-      "dilutor_link_missing",
-      "link_target_missing"
+      "cross_site_heading_repeat"
     ],
     "site-3/removing-hair-from-a-shower-trap": [
       "body_h1",
-      "cross_site_heading_repeat",
-      "dilutor_link_missing",
-      "link_target_missing"
+      "cross_site_heading_repeat"
     ],
     "site-3/bleeding-the-radiant-loop": [
       "body_h1",
-      "cross_site_heading_repeat",
-      "dilutor_link_missing",
-      "link_target_missing"
+      "cross_site_heading_repeat"
     ],
     "site-3/reading-a-main-cleanout-cap": [
       "body_h1",
-      "cross_site_heading_repeat",
-      "dilutor_link_missing",
-      "link_target_missing"
+      "cross_site_heading_repeat"
     ],
     "site-3/testing-high-limit-switch": [
       "body_h1",
-      "cross_site_heading_repeat",
-      "dilutor_link_missing",
-      "link_target_missing"
+      "cross_site_heading_repeat"
     ],
     "site-3/cleaning-the-pop-up-stopper": [
       "body_h1",
-      "cross_site_heading_repeat",
-      "dilutor_link_missing",
-      "link_target_missing"
+      "cross_site_heading_repeat"
     ],
     "site-3/testing-the-pressure-relief-valve": [
       "body_h1",
-      "cross_site_heading_repeat",
-      "dilutor_link_missing",
-      "link_target_missing"
+      "cross_site_heading_repeat"
     ],
     "site-3/contact": [
       "body_h1",
       "cross_site_heading_repeat",
       "cross_site_sentence_repeat",
-      "dilutor_link_missing",
-      "link_target_missing",
       "unknown_proper_noun"
     ],
     "site-3/thank-you": [
       "body_h1",
-      "cross_site_heading_repeat",
-      "dilutor_link_missing",
-      "link_target_missing"
+      "cross_site_heading_repeat"
     ]
   },
-  "wall_seconds": 87
+  "carried_copy_findings": [],
+  "wall_seconds": 141
 }

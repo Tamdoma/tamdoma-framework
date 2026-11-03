@@ -11,18 +11,24 @@ title: Our Story
 url_path: /our-story
 ---
 
-If you are budgeting for plumbing work in Albuquerque, one quoted number rarely tells you the whole cost. Honest budgeting counts the costs a quote tends to leave out, and that is the need these pages answer.
+A quote is a starting number. The bill you pay is the quote plus everything the quote left out. If you are checking a plumbing budget in Albuquerque, that gap is the part worth understanding before you sign anything.
 
-## What the pages cover
+## What you will find here
 
-Coverage is line-item cost breakdowns, hidden fees, and the places where quotes diverge from final bills. Each page splits a job into its parts, so you can see which part moves the total.
+Honest budgeting counts the costs quotes tend to leave out. That is the reason these pages exist. Each one takes a job and splits it into line items, so you can see what each part adds to the total.
 
-## How the totals are built
+## The costs we itemize
 
-The method starts with published price ranges and official fee schedules. From those, each page reconstructs a realistic total and shows the math, so you can check every step and swap in your own figures.
+Coverage stays inside three things: line-item cost breakdowns, hidden fees, and the places where quotes diverge from final bills.
 
-Where a page refers to plumbing codes, you can read the source yourself. [ICC explains why the International Plumbing Code matters](https://www.iccsafe.org/content/international-plumbing-code-ipc-home-page/), and [IAPMO's code library](https://codes.iapmo.org/) is open for browsing. For a sense of what a common repair involves, see [This Old House's guide to fixing a leaking toilet](https://www.thisoldhouse.com/bathrooms/21017864/how-to-fix-a-leaky-or-runny-toilet).
+## How we work out the numbers
 
-## Your next step
+We collect published price ranges and official fee schedules. From those, we reconstruct realistic totals. Every total is built from listed parts, so you can follow the addition and disagree with a line if your situation differs.
 
-Pick the job you are budgeting for and read its breakdown line by line. Hold each line against your quote, and ask about any line that does not appear there.
+## Where to check the rules yourself
+
+If you want to read the rules behind a line item, [a plain case for the model plumbing code](https://www.iccsafe.org/content/international-plumbing-code-ipc-home-page/) and [a searchable library of plumbing codes](https://codes.iapmo.org/) are good places to start. For smaller repairs, [a step-by-step guide to fixing a leaking toilet](https://www.thisoldhouse.com/bathrooms/21017864/how-to-fix-a-leaky-or-runny-toilet) shows what a simple job involves before you price it.
+
+## Set your quote beside a breakdown
+
+Pick the job closest to yours and read its breakdown from the top. Put your own quote beside it, and compare line by line.
