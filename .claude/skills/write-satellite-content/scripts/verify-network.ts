@@ -1912,7 +1912,16 @@ function copyBindingMatches(pages: AwaitingBoundPage[], judged: Map<string, Json
   return pages.every((page) => JSON.stringify(judged.get(page.site_id + '/' + page.slug)) === JSON.stringify(page.judged_entry));
 }
 
-function copyFindingReferences(verdict: CopyVerdict, snapshot: CopyCycle['verdict_snapshot']): (number | null)[] {
+function canonicalJson(value: unknown): string {
+  if (Array.isArray(value)) return '[' + value.map(canonicalJson).join(',') + ']';
+  if (typeof value === 'object' && value !== null) {
+    const record = value as Record<string, unknown>;
+    return '{' + Object.keys(record).sort().map((key) => JSON.stringify(key) + ':' + canonicalJson(record[key])).join(',') + '}';
+  }
+  return JSON.stringify(value) ?? 'null';
+}
+
+function copyReferencedFindings(verdict: CopyVerdict, snapshot: CopyCycle['verdict_snapshot']): (number | null)[] {
   return verdict.findings.map((finding) => {
     const previous = snapshot !== null && finding.reference !== undefined ? snapshot.findings[finding.reference] : undefined;
     return previous !== undefined && finding.pages.length > 0
@@ -1920,6 +1929,24 @@ function copyFindingReferences(verdict: CopyVerdict, snapshot: CopyCycle['verdic
       ? finding.reference as number
       : null;
   });
+}
+
+// A verbatim replay of the verdict that halted the cycle: identical findings
+// bound to identical evidence.
+function copyVerdictReplay(verdict: CopyVerdict, snapshot: CopyCycle['verdict_snapshot']): boolean {
+  return snapshot !== null
+    && verdict.bound_evidence_sha256 === snapshot.bound_evidence_sha256
+    && canonicalJson(verdict.findings) === canonicalJson(snapshot.findings);
+}
+
+function copyFindingReferences(verdict: CopyVerdict, snapshot: CopyCycle['verdict_snapshot']): (number | null)[] {
+  // Replay gate: each finding binds to its own snapshot index, so f<i>
+  // operator decisions reach the finding the halt named instead of re-judging
+  // every finding as new. Callers that re-judge a stored verdict on a closed
+  // cycle (no awaiting, consumed or newly applied decisions) use
+  // copyReferencedFindings directly.
+  if (copyVerdictReplay(verdict, snapshot)) return verdict.findings.map((_, index) => index);
+  return copyReferencedFindings(verdict, snapshot);
 }
 
 function rebaseCopyDecisions(entries: ConsumedEntry[], verdict: CopyVerdict | null, snapshot: CopyCycle['verdict_snapshot']): ConsumedEntry[] {
@@ -2031,7 +2058,10 @@ function routeCopyVerdict(
   const known = new Set(collected.flatMap((site) => site.pages.map((page) => site.site_id + '/' + page.slug)));
   const sitesById = new Map(sites.map((site) => [site.siteId, site]));
   const snapshot = cycle.verdict_snapshot;
-  const references = copyFindingReferences(verdict, snapshot);
+  // The verbatim replay binds only while the cycle has open work; a verdict
+  // stored by a clean run is re-judged on rerun.
+  const openCycle = cycle.awaiting.length > 0 || cycle.consumed.length > 0 || consumedThisRun.length > 0;
+  const references = openCycle ? copyFindingReferences(verdict, snapshot) : copyReferencedFindings(verdict, snapshot);
   const consumed = [...cycle.consumed, ...consumedThisRun];
   for (const [index, entry] of verdict.findings.entries()) {
     const snapshotReference = references[index];
@@ -2494,7 +2524,14 @@ export async function main(args: string[]): Promise<number> {
           prior?.generation ?? consumed?.generation ?? cycle.awaiting_generation++,
           prior?.repaired_once === true || consumed?.choice === 'repair_again');
       };
-      const residualEntries = outcomes.filter((o) => o.residual).map(awaitingRecordFor);
+      // An unchanged replay leaves an awaiting residual unanswered;
+      // a changed verdict refreshes its finding and bound pages.
+      const replay: boolean = copyVerdict !== null && copyVerdictReplay(copyVerdict, cycle.verdict_snapshot);
+      const residualEntries = outcomes
+        .filter((o) => o.residual)
+        .filter((o) => !replay || o.snapshotReference === null
+          || !cycle.awaiting.some((entry) => entry.ref === 'f' + String(o.snapshotReference)))
+        .map(awaitingRecordFor);
       const awaitingNow = cycle.awaiting.filter((a) => !a.sent_back);
       if (residualEntries.length > 0 || voided.length > 0) {
         mergeAwaiting(cycle, [...residualEntries, ...voided]);
@@ -2526,8 +2563,10 @@ export async function main(args: string[]): Promise<number> {
             .map((c) => c.choice === 'accept' && !c.emitted ? { ...c, emitted: true } : c),
         }),
       };
+      // A re-presented accept decision re-emits its disposition so an
+      // identical rerun writes an identical envelope.
       copyDispositions = [...cycle.consumed, ...pending]
-        .filter((c) => c.choice === 'accept' && !c.emitted)
+        .filter((c) => c.choice === 'accept' && (!c.emitted || decisions.some((d) => d.reference === c.reference)))
         .map((c): JsonRecord => {
           const finding = c.snapshot_reference === null ? undefined : cycle.verdict_snapshot?.findings[c.snapshot_reference];
           return {

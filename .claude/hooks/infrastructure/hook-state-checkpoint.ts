@@ -765,9 +765,15 @@ export function deleteBlueprintPhaseRecords(
   }
   const attempts = state.attempt_records ?? {};
   for (const [key, attempt] of Object.entries(attempts)) {
+    // Failed attempts outlive their phase's close: they are the attempt
+    // history later supersession and audit checks read.
+    if (attempt.failure_evidence !== undefined) continue;
     if (attributed(parseHandoffFile(attempt.handoff_path)?.handoff ?? null)) {
       delete attempts[key];
     }
+  }
+  if (Object.keys(attempts).length === 0) {
+    delete state.attempt_records;
   }
   const problems = state.triage_problems ?? {};
   for (const [id, problem] of Object.entries(problems)) {

@@ -16,7 +16,7 @@ const TEST_SPEC_ROOT = path.join(TEMP_ROOT, '.spec');
 process.env.CLAUDE_PROJECT_DIR = TEMP_ROOT;
 process.env.TAMDOMA_TEST_SPEC_ROOT = TEST_SPEC_ROOT;
 
-const { readHookState } = require('../../../hooks/infrastructure/hook-state');
+const { readHookState, recordDispatchFailure, preserveAttemptRecord } = require('../../../hooks/infrastructure/hook-state');
 const { resetWorkspaceCache } = require('../../../hooks/infrastructure/paths');
 const { resetRepoRootCache } = require('../../_shared/libraries/repo-paths') as typeof import('../../_shared/libraries/repo-paths');
 const { parseWorkspaceStateSnapshot } = require('../../../hooks/infrastructure/phase-actor');
@@ -210,10 +210,50 @@ function dispatches(): Record<string, { handoff_path: string }> {
   return (readHookState(true).skill_dispatches ?? {}) as Record<string, { handoff_path: string }>;
 }
 
+function hookState(): Record<string, unknown> {
+  return readHookState(true) as Record<string, unknown>;
+}
+
+function setHookField(mutate: (state: Record<string, any>) => void): void {
+  const p = path.join(orchestratorDir(), '.hook-state.json');
+  const raw: Record<string, any> = fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : {};
+  mutate(raw);
+  fs.writeFileSync(p, JSON.stringify(raw));
+}
+
+// copy-decision-replay criterion 4: a halted content-verify attempt is a
+// completed dispatch record carrying failure evidence — seeded through the
+// real recordDispatchFailure so its hard-break triage entry exists — plus
+// its preserved attempt-record copy.
+function seedHaltedDispatch(skill: string, phase: string, blueprintName: string, evidence: string): { key: string } {
+  const { abs, handoff } = phaseHandoff(skill, phase, blueprintName);
+  writeHandoff(abs, handoff);
+  const key = handoffArg(abs).replace(/^\//, '');
+  const opened = Date.now() - 60000;
+  setHookField((s) => {
+    s.skill_dispatches = s.skill_dispatches ?? {};
+    s.skill_dispatches[key] = {
+      session_id: SESSION,
+      skill,
+      handoff_path: key,
+      log_path: '/.spec/testing/logs/' + phase + '-halted.md',
+      window_key: key,
+      opened_at: opened,
+      completed_at: opened + 1
+    };
+  });
+  recordDispatchFailure(key, evidence);
+  setHookField((s) => {
+    preserveAttemptRecord(s, key, s.skill_dispatches[key]);
+  });
+  return { key };
+}
+
 interface HandoffOpts {
   manifestPath?: string;
   units?: string[];
   reportDir?: string;
+  decisionsPath?: string;
 }
 
 function phaseHandoff(skill: string, phase: string, blueprintName: string, opts: HandoffOpts = {}): {
@@ -226,6 +266,7 @@ function phaseHandoff(skill: string, phase: string, blueprintName: string, opts:
   if (opts.reportDir) outputs.report_dir = opts.reportDir;
   const inputs: Record<string, unknown> = {};
   if (opts.manifestPath) inputs.manifest_path = opts.manifestPath;
+  if (opts.decisionsPath) inputs.decisions_path = opts.decisionsPath;
   const handoff: Record<string, unknown> = {
     $schema: 'handoff-v1',
     id: 'h-' + n,
@@ -491,4 +532,93 @@ test('finalize closes from completion, not via the CLI', () => {
   expect(refused.status).toBe(1);
   expect(refused.stderr).toContain('refused:');
   expect(refused.stderr).toContain('completion');
+});
+
+// copy-decision-replay criterion 4: a halted content-verify dispatch stays
+// on the record as failed; a newly admitted decision-bearing dispatch for
+// the same skill and phase supersedes it, so the gate close succeeds with
+// the failed attempt preserved — while an unrelated failed record in the
+// same phase still refuses.
+test('content-verify gate: a halted dispatch superseded by a decision-bearing completion still closes; an unrelated failure refuses', () => {
+  // Arm A: halt, then a newly admitted content-verify dispatch carrying the
+  // decisions, then its completion, then advance-phase succeeds with the
+  // halted attempt preserved as failed.
+  {
+    resetAll();
+    blueprintState(BP_CLOSE, 'content-verify', 1);
+    seedHaltedDispatch('test-cb-content', 'content-verify', BP_CLOSE,
+      'VERIFY_COPY_BOUND: round bound 2 reached: f0 same opening framing');
+    const attempts = (hookState().attempt_records ?? {}) as Record<string, { failure_evidence?: string }>;
+    expect(Object.values(attempts).some((a) => a.failure_evidence?.includes('VERIFY_COPY_BOUND'))).toBe(true);
+
+    // The decision rerun is a fresh dispatch admitted through the real
+    // hooks carrying the operator decisions file in its inputs; its clean
+    // completion supersedes the halted record. With no report_dir the gate
+    // reads repairs from dirname(log_path)/<handoff id>.
+    const decisionsRef = '/.spec/testing/decisions/copy-decisions.json';
+    const decisionsAbs = path.join(TEST_SPEC_ROOT, 'testing/decisions');
+    fs.mkdirSync(decisionsAbs, { recursive: true });
+    fs.writeFileSync(path.join(decisionsAbs, 'copy-decisions.json'), JSON.stringify({
+      decisions: [{ reference: 'f0', choice: 'accept', reason: 'accept the shared framing' }]
+    }));
+    const gate = completeDispatch('test-cb-content', 'content-verify', BP_CLOSE, {
+      decisionsPath: decisionsRef
+    });
+    const gateId = (gate.handoff as { id: string }).id;
+    writeRepairs(path.join(TEST_SPEC_ROOT, 'testing/logs', gateId), gateId, []);
+
+    // The completing dispatch is decision-bearing: its record points at
+    // the handoff whose inputs name the decisions file.
+    const live = (hookState().skill_dispatches ?? {}) as Record<string, {
+      handoff_path: string | null;
+      completed_at?: number;
+      failure_evidence?: string;
+    }>;
+    const preserved = (hookState().attempt_records ?? {}) as Record<string, {
+      handoff_path: string | null;
+      completed_at?: number;
+      failure_evidence?: string;
+    }>;
+    const completed = [...Object.values(live), ...Object.values(preserved)]
+      .find((a) => a.completed_at !== undefined && a.failure_evidence === undefined);
+    expect(completed === undefined ? 'missing' : 'found').toBe('found');
+    const completedInputs = (JSON.parse(fs.readFileSync(
+      path.join(TEST_SPEC_ROOT, completed!.handoff_path!.slice('/.spec/'.length)), 'utf8')
+    ).inputs ?? {}) as Record<string, unknown>;
+    expect(completedInputs.decisions_path).toBe(decisionsRef);
+
+    const close = advance(['--from', 'content-verify', '--gate-handoff', specRef(gate.abs)]);
+    expect(close.status, close.stderr + close.stdout).toBe(0);
+    expect(close.stdout).toContain('content-verify -> done');
+    expect(readState().phase).toBe('done');
+
+    // After completion and advancement the halted attempt stays preserved
+    // as failed with its evidence.
+    const after = (hookState().attempt_records ?? {}) as Record<string, {
+      completed_at?: number;
+      failure_evidence?: string;
+    }>;
+    const halted = Object.values(after).find((a) => a.failure_evidence?.includes('VERIFY_COPY_BOUND'));
+    expect(halted === undefined ? 'missing' : 'preserved').toBe('preserved');
+    expect(halted!.completed_at === undefined ? 'unfinished' : 'completed').toBe('completed');
+  }
+  // Arm B: an unrelated failed record in the same phase still refuses the
+  // close even when the halted same-skill record is superseded.
+  {
+    resetAll();
+    blueprintState(BP_CLOSE, 'content-verify', 1);
+    seedHaltedDispatch('test-cb-content', 'content-verify', BP_CLOSE,
+      'VERIFY_COPY_BOUND: round bound 2 reached: f0 same opening framing');
+    seedHaltedDispatch('test-cb-batch', 'content-verify', BP_CLOSE,
+      'VERIFY_COPY_BOUND: round bound 2 reached: f1 unrelated halt');
+    const gate = completeDispatch('test-cb-content', 'content-verify', BP_CLOSE);
+    const gateId = (gate.handoff as { id: string }).id;
+    writeRepairs(path.join(TEST_SPEC_ROOT, 'testing/logs', gateId), gateId, []);
+
+    const refused = advance(['--from', 'content-verify', '--gate-handoff', specRef(gate.abs)]);
+    expect(refused.status).toBe(1);
+    expect(refused.stderr).toContain('failure_evidence');
+    expect(refused.stderr).toContain('neither superseded nor accepted');
+    expect(readState().phase).toBe('content-verify');
+  }
 });
