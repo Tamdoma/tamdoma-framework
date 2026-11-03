@@ -1082,6 +1082,50 @@ test('a shared account collision names every config sibling holding it (F1)', as
   expect(existsSync(seedsPath)).toBe(false);
 });
 
+test('sibling resolver errors halt init before any assignment or file write (F2)', async () => {
+  const outcomes: Array<{ halt: string; rows: number; ledger: boolean; seeds: boolean; configUnchanged: boolean }> = [];
+  for (const scenario of ['account-drift', 'missing-pool'] as const) {
+    resetRoots();
+    const configPath = writeConfig(defaultConfig);
+    const configBytes = readFileSync(configPath);
+    const deps = await freshDeps(0);
+    await seedAccounts(deps.hosting!, [sib('c1'), sib('c2'), sib('d1')]);
+    const siblingId = 'net-s-2026-q1';
+    const config = siblingConfig({
+      network_id: siblingId,
+      sites: [siblingSite('site-1')],
+      pool: [sibAccount('c1', 'sib-c1')],
+      overrides: [{ site_id: 'site-1', overrides: { cf_hosting_label: 'sib-c1' } }]
+    });
+    if (scenario === 'missing-pool') delete config.infrastructure!.cf_hosting_pool;
+    writeJson(join(networkControlRoot(siblingId), 'satellite-network-config.json'), config);
+    writeJson(join(networkControlRoot(siblingId), 'ledger.json'), {
+      ...existingLedger([{
+        ...ledgerSite('site-1', 'live'),
+        cf_hosting_label: 'sib-c1',
+        ...(scenario === 'account-drift' ? { cf_account_id: sib('c2') } : {})
+      }]),
+      network_id: siblingId
+    });
+
+    outcomes.push({
+      halt: await haltMessage(configPath, undefined, deps),
+      rows: (await deps.hosting!.assignmentsFor(LEDGER_KEY)).length,
+      ledger: existsSync(ledgerPath),
+      seeds: existsSync(seedsPath),
+      configUnchanged: readFileSync(configPath).equals(configBytes)
+    });
+  }
+
+  expect(outcomes).toEqual(['POOL_ACCOUNT_DRIFT', 'EMPTY_HOSTING_POOL'].map((code) => ({
+    halt: expect.stringContaining(code),
+    rows: 0,
+    ledger: false,
+    seeds: false,
+    configUnchanged: true
+  })));
+});
+
 afterAll(() => {
   resetRoots();
   rmSync(networkControlRoot('net-s-2026-q1'), { recursive: true, force: true });
