@@ -426,8 +426,11 @@ function rejudgeLatestWorkerStop(state: HookStateData, dispatch: SkillDispatch, 
 }
 
 // The reply text of the terminal entry a final-reply worker ended on,
-// read once more at its line index; the index counts the same non-empty
-// lines this walk reads, so the entry can never be absent.
+// read once more at the index inspectWorkerTranscript records. The index
+// counts parsed entries while this walk counts non-empty lines; the two
+// coincide here because every transcript reaching this read has already
+// passed resolveHandbackOffer, which refuses unknown on any unparseable
+// line, so the entry can never be absent or misaligned.
 function terminalReplyText(transcriptPath: string, index: number): string | null {
   let content: string;
   try {
