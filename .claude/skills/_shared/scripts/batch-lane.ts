@@ -7,6 +7,7 @@
 //   batch-lane.ts rewrite <manifest> <batch-assignments> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill> --units <id>[,<id>...]
 //   batch-lane.ts repair <repairs> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill> <gate-handoff>
 //   batch-lane.ts fit <manifest> <batch-assignments> <skill> [--objective <file>] [--log-dir <rel>] [--phase <s>] [--id-prefix <s>] [--round <n>] [--batch-type <t>]
+//   batch-lane.ts reconcile <manifest> <batch-assignments> --skill <worker> [--retire <id>[,<id>...]] [--add <spec>[,<spec>...]]
 //   batch-lane.ts sync <manifest> [--units <id>[,<id>...]]
 // --batch-type scopes create/fit to assignment rows carrying that batch_type
 // (mixed-type files dispatch one subset per worker); partition validation
@@ -15,6 +16,7 @@
 // absolute handoff path per line. fit checks each emitted batch against the real slot
 // render and prints batch=<id> pages=<n> size=<n>. sync prints per-status counts
 // over the whole manifest; --units re-evaluates only the listed rows.
+// reconcile prints the added unit_ids then the surviving rewrite mark ids.
 // Exit 0 success, 1 failure, 2 usage.
 import {
   copyFileSync,
@@ -22,6 +24,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  renameSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -50,7 +53,7 @@ import {
   type HandoffFields,
   type Unit,
 } from './batch-size-fit';
-import { resolveOutputDir, unitStatus } from './unit-outcomes';
+import { resolveOutputDir, transferInventory, unitStatus } from './unit-outcomes';
 import { repoRoot } from '../libraries/repo-paths/index';
 
 type Batch = { batch_id: unknown; unit_ids: unknown[]; batch_type?: unknown };
@@ -228,6 +231,19 @@ type ItemsFor = (manifest: Unit, manifestDir: string, outdirRel: string) => (b: 
 const createItemsFor: ItemsFor = (manifest, manifestDir, outdirRel) => (b) =>
   createBatchItems(b, manifestDir, manifest, outdirRel);
 
+// batchHandoffJson parses jqRender(batch_id) as JSON: numbers render valid
+// already; a string id that is not a JSON document ('b-g2-1') is wrapped so
+// the handoff carries the id itself instead of crashing the parse.
+const jsonBatchId = (v: unknown): unknown => {
+  if (typeof v !== 'string') return v;
+  try {
+    JSON.parse(v);
+    return v;
+  } catch {
+    return JSON.stringify(v);
+  }
+};
+
 // create/fit/rewrite shared loading: manifest + assignments, the partition
 // check, and the emitted per-batch items under the caller's item rule.
 const loadDeclaredBatches = (mAbs: string, aAbs: string, who: string, batchType?: string, itemsFor: ItemsFor = createItemsFor): {
@@ -249,7 +265,7 @@ const loadDeclaredBatches = (mAbs: string, aAbs: string, who: string, batchType?
   if (!Array.isArray(rawBatches)) fail('assignments file has no batches: array');
   const batches: Batch[] = (rawBatches as unknown[]).map((b: unknown) => {
     const rec = isRecord(b) ? b : {};
-    return { batch_id: rec.batch_id, unit_ids: Array.isArray(rec.unit_ids) ? rec.unit_ids : [], batch_type: rec.batch_type };
+    return { batch_id: jsonBatchId(rec.batch_id), unit_ids: Array.isArray(rec.unit_ids) ? rec.unit_ids : [], batch_type: rec.batch_type };
   });
   const units: Unit[] = Array.isArray(manifest.units) ? (manifest.units as Unit[]) : [];
 
@@ -615,6 +631,268 @@ const repair = (args: string[]): number => {
   return 0;
 };
 
+// reconcile: change a closed inventory in one deterministic step. All
+// validations run before any write; the successor manifest+assignments stage
+// beside the targets as <path>.reconcile-next, pass the same probeFit+fitSlot
+// check fit() runs, transfer recorded outcomes, then rename over the
+// published paths. Staged files are removed on refusal so nothing is left
+// behind. Prints the added unit_ids then the surviving rewrite mark ids.
+const reconcile = (args: string[]): number => {
+  const usage = (): number => {
+    process.stderr.write('usage: batch-lane.ts reconcile <manifest> <batch-assignments> --skill <worker> [--retire <id>[,<id>...]] [--add <spec>[,<spec>...]]\n');
+    return 2;
+  };
+  const positional: string[] = [];
+  const flags = new Map<string, string>();
+  for (let i = 0; i < args.length; i++) {
+    if (args[i].startsWith('--')) {
+      if (flags.has(args[i]) || i + 1 >= args.length) return usage();
+      flags.set(args[i], args[i + 1]);
+      i++;
+    } else {
+      positional.push(args[i]);
+    }
+  }
+  const list = (raw: string | undefined): string[] | null => {
+    if (raw === undefined) return [];
+    const ids = raw.split(',');
+    if (ids.some((id) => id === '')) return null;
+    return [...new Set(ids)];
+  };
+  const retireIds = list(flags.get('--retire'));
+  const addArgs = list(flags.get('--add'));
+  const skill = flags.get('--skill');
+  if (positional.length !== 2 || retireIds === null || addArgs === null || skill === undefined ||
+      (retireIds.length === 0 && addArgs.length === 0)) return usage();
+
+  const mAbs = absPath(positional[0]);
+  const aAbs = absPath(positional[1]);
+  const manifest = loadYaml(mAbs);
+  const assignments = loadYaml(aAbs);
+  const units: Unit[] = Array.isArray(manifest.units) ? (manifest.units as Unit[]) : [];
+  const byId = new Map<string, Unit>();
+  for (const u of units) byId.set(jqRender(u.unit_id), u);
+
+  const rewriteRaw: unknown = isRecord(manifest.rewrite) ? manifest.rewrite.unit_ids : undefined;
+  const markIds: string[] = Array.isArray(rewriteRaw) && rewriteRaw.every((id) => typeof id === 'string')
+    ? (rewriteRaw as string[])
+    : [];
+  const rewriteSet = new Set(markIds);
+
+  // Validations: every refusal below exits 1 before a byte is staged.
+  const unknownRetire = retireIds.filter((id) => !byId.has(id));
+  if (unknownRetire.length > 0) fail('unmatched retire unit_ids: ' + unknownRetire.join(' '));
+  const retired = new Set(retireIds);
+
+  const addedSpecs = addArgs.map((arg) => {
+    const spec = loadYaml(absPath(arg));
+    if (!isRecord(spec) || typeof spec.unit_id !== 'string') {
+      fail('reconcile add spec needs unit_id: ' + arg);
+    }
+    return { arg, spec, id: spec.unit_id };
+  });
+  const dupAdd = addedSpecs.map((s) => s.id).filter((id, i, ids) => ids.indexOf(id) !== i);
+  if (dupAdd.length > 0) fail('duplicate add unit_ids: ' + [...new Set(dupAdd)].join(' '));
+  const existingAdd = addedSpecs.filter((s) => byId.has(s.id)).map((s) => s.id);
+  if (existingAdd.length > 0) fail('add unit_ids already in manifest: ' + existingAdd.join(' '));
+
+  const retiredRoutes = new Set(
+    [...retired].map((id) => jqRender((byId.get(id) ?? {}).route)),
+  );
+  for (const u of units) {
+    const uid = jqRender(u.unit_id);
+    if (retired.has(uid) || rewriteSet.has(uid) || !jqTruthy(u.spec_path)) continue;
+    const spec = loadYaml(absPath(jqRender(u.spec_path)));
+    const links = isRecord(spec.inputs) && Array.isArray(spec.inputs.internal_links)
+      ? (spec.inputs.internal_links as Unit[])
+      : [];
+    for (const link of links) {
+      const route = isRecord(link) ? jqRender(link.to_route) : 'null';
+      if (retiredRoutes.has(route)) fail('RETAINED_LINKS_TO_RETIRED:' + uid + ':' + route);
+    }
+  }
+
+  const newGen = (typeof manifest.inventory_generation === 'number' ? manifest.inventory_generation : 0) + 1;
+  const cap = resolveUnitsPerBatch(manifest);
+  const manifestDir = dirname(mAbs);
+  const outdirRel = relPath(resolveOutdir(manifest, manifestDir)).replace(/\/+$/, '');
+
+  // Successor assignments: drop retired ids, drop emptied rows, then append
+  // per-group chunks of added units as '<prefix>-g<newGen>-<n>' rows.
+  const rawBatches = Array.isArray(assignments.batches) ? (assignments.batches as unknown[]) : [];
+  const keptBatches = rawBatches.filter(isRecord)
+    .map((rec) => {
+      const unitIds = (Array.isArray(rec.unit_ids) ? rec.unit_ids : []).filter((id) => !retired.has(jqRender(id)));
+      const row: Unit = { ...rec, unit_ids: unitIds };
+      if (rec.unit_count !== undefined) row.unit_count = unitIds.length;
+      return row;
+    })
+    .filter((rec) => (rec.unit_ids as unknown[]).length > 0);
+  const leadingNonDigit = (s: string): string => {
+    const m = /^[^0-9]*/.exec(s);
+    return m === null ? '' : m[0];
+  };
+  const sharedPrefix = keptBatches.length === 0 ? ''
+    : keptBatches.map((b) => leadingNonDigit(jqRender(b.batch_id)))
+      .reduce((p, c) => {
+        let i = 0;
+        while (i < p.length && p[i] === c[i]) i++;
+        return p.slice(0, i);
+      });
+  const prefix = sharedPrefix === '' ? 'b' : sharedPrefix;
+
+  const addGroups = new Map<unknown, { arg: string; spec: Unit; id: string }[]>();
+  for (const s of addedSpecs) {
+    const g = groupKey(s.spec);
+    addGroups.set(g, [...(addGroups.get(g) ?? []), s]);
+  }
+  const newBatches: Unit[] = [];
+  const addedRows: Unit[] = [];
+  const specBatch = new Map<string, { batch_id: string; sequence: number }>();
+  let n = 1;
+  for (const groupUnits of addGroups.values()) {
+    for (let i = 0; i < groupUnits.length; i += cap) {
+      const chunk = groupUnits.slice(i, i + cap);
+      const bid = prefix + '-g' + newGen + '-' + n;
+      n++;
+      const batchType = chunk[0].spec.batch_type;
+      newBatches.push({
+        batch_id: bid,
+        unit_ids: chunk.map((s) => s.id),
+        unit_count: chunk.length,
+        ...(batchType !== undefined ? { batch_type: batchType } : {}),
+      });
+      chunk.forEach((s, seq) => {
+        specBatch.set(s.id, { batch_id: bid, sequence: seq });
+        const voice = isRecord(s.spec.inputs) && isRecord(s.spec.inputs.voice) ? s.spec.inputs.voice : {};
+        const voc = isRecord(s.spec.inputs) && isRecord(s.spec.inputs.voc) ? s.spec.inputs.voc : {};
+        const sources = Array.isArray(voice.sources) ? (voice.sources as unknown[]) : [];
+        const research = voc.research_path;
+        addedRows.push({
+          unit_id: s.id,
+          unit_type: s.spec.unit_type,
+          path: s.spec.output_relpath,
+          route: s.spec.route,
+          title: s.spec.title,
+          spec_path: s.arg,
+          source_paths: [...sources, ...(jqTruthy(research) ? [research] : [])],
+          batch_id: bid,
+          batch_sequence: seq,
+          status: 'pending',
+          ...(s.spec.group !== undefined ? { group: s.spec.group } : {}),
+          ...(batchType !== undefined ? { batch_type: batchType } : {}),
+        });
+      });
+    }
+  }
+
+  const printedSet = [...new Set([...addedSpecs.map((s) => s.id), ...markIds.filter((id) => !retired.has(id))])];
+  const rewriteMark = new Set(markIds.filter((id) => !retired.has(id)));
+
+  const retained = units
+    .filter((u) => !retired.has(jqRender(u.unit_id)))
+    .map((u) => rewriteMark.has(jqRender(u.unit_id)) ? { ...u, status: 'pending' } : u);
+  const nextUnits = [...retained, ...addedRows];
+
+  const nextManifest: Unit = {
+    ...manifest,
+    units: nextUnits,
+    inventory_generation: newGen,
+    total_units: nextUnits.length,
+    updated: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
+  };
+  if (isRecord(nextManifest.batching)) {
+    nextManifest.batching = { ...nextManifest.batching, total_batches: keptBatches.length + newBatches.length };
+  }
+  const rewriteOut: Unit = isRecord(manifest.rewrite) ? { ...manifest.rewrite } : {};
+  rewriteOut.unit_ids = printedSet;
+  if (printedSet.length === 0) delete rewriteOut.prep_run;
+  nextManifest.rewrite = rewriteOut;
+
+  const nextAssignments: Unit = { ...assignments, batches: [...keptBatches, ...newBatches] };
+  if (isRecord(nextAssignments.config)) {
+    nextAssignments.config = {
+      ...nextAssignments.config,
+      total_units: nextUnits.length,
+      total_batches: keptBatches.length + newBatches.length,
+    };
+  }
+
+  const stagedM = mAbs + '.reconcile-next';
+  const stagedA = aAbs + '.reconcile-next';
+  let published = false;
+  try {
+    writeFileSync(stagedM, yaml.dump(nextManifest));
+    writeFileSync(stagedA, yaml.dump(nextAssignments));
+    const { blueprint, subject_identity, emitted } = loadDeclaredBatches(stagedM, stagedA, 'reconcile');
+    const fields: HandoffFields = {
+      idPrefix: 'reconcile',
+      round: '1',
+      objective: 'Produce every unit the handoff carries.\n',
+      logDirRel: '/.spec/orchestrator/logs',
+      phase: 'reconcile',
+      skill,
+      blueprint,
+      manifestRel: relPath(mAbs),
+      assignmentsRel: relPath(aAbs),
+      outdirRel,
+      pool: workerPoolCapacity(skill),
+      subject_identity,
+    };
+    if (emitted.length > 0) {
+      const probe = probeFit(fields);
+      if (probe.status === 'fail') {
+        fail(refusalLine({ reason: probe.reason, skill, batch: 'shared', size: probe.size, pagesNeeded: probe.pagesNeeded }));
+      }
+      for (const b of emitted) {
+        const res = fitSlot({ ...fields, batchId: b.batch_id, items: b.items });
+        if (res.status === 'fail') {
+          fail(refusalLine({ reason: res.reason, skill, batch: jqRender(b.batch_id), unit: res.unit, size: res.size, pagesNeeded: res.pagesNeeded }));
+        }
+      }
+    }
+    transferInventory(mAbs, stagedM, rewriteSet);
+    renameSync(stagedM, mAbs);
+    renameSync(stagedA, aAbs);
+    published = true;
+  } finally {
+    if (!published) {
+      rmSync(stagedM, { force: true });
+      rmSync(stagedA, { force: true });
+    }
+  }
+
+  for (const s of addedSpecs) {
+    const abs = absPath(s.arg);
+    const spec = loadYaml(abs);
+    spec.batch = specBatch.get(s.id);
+    writeFileSync(abs, yaml.dump(spec));
+    // The added unit's output file must exist under output_dir for census and
+    // review readers; an existing page is kept, an absent one is stubbed empty.
+    if (jqTruthy(spec.output_relpath)) {
+      const page = absPath(outdirRel + '/' + jqRender(spec.output_relpath));
+      if (!fileExists(page)) {
+        mkdirSync(dirname(page), { recursive: true });
+        writeFileSync(page, '');
+      }
+    }
+  }
+  for (const id of retired) {
+    const u = byId.get(id);
+    if (u === undefined) continue;
+    if (jqTruthy(u.path)) {
+      const page = absPath(outdirRel + '/' + jqRender(u.path));
+      if (fileExists(page)) rmSync(page);
+    }
+    if (jqTruthy(u.spec_path)) {
+      const sp = absPath(jqRender(u.spec_path));
+      if (fileExists(sp)) rmSync(sp);
+    }
+  }
+  for (const id of printedSet) process.stdout.write(id + '\n');
+  return 0;
+};
+
 // Sync manifest unit statuses from the evaluator store: rewrite only status:
 // per unit plus updated:. unitStatus keeps a recorded complete only while its
 // revisions match disk, so a voided record degrades to pending on its own;
@@ -685,9 +963,10 @@ export function main(args: string[]): number {
     else if (sub === 'rewrite') return rewrite(rest);
     else if (sub === 'repair') return repair(rest);
     else if (sub === 'fit') return fit(rest);
+    else if (sub === 'reconcile') return reconcile(rest);
     else if (sub === 'sync') return sync(rest);
     else {
-      process.stderr.write('usage: batch-lane.ts <create|rewrite|repair|fit|sync> ...\n');
+      process.stderr.write('usage: batch-lane.ts <create|rewrite|repair|fit|reconcile|sync> ...\n');
       return 2;
     }
   } catch (err) {
