@@ -574,8 +574,8 @@ describe('readable-outbound-links e2e', () => {
   });
 
   test('AC5.2 a link inside a non-client rank item fails rank_item_link_forbidden', async () => {
-    const res = await expectAssemblyFailure('rank-item-link', (body) => body.replace('3. Desert Peak Mechanical sits at a 4.2 rating', '3. [Desert Peak Mechanical](https://profiles.example/desert-peak) sits at a 4.2 rating'));
-    expect(res.stdout).toContain('rank_item_link_forbidden: Desert Peak Mechanical -> https://profiles.example/desert-peak');
+    const res = await expectAssemblyFailure('rank-item-link', (body) => body.replace('3. Saguaro Climate Care sits at a 4.5 rating', '3. [Saguaro Climate Care](https://profiles.example/saguaro-climate) sits at a 4.5 rating'));
+    expect(res.stdout).toContain('rank_item_link_forbidden: Saguaro Climate Care -> https://profiles.example/saguaro-climate');
   });
 
   test('AC5.2 a client link in a later rank item fails client_link_misplaced', async () => {
