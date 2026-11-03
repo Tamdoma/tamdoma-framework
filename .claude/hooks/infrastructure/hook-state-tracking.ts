@@ -563,7 +563,7 @@ function pruneAgentLifecycle(state: HookStateData, now: number): void {
     }
   }
   for (const record of Object.values(state.skill_dispatches ?? {})) {
-    for (const agentId of [record.agent_id, record.caller_agent_id]) {
+    for (const agentId of [record.agent_id, record.unbound_agent_id, record.caller_agent_id]) {
       if (agentId !== undefined) {
         retained.add(lifecycleKey(record.session_id, agentId));
       }

@@ -41,6 +41,7 @@ import {
   recoverForkedReceipt,
   resolveDispatchByTaskId,
   terminationForAttempt,
+  type AgentLifecycleEntry,
   type ConfirmedTermination,
   type SkillDispatch
 } from '../../hooks/infrastructure/hook-state';
@@ -483,7 +484,13 @@ async function closeEndedSession(
 ): Promise<void> {
   const windowKey = dispatch.window_key;
   const worker = isNeverForked(dispatch) ? null : sessionWorker(dispatch);
-  const shells = worker === null ? [] : readHookState(true).agent_lifecycle?.[lifecycleKey(dispatch.session_id, worker.agentId)]?.launched_shells ?? [];
+  const entry: AgentLifecycleEntry | null | undefined = worker === null
+    ? null
+    : readHookState(true).agent_lifecycle?.[lifecycleKey(dispatch.session_id, worker.agentId)];
+  if (entry === undefined) {
+    throw new StopRefusal('STOP_EXCLUDED_WORKER_UNRESOLVED', 'dispatch ' + windowKey + ' has no worker lifecycle ledger to prove its launched shell outputs');
+  }
+  const shells: string[] = entry === null ? [] : entry.launched_shells;
   const taskDir = sessionTasksDir(dispatch);
   if (!fs.existsSync(taskDir)) {
     throw new StopRefusal('STOP_EXCLUDED_TASK_DIR_MISSING', 'session task directory ' + taskDir + ' does not exist');
