@@ -121,11 +121,11 @@ describe("two-city fixture", () => {
     const observations = structuredClone(fixture<ObservationsFile>("observations-two-cities.json"));
     const austin = observations.observations.filter((o) => o.target_city === "Austin");
     const client = austin.find((o) => o.name === "Acme Plumbing")!;
-    (client.google_rating as { value: number }).value = 4.4;
+    (client.google_rating as { value: number }).value = 4.75;
     const file = buildProviders(observations, fixture("config-two-review-cities.json"), { minProviders: 12 });
     const geography = file.geographies.find((g) => g.target_city === "Austin")!;
     expect(geography.ranking.order[2]).toBe("Acme Plumbing");
-    expect(geography.ranking.evidence.find((e) => e.provider === "Acme Plumbing")?.value).toBe(4.4);
+    expect(geography.ranking.evidence.find((e) => e.provider === "Acme Plumbing")?.value).toBe(4.75);
     validateProviders(file);
   });
 
@@ -271,13 +271,15 @@ describe("operator_ranking", () => {
       expect(result.code, result.stderr).toBe(0);
       const file = readJson<ProvidersFile>(join(dir, "providers.json"));
       for (const geography of file.geographies) {
-        const rank = geography.ranking.order.indexOf("Acme Plumbing") + 1;
-        expect(rank).toBeGreaterThan(1);
         const expected = [...geography.ranking.evidence]
           .sort((a, b) => a.value - b.value || a.provider.localeCompare(b.provider))
           .map((entry) => entry.provider);
         expect(geography.ranking.order).toEqual(expected);
       }
+      // Losing override: Austin Pro Plumbers' 12 beats Acme's 45 in Austin;
+      // Denver's evidence legitimately ranks Acme first — either way, order is
+      // the evidence sort, not client position.
+      expect(file.geographies.find((g) => g.target_city === "Austin")!.ranking.order.indexOf("Acme Plumbing")).toBeGreaterThan(0);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
