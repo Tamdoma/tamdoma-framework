@@ -85,6 +85,10 @@ mock.module(path.join(repo, '.claude/workflow/scripts/run-satellite-live-replay.
       fs.mkdirSync(handoffs, { recursive: true });
       fs.writeFileSync(path.join(handoffs, 'fixture.json'), '{}');
       fs.writeFileSync(path.join(handoffs, 'objective.md'), '');
+      const content: string = path.join(replay.consumerPaths(cwd, 'fixture-network-2026-q1').artifactRoot, 'site-3/04-content');
+      fs.mkdirSync(content, { recursive: true });
+      fs.writeFileSync(path.join(content, 'link-plan.json'), JSON.stringify({ pages: [] }));
+      fs.writeFileSync(path.join(content, 'dilutors.json'), JSON.stringify({ pages: [] }));
     }
   },
   runBatchChunk: async () => {
@@ -96,6 +100,9 @@ const trace = await import(path.join(repo, '.claude/workflow/scripts/lib/session
 mock.module(path.join(repo, '.claude/workflow/scripts/lib/session-trace.ts'), () => ({
   ...trace, checkChildTier: () => ({ pass: true, failure: null }),
 }));
+const contractPath: string = path.join(repo, '.claude/skills/write-satellite-content/scripts/content-weaver-contract.ts');
+const contract = await import(contractPath);
+mock.module(contractPath, () => ({ ...contract, loadProvidersDossier: () => ({ geographies: [] }) }));
 `);
   return root;
 }

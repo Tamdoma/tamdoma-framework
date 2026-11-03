@@ -672,27 +672,13 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
     return codes;
   };
   bootstrapWorkspaceState(paths);
-  runBun([
-    '.claude/workflow/scripts/enter-blueprint.ts', BLUEPRINT,
-    '--bind', 'network_id=' + NETWORK_ID, '--at', 'content-review',
-  ], consumer.root, 'enter baseline content-review');
-  advanceOrdinary(consumer.root, 'content-review', 'content-verify');
-  const baselineRound: VerifyRound = runVerifyRound(
-    consumer, paths, 'content-verify-baseline', path.join(paths.artifactRoot, '08-review', 'baseline', 'repairs.json'),
-  );
-  const baseline: Map<string, Set<string>> = new Map();
-  for (const entry of baselineRound.entries) {
-    if (allowedUnit(entry.unit_id)) continue;
-    const codes: Set<string> = baseline.get(entry.unit_id) ?? new Set<string>();
-    for (const code of findingCode(entry)) codes.add(code);
-    baseline.set(entry.unit_id, codes);
-  }
   enterBlueprint(consumer.root, NETWORK_ID);
-  for (const [from, to] of [
+  const prepPhases: [string, string][] = [
     ['foundation-init', 'network-research'],
     ['network-research', 'network-plan'],
     ['network-plan', 'content-prep'],
-  ] as [string, string][]) {
+  ];
+  for (const [from, to] of prepPhases) {
     advanceOrdinary(consumer.root, from, to);
   }
 
@@ -758,11 +744,6 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
       launch: { consumer: consumer.root, prompt: skillPrompt(slot, path.relative(consumer.root, file)), model: pin.model, effort: pin.effort },
     };
   });
-  const sessions: SessionRecord[] = [];
-  for (const job of jobs) guardBatch(budget);
-  const batchRecords = await runBatchChunk(consumer, paths, 'content-writing', jobs, BIND_SEAMS);
-  sessions.push(...batchRecords);
-
   // reconcile --retire physically removes every retired unit's output and
   // spec files; restore the unnamed units' recorded 04-content bytes from the
   // fixture so finalize and verify see the full keep-set.
@@ -782,8 +763,32 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
     if (!namedChromeSites.has(siteId)) {
       copyIfExists(path.join(fixtureContent, 'chrome.json'), path.join(siteContent, 'chrome.json'));
     }
+    writeJson(path.join(siteContent, 'weave-manifest.json'), recordedManifests.get(siteId) as WeaveManifest);
   }
 
+  runBun([
+    '.claude/workflow/scripts/enter-blueprint.ts', BLUEPRINT,
+    '--bind', 'network_id=' + NETWORK_ID, '--at', 'content-review',
+  ], consumer.root, 'enter baseline content-review');
+  advanceOrdinary(consumer.root, 'content-review', 'content-verify');
+  const baselineRound: VerifyRound = runVerifyRound(
+    consumer, paths, 'content-verify-baseline', path.join(paths.artifactRoot, '08-review', 'baseline', 'repairs.json'),
+  );
+  const baseline: Map<string, Set<string>> = new Map();
+  for (const entry of baselineRound.entries) {
+    if (allowedUnit(entry.unit_id)) continue;
+    const codes: Set<string> = baseline.get(entry.unit_id) ?? new Set<string>();
+    for (const code of findingCode(entry)) codes.add(code);
+    baseline.set(entry.unit_id, codes);
+  }
+  enterBlueprint(consumer.root, NETWORK_ID);
+  for (const [from, to] of [...prepPhases, ['content-prep', 'content-writing']] as [string, string][]) {
+    advanceOrdinary(consumer.root, from, to);
+  }
+  const sessions: SessionRecord[] = [];
+  for (const job of jobs) guardBatch(budget);
+  const batchRecords = await runBatchChunk(consumer, paths, 'content-writing', jobs, BIND_SEAMS);
+  sessions.push(...batchRecords);
   advanceChecked(consumer.root, 'content-writing', '--manifest', paths.networkOut + '/' + CONTENT_MANIFEST, 'content-finalize');
 
   // Evidence for every unnamed keep-set page so real finalize rebuilds the
@@ -818,7 +823,16 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
     }
   }
 
-  runBun([FINALIZE_SCRIPT, NETWORK_ID], consumer.root, 'finalize-network');
+  const finalizeContent = (): void => {
+    runBun([FINALIZE_SCRIPT, NETWORK_ID], consumer.root, 'finalize-network');
+    for (const siteId of namedSites) {
+      const manifestPath: string = path.join(paths.artifactRoot, siteId, '04-content', 'weave-manifest.json');
+      const namedSlugs: Set<string> = new Set(units.filter((unit) => unit.siteId === siteId && unit.slug !== 'chrome').map((unit) => unit.slug));
+      const merged: WeaveManifest = mergeManifest(recordedManifests.get(siteId) as WeaveManifest, readJson<WeaveManifest>(manifestPath), namedSlugs);
+      writeJson(manifestPath, merged);
+    }
+  };
+  finalizeContent();
   advanceOrdinary(consumer.root, 'content-finalize', 'content-review');
   advanceOrdinary(consumer.root, 'content-review', 'content-verify');
 
@@ -886,7 +900,7 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
       await runRepairSession(consumer, 'content-verify', file, [], sessions);
     }
     if (repairFiles.length === 0) fail('batch-lane repair emitted no handoffs for ' + JSON.stringify(unitIds));
-    runBun([FINALIZE_SCRIPT, NETWORK_ID], consumer.root, 'content-finalize rerun');
+    finalizeContent();
   };
 
   // Copy cycle: collect -> repairs or verdict -> judgment -> recheck, bounded.
