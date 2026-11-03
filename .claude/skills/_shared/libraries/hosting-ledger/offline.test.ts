@@ -142,11 +142,15 @@ describe('same-client exclusion', () => {
   test('a same-repo network blocks its unreleased accounts; foreign repos and prefix-sharing repo ids never block (c1, c5)', async () => {
     const ledger = memoryHostingLedger();
     await seed(ledger, [a(1), a(2), a(3), a(4), a(5), x(1)]);
-    // net-a sits on the two least-used accounts; net-rel's row is released and
-    // must not count. x_repo/... and q/other/... are foreign repos holding the
-    // remaining accounts; neither may block o/r. o/r_xy shares only a string
-    // prefix with o/r — a prefix rule missing the trailing '/' would wrongly
-    // read its hold on a(5) as same-repo.
+    // net-b's spare accounts carry other_sites=5 so net-a's held accounts are
+    // strictly least-used (usage 1) and the released hold on a(3) is cheapest:
+    // a same-network-only exclusion takes a(3) plus one held account and this
+    // case turns red. net-a sits on the two least-used accounts; net-rel's
+    // row is released and must not count. x_repo/... and q/other/... are
+    // foreign repos holding the remaining accounts; neither may block o/r.
+    // o/r_xy shares only a string prefix with o/r — a prefix rule missing the
+    // trailing '/' would wrongly read its hold on a(5) as same-repo.
+    await ledger.query('UPDATE accounts SET other_sites = 5 WHERE account_id IN (?, ?, ?)', [a(4), a(5), x(1)]);
     await insertRow(ledger, 'o/r/net-a', 's-1', a(1));
     await insertRow(ledger, 'o/r/net-a', 's-2', a(2));
     await insertRow(ledger, 'o/r/net-rel', 's-1', a(3), 'ref:archive');

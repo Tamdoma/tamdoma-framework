@@ -943,20 +943,22 @@ test('sibling configs exclude their resolved accounts; archived/aborted sites st
   const deps = await freshDeps(0);
   await seedAccounts(deps.hosting!, [sib('c1'), sib('c2'), sib('d1'), sib('d2'), sib('x1')]);
 
-  // net-s: two live sites pinned by config override to c1/c2, one archived
-  // site on d1. net-x lives under a different repo id so only its config
-  // folders matter to the sibling scan — but its accounts must not be held
-  // because x1 sits under o/r_x, not o/r.
+  // net-s: two live sites pinned by config override to c1/c2, an archived
+  // site on d1 and an aborted site on d2 — both terminal states free their
+  // accounts, so net-b must claim exactly d1 and d2. net-x lives under a
+  // different repo id so only its config folders matter to the sibling scan
+  // — but its accounts must not be held because x1 sits under o/r_x, not o/r.
   writeSibling({
     network_id: 'net-s-2026-q1',
-    sites: [siblingSite('site-1'), siblingSite('site-2'), siblingSite('site-3')],
-    pool: [sibAccount('c1', 'sib-c1'), sibAccount('c2', 'sib-c2'), sibAccount('d1', 'sib-d1')],
+    sites: [siblingSite('site-1'), siblingSite('site-2'), siblingSite('site-3'), siblingSite('site-4')],
+    pool: [sibAccount('c1', 'sib-c1'), sibAccount('c2', 'sib-c2'), sibAccount('d1', 'sib-d1'), sibAccount('d2', 'sib-d2')],
     overrides: [
       { site_id: 'site-1', overrides: { cf_hosting_label: 'sib-c1' } },
       { site_id: 'site-2', overrides: { cf_hosting_label: 'sib-c2' } },
-      { site_id: 'site-3', overrides: { cf_hosting_label: 'sib-d1' } }
+      { site_id: 'site-3', overrides: { cf_hosting_label: 'sib-d1' } },
+      { site_id: 'site-4', overrides: { cf_hosting_label: 'sib-d2' } }
     ],
-    ledgerStates: { 'site-3': 'archived' }
+    ledgerStates: { 'site-3': 'archived', 'site-4': 'aborted' }
   });
   writeSibling({
     network_id: 'net-x-2026-q1',
@@ -969,7 +971,8 @@ test('sibling configs exclude their resolved accounts; archived/aborted sites st
   const ids = await assignedIds(deps, LEDGER_KEY);
   expect(ids.size).toBe(2);
   expect(ids.has(sib('c1')) || ids.has(sib('c2')), 'net-b must avoid net-s live-site accounts, got: ' + [...ids]).toBe(false);
-  expect(ids.has(sib('d1')) || ids.has(sib('d2')), 'net-b takes the freed and untouched accounts, got: ' + [...ids]).toBe(true);
+  expect(ids.has(sib('d1')), 'net-b takes the account the archived site freed, got: ' + [...ids]).toBe(true);
+  expect(ids.has(sib('d2')), 'net-b takes the account the aborted site freed, got: ' + [...ids]).toBe(true);
   expect(ids.has(sib('x1')), 'net-x under the same repo scan is a config sibling too, got: ' + [...ids]).toBe(false);
 });
 
