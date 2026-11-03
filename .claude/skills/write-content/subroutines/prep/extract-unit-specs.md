@@ -102,9 +102,9 @@ Transforms IA deliverable and business data into deterministic YAML unit spec fi
 
 When the handoff carries `rewrite_unit_ids`:
 
-1. Before any write, every id must name an existing `[spec_output_path]/[unit_id].yaml` and an IA page that Steps 1 and 4 map to that `unit_id`. Otherwise `HALT: REWRITE_UNIT_UNKNOWN` naming the ids, and write nothing.
+1. Before any write, every id must name an IA page that Steps 1 and 4 map to that `unit_id`. Otherwise `HALT: REWRITE_UNIT_UNKNOWN` naming the ids, and write nothing. An id the IA maps but with no existing `[spec_output_path]/[unit_id].yaml` is an add: its spec is written new.
 2. Steps 0-3, 5 and 5b run for the selected units only. Specs of other units are not written.
-3. Step 6 (`internal-links.yaml`) and Step 8 (batch candidate, including the 8.4 batch fields) are skipped. Each re-specced unit keeps the `batch:` block from its existing spec verbatim.
+3. Step 6 (`internal-links.yaml`) and Step 8 (batch candidate, including the 8.4 batch fields) are skipped. Each re-specced unit keeps the `batch:` block from its existing spec verbatim. A spec written for an add carries no `batch:` block; `batch-lane.ts reconcile` writes it.
 4. Each re-specced unit gets the new `prep_run`. Untouched specs keep their earlier `prep_run`.
 
 ### Step 0: Resolve Voice Sources (BLOCKING)
@@ -885,7 +885,7 @@ batch:
 
 Write to `[spec_output_path]/_batch-assignments.candidate.yaml`:
 
-**Note:** This file is a candidate, not the final assignments. `prep/init-manifest` runs the `batch-lane.ts fit` check on it after the manifest is written (the check requires the manifest) and publishes it as `_batch-assignments.yaml` only when every batch passes; on refusal it removes the candidate and leaves an existing `_batch-assignments.yaml` untouched. Do NOT include status fields - status is tracked in manifest. The published `_batch-assignments.yaml` is IMMUTABLE once that check passes and it is published.
+**Note:** This file is a candidate, not the final assignments. `prep/init-manifest` runs the `batch-lane.ts fit` check on it after the manifest is written (the check requires the manifest) and publishes it as `_batch-assignments.yaml` only when every batch passes; on refusal it removes the candidate and leaves an existing `_batch-assignments.yaml` untouched. Do NOT include status fields - status is tracked in manifest. Once published, `_batch-assignments.yaml` changes only through `batch-lane.ts reconcile`.
 
 ```yaml
 config:

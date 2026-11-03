@@ -29,6 +29,7 @@ This is a thin wrapper over `/.claude/skills/_shared/subroutines/targeted/apply-
 - Preserve IA and wireframe authority; do not change structure, URL hierarchy, or section identity.
 - Keep markdown metadata boundaries and manifest expectations intact.
 - A markdown-only change to an already extracted page reaches JSON through the `parallel.md` Selected-page rewrite procedure, steps 3-5.
+- A unit-lifecycle change (retire a page, add a page, re-spec a unit) ends with a prep handoff carrying `retire_unit_ids`, `add_unit_ids` and `rewrite_unit_ids`, not a residue log.
 
 ## Refine sync
 

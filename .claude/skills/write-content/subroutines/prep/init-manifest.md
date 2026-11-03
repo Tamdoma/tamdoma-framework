@@ -22,7 +22,13 @@ inputs:
   optional:
     - key: rewrite_unit_ids
       type: array
-      description: "Unit ids re-specced in rewrite mode; units[], batching and _batch-assignments.yaml stay untouched"
+      description: "Unit ids re-specced in rewrite mode; units[], batching and _batch-assignments.yaml stay untouched unless the handoff also carries retire_unit_ids or add_unit_ids"
+    - key: retire_unit_ids
+      type: array
+      description: "Unit ids the rewrite retires; passed to batch-lane.ts reconcile as --retire"
+    - key: add_unit_ids
+      type: array
+      description: "Unit ids the rewrite adds; passed to batch-lane.ts reconcile as --add [spec_path]/[id].yaml"
 outputs:
   - key: manifest
     type: path
@@ -32,7 +38,7 @@ outputs:
     description: "Created output directories for deliverables"
 outputs_written:
   - path: "[spec_output_path]/_batch-assignments.yaml"
-    description: "Published batch assignments, renamed from _batch-assignments.candidate.yaml after the batch-lane fit check passes in a full prep and left untouched in rewrite mode"
+    description: "Published batch assignments, renamed from _batch-assignments.candidate.yaml after the batch-lane fit check passes in a full prep; in rewrite mode it changes only through the reconcile call"
 ---
 
 # Initialize Manifest
@@ -57,17 +63,20 @@ Creates the `manifest.yaml` file that tracks page completion status. Enables ver
 
 **Optional:**
 - `rewrite_unit_ids`: Unit ids re-specced in rewrite mode (see Rewrite Mode)
+- `retire_unit_ids`: Unit ids the rewrite retires (see Rewrite Mode)
+- `add_unit_ids`: Unit ids the rewrite adds (see Rewrite Mode)
 
 ## Process
 
 ### Rewrite Mode
 
-When the handoff carries `rewrite_unit_ids`, the handoff passes the published `_batch-assignments.yaml` as `batch_assignments_path`, and Steps 1-4.5 do not run:
+When the handoff carries `rewrite_unit_ids`, `retire_unit_ids` or `add_unit_ids`, the handoff passes the published `_batch-assignments.yaml` as `batch_assignments_path`, and Steps 1-4.5 do not run:
 
 1. Read the existing `[output_path]/manifest.yaml`. When it is missing, stop and report that a full prep run is needed. Rewrite mode never creates a manifest.
-2. For each selected unit, compare its spec `inputs.voice.sources` with its manifest row's `source_paths`. On any difference, `HALT: REWRITE_SOURCES_CHANGED` naming the units, and write nothing. A changed voice-source list is a whole-site change and needs a full prep run.
-3. Set the top-level `rewrite: { unit_ids: [<rewrite_unit_ids>], prep_run: <prep handoff id> }`, replacing an earlier mark. Leave `units[]`, `batching` and every other key unchanged, and write the manifest back. `_batch-assignments.yaml` is not touched.
-4. Step 5 prints the `rewrite` mark in place of the batching and directory lines.
+2. For each `rewrite_unit_ids` unit that already has a manifest row, compare its spec `inputs.voice.sources` with its manifest row's `source_paths`. On any difference, `HALT: REWRITE_SOURCES_CHANGED` naming the units, and write nothing. A changed voice-source list is a whole-site change and needs a full prep run.
+3. Set the top-level `rewrite: { unit_ids: [<rewrite_unit_ids>], prep_run: <prep handoff id> }`, replacing an earlier mark. Leave `units[]`, `batching` and every other key unchanged, and write the manifest back. Step 4's reconcile call owns every later change to `units[]` and `_batch-assignments.yaml`.
+4. When `retire_unit_ids` or `add_unit_ids` carry ids, run `bun .claude/skills/_shared/scripts/batch-lane.ts reconcile [output_path]/manifest.yaml [batch_assignments_path] --skill write-batch` with `--retire <comma-separated retire_unit_ids>` when that list is non-empty and `--add <comma-separated spec paths>` when `add_unit_ids` is non-empty, each `--add` value `[spec_path]/[id].yaml` for one `add_unit_ids` entry. A flag with no ids is omitted. Reconcile prints the added unit ids then the surviving rewrite-mark ids: the printed ids are the dispatch set for `batch-lane.ts rewrite --units`, and an empty printed set (a retire-only change) means the caller skips `batch-lane.ts rewrite --units`. A reconcile refusal writes nothing; report its output and stop. Without retire or add ids the dispatch set is `rewrite_unit_ids`.
+5. Step 5 prints the `rewrite` mark and the dispatch set in place of the batching and directory lines.
 
 The mark is top level because `requestIdFor` in `unit-outcomes.ts` hashes only `blueprint`, `output_dir` and `units`, so untouched units keep their current outcome records.
 
