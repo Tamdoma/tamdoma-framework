@@ -1,0 +1,197 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/schemas/arch-discover-page-schema.schema.json",
+  "title": "arch-discover-page-schema output",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "_schema_version",
+    "_identity_binding_hash",
+    "site_id",
+    "site_type",
+    "pages"
+  ],
+  "properties": {
+    "_schema_version": {
+      "const": "0.1.0"
+    },
+    "_identity_binding_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "site_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "site_type": {
+      "type": "string",
+      "enum": [
+        "partner_business",
+        "review_or_comparison",
+        "info_or_blog",
+        "local_qa"
+      ]
+    },
+    "pages": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "$ref": "#/$defs/page"
+      }
+    }
+  },
+  "$defs": {
+    "knownSchemaType": {
+      "type": "string",
+      "enum": [
+        "LocalBusiness",
+        "Organization",
+        "WebPage",
+        "Article",
+        "BlogPosting",
+        "Review",
+        "AggregateRating",
+        "ItemList",
+        "CollectionPage",
+        "AboutPage",
+        "ContactPage",
+        "Service",
+        "Person",
+        "FAQPage",
+        "QAPage",
+        "Question",
+        "Answer"
+      ]
+    },
+    "contentWeaverRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "$ref"
+      ],
+      "properties": {
+        "$ref": {
+          "type": "string",
+          "enum": [
+            "content-weaver:page_description",
+            "content-weaver:service_description",
+            "content-weaver:service_city_description",
+            "content-weaver:about_body",
+            "content-weaver:contact_body",
+            "content-weaver:article_body",
+            "content-weaver:blog_post_body",
+            "content-weaver:faq_pairs",
+            "content-weaver:topn_list_items",
+            "content-weaver:comparison_table",
+            "content-weaver:topic_hub_articles",
+            "content-weaver:answer_body",
+            "content-weaver:topic_question_list",
+            "content-weaver:geo_question_list",
+            "content-weaver:expert_bio"
+          ]
+        }
+      }
+    },
+    "schemaValue": {
+      "anyOf": [
+        {
+          "type": [
+            "string",
+            "number",
+            "integer",
+            "boolean",
+            "null"
+          ]
+        },
+        {
+          "$ref": "#/$defs/contentWeaverRef"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/schemaValue"
+          }
+        },
+        {
+          "type": "object",
+          "not": {
+            "required": [
+              "$ref"
+            ]
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/schemaValue"
+          }
+        }
+      ]
+    },
+    "schemaNode": {
+      "type": "object",
+      "required": [
+        "@type"
+      ],
+      "properties": {
+        "@type": {
+          "$ref": "#/$defs/knownSchemaType"
+        },
+        "@id": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/schemaValue"
+      }
+    },
+    "page": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "page_kind",
+        "template_id",
+        "entities",
+        "payload"
+      ],
+      "properties": {
+        "page_kind": {
+          "type": "string",
+          "enum": [
+            "home",
+            "service",
+            "service_city",
+            "about",
+            "contact",
+            "blog_post",
+            "topn_list",
+            "provider_review",
+            "comparison",
+            "article",
+            "topic_hub",
+            "question_detail",
+            "topic_cluster",
+            "geo_cluster",
+            "thank_you"
+          ]
+        },
+        "template_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "entities": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/knownSchemaType"
+          }
+        },
+        "payload": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/schemaNode"
+          }
+        }
+      }
+    }
+  }
+}
