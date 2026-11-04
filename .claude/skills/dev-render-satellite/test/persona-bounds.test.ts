@@ -97,9 +97,47 @@ function personaPath(siteRoot: string): string {
 	return join(siteRoot, "01-persona", "persona.json");
 }
 
-/** Write persona.json and keep slot-plan.json's persona_id aligned. */
+/** Write persona.json and keep slot-plan.json's persona_id aligned.
+ * The frozen bundle validates the persona against its own schema, so the
+ * staged copy is shaped to it the way record-expectations stagePersonasFor
+ * does — about_title drops on bundles that predate the field. The drift
+ * cases restore the long fields afterward, so bound maxima still apply. */
 function stagePersona(siteRoot: string, persona: Record<string, unknown>): void {
-	writeJson(personaPath(siteRoot), persona);
+	const schema = readJson<{
+		properties: Record<
+			string,
+			{
+				type?: string;
+				const?: string;
+				additionalProperties?: boolean;
+				properties?: Record<string, unknown>;
+			}
+		>;
+	}>(
+		join(
+			VERSION_DIR,
+			"assets",
+			".claude/skills/arch-define-entity/data/persona.schema.json",
+		),
+	);
+	const shaped = Object.fromEntries(
+		Object.entries(persona).filter(([key]) => key in schema.properties),
+	);
+	for (const [key, subschema] of Object.entries(schema.properties)) {
+		if (subschema.type !== "object" || subschema.additionalProperties !== false) continue;
+		const value = shaped[key];
+		if (value === null || typeof value !== "object" || Array.isArray(value)) {
+			delete shaped[key];
+			continue;
+		}
+		shaped[key] = Object.fromEntries(
+			Object.entries(value).filter(
+				([nestedKey]) => nestedKey in (subschema.properties ?? {}),
+			),
+		);
+	}
+	shaped._schema_version = schema.properties._schema_version.const;
+	writeJson(personaPath(siteRoot), shaped);
 	const planPath = join(siteRoot, "06-images", "slot-plan.json");
 	if (existsSync(planPath)) {
 		const plan = readJson<Record<string, unknown>>(planPath);
