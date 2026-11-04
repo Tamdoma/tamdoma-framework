@@ -590,10 +590,10 @@ describe('prepare-briefs', () => {
     expect(validateBriefSchema(withoutSubject)).toBe(true);
   });
 
-  // contact-form-fact criterion 1: the contact page brief states the page
-  // renders a contact form whose messages are not delivered, and no other
-  // page kind's brief carries the field.
-  test('contact brief carries contact_form_fact; sibling briefs do not', async () => {
+  // form-topic-silence criterion 1: the real prepare step emits no
+  // contact_form_fact on any brief; the schema key stays optional so a
+  // stored brief written before the removal still validates.
+  test('no prepared brief carries contact_form_fact; a stored brief that carries it validates', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeLedger(repo, ['site-1'], null);
@@ -610,14 +610,18 @@ describe('prepare-briefs', () => {
       JSON.parse(fs.readFileSync(path.join(briefsDir, slug + '.json'), 'utf8')) as Record<string, unknown>;
     const contact = readBrief('contact');
     expect(contact.page_kind).toBe('contact');
-    expect(contact.contact_form_fact).toBe('The page renders a contact form whose messages are not delivered.');
-    for (const slug of ['home', 'about', 'page-01']) {
+    for (const slug of ['home', 'contact', 'about', 'page-01']) {
       const brief = readBrief(slug);
-      expect(brief.page_kind, slug).not.toBe('contact');
       expect('contact_form_fact' in brief, slug).toBe(false);
       expect(validateBriefSchema(brief), slug + ': ' + JSON.stringify(validateBriefSchema.errors)).toBe(true);
     }
-    expect(validateBriefSchema(contact), JSON.stringify(validateBriefSchema.errors)).toBe(true);
+    expect(
+      validateBriefSchema({
+        ...contact,
+        contact_form_fact: 'The page renders a contact form whose messages are not delivered.'
+      }),
+      'stored brief carrying the retired key: ' + JSON.stringify(validateBriefSchema.errors)
+    ).toBe(true);
   });
 
   test('hub briefs carry exactly their sitemap children', async () => {

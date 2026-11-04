@@ -20,6 +20,11 @@ const NO_INVENTED_LINE = 'No invented phone, street address, email, or map locat
 // contact-vendor-line criterion: the contact writer's one copy of the rule.
 const VENDOR_CLAUSE = 'form service or provider';
 const PRIVACY_CLAUSE = 'data collection, storage or privacy handling';
+// form-topic-silence criterion 2: the silence rule the contact and
+// thank-you writer instructions carry, plus the clause that leaves the
+// invitation able to point at the form.
+const SILENCE_CLAUSE = 'says nothing about whether a message is sent, delivered, stored, read or answered';
+const SILENCE_SURFACES = 'body, headings and meta description';
 
 // The rendered section for one subroutine: from its header to the next
 // section boundary so clause assertions cannot pass on a sibling's text.
@@ -67,12 +72,14 @@ describe('contact units carry no no-reply part', () => {
     // lane's writer context; the contact subroutine inside it is the file
     // under test, spliced verbatim.
     const handoffDir = path.join(ctx.controlRoot, 'content-handoffs', 'round-1');
-    const contactItem = fs
+    const allItems = fs
       .readdirSync(handoffDir)
       .filter((name) => name.endsWith('.json') && name !== 'objective.md')
-      .flatMap((name) => (readJson<HandoffDoc>(path.join(handoffDir, name))).work.items)
-      .find((item) => item.unit_type === 'contact');
+      .flatMap((name) => (readJson<HandoffDoc>(path.join(handoffDir, name))).work.items);
+    const contactItem = allItems.find((item) => item.unit_type === 'contact');
     expect(contactItem, 'no contact unit in emitted handoffs').toBeDefined();
+    const thankYouItem = allItems.find((item) => item.unit_type === 'thank_you');
+    expect(thankYouItem, 'no thank_you unit in emitted handoffs').toBeDefined();
 
     const oneItemHandoffPath = path.join(ctx.controlRoot, 'contact-only-handoff.json');
     fs.writeFileSync(
@@ -85,7 +92,7 @@ describe('contact units carry no no-reply part', () => {
           skill: 'write-satellite-batch',
           blueprint: 'satellite-network-v2',
           phase: 'content-writing',
-          work: { batchId: 'b1', parallel_max: 1, items: [contactItem] },
+          work: { batchId: 'b1', parallel_max: 1, items: [contactItem, thankYouItem] },
         },
         null,
         2
@@ -114,6 +121,24 @@ describe('contact units carry no no-reply part', () => {
     const contactSub = subroutineSection(stdout, 'targeted/page-kind-contact');
     expect(contactSub).toContain(VENDOR_CLAUSE);
     expect(contactSub).toContain(PRIVACY_CLAUSE);
+    // form-topic-silence criterion 2: the contact subroutine states the
+    // silence rule across body, headings and meta description, names no
+    // delivery fact and keeps the no-form and no-receipt prohibitions.
+    expect(contactSub).toContain(SILENCE_CLAUSE);
+    expect(contactSub).toContain(SILENCE_SURFACES);
+    expect(contactSub).not.toContain('contact_form_fact');
+    expect(contactSub).not.toMatch(/messages are not delivered/);
+    expect(contactSub).toMatch(/never (claim|say) (the page has|there is) no form/i);
+    expect(contactSub).toMatch(/never claim receipt/i);
+
+    // The thank_you unit injects the file the contact unit never splices:
+    // it states the same silence rule and forbids the delivery claim and
+    // the non-delivery claim together.
+    const thankYouSub = subroutineSection(stdout, 'targeted/page-kind-thank_you');
+    expect(thankYouSub, 'thank_you subroutine absent from render').not.toBe('');
+    expect(thankYouSub).toContain(SILENCE_CLAUSE);
+    expect(thankYouSub).toContain(SILENCE_SURFACES);
+    expect(thankYouSub).toMatch(/does not say a message was delivered, received or read, and does not say it was not/);
   }, 240000);
 
   // The same unit as a repair item (the shape batch-lane repair emits:
@@ -171,28 +196,49 @@ describe('contact units carry no no-reply part', () => {
     expect(contactSub, 'contact subroutine absent from repair-mode render').not.toBe('');
     expect(contactSub).toContain(VENDOR_CLAUSE);
     expect(contactSub).toContain(PRIVACY_CLAUSE);
+    expect(contactSub).toContain(SILENCE_CLAUSE);
+    expect(contactSub).not.toContain('contact_form_fact');
+    expect(contactSub).not.toMatch(/messages are not delivered/);
   }, 240000);
 });
 
-// contact-form-fact criterion 2: the contact page-kind instruction names the
-// brief field and states the rule against claiming no form, sending, storing,
-// receipt or reply.
-describe('contact page-kind instruction carries the form fact rule', () => {
+// form-topic-silence criterion 2: the contact and thank-you page-kind
+// instructions carry the one silence rule, name no delivery fact and keep
+// their standing prohibitions.
+describe('contact and thank-you page-kind instructions carry the silence rule', () => {
   const file = path.join(
     WORKTREE,
     '.claude/skills/write-satellite-content/subroutines/targeted/page-kind-contact.md'
   );
   const text = fs.readFileSync(file, 'utf8');
+  const thankYou = fs.readFileSync(
+    path.join(WORKTREE, '.claude/skills/write-satellite-content/subroutines/targeted/page-kind-thank_you.md'),
+    'utf8'
+  );
 
-  test('the file names contact_form_fact and forbids no-form, send, store, receipt and reply claims', () => {
-    expect(text).toContain('contact_form_fact');
-    expect(text).toMatch(/never claim|do not claim/i);
-    for (const claim of [/no form/i, /sent/i, /stored/i, /received/i, /answer/i]) {
-      expect(text, String(claim)).toMatch(claim);
-    }
-    // Criterion 2: the existing fact rule stays worded exactly as the brief states it.
-    expect(text).toContain(
-      'Never claim the page has no form, and never claim a submitted message is sent, stored, received or answered.'
+  test('the contact file states the silence rule and drops the delivery fact', () => {
+    // Kept protections first: their loss is reported before the missing new rule.
+    expect(text).toContain(VENDOR_CLAUSE);
+    expect(text).toContain(PRIVACY_CLAUSE);
+    expect(text).toContain(NO_INVENTED_LINE);
+    expect(text).toMatch(/never (claim|say) (the page has|there is) no form/i);
+    expect(text).toMatch(/never claim receipt/i);
+    expect(text).not.toContain('contact_form_fact');
+    expect(text).not.toMatch(/messages are not delivered/);
+    expect(text).toContain(SILENCE_CLAUSE);
+    expect(text).toContain(SILENCE_SURFACES);
+    expect(text).toContain('may point at the form');
+    expect(text).toMatch(/may not promise what happens after/i);
+  });
+
+  test('the thank_you file states the silence rule and the two-sided validation line', () => {
+    expect(thankYou).toContain(SILENCE_CLAUSE);
+    expect(thankYou).toContain(SILENCE_SURFACES);
+    expect(thankYou).toContain(
+      'does not say a message was delivered, received or read, and does not say it was not'
     );
+    expect(thankYou).toContain('noindex');
+    expect(thankYou).toContain('Acknowledge the page as the end of the contact path');
+    expect(thankYou).toContain('Point the reader back');
   });
 });
