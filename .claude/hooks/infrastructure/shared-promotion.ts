@@ -35,10 +35,15 @@ interface OwnershipResolution {
 interface CanonicalDeliverableRoots {
   category: string;
   name: string;
+  // The handoff's deliverable path below the promotion root ('' when the
+  // deliverable is the root itself), with its resolved local/shared subtree.
+  rel: string;
   localRootRelative: string;
   sharedRootRelative: string;
   localRootPath: string;
   sharedRootPath: string;
+  localSubtreePath: string;
+  sharedSubtreePath: string;
 }
 
 export interface PromotionResult {
@@ -185,18 +190,24 @@ export function deriveSharedDeliverableRoots(deliverablePath: string): Canonical
   }
 
   const [category, name] = segments;
+  const rel = segments.slice(2).join('/');
   const localRootRelative = `${workspaceRoot}/deliverables/${category}/${name}`;
   const sharedRootRelative = normalizePath(
     path.relative(repoRoot(), sharedDeliverablePath(category, name))
   ).replace(/\/+$/, '');
+  const localRootPath = resolveInRepo(localRootRelative);
+  const sharedRootPath = resolveInRepo(sharedRootRelative);
 
   return {
     category,
     name,
+    rel,
     localRootRelative,
     sharedRootRelative,
-    localRootPath: resolveInRepo(localRootRelative),
-    sharedRootPath: resolveInRepo(sharedRootRelative)
+    localRootPath,
+    sharedRootPath,
+    localSubtreePath: rel === '' ? localRootPath : path.join(localRootPath, rel),
+    sharedSubtreePath: rel === '' ? sharedRootPath : path.join(sharedRootPath, rel)
   };
 }
 
@@ -228,16 +239,70 @@ function readPromotionRecord(sharedRootPath: string): PromotionRecord | null {
 }
 
 /**
+ * The one "local holds output" rule shared by verification and promotion:
+ * the handoff's local <root>/<rel> is a directory with at least one entry.
+ * Root bookkeeping files are excluded only when the deliverable is the root
+ * itself (rel === ''); a nested subtree holding a file named promotion.yaml
+ * or promoted-to.txt is payload. An absent or empty local subtree returns
+ * false, so a halted re-run keeps the shared-root remap and repair path.
+ */
+function localSubtreeHoldsOutput(roots: CanonicalDeliverableRoots): boolean {
+  let entries: string[];
+  try {
+    entries = fs.readdirSync(roots.localSubtreePath);
+  } catch {
+    return false;
+  }
+  if (roots.rel === '') {
+    entries = entries.filter((entry) => entry !== 'promotion.yaml' && entry !== 'promoted-to.txt');
+  }
+  return entries.length > 0;
+}
+
+/**
+ * Every local-root entry outside <rel> other than the root bookkeeping
+ * files: root entries other than the first <rel> segment, promotion.yaml and
+ * promoted-to.txt, and at each deeper ancestor level every entry other than
+ * the next segment. Empty when <rel> is '' (then the whole root is payload).
+ */
+function localEntriesOutsideRel(roots: CanonicalDeliverableRoots): string[] {
+  const strays: string[] = [];
+  let ancestor = roots.localRootPath;
+  for (const [index, segment] of roots.rel.split('/').filter(Boolean).entries()) {
+    if (!fs.existsSync(ancestor)) break;
+    for (const entry of fs.readdirSync(ancestor)) {
+      if (entry === segment) continue;
+      if (index === 0 && (entry === 'promotion.yaml' || entry === 'promoted-to.txt')) continue;
+      strays.push(path.relative(roots.localRootPath, path.join(ancestor, entry)));
+    }
+    ancestor = path.join(ancestor, segment);
+  }
+  return strays;
+}
+
+/**
+ * True when the shared root's promotion record names this local root; false
+ * on a missing, unparsable or foreign record. The conflict emit uses this
+ * probe so a same-origin record is never reported as a record mismatch.
+ */
+export function sharedRecordMatches(roots: CanonicalDeliverableRoots): boolean {
+  const record = readPromotionRecord(roots.sharedRootPath);
+  return record !== null
+    && normalizeDeclaredOutputPath(record.originalPath) === normalizeDeclaredOutputPath(roots.localRootRelative);
+}
+
+/**
  * Canonical local/shared roots for a deliverable path, but only when a
- * promotion record at the shared root names this local root. Callers use
- * this as the read-only probe that backs the verifier's shared-root remap;
- * a missing, unparsable, or foreign record yields null.
+ * promotion record at the shared root names this local root AND the local
+ * subtree holds no new output. Callers use this as the read-only probe that
+ * backs the verifier's shared-root remap; a re-run with fresh local output
+ * yields null so verification reads the local files.
  */
 export function validatedPromotionRoots(
   deliverablePath: string
 ): { localRootRelative: string; sharedRootRelative: string } | null {
   const roots = deriveSharedDeliverableRoots(deliverablePath);
-  if (!roots) {
+  if (!roots || localSubtreeHoldsOutput(roots)) {
     return null;
   }
 
@@ -286,6 +351,9 @@ function ensureSharedPromotion(roots: CanonicalDeliverableRoots): Error | null {
   if (!fs.existsSync(path.join(roots.localRootPath, 'promotion.yaml'))) {
     writePromotionMetadata(roots.localRootPath, roots.localRootRelative);
   }
+  // The marker is local bookkeeping and never reaches shared; it can still
+  // sit in the local root when a cut-off replays through this path.
+  fs.rmSync(path.join(roots.localRootPath, 'promoted-to.txt'), { force: true });
   fs.mkdirSync(path.dirname(roots.sharedRootPath), { recursive: true });
   fs.renameSync(roots.localRootPath, roots.sharedRootPath);
   writeForwardingMarker(roots.localRootPath, roots.sharedRootRelative);
@@ -346,13 +414,8 @@ export function promoteSharedDeliverableForHandoff(inputPath: string, logPath?: 
       };
     }
 
-    const missingArtifacts = collectObligations(logPath ?? null, handoff, (handoff.skill || '').toLowerCase())
-      .obligations
-      .filter((obligation) => !obligationSatisfied(
-        obligation,
-        { localRootRelative: roots.localRootRelative, sharedRootRelative: roots.sharedRootRelative }
-      ));
-    if (missingArtifacts.length > 0) {
+    const strays = localEntriesOutsideRel(roots);
+    if (strays.length > 0) {
       return {
         attempted: true,
         promoted: false,
@@ -360,20 +423,83 @@ export function promoteSharedDeliverableForHandoff(inputPath: string, logPath?: 
         localRootRelative: roots.localRootRelative,
         sharedRootRelative: roots.sharedRootRelative,
         sharedRootPath: roots.sharedRootPath,
-        error: 'Shared deliverable is missing required artifacts under ' + roots.sharedRootRelative
-          + ': ' + missingArtifacts.map((obligation) => obligation.path).join(', ')
+        error: 'Local deliverable root holds entries outside ' + roots.localRootRelative + '/' + roots.rel
+          + ': ' + strays.join(', ')
       };
     }
 
-    writeForwardingMarker(roots.localRootPath, roots.sharedRootRelative);
-    return {
-      attempted: true,
-      promoted: false,
-      alreadyPromoted: true,
-      localRootRelative: roots.localRootRelative,
-      sharedRootRelative: roots.sharedRootRelative,
-      sharedRootPath: roots.sharedRootPath
-    };
+    if (localSubtreeHoldsOutput(roots)) {
+      if (roots.rel === '') {
+        // Root-level replace: carry the shared record (with its consumers)
+        // into the local root, drop the stale marker, remove the shared
+        // root, then let the first-promotion path below rename the whole
+        // local root. Every cut-off lands on an existing path: before the
+        // removal this branch re-enters; after it the local record is kept
+        // and renamed; after the rename the marker repair runs.
+        fs.copyFileSync(
+          path.join(roots.sharedRootPath, 'promotion.yaml'),
+          path.join(roots.localRootPath, 'promotion.yaml')
+        );
+        fs.rmSync(path.join(roots.localRootPath, 'promoted-to.txt'), { force: true });
+        fs.rmSync(roots.sharedRootPath, { recursive: true, force: true });
+      } else {
+        // Subtree replace: remove shared <rel> and move local <rel> into
+        // its place, keeping sibling folders and the root promotion.yaml.
+        // A cut-off between the two steps leaves shared <rel> absent and
+        // local <rel> whole, and this branch finishes it on recheck.
+        fs.rmSync(roots.sharedSubtreePath, { recursive: true, force: true });
+        fs.mkdirSync(path.dirname(roots.sharedSubtreePath), { recursive: true });
+        fs.renameSync(roots.localSubtreePath, roots.sharedSubtreePath);
+        writeForwardingMarker(roots.localRootPath, roots.sharedRootRelative);
+        emit(
+          'INFO',
+          'shared-promotion-complete',
+          `Promoted shared deliverable ${roots.localRootRelative} -> ${roots.sharedRootRelative}`,
+          {
+            handoff: normalizePath(inputPath),
+            local_root: roots.localRootRelative,
+            shared_root: roots.sharedRootRelative
+          }
+        );
+        return {
+          attempted: true,
+          promoted: true,
+          alreadyPromoted: false,
+          localRootRelative: roots.localRootRelative,
+          sharedRootRelative: roots.sharedRootRelative,
+          sharedRootPath: roots.sharedRootPath
+        };
+      }
+    } else {
+      const missingArtifacts = collectObligations(logPath ?? null, handoff, (handoff.skill || '').toLowerCase())
+        .obligations
+        .filter((obligation) => !obligationSatisfied(
+          obligation,
+          { localRootRelative: roots.localRootRelative, sharedRootRelative: roots.sharedRootRelative }
+        ));
+      if (missingArtifacts.length > 0) {
+        return {
+          attempted: true,
+          promoted: false,
+          alreadyPromoted: false,
+          localRootRelative: roots.localRootRelative,
+          sharedRootRelative: roots.sharedRootRelative,
+          sharedRootPath: roots.sharedRootPath,
+          error: 'Shared deliverable is missing required artifacts under ' + roots.sharedRootRelative
+            + ': ' + missingArtifacts.map((obligation) => obligation.path).join(', ')
+        };
+      }
+
+      writeForwardingMarker(roots.localRootPath, roots.sharedRootRelative);
+      return {
+        attempted: true,
+        promoted: false,
+        alreadyPromoted: true,
+        localRootRelative: roots.localRootRelative,
+        sharedRootRelative: roots.sharedRootRelative,
+        sharedRootPath: roots.sharedRootPath
+      };
+    }
   }
 
   const promotionError = ensureSharedPromotion(roots);

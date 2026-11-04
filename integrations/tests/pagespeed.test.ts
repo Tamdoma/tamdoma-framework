@@ -1,6 +1,7 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { afterAll, afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import type { IntegrationContext } from '../_internal/types';
 import pagespeed from '../pagespeed/index';
 import collect from '../pagespeed/commands/collect';
@@ -13,6 +14,24 @@ import { getSeoSiteArtifactRoot } from '../seo-spider/shared';
 
 const repoRoot = process.cwd();
 const fixtureRoot = path.join(repoRoot, 'integrations', 'tests', 'fixtures', 'pagespeed');
+
+// collect() writes crawl artifacts under getSeoSiteArtifactRoot(), which
+// resolves under repoRoot() and follows CLAUDE_PROJECT_DIR. Pin it to a temp
+// project root so a run never creates seo/ inside the checkout: parallel
+// lanes snapshot git status --ignored and read the transient dir as drift.
+const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'pagespeed-root-'));
+const previousProjectDir = process.env.CLAUDE_PROJECT_DIR;
+fs.mkdirSync(path.join(projectRoot, '.claude', 'workspaces', 'seo'), { recursive: true });
+fs.copyFileSync(
+  path.join(repoRoot, '.claude', 'workspaces', 'seo', 'manifest.yaml'),
+  path.join(projectRoot, '.claude', 'workspaces', 'seo', 'manifest.yaml')
+);
+process.env.CLAUDE_PROJECT_DIR = projectRoot;
+afterAll(() => {
+  if (previousProjectDir === undefined) delete process.env.CLAUDE_PROJECT_DIR;
+  else process.env.CLAUDE_PROJECT_DIR = previousProjectDir;
+  fs.rmSync(projectRoot, { recursive: true, force: true });
+});
 const SITE = 'example-com';
 const RUN_ID = '2026-10-13T12-00-00Z-deadbeef';
 const SENTINEL_KEY = 'SENTINEL-KEY-12345';

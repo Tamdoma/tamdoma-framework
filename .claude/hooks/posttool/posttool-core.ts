@@ -26,7 +26,7 @@ import {
 } from '../infrastructure/phase-actor';
 import type { EffectivePhasesResult, ParsedPhase } from '../infrastructure/phase-actor';
 import type { WorkspaceStateSnapshot } from '../infrastructure/phase-actor';
-import { deriveSharedDeliverableRoots, promoteSharedDeliverableForHandoff, resolveEffectiveOwnership, validatedPromotionRoots } from '../infrastructure/shared-promotion';
+import { deriveSharedDeliverableRoots, promoteSharedDeliverableForHandoff, resolveEffectiveOwnership, sharedRecordMatches, validatedPromotionRoots } from '../infrastructure/shared-promotion';
 import type { ParsedHandoff } from '../types';
 
 export type VerificationDisposition = 'skip' | 'blocked' | 'finalize-ready';
@@ -234,7 +234,10 @@ export function evaluateVerificationDisposition(params: VerificationEvalParams):
     const roots = deliverablePath !== null && promotion === undefined
       ? deriveSharedDeliverableRoots(deliverablePath)
       : null;
-    if (roots !== null && fs.existsSync(roots.sharedRootPath)) {
+    // The conflict message tests the shared record itself: promotion is
+    // also undefined on a same-origin re-run holding fresh local output,
+    // which must not be told its record fails to match.
+    if (roots !== null && fs.existsSync(roots.sharedRootPath) && !sharedRecordMatches(roots)) {
       emit('WARN', 'shared-promotion-conflict', 'Shared destination lacks a matching promotion record', {
         local_root: roots.localRootRelative,
         shared_root: roots.sharedRootRelative

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { afterAll, afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { sshExec, TransportError, type SshExecOutcome } from '../_internal/ssh';
 import type { IntegrationContext } from '../_internal/types';
 import seoSpider from '../seo-spider/index';
@@ -87,6 +87,26 @@ const committedProfilePath = path.join(
   'profiles',
   `${APPROVED_PROFILE}.seospiderconfig`
 );
+
+// The pull path resolves the seo workspace artifact root under repoRoot(),
+// which follows CLAUDE_PROJECT_DIR. Pin it to a temp project root so a pull
+// never creates seo/ inside the checkout: parallel lanes snapshot
+// git status --ignored and read the transient dir as checkout drift.
+const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'seo-spider-root-'));
+const previousProjectDir = process.env.CLAUDE_PROJECT_DIR;
+for (const rel of [
+  '.claude/workspaces/seo/manifest.yaml',
+  `integrations/seo-spider/profiles/${APPROVED_PROFILE}.seospiderconfig`
+]) {
+  fs.mkdirSync(path.dirname(path.join(projectRoot, rel)), { recursive: true });
+  fs.copyFileSync(path.join(repoRoot, rel), path.join(projectRoot, rel));
+}
+process.env.CLAUDE_PROJECT_DIR = projectRoot;
+afterAll(() => {
+  if (previousProjectDir === undefined) delete process.env.CLAUDE_PROJECT_DIR;
+  else process.env.CLAUDE_PROJECT_DIR = previousProjectDir;
+  fs.rmSync(projectRoot, { recursive: true, force: true });
+});
 const sdControlledRoot = path.join(fixtureRoot, 'sd-controlled');
 
 function copySdControlledBundle(targetDir: string): void {
@@ -1015,12 +1035,13 @@ describe('seo-spider pull and resolve', () => {
     const crawl = result.crawl as { runId: string; manifestPath: string };
     expect(result.ok).toBe(true);
 
-    expect(scpUploads).toEqual([
-      {
-        localPath: committedProfilePath,
-        remotePath: `C:/data/crawls/example-com/${crawl.runId}/profile`
-      }
+    // localPath lives under the pinned project root, so the contract is the
+    // basename plus byte-for-byte committed profile content.
+    expect(scpUploads.map((upload) => upload.remotePath)).toEqual([
+      `C:/data/crawls/example-com/${crawl.runId}/profile`
     ]);
+    expect(path.basename(scpUploads[0].localPath)).toBe(path.basename(committedProfilePath));
+    expect(fs.readFileSync(scpUploads[0].localPath, 'utf8')).toBe(fs.readFileSync(committedProfilePath, 'utf8'));
 
     expect(decoded[0]).toContain('New-Item');
     expect(decoded[0]).toContain(crawl.runId);

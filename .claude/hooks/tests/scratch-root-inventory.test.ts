@@ -134,8 +134,18 @@ const callArgs = (rest: string): string[] => {
   return args;
 };
 
+interface ScopedBinding {
+  name: string;
+  cls: AnchorClass;
+  // Scope-stack path from file scope to the scope owning the declaration,
+  // snapped at the `const` keyword so an object literal on the same line
+  // does not push the binding a level too deep.
+  stack: number[];
+  line: number;
+}
+
 // `cwd` is the class of a relative path: the checkout, unless the file chdirs.
-const classify = (raw: string, bindings: Map<string, AnchorClass>, cwd: AnchorClass): AnchorClass => {
+const classify = (raw: string, ctx: BindCtx, cwd: AnchorClass, line: number, stack: number[]): AnchorClass => {
   const e = raw.trim().replace(/^await\s+/, '').replace(/\s+as\s+[\w.]+$/, '').replace(/[;,]$/, '');
   if (/\?\?|\|\||\?\s|\s:\s/.test(e)) return 'review'; // fallbacks and ternaries: the base is caller-chosen.
   if (TEMP_BASE.test(e)) return 'sanctioned';
@@ -143,15 +153,21 @@ const classify = (raw: string, bindings: Map<string, AnchorClass>, cwd: AnchorCl
   const call = e.match(/^(?:path\.|fs\.|fsp\.|os\.)?(?:join|resolve|mkdtempSync|mkdtemp|realpathSync|dirname)\(([\s\S]*)$/);
   if (call) {
     const first = callArgs(call[1])[0];
-    return first === undefined ? 'review' : classify(first, bindings, cwd);
+    return first === undefined ? 'review' : classify(first, ctx, cwd, line, stack);
   }
   const tpl = e.match(/^`\$\{([^}]+)\}/);
-  if (tpl) return classify(tpl[1], bindings, cwd);
+  if (tpl) return classify(tpl[1], ctx, cwd, line, stack);
   const lit = e.match(/^(['"`])([^'"`$]*)\1$/);
   if (lit) return lit[2].startsWith('/') ? 'sanctioned' : cwd;
   const id = e.match(/^[A-Za-z_$][\w$]*/);
-  return id ? (bindings.get(id[0]) ?? 'review') : 'review';
+  return id ? (ctx.resolve(id[0], line, stack) ?? 'review') : 'review';
 };
+
+// Bindings resolved against the use site's lexical scope: the innermost
+// visible declaration wins, and nothing outside the use's scope path applies.
+interface BindCtx {
+  resolve: (name: string, line: number, stack: number[]) => AnchorClass | undefined;
+}
 
 // The initializer from line i, extended over following lines only while the
 // statement is unterminated: open brackets, a trailing operator, or a next
@@ -166,19 +182,140 @@ const initializer = (lines: string[], i: number, first: string): string => {
   return text;
 };
 
-// `const <id> = <expr>` bindings, resolved in file order. A name bound twice
-// with different bases (separate scopes) or reassigned later is review, never a guess.
-const bindingClasses = (lines: string[], cwd: AnchorClass): Map<string, AnchorClass> => {
-  const map = new Map<string, AnchorClass>();
+// Per-line lexical scope state from a quote/comment/regex-aware char walk.
+// `{`/`}` inside strings, comments, template text and regex literals do not
+// open scopes; `const`/`let` bind to the block that owns them and parameters
+// never bind, so a same-name const in a sibling function cannot judge an
+// unresolved parameter write (the file-wide map did exactly that).
+interface ScopeScan {
+  // Scope-id path at the end of each line; index 0 is the file scope id.
+  endStacks: number[][];
+  // Scope transitions on each line as (column, push, id) triples, for
+  // snapshotting a column mid-line such as the `const` keyword before a
+  // literal opens. Pop events carry id 0.
+  events: Array<Array<{ col: number; push: boolean; id: number }>>;
+  balanced: boolean;
+}
+
+const REGEX_AFTER_WORD = /^(?:return|case|typeof|in|of|else|do|yield|await|delete|void|instanceof|new|throw|=>)$/;
+const REGEX_AFTER_CHAR = /[=(:,[!&|?{;><+*%^~\-]/;
+
+const scanScopes = (lines: string[]): ScopeScan => {
+  const endStacks: number[][] = [];
+  const events: ScopeScan['events'] = [];
+  const stack: number[] = [0];
+  let nextId = 1;
+  let quote = '';
+  let blockComment = false;
+  let prevChar = '';
+  let prevWord = '';
+  let word = '';
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const lineEvents: Array<{ col: number; push: boolean }> = [];
+    let lineComment = false;
+    for (let j = 0; j < line.length; j++) {
+      const ch = line[j];
+      if (lineComment) break;
+      if (blockComment) {
+        if (ch === '*' && line[j + 1] === '/') {
+          blockComment = false;
+          j++;
+        }
+        continue;
+      }
+      if (quote) {
+        if (ch === '\\') j++;
+        else if (ch === quote) quote = '';
+        continue;
+      }
+      if (ch === '/' && line[j + 1] === '/') {
+        lineComment = true;
+        break;
+      }
+      if (ch === '/' && line[j + 1] === '*') {
+        blockComment = true;
+        j++;
+        continue;
+      }
+      if (ch === '/' && (prevChar === '' || REGEX_AFTER_CHAR.test(prevChar) || REGEX_AFTER_WORD.test(prevWord))) {
+        quote = '/';
+        continue;
+      }
+      if (ch === "'" || ch === '"' || ch === '`') {
+        quote = ch;
+        continue;
+      }
+      if (ch === '{') {
+        stack.push(nextId++);
+        lineEvents.push({ col: j, push: true, id: stack[stack.length - 1] });
+      } else if (ch === '}' && stack.length > 1) {
+        stack.pop();
+        lineEvents.push({ col: j, push: false, id: 0 });
+      }
+      if (/[A-Za-z0-9_$]/.test(ch)) {
+        word += ch;
+      } else {
+        if (word) prevWord = word;
+        word = '';
+        prevChar = ch;
+      }
+    }
+    if (word) prevWord = word;
+    word = '';
+    endStacks.push(stack.slice());
+    events.push(lineEvents);
+  }
+  return { endStacks, events, balanced: stack.length === 1 && quote === '' && !blockComment };
+};
+
+const scopeStackAt = (scan: ScopeScan, line: number, col: number): number[] => {
+  const stack = (line > 0 ? scan.endStacks[line - 1] : [0]).slice();
+  for (const ev of scan.events[line] ?? []) {
+    if (ev.col >= col) break;
+    if (ev.push) stack.push(ev.id);
+    else if (stack.length > 1) stack.pop();
+  }
+  return stack;
+};
+
+// `const <id> = <expr>` bindings, resolved in file order within lexical
+// scopes. A name reassigned anywhere is review, never a guess. When the
+// scope scan cannot balance (unterminated quote/comment or braces), fall
+// back to the historical file-wide map rather than judging blind.
+const bindingContext = (lines: string[], cwd: AnchorClass): BindCtx => {
   const reassigned = new Set(lines.flatMap((line) => line.match(/^\s*([A-Za-z_$][\w$]*)\s*=(?!=)/)?.[1] ?? []));
+  const scan = scanScopes(lines);
+  if (!scan.balanced) {
+    const flat = new Map<string, AnchorClass>();
+    const flatCtx: BindCtx = { resolve: (name) => flat.get(name) };
+    lines.forEach((line, i) => {
+      const m = line.match(/(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*(?::[^=]+)?=\s*(.+)/);
+      if (!m) return;
+      const cls = reassigned.has(m[1]) ? 'review' : classify(initializer(lines, i, m[2]), flatCtx, cwd, i, [0]);
+      const prev = flat.get(m[1]);
+      flat.set(m[1], prev === undefined || prev === cls ? cls : 'review');
+    });
+    return flatCtx;
+  }
+
+  const bindings: ScopedBinding[] = [];
+  const ctx: BindCtx = {
+    resolve: (name, line, stack) => {
+      const visible = bindings.filter((b) => b.name === name && b.line <= line && stack.includes(b.stack[b.stack.length - 1]));
+      if (visible.length === 0) return undefined;
+      visible.sort((a, b) => b.stack.length - a.stack.length || b.line - a.line);
+      return visible[0].cls;
+    }
+  };
   lines.forEach((line, i) => {
     const m = line.match(/(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*(?::[^=]+)?=\s*(.+)/);
     if (!m) return;
-    const cls = reassigned.has(m[1]) ? 'review' : classify(initializer(lines, i, m[2]), map, cwd);
-    const prev = map.get(m[1]);
-    map.set(m[1], prev === undefined || prev === cls ? cls : 'review');
+    const stack = scopeStackAt(scan, i, m.index ?? 0);
+    const cls = reassigned.has(m[1]) ? 'review' : classify(initializer(lines, i, m[2]), ctx, cwd, i, stack);
+    bindings.push({ name: m[1], cls, stack, line: i });
   });
-  return map;
+  return ctx;
 };
 
 // True while inside a `...` template literal: those lines are spawned-script
@@ -212,7 +349,9 @@ const scanSource = (file: string, src: string): Finding[] => {
   const findings: Finding[] = [];
   const lines = src.split('\n');
   const cwd: AnchorClass = /\bprocess\.chdir\(/.test(src) ? 'review' : 'checkout';
-  const bindings = bindingClasses(lines, cwd);
+  const ctx = bindingContext(lines, cwd);
+  const scan = scanScopes(lines);
+  const stackAt = (i: number): number[] => (scan.balanced ? (scan.endStacks[i] ?? [0]) : [0]);
   const inTemplate = templateSpans(lines);
   lines.forEach((line, i) => {
     if (inTemplate[i] || /^\s*(?:\/\/|\*)/.test(line)) return;
@@ -228,7 +367,7 @@ const scanSource = (file: string, src: string): Finding[] => {
       const args = callArgs(text.slice(text.indexOf(m[0]) + m[0].length));
       const dest = args[SECOND_ARG.test(verb) ? 1 : 0];
       if (dest === undefined) continue;
-      if (classify(dest, bindings, cwd) === 'checkout') push('checkout-write');
+      if (classify(dest, ctx, cwd, i, stackAt(i)) === 'checkout') push('checkout-write');
     }
 
     // Playwright --output under the committed tree.
@@ -240,7 +379,7 @@ const scanSource = (file: string, src: string): Finding[] => {
       else if (/^test-results/.test(target)) {
         // A relative --output resolves against the spawn cwd: `cwd: X` or the argument after the args array.
         const cwdM = line.match(/cwd:\s*([A-Za-z_$][\w$.()]*)/) ?? line.match(/\]\s*,\s*([A-Za-z_$][\w$.()]*)/);
-        if ((cwdM ? classify(cwdM[1], bindings, cwd) : cwd) === 'checkout') push('checkout-output-dir');
+        if ((cwdM ? classify(cwdM[1], ctx, cwd, i, stackAt(i)) : cwd) === 'checkout') push('checkout-output-dir');
       }
     }
   });
@@ -302,6 +441,36 @@ describe('scratch-root inventory', () => {
       '      rmSync(path.join(SOURCE, ".wrangler"), { recursive: true, force: true });',
     ].join('\n');
     expect(scanSource('e2e.spec.ts', src).map((f) => `${f.kind}:${f.line}`)).toEqual(['checkout-write:9']);
+  });
+
+  test('a same-name const in a sibling function does not judge a parameter write', () => {
+    // File-wide binding regression: a `const localRootPath` inside one function
+    // used to judge writes to an unrelated helper's parameter of the same name.
+    const src = [
+      'const writeMeta = (localRootPath: string): void => {',
+      '  fs.mkdirSync(localRootPath, { recursive: true });',
+      '};',
+      'function derive(): void {',
+      '  const localRootPath = resolveInRepo("a");',
+      '  fs.mkdirSync(path.join(localRootPath, "x"), { recursive: true });',
+      '}',
+    ].join('\n');
+    expect(scanSource('src.ts', src).map((f) => `${f.kind}:${f.line}`)).toEqual(['checkout-write:6']);
+  });
+
+  test('an inner block shadow resolves locally instead of the outer binding', () => {
+    const src = [
+      'const ROOT_A = resolveInRepo("a");',
+      'function outer(): void {',
+      '  {',
+      '    const ROOT_B = resolveInRepo("b");',
+      '    fs.mkdirSync(path.join(ROOT_B, "x"), { recursive: true });',
+      '  }',
+      '  fs.mkdirSync(path.join(ROOT_A, "y"), { recursive: true });',
+      '  fs.mkdirSync(path.join(ROOT_B, "z"), { recursive: true });',
+      '}',
+    ].join('\n');
+    expect(scanSource('src.ts', src).map((f) => `${f.kind}:${f.line}`)).toEqual(['checkout-write:5', 'checkout-write:7']);
   });
 
   test('run-fixtures.ts does not expose a symlinked .claude escape into the checkout', () => {
