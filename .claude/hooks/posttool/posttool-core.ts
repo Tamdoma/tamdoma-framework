@@ -1,5 +1,6 @@
 import * as fs from 'fs';
 import { emit } from '../infrastructure/hook-logger';
+import { matchHaltSignal } from '../infrastructure/halt-signal';
 import {
   advanceFromChecked,
   armManualCheckpointGate,
@@ -276,17 +277,17 @@ export function evaluateVerificationDisposition(params: VerificationEvalParams):
   return { disposition: 'skip', blueprintPhases, phaseResolution };
 }
 
-const HALT_MISSING_INPUT_PATTERN = /HALT:\s*MISSING_INPUT:\s*\[([^\]]+)\]/i;
 const INVENTED_DATA_PATTERN = /\b(invented|assumed|placeholder|made up|default(?:ed)?|inferred from context)\b/i;
 const MISSING_DATA_PATTERN = /\b(missing|not found|not provided|unavailable|unknown)\b/i;
 
 export function analyzeToolOutput(output: string, skillName: string): ToolOutputAnalysis {
   const normalizedSkill = skillName || 'unknown';
-  const haltMatch = output.match(HALT_MISSING_INPUT_PATTERN);
-  const halt = haltMatch
+  const signal = matchHaltSignal(output);
+  const missingInputMatch = signal?.kind === 'halt' ? signal.line.match(/MISSING_INPUT:\s*\[([^\]]+)\]/) : null;
+  const halt = missingInputMatch
     ? {
         skill: normalizedSkill,
-        missingInputs: haltMatch[1].split(',').map((value: string) => value.trim()),
+        missingInputs: missingInputMatch[1].split(',').map((value: string) => value.trim()),
         reason: 'missing_input' as const
       }
     : null;
