@@ -174,6 +174,51 @@ mock.module(replayPath, () => ({ ...replay,
   expect(fixtureBytes(root)).toEqual(before);
 }, 30_000);
 
+test('B-F3: a three-handoff copy repair refuses before launching beyond its one-session grant', (): void => {
+  const root: string = recordingFixture(`
+let wrote: boolean = false;
+let judged: boolean = false;
+const pages: { site_id: string; slug: string }[] = [
+  { site_id: 'site-1', slug: 'awards-and-recognition' },
+  { site_id: 'site-2', slug: 'licensed-bonded-and-insured' },
+  { site_id: 'site-3', slug: 'our-story' },
+];
+mock.module(replayPath, () => ({ ...replay,
+  advanceChecked: (cwd: string, from: string, _flag: string, _arg: string, to: string) => replay.advanceOrdinary(cwd, from, to),
+  runBatchChunk: async () => { wrote = true; recordEvent('batch'); return []; },
+  runRepairSession: async () => { recordEvent('repair-launched'); refuseLaunch(); },
+  launchChecked: async (launch: { consumer: string }) => {
+    judged = true;
+    recordEvent('judgment');
+    return { argv: [], cwd: launch.consumer, session_id: 'budget-proof', dispatches: [{ skill: 'write-satellite-content' }] };
+  },
+  spawnBun: (args: string[], cwd: string) => {
+    if (!args[0].endsWith('verify-network.ts')) return replay.spawnBun(args, cwd);
+    const handoff: { id: string; inputs: { network_root: string }; outputs: { report_dir: string; log_path: string } } = JSON.parse(fs.readFileSync(args[2], 'utf8'));
+    const network: string = replay.consumerPaths(cwd, 'fixture-network-2026-q1').artifactRoot;
+    fs.writeFileSync(path.join(network, '00-network/copy-evidence.json'), JSON.stringify({ evidence_sha256: 'budget-proof', sites: [] }));
+    fs.writeFileSync(path.join(network, '00-network/copy-verdict.json'), JSON.stringify({ findings: [{ finding: 'Repeated copy across the named about pages.', pages }] }));
+    const repairs: { unit_id: string; path: string; spec_path: string; group: string; kind: string; items: string[] }[] = wrote && judged
+      ? pages.map((page) => ({ unit_id: page.site_id + '/' + page.slug, path: page.site_id + '/04-content/pages/' + page.slug + '.md', spec_path: path.join(network, page.site_id, '04-content/briefs', page.slug + '.json'), group: page.site_id, kind: 'paragraphs', items: ['cross_site_copy_review: Repeated copy across the named about pages.'] }))
+      : [];
+    fs.mkdirSync(handoff.outputs.report_dir, { recursive: true });
+    fs.writeFileSync(path.join(handoff.outputs.report_dir, 'repairs.json'), JSON.stringify({ blueprint: 'satellite-network-v2', gate_handoff_id: handoff.id, output_dir: handoff.inputs.network_root, repairs }));
+    const gateLog: string = path.join(cwd, handoff.outputs.log_path);
+    fs.mkdirSync(path.dirname(gateLog), { recursive: true });
+    fs.writeFileSync(gateLog, ['---', 'skill: write-satellite-content', 'result: DONE', 'coverage: complete', '---'].join('\\n'));
+    return { code: 0, stdout: '', stderr: '' };
+  },
+}));
+`);
+  const before: Map<string, string> = fixtureBytes(root);
+  const result: ReturnType<typeof runRecorder> = runRecorder(root, 'site-1/awards-and-recognition,site-2/licensed-bonded-and-insured,site-3/our-story');
+  expect(result.code).toBe(1);
+  expect(result.stderr).toContain('session guard: copy repair');
+  const events: string[] = fs.readFileSync(path.join(root, 'events.jsonl'), 'utf8').trim().split('\n').map((line: string): string => JSON.parse(line) as string);
+  expect(events).toEqual(['batch', 'judgment']);
+  expect(fixtureBytes(root)).toEqual(before);
+}, 30_000);
+
 test('F2: baseline residue still requires copy judgment and a verifying rerun before recording', (): void => {
   const root: string = recordingFixture(`
 let wrote: boolean = false;
