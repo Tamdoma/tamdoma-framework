@@ -480,9 +480,47 @@ function validateSourcedTitles(): void {
   }
 
   for (const [label, doc] of [['partner_business', partner], ['review_or_comparison', review], ['local_qa', localQa]] as const) {
-    for (const page of doc.pages.filter((entry) => ['service', 'about', 'contact', 'blog_post', 'thank_you'].includes(entry.page_kind))) {
+    // about-identity-title: 'about' leaves this loop — its title now comes
+    // from the persona's editorial_identity.about_title when the field is
+    // present, falling back to titleize(slug) only for pre-field personas
+    // (persona-01 carries no editorial_identity, so the fixture personas
+    // still exercise the fallback).
+    for (const page of doc.pages.filter((entry) => ['service', 'contact', 'blog_post', 'thank_you'].includes(entry.page_kind))) {
       assert(page.display_title === titleized(page.slug), `${label} ${page.page_kind} title ${JSON.stringify(page.display_title)} left the titleize path`);
     }
+    for (const page of doc.pages.filter((entry) => entry.page_kind === 'about')) {
+      assert(page.display_title === titleized(page.slug), `${label} about title ${JSON.stringify(page.display_title)} should fall back to titleize on a pre-field persona`);
+    }
+  }
+
+  // about-identity-title: a persona carrying editorial_identity.about_title
+  // names its about page by it — inline and through persona_path.
+  const titledInputs = [
+    ['inline', {
+      site_type: 'partner_business' as const,
+      niche: 'hvac',
+      geography: { city: 'Phoenix', region: 'AZ', country: 'US' },
+      seed: '0x01',
+      persona: { persona_id: 'persona-01', brand_archetype: 'family_owned' as const, editorial_identity: { about_title: 'Why We Fix What Others Won\'t' } },
+      providers_path: providersPath,
+      pool_paths: skillPoolPaths('hvac', { city: 'Phoenix', region: 'AZ', country: 'US' })
+    }],
+    ['persona_path', {
+      site_type: 'partner_business' as const,
+      niche: 'hvac',
+      geography: { city: 'Phoenix', region: 'AZ', country: 'US' },
+      seed: '0x01',
+      persona_path: path.join(fixtureDir, 'personas', 'persona-about.json'),
+      providers_path: providersPath,
+      pool_paths: skillPoolPaths('hvac', { city: 'Phoenix', region: 'AZ', country: 'US' })
+    }]
+  ] as const;
+  for (const [label, withTitle] of titledInputs) {
+    const doc = generateSitemap(withTitle);
+    const about = doc.pages.find((page) => page.page_kind === 'about');
+    assert(about !== undefined, label + ' partner_business sitemap has no about page');
+    assert(about.display_title === 'Why We Fix What Others Won\'t', `${label} about display_title ${JSON.stringify(about.display_title)} is not the identity about_title`);
+    assert(about.display_title !== titleized(about.slug), label + ' about title must not collapse to titleize(slug)');
   }
 }
 

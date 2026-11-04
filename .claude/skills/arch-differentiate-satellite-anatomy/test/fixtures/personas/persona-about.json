@@ -1,0 +1,12 @@
+{
+  "persona_id": "persona-01",
+  "brand_archetype": "family_owned",
+  "editorial_identity": {
+    "identity_id": "ed-01",
+    "site_reason": "Help Phoenix homeowners pick a repair crew they can trust.",
+    "topic_focus": "Residential HVAC repair and maintenance",
+    "research_method": "Permit records and provider documentation",
+    "voice": "Plain-spoken local explainer",
+    "about_title": "Why We Fix What Others Won't"
+  }
+}

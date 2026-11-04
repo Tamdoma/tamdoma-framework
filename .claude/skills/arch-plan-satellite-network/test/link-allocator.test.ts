@@ -234,6 +234,28 @@ describe('placement emission (0.2.0)', () => {
     expect(homeEntry.client_link?.anchor_text).not.toBe('Home');
   });
 
+  // about-identity-title criterion 1: exact_match anchor text reads the
+  // about page's display_title, which now carries the identity about_title;
+  // branded, naked and partial_match texts are unchanged.
+  test('exact_match anchor text is the about page\'s identity title', () => {
+    const identityTitle = 'Why We Fix What Others Won\'t';
+    const sitemap: Sitemap = {
+      ...sitemaps.info_or_blog,
+      pages: sitemaps.info_or_blog.pages.map((entry) =>
+        entry.page_kind === 'about' ? { ...entry, display_title: identityTitle } : entry
+      )
+    };
+    const { linkPlan } = allocateSiteLinks(argsFor('info_or_blog', { sitemap, anchorType: 'exact_match', placement: 'footer', homeSlug: undefined }));
+    const aboutEntry = linkPlan.pages.find((entry) => entry.slug === 'about')!;
+    expect(aboutEntry.client_link?.anchor_type).toBe('exact_match');
+    expect(aboutEntry.client_link?.anchor_text).toBe(identityTitle);
+    // The other anchor kinds keep their existing text under the same sitemap.
+    const branded = allocateSiteLinks(argsFor('info_or_blog', { sitemap, anchorType: 'branded', placement: 'footer', homeSlug: undefined })).linkPlan;
+    expect(branded.pages.find((entry) => entry.slug === 'about')!.client_link?.anchor_text).toBe(CLIENT_NAME);
+    const naked = allocateSiteLinks(argsFor('info_or_blog', { sitemap, anchorType: 'naked', placement: 'footer', homeSlug: undefined })).linkPlan;
+    expect(naked.pages.find((entry) => entry.slug === 'about')!.client_link?.anchor_text).toBe('cottonwood-plumbing.example');
+  });
+
   test('a branded link without client_name halts MISSING_REQUIRED_INPUT', () => {
     const error = errorOf(() => allocateSiteLinks(argsFor('info_or_blog', { anchorType: 'branded', clientName: undefined })));
     expect(error.code).toBe('MISSING_REQUIRED_INPUT');
