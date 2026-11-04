@@ -2401,6 +2401,45 @@ describe('content-prune', () => {
     }
   });
 
+  test('a grouped choice whose member was pruned rejects instead of emitting an incomplete unit', async () => {
+    for (const existingChoice of [false, true]) {
+      const repo: RepoFixture = makeRepo();
+      writeConfig(repo, ['site-1']);
+      writeSite(repo, 'site-1', pages(1));
+      writePools(repo);
+      const body: string = 'Intro.\n\nSee [Old Resource](https://old.example/resource) for details.\n';
+      const slugs: string[] = ['page-01', 'dropped-page'];
+      for (const slug of slugs) writePage(repo, 'site-1', slug, 'article', body);
+      writeWeaveManifest(repo, 'site-1', slugs);
+      writeLedger(repo, ['site-1'], [{
+        cycle_id: 'cycle-1',
+        opened_at: '2026-09-02T00:00:00Z',
+        sites: [cycleSite('site-1', [pendingIdea({
+          kind: 'dilutor_refresh', idea_id: 'idea-g1',
+          replace_url: 'https://old.example/resource', candidate_urls: ['https://new.example/a'], slugs
+        })])],
+        gate_intent: null
+      }]);
+      const contentDir: string = path.join(repo.artifact, 'site-1/04-content');
+      const choicePath: string = path.join(contentDir, 'update-choices/cycle-1/idea-g1.json');
+      if (existingChoice) writeJson(choicePath, {
+        cycle_id: 'cycle-1', idea_id: 'idea-g1', candidate_urls: ['https://new.example/a'],
+        judged_sources: slugs.map((slug) => ({
+          slug, body_sha256: pageBodySha256(path.join(contentDir, 'pages', slug + '.md'))
+        })),
+        dilutor_url: 'https://new.example/a'
+      });
+
+      expectOk(await runPrep(repo));
+      expect(fs.existsSync(path.join(contentDir, 'pages/dropped-page.md'))).toBe(false);
+      expect(fs.existsSync(choicePath)).toBe(false);
+      expect(readManifest(repo).units).toEqual([]);
+      expect(readLedgerIdeas(repo)[0].outcome).toMatchObject({ status: 'rejected', reason: 'SOURCE_MISSING' });
+      expectOk(await runPrep(repo));
+      expect(readManifest(repo).units).toEqual([]);
+    }
+  });
+
   test('C6: an invalid sitemap halts with nothing removed', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1', 'site-2']);
