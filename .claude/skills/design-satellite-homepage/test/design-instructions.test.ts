@@ -197,6 +197,22 @@ describe("check-design-instructions", () => {
 		expect(subroutine).toContain("check-site-design.ts");
 	});
 
+	test("create and repair instructions carry the form-silence rule outside the rule fence", () => {
+		// form-topic-silence criterion 3: one silence sentence lives in each
+		// file's contact_profile paragraph — outside the fenced block, which
+		// the check above already pins byte-equal to SITE_PACKAGE_RULES.
+		const SILENCE = "says nothing about whether a message is sent, delivered, stored, read or answered";
+		for (const rel of ["units/site-design.md", "repairs/site-design-repair.md"]) {
+			const content = readFileSync(join(SUBROUTINES, rel), "utf8");
+			const lines = content.split("\n");
+			const start = lines.findIndex((line) => line.includes("contact_profile"));
+			const end = lines.findIndex((line, i) => i > start && line.trim() === "");
+			const paragraph = lines.slice(start, end === -1 ? lines.length : end).join("\n");
+			expect(paragraph, rel + " contact_profile paragraph carries the silence rule").toContain(SILENCE);
+			expect(SITE_PACKAGE_RULES, "the fenced rule statement stays free of the silence sentence").not.toContain(SILENCE);
+		}
+	});
+
 	test("the published client-link rule states the own-block contract", () => {
 		// footer-link-block criterion 4: the rule line the designer reads must
 		// carry the own-block clause the validator enforces, or the rendered

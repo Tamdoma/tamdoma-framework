@@ -179,8 +179,7 @@ async function assemble(root: string, briefPath: string, bodyPath: string): Prom
   return { exit: res.code, stdout: res.stdout, stderr: res.stderr };
 }
 
-function seedClean(fx: Fixture, body = CLEAN_BODY): { finalBody: string; judgedHash: string } {
-  const brief = baseBrief();
+function seedClean(fx: Fixture, body = CLEAN_BODY, brief = baseBrief()): { finalBody: string; judgedHash: string } {
   writeJson(fx.briefPath, brief);
   write(fx.bodyPath, body);
   const finalBody = expectedFinalBody(body, brief);
@@ -271,6 +270,24 @@ describe('AC5.1 findings refuse with page and paragraph', () => {
     expect(res.stdout).toContain('ASSEMBLY_FINDING links ' + SLUG + ' paragraph-2');
     expect(res.stdout).toContain(DILUTOR.url);
     expect(fs.existsSync(fx.pagePath)).toBe(false);
+  });
+});
+
+describe('a stored contact brief carrying the retired form fact', () => {
+  // form-topic-silence criterion 1: prepare-briefs stopped emitting
+  // contact_form_fact, but the schema key stays optional, so a brief
+  // written before the removal still validates and assembles.
+  test('a contact brief with contact_form_fact validates and assembles', async () => {
+    const fx = makeSite();
+    const brief = baseBrief({
+      page_kind: 'contact',
+      contact_form_fact: 'The page renders a contact form whose messages are not delivered.',
+    });
+    seedClean(fx, CLEAN_BODY, brief);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(res.exit, res.stdout + res.stderr).toBe(0);
+    expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
+    expect(fs.existsSync(fx.pagePath)).toBe(true);
   });
 });
 

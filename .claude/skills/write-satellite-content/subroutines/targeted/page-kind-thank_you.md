@@ -19,11 +19,13 @@ Duties:
 
 `direction.section_intents` steers the section plan. When inputs disagree, `direction` wins over `editorial_identity`, which wins over the brief's voice fields.
 
+The page's body, headings and meta description say nothing about whether a message is sent, delivered, stored, read or answered, and nothing about what the form does or does not do. An invitation may point at the form and may not promise what happens after; never say there is no form and never claim receipt.
+
 The page is `noindex`; its copy still comes from the brief like any page. No NAP, no business identity facts. Do not emit `[[BODY_LINK_HOST]]`. Thank-you pages never host body client links. Link each `dilutors[]` URL exactly once as `[worded anchor](url)` when `dilutor_link_count` is nonzero.
 
 ## Validation
 
 - Sentinel count is exactly 0.
-- The confirmation claims no delivery, receipt, or reading, and names no email, phone, or address.
+- The confirmation does not say a message was delivered, received or read, and does not say it was not; it names no email, phone, or address.
 - No phone, street address, email, or business identity facts are introduced.
 - Disclaimer rule: see `subroutines/shared/disclaimer-instruction.md`.

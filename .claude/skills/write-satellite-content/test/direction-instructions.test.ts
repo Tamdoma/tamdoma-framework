@@ -54,7 +54,9 @@ const KIND_DUTIES: Record<string, RegExp[]> = {
   provider_review: [/claim_bindings/, /google_business_profile/],
   topic_hub: [/children\[\]/],
   topic_cluster: [/children\[\]/],
-  contact: [/contact_form_fact/],
+  // form-topic-silence criterion 5: the contact duty is the silence rule,
+  // not the retired delivery fact.
+  contact: [/say nothing about whether a message is sent, delivered, stored, read or answered/],
   thank_you: [/noindex/],
 };
 

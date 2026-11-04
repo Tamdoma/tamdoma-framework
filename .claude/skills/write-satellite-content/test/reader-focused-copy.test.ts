@@ -111,6 +111,11 @@ describe('reader-focus rule agreement', () => {
     for (const line of bullets) {
       expect(phase, 'verify.md missing canonical bullet ' + JSON.stringify(line)).toContain(line);
     }
+    // form-topic-silence criterion 4: the drafting-constraints phrase stays
+    // intact and the contact form's behavior is named as such a constraint.
+    expect(phase).toContain('drafting inputs, missing sources or drafting constraints');
+    expect(phase).toMatch(/contact form does or does not do/);
+    expect(phase).toMatch(/contact form[^\n]*drafting constraint|drafting constraint[^\n]*contact form/);
   });
 
   test('the paragraphs repair subroutine reaches the rule by reference', () => {
@@ -167,7 +172,9 @@ describe('page-kind instruction changes', () => {
   test('thank_you drops the sent-or-stored mandate and keeps the delivery-claim ban', () => {
     const file = read(THANK_YOU);
     expect(file, 'sent-or-stored mandate gone').not.toContain('sent or ' + 'stored');
-    expect(file, 'delivery-claim ban stays').toContain('The confirmation claims no delivery, receipt, or reading');
+    // form-topic-silence criterion 2: the validation line forbids the
+    // delivery claim and the non-delivery claim together.
+    expect(file, 'delivery-claim ban stays').toContain('does not say a message was delivered, received or read, and does not say it was not');
     expect(file, 'confirmation duty stays').toContain('Acknowledge the page as the end of the contact path');
     expect(file, 'onward-reading duty stays').toContain('Point the reader back');
   });

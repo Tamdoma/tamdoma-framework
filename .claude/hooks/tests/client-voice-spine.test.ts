@@ -1533,12 +1533,18 @@ describe('stage 4: write', () => {
       ...recordedNames('handoffs', 'round-1').map((name) => recorded('handoffs', 'round-1', name)),
     ].map((file) => ({ file, text: fs.readFileSync(file, 'utf8') })));
 
+    // form-topic-silence criterion 5: the recorded contact brief predates
+    // the contact_form_fact removal, so fresh briefs compare equal with
+    // only that key omitted; every other recorded key must still match.
     test('(a) real prepare-briefs on the seed reproduces the recorded briefs', () => {
       const { root, briefs: fresh } = prepared();
       const expected: Map<string, Brief> = recordedBriefs();
       expect([...fresh.keys()]).toEqual([...expected.keys()]);
       for (const [name, text] of fresh) {
-        expect(JSON.parse(rewriteConsumerPaths(text, root)), name).toEqual(expected.get(name) as Brief);
+        const recorded = { ...(expected.get(name) as Brief) } as Record<string, unknown>;
+        expect('contact_form_fact' in recorded, name + ': fresh brief carries no retired key').toBe(name === 'contact.json');
+        delete recorded.contact_form_fact;
+        expect(JSON.parse(rewriteConsumerPaths(text, root)), name).toEqual(recorded);
       }
     });
 

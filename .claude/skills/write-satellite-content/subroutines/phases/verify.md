@@ -56,7 +56,7 @@ Read `00-network/copy-evidence.json` and `subroutines/shared/cross-site-copy-rul
 - No repeated framing: the same claim structured the same way, the same headings, openings or client-mention phrasing as another site.
 - Write each page's headings, opening and client-mention passages in the site's own voice and facts.
 - When the page quotes a verified source or must carry a required factual passage, record the sentence verbatim in the evidence draft's `quotations` (quotations) or bind it in `topic_bindings`/`claim_bindings` (factual passages).
-- Body copy talks to the reader about the topic; it never narrates the writer's drafting inputs, missing sources or drafting constraints. Source attribution, a ranking or review method the reader needs, and the about page's research coverage stay allowed.
+- Body copy talks to the reader about the topic; it never narrates the writer's drafting inputs, missing sources or drafting constraints. Source attribution, a ranking or review method the reader needs, and the about page's research coverage stay allowed. What the contact form does or does not do is such a drafting constraint.
 - A point the facts do not back is left out rather than explained.
 - A sentence matching a `supplied_facts` value.
 - A verbatim verified quotation recorded in the page evidence's `quotations`.

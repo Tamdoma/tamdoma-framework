@@ -3,6 +3,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import * as yaml from 'js-yaml';
+import Ajv2020 from 'ajv/dist/2020';
 import {
   BODY_LINK_SENTINEL,
   bodyLinks,
@@ -37,6 +38,12 @@ const FIXTURE_CONFIG = path.join(
   '.claude/workspaces/seo/satellite-network/test/fixture-network/control/satellite-network-config.json'
 );
 const NETWORK_ID = 'verify-test-2026-01';
+const ajv = new Ajv2020({ allErrors: true, strict: false });
+const validateBriefSchema = ajv.compile(
+  JSON.parse(
+    fs.readFileSync(path.join(WORKTREE, '.claude/skills/write-satellite-content/data/page-brief.schema.json'), 'utf8')
+  ) as object
+);
 const CLIENT = { url: 'https://client.example/', anchor_type: 'branded', anchor_text: 'Client Home', position: 'body' } as const;
 const CLIENT_LINK_MD = '[Client Home](https://client.example/)';
 const OLD_URL = 'https://old.example/res';
@@ -5444,6 +5451,37 @@ describe('paragraphs repair carries the page direction', () => {
     expect(repairBrief.temperament).toBe(BRIEF_VOICE.temperament);
     expect(repairBrief.writing_instructions).toBe(BRIEF_VOICE.writing_instructions);
     expect(repairBrief.voice_seed).toEqual(BRIEF_VOICE.voice_seed);
+  });
+
+  // form-topic-silence criterion 1: repairBrief spreads the stored prep
+  // brief, so a pre-removal contact brief that still carries
+  // contact_form_fact survives into the repair spec and validates under the
+  // kept optional schema key.
+  test('a repair for a contact page keeps the stored brief contact_form_fact and validates', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'contact' }], 'contact');
+    writePage(repo, 'site-1', 'contact', 'contact', BODY + '\nThe Acme Consortium matters.\n');
+    writeBriefWith(repo, 'site-1', 'contact', 'contact', {
+      contact_form_fact: 'The page renders a contact form whose messages are not delivered.'
+    });
+    writeEvidence(repo, 'site-1', 'contact');
+    writeWeaveManifest(repo, 'site-1', [{ slug: 'contact', kind: 'contact' }]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const envelope = readRepairs(repo);
+    const entry = envelope.repairs.find((e) => e.unit_id === 'site-1/contact');
+    expect(entry, 'a repair entry for the contact page exists').not.toBeUndefined();
+    const spec = repairSpecAbs(repo, entry!);
+    const repairBrief = JSON.parse(fs.readFileSync(spec, 'utf8')) as Record<string, unknown>;
+    expect(repairBrief.contact_form_fact).toBe(
+      'The page renders a contact form whose messages are not delivered.'
+    );
+    expect(validateBriefSchema(repairBrief), JSON.stringify(validateBriefSchema.errors)).toBe(true);
   });
 });
 
