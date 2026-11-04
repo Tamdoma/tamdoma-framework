@@ -471,6 +471,18 @@ export function pendingIdeas(current: NetworkLedger, siteId: string): UpdateIdea
   );
 }
 
+// Citing slugs a site's open-entry pending dilutor_refresh ideas already
+// cover for replace_url: a pending idea without `slugs` covers every slug.
+export function coveredCitingSlugs(current: NetworkLedger, siteId: string, replaceUrl: string): ReadonlySet<string> | 'all' {
+  const covered = new Set<string>();
+  for (const idea of pendingIdeas(current, siteId)) {
+    if (idea.kind !== 'dilutor_refresh' || idea.replace_url !== replaceUrl) continue;
+    if (idea.slugs === undefined) return 'all';
+    for (const slug of idea.slugs) covered.add(slug);
+  }
+  return covered;
+}
+
 // The single ledger write both openers share. ideasFor runs inside the
 // mutate callback against the locked ledger and returns the UpdateIdea[] to
 // append for a site ([] appends nothing); it may halt to veto the write.
