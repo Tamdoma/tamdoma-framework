@@ -107,7 +107,7 @@ export function resolveDilutorEntry(
   const choice = parsed as ChoiceFile;
   if (choice.dilutor_url === null) return { choice, swap: null, applied: false };
   const swap = { page_slugs: choice.judged_sources.map((source) => source.slug), replace_url: idea.replace_url, dilutor_url: choice.dilutor_url };
-  const applied = choice.judged_sources.every((source) => {
+  const applied = choice.judged_sources.length > 0 && choice.judged_sources.every((source) => {
     const body = bodyOf(source.slug);
     const state = choiceSourceState(source, body, idea.replace_url, choice.dilutor_url);
     return (
