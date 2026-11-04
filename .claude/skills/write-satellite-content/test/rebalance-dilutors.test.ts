@@ -882,11 +882,11 @@ describe('dilutor page groups', () => {
     seedSites(repo, siteIds);
     writeSitemap(repo, 'site-4', [{ slug: 'page-a' }, { slug: 'page-b' }]);
     writePageFile(repo, 'site-4', 'page-b', 'article', 'Second citing page.\n');
-    for (const siteId of ['site-1', 'site-2', 'site-3']) {
-      writeDilutorsJson(repo, siteId, { 'page-a': [CARRIER_ENTRY, { url: NEW_X, title: 'X' }] });
-    }
     // NEW_X sits on exactly three saved carriers (the cap) including site-4:
-    // reuse by its carrier stays takeable inside the group.
+    // site-3 carries only the shared URL so NEW_X never goes over-cap.
+    writeDilutorsJson(repo, 'site-1', { 'page-a': [CARRIER_ENTRY, { url: NEW_X, title: 'X' }] });
+    writeDilutorsJson(repo, 'site-2', { 'page-a': [CARRIER_ENTRY, { url: NEW_X, title: 'X' }] });
+    writeDilutorsJson(repo, 'site-3', { 'page-a': [CARRIER_ENTRY] });
     writeDilutorsJson(repo, 'site-4', {
       'page-a': [CARRIER_ENTRY],
       'page-b': [CARRIER_ENTRY, { url: NEW_X, title: 'X' }]
