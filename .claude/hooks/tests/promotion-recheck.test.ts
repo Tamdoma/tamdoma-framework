@@ -30,6 +30,9 @@ const LOG_PATH = `.spec/workspaces/${WORKSPACE}/logs/${SKILL}/run.md`;
 
 interface Fixture {
   root: string;
+  localRoot: string;
+  sharedRoot: string;
+  rel: string;
   write(relativePath: string, content: string): void;
   runPosttoolSync(toolOutput: string): ReturnType<typeof spawnSync>;
   runRecheck(step: string): ReturnType<typeof spawnSync>;
@@ -102,7 +105,10 @@ function seedDispatchRecord(root: string, overrides: Record<string, unknown> = {
   seedLease(root, 'recheck-session');
 }
 
-function buildFixture(): Fixture {
+function buildFixture(options: { rel?: string; tokenFile?: string } = {}): Fixture {
+  const rel = options.rel ?? '';
+  const tokenFile = options.tokenFile ?? 'tokens.yaml';
+  const deliverableDir = rel === '' ? LOCAL_ROOT : `${LOCAL_ROOT}/${rel}`;
   const root = fs.mkdtempSync(path.join(require('os').tmpdir(), 'promotion-recheck-'));
   created.push(root);
   const env = {
@@ -185,8 +191,8 @@ function buildFixture(): Fixture {
         phase: 'promote',
         inputs: {},
         outputs: {
-          deliverable_dir: `${LOCAL_ROOT}/`,
-          tokens_file: `${LOCAL_ROOT}/tokens.yaml`,
+          deliverable_dir: `${deliverableDir}/`,
+          tokens_file: `${deliverableDir}/${tokenFile}`,
           log_path: LOG_PATH
         },
         user_confirmation: { proceed: true }
@@ -196,7 +202,7 @@ function buildFixture(): Fixture {
     ) + '\n'
   );
   writeIn(root, LOG_PATH, `---\nskill: ${SKILL}\nresult: DONE\ncoverage: complete\nunits: []\ninventory: []\nlocal_plans: []\nstatus: success\n---\n`);
-  writeIn(root, `${LOCAL_ROOT}/tokens.yaml`, 'meta:\n  project: fixture\n');
+  writeIn(root, `${deliverableDir}/${tokenFile}`, 'meta:\n  project: fixture\n');
   seedDispatchRecord(root);
   seedLease(root, 'recheck-session');
 
@@ -205,6 +211,9 @@ function buildFixture(): Fixture {
 
   const fixture: Fixture = {
     root,
+    localRoot: LOCAL_ROOT,
+    sharedRoot: SHARED_ROOT,
+    rel,
     write: (relativePath, content) => writeIn(root, relativePath, content),
     runPosttoolSync(toolOutput) {
       return spawnSync('bun', [path.join(SOURCE_ROOT, '.claude', 'hooks', 'posttool', 'posttool-skill.ts')], {
@@ -571,3 +580,213 @@ test('concurrent rechecks complete once and refuse the second replay', async () 
   expect(outputs.filter((output: string) => output.includes('step \'promote\' completed'))).toHaveLength(1);
   expect(f.phase()).toBe('finish');
 }, 10000);
+
+// ── Subtree re-publication (rerun-subtree-publish) ──
+// A passing re-run of a shared-owned phase publishes the handoff's subtree
+// inside the matching shared root. Fixtures use rel='site-b' below the
+// promotion root; `seedSiteARerun` stages the same-origin state (record with
+// consumers naming this local root, a sibling site, the stale marker).
+
+function seedSameOriginShared(f: Fixture, options: { siteB?: 'old' | 'absent'; consumers?: boolean } = {}): void {
+  const consumers = options.consumers === false
+    ? '[]'
+    : '\n  - workspace: shop\n    consumed_at: 2026-01-02T00:00:00.000Z';
+  writeIn(f.root, `${SHARED_ROOT}/promotion.yaml`, promotionYamlText(`${LOCAL_ROOT}/`, consumers));
+  writeIn(f.root, `${SHARED_ROOT}/site-a/pack.json`, '{"site":"a"}\n');
+  if (options.siteB !== 'absent') {
+    writeIn(f.root, `${SHARED_ROOT}/site-b/tokens.yaml`, 'meta:\n  project: old\n');
+  }
+  writeIn(f.root, `${LOCAL_ROOT}/promoted-to.txt`, `promoted-to: ${SHARED_ROOT}/\n`);
+}
+
+function overwriteLocalPayload(f: Fixture, rel: string, name: string = 'tokens.yaml'): void {
+  writeIn(f.root, `${LOCAL_ROOT}/${rel}/${name}`, 'meta:\n  project: rerun\n');
+}
+
+function sharedRecordText(f: Fixture): string {
+  return fs.readFileSync(path.join(f.root, SHARED_ROOT, 'promotion.yaml'), 'utf8');
+}
+
+test('a passing re-run replaces only its subtree in the shared root', () => {
+  const f = buildFixture({ rel: 'site-b' });
+  seedSameOriginShared(f);
+  overwriteLocalPayload(f, 'site-b');
+  const recordBefore = sharedRecordText(f);
+
+  const result = f.runPosttoolSync(SUCCESS_OUTPUT);
+  expect(result.status, `posttool exited ${result.status}: ${result.stderr}\n${result.stdout}`).toBe(0);
+  expect(f.phase(), 'phase advanced past promote').toBe('finish');
+  expect(fs.readdirSync(path.join(f.root, SHARED_ROOT, 'site-b')), 'shared site-b holds exactly the new files').toEqual(['tokens.yaml']);
+  expect(fs.readFileSync(path.join(f.root, SHARED_ROOT, 'site-b', 'tokens.yaml'), 'utf8')).toContain('rerun');
+  expect(fs.readFileSync(path.join(f.root, SHARED_ROOT, 'site-a', 'pack.json'), 'utf8'), 'sibling site-a unchanged').toContain('"site":"a"');
+  expect(sharedRecordText(f), 'promotion.yaml with consumers unchanged').toBe(recordBefore);
+  expect(sharedRecordText(f)).toContain('workspace: shop');
+  expect(fs.readdirSync(path.join(f.root, LOCAL_ROOT)), 'local root holds only the forwarding marker').toEqual(['promoted-to.txt']);
+});
+
+test('a first run for a second site publishes its subtree under the promoted root', () => {
+  const f = buildFixture({ rel: 'site-b' });
+  seedSameOriginShared(f, { siteB: 'absent' });
+  const recordBefore = sharedRecordText(f);
+
+  const result = f.runPosttoolSync(SUCCESS_OUTPUT);
+  expect(result.status, `posttool exited ${result.status}: ${result.stderr}\n${result.stdout}`).toBe(0);
+  expect(f.phase(), 'phase advanced past promote').toBe('finish');
+  expect(fs.readFileSync(path.join(f.root, SHARED_ROOT, 'site-b', 'tokens.yaml'), 'utf8'), 'site-b published').toContain('fixture');
+  expect(fs.existsSync(path.join(f.root, SHARED_ROOT, 'site-a', 'pack.json')), 'sibling site-a unchanged').toBe(true);
+  expect(sharedRecordText(f), 'promotion.yaml unchanged').toBe(recordBefore);
+});
+
+test('a root-level re-run replaces every shared entry except the carried record', () => {
+  const f = buildFixture();
+  writeIn(f.root, `${SHARED_ROOT}/promotion.yaml`, promotionYamlText(`${LOCAL_ROOT}/`, '\n  - workspace: shop\n    consumed_at: 2026-01-02T00:00:00.000Z'));
+  writeIn(f.root, `${SHARED_ROOT}/tokens.yaml`, 'meta:\n  project: old\n');
+  writeIn(f.root, `${SHARED_ROOT}/stale.txt`, 'stale\n');
+  writeIn(f.root, `${LOCAL_ROOT}/promoted-to.txt`, `promoted-to: ${SHARED_ROOT}/\n`);
+  writeIn(f.root, `${LOCAL_ROOT}/tokens.yaml`, 'meta:\n  project: rerun\n');
+  const recordBefore = sharedRecordText(f);
+
+  const result = f.runPosttoolSync(SUCCESS_OUTPUT);
+  expect(result.status, `posttool exited ${result.status}: ${result.stderr}\n${result.stdout}`).toBe(0);
+  expect(f.phase(), 'phase advanced past promote').toBe('finish');
+  expect(fs.readdirSync(path.join(f.root, SHARED_ROOT)).sort(), 'shared holds exactly the new files plus promotion.yaml').toEqual(['promotion.yaml', 'tokens.yaml']);
+  expect(fs.readFileSync(path.join(f.root, SHARED_ROOT, 'tokens.yaml'), 'utf8')).toContain('rerun');
+  expect(sharedRecordText(f), 'consumers survive the replace').toBe(recordBefore);
+  expect(fs.readdirSync(path.join(f.root, LOCAL_ROOT)), 'local holds only the marker').toEqual(['promoted-to.txt']);
+});
+
+test('recheck finishes a root-level re-run cut off after the shared root was removed', () => {
+  const f = buildFixture();
+  const record = promotionYamlText(`${LOCAL_ROOT}/`, '\n  - workspace: shop\n    consumed_at: 2026-01-02T00:00:00.000Z');
+  writeIn(f.root, `${LOCAL_ROOT}/promotion.yaml`, record);
+  writeIn(f.root, `${LOCAL_ROOT}/promoted-to.txt`, `promoted-to: ${SHARED_ROOT}/\n`);
+  writeIn(f.root, `${LOCAL_ROOT}/tokens.yaml`, 'meta:\n  project: rerun\n');
+  seedDispatchRecord(f.root, { claimed_at: 1_500 });
+
+  const result = f.runRecheck('promote');
+  expect(result.status, `recheck exited ${result.status}: ${result.stderr}\n${result.stdout}`).toBe(0);
+  expect(f.phase()).toBe('finish');
+  expect(fs.readFileSync(path.join(f.root, SHARED_ROOT, 'promotion.yaml'), 'utf8'), 'carried record kept').toBe(record);
+  expect(fs.readFileSync(path.join(f.root, SHARED_ROOT, 'tokens.yaml'), 'utf8')).toContain('rerun');
+  expect(fs.existsSync(path.join(f.root, SHARED_ROOT, 'promoted-to.txt')), 'marker never reaches shared').toBe(false);
+});
+
+test('a record-less partial shared root stays refused with the local payload kept', () => {
+  const f = buildFixture();
+  fs.mkdirSync(path.join(f.root, SHARED_ROOT), { recursive: true });
+  writeIn(f.root, `${SHARED_ROOT}/stale.txt`, 'partial-removal\n');
+  writeIn(f.root, `${LOCAL_ROOT}/promotion.yaml`, promotionYamlText(`${LOCAL_ROOT}/`));
+  writeIn(f.root, `${LOCAL_ROOT}/promoted-to.txt`, `promoted-to: ${SHARED_ROOT}/\n`);
+  writeIn(f.root, `${LOCAL_ROOT}/tokens.yaml`, 'meta:\n  project: rerun\n');
+  seedDispatchRecord(f.root, { claimed_at: 1_500 });
+  const localRecordBefore = fs.readFileSync(path.join(f.root, LOCAL_ROOT, 'promotion.yaml'), 'utf8');
+
+  const result = f.runRecheck('promote');
+  const output = `${result.stdout}\n${result.stderr}`;
+  expect(result.status, 'recheck refuses a record-less shared root').toBe(1);
+  expect(output, 'refusal names the shared root').toContain(SHARED_ROOT);
+  expect(f.phase(), 'phase unchanged').toBe('promote');
+  expect(fs.readFileSync(path.join(f.root, LOCAL_ROOT, 'promotion.yaml'), 'utf8'), 'carried record kept').toBe(localRecordBefore);
+  expect(fs.readFileSync(path.join(f.root, LOCAL_ROOT, 'tokens.yaml'), 'utf8'), 'local payload kept').toContain('rerun');
+  expect(fs.existsSync(path.join(f.root, SHARED_ROOT, 'promotion.yaml')), 'no record fabricated').toBe(false);
+});
+
+test('recheck finishes a nested re-run cut off after shared subtree removal', () => {
+  const f = buildFixture({ rel: 'site-b' });
+  writeIn(f.root, `${SHARED_ROOT}/promotion.yaml`, promotionYamlText(`${LOCAL_ROOT}/`));
+  writeIn(f.root, `${SHARED_ROOT}/site-a/pack.json`, '{"site":"a"}\n');
+  overwriteLocalPayload(f, 'site-b');
+  seedDispatchRecord(f.root, { claimed_at: 1_500 });
+
+  const result = f.runRecheck('promote');
+  expect(result.status, `recheck exited ${result.status}: ${result.stderr}\n${result.stdout}`).toBe(0);
+  expect(f.phase()).toBe('finish');
+  expect(fs.readFileSync(path.join(f.root, SHARED_ROOT, 'site-b', 'tokens.yaml'), 'utf8')).toContain('rerun');
+});
+
+test('a re-run missing a required file locally blocks without a record-mismatch claim', () => {
+  const f = buildFixture({ rel: 'site-b' });
+  seedSameOriginShared(f);
+  fs.rmSync(path.join(f.root, LOCAL_ROOT, 'site-b', 'tokens.yaml'));
+  writeIn(f.root, `${LOCAL_ROOT}/site-b/notes.md`, '# rerun notes\n');
+  const recordBefore = sharedRecordText(f);
+
+  const result = f.runPosttoolSync(SUCCESS_OUTPUT);
+  const output = `${result.stdout}\n${result.stderr}`;
+  expect(f.phase(), 'completion blocked').toBe('promote');
+  expect(output, 'block names the missing file').toContain('tokens.yaml');
+  expect(output, 'no record-mismatch diagnostic on a same-origin record').not.toContain('shared-promotion-conflict');
+  expect(sharedRecordText(f), 'shared record untouched').toBe(recordBefore);
+  expect(fs.existsSync(path.join(f.root, LOCAL_ROOT, 'site-b', 'notes.md')), 'local output kept').toBe(true);
+});
+
+test('a local entry outside the deliverable subtree blocks naming it and moves nothing', () => {
+  const f = buildFixture({ rel: 'site-b' });
+  seedSameOriginShared(f);
+  overwriteLocalPayload(f, 'site-b');
+  writeIn(f.root, `${LOCAL_ROOT}/stray-dir/payload.txt`, 'stray\n');
+  const recordBefore = sharedRecordText(f);
+  const siteBBefore = fs.readFileSync(path.join(f.root, SHARED_ROOT, 'site-b', 'tokens.yaml'), 'utf8');
+
+  const result = f.runPosttoolSync(SUCCESS_OUTPUT);
+  const output = `${result.stdout}\n${result.stderr}`;
+  expect(f.phase(), 'completion blocked').toBe('promote');
+  expect(output, 'block names the stray entry').toContain('stray-dir');
+  expect(fs.existsSync(path.join(f.root, LOCAL_ROOT, 'site-b', 'tokens.yaml')), 'local subtree not moved').toBe(true);
+  expect(fs.existsSync(path.join(f.root, LOCAL_ROOT, 'stray-dir', 'payload.txt')), 'stray kept').toBe(true);
+  expect(fs.readFileSync(path.join(f.root, SHARED_ROOT, 'site-b', 'tokens.yaml'), 'utf8'), 'old shared subtree untouched').toBe(siteBBefore);
+  expect(sharedRecordText(f), 'shared record untouched').toBe(recordBefore);
+  expect(fs.existsSync(path.join(f.root, SHARED_ROOT, 'site-a', 'pack.json')), 'sibling untouched').toBe(true);
+});
+
+test('a marker-only local root takes the repair path for a nested deliverable', () => {
+  const f = buildFixture({ rel: 'site-b' });
+  seedSameOriginShared(f);
+  fs.rmSync(path.join(f.root, LOCAL_ROOT, 'site-b'), { recursive: true, force: true });
+  const recordBefore = sharedRecordText(f);
+  const siteBBefore = fs.readFileSync(path.join(f.root, SHARED_ROOT, 'site-b', 'tokens.yaml'), 'utf8');
+
+  const result = f.runPosttoolSync(SUCCESS_OUTPUT);
+  expect(result.status, `posttool exited ${result.status}: ${result.stderr}\n${result.stdout}`).toBe(0);
+  expect(f.phase()).toBe('finish');
+  expect(fs.readFileSync(path.join(f.root, SHARED_ROOT, 'site-b', 'tokens.yaml'), 'utf8'), 'shared subtree untouched').toBe(siteBBefore);
+  expect(sharedRecordText(f), 'shared record untouched').toBe(recordBefore);
+});
+
+test('an empty local subtree takes the repair path', () => {
+  const f = buildFixture({ rel: 'site-b' });
+  seedSameOriginShared(f);
+  fs.rmSync(path.join(f.root, LOCAL_ROOT, 'site-b', 'tokens.yaml'));
+  const siteBBefore = fs.readFileSync(path.join(f.root, SHARED_ROOT, 'site-b', 'tokens.yaml'), 'utf8');
+
+  const result = f.runPosttoolSync(SUCCESS_OUTPUT);
+  expect(result.status, `posttool exited ${result.status}: ${result.stderr}\n${result.stdout}`).toBe(0);
+  expect(f.phase()).toBe('finish');
+  expect(fs.readFileSync(path.join(f.root, SHARED_ROOT, 'site-b', 'tokens.yaml'), 'utf8'), 'shared subtree untouched').toBe(siteBBefore);
+});
+
+test('a root-level local root holding only promotion.yaml takes the repair path', () => {
+  const f = buildFixture();
+  writeIn(f.root, `${SHARED_ROOT}/promotion.yaml`, promotionYamlText(`${LOCAL_ROOT}/`));
+  writeIn(f.root, `${SHARED_ROOT}/tokens.yaml`, 'meta:\n  project: shared\n');
+  fs.rmSync(path.join(f.root, LOCAL_ROOT, 'tokens.yaml'));
+  writeIn(f.root, `${LOCAL_ROOT}/promotion.yaml`, promotionYamlText(`${LOCAL_ROOT}/`));
+  const tokensBefore = fs.readFileSync(path.join(f.root, SHARED_ROOT, 'tokens.yaml'), 'utf8');
+
+  const result = f.runPosttoolSync(SUCCESS_OUTPUT);
+  expect(result.status, `posttool exited ${result.status}: ${result.stderr}\n${result.stdout}`).toBe(0);
+  expect(f.phase()).toBe('finish');
+  expect(fs.readFileSync(path.join(f.root, SHARED_ROOT, 'tokens.yaml'), 'utf8'), 'shared payload untouched').toBe(tokensBefore);
+});
+
+test('a nested subtree holding bookkeeping filenames still counts as payload', () => {
+  const f = buildFixture({ rel: 'site-b', tokenFile: 'promotion.yaml' });
+  seedSameOriginShared(f);
+  writeIn(f.root, `${SHARED_ROOT}/site-b/old.yaml`, 'meta:\n  project: old\n');
+
+  const result = f.runPosttoolSync(SUCCESS_OUTPUT);
+  expect(result.status, `posttool exited ${result.status}: ${result.stderr}\n${result.stdout}`).toBe(0);
+  expect(f.phase()).toBe('finish');
+  expect(fs.readdirSync(path.join(f.root, SHARED_ROOT, 'site-b')), 'shared site-b holds exactly the new payload').toEqual(['promotion.yaml']);
+  expect(fs.existsSync(path.join(f.root, SHARED_ROOT, 'site-b', 'old.yaml')), 'old shared entry removed').toBe(false);
+});
