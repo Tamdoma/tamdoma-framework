@@ -1423,6 +1423,40 @@ describe("design-prep home rebind", () => {
 		expect(JSON.parse(readFileSync(requestPath, "utf8")).consumed_at).toBeDefined();
 	});
 
+	test("an operator redesign overrides pending review or binding repairs after the rebind saves", () => {
+		const requests: FixtureSite[] = [
+			{ reviewRequest: { reasons: ["shared literal sentence"] } },
+			{ bindingRepair: { evidence: "headline binding drift" } },
+		];
+		for (const request of requests) {
+			for (const repairsUsed of [0, 1]) {
+				const root = fixtureNetwork({
+					"site-1": {
+						...request,
+						hasPackage: true, built: true, cycle: 2, revision: 3, repairsUsed,
+						homeTemplate: LEGACY_HERO,
+					},
+				}, { operatorNamed: ["site-1"] });
+				try {
+					expect(run("test-network", root).status).toBe(0);
+					expect(spec(root, "site-1").repair).toMatchObject({ kind: "rebind" });
+					const requestPath = request.reviewRequest === undefined
+						? join(root, "site-1", "05-design-system", "site-design", "binding-repair.json")
+						: join(root, "site-1", "05-design-system", "design-review-request.json");
+					expect(JSON.parse(readFileSync(requestPath, "utf8")).consumed_at).toBeUndefined();
+					savePackage(root, "site-1", 2, 4, repairsUsed, COMPLIANT_HERO);
+					expect(run("test-network", root).status).toBe(0);
+					expect(handoffs(root)).toContain("site-1.json");
+					expect(spec(root, "site-1")).toMatchObject({ cycle: 3, revision: 5, repairs_used: 0 });
+					expect(spec(root, "site-1").repair).toBeUndefined();
+					expect(JSON.parse(readFileSync(requestPath, "utf8")).consumed_at).toBeDefined();
+				} finally {
+					rmSync(root, { recursive: true });
+				}
+			}
+		}
+	});
+
 	test("an outstanding handoff and spec at the emitted revision are kept when the trigger flips", () => {
 		// The review repair was emitted (and may be dispatched) at c2-r4 while
 		// the home template still read compliant; the save then left it
