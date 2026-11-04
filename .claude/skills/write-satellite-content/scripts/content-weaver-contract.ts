@@ -1163,10 +1163,9 @@ function runEntries(text: string): string[] {
 
 // Proper nouns sourced from the geography itself: every provider fact claim
 // and the ranking label (parsed so a label-less pre-fix provider_context still
-// contributes its derived label; a stored label string contributes too, since
-// the dossier sourced it even when derivation supersedes it). Prep bakes these
-// through buildReviewProperNounAllowlist; assembly unions them over
-// provider_context so briefs baked before this rule still pass without re-prep.
+// contributes its derived label). Prep bakes these through
+// buildReviewProperNounAllowlist; assembly unions them over provider_context so
+// briefs baked before this rule still pass without re-prep.
 export function sourcedProperNouns(geography: DossierGeography): string[] {
   const entries = new Set<string>();
   for (const provider of geography.providers) {
@@ -1178,11 +1177,6 @@ export function sourcedProperNouns(geography: DossierGeography): string[] {
   }
   for (const entry of runEntries(parseRanking(geography.ranking).label)) {
     entries.add(entry);
-  }
-  if (typeof geography.ranking.label === "string") {
-    for (const entry of runEntries(geography.ranking.label)) {
-      entries.add(entry);
-    }
   }
   return [...entries].sort((left, right) => right.length - left.length);
 }
