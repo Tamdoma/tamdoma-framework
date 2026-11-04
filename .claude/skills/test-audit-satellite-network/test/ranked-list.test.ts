@@ -1,94 +1,81 @@
-// Unit pins for the shared ranked-list finder: heading canonicalization and
-// the sibling walk must accept and reject exactly the shapes the audit's DOM
-// walk did before the move. Bodies render through the renderer's own
-// markdownBodyToHtml so the finder sees the same carrier output the audit
-// parses.
+// Unit pins for the shared ranked-list finder: the ranked list is the one
+// top-level <ol> whose items name providers of the dossier order, numbered
+// with its true ranks (the ol's start). Zero or ambiguous matches find no
+// list. Bodies render through the renderer's own markdownBodyToHtml so the
+// finder sees the same carrier output the audit parses.
 
 import { describe, expect, test } from 'bun:test';
 import { parse } from 'node-html-parser';
 import { markdownBodyToHtml } from '../../dev-render-satellite/scripts/render-page';
-import { isRankedListHeading, rankedListItems } from '../../_shared/libraries/ranked-list';
+import { rankedListItems } from '../../_shared/libraries/ranked-list';
+
+const ORDER = ['Beta Hydro', 'Rival Air', 'Client Co', 'Delta Air'];
 
 const clientLink = '[Client Co](https://client.example/)';
 
-function itemTexts(markdown: string): string[] {
+function find(markdown: string) {
   const root = parse(`<main>${markdownBodyToHtml(markdown)}</main>`);
-  return rankedListItems(root).map((item) => item.text.trim());
+  return rankedListItems(root, ORDER);
 }
 
-describe('isRankedListHeading', () => {
-  test('accepts the canonicalized forms the audit accepted', () => {
-    expect(isRankedListHeading('Ranked list')).toBe(true);
-    expect(isRankedListHeading('ranked-list')).toBe(true);
-    expect(isRankedListHeading('The ranked list')).toBe(true);
-    expect(isRankedListHeading('  Our   Ranked   List! ')).toBe(true);
-    // Reader-facing prefix + the marker: the audit finds the ranked list
-    // under a writer-chosen heading, not only under the internal part name.
-    expect(isRankedListHeading('Phoenix clinics ranked list')).toBe(true);
-  });
-
-  test('rejects headings that only contain the words', () => {
-    expect(isRankedListHeading('Ranked listicle')).toBe(false);
-    expect(isRankedListHeading('The unranked list')).toBe(false);
-    expect(isRankedListHeading('Ranked items')).toBe(false);
-    expect(isRankedListHeading('How we ranked testosterone test clinics')).toBe(false);
-  });
-});
+function providers(markdown: string): Array<string | null> {
+  const found = find(markdown);
+  return found === null ? [] : found.items.map((item) => item.provider);
+}
 
 describe('rankedListItems', () => {
-  test('returns every item of the first ol after the heading, in order', () => {
-    const items = itemTexts(`Intro paragraph.\n\n## Ranked list\n\n1. Vendor B\n2. ${clientLink}\n3. Vendor C\n`);
-    expect(items.length).toBe(3);
-    expect(items[0]).toContain('Vendor B');
-    expect(items[1]).toContain('Client Co');
-    expect(items[2]).toContain('Vendor C');
+  test('finds the provider list under a free heading', () => {
+    const found = find(`Intro paragraph.\n\n## Where the providers stand\n\n1. Beta Hydro\n2. ${clientLink}\n`);
+    expect(found).not.toBeNull();
+    expect(found!.items[0].provider).toBe('Beta Hydro');
+    expect(found!.items[1].provider).toBe('Client Co');
   });
 
-  test('returns the first item of the first ol after the heading', () => {
-    const items = itemTexts(`Intro paragraph.\n\n## Ranked list\n\n1. ${clientLink}\n2. Vendor B\n`);
-    expect(items[0]).toContain('Client Co');
+  test('reads the ol start so a window keeps its true ranks', () => {
+    const found = find(`## Middle ranks\n\n3. Client Co\n4. Delta Air\n`);
+    expect(found!.start).toBe(3);
+    expect(providers(`## Middle ranks\n\n3. Client Co\n4. Delta Air\n`)).toEqual(['Client Co', 'Delta Air']);
   });
 
-  test('accepts a linked or formatted heading on rendered text', () => {
-    const linked = itemTexts(`Intro.\n\n## [Our ranked list](https://dilutor.example/)\n\n1. ${clientLink}\n`);
-    expect(linked[0]).toContain('Client Co');
-    const formatted = itemTexts(`Intro.\n\n## Our *ranked* list\n\n1. ${clientLink}\n`);
-    expect(formatted[0]).toContain('Client Co');
+  test('defaults start to 1 and keeps it when start=1 is explicit', () => {
+    expect(find(`## Picks\n\n1. Beta Hydro\n2. Rival Air\n`)!.start).toBe(1);
   });
 
-  test('tolerates an h3 or a paragraph between the heading and the list', () => {
-    const withH3 = itemTexts(`## Ranked list\n\n### Notes\n\n1. ${clientLink}\n`);
-    expect(withH3[0]).toContain('Client Co');
-    const withPara = itemTexts(`## Ranked list\n\nOrdered by review count.\n\n1. ${clientLink}\n`);
-    expect(withPara[0]).toContain('Client Co');
+  test('maps a non-provider item to null so callers can flag it', () => {
+    const found = find(`## Picks\n\n1. Beta Hydro\n2. Unknown Crew\n`);
+    expect(found!.items[1].provider).toBeNull();
+    expect(found!.items[1].el.text).toContain('Unknown Crew');
   });
 
-  test('skips an intro numbered list before the heading', () => {
-    const items = itemTexts(`1. Step one\n2. Step two\n\n## Ranked list\n\n1. ${clientLink}\n`);
-    expect(items[0]).toContain('Client Co');
+  test('resolves a longer provider name containing a shorter one', () => {
+    const two = parse(`<main>${markdownBodyToHtml(`## Picks\n\n1. Beta Hydro West\n`)}</main>`);
+    expect(rankedListItems(two, ['Beta Hydro', 'Beta Hydro West'])!.items[0].provider).toBe('Beta Hydro West');
   });
 
-  test('an ol nested inside a later sibling block counts', () => {
-    // Blockquote contains an ## and the ol; the walk's nested querySelector
-    // finds the ol inside the blockquote sibling.
-    const items = itemTexts(`## Ranked list\n\n> ## Inner heading\n>\n> 1. ${clientLink}\n> 2. Vendor B\n`);
-    expect(items[0]).toContain('Client Co');
+  test('an item naming two providers keeps the earliest mention', () => {
+    const found = find(`## Picks\n\n1. Beta Hydro edges Rival Air\n`);
+    expect(found!.items[0].provider).toBe('Beta Hydro');
   });
 
-  test('rejects a heading nested in a list item followed by a top-level ol', () => {
-    // The h2 sits inside an li, so heading.nextElementSibling is null and the
-    // top-level ol is never reached: the audit found nothing here.
-    const items = itemTexts(`- ## Ranked list\n\n1. ${clientLink}\n`);
-    expect(items).toEqual([]);
+  test('returns null when no ol names a provider of the order', () => {
+    expect(find(`## Notes\n\n1. Gather quotes\n2. Compare bids\n`)).toBeNull();
+    expect(find(`No lists here.\n`)).toBeNull();
   });
 
-  test('returns empty when another h2 separates the heading from its list', () => {
-    const items = itemTexts(`## Ranked list\n\n## Details\n\n1. ${clientLink}\n`);
-    expect(items).toEqual([]);
+  test('returns null when two ols both name providers', () => {
+    const found = find(`## A\n\n1. Beta Hydro\n\n## B\n\n1. Client Co\n`);
+    expect(found).toBeNull();
   });
 
-  test('returns empty with no heading at all', () => {
-    const items = itemTexts(`1. ${clientLink}\n2. Vendor B\n`);
-    expect(items).toEqual([]);
+  test('a non-provider numbered list before the ranked list is ignored', () => {
+    const found = find(`1. Step one\n2. Step two\n\n## Picks\n\n1. ${clientLink}\n2. Beta Hydro\n`);
+    expect(found).not.toBeNull();
+    expect(found!.items[0].provider).toBe('Client Co');
+    expect(found!.items[1].provider).toBe('Beta Hydro');
+  });
+
+  test('finds the list without any heading at all', () => {
+    const found = find(`Intro.\n\n1. Beta Hydro\n2. Rival Air\n`);
+    expect(found!.items[0].provider).toBe('Beta Hydro');
   });
 });

@@ -1883,12 +1883,32 @@ describe('ranked-list rule on the planned top-N page', () => {
     expect(fs.existsSync(fx.pagePath)).toBe(false);
   });
 
-  test('a numbered intro list before the heading is not the ranked list', async () => {
-    const body = METHODOLOGY + '\n\n1. ' + BODY_LINK_SENTINEL + ' intro entry.\n\n## Our ranked list\n\n1. Client Co leads.\n2. Rival Air follows.\n';
-    const fx = seedTopn(body);
+  test('a non-provider numbered intro list before the ranked list is ignored', async () => {
+    // The ranked list is the one <ol> whose items name providers of the
+    // order; a steps list naming no provider is never the ranked list.
+    const body = METHODOLOGY + '\n\n1. Gather quotes.\n2. Compare bids.\n\n## Our picks\n\n1. Client Co leads.\n2. Rival Air follows.\n';
+    const fx = seedTopn(body, { client_link: undefined });
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(res.exit, res.stdout + res.stderr).toBe(0);
+  });
+
+  test('a body with no provider list fails ranked_list_section_missing', async () => {
+    const body = METHODOLOGY + '\n\n## Steps\n\n1. Gather quotes.\n2. Compare bids.\n';
+    const fx = seedTopn(body, { client_link: undefined });
     const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
     expect(res.exit).toBe(1);
-    expect(res.stdout).toContain('ASSEMBLY_FINDING links ' + SLUG + ' paragraph-0 ranked_list_client_link_wrong_item');
+    expect(res.stdout).toContain('ASSEMBLY_FINDING links ' + SLUG + ' paragraph-0 ranked_list_section_missing');
+    expect(fs.existsSync(fx.pagePath)).toBe(false);
+  });
+
+  test('a body with two provider lists fails ranked_list_section_missing', async () => {
+    // Two ols each naming a provider make the list ambiguous; refusing is the
+    // only answer that cannot pick the wrong one.
+    const body = METHODOLOGY + '\n\n## Our picks\n\n1. Client Co leads.\n\n## Also considered\n\n1. Rival Air follows.\n';
+    const fx = seedTopn(body, { client_link: undefined });
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(res.exit).toBe(1);
+    expect(res.stdout).toContain('ASSEMBLY_FINDING links ' + SLUG + ' paragraph-0 ranked_list_section_missing');
     expect(fs.existsSync(fx.pagePath)).toBe(false);
   });
 
@@ -2101,6 +2121,98 @@ describe('earned-rank ranked list', () => {
 
   test('a brief without client_name exempts no item', async () => {
     const res = await seed(earnedBody('1. Beta Hydro leads.\n2. Rival Air follows.\n3. ' + BODY_LINK_SENTINEL + ' takes third.\n'), { client_link: { ...CLIENT, position: 'body' }, client_name: undefined });
+    expect(res.exit).toBe(1);
+    expect(res.stdout).toContain('ranked_list_client_link_wrong_item');
+  });
+});
+
+// ranked-list-window: the printed run is a contiguous window of
+// ranking.order starting at any rank; the ol's start equals the first item's
+// rank, items index by start + i, and the planned page's window must include
+// the client's rank.
+describe('windowed ranked list', () => {
+  const winProvider = (name: string, reviews: number) => ({
+    name,
+    website: { value: 'https://' + name.toLowerCase().replace(/\s/g, '') + '.example/', source_url: 'https://phx.example/' + name, observed_at: '2026-09-01' },
+    city: { value: 'Tucson', source_url: 'https://phx.example/' + name, observed_at: '2026-09-01' },
+    google_rating: null,
+    google_review_count: { value: reviews, source_url: 'https://phx.example/' + name, observed_at: '2026-09-01' },
+    google_business_profile: null,
+    facts: []
+  });
+  const WIN_ORDER = ['Beta Hydro', 'Rival Air', 'Client Co', 'Delta Air', 'Zeta Plumbing'];
+  const WIN_GEOGRAPHY = {
+    target_city: 'Tucson',
+    providers: WIN_ORDER.map((name, index) => winProvider(name, 500 - index * 40)),
+    ranking: {
+      criterion: 'google_review_count',
+      direction: 'desc',
+      evidence: WIN_ORDER.map((name, index) => ({ provider: name, value: 500 - index * 40, source_url: 'https://phx.example/' + name, observed_at: '2026-09-01' })),
+      order: WIN_ORDER
+    }
+  };
+
+  const winBrief = (overrides: Record<string, unknown> = {}): Record<string, unknown> => baseBrief({
+    page_kind: 'topn_list',
+    dilutors: [],
+    proper_noun_allowlist: [...WIN_ORDER, 'Tucson', 'Client Home', 'Google'],
+    provider_context: WIN_GEOGRAPHY,
+    planned_topn_slug: SLUG,
+    client_name: 'Client Co',
+    ...overrides
+  });
+
+  const winBody = (list: string) =>
+    'Methodology: ranked by number of Google reviews. The window shows third through fifth.\n\n## Where the middle ranks sit\n\n' + list + '\n';
+
+  const winSeed = async (body: string, overrides: Record<string, unknown> = {}) => {
+    const fx = makeSite();
+    const brief = winBrief(overrides);
+    writeJson(fx.briefPath, brief);
+    write(fx.bodyPath, body);
+    writeDraft(fx, expectedFinalBody(body, brief));
+    return assemble(fx.root, fx.briefPath, fx.bodyPath);
+  };
+
+  test('an unplanned page listing ranks three through five assembles', async () => {
+    const res = await winSeed(winBody('3. Client Co leads this window.\n4. Delta Air follows.\n5. Zeta Plumbing trails.\n'), { planned_topn_slug: 'other-topn' });
+    expect(res.exit, res.stdout + res.stderr).toBe(0);
+    expect(res.stdout).toContain('ASSEMBLY_OK');
+  });
+
+  test('a start that is not the first item rank fails ranked_list_numbering', async () => {
+    const res = await winSeed(winBody('3. Rival Air leads.\n4. Client Co follows.\n'), { planned_topn_slug: 'other-topn' });
+    expect(res.exit).toBe(1);
+    expect(res.stdout).toContain('ranked_list_numbering');
+  });
+
+  test.each([
+    ['an item off order inside the window', '3. Beta Hydro leads.\n4. Rival Air follows.\n'],
+    ['the first item names no provider', '3. Unknown Crew leads.\n4. Client Co follows.\n'],
+    ['the window prints past ranking.order', '3. Client Co leads.\n4. Delta Air follows.\n5. Zeta Plumbing trails.\n6. Beta Hydro loops back.\n']
+  ])('is refused when %s', async (_name, list) => {
+    const res = await winSeed(winBody(list), { planned_topn_slug: 'other-topn' });
+    expect(res.exit).toBe(1);
+    expect(res.stdout).toMatch(/ranked_list_item_wrong_provider|ranked_list_extra_item/);
+  });
+
+  test('a planned page with the client link inside a rank 2-4 window assembles', async () => {
+    const res = await winSeed(winBody('2. Rival Air leads.\n3. ' + BODY_LINK_SENTINEL + ' follows.\n4. Delta Air trails.\n'), { client_link: { ...CLIENT, position: 'body' } });
+    expect(res.exit, res.stdout + res.stderr).toBe(0);
+    expect(res.stdout).toContain('ASSEMBLY_OK');
+  });
+
+  test.each([
+    ['the window stops before the client', '1. Beta Hydro leads.\n2. Rival Air follows.\n'],
+    ['the window starts after the client', '4. Delta Air leads.\n5. Zeta Plumbing follows.\n']
+  ])('a planned page is refused when %s', async (_name, list) => {
+    const res = await winSeed(winBody(list), { client_link: { ...CLIENT, position: 'body' } });
+    expect(res.exit).toBe(1);
+    expect(res.stdout).toContain('ranked_list_excludes_client');
+  });
+
+  test('the client link in a window item that is not the client slot fails ranked_list_client_link_wrong_item', async () => {
+    const res = await winSeed(winBody('2. Rival Air leads.\n3. ' + BODY_LINK_SENTINEL + ' follows.\n4. Client Co trails.\n'), { client_link: { ...CLIENT, position: 'body' } });
     expect(res.exit).toBe(1);
     expect(res.stdout).toContain('ranked_list_client_link_wrong_item');
   });
