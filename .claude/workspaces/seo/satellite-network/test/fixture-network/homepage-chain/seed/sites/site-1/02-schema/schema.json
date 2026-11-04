@@ -1,5 +1,5 @@
 {
-  "_identity_binding_hash": "400e3823d7a6b13c8658fade67c236bdb726bf752741c40dccac9ce0b10ab613",
+  "_identity_binding_hash": "8cfa5164ee59fae570ff39f289eebc8b0151f086366a085f265217e28d18d3e2",
   "_schema_version": "0.1.0",
   "pages": {
     "appliance-installation": {
@@ -77,13 +77,13 @@
           "description": {
             "$ref": "content-weaver:about_body"
           },
-          "name": "Awards And Recognition",
+          "name": "How We Plan For Each Stage",
           "url": "https://valleyrouteplumbing.example/awards-and-recognition"
         }
       ],
       "template_id": "partner-business-about"
     },
-    "helpful-resources": {
+    "contact": {
       "entities": [
         "LocalBusiness",
         "ContactPage"
@@ -105,7 +105,7 @@
           "url": "https://valleyrouteplumbing.example/"
         },
         {
-          "@id": "https://valleyrouteplumbing.example/helpful-resources#webpage",
+          "@id": "https://valleyrouteplumbing.example/contact#webpage",
           "@type": "ContactPage",
           "about": {
             "@id": "https://valleyrouteplumbing.example#organization"
@@ -113,8 +113,8 @@
           "description": {
             "$ref": "content-weaver:contact_body"
           },
-          "name": "Helpful Resources",
-          "url": "https://valleyrouteplumbing.example/helpful-resources"
+          "name": "Contact",
+          "url": "https://valleyrouteplumbing.example/contact"
         }
       ],
       "template_id": "partner-business-contact"
@@ -376,13 +376,13 @@
           "url": "https://valleyrouteplumbing.example/"
         },
         {
-          "@id": "https://valleyrouteplumbing.example/helpful-resources/thank-you#webpage",
+          "@id": "https://valleyrouteplumbing.example/contact/thank-you#webpage",
           "@type": "WebPage",
           "about": {
             "@id": "https://valleyrouteplumbing.example#publisher"
           },
           "name": "Thank You",
-          "url": "https://valleyrouteplumbing.example/helpful-resources/thank-you"
+          "url": "https://valleyrouteplumbing.example/contact/thank-you"
         }
       ],
       "template_id": "partner-business-thank-you"

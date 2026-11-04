@@ -3,7 +3,7 @@ accessibility:
     body_text: 4.5:1
     large_text: '3:1'
     ui_components: '3:1'
-  contrast_verified: "sha256:f8b8bd09ae41e920e00553c705935120c354ebfc9048e71e36557f09e2926e44"
+  contrast_verified: "sha256:0d03b4ff3cc84437f24190b3844da8749ecccf2f2040d2ece757e793d4d865c1"
   focus:
     ring_offset: 2px
     ring_width: 2px
@@ -133,39 +133,3 @@ semantic:
         muted: '#fcfcfc'
         primary: '#d3d4dd'
         secondary: '#e9eaee'
-    light:
-      border:
-        default: '#a36062'
-        subtle: '#8b5052'
-      brand:
-        accent: '#a4056e'
-        accentHover: '#780450'
-        onAccent: '#e9e9ed'
-      surface:
-        base: '#f8f4f4'
-        card: '#fcfafa'
-        elevated: '#ffffff'
-      surface_foreground:
-        base:
-          body: text.primary
-          heading: text.primary
-          inverse: text.inverse
-          link: brand.accent
-          muted: text.muted
-        card:
-          body: text.primary
-          heading: text.primary
-          inverse: text.inverse
-          link: brand.accent
-          muted: text.muted
-        elevated:
-          body: text.primary
-          heading: text.primary
-          inverse: text.inverse
-          link: brand.accent
-          muted: text.muted
-      text:
-        inverse: '#46462e'
-        muted: '#636480'
-        primary: '#3d3e4f'
-        secondary: '#515369'

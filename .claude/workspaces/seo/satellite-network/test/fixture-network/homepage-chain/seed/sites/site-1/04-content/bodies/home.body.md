@@ -23,7 +23,7 @@ When we looked at plumbing providers in Tucson, we ranked them by Google rating.
 
 ## Next step
 
-Start with the service page closest to the system you are watching, and write down its age and any symptoms before you call anyone. That note makes every later conversation shorter. The crew's certifications and community record sit on the [awards and recognition](/awards-and-recognition) page.
+Start with the service page closest to the system you are watching, and write down its age and any symptoms before you call anyone. That note makes every later conversation shorter.
 
 ## Footer
 

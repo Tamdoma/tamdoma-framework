@@ -6,9 +6,9 @@ _weaver_skill_version: 1.0.0
 kind: contact
 meta_description: Resources for aging-home plumbing questions, plus how to send us a question through the form on this page.
 schema_payload_path: 02-schema/schema.json
-slug: helpful-resources
+slug: contact
 title: Helpful Resources
-url_path: /helpful-resources
+url_path: /contact
 ---
 
 ## Invitation

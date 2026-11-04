@@ -1,30 +1,55 @@
 {
   "_schema_version": "1.0.0",
-  "site_id": "site-2",
-  "slug": "24-7-services",
-  "page_kind": "contact",
-  "url_path": "/24-7-services",
-  "title": "24 7 Services",
+  "site_id": "site-1",
+  "slug": "awards-and-recognition",
+  "page_kind": "about",
+  "url_path": "/awards-and-recognition",
+  "title": "How We Plan For Each Stage",
   "schema_payload_path": "02-schema/schema.json",
   "dilutors": [
     {
-      "url": "https://aspe.org/",
-      "title": "ASPE - American Society of Plumbing Engineers"
+      "url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+      "title": "NSF/ANSI 61-2010 - Drinking Water System Components - Health Effects"
     },
     {
-      "url": "https://www.env.nm.gov/septic/approved-products/",
-      "title": "Approved Products - New Mexico Environment Department"
+      "url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+      "title": "Rules, Forms, & Other Aides for Designers | UA Cooperative Extension"
+    },
+    {
+      "url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
+      "title": "EPA Researchers Share Approaches to Identify Lead Service Lines | US EPA"
+    },
+    {
+      "url": "https://extension.arizona.edu/publication/understanding-your-household-septic-system",
+      "title": "Understanding Your Household Septic System | UA Cooperative Extension"
     }
   ],
   "proper_noun_allowlist": [
     "Cottonwood Plumbing & Drain",
+    "How We Plan For Each Stage",
     "Mission District Plumbing",
     "Catalina Pipe Services",
     "Desert Line Plumbing",
+    "Cottonwood Plumbing",
     "Copper State Rooter",
     "Old Pueblo Drain Co",
     "Sonoran Flow Works",
     "Saguaro Mechanical",
+    "District Plumbing",
+    "Old Pueblo Drain",
+    "Mission District",
+    "Pueblo Drain Co",
+    "Line Plumbing",
+    "Catalina Pipe",
+    "Pipe Services",
+    "Copper State",
+    "State Rooter",
+    "Sonoran Flow",
+    "Pueblo Drain",
+    "Desert Line",
+    "Flow Works",
+    "Old Pueblo",
+    "Drain Co",
     "Google",
     "Tucson"
   ],
@@ -372,6 +397,7 @@
           "value": 4
         }
       ],
+      "label": "Google rating",
       "order": [
         "Cottonwood Plumbing & Drain",
         "Copper State Rooter",
@@ -385,42 +411,39 @@
     },
     "target_city": "Tucson"
   },
+  "client_name": "Cottonwood Plumbing & Drain",
   "client_url": "https://cottonwood-plumbing.example/",
-  "planned_topn_slug": "water-heater-installers",
+  "planned_topn_slug": null,
   "editorial_identity": {
-    "identity_id": "ed-12",
-    "site_reason": "This site exists to explain how maintenance schedules shift when a household actually uses the space hard.",
-    "topic_focus": "Heavy-use wear patterns, cleaning and upkeep routines, and lifespan under real family conditions.",
-    "research_method": "Combines manufacturer care instructions with wear-rate studies and inspection findings.",
-    "voice": "A practical explainer that assumes real messes."
+    "identity_id": "ed-17",
+    "site_reason": "Situations evolve, and each stage carries its own concerns.",
+    "topic_focus": "Stage-by-stage expectations, warning signs of change, and planning ahead for what comes next.",
+    "research_method": "Builds timelines from published guidance and documented cases across many situations.",
+    "voice": "A long-view explainer that plans past the next fix."
   },
   "direction": {
-    "reader_purpose": "A Tucson homeowner comparing plumbing work gets a grounded answer here.",
+    "reader_purpose": "Readers checking the coverage this site promises: Stage-by-stage expectations, warning signs of change, and planning ahead for what comes next.",
     "required_facts": [
-      "the named Tucson conditions",
-      "the linked sources behind claims"
+      "Stage-by-stage expectations, warning signs of change, and planning ahead for what comes next.",
+      "Builds timelines from published guidance and documented cases across many situations."
     ],
     "section_intents": [
-      "open on the reader problem this page answers",
-      "show what the evidence says",
-      "close on the next step a reader takes"
+      "Serve the reader whose need this about page answers under: Situations evolve, and each stage carries its own concerns.",
+      "Stay inside the coverage: Stage-by-stage expectations, warning signs of change, and planning ahead for what comes next.",
+      "State only what the method supports: Builds timelines from published guidance and documented cases across many situations."
     ]
   },
-  "tone_of_voice": "Fixture Journal sounds steady and plain, with grounded explanations for readers.",
+  "tone_of_voice": "Local Column Column Alder Works sounds measured, clear, and observant, through the editorial lens for plumbing in Tucson, AZ.",
   "temperament": "neutral",
-  "writing_instructions": "Write as Fixture Journal: favor grounded explanations, calm confidence and concrete details without sounding salesy or overloading copy.",
+  "writing_instructions": "Write as Local Column Column Alder Works: Favor plain comparisons, evidence order, and restrained claims that give readers room to decide, keep the editorial stance visible, and make Tucson, AZ feel specific without overloading copy with place names.",
   "voice_seed": {
     "sentence_length_band": {
       "min": 8,
-      "max": 22,
-      "target_mean": 14,
-      "target_variance": 4
+      "max": 23,
+      "target_mean": 16,
+      "target_variance": 5
     },
     "formality": 3,
     "clause_depth_target": 2
-  },
-  "contact_pair": {
-    "field_profile": "detailed",
-    "layout": "two-column"
   }
 }

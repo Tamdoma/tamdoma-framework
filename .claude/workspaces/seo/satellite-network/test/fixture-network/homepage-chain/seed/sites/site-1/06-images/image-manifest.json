@@ -125,7 +125,7 @@
       ]
     },
     {
-      "slug": "helpful-resources",
+      "slug": "contact",
       "kind": "contact",
       "slots": [
         {
@@ -139,9 +139,9 @@
             "height": 630,
             "width": 1200
           },
-          "descriptive_prompt": "trustworthy local contact and location image with regional context in Tucson, AZ warm late-afternoon light using restrained commercial composition",
+          "descriptive_prompt": "credible independent service area touchpoint with regional context in Tucson, AZ soft overcast light matching the chosen brand colors",
           "reference_path": "06-images/og-card-template.svg",
-          "drop_path": "06-images/pages/helpful-resources/og_card.png",
+          "drop_path": "06-images/pages/contact/og_card.png",
           "format_preferred": "png",
           "format_fallback": "jpg",
           "exif_required": "stripped",

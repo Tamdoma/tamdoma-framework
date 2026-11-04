@@ -7,7 +7,7 @@
     "/drain-specialists",
     "/tank-water-heater-sizing",
     "/licensed-bonded-and-insured",
-    "/24-7-services"
+    "/contact"
   ],
   "nav_labels": {
     "/water-heater-installers": "Installers",
@@ -15,7 +15,7 @@
     "/drain-specialists": "Drain Specialists",
     "/tank-water-heater-sizing": "Tank Sizing",
     "/licensed-bonded-and-insured": "About",
-    "/24-7-services": "Contact"
+    "/contact": "Contact"
   },
   "menu_label": "Menu",
   "not_found": {

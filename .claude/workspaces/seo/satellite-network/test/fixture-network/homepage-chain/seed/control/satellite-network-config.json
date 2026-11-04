@@ -331,5 +331,18 @@
       }
     }
   ],
-  "per_site_overrides": []
+  "per_site_overrides": [
+    {
+      "overrides": {
+        "cf_hosting_label": "cf-fixture-02"
+      },
+      "site_id": "site-2"
+    },
+    {
+      "overrides": {
+        "cf_hosting_label": "cf-fixture-01"
+      },
+      "site_id": "site-1"
+    }
+  ]
 }

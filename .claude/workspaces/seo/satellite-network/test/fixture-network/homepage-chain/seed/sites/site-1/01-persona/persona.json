@@ -37,9 +37,10 @@
   },
   "editorial_identity": {
     "identity_id": "ed-17",
-    "site_reason": "This site exists to explain how situations evolve over time and which concerns belong to each stage.",
+    "site_reason": "Situations evolve, and each stage carries its own concerns.",
     "topic_focus": "Stage-by-stage expectations, warning signs of change, and planning ahead for what comes next.",
     "research_method": "Builds timelines from published guidance and documented cases across many situations.",
-    "voice": "A long-view explainer that plans past the next fix."
+    "voice": "A long-view explainer that plans past the next fix.",
+    "about_title": "How We Plan For Each Stage"
   }
 }
