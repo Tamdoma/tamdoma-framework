@@ -240,6 +240,11 @@ mock.module(replayPath, () => ({ ...replay,
   expect(meta.carried_copy_findings).toEqual(recordedCopy.findings);
   const after: Map<string, string> = fixtureBytes(root);
   for (const [file, hash] of before) {
-    if (!file.endsWith('/weave-manifest.json') && !file.endsWith('/recording-meta.json')) expect(after.get(file)).toBe(hash);
+    // about-identity-title: the named unit's write-back files legitimately
+    // move when the regenerated inputs differ from the recording — the about
+    // brief's title now carries the identity about_title. Keep-set files and
+    // other units' write-backs still compare byte-for-byte.
+    const writeBack = /\/(briefs|pages|evidence)\/our-story\.(json|md)$/.test(file);
+    if (!file.endsWith('/weave-manifest.json') && !file.endsWith('/recording-meta.json') && !writeBack) expect(after.get(file)).toBe(hash);
   }
 }, 30_000);

@@ -951,8 +951,11 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
       : [];
     const scoped: ReturnType<typeof scopeCopyReview> = scopeCopyReview(round.entries, copyFindings, namedPageUnits);
     for (const finding of scoped.carried) carriedCopyFindings.set(JSON.stringify(finding), finding);
-    checkOutsideBaseline(scoped.entries);
     const namedPending = scoped.entries.filter((e) => allowedUnit(e.unit_id)).map((e) => e.unit_id);
+    // Gate after repair: a novel outside finding co-attributed with a named
+    // unit (cross-site rules flag every member) clears when the named unit's
+    // repair lands, so the refusal runs only once no named repair is pending.
+    if (namedPending.length === 0) checkOutsideBaseline(scoped.entries);
     if (round.kind === 'verdict_needed' || (namedPending.length === 0 && budget.judgmentSessions === 0)) {
       await judgmentSession(consumer, paths, 'content-verify-copy-judgment-' + gateSeq, round.gateId, namedPageUnits, budget, sessions);
       round = runVerifyRound(consumer, paths, nextGate(), repairsAbs);
