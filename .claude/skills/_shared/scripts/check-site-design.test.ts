@@ -7,7 +7,8 @@
  */
 
 import { describe, expect, test } from 'bun:test';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, cpSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync, cpSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -584,6 +585,319 @@ describe('check-site-design render coverage', () => {
 			expect(result.status).toBe(1);
 			expect(result.out).toContain('SITE_PACKAGE_');
 		} finally {
+			cleanup();
+		}
+	});
+});
+
+// pinned-package-check: the save check resolves the site's renderer like
+// the build (network 00-network/renderer-upgrade.json, then the site's
+// build record, then RENDERER_VERSION) and runs that version's frozen
+// bundle in prepare mode on a byte copy of the site root. Bundle refusals
+// and resolution failures print 'rule: detail' violations; the real site
+// root is never written.
+describe('check-site-design pinned renderer prepare', () => {
+	const NET_DIR = '00-network';
+	const UPGRADE_FILE = 'renderer-upgrade.json';
+	const RENDERERS_DIR = join(
+		REPO,
+		'.claude',
+		'skills',
+		'dev-render-satellite',
+		'renderers',
+	);
+
+	const writeUpgrade = (siteRoot: string, toVersion: string, siteIds: string[]): string => {
+		const netDir = join(dirname(siteRoot), NET_DIR);
+		mkdirSync(netDir, { recursive: true });
+		const upgradePath = join(netDir, UPGRADE_FILE);
+		writeFileSync(upgradePath, JSON.stringify({ to_version: toVersion, site_ids: siteIds }) + '\n');
+		return upgradePath;
+	};
+
+	const writeBuildRecord = (siteRoot: string, rendererVersion: string): string => {
+		const buildDir = join(siteRoot, '07-build');
+		mkdirSync(buildDir, { recursive: true });
+		const recordPath = join(buildDir, 'build-record.json');
+		writeFileSync(
+			recordPath,
+			JSON.stringify({
+				_schema_version: '1.0.0',
+				site_id: basename(siteRoot),
+				renderer_version: rendererVersion,
+				site_url: 'https://' + basename(siteRoot) + '.example',
+				dist_tree_hash: 'a'.repeat(64),
+				input_hashes: {
+					persona: 'a'.repeat(64),
+					sitemap: 'a'.repeat(64),
+					page_schema: 'a'.repeat(64),
+					link_plan: 'a'.repeat(64),
+					dilutors: 'a'.repeat(64),
+					content: 'a'.repeat(64),
+					weave_manifest: 'a'.repeat(64),
+					tokens: 'a'.repeat(64),
+					images: 'a'.repeat(64),
+					variant_assignment: 'a'.repeat(64),
+				},
+				built_at: '2026-01-01T00:00:00.000Z',
+			}) + '\n',
+		);
+		return recordPath;
+	};
+
+	// path -> sha256 over every file below the site root, so any write the
+	// save check escapes onto the real root (tokens stamp, preview output,
+	// request file, persona staging) turns the after-snapshot.
+	const dirSnapshot = (siteRoot: string): Map<string, string> => {
+		const rows = new Map<string, string>();
+		const walk = (dir: string): void => {
+			for (const entry of readdirSync(dir, { withFileTypes: true })) {
+				const full = join(dir, entry.name);
+				if (entry.isDirectory()) {
+					walk(full);
+				} else if (entry.isFile()) {
+					rows.set(
+						full.slice(siteRoot.length),
+						createHash('sha256').update(readFileSync(full)).digest('hex'),
+					);
+				}
+			}
+		};
+		walk(siteRoot);
+		return rows;
+	};
+
+	const oneViolation = (out: string): string[] => out.split('\n').filter((line) => line.length > 0);
+
+	// criterion 1: a 1.12.0-pinned site whose contact form matches its drawn
+	// profile (but not the frozen 1.12.0 name/email/message set) fails naming
+	// the contact rule, the version and the upgrade file; the same package
+	// resolving 1.15.0 passes.
+	test('a site pinned to 1.12.0 fails on the frozen contact rule; the same package at 1.15.0 passes', () => {
+		const siteRoot = stageSite('site-1');
+		try {
+			const upgradePath = writeUpgrade(siteRoot, '1.12.0', ['site-1']);
+			const pinned = runCheck(siteRoot);
+			expect(pinned.status).toBe(1);
+			expect(pinned.out).toContain('SITE_PACKAGE_CONTACT_FORM');
+			expect(pinned.out).toContain('1.12.0');
+			expect(pinned.out).toContain(upgradePath);
+
+			writeUpgrade(siteRoot, '1.15.0', ['site-1']);
+			const current = runCheck(siteRoot);
+			expect(current.status).toBe(0);
+			expect(current.out).toBe('');
+		} finally {
+			cleanup();
+		}
+	});
+
+	// criterion 2: a package satisfying both rule sets passes under the pin
+	// and the real site root stays byte-identical — 06-images/preview and
+	// 07-build sentinels included.
+	test('a 1.12.0-pinned package valid under both rule sets passes and writes nothing to the site root', () => {
+		const siteRoot = stageSite('site-2');
+		try {
+			const sitemapPath = join(siteRoot, '03-ia', 'sitemap.json');
+			const sitemap = JSON.parse(readFileSync(sitemapPath, 'utf8')) as {
+				pages: Array<{ page_kind: string; contact_pair?: { field_profile: string } }>;
+			};
+			for (const page of sitemap.pages) {
+				if (page.page_kind === 'contact' && page.contact_pair !== undefined) {
+					page.contact_pair.field_profile = 'minimal';
+				}
+			}
+			writeFileSync(sitemapPath, JSON.stringify(sitemap, null, 2) + '\n');
+			writeFileSync(
+				join(siteRoot, '05-design-system', 'site-design', 'templates', 'contact.html'),
+				'<main>{{page.title}}{{{body}}}<form><input name="name" type="text" required><input name="email" type="email" required><textarea name="message" required></textarea></form></main>\n',
+			);
+			writeUpgrade(siteRoot, '1.12.0', ['site-2']);
+			// A malformed record proves the upgrade file resolved the version
+			// (resolution stops at the file, never reading the record) and its
+			// bytes survive the check untouched.
+			mkdirSync(join(siteRoot, '07-build'), { recursive: true });
+			writeFileSync(join(siteRoot, '07-build', 'build-record.json'), '{malformed');
+			mkdirSync(join(siteRoot, '06-images', 'preview'), { recursive: true });
+			writeFileSync(join(siteRoot, '06-images', 'preview', 'stale.txt'), 'sentinel\n');
+			const before = dirSnapshot(siteRoot);
+			const result = runCheck(siteRoot);
+			expect(result.status, result.out).toBe(0);
+			expect(result.out).toBe('');
+			const after = dirSnapshot(siteRoot);
+			expect(after).toEqual(before);
+		} finally {
+			cleanup();
+		}
+	});
+
+	// criterion 3: no upgrade file and no record resolves RENDERER_VERSION
+	// and runs that frozen bundle; a record pins its version; a site listed
+	// in the upgrade file resolves the file's version while an unlisted site
+	// of the same network does not. Both sites stage under one artifact root
+	// sharing the same 00-network/renderer-upgrade.json, so an unlisted
+	// site's refusal proves membership — a resolver that applies the file to
+	// every site would put the unlisted site on the file's version instead.
+	const stageSiteIn = (artifactRoot: string, siteId: string): string => {
+		const siteRoot = join(artifactRoot, siteId);
+		cpSync(join(CHAIN_SEED, 'sites', siteId), siteRoot, { recursive: true });
+		cpSync(join(SITE_PACKAGES, siteId), join(siteRoot, '05-design-system', 'site-design'), { recursive: true });
+		return siteRoot;
+	};
+	test('resolution order: upgrade file over build record over RENDERER_VERSION', () => {
+		const artifactRoot = mkdtempSync(join(tmpdir(), 'check-site-design-net-'));
+		roots.push(artifactRoot);
+		const siteOne = stageSiteIn(artifactRoot, 'site-1');
+		const siteTwo = stageSiteIn(artifactRoot, 'site-2');
+		try {
+			// Default: no upgrade file, no record — site-2 resolves
+			// RENDERER_VERSION's frozen bundle and passes.
+			const fresh = runCheck(siteTwo);
+			expect(fresh.status, fresh.out).toBe(0);
+			expect(fresh.out).toBe('');
+
+			// A build record pins site-1's renderer to 1.12.0 — the frozen
+			// contact rule fires naming the record as the deciding source.
+			const recordPath = writeBuildRecord(siteOne, '1.12.0');
+			const recorded = runCheck(siteOne);
+			expect(recorded.status).toBe(1);
+			expect(recorded.out).toContain('SITE_PACKAGE_CONTACT_FORM');
+			expect(recorded.out).toContain('1.12.0');
+			expect(recorded.out).toContain(recordPath);
+
+			// One shared upgrade file lists only site-1 at 1.13.0: the listing
+			// overrides site-1's 1.12.0 record and passes; unlisted site-2
+			// still resolves RENDERER_VERSION.
+			writeUpgrade(siteOne, '1.13.0', ['site-1']);
+			const listed = runCheck(siteOne);
+			expect(listed.status, listed.out).toBe(0);
+			expect(listed.out).toBe('');
+			const unlisted = runCheck(siteTwo);
+			expect(unlisted.status, unlisted.out).toBe(0);
+			expect(unlisted.out).toBe('');
+
+			// Unlisted site-2 keeps its own record under the same file: a pin
+			// to a renderer with no bundle refuses
+			// RENDERER_VERSION_UNAVAILABLE naming 1.16.0 and the record —
+			// membership decides, since a file applied to every site would
+			// give site-2 the file's 1.13.0 and pass.
+			const recordTwo = writeBuildRecord(siteTwo, '1.16.0');
+			const unlistedPinned = runCheck(siteTwo);
+			expect(unlistedPinned.status).toBe(1);
+			expect(unlistedPinned.out).toContain('RENDERER_VERSION_UNAVAILABLE');
+			expect(unlistedPinned.out).toContain('1.16.0');
+			expect(unlistedPinned.out).toContain(recordTwo);
+			const listedAgain = runCheck(siteOne);
+			expect(listedAgain.status, listedAgain.out).toBe(0);
+			expect(listedAgain.out).toBe('');
+		} finally {
+			cleanup();
+		}
+	});
+
+	// criterion 4: one violation line naming source and failure, version
+	// when resolvable — never a live-only fallback.
+	test('a malformed upgrade file refuses with one violation naming the file', () => {
+		const siteRoot = stageSite('site-1');
+		try {
+			const netDir = join(dirname(siteRoot), NET_DIR);
+			mkdirSync(netDir, { recursive: true });
+			const upgradePath = join(netDir, UPGRADE_FILE);
+			writeFileSync(upgradePath, '{not json');
+			const result = runCheck(siteRoot);
+			expect(result.status).toBe(1);
+			const lines = oneViolation(result.out);
+			expect(lines).toHaveLength(1);
+			expect(lines[0]).toContain(upgradePath);
+			expect(lines[0]).toContain('unresolved');
+		} finally {
+			cleanup();
+		}
+	});
+
+	test('an unlisted site with an invalid build record names the record, not the network upgrade file', () => {
+		const siteRoot = stageSite('site-1');
+		try {
+			writeUpgrade(siteRoot, '1.15.0', ['site-2']);
+			const recordPath = writeBuildRecord(siteRoot, '1.15.0');
+			writeFileSync(recordPath, JSON.stringify({ _schema_version: 'wrong' }));
+			const result = runCheck(siteRoot);
+			expect(result.status).toBe(1);
+			const lines = oneViolation(result.out);
+			expect(lines).toHaveLength(1);
+			expect(lines[0]).toContain('BUILD_RECORD_INVALID');
+			expect(lines[0]).toContain(recordPath);
+			expect(lines[0]).toContain('unresolved');
+		} finally {
+			cleanup();
+		}
+	});
+
+	test('a malformed build record refuses with one violation naming the file', () => {
+		const siteRoot = stageSite('site-1');
+		try {
+			mkdirSync(join(siteRoot, '07-build'), { recursive: true });
+			const recordPath = join(siteRoot, '07-build', 'build-record.json');
+			writeFileSync(recordPath, '{not json');
+			const result = runCheck(siteRoot);
+			expect(result.status).toBe(1);
+			const lines = oneViolation(result.out);
+			expect(lines).toHaveLength(1);
+			expect(lines[0]).toContain('BUILD_RECORD_INVALID');
+			expect(lines[0]).toContain(recordPath);
+			expect(lines[0]).toContain('unresolved');
+		} finally {
+			cleanup();
+		}
+	});
+
+	test('a resolved version below the package floor refuses SITE_PACKAGE_VERSION_UNSUPPORTED naming version and source', () => {
+		const siteRoot = stageSite('site-1');
+		try {
+			// Upgrade file pinning below the floor (no record): the resolver
+			// itself refuses before any bundle runs.
+			const upgradePath = writeUpgrade(siteRoot, '1.11.0', ['site-1']);
+			const viaUpgrade = runCheck(siteRoot);
+			expect(viaUpgrade.status).toBe(1);
+			const upgradeLines = oneViolation(viaUpgrade.out);
+			expect(upgradeLines).toHaveLength(1);
+			expect(upgradeLines[0]).toContain('SITE_PACKAGE_VERSION_UNSUPPORTED');
+			expect(upgradeLines[0]).toContain('1.11.0');
+			expect(upgradeLines[0]).toContain(upgradePath);
+
+			// The same floor via a build record: the explicit gate fires
+			// before any bundle runs.
+			rmSync(join(dirname(siteRoot), NET_DIR), { recursive: true, force: true });
+			const recordPath = writeBuildRecord(siteRoot, '1.11.0');
+			const viaRecord = runCheck(siteRoot);
+			expect(viaRecord.status).toBe(1);
+			const recordLines = oneViolation(viaRecord.out);
+			expect(recordLines).toHaveLength(1);
+			expect(recordLines[0]).toContain('SITE_PACKAGE_VERSION_UNSUPPORTED');
+			expect(recordLines[0]).toContain('1.11.0');
+			expect(recordLines[0]).toContain(recordPath);
+		} finally {
+			cleanup();
+		}
+	});
+
+	test('an untested runtime halts to one violation line naming version and source', () => {
+		const siteRoot = stageSite('site-1');
+		const stubDir = join(RENDERERS_DIR, '1.99.9');
+		try {
+			mkdirSync(stubDir, { recursive: true });
+			writeFileSync(join(stubDir, 'render.js'), 'process.exit(0);\n');
+			writeFileSync(join(stubDir, 'runtimes.json'), JSON.stringify({ bun: [] }) + '\n');
+			const upgradePath = writeUpgrade(siteRoot, '1.99.9', ['site-1']);
+			const result = runCheck(siteRoot);
+			expect(result.status).toBe(1);
+			const lines = oneViolation(result.out);
+			expect(lines).toHaveLength(1);
+			expect(lines[0]).toContain('RENDERER_RUNTIME_UNTESTED');
+			expect(lines[0]).toContain('1.99.9');
+			expect(lines[0]).toContain(upgradePath);
+		} finally {
+			rmSync(stubDir, { recursive: true, force: true });
 			cleanup();
 		}
 	});
