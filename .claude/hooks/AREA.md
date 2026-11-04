@@ -14,6 +14,7 @@
 - `.claude/hooks/infrastructure/enforcement/rules/` holds one file per rule.
 - `.claude/hooks/infrastructure/block-ledger.ts` is the common-dir block ledger that `exitBlock` appends one line to per refusal.
 - `.claude/hooks/infrastructure/hook-state-core.ts` persists hook state under `.spec/`.
+- `.claude/hooks/infrastructure/halt-signal.ts` decides whether a text holds a halt (`HALT:` at column 0) or failed (`status: failed`) signal line.
 - `.claude/hooks/infrastructure/context-delivery.ts` checks a forked run's delivered context (ten fingerprint pages) from the child transcript inside `completeDispatch`.
 - The `agent_lifecycle` ledger in `hook-state-tracking.ts` records launches, handbacks, starts and stops; `evaluateAgentStop` is the one terminal-stop rule the SubagentStop handler and the held-stop drain share, and its handback obligation is read from the worker transcript's offer evidence (`resolveHandbackOffer` in `effort-evidence.ts`).
 - Termination records in `hook-state-tracking.ts` are bound to the confirmed attempt (`{session_id, opened_at, tool_use_id}`); all readers go through `terminationForAttempt`, and a pre-binding record matches only an attempt opened before it was written.
