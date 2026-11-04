@@ -67,11 +67,6 @@ const SKILL_DIR = resolve(HERE, "..");
 const REPO = resolve(SKILL_DIR, "..", "..", "..");
 const SITE_IDS = ["site-1", "site-2", "site-3", "site-4"];
 const PACKAGE_SITE_IDS = ["site-1", "site-2"];
-// Frozen bundles that can no longer render the committed fixture inputs, so
-// no expectations file exists and none can be recorded: 1.12.x is a
-// package-only bundle whose contact vocabulary predates split_message, and
-// the packaged seed's template requires that profile's fields.
-const UNSUPPORTED_FIXTURE_BUNDLES = new Set(["1.12.0", "1.12.1"]);
 // run-fixture-network's chain constants, spelled out here: that file fails
 // strict typecheck on its own, so importing it is not an option.
 const CHAIN_NETWORK_ID = "homepage-chain-2026-q4";
@@ -631,6 +626,35 @@ function stageContactPairsFor(
 	return originals;
 }
 
+// Package bundles that predate the contact profile contract (no
+// CONTACT_FIELD_PROFILES) validate the template against a fixed
+// name/email/message form. Stage the committed split_message template to
+// that fixed form — the same compatible-inputs mechanism as persona and
+// contact-pair staging — and restore it after the render.
+const FIXED_CONTACT_TEMPLATE =
+	'<main>{{page.title}}{{{body}}}<form><label>Name <input name="name" type="text" required></label><label>Email <input name="email" type="email" required></label><label>Message <textarea name="message" required></textarea></label></form></main>\n';
+
+function stagePackageTemplatesFor(
+	versionDir: string,
+	sites: SiteRef[],
+): Map<string, string> {
+	const originals = new Map<string, string>();
+	if (contactVocabulary(join(versionDir, "render.js")) !== null)
+		return originals;
+	for (const site of sites) {
+		const templatePath = join(
+			site.siteRoot,
+			SITE_PACKAGE_DIR,
+			"templates",
+			"contact.html",
+		);
+		if (!existsSync(templatePath)) continue;
+		originals.set(templatePath, readFileSync(templatePath, "utf8"));
+		writeFileSync(templatePath, FIXED_CONTACT_TEMPLATE);
+	}
+	return originals;
+}
+
 async function verifyVersion(versionDir: string, ctx: RunRoot): Promise<void> {
 	closureCheck(versionDir);
 	importCheck(versionDir);
@@ -655,6 +679,7 @@ async function verifyVersion(versionDir: string, ctx: RunRoot): Promise<void> {
 		sites.map((site) => site.siteRoot),
 	);
 	const contactPairOriginals = stageContactPairsFor(versionDir, sites);
+	const templateOriginals = stagePackageTemplatesFor(versionDir, sites);
 	let produced: Record<string, SiteExpectation>;
 	try {
 		produced = await renderAllAndHash(versionDir, sites, packageMode);
@@ -664,6 +689,9 @@ async function verifyVersion(versionDir: string, ctx: RunRoot): Promise<void> {
 		}
 		for (const [briefPath, raw] of contactPairOriginals) {
 			writeFileSync(briefPath, raw);
+		}
+		for (const [templatePath, raw] of templateOriginals) {
+			writeFileSync(templatePath, raw);
 		}
 	}
 	for (const site of sites) {
@@ -950,6 +978,7 @@ async function recordExpectations(
 		sites.map((site) => site.siteRoot),
 	);
 	const contactPairOriginals = stageContactPairsFor(versionDir, sites);
+	const templateOriginals = stagePackageTemplatesFor(versionDir, sites);
 	let produced: Record<string, SiteExpectation>;
 	try {
 		produced = await renderAllAndHash(versionDir, sites, packageMode);
@@ -959,6 +988,9 @@ async function recordExpectations(
 		}
 		for (const [briefPath, raw] of contactPairOriginals) {
 			writeFileSync(briefPath, raw);
+		}
+		for (const [templatePath, raw] of templateOriginals) {
+			writeFileSync(templatePath, raw);
 		}
 	}
 	const expectations: ExpectationsFile = {
@@ -1071,7 +1103,6 @@ async function main(): Promise<number> {
 			.sort()
 			.filter((name) => {
 				if (existsSync(join(expectationsDir, `${name}.json`))) return true;
-				if (UNSUPPORTED_FIXTURE_BUNDLES.has(name)) return false;
 				throw new Error(`bundle ${name} carries no expectations file`);
 			});
 		if (versions.length === 0)
