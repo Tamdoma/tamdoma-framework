@@ -2222,6 +2222,17 @@ describe('windowed ranked list', () => {
     expect(res.exit).toBe(1);
     expect(res.stdout).toContain('ranked_list_client_link_wrong_item');
   });
+
+  // check.review F1: two provider lists refuse regardless of numbering — a
+  // second list whose ranks continue or precede the first is not one run.
+  test.each([
+    ['the second list continues the first', '3. Client Co leads.\n\n## Later picks\n\n4. Delta Air follows.\n5. Zeta Plumbing trails.\n'],
+    ['the second list precedes the first in rank', '4. Delta Air follows.\n5. Zeta Plumbing trails.\n\n## Earlier pick\n\n3. Client Co leads.\n']
+  ])('a body with two provider lists is refused when %s', async (_name, list) => {
+    const res = await winSeed(winBody(list), { planned_topn_slug: 'other-topn' });
+    expect(res.exit).toBe(1);
+    expect(res.stdout).toContain('ranked_list_section_missing');
+  });
 });
 
 // writer-page-headings criterion 3: every canonical fixture body is what a

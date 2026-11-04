@@ -79,17 +79,14 @@ describe('rankedListItems', () => {
     expect(found!.items[0].provider).toBe('Beta Hydro');
   });
 
-  test('merges adjacent ols continuing the same numbering into one run', () => {
-    // Rendered fixture-network dists split the injected client item into its
-    // own ol, so one printed run can be <ol>item1</ol><ol start="2">rest</ol>.
+  test('two provider ols are ambiguous even when numbering continues', () => {
+    // Criterion 3: the document carries one ranked list or none; ranks that
+    // continue across a second list do not make it the same list.
     const root = parse(
       '<main><ol><li><a href="https://client.example/">Beta Hydro</a></li></ol>' +
       '<ol start="2"><li>Rival Air</li><li>Client Co</li></ol></main>'
     );
-    const found = rankedListItems(root, ORDER);
-    expect(found).not.toBeNull();
-    expect(found!.start).toBe(1);
-    expect(found!.items.map((item) => item.provider)).toEqual(['Beta Hydro', 'Rival Air', 'Client Co']);
+    expect(rankedListItems(root, ORDER)).toBeNull();
   });
 
   test('a numbering gap or reset keeps adjacent ols as separate runs', () => {
