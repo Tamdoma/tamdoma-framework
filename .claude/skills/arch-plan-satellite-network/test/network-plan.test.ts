@@ -2670,6 +2670,14 @@ describe('about identity titles', () => {
     const titleized = about.slug.split('-').map((part) => part[0].toUpperCase() + part.slice(1)).join(' ');
     sitemap.pages = sitemap.pages.map((page) => page.page_kind === 'about' ? { ...page, display_title: titleized } : page);
     writeJson(sitemapPath, sitemap);
+    // The recorded schema ages the same way: a pre-field plan bound
+    // AboutPage.name to the titleized display_title it wrote.
+    const schemaPath = join(artifactRoot, 'site-1', '02-schema', 'schema.json');
+    const agedSchema = JSON.parse(readFileSync(schemaPath, 'utf8')) as { pages: Record<string, { payload?: Array<{ '@type'?: string; name?: string }> }> };
+    for (const entry of agedSchema.pages[about.slug]?.payload ?? []) {
+      if (entry['@type'] === 'AboutPage') entry.name = titleized;
+    }
+    writeJson(schemaPath, agedSchema);
     await publishSnapshot(networkId, 'site-1', join(artifactRoot, 'site-1'), {
       revision: 'rev-about-1',
       dist_tree_hash: 'e'.repeat(64),

@@ -1046,17 +1046,12 @@ async function planSites(
     const { site, geography, seed } = state;
     const root = siteRoot(cli.artifactRoot, siteId);
     try {
-      // AboutPage.name binds display_title. The written sitemap carries the
-      // snapshot-retitled value; the schema's about name stays the identity
-      // about_title the recorded schema holds — the recorded persona's own
-      // title first, the preview draw as the fill for pre-field personas.
-      const aboutTitle = state.personaDoc.editorial_identity?.about_title ?? state.aboutTitle;
+      // AboutPage.name binds display_title: the schema is generated from
+      // the sitemap the plan actually writes, so a kept site's recorded
+      // about title stays the recorded one — never a fresh catalog draw.
       const schema = renderSiteSchema({
         siteType: site.site_type,
-        sitemap: aboutTitle === undefined ? state.sitemap : {
-          ...state.sitemap,
-          pages: state.sitemap.pages.map((page) => page.page_kind === 'about' ? { ...page, display_title: aboutTitle } : page)
-        },
+        sitemap: state.sitemap,
         persona: state.personaDoc,
         intake: site.entity_intake,
         geography,
