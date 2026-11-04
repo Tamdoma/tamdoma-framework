@@ -2,3 +2,11 @@ unit: site
 site_id: site-2
 lockup: integrated
 pinning: static
+arrangements:
+  home: grid
+  comparison: grid
+  provider_review: two-column
+  topn_list: grid
+  about: stepped
+  contact: one-column
+  thank_you: one-column

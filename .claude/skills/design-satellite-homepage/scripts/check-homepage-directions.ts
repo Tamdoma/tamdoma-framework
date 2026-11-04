@@ -5,9 +5,10 @@
  * Validates 00-network/homepage-directions.json against the network config
  * and each site's sitemap: set-exact site coverage, a direction and a
  * per-page-kind idea on every site, kinds matching the site's
- * <network_root>/<site_id>/03-ia/sitemap.json page kinds, distinct
- * normalized directions and per-kind ideas, and a denylist of name/domain
- * tokens a direction or idea may never carry.
+ * <network_root>/<site_id>/03-ia/sitemap.json page kinds, a declared
+ * arrangement per sitemap kind spread across the sites using each kind,
+ * distinct normalized directions and per-kind ideas, and a denylist of
+ * name/domain tokens a direction or idea may never carry.
  *
  * Usage:
  *   bun check-homepage-directions.ts <directions.json> <config.json> <network_root>
@@ -23,6 +24,7 @@ interface DirectionEntry {
 	site_id: string;
 	direction?: string;
 	kinds?: Record<string, string>;
+	arrangements?: Record<string, string>;
 	lockup?: string;
 	pinning?: string;
 }
@@ -42,6 +44,7 @@ export interface ValidatedDirection {
 	site_id: string;
 	direction: string;
 	kinds: Record<string, string>;
+	arrangements: Record<string, (typeof ARRANGEMENT_VALUES)[number]>;
 	lockup: 'integrated' | 'separate';
 	pinning: 'sticky' | 'static';
 }
@@ -54,6 +57,14 @@ export const DIRECTION_SPREAD_RULE =
 
 export const LOCKUP_VALUES = ['integrated', 'separate'] as const;
 export const PINNING_VALUES = ['sticky', 'static'] as const;
+
+// Container arrangements a page kind may declare (kind-arrangement-spread
+// 3a); the spread rule is held verbatim in network-plan.md as rule 7 and
+// check-design-instructions.ts refuses a network-plan.md missing it.
+export const ARRANGEMENT_VALUES = ['one-column', 'two-column', 'grid', 'stepped', 'split'] as const;
+
+export const ARRANGEMENT_SPREAD_RULE =
+	'for a page kind used by 3 or more sites the declared arrangement takes at least two values across those sites and no value covers more than two thirds of them';
 
 export type DirectionsValidation =
 	| { valid: true; directions: ValidatedDirection[] }
@@ -135,6 +146,7 @@ export function validateHomepageDirections(
 	// Entries naming a site the config does not carry are skipped: nothing to
 	// prefetch for them and the unknown-site violation is already recorded.
 	const ideaBySiteKind = new Map<string, Map<string, string>>();
+	const arrangementBySiteKind = new Map<string, Map<string, string>>();
 	for (const entry of entries) {
 		if (!configIds.has(entry.site_id)) continue;
 		const sitemapKinds = sitemapKindsBySite.get(entry.site_id) ?? new Set<string>();
@@ -152,6 +164,68 @@ export function validateHomepageDirections(
 			}
 		}
 		ideaBySiteKind.set(entry.site_id, ideas);
+
+		// Each site declares one arrangement per sitemap page kind
+		// (kind-arrangement-spread 3a): the keys must be exactly the
+		// sitemap kinds and every value a member of ARRANGEMENT_VALUES.
+		const arrangements = entry.arrangements ?? {};
+		const siteArrangements = new Map<string, string>();
+		for (const [kind, value] of Object.entries(arrangements)) {
+			if (!sitemapKinds.has(kind)) {
+				violations.push('site ' + entry.site_id + ' arrangements names page kind ' + kind + ' its sitemap does not use');
+			}
+			if (typeof value === 'string') siteArrangements.set(kind, value);
+		}
+		for (const kind of sitemapKinds) {
+			const value = arrangements[kind];
+			if (value === undefined) {
+				violations.push('site ' + entry.site_id + ' arrangements missing a value for sitemap page kind ' + kind);
+			} else if (typeof value !== 'string' || !(ARRANGEMENT_VALUES as readonly string[]).includes(value)) {
+				violations.push(
+					'site ' + entry.site_id + ' arrangements for ' + kind + ': unknown value ' + JSON.stringify(value) +
+					'; expected ' + ARRANGEMENT_VALUES.join('|')
+				);
+			}
+		}
+		arrangementBySiteKind.set(entry.site_id, siteArrangements);
+	}
+
+	// Arrangement spread (kind-arrangement-spread 3a): for each page kind
+	// used by 3 or more config sites, the declared arrangement takes at
+	// least two values across those participating sites and no value
+	// covers more than floor(2n/3) of them. The denominator is the sites
+	// using the kind, not the config count — a subset kind can fail
+	// while the whole-network lockup/pinning axes still pass.
+	const kindSites = new Map<string, string[]>();
+	for (const [siteId, kinds] of sitemapKindsBySite) {
+		for (const kind of kinds) {
+			const sites = kindSites.get(kind) ?? [];
+			sites.push(siteId);
+			kindSites.set(kind, sites);
+		}
+	}
+	for (const [kind, sites] of kindSites) {
+		if (sites.length < 3) continue;
+		const counts = new Map<string, number>();
+		for (const siteId of sites) {
+			const value = arrangementBySiteKind.get(siteId)?.get(kind);
+			if (value !== undefined) counts.set(value, (counts.get(value) ?? 0) + 1);
+		}
+		if (counts.size > 0 && counts.size < 2) {
+			violations.push(
+				'arrangements for page kind ' + kind + ' declares only ' + [...counts.keys()].join(', ') +
+				' across sites ' + sites.join(', ') + '; ' + ARRANGEMENT_SPREAD_RULE
+			);
+		}
+		const cap = Math.floor((sites.length * 2) / 3);
+		for (const [value, count] of counts) {
+			if (count > cap) {
+				violations.push(
+					'arrangements for page kind ' + kind + ' value ' + JSON.stringify(value) + ' covers ' + String(count) +
+					' of ' + String(sites.length) + ' sites (' + sites.join(', ') + '); ' + ARRANGEMENT_SPREAD_RULE
+				);
+			}
+		}
 	}
 
 	const normalized = new Map<string, string[]>();
@@ -230,6 +304,7 @@ export function validateHomepageDirections(
 		site_id: entry.site_id,
 		direction: entry.direction as string,
 		kinds: Object.fromEntries(ideaBySiteKind.get(entry.site_id) ?? []),
+		arrangements: Object.fromEntries(arrangementBySiteKind.get(entry.site_id) ?? []) as ValidatedDirection['arrangements'],
 		lockup: entry.lockup as ValidatedDirection['lockup'],
 		pinning: entry.pinning as ValidatedDirection['pinning'],
 	}));

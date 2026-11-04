@@ -26,7 +26,7 @@ inputs:
 Read the network config at `network_config_path`. Write `directions_path` as a JSON array:
 
 ```json
-[{"site_id": "<site>", "direction": "<direction>", "kinds": {"<page_kind>": "<idea>"}, "lockup": "<integrated|separate>", "pinning": "<sticky|static>"}]
+[{"site_id": "<site>", "direction": "<direction>", "kinds": {"<page_kind>": "<idea>"}, "arrangements": {"<page_kind>": "<one-column|two-column|grid|stepped|split>"}, "lockup": "<integrated|separate>", "pinning": "<sticky|static>"}]
 ```
 
 Rules:
@@ -37,10 +37,11 @@ Rules:
 4. No two sites share a direction, and no two sites share the same idea for the same page kind — each site gets a distinct direction and distinct ideas so the rendered pages diverge.
 5. Every direction names its site's desktop nav treatment — an inline bar of links, a side rail, a grouped menu (dropdown, mega-panel or rail flyout), or the collapsed menu toggle — and the treatments vary across the network.
 6. Every entry declares `lockup` — `integrated` (the site name is part of the logo artwork) or `separate` (a mark beside a text wordmark) — and `pinning` — `sticky` or `static`. Pick each site's values so for a network of 3 or more sites each axis takes at least two values and no value covers more than two thirds of the sites.
+7. Every entry declares `arrangements` — one container arrangement per page kind that site's sitemap uses, keyed exactly like `kinds`, each value one of `one-column`, `two-column`, `grid`, `stepped` or `split`. The arrangement is that kind's container arrangement: the designer reads it on the site spec and arranges the kind's page container by it. Pick each kind's values so for a page kind used by 3 or more sites the declared arrangement takes at least two values across those sites and no value covers more than two thirds of them.
 
 ## Repair mode
 
-When `directions_violations` is present (the spec's `violations` field carries the same list), `directions_path` names an existing directions file that already held steering — it is both the old file and the write target. Read it, keep every direction and per-kind idea the violations do not name, and rewrite only the violating entries. Then run the gate below until exit 0.
+When `directions_violations` is present (the spec's `violations` field carries the same list), `directions_path` names an existing directions file that already held steering — it is both the old file and the write target. Read it, keep every direction and per-kind idea the violations do not name, and rewrite only the violating entries. A violation naming only an `arrangements` value adds or replaces that value and keeps every direction and idea text unchanged. Then run the gate below until exit 0.
 
 Before finishing, run:
 
