@@ -1,22 +1,23 @@
 {
   "_schema_version": "1.0.0",
   "site_id": "site-4",
-  "renderer_version": "1.7.0",
+  "renderer_version": "1.11.3",
   "site_url": "https://abqplumbinganswers.example",
-  "dist_tree_hash": "57037f96137c42d1b2a147d8ae6a6f2907e077fb613d35850512a69d08de8fde",
+  "dist_tree_hash": "d455b6920c2e6f8aa31a949a627dc0844ebbe8946f63d69ad1dd2b91ccfd372c",
   "input_hashes": {
-    "persona": "4d0d14d67c64382cc6e0bfe0fb396a49dce4b643e9201393a1e282d99dad72fd",
-    "sitemap": "a88dfb67bd207782a55264a8252160953a6bed3761a3675e3e14d4b1b39349ac",
-    "page_schema": "5e3e7f2d80605db64cfe1557eeb235810ad27792a09ff60d7b056f3571e2d400",
-    "link_plan": "7711aaf9efcc59b8d04be6c67c52909377184cde1893f9b51e5d4d9784185008",
-    "dilutors": "d291e03c44baff226d2d67af6c7e6bfb6684db99a36fac047e1db613bb8e8bb5",
-    "content": "163090ddec33d6b59574e7b1986b7343b6a870e8b99598f9da176f3c1682da73",
-    "weave_manifest": "09b8cc7b4530954eae88766ff6a4320ca67eec59ea9780bd17baee50871e2544",
-    "tokens": "835bb37016cdf560fa9217c234cac911839184fe252ccbeb52b456ff74315e2f",
-    "images": "9d53ca2a735fb7254526d5dc20d3639607a6fa71e6a38e5256ccef910f802efc",
-    "variant_assignment": "67fb21ba75c1eeda0d78ce6e311456a96365b324c20c1783519e622488b3b4e7",
-    "chrome": "658b780115df7a4441e1bdc1da251f067a9161794d643590272ff800a5b00306",
-    "chrome_plan": "a1a346eb72f9e8ebd9ba3f9e912dae90f4a9c0088a7873d8b718fe79fb763e94"
+    "persona": "1b03342e3911ff46aec48c368d483398f50693e0b5ddceb2185fd37412c416c6",
+    "sitemap": "4181c2792647ca2a514ef747ce6c8d4d481a35e10e05e7c80d6453c7e323bb08",
+    "page_schema": "3c150846a3f221b26164a4add9b0f9bf483f6427fb7d5cc92180ef066836bf16",
+    "link_plan": "2b6a9780b1236008dbbca0c279fb45833ec70e0c9aba0f8c4f2a0dcce0c87a8c",
+    "dilutors": "98617513adb59b4ed6604679c2c6dde4d18f6512a25bc673b80523f20149bb16",
+    "content": "c437166f380ca718bd83c51f2967af7e214260ea981b6aa09edcd287eebaf548",
+    "weave_manifest": "48b822cad0bb6307a347a6ec90fe5894dadd72b69e4c0af8b4f25c1e1f6f5db2",
+    "tokens": "383646e409913fbe208332c9bccf4909a6e01da251c73796e6c904a66fb9f9bb",
+    "images": "bbc651320a206eac8484997420611263418c63e9ddeffff2b4db39f3b536a80a",
+    "variant_assignment": "ded944c45a660b59fa9faca474324669c60f2ad298dc16c59b9530510c14c05f",
+    "chrome": "b9772a16b6a60c908401d4cd297fd50c83f3d908f2021e15ba54425d9a7fd1e6",
+    "chrome_plan": "c36805090fab627db10c161dd0a6e2041774f9e0ec39e6a2aac9def787110ad5",
+    "design": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   },
   "built_at": "2026-05-10T12:00:00.000Z"
 }

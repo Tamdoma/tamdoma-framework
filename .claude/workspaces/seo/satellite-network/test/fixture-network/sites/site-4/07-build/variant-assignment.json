@@ -1,13 +1,14 @@
 {
-  "_schema_version": "1.0.0",
+  "_schema_version": "1.1.0",
   "site_id": "site-4",
-  "renderer_version": "1.7.0",
+  "renderer_version": "1.11.3",
   "source": "seed",
   "slots": {
     "header_nav": "brand-center",
-    "hero": "hero-plain",
+    "hero": "hero-lede",
     "hierarchy": "standard",
-    "columns": "single",
+    "columns": "cards",
     "footer": "grid"
-  }
+  },
+  "profile": "prof-softline"
 }

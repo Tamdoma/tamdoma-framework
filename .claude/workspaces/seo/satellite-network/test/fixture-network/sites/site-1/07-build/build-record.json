@@ -1,22 +1,23 @@
 {
   "_schema_version": "1.0.0",
   "site_id": "site-1",
-  "renderer_version": "1.7.0",
+  "renderer_version": "1.11.3",
   "site_url": "https://valleyrouteplumbing.example",
-  "dist_tree_hash": "0330f10e1f0d6fed1d09c551de0215ff9b0fbf341250ad17588d1ac737bbfd6d",
+  "dist_tree_hash": "97cf993d3368e9aed17ced05d13c7ec6ac4265737f04f56a96390429f402a0a0",
   "input_hashes": {
-    "persona": "63b0fc295cd1551d43a0aeff884bf7c535239187db89ebe3b63c063ba6b60335",
-    "sitemap": "c67f7843bfd22a8d3eba5736d30336307ac91b145ec9bebd6b5a60ea13f9076c",
-    "page_schema": "1289dab78978a3d11d6f0e27cf622aeb9d71f6f5090daa961079a173ab95f065",
-    "link_plan": "a3a12a7ec8423722e6f9a9ce0e83256edd2f31beb38c5770f44ec248fe9e8744",
-    "dilutors": "828e627f9dbf3042a79aedc0c93468957668dd6140c137ba3ca843decce7a1c3",
-    "content": "9d483dde2fdfb3597147ac065133f64ce781903873c9410e9aacb6dc730c0d53",
-    "weave_manifest": "1ca16063e8c38789c2b9c1c14228adef4922e9094bf236c86401ad95eed96483",
+    "persona": "e47a79983f3360d0e62bca1925f136ecde3fb62b3dc1509a42f8b627c84b57b4",
+    "sitemap": "4873e6bfb102d4c242195a53b5c01b7f9621cd44867ca8cf78396162d6c6a2b7",
+    "page_schema": "9eb8f5eb5a79fa08100a51bf3c5f419f0d5508b1827ef2a2aeef778a33293522",
+    "link_plan": "941b3860abd1150a23e913aed44fdac8968bb7610c2be340edc96d13347c4ab6",
+    "dilutors": "c4ffbcb5a6db6fd689592eabdaae84758a29292b3be3d65b9cb8a16a242a7303",
+    "content": "bbdfe86b204acbe36f8648d9fc3c94ae8a32900fa423e36a5c82852dce875cf0",
+    "weave_manifest": "5cf8a62f52ca29c163245af3bc2a93f25cd2cb5babf1f4af4079a78ae1b11067",
     "tokens": "46fa791e701660e2cef8c79e8df1e20af4db745724fcca4b98c3b0394176af0d",
-    "images": "9f78ae97c714a2c3a4585a11abeb52971ff2f4fff74ef02992dc12c2439334ce",
-    "variant_assignment": "aa8a72ded4140956bc548a99d92598b295c8b7dccb30e8b92e2e8a45a434a140",
-    "chrome": "2eaf199ee7f5db4266f8cc36e642c25af2eab1d8d5a10e6c196b77902cceddf3",
-    "chrome_plan": "12ec82bcc3a3f476ea05a8e350f713492bb3d1d7de1bc56f869ad3f3efc4f2e3"
+    "images": "9eb76f00db50b893f6a21cd086c5fa43cfa2eee6bdf5e221c9a871eee5cf2b8b",
+    "variant_assignment": "8d99b8e128e47b063a9a01fbfc1ddf75ce0942941fea57fdb211a6611e2af57e",
+    "chrome": "6392702f8a5a0f6534e82a78762d85e690e745fddb9ee1513b89bee0f4d541f4",
+    "chrome_plan": "c0530da69a91adf251e1fecd390fcc7dd2f90cfc7aa59be340a663e3db852b44",
+    "design": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   },
   "built_at": "2026-05-10T12:00:00.000Z"
 }
