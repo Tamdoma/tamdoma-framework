@@ -523,7 +523,8 @@ function isUnbuilt(siteRoot: string, siteId: string): boolean {
 	return open === null || cycleBaseline(open.site) === null;
 }
 
-for (const siteId of siteIds) {
+const affectedSiteIds: Set<string> = new Set(siteIds);
+for (const { site_id: siteId } of config.sites) {
 	const siteRoot = join(artifactRoot, siteId);
 	const pkg = readPackage(siteRoot);
 	const currentRevision: number = pkg?.revision ?? 0;
@@ -612,6 +613,8 @@ for (const siteId of siteIds) {
 			reasons = rebindReasons;
 		}
 	}
+
+	if (repair === 'not-repair' && !affectedSiteIds.has(siteId)) continue;
 
 	if (repair === 'not-repair' && pkg !== null && bindingRepair !== null && !isConsumed(bindingRepair, siteId, currentRevision)) {
 		if (bindingRepair.missing === 'copy' && !hasDisplayCopy) {
