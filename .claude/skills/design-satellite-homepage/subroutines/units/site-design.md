@@ -21,7 +21,7 @@ inputs:
 
 ## Inputs
 
-Read the spec YAML at `work.items[0].spec_path`. Fields: `unit`, `site_id`, `industry`, `direction`, `kinds` (page_kind → idea map), `sitemap_path`, `chrome_path`, `bodies_dir`, `home_display_path`, `photos_path`, `site_root`, `output_dir` (`05-design-system/site-design`), `cycle`, `revision`, `repairs_used`, `client_link_placement` (the site's link-plan placement: footer | rank | home | null — when it is footer the chrome must carry `{{{client_link}}}` inside its footer), `lockup` (the directions-declared brand lockup: `integrated` means the site name is part of the logo artwork, `separate` means a mark beside a text wordmark), `pinning` (the directions-declared header pinning: `sticky` or `static` — SITE_PACKAGE_PINNING below binds the header's CSS position to it), `arrangements` (the directions-declared container arrangement per page kind, keyed like `kinds`: `one-column`, `two-column`, `grid`, `stepped` or `split`), and optionally `repair` carrying `{reasons, revision, repairs_used}`.
+Read the spec YAML at `work.items[0].spec_path`. Fields: `unit`, `site_id`, `industry`, `direction`, `kinds` (page_kind → idea map), `sitemap_path`, `chrome_path`, `bodies_dir`, `home_display_path`, `photos_path`, `site_root`, `output_dir` (`05-design-system/site-design`), `cycle`, `revision`, `repairs_used`, `client_link_placement` (the site's link-plan placement: footer | rank | home | null — when it is footer the chrome must carry `{{{client_link}}}` inside its footer), `lockup` (the directions-declared brand lockup: `integrated` means the site name is part of the logo artwork, `separate` means a mark beside a text wordmark), `pinning` (the directions-declared header pinning: `sticky` or `static` — SITE_PACKAGE_PINNING below binds the header's CSS position to it), `arrangements` (the directions-declared container arrangement per page kind, keyed like `kinds`: `one-column`, `two-column`, `grid`, `stepped` or `split`), and optionally `repair` carrying `{reasons, revision, repairs_used, kind?}` — `kind` names the repair family, `rebind` for the home-hero rebinding.
 
 ## Session reading
 
@@ -63,7 +63,7 @@ SITE_PACKAGE_TEXT_REPEAT: the network save pass (`bun .claude/skills/_shared/scr
 
 ## Reading inputs
 
-Read the sitemap at `sitemap_path` for page kinds and slugs, the chrome at `chrome_path`, every page body under `bodies_dir` whose sitemap kind this package covers (bodies bind as `{{{body}}}` and the template styles them — the session designs the container, not the copy), the display sidecar at `home_display_path`, and the photos JSON at `photos_path`.
+Read the sitemap at `sitemap_path` for page kinds and slugs, the chrome at `chrome_path`, every page body under `bodies_dir` whose sitemap kind this package covers (bodies bind as `{{{body}}}` and the template styles them — the session designs the container, not the copy), the display sidecar at `home_display_path`, and the photos JSON at `photos_path`. In the home template `{{page.title}}` is the visible cover headline and `{{{display.lines}}}` renders the sidecar's 0-3 lines beside it; never write the display copy as literal text.
 
 Each kind's `arrangements` value is that kind's declared container arrangement: arrange the kind's template container by it (`one-column`, `two-column`, `grid`, `stepped` or `split`), the same steering role the kind's `kinds` idea plays, with no package check beyond the declared value.
 

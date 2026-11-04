@@ -61,6 +61,8 @@ SITE_PACKAGE_TEXT_REPEAT: the network save pass (`bun .claude/skills/_shared/scr
 
 Re-read the existing package under `05-design-system/site-design/` (`manifest.json`, `chrome.html`, `site.css`, `logo.svg`, `mark.svg`, `templates/`, `fonts/`) and the spec fields. The steering input is `repair.reasons`; apply it to the existing package — everything else stays. Each kind's `arrangements` value stays the declared container arrangement for that kind's template; a repair keeps it unless `repair.reasons` names it.
 
+When `repair.kind` is `rebind` the repair touches only the home template's hero: `{{page.title}}` becomes the visible cover headline, `{{{display.lines}}}` renders the display lines beside it, the literal display copy leaves, and nothing else in the package changes. The save check (`check-site-design.ts`) applies as for any repair.
+
 The output contract, the reading inputs, the font-fetch step and the constraints are the same as `units/site-design.md`; follow it. Write `manifest.json` with `cycle`, `revision` and `repairs_used` copied from the spec and `acceptance: null`.
 
 The `contact_profile` object carries the site's drawn contact pair resolved to `field_profile`, `layout` and `fields`; each field carries `id`, `label`, `type` and `required`. The contact template renders one control per field in order — `name` set to `id`, `type` rendered as the control's `type` attribute, `<textarea>` for `type: "textarea"`, `required` present as an attribute only when `field.required` is true, the `label` text beside the control — and no other named field. Contact and thank-you template text says nothing about whether a message is sent, delivered, stored, read or answered, or about what the form does or does not do.
