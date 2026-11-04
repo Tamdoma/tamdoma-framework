@@ -786,6 +786,24 @@ describe('check-site-design pinned renderer prepare', () => {
 		}
 	});
 
+	test('an unlisted site with an invalid build record names the record, not the network upgrade file', () => {
+		const siteRoot = stageSite('site-1');
+		try {
+			writeUpgrade(siteRoot, '1.15.0', ['site-2']);
+			const recordPath = writeBuildRecord(siteRoot, '1.15.0');
+			writeFileSync(recordPath, JSON.stringify({ _schema_version: 'wrong' }));
+			const result = runCheck(siteRoot);
+			expect(result.status).toBe(1);
+			const lines = oneViolation(result.out);
+			expect(lines).toHaveLength(1);
+			expect(lines[0]).toContain('BUILD_RECORD_INVALID');
+			expect(lines[0]).toContain(recordPath);
+			expect(lines[0]).toContain('unresolved');
+		} finally {
+			cleanup();
+		}
+	});
+
 	test('a malformed build record refuses with one violation naming the file', () => {
 		const siteRoot = stageSite('site-1');
 		try {
