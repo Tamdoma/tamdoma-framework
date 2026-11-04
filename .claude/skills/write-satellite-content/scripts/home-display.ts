@@ -10,8 +10,6 @@ import {
   buildReviewProperNounAllowlist,
   normalizeSuppliedFacts,
   scanPageLinks,
-  type ClaimBinding,
-  type ClaimBindingRefKind,
   type DossierGeography,
   type ProvidersDossier,
   type SuppliedFacts,
@@ -20,6 +18,17 @@ import { EMPTY_GEOGRAPHY, unknownProperNoun } from './assemble-page';
 import { loadSitemap } from '../../arch-differentiate-satellite-anatomy/scripts/sitemap-contract';
 import { loadPersona } from '../../arch-define-entity/scripts/persona-contract';
 import type { SatelliteNetworkConfig } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
+import {
+  HomeDisplayHalt,
+  type HomeDisplay,
+  type HomeDisplayField,
+} from './home-display-contract';
+
+export {
+  HomeDisplayHalt,
+  parseHomeDisplay,
+} from './home-display-contract';
+export type { HomeDisplay, HomeDisplayField } from './home-display-contract';
 
 export const DISPLAY_COPY_RULE =
   'A display field is plain text: no markdown links, no images, no bare URLs. ' +
@@ -27,93 +36,10 @@ export const DISPLAY_COPY_RULE =
   'Every number the dossier records (a provider rating, review count, fact-claim number or ranking-evidence value) that is printed in a field must be covered by a claim binding in that same field\'s claims[] whose provider, dossier_ref, source_url and observed_at match the dossier entry exactly. ' +
   'A number the dossier does not record needs no binding.';
 
-export type HomeDisplayField = { text: string; claims: ClaimBinding[] };
-
-export type HomeDisplay = {
-  schema_version: 1;
-  headline: HomeDisplayField;
-  lines: HomeDisplayField[];
-};
-
 export type DisplayCheckCtx = {
   allowlist: string[];
   geography: DossierGeography | null;
 };
-
-export class HomeDisplayHalt extends Error {
-  readonly code = 'HOME_DISPLAY_INVALID';
-  readonly siteId: string;
-  readonly field: string;
-  readonly detail: string;
-
-  constructor(siteId: string, field: string, detail: string) {
-    super(`HOME_DISPLAY_INVALID: ${siteId} ${field}: ${detail}`);
-    this.siteId = siteId;
-    this.field = field;
-    this.detail = detail;
-  }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-const CLAIM_BINDING_REF_KINDS: readonly ClaimBindingRefKind[] = ['fact', 'google_rating', 'google_review_count', 'ranking_evidence'];
-
-function parseClaimBinding(value: unknown, siteId: string, field: string): ClaimBinding {
-  if (!isRecord(value)) {
-    throw new HomeDisplayHalt(siteId, field, 'not an object');
-  }
-  for (const key of ['claim', 'provider', 'source_url', 'observed_at'] as const) {
-    if (typeof value[key] !== 'string') {
-      throw new HomeDisplayHalt(siteId, `${field}.${key}`, 'must be a string');
-    }
-  }
-  if (!isRecord(value.dossier_ref)
-    || !CLAIM_BINDING_REF_KINDS.includes(value.dossier_ref.kind as ClaimBindingRefKind)
-    || typeof value.dossier_ref.key !== 'string') {
-    throw new HomeDisplayHalt(siteId, `${field}.dossier_ref`, 'kind must be one of ' + CLAIM_BINDING_REF_KINDS.join(', ') + ' and key must be a string');
-  }
-  return value as unknown as ClaimBinding;
-}
-
-function parseDisplayField(value: unknown, siteId: string, field: string): HomeDisplayField {
-  if (!isRecord(value)) {
-    throw new HomeDisplayHalt(siteId, field, 'not an object');
-  }
-  if (typeof value.text !== 'string') {
-    throw new HomeDisplayHalt(siteId, `${field}.text`, 'must be a string');
-  }
-  if (!Array.isArray(value.claims)) {
-    throw new HomeDisplayHalt(siteId, `${field}.claims`, 'must be an array');
-  }
-  return {
-    text: value.text,
-    claims: value.claims.map((claim, index) => parseClaimBinding(claim, siteId, `${field}.claims[${index}]`)),
-  };
-}
-
-// The single boundary parse every consumer of the sidecar imports.
-export function parseHomeDisplay(value: unknown, siteId: string): HomeDisplay {
-  if (!isRecord(value)) {
-    throw new HomeDisplayHalt(siteId, 'root', 'not an object');
-  }
-  if (value.schema_version !== 1) {
-    throw new HomeDisplayHalt(siteId, 'schema_version', 'must be 1');
-  }
-  const headline = parseDisplayField(value.headline, siteId, 'headline');
-  if (!Array.isArray(value.lines)) {
-    throw new HomeDisplayHalt(siteId, 'lines', 'must be an array');
-  }
-  if (value.lines.length > 3) {
-    throw new HomeDisplayHalt(siteId, 'lines', 'at most 3 lines');
-  }
-  return {
-    schema_version: 1,
-    headline,
-    lines: value.lines.map((line, index) => parseDisplayField(line, siteId, `lines[${index}]`)),
-  };
-}
 
 // Field check context shared by every display checker: the site allowlist is
 // built exactly as verify-network's loadSite builds it, then widened with the

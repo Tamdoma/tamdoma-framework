@@ -19,6 +19,10 @@ import { load as loadYaml, YAMLException } from "js-yaml";
 import { sha256 as sha256Hex } from "../../../hooks/infrastructure/hash-canonical";
 import { hasSitePackage } from "../../_shared/libraries/site-design";
 import {
+	parseHomeDisplay,
+	type HomeDisplay,
+} from "../../write-satellite-content/scripts/home-display-contract";
+import {
 	isLocalQaAnswerAuthorId,
 	LOCAL_QA_ANSWER_STRIPPED_PROPS,
 	schemaTypeNames,
@@ -126,6 +130,12 @@ export interface SiteInputs {
 	siteType: SiteType;
 	contactUrlPath: string;
 	chrome: ChromeJson;
+	/**
+	 * The home-display sidecar when the site carries a package and its sitemap
+	 * routes a home page; null on pooled/package-less roots and home-less
+	 * sitemaps so the bundled renderer never requires it there.
+	 */
+	homeDisplay: HomeDisplay | null;
 }
 
 function halt(siteId: string, code: string, message: string): never {
@@ -289,6 +299,30 @@ export function loadSiteInputs(
 	);
 	if (contactEntry === undefined)
 		halt(siteId, "CONTACT_PAGE_MISSING", "sitemap.json has no contact page");
+	// home-display (plan D3): a packaged site with a home route must carry the
+	// sidecar; HomeDisplayHalt (HOME_DISPLAY_INVALID) propagates unchanged.
+	// Pooled and home-less sitemaps never read it.
+	let homeDisplay: HomeDisplay | null = null;
+	if (
+		hasSitePackage(siteRoot) &&
+		sitemapPages.some((page) => page.url_path === "/")
+	) {
+		const homeDisplayPath = path.join(
+			siteRoot,
+			"04-content",
+			"home-display.json",
+		);
+		if (!existsSync(homeDisplayPath))
+			halt(
+				siteId,
+				"INPUT_MISSING",
+				`required input missing: ${homeDisplayPath}`,
+			);
+		homeDisplay = parseHomeDisplay(
+			readJsonFile(homeDisplayPath, siteId, "INPUT_MISSING"),
+			siteId,
+		);
+	}
 	// The renderer emits the form action as <contact url>/thank-you (fixed
 	// slug per plan D3), so the gate accepts exactly the route it will post to.
 	const thankYouEntry = sitemapPages.find(
@@ -318,6 +352,7 @@ export function loadSiteInputs(
 		siteType: siteType as SiteType,
 		contactUrlPath: contactEntry.url_path,
 		chrome,
+		homeDisplay,
 	};
 }
 
@@ -644,7 +679,10 @@ export function collectSources(inputs: SiteInputs, siteId: string): PageSource[]
 		}
 		sources.push({
 			urlPath: route.url_path,
-			title: page.fm.title,
+			title:
+				route.url_path === "/" && inputs.homeDisplay !== null
+					? inputs.homeDisplay.headline.text
+					: page.fm.title,
 			metaDescription: page.fm.meta_description,
 			pageKind: page.fm.kind,
 			depth: route.depth,
