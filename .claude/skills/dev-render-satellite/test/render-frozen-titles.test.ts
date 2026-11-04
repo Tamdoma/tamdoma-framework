@@ -38,7 +38,17 @@ const siteSeed = (siteRoot: string, siteId: string): string =>
 
 /** Old frozen bundles validate personas against their own frozen schema (same mechanism as record-expectations stagePersonasFor). */
 function stagePersonaFor(versionDir: string, siteRoot: string): void {
-	const schema = readJson<{ properties: Record<string, unknown> }>(
+	const schema = readJson<{
+		properties: Record<
+			string,
+			{
+				type?: string;
+				const?: string;
+				additionalProperties?: boolean;
+				properties?: Record<string, unknown>;
+			}
+		>;
+	}>(
 		join(
 			versionDir,
 			"assets",
@@ -50,9 +60,23 @@ function stagePersonaFor(versionDir: string, siteRoot: string): void {
 	const shaped = Object.fromEntries(
 		Object.entries(persona).filter(([key]) => key in schema.properties),
 	);
-	shaped._schema_version = (
-		schema.properties._schema_version as { const: string }
-	).const;
+	// Same nested shaping as record-expectations stagePersonasFor: closed
+	// object subschemas (editorial_identity) drop fields the frozen schema
+	// predates — live personas now carry about_title.
+	for (const [key, subschema] of Object.entries(schema.properties)) {
+		if (subschema.type !== "object" || subschema.additionalProperties !== false) continue;
+		const value = shaped[key];
+		if (value === null || typeof value !== "object" || Array.isArray(value)) {
+			delete shaped[key];
+			continue;
+		}
+		shaped[key] = Object.fromEntries(
+			Object.entries(value).filter(
+				([nestedKey]) => nestedKey in (subschema.properties ?? {}),
+			),
+		);
+	}
+	shaped._schema_version = schema.properties._schema_version.const;
 	writeJson(personaPath, shaped);
 }
 
