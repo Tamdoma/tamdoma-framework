@@ -518,21 +518,29 @@ function validateDossierProvider(raw: unknown, cause: string): void {
   });
 }
 
-// The label is the writer-facing name of the criterion: a stored label wins
-// trimmed; a label-less pre-fix dossier derives one only under the two Google
-// criteria and any other label-less criterion halts rather than printing the
-// raw key (#528).
+// The label is the writer-facing name of the criterion. A stored label that
+// differs from its criterion is a real label and wins trimmed; a missing or
+// byte-equal stored label derives: the two Google labels for the Google
+// criteria, else the criterion's leading snake_case identifier with spaces.
+// A criterion with no identifier head returns null so callers can halt rather
+// than print the raw key (#528, #539).
+export function deriveRankingLabel(criterion: string, stored?: string): string | null {
+  if (stored !== undefined && stored !== criterion) {
+    return stored.trim();
+  }
+  if (criterion === "google_rating") {
+    return "Google rating";
+  }
+  if (criterion === "google_review_count") {
+    return "number of Google reviews";
+  }
+  const head = criterion.match(/^[A-Za-z][A-Za-z0-9_]*/)?.[0].replace(/_/g, " ").trim();
+  return head === undefined || head.length === 0 ? null : head;
+}
+
 export function parseRanking(ranking: DossierRanking): DossierRanking & { label: string } {
-  if (ranking.label !== undefined) {
-    return { ...ranking, label: ranking.label.trim() };
-  }
-  if (ranking.criterion === "google_rating") {
-    return { ...ranking, label: "Google rating" };
-  }
-  if (ranking.criterion === "google_review_count") {
-    return { ...ranking, label: "number of Google reviews" };
-  }
-  providersInvalid(`ranking criterion ${ranking.criterion} requires a label`);
+  const derived = deriveRankingLabel(ranking.criterion, ranking.label);
+  return { ...ranking, label: derived ?? providersInvalid(`ranking criterion ${ranking.criterion} requires a label`) };
 }
 
 function validateDossierRanking(raw: unknown, cause: string, providersPath: string): void {
@@ -542,7 +550,7 @@ function validateDossierRanking(raw: unknown, cause: string, providersPath: stri
   if (raw.label !== undefined && (typeof raw.label !== "string" || raw.label.trim().length === 0)) {
     providersInvalid(cause);
   }
-  if (raw.label === undefined && raw.criterion !== "google_rating" && raw.criterion !== "google_review_count") {
+  if ((raw.label === undefined || raw.label === raw.criterion) && deriveRankingLabel(raw.criterion, raw.label as string | undefined) === null) {
     providersInvalid(`${providersPath}: ${cause} criterion ${raw.criterion} requires a label`);
   }
   raw.evidence.forEach((entry, index) => {
@@ -1155,9 +1163,10 @@ function runEntries(text: string): string[] {
 
 // Proper nouns sourced from the geography itself: every provider fact claim
 // and the ranking label (parsed so a label-less pre-fix provider_context still
-// contributes its derived label). Prep bakes these through
-// buildReviewProperNounAllowlist; assembly unions them over provider_context so
-// briefs baked before this rule still pass without re-prep.
+// contributes its derived label; a stored label string contributes too, since
+// the dossier sourced it even when derivation supersedes it). Prep bakes these
+// through buildReviewProperNounAllowlist; assembly unions them over
+// provider_context so briefs baked before this rule still pass without re-prep.
 export function sourcedProperNouns(geography: DossierGeography): string[] {
   const entries = new Set<string>();
   for (const provider of geography.providers) {
@@ -1169,6 +1178,11 @@ export function sourcedProperNouns(geography: DossierGeography): string[] {
   }
   for (const entry of runEntries(parseRanking(geography.ranking).label)) {
     entries.add(entry);
+  }
+  if (typeof geography.ranking.label === "string") {
+    for (const entry of runEntries(geography.ranking.label)) {
+      entries.add(entry);
+    }
   }
   return [...entries].sort((left, right) => right.length - left.length);
 }
