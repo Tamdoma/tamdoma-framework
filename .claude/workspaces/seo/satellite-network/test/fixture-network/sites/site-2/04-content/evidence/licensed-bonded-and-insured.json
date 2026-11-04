@@ -1,0 +1,29 @@
+{
+  "_schema_version": "1.0.0",
+  "slug": "licensed-bonded-and-insured",
+  "meta_description": "How this site handles situations that do not fit standard plumbing advice: what it covers, how it checks published guidance, and where to start.",
+  "applied_ideas": [],
+  "claim_bindings": [],
+  "topic_bindings": [],
+  "quotations": [],
+  "anchor_judgments": [
+    {
+      "target_url": "https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
+      "anchor_text": "news on the WaterSense faucet specification",
+      "verdict": "YES",
+      "rationale": "The anchor names the topic of the linked ASPE Pipeline article on the WaterSense-labeled faucet specification, and the sentence presents it as published guidance the site reads."
+    },
+    {
+      "target_url": "https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962",
+      "anchor_text": "overview of tankless or demand-type water heaters",
+      "verdict": "YES",
+      "rationale": "The anchor repeats the topic of the linked Department of Energy page and the sentence presents it as published guidance the site reads."
+    }
+  ],
+  "anchor_judgments_body_sha256": "6de80ff61a2fb953102ecb7fc90656ac8b244c196645500207edc0904bddd221",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "6de80ff61a2fb953102ecb7fc90656ac8b244c196645500207edc0904bddd221"
+  }
+}

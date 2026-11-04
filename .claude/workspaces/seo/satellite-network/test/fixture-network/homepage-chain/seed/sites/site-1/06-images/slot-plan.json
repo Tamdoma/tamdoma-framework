@@ -124,7 +124,7 @@
             "height": 630,
             "width": 1200
           },
-          "drop_path": "06-images/pages/helpful-resources/og_card.png",
+          "drop_path": "06-images/pages/contact/og_card.png",
           "exif_required": "stripped",
           "format_fallback": "jpg",
           "format_preferred": "png",
@@ -138,7 +138,7 @@
           }
         }
       ],
-      "slug": "helpful-resources"
+      "slug": "contact"
     },
     {
       "kind": "home",

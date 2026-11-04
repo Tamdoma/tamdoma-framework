@@ -50,6 +50,7 @@ import {
 	writeBuildRecord,
 } from "../../_shared/libraries/build-record";
 import { hasHomepageDesign } from "../../_shared/libraries/homepage-design";
+import { stagePersonasFor } from "../../_shared/libraries/frozen-bundle-inputs";
 import { hasSitePackage } from "../../_shared/libraries/site-design";
 import { treeHash } from "../../_shared/libraries/tree-hash";
 import {
@@ -78,7 +79,7 @@ import {
 	VariantAssignmentHalt,
 } from "./variant-assignment";
 
-export const RENDERER_VERSION = "1.14.0";
+export const RENDERER_VERSION = "1.15.0";
 
 /** First renderer that requires a site-design package instead of the pooled inputs (plan D1). */
 export const PACKAGE_MIN_RENDERER = "1.12.0";
@@ -292,7 +293,7 @@ interface RenderedSite {
 }
 
 /** Run the frozen bundle for <version>; halts are surfaced as SiteRenderHalt. */
-async function runFrozenBundle(
+export async function runFrozenBundle(
 	versionName: string,
 	version: VersionDir,
 	siteId: string,
@@ -311,6 +312,9 @@ async function runFrozenBundle(
 			seed,
 		}),
 	);
+	// Old bundles reject the optional about_title field. Restore the persona
+	// after rendering, before the build record hashes inputs.
+	const personaOriginals = stagePersonasFor(version.dir, [siteRoot]);
 	try {
 		const proc = spawnSync("bun", [version.bundlePath, requestPath], {
 			encoding: "utf8",
@@ -341,6 +345,9 @@ async function runFrozenBundle(
 		};
 	} finally {
 		rmSync(requestPath, { force: true });
+		for (const [personaPath, raw] of personaOriginals) {
+			writeFileSync(personaPath, raw);
+		}
 	}
 }
 

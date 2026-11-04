@@ -1,0 +1,29 @@
+{
+  "_schema_version": "1.0.0",
+  "slug": "licenses-certifications-and-insurance",
+  "meta_description": "How this site approaches pricing: the coverage, the rate guides and cost databases it surveys, and a calm way to compare a ballpark with a firm quote.",
+  "applied_ideas": [],
+  "claim_bindings": [],
+  "quotations": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "2018 International Plumbing Code",
+      "target_url": "https://codes.iccsafe.org/content/Ipc2018",
+      "verdict": "YES",
+      "rationale": "Anchor names the linked code edition and the sentence only calls it a public reference."
+    },
+    {
+      "anchor_text": "NMSU's water conservation page",
+      "target_url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
+      "verdict": "YES",
+      "rationale": "Anchor names the linked NMSU page and the sentence ties it to household water habits."
+    }
+  ],
+  "anchor_judgments_body_sha256": "16f7c81c5e0517092ab0d352c86d95c4ea3437a8519dbf4b1ed3701f44a43690",
+  "topic_bindings": [],
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "16f7c81c5e0517092ab0d352c86d95c4ea3437a8519dbf4b1ed3701f44a43690"
+  }
+}

@@ -126,7 +126,7 @@ const patchContactPair = (siteRoot: string): void => {
 	);
 	if (contact === undefined)
 		throw new Error("fixture sitemap lacks contact page");
-	contact.contact_pair = { field_profile: "standard", layout: "two-column" };
+	contact.contact_pair = { field_profile: "split_message", layout: "two-column" };
 	writeJson(sitemapPath, sitemap);
 };
 

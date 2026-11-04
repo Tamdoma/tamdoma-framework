@@ -1,265 +1,259 @@
 {
- "dilutor_count_range": {
-  "max": 4,
-  "min": 2
- },
- "generated_at": "2026-05-10T12:00:00.000Z",
- "mode": "production",
- "pages": [
-  {
-   "dilutors": [
-    {
-     "source": "fresh",
-     "title": "Fix a Leak Week | US EPA",
-     "url": "https://www.epa.gov/watersense/fix-leak-week",
-     "verified_at": "2026-10-24T00:00:00.000Z"
-    },
-    {
-     "source": "fresh",
-     "title": "Rules, Forms, & Other Aides for Designers | UA Cooperative Extension",
-     "url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
-     "verified_at": "2026-05-10T12:00:00.000Z"
-    },
-    {
-     "source": "fresh",
-     "title": "EPA Researchers Share Approaches to Identify Lead Service Lines | US EPA",
-     "url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
-     "verified_at": "2026-05-10T12:00:00.000Z"
-    },
-    {
-     "source": "fresh",
-     "title": "Understanding Your Household Septic System | UA Cooperative Extension",
-     "url": "https://extension.arizona.edu/publication/understanding-your-household-septic-system",
-     "verified_at": "2026-05-10T12:00:00.000Z"
-    }
-   ],
-   "slug": "home"
+  "dilutor_count_range": {
+    "max": 4,
+    "min": 2
   },
-  {
-   "dilutors": [
+  "generated_at": "2026-05-10T12:00:00.000Z",
+  "mode": "production",
+  "pages": [
     {
-     "source": "fresh",
-     "title": "Fix a Leak Week | US EPA",
-     "url": "https://www.epa.gov/watersense/fix-leak-week",
-     "verified_at": "2026-10-24T00:00:00.000Z"
+      "dilutors": [
+        {
+          "source": "fresh",
+          "title": "NSF/ANSI 61-2010 - Drinking Water System Components - Health Effects",
+          "url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Rules, Forms, & Other Aides for Designers | UA Cooperative Extension",
+          "url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "source": "fresh",
+          "title": "EPA Researchers Share Approaches to Identify Lead Service Lines | US EPA",
+          "url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Understanding Your Household Septic System | UA Cooperative Extension",
+          "url": "https://extension.arizona.edu/publication/understanding-your-household-septic-system",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ],
+      "slug": "home"
     },
     {
-     "source": "fresh",
-     "title": "Rules, Forms, & Other Aides for Designers | UA Cooperative Extension",
-     "url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
-     "verified_at": "2026-05-10T12:00:00.000Z"
+      "dilutors": [
+        {
+          "source": "fresh",
+          "title": "NSF/ANSI 61-2010 - Drinking Water System Components - Health Effects",
+          "url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Rules, Forms, & Other Aides for Designers | UA Cooperative Extension",
+          "url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "source": "fresh",
+          "title": "EPA Researchers Share Approaches to Identify Lead Service Lines | US EPA",
+          "url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ],
+      "slug": "water-heater-services"
     },
     {
-     "source": "fresh",
-     "title": "EPA Researchers Share Approaches to Identify Lead Service Lines | US EPA",
-     "url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
-     "verified_at": "2026-05-10T12:00:00.000Z"
+      "dilutors": [
+        {
+          "source": "fresh",
+          "title": "NSF/ANSI 61-2010 - Drinking Water System Components - Health Effects",
+          "url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Rules, Forms, & Other Aides for Designers | UA Cooperative Extension",
+          "url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "source": "fresh",
+          "title": "EPA Researchers Share Approaches to Identify Lead Service Lines | US EPA",
+          "url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ],
+      "slug": "appliance-installation"
+    },
+    {
+      "dilutors": [
+        {
+          "source": "fresh",
+          "title": "NSF/ANSI 61-2010 - Drinking Water System Components - Health Effects",
+          "url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Rules, Forms, & Other Aides for Designers | UA Cooperative Extension",
+          "url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ],
+      "slug": "plumbing-installation-services"
+    },
+    {
+      "dilutors": [
+        {
+          "source": "fresh",
+          "title": "NSF/ANSI 61-2010 - Drinking Water System Components - Health Effects",
+          "url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Rules, Forms, & Other Aides for Designers | UA Cooperative Extension",
+          "url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ],
+      "slug": "iron-horse"
+    },
+    {
+      "dilutors": [
+        {
+          "source": "fresh",
+          "title": "NSF/ANSI 61-2010 - Drinking Water System Components - Health Effects",
+          "url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Rules, Forms, & Other Aides for Designers | UA Cooperative Extension",
+          "url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ],
+      "slug": "poets-square"
+    },
+    {
+      "dilutors": [
+        {
+          "source": "fresh",
+          "title": "NSF/ANSI 61-2010 - Drinking Water System Components - Health Effects",
+          "url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Rules, Forms, & Other Aides for Designers | UA Cooperative Extension",
+          "url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "source": "fresh",
+          "title": "EPA Researchers Share Approaches to Identify Lead Service Lines | US EPA",
+          "url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Understanding Your Household Septic System | UA Cooperative Extension",
+          "url": "https://extension.arizona.edu/publication/understanding-your-household-septic-system",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ],
+      "slug": "awards-and-recognition"
+    },
+    {
+      "dilutors": [
+        {
+          "source": "fresh",
+          "title": "NSF/ANSI 61-2010 - Drinking Water System Components - Health Effects",
+          "url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Rules, Forms, & Other Aides for Designers | UA Cooperative Extension",
+          "url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ],
+      "slug": "contact"
+    },
+    {
+      "dilutors": [
+        {
+          "source": "fresh",
+          "title": "NSF/ANSI 61-2010 - Drinking Water System Components - Health Effects",
+          "url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Rules, Forms, & Other Aides for Designers | UA Cooperative Extension",
+          "url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "source": "fresh",
+          "title": "EPA Researchers Share Approaches to Identify Lead Service Lines | US EPA",
+          "url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Understanding Your Household Septic System | UA Cooperative Extension",
+          "url": "https://extension.arizona.edu/publication/understanding-your-household-septic-system",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ],
+      "slug": "why-you-should-consider-plumbing-as-a-career"
+    },
+    {
+      "dilutors": [
+        {
+          "source": "fresh",
+          "title": "NSF/ANSI 61-2010 - Drinking Water System Components - Health Effects",
+          "url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Rules, Forms, & Other Aides for Designers | UA Cooperative Extension",
+          "url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "source": "fresh",
+          "title": "EPA Researchers Share Approaches to Identify Lead Service Lines | US EPA",
+          "url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ],
+      "slug": "roto-rooter-jingle-turns-67"
+    },
+    {
+      "dilutors": [
+        {
+          "source": "fresh",
+          "title": "NSF/ANSI 61-2010 - Drinking Water System Components - Health Effects",
+          "url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Rules, Forms, & Other Aides for Designers | UA Cooperative Extension",
+          "url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "source": "fresh",
+          "title": "EPA Researchers Share Approaches to Identify Lead Service Lines | US EPA",
+          "url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ],
+      "slug": "thank-you"
     }
-   ],
-   "slug": "water-heater-services"
-  },
-  {
-   "dilutors": [
-    {
-     "source": "fresh",
-     "title": "Fix a Leak Week | US EPA",
-     "url": "https://www.epa.gov/watersense/fix-leak-week",
-     "verified_at": "2026-10-24T00:00:00.000Z"
-    },
-    {
-     "source": "fresh",
-     "title": "Rules, Forms, & Other Aides for Designers | UA Cooperative Extension",
-     "url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
-     "verified_at": "2026-05-10T12:00:00.000Z"
-    },
-    {
-     "source": "fresh",
-     "title": "EPA Researchers Share Approaches to Identify Lead Service Lines | US EPA",
-     "url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
-     "verified_at": "2026-05-10T12:00:00.000Z"
-    }
-   ],
-   "slug": "appliance-installation"
-  },
-  {
-   "dilutors": [
-    {
-     "source": "fresh",
-     "title": "Fix a Leak Week | US EPA",
-     "url": "https://www.epa.gov/watersense/fix-leak-week",
-     "verified_at": "2026-10-24T00:00:00.000Z"
-    },
-    {
-     "source": "fresh",
-     "title": "Rules, Forms, & Other Aides for Designers | UA Cooperative Extension",
-     "url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
-     "verified_at": "2026-05-10T12:00:00.000Z"
-    }
-   ],
-   "slug": "plumbing-installation-services"
-  },
-  {
-   "dilutors": [
-    {
-     "source": "fresh",
-     "title": "Fix a Leak Week | US EPA",
-     "url": "https://www.epa.gov/watersense/fix-leak-week",
-     "verified_at": "2026-10-24T00:00:00.000Z"
-    },
-    {
-     "source": "fresh",
-     "title": "Rules, Forms, & Other Aides for Designers | UA Cooperative Extension",
-     "url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
-     "verified_at": "2026-05-10T12:00:00.000Z"
-    }
-   ],
-   "slug": "iron-horse"
-  },
-  {
-   "dilutors": [
-    {
-     "source": "fresh",
-     "title": "Fix a Leak Week | US EPA",
-     "url": "https://www.epa.gov/watersense/fix-leak-week",
-     "verified_at": "2026-10-24T00:00:00.000Z"
-    },
-    {
-     "source": "fresh",
-     "title": "Rules, Forms, & Other Aides for Designers | UA Cooperative Extension",
-     "url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
-     "verified_at": "2026-05-10T12:00:00.000Z"
-    }
-   ],
-   "slug": "poets-square"
-  },
-  {
-   "dilutors": [
-    {
-     "source": "fresh",
-     "title": "Fix a Leak Week | US EPA",
-     "url": "https://www.epa.gov/watersense/fix-leak-week",
-     "verified_at": "2026-10-24T00:00:00.000Z"
-    },
-    {
-     "source": "fresh",
-     "title": "Rules, Forms, & Other Aides for Designers | UA Cooperative Extension",
-     "url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
-     "verified_at": "2026-05-10T12:00:00.000Z"
-    },
-    {
-     "source": "fresh",
-     "title": "EPA Researchers Share Approaches to Identify Lead Service Lines | US EPA",
-     "url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
-     "verified_at": "2026-05-10T12:00:00.000Z"
-    },
-    {
-     "source": "fresh",
-     "title": "Understanding Your Household Septic System | UA Cooperative Extension",
-     "url": "https://extension.arizona.edu/publication/understanding-your-household-septic-system",
-     "verified_at": "2026-05-10T12:00:00.000Z"
-    }
-   ],
-   "slug": "awards-and-recognition"
-  },
-  {
-   "dilutors": [
-    {
-     "source": "fresh",
-     "title": "Fix a Leak Week | US EPA",
-     "url": "https://www.epa.gov/watersense/fix-leak-week",
-     "verified_at": "2026-10-24T00:00:00.000Z"
-    },
-    {
-     "source": "fresh",
-     "title": "Rules, Forms, & Other Aides for Designers | UA Cooperative Extension",
-     "url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
-     "verified_at": "2026-05-10T12:00:00.000Z"
-    },
-    {
-     "source": "fresh",
-     "title": "EPA Researchers Share Approaches to Identify Lead Service Lines | US EPA",
-     "url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
-     "verified_at": "2026-05-10T12:00:00.000Z"
-    }
-   ],
-   "slug": "helpful-resources"
-  },
-  {
-   "dilutors": [
-    {
-     "source": "fresh",
-     "title": "Fix a Leak Week | US EPA",
-     "url": "https://www.epa.gov/watersense/fix-leak-week",
-     "verified_at": "2026-10-24T00:00:00.000Z"
-    },
-    {
-     "source": "fresh",
-     "title": "Rules, Forms, & Other Aides for Designers | UA Cooperative Extension",
-     "url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
-     "verified_at": "2026-05-10T12:00:00.000Z"
-    },
-    {
-     "source": "fresh",
-     "title": "EPA Researchers Share Approaches to Identify Lead Service Lines | US EPA",
-     "url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
-     "verified_at": "2026-05-10T12:00:00.000Z"
-    },
-    {
-     "source": "fresh",
-     "title": "Understanding Your Household Septic System | UA Cooperative Extension",
-     "url": "https://extension.arizona.edu/publication/understanding-your-household-septic-system",
-     "verified_at": "2026-05-10T12:00:00.000Z"
-    }
-   ],
-   "slug": "why-you-should-consider-plumbing-as-a-career"
-  },
-  {
-   "dilutors": [
-    {
-     "source": "fresh",
-     "title": "Fix a Leak Week | US EPA",
-     "url": "https://www.epa.gov/watersense/fix-leak-week",
-     "verified_at": "2026-10-24T00:00:00.000Z"
-    },
-    {
-     "source": "fresh",
-     "title": "Rules, Forms, & Other Aides for Designers | UA Cooperative Extension",
-     "url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
-     "verified_at": "2026-05-10T12:00:00.000Z"
-    },
-    {
-     "source": "fresh",
-     "title": "EPA Researchers Share Approaches to Identify Lead Service Lines | US EPA",
-     "url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
-     "verified_at": "2026-05-10T12:00:00.000Z"
-    }
-   ],
-   "slug": "roto-rooter-jingle-turns-67"
-  },
-  {
-   "dilutors": [
-    {
-     "source": "fresh",
-     "title": "Fix a Leak Week | US EPA",
-     "url": "https://www.epa.gov/watersense/fix-leak-week",
-     "verified_at": "2026-10-24T00:00:00.000Z"
-    },
-    {
-     "source": "fresh",
-     "title": "Rules, Forms, & Other Aides for Designers | UA Cooperative Extension",
-     "url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
-     "verified_at": "2026-05-10T12:00:00.000Z"
-    },
-    {
-     "source": "fresh",
-     "title": "EPA Researchers Share Approaches to Identify Lead Service Lines | US EPA",
-     "url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
-     "verified_at": "2026-05-10T12:00:00.000Z"
-    }
-   ],
-   "slug": "thank-you"
-  }
- ],
- "schema_version": "0.1.0",
- "site_id": "site-1"
+  ],
+  "schema_version": "0.1.0",
+  "site_id": "site-1"
 }

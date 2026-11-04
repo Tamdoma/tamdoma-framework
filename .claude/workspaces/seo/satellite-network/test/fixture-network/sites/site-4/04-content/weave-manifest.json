@@ -113,14 +113,14 @@
     {
       "site_id": "site-4",
       "page_slug": "licenses-certifications-and-insurance",
-      "url": "https://www.familyhandyman.com/project/how-to-unclog-a-drain-with-drain-auger/",
-      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+      "url": "https://codes.iccsafe.org/content/Ipc2018",
+      "iso_timestamp": "2026-11-04T01:48:56.753Z"
     },
     {
       "site_id": "site-4",
       "page_slug": "licenses-certifications-and-insurance",
-      "url": "https://www.energy.ca.gov/publications/2019/solar-water-heating-assessment-project-understanding-and-improving-effectiveness",
-      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+      "url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
+      "iso_timestamp": "2026-11-04T01:48:56.753Z"
     },
     {
       "site_id": "site-4",
@@ -945,43 +945,37 @@
       "kind": "about",
       "generation": {
         "source": "session",
-        "session_id": "215bc908-d56e-4a4a-a496-87bd6024e8c5",
-        "tool_use_id": "write-satellite-batch-b8-licenses-certifications-and-insurance",
-        "body_sha256": "f15ba93e159648f8d44452f835cb859a3469ba2395f08fa76c53a9e1884a9d4d"
+        "body_sha256": "16f7c81c5e0517092ab0d352c86d95c4ea3437a8519dbf4b1ed3701f44a43690"
       },
       "links": [
         {
           "kind": "dilutor",
-          "anchor_text": "Family Handyman walkthrough on clearing a clog with a drain auger",
+          "anchor_text": "2018 International Plumbing Code",
           "anchor_type": "dilutor",
-          "target_url": "https://www.familyhandyman.com/project/how-to-unclog-a-drain-with-drain-auger/",
+          "target_url": "https://codes.iccsafe.org/content/Ipc2018",
           "position": "dilutor"
         },
         {
           "kind": "dilutor",
-          "anchor_text": "California Energy Commission solar water heating assessment",
+          "anchor_text": "NMSU's water conservation page",
           "anchor_type": "dilutor",
-          "target_url": "https://www.energy.ca.gov/publications/2019/solar-water-heating-assessment-project-understanding-and-improving-effectiveness",
+          "target_url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
           "position": "dilutor"
         }
       ],
-      "anchor_judgments_body_sha256": "f15ba93e159648f8d44452f835cb859a3469ba2395f08fa76c53a9e1884a9d4d",
+      "anchor_judgments_body_sha256": "16f7c81c5e0517092ab0d352c86d95c4ea3437a8519dbf4b1ed3701f44a43690",
       "anchor_judgments": [
         {
-          "anchor_text": "Family Handyman walkthrough on clearing a clog with a drain auger",
-          "target_url": "https://www.familyhandyman.com/project/how-to-unclog-a-drain-with-drain-auger/",
+          "anchor_text": "2018 International Plumbing Code",
+          "target_url": "https://codes.iccsafe.org/content/Ipc2018",
           "verdict": "YES",
-          "rationale": "Anchor matches the Family Handyman drain auger guide; offered as an example of a source near a price. Loose topical fit to a credentials page.",
-          "session_id": "215bc908-d56e-4a4a-a496-87bd6024e8c5",
-          "tool_use_id": "write-satellite-batch-b8-licenses-certifications-and-insurance"
+          "rationale": "Anchor names the linked code edition and the sentence only calls it a public reference."
         },
         {
-          "anchor_text": "California Energy Commission solar water heating assessment",
-          "target_url": "https://www.energy.ca.gov/publications/2019/solar-water-heating-assessment-project-understanding-and-improving-effectiveness",
+          "anchor_text": "NMSU's water conservation page",
+          "target_url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
           "verdict": "YES",
-          "rationale": "Anchor matches the CEC solar water heating assessment; text notes it looks at California households. Loose topical fit to a credentials page.",
-          "session_id": "215bc908-d56e-4a4a-a496-87bd6024e8c5",
-          "tool_use_id": "write-satellite-batch-b8-licenses-certifications-and-insurance"
+          "rationale": "Anchor names the linked NMSU page and the sentence ties it to household water habits."
         }
       ]
     },

@@ -115,9 +115,11 @@ const CAPTURE_DIR_REL = '.temp/hook-capture';
 const BLUEPRINT = 'satellite-network-v2';
 const STRIPPED_SESSION_ENV: string[] = ['CLAUDE_CODE_SUBAGENT_MODEL', 'CLAUDE_CODE_SUBAGENT_MODEL_FORCE', 'CLAUDE_CODE_EFFORT_LEVEL'];
 const DISPATCH_BIND_TIMEOUT_MS = 900_000;
-// Grant bounds: batch sessions = named sites (create) + 1 chrome repair +
-// 1 copy repair; copy-cycle judgment sessions <= 2. The counters are asserted
-// before every launch so an over-budget run aborts instead of launching.
+// Grant bounds (leaf grant amended 2026-11-04): batch-type sessions =
+// page sites (create) + 1 mechanical repair per named site + 1 copy repair
+// session; copy-cycle judgment sessions <= 2, for at most 11 launches.
+// The counters are asserted before every launch so an over-budget run
+// aborts instead of launching.
 const MAX_COPY_JUDGMENT_SESSIONS = 2;
 const MAX_COPY_REPAIR_ROUNDS = 1;
 const MAX_MECHANICAL_REPAIR_ROUNDS = 1;
@@ -619,6 +621,7 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
   const namedSites = [...new Set(units.map((u) => u.siteId))];
   const namedPageUnits = new Set(units.filter((u) => u.slug !== 'chrome').map((u) => u.siteId + '/' + u.slug));
   const namedChromeSites = new Set(units.filter((u) => u.slug === 'chrome').map((u) => u.siteId));
+  const expectedBatches = new Set(units.filter((u) => u.slug !== 'chrome').map((u) => u.siteId)).size;
   const snapshot = new Map<string, Map<string, string>>();
   for (const siteId of namedSites) {
     snapshot.set(siteId, hashTree(path.join(FIXTURE_ROOT, 'sites', siteId)));
@@ -641,7 +644,7 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
   });
   const budget: SessionBudget = {
     batchLaunches: 0,
-    batchMax: namedPageUnits.size > 0 ? namedSites.length + (namedChromeSites.size > 0 ? 1 : 0) + MAX_COPY_REPAIR_ROUNDS : namedChromeSites.size + MAX_COPY_REPAIR_ROUNDS,
+    batchMax: expectedBatches + namedSites.length * MAX_MECHANICAL_REPAIR_ROUNDS + MAX_COPY_REPAIR_ROUNDS,
     judgmentSessions: 0,
   };
 
@@ -743,7 +746,6 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
     ], consumer.root, 'batch-lane reconcile');
   }
   const handoffFiles = emitCreateRound(consumer, paths, 2);
-  const expectedBatches = new Set(units.filter((u) => u.slug !== 'chrome').map((u) => u.siteId)).size;
   if (handoffFiles.length !== expectedBatches) {
     fail('batch-lane create emitted ' + handoffFiles.length + ' handoffs, expected ' + expectedBatches + ' (one per named site)');
   }
@@ -799,10 +801,16 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
     if (typeof targetCity !== 'string') fail('config site ' + siteId + ' has no target_city');
     const manifest = recordedManifests.get(siteId) ?? fail('evidence synthesis: ' + siteId + ' has no recorded manifest to rebuild keep-set evidence from');
     const linkPlan = readJson<{ client_url?: string; rank_topn_slug?: string; planned_topn_slug?: string; pages: { slug: string }[] }>(path.join(siteRootAbs, '04-content', 'link-plan.json'));
-    const dilutors = readJson<{ pages: { slug: string; dilutors: { url: string }[] }[] }>(path.join(siteRootAbs, '04-content', 'dilutors.json'));
     const namedSlugs = new Set(units.filter((u) => u.siteId === siteId && u.slug !== 'chrome').map((u) => u.slug));
     for (const entry of manifest.pages) {
       if (namedSlugs.has(entry.slug)) continue;
+      // Keep-set pages replay their recorded weave: the manifest's own
+      // dilutor links are the recorded placement. The regenerated
+      // dilutors.json can reassign URLs upstream of a recording; asserting
+      // recorded bodies against it would fabricate a keep-set defect.
+      const recordedDilutorUrls = (entry.links ?? [])
+        .filter((link) => link.kind === 'dilutor')
+        .map((link) => link.target_url);
       const evidence = await synthesizeEvidence({
         siteRootAbs,
         slug: entry.slug,
@@ -811,7 +819,7 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
         targetCity,
         clientUrl: linkPlan.client_url ?? config.client.website ?? config.client.primary_site ?? '',
         clientName: config.client.name,
-        dilutorUrls: (dilutors.pages.find((p) => p.slug === entry.slug)?.dilutors ?? []).map((d) => d.url),
+        dilutorUrls: recordedDilutorUrls,
         plannedTopnSlug: linkPlan.planned_topn_slug ?? linkPlan.rank_topn_slug ?? null,
         kind: entry.kind,
       });
@@ -897,10 +905,11 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
 
   let mechanicalRepairs = 0;
   let copyRepairs = 0;
+  const mechanicalRepairedSites: Set<string> = new Set();
   let gateSeq = 0;
   const nextGate = (): string => 'content-verify-gate-' + (++gateSeq);
 
-  const runRepairWave = async (unitIds: string[], gateId: string, repairRound: number): Promise<void> => {
+  const runRepairWave = async (unitIds: string[], gateId: string, repairRound: number, copyRouted: boolean): Promise<void> => {
     const bad = unitIds.filter((id) => !allowedUnit(id));
     if (bad.length > 0) fail('verify findings outside named units: ' + JSON.stringify(bad));
     // batch-lane repair routes every repair on a batch group into its
@@ -923,11 +932,23 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
       repoRel(consumer.root, path.join(paths.handoffDir, gateId + '.json')),
     ], consumer.root, 'batch-lane repair');
     const repairFiles = out.stdout.split('\n').map((l) => l.trim()).filter((l) => l.endsWith('.json'));
+    if (copyRouted && repairFiles.length > 1) {
+      fail('session guard: copy repair requires ' + repairFiles.length + ' sessions; bound is 1');
+    }
     for (const file of repairFiles) {
       const doc = readJson<{ work?: { items?: { unit_id?: unknown }[] } }>(file);
       const ids = (doc.work?.items ?? []).map((item) => String(item.unit_id));
       const outside = ids.filter((id) => !allowedUnit(id));
       if (outside.length > 0) fail('repair handoff ' + file + ' holds units outside named set: ' + JSON.stringify(outside));
+      // Grant: at most one mechanical repair session per site. A copy-routed
+      // wave holds at most one session; mechanical waves count per site.
+      if (!copyRouted) {
+        const sites = new Set(ids.map((id) => id.split('/')[0]));
+        for (const site of sites) {
+          if (mechanicalRepairedSites.has(site)) fail('mechanical repair session 2 for site ' + site + ' exceeds the granted bound');
+          mechanicalRepairedSites.add(site);
+        }
+      }
       guardBatch(budget);
       await runRepairSession(consumer, 'content-verify', file, [], sessions);
     }
@@ -945,8 +966,11 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
       : [];
     const scoped: ReturnType<typeof scopeCopyReview> = scopeCopyReview(round.entries, copyFindings, namedPageUnits);
     for (const finding of scoped.carried) carriedCopyFindings.set(JSON.stringify(finding), finding);
-    checkOutsideBaseline(scoped.entries);
     const namedPending = scoped.entries.filter((e) => allowedUnit(e.unit_id)).map((e) => e.unit_id);
+    // Gate after repair: a novel outside finding co-attributed with a named
+    // unit (cross-site rules flag every member) clears when the named unit's
+    // repair lands, so the refusal runs only once no named repair is pending.
+    if (namedPending.length === 0) checkOutsideBaseline(scoped.entries);
     if (round.kind === 'verdict_needed' || (namedPending.length === 0 && budget.judgmentSessions === 0)) {
       await judgmentSession(consumer, paths, 'content-verify-copy-judgment-' + gateSeq, round.gateId, namedPageUnits, budget, sessions);
       round = runVerifyRound(consumer, paths, nextGate(), repairsAbs);
@@ -958,7 +982,7 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
     if (!copyRouted && mechanicalRepairs >= MAX_MECHANICAL_REPAIR_ROUNDS) fail('mechanical repair round 2 exceeds the bound');
     const repairRound = 3 + mechanicalRepairs + copyRepairs;
     if (copyRouted) copyRepairs += 1; else mechanicalRepairs += 1;
-    await runRepairWave(namedPending, round.gateId, repairRound);
+    await runRepairWave(namedPending, round.gateId, repairRound, copyRouted);
     round = runVerifyRound(consumer, paths, nextGate(), repairsAbs);
   }
   log('verify accepted after ' + gateSeq + ' gate round(s), ' + sessions.length + ' session(s)');

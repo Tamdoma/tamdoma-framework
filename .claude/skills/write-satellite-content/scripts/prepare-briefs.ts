@@ -947,7 +947,15 @@ function briefJson(
     ...(inputs.geography === null ? {} : { client_name: inputs.clientName }),
     client_url: inputs.clientUrl,
     planned_topn_slug: inputs.plannedTopnSlug,
-    editorial_identity: inputs.persona.editorial_identity,
+    // Only the five writer-facing fields project; about_title stays out of
+    // briefs (K2) and reaches writers via the about page's title instead.
+    editorial_identity: {
+      identity_id: inputs.persona.editorial_identity.identity_id,
+      site_reason: inputs.persona.editorial_identity.site_reason,
+      topic_focus: inputs.persona.editorial_identity.topic_focus,
+      research_method: inputs.persona.editorial_identity.research_method,
+      voice: inputs.persona.editorial_identity.voice,
+    },
     ...(fields.page_kind === 'dilutor_choice' ? {} : {
       direction: {
         reader_purpose: inputs.direction.reader_purpose,

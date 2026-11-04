@@ -8,7 +8,7 @@ meta_description: Your form submission went through. Find where to read next on 
 schema_payload_path: 02-schema/schema.json
 slug: thank-you
 title: Thank You
-url_path: /24-7-services/thank-you
+url_path: /contact/thank-you
 ---
 
 ## Message received

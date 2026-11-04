@@ -228,6 +228,8 @@ describe('site-package render', () => {
 					? 'group'
 					: (li.querySelector('a')?.getAttribute('href') ?? ''),
 			);
+			// about-identity-title: the refreshed seed selection carries /contact
+			// as a real top-level route alongside the two grouped pairs.
 			expect(topKeys).toEqual([
 				'/',
 				'group',
@@ -236,6 +238,7 @@ describe('site-package render', () => {
 				'/awards-and-recognition',
 				'/why-you-should-consider-plumbing-as-a-career',
 				'/roto-rooter-jingle-turns-67',
+				'/contact',
 			]);
 
 			// The menu shows the same tree as plain nested lists — no
@@ -279,7 +282,9 @@ describe('site-package render', () => {
 		const ctx = seedPackageRun('contact');
 		try {
 			await renderNetwork(ctx);
-			const contact = parseHtml(readDist(ctx, 'site-2', '24-7-services/index.html'));
+			// about-identity-title: site-2's contact page moved to /contact in
+			// the refreshed seed.
+			const contact = parseHtml(readDist(ctx, 'site-2', 'contact/index.html'));
 			const forms = contact.querySelectorAll('form');
 			expect(forms.length).toBe(1);
 			const elements = forms[0].querySelectorAll('[name]');
@@ -324,7 +329,7 @@ describe('site-package render', () => {
 				(error: unknown) => error,
 			);
 			expect(thrown).toBeNull();
-			const contact = parseHtml(readDist(ctx, 'site-2', '24-7-services/index.html'));
+			const contact = parseHtml(readDist(ctx, 'site-2', 'contact/index.html'));
 			expect(contact.querySelectorAll('form').length).toBe(1);
 		} finally {
 			cleanup();

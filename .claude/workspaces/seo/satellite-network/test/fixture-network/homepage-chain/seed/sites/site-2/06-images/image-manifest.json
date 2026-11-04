@@ -11,36 +11,6 @@
   "dimensions_tolerance_pct": 5,
   "pages": [
     {
-      "slug": "24-7-services",
-      "kind": "contact",
-      "slots": [
-        {
-          "slot_id": "og_card",
-          "aspect_ratio": "1200:630",
-          "dimensions_target": {
-            "height": 630,
-            "width": 1200
-          },
-          "dimensions_min": {
-            "height": 630,
-            "width": 1200
-          },
-          "descriptive_prompt": "credible independent operator-ready contact visual for a nearby audience in Tucson, AZ clean studio-like light using restrained commercial composition",
-          "reference_path": "06-images/og-card-template.svg",
-          "drop_path": "06-images/pages/24-7-services/og_card.png",
-          "format_preferred": "png",
-          "format_fallback": "jpg",
-          "exif_required": "stripped",
-          "text_safe_area": {
-            "height": 438,
-            "width": 960,
-            "x": 120,
-            "y": 96
-          }
-        }
-      ]
-    },
-    {
       "slug": "acoustic-vs-infrared-leak-detection",
       "kind": "comparison",
       "slots": [
@@ -142,6 +112,36 @@
           "descriptive_prompt": "practical neighborhood evaluation detail for a nearby audience in Tucson, AZ natural daylight using restrained commercial composition",
           "reference_path": "06-images/og-card-template.svg",
           "drop_path": "06-images/pages/catalina-pipe-services/og_card.png",
+          "format_preferred": "png",
+          "format_fallback": "jpg",
+          "exif_required": "stripped",
+          "text_safe_area": {
+            "height": 438,
+            "width": 960,
+            "x": 120,
+            "y": 96
+          }
+        }
+      ]
+    },
+    {
+      "slug": "contact",
+      "kind": "contact",
+      "slots": [
+        {
+          "slot_id": "og_card",
+          "aspect_ratio": "1200:630",
+          "dimensions_target": {
+            "height": 630,
+            "width": 1200
+          },
+          "dimensions_min": {
+            "height": 630,
+            "width": 1200
+          },
+          "descriptive_prompt": "credible independent contact and location image in a recognizable local setting in Tucson, AZ soft overcast light matching the chosen brand colors",
+          "reference_path": "06-images/og-card-template.svg",
+          "drop_path": "06-images/pages/contact/og_card.png",
           "format_preferred": "png",
           "format_fallback": "jpg",
           "exif_required": "stripped",

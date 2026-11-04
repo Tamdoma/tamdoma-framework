@@ -47,12 +47,15 @@ import type { NetworkLedger, SatelliteNetworkConfig } from '../../../workspaces/
 import { loadPoolSmellBans } from './pool-smell';
 import {
   assignPersonaCell,
+  assertAboutTitleCatalog,
   assertIdentityPoolFits,
   allocateBusinessName,
   businessNamesClash,
   hashIndex,
+  identityDrawSeed,
   loadNamePoolData,
   personaDrawSeed,
+  selectEditorialIdentity,
   type BlacklistCell,
   type EditorialIdentity,
   type HandoffInputs,
@@ -109,6 +112,8 @@ export interface SiteDrawResult {
   independent_failures?: Array<{ code: string; detail: string }>;
   appended?: SitemapPage[];
   contact_pair?: ContactPair;
+  identity_id?: string;
+  about_title?: string;
   idea_decisions?: IdeaDecision[];
   cycle_id?: string | null;
   seed?: string;
@@ -230,6 +235,8 @@ export function previewPoolPaths(artifactRoot: string, geo: SiteGeography): Pool
 interface PeerDrawState {
   cell: PersonaCell;
   businessName: string;
+  // 1.0.0 peers have no editorial_identity.
+  editorial_identity?: EditorialIdentity;
   contactProfiles: string[];
   recordIds: string[];
   recordDraws: RecordDraw[];
@@ -246,7 +253,7 @@ function peerDrawState(artifactRoot: string, siteId: string, missing: string[]):
     missing.push(...absent);
     return null;
   }
-  const persona = JSON.parse(readFileSync(personaPath, 'utf8')) as Pick<Persona, 'persona_id' | 'brand_archetype' | 'temperament' | 'business_name'>;
+  const persona = JSON.parse(readFileSync(personaPath, 'utf8')) as Pick<Persona, 'persona_id' | 'brand_archetype' | 'temperament' | 'business_name'> & { editorial_identity?: EditorialIdentity };
   const sitemap = loadSitemap(sitemapPath);
   const contactPages = sitemap.pages.filter((page) => page.page_kind === 'contact');
   return {
@@ -256,6 +263,7 @@ function peerDrawState(artifactRoot: string, siteId: string, missing: string[]):
       temperament: persona.temperament
     },
     businessName: persona.business_name,
+    ...(persona.editorial_identity === undefined ? {} : { editorial_identity: persona.editorial_identity }),
     contactProfiles: contactPages
       .map((page) => (page as SitemapPage & { contact_pair?: ContactPair }).contact_pair)
       .filter((pair): pair is ContactPair => pair !== undefined)
@@ -539,12 +547,15 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
   };
 
   // Pre-run checks, verbatim order from network-plan's planSites.
+  let identityPoolRecords: EditorialIdentity[] = [];
   try {
-    const identityPool = JSON.parse(readFileSync(identityPoolPath, 'utf8')) as { records: EditorialIdentity[] };
-    assertIdentityPoolFits(identityPool.records.length, config.sites.length);
+    identityPoolRecords = (JSON.parse(readFileSync(identityPoolPath, 'utf8')) as { records: EditorialIdentity[] }).records;
+    assertIdentityPoolFits(identityPoolRecords.length, config.sites.length);
+    assertAboutTitleCatalog(identityPoolRecords);
   } catch (error) {
     runFailure(error as Error, 'identity_pool_exhausted', (error as Error).message);
   }
+  const identityPoolIds = new Set(identityPoolRecords.map((record) => record.identity_id));
   if (config.sites.length > CONTACT_FIELD_PROFILES.length) {
     runFailure(new Error('CONTACT_PAIRS_EXHAUSTED'), 'CONTACT_PAIRS_EXHAUSTED', config.network_id + ': ' + config.sites.length + ' sites > ' + CONTACT_FIELD_PROFILES.length + ' contact field profiles');
   }
@@ -559,12 +570,18 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
   // peer input makes the whole preview uncertified; nothing else is computed.
   const peers = new Map<string, PeerDrawState>();
   const snapshotBySiteId = new Map<string, Awaited<ReturnType<typeof currentSnapshot>>>();
-  const keptNames = new Map<string, string>();
+  const keptPersonas = new Map<string, Persona>();
+  // Mirror of network-plan's reservedIdentityIds: every peer's recorded
+  // identity id plus every snapshot-covered affected site's recorded doc id.
+  const previewReservedIds = new Set<string>();
   if (updateMode) {
     for (const configSite of config.sites) {
       if (affectedSet.has(configSite.site_id)) continue;
       const peer = peerDrawState(artifact_root, configSite.site_id, missing_inputs);
-      if (peer !== null) peers.set(configSite.site_id, peer);
+      if (peer !== null) {
+        peers.set(configSite.site_id, peer);
+        if (peer.editorial_identity !== undefined) previewReservedIds.add(peer.editorial_identity.identity_id);
+      }
     }
     if (missing_inputs.length > 0) {
       return { status: 'uncertified', missing_inputs, run_failures, sites };
@@ -606,7 +623,8 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
           );
           continue;
         }
-        keptNames.set(siteId, doc.business_name);
+        previewReservedIds.add(doc.editorial_identity.identity_id);
+        keptPersonas.set(siteId, doc);
       } catch (error) {
         runFailure(error as Error, 'SNAPSHOT_READ_FAILED', siteId + ': ' + (error as Error).message);
       }
@@ -677,6 +695,10 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
   );
 
   const blacklist: BlacklistCell[] = [];
+  // Mirror of network-plan's identityBlacklist: peer ids and effective drawn
+  // or recorded ids accumulate in config order so each site's identity pick
+  // replays under the blacklist state the planner's draw saw.
+  const previewIdentityBlacklist: string[] = [];
   const contactPairBlacklist = new Set<string>();
   // sibling-name-distinct: every name a site may not render clashing —
   // recorded peer names, kept persona names and configured overrides, in that
@@ -687,8 +709,8 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
     if (peer !== undefined) reservedNames.push({ name: peer.businessName, site_id: configSite.site_id });
   }
   for (const configSite of config.sites) {
-    const kept = keptNames.get(configSite.site_id);
-    if (kept !== undefined) reservedNames.push({ name: kept, site_id: configSite.site_id });
+    const kept = keptPersonas.get(configSite.site_id);
+    if (kept !== undefined) reservedNames.push({ name: kept.business_name, site_id: configSite.site_id });
   }
   for (const configSite of config.sites) {
     const override = effectivePreviewSite(config, configSite.site_id).business_name_override;
@@ -726,6 +748,7 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
       if (peer !== undefined) {
         blacklist.push({ brand_archetype: peer.cell.brand_archetype, temperament: peer.cell.temperament });
         for (const key of peer.contactProfiles) contactPairBlacklist.add(key);
+        if (peer.editorial_identity !== undefined) previewIdentityBlacklist.push(peer.editorial_identity.identity_id);
       }
       continue;
     }
@@ -785,19 +808,66 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
       site_type: site.site_type,
       seed,
       archetype_blacklist: blacklist,
-      identity_blacklist: [],
+      identity_blacklist: previewIdentityBlacklist,
       pool_paths: previewPoolPaths(artifact_root, geo)
     };
     const deterministicSeed = personaDrawSeed(personaInputs);
     const cell = assignPersonaCell(personaInputs);
     blacklist.push({ brand_archetype: cell.brand_archetype, temperament: cell.temperament });
 
+    // Mirror of network-plan's drawPersona for fresh sites: one identity
+    // pick under the config-order blacklist; a pick colliding with a
+    // reserved id redraws once over the widened set. Kept sites never draw
+    // (the plan stages their recorded doc) so their recorded id is the
+    // result verbatim — a retired non-pool id included.
+    const keptDoc = keptPersonas.get(siteId);
+    let identity: EditorialIdentity | undefined;
+    let effectiveIdentityId: string | undefined;
+    if (keptDoc !== undefined) {
+      effectiveIdentityId = keptDoc.editorial_identity?.identity_id;
+      // A recorded id still in the pool yields the identity whose about_title
+      // the recorded schema carries; a retired id leaves the title to the
+      // snapshot-retitled slug.
+      identity = identityPoolRecords.find((record) => record.identity_id === effectiveIdentityId);
+    } else {
+      identity = selectEditorialIdentity(identityPoolRecords, previewIdentityBlacklist, identityDrawSeed(personaInputs));
+      if (previewReservedIds.has(identity.identity_id)) {
+        const widened = [...new Set([...previewIdentityBlacklist, ...previewReservedIds])].filter((id) => identityPoolIds.has(id));
+        identity = selectEditorialIdentity(identityPoolRecords, widened, identityDrawSeed({ ...personaInputs, identity_blacklist: widened }));
+        if (previewReservedIds.has(identity.identity_id)) {
+          sites[index] = {
+            site_id: siteId,
+            status: 'failed',
+            persona_cell: cell,
+            independent_failures: independentFailures,
+            failure: previewFailure(
+              new Error('HALT: identity_pool_exhausted: ' + siteId + ': identity draw still collides with a reserved id after retry'),
+              'identity_pool_exhausted',
+              siteId + ': identity draw still collides with a reserved id after retry',
+              true
+            ),
+            contact_pair: contactPair,
+            seed,
+            geography: geo
+          };
+          blocked = true;
+          continue;
+        }
+      }
+      effectiveIdentityId = identity.identity_id;
+    }
+    // Kept sites blacklist their recorded id (matching the plan); a recorded
+    // id retired from the pool stays reserved but never blacklists.
+    if (effectiveIdentityId !== undefined && identityPoolIds.has(effectiveIdentityId)) {
+      previewIdentityBlacklist.push(effectiveIdentityId);
+    }
+
     // sibling-name-distinct: the name comes from one shared allocation.
     const reservedForSite = reservedNames.filter((entry) => entry.site_id !== siteId);
     const clashingReserved = (name: string): string | undefined =>
       reservedForSite.find((entry) => businessNamesClash(entry.name, name))?.site_id;
     let businessName: string | undefined;
-    const keptName = keptNames.get(siteId);
+    const keptName = keptDoc?.business_name;
     if (site.business_name_override !== undefined && keptName === undefined) {
       const other = clashingReserved(site.business_name_override);
       if (other !== undefined) {
@@ -856,7 +926,14 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
         niche: config.client.industry,
         geography: geo,
         seed,
-        persona: { persona_id: cell.persona_id, brand_archetype: cell.brand_archetype },
+        persona: {
+          persona_id: cell.persona_id,
+          brand_archetype: cell.brand_archetype,
+          // Fresh sites feed the drawn identity; kept sites feed the recorded
+          // doc (which may predate about_title) so the preview title matches
+          // the snapshot-retitled one the plan writes.
+          editorial_identity: keptDoc?.editorial_identity ?? identity
+        },
         persona_path: join(artifact_root, siteId, '01-persona', 'persona.json'),
         providers_path: join(artifact_root, '00-network', 'providers.json'),
         pool_paths: previewPoolPaths(artifact_root, geo),
@@ -885,6 +962,20 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
       };
       blocked = true;
       continue;
+    }
+    // Mirror the plan's snapshot-carry retitle (sourced-page-titles): a
+    // snapshot-covered site keeps its recorded page titles so the preview
+    // sitemap matches what planSites writes. The home business_name
+    // projection stays write-side; the fit binding hashes drawn titles.
+    if (snapshotSitemapPath !== null && recordedSitemap !== null) {
+      const snapshotTitles = new Map(recordedSitemap.pages.map((page) => [page.slug, page.display_title]));
+      drawnSitemap = {
+        ...drawnSitemap,
+        pages: drawnSitemap.pages.map((page) => ({
+          ...page,
+          display_title: snapshotTitles.get(page.slug) ?? page.display_title
+        }))
+      };
     }
     for (const page of drawnSitemap.pages) {
       if (page.record_id !== undefined) excludedRecordIds.add(page.record_id);
@@ -977,6 +1068,8 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
       business_name: businessName,
       sitemap: drawnSitemap,
       contact_pair: contactPair,
+      identity_id: effectiveIdentityId,
+      about_title: identity?.about_title,
       record_draws: drawnSitemap.pages
         .filter((page) => page.record_id !== undefined)
         .map((page) => ({ record_id: page.record_id as string, page_kind: page.page_kind, group: page.group ?? '', slug: page.slug })),

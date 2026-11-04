@@ -6,9 +6,6 @@ Create raster images for County Keystone Answers Ratings. Match the selected des
 
 ## Per-Page Image Requirements
 
-### 24-7-services (contact)
-- og_card: 06-images/pages/24-7-services/og_card.png; 1200:630; target 1200x630; png preferred, jpg fallback; prompt: credible independent operator-ready contact visual for a nearby audience in Tucson, AZ clean studio-like light using restrained commercial composition
-
 ### acoustic-vs-infrared-leak-detection (comparison)
 - hero: 06-images/pages/acoustic-vs-infrared-leak-detection/hero.webp; 16:9; target 1600x900; webp preferred, jpg fallback; prompt: trustworthy local category comparison visual with regional context in Tucson, AZ warm late-afternoon light with clean editorial lighting
 - og_card: 06-images/pages/acoustic-vs-infrared-leak-detection/og_card.png; 1200:630; target 1200x630; png preferred, jpg fallback; prompt: trustworthy local side-by-side comparison for a nearby audience in Tucson, AZ soft overcast light matching the chosen brand colors
@@ -17,6 +14,9 @@ Create raster images for County Keystone Answers Ratings. Match the selected des
 - hero: 06-images/pages/catalina-pipe-services/hero.webp; 16:9; target 1600x900; webp preferred, jpg fallback; prompt: practical neighborhood provider review scene in a recognizable local setting in Tucson, AZ natural daylight with clean editorial lighting
 - inline_1: 06-images/pages/catalina-pipe-services/inline_1.webp; 4:3; target 1200x900; webp preferred, jpg fallback; prompt: practical neighborhood local provider profile with regional context in Tucson, AZ clean studio-like light matching the chosen brand colors
 - og_card: 06-images/pages/catalina-pipe-services/og_card.png; 1200:630; target 1200x630; png preferred, jpg fallback; prompt: practical neighborhood evaluation detail for a nearby audience in Tucson, AZ natural daylight using restrained commercial composition
+
+### contact (contact)
+- og_card: 06-images/pages/contact/og_card.png; 1200:630; target 1200x630; png preferred, jpg fallback; prompt: credible independent contact and location image in a recognizable local setting in Tucson, AZ soft overcast light matching the chosen brand colors
 
 ### copper-state-rooter (provider_review)
 - hero: 06-images/pages/copper-state-rooter/hero.webp; 16:9; target 1600x900; webp preferred, jpg fallback; prompt: credible independent local provider profile in a recognizable local setting in Tucson, AZ soft overcast light matching the chosen brand colors

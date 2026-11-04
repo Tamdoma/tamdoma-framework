@@ -37,9 +37,10 @@
   },
   "editorial_identity": {
     "identity_id": "ed-12",
-    "site_reason": "This site exists to explain when standard advice needs to change for a complicated situation.",
+    "site_reason": "Complicated situations call for changes to standard advice.",
     "topic_focus": "Interacting constraints, competing priorities, and the compromises a simple guide leaves out.",
     "research_method": "Compares published guidance with documented complex cases to show which assumptions no longer hold.",
-    "voice": "A practical explainer that assumes real messes."
+    "voice": "A practical explainer that assumes real messes.",
+    "about_title": "How We Handle Situations That Do Not Fit The Guide"
   }
 }

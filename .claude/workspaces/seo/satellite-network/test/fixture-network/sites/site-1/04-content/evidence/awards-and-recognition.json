@@ -1,0 +1,41 @@
+{
+  "_schema_version": "1.0.0",
+  "slug": "awards-and-recognition",
+  "meta_description": "What this Tucson plumbing explainer covers, how its stage timelines are built from published guidance, and where to start reading.",
+  "applied_ideas": [],
+  "claim_bindings": [],
+  "quotations": [],
+  "topic_bindings": [],
+  "anchor_judgments": [
+    {
+      "target_url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+      "anchor_text": "NSF/ANSI 61-2010 standard on health effects of drinking water system components",
+      "verdict": "YES",
+      "rationale": "The anchor restates the linked standard's title and the sentence presents it as an example of a published source."
+    },
+    {
+      "target_url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
+      "anchor_text": "EPA researchers' approaches for identifying lead service lines",
+      "verdict": "YES",
+      "rationale": "The anchor restates the linked EPA article's title and the sentence presents it as an example of agency publication."
+    },
+    {
+      "target_url": "https://extension.arizona.edu/publication/understanding-your-household-septic-system",
+      "anchor_text": "understanding your household septic system",
+      "verdict": "YES",
+      "rationale": "The anchor matches the linked extension publication's title and the surrounding sentence describes it as homeowner material on septic systems."
+    },
+    {
+      "target_url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+      "anchor_text": "rules, forms and other aids for onsite wastewater designers",
+      "verdict": "YES",
+      "rationale": "The anchor matches the linked extension page's title and the sentence describes it as material for system designers."
+    }
+  ],
+  "anchor_judgments_body_sha256": "f6580f98687ae9ecf21aa7dea4b19ec583151fb2a743a858745ab3e763253a71",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "f6580f98687ae9ecf21aa7dea4b19ec583151fb2a743a858745ab3e763253a71"
+  }
+}

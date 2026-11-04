@@ -85,7 +85,7 @@ const LIST_KINDS = new Set(["comparison", "provider_review", "topn_list", "topic
 /**
  * Minimal valid package over the committed site-1 chrome/assets: generic page
  * template for GENERIC kinds, one list template adding {{{items}}} for LIST
- * kinds, site-1's contact template pinned to its 'standard' profile. The
+ * kinds, site-1's contact template pinned to its 'split_message' profile. The
  * sitemap contact_pair is patched to that profile, the precedent
  * fixture-ctx sets for staged packages.
  */
@@ -108,7 +108,7 @@ const patchContactPair = (siteRoot: string): void => {
 	const sitemap = readJson<{ pages: Array<Record<string, unknown>> }>(sitemapPath);
 	const contact = sitemap.pages.find((page) => page.page_kind === "contact");
 	if (contact === undefined) throw new Error("fixture sitemap lacks contact page");
-	contact.contact_pair = { field_profile: "standard", layout: "two-column" };
+	contact.contact_pair = { field_profile: "split_message", layout: "two-column" };
 	writeJson(sitemapPath, sitemap);
 };
 

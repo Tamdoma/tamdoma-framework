@@ -398,8 +398,8 @@ describe('readable-outbound-links e2e', () => {
           },
           // The package renderer requires a contact page and its nested
           // thank_you route on every sitemap (CONTACT_PAGE_MISSING). The
-          // staged package is the committed site-1 bundle, drawn 'standard'.
-          { url_path: '/contact', slug: 'contact', page_kind: 'contact', parent_url_path: '/', display_title: 'Contact ' + siteId, depth: 1, contact_pair: { field_profile: 'standard', layout: 'two-column' } },
+          // staged package is the committed site-1 bundle, drawn 'split_message'.
+          { url_path: '/contact', slug: 'contact', page_kind: 'contact', parent_url_path: '/', display_title: 'Contact ' + siteId, depth: 1, contact_pair: { field_profile: 'split_message', layout: 'two-column' } },
           { url_path: '/contact/thank-you', slug: 'contact-thank-you', page_kind: 'thank_you', parent_url_path: '/contact', display_title: 'Thank you ' + siteId, depth: 2 }
         ]
       });

@@ -469,7 +469,17 @@ function stagePersonasFor(
 	versionDir: string,
 	siteRoots: string[],
 ): Map<string, string> {
-	const schema = readJson<{ properties: Record<string, unknown> }>(
+	const schema = readJson<{
+		properties: Record<
+			string,
+			{
+				type?: string;
+				const?: string;
+				additionalProperties?: boolean;
+				properties?: Record<string, unknown>;
+			}
+		>;
+	}>(
 		join(
 			versionDir,
 			"assets",
@@ -486,9 +496,31 @@ function stagePersonasFor(
 				([key]) => key in schema.properties,
 			),
 		);
-		shaped._schema_version = (
-			schema.properties._schema_version as { const: string }
-		).const;
+		// Closed nested objects (editorial_identity) drop fields the frozen
+		// schema predates, the same way the top level does: live personas
+		// carry about_title, old bundles reject it.
+		for (const [key, subschema] of Object.entries(schema.properties)) {
+			if (
+				subschema.type !== "object" ||
+				subschema.additionalProperties !== false
+			)
+				continue;
+			const value = shaped[key];
+			if (
+				value === null ||
+				typeof value !== "object" ||
+				Array.isArray(value)
+			) {
+				delete shaped[key];
+				continue;
+			}
+			shaped[key] = Object.fromEntries(
+				Object.entries(value).filter(
+					([nestedKey]) => nestedKey in (subschema.properties ?? {}),
+				),
+			);
+		}
+		shaped._schema_version = schema.properties._schema_version.const;
 		writeJson(personaPath, shaped);
 	}
 	return originals;
@@ -594,6 +626,35 @@ function stageContactPairsFor(
 	return originals;
 }
 
+// Package bundles that predate the contact profile contract (no
+// CONTACT_FIELD_PROFILES) validate the template against a fixed
+// name/email/message form. Stage the committed split_message template to
+// that fixed form — the same compatible-inputs mechanism as persona and
+// contact-pair staging — and restore it after the render.
+const FIXED_CONTACT_TEMPLATE =
+	'<main>{{page.title}}{{{body}}}<form><label>Name <input name="name" type="text" required></label><label>Email <input name="email" type="email" required></label><label>Message <textarea name="message" required></textarea></label></form></main>\n';
+
+function stagePackageTemplatesFor(
+	versionDir: string,
+	sites: SiteRef[],
+): Map<string, string> {
+	const originals = new Map<string, string>();
+	if (contactVocabulary(join(versionDir, "render.js")) !== null)
+		return originals;
+	for (const site of sites) {
+		const templatePath = join(
+			site.siteRoot,
+			SITE_PACKAGE_DIR,
+			"templates",
+			"contact.html",
+		);
+		if (!existsSync(templatePath)) continue;
+		originals.set(templatePath, readFileSync(templatePath, "utf8"));
+		writeFileSync(templatePath, FIXED_CONTACT_TEMPLATE);
+	}
+	return originals;
+}
+
 async function verifyVersion(versionDir: string, ctx: RunRoot): Promise<void> {
 	closureCheck(versionDir);
 	importCheck(versionDir);
@@ -609,17 +670,16 @@ async function verifyVersion(versionDir: string, ctx: RunRoot): Promise<void> {
 	);
 	const packageMode = packageModeFor(version);
 	const sites = siteRefsFor(ctx, packageMode);
-	// Persona/contact-pair staging exists so old pooled bundles can validate
-	// the live generator's newer shapes; package bundles read them raw.
-	const personaOriginals = packageMode
-		? new Map<string, string>()
-		: stagePersonasFor(
-				versionDir,
-				sites.map((site) => site.siteRoot),
-			);
-	const contactPairOriginals = packageMode
-		? new Map<string, string>()
-		: stageContactPairsFor(versionDir, sites);
+	// Staging mirrors live inputs onto each bundle's frozen schema and
+	// vocabulary: old pooled bundles validate personas they cannot parse,
+	// and 1.12.x package bundles predate the split_message contact profile
+	// the refreshed chain seed draws. Staged files restore after the render.
+	const personaOriginals = stagePersonasFor(
+		versionDir,
+		sites.map((site) => site.siteRoot),
+	);
+	const contactPairOriginals = stageContactPairsFor(versionDir, sites);
+	const templateOriginals = stagePackageTemplatesFor(versionDir, sites);
 	let produced: Record<string, SiteExpectation>;
 	try {
 		produced = await renderAllAndHash(versionDir, sites, packageMode);
@@ -629,6 +689,9 @@ async function verifyVersion(versionDir: string, ctx: RunRoot): Promise<void> {
 		}
 		for (const [briefPath, raw] of contactPairOriginals) {
 			writeFileSync(briefPath, raw);
+		}
+		for (const [templatePath, raw] of templateOriginals) {
+			writeFileSync(templatePath, raw);
 		}
 	}
 	for (const site of sites) {
@@ -711,7 +774,16 @@ async function scenarioOldPin(ctx: RunRoot): Promise<void> {
 		siteRoot: site2,
 		siteUrl: fixtureSiteUrl("site-2"),
 	};
-	// baseline renders under the pinned old version
+	// baseline renders under the pinned old version — the injected bundle
+	// validates personas and contact pairs against its own frozen schema,
+	// so stage the live shapes the same way verifyVersion does.
+	const personaOriginals = stagePersonasFor(oldDir, [site1, site2]);
+	const contactPairOriginals = stageContactPairsFor(oldDir, [ref1, ref2]);
+	const restoreStaged = (): void => {
+		for (const [file, raw] of personaOriginals) writeFileSync(file, raw);
+		for (const [file, raw] of contactPairOriginals) writeFileSync(file, raw);
+	};
+	try {
 	cleanRenderOutputs(site1, false, false);
 	cleanRenderOutputs(site2, false, false);
 	await renderWithVersion(oldDir, ref1);
@@ -767,6 +839,9 @@ async function scenarioOldPin(ctx: RunRoot): Promise<void> {
 	console.log(
 		"[PASS] old-pin: pinned bytes stable across source mutation",
 	);
+	} finally {
+		restoreStaged();
+	}
 }
 
 async function scenarioRemovedModule(ctx: RunRoot): Promise<void> {
@@ -809,11 +884,22 @@ async function scenarioRemovedModule(ctx: RunRoot): Promise<void> {
 		},
 	});
 	cleanRenderOutputs(site3, true, false);
-	const version = await renderWithVersion(oldDir, {
+	// Same staging as old-pin: the injected frozen bundle validates personas
+	// and contact pairs against its own schema.
+	const ref3 = {
 		siteId: "site-3",
 		siteRoot: site3,
 		siteUrl: fixtureSiteUrl("site-3"),
-	});
+	};
+	const personaOriginals = stagePersonasFor(oldDir, [site3]);
+	const contactPairOriginals = stageContactPairsFor(oldDir, [ref3]);
+	let version: string;
+	try {
+		version = await renderWithVersion(oldDir, ref3);
+	} finally {
+		for (const [file, raw] of personaOriginals) writeFileSync(file, raw);
+		for (const [file, raw] of contactPairOriginals) writeFileSync(file, raw);
+	}
 	if (version !== "0.9.0")
 		throw new Error(`removed-module: renderer_version ${version} != 0.9.0`);
 	const html = readFileSync(
@@ -885,17 +971,14 @@ async function recordExpectations(
 	// coverage edits, so recorded inputs must match those seeds.
 	else await buildFixtureSites(ctx, REPO, SITE_IDS, bundleHaltsBodyH1(versionDir), false);
 	const sites = siteRefsFor(ctx, packageMode);
-	// Same persona staging as verifyVersion: old frozen bundles validate
-	// against their own schema while the live generator emits newer versions.
-	const personaOriginals = packageMode
-		? new Map<string, string>()
-		: stagePersonasFor(
-				versionDir,
-				sites.map((site) => site.siteRoot),
-			);
-	const contactPairOriginals = packageMode
-		? new Map<string, string>()
-		: stageContactPairsFor(versionDir, sites);
+	// Same staging as verifyVersion: frozen bundles validate against their
+	// own schema and vocabulary while the live inputs carry newer shapes.
+	const personaOriginals = stagePersonasFor(
+		versionDir,
+		sites.map((site) => site.siteRoot),
+	);
+	const contactPairOriginals = stageContactPairsFor(versionDir, sites);
+	const templateOriginals = stagePackageTemplatesFor(versionDir, sites);
 	let produced: Record<string, SiteExpectation>;
 	try {
 		produced = await renderAllAndHash(versionDir, sites, packageMode);
@@ -905,6 +988,9 @@ async function recordExpectations(
 		}
 		for (const [briefPath, raw] of contactPairOriginals) {
 			writeFileSync(briefPath, raw);
+		}
+		for (const [templatePath, raw] of templateOriginals) {
+			writeFileSync(templatePath, raw);
 		}
 	}
 	const expectations: ExpectationsFile = {
@@ -1011,9 +1097,14 @@ async function main(): Promise<number> {
 		const origCtx = prepareModeRoot(runRoot, origSeedDir, "orig", null);
 		const packageCtx = preparePackageRoot(runRoot);
 		const renderersDir = join(SKILL_DIR, "renderers");
+		const expectationsDir = join(SKILL_DIR, "test", "fixtures", "renderer-expectations");
 		const versions = readdirSync(renderersDir)
 			.filter((name) => existsSync(join(renderersDir, name, "render.js")))
-			.sort();
+			.sort()
+			.filter((name) => {
+				if (existsSync(join(expectationsDir, `${name}.json`))) return true;
+				throw new Error(`bundle ${name} carries no expectations file`);
+			});
 		if (versions.length === 0)
 			throw new Error(`no frozen versions under ${renderersDir}`);
 		const checks: NamedCheck[] = versions.map((version) => {

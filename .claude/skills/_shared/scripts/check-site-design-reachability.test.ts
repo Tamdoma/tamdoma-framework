@@ -57,6 +57,18 @@ const stageSite = (): string => {
 	const siteRoot = join(root, 'site-1');
 	cpSync(join(CHAIN_SEED, 'sites', 'site-1'), siteRoot, { recursive: true });
 	cpSync(join(SITE_PACKAGES, 'site-1'), join(siteRoot, '05-design-system', 'site-design'), { recursive: true });
+	// The unreachable-route regression needs one indexable sitemap route
+	// outside nav. The refreshed seed's nav covers /contact, so drop it from
+	// the staged chrome.json — the same role /helpful-resources held when
+	// the seed's contact page was outside nav.
+	const chromePath = join(siteRoot, '04-content', 'chrome.json');
+	const chrome = JSON.parse(readFileSync(chromePath, 'utf8')) as {
+		nav_routes: string[];
+		nav_labels: Record<string, string>;
+	};
+	chrome.nav_routes = chrome.nav_routes.filter((route) => route !== '/contact');
+	delete chrome.nav_labels['/contact'];
+	writeFileSync(chromePath, JSON.stringify(chrome, null, '\t') + '\n');
 	return siteRoot;
 };
 
@@ -67,11 +79,11 @@ describe('check-site-design rendered reachability', () => {
 			stripBodyRouteLinks(siteRoot);
 			const result = runCheck(siteRoot);
 			expect(result.status).toBe(1);
-			// /helpful-resources is the seed contact page: indexable, rendered,
-			// but outside nav_routes and unlinked once body links are stripped.
-			expect(result.out).toContain('/helpful-resources');
+			// /contact is the staged contact page: indexable, rendered, but
+			// outside nav_routes and unlinked once body links are stripped.
+			expect(result.out).toContain('/contact');
 			// Home, the noindex thank-you and the generated 404 are never named.
-			expect(result.out).not.toContain('/helpful-resources/thank-you');
+			expect(result.out).not.toContain('/contact/thank-you');
 			expect(result.out).not.toContain('/404');
 		} finally {
 			cleanup();
@@ -87,7 +99,7 @@ describe('check-site-design rendered reachability', () => {
 				chromePath,
 				readFileSync(chromePath, 'utf8').replace(
 					'</body>',
-					'<footer><a class="text-role-link" href="/helpful-resources">Helpful resources</a></footer></body>',
+					'<footer><a class="text-role-link" href="/contact">Contact</a></footer></body>',
 				),
 			);
 			const result = runCheck(siteRoot);

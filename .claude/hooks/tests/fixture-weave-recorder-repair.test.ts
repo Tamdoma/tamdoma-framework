@@ -123,6 +123,138 @@ mock.module(replayPath, () => ({ ...replay,
   expect(fixtureBytes(root)).toEqual(before);
 }, 30_000);
 
+// Gate after repair (plan amendment 2026-11-04): a cross-site finding
+// attributed to the named unit plus unnamed units clears when the named
+// unit's repair lands — the refusal runs only once no named repair is
+// pending. verify-untouched is the baseline round (body_h1 is residue),
+// verify-written flags named + unnamed, repair runs the named wave, and
+// verify-repaired accepts; write-back lands the recording.
+test('gate-after-repair: a named repair clears co-attributed outside findings and records', (): void => {
+  const root: string = recordingFixture(`
+let wrote: boolean = false;
+let repaired: boolean = false;
+const tracePath: string = path.join(repo, '.claude/workflow/scripts/lib/session-trace.ts');
+const traceModule = await import(tracePath);
+mock.module(tracePath, () => ({ ...traceModule, checkChildTier: () => ({ pass: true, failure: null }) }));
+mock.module(replayPath, () => ({ ...replay,
+  advanceChecked: (cwd: string, from: string, _flag: string, _arg: string, to: string) => replay.advanceOrdinary(cwd, from, to),
+  runBatchChunk: async () => { wrote = true; recordEvent('batch'); return []; },
+  runRepairSession: async (consumer: { root: string }, _phase: string, _file: string, _events: object, sessions: object[]) => {
+    repaired = true;
+    recordEvent('repair');
+    fs.writeFileSync(path.join(consumer.root, 'repair.jsonl'), '');
+    const capture: string = path.join(consumer.root, '.temp/hook-capture');
+    fs.mkdirSync(capture, { recursive: true });
+    fs.writeFileSync(path.join(capture, 'result-repair-proof.json'), JSON.stringify({ total_cost_usd: 0.11 }));
+    sessions.push({ argv: [], cwd: consumer.root, session_id: 'repair-proof', dispatches: [{
+      session_id: 'repair-proof', skill: 'write-satellite-batch', handoff_path: '', tool_use_id: 'repair-proof-tool',
+      agent_id: 'repair-proof-agent', child_transcript_path: path.join(consumer.root, 'repair.jsonl'), dispatched_at: '', stopped_at: '',
+    }] });
+  },
+  launchChecked: async (launch: { consumer: string }) => {
+    recordEvent('judgment');
+    const transcript: string = path.join(launch.consumer, 'judgment.jsonl');
+    fs.writeFileSync(transcript, '');
+    const capture: string = path.join(launch.consumer, '.temp/hook-capture');
+    fs.mkdirSync(capture, { recursive: true });
+    fs.writeFileSync(path.join(capture, 'result-judgment-proof.json'), JSON.stringify({ total_cost_usd: 0.12 }));
+    return { argv: [], cwd: launch.consumer, session_id: 'judgment-proof', dispatches: [{
+      session_id: 'judgment-proof', skill: 'write-satellite-content', handoff_path: '', tool_use_id: 'judgment-proof-tool',
+      agent_id: 'judgment-proof-agent', child_transcript_path: transcript, dispatched_at: '', stopped_at: '',
+    }] };
+  },
+  spawnBun: (args: string[], cwd: string) => {
+    if (!args[0].endsWith('verify-network.ts')) return replay.spawnBun(args, cwd);
+    recordEvent(!wrote ? 'verify-untouched' : (repaired ? 'verify-repaired' : 'verify-written'));
+    const handoff: { id: string; inputs: { network_root: string }; outputs: { report_dir: string; log_path: string } } = JSON.parse(fs.readFileSync(args[2], 'utf8'));
+    const network: string = replay.consumerPaths(cwd, 'fixture-network-2026-q1').artifactRoot;
+    const named: string = 'site-3/our-story';
+    const repairs: object[] = [
+      { unit_id: 'site-3/home', kind: 'paragraphs', items: ['body_h1: recorded body'] },
+      ...(wrote && !repaired ? [
+        { unit_id: named, path: 'site-3/04-content/pages/our-story.md', spec_path: path.join(network, 'site-3/04-content/briefs/our-story.json'), group: 'site-3', kind: 'paragraphs', items: ['cross_site_heading_repeat: repeated heading on the named page'] },
+        { unit_id: 'site-3/home', kind: 'paragraphs', items: ['body_h1: recorded body', 'cross_site_heading_repeat: repeated heading on the named page'] },
+        { unit_id: 'site-4/water-heaters', kind: 'paragraphs', items: ['cross_site_heading_repeat: repeated heading on the named page'] },
+      ] : []),
+    ];
+    fs.mkdirSync(handoff.outputs.report_dir, { recursive: true });
+    fs.writeFileSync(path.join(handoff.outputs.report_dir, 'repairs.json'), JSON.stringify({ blueprint: 'satellite-network-v2', gate_handoff_id: handoff.id, output_dir: handoff.inputs.network_root, repairs }));
+    const gateLog: string = path.join(cwd, handoff.outputs.log_path);
+    fs.mkdirSync(path.dirname(gateLog), { recursive: true });
+    fs.writeFileSync(gateLog, ['---', 'skill: write-satellite-content', 'result: DONE', 'coverage: complete', '---'].join('\\n'));
+    return { code: 0, stdout: '', stderr: '' };
+  },
+}));
+`);
+  const result: ReturnType<typeof runRecorder> = runRecorder(root, 'site-3/our-story');
+  expect(result.stderr).toBe('');
+  expect(result.code).toBe(0);
+  expect(fs.readFileSync(path.join(root, 'events.jsonl'), 'utf8').trim().split('\n').map((line: string): string => JSON.parse(line) as string))
+    .toEqual(['verify-untouched', 'batch', 'verify-written', 'repair', 'verify-repaired', 'judgment', 'verify-repaired']);
+  // The recording landed: the named unit's write-back files exist with the
+  // run's bytes, and only manifest/meta moved beside them.
+  expect(fs.existsSync(path.join(root, fixtureRel, 'sites/site-3/04-content/recording-meta.json'))).toBe(true);
+}, 30_000);
+
+// Residue variant: the post-repair round still flags an unnamed unit, so the
+// gate refuses after the named repair ran — fixture bytes unchanged.
+test('gate-after-repair: surviving novel outside findings refuse without fixture changes', (): void => {
+  const root: string = recordingFixture(`
+let wrote: boolean = false;
+let repaired: boolean = false;
+const tracePath: string = path.join(repo, '.claude/workflow/scripts/lib/session-trace.ts');
+const traceModule = await import(tracePath);
+mock.module(tracePath, () => ({ ...traceModule, checkChildTier: () => ({ pass: true, failure: null }) }));
+mock.module(replayPath, () => ({ ...replay,
+  advanceChecked: (cwd: string, from: string, _flag: string, _arg: string, to: string) => replay.advanceOrdinary(cwd, from, to),
+  runBatchChunk: async () => { wrote = true; recordEvent('batch'); return []; },
+  runRepairSession: async (consumer: { root: string }, _phase: string, _file: string, _events: object, sessions: object[]) => {
+    repaired = true;
+    recordEvent('repair');
+    fs.writeFileSync(path.join(consumer.root, 'repair.jsonl'), '');
+    const capture: string = path.join(consumer.root, '.temp/hook-capture');
+    fs.mkdirSync(capture, { recursive: true });
+    fs.writeFileSync(path.join(capture, 'result-repair-proof.json'), JSON.stringify({ total_cost_usd: 0.11 }));
+    sessions.push({ argv: [], cwd: consumer.root, session_id: 'repair-proof', dispatches: [{
+      session_id: 'repair-proof', skill: 'write-satellite-batch', handoff_path: '', tool_use_id: 'repair-proof-tool',
+      agent_id: 'repair-proof-agent', child_transcript_path: path.join(consumer.root, 'repair.jsonl'), dispatched_at: '', stopped_at: '',
+    }] });
+  },
+  launchChecked: refuseLaunch,
+  spawnBun: (args: string[], cwd: string) => {
+    if (!args[0].endsWith('verify-network.ts')) return replay.spawnBun(args, cwd);
+    recordEvent(!wrote ? 'verify-untouched' : (repaired ? 'verify-repaired' : 'verify-written'));
+    const handoff: { id: string; inputs: { network_root: string }; outputs: { report_dir: string; log_path: string } } = JSON.parse(fs.readFileSync(args[2], 'utf8'));
+    const network: string = replay.consumerPaths(cwd, 'fixture-network-2026-q1').artifactRoot;
+    const named: string = 'site-3/our-story';
+    const repairs: object[] = [
+      { unit_id: 'site-3/home', kind: 'paragraphs', items: ['body_h1: recorded body'] },
+      ...(wrote && !repaired ? [
+        { unit_id: named, path: 'site-3/04-content/pages/our-story.md', spec_path: path.join(network, 'site-3/04-content/briefs/our-story.json'), group: 'site-3', kind: 'paragraphs', items: ['cross_site_heading_repeat: repeated heading on the named page'] },
+      ] : []),
+      ...(wrote ? [
+        { unit_id: 'site-3/home', kind: 'paragraphs', items: ['body_h1: recorded body', 'cross_site_heading_repeat: repeated heading on the named page'] },
+        { unit_id: 'site-4/water-heaters', kind: 'paragraphs', items: ['cross_site_heading_repeat: repeated heading on the named page'] },
+      ] : []),
+    ];
+    fs.mkdirSync(handoff.outputs.report_dir, { recursive: true });
+    fs.writeFileSync(path.join(handoff.outputs.report_dir, 'repairs.json'), JSON.stringify({ blueprint: 'satellite-network-v2', gate_handoff_id: handoff.id, output_dir: handoff.inputs.network_root, repairs }));
+    const gateLog: string = path.join(cwd, handoff.outputs.log_path);
+    fs.mkdirSync(path.dirname(gateLog), { recursive: true });
+    fs.writeFileSync(gateLog, ['---', 'skill: write-satellite-content', 'result: DONE', 'coverage: complete', '---'].join('\\n'));
+    return { code: 0, stdout: '', stderr: '' };
+  },
+}));
+`);
+  const before: Map<string, string> = fixtureBytes(root);
+  const result: ReturnType<typeof runRecorder> = runRecorder(root, 'site-3/our-story');
+  expect(result.code).toBe(1);
+  expect(result.stderr).toContain('new findings outside named units');
+  const events: string[] = fs.readFileSync(path.join(root, 'events.jsonl'), 'utf8').trim().split('\n').map((line: string): string => JSON.parse(line) as string);
+  expect(events).toEqual(['verify-untouched', 'batch', 'verify-written', 'repair', 'verify-repaired']);
+  expect(fixtureBytes(root)).toEqual(before);
+}, 30_000);
+
 test('D14: carry recorded unrelated copy findings and repair only named members of a mixed finding', async (): Promise<void> => {
   const { scopeCopyReview } = await import('../../workflow/scripts/record-fixture-weave');
   type CopyFinding = ReturnType<typeof scopeCopyReview>['carried'][number];
@@ -171,6 +303,51 @@ mock.module(replayPath, () => ({ ...replay,
   expect(result.stderr).toContain('PROOF_CHROME_REPAIR_REACHED');
   expect(fs.readFileSync(path.join(root, 'events.jsonl'), 'utf8').trim().split('\n').map((line: string): string => JSON.parse(line) as string))
     .toEqual(['no-page-sessions', '["site-3/chrome"]']);
+  expect(fixtureBytes(root)).toEqual(before);
+}, 30_000);
+
+test('B-F3: a three-handoff copy repair refuses before launching beyond its one-session grant', (): void => {
+  const root: string = recordingFixture(`
+let wrote: boolean = false;
+let judged: boolean = false;
+const pages: { site_id: string; slug: string }[] = [
+  { site_id: 'site-1', slug: 'awards-and-recognition' },
+  { site_id: 'site-2', slug: 'licensed-bonded-and-insured' },
+  { site_id: 'site-3', slug: 'our-story' },
+];
+mock.module(replayPath, () => ({ ...replay,
+  advanceChecked: (cwd: string, from: string, _flag: string, _arg: string, to: string) => replay.advanceOrdinary(cwd, from, to),
+  runBatchChunk: async () => { wrote = true; recordEvent('batch'); return []; },
+  runRepairSession: async () => { recordEvent('repair-launched'); refuseLaunch(); },
+  launchChecked: async (launch: { consumer: string }) => {
+    judged = true;
+    recordEvent('judgment');
+    return { argv: [], cwd: launch.consumer, session_id: 'budget-proof', dispatches: [{ skill: 'write-satellite-content' }] };
+  },
+  spawnBun: (args: string[], cwd: string) => {
+    if (!args[0].endsWith('verify-network.ts')) return replay.spawnBun(args, cwd);
+    const handoff: { id: string; inputs: { network_root: string }; outputs: { report_dir: string; log_path: string } } = JSON.parse(fs.readFileSync(args[2], 'utf8'));
+    const network: string = replay.consumerPaths(cwd, 'fixture-network-2026-q1').artifactRoot;
+    fs.writeFileSync(path.join(network, '00-network/copy-evidence.json'), JSON.stringify({ evidence_sha256: 'budget-proof', sites: [] }));
+    fs.writeFileSync(path.join(network, '00-network/copy-verdict.json'), JSON.stringify({ findings: [{ finding: 'Repeated copy across the named about pages.', pages }] }));
+    const repairs: { unit_id: string; path: string; spec_path: string; group: string; kind: string; items: string[] }[] = wrote && judged
+      ? pages.map((page) => ({ unit_id: page.site_id + '/' + page.slug, path: page.site_id + '/04-content/pages/' + page.slug + '.md', spec_path: path.join(network, page.site_id, '04-content/briefs', page.slug + '.json'), group: page.site_id, kind: 'paragraphs', items: ['cross_site_copy_review: Repeated copy across the named about pages.'] }))
+      : [];
+    fs.mkdirSync(handoff.outputs.report_dir, { recursive: true });
+    fs.writeFileSync(path.join(handoff.outputs.report_dir, 'repairs.json'), JSON.stringify({ blueprint: 'satellite-network-v2', gate_handoff_id: handoff.id, output_dir: handoff.inputs.network_root, repairs }));
+    const gateLog: string = path.join(cwd, handoff.outputs.log_path);
+    fs.mkdirSync(path.dirname(gateLog), { recursive: true });
+    fs.writeFileSync(gateLog, ['---', 'skill: write-satellite-content', 'result: DONE', 'coverage: complete', '---'].join('\\n'));
+    return { code: 0, stdout: '', stderr: '' };
+  },
+}));
+`);
+  const before: Map<string, string> = fixtureBytes(root);
+  const result: ReturnType<typeof runRecorder> = runRecorder(root, 'site-1/awards-and-recognition,site-2/licensed-bonded-and-insured,site-3/our-story');
+  expect(result.code).toBe(1);
+  expect(result.stderr).toContain('session guard: copy repair');
+  const events: string[] = fs.readFileSync(path.join(root, 'events.jsonl'), 'utf8').trim().split('\n').map((line: string): string => JSON.parse(line) as string);
+  expect(events).toEqual(['batch', 'judgment']);
   expect(fixtureBytes(root)).toEqual(before);
 }, 30_000);
 
@@ -240,6 +417,11 @@ mock.module(replayPath, () => ({ ...replay,
   expect(meta.carried_copy_findings).toEqual(recordedCopy.findings);
   const after: Map<string, string> = fixtureBytes(root);
   for (const [file, hash] of before) {
-    if (!file.endsWith('/weave-manifest.json') && !file.endsWith('/recording-meta.json')) expect(after.get(file)).toBe(hash);
+    // about-identity-title: the named unit's write-back files legitimately
+    // move when the regenerated inputs differ from the recording — the about
+    // brief's title now carries the identity about_title. Keep-set files and
+    // other units' write-backs still compare byte-for-byte.
+    const writeBack = /\/(briefs|pages|evidence)\/our-story\.(json|md)$/.test(file);
+    if (!file.endsWith('/weave-manifest.json') && !file.endsWith('/recording-meta.json') && !writeBack) expect(after.get(file)).toBe(hash);
   }
 }, 30_000);

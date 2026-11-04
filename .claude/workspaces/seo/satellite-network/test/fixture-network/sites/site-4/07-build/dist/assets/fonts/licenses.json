@@ -1,0 +1,30 @@
+{
+  "inter-latin-400-normal.woff2": {
+    "family": "Inter",
+    "weight": 400,
+    "license": "OFL-1.1",
+    "licenseFile": "licenses/inter.txt",
+    "sha256": "8909904ab6c872eb994093482a88a28eca2cd95912d7b6fecd72103b0dc07edc"
+  },
+  "inter-latin-700-normal.woff2": {
+    "family": "Inter",
+    "weight": 700,
+    "license": "OFL-1.1",
+    "licenseFile": "licenses/inter.txt",
+    "sha256": "6f56409fd3d64bb85f7d070bce20749db2d66b6d63cec586cc22d1c761be2491"
+  },
+  "nunito-latin-400-normal.woff2": {
+    "family": "Nunito",
+    "weight": 400,
+    "license": "OFL-1.1",
+    "licenseFile": "licenses/nunito.txt",
+    "sha256": "a5906e15ceb68f73d3b2c2076b4057c3f6ed401186d56283b45ce12944ca0735"
+  },
+  "nunito-latin-700-normal.woff2": {
+    "family": "Nunito",
+    "weight": 700,
+    "license": "OFL-1.1",
+    "licenseFile": "licenses/nunito.txt",
+    "sha256": "fa89300b9bbb3bd0f60d6991aa055965d98e2ccca27bf8688fe0c39cdc796846"
+  }
+}

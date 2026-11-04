@@ -1,7 +1,7 @@
 # homepage-chain seed provenance
 
-Generated 2026-10-23 from source revision 77c567b4f7c65ed1aff4c6d2f30dda3fe0a26856
-(worktree `homepage-chain-recording`, detached HEAD).
+Generated 2026-11-04 from source revision 0986905531ec32110c9a84f12114448ad2b8d32c
+(worktree `about-identity-title-u6`, detached HEAD).
 
 ## Derivation
 
@@ -102,3 +102,5 @@ Generated 2026-10-23 from source revision 77c567b4f7c65ed1aff4c6d2f30dda3fe0a268
 Amendment (2026-10-23, slot A): `network_comparison_min_sites` corrected to 2 — at 4 the network comparison reports INSUFFICIENT_SITES ("skipped"), and `verifyRenderedReview` halts on any overall_status other than "pass".
 
 Amendment (2026-11-03, directions-variety-axes): `00-network/homepage-design-specs/site-{1,2}.yaml` seeded hand-written — the designer spec path `check-site-design.ts` derives from the site root. Each declares `lockup` and `pinning: static`; the committed packages carry no header position rule, matching `static`.
+
+Amendment (2026-11-04, about-identity-title): re-derived against the about-titles weave re-record (revision 0986905531). Personas carry `about_title`; sitemaps draw `contact` in place of `helpful-resources` (site-1) and `24-7-services` (site-2), moving pages/briefs/evidence/chrome/manifest bytes, link-plan/dilutor draws, tokens, image manifests, and `pools/slug-pools/contact` out of the emitted pools. The leading-h1 strip still applied to 18 bodies; the site-2 dead energy.gov citation swap still applied (18 entries); `per_site_overrides` now trims to [site-2, site-1] because init assigns cf_hosting_label; config_hash/ledger/identity bindings re-derived per §6-7.

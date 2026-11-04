@@ -37,6 +37,7 @@ export interface EditorialIdentity {
   topic_focus: string;
   research_method: string;
   voice: string;
+  about_title?: string;
 }
 
 const IDENTITY_ID_PATTERN = /^ed-[0-9]{2}$/;
@@ -279,7 +280,7 @@ function validateHandoff(handoff: PartialPersonaHandoff): PersonaHandoff {
   if (!Array.isArray(handoff.inputs.identity_blacklist)) {
     halt('invalid_handoff', 'Handoff is missing identity_blacklist array.', { path: 'inputs.identity_blacklist' });
   }
-  const identityPool = readJson<IdentityPool>(join(skillDir, 'data', 'editorial-identities.json'));
+  const identityPool = loadIdentityPool();
   const poolIds = new Set(identityPool.records.map((record) => record.identity_id));
   const identityBlacklist = handoff.inputs.identity_blacklist.map((entry, index): string => {
     if (typeof entry !== 'string' || !IDENTITY_ID_PATTERN.test(entry) || !poolIds.has(entry)) {
@@ -407,6 +408,18 @@ export function personaDrawSeed(inputs: Pick<HandoffInputs, 'niche' | 'geography
   ].join('|'));
 }
 
+// The seed the editorial-identity draw uses; the shared preview recomputes it
+// so its identity candidates are the generator's.
+export function identityDrawSeed(inputs: Pick<HandoffInputs, 'niche' | 'geography' | 'site_type' | 'seed' | 'identity_blacklist'>): string {
+  return sha256([
+    inputs.niche,
+    inputs.geography,
+    inputs.site_type,
+    inputs.seed,
+    canonicalIdentityBlacklist(inputs.identity_blacklist)
+  ].join('|'));
+}
+
 export function assignPersonaCell(inputs: HandoffInputs): PersonaCell {
   const deterministicSeed = personaDrawSeed(inputs);
   const archetypes = readJson<ArchetypesData>(join(skillDir, 'data', 'archetypes.json'));
@@ -424,16 +437,10 @@ export function generatePersona(handoffInput: PartialPersonaHandoff): PersonaLog
   const logPath = resolveRepoPathField(handoff.outputs.log_path);
   const canonical = canonicalBlacklist(handoff.inputs.archetype_blacklist);
   const deterministicSeed = personaDrawSeed(handoff.inputs);
-  const identitySeed = sha256([
-    handoff.inputs.niche,
-    handoff.inputs.geography,
-    handoff.inputs.site_type,
-    handoff.inputs.seed,
-    canonicalIdentityBlacklist(handoff.inputs.identity_blacklist)
-  ].join('|'));
+  const identitySeed = identityDrawSeed(handoff.inputs);
   const archetypes = readJson<ArchetypesData>(join(skillDir, 'data', 'archetypes.json'));
   const cell = selectCell(handoff.inputs, archetypes.cells, deterministicSeed);
-  const identityPool = readJson<IdentityPool>(join(skillDir, 'data', 'editorial-identities.json'));
+  const identityPool = loadIdentityPool();
   const editorialIdentity = selectEditorialIdentity(identityPool.records, handoff.inputs.identity_blacklist, identitySeed);
   const businessName = renderBusinessName(handoff.inputs, cell, deterministicSeed);
   const persona: Persona = {
@@ -480,6 +487,36 @@ function canonicalBlacklist(blacklist: BlacklistCell[]): string {
 
 function canonicalIdentityBlacklist(blacklist: string[]): string {
   return [...blacklist].sort((left, right) => left.localeCompare(right)).join(',');
+}
+
+// An about title names what the site's about page explains. Normalization
+// lowercases, trims, drops punctuation (not spaced, so 'About Us!' equals
+// 'about   us'), and collapses whitespace.
+export function normalizeAboutTitle(title: string): string {
+  return title.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, '').replace(/\s+/g, ' ').trim();
+}
+
+const ABOUT_TITLE_FORMULA = /^(?:about(?:\s+.+)?|our story)$/;
+
+function loadIdentityPool(): IdentityPool {
+  const pool = readJson<IdentityPool>(join(skillDir, 'data', 'editorial-identities.json'));
+  assertAboutTitleCatalog(pool.records);
+  return pool;
+}
+
+export function assertAboutTitleCatalog(records: EditorialIdentity[]): void {
+  const seen = new Map<string, string>();
+  for (const record of records) {
+    const normalized = normalizeAboutTitle(record.about_title ?? '');
+    if (normalized.length === 0 || ABOUT_TITLE_FORMULA.test(normalized)) {
+      halt('about_title_catalog_invalid', 'Record ' + record.identity_id + ' has an empty or formula about_title: ' + JSON.stringify(record.about_title) + '.', { identity_id: record.identity_id, about_title: record.about_title ?? null });
+    }
+    const earlier = seen.get(normalized);
+    if (earlier !== undefined) {
+      halt('about_title_catalog_invalid', 'Records ' + earlier + ' and ' + record.identity_id + ' share a normalized about_title: ' + JSON.stringify(normalized) + '.', { identity_ids: [earlier, record.identity_id], normalized });
+    }
+    seen.set(normalized, record.identity_id);
+  }
 }
 
 function identityPoolExhaustedMessage(poolSize: number, needed: number): string {

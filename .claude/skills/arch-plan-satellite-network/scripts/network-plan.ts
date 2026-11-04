@@ -56,14 +56,15 @@ import { loadPersona, parsePersona } from '../../arch-define-entity/scripts/pers
 import { loadDilutors, loadLinkPlan, parseDilutors, parseLinkPlan } from './link-plan-contract';
 import {
   admitDilutorUrls,
-  assertFitCurrent,
   dilutorsUrlSet,
   eligibleBySlug,
   loadDilutorEligibility,
   maySiteTakeUrl,
   pagesHash,
   projectedDilutorTally,
-  type EligibilityFile
+  staleAxis,
+  type EligibilityFile,
+  type ExpectedFit
 } from './dilutor-contract';
 import { ArtifactLoadStop } from '../../_shared/libraries/artifact-contract';
 import {
@@ -87,6 +88,7 @@ import {
   type DilutorSwap,
   type DilutorsFile,
   type FrozenCitation,
+  type LinkPlanFile,
   type RecordedDilutorFit,
   type SitePlacement
 } from './link-allocator';
@@ -249,6 +251,7 @@ interface AffectedPlanState {
   personaDoc: Persona;
   drawnSitemap: Sitemap;
   sitemap: Sitemap;
+  aboutTitle?: string;
   emittedSlugs: Set<string>;
   fitBySlug: Map<string, RecordedDilutorFit[]>;
   swaps: DilutorSwap[];
@@ -845,15 +848,34 @@ async function planSites(
       halt('PLAN_FIT_INVALID', fitPath + ': ' + error.message);
     }
     // recorded-fit-pages: once a completed network-plan entry exists the fit
-    // binds the recorded sitemaps, not this run's draws.
+    // binds the recorded sitemaps, not this run's draws. The seeded binding
+    // may hash either projection of the home title — a pre-plan seed binds the
+    // preview's drawn value, a post-plan refit binds the business-name retitle
+    // — so the pages axis accepts whichever form the artifact carries.
     const expectedSites = isPlanRecorded(ledger)
       ? recordedFitSites(config as Parameters<typeof recordedFitSites>[0], cli.artifactRoot)
       : preview.sites;
-    assertFitCurrent(fitFile, {
+    const drawnTitleSites = expectedSites.map((entry) => {
+      const drawnHome = draws.get(entry.site_id)?.sitemap?.pages.find((page) => page.slug === 'home')?.display_title;
+      if (drawnHome === undefined || entry.sitemap === undefined) return entry;
+      return {
+        ...entry,
+        sitemap: {
+          ...entry.sitemap,
+          pages: entry.sitemap.pages.map((page) => page.slug === 'home' ? { ...page, display_title: drawnHome } : page)
+        }
+      };
+    });
+    const expectedFit = (sites: typeof expectedSites): ExpectedFit => ({
       configHash: seedHash,
       citationsSha256: sha256(readFileSync(join(cli.artifactRoot, '00-network', 'citations.json'))),
-      pagesHash: pagesHash(expectedSites)
+      pagesHash: pagesHash(sites)
     });
+    const primaryAxis = staleAxis(fitFile, expectedFit(expectedSites));
+    const axis = primaryAxis === 'pages' ? staleAxis(fitFile, expectedFit(drawnTitleSites)) : primaryAxis;
+    if (axis !== null) {
+      throw new Error('HALT: PLAN_FIT_STALE: ' + fitFile.network_id + '/dilutor-eligibility.json: ' + axis + ' differs');
+    }
     eligibility = eligibilityForSites(fitFile, affected);
   }
 
@@ -930,6 +952,12 @@ async function planSites(
       if (personaDoc.business_name !== draw.business_name) {
         halt('PLAN_DRAW_MISMATCH', siteId + ': ' + (kept === undefined ? 'persona' : 'recorded persona') + ' business_name disagrees with the shared draw preview');
       }
+      // A kept site's recorded identity id must equal the preview's shared
+      // draw; a 1.0.0 persona carries no identity and skips the check.
+      const recordedIdentityId = personaDoc.editorial_identity?.identity_id;
+      if (recordedIdentityId !== undefined && draw.identity_id !== undefined && recordedIdentityId !== draw.identity_id) {
+        halt('PLAN_DRAW_MISMATCH', siteId + ': ' + (kept === undefined ? 'persona' : 'recorded persona') + ' editorial identity disagrees with the shared draw preview');
+      }
 
       // One title per page: snapshot pages carry their recorded titles,
       // home takes the persona business_name, every other drawn page keeps
@@ -976,6 +1004,7 @@ async function planSites(
         personaDoc,
         drawnSitemap,
         sitemap,
+        aboutTitle: draw.about_title,
         emittedSlugs,
         fitBySlug,
         swaps: collectSwaps(ideasNow),
@@ -1017,6 +1046,9 @@ async function planSites(
     const { site, geography, seed } = state;
     const root = siteRoot(cli.artifactRoot, siteId);
     try {
+      // AboutPage.name binds display_title: the schema is generated from
+      // the sitemap the plan actually writes, so a kept site's recorded
+      // about title stays the recorded one — never a fresh catalog draw.
       const schema = renderSiteSchema({
         siteType: site.site_type,
         sitemap: state.sitemap,
@@ -1031,38 +1063,52 @@ async function planSites(
 
       const placement = placements.get(siteId)!;
       // Fresh: each drawn page draws from its judged eligible set. Update: the
-      // live dilutors file is the only source, kept verbatim.
-      const fitted = eligibility.get(siteId);
-      const siteDilutors = fitted === undefined
-        ? preservedDilutors(root, siteId)
-        : allocateEligibleDilutors(
-            state.drawnSitemap.pages,
-            site.site_id,
-            citations,
-            config.dilutor_count_range,
-            seed,
-            now,
-            fitted,
-            (url) => maySiteTakeUrl(dilutorTally, siteId, url)
-          );
-      const effectiveTarget = (configSite as { client_target_url?: string }).client_target_url ?? clientUrl;
-      const drawnLinks = allocateSiteLinks({
-        sitemap: state.drawnSitemap,
-        siteId: site.site_id,
-        citations,
-        clientUrl: effectiveTarget,
-        clientName,
-        seed,
-        dilutorRange: config.dilutor_count_range,
-        placement: placement.placement,
-        anchorType: anchorTypes.get(siteId)!,
-        rankSlug: placement.rankSlug,
-        homeSlug: placement.homeSlug,
-        dilutors: siteDilutors,
-        now
-      });
-      let linkPlan = drawnLinks.linkPlan;
-      let dilutors = drawnLinks.dilutors;
+      // live dilutors file is the only source, kept verbatim. A recorded-plan
+      // rerun preserves the recorded 04-content pair so generated_at and
+      // verified_at do not restamp over identical content.
+      let linkPlan: LinkPlanFile;
+      let dilutors: DilutorsFile;
+      if (!updateRun && isPlanRecorded(ledger)) {
+        try {
+          linkPlan = loadLinkPlan(join(root, '04-content', 'link-plan.json'));
+          dilutors = loadDilutors(join(root, '04-content', 'dilutors.json'));
+        } catch (error) {
+          if (!(error instanceof ArtifactLoadStop)) throw error;
+          halt(error.code, siteId + ': ' + error.message);
+        }
+      } else {
+        const fitted = eligibility.get(siteId);
+        const siteDilutors = fitted === undefined
+          ? preservedDilutors(root, siteId)
+          : allocateEligibleDilutors(
+              state.drawnSitemap.pages,
+              site.site_id,
+              citations,
+              config.dilutor_count_range,
+              seed,
+              now,
+              fitted,
+              (url) => maySiteTakeUrl(dilutorTally, siteId, url)
+            );
+        const effectiveTarget = (configSite as { client_target_url?: string }).client_target_url ?? clientUrl;
+        const drawnLinks = allocateSiteLinks({
+          sitemap: state.drawnSitemap,
+          siteId: site.site_id,
+          citations,
+          clientUrl: effectiveTarget,
+          clientName,
+          seed,
+          dilutorRange: config.dilutor_count_range,
+          placement: placement.placement,
+          anchorType: anchorTypes.get(siteId)!,
+          rankSlug: placement.rankSlug,
+          homeSlug: placement.homeSlug,
+          dilutors: siteDilutors,
+          now
+        });
+        linkPlan = drawnLinks.linkPlan;
+        dilutors = drawnLinks.dilutors;
+      }
       const drawnPageCount = state.drawnSitemap.pages.length;
       const emittedPages = state.sitemap.pages.slice(drawnPageCount);
       if (emittedPages.length > 0) {

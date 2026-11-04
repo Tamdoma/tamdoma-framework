@@ -1,22 +1,23 @@
 {
   "_schema_version": "1.0.0",
   "site_id": "site-2",
-  "renderer_version": "1.7.0",
+  "renderer_version": "1.11.3",
   "site_url": "https://tucsonplumbingscout.example",
-  "dist_tree_hash": "d25c195601646abcb57f4addb6349f3494cc272c2a98d505b4f99aa78864dfb8",
+  "dist_tree_hash": "652214385ddd1d92298f4b7d8ce86bf73e8799487100e95e666d0bdc8be61fb0",
   "input_hashes": {
-    "persona": "b417afcd500db75466abb467e3d227c2986e3d37b2bd89557e69b39952defb0d",
-    "sitemap": "bd942dabaeb26bce58eab7f5c01b1ec577f075f91d3dbcf3a475758b1e370019",
-    "page_schema": "56c69eb898f5fbe01df8dd5909c5d66f85a6dd639a5237ddc38dce8451268214",
-    "link_plan": "2f89851ac5bd80f1ad4691ba28fd55ae2181a14eee3ff4f27135baa48d0be6cb",
-    "dilutors": "e4d6261d17b20dec0682702c3272165df3b59b58302cd157461e3ea719886c06",
-    "content": "cfdf0c5f7dfb1b0e8ce8ace152500022ad0b3f660ce5ac77b2f7d4fad8fd4fdb",
-    "weave_manifest": "7430dd7891367c189120dfcd5eb09c71a4ebac2a8dcd647e6797a2720e53fa78",
-    "tokens": "6bbfa31f4c937870b3b853615159eed894e0f12d122d4eed21c58acaa3dd4fce",
-    "images": "e676dbed5ea744fbb8d4cddf792824443389643b017ec0a6bc0987bcd49d72ad",
-    "variant_assignment": "b6e0366d5df2e48a07e2e57db5c2b8e5ef9254e9132c7eb6427c4846cd03a05a",
-    "chrome": "cae10e97f2bf8d08007366a2b9996339bdb6ef94a2b942995b3425c8048f444d",
-    "chrome_plan": "1ee6de1aaa9c4c2e626b169d6d057ad621ba7d08b52e1890037f64f725f79df3"
+    "persona": "ede05ac52a141c9a480c72d7ca6e3486c800fc71e60c1e902b0cb5680aa4358e",
+    "sitemap": "a6bbcd14af41da7ba27501bb947cab6763303af6ad4612a4eabe202e1919601d",
+    "page_schema": "3e1b861cf2522ed118dd1f09034b61668cf62b99a03b1f530f0f9941f8ed90f5",
+    "link_plan": "67766fb40165bedfec941f85b184df861c7cb941acb1e7c288398db578e15930",
+    "dilutors": "958344f4cc994a43dc97de44097b6661fcba4e7bf4853aaeec37fe697f68c964",
+    "content": "9252e59066d05c181037dda09498fc0414e3e78300c982659a34e4d18a0a000a",
+    "weave_manifest": "8b5f13df3d06680f2ce11ccb07c17e05753492510d68853d128030c1e18ba52f",
+    "tokens": "51dc7442e4dc98251dbf7f00931cad23c1c0848e5d94019ae37b8bb3249e9e56",
+    "images": "18776029586234de9e84f033516ef14594c031951d6a94fb339bc840340f4896",
+    "variant_assignment": "9f99fe28717a984a9c7ea840151b25b2f27a1a2036754beecc65bdb516361b70",
+    "chrome": "6eb64cff5932952407b6fc54f2f605827a28cb27d8963bf7b55745694f6a5c2b",
+    "chrome_plan": "2e4702d180446ac9fc4f9b774198a1c61c25f8d087d3543b8b07fa285c9669d1",
+    "design": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   },
   "built_at": "2026-05-10T12:00:00.000Z"
 }

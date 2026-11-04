@@ -15,8 +15,8 @@ Create raster images for Local Column Column Alder Works. Match the selected des
 - hero: 06-images/pages/awards-and-recognition/hero.webp; 16:9; target 1600x900; webp preferred, jpg fallback; prompt: practical neighborhood company story with regional context in Tucson, AZ clean studio-like light matching the chosen brand colors
 - og_card: 06-images/pages/awards-and-recognition/og_card.png; 1200:630; target 1200x630; png preferred, jpg fallback; prompt: credible independent local trust visual for a nearby audience in Tucson, AZ warm late-afternoon light matching the chosen brand colors
 
-### helpful-resources (contact)
-- og_card: 06-images/pages/helpful-resources/og_card.png; 1200:630; target 1200x630; png preferred, jpg fallback; prompt: trustworthy local contact and location image with regional context in Tucson, AZ warm late-afternoon light using restrained commercial composition
+### contact (contact)
+- og_card: 06-images/pages/contact/og_card.png; 1200:630; target 1200x630; png preferred, jpg fallback; prompt: credible independent service area touchpoint with regional context in Tucson, AZ soft overcast light matching the chosen brand colors
 
 ### home (home)
 - hero: 06-images/pages/home/hero.webp; 16:9; target 1600x900; webp preferred, jpg fallback; prompt: practical neighborhood brand overview in a recognizable local setting in Tucson, AZ warm late-afternoon light with clean editorial lighting

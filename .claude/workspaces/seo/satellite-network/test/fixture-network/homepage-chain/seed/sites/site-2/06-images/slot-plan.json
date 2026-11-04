@@ -3,35 +3,6 @@
   "geography": "Tucson, AZ",
   "pages": [
     {
-      "kind": "contact",
-      "slots": [
-        {
-          "aspect_ratio": "1200:630",
-          "dimensions_min": {
-            "height": 630,
-            "width": 1200
-          },
-          "dimensions_target": {
-            "height": 630,
-            "width": 1200
-          },
-          "drop_path": "06-images/pages/24-7-services/og_card.png",
-          "exif_required": "stripped",
-          "format_fallback": "jpg",
-          "format_preferred": "png",
-          "reference_path": "06-images/og-card-template.svg",
-          "slot_id": "og_card",
-          "text_safe_area": {
-            "height": 438,
-            "width": 960,
-            "x": 120,
-            "y": 96
-          }
-        }
-      ],
-      "slug": "24-7-services"
-    },
-    {
       "kind": "comparison",
       "slots": [
         {
@@ -139,6 +110,35 @@
         }
       ],
       "slug": "catalina-pipe-services"
+    },
+    {
+      "kind": "contact",
+      "slots": [
+        {
+          "aspect_ratio": "1200:630",
+          "dimensions_min": {
+            "height": 630,
+            "width": 1200
+          },
+          "dimensions_target": {
+            "height": 630,
+            "width": 1200
+          },
+          "drop_path": "06-images/pages/contact/og_card.png",
+          "exif_required": "stripped",
+          "format_fallback": "jpg",
+          "format_preferred": "png",
+          "reference_path": "06-images/og-card-template.svg",
+          "slot_id": "og_card",
+          "text_safe_area": {
+            "height": 438,
+            "width": 960,
+            "x": 120,
+            "y": 96
+          }
+        }
+      ],
+      "slug": "contact"
     },
     {
       "kind": "provider_review",

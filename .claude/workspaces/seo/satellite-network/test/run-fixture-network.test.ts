@@ -31,9 +31,30 @@ test('fixture planning preserves a staged judgment and checks its binding and al
     const bound: Awaited<ReturnType<typeof boundFitInput>> = await boundFitInput(
       join(ctx.controlRoot, 'satellite-network-config.json'), net00, join(ctx.controlRoot, 'ledger.json')
     );
+    // The staged judgment must honor the plan it freezes: eligible sets
+    // contain the URLs the recorded dilutors actually carry (refreshed
+    // topic facts reorder them), plus one reserved unallocated citation the
+    // mutation check below substitutes as provably ineligible.
+    const recordedByPage: Map<string, Set<string>> = new Map();
+    for (const siteId of new Set(bound.input.pages.map((page) => page.site_id))) {
+      const dilutorsFile: DilutorsFile = JSON.parse(readFileSync(join(ctx.artifactRoot, siteId, '04-content/dilutors.json'), 'utf8')) as DilutorsFile;
+      for (const entry of dilutorsFile.pages) {
+        const key: string = siteId + '/' + entry.slug;
+        const set: Set<string> = recordedByPage.get(key) ?? new Set<string>();
+        for (const dilutor of entry.dilutors) set.add(dilutor.url);
+        recordedByPage.set(key, set);
+      }
+    }
+    const allocated: Set<string> = new Set([...recordedByPage.values()].flatMap((set) => [...set]));
+    const mutationUrl: string = (bound.input.citations.find((citation) => !allocated.has(citation.url)) as { url: string }).url;
     const file: EligibilityFile = buildEligibilityFile({
       pages: bound.input.pages.map((page) => ({
-        site_id: page.site_id, slug: page.slug, eligible: bound.input.citations.slice(0, 10).map((citation) => citation.url)
+        site_id: page.site_id,
+        slug: page.slug,
+        eligible: [
+          ...(recordedByPage.get(page.site_id + '/' + page.slug) ?? new Set<string>()),
+          ...bound.input.citations.slice(0, 8).map((citation) => citation.url),
+        ].filter((url) => url !== mutationUrl),
       }))
     }, bound.input, '2026-05-10T12:00:00.000Z', NETWORK_ID);
     file.recording = { revision: 'synthetic-regression', captured_at: file.generated_at, command: 'fixture regression test' };
@@ -53,7 +74,7 @@ test('fixture planning preserves a staged judgment and checks its binding and al
     writeFileSync(eligibilityPath, recorded);
     const dilutorsPath: string = join(ctx.artifactRoot, file.pages[0].site_id, '04-content/dilutors.json');
     const dilutors: DilutorsFile = JSON.parse(readFileSync(dilutorsPath, 'utf8')) as DilutorsFile;
-    dilutors.pages[0].dilutors[0].url = bound.input.citations[10].url;
+    dilutors.pages[0].dilutors[0].url = mutationUrl;
     writeJsonFile(dilutorsPath, dilutors);
     await expect(execDilutorFitAssert(ctx)).rejects.toThrow('DILUTOR_FIT_INELIGIBLE');
   } finally {

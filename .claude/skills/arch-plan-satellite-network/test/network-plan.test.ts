@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { dirname, join, relative, resolve, sep } from 'node:path';
-import { afterAll, expect, test } from 'bun:test';
+import { afterAll, describe, expect, test } from 'bun:test';
 import { sha256, stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
 import { networkArtifactRoot, networkControlRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 import { updateNetworkLedger, type NetworkLedger } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
@@ -27,6 +27,7 @@ import type { SitePlacementSpec } from '../scripts/network-plan';
 import { renderSiteSchema, type Sitemap } from '../scripts/schema-mapper';
 import { loadSitemap } from '../../arch-differentiate-satellite-anatomy/scripts/sitemap-contract';
 import { loadPersona } from '../../arch-define-entity/scripts/persona-contract';
+import { previewSiteDraws } from '../../_shared/scripts/site-draws';
 
 const project = createTempProjectRoot('network-plan-');
 const networkId = 'network-plan-2026-q3';
@@ -1457,9 +1458,15 @@ test('fresh plan titles provider_review, service_city and geo_cluster pages from
     expect(page.url_path.endsWith('/' + page.slug), 'geo_cluster url_path is unchanged').toBe(true);
   }
   for (const [label, doc] of [['partner_business', partner], ['review_or_comparison', review], ['local_qa', localQa]] as const) {
-    for (const page of doc.pages.filter((entry) => ['service', 'about', 'contact', 'blog_post', 'thank_you'].includes(entry.page_kind))) {
+    // about-identity-title: 'about' leaves this loop — its title is the
+    // persona's editorial_identity.about_title now; the other kinds stay on
+    // titleize(slug).
+    for (const page of doc.pages.filter((entry) => ['service', 'contact', 'blog_post', 'thank_you'].includes(entry.page_kind))) {
       expect(page.display_title === titleized(page.slug), label + ' ' + page.page_kind + ' title should stay on titleize(slug), got ' + page.display_title).toBe(true);
     }
+    const aboutPage = doc.pages.find((entry) => entry.page_kind === 'about');
+    expect(aboutPage !== undefined, label + ' sitemap should carry an about page').toBe(true);
+    expect(aboutPage!.display_title !== titleized(aboutPage!.slug), label + ' about title should be the identity about_title, not titleize(slug)').toBe(true);
   }
 });
 
@@ -2557,4 +2564,164 @@ test('an update run refuses a region override before the first mutation', async 
   writeFileSync(qaQuestionsPath, qaQuestionsBefore);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
   expect(JSON.stringify(readLedger().update_cycles), 'the same open cycle plans after revert').toBe(cycleBefore);
+});
+
+// about-identity-title criteria 1 and 3: a 10-site network whose about slug
+// pool holds three slugs emits 10 distinct about display_title values, each
+// equal to its site's identity about_title; the shared preview draws the same
+// identity and agrees; schema name, brief title and exact-match anchor copy
+// carry the value; a rerun moves nothing; a recorded plan keeps recorded
+// titles through an update-cycle replan and the pages hash.
+describe('about identity titles', () => {
+  const tenSites = Array.from({ length: 10 }, (_v, i) => testSite('site-' + String(i + 1), 'partner_business', 'Chicago'));
+
+  const aboutTitles = (): Map<string, string> => {
+    const titles = new Map<string, string>();
+    for (const site of tenSites) {
+      const sitemap = JSON.parse(readFileSync(join(artifactRoot, site.site_id, '03-ia', 'sitemap.json'), 'utf8')) as Sitemap;
+      const about = sitemap.pages.find((page) => page.page_kind === 'about');
+      if (about !== undefined) titles.set(site.site_id, about.display_title);
+    }
+    return titles;
+  };
+
+  const aboutIdentities = (): Map<string, string> => {
+    const ids = new Map<string, string>();
+    for (const site of tenSites) {
+      const persona = JSON.parse(readFileSync(join(artifactRoot, site.site_id, '01-persona', 'persona.json'), 'utf8')) as Persona;
+      ids.set(site.site_id, persona.editorial_identity.about_title as string);
+    }
+    return ids;
+  };
+
+  test('criterion 1: 10 sites on a 3-slug about pool draw 10 distinct identity titles and the preview agrees', async () => {
+    const configPath = await setupNetwork(testConfig(tenSites));
+    // Collapse the about slug pool to three slugs: slug draws may collide,
+    // titles may not. Re-seed the eligibility binding over the shrunken pool.
+    const aboutPoolPath = join(poolsDir, 'slug-pools', 'about', 'default.json');
+    writeJson(aboutPoolPath, { slugs: ['our-story', 'about-us', 'our-team'] });
+    await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
+    await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+
+    const titles = aboutTitles();
+    expect(titles.size, 'every site should emit an about page').toBe(10);
+    expect(new Set(titles.values()).size, 'about titles must be distinct despite the 3-slug pool').toBe(10);
+    const identities = aboutIdentities();
+    for (const [siteId, title] of titles) {
+      const identityTitle = identities.get(siteId);
+      expect(typeof identityTitle, siteId + ' persona should carry an identity about_title').toBe('string');
+      expect(title, siteId + ' about display_title should be its identity about_title').toBe(identityTitle);
+    }
+
+    // The shared preview read the same identity allocation the committed
+    // persona carries (A,C agreement): rerun the preview over the recorded
+    // plan's own seed and compare about titles site by site.
+    const ledger = readLedger();
+    const preview = await previewSiteDraws({
+      config: JSON.parse(readFileSync(configPath, 'utf8')) as never,
+      config_hash: ledger.config_hash as string,
+      artifact_root: artifactRoot,
+      ledger: null
+    });
+    expect(preview.run_failures, 'preview should certify on the staged pools').toEqual([]);
+    for (const site of preview.sites) {
+      const about = site.sitemap?.pages.find((page) => page.page_kind === 'about');
+      expect(about?.display_title, site.site_id + ' preview about title should match the committed plan').toBe(titles.get(site.site_id));
+    }
+
+    // Schema name carries the same value: renderSiteSchema binds the about
+    // payload name to the sitemap's display_title.
+    const schema = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '02-schema', 'schema.json'), 'utf8')) as { pages: Record<string, { payload?: Array<{ '@type'?: string; name?: string }> }> };
+    const site1AboutSlug = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '03-ia', 'sitemap.json'), 'utf8')) as Sitemap;
+    const aboutPage = site1AboutSlug.pages.find((page) => page.page_kind === 'about');
+    const aboutPayload = schema.pages[aboutPage!.slug]?.payload?.find((node) => node['@type'] === 'AboutPage');
+    expect(aboutPayload?.name, 'AboutPage.name should carry the identity title').toBe(aboutPage!.display_title);
+
+    // Rerunning the plan over the recorded bytes moves nothing.
+    const before = artifactBytes();
+    await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+    const after = artifactBytes();
+    for (const [path, bytes] of before) {
+      expect(after.get(path)?.equals(bytes) === true, path + ' should be byte-identical across the rerun').toBe(true);
+    }
+  });
+
+  test('criterion 3: a recorded plan keeps recorded about titles through a replan and the pages hash stays current', async () => {
+    const twoSites = [
+      testSite('site-1', 'partner_business', 'Chicago'),
+      testSite('site-2', 'partner_business', 'Evanston')
+    ];
+    const configPath = await setupNetwork(testConfig(twoSites));
+    await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+    const sitemapOf = (siteId: string): Sitemap => JSON.parse(readFileSync(join(artifactRoot, siteId, '03-ia', 'sitemap.json'), 'utf8')) as Sitemap;
+    const aboutOf = (siteId: string) => sitemapOf(siteId).pages.find((page) => page.page_kind === 'about');
+    const site2Title = aboutOf('site-2')!.display_title;
+
+    // Age site-1 to the pre-field shape: no about_title on the persona and a
+    // titleized recorded sitemap title, the bytes a plan written before this
+    // leaf would hold. publishSnapshot copies the mutated artifact tree.
+    const personaPath = join(artifactRoot, 'site-1', '01-persona', 'persona.json');
+    const persona = JSON.parse(readFileSync(personaPath, 'utf8')) as Persona;
+    delete persona.editorial_identity.about_title;
+    writeJson(personaPath, persona);
+    const sitemapPath = join(artifactRoot, 'site-1', '03-ia', 'sitemap.json');
+    const sitemap = sitemapOf('site-1');
+    const about = aboutOf('site-1')!;
+    const titleized = about.slug.split('-').map((part) => part[0].toUpperCase() + part.slice(1)).join(' ');
+    sitemap.pages = sitemap.pages.map((page) => page.page_kind === 'about' ? { ...page, display_title: titleized } : page);
+    writeJson(sitemapPath, sitemap);
+    // The recorded schema ages the same way: a pre-field plan bound
+    // AboutPage.name to the titleized display_title it wrote.
+    const schemaPath = join(artifactRoot, 'site-1', '02-schema', 'schema.json');
+    const agedSchema = JSON.parse(readFileSync(schemaPath, 'utf8')) as { pages: Record<string, { payload?: Array<{ '@type'?: string; name?: string }> }> };
+    for (const entry of agedSchema.pages[about.slug]?.payload ?? []) {
+      if (entry['@type'] === 'AboutPage') entry.name = titleized;
+    }
+    writeJson(schemaPath, agedSchema);
+    await publishSnapshot(networkId, 'site-1', join(artifactRoot, 'site-1'), {
+      revision: 'rev-about-1',
+      dist_tree_hash: 'e'.repeat(64),
+      version_id: null,
+      deployed_at: NOW
+    });
+
+    await pushCycle('cycle-about', [{ site_id: 'site-1', state: 'open', ideas: [] }]);
+    await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW_RERUN);
+    await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+
+    // The recorded title survives the replan: titleized for the pre-field
+    // site, the identity title for the untouched peer.
+    expect(aboutOf('site-1')!.display_title, 'the pre-field site keeps its recorded titleized title').toBe(titleized);
+    expect(aboutOf('site-2')!.display_title, 'the peer site keeps its recorded identity title').toBe(site2Title);
+    expect(lastPlanEntry().status, 'the replan should complete under the reseeded pages hash').toBe('completed');
+  });
+
+  test('a kept persona retains its recorded identity and the about title it carries', async () => {
+    const twoSites = [
+      testSite('site-1', 'partner_business', 'Chicago'),
+      testSite('site-2', 'partner_business', 'Evanston')
+    ];
+    const configPath = await setupNetwork(testConfig(twoSites));
+    await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+    const personaPath = join(artifactRoot, 'site-1', '01-persona', 'persona.json');
+    const persona = JSON.parse(readFileSync(personaPath, 'utf8')) as Persona;
+    const recordedId = persona.editorial_identity.identity_id;
+    const recordedTitle = persona.editorial_identity.about_title as string;
+    const recordedBytes = readFileSync(personaPath);
+    await publishSnapshot(networkId, 'site-1', join(artifactRoot, 'site-1'), {
+      revision: 'rev-keep-1',
+      dist_tree_hash: 'f'.repeat(64),
+      version_id: null,
+      deployed_at: NOW
+    });
+    await pushCycle('cycle-keep', [{ site_id: 'site-1', state: 'open', ideas: [] }]);
+    await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+    const after = JSON.parse(readFileSync(personaPath, 'utf8')) as Persona;
+    expect(readFileSync(personaPath).equals(recordedBytes), 'the kept site stages its recorded persona bytes').toBe(true);
+    expect(after.editorial_identity.identity_id, 'a kept identity is retained, never redrawn').toBe(recordedId);
+    const sitemap = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '03-ia', 'sitemap.json'), 'utf8')) as Sitemap;
+    const about = sitemap.pages.find((page) => page.page_kind === 'about');
+    expect(about?.display_title, 'the kept site\'s about title stays the recorded identity title').toBe(recordedTitle);
+    expect(lastPlanEntry().status).toBe('completed');
+  });
 });

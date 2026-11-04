@@ -195,7 +195,7 @@
     },
     {
       "depth": 1,
-      "display_title": "Licensed Bonded And Insured",
+      "display_title": "How We Handle Situations That Do Not Fit The Guide",
       "page_kind": "about",
       "parent_url_path": "/",
       "slug": "licensed-bonded-and-insured",
@@ -204,23 +204,23 @@
     {
       "contact_pair": {
         "field_profile": "detailed",
-        "layout": "two-column"
+        "layout": "stacked"
       },
       "depth": 1,
-      "display_title": "24 7 Services",
+      "display_title": "Contact",
       "page_kind": "contact",
       "parent_url_path": "/",
-      "slug": "24-7-services",
-      "url_path": "/24-7-services"
+      "slug": "contact",
+      "url_path": "/contact"
     },
     {
       "depth": 2,
       "display_title": "Thank You",
       "noindex": true,
       "page_kind": "thank_you",
-      "parent_url_path": "/24-7-services",
+      "parent_url_path": "/contact",
       "slug": "thank-you",
-      "url_path": "/24-7-services/thank-you"
+      "url_path": "/contact/thank-you"
     }
   ],
   "seed": "0a931119d55f0b37117bed8c24909f114f69804b922a1aee40b2a4b3661b7e43|site-2",

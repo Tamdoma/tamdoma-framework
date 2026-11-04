@@ -101,42 +101,42 @@
     {
       "site_id": "site-1",
       "page_slug": "awards-and-recognition",
-      "url": "https://www.krqe.com/news/albuquerque-metro/albuquerque-water-authority-reminds-customers-how-to-prevent-frozen-pipes/",
-      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+      "url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+      "iso_timestamp": "2026-11-04T01:48:56.753Z"
     },
     {
       "site_id": "site-1",
       "page_slug": "awards-and-recognition",
-      "url": "https://www.tucsonaz.gov/Departments/Water/Commercial-and-Multifamily-Customers/Backflow-Prevention/Tucson-Water-Approved-Backflow-Certified-Testers",
-      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+      "url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+      "iso_timestamp": "2026-11-04T01:48:56.753Z"
     },
     {
       "site_id": "site-1",
       "page_slug": "awards-and-recognition",
-      "url": "https://www.pima.gov/1944/Water-Reclamation-Facilities-WRF",
-      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+      "url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
+      "iso_timestamp": "2026-11-04T01:48:56.753Z"
     },
     {
       "site_id": "site-1",
       "page_slug": "awards-and-recognition",
-      "url": "https://www.phccweb.org/",
-      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+      "url": "https://extension.arizona.edu/publication/understanding-your-household-septic-system",
+      "iso_timestamp": "2026-11-04T01:48:56.753Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "helpful-resources",
+      "page_slug": "contact",
       "url": "https://aspe.org/pipeline/watersense-revises-tank-type-toilet-specification/",
       "iso_timestamp": "2026-10-18T13:56:48.918Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "helpful-resources",
+      "page_slug": "contact",
       "url": "https://roc.az.gov/",
       "iso_timestamp": "2026-10-18T13:56:48.918Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "helpful-resources",
+      "page_slug": "contact",
       "url": "https://www.thisoldhouse.com/bathrooms/21017864/how-to-fix-a-leaky-or-runny-toilet",
       "iso_timestamp": "2026-10-18T13:56:48.918Z"
     },
@@ -209,7 +209,7 @@
         "source": "session",
         "session_id": "write-satellite-batch-b1",
         "tool_use_id": "home",
-        "body_sha256": "e3dbfed10fa0282881d7bb6436e8d025472b45e2f1e3fe0d9a553154aa68c4e0"
+        "body_sha256": "2e0083ba67b126fc6da5f9300d6d42c1159a994cf5a75f4f65dc23a6f204d554"
       },
       "links": [
         {
@@ -552,78 +552,68 @@
       "kind": "about",
       "generation": {
         "source": "session",
-        "session_id": "write-satellite-batch-b1",
-        "tool_use_id": "awards-and-recognition",
-        "body_sha256": "3bba015a89586114f1d2545daf81c9743f3b85272ec56dee76dadc8c84bac5af"
+        "body_sha256": "f6580f98687ae9ecf21aa7dea4b19ec583151fb2a743a858745ab3e763253a71"
       },
       "links": [
         {
           "kind": "dilutor",
-          "anchor_text": "Albuquerque Water Authority tells customers to prevent frozen pipes",
+          "anchor_text": "NSF/ANSI 61-2010 standard on health effects of drinking water system components",
           "anchor_type": "dilutor",
-          "target_url": "https://www.krqe.com/news/albuquerque-metro/albuquerque-water-authority-reminds-customers-how-to-prevent-frozen-pipes/",
+          "target_url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
           "position": "dilutor"
         },
         {
           "kind": "dilutor",
-          "anchor_text": "Tucson Water-approved backflow certified testers",
+          "anchor_text": "rules, forms and other aids for onsite wastewater designers",
           "anchor_type": "dilutor",
-          "target_url": "https://www.tucsonaz.gov/Departments/Water/Commercial-and-Multifamily-Customers/Backflow-Prevention/Tucson-Water-Approved-Backflow-Certified-Testers",
+          "target_url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
           "position": "dilutor"
         },
         {
           "kind": "dilutor",
-          "anchor_text": "water reclamation facilities",
+          "anchor_text": "EPA researchers' approaches for identifying lead service lines",
           "anchor_type": "dilutor",
-          "target_url": "https://www.pima.gov/1944/Water-Reclamation-Facilities-WRF",
+          "target_url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
           "position": "dilutor"
         },
         {
           "kind": "dilutor",
-          "anchor_text": "PHCC home page",
+          "anchor_text": "understanding your household septic system",
           "anchor_type": "dilutor",
-          "target_url": "https://www.phccweb.org/",
+          "target_url": "https://extension.arizona.edu/publication/understanding-your-household-septic-system",
           "position": "dilutor"
         }
       ],
-      "anchor_judgments_body_sha256": "05b128332bb78714df08a70b871f28b3315f91a7f17da339dcb311aed9b09e88",
+      "anchor_judgments_body_sha256": "f6580f98687ae9ecf21aa7dea4b19ec583151fb2a743a858745ab3e763253a71",
       "anchor_judgments": [
         {
-          "anchor_text": "Albuquerque Water Authority tells customers to prevent frozen pipes",
-          "target_url": "https://www.krqe.com/news/albuquerque-metro/albuquerque-water-authority-reminds-customers-how-to-prevent-frozen-pipes/",
+          "target_url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+          "anchor_text": "NSF/ANSI 61-2010 standard on health effects of drinking water system components",
           "verdict": "YES",
-          "rationale": "The KRQE story is about the Albuquerque Water Authority and frozen pipes, matching the anchor.",
-          "session_id": "write-satellite-batch-b1",
-          "tool_use_id": "awards-and-recognition"
+          "rationale": "The anchor restates the linked standard's title and the sentence presents it as an example of a published source."
         },
         {
-          "anchor_text": "Tucson Water-approved backflow certified testers",
-          "target_url": "https://www.tucsonaz.gov/Departments/Water/Commercial-and-Multifamily-Customers/Backflow-Prevention/Tucson-Water-Approved-Backflow-Certified-Testers",
+          "target_url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
+          "anchor_text": "EPA researchers' approaches for identifying lead service lines",
           "verdict": "YES",
-          "rationale": "The City of Tucson page lists Tucson Water-approved backflow certified testers, matching the anchor.",
-          "session_id": "write-satellite-batch-b1",
-          "tool_use_id": "awards-and-recognition"
+          "rationale": "The anchor restates the linked EPA article's title and the sentence presents it as an example of agency publication."
         },
         {
-          "anchor_text": "water reclamation facilities",
-          "target_url": "https://www.pima.gov/1944/Water-Reclamation-Facilities-WRF",
+          "target_url": "https://extension.arizona.edu/publication/understanding-your-household-septic-system",
+          "anchor_text": "understanding your household septic system",
           "verdict": "YES",
-          "rationale": "The Pima County page is about water reclamation facilities, matching the anchor.",
-          "session_id": "write-satellite-batch-b1",
-          "tool_use_id": "awards-and-recognition"
+          "rationale": "The anchor matches the linked extension publication's title and the surrounding sentence describes it as homeowner material on septic systems."
         },
         {
-          "anchor_text": "PHCC home page",
-          "target_url": "https://www.phccweb.org/",
+          "target_url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+          "anchor_text": "rules, forms and other aids for onsite wastewater designers",
           "verdict": "YES",
-          "rationale": "The PHCC home page is the trade association site named in the sentence.",
-          "session_id": "write-satellite-batch-b1",
-          "tool_use_id": "awards-and-recognition"
+          "rationale": "The anchor matches the linked extension page's title and the sentence describes it as material for system designers."
         }
       ]
     },
     {
-      "slug": "helpful-resources",
+      "slug": "contact",
       "kind": "contact",
       "generation": {
         "source": "session",

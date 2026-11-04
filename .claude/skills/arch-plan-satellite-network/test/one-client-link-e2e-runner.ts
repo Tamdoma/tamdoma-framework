@@ -628,6 +628,7 @@ async function main(): Promise<void> {
 
   // Stage: real renderer 1.1.0 per site, then the real check-link-payload CLI.
   const renderJs = join(SCRIPTS, 'dev-render-satellite', 'renderers', '1.1.0', 'render.js');
+  const { stagePersonasFor } = await import(join(WORKTREE, '.claude/skills/_shared/libraries/frozen-bundle-inputs.ts'));
   const checkLink = join(SCRIPTS, 'test-audit-satellite-network', 'scripts', 'check-link-payload.ts');
   const ledgers = readJson<{ sites: { site_id: string; domain: { name: string } }[] }>(join(CONTROL_ROOT, 'ledger.json'));
   for (const site of SITES) {
@@ -639,7 +640,13 @@ async function main(): Promise<void> {
       site_url: 'https://' + ledgerSite.domain.name,
       seed: siteSeed(configHash, site.site_id),
     });
+    // The plan writes the live persona contract; the pinned 1.1.0 bundle
+    // validates against its own frozen schema, so stage the persona to it
+    // the same way renderSites stages frozen renders.
+    const siteRoot = join(ARTIFACT_ROOT, site.site_id);
+    const personaOriginals = stagePersonasFor(dirname(renderJs), [siteRoot]);
     runStep([renderJs, requestPath], RUN_ROOT, 'render ' + site.site_id);
+    for (const [personaPath, raw] of personaOriginals) writeFileSync(personaPath, raw);
   }
 
   const clientHost = new URL(CLIENT_URL).hostname;

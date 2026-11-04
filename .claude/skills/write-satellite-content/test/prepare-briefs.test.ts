@@ -222,7 +222,8 @@ function writeSite(repo: RepoFixture, siteId: string, sitePages: PageSpec[]): vo
       site_reason: 'Help Tucson homeowners compare plumbing work.',
       topic_focus: 'Residential plumbing repair and maintenance',
       research_method: 'Permit records and provider documentation',
-      voice: 'Plain-spoken local explainer'
+      voice: 'Plain-spoken local explainer',
+      about_title: 'The Tucson Crew Behind The Wrench'
     }
   });
   writeJson(path.join(root, '02-schema/schema.json'), { pages: {} });
@@ -553,9 +554,15 @@ describe('prepare-briefs', () => {
     const briefsDir = path.join(repo.artifact, 'site-1', '04-content', 'briefs');
     const files = fs.readdirSync(briefsDir).filter((file) => file.endsWith('.json'));
     expect(files.length).toBeGreaterThan(0);
+    // about-identity-title criterion 4: the brief carries the five
+    // writer-facing identity fields projected explicitly; about_title reaches
+    // writers only inside the about brief's title (K2), never inside
+    // editorial_identity.
+    const projected = { ...record! } as Record<string, unknown>;
+    delete projected.about_title;
     for (const file of files) {
       const brief = JSON.parse(fs.readFileSync(path.join(briefsDir, file), 'utf8')) as Record<string, unknown>;
-      expect(brief.editorial_identity, file).toEqual(record!);
+      expect(brief.editorial_identity, file).toEqual(projected);
       expect(validateBriefSchema(brief)).toBe(true);
     }
   });
@@ -2317,6 +2324,53 @@ describe('content-prune', () => {
       expect(fs.existsSync(stale), stale + ' removed despite halt').toBe(true);
     }
     expect(fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8')).toBe(ledgerBefore);
+  });
+
+  // about-identity-title criterion 4: briefs are byte-identical whether or
+  // not the persona carries editorial_identity.about_title — the field is
+  // projected out before briefJson, and the about brief's title comes from
+  // the sitemap display_title, not the persona.
+  test('the persona about_title never enters a brief and non-about briefs are byte-identical', async () => {
+    const aboutPages = [
+      { slug: 'home', page_kind: 'home', display_title: 'Home', url_path: '/' },
+      { slug: 'our-story', page_kind: 'about', display_title: 'The Tucson Crew Behind The Wrench' },
+      ...pages(2).filter((p) => p.page_kind !== 'home')
+    ];
+    const emitted = new Map<string, Map<string, string>>();
+    for (const variant of ['with', 'without'] as const) {
+      const repo = makeRepo();
+      writeConfig(repo, ['site-1']);
+      writeLedger(repo, ['site-1'], null);
+      writeSite(repo, 'site-1', aboutPages);
+      if (variant === 'without') {
+        const personaPath = path.join(repo.artifact, 'site-1', '01-persona/persona.json');
+        const persona = JSON.parse(fs.readFileSync(personaPath, 'utf8')) as { editorial_identity: Record<string, unknown> };
+        delete persona.editorial_identity.about_title;
+        writeJson(personaPath, persona);
+      }
+      writePools(repo);
+      const r = await runPrep(repo);
+      expectOk(r);
+      const briefsDir = path.join(repo.artifact, 'site-1', '04-content', 'briefs');
+      const files = new Map<string, string>();
+      for (const file of fs.readdirSync(briefsDir).filter((f) => f.endsWith('.json'))) {
+        files.set(file, fs.readFileSync(path.join(briefsDir, file), 'utf8'));
+      }
+      emitted.set(variant, files);
+      for (const [file, bytes] of files) {
+        const brief = JSON.parse(bytes) as { editorial_identity?: Record<string, unknown> };
+        expect(brief.editorial_identity === undefined || !('about_title' in brief.editorial_identity),
+          file + ' must not carry about_title inside editorial_identity').toBe(true);
+      }
+      const aboutBrief = JSON.parse(files.get('our-story.json')!) as { title: string };
+      expect(aboutBrief.title, 'the about brief title is the sitemap display_title').toBe('The Tucson Crew Behind The Wrench');
+    }
+    const withField = emitted.get('with')!;
+    const withoutField = emitted.get('without')!;
+    expect([...withField.keys()].sort()).toEqual([...withoutField.keys()].sort());
+    for (const [file, bytes] of withField) {
+      expect(withoutField.get(file), file + ' must be byte-identical with and without persona about_title').toBe(bytes);
+    }
   });
 
   test('C6: a first build with no weave manifest prunes normally', async () => {

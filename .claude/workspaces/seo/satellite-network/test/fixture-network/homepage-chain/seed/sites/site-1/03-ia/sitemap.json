@@ -59,7 +59,7 @@
     },
     {
       "depth": 1,
-      "display_title": "Awards And Recognition",
+      "display_title": "How We Plan For Each Stage",
       "page_kind": "about",
       "parent_url_path": "/",
       "slug": "awards-and-recognition",
@@ -67,15 +67,15 @@
     },
     {
       "contact_pair": {
-        "field_profile": "standard",
+        "field_profile": "split_message",
         "layout": "two-column"
       },
       "depth": 1,
-      "display_title": "Helpful Resources",
+      "display_title": "Contact",
       "page_kind": "contact",
       "parent_url_path": "/",
-      "slug": "helpful-resources",
-      "url_path": "/helpful-resources"
+      "slug": "contact",
+      "url_path": "/contact"
     },
     {
       "depth": 1,
@@ -98,9 +98,9 @@
       "display_title": "Thank You",
       "noindex": true,
       "page_kind": "thank_you",
-      "parent_url_path": "/helpful-resources",
+      "parent_url_path": "/contact",
       "slug": "thank-you",
-      "url_path": "/helpful-resources/thank-you"
+      "url_path": "/contact/thank-you"
     }
   ],
   "seed": "0a931119d55f0b37117bed8c24909f114f69804b922a1aee40b2a4b3661b7e43|site-1",

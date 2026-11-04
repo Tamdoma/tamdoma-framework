@@ -1,35 +1,7 @@
 {
-  "_identity_binding_hash": "3fd8d398b5e9d6f441151062556c06430f045c8c9532a73711fd070c3e757a55",
+  "_identity_binding_hash": "9ec53e50335c445941cafa592f021ac29aa6f549d8dba32ac322890f860a3676",
   "_schema_version": "0.1.0",
   "pages": {
-    "24-7-services": {
-      "entities": [
-        "Organization",
-        "ContactPage"
-      ],
-      "page_kind": "contact",
-      "payload": [
-        {
-          "@id": "https://tucsonplumbingscout.example#publisher",
-          "@type": "Organization",
-          "name": "County Keystone Answers Ratings",
-          "url": "https://tucsonplumbingscout.example/"
-        },
-        {
-          "@id": "https://tucsonplumbingscout.example/24-7-services#webpage",
-          "@type": "ContactPage",
-          "about": {
-            "@id": "https://tucsonplumbingscout.example#publisher"
-          },
-          "description": {
-            "$ref": "content-weaver:contact_body"
-          },
-          "name": "24 7 Services",
-          "url": "https://tucsonplumbingscout.example/24-7-services"
-        }
-      ],
-      "template_id": "review-contact"
-    },
     "acoustic-vs-infrared-leak-detection": {
       "entities": [
         "Organization",
@@ -96,6 +68,34 @@
         }
       ],
       "template_id": "review-provider"
+    },
+    "contact": {
+      "entities": [
+        "Organization",
+        "ContactPage"
+      ],
+      "page_kind": "contact",
+      "payload": [
+        {
+          "@id": "https://tucsonplumbingscout.example#publisher",
+          "@type": "Organization",
+          "name": "County Keystone Answers Ratings",
+          "url": "https://tucsonplumbingscout.example/"
+        },
+        {
+          "@id": "https://tucsonplumbingscout.example/contact#webpage",
+          "@type": "ContactPage",
+          "about": {
+            "@id": "https://tucsonplumbingscout.example#publisher"
+          },
+          "description": {
+            "$ref": "content-weaver:contact_body"
+          },
+          "name": "Contact",
+          "url": "https://tucsonplumbingscout.example/contact"
+        }
+      ],
+      "template_id": "review-contact"
     },
     "copper-state-rooter": {
       "entities": [
@@ -326,7 +326,7 @@
           "description": {
             "$ref": "content-weaver:about_body"
           },
-          "name": "Licensed Bonded And Insured",
+          "name": "How We Handle Situations That Do Not Fit The Guide",
           "url": "https://tucsonplumbingscout.example/licensed-bonded-and-insured"
         }
       ],
@@ -542,13 +542,13 @@
           "url": "https://tucsonplumbingscout.example/"
         },
         {
-          "@id": "https://tucsonplumbingscout.example/24-7-services/thank-you#webpage",
+          "@id": "https://tucsonplumbingscout.example/contact/thank-you#webpage",
           "@type": "WebPage",
           "about": {
             "@id": "https://tucsonplumbingscout.example#publisher"
           },
           "name": "Thank You",
-          "url": "https://tucsonplumbingscout.example/24-7-services/thank-you"
+          "url": "https://tucsonplumbingscout.example/contact/thank-you"
         }
       ],
       "template_id": "review-thank-you"
