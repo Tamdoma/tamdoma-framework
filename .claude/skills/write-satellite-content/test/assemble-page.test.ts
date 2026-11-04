@@ -2186,6 +2186,12 @@ describe('windowed ranked list', () => {
     expect(res.stdout).toContain('ranked_list_numbering');
   });
 
+  test('a repeated provider inside a window fails ranked_list_item_wrong_provider', async () => {
+    const res = await winSeed(winBody('3. Client Co leads.\n4. Client Co repeats.\n5. Zeta Plumbing trails.\n'), { planned_topn_slug: 'other-topn' });
+    expect(res.exit).toBe(1);
+    expect(res.stdout).toContain('ranked_list_item_wrong_provider');
+  });
+
   test.each([
     ['an item off order inside the window', '3. Beta Hydro leads.\n4. Rival Air follows.\n'],
     ['the first item names no provider', '3. Unknown Crew leads.\n4. Client Co follows.\n'],
