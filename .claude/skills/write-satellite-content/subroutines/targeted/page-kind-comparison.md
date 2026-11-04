@@ -14,7 +14,7 @@ Inputs to splice:
 - `subject`
 
 The page is about `subject`; frame the content around it.
-The `subject` frames the comparison angle; table a contiguous run of `ranking.order` from rank 1 — the same printed run `the ranked list` defines.
+The `subject` frames the comparison angle; table a contiguous run of `ranking.order` starting at any rank — the same windowed run `the ranked list` defines — with the displayed rank range stated in words.
 
 Citation rule, literal: every number, date, or named credential printed about a provider has a matching `claim_bindings[]` entry in the evidence draft and is cited in one of two forms:
 
