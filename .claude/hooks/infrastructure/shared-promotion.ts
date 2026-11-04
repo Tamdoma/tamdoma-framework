@@ -269,6 +269,7 @@ function localEntriesOutsideRel(roots: CanonicalDeliverableRoots): string[] {
   const strays: string[] = [];
   let ancestor = roots.localRootPath;
   for (const [index, segment] of roots.rel.split('/').filter(Boolean).entries()) {
+    if (!fs.existsSync(ancestor)) break;
     for (const entry of fs.readdirSync(ancestor)) {
       if (entry === segment) continue;
       if (index === 0 && (entry === 'promotion.yaml' || entry === 'promoted-to.txt')) continue;
@@ -413,6 +414,20 @@ export function promoteSharedDeliverableForHandoff(inputPath: string, logPath?: 
       };
     }
 
+    const strays = localEntriesOutsideRel(roots);
+    if (strays.length > 0) {
+      return {
+        attempted: true,
+        promoted: false,
+        alreadyPromoted: false,
+        localRootRelative: roots.localRootRelative,
+        sharedRootRelative: roots.sharedRootRelative,
+        sharedRootPath: roots.sharedRootPath,
+        error: 'Local deliverable root holds entries outside ' + roots.localRootRelative + '/' + roots.rel
+          + ': ' + strays.join(', ')
+      };
+    }
+
     if (localSubtreeHoldsOutput(roots)) {
       if (roots.rel === '') {
         // Root-level replace: carry the shared record (with its consumers)
@@ -428,19 +443,6 @@ export function promoteSharedDeliverableForHandoff(inputPath: string, logPath?: 
         fs.rmSync(path.join(roots.localRootPath, 'promoted-to.txt'), { force: true });
         fs.rmSync(roots.sharedRootPath, { recursive: true, force: true });
       } else {
-        const strays = localEntriesOutsideRel(roots);
-        if (strays.length > 0) {
-          return {
-            attempted: true,
-            promoted: false,
-            alreadyPromoted: false,
-            localRootRelative: roots.localRootRelative,
-            sharedRootRelative: roots.sharedRootRelative,
-            sharedRootPath: roots.sharedRootPath,
-            error: 'Local deliverable root holds entries outside ' + roots.localRootRelative + '/' + roots.rel
-              + ': ' + strays.join(', ')
-          };
-        }
         // Subtree replace: remove shared <rel> and move local <rel> into
         // its place, keeping sibling folders and the root promotion.yaml.
         // A cut-off between the two steps leaves shared <rel> absent and
