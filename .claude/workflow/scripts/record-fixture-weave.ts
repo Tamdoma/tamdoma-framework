@@ -115,9 +115,11 @@ const CAPTURE_DIR_REL = '.temp/hook-capture';
 const BLUEPRINT = 'satellite-network-v2';
 const STRIPPED_SESSION_ENV: string[] = ['CLAUDE_CODE_SUBAGENT_MODEL', 'CLAUDE_CODE_SUBAGENT_MODEL_FORCE', 'CLAUDE_CODE_EFFORT_LEVEL'];
 const DISPATCH_BIND_TIMEOUT_MS = 900_000;
-// Grant bounds: batch sessions = named sites (create) + 1 chrome repair +
-// 1 copy repair; copy-cycle judgment sessions <= 2. The counters are asserted
-// before every launch so an over-budget run aborts instead of launching.
+// Grant bounds (leaf grant amended 2026-11-04): batch-type sessions =
+// named sites (create) + named chrome (create) + 1 mechanical repair per
+// named site + 1 copy repair wave; copy-cycle judgment sessions <= 2.
+// The counters are asserted before every launch so an over-budget run
+// aborts instead of launching.
 const MAX_COPY_JUDGMENT_SESSIONS = 2;
 const MAX_COPY_REPAIR_ROUNDS = 1;
 const MAX_MECHANICAL_REPAIR_ROUNDS = 1;
@@ -641,7 +643,9 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
   });
   const budget: SessionBudget = {
     batchLaunches: 0,
-    batchMax: namedPageUnits.size > 0 ? namedSites.length + (namedChromeSites.size > 0 ? 1 : 0) + MAX_COPY_REPAIR_ROUNDS : namedChromeSites.size + MAX_COPY_REPAIR_ROUNDS,
+    batchMax: namedPageUnits.size > 0
+      ? namedSites.length + namedChromeSites.size + namedSites.length * MAX_MECHANICAL_REPAIR_ROUNDS + MAX_COPY_REPAIR_ROUNDS
+      : namedChromeSites.size + namedChromeSites.size * MAX_MECHANICAL_REPAIR_ROUNDS + MAX_COPY_REPAIR_ROUNDS,
     judgmentSessions: 0,
   };
 
@@ -903,10 +907,11 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
 
   let mechanicalRepairs = 0;
   let copyRepairs = 0;
+  const mechanicalRepairedSites: Set<string> = new Set();
   let gateSeq = 0;
   const nextGate = (): string => 'content-verify-gate-' + (++gateSeq);
 
-  const runRepairWave = async (unitIds: string[], gateId: string, repairRound: number): Promise<void> => {
+  const runRepairWave = async (unitIds: string[], gateId: string, repairRound: number, copyRouted: boolean): Promise<void> => {
     const bad = unitIds.filter((id) => !allowedUnit(id));
     if (bad.length > 0) fail('verify findings outside named units: ' + JSON.stringify(bad));
     // batch-lane repair routes every repair on a batch group into its
@@ -934,6 +939,15 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
       const ids = (doc.work?.items ?? []).map((item) => String(item.unit_id));
       const outside = ids.filter((id) => !allowedUnit(id));
       if (outside.length > 0) fail('repair handoff ' + file + ' holds units outside named set: ' + JSON.stringify(outside));
+      // Grant: at most one mechanical repair session per site. A copy-routed
+      // wave is the single copy-repair lane; mechanical waves count per site.
+      if (!copyRouted) {
+        const sites = new Set(ids.map((id) => id.split('/')[0]));
+        for (const site of sites) {
+          if (mechanicalRepairedSites.has(site)) fail('mechanical repair session 2 for site ' + site + ' exceeds the granted bound');
+          mechanicalRepairedSites.add(site);
+        }
+      }
       guardBatch(budget);
       await runRepairSession(consumer, 'content-verify', file, [], sessions);
     }
@@ -967,7 +981,7 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
     if (!copyRouted && mechanicalRepairs >= MAX_MECHANICAL_REPAIR_ROUNDS) fail('mechanical repair round 2 exceeds the bound');
     const repairRound = 3 + mechanicalRepairs + copyRepairs;
     if (copyRouted) copyRepairs += 1; else mechanicalRepairs += 1;
-    await runRepairWave(namedPending, round.gateId, repairRound);
+    await runRepairWave(namedPending, round.gateId, repairRound, copyRouted);
     round = runVerifyRound(consumer, paths, nextGate(), repairsAbs);
   }
   log('verify accepted after ' + gateSeq + ' gate round(s), ' + sessions.length + ' session(s)');
