@@ -20,7 +20,7 @@ import {
   type DossierGeography,
   type LinkPlanPage,
 } from '../scripts/content-weaver-contract';
-import { EMPTY_GEOGRAPHY, main as assembleMain } from '../scripts/assemble-page';
+import { EMPTY_GEOGRAPHY, main as assembleMain, swapContexts } from '../scripts/assemble-page';
 import { livePrepRun, readJson } from './live-plan-run';
 import { runMain } from './run-in-process';
 
@@ -39,6 +39,35 @@ const validateManifest = ajv.compile(
 );
 
 const tmpRoots: string[] = [];
+
+// dilutor-page-groups: a repair body is checked only against applied ideas
+// whose outcome names the page, never a sibling group's.
+describe('swapContexts page scoping', () => {
+  test('applied ideas whose outcome slugs omit the page contribute no context', () => {
+    const update = {
+      cycle_id: 'cycle-1',
+      bound_body_sha256: null,
+      ideas: [
+        {
+          idea: { kind: 'dilutor_refresh', idea_id: 'd1', replace_url: 'https://old.example/a', candidate_urls: ['https://new.example/a'], slugs: ['page-a'] },
+          outcome: { status: 'applied', slugs: ['page-a'], dilutor_url: 'https://new.example/a' },
+          planned_slug: null
+        },
+        {
+          idea: { kind: 'dilutor_refresh', idea_id: 'd2', replace_url: 'https://old.example/a', candidate_urls: ['https://new.example/b'], slugs: ['page-b'] },
+          outcome: { status: 'applied', slugs: ['page-b'], dilutor_url: 'https://new.example/b' },
+          planned_slug: null
+        }
+      ]
+    };
+    const onA = swapContexts(update as never, 'page-a');
+    expect(onA.length).toBe(1);
+    expect(onA[0].dilutorUrl).toBe('https://new.example/a');
+    // page-b sees only its own group's swap; a page in neither group sees none.
+    expect(swapContexts(update as never, 'page-b').map((ctx) => ctx.dilutorUrl)).toEqual(['https://new.example/b']);
+    expect(swapContexts(update as never, 'page-c')).toEqual([]);
+  });
+});
 afterEach(() => {
   for (const dir of tmpRoots.splice(0)) fs.rmSync(dir, { recursive: true, force: true });
 });

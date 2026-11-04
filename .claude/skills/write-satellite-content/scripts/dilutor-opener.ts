@@ -164,14 +164,68 @@ export function uniqueIdeaId(existing: { idea: { idea_id: string } }[], base: st
 }
 
 // One run's idea for the shared candidate selector: the site, the URL it
-// replaces, its eligible URLs in the first citing page's eligibility order
-// (the caller intersects every citing page), and the URLs already linked on
-// its citing pages.
+// replaces, its citing-page group slugs, its eligible URLs in the first
+// citing page's eligibility order (the caller intersects every citing
+// page), and the URLs already linked on its citing pages.
 export interface SwapCandidateIdea {
   site_id: string;
   replace_url: string;
+  slugs: string[];
   eligible: string[];
   linked: ReadonlySet<string>;
+}
+
+// One page citing the over-cap URL a dilutor refresh idea replaces.
+export interface CitingPage {
+  slug: string;
+  eligible: string[];
+  linked: ReadonlySet<string>;
+}
+
+export interface CitingGroup {
+  slugs: string[];
+  // Raw per-page eligibility intersection, replace_url included.
+  eligible: string[];
+  // Union over member pages.
+  linked: ReadonlySet<string>;
+}
+
+// D1: group a site's citing pages per over-cap URL by first-fit over
+// filtered eligibility. A page's filtered set is eligible minus
+// replace_url, minus its linked URLs, minus URLs maySiteTakeUrl rejects; it
+// joins the first earlier group whose filtered intersection with it stays
+// non-empty, else starts a new group. The group's exposed eligible is the
+// raw member intersection in first-page order.
+export function groupCitingPages(
+  siteId: string,
+  replaceUrl: string,
+  pages: CitingPage[],
+  tally: DilutorTally
+): CitingGroup[] {
+  interface Working {
+    slugs: string[];
+    eligible: string[];
+    linked: Set<string>;
+    filtered: Set<string>;
+  }
+  const groups: Working[] = [];
+  for (const page of pages) {
+    const filtered = new Set(
+      page.eligible.filter(
+        (url) => url !== replaceUrl && !page.linked.has(url) && maySiteTakeUrl(tally, siteId, url)
+      )
+    );
+    const target = groups.find((group) => [...group.filtered].some((url) => filtered.has(url)));
+    if (target === undefined) {
+      groups.push({ slugs: [page.slug], eligible: [...page.eligible], linked: new Set(page.linked), filtered });
+    } else {
+      target.slugs.push(page.slug);
+      target.eligible = target.eligible.filter((url) => page.eligible.includes(url));
+      for (const url of page.linked) target.linked.add(url);
+      target.filtered = new Set([...target.filtered].filter((url) => filtered.has(url)));
+    }
+  }
+  return groups.map(({ filtered: _filtered, ...group }) => group);
 }
 
 export interface SwapCandidateCounts {
@@ -187,7 +241,8 @@ export interface SwapCandidateExhausted {
 }
 
 export interface SwapCandidateResult {
-  // Keyed `${site_id}/${replace_url}` for every idea the run could cover.
+  // Keyed `${site_id}/${replace_url}/${slugs[0]}` for every idea the run
+  // could cover.
   lists: Map<string, string[]>;
   exhausted: SwapCandidateExhausted[];
 }
@@ -379,7 +434,7 @@ export function selectSwapCandidates(
       if (!extended) break;
     }
     for (const [index, list] of listOf) {
-      lists.set(ideas[index].site_id + '/' + ideas[index].replace_url, list);
+      lists.set(ideas[index].site_id + '/' + ideas[index].replace_url + '/' + ideas[index].slugs[0], list);
     }
   } else {
     for (const [index, idea] of ideas.entries()) {
@@ -401,6 +456,22 @@ export function siteIdeas(current: NetworkLedger, siteId: string): { cycle_id: s
   );
 }
 
+export function repeatsRejectedCandidates(
+  existing: ReturnType<typeof siteIdeas>,
+  idea: { replace_url: string; slugs: string[]; candidate_urls: string[] },
+  citingSlugs: string[]
+): boolean {
+  return existing.some((held) =>
+    held.idea.kind === 'dilutor_refresh' &&
+    held.idea.replace_url === idea.replace_url &&
+    held.outcome.status === 'rejected' &&
+    (held.idea.slugs ?? citingSlugs).length === idea.slugs.length &&
+    (held.idea.slugs ?? citingSlugs).every((slug) => idea.slugs.includes(slug)) &&
+    held.idea.candidate_urls.length === idea.candidate_urls.length &&
+    held.idea.candidate_urls.every((candidate, index) => candidate === idea.candidate_urls[index])
+  );
+}
+
 // Whether the site holds a pending idea on an open entry anywhere in the
 // ledger's cycles (the same open-site condition the tally uses).
 export function pendingIdeas(current: NetworkLedger, siteId: string): UpdateIdea[] {
@@ -414,6 +485,18 @@ export function pendingIdeas(current: NetworkLedger, siteId: string): UpdateIdea
           .map((entry) => entry.idea)
       )
   );
+}
+
+// Citing slugs a site's open-entry pending dilutor_refresh ideas already
+// cover for replace_url: a pending idea without `slugs` covers every slug.
+export function coveredCitingSlugs(current: NetworkLedger, siteId: string, replaceUrl: string): ReadonlySet<string> | 'all' {
+  const covered = new Set<string>();
+  for (const idea of pendingIdeas(current, siteId)) {
+    if (idea.kind !== 'dilutor_refresh' || idea.replace_url !== replaceUrl) continue;
+    if (idea.slugs === undefined) return 'all';
+    for (const slug of idea.slugs) covered.add(slug);
+  }
+  return covered;
 }
 
 // The single ledger write both openers share. ideasFor runs inside the

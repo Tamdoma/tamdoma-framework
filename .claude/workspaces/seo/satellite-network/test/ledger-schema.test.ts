@@ -194,3 +194,32 @@ test('schema rejects a cycle site mixing the never-deployed marker with flat bas
   const ledger = fixtureLedger('0.4.0', { update_cycles: [cycle] });
   expect(validate(ledger) === false, 'baseline none plus flat fields must fail validation').toBe(true);
 });
+
+// dilutor-page-groups: the ledger accepts a grouped dilutor_refresh idea's
+// `slugs` and still accepts legacy ideas without it.
+function dilutorIdea(extra: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    kind: 'dilutor_refresh',
+    idea_id: 'site-1-dilutor-1',
+    replace_url: 'https://old.example/res',
+    candidate_urls: ['https://new.example/a'],
+    ...extra
+  };
+}
+
+test('schema accepts a dilutor_refresh idea with unique non-empty slugs', () => {
+  const ledger = fixtureLedger('0.4.0', { update_cycles: [cycleWithIdea(dilutorIdea({ slugs: ['page-a', 'page-b'] }))] });
+  expect(validate(ledger), 'grouped dilutor idea must validate: ' + JSON.stringify(validate.errors)).toBe(true);
+});
+
+test('schema accepts a legacy dilutor_refresh idea without slugs', () => {
+  const ledger = fixtureLedger('0.4.0', { update_cycles: [cycleWithIdea(dilutorIdea())] });
+  expect(validate(ledger), 'slugs-less dilutor idea must validate: ' + JSON.stringify(validate.errors)).toBe(true);
+});
+
+test('schema rejects a dilutor_refresh idea with empty, empty-member or duplicate slugs', () => {
+  for (const slugs of [[], [''], ['page-a', 'page-a']]) {
+    const ledger = fixtureLedger('0.4.0', { update_cycles: [cycleWithIdea(dilutorIdea({ slugs }))] });
+    expect(validate(ledger) === false, 'slugs ' + JSON.stringify(slugs) + ' must fail validation').toBe(true);
+  }
+});

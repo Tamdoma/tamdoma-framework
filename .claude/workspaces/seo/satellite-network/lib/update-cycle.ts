@@ -6,7 +6,7 @@ export type UpdateIdea =
   | { kind: 'refresh'; idea_id: string; slug: string; source_body_sha256: string; angle: string; rationale: string }
   | { kind: 'internal_link'; idea_id: string; slug: string; source_body_sha256: string; target_slug: string; anchor_text_options: string[] }
   | { kind: 'outbound_authority'; idea_id: string; slug: string; source_body_sha256: string; target_url: string; anchor_text_options: string[] }
-  | { kind: 'dilutor_refresh'; idea_id: string; replace_url: string; candidate_urls: string[] };
+  | { kind: 'dilutor_refresh'; idea_id: string; replace_url: string; candidate_urls: string[]; slugs?: string[] };
 export type RejectReason = 'SOURCE_MISSING' | 'SOURCE_CHANGED' | 'TITLE_COLLISION' | 'NO_REPLACEMENT_CHOSEN';
 export type IdeaOutcome =
   | { status: 'pending' }

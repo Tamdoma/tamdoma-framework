@@ -16,21 +16,31 @@ import {
   admitDilutorUrls,
 } from '../../arch-plan-satellite-network/scripts/dilutor-contract';
 import type {
+  UpdateCycle,
   UpdateIdea,
 } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 import { bodyLinks, parseMarkdownDocument } from './content-weaver-contract';
 import {
+  coveredCitingSlugs,
+  groupCitingPages,
   loadSwapContext,
   pendingIdeas,
   recordSwapIdeas,
+  repeatsRejectedCandidates,
   selectSwapCandidates,
+  siteIdeas,
   uniqueIdeaId,
+  type CitingPage,
   type SwapCandidateIdea,
 } from './dilutor-opener';
 
 function halt(code: string, detail: string): never {
   throw new Error('HALT: ' + code + ': ' + detail);
 }
+
+// The ideas this opener emits: grouped dilutor_refresh ideas always carry
+// their citing-page group's slugs.
+type PlannedRefresh = Extract<UpdateIdea, { kind: 'dilutor_refresh' }> & { slugs: string[] };
 
 export async function main(args: string[]): Promise<number> {
   const networkId = args[0];
@@ -42,12 +52,15 @@ export async function main(args: string[]): Promise<number> {
 
   const ctx = await loadSwapContext(networkId);
 
-  // Per never-deployed site: sitemap slugs whose body links failed_url, then
-  // the eligible URLs on every citing page in the first page's order. A site
-  // already holding a pending idea for this URL plans nothing new; a missing
-  // eligibility row halts. The shared selector assigns one list per idea
-  // under the projected cap with per-site disjoint candidates (K7).
+  // Per never-deployed site: sitemap slugs whose body links failed_url.
+  // Slugs a pending idea already covers group nothing new (a slugs-less
+  // pending idea covers every citing page); the rest form citing-page
+  // groups, one SwapCandidateIdea each, carrying the raw eligible
+  // intersection and the union of linked URLs. A missing eligibility row
+  // halts. The shared selector assigns one list per idea under the
+  // projected cap with per-site disjoint candidates (K7).
   const ideas: SwapCandidateIdea[] = [];
+  const citingBySite = new Map<string, string[]>();
   for (const siteId of ctx.neverDeployed) {
     const citingSlugs: { slug: string; links: Set<string> }[] = [];
     for (const page of ctx.sitemaps.get(siteId)!.pages) {
@@ -61,25 +74,26 @@ export async function main(args: string[]): Promise<number> {
       if (links.has(failedUrl)) citingSlugs.push({ slug: page.slug, links });
     }
     if (citingSlugs.length === 0) continue;
-    if (
-      pendingIdeas(ctx.ledger, siteId).some(
-        (idea) => idea.kind === 'dilutor_refresh' && idea.replace_url === failedUrl
-      )
-    ) {
-      continue;
+    citingBySite.set(siteId, citingSlugs.map((page) => page.slug));
+    const covered = coveredCitingSlugs(ctx.ledger, siteId, failedUrl);
+    if (covered === 'all') continue;
+    const pages: CitingPage[] = citingSlugs
+      .filter((citing) => !covered.has(citing.slug))
+      .map((citing) => {
+        const eligible = ctx.eligibleByKey.get(siteId + '/' + citing.slug);
+        if (eligible === undefined) halt('PREDEPLOY_FIT_PAGE_MISSING', siteId + '/' + citing.slug);
+        return { slug: citing.slug, eligible: [...eligible], linked: citing.links };
+      });
+    if (pages.length === 0) continue;
+    for (const group of groupCitingPages(siteId, failedUrl, pages, ctx.tally)) {
+      ideas.push({
+        site_id: siteId,
+        replace_url: failedUrl,
+        slugs: group.slugs,
+        eligible: group.eligible,
+        linked: group.linked,
+      });
     }
-    const eligible = [...(ctx.eligibleByKey.get(siteId + '/' + citingSlugs[0].slug) ?? halt('PREDEPLOY_FIT_PAGE_MISSING', siteId + '/' + citingSlugs[0].slug))]
-      .filter((url) => citingSlugs.every((page) => {
-        const set = ctx.eligibleByKey.get(siteId + '/' + page.slug);
-        if (set === undefined) halt('PREDEPLOY_FIT_PAGE_MISSING', siteId + '/' + page.slug);
-        return set.has(url);
-      }));
-    ideas.push({
-      site_id: siteId,
-      replace_url: failedUrl,
-      eligible,
-      linked: new Set(citingSlugs.flatMap((page) => [...page.links])),
-    });
   }
 
   const pendingBySite = new Map(ideas.map((idea) => [
@@ -88,6 +102,21 @@ export async function main(args: string[]): Promise<number> {
       .filter((pending) => pending.kind === 'dilutor_refresh')
       .map((pending) => pending.candidate_urls),
   ]));
+  if (ideas.length === 0) {
+    // Nothing to open anywhere: no citing site or full pending coverage.
+    // Skip the ledger write; mode mirrors what recordSwapIdeas would report.
+    const cycles = (ctx.ledger.update_cycles as UpdateCycle[] | null | undefined) ?? [];
+    const last = cycles.length === 0 ? null : cycles[cycles.length - 1];
+    process.stdout.write(JSON.stringify({
+      network_id: ctx.networkId,
+      cycle_id: last === null ? '' : last.cycle_id,
+      mode: last !== null && last.sites.some((site) => site.state === 'open') ? 'append' : 'create',
+      ideas: [],
+      not_covered: ctx.deployedSites,
+    }) + '\n');
+    return 0;
+  }
+
   const { lists, exhausted } = selectSwapCandidates(ideas, pendingBySite, ctx.tally);
   if (exhausted.length > 0) {
     halt('PREDEPLOY_NO_CANDIDATES', exhausted.map((entry) =>
@@ -95,35 +124,48 @@ export async function main(args: string[]): Promise<number> {
       ' eligible_on_citing_pages=' + String(entry.counts.eligible_on_citing_pages) +
       ' after_linked=' + String(entry.counts.after_linked) +
       ' after_cap=' + String(entry.counts.after_cap) +
-      ' after_reserved=' + String(entry.counts.after_reserved)
+      ' after_reserved=' + String(entry.counts.after_reserved) +
+      ' pages=' + entry.idea.slugs.join(',')
     ).join('; '));
   }
+  const planned = new Map<string, PlannedRefresh[]>();
   for (const idea of ideas) {
-    admitDilutorUrls(ctx.tally, idea.site_id, lists.get(idea.site_id + '/' + idea.replace_url)!);
+    const key = idea.site_id + '/' + idea.replace_url + '/' + idea.slugs[0];
+    admitDilutorUrls(ctx.tally, idea.site_id, lists.get(key)!);
+    const siteIdeasList = planned.get(idea.site_id) ?? [];
+    siteIdeasList.push({
+      kind: 'dilutor_refresh',
+      idea_id: 'site-dilutor-' + sha256(idea.replace_url + '/' + idea.slugs[0]).slice(0, 8),
+      replace_url: idea.replace_url,
+      candidate_urls: lists.get(key)!,
+      slugs: idea.slugs,
+    });
+    planned.set(idea.site_id, siteIdeasList);
   }
 
   const suggestionsHash = sha256('predeploy-dilutor-swap:' + failedUrl);
-  const baseIdeaId = 'site-dilutor-' + sha256(failedUrl).slice(0, 8);
 
   const receipt = await recordSwapIdeas(ctx, {
     cycleName: 'predeploy-dilutor-swap',
     suggestionsHash,
     notCovered: ctx.deployedSites,
     ideasFor: (siteId, current): UpdateIdea[] => {
-      const candidates = lists.get(siteId + '/' + failedUrl);
-      if (candidates === undefined) return [];
+      const ideas = planned.get(siteId) ?? [];
+      if (ideas.length === 0) return [];
       const cycles = (current.update_cycles as { sites: { site_id: string; state: string; ideas: { idea: UpdateIdea; outcome: { status: string } }[] }[] } | null | undefined) ?? [];
       const entry = cycles.flatMap((cycle) => cycle.sites).find((site) => site.site_id === siteId && site.state === 'open');
       const existingIdeas = entry === undefined ? [] : entry.ideas;
-      if (existingIdeas.some((idea) => idea.idea.kind === 'dilutor_refresh' && idea.idea.replace_url === failedUrl && idea.outcome.status === 'pending')) {
-        return [];
-      }
-      return [{
-        kind: 'dilutor_refresh',
-        idea_id: uniqueIdeaId(existingIdeas, baseIdeaId),
-        replace_url: failedUrl,
-        candidate_urls: candidates,
-      }];
+      return ideas
+        .filter((idea) => {
+          const covered = coveredCitingSlugs(current, siteId, idea.replace_url);
+          return covered !== 'all' && !idea.slugs.some((slug) => covered.has(slug));
+        })
+        .map((idea) => {
+          if (repeatsRejectedCandidates(siteIdeas(current, siteId), idea, citingBySite.get(siteId)!)) {
+            halt('REBALANCE_SAME_CANDIDATES', siteId + ' already holds a rejected idea for ' + idea.replace_url + ' pages=' + idea.slugs.join(',') + ' with the identical candidates');
+          }
+          return { ...idea, idea_id: uniqueIdeaId(existingIdeas, idea.idea_id) };
+        });
     },
   });
 

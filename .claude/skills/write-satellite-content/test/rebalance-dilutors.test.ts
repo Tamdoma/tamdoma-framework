@@ -229,7 +229,7 @@ interface CycleSiteLike {
   baseline?: unknown;
   baseline_revision?: string;
   baseline_dist_tree_hash?: string;
-  ideas: { idea: { kind: string; idea_id: string; replace_url?: string; candidate_urls?: string[] }; outcome: { status: string; reason?: string } }[];
+  ideas: { idea: { kind: string; idea_id: string; replace_url?: string; candidate_urls?: string[]; slugs?: string[] }; outcome: { status: string; reason?: string } }[];
 }
 
 function lastCycle(repo: RepoFixture): { cycle_id: string; sites: CycleSiteLike[] } {
@@ -748,5 +748,417 @@ describe('rebalance-dilutors opener', () => {
     expect(cycle.sites.find((site) => site.site_id === 'site-4')!.ideas.length).toBe(1);
     // No new idea and no new cycle entry: the sites list is unchanged.
     expect(ledgerBytes(repo)).toBe(afterFirst);
+  });
+});
+
+// dilutor-page-groups: one dilutor_refresh idea per page group instead of one
+// per (site, URL). A page's grouping set is its eligibility minus the URL
+// being replaced, URLs already linked on the page and URLs the site may not
+// newly take (a carried URL stays takeable); in dilutors.json order each
+// citing page joins the first earlier group it still shares a filtered
+// candidate with, else starts one.
+describe('dilutor page groups', () => {
+  test('criterion 1: disjoint eligible sets on one site open one grouped idea per group where the base halts', async () => {
+    const repo = makeRepo();
+    const siteIds = ['site-1', 'site-2', 'site-3', 'site-4'];
+    seedSites(repo, siteIds);
+    // site-4 (sole non-keeper) cites U on two pages whose eligible sets share
+    // nothing: the single-idea intersection is empty, so the base halts
+    // REBALANCE_NO_CANDIDATES.
+    writeSitemap(repo, 'site-4', [{ slug: 'page-a' }, { slug: 'page-b' }]);
+    writePageFile(repo, 'site-4', 'page-b', 'article', 'Second citing page.\n');
+    for (const siteId of ['site-1', 'site-2', 'site-3']) {
+      writeDilutorsJson(repo, siteId, { 'page-a': [CARRIER_ENTRY] });
+    }
+    writeDilutorsJson(repo, 'site-4', { 'page-a': [CARRIER_ENTRY], 'page-b': [CARRIER_ENTRY] });
+    writeEligibility(repo, eligibilityFor(siteIds, {
+      'site-1': { 'page-a': [U, NEW_A] },
+      'site-2': { 'page-a': [U, NEW_A] },
+      'site-3': { 'page-a': [U, NEW_A] },
+      'site-4': { 'page-a': [U, NEW_A], 'page-b': [U, NEW_B] }
+    }));
+
+    const before = ledgerBytes(repo);
+    const result = await runRebalance(repo);
+    expect(result.code, result.stderr).toBe(0);
+    expect(ledgerBytes(repo)).not.toBe(before);
+
+    const site4 = lastCycle(repo).sites.find((site) => site.site_id === 'site-4')!;
+    expect(site4.ideas.length).toBe(2);
+    for (const entry of site4.ideas) {
+      expect(entry.idea.kind).toBe('dilutor_refresh');
+      expect(entry.idea.replace_url).toBe(U);
+      expect(entry.outcome.status).toBe('pending');
+    }
+    // dilutors.json order forms the groups: page-a starts one, page-b starts
+    // the second.
+    expect(site4.ideas[0].idea.slugs).toEqual(['page-a']);
+    expect(site4.ideas[1].idea.slugs).toEqual(['page-b']);
+    expect(site4.ideas[0].idea.idea_id).not.toBe(site4.ideas[1].idea.idea_id);
+    const first = site4.ideas[0].idea.candidate_urls!;
+    const second = site4.ideas[1].idea.candidate_urls!;
+    for (const url of first) {
+      expect(second).not.toContain(url);
+    }
+    expect(first).toContain(NEW_A);
+    expect(second).toContain(NEW_B);
+  });
+
+  test('criterion 2: eligible {A},{B},{A} pages form two groups the selector assigns disjointly', async () => {
+    const repo = makeRepo();
+    const siteIds = ['site-1', 'site-2', 'site-3', 'site-4'];
+    seedSites(repo, siteIds);
+    writeSitemap(repo, 'site-4', [{ slug: 'page-a' }, { slug: 'page-b' }, { slug: 'page-c' }]);
+    writePageFile(repo, 'site-4', 'page-b', 'article', 'Second citing page.\n');
+    writePageFile(repo, 'site-4', 'page-c', 'article', 'Third citing page.\n');
+    for (const siteId of ['site-1', 'site-2', 'site-3']) {
+      writeDilutorsJson(repo, siteId, { 'page-a': [CARRIER_ENTRY] });
+    }
+    writeDilutorsJson(repo, 'site-4', {
+      'page-a': [CARRIER_ENTRY],
+      'page-b': [CARRIER_ENTRY],
+      'page-c': [CARRIER_ENTRY]
+    });
+    writeEligibility(repo, eligibilityFor(siteIds, {
+      'site-1': { 'page-a': [U, NEW_A] },
+      'site-2': { 'page-a': [U, NEW_A] },
+      'site-3': { 'page-a': [U, NEW_A] },
+      'site-4': { 'page-a': [U, NEW_A], 'page-b': [U, NEW_B], 'page-c': [U, NEW_A] }
+    }));
+
+    const result = await runRebalance(repo);
+    expect(result.code, result.stderr).toBe(0);
+    const site4 = lastCycle(repo).sites.find((site) => site.site_id === 'site-4')!;
+    // page-c first-fits into page-a's group; page-b stays its own.
+    expect(site4.ideas.length).toBe(2);
+    expect(site4.ideas[0].idea.slugs).toEqual(['page-a', 'page-c']);
+    expect(site4.ideas[1].idea.slugs).toEqual(['page-b']);
+    const first = site4.ideas[0].idea.candidate_urls!;
+    const second = site4.ideas[1].idea.candidate_urls!;
+    expect(first.length).toBeGreaterThan(0);
+    expect(second.length).toBeGreaterThan(0);
+    for (const url of first) {
+      expect(second).not.toContain(url);
+    }
+  });
+
+  test('criterion 2 linked arm: a candidate already linked on the first page is removed before grouping', async () => {
+    const repo = makeRepo();
+    const siteIds = ['site-1', 'site-2', 'site-3', 'site-4'];
+    seedSites(repo, siteIds);
+    // Eligible {A,B} then {A,C}, but A is already linked on page-a: page-a's
+    // grouping set is {B}, page-b's is {A,C}, so they split.
+    writeSitemap(repo, 'site-4', [{ slug: 'page-a' }, { slug: 'page-b' }]);
+    writePageFile(repo, 'site-4', 'page-a', 'article',
+      'Intro.\n\nSee [Already There](' + NEW_A + ') for context.\n');
+    writePageFile(repo, 'site-4', 'page-b', 'article', 'Second citing page.\n');
+    for (const siteId of ['site-1', 'site-2', 'site-3']) {
+      writeDilutorsJson(repo, siteId, { 'page-a': [CARRIER_ENTRY] });
+    }
+    writeDilutorsJson(repo, 'site-4', { 'page-a': [CARRIER_ENTRY], 'page-b': [CARRIER_ENTRY] });
+    writeEligibility(repo, eligibilityFor(siteIds, {
+      'site-1': { 'page-a': [U, NEW_A] },
+      'site-2': { 'page-a': [U, NEW_A] },
+      'site-3': { 'page-a': [U, NEW_A] },
+      'site-4': { 'page-a': [U, NEW_A, NEW_B], 'page-b': [U, NEW_A, NEW_C] }
+    }));
+
+    const result = await runRebalance(repo);
+    expect(result.code, result.stderr).toBe(0);
+    const site4 = lastCycle(repo).sites.find((site) => site.site_id === 'site-4')!;
+    expect(site4.ideas.length).toBe(2);
+    expect(site4.ideas[0].idea.slugs).toEqual(['page-a']);
+    expect(site4.ideas[1].idea.slugs).toEqual(['page-b']);
+    const first = site4.ideas[0].idea.candidate_urls!;
+    const second = site4.ideas[1].idea.candidate_urls!;
+    for (const url of first) {
+      expect(second).not.toContain(url);
+    }
+  });
+
+  test('criterion 2 shared arm: citing pages sharing a candidate keep one idea, and a carrier URL stays takeable', async () => {
+    const repo = makeRepo();
+    const siteIds = ['site-1', 'site-2', 'site-3', 'site-4'];
+    seedSites(repo, siteIds);
+    writeSitemap(repo, 'site-4', [{ slug: 'page-a' }, { slug: 'page-b' }]);
+    writePageFile(repo, 'site-4', 'page-b', 'article', 'Second citing page.\n');
+    // NEW_X sits on exactly three saved carriers (the cap) including site-4:
+    // site-3 carries only the shared URL so NEW_X never goes over-cap.
+    writeDilutorsJson(repo, 'site-1', { 'page-a': [CARRIER_ENTRY, { url: NEW_X, title: 'X' }] });
+    writeDilutorsJson(repo, 'site-2', { 'page-a': [CARRIER_ENTRY, { url: NEW_X, title: 'X' }] });
+    writeDilutorsJson(repo, 'site-3', { 'page-a': [CARRIER_ENTRY] });
+    writeDilutorsJson(repo, 'site-4', {
+      'page-a': [CARRIER_ENTRY],
+      'page-b': [CARRIER_ENTRY, { url: NEW_X, title: 'X' }]
+    });
+    writeCitations(repo, [
+      { url: U, title: 'Shared' },
+      { url: NEW_A, title: 'A' },
+      { url: NEW_X, title: 'X' }
+    ]);
+    writeEligibility(repo, eligibilityFor(siteIds, {
+      'site-1': { 'page-a': [U, NEW_A] },
+      'site-2': { 'page-a': [U, NEW_A] },
+      'site-3': { 'page-a': [U, NEW_A] },
+      'site-4': { 'page-a': [U, NEW_A, NEW_X], 'page-b': [U, NEW_A, NEW_X] }
+    }));
+
+    const result = await runRebalance(repo);
+    expect(result.code, result.stderr).toBe(0);
+    const site4 = lastCycle(repo).sites.find((site) => site.site_id === 'site-4')!;
+    // NEW_A on both pages holds one group: exactly one idea, as before.
+    expect(site4.ideas.length).toBe(1);
+    expect(site4.ideas[0].idea.slugs).toEqual(['page-a', 'page-b']);
+    // At-cap NEW_X is offered back to its carrier site-4.
+    expect(site4.ideas[0].idea.candidate_urls).toContain(NEW_X);
+  });
+
+  test('criterion 3: a group with no takeable candidate halts naming site, URL, group slugs and the four counts', async () => {
+    const repo = makeRepo();
+    const siteIds = ['site-1', 'site-2', 'site-3', 'site-4'];
+    seedSites(repo, siteIds);
+    writeSitemap(repo, 'site-4', [{ slug: 'page-a' }, { slug: 'page-b' }]);
+    writePageFile(repo, 'site-4', 'page-b', 'article', 'Second citing page.\n');
+    for (const siteId of ['site-1', 'site-2', 'site-3']) {
+      writeDilutorsJson(repo, siteId, { 'page-a': [CARRIER_ENTRY] });
+    }
+    writeDilutorsJson(repo, 'site-4', { 'page-a': [CARRIER_ENTRY], 'page-b': [CARRIER_ENTRY] });
+    // page-a is eligible only for the replaced URL: its group exhausts while
+    // page-b's would take NEW_B.
+    writeEligibility(repo, eligibilityFor(siteIds, {
+      'site-1': { 'page-a': [U, NEW_A] },
+      'site-2': { 'page-a': [U, NEW_A] },
+      'site-3': { 'page-a': [U, NEW_A] },
+      'site-4': { 'page-a': [U], 'page-b': [U, NEW_B] }
+    }));
+    const before = ledgerBytes(repo);
+
+    const result = await runRebalance(repo);
+    expect(result.code).not.toBe(0);
+    expect(result.stderr).toContain('REBALANCE_NO_CANDIDATES');
+    expect(result.stderr).toContain('site-4');
+    expect(result.stderr).toContain(U);
+    // The halt names the group: its member slugs plus the count after fit,
+    // linked exclusion, capacity and same-run reservation.
+    expect(result.stderr).toContain('page-a');
+    expect(result.stderr).toContain('eligible_on_citing_pages=1');
+    expect(result.stderr).toContain('after_linked=0');
+    expect(result.stderr).toContain('after_cap=0');
+    expect(result.stderr).toContain('after_reserved=0');
+    expect(ledgerBytes(repo)).toBe(before);
+  });
+
+  test('criterion 5: a rerun with a pending group adds an idea only for uncovered pages', async () => {
+    const repo = makeRepo();
+    const siteIds = ['site-1', 'site-2', 'site-3', 'site-4'];
+    seedSites(repo, siteIds);
+    writeSitemap(repo, 'site-4', [{ slug: 'page-a' }, { slug: 'page-b' }]);
+    writePageFile(repo, 'site-4', 'page-b', 'article', 'Second citing page.\n');
+    for (const siteId of ['site-1', 'site-2', 'site-3']) {
+      writeDilutorsJson(repo, siteId, { 'page-a': [CARRIER_ENTRY] });
+    }
+    writeDilutorsJson(repo, 'site-4', { 'page-a': [CARRIER_ENTRY], 'page-b': [CARRIER_ENTRY] });
+    writeEligibility(repo, eligibilityFor(siteIds, {
+      'site-1': { 'page-a': [U, NEW_A] },
+      'site-2': { 'page-a': [U, NEW_A] },
+      'site-3': { 'page-a': [U, NEW_A] },
+      'site-4': { 'page-a': [U, NEW_A], 'page-b': [U, NEW_B] }
+    }));
+    // site-4 already holds a pending grouped idea covering only page-a.
+    writeLedger(repo, siteIds, [{
+      cycle_id: 'cycle-open',
+      opened_at: '2026-10-01T00:00:00Z',
+      gate_intent: null,
+      sites: [{
+        site_id: 'site-4',
+        state: 'open',
+        suggestions_sha256: sha256('suggestions'),
+        baseline: 'none',
+        ideas: [{
+          idea: { kind: 'dilutor_refresh', idea_id: 'site-dilutor-pend', replace_url: U, candidate_urls: [NEW_A], slugs: ['page-a'] },
+          outcome: { status: 'pending' },
+          planned_slug: null
+        }]
+      }]
+    }]);
+
+    // Under E1's violation (pending coverage dropped), page-a re-opens a
+    // duplicate group idea and this count fails.
+    const result = await runRebalance(repo);
+    expect(result.code, result.stderr).toBe(0);
+    const site4 = lastCycle(repo).sites.find((site) => site.site_id === 'site-4')!;
+    // page-a stays covered; only page-b's group opens.
+    expect(site4.ideas.length).toBe(2);
+    const added = site4.ideas.find((entry) => entry.idea.idea_id !== 'site-dilutor-pend')!;
+    expect(added.idea.slugs).toEqual(['page-b']);
+    expect(added.idea.candidate_urls).toEqual([NEW_B]);
+  });
+
+  test('criterion 5: full pending coverage adds nothing, and a legacy pending idea covers every citing page', async () => {
+    for (const pending of [
+      { kind: 'dilutor_refresh', idea_id: 'site-dilutor-pend', replace_url: U, candidate_urls: [NEW_A], slugs: ['page-a', 'page-b'] },
+      { kind: 'dilutor_refresh', idea_id: 'site-dilutor-pend', replace_url: U, candidate_urls: [NEW_A] }
+    ]) {
+      const repo = makeRepo();
+      const siteIds = ['site-1', 'site-2', 'site-3', 'site-4'];
+      seedSites(repo, siteIds);
+      writeSitemap(repo, 'site-4', [{ slug: 'page-a' }, { slug: 'page-b' }]);
+      writePageFile(repo, 'site-4', 'page-b', 'article', 'Second citing page.\n');
+      for (const siteId of ['site-1', 'site-2', 'site-3']) {
+        writeDilutorsJson(repo, siteId, { 'page-a': [CARRIER_ENTRY] });
+      }
+      writeDilutorsJson(repo, 'site-4', { 'page-a': [CARRIER_ENTRY], 'page-b': [CARRIER_ENTRY] });
+      writeEligibility(repo, eligibilityFor(siteIds, {
+        'site-1': { 'page-a': [U, NEW_A] },
+        'site-2': { 'page-a': [U, NEW_A] },
+        'site-3': { 'page-a': [U, NEW_A] },
+        'site-4': { 'page-a': [U, NEW_A], 'page-b': [U, NEW_B] }
+      }));
+      writeLedger(repo, siteIds, [{
+        cycle_id: 'cycle-open',
+        opened_at: '2026-10-01T00:00:00Z',
+        gate_intent: null,
+        sites: [{
+          site_id: 'site-4',
+          state: 'open',
+          suggestions_sha256: sha256('suggestions'),
+          baseline: 'none',
+          ideas: [{ idea: pending, outcome: { status: 'pending' }, planned_slug: null }]
+        }]
+      }]);
+      const before = ledgerBytes(repo);
+
+      const result = await runRebalance(repo);
+      expect(result.code, result.stderr).toBe(0);
+      const receipt = JSON.parse(result.stdout) as { ideas: unknown[] };
+      expect(receipt.ideas).toEqual([]);
+      const site4 = lastCycle(repo).sites.find((site) => site.site_id === 'site-4')!;
+      expect(site4.ideas.length).toBe(1);
+      expect(ledgerBytes(repo)).toBe(before);
+    }
+  });
+
+  test('criterion 5: REBALANCE_SAME_CANDIDATES halts only for a rejected idea of the same group', async () => {
+    // Same group, identical candidates: halt before any ledger write.
+    const repo = makeRepo();
+    const siteIds = ['site-1', 'site-2', 'site-3', 'site-4'];
+    seedSites(repo, siteIds);
+    writeSitemap(repo, 'site-4', [{ slug: 'page-a' }, { slug: 'page-b' }]);
+    writePageFile(repo, 'site-4', 'page-b', 'article', 'Second citing page.\n');
+    for (const siteId of ['site-1', 'site-2', 'site-3']) {
+      writeDilutorsJson(repo, siteId, { 'page-a': [CARRIER_ENTRY] });
+    }
+    writeDilutorsJson(repo, 'site-4', { 'page-a': [CARRIER_ENTRY], 'page-b': [CARRIER_ENTRY] });
+    writeEligibility(repo, eligibilityFor(siteIds, {
+      'site-1': { 'page-a': [U, NEW_A] },
+      'site-2': { 'page-a': [U, NEW_A] },
+      'site-3': { 'page-a': [U, NEW_A] },
+      'site-4': { 'page-a': [U, NEW_A], 'page-b': [U, NEW_B] }
+    }));
+    writeLedger(repo, siteIds, [{
+      cycle_id: 'cycle-closed',
+      opened_at: '2026-10-01T00:00:00Z',
+      gate_intent: null,
+      sites: [{
+        site_id: 'site-4',
+        state: 'discarded',
+        suggestions_sha256: sha256('suggestions'),
+        baseline: 'none',
+        ideas: [
+          {
+            idea: { kind: 'dilutor_refresh', idea_id: 'site-dilutor-old', replace_url: U, candidate_urls: [NEW_A], slugs: ['page-a'] },
+            outcome: { status: 'rejected', reason: 'NO_REPLACEMENT_CHOSEN', detail: 'rejected' },
+            planned_slug: null
+          }
+        ]
+      }]
+    }]);
+    const before = ledgerBytes(repo);
+    const result = await runRebalance(repo);
+    expect(result.code).not.toBe(0);
+    expect(result.stderr).toContain('REBALANCE_SAME_CANDIDATES');
+    expect(result.stderr).toContain('site-4');
+    expect(result.stderr).toContain('page-a');
+    expect(ledgerBytes(repo)).toBe(before);
+
+    // A rejected idea of a different group does not block a new group even
+    // with identical candidates.
+    const repo2 = makeRepo();
+    seedSites(repo2, siteIds);
+    writeSitemap(repo2, 'site-4', [{ slug: 'page-a' }, { slug: 'page-b' }]);
+    writePageFile(repo2, 'site-4', 'page-b', 'article', 'Second citing page.\n');
+    for (const siteId of ['site-1', 'site-2', 'site-3']) {
+      writeDilutorsJson(repo2, siteId, { 'page-a': [CARRIER_ENTRY] });
+    }
+    writeDilutorsJson(repo2, 'site-4', { 'page-a': [CARRIER_ENTRY], 'page-b': [CARRIER_ENTRY] });
+    writeEligibility(repo2, eligibilityFor(siteIds, {
+      'site-1': { 'page-a': [U, NEW_A] },
+      'site-2': { 'page-a': [U, NEW_A] },
+      'site-3': { 'page-a': [U, NEW_A] },
+      'site-4': { 'page-a': [U, NEW_A], 'page-b': [U, NEW_B] }
+    }));
+    writeLedger(repo2, siteIds, [{
+      cycle_id: 'cycle-closed',
+      opened_at: '2026-10-01T00:00:00Z',
+      gate_intent: null,
+      sites: [{
+        site_id: 'site-4',
+        state: 'discarded',
+        suggestions_sha256: sha256('suggestions'),
+        baseline: 'none',
+        ideas: [
+          {
+            idea: { kind: 'dilutor_refresh', idea_id: 'site-dilutor-old', replace_url: U, candidate_urls: [NEW_B], slugs: ['page-a'] },
+            outcome: { status: 'rejected', reason: 'NO_REPLACEMENT_CHOSEN', detail: 'rejected' },
+            planned_slug: null
+          }
+        ]
+      }]
+    }]);
+    const result2 = await runRebalance(repo2);
+    expect(result2.code, result2.stderr).toBe(0);
+    const site4b = lastCycle(repo2).sites.find((site) => site.site_id === 'site-4')!;
+    expect(site4b.ideas.map((entry) => entry.idea.slugs)).toEqual([['page-a'], ['page-b']]);
+  });
+
+  test('criterion 5: idea_id is stable for the same URL and first slug and differs across first slugs', async () => {
+    const seed = (repo: RepoFixture, slug: string): void => {
+      const siteIds = ['site-1', 'site-2', 'site-3', 'site-4'];
+      seedSites(repo, siteIds);
+      writeSitemap(repo, 'site-4', [{ slug }]);
+      writePageFile(repo, 'site-4', slug, 'article', 'Citing page.\n');
+      for (const siteId of ['site-1', 'site-2', 'site-3']) {
+        writeDilutorsJson(repo, siteId, { 'page-a': [CARRIER_ENTRY] });
+      }
+      writeDilutorsJson(repo, 'site-4', { [slug]: [CARRIER_ENTRY] });
+      writeEligibility(repo, eligibilityFor(siteIds, {
+        'site-1': { 'page-a': [U, NEW_A] },
+        'site-2': { 'page-a': [U, NEW_A] },
+        'site-3': { 'page-a': [U, NEW_A] },
+        'site-4': { [slug]: [U, NEW_A] }
+      }));
+    };
+    const repoA = makeRepo();
+    seed(repoA, 'page-a');
+    const repoB = makeRepo();
+    seed(repoB, 'page-b');
+    const repoA2 = makeRepo();
+    seed(repoA2, 'page-a');
+
+    const [runA, runB, runA2] = [await runRebalance(repoA), await runRebalance(repoB), await runRebalance(repoA2)];
+    expect(runA.code, runA.stderr).toBe(0);
+    expect(runB.code, runB.stderr).toBe(0);
+    expect(runA2.code, runA2.stderr).toBe(0);
+    const idOf = (repo: RepoFixture): string =>
+      lastCycle(repo).sites.find((site) => site.site_id === 'site-4')!.ideas[0].idea.idea_id;
+    const idA = idOf(repoA);
+    const idB = idOf(repoB);
+    const idA2 = idOf(repoA2);
+    expect(idA.startsWith('site-dilutor-')).toBe(true);
+    // The first slug feeds the hash: the same URL on a different first slug
+    // is a different idea id, and the same pair reproduces it.
+    expect(idA).not.toBe(idB);
+    expect(idA).toBe(idA2);
+    expect(idA).toBe('site-dilutor-' + sha256(U + '/' + 'page-a').slice(0, 8));
   });
 });
