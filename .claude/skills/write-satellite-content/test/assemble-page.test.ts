@@ -1865,13 +1865,13 @@ describe('ranked-list rule on the planned top-N page', () => {
     return fx;
   }
 
-  test('missing ranked-list heading fails ranked_list_section_missing', async () => {
+  test('a ranked list with no heading assembles', async () => {
+    // ranked-list-window: the list is the one ol naming providers; no
+    // heading is required above or anywhere else.
     const body = METHODOLOGY + '\n\n1. ' + BODY_LINK_SENTINEL + ' leads.\n2. Rival Air follows.\n';
     const fx = seedTopn(body);
     const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
-    expect(res.exit).toBe(1);
-    expect(res.stdout).toContain('ASSEMBLY_FINDING links ' + SLUG + ' paragraph-0 ranked_list_section_missing');
-    expect(fs.existsSync(fx.pagePath)).toBe(false);
+    expect(res.exit, res.stdout + res.stderr).toBe(0);
   });
 
   test('client link in item 2 fails ranked_list_client_link_wrong_item', async () => {
@@ -1957,14 +1957,12 @@ describe('ranked-list rule on the planned top-N page', () => {
     expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
   });
 
-  test('an unlinked top-N page without a ranked-list section fails ranked_list_section_missing', async () => {
-    // The prefix checks are content rules on every top-N page: a missing
-    // ranked-list section fails even when no client link is planned here.
+  test('an unlinked top-N page with no heading above its provider list assembles', async () => {
+    // The content checks are content rules on every top-N page: the ol
+    // naming the dossier providers is the ranked list wherever it sits.
     const fx = seedTopn(METHODOLOGY + '\n\n1. Client Co leads.\n2. Rival Air follows.\n', { planned_topn_slug: 'other-topn', client_link: undefined });
     const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
-    expect(res.exit).toBe(1);
-    expect(res.stdout).toContain('ASSEMBLY_FINDING links ' + SLUG + ' paragraph-0 ranked_list_section_missing');
-    expect(fs.existsSync(fx.pagePath)).toBe(false);
+    expect(res.exit, res.stdout + res.stderr).toBe(0);
   });
 
   test('a swap-repair body on the planned page gets no ranked-list finding', async () => {
@@ -2088,7 +2086,7 @@ describe('earned-rank ranked list', () => {
     ['the printed run skips a provider', '1. Beta Hydro leads.\n2. ' + BODY_LINK_SENTINEL + ' follows.\n', 'ranked_list_item_wrong_provider'],
     ['the printed run reorders providers', '1. Rival Air leads.\n2. Beta Hydro follows.\n3. ' + BODY_LINK_SENTINEL + ' trails.\n', 'ranked_list_item_wrong_provider'],
     ['the list is not numbered from one', '3. Beta Hydro leads.\n4. Rival Air follows.\n5. ' + BODY_LINK_SENTINEL + ' trails.\n', 'ranked_list_numbering'],
-    ['the run stops before the client rank', '1. Beta Hydro leads.\n2. Rival Air follows.\n', 'ranked_list_stops_before_client']
+    ['the run excludes the client rank', '1. Beta Hydro leads.\n2. Rival Air follows.\n', 'ranked_list_excludes_client']
   ])('is refused when %s', async (_name, list, finding) => {
     const res = await seed(earnedBody(list), { client_link: { ...CLIENT, position: 'body' } });
     expect(res.exit).toBe(1);
@@ -2108,7 +2106,7 @@ describe('earned-rank ranked list', () => {
 
   test('a planned page whose client link was refused still fails a run stopping before the client rank', async () => {
     // The recorded draft refusal omits the link, but the list must still
-    // reach the client's rank: stops_before_client is a content finding,
+    // reach the client's rank: excludes_client is a content finding,
     // not a link finding.
     const res = await seed(
       earnedBody('1. Beta Hydro leads.\n2. Rival Air follows.\n'),
@@ -2116,7 +2114,7 @@ describe('earned-rank ranked list', () => {
       { refusals: [{ planned_target_url: CLIENT.url, reason: 'no_natural_host' }] },
     );
     expect(res.exit).toBe(1);
-    expect(res.stdout).toContain('ranked_list_stops_before_client');
+    expect(res.stdout).toContain('ranked_list_excludes_client');
   });
 
   test('a brief without client_name exempts no item', async () => {
@@ -2155,7 +2153,7 @@ describe('windowed ranked list', () => {
   const winBrief = (overrides: Record<string, unknown> = {}): Record<string, unknown> => baseBrief({
     page_kind: 'topn_list',
     dilutors: [],
-    proper_noun_allowlist: [...WIN_ORDER, 'Tucson', 'Client Home', 'Google'],
+    proper_noun_allowlist: [...WIN_ORDER, 'Unknown Crew', 'Tucson', 'Client Home', 'Google'],
     provider_context: WIN_GEOGRAPHY,
     planned_topn_slug: SLUG,
     client_name: 'Client Co',
@@ -2170,7 +2168,9 @@ describe('windowed ranked list', () => {
     const brief = winBrief(overrides);
     writeJson(fx.briefPath, brief);
     write(fx.bodyPath, body);
-    writeDraft(fx, expectedFinalBody(body, brief));
+    // Sentinel bodies draft the injected final body; bodies without a client
+    // link host have nothing injected, so the draft is the body itself.
+    writeDraft(fx, body.includes(BODY_LINK_SENTINEL) ? expectedFinalBody(body, brief) : '\n' + body);
     return assemble(fx.root, fx.briefPath, fx.bodyPath);
   };
 
