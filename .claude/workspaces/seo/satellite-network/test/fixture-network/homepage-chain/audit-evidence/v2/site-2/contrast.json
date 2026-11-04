@@ -429,6 +429,40 @@
               "color": "rgba(0, 0, 0, 0)",
               "image": "none",
               "opacity": 1,
+              "selector": "#plumbing-for-homes-that-get-used-hard"
+            },
+            {
+              "color": "rgba(0, 0, 0, 0)",
+              "image": "none",
+              "opacity": 1,
+              "selector": "#main"
+            },
+            {
+              "color": "rgb(19, 27, 25)",
+              "image": "none",
+              "opacity": 1,
+              "selector": "html > body"
+            },
+            {
+              "color": "rgba(0, 0, 0, 0)",
+              "image": "none",
+              "opacity": 1,
+              "selector": "html > "
+            }
+          ],
+          "excerpt": "Plumbing for homes that get used hard",
+          "fontSizePx": 24,
+          "fontWeight": 700,
+          "foreground": "rgb(224, 213, 227)",
+          "opacity": 1,
+          "selector": "#plumbing-for-homes-that-get-used-hard"
+        },
+        {
+          "backgrounds": [
+            {
+              "color": "rgba(0, 0, 0, 0)",
+              "image": "none",
+              "opacity": 1,
               "selector": "html > body > main > p:nth-of-type(1)"
             },
             {
@@ -463,7 +497,7 @@
               "color": "rgba(0, 0, 0, 0)",
               "image": "none",
               "opacity": 1,
-              "selector": "#services-summary"
+              "selector": "#what-we-cover"
             },
             {
               "color": "rgba(0, 0, 0, 0)",
@@ -484,12 +518,12 @@
               "selector": "html > "
             }
           ],
-          "excerpt": "Services summary",
+          "excerpt": "What we cover",
           "fontSizePx": 24,
           "fontWeight": 700,
           "foreground": "rgb(224, 213, 227)",
           "opacity": 1,
-          "selector": "#services-summary"
+          "selector": "#what-we-cover"
         },
         {
           "backgrounds": [
@@ -793,7 +827,7 @@
               "color": "rgba(0, 0, 0, 0)",
               "image": "none",
               "opacity": 1,
-              "selector": "#local-proof"
+              "selector": "#close-to-home"
             },
             {
               "color": "rgba(0, 0, 0, 0)",
@@ -814,12 +848,12 @@
               "selector": "html > "
             }
           ],
-          "excerpt": "Local proof",
+          "excerpt": "Close to home",
           "fontSizePx": 24,
           "fontWeight": 700,
           "foreground": "rgb(224, 213, 227)",
           "opacity": 1,
-          "selector": "#local-proof"
+          "selector": "#close-to-home"
         },
         {
           "backgrounds": [
@@ -861,7 +895,7 @@
               "color": "rgba(0, 0, 0, 0)",
               "image": "none",
               "opacity": 1,
-              "selector": "#next-step"
+              "selector": "#where-to-start"
             },
             {
               "color": "rgba(0, 0, 0, 0)",
@@ -882,12 +916,12 @@
               "selector": "html > "
             }
           ],
-          "excerpt": "Next step",
+          "excerpt": "Where to start",
           "fontSizePx": 24,
           "fontWeight": 700,
           "foreground": "rgb(224, 213, 227)",
           "opacity": 1,
-          "selector": "#next-step"
+          "selector": "#where-to-start"
         },
         {
           "backgrounds": [
@@ -7816,7 +7850,7 @@
               "selector": "html > "
             }
           ],
-          "excerpt": "Licensed Bonded And Insured",
+          "excerpt": "How We Handle Situations That Do Not Fit The Guide",
           "fontSizePx": 16,
           "fontWeight": 400,
           "foreground": "rgb(253, 252, 253)",
@@ -7850,46 +7884,12 @@
               "selector": "html > "
             }
           ],
-          "excerpt": "Licensed Bonded And Insured",
+          "excerpt": "How We Handle Situations That Do Not Fit The Guide",
           "fontSizePx": 32,
           "fontWeight": 700,
           "foreground": "rgb(224, 213, 227)",
           "opacity": 1,
           "selector": "html > body > main > h1"
-        },
-        {
-          "backgrounds": [
-            {
-              "color": "rgba(0, 0, 0, 0)",
-              "image": "none",
-              "opacity": 1,
-              "selector": "#why-this-site-exists"
-            },
-            {
-              "color": "rgba(0, 0, 0, 0)",
-              "image": "none",
-              "opacity": 1,
-              "selector": "#main"
-            },
-            {
-              "color": "rgb(19, 27, 25)",
-              "image": "none",
-              "opacity": 1,
-              "selector": "html > body"
-            },
-            {
-              "color": "rgba(0, 0, 0, 0)",
-              "image": "none",
-              "opacity": 1,
-              "selector": "html > "
-            }
-          ],
-          "excerpt": "Why this site exists",
-          "fontSizePx": 24,
-          "fontWeight": 700,
-          "foreground": "rgb(224, 213, 227)",
-          "opacity": 1,
-          "selector": "#why-this-site-exists"
         },
         {
           "backgrounds": [
@@ -7918,7 +7918,7 @@
               "selector": "html > "
             }
           ],
-          "excerpt": "This site exists to explain how maintenance schedules shift when a household actually uses the space hard. It is a pract",
+          "excerpt": "One guide tells you how to size a water heater. Another tells you how to cut faucet flow. Put a full household in a Tucs",
           "fontSizePx": 16,
           "fontWeight": 400,
           "foreground": "rgb(224, 213, 227)",
@@ -7931,7 +7931,7 @@
               "color": "rgba(0, 0, 0, 0)",
               "image": "none",
               "opacity": 1,
-              "selector": "#what-we-cover"
+              "selector": "#which-messy-jobs-we-take-on"
             },
             {
               "color": "rgba(0, 0, 0, 0)",
@@ -7952,12 +7952,12 @@
               "selector": "html > "
             }
           ],
-          "excerpt": "What we cover",
+          "excerpt": "Which messy jobs we take on",
           "fontSizePx": 24,
           "fontWeight": 700,
           "foreground": "rgb(224, 213, 227)",
           "opacity": 1,
-          "selector": "#what-we-cover"
+          "selector": "#which-messy-jobs-we-take-on"
         },
         {
           "backgrounds": [
@@ -7986,7 +7986,7 @@
               "selector": "html > "
             }
           ],
-          "excerpt": "We cover heavy-use wear patterns, cleaning and upkeep routines, and lifespan under real family conditions. When a page t",
+          "excerpt": "We cover interacting constraints, competing priorities, and the compromises a simple guide leaves out. The subject is pl",
           "fontSizePx": 16,
           "fontWeight": 400,
           "foreground": "rgb(224, 213, 227)",
@@ -7999,7 +7999,7 @@
               "color": "rgba(0, 0, 0, 0)",
               "image": "none",
               "opacity": 1,
-              "selector": "#how-we-research"
+              "selector": "#how-we-check-standard-advice"
             },
             {
               "color": "rgba(0, 0, 0, 0)",
@@ -8020,12 +8020,12 @@
               "selector": "html > "
             }
           ],
-          "excerpt": "How we research",
+          "excerpt": "How we check standard advice",
           "fontSizePx": 24,
           "fontWeight": 700,
           "foreground": "rgb(224, 213, 227)",
           "opacity": 1,
-          "selector": "#how-we-research"
+          "selector": "#how-we-check-standard-advice"
         },
         {
           "backgrounds": [
@@ -8054,7 +8054,7 @@
               "selector": "html > "
             }
           ],
-          "excerpt": "We combine manufacturer care instructions with wear-rate studies and inspection findings. Where a page uses a number abo",
+          "excerpt": "We compare published guidance with documented complex cases to show which assumptions no longer hold. Published guidance",
           "fontSizePx": 16,
           "fontWeight": 400,
           "foreground": "rgb(224, 213, 227)",
@@ -8067,7 +8067,13 @@
               "color": "rgba(0, 0, 0, 0)",
               "image": "none",
               "opacity": 1,
-              "selector": "#what-we-value"
+              "selector": "html > body > main > p:nth-of-type(3) > a:nth-of-type(1)"
+            },
+            {
+              "color": "rgba(0, 0, 0, 0)",
+              "image": "none",
+              "opacity": 1,
+              "selector": "html > body > main > p:nth-of-type(3)"
             },
             {
               "color": "rgba(0, 0, 0, 0)",
@@ -8088,166 +8094,86 @@
               "selector": "html > "
             }
           ],
-          "excerpt": "What we value",
+          "excerpt": "news on the WaterSense faucet specification",
+          "fontSizePx": 16,
+          "fontWeight": 400,
+          "foreground": "rgb(207, 227, 234)",
+          "opacity": 1,
+          "selector": "html > body > main > p:nth-of-type(3) > a:nth-of-type(1)"
+        },
+        {
+          "backgrounds": [
+            {
+              "color": "rgba(0, 0, 0, 0)",
+              "image": "none",
+              "opacity": 1,
+              "selector": "html > body > main > p:nth-of-type(3) > a:nth-of-type(2)"
+            },
+            {
+              "color": "rgba(0, 0, 0, 0)",
+              "image": "none",
+              "opacity": 1,
+              "selector": "html > body > main > p:nth-of-type(3)"
+            },
+            {
+              "color": "rgba(0, 0, 0, 0)",
+              "image": "none",
+              "opacity": 1,
+              "selector": "#main"
+            },
+            {
+              "color": "rgb(19, 27, 25)",
+              "image": "none",
+              "opacity": 1,
+              "selector": "html > body"
+            },
+            {
+              "color": "rgba(0, 0, 0, 0)",
+              "image": "none",
+              "opacity": 1,
+              "selector": "html > "
+            }
+          ],
+          "excerpt": "overview of tankless or demand-type water heaters",
+          "fontSizePx": 16,
+          "fontWeight": 400,
+          "foreground": "rgb(207, 227, 234)",
+          "opacity": 1,
+          "selector": "html > body > main > p:nth-of-type(3) > a:nth-of-type(2)"
+        },
+        {
+          "backgrounds": [
+            {
+              "color": "rgba(0, 0, 0, 0)",
+              "image": "none",
+              "opacity": 1,
+              "selector": "#what-to-expect-from-the-pages-here"
+            },
+            {
+              "color": "rgba(0, 0, 0, 0)",
+              "image": "none",
+              "opacity": 1,
+              "selector": "#main"
+            },
+            {
+              "color": "rgb(19, 27, 25)",
+              "image": "none",
+              "opacity": 1,
+              "selector": "html > body"
+            },
+            {
+              "color": "rgba(0, 0, 0, 0)",
+              "image": "none",
+              "opacity": 1,
+              "selector": "html > "
+            }
+          ],
+          "excerpt": "What to expect from the pages here",
           "fontSizePx": 24,
           "fontWeight": 700,
           "foreground": "rgb(224, 213, 227)",
           "opacity": 1,
-          "selector": "#what-we-value"
-        },
-        {
-          "backgrounds": [
-            {
-              "color": "rgba(0, 0, 0, 0)",
-              "image": "none",
-              "opacity": 1,
-              "selector": "html > body > main > ul > li:nth-of-type(1)"
-            },
-            {
-              "color": "rgba(0, 0, 0, 0)",
-              "image": "none",
-              "opacity": 1,
-              "selector": "html > body > main > ul"
-            },
-            {
-              "color": "rgba(0, 0, 0, 0)",
-              "image": "none",
-              "opacity": 1,
-              "selector": "#main"
-            },
-            {
-              "color": "rgb(19, 27, 25)",
-              "image": "none",
-              "opacity": 1,
-              "selector": "html > body"
-            },
-            {
-              "color": "rgba(0, 0, 0, 0)",
-              "image": "none",
-              "opacity": 1,
-              "selector": "html > "
-            }
-          ],
-          "excerpt": "Plain language over jargon.",
-          "fontSizePx": 16,
-          "fontWeight": 400,
-          "foreground": "rgb(224, 213, 227)",
-          "opacity": 1,
-          "selector": "html > body > main > ul > li:nth-of-type(1)"
-        },
-        {
-          "backgrounds": [
-            {
-              "color": "rgba(0, 0, 0, 0)",
-              "image": "none",
-              "opacity": 1,
-              "selector": "html > body > main > ul > li:nth-of-type(2)"
-            },
-            {
-              "color": "rgba(0, 0, 0, 0)",
-              "image": "none",
-              "opacity": 1,
-              "selector": "html > body > main > ul"
-            },
-            {
-              "color": "rgba(0, 0, 0, 0)",
-              "image": "none",
-              "opacity": 1,
-              "selector": "#main"
-            },
-            {
-              "color": "rgb(19, 27, 25)",
-              "image": "none",
-              "opacity": 1,
-              "selector": "html > body"
-            },
-            {
-              "color": "rgba(0, 0, 0, 0)",
-              "image": "none",
-              "opacity": 1,
-              "selector": "html > "
-            }
-          ],
-          "excerpt": "Real messes over showroom conditions.",
-          "fontSizePx": 16,
-          "fontWeight": 400,
-          "foreground": "rgb(224, 213, 227)",
-          "opacity": 1,
-          "selector": "html > body > main > ul > li:nth-of-type(2)"
-        },
-        {
-          "backgrounds": [
-            {
-              "color": "rgba(0, 0, 0, 0)",
-              "image": "none",
-              "opacity": 1,
-              "selector": "html > body > main > ul > li:nth-of-type(3)"
-            },
-            {
-              "color": "rgba(0, 0, 0, 0)",
-              "image": "none",
-              "opacity": 1,
-              "selector": "html > body > main > ul"
-            },
-            {
-              "color": "rgba(0, 0, 0, 0)",
-              "image": "none",
-              "opacity": 1,
-              "selector": "#main"
-            },
-            {
-              "color": "rgb(19, 27, 25)",
-              "image": "none",
-              "opacity": 1,
-              "selector": "html > body"
-            },
-            {
-              "color": "rgba(0, 0, 0, 0)",
-              "image": "none",
-              "opacity": 1,
-              "selector": "html > "
-            }
-          ],
-          "excerpt": "Sources named, and claims left out when no source backs them.",
-          "fontSizePx": 16,
-          "fontWeight": 400,
-          "foreground": "rgb(224, 213, 227)",
-          "opacity": 1,
-          "selector": "html > body > main > ul > li:nth-of-type(3)"
-        },
-        {
-          "backgrounds": [
-            {
-              "color": "rgba(0, 0, 0, 0)",
-              "image": "none",
-              "opacity": 1,
-              "selector": "#tucson-and-the-area"
-            },
-            {
-              "color": "rgba(0, 0, 0, 0)",
-              "image": "none",
-              "opacity": 1,
-              "selector": "#main"
-            },
-            {
-              "color": "rgb(19, 27, 25)",
-              "image": "none",
-              "opacity": 1,
-              "selector": "html > body"
-            },
-            {
-              "color": "rgba(0, 0, 0, 0)",
-              "image": "none",
-              "opacity": 1,
-              "selector": "html > "
-            }
-          ],
-          "excerpt": "Tucson and the area",
-          "fontSizePx": 24,
-          "fontWeight": 700,
-          "foreground": "rgb(224, 213, 227)",
-          "opacity": 1,
-          "selector": "#tucson-and-the-area"
+          "selector": "#what-to-expect-from-the-pages-here"
         },
         {
           "backgrounds": [
@@ -8276,7 +8202,7 @@
               "selector": "html > "
             }
           ],
-          "excerpt": "Much of our provider coverage looks at Tucson. For local context,",
+          "excerpt": "Expect plain comparisons and restrained claims. We say what a piece of advice assumes, then show where a real situation ",
           "fontSizePx": 16,
           "fontWeight": 400,
           "foreground": "rgb(224, 213, 227)",
@@ -8289,13 +8215,7 @@
               "color": "rgba(0, 0, 0, 0)",
               "image": "none",
               "opacity": 1,
-              "selector": "html > body > main > p:nth-of-type(4) > a:nth-of-type(1)"
-            },
-            {
-              "color": "rgba(0, 0, 0, 0)",
-              "image": "none",
-              "opacity": 1,
-              "selector": "html > body > main > p:nth-of-type(4)"
+              "selector": "#make-your-own-list-of-constraints-first"
             },
             {
               "color": "rgba(0, 0, 0, 0)",
@@ -8316,86 +8236,12 @@
               "selector": "html > "
             }
           ],
-          "excerpt": "Pima County's wastewater reclamation page",
-          "fontSizePx": 16,
-          "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
-          "opacity": 1,
-          "selector": "html > body > main > p:nth-of-type(4) > a:nth-of-type(1)"
-        },
-        {
-          "backgrounds": [
-            {
-              "color": "rgba(0, 0, 0, 0)",
-              "image": "none",
-              "opacity": 1,
-              "selector": "html > body > main > p:nth-of-type(4) > a:nth-of-type(2)"
-            },
-            {
-              "color": "rgba(0, 0, 0, 0)",
-              "image": "none",
-              "opacity": 1,
-              "selector": "html > body > main > p:nth-of-type(4)"
-            },
-            {
-              "color": "rgba(0, 0, 0, 0)",
-              "image": "none",
-              "opacity": 1,
-              "selector": "#main"
-            },
-            {
-              "color": "rgb(19, 27, 25)",
-              "image": "none",
-              "opacity": 1,
-              "selector": "html > body"
-            },
-            {
-              "color": "rgba(0, 0, 0, 0)",
-              "image": "none",
-              "opacity": 1,
-              "selector": "html > "
-            }
-          ],
-          "excerpt": "NSF/ANSI 61 on drinking water system components and health effects",
-          "fontSizePx": 16,
-          "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
-          "opacity": 1,
-          "selector": "html > body > main > p:nth-of-type(4) > a:nth-of-type(2)"
-        },
-        {
-          "backgrounds": [
-            {
-              "color": "rgba(0, 0, 0, 0)",
-              "image": "none",
-              "opacity": 1,
-              "selector": "#next-step"
-            },
-            {
-              "color": "rgba(0, 0, 0, 0)",
-              "image": "none",
-              "opacity": 1,
-              "selector": "#main"
-            },
-            {
-              "color": "rgb(19, 27, 25)",
-              "image": "none",
-              "opacity": 1,
-              "selector": "html > body"
-            },
-            {
-              "color": "rgba(0, 0, 0, 0)",
-              "image": "none",
-              "opacity": 1,
-              "selector": "html > "
-            }
-          ],
-          "excerpt": "Next step",
+          "excerpt": "Make your own list of constraints first",
           "fontSizePx": 24,
           "fontWeight": 700,
           "foreground": "rgb(224, 213, 227)",
           "opacity": 1,
-          "selector": "#next-step"
+          "selector": "#make-your-own-list-of-constraints-first"
         },
         {
           "backgrounds": [
@@ -8424,7 +8270,7 @@
               "selector": "html > "
             }
           ],
-          "excerpt": "If you are weighing a contractor, ask to see proof of license, bond, and insurance, and check it with the issuing body. ",
+          "excerpt": "Begin with the standard advice for your job, then list the extra constraints your situation adds. Read the pages here wi",
           "fontSizePx": 16,
           "fontWeight": 400,
           "foreground": "rgb(224, 213, 227)",
@@ -8474,7 +8320,7 @@
               "selector": "html > "
             }
           ],
-          "excerpt": "County Keystone Answers RatingsLicensed Bonded And Insured",
+          "excerpt": "County Keystone Answers RatingsHow We Handle Situations That Do Not Fit The Guide",
           "fontSizePx": 16,
           "fontWeight": 400,
           "foreground": "rgb(224, 213, 227)",
@@ -8485,7 +8331,7 @@
       "scheme": "dark"
     },
     {
-      "path": "24-7-services",
+      "path": "contact",
       "records": [
         {
           "backgrounds": [
@@ -8952,7 +8798,7 @@
               "selector": "html > "
             }
           ],
-          "excerpt": "24 7 Services",
+          "excerpt": "Contact",
           "fontSizePx": 16,
           "fontWeight": 400,
           "foreground": "rgb(253, 252, 253)",
@@ -9565,7 +9411,7 @@
       "scheme": "dark"
     },
     {
-      "path": "24-7-services/thank-you",
+      "path": "contact/thank-you",
       "records": [
         {
           "backgrounds": [
@@ -10038,7 +9884,7 @@
               "selector": "html > "
             }
           ],
-          "excerpt": "24 7 Services",
+          "excerpt": "Contact",
           "fontSizePx": 16,
           "fontWeight": 400,
           "foreground": "rgb(207, 227, 234)",
