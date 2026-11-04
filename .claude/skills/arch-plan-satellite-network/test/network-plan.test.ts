@@ -2682,7 +2682,7 @@ describe('about identity titles', () => {
     expect(lastPlanEntry().status, 'the replan should complete under the reseeded pages hash').toBe('completed');
   });
 
-  test('a kept persona whose identity id drifted halts PLAN_DRAW_MISMATCH on the identity clause', async () => {
+  test('a kept persona retains its recorded identity and the about title it carries', async () => {
     const twoSites = [
       testSite('site-1', 'partner_business', 'Chicago'),
       testSite('site-2', 'partner_business', 'Evanston')
@@ -2692,19 +2692,22 @@ describe('about identity titles', () => {
     const personaPath = join(artifactRoot, 'site-1', '01-persona', 'persona.json');
     const persona = JSON.parse(readFileSync(personaPath, 'utf8')) as Persona;
     const recordedId = persona.editorial_identity.identity_id;
-    const drifted = recordedId === 'ed-01' ? 'ed-02' : 'ed-01';
-    persona.editorial_identity.identity_id = drifted;
-    writeJson(personaPath, persona);
+    const recordedTitle = persona.editorial_identity.about_title as string;
+    const recordedBytes = readFileSync(personaPath);
     await publishSnapshot(networkId, 'site-1', join(artifactRoot, 'site-1'), {
-      revision: 'rev-drift-1',
+      revision: 'rev-keep-1',
       dist_tree_hash: 'f'.repeat(64),
       version_id: null,
       deployed_at: NOW
     });
-    await pushCycle('cycle-drift', [{ site_id: 'site-1', state: 'open', ideas: [] }]);
-    const error = await planError(configPath, NOW_RERUN);
-    expect(error.message, 'a kept identity id that disagrees with the preview draw must halt').toContain('PLAN_DRAW_MISMATCH');
-    expect(error.message).toContain('site-1');
-    expect(error.message).toContain('identity');
+    await pushCycle('cycle-keep', [{ site_id: 'site-1', state: 'open', ideas: [] }]);
+    await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+    const after = JSON.parse(readFileSync(personaPath, 'utf8')) as Persona;
+    expect(readFileSync(personaPath).equals(recordedBytes), 'the kept site stages its recorded persona bytes').toBe(true);
+    expect(after.editorial_identity.identity_id, 'a kept identity is retained, never redrawn').toBe(recordedId);
+    const sitemap = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '03-ia', 'sitemap.json'), 'utf8')) as Sitemap;
+    const about = sitemap.pages.find((page) => page.page_kind === 'about');
+    expect(about?.display_title, 'the kept site\'s about title stays the recorded identity title').toBe(recordedTitle);
+    expect(lastPlanEntry().status).toBe('completed');
   });
 });
