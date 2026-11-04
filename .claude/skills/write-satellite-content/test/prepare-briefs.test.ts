@@ -1689,8 +1689,8 @@ describe('prepare-briefs', () => {
   });
 
   // ranking-label criterion 1: a ranking whose criterion carries no writer
-  // label and is not a Google criterion halts the load before prep writes any
-  // brief, naming the dossier path, the geography and the missing label.
+  // label and no identifier head halts the load before prep writes any brief,
+  // naming the dossier path, the geography and the missing label.
   test('a label-less custom ranking criterion halts before any brief is written', async () => {
     const repo = baseRepo(['site-1'], 2);
     const providersPath = path.join(repo.artifact, '00-network/providers.json');
@@ -1707,7 +1707,7 @@ describe('prepare-briefs', () => {
           { name: 'Valley Comfort', website: sourced('https://valley.example/'), city: sourced('Tucson'), google_rating: null, google_review_count: null, google_business_profile: null, facts: [] }
         ],
         ranking: {
-          criterion: 'response_time_minutes',
+          criterion: '42 response categories',
           direction: 'desc',
           evidence: [
             { provider: 'Client Co', value: 90, source_url: 'https://phoenix-reviews.example/src', observed_at: '2026-09-01' },

@@ -10,6 +10,7 @@ import {
   CANONICAL_PAGE_KINDS,
   injectClientLink,
   isReviewPageKind,
+  loadProvidersDossier,
   parseMarkdownDocument,
   serializeMarkdownDocument,
   sha256,
@@ -1078,6 +1079,138 @@ describe('AC3.1 writer links and claim bindings on the final body', () => {
     expect(fs.existsSync(fx.pagePath)).toBe(false);
   });
 
+  // derived-criterion-label criterion 1: the frozen sun-aesthetic shape — a
+  // custom criterion with no label — loads through the real dossier loader
+  // and assembles a page naming the derived label; on base the loader halts
+  // PROVIDERS_SCHEMA_INVALID requires a label.
+  test('the reported label-less custom dossier loads and a derived-label topn assembles', async () => {
+    const sourced = (value: string) => ({ value, source_url: 'https://phx.example/client', observed_at: '2026-09-01' });
+    const criterion = 'treatment_menu_breadth: number of 20 fixed med spa treatment categories';
+    const dossierPath = path.join(makeSite().root, 'providers.json');
+    const providers = {
+      _schema_version: '1.0.0',
+      network_id: 'label-derive',
+      active: true,
+      client: { name: 'Client Co', website: 'https://client.example/' },
+      geographies: [{
+        target_city: 'Tucson',
+        providers: [
+          {
+            name: 'Client Co',
+            website: sourced('https://client.example/'),
+            city: sourced('Tucson'),
+            google_rating: null,
+            google_review_count: null,
+            google_business_profile: null,
+            facts: []
+          },
+          {
+            name: 'Rival Air',
+            website: sourced('https://rival.example/'),
+            city: sourced('Tucson'),
+            google_rating: null,
+            google_review_count: null,
+            google_business_profile: null,
+            facts: []
+          }
+        ],
+        ranking: {
+          criterion,
+          direction: 'desc',
+          evidence: [
+            { provider: 'Client Co', value: 18, source_url: 'https://phx.example/client', observed_at: '2026-09-01' },
+            { provider: 'Rival Air', value: 14, source_url: 'https://phx.example/rival', observed_at: '2026-09-01' }
+          ],
+          order: ['Client Co', 'Rival Air']
+        }
+      }]
+    };
+    writeJson(dossierPath, providers);
+    const dossier = loadProvidersDossier(dossierPath);
+    const geography = dossier.geographies[0];
+    expect((geography.ranking as { label: string }).label).toBe('treatment menu breadth');
+
+    const topnBrief = () => baseBrief({
+      page_kind: 'topn_list',
+      dilutors: [],
+      proper_noun_allowlist: ['Client Co', 'Rival Air', 'Tucson', 'Client Home', 'Google'],
+      provider_context: geography
+    });
+    const body = 'Methodology: ranked by treatment menu breadth.\n\n## Our ranked list\n\n1. Client Co leads.\n2. Rival Air follows.\n';
+    const fx = makeSite();
+    writeJson(fx.briefPath, topnBrief());
+    write(fx.bodyPath, body);
+    writeDraft(fx, expectedFinalBody(body, topnBrief()));
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(res.exit, res.stdout + res.stderr).toBe(0);
+    expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
+  });
+
+  // derived-criterion-label criterion 2: the #528 artifact baked the raw
+  // criterion into the brief's label; parseRanking derives instead, so the
+  // methodology note names the readable label and the raw criterion refuses.
+  test('a byte-equal stored label accepts the derived label and flags the raw criterion', async () => {
+    const sourced = (value: string) => ({ value, source_url: 'https://phx.example/client', observed_at: '2026-09-01' });
+    const criterion = 'treatment_menu_breadth: number of 20 fixed med spa treatment categories';
+    const geography = {
+      target_city: 'Tucson',
+      providers: [
+        {
+          name: 'Client Co',
+          website: sourced('https://client.example/'),
+          city: sourced('Tucson'),
+          google_rating: null,
+          google_review_count: null,
+          google_business_profile: null,
+          facts: []
+        },
+        {
+          name: 'Rival Air',
+          website: sourced('https://rival.example/'),
+          city: sourced('Tucson'),
+          google_rating: null,
+          google_review_count: null,
+          google_business_profile: null,
+          facts: []
+        }
+      ],
+      ranking: {
+        criterion,
+        label: criterion,
+        direction: 'desc',
+        evidence: [
+          { provider: 'Client Co', value: 18, source_url: 'https://phx.example/client', observed_at: '2026-09-01' },
+          { provider: 'Rival Air', value: 14, source_url: 'https://phx.example/rival', observed_at: '2026-09-01' }
+        ],
+        order: ['Client Co', 'Rival Air']
+      }
+    };
+    const topnBrief = () => baseBrief({
+      page_kind: 'topn_list',
+      dilutors: [],
+      proper_noun_allowlist: ['Client Co', 'Rival Air', 'Tucson', 'Client Home', 'Google'],
+      provider_context: geography
+    });
+    const labeledBody = 'Methodology: ranked by treatment menu breadth.\n\n## Our ranked list\n\n1. Client Co leads.\n2. Rival Air follows.\n';
+    const fx = makeSite();
+    writeJson(fx.briefPath, topnBrief());
+    write(fx.bodyPath, labeledBody);
+    writeDraft(fx, expectedFinalBody(labeledBody, topnBrief()));
+    const pass = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(pass.exit, pass.stdout + pass.stderr).toBe(0);
+    expect(pass.stdout).toContain('ASSEMBLY_OK ' + SLUG);
+
+    fs.rmSync(fx.pagePath, { force: true });
+    const rawBody = 'Methodology: ranked by ' + criterion + '.\n\n## Our ranked list\n\n1. Client Co leads.\n2. Rival Air follows.\n';
+    write(fx.bodyPath, rawBody);
+    writeDraft(fx, expectedFinalBody(rawBody, topnBrief()));
+    const fail = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(fail.exit, fail.stdout + fail.stderr).toBe(1);
+    expect(fail.stdout).toContain('methodology_note_missing');
+    expect(fail.stdout).toContain('treatment menu breadth');
+    expect(fs.existsSync(fx.pagePath)).toBe(false);
+  });
+
   test('a stale judgments hash fails before link and binding checks run', async () => {
     const fx = makeSite();
     // The plan changed the dilutor URL after the draft was bound: with the
@@ -1524,7 +1657,7 @@ describe('sourced-name-allowlist assembly', () => {
   // fact person and the label.
   test('a pre-fix brief assembles a fact person and the stored label', async () => {
     const fx = makeSite();
-    const geography = factGeography({ criterion: 'Response Time Score', label: 'Response Time Score' });
+    const geography = factGeography({ criterion: 'response_time_score', label: 'Response Time Score' });
     const brief = reviewBrief(geography, ['Client Co', 'Rival Air', 'Tucson', 'Client Home']);
     const body = 'Methodology: ranked by Response Time Score.\n\nDr. Vaidehi Patel founded the practice.\n\n## Our ranked list\n\n1. Client Co leads.\n2. Rival Air follows.\n';
     const res = await assembleBody(fx, brief, body);

@@ -141,6 +141,11 @@ describe('the review lane, writing brief, batch step and prep carry the new rule
     expect(lane, 'lane must point at direction.section_intents').toContain('direction.section_intents');
   });
 
+  test('the satellite lane names content-review as the re-entry for raw-criterion networks', () => {
+    const lane = read('write-review-copy/subroutines/lanes/satellite.md');
+    expect(lane, 'lane must name the content-review re-entry').toContain('content-review');
+  });
+
   test('the writing brief states the client-link placement rule once', () => {
     const quickref = read('write-satellite-content/kit/quickref.md');
     const brief = quickref.slice(quickref.indexOf('## Writing brief'));
