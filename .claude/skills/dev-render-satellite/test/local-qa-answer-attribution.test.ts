@@ -365,6 +365,7 @@ const withBuiltSites = async (
 				(page) => page.page_kind as string,
 			);
 			writeMinimalPackage(siteRoot, kinds);
+			writeHomeDisplay(siteRoot, "Home " + siteId);
 		}
 		activateRunRoot(ctx);
 		await fn(ctx);
@@ -386,6 +387,7 @@ const withChainSites = (fn: (ctx: Ctx) => void): void => {
 			rmSync(join(chainRoot(ctx), siteId, "03-ia", "chrome-plan.json"), {
 				force: true,
 			});
+			writeHomeDisplay(join(chainRoot(ctx), siteId), "Home " + siteId);
 		}
 		activateRunRoot(ctx);
 		fn(ctx);
