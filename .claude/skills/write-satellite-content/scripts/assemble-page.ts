@@ -259,6 +259,7 @@ export function swapContexts(update: UpdateBlock | undefined, slug: string): { r
     if (entry.idea.kind !== 'dilutor_refresh') continue;
     if (entry.outcome.status !== 'applied' || typeof entry.outcome.dilutor_url !== 'string') continue;
     if (typeof entry.idea.replace_url !== 'string') continue;
+    if (entry.outcome.slugs !== undefined && !entry.outcome.slugs.includes(slug)) continue;
     const sources = (update.sources ?? []).filter((source) => source.slug === slug);
     const sourceBody = sources.length > 0 ? sources[0].body : null;
     swaps.push({ replaceUrl: entry.idea.replace_url, dilutorUrl: entry.outcome.dilutor_url, sourceBody });

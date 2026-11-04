@@ -508,28 +508,47 @@ function resolveSiteIdeas(
     if (idea.kind !== 'dilutor_refresh') continue;
     if (entry.outcome.status !== 'pending') continue;
     if (rejected.has(idea.idea_id)) continue;
-    const sources = (manifest.size > 0 ? [...manifest] : [])
-      .filter((slug) => out.keepSet.has(slug) && pageExists(siteRootAbs, slug))
-      .sort()
-      .filter((slug) => {
-        const body = parseMarkdownDocument(readFileSync(join(siteRootAbs, '04-content', 'pages', slug + '.md'), 'utf8')).body;
-        return bodyLinks(body).some((link) => link.target_url === idea.replace_url);
-      });
-    if (sources.length === 0) {
-      out.rejections.push({ ideaId: idea.idea_id, reason: 'SOURCE_MISSING', detail: 'no current body links ' + idea.replace_url });
-      continue;
-    }
     const choiceRel = siteId + '/04-content/update-choices/' + cycleId + '/' + idea.idea_id + '.json';
     const choiceAbs = join(artifactRoot, choiceRel);
-    if (existsSync(choiceAbs)) {
+    // null = no stored choice, true = valid (suppress re-emit), false = stale
+    // (deleted so a re-emitted unit cannot collide with it).
+    const storedChoice = (): boolean | null => {
+      if (!existsSync(choiceAbs)) return null;
       const choice = JSON.parse(readFileSync(choiceAbs, 'utf8')) as unknown;
       const valid = isValidChoiceFile(
         choice,
         { cycle_id: cycleId, idea_id: idea.idea_id, candidate_urls: idea.candidate_urls, replace_url: idea.replace_url, slugs: idea.slugs },
         (slug) => out.keepSet.has(slug) ? pageBodyOf(siteRootAbs, slug) : null
       );
-      if (valid) continue;
-      out.choiceDeletes.push(choiceAbs);
+      if (!valid) out.choiceDeletes.push(choiceAbs);
+      return valid;
+    };
+    const linksReplaceUrl = (slug: string): boolean =>
+      bodyLinks(pageBodyOf(siteRootAbs, slug) ?? '').some((link) => link.target_url === idea.replace_url);
+    const memberSlugs = (slugs: string[]): string[] =>
+      slugs.filter((slug) => manifest.has(slug) && out.keepSet.has(slug) && pageExists(siteRootAbs, slug)).sort();
+
+    let sources: string[];
+    if (idea.slugs !== undefined) {
+      // A grouped idea's declared members replace the link scan, and a stored
+      // valid choice resolves it even when no member still links replace_url,
+      // so the choice check precedes the SOURCE_MISSING probe.
+      if (storedChoice() === true) continue;
+      const members = memberSlugs(idea.slugs);
+      if (!members.some(linksReplaceUrl)) {
+        out.rejections.push({ ideaId: idea.idea_id, reason: 'SOURCE_MISSING', detail: 'no current body links ' + idea.replace_url });
+        continue;
+      }
+      sources = members;
+    } else {
+      // Legacy ideas keep the original ordering: link-filtered sources first,
+      // then the stored-choice check.
+      sources = memberSlugs(manifest.size > 0 ? [...manifest] : []).filter(linksReplaceUrl);
+      if (sources.length === 0) {
+        out.rejections.push({ ideaId: idea.idea_id, reason: 'SOURCE_MISSING', detail: 'no current body links ' + idea.replace_url });
+        continue;
+      }
+      if (storedChoice() === true) continue;
     }
     const slug = 'dilutor-choice-' + slugify(cycleId) + '-' + slugify(idea.idea_id);
     const unit: ManifestUnit = {

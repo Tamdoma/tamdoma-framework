@@ -2317,7 +2317,7 @@ function repairBrief(
         if (resolved.swap !== null && resolved.swap.page_slugs.includes(bucket.slug)) {
           return [{ ...entry, outcome: { status: 'applied', slugs: resolved.swap.page_slugs, dilutor_url: resolved.swap.dilutor_url } }];
         }
-        return swapSources(site, entry.idea.replace_url).includes(bucket.slug) ? [entry] : [];
+        return (entry.idea.slugs ?? swapSources(site, entry.idea.replace_url)).includes(bucket.slug) ? [entry] : [];
       }
       return ideaSlug(entry) === bucket.slug ? [entry] : [];
     });
@@ -2331,7 +2331,7 @@ function repairBrief(
   } else {
     const entry = cycleIdeas.find((e) => bucket.unit_id === site.siteId + '/dilutor-choice-' + slugify(cycleId) + '-' + slugify(e.idea.idea_id));
     const sources = entry !== undefined && entry.idea.kind === 'dilutor_refresh'
-      ? swapSources(site, entry.idea.replace_url).map((slug) => {
+      ? (entry.idea.slugs ?? swapSources(site, entry.idea.replace_url)).map((slug) => {
           const doc = siteBody(site, slug);
           return { slug, body_sha256: doc === null ? '' : sha256(doc.body), body: doc === null ? '' : doc.body };
         }).filter((s) => s.body_sha256 !== '')
