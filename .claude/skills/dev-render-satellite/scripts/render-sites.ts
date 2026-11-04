@@ -296,7 +296,7 @@ interface RenderedSite {
 }
 
 /** Run the frozen bundle for <version>; halts are surfaced as SiteRenderHalt. */
-async function runFrozenBundle(
+export async function runFrozenBundle(
 	versionName: string,
 	version: VersionDir,
 	siteId: string,
