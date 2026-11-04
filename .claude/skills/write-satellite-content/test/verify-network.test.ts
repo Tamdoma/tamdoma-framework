@@ -2108,10 +2108,13 @@ describe('verify-network', () => {
     expect(spec.provider_context.ranking.criterion).toBe(criterion);
 
     // The corrected repair draft: methodology names the derived label. The
-    // evidence hashes bind the canonical body assembly writes (leading \n).
-    const corrected = '\nMethodology: ranked by treatment menu breadth.\n\n## Our ranked list\n\n1. [Client Home](https://client.example/)\n2. Rival Air follows.\n';
+    // repair brief keeps the body-position client link, so the draft carries
+    // the sentinel injectClientLink replaces; evidence hashes bind the
+    // canonical final body (leading \n, link injected).
+    const correctedSession = 'Methodology: ranked by treatment menu breadth.\n\n## Our ranked list\n\n1. [[BODY_LINK_HOST]]\n2. Rival Air follows.\n';
+    const corrected = '\n' + correctedSession.replace('[[BODY_LINK_HOST]]', CLIENT_LINK_MD);
     const bodyPath = path.join(contentDir(repo, 'site-1'), 'bodies', 'raw-key-topn.body.md');
-    writeFile(bodyPath, corrected);
+    writeFile(bodyPath, correctedSession);
     writeEvidence(repo, 'site-1', 'raw-key-topn', {
       bodyHash: sha256(corrected),
       judgmentsHash: sha256(corrected),

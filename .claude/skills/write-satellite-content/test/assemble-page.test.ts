@@ -1657,7 +1657,7 @@ describe('sourced-name-allowlist assembly', () => {
   // fact person and the label.
   test('a pre-fix brief assembles a fact person and the stored label', async () => {
     const fx = makeSite();
-    const geography = factGeography({ criterion: 'Response Time Score', label: 'Response Time Score' });
+    const geography = factGeography({ criterion: 'response_time_score', label: 'Response Time Score' });
     const brief = reviewBrief(geography, ['Client Co', 'Rival Air', 'Tucson', 'Client Home']);
     const body = 'Methodology: ranked by Response Time Score.\n\nDr. Vaidehi Patel founded the practice.\n\n## Our ranked list\n\n1. Client Co leads.\n2. Rival Air follows.\n';
     const res = await assembleBody(fx, brief, body);
