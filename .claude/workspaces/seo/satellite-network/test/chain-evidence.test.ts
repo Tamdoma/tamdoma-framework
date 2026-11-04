@@ -40,6 +40,7 @@ const captureRepo = (): LinkedRepo => createLinkedRepo('chain-capture-cli-', {
 });
 
 const SITE_IDS = ['site-1', 'site-2'] as const;
+const DISPLAY_COPY = join(CHAIN_HOME, 'recordings', 's1-display-copy');
 const FROZEN_ISO = '2026-05-10T12:00:00.000Z';
 
 const readJson = <T>(path: string): T => JSON.parse(readFileSync(path, 'utf8')) as T;
@@ -100,6 +101,10 @@ const synthCtx = async (
     const tokensPath = join(target, '05-design-system', 'tokens.yaml');
     writeFileSync(tokensPath, sitePackageToTokensYaml(pkg));
     stampTokensFile(tokensPath);
+    // The real chain's display-copy step lands the recorded sidecar before
+    // any render; the freshness hash includes it (home-display-render F1),
+    // so the synth tree must carry it to recompute matching keys.
+    cpSync(join(DISPLAY_COPY, siteId, '04-content', 'home-display.json'), join(target, '04-content', 'home-display.json'));
   }
   mkdirSync(join(artifactRoot, '00-network'), { recursive: true });
   // chainRunBuild writes site_ids in seed-config order ([site-2, site-1]);

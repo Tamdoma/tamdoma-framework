@@ -637,6 +637,17 @@ function pageDocBody(pagePath: string): string {
  * cap. Every string embeds the site id so the canned chromes never trip the
  * audit's cross-site CHROME_COPY_REPEAT check.
  */
+/** Write a minimal valid 04-content/home-display.json sidecar into a staged
+ * site root (home-display-render D10): package renders since 1.16.0 require
+ * it, so every test that stages a package site calls this. */
+export function writeHomeDisplay(siteRoot: string, headline = "Staged home headline"): void {
+	writeJson(join(siteRoot, "04-content", "home-display.json"), {
+		schema_version: 1,
+		headline: { text: headline, claims: [] },
+		lines: [],
+	});
+}
+
 export function canChrome(
 	ctx: { artifactRoot: string },
 	siteIds: string[],

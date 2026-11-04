@@ -28,7 +28,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse as parseHtml, type HTMLElement } from 'node-html-parser';
-import { sha256 } from './fixture-ctx';
+import { sha256, writeHomeDisplay } from './fixture-ctx';
 import { renderSiteDist, prepareSiteDist, SiteRenderHalt } from '../scripts/site-dist';
 import { RENDERER_VERSION } from '../scripts/render-sites';
 import { SITE_PACKAGE_DIR } from '../../_shared/libraries/site-design';
@@ -82,6 +82,7 @@ function stageSite(
 	cpSync(join(CHAIN_SEED, 'sites', siteId), siteRoot, { recursive: true });
 	const pkgDir = join(siteRoot, SITE_PACKAGE_DIR);
 	cpSync(join(SITE_PACKAGES, siteId), pkgDir, { recursive: true });
+	writeHomeDisplay(siteRoot, 'Home ' + siteId);
 	const staged: Staged = { runRoot, siteRoot, pkgDir };
 	if (opts?.removeChrome === true) {
 		rmSync(join(siteRoot, '04-content', 'chrome.json'), { force: true });

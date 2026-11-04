@@ -973,6 +973,12 @@ export const synthesizeChainInputs = async (
     const tokensPath = join(siteRoot, '05-design-system', 'tokens.yaml');
     writeFileSync(tokensPath, sitePackageToTokensYaml(pkg));
     stampTokensFile(tokensPath);
+    // chain-per-site-display-copy lands the recorded sidecar before the
+    // audited render; build freshness hashes it (review F1), so the synth
+    // tree must carry the same bytes to recompute a matching evidence key.
+    const sidecarSrc = chainRecordedSiteFile(chainStage('s1-display-copy'), siteId, '04-content/home-display.json');
+    if (!existsSync(sidecarSrc)) throw new Error('CHAIN_RECORDING_MISSING: ' + sidecarSrc);
+    copyFileSync(sidecarSrc, join(siteRoot, '04-content', 'home-display.json'));
   }
   // chainRunBuild re-pins to_version with site_ids in config order.
   writeJson(join(artifactRoot, '00-network', 'renderer-upgrade.json'), {

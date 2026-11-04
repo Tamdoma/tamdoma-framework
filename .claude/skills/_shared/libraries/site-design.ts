@@ -61,10 +61,14 @@ export interface BindingSet {
 
 const GENERIC_BINDINGS: BindingSet = { html: ['body', 'logo'], text: ['page.title', 'site.name'] };
 const LIST_BINDINGS: BindingSet = { html: ['body', 'items', 'logo'], text: ['page.title', 'site.name'] };
+// home carries the generic set plus the renderer-owned display.lines
+// collection the home-display sidecar feeds; kept a distinct object so the
+// rule text names the home-only set.
+const HOME_BINDINGS: BindingSet = { html: ['body', 'logo', 'display.lines'], text: ['page.title', 'site.name'] };
 
 export const PAGE_KIND_BINDINGS: Readonly<Record<string, BindingSet>> = {
   chrome: { html: ['body', 'logo', 'nav', 'nav_links', 'client_link'], text: ['site.name', 'page.title'] },
-  home: GENERIC_BINDINGS,
+  home: HOME_BINDINGS,
   service: GENERIC_BINDINGS,
   service_city: GENERIC_BINDINGS,
   blog_post: GENERIC_BINDINGS,

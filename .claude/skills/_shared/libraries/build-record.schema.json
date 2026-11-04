@@ -47,7 +47,8 @@
         "variant_assignment": { "type": "string" },
         "chrome": { "type": "string" },
         "chrome_plan": { "type": "string" },
-        "design": { "type": "string" }
+        "design": { "type": "string" },
+        "home_display": { "type": "string" }
       }
     },
     "built_at": { "type": "string", "format": "date-time" }

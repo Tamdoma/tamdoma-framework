@@ -15,6 +15,7 @@ import { chainTest } from './chain-test';
 import {
   CHAIN_NETWORK_ID,
   chainRoot,
+  execChainDisplayCopy,
   executeSteps,
   runPhases,
   type Ctx,
@@ -36,6 +37,7 @@ describe('site-design chain stages', () => {
     const project = createTempProjectRoot('site-design-chain-');
     try {
       const ctx = ctxFor(project.root);
+      await execChainDisplayCopy(ctx);
       const steps = designSteps();
       expect(steps.map((step) => step.name)).toEqual(['chain-per-site-site-design', 'chain-per-site-design-check']);
       await executeSteps(steps, ctx);
@@ -52,6 +54,7 @@ describe('site-design chain stages', () => {
     const project = createTempProjectRoot('site-design-chain-');
     try {
       const ctx = ctxFor(project.root);
+      await execChainDisplayCopy(ctx);
       const thrown = await executeSteps(designSteps(), ctx, (step) => {
         if (step.name === 'chain-per-site-site-design') {
           writeFileSync(
@@ -74,6 +77,7 @@ describe('site-design chain stages', () => {
     const project: ReturnType<typeof createTempProjectRoot> = createTempProjectRoot('site-design-missing-package-');
     try {
       const ctx: Ctx = ctxFor(project.root);
+      await execChainDisplayCopy(ctx);
       await expect(executeSteps(designSteps(), ctx, (step) => {
         if (step.name === 'chain-per-site-site-design') {
           rmSync(join(chainRoot(ctx), 'site-1', '05-design-system', 'site-design'), { recursive: true });

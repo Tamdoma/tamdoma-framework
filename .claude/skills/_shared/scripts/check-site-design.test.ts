@@ -13,6 +13,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { writeHomeDisplay } from '../../dev-render-satellite/test/fixture-ctx';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 const REPO = resolve(HERE, '..', '..', '..', '..');
@@ -70,6 +71,7 @@ const stageSite = (siteId: string): string => {
 	// must stage, not only the sitemap.
 	cpSync(join(CHAIN_SEED, 'sites', siteId), siteRoot, { recursive: true });
 	cpSync(join(SITE_PACKAGES, siteId), join(siteRoot, '05-design-system', 'site-design'), { recursive: true });
+	writeHomeDisplay(siteRoot, 'Home ' + siteId);
 	return siteRoot;
 };
 
@@ -742,6 +744,7 @@ describe('check-site-design pinned renderer prepare', () => {
 		const siteRoot = join(artifactRoot, siteId);
 		cpSync(join(CHAIN_SEED, 'sites', siteId), siteRoot, { recursive: true });
 		cpSync(join(SITE_PACKAGES, siteId), join(siteRoot, '05-design-system', 'site-design'), { recursive: true });
+		writeHomeDisplay(siteRoot, 'Home ' + siteId);
 		return siteRoot;
 	};
 	test('resolution order: upgrade file over build record over RENDERER_VERSION', () => {
@@ -778,14 +781,14 @@ describe('check-site-design pinned renderer prepare', () => {
 
 			// Unlisted site-2 keeps its own record under the same file: a pin
 			// to a renderer with no bundle refuses
-			// RENDERER_VERSION_UNAVAILABLE naming 1.16.0 and the record —
+			// RENDERER_VERSION_UNAVAILABLE naming 1.17.0 and the record —
 			// membership decides, since a file applied to every site would
 			// give site-2 the file's 1.13.0 and pass.
-			const recordTwo = writeBuildRecord(siteTwo, '1.16.0');
+			const recordTwo = writeBuildRecord(siteTwo, '1.17.0');
 			const unlistedPinned = runCheck(siteTwo);
 			expect(unlistedPinned.status).toBe(1);
 			expect(unlistedPinned.out).toContain('RENDERER_VERSION_UNAVAILABLE');
-			expect(unlistedPinned.out).toContain('1.16.0');
+			expect(unlistedPinned.out).toContain('1.17.0');
 			expect(unlistedPinned.out).toContain(recordTwo);
 			const listedAgain = runCheck(siteOne);
 			expect(listedAgain.status, listedAgain.out).toBe(0);

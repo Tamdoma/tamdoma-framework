@@ -30,6 +30,7 @@ import {
 	makeRunRoot,
 	readJson,
 	type RunRoot,
+	writeHomeDisplay,
 } from './fixture-ctx';
 import {
 	CHAIN_NETWORK_ID,
@@ -92,6 +93,7 @@ const seedPackageRun = (tag: string): ChainRunCtx => {
 		// fallback. chrome.json stays: it carries the nav selection the
 		// package renderer now reads.
 		rmSync(join(chainRoot(ctx), siteId, '03-ia', 'chrome-plan.json'), { force: true });
+		writeHomeDisplay(join(chainRoot(ctx), siteId), 'Home ' + siteId);
 	}
 	activateRunRoot(ctx);
 	return ctx;

@@ -47,6 +47,7 @@ import {
 	tokensToStylesheet,
 } from "../templates/styles";
 import { validateStaticSemanticCarrier } from "../../test-audit-satellite-network/scripts/contrast-core";
+import { HomeDisplayHalt } from "../../write-satellite-content/scripts/home-display-contract";
 import {
 	evaluateClientLinkPlan,
 	evaluateSiteReachability,
@@ -117,6 +118,7 @@ export interface PackageBindingContext {
 	navLinks: string; // html for {{{nav_links}}}
 	logo: string; // html for {{{logo}}}
 	clientLink: string; // html for {{{client_link}}}
+	displayLines: string; // html for {{{display.lines}}}: home-only, empty elsewhere
 	siteName: string;
 	pageTitle: string;
 	/** Template-side {{page.title}} prints the sole h1 (rule SITE_PACKAGE_H1); chrome-side stays text. */
@@ -124,12 +126,12 @@ export interface PackageBindingContext {
 }
 
 const TEXT_BINDING_RE = /\{\{\s*(site\.name|page\.title)\s*\}\}/g;
-const HTML_BINDING_RE = /\{\{\{\s*(body|items|nav|nav_links|logo|client_link)\s*\}\}\}/g;
+const HTML_BINDING_RE = /\{\{\{\s*(body|items|nav|nav_links|logo|client_link|display\.lines)\s*\}\}\}/g;
 const ANY_BINDING_RE = /\{\{+[^\{\}]*\}+/g;
 
 /** Expand the binding grammar in one template/chrome fragment. */
 export function expandPackageBindings(template: string, ctx: PackageBindingContext): string {
-	const html = { body: ctx.body, items: ctx.items, nav: ctx.nav, nav_links: ctx.navLinks, logo: ctx.logo, client_link: ctx.clientLink };
+	const html = { body: ctx.body, items: ctx.items, nav: ctx.nav, nav_links: ctx.navLinks, logo: ctx.logo, client_link: ctx.clientLink, "display.lines": ctx.displayLines };
 	const text = { "site.name": ctx.siteName, "page.title": ctx.pageTitle };
 	const expanded = template
 		.replace(HTML_BINDING_RE, (match, name: string) => html[name as keyof typeof html])
@@ -406,7 +408,7 @@ interface PackageRenderContext {
 	businessName: string;
 	packageDir: string;
 	pkg: SitePackage;
-	loaded: Pick<SiteInputs, "sitemapPages">;
+	loaded: Pick<SiteInputs, "sitemapPages" | "homeDisplay">;
 	photos: PlacedPhoto[];
 	titleByPath: Map<string, string>;
 	chrome: { htmlAttrs: string; bodyAttrs: string; inner: string };
@@ -457,6 +459,14 @@ function renderPackagePage(
 	const template = readFileSync(templatePath, "utf8");
 	const photos = ctx.photos.filter((photo) => photo.page === source.urlPath);
 	const innerBody = heroFigures(photos) + bodyWithPhotos(source.bodyMarkdown, photos, source.urlPath);
+	// {{{display.lines}}}: home-only collection; the 404 fallback and every
+	// other kind render it empty so a fallback never leaks home copy.
+	const displayLines =
+		source.pageKind === "home" && ctx.loaded.homeDisplay !== null
+			? ctx.loaded.homeDisplay.lines
+					.map((line) => '<p class="display-line">' + esc(line.text) + "</p>")
+					.join("")
+			: "";
 	const templateExpanded = injectMainId(
 		expandPackageBindings(template, {
 			siteId: ctx.siteId,
@@ -466,6 +476,7 @@ function renderPackagePage(
 			navLinks: ctx.navLinksHtml,
 			logo: ctx.logoHtml,
 			clientLink: ctx.clientLinkHtml,
+			displayLines,
 			siteName: ctx.businessName,
 			pageTitle: source.title,
 			titleAsH1: true,
@@ -481,6 +492,7 @@ function renderPackagePage(
 		navLinks: ctx.navLinksHtml,
 		logo: ctx.logoHtml,
 		clientLink: ctx.clientLinkHtml,
+		displayLines: "",
 		siteName: ctx.businessName,
 		pageTitle: source.title,
 	});
@@ -917,8 +929,20 @@ export function checkPackagePagesRender(input: {
 	pkg: SitePackage;
 }): SitePackageViolation[] {
 	const siteId = input.siteId;
-	const loaded: SiteInputs = loadSiteInputs(input.siteRoot, siteId, "https://" + siteId + ".check", null);
 	const violations: SitePackageViolation[] = [];
+	let loaded: SiteInputs;
+	try {
+		loaded = loadSiteInputs(input.siteRoot, siteId, "https://" + siteId + ".check", null);
+	} catch (error) {
+		// A missing or invalid home-display sidecar refuses as a rule line
+		// carrying its own code (INPUT_MISSING / HOME_DISPLAY_INVALID) rather
+		// than crashing the save check — the rebind repair owns the fix.
+		if (error instanceof SiteRenderHalt || error instanceof HomeDisplayHalt) {
+			violations.push(new SitePackageViolation(error.code, error.message));
+			return violations;
+		}
+		throw error;
+	}
 	let chrome: { htmlAttrs: string; bodyAttrs: string; inner: string };
 	let width = "0";
 	let height = "0";

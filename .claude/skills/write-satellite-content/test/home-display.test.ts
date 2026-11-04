@@ -112,6 +112,12 @@ describe('parseHomeDisplay', () => {
     const badClaim = display(field('h'), [{ text: 'rated 4.9', claims: [{ claim: 'x', provider: 'Sunward Air' } as unknown as ClaimBinding] }]);
     expect(() => parseHomeDisplay(badClaim, 'site-1')).toThrow(/HOME_DISPLAY_INVALID/);
   });
+
+  test('rejects a blank headline — it is the rendered page title', () => {
+    for (const text of ['', '   ', '\n']) {
+      expect(() => parseHomeDisplay(display(field(text)), 'site-1')).toThrow(/HOME_DISPLAY_INVALID/);
+    }
+  });
 });
 
 describe('assertHomeDisplayField', () => {

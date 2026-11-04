@@ -231,6 +231,9 @@ function stageDesignPackage(siteRoot: string): void {
     '<main>{{page.title}}{{{body}}}{{site.name}}{{{items}}}</main>\n');
   fs.writeFileSync(path.join(siteRoot, SITE_DESIGN_DIR, 'templates', 'article.html'),
     '<main>{{page.title}}{{{body}}}{{site.name}}</main>\n');
+  // The package render requires the home-display sidecar since 1.16.0.
+  fs.writeFileSync(path.join(siteRoot, '04-content', 'home-display.json'),
+    JSON.stringify({ schema_version: 1, headline: { text: 'Readable outbound links home', claims: [] }, lines: [] }) + '\n');
 }
 
 // The pooled renderPage entry point was retired by the package cutover; the

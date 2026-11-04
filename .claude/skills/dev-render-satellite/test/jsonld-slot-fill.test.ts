@@ -42,6 +42,7 @@ import {
 	NETWORK_ID,
 	readJson,
 	siteRootOf,
+	writeHomeDisplay,
 	writeJson,
 	type RunRoot,
 } from "./fixture-ctx";
@@ -246,6 +247,7 @@ describe("criterion 1+2: package sites fill or remove every content-weaver marke
 		for (const siteId of ["site-1", "site-2"]) {
 			copyTree(join(CHAIN_SITE_PACKAGES, siteId), join(chainRoot(ctx), siteId, SITE_PACKAGE_REL));
 			rmSync(join(chainRoot(ctx), siteId, "03-ia", "chrome-plan.json"), { force: true });
+			writeHomeDisplay(join(chainRoot(ctx), siteId), "Home " + siteId);
 		}
 		activateRunRoot(ctx);
 		return ctx;
@@ -317,6 +319,7 @@ describe("criterion 1+2: package sites fill or remove every content-weaver marke
 				patchContactPair(siteRoot);
 				const kinds = sitemapPages(siteRoot).map((page) => page.page_kind as string);
 				writeMinimalPackage(siteRoot, kinds);
+				writeHomeDisplay(siteRoot, "Home " + siteId);
 			}
 			activateRunRoot(ctx);
 			await renderSites(NETWORK_ID, ["site-3", "site-4"], { dev_source: true });
@@ -416,6 +419,7 @@ describe("criterion 1+2: package sites fill or remove every content-weaver marke
 				patchContactPair(siteRoot);
 				const kinds = sitemapPages(siteRoot).map((page) => page.page_kind as string);
 				writeMinimalPackage(siteRoot, kinds);
+				writeHomeDisplay(siteRoot, "Home " + siteId);
 			}
 			activateRunRoot(ctx);
 			const site4Url = configSiteUrl(ctx, NETWORK_ID, "site-4");
@@ -466,6 +470,7 @@ describe("criterion 3: a marker outside the fill rules halts naming site, slug a
 			linkOrSandboxClaude(ctx, REPO, null);
 			seedChain(ctx);
 			copyTree(join(CHAIN_SITE_PACKAGES, "site-1"), join(chainRoot(ctx), "site-1", SITE_PACKAGE_REL));
+			writeHomeDisplay(join(chainRoot(ctx), "site-1"), "Home site-1");
 			const siteRoot = join(chainRoot(ctx), "site-1");
 			const schemaPath = join(siteRoot, "02-schema", "schema.json");
 			const schema = readJson<{ pages: Record<string, { payload: JsonObject[] }> }>(schemaPath);
@@ -498,6 +503,7 @@ describe("criterion 4: renderer version resolution and frozen byte identity", ()
 			linkOrSandboxClaude(ctx, REPO, null);
 			seedChain(ctx);
 			copyTree(join(CHAIN_SITE_PACKAGES, "site-1"), join(chainRoot(ctx), "site-1", SITE_PACKAGE_REL));
+			writeHomeDisplay(join(chainRoot(ctx), "site-1"), "Home site-1");
 			const siteRoot = join(chainRoot(ctx), "site-1");
 			activateRunRoot(ctx);
 			expect(existsSync(join(siteRoot, "07-build", "build-record.json"))).toBe(false);
@@ -514,6 +520,7 @@ describe("criterion 4: renderer version resolution and frozen byte identity", ()
 			linkOrSandboxClaude(ctx, REPO, null);
 			seedChain(ctx);
 			copyTree(join(CHAIN_SITE_PACKAGES, "site-1"), join(chainRoot(ctx), "site-1", SITE_PACKAGE_REL));
+			writeHomeDisplay(join(chainRoot(ctx), "site-1"), "Home site-1");
 			const siteRoot = join(chainRoot(ctx), "site-1");
 			writeJson(join(siteRoot, "07-build", "build-record.json"), {
 				_schema_version: "1.0.0",

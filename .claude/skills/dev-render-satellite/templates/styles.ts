@@ -124,6 +124,11 @@ function packageStylesheetLines(
   // Renderer-injected photo wrapper (render-page bodyWithPhotos): default
   // geometry at zero specificity so any package rule replaces it.
   lines.push(':where(section[data-section][style]) { background-size: cover; background-position: center; padding: clamp(1.5rem, 4vw, 3rem); }');
+  // The photo card inside the wrapper needs inner padding its section
+  // cannot supply; zero-specificity defaults, package rules win by order.
+  lines.push(':where(section[data-section][style] > .bg-surface-card) { padding: clamp(1rem, 3vw, 2rem); }');
+  lines.push(':where(section[data-section][style] > .bg-surface-card > :first-child) { margin-top: 0; }');
+  lines.push(':where(section[data-section][style] > .bg-surface-card > :last-child) { margin-bottom: 0; }');
   lines.push('.skip-link { position: absolute; left: -9999px; }');
   lines.push('.skip-link:focus { position: static; padding: 0.25rem 0.5rem; outline: 2px solid var(--focus-' + primary + '-ring); }');
   lines.push('');

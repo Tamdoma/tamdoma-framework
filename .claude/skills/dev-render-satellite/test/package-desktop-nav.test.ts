@@ -17,6 +17,7 @@ import {
 	copyTree,
 	linkOrSandboxClaude,
 	makeRunRoot,
+	writeHomeDisplay,
 } from './fixture-ctx';
 import {
 	CHAIN_NETWORK_ID,
@@ -55,6 +56,7 @@ const renderSite1 = (tag: string, version: string, navLinks: boolean): string =>
 	seedChain(ctx);
 	copyTree(join(SITE_PACKAGES, 'site-1'), join(chainRoot(ctx), 'site-1', SITE_PACKAGE_DIR));
 	rmSync(join(chainRoot(ctx), 'site-1', '03-ia', 'chrome-plan.json'), { force: true });
+	writeHomeDisplay(join(chainRoot(ctx), 'site-1'), 'Home site-1');
 	activateRunRoot(ctx);
 	const siteRoot = join(chainRoot(ctx), 'site-1');
 	if (navLinks) {

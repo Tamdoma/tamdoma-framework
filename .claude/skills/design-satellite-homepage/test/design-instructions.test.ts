@@ -13,6 +13,7 @@ import {
 } from "../../_shared/libraries/site-design";
 import * as homepageDirections from "../scripts/check-homepage-directions";
 import { checkSubroutines } from "../scripts/check-design-instructions";
+import { writeHomeDisplay } from "../../dev-render-satellite/test/fixture-ctx";
 
 const SCRIPT = join(import.meta.dir, "..", "scripts", "check-design-instructions.ts");
 const SUBROUTINES = join(import.meta.dir, "..", "subroutines");
@@ -141,6 +142,7 @@ describe("check-design-instructions", () => {
 				cpSync(seedSite, siteRoot, { recursive: true });
 				const packageDir: string = join(siteRoot, "05-design-system/site-design");
 				cpSync(fixture, packageDir, { recursive: true });
+				writeHomeDisplay(siteRoot, "Published home " + kind);
 				const manifestPath: string = join(packageDir, "manifest.json");
 				const manifest: SitePackage = parseSitePackage(readFileSync(manifestPath, "utf8"));
 				const templates: Record<string, string> = kind === "comparison"

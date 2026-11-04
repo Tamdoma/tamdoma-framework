@@ -43,6 +43,7 @@ import {
 	sha256,
 	siteRootOf,
 	type RunRoot,
+	writeHomeDisplay,
 	writeJson,
 } from "./fixture-ctx";
 import { readImageDimensions, type PhotoEntry } from "../scripts/photo-image";
@@ -149,6 +150,7 @@ function makeSite(): string {
 		}
 	}
 	writeJson(manifestPath, manifest);
+	writeHomeDisplay(siteRoot, 'Home site-1');
 	return siteRoot;
 }
 

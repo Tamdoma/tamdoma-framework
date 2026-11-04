@@ -53,6 +53,7 @@ export interface BuildInputHashes {
   chrome: string;
   chrome_plan: string;
   design: string;
+  home_display?: string;
 }
 
 export interface BuildRecord {
@@ -106,6 +107,9 @@ export async function currentBuildInputHashes(siteRoot: string): Promise<BuildIn
     design: hasSitePackage(siteRoot)
       ? await sitePackageHash(siteRoot)
       : await homepageDesignHash(siteRoot),
+    ...(hasSitePackage(siteRoot)
+      ? { home_display: await hashFileBytes(path.join(siteRoot, "04-content", "home-display.json")) }
+      : {}),
   };
 }
 
@@ -126,7 +130,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const INPUT_HASH_KEYS: readonly (keyof BuildInputHashes)[] = [
   "persona", "sitemap", "page_schema", "link_plan", "dilutors",
   "content", "weave_manifest", "tokens", "images", "variant_assignment",
-  "chrome", "chrome_plan", "design",
+  "chrome", "chrome_plan", "design", "home_display",
 ];
 
 const requireString = (value: Record<string, unknown>, field: string): string => {
@@ -159,7 +163,8 @@ export async function parseBuildRecord(siteRoot: string): Promise<BuildRecord> {
   };
   const inputHashes = value.input_hashes;
   if (!isRecord(inputHashes)) throw new BuildRecordHalt("BUILD_RECORD_INVALID", "input_hashes", "missing");
-  record.input_hashes = Object.fromEntries(INPUT_HASH_KEYS.map((key) => {
+  record.input_hashes = Object.fromEntries(INPUT_HASH_KEYS.filter((key) =>
+    key !== "home_display" || inputHashes[key] !== undefined).map((key) => {
     const entry = inputHashes[key];
     // records predate the key: entries written before the key existed carry no hash.
     if ((key === "chrome" || key === "chrome_plan" || key === "design") && entry === undefined) return [key, EMPTY_SHA256];
@@ -177,7 +182,9 @@ export async function staleBuildInputs(siteRoot: string, record: BuildRecord, si
   // pin EMPTY_SHA256; exempting them avoids a mass false-stale on every
   // pre-change network. A recorded real hash still compares normally.
   const exemptPackageChrome = hasSitePackage(siteRoot) && record.input_hashes.chrome === EMPTY_SHA256;
+  const exemptHomeDisplay = !Bun.semver.satisfies(record.renderer_version, ">=1.16.0");
   const changed = INPUT_HASH_KEYS.filter((key) =>
-    !(exemptPackageChrome && key === "chrome") && record.input_hashes[key] !== current[key]);
+    !(exemptPackageChrome && key === "chrome") &&
+    !(exemptHomeDisplay && key === "home_display") && record.input_hashes[key] !== current[key]);
   return record.site_url === siteUrl ? changed : [...changed, "site_url"];
 }

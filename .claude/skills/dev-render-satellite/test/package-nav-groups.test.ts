@@ -34,6 +34,7 @@ import {
 	linkOrSandboxClaude,
 	makeRunRoot,
 	readJson,
+	writeHomeDisplay,
 	writeJson,
 } from './fixture-ctx';
 import {
@@ -94,6 +95,7 @@ const inputs = (routes: string[], pages: SitemapPage[]): SiteInputs => ({
 	linkPlanClientLink: null,
 	siteType: 'partner_business' as SiteInputs['siteType'],
 	contactUrlPath: '/contact',
+	homeDisplay: null,
 	chrome: {
 		_schema_version: '1.0.0',
 		site_id: 'unit',
@@ -118,6 +120,7 @@ const stageSite = (tag: string, siteId: string): string => {
 	seedChain(ctx);
 	copyTree(join(SITE_PACKAGES, siteId), join(chainRoot(ctx), siteId, SITE_PACKAGE_DIR));
 	rmSync(join(chainRoot(ctx), siteId, '03-ia', 'chrome-plan.json'), { force: true });
+	writeHomeDisplay(join(chainRoot(ctx), siteId), 'Home ' + siteId);
 	activateRunRoot(ctx);
 	return join(chainRoot(ctx), siteId);
 };
