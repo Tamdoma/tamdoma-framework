@@ -4,7 +4,7 @@
   "slug": "our-story",
   "page_kind": "about",
   "url_path": "/our-story",
-  "title": "Our Story",
+  "title": "Where Our Cost Numbers Come From",
   "schema_payload_path": "02-schema/schema.json",
   "dilutors": [
     {
@@ -21,9 +21,9 @@
     }
   ],
   "proper_noun_allowlist": [
+    "Where Our Cost Numbers Come From",
     "Cottonwood Plumbing & Drain",
-    "Albuquerque",
-    "Our Story"
+    "Albuquerque"
   ],
   "provider_context": null,
   "client_url": "https://cottonwood-plumbing.example/",
