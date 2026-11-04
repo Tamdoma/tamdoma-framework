@@ -16,12 +16,12 @@ Every `##` heading you write is written for the reader: choose headings a reader
 
 Duties:
 
-- Open with one specific local line in the site's voice on what the reader came for, drawing on `editorial_identity.site_reason`; it sits under the hero h1 and carries no heading of its own. The page never opens with the site describing itself.
-- Summarize the core service set without inflated claims.
-- One natural editorial paragraph on who writes the site. Use named people only when present in `proper_noun_allowlist[]` or the brief's provider fact claims.
-- Local proof only from supplied geography or `supplied_facts` evidence.
-- A direct but modest next step.
-- A short closing line, prose only — no heading; do not place client links there. Footer client links are renderer-owned and never authored.
+- Identity statements state only their `editorial_identity` field (`site_reason`, `topic_focus`, `research_method`, `voice`). The page never opens with the site describing itself.
+- Local claims come only from the brief's supplied geography or `supplied_facts` evidence; invent no place, number or proof.
+- Never place `[[BODY_LINK_HOST]]` in the page's final paragraph. Footer client links are renderer-owned and never authored.
+- One editorial paragraph on who writes the site, anywhere in the body and under no heading of its own; named people only when present in `proper_noun_allowlist[]` or the brief's provider fact claims.
+
+The section plan comes from `direction.section_intents`.
 
 When the brief carries `client_link`, emit `[[BODY_LINK_HOST]]` where the planned anchor fits the page and the writing brief's client-link rule allows.
 
