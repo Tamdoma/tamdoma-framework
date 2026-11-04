@@ -34,7 +34,7 @@ export function choiceSourceState(
 
 export function isValidChoiceFile(
   choice: unknown,
-  idea: { cycle_id: string; idea_id: string; candidate_urls: string[]; replace_url: string },
+  idea: { cycle_id: string; idea_id: string; candidate_urls: string[]; replace_url: string; slugs?: string[] },
   bodyOf: (slug: string) => string | null
 ): boolean {
   if (!isRecord(choice)) return false;
@@ -51,6 +51,11 @@ export function isValidChoiceFile(
   if (dilutorUrl !== null && (typeof dilutorUrl !== 'string' || !idea.candidate_urls.includes(dilutorUrl))) return false;
   const sources = choice.judged_sources;
   if (!Array.isArray(sources)) return false;
+  if (idea.slugs !== undefined) {
+    const group = new Set(idea.slugs);
+    const judged = new Set(sources.map((source) => (isRecord(source) ? source.slug : null)));
+    if (judged.size !== group.size || idea.slugs.some((slug) => !judged.has(slug))) return false;
+  }
   return sources.every((source) => {
     if (!isRecord(source) || typeof source.slug !== 'string' || typeof source.body_sha256 !== 'string') return false;
     const state = choiceSourceState(
@@ -71,7 +76,8 @@ export interface ResolvedDilutorEntry {
 
 // One pending dilutor_refresh's choice file resolved against current bodies:
 // absent, unparseable or invalid files resolve to the nulls; a valid non-null
-// choice yields the swap, applied once every judged source reads swapped.
+// choice yields the swap, applied once every judged source reads swapped or
+// stays unchanged while never linking replace_url.
 export function resolveDilutorEntry(
   contentDir: string,
   cycleId: string,
@@ -92,7 +98,7 @@ export function resolveDilutorEntry(
   if (
     !isValidChoiceFile(
       parsed,
-      { cycle_id: cycleId, idea_id: idea.idea_id, candidate_urls: idea.candidate_urls, replace_url: idea.replace_url },
+      { cycle_id: cycleId, idea_id: idea.idea_id, candidate_urls: idea.candidate_urls, replace_url: idea.replace_url, slugs: idea.slugs },
       bodyOf
     )
   ) {
@@ -101,11 +107,14 @@ export function resolveDilutorEntry(
   const choice = parsed as ChoiceFile;
   if (choice.dilutor_url === null) return { choice, swap: null, applied: false };
   const swap = { page_slugs: choice.judged_sources.map((source) => source.slug), replace_url: idea.replace_url, dilutor_url: choice.dilutor_url };
-  const applied =
-    choice.judged_sources.length > 0 &&
-    choice.judged_sources.every(
-      (source) => choiceSourceState(source, bodyOf(source.slug), idea.replace_url, choice.dilutor_url) === 'swapped'
+  const applied = choice.judged_sources.every((source) => {
+    const body = bodyOf(source.slug);
+    const state = choiceSourceState(source, body, idea.replace_url, choice.dilutor_url);
+    return (
+      state === 'swapped' ||
+      (state === 'unchanged' && body !== null && !bodyLinks(body).some((link) => link.target_url === idea.replace_url))
     );
+  });
   return { choice, swap, applied };
 }
 

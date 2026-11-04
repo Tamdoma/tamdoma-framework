@@ -525,7 +525,7 @@ function resolveSiteIdeas(
       const choice = JSON.parse(readFileSync(choiceAbs, 'utf8')) as unknown;
       const valid = isValidChoiceFile(
         choice,
-        { cycle_id: cycleId, idea_id: idea.idea_id, candidate_urls: idea.candidate_urls, replace_url: idea.replace_url },
+        { cycle_id: cycleId, idea_id: idea.idea_id, candidate_urls: idea.candidate_urls, replace_url: idea.replace_url, slugs: idea.slugs },
         (slug) => out.keepSet.has(slug) ? pageBodyOf(siteRootAbs, slug) : null
       );
       if (valid) continue;
