@@ -41,6 +41,7 @@ import {
   versionLt,
 } from '../../dev-render-satellite/scripts/render-sites';
 import { stagePersonasFor } from '../libraries/frozen-bundle-inputs';
+import { BuildRecordHalt } from '../libraries/build-record';
 import { CONTACT_FIELD_PROFILES } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import { writeJsonAtomic } from '../libraries/atomic-write';
 
@@ -264,7 +265,7 @@ try {
   pinViolations.push(
     haltToViolation(error, {
       version: upgrade?.site_ids.includes(siteId) === true ? upgrade.to_version : undefined,
-      source: existsSync(upgradeFilePath) ? upgradeFilePath : existsSync(buildRecordFile) ? buildRecordFile : 'RENDERER_VERSION',
+      source: error instanceof BuildRecordHalt ? buildRecordFile : existsSync(upgradeFilePath) ? upgradeFilePath : 'RENDERER_VERSION',
     }),
   );
 }
