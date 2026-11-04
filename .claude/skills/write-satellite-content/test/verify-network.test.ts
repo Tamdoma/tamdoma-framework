@@ -2042,6 +2042,89 @@ describe('verify-network', () => {
     expect(spec.provider_context.target_city).toBe('Tucson');
   });
 
+  // derived-criterion-label criterion 4: the frozen sun-aesthetic dossier — a
+  // custom criterion with no label — loads, a topn_list printing the raw
+  // criterion emits a review repair whose brief carries the derived label, a
+  // corrected body assembled through the repair brief re-verifies clean, and
+  // a provider_review page stays outside the methodology requirement. The
+  // dossier file is never re-written after seeding.
+  test('a raw-criterion topn repairs with the derived label and re-verifies clean; provider_review stays exempt', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    const criterion = 'treatment_menu_breadth: number of 20 fixed med spa treatment categories';
+    const sourced = (url: string) => ({ value: url, source_url: 'https://phx.example/x', observed_at: '2026-09-01' });
+    const evidence = (provider: string, value: number) => ({ provider, value, source_url: 'https://phx.example/x', observed_at: '2026-09-01' });
+    const provider = (name: string, url: string) => ({
+      name,
+      website: sourced(url),
+      city: sourced('Tucson'),
+      google_rating: null,
+      google_review_count: null,
+      google_business_profile: null,
+      facts: []
+    });
+    const geography = {
+      target_city: 'Tucson',
+      providers: [provider('Client Co', 'https://client.example/'), provider('Rival Air', 'https://rival.example/')],
+      ranking: {
+        criterion,
+        direction: 'desc',
+        evidence: [evidence('Client Co', 18), evidence('Rival Air', 14)],
+        order: ['Client Co', 'Rival Air']
+      }
+    };
+    writeProviders(repo, [geography]);
+    writeLinkPlan(repo, 'site-1', 'rank', [
+      { slug: 'raw-key-topn', page_kind: 'topn_list' },
+      { slug: 'client-co-review', page_kind: 'provider_review' }
+    ], 'raw-key-topn');
+    // The frozen network's printed shape: the methodology line carries the raw
+    // criterion, the one thing content-verify must refuse.
+    const rawBody = 'Methodology: ranked by ' + criterion + '.\n\n## Our ranked list\n\n1. [[BODY_LINK_HOST]]\n2. Rival Air follows.\n';
+    writePage(repo, 'site-1', 'raw-key-topn', 'topn_list', rawBody.replace('[[BODY_LINK_HOST]]', CLIENT_LINK_MD));
+    writeBriefWith(repo, 'site-1', 'raw-key-topn', 'topn_list', { provider_context: geography, planned_topn_slug: 'raw-key-topn' });
+    writeEvidence(repo, 'site-1', 'raw-key-topn');
+    // provider_review keeps no methodology note and stays silent.
+    writePage(repo, 'site-1', 'client-co-review', 'provider_review', 'Client Co answers calls across Tucson.\n');
+    writeBriefWith(repo, 'site-1', 'client-co-review', 'provider_review', { provider_context: geography });
+    writeEvidence(repo, 'site-1', 'client-co-review');
+    writeWeaveManifest(repo, 'site-1', [
+      { slug: 'raw-key-topn', kind: 'topn_list' },
+      { slug: 'client-co-review', kind: 'provider_review' }
+    ]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const repairs = readRepairs(repo).repairs;
+    expect(repairs.map((entry) => entry.unit_id)).toEqual(['site-1/raw-key-topn']);
+    expect(repairs[0].kind).toBe('review');
+    expect((repairs[0].items as string[]).some((item) => item.startsWith('methodology_note_missing: treatment menu breadth'))).toBe(true);
+    const spec = JSON.parse(fs.readFileSync(repairSpecAbs(repo, repairs[0]), 'utf8')) as {
+      provider_context: { ranking: { label: string; criterion: string } };
+    };
+    expect(spec.provider_context.ranking.label).toBe('treatment menu breadth');
+    expect(spec.provider_context.ranking.criterion).toBe(criterion);
+
+    // The corrected repair draft: methodology names the derived label. The
+    // evidence hashes bind the canonical body assembly writes (leading \n).
+    const corrected = '\nMethodology: ranked by treatment menu breadth.\n\n## Our ranked list\n\n1. [Client Home](https://client.example/)\n2. Rival Air follows.\n';
+    const bodyPath = path.join(contentDir(repo, 'site-1'), 'bodies', 'raw-key-topn.body.md');
+    writeFile(bodyPath, corrected);
+    writeEvidence(repo, 'site-1', 'raw-key-topn', {
+      bodyHash: sha256(corrected),
+      judgmentsHash: sha256(corrected),
+      judgments: judgmentsFor(corrected)
+    });
+    const asm = await runScript(repo, ASSEMBLE, [repairSpecAbs(repo, repairs[0]), bodyPath]);
+    expect(asm.code, 'assemble: ' + asm.stderr + asm.stdout).toBe(0);
+
+    const after = await runVerify(repo, handoff);
+    expect(after.code, 're-verify: ' + after.stderr + after.stdout).toBe(0);
+    expect(readRepairs(repo).repairs).toEqual([]);
+  });
+
   test('sentence helpers split on terminal punctuation and normalize to compare', () => {
     expect(aboutSentences('First sentence here. Second one! Third… last bit')).toEqual([
       'First sentence here',
