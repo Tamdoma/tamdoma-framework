@@ -778,13 +778,15 @@ if (existsSync(upgradeFilePath)) {
 		process.exit(1);
 	}
 }
-// Admission is state-derived (home-rebind-repair D6): every configured
-// site carrying a package or an emitted design unit and a build record
-// pinned below RENDERER_VERSION lists for upgrade in config order — a
-// pending member re-derives on a zero-unit rerun, a pooled site with no
-// unit never lists, and a member whose build reached the target, whose
-// record or package vanished, or which left the configured site set drops
-// out. PACKAGE_MIN_RENDERER is unchanged — it still gates frozen-bundle
+// Admission is state-derived plus emitted-unit (home-rebind-repair D6):
+// every configured site carrying a package or an emitted design unit and a
+// build record pinned below RENDERER_VERSION lists for upgrade in config
+// order — a pending member re-derives on a zero-unit rerun, a pooled site
+// with no unit never lists, and a member whose build reached the target,
+// whose record or package vanished, or which left the configured site set
+// drops out. The emitted-unit arm covers a redesign emitting on a built,
+// package-less site: its new package must render on the current renderer.
+// PACKAGE_MIN_RENDERER is unchanged — it still gates frozen-bundle
 // renders, not this selection.
 const upgradeSiteIds: string[] = [];
 const emittedSiteIds = new Set(designUnits.map((unit) => unit.siteId));
