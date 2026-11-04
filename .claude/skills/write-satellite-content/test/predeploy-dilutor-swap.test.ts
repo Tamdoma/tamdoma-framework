@@ -16,7 +16,7 @@ import {
   configHash,
   pagesHash,
 } from '../../arch-plan-satellite-network/scripts/dilutor-contract';
-import { affectedSites } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
+import { affectedSites, type UpdateCycle, type UpdateIdea } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 import { snapshotTreeHash } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
 import { runMain } from './run-in-process';
 
@@ -726,6 +726,42 @@ describe('predeploy-dilutor-swap opener', () => {
     expect(bySite.get('site-4')!.ideas[0].idea.candidate_urls).toEqual([NEW_B, NEW_C]);
     expect(bySite.get('site-5')!.ideas[0].idea.candidate_urls).toEqual([NEW_C]);
     expect(bySite.get('site-1')!.ideas).toEqual([]);
+  });
+
+  test('a rejected predeploy group with identical candidates halts before writing, including legacy ideas', async () => {
+    for (const legacy of [false, true]) {
+      const repo: RepoFixture = makeRepo();
+      seedThreeSites(repo);
+      writeEligibility(repo, { pages: {
+        'site-1': { home: [NEW_A], 'page-a': [OLD_URL, NEW_A, NEW_B] },
+        'site-2': { home: [NEW_A], 'page-b': [OLD_URL, NEW_A, NEW_B] },
+        'site-3': { home: [NEW_A], 'page-c': [NEW_A] }
+      } });
+      const first: Awaited<ReturnType<typeof runOpener>> = await runOpener(repo, OLD_URL);
+      expect(first.code, first.stderr).toBe(0);
+      const ledger: ReturnType<typeof readLedger> = readLedger(repo);
+      const cycles: UpdateCycle[] = ledger.update_cycles as UpdateCycle[];
+      const file: string = path.join(repo.control, 'ledger.json');
+      writeJson(file, { ...ledger, update_cycles: cycles.map((cycle) => ({
+        ...cycle,
+        sites: cycle.sites.map((site) => ({
+          ...site,
+          ideas: site.ideas.map((entry) => {
+            const { slugs, ...withoutGroup }: Extract<UpdateIdea, { kind: 'dilutor_refresh' }> = entry.idea as Extract<UpdateIdea, { kind: 'dilutor_refresh' }>;
+            return {
+              ...entry,
+              idea: legacy ? withoutGroup : entry.idea,
+              outcome: { status: 'rejected', reason: 'NO_REPLACEMENT_CHOSEN', detail: 'choice chose null' }
+            };
+          })
+        }))
+      })) });
+      const before: string = fs.readFileSync(file, 'utf8');
+      const second: Awaited<ReturnType<typeof runOpener>> = await runOpener(repo, OLD_URL);
+      expect(second.code).not.toBe(0);
+      expect(second.stderr).toContain('REBALANCE_SAME_CANDIDATES');
+      expect(fs.readFileSync(file, 'utf8')).toBe(before);
+    }
   });
 
   test('dilutor-page-groups criterion 1: disjoint eligible sets on one citing site open one idea per group', async () => {
