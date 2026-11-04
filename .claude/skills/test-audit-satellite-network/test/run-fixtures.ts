@@ -1064,18 +1064,22 @@ function mainFromMarkdown(markdown: string): string {
 
 // Rank-placement site: the sitemap's providers row ranks the client second,
 // so the clean shape is the client link inside the second item of the
-// numbered ranked-list on the planned top-N route, none elsewhere.
-type RankLinkScenario = 'clean' | 'the-ranked-list' | 'link-missing' | 'extra-route-link' | 'first-item' | 'unranked-list' | 'text-mismatch' | 'extra-item-link' | 'no-providers';
-type RankLinkPassScenario = 'clean' | 'the-ranked-list';
+// numbered provider list on the planned top-N route, none elsewhere. The
+// windowed scenarios run the same rule with a start offset.
+type RankLinkScenario = 'clean' | 'the-ranked-list' | 'rank-3-windowed' | 'rank-excludes' | 'link-missing' | 'extra-route-link' | 'first-item' | 'unranked-list' | 'text-mismatch' | 'extra-item-link' | 'no-providers';
+type RankLinkPassScenario = 'clean' | 'the-ranked-list' | 'rank-3-windowed';
 
 function makeRankLinkSite(scenario: RankLinkScenario): string {
   const siteRoot = makeSite('site-1', { pages: 2, pageKinds: ['home', 'topn_list'] });
-  // The ranked top-N page's sitemap row carries the dossier order (client 2nd).
+  // The ranked top-N page's sitemap row carries the dossier order (client 2nd;
+  // the windowed scenarios rank the client third).
   if (scenario !== 'no-providers') {
     const sitemapPath = join(siteRoot, '03-ia', 'sitemap.json');
     const sitemap = readJsonFile<{ pages: Array<{ slug: string; providers?: string[] }> }>(sitemapPath);
     const topnRow = sitemap.pages.find((entry) => entry.slug === 'page-2');
-    if (topnRow) topnRow.providers = ['Vendor B', 'Client Co', 'Vendor C'];
+    if (topnRow) topnRow.providers = scenario === 'rank-3-windowed' || scenario === 'rank-excludes'
+      ? ['Vendor A', 'Vendor B', 'Client Co', 'Vendor D', 'Vendor E']
+      : ['Vendor B', 'Client Co', 'Vendor C'];
     writeJson(sitemapPath, sitemap);
   }
   const clientLink = '[Client Co](https://client.example/)';
@@ -1088,6 +1092,12 @@ function makeRankLinkSite(scenario: RankLinkScenario): string {
   const rendered: Record<RankLinkScenario, { home: string; nested: string }> = {
     'clean': { home: homeBody, nested: mainFromMarkdown(`${nestedParagraph}\n\n## Ranked list\n\n1. Vendor B\n2. ${clientLink}\n3. Vendor C\n`) },
     'the-ranked-list': { home: homeBody, nested: mainFromMarkdown(`${nestedParagraph}\n\n## The ranked list\n\n1. Vendor B\n2. ${clientLink}\n3. Vendor C\n`) },
+    // Windowed pass: the client at rank 3 sits inside a ranks 3-5 run under a
+    // free heading; the audit's item index is client rank minus the ol start.
+    'rank-3-windowed': { home: homeBody, nested: mainFromMarkdown(`${nestedParagraph}\n\n## Where third through fifth sit\n\n3. ${clientLink}\n4. Vendor D\n5. Vendor E\n`) },
+    // Windowed refuse: the run names providers but excludes the client's
+    // rank, so the rendered client anchor cannot be in the client's item.
+    'rank-excludes': { home: homeBody, nested: mainFromMarkdown(`${nestedParagraph}\n\n## Where fourth and fifth sit\n\n4. ${clientLink}\n5. Vendor E\n`) },
     'link-missing': { home: homeBody, nested: mainFromMarkdown(`${nestedParagraph}\n\n## Ranked list\n\n1. Vendor B\n2. Client Co\n3. Vendor C\n`) },
     'extra-route-link': { home: mainFromMarkdown(`Home fixture paragraph with several words. Short tail. ${clientLink}`), nested: mainFromMarkdown(`${nestedParagraph}\n\n## Ranked list\n\n1. Vendor B\n2. ${clientLink}\n3. Vendor C\n`) },
     'first-item': { home: homeBody, nested: mainFromMarkdown(`${nestedParagraph}\n\n## Ranked list\n\n1. ${clientLink}\n2. Vendor B\n3. Vendor C\n`) },
@@ -1112,6 +1122,7 @@ function makeRankLinkSite(scenario: RankLinkScenario): string {
 const expectedRankViolations: Record<Exclude<RankLinkScenario, RankLinkPassScenario>, ClientLinkViolationRow[]> = {
   'link-missing': [{ slug: 'page-2', route: '/page-2', reason: 'link_missing' }],
   'extra-route-link': [{ slug: 'home', route: '/', reason: 'extra_link' }],
+  'rank-excludes': [{ slug: 'page-2', route: '/page-2', reason: 'position_mismatch' }],
   'first-item': [{ slug: 'page-2', route: '/page-2', reason: 'position_mismatch' }],
   'unranked-list': [{ slug: 'page-2', route: '/page-2', reason: 'position_mismatch' }],
   'text-mismatch': [{ slug: 'page-2', route: '/page-2', reason: 'anchor_text_mismatch', expected: 'Client Co', actual: 'Client Other' }],
@@ -3546,6 +3557,7 @@ async function run(): Promise<CaseResult[]> {
   results.push(await clientLinkPassCase({ placement: 'home' }));
   results.push(await clientLinkPassCase({ placement: 'rank' }));
   results.push(await clientLinkPassCase({ placement: 'rank', scenario: 'the-ranked-list' }));
+  results.push(await clientLinkPassCase({ placement: 'rank', scenario: 'rank-3-windowed' }));
   results.push(await clientLinkFailureCase('footer', 'missing-anchor'));
   results.push(await clientLinkFailureCase('footer', 'extra-route-link'));
   results.push(await clientLinkFailureCase('footer', 'duplicate-footer'));
@@ -3562,6 +3574,7 @@ async function run(): Promise<CaseResult[]> {
   results.push(await clientLinkFailureCase('home', 'link-off-route'));
   results.push(await clientLinkFailureCase('rank', 'link-missing'));
   results.push(await clientLinkFailureCase('rank', 'extra-route-link'));
+  results.push(await clientLinkFailureCase('rank', 'rank-excludes'));
   results.push(await clientLinkFailureCase('rank', 'first-item'));
   results.push(await clientLinkFailureCase('rank', 'unranked-list'));
   results.push(await clientLinkFailureCase('rank', 'text-mismatch'));

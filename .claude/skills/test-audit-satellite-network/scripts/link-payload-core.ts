@@ -134,7 +134,7 @@ export function evaluateClientLinkPlan(input: {
     const placementHolds =
       plan.site_placement === 'footer' ? anchor.closest('footer') !== null
         : plan.site_placement === 'home' ? anchor.closest('footer') === null
-          : (() => { const k = (rankRow?.providers ?? []).indexOf(plannedLink?.anchor_text ?? '') + 1; return k > 0 && isDescendant(anchor, rankedListItems(root)[k - 1] as HTMLElement); })();
+          : (() => { const k = (rankRow?.providers ?? []).indexOf(plannedLink?.anchor_text ?? '') + 1; if (k <= 0) return false; const ranked = rankedListItems(root, rankRow?.providers ?? []); const item = ranked?.items[k - ranked.start]; return item !== undefined && isDescendant(anchor, item.el); })();
     if (!placementHolds) violations.push({ slug: entry.slug, route: entry.route, reason: 'position_mismatch' });
     const plannedText = plan.site_placement === 'footer' || plan.site_placement === 'rank' ? plannedLink?.anchor_text : undefined;
     if (plannedText !== undefined && anchor.text.trim() !== plannedText) {

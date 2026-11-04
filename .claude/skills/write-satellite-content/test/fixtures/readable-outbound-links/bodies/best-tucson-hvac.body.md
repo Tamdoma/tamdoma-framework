@@ -2,7 +2,7 @@ This page draws on the [HVAC maintenance guide](https://energy.example/coil-clea
 
 Methodology: ranked by Google rating.
 
-## Tucson providers ranked list
+## Where Tucson providers stand
 
 1. [Sunrise Air](https://sunriseair.example/) leads Tucson providers with a 4.9 rating across 612 reviews.
 

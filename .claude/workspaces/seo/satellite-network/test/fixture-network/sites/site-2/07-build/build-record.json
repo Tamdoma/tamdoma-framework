@@ -3,7 +3,7 @@
   "site_id": "site-2",
   "renderer_version": "1.11.3",
   "site_url": "https://tucsonplumbingscout.example",
-  "dist_tree_hash": "652214385ddd1d92298f4b7d8ce86bf73e8799487100e95e666d0bdc8be61fb0",
+  "dist_tree_hash": "a50536c200a082224deb2ad4744730381e5f5554de20472bd8ddb7e3dac78fa8",
   "input_hashes": {
     "persona": "ede05ac52a141c9a480c72d7ca6e3486c800fc71e60c1e902b0cb5680aa4358e",
     "sitemap": "a6bbcd14af41da7ba27501bb947cab6763303af6ad4612a4eabe202e1919601d",

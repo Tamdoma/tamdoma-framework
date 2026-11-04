@@ -206,6 +206,21 @@ const plannedLinkBlock = (
 		? `## ranked-list\n\n1. [${link.anchor_text}](${link.url})\n`
 		: `See [${link.anchor_text}](${link.url}).\n`;
 
+/** Embed the planned client link into the client's own ranked item in a
+ * body carrying a provider list: the numbered item whose bare text equals
+ * the planned anchor becomes the linked item, so one `<ol>` keeps the
+ * provider list instead of gaining a second client-only list. Bodies with
+ * no matching numbered item return null; the caller appends the block. */
+const embedRankedClientLink = (
+	body: string,
+	link: { url: string; anchor_text: string },
+): string | null => {
+	const anchor = link.anchor_text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+	const itemPattern = new RegExp(`^(\\d+)\\. ${anchor}$`, "m");
+	if (!itemPattern.test(body)) return null;
+	return body.replace(itemPattern, `$1. [${link.anchor_text}](${link.url})`);
+};
+
 const isClientHost = (hostname: string, clientHost: string): boolean =>
 	hostname === clientHost || hostname.endsWith(`.${clientHost}`);
 
@@ -222,7 +237,7 @@ const stripAuthoredMarkup = (raw: string, clientHost: string): string => {
 	// lines. Unlinking would leave a duplicate bare entry beside the
 	// re-appended block.
 	out = out.replace(
-		/\n?## ranked-list\n\n\d+\. \[[^\]\n]*\]\((https?:\/\/[^)\s]+)[^)\n]*\)\n?/g,
+		/\n?## ranked-list\n\n\d+\. \[[^\]\n]*\]\((https?:\/\/[^)\s]+)[^)\n]*\)\n?(?!\s*\d)/g,
 		(match: string, href: string) =>
 			URL.canParse(href) && isClientHost(new URL(href).hostname, clientHost)
 				? "\n"
@@ -394,9 +409,14 @@ function reconcileSiteContent(
 			}
 			if (link !== undefined) {
 				const file = join(pagesDir, name);
+				const current = readFileSync(file, "utf8");
+				const embedded =
+					placement === "rank" ? embedRankedClientLink(current, link) : null;
 				writeFileSync(
 					file,
-					`${readFileSync(file, "utf8")}\n${plannedLinkBlock(placement, link)}`,
+					embedded === null
+						? `${current}\n${plannedLinkBlock(placement, link)}`
+						: embedded,
 				);
 			}
 		}

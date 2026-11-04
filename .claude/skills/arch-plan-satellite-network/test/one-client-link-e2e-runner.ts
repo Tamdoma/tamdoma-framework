@@ -163,12 +163,15 @@ function buildConfig(): Json {
 
 // earned-rank: the client item is the client's rank in the dossier order,
 // read back from the file the runner wrote.
-function readProvidersClientRank(): number {
+function readProvidersOrder(): string[] {
   const dossier = readJson<{
     geographies: Array<{ target_city: string; ranking: { order: string[] } }>
   }>(join(ARTIFACT_ROOT, '00-network', 'providers.json'));
-  const order = dossier.geographies.find((geo) => geo.target_city === CITY_TUCSON)!.ranking.order;
-  return order.indexOf(CLIENT_NAME) + 1;
+  return dossier.geographies.find((geo) => geo.target_city === CITY_TUCSON)!.ranking.order;
+}
+
+function readProvidersClientRank(): number {
+  return readProvidersOrder().indexOf(CLIENT_NAME) + 1;
 }
 
 function writeProviders(): void {
@@ -738,8 +741,8 @@ async function main(): Promise<void> {
         if (planned === undefined || planned.position !== 'body') fail('rank plan page lacks body client_link');
         if (anchors.length !== 1) fail('rank route ' + route + ' rendered ' + anchors.length + ' client anchors');
         const clientRank = readProvidersClientRank();
-        const items = rankedListItems(root);
-        const item = items[clientRank - 1];
+        const found = rankedListItems(root, readProvidersOrder());
+        const item = found?.items[clientRank - found.start]?.el;
         if (item === undefined) fail('ranked-list item ' + clientRank + ' missing on ' + route);
         if (!descendsFrom(anchors[0], item)) fail('client anchor not in ranked item ' + clientRank + ' on ' + route);
         if (anchors[0].text.trim() !== planned.anchor_text) fail('rank anchor text mismatch');

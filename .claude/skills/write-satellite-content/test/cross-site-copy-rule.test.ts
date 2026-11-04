@@ -93,14 +93,15 @@ describe('cross-site copy rule agreement', () => {
 
   // archetype-copy-rules criterion 4: the deterministic heading floor's new
   // code is named where the floor's output is described and where repairs
-  // resolve items, including the ranked-list ending a top-N heading keeps.
+  // resolve items. ranked-list-window: the ranked list no longer carries a
+  // prescribed heading ending, so no "ranked list" clause survives here.
   test('the floor description and the paragraphs repair resolve cross_site_heading_repeat', () => {
     const phase = readFileSync(VERIFY_PHASE, 'utf8');
     expect(phase).toContain('cross_site_sentence_repeat');
     expect(phase).toContain('cross_site_heading_repeat');
     const repair = readFileSync(REPAIR_PARAGRAPHS, 'utf8');
     expect(repair).toContain('cross_site_heading_repeat');
-    expect(repair).toContain('ranked list');
+    expect(repair).not.toContain('ranked list');
   });
 });
 
@@ -142,5 +143,50 @@ describe('review page-kind citation agreement', () => {
       else process.env[TEST_SPEC_ROOT_ENV] = previousSpecRoot;
       rmSync(specRoot, { recursive: true, force: true });
     }
+  });
+});
+
+// ranked-list-window criterion 4: the writer, repair and link-check
+// instructions state the rule the checks enforce — a contiguous window of
+// ranking.order at any start, numbered with true ranks, its introduction
+// stating the displayed range in words — with no "from rank 1" or "ends in
+// ranked list" requirement left.
+describe('ranked-list window rule agreement', () => {
+  const WSC_TARGETED = resolve(SKILL, 'subroutines/targeted');
+  const LINK_CHECK = resolve(SKILL, '..', 'test-audit-satellite-network', 'subroutines/validation/check-link-payload.md');
+  // The retired contract in any spelling it took in these files.
+  const RETIRED = /from rank 1|ranked[- ]list[`'"*_)\s]*(ending|section)|ends? in (the words )?[`'"]ranked list/i;
+
+  test('the top-N writer states the windowed rule and no heading formula', () => {
+    const text = readFileSync(resolve(WSC_TARGETED, 'page-kind-topn_list.md'), 'utf8');
+    expect(RETIRED.test(text), 'topn_list still carries the retired contract').toBe(false);
+    expect(text).toContain('contiguous run of `ranking.order`');
+    expect(text).toContain('starting at any rank');
+    expect(text).toContain('start');
+  });
+
+  test('the comparison writer tables the same windowed run', () => {
+    const text = readFileSync(resolve(WSC_TARGETED, 'page-kind-comparison.md'), 'utf8');
+    expect(RETIRED.test(text), 'comparison still carries the retired contract').toBe(false);
+    expect(text).toContain('contiguous run of `ranking.order`');
+  });
+
+  test('the link repair names every ranked-list finding under the windowed rule', () => {
+    const text = readFileSync(resolve(WSC_TARGETED, 'repair-links.md'), 'utf8');
+    expect(RETIRED.test(text), 'repair-links still carries the retired contract').toBe(false);
+    expect(text).toContain('ranked_list_excludes_client');
+    expect(text).not.toContain('ranked_list_stops_before_client');
+    expect(text).toContain('ranked_list_section_missing');
+    expect(text).toContain('ranked_list_numbering');
+    expect(text).toContain('ranked_list_item_wrong_provider');
+    expect(text).toContain('ranked_list_extra_item');
+    expect(text).toContain('ranked_list_client_link_wrong_item');
+  });
+
+  test('the link-check subroutine states the provider-list rule', () => {
+    const text = readFileSync(LINK_CHECK, 'utf8');
+    expect(RETIRED.test(text), 'check-link-payload still carries the retired contract').toBe(false);
+    expect(text).toContain('providers');
+    expect(text).toContain('start');
   });
 });

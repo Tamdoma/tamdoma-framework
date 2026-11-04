@@ -1,8 +1,8 @@
 ## {{SCOPE}} overview
 
-{{TITLE}} lists local plumbing providers. Methodology note: providers are ordered by number of Google reviews.
+{{TITLE}} lists local plumbing providers. Methodology note: providers are ordered by number of Google reviews. The list shows first through eighth.
 
-## {{SCOPE}} ranked list
+## Where the {{SCOPE}} providers stand
 
 1. [[BODY_LINK_HOST]] leads the local ranking.
 2. Adobe Drain Works follows.
