@@ -47,6 +47,7 @@ import {
 	NETWORK_ID,
 	readJson,
 	siteRootOf,
+	writeHomeDisplay,
 	writeJson,
 	type RunRoot,
 } from "./fixture-ctx";

@@ -75,6 +75,8 @@ const fixtureSite = async (mutatePackage: (packageDir: string) => void): Promise
   cpSync(SEED_SITE, siteRoot, { recursive: true });
   const packageDir = join(siteRoot, '05-design-system', 'site-design');
   cpSync(SEED_PACKAGE, packageDir, { recursive: true });
+  writeFileSync(join(siteRoot, '04-content', 'home-display.json'),
+    JSON.stringify({ schema_version: 1, headline: { text: 'Font gate home', claims: [] }, lines: [] }) + '\n');
   mutatePackage(packageDir);
   const pkg = parseSitePackage(readFileSync(join(packageDir, 'manifest.json'), 'utf8'));
   const sitemap = readJson<{ pages: Array<{ page_kind: string; contact_pair?: { field_profile: string } }> }>(

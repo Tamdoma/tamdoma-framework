@@ -4,6 +4,7 @@ import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { writeHomeDisplay } from '../../dev-render-satellite/test/fixture-ctx';
 
 const REPO: string = resolve(fileURLToPath(new URL('.', import.meta.url)), '../../../..');
 const CHAIN: string = join(REPO, '.claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain');
@@ -15,6 +16,7 @@ test('the save check rejects a design that fails the carrier rule on real body c
 	try {
 		cpSync(join(CHAIN, 'seed/sites/site-1'), siteRoot, { recursive: true });
 		cpSync(join(CHAIN, 'site-packages/site-1'), join(siteRoot, '05-design-system/site-design'), { recursive: true });
+		writeHomeDisplay(siteRoot, 'Home site-1');
 		writeFileSync(
 			join(siteRoot, '05-design-system/site-design/templates/about.html'),
 			'<main>{{page.title}}<section class="text-red-500">{{{body}}}</section>{{site.name}}</main>',

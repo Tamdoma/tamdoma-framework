@@ -25,6 +25,7 @@ import { fileURLToPath } from "node:url";
 import { cpSync } from "node:fs";
 import { serializeMarkdownDocument } from "../../write-satellite-content/scripts/content-weaver-contract";
 import { collectSources, loadSiteInputs, renderSiteDist, SiteRenderHalt } from "../scripts/site-dist";
+import { writeHomeDisplay } from "./fixture-ctx";
 import { RENDERER_VERSION } from "../scripts/render-sites";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -82,6 +83,7 @@ function makeSite(siteId: string, pages: Array<[string, string]>): string {
 	// (package-output-signatures): a canned routes-shape file keeps these
 	// frontmatter cases rendering.
 	cpSync(PACKAGE_SRC, join(root, "05-design-system", "site-design"), { recursive: true });
+	writeHomeDisplay(root, "Frontmatter Home");
 	put(
 		"04-content/chrome.json",
 		JSON.stringify({

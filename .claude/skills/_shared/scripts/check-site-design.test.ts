@@ -13,6 +13,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { writeHomeDisplay } from '../../dev-render-satellite/test/fixture-ctx';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 const REPO = resolve(HERE, '..', '..', '..', '..');
@@ -70,6 +71,7 @@ const stageSite = (siteId: string): string => {
 	// must stage, not only the sitemap.
 	cpSync(join(CHAIN_SEED, 'sites', siteId), siteRoot, { recursive: true });
 	cpSync(join(SITE_PACKAGES, siteId), join(siteRoot, '05-design-system', 'site-design'), { recursive: true });
+	writeHomeDisplay(siteRoot, 'Home ' + siteId);
 	return siteRoot;
 };
 
@@ -742,6 +744,7 @@ describe('check-site-design pinned renderer prepare', () => {
 		const siteRoot = join(artifactRoot, siteId);
 		cpSync(join(CHAIN_SEED, 'sites', siteId), siteRoot, { recursive: true });
 		cpSync(join(SITE_PACKAGES, siteId), join(siteRoot, '05-design-system', 'site-design'), { recursive: true });
+		writeHomeDisplay(siteRoot, 'Home ' + siteId);
 		return siteRoot;
 	};
 	test('resolution order: upgrade file over build record over RENDERER_VERSION', () => {

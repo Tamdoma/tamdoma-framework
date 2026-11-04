@@ -14,6 +14,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { renderSiteDist } from "../scripts/site-dist";
+import { writeHomeDisplay } from "./fixture-ctx";
 import { RENDERER_VERSION } from "../scripts/render-sites";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -160,6 +161,7 @@ function makeSiteRoot(siteId: string, spec: PlacementSpec): string {
 	// package; the chrome override carries the {{{client_link}}} binding the
 	// link-plan footer placement expands into.
 	cpSync(PACKAGE_SRC, join(root, "05-design-system", "site-design"), { recursive: true });
+	writeHomeDisplay(root, siteId + " Home");
 	// chrome.json is a required package render input (package-output-signatures), canned here.
 	put(
 		"04-content/chrome.json",

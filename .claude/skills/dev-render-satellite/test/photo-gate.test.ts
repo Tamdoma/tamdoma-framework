@@ -49,6 +49,7 @@ import {
 	siteRootOf,
 	type RunRoot,
 	walk,
+	writeHomeDisplay,
 	writeJson,
 } from "./fixture-ctx";
 import {
@@ -155,6 +156,9 @@ function writeProbePackage(id: string): void {
 		manifest.templates[kind] = rel;
 	}
 	writeJson(manifestPath, manifest);
+	if (!existsSync(join(root, "04-content", "home-display.json"))) {
+		writeHomeDisplay(root, "Home " + id);
+	}
 }
 
 test('F4: a completed photo gate releases the pending homepage repair', async (): Promise<void> => {
@@ -171,7 +175,7 @@ test('F4: a completed photo gate releases the pending homepage repair', async ()
 			pinning: index % 2 === 0 ? 'sticky' : 'static',
 		};
 	}));
-	writeJson(join(siteRootOf(ctx, 'site-1'), '04-content/home-display.json'), { headline: { text: 'Comfort', claims: [] }, lines: [] });
+	writeHomeDisplay(siteRootOf(ctx, 'site-1'), 'Comfort');
 	writeProbePackage('site-1');
 	// The seeded site pins to the pooled lane; drop its build record so it
 	// resolves the package line the site-design package requires.

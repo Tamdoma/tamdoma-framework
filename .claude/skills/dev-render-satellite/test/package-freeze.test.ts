@@ -17,6 +17,7 @@ import {
 	linkOrSandboxClaude,
 	makeRunRoot,
 	readJson,
+	writeHomeDisplay,
 	writeJson,
 } from './fixture-ctx';
 import {
@@ -111,6 +112,7 @@ describe('frozen RENDERER_VERSION bundle', () => {
 			seedChain(ctx);
 			copyTree(join(SITE_PACKAGES, 'site-1'), join(chainRoot(ctx), 'site-1', SITE_PACKAGE_DIR));
 			rmSync(join(chainRoot(ctx), 'site-1', '03-ia', 'chrome-plan.json'), { force: true });
+			writeHomeDisplay(join(chainRoot(ctx), 'site-1'), 'Home site-1');
 			// chrome.json stays: the seed ships a valid one and the new version
 			// requires it (package-output-signatures).
 			activateRunRoot(ctx);
@@ -163,6 +165,7 @@ describe('frozen RENDERER_VERSION bundle', () => {
 			seedChain(ctx);
 			copyTree(join(SITE_PACKAGES, 'site-1'), join(chainRoot(ctx), 'site-1', SITE_PACKAGE_DIR));
 			rmSync(join(chainRoot(ctx), 'site-1', '03-ia', 'chrome-plan.json'), { force: true });
+			writeHomeDisplay(join(chainRoot(ctx), 'site-1'), 'Home site-1');
 			activateRunRoot(ctx);
 			const siteRoot = join(chainRoot(ctx), 'site-1');
 			const chromePath = join(siteRoot, SITE_PACKAGE_DIR, 'chrome.html');
@@ -205,6 +208,7 @@ describe('frozen RENDERER_VERSION bundle', () => {
 				seedChain(ctx);
 				copyTree(join(SITE_PACKAGES, 'site-1'), join(chainRoot(ctx), 'site-1', SITE_PACKAGE_DIR));
 				rmSync(join(chainRoot(ctx), 'site-1', '03-ia', 'chrome-plan.json'), { force: true });
+				writeHomeDisplay(join(chainRoot(ctx), 'site-1'), 'Home site-1');
 				activateRunRoot(ctx);
 				const siteRoot = join(chainRoot(ctx), 'site-1');
 				if (withNavLinks) {
