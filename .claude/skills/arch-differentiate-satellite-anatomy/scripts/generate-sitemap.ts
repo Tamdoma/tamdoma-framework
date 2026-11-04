@@ -23,7 +23,9 @@ interface SiteGeography {
   country: string;
 }
 
-export type PersonaRef = Pick<Persona, 'persona_id' | 'brand_archetype'>;
+export type PersonaRef = Pick<Persona, 'persona_id' | 'brand_archetype'> & {
+  editorial_identity?: Pick<Persona['editorial_identity'], 'about_title'>;
+};
 
 export interface GenerateInput {
   site_type: SiteType;
@@ -304,7 +306,11 @@ function loadPersona(personaPath: string): PersonaRef {
   if (!(BRAND_ARCHETYPES as readonly string[]).includes(persona.brand_archetype)) {
     throw new SitemapGenerationError('INVALID_PERSONA', { persona_path: personaPath, reason: persona.brand_archetype });
   }
-  return { persona_id: persona.persona_id, brand_archetype: persona.brand_archetype };
+  return {
+    persona_id: persona.persona_id,
+    brand_archetype: persona.brand_archetype,
+    ...(persona.editorial_identity === undefined ? {} : { editorial_identity: persona.editorial_identity })
+  };
 }
 
 function resolveCounts(random: () => number, mix: PageMixForType): Map<PageKind, number> {
@@ -662,7 +668,9 @@ function buildPages(input: GenerateInput, persona: PersonaRef, random: () => num
             ? serviceCities[index]
             : entry.page_kind === 'geo_cluster'
               ? geoScopes[index]
-              : pickedRecord?.title ?? questionRecord?.question ?? topicName ?? titleize(rawSlug),
+              : entry.page_kind === 'about'
+                ? persona.editorial_identity?.about_title ?? titleize(rawSlug)
+                : pickedRecord?.title ?? questionRecord?.question ?? topicName ?? titleize(rawSlug),
         depth: urlPath === '/' ? 0 : urlPath.split('/').length - 1,
         ...(entry.page_kind === 'provider_review' ? { provider_name: providerNames[index] } : {}),
         ...(entry.page_kind === 'topn_list' ? { providers: providerOrder } : {}),

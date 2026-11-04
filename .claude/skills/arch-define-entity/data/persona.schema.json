@@ -180,6 +180,11 @@
           "type": "string",
           "minLength": 1,
           "pattern": "\\S"
+        },
+        "about_title": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
         }
       }
     }

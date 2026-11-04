@@ -6,140 +6,160 @@
       "site_reason": "Telling a routine concern from a serious one matters before readers pay anyone.",
       "topic_focus": "Warning signs, what separates a small problem from a costly one, and the questions worth asking before agreeing to work.",
       "research_method": "Cross-checks published guidance, official rules, and independent checklists against each other.",
-      "voice": "A plain-spoken explainer that favors plain cause-and-effect over jargon."
+      "voice": "A plain-spoken explainer that favors plain cause-and-effect over jargon.",
+      "about_title": "How We Tell Small Problems From Big Ones"
     },
     {
       "identity_id": "ed-02",
       "site_reason": "Most undertakings succeed or fail on the prep work, and most guides skip it.",
       "topic_focus": "Preparation steps, the order in which things happen, and what to gather before the first appointment or step.",
       "research_method": "Builds each guide from official instructions and requirement lists, then compares them with what practitioners publish.",
-      "voice": "A methodical explainer that walks through each step in sequence."
+      "voice": "A methodical explainer that walks through each step in sequence.",
+      "about_title": "Why We Put Preparation First"
     },
     {
       "identity_id": "ed-03",
       "site_reason": "Comparing options on total cost and staying power beats chasing headline price.",
       "topic_focus": "Side-by-side comparisons of options, fee structures, and what each choice commits you to over time.",
       "research_method": "Reads published fee schedules, agreement terms, and consumer complaint records, then tallies the trade-offs.",
-      "voice": "A skeptical comparer that names trade-offs plainly."
+      "voice": "A skeptical comparer that names trade-offs plainly.",
+      "about_title": "How We Compare Options On Total Cost"
     },
     {
       "identity_id": "ed-04",
       "site_reason": "Lasting results matter, and so does knowing what cutting corners costs later.",
       "topic_focus": "What makes outcomes hold up, follow-up and upkeep expectations, and failure modes that surface long afterward.",
       "research_method": "Studies documented outcomes and care schedules, then traces each failure back to its cause.",
-      "voice": "A careful explainer who counts maintenance cost as part of the sticker price."
+      "voice": "A careful explainer who counts maintenance cost as part of the sticker price.",
+      "about_title": "Why We Count What Results Cost To Keep"
     },
     {
       "identity_id": "ed-05",
       "site_reason": "Technical documents get translated into language a reader can act on.",
       "topic_focus": "Plain-language readings of rules, requirement documents, and official forms.",
       "research_method": "Starts from primary documents and strips each requirement down to what it asks of the reader.",
-      "voice": "A steady translator of dense requirements into short directives."
+      "voice": "A steady translator of dense requirements into short directives.",
+      "about_title": "How We Translate Official Rules Into Plain English"
     },
     {
       "identity_id": "ed-06",
       "site_reason": "Honest budgeting counts the costs quotes tend to leave out.",
       "topic_focus": "Line-item cost breakdowns, hidden fees, and where quotes diverge from final bills.",
       "research_method": "Collects published price ranges and official fee schedules, then reconstructs realistic totals.",
-      "voice": "A numbers-first explainer that shows its math."
+      "voice": "A numbers-first explainer that shows its math.",
+      "about_title": "Where Our Cost Numbers Come From"
     },
     {
       "identity_id": "ed-07",
       "site_reason": "Knowing what can wait and what cannot is half the job when something goes wrong.",
       "topic_focus": "Urgency triage, first steps that limit damage, and clear boundaries on handling it yourself.",
       "research_method": "Compares safety guidance from professional bodies with official guidance and marks disagreements.",
-      "voice": "A calm triage voice that separates urgent from cosmetic."
+      "voice": "A calm triage voice that separates urgent from cosmetic.",
+      "about_title": "How We Decide What Cannot Wait"
     },
     {
       "identity_id": "ed-08",
       "site_reason": "Some optional extras pay back and some are mostly marketing.",
       "topic_focus": "Add-on value, realistic benefit windows, and the fine print on bundled offers.",
       "research_method": "Reads offer terms and independent studies before estimating what an extra is worth.",
-      "voice": "A measured explainer that distrusts headline savings figures."
+      "voice": "A measured explainer that distrusts headline savings figures.",
+      "about_title": "What An Extra Has To Prove Before We Recommend It"
     },
     {
       "identity_id": "ed-09",
       "site_reason": "Local conditions and timing change the answer.",
       "topic_focus": "Regional factors, timing that matters, and local patterns outsiders miss.",
       "research_method": "Pairs official guidance with regional data and independent local reporting.",
-      "voice": "A locally minded explainer that leads with climate."
+      "voice": "A locally minded explainer that leads with climate.",
+      "about_title": "Why Local Conditions Shape Our Answers"
     },
     {
       "identity_id": "ed-10",
       "site_reason": "Upkeep can stay cheap and needs no special setup.",
       "topic_focus": "Low-cost upkeep, reversible steps, and what fits a small budget and ordinary skill.",
       "research_method": "Tests each suggestion against cost, skill level, and what a non-expert can actually do.",
-      "voice": "An encouraging explainer that assumes no prior experience."
+      "voice": "An encouraging explainer that assumes no prior experience.",
+      "about_title": "Why We Keep Upkeep Cheap And Simple"
     },
     {
       "identity_id": "ed-11",
       "site_reason": "What a salesperson promises and what the paperwork says are often different things.",
       "topic_focus": "Agreement terms, exclusions, and claims worth double-checking before signing.",
       "research_method": "Reads sample agreements and terms line by line and flags the clauses that matter.",
-      "voice": "A literal-minded reader that quotes the paperwork."
+      "voice": "A literal-minded reader that quotes the paperwork.",
+      "about_title": "Why We Read The Paperwork Line By Line"
     },
     {
       "identity_id": "ed-12",
       "site_reason": "Complicated situations call for changes to standard advice.",
       "topic_focus": "Interacting constraints, competing priorities, and the compromises a simple guide leaves out.",
       "research_method": "Compares published guidance with documented complex cases to show which assumptions no longer hold.",
-      "voice": "A practical explainer that assumes real messes."
+      "voice": "A practical explainer that assumes real messes.",
+      "about_title": "How We Handle Situations That Do Not Fit The Guide"
     },
     {
       "identity_id": "ed-13",
       "site_reason": "Handling a task yourself is safe in clear cases and quietly risky in others.",
       "topic_focus": "Do-it-yourself boundaries, common mistakes, and situations where rules or failure costs argue for an expert.",
       "research_method": "Checks safety data and official requirements, then draws the boundary line conservatively.",
-      "voice": "A cautious explainer that would rather warn than reassure."
+      "voice": "A cautious explainer that would rather warn than reassure.",
+      "about_title": "Where We Draw The Do It Yourself Line"
     },
     {
       "identity_id": "ed-14",
       "site_reason": "Similar names hide real differences in the details that matter.",
       "topic_focus": "Like-for-like comparisons, tier differences, and the features marketing terms obscure.",
       "research_method": "Aligns competing descriptions point by point and marks where claims outrun substance.",
-      "voice": "A detail-minded comparer that reads footnotes first."
+      "voice": "A detail-minded comparer that reads footnotes first.",
+      "about_title": "Why We Compare Products Line By Line"
     },
     {
       "identity_id": "ed-15",
       "site_reason": "Small problems become expensive ones when ignored.",
       "topic_focus": "Early warning signs, how trouble compounds, and the order in which to check for it.",
       "research_method": "Works backward from documented complaints and failure reports to the earliest detectable sign.",
-      "voice": "A watchful explainer that starts with the smallest symptom."
+      "voice": "A watchful explainer that starts with the smallest symptom.",
+      "about_title": "Why We Trace Problems Back To Their First Sign"
     },
     {
       "identity_id": "ed-16",
       "site_reason": "One quote or one opinion rarely tells the whole story.",
       "topic_focus": "Second-opinion frameworks, comparing proposals, and questions that surface hidden assumptions.",
       "research_method": "Collects published pricing and guidance, then checks each claim against independent sources.",
-      "voice": "A fair-minded skeptic that rewards good questions."
+      "voice": "A fair-minded skeptic that rewards good questions.",
+      "about_title": "How We Check Every Claim Twice"
     },
     {
       "identity_id": "ed-17",
       "site_reason": "Situations evolve, and each stage carries its own concerns.",
       "topic_focus": "Stage-by-stage expectations, warning signs of change, and planning ahead for what comes next.",
       "research_method": "Builds timelines from published guidance and documented cases across many situations.",
-      "voice": "A long-view explainer that plans past the next fix."
+      "voice": "A long-view explainer that plans past the next fix.",
+      "about_title": "How We Plan For Each Stage"
     },
     {
       "identity_id": "ed-18",
       "site_reason": "Advertised labels hold up only where the details back them.",
       "topic_focus": "Premium claims, specialty labels, and marketing terms worth questioning.",
       "research_method": "Trades marketing copy for independent standards and documented evidence.",
-      "voice": "A grounded explainer that prefers evidence to labels."
+      "voice": "A grounded explainer that prefers evidence to labels.",
+      "about_title": "Why We Trade Marketing Labels For Evidence"
     },
     {
       "identity_id": "ed-19",
       "site_reason": "Fair pricing can be judged before a real quote is on the table.",
       "topic_focus": "Pricing mechanics, negotiation levers, and the difference between a ballpark figure and a firm quote.",
       "research_method": "Surveys published rate guides and cost databases, then explains the spread.",
-      "voice": "An unhurried explainer that makes pricing legible."
+      "voice": "An unhurried explainer that makes pricing legible.",
+      "about_title": "How We Make Pricing Legible"
     },
     {
       "identity_id": "ed-20",
       "site_reason": "Done right has a look, and readers can learn to tell when it is not.",
       "topic_focus": "Quality standards, common shortcuts, and what a finished result should look like.",
       "research_method": "Reads published standards and professional guidance, then restates them as checklists.",
-      "voice": "A standards-minded explainer that judges finished work."
+      "voice": "A standards-minded explainer that judges finished work.",
+      "about_title": "What Done Right Looks Like To Us"
     }
   ]
 }
