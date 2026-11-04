@@ -1,0 +1,40 @@
+slug: unit-inventory-reconcile
+phase: merged
+created: 2026-11-03
+repo: framework
+blocked-by:
+  - unit-outcome-transfer
+sources:
+  - "Tamdoma/tamdoma-framework#516"
+busy_since:
+  B: 2026-11-03T15:12:31.942Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tY7
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1W8
+  B: wA:p1W9
+prompted:
+  B: 01a1a1d4-4c5f-7d73-878b-35382c3f4e5f
+prompted_at:
+  B: 2026-11-03T15:12:31.942Z
+delivery_error: {}
+merge_stamp: 2026-11-03T14:42:46.326Z
+broadcast:
+  kind: issue
+  name: content-unit-change
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/content-unit-change
+  pushed: 5ff37838c650bed1257a1637a94d8adc407ed889
+  sources:
+    - "Tamdoma/tamdoma-framework#516"
+frozen:
+  .claude/hooks/tests/batch-lane-reconcile.test.ts: 62eafea1d9b787f0eaec0dfd9ef6c9d0a9369655
+  .claude/hooks/tests/check-review-edit-selection.test.ts: 895a97f8926151ba8e00b5abbc9245887917956a
+frozen_cited: []

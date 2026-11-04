@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: holder read on a Claude Code background task output file
+    command: fuser /tmp/claude-1000/-home-ivan-Work-infra-tamdoma-framework/a0c71fd6-26ad-40e4-9976-2238a7ecd22b/tasks/brpckcjzs.output (while a background `sleep 45` ran, then after it exited)
+    identity: local user ivan (uid 1000)
+    target: Claude Code 2.1.317 background Bash task brpckcjzs, Linux
+    version: Claude Code 2.1.317, psmisc fuser
+    date: '2026-11-03'
+    result: while running, holders pid 3492498 (bash wrapper) and 3492499 (sleep); after exit, fuser exit 1 with no holder
+    cleanup: none needed; the harness owns the output file
+    limits: one normal exit inside a live session, not a session restart; a descendant that closes inherited descriptors is not covered
+    record: issues/chart/stale-dispatch-close/forks/dead-session-close.md
+  - operation: holder read on a Claude Code session task directory
+    command: ls -l /proc/3437627/fd | grep a0c71fd6; fuser on the session transcript .jsonl
+    identity: local user ivan (uid 1000)
+    target: live Claude Code session a0c71fd6-26ad-40e4-9976-2238a7ecd22b, pid 3437627
+    version: Claude Code 2.1.317
+    date: '2026-11-03'
+    result: the live process holds /tmp/claude-1000/-home-ivan-Work-infra-tamdoma-framework/a0c71fd6-26ad-40e4-9976-2238a7ecd22b/tasks open; the transcript .jsonl has no holder
+    cleanup: none needed (read-only)
+    limits: one harness version; the directory convention is harness-internal; an ended session was not observed
+    record: issues/chart/stale-dispatch-close/forks/dead-session-close.md

@@ -1,0 +1,16 @@
+# Second final-shape check: lane-contract (slot B or C)
+
+Your first check is at /home/ivan/Work/infra/tamdoma/framework/issues/chart/renderer-purchase-lane/slots/lane-contract-final-check-<your slot>.md and the shape you checked at /home/ivan/Work/infra/tamdoma/framework/issues/chart/renderer-purchase-lane/slots/lane-contract-final-brief.md. Below are A's corrections that adopt those checks. Lines marked [corr2] are new. Check only the [corr2] lines: does any break something, contradict code or docs, or leave an implementer guessing? Disagreements only, with evidence, or "none".
+
+Reading rule: read process text by named section only, locate the section before reading it, batch independent reads with output bounded to those sections, and read content you already hold at most once per session; unread, changed or compaction-lost content stays readable, and the full source stays allowed when the source is the subject of the work. Cite sections by name, never line ranges.
+
+- [corr2] Awaiting-activation list: new-mode sites with domain.status purchased whose current_state is not in DOMAIN_READY_STATES (purchase-approval.ts DOMAIN_READY_STATES), so deploying, live and handed_off are excluded.
+- [corr2] runRendererPurchase gains a second optional awaited hook, beforeRegister(site_id, selection, approval), called after assertPlannedDomainPurchasable passes and before registerDomain; a thrown error or rejected promise stops that site before any POST and halts the run's remaining billable POSTs. The script's hook writes the site's purchase log with status registering, the quoted price and currency, and gate_handoff_id, through schema validation and writeAtomic, not writeTerminalPurchaseState.
+- [corr2] Purchase log type (TerminalPurchaseLog) and data/purchase-log.schema.json gain gate_handoff_id (string); the script writes it pre-POST and keeps it in every later write for that site.
+- [corr2] Caps seed: new-mode registration attempts only. A site counts when its purchase log's gate_handoff_id equals the current approval's and the attempt is proven bought (ledger purchased, or reconciled succeeded) or unresolved (reconciled pending, in_progress, blocked or action_required); price from that log. Existing-mode adoptions never count. Purchases made before this change carry no gate_handoff_id and are not counted, same as today. The earlier "no recorded price halts" rule is dropped: every counted log carries a price by schema.
+- [corr2] States: pending joins in_progress and blocked as keep-polling; an absent or unrecognized state also keeps polling and, at exhaustion, halts CF_REGISTRATION_PENDING carrying the last raw state. Only succeeded is success.
+- [corr2] Renderer lane halt handling: the script keeps each site's purchase log in place; per-network.md renderer step 8 (rename 08-domain to 08-domain.failed.<ts>) no longer applies to the renderer lane, and a rerun overwrites a non-terminal log. The legacy lane is unchanged.
+
+Return to exactly one file, editing nothing else:
+- slot B: /home/ivan/Work/infra/tamdoma/framework/issues/chart/renderer-purchase-lane/slots/lane-contract-final2-check-B.md
+- slot C: /home/ivan/Work/infra/tamdoma/framework/issues/chart/renderer-purchase-lane/slots/lane-contract-final2-check-C.md

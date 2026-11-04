@@ -1,0 +1,1644 @@
+{
+  "_schema_version": "1.0.0",
+  "evidence_sha256": "2118df1c63424cf5d36449722dbe80f04604f719fe5b162bfcd30b607c18007e",
+  "sites": [
+    {
+      "site_id": "site-3",
+      "read_only": false,
+      "pages": [
+        {
+          "slug": "home",
+          "kind": "home",
+          "body_sha256": "2a9c1ce397b638acde2867b35dfd27bee955b1c7a33474c85355766d52e8b7fb",
+          "headings": [
+            "What the guides cover",
+            "About this site",
+            "Where to start",
+            "Footer"
+          ],
+          "opening_paragraph": "A quote is one number. A budget is the list behind it. This site exists to help readers budget honestly, including the costs quotes tend to leave out, and each guide shows its math so you can run the sums yourself.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "water-heater-upkeep-hub",
+          "kind": "topic_hub",
+          "body_sha256": "68e1c440915a25634d2269e266d32a33c8e59602f03155347850a525efd07af6",
+          "headings": [
+            "Articles in this topic",
+            "Terms you will see on a quote",
+            "Next steps"
+          ],
+          "opening_paragraph": "On this site, water heater upkeep means the maintenance jobs on a residential water heater that you can plan and price ahead of time. Each article below turns one job into line items, so a quote can be checked against your own list. For Albuquerque readers, the first stop for permit questions is the City of Albuquerque's [online planning and permitting applications page](https://www.cabq.gov/planning/online-planning-permitting-applications).",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "drain-and-sewer-care-hub",
+          "kind": "topic_hub",
+          "body_sha256": "f2fcd6818895457c3b726d5f53bd5a921a6c04bc21626e37bef691c14c762dca",
+          "headings": [
+            "Articles in this topic",
+            "Terms you will see on a quote",
+            "Next steps"
+          ],
+          "opening_paragraph": "On this site, drain and sewer care means the household drain and sewer jobs you can plan for before anyone sends a quote. Each article below breaks one job into line items so you can compare a quote with your own sums. Drains are not the only fixture a quote may bundle in, and a running toilet is a separate repair. A repair walkthrough on [how to fix a running toilet](https://www.thisoldhouse.com/plumbing/how-to-fix-a-running-toilet) is a useful comparison for any line that mentions one.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "draining-scale-fast",
+          "kind": "article",
+          "body_sha256": "e53ec43b0100bfdf98d081d25989e9bfc0d37976def70b997f04f1f252cbcf3d",
+          "headings": [
+            "Start with the manual, not the quote",
+            "What to look up",
+            "Check which type of heater you own",
+            "Write the line items",
+            "Doing it yourself",
+            "Paying for it",
+            "Look for offsets",
+            "Conclusion"
+          ],
+          "opening_paragraph": "This article is a budget for a tank sediment flush. It does not teach the procedure. It shows what to look up, what to price and what a quote should list, whether you do the job yourself or pay someone to do it.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            3,
+            2,
+            2,
+            3,
+            3,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "decoding-gurgle-sounds",
+          "kind": "article",
+          "body_sha256": "38dcafe81eaa3c1f8e4d69ade00955aaf2b0fddad34f6a68eb330b5551845c8c",
+          "headings": [
+            "Write down what you hear",
+            "Keep a fixture swap on its own line",
+            "Write the clearing job as line items",
+            "Ask about permits",
+            "Ask what the quote assumes",
+            "Conclusion"
+          ],
+          "opening_paragraph": "This article is a budget guide for a slow kitchen drain. It does not name a cause for any sound, because naming a cause is the job of whoever inspects the drain. It covers what to record and what a quote should itemize. It stays on the drain side of the house. Work on the pipe that brings water in is a different job with a different budget, and EPA's page on [planning and conducting lead service line replacement](https://www.epa.gov/ground-water-and-drinking-water/planning-and-conducting-lead-service-line-replacement) describes that separate project.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "calibrating-a-heater-thermostat",
+          "kind": "article",
+          "body_sha256": "92c4f9b46024e1728530f83f0756b24afcfcb03f38a0b83a17dea19eec64ab91",
+          "headings": [
+            "Start with the manual",
+            "Write the note",
+            "Know why settings come up at all",
+            "Itemize the quote",
+            "Check the permit lines",
+            "Conclusion"
+          ],
+          "opening_paragraph": "This note covers the paperwork and the budget around calibrating a heater thermostat. It lists what the manual should say, what to write down and which lines a quote should itemize. Read the local utility's notices before you schedule a visit. The local water utility posts a [freeze warning notice](https://www.abcwua.org/notice-freeze-warning/), and your date is worth checking against it.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "choosing-a-safer-drain-cleaner",
+          "kind": "article",
+          "body_sha256": "e82a9a0623b026c80d8c423d92af2cc8d6c34eb6fd1c19438be5838a9edd0d73",
+          "headings": [
+            "Read the label before the price",
+            "Check septic compatibility",
+            "Do the cost-per-use math",
+            "Rule out a different problem",
+            "Know when the bottle stops being the cheap option",
+            "Conclusion"
+          ],
+          "opening_paragraph": "This article is a way to compare drain cleaners on label and cost. It does not rank products. It shows the sums so you can rank them yourself. Before you shop, ask your water utility what it says about local water. [Tucson's hard water page](https://www.tucsonaz.gov/Departments/Water/Water-Quality/Aesthetics/Hard-Water) shows the sort of page to look for.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "removing-hair-from-a-shower-trap",
+          "kind": "article",
+          "body_sha256": "e0865e7a7b074e1c630f176e4222a4f4c7212f4e89755dbb68886bd42314ea1d",
+          "headings": [
+            "Check the setup before you open anything",
+            "List the tools",
+            "Price the permit line",
+            "Compare with a quote",
+            "Conclusion"
+          ],
+          "opening_paragraph": "This article is a budget for clearing hair from a shower trap. It does not teach the method. It shows what to price, what to ask and how to compare a do-it-yourself total with a quote.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "bleeding-the-radiant-loop",
+          "kind": "article",
+          "body_sha256": "6dd9fff89eb6ae12df49fe490c59024aab694fd5783e61a28db20aeb2816ed3f",
+          "headings": [
+            "Start with the quote, not the job",
+            "Split every line",
+            "Ask what bleeding includes",
+            "Where a sediment flush overlaps",
+            "Fees quotes tend to leave out",
+            "Compare the invoice to the quote",
+            "Conclusion"
+          ],
+          "opening_paragraph": "This page shows the math for one job: bleeding a radiant loop. It also covers how that job sits next to a tank sediment flush when both appear on the same water heater quote. You get a worksheet to fill in with the numbers from your own quote. The page prints no prices, because no published figures were supplied for it.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            3,
+            3,
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "reading-a-main-cleanout-cap",
+          "kind": "article",
+          "body_sha256": "c0d5bf66a88874759f91daea840e85214864e07259a82fbae3b50b6eb468b9f7",
+          "headings": [
+            "What a cap can and cannot tell you",
+            "Put the cap job on its own row",
+            "When the reason for the visit is a clog",
+            "Ask about access",
+            "Fees and standards on the list",
+            "Compare the invoice to the quote",
+            "Conclusion"
+          ],
+          "opening_paragraph": "This page covers the basics of a main cleanout cap and how the job shows up on a quote. It gives you a worksheet to fill in with your own numbers. It prints no prices, because no published figures were supplied for it.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "testing-high-limit-switch",
+          "kind": "article",
+          "body_sha256": "38696a5dd741ae1bdfc14bd79595847f71463b58355bad23285cbd91ff070466",
+          "headings": [
+            "What the quote should name",
+            "The sediment flush on the same visit",
+            "Fees and permits",
+            "Compare the invoice to the quote",
+            "Conclusion"
+          ],
+          "opening_paragraph": "This page shows the math for a high limit switch test and for a tank sediment flush when the two share one quote. You fill in the worksheet with numbers from your own quote. The page prints no prices, because no published figures were supplied for it.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "cleaning-the-pop-up-stopper",
+          "kind": "article",
+          "body_sha256": "c49e77c7db0f3cd6c38f774fcb83c97ac7286694caa4336be29e337a865bb036",
+          "headings": [
+            "Start with what you can see",
+            "Put each job on its own row",
+            "Ask what clearing includes",
+            "Who writes the standards",
+            "Fees and permits",
+            "Compare the invoice to the quote",
+            "Conclusion"
+          ],
+          "opening_paragraph": "This page shows the math for cleaning a pop up stopper and for clearing a slow kitchen drain when both land on one quote. You fill in the worksheet with your own numbers. The page prints no prices, because no published figures were supplied for it.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            3,
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "testing-the-pressure-relief-valve",
+          "kind": "article",
+          "body_sha256": "53033356f4fbc87d26afc2b6ca4bc90c00be351e53e3d53be99183cccf28ad1c",
+          "headings": [
+            "Name the test as its own line",
+            "Ask about parts and listings",
+            "Fees and permits",
+            "Programs that print their own terms",
+            "Compare the invoice to the quote",
+            "Conclusion"
+          ],
+          "opening_paragraph": "This page shows the math for a relief valve test on a quote. You fill in the worksheet with numbers from your own quote. The page prints no prices, because no published figures were supplied for it.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "our-story",
+          "kind": "about",
+          "body_sha256": "d0cd85569a7e57ede04a61042db64a03a833bb5ffe9e15194b8c32c30551361c",
+          "headings": [
+            "What the pages cover",
+            "How the totals are built",
+            "Your next step"
+          ],
+          "opening_paragraph": "If you are budgeting for plumbing work in Albuquerque, one quoted number rarely tells you the whole cost. Honest budgeting counts the costs a quote tends to leave out, and that is the need these pages answer.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "contact",
+          "kind": "contact",
+          "body_sha256": "c984aa02fb83701f75b109d18d6fad0f6193aaf5548598577a1e8da18a48f5fa",
+          "headings": [
+            "An invitation",
+            "How to use the form",
+            "What happens next"
+          ],
+          "opening_paragraph": "If you have a quote you cannot add up, or a job you want priced line by line, send it in. This site exists to help readers budget honestly, and a real quote gives it something concrete to work from. Public references such as [the ENERGY STAR page on solar water heaters](https://www.energystar.gov/products/solar_water_heaters) can help you frame the job before you write.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "thank-you",
+          "kind": "thank_you",
+          "body_sha256": "5c1bb3e54e499669f72bbc87d905be579f746a02b47627f283e83b26e82b22f1",
+          "headings": [
+            "Your request went through",
+            "Where to go next"
+          ],
+          "opening_paragraph": "The form was submitted and this page is the confirmation.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        }
+      ]
+    },
+    {
+      "site_id": "site-1",
+      "read_only": true,
+      "pages": [
+        {
+          "slug": "home",
+          "kind": "home",
+          "body_sha256": "d936d53f90c1462f23875c1cfcbf04111f11f1926fc1c854e8e60b3a7572f1a7",
+          "headings": [
+            "Services summary",
+            "About this site",
+            "Local proof",
+            "Next step",
+            "Footer"
+          ],
+          "opening_paragraph": "This site follows how a house ages and which systems ask for attention at each stage. In Tucson, that means looking past the next repair and asking what the pipes, heaters and fixtures will need after it.",
+          "client_mentions": [
+            "Cottonwood Plumbing & Drain came first on that list, and it lists plumbing as a primary service category."
+          ],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "water-heater-services",
+          "kind": "service",
+          "body_sha256": "d38df65f553ca88a6292be7cfd4800fc509eabb3b59659c6f5d8e457eb6a3fc0",
+          "headings": [
+            "The problem",
+            "What the service covers",
+            "What planning ahead gives you",
+            "Next step"
+          ],
+          "opening_paragraph": "A water heater is easy to ignore until the hot water stops. The long-view question is different: how old is the unit, what has it done so far, and when do you want to decide on a replacement instead of having the decision made for you?",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "appliance-installation",
+          "kind": "service",
+          "body_sha256": "c4e4a2224a40c97e138e4881a19971d9172f72f5c9c41ccb7ec4d0b646d1eb54",
+          "headings": [
+            "The problem",
+            "What the service covers",
+            "What planning ahead gives you",
+            "Next step"
+          ],
+          "opening_paragraph": "New appliances arrive on a schedule that has nothing to do with the age of the house behind them. The supply lines, shutoffs and drains that a new appliance connects to may be much older than the appliance.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "plumbing-installation-services",
+          "kind": "service",
+          "body_sha256": "400c9ac68bccc346686618c0167a02d15dc52f60cb8bf2d0a6840c383843f995",
+          "headings": [
+            "The problem",
+            "What the service covers",
+            "What planning ahead gives you",
+            "Next step"
+          ],
+          "opening_paragraph": "New fixtures and new lines go into a house that already has history. What was built decades ago shapes what a new installation can connect to, and that is easy to overlook when the focus is on the new part.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "iron-horse",
+          "kind": "service_city",
+          "body_sha256": "1865a496a446fd6537df981de6c967423e4d74645e05c34424c93f361b025f12",
+          "headings": [
+            "Local context",
+            "What the service covers",
+            "Questions for an Iron Horse household",
+            "Next step"
+          ],
+          "opening_paragraph": "Iron Horse is part of our Tucson coverage. We have not tied housing-age data to Iron Horse specifically, so this page applies the general timelines from our other pages and leaves the house-by-house details to you.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "poets-square",
+          "kind": "service_city",
+          "body_sha256": "c9272847ce38b8d2e2ea0fce496660fd2c948353e47c517c1a3db5629957997e",
+          "headings": [
+            "Local context",
+            "What the service covers",
+            "Questions for a Poets Square household",
+            "Next step"
+          ],
+          "opening_paragraph": "Poets Square is part of our Tucson coverage. We have not tied housing-age data to Poets Square specifically, so this page applies the general timelines from our other pages and leaves the house-by-house details to you.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "awards-and-recognition",
+          "kind": "about",
+          "body_sha256": "05b128332bb78714df08a70b871f28b3315f91a7f17da339dcb311aed9b09e88",
+          "headings": [
+            "Why this site exists",
+            "Coverage focus",
+            "How we research",
+            "Values",
+            "Community",
+            "Next step"
+          ],
+          "opening_paragraph": "This site exists to explain how homes age and which systems demand attention at each stage. It makes no award claims on this page and lists none, because we have no award to report.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "contact",
+          "kind": "contact",
+          "body_sha256": "81ce691e241a154b212bdb7bbb29b9f36c249ced16093a47215905776768e617",
+          "headings": [
+            "Invitation",
+            "Before you write",
+            "The form",
+            "What happens next"
+          ],
+          "opening_paragraph": "Questions about an aging system are welcome here. Send what you have noticed and what you have already tried, and we will read it as part of our long-view look at how homes age.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "why-you-should-consider-plumbing-as-a-career",
+          "kind": "blog_post",
+          "body_sha256": "1c3e6db7c3089f508f6e8aa7aa87ed0b72f3ce48e4e39db58cd469e62b628bb9",
+          "headings": [
+            "Start with what the work is about",
+            "Learn what the equipment is being asked to do",
+            "Notice what utilities ask of customers",
+            "Questions to ask before you commit",
+            "Conclusion",
+            "Next step"
+          ],
+          "opening_paragraph": "This site follows how homes age and which systems ask for attention at each stage. This post looks at the same subject from the other side of the wall: the person who reads those systems and decides what happens next. If you are weighing plumbing as a career, the useful move is to plan past the first job and look at the whole span of the work.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "roto-rooter-jingle-turns-67",
+          "kind": "blog_post",
+          "body_sha256": "d1f3c0d5476f8a201556a421e0f42bcf66e2a81d96bf50bc7a9d8ec1eb54587f",
+          "headings": [
+            "Ask how old the drain lines are",
+            "Look for the paper trail",
+            "If your home treats wastewater on site",
+            "A short checklist",
+            "Conclusion",
+            "Next step"
+          ],
+          "opening_paragraph": "A headline about a jingle turning 67 invites a long-view question for anyone who owns a house: what in a home is still doing its job at that age? This post does not retell the jingle's history. It uses the anniversary as a prompt to plan around the parts of a house that are quietly getting older.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "thank-you",
+          "kind": "thank_you",
+          "body_sha256": "654d63cc6e63c89a6ae93fb45a05aba144fa46c8cec958b5725bd3bc1322e4e9",
+          "headings": [
+            "Where to read next"
+          ],
+          "opening_paragraph": "Your message went through. It reached the form on the helpful resources page, and we will read it as part of looking at how homes age.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2
+          ],
+          "exempt_sentences": []
+        }
+      ]
+    },
+    {
+      "site_id": "site-2",
+      "read_only": true,
+      "pages": [
+        {
+          "slug": "home",
+          "kind": "home",
+          "body_sha256": "0747b17c900cba52d924e99ce3d17174df8d5bd96d2cf67138081abf359bd82d",
+          "headings": [
+            "Plumbing for homes that get used hard",
+            "What we cover",
+            "About this site",
+            "Close to home",
+            "Where to start",
+            "Footer"
+          ],
+          "opening_paragraph": "This site exists to explain how maintenance schedules shift when a household actually uses the space hard. Heavy-use wear patterns, cleaning and upkeep routines, and how long things last under real family conditions are what we write about, and the plumbing pages here start from that question. They are for Tucson households who want to know who to call when a drain, a leak, or a water heater stops keeping up.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "leak-detection-services",
+          "kind": "topn_list",
+          "body_sha256": "d5a8ef575e29c2c9259c0e063d7e0636926eb56fad059a9f947dfec3729a1b71",
+          "headings": [
+            "Intro",
+            "Methodology note",
+            "Ranked list",
+            "Entry blurbs",
+            "Verdict"
+          ],
+          "opening_paragraph": "When a household uses its plumbing hard, a leak detection call is one of the calls it may end up making. This page gives you a short list of eight Tucson plumbing companies to start with, ordered by one public number and described only with what their public listings show.",
+          "client_mentions": [
+            "The first entry, Cottonwood Plumbing & Drain, shows a 4.9 Google rating across 612 reviews.",
+            "Cottonwood Plumbing & Drain",
+            "Cottonwood Plumbing & Drain.",
+            "If a high Google rating is your main filter, Cottonwood Plumbing & Drain comes first and Copper State Rooter second."
+          ],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "tank-water-heater-sizing",
+          "kind": "topn_list",
+          "body_sha256": "3957a83f92002b8b4af612ceed2f5f207ed729aaad0754c485459cb552400e06",
+          "headings": [
+            "Intro",
+            "Methodology note",
+            "Ranked list",
+            "Entry blurbs",
+            "Verdict"
+          ],
+          "opening_paragraph": "Sizing a tank water heater is a decision a household makes together with an installer, and the questions you bring decide how useful that conversation is. This page is a roundup of eight Tucson plumbing companies to ask. It gives no sizing numbers, because the facts we have do not back any.",
+          "client_mentions": [
+            "The first entry, Cottonwood Plumbing & Drain, shows a 4.9 Google rating across 612 reviews.",
+            "Cottonwood Plumbing & Drain",
+            "Cottonwood Plumbing & Drain.",
+            "Cottonwood Plumbing & Drain leads on Google rating and Copper State Rooter follows."
+          ],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "water-heater-installers",
+          "kind": "topn_list",
+          "body_sha256": "d2ad87155966e97ef1058c81a02166d5e92f876621a95860c1e4982a0054e03c",
+          "headings": [
+            "Intro",
+            "Methodology note",
+            "ranked-list",
+            "Entry blurbs",
+            "Verdict"
+          ],
+          "opening_paragraph": "This page lists eight Tucson plumbing companies for anyone comparing water heater installers. Use it to build a call list, then ask each company the same questions so the answers line up.",
+          "client_mentions": [
+            "The first entry, Cottonwood Plumbing & Drain, shows a 4.9 Google rating across 612 reviews.",
+            "Cottonwood Plumbing & Drain",
+            "Cottonwood Plumbing & Drain.",
+            "If you rank on Google rating alone, Cottonwood Plumbing & Drain is first and Copper State Rooter is second."
+          ],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "drain-specialists",
+          "kind": "topn_list",
+          "body_sha256": "e756e37f2666fd02a938747e25ad0a8ee7449ce161bfaf635b65faaf2e0e6b8f",
+          "headings": [
+            "Intro",
+            "Methodology note",
+            "Ranked list",
+            "Entry blurbs",
+            "Verdict"
+          ],
+          "opening_paragraph": "This page is for a household that needs a drain specialist and wants a short list of Tucson plumbing companies to call. It ranks eight companies by one public number and describes each only with what its listing shows.",
+          "client_mentions": [
+            "The first entry, Cottonwood Plumbing & Drain, shows a 4.9 Google rating across 612 reviews.",
+            "Cottonwood Plumbing & Drain",
+            "Cottonwood Plumbing & Drain.",
+            "Cottonwood Plumbing & Drain has the top Google rating and Copper State Rooter is next."
+          ],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "cottonwood-plumbing-drain",
+          "kind": "provider_review",
+          "body_sha256": "148b8c9aeb20a0115c80a3f1fee784715c35ae275a5e2098f127f873f9ebf984",
+          "headings": [
+            "Verdict",
+            "Pros and cons",
+            "Comparison summary",
+            "Next step"
+          ],
+          "opening_paragraph": "Cottonwood Plumbing & Drain is the first-ranked company on this site. We order companies by Google rating, highest first, and its listing shows a 4.9 rating across 612 reviews, the top value among the eight Tucson companies we cover. Source: maps.example, 2026-05-01. That makes it a sound first call for drain work, and it is not a verdict on the work itself, which we have not seen.",
+          "client_mentions": [
+            "Cottonwood Plumbing & Drain is the first-ranked company on this site.",
+            "Call Cottonwood Plumbing & Drain and one or two of the others."
+          ],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "copper-state-rooter",
+          "kind": "provider_review",
+          "body_sha256": "ae95253342c5e78517dd99ceb8de69a1fcea771e04990db1ed4c9d8ef31efb6d",
+          "headings": [
+            "Verdict",
+            "Pros and cons",
+            "Comparison summary",
+            "Next step"
+          ],
+          "opening_paragraph": "Copper State Rooter ranks second of the eight Tucson companies we cover. We order them by Google rating, highest first, and its listing shows a 4.6 rating across 431 reviews. Source: maps.example, 2026-05-01. That is a reason to put it on a call list for leak detection, and it is not a judgment of the work, which we have not seen.",
+          "client_mentions": [
+            "It ranks below Cottonwood Plumbing & Drain on rating, and a rating alone does not say how a company handles a hard-to-find leak.",
+            "Cottonwood Plumbing & Drain sits above it on rating, and Sonoran Flow Works sits just below."
+          ],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "sonoran-flow-works",
+          "kind": "provider_review",
+          "body_sha256": "938896d3f1b0a5b94c0448f46b2b9234be37ef953eaaecb22e4be1bd04658ee5",
+          "headings": [
+            "Verdict",
+            "Pros and cons",
+            "Comparison summary",
+            "Next step"
+          ],
+          "opening_paragraph": "Sonoran Flow Works ranks third of the eight Tucson companies we cover. We order them by Google rating, highest first, and its listing shows a 4.5 rating across 388 reviews. Source: maps.example, 2026-05-01. That puts it on a call list for water heater installs, and it says nothing about the install work itself, which we have not seen.",
+          "client_mentions": [
+            "Cottonwood Plumbing & Drain and Copper State Rooter rank above it, and Desert Line Plumbing is next below."
+          ],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "desert-line-plumbing",
+          "kind": "provider_review",
+          "body_sha256": "88eb4fee142f8f7f0409c45338bb13b7e7399d6b3116a4ac9644207e4b7cfd9c",
+          "headings": [
+            "Verdict",
+            "Pros and cons",
+            "How it compares",
+            "Next step"
+          ],
+          "opening_paragraph": "Desert Line Plumbing is a Tucson plumbing company with a 4.4 Google rating across 356 reviews, as observed on 2026-05-01 (maps.example). In the Tucson comparison on this site, that rating places it in the middle of the field. Ranking here uses one measure, Google rating from highest to lowest, so read this as a look at public listing data. It says nothing about the quality of any single job.",
+          "client_mentions": [
+            "Across the Tucson providers we compared, Cottonwood Plumbing & Drain sits first on Google rating, with 4.9 across 612 reviews (maps.example, 2026-05-01)."
+          ],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "catalina-pipe-services",
+          "kind": "provider_review",
+          "body_sha256": "2562b28e6c895f323ba9197c177ced74763cbc24823ac8c0fd1284f7ae91d771",
+          "headings": [
+            "Verdict",
+            "Pros and cons",
+            "How it compares",
+            "Next step"
+          ],
+          "opening_paragraph": "Catalina Pipe Services is a Tucson plumbing company with a 4.3 Google rating across 290 reviews, as observed on 2026-05-01 (maps.example). In the Tucson comparison on this site, it sits in the lower half of the field. Ranking here uses one measure, Google rating from highest to lowest, so this page reads public listing data and does not grade the work itself.",
+          "client_mentions": [
+            "Across the Tucson providers we compared, Cottonwood Plumbing & Drain sits first on Google rating, with 4.9 across 612 reviews (maps.example, 2026-05-01)."
+          ],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "old-pueblo-drain-co",
+          "kind": "provider_review",
+          "body_sha256": "a4d3ec8d6f892e138e40f9633e7cf6bc065e5dd4a5394cd3b2f4425e8da67cbb",
+          "headings": [
+            "Verdict",
+            "Pros and cons",
+            "How it compares",
+            "Next step"
+          ],
+          "opening_paragraph": "Old Pueblo Drain Co is a Tucson plumbing company with a 4.2 Google rating across 264 reviews, as observed on 2026-05-01 (maps.example). In the Tucson comparison on this site, it sits in the lower half of the field. Ranking here uses one measure, Google rating from highest to lowest, so this page reads public listing data and does not grade the work itself.",
+          "client_mentions": [
+            "Across the Tucson providers we compared, Cottonwood Plumbing & Drain sits first on Google rating, with 4.9 across 612 reviews (maps.example, 2026-05-01)."
+          ],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "saguaro-mechanical",
+          "kind": "provider_review",
+          "body_sha256": "06cbd9b0ce40e8f67817366d399ce10be1f053eed84c0090c695ce2d1a53efb1",
+          "headings": [
+            "Verdict",
+            "Pros and cons",
+            "How it compares",
+            "Next step"
+          ],
+          "opening_paragraph": "Saguaro Mechanical is a Tucson plumbing company with a 4.1 Google rating across 233 reviews, as observed on 2026-05-01 (maps.example). In the Tucson comparison on this site, it sits near the bottom of the field. Ranking here uses one measure, Google rating from highest to lowest, so this page reads public listing data and does not grade the work itself.",
+          "client_mentions": [
+            "Across the Tucson providers we compared, Cottonwood Plumbing & Drain sits first on Google rating, with 4.9 across 612 reviews (maps.example, 2026-05-01)."
+          ],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "mission-district-plumbing",
+          "kind": "provider_review",
+          "body_sha256": "62229ae1c3d2f11056c23b1110afe639b1fe52a0ab730f80256dd57d9139be80",
+          "headings": [
+            "Verdict",
+            "Pros and cons",
+            "How it compares",
+            "Next step"
+          ],
+          "opening_paragraph": "Mission District Plumbing is a Tucson plumbing company with a 4.0 Google rating across 201 reviews, as observed on 2026-05-01 (maps.example). In the Tucson comparison on this site, it sits last on Google rating. Ranking here uses one measure, Google rating from highest to lowest, so this page reads public listing data and does not grade the work itself.",
+          "client_mentions": [
+            "Across the Tucson providers we compared, Cottonwood Plumbing & Drain sits first on Google rating, with 4.9 across 612 reviews (maps.example, 2026-05-01)."
+          ],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "standard-vs-high-efficiency-heaters",
+          "kind": "comparison",
+          "body_sha256": "77ccea7f962d570d3bbc4986c6ae5b51e617155b39b47adbf3f7d5c1bb66a6b1",
+          "headings": [
+            "Intro",
+            "Methodology note",
+            "Comparison table",
+            "Row commentary",
+            "Verdict"
+          ],
+          "opening_paragraph": "This page sets out the heater efficiency matchup: standard heaters against high efficiency heaters. Our listing data covers Tucson plumbing providers, not heater models, so this page does not rank heaters or state what any heater saves. It compares the companies you might ask about the work.",
+          "client_mentions": [
+            "Cottonwood Plumbing & Drain ranks first with a 4.9 rating, as observed on 2026-05-01 (maps.example).",
+            "Review counts run from 612 for Cottonwood Plumbing & Drain down to 201 for Mission District Plumbing.",
+            "On the one measure this page can support, Cottonwood Plumbing & Drain leads the Tucson list, with a 4.9 rating across 612 reviews (maps.example, 2026-05-01)."
+          ],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "acoustic-vs-infrared-leak-detection",
+          "kind": "comparison",
+          "body_sha256": "555e1a2c3d3f22cff61e9cc1227a4fe323e88eadb6386ba1d260364ce871aa21",
+          "headings": [
+            "Intro",
+            "Methodology note",
+            "Comparison table",
+            "Row commentary",
+            "Verdict"
+          ],
+          "opening_paragraph": "This page sets out the leak finder matchup: acoustic leak detection against infrared leak detection. Our listing data covers Tucson plumbing providers, not detection methods, so this page does not say which method finds more leaks. It compares the companies you might ask about the work.",
+          "client_mentions": [
+            "Cottonwood Plumbing & Drain ranks first with a 4.9 rating, as observed on 2026-05-01 (maps.example).",
+            "Review counts run from 612 for Cottonwood Plumbing & Drain down to 201 for Mission District Plumbing.",
+            "On the one measure this page can support, Cottonwood Plumbing & Drain leads the Tucson list, with a 4.9 rating across 612 reviews (maps.example, 2026-05-01)."
+          ],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "licensed-bonded-and-insured",
+          "kind": "about",
+          "body_sha256": "90c73880ff45fec2daa81b83f7cc7059c75f8c969e3f3c55b0fb6f5c3f97f86d",
+          "headings": [
+            "Why this site exists",
+            "What we cover",
+            "How we research",
+            "What we value",
+            "Tucson and the area",
+            "Next step"
+          ],
+          "opening_paragraph": "This site exists to explain how maintenance schedules shift when a household actually uses the space hard. It is a practical explainer for people whose fixtures and floors take real messes.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "contact",
+          "kind": "contact",
+          "body_sha256": "add057fc3eff569aac551bcf5cc7420d06f92416deb020f603ee29c056165067",
+          "headings": [
+            "Write to us",
+            "Using the form",
+            "What happens after you send"
+          ],
+          "opening_paragraph": "This site explains how maintenance schedules change when a household uses its space hard. If you have a question about heavy-use wear, cleaning and upkeep routines, or how long things last under real family conditions, send it from this page. Messy, specific questions are the ones we can work with.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "thank-you",
+          "kind": "thank_you",
+          "body_sha256": "4bd0d8b42839b586e278f710f49cff644f911eff9152285a11355abb93043b8b",
+          "headings": [
+            "Message received",
+            "Where to go next",
+            "Privacy"
+          ],
+          "opening_paragraph": "Your form went through. Thank you for taking the time to describe the mess.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        }
+      ]
+    },
+    {
+      "site_id": "site-4",
+      "read_only": true,
+      "pages": [
+        {
+          "slug": "home",
+          "kind": "home",
+          "body_sha256": "69e97e0935501fc22d84a83b8ac8bf0950a36c66ff6c3b8bccfaccd09f54c0b8",
+          "headings": [
+            "What we cover",
+            "About this site",
+            "Next step",
+            "Footer"
+          ],
+          "opening_paragraph": "This site exists to explain what a fair price looks like before a real quote is on the table. If you are in Albuquerque and a plumbing number is about to reach you, start here.",
+          "client_mentions": [
+            "If you want a local company's quote to read alongside what you learn here, Cottonwood Plumbing & Drain is one place to ask."
+          ],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "water-heaters",
+          "kind": "topic_cluster",
+          "body_sha256": "f99688e5c9783110e84a5f3907f8aff044ec77e2768778fe8a491061f977bf4b",
+          "headings": [
+            "What this page covers",
+            "Questions to ask before you accept a water heater quote",
+            "Expert guidance and related reading"
+          ],
+          "opening_paragraph": "This page looks at water heater pricing the way this site looks at everything: before a real quote is on the table. We survey published rate guides and cost databases, then explain the spread, with a focus on pricing mechanics, negotiation levers, and the difference between a bid and an estimate.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "kitchen-plumbing",
+          "kind": "topic_cluster",
+          "body_sha256": "a592639c0f9382cb7a17b065527aec7df5e1451b987b5237b9bd2d5794d0720b",
+          "headings": [
+            "What this page covers",
+            "Questions to ask before you accept a kitchen plumbing quote",
+            "Expert guidance and related reading"
+          ],
+          "opening_paragraph": "Kitchen plumbing jobs are covered here through their prices, not their parts. This site exists to explain what a fair price looks like before a real quote is on the table, and it does that by surveying published rate guides and cost databases, then explaining the spread.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "maintenance-and-prevention",
+          "kind": "topic_cluster",
+          "body_sha256": "8b9d92dfc4be51d783a93c8984ceac9346181f19a4a98465e7abe145a8003d96",
+          "headings": [
+            "What this page covers",
+            "Questions to ask before you accept a maintenance quote",
+            "Expert guidance and related reading"
+          ],
+          "opening_paragraph": "This page is about how maintenance and prevention work gets priced. The site exists to explain what a fair price looks like before a real quote is on the table, and the method stays the same here: survey published rate guides and cost databases, then explain the spread.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "corrales",
+          "kind": "geo_cluster",
+          "body_sha256": "61e8c6abaaf415bf1d2fc97203d26bd542138d43ae6275d55a4190785bd96457",
+          "headings": [
+            "Pricing questions for Corrales",
+            "Questions to ask about a Corrales quote",
+            "Service area context"
+          ],
+          "opening_paragraph": "This page collects the pricing questions a Corrales homeowner might want answered before a plumbing quote arrives. The site exists to explain what a fair price looks like before a real quote is on the table, using published rate guides and cost databases to explain the spread.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "bosque-farms",
+          "kind": "geo_cluster",
+          "body_sha256": "839ca0e48a4f0a53f9b1691e4cdcdd189de0250d9f1c5ea33fab4074dd489cea",
+          "headings": [
+            "Pricing questions for Bosque Farms",
+            "Questions to ask about a Bosque Farms quote",
+            "Service area context"
+          ],
+          "opening_paragraph": "This page collects the pricing questions a Bosque Farms homeowner might want answered before a plumbing quote arrives. The site exists to explain what a fair price looks like before a real quote is on the table, and it works by surveying published rate guides and cost databases, then explaining the spread.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "torrance-county",
+          "kind": "geo_cluster",
+          "body_sha256": "92a565b7505fe31c5e7b55b6864b6ee8453fcb5592b4768ce188f8b6ccf2960b",
+          "headings": [
+            "Pricing questions for Torrance County",
+            "Questions to ask about a Torrance County quote",
+            "Service area context"
+          ],
+          "opening_paragraph": "This page collects the pricing questions a Torrance County homeowner might want answered before a plumbing quote arrives. The site exists to explain what a fair price looks like before a real quote is on the table, using published rate guides and cost databases to explain the spread.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "licenses-certifications-and-insurance",
+          "kind": "about",
+          "body_sha256": "f15ba93e159648f8d44452f835cb859a3469ba2395f08fa76c53a9e1884a9d4d",
+          "headings": [
+            "Why this site exists",
+            "What we cover",
+            "How we research",
+            "Our values",
+            "Community note",
+            "Next step"
+          ],
+          "opening_paragraph": "This site exists to explain what a fair price looks like before a real quote is on the table. Licenses, certifications and insurance belong in that conversation, because they are things to ask about while you are still reading a number.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "contact",
+          "kind": "contact",
+          "body_sha256": "f085dc61b2aba606ed1b78b2620f22790ae54270df35e8670214d1d6c296baa5",
+          "headings": [
+            "Write to us",
+            "How to reach us",
+            "What happens next",
+            "Reading while you wait"
+          ],
+          "opening_paragraph": "This site exists to explain what a fair price looks like before a real quote is on the table. If a figure in a bid doesn't make sense, or you want a second read on how an estimate differs from a bid, you can write to us from this page.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "whats-the-importance-of-water-pressure-maintenance",
+          "kind": "question_detail",
+          "body_sha256": "0ca815d9b0979492ea266532c18ab9edddd3a872dd43f8e7e85085f927dcdf8a",
+          "headings": [
+            "Short answer",
+            "What to check first",
+            "Next steps",
+            "Expert note"
+          ],
+          "opening_paragraph": "This page does not say why pressure matters or what a good reading is, because nothing it draws on backs either claim. It treats the question as one to put to a plumber before you pay for a pressure check or a repair.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "whats-the-best-way-to-thaw-frozen-pipes",
+          "kind": "question_detail",
+          "body_sha256": "a2a60cff8968587f970e3c908bfeb731d42420bece9d2c3cea698379f161bef8",
+          "headings": [
+            "Short answer",
+            "What to check first",
+            "Next steps",
+            "Expert note"
+          ],
+          "opening_paragraph": "This page does not name a best thaw method, because it has nothing to back one. What it can do is help you read a quote for the job.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "what-are-the-signs-of-a-hidden-water-leak",
+          "kind": "question_detail",
+          "body_sha256": "bb4b773d1c03d030495d31a5f755df368f10a9276ae01cc0f84cbb8032d4b77f",
+          "headings": [
+            "Short answer",
+            "What to check first",
+            "Next steps",
+            "Expert note"
+          ],
+          "opening_paragraph": "This page does not list signs of a hidden leak, because nothing it draws on backs a list. It gives you questions to ask whoever you call to look, so the price you hear is easier to understand.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "what-is-the-anode-rod-in-a-water-heater",
+          "kind": "question_detail",
+          "body_sha256": "7af5ae8d135a80b29d7e232dba00982eea12c9ef18dc8c00d4013135da6e4672",
+          "headings": [
+            "Short answer",
+            "What to check first",
+            "Next steps",
+            "Expert note"
+          ],
+          "opening_paragraph": "This page does not describe what an anode rod is or what it does, because nothing it draws on backs a description. It covers how to ask about one when it shows up in a quote.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "what-are-some-tips-to-conserve-water-at-home",
+          "kind": "question_detail",
+          "body_sha256": "7291e82f81d919c138721f2cc901d8ff738bc3c44aa7f52534aece434bb2ee86",
+          "headings": [
+            "Short answer",
+            "What to check first",
+            "Next steps",
+            "Expert note"
+          ],
+          "opening_paragraph": "This page does not list conservation tips with savings attached, because it has no figures to back them. It points you to published sources and explains what to ask when a plumber prices an upgrade.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "how-to-prevent-my-kitchen-sink-from-getting-clogged",
+          "kind": "question_detail",
+          "body_sha256": "0641992029ab1d2c92298e2a78f436c19816512aa5414124402bf10fbfeb5f2f",
+          "headings": [
+            "Short answer",
+            "What to check first",
+            "Next steps",
+            "Expert note"
+          ],
+          "opening_paragraph": "This page does not offer a prevention method, because it has nothing to back one. It focuses on what to ask if a company offers a service or a product to keep a kitchen sink flowing.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "how-can-i-prevent-foul-odors-from-my-drains",
+          "kind": "question_detail",
+          "body_sha256": "64cb39af7814d4c21e9196e3545415609e727f7ff4b01b7f77dc283d3cdf0584",
+          "headings": [
+            "Short answer",
+            "What to check first",
+            "Next steps",
+            "Expert note"
+          ],
+          "opening_paragraph": "This page does not name a cause of drain odors or a way to prevent them, because nothing it draws on backs either. It helps you read a quote from a company that says it can.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "how-often-should-i-flush-my-tankless-water-heater",
+          "kind": "question_detail",
+          "body_sha256": "0a37031f87faf603bf8c57173dcb2a9009fe02114e0c678005967d7f14bf2972",
+          "headings": [
+            "How often should I flush my tankless water heater?",
+            "Short answer",
+            "Diagnostic context",
+            "Next steps",
+            "Expert note"
+          ],
+          "opening_paragraph": "Use the interval in your unit's manual. This page does not print a number, because one number cannot fit every heater and every home. If a plumber gives you a different interval, ask them to show you where it comes from.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "how-can-i-extend-the-lifespan-of-my-water-heater",
+          "kind": "question_detail",
+          "body_sha256": "f8db64f7b410bcf1378b54b1b915e35ab14d2662ff5daab50fe6d2d86c4444dc",
+          "headings": [
+            "How can I extend the lifespan of my water heater?",
+            "Short answer",
+            "Diagnostic context",
+            "Next steps",
+            "Expert note"
+          ],
+          "opening_paragraph": "Start with the care steps in your heater's manual, then keep a record of every service call. This page does not promise a number of years, because that depends on the unit, the water and the installation. A record of what was done and what it cost is the most useful thing you can hand a plumber later.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "how-do-i-shut-off-the-water-supply-to-my-house",
+          "kind": "question_detail",
+          "body_sha256": "0fc2e44592f0428eaa3d2cb1dd7028117757a7231dd050c35576e2f3006ebc42",
+          "headings": [
+            "How do I shut off the water supply to my house?",
+            "Short answer",
+            "Diagnostic context",
+            "Next steps",
+            "Expert note"
+          ],
+          "opening_paragraph": "Ask a plumber to show you your main shutoff before you ever need it. Where it is and how it works depends on your house, so this page does not describe a single location or method. Knowing the answer ahead of time turns an emergency call into a planned one.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "how-to-maintain-my-plumbing-system-to-prevent-issues",
+          "kind": "question_detail",
+          "body_sha256": "b2765a10fda4824f94b63b2d017731697e1eef2a544fa8a2981187b317907005",
+          "headings": [
+            "How to maintain my plumbing system to prevent issues?",
+            "Short answer",
+            "Diagnostic context",
+            "Next steps",
+            "Expert note"
+          ],
+          "opening_paragraph": "Build a short yearly checklist, keep every invoice, and ask for written prices before any non-emergency work. This page does not claim that a given routine prevents a given failure. It shows how to organize upkeep so you can judge what a fair price looks like.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "how-can-i-avoid-clogs-in-my-garbage-disposal",
+          "kind": "question_detail",
+          "body_sha256": "a7ab747867314fccb11fc255b1369a23b5ba53a950ba47567986ab4a810381eb",
+          "headings": [
+            "How can I avoid clogs in my garbage disposal?",
+            "Short answer",
+            "Diagnostic context",
+            "Next steps",
+            "Expert note"
+          ],
+          "opening_paragraph": "Follow the use and care list in your disposal's manual, and call a plumber if a clog keeps coming back. This page does not list what is safe or unsafe to put down a disposal, because the manual for your model is the source for that. Repeated clogs are worth a written price for a proper fix.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "why-is-there-water-under-my-kitchen-sink",
+          "kind": "question_detail",
+          "body_sha256": "72425eefc2b88df1d00764b40a36c4fd47b8df8d34ef1fe3fc57a9f2869be414",
+          "headings": [
+            "Why is there water under my kitchen sink?",
+            "Short answer",
+            "Diagnostic context",
+            "Next steps",
+            "Expert note"
+          ],
+          "opening_paragraph": "The cause needs someone to look at the pipes, so this page does not name one. What you can do now is stop the water from spreading, note when it appears, and get a written price for a diagnosis.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "should-i-turn-off-the-water-for-vacations",
+          "kind": "question_detail",
+          "body_sha256": "129dfbd2ed807f7bf57d24a89fbd765ba035b2a81f78c069d9acc9a00df22b5f",
+          "headings": [
+            "Should I turn off the water for vacations?",
+            "Short answer",
+            "Diagnostic context",
+            "Next steps",
+            "Expert note"
+          ],
+          "opening_paragraph": "Ask a plumber what they would do for your house, because this page does not give one rule for every home. If you decide to shut the water off, confirm first that you know where the main shutoff is and that it works.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "how-do-i-prevent-a-smelly-kitchen-sink",
+          "kind": "question_detail",
+          "body_sha256": "22eca8fc7512c1e93c6c6a79ab53dde07ae207dfc74def337b89e23555cf1173",
+          "headings": [
+            "How do I prevent a smelly kitchen sink?",
+            "Short answer",
+            "Diagnostic context",
+            "Next steps",
+            "Expert note"
+          ],
+          "opening_paragraph": "Find out where the smell comes from before you buy anything or pay for anything. This page does not name a cause, because a smell can have several sources and the fix and its price depend on which one it is.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "what-to-do-if-kitchen-sink-is-leaking-from-the-faucet-base",
+          "kind": "question_detail",
+          "body_sha256": "a50749378a1f8fa6bd48a2be948b2a4ea4ccd0f79d27e9e9409840d01b9027de",
+          "headings": [
+            "Short answer",
+            "Diagnostic context",
+            "Next steps",
+            "Expert note"
+          ],
+          "opening_paragraph": "Find out where the water is actually coming from before you decide what to fix, and write down what you see. A clear description of the leak is the most useful thing you can hand to anyone who quotes the repair.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "why-do-i-not-have-hot-water",
+          "kind": "question_detail",
+          "body_sha256": "42b4ffb74423ed238ae0421f4736d739c3c6b530c202afbfd68e333ab3291c2a",
+          "headings": [
+            "Short answer",
+            "Diagnostic context",
+            "Next steps",
+            "Expert note"
+          ],
+          "opening_paragraph": "The cause could sit in the water heater, in the supply to it, or at one fixture, and we cannot tell you which from here. Work out how widespread the problem is first, because the answer changes who you call and how a quote should be built.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "why-is-my-water-heater-making-strange-noises",
+          "kind": "question_detail",
+          "body_sha256": "22c729d8dcf9fa8e06f27d18f06773d2ceec20dcf70e0d7731ef2699582a6b1d",
+          "headings": [
+            "Short answer",
+            "Diagnostic context",
+            "Next steps",
+            "Expert note"
+          ],
+          "opening_paragraph": "We do not know which noise your heater is making or why, and a sound on its own rarely settles that. Describe the noise as precisely as you can, because that description decides what the person you call will check first.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "how-can-i-prevent-plumbing-leaks",
+          "kind": "question_detail",
+          "body_sha256": "32bcee98df2f2714c1ba0e1c21ac6ab511ae97a077d117cf6ae2a0b1db2e7a2d",
+          "headings": [
+            "Short answer",
+            "Diagnostic context",
+            "Next steps",
+            "Expert note"
+          ],
+          "opening_paragraph": "A routine of looking, listening, and writing things down is the cheapest prevention we can point to. We have not run a maintenance program ourselves, so we offer habits to try and questions to ask, not a guaranteed result.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "what-can-go-into-the-garbage-disposal",
+          "kind": "question_detail",
+          "body_sha256": "e41042370167046331015d42c7ff7bf2a19efa2de55865daac0f101b7c3b4d01",
+          "headings": [
+            "Short answer",
+            "Diagnostic context",
+            "Next steps",
+            "Expert note"
+          ],
+          "opening_paragraph": "Check the manual for your own disposal before you put anything unusual into it, because we do not have a tested list and the model matters. When the manual is missing, look up the model number on the unit and read the maker's guidance.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        },
+        {
+          "slug": "thank-you",
+          "kind": "thank_you",
+          "body_sha256": "beb7884a1780bca396d11e9cc3744ffb1fbe7fa845168c570b8b29f2f56b7925",
+          "headings": [
+            "Confirmation",
+            "Next steps",
+            "Privacy note"
+          ],
+          "opening_paragraph": "Your message went through. Take your time with what comes next. Nothing on this page is waiting for you to act, and nothing here is rushed.",
+          "client_mentions": [],
+          "heading_sequence": [
+            2,
+            2,
+            2
+          ],
+          "exempt_sentences": []
+        }
+      ]
+    }
+  ]
+}

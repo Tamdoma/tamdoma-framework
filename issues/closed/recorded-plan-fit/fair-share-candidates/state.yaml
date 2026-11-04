@@ -1,0 +1,31 @@
+slug: fair-share-candidates
+phase: merged
+created: 2026-11-02
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#523"
+  - "Tamdoma/tamdoma-framework#524"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tXR
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1VA
+  B: wA:p1VB
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-02T21:28:29.580Z
+frozen:
+  .claude/skills/write-satellite-content/test/dilutor-opener-select.test.ts: 93243ac87691762c1ce1bc9d9f70e7eae92ce21e
+  .claude/skills/write-satellite-content/test/predeploy-dilutor-swap.test.ts: 182d3ce41fec49b0717a96b00c390976296c7cdd
+  .claude/skills/write-satellite-content/test/rebalance-dilutors.test.ts: a7cef8c2643d76764da89b39e8828d1dffe9ea9b
+frozen_cited: []

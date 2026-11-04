@@ -1,0 +1,10 @@
+slug: footer-link-block
+phase: plan.synthesis
+created: '2026-11-02'
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#526"
+  - "Tamdoma/tamdoma-framework#527"
+  - "Tamdoma/tamdoma-framework#528"
+  - "Tamdoma/tamdoma-framework#529"

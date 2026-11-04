@@ -1,0 +1,30 @@
+slug: network-deploy-route
+phase: merged
+created: 2026-11-01
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#509"
+  - "Tamdoma/tamdoma-framework#511"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tXH
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1TV
+  B: wA:p1TW
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-01T06:58:04.745Z
+frozen:
+  .claude/hooks/tests/validate-handoff-schema.test.ts: be1960dad219355018649632f529cb1ece51e33a
+  .claude/workflow/scripts/test-satellite-network-blueprint.ts: 9d727f72934e23643d5e065042a585c9e11a420d
+frozen_cited: []

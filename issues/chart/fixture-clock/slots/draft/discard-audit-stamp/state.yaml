@@ -1,0 +1,7 @@
+slug: discard-audit-stamp
+phase: plan.synthesis
+created: '2026-11-02'
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#521"

@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: Cloudflare D1 REST query (GET /accounts/<id>/d1/database?name=tamdoma-hosting-ledger, then POST /accounts/<id>/d1/database/<uuid>/query) through hosting-ledger createHostingLedger
+    command: bun --env-file=.env issues/chart/same-client-hosting/slots/probe-d1-select.ts (run by the operator in the door pane)
+    identity: TAMDOMA_LEDGER_CF_ACCOUNT_ID and TAMDOMA_LEDGER_D1_TOKEN in framework .env (ledger-only account, D1 token; tokens/verify status active 2026-11-03)
+    target: D1 database tamdoma-hosting-ledger (uuid 8e52253b-504c-45ab-98e1-5865c42fcae1)
+    version: framework b151525b7e
+    date: 2026-11-03
+    result: "substr(network_key, 1, length(?)) = ? with prefix MDConsultingNY/metro-pain-centers/ returned 15 assignment rows over 3 networks; NOT IN (SELECT value FROM json_each(?)) with a one-element JSON array returned 3 accounts; the exclusion query returned 10 candidates of 19 enabled accounts"
+    cleanup: none needed (SELECT only)
+    limits: proves D1 accepts the prefix comparison and a json_each JSON-array parameter on reads; does not prove the leaf's assign batch, D1 write behavior, or parameter limits beyond a one-element array
+    record: issues/chart/same-client-hosting/forks/pre-ledger-siblings.md

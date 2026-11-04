@@ -1,0 +1,5 @@
+# Leaf recheck C: stale-dispatch-close, 2026-11-03
+
+**forked-final-reply — holds.** `bindAndClaimDispatchAttempt` is now named correctly (`hook-state-tracking.ts:902`); criterion 1 seeds the schema-valid review artifact `domainCheck` requires for `rendered-review` units (`unit-outcomes.ts:329-360`); `ended` is named in criterion 2. No new undeliverable criterion.
+
+**dead-session-close — holds, one scope note.** Writer pin matches skill-completion's killed path (`blocked` outcome + `hardBreak = deliveryEvidence === null` → true, `skill-completion.ts:289`); worker-id fallback chain and zero-shell criterion are as reviewed; the guarded mutation pattern exists at `bindAndClaimDispatchAttempt` (`hook-state-tracking.ts:902+`). Criterion 3's attempt-bound termination names two readers (stop-excluded-worker's confirmation, advance-phase's excusal) — a third reader exists: `terminationBlocking` in `hook-state-tracking.ts:1494+` checks `termination_records?.[key]` for retired-attributed dispatches. If the key gains attempt identity, that lookup must update too or its key form must stay derivable from a dispatch record. One line in the owned list.

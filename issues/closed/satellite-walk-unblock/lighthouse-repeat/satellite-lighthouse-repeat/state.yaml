@@ -1,0 +1,28 @@
+slug: satellite-lighthouse-repeat
+phase: merged
+created: 2026-11-01
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#520"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tXE
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1TN
+  B: wA:p1TP
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-01T07:11:41.792Z
+frozen:
+  .claude/skills/test-audit-satellite-network/test/run-fixtures.ts: ddab55b00e61674ef36d8310c4d8eb00636fd2f4
+frozen_cited: []

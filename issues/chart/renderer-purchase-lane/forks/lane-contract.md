@@ -1,0 +1,41 @@
+# Renderer purchase lane contract
+
+## Question
+
+Q1. What does the checked-in renderer purchase script own, from handoff to ledger write, and what stays worker prose? (#508)
+
+Q2. How does the lane read Cloudflare registrar replies (domain-check, registration-status, and the registrations list used after an ambiguous POST), and what replaces the docs-shaped fixture and the test stub? (#506, #507)
+
+Q3. What does the lane do when the registration-status poll ends without a terminal state, and how does a rerun treat a site whose registration may already have happened? (#507 tail)
+
+### Carries
+
+- Operator words: least work to fix the most without breaking anything else (INTAKE.md operator source).
+- Under autopilot every chart takes the lifecycle route.
+- Shared map facts (INTAKE.md Agent findings; issues/chart/satellite-walk-unblock/slots/map-merged.md): string prices coerce to 0 at purchase-approval.ts:255-256, which is a partial-fix trap, not current harm (C rebuttal); poll exhaustion returns ok:true timeout at :308; the legacy lane shares the parser (register-legacy-domain.ts:12,44).
+- Related chart: issues/chart/satellite-walk-unblock (handed off). Its leaf deploy-log-facts adds one log-facts writer beside the parser in .claude/hooks/infrastructure/log-facts.ts for script-written skill logs (forks/deploy-route-log.md Taken).
+- Proof calls need an operator-supplied Cloudflare token with Registrar Read. The door may not look up credentials itself.
+
+## Findings
+
+Merged notes: ../slots/lane-contract-merged.md (blind notes ../slots/lane-contract-B.md, ../slots/lane-contract-C.md; rebuttals ../slots/lane-contract-rebuttal-B.md, ../slots/lane-contract-rebuttal-C.md).
+
+- better-than-training, code at HEAD 9699844869 read 2026-11-01: runRendererPurchase returns outcomes and writes nothing (libraries/purchase-approval.ts:192-240); no account-lock code exists in .claude (grep cf-account-, orchestrator/locks); lookupExisting reads one list page and matches a speculative name alias (libraries/domain-purchase-core.ts:403-409); caps sum only this run's selections (purchase-approval.ts:203, :234). Changed: per-site persistence and caps across runs became part of the options.
+- better-than-training, Cloudflare docs read 2026-11-01: domain-check returns result.domains[] with string costs, pricing only when registrable (https://developers.cloudflare.com/api/resources/registrar/methods/check/); registration-status states: succeeded and failed terminal, action_required paused for a person, blocked and in_progress keep polling; no workflow returns a 4xx with error 10000 (https://developers.cloudflare.com/api/resources/registrar/subresources/registration_status/methods/get/); POST returns 201 done or 202 in progress, do not resubmit (https://developers.cloudflare.com/registrar/registrar-api/); the list is cursor paged with domain_name (https://developers.cloudflare.com/api/resources/registrar/subresources/registrations/methods/list/). Changed: blocked keeps polling (corrects intake #507 expected behavior), list lookup replaced by the status read.
+- live (intake, unverified) 2026-10-29/30: 5 of 5 domain-check replies used result.domains with string prices; 5 of 5 status replies carried result.state succeeded.
+
+## Taken
+
+Taken 2026-11-01, A's pick under autopilot (not operator words): 1a 2a 3a, with the corrections from four focused checks (../slots/lane-contract-final-brief.md, final2, final3, final4 briefs and their B and C returns).
+
+Q1 (1a). New `scripts/run-renderer-purchase.ts <input-json>` in dev-cf-domain-purchase, input `{config_path, ledger_path, network_root, log_path}`, the same calling shape as `scripts/register-legacy-domain.ts`. It loads and validates config and ledger, requires the 0.4.0 contract, resolves tokens with `resolveSecret`, wires `registrarPurchaseDeps`, and calls `runRendererPurchase` with a new optional per-site outcome callback that persists at once: registered or reconciled -> ledger `domain.status: purchased` plus purchase log and purchase index; adopted -> `configured` plus `current_state: domain_ready` through a legal transition and `buildAdoptionPurchaseLog`; halted -> no purchase log and no ledger change. Any error thrown by the callback propagates and stops the run before any later POST; the script writes HALT with the error and exits non-zero, and the unsaved paid site is recovered by the next run's reconcile read. The script writes its own run log to `log_path` (DONE or HALT with outcome JSON, halts with code, message and context). The worker never passes the skill's declared `outputs.log_path` as `log_path` and still writes the skill log. Every run's output lists new-mode sites with `domain.status: purchased` whose `current_state` is not in `DOMAIN_READY_STATES` (awaiting activation), including earlier runs' purchases. Locks, preflight confirmations, and zone and activation for new domains stay prose. `per-network.md` renderer steps, the renderer line of `cf-registrar-register.md` and `adopt-existing-zone.md` point at the script in the same leaf. Renderer step 8 (rename on halt) is unchanged.
+
+Q2 (2a). `parseAvailabilityResult` reads `result.domains[]` only. Cost strings go through `Number()`, and a cost that is not finite and above zero gives `pricing: null`, which halts through the existing unpriced path. Registration-status reads `result.state` only. The ambiguous-POST check in `registrationRequestWithLookupRetry` and the rerun reconcile read registration-status for that domain on that account. `lookupExisting` is used by neither lane. Captured real replies (domain-check registrable, domain-check unregistrable, status succeeded on an owned domain, status no-workflow on an unowned name) replace `test/fixtures/empirical/docs-fixture-2026-05-09/domain-check.json` and sit beside it. The test stub loads them and overrides only names and prices. `data/empirical-verification-decisions.json` is updated truthfully. Halt context keeps the provider error body.
+
+Q3 (3a). States: `succeeded` is the only success; `failed` -> `CF_REGISTRATION_REJECTED`; `action_required` -> `CF_REGISTRATION_ACTION_REQUIRED` at first sight, carrying `context.action`; `pending`, `in_progress`, `blocked` and an absent or unrecognized state keep polling, and exhaustion (10 x 2 s, unchanged) -> `CF_REGISTRATION_PENDING` with the last raw state. Both new codes join `HALT_CODES`. Before any POST in a run, a reconcile pass reads registration-status for every pending new-mode site: succeeded -> outcome `reconciled {site_id, domain, terminal_status: 'succeeded'}` with no cost and no POST, counted as success by `pendingNetworkDomains`; pending, in_progress or blocked -> poll, then the state rules; action_required or failed -> halt; no-workflow -> the normal availability and POST path. In-run reservation: once `registerDomain` is called for a site, its selection is pushed into this run's selections unless the registrar's status read proved `failed`, so a possibly committed POST caps later sites in the same run.
+
+Reason: one command owns every billable step and records what each outcome proves, at the moment it is proven. One documented shape per reply, with fixtures captured from real replies, removes the invented-shape loop (code, fixture and stub agreeing on a guess). A status read before buying makes reruns safe without any local marker that a crash could skip.
+
+Rejected: 1b (script also owns preflight, locks, zone and activation): new-domain zone code does not exist and `auto_zone_branch` is `blocked_pending_smoke_test`. 1c (thin wrapper): persistence stays in worker hands. 2b (registrations list with cursor paging): a second reply shape for a question the status read answers for one domain. 3b (halt without reconcile): a later run sees its own bought domain as taken. Caps across runs (B, C): withdrawn after final2, because it needed a pre-POST log, a new log field and an approver source. Recorded under Off route.
+
+Standing dissent: B wants account locks inside the script (lane-contract-rebuttal-B.md R2). A keeps them in prose because no lock code exists and the registrar sells a name once. B and C both name the cross-run cap reset as a real gap (final3 checks). It is recorded, not built.

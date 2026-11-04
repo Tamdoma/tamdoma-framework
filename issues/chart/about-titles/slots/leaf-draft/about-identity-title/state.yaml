@@ -1,0 +1,8 @@
+slug: about-identity-title
+phase: plan.synthesis
+created: '2026-11-03'
+repo: framework
+blocked-by:
+  - fixture-weave-recorder
+sources:
+  - "Tamdoma/tamdoma-framework#537"

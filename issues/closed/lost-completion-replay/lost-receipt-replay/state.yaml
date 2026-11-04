@@ -1,0 +1,39 @@
+slug: lost-receipt-replay
+phase: merged
+created: 2026-11-02
+repo: framework
+blocked-by:
+  - receipt-one-write
+sources:
+  - "Tamdoma/tamdoma-framework#522"
+busy_since:
+  B: 2026-11-02T20:55:42.061Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tXP
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1V6
+  B: wA:p1V7
+prompted:
+  B: 01a19dfa-be21-7fa2-90f3-8db949ce93c1
+prompted_at:
+  B: 2026-11-02T20:55:42.061Z
+delivery_error: {}
+merge_stamp: 2026-11-02T20:50:57.599Z
+broadcast:
+  kind: issue
+  name: lost-completion-replay
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/lost-completion-replay
+  pushed: 0b6eeb61671547331a9dcf51123818abcdb9c1c0
+  sources:
+    - "Tamdoma/tamdoma-framework#522"
+frozen:
+  .claude/hooks/tests/lost-receipt-replay.test.ts: 70bb4d8c16d1efa3b10fd89dbcdadea13d16d53f
+frozen_cited: []

@@ -1,0 +1,34 @@
+slug: ranking-label
+phase: merged
+created: 2026-11-02
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#526"
+  - "Tamdoma/tamdoma-framework#527"
+  - "Tamdoma/tamdoma-framework#528"
+  - "Tamdoma/tamdoma-framework#529"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tXW
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1VJ
+  B: wA:p1VK
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-02T23:51:23.098Z
+frozen:
+  .claude/skills/write-satellite-content/test/assemble-page.test.ts: 00c02358f4db0015eda9448dcd2354b2bb976395
+  .claude/skills/write-satellite-content/test/content-weaver-contract.test.ts: d677759b823e46f339cf3abfd26a44cf22ef7ad1
+  .claude/skills/write-satellite-content/test/prepare-briefs.test.ts: 6c297d8eba023a6278e0129aac81f96efe0d18e4
+  .claude/skills/write-satellite-content/test/ranking-label-contract.test.ts: ab94d6ee3019f1e89a8acc837f50a39284463cc6
+frozen_cited: []

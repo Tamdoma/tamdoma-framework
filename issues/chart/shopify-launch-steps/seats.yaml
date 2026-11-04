@@ -1,0 +1,9 @@
+opened: '2026-11-02T23:58:11Z'
+seats:
+  - seat: A
+    pane: wA:pMT
+    harness: claude
+    session: 1db2a2b0-1a19-4303-9f3d-a9a7ef9c7c82
+spans:
+  - from: '2026-11-02T23:58:11Z'
+    to: '2026-11-02T23:59:49Z'

@@ -1,0 +1,33 @@
+slug: recorded-fit-pages
+phase: merged
+created: 2026-11-02
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#523"
+  - "Tamdoma/tamdoma-framework#524"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tXQ
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1V8
+  B: wA:p1V9
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-02T22:08:02.263Z
+frozen:
+  .claude/skills/arch-plan-satellite-network/test/network-plan.test.ts: eb1917c89b2c13f7573201699e331b12863ffa68
+  .claude/skills/write-satellite-content/test/predeploy-dilutor-swap.test.ts: 7341cc5750fe8875d5037f52e82aa7c56c2cb663
+  .claude/skills/write-satellite-content/test/rebalance-dilutors.test.ts: fa5e18753ee0d3619dc09b73a079ef66e31ebfb6
+  .claude/skills/write-satellite-content/test/recorded-fit-pages.test.ts: 00819d59d6a72ea4bbb2ae7f2541a1862c1d597d
+  .claude/workspaces/seo/satellite-network/test/run-fixture-network.test.ts: 4fc42180d3bf13fb0ec757fbf0883e2e9ba8b52e
+frozen_cited: []

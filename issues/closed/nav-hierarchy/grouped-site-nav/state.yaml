@@ -1,0 +1,48 @@
+slug: grouped-site-nav
+phase: merged
+created: 2026-11-02
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#531"
+busy_since:
+  B: 2026-11-03T01:28:20.144Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tXY
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1VP
+  B: wA:p1VQ
+prompted:
+  B: 01a19eea-9bb5-7c91-8d7c-ecfb5bdc2102
+prompted_at:
+  B: 2026-11-03T01:28:20.144Z
+delivery_error: {}
+merge_stamp: 2026-11-03T01:23:41.092Z
+broadcast:
+  kind: issue
+  name: nav-hierarchy
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/nav-hierarchy
+  pushed: 77206757568c265027fca044f970fc0e40d700df
+  sources:
+    - "Tamdoma/tamdoma-framework#531"
+frozen:
+  .claude/skills/_shared/libraries/page-measure.test.ts: c70551f78ebab25a4c5e39b432385aaf7483d478
+  .claude/skills/_shared/libraries/satellite-site-capture.test.ts: 5e872b4fbd7a9bf959db42b9aa5e43868858d37d
+  .claude/skills/_shared/libraries/site-design.test.ts: 959fa2ccb02406f15778ddf1d8166ce0c7176fc2
+  .claude/skills/_shared/scripts/check-site-design.test.ts: cb8f10a23c95e3b5d169380f96a125bb986277ce
+  .claude/skills/design-satellite-homepage/test/design-instructions.test.ts: e773f106762e3ef50ab7f80b172bd373f6ec6575
+  .claude/skills/dev-render-satellite/test/package-desktop-nav.test.ts: a51be0110e2138a009620c32faabdebe9f9e5ab1
+  .claude/skills/dev-render-satellite/test/package-freeze.test.ts: 5a83c6dc7391da2d24a57c03abf0bec46ac93348
+  .claude/skills/dev-render-satellite/test/package-menu.test.ts: ae9d0ee15500f0c4661a3e2eb06d10269f047550
+  .claude/skills/dev-render-satellite/test/package-nav-groups.test.ts: 15e110d2f24756385f31cb527306ebd62dcce541
+  .claude/skills/dev-render-satellite/test/site-package-render.test.ts: 9c1e123dbcb70366f9620e7855aed3a12680125f
+  .claude/skills/test-audit-satellite-network/test/verify-rendered-review.test.ts: a6843e8f4433fbd4f868bb7e17c1e7d4c87b9bcf
+frozen_cited: []

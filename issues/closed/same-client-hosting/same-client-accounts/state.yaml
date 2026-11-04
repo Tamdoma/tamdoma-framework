@@ -1,0 +1,33 @@
+slug: same-client-accounts
+phase: merged
+created: 2026-11-03
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#525"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tXZ
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1VR
+  B: wA:p1VS
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-03T01:02:02.987Z
+frozen:
+  .claude/skills/_shared/libraries/hosting-ledger/index.ts: df8ab942de65628ced85d8c993c2a1b77ae33857
+  .claude/skills/_shared/libraries/hosting-ledger/offline.test.ts: 6463593789b6ec2f908b79b2b75ec1a6f1a0891c
+  .claude/skills/arch-plan-satellite-network/SKILL.md: 621e7e1bedb45f7b407859de2d0ea88bc78fb071
+  .claude/skills/arch-plan-satellite-network/scripts/init.ts: 891f81cf23da211a482af32d8bec8d124c69150d
+  .claude/skills/arch-plan-satellite-network/test/init.test.ts: c97905636bdc475b75407dde4eeb3d78b34e5531
+  .claude/workspaces/seo/satellite-network/runbook.md: 9900f356e6afbf358fb8400c290ef16b8d9128d6
+frozen_cited: []

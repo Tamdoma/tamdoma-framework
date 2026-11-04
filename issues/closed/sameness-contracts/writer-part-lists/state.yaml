@@ -1,0 +1,43 @@
+slug: writer-part-lists
+phase: merged
+created: 2026-11-02
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#526"
+  - "Tamdoma/tamdoma-framework#527"
+  - "Tamdoma/tamdoma-framework#528"
+  - "Tamdoma/tamdoma-framework#529"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tXT
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1VE
+  B: wA:p1VF
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-03T00:17:43.986Z
+frozen:
+  .claude/hooks/tests/client-voice-spine.test.ts: 6a0f81afc287535dc86432235a7924abc373e5b2
+  .claude/hooks/tests/fixtures/client-voice-spine/review/satellite/README.md: 47db26031b96a1ebf5a706681fc921a63a77ddce
+  .claude/hooks/tests/fixtures/client-voice-spine/review/satellite/meta.json: 63ef7159f373e7f3a7eb20fe8090dbbe9ba46519
+  .claude/hooks/tests/fixtures/client-voice-spine/satellite-write/README.md: d338b08e4d58007ee00bbe43e2393bcc5c26a0b5
+  .claude/hooks/tests/fixtures/client-voice-spine/satellite-write/recording/meta.json: c05c2d4981443ce96dead277fa0d294f00472f4b
+  .claude/skills/write-satellite-content/test/assemble-page.test.ts: 687ed84ef58371e5056b1dbc3a139424c219a975
+  .claude/skills/write-satellite-content/test/content-weaver-contract.test.ts: 7f181840c34a9759f94589b3c15f3869808de29a
+  .claude/skills/write-satellite-content/test/direction-instructions.test.ts: ff6cd2061f689f4d08fc3d262710e42f7a083172
+  .claude/skills/write-satellite-content/test/fixtures/page-kind-anatomies.example.json: 09695a0c746d4c95e371036b63e979d80f3d4b01
+frozen_cited:
+  - .claude/hooks/tests/fixtures/client-voice-spine/review/satellite/README.md consumers line updated to the new replay outcome per criterion 2 naming
+  - .claude/hooks/tests/fixtures/client-voice-spine/review/satellite/meta.json consumers string updated to the new replay outcome per criterion 2 naming
+  - .claude/hooks/tests/fixtures/client-voice-spine/satellite-write/README.md consumers paragraph updated to the new replay outcome per criterion 2 naming
+  - .claude/hooks/tests/fixtures/client-voice-spine/satellite-write/recording/meta.json consumers string updated to the new replay outcome per criterion 2 naming

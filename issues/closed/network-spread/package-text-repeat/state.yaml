@@ -1,0 +1,28 @@
+slug: package-text-repeat
+phase: merged
+created: 2026-11-03
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#530"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tY6
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1W6
+  B: wA:p1W7
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-03T14:08:53.309Z
+frozen:
+  .claude/skills/_shared/scripts/check-site-design-network.test.ts: 171ca34dc6c5b963e14905a728e9877fed6d1733
+frozen_cited: []

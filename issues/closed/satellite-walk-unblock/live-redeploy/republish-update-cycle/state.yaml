@@ -1,0 +1,29 @@
+slug: republish-update-cycle
+phase: merged
+created: 2026-11-01
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#517"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tXF
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1TQ
+  B: wA:p1TR
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-01T07:13:34.831Z
+frozen:
+  .claude/hooks/tests/republish.test.ts: 010b913491344eddbaa5976786b0c2a05c1dd5cb
+  .claude/skills/dev-cf-pages-deploy/test/redeploy-reconcile.test.ts: ebebac387015d203d1b935a77ba4a548110abf88
+frozen_cited: []

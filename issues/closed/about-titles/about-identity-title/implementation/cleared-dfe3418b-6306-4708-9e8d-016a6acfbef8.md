@@ -1,0 +1,4 @@
+- run: chain-recapture (dfe3418b-6306-4708-9e8d-016a6acfbef8)
+- discovery: capture pair read; run is a local bun test/render command, no paid Claude session, no trust keys (run-check capture pair only)
+- cleanup: the 120s shell timeout orphaned the run before its summary printed; the same command re-ran to completion under a longer timeout
+- outcome: rerun completed (m3-final2 / chain-recapture check logs in this folder)

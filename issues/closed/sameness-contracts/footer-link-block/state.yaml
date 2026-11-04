@@ -1,0 +1,32 @@
+slug: footer-link-block
+phase: merged
+created: 2026-11-02
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#526"
+  - "Tamdoma/tamdoma-framework#527"
+  - "Tamdoma/tamdoma-framework#528"
+  - "Tamdoma/tamdoma-framework#529"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tXV
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1VG
+  B: wA:p1VH
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-02T23:51:55.250Z
+frozen:
+  .claude/skills/_shared/scripts/check-site-design.test.ts: 96bb17549fe53a36aeab0765fe6297aaf67f44e3
+  .claude/skills/design-satellite-homepage/test/design-instructions.test.ts: 8e468b8dd70c40b4a07eda62a40f28a4e28ab3ef
+frozen_cited: []

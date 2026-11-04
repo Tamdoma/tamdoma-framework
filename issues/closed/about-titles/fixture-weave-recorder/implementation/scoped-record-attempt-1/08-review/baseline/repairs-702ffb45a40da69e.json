@@ -1,0 +1,218 @@
+{
+  "blueprint": "satellite-network-v2",
+  "output_dir": "/seo/satellite-network/fixture-network-2026-q1",
+  "units_per_batch": 8,
+  "gate_handoff_id": "content-verify-baseline",
+  "repairs": [
+    {
+      "unit_id": "site-3/home",
+      "unit_type": "home",
+      "kind": "paragraphs",
+      "path": "site-3/04-content/pages/home.md",
+      "items": [
+        "body_h1: body line 2 Budget Albuquerque plumbing work before the quote arrives",
+        "cross_site_heading_repeat: \"About this site\" also on site-1, site-2, site-4",
+        "cross_site_heading_repeat: \"Where to start\" also on site-2",
+        "cross_site_heading_repeat: \"Footer\" also on site-1, site-2, site-4"
+      ],
+      "group": "site-3",
+      "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-3/04-content/briefs/repairs/home.json",
+      "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-3/04-content/evidence/home.json"
+    },
+    {
+      "unit_id": "site-3/water-heater-upkeep-hub",
+      "unit_type": "topic_hub",
+      "kind": "paragraphs",
+      "path": "site-3/04-content/pages/water-heater-upkeep-hub.md",
+      "items": [
+        "body_h1: body line 2 Water Heater Upkeep",
+        "hub_child_link_missing: water-heater-upkeep-hub -> draining-scale-fast /water-heater-upkeep-hub/draining-scale-fast",
+        "hub_child_link_missing: water-heater-upkeep-hub -> calibrating-a-heater-thermostat /water-heater-upkeep-hub/calibrating-a-heater-thermostat",
+        "hub_child_link_missing: water-heater-upkeep-hub -> bleeding-the-radiant-loop /water-heater-upkeep-hub/bleeding-the-radiant-loop",
+        "hub_child_link_missing: water-heater-upkeep-hub -> testing-high-limit-switch /water-heater-upkeep-hub/testing-high-limit-switch",
+        "hub_child_link_missing: water-heater-upkeep-hub -> testing-the-pressure-relief-valve /water-heater-upkeep-hub/testing-the-pressure-relief-valve",
+        "cross_site_heading_repeat: \"Next steps\" also on site-4"
+      ],
+      "group": "site-3",
+      "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-3/04-content/briefs/repairs/water-heater-upkeep-hub.json",
+      "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-3/04-content/evidence/water-heater-upkeep-hub.json"
+    },
+    {
+      "unit_id": "site-3/drain-and-sewer-care-hub",
+      "unit_type": "topic_hub",
+      "kind": "paragraphs",
+      "path": "site-3/04-content/pages/drain-and-sewer-care-hub.md",
+      "items": [
+        "body_h1: body line 2 Drain and Sewer Care",
+        "hub_child_link_missing: drain-and-sewer-care-hub -> decoding-gurgle-sounds /drain-and-sewer-care-hub/decoding-gurgle-sounds",
+        "hub_child_link_missing: drain-and-sewer-care-hub -> choosing-a-safer-drain-cleaner /drain-and-sewer-care-hub/choosing-a-safer-drain-cleaner",
+        "hub_child_link_missing: drain-and-sewer-care-hub -> removing-hair-from-a-shower-trap /drain-and-sewer-care-hub/removing-hair-from-a-shower-trap",
+        "hub_child_link_missing: drain-and-sewer-care-hub -> reading-a-main-cleanout-cap /drain-and-sewer-care-hub/reading-a-main-cleanout-cap",
+        "hub_child_link_missing: drain-and-sewer-care-hub -> cleaning-the-pop-up-stopper /drain-and-sewer-care-hub/cleaning-the-pop-up-stopper",
+        "cross_site_heading_repeat: \"Next steps\" also on site-4"
+      ],
+      "group": "site-3",
+      "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-3/04-content/briefs/repairs/drain-and-sewer-care-hub.json",
+      "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-3/04-content/evidence/drain-and-sewer-care-hub.json"
+    },
+    {
+      "unit_id": "site-3/draining-scale-fast",
+      "unit_type": "article",
+      "kind": "paragraphs",
+      "path": "site-3/04-content/pages/draining-scale-fast.md",
+      "items": [
+        "body_h1: body line 2 Draining Scale Fast",
+        "cross_site_heading_repeat: \"Conclusion\" also on site-1"
+      ],
+      "group": "site-3",
+      "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-3/04-content/briefs/repairs/draining-scale-fast.json",
+      "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-3/04-content/evidence/draining-scale-fast.json"
+    },
+    {
+      "unit_id": "site-3/decoding-gurgle-sounds",
+      "unit_type": "article",
+      "kind": "paragraphs",
+      "path": "site-3/04-content/pages/decoding-gurgle-sounds.md",
+      "items": [
+        "body_h1: body line 2 Decoding Gurgle Sounds",
+        "cross_site_heading_repeat: \"Conclusion\" also on site-1"
+      ],
+      "group": "site-3",
+      "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-3/04-content/briefs/repairs/decoding-gurgle-sounds.json",
+      "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-3/04-content/evidence/decoding-gurgle-sounds.json"
+    },
+    {
+      "unit_id": "site-3/calibrating-a-heater-thermostat",
+      "unit_type": "article",
+      "kind": "paragraphs",
+      "path": "site-3/04-content/pages/calibrating-a-heater-thermostat.md",
+      "items": [
+        "body_h1: body line 2 Calibrating a Heater Thermostat",
+        "cross_site_heading_repeat: \"Conclusion\" also on site-1"
+      ],
+      "group": "site-3",
+      "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-3/04-content/briefs/repairs/calibrating-a-heater-thermostat.json",
+      "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-3/04-content/evidence/calibrating-a-heater-thermostat.json"
+    },
+    {
+      "unit_id": "site-3/choosing-a-safer-drain-cleaner",
+      "unit_type": "article",
+      "kind": "paragraphs",
+      "path": "site-3/04-content/pages/choosing-a-safer-drain-cleaner.md",
+      "items": [
+        "body_h1: body line 2 Choosing a Safer Drain Cleaner",
+        "cross_site_heading_repeat: \"Conclusion\" also on site-1"
+      ],
+      "group": "site-3",
+      "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-3/04-content/briefs/repairs/choosing-a-safer-drain-cleaner.json",
+      "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-3/04-content/evidence/choosing-a-safer-drain-cleaner.json"
+    },
+    {
+      "unit_id": "site-3/removing-hair-from-a-shower-trap",
+      "unit_type": "article",
+      "kind": "paragraphs",
+      "path": "site-3/04-content/pages/removing-hair-from-a-shower-trap.md",
+      "items": [
+        "body_h1: body line 2 Removing Hair From a Shower Trap",
+        "cross_site_heading_repeat: \"Conclusion\" also on site-1"
+      ],
+      "group": "site-3",
+      "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-3/04-content/briefs/repairs/removing-hair-from-a-shower-trap.json",
+      "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-3/04-content/evidence/removing-hair-from-a-shower-trap.json"
+    },
+    {
+      "unit_id": "site-3/bleeding-the-radiant-loop",
+      "unit_type": "article",
+      "kind": "paragraphs",
+      "path": "site-3/04-content/pages/bleeding-the-radiant-loop.md",
+      "items": [
+        "body_h1: body line 2 Bleeding the Radiant Loop",
+        "cross_site_heading_repeat: \"Conclusion\" also on site-1"
+      ],
+      "group": "site-3",
+      "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-3/04-content/briefs/repairs/bleeding-the-radiant-loop.json",
+      "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-3/04-content/evidence/bleeding-the-radiant-loop.json"
+    },
+    {
+      "unit_id": "site-3/reading-a-main-cleanout-cap",
+      "unit_type": "article",
+      "kind": "paragraphs",
+      "path": "site-3/04-content/pages/reading-a-main-cleanout-cap.md",
+      "items": [
+        "body_h1: body line 2 Reading a Main Cleanout Cap",
+        "cross_site_heading_repeat: \"Conclusion\" also on site-1"
+      ],
+      "group": "site-3",
+      "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-3/04-content/briefs/repairs/reading-a-main-cleanout-cap.json",
+      "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-3/04-content/evidence/reading-a-main-cleanout-cap.json"
+    },
+    {
+      "unit_id": "site-3/testing-high-limit-switch",
+      "unit_type": "article",
+      "kind": "paragraphs",
+      "path": "site-3/04-content/pages/testing-high-limit-switch.md",
+      "items": [
+        "body_h1: body line 2 Testing High Limit Switch",
+        "cross_site_heading_repeat: \"Conclusion\" also on site-1"
+      ],
+      "group": "site-3",
+      "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-3/04-content/briefs/repairs/testing-high-limit-switch.json",
+      "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-3/04-content/evidence/testing-high-limit-switch.json"
+    },
+    {
+      "unit_id": "site-3/cleaning-the-pop-up-stopper",
+      "unit_type": "article",
+      "kind": "paragraphs",
+      "path": "site-3/04-content/pages/cleaning-the-pop-up-stopper.md",
+      "items": [
+        "body_h1: body line 2 Cleaning the Pop Up Stopper",
+        "cross_site_heading_repeat: \"Conclusion\" also on site-1"
+      ],
+      "group": "site-3",
+      "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-3/04-content/briefs/repairs/cleaning-the-pop-up-stopper.json",
+      "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-3/04-content/evidence/cleaning-the-pop-up-stopper.json"
+    },
+    {
+      "unit_id": "site-3/testing-the-pressure-relief-valve",
+      "unit_type": "article",
+      "kind": "paragraphs",
+      "path": "site-3/04-content/pages/testing-the-pressure-relief-valve.md",
+      "items": [
+        "body_h1: body line 2 Testing the Pressure Relief Valve",
+        "cross_site_heading_repeat: \"Conclusion\" also on site-1"
+      ],
+      "group": "site-3",
+      "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-3/04-content/briefs/repairs/testing-the-pressure-relief-valve.json",
+      "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-3/04-content/evidence/testing-the-pressure-relief-valve.json"
+    },
+    {
+      "unit_id": "site-3/contact",
+      "unit_type": "contact",
+      "kind": "paragraphs",
+      "path": "site-3/04-content/pages/contact.md",
+      "items": [
+        "body_h1: body line 2 Request Service",
+        "unknown_proper_noun: paragraph-1: Request Service",
+        "cross_site_sentence_repeat: \"This page carries a form.\" also on site-1, site-4",
+        "cross_site_sentence_repeat: \"Your submission is read on this site.\" also on site-1",
+        "cross_site_heading_repeat: \"What happens next\" also on site-1, site-4"
+      ],
+      "group": "site-3",
+      "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-3/04-content/briefs/repairs/contact.json",
+      "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-3/04-content/evidence/contact.json"
+    },
+    {
+      "unit_id": "site-3/thank-you",
+      "unit_type": "thank_you",
+      "kind": "paragraphs",
+      "path": "site-3/04-content/pages/thank-you.md",
+      "items": [
+        "body_h1: body line 2 Thank You",
+        "cross_site_heading_repeat: \"Where to go next\" also on site-2"
+      ],
+      "group": "site-3",
+      "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-3/04-content/briefs/repairs/thank-you.json",
+      "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-3/04-content/evidence/thank-you.json"
+    }
+  ]
+}

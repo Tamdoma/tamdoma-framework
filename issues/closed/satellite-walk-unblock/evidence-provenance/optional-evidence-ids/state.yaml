@@ -1,0 +1,31 @@
+slug: optional-evidence-ids
+phase: merged
+created: 2026-11-01
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#519"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 3
+verdict: {}
+tab: wA:tXC
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1TH
+  B: wA:p1TJ
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-01T09:28:33.332Z
+frozen:
+  .claude/skills/write-satellite-content/test/assemble-page.test.ts: 433017527a3cb3db21083913f22ff02bea872ebc
+  .claude/skills/write-satellite-content/test/content-batch-schemas.test.ts: f121ebac72481143afb12f9573044f3d18a6d295
+  .claude/skills/write-satellite-content/test/finalize-network.test.ts: 09b152c4f27f924d90dd34033fe5a62606674aca
+  .claude/workspaces/seo/satellite-network/test/fixture-network/phases/contract-test.ts: f093193505bdb7fe065db67fa308719bf7dbc8e9
+frozen_cited: []

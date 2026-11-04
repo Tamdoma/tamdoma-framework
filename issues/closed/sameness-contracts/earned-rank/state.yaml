@@ -1,0 +1,54 @@
+slug: earned-rank
+phase: merged
+created: 2026-11-02
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#526"
+  - "Tamdoma/tamdoma-framework#527"
+  - "Tamdoma/tamdoma-framework#528"
+  - "Tamdoma/tamdoma-framework#529"
+busy_since:
+  B: 2026-11-03T00:41:47.607Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tXX
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1VM
+  B: wA:p1VN
+prompted:
+  B: 01a19ec3-41df-7563-94b1-d68f80f0f711
+prompted_at:
+  B: 2026-11-03T00:41:47.608Z
+delivery_error: {}
+merge_stamp: 2026-11-03T00:36:42.987Z
+broadcast:
+  kind: issue
+  name: sameness-contracts
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/sameness-contracts
+  pushed: d9519ff4b7046774bfde500876a60b8e3f531afc
+  sources:
+    - "Tamdoma/tamdoma-framework#526"
+    - "Tamdoma/tamdoma-framework#527"
+    - "Tamdoma/tamdoma-framework#528"
+    - "Tamdoma/tamdoma-framework#529"
+frozen:
+  .claude/skills/_shared/scripts/check-site-design.test.ts: 852cbbe90de127d056ce10c7d65d04d5c76167c9
+  .claude/skills/arch-differentiate-satellite-anatomy/test/acceptance.test.ts: 1996602e53ca366ad36e137cfbd9ce1314559aa9
+  .claude/skills/arch-discover-providers/test/build-providers.test.ts: 1d1667eaab8006d888af80691315f66b37e89bbf
+  .claude/skills/arch-plan-satellite-network/test/one-client-link-e2e-runner.ts: d4014b7907af34e3ddd2f60606ac071388f8a339
+  .claude/skills/test-audit-satellite-network/test/ranked-list.test.ts: 9a3599284517c62fac14e985a0ed3492f6bce50d
+  .claude/skills/test-audit-satellite-network/test/run-fixtures.ts: 2a75d794ba0d154e8181f7f67a31fc789db1ea2f
+  .claude/skills/write-satellite-content/test/assemble-page.test.ts: 3adb40580bfe589d4b0f738a3b5c0519deca135b
+  .claude/skills/write-satellite-content/test/content-weaver-contract.test.ts: a8d53915a1e8b95cb6f2d07fdcbbec6809f685dc
+  .claude/skills/write-satellite-content/test/fixtures/bodies/topn_list.body.md: fe5266f15d6337f90368b4c6d32215cdf3fbbda2
+  .claude/skills/write-satellite-content/test/prepare-briefs.test.ts: 7540354f7c4f89bcd31c3021d7cd43c8b1c0631e
+  .claude/skills/write-satellite-content/test/verify-network.test.ts: 8b68f1684e3e699765d94538604a778259d1692b
+frozen_cited: []

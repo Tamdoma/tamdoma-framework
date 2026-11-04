@@ -1,0 +1,7 @@
+{
+  "_schema_version": "1.0.0",
+  "verdict": "pass",
+  "bound_evidence_sha256": "4dfdb2d7b79ae41223da97a7191e56e054d4a021678f89ef99173a8dc72d337c",
+  "provenance": "verify-session",
+  "findings": []
+}

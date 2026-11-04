@@ -1,0 +1,29 @@
+slug: receipt-one-write
+phase: merged
+created: 2026-11-02
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#522"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tXM
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1V3
+  B: wA:p1V4
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-02T20:11:47.019Z
+frozen:
+  .claude/hooks/tests/harness/receipt-lock-count-preload.ts: c236eb821b837743f48b74e73549c139c19526a1
+  .claude/hooks/tests/receipt-one-write.test.ts: 52d688581045020f72097d2d8e1aa53df35f1804
+frozen_cited: []

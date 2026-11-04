@@ -1,0 +1,42 @@
+slug: directions-variety-axes
+phase: merged
+created: 2026-11-03
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#530"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tY5
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1W4
+  B: wA:p1W5
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-03T14:12:09.923Z
+frozen:
+  .claude/hooks/tests/record-design-step-timing.test.ts: ca2a9a9df449de0ac139343f4af8af5b36e8d94e
+  .claude/hooks/tests/unit-path-authority.test.ts: 5c681468cac2c94571c944903253861f993a756a
+  .claude/skills/_shared/scripts/check-site-design.test.ts: f6cde7607c2c04630003ef17669c6012104d3e61
+  .claude/skills/design-satellite-homepage/test/design-instructions.test.ts: c27670900b02e6132a8ddda42ba2f71588632ead
+  .claude/skills/design-satellite-homepage/test/design-prep.test.ts: 5143db4f225d0a827879282a77ba5af7f4b1e7c6
+  .claude/skills/design-satellite-homepage/test/homepage-directions.test.ts: 248e12248b90e09b0a3f11d7571f74771d3e62c0
+  .claude/skills/design-satellite-homepage/test/repair-regressions.test.ts: 5302a53234dca5417cc5ed5911cf9aef39d3e75b
+  .claude/skills/dev-render-satellite/test/photo-gate.test.ts: 63c7aa454e8dd3505656ace3f0391b01c01c3978
+  .claude/skills/write-satellite-content/test/chrome-gate.test.ts: b2ff91a387d4d66561555ede7623f11faa7c0c9e
+  .claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain/design-plan/HAND-WRITTEN.md: 24120a31997e76ab4a247ce3cc9a6c32587e4b92
+  .claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain/design-plan/homepage-directions.json: 5aa7675e135608b3d83de52849019baa39f9bb25
+  .claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain/seed/00-network/homepage-design-specs/site-1.yaml: 33dca2929a8b9abbe448bd4a53cdc8a94b84f8cd
+  .claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain/seed/00-network/homepage-design-specs/site-2.yaml: 4c2ee0c4e6559fc806a784c72cb5a65f027a54c0
+  .claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain/seed/PROVENANCE.md: eed531bd92379563e054b4db3de747cfd681eddf
+  .claude/workspaces/seo/satellite-network/test/homepage-chain-spine.test.ts: 11d9d82c837acd5f4e104f653e9e9d0f5c534f17
+frozen_cited: []

@@ -1,0 +1,31 @@
+slug: recorded-citation-refresh
+phase: merged
+created: 2026-11-02
+repo: framework
+blocked-by:
+  - recorded-fit-pages
+sources:
+  - "Tamdoma/tamdoma-framework#523"
+  - "Tamdoma/tamdoma-framework#524"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tXS
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1VC
+  B: wA:p1VD
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-02T22:43:48.916Z
+frozen:
+  .claude/skills/arch-discover-providers/test/fit-helpers.ts: b220bce3cadd63cebfa1908b69e2d38a206cd881
+  .claude/skills/arch-discover-providers/test/pool-parity.test.ts: 560d1d7fced384ad8046120b70e4f3cf781788e0
+frozen_cited: []

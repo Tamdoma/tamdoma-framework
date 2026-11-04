@@ -1,5 +1,7 @@
 # Lessons
 
+- Source Markdown labels and rendered list positions can disagree across satellite content checks. Judge numbering against the stated content contract and real writer output before treating a synthetic difference as a Fix. Judgment Nit, 2026-11-03. Mechanism: raw rankItems labels versus rendered rankedListItems positions. History: [ranked-list source labels and rendered positions](history/2026-11-03-ranked-list-source-labels-vs-rendered-position.md).
+
 - Lighthouse's slow-host warning (benchmark index at or below 1000) did not fire at load average 25 on a 32-core host (index 4913.5), so it cannot guard a floor gate against load-distorted scores; repeat a failing page and judge its best run. 2026-10-29. History: [lighthouse slow-host signal misses load](history/2026-10-29-lighthouse-slow-host-signal-misses-load.md).
 
 - A stubbed consent transition and a first-paint provider pass do not prove browser event delivery. Check dispatch and listener targets before claiming compatibility. Judgment Nit, 2026-10-29. History: [event target proof scope](history/2026-10-29-event-target-proof-scope.md).
@@ -264,3 +266,5 @@
 - 2026-10-29: encoding negotiation can let a positive wildcard override an explicit refusal when tokens are matched independently; inspect refusal precedence and establish a real caller before blocking on a crafted edge case; see learnings/history/2026-10-29-encoding-wildcard-refusal-review.md.
 - 2026-10-29: a cross-site repeat fix belongs on the layer that receives the field and converges — mechanism: `verify-network.ts` `rawPageSentences` reads paragraphs only, so headings reach only the model judge, whose repair loop grew 39 to 101 entries (#505); exact repeats go on the deterministic floor. History: learnings/history/2026-10-29-cross-site-repeat-fix-layer.md
 - 2026-10-30: `bun:test`'s `expect(actual, message)` prints the message only on failure — mechanism: capture-settle-trace passed the whole recorded visit trace as the digest expect's second argument, so a passing run emits nothing and a missing-digest red names the mechanism for free; for flake diagnostics prefer expect-message over console.log; see learnings/history/2026-10-30-expect-message-failure-only.md.
+
+- 2026-11-03: state-capture fixtures that omit production scripts can prove impossible UI states — mechanism: nav-groups opened hand-written disclosures together while the real renderer closed earlier groups between browser calls, so a fitting menu failed hidden_links; judge capture with the real emitter and script. Judgment lesson. See learnings/history/2026-11-03-capture-fixtures-need-live-menu-behavior.md.

@@ -1,0 +1,28 @@
+slug: heading-floor-scale
+phase: merged
+created: 2026-11-03
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#530"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tY4
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1W2
+  B: wA:p1W3
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-03T14:00:05.434Z
+frozen:
+  .claude/skills/write-satellite-content/test/verify-network.test.ts: 594fad0c10ab18dcc9fad7380be6ed049e7ac35e
+frozen_cited: []

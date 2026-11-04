@@ -1,0 +1,17 @@
+[record-satellite-write-stage] scratch root: /tmp/satellite-write-stage-Onb7ZK (client-voice/satellite-writing-brief)
+[record-satellite-write-stage] sessions: 05f5db49-9dca-4282-960e-ccc02c708838
+[record-satellite-write-stage] cleanup check: test ! -e /tmp/satellite-write-stage-Onb7ZK -> ok (absent)
+[record-satellite-write-stage] cleanup check: ~/.claude.json projects keys under /tmp/satellite-write-stage-Onb7ZK -> 0
+1211 |     // driver log so repair-side log checks have a stable path.
+1212 |     writeJson(path.join(consumer.root, input.receiptLogRel.slice(1)), {
+1213 |       status: 'failed', gate: input.phaseName, gate_handoff_id: input.gateId, error: run.stderr.slice(0, 500),
+1214 |     });
+1215 |     events.push({ phase: input.phaseName, event: 'failed', at: nowIso(), tool_use_id: toolUseId });
+1216 |     throw new Error(input.phaseName + ' gate ' + input.gateId + ' exited ' + run.code + ': ' + run.stderr.slice(0, 1500));
+                     ^
+error: content-verify gate content-verify-gate-1 exited 1: VERIFY_COPY_VERDICT_MISSING: 00-network/copy-verdict.json (first judgment)
+
+      at runGatePhase (/tmp/claude-1000/-home-ivan-Work-infra-tamdoma-framework/a0c71fd6-26ad-40e4-9976-2238a7ecd22b/scratchpad/proof-wt/.claude/workflow/scripts/run-satellite-live-replay.ts:1216:15)
+      at recordAttempt (/tmp/claude-1000/-home-ivan-Work-infra-tamdoma-framework/a0c71fd6-26ad-40e4-9976-2238a7ecd22b/scratchpad/proof-wt/.claude/workflow/scripts/record-satellite-write-stage.ts:352:16)
+
+exit 1 elapsed 139 s

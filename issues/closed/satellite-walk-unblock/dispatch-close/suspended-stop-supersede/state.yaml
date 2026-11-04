@@ -1,0 +1,29 @@
+slug: suspended-stop-supersede
+phase: merged
+created: 2026-11-01
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#513"
+  - "Tamdoma/tamdoma-framework#514"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tXA
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1TD
+  B: wA:p1TE
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-01T06:53:45.153Z
+frozen:
+  .claude/hooks/tests/phase-advance-replays.test.ts: 5ed0cf66765c023b110356bc4437db3fc9d480c6
+frozen_cited: []

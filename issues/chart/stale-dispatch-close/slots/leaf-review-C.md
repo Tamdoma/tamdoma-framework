@@ -1,0 +1,17 @@
+# Leaf review C: stale-dispatch-close, 2026-11-03
+
+## forked-final-reply
+
+1. **Wrong function name.** Design "Reused unchanged" lists `bindAndClaimDispatchAgent`; no such function exists — the writer is `bindAndClaimDispatchAttempt` (`recheck-completion.ts:650`, `hook-state-tracking.ts:902`). Cosmetic but it is the write the whole leaf hinges on; correct it so the implementer does not hunt a phantom export.
+2. **Criterion 1 fixture gap.** `advance-phase` closing the phase needs the batch's units *proven complete* (`advance-phase.ts:401-416`), and `test-rendered-satellite-batch` units are kind `rendered-review`, whose `domainCheck` requires a schema-valid review artifact (`unit-outcomes.ts:329-360`). The seeded fixture must include that artifact or criterion 1 fails on fixture grounds, not product grounds. One line in the criterion or the test plan.
+3. **Criterion 2 minor tightening.** Name `ended` explicitly: it is the sibling terminal shape on the same entry pick (`effort-evidence.ts:594-607`) and the only consequential refusal the new branch sits next to. "ends with no final reply" covers it semantically, but the chart decision "ended stays refused" should appear where the implementer reads it.
+
+Otherwise holds: offer-guard via `resolveHandbackOffer` is correctly cited (`effort-evidence.ts:715-759`), open-launch ordering is right (`recheck-completion.ts:441-442`), and `replayDeferred`'s deferred-scope deferral is flagged open-for-plan where it belongs (`recheck-completion.ts:471`).
+
+## dead-session-close
+
+4. **"Existing writers" is underspecified on the one field that matters.** `completed_at` has exactly one non-completer writer: `finalizeDispatch` (`hook-state-tracking.ts:975-994`), which also stamps `completion_outcome` and a notice line; `recordDispatchFailure` writes only `failure_evidence` plus an optional hard-break fact (`:1030-1046`). The design must pin which is used and with what outcome stamp — a `blocked` stamp changes what `attemptEvidenceClear`/`recordSuperseded` see (`advance-phase.ts:221-245`). Also pin `hardBreak`: skill-completion writes killed runs with `hardBreak = deliveryEvidence === null` → true (`skill-completion.ts:289`), and matching that keeps `dispatchBreakBlocking`/`hardBreakReplaced` semantics identical (`advance-phase.ts:386-391`).
+5. **Worker id resolution for the unclaimed case.** Criterion 1 requires an unclaimed suspended record; `launched_shells` lives under `agent_lifecycle[lifecycleKey(session, workerAgentId)]` (`hook-state-tracking.ts:1534-1550`), and an unclaimed record has `agent_id === undefined`. The resolution path (`unbound_agent_id`, then `bestTaskId`'s existing preference order at `stop-excluded-worker.ts:296-299`) must be named, or the forked-receipt recovery in `recheck-completion.ts` must be shared — it is not exported today.
+6. **Criterion 2 holds; add one seed note.** The zero-`launched_shells` suspended record (session dead, no shells) is the common forked-writer case — it should close on (a)+(c) alone; the criteria neither require nor forbid it. One line so the implementer does not invent a refusal for it.
+
+Everything else holds: the probe-based death test fails closed as specified, `isKilledRecord`/`recordExcusedByProof`/admission/`enter-blueprint` consumer claims are accurate (`advance-phase.ts:379-433`, `:936-940`, `hook-state-tracking.ts:288-293`), and the residual risk is stated.

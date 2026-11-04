@@ -1,0 +1,28 @@
+slug: unit-outcome-transfer
+phase: merged
+created: 2026-11-03
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#516"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tY3
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1V0
+  B: wA:p1W1
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-03T13:59:23.990Z
+frozen:
+  .claude/hooks/tests/unit-outcome-transfer.test.ts: 8ce2ff967fb834f72519efa66eae3f8dfacfeca3
+frozen_cited: []

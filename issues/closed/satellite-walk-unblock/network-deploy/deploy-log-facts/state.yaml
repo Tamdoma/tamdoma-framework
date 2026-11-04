@@ -1,0 +1,31 @@
+slug: deploy-log-facts
+phase: merged
+created: 2026-11-01
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#509"
+  - "Tamdoma/tamdoma-framework#511"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tXG
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1TS
+  B: wA:p1TT
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-01T07:07:31.091Z
+frozen:
+  .claude/hooks/tests/log-facts.test.ts: 7334fb5ed6dbb776133f1f6dd1e223fc990428f9
+  .claude/skills/dev-cf-pages-deploy/test/deploy-core.test.ts: f6a8023dba4d894a9db011e4e73747dbba6ebc80
+  .claude/skills/dev-cf-pages-deploy/test/network-deploy.test.ts: 9aa667dc416bab78ffc10b332df1be51689a52f5
+frozen_cited: []

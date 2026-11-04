@@ -1,0 +1,28 @@
+slug: fixture-weave-recorder
+phase: merged
+created: 2026-11-03
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#537"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tY8
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1WA
+  B: wA:p1WB
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-03T23:44:33.222Z
+frozen:
+  .claude/hooks/tests/fixture-weave-recorder.test.ts: 3ecd06dc4921e5d62cf7076a6a94e393091879b6
+frozen_cited: []

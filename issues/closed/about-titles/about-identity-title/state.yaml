@@ -1,0 +1,39 @@
+slug: about-identity-title
+phase: merged
+created: 2026-11-03
+repo: framework
+blocked-by:
+  - fixture-weave-recorder
+sources:
+  - "Tamdoma/tamdoma-framework#537"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 3
+verdict: {}
+tab: wA:tY9
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1WC
+  B: wA:p1WD
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-04T10:27:35.115Z
+frozen:
+  .claude/skills/arch-define-entity/test/about-title-catalog.test.ts: c16f7d36fdc40c3dcb4eb297cd43aee51040195a
+  .claude/skills/arch-differentiate-satellite-anatomy/test/acceptance.test.ts: 3050594c319cc46ff99a3680d7d1ef1cc2ab7c94
+  .claude/skills/arch-differentiate-satellite-anatomy/test/fixtures/personas/persona-about.json: 3bee8f09ee89fe4838ebc7ba35a8e897d2e60588
+  .claude/skills/arch-plan-satellite-network/test/link-allocator.test.ts: fd9530c8932a1bb0ef66893a87cdd2fe0de94cc8
+  .claude/skills/arch-plan-satellite-network/test/network-plan.test.ts: 83136c975dad144856c646d92ee81d4b132fc96e
+  .claude/skills/write-satellite-content/test/prepare-briefs.test.ts: 3715a681e31820c7a2ea7934fe8bdf53d91b8438
+frozen_cited:
+  - ".claude/skills/arch-define-entity/test/about-title-catalog.test.ts new file asserting the catalog check over the committed 20-record catalog; assertAboutTitleCatalog and normalizeAboutTitle do not exist at base (red: module export missing)"
+  - .claude/skills/arch-differentiate-satellite-anatomy/test/acceptance.test.ts narrows the titleize loop off about and adds identity-title cases plus fixture persona-about.json; red at planning — no about_title reaches display_title
+  - ".claude/skills/arch-plan-satellite-network/test/network-plan.test.ts adds describe('about identity titles') covering the 10-site/3-slug criterion-1 case (red: Expected 10, Received 3), the pre-field recorded-title replan, and a kept-identity PLAN_DRAW_MISMATCH case"
+  - ".claude/skills/write-satellite-content/test/prepare-briefs.test.ts adds about_title to the fixture persona, projects it in the verbatim-identity assertion and adds the byte-identity/projection case; red at planning — PERSONA_INVALID additionalProperties about_title"
+  - ".claude/skills/arch-plan-satellite-network/test/link-allocator.test.ts adds an exact_match-about regression case (passes at planning: anchorText already returns display_title)"

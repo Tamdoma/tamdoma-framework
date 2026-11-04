@@ -1,0 +1,10 @@
+# Final-shape check: recorded-fit, seat C, round 1, 2026-11-02
+
+## Defects
+
+- F1 · Q3 capacity accounting is under-specified at the wrong grain. "URL capacity = cap minus projected carriers" with pass-1 matching at idea granularity breaks the stated guarantee "a first pick is found whenever any assignment exists". `rebalance-dilutors.ts` emits multiple ideas per site in one run (one per over-cap URL). If two ideas on the same site both list URL X and X has capacity 1, a legal outcome exists (both ideas offer X; `admitDilutorUrls` counts the site once in the carrier `Set`), but charging capacity per idea-admission finds no assignment and halts as exhausted. The same grain error appears in "carriers reuse free": an edge from a carrier site to its carried URL must consume zero capacity, including when the URL is already at cap (`maySiteTakeUrl` in `.claude/skills/arch-plan-satellite-network/scripts/dilutor-contract.ts` returns true for a carrier regardless of carrier count). The matching and the pass-2 extension must both charge capacity per `(site_id, url)` pair where the site is not already a carrier — dedupe ideas of the same site onto one capacity unit — or the guarantee is false on a reachable state. Evidence: `rebalance-dilutors.ts` main per-site idea loop and `admitDilutorUrls(ctx.tally, siteId, candidates)`; `dilutor-contract.ts` `maySiteTakeUrl`, `admitDilutorUrls` (Set semantics). Read 2026-11-02.
+
+## Residual risks (not blocking)
+
+- R1 · "The remedy is Q2's citations refresh, which adds zero-carrier URLs" is only probabilistic: new URLs must also be judged eligible on every citing page of the site. On a narrow-subject page set the refreshed pool can still yield an empty intersection and the halt returns unchanged. Reachable, legal, and no worse than today.
+- R2 · The recorded-mode `--check` evidence verdict now runs when update cycles exist (D3), so a mid-cycle network can newly report `STALE`/`MISSING` where `parityGate` previously returned 0. Intended per the correction; worth a fixture so it does not read as a regression.

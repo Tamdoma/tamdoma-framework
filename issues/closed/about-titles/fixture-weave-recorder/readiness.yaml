@@ -1,0 +1,108 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: operator
+      date: '2026-11-03'
+      answer: 'approved. Do it. The lifecycle needs to run Claude models that are actually being used in the framework for testing. (door pane t5, on issues/chart/about-titles/slots/grant-draft-2.md)'
+    principal: the leaf's implementer seat on this host, launching write-satellite-batch sessions through the batch slot pool group of the framework's write-satellite-batch pin
+    account: operator's local Claude Code login on this host
+    credential:
+      name: claude CLI login (home-directory config of the claude command, never copied)
+      holder: /home/ivan
+    targets: ['Claude model sessions launched by claude -p inside the recorder, at the write-satellite-batch pin read at run time (claude-sonnet-5-5 high on 2026-11-03)']
+    fixtures: []
+    operations:
+      - "the leaf's fixture-network recorder: one known-good session on one fixture site's about unit"
+      - each run's scratch consumer setup, cleanup and trust-key absence check
+    effects: billing only (about $0.52 and 140 s per session, 2026-10-23 precedent); no public, DNS, retention or destructive effect; recordings land under .claude/workspaces/seo/satellite-network/test/fixture-network/sites/
+    bounds: at most 1 known-good recorder session and 1 rerun for this leaf; the door used 1 charting proof session under the same grant; 9 sessions across the chart in total
+    stop_line: never hand-patch a recording; another fixture, a model or pin substitute, or more sessions needs new operator approval; stop and report when a rerun fails
+    expires: when the leaf merges or is abandoned, at most 2026-11-17
+  - approved:
+      by: operator
+      date: '2026-11-03'
+      answer: 'approved, come on. Go. (door pane t5, on issues/chart/about-titles/slots/grant-draft-3.md)'
+    principal: the leaf's implementer seat on this host, running the content-verify copy cycle inside each recorder run
+    account: operator's local Claude Code login on this host
+    credential:
+      name: claude CLI login (home-directory config of the claude command, never copied)
+      holder: /home/ivan
+    targets: ['Claude model sessions for the copy-verdict judgment, repair and recheck, at the write-satellite-content and write-satellite-batch pins read at run time (claude-sonnet-5-5 high on 2026-11-03)']
+    fixtures: []
+    operations:
+      - per recorder run, one copy-verdict judgment session and at most one repair round (one repair session plus one recheck judgment session)
+      - each run's scratch consumer setup, cleanup and trust-key absence check
+    effects: billing only (about $0.45 per session measured 2026-11-03); no public, DNS, retention or destructive effect
+    bounds: at most 3 copy-cycle sessions per recorder run; at most 12 copy-cycle sessions across the chart; chart spend cap $12 including the grant above ($0.45 used by the charting proof)
+    stop_line: a second repair round, a copy-cycle halt needing operator decisions, a model substitute or more sessions needs new operator approval
+    expires: when the leaf merges or is abandoned, at most 2026-11-17
+  - approved:
+      by: operator
+      date: '2026-11-03'
+      answer: 'Approve same bounds (framework root session, after the blocked@implement failure; renews both grants above for runs after the Baseline diff amendment in design.md)'
+    principal: the leaf's implementer seat on this host, launching write-satellite-batch and copy-cycle sessions inside the recorder
+    account: operator's local Claude Code login on this host
+    credential:
+      name: claude CLI login (home-directory config of the claude command, never copied)
+      holder: /home/ivan
+    targets: ['Claude model sessions launched by claude -p inside the recorder, at the write-satellite-batch and write-satellite-content pins read at run time (claude-sonnet-5-5 high on 2026-11-03)']
+    fixtures: []
+    operations:
+      - "the leaf's fixture-network recorder with the verify baseline: one known-good batch session on one fixture site's about unit"
+      - per recorder run, one copy-verdict judgment session and at most one repair round (one repair session plus one recheck judgment session)
+      - each run's scratch consumer setup, cleanup and trust-key absence check
+    effects: billing only (about $0.45-0.52 per session); no public, DNS, retention or destructive effect; recordings land under .claude/workspaces/seo/satellite-network/test/fixture-network/sites/
+    bounds: at most 1 known-good recorder run and 1 rerun after the amendment; at most 3 copy-cycle sessions per run
+    stop_line: never hand-patch a recording; never repair a baseline finding on an unnamed unit; another fixture, a model or pin substitute, or more sessions needs new operator approval; stop and report when the rerun fails
+    expires: when the leaf merges or is abandoned, at most 2026-11-17
+  - approved:
+      by: operator
+      date: '2026-11-03'
+      answer: 'failed again, move it so it passes. (framework root session, on review-B.md OA1 after the check.repair failed stop at db1a74bb89)'
+    principal: the leaf's check.repair seat (B) on this host, running the corrected criterion-1 recorder proof
+    account: operator's local Claude Code login on this host
+    credential:
+      name: claude CLI login (home-directory config of the claude command, never copied)
+      holder: /home/ivan
+    targets: ['Claude model sessions launched by claude -p inside record-fixture-weave.ts for --units site-3/our-story, at the write-satellite-batch and write-satellite-content pins read at run time (claude-sonnet-5-5 high on 2026-11-03)']
+    fixtures: []
+    operations:
+      - 'akrogon run-check --name record -- bun .claude/workflow/scripts/record-fixture-weave.ts --grant "fixture-weave re-record under the 2026-11-03 operator grants" --units site-3/our-story'
+      - per recorder run, one batch session, one copy-verdict judgment session and at most one repair round (one repair session plus one recheck judgment session)
+      - each run's scratch consumer setup, cleanup and trust-key absence check
+    effects: billing only (about $0.31-0.52 per session); no public, DNS, retention or destructive effect; the recording replaces site-3 our-story outputs under .claude/workspaces/seo/satellite-network/test/fixture-network/sites/site-3/04-content/
+    bounds: at most 2 recorder invocations in total, counting every invocation that reaches a paid session whatever its outcome; at most 4 sessions per invocation
+    stop_line: never hand-patch a recording; never repair a baseline finding on an unnamed unit; a third invocation, another unit or fixture, or a model or pin substitute needs new operator approval; stop and report when the second invocation fails
+    expires: when the leaf merges or is abandoned, at most 2026-11-17
+  - approved:
+      by: operator
+      date: '2026-11-03'
+      answer: 'no this is good. Let''s go with your recommendations. Push these changes, and make it pass the test. (framework root session, on review-B.md OA3 after the "Only what we touched" amendment in design.md)'
+    principal: the leaf's check.repair seat (B) on this host, running the corrected criterion-1 recorder proof
+    account: operator's local Claude Code login on this host
+    credential:
+      name: claude CLI login (home-directory config of the claude command, never copied)
+      holder: /home/ivan
+    targets: ['Claude model sessions launched by claude -p inside record-fixture-weave.ts for --units site-3/our-story, at the write-satellite-batch and write-satellite-content pins read at run time (claude-sonnet-5-5 high on 2026-11-03)']
+    fixtures: []
+    operations:
+      - 'akrogon run-check --name record -- bun .claude/workflow/scripts/record-fixture-weave.ts --grant "fixture-weave re-record under the 2026-11-03 operator grants" --units site-3/our-story'
+      - per recorder run, one batch session, one copy-verdict judgment session and at most one repair round (one repair session plus one recheck judgment session); no pre-write baseline judgment
+      - each run's scratch consumer setup, cleanup and trust-key absence check
+    effects: billing only (about $1 per invocation measured 2026-11-03); no public, DNS, retention or destructive effect; the recording replaces site-3 our-story outputs under .claude/workspaces/seo/satellite-network/test/fixture-network/sites/site-3/04-content/
+    bounds: at most 2 recorder invocations in total, counting every invocation that reaches a paid session whatever its outcome; at most 4 sessions per invocation
+    stop_line: never hand-patch a recording; never repair a finding on an unnamed unit; a third invocation, another unit or fixture, or a model or pin substitute needs new operator approval; stop and report when the second invocation fails
+    expires: when the leaf merges or is abandoned, at most 2026-11-17
+retained: []
+proofs:
+  - operation: paid model launch through record-satellite-write-stage.ts (write-satellite-batch session at the run-time pin)
+    command: bun .claude/workflow/scripts/record-satellite-write-stage.ts
+    identity: operator's local Claude Code login (claude 2.1.317)
+    target: one write-satellite-batch session, claude-sonnet-5-5 high, scratch consumer from framework HEAD in a throwaway worktree
+    version: framework 5ff37838c650bed1257a1637a94d8adc407ed889, claude 2.1.317
+    date: '2026-11-03'
+    result: exit 1 after 139 s; batch session 05f5db49-9dca-4282-960e-ccc02c708838 completed ($0.45); content-verify gate refused VERIFY_COPY_VERDICT_MISSING because the recorder has no copy judgment step; repair step owned by fixture-weave-recorder
+    cleanup: recorder scratch root and trust keys absent (printed checks ok); throwaway worktree removed and absent
+    limits: proves login, run-time pin read, batch dispatch and cleanup; not the copy judgment session, finalize or verify acceptance
+    record: issues/chart/about-titles/forks/title-source.md

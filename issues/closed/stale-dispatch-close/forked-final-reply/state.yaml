@@ -1,0 +1,29 @@
+slug: forked-final-reply
+phase: merged
+created: 2026-11-03
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#533"
+  - "Tamdoma/tamdoma-framework#534"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tX0
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1VT
+  B: wA:p1VV
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-03T14:26:53.074Z
+frozen:
+  .claude/hooks/tests/lost-receipt-replay.test.ts: 798987c4a0dd764627ce310f04eeefbd0eb6ea46
+frozen_cited: []
