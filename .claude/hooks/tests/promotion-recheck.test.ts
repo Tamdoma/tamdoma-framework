@@ -739,6 +739,31 @@ test('a local entry outside the deliverable subtree blocks naming it and moves n
   expect(fs.existsSync(path.join(f.root, SHARED_ROOT, 'site-a', 'pack.json')), 'sibling untouched').toBe(true);
 });
 
+test('stray output blocks completion with an absent or empty local subtree', () => {
+  for (const state of ['absent', 'empty'] as const) {
+    const f: Fixture = buildFixture({ rel: 'site-b' });
+    seedSameOriginShared(f);
+    const localSubtree: string = path.join(f.root, LOCAL_ROOT, 'site-b');
+    fs.rmSync(localSubtree, { recursive: true });
+    if (state === 'empty') fs.mkdirSync(localSubtree);
+    writeIn(f.root, `${LOCAL_ROOT}/stray-dir/payload.txt`, 'stray\n');
+    const recordBefore: string = sharedRecordText(f);
+    const siteBBefore: string = fs.readFileSync(path.join(f.root, SHARED_ROOT, 'site-b', 'tokens.yaml'), 'utf8');
+    const markerBefore: string = fs.readFileSync(path.join(f.root, LOCAL_ROOT, 'promoted-to.txt'), 'utf8');
+
+    const result: ReturnType<typeof spawnSync> = f.runPosttoolSync(SUCCESS_OUTPUT);
+    const output: string = `${result.stdout}\n${result.stderr}`;
+    expect(f.phase(), `${state} subtree with stray output blocks completion`).toBe('promote');
+    expect(output).toContain('stray-dir');
+    expect(fs.readFileSync(path.join(f.root, LOCAL_ROOT, 'stray-dir', 'payload.txt'), 'utf8')).toBe('stray\n');
+    expect(fs.existsSync(localSubtree)).toBe(state === 'empty');
+    expect(fs.readFileSync(path.join(f.root, LOCAL_ROOT, 'promoted-to.txt'), 'utf8')).toBe(markerBefore);
+    expect(fs.readFileSync(path.join(f.root, SHARED_ROOT, 'site-b', 'tokens.yaml'), 'utf8')).toBe(siteBBefore);
+    expect(sharedRecordText(f)).toBe(recordBefore);
+    expect(fs.readFileSync(path.join(f.root, SHARED_ROOT, 'site-a', 'pack.json'), 'utf8')).toBe('{"site":"a"}\n');
+  }
+});
+
 test('a marker-only local root takes the repair path for a nested deliverable', () => {
   const f = buildFixture({ rel: 'site-b' });
   seedSameOriginShared(f);
