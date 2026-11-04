@@ -76,6 +76,10 @@ import {
 	versionLt,
 } from "./render-sites";
 import { hasSitePackage } from "../../_shared/libraries/site-design";
+import {
+	stageContactPairFor,
+	stagePersonasFor,
+} from "../../_shared/libraries/frozen-bundle-inputs";
 import { prepareSiteDist, SiteRenderHalt } from "./site-dist";
 import {
 	ensureNetworkAssignments,
@@ -218,17 +222,25 @@ function prepareSite(plan: SitePlan): string[] {
 			site_id: plan.siteId,
 		}),
 	);
-	let bundlePath: string;
+	let version: ReturnType<typeof versionDirFor>;
 	try {
-		bundlePath = versionDirFor(plan.rendererVersion, plan.siteId).bundlePath;
+		version = versionDirFor(plan.rendererVersion, plan.siteId);
 	} catch (error) {
 		if (error instanceof RenderNetworkHalt) {
 			throw new PhotoGateHalt(error.code, plan.siteId, error.message);
 		}
 		throw error;
 	}
+	// Prepare feeds the bundle the same era-shaped inputs the render
+	// staging uses; restored before any placement input is consumed.
+	const personaOriginals = stagePersonasFor(version.dir, [plan.siteRoot]);
+	const contactOriginals = stageContactPairFor(
+		version.dir,
+		plan.siteRoot,
+		version.bundlePath,
+	);
 	try {
-		const proc = spawnSync("bun", [bundlePath, requestPath], {
+		const proc = spawnSync("bun", [version.bundlePath, requestPath], {
 			encoding: "utf8",
 		});
 		if (proc.status !== 0) {
@@ -250,6 +262,12 @@ function prepareSite(plan: SitePlan): string[] {
 		return Array.isArray(out.written) ? (out.written as string[]) : [];
 	} finally {
 		rmSync(requestPath, { force: true });
+		for (const [personaPath, raw] of personaOriginals) {
+			writeFileSync(personaPath, raw);
+		}
+		for (const [stagedPath, raw] of contactOriginals) {
+			writeFileSync(stagedPath, raw);
+		}
 	}
 }
 

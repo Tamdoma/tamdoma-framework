@@ -65,7 +65,7 @@ function makeSiteRoot(siteId: string, spec: PlacementSpec): string {
 					parent_url_path: null,
 					display_title: "Contact",
 					depth: 0,
-					contact_pair: { field_profile: "standard", layout: "two-column" },
+					contact_pair: { field_profile: "split_message", layout: "two-column" },
 				},
 				{
 					url_path: "/contact/thank-you",

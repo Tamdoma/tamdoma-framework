@@ -46,6 +46,7 @@ import {
 	writeJson,
 } from "./fixture-ctx";
 import { readImageDimensions, type PhotoEntry } from "../scripts/photo-image";
+import { stagePersonasFor } from "../../_shared/libraries/frozen-bundle-inputs";
 import { listPhotoTargets } from "../scripts/photo-targets";
 import { renderSiteDist } from "../scripts/site-dist";
 import { RENDERER_VERSION } from "../scripts/render-sites";
@@ -489,8 +490,16 @@ describe("render.js prepare mode", () => {
 				requestPath,
 				JSON.stringify({ mode: "prepare", site_root: siteRoot, site_id: "site-1" }),
 			);
+			// The pooled bundle validates the persona against its own frozen
+			// schema; the live generator's persona carries fields it cannot
+			// parse. Stage them out for the prepare run and restore after.
+			const personaOriginals = stagePersonasFor(
+				dirname(bundlePath),
+				[siteRoot],
+			);
 			const proc = spawnSync("bun", [bundlePath, requestPath], { encoding: "utf8" });
 			rmSync(requestPath, { force: true });
+			for (const [personaPath, raw] of personaOriginals) writeFileSync(personaPath, raw);
 			expect(proc.status).toBe(0);
 			expect(JSON.parse(proc.stdout.trim().split("\n").pop() ?? "{}")).toMatchObject({
 				renderer_version: FROZEN_PIN,

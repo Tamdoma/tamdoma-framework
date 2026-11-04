@@ -293,11 +293,11 @@ describe('grouped site nav', () => {
 		const summaries = groups.map((g) => g.querySelector('summary')?.text?.trim() ?? '');
 		expect(summaries).toContain('Water Heater Services');
 		expect(summaries).toContain('Plumbing Installation');
-		// Top level: the 7 other selected routes plus the 2 groups; home and
-		// About carry no group.
+		// Top level: the 8 other selected routes plus the 2 groups; home and
+		// About carry no group. The refreshed chain seed adds /contact.
 		const topUl = siteNav?.querySelector('ul');
 		const topLis = (siteNav?.querySelectorAll('li') ?? []).filter((li) => li.parentNode === topUl);
-		expect(topLis.length).toBe(7);
+		expect(topLis.length).toBe(8);
 		// Order follows nav_routes: a group occupies its parent's slot.
 		const topKeys = topLis.map((li) =>
 			li.querySelector('details.site-nav-group') !== null
@@ -312,6 +312,7 @@ describe('grouped site nav', () => {
 			'/awards-and-recognition',
 			'/why-you-should-consider-plumbing-as-a-career',
 			'/roto-rooter-jingle-turns-67',
+			'/contact',
 		]);
 		// {{{nav}}} shows the same tree as nested lists — no details inside.
 		const menu = root.querySelector('details.site-menu');

@@ -14,7 +14,7 @@ import { rebuildSessionBodies } from '../../../workspaces/seo/satellite-network/
 const REPO_ROOT = join(import.meta.dir, '..', '..', '..', '..');
 const FIXTURE_SITES = join(REPO_ROOT, '.claude', 'workspaces', 'seo', 'satellite-network', 'test', 'fixture-network', 'sites');
 const ASSEMBLE_REL = '.claude/skills/write-satellite-content/scripts/assemble-page.ts';
-const BASE_REV = 'fc5a3a56ac282bb0af4b9471178b11f611cb7b8e'; // leaf merge-base with main
+const BASE_REV = 'c660cdb05e64008553943247b36b8910a64e7198'; // leaf merge-base with main
 const REPLAY_RELS = ['pages/contact.md', 'evidence/contact.json', 'weave-manifest.json'];
 // The replayable slice: site-2 and site-4 contact pages carry no body-level
 // h1, so the body_h1 finding gate (present on base and head) does not abort

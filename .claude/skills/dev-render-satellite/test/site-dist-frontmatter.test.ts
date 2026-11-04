@@ -66,7 +66,7 @@ function makeSite(siteId: string, pages: Array<[string, string]>): string {
 			site_type: "partner_business",
 			pages: [
 				{ url_path: "/", slug: "home", page_kind: "home", parent_url_path: null, display_title: "Home", depth: 0 },
-				{ url_path: "/contact", slug: "contact", page_kind: "contact", parent_url_path: null, display_title: "Contact", depth: 0, contact_pair: { field_profile: "standard", layout: "two-column" } },
+				{ url_path: "/contact", slug: "contact", page_kind: "contact", parent_url_path: null, display_title: "Contact", depth: 0, contact_pair: { field_profile: "split_message", layout: "two-column" } },
 				{ url_path: "/contact/thank-you", slug: "thank-you", page_kind: "thank_you", parent_url_path: "/contact", display_title: "Thank You", depth: 1 },
 			],
 		}),
