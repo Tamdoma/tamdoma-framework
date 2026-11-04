@@ -36,9 +36,8 @@ function listStart(list: HTMLElement): number {
 // so a window keeps its true ranks. The renderer can split one printed run
 // into more than one ol (the injected client item ships as its own ol), so
 // printed rank, not element adjacency, defines the run. A steps ol naming no
-// provider never joins, a provider named at two different ranks makes its
-// run ambiguous and matches nothing, and non-provider members report null
-// so callers can flag their slots.
+// provider never joins, and non-provider members report null so callers can
+// flag their slots.
 export function rankedListItems(root: HTMLElement, order: string[]): { items: RankedItem[]; start: number } | null {
   const ols = root.querySelectorAll('ol').filter((ol) => ol.closest('li ol') === null);
   const items: Array<RankedItem & { ol: HTMLElement }> = ols
@@ -60,10 +59,7 @@ export function rankedListItems(root: HTMLElement, order: string[]): { items: Ra
   }
   if (current.length > 0) runs.push(current);
 
-  const candidates = runs.filter((run) => {
-    const providers = run.map((item) => item.provider).filter((name) => name !== null);
-    return providers.length > 0 && new Set(providers).size === providers.length;
-  });
+  const candidates = runs.filter((run) => run.some((item) => item.provider !== null));
   if (candidates.length !== 1) return null;
   const [run] = candidates;
   return { items: run.map(({ el, provider, rank }) => ({ el, provider, rank })), start: run[0].rank };
