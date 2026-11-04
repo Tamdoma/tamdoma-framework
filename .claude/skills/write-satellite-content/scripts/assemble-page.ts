@@ -497,15 +497,16 @@ function assemble(briefPath: string, bodyPath: string): number {
     if (effectiveLink === undefined && finalBody.includes(BODY_LINK_SENTINEL)) {
       addFinding('links', 0, 'body_link_sentinel_leftover: ' + slug);
     }
-    // Every top-N page with a dossier prints a truly-numbered prefix of
-    // ranking.order; on the planned page the run reaches the client's earned
-    // rank and its item carries the client link. The prefix checks also run
-    // on refused-injection bodies; the anchor check stays gated on a placed
-    // link, and nothing runs on swap repairs.
+    // Every top-N page with a dossier prints a truly-numbered contiguous
+    // window of ranking.order starting at any rank; on the planned page the
+    // window includes the client's earned rank and its item carries the
+    // client link. The window checks also run on refused-injection bodies;
+    // the anchor check stays gated on a placed link, and nothing runs on
+    // swap repairs.
     if (brief.page_kind === 'topn_list' && brief.provider_context !== null) {
       const root = parse(new MarkdownIt({ html: false, linkify: false }).render(linkedBody));
-      const items = rankedListItems(root);
       const order = brief.provider_context.ranking.order;
+      const found = rankedListItems(root, order);
       // A brief without client_name predates the field: the client is the
       // head of the dossier order, the pre-change invariant.
       const clientRank = order.indexOf(brief.client_name ?? order[0] ?? '') + 1;
@@ -513,25 +514,24 @@ function assemble(briefPath: string, bodyPath: string): number {
         const href = anchor.getAttribute('href');
         return href !== undefined && URL.canParse(href) && new URL(href).href === new URL(clientUrl).href;
       });
-      if (items.length === 0) {
+      if (found === null) {
         addFinding('links', 0, 'ranked_list_section_missing');
       } else {
-        const start = (items[0].parentNode as HTMLElement).getAttribute('start');
-        if (start !== undefined && start !== '1') {
+        const { items, start } = found;
+        if (items[0].provider !== null && start !== order.indexOf(items[0].provider) + 1) {
           addFinding('links', 0, 'ranked_list_numbering');
         }
         items.forEach((item, index) => {
-          const expected = index < order.length ? order[index] : undefined;
-          if (expected === undefined) {
-            addFinding('links', 0, 'ranked_list_extra_item: ' + item.text.trim());
-          } else if (!item.text.includes(expected) && (index !== clientRank - 1 || !itemLinksClient(item))) {
-            addFinding('links', 0, 'ranked_list_item_wrong_provider: ' + item.text.trim());
+          if (start + index > order.length) {
+            addFinding('links', 0, 'ranked_list_extra_item: ' + item.el.text.trim());
+          } else if (item.provider !== order[start - 1 + index] && (index !== clientRank - start || !itemLinksClient(item.el))) {
+            addFinding('links', 0, 'ranked_list_item_wrong_provider: ' + item.el.text.trim());
           }
         });
         if (slug === brief.planned_topn_slug) {
-          const clientItem = clientRank === 0 ? undefined : items[clientRank - 1];
-          if (items.length < clientRank) {
-            addFinding('links', 0, 'ranked_list_stops_before_client');
+          const clientItem = items[clientRank - start]?.el;
+          if (clientRank < start || clientRank >= start + items.length) {
+            addFinding('links', 0, 'ranked_list_excludes_client');
           }
           if (effectiveLink !== undefined && injectionRefusal === null && (clientItem === undefined || !itemLinksClient(clientItem))) {
             addFinding('links', 0, 'ranked_list_client_link_wrong_item: ' + effectiveLink.url);

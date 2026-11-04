@@ -171,7 +171,7 @@ const ITEM_KIND: Record<string, string> = {
   ranked_list_numbering: 'links',
   ranked_list_item_wrong_provider: 'links',
   ranked_list_extra_item: 'links',
-  ranked_list_stops_before_client: 'links',
+  ranked_list_excludes_client: 'links',
   ranked_list_client_link_wrong_item: 'links',
   dilutor_link_missing: 'links',
   dilutor_link_duplicate: 'links',
