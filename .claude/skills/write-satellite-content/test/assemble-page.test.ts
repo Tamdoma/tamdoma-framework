@@ -2212,7 +2212,7 @@ describe('windowed ranked list', () => {
   });
 
   test('the client link in a window item that is not the client slot fails ranked_list_client_link_wrong_item', async () => {
-    const res = await winSeed(winBody('2. Rival Air leads.\n3. ' + BODY_LINK_SENTINEL + ' follows.\n4. Client Co trails.\n'), { client_link: { ...CLIENT, position: 'body' } });
+    const res = await winSeed(winBody('2. ' + BODY_LINK_SENTINEL + ' leads.\n3. Client Co follows.\n4. Delta Air trails.\n'), { client_link: { ...CLIENT, position: 'body' } });
     expect(res.exit).toBe(1);
     expect(res.stdout).toContain('ranked_list_client_link_wrong_item');
   });
