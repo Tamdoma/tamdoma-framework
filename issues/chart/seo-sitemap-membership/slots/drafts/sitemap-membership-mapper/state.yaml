@@ -1,0 +1,7 @@
+slug: sitemap-membership-mapper
+phase: plan.synthesis
+created: '2026-11-04'
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#538"

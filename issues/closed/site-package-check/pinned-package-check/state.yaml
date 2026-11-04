@@ -1,0 +1,38 @@
+slug: pinned-package-check
+phase: merged
+created: 2026-11-04
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#546"
+busy_since:
+  B: 2026-11-04T13:35:52.057Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tYC
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1WJ
+  B: wA:p1WK
+prompted:
+  B: 01a1a6b6-f3fd-74e2-bc58-9a03de867d54
+prompted_at:
+  B: 2026-11-04T13:35:52.057Z
+delivery_error: {}
+merge_stamp: 2026-11-04T13:30:39.579Z
+broadcast:
+  kind: issue
+  name: site-package-check
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/site-package-check
+  pushed: c87e8e806ec5700d3195f5c7b35f3d9b687a9a7a
+  sources:
+    - "Tamdoma/tamdoma-framework#546"
+frozen:
+  .claude/skills/_shared/scripts/check-site-design.test.ts: e2d6ada543db4d444f9dc5ed2bcedfc371dcf0ab
+frozen_cited: []

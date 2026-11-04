@@ -1,0 +1,9 @@
+slug: home-display-render
+phase: plan.synthesis
+created: '2026-11-04'
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#547"
+  - "Tamdoma/tamdoma-framework#548"
+  - "Tamdoma/tamdoma-framework#550"

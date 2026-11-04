@@ -1,0 +1,38 @@
+slug: rerun-subtree-publish
+phase: merged
+created: 2026-11-04
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#541"
+busy_since:
+  B: 2026-11-04T13:48:33.142Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 3
+verdict: {}
+tab: wA:tYB
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1WG
+  B: wA:p1WH
+prompted:
+  B: 01a1a6a5-7880-70b1-9f44-15bde52eaba5
+prompted_at:
+  B: 2026-11-04T13:48:33.142Z
+delivery_error: {}
+merge_stamp: 2026-11-04T13:43:14.890Z
+broadcast:
+  kind: issue
+  name: rerun-promotion
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/rerun-promotion
+  pushed: eb9831cc7341fa614f788c49a42f1964451fbd06
+  sources:
+    - "Tamdoma/tamdoma-framework#541"
+frozen:
+  .claude/hooks/tests/promotion-recheck.test.ts: 4b84003079a8e6ba5a5c68a87a13d2dd91e2362b
+frozen_cited: []

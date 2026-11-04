@@ -1,0 +1,42 @@
+slug: halt-line-signal
+phase: merged
+created: 2026-11-04
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#545"
+busy_since:
+  B: 2026-11-04T12:58:40.747Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tYA
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1WE
+  B: wA:p1WF
+prompted:
+  B: 01a1a69b-4e18-7040-b40f-698f28d5f23b
+prompted_at:
+  B: 2026-11-04T12:58:40.747Z
+delivery_error: {}
+merge_stamp: 2026-11-04T12:52:51.563Z
+broadcast:
+  kind: issue
+  name: halt-prose-match
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/halt-prose-match
+  pushed: f1e713afee933317098c3cc25ae49815dcc7286c
+  sources:
+    - "Tamdoma/tamdoma-framework#545"
+frozen:
+  .claude/hooks/tests/gate-repair-verdict.test.ts: a5d37d72aeb09cfd34271611b3e52a20d8a6b2a9
+  .claude/hooks/tests/gate-repairs-adapter.test.ts: 6cb8528ce12971749e045d92d0d9c1a99a521df3
+  .claude/hooks/tests/halt-signal.test.ts: b3a943d5348db63f1165fa1f4f73db56fe4a0fcd
+  .claude/hooks/tests/hook-runtime-overhead.test.ts: f7306f7c77e9c74d74d0ebd31d321cafaadf5c15
+  .claude/hooks/tests/satellite-trial-ledger.test.ts: d60a24814db2f4ee4a6067bc2f28c6b81e601903
+frozen_cited: []

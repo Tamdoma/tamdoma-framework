@@ -1,0 +1,39 @@
+slug: dilutor-page-groups
+phase: implement
+created: 2026-11-04
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#543"
+busy_since:
+  A: 2026-11-04T14:07:15.595Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tYF
+worktree: /home/ivan/.akrogon/worktrees/framework/dilutor-page-groups
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1WR
+  B: wA:p1WS
+prompted:
+  A: /home/ivan/.pi/agent/sessions/--home-ivan-.akrogon-worktrees-framework-dilutor-page-groups--/2026-11-04T13-23-45-534Z_01a1a6ba-d8fe-7110-aec0-c044f3f63ae6.jsonl
+prompted_at:
+  A: 2026-11-04T14:07:15.595Z
+delivery_error: {}
+frozen:
+  .claude/skills/write-satellite-content/test/assemble-page.test.ts: ca7f749a50d1db208158726a34204e2169124364
+  .claude/skills/write-satellite-content/test/dilutor-opener-select.test.ts: d1ba108c58cacce9a82f8148cdb8795ca844b3c0
+  .claude/skills/write-satellite-content/test/dilutor-page-groups-docs.test.ts: c7765e6c4750ed15e115423a031cee5167f1d540
+  .claude/skills/write-satellite-content/test/predeploy-dilutor-swap.test.ts: 454195854ccef7cc66d100a8abd0c917c78b7094
+  .claude/skills/write-satellite-content/test/prepare-briefs.test.ts: 16216ab507c4632ecca91cc39938bdf70a0e76f9
+  .claude/skills/write-satellite-content/test/rebalance-dilutors.test.ts: af6f980c0c256cce14e2745611a0bb81288d6f70
+  .claude/skills/write-satellite-content/test/update-units.test.ts: 3cb20da136d1fbbdeb3fe9915fc93d1fa66ca220
+  .claude/skills/write-satellite-content/test/verify-network.test.ts: e07ebd7a7fa9972341c989932f295bff40cdfd85
+  .claude/workspaces/seo/satellite-network/test/ledger-schema.test.ts: 3aebf9a1fcf9a60346293a0967f0916213dd1180
+frozen_cited: []
