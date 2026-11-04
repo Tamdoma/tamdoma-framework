@@ -635,7 +635,7 @@ for (const siteId of siteIds) {
 		requestPath = reviewRequestPath;
 	}
 
-	if (operatorRedesign && repair === 'not-repair') {
+	if (operatorRedesign && (repair === 'not-repair' || repair.kind !== 'rebind')) {
 		repair = null;
 		requestPath = join(networkRel, 'homepage-design-request.json');
 	}
