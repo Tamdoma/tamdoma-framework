@@ -221,6 +221,39 @@ describe("check-design-instructions", () => {
 		}
 	});
 
+	test("a rebind spec carrying repair.kind passes the spec gate", () => {
+		// home-rebind-repair criterion 2: the spec names the repair family
+		// through repair.kind; the gate must accept it and keep refusing
+		// undeclared repair keys.
+		const dir = mkdtempSync(join(tmpdir(), "design-spec-"));
+		const spec = join(dir, "site-1-spec.yaml");
+		writeFileSync(spec, VALID_SPEC + "repair:\n  kind: rebind\n  reasons:\n    - literal hero copy\n  revision: 4\n  repairs_used: 1\n");
+		const result = run(["--spec", spec]);
+		expect(result.status, result.stdout + result.stderr).toBe(0);
+		const bad = join(dir, "site-2-spec.yaml");
+		writeFileSync(bad, VALID_SPEC + "repair:\n  reasons: []\n  revision: 4\n  repairs_used: 1\n  note: rebind\n");
+		const rejected = run(["--spec", bad]);
+		expect(rejected.status).toBe(1);
+		expect(rejected.stdout + rejected.stderr).toContain("note");
+	});
+
+	test("the instruction files teach the home hero shape and the rebind scope", () => {
+		// home-rebind-repair criterion 4: the unit text teaches new designs the
+		// bound hero; the repair text scopes a rebind to that hero only. The
+		// fenced rule block stays verbatim SITE_PACKAGE_RULES (checked above),
+		// so these read the prose outside every fence.
+		const outsideFence = (content: string): string =>
+			content.replace(/```[^\n]*\n[\s\S]*?\n```/g, " ");
+		const unit = outsideFence(readFileSync(join(SUBROUTINES, "units", "site-design.md"), "utf8"));
+		const repair = outsideFence(readFileSync(join(SUBROUTINES, "repairs", "site-design-repair.md"), "utf8"));
+		for (const file of [unit, repair]) {
+			expect(file).toContain("{{page.title}}");
+			expect(file).toContain("{{{display.lines}}}");
+		}
+		expect(repair).toContain("rebind");
+		expect(repair).toContain("check-site-design.ts");
+	});
+
 	test("the instructions point the session at the real save check", () => {
 		const subroutine = readFileSync(join(SUBROUTINES, "units", "site-design.md"), "utf8");
 		expect(subroutine).toContain("check-site-design.ts");

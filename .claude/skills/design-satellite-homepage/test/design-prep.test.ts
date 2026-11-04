@@ -72,7 +72,12 @@ interface FixtureSite {
 	repairsUsed?: number;
 	bindingRepair?: object;
 	reviewRequest?: object;
-	homeDisplay?: boolean;
+	/** false writes no 04-content/home-display.json; an object overrides the
+	 * default sidecar's headline text and line texts */
+	homeDisplay?: boolean | { headline?: string; lines?: string[] };
+	/** custom bytes for templates/home.html under a package fixture; false
+	 * declares the template in the manifest but leaves the file absent */
+	homeTemplate?: string | false;
 	/** write 04-content/link-plan.json with this site_placement */
 	clientLinkPlacement?: "footer" | "rank" | "home";
 	/** write 07-build/build-record.json pinned at builtVersion (default 1.11.3) */
@@ -142,8 +147,12 @@ function fixtureNetwork(
 			writeFileSync(join(siteDir, "04-content", "chrome.json"), JSON.stringify(chromeDoc(siteId, site.chrome ?? {}), null, 2) + "\n");
 		}
 		if (site.homeDisplay !== false) {
-			mkdirSync(join(siteDir, "04-content"), { recursive: true });
-			writeFileSync(join(siteDir, "04-content", "home-display.json"), "{}");
+			const display = typeof site.homeDisplay === "object" && site.homeDisplay !== null ? site.homeDisplay : {};
+			writeFileSync(join(siteDir, "04-content", "home-display.json"), JSON.stringify({
+				schema_version: 1,
+				headline: { text: display.headline ?? siteId + " display headline", claims: [] },
+				lines: (display.lines ?? []).map((text) => ({ text, claims: [] })),
+			}));
 		}
 		if (site.clientLinkPlacement !== undefined) {
 			writeFileSync(
@@ -161,7 +170,7 @@ function fixtureNetwork(
 		}
 		if (site.hasPackage) {
 			const designDir = join(siteDir, "05-design-system", "site-design");
-			mkdirSync(designDir, { recursive: true });
+			mkdirSync(join(designDir, "templates"), { recursive: true });
 			writeFileSync(
 				join(designDir, "manifest.json"),
 				JSON.stringify({
@@ -169,8 +178,15 @@ function fixtureNetwork(
 					cycle: site.cycle ?? 1,
 					revision: site.revision ?? 1,
 					repairs_used: site.repairsUsed ?? 0,
+					templates: { home: "templates/home.html" },
 				})
 			);
+			if (site.homeTemplate !== false) {
+				writeFileSync(
+					join(designDir, "templates", "home.html"),
+					site.homeTemplate ?? "<main>{{page.title}}{{{display.lines}}}{{{body}}}</main>"
+				);
+			}
 		}
 		if (site.hasHomepageDesign) {
 			const designDir = join(siteDir, "05-design-system", "homepage-design");
@@ -423,24 +439,33 @@ describe("design-prep renderer upgrade intent", () => {
 		expect(pin.site_ids).toEqual([]);
 	});
 
-	test("an unadmitted package site at or above the floor is unlisted, chrome and resolution unchanged", async () => {
-		const root = fixtureNetwork({ "site-1": { hasPackage: true, built: true, builtVersion: "1.12.0" } });
+	test("an unadmitted packaged site below the current version is listed; at the current version it stays unlisted", async () => {
+		// home-rebind-repair criterion 1: the package plus a below-current build
+		// record selects the site without an emitted unit; a site at the current
+		// version is never listed and its chrome stays untouched.
+		const root = fixtureNetwork({
+			"site-1": { hasPackage: true, built: true, builtVersion: "1.15.0" },
+			"site-2": { hasPackage: true, built: true, builtVersion: RENDERER_VERSION },
+		});
 		const chromeBefore = readFileSync(join(root, "site-1", "04-content", "chrome.json"), "utf8");
 		expect(run("test-network", root).status).toBe(0);
 		const pin = JSON.parse(readFileSync(join(root, "00-network", "renderer-upgrade.json"), "utf8"));
-		expect(pin.site_ids).toEqual([]);
+		expect(pin.site_ids).toEqual(["site-1"]);
 		expect(readFileSync(join(root, "site-1", "04-content", "chrome.json"), "utf8")).toBe(chromeBefore);
-		expect(await resolveRendererVersion({ siteRoot: join(root, "site-1"), siteId: "site-1" })).toBe("1.12.0");
+		expect(await resolveRendererVersion({ siteRoot: join(root, "site-1"), siteId: "site-1" })).toBe("1.15.0");
 	});
 
-	test("an unadmitted packaged site keeps its pin whatever its version", () => {
-		// contact-form-profiles criterion 7: only an emitted design unit selects
-		// a site for upgrade; a package on disk alone never does — not below the
-		// package floor and not below the current renderer.
-		const root = fixtureNetwork({ "site-1": { hasPackage: true, built: true, builtVersion: "1.11.3" }, "site-2": { hasPackage: true, built: true, builtVersion: RENDERER_VERSION } });
+	test("a built site with no package is never listed however far its pin trails", () => {
+		// home-rebind-repair criterion 1: pooled sites (build pinned below the
+		// package floor, no package) are excluded — admission needs the package,
+		// not only an old build record.
+		const root = fixtureNetwork({
+			"site-1": { built: true, builtVersion: "1.11.3" },
+			"site-2": { hasPackage: true, built: true, builtVersion: "1.11.3" },
+		});
 		expect(run("test-network", root).status).toBe(0);
 		const pin = JSON.parse(readFileSync(join(root, "00-network", "renderer-upgrade.json"), "utf8"));
-		expect(pin.site_ids).toEqual([]);
+		expect(pin.site_ids).toEqual(["site-2"]);
 	});
 
 	test("an admitted site pinned below RENDERER_VERSION is listed for upgrade", () => {
@@ -519,15 +544,15 @@ describe("design-prep renderer upgrade intent", () => {
 			"site-2": { hasPackage: true, built: true, builtVersion: RENDERER_VERSION },
 			// configured but its build record vanished: dropped
 			"site-3": { hasPackage: true },
-			// still below target but never listed: reconcile never adds an
-			// unlisted, unadmitted site
+			// state admission now derives the set: site-4's package plus
+			// below-target build record lists it without a prior membership
 			"site-4": { hasPackage: true, built: true, builtVersion: "1.12.1" },
 			// (site-5 is seeded in the file but absent from config: dropped)
 		}, { upgradeFile: JSON.stringify(seeded) });
 		expect(run("test-network", root).status).toBe(0);
 		const pin = JSON.parse(readFileSync(join(root, "00-network", "renderer-upgrade.json"), "utf8"));
 		expect(pin.to_version).toBe(RENDERER_VERSION);
-		expect(pin.site_ids).toEqual(["site-1"]);
+		expect(pin.site_ids).toEqual(["site-1", "site-4"]);
 		expect(await resolveRendererVersion({
 			siteRoot: join(root, "site-1"),
 			siteId: "site-1",
@@ -535,10 +560,10 @@ describe("design-prep renderer upgrade intent", () => {
 		})).toBe(RENDERER_VERSION);
 	});
 
-	test("a rerun adds this run's admitted sites beside kept members", () => {
-		// rerun-state criterion 2: the union rule applies to every member,
-		// not only this run's emitted units — site-1's membership from the
-		// earlier prep is kept while this run admits site-2.
+	test("a rerun derives pending members from state, not just the emitted units", () => {
+		// rerun-state criterion 2 + home-rebind-repair criterion 1: site-2's
+		// package plus below-target build record joins site-1's membership on
+		// the first run; the operator admission changes nothing.
 		const root = fixtureNetwork({
 			"site-1": { hasPackage: true, built: true, builtVersion: "1.11.3" },
 			"site-2": { built: true, builtVersion: "1.12.1", hasPackage: true },
@@ -547,7 +572,7 @@ describe("design-prep renderer upgrade intent", () => {
 		});
 		expect(run("test-network", root).status).toBe(0);
 		let pin = JSON.parse(readFileSync(join(root, "00-network", "renderer-upgrade.json"), "utf8"));
-		expect(pin.site_ids).toEqual(["site-1"]);
+		expect(pin.site_ids).toEqual(["site-1", "site-2"]);
 
 		writeFileSync(
 			join(root, "00-network", "homepage-design-request.json"),
@@ -1198,8 +1223,8 @@ describe("design-prep rerun sequence", () => {
 			expect(readFileSync(displayCopyHandoffPath(root, "site-1"), "utf8")).toBe(outstanding);
 		});
 
-		// Leg 4: site-2's recorded repair admits it and lists it for upgrade
-		// (its build pins below RENDERER_VERSION).
+		// Leg 4: site-2's recorded repair admits it; both packaged sites below
+		// RENDERER_VERSION are listed under state admission.
 		writeFileSync(
 			join(root, "site-2", "05-design-system", "site-design", "binding-repair.json"),
 			JSON.stringify({ site: "site-2", evidence: "headline binding drift" })
@@ -1207,21 +1232,21 @@ describe("design-prep rerun sequence", () => {
 		await check("leg4 admit site-2", () => {
 			expect(run(NETWORK, root, specEnv).status).toBe(0);
 			expect(handoffs(root)).toContain("site-2.json");
-			expect(upgradePin().site_ids).toEqual(["site-2"]);
+			expect(upgradePin().site_ids).toEqual(["site-2", "site-3"]);
 		});
 		// The repair lands: revision 2 spends the cycle's allowance.
 		writeFileSync(
 			join(root, "site-2", "05-design-system", "site-design", "manifest.json"),
-			JSON.stringify({ manifest_version: 2, cycle: 1, revision: 2, repairs_used: 1 })
+			JSON.stringify({ manifest_version: 2, cycle: 1, revision: 2, repairs_used: 1, templates: { home: "templates/home.html" } })
 		);
 
-		// Leg 5: a zero-unit rerun keeps the pending member — the build phase
+		// Leg 5: a zero-unit rerun keeps the pending members — the build phase
 		// still upgrades site-2 instead of rendering nav_routes chrome on the
 		// old pinned renderer.
 		await check("leg5 zero-unit keep", async () => {
 			expect(run(NETWORK, root, specEnv).status).toBe(0);
 			const pin = upgradePin();
-			expect(pin.site_ids).toEqual(["site-2"]);
+			expect(pin.site_ids).toEqual(["site-2", "site-3"]);
 			expect(await resolveRendererVersion({
 				siteRoot: join(root, "site-2"),
 				siteId: "site-2",
@@ -1229,7 +1254,7 @@ describe("design-prep rerun sequence", () => {
 			})).toBe(RENDERER_VERSION);
 		});
 
-		// Leg 6: site-3's later admission is added beside the kept member.
+		// Leg 6: site-3's later admission lands beside the kept members.
 		writeFileSync(
 			join(root, "00-network", "homepage-design-request.json"),
 			JSON.stringify({ operator_named_sites: ["site-3"] })
@@ -1244,7 +1269,7 @@ describe("design-prep rerun sequence", () => {
 		// later runs keep its pending membership without re-admitting it.
 		writeFileSync(
 			join(root, "site-3", "05-design-system", "site-design", "manifest.json"),
-			JSON.stringify({ manifest_version: 2, cycle: 1, revision: 2, repairs_used: 0 })
+			JSON.stringify({ manifest_version: 2, cycle: 1, revision: 2, repairs_used: 0, templates: { home: "templates/home.html" } })
 		);
 
 		// Leg 7: site-2's build record reaches the target; the next prep
@@ -1259,5 +1284,188 @@ describe("design-prep rerun sequence", () => {
 		});
 
 		expect(failures).toEqual([]);
+	});
+});
+
+describe("design-prep home rebind", () => {
+	// A built package site whose home template carries the sidecar copy as
+	// literal text (no {{{display.lines}}} binding) is the stale hero the
+	// rebind trigger targets.
+	const LEGACY_HERO = "<main><h1>site-1 display headline</h1>{{{body}}}</main>";
+	const COMPLIANT_HERO = "<main>{{page.title}}{{{display.lines}}}{{{body}}}</main>";
+	const boundManifest = (cycle: number, revision: number, repairsUsed: number): string =>
+		JSON.stringify({ manifest_version: 2, cycle, revision, repairs_used: repairsUsed, templates: { home: "templates/home.html" } });
+	const savePackage = (root: string, siteId: string, cycle: number, revision: number, repairsUsed: number, template: string): void => {
+		const dir = join(root, siteId, "05-design-system", "site-design");
+		writeFileSync(join(dir, "manifest.json"), boundManifest(cycle, revision, repairsUsed));
+		writeFileSync(join(dir, "templates", "home.html"), template);
+	};
+
+	test("prep admits every built package site below RENDERER_VERSION and leaves pooled, unbuilt and at-version sites out", () => {
+		const root = fixtureNetwork({
+			"site-1": { hasPackage: true, built: true, builtVersion: "1.11.3" },
+			"site-2": { hasPackage: true, built: true, builtVersion: RENDERER_VERSION },
+			"site-3": { built: true, builtVersion: "1.11.3" },
+			"site-4": { hasPackage: true },
+		});
+		expect(run("test-network", root).status).toBe(0);
+		const pin = JSON.parse(readFileSync(join(root, "00-network", "renderer-upgrade.json"), "utf8"));
+		expect(pin.to_version).toBe(RENDERER_VERSION);
+		expect(pin.site_ids).toEqual(["site-1"]);
+	});
+
+	test("a rebind emits one unit past the allowance with the pending review kept pending, the rerun reuses the unit, and the request routes after the save", () => {
+		const root = fixtureNetwork({
+			"site-1": {
+				hasPackage: true, built: true, cycle: 2, revision: 3, repairsUsed: 1,
+				homeTemplate: LEGACY_HERO,
+				reviewRequest: { reasons: ["same hero as site-9"] },
+			},
+		});
+		expect(run("test-network", root).status).toBe(0);
+		expect(handoffs(root)).toContain("site-1.json");
+		expect(spec(root, "site-1")).toMatchObject({
+			cycle: 2,
+			revision: 4,
+			repairs_used: 1,
+			repair: { kind: "rebind", revision: 4, repairs_used: 1 },
+		});
+		const handoff = readHandoff(root, "site-1.json");
+		expect(handoff.id).toBe("homepage-design-test-network-site-1-c2-r4");
+		expect((handoff.inputs as { repair: { kind: string } }).repair.kind).toBe("design");
+		const reviewPath = join(root, "site-1", "05-design-system", "design-review-request.json");
+		expect(JSON.parse(readFileSync(reviewPath, "utf8")).consumed_at).toBeUndefined();
+		expect(JSON.parse(readFileSync(join(root, "00-network", "homepage-design-blocked.json"), "utf8"))).toEqual([]);
+
+		const handoffBytes = readFileSync(join(root, "00-network", "homepage-design-handoffs", "site-1.json"), "utf8");
+		expect(run("test-network", root).status).toBe(0);
+		expect(readFileSync(join(root, "00-network", "homepage-design-handoffs", "site-1.json"), "utf8")).toBe(handoffBytes);
+		expect(JSON.parse(readFileSync(reviewPath, "utf8")).consumed_at).toBeUndefined();
+
+		savePackage(root, "site-1", 2, 4, 1, COMPLIANT_HERO);
+		expect(run("test-network", root).status).toBe(0);
+		expect(handoffs(root)).not.toContain("site-1.json");
+		const blocked = JSON.parse(readFileSync(join(root, "00-network", "homepage-design-blocked.json"), "utf8"));
+		expect(blocked.some((row: { site: string }) => row.site === "site-1")).toBe(true);
+		expect(JSON.parse(readFileSync(reviewPath, "utf8")).consumed_at).toBeUndefined();
+	});
+
+	test("the rebind spec carries cycle and repairs_used verbatim while revision advances once", () => {
+		const root = fixtureNetwork({
+			"site-1": { hasPackage: true, built: true, cycle: 2, revision: 3, repairsUsed: 0, homeTemplate: LEGACY_HERO },
+		});
+		expect(run("test-network", root).status).toBe(0);
+		const emitted = spec(root, "site-1");
+		expect(emitted.cycle).toBe(2);
+		expect(emitted.revision).toBe(4);
+		expect(emitted.repairs_used).toBe(0);
+		expect(emitted.repair).toMatchObject({ kind: "rebind", repairs_used: 0, revision: 4 });
+	});
+
+	test("a text node equal to the sidecar headline triggers the rebind even when the template binds display.lines", () => {
+		const root = fixtureNetwork({
+			"site-1": {
+				hasPackage: true, built: true,
+				homeTemplate: "<main>{{page.title}}{{{display.lines}}}<p>site-1 display headline</p>{{{body}}}</main>",
+			},
+		});
+		expect(run("test-network", root).status).toBe(0);
+		expect(handoffs(root)).toContain("site-1.json");
+		expect((spec(root, "site-1").repair as { kind?: string } | undefined)?.kind).toBe("rebind");
+	});
+
+	test("a text node equal to one of the sidecar lines triggers the rebind", () => {
+		const root = fixtureNetwork({
+			"site-1": {
+				hasPackage: true, built: true,
+				homeDisplay: { lines: ["Trusted for forty years."] },
+				homeTemplate: "<main>{{page.title}}{{{display.lines}}}<footer>Trusted for forty years.</footer>{{{body}}}</main>",
+			},
+		});
+		expect(run("test-network", root).status).toBe(0);
+		expect((spec(root, "site-1").repair as { kind?: string } | undefined)?.kind).toBe("rebind");
+	});
+
+	test("a compliant site with no literal sidecar copy emits no rebind", () => {
+		const root = fixtureNetwork({ "site-1": { hasPackage: true, built: true } });
+		expect(run("test-network", root).status).toBe(0);
+		expect(handoffs(root).filter((name) => name.startsWith("site-1"))).toEqual([]);
+		expect(JSON.parse(readFileSync(join(root, "00-network", "homepage-design-blocked.json"), "utf8"))).toEqual([]);
+	});
+
+	test("a rebind output still failing the trigger is dispatched again", () => {
+		const root = fixtureNetwork({
+			"site-1": { hasPackage: true, built: true, cycle: 2, revision: 3, repairsUsed: 1, homeTemplate: LEGACY_HERO },
+		});
+		expect(run("test-network", root).status).toBe(0);
+		expect(spec(root, "site-1").revision).toBe(4);
+		// The rebound package saved but the designer left the literal hero.
+		savePackage(root, "site-1", 2, 4, 1, LEGACY_HERO);
+		expect(run("test-network", root).status).toBe(0);
+		expect(spec(root, "site-1")).toMatchObject({ revision: 5, repair: { kind: "rebind", revision: 5, repairs_used: 1 } });
+	});
+
+	test("an operator request stays pending through the rebind and routes as a redesign after the save", () => {
+		const root = fixtureNetwork(
+			{ "site-1": { hasPackage: true, built: true, cycle: 2, revision: 3, repairsUsed: 1, homeTemplate: LEGACY_HERO } },
+			{ operatorNamed: ["site-1"] },
+		);
+		expect(run("test-network", root).status).toBe(0);
+		expect((spec(root, "site-1").repair as { kind?: string } | undefined)?.kind).toBe("rebind");
+		const requestPath = join(root, "00-network", "homepage-design-request.json");
+		expect(JSON.parse(readFileSync(requestPath, "utf8")).consumed_at).toBeUndefined();
+		savePackage(root, "site-1", 2, 4, 1, COMPLIANT_HERO);
+		expect(run("test-network", root).status).toBe(0);
+		const emitted = spec(root, "site-1");
+		expect(emitted.cycle).toBe(3);
+		expect(emitted.repairs_used).toBe(0);
+		expect(emitted.repair).toBeUndefined();
+		expect(JSON.parse(readFileSync(requestPath, "utf8")).consumed_at).toBeDefined();
+	});
+
+	test("an outstanding handoff and spec at the emitted revision are kept when the trigger flips", () => {
+		// The review repair was emitted (and may be dispatched) at c2-r4 while
+		// the home template still read compliant; the save then left it
+		// non-compliant, so the trigger's rebind at the same revision must not
+		// re-task the outstanding unit.
+		const root = fixtureNetwork({
+			"site-1": {
+				hasPackage: true, built: true, cycle: 2, revision: 3, repairsUsed: 0,
+				reviewRequest: { reasons: ["same hero as site-9"] },
+			},
+		});
+		expect(run("test-network", root).status).toBe(0);
+		const handoffPath = join(root, "00-network", "homepage-design-handoffs", "site-1.json");
+		const specPath = join(root, "00-network", "homepage-design-specs", "site-1.yaml");
+		const handoffBytes = readFileSync(handoffPath, "utf8");
+		const specBytes = readFileSync(specPath, "utf8");
+		expect(loadYaml(specBytes)).toMatchObject({ revision: 4, repair: { reasons: ["same hero as site-9"] } });
+		writeFileSync(join(root, "site-1", "05-design-system", "site-design", "templates", "home.html"), LEGACY_HERO);
+		expect(run("test-network", root).status).toBe(0);
+		expect(readFileSync(handoffPath, "utf8")).toBe(handoffBytes);
+		expect(readFileSync(specPath, "utf8")).toBe(specBytes);
+	});
+
+	test("a built package site missing its sidecar halts INPUT_MISSING naming home-display.json", () => {
+		const root = fixtureNetwork({ "site-1": { hasPackage: true, built: true, homeDisplay: false } });
+		const result = run("test-network", root);
+		expect(result.status).not.toBe(0);
+		expect(result.out).toContain("INPUT_MISSING");
+		expect(result.out).toContain("04-content/home-display.json");
+	});
+
+	test("an invalid sidecar surfaces HOME_DISPLAY_INVALID", () => {
+		const root = fixtureNetwork({ "site-1": { hasPackage: true, built: true, homeDisplay: { headline: "" } } });
+		const result = run("test-network", root);
+		expect(result.status).not.toBe(0);
+		expect(result.out).toContain("HOME_DISPLAY_INVALID");
+	});
+
+	test("an unbuilt package site without a sidecar skips trigger evaluation and emits nothing", () => {
+		// The sidecar halt binds built package sites only; an unbuilt package
+		// site is skipped like any unchanged package and never reads the sidecar.
+		const root = fixtureNetwork({ "site-1": { hasPackage: true, homeDisplay: false } });
+		expect(run("test-network", root).status).toBe(0);
+		expect(handoffs(root).filter((name) => name.startsWith("site-1"))).toEqual([]);
 	});
 });
