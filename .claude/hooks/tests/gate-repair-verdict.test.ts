@@ -116,6 +116,7 @@ describe('criteria 1+2: skill-completion verdict boundary', () => {
     process.chdir(previousCwd);
     project.cleanup();
     resetWorkspaceCache();
+    resetRepoRootCache();
   });
 
   afterEach(() => {
@@ -200,6 +201,7 @@ describe('halt-line-signal: reply signals at the completion boundary', () => {
     process.chdir(previousCwd);
     project.cleanup();
     resetWorkspaceCache();
+    resetRepoRootCache();
   });
 
   afterEach(() => {

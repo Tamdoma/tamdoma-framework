@@ -414,7 +414,7 @@ test('repair refuses a gate log whose last line is status: failed (halt-line-sig
 });
 
 test('repair proceeds past the gate-log rule for a DONE, complete log whose only halt text is prose (halt-line-signal criterion 3)', () => {
-  writeFixture('logs/prose-complete.md', '---\nskill: write-batch\nstatus: success\n---\n\n# gate run\n\nCoverage: complete\n\nThe rendered-review gate passed with no halt: the repairs envelope is empty.\n');
+  writeFixture('logs/prose-complete.md', '---\nskill: write-batch\nresult: DONE\nstatus: success\ncoverage: complete\n---\n\n# gate run\n\nThe rendered-review gate passed with no halt: the repairs envelope is empty.\n');
   const proseLog = rootRef('logs/prose-complete.md');
   const handoff = gateHandoff('gate-prose', proseLog);
   writeFixture('repair-out-prose/u.md', '# unit on disk\n');
