@@ -535,6 +535,10 @@ function resolveSiteIdeas(
       // so the choice check precedes the SOURCE_MISSING probe.
       if (storedChoice() === true) continue;
       const members = memberSlugs(idea.slugs);
+      if (members.length !== idea.slugs.length) {
+        out.rejections.push({ ideaId: idea.idea_id, reason: 'SOURCE_MISSING', detail: 'group source missing: ' + idea.slugs.filter((slug) => !members.includes(slug)).join(',') });
+        continue;
+      }
       if (!members.some(linksReplaceUrl)) {
         out.rejections.push({ ideaId: idea.idea_id, reason: 'SOURCE_MISSING', detail: 'no current body links ' + idea.replace_url });
         continue;
