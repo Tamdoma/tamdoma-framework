@@ -799,10 +799,16 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
     if (typeof targetCity !== 'string') fail('config site ' + siteId + ' has no target_city');
     const manifest = recordedManifests.get(siteId) ?? fail('evidence synthesis: ' + siteId + ' has no recorded manifest to rebuild keep-set evidence from');
     const linkPlan = readJson<{ client_url?: string; rank_topn_slug?: string; planned_topn_slug?: string; pages: { slug: string }[] }>(path.join(siteRootAbs, '04-content', 'link-plan.json'));
-    const dilutors = readJson<{ pages: { slug: string; dilutors: { url: string }[] }[] }>(path.join(siteRootAbs, '04-content', 'dilutors.json'));
     const namedSlugs = new Set(units.filter((u) => u.siteId === siteId && u.slug !== 'chrome').map((u) => u.slug));
     for (const entry of manifest.pages) {
       if (namedSlugs.has(entry.slug)) continue;
+      // Keep-set pages replay their recorded weave: the manifest's own
+      // dilutor links are the recorded placement. The regenerated
+      // dilutors.json can reassign URLs upstream of a recording; asserting
+      // recorded bodies against it would fabricate a keep-set defect.
+      const recordedDilutorUrls = (entry.links ?? [])
+        .filter((link) => link.kind === 'dilutor')
+        .map((link) => link.target_url);
       const evidence = await synthesizeEvidence({
         siteRootAbs,
         slug: entry.slug,
@@ -811,7 +817,7 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
         targetCity,
         clientUrl: linkPlan.client_url ?? config.client.website ?? config.client.primary_site ?? '',
         clientName: config.client.name,
-        dilutorUrls: (dilutors.pages.find((p) => p.slug === entry.slug)?.dilutors ?? []).map((d) => d.url),
+        dilutorUrls: recordedDilutorUrls,
         plannedTopnSlug: linkPlan.planned_topn_slug ?? linkPlan.rank_topn_slug ?? null,
         kind: entry.kind,
       });
