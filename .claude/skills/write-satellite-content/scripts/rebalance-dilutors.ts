@@ -28,6 +28,7 @@ import {
   loadSwapContext,
   pendingIdeas,
   recordSwapIdeas,
+  repeatsRejectedCandidates,
   selectSwapCandidates,
   siteIdeas,
   uniqueIdeaId,
@@ -193,18 +194,7 @@ export async function main(args: string[]): Promise<number> {
           // A rejected idea for the same page group with the identical
           // candidate list means the repair already failed once; widen fit
           // first. A slugs-less rejected idea counts as every citing page.
-          const allCiting = new Set(citingByPair.get(siteId + '/' + idea.replace_url) ?? []);
-          const repeated = existing.some(
-            (held) =>
-              held.idea.kind === 'dilutor_refresh' &&
-              held.idea.replace_url === idea.replace_url &&
-              held.outcome.status === 'rejected' &&
-              (held.idea.slugs ?? [...allCiting]).length === idea.slugs.length &&
-              (held.idea.slugs ?? [...allCiting]).every((slug) => idea.slugs.includes(slug)) &&
-              held.idea.candidate_urls.length === idea.candidate_urls.length &&
-              held.idea.candidate_urls.every((candidate, index) => candidate === idea.candidate_urls[index])
-          );
-          if (repeated) {
+          if (repeatsRejectedCandidates(existing, idea, citingByPair.get(siteId + '/' + idea.replace_url)!)) {
             halt('REBALANCE_SAME_CANDIDATES', siteId + ' already holds a rejected idea for ' + idea.replace_url + ' pages=' + idea.slugs.join(',') + ' with the identical candidates');
           }
           return { ...idea, idea_id: uniqueIdeaId(existing.map((held) => ({ idea: held.idea })), idea.idea_id) };

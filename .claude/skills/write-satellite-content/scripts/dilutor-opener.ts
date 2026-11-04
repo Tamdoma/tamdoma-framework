@@ -456,6 +456,22 @@ export function siteIdeas(current: NetworkLedger, siteId: string): { cycle_id: s
   );
 }
 
+export function repeatsRejectedCandidates(
+  existing: ReturnType<typeof siteIdeas>,
+  idea: { replace_url: string; slugs: string[]; candidate_urls: string[] },
+  citingSlugs: string[]
+): boolean {
+  return existing.some((held) =>
+    held.idea.kind === 'dilutor_refresh' &&
+    held.idea.replace_url === idea.replace_url &&
+    held.outcome.status === 'rejected' &&
+    (held.idea.slugs ?? citingSlugs).length === idea.slugs.length &&
+    (held.idea.slugs ?? citingSlugs).every((slug) => idea.slugs.includes(slug)) &&
+    held.idea.candidate_urls.length === idea.candidate_urls.length &&
+    held.idea.candidate_urls.every((candidate, index) => candidate === idea.candidate_urls[index])
+  );
+}
+
 // Whether the site holds a pending idea on an open entry anywhere in the
 // ledger's cycles (the same open-site condition the tally uses).
 export function pendingIdeas(current: NetworkLedger, siteId: string): UpdateIdea[] {

@@ -26,7 +26,9 @@ import {
   loadSwapContext,
   pendingIdeas,
   recordSwapIdeas,
+  repeatsRejectedCandidates,
   selectSwapCandidates,
+  siteIdeas,
   uniqueIdeaId,
   type CitingPage,
   type SwapCandidateIdea,
@@ -58,6 +60,7 @@ export async function main(args: string[]): Promise<number> {
   // halts. The shared selector assigns one list per idea under the
   // projected cap with per-site disjoint candidates (K7).
   const ideas: SwapCandidateIdea[] = [];
+  const citingBySite = new Map<string, string[]>();
   for (const siteId of ctx.neverDeployed) {
     const citingSlugs: { slug: string; links: Set<string> }[] = [];
     for (const page of ctx.sitemaps.get(siteId)!.pages) {
@@ -71,6 +74,7 @@ export async function main(args: string[]): Promise<number> {
       if (links.has(failedUrl)) citingSlugs.push({ slug: page.slug, links });
     }
     if (citingSlugs.length === 0) continue;
+    citingBySite.set(siteId, citingSlugs.map((page) => page.slug));
     const covered = coveredCitingSlugs(ctx.ledger, siteId, failedUrl);
     if (covered === 'all') continue;
     const pages: CitingPage[] = citingSlugs
@@ -156,10 +160,12 @@ export async function main(args: string[]): Promise<number> {
           const covered = coveredCitingSlugs(current, siteId, idea.replace_url);
           return covered !== 'all' && !idea.slugs.some((slug) => covered.has(slug));
         })
-        .map((idea) => ({
-          ...idea,
-          idea_id: uniqueIdeaId(existingIdeas, idea.idea_id),
-        }));
+        .map((idea) => {
+          if (repeatsRejectedCandidates(siteIdeas(current, siteId), idea, citingBySite.get(siteId)!)) {
+            halt('REBALANCE_SAME_CANDIDATES', siteId + ' already holds a rejected idea for ' + idea.replace_url + ' pages=' + idea.slugs.join(',') + ' with the identical candidates');
+          }
+          return { ...idea, idea_id: uniqueIdeaId(existingIdeas, idea.idea_id) };
+        });
     },
   });
 
