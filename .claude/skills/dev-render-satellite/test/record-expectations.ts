@@ -469,7 +469,17 @@ function stagePersonasFor(
 	versionDir: string,
 	siteRoots: string[],
 ): Map<string, string> {
-	const schema = readJson<{ properties: Record<string, unknown> }>(
+	const schema = readJson<{
+		properties: Record<
+			string,
+			{
+				type?: string;
+				const?: string;
+				additionalProperties?: boolean;
+				properties?: Record<string, unknown>;
+			}
+		>;
+	}>(
 		join(
 			versionDir,
 			"assets",
@@ -486,9 +496,31 @@ function stagePersonasFor(
 				([key]) => key in schema.properties,
 			),
 		);
-		shaped._schema_version = (
-			schema.properties._schema_version as { const: string }
-		).const;
+		// Closed nested objects (editorial_identity) drop fields the frozen
+		// schema predates, the same way the top level does: live personas
+		// carry about_title, old bundles reject it.
+		for (const [key, subschema] of Object.entries(schema.properties)) {
+			if (
+				subschema.type !== "object" ||
+				subschema.additionalProperties !== false
+			)
+				continue;
+			const value = shaped[key];
+			if (
+				value === null ||
+				typeof value !== "object" ||
+				Array.isArray(value)
+			) {
+				delete shaped[key];
+				continue;
+			}
+			shaped[key] = Object.fromEntries(
+				Object.entries(value).filter(
+					([nestedKey]) => nestedKey in (subschema.properties ?? {}),
+				),
+			);
+		}
+		shaped._schema_version = schema.properties._schema_version.const;
 		writeJson(personaPath, shaped);
 	}
 	return originals;
