@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { copyFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -1312,6 +1312,56 @@ describe("design-prep home rebind", () => {
 		const pin = JSON.parse(readFileSync(join(root, "00-network", "renderer-upgrade.json"), "utf8"));
 		expect(pin.to_version).toBe(RENDERER_VERSION);
 		expect(pin.site_ids).toEqual(["site-1"]);
+	});
+
+	test("a partial update rebinds qualifying sites outside the cycle without routing their ordinary requests", () => {
+		const fixtureDir: string = join(REPO_ROOT, ".claude", "workspaces", "seo", "satellite-network", "test", "fixture-network");
+		const config: { network_id: string } = JSON.parse(readFileSync(join(fixtureDir, "control", "satellite-network-config.json"), "utf8"));
+		const fixture: string = fixtureNetwork({
+			"site-1": { hasPackage: true, built: true },
+			"site-2": { hasPackage: true, built: true, repairsUsed: 1, homeTemplate: LEGACY_HERO, reviewRequest: { reasons: ["shared literal sentence"] } },
+			"site-3": { hasPackage: true, built: true, reviewRequest: { reasons: ["ordinary repair outside the cycle"] } },
+			"site-4": { homeDisplay: false },
+		}, { operatorNamed: ["site-3", "site-4"] });
+		const sandbox: string = mkdtempSync(join(tmpdir(), "design-prep-cycle-"));
+		const artifact: string = join(sandbox, "seo", "satellite-network", config.network_id);
+		const control: string = join(sandbox, ".spec", "workspaces", "seo", "satellite-network", config.network_id);
+		try {
+			mkdirSync(dirname(artifact), { recursive: true });
+			renameSync(fixture, artifact);
+			mkdirSync(control, { recursive: true });
+			copyFileSync(join(fixtureDir, "control", "satellite-network-config.json"), join(control, "satellite-network-config.json"));
+			writeFileSync(join(control, "ledger.json"), JSON.stringify({
+				network_id: config.network_id,
+				current_state: "building",
+				sites: [],
+				phase_log: [],
+				update_cycles: [{
+					cycle_id: "partial-update",
+					opened_at: "2026-11-04T00:00:00Z",
+					gate_intent: null,
+					sites: [{ site_id: "site-1", state: "open", suggestions_sha256: "0".repeat(64), ideas: [], baseline_revision: "revision", baseline_dist_tree_hash: "0".repeat(64) }],
+				}],
+			}));
+			for (let attempt: number = 0; attempt < 2; attempt += 1) {
+				const result = spawnSync("bun", [SCRIPT, config.network_id], {
+					cwd: sandbox,
+					encoding: "utf8",
+					env: { ...process.env, CLAUDE_PROJECT_DIR: sandbox, TAMDOMA_TEST_SPEC_ROOT: join(sandbox, ".spec") },
+				});
+				expect(result.status, result.stdout + result.stderr).toBe(0);
+				expect(handoffs(artifact)).toEqual(["site-2.json"]);
+				expect(spec(artifact, "site-2")).toMatchObject({ cycle: 1, revision: 2, repairs_used: 1, repair: { kind: "rebind" } });
+				for (const siteId of ["site-2", "site-3"]) {
+					const requestPath: string = join(artifact, siteId, "05-design-system", "design-review-request.json");
+					expect(JSON.parse(readFileSync(requestPath, "utf8")).consumed_at).toBeUndefined();
+				}
+				expect(JSON.parse(readFileSync(join(artifact, "00-network", "homepage-design-request.json"), "utf8")).consumed_at).toBeUndefined();
+				expect(JSON.parse(readFileSync(join(artifact, "00-network", "homepage-design-prep.json"), "utf8")).needs_display_copy).toEqual([]);
+			}
+		} finally {
+			rmSync(sandbox, { recursive: true });
+		}
 	});
 
 	test("a rebind emits one unit past the allowance with the pending review kept pending, the rerun reuses the unit, and the request routes after the save", () => {
