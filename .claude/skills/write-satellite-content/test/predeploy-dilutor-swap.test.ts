@@ -233,7 +233,7 @@ interface CycleSiteLike {
   baseline?: unknown;
   baseline_revision?: string;
   baseline_dist_tree_hash?: string;
-  ideas: { idea: { kind: string; idea_id: string; replace_url?: string; candidate_urls?: string[] }; outcome: { status: string } }[];
+  ideas: { idea: { kind: string; idea_id: string; replace_url?: string; candidate_urls?: string[]; slugs?: string[] }; outcome: { status: string } }[];
 }
 
 function lastCycle(repo: RepoFixture): { cycle_id: string; sites: CycleSiteLike[] } {
@@ -726,5 +726,38 @@ describe('predeploy-dilutor-swap opener', () => {
     expect(bySite.get('site-4')!.ideas[0].idea.candidate_urls).toEqual([NEW_B, NEW_C]);
     expect(bySite.get('site-5')!.ideas[0].idea.candidate_urls).toEqual([NEW_C]);
     expect(bySite.get('site-1')!.ideas).toEqual([]);
+  });
+
+  test('dilutor-page-groups criterion 1: disjoint eligible sets on one citing site open one idea per group', async () => {
+    const repo = makeRepo();
+    seedThreeSites(repo);
+    // site-1's second citing page shares nothing with page-a: the single
+    // intersected idea would open with no candidates; groups split it.
+    writeSitemap(repo, 'site-1', [{ slug: 'page-a' }, { slug: 'page-d' }]);
+    writePageFile(repo, 'site-1', 'page-d', 'article', CITING_BODY);
+    writeEligibility(repo, {
+      pages: {
+        'site-1': { home: [NEW_A], 'page-a': [OLD_URL, NEW_A, NEW_B], 'page-d': [OLD_URL, NEW_C] },
+        'site-2': { home: [NEW_A], 'page-b': [NEW_A, NEW_B] },
+        'site-3': { home: [NEW_A], 'page-c': [NEW_A] }
+      }
+    });
+
+    const result = await runOpener(repo, OLD_URL);
+    expect(result.code, result.stderr).toBe(0);
+
+    const receipt = JSON.parse(result.stdout) as { mode: string; ideas: { site_id: string; idea_id: string }[] };
+    const site1 = lastCycle(repo).sites.find((site) => site.site_id === 'site-1')!;
+    // ideasFor returns one idea per group, not one per (site, URL).
+    expect(site1.ideas.length).toBe(2);
+    expect(site1.ideas.map((entry) => entry.idea.slugs)).toEqual([['page-a'], ['page-d']]);
+    expect(site1.ideas[0].idea.idea_id).not.toBe(site1.ideas[1].idea.idea_id);
+    expect(site1.ideas[0].idea.candidate_urls).toEqual([NEW_A, NEW_B]);
+    expect(site1.ideas[1].idea.candidate_urls).toEqual([NEW_C]);
+    expect(receipt.ideas.filter((entry) => entry.site_id === 'site-1').length).toBe(2);
+    // site-2's single citing page stays a one-page group.
+    const site2 = lastCycle(repo).sites.find((site) => site.site_id === 'site-2')!;
+    expect(site2.ideas.length).toBe(1);
+    expect(site2.ideas[0].idea.slugs).toEqual(['page-b']);
   });
 });

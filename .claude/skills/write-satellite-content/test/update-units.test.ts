@@ -1,5 +1,8 @@
 import { expect, test } from 'bun:test';
-import { buildUpdateBlock, ideaSlug, isValidChoiceFile, type ChoiceFile } from '../scripts/update-units';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import { buildUpdateBlock, ideaSlug, isValidChoiceFile, resolveDilutorEntry, type ChoiceFile } from '../scripts/update-units';
 import { sha256 } from '../scripts/content-weaver-contract';
 import type { CycleIdea } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 
@@ -108,6 +111,74 @@ test('ideaSlug resolves planned_slug then the authored slug, never the title', (
     planned_slug: null
   };
   expect(ideaSlug(refresh)).toBe('page-one');
+});
+
+// dilutor-page-groups: a choice for an idea carrying `slugs` is valid only
+// when judged_sources membership equals the group (order-free) and each
+// bound body is unchanged or swapped.
+const GROUPED_IDEA = { ...IDEA, slugs: ['page-one', 'page-two'] };
+
+test('grouped idea: judged_sources must equal the declared group', () => {
+  expect(isValidChoiceFile(VALID_CHOICE, GROUPED_IDEA, hashOf)).toBe(true);
+  const permuted = {
+    ...VALID_CHOICE,
+    judged_sources: [VALID_CHOICE.judged_sources[1], VALID_CHOICE.judged_sources[0]]
+  };
+  expect(isValidChoiceFile(permuted, GROUPED_IDEA, hashOf)).toBe(true);
+  const missing = {
+    ...VALID_CHOICE,
+    judged_sources: [VALID_CHOICE.judged_sources[0]]
+  };
+  expect(isValidChoiceFile(missing, GROUPED_IDEA, hashOf)).toBe(false);
+  const extra = {
+    ...VALID_CHOICE,
+    judged_sources: [...VALID_CHOICE.judged_sources, { slug: 'page-three', body_sha256: sha256('body-three') }]
+  };
+  expect(isValidChoiceFile(extra, GROUPED_IDEA, hashOf)).toBe(false);
+});
+
+test('grouped idea: a never-linked member counts toward applied once the rest swapped', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'update-units-'));
+  try {
+    const contentDir = path.join(root, '04-content');
+    const choiceDir = path.join(contentDir, 'update-choices', 'cycle-1');
+    fs.mkdirSync(choiceDir, { recursive: true });
+    const swappedBody = 'intro.\n\nsee [New](https://two.example/) here.\n';
+    const stillBody = 'intro.\n\nno outbound links.\n';
+    fs.writeFileSync(
+      path.join(choiceDir, 'idea-1.json'),
+      JSON.stringify({
+        cycle_id: 'cycle-1',
+        idea_id: 'idea-1',
+        candidate_urls: ['https://one.example/', 'https://two.example/'],
+        judged_sources: [
+          { slug: 'page-one', body_sha256: sha256('intro.\n\nsee [Old](https://old.example/res) here.\n') },
+          { slug: 'page-two', body_sha256: sha256(stillBody) }
+        ],
+        dilutor_url: 'https://two.example/'
+      })
+    );
+    const entry: CycleIdea = {
+      idea: {
+        kind: 'dilutor_refresh',
+        idea_id: 'idea-1',
+        replace_url: 'https://old.example/res',
+        candidate_urls: ['https://one.example/', 'https://two.example/'],
+        slugs: ['page-one', 'page-two']
+      },
+      outcome: { status: 'pending' },
+      planned_slug: null
+    };
+    const bodies: Record<string, string> = { 'page-one': swappedBody, 'page-two': stillBody };
+    const resolved = resolveDilutorEntry(contentDir, 'cycle-1', entry, (slug) => bodies[slug] ?? null);
+    // page-two never linked the replaced URL: 'unchanged' satisfies it, and
+    // the applied swap covers the whole group.
+    expect(resolved.applied).toBe(true);
+    expect(resolved.swap).not.toBeNull();
+    expect(resolved.swap!.page_slugs).toEqual(['page-one', 'page-two']);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test('buildUpdateBlock returns the cycle block with the bound hash', () => {

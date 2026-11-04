@@ -1466,6 +1466,125 @@ describe('prepare-briefs', () => {
     expect(r.stdout).toContain('NO_UNITS');
   });
 
+  test('dilutor-page-groups: the choice unit and its sources cover the whole group, swapped members included', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeSite(repo, 'site-1', pages(3));
+    writePools(repo);
+    const OLD_URL = 'https://old.example/resource';
+    const NEW_A = 'https://new.example/a';
+    // page-01 still links the replaced URL; page-03 already swapped it out.
+    writePage(repo, 'site-1', 'page-01', 'article',
+      'Intro.\n\nSee [Old Resource](' + OLD_URL + ') for details.\n');
+    writePage(repo, 'site-1', 'page-03', 'article',
+      'Intro.\n\nSee [New Resource](' + NEW_A + ') for details.\n');
+    writeWeaveManifest(repo, 'site-1', ['page-01', 'page-02', 'page-03']);
+    writeLedger(repo, ['site-1'], [
+      {
+        cycle_id: 'cycle-1',
+        opened_at: '2026-09-02T00:00:00Z',
+        sites: [
+          cycleSite('site-1', [
+            pendingIdea({
+              kind: 'dilutor_refresh',
+              idea_id: 'idea-g1',
+              replace_url: OLD_URL,
+              candidate_urls: [NEW_A, 'https://new.example/b'],
+              slugs: ['page-01', 'page-03']
+            })
+          ])
+        ],
+        gate_intent: null
+      }
+    ]);
+    const r = await runPrep(repo);
+    expectOk(r);
+    const manifest = readManifest(repo);
+    expect(manifest.units.length).toBe(1);
+    const briefs = fs.readdirSync(path.join(repo.artifact, 'site-1/04-content/briefs'))
+      .filter((name) => name.startsWith('dilutor-choice-'));
+    expect(briefs.length).toBe(1);
+    const brief = JSON.parse(
+      fs.readFileSync(path.join(repo.artifact, 'site-1/04-content/briefs', briefs[0]), 'utf8')
+    ) as { update: { sources: { slug: string }[] } };
+    // The group's declared slugs drive the unit's sources, including the
+    // already-swapped member page-03.
+    expect(brief.update.sources.map((source) => source.slug).sort()).toEqual(['page-01', 'page-03']);
+  });
+
+  test('dilutor-page-groups: the existing choice is validated before a no-member-links SOURCE_MISSING', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeSite(repo, 'site-1', pages(2));
+    writePools(repo);
+    const OLD_URL = 'https://old.example/resource';
+    const NEW_A = 'https://new.example/a';
+    // No member still links the replaced URL: page-01 swapped it, page-02
+    // never linked it.
+    writePage(repo, 'site-1', 'page-01', 'article',
+      'Intro.\n\nSee [New Resource](' + NEW_A + ') for details.\n');
+    writePage(repo, 'site-1', 'page-02', 'article', PAGE_BODY);
+    writeWeaveManifest(repo, 'site-1', ['page-01', 'page-02']);
+    writeLedger(repo, ['site-1'], [
+      {
+        cycle_id: 'cycle-1',
+        opened_at: '2026-09-02T00:00:00Z',
+        sites: [
+          cycleSite('site-1', [
+            pendingIdea({
+              kind: 'dilutor_refresh',
+              idea_id: 'idea-g1',
+              replace_url: OLD_URL,
+              candidate_urls: [NEW_A],
+              slugs: ['page-01', 'page-02']
+            })
+          ])
+        ],
+        gate_intent: null
+      }
+    ]);
+    const choicePath = path.join(repo.artifact, 'site-1/04-content/update-choices/cycle-1/idea-g1.json');
+    writeJson(choicePath, {
+      cycle_id: 'cycle-1',
+      idea_id: 'idea-g1',
+      candidate_urls: [NEW_A],
+      judged_sources: [
+        { slug: 'page-01', body_sha256: pageBodySha256(path.join(repo.artifact, 'site-1/04-content/pages/page-01.md')) },
+        { slug: 'page-02', body_sha256: pageBodySha256(path.join(repo.artifact, 'site-1/04-content/pages/page-02.md')) }
+      ],
+      dilutor_url: NEW_A,
+      session_id: 'session-1',
+      tool_use_id: 'toolu_1'
+    });
+
+    const r = await runPrep(repo);
+    expectOk(r);
+    // The valid choice suppresses re-emission; the pending idea is left for
+    // finalize to resolve, never refused for a missing source link.
+    const manifest = readManifest(repo);
+    expect(manifest.units.length).toBe(0);
+    const byId = new Map(readLedgerIdeas(repo).map((entry) => [entry.idea.idea_id as string, entry.outcome]));
+    expect(byId.get('idea-g1')).toMatchObject({ status: 'pending' });
+
+    // An invalid choice on the same group rejects SOURCE_MISSING.
+    writeJson(choicePath, {
+      cycle_id: 'cycle-1',
+      idea_id: 'idea-g1',
+      candidate_urls: ['https://new.example/wrong'],
+      judged_sources: [
+        { slug: 'page-01', body_sha256: pageBodySha256(path.join(repo.artifact, 'site-1/04-content/pages/page-01.md')) },
+        { slug: 'page-02', body_sha256: pageBodySha256(path.join(repo.artifact, 'site-1/04-content/pages/page-02.md')) }
+      ],
+      dilutor_url: NEW_A,
+      session_id: 'session-1',
+      tool_use_id: 'toolu_1'
+    });
+    const r2 = await runPrep(repo);
+    expectOk(r2);
+    const byId2 = new Map(readLedgerIdeas(repo).map((entry) => [entry.idea.idea_id as string, entry.outcome]));
+    expect(byId2.get('idea-g1')).toMatchObject({ status: 'rejected', reason: 'SOURCE_MISSING' });
+  });
+
   test('AC1.1 provenance-stamped dilutors project to {url, title} and every brief validates', async () => {
     const sitePages = pages(3);
     const repo = makeRepo();

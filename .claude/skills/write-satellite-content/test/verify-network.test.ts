@@ -5796,4 +5796,283 @@ describe('dilutor overlap', () => {
     expect(urls.has(U_OVER)).toBe(false);
     expect(urls.has(SWAP_NEW)).toBe(true);
   });
+
+  // dilutor-page-groups criterion 4: through the real finalize-then-verify
+  // path the site stays an over-cap carrier while any group of the URL is
+  // unresolved and stops being one after every group applies.
+  describe('dilutor page groups', () => {
+    const NEW_C = 'https://new.example/c';
+
+    interface GroupPageSpec {
+      slug: string;
+      bodyUrl: string;
+      rowUrl: string;
+      manifestUrl: string;
+    }
+
+    // One affected site whose pages each cite the over-cap URL in
+    // dilutors.json; bodies may already link a swapped URL. Client link on
+    // page-01 matches the link plan's 'home' placement.
+    function groupSite(repo: RepoFixture, siteId: string, specs: GroupPageSpec[]): void {
+      writeSitemap(repo, siteId, 'info_or_blog', [
+        { url_path: '/topics', slug: 'topics', page_kind: 'topic_hub', display_title: 'Topics' },
+        { url_path: '/about', slug: 'about', page_kind: 'about', display_title: 'About' },
+        ...specs.map((spec) => ({ url_path: '/' + spec.slug, slug: spec.slug, page_kind: 'article', display_title: spec.slug }))
+      ]);
+      writeLinkPlan(repo, siteId, 'home', specs.map((spec) => ({ slug: spec.slug })), 'page-01');
+      const dilutorRows: Record<string, { url: string; title: string }[]> = {};
+      const manifestPages: ManifestPageSpec[] = [];
+      for (const spec of specs) {
+        const linkLine = '\nSee [Shared](' + spec.bodyUrl + ') on page.\n';
+        const body = spec.slug === 'page-01'
+          ? siteLinkedBody(siteId, spec.slug) + linkLine
+          : siteBody(siteId, spec.slug) + linkLine;
+        writePage(repo, siteId, spec.slug, 'article', body);
+        writeBrief(repo, siteId, spec.slug, 'article');
+        writeEvidence(repo, siteId, spec.slug);
+        dilutorRows[spec.slug] = [{ url: spec.rowUrl, title: 'Shared' }];
+        manifestPages.push({
+          slug: spec.slug,
+          kind: 'article',
+          links: [
+            ...(spec.slug === 'page-01' ? [{ kind: 'client', anchor_text: CLIENT.anchor_text, anchor_type: 'branded', target_url: CLIENT.url, position: 'body' }] : []),
+            { kind: 'dilutor', anchor_text: 'Shared', anchor_type: 'dilutor', target_url: spec.manifestUrl, position: 'dilutor' }
+          ]
+        });
+      }
+      writeDilutors(repo, siteId, dilutorRows);
+      writeWeaveManifest(repo, siteId, manifestPages);
+    }
+
+    function groupedIdea(ideaId: string, slugs: string[], candidate: string): Record<string, unknown> {
+      return { kind: 'dilutor_refresh', idea_id: ideaId, replace_url: U_OVER, candidate_urls: [candidate], slugs };
+    }
+
+    function appliedEntry(ideaId: string, slugs: string[], dilutorUrl: string): Record<string, unknown> {
+      return {
+        idea: groupedIdea(ideaId, slugs, dilutorUrl),
+        outcome: { status: 'applied', slugs, dilutor_url: dilutorUrl },
+        planned_slug: null
+      };
+    }
+
+    function carrierRows(repo: RepoFixture, siteId: string): Set<string> {
+      const file = JSON.parse(fs.readFileSync(path.join(contentDir(repo, siteId), 'dilutors.json'), 'utf8')) as {
+        pages: { dilutors: { url: string }[] }[]
+      };
+      return new Set(file.pages.flatMap((page) => page.dilutors.map((dilutor) => dilutor.url)));
+    }
+
+    function ledgerOutcome(repo: RepoFixture, ideaId: string): Record<string, unknown> {
+      const ledger = JSON.parse(fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8')) as {
+        update_cycles: { sites: { site_id: string; ideas: { idea: { idea_id: string }; outcome: Record<string, unknown> }[] }[] }[]
+      };
+      return ledger.update_cycles[ledger.update_cycles.length - 1].sites
+        .flatMap((site) => site.ideas)
+        .find((entry) => entry.idea.idea_id === ideaId)!.outcome;
+    }
+
+    test('criterion 4: the site stays a carrier while a group is unresolved and drains after every group applies', async () => {
+      const repo = makeRepo();
+      const siteIds = ['site-1', 'site-2', 'site-3', 'site-4'];
+      writeConfig(repo, siteIds);
+      writeProviders(repo);
+      // Four pages cite U_OVER on site-4: g1 already applied, g2 and g4 hold
+      // valid choices, g3's choice was judged on a membership outside its
+      // group so it stays unresolved.
+      writeLedger(repo, siteIds, [{
+        cycle_id: 'cycle-1',
+        opened_at: '2026-09-02T00:00:00Z',
+        sites: [openEntry('site-4', [
+          appliedEntry('idea-g1', ['page-01'], NEW_A),
+          pendingIdea(groupedIdea('idea-g2', ['page-02'], NEW_B)),
+          pendingIdea(groupedIdea('idea-g3', ['page-03'], NEW_C)),
+          pendingIdea(groupedIdea('idea-g4', ['page-04'], NEW_C))
+        ])],
+        gate_intent: null
+      }]);
+      groupSite(repo, 'site-4', [
+        { slug: 'page-01', bodyUrl: NEW_A, rowUrl: NEW_A, manifestUrl: NEW_A },
+        { slug: 'page-02', bodyUrl: NEW_B, rowUrl: U_OVER, manifestUrl: NEW_B },
+        { slug: 'page-03', bodyUrl: NEW_C, rowUrl: U_OVER, manifestUrl: NEW_C },
+        { slug: 'page-04', bodyUrl: NEW_C, rowUrl: U_OVER, manifestUrl: NEW_C }
+      ]);
+      for (const siteId of ['site-1', 'site-2', 'site-3']) {
+        writeDilutors(repo, siteId, { 'page-01': [U_ENTRY] });
+      }
+      for (const ideaId of ['idea-g2', 'idea-g3', 'idea-g4']) {
+        const judged: { slug: string; body_sha256: string }[] =
+          ideaId === 'idea-g3'
+            // Judged on page-03 AND page-04 while the idea declares only
+            // page-03: membership outside the group makes it stale.
+            ? [
+              { slug: 'page-03', body_sha256: sha256('stale-judged-p3') },
+              { slug: 'page-04', body_sha256: sha256('stale-judged-p4') }
+            ]
+            : [{ slug: ideaId === 'idea-g2' ? 'page-02' : 'page-04', body_sha256: sha256('orig-' + ideaId) }];
+        writeChoice(repo, 'site-4', 'cycle-1', ideaId, {
+          cycle_id: 'cycle-1',
+          idea_id: ideaId,
+          candidate_urls: [ideaId === 'idea-g2' ? NEW_B : NEW_C],
+          judged_sources: judged,
+          dilutor_url: ideaId === 'idea-g2' ? NEW_B : NEW_C,
+          session_id: 'session-1',
+          tool_use_id: 'toolu-1'
+        });
+      }
+      writeContentManifest(repo, []);
+      const handoff = writeGateHandoff(repo);
+
+      const finalized = await runScript(repo, FINALIZE, [NETWORK_ID]);
+      expect(finalized.code, 'finalize: ' + finalized.stderr + finalized.stdout).toBe(0);
+      // g2 and g4 applied; g3 stays pending because its judged membership
+      // names page-04, which its group does not declare.
+      expect(ledgerOutcome(repo, 'idea-g2')).toMatchObject({ status: 'applied', slugs: ['page-02'] });
+      expect(ledgerOutcome(repo, 'idea-g4')).toMatchObject({ status: 'applied', slugs: ['page-04'] });
+      expect(ledgerOutcome(repo, 'idea-g3')).toMatchObject({ status: 'pending' });
+      // The rogue member's row is untouched.
+      expect(carrierRows(repo, 'site-4').has(U_OVER)).toBe(true);
+
+      const v1 = await runVerify(repo, handoff);
+      expect(v1.code, 'verify pass 1: ' + v1.stderr + v1.stdout).toBe(0);
+      // While idea-g3 is unresolved site-4 still carries U_OVER past the cap.
+      const log1 = verifyLog(repo);
+      expect(log1).toContain('dilutor_overlap: ' + U_OVER);
+      expect(log1).toContain('site-4');
+      // The stale choice repair brief scopes sources to the declared group.
+      const stale = readRepairs(repo).repairs.find((entry) => entry.unit_id === 'site-4/dilutor-choice-cycle-1-idea-g3')!;
+      const staleBrief = JSON.parse(fs.readFileSync(repairSpecAbs(repo, stale), 'utf8')) as {
+        update: { sources: { slug: string }[] }
+      };
+      expect(staleBrief.update.sources.map((source) => source.slug)).toEqual(['page-03']);
+
+      // The re-judged choice names only its group; the swap resolves.
+      writeChoice(repo, 'site-4', 'cycle-1', 'idea-g3', {
+        cycle_id: 'cycle-1',
+        idea_id: 'idea-g3',
+        candidate_urls: [NEW_C],
+        judged_sources: [{ slug: 'page-03', body_sha256: sha256('orig-idea-g3') }],
+        dilutor_url: NEW_C,
+        session_id: 'session-1',
+        tool_use_id: 'toolu-1'
+      });
+      const finalized2 = await runScript(repo, FINALIZE, [NETWORK_ID]);
+      expect(finalized2.code, 'finalize 2: ' + finalized2.stderr + finalized2.stdout).toBe(0);
+      expect(ledgerOutcome(repo, 'idea-g3')).toMatchObject({ status: 'applied', slugs: ['page-03'] });
+      expect(carrierRows(repo, 'site-4').has(U_OVER)).toBe(false);
+
+      const v2 = await runVerify(repo, handoff);
+      expect(v2.code, 'verify pass 2: ' + v2.stderr + v2.stdout).toBe(0);
+      expect(verifyLog(repo)).not.toContain('dilutor_overlap: ' + U_OVER);
+    });
+
+    test('criterion 4: page repair membership and stale-choice sources scope to the declared group', async () => {
+      const repo = makeRepo();
+      writeConfig(repo, ['site-1']);
+      writeProviders(repo);
+      writeLedger(repo, ['site-1'], [{
+        cycle_id: 'cycle-1',
+        opened_at: '2026-09-02T00:00:00Z',
+        sites: [openEntry('site-1', [
+          pendingIdea(groupedIdea('idea-g1', ['page-01'], NEW_A)),
+          pendingIdea(groupedIdea('idea-g2', ['page-02'], NEW_B)),
+          appliedEntry('idea-g3', ['page-02'], NEW_C)
+        ])],
+        gate_intent: null
+      }]);
+      groupSite(repo, 'site-1', [
+        { slug: 'page-01', bodyUrl: U_OVER, rowUrl: U_OVER, manifestUrl: U_OVER },
+        { slug: 'page-02', bodyUrl: U_OVER, rowUrl: U_OVER, manifestUrl: U_OVER }
+      ]);
+      const handoff = writeGateHandoff(repo);
+
+      const v = await runVerify(repo, handoff);
+      expect(v.code, 'verify: ' + v.stderr + v.stdout).toBe(0);
+      const repairs = readRepairs(repo).repairs;
+
+      // Each pending group's stale-choice repair brief carries only its own
+      // member's body.
+      for (const [ideaId, slug] of [['idea-g1', 'page-01'], ['idea-g2', 'page-02']] as const) {
+        const unit = repairs.find((entry) => entry.unit_id === 'site-1/dilutor-choice-cycle-1-' + ideaId)!;
+        const brief = JSON.parse(fs.readFileSync(repairSpecAbs(repo, unit), 'utf8')) as {
+          update: { sources: { slug: string }[] }
+        };
+        expect(brief.update.sources.map((source) => source.slug), ideaId).toEqual([slug]);
+      }
+
+      // page-02's swap repair brief carries only ideas naming page-02:
+      // its own pending group and the applied one, never page-01's.
+      const pageRepair = repairs.find((entry) => entry.unit_id === 'site-1/page-02')!;
+      const pageBrief = JSON.parse(fs.readFileSync(repairSpecAbs(repo, pageRepair), 'utf8')) as {
+        update: { ideas: { idea: { idea_id: string } }[] }
+      };
+      expect(pageBrief.update.ideas.map((entry) => entry.idea.idea_id)).toEqual(['idea-g2', 'idea-g3']);
+    });
+
+    test('criterion 4: a null choice rejects only its group while a sibling group swap lands', async () => {
+      const repo = makeRepo();
+      writeConfig(repo, ['site-1']);
+      writeProviders(repo);
+      writeLedger(repo, ['site-1'], [{
+        cycle_id: 'cycle-1',
+        opened_at: '2026-09-02T00:00:00Z',
+        sites: [openEntry('site-1', [
+          pendingIdea(groupedIdea('idea-g1', ['page-01'], NEW_A)),
+          pendingIdea(groupedIdea('idea-g2', ['page-02'], NEW_B)),
+          pendingIdea(groupedIdea('idea-g3', ['page-03'], NEW_C))
+        ])],
+        gate_intent: null
+      }]);
+      groupSite(repo, 'site-1', [
+        { slug: 'page-01', bodyUrl: U_OVER, rowUrl: U_OVER, manifestUrl: U_OVER },
+        { slug: 'page-02', bodyUrl: NEW_B, rowUrl: U_OVER, manifestUrl: NEW_B },
+        { slug: 'page-03', bodyUrl: NEW_C, rowUrl: U_OVER, manifestUrl: NEW_C }
+      ]);
+      writeChoice(repo, 'site-1', 'cycle-1', 'idea-g1', {
+        cycle_id: 'cycle-1',
+        idea_id: 'idea-g1',
+        candidate_urls: [NEW_A],
+        judged_sources: [{ slug: 'page-01', body_sha256: pageHash(repo, 'site-1', 'page-01') }],
+        dilutor_url: null,
+        session_id: 'session-1',
+        tool_use_id: 'toolu-1'
+      });
+      writeChoice(repo, 'site-1', 'cycle-1', 'idea-g2', {
+        cycle_id: 'cycle-1',
+        idea_id: 'idea-g2',
+        candidate_urls: [NEW_B],
+        judged_sources: [{ slug: 'page-02', body_sha256: sha256('orig-g2') }],
+        dilutor_url: NEW_B,
+        session_id: 'session-1',
+        tool_use_id: 'toolu-1'
+      });
+      // idea-g3 was judged on a membership outside its declared group.
+      writeChoice(repo, 'site-1', 'cycle-1', 'idea-g3', {
+        cycle_id: 'cycle-1',
+        idea_id: 'idea-g3',
+        candidate_urls: [NEW_C],
+        judged_sources: [
+          { slug: 'page-03', body_sha256: sha256('stale-judged-p3') },
+          { slug: 'page-02', body_sha256: sha256('stale-judged-p2') }
+        ],
+        dilutor_url: NEW_C,
+        session_id: 'session-1',
+        tool_use_id: 'toolu-1'
+      });
+      const handoff = writeGateHandoff(repo);
+
+      const v = await runVerify(repo, handoff);
+      expect(v.code, 'verify: ' + v.stderr + v.stdout).toBe(0);
+      // The null choice rejects only idea-g1; the sibling swap applies.
+      expect(ledgerOutcome(repo, 'idea-g1')).toMatchObject({ status: 'rejected', reason: 'NO_REPLACEMENT_CHOSEN' });
+      expect(ledgerOutcome(repo, 'idea-g2')).toMatchObject({ status: 'applied', slugs: ['page-02'], dilutor_url: NEW_B });
+      // idea-g3's out-of-group membership keeps it pending, and page-03's
+      // row is never swapped by a choice that does not declare it.
+      expect(ledgerOutcome(repo, 'idea-g3')).toMatchObject({ status: 'pending' });
+      const rows = carrierRows(repo, 'site-1');
+      expect(rows.has(NEW_B)).toBe(true);
+      expect(rows.has(NEW_C)).toBe(false);
+      expect(rows.has(U_OVER)).toBe(true);
+    });
+  });
 });

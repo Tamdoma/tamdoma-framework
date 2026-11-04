@@ -11,7 +11,9 @@ import {
   type DilutorTally,
 } from '../../arch-plan-satellite-network/scripts/dilutor-contract';
 import {
+  groupCitingPages,
   selectSwapCandidates,
+  type CitingPage,
   type SwapCandidateIdea,
 } from '../scripts/dilutor-opener';
 
@@ -29,9 +31,13 @@ function tallyOf(entries: [string, string[]][]): DilutorTally {
   return tally;
 }
 
-function idea(siteId: string, replaceUrl: string, eligible: string[]): SwapCandidateIdea {
-  return { site_id: siteId, replace_url: replaceUrl, eligible, linked: new Set() };
+function idea(siteId: string, replaceUrl: string, eligible: string[], slugs: string[] = ['page-a']): SwapCandidateIdea {
+  return { site_id: siteId, replace_url: replaceUrl, slugs, eligible, linked: new Set() };
 }
+
+// Selector list keys carry the idea's group (site, replace URL, first slug).
+const keyOf = (siteId: string, replaceUrl: string, slugs: string[]): string =>
+  siteId + '/' + replaceUrl + '/' + slugs[0];
 
 describe('selectSwapCandidates', () => {
   test('d1 capacity matching: a valid assignment greedy would block gives every idea a candidate', () => {
@@ -44,8 +50,8 @@ describe('selectSwapCandidates', () => {
     ];
     const result = selectSwapCandidates(ideas, new Map(), tally);
     expect(result.exhausted).toEqual([]);
-    expect(result.lists.get('s4/' + U)).toEqual([Q]);
-    expect(result.lists.get('s5/' + U)).toEqual([P]);
+    expect(result.lists.get(keyOf('s4', U, ['page-a']))).toEqual([Q]);
+    expect(result.lists.get(keyOf('s5', U, ['page-a']))).toEqual([P]);
   });
 
   test('d2 carrier reuse: a carrier site takes its URL without spending the cap slot', () => {
@@ -62,9 +68,9 @@ describe('selectSwapCandidates', () => {
     const result = selectSwapCandidates(ideas, new Map(), tally);
     expect(result.exhausted).toEqual([]);
     // A carrier-bypass edge: U is offered to s4 even though the cap is full.
-    expect(result.lists.get('s4/' + V)).toEqual([U]);
-    expect(result.lists.get('s5/' + V)).toEqual([W]);
-    expect(result.lists.get('s6/' + V)).toEqual([X]);
+    expect(result.lists.get(keyOf('s4', V, ['page-a']))).toEqual([U]);
+    expect(result.lists.get(keyOf('s5', V, ['page-a']))).toEqual([W]);
+    expect(result.lists.get(keyOf('s6', V, ['page-a']))).toEqual([X]);
   });
 
   test('d3 disjoint lists: two ideas on one site, and pending ideas from earlier runs, never share a candidate', () => {
@@ -76,8 +82,8 @@ describe('selectSwapCandidates', () => {
     ];
     const result = selectSwapCandidates(ideas, new Map(), tally);
     expect(result.exhausted).toEqual([]);
-    const first = result.lists.get('s4/' + U)!;
-    const second = result.lists.get('s4/' + V)!;
+    const first = result.lists.get(keyOf('s4', U, ['page-a']))!;
+    const second = result.lists.get(keyOf('s4', V, ['page-a']))!;
     // Pass 1 picks the carrier-reuse URLs; pass 2 round-robin splits A and B
     // so the two lists on site s4 never share a candidate.
     expect(first).toEqual([V, A]);
@@ -89,7 +95,7 @@ describe('selectSwapCandidates', () => {
     const pending = new Map([['s4', [[A]]]]);
     const result2 = selectSwapCandidates(ideas2, pending, tally2);
     expect(result2.exhausted).toEqual([]);
-    expect(result2.lists.get('s4/' + U)).toEqual([T]);
+    expect(result2.lists.get(keyOf('s4', U, ['page-a']))).toEqual([T]);
   });
 
   test('d4 exhaustion: uncovered ideas report counts after each filter, all uncovered named', () => {
@@ -101,7 +107,7 @@ describe('selectSwapCandidates', () => {
       idea('s4', U, [A, B]),
     ];
     const result = selectSwapCandidates(ideas, new Map(), tally);
-    expect(result.lists.has('s4/' + U)).toBe(false);
+    expect(result.lists.has(keyOf('s4', U, ['page-a']))).toBe(false);
     const exhaustedSites = result.exhausted.map((entry) => entry.idea.site_id);
     expect(exhaustedSites).toEqual(['s4']);
     const counts = result.exhausted[0].counts;
@@ -121,7 +127,93 @@ describe('selectSwapCandidates', () => {
     ];
     const result = selectSwapCandidates(ideas, new Map(), tally);
     expect(result.exhausted).toEqual([]);
-    expect(result.lists.get('s4/' + U)).toEqual([P, A]);
-    expect(result.lists.get('s5/' + V)).toEqual([Q, A]);
+    expect(result.lists.get(keyOf('s4', U, ['page-a']))).toEqual([P, A]);
+    expect(result.lists.get(keyOf('s5', V, ['page-a']))).toEqual([Q, A]);
+  });
+
+  test('dilutor-page-groups: two groups of one site and URL key separately and get disjoint lists', () => {
+    const tally = tallyOf([[A, []], [B, []]]);
+    const ideas = [
+      idea('s4', U, [A, B], ['page-a', 'page-c']),
+      idea('s4', U, [A, B], ['page-b']),
+    ];
+    const result = selectSwapCandidates(ideas, new Map(), tally);
+    expect(result.exhausted).toEqual([]);
+    const first = result.lists.get(keyOf('s4', U, ['page-a']))!;
+    const second = result.lists.get(keyOf('s4', U, ['page-b']))!;
+    expect(first).toEqual([A]);
+    expect(second).toEqual([B]);
+  });
+});
+
+// groupCitingPages (dilutor-page-groups): each citing page joins the first
+// earlier group whose filtered intersection with it stays non-empty, else
+// starts one; the page's filtered set drops replace_url, URLs already linked
+// on the page and URLs the site may not newly take.
+describe('groupCitingPages', () => {
+  const page = (slug: string, eligible: string[], linked: string[] = []): CitingPage =>
+    ({ slug, eligible, linked: new Set(linked) });
+
+  test('first-fit over filtered sets: {A},{B},{A} forms [a,c] and [b]', () => {
+    const groups = groupCitingPages(
+      's4',
+      U,
+      [page('page-a', [U, A]), page('page-b', [U, B]), page('page-c', [U, A])],
+      new Map()
+    );
+    expect(groups.map((group) => group.slugs)).toEqual([['page-a', 'page-c'], ['page-b']]);
+    expect(groups[0].eligible).toEqual([U, A]);
+    expect(groups[1].eligible).toEqual([U, B]);
+  });
+
+  test('a shared candidate keeps one group; linked and cap-rejected URLs leave the filtered set', () => {
+    // {A,B} and {A,C} with A linked on page-a: filtered {B} vs {A,C} split.
+    const split = groupCitingPages(
+      's4',
+      U,
+      [page('page-a', [U, A, B], [A]), page('page-b', [U, A, 'https://c.example/c'])],
+      new Map()
+    );
+    expect(split.map((group) => group.slugs)).toEqual([['page-a'], ['page-b']]);
+    // The idea's linked set is the union over its group members.
+    expect([...split[0].linked]).toEqual([A]);
+
+    // Both pages share A and B unlinked: one group.
+    const shared = groupCitingPages(
+      's4',
+      U,
+      [page('page-a', [U, A, B]), page('page-b', [U, A, B])],
+      new Map()
+    );
+    expect(shared.length).toBe(1);
+    expect(shared[0].slugs).toEqual(['page-a', 'page-b']);
+
+    // A at cap for s4 elsewhere: pages sharing only A split.
+    const capped = groupCitingPages(
+      's4',
+      U,
+      [page('page-a', [U, A]), page('page-b', [U, A, B])],
+      tallyOf([[A, ['s1', 's2', 's3']]])
+    );
+    expect(capped.map((group) => group.slugs)).toEqual([['page-a'], ['page-b']]);
+
+    // ...but A already carried by s4 stays takeable, keeping one group.
+    const carried = groupCitingPages(
+      's4',
+      U,
+      [page('page-a', [U, A]), page('page-b', [U, A, B])],
+      tallyOf([[A, ['s1', 's2', 's4']]])
+    );
+    expect(carried.length).toBe(1);
+  });
+
+  test('a page with no takeable candidate starts its own group', () => {
+    const groups = groupCitingPages(
+      's4',
+      U,
+      [page('page-a', [U]), page('page-b', [U, B])],
+      new Map()
+    );
+    expect(groups.map((group) => group.slugs)).toEqual([['page-a'], ['page-b']]);
   });
 });
