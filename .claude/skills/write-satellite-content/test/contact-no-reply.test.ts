@@ -23,7 +23,7 @@ const PRIVACY_CLAUSE = 'data collection, storage or privacy handling';
 // form-topic-silence criterion 2: the silence rule the contact and
 // thank-you writer instructions carry, plus the clause that leaves the
 // invitation able to point at the form.
-const SILENCE_CLAUSE = 'says nothing about whether a message is sent, delivered, stored, read or answered';
+const SILENCE_CLAUSE = 'say nothing about whether a message is sent, delivered, stored, read or answered';
 const SILENCE_SURFACES = 'body, headings and meta description';
 
 // The rendered section for one subroutine: from its header to the next

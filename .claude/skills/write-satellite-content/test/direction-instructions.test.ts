@@ -56,7 +56,7 @@ const KIND_DUTIES: Record<string, RegExp[]> = {
   topic_cluster: [/children\[\]/],
   // form-topic-silence criterion 5: the contact duty is the silence rule,
   // not the retired delivery fact.
-  contact: [/says nothing about whether a message is sent, delivered, stored, read or answered/],
+  contact: [/say nothing about whether a message is sent, delivered, stored, read or answered/],
   thank_you: [/noindex/],
 };
 
