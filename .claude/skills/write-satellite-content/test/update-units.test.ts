@@ -181,6 +181,26 @@ test('grouped idea: a never-linked member counts toward applied once the rest sw
   }
 });
 
+test('a legacy choice with no judged sources never resolves applied', () => {
+  const root: string = fs.mkdtempSync(path.join(os.tmpdir(), 'update-units-'));
+  try {
+    const choiceDir: string = path.join(root, 'update-choices', IDEA.cycle_id);
+    fs.mkdirSync(choiceDir, { recursive: true });
+    fs.writeFileSync(path.join(choiceDir, IDEA.idea_id + '.json'), JSON.stringify({
+      ...VALID_CHOICE,
+      judged_sources: []
+    }));
+    const entry: CycleIdea = {
+      idea: { kind: 'dilutor_refresh', idea_id: IDEA.idea_id, replace_url: IDEA.replace_url, candidate_urls: IDEA.candidate_urls },
+      outcome: { status: 'pending' },
+      planned_slug: null
+    };
+    expect(resolveDilutorEntry(root, IDEA.cycle_id, entry, hashOf).applied).toBe(false);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('buildUpdateBlock returns the cycle block with the bound hash', () => {
   const ideas: CycleIdea[] = [
     {
