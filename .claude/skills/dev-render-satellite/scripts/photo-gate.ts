@@ -76,10 +76,7 @@ import {
 	versionLt,
 } from "./render-sites";
 import { hasSitePackage } from "../../_shared/libraries/site-design";
-import {
-	stageContactPairFor,
-	stagePersonasFor,
-} from "../../_shared/libraries/frozen-bundle-inputs";
+import { stagePersonasFor } from "../../_shared/libraries/frozen-bundle-inputs";
 import { prepareSiteDist, SiteRenderHalt } from "./site-dist";
 import {
 	ensureNetworkAssignments,
@@ -234,11 +231,6 @@ function prepareSite(plan: SitePlan): string[] {
 	// Prepare feeds the bundle the same era-shaped inputs the render
 	// staging uses; restored before any placement input is consumed.
 	const personaOriginals = stagePersonasFor(version.dir, [plan.siteRoot]);
-	const contactOriginals = stageContactPairFor(
-		version.dir,
-		plan.siteRoot,
-		version.bundlePath,
-	);
 	try {
 		const proc = spawnSync("bun", [version.bundlePath, requestPath], {
 			encoding: "utf8",
@@ -264,9 +256,6 @@ function prepareSite(plan: SitePlan): string[] {
 		rmSync(requestPath, { force: true });
 		for (const [personaPath, raw] of personaOriginals) {
 			writeFileSync(personaPath, raw);
-		}
-		for (const [stagedPath, raw] of contactOriginals) {
-			writeFileSync(stagedPath, raw);
 		}
 	}
 }
