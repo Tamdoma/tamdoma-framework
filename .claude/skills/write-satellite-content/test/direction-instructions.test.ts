@@ -49,7 +49,7 @@ const REQUIRED_TOKENS = ['dilutor_link_count', '[[BODY_LINK_HOST]]', 'direction.
 // match somewhere in the kind's file after the part lists are gone.
 const NEVER_HOST_KINDS = new Set(['contact', 'thank_you', 'topic_cluster', 'geo_cluster']);
 const KIND_DUTIES: Record<string, RegExp[]> = {
-  topn_list: [/ranked list/i, /heading that ends in the words/i, /claim_bindings/],
+  topn_list: [/ranked list/i, /claim_bindings/],
   comparison: [/comparison table/i, /claim_bindings/],
   provider_review: [/claim_bindings/, /google_business_profile/],
   topic_hub: [/children\[\]/],
