@@ -25,6 +25,7 @@ import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-proj
 import { resetHookState } from './harness/index';
 import { resetWorkspaceCache } from '../infrastructure/paths';
 import { completeDispatchResult } from '../posttool/skill-completion';
+import { mutateHookStateStrict, readHookState } from '../infrastructure/hook-state-core';
 import type { ParsedHandoff } from '../types';
 import { gateRunDir, type GateHandoffLike } from '../../skills/_shared/scripts/gate-repairs';
 import { resetRepoRootCache, setRepoRootOverride } from '../../skills/_shared/libraries/repo-paths/index';
@@ -157,6 +158,194 @@ describe('criteria 1+2: skill-completion verdict boundary', () => {
       }
     });
   }
+});
+
+// ---------------------------------------------------------------------------
+// halt-line-signal criteria 1 + 2: the same entry, anchored matcher
+// ---------------------------------------------------------------------------
+
+describe('halt-line-signal: reply signals at the completion boundary', () => {
+  const SKILL = 'gate-repair-verdict-skill';
+  let project: TempProjectRoot;
+  let previousCwd = '';
+
+  const factsLog = (body: string): string =>
+    '---\nskill: ' + SKILL + '\nresult: DONE\nstatus: success\ncoverage: complete\n---\n\n# gate run\n' + body + '\n';
+
+  const handoffFor = (logPath: string): ParsedHandoff =>
+    ({ id: 'gate-handoff-hls', skill: SKILL, mode: 'direct', phase: 'mockups-impeccable-audit', inputs: {}, outputs: { log_path: logPath } });
+
+  const writeLog = (name: string, body: string): string => {
+    const rel = '.spec/testing/logs/' + SKILL + '/' + name + '.md';
+    const abs = path.join(project.root, rel);
+    fs.mkdirSync(path.dirname(abs), { recursive: true });
+    fs.writeFileSync(abs, factsLog(body));
+    return rel;
+  };
+
+  beforeAll(() => {
+    project = createTempProjectRoot('halt-line-signal-completion-');
+    resetWorkspaceCache();
+    previousCwd = process.cwd();
+    process.chdir(project.root);
+    const skillDir = path.join(project.root, '.claude', 'skills', SKILL);
+    fs.mkdirSync(skillDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(skillDir, 'SKILL.md'),
+      '---\nname: ' + SKILL + '\nversion: "1.0.0"\ndescription: "Fixture gate skill"\nargument-kind: handoff\noutput-type: log\n---\n\n# ' + SKILL + '\n'
+    );
+  });
+
+  afterAll(() => {
+    process.chdir(previousCwd);
+    project.cleanup();
+    resetWorkspaceCache();
+  });
+
+  afterEach(() => {
+    resetHookState();
+    fs.rmSync(path.join(project.root, '.spec', 'orchestrator', 'state.md'), { force: true });
+  });
+
+  test('the #545 reply over a DONE, complete log passes and records no failure evidence (criterion 1)', () => {
+    const reply = 'The rendered-review gate passed with no halt: the repairs envelope is empty and all 10 site reviews pass.';
+    const logRel = writeLog('prose-545', 'reviews pass');
+    const handoff = handoffFor(logRel);
+    const handoffRel = '.spec/orchestrator/handoffs/gate-handoff-hls.json';
+    fs.mkdirSync(path.join(project.root, path.dirname(handoffRel)), { recursive: true });
+    fs.writeFileSync(path.join(project.root, handoffRel), JSON.stringify(handoff));
+    mutateHookStateStrict((state) => {
+      state.skill_dispatches = {
+        [handoffRel]: {
+          session_id: 'sess-hls-545',
+          tool_use_id: 'tu-hls-545',
+          skill: SKILL,
+          handoff_path: handoffRel,
+          log_path: logRel,
+          window_key: handoffRel,
+          opened_at: Date.now() - 1000,
+        }
+      };
+    });
+    const result = completeDispatchResult(
+      (readHookState(true).skill_dispatches as Record<string, import('../infrastructure/hook-state-core').SkillDispatch>)[handoffRel],
+      { skillName: SKILL, argsPath: handoffRel, handoff, terminalEvidence: reply, opened_at: Date.now() }
+    );
+    expect(result !== null && result.outcome === 'passed', 'expected passed, got: ' + JSON.stringify(result)).toBe(true);
+    const record = (readHookState(true).skill_dispatches as Record<string, { failure_evidence?: string; completion_outcome?: string }>)[handoffRel];
+    expect(record?.completion_outcome, 'completion stamps passed').toBe('passed');
+    expect(record?.failure_evidence, 'prose writes no failure evidence').toBe(undefined);
+  });
+
+  for (const reply of [
+    'halt: the worker paused here',
+    'result: done; see HALT: section',
+    'the review ran after status: failed checks cleared',
+  ]) {
+    test('halt prose that is not a signal passes (criterion 1): ' + reply, () => {
+      const logRel = writeLog('prose-' + reply.replace(/[^a-z0-9]+/gi, '-').toLowerCase(), 'reviews pass');
+      const result = completeDispatchResult(null, {
+        skillName: SKILL,
+        argsPath: '',
+        handoff: handoffFor(logRel),
+        terminalEvidence: reply,
+        opened_at: Date.now(),
+      });
+      expect(result !== null && result.outcome === 'passed', 'expected passed, got: ' + JSON.stringify(result)).toBe(true);
+    });
+  }
+
+  test('HALT: MISSING_INPUT: [scope] on the first line blocks HALT with field scope (criterion 2)', () => {
+    const logRel = writeLog('halt-scope', 'ok');
+    const result = completeDispatchResult(null, {
+      skillName: SKILL,
+      argsPath: '',
+      handoff: handoffFor(logRel),
+      terminalEvidence: 'HALT: MISSING_INPUT: [scope]',
+      opened_at: Date.now(),
+    });
+    expect(result !== null && result.outcome === 'blocked', 'expected blocked, got: ' + JSON.stringify(result)).toBe(true);
+    if (result !== null && result.outcome === 'blocked') {
+      expect(result.code).toBe('HALT');
+      expect(result.field).toBe('scope');
+    }
+  });
+
+  test('a HALT: on line 2 after a Log: <path> line blocks HALT, as recheck builds it (criterion 2)', () => {
+    const logRel = writeLog('halt-line2', 'ok');
+    const result = completeDispatchResult(null, {
+      skillName: SKILL,
+      argsPath: '',
+      handoff: handoffFor(logRel),
+      terminalEvidence: 'Log: ' + logRel + '\nHALT: MISSING_INPUT: [scope]',
+      opened_at: Date.now(),
+    });
+    expect(result !== null && result.outcome === 'blocked', 'expected blocked, got: ' + JSON.stringify(result)).toBe(true);
+    if (result !== null && result.outcome === 'blocked') {
+      expect(result.code).toBe('HALT');
+      expect(result.field).toBe('scope');
+    }
+  });
+
+  test('a fork handback of HALT: then status: failed blocks HALT, not STATUS_FAILED (criterion 2)', () => {
+    const logRel = writeLog('halt-handback', 'ok');
+    const result = completeDispatchResult(null, {
+      skillName: SKILL,
+      argsPath: '',
+      handoff: handoffFor(logRel),
+      terminalEvidence: 'HALT: PROVIDER_OUTAGE\nstatus: failed',
+      opened_at: Date.now(),
+    });
+    expect(result !== null && result.outcome === 'blocked', 'expected blocked, got: ' + JSON.stringify(result)).toBe(true);
+    if (result !== null && result.outcome === 'blocked') {
+      expect(result.code).toBe('HALT');
+    }
+  });
+
+  test('a whole status: failed line blocks STATUS_FAILED (criterion 2)', () => {
+    const logRel = writeLog('status-failed', 'ok');
+    const result = completeDispatchResult(null, {
+      skillName: SKILL,
+      argsPath: '',
+      handoff: handoffFor(logRel),
+      terminalEvidence: 'worker ended\nstatus: failed',
+      opened_at: Date.now(),
+    });
+    expect(result !== null && result.outcome === 'blocked', 'expected blocked, got: ' + JSON.stringify(result)).toBe(true);
+    if (result !== null && result.outcome === 'blocked') {
+      expect(result.code).toBe('STATUS_FAILED');
+    }
+  });
+
+  test('a HALT: reply with no log path blocks HALT, not NO_LOG (criterion 2)', () => {
+    const result = completeDispatchResult(null, {
+      skillName: SKILL,
+      argsPath: '',
+      handoff: null,
+      terminalEvidence: 'HALT: PROVIDER_OUTAGE',
+      opened_at: Date.now(),
+    });
+    expect(result !== null && result.outcome === 'blocked', 'expected blocked, got: ' + JSON.stringify(result)).toBe(true);
+    if (result !== null && result.outcome === 'blocked') {
+      expect(result.code).toBe('HALT');
+    }
+  });
+
+  test('HALT: MISSING_INPUT units with no brackets blocks HALT with a null field (criterion 2)', () => {
+    const logRel = writeLog('halt-nobrackets', 'ok');
+    const result = completeDispatchResult(null, {
+      skillName: SKILL,
+      argsPath: '',
+      handoff: handoffFor(logRel),
+      terminalEvidence: 'HALT: MISSING_INPUT units',
+      opened_at: Date.now(),
+    });
+    expect(result !== null && result.outcome === 'blocked', 'expected blocked, got: ' + JSON.stringify(result)).toBe(true);
+    if (result !== null && result.outcome === 'blocked') {
+      expect(result.code).toBe('HALT');
+      expect(result.field).toBe(null);
+    }
+  });
 });
 
 // ---------------------------------------------------------------------------

@@ -43,6 +43,21 @@ test('analyzeToolOutput returns HALT metadata', () => {
   expect(result.halt?.missingInputs.join(','), 'HALT missing inputs').toBe('brand_voice,customer_examples');
 });
 
+test('analyzeToolOutput reads missing inputs from the HALT: line only (halt-line-signal criterion 2)', () => {
+  const withInputs = analyzeToolOutput('skill: x\nHALT: MISSING_INPUT: [a, b]', 'x');
+  expect(withInputs.halt !== null, 'HALT: MISSING_INPUT reports a halt').toBe(true);
+  expect(withInputs.halt?.missingInputs.join(','), 'missing inputs come from the halt line').toBe('a,b');
+
+  const lowercase = analyzeToolOutput('skill: x\nhalt: missing_input: [a]', 'x');
+  expect(lowercase.halt, 'lowercase halt: is no signal').toBe(null);
+
+  const otherLine = analyzeToolOutput('skill: x\nHALT: STOP\nMISSING_INPUT: [a]', 'x');
+  expect(otherLine.halt, 'names on a different line than the HALT: are not read').toBe(null);
+
+  const noBrackets = analyzeToolOutput('skill: x\nHALT: MISSING_INPUT units', 'x');
+  expect(noBrackets.halt, 'unbracketed MISSING_INPUT names carry no halt detail').toBe(null);
+});
+
 test('analyzeToolOutput rate-limits invented-data warnings through hook state', () => {
   const output = 'The skill invented a placeholder because the source was missing and not provided.';
 
