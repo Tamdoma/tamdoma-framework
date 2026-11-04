@@ -37,3 +37,7 @@ bun .claude/skills/write-satellite-content/scripts/finalize-network.ts <network_
 ```bash
 bun .claude/skills/write-review-copy/scripts/check-review-edit.ts check satellite <network_root> <log_path stem>.before.json
 ```
+
+## Re-entry
+
+A network whose assembled pages print the raw ranking criterion instead of a readable label re-enters `satellite-network-v2` at `content-review`; `content-verify` refuses the raw-criterion pages and emits the repairs that fix them.
