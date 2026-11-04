@@ -118,7 +118,7 @@ It prints the manifest `fonts[]` entry as JSON; paste it verbatim, then set `fir
 
 ## Final gate
 
-Run `bun .claude/skills/_shared/scripts/check-site-design.ts <site_root>` and fix every printed violation until exit 0.
+Run `bun .claude/skills/_shared/scripts/check-site-design.ts <site_root>` and fix every printed violation until exit 0. The same run also resolves the site's renderer like the build — `00-network/renderer-upgrade.json`, then `07-build/build-record.json`, else `RENDERER_VERSION` — and runs that version's frozen bundle in prepare mode on a byte copy of the site root; a bundle refusal or resolution failure prints one line naming the version and its source (`RENDERER_UPGRADE_INVALID`, `BUILD_RECORD_INVALID`, `SITE_PACKAGE_VERSION_UNSUPPORTED`, `RENDERER_VERSION_UNAVAILABLE`, `RENDERER_RUNTIME_UNTESTED`, `RENDER_CHECK_FAILED`), and the real site root is never written.
 
 ## Log
 

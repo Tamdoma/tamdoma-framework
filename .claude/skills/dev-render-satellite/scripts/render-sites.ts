@@ -292,6 +292,34 @@ interface RenderedSite {
 	outputHash: string;
 }
 
+/** Spawn `bun <bundlePath> <requestPath>` once: non-zero exits parse the
+ * stderr JSON `{code,message}` into a SiteRenderHalt (raw text otherwise);
+ * zero exits return the last stdout line for the caller to decode. */
+function spawnFrozenBundle(
+	bundlePath: string,
+	requestPath: string,
+	siteId: string,
+): string {
+	const proc = spawnSync("bun", [bundlePath, requestPath], {
+		encoding: "utf8",
+	});
+	if (proc.status !== 0) {
+		let code = "RENDER_FAILED";
+		let message = proc.stderr.trim();
+		try {
+			const parsed = JSON.parse(
+				proc.stderr.trim().split("\n").pop() ?? "",
+			) as { code?: string; message?: string };
+			if (typeof parsed.code === "string") code = parsed.code;
+			if (typeof parsed.message === "string") message = parsed.message;
+		} catch {
+			// non-JSON stderr: surface raw text
+		}
+		throw new SiteRenderHalt(code, siteId, message);
+	}
+	return proc.stdout.trim().split("\n").pop() ?? "";
+}
+
 /** Run the frozen bundle for <version>; halts are surfaced as SiteRenderHalt. */
 export async function runFrozenBundle(
 	versionName: string,
@@ -316,24 +344,7 @@ export async function runFrozenBundle(
 	// after rendering, before the build record hashes inputs.
 	const personaOriginals = stagePersonasFor(version.dir, [siteRoot]);
 	try {
-		const proc = spawnSync("bun", [version.bundlePath, requestPath], {
-			encoding: "utf8",
-		});
-		if (proc.status !== 0) {
-			let code = "RENDER_FAILED";
-			let message = proc.stderr.trim();
-			try {
-				const parsed = JSON.parse(
-					proc.stderr.trim().split("\n").pop() ?? "",
-				) as { code?: string; message?: string };
-				if (typeof parsed.code === "string") code = parsed.code;
-				if (typeof parsed.message === "string") message = parsed.message;
-			} catch {
-				// non-JSON stderr: surface raw text
-			}
-			throw new SiteRenderHalt(code, siteId, message);
-		}
-		const line = proc.stdout.trim().split("\n").pop() ?? "";
+		const line = spawnFrozenBundle(version.bundlePath, requestPath, siteId);
 		const out = JSON.parse(line) as { renderer_version?: string };
 		const distDir = path.join(siteRoot, "07-build", "dist");
 		return {
@@ -348,6 +359,45 @@ export async function runFrozenBundle(
 		for (const [personaPath, raw] of personaOriginals) {
 			writeFileSync(personaPath, raw);
 		}
+	}
+}
+
+/** Run the frozen bundle's `prepare` mode for <version> on siteRoot; halts
+ * surface as SiteRenderHalt through the shared stderr parse. Exported for
+ * the save check, which points siteRoot at a byte copy (the real root must
+ * not be written — prepare writes tokens.yaml and 06-images/preview). */
+export async function runFrozenPrepare(
+	version: VersionDir,
+	siteId: string,
+	siteRoot: string,
+): Promise<{ rendererVersion: string; written: string[] }> {
+	const requestPath = path.join(siteRoot, "07-build", ".prepare-request.json");
+	mkdirSync(path.dirname(requestPath), { recursive: true });
+	writeFileSync(
+		requestPath,
+		JSON.stringify({
+			mode: "prepare",
+			site_root: siteRoot,
+			site_id: siteId,
+		}),
+	);
+	try {
+		const line = spawnFrozenBundle(version.bundlePath, requestPath, siteId);
+		const out = JSON.parse(line) as {
+			renderer_version?: unknown;
+			written?: unknown;
+		};
+		return {
+			rendererVersion:
+				typeof out.renderer_version === "string"
+					? out.renderer_version
+					: "",
+			written: Array.isArray(out.written)
+				? (out.written as string[])
+				: [],
+		};
+	} finally {
+		rmSync(requestPath, { force: true });
 	}
 }
 
