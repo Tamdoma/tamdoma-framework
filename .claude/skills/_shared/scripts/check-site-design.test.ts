@@ -734,33 +734,62 @@ describe('check-site-design pinned renderer prepare', () => {
 	// criterion 3: no upgrade file and no record resolves RENDERER_VERSION
 	// and runs that frozen bundle; a record pins its version; a site listed
 	// in the upgrade file resolves the file's version while an unlisted site
-	// of the same network does not.
+	// of the same network does not. Both sites stage under one artifact root
+	// sharing the same 00-network/renderer-upgrade.json, so an unlisted
+	// site's refusal proves membership — a resolver that applies the file to
+	// every site would put the unlisted site on the file's version instead.
+	const stageSiteIn = (artifactRoot: string, siteId: string): string => {
+		const siteRoot = join(artifactRoot, siteId);
+		cpSync(join(CHAIN_SEED, 'sites', siteId), siteRoot, { recursive: true });
+		cpSync(join(SITE_PACKAGES, siteId), join(siteRoot, '05-design-system', 'site-design'), { recursive: true });
+		return siteRoot;
+	};
 	test('resolution order: upgrade file over build record over RENDERER_VERSION', () => {
-		const siteOne = stageSite('site-1');
-		const siteTwo = stageSite('site-2');
+		const artifactRoot = mkdtempSync(join(tmpdir(), 'check-site-design-net-'));
+		roots.push(artifactRoot);
+		const siteOne = stageSiteIn(artifactRoot, 'site-1');
+		const siteTwo = stageSiteIn(artifactRoot, 'site-2');
 		try {
-			// Default: no upgrade file, no record — RENDERER_VERSION's frozen
-			// bundle runs and passes (site-1's committed package satisfies the
-			// frozen 1.15.0 rules).
-			const fresh = runCheck(siteOne);
+			// Default: no upgrade file, no record — site-2 resolves
+			// RENDERER_VERSION's frozen bundle and passes.
+			const fresh = runCheck(siteTwo);
 			expect(fresh.status, fresh.out).toBe(0);
 			expect(fresh.out).toBe('');
 
-			// A build record pins site-2's renderer to its recorded version.
-			writeBuildRecord(siteTwo, '1.13.5');
-			const recorded = runCheck(siteTwo);
-			expect(recorded.status, recorded.out).toBe(0);
-			expect(recorded.out).toBe('');
+			// A build record pins site-1's renderer to 1.12.0 — the frozen
+			// contact rule fires naming the record as the deciding source.
+			const recordPath = writeBuildRecord(siteOne, '1.12.0');
+			const recorded = runCheck(siteOne);
+			expect(recorded.status).toBe(1);
+			expect(recorded.out).toContain('SITE_PACKAGE_CONTACT_FORM');
+			expect(recorded.out).toContain('1.12.0');
+			expect(recorded.out).toContain(recordPath);
 
-			// One network file listing only site-1: site-1 resolves the file's
-			// 1.12.0 (contact rule fires); unlisted site-2 keeps its record.
-			writeUpgrade(siteOne, '1.12.0', ['site-1']);
+			// One shared upgrade file lists only site-1 at 1.13.0: the listing
+			// overrides site-1's 1.12.0 record and passes; unlisted site-2
+			// still resolves RENDERER_VERSION.
+			writeUpgrade(siteOne, '1.13.0', ['site-1']);
 			const listed = runCheck(siteOne);
-			expect(listed.status).toBe(1);
-			expect(listed.out).toContain('1.12.0');
+			expect(listed.status, listed.out).toBe(0);
+			expect(listed.out).toBe('');
 			const unlisted = runCheck(siteTwo);
 			expect(unlisted.status, unlisted.out).toBe(0);
 			expect(unlisted.out).toBe('');
+
+			// Unlisted site-2 keeps its own record under the same file: a pin
+			// to a renderer with no bundle refuses
+			// RENDERER_VERSION_UNAVAILABLE naming 1.16.0 and the record —
+			// membership decides, since a file applied to every site would
+			// give site-2 the file's 1.13.0 and pass.
+			const recordTwo = writeBuildRecord(siteTwo, '1.16.0');
+			const unlistedPinned = runCheck(siteTwo);
+			expect(unlistedPinned.status).toBe(1);
+			expect(unlistedPinned.out).toContain('RENDERER_VERSION_UNAVAILABLE');
+			expect(unlistedPinned.out).toContain('1.16.0');
+			expect(unlistedPinned.out).toContain(recordTwo);
+			const listedAgain = runCheck(siteOne);
+			expect(listedAgain.status, listedAgain.out).toBe(0);
+			expect(listedAgain.out).toBe('');
 		} finally {
 			cleanup();
 		}
