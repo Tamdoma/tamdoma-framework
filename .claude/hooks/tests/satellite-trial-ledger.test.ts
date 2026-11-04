@@ -259,6 +259,39 @@ test('the recorded PARTIAL finalize, upstream unit repair and fresh finalize han
   expect(countRounds(ledger)).toBe(1);
 });
 
+test('admittedOutcome signals: halt lines fail; halt prose does not (halt-line-signal criterion 3)', () => {
+  const s = scratch();
+  const admittedWithLog = (id: string, logBody: string): Attempt => {
+    const rel = 'h/' + id + '.md';
+    writeHandoff(s, 'h/' + id + '.json', { id, outputs: { log_path: rel } });
+    fs.writeFileSync(path.join(s.root, 'consumer', rel), logBody);
+    pretool(s, 'tu-' + id, 'write-satellite-content', 'h/' + id + '.json', 1000);
+    posttool(s, 'tu-' + id, 'agent-' + id);
+    guardLine(s, 'tu-' + id, 'write-satellite-content');
+    const { attempts } = collect(s);
+    return attempts.find((a) => a.tool_use_id === 'tu-' + id)!;
+  };
+  const failingLogs: [string, string][] = [
+    ['halt-line', '# run\nHALT: PROVIDER_OUTAGE\n'],
+    ['status-partial', '# run\nstatus: partial\n'],
+    ['result-failed', '# run\nresult: FAILED\n'],
+    ['result-partial', '# run\nresult: PARTIAL\n'],
+    ['status-failed', '# run\nstatus: failed\n'],
+  ];
+  for (const [id, log] of failingLogs) {
+    const attempt = admittedWithLog(id, log);
+    expect(attempt.outcome, id + ' must record failed, got: ' + JSON.stringify(attempt)).toBe('failed');
+  }
+  const okLogs: [string, string][] = [
+    ['no-halt-prose', '# run\nThe rendered-review gate passed with no halt: the repairs envelope is empty.\n'],
+    ['midline-halt', '# run\nresult: done; see HALT: section\n'],
+  ];
+  for (const [id, log] of okLogs) {
+    const attempt = admittedWithLog(id, log);
+    expect(attempt.outcome, id + ' must record ok, got: ' + JSON.stringify(attempt)).toBe('ok');
+  }
+});
+
 test('unanswered failures at a trial stop add exactly one trial-stop round', () => {
   const a = attempt('f1', { outcome: 'failed', skill: 'meta-batch-slot-1' });
   const b = attempt('f2', { outcome: 'failed', skill: 'meta-batch-slot-2' });

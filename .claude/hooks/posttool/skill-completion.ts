@@ -22,6 +22,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { normalizeRepoRelative, resolveRepoPathField } from '../infrastructure/paths';
 import { emit } from '../infrastructure/hook-logger';
+import { matchHaltSignal } from '../infrastructure/halt-signal';
 import { getSkillByName } from '../infrastructure/skill-registry';
 import type { SkillInfo } from '../infrastructure/skill-registry';
 import { readEffectivePhaseSnapshot, resolvePhaseActor } from '../infrastructure/phase-actor';
@@ -332,11 +333,11 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
     }
   }
   const logFailureEvidence = logFailure?.evidence ?? null;
-  const haltOrFailedMatch = typeof evidence === 'string' ? evidence.match(/HALT:[^\n]*|status:\s*failed/i) : null;
+  const signal = typeof evidence === 'string' ? matchHaltSignal(evidence) : null;
   const gateSkipReason = deliveryEvidence !== null ? `failed context delivery: ${deliveryEvidence}`
     : ctx.skillFailure !== undefined ? `skill failure: ${ctx.skillFailure}`
     : logFailureEvidence !== null ? logFailureEvidence
-    : haltOrFailedMatch !== null ? `worker signal: ${haltOrFailedMatch[0]}`
+    : signal !== null ? `worker signal: ${signal.line}`
     : null;
   const gateConsume = gateSkipReason === null && skill
     ? consumeVerificationGates(skill, skillName, handoff, currentPhase, gateAttempt,
@@ -358,8 +359,8 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
     ? 'verification gates unrun: ' + gateConsume.unrun.map((unrun) => unrun.gateId).join(', ')
       + '; run ' + gateConsume.unrun[0].detail
     : null;
-  const failureEvidence = deliveryEvidence ?? ctx.skillFailure ?? logFailureEvidence ?? (haltOrFailedMatch !== null
-    ? haltOrFailedMatch[0]
+  const failureEvidence = deliveryEvidence ?? ctx.skillFailure ?? logFailureEvidence ?? (signal !== null
+    ? signal.line
     : failedGateId !== null
       ? 'verification gate failed: ' + failedGateId
       : unrunDetail);
@@ -402,9 +403,9 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
   const result: CompletionResult = deliveryEvidence !== null ? blockedResult(skillName, 'CONTEXT_DELIVERY_FAILED', null, null, deliveryEvidence, logPath)
     : ctx.skillFailure !== undefined ? blockedResult(skillName, 'SKILL_FAILURE', null, null, ctx.skillFailure, logPath)
     : logFailure !== null ? blockedResult(skillName, logFailure.code, logPath, logFailure.field, logFailure.detail, logPath)
-    : haltOrFailedMatch !== null && /^HALT:/i.test(haltOrFailedMatch[0])
-      ? blockedResult(skillName, 'HALT', haltMissingInputs === null || argsPath === '' ? null : argsPath, haltMissingInputs === null ? null : haltMissingInputs.join(', '), haltOrFailedMatch[0], logPath)
-    : haltOrFailedMatch !== null ? blockedResult(skillName, 'STATUS_FAILED', null, null, haltOrFailedMatch[0], logPath)
+    : signal !== null && signal.kind === 'halt'
+      ? blockedResult(skillName, 'HALT', haltMissingInputs === null || argsPath === '' ? null : argsPath, haltMissingInputs === null ? null : haltMissingInputs.join(', '), signal.line, logPath)
+    : signal !== null ? blockedResult(skillName, 'STATUS_FAILED', null, null, signal.line, logPath)
     : failedGateId !== null && !gateExcused ? blockedResult(skillName, 'GATE_FAILED', failedGate?.script ?? null, null, 'verification gate failed: ' + failedGateId, logPath)
     : unrunDetail !== null ? blockedResult(skillName, 'GATE_UNRUN', null, null, unrunDetail, logPath)
     : logPath === null ? blockedResult(skillName, 'NO_LOG', null, 'outputs.log_path', 'skill output and handoff name no log path', null)

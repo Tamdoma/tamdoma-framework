@@ -11,6 +11,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as yaml from 'js-yaml';
 import { hashCanonicalContent } from '../../../hooks/infrastructure/hash-canonical';
+import { matchHaltSignal } from '../../../hooks/infrastructure/halt-signal';
 import { readJsonlLines, SEGMENT_PHASES } from './satellite-trial';
 
 export interface Finding { unit_id: string; path: string; codes: string[] }
@@ -166,7 +167,7 @@ function admittedOutcome(consumerRoot: string, handoff: Json | null, links: Atte
   const logAbs: string | null = logRel === null ? null : inConsumer(consumerRoot, logRel);
   if (logAbs === null || !fs.existsSync(logAbs)) return ordinary;
   const log: string = fs.readFileSync(logAbs, 'utf8');
-  const logFailed: boolean = /HALT:/i.test(log) || /^(?:status:\s*(?:failed|partial)|result:\s*(?:FAILED|PARTIAL))\s*$/im.test(log);
+  const logFailed: boolean = matchHaltSignal(log) !== null || /^(?:status:\s*partial|result:\s*(?:FAILED|PARTIAL))\s*$/im.test(log);
   const loader: RegExpMatchArray | null = logFailed ? log.match(/\b(PROVIDERS_SCHEMA_INVALID|CHROME_PLAN_INVALID): ([^\r\n]+)/) : null;
   if (loader !== null) {
     const inputs: Json = handoff !== null && isRecord(handoff.inputs) ? handoff.inputs : {};

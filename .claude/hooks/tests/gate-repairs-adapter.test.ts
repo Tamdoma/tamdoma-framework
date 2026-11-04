@@ -396,6 +396,41 @@ test('repair refuses when the gate log is halted', () => {
   expect(emittedIn(dir).length === 0, 'no handoff may exist, got: ' + emittedIn(dir).join(', ')).toBe(true);
 });
 
+test('repair refuses a gate log whose last line is status: failed (halt-line-signal criterion 3)', () => {
+  writeFixture('logs/status-failed.md', '---\nskill: write-batch\nstatus: success\n---\n\n# gate run\n\nCoverage: complete\n\nstatus: failed\n');
+  const failedLog = rootRef('logs/status-failed.md');
+  const handoff = gateHandoff('gate-status-failed', failedLog);
+  const env = boundRepairs(handoff, {
+    blueprint: 'bp',
+    output_dir: rootRef('repair-out'),
+    gate_handoff_id: 'gate-status-failed',
+    repairs: [],
+  });
+  const dir = path.join(fixtureRoot, 'handoffs-status-failed');
+  const r = runRepair(env, handoff, dir);
+  expect(r.code === 1, 'expected exit 1, got ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
+  expect(r.stderr.includes('GATE_LOG_HALTED:' + failedLog), 'stderr must name the log path: ' + r.stderr).toBe(true);
+  expect(emittedIn(dir).length === 0, 'no handoff may exist, got: ' + emittedIn(dir).join(', ')).toBe(true);
+});
+
+test('repair proceeds past the gate-log rule for a DONE, complete log whose only halt text is prose (halt-line-signal criterion 3)', () => {
+  writeFixture('logs/prose-complete.md', '---\nskill: write-batch\nresult: DONE\nstatus: success\ncoverage: complete\n---\n\n# gate run\n\nThe rendered-review gate passed with no halt: the repairs envelope is empty.\n');
+  const proseLog = rootRef('logs/prose-complete.md');
+  const handoff = gateHandoff('gate-prose', proseLog);
+  writeFixture('repair-out-prose/u.md', '# unit on disk\n');
+  writeFixture('specs/prose1.md', '# spec\n');
+  const env = boundRepairs(handoff, {
+    blueprint: 'bp',
+    output_dir: rootRef('repair-out-prose'),
+    gate_handoff_id: 'gate-prose',
+    repairs: [{ unit_id: 'prose1', path: 'u.md', spec_path: rootRef('specs/prose1.md'), kind: 'violations', items: [{ rule: 'no-fluff' }] }],
+  });
+  const dir = path.join(fixtureRoot, 'handoffs-prose');
+  const r = runRepair(env, handoff, dir);
+  expect(r.code === 0, 'prose halt text must pass the gate-log rule, got ' + r.code + ': ' + r.stderr).toBe(true);
+  expect(emittedIn(dir).length === 1, 'one repair handoff should be emitted, got: ' + emittedIn(dir).join(', ')).toBe(true);
+});
+
 test('repair refuses an envelope without gate_handoff_id', () => {
   const handoff = gateHandoff('gate-any', rootRef('logs/complete-old.md'));
   const env = boundRepairs(handoff, {

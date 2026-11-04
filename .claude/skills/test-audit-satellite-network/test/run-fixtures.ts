@@ -57,6 +57,7 @@ import { advisoryPairs, nearSimilarity, tagRegions } from '../scripts/network-ne
 import { calibrateCandidates } from '../scripts/calibrate-similarity';
 import { verifyRenderedReview } from '../scripts/verify-rendered-review';
 import { contextFromHandoff, parseLogFacts, renderLogFactsContract } from '../../../hooks/infrastructure/log-facts';
+import { matchHaltSignal } from '../../../hooks/infrastructure/halt-signal';
 import { obligationSatisfied } from '../../../hooks/infrastructure/deliverable-verification';
 import { removeFrontmatter } from '../../../hooks/infrastructure/frontmatter-utils';
 import type { ParsedHandoff } from '../../../hooks/types';
@@ -5074,7 +5075,7 @@ async function run(): Promise<CaseResult[]> {
         // gate_handoff_id and the repairs count; no HALT or failed text.
         const stamp = JSON.parse(removeFrontmatter(gateLogContent)) as { gate_handoff_id?: string; repairs?: number };
         if (stamp.gate_handoff_id !== 'rendered-review-gate-' + networkId || stamp.repairs !== 2) fail("stamp.gate_handoff_id !== 'rendered-review-gate-' + networkId || stamp.repairs !== 2");
-        if (/HALT:|status:\s*failed/i.test(gateLogContent)) fail("/HALT:|status:\\s*failed/i.test(gateLogContent)");
+        if (matchHaltSignal(gateLogContent) !== null) fail('matchHaltSignal(gateLogContent) !== null');
         const written = readJsonFile<RenderedReviewEnvelope>(join(networkRoot, '08-review', 'repairs.json'));
         return written.gate_handoff_id === 'rendered-review-gate-' + networkId && written.repairs.length === 2 ? 'pass' : fail("written.gate_handoff_id === 'rendered-review-gate-' + networkId && written.repairs.length === 2");
       } finally {
