@@ -323,13 +323,21 @@ function seedDesignFixture(consumerRoot: string, paths: ReturnType<typeof consum
   });
   fs.mkdirSync(path.join(siteRoot, '03-ia'), { recursive: true });
   fs.copyFileSync(SITEMAP_FIXTURE, path.join(siteRoot, '03-ia', 'sitemap.json'));
-  writeJson(path.join(siteRoot, '04-content', 'home-display.json'), {});
+  writeJson(path.join(siteRoot, '04-content', 'home-display.json'), {
+    schema_version: 1,
+    headline: { text: 'Fixture headline', claims: [] },
+    lines: [],
+  });
   writeJson(path.join(siteRoot, '05-design-system', 'site-design', 'manifest.json'), {
     manifest_version: 2,
     cycle: 1,
     revision: 1,
     repairs_used: 0,
+    templates: { home: 'templates/home.html' },
   });
+  const homeTemplate: string = path.join(siteRoot, '05-design-system', 'site-design', 'templates', 'home.html');
+  fs.mkdirSync(path.dirname(homeTemplate), { recursive: true });
+  fs.writeFileSync(homeTemplate, '<main><h1>{{page.title}}</h1>{{{display.lines}}}{{{body}}}</main>');
   const net00 = path.join(paths.artifactRoot, '00-network');
   writeJson(path.join(net00, 'homepage-design-request.json'), { operator_named_sites: [site] });
   writeJson(path.join(net00, 'homepage-directions.json'), [

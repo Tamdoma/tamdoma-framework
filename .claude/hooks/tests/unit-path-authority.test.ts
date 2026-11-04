@@ -145,13 +145,19 @@ function seedNetwork(net: string): { netRel: string } {
   });
   fs.mkdirSync(path.join(scratch.root, netRel, SITE, '03-ia'), { recursive: true });
   fs.copyFileSync(SITEMAP_FIXTURE, path.join(scratch.root, netRel, SITE, '03-ia', 'sitemap.json'));
-  writeJson(netRel + '/' + SITE + '/04-content/home-display.json', {});
+  writeJson(netRel + '/' + SITE + '/04-content/home-display.json', {
+    schema_version: 1,
+    headline: { text: 'Fixture headline', claims: [] },
+    lines: [],
+  });
   writeJson(netRel + '/' + SITE + '/05-design-system/site-design/manifest.json', {
     manifest_version: 2,
     cycle: 1,
     revision: 1,
     repairs_used: 0,
+    templates: { home: 'templates/home.html' },
   });
+  writeText(netRel + '/' + SITE + '/05-design-system/site-design/templates/home.html', '<main><h1>{{page.title}}</h1>{{{display.lines}}}{{{body}}}</main>');
   writeJson(netRel + '/00-network/homepage-design-request.json', { operator_named_sites: [SITE] });
   // The directions gate requires a non-empty idea for every page kind the
   // sitemap fixture uses (home, about, article, contact) and no extras.
