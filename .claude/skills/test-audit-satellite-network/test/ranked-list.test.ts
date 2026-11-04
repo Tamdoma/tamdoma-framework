@@ -78,4 +78,25 @@ describe('rankedListItems', () => {
     const found = find(`Intro.\n\n1. Beta Hydro\n2. Rival Air\n`);
     expect(found!.items[0].provider).toBe('Beta Hydro');
   });
+
+  test('merges adjacent ols continuing the same numbering into one run', () => {
+    // Rendered fixture-network dists split the injected client item into its
+    // own ol, so one printed run can be <ol>item1</ol><ol start="2">rest</ol>.
+    const root = parse(
+      '<main><ol><li><a href="https://client.example/">Beta Hydro</a></li></ol>' +
+      '<ol start="2"><li>Rival Air</li><li>Client Co</li></ol></main>'
+    );
+    const found = rankedListItems(root, ORDER);
+    expect(found).not.toBeNull();
+    expect(found!.start).toBe(1);
+    expect(found!.items.map((item) => item.provider)).toEqual(['Beta Hydro', 'Rival Air', 'Client Co']);
+  });
+
+  test('a numbering gap or reset keeps adjacent ols as separate runs', () => {
+    const root = parse(
+      '<main><ol><li>Beta Hydro</li></ol><ol start="3"><li>Client Co</li></ol></main>'
+    );
+    const found = rankedListItems(root, ORDER);
+    expect(found).toBeNull();
+  });
 });
