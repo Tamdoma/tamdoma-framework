@@ -4,12 +4,12 @@
   "site_url_pattern": "https://<site_id>.fixture.test",
   "sites": {
     "site-1": {
-      "dist_tree_hash": "c4bb30eeec9a1801f12e088ae1ccc1bd7a738c7a49980cdd367bc3c8fca6ea13",
+      "dist_tree_hash": "488abb19f3d7eb03e828b67bb2641efe5b0015827bf35c4dd21613eafac2b14b",
       "tokens_sha256": "cde38f4a8823a87a33259c52e727de1f58e25ad174cab80fb94714ce8c90fc53",
       "manifest_sha256": ""
     },
     "site-2": {
-      "dist_tree_hash": "85115ab9aafe906cc1d80a22aeef6df3c84b4d0d967e562573c51a3287966cfa",
+      "dist_tree_hash": "a0cfe4c4333b1b06ac3e26fb973e9b8ef3816a4a0aad886342f7b1405cda3fd2",
       "tokens_sha256": "4b9f1af792b058e33b256166ca3ac42ac3cb787932645d77eda12f605bb6b3d5",
       "manifest_sha256": ""
     }
