@@ -30,6 +30,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as yaml from 'js-yaml';
+import { Node as HtmlNode, NodeType, parse as parseHtml } from 'node-html-parser';
 import { extractFrontmatter, isFrontmatterError } from '../../../hooks/infrastructure/frontmatter-utils';
 import { repoRelativePath, resolveRepoPathField } from '../../../hooks/infrastructure/paths';
 import {
@@ -50,6 +51,8 @@ import {
 	versionLt,
 } from '../../dev-render-satellite/scripts/render-sites';
 import { loadSitemap } from '../../arch-differentiate-satellite-anatomy/scripts/sitemap-contract';
+import { ArtifactLoadStop } from '../../_shared/libraries/artifact-contract';
+import { parseHomeDisplay, type HomeDisplay } from '../../write-satellite-content/scripts/home-display-contract';
 import { writeJsonAtomic } from '../../_shared/libraries/atomic-write';
 import { parseBuildRecord } from '../../_shared/libraries/build-record';
 import { ChromeCopyHalt, parseChromeJson, sectionRoots } from '../../_shared/libraries/chrome-copy';
@@ -302,7 +305,7 @@ interface SiteUnit {
 	revision: number;
 	cycle: number;
 	repairsUsed: number;
-	repair: { reasons: string[]; revision: number; repairs_used: number } | null;
+	repair: { kind?: 'rebind'; reasons: string[]; revision: number; repairs_used: number } | null;
 }
 
 function siteHandoff(unit: SiteUnit): Handoff {
@@ -492,15 +495,18 @@ interface PackageManifest {
 	cycle: number;
 	revision: number;
 	repairs_used: number;
+	templates?: { home?: string };
 }
 
 function readPackage(siteRoot: string): PackageManifest | null {
-	const raw = readJsonIf<{ manifest_version?: unknown; cycle?: unknown; revision?: unknown; repairs_used?: unknown }>(
+	const raw = readJsonIf<{ manifest_version?: unknown; cycle?: unknown; revision?: unknown; repairs_used?: unknown; templates?: { home?: unknown } }>(
 		join(siteRoot, SITE_PACKAGE_DIR, 'manifest.json')
 	);
 	if (raw === null || raw.manifest_version !== 2) return null;
 	if (typeof raw.cycle !== 'number' || typeof raw.revision !== 'number' || typeof raw.repairs_used !== 'number') return null;
-	return { cycle: raw.cycle, revision: raw.revision, repairs_used: raw.repairs_used };
+	const pkg: PackageManifest = { cycle: raw.cycle, revision: raw.revision, repairs_used: raw.repairs_used };
+	if (typeof raw.templates?.home === 'string') pkg.templates = { home: raw.templates.home };
+	return pkg;
 }
 
 function currentCycle(pkg: PackageManifest | null): number {
@@ -517,7 +523,8 @@ function isUnbuilt(siteRoot: string, siteId: string): boolean {
 	return open === null || cycleBaseline(open.site) === null;
 }
 
-for (const siteId of siteIds) {
+const affectedSiteIds: Set<string> = new Set(siteIds);
+for (const { site_id: siteId } of config.sites) {
 	const siteRoot = join(artifactRoot, siteId);
 	const pkg = readPackage(siteRoot);
 	const currentRevision: number = pkg?.revision ?? 0;
@@ -535,7 +542,81 @@ for (const siteId of siteIds) {
 	let repairCycle: number | undefined;
 	let reasons: string[] = [];
 	let requestPath: string | null = null;
-	if (pkg !== null && bindingRepair !== null && !isConsumed(bindingRepair, siteId, currentRevision)) {
+
+	// Home-rebind trigger (home-rebind-repair D2/D3): a built package site
+	// whose home template cannot render the home-display sidecar gets a
+	// rebind unit ahead of every request route. The sidecar read mirrors the
+	// render-side contract (package + a '/' route): absent halts
+	// INPUT_MISSING, an invalid file propagates HOME_DISPLAY_INVALID. A
+	// sitemap that will not parse counts as no '/' route — the same loose
+	// posture the package read takes — so the site simply falls through.
+	let sitemap: ReturnType<typeof loadSitemap> | null = null;
+	if (pkg !== null && existsSync(join(siteRoot, '07-build', 'build-record.json'))) {
+		try {
+			sitemap = loadSitemap(join(siteRoot, '03-ia', 'sitemap.json'));
+		} catch (error) {
+			if (!(error instanceof ArtifactLoadStop)) throw error;
+		}
+		let homeDisplay: HomeDisplay | null = null;
+		if (sitemap !== null && sitemap.pages.some((page) => page.url_path === '/')) {
+			const homeDisplayPath = join(siteRoot, '04-content', 'home-display.json');
+			if (!existsSync(homeDisplayPath)) {
+				process.stderr.write('INPUT_MISSING: required input missing: ' + homeDisplayPath + '\n');
+				process.exit(1);
+			}
+			let sidecarValue: unknown;
+			try {
+				sidecarValue = JSON.parse(readFileSync(homeDisplayPath, 'utf8'));
+			} catch (error) {
+				if (!(error instanceof SyntaxError)) throw error;
+				process.stderr.write('INPUT_MISSING: unparseable JSON at ' + homeDisplayPath + ': ' + error.message + '\n');
+				process.exit(1);
+			}
+			homeDisplay = parseHomeDisplay(sidecarValue, siteId);
+		}
+		const rebindReasons: string[] = [];
+		const homeTemplateRel = pkg.templates?.home;
+		let homeTemplate: string | null = null;
+		if (homeTemplateRel !== undefined) {
+			try {
+				homeTemplate = readFileSync(join(siteRoot, SITE_PACKAGE_DIR, homeTemplateRel), 'utf8');
+			} catch {
+				homeTemplate = null;
+			}
+		}
+		if (homeTemplate === null) {
+			rebindReasons.push('home template missing or unreadable');
+		} else if (!homeTemplate.includes('{{{display.lines}}}')) {
+			rebindReasons.push('home template lacks {{{display.lines}}}');
+		} else if (homeDisplay !== null) {
+			const headlineText = homeDisplay.headline.text.trim();
+			const lineTexts = new Set(homeDisplay.lines.map((line) => line.text.trim()).filter((lineText) => lineText.length > 0));
+			let literalHeadline = false;
+			let literalLine = false;
+			const walk = (node: HtmlNode): void => {
+				for (const child of node.childNodes) {
+					if (child.nodeType === NodeType.TEXT_NODE) {
+						const nodeText = child.text.trim();
+						if (nodeText === headlineText) literalHeadline = true;
+						if (lineTexts.has(nodeText)) literalLine = true;
+					}
+					walk(child);
+				}
+			};
+			walk(parseHtml(homeTemplate));
+			if (literalHeadline) rebindReasons.push('home template holds literal sidecar headline copy');
+			if (literalLine) rebindReasons.push('home template holds literal sidecar line copy');
+		}
+		if (rebindReasons.length > 0) {
+			repair = { kind: 'rebind', reasons: rebindReasons, revision: pkg.revision + 1, repairs_used: pkg.repairs_used };
+			repairCycle = pkg.cycle;
+			reasons = rebindReasons;
+		}
+	}
+
+	if (repair === 'not-repair' && !affectedSiteIds.has(siteId)) continue;
+
+	if (repair === 'not-repair' && pkg !== null && bindingRepair !== null && !isConsumed(bindingRepair, siteId, currentRevision)) {
 		if (bindingRepair.missing === 'copy' && !hasDisplayCopy) {
 			emitDisplayCopyHandoff(siteId);
 			prep.needs_display_copy.push(siteId);
@@ -550,21 +631,23 @@ for (const siteId of siteIds) {
 		repair = { reasons, revision: pkg.revision + 1, repairs_used: 1 };
 		repairCycle = pkg.cycle;
 		requestPath = bindingRepairPath;
-	} else if (pkg !== null && reviewRequest !== null && !isConsumed(reviewRequest, siteId, currentRevision)) {
+	} else if (repair === 'not-repair' && pkg !== null && reviewRequest !== null && !isConsumed(reviewRequest, siteId, currentRevision)) {
 		reasons = reviewRequest.reasons ?? [];
 		repair = { reasons, revision: pkg.revision + 1, repairs_used: 1 };
 		repairCycle = pkg.cycle;
 		requestPath = reviewRequestPath;
 	}
 
-	if (operatorRedesign) {
+	if (operatorRedesign && (repair === 'not-repair' || repair.kind !== 'rebind')) {
 		repair = null;
 		requestPath = join(networkRel, 'homepage-design-request.json');
 	}
 
 	// D6: the one-repair-per-cycle bound — a package that already spent its
-	// repair takes a blocked row instead of another unit.
-	if (repair !== 'not-repair' && repair !== null && pkg !== null && pkg.repairs_used >= DESIGN_REPAIR_ALLOWANCE) {
+	// repair takes a blocked row instead of another unit. A rebind carries the
+	// manifest's repairs_used verbatim and skips this bound (D4): its trigger
+	// is template state, not a request's spend.
+	if (repair !== 'not-repair' && repair !== null && repair.kind !== 'rebind' && pkg !== null && pkg.repairs_used >= DESIGN_REPAIR_ALLOWANCE) {
 		prep.blocked.push(siteId);
 		blockedRows.push({ site: siteId, revision: pkg.revision, reasons, at: now });
 		continue;
@@ -595,19 +678,22 @@ for (const siteId of siteIds) {
 		// the spec's raised revision inside the package's current cycle.
 		revision: repair === null ? currentRevision + 1 : repair.revision,
 		cycle: repair === null ? currentCycle(pkg) + 1 : repairCycle ?? 1,
-		repairsUsed: repair === null ? 0 : 1,
+		// repairs_used mirrors the emitted repair's: 1 for an ordinary repair,
+		// the manifest's spent count verbatim for a rebind (D4).
+		repairsUsed: repair === null ? 0 : repair.repairs_used,
 		repair: repair,
 	};
 	const handoff: Handoff = siteHandoff(unit);
 	const handoffPath: string = join(handoffsDir, siteId + '.json');
 	const previousHandoff: Handoff | null = readJsonIf<Handoff>(handoffPath);
-	if (previousHandoff === null || previousHandoff.id !== handoff.id) {
+	const handoffRewritten: boolean = previousHandoff === null || previousHandoff.id !== handoff.id;
+	if (handoffRewritten) {
 		writeJson(handoffPath, handoff);
 	}
 	const direction = directionBySiteId.get(siteId);
 	// The spec carries the site's drawn contact pair resolved to its field
 	// definitions; no contact page or an unresolvable profile emits null.
-	const contactPage = loadSitemap(join(siteRoot, '03-ia', 'sitemap.json')).pages
+	const contactPage = (sitemap ?? loadSitemap(join(siteRoot, '03-ia', 'sitemap.json'))).pages
 		.find((page) => page.page_kind === 'contact');
 	const pair = contactPage?.contact_pair;
 	const profile = pair === undefined
@@ -651,10 +737,13 @@ for (const siteId of siteIds) {
 			: { field_profile: pair.field_profile, layout: pair.layout, fields: profile.fields },
 	};
 	if (unit.repair !== null) spec.repair = unit.repair;
-	writeSpec(siteId, spec);
+	// The spec rewrites only with the handoff (D5): a rebind sharing the
+	// c<cycle>-r<rev> id of an outstanding ordinary handoff must not re-task
+	// that dispatch's spec, and a byte-identical rerun touches neither file.
+	if (handoffRewritten) writeSpec(siteId, spec);
 	prep.design_handoffs.push(siteId + '.json');
 	if (requestPath !== null) consume(requestPath, now, siteId, unit.revision);
-	if (operatorRedesign) {
+	if (operatorRedesign && repair === null) {
 		if (bindingRepair !== null) consume(bindingRepairPath, now, siteId, unit.revision);
 		if (reviewRequest !== null) consume(reviewRequestPath, now, siteId, unit.revision);
 	}
@@ -672,14 +761,9 @@ writeFileSync(
 	})), now)
 );
 // The upgrade file is the only record that survives a zero-unit rerun
-// (issue 499): keep every listed member whose build record still pins a
-// renderer below RENDERER_VERSION, add this run's admitted design sites
-// under the same rule, and drop members whose build reached the target,
-// whose record went missing, or which left the configured site set.
-// An absent file means no members; an unreadable or wrong-shape file halts
-// rather than silently losing pending work.
+// (issue 499). An absent file means no members; an unreadable or
+// wrong-shape file halts rather than silently losing pending work.
 const upgradeFilePath = join(networkRel, 'renderer-upgrade.json');
-const priorUpgrade: string[] = [];
 if (existsSync(upgradeFilePath)) {
 	let parsed: unknown;
 	try {
@@ -696,22 +780,25 @@ if (existsSync(upgradeFilePath)) {
 		process.stderr.write('RENDERER_UPGRADE_INVALID: ' + upgradeFilePath + ': expected {to_version: string, site_ids: string[]}\n');
 		process.exit(1);
 	}
-	priorUpgrade.push(...(shape.site_ids as string[]));
 }
-// The pin is narrow: only an emitted design unit selects a site, whose
-// build record must pin the renderer below RENDERER_VERSION. A package on
-// disk alone selects nothing; a never-built site resolves RENDERER_VERSION
-// without it; an absent record pins nothing. PACKAGE_MIN_RENDERER is
-// unchanged — it still gates frozen-bundle renders, not this selection.
-const upgradeCandidates: string[] = [...new Set([...priorUpgrade, ...designUnits.map((unit) => unit.siteId)])];
-const configuredSiteIds = new Set(config.sites.map((site) => site.site_id));
+// Admission is state-derived plus emitted-unit (home-rebind-repair D6):
+// every configured site carrying a package or an emitted design unit and a
+// build record pinned below RENDERER_VERSION lists for upgrade in config
+// order — a pending member re-derives on a zero-unit rerun, a pooled site
+// with no unit never lists, and a member whose build reached the target,
+// whose record or package vanished, or which left the configured site set
+// drops out. The emitted-unit arm covers a redesign emitting on a built,
+// package-less site: its new package must render on the current renderer.
+// PACKAGE_MIN_RENDERER is unchanged — it still gates frozen-bundle
+// renders, not this selection.
 const upgradeSiteIds: string[] = [];
-for (const siteId of upgradeCandidates) {
-	if (!configuredSiteIds.has(siteId)) continue;
-	const siteRoot = join(artifactRoot, siteId);
+const emittedSiteIds = new Set(designUnits.map((unit) => unit.siteId));
+for (const site of config.sites) {
+	const siteRoot = join(artifactRoot, site.site_id);
+	if (readPackage(siteRoot) === null && !emittedSiteIds.has(site.site_id)) continue;
 	if (!existsSync(join(siteRoot, '07-build', 'build-record.json'))) continue;
 	const record = await parseBuildRecord(siteRoot);
-	if (versionLt(record.renderer_version, RENDERER_VERSION)) upgradeSiteIds.push(siteId);
+	if (versionLt(record.renderer_version, RENDERER_VERSION)) upgradeSiteIds.push(site.site_id);
 }
 writeJson(upgradeFilePath, {
 	to_version: RENDERER_VERSION,
