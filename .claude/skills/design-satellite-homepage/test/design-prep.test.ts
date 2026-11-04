@@ -589,6 +589,7 @@ describe("design-prep directions revalidation", () => {
 				site_id: "site-1",
 				direction: 42,
 				kinds: ideaMap(SITEMAP_PAGES.filter((p) => p.page_kind !== "about"), 0),
+				arrangements: arrangementMap(SITEMAP_PAGES.filter((p) => p.page_kind !== "about"), 0),
 				lockup: "separate",
 				pinning: "static",
 			}],
@@ -598,7 +599,9 @@ describe("design-prep directions revalidation", () => {
 			expect(handoffs(root)).toEqual(["network-plan.json"]);
 			const plan: Record<string, unknown> = readHandoff(root, "network-plan.json");
 			const carried: string[] = (plan.inputs as { directions_violations: string[] }).directions_violations;
-			expect(carried).toHaveLength(2);
+			// Three violations: the non-string direction, and the 'about' miss
+			// produces both the missing-idea and missing-arrangement refusals.
+			expect(carried).toHaveLength(3);
 			const directionsPath: string = join(root, "00-network", "homepage-directions.json");
 			const gate: ReturnType<typeof spawnSync> = spawnSync(
 				"bun", [GATE, directionsPath, join(root, "network.json"), root], { encoding: "utf8" }
@@ -690,7 +693,9 @@ describe("design-prep directions revalidation", () => {
 			.split("\n")
 			.filter((line) => line.length > 0)
 			.map((line) => line.slice(directionsPath.length + 2));
-		expect(carried.length).toBe(2);
+		// Three violations: the duplicate direction, and site-2's 'about' miss
+		// produces both the missing-idea and missing-arrangement refusals.
+		expect(carried.length).toBe(3);
 		expect(reported).toEqual(carried);
 	});
 });

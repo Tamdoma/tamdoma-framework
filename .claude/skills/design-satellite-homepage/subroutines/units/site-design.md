@@ -21,7 +21,7 @@ inputs:
 
 ## Inputs
 
-Read the spec YAML at `work.items[0].spec_path`. Fields: `unit`, `site_id`, `industry`, `direction`, `kinds` (page_kind → idea map), `sitemap_path`, `chrome_path`, `bodies_dir`, `home_display_path`, `photos_path`, `site_root`, `output_dir` (`05-design-system/site-design`), `cycle`, `revision`, `repairs_used`, `client_link_placement` (the site's link-plan placement: footer | rank | home | null — when it is footer the chrome must carry `{{{client_link}}}` inside its footer), `lockup` (the directions-declared brand lockup: `integrated` means the site name is part of the logo artwork, `separate` means a mark beside a text wordmark), `pinning` (the directions-declared header pinning: `sticky` or `static` — SITE_PACKAGE_PINNING below binds the header's CSS position to it), and optionally `repair` carrying `{reasons, revision, repairs_used}`.
+Read the spec YAML at `work.items[0].spec_path`. Fields: `unit`, `site_id`, `industry`, `direction`, `kinds` (page_kind → idea map), `sitemap_path`, `chrome_path`, `bodies_dir`, `home_display_path`, `photos_path`, `site_root`, `output_dir` (`05-design-system/site-design`), `cycle`, `revision`, `repairs_used`, `client_link_placement` (the site's link-plan placement: footer | rank | home | null — when it is footer the chrome must carry `{{{client_link}}}` inside its footer), `lockup` (the directions-declared brand lockup: `integrated` means the site name is part of the logo artwork, `separate` means a mark beside a text wordmark), `pinning` (the directions-declared header pinning: `sticky` or `static` — SITE_PACKAGE_PINNING below binds the header's CSS position to it), `arrangements` (the directions-declared container arrangement per page kind, keyed like `kinds`: `one-column`, `two-column`, `grid`, `stepped` or `split`), and optionally `repair` carrying `{reasons, revision, repairs_used}`.
 
 ## Session reading
 
@@ -65,6 +65,8 @@ SITE_PACKAGE_TEXT_REPEAT: the network save pass (`bun .claude/skills/_shared/scr
 
 Read the sitemap at `sitemap_path` for page kinds and slugs, the chrome at `chrome_path`, every page body under `bodies_dir` whose sitemap kind this package covers (bodies bind as `{{{body}}}` and the template styles them — the session designs the container, not the copy), the display sidecar at `home_display_path`, and the photos JSON at `photos_path`.
 
+Each kind's `arrangements` value is that kind's declared container arrangement: arrange the kind's template container by it (`one-column`, `two-column`, `grid`, `stepped` or `split`), the same steering role the kind's `kinds` idea plays, with no package check beyond the declared value.
+
 The direction's named desktop nav treatment picks the chrome's desktop nav form: an inline bar of links, a side rail, a grouped menu (a dropdown, mega-panel or rail flyout of `details.site-nav-group` disclosures), or the collapsed menu toggle. An always-visible bar, rail or grouped menu adds one `{{{nav_links}}}` beside `{{{nav}}}`; the toggle alone carries `{{{nav}}}` only. Visible links are preferred when they fit at desktop width. Keep `{{{nav}}}` and the brand inside the header. `display: none` switches between the forms — never show `nav.site-nav` and the toggle at once.
 
 The `contact_profile` object carries the site's drawn contact pair resolved to `field_profile`, `layout` and `fields`; each field carries `id`, `label`, `type` and `required`. The contact template renders one control per field in order — `name` set to `id`, `type` rendered as the control's `type` attribute, `<textarea>` for `type: "textarea"`, `required` present as an attribute only when `field.required` is true, the `label` text beside the control — and no other named field. Contact and thank-you template text says nothing about whether a message is sent, delivered, stored, read or answered, or about what the form does or does not do.
@@ -96,7 +98,7 @@ Write under `<site_root>/05-design-system/site-design/`:
 - `chrome.html` — header/footer/menu chrome, identical on every page.
 - `site.css` — the design styles.
 - `logo.svg` and `mark.svg` — draw a mark that still reads at 16px favicon size.
-- `templates/<kind>.html` — one template for every kind the sitemap uses.
+- `templates/<kind>.html` — one template for every kind the sitemap uses, its container arranged as the spec's `arrangements` declares for that kind.
 - `fonts/` — fetched font files and their licence files.
 
 ## Fonts
