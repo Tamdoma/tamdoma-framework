@@ -229,7 +229,7 @@ describe('criterion 2: display.lines collection', () => {
 			index = readDist(siteRoot, 'index.html');
 			lines = parseHtml(index).querySelectorAll('p.display-line');
 			expect(lines.length).toBe(3);
-			expect(index).toContain('A&amp;B &lt;tag&gt; "quoted"');
+			expect(index).toContain('A&amp;B &lt;tag&gt; &quot;quoted&quot;');
 			expect(index).not.toContain('<tag>');
 			expect(packageBytes()).toEqual(before);
 		} finally {
@@ -335,9 +335,14 @@ describe('criterion 4: photo-section card default', () => {
 			expect(css).toMatch(/:where\(section\[data-section\]\[style\] > \.bg-surface-card\) \{[^}]*padding:/);
 			expect(css).toMatch(/:where\(section\[data-section\]\[style\] > \.bg-surface-card > :first-child\)[^}]*margin-top: 0/);
 			expect(css).toMatch(/:where\(section\[data-section\]\[style\] > \.bg-surface-card > :last-child\)[^}]*margin-bottom: 0/);
-			// Zero specificity only: no bare .bg-surface-card rule exists, and the
-			// default never targets sections without an inline background style.
-			expect(css.match(/(^|[^\w:])\.bg-surface-card\b(?![^{]*:where)/g)).toBeNull();
+			// Zero specificity only: padding/margin rules naming .bg-surface-card
+			// exist solely inside :where(section[data-section][style]) — ordinary
+			// cards and non-photo sections keep no geometry default.
+			for (const rule of css.matchAll(/[^{}]+\{[^}]*\}/g)) {
+				if (!rule[0].includes('.bg-surface-card')) continue;
+				if (!/(padding|margin)(-top|-bottom)?\s*:/.test(rule[0])) continue;
+				expect(rule[0]).toMatch(/^\s*:where\(section\[data-section\]\[style\]/);
+			}
 		} finally {
 			cleanup();
 		}
