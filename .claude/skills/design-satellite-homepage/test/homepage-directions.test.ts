@@ -65,13 +65,25 @@ function setup(directions: unknown, kinds: Record<string, string[]> = SITE_KINDS
 	return { dir, directionsPath, configPath, networkRoot };
 }
 
+// Every sitemap kind an entry's kinds map names also declares an
+// arrangement (kind-arrangement-spread D1): the helper derives the map from
+// the ideas map so existing cases stay valid by construction.
+const ARRANGEMENT_CYCLE = ["one-column", "two-column", "grid", "stepped", "split"] as const;
+
+function arrangementsFor(ideas: Record<string, string>, offset = 0): Record<string, string> {
+	return Object.fromEntries(
+		Object.keys(ideas).map((kind, index) => [kind, ARRANGEMENT_CYCLE[(index + offset) % ARRANGEMENT_CYCLE.length]]),
+	);
+}
+
 function entry(
 	site_id: string,
 	direction: string,
 	ideas: Record<string, string> = DEFAULT_IDEAS[site_id] ?? {},
 	axes: { lockup?: string; pinning?: string } = { lockup: "integrated", pinning: "sticky" },
+	arrangements: Record<string, string> | null = arrangementsFor(ideas),
 ): unknown {
-	return { site_id, direction, kinds: ideas, ...axes };
+	return { site_id, direction, kinds: ideas, ...(arrangements === null ? {} : { arrangements }), ...axes };
 }
 
 // Spread-rule fixture: n sites, one entry per site with per-value axis
@@ -94,6 +106,10 @@ function spreadSetup(
 			home: `${site_id} home idea`,
 			contact: `${site_id} contact idea`,
 		},
+		arrangements: {
+			home: ARRANGEMENT_CYCLE[index % ARRANGEMENT_CYCLE.length],
+			contact: ARRANGEMENT_CYCLE[(index + 1) % ARRANGEMENT_CYCLE.length],
+		},
 		...(withAxes ? { lockup: lockups[index % lockups.length], pinning: pinnings[index % pinnings.length] } : {}),
 	}));
 	return setup(directions, kinds);
@@ -112,7 +128,7 @@ describe("check-homepage-directions", () => {
 				client: { name: 'Lakefront Comfort Systems', primary_site: 'https://lakefrontcomfortsystems.com' },
 				sites: [{ site_id: 'site-1', domain: { preferred_name: 'indoor-air.example' } }],
 			}));
-			writeFileSync(directionsPath, JSON.stringify([{ site_id: 'site-1', direction: 'Use lakefrontcomfortsystems.com as the visual reference', kinds: { home: 'duct-schematic editorial' } }]));
+			writeFileSync(directionsPath, JSON.stringify([{ site_id: 'site-1', direction: 'Use lakefrontcomfortsystems.com as the visual reference', kinds: { home: 'duct-schematic editorial' }, arrangements: { home: 'one-column' } }]));
 			expect(run([directionsPath, configPath, networkRoot]).status).toBe(1);
 		} finally {
 			rmSync(dir, { recursive: true });
@@ -327,6 +343,145 @@ describe("check-homepage-directions", () => {
 
 		test("a 2-site network is not held to the spread rule", () => {
 			const { dir, directionsPath, configPath, networkRoot } = spreadSetup(2, ["separate"], ["static"]);
+			try {
+				expect(run([directionsPath, configPath, networkRoot]).status).toBe(0);
+			} finally {
+				rmSync(dir, { recursive: true });
+			}
+		});
+	});
+
+	describe("declared kind arrangements", () => {
+		test("refuses an entry missing the whole arrangements map, naming site and kind", () => {
+			const { dir, directionsPath, configPath, networkRoot } = setup([
+				entry("site-1", "mid-century editorial restraint", DEFAULT_IDEAS["site-1"], { lockup: "integrated", pinning: "sticky" }, null),
+				entry("site-2", "brutalist typographic posters"),
+			]);
+			try {
+				const result = run([directionsPath, configPath, networkRoot]);
+				expect(result.status).toBe(1);
+				expect(result.out).toContain("site-1");
+				expect(result.out).toContain("home");
+			} finally {
+				rmSync(dir, { recursive: true });
+			}
+		});
+
+		test("refuses an entry whose arrangements map misses one sitemap kind, naming site and kind", () => {
+			const arrangements = arrangementsFor(DEFAULT_IDEAS["site-2"]);
+			delete arrangements["topn_list"];
+			const { dir, directionsPath, configPath, networkRoot } = setup([
+				entry("site-1", "mid-century editorial restraint"),
+				entry("site-2", "brutalist typographic posters", DEFAULT_IDEAS["site-2"], { lockup: "integrated", pinning: "sticky" }, arrangements),
+			]);
+			try {
+				const result = run([directionsPath, configPath, networkRoot]);
+				expect(result.status).toBe(1);
+				expect(result.out).toContain("site-2");
+				expect(result.out).toContain("topn_list");
+			} finally {
+				rmSync(dir, { recursive: true });
+			}
+		});
+
+		test("refuses an arrangement value outside the declared set and a kind outside the sitemap", () => {
+			for (const arrangements of [
+				{ ...arrangementsFor(DEFAULT_IDEAS["site-1"]), about: "magazine" },
+				{ ...arrangementsFor(DEFAULT_IDEAS["site-1"]), article: "grid" },
+			]) {
+				const { dir, directionsPath, configPath, networkRoot } = setup([
+					entry("site-1", "mid-century editorial restraint", DEFAULT_IDEAS["site-1"], { lockup: "integrated", pinning: "sticky" }, arrangements),
+					entry("site-2", "swiss grid minimalism"),
+				]);
+				try {
+					const result = run([directionsPath, configPath, networkRoot]);
+					expect(result.status).toBe(1);
+					expect(result.out).toContain("site-1");
+				} finally {
+					rmSync(dir, { recursive: true });
+				}
+			}
+		});
+
+		// The spread denominator is the sites using the kind, not the config
+		// count: 'home' is used by all five, 'blog_post' by a three-site
+		// subset — the kind can fail while the whole-network axes still pass.
+		function kindSpreadSetup(homeValues: string[], subsetValues: string[]): Setup {
+			const sites = Array.from({ length: 5 }, (_, index) => `site-${index + 1}`);
+			const kinds: Record<string, string[]> = {
+				"site-1": ["home"],
+				"site-2": ["home", "blog_post"],
+				"site-3": ["home", "blog_post"],
+				"site-4": ["home", "blog_post"],
+				"site-5": ["home"],
+			};
+			const subset = ["site-2", "site-3", "site-4"];
+			const directions = sites.map((site_id, index) => {
+				const siteKinds = kinds[site_id];
+				const arrangements: Record<string, string> = { home: homeValues[index] };
+				if (subset.includes(site_id)) {
+					arrangements["blog_post"] = subsetValues[subset.indexOf(site_id)];
+				}
+				return {
+					site_id,
+					direction: `direction-${index + 1}`,
+					kinds: Object.fromEntries(siteKinds.map((kind) => [kind, `${site_id} ${kind} idea`])),
+					arrangements,
+					lockup: ["integrated", "separate"][index % 2],
+					pinning: ["sticky", "static"][index % 2],
+				};
+			});
+			return setup(directions, kinds);
+		}
+
+		test("refuses a kind spread over the sites using it, naming kind and participating sites", () => {
+			const { dir, directionsPath, configPath, networkRoot } = kindSpreadSetup(
+				["one-column", "grid", "one-column", "grid", "one-column"],
+				["one-column", "one-column", "one-column"],
+			);
+			try {
+				const result = run([directionsPath, configPath, networkRoot]);
+				expect(result.status).toBe(1);
+				expect(result.out).toContain("blog_post");
+				expect(result.out).toContain("site-2");
+				expect(result.out).toContain("site-3");
+				expect(result.out).toContain("site-4");
+			} finally {
+				rmSync(dir, { recursive: true });
+			}
+		});
+
+		test("refuses a kind with only one arrangement value across its participating sites", () => {
+			const { dir, directionsPath, configPath, networkRoot } = kindSpreadSetup(
+				["one-column", "grid", "one-column", "grid", "one-column"],
+				["grid", "grid", "grid"],
+			);
+			try {
+				const result = run([directionsPath, configPath, networkRoot]);
+				expect(result.status).toBe(1);
+				expect(result.out).toContain("blog_post");
+			} finally {
+				rmSync(dir, { recursive: true });
+			}
+		});
+
+		test("a kind used by one or two sites takes any declared value", () => {
+			const { dir, directionsPath, configPath, networkRoot } = setup([
+				entry("site-1", "mid-century editorial restraint", DEFAULT_IDEAS["site-1"], { lockup: "integrated", pinning: "sticky" }, Object.fromEntries(Object.keys(DEFAULT_IDEAS["site-1"]).map((kind) => [kind, "split"]))),
+				entry("site-2", "swiss grid minimalism", DEFAULT_IDEAS["site-2"], { lockup: "integrated", pinning: "sticky" }, Object.fromEntries(Object.keys(DEFAULT_IDEAS["site-2"]).map((kind) => [kind, "split"]))),
+			]);
+			try {
+				expect(run([directionsPath, configPath, networkRoot]).status).toBe(0);
+			} finally {
+				rmSync(dir, { recursive: true });
+			}
+		});
+
+		test("accepts a network whose shared kinds spread across the participating sites", () => {
+			const { dir, directionsPath, configPath, networkRoot } = kindSpreadSetup(
+				["one-column", "grid", "one-column", "grid", "one-column"],
+				["one-column", "grid", "one-column"],
+			);
 			try {
 				expect(run([directionsPath, configPath, networkRoot]).status).toBe(0);
 			} finally {

@@ -187,10 +187,12 @@ function runDesignPrep(repo: RepoFixture, siteIds: string[], operatorNamed: stri
       pages: { page_kind: string }[];
     };
     const kinds = [...new Set(sitemap.pages.map((page) => page.page_kind))];
+    const siteIndex = siteIds.indexOf(site_id);
     return {
       site_id,
       direction: `direction-${site_id}`,
       kinds: Object.fromEntries(kinds.map((kind) => [kind, `${kind}-idea-${site_id}`])),
+      arrangements: Object.fromEntries(kinds.map((kind) => [kind, siteIndex % 2 === 0 ? 'one-column' : 'grid'])),
       lockup: 'integrated',
       pinning: 'sticky'
     };

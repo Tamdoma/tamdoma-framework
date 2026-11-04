@@ -51,7 +51,7 @@ describe('homepage chain spine steps', () => {
 
   const CHAIN_HOME = join(dirname(fileURLToPath(import.meta.url)), 'fixture-network', 'homepage-chain');
 
-  test('the widened directions fixture is committed, labelled hand-written, and passes the real check', () => {
+  test('the widened directions fixture is committed, labelled hand-written, and passes the real check', async () => {
     const directionsPath = join(CHAIN_HOME, 'design-plan', 'homepage-directions.json');
     expect(existsSync(directionsPath)).toBe(true);
     expect(existsSync(join(CHAIN_HOME, 'design-plan', 'HAND-WRITTEN.md'))).toBe(true);
@@ -67,9 +67,11 @@ describe('homepage chain spine steps', () => {
     expect(check.status, String(check.stderr)).toBe(0);
     const directions = JSON.parse(readFileSync(directionsPath, 'utf8')) as Array<{
       kinds?: Record<string, string>;
+      arrangements?: Record<string, string>;
       lockup?: string;
       pinning?: string;
     }>;
+    const { ARRANGEMENT_VALUES } = await import(join(REPO_ROOT, '.claude', 'skills', 'design-satellite-homepage', 'scripts', 'check-homepage-directions.ts'));
     for (const entry of directions) {
       expect(typeof entry.kinds).toBe('object');
       expect(Object.keys(entry.kinds ?? {}).length).toBeGreaterThan(0);
@@ -77,6 +79,32 @@ describe('homepage chain spine steps', () => {
       // both fields and still passes the real gate above.
       expect(['integrated', 'separate']).toContain(entry.lockup);
       expect(['sticky', 'static']).toContain(entry.pinning);
+      // kind-arrangement-spread criterion 5: every kind the entry names
+      // declares an arrangement inside the exported set.
+      expect(Object.keys(entry.arrangements ?? {}).sort()).toEqual(Object.keys(entry.kinds ?? {}).sort());
+      for (const value of Object.values(entry.arrangements ?? {})) {
+        expect(ARRANGEMENT_VALUES).toContain(value);
+      }
+    }
+  });
+
+  test('the derived chain seed design specs carry arrangements that pass the spec check', async () => {
+    // kind-arrangement-spread criterion 5: the seed homepage-design-specs
+    // the chain stages beside its site roots declare arrangements keyed
+    // like each site's sitemap kinds and pass the real spec check.
+    const specsDir = join(CHAIN_HOME, 'seed', '00-network', 'homepage-design-specs');
+    const specCheck = join(REPO_ROOT, '.claude', 'skills', 'design-satellite-homepage', 'scripts', 'check-design-instructions.ts');
+    for (const siteId of ['site-1', 'site-2']) {
+      const specPath = join(specsDir, siteId + '.yaml');
+      expect(existsSync(specPath)).toBe(true);
+      const specProc = spawnSync('bun', [specCheck, '--spec', specPath], { encoding: 'utf8' });
+      expect(specProc.status, String(specProc.stderr)).toBe(0);
+      const spec = (await import('js-yaml')).load(readFileSync(specPath, 'utf8')) as { arrangements?: Record<string, string> };
+      const sitemap = JSON.parse(
+        readFileSync(join(CHAIN_HOME, 'seed', 'sites', siteId, '03-ia', 'sitemap.json'), 'utf8')
+      ) as { pages: Array<{ page_kind: string }> };
+      const sitemapKinds = [...new Set(sitemap.pages.map((page) => page.page_kind))].sort();
+      expect(Object.keys(spec.arrangements ?? {}).sort()).toEqual(sitemapKinds);
     }
   });
 

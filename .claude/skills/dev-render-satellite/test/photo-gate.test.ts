@@ -171,6 +171,7 @@ test('F4: a completed photo gate releases the pending homepage repair', async ()
 		return {
 			site_id: site.site_id, direction: 'industry direction ' + index,
 			kinds: Object.fromEntries(sitemap.pages.map((page) => [page.page_kind, 'kind idea ' + index + ' ' + page.page_kind])),
+			arrangements: Object.fromEntries([...new Set(sitemap.pages.map((page) => page.page_kind))].map((kind) => [kind, index % 2 === 0 ? 'one-column' : 'grid'])),
 			lockup: index % 2 === 0 ? 'integrated' : 'separate',
 			pinning: index % 2 === 0 ? 'sticky' : 'static',
 		};

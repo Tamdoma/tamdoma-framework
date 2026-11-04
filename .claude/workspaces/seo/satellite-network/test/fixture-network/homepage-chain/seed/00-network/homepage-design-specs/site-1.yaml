@@ -2,3 +2,11 @@ unit: site
 site_id: site-1
 lockup: separate
 pinning: static
+arrangements:
+  home: split
+  service: stepped
+  service_city: stepped
+  about: stepped
+  contact: two-column
+  blog_post: one-column
+  thank_you: one-column

@@ -47,7 +47,15 @@ repairs_used: 0
 client_link_placement: rank
 lockup: integrated
 pinning: sticky
+arrangements:
+  home: grid
+  service: two-column
 `;
+
+// The spec check refuses a key outside the declared set; a spec without
+// arrangements must still pass (kind-arrangement-spread criterion 4 pins
+// both halves).
+const VALID_SPEC_PLAIN = VALID_SPEC.replace(/arrangements:[\s\S]*$/, "");
 
 describe("check-design-instructions", () => {
 	test("the subroutines' rule block equals SITE_PACKAGE_RULES verbatim", () => {
@@ -194,6 +202,25 @@ describe("check-design-instructions", () => {
 		expect(result.stdout + result.stderr).toContain("style_hints");
 	});
 
+	test("a spec carrying arrangements passes and the same spec without it also passes", () => {
+		// kind-arrangement-spread criterion 4: `arrangements` is a declared
+		// SITE_KEYS member beside lockup and pinning, so a spec design-prep
+		// emits under the new directions shape is accepted; a spec that
+		// pre-dates it is also accepted (older networks re-emit through the
+		// plan repair before they reach this gate).
+		const dir = mkdtempSync(join(tmpdir(), "design-spec-arr-"));
+		try {
+			const withArr = join(dir, "with-arr.yaml");
+			writeFileSync(withArr, VALID_SPEC);
+			expect(run(["--spec", withArr]).status).toBe(0);
+			const without = join(dir, "without-arr.yaml");
+			writeFileSync(without, VALID_SPEC_PLAIN);
+			expect(run(["--spec", without]).status).toBe(0);
+		} finally {
+			rmSync(dir, { recursive: true, force: true });
+		}
+	});
+
 	test("the instructions point the session at the real save check", () => {
 		const subroutine = readFileSync(join(SUBROUTINES, "units", "site-design.md"), "utf8");
 		expect(subroutine).toContain("check-site-design.ts");
@@ -251,6 +278,55 @@ describe("check-design-instructions", () => {
 			expect(checkSubroutines(SUBROUTINES)).toEqual([]);
 		} finally {
 			rmSync(tmp, { recursive: true, force: true });
+		}
+	});
+
+	test("network-plan carries the arrangement spread rule text verbatim beside the axis rule", () => {
+		// kind-arrangement-spread criterion 3: ARRANGEMENT_SPREAD_RULE is
+		// authored once in check-homepage-directions.ts beside
+		// DIRECTION_SPREAD_RULE; the instruction check refuses a network-plan
+		// missing it. A staged file dropping the rule fails while the
+		// committed file containing it passes.
+		const rule = (homepageDirections as { ARRANGEMENT_SPREAD_RULE?: string }).ARRANGEMENT_SPREAD_RULE;
+		expect(typeof rule).toBe("string");
+		const committed = readFileSync(join(SUBROUTINES, "units", "network-plan.md"), "utf8");
+		expect(committed).toContain(rule!);
+		const tmp = mkdtempSync(join(tmpdir(), "design-instructions-arr-spread-"));
+		try {
+			for (const rel of ["units/site-design.md", "units/network-plan.md", "repairs/site-design-repair.md"]) {
+				const content = readFileSync(join(SUBROUTINES, rel), "utf8");
+				cpSync(join(SUBROUTINES, rel), join(tmp, rel));
+				writeFileSync(join(tmp, rel), rel === "units/network-plan.md" ? content.replace(rule!, "") : content);
+			}
+			expect(checkSubroutines(tmp).length).toBeGreaterThan(0);
+			expect(checkSubroutines(SUBROUTINES)).toEqual([]);
+		} finally {
+			rmSync(tmp, { recursive: true, force: true });
+		}
+	});
+
+	test("the network-plan repair clause scopes arrangements-only violations to the named values", () => {
+		// kind-arrangement-spread criterion 3: repair of a file whose only
+		// violations are arrangements adds or replaces those values and keeps
+		// every direction and idea text — the repair paragraph must state
+		// that scope, not only carry the word.
+		const committed = readFileSync(join(SUBROUTINES, "units", "network-plan.md"), "utf8");
+		const paragraph = committed.split(/\n\n+/).find((part) => part.startsWith("When `directions_violations` is present"));
+		expect(paragraph).toBeDefined();
+		expect(paragraph!).toContain("arrangements");
+		expect(paragraph!).toContain("direction");
+		expect(paragraph!).toContain("idea");
+	});
+
+	test("create and repair instructions bind each kind's container arrangement", () => {
+		// kind-arrangement-spread criterion 4: the site-design unit treats the
+		// spec's per-kind `arrangements` as the container arrangement for that
+		// kind's template — prose outside the fenced SITE_PACKAGE_RULES
+		// block, so the verbatim block contract is untouched.
+		for (const rel of ["units/site-design.md", "repairs/site-design-repair.md"]) {
+			const content = readFileSync(join(SUBROUTINES, rel), "utf8");
+			expect(content, rel + " binds the spec's arrangements").toContain("arrangements");
+			expect(content, rel + " states the container arrangement contract").toContain("container arrangement");
 		}
 	});
 

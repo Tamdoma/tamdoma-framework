@@ -11,6 +11,15 @@
       "blog_post": "Casual field-note article pages with generous reading measure and inline wrench-and-pipe spot art.",
       "thank_you": "Friendly confirmation panel mirroring the workshop palette with a next-steps strip."
     },
+    "arrangements": {
+      "home": "split",
+      "service": "stepped",
+      "service_city": "stepped",
+      "about": "stepped",
+      "contact": "two-column",
+      "blog_post": "one-column",
+      "thank_you": "one-column"
+    },
     "lockup": "separate",
     "pinning": "static"
   },
@@ -25,6 +34,15 @@
       "about": "Methodology-led page: data sources, rating rubric and editorial standards in ledger-like rows.",
       "contact": "Compact intake form with labeled spec-style fields and a short verification note.",
       "thank_you": "Minimal confirmation card restating the request as a logged spec entry."
+    },
+    "arrangements": {
+      "home": "grid",
+      "comparison": "grid",
+      "provider_review": "two-column",
+      "topn_list": "grid",
+      "about": "stepped",
+      "contact": "one-column",
+      "thank_you": "one-column"
     },
     "lockup": "integrated",
     "pinning": "static"

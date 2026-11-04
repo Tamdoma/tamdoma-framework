@@ -212,6 +212,16 @@ function ideaMap(pages: typeof SITEMAP_PAGES, index: number): Record<string, str
 
 const LOCKUP_VALUES = ["integrated", "separate"] as const;
 const PINNING_VALUES = ["sticky", "static"] as const;
+const ARRANGEMENT_VALUES = ["one-column", "two-column", "grid", "stepped", "split"] as const;
+
+function arrangementMap(pages: typeof SITEMAP_PAGES, index: number): Record<string, string> {
+	return Object.fromEntries(
+		[...new Set(pages.map((p) => p.page_kind))].map((kind, kindIndex) => [
+			kind,
+			ARRANGEMENT_VALUES[(index + kindIndex) % ARRANGEMENT_VALUES.length],
+		])
+	);
+}
 
 function writeDirections(root: string, sites: Record<string, FixtureSite>): void {
 	writeFileSync(
@@ -221,6 +231,7 @@ function writeDirections(root: string, sites: Record<string, FixtureSite>): void
 				site_id,
 				direction: `direction-${i}`,
 				kinds: ideaMap(site.sitemapPages ?? SITEMAP_PAGES, i),
+				arrangements: arrangementMap(site.sitemapPages ?? SITEMAP_PAGES, i),
 				lockup: LOCKUP_VALUES[i % LOCKUP_VALUES.length],
 				pinning: PINNING_VALUES[i % PINNING_VALUES.length],
 			}))
@@ -608,8 +619,8 @@ describe("design-prep directions revalidation", () => {
 			{ "site-1": {}, "site-2": {} },
 			{
 				directions: [
-					{ site_id: "site-1", direction: "direction-0", kinds: { home: "idea-0", about: "about-idea-0" }, lockup: "integrated", pinning: "sticky" },
-					{ site_id: "site-2", direction: "direction-1", kinds: { home: "idea-1" }, lockup: "separate", pinning: "static" },
+					{ site_id: "site-1", direction: "direction-0", kinds: { home: "idea-0", about: "about-idea-0" }, arrangements: { home: "grid", about: "stepped" }, lockup: "integrated", pinning: "sticky" },
+					{ site_id: "site-2", direction: "direction-1", kinds: { home: "idea-1" }, arrangements: { home: "split" }, lockup: "separate", pinning: "static" },
 				],
 				plant: { "site-1.json": "{}" },
 			}
@@ -639,12 +650,17 @@ describe("design-prep directions revalidation", () => {
 		expect(run("test-network", root).status).toBe(0);
 		const file = JSON.parse(
 			readFileSync(join(root, "00-network", "homepage-directions.json"), "utf8")
-		) as { site_id: string; direction: string; kinds: Record<string, string> }[];
+		) as { site_id: string; direction: string; kinds: Record<string, string>; arrangements: Record<string, string> }[];
 		for (const entry of file) {
 			expect(handoffs(root)).toContain(entry.site_id + ".json");
 			const emitted = spec(root, entry.site_id);
 			expect(emitted.direction).toBe(entry.direction);
 			expect(emitted.kinds).toEqual(entry.kinds);
+			// kind-arrangement-spread criterion 4: design prep passes each
+			// kind's declared arrangement into the site spec verbatim, beside
+			// lockup and pinning and never as a layout token.
+			expect(emitted.arrangements).toEqual(entry.arrangements);
+			expect(emitted.layout).toBeUndefined();
 			const sitemapKinds = [
 				...new Set(
 					(JSON.parse(readFileSync(join(root, entry.site_id, "03-ia", "sitemap.json"), "utf8")) as { pages: { page_kind: string }[] }).pages.map(
@@ -660,8 +676,8 @@ describe("design-prep directions revalidation", () => {
 		// C3/D1: two violations from different check stages pin the collected
 		// list — a fail-fast refactor drops the second one.
 		const directions = [
-			{ site_id: "site-1", direction: "shared direction", kinds: ideaMap(SITEMAP_PAGES, 0), lockup: "integrated", pinning: "sticky" },
-			{ site_id: "site-2", direction: "shared direction", kinds: ideaMap(SITEMAP_PAGES.filter((p) => p.page_kind !== "about"), 1), lockup: "separate", pinning: "static" },
+			{ site_id: "site-1", direction: "shared direction", kinds: ideaMap(SITEMAP_PAGES, 0), arrangements: arrangementMap(SITEMAP_PAGES, 0), lockup: "integrated", pinning: "sticky" },
+			{ site_id: "site-2", direction: "shared direction", kinds: ideaMap(SITEMAP_PAGES.filter((p) => p.page_kind !== "about"), 1), arrangements: arrangementMap(SITEMAP_PAGES.filter((p) => p.page_kind !== "about"), 1), lockup: "separate", pinning: "static" },
 		];
 		const root = fixtureNetwork({ "site-1": {}, "site-2": {} }, { directions });
 		expect(run("test-network", root).status).toBe(0);
@@ -701,6 +717,9 @@ describe("design-prep repair bound", () => {
 	});
 
 	test("directions without the fields send prep into plan repair, and a repaired file lets prep continue", () => {
+		// kind-arrangement-spread criterion 3: a file whose only violation is
+		// a missing arrangements map takes the same plan-repair route; repair
+		// adds the values and keeps every direction and idea.
 		const root = fixtureNetwork({ "site-1": {}, "site-2": {} }, {
 			directions: [
 				{ site_id: "site-1", direction: "direction-0", kinds: ideaMap(SITEMAP_PAGES, 0) },
@@ -715,6 +734,7 @@ describe("design-prep repair bound", () => {
 		expect(violations.join("\n")).toContain("site-2");
 		expect(violations.join("\n")).toContain("lockup");
 		expect(violations.join("\n")).toContain("pinning");
+		expect(violations.join("\n")).toContain("arrangements");
 		// Repair adds only the fields; the next prep emits the site units.
 		writeDirections(root, { "site-1": {}, "site-2": {} });
 		expect(run("test-network", root).status).toBe(0);

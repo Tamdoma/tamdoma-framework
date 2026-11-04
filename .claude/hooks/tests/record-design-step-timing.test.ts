@@ -342,6 +342,12 @@ function seedDesignFixture(consumerRoot: string, paths: ReturnType<typeof consum
         article: 'Answer the injury question.',
         contact: 'Make booking obvious.',
       },
+      arrangements: {
+        home: 'grid',
+        about: 'split',
+        article: 'one-column',
+        contact: 'two-column',
+      },
       lockup: 'integrated',
       pinning: 'sticky',
     },

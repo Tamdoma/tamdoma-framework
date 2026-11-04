@@ -196,8 +196,8 @@ describe('network sentence-repeat pass', () => {
 		try {
 			writeJsonAt(root, 'network.json', { client: { industry: 'HVAC' }, sites: [{ site_id: 'site-1' }, { site_id: 'site-2' }] });
 			writeJsonAt(root, '00-network/homepage-directions.json', [
-				{ site_id: 'site-1', direction: 'airflow and precision', kinds: { home: 'duct-map editorial' }, lockup: 'integrated', pinning: 'static' },
-				{ site_id: 'site-2', direction: 'quiet reliability', kinds: { home: 'service ledger' }, lockup: 'separate', pinning: 'static' },
+				{ site_id: 'site-1', direction: 'airflow and precision', kinds: { home: 'duct-map editorial' }, arrangements: { home: 'one-column' }, lockup: 'integrated', pinning: 'static' },
+				{ site_id: 'site-2', direction: 'quiet reliability', kinds: { home: 'service ledger' }, arrangements: { home: 'grid' }, lockup: 'separate', pinning: 'static' },
 			]);
 			for (const site of ['site-1', 'site-2']) stagePrepSite(root, site);
 
