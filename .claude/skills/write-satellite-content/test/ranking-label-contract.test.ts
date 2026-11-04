@@ -1,10 +1,12 @@
 // criterion-label: the ranking label is the writer-facing name of the ranking
-// criterion. parseRanking derives it for pre-fix dossiers only under the two
-// Google criteria, loadProvidersDossier attaches it on the way out and halts
-// PROVIDERS_SCHEMA_INVALID naming the dossier path and geography on any other
-// label-less criterion, the schema copies reject a blank stored label, and
-// runReviewPageChecks requires the label (not the raw criterion) inside the
-// methodology note.
+// criterion. parseRanking keeps a stored label that differs from its criterion
+// trimmed; a missing or byte-equal stored label derives — the two Google labels
+// for the Google criteria, else the criterion's leading snake_case identifier
+// with spaces — and a criterion with no identifier head halts
+// PROVIDERS_SCHEMA_INVALID. loadProvidersDossier attaches the label on the way
+// out naming the dossier path and geography, the schema copies reject a blank
+// stored label, and runReviewPageChecks requires the label (not the raw
+// criterion) inside the methodology note.
 import { describe, expect, test } from 'bun:test';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -72,8 +74,32 @@ describe('parseRanking', () => {
     expect(parseRanking(ranking({ criterion })).label).toBe(label);
   });
 
-  test('any other label-less criterion halts', () => {
-    expect(() => parseRanking(ranking({ criterion: 'response_time_minutes' }))).toThrow(/PROVIDERS_SCHEMA_INVALID/);
+  test('a label-less custom criterion derives its identifier head', () => {
+    expect(parseRanking(ranking({ criterion: 'treatment_menu_breadth: number of 20 fixed med spa treatment categories' })).label).toBe('treatment menu breadth');
+  });
+
+  test.each([
+    ['custom', 'treatment_menu_breadth: number of 20 fixed med spa treatment categories', 'treatment menu breadth'],
+    ['google_rating', 'google_rating', 'Google rating'],
+    ['google_review_count', 'google_review_count', 'number of Google reviews']
+  ])('a stored label byte-equal to its %s criterion derives', (_name, criterion, label) => {
+    expect(parseRanking(ranking({ criterion, label: criterion })).label).toBe(label);
+  });
+
+  test('a stored label one character off its criterion is kept, not derived', () => {
+    expect(parseRanking(ranking({ criterion: 'treatment_menu_breadth', label: 'treatment_menu_breadthx' })).label).toBe('treatment_menu_breadthx');
+  });
+
+  test('a stored label on a headless criterion is kept', () => {
+    expect(parseRanking(ranking({ criterion: '42 treatment categories', label: 'Category coverage' })).label).toBe('Category coverage');
+  });
+
+  test('a criterion with no identifier head halts', () => {
+    expect(() => parseRanking(ranking({ criterion: '42 treatment categories' }))).toThrow(/PROVIDERS_SCHEMA_INVALID/);
+  });
+
+  test('a stored label byte-equal to a headless criterion still halts', () => {
+    expect(() => parseRanking(ranking({ criterion: '42 treatment categories', label: '42 treatment categories' }))).toThrow(/PROVIDERS_SCHEMA_INVALID/);
   });
 });
 
@@ -100,10 +126,26 @@ describe('loadProvidersDossier labels', () => {
     expect((dossier.geographies[0].ranking as { label: string }).label).toBe('Licensed response time');
   });
 
-  test.each([0, 1])('a label-less custom criterion in geographies[%i] halts naming the dossier path, geography and missing label', (index) => {
+  test('a label-less custom criterion loads with its derived label', () => {
+    const doc = fixtureDossier();
+    (doc.geographies[0].ranking as DossierRanking & { label?: string }).criterion = 'treatment_menu_breadth: number of 20 fixed med spa treatment categories';
+    const dossier = loadProvidersDossier(writeTempDossier(doc));
+    expect((dossier.geographies[0].ranking as { label: string }).label).toBe('treatment menu breadth');
+  });
+
+  test('a stored label byte-equal to its custom criterion loads as the derived label', () => {
+    const doc = fixtureDossier();
+    const ranking = doc.geographies[0].ranking as DossierRanking & { label?: string };
+    ranking.criterion = 'treatment_menu_breadth: number of 20 fixed med spa treatment categories';
+    ranking.label = 'treatment_menu_breadth: number of 20 fixed med spa treatment categories';
+    const dossier = loadProvidersDossier(writeTempDossier(doc));
+    expect((dossier.geographies[0].ranking as { label: string }).label).toBe('treatment menu breadth');
+  });
+
+  test.each([0, 1])('a label-less criterion with no identifier head in geographies[%i] halts naming the dossier path, geography and missing label', (index) => {
     const doc = fixtureDossier();
     const city = doc.geographies[index].target_city;
-    (doc.geographies[index].ranking as DossierRanking & { label?: string }).criterion = 'response_time_minutes';
+    (doc.geographies[index].ranking as DossierRanking & { label?: string }).criterion = '42 treatment categories';
     const file = writeTempDossier(doc);
     let thrown: Error | null = null;
     try {
@@ -115,7 +157,7 @@ describe('loadProvidersDossier labels', () => {
     expect(thrown!.message).toContain('PROVIDERS_SCHEMA_INVALID');
     expect(thrown!.message).toContain(file);
     expect(thrown!.message).toContain(`geography ${city}`);
-    expect(thrown!.message).toContain('response_time_minutes');
+    expect(thrown!.message).toContain('42 treatment categories');
     expect(thrown!.message).toContain('label');
   });
 
@@ -169,6 +211,11 @@ describe('methodology note requires the label', () => {
 
   const storedLabel = ranking({ label: 'Licensed response time' });
   const labelLess = ranking({ criterion: 'google_review_count' });
+  const customDerived = ranking({ criterion: 'treatment_menu_breadth: number of 20 fixed med spa treatment categories' });
+  const byteEqual = ranking({
+    criterion: 'treatment_menu_breadth: number of 20 fixed med spa treatment categories',
+    label: 'treatment_menu_breadth: number of 20 fixed med spa treatment categories'
+  });
 
   test.each(['topn_list', 'comparison'])('a %s body naming the stored label passes', (kind) => {
     const failures = check(kind, storedLabel, 'Methodology: ranked by Licensed response time. Sunward Air leads.');
@@ -185,6 +232,20 @@ describe('methodology note requires the label', () => {
     const failure = failures.find((entry) => entry.reason === 'methodology_note_missing');
     expect(failure).toBeDefined();
     expect(failure!.message).toContain('number of Google reviews');
+  });
+
+  test.each(['topn_list', 'comparison'])('a %s body naming the derived custom label passes', (kind) => {
+    const failures = check(kind, customDerived, 'Methodology: ranked by treatment menu breadth. Sunward Air leads.');
+    expect(failures.filter((failure) => failure.reason === 'methodology_note_missing')).toEqual([]);
+  });
+
+  test('a byte-equal stored label requires the derived label, not the raw criterion', () => {
+    const failures = check('topn_list', byteEqual, 'Methodology: ranked by treatment menu breadth. Sunward Air leads.');
+    expect(failures.filter((failure) => failure.reason === 'methodology_note_missing')).toEqual([]);
+    const raw = check('topn_list', byteEqual, 'Methodology: ranked by treatment_menu_breadth: number of 20 fixed med spa treatment categories. Sunward Air leads.');
+    const failure = raw.find((entry) => entry.reason === 'methodology_note_missing');
+    expect(failure).toBeDefined();
+    expect(failure!.message).toContain('treatment menu breadth');
   });
 
   test('a case-changed label fails', () => {
