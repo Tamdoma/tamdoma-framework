@@ -16,13 +16,10 @@ Every `##` heading you write is written for the reader: choose headings a reader
 
 Duties:
 
-- Open the page in the site's voice on what the reader came for, using the meaning of `editorial_identity.site_reason` as the reason this site exists; no invented founding dates or origin claims. The page never opens with the site describing itself.
-- State `editorial_identity.topic_focus` as the scope of coverage.
-- State `editorial_identity.research_method` as how the site researches its coverage, in terms a reader of the page needs.
-- Concise value statements consistent with `editorial_identity.voice`.
-- Supplied geography/community context.
+- Identity statements state only their `editorial_identity` field (`site_reason`, `topic_focus`, `research_method`, `voice`); invent no founding dates or origin claims. The page never opens with the site describing itself.
 - A timeline only when supplied facts support it.
-- Close with a calm next step.
+
+The section plan comes from `direction.section_intents`.
 
 When the brief carries `client_link`, emit `[[BODY_LINK_HOST]]` where the planned anchor fits the page and the writing brief's client-link rule allows.
 

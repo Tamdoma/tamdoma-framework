@@ -11,7 +11,7 @@ import { join, resolve } from 'node:path';
 // repeated heading/framing shapes and drafting-narration headings as
 // cross_site_copy_review findings. No surface keeps the retired gap
 // instruction. thank_you drops the nothing-sent-or-stored mandate while its
-// Validation keeps the delivery-claim ban; about's research section stays.
+// Validation keeps the delivery-claim ban.
 
 const SKILLS = resolve(import.meta.dir, '..', '..');
 const WSC = resolve(SKILLS, 'write-satellite-content');
@@ -179,10 +179,13 @@ describe('page-kind instruction changes', () => {
     expect(file, 'onward-reading duty stays').toContain('Point the reader back');
   });
 
-  test('the about page keeps its required research duty tied to the reader-focus rule', () => {
+  test('the about page keeps research_method in its identity grounding', () => {
     const file = read(ABOUT);
-    expect(file).toContain('how the site researches');
+    // writer-move-duties: the ordered research-move duty is gone; the
+    // research_method identity field stays bound and the section plan now
+    // comes from direction.section_intents.
     expect(file).toContain('research_method');
-    expect(file, 'research coverage is named reader-facing').toContain('reader');
+    expect(file, 'research_method stays inside the identity-statement bound').toMatch(/`?editorial_identity`? field[^\n]*research_method/);
+    expect(file).toContain('The section plan comes from `direction.section_intents`');
   });
 });

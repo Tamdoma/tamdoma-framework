@@ -100,6 +100,65 @@ describe('page-kind files keep coverage, drop order prescription', () => {
       expect(text, file + ' must forbid the self-descriptive opening').toMatch(/never open|never (start|begin) (with|by) (the site|this site|describing)/i);
     }
   });
+
+  // writer-move-duties criterion 1: the templates prescribe no ordered move
+  // sequence; the section plan comes from direction.section_intents.
+  const SECTION_PLAN_LINE = 'The section plan comes from `direction.section_intents`';
+
+  test('home names no opening move, service summary, local proof, next step or closing line', () => {
+    const home = read(TARGETED + '/page-kind-home.md');
+    expect(home, 'home must attribute the section plan to direction.section_intents').toContain(SECTION_PLAN_LINE);
+    for (const rule of [
+      /what the reader came for/i,
+      /core service set/i,
+      /local proof/i,
+      /next step/i,
+      /closing line/i
+    ]) {
+      expect(home, 'home still prescribes move: ' + rule.source).not.toMatch(rule);
+    }
+  });
+
+  test('about names no opening move and no ordered scope, method, values, geography or next-step sequence', () => {
+    const about = read(TARGETED + '/page-kind-about.md');
+    expect(about, 'about must attribute the section plan to direction.section_intents').toContain(SECTION_PLAN_LINE);
+    for (const rule of [
+      /what the reader came for/i,
+      /scope of coverage/i,
+      /how the site researches/i,
+      /value statements/i,
+      /geography\/community/i,
+      /calm next step/i
+    ]) {
+      expect(about, 'about still prescribes move: ' + rule.source).not.toMatch(rule);
+    }
+  });
+
+  // writer-move-duties criterion 2: the fidelity duties survive the removal.
+  test('home keeps fidelity duties without fixing position', () => {
+    const home = read(TARGETED + '/page-kind-home.md');
+    for (const token of ['site_reason', 'supplied_facts', 'proper_noun_allowlist']) {
+      expect(home, 'home lost fidelity field ' + token).toContain(token);
+    }
+    expect(home, 'home lost the identity-statement bound').toMatch(/identity statements state only their `?editorial_identity`? field/i);
+    expect(home, 'home lost the local-claims bound').toMatch(/local claims/i);
+    expect(home, 'home lost the final-paragraph client-link ban').toMatch(/`?\[\[BODY_LINK_HOST\]\]`?[\s\S]{0,80}final paragraph/i);
+  });
+
+  test('home keeps the who-writes duty under no heading and no fixed position', () => {
+    const home = read(TARGETED + '/page-kind-home.md');
+    expect(home, 'home lost the who-writes duty').toContain('who writes the site');
+    expect(home, 'home fixed the who-writes paragraph\'s heading or position').toMatch(/who writes the site[\s\S]{0,160}(no heading|under no heading)/i);
+  });
+
+  test('about keeps identity grounding, supplied-facts bound and link rules', () => {
+    const about = read(TARGETED + '/page-kind-about.md');
+    for (const token of ['site_reason', 'topic_focus', 'research_method', 'voice', 'supplied_facts', 'proper_noun_allowlist', 'dilutor_link_count']) {
+      expect(about, 'about lost fidelity field ' + token).toContain(token);
+    }
+    expect(about, 'about lost the supplied-facts absence rule').toMatch(/when absent/i);
+    expect(about, 'about lost the footer dilutor rule').toMatch(/outside the footer/i);
+  });
 });
 
 describe('the part-label mirror names no code or instruction', () => {
@@ -167,6 +226,20 @@ describe('the review lane, writing brief, batch step and prep carry the new rule
     const prep = read('write-satellite-content/subroutines/phases/prep.md');
     expect(prep, 'prep must forbid stock wording').toMatch(/never stock wording/i);
     expect(prep, 'prep must forbid every-page disclosure repetition').toMatch(/never an instruction to repeat/i);
+  });
+
+  // writer-move-duties criterion 3: prep teaches intents as the site's own
+  // moves and reader_purpose in the site's own words.
+  test('prep states section_intents are the site\'s own moves, never restated duties', () => {
+    const prep = read('write-satellite-content/subroutines/phases/prep.md');
+    expect(prep, 'prep must bind intents to the site\'s own moves').toMatch(/section_intents[\s\S]{0,200}own editorial moves/i);
+    expect(prep, 'prep must forbid restating page-kind duties as intents').toMatch(/never a restatement/i);
+  });
+
+  test('prep states reader_purpose is the site\'s own words, never a shared pattern', () => {
+    const prep = read('write-satellite-content/subroutines/phases/prep.md');
+    expect(prep, 'prep must bind reader_purpose to the site\'s own words').toMatch(/reader_purpose[\s\S]{0,200}own words/i);
+    expect(prep, 'prep must forbid a shared sentence pattern for reader_purpose').toMatch(/never a sentence pattern/i);
   });
 });
 
