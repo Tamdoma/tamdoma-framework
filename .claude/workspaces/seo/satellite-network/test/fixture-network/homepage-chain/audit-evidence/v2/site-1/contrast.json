@@ -6671,34 +6671,6 @@
               "color": "rgba(0, 0, 0, 0)",
               "image": "none",
               "opacity": 1,
-              "selector": "#main"
-            },
-            {
-              "color": "rgb(248, 244, 248)",
-              "image": "none",
-              "opacity": 1,
-              "selector": "html > body"
-            },
-            {
-              "color": "rgba(0, 0, 0, 0)",
-              "image": "none",
-              "opacity": 1,
-              "selector": "html > "
-            }
-          ],
-          "excerpt": "Local Column Column Alder Works",
-          "fontSizePx": 16,
-          "fontWeight": 400,
-          "foreground": "rgb(41, 68, 63)",
-          "opacity": 1,
-          "selector": "#main"
-        },
-        {
-          "backgrounds": [
-            {
-              "color": "rgba(0, 0, 0, 0)",
-              "image": "none",
-              "opacity": 1,
               "selector": "html > body > main > form > label:nth-of-type(1)"
             },
             {

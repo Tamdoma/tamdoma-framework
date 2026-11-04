@@ -9163,34 +9163,6 @@
               "color": "rgba(0, 0, 0, 0)",
               "image": "none",
               "opacity": 1,
-              "selector": "#main"
-            },
-            {
-              "color": "rgb(19, 27, 25)",
-              "image": "none",
-              "opacity": 1,
-              "selector": "html > body"
-            },
-            {
-              "color": "rgba(0, 0, 0, 0)",
-              "image": "none",
-              "opacity": 1,
-              "selector": "html > "
-            }
-          ],
-          "excerpt": "County Keystone Answers Ratings",
-          "fontSizePx": 16,
-          "fontWeight": 400,
-          "foreground": "rgb(224, 213, 227)",
-          "opacity": 1,
-          "selector": "#main"
-        },
-        {
-          "backgrounds": [
-            {
-              "color": "rgba(0, 0, 0, 0)",
-              "image": "none",
-              "opacity": 1,
               "selector": "html > body > main > form > label:nth-of-type(1)"
             },
             {
