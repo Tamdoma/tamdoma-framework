@@ -465,6 +465,57 @@ describe("check-homepage-directions", () => {
 			}
 		});
 
+		// Cap-sensitivity fixture (review-B F1): six sites, 'home' on all six,
+		// 'blog_post' on a four-site subset. A 3/1 arrangement split must
+		// refuse on the cap alone (diversity holds); a config-site
+		// denominator (cap 4) or a disabled cap would pass it silently. A 2/2
+		// split sits exactly at floor(2n/3) and must pass.
+		function capSetup(blogPostValues: string[]): Setup {
+			const sites = Array.from({ length: 6 }, (_, index) => `site-${index + 1}`);
+			const subset = ["site-1", "site-2", "site-3", "site-4"];
+			const kinds: Record<string, string[]> = Object.fromEntries(
+				sites.map((site) => [site, subset.includes(site) ? ["home", "blog_post"] : ["home"]]),
+			);
+			const directions = sites.map((site_id, index) => {
+				const arrangements: Record<string, string> = { home: ARRANGEMENT_CYCLE[index % ARRANGEMENT_CYCLE.length] };
+				if (subset.includes(site_id)) {
+					arrangements["blog_post"] = blogPostValues[subset.indexOf(site_id)];
+				}
+				return {
+					site_id,
+					direction: `direction-${index + 1}`,
+					kinds: Object.fromEntries(kinds[site_id].map((kind) => [kind, `${site_id} ${kind} idea`])),
+					arrangements,
+					lockup: ["integrated", "separate"][index % 2],
+					pinning: ["sticky", "static"][index % 2],
+				};
+			});
+			return setup(directions, kinds);
+		}
+
+		test("refuses a kind whose value exceeds two thirds of the sites using it, naming kind and participating sites", () => {
+			const { dir, directionsPath, configPath, networkRoot } = capSetup(["grid", "grid", "grid", "split"]);
+			try {
+				const result = run([directionsPath, configPath, networkRoot]);
+				expect(result.status).toBe(1);
+				expect(result.out).toContain("blog_post");
+				for (const site of ["site-1", "site-2", "site-3", "site-4"]) {
+					expect(result.out).toContain(site);
+				}
+			} finally {
+				rmSync(dir, { recursive: true });
+			}
+		});
+
+		test("a kind at exactly two thirds of its participating sites passes the cap", () => {
+			const { dir, directionsPath, configPath, networkRoot } = capSetup(["grid", "grid", "split", "split"]);
+			try {
+				expect(run([directionsPath, configPath, networkRoot]).status).toBe(0);
+			} finally {
+				rmSync(dir, { recursive: true });
+			}
+		});
+
 		test("a kind used by one or two sites takes any declared value", () => {
 			const { dir, directionsPath, configPath, networkRoot } = setup([
 				entry("site-1", "mid-century editorial restraint", DEFAULT_IDEAS["site-1"], { lockup: "integrated", pinning: "sticky" }, Object.fromEntries(Object.keys(DEFAULT_IDEAS["site-1"]).map((kind) => [kind, "split"]))),
