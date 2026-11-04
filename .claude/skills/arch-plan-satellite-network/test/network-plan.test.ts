@@ -1458,9 +1458,15 @@ test('fresh plan titles provider_review, service_city and geo_cluster pages from
     expect(page.url_path.endsWith('/' + page.slug), 'geo_cluster url_path is unchanged').toBe(true);
   }
   for (const [label, doc] of [['partner_business', partner], ['review_or_comparison', review], ['local_qa', localQa]] as const) {
-    for (const page of doc.pages.filter((entry) => ['service', 'about', 'contact', 'blog_post', 'thank_you'].includes(entry.page_kind))) {
+    // about-identity-title: 'about' leaves this loop — its title is the
+    // persona's editorial_identity.about_title now; the other kinds stay on
+    // titleize(slug).
+    for (const page of doc.pages.filter((entry) => ['service', 'contact', 'blog_post', 'thank_you'].includes(entry.page_kind))) {
       expect(page.display_title === titleized(page.slug), label + ' ' + page.page_kind + ' title should stay on titleize(slug), got ' + page.display_title).toBe(true);
     }
+    const aboutPage = doc.pages.find((entry) => entry.page_kind === 'about');
+    expect(aboutPage !== undefined, label + ' sitemap should carry an about page').toBe(true);
+    expect(aboutPage!.display_title !== titleized(aboutPage!.slug), label + ' about title should be the identity about_title, not titleize(slug)').toBe(true);
   }
 });
 
