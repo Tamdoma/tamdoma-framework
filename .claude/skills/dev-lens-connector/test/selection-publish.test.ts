@@ -4,7 +4,6 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { selectedArtifactDeps, readActiveSet } from '../../_shared/scripts/active-set';
-import { galleryVariantFiles } from '../scripts/generate-gallery';
 import { intendedHtmlFiles } from '../scripts/stage-publish-set';
 import { stageImport, type ImportResult } from '../../../workflow/scripts/lib/mockup-import';
 import { createHash } from 'node:crypto';
@@ -49,7 +48,6 @@ test('round-1 publication inputs equal the declared set, including missing outpu
     write(join(variants, 'variant-03-c.html'), '<html>three</html>');
     write(join(variants, 'variant-99-stray.html'), '<html>stray</html>');
     const expected: string[] = readActiveSet({ variantsDir: variants, statePath: state }).artifacts.map((artifact) => artifact.path);
-    expect(galleryVariantFiles(variants, state)).toEqual(expected);
     expect(intendedHtmlFiles(variants, 1, state)).toEqual(expected);
     const presentation: string = writePresentation(join(root, 'presentation.json'));
     const generated: ReturnType<typeof spawnSync> = spawnSync('bun', [join(repo, '.claude/skills/dev-lens-connector/scripts/generate-gallery.ts'), '--variants-dir', variants, '--title', 'Fixture', '--round', '1', '--state', state, '--presentation', presentation], { encoding: 'utf8' });

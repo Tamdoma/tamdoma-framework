@@ -321,6 +321,7 @@ const checkDir = (dir: string): CheckResult => {
 
 interface SelfTestCase {
   dir?: string;
+  publishDir?: string;
   recording?: string;
   ok: boolean;
   expect: string;
@@ -366,6 +367,22 @@ const SELF_TEST_CASES: SelfTestCase[] = [
     ok: false,
     expect: 'FONT_INPUT_MISSING family=Kit Sans input=kit-access owner=client',
   },
+  {
+    publishDir: 'publish-nested-stale',
+    ok: false,
+    expect: 'FONT_NOTE_STALE file=pages/nested.html',
+  },
+  {
+    publishDir: 'publish-nested-missing-files',
+    ok: false,
+    expect: 'FONT_INPUT_MISSING family=Nested Sans input=files',
+  },
+  { publishDir: 'publish-nested-pass', ok: true, expect: '' },
+  {
+    publishDir: 'publish-nested-index',
+    ok: false,
+    expect: 'FONT_NOTE_STALE file=pages/index.html',
+  },
 ];
 
 const runSelfTest = (): number => {
@@ -374,14 +391,14 @@ const runSelfTest = (): number => {
   let failures = 0;
   for (const c of SELF_TEST_CASES) {
     const target: string =
-      c.recording !== undefined ? join(recordingsRoot, c.recording) : join(fixtureRoot, c.dir ?? '');
-    const result: CheckResult = checkDir(target);
+      c.recording !== undefined ? join(recordingsRoot, c.recording) : join(fixtureRoot, c.dir ?? c.publishDir ?? '');
+    const result: CheckResult = c.publishDir !== undefined ? checkPublishDir(target) : checkDir(target);
     const ok: boolean = result.lines.length === 0 && result.errors.length === 0;
     const output: string = [...result.lines, ...result.errors].join('\n');
     const pass: boolean = ok === c.ok && (c.expect === '' || output.includes(c.expect));
     if (!pass) failures++;
     const detail: string = pass ? '' : ' got: ' + (output === '' ? '<no output>' : output);
-    console.log((pass ? '[PASS] ' : '[FAIL] ') + (c.dir ?? c.recording) + detail);
+    console.log((pass ? '[PASS] ' : '[FAIL] ') + (c.dir ?? c.publishDir ?? c.recording) + detail);
   }
   if (failures > 0) {
     console.error('check-font-delivery: ' + failures + ' self-test case(s) failed');
