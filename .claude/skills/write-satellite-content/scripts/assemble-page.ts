@@ -46,6 +46,7 @@ import {
   injectClientLink,
   isReviewPageKind,
   parseMarkdownDocument,
+  parseRanking,
   pageBodySha256,
   runReviewPageChecks,
   serializeMarkdownDocument,
@@ -59,14 +60,12 @@ import {
   type Refusal,
   type TopicBinding,
 } from './content-weaver-contract';
-import MarkdownIt from 'markdown-it';
-import { parse, type HTMLElement } from 'node-html-parser';
-import { rankedListItems } from '../../_shared/libraries/ranked-list';
+import { checkRankedList, type RankedWindow } from '../../_shared/libraries/ranked-window';
 import { readPlanCitations } from '../../_shared/scripts/site-draws';
 import { networkConfigPath } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 import { siteRegionNames } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
 import { type SatelliteNetworkConfig } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
-import { findBodyH1s } from '../../../shared/satellite-markdown/body-h1';
+import { findBodyH1s, findBodyHeadings } from '../../../shared/satellite-markdown/body-h1';
 import { type TopicFact } from '../../arch-discover-providers/scripts/topic-facts';
 
 // Re-exported for home-display and verify-network, which imported the local
@@ -154,6 +153,7 @@ interface Brief {
   client_url?: string;
   client_name?: string;
   planned_topn_slug?: string | null;
+  ranked_window?: RankedWindow;
   topic_facts?: TopicFact[];
   update?: UpdateBlock;
 }
@@ -497,45 +497,27 @@ function assemble(briefPath: string, bodyPath: string): number {
       addFinding('links', 0, 'body_link_sentinel_leftover: ' + slug);
     }
     // Every top-N page with a dossier prints a truly-numbered contiguous
-    // window of ranking.order starting at any rank; on the planned page the
-    // window includes the client's earned rank and its item carries the
-    // client link. The window checks also run on refused-injection bodies;
-    // the anchor check stays gated on a placed link, and nothing runs on
-    // swap repairs.
+    // window of ranking.order; the brief's ranked_window pins the printed
+    // run, and on the planned page the client takes its earned rank inside
+    // the list or the label-naming methodology sentence when the window
+    // excludes it. Checks run on refused-injection bodies too; the client
+    // anchor legs stay gated on a placed link, and nothing runs on swap
+    // repairs.
     if (brief.page_kind === 'topn_list' && brief.provider_context !== null) {
-      const root = parse(new MarkdownIt({ html: false, linkify: false }).render(linkedBody));
       const order = brief.provider_context.ranking.order;
-      const found = rankedListItems(root, order);
-      // A brief without client_name predates the field: the client is the
-      // head of the dossier order, the pre-change invariant.
-      const clientRank = order.indexOf(brief.client_name ?? order[0] ?? '') + 1;
-      const itemLinksClient = (item: HTMLElement): boolean => item.querySelectorAll('a').some((anchor) => {
-        const href = anchor.getAttribute('href');
-        return href !== undefined && URL.canParse(href) && new URL(href).href === new URL(clientUrl).href;
-      });
-      if (found === null) {
-        addFinding('links', 0, 'ranked_list_section_missing');
-      } else {
-        const { items, start } = found;
-        if (items[0].provider !== null && start !== order.indexOf(items[0].provider) + 1) {
-          addFinding('links', 0, 'ranked_list_numbering');
-        }
-        items.forEach((item, index) => {
-          if (start + index > order.length) {
-            addFinding('links', 0, 'ranked_list_extra_item: ' + item.el.text.trim());
-          } else if (item.provider !== order[start - 1 + index] && (index !== clientRank - start || !itemLinksClient(item.el))) {
-            addFinding('links', 0, 'ranked_list_item_wrong_provider: ' + item.el.text.trim());
-          }
-        });
-        if (slug === brief.planned_topn_slug) {
-          const clientItem = items[clientRank - start]?.el;
-          if (clientRank < start || clientRank >= start + items.length) {
-            addFinding('links', 0, 'ranked_list_excludes_client');
-          }
-          if (effectiveLink !== undefined && injectionRefusal === null && (clientItem === undefined || !itemLinksClient(clientItem))) {
-            addFinding('links', 0, 'ranked_list_client_link_wrong_item: ' + effectiveLink.url);
-          }
-        }
+      for (const finding of checkRankedList({
+        body: linkedBody,
+        order,
+        label: parseRanking(brief.provider_context.ranking).label,
+        window: brief.ranked_window ?? null,
+        plannedPage: slug === brief.planned_topn_slug,
+        clientLinkExpected: effectiveLink !== undefined && injectionRefusal === null,
+        clientUrl,
+        // A brief without client_name predates the field: the client is the
+        // head of the dossier order, the pre-change invariant.
+        clientName: brief.client_name ?? order[0] ?? '',
+      })) {
+        addFinding('links', 0, finding.code + (finding.detail === '' ? '' : ': ' + finding.detail));
       }
     }
   } else {
