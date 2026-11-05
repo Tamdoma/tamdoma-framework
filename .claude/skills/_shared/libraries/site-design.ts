@@ -10,6 +10,7 @@ import { readFile } from 'node:fs/promises';
 import { basename, join, posix } from 'node:path';
 import { dump as dumpYaml } from 'js-yaml';
 import { NodeType, parse as parseHtml, type HTMLElement } from 'node-html-parser';
+import postcss, { CssSyntaxError, type Root } from 'postcss';
 import { SentenceSplitterSyntax, split } from 'sentence-splitter';
 import { checkSatellitePairs, type YamlValue } from '../../test-audit-satellite-network/scripts/contrast-core';
 import { normalizeSentence } from './sentence-normalize';
@@ -803,22 +804,52 @@ export function checkPackagePinning(
     .map((selector) => chromeRoot.querySelector(selector))
     .find((element) => element !== null);
   if (header === undefined) return violations;
-  const css: string = [
-    readFileSync(cssPath, 'utf8'),
-    ...chromeRoot.querySelectorAll('style').map((style) => style.rawText),
-  ].join('\n');
-  const pinsHeader = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].some((rule) => {
-    if (!/\bposition\s*:\s*(sticky|fixed)\b/.test(rule[2])) return false;
-    return rule[1].split(',').some((rawSelector) => {
-      const selector = rawSelector.trim();
-      if (selector === '') return false;
-      try {
-        return chromeRoot.querySelectorAll(selector).includes(header);
-      } catch {
-        // A selector the parser rejects cannot match the header.
-        return false;
-      }
+  // Every source is parsed before any verdict (pinning-postcss-reader D1/D2):
+  // a CssSyntaxError anywhere yields only parse violations, never a sticky or
+  // static verdict. Selector comments are stripped before the comma split
+  // because postcss keeps a comment inside rule.selector when it borders a
+  // comma and list.comma would split inside it.
+  const sources: Array<{ name: string; css: string }> = [
+    { name: pkg.stylesheet, css: readFileSync(cssPath, 'utf8') },
+    ...chromeRoot.querySelectorAll('style').map((style, index) => ({
+      name: pkg.chrome + ' <style> block ' + String(index + 1),
+      css: style.rawText,
+    })),
+  ];
+  const roots: Root[] = [];
+  for (const source of sources) {
+    try {
+      roots.push(postcss.parse(source.css));
+    } catch (error) {
+      if (!(error instanceof CssSyntaxError)) throw error;
+      violations.push(violation(
+        'SITE_PACKAGE_PINNING',
+        source.name + ': CSS cannot be parsed: ' + error.reason + ' (line ' + String(error.line ?? '?') + ', column ' + String(error.column ?? '?') + ')',
+      ));
+    }
+  }
+  if (violations.length > 0) return violations;
+  const pinsHeader = roots.some((root) => {
+    let pins = false;
+    root.walkRules((rule) => {
+      if (!rule.some(
+        (node) => node.type === 'decl'
+          && node.prop.toLowerCase() === 'position'
+          && (PINNING_POSITIONS as readonly string[]).includes(node.value.toLowerCase()),
+      )) return;
+      const selectors = postcss.list.comma(rule.selector.replace(/\/\*[\s\S]*?\*\//g, ''));
+      if (selectors.some((rawSelector) => {
+        const selector = rawSelector.trim();
+        if (selector === '') return false;
+        try {
+          return chromeRoot.querySelectorAll(selector).includes(header);
+        } catch {
+          // A selector the parser rejects cannot match the header.
+          return false;
+        }
+      })) pins = true;
     });
+    return pins;
   });
   if (pinning === 'sticky' && !pinsHeader) {
     violations.push(violation(

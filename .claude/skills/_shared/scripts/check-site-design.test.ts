@@ -225,6 +225,65 @@ describe('check-site-design render coverage', () => {
 		}
 	});
 
+	// pinning-postcss-reader criterion 1 (Tamdoma/tamdoma-framework#552):
+	// a comment carrying a comma before the sticky header rule must not leak
+	// into the rule's selector — the sticky spec passes and the same sheet
+	// fails a static spec.
+	test('a comment before a sticky header rule does not hide the pin', () => {
+		try {
+			for (const css of [
+				'/* apollo, header */\nheader { position: sticky; top: 0; }\n',
+				'/* header */\nheader { position: sticky; top: 0; }\n',
+			]) {
+				const siteRoot = stageSite('site-1');
+				stageSpec(siteRoot, { lockup: 'separate', pinning: 'sticky' });
+				const cssPath = join(siteRoot, '05-design-system', 'site-design', 'site.css');
+				writeFileSync(cssPath, readFileSync(cssPath, 'utf8') + '\n' + css);
+				const result = runCheck(siteRoot);
+				expect(result.status, css).toBe(0);
+			}
+			const siteRoot = stageSite('site-1');
+			stageSpec(siteRoot, { lockup: 'separate', pinning: 'static' });
+			const cssPath = join(siteRoot, '05-design-system', 'site-design', 'site.css');
+			writeFileSync(cssPath, readFileSync(cssPath, 'utf8') + '\n/* apollo, header */\nheader { position: sticky; top: 0; }\n');
+			const result = runCheck(siteRoot);
+			expect(result.status).toBe(1);
+			expect(result.out).toContain('SITE_PACKAGE_PINNING');
+		} finally {
+			cleanup();
+		}
+	});
+
+	// pinning-postcss-reader criterion 4: an unparseable source fails the
+	// declared pinning spec with a SITE_PACKAGE_PINNING violation naming the
+	// source and its parse position, and never emits a sticky or static
+	// verdict; without a declared spec the corrupt sheet is never parsed.
+	test('an unparseable stylesheet fails a declared pinning spec and is unread without one', () => {
+		try {
+			const siteRoot = stageSite('site-1');
+			stageSpec(siteRoot, { lockup: 'separate', pinning: 'static' });
+			const cssPath = join(siteRoot, '05-design-system', 'site-design', 'site.css');
+			writeFileSync(cssPath, 'body { color: red; } } extra\n');
+			const declared = runCheck(siteRoot);
+			expect(declared.status).toBe(1);
+			expect(declared.out).toContain('SITE_PACKAGE_PINNING');
+			expect(declared.out).toContain('site.css');
+			expect(declared.out).toMatch(/line \d+, column \d+/);
+			expect(declared.out).not.toContain('the spec declares');
+		} finally {
+			cleanup();
+		}
+		try {
+			const siteRoot = stageSite('site-1');
+			const cssPath = join(siteRoot, '05-design-system', 'site-design', 'site.css');
+			writeFileSync(cssPath, 'body { color: red; } } extra\n');
+			const undeclared = runCheck(siteRoot);
+			expect(undeclared.out).not.toContain('SITE_PACKAGE_PINNING');
+		} finally {
+			cleanup();
+		}
+	});
+
 	test('a site root with no declared pinning is not checked for it', () => {
 		try {
 			const siteRoot = stageSite('site-1');
