@@ -1009,7 +1009,8 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
         persona_cell: cell,
         contact_pair: contactPair,
         independent_failures: independentFailures,
-        failure: previewFailure(err, code, err.message, true, details),
+        // A sitemap pool halt carries the missing path only in details; keep it in the detail consumers print.
+        failure: previewFailure(err, code, typeof details?.path === 'string' ? err.message + ': ' + details.path : err.message, true, details),
         seed,
         geography: geo
       };
