@@ -1,0 +1,8 @@
+{
+  "name": "template-anchor-orphan-member",
+  "ia": null,
+  "flags": { "component-library": "library.html" },
+  "expectFindings": ["ghost links unresolved-ref gridHref=#proizvodi design-create-compositions"],
+  "expectUnverified": [],
+  "expectExit": 1
+}
