@@ -190,3 +190,31 @@ describe('ranked-list window rule agreement', () => {
     expect(text).toContain('start');
   });
 });
+
+// ranked-window-assignment: the instruction surfaces carry the brief-window
+// contract — writers print the brief's ranked_window, repairs reprint it,
+// and the excluded-window prose-link location is stated where agents look.
+describe('ranked window instruction agreement', () => {
+  const WSC_TARGETED = resolve(SKILL, 'subroutines/targeted');
+  const LINK_CHECK = resolve(SKILL, '..', 'test-audit-satellite-network', 'subroutines/validation/check-link-payload.md');
+
+  test('the top-N writer prints the brief window and places the client link by coverage', () => {
+    const text = readFileSync(resolve(WSC_TARGETED, 'page-kind-topn_list.md'), 'utf8');
+    expect(text).toContain('ranked_window');
+    expect(text).toContain('excludes the client');
+    expect(text).toContain('methodology');
+  });
+
+  test('the link repair names the window-mismatch finding and the prose location', () => {
+    const text = readFileSync(resolve(WSC_TARGETED, 'repair-links.md'), 'utf8');
+    expect(text).toContain('ranked_list_window_mismatch');
+    expect(text).toContain('ranked_window');
+    expect(text).toContain('methodology');
+  });
+
+  test('the link-check subroutine states the excluded-window prose acceptance', () => {
+    const text = readFileSync(LINK_CHECK, 'utf8');
+    expect(text).toContain('excludes');
+    expect(text).toContain('footer');
+  });
+});

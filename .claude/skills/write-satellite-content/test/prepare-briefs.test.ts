@@ -164,6 +164,7 @@ interface PageSpec {
   parent_url_path?: string;
   topic_slug?: string;
   question_text?: string;
+  providers?: string[];
   geo_scope?: string;
 }
 
@@ -247,7 +248,8 @@ function writeSite(repo: RepoFixture, siteId: string, sitePages: PageSpec[]): vo
       ...(p.city === undefined ? {} : { city: p.city }),
       ...(p.topic_slug === undefined ? {} : { topic_slug: p.topic_slug }),
       ...(p.question_text === undefined ? {} : { question_text: p.question_text }),
-      ...(p.geo_scope === undefined ? {} : { geo_scope: p.geo_scope })
+      ...(p.geo_scope === undefined ? {} : { geo_scope: p.geo_scope }),
+      ...(p.providers === undefined ? {} : { providers: p.providers })
     }))
   });
   writeJson(path.join(root, '04-content/link-plan.json'), {
@@ -2622,5 +2624,222 @@ describe('content-prune', () => {
     expect(new Set(manifest.units.map((u) => u.unit_id))).toEqual(
       new Set(pages(2).map((p) => 'site-1/' + p.slug))
     );
+  });
+});
+
+// ranked-window-assignment: content prep writes one deterministic
+// network-wide window per topn_list page into its brief, openings stay
+// distinct across pages sharing the order, at most one planned page covers
+// the client's rank, and peer sites' written windows are never reassigned.
+describe('ranked window assignment', () => {
+  const ORDER = ['Client Co', 'Rival Air', 'Beta Hydro', 'Delta Air', 'Echo Air', 'Fox Air', 'Gale Air', 'Hale Air'];
+
+  const sourced = (url: string) => ({ value: url, source_url: 'https://phx.example/x', observed_at: '2026-09-01' });
+  function writeDossier(repo: RepoFixture, order: string[] = ORDER): void {
+    writeJson(path.join(repo.artifact, '00-network/providers.json'), {
+      _schema_version: '1.0.0',
+      network_id: NETWORK_ID,
+      active: true,
+      client: { name: 'Client Co', website: 'https://client.example/' },
+      geographies: [{
+        target_city: 'Tucson',
+        providers: order.map((name, index) => ({
+          name,
+          website: sourced('https://' + name.toLowerCase().replace(' ', '') + '.example/'),
+          city: sourced('Tucson'),
+          google_rating: { value: 5 - index * 0.1, source_url: 'https://phx.example/' + index, observed_at: '2026-09-01' },
+          google_review_count: null,
+          google_business_profile: null,
+          facts: []
+        })),
+        ranking: {
+          criterion: 'google_rating',
+          direction: 'desc',
+          evidence: order.map((provider, index) => ({ provider, value: 5 - index * 0.1, source_url: 'https://phx.example/' + index, observed_at: '2026-09-01' })),
+          order
+        }
+      }]
+    });
+  }
+
+  // A rank-placement plan: the single body link sits on linkedSlug.
+  function writeRankLinkPlan(repo: RepoFixture, siteId: string, sitePages: PageSpec[], linkedSlug: string | null): void {
+    writeJson(path.join(repo.artifact, siteId, '04-content', 'link-plan.json'), {
+      schema_version: '0.2.0',
+      site_id: siteId,
+      mode: 'production',
+      generated_at: '2026-09-01T00:00:00Z',
+      client_url: 'https://client.example/',
+      site_placement: 'rank',
+      ...(linkedSlug === null ? {} : { rank_topn_slug: linkedSlug }),
+      total_pages: sitePages.length,
+      anchor_summary: { branded: 1, partial_match: 0, naked: 0, exact_match: 0 },
+      pages: sitePages.map((p) => ({
+        slug: p.slug,
+        page_kind: p.page_kind,
+        ...(p.slug === linkedSlug
+          ? { client_link: { url: 'https://client.example/', anchor_type: 'branded', anchor_text: 'Client Home', position: 'body' } }
+          : {}),
+        cross_links: []
+      }))
+    });
+  }
+
+  const topn = (slug: string): PageSpec => ({ slug, page_kind: 'topn_list', display_title: slug, providers: ORDER });
+
+  function readBrief(repo: RepoFixture, siteId: string, slug: string): Record<string, unknown> {
+    return JSON.parse(
+      fs.readFileSync(path.join(repo.artifact, siteId, '04-content/briefs', slug + '.json'), 'utf8')
+    ) as Record<string, unknown>;
+  }
+
+  function opening(window: { start: number; length: number }, order: string[] = ORDER): string[] {
+    const printed = Math.min(window.length, order.length - window.start + 1);
+    return order.slice(window.start - 1, window.start - 1 + Math.min(4, printed));
+  }
+
+  test('distinct openings, one covering planned window, non-topn briefs carry no window', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1', 'site-2', 'site-3', 'site-5']);
+    writeLedger(repo, ['site-1', 'site-2', 'site-3', 'site-5'], null);
+    const site1Pages = [topn('top-a1'), topn('top-a2'), { slug: 'cmp-1', page_kind: 'comparison', display_title: 'cmp-1' }];
+    const site2Pages = [topn('top-b1')];
+    const site3Pages = [topn('top-c1'), topn('top-c2')];
+    writeSite(repo, 'site-1', site1Pages);
+    writeSite(repo, 'site-2', site2Pages);
+    writeSite(repo, 'site-3', site3Pages);
+    writeSite(repo, 'site-5', pages(2));
+    writeRankLinkPlan(repo, 'site-1', site1Pages, 'top-a1');
+    writeRankLinkPlan(repo, 'site-2', site2Pages, 'top-b1');
+    writeRankLinkPlan(repo, 'site-3', site3Pages, 'top-c1');
+    writePools(repo);
+    writeDossier(repo);
+    const providersBefore = fs.readFileSync(path.join(repo.artifact, '00-network/providers.json'), 'utf8');
+
+    const r = await runPrep(repo);
+    expectOk(r);
+
+    const briefs = ['site-1/top-a1', 'site-1/top-a2', 'site-2/top-b1', 'site-3/top-c1', 'site-3/top-c2']
+      .map((id) => {
+        const [siteId, slug] = id.split('/');
+        const brief = readBrief(repo, siteId, slug);
+        const window = brief.ranked_window as { start: number; length: number } | undefined;
+        expect(window, 'ranked_window on ' + id).toBeDefined();
+        expect(validateBriefSchema(brief), 'brief schema ' + id).toBe(true);
+        return { id, window: window! };
+      });
+    // Every window prints a contiguous 3-5 run inside the order.
+    for (const entry of briefs) {
+      const printed = Math.min(entry.window.length, ORDER.length - entry.window.start + 1);
+      expect(entry.window.start).toBeGreaterThanOrEqual(1);
+      expect(printed).toBeGreaterThanOrEqual(3);
+      expect(printed).toBeLessThanOrEqual(5);
+    }
+    // Openings are distinct where the order allows.
+    const openings = briefs.map((entry) => opening(entry.window).join('|'));
+    expect(new Set(openings).size).toBe(briefs.length);
+    // At most one planned page covers the client's rank, and it does.
+    const planned = new Set(['site-1/top-a1', 'site-2/top-b1', 'site-3/top-c1']);
+    const covering = briefs.filter((entry) => {
+      const printed = Math.min(entry.window.length, ORDER.length - entry.window.start + 1);
+      return entry.window.start <= 1 && 1 < entry.window.start + printed;
+    });
+    expect(covering.length).toBe(1);
+    expect(planned.has(covering[0].id)).toBe(true);
+    // Non-topn briefs carry no window; the dossier is read-only input.
+    expect(readBrief(repo, 'site-1', 'cmp-1').ranked_window).toBeUndefined();
+    expect(fs.readFileSync(path.join(repo.artifact, '00-network/providers.json'), 'utf8')).toBe(providersBefore);
+  });
+
+  test('a peer site keeps its written window and its files are never rewritten', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1', 'site-4']);
+    // The peer sits inside the cycle with state deployed: not affected. The
+    // open affected site in the same cycle is a first build (no ideas, no
+    // weave manifest) so its units are the whole sitemap.
+    writeLedger(repo, ['site-1', 'site-4'], [
+      {
+        cycle_id: 'cycle-1',
+        opened_at: '2026-09-02T00:00:00Z',
+        sites: [cycleSite('site-1', [], 'open'), cycleSite('site-4', [], 'deployed')],
+        gate_intent: null
+      }
+    ]);
+    const peerPages = [topn('top-p1')];
+    writeSite(repo, 'site-4', peerPages);
+    writeRankLinkPlan(repo, 'site-4', peerPages, 'top-p1');
+    // The peer's committed window: brief window plus a body already printing it.
+    writeJson(path.join(repo.artifact, 'site-4', '04-content/briefs', 'top-p1.json'), {
+      _schema_version: '1.0.0',
+      site_id: 'site-4',
+      slug: 'top-p1',
+      page_kind: 'topn_list',
+      url_path: '/top-p1',
+      title: 'top-p1',
+      schema_payload_path: '02-schema/schema.json',
+      dilutors: [],
+      proper_noun_allowlist: [],
+      provider_context: null,
+      editorial_identity: { identity_id: 'ed-01', site_reason: 'x', topic_focus: 'x', research_method: 'x', voice: 'x' },
+      tone_of_voice: 'x',
+      temperament: 'neutral',
+      writing_instructions: 'x',
+      voice_seed: { sentence_length_band: { min: 1, max: 2 }, formality: 1, clause_depth_target: 1 },
+      ranked_window: { start: 3, length: 4 }
+    });
+    const peerBody = 'Methodology: ranked by Google rating.\n\n## Our ranked list\n\n3. Beta Hydro\n4. Delta Air\n5. Echo Air\n6. Fox Air\n';
+    writePage(repo, 'site-4', 'top-p1', 'topn_list', peerBody);
+    const peerBriefPath = path.join(repo.artifact, 'site-4', '04-content/briefs', 'top-p1.json');
+    const peerPagePath = path.join(repo.artifact, 'site-4', '04-content/pages', 'top-p1.md');
+    const peerBriefBefore = fs.readFileSync(peerBriefPath, 'utf8');
+    const peerPageBefore = fs.readFileSync(peerPagePath, 'utf8');
+
+    const site1Pages = [topn('top-a1'), topn('top-a2')];
+    writeSite(repo, 'site-1', site1Pages);
+    writeRankLinkPlan(repo, 'site-1', site1Pages, 'top-a1');
+    writePools(repo);
+    writeDossier(repo);
+
+    const r = await runPrep(repo);
+    expectOk(r);
+    // Peer files are byte-identical.
+    expect(fs.readFileSync(peerBriefPath, 'utf8')).toBe(peerBriefBefore);
+    expect(fs.readFileSync(peerPagePath, 'utf8')).toBe(peerPageBefore);
+    // The affected pages' openings stay distinct from the peer's {3,4} opening.
+    const peerOpening = opening({ start: 3, length: 4 }).join('|');
+    for (const slug of ['top-a1', 'top-a2']) {
+      const window = readBrief(repo, 'site-1', slug).ranked_window as { start: number; length: number };
+      expect(opening(window).join('|')).not.toBe(peerOpening);
+    }
+  });
+
+  test('a four-provider order repeats openings without inventing slots', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    const short = ORDER.slice(0, 4);
+    const sitePages = [
+      { slug: 'top-a1', page_kind: 'topn_list', display_title: 'top-a1', providers: short },
+      { slug: 'top-a2', page_kind: 'topn_list', display_title: 'top-a2', providers: short },
+      { slug: 'top-a3', page_kind: 'topn_list', display_title: 'top-a3', providers: short }
+    ];
+    writeSite(repo, 'site-1', sitePages);
+    writeRankLinkPlan(repo, 'site-1', sitePages, 'top-a1');
+    writePools(repo);
+    writeDossier(repo, short);
+
+    const r = await runPrep(repo);
+    expectOk(r);
+    const windows = ['top-a1', 'top-a2', 'top-a3'].map(
+      (slug) => readBrief(repo, 'site-1', slug).ranked_window as { start: number; length: number }
+    );
+    for (const window of windows) {
+      const printed = Math.min(window.length, short.length - window.start + 1);
+      expect(window.start).toBeGreaterThanOrEqual(1);
+      expect(window.start + printed - 1).toBeLessThanOrEqual(short.length);
+      expect(printed).toBeGreaterThanOrEqual(3);
+    }
+    const openings = windows.map((window) => opening(window, short).join('|'));
+    expect(new Set(openings).size).toBeLessThan(windows.length);
   });
 });
