@@ -276,7 +276,7 @@ test("dist change while pending halts DEPLOY_RECONCILE_DIST_CHANGED", async () =
   expect(existsSync(pendingPath(fixture, "site-1"))).toBe(true);
 });
 
-test("recorded-id first publication reconciles; unrecorded and foreign ones halt UNRESOLVED", async () => {
+test("recorded-id first publication reconciles; unrecorded resets and redeploys; foreign recorded id halts UNRESOLVED", async () => {
   const recorded = await setupNetwork("reconcile-recorded", [
     { siteId: "site-1", state: "deploying", domainStatus: "configured", deployedVersionId: null },
   ]);
@@ -287,15 +287,61 @@ test("recorded-id first publication reconciles; unrecorded and foreign ones halt
   expect(await siteStateOf(recorded, "site-1")).toBe("live");
   expect(await wranglerCalls(recorded, /^deploy /)).toHaveLength(0);
 
+  // Unrecorded first publication (#562): the pending record carries no version
+  // id while an active version was created after the attempt started. The
+  // reconcile resets and the same run deploys again; the unproven active
+  // version is never adopted.
   const unrecorded = await setupNetwork("reconcile-unrecorded", [
     { siteId: "site-1", state: "deploying", domainStatus: "configured", deployedVersionId: null },
   ]);
   await writePending(unrecorded, "site-1", { prior_state: "domain_ready", previous_version_id: null, uploaded_version_id: null });
   await mutateWorkerState(unrecorded, (workers) => activateVersion(workers, fixtureWorker(unrecorded), NEW_VERSION, null, "2999-01-01T00:00:00.000Z"));
-  const unresolved = await runNetworkDeploy(unrecorded);
-  expect(unresolved.exitCode).toBe(1);
-  expect(unresolved.stderr + unresolved.stdout).toContain("DEPLOY_RECONCILE_UNRESOLVED");
-  expect(unresolved.stderr + unresolved.stdout).toContain("NETWORK_INCOMPLETE");
+  // The pending record is the unchanged pre-change shape (legacy recovery,
+  // no migration): exactly the eight DeployPending fields.
+  const pendingRecord = JSON.parse(await readFile(pendingPath(unrecorded, "site-1"), "utf8")) as Record<string, unknown>;
+  expect(Object.keys(pendingRecord).sort()).toEqual([
+    "attempt_id", "attempted_build_record_hash", "attempted_dist_tree_hash",
+    "prior_state", "previous_version_id", "started_at", "uploaded_version_id", "worker_name",
+  ].sort());
+
+  const rerun = await runNetworkDeploy(unrecorded);
+  expect(rerun.exitCode).toBe(0);
+  expect(await siteStateOf(unrecorded, "site-1")).toBe("live");
+  expect(existsSync(pendingPath(unrecorded, "site-1"))).toBe(false);
+  // Reset, then exactly one fresh flat deploy over the existing Worker.
+  expect(await wranglerCalls(unrecorded, /^deploy /)).toHaveLength(1);
+  expect(await wranglerCalls(unrecorded, /^versions /)).toHaveLength(0);
+  const workersAfter = await readOfflineWorkers(unrecorded.offline);
+  const workerAfter = workersAfter.find((worker) => worker.name === fixtureWorker(unrecorded));
+  expect(workerAfter?.deployments).toHaveLength(2);
+  expect(workerAfter?.deployments.at(-1)?.version_id).toBe("ver-2");
+  const log = JSON.parse(await readFile(path.join(unrecorded.siteRoot("site-1"), "09-deploy", "deploy_log.json"), "utf8")) as { _deployment_id: string | null };
+  expect(log._deployment_id).toBe("ver-2");
+  expect(log._deployment_id).not.toBe(NEW_VERSION);
+  const ledger = await unrecorded.readLedger();
+  expect(deployEntriesFor(ledger, "site-1", "failed").at(-1)?.error).toBe("DEPLOY_PENDING_RECONCILIATION");
+  expect(deployEntriesFor(ledger, "site-1", "completed")).toHaveLength(1);
+  const logText = await readFile(path.join(unrecorded.root, "network-deploy.log"), "utf8");
+  expect(logText).toContain("site-1: deployed");
+
+  // Same reset when the fresh deploy prints no version id: the log records
+  // null, still never the unproven active version.
+  const unrecordedNoid = await setupNetwork("reconcile-unrecorded-noid", [
+    { siteId: "site-1", state: "deploying", domainStatus: "configured", deployedVersionId: null },
+  ]);
+  await writePending(unrecordedNoid, "site-1", { prior_state: "domain_ready", previous_version_id: null, uploaded_version_id: null });
+  await mutateWorkerState(unrecordedNoid, (workers) => activateVersion(workers, fixtureWorker(unrecordedNoid), NEW_VERSION, null, "2999-01-01T00:00:00.000Z"));
+  await setOfflineControls(unrecordedNoid.offline, {
+    liveness: {},
+    kill_parent_after: null,
+    wrangler_answers: [{ argv: ["deploy"], replace: { "Current Version ID: ver-2\n": "" } }],
+  } as OfflineControls);
+  const rerunNoid = await runNetworkDeploy(unrecordedNoid);
+  expect(rerunNoid.exitCode).toBe(0);
+  expect(await siteStateOf(unrecordedNoid, "site-1")).toBe("live");
+  expect(await wranglerCalls(unrecordedNoid, /^deploy /)).toHaveLength(1);
+  const noidLog = JSON.parse(await readFile(path.join(unrecordedNoid.siteRoot("site-1"), "09-deploy", "deploy_log.json"), "utf8")) as { _deployment_id: string | null };
+  expect(noidLog._deployment_id).toBeNull();
 
   const foreign = await setupNetwork("reconcile-foreign", [
     { siteId: "site-1", state: "deploying", domainStatus: "configured", deployedVersionId: null },
