@@ -118,6 +118,22 @@ function runEvidence(f: LoopFixture): SpawnSyncReturns<string> {
 }
 
 describe('criterion 1+2: loop round with extra_pages', (): void => {
+  test('declared HTML dependencies remain staged pages in gallery order', (): void => {
+    withFixture((root: string): void => {
+      const f: LoopFixture = makeLoopFixture(root);
+      write(join(f.extraRoot, 'zeta.html'), '<html><iframe src="alpha.html"></iframe><link rel="stylesheet" href="assets/a.css"></html>');
+      const pipeline: ReturnType<typeof runLoopPipeline> = runLoopPipeline(f, f.extraPagesJson);
+      expect(pipeline.gallery.status, pipeline.gallery.stdout + pipeline.gallery.stderr).toBe(0);
+      expect(pipeline.staged.status, pipeline.staged.stdout + pipeline.staged.stderr).toBe(0);
+      const checked: SpawnSyncReturns<string> = runEvidence(f);
+      expect(checked.status, checked.stdout + checked.stderr).toBe(0);
+      const result: { files: Array<{ path: string }> } = JSON.parse(checked.stdout) as { files: Array<{ path: string }> };
+      expect(result.files.filter((file) => file.path.endsWith('.html') && file.path !== 'index.html').map((file) => file.path))
+        .toEqual(['final.html', 'pages/zeta.html', 'pages/alpha.html']);
+      expect(readFileSync(join(f.out, 'pages/alpha.html'), 'utf8')).toBe(readFileSync(join(f.extraRoot, 'alpha.html'), 'utf8'));
+    });
+  });
+
   test('gallery links final.html then the extra pages in input order', (): void => {
     withFixture((root: string): void => {
       const f: LoopFixture = makeLoopFixture(root);
