@@ -6766,4 +6766,55 @@ describe('ranked row data exclusion', () => {
     expect(items.some((item) => item.includes('Total 8 providers'))).toBe(true);
     expect(fs.existsSync(path.join(contentDir(repo, 'site-2'), 'briefs'))).toBe(false);
   });
+
+  // criterion 6: a stored verdict bound to pre-change evidence must stay
+  // valid on the next verify run — the evidence file's exempt sentences and
+  // client mentions are derived from the full collected list, data rows
+  // included.
+  test('a verdict bound before the change accepts the same run without rebinding', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1', 'site-2']);
+    writeLedger(repo, ['site-1', 'site-2'], null);
+    writeProviders(repo, [geo6()]);
+    for (const siteId of ['site-1', 'site-2']) {
+      writeLinkPlan(repo, siteId, 'rank', [{ slug: 'top-a', page_kind: 'topn_list' }], 'top-a');
+      writeSitemap(repo, siteId, 'review_or_comparison', [
+        { url_path: '/top-a', slug: 'top-a', page_kind: 'topn_list', display_title: 'Top A ' + siteId, providers: ORDER6 }
+      ]);
+      writePage(repo, siteId, 'top-a', 'topn_list',
+        'Methodology: ranked by Google rating.\n\n## Ranked list\n\n' +
+        '1. Client Co (Tucson)\n2. Rival Air (Tucson)\n3. Beta Hydro (Tucson)\n4. Delta Air\n5. Echo Air (Tucson)\n\nquiet ' + siteId + ' notes.\n');
+      writeBriefWith(repo, siteId, 'top-a', 'topn_list', { planned_topn_slug: 'top-a', ranked_window: { start: 1, length: 5 } });
+      // 'Rival Air (Tucson)' is bound as a quotation: an exempt data row.
+      writeEvidence(repo, siteId, 'top-a', { quotations: ['Rival Air (Tucson)'] });
+      writeWeaveManifest(repo, siteId, [{ slug: 'top-a', kind: 'topn_list' }]);
+    }
+    const handoff = writeGateHandoff(repo);
+
+    // First run collects evidence; the verdict gate still needs one.
+    const collect = await runVerifyOnce(repo, handoff);
+    expect(collect.code, 'collect: ' + collect.stderr + collect.stdout).toBe(0);
+    const baseline = JSON.parse(fs.readFileSync(copyEvidencePath(repo), 'utf8')) as {
+      evidence_sha256: string;
+      sites: { pages: { slug: string; client_mentions: string[]; exempt_sentences: string[] }[] }[];
+    };
+    const page = baseline.sites[0].pages[0];
+    // Data rows still surface as client mentions and exempt sentences —
+    // the pre-change evidence shape a stored verdict was bound to.
+    expect(page.client_mentions).toContain('Client Co (Tucson)');
+    expect(page.exempt_sentences).toContain('rival air tucson');
+
+    // A verdict bound to that evidence accepts the next run unchanged —
+    // no rebind, no STALE.
+    writeVerdict(repo, 'pass', [], baseline.evidence_sha256);
+    const accepted = await runVerifyOnce(repo, handoff);
+    expect(accepted.code, 'accept: ' + accepted.stderr + accepted.stdout).toBe(0);
+    expect(accepted.stderr).not.toContain('STALE');
+    const after = JSON.parse(fs.readFileSync(copyEvidencePath(repo), 'utf8')) as { evidence_sha256: string; sites: unknown };
+    expect(after.evidence_sha256).toBe(baseline.evidence_sha256);
+    expect(after.sites).toEqual(baseline.sites);
+    const verdict = JSON.parse(fs.readFileSync(copyVerdictPath(repo), 'utf8')) as { bound_evidence_sha256: string; provenance?: string };
+    expect(verdict.bound_evidence_sha256).toBe(baseline.evidence_sha256);
+    expect(verdict.provenance).toBe('hand-written');
+  });
 });
