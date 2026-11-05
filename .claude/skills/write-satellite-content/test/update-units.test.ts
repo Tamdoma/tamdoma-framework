@@ -56,6 +56,9 @@ test('isValidChoiceFile rejects candidate_urls that differ from the idea', () =>
   expect(isValidChoiceFile(reordered, IDEA, hashOf)).toBe(false);
   const extra = { ...VALID_CHOICE, candidate_urls: [...IDEA.candidate_urls, 'https://three.example/'] };
   expect(isValidChoiceFile(extra, IDEA, hashOf)).toBe(false);
+  // The same choice that validated before a withdrawal drain is rejected
+  // against the persisted drained list.
+  expect(isValidChoiceFile(VALID_CHOICE, { ...IDEA, candidate_urls: ['https://one.example/'] }, hashOf)).toBe(false);
 });
 
 test('isValidChoiceFile rejects a dilutor_url outside the candidates', () => {

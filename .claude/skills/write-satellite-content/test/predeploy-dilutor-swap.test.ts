@@ -1,16 +1,20 @@
 // pre-deploy dilutor swap opener (brief done-criteria 1-3): on a never-deployed
 // network the opener writes one open cycle entry per site with the no-baseline
 // form, pending dilutor_refresh ideas on citing sites carrying the intersected
-// eligible candidates, and nothing else; an empty candidate set halts before
-// any ledger write; a second run for another URL appends into the open entries.
+// eligible candidates, and nothing else; an empty candidate set halts after
+// only the withdrawal entry is added to the ledger; a second run for another
+// URL appends into the open entries.
 import { afterEach, describe, expect, test } from 'bun:test';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import {
+  parseMarkdownDocument,
   serializeMarkdownDocument,
   sha256,
 } from '../scripts/content-weaver-contract';
+import { isValidChoiceFile } from '../scripts/update-units';
+import { main as rebalanceMain } from '../scripts/rebalance-dilutors';
 import { main as openerMain } from '../scripts/predeploy-dilutor-swap';
 import {
   configHash,
@@ -380,7 +384,7 @@ describe('predeploy-dilutor-swap opener', () => {
     expect(affectedSites(ledger as never, config)).toEqual(['site-1', 'site-2', 'site-3']);
   });
 
-  test('criterion 2: an empty candidate set halts naming site and URL, ledger byte-identical', async () => {
+  test('criterion 2: an empty candidate set halts naming site and URL, only the withdrawal entry added', async () => {
     const repo = makeRepo();
     seedThreeSites(repo);
     writeEligibility(repo, {
@@ -391,13 +395,17 @@ describe('predeploy-dilutor-swap opener', () => {
         'site-3': { home: [NEW_A], 'page-c': [NEW_A] }
       }
     });
-    const before = fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8');
+    const before = readLedger(repo);
 
     const result = await runOpener(repo, OLD_URL);
     expect(result.code).not.toBe(0);
     expect(result.stderr).toContain('site-');
     expect(result.stderr).toContain(OLD_URL);
-    expect(fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8')).toBe(before);
+    const { withdrawn_dilutors: withdrawn, ...rest } = readLedger(repo) as { withdrawn_dilutors?: unknown[] } & Record<string, unknown>;
+    expect(rest).toEqual(before);
+    expect(withdrawn).toEqual([
+      { url: OLD_URL, withdrawn_at: expect.any(String), cycle_id: null }
+    ]);
   });
 
   test('criterion 7: a site with a deployed snapshot and no 09-deploy entry counts as deployed', async () => {
@@ -636,7 +644,12 @@ describe('predeploy-dilutor-swap opener', () => {
     // takeable, 0 unreserved. site-6: 2, 1, 0, 0.
     expect(result.stderr).toContain('site-4 replace ' + OLD_URL + ' eligible_on_citing_pages=3 after_linked=2 after_cap=1 after_reserved=0');
     expect(result.stderr).toContain('site-6 replace ' + OLD_URL + ' eligible_on_citing_pages=2 after_linked=1 after_cap=0 after_reserved=0');
-    expect(fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8')).toBe(before);
+    // The exhausted halt still writes only the withdrawal entry.
+    const { withdrawn_dilutors: withdrawn, ...rest } = readLedger(repo) as { withdrawn_dilutors?: unknown[] } & Record<string, unknown>;
+    expect(rest).toEqual(JSON.parse(before));
+    expect(withdrawn).toEqual([
+      { url: OLD_URL, withdrawn_at: expect.any(String), cycle_id: null }
+    ]);
   });
 
   test('criterion 5 (fair share): a saved carrier is offered its URL without spending cap capacity', async () => {
@@ -795,5 +808,242 @@ describe('predeploy-dilutor-swap opener', () => {
     const site2 = lastCycle(repo).sites.find((site) => site.site_id === 'site-2')!;
     expect(site2.ideas.length).toBe(1);
     expect(site2.ideas[0].idea.slugs).toEqual(['page-b']);
+  });
+
+  test('withdrawal: recorded once before any halt or early return, deduplicated, and a rerun is never refused as unbound', async () => {
+    const repo = makeRepo();
+    seedThreeSites(repo);
+    writeEligibility(repo, {
+      pages: {
+        // page-a is eligible only for the failed URL itself -> exhausted.
+        'site-1': { home: [NEW_A], 'page-a': [OLD_URL] },
+        'site-2': { home: [NEW_A], 'page-b': [NEW_A] },
+        'site-3': { home: [NEW_A], 'page-c': [NEW_A] }
+      }
+    });
+    const before = readLedger(repo);
+
+    const first = await runOpener(repo, OLD_URL);
+    expect(first.code).not.toBe(0);
+    expect(first.stderr).toContain('PREDEPLOY_NO_CANDIDATES');
+    const { withdrawn_dilutors: withdrawn, ...rest } = readLedger(repo) as { withdrawn_dilutors?: { url: string; cycle_id: string | null }[] } & Record<string, unknown>;
+    expect(rest).toEqual(before);
+    expect(withdrawn).toHaveLength(1);
+    expect(withdrawn![0].url).toBe(OLD_URL);
+    expect(withdrawn![0].cycle_id).toBeNull();
+
+    // A rerun for an already withdrawn URL reaches candidate selection: it
+    // halts on exhaustion, never on a bound check, and adds no second entry.
+    const second = await runOpener(repo, OLD_URL);
+    expect(second.code).not.toBe(0);
+    expect(second.stderr).toContain('PREDEPLOY_NO_CANDIDATES');
+    expect(second.stderr).not.toContain('PREDEPLOY_URL_NOT_BOUND');
+    expect((readLedger(repo).withdrawn_dilutors as unknown[]).length).toBe(1);
+  });
+
+  test('a withdrawn URL is never offered to a later rebalance run, and rebalance records nothing', async () => {
+    const repo = makeRepo();
+    const siteIds = ['site-1', 'site-2', 'site-3', 'site-4'];
+    writeConfig(repo, siteIds);
+    writeLedger(repo, siteIds, null);
+    const U = 'https://old.example/shared';
+    for (const siteId of siteIds) {
+      writeSitemap(repo, siteId, [{ slug: 'page-a' }]);
+      writePageFile(repo, siteId, 'home', 'home', 'home body.\n');
+      writePageFile(repo, siteId, 'page-a', 'article', 'Unrelated body.\n');
+      writeDilutorsJson(repo, siteId, { 'page-a': [{ url: U, title: 'Shared' }] });
+    }
+    writeCitations(repo, [
+      { url: OLD_URL, title: 'Old' },
+      { url: U, title: 'Shared' },
+      { url: NEW_A, title: 'A' },
+      { url: CANDIDATE_URLS[0], title: 'N1' }
+    ]);
+    writeEligibility(repo, {
+      pages: Object.fromEntries(siteIds.map((siteId) => [
+        siteId,
+        { home: [NEW_A], 'page-a': [U, OLD_URL, CANDIDATE_URLS[0]] }
+      ]))
+    });
+
+    const withdraw = await runOpener(repo, OLD_URL);
+    // No page cites the URL: a no-idea run still records the withdrawal and
+    // creates no cycle.
+    expect(withdraw.code, withdraw.stderr).toBe(0);
+    expect((readLedger(repo).update_cycles as unknown[] | null) ?? []).toEqual([]);
+
+    const rebalance = await runMain(rebalanceMain, [NETWORK_ID], {
+      repoRoot: repo.root,
+      specRoot: path.join(repo.root, '.spec')
+    });
+    expect(rebalance.code, rebalance.stderr).toBe(0);
+    const site4 = lastCycle(repo).sites.find((site) => site.site_id === 'site-4')!;
+    expect(site4.ideas.length).toBe(1);
+    expect(site4.ideas[0].idea.replace_url).toBe(U);
+    expect(site4.ideas[0].idea.candidate_urls).toEqual([CANDIDATE_URLS[0]]);
+    const withdrawn = readLedger(repo).withdrawn_dilutors as { url: string; cycle_id: string | null }[];
+    expect(withdrawn.map((entry) => entry.url)).toEqual([OLD_URL]);
+
+    // A rerun of the withdrawal for the same URL is accepted, records
+    // nothing and leaves the ledger byte-identical.
+    const bytesBefore = fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8');
+    const rerun = await runOpener(repo, OLD_URL);
+    expect(rerun.code, rerun.stderr).toBe(0);
+    expect(fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8')).toBe(bytesBefore);
+  });
+
+  test('two citing pages whose only shared eligible URL is withdrawn are grouped separately', async () => {
+    const repo = makeRepo();
+    seedThreeSites(repo);
+    writeSitemap(repo, 'site-1', [{ slug: 'page-a' }, { slug: 'page-d' }]);
+    writePageFile(repo, 'site-1', 'page-d', 'article', CITING_BODY);
+    writeEligibility(repo, {
+      pages: {
+        'site-1': { home: [NEW_A], 'page-a': [OLD_URL, NEW_W, NEW_A], 'page-d': [OLD_URL, NEW_W, NEW_B] },
+        'site-2': { home: [NEW_A], 'page-b': [NEW_A] },
+        'site-3': { home: [NEW_A], 'page-c': [NEW_A] }
+      }
+    });
+    // NEW_W is bound on the site-1 rows but linked on no body: a no-idea run
+    // records the withdrawal.
+    const withdraw = await runOpener(repo, NEW_W);
+    expect(withdraw.code, withdraw.stderr).toBe(0);
+
+    const result = await runOpener(repo, OLD_URL);
+    expect(result.code, result.stderr).toBe(0);
+    const site1 = lastCycle(repo).sites.find((site) => site.site_id === 'site-1')!;
+    expect(site1.ideas.map((entry) => entry.idea.slugs)).toEqual([['page-a'], ['page-d']]);
+    expect(site1.ideas[0].idea.candidate_urls).toEqual([NEW_A]);
+    expect(site1.ideas[1].idea.candidate_urls).toEqual([NEW_B]);
+  });
+
+  test('a pending idea holding a withdrawn URL is drained in place, keeps covering its slugs, and its old choice is rejected', async () => {
+    const repo = makeRepo();
+    seedThreeSites(repo);
+    writeDilutorsJson(repo, 'site-1', { 'page-a': [{ url: OLD_URL, title: 'Old' }] });
+    writeEligibility(repo, {
+      pages: {
+        'site-1': { home: [NEW_A], 'page-a': [OLD_URL, NEW_A, NEW_B] },
+        'site-2': { home: [NEW_A], 'page-b': [NEW_A] },
+        'site-3': { home: [NEW_A], 'page-c': [NEW_A, NEW_B] }
+      }
+    });
+    const first = await runOpener(repo, OLD_URL);
+    expect(first.code, first.stderr).toBe(0);
+    const cycleId = lastCycle(repo).cycle_id;
+    const ideaId = lastCycle(repo).sites[0].ideas[0].idea.idea_id;
+    const eligibilityBytes = fs.readFileSync(path.join(repo.artifact, '00-network', 'dilutor-eligibility.json'), 'utf8');
+    const dilutorsBytes = fs.readFileSync(path.join(repo.artifact, 'site-1', '04-content', 'dilutors.json'), 'utf8');
+
+    const second = await runOpener(repo, NEW_B);
+    expect(second.code, second.stderr).toBe(0);
+
+    const cycle = lastCycle(repo);
+    expect(cycle.cycle_id).toBe(cycleId);
+    const site1 = cycle.sites.find((site) => site.site_id === 'site-1')!;
+    // Drained in place: no duplicate idea, slugs and pending status kept.
+    expect(site1.ideas.length).toBe(1);
+    expect(site1.ideas[0].idea.candidate_urls).toEqual([NEW_A]);
+    expect(site1.ideas[0].idea.slugs).toEqual(['page-a']);
+    expect(site1.ideas[0].outcome.status).toBe('pending');
+    const withdrawn = readLedger(repo).withdrawn_dilutors as { url: string; cycle_id: string | null }[];
+    expect(withdrawn.map((entry) => entry.url)).toEqual([OLD_URL, NEW_B]);
+    // The second withdrawal records the open cycle it landed in.
+    expect(withdrawn[1].cycle_id).toBe(cycleId);
+
+    // The choice written against the pre-drain list validated then and no
+    // longer validates against the persisted drained list.
+    const body = parseMarkdownDocument(
+      fs.readFileSync(path.join(repo.artifact, 'site-1', '04-content', 'pages', 'page-a.md'), 'utf8')
+    ).body;
+    const choice = {
+      cycle_id: cycleId,
+      idea_id: ideaId,
+      candidate_urls: [NEW_A, NEW_B],
+      judged_sources: [{ slug: 'page-a', body_sha256: sha256(body) }],
+      dilutor_url: NEW_B
+    };
+    expect(isValidChoiceFile(
+      choice,
+      { cycle_id: cycleId, idea_id: ideaId, candidate_urls: [NEW_A, NEW_B], replace_url: OLD_URL, slugs: ['page-a'] },
+      () => body
+    )).toBe(true);
+    expect(isValidChoiceFile(
+      choice,
+      { cycle_id: cycleId, idea_id: ideaId, candidate_urls: site1.ideas[0].idea.candidate_urls!, replace_url: OLD_URL, slugs: site1.ideas[0].idea.slugs },
+      () => body
+    )).toBe(false);
+
+    // A rerun with no new withdrawal or taint changes nothing: ledger,
+    // eligibility and dilutors.json stay byte-identical.
+    const ledgerBytes = fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8');
+    const third = await runOpener(repo, NEW_B);
+    expect(third.code, third.stderr).toBe(0);
+    expect(fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8')).toBe(ledgerBytes);
+    expect(fs.readFileSync(path.join(repo.artifact, '00-network', 'dilutor-eligibility.json'), 'utf8')).toBe(eligibilityBytes);
+    expect(fs.readFileSync(path.join(repo.artifact, 'site-1', '04-content', 'dilutors.json'), 'utf8')).toBe(dilutorsBytes);
+  });
+
+  test('a drained-to-empty idea halts after the write naming the withdrawn URL, then a same-URL rerun replans it', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1', 'site-2']);
+    writeLedger(repo, ['site-1', 'site-2'], null);
+    writeSitemap(repo, 'site-1', [{ slug: 'page-a' }]);
+    writeSitemap(repo, 'site-2', [{ slug: 'page-b' }]);
+    writePageFile(repo, 'site-1', 'home', 'home', 'home body.\n');
+    writePageFile(repo, 'site-1', 'page-a', 'article', CITING_BODY);
+    writePageFile(repo, 'site-2', 'home', 'home', 'home body.\n');
+    writePageFile(repo, 'site-2', 'page-b', 'article', 'Intro.\n\nSee [New A](' + NEW_A + ') here.\n');
+    writeCitations(repo, [
+      { url: OLD_URL, title: 'Old' },
+      { url: NEW_A, title: 'A' },
+      { url: NEW_B, title: 'B' },
+      { url: NEW_C, title: 'C' }
+    ]);
+    writeEligibility(repo, {
+      pages: {
+        'site-1': { home: [NEW_A], 'page-a': [OLD_URL, NEW_A] },
+        'site-2': { home: [NEW_A], 'page-b': [NEW_A, NEW_B] }
+      }
+    });
+    const first = await runOpener(repo, OLD_URL);
+    expect(first.code, first.stderr).toBe(0);
+
+    // Widen site-1's eligibility so the drained idea can be replanned later.
+    writeEligibility(repo, {
+      pages: {
+        'site-1': { home: [NEW_A], 'page-a': [OLD_URL, NEW_A, NEW_C] },
+        'site-2': { home: [NEW_A], 'page-b': [NEW_A, NEW_B] }
+      }
+    });
+
+    // Withdrawing NEW_A drains the pending OLD_URL idea to an empty list;
+    // nothing citing NEW_A on site-1 can replan it, so the run writes the
+    // drain plus site-2's repair idea and then halts naming the lost URL.
+    const second = await runOpener(repo, NEW_A);
+    expect(second.code).not.toBe(0);
+    expect(second.stderr).toContain('PREDEPLOY_NO_CANDIDATES');
+    expect(second.stderr).toContain('site-1');
+    expect(second.stderr).toContain(NEW_A);
+    const cycle = lastCycle(repo);
+    const site1 = cycle.sites.find((site) => site.site_id === 'site-1')!;
+    expect(site1.ideas.length).toBe(1);
+    expect(site1.ideas[0].idea.candidate_urls).toEqual([]);
+    expect(site1.ideas[0].outcome.status).toBe('pending');
+    const site2 = cycle.sites.find((site) => site.site_id === 'site-2')!;
+    expect(site2.ideas.length).toBe(1);
+    expect(site2.ideas[0].idea.replace_url).toBe(NEW_A);
+    expect(site2.ideas[0].idea.candidate_urls).toEqual([NEW_B]);
+
+    // Rerunning predeploy for the drained idea's own URL replans page-a on
+    // the remaining eligibility; the empty record persists.
+    const third = await runOpener(repo, OLD_URL);
+    expect(third.code, third.stderr).toBe(0);
+    const site1After = lastCycle(repo).sites.find((site) => site.site_id === 'site-1')!;
+    expect(site1After.ideas.length).toBe(2);
+    expect(site1After.ideas[0].idea.candidate_urls).toEqual([]);
+    expect(site1After.ideas[1].idea.replace_url).toBe(OLD_URL);
+    expect(site1After.ideas[1].idea.candidate_urls).toEqual([NEW_C]);
+    expect(site1After.ideas[1].idea.slugs).toEqual(['page-a']);
   });
 });
