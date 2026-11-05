@@ -3,20 +3,25 @@
 // the shared claim rule plus the proper-noun allowlist and a link ban; the
 // page-only link checks never run here.
 
-import { join } from 'node:path';
+import { existsSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import {
   assertFieldClaimCoverage,
   buildPageProperNounAllowlist,
   buildReviewProperNounAllowlist,
   normalizeSuppliedFacts,
   scanPageLinks,
+  unknownProperNoun,
   type DossierGeography,
   type ProvidersDossier,
   type SuppliedFacts,
 } from './content-weaver-contract';
-import { EMPTY_GEOGRAPHY, unknownProperNoun } from './assemble-page';
+import { EMPTY_GEOGRAPHY } from './assemble-page';
 import { loadSitemap } from '../../arch-differentiate-satellite-anatomy/scripts/sitemap-contract';
 import { loadPersona } from '../../arch-define-entity/scripts/persona-contract';
+import { loadDilutors } from '../../arch-plan-satellite-network/scripts/link-plan-contract';
+import { readPlanCitations } from '../../_shared/scripts/site-draws';
+import { siteRegionNames } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
 import type { SatelliteNetworkConfig } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import {
   HomeDisplayHalt,
@@ -32,7 +37,7 @@ export type { HomeDisplay, HomeDisplayField } from './home-display-contract';
 
 export const DISPLAY_COPY_RULE =
   'A display field is plain text: no markdown links, no images, no bare URLs. ' +
-  'Every run of two or more capitalized words must appear in the proper-noun allowlist the check builds from the providers dossier, persona, supplied facts and the sitemap home page; a name that is not listed is rejected. ' +
+  'Every run of two or more capitalized words must appear in the proper-noun allowlist the check builds from the providers dossier, persona, supplied facts and the sitemap home page, the home page\'s dilutor titles, the recorded publishers of those dilutor URLs, and the site\'s region and service-area names; a name that is not listed is rejected. ' +
   'Every number the dossier records (a provider rating, review count, fact-claim number or ranking-evidence value) that is printed in a field must be covered by a claim binding in that same field\'s claims[] whose provider, dossier_ref, source_url and observed_at match the dossier entry exactly. ' +
   'A number the dossier does not record needs no binding.';
 
@@ -62,10 +67,25 @@ export function loadDisplayCheckCtx(
     ? [dossier.client.name, city, ...(authorName === undefined || authorName.length === 0 ? [] : [authorName])].sort()
     : buildReviewProperNounAllowlist(geography, persona, suppliedFacts);
   const homePage = sitemap.pages.find((page) => page.page_kind === 'home');
+  // Page-noun-builder named inputs for the home page: its recorded dilutors,
+  // the network's recorded citation publishers, and the site/network region
+  // names. Absent records contribute nothing; loadDilutors halts on a missing
+  // file, so the guard is required.
+  const dilutorsFile = join(siteRoot, '04-content', 'dilutors.json');
+  const dilutorsBySlug: Map<string, { url: string; title: string }[]> = existsSync(dilutorsFile)
+    ? new Map(loadDilutors(dilutorsFile).pages.map((page) => [page.slug, page.dilutors]))
+    : new Map();
+  const citationsFile = join(dirname(siteRoot), '00-network', 'citations.json');
+  const citations = existsSync(citationsFile) ? readPlanCitations(citationsFile) : [];
+  const regions = 'geography' in config ? siteRegionNames(config, siteId) : [];
   return {
     allowlist: homePage === undefined
       ? siteAllowlist
-      : buildPageProperNounAllowlist(siteAllowlist, homePage.display_title, homePage),
+      : buildPageProperNounAllowlist(siteAllowlist, homePage.display_title, homePage, [], {
+        dilutors: dilutorsBySlug.get(homePage.slug) ?? [],
+        citations,
+        regions,
+      }),
     geography,
   };
 }
@@ -87,7 +107,7 @@ export function homeDisplayFieldErrors(field: HomeDisplayField, ctx: DisplayChec
     const parts = error.message.split(': ');
     errors.push({ code: parts[0], detail: parts.slice(1).join(': ') });
   }
-  const term = unknownProperNoun(field.text, ctx.allowlist);
+  const term = unknownProperNoun(field.text, ctx.allowlist, { skipHeadings: false });
   if (term !== null) {
     errors.push({ code: 'UNKNOWN_PROPER_NOUN', detail: term });
   }
