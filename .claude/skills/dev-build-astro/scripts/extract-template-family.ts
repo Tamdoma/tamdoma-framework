@@ -367,7 +367,8 @@ function applyRoleProjection(
   sectionMarkdown: string,
   units: ContentUnit[],
   sectionHeading: string,
-  heroHeading: string
+  heroHeading: string,
+  headingWanted: boolean
 ): void {
   const h3Units = units.filter((u) => u.h3);
   const lead = units.find((u) => !u.h3);
@@ -405,6 +406,7 @@ function applyRoleProjection(
       }));
       break;
     case 'process-steps':
+      if (headingWanted && sectionHeading.length > 0) entry.heading = sectionHeading;
       entry.steps = orderedItems(sectionMarkdown).map((text, index) => ({
         step: index + 1,
         ...splitTitleDescription(text),
@@ -740,7 +742,12 @@ function extractPage(
       const kind = detectShapeKind(markdown, units);
       const projected: Record<string, unknown> = {};
       if (roles.length > 0) {
-        applyRoleProjection(projected, roles[0] as SectionRole, markdown, units, sectionHeading, heroHeading);
+        const binding = section.binding;
+        const headingWanted = binding !== undefined && (
+          (binding.props !== undefined && 'heading' in binding.props)
+          || (Array.isArray(binding.shown) && binding.shown.includes('heading'))
+        );
+        applyRoleProjection(projected, roles[0] as SectionRole, markdown, units, sectionHeading, heroHeading, headingWanted);
       }
       return { markdown, units, blocks: unitBlocks(units, kind), projected };
     });
