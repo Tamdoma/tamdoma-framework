@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { geoKey, slugify } from '../lib/pool-paths';
+import { geoKey, siteRegionNames, slugify } from '../lib/pool-paths';
 
 // accent-safe-slugs criteria 1/2: decomposable accents fold to base letters.
 test('slugify folds accented letters to their base letter', () => {
@@ -28,4 +28,30 @@ test('geoKey folds an accented city', () => {
 
 test('geoKey keeps an ASCII city unchanged', () => {
   expect(geoKey({ city: 'Phoenix', region: 'AZ', country: 'US' })).toBe('phoenix-az');
+});
+
+// page-noun-builder criterion 2: region names are the site's effective region
+// plus the network's recorded service_area entries — never pooled places.
+test('siteRegionNames returns the effective site region plus service_area', () => {
+  const config = {
+    geography: { region: 'AZ', country: 'US', service_area: ['Tucson', 'Gulf Breeze'] },
+    sites: [
+      { site_id: 'site-co', target_city: 'Denver', region: 'CO' },
+      { site_id: 'site-az', target_city: 'Tucson' }
+    ]
+  };
+  // A site-recorded region wins over the network region.
+  expect(siteRegionNames(config, 'site-co')).toEqual(['CO', 'Tucson', 'Gulf Breeze']);
+  // A site without its own region inherits the network's.
+  expect(siteRegionNames(config, 'site-az')).toEqual(['AZ', 'Tucson', 'Gulf Breeze']);
+  // An absent site entry contributes only the service-area entries.
+  expect(siteRegionNames(config, 'site-missing')).toEqual(['Tucson', 'Gulf Breeze']);
+});
+
+test('siteRegionNames tolerates an absent service_area', () => {
+  const config = {
+    geography: { region: 'AZ', country: 'US' },
+    sites: [{ site_id: 'site-1', target_city: 'Tucson' }]
+  };
+  expect(siteRegionNames(config, 'site-1')).toEqual(['AZ']);
 });

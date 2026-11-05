@@ -28,6 +28,8 @@ import {
   normalizeSuppliedFacts,
   type SuppliedFacts,
 } from '../scripts/content-weaver-contract';
+import { siteRegionNames } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
+import { readPlanCitations } from '../../_shared/scripts/site-draws';
 
 const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
 const ajv = new Ajv2020({ allErrors: true, strict: false });
@@ -196,6 +198,7 @@ interface ConfigSite {
 }
 
 interface NetworkConfig {
+  geography: { region: string; country: string; service_area?: string[] };
   sites: ConfigSite[];
   per_site_overrides: { site_id: string; overrides: { target_city?: string } }[];
 }
@@ -214,6 +217,8 @@ describe('prep/verify allowlist equality', () => {
 
     const dossier = loadProvidersDossier(path.join(ctx.artifactRoot, '00-network', 'providers.json'));
     const config = readJson<NetworkConfig>(path.join(ctx.controlRoot, 'satellite-network-config.json'));
+    const citationsPath = path.join(ctx.artifactRoot, '00-network', 'citations.json');
+    const citations = fs.existsSync(citationsPath) ? readPlanCitations(citationsPath) : [];
 
     let briefCount = 0;
     for (const siteId of siteIds) {
@@ -229,6 +234,11 @@ describe('prep/verify allowlist equality', () => {
         : buildReviewProperNounAllowlist(geography, persona, suppliedFacts);
       const sitemap = readJson<SitemapDoc>(path.join(ctx.artifactRoot, siteId, '03-ia', 'sitemap.json'));
       const pageBySlug = new Map(sitemap.pages.map((page) => [page.slug, page]));
+      const dilutors = readJson<{ pages: { slug: string; dilutors: { url: string; title: string }[] }[] }>(
+        path.join(ctx.artifactRoot, siteId, '04-content', 'dilutors.json')
+      );
+      const dilutorsBySlug = new Map(dilutors.pages.map((page) => [page.slug, page.dilutors]));
+      const regions = siteRegionNames(config, siteId);
 
       const briefsDir = path.join(ctx.artifactRoot, siteId, '04-content', 'briefs');
       const files = fs.readdirSync(briefsDir).filter((name) => name.endsWith('.json'));
@@ -239,7 +249,8 @@ describe('prep/verify allowlist equality', () => {
           siteAllowlist,
           brief.title,
           pageBySlug.get(brief.slug) ?? {},
-          (brief.topic_facts ?? []).map((fact) => fact.publisher)
+          (brief.topic_facts ?? []).map((fact) => fact.publisher),
+          { dilutors: dilutorsBySlug.get(brief.slug) ?? [], citations, regions }
         );
         expect(expected, siteId + '/' + file + ' proper_noun_allowlist').toEqual(brief.proper_noun_allowlist);
         briefCount += 1;

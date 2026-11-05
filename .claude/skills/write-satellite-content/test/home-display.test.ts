@@ -127,6 +127,14 @@ describe('assertHomeDisplayField', () => {
     expect(() => assertHomeDisplayField(field('Trust Acme Consolidated for air care'), CTX)).toThrow(/UNKNOWN_PROPER_NOUN/);
   });
 
+  // page-noun-builder criterion 4: display fields are judged as prose, so a
+  // markdown-shaped line inside a field is still scanned, unlike a body
+  // heading which the shared scan skips.
+  test('a heading-shaped field is judged as prose and rejected', () => {
+    const errors = homeDisplayFieldErrors(field('## Acme Consolidated'), CTX);
+    expect(errors.some((e) => e.code === 'UNKNOWN_PROPER_NOUN' && e.detail.includes('Acme Consolidated'))).toBe(true);
+  });
+
   test('a printed dossier number with no binding is rejected CLAIM_BINDING_MISSING', () => {
     const errors = homeDisplayFieldErrors(field('Rated 4.9 by local reviewers'), CTX);
     expect(errors.some((e) => e.code === 'CLAIM_BINDING_MISSING')).toBe(true);

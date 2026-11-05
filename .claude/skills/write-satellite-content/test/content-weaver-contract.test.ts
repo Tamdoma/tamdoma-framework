@@ -37,7 +37,8 @@ const {
   renderRefusals,
   runReviewPageChecks,
   serializeMarkdownDocument,
-  sha256
+  sha256,
+  unknownProperNoun
 } = require("../scripts/content-weaver-contract.ts");
 const { haltContentDir } = require("../scripts/halt-handler.ts");
 
@@ -1119,6 +1120,82 @@ describe("sourced-name-allowlist review checks", () => {
       "Methodology: ranked by GLP-1, IV score.\n\n1. Client Co leads.\n\n2. Rival Air follows.\n"
     );
     assert.deepEqual(failures, []);
+  });
+});
+
+// page-noun-builder criterion 4: the one noun scan returns the first unknown
+// capitalized run without judging heading lines; display callers pass
+// skipHeadings:false so field text is judged as prose.
+describe("page-noun-builder shared noun scan", () => {
+  test("a heading line is not judged; the same name in prose is flagged", () => {
+    const text = "## Cleveland Clinic\n\nplain upkeep notes follow.\n";
+    assert.equal(unknownProperNoun(text, ["Tucson"]), null);
+    assert.equal(
+      unknownProperNoun("## Local Notes\n\nCleveland Clinic treats patients here.\n", ["Tucson"]),
+      "Cleveland Clinic"
+    );
+  });
+
+  test("skipHeadings:false judges markdown-shaped lines as prose", () => {
+    assert.equal(
+      unknownProperNoun("## Cleveland Clinic", ["Tucson"], { skipHeadings: false }),
+      "Cleveland Clinic"
+    );
+    assert.equal(unknownProperNoun("## Tucson", ["Tucson"], { skipHeadings: false }), null);
+  });
+
+  test("assertKnownProperNouns accepts a document whose only proper noun sits in a heading", () => {
+    const doc = serializeMarkdownDocument({ slug: "page" }, "## Cleveland Clinic\n\nplain upkeep notes.\n");
+    assert.doesNotThrow(() => require("../scripts/content-weaver-contract.ts").assertKnownProperNouns(doc, ["Tucson"]));
+  });
+});
+
+// page-noun-builder criteria 1/2: the builder adds name runs from the page's
+// dilutor titles, the recorded citation publishers of those exact URLs, and
+// the site's region names; nothing is scoped to another page's dilutors and
+// nothing is guessed from a URL.
+describe("page-noun-builder allowlist inputs", () => {
+  const DILUTORS = [
+    { url: "https://kffhealthnews.org/story-1", title: "Cleveland Clinic Treatment Guide" },
+    { url: "https://epa.gov/note-2", title: "epa note two" }
+  ];
+  const CITATIONS = [
+    { url: "https://kffhealthnews.org/story-1", title: "KFF Story", publisher: "KFF Health News" },
+    { url: "https://epa.gov/note-2", title: "epa note two" },
+    { url: "https://nih.gov/other-page", title: "NIH Page", publisher: "Sibling Publisher House" }
+  ];
+
+  test("dilutor titles contribute name runs and matching-URL citation publishers join verbatim", () => {
+    const allowlist = buildPageProperNounAllowlist(["Tucson"], "Plain Page", {}, [], {
+      dilutors: DILUTORS,
+      citations: CITATIONS
+    });
+    assert.ok(allowlist.includes("Cleveland Clinic"));
+    assert.ok(allowlist.includes("KFF Health News"));
+  });
+
+  test("a citation publisher whose URL is not a page dilutor contributes nothing", () => {
+    const allowlist = buildPageProperNounAllowlist(["Tucson"], "Plain Page", {}, [], {
+      dilutors: DILUTORS,
+      citations: CITATIONS
+    });
+    assert.ok(!allowlist.includes("Sibling Publisher House"));
+    assert.ok(!allowlist.includes("NIH Page"));
+    // No name is guessed from a URL host: only title runs and the recorded
+    // publisher field enter the list.
+    assert.ok(!allowlist.includes("Kffhealthnews"));
+    assert.ok(!allowlist.includes("Epa"));
+  });
+
+  test("a dilutor title with no capitalized run adds nothing and regions union in", () => {
+    const allowlist = buildPageProperNounAllowlist(["Tucson"], "Plain Page", {}, [], {
+      dilutors: [DILUTORS[1]],
+      citations: CITATIONS,
+      regions: ["CO", "Gulf Breeze"]
+    });
+    assert.ok(!allowlist.includes("epa note two"));
+    assert.ok(allowlist.includes("CO"));
+    assert.ok(allowlist.includes("Gulf Breeze"));
   });
 });
 

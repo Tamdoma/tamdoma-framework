@@ -263,6 +263,79 @@ describe('body h1 findings refuse with the body line and text', () => {
   });
 });
 
+// page-noun-builder criteria 1/2/3: assembly rebuilds the page's dilutor
+// publisher names (title runs plus the recorded citation publisher for the
+// same URLs) and the site/network region names from records beside the
+// site ancestor, so a brief baked before those inputs existed still passes.
+describe('page-noun-builder allowlist inputs', () => {
+  const PUB_URL = 'https://kffhealthnews.org/story-1';
+  const PUB_DILUTOR = { url: PUB_URL, title: 'Cleveland Clinic Treatment Guide' };
+
+  function writeNetworkRecords(fx: Fixture): void {
+    // 00-network/citations.json sits beside the site directory.
+    writeJson(path.join(fx.root, '00-network', 'citations.json'), {
+      _schema_version: '1.0.0',
+      citations: [
+        { url: PUB_URL, title: 'KFF Story', publisher: 'KFF Health News', source_url: PUB_URL, observed_at: '2026-09-01' },
+        { url: 'https://nih.gov/other', title: 'NIH Page', publisher: 'Sibling Publisher House', source_url: 'https://nih.gov/other', observed_at: '2026-09-01' }
+      ]
+    });
+    // The config lands under the spec root at <repo>/.spec keyed by the
+    // network id, which is the site ancestor's parent directory name.
+    const networkId = path.basename(fx.root);
+    writeJson(path.join(fx.root, '.spec/workspaces/seo/satellite-network', networkId, 'satellite-network-config.json'), {
+      _schema_version: '0.6.0',
+      network_id: networkId,
+      geography: { country: 'US', region: 'AZ', city: 'Tucson', service_area: ['Tucson', 'Gulf Breeze'] },
+      sites: [{ site_id: SITE, site_type: 'info_or_blog', target_city: 'Tucson', domain: { mode: 'new', preferred_name: 'site1.example' } }],
+      per_site_overrides: []
+    });
+  }
+
+  test('a body naming the dilutor title run, citation publisher and service-area entry assembles', async () => {
+    const fx = makeSite();
+    writeNetworkRecords(fx);
+    const brief = baseBrief({
+      dilutors: [PUB_DILUTOR],
+      // A brief baked before the new inputs existed carries only the old list.
+      proper_noun_allowlist: ['Tucson', 'Pima County']
+    });
+    const body = 'Cold mornings strain old pipe joints in Tucson homes.\n\n' +
+      'See [the permit checklist](' + PUB_URL + ') before starting.\n\n' +
+      'Cleveland Clinic treated a burst main while KFF Health News reported Gulf Breeze cleanup.\n';
+    seedClean(fx, body, brief);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(res.exit, res.stdout + res.stderr).toBe(0);
+    expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
+  });
+
+  test('a name absent from every allowed input still fails; a sibling-page citation publisher never admits it', async () => {
+    const fx = makeSite();
+    writeNetworkRecords(fx);
+    const brief = baseBrief({ dilutors: [PUB_DILUTOR] });
+    const body = 'Cold mornings strain old pipe joints in Tucson homes.\n\n' +
+      'See [the permit checklist](' + PUB_URL + ') before starting.\n\n' +
+      'Sibling Publisher House noted the repair.\n';
+    seedClean(fx, body, brief);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(res.exit).toBe(1);
+    expect(res.stdout).toContain('unknown_proper_noun');
+    expect(res.stdout).toContain('Sibling Publisher House');
+  });
+
+  test('a proper noun inside a heading line is not judged', async () => {
+    const fx = makeSite();
+    const body = 'Cold mornings strain old pipe joints in Tucson homes.\n\n' +
+      'See [the permit checklist](' + DILUTOR.url + ') before starting.\n\n' +
+      '## Acme Consortium Winter Checklist\n\n' +
+      'Crews photograph each shutoff before work begins.\n';
+    seedClean(fx, body);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(res.exit, res.stdout + res.stderr).toBe(0);
+    expect(res.stdout).not.toContain('unknown_proper_noun');
+  });
+});
+
 describe('AC5.1 findings refuse with page and paragraph', () => {
   test('off-allowlist proper noun reports the paragraph', async () => {
     const fx = makeSite();
