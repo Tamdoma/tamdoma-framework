@@ -371,6 +371,7 @@ describe('editorial identity end-to-end', () => {
     config.sites = Array.from({ length: 21 }, (_v, i) => ({
       ...blogSite,
       site_id: 'site-' + String(i + 1),
+      working_title: 'Poolsite ' + String(i + 1),
       domain: { mode: 'new', preferred_name: 'poolsite' + String(i + 1) + '.example' }
     }));
     const configPath = join(controlRoot, 'satellite-network-config.json');
