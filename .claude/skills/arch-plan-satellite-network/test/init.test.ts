@@ -35,7 +35,7 @@ function schemaSite(siteId: string, domain: SiteDomainConfig): TestSite {
   return {
     site_id: siteId,
     site_type: 'info_or_blog',
-    working_title: siteId + ' Fixture Guide',
+    working_title: 'Fixture ' + siteId.slice(5),
     persona_angle: 'Fixture publisher',
     target_city: 'Phoenix, AZ',
     target_keywords: ['fixture keyword'],
