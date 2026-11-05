@@ -28,6 +28,12 @@ export const PUSH_BLOCK = "no_push://tamdomasource";
 export const DUMMY_ORIGIN = "https://example.com/consumer.git";
 export const MARKER = ".claude/installed-release";
 export const SEED_LINE = "Run /seed-issue with the diff, then rerun with --overwrite";
+// Shared owned-name refusal (design 1a): the reason names the key, the
+// release's ownership of the name at the repo root, and the routes out,
+// which differ between a dep. key and a scripts. key.
+export const OWNED_NAME = "name the release owns at the repo root";
+export const DEP_ROUTES = "move the site's own dependencies into the site folder's own package.json, or set the root value to the release value";
+export const SCRIPT_ROUTES = "rename the consumer script, or set the release value";
 
 const FIXTURE_EMAIL = "fixtures@example.com";
 const FIXTURE_NAME = "Fixture Runner";

@@ -11,6 +11,8 @@ import path from "node:path";
 
 import {
   MARKER,
+  OWNED_NAME,
+  SCRIPT_ROUTES,
   assertCommitDelta,
   assertMarker,
   assertTreeUnchanged,
@@ -164,6 +166,10 @@ const genChain = (consumer: Record<string, string | null>): { dir: string; tmpRo
   }
   if (!result.stdout.includes("scripts.build")) {
     throw new Error("never-shipped key refusal did not name scripts.build: " + JSON.stringify(result.stdout.slice(0, 500)));
+  }
+  const keyLine: string | undefined = result.stdout.split(NL).filter((l) => l.startsWith("refusal:"))[0];
+  if (keyLine === undefined || !keyLine.startsWith("refusal: package.json scripts.build ") || !keyLine.includes(OWNED_NAME) || !keyLine.includes(SCRIPT_ROUTES)) {
+    throw new Error("never-shipped key refusal missing key, ownership or routes: " + JSON.stringify(keyLine));
   }
   assertTreeUnchanged(dir, before, chain.pre);
   if (existsSync(path.join(dir, MARKER))) {

@@ -7,6 +7,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import {
+  OWNED_NAME,
+  SCRIPT_ROUTES,
   SEED_LINE,
   assertCommitDelta,
   assertMarker,
@@ -83,6 +85,10 @@ const readPkg = (dir: string): Record<string, unknown> => JSON.parse(readFileSyn
   }
   if (!plain.stdout.includes("scripts.lint")) {
     throw new Error("newly claimed refusal did not name the key: " + JSON.stringify(plain.stdout.slice(0, 500)));
+  }
+  const claimLine: string | undefined = plain.stdout.split(NL).filter((l) => l.startsWith("refusal:"))[0];
+  if (claimLine === undefined || !claimLine.startsWith("refusal: package.json scripts.lint ") || !claimLine.includes(OWNED_NAME) || !claimLine.includes(SCRIPT_ROUTES)) {
+    throw new Error("newly claimed refusal missing key, ownership or routes: " + JSON.stringify(claimLine));
   }
   const forced = runRunner(dir, ["--overwrite"]);
   if (forced.exitCode !== 1) {
