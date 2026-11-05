@@ -376,6 +376,10 @@
     }
   },
   "planned_topn_slug": "best-tucson-hvac",
+  "ranked_window": {
+    "start": 1,
+    "length": 3
+  },
   "editorial_identity": {
     "identity_id": "ed-01",
     "site_reason": "This site exists so homeowners can separate routine fixes from structural problems before they call anyone.",
