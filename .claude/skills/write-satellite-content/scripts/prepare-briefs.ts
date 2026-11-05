@@ -32,6 +32,7 @@ import { loadPersona } from '../../arch-define-entity/scripts/persona-contract';
 import type { Persona } from '../../arch-define-entity/scripts/generate-persona';
 import { loadDilutors, loadLinkPlan } from '../../arch-plan-satellite-network/scripts/link-plan-contract';
 import type { FrozenCitation } from '../../arch-plan-satellite-network/scripts/link-allocator';
+import { assignRankedWindows, type RankedPageInventory, type RankedWindow } from '../../_shared/libraries/ranked-window';
 import {
   networkArtifactRoot,
   networkControlRoot,
@@ -217,6 +218,7 @@ interface SiteInputs {
   plannedTopnSlug: string | null;
   citations: FrozenCitation[];
   regions: string[];
+  windowsBySlug: Map<string, RankedWindow>;
 }
 
 function siteInputs(
@@ -225,7 +227,8 @@ function siteInputs(
   targetCity: string,
   dossier: ReturnType<typeof loadProvidersDossier>,
   suppliedFacts: SuppliedFacts | undefined,
-  config: SatelliteNetworkConfig
+  config: SatelliteNetworkConfig,
+  windowsBySlug: Map<string, RankedWindow>
 ): SiteInputs {
   suppliedFacts = normalizeSuppliedFacts(suppliedFacts);
   const siteRoot = join(artifactRoot, siteId);
@@ -258,6 +261,7 @@ function siteInputs(
     suppliedFacts,
     clientUrl: linkPlan.client_url ?? dossier.client.website,
     clientName: dossier.client.name,
+    windowsBySlug,
     plannedTopnSlug: typeof linkPlan.planned_topn_slug === 'string'
       ? linkPlan.planned_topn_slug
       : (typeof linkPlan.rank_topn_slug === 'string' ? linkPlan.rank_topn_slug : null),
@@ -311,6 +315,17 @@ function clientLinkFor(inputs: SiteInputs, slug: string): BriefClientLink | null
     anchor_text: link.anchor_text,
     position: 'body',
   };
+}
+
+// A non-affected site's already-written brief fixes its window (D3); the
+// new assignment must keep it instead of claiming a fresh opening.
+function briefWindow(siteRootAbs: string, slug: string): RankedWindow | null {
+  const file = join(siteRootAbs, '04-content', 'briefs', slug + '.json');
+  if (!existsSync(file)) return null;
+  const window = (JSON.parse(readFileSync(file, 'utf8')) as { ranked_window?: unknown }).ranked_window;
+  if (typeof window !== 'object' || window === null) return null;
+  const { start, length } = window as { start?: unknown; length?: unknown };
+  return typeof start === 'number' && typeof length === 'number' ? { start, length } : null;
 }
 
 function unitFor(siteId: string, slug: string, unitType: string, relBase: string, reviewOnly: boolean): ManifestUnit {
@@ -750,6 +765,58 @@ export async function main(args: string[]): Promise<number> {
 
   const dossier = loadProvidersDossier(providersPath);
 
+  // Ranked windows cover the whole network: every topn_list page across all
+  // sites feeds the deterministic assignment in canonical site/page order,
+  // affected or not, so a peer's printed window is reserved before the
+  // affected sites claim openings.
+  const orderByCity = new Map(dossier.geographies.map((geo) => [geo.target_city, geo.ranking.order]));
+  const affectedSet = new Set(affected);
+  const inventory: RankedPageInventory[] = [];
+  for (const cfgSite of config.sites) {
+    const geo = siteGeos.get(cfgSite.site_id);
+    const siteRootAbs = join(artifactRoot, cfgSite.site_id);
+    const sitemapPath = join(siteRootAbs, '03-ia', 'sitemap.json');
+    if (geo === undefined || !existsSync(sitemapPath)) continue;
+    const sitemap = loadSitemap(sitemapPath);
+    const planPath = join(siteRootAbs, '04-content', 'link-plan.json');
+    const plan = existsSync(planPath) ? loadLinkPlan(planPath) : null;
+    for (const page of sitemap.pages) {
+      if (page.page_kind !== 'topn_list') continue;
+      inventory.push({
+        site_id: cfgSite.site_id,
+        slug: page.slug,
+        orderKey: geo.city,
+        order: orderByCity.get(geo.city) ?? [],
+        planned: plan !== null && plan.site_placement === 'rank' && plan.rank_topn_slug === page.slug,
+        fixedWindow: affectedSet.has(cfgSite.site_id) ? null : briefWindow(siteRootAbs, page.slug),
+        clientName: dossier.client.name,
+      });
+    }
+  }
+  const windowAssignments = assignRankedWindows(inventory);
+  const windowsBySite = new Map<string, Map<string, RankedWindow>>();
+  for (const row of inventory) {
+    const rankedWindow = windowAssignments.get(row.site_id + '/' + row.slug);
+    if (rankedWindow === undefined) continue;
+    const map = windowsBySite.get(row.site_id) ?? new Map<string, RankedWindow>();
+    map.set(row.slug, rankedWindow);
+    windowsBySite.set(row.site_id, map);
+  }
+  // The audit subroutine's inspection file records every inventory row;
+  // an order with fewer than three providers leaves window null.
+  atomicWrite(join(artifactRoot, 'link-rank-windows.json'), JSON.stringify({
+    _schema_version: '0.1.0',
+    generated_at: new Date().toISOString(),
+    network_id: networkId,
+    windows: inventory.map((row) => ({
+      site_id: row.site_id,
+      slug: row.slug,
+      window: windowAssignments.get(row.site_id + '/' + row.slug) ?? null,
+      planned: row.planned,
+      fixed: row.fixedWindow !== null,
+    })),
+  }, null, 2) + '\n');
+
   // An absent facts file means the research phase supplied none; a present
   // but invalid one stops the run like every other artifact read.
   const factsPath = join(artifactRoot, '00-network', FACTS_FILENAME);
@@ -767,7 +834,7 @@ export async function main(args: string[]): Promise<number> {
     const geo = siteGeos.get(siteId);
     if (!geo) continue;
     const siteRootAbs = join(artifactRoot, siteId);
-    const inputs = siteInputs(artifactRoot, siteId, geo.city, dossier, geo.suppliedFacts, config);
+    const inputs = siteInputs(artifactRoot, siteId, geo.city, dossier, geo.suppliedFacts, config, windowsBySite.get(siteId) ?? new Map());
     const cycle = openCycleSite(ledger, siteId);
 
     // An open site the last cycle left with no ideas and no build output
@@ -954,6 +1021,9 @@ function briefJson(
   const clientLink = clientLinkFor(inputs, fields.slug);
   const sitemapPage = inputs.sitemap.pages.find((p) => p.slug === fields.slug);
   const factsEntry = topicFacts.get(siteId + '/' + fields.slug);
+  // Only topn_list briefs carry a window; a geography whose order is too
+  // short to assign one emits nothing.
+  const rankedWindow = fields.page_kind === 'topn_list' ? inputs.windowsBySlug.get(fields.slug) : undefined;
   const kind = sitemapPage?.page_kind ?? fields.page_kind;
   const urlPath = sitemapPage?.url_path ?? fields.url_path;
   const brief: Record<string, unknown> = {
@@ -981,6 +1051,7 @@ function briefJson(
     ...(inputs.geography === null ? {} : { client_name: inputs.clientName }),
     client_url: inputs.clientUrl,
     planned_topn_slug: inputs.plannedTopnSlug,
+    ...(rankedWindow === undefined ? {} : { ranked_window: rankedWindow }),
     // Only the five writer-facing fields project; about_title stays out of
     // briefs (K2) and reaches writers via the about page's title instead.
     editorial_identity: {
