@@ -87,8 +87,8 @@ export function sitesNeedingPurchase(ledger: NetworkLedger, config: SatelliteNet
 // The assigned account is the same hosting assignment the deploy preflight
 // uses: pickHostingAccount precedence (ledger label, then config override, then
 // least-count round robin over the config pool). Round robin counts prior
-// labels, so sites not yet labelled must be simulated in order — the same way
-// deploy assigns labels as it walks. One deterministic map serves approval
+// labels, so sites not yet labelled must be simulated in order, since deploy
+// later binds the account id each purchase log records. One deterministic map serves approval
 // write, staleness check, and the purchase loop, so all three see the same
 // accounts.
 export function assignedHostingAccounts(config: SatelliteNetworkConfig, ledger: NetworkLedger, siteIds: string[]): Map<string, CfHostingPoolEntry> {
