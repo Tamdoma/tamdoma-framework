@@ -1454,8 +1454,10 @@ export async function captureScrolled(browser, url, width, height, pngPath) {
   const target = await openPage(browser, url);
   try {
     await setViewport(browser, target, width, height);
-    const px = await evalOnPage(browser, target, 'JSON.stringify(Math.round(window.innerHeight * 1.5))');
-    await bcOk(browser.runtimeDir, ['scroll', target, '0', String(px)]);
+    // instant-capture-scroll: an in-page instant scrollBy ignores CSS
+    // scroll-behavior where the blepsis scroll op honoured it, so the state
+    // read below sees the destination on smooth pages too.
+    await evalVoid(browser, target, 'window.scrollBy({ top: Math.round(window.innerHeight * 1.5), behavior: "instant" })');
     if (pngPath) await bcOk(browser.runtimeDir, ['screenshot', target, pngPath]);
     return await evalOnPage(browser, target, EXPR_SCROLLED_STATE);
   } finally {
@@ -1479,6 +1481,11 @@ export async function captureAnchor(browser, url, anchorId, width, height, pngPa
   try {
     await setViewport(browser, target, width, height);
     await navigateTab(browser, target, url);
+    // instant-capture-scroll: kill CSS smooth scrolling in the capture tab
+    // (the tab opened on about:blank, so the override waits for the first
+    // navigation) so the fragment navigation lands synchronously instead of
+    // being read mid-animation on html{scroll-behavior:smooth} pages.
+    await evalVoid(browser, target, '(() => { document.documentElement.style.setProperty("scroll-behavior", "auto", "important"); document.body?.style.setProperty("scroll-behavior", "auto", "important"); })()');
     const visibleId = await evalOnPage(browser, target, EXPR_FIRST_VISIBLE_H2_ID);
     await navigateTab(browser, target, url + '#' + (visibleId ?? anchorId));
     if (pngPath) await bcOk(browser.runtimeDir, ['screenshot', target, pngPath]);

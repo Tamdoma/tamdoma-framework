@@ -590,6 +590,101 @@ const FIXTURE_HTML = [
     }
   }, 120000);
 
+  // instant-capture-scroll criterion 1: on html{scroll-behavior:smooth} the
+  // captures must read the destination, not the mid-animation page. The
+  // anchor capture lands at its fragment target instantly (target_visible,
+  // not covered), the scrolled capture reports the rounded 1.5-viewport
+  // scroll_y — and on a too-short page the browser-clamped destination —
+  // and a target planted under the pinned header on a smooth page still
+  // reports covered. 800px viewport: 1.5 viewports = 1200; one .tall div
+  // (1400px) clamps at 1400-800 = 600.
+  test("smooth scroll pages land at the destination in anchor and scrolled captures", async () => {
+    const root = mkdtempSync(join(tmpdir(), "page-measure-smooth-"));
+    const browser = await pageMeasure.launchIsolatedBrowser();
+    const server = await serveStatic(root, null);
+    try {
+      writeFileSync(
+        join(root, "smooth.html"),
+        FIXTURE_HTML.replace(
+          "body { margin: 0; font-family: sans-serif; }",
+          "html { scroll-behavior: smooth; } body { margin: 0; font-family: sans-serif; }",
+        ),
+      );
+      // A 1400px page on an 800px viewport: the 1200px instant scroll clamps
+      // at exactly 1400-800=600. Plain markup keeps the height deterministic
+      // (the FIXTURE_HTML variant carries h2 margins that pushed it to 1518).
+      writeFileSync(
+        join(root, "smooth-short.html"),
+        [
+          "<!doctype html><html><head><style>",
+          "html { scroll-behavior: smooth; }",
+          "body { margin: 0; }",
+          "header.site-header { position: sticky; top: 0; height: 50px; background: #fff; }",
+          ".tall { height: 1350px; }", // 50 header + 1350 = 1400 total
+          "</style></head><body>",
+          '<header class="site-header"></header>',
+          '<div class="tall"></div>',
+          "</body></html>",
+        ].join("\n"),
+      );
+      writeFileSync(
+        join(root, "smooth-covered.html"),
+        FIXTURE_HTML.replace(
+          "body { margin: 0; font-family: sans-serif; }",
+          "html { scroll-behavior: smooth; } body { margin: 0; font-family: sans-serif; }",
+        ).replace(
+          "h1, h2, h3, [id] { scroll-margin-top: 6rem; }",
+          "h1, h2, h3, [id] { scroll-margin-top: 6rem; } #sec-1 { scroll-margin-top: 0; }",
+        ),
+      );
+
+      const anchor = await pageMeasure.captureAnchor(
+        browser,
+        server.origin + "/smooth.html",
+        "sec-2",
+        1440,
+        800,
+        join(root, "anchor-smooth.png"),
+      );
+      expect(anchor).toEqual({ target_visible: true, covered_by_pinned: false });
+      expect(existsSync(join(root, "anchor-smooth.png"))).toBe(true);
+
+      const scrolled = await pageMeasure.captureScrolled(
+        browser,
+        server.origin + "/smooth.html",
+        1440,
+        800,
+        join(root, "scrolled-smooth.png"),
+      );
+      expect(scrolled.scroll_y).toBe(1200);
+      expect(scrolled.pinned_visible).toBe(true);
+      expect(existsSync(join(root, "scrolled-smooth.png"))).toBe(true);
+
+      const clamped = await pageMeasure.captureScrolled(
+        browser,
+        server.origin + "/smooth-short.html",
+        1440,
+        800,
+        null,
+      );
+      expect(clamped.scroll_y).toBe(600);
+
+      const covered = await pageMeasure.captureAnchor(
+        browser,
+        server.origin + "/smooth-covered.html",
+        "sec-1",
+        1440,
+        800,
+        null,
+      );
+      expect(covered).toEqual({ target_visible: true, covered_by_pinned: true });
+    } finally {
+      await server.close();
+      await pageMeasure.closeBrowser(browser);
+      rmSync(root, { recursive: true, force: true });
+    }
+  }, 240000);
+
   // homepage-chain-recording G9 reproduction: on a designed homepage the
   // chrome sits on <body>, which keeps the profile font; the design owns
   // <main>. design_profile must read the design surface's heading and
