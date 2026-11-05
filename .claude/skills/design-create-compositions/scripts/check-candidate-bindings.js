@@ -439,10 +439,12 @@ function main() {
   // page stay unknown (unprovable, never failed).
   const fragments = {};
   for (const writerPage of writerPages.values()) {
-    if (typeof writerPage.route !== 'string' || writerPage.route.length === 0) continue;
+    const writerRoute = writerPage.route ||
+      (isTemplate && libraryAnchors !== null ? '/' + writerPage.slug : null);
+    if (!writerRoute) continue;
     const pageInventory = buildInventory(
       [...writerPage.sections.entries()].map(([id, markdown]) => ({ id, markdown })));
-    fragments[normalizeRouteValue(writerPage.route)] = pageInventory.units
+    fragments[normalizeRouteValue(writerRoute)] = pageInventory.units
       .filter((unit) => unit.kind === 'heading')
       .map((unit) => unit.slug || unit.localId)
       .filter((slug) => typeof slug === 'string');
@@ -500,7 +502,7 @@ function main() {
       const memberWriterPage = writerPages.get(slug) || null;
       const memberRoute = memberWriterPage && memberWriterPage.route
         ? normalizeRouteValue(memberWriterPage.route)
-        : '/' + slug;
+        : normalizeRouteValue('/' + slug);
       memberRoutes.set(slug, memberRoute);
       if (libraryAnchors === null) continue;
       const mounted = new Set();
