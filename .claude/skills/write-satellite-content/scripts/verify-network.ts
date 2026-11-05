@@ -48,11 +48,10 @@ import {
 } from '../../_shared/libraries/chrome-copy';
 import { loadSitemap, sitemapChildren } from '../../arch-differentiate-satellite-anatomy/scripts/sitemap-contract';
 import type { Sitemap } from '../../arch-differentiate-satellite-anatomy/scripts/generate-sitemap';
-import { parse as parseHtml } from 'node-html-parser';
-import { rankedListItems } from '../../_shared/libraries/ranked-list';
 import {
   assignRankedWindows,
   checkRankedList,
+  printedRankedWindow,
   type RankedPageInventory,
   type RankedWindow,
 } from '../../_shared/libraries/ranked-window';
@@ -527,11 +526,7 @@ function printedWindow(contentDir: string, slug: string, order: string[]): Ranke
   const file = join(contentDir, 'pages', slug + '.md');
   if (!existsSync(file)) return null;
   try {
-    const found = rankedListItems(
-      parseHtml(PROSE_MARKDOWN.render(parseMarkdownDocument(readFileSync(file, 'utf8')).body)),
-      order
-    );
-    return found === null ? null : { start: found.start, length: found.items.length };
+    return printedRankedWindow(parseMarkdownDocument(readFileSync(file, 'utf8')).body, order);
   } catch {
     return null;
   }

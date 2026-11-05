@@ -12,6 +12,11 @@ import { rankedListItems } from './ranked-list';
 
 export type RankedWindow = { start: number; length: number };
 
+export function printedRankedWindow(body: string, order: string[]): RankedWindow | null {
+  const found = rankedListItems(parse(new MarkdownIt({ html: true }).render(body)), order);
+  return found === null ? null : { start: found.start, length: found.items.length };
+}
+
 export type RankedPageInventory = {
   site_id: string;
   slug: string;

@@ -32,7 +32,7 @@ import { loadPersona } from '../../arch-define-entity/scripts/persona-contract';
 import type { Persona } from '../../arch-define-entity/scripts/generate-persona';
 import { loadDilutors, loadLinkPlan } from '../../arch-plan-satellite-network/scripts/link-plan-contract';
 import type { FrozenCitation } from '../../arch-plan-satellite-network/scripts/link-allocator';
-import { assignRankedWindows, type RankedPageInventory, type RankedWindow } from '../../_shared/libraries/ranked-window';
+import { assignRankedWindows, printedRankedWindow, type RankedPageInventory, type RankedWindow } from '../../_shared/libraries/ranked-window';
 import {
   networkArtifactRoot,
   networkControlRoot,
@@ -326,6 +326,11 @@ function briefWindow(siteRootAbs: string, slug: string): RankedWindow | null {
   if (typeof window !== 'object' || window === null) return null;
   const { start, length } = window as { start?: unknown; length?: unknown };
   return typeof start === 'number' && typeof length === 'number' ? { start, length } : null;
+}
+
+function writtenWindow(siteRootAbs: string, slug: string, order: string[]): RankedWindow | null {
+  const file: string = join(siteRootAbs, '04-content', 'pages', slug + '.md');
+  return existsSync(file) ? printedRankedWindow(parseMarkdownDocument(readFileSync(file, 'utf8')).body, order) : null;
 }
 
 function unitFor(siteId: string, slug: string, unitType: string, relBase: string, reviewOnly: boolean): ManifestUnit {
@@ -788,7 +793,9 @@ export async function main(args: string[]): Promise<number> {
         orderKey: geo.city,
         order: orderByCity.get(geo.city) ?? [],
         planned: plan !== null && plan.site_placement === 'rank' && plan.rank_topn_slug === page.slug,
-        fixedWindow: affectedSet.has(cfgSite.site_id) ? null : briefWindow(siteRootAbs, page.slug),
+        fixedWindow: affectedSet.has(cfgSite.site_id)
+          ? null
+          : briefWindow(siteRootAbs, page.slug) ?? writtenWindow(siteRootAbs, page.slug, orderByCity.get(geo.city) ?? []),
         clientName: dossier.client.name,
       });
     }
