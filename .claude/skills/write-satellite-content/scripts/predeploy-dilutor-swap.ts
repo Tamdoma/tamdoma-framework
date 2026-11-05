@@ -129,15 +129,14 @@ export async function main(args: string[]): Promise<number> {
   const cycles = (ctx.ledger.update_cycles as UpdateCycle[] | null | undefined) ?? [];
   const last = cycles.length === 0 ? null : cycles[cycles.length - 1];
   // Taint forces the write so the drain lands even when this run plans no
-  // idea, but only while a drained idea keeps a candidate: an idea drained
-  // to empty is recorded by the next write, since persisting it here could
-  // only halt unreplaned (nothing replans a URL this run did not cite).
+  // idea, full drains included: a pending idea whose candidates are all
+  // withdrawn must not survive the run still choosable — the write persists
+  // the empty list and halts unreplaned (brief criterion 4).
   const taint = last !== null && last.sites.some((site) =>
     site.state === 'open' && site.ideas.some((entry) =>
       entry.idea.kind === 'dilutor_refresh' &&
       entry.outcome.status === 'pending' &&
-      entry.idea.candidate_urls.some((url) => ctx.withdrawn.has(url)) &&
-      entry.idea.candidate_urls.some((url) => !ctx.withdrawn.has(url))
+      entry.idea.candidate_urls.some((url) => ctx.withdrawn.has(url))
     )
   );
   if (ideas.length === 0 && !taint) {
