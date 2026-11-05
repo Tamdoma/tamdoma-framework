@@ -1136,6 +1136,16 @@ describe("page-noun-builder shared noun scan", () => {
     );
   });
 
+  test("every content line of a setext heading is excluded while prose is still judged", () => {
+    const heading: string = "local notes\nCleveland Clinic\n----------------\n";
+    assert.equal(unknownProperNoun(heading + "\nplain upkeep notes.\n", []), null);
+    assert.equal(
+      unknownProperNoun(heading + "\nAcme Consortium treats patients here.\n", []),
+      "Acme Consortium"
+    );
+    assert.equal(unknownProperNoun(heading, [], { skipHeadings: false }), "Cleveland Clinic");
+  });
+
   test("skipHeadings:false judges markdown-shaped lines as prose", () => {
     assert.equal(
       unknownProperNoun("## Cleveland Clinic", ["Tucson"], { skipHeadings: false }),
