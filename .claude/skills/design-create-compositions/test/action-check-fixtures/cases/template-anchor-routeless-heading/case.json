@@ -1,0 +1,8 @@
+{
+  "name": "template-anchor-routeless-heading",
+  "ia": null,
+  "flags": { "component-library": "../template-anchor-pass/library.html" },
+  "expectFindings": [],
+  "expectUnverified": [],
+  "expectExit": 0
+}

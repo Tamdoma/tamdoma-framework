@@ -1,0 +1,8 @@
+{
+  "name": "template-anchor-pass",
+  "ia": null,
+  "flags": { "component-library": "library.html" },
+  "expectFindings": [],
+  "expectUnverified": [],
+  "expectExit": 0
+}

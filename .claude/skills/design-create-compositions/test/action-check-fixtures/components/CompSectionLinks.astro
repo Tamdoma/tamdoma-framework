@@ -1,0 +1,21 @@
+---
+interface Props {
+  atomHref?: string;
+  atomText?: string;
+  gridHref?: string;
+  gridText?: string;
+  ownHref?: string;
+  ownText?: string;
+  sectionHref?: string;
+  sectionText?: string;
+  wrapperHref?: string;
+  wrapperText?: string;
+}
+---
+<nav class="links">
+  <a href={Astro.props.gridHref}>{Astro.props.gridText}</a>
+  <a href={Astro.props.sectionHref}>{Astro.props.sectionText}</a>
+  <a href={Astro.props.atomHref}>{Astro.props.atomText}</a>
+  <a href={Astro.props.ownHref}>{Astro.props.ownText}</a>
+  <a href={Astro.props.wrapperHref}>{Astro.props.wrapperText}</a>
+</nav>

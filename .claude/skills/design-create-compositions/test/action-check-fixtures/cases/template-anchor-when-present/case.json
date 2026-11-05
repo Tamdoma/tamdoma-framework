@@ -1,0 +1,11 @@
+{
+  "name": "template-anchor-when-present",
+  "ia": null,
+  "flags": { "component-library": "library.html" },
+  "expectFindings": [
+    "plumbing links unresolved-ref atomHref=#order-nav design-create-compositions",
+    "drain-cleaning links unresolved-ref atomHref=#order-nav design-create-compositions"
+  ],
+  "expectUnverified": [],
+  "expectExit": 1
+}

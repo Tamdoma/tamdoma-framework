@@ -1,0 +1,11 @@
+{
+  "name": "template-anchor-single-page-flag",
+  "ia": null,
+  "flags": {
+    "component-library": "library.html"
+  },
+  "expectFindings": [],
+  "expectUnverified": [],
+  "expectExit": 1,
+  "expectHalt": "valid only on template compositions"
+}

@@ -1,0 +1,28 @@
+{
+  "$schema": "template-composition-v1",
+  "templateType": "SERVICE",
+  "pages": ["plumbing", "drain-cleaning"],
+  "chrome": { "header": "comp-header-main", "footer": null },
+  "contentArea": {
+    "sections": [
+      {
+        "order": 2,
+        "component": "comp-section-links",
+        "content_mapping": "props",
+        "consumer": "links",
+        "binding": {
+          "consumer_id": "links",
+          "sources": [],
+          "component": "comp-section-links",
+          "props": {
+            "gridText": { "literal": "Products" },
+            "gridHref": { "literal": "#proizvodi" },
+            "sectionText": { "literal": "Nav" },
+            "sectionHref": { "literal": "#site-nav" }
+          },
+          "shown": ["gridText", "gridHref", "sectionText", "sectionHref"]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "$schema": "template-composition-v1",
+  "templateType": "SERVICE",
+  "pages": ["plumbing"],
+  "chrome": { "header": "comp-header-main", "footer": null },
+  "contentArea": {
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-block-product-grid",
+        "content_mapping": "grid",
+        "conditional": true,
+        "binding": {
+          "consumer_id": "grid",
+          "sources": ["grid"],
+          "component": "comp-block-product-grid",
+          "props": { "blocks": { "ref": "grid" } },
+          "shown": ["blocks"]
+        }
+      },
+      {
+        "order": 2,
+        "component": "comp-section-links",
+        "content_mapping": "props",
+        "consumer": "links",
+        "binding": {
+          "consumer_id": "links",
+          "sources": [],
+          "component": "comp-section-links",
+          "props": {
+            "ownText": { "literal": "Details" },
+            "ownHref": { "literal": "#details" }
+          },
+          "shown": ["ownText", "ownHref"]
+        }
+      }
+    ]
+  }
+}

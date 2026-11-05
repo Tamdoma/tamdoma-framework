@@ -1,0 +1,11 @@
+{
+  "name": "template-anchor-unmounted",
+  "ia": null,
+  "flags": { "component-library": "library.html" },
+  "expectFindings": [
+    "plumbing links unresolved-ref gridHref=#proizvodi design-create-compositions",
+    "drain-cleaning links unresolved-ref gridHref=#proizvodi design-create-compositions"
+  ],
+  "expectUnverified": [],
+  "expectExit": 1
+}
