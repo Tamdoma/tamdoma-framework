@@ -11,6 +11,7 @@ const {
   assertCanonicalPageKind,
   assertClaimBindings,
   assertClientLinkSourceParity,
+  assertFieldClaimCoverage,
   assertTopicBindings,
   assertNoCrossLinks,
   assertNoDilutorCollision,
@@ -1154,6 +1155,249 @@ describe("topic-binding check (assertTopicBindings)", () => {
     assert.throws(
       () => assertTopicBindings([{ fact_id: "1111111111111111", passage: "Falls never happen in Summit." }], facts, body),
       /TOPIC_BINDING_PASSAGE_ABSENT: 1111111111111111: Falls never happen in Summit\./
+    );
+  });
+});
+
+// inline-claim-credit (1a-5a): inline credit rules. Digits inside provider
+// names and letter-led codes demand no binding, a heading figure is credited
+// by an in-section sentence for the same binding, non-Google bindings credit
+// by naming their source host inside the sentence, and page-level Source
+// credit keeps working.
+describe("inline-claim-credit", () => {
+  const SPA_GBP = "https://www.google.com/maps/place/Perfect+Med+Spa+57/data=!4m9";
+  const spaSourced = (url) => (value) => ({ value, source_url: url, observed_at: "2026-09-01" });
+  // Dossier numbers for SPA_GEO: 4.9 (rating+evidence), 57, 190, 1 (facts), 4.4.
+  const SPA_GEO = {
+    target_city: "Mesa",
+    providers: [
+      {
+        name: "Perfect Med Spa 57",
+        website: { value: "https://www.perfectmedspa.example/", source_url: "https://mesa.example/spa", observed_at: "2026-09-01" },
+        city: { value: "Mesa", source_url: "https://mesa.example/spa", observed_at: "2026-09-01" },
+        google_rating: { value: 4.9, source_url: "https://mesa.example/spa", observed_at: "2026-09-01" },
+        google_review_count: null,
+        google_business_profile: { value: SPA_GBP, source_url: "https://mesa.example/spa", observed_at: "2026-09-01" },
+        facts: [
+          { claim: "Staffs 57 licensed technicians", source_url: "https://mesa.example/spa/staff", observed_at: "2026-09-01" },
+          { claim: "Scored 190 peer reviews", source_url: "https://mesa.example/spa/peers", observed_at: "2026-09-01" },
+          { claim: "Runs 1 flagship location", source_url: "https://mesa.example/spa/site", observed_at: "2026-09-01" }
+        ]
+      },
+      {
+        name: "Rival Spa",
+        website: { value: "https://www.rivalspa.example/", source_url: "https://mesa.example/rival", observed_at: "2026-09-01" },
+        city: { value: "Mesa", source_url: "https://mesa.example/rival", observed_at: "2026-09-01" },
+        google_rating: { value: 4.4, source_url: "https://mesa.example/rival", observed_at: "2026-09-01" },
+        google_review_count: null,
+        google_business_profile: null,
+        facts: []
+      }
+    ],
+    ranking: {
+      criterion: "google_rating",
+      direction: "desc",
+      evidence: [
+        { provider: "Perfect Med Spa 57", value: 4.9, source_url: "https://mesa.example/spa", observed_at: "2026-09-01" },
+        { provider: "Rival Spa", value: 4.4, source_url: "https://mesa.example/rival", observed_at: "2026-09-01" }
+      ],
+      order: ["Perfect Med Spa 57", "Rival Spa"]
+    }
+  };
+  const SPA_OPTS = { dilutorUrls: [], clientUrl: "https://client.example/", pageKind: "provider_review", pageSlug: "mesa-review", plannedTopnSlug: null };
+
+  test("name and code digits demand no binding; standalone and token-leading figures still fail (crit 1)", () => {
+    // Printing the provider name or a letter-led code is not a figure.
+    assertClaimBindings("Perfect Med Spa 57 offers GLP-1 programs and glp-3 refills.", [], SPA_GEO, SPA_OPTS);
+    // A standalone dossier figure, even right beside the name, still binds.
+    assertCode("Perfect Med Spa 57 books 57 sessions a week.", [], "CLAIM_BINDING_MISSING", SPA_GEO, SPA_OPTS);
+    assertCode("One studio stands alone: 1.", [], "CLAIM_BINDING_MISSING", SPA_GEO, SPA_OPTS);
+    assertCode("Holdings report 190 this quarter.", [], "CLAIM_BINDING_MISSING", SPA_GEO, SPA_OPTS);
+    // Token-leading figures keep demanding: "4.9-star" and "190-review".
+    assertCode("Perfect Med Spa 57 is a 4.9-star favorite.", [], "CLAIM_BINDING_MISSING", SPA_GEO, SPA_OPTS);
+    assertCode("Perfect Med Spa 57 ran a 190-review survey.", [], "CLAIM_BINDING_MISSING", SPA_GEO, SPA_OPTS);
+  });
+
+  test("display fields use the same digit rules (crit 5)", () => {
+    assertFieldClaimCoverage("Perfect Med Spa 57 offers GLP-1 programs.", [], SPA_GEO);
+    assert.throws(() => assertFieldClaimCoverage("A standalone 57 appears.", [], SPA_GEO), /CLAIM_BINDING_MISSING: 57/);
+    assert.throws(() => assertFieldClaimCoverage("Rated 4.9-star locally.", [], SPA_GEO), /CLAIM_BINDING_MISSING: 4\.9/);
+  });
+
+  test("heading figure is credited by a same-binding sentence inside its section (crit 2)", () => {
+    const credit = "Perfect Med Spa 57 holds a [4.9 rating](" + SPA_GBP + ") with patients.";
+    // The section reaches until the next heading of equal or higher level,
+    // including its own subsections.
+    assertClaimBindings(
+      "## The 4.9-rated clinics\n\n" + credit + "\n\n### Why it matters\n\nMore plain prose.\n",
+      [binding("Perfect Med Spa 57", "google_rating", "google_rating", "https://mesa.example/spa")],
+      SPA_GEO, SPA_OPTS
+    );
+    assertClaimBindings(
+      "## The 4.9-rated clinics\n\n### Detail\n\n" + credit + "\n",
+      [binding("Perfect Med Spa 57", "google_rating", "google_rating", "https://mesa.example/spa")],
+      SPA_GEO, SPA_OPTS
+    );
+  });
+
+  test("heading figure after punctuation uses only non-heading section credit (F1)", () => {
+    const rating = binding("Perfect Med Spa 57", "google_rating", "google_rating", "https://mesa.example/spa");
+    const credit = "Perfect Med Spa 57 holds a [4.9 rating](" + SPA_GBP + ").";
+    const cases = [
+      { body: "## Why this clinic? A 4.9 rating\n\n" + credit, credited: true },
+      { body: "## Why this clinic? A [4.9 rating](" + SPA_GBP + ")\n\nPlain text.", credited: false },
+      { body: "## The 4.9-rated clinics\n\n### Why this clinic? A [4.9 rating](" + SPA_GBP + ")\n\nPlain text.", credited: false },
+      { body: "Why this clinic?\nA 4.9 rating\n---\n\n" + credit, credited: true },
+      { body: "Why this clinic?\nA [4.9 rating](" + SPA_GBP + ")\n---\n\nPlain text.", credited: false }
+    ];
+    const failures = cases.map(({ body }) => runReviewPageChecks(
+      { slug: SPA_OPTS.pageSlug, page_kind: SPA_OPTS.pageKind, cross_links: [] },
+      serializeMarkdownDocument({ slug: SPA_OPTS.pageSlug }, body),
+      {
+        geography: SPA_GEO,
+        allowlist: ["Perfect Med Spa 57", "Mesa"],
+        claim_bindings: [rating],
+        dilutor_urls: [],
+        client_url: SPA_OPTS.clientUrl,
+        page_slug: SPA_OPTS.pageSlug,
+        planned_topn_slug: null
+      }
+    ));
+    assert.deepEqual(failures, cases.map(({ credited }) => credited ? [] : [
+      { reason: "unsourced_number", message: "CLAIM_BINDING_WRONG_PROVIDER: 4.9" }
+    ]));
+  });
+
+  test("heading figure fails without in-section same-binding credit (crit 2)", () => {
+    const rating = binding("Perfect Med Spa 57", "google_rating", "google_rating", "https://mesa.example/spa");
+    const countGeo = {
+      ...SPA_GEO,
+      providers: SPA_GEO.providers.map((provider) => provider.name === "Perfect Med Spa 57"
+        ? { ...provider, google_review_count: { value: 312, source_url: "https://mesa.example/spa", observed_at: "2026-09-01" } }
+        : provider)
+    };
+    // A different binding of the same provider credited in the section does
+    // not credit the heading's rating figure.
+    assertCode(
+      "## The 4.9-rated clinics\n\nPerfect Med Spa 57 logged [312 reviews](" + SPA_GBP + ") this year.\n",
+      [rating, binding("Perfect Med Spa 57", "google_review_count", "google_review_count", "https://mesa.example/spa")],
+      "CLAIM_BINDING_WRONG_PROVIDER", countGeo, SPA_OPTS
+    );
+    // The credit sentence sits in the next section, outside the heading's own.
+    assertCode(
+      "## The 4.9-rated clinics\n\n## What we saw\n\nPerfect Med Spa 57 holds a [4.9 rating](" + SPA_GBP + ").\n",
+      [rating],
+      "CLAIM_BINDING_WRONG_PROVIDER", SPA_GEO, SPA_OPTS
+    );
+    // A subsection in between does not widen the section: a same-level
+    // heading still closes it, so credit under the later heading fails.
+    assertCode(
+      "## The 4.9-rated clinics\n\n### Notable\n\n## Other pages\n\nPerfect Med Spa 57 holds a [4.9 rating](" + SPA_GBP + ").\n",
+      [rating],
+      "CLAIM_BINDING_WRONG_PROVIDER", SPA_GEO, SPA_OPTS
+    );
+    // A sentence printing the figure without the credit form does not count.
+    assertCode(
+      "## The 4.9-rated clinics\n\nPerfect Med Spa 57 holds a 4.9 rating.\n",
+      [rating],
+      "CLAIM_BINDING_WRONG_PROVIDER", SPA_GEO, SPA_OPTS
+    );
+    // A fact binding whose dossier numbers coincide with the heading figure
+    // shares its candidate set: the section sentence printing that figure with
+    // the fact's own credit covers it (same printed number, its own form).
+    const factGeo = {
+      ...SPA_GEO,
+      providers: SPA_GEO.providers.map((provider) => provider.name === "Perfect Med Spa 57"
+        ? { ...provider, facts: [...provider.facts, { claim: "Rated 4.9 in the local survey", source_url: "https://mesa.example/spa/survey", observed_at: "2026-09-01" }] }
+        : provider)
+    };
+    assertClaimBindings(
+      "## The 4.9-rated clinics\n\nPerfect Med Spa 57 scored 4.9 in the local survey, per mesa.example.\n",
+      [rating, binding("Perfect Med Spa 57", "fact", "Rated 4.9 in the local survey", "https://mesa.example/spa/survey")],
+      factGeo, SPA_OPTS
+    );
+  });
+
+  test("host-name credit for non-Google bindings inside the claim sentence (crit 3)", () => {
+    const fleet = binding("Alpha Services", "fact", "Operates 7 service trucks", "https://www.alphaservices.example/fleet");
+    const websiteFactGeo = {
+      ...PHOENIX_GEO,
+      providers: PHOENIX_GEO.providers.map((provider) => provider.name === "Alpha Services"
+        ? { ...provider, facts: [{ claim: "Operates 7 service trucks", source_url: "https://www.alphaservices.example/fleet", observed_at: "2026-09-01" }] }
+        : provider)
+    };
+    const opts = { ...OPTS, dilutorUrls: [] };
+    assertClaimBindings("Alpha Services runs 7 trucks per www.alphaservices.example.", [fleet], websiteFactGeo, opts);
+    assertClaimBindings("Alpha Services runs 7 trucks per alphaservices.example.", [fleet], websiteFactGeo, opts);
+    assertClaimBindings("Alpha Services runs 7 trucks per WWW.ALPHASERVICES.EXAMPLE.", [fleet], websiteFactGeo, opts);
+    // Naming a different host does not credit the binding.
+    assertCode("Alpha Services runs 7 trucks per rivals.example.", [fleet], "CLAIM_BINDING_WRONG_PROVIDER", websiteFactGeo, opts);
+    // The host named only in a later sentence does not credit the claim.
+    assertCode("Alpha Services runs 7 trucks. Source: www.alphaservices.example, 2026-09-01.", [fleet], "CLAIM_BINDING_WRONG_PROVIDER", websiteFactGeo, opts);
+  });
+
+  test("Google-form bindings need the profile link; no-profile Google bindings credit by host (crit 3)", () => {
+    const opts = { ...OPTS, dilutorUrls: [] };
+    // A provider with a profile: the rating sentence cannot pass by naming
+    // the observation host, the inline profile link credits it.
+    assertCode(
+      "Alpha Services holds a 4.9 rating per phx.example.",
+      [binding("Alpha Services", "google_rating", "google_rating", "https://phx.example/alpha")],
+      "CLAIM_BINDING_WRONG_PROVIDER", PHOENIX_GEO, opts
+    );
+    // A google_review_count of a provider with no profile credits by host;
+    // the same binding on a provider with a profile needs the inline link.
+    const noGbpGeo = {
+      ...PHOENIX_GEO,
+      providers: PHOENIX_GEO.providers.map((provider) => provider.name === "Beta Cooling"
+        ? { ...provider, google_business_profile: null, google_review_count: { value: 118, source_url: "https://phx.example/beta", observed_at: "2026-09-01" } }
+        : provider)
+    };
+    assertClaimBindings(
+      "Beta Cooling drew 118 reviews per phx.example.",
+      [binding("Beta Cooling", "google_review_count", "google_review_count", "https://phx.example/beta")],
+      noGbpGeo, opts
+    );
+    const profileCountGeo = {
+      ...PHOENIX_GEO,
+      providers: PHOENIX_GEO.providers.map((provider) => provider.name === "Beta Cooling"
+        ? { ...provider, google_review_count: { value: 118, source_url: "https://phx.example/beta", observed_at: "2026-09-01" } }
+        : provider)
+    };
+    assertCode(
+      "Beta Cooling drew 118 reviews per phx.example.",
+      [binding("Beta Cooling", "google_review_count", "google_review_count", "https://phx.example/beta")],
+      "CLAIM_BINDING_WRONG_PROVIDER", profileCountGeo, opts
+    );
+    assertClaimBindings(
+      "Beta Cooling drew [118 reviews](" + BETA_GBP + ").",
+      [binding("Beta Cooling", "google_review_count", "google_review_count", "https://phx.example/beta")],
+      profileCountGeo, opts
+    );
+    // A fact binding whose source_url is the provider's own profile URL is
+    // Google-form: the profile link in the sentence credits it.
+    const profileFactGeo = {
+      ...PHOENIX_GEO,
+      providers: PHOENIX_GEO.providers.map((provider) => provider.name === "Alpha Services"
+        ? { ...provider, facts: [{ claim: "Serves 3 valleys", source_url: ALPHA_GBP, observed_at: "2026-09-01" }] }
+        : provider)
+    };
+    const profileFact = binding("Alpha Services", "fact", "Serves 3 valleys", ALPHA_GBP);
+    assertClaimBindings("Alpha Services serves [3 valleys](" + ALPHA_GBP + ").", [profileFact], profileFactGeo, opts);
+    assertCode("Alpha Services serves 3 valleys per phx.example.", [profileFact], "CLAIM_BINDING_WRONG_PROVIDER", profileFactGeo, opts);
+  });
+
+  test("page-level Source credit passes a heading figure with no inline credit (crit 5)", () => {
+    assertClaimBindings(
+      [
+        "## The 4.9-rated clinics",
+        "",
+        "Perfect Med Spa 57 serves Mesa.",
+        "",
+        "Source: [Perfect Med Spa 57](" + SPA_GBP + "), 2026-09-01"
+      ].join("\n"),
+      [binding("Perfect Med Spa 57", "google_rating", "google_rating", "https://mesa.example/spa")],
+      SPA_GEO, SPA_OPTS
     );
   });
 });

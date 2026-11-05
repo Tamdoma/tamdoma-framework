@@ -1,9 +1,11 @@
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import * as crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { afterEach, expect, test } from 'bun:test';
 import type { CopyFinding } from '../../workflow/scripts/record-fixture-weave';
+import { parseMarkdownDocument } from '../../skills/write-satellite-content/scripts/content-weaver-contract';
 
 const repo: string = path.resolve(import.meta.dir, '../../..');
 const recorderRel: string = '.claude/workflow/scripts/record-fixture-weave.ts';
@@ -37,6 +39,7 @@ function recordingFixture(seams: string): string {
     const buildDir: string = path.join(root, fixtureRel, 'sites', site, '07-build');
     fs.mkdirSync(buildDir, { recursive: true });
     fs.copyFileSync(path.join(repo, fixtureRel, 'sites', site, '07-build/build-record.json'), path.join(buildDir, 'build-record.json'));
+    normalizeRecordedAttribution(path.join(root, fixtureRel, 'sites', site, '04-content'));
   }
   execFileSync('git', ['init', '-q'], { cwd: root });
   execFileSync('git', ['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.test', 'commit', '-q', '--allow-empty', '-m', 'fixture'], { cwd: root });
@@ -70,6 +73,52 @@ const refuseLaunch = (): never => { throw new Error('UNEXPECTED_PAID_LAUNCH'); }
 ${seams}
 `);
   return root;
+}
+
+// Recorded pages predate design 3a's in-sentence host credit: their claim
+// sentences end with a separate `Source: maps.example, 2026-05-01.` sentence
+// or a standalone Source line, and none of these dossier providers carry a
+// Google profile for shared line credit. The shipped claim gate rejects that
+// before the recorder reaches the sessions under test. Fold the recorded
+// attribution into each rating/count-bearing sentence (claim lines, table
+// rows, list items), drop bare Source lines, and restamp the manifest body
+// hashes so the copied tree stays self-consistent. Sentences that already
+// name the host (`(maps.example, 2026-05-01)`) are left alone.
+function normalizeRecordedAttribution(contentDir: string): void {
+  const sha256 = (text: string): string => crypto.createHash('sha256').update(text).digest('hex');
+  const pagesDir: string = path.join(contentDir, 'pages');
+  const manifestPath: string = path.join(contentDir, 'weave-manifest.json');
+  if (!fs.existsSync(manifestPath)) return;
+  const manifest: { pages: { slug: string; generation?: { body_sha256?: string }; anchor_judgments_body_sha256?: string }[] } =
+    JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  const injectHost = (line: string): string => line
+    .split(/(?<=[.!?])\s+/)
+    .map((sentence) => {
+      if (!/\d+\.\d|\b\d{3}\b/.test(sentence) || sentence.includes('maps.example')) return sentence;
+      const terminal: RegExpMatchArray | null = sentence.match(/([.!?]+)$/);
+      return terminal === null
+        ? sentence + ', per maps.example'
+        : sentence.slice(0, sentence.length - terminal[0].length) + ', per maps.example' + terminal[0];
+    })
+    .join(' ');
+  let touched: boolean = false;
+  for (const entry of manifest.pages) {
+    const pagePath: string = path.join(pagesDir, entry.slug + '.md');
+    const raw: string = fs.readFileSync(pagePath, 'utf8');
+    const normalized: string = raw
+      .replace(/\. Source: maps\.example, 2026-05-01\./g, ', per maps.example.')
+      .split('\n')
+      .filter((line) => !/^\s*Source: maps\.example, 2026-05-01\.?\s*$/.test(line))
+      .map(injectHost)
+      .join('\n');
+    if (normalized === raw) continue;
+    fs.writeFileSync(pagePath, normalized);
+    const bodyHash: string = sha256(parseMarkdownDocument(normalized).body);
+    if (entry.generation?.body_sha256 !== undefined) entry.generation.body_sha256 = bodyHash;
+    if (entry.anchor_judgments_body_sha256 !== undefined) entry.anchor_judgments_body_sha256 = bodyHash;
+    touched = true;
+  }
+  if (touched) fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
 }
 
 function fixtureBytes(root: string): Map<string, string> {
