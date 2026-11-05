@@ -1261,6 +1261,13 @@ describe("inline-claim-credit", () => {
       [rating],
       "CLAIM_BINDING_WRONG_PROVIDER", SPA_GEO, SPA_OPTS
     );
+    // A subsection in between does not widen the section: a same-level
+    // heading still closes it, so credit under the later heading fails.
+    assertCode(
+      "## The 4.9-rated clinics\n\n### Notable\n\n## Other pages\n\nPerfect Med Spa 57 holds a [4.9 rating](" + SPA_GBP + ").\n",
+      [rating],
+      "CLAIM_BINDING_WRONG_PROVIDER", SPA_GEO, SPA_OPTS
+    );
     // A sentence printing the figure without the credit form does not count.
     assertCode(
       "## The 4.9-rated clinics\n\nPerfect Med Spa 57 holds a 4.9 rating.\n",
@@ -1310,17 +1317,34 @@ describe("inline-claim-credit", () => {
       [binding("Alpha Services", "google_rating", "google_rating", "https://phx.example/alpha")],
       "CLAIM_BINDING_WRONG_PROVIDER", PHOENIX_GEO, opts
     );
-    // A google_review_count of a provider with no profile credits by host.
+    // A google_review_count of a provider with no profile credits by host;
+    // the same binding on a provider with a profile needs the inline link.
     const noGbpGeo = {
       ...PHOENIX_GEO,
       providers: PHOENIX_GEO.providers.map((provider) => provider.name === "Beta Cooling"
-        ? { ...provider, google_review_count: { value: 118, source_url: "https://phx.example/beta", observed_at: "2026-09-01" } }
+        ? { ...provider, google_business_profile: null, google_review_count: { value: 118, source_url: "https://phx.example/beta", observed_at: "2026-09-01" } }
         : provider)
     };
     assertClaimBindings(
       "Beta Cooling drew 118 reviews per phx.example.",
       [binding("Beta Cooling", "google_review_count", "google_review_count", "https://phx.example/beta")],
       noGbpGeo, opts
+    );
+    const profileCountGeo = {
+      ...PHOENIX_GEO,
+      providers: PHOENIX_GEO.providers.map((provider) => provider.name === "Beta Cooling"
+        ? { ...provider, google_review_count: { value: 118, source_url: "https://phx.example/beta", observed_at: "2026-09-01" } }
+        : provider)
+    };
+    assertCode(
+      "Beta Cooling drew 118 reviews per phx.example.",
+      [binding("Beta Cooling", "google_review_count", "google_review_count", "https://phx.example/beta")],
+      "CLAIM_BINDING_WRONG_PROVIDER", profileCountGeo, opts
+    );
+    assertClaimBindings(
+      "Beta Cooling drew [118 reviews](" + BETA_GBP + ").",
+      [binding("Beta Cooling", "google_review_count", "google_review_count", "https://phx.example/beta")],
+      profileCountGeo, opts
     );
     // A fact binding whose source_url is the provider's own profile URL is
     // Google-form: the profile link in the sentence credits it.
