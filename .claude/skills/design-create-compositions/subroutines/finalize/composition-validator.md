@@ -23,6 +23,9 @@ inputs:
     - key: component_root
       type: path
       description: "Component root a matched component-map astroComponent resolves under: <project>/src/components, or <project>/src/offers/<slug>/components when offer_slug is bound"
+    - key: component_library_path
+      type: path
+      description: "Component library directory carrying _component-library.html; template compositions resolve fragment anchors against mounted-component ids from that file"
   variants:
     - when:
         blueprint:
@@ -81,6 +84,7 @@ Invoke during Step 5 of design-create-compositions (Round 3, sequential). Runs a
 | `offer_slug` | string | Yes on `advertising-landing-page` | Bound offer slug; known link routes are `/<offer_slug>` and its legal pages |
 | `unit_specs_path` | string | No | Writer-copy unit specs used to resolve `propsSource` bindings against `canonical_section_props` |
 | `component_root` | path | No | Component root a matched map entry resolves under: `<project>/src/components`, or `<project>/src/offers/<slug>/components` when `offer_slug` is bound |
+| `component_library_path` | path | No | Component library directory carrying `_component-library.html`; template units pass it to Gates 12 and 13 |
 | `design_system_path` | string | Yes | Design system tokens; the declared background names that string `background`/`bodyBackground` values must resolve to |
 
 ## Process
@@ -338,10 +342,10 @@ An unreferenced id or an unresolvable page file -> `HALT: ORPHAN_SECTION: [page,
 Run the candidate-binding check over every composition file and every member page:
 
 ```
-bun .claude/skills/design-create-compositions/scripts/check-candidate-bindings.js <composition> <content_path> <component_map> <asset_root> <ia_path> --component-root <component_root> [--mockup <file>]
+bun .claude/skills/design-create-compositions/scripts/check-candidate-bindings.js <composition> <content_path> <component_map> <asset_root> <ia_path> --component-root <component_root> [--mockup <file>] [--component-library <file>]
 ```
 
-Once per composition file (each `custom/[slug].json` and `templates/[type].json`); `<content_path>` is the content root, `<component_map>` is `_component-map.json`, `<asset_root>` is the filesystem root bound media values must exist beneath after the `/.spec/` or `/public/` prefix gate (a missing file fails `unresolved-ref`), `<component_root>` is the bound component root from the `component_root` input, and `<ia_path>` is the IA `architecture.md` path whose site tree supplies the known route set for link resolution (pass `-` when no IA file applies). A `matched` map entry's `astroComponent` resolves under `<component_root>` — never the map's folder; entries whose `status` is not `matched` are never read, and a `matched` entry that is empty, names a directory or a missing file, or has no bound `--component-root` reports `props-unavailable` as `<component>:unreadable` instead of reading a file. `--mockup` binds the composition unit's approved mockup markup: read `mockup_path` from `manifest.yaml` under `output_path` on the unit whose `path` equals this composition's relative path, resolve it repo-rooted, and pass it; `null` or absent means omit the flag (template units always carry `null`), and the flag is valid only on single-page compositions.
+Once per composition file (each `custom/[slug].json` and `templates/[type].json`); `<content_path>` is the content root, `<component_map>` is `_component-map.json`, `<asset_root>` is the filesystem root bound media values must exist beneath after the `/.spec/` or `/public/` prefix gate (a missing file fails `unresolved-ref`), `<component_root>` is the bound component root from the `component_root` input, and `<ia_path>` is the IA `architecture.md` path whose site tree supplies the known route set for link resolution (pass `-` when no IA file applies). A `matched` map entry's `astroComponent` resolves under `<component_root>` — never the map's folder; entries whose `status` is not `matched` are never read, and a `matched` entry that is empty, names a directory or a missing file, or has no bound `--component-root` reports `props-unavailable` as `<component>:unreadable` instead of reading a file. `--mockup` binds the composition unit's approved mockup markup: read `mockup_path` from `manifest.yaml` under `output_path` on the unit whose `path` equals this composition's relative path, resolve it repo-rooted, and pass it; `null` or absent means omit the flag (template units always carry `null`), and the flag is valid only on single-page compositions. `--component-library` binds the component library HTML for template units: pass `<component_library_path>/_component-library.html` on every `templates/[type].json` file; custom units omit it identically to `--mockup`, and the flag is valid only on template compositions. Each member page's `#frag` anchors then include the inner ids of the components that member mounts — chrome components, active-section components, and `always` content atoms — plus its writer heading slugs.
 
 On `blueprint: advertising-landing-page` the known route set and the content sources come from the landing copy census, so the IA positional is `-` and the census is passed by flag:
 
@@ -364,7 +368,7 @@ Any finding -> **HALT** listing every finding line. Findings are never HALT-skip
 Reuse Gate 12's selected input shape over every composition file and every member page, adding the action-function flags. On website blueprints:
 
 ```
-bun .claude/skills/design-create-compositions/scripts/check-candidate-bindings.js <composition> <content_path> <component_map> <asset_root> <ia_path> --component-root <component_root> [--phone V] [--email V] [--forms-config P] [--intake-root R] [--mockup F]
+bun .claude/skills/design-create-compositions/scripts/check-candidate-bindings.js <composition> <content_path> <component_map> <asset_root> <ia_path> --component-root <component_root> [--phone V] [--email V] [--forms-config P] [--intake-root R] [--mockup F] [--component-library F]
 ```
 
 On `blueprint: advertising-landing-page`, retain the census flags and the `-` IA positional:
@@ -378,6 +382,7 @@ Beyond the Gate 12 rules, the CLI emits findings under rules `placeholder-target
 - `--phone`/`--email` carry the business-source contact values the agent reads from the business profile lane (`/.spec/shared/business/` per `_shared/business-data-discovery.md`, e.g. `business/info.md` `phone`/`email` fields). Absent flags skip contact checks.
 - `--forms-config` points at `forms.yaml` (the forms provenance ledger per `_shared/schemas/forms-config.md`) and requires `--intake-root`, the root each matched entry's `source_ref` resolves under — the provision receipt path, resolved exactly as intake refs were. A wired form with absent or valid provenance prints `UNVERIFIED <page> <consumerId> delivery-unverified <action>` — a record, not a finding; delivery unproven is never an unwired form. Valid provenance does not prove delivery.
 - `--mockup` binds the same approved mockup file as Gate 12 for this composition unit; pass it identically or omit it identically.
+- `--component-library` binds the same component library file as Gate 12 for template units; pass `<component_library_path>/_component-library.html` identically or omit it identically.
 - No provider call is made in this gate; the form-integration structure, provenance, consented-delivery and browser stages apply at their own boundaries.
 - Conditional actions are checked where their condition applies: a conditional section absent on a page is skipped (Gate 12 rule 2); a required action missing after its condition resolves fails.
 

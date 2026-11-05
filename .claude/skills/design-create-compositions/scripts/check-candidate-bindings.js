@@ -55,8 +55,21 @@
  * Copy:') treat their `##`/`###` headings as structural labels, not required
  * copy units.
  *
+ * --component-library <file> binds the component library HTML for a template
+ * composition: each member page's fragment anchors additionally gain the
+ * inner ids of the components that member mounts — non-null chrome
+ * components, each active section's component (conditional sections only
+ * where they resolve), and each active section's content_atoms whose
+ * condition is 'always'. Inner ids are the id attributes inside a comp-*
+ * block's range, excluding the block's own wrapper id; an atom under any
+ * other condition and a component no member mounts approve nothing. Members
+ * without a writer page or route fall back to /<slug> for both the anchor
+ * list and same-page refs. Valid only on template compositions; a
+ * single-page composition or a named missing file halts INVALID_INPUT.
+ *
  * Fragment anchors resolve against writer heading slugs per page route plus
- * bound mockup ids; '#top' always passes and unknown routes pass unproven.
+ * bound mockup ids or bound mounted-component ids; '#top' always passes and
+ * unknown routes pass unproven.
  *
  * Iterates the composition's sections, builds the writer-source inventory per
  * page, runs checkBinding per (page, section) and prints one line per finding:
@@ -81,6 +94,7 @@ const { normalizeContentAuthority, consumerId } = require('../../dev-build-astro
 const { buildInventory, checkBinding, isLandingCopyMarkdown } = require('./lib/candidate-binding.js');
 const { componentPropsFor } = require('../../_shared/libraries/component-loader/index.js');
 const { checkActionSection } = require('./lib/action-check.js');
+const { attrValue, extractCompSections } = require('../../dev-build-astro/scripts/lib/comp-section-scan.js');
 
 const PRODUCER = 'design-create-compositions';
 
@@ -247,14 +261,14 @@ function iaRoutes(iaPath) {
 function main() {
   const rawArgs = process.argv.slice(2);
   if (rawArgs.includes('--help') || rawArgs.includes('-h')) {
-    console.log('usage: check-candidate-bindings.js <composition-json> <content-root> <component-map-json> <asset-root> [ia-path] [--phone <v>] [--email <v>] [--forms-config <p>] [--intake-root <r>] [--component-root <dir>] [--mockup <f>] [--landing-census <dir> --offer-slug <slug>]');
+    console.log('usage: check-candidate-bindings.js <composition-json> <content-root> <component-map-json> <asset-root> [ia-path] [--phone <v>] [--email <v>] [--forms-config <p>] [--intake-root <r>] [--component-root <dir>] [--mockup <f>] [--component-library <f>] [--landing-census <dir> --offer-slug <slug>]');
     process.exit(0);
   }
   const positionals = [];
   const flags = {};
   for (let i = 0; i < rawArgs.length; i += 1) {
     const token = rawArgs[i];
-    if (token === '--phone' || token === '--email' || token === '--forms-config' || token === '--intake-root' || token === '--component-root' || token === '--mockup' || token === '--landing-census' || token === '--offer-slug') {
+    if (token === '--phone' || token === '--email' || token === '--forms-config' || token === '--intake-root' || token === '--component-root' || token === '--mockup' || token === '--component-library' || token === '--landing-census' || token === '--offer-slug') {
       const value = rawArgs[i + 1];
       if (typeof value !== 'string' || value.startsWith('--')) halt('INVALID_INPUT', token + ' needs a value');
       flags[token] = value;
@@ -332,6 +346,28 @@ function main() {
     const markup = fs.readFileSync(flags['--mockup'], 'utf8');
     mockupAnchors = [...new Set(
       [...markup.matchAll(/\bid\s*=\s*["']([^"']+)["']/g)].map((match) => match[1]))];
+  }
+
+  // Bound component library supplies fragment anchors for template members:
+  // the inner ids inside each comp-* block, keyed by the block's compId and
+  // excluding the wrapper's own id. The flag is valid only on template
+  // compositions; a named missing file halts like a missing mockup.
+  let libraryAnchors = null;
+  if (flags['--component-library']) {
+    if (!isTemplate) halt('INVALID_INPUT', '--component-library is valid only on template compositions');
+    if (!fs.existsSync(flags['--component-library'])) halt('INVALID_INPUT', 'component library missing: ' + flags['--component-library']);
+    const libraryHtml = fs.readFileSync(flags['--component-library'], 'utf8');
+    const { sections: compBlocks, elements: libraryElements } = extractCompSections(libraryHtml);
+    libraryAnchors = new Map();
+    for (const block of compBlocks) {
+      const inner = [];
+      for (const el of libraryElements) {
+        if (el.start <= block.start || el.start >= block.end) continue;
+        const id = attrValue(el.openTag, 'id');
+        if (id !== null) inner.push(id);
+      }
+      libraryAnchors.set(block.compId, inner);
+    }
   }
 
   // Discover writer pages: <slug>.md anywhere under content-root, keyed by
@@ -447,6 +483,51 @@ function main() {
         ? (normalizeRouteValue(composition.page).replace(/^\//, '').replace(/\/$/, '') || 'home')
         : 'unknown'];
 
+  // Route each member's fragment anchors live under: its writer route, or
+  // '/' + slug when the member has no writer page or no route frontmatter.
+  // With a bound component library a pre-pass joins the inner ids of the
+  // components the member actually mounts — non-null chrome components, each
+  // active section's component (conditional sections count only where they
+  // resolve), and each active section's content_atoms whose condition is
+  // 'always' — into that route's anchor list before any member check runs,
+  // so same-page and cross-route fragment refs resolve per member. Members
+  // without a writer route also gain that route as their own so '#frag'
+  // resolves against it; writer pages lacking a route still contribute their
+  // heading slugs under the slug fallback.
+  const memberRoutes = new Map();
+  if (isTemplate) {
+    for (const slug of pageSlugs) {
+      const memberWriterPage = writerPages.get(slug) || null;
+      const memberRoute = memberWriterPage && memberWriterPage.route
+        ? normalizeRouteValue(memberWriterPage.route)
+        : '/' + slug;
+      memberRoutes.set(slug, memberRoute);
+      if (libraryAnchors === null) continue;
+      const mounted = new Set();
+      if (composition.chrome && typeof composition.chrome === 'object') {
+        for (const value of Object.values(composition.chrome)) {
+          if (typeof value === 'string' && value.length > 0) mounted.add(value);
+        }
+      }
+      for (const entry of normalizedSections) {
+        const active = !entry.normalized || entry.normalized.kind !== 'writer' ||
+          entry.section.conditional !== true ||
+          (memberWriterPage !== null &&
+            entry.normalized.sources.some((source) => memberWriterPage.sections.has(source)));
+        if (!active) continue;
+        if (typeof entry.section.component === 'string') mounted.add(entry.section.component);
+        for (const atom of Array.isArray(entry.section.content_atoms) ? entry.section.content_atoms : []) {
+          if (atom && atom.condition === 'always' && typeof atom.atom === 'string') mounted.add(atom.atom);
+        }
+      }
+      const joined = new Set(fragments[memberRoute] || []);
+      for (const compId of mounted) {
+        for (const id of libraryAnchors.get(compId) || []) joined.add(id);
+      }
+      fragments[memberRoute] = [...joined];
+    }
+  }
+
   for (const slug of pageSlugs) {
     const writerPage = writerPages.get(slug) ||
       (isTemplate ? null : writerRoutes.get(normalizeRouteValue(composition.page)) || null);
@@ -455,7 +536,8 @@ function main() {
       routes: [...knownRoutes, slug + ''],
       route: writerPage && writerPage.route
         ? writerPage.route
-        : (!isTemplate && typeof composition.page === 'string' ? composition.page : null),
+        : (isTemplate ? memberRoutes.get(slug)
+          : (typeof composition.page === 'string' ? composition.page : null)),
     };
     if (writerPage && writerPage.route) pageArg.routes.push(writerPage.route);
 
