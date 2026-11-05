@@ -1129,6 +1129,100 @@ test('sibling resolver errors halt init before any assignment or file write (F2)
   })));
 });
 
+// working-title-name criterion 3: on the fresh path init refuses a no-override
+// site whose working_title fails the persona name rule or clashes with another
+// site's fixed name (its override when set, else its title), before any write.
+// An overridden site's title is never compared; the existing-ledger branch is
+// untouched.
+
+type TitledSite = TestSite & { business_name_override?: string };
+
+function titledSite(siteId: string, title: string, override?: string): TitledSite {
+  const site: TitledSite = { ...schemaSite(siteId, { mode: 'new', preferred_name: siteId + '-title.example' }), working_title: title };
+  if (override !== undefined) site.business_name_override = override;
+  return site;
+}
+
+interface RefusalOutcome {
+  message: string;
+  assignCalls: number;
+  ledger: boolean;
+  seeds: boolean;
+  configUnchanged: boolean;
+}
+
+async function titleRefusal(sites: TitledSite[]): Promise<RefusalOutcome> {
+  resetRoots();
+  const configPath = writeConfig(testConfig({ sites }));
+  const configBytes = readFileSync(configPath);
+  const { deps, ledger } = await depsFor(sites.length + 2);
+  const message = await haltMessage(configPath, undefined, deps);
+  return {
+    message,
+    assignCalls: ledger.assignCalls,
+    ledger: existsSync(ledgerPath),
+    seeds: existsSync(seedsPath),
+    configUnchanged: readFileSync(configPath).equals(configBytes)
+  };
+}
+
+const noWrites = { assignCalls: 0, ledger: false, seeds: false, configUnchanged: true };
+
+test('working-title-name C3: a no-override title failing the persona name rule halts WORKING_TITLE_INVALID before any write', async () => {
+  const outcome = await titleRefusal([
+    titledSite('site-1', 'Lakefront Drain Journal'),
+    titledSite('site-2', 'lowercase fixture title')
+  ]);
+  expect(outcome.message, 'init should refuse the failing title').toContain('WORKING_TITLE_INVALID');
+  expect(outcome.message, 'the halt should name the site').toContain('site-2');
+  expect(outcome.message, 'the halt should name the title').toContain('lowercase fixture title');
+  expect({ ...outcome, message: '' }).toEqual({ message: '', ...noWrites });
+});
+
+test('working-title-name C3: two clashing no-override titles halt WORKING_TITLE_CLASH naming both sites before any write', async () => {
+  const outcome = await titleRefusal([
+    titledSite('site-1', 'Metric Anchor Journal'),
+    titledSite('site-2', 'Metric Anchor Notes')
+  ]);
+  expect(outcome.message, 'init should refuse the clashing titles').toContain('WORKING_TITLE_CLASH');
+  expect(outcome.message, 'the halt should name site-1').toContain('site-1');
+  expect(outcome.message, 'the halt should name site-2').toContain('site-2');
+  expect({ ...outcome, message: '' }).toEqual({ message: '', ...noWrites });
+});
+
+test('working-title-name C3: a no-override title clashing with another site\u2019s override halts naming both sites', async () => {
+  const outcome = await titleRefusal([
+    titledSite('site-1', 'Lakefront Drain Journal', 'Metric Anchor Journal'),
+    titledSite('site-2', 'Metric Anchor Notes')
+  ]);
+  expect(outcome.message, 'the override is site-1\u2019s fixed name').toContain('WORKING_TITLE_CLASH');
+  expect(outcome.message).toContain('site-1');
+  expect(outcome.message).toContain('site-2');
+  expect({ ...outcome, message: '' }).toEqual({ message: '', ...noWrites });
+});
+
+test('working-title-name C3: an overridden site\u2019s title is never compared or checked', async () => {
+  // site-1's title both fails the rule and clashes with site-2's title; only its
+  // override is a fixed name, and that clears site-2.
+  const outcome = await titleRefusal([
+    titledSite('site-1', 'metric anchor journal', 'Cottonwood Plumbing'),
+    titledSite('site-2', 'Metric Anchor Notes')
+  ]);
+  expect(outcome.message, 'init should not refuse an overridden title').toBe('');
+  expect(outcome.ledger, 'init should create the ledger').toBe(true);
+});
+
+test('working-title-name C3: an existing ledger keeps its no-op path whatever the titles', async () => {
+  resetRoots();
+  const config = testConfig({ sites: [titledSite('site-1', 'lowercase one'), titledSite('site-2', 'lowercase one')] });
+  writeExistingLedger([ledgerSite('site-1', 'live'), ledgerSite('site-2', 'deploying')]);
+  writeJson(ledgerPath, { ...readLedger(), config_hash: sha256(stableJsonForHash(config as never)) });
+  const ledgerBytes = readFileSync(ledgerPath);
+  const message = await haltMessage(writeConfig(config), undefined, await freshDeps());
+  expect(message, 'the existing-ledger branch should not check titles').toBe('');
+  expect(readFileSync(ledgerPath).equals(ledgerBytes), 'the existing-ledger run stays a no-op').toBe(true);
+});
+
 afterAll(() => {
   resetRoots();
   rmSync(networkControlRoot('net-s-2026-q1'), { recursive: true, force: true });
