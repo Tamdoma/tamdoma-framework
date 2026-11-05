@@ -3569,6 +3569,210 @@ test('refusal-no-break: a context-delivery break still refuses and its carrying 
   expect(close.message).toContain(breakProblemId);
 });
 
+// ============================================================================
+// passed-outcome verdict: a finished attempt's completion_outcome decides the
+// same verdict in every decision reader. A passed attempt with stale stored
+// evidence and no live attributed non-break problem is clear; blocked,
+// unaccepted, voided, post-open break and out-of-scope shapes still block.
+// ============================================================================
+
+test('passed-outcome: a stored passed outcome with stale evidence closes a1 on a plain rerun', () => {
+  resetAll();
+  blueprintState('test-adv-basic', 'a1', 0);
+  const enteredAt = readState().phaseEnteredAt;
+  // Attempt that broke before it ran, then re-dispatched on the same
+  // window, finished blocked on the unrun gate and passed recheck. The
+  // GATE_UNRUN text stays stored; the verdict reads the stamp, not the text.
+  const attempt = seedRecord('test-pa-worker', 'a1', 'test-adv-basic', {
+    record: {
+      opened_at: enteredAt + 60, completed_at: enteredAt + 70,
+      failure_evidence: 'verification gates unrun: coverage-complete'
+    }
+  });
+  const factKey = recordHardBreak('execution', {
+    category: 'execution-failure', detail: 'dispatch failed before running', phase: 'a1', dispatch: attempt.key
+  });
+  setHookField((s) => { s.hard_breaks[factKey].recorded_at = enteredAt + 30; });
+
+  const before = runDecide({ from: 'a1' });
+  expect(before.status).toBe('refused');
+
+  const state = hookState();
+  expect(attemptEvidenceClear(state, {
+    key: attempt.key, log_path: state.skill_dispatches[attempt.key].log_path, opened_at: enteredAt + 60,
+    failure_evidence: 'verification gates unrun: coverage-complete'
+  }, { phaseEnteredAt: enteredAt })).toBe(false);
+
+  // The stamp the passing recheck left behind; a stored state already
+  // holding it needs no state edit and no new command to close.
+  setHookField((s) => { s.skill_dispatches[attempt.key].completion_outcome = 'passed'; });
+
+  // criterion 6: the stored evidence text is untouched by the pass.
+  expect(hookState().skill_dispatches[attempt.key].failure_evidence)
+    .toBe('verification gates unrun: coverage-complete');
+
+  const close = runDecide({ from: 'a1' });
+  expect(close.status).toBe('advanced');
+  expect(close.to).toBe('ax');
+  const preserved = Object.values(hookState().attempt_records ?? {}).find((a: any) => a.dispatch_id === attempt.key) as any;
+  if (preserved !== undefined) {
+    // Any preserved copy of the attempt keeps the evidence text verbatim.
+    expect(preserved.failure_evidence).toBe('verification gates unrun: coverage-complete');
+  }
+});
+
+test('passed-outcome: a passed unit record counts toward close in the manifest phase', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'units', 0);
+  const enteredAt = readState().phaseEnteredAt;
+  const m = writeManifest('m-pov.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
+  const manifestRef = specRef(m);
+  const passed = seedRecord('test-pa-worker', 'units', 'test-adv-par', {
+    manifestPath: manifestRef,
+    units: ['u1'],
+    record: {
+      opened_at: enteredAt + 60, completed_at: enteredAt + 70,
+      failure_evidence: 'verification gates unrun: coverage-complete',
+      completion_outcome: 'passed'
+    }
+  });
+  // A leftover problem naming the passed record's log, attributed to a
+  // different dispatch: residue the record's pass already covered for the
+  // window-supersede sweep.
+  seedTriageProblem({
+    location: passed.handoff.outputs.log_path,
+    dispatch: 'other-window',
+    phase: 'units'
+  });
+
+  const close = runDecide({ from: 'units', manifest: manifestRef });
+  expect(close.status).toBe('advanced');
+  expect(close.to).toBe('review');
+});
+
+test('passed-outcome: a passed record carrying a post-open break still refuses the close', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'units', 0);
+  const enteredAt = readState().phaseEnteredAt;
+  const m = writeManifest('m-pov-carry.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
+  const manifestRef = specRef(m);
+  const attempt = seedRecord('test-pa-worker', 'units', 'test-adv-par', {
+    manifestPath: manifestRef,
+    units: ['u1'],
+    record: {
+      opened_at: enteredAt + 60, completed_at: enteredAt + 70,
+      failure_evidence: 'verification gates unrun: coverage-complete',
+      completion_outcome: 'passed'
+    }
+  });
+  // The break lands after the attempt opened: it is this attempt's own
+  // break and the pass never skips it.
+  const factKey = recordHardBreak('execution', {
+    category: 'execution-failure', detail: 'post-open break', phase: 'units', dispatch: attempt.key
+  });
+  setHookField((s) => { s.hard_breaks[factKey].recorded_at = enteredAt + 65; });
+
+  const close = runDecide({ from: 'units', manifest: manifestRef });
+  expect(close.status).toBe('refused');
+});
+
+test('passed-outcome: a blocked record whose residue stays unaccepted refuses the close', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'units', 0);
+  const enteredAt = readState().phaseEnteredAt;
+  const m = writeManifest('m-pov-blocked.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
+  const manifestRef = specRef(m);
+  const blocked = seedRecord('test-pa-worker', 'units', 'test-adv-par', {
+    manifestPath: manifestRef,
+    units: ['u1'],
+    record: {
+      opened_at: enteredAt + 60, completed_at: enteredAt + 70,
+      failure_evidence: 'verification gates unrun: coverage-complete',
+      completion_outcome: 'blocked'
+    }
+  });
+  seedTriageProblem({
+    location: blocked.handoff.outputs.log_path,
+    dispatch: 'other-window',
+    phase: 'units'
+  });
+
+  const close = runDecide({ from: 'units', manifest: manifestRef });
+  expect(close.status).toBe('refused');
+});
+
+test('passed-outcome: a passed attempt opened before the break never replaces it', () => {
+  resetAll();
+  blueprintState('test-adv-basic', 'a1', 0);
+  const enteredAt = readState().phaseEnteredAt;
+  // The broken window keeps only its handoff file so the close readers can
+  // still attribute the break's worker; its record is already replaced.
+  const broken = seedRecord('test-pa-worker', 'a1', 'test-adv-basic');
+  const factKey = recordHardBreak('execution', {
+    category: 'execution-failure', detail: 'dispatch failed before running', phase: 'a1', dispatch: broken.key
+  });
+  const breakProblemId = hardBreakProblemId(factKey);
+  setHookField((s) => {
+    s.hard_breaks[factKey].recorded_at = enteredAt + 55;
+    delete s.skill_dispatches[broken.key];
+  });
+
+  // The passed attempt on the sibling window opened before the break but
+  // completed after it, so only its open time sits outside the break's
+  // replacement window; its accepted leftover keeps it excused so the break
+  // is the only close blocker.
+  const passed = seedRecord('test-pa-worker', 'a1', 'test-adv-basic', {
+    record: {
+      opened_at: enteredAt + 50, completed_at: enteredAt + 60,
+      failure_evidence: 'verification gates unrun: coverage-complete',
+      completion_outcome: 'passed'
+    }
+  });
+  const residue = seedTriageProblem({
+    location: passed.handoff.outputs.log_path,
+    phase: 'a1'
+  });
+  acceptProblem(residue.problem_id, 'a1');
+
+  const close = runDecide({ from: 'a1' });
+  expect(close.status).toBe('refused');
+  expect(close.message).toContain(breakProblemId);
+});
+
+test('passed-outcome: a passed attempt on another worker never replaces the break', () => {
+  resetAll();
+  blueprintState('test-adv-basic', 'a1', 0);
+  const enteredAt = readState().phaseEnteredAt;
+  const broken = seedRecord('test-pa-worker', 'a1', 'test-adv-basic');
+  const factKey = recordHardBreak('execution', {
+    category: 'execution-failure', detail: 'dispatch failed before running', phase: 'a1', dispatch: broken.key
+  });
+  const breakProblemId = hardBreakProblemId(factKey);
+  setHookField((s) => {
+    s.hard_breaks[factKey].recorded_at = enteredAt + 30;
+    delete s.skill_dispatches[broken.key];
+  });
+
+  // A different worker's passed completion on a newer handoff is outside
+  // the break's replacement scope; its accepted leftover keeps it excused.
+  const passed = seedRecord('test-pa-bound', 'a1', 'test-adv-basic', {
+    record: {
+      opened_at: enteredAt + 50, completed_at: enteredAt + 60,
+      failure_evidence: 'verification gates unrun: coverage-complete',
+      completion_outcome: 'passed'
+    }
+  });
+  const residue = seedTriageProblem({
+    location: passed.handoff.outputs.log_path,
+    phase: 'a1'
+  });
+  acceptProblem(residue.problem_id, 'a1');
+
+  const close = runDecide({ from: 'a1' });
+  expect(close.status).toBe('refused');
+  expect(close.message).toContain(breakProblemId);
+});
+
 test('F1: repeated phase close retains an observed denial conflict', () => {
   resetAll();
   blueprintState('test-adv-par', 'units', 0);

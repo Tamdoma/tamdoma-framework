@@ -662,6 +662,122 @@ describe('refusal-no-break (criterion 4): contract-input breaks block no reader'
   });
 });
 
+describe('passed-outcome verdict (passed-outcome-verdict criteria 1-6)', () => {
+  const refusals = () => triageRefusals(readHookState(), PHASE, { enteredAt: ENTERED_AT, skill: SKILL }, []);
+
+  test('a passed outcome on the same window clears stale failure evidence for the break verdict', () => {
+    const window = '.spec/orchestrator/handoffs/h-pov.json';
+    const { problemId: breakProblemId, recordedAt } = seedHardBreak(window, 'dispatch failed before running');
+    // The re-dispatched attempt on the broken window finished blocked on an
+    // unrun gate; recheck ran the gate and stamped completion_outcome passed.
+    // The GATE_UNRUN text stays on the record, the only problem attributed to
+    // it is the break the attempt post-dates.
+    mutateHookStateStrict((state) => {
+      state.skill_dispatches = { [window]: {
+        session_id: SESSION, skill: SKILL, handoff_path: window, log_path: '.spec/testing/logs/h-pov.md',
+        window_key: window, opened_at: recordedAt + 20, completed_at: recordedAt + 30,
+        failure_evidence: 'verification gates unrun: coverage-complete',
+        completion_outcome: 'passed'
+      } };
+    });
+    const state = readHookState();
+    const view = state.skill_dispatches![window];
+    expect(attemptEvidenceClear(state, {
+      key: window, log_path: view.log_path, opened_at: view.opened_at,
+      failure_evidence: view.failure_evidence, completion_outcome: view.completion_outcome
+    })).toBe(true);
+    expect(refusals().join(';')).not.toContain(breakProblemId);
+  });
+
+  test('a passed attempt still carries a break recorded after it opened', () => {
+    const key = '.spec/orchestrator/handoffs/h-pov2.json';
+    const openedAt = ENTERED_AT + 10;
+    const completedAt = ENTERED_AT + 20;
+    const factKey = recordHardBreak('execution', {
+      category: 'execution-failure', detail: 'break after open', phase: PHASE, dispatch: key
+    });
+    const breakProblemId = readTriageProblems().find((problem) => problem.kind === 'hard-break' && problem.evidence_revision === factKey)!.problem_id;
+    const recordedAt = readHookState(true).hard_breaks![factKey].recorded_at;
+    expect(recordedAt).toBeGreaterThanOrEqual(openedAt);
+    const state = readHookState();
+    expect(attemptEvidenceClear(state, {
+      key, log_path: '.spec/testing/logs/h-pov2.md', opened_at: openedAt, completed_at: completedAt,
+      failure_evidence: 'residue coverage', completion_outcome: 'passed'
+    }, { phaseEnteredAt: ENTERED_AT })).toBe(false);
+    expect(refusals().join(';')).toContain(breakProblemId);
+  });
+
+  test('a passed attempt with a live unaccepted problem is never clear', () => {
+    const window = '.spec/orchestrator/handoffs/h-pov3.json';
+    const record = {
+      key: window, log_path: '.spec/testing/logs/' + SKILL + '/h-pov3.md', opened_at: ENTERED_AT + 20,
+      completed_at: ENTERED_AT + 30, failure_evidence: 'residue coverage', completion_outcome: 'passed' as const
+    };
+    mutateHookStateStrict((state) => {
+      state.skill_dispatches = { [window]: {
+        session_id: SESSION, skill: SKILL, handoff_path: window, log_path: record.log_path,
+        window_key: window, opened_at: record.opened_at, completed_at: record.completed_at,
+        failure_evidence: record.failure_evidence, completion_outcome: 'passed'
+      } };
+    });
+    const [leftover] = buildTriageProblems({
+      leftovers: [{ location: record.log_path, obligation: 'u1', effect: 'e', evidence: 'ev', uncertainty: '', evidence_revision: 'rev-pov3' }],
+      gateFindings: [], unrunChecks: [], hardBreaks: []
+    }, { phase: PHASE });
+    mutateHookStateStrict((state) => {
+      leftover.dispatch = window;
+      state.triage_problems = state.triage_problems || {};
+      state.triage_problems[leftover.problem_id] = leftover;
+    });
+    const state = readHookState();
+    expect(attemptEvidenceClear(state, record)).toBe(false);
+  });
+
+  test('a passed attempt over a voided acceptance stays blocked', () => {
+    const window = '.spec/orchestrator/handoffs/h-pov4.json';
+    const record = {
+      key: window, log_path: '.spec/testing/logs/' + SKILL + '/h-pov4.md', opened_at: ENTERED_AT + 20,
+      completed_at: ENTERED_AT + 30, failure_evidence: 'residue coverage', completion_outcome: 'passed' as const
+    };
+    const [leftover] = buildTriageProblems({
+      leftovers: [{ location: record.log_path, obligation: 'u1', effect: 'e', evidence: 'ev', uncertainty: '', evidence_revision: 'rev-pov4' }],
+      gateFindings: [], unrunChecks: [], hardBreaks: []
+    }, { phase: PHASE });
+    mutateHookStateStrict((state) => {
+      leftover.dispatch = window;
+      state.triage_problems = state.triage_problems || {};
+      state.triage_problems[leftover.problem_id] = leftover;
+    });
+    // Accepted under a different entry (enteredAt null): the acceptance
+    // voided when the phase moved on, so the finding's acceptance no longer
+    // excuses the passed attempt.
+    recordAnswer(leftover.problem_id, 'good enough', 'ok', 'ivan', { phase: PHASE, enteredAt: null });
+    const state = readHookState();
+    expect(attemptEvidenceClear(state, record, { phaseEnteredAt: ENTERED_AT })).toBe(false);
+  });
+
+  test('an attempt with no recorded outcome keeps the evidence verdicts it had', () => {
+    const window = '.spec/orchestrator/handoffs/h-pov5.json';
+    const { problemId: breakProblemId, recordedAt } = seedHardBreak(window, 'dispatch failed before running');
+    // Same shape as the passed case minus the stamp: the legacy record's
+    // stale evidence is still its verdict, so the break stays live.
+    mutateHookStateStrict((state) => {
+      state.skill_dispatches = { [window]: {
+        session_id: SESSION, skill: SKILL, handoff_path: window, log_path: '.spec/testing/logs/h-pov5.md',
+        window_key: window, opened_at: recordedAt + 20, completed_at: recordedAt + 30,
+        failure_evidence: 'verification gates unrun: coverage-complete'
+      } };
+    });
+    const state = readHookState();
+    const view = state.skill_dispatches![window];
+    expect(attemptEvidenceClear(state, {
+      key: window, log_path: view.log_path, opened_at: view.opened_at,
+      failure_evidence: view.failure_evidence, completion_outcome: view.completion_outcome
+    })).toBe(false);
+    expect(refusals().join(';')).toContain(breakProblemId);
+  });
+});
+
 describe('criterion 8: legacy records attribute from their own fields', () => {
   test('a finished same-work run retires an old-shape finding; a unit-missing record stays live', () => {
     // Old-shape finding: skill, gate, phase, set_at only — no origin, no unit_ids.

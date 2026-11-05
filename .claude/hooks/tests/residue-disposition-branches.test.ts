@@ -294,8 +294,8 @@ describe('close branch', () => {
     });
     expect(closeRefusals(ENTERED_AT).join(';')).toContain('exec-problem-2');
     const records = [
-      { key: 'h/old.json', record: { failure_evidence: 'boom', opened_at: 1, completed_at: 2 }, handoff: { blueprint: 'residue', inputs: { manifest_path: manifestRef }, work: { items: [{ unit_id: 'u1' }] } } },
-      { key: 'h/new.json', record: { opened_at: 5, completed_at: 6 }, handoff: { blueprint: 'residue', id: 'h-sup-new', inputs: { manifest_path: manifestRef }, work: { items: [{ unit_id: 'u1' }] } } }
+      { key: 'h/old.json', record: { failure_evidence: 'boom', opened_at: 1, completed_at: 2, log_path: 'l.md' }, handoff: { blueprint: 'residue', inputs: { manifest_path: manifestRef }, work: { items: [{ unit_id: 'u1' }] } } },
+      { key: 'h/new.json', record: { opened_at: 5, completed_at: 6, log_path: '/.spec/testing/logs/h-sup-new.md' }, handoff: { blueprint: 'residue', id: 'h-sup-new', inputs: { manifest_path: manifestRef }, work: { items: [{ unit_id: 'u1' }] } } }
     ];
     expect(closeRefusals(ENTERED_AT, records).join(';')).toContain('exec-problem-2');
     fs.mkdirSync(path.join(specRoot, 'testing', 'logs'), { recursive: true });

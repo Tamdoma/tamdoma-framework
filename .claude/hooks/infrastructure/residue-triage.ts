@@ -690,7 +690,9 @@ export function attemptEvidenceClear(
   });
   if (carriesBreak) return false;
   const evidence: TriageProblem[] = attributed.filter((problem) => problem.kind !== 'hard-break');
-  if (evidence.length === 0) return false;
+  // With no live non-break problem the recorded outcome decides; stored
+  // failure evidence is never deleted or matched.
+  if (evidence.length === 0) return attempt.completion_outcome === 'passed';
   return evidence.every((problem) => {
     const disposition = residueDisposition(state, problem.problem_id, fresh);
     return disposition.status === 'accepted' && disposition.current;

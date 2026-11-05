@@ -402,7 +402,7 @@ function dispatchClear(state: HookStateData, record: SkillDispatch, key: string,
 function unitsProvenComplete(state: HookStateData, entry: PhaseRecord, records: PhaseRecord[], manifestDir: string, fresh: { phaseEnteredAt: number }): boolean {
   const units: string[] = handoffUnitIds(entry.handoff);
   if (!units.every((id) => unitOutcomes().unitStatus(manifestDir, { unit_id: id }) === 'complete')) return false;
-  if (entry.record.failure_evidence !== undefined && !recordSupersededByRerun(entry, records, state, fresh)) return false;
+  if (entry.record.failure_evidence !== undefined && !recordExcusedByAcceptance(state, entry.record, entry.key, fresh) && !recordSupersededByRerun(entry, records, state, fresh)) return false;
   if (!dispatchBreakBlocking(state, entry.key, fresh)) return true;
   const replacements: Set<string> = new Set(records
     .filter((other) => other.handoff.skill === entry.handoff.skill
