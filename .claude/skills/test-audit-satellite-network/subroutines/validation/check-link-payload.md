@@ -27,7 +27,6 @@ Confirm the built site renders exactly the client links the 0.2.0 link plan plac
 - `03-ia/sitemap.json`
 - `07-build/dist/**/*.html`
 - `satellite-network-config.json`
-- `04-content/link-rank-windows.json` (0.1.0) — the content stage's window-assignment record; its `windows` array lists `{site_id, slug, window {start, length}, planned, fixed}` per ranked page, the expected `ranked_window` each top-N brief and repair carries.
 
 ## Steps
 
