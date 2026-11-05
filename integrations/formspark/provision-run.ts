@@ -7,7 +7,7 @@ import { parseProvisionInput } from './input';
 import type { ParsedProvisionInput, Problem, ProvisionFormInput } from './input';
 import { loadReceipt, saveReceipt, upsertEntry } from './receipt';
 import type { Receipt, ReceiptEntry } from './receipt';
-import { createPayload, diffApplied, loadSpamWords, toApplied } from './settings';
+import { createPayload, diffApplied, loadSpamWords, sameRecipients, toApplied } from './settings';
 import type { FormCreateFields } from './settings';
 
 // Run order (design D4, normative):
@@ -88,10 +88,6 @@ export function requiredEnv(ctx: IntegrationContext, setting: string): string {
     throw new Error(`Missing required env var: ${envName}`);
   }
   return value;
-}
-
-export function sameStrings(a: string[], b: string[]): boolean {
-  return a.length === b.length && a.every((value, index) => value === b[index]);
 }
 
 function driftProblems(
@@ -207,7 +203,7 @@ export async function runProvision(repoRoot: string, ctx: IntegrationContext): P
       });
       // Input recipients vs applied.notification_emails is info only (form-settings D1 1a):
       // never a problem, never a PATCH. Re-apply is a separate operation.
-      if (entry && !sameStrings(form.recipients, entry.applied.notification_emails)) {
+      if (entry && !sameRecipients(form.recipients, entry.applied.notification_emails)) {
         info.push({
           type: 'recipient-diff',
           key: form.key,

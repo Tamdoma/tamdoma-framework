@@ -45,6 +45,18 @@ export function createPayload(name: string, workspaceId: string, recipients: str
   };
 }
 
+// Recipient lists compare as multisets of exact strings: same addresses the
+// same number of times, in any order. `actual` is unknown because it comes
+// from the provider; nothing is trimmed, folded or deduplicated, and the
+// compare sorts copies so a stored list is never reordered.
+export function sameRecipients(intended: readonly string[], actual: unknown): boolean {
+  if (!Array.isArray(actual) || actual.length !== intended.length) return false;
+  if (!actual.every((email) => typeof email === 'string')) return false;
+  const left = [...intended].sort();
+  const right = [...(actual as string[])].sort();
+  return left.every((email, index) => email === right[index]);
+}
+
 export function toApplied(payload: FormCreateFields): AppliedSettings {
   return {
     notification_emails: [...payload.notificationEmails],
@@ -64,10 +76,7 @@ export function diffApplied(applied: AppliedSettings, form: Record<string, unkno
 
   if ('notificationEmails' in form) {
     const actual = form.notificationEmails;
-    const same = Array.isArray(actual)
-      && actual.length === applied.notification_emails.length
-      && actual.every((email, index) => email === applied.notification_emails[index]);
-    if (!same) {
+    if (!sameRecipients(applied.notification_emails, actual)) {
       problems.push(drift('notificationEmails', JSON.stringify(applied.notification_emails), JSON.stringify(actual)));
     }
   }

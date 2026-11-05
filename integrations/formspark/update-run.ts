@@ -7,10 +7,10 @@ import * as yaml from 'js-yaml';
 import type { IntegrationCommandResult, IntegrationContext } from '../_internal/types';
 import { createClient, FormsparkApiError } from './client';
 import type { Problem } from './input';
-import { record, requiredEnv, sameStrings, scopeProblems } from './provision-run';
+import { record, requiredEnv, scopeProblems } from './provision-run';
 import { loadReceipt, saveReceipt, upsertEntry } from './receipt';
 import type { ReceiptApplied, ReceiptEntry } from './receipt';
-import { diffApplied, sha256Hex } from './settings';
+import { diffApplied, sameRecipients, sha256Hex } from './settings';
 import { parseUpdateChange } from './update-input';
 import type { UpdateChange } from './update-input';
 
@@ -130,7 +130,7 @@ function sameIntentChange(a: Partial<ReceiptApplied>, b: Partial<ReceiptApplied>
     const right = b[key];
     if (left === undefined && right === undefined) continue;
     if (key === 'notification_emails') {
-      if (!Array.isArray(left) || !Array.isArray(right) || !sameStrings(left, right)) return false;
+      if (!Array.isArray(left) || !sameRecipients(left, right)) return false;
     } else if (left !== right) {
       return false;
     }
@@ -143,7 +143,7 @@ function appliedMatches(applied: ReceiptApplied, intent: Partial<ReceiptApplied>
     const value = intent[key];
     if (value === undefined) continue;
     if (key === 'notification_emails') {
-      if (!Array.isArray(value) || !sameStrings(applied.notification_emails, value)) return false;
+      if (!Array.isArray(value) || !sameRecipients(applied.notification_emails, value)) return false;
     } else if (applied[key as AppliedKey] !== value) {
       return false;
     }
@@ -157,7 +157,7 @@ function remoteMismatches(intent: Partial<ReceiptApplied>, form: Record<string, 
   const misses: string[] = [];
   if (intent.notification_emails !== undefined) {
     const actual = form.notificationEmails;
-    if (!Array.isArray(actual) || !sameStrings(intent.notification_emails, actual as string[])) {
+    if (!sameRecipients(intent.notification_emails, actual)) {
       misses.push('notificationEmails');
     }
   }
@@ -178,7 +178,7 @@ function remoteMismatches(intent: Partial<ReceiptApplied>, form: Record<string, 
 
 function updateDelta(applied: ReceiptApplied, change: UpdateChange): UpdateChange {
   const body: UpdateChange = {};
-  if (change.notificationEmails !== undefined && !sameStrings(change.notificationEmails, applied.notification_emails)) {
+  if (change.notificationEmails !== undefined && !sameRecipients(change.notificationEmails, applied.notification_emails)) {
     body.notificationEmails = [...change.notificationEmails];
   }
   if (change.customSpamWords !== undefined && sha256Hex(change.customSpamWords) !== applied.custom_spam_words_sha256) {

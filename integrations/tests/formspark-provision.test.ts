@@ -860,3 +860,50 @@ describe('key sync', () => {
     expect(printed).not.toContain('pk-new');
   });
 });
+
+describe('recipient order', () => {
+  test('input and remote recipients in another order produce no recipient-diff info and no drift', async () => {
+    const repo = makeRepo();
+    writeInput(repo, [validForm({ recipients: ['b@example.com', 'a@example.com'] })]);
+    writeReceipt(repo, [receiptEntry({
+      applied: { ...receiptEntry().applied, notification_emails: ['a@example.com', 'b@example.com'] }
+    })]);
+    const calls = stubApi({
+      forms: new Map([['form-1', formBack('form-1', WS_ID, { notificationEmails: ['b@example.com', 'a@example.com'] })]])
+    });
+    const result = await provision(makeCtx(repo));
+
+    expect(result.ok).toBe(true);
+    expect(result.problems).toEqual([]);
+    expect(result.info).toEqual([]);
+    expect(postCalls(calls)).toHaveLength(0);
+  });
+
+  test('input recipients differing only in duplicate count still report recipient-diff', async () => {
+    const repo = makeRepo();
+    writeInput(repo, [validForm({ recipients: ['a@example.com', 'a@example.com'] })]);
+    writeReceipt(repo, [receiptEntry({
+      applied: { ...receiptEntry().applied, notification_emails: ['a@example.com'] }
+    })]);
+    const calls = stubApi({ forms: new Map([['form-1', formBack('form-1', WS_ID)]]) });
+    const result = await provision(makeCtx(repo));
+
+    expect(result.problems).toEqual([]);
+    expect((result.info as Problem[]).map((problem) => problem.type)).toEqual(['recipient-diff']);
+    expect(postCalls(calls)).toHaveLength(0);
+  });
+
+  test('a remote non-list notificationEmails still reports settings-drift', async () => {
+    const repo = makeRepo();
+    writeInput(repo, [validForm()]);
+    writeReceipt(repo, [receiptEntry()]);
+    const calls = stubApi({
+      forms: new Map([['form-1', formBack('form-1', WS_ID, { notificationEmails: 'a@example.com' })]])
+    });
+    const result = await provision(makeCtx(repo));
+
+    expect(problemTypes(result)).toEqual(['settings-drift']);
+    expect((result.problems as Problem[])[0]?.detail).toContain('notificationEmails');
+    expect(patchCalls(calls)).toHaveLength(0);
+  });
+});
