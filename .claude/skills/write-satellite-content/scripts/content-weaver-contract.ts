@@ -4,7 +4,7 @@ import * as path from "node:path";
 import * as yaml from "js-yaml";
 import MarkdownIt, { type MarkdownIt as MarkdownItInstance, type StateInline, type Token } from "markdown-it";
 import { type TopicFact } from "../../arch-discover-providers/scripts/topic-facts";
-import { nonHeadingText } from "../../../shared/satellite-markdown/body-h1";
+import { findBodyHeadings, nonHeadingText } from "../../../shared/satellite-markdown/body-h1";
 
 export const BODY_LINK_SENTINEL = "[[BODY_LINK_HOST]]";
 export const CANONICAL_PAGE_KINDS = [
@@ -679,7 +679,7 @@ const CLAIM_BINDING_CODE_SET = new Set<string>(CLAIM_BINDING_FAIL_CODES);
 
 function urlHost(url: string): string | null {
   const match = url.match(/^https?:\/\/([^/]+)/);
-  return match === null ? null : match[1];
+  return match === null ? null : match[1].toLowerCase().replace(/^www\./, "");
 }
 
 type PageLink = { anchor: string; target: string; proseStart: number; line: string; image: boolean };
@@ -906,7 +906,6 @@ export function assertClaimBindings(
   const providerByName = new Map(geography.providers.map((provider) => [provider.name, provider]));
   const gbpByName = new Map(geography.providers.filter((provider) => provider.google_business_profile != null).map((provider) => [provider.name, (provider.google_business_profile as Sourced<string>).value]));
   const providerByGbp = new Map(geography.providers.filter((provider) => provider.google_business_profile != null).map((provider) => [(provider.google_business_profile as Sourced<string>).value, provider.name]));
-  const websiteHostByName = new Map(geography.providers.map((provider) => [provider.name, urlHost(provider.website.value)]));
   const providerByWebsiteHost = new Map(geography.providers.filter((provider) => urlHost(provider.website.value) !== null).map((provider) => [urlHost(provider.website.value) as string, provider.name]));
 
   assertNoRawUrl(linkStripped);
@@ -927,10 +926,15 @@ export function assertClaimBindings(
   }
   // Rank-item markers ("3. Alpha") are list numbering, not printed numbers:
   // the marker is masked like a Source: line so a dossier value equal to an
-  // item index never demands a binding.
-  const reviewText = prose.split("\n").map((line) => /^\s*Source:/.test(line)
-    ? " ".repeat(line.length)
-    : line.replace(/^\d+\.\s/, (match) => " ".repeat(match.length))).join("\n");
+  // item index never demands a binding. Provider names are masked too, so a
+  // dossier value inside a printed name ("Perfect Med Spa 57") never demands
+  // a binding either. All masks are offset-preserving.
+  const reviewText = maskProviderNames(
+    prose.split("\n").map((line) => /^\s*Source:/.test(line)
+      ? " ".repeat(line.length)
+      : line.replace(/^\d+\.\s/, (match) => " ".repeat(match.length))).join("\n"),
+    geography
+  );
 
   // Image spans are collapsed for the prose/URL view but are not links.
   const anchors = links.filter((link) => !link.image);
@@ -939,17 +943,64 @@ export function assertClaimBindings(
 
   const resolved = bindings.map((binding) => resolveBinding(binding, providerByName, geography.ranking));
 
-  const dossierNumbers = dossierNumberSet(geography);
-  assertNumberCoverage(claimSentences(reviewText), dossierNumbers, resolved, (entry, sentence) => {
-    const gbp = entry.provider.google_business_profile;
-    const bindingHost = urlHost(entry.binding.source_url);
-    const websiteForm = gbp == null || (bindingHost !== null && websiteHostByName.get(entry.provider.name) === bindingHost);
-    if (websiteForm) {
-      return bindingHost !== null && new RegExp(`(?<![A-Za-z0-9.:/-])${escapeRegExp(bindingHost)}(?![A-Za-z0-9-])`).test(linkStripped);
+  // Heading sections: a figure printed inside a heading is credited by a
+  // non-heading sentence inside its own section, the heading's line through
+  // the line before the next heading of equal or higher level, subsections
+  // included. Offsets come from the prose coordinate space; findBodyHeadings
+  // line numbers are relative to the same text, and reviewText shares its
+  // line starts with prose.
+  const sentences = claimSentences(reviewText);
+  const printedBySentence = new Map(sentences.map((sentence) => [sentence, printedNumbers(sentence.text)]));
+  const proseLineStarts: number[] = [];
+  let proseOffset = 0;
+  for (const line of prose.split("\n")) {
+    proseLineStarts.push(proseOffset);
+    proseOffset += line.length + 1;
+  }
+  const sections = findBodyHeadings(prose).map((heading, index, headings) => ({
+    start: proseLineStarts[heading.line - 1] ?? prose.length,
+    end: index + 1 < headings.length && Number(headings[index + 1].tag.slice(1)) <= Number(heading.tag.slice(1))
+      ? proseLineStarts[headings[index + 1].line - 1] ?? prose.length
+      : prose.length
+  }));
+  const headingByStart = new Map(sections.map((section) => [section.start, section]));
+  const headingSectionOf = (sentence: ClaimSentence): { start: number; end: number } | null => {
+    for (let index = sections.length - 1; index >= 0; index -= 1) {
+      if (sentence.start >= sections[index].start) {
+        return sections[index];
+      }
     }
-    const inline = anchors.some((link) => link.target === gbp.value && link.proseStart >= sentence.start && link.proseStart < sentence.end);
-    return inline || sharedProviders.has(entry.provider.name);
-  });
+    return null;
+  };
+  const sentenceCredit = (entry: ResolvedBinding, sentence: ClaimSentence): boolean => {
+    if (googleForm(entry)) {
+      const gbp = entry.provider.google_business_profile as Sourced<string>;
+      return anchors.some((link) => link.target === gbp.value && link.proseStart >= sentence.start && link.proseStart < sentence.end);
+    }
+    const host = urlHost(entry.binding.source_url);
+    return host !== null && namesHost(sentence.text, host);
+  };
+  // covered(): a heading sentence credits nothing; its figure is credited
+  // by a same-binding sentence inside its section. Every other sentence
+  // needs the credit form inside its own text. sharedProviders covers both.
+  const covered = (entry: ResolvedBinding, sentence: ClaimSentence): boolean => {
+    if (sharedProviders.has(entry.provider.name)) {
+      return true;
+    }
+    const section = headingSectionOf(sentence);
+    if (headingByStart.has(sentence.start)) {
+      return section !== null && sentences.some((candidate) =>
+        !headingByStart.has(candidate.start)
+        && candidate.start > section.start
+        && candidate.start < section.end
+        && (printedBySentence.get(candidate) ?? []).some((text) => entry.numbers.includes(Number(text)))
+        && sentenceCredit(entry, candidate));
+    }
+    return sentenceCredit(entry, sentence);
+  };
+
+  const dossierNumbers = dossierNumberSet(geography);
+  assertNumberCoverage(sentences, dossierNumbers, resolved, covered, printedBySentence);
 }
 
 // The claim rule display fields share with page bodies: a bare URL is a copy
@@ -962,7 +1013,7 @@ export function assertFieldClaimCoverage(text: string, bindings: ClaimBinding[],
   assertNoRawUrl(linkStripped);
   const providerByName = new Map(geography.providers.map((provider) => [provider.name, provider]));
   assertNumberCoverage(
-    claimSentences(prose),
+    claimSentences(maskProviderNames(prose, geography)),
     dossierNumberSet(geography),
     bindings.map((binding) => resolveBinding(binding, providerByName, geography.ranking)),
     () => true
@@ -1019,6 +1070,51 @@ function dossierNumberSet(geography: DossierGeography): Set<number> {
 
 type ClaimSentence = { start: number; end: number; text: string };
 
+// Printed figures in a text: digit runs minus letter-attached runs. A match
+// whose left neighbour is a letter, or a hyphen after a letter, is part of a
+// code or name ("GLP-1", "glp-3", "NATE-15") and is not a printed figure.
+// Token-leading figures ("4.9-star", "190-review") still count.
+function printedNumbers(text: string): string[] {
+  const printed: string[] = [];
+  for (const match of text.matchAll(/\d+(?:\.\d+)?/g)) {
+    const left = text[match.index - 1] ?? "";
+    const beforeLeft = text[match.index - 2] ?? "";
+    if (/[A-Za-z]/.test(left) || (left === "-" && /[A-Za-z]/.test(beforeLeft))) {
+      continue;
+    }
+    printed.push(match[0]);
+  }
+  return printed;
+}
+
+// Provider names print dossier figures legitimately ("Perfect Med Spa 57"):
+// masking each name offset-preserving before the digit scan keeps name digits
+// from demanding bindings. Longest name first so a prefix name cannot steal
+// a longer name's mask.
+function maskProviderNames(text: string, geography: DossierGeography): string {
+  let masked = text;
+  const names = geography.providers.map((provider) => provider.name).sort((left, right) => right.length - left.length);
+  for (const name of names) {
+    masked = masked.replace(new RegExp(`(?<![A-Za-z0-9])${escapeRegExp(name)}(?![A-Za-z0-9])`, "g"), (match) => " ".repeat(match.length));
+  }
+  return masked;
+}
+
+// Google-form bindings credit only through the provider's own profile link:
+// a google_rating of a provider with a profile, or any binding whose
+// source_url is that profile. Every other binding, including a Google kind
+// recorded on another host, credits by naming its source host inside the
+// sentence.
+function googleForm(entry: ResolvedBinding): boolean {
+  const gbp = entry.provider.google_business_profile;
+  return gbp != null
+    && (entry.binding.dossier_ref.kind === "google_rating" || entry.binding.source_url === gbp.value);
+}
+
+function namesHost(sentenceText: string, host: string): boolean {
+  return new RegExp(`(?<![A-Za-z0-9.:/-])(?:www\\.)?${escapeRegExp(host)}(?![A-Za-z0-9-])`, "i").test(sentenceText);
+}
+
 function claimSentences(text: string): ClaimSentence[] {
   const sentences: ClaimSentence[] = [];
   let cursor = 0;
@@ -1030,28 +1126,28 @@ function claimSentences(text: string): ClaimSentence[] {
   return sentences;
 }
 
-// Printed dossier numbers in document order: a number with no resolved binding
-// fails CLAIM_BINDING_MISSING; a covered() that returns false for every
-// candidate fails CLAIM_BINDING_WRONG_PROVIDER (unreachable on the field
-// path, where every resolved binding covers).
+// Printed dossier figures in document order, per printedNumbers: a figure
+// with no resolved binding fails CLAIM_BINDING_MISSING; a covered() that
+// returns false for every candidate fails CLAIM_BINDING_WRONG_PROVIDER
+// (unreachable on the field path, where every resolved binding covers).
 function assertNumberCoverage(
   sentences: ClaimSentence[],
   dossierNumbers: Set<number>,
   resolved: ResolvedBinding[],
-  covered: (entry: ResolvedBinding, sentence: ClaimSentence) => boolean
+  covered: (entry: ResolvedBinding, sentence: ClaimSentence) => boolean,
+  printedBySentence: Map<ClaimSentence, string[]> = new Map(sentences.map((sentence) => [sentence, printedNumbers(sentence.text)]))
 ): void {
   for (const sentence of sentences) {
-    for (const match of sentence.text.matchAll(/\d+(?:\.\d+)?/g)) {
-      const printed = Number(match[0]);
-      if (!dossierNumbers.has(printed)) {
+    for (const printed of printedBySentence.get(sentence) ?? []) {
+      if (!dossierNumbers.has(Number(printed))) {
         continue;
       }
-      const candidates = resolved.filter((entry) => entry.numbers.includes(printed));
+      const candidates = resolved.filter((entry) => entry.numbers.includes(Number(printed)));
       if (candidates.length === 0) {
-        throw new Error(`CLAIM_BINDING_MISSING: ${match[0]}`);
+        throw new Error(`CLAIM_BINDING_MISSING: ${printed}`);
       }
       if (!candidates.some((entry) => covered(entry, sentence))) {
-        throw new Error(`CLAIM_BINDING_WRONG_PROVIDER: ${match[0]}`);
+        throw new Error(`CLAIM_BINDING_WRONG_PROVIDER: ${printed}`);
       }
     }
   }
