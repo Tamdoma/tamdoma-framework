@@ -1,7 +1,7 @@
 ---
 name: validation/spider-findings-ingest
 parent_skill: test-audit-technical-seo
-version: "2.1.0"
+version: "2.2.0"
 description: Normalize available Screaming Frog crawl exports into factual findings for SEO workspace review.
 inputs:
   required:
@@ -87,6 +87,7 @@ Invoke after `bun run integration seo-spider pull` or `bun run integration seo-s
 7. Write `findings.json` to `[deliverable_dir]/findings.json`.
 8. Include in `findings.json` the required root `provenance` object with `target_host` derived from `manifest.site` per Finding Model.
 9. Merge the page inventory by running `bun .claude/skills/test-audit-technical-seo/scripts/build-page-inventory.ts --manifest-path <manifest_path> --findings-path [deliverable_dir]/findings.json`. The mapper owns the merge and exits 0 on data gaps; see Page inventory below.
+10. Merge sitemap membership by running `bun .claude/skills/test-audit-technical-seo/scripts/map-sitemap-membership.ts --manifest-path <manifest_path> --findings-path [deliverable_dir]/findings.json`. The mapper is the sole producer of `sitemap-membership` findings and the `sitemap_membership` section, and exits 0 on data gaps; see Sitemap membership below.
 
 If a `structured-data` or `structured-data-detail` export is present and `manifest.structured_data_extraction` is `not_captured`, emit one `category: "data_not_available"` finding per gated file with that file's handler, reason `structured-data extraction not captured`, and the export's `source_file` — for a `structured_data_all` export that is handler `structured-data`, reason `structured-data extraction not captured`; a `structured_data_error_report` export uses handler `structured-data-detail` the same way — then skip the `structured-data` summary handler for that file and skip the `structured-data-detail` handler likewise. When `manifest.structured_data_extraction` is `enabled`, preserve the existing summary behavior: populated rows emit `structured-data-summary`, while a genuinely empty export may emit the legitimate confirmed-zero coverage note. The confirmed-zero case also covers an export whose rows all carry `Total Types` 0 — a schema-free page still produces a summary row with zero types, so zero-populated types is not the same as a missing file.
 
@@ -114,7 +115,7 @@ Every handler declares the literal Screaming Frog selector(s) it consumes in the
 | `images-missing-alt` | `images_missing_alt_text` | `Images:Missing Alt Text`@`extended` | `Address` | `Content Type`, `Size (Bytes)`, `IMG Inlinks`, `Indexability`, `Indexability Status`, `Dimensions` | `image-alt` | Preserve current missing-alt handling. This export identifies the affected image URL and crawl context, but not the exact source page using the image, so do not invent page-level placement evidence. |
 | `images-all` | `images_all` | `Images:All`@`full` | `Address`, `Dimensions` | `Content Type`, `Size (Bytes)`, `IMG Inlinks`, `Indexability`, `Indexability Status` | `image-asset` | Emit image asset inventory and dimension facts from the real 24.3 columns. Draw no alt-text conclusion here — missing-alt stays with `images-missing-alt`. |
 | `structured-data` | `structured_data_all` | `Structured Data:All`@`full` | `Address`, `Errors`, `Warnings` | `Rich Result Errors`, `Rich Result Warnings`, `Rich Result Features`, `Feature-1`, `Total Types`, `Unique Types`, `Type-1`, `Indexability`, `Indexability Status` | `structured-data-summary`, `data_not_available` | Gate this handler on `manifest.structured_data_extraction` before summary extraction. Emit schema presence, validation summary counts, and type inventory from the summary export only when extraction is `enabled`. Do not invent field-level fixes without a detail export. |
-| `sitemaps` | `sitemaps_all` | `Sitemaps:All`@`full` | `Address` | `Content Type`, `Status Code`, `Status`, `Indexability`, `Indexability Status` | `sitemap-membership` | Treat presence in this file as evidence that the URL is in the exported sitemap set. Emit non-indexable-in-sitemap and missing-from-sitemap facts by diffing against `Internal:All`, and emit the sitemap-only orphan fact for an indexable sitemap URL whose `Internal:All` `Inlinks` is 0, but do not invent sitemap-source details that are not present in the CSV. |
+| `sitemaps` | `sitemaps_all` | `Sitemaps:All`@`full` | `Address` | `Content Type`, `Status Code`, `Status`, `Indexability`, `Indexability Status` | `sitemap-membership` | This export lists every URL the crawl discovered in sitemap position — presence is not membership evidence, so this handler emits no `sitemap-membership` facts. Membership, bad members, missing-from-sitemap, and the orphan rule (indexable sitemap member whose `Internal:All` `Inlinks` is 0) come only from `map-sitemap-membership.ts` reading the link export; see Sitemap membership below. |
 | `security` | `security_all` | `Security:All`@`full` | `Address` | `Content Type`, `Status Code`, `Status`, `HTTP Version`, `Indexability`, `Indexability Status`, `Canonical Link Element 1`, `Meta Robots 1`, `X-Robots-Tag 1` | `security-header`, `data_not_available` | Current `Security:All` CSVs may be inventory-thin. Emit security-header findings only when explicit header-evidence columns are present in the export; otherwise emit `data_not_available` for missing header-detail coverage instead of inventing HSTS, CSP, or similar values. |
 | `security-missing-header` | `security_missing_*_header` | `Security:Missing HSTS Header`@`full`, `Security:Missing X-Content-Type-Options Header`@`full`, `Security:Missing X-Frame-Options Header`@`full`, `Security:Missing Content-Security-Policy Header`@`full`, `Security:Missing Secure Referrer-Policy Header`@`full` | `Address` | `Content Type`, `Status Code`, `Status`, `HTTP Version`, `Indexability`, `Indexability Status`, `Canonical Link Element 1`, `Meta Robots 1`, `X-Robots-Tag 1` | `security-header` | One row covers every `security_missing_*_header.csv` file. Match it by the `security_missing_` prefix and `_header` suffix so it never collides with `security_all`. Each data row maps `Address` plus the filter identity to one `security-header` finding carrying the selector name in evidence and the file in `source_file`. Reads no header values and judges no policy quality. A header-only file is a valid zero-match export: emit no findings and no gap. |
 | `url` | `url_all` | `URL:All`@`full` | `Address` | `Content Type`, `Status Code`, `Status`, `Indexability`, `Indexability Status`, `Hash`, `Length`, `Canonical Link Element 1`, `URL Encoded Address` | `url-hygiene`, `amp` | Emit URL-length and encoding facts directly from the CSV. Derive simple hygiene checks such as uppercase letters, underscores, parameters, and obvious AMP URL patterns from `Address` itself rather than assuming dedicated columns. |
@@ -129,7 +130,6 @@ Relationship and multi-row exports. Do not flatten away source-destination conte
 
 | Handler | Pattern Family | Export Selector | Required Columns | Optional Columns | Output Categories | Extraction Notes |
 |---------|----------------|-----------------|------------------|------------------|------------------|------------------|
-
 | `links-inlinks` | `all_inlinks`, `links_all_inlinks` | `Links:All Inlinks`@`extended` | `Source`, `Destination` | `Anchor`, `Type`, `Status Code`, `Status`, `Follow`, `Target`, `Link Position`, `Link Origin` | `internal-link` | Emit internal-link graph facts, redirected inlinks, dead-end candidates, and non-indexable-only inlinks. |
 | `links-outlinks` | `all_outlinks`, `links_all_outlinks` | `Links:All Outlinks`@`full` | `Source`, `Destination` | `Anchor`, `Type`, `Status Code`, `Status`, `Follow`, `Target`, `Link Position`, `Link Origin` | `external-link` | Emit external link health, localhost/staging outlinks, and destination-status facts. |
 | `redirects-3xx-inlinks` | `redirection_3xx_inlinks`, `response_codes_redirection_3xx_inlinks` | `Response Codes:Redirection (3xx) Inlinks`@`full` | `Source`, `Destination` | `Status Code`, `Status`, `Anchor`, `Target`, `Link Position`, `Link Origin` | `redirected-inlink` | Emit pages still linking to redirected URLs. Match the actual full-tier export filename `redirection_(3xx)_inlinks.csv` after normalization. |
@@ -165,6 +165,26 @@ Row fields: `address`, `status_code`, `content_type`, `indexability`, `canonical
 Canonical states compared as trimmed verbatim strings: `none` (element 1 empty), `self` (element 1 equals the row address), `other` (element 1 differs), `conflicting` (elements 1 and 2 both present and different; `target` is null and `incomplete` includes `canonical`).
 
 Required columns: `Address`, `Status Code`, `Content Type`, `Indexability`, `Title 1`, `H1-1`, `Canonical Link Element 1`. A missing column or a missing `internal_all.csv` writes no `page_inventory` and appends one `data_not_available` finding with handler `page-inventory`, source file `internal_all.csv`, and the missing names in evidence.
+
+### Sitemap membership
+
+`map-sitemap-membership.ts` is a deterministic mapper, not a handler: run it once after `build-page-inventory.ts`. It is the only producer of `sitemap-membership` findings and the `sitemap_membership` section. Membership comes from the discovered link export — a file matching `all_inlinks` or `links_all_inlinks` under the Discovery Rules — never from `sitemaps_all.csv`, which inventories discovered sitemap URLs without proving member status.
+
+Inputs and columns:
+
+- Link export (required columns `Type`, `Destination`, `Status Code`, `Crawlability`): members are the distinct `Destination` values of rows whose `Type` is exactly `XML Sitemap`; `source_file` is the resolved file's actual basename.
+- `internal_all.csv` (required columns `Address`, `Status Code`, `Content Type`, `Indexability`, `Inlinks`): the page inventory joined on `Address`.
+
+Classification, members before any indexability filter:
+
+- A member with no `Internal:All` row is a bad member (`member_without_internal_row`) carrying the link row's `Status Code` and `Crawlability` verbatim; it is never a missing or orphan candidate.
+- A member whose `Internal:All` row is non-indexable (`non_indexable_member`) or non-200 (`non_200_member`) is a bad member.
+- An indexable member whose `Internal:All` `Inlinks` is 0 is an orphan (`sitemap_only_orphan`) — the sitemap-only orphan rule.
+- An `Internal:All` row absent from members whose media type (before any `;`) is `text/html` and whose `Indexability` is `Indexable` is missing-from-sitemap (`missing_from_sitemap`). Non-indexable pages and non-HTML assets are never missing candidates.
+
+Section fields: `crawl_root`, `site`, `crawl_date`, `manifest_status`, `source_file`, `members` (sorted), `bad_members`, `missing`, `orphans`. One URL-scoped `sitemap-membership` finding is emitted per bad member, missing address, and orphan, each citing the link export as `source_file`. The mapper drops its own prior `sitemap-membership` findings and replaces `sitemap_membership` on every run, so reruns are idempotent.
+
+A missing link export, a missing `internal_all.csv`, a missing required column, or zero `XML Sitemap` rows writes no `sitemap_membership` and appends exactly one `data_not_available` finding with handler `sitemap-membership` naming the missing file or columns — no per-URL membership claim. At `export_tier: full` a promised `Links:All Inlinks` export that is absent stops the run at the completeness preflight before this mapper runs.
 
 ### Run Artifacts
 

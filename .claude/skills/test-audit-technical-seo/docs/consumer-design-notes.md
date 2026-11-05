@@ -103,6 +103,8 @@ Each page row carries `address`, `status_code`, `content_type`, `indexability`, 
 
 The section rides inside `findings.json`, so pack promotion and the `findings.json` sha256 fingerprint cover it.
 
+`findings.json` may also carry a root `sitemap_membership` section written by `map-sitemap-membership.ts`: `members` (distinct `XML Sitemap` destinations), `bad_members`, `missing`, `orphans`, and `source_file` naming the link export (`all_inlinks.csv` or `links_all_inlinks.csv`). `sitemap-membership` findings cite that export, never `sitemaps_all.csv`.
+
 ## Astro Remediation Mapping
 
 Page-level patterns:

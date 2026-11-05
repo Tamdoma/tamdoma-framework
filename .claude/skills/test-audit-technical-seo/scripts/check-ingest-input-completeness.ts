@@ -15,8 +15,8 @@ import {
 // every declared required column. Missing files or columns are an incomplete
 // input (exit 1) — never a data_not_available gap at full tier. Lower tiers
 // bypass this stop to preserve partial ingest. Rows without a crawl
-// selector (pagespeed, schema-values, the
-// page-inventory mapper) are outside this check by design.
+// selector (pagespeed, schema-values) are outside this check by design,
+// as are the page-inventory and sitemap-membership mappers.
 
 const INGEST_MD = join(import.meta.dir, "..", "subroutines", "validation", "spider-findings-ingest.md");
 
