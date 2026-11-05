@@ -656,6 +656,9 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
   const uniqueH3Match = (source, frag) => inventory.units.filter((unit) =>
     unit.source_ref === source && unit.kind === 'heading' && unit.level === 3 &&
     (unit.slug === frag || unit.localId === frag)).length === 1;
+  const uniqueHeadingMatch = (source, frag) => inventory.units.filter((unit) =>
+    unit.source_ref === source && unit.kind === 'heading' &&
+    (unit.slug === frag || unit.localId === frag)).length === 1;
   for (const ref of danglingRefs) {
     const { source, frag } = parseRef(ref);
     if (frag !== null && sharedSources.has(source)) {
@@ -667,9 +670,10 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
   for (const [prop, bound] of Object.entries(propBound)) {
     if (bound.kind !== 'ref') continue;
     for (const ref of bound.refs) {
-      const { source, frag } = parseRef(ref);
+      const { source, frag, headingOnly } = parseRef(ref);
       if (sharedSources.has(source)) {
-        const sliceOk = frag !== null && !danglingRefs.includes(ref) && uniqueH3Match(source, frag);
+        const sliceOk = frag !== null && !danglingRefs.includes(ref) &&
+          (headingOnly ? uniqueHeadingMatch(source, frag) : uniqueH3Match(source, frag));
         if (!sliceOk) emitOnce(n1Seen, 'n1-unresolved', ref);
       }
     }

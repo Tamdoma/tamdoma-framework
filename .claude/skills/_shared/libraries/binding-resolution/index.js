@@ -15,14 +15,18 @@ function isHeading(unit) {
 function parseRef(ref) {
   const hash = ref.indexOf('#');
   if (hash === -1) return { source: ref, frag: null };
-  return { source: ref.slice(0, hash), frag: ref.slice(hash + 1) };
+  const frag = ref.slice(hash + 1);
+  if (frag.endsWith('@heading')) {
+    return { source: ref.slice(0, hash), frag: frag.slice(0, -'@heading'.length), headingOnly: true };
+  }
+  return { source: ref.slice(0, hash), frag };
 }
 
 // A bare "<source>" ref claims every unit of that source. A "<source>#<frag>"
 // ref claims the matching unit and, for heading targets, its nested content.
 // Claiming a row or one of its parts claims the row's part units.
 function resolveRefTargets(ref, inventory) {
-  const { source, frag } = parseRef(ref);
+  const { source, frag, headingOnly } = parseRef(ref);
   const sourceUnits = inventory.units.filter((unit) => unit.source_ref === source);
   const withRowParts = (resolved) => {
     const ids = new Set(resolved.units.map((unit) => unit.id));
@@ -32,6 +36,11 @@ function resolveRefTargets(ref, inventory) {
   if (frag === null) return withRowParts({ units: sourceUnits, missing: sourceUnits.length === 0 });
   const exact = sourceUnits.filter((unit) => unit.localId === frag || unit.slug === frag);
   if (exact.length === 0) return { units: [], missing: true };
+  if (headingOnly) {
+    return exact.length === 1 && isHeading(exact[0])
+      ? { units: exact, missing: false }
+      : { units: [], missing: true };
+  }
   const claimed = new Set(exact.map((unit) => unit.id));
   for (const target of exact) {
     if (!isHeading(target)) continue;
