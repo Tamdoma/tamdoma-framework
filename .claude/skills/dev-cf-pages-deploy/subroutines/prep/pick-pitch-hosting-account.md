@@ -90,4 +90,4 @@ Select the Cloudflare hosting account for a pitch presentation.
 3. Halt with `INVALID_HANDOFF` if the handoff does not identify one account, project, token env, account id env, and target host unambiguously.
 4. Return the account label, account id env var, API token env var, project name, and target host for the shared Wrangler connector procedures.
 
-This subroutine is pitch-only. Satellite deployments continue to use `prep/pick-hosting-account`.
+This subroutine is pitch-only. Satellite deployments bind the account recorded in the site's purchase log during deploy prep.

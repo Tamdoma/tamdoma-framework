@@ -3,7 +3,7 @@ name: dev-cf-pages-deploy
 version: "1.0.0"
 _schema_version: "3.0.1"
 description: |
-  Deploys satellite-network sites and pitch presentation artifacts to Cloudflare Workers static assets on configured hosting accounts. It keeps sticky account assignment for satellite mode, validates build and domain readiness, uses non-interactive Wrangler plus narrow Cloudflare REST calls, writes deploy evidence, verifies liveness, and preserves deploy-mode-specific handoff contracts.
+  Deploys satellite-network sites and pitch presentation artifacts to Cloudflare Workers static assets on configured hosting accounts. It binds satellite deploys to the account recorded in the site's purchase log, validates build and domain readiness, uses non-interactive Wrangler plus narrow Cloudflare REST calls, writes deploy evidence, verifies liveness, and preserves deploy-mode-specific handoff contracts.
 model: claude-opus-5-5
 effort: medium
 output-type: artifact
@@ -130,7 +130,7 @@ routes:
 
 ## Purpose
 
-Deploy either one satellite-network site or one assembled pitch presentation to Cloudflare Workers static assets without browser OAuth or GitHub integration. `deploy_mode` is required. Satellite mode treats `07-build/dist/` as immutable input, checks Leaf 12 domain readiness, picks a Cloudflare account from `infrastructure.cf_hosting_pool[]`, deploys through Wrangler with a generated per-site config carrying `assets.html_handling: "drop-trailing-slash"`, verifies custom-domain liveness and an emitted-URL smoke, and writes deploy evidence. Pitch mode consumes a pitch handoff with `pitch_id` and `pitch_root`.
+Deploy either one satellite-network site or one assembled pitch presentation to Cloudflare Workers static assets without browser OAuth or GitHub integration. `deploy_mode` is required. Satellite mode treats `07-build/dist/` as immutable input, checks Leaf 12 domain readiness, binds the account id recorded in the site's `08-domain/purchase_log.json` against `infrastructure.cf_hosting_pool[]` (identity conflicts halt `POOL_ACCOUNT_DRIFT`), deploys through Wrangler with a generated per-site config carrying `assets.html_handling: "drop-trailing-slash"`, verifies custom-domain liveness and an emitted-URL smoke, and writes deploy evidence. Pitch mode consumes a pitch handoff with `pitch_id` and `pitch_root`.
 
 ## Subroutines
 
@@ -140,7 +140,7 @@ Deploy either one satellite-network site or one assembled pitch presentation to 
 | `phases/per-network` | Run the full network deploy pipeline for every domain-ready affected site. | A `satellite-network` handoff is ready to publish. | ordered-only | handoff path | deploy logs, ledger live state, STATUS |
 | `phases/per-pitch` | Run the full pitch deploy pipeline. | An assembled pitch page is ready to publish. | ordered-only | handoff path | pitch deploy evidence |
 | `phases/shutdown` | Script-entry shutdown operation through `scripts/run-per-site.ts` with a shutdown `mode` handoff. Not a routed phase. | Never dispatched as an agent route. | no | n/a | n/a |
-| `prep/pick-hosting-account` | Select or validate sticky Cloudflare hosting assignment. | Account selection needs isolated review. | yes | config, ledger site | account label/account id |
+| `prep/pick-hosting-account` | Assign a Cloudflare hosting account before purchase. Not a deploy step: deploy prep binds the purchase log account. | Pre-purchase allocation needs isolated review. | yes | config, ledger site | account label/account id |
 | `prep/pick-pitch-hosting-account` | Select the Cloudflare hosting account for a pitch artifact. | Pitch mode needs account resolution before deploy. | yes | pitch handoff | account label/account id |
 | `validation/preflight` | Validate env, Wrangler account, build freshness, domain, quota, and ledger state. | Before any external mutation. | yes | site_root, config, ledger | preflight evidence or typed halt |
 | `validation/pitch-preflight` | Validate pitch artifact readiness, noindex headers, and hosting inputs. | Before pitch deploy mutation. | yes | pitch_root | preflight evidence or typed halt |
@@ -211,9 +211,9 @@ A handoff carrying `inputs.mode` is a shutdown operation, not a deploy lane. `sc
 
 - [ ] Handoff is loaded before dispatch.
 - [ ] `infrastructure.cf_hosting_pool[]` resolves to an account and token env var.
-- [ ] Wrangler account fingerprint matches the selected account.
+- [ ] Wrangler account fingerprint matches the bound account.
 - [ ] Build hash preflight passes before mutation.
-- [ ] Leaf 12 `08-domain/purchase_log.json` is present, propagated, and account-matched.
+- [ ] Leaf 12 `08-domain/purchase_log.json` is present, propagated, and its `cf_assigned_hosting_account_id` selects the pool entry; conflicts halt `POOL_ACCOUNT_DRIFT`.
 - [ ] Success writes `09-deploy/deploy_log.json`, updates `09-network/deploy-index.json`, and advances ledger to `live`.
 - [ ] Dry run writes a shaped deploy log and does not mutate Cloudflare or the ledger.
 - [ ] `LIVENESS_SKIPPED` does not rename `09-deploy/`.

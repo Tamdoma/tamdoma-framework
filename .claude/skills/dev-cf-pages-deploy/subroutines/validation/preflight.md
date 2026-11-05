@@ -81,7 +81,7 @@ inputs:
 
 # Preflight
 
-Validate before mutation: required env vars, pinned Wrangler version, the account-scoped Workers scripts list access read (`GET /accounts/<account_id>/workers/scripts`; an empty list passes, a denied or malformed envelope halts), project-count forecast on the same read, current ledger state, build hash freshness against the ledger `phase_log` baseline, and Leaf 12 `08-domain/purchase_log.json` readiness.
+Validate before mutation: required env vars, pinned Wrangler version, the account-scoped Workers scripts list access read (`GET /accounts/<account_id>/workers/scripts`; an empty list passes, a denied or malformed envelope halts), project-count forecast on the same read, current ledger state, build hash freshness against the ledger `phase_log` baseline, and Leaf 12 `08-domain/purchase_log.json` readiness, where the log's `cf_assigned_hosting_account_id` selects the pool entry and identity conflicts halt `POOL_ACCOUNT_DRIFT` (missing/invalid log or incomplete propagation stays `DOMAIN_NOT_READY`).
 
 Build freshness branches on the ledger's build contract: a frozen (0.3.0) ledger compares the build report's dist hash to the completed build-phase output hash recorded in `phase_log`; renderer (0.4.0) requires `07-build/build-record.json` and compares dist to the completed `site-render` receipt plus every recorded input hash, refusing changed inputs (including a moved ledger domain) by name.
 
