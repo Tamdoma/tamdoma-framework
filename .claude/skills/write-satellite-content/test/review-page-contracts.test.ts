@@ -181,7 +181,7 @@ test('topn_list and comparison flag a missing methodology note', () => {
 
 test('Phoenix dossier values bound through the website form pass and stay city-scoped', () => {
   const body = [
-    'Methodology: ranked by Google rating. Sunward Air holds a 4.9 rating across 312 reviews and answers in 3 hours, Valley Comfort posts 4.6, and Cactus Peak Mechanical sits at 4.2.',
+    'Methodology: ranked by Google rating. Sunward Air holds a 4.9 rating across 312 reviews and answers in 3 hours, Valley Comfort posts 4.6, and Cactus Peak Mechanical sits at 4.2, all per phoenix-reviews.example.',
     'Numbers per phoenix-reviews.example, observed 2026-09-01.'
   ].join('\n');
   const bindings: ClaimBinding[] = [
