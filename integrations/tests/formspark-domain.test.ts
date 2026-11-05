@@ -4,7 +4,7 @@ import path from 'node:path';
 import { describe, expect, test } from 'bun:test';
 import { buildFormName, parseProvisionInput } from '../formspark/input';
 import type { Problem } from '../formspark/input';
-import { createPayload, diffApplied, loadSpamWords, sha256Hex, toApplied } from '../formspark/settings';
+import { createPayload, diffApplied, loadSpamWords, sameRecipients, sha256Hex, toApplied } from '../formspark/settings';
 import type { AppliedSettings, FormCreateFields } from '../formspark/settings';
 
 const REPO_ROOT = process.cwd();
@@ -263,13 +263,11 @@ describe('diffApplied', () => {
     expect(diffApplied(appliedFixture(), formFixture())).toEqual([]);
   });
 
-  test('notification email order matters', () => {
-    const problems = diffApplied(
+  test('notification email order does not matter', () => {
+    expect(diffApplied(
       appliedFixture(),
       formFixture({ notificationEmails: ['b@example.com', 'a@example.com'] })
-    );
-    expect(problemTypes(problems)).toEqual(['settings-drift']);
-    expect(problems[0]?.detail).toContain('notificationEmails');
+    )).toEqual([]);
   });
 
   test('customSpamWords compares via sha256 of the string field', () => {
@@ -307,3 +305,35 @@ describe('diffApplied', () => {
   });
 });
 
+
+describe('sameRecipients', () => {
+  test('the same addresses in any order are equal', () => {
+    expect(sameRecipients(['a@example.com', 'b@example.com'], ['b@example.com', 'a@example.com'])).toBe(true);
+    expect(sameRecipients(['a@example.com'], ['a@example.com'])).toBe(true);
+    expect(sameRecipients([], [])).toBe(true);
+  });
+
+  test('equal multiset with duplicates is still equal', () => {
+    expect(sameRecipients(['a@example.com', 'a@example.com', 'b@example.com'], ['b@example.com', 'a@example.com', 'a@example.com'])).toBe(true);
+  });
+
+  test.each([
+    ['a shorter list', ['a@example.com']],
+    ['a longer list', ['a@example.com', 'b@example.com', 'c@example.com']],
+    ['a changed address', ['a@example.com', 'z@example.com']],
+    ['a different duplicate count', ['a@example.com', 'a@example.com', 'b@example.com']],
+    ['a non-string element', ['a@example.com', 7]],
+    ['a scalar string', 'a@example.com,b@example.com'],
+    ['a non-array', null]
+  ])('an actual of %s is unequal', (_label, actual) => {
+    expect(sameRecipients(['a@example.com', 'b@example.com'], actual)).toBe(false);
+  });
+
+  test('the compare never reorders its input lists', () => {
+    const intended = ['b@example.com', 'a@example.com'];
+    const actual = ['a@example.com', 'b@example.com'];
+    expect(sameRecipients(intended, actual)).toBe(true);
+    expect(intended).toEqual(['b@example.com', 'a@example.com']);
+    expect(actual).toEqual(['a@example.com', 'b@example.com']);
+  });
+});

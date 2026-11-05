@@ -546,6 +546,223 @@ describe('interrupted runs (criterion 5)', () => {
   });
 });
 
+describe('recipient multiset order', () => {
+  const TWO = ['a@example.com', 'b@example.com'];
+
+  test('a PATCHed recipient change whose read-back reorders still reports success, saves the requested order and removes the intent', async () => {
+    const repo = makeRepo();
+    writeEntryYaml(repo, [receiptEntry()]);
+    const forms = new Map([[FORM_ID, formBack(FORM_ID, WS_ID)]]);
+    const calls = stubApi({
+      forms,
+      patch: (id, body) => {
+        const form = forms.get(id);
+        if (form) {
+          Object.assign(form, body);
+          // Formspark's observed behavior: applied but returned reversed.
+          if (Array.isArray(form.notificationEmails)) form.notificationEmails.reverse();
+        }
+        return jsonResponse(200, { id });
+      }
+    });
+    const result = await run(repo, updateArgs(repo, { notificationEmails: ['c@example.com', 'd@example.com'] }));
+
+    expect(result.ok).toBe(true);
+    expect(result.problems).toEqual([]);
+    expect(patchCalls(calls)).toHaveLength(1);
+    expect(loadReceipt(repo).entries[0]!.applied.notification_emails).toEqual(['c@example.com', 'd@example.com']);
+    expect(fs.existsSync(intentPath(repo, KEY))).toBe(false);
+  });
+
+  test.each([
+    ['the stored intent order', ['c@example.com', 'd@example.com'], ['c@example.com', 'd@example.com']],
+    ['the remote order', ['d@example.com', 'c@example.com'], ['d@example.com', 'c@example.com']]
+  ])('a pending intent already on the remote in another order reconciles with no PATCH when rerun in %s', async (_label, change, expected) => {
+    const repo = makeRepo();
+    writeEntryYaml(repo, [receiptEntry()]);
+    writeIntent(repo, makeIntent({
+      change: { notification_emails: ['c@example.com', 'd@example.com'] }
+    }));
+    const calls = stubApi({
+      forms: new Map([[FORM_ID, formBack(FORM_ID, WS_ID, { notificationEmails: ['d@example.com', 'c@example.com'] })]])
+    });
+    const result = await run(repo, updateArgs(repo, { notificationEmails: change }));
+
+    expect(result.ok).toBe(true);
+    expect(patchCalls(calls)).toHaveLength(0);
+    expect(loadReceipt(repo).entries[0]!.applied.notification_emails).toEqual(expected);
+    expect(fs.existsSync(intentPath(repo, KEY))).toBe(false);
+  });
+
+  test('a run stopped after the receipt save, the receipt holding the intended recipients in another order than the intent, retires the intent with no PATCH and keeps the receipt order', async () => {
+    const repo = makeRepo();
+    writeEntryYaml(repo, [receiptEntry({
+      applied: { ...receiptEntry().applied, notification_emails: ['c@example.com', 'd@example.com'] }
+    })]);
+    writeIntent(repo, makeIntent({
+      change: { notification_emails: ['d@example.com', 'c@example.com'] }
+    }));
+    const beforeReceipt = fs.readFileSync(receiptPath(repo), 'utf8');
+    const calls = stubApi({
+      forms: new Map([[FORM_ID, formBack(FORM_ID, WS_ID, { notificationEmails: ['d@example.com', 'c@example.com'] })]])
+    });
+    const result = await run(repo, updateArgs(repo, { notificationEmails: ['d@example.com', 'c@example.com'] }));
+
+    expect(result.ok).toBe(true);
+    expect(patchCalls(calls)).toHaveLength(0);
+    expect(fs.readFileSync(receiptPath(repo), 'utf8')).toBe(beforeReceipt);
+    expect(fs.existsSync(intentPath(repo, KEY))).toBe(false);
+  });
+
+  test('a change that only reorders the recorded recipients sends no PATCH and writes no intent', async () => {
+    const repo = makeRepo();
+    writeEntryYaml(repo, [receiptEntry({
+      applied: { ...receiptEntry().applied, notification_emails: TWO }
+    })]);
+    const beforeReceipt = fs.readFileSync(receiptPath(repo), 'utf8');
+    const calls = stubApi({
+      forms: new Map([[FORM_ID, formBack(FORM_ID, WS_ID, { notificationEmails: [...TWO].reverse() })]])
+    });
+    const result = await run(repo, updateArgs(repo, { notificationEmails: [...TWO].reverse() }));
+
+    expect(result.ok).toBe(true);
+    expect(problemTypes(result)).toEqual([]);
+    expect((result.info as Problem[]).map((problem) => problem.type)).toEqual(['already-applied']);
+    expect(patchCalls(calls)).toHaveLength(0);
+    expect(fs.existsSync(intentPath(repo, KEY))).toBe(false);
+    expect(fs.readFileSync(receiptPath(repo), 'utf8')).toBe(beforeReceipt);
+  });
+
+  test('a reordered remote recipient list reports no settings drift beside a real change', async () => {
+    const repo = makeRepo();
+    writeEntryYaml(repo, [receiptEntry({
+      applied: { ...receiptEntry().applied, notification_emails: TWO }
+    })]);
+    const calls = stubApi({
+      forms: new Map([[FORM_ID, formBack(FORM_ID, WS_ID, { notificationEmails: [...TWO].reverse() })]])
+    });
+    const result = await run(repo, updateArgs(repo, { emailThreading: false }));
+
+    expect(result.ok).toBe(true);
+    expect(patchCalls(calls)).toHaveLength(1);
+    expect(patchCalls(calls)[0]?.body).toEqual({ emailThreading: false });
+    expect((result.info as Problem[]).map((problem) => problem.type)).toEqual([]);
+  });
+
+  test('a reconciling run reports no drift for a remote holding the recipients in another order', async () => {
+    const repo = makeRepo();
+    writeEntryYaml(repo, [receiptEntry({
+      applied: { ...receiptEntry().applied, notification_emails: TWO }
+    })]);
+    writeIntent(repo, makeIntent());
+    const calls = stubApi({
+      forms: new Map([[FORM_ID, formBack(FORM_ID, WS_ID, {
+        notificationEmails: [...TWO].reverse(),
+        emailThreading: false
+      })]])
+    });
+    const result = await run(repo, updateArgs(repo, { emailThreading: false }));
+
+    expect(result.ok).toBe(true);
+    expect(patchCalls(calls)).toHaveLength(0);
+    expect((result.info as Problem[]).map((problem) => problem.type)).toEqual(['intent-reconciled']);
+    expect(fs.existsSync(intentPath(repo, KEY))).toBe(false);
+  });
+
+  test.each([
+    ['an added address', ['a@example.com', 'b@example.com', 'e@example.com']],
+    ['a removed address', ['a@example.com']],
+    ['a changed address', ['a@example.com', 'z@example.com']],
+    ['a changed duplicate count', ['a@example.com', 'a@example.com', 'b@example.com']]
+  ])('a request that changes recipients by %s still sends a PATCH and lands the new list', async (_label, recipients) => {
+    const repo = makeRepo();
+    writeEntryYaml(repo, [receiptEntry({
+      applied: { ...receiptEntry().applied, notification_emails: TWO }
+    })]);
+    const calls = stubApi({ forms: new Map([[FORM_ID, formBack(FORM_ID, WS_ID)]]) });
+    const result = await run(repo, updateArgs(repo, { notificationEmails: recipients }));
+
+    expect(result.ok).toBe(true);
+    expect(patchCalls(calls)).toHaveLength(1);
+    expect(patchCalls(calls)[0]?.body).toEqual({ notificationEmails: recipients });
+    expect(loadReceipt(repo).entries[0]!.applied.notification_emails).toEqual(recipients);
+    expect(fs.existsSync(intentPath(repo, KEY))).toBe(false);
+  });
+
+  test.each([
+    ['a changed address', ['x@example.com', 'd@example.com']],
+    ['a changed duplicate count', ['c@example.com', 'c@example.com', 'd@example.com']]
+  ])('a rerun requesting different recipients while an intent pends is refused: %s', async (_label, recipients) => {
+    const repo = makeRepo();
+    writeEntryYaml(repo, [receiptEntry()]);
+    writeIntent(repo, makeIntent({
+      change: { notification_emails: ['c@example.com', 'd@example.com'] }
+    }));
+    const beforeIntent = fs.readFileSync(intentPath(repo, KEY), 'utf8');
+    const calls = stubApi({ forms: new Map([[FORM_ID, formBack(FORM_ID, WS_ID)]]) });
+    const result = await run(repo, updateArgs(repo, { notificationEmails: recipients }));
+
+    expect(result.ok).toBe(false);
+    expect(problemTypes(result)).toEqual(['intent-conflict']);
+    expect(calls).toHaveLength(0);
+    expect(fs.readFileSync(intentPath(repo, KEY), 'utf8')).toBe(beforeIntent);
+  });
+
+  test.each([
+    ['different addresses', ['c@example.com', 'e@example.com']],
+    ['a different duplicate count', ['c@example.com', 'c@example.com', 'd@example.com']]
+  ])('a read-back with %s still reports unexpected-remote-state and keeps the intent', async (_label, readBack) => {
+    const repo = makeRepo();
+    writeEntryYaml(repo, [receiptEntry()]);
+    const forms = new Map([[FORM_ID, formBack(FORM_ID, WS_ID)]]);
+    const calls = stubApi({
+      forms,
+      patch: (id, body) => {
+        const form = forms.get(id);
+        if (form) {
+          Object.assign(form, body);
+          form.notificationEmails = readBack;
+        }
+        return jsonResponse(200, { id });
+      }
+    });
+    const result = await run(repo, updateArgs(repo, { notificationEmails: ['c@example.com', 'd@example.com'] }));
+
+    expect(result.ok).toBe(false);
+    expect(problemTypes(result)).toEqual(['unexpected-remote-state']);
+    expect(patchCalls(calls)).toHaveLength(1);
+    expect(fs.existsSync(intentPath(repo, KEY))).toBe(true);
+    expect(loadReceipt(repo).entries[0]!.applied.notification_emails).toEqual(RECIPIENTS);
+  });
+
+  test.each([
+    ['a scalar string', 'c@example.com,d@example.com'],
+    ['a numeric element', ['c@example.com', 7]],
+    ['null', null]
+  ])('a remote notificationEmails of %s still reports a read-back mismatch', async (_label, remoteValue) => {
+    const repo = makeRepo();
+    writeEntryYaml(repo, [receiptEntry()]);
+    const forms = new Map([[FORM_ID, formBack(FORM_ID, WS_ID)]]);
+    const calls = stubApi({
+      forms,
+      patch: (id, body) => {
+        const form = forms.get(id);
+        if (form) {
+          Object.assign(form, body);
+          form.notificationEmails = remoteValue;
+        }
+        return jsonResponse(200, { id });
+      }
+    });
+    const result = await run(repo, updateArgs(repo, { notificationEmails: ['c@example.com', 'd@example.com'] }));
+
+    expect(result.ok).toBe(false);
+    expect(problemTypes(result)).toEqual(['unexpected-remote-state']);
+    expect(patchCalls(calls)).toHaveLength(1);
+    expect(fs.existsSync(intentPath(repo, KEY))).toBe(true);
+  });
+});
+
 describe('parseUpdateChange', () => {
   test('normalizes a valid partial change and rejects the protected fields', () => {
     const parsed = parseUpdateChange(JSON.stringify({ emailThreading: false }));
