@@ -109,7 +109,11 @@ const MD_LINK = /!?\[([^\]]*)\]\(([^)]+)\)/g;
 const MD_IMAGE = /^!\[([^\]]*)\]\(([^)]+)\)$/;
 const MEDIA_PATH_LINE = /^media_path\s*:\s*(\S+)$/;
 const CAPTION_LINE = /^(?:\*([^*]+)\*|_([^_]+)_|caption\s*:\s*(.+))$/i;
-const PRICE_CELL = /(?:\d|[$€£])/;
+// A price cell is a non-label cell (never cells[0]) holding a digit run
+// immediately beside $, € or £ (one space allowed), or a standalone
+// currency-code token beside a digit run. Digits alone — dimensions, steel
+// grades, model codes — are not price evidence (price-cell-evidence, 2a).
+const PRICE_CELL = /\d ?[$€£]|[$€£] ?\d|\b(?:EUR|USD|GBP|AUD|CAD|NZD|CHF|HRK) \d|\d \b(?:EUR|USD|GBP|AUD|CAD|NZD|CHF|HRK)\b/;
 
 const HREF_PROP = /href$/i;
 const ACTION_PROP = /^action$/i;
@@ -308,7 +312,7 @@ function deriveRelations(units) {
     let linkCounter = 0;
     for (const unit of sourceUnits) {
       if (unit.kind === 'table-row') {
-        const priceCell = unit.cells.find((cell) => PRICE_CELL.test(cell));
+        const priceCell = unit.cells.slice(1).find((cell) => PRICE_CELL.test(cell));
         if (priceCell !== undefined) {
           const parts = [
             { localId: unit.localId + '.service', text: unit.cells[0] || '' },
