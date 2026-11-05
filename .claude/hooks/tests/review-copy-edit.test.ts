@@ -191,6 +191,26 @@ describe('satellite link-target set compare', () => {
     expect(moved).toMatchObject({ code: 0, stdout: '' });
   });
 
+  test('removing a target\'s last link fails with link_targets_changed', () => {
+    const target: string = place(path.join(tmpDir, 'satellite-removed'));
+    const body = path.join(target, 'site-1/04-content/bodies/home.body.md');
+    applyEdit({
+      file: body,
+      from: '[[BODY_LINK_HOST]] is one name you could look into.',
+      to: '[Hollow Brook Physical Therapy](https://hollowbrookpt.example/) is one name you could look into.',
+    });
+    const before: string = path.join(tmpDir, 'satellite-removed.before.json');
+    expect(run(['record', 'satellite', target, before]).code).toBe(0);
+    applyEdit({
+      file: body,
+      from: '[Hollow Brook Physical Therapy](https://hollowbrookpt.example/) is one name you could look into.',
+      to: 'That clinic is one name you could look into.',
+    });
+    const removed: Run = run(['check', 'satellite', target, before]);
+    expect(removed.code).toBe(1);
+    expect(removed.stdout).toContain('REVIEW_EDIT_FINDING link_targets_changed site-1/bodies/home');
+  });
+
   test('a before-record written with multiset link_targets is read correctly', () => {
     const target: string = place(path.join(tmpDir, 'satellite-legacy'));
     const body = path.join(target, 'site-1/04-content/bodies/home.body.md');
