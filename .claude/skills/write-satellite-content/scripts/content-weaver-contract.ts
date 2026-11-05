@@ -1356,7 +1356,9 @@ export function buildPageProperNounAllowlist(
 export function unknownProperNoun(text: string, allowlist: string[], opts?: { skipHeadings?: boolean }): string | null {
   let body = stripMarkdownLinks(text);
   if (opts?.skipHeadings !== false) {
-    const headingLines = new Set(findBodyHeadings(body).map((heading) => heading.line));
+    const headingLines = new Set(findBodyHeadings(body).flatMap((heading) =>
+      heading.text.split("\n").map((_, offset) => heading.line + offset)
+    ));
     body = body
       .split("\n")
       .filter((_, index) => !headingLines.has(index + 1))
