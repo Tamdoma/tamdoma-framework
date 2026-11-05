@@ -1240,6 +1240,34 @@ describe("inline-claim-credit", () => {
     );
   });
 
+  test("heading figure after punctuation uses only non-heading section credit (F1)", () => {
+    const rating = binding("Perfect Med Spa 57", "google_rating", "google_rating", "https://mesa.example/spa");
+    const credit = "Perfect Med Spa 57 holds a [4.9 rating](" + SPA_GBP + ").";
+    const cases = [
+      { body: "## Why this clinic? A 4.9 rating\n\n" + credit, credited: true },
+      { body: "## Why this clinic? A [4.9 rating](" + SPA_GBP + ")\n\nPlain text.", credited: false },
+      { body: "## The 4.9-rated clinics\n\n### Why this clinic? A [4.9 rating](" + SPA_GBP + ")\n\nPlain text.", credited: false },
+      { body: "Why this clinic?\nA 4.9 rating\n---\n\n" + credit, credited: true },
+      { body: "Why this clinic?\nA [4.9 rating](" + SPA_GBP + ")\n---\n\nPlain text.", credited: false }
+    ];
+    const failures = cases.map(({ body }) => runReviewPageChecks(
+      { slug: SPA_OPTS.pageSlug, page_kind: SPA_OPTS.pageKind, cross_links: [] },
+      serializeMarkdownDocument({ slug: SPA_OPTS.pageSlug }, body),
+      {
+        geography: SPA_GEO,
+        allowlist: ["Perfect Med Spa 57", "Mesa"],
+        claim_bindings: [rating],
+        dilutor_urls: [],
+        client_url: SPA_OPTS.clientUrl,
+        page_slug: SPA_OPTS.pageSlug,
+        planned_topn_slug: null
+      }
+    ));
+    assert.deepEqual(failures, cases.map(({ credited }) => credited ? [] : [
+      { reason: "unsourced_number", message: "CLAIM_BINDING_WRONG_PROVIDER: 4.9" }
+    ]));
+  });
+
   test("heading figure fails without in-section same-binding credit (crit 2)", () => {
     const rating = binding("Perfect Med Spa 57", "google_rating", "google_rating", "https://mesa.example/spa");
     const countGeo = {
