@@ -272,7 +272,12 @@ describe("recorded ingest+triage session on the triage-rule-edges bundle (replay
       (f) => f.category === "sitemap-membership" && JSON.stringify(f).includes("/orphan/"),
     );
     expect(sitemapFindings.length, "findings.json carries the sitemap orphan fact").toBe(1);
-    expect(sitemapFindings[0].source_file).toContain("sitemaps_all.csv");
+    // sitemap-membership-mapper: membership facts cite the link export, never sitemaps_all.
+    expect(sitemapFindings[0].source_file).toContain("all_inlinks.csv");
+    const everyMembership = (findings.findings ?? []).filter((f) => f.category === "sitemap-membership");
+    for (const f of everyMembership) {
+      expect(f.source_file, "every sitemap-membership finding cites the link export").toBe("all_inlinks.csv");
+    }
   });
 
   test("description lengths classify at the 70 to 160 bounds", () => {

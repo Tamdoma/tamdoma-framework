@@ -411,6 +411,11 @@ describe('seo-spider blueprint and subroutine contracts', () => {
     expect(sitemapsRow).toBeDefined();
     expect(sitemapsRow).toMatch(/orphan/i);
     expect(sitemapsRow).toContain('`Inlinks`');
+
+    // sitemap-membership-mapper: the mapper, not the sitemaps handler, is the
+    // named producer of sitemap-membership facts, reading the link export.
+    expect(ingest).toContain('map-sitemap-membership.ts');
+    expect(ingest).toMatch(/all_inlinks|links_all_inlinks/);
   });
 
   test('meta-description lengths of 70 to 160 characters are the rule-table bounds', () => {
