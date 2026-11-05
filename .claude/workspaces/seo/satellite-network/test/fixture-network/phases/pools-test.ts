@@ -3,7 +3,7 @@
 //      per distinct site geo (city|region|country dedup) over artifact pools
 //      plus 00-network/providers.json, failing on nonzero exit or any
 //      POOL_SMELL_FAILED line.
-//  C4: every persona business_name token that a template draws from the topic
+//  C4: every drawn persona business_name token that a template draws from the topic
 //      slot comes from the frozen network name-topics, never from the skill
 //      hvac/archetype topic vocabulary. partner_business templates have no
 //      {topic} slot, so the frozen-word presence check skips partner sites;
@@ -61,9 +61,13 @@ const assertNameTopics = (ctx: Ctx, sites: FixtureSite[]): number => {
   }
   const frozen = topicWords(readJson<{ topics: string[] }>(nameTopicsPath).topics);
   const forbidden = forbiddenWords(runnerPaths.name_pool_dir, frozen);
+  // working-title-name D11: a site named after its working_title drew no
+  // name, so only drawn names carry pool vocabulary to check.
+  const titles = new Map(readJson<{ sites: Array<{ site_id: string; working_title: string }> }>(join(FIXTURE_ROOT, 'control', 'satellite-network-config.json')).sites.map((site) => [site.site_id, site.working_title]));
   let namesWithTopic = 0;
   for (const site of sites) {
     const persona = readJson<{ business_name: string }>(join(siteRoot(ctx, site.site_id), '01-persona', 'persona.json'));
+    if (persona.business_name === titles.get(site.site_id)) continue;
     const tokens = tokensOf(persona.business_name);
     const hits = [...tokens].filter((word) => forbidden.has(word));
     if (hits.length > 0) {
