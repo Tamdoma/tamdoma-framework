@@ -97,11 +97,11 @@ const assertReason = (label: string, line: string | undefined, key: string, rout
   process.stdout.write("markerless-owned-dep-names-ok" + NL);
 }
 
-// Case 2: a never-shipped consumer value on a script name prints the same
-// ownership text with the script routes.
+// Case 2: a never-shipped consumer value on a script name the release
+// declares prints the same ownership text with the script routes.
 {
   const chain = genChain({
-    "package.json": consumerPkg({ build: "b1", lint: "consumer-lint" }, { "left-pad": "1.0.0" }),
+    "package.json": consumerPkg({ build: "rogue", legacy: "old" }, { "left-pad": "1.0.0" }),
   });
   const dir: string = chain.dir;
   const before = snapshotInventory(dir);
@@ -113,7 +113,7 @@ const assertReason = (label: string, line: string | undefined, key: string, rout
   if (lines.length !== 1) {
     throw new Error("expected one refusal for the owned script name, got " + JSON.stringify(lines));
   }
-  assertReason("scripts.lint", lines[0], "scripts.lint", SCRIPT_ROUTES);
+  assertReason("scripts.build", lines[0], "scripts.build", SCRIPT_ROUTES);
   assertTreeUnchanged(dir, before, chain.pre);
   if (existsSync(path.join(dir, MARKER))) {
     throw new Error("refusal wrote the marker");
