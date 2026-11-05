@@ -86,6 +86,7 @@ import type { RecoveredChildProof } from '../infrastructure/hook-state-core';
 import type { TranscriptEntry } from '../infrastructure/effort-evidence';
 import { writeFailure } from './effort-evidence-reconcile';
 import { readEffectivePhaseSnapshot } from '../infrastructure/phase-actor';
+import { attemptEvidenceClear, readResidueFreshness } from '../infrastructure/residue-triage';
 import { withLeaseLock } from '../infrastructure/session-lease';
 import { completeDispatch, completeDispatchResult, formatCompletionNotice } from '../posttool/skill-completion';
 import type { CompletionResult } from '../posttool/skill-completion';
@@ -795,11 +796,12 @@ function stillWaiting(state: HookStateData, step: string, exceptKey: string): st
       : 'direct-mode';
     if (entryPhase === step) names.push(`deferred_progressions ${key}`);
   }
+  const fresh = readResidueFreshness();
   for (const [key, record] of Object.entries(state.skill_dispatches ?? {})) {
     if (key === exceptKey) continue;
     const match = matchFor(record);
     if ((match.phase ?? record.skill) !== step) continue;
-    if (record.completed_at === undefined || record.failure_evidence !== undefined) {
+    if (record.completed_at === undefined || (record.failure_evidence !== undefined && !attemptEvidenceClear(state, { key, log_path: record.log_path, opened_at: record.opened_at, failure_evidence: record.failure_evidence, completion_outcome: record.completion_outcome }, fresh))) {
       names.push(`dispatch ${key}`);
     }
   }
