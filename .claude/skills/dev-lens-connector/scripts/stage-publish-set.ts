@@ -171,6 +171,7 @@ export function localAssetRefs(html: string, htmlDir: string, root: string): { s
 function buildPublishMap(variantsDir: string, pages: PublishPage[]): { staged: Map<string, string>; skipped: string[] } {
   const staged = new Map<string, string>();
   const skipped: string[] = [];
+  const declaredPaths: Set<string> = new Set(pages.map((page) => page.servedPath));
   const register = (servedPath: string, sourceAbs: string): void => {
     const existing = staged.get(servedPath);
     if (existing !== undefined) {
@@ -199,7 +200,7 @@ function buildPublishMap(variantsDir: string, pages: PublishPage[]): { staged: M
       const rel = relative(page.sourceRoot, depAbs);
       if (isNeverStaged(rel)) {
         skipped.push(rel);
-      } else if (rel.toLowerCase().endsWith('.html')) {
+      } else if (rel.toLowerCase().endsWith('.html') && !declaredPaths.has(prefix + rel)) {
         throw new Error(`${rel} under ${page.sourceRoot} enters the publish set only as a dependency of ${page.servedPath}`);
       } else {
         register(prefix + rel, depAbs);
