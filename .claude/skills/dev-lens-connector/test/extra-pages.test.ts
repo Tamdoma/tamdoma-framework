@@ -227,6 +227,31 @@ describe('criterion 2: restyle keeps extra pages and card order', (): void => {
 });
 
 describe('criterion 4: stager halts naming the path, before copying', (): void => {
+  test('canonical page paths agree with evidence and reject aliased collisions before copying', (): void => {
+    withFixture((root: string): void => {
+      const f: LoopFixture = makeLoopFixture(root);
+      write(f.extraPagesJson, JSON.stringify([{ root: f.extraRoot, served_prefix: 'pages/.', pages: ['./zeta.html'] }]));
+      const first: ReturnType<typeof runLoopPipeline> = runLoopPipeline(f, f.extraPagesJson);
+      const checked: SpawnSyncReturns<string> = runEvidence(f);
+      write(join(f.out, 'sentinel.txt'), 'unchanged');
+      const secondRoot: string = join(root, 'second-pages');
+      write(join(secondRoot, 'zeta.html'), '<html>different zeta</html>');
+      write(f.extraPagesJson, JSON.stringify([
+        { root: f.extraRoot, served_prefix: 'pages', pages: ['zeta.html'] },
+        { root: secondRoot, served_prefix: 'pages/.', pages: ['./zeta.html'] }
+      ]));
+      const collided: ReturnType<typeof runLoopPipeline> = runLoopPipeline(f, f.extraPagesJson);
+      expect(collided.staged.status, collided.staged.stdout + collided.staged.stderr).toBe(1);
+      expect(collided.staged.stderr).toContain('pages/zeta.html');
+      expect(readFileSync(join(f.out, 'sentinel.txt'), 'utf8')).toBe('unchanged');
+      expect(readFileSync(join(f.out, 'pages/zeta.html'), 'utf8')).toBe(readFileSync(join(f.extraRoot, 'zeta.html'), 'utf8'));
+      expect(first.gallery.status, first.gallery.stdout + first.gallery.stderr).toBe(0);
+      expect(first.staged.status, first.staged.stdout + first.staged.stderr).toBe(0);
+      expect(cardLinks(first.index)).toEqual(['final.html', 'pages/zeta.html']);
+      expect(checked.status, checked.stdout + checked.stderr).toBe(0);
+    });
+  });
+
   function expectHalt(f: LoopFixture, extraPages: unknown[] | string, round: string, named: string): void {
     const extraPath: string = join(root_of(f), 'halt-extra.json');
     write(extraPath, JSON.stringify(extraPages));
