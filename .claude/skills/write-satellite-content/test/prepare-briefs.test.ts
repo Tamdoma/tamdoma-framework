@@ -2843,6 +2843,27 @@ describe('ranked window assignment', () => {
     expect(fs.existsSync(path.join(repo.artifact, 'site-4/04-content/briefs/top-peer.json'))).toBe(false);
   });
 
+  test('one- and two-provider orders keep repeated clamped windows', async () => {
+    for (const size of [1, 2]) {
+      const repo: RepoFixture = makeRepo();
+      const order: string[] = ORDER.slice(0, size);
+      const sitePages: PageSpec[] = ['top-a', 'top-b', 'top-c'].map((slug: string): PageSpec => ({
+        slug, page_kind: 'topn_list', display_title: slug, providers: order
+      }));
+      writeConfig(repo, ['site-1']);
+      writeLedger(repo, ['site-1'], null);
+      writeSite(repo, 'site-1', sitePages);
+      writeRankLinkPlan(repo, 'site-1', sitePages, 'top-a');
+      writePools(repo);
+      writeDossier(repo, order);
+
+      expectOk(await runPrep(repo));
+      for (const page of sitePages) {
+        expect(readBrief(repo, 'site-1', page.slug).ranked_window).toEqual({ start: 1, length: size });
+      }
+    }
+  });
+
   test('a four-provider order repeats openings without inventing slots', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
