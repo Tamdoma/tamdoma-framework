@@ -10,13 +10,15 @@
  * selection record (--state, default .spec/orchestrator/state.md), the selected
  * artifact's live bytes plus its local assets are also re-hashed against the
  * summary files[] and selected_artifact_hash, so bytes changed after the
- * selection or the review void the evidence. Loop rounds require a staged
- * final.html and record review: none (refine round). Prints the checked hash
+ * selection or the review void the evidence. Loop rounds derive the intended
+ * page set from the staged gallery's card links, require it to equal the staged
+ * HTML set, and record review: none (refine round). Prints the checked hash
  * list for Step 6.
  */
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { decodeHtml } from '../../../../shared/html-entities';
 import { localAssetRefs } from './stage-publish-set';
 import { readActiveSet, selectedArtifactDeps } from '../../_shared/scripts/active-set';
 import { MockupDependencyError, mockupDependencyFiles } from '../../_shared/scripts/mockup-dependencies';
@@ -90,10 +92,40 @@ if (import.meta.main) {
   const files = staged.map((path) => ({ path, sha256: sha256File(join(publishDir, path)) }));
 
   if (round > 1) {
-    if (!staged.includes('final.html')) {
-      halt('REVIEW_EVIDENCE_STALE', 'refine round ' + round + ' staged set has no final.html');
+    // The staged gallery is the authority for the intended page set: its card
+    // links must equal the staged HTML pages (index.html itself is gallery
+    // furniture), and files[] leads with those pages in card order so a later
+    // restyle replays the same order.
+    const indexPath = join(publishDir, 'index.html');
+    if (!existsSync(indexPath)) {
+      halt('REVIEW_EVIDENCE_MISSING', 'refine round ' + round + ' staged set has no index.html; run stage-publish-set.ts first');
     }
-    console.log(JSON.stringify({ ok: true, round, review: 'none (refine round)', files }, null, 2));
+    const indexHtml = readFileSync(indexPath, 'utf8');
+    const linkedPages: string[] = [];
+    for (const anchor of indexHtml.matchAll(/<a\b[^>]*\bdata-variant-card(?:\s|=|>|\/)[^>]*>/gi)) {
+      const href = /\bhref\s*=\s*"([^"]*)"/i.exec(anchor[0]);
+      if (href !== null) linkedPages.push(decodeHtml(href[1].replace(/^\.\//, '')));
+    }
+    const stagedPages = staged.filter((path) => path.toLowerCase().endsWith('.html') && path !== 'index.html');
+    const linkedSet = new Set(linkedPages);
+    if (!linkedSet.has('final.html')) {
+      halt('REVIEW_EVIDENCE_STALE', 'refine round ' + round + ' staged gallery has no card linking final.html');
+    }
+    const stagedPageSet = new Set(stagedPages);
+    const problems: string[] = [];
+    for (const page of linkedSet) {
+      if (!stagedPageSet.has(page)) problems.push('gallery links ' + page + ' but no such HTML page is staged');
+    }
+    for (const page of stagedPages) {
+      if (!linkedSet.has(page)) problems.push(page + ' is staged but no gallery card links it');
+    }
+    if (problems.length > 0) {
+      halt('REVIEW_EVIDENCE_STALE', 'staged pages differ from gallery card links: ' + problems.join('; '));
+    }
+    const byPath = new Map(files.map((file) => [file.path, file]));
+    const linkedFiles = linkedPages.map((page) => byPath.get(page)).filter((file): file is (typeof files)[number] => file !== undefined);
+    const ordered = [...linkedFiles, ...files.filter((file) => !linkedSet.has(file.path))];
+    console.log(JSON.stringify({ ok: true, round, review: 'none (refine round)', files: ordered }, null, 2));
     process.exit(0);
   }
 
