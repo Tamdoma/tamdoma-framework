@@ -1,0 +1,160 @@
+// Shared ranked-window library for top-N satellite pages. assignRankedWindows
+// hands each page a deterministic printed window of ranking.order per order
+// group: fixed windows stay, one planned page covers the client's earned
+// rank, and every window gets a distinct opening run until the order runs
+// out and repeats honestly. checkRankedList judges a rendered body against
+// the order, the true ol numbering, the brief's window and the planned
+// page's client placement.
+
+import MarkdownIt from 'markdown-it';
+import { parse, type HTMLElement } from 'node-html-parser';
+import { rankedListItems } from './ranked-list';
+
+export type RankedWindow = { start: number; length: number };
+
+export type RankedPageInventory = {
+  site_id: string;
+  slug: string;
+  orderKey: string;
+  order: string[];
+  planned: boolean;
+  fixedWindow: RankedWindow | null;
+  clientName?: string;
+};
+
+const printedLength = (window: RankedWindow, orderLength: number): number =>
+  Math.min(window.length, orderLength - window.start + 1);
+
+const windowContains = (window: RankedWindow, rank: number, orderLength: number): boolean =>
+  rank >= window.start && rank < window.start + printedLength(window, orderLength);
+
+// Distinctness is judged on the opening run: the first four printed
+// providers are what a reader sees before the windows converge.
+const openingKey = (window: RankedWindow, order: string[]): string =>
+  order.slice(window.start - 1, window.start - 1 + Math.min(4, printedLength(window, order.length))).join('\u001f');
+
+const coverWindow = (rank: number, orderLength: number): RankedWindow => {
+  const start = Math.min(rank, Math.max(1, orderLength - 2));
+  return { start, length: Math.min(5, orderLength - start + 1) };
+};
+
+export function assignRankedWindows(pages: RankedPageInventory[]): Map<string, RankedWindow> {
+  const groups = new Map<string, RankedPageInventory[]>();
+  for (const page of pages) {
+    const group = groups.get(page.orderKey) ?? [];
+    group.push(page);
+    groups.set(page.orderKey, group);
+  }
+  const assigned = new Map<string, RankedWindow>();
+  for (const group of groups.values()) {
+    const order = group[0].order;
+    const n = order.length;
+    if (n < 3) continue;
+    const candidates: RankedWindow[] = [];
+    for (let start = 1; start <= Math.max(1, n - 2); start += 1) {
+      const length = Math.min(5, n - start + 1);
+      if (length >= 3) candidates.push({ start, length });
+    }
+    // The brief without client_name predates the field: the client is the
+    // head of the order, the pre-change invariant.
+    const clientName = group.find((page) => page.clientName !== undefined)?.clientName ?? order[0] ?? '';
+    const clientRank = order.indexOf(clientName) + 1;
+    const usedOpenings = new Set<string>();
+    let fixedCovers = false;
+    for (const page of group) {
+      if (page.fixedWindow === null) continue;
+      assigned.set(page.site_id + '/' + page.slug, page.fixedWindow);
+      usedOpenings.add(openingKey(page.fixedWindow, order));
+      if (windowContains(page.fixedWindow, clientRank, n)) fixedCovers = true;
+    }
+    const claim = (page: RankedPageInventory, window: RankedWindow): void => {
+      assigned.set(page.site_id + '/' + page.slug, window);
+      usedOpenings.add(openingKey(window, order));
+    };
+    let coverTarget: RankedPageInventory | null = null;
+    if (clientRank >= 1 && !fixedCovers) {
+      coverTarget = group.find((page) => page.fixedWindow === null && page.planned) ?? null;
+      if (coverTarget !== null) claim(coverTarget, coverWindow(clientRank, n));
+    }
+    for (const page of group) {
+      if (page.fixedWindow !== null || page === coverTarget) continue;
+      const window =
+        candidates.find((candidate) => !usedOpenings.has(openingKey(candidate, order)) && !windowContains(candidate, clientRank, n)) ??
+        candidates.find((candidate) => !windowContains(candidate, clientRank, n)) ??
+        candidates[0];
+      claim(page, window);
+    }
+  }
+  return assigned;
+}
+
+export function checkRankedList(input: {
+  body: string;
+  order: string[];
+  label: string;
+  window: RankedWindow | null;
+  plannedPage: boolean;
+  clientLinkExpected: boolean;
+  clientUrl: string;
+  clientName: string;
+}): { code: string; detail: string }[] {
+  const { order, label, window, plannedPage, clientLinkExpected, clientUrl, clientName } = input;
+  const root = parse(new MarkdownIt({ html: true }).render(input.body));
+  const findings: { code: string; detail: string }[] = [];
+  const found = rankedListItems(root, order);
+  if (found === null) return [{ code: 'ranked_list_section_missing', detail: '' }];
+  const { items, start } = found;
+  const clientRank = order.indexOf(clientName) + 1;
+  const itemLinksClient = (item: HTMLElement): boolean =>
+    item.querySelectorAll('a').some((anchor) => {
+      const href = anchor.getAttribute('href');
+      return href !== undefined && URL.canParse(href) && new URL(href).href === new URL(clientUrl).href;
+    });
+  if (items[0].provider !== null && start !== order.indexOf(items[0].provider) + 1) {
+    findings.push({ code: 'ranked_list_numbering', detail: '' });
+  }
+  items.forEach((item, index) => {
+    if (start + index > order.length) {
+      findings.push({ code: 'ranked_list_extra_item', detail: item.el.text.trim() });
+    } else if (item.provider !== order[start - 1 + index] && (index !== clientRank - start || !itemLinksClient(item.el))) {
+      findings.push({ code: 'ranked_list_item_wrong_provider', detail: item.el.text.trim() });
+    }
+  });
+  if (window !== null && (start !== window.start || items.length !== printedLength(window, order.length))) {
+    findings.push({
+      code: 'ranked_list_window_mismatch',
+      detail: 'expected start ' + window.start + ' length ' + window.length + ', printed start ' + start + ' length ' + items.length,
+    });
+  }
+  if (!plannedPage) return findings;
+  // window set: the brief decides whether the client must be in the printed
+  // run. window null: the legacy contract, the client rank inside whatever
+  // the page printed.
+  const covers =
+    window === null
+      ? clientRank >= start && clientRank < start + items.length
+      : clientRank >= window.start && clientRank < window.start + printedLength(window, order.length);
+  const clientPrinted = items.some((item) => item.provider === clientName || itemLinksClient(item.el));
+  if ((window === null || covers) && !clientPrinted) {
+    findings.push({ code: 'ranked_list_excludes_client', detail: '' });
+  }
+  if (!clientLinkExpected) return findings;
+  if (covers) {
+    const slot = items[clientRank - start];
+    if (slot === undefined || !itemLinksClient(slot.el)) {
+      findings.push({ code: 'ranked_list_client_link_wrong_item', detail: clientUrl });
+    }
+  } else {
+    // An excluding window still allows the client link as prose: one body
+    // anchor outside any list or footer inside a paragraph naming label.
+    const proseLink = root.querySelectorAll('a').some((anchor) => {
+      const href = anchor.getAttribute('href');
+      if (href === undefined || !URL.canParse(href) || new URL(href).href !== new URL(clientUrl).href) return false;
+      if (anchor.closest('ol') !== null || anchor.closest('footer') !== null) return false;
+      const paragraph = anchor.closest('p');
+      return paragraph !== null && paragraph.text.includes(label);
+    });
+    if (!proseLink) findings.push({ code: 'ranked_list_client_link_wrong_item', detail: clientUrl });
+  }
+  return findings;
+}
