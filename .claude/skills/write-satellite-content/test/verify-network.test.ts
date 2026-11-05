@@ -5410,6 +5410,54 @@ describe('home-display', () => {
     expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
     expect(readRepairs(repo).repairs).toEqual([]);
   });
+
+  // page-noun-builder criterion 3 (review-B F2): the display check admits
+  // the home page's dilutor title runs, matching-URL citation publishers,
+  // and the site/network region names — the same records the page readers
+  // use — and the display repair brief carries the same rebuilt allowlist.
+  test('display check and repair brief share the page readers\' new allowlist inputs', async () => {
+    const repo = makeRepo();
+    passSite(repo);
+    const kffUrl = 'https://kffhealthnews.org/story-1';
+    writeDilutors(repo, 'site-1', {
+      home: [{ url: kffUrl, title: 'Cleveland Clinic Treatment Guide' }],
+      'page-01': [{ url: 'https://nih.gov/page-01', title: 'NIH Story Page' }]
+    });
+    writeJson(path.join(repo.artifact, '00-network/citations.json'), {
+      _schema_version: '1.0.0',
+      citations: [
+        { url: kffUrl, title: 'KFF Story', publisher: 'KFF Health News', source_url: kffUrl, observed_at: '2026-09-01' },
+        { url: 'https://nih.gov/page-01', title: 'NIH Story Page', publisher: 'Sibling Publisher House', source_url: 'https://nih.gov/page-01', observed_at: '2026-09-01' }
+      ]
+    });
+    // Leg 1: a field naming the new inputs passes the display check.
+    writeDisplay(repo, 'site-1', {
+      schema_version: 1,
+      headline: { text: 'Cleveland Clinic notes for Tucson homes', claims: [] },
+      lines: [{ text: 'KFF Health News covers Albuquerque care', claims: [] }]
+    });
+    let handoff = writeGateHandoff(repo);
+    let r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    expect(readRepairs(repo).repairs).toEqual([]);
+    // Leg 2: a publisher recorded for a non-home dilutor is rejected, and
+    // the written display repair brief carries the same rebuilt allowlist.
+    writeDisplay(repo, 'site-1', {
+      schema_version: 1,
+      headline: { text: 'Sibling Publisher House reports', claims: [] },
+      lines: []
+    });
+    handoff = writeGateHandoff(repo);
+    r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const entry = readRepairs(repo).repairs.find((e) => e.kind === 'display')!;
+    expect(entry).toBeDefined();
+    const brief = JSON.parse(fs.readFileSync(repairSpecAbs(repo, entry), 'utf8')) as { proper_noun_allowlist: string[] };
+    for (const name of ['Cleveland Clinic', 'KFF Health News', 'Albuquerque', 'AZ']) {
+      expect(brief.proper_noun_allowlist).toContain(name);
+    }
+    expect(brief.proper_noun_allowlist).not.toContain('Sibling Publisher House');
+  });
 });
 
 // topic-facts-writing criteria 1/2/3/8: verify's checkPage reruns the shared
