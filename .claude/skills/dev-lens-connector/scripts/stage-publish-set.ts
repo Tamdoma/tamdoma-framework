@@ -11,7 +11,7 @@
  * never staged. The staged directory is the Step 3 <publish_dir>.
  */
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs';
-import { dirname, extname, join, relative, resolve, sep } from 'node:path';
+import { dirname, extname, join, normalize, relative, resolve, sep } from 'node:path';
 import { readActiveSet } from '../../_shared/scripts/active-set';
 import { mockupDependencyFiles, fileReferenceAttribute, FILE_REFERENCE_SCALAR, FILE_REFERENCE_SRCSET } from '../../_shared/scripts/mockup-dependencies';
 
@@ -45,7 +45,7 @@ function parseServedPrefix(value: unknown, field: string): string {
     || SCHEME_REF.test(prefix) || prefix.split('/').includes('..')) {
     throw new PublishUsageError(`${field} ${value} must be a relative directory: no leading / or _, no scheme, no .. segment`);
   }
-  return prefix.replace(/\/+$/, '') + '/';
+  return normalize(prefix).replace(/\/+$/, '') + '/';
 }
 
 function parseExtraPage(value: unknown, field: string): string {
@@ -53,7 +53,7 @@ function parseExtraPage(value: unknown, field: string): string {
     || value.startsWith('/') || SCHEME_REF.test(value) || value.split('/').includes('..')) {
     throw new PublishUsageError(`${field} ${String(value)} must be a relative .html path: no leading /, no scheme, no .. segment`);
   }
-  return value;
+  return normalize(value);
 }
 
 // extra-pages.json: [{root: string, served_prefix: string, pages: string[]}].
