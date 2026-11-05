@@ -118,6 +118,12 @@ export function checkRankedList(input: {
   if (found === null) return [{ code: 'ranked_list_section_missing', detail: '' }];
   const { items, start } = found;
   const clientRank = order.indexOf(clientName) + 1;
+  // window set: the brief decides whether the client must be in the printed
+  // run. window null: the legacy contract, the client rank inside whatever
+  // the page printed.
+  const covers: boolean = window === null
+    ? clientRank >= start && clientRank < start + items.length
+    : windowContains(window, clientRank, order.length);
   const itemLinksClient = (item: HTMLElement): boolean =>
     item.querySelectorAll('a').some((anchor) => {
       const href = anchor.getAttribute('href');
@@ -129,7 +135,10 @@ export function checkRankedList(input: {
   items.forEach((item, index) => {
     if (start + index > order.length) {
       findings.push({ code: 'ranked_list_extra_item', detail: item.el.text.trim() });
-    } else if (item.provider !== order[start - 1 + index] && (index !== clientRank - start || !itemLinksClient(item.el))) {
+    } else if (
+      (item.provider !== order[start - 1 + index] && (index !== clientRank - start || !itemLinksClient(item.el)))
+      || (plannedPage && window !== null && !covers && item.el.text.includes(clientName))
+    ) {
       findings.push({ code: 'ranked_list_item_wrong_provider', detail: item.el.text.trim() });
     }
   });
@@ -140,13 +149,6 @@ export function checkRankedList(input: {
     });
   }
   if (!plannedPage) return findings;
-  // window set: the brief decides whether the client must be in the printed
-  // run. window null: the legacy contract, the client rank inside whatever
-  // the page printed.
-  const covers =
-    window === null
-      ? clientRank >= start && clientRank < start + items.length
-      : clientRank >= window.start && clientRank < window.start + printedLength(window, order.length);
   const clientPrinted = items.some((item) => item.provider === clientName || itemLinksClient(item.el));
   if ((window === null || covers) && !clientPrinted) {
     findings.push({ code: 'ranked_list_excludes_client', detail: '' });
