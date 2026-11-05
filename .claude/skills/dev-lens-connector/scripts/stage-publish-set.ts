@@ -13,7 +13,7 @@
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs';
 import { dirname, extname, join, relative, resolve, sep } from 'node:path';
 import { readActiveSet } from '../../_shared/scripts/active-set';
-import { readMockupDependencies, fileReferenceAttribute, FILE_REFERENCE_SCALAR, FILE_REFERENCE_SRCSET } from '../../_shared/scripts/mockup-dependencies';
+import { mockupDependencyFiles, fileReferenceAttribute, FILE_REFERENCE_SCALAR, FILE_REFERENCE_SRCSET } from '../../_shared/scripts/mockup-dependencies';
 
 const NEVER_STAGED_EXTENSIONS = new Set(['.md', '.yaml', '.yml']);
 const NEVER_STAGED_DIRS = new Set(['_variant-review', '_lens-review']);
@@ -117,12 +117,8 @@ export function publishPages(variantsDir: string, round: number, extraPagesPath?
   return pages;
 }
 
-export function intendedHtmlFiles(variantsDir: string, round: number, extraPagesPath?: string, statePath?: string): string[] {
-  // Round-1 callers predate extra pages: their third argument is the state path.
-  const pages = round === 1
-    ? publishPages(variantsDir, round, undefined, statePath ?? extraPagesPath)
-    : publishPages(variantsDir, round, extraPagesPath, statePath);
-  return pages.map((page) => page.servedPath);
+export function intendedHtmlFiles(variantsDir: string, round: number, statePath?: string, extraPagesPath?: string): string[] {
+  return publishPages(variantsDir, round, extraPagesPath, statePath).map((page) => page.servedPath);
 }
 
 function isNeverStaged(relPath: string): boolean {
@@ -167,37 +163,6 @@ export function localAssetRefs(html: string, htmlDir: string, root: string): { s
   return { staged: staged.sort(), skipped };
 }
 
-// The full dependency closure of one page under its source root, including
-// the page itself. A reference that climbs out of the root re-anchors at the
-// root edge: the page is served mounted under its prefix, so '<root>/<x>' is
-// the source of '<prefix>/<x>' no matter which segment the climb started
-// from. A reference still outside after re-anchoring, or a missing member,
-// halts naming the path.
-function pageClosure(entry: string, sourceRoot: string): string[] {
-  const found = new Set<string>();
-  const walked = new Set<string>();
-  const worklist: string[] = [resolve(entry)];
-  while (worklist.length > 0) {
-    const file = worklist.pop()!;
-    if (walked.has(file)) continue;
-    walked.add(file);
-    for (const dependency of readMockupDependencies(file, sourceRoot)) {
-      if (dependency.status === 'missing') {
-        throw new Error(`${dependency.path} is missing under ${sourceRoot}`);
-      }
-      if (dependency.status === 'outside') {
-        const reanchored = resolve(sourceRoot, relative(dirname(sourceRoot), dependency.path));
-        if (!(reanchored === sourceRoot || reanchored.startsWith(sourceRoot + sep))) {
-          throw new Error(`${dependency.path} is outside ${sourceRoot}`);
-        }
-        if (!walked.has(reanchored)) worklist.push(reanchored);
-      } else {
-        found.add(dependency.path);
-      }
-    }
-  }
-  return [...found].sort();
-}
 
 // The complete served-path → source-file map, fully built and checked before
 // any copy. Halts name the offending path: a served path mapped to a different
@@ -229,7 +194,7 @@ function buildPublishMap(variantsDir: string, pages: PublishPage[]): { staged: M
     const prefix = page.servedPath.slice(0, page.servedPath.length - page.sourcePage.length);
     const entry = resolve(page.sourceRoot, page.sourcePage);
     register(page.servedPath, entry);
-    for (const depAbs of pageClosure(entry, page.sourceRoot)) {
+    for (const depAbs of mockupDependencyFiles(entry, page.sourceRoot)) {
       if (depAbs === entry) continue;
       const rel = relative(page.sourceRoot, depAbs);
       if (isNeverStaged(rel)) {

@@ -413,7 +413,7 @@ if (import.meta.main) {
     }
   } else {
     try {
-      variantFiles = intendedHtmlFiles(variantsDir, round, args['extra-pages'], args.state);
+      variantFiles = intendedHtmlFiles(variantsDir, round, args.state, args['extra-pages']);
     } catch (error) {
       if (error instanceof PublishUsageError) {
         console.error(error.message);
