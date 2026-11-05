@@ -1266,19 +1266,70 @@ describe('dilutor page groups', () => {
         }]
       }]
     }]);
+    // The withdrawal run itself writes the drain: nothing cites W to plan
+    // an idea, but the full taint reaches recordSwapIdeas, the emptied list
+    // is persisted and the run halts naming the lost URL. The dead URL must
+    // not survive a successful no-idea run still choosable.
     const withdraw = await runPredeploy(repo, W);
-    expect(withdraw.code, withdraw.stderr).toBe(0);
-
-    // Rebalance plans only over-cap U ideas; the drained-to-empty Z idea is
-    // out of its scope, so it writes the drain then halts on it.
-    const result = await runRebalance(repo);
-    expect(result.code).not.toBe(0);
-    expect(result.stderr).toContain('REBALANCE_NO_CANDIDATES');
-    expect(result.stderr).toContain('site-4');
-    expect(result.stderr).toContain(W);
+    expect(withdraw.code, withdraw.stderr).not.toBe(0);
+    expect(withdraw.stderr).toContain('PREDEPLOY_NO_CANDIDATES');
+    expect(withdraw.stderr).toContain('site-4');
+    expect(withdraw.stderr).toContain(W);
     const site4 = lastCycle(repo).sites.find((site) => site.site_id === 'site-4')!;
     expect(site4.ideas.length).toBe(1);
     expect(site4.ideas[0].idea.candidate_urls).toEqual([]);
     expect(site4.ideas[0].outcome.status).toBe('pending');
+
+    // The rebalance caller drains the same way on a no-new-idea run: seed
+    // the tainted pending list against the recorded withdrawal directly and
+    // rebalance halts after persisting the empty list.
+    const repo2 = makeRepo();
+    seedSites(repo2, siteIds);
+    // U stays under the three-site cap: no over-cap target, no idea — the
+    // full taint alone reaches the write.
+    for (const siteId of ['site-1', 'site-2']) {
+      writeDilutorsJson(repo2, siteId, { 'page-a': [CARRIER_ENTRY] });
+    }
+    writeCitations(repo2, [
+      { url: U, title: 'Shared' },
+      { url: W, title: 'W' },
+      { url: Z, title: 'Z' },
+      { url: NEW_C, title: 'C' }
+    ]);
+    writeEligibility(repo2, eligibilityFor(siteIds, {
+      'site-1': { 'page-a': [U, NEW_C] },
+      'site-2': { 'page-a': [U, NEW_C] },
+      'site-3': { 'page-a': [U, NEW_C] },
+      'site-4': { 'page-a': [U, W, NEW_C] }
+    }));
+    writeLedger(repo2, siteIds, [{
+      cycle_id: 'cycle-open',
+      opened_at: '2026-10-01T00:00:00Z',
+      gate_intent: null,
+      sites: [{
+        site_id: 'site-4',
+        state: 'open',
+        suggestions_sha256: sha256('suggestions'),
+        baseline: 'none',
+        ideas: [{
+          idea: { kind: 'dilutor_refresh', idea_id: 'site-dilutor-pend', replace_url: Z, candidate_urls: [W], slugs: ['page-a'] },
+          outcome: { status: 'pending' },
+          planned_slug: null
+        }]
+      }]
+    }]);
+    const ledger2 = readLedger(repo2);
+    writeJson(path.join(repo2.control, 'ledger.json'), {
+      ...ledger2,
+      withdrawn_dilutors: [{ url: W, withdrawn_at: '2026-10-02T00:00:00Z', cycle_id: null }]
+    });
+    const result = await runRebalance(repo2);
+    expect(result.code, result.stderr).not.toBe(0);
+    expect(result.stderr).toContain('REBALANCE_NO_CANDIDATES');
+    expect(result.stderr).toContain('site-4');
+    expect(result.stderr).toContain(W);
+    const drained4 = lastCycle(repo2).sites.find((site) => site.site_id === 'site-4')!;
+    expect(drained4.ideas.length).toBe(1);
+    expect(drained4.ideas[0].idea.candidate_urls).toEqual([]);
   });
 });
