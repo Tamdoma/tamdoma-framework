@@ -1,0 +1,18 @@
+{
+  "session_id": "88c0df46-e719-4f9f-9111-233184895f5b",
+  "transcript_path": "<home>/.claude/projects/-consumer/88c0df46-e719-4f9f-9111-233184895f5b.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "07afb4b7-8f8e-4be8-956f-709aacfdc5f6",
+  "permission_mode": "auto",
+  "agent_id": "ab4dac07acb822c3e",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "<home>/.claude/projects/-consumer/88c0df46-e719-4f9f-9111-233184895f5b/subagents/agent-ab4dac07acb822c3e.jsonl",
+  "last_assistant_message": "DONE\nLog: .temp/triage-rule-edges/logs/ingest.md\n\nThe analysis route finished. The completeness check passed (exit 0), both mapper scripts exited 0, and `findings.json` holds 37 findings with `provenance.target_host` set to `triage-edges.ref.test`. The plan counts 4 errors, 23 warnings and 10 info. By fixability, 10 are auto-fixable, 18 need review and 9 are external.\n\n**Edge cases, all handled per spec:**\n- **Meta description lengths:** 69 is too short, 70 and 160 are in range, and 161 and 170 are too long.\n- **`/orphan/`:** its sitemap-orphan fact and its zero-inlinks fact became one review-needed sitemap item. The URL appears twice in the sitemap and was counted once.\n- **Missing from sitemap:** `/missing/` and `/missing-charset/` (`text/html; charset=utf-8`) were flagged. `/noindex-nonmember/` and `asset.png` were correctly not flagged.\n- **Bad sitemap entries:** `/bad-member/` (non-indexable) and `/out-of-crawl/` (404, no row in `internal_all.csv`) are errors. They are the 2 items that cost crawl budget.\n\n**Issues for you to review:**\n- **F1:** `/noindex-nonmember/` matches no triage rule. Both `indexability` rules need a sign the page should be indexed, and this page has none. I listed it as an `unclassified-finding` rather than downgrading it. This is a real gap in the triage rule table.\n- **F2:** `crawl_overview.csv` names a second site crawled, `https://modernmedicalfl.com/`. Its totals (10 internal, 10 in sitemap, 10 indexable) don't match the row exports (15, 12, 13). The fixture looks mixed with another crawl, so the plan ignores those totals.\n- **F3:** The title, H1, canonical and directives exports have headers only, yet `internal_all.csv` has that data for every HTML page. I used `internal_all.csv` instead and said so in each finding. That added 10 short-title warnings (17–20 characters, under the guide's 30 minimum) and 4 missing-description warnings.\n- **F4:** `pagespeed-ranked.json` and `schema-values.json` are missing, so each is listed as a data gap. I did not run the scripts that would create them because the ingest steps don't call for it.\n\nI wrote the ingest step as a temporary script and deleted it after the run. I did not open the `triage-rule-edges` recording in the kit fixtures, so this run can be compared against it independently.\n\nFiles are in `.temp/triage-rule-edges/` under `<consumer>/`:\n- deliverable/findings.json\n- deliverable/remediation-plan.md\n- logs/ingest.md",
+  "background_tasks": [],
+  "session_crons": []
+}

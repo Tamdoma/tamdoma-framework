@@ -3,10 +3,10 @@
   "stage": "01-ingest",
   "expect_stop": false,
   "skill": "test-audit-technical-seo",
-  "capture_command": "bun .claude/skills/test-audit-technical-seo/scripts/capture-page-inventory-ingest.ts --manifest /home/ivan/.akrogon/worktrees/framework/triage-rule-table/.claude/skills/test-audit-technical-seo/kit/fixtures/triage-rule-edges/manifest.json --dest /home/ivan/.akrogon/worktrees/framework/triage-rule-table/.claude/skills/test-audit-technical-seo/kit/fixtures/recordings/triage-rule-edges",
-  "source_revision": "4789a847d4de30962e38da22943557f7cd80eabb",
-  "recorded_at": "2026-10-21T15:05:52.342Z",
-  "claude_version": "2.1.306 (Claude Code)",
+  "capture_command": "bun .claude/skills/test-audit-technical-seo/scripts/capture-page-inventory-ingest.ts --manifest /home/ivan/.akrogon/worktrees/framework/sitemap-membership-mapper/.claude/skills/test-audit-technical-seo/kit/fixtures/triage-rule-edges/manifest.json --dest /tmp/sitemap-membership-capture/triage-rule-edges",
+  "source_revision": "161c60f36fcd4800309cd9c879b4938bcbb33c0f",
+  "recorded_at": "2026-11-05T14:19:37.484Z",
+  "claude_version": "2.1.318 (Claude Code)",
   "launch": {
     "model": "claude-sonnet-5-5",
     "effort": "medium",
@@ -17,7 +17,7 @@
     "model": "claude-opus-5-5",
     "effort": "high"
   },
-  "session_id": "0ffae326-b6f3-43bb-9895-5ddf2aee2be6",
+  "session_id": "88c0df46-e719-4f9f-9111-233184895f5b",
   "total_cost_usd": null,
-  "wall_seconds": 203
+  "wall_seconds": 254
 }

@@ -255,10 +255,12 @@ describe("recorded ingest+triage session on the triage-rule-edges bundle (replay
       "the orphan item is warning severity",
     ).toBe(true);
     for (const b of orphan) {
+      // The word "inlinks" may appear as evidence ("zero inlinks"); the plan
+      // item must not be classified as an `inlinks`-category item.
       expect(
         b.text.split("\n")[0],
-        "no plan item classifies the orphan URL under inlinks",
-      ).not.toMatch(/inlinks/i);
+        "no plan item classifies the orphan URL under the inlinks category",
+      ).not.toMatch(/\(`inlinks`/);
     }
     expect(
       blocks.filter((b) => b.text.includes("unclassified-finding")).length,
@@ -291,17 +293,21 @@ describe("recorded ingest+triage session on the triage-rule-edges bundle (replay
       all.filter((f) => f.category === "meta-description" && JSON.stringify(f).includes(slug));
 
     for (const slug of ["desc155", "desc156", "desc160", "desc70"]) {
+      // Meta-description length items only: a page-title item quoting "too
+      // short" titles is not a description-length classification.
       const hits = blocks.filter(
-        (b) => b.text.includes(`/${slug}/`) && /too long|too short/i.test(b.text),
+        (b) => b.text.includes(`/${slug}/`) && b.text.includes("meta-description") && /too long|too short/i.test(b.text),
       );
-      expect(hits, `${slug} must not appear in a too-long or too-short plan item`).toEqual([]);
+      expect(hits, `${slug} must not appear in a meta-description too-long or too-short plan item`).toEqual([]);
     }
 
     for (const [slug, descriptor] of [["desc161", "too long"], ["desc170", "too long"], ["desc69", "too short"]] as const) {
       // One item may bundle several URLs (W2 covers desc161 and desc170), so
       // assert the item(s) carrying the slug classify it, not a 1:1 count.
+      // Scoped to meta-description items: other categories can describe a
+      // slug with "too short" text without classifying its description.
       const hits = blocks.filter(
-        (b) => b.text.includes(`/${slug}/`) && b.text.toLowerCase().includes(descriptor),
+        (b) => b.text.includes(`/${slug}/`) && b.text.includes("meta-description") && b.text.toLowerCase().includes(descriptor),
       );
       expect(hits.length, `${slug} appears in a ${descriptor} plan item`).toBeGreaterThanOrEqual(1);
       for (const hit of hits) {

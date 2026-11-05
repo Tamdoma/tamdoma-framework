@@ -1,8 +1,8 @@
 {
-  "session_id": "0ffae326-b6f3-43bb-9895-5ddf2aee2be6",
-  "transcript_path": "<home>/.claude/projects/-consumer/0ffae326-b6f3-43bb-9895-5ddf2aee2be6.jsonl",
+  "session_id": "88c0df46-e719-4f9f-9111-233184895f5b",
+  "transcript_path": "<home>/.claude/projects/-consumer/88c0df46-e719-4f9f-9111-233184895f5b.jsonl",
   "cwd": "<consumer>",
-  "prompt_id": "d0d02e8f-a210-4a30-b25c-e7e35611ba8b",
+  "prompt_id": "07afb4b7-8f8e-4be8-956f-709aacfdc5f6",
   "permission_mode": "auto",
   "effort": {
     "level": "medium"
@@ -13,5 +13,5 @@
     "skill": "test-audit-technical-seo",
     "args": ".temp/triage-rule-edges/handoff.json"
   },
-  "tool_use_id": "toolu_0199mbcBVVSvj3StW5SkKr17"
+  "tool_use_id": "toolu_01MehfiqA64aFiNgxEXuYV7j"
 }
