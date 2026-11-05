@@ -6535,3 +6535,286 @@ describe('legacy ranked windows', () => {
     expect(b1.planned_topn_slug).toBe('top-b1');
   });
 });
+
+// ranked-row-data: a ranked row that is only the provider's dossier facts
+// (name / name + own city / name + "based in" + own city) is data, not copy —
+// the cross-site repeat floor stops flagging those rows while everything
+// else keeps its authored treatment.
+describe('ranked row data exclusion', () => {
+  const ORDER6 = ['Client Co', 'Rival Air', 'Beta Hydro', 'Delta Air', 'Echo Air', 'Fox Air'];
+  const sourced = (value: string) => ({ value, source_url: 'https://phx.example/x', observed_at: '2026-09-01' });
+  const geo6 = (cities: Record<string, string> = {}) => ({
+    target_city: 'Tucson',
+    providers: ORDER6.map((name, index) => ({
+      name,
+      website: sourced('https://' + name.toLowerCase().replace(/ /g, '') + '.example/'),
+      city: sourced(cities[name] ?? 'Tucson'),
+      google_rating: { value: 5 - index * 0.1, source_url: 'https://phx.example/' + index, observed_at: '2026-09-01' },
+      google_review_count: null,
+      google_business_profile: null,
+      facts: []
+    })),
+    ranking: {
+      criterion: 'google_rating',
+      direction: 'desc',
+      evidence: ORDER6.map((provider, index) => ({ provider, value: 5 - index * 0.1, source_url: 'https://phx.example/' + index, observed_at: '2026-09-01' })),
+      order: ORDER6
+    }
+  });
+
+  // A two-site network whose top-N pages carry the given list rows and an
+  // optional authored prose tail (when shared, it must repeat verbatim).
+  function twoRankedSites(
+    repo: RepoFixture,
+    rows: string[],
+    opts: { prose?: string; article?: string; extraPages?: { slug: string; kind: string; body: string }[]; secondList?: string[] } = {}
+  ): void {
+    writeConfig(repo, ['site-1', 'site-2']);
+    writeLedger(repo, ['site-1', 'site-2'], null);
+    for (const siteId of ['site-1', 'site-2']) {
+      writeLinkPlan(repo, siteId, 'rank', [{ slug: 'top-a', page_kind: 'topn_list' }], 'top-a');
+      writeSitemap(repo, siteId, 'review_or_comparison', [
+        { url_path: '/top-a', slug: 'top-a', page_kind: 'topn_list', display_title: 'Top A ' + siteId, providers: ORDER6 }
+      ]);
+      const numbered = rows.map((row, index) => (index + 1) + '. ' + row).join('\n');
+      const second = opts.secondList === undefined ? '' : '\n\n' + opts.secondList.map((row, index) => (index + 1) + '. ' + row).join('\n') + '\n';
+      const prose = opts.prose === undefined ? '' : '\n\n' + opts.prose + '\n';
+      writePage(repo, siteId, 'top-a', 'topn_list',
+        'Methodology: ranked by Google rating.\n\n## Ranked list\n\n' + numbered + '\n' + second + prose);
+      writeBriefWith(repo, siteId, 'top-a', 'topn_list', { planned_topn_slug: 'top-a', ranked_window: { start: 1, length: Math.min(5, rows.length) } });
+      writeEvidence(repo, siteId, 'top-a');
+      const pages = [{ slug: 'top-a', kind: 'topn_list' }];
+      for (const extra of opts.extraPages ?? []) {
+        writePage(repo, siteId, extra.slug, extra.kind, extra.body);
+        writeBriefWith(repo, siteId, extra.slug, extra.kind, {});
+        writeEvidence(repo, siteId, extra.slug);
+        pages.push({ slug: extra.slug, kind: extra.kind });
+      }
+      writeWeaveManifest(repo, siteId, pages);
+    }
+  }
+
+  function repeatItems(repo: RepoFixture): string[] {
+    return (readRepairs(repo).repairs as { items: string[] }[])
+      .flatMap((entry) => entry.items)
+      .filter((item) => item.startsWith('cross_site_sentence_repeat:'));
+  }
+
+  test('identical dossier rows on two sites produce no repeat finding; a bound verdict stays valid', async () => {
+    const repo = makeRepo();
+    writeProviders(repo, [geo6()]);
+    twoRankedSites(repo, [
+      'Client Co (Tucson)',
+      'Rival Air (Tucson)',
+      'Beta Hydro, based in Tucson',
+      'Delta Air',
+      'Echo Air (Tucson)'
+    ]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'run: ' + r.stderr + r.stdout).toBe(0);
+    // The only repeats are the verbatim Methodology heading — authored and
+    // still checked; every dossier row is data and produces none.
+    const items = repeatItems(repo);
+    expect(items.length).toBe(2);
+    expect(items.every((item) => item.includes('Methodology'))).toBe(true);
+
+    // DC6: the emitted evidence carries no data-row leakage and a verdict
+    // bound to it accepts the identical next run.
+    const evidence = JSON.parse(fs.readFileSync(copyEvidencePath(repo), 'utf8')) as {
+      evidence_sha256: string;
+      sites: { pages: { exempt_sentences: string[]; client_mentions: string[] }[] }[]
+    };
+    const pages = evidence.sites.flatMap((site) => site.pages);
+    expect(pages.length).toBeGreaterThan(0);
+    expect(pages.every((page) => page.exempt_sentences.every((norm) => !norm.includes('based in tucson')))).toBe(true);
+    writeVerdict(repo, 'pass', []);
+    const rerun = await runVerifyOnce(repo, handoff);
+    expect(rerun.code, 'rerun: ' + rerun.stderr + rerun.stdout).toBe(0);
+    expect(rerun.stderr).not.toContain('STALE');
+  });
+
+  test('a dotted-credential provider name is one data row', async () => {
+    const repo = makeRepo();
+    const dotted = geo6();
+    const rename = (name: string) => name === 'Delta Air' ? 'Delta Air, M.D.' : name;
+    writeProviders(repo, [{
+      ...dotted,
+      providers: dotted.providers.map((provider) => provider.name === 'Delta Air'
+        ? { ...provider, name: 'Delta Air, M.D.' }
+        : provider),
+      ranking: {
+        ...dotted.ranking,
+        evidence: dotted.ranking.evidence.map((entry) => ({ ...entry, provider: rename(entry.provider) })),
+        order: ORDER6.map(rename)
+      }
+    }]);
+    writeConfig(repo, ['site-1', 'site-2']);
+    writeLedger(repo, ['site-1', 'site-2'], null);
+    for (const siteId of ['site-1', 'site-2']) {
+      writeLinkPlan(repo, siteId, 'rank', [{ slug: 'top-a', page_kind: 'topn_list' }], 'top-a');
+      writeSitemap(repo, siteId, 'review_or_comparison', [
+        { url_path: '/top-a', slug: 'top-a', page_kind: 'topn_list', display_title: 'Top A ' + siteId, providers: ORDER6.map(rename) }
+      ]);
+      writePage(repo, siteId, 'top-a', 'topn_list',
+        'Methodology: ranked by Google rating.\n\n## Ranked list\n\n' +
+        '1. Client Co (Tucson)\n2. Rival Air (Tucson)\n3. Beta Hydro (Tucson)\n4. Delta Air, M.D. (Tucson)\n5. Echo Air (Tucson)\n\nquiet notes.\n');
+      writeBriefWith(repo, siteId, 'top-a', 'topn_list', { planned_topn_slug: 'top-a', ranked_window: { start: 1, length: 5 } });
+      writeEvidence(repo, siteId, 'top-a');
+      writeWeaveManifest(repo, siteId, [{ slug: 'top-a', kind: 'topn_list' }]);
+    }
+    const handoff = writeGateHandoff(repo);
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'run: ' + r.stderr + r.stdout).toBe(0);
+    const items = repeatItems(repo);
+    expect(items.every((item) => !item.includes('Delta Air'))).toBe(true);
+  });
+
+  test('authored rows, wrong city, blurbs, prose, other lists and elsewhere sentences still flag', async () => {
+    const repo = makeRepo();
+    writeProviders(repo, [geo6({ 'Echo Air': 'Phoenix' })]);
+    const everywhere = 'Compare written estimates.';
+    twoRankedSites(repo, [
+      'Client Co (Tucson)',
+      'Rival Air leads in Tucson',      // authored words → flagged
+      'Beta Hydro (Phoenix)',            // not the provider's dossier city → flagged
+      'Delta Air (Tucson) grows quiet crews.',  // blurb inside the item → flagged
+      'Echo Air (Tucson)'                // dossier city Phoenix → flagged
+    ], {
+      prose: everywhere,                  // authored prose repeat → flagged
+      secondList: ['Open weekday mornings'],  // another list → flagged
+      extraPages: [{ slug: 'page-01', kind: 'article', body: 'intro.\n\nRival Air (Tucson)\n' }]  // same words off the list → flagged
+    });
+    const handoff = writeGateHandoff(repo);
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'run: ' + r.stderr + r.stdout).toBe(0);
+    const items = repeatItems(repo);
+    const needle = (text: string) => items.some((item) => item.includes(text));
+    expect(needle('Rival Air leads in Tucson')).toBe(true);
+    expect(needle('Beta Hydro (Phoenix)')).toBe(true);
+    expect(needle('grows quiet crews')).toBe(true);
+    expect(needle('Echo Air (Tucson)')).toBe(true);
+    expect(needle(everywhere)).toBe(true);
+    expect(needle('Open weekday mornings')).toBe(true);
+    expect(needle('Rival Air (Tucson)')).toBe(true);
+  });
+
+  test('a page with no findable ranked list and a site with no geography behave as today', async () => {
+    // no ranked list: identical authored rows stay copy.
+    const repoNoList = makeRepo();
+    writeProviders(repoNoList, [geo6()]);
+    twoRankedSites(repoNoList, ['Intro paragraph notes'], { prose: 'Compare written estimates.' });
+    // rows above form a single-item authored paragraph, no <ol> of providers.
+    let r = await runVerify(repoNoList, writeGateHandoff(repoNoList));
+    expect(r.code, 'no-list: ' + r.stderr + r.stdout).toBe(0);
+    expect(repeatItems(repoNoList).some((item) => item.includes('Compare written estimates'))).toBe(true);
+
+    // no geography: dossier rows flag like authored copy.
+    const repoNoGeo = makeRepo();
+    writeProviders(repoNoGeo, []);
+    twoRankedSites(repoNoGeo, [
+      'Client Co (Tucson)', 'Rival Air (Tucson)', 'Beta Hydro (Tucson)', 'Delta Air (Tucson)', 'Echo Air (Tucson)'
+    ], { prose: 'quiet notes.' });
+    r = await runVerify(repoNoGeo, writeGateHandoff(repoNoGeo));
+    expect(r.code, 'no-geo: ' + r.stderr + r.stdout).toBe(0);
+    expect(repeatItems(repoNoGeo).some((item) => item.includes('Client Co (Tucson)'))).toBe(true);
+  });
+
+  test('provider rows in article lists still repeat against read-only peers', async () => {
+    const repo = makeRepo();
+    writeProviders(repo, [geo6()]);
+    twoRankedSites(repo, [
+      'Client Co (Tucson)', 'Rival Air (Tucson)', 'Beta Hydro (Tucson)', 'Delta Air (Tucson)', 'Echo Air (Tucson)'
+    ], {
+      extraPages: [{ slug: 'page-01', kind: 'article', body: 'Local providers to contact.\n\n1. Rival Air (Tucson)\n' }]
+    });
+    writeLedger(repo, ['site-1', 'site-2'], [{ cycle_id: 'cycle-1', sites: [cycleSite('site-1', []), cycleSite('site-2', [], 'deployed')] }]);
+
+    const result = await runVerify(repo, writeGateHandoff(repo));
+    expect(result.code, result.stderr + result.stdout).toBe(0);
+    const repairs = readRepairs(repo).repairs as { unit_id: string; items: string[] }[];
+    const articleItems = repairs.filter((entry) => entry.unit_id === 'site-1/page-01').flatMap((entry) => entry.items);
+    expect(articleItems.some((item) => item.startsWith('cross_site_sentence_repeat:') && item.includes('Rival Air (Tucson)'))).toBe(true);
+  });
+
+  test('affected and read-only peer sites classify rows alike; a null-provider item stays checked', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1', 'site-2']);
+    writeLedger(repo, ['site-1', 'site-2'], [{ cycle_id: 'cycle-1', sites: [cycleSite('site-1', []), cycleSite('site-2', [], 'deployed')] }]);
+    writeProviders(repo, [geo6()]);
+    for (const siteId of ['site-1', 'site-2']) {
+      writeSitemap(repo, siteId, 'review_or_comparison', [
+        { url_path: '/top-a', slug: 'top-a', page_kind: 'topn_list', display_title: 'Top A ' + siteId, providers: ORDER6 }
+      ]);
+      writePage(repo, siteId, 'top-a', 'topn_list',
+        'Methodology: ranked by Google rating.\n\n## Ranked list\n\n' +
+        '1. Client Co (Tucson)\n2. Rival Air (Tucson)\n3. Beta Hydro (Tucson)\n4. Delta Air (Tucson)\n5. Echo Air (Tucson)\n6. Total 8 providers listed.\n');
+      writeWeaveManifest(repo, siteId, [{ slug: 'top-a', kind: 'topn_list' }]);
+    }
+    writeLinkPlan(repo, 'site-1', 'rank', [{ slug: 'top-a', page_kind: 'topn_list' }], 'top-a');
+    writeBriefWith(repo, 'site-1', 'top-a', 'topn_list', { planned_topn_slug: 'top-a', ranked_window: { start: 1, length: 5 } });
+    writeEvidence(repo, 'site-1', 'top-a');
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'run: ' + r.stderr + r.stdout).toBe(0);
+    const items = repeatItems(repo);
+    // peer + affected data rows exclude alike → no finding for the five
+    // dossier rows; the provider-less sixth row stays authored and flags.
+    expect(items.some((item) => item.includes('Rival Air (Tucson)'))).toBe(false);
+    expect(items.some((item) => item.includes('Total 8 providers'))).toBe(true);
+    expect(fs.existsSync(path.join(contentDir(repo, 'site-2'), 'briefs'))).toBe(false);
+  });
+
+  // criterion 6: a stored verdict bound to pre-change evidence must stay
+  // valid on the next verify run — the evidence file's exempt sentences and
+  // client mentions are derived from the full collected list, data rows
+  // included.
+  test('a verdict bound before the change accepts the same run without rebinding', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1', 'site-2']);
+    writeLedger(repo, ['site-1', 'site-2'], null);
+    writeProviders(repo, [geo6()]);
+    for (const siteId of ['site-1', 'site-2']) {
+      writeLinkPlan(repo, siteId, 'rank', [{ slug: 'top-a', page_kind: 'topn_list' }], 'top-a');
+      writeSitemap(repo, siteId, 'review_or_comparison', [
+        { url_path: '/top-a', slug: 'top-a', page_kind: 'topn_list', display_title: 'Top A ' + siteId, providers: ORDER6 }
+      ]);
+      writePage(repo, siteId, 'top-a', 'topn_list',
+        'Methodology: ranked by Google rating.\n\n## Ranked list\n\n' +
+        '1. Client Co (Tucson)\n2. Rival Air (Tucson)\n3. Beta Hydro (Tucson)\n4. Delta Air\n5. Echo Air (Tucson)\n\nquiet ' + siteId + ' notes.\n');
+      writeBriefWith(repo, siteId, 'top-a', 'topn_list', { planned_topn_slug: 'top-a', ranked_window: { start: 1, length: 5 } });
+      // 'Rival Air (Tucson)' is bound as a quotation: an exempt data row.
+      writeEvidence(repo, siteId, 'top-a', { quotations: ['Rival Air (Tucson)'] });
+      writeWeaveManifest(repo, siteId, [{ slug: 'top-a', kind: 'topn_list' }]);
+    }
+    const handoff = writeGateHandoff(repo);
+
+    // First run collects evidence; the verdict gate still needs one.
+    const collect = await runVerifyOnce(repo, handoff);
+    expect(collect.code, 'collect: ' + collect.stderr + collect.stdout).toBe(0);
+    const baseline = JSON.parse(fs.readFileSync(copyEvidencePath(repo), 'utf8')) as {
+      evidence_sha256: string;
+      sites: { pages: { slug: string; client_mentions: string[]; exempt_sentences: string[] }[] }[];
+    };
+    const page = baseline.sites[0].pages[0];
+    // Data rows still surface as client mentions and exempt sentences —
+    // the pre-change evidence shape a stored verdict was bound to.
+    expect(page.client_mentions).toContain('Client Co (Tucson)');
+    expect(page.exempt_sentences).toContain('rival air tucson');
+
+    // A verdict bound to that evidence accepts the next run unchanged —
+    // no rebind, no STALE.
+    writeVerdict(repo, 'pass', [], baseline.evidence_sha256);
+    const accepted = await runVerifyOnce(repo, handoff);
+    expect(accepted.code, 'accept: ' + accepted.stderr + accepted.stdout).toBe(0);
+    expect(accepted.stderr).not.toContain('STALE');
+    const after = JSON.parse(fs.readFileSync(copyEvidencePath(repo), 'utf8')) as { evidence_sha256: string; sites: unknown };
+    expect(after.evidence_sha256).toBe(baseline.evidence_sha256);
+    expect(after.sites).toEqual(baseline.sites);
+    const verdict = JSON.parse(fs.readFileSync(copyVerdictPath(repo), 'utf8')) as { bound_evidence_sha256: string; provenance?: string };
+    expect(verdict.bound_evidence_sha256).toBe(baseline.evidence_sha256);
+    expect(verdict.provenance).toBe('hand-written');
+  });
+});

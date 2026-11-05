@@ -30,6 +30,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020';
 import MarkdownIt, { type Token } from 'markdown-it';
+import { parse, type HTMLElement } from 'node-html-parser';
 import { SentenceSplitterSyntax, split } from 'sentence-splitter';
 import { resolveRepoPathField, specPath } from '../../../hooks/infrastructure/paths';
 import {
@@ -55,6 +56,7 @@ import {
   type RankedPageInventory,
   type RankedWindow,
 } from '../../_shared/libraries/ranked-window';
+import { rankedListItems } from '../../_shared/libraries/ranked-list';
 import {
   FACTS_FILENAME,
   loadTopicFacts,
@@ -112,6 +114,7 @@ import {
   type Refusal,
   type LinkPlanPage,
   type MarkdownDocument,
+  type ProvidersDossier,
   normalizeSuppliedFacts,
   type SuppliedFacts,
   type TopicBinding,
@@ -1317,6 +1320,125 @@ export function pageSentences(body: string): string[] {
 // Kept for the test surface; the floor collects every page kind now.
 export const aboutSentences = pageSentences;
 
+// The same token stream as rawPageSentences, but each sentence is tagged
+// with its structural position: the ordinal of the enclosing top-level <ol>
+// (as the DOM root.querySelectorAll counts them — ordered_list_open tokens
+// plus html_blocks containing a root <ol>) and the direct li index inside
+// it. -1/-1 means outside any top-level ordered list. Nested-list sentences
+// attach to the enclosing outermost li, matching how a reader sees the row.
+interface PositionedSentence {
+  text: string;
+  olOrd: number;
+  liOrd: number;
+}
+
+export function positionedPageSentences(body: string): PositionedSentence[] {
+  const noFooter = body.replace(/<footer>[\s\S]*?<\/footer>/g, ' ');
+  const tokens = PROSE_MARKDOWN.parse(noFooter, {});
+  const sentences: PositionedSentence[] = [];
+  const stack: string[] = [];
+  let inParagraph = false;
+  let topCount = 0;
+  let curOl = -1;
+  let olDepth = -1;
+  let liCount = -1;
+  let liOrd = -1;
+  let liDepth = -1;
+  for (const token of tokens) {
+    if (token.type === 'ordered_list_open' || token.type === 'bullet_list_open') {
+      const tag = token.type === 'ordered_list_open' ? 'ol' : 'ul';
+      if (tag === 'ol' && stack.length === 0) {
+        curOl = topCount++;
+        olDepth = 0;
+        liCount = -1;
+      }
+      stack.push(tag);
+    } else if (token.type === 'ordered_list_close' || token.type === 'bullet_list_close') {
+      if (stack.length - 1 <= olDepth) {
+        curOl = -1;
+        olDepth = -1;
+      }
+      stack.pop();
+    } else if (token.type === 'list_item_open') {
+      if (curOl !== -1 && stack[stack.length - 1] === 'ol' && olDepth === stack.length - 1 && liOrd === -1) {
+        liCount++;
+        liOrd = liCount;
+        liDepth = stack.length;
+      }
+      stack.push('li');
+    } else if (token.type === 'list_item_close') {
+      stack.pop();
+      if (stack.length <= liDepth) {
+        liOrd = -1;
+        liDepth = -1;
+      }
+    } else if (token.type === 'html_block' && stack.length === 0 && /<ol\b/i.test(token.content)) {
+      topCount += (token.content.match(/<ol\b/gi) ?? []).length; // keeps token ord aligned to DOM's 0-based index
+    } else if (token.type === 'paragraph_open') {
+      inParagraph = true;
+    } else if (token.type === 'paragraph_close') {
+      inParagraph = false;
+    } else if (inParagraph && token.type === 'inline') {
+      for (const node of split(inlineProse(token))) {
+        if (node.type !== SentenceSplitterSyntax.Sentence) continue;
+        const text = node.raw.trim();
+        if (text.length > 0) sentences.push({ text, olOrd: curOl, liOrd });
+      }
+    }
+  }
+  return sentences;
+}
+
+// ranked-row-data: the normalized forms a dossier row may take — the
+// provider's name, name + own dossier city, or name + "based in" + that city.
+// The city is the provider record's, never the geography's target city.
+function dossierRowForms(providerName: string, city: string): string[] {
+  const cityTrim = city.trim();
+  const forms = [providerName];
+  if (cityTrim !== '') {
+    forms.push(providerName + ' ' + cityTrim, providerName + ' based in ' + cityTrim);
+  }
+  return forms.map((form) => normalizeSentence(form)).filter((norm) => norm !== '');
+}
+
+// The page's one ranked list, found by the finder checkRankedList trusts
+// (D2 of the leaf design): its top-level <ol> ordinal plus, per direct item,
+// the provider's normalized dossier-row forms. Zero or several candidate
+// lists give the itemProvider null and nothing maps.
+export function rankedDataRows(body: string, geography: DossierGeography | null): { olOrd: number; byItem: Map<number, string[]>; itemNorms: Map<number, string> } | null {
+  if (geography === null || body.trim() === '') return null;
+  const order = geography.ranking.order;
+  if (order.length === 0) return null;
+  const root = parse(new MarkdownIt({ html: true }).render(body));
+  const found = rankedListItems(root, order);
+  if (found === null || found.items.length === 0) return null;
+  const rankedOl = found.items[0].el.closest('ol');
+  if (rankedOl === null) return null;
+  const tops = root.querySelectorAll('ol').filter((ol) => ol.closest('li') === null);
+  const olOrd = tops.indexOf(rankedOl);
+  if (olOrd === -1) return null;
+  const cityByName = new Map(geography.providers.map((provider) => [provider.name, provider.city?.value ?? '']));
+  const byItem = new Map<number, string[]>();
+  const itemNorms = new Map<number, string>();
+  found.items.forEach((item, index) => {
+    if (item.provider === null) return;
+    byItem.set(index, dossierRowForms(item.provider, cityByName.get(item.provider) ?? ''));
+    itemNorms.set(index, normalizeSentence(item.el.text));
+  });
+  return { olOrd, byItem, itemNorms };
+}
+
+// A collected sentence is a dossier row when it sits inside the ranked list
+// and either its own normalized text or the whole item's normalized text is
+// one of the row's provider forms. Same words outside that item stay copy.
+function isDossierRow(sentence: { norm: string; olOrd: number; liOrd: number }, rows: { olOrd: number; byItem: Map<number, string[]>; itemNorms: Map<number, string> } | null): boolean {
+  if (rows === null || sentence.olOrd !== rows.olOrd || sentence.liOrd === -1) return false;
+  const forms = rows.byItem.get(sentence.liOrd);
+  if (forms === undefined) return false;
+  if (rows.itemNorms.get(sentence.liOrd) !== undefined && forms.includes(rows.itemNorms.get(sentence.liOrd) as string)) return true;
+  return forms.includes(sentence.norm);
+}
+
 import { normalizeSentence } from '../../_shared/libraries/sentence-normalize';
 export { normalizeSentence };
 
@@ -1380,7 +1502,8 @@ function collectPageCopy(
   suppliedFacts: SuppliedFacts | undefined,
   sectionRootTitles: string[],
   pageTitle: string | undefined,
-  clientTerms: string[]
+  clientTerms: string[],
+  geography: DossierGeography | null = null
 ): CollectedPage {
   const headings: string[] = [];
   const heading_sequence: number[] = [];
@@ -1421,15 +1544,22 @@ function collectPageCopy(
       break;
     }
   }
-  const sentences = rawPageSentences(body)
-    .map((text) => ({ text, norm: normalizeSentence(text) }))
-    .filter((sentence) => sentence.norm !== '')
-    .map((sentence): CollectedSentence => ({ ...sentence, exempt: exemptNorms.has(sentence.norm) }));
+  // Client mentions and exempt sentences derive from the FULL collected
+  // list exactly as before; only then do dossier rows leave `sentences`,
+  // so evidence_sha256, the bound verdict and its accepts never move (D5).
+  const dataRows = entry.kind === 'topn_list' ? rankedDataRows(body, geography) : null;
   const lowerTerms = clientTerms.map((term) => term.toLowerCase());
-  const client_mentions = sentences
+  const allSentences = positionedPageSentences(body)
+    .map((sentence) => ({ text: sentence.text, norm: normalizeSentence(sentence.text), olOrd: sentence.olOrd, liOrd: sentence.liOrd }))
+    .filter((sentence) => sentence.norm !== '')
+    .map((sentence) => ({ ...sentence, exempt: exemptNorms.has(sentence.norm) }));
+  const client_mentions = allSentences
     .map((sentence) => sentence.text)
     .filter((text) => lowerTerms.some((term) => text.toLowerCase().includes(term)));
-  const exempt_sentences = [...new Set(sentences.filter((sentence) => sentence.exempt).map((sentence) => sentence.norm))].sort();
+  const exempt_sentences = [...new Set(allSentences.filter((sentence) => sentence.exempt).map((sentence) => sentence.norm))].sort();
+  const sentences: CollectedSentence[] = allSentences
+    .filter((sentence) => !isDossierRow(sentence, dataRows))
+    .map((sentence): CollectedSentence => ({ text: sentence.text, norm: sentence.norm, exempt: sentence.exempt }));
   return { slug: entry.slug, kind: entry.kind, body, headings, section_root_titles, heading_sequence, opening_paragraph, client_mentions, sentences, exempt_sentences };
 }
 
@@ -1439,7 +1569,7 @@ function collectAffectedCopy(site: SiteCtx, clientTerms: string[]): CollectedSit
     site_id: site.siteId,
     read_only: false,
     pages: site.manifest.pages.map((entry) =>
-      collectPageCopy(entry, siteBody(site, entry.slug)?.body ?? null, evidenceDoc(site, entry.slug), site.suppliedFacts, site.chromeRoots.map((root) => root.display_title), titlesBySlug.get(entry.slug), clientTerms)
+      collectPageCopy(entry, siteBody(site, entry.slug)?.body ?? null, evidenceDoc(site, entry.slug), site.suppliedFacts, site.chromeRoots.map((root) => root.display_title), titlesBySlug.get(entry.slug), clientTerms, site.geography)
     ),
   };
 }
@@ -1447,7 +1577,7 @@ function collectAffectedCopy(site: SiteCtx, clientTerms: string[]): CollectedSit
 // A peer with a missing or unreadable content dir contributes nothing; a peer
 // whose manifest, sitemap or a page file fails to parse simply has a smaller
 // surface. Nothing under a peer dir is ever written.
-function collectPeerCopy(artifactRoot: string, siteId: string, config: SatelliteNetworkConfig, clientTerms: string[]): CollectedSite | null {
+function collectPeerCopy(artifactRoot: string, siteId: string, config: SatelliteNetworkConfig, clientTerms: string[], dossier: ProvidersDossier): CollectedSite | null {
   const siteRoot = join(artifactRoot, siteId);
   const contentDir = join(siteRoot, '04-content');
   try {
@@ -1475,22 +1605,26 @@ function collectPeerCopy(artifactRoot: string, siteId: string, config: Satellite
   const suppliedFacts = normalizeSuppliedFacts(
     (config.sites.find((cfgSite) => cfgSite.site_id === siteId) as { supplied_facts?: SuppliedFacts } | undefined)?.supplied_facts
   );
+  // Peers judge rows like affected sites: the same dossier lookup, through
+  // the same siteCity path loadSite uses, read-only as everything peer-side.
+  const peerCity = siteCity(config, siteId) ?? '';
+  const peerGeography = dossier.geographies.find((g) => g.target_city === peerCity) ?? null;
   return {
     site_id: siteId,
     read_only: true,
     pages: (manifest?.pages ?? []).map((entry) =>
-      collectPageCopy(entry, readBodyFile(contentDir, entry.slug), peerEvidenceDoc(contentDir, entry.slug), suppliedFacts, rootTitles, titlesBySlug.get(entry.slug), clientTerms)
+      collectPageCopy(entry, readBodyFile(contentDir, entry.slug), peerEvidenceDoc(contentDir, entry.slug), suppliedFacts, rootTitles, titlesBySlug.get(entry.slug), clientTerms, peerGeography)
     ),
   };
 }
 
 // The evidence file the verdict binds: evidence_sha256 covers the serialized
 // sites array, so any changed page body stales the bound verdict.
-function collectCopyEvidence(artifactRoot: string, sites: SiteCtx[], peerIds: string[], config: SatelliteNetworkConfig, clientName: string, clientHost: string | null): { doc: JsonRecord; collected: CollectedSite[] } {
+function collectCopyEvidence(artifactRoot: string, sites: SiteCtx[], peerIds: string[], config: SatelliteNetworkConfig, clientName: string, clientHost: string | null, dossier: ProvidersDossier): { doc: JsonRecord; collected: CollectedSite[] } {
   const clientTerms = [clientName, ...(clientHost === null ? [] : [clientHost])];
   const collected: CollectedSite[] = [
     ...sites.map((site) => collectAffectedCopy(site, clientTerms)),
-    ...peerIds.map((siteId) => collectPeerCopy(artifactRoot, siteId, config, clientTerms))
+    ...peerIds.map((siteId) => collectPeerCopy(artifactRoot, siteId, config, clientTerms, dossier))
       .filter((site): site is CollectedSite => site !== null),
   ];
   const serialized = collected.map((site) => ({
@@ -2627,7 +2761,8 @@ export async function main(args: string[]): Promise<number> {
         peerIds,
         inputs.config,
         inputs.dossier.client.name,
-        clientHost
+        clientHost,
+        inputs.dossier
       );
       atomicWrite(join(artifactRoot, '00-network', 'copy-evidence.json'), JSON.stringify(evidenceDocJson, null, 2) + '\n');
       repeatFindings(buckets, sites, collected);
