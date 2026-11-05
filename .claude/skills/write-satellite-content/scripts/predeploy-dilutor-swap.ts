@@ -60,7 +60,8 @@ export async function main(args: string[]): Promise<number> {
   // it, and it survives every later halt or early return. An already listed
   // URL skips the write so a rerun leaves the ledger byte-identical.
   const priorLedger = await readNetworkLedger(networkId);
-  if (!(priorLedger.withdrawn_dilutors ?? []).some((entry) => entry.url === failedUrl)) {
+  const alreadyWithdrawn: boolean = (priorLedger.withdrawn_dilutors ?? []).some((entry) => entry.url === failedUrl);
+  if (!alreadyWithdrawn) {
     await updateNetworkLedger(networkLedgerPath(networkId), (current) =>
       appendWithdrawal(current, failedUrl, new Date().toISOString())
     );
@@ -113,9 +114,9 @@ export async function main(args: string[]): Promise<number> {
   }
 
   // The URL must belong to the network's dilutor space: eligible somewhere
-  // on the raw (unsubtracted) union or cited on a never-deployed page. A
-  // withdrawn URL stays bound, so a rerun is never refused.
-  if (!ctx.boundUrls.has(failedUrl) && citingBySite.size === 0) {
+  // on the raw (unsubtracted) union, cited on a never-deployed page, or
+  // already withdrawn before this run.
+  if (!alreadyWithdrawn && !ctx.boundUrls.has(failedUrl) && citingBySite.size === 0) {
     halt('PREDEPLOY_URL_NOT_BOUND', failedUrl);
   }
 
