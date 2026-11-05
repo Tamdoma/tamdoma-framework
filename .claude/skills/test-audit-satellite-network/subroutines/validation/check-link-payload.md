@@ -27,6 +27,7 @@ Confirm the built site renders exactly the client links the 0.2.0 link plan plac
 - `03-ia/sitemap.json`
 - `07-build/dist/**/*.html`
 - `satellite-network-config.json`
+- `04-content/link-rank-windows.json` (0.1.0) — the content stage's window-assignment record; its `windows` array lists `{site_id, slug, window {start, length}, planned, fixed}` per ranked page, the expected `ranked_window` each top-N brief and repair carries.
 
 ## Steps
 
@@ -35,7 +36,7 @@ Confirm the built site renders exactly the client links the 0.2.0 link plan plac
 3. Apply the `site_placement` rule per route:
    - `footer`: every route exactly one client anchor inside `<footer>` with the planned `anchor_text`.
    - `home`: the homepage route exactly one client anchor outside `<footer>`, all other routes zero.
-   - `rank`: the `rank_topn_slug` route exactly one client anchor with the planned anchor text inside the `<li>` whose zero-based index is the client's one-based rank in the sitemap `providers` row minus the list's `start` — the client's `<li>` inside the one `<ol>` whose items name `providers`; all other routes zero.
+   - `rank`: the `rank_topn_slug` route exactly one client anchor with the planned anchor text. When the printed run covers the client's rank, the anchor sits inside the `<li>` whose zero-based index is that one-based rank in the sitemap `providers` row minus the list's `start` — the client's `<li>` inside the one `<ol>` whose items name `providers`. When the printed run excludes the client's rank, the anchor may sit in body prose outside the list and footer; a footer or in-list anchor fails. All other routes zero.
 4. Halt when the rendered set differs from the planned set; the check details name the site and every offending route (missing, extra, wrong position, or wrong anchor text).
 
 ## Outputs
