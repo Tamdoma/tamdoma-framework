@@ -190,6 +190,11 @@ function normalizeRequiredFieldValue(value) {
 // projected block list, which supplies its own units.
 const STRUCTURAL_ENTRY_KEYS = new Set(['sectionId', 'parseStatus', 'component', 'sourceRawKey', 'blocks', 'meta']);
 
+// Top-level heading fields emit heading-kind units so `<src>#<slug>@heading`
+// refs resolve them; they carry no slug, since a text slug would collide with
+// the same-text block heading under the resolver's unique-match contract.
+const HEADING_FIELD_KEYS = new Set(['heading', 'headline', 'headingLine1', 'headingLine2']);
+
 // The extracted entry as a resolver inventory: one heading unit plus one
 // content unit per block, and one unit per copy field. Units repeat per
 // declared binding source so any listed source resolves.
@@ -216,7 +221,7 @@ function entryInventory(section, entry) {
     for (const [key, value] of Object.entries(entry)) {
       if (STRUCTURAL_ENTRY_KEYS.has(key)) continue;
       const localId = 'field-' + key;
-      units.push({ id: source + '#' + localId, kind: 'paragraph', source_ref: source, localId, text: normalizeRequiredFieldValue(value) });
+      units.push({ id: source + '#' + localId, kind: HEADING_FIELD_KEYS.has(key) ? 'heading' : 'paragraph', source_ref: source, localId, text: normalizeRequiredFieldValue(value) });
     }
   }
   return { sources, units };
@@ -240,8 +245,12 @@ function propTargetedProps(binding, inventory) {
     }
     props[prop] = {
       ref: bound.refs.map((ref) => {
-        const { source, frag } = parseRef(ref);
+        const { source, frag, headingOnly } = parseRef(ref);
         const fieldId = source + '#field-' + prop;
+        if (headingOnly) {
+          const blockHeading = inventory.units.some((unit) => unit.kind === 'heading' && !unit.localId.startsWith('field-') && unit.source_ref === source && (unit.slug === frag || unit.localId === frag));
+          return blockHeading ? ref : fieldId + '@heading';
+        }
         return frag === null && (fieldIds.has(fieldId) || !blockSources.has(source)) ? fieldId : ref;
       })
     };
