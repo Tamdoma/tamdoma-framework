@@ -65,4 +65,14 @@ describe('evaluateClientLinkPlan rank placement', () => {
     const inFooter = `<main><ol start="4"><li>Vendor D</li><li>Vendor E</li></ol></main><footer><a href="${CLIENT_URL}">Client Co</a></footer>`;
     expect(rankViolations(inFooter)).toEqual([{ slug: 'top-n', reason: 'position_mismatch' }]);
   });
+
+  test('an excluding rendered list requires a body paragraph and no client entry', () => {
+    const invalidBodies: string[] = [
+      `<header><a href="${CLIENT_URL}">Client Co</a></header><main><ol start="4"><li>Vendor D</li><li>Vendor E</li></ol></main>`,
+      `<main><p>Methodology: ranked by Google rating, where <a href="${CLIENT_URL}">Client Co</a> leads.</p><ol start="4"><li>Client Co</li><li>Vendor E</li></ol></main>`,
+    ];
+    for (const body of invalidBodies) {
+      expect(rankViolations(body)).toEqual([{ slug: 'top-n', reason: 'position_mismatch' }]);
+    }
+  });
 });
