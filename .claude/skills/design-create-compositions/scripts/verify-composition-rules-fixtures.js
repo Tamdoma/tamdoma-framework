@@ -272,8 +272,26 @@ if (collectCase('docs: component_library_path input documented', () =>
   ))) failures += 1;
 
 if (collectCase('docs: --component-library passed at Gates 12 and 13', () => {
-  const count = validatorMarkdown.split('--component-library').length - 1;
-  assert(count >= 2, `composition-validator must pass --component-library at both gates, found ${count}`);
+  // Counting raw occurrences proves nothing: prose mentions alone reach 2.
+  // The flag must sit inside each website gate's fenced command block (the
+  // blocks whose command takes <content_path>; census blocks never carry it).
+  const blocks = [];
+  let open = false;
+  let buffer = [];
+  for (const line of validatorMarkdown.split('\n')) {
+    if (/^```/.test(line)) {
+      if (open) blocks.push(buffer.join('\n'));
+      open = !open;
+      buffer = [];
+      continue;
+    }
+    if (open) buffer.push(line);
+  }
+  const gateCommands = blocks
+    .filter((block) => block.includes('check-candidate-bindings.js') && block.includes('<content_path>'));
+  assert(gateCommands.length >= 2, `composition-validator should carry Gates 12 and 13 website commands, found ${gateCommands.length}`);
+  const withFlag = gateCommands.filter((block) => block.includes('--component-library'));
+  assert(withFlag.length === gateCommands.length, `composition-validator must pass --component-library in each website gate command, ${gateCommands.length - withFlag.length} missing`);
 })) failures += 1;
 
 for (const name of [
