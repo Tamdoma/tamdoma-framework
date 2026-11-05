@@ -282,6 +282,13 @@ const refusedSpec = (spec: unknown): string | null => {
 
 type MergeDecision = { action: "take" | "keep" | "remove" };
 
+// One reason for both refusals on a consumer value at a release-declared
+// name (design 1a): key, root ownership, and the routes out per key kind.
+const ownedNameReason = (key: string): string => {
+  const routes: string = key.startsWith("dep.") ? "move the site's own dependencies into the site folder's own package.json, or set the root value to the release value" : "rename the consumer script, or set the release value";
+  return key + " is a name the release owns at the repo root; " + routes;
+};
+
 // package.json key merge plus the finite other-field policy (D5, N7).
 // merged is returned even under stops so the lock planner can still diff
 // dependency fields; callers ignore results when a stop exits.
@@ -386,12 +393,12 @@ const planPackage = (
         decisions.set(key, { action: "take" });
         continue;
       }
-      refuse(a, p, key + " consumer value never shipped");
+      refuse(a, p, ownedNameReason(key));
       continue;
     }
     const iPresent: boolean = iVal !== undefined;
     if (hPresent && !iPresent && nPresent && !deepEqual(hVal, nVal)) {
-      refuse(a, p, key + " newly claimed consumer name");
+      refuse(a, p, ownedNameReason(key));
       continue;
     }
     if (deepEqual(hVal, iVal)) {
