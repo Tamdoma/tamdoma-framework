@@ -128,6 +128,91 @@ const cases: LaneCase[] = [
   },
 ];
 
+// inline-claim-credit (4a): the satellite lane compares the set of link
+// targets plus the sentinel count. Inline moves, a second link to one target
+// and records written with multiset link_targets all pass; losing a target's
+// last occurrence still fails.
+describe('satellite link-target set compare', () => {
+  const place = (dir: string): string => {
+    for (const sub of ['bodies', 'pages']) {
+      fs.cpSync(path.join(satelliteSrc, sub), path.join(dir, 'site-1/04-content', sub), { recursive: true });
+    }
+    return dir;
+  };
+
+  test('a second inline link to a target already on the page passes; a dropped target fails', () => {
+    const target: string = place(path.join(tmpDir, 'satellite-set'));
+    const body = path.join(target, 'site-1/04-content/bodies/home.body.md');
+    // Seed one inline target so the record holds a nonempty link set.
+    applyEdit({
+      file: body,
+      from: '[[BODY_LINK_HOST]] is one name you could look into.',
+      to: '[Hollow Brook Physical Therapy](https://hollowbrookpt.example/) is one name you could look into.',
+    });
+    const before: string = path.join(tmpDir, 'satellite-set.before.json');
+    expect(run(['record', 'satellite', target, before]).code).toBe(0);
+    applyEdit({
+      file: body,
+      from: 'She walks the routes she writes about, reads town and county parks pages, and quotes clinicians only from their published material.',
+      to: 'She walks the routes she writes about, reads town and county parks pages, and quotes clinicians only from their published material. A second pointer to the [same clinic](https://hollowbrookpt.example/) stays fine.',
+    });
+    const duplicated: Run = run(['check', 'satellite', target, before]);
+    expect(duplicated).toMatchObject({ code: 0, stdout: '' });
+    // Retargeting that second link to a target absent from the record loses
+    // the recorded set and gains one, so the check fails.
+    applyEdit({
+      file: body,
+      from: 'A second pointer to the [same clinic](https://hollowbrookpt.example/) stays fine.',
+      to: 'A second pointer to the [same clinic](https://unrecorded.example/x) stays fine.',
+    });
+    const retargeted: Run = run(['check', 'satellite', target, before]);
+    expect(retargeted.code).toBe(1);
+    expect(retargeted.stdout).toContain('REVIEW_EDIT_FINDING link_targets_changed site-1/bodies/home');
+  });
+
+  test('removing a page-level Source line while its link moves inline passes', () => {
+    const target: string = place(path.join(tmpDir, 'satellite-move'));
+    const body = path.join(target, 'site-1/04-content/bodies/home.body.md');
+    // Give the body a page-level Source line for a fresh target, record, then
+    // drop the line and re-link the same target inline.
+    applyEdit({
+      file: body,
+      from: '[[BODY_LINK_HOST]] is one name you could look into.',
+      to: '[[BODY_LINK_HOST]] is one name you could look into.\n\nSource: [Hollow Brook Physical Therapy](https://hollowbrookpt.example/), 2026-09-01',
+    });
+    const before: string = path.join(tmpDir, 'satellite-move.before.json');
+    expect(run(['record', 'satellite', target, before]).code).toBe(0);
+    applyEdit({
+      file: body,
+      from: 'Source: [Hollow Brook Physical Therapy](https://hollowbrookpt.example/), 2026-09-01',
+      to: 'The clinic page stays on [Hollow Brook Physical Therapy](https://hollowbrookpt.example/).',
+    });
+    const moved: Run = run(['check', 'satellite', target, before]);
+    expect(moved).toMatchObject({ code: 0, stdout: '' });
+  });
+
+  test('a before-record written with multiset link_targets is read correctly', () => {
+    const target: string = place(path.join(tmpDir, 'satellite-legacy'));
+    const body = path.join(target, 'site-1/04-content/bodies/home.body.md');
+    applyEdit({
+      file: body,
+      from: '[[BODY_LINK_HOST]] is one name you could look into.',
+      to: '[Hollow Brook Physical Therapy](https://hollowbrookpt.example/) is one name you could look into.',
+    });
+    const before: string = path.join(tmpDir, 'satellite-legacy.before.json');
+    expect(run(['record', 'satellite', target, before]).code).toBe(0);
+    // Duplicate one recorded target inside the record file: the multiset
+    // shape the previous version wrote is normalized at compare time.
+    const record = JSON.parse(fs.readFileSync(before, 'utf8')) as { pages: Record<string, { link_targets?: string[] }> };
+    const homeBody = record.pages['site-1/bodies/home'];
+    expect(homeBody.link_targets).toContain('https://hollowbrookpt.example/');
+    homeBody.link_targets = [...homeBody.link_targets ?? [], 'https://hollowbrookpt.example/'].sort();
+    fs.writeFileSync(before, JSON.stringify(record, null, 2) + '\n');
+    const unchanged: Run = run(['check', 'satellite', target, before]);
+    expect(unchanged).toMatchObject({ code: 0, stdout: '' });
+  });
+});
+
 describe('check-review-edit', () => {
   for (const c of cases) {
     describe(c.lane, () => {

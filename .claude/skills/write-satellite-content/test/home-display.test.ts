@@ -155,6 +155,16 @@ describe('assertHomeDisplayField', () => {
     expect(homeDisplayFieldErrors(field('Serving the area for 12 seasons'), CTX)).toEqual([]);
   });
 
+  // inline-claim-credit (1a, criterion 5): display fields share the body
+  // digit scan — letters and letter-led hyphens shield dossier numbers, a
+  // standalone dossier figure still demands a binding.
+  test('display-field digit rules match the body scan: letter-attached digits exempt, standalone fails', () => {
+    expect(homeDisplayFieldErrors(field('serving glp-3 members'), CTX)).toEqual([]);
+    expect(homeDisplayFieldErrors(field('NATE-15 certified crew'), CTX)).toEqual([]);
+    const errors = homeDisplayFieldErrors(field('Serving 15 neighborhoods'), CTX);
+    expect(errors.some((e) => e.code === 'CLAIM_BINDING_MISSING')).toBe(true);
+  });
+
   test('a link inside a field is rejected DISPLAY_LINK_FORBIDDEN', () => {
     const errors = homeDisplayFieldErrors(field('See [our page](https://client.example/)'), CTX);
     expect(errors.some((e) => e.code === 'DISPLAY_LINK_FORBIDDEN')).toBe(true);
