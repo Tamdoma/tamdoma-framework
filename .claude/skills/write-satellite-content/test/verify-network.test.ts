@@ -2231,7 +2231,9 @@ describe('verify-network', () => {
     const brief = JSON.parse(fs.readFileSync(repairSpecAbs(repo, entry), 'utf8')) as Record<string, unknown>;
     expect(brief.editorial_identity).toEqual(IDENTITY);
     expect(Object.prototype.hasOwnProperty.call(brief, 'supplied_facts')).toBe(false);
-    expect(brief.proper_noun_allowlist).toEqual(['Client Co', 'Tucson']);
+    // page-noun-builder: the rebuilt allowlist adds the site's region and the
+    // network's service_area entries to the dossier-free site list.
+    expect(brief.proper_noun_allowlist).toEqual(['Albuquerque', 'Client Co', 'Tucson', 'AZ']);
   });
 
   test('dilutor-choice fallback repair brief carries identity and supplied_facts', async () => {

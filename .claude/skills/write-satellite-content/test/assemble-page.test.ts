@@ -204,7 +204,9 @@ function writeDraft(fx: Fixture, finalBody: string, overrides: Record<string, un
 }
 
 async function assemble(root: string, briefPath: string, bodyPath: string): Promise<{ exit: number; stdout: string; stderr: string }> {
-  const res = await runMain(assembleMain, [briefPath, bodyPath], { repoRoot: root });
+  // specRoot binds <root>/.spec because the bunfig preload leaves
+  // TAMDOMA_TEST_SPEC_ROOT pointing at a sandbox dir otherwise.
+  const res = await runMain(assembleMain, [briefPath, bodyPath], { repoRoot: root, specRoot: path.join(root, '.spec') });
   return { exit: res.code, stdout: res.stdout, stderr: res.stderr };
 }
 
