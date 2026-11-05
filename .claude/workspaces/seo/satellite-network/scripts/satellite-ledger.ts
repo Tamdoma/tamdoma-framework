@@ -126,6 +126,7 @@ export interface SatelliteNetworkConfig {
   geography: {
     region: string;
     country: string;
+    service_area?: string[];
   };
   picker_seed?: string;
   strategy: {

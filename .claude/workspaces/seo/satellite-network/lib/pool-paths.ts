@@ -96,13 +96,22 @@ export function siteGeography(
 }
 
 export interface EffectiveSiteConfigShape {
-  geography: { region: string; country: string };
+  geography: { region: string; country: string; service_area?: string[] };
   sites: Array<{ site_id: string; target_city: string; region?: string }>;
   per_site_overrides?: Array<{ site_id: string; overrides?: { target_city?: string } }>;
 }
 
 export function siteOverrideFor(config: EffectiveSiteConfigShape, siteId: string): { target_city?: string } | undefined {
   return (config.per_site_overrides ?? []).find((entry) => entry.site_id === siteId)?.overrides;
+}
+
+// The region names a page may print: the site's effective region plus the
+// network's recorded service_area entries. An absent site entry contributes
+// nothing, so the result is only the service-area names.
+export function siteRegionNames(config: EffectiveSiteConfigShape, siteId: string): string[] {
+  const site = config.sites.find((entry) => entry.site_id === siteId);
+  const names = site === undefined ? [] : [siteRegion(site, config.geography.region)];
+  return [...names, ...(config.geography.service_area ?? [])];
 }
 
 // The one effective-site geography rule (network-build-audit-repairs D5):
