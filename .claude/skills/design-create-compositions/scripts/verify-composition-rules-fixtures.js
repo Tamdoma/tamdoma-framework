@@ -265,6 +265,17 @@ for (const code of [
     ))) failures += 1;
 }
 
+if (collectCase('docs: component_library_path input documented', () =>
+  assert(
+    validatorMarkdown.includes('component_library_path'),
+    'composition-validator must document the component_library_path input',
+  ))) failures += 1;
+
+if (collectCase('docs: --component-library passed at Gates 12 and 13', () => {
+  const count = validatorMarkdown.split('--component-library').length - 1;
+  assert(count >= 2, `composition-validator must pass --component-library at both gates, found ${count}`);
+})) failures += 1;
+
 for (const name of [
   'positive',
   'early-form-positive',

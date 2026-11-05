@@ -1,0 +1,9 @@
+{
+  "components": {
+    "comp-section-links": { "astroComponent": "../../components/CompSectionLinks.astro", "status": "matched" },
+    "comp-block-product-grid": { "astroComponent": "../../components/CompBlockProductGrid.astro", "status": "matched" },
+    "comp-block-nav-cta": { "status": "inline" },
+    "comp-header-main": { "status": "inline" },
+    "comp-block-shelf": { "status": "inline" }
+  }
+}

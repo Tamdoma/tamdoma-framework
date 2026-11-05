@@ -1,0 +1,11 @@
+{
+  "name": "template-anchor-wrapper-only",
+  "ia": null,
+  "flags": { "component-library": "library.html" },
+  "expectFindings": [
+    "plumbing links unresolved-ref wrapperHref=#comp-block-product-grid design-create-compositions",
+    "drain-cleaning links unresolved-ref wrapperHref=#comp-block-product-grid design-create-compositions"
+  ],
+  "expectUnverified": [],
+  "expectExit": 1
+}

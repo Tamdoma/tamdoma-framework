@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 // Verifies action-check fixtures: each case dir under cases/ carries
 // composition.json, component-map.json, writer/*.md and case.json with
-// { name, ia, flags, expectFindings, expectUnverified, expectExit }.
-// flags values are case-relative paths for forms-config/intake-root/mockup
-// and literal strings for phone/email. The verifier runs the real
+// { name, ia, flags, expectFindings, expectUnverified, expectExit, expectHalt? }.
+// flags values are case-relative paths for
+// forms-config/intake-root/mockup/component-library and literal strings for
+// phone/email. expectHalt is an optional stderr substring (INVALID_INPUT
+// halts print their reason there). The verifier runs the real
 // check-candidate-bindings.js CLI per case (the Gate 12/13 boundary) and
 // compares sorted stdout lines and exit code exactly.
 
@@ -32,10 +34,10 @@ for (const name of fs.readdirSync(fixtureRoot, { withFileTypes: true })
       spec.ia === null ? '-' : spec.ia,
       '--component-root', dir,
     ];
-    for (const flag of ['phone', 'email', 'forms-config', 'intake-root', 'mockup']) {
+    for (const flag of ['phone', 'email', 'forms-config', 'intake-root', 'mockup', 'component-library']) {
       const value = spec.flags && spec.flags[flag];
       if (value === undefined) continue;
-      const resolved = flag === 'forms-config' || flag === 'intake-root' || flag === 'mockup'
+      const resolved = flag === 'forms-config' || flag === 'intake-root' || flag === 'mockup' || flag === 'component-library'
         ? path.join(dir, value)
         : value;
       args.push('--' + flag, resolved);
@@ -47,6 +49,9 @@ for (const name of fs.readdirSync(fixtureRoot, { withFileTypes: true })
     const problems = [];
     if (run.status !== spec.expectExit) {
       problems.push(`exit=${run.status} want ${spec.expectExit} stderr=${run.stderr.trim().slice(0, 200)}`);
+    }
+    if (spec.expectHalt !== undefined && !run.stderr.includes(spec.expectHalt)) {
+      problems.push(`stderr missing halt '${spec.expectHalt}': ${run.stderr.trim().slice(0, 200)}`);
     }
     if (JSON.stringify(findings) !== JSON.stringify([...spec.expectFindings].sort())) {
       problems.push(`findings=${JSON.stringify(findings)} want ${JSON.stringify(spec.expectFindings)}`);

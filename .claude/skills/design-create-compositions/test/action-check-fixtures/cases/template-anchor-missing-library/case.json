@@ -1,0 +1,11 @@
+{
+  "name": "template-anchor-missing-library",
+  "ia": null,
+  "flags": {
+    "component-library": "no-such.html"
+  },
+  "expectFindings": [],
+  "expectUnverified": [],
+  "expectExit": 1,
+  "expectHalt": "component library missing"
+}

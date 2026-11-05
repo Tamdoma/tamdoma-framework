@@ -1,0 +1,8 @@
+{
+  "name": "template-anchor-conditional-absent",
+  "ia": null,
+  "flags": { "component-library": "library.html" },
+  "expectFindings": ["drain-cleaning links unresolved-ref gridHref=#proizvodi design-create-compositions"],
+  "expectUnverified": [],
+  "expectExit": 1
+}
