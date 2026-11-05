@@ -959,9 +959,11 @@ export function assertClaimBindings(
   }
   const sections = findBodyHeadings(prose).map((heading, index, headings) => ({
     start: proseLineStarts[heading.line - 1] ?? prose.length,
-    end: index + 1 < headings.length && Number(headings[index + 1].tag.slice(1)) <= Number(heading.tag.slice(1))
-      ? proseLineStarts[headings[index + 1].line - 1] ?? prose.length
-      : prose.length
+    end: (() => {
+      const level = Number(heading.tag.slice(1));
+      const boundary = headings.slice(index + 1).find((next) => Number(next.tag.slice(1)) <= level);
+      return boundary === undefined ? prose.length : proseLineStarts[boundary.line - 1] ?? prose.length;
+    })()
   }));
   const headingByStart = new Map(sections.map((section) => [section.start, section]));
   const headingSectionOf = (sentence: ClaimSentence): { start: number; end: number } | null => {
@@ -1101,14 +1103,15 @@ function maskProviderNames(text: string, geography: DossierGeography): string {
 }
 
 // Google-form bindings credit only through the provider's own profile link:
-// a google_rating of a provider with a profile, or any binding whose
-// source_url is that profile. Every other binding, including a Google kind
-// recorded on another host, credits by naming its source host inside the
-// sentence.
+// a google_rating or google_review_count of a provider with a profile, or
+// any binding whose source_url is that profile. Every other binding,
+// including a Google kind of a provider with no profile, credits by naming
+// its source host inside the sentence.
 function googleForm(entry: ResolvedBinding): boolean {
   const gbp = entry.provider.google_business_profile;
   return gbp != null
-    && (entry.binding.dossier_ref.kind === "google_rating" || entry.binding.source_url === gbp.value);
+    && ((entry.binding.dossier_ref.kind === "google_rating" || entry.binding.dossier_ref.kind === "google_review_count")
+      || entry.binding.source_url === gbp.value);
 }
 
 function namesHost(sentenceText: string, host: string): boolean {
