@@ -817,7 +817,9 @@ function checkPage(buckets: Map<string, Bucket>, site: SiteCtx, entry: ManifestP
       window: briefWindow(briefsOf(site).get(slug)) ?? windows.get(site.siteId + '/' + slug) ?? null,
       plannedPage,
       clientLinkExpected: plannedPage,
-      clientUrl: inputs.dossier.client.website,
+      clientUrl: site.linkPlan.pages.find((page) => page.slug === slug)?.client_link?.url
+        ?? site.linkPlan.client_url
+        ?? inputs.dossier.client.website,
       clientName: inputs.dossier.client.name,
     })) {
       add(buckets, site, slug, finding.code, finding.detail);
