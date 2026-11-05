@@ -14,6 +14,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { scanElements, attrValue, extractCompSections } = require('./lib/comp-section-scan.js');
 
 // Section Padding Ownership (Principle 5): section-edge padding utilities may be
 // hoisted to/from the <section> wrapper. Strip them before class comparison so
@@ -95,62 +96,6 @@ function requiresConsumesShape(compId, entry) {
   if (!compId.startsWith('comp-section-') && !compId.startsWith('comp-block-')) return false;
   if (SHAPE_OPTIONAL_CATEGORIES.includes(entry.category)) return false;
   return entry.source === 'content' || Boolean(entry.contentArea) || Array.isArray(entry.consumes_shape);
-}
-
-// Quote-aware tag tokenizer. `<tag ...>` and `</tag>` tokens are resolved into
-// elements with source ranges through an element stack, so descendant lookups
-// (the comp-wrapper data-section root) match nested elements at any depth,
-// e.g. <div data-section> inside <dl>. Comments are skipped as whole tokens.
-function scanElements(source) {
-  const elements = [];
-  const stack = [];
-  const re = /<!--[\s\S]*?-->|<(?:[^>"']|"[^"]*"|'[^']*')+>/g;
-  let m;
-  while ((m = re.exec(source)) !== null) {
-    const tok = m[0];
-    if (tok.startsWith('<!--') || tok.startsWith('<!') || tok.startsWith('<?')) continue;
-    const close = /^<\/\s*([a-zA-Z][a-zA-Z0-9-]*)/.exec(tok);
-    if (close) {
-      const name = close[1].toLowerCase();
-      for (let i = stack.length - 1; i >= 0; i--) {
-        if (stack[i].tag === name) {
-          for (let j = stack.length - 1; j >= i; j--) stack[j].end = m.index + tok.length;
-          stack.length = i;
-          break;
-        }
-      }
-      continue;
-    }
-    const open = /^<\s*([a-zA-Z][a-zA-Z0-9-]*)/.exec(tok);
-    if (!open) continue;
-    const el = { tag: open[1].toLowerCase(), start: m.index, end: m.index + tok.length, openTag: tok };
-    elements.push(el);
-    if (!/\/\s*>$/.test(tok)) stack.push(el);
-  }
-  return elements;
-}
-
-function attrValue(openTag, name) {
-  const m = openTag.match(new RegExp('\\b' + name + '\\s*=\\s*(["\'])([\\s\\S]*?)\\1', 'i'));
-  return m ? m[2] : null;
-}
-
-function extractCompSections(html) {
-  const elements = scanElements(html);
-  const sections = [];
-  for (const el of elements) {
-    const id = attrValue(el.openTag, 'id');
-    if (id === null || !id.startsWith('comp-')) continue;
-    sections.push({
-      compId: id,
-      tag: el.tag,
-      class: normalizeWhitespace(attrValue(el.openTag, 'class')),
-      openTag: el.openTag,
-      start: el.start,
-      end: el.end,
-    });
-  }
-  return { sections, elements };
 }
 
 // Descendant elements carrying a data-section value inside a comp element's
