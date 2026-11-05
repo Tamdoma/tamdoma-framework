@@ -1547,7 +1547,7 @@ function collectPageCopy(
   // Client mentions and exempt sentences derive from the FULL collected
   // list exactly as before; only then do dossier rows leave `sentences`,
   // so evidence_sha256, the bound verdict and its accepts never move (D5).
-  const dataRows = rankedDataRows(body, geography);
+  const dataRows = entry.kind === 'topn_list' ? rankedDataRows(body, geography) : null;
   const lowerTerms = clientTerms.map((term) => term.toLowerCase());
   const allSentences = positionedPageSentences(body)
     .map((sentence) => ({ text: sentence.text, norm: normalizeSentence(sentence.text), olOrd: sentence.olOrd, liOrd: sentence.liOrd }))
