@@ -198,6 +198,22 @@ describe("check-ingest-input-completeness", () => {
     }
   });
 
+  // sitemap-membership-mapper criterion 3: a full-tier bundle missing the
+  // promised link export keeps the preflight stop before the mapper runs.
+  test("missing all_inlinks.csv in a full-tier bundle exits 1 naming the file", () => {
+    const dir = makeTemp();
+    try {
+      copyBundle(dir);
+      rmSync(join(dir, "raw", "all_inlinks.csv"));
+      const run = runScript(join(dir, "manifest.json"));
+      expect(run.status).toBe(1);
+      const out = JSON.parse(run.stdout) as { incomplete: { missing_files: string[] }[] };
+      expect(out.incomplete.flatMap((i) => i.missing_files)).toContain("all_inlinks.csv");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   test("core-tier bundle without images_all.csv exits 0 (partial ingest keeps the gap finding)", () => {
     const dir = makeTemp();
     try {

@@ -15,7 +15,7 @@
       "name": "all_inlinks.csv",
       "type": "export-tab",
       "source": "all inlinks",
-      "rows": 0
+      "rows": 15
     },
     {
       "name": "all_outlinks.csv",
@@ -87,7 +87,7 @@
       "name": "internal_all.csv",
       "type": "export-tab",
       "source": "internal all",
-      "rows": 10
+      "rows": 15
     },
     {
       "name": "javascript_all.csv",
@@ -183,7 +183,7 @@
       "name": "sitemaps_all.csv",
       "type": "export-tab",
       "source": "sitemaps all",
-      "rows": 10
+      "rows": 11
     },
     {
       "name": "structured_data_all.csv",

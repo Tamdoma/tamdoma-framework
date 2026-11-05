@@ -5,146 +5,142 @@ run_id: 2026-10-21T00-00-00Z-triage-rule-edges
 crawl_end: 2026-10-21T00-05-00Z
 export_tier: full
 findings_path: findings.json
-findings_total: 27
-plan_items: 26
-severity_counts: { error: 0, warning: 17, info: 10 }
-fixability_counts: { auto-fixable: 2, review-needed: 16, external: 9 }
-crawl_budget_impact_count: 0
-unclassified_findings: 0
+findings_total: 37
+severity_counts: { error: 4, warning: 23, info: 10 }
+fixability_counts: { auto-fixable: 10, review-needed: 18, external: 9 }
+crawl_budget_impact_count: 2
+unclassified_findings: 1
 ---
 
 # Technical SEO Remediation Plan: triage-edges.ref.test
 
 ## Executive Summary
 
-Screaming Frog 24.3 crawled 10 internal URLs. All 10 are HTML pages that return 200, are indexable, sit at crawl depth 1, carry a self-referencing canonical and appear in the sitemap. No noindex, redirects, 4xx/5xx, hreflang, pagination, AMP or structured data exist. (Source: `site-overview` SF-0025, handler `crawl-overview`.)
+Screaming Frog 24.3, full tier, structured-data extraction enabled. `internal_all.csv` lists 15 internal URLs: 14 HTML pages and 1 PNG. Every URL returns 200. Every HTML page has a self-referencing canonical, one unique H1 and no robots directive. Two HTML pages are Non-Indexable. The XML sitemap advertises 12 distinct URLs.
 
-`crawl_overview.csv` lists two `Site Crawled` values: `https://modernmedicalfl.com/` and `https://triage-edges.ref.test/`. The manifest site is `https://triage-edges.ref.test/`, so `provenance.target_host` is `triage-edges.ref.test`. Check the bundle before trusting the overview counts.
-
-The work is on-page copy: meta description length on 3 pages, one duplicated description, short titles on every page, and one page with no internal links.
+The crawl overview (SF-0030, `crawl_overview.csv`) contradicts the rest of the bundle. It lists two "Site Crawled" values (`https://modernmedicalfl.com/` and `https://triage-edges.ref.test/`), 10 internal URLs (export has 15), 10 sitemap URLs (link export has 12) and 10 indexable URLs (export has 13). This plan uses the row-level exports and treats the overview totals as untrusted.
 
 | Severity | Count | Main sources |
 |----------|-------|--------------|
-| error | 0 | none |
-| warning | 17 | Titles under 30 characters (10), meta description too long (2), too short (1), duplicated (2), orphan page (2 findings, 1 plan item) |
-| info | 10 | In-range meta descriptions (5), structured-data zero coverage (1), run overview (1), data gaps (3) |
+| error | 4 | 2 bad sitemap members, 1 indexability conflict on a sitemap member, 1 unclassified finding |
+| warning | 23 | Short titles (10), missing meta descriptions (4), meta description length (3) and duplicates (2), pages missing from sitemap (2), sitemap orphan with zero inlinks (2 facts, 1 item) |
+| info | 10 | In-range meta descriptions (5), structured-data zero coverage, crawl overview, 3 data gaps |
 
 | Fixability | Count |
 |------------|-------|
-| auto-fixable | 2 |
-| review-needed | 16 |
+| auto-fixable | 10 |
+| review-needed | 18 |
 | external | 9 |
 
-Every finding category matched a severity rule and a fixability rule. No `unclassified-finding` markers.
+One finding has no Rule Table match and appears below as `unclassified-finding` (U1).
 
 ## Priority Actions
 
-1. **A1 (review-needed).** Shorten the meta descriptions on `/desc161/` (161 characters) and `/desc170/` (170 characters) to 160 or fewer.
-2. **A2 (review-needed).** Expand the meta description on `/desc69/` (69 characters) to at least 70.
-3. **A3 (auto-fixable).** Give `/about/` and `/desc155/` their own meta descriptions. They share one identical 155-character value.
-4. **A4 (review-needed).** Link to `/orphan/` from a relevant page. It is indexable and in the sitemap but has 0 internal inlinks.
-5. **A5 (review-needed).** Rewrite all 10 titles to 30 or more characters.
+1. **A1 (auto-fixable).** Remove `/out-of-crawl/` (404, Blocked) and `/bad-member/` (Non-Indexable) from the sitemap, unless `/bad-member/` should rank (see E2).
+2. **A2 (auto-fixable).** Add `/missing/` and `/missing-charset/` to the sitemap.
+3. **A3 (review-needed).** Link `/orphan/` from a relevant page and keep it in the sitemap.
+4. **A4 (auto-fixable).** Write meta descriptions for the 4 pages without one, and make `/about/` and `/desc155/` unique.
+5. **A5 (review-needed).** Rewrite the 3 out-of-range meta descriptions and the 10 titles under 30 characters.
+6. **A6 (pipeline).** Fix the crawl bundle: the overview mixes two sites, and several dedicated exports are header-only while `internal_all.csv` has data (see Data Gaps).
 
 ## Errors
 
-None.
+### E1. Broken URL in sitemap: `/out-of-crawl/` (`sitemap-membership`, auto-fixable, crawl budget)
+
+- **Finding:** `sitemap-membership` fact `member_without_internal_row` (`all_inlinks.csv`).
+- **Evidence:** XML Sitemap row points to `https://triage-edges.ref.test/out-of-crawl/` with Status Code 404 and Crawlability Blocked. The URL has no `internal_all.csv` row.
+- **What to change:** Remove the URL from the sitemap source or generator config. If the page should exist, restore it first and keep it listed.
+
+### E2. Non-indexable URL in sitemap: `/bad-member/` (`sitemap-membership` auto-fixable + `indexability` review-needed, crawl budget)
+
+- **Findings:** `sitemap-membership` fact `non_indexable_member` (`all_inlinks.csv`) and SF-0002 `indexability` (`internal_all.csv`). One plan item.
+- **Evidence:** 200, `text/html`, Indexability Non-Indexable. Indexability Status, Meta Robots 1 and X-Robots-Tag 1 are all empty, so the crawl does not show why the page is non-indexable. The sitemap still advertises it.
+- **What to change:**
+  1. Decide if the page should be indexed. The crawl cannot answer this.
+  2. If not, remove it from the sitemap (deterministic sitemap config change).
+  3. If yes, find and remove the blocking signal, then keep it in the sitemap.
+
+### U1. Unclassified finding: `/noindex-nonmember/` is Non-Indexable (`indexability`, review-needed)
+
+- **Finding:** SF-0001 (`internal_all.csv`).
+- **Evidence:** 200, `text/html`, Non-Indexable, 2 inlinks, self canonical, not in the sitemap. No reason is recorded.
+- **Why unclassified:** Both `indexability` rules need an indexable expectation that conflicts with the block. This page shows none: it is outside the sitemap and nothing marks it as a page that should rank. No rule covers a non-indexable page with no conflicting signal, so it is not downgraded to `info`.
+- **What to change:** Confirm the page is meant to be non-indexable. Add a Rule Table row for this case in `validation/spider-findings-triage`.
 
 ## Warnings
 
-### W1. Meta description too long (`meta-description`, review-needed), 2 findings
+### W1. Sitemap orphan with zero inlinks: `/orphan/` (`sitemap-membership`, review-needed)
 
-Rule: `Meta Description 1 Length` over 160 characters (`libraries/on-page-elements-guide.md` Meta Descriptions). Source: `meta_description_all.csv`.
+- **Findings:** `sitemap-membership` fact `sitemap_only_orphan` (`all_inlinks.csv`) and SF-0003 `inlinks` zero-inlinks (`internal_all.csv`). Collapsed into one item.
+- **Evidence:** Indexable, 200, in the sitemap (listed twice in `all_inlinks.csv`, counted once), `Internal:All` Inlinks 0.
+- **What to change:** Add an internal link from a relevant page and keep the URL in the sitemap. Remove it only if the page is unwanted. Which page links to it is an information-architecture call.
 
-| Finding | URL | Length | Pixel width |
-|---------|-----|--------|-------------|
-| SF-0017 | `/desc161/` | 161 | 966 |
-| SF-0018 | `/desc170/` | 170 | 1020 |
+### W2. Indexable pages missing from sitemap (`sitemap-membership`, auto-fixable)
 
-- **What to change:** Rewrite each description to 150-160 characters in page frontmatter, route metadata or SEO config. Keep the meaning and any call to action.
-- **Why review-needed:** Cutting copy can drop meaning. A human picks the wording.
+| URL | Content Type | Inlinks |
+|-----|--------------|---------|
+| `/missing/` | `text/html` | 4 |
+| `/missing-charset/` | `text/html; charset=utf-8` | 2 |
 
-### W2. Meta description too short (`meta-description`, review-needed), 1 finding
+- **What to change:** Add both to the sitemap generator. `/noindex-nonmember/` (Non-Indexable) and `/asset.png` (image) are correctly not flagged.
 
-- **Finding:** SF-0019, `/desc69/`, length 69, pixel width 414. Rule: under 70 characters.
-- **What to change:** Expand the description toward 150-160 characters with page-specific copy.
-- **Why review-needed:** Adding copy is a content decision.
+### W3. Missing meta descriptions (`meta-description`, auto-fixable)
 
-### W3. Duplicate meta description (`meta-description`, auto-fixable), 2 findings
+- **Findings:** SF-0024 to SF-0027 (`internal_all.csv` fallback; `meta_description_all.csv` has no row for these URLs).
+- **URLs:** `/missing/`, `/missing-charset/`, `/noindex-nonmember/`, `/bad-member/`.
+- **What to change:** Add a 70 to 160 character description in page frontmatter or SEO config. The two non-indexable pages can wait for the E2 and U1 decisions.
 
-- **Findings:** SF-0013 (`/about/`) and SF-0014 (`/desc155/`). Both carry the same 155-character value: "Triage edge fixture page description written to land at exactly the target character count for this crawl bundle row. Triage edge fixture page description ".
-- **What to change:** Write a unique description for each page in its frontmatter, route metadata or SEO config. Both lengths are in range, so only uniqueness changes.
+### W4. Duplicate meta descriptions (`meta-description`, auto-fixable)
 
-### W4. Orphan page found only through the sitemap (`sitemap-membership`, review-needed), 1 plan item
+- **Findings:** SF-0015 (`/about/`), SF-0016 (`/desc155/`) (`meta_description_all.csv`).
+- **Evidence:** Same 155-character text on both pages. Length is in range.
+- **What to change:** Give each page its own description.
 
-- **Findings:** SF-0022 (`sitemap-membership`, `sitemaps_all.csv`) and SF-0001 (`inlinks`, `internal_all.csv`), collapsed into this one item.
-- **Evidence:** `https://triage-edges.ref.test/orphan/` is indexable, returns 200, is in the sitemap, and has `Inlinks` 0 in `Internal:All`.
-- **What to change:** Add an internal link to `/orphan/` from a relevant page. Keep it in the sitemap. Remove it only if the page is unwanted.
-- **Why review-needed:** The crawl does not show where the link belongs. `all_inlinks.csv` is header-only, so the link graph is not available. That is an information-architecture call.
+### W5. Meta description length out of range (`meta-description`, review-needed)
 
-### W5. Titles under 30 characters (`page-title`, review-needed), 10 findings
+The cap is the `libraries/on-page-elements-guide.md` Meta Descriptions rule: over 160 is too long, under 70 is too short. The crawler's own filter labels are not used.
 
-Rule: under 30 characters (`libraries/on-page-elements-guide.md` Title Tags). Source: `Internal:All` `Title 1`, used as fallback because `page_titles_all.csv` is header-only.
+| Finding | URL | Length | Verdict |
+|---------|-----|--------|---------|
+| SF-0019 | `/desc161/` | 161 | too long |
+| SF-0020 | `/desc170/` | 170 | too long |
+| SF-0021 | `/desc69/` | 69 | too short |
 
-| Finding | URL | Title | Length |
-|---------|-----|-------|--------|
-| SF-0002 | `/` | Triage Edges Home | 17 |
-| SF-0003 | `/about/` | Triage Edges about | 18 |
-| SF-0004 | `/desc155/` | Triage Edges desc155 | 20 |
-| SF-0005 | `/desc156/` | Triage Edges desc156 | 20 |
-| SF-0006 | `/desc160/` | Triage Edges desc160 | 20 |
-| SF-0007 | `/desc161/` | Triage Edges desc161 | 20 |
-| SF-0008 | `/desc170/` | Triage Edges desc170 | 20 |
-| SF-0009 | `/desc69/` | Triage Edges desc69 | 19 |
-| SF-0010 | `/desc70/` | Triage Edges desc70 | 19 |
-| SF-0011 | `/orphan/` | Triage Edges orphan | 19 |
+- **What to change:** Rewrite the copy. Trimming can drop meaning or the call to action, and expanding is a content decision.
 
-- **What to change:** Write titles of 30-60 characters that name the page topic, in page frontmatter, route metadata or SEO config.
-- **Why review-needed:** Title copy needs judgment. All titles are present and unique.
+### W6. Titles under 30 characters (`page-title`, review-needed)
+
+- **Findings:** SF-0004 to SF-0013 (`internal_all.csv` fallback; `page_titles_all.csv` is header-only).
+- **Evidence:** Title 1 Length 17 to 20 on `/`, `/about/`, `/desc155/`, `/desc156/`, `/desc160/`, `/desc161/`, `/desc170/`, `/desc69/`, `/desc70/`, `/orphan/`. The guide marks under 30 as too short. The other 4 HTML pages have titles but no recorded length.
+- **What to change:** Write fuller titles. This needs copy judgment, not a mechanical change.
 
 ## Info
 
-### I1. Meta descriptions in range (`meta-description`, external), 5 findings
-
-Context only. Each recorded length is 70-160 characters, so no action is needed.
-
-| Finding | URL | Length | Pixel width |
-|---------|-----|--------|-------------|
-| SF-0012 | `/` | 150 | 900 |
-| SF-0015 | `/desc156/` | 156 | 936 |
-| SF-0016 | `/desc160/` | 160 | 960 |
-| SF-0020 | `/desc70/` | 70 | 420 |
-| SF-0021 | `/orphan/` | 148 | 888 |
-
-`/desc156/` and `/desc160/` exceed Screaming Frog's own 155-character filter. The guide cap is 160, so they pass. Pixel widths are recorded but are not the rule. `/about/` and `/desc155/` (155) are also in range and appear under W3.
-
-### I2. Structured data: confirmed zero coverage (`structured-data-summary`, review-needed), 1 finding
-
-- **Finding:** SF-0023. `structured_data_all.csv` is header-only and `manifest.structured_data_extraction` is `enabled`. No page carries structured data. `structured_data_error_report.csv` is also header-only.
-- **What to change:** Decide which pages need schema, for example Organization on the homepage. That needs page intent review.
-
-### I3. Run context (`site-overview`, external), 1 finding
-
-SF-0025, `crawl_overview.csv`: 10 internal URLs, 10 in sitemap, 10 indexable, start date 2026-10-21. It carries the conflicting `Site Crawled` rows noted in the Executive Summary.
+| Finding | Category | Fixability | Note |
+|---------|----------|------------|------|
+| SF-0014, SF-0017, SF-0018, SF-0022, SF-0023 | `meta-description` | external | In range: `/` 150, `/desc156/` 156, `/desc160/` 160, `/desc70/` 70, `/orphan/` 148. No action. |
+| SF-0028 | `structured-data-summary` | review-needed | Extraction enabled and `structured_data_all.csv` has zero rows. No crawled URL carries structured data. Decide which pages need schema. |
+| SF-0030 | `site-overview` | external | Summary context. Totals contradict the row exports (see Executive Summary). |
 
 ## Crawl Budget Impact
 
-None. No duplicates, soft 404s, redirect chains, redirected inlinks or non-indexable sitemap URLs.
-
-## AMP
-
-None found.
+- E1 `/out-of-crawl/`: 404 URL advertised in the sitemap.
+- E2 `/bad-member/`: Non-Indexable URL advertised in the sitemap.
 
 ## Data Gaps
 
-| Finding | Handler | Gap | Next step |
-|---------|---------|-----|-----------|
-| SF-0024 | `security` | `security_all.csv` has no per-URL header-evidence columns. The five `security_missing_*_header.csv` files are header-only, which means zero URLs lack those headers. | No action for header presence. Header values were not checked. |
-| SF-0026 | `pagespeed` | `pagespeed-ranked.json` is absent from the crawl root. | Run `bun run integration pagespeed collect` and `rank-pagespeed.ts`. |
-| SF-0027 | `schema-values` | `schema-values.json` is absent although extraction is `enabled`. | Run `extract-schema-values.ts` on the crawl root. |
+| Finding | Handler | Gap | Fix |
+|---------|---------|-----|-----|
+| SF-0029 | `security` | `security_all.csv` has no header-evidence columns. The five `security_missing_*_header` exports are header-only, which means zero matches, not a gap. | None needed unless header values are required. |
+| SF-0031 | `pagespeed` | `pagespeed-ranked.json` absent from the crawl root. | Run `bun run integration pagespeed collect`, then `rank-pagespeed.ts`. |
+| SF-0032 | `schema-values` | `schema-values.json` absent while extraction is enabled. | Run `extract-schema-values.ts` on this run folder. |
 
-Export consistency notes (from `findings.json` `artifacts.consistency_notes`, not site defects):
+Bundle inconsistencies that are not `data_not_available` findings:
 
-- `page_titles_all.csv`, `h1_all.csv`, `canonicals_all.csv`, `directives_all.csv`, `url_all.csv`, `content_all.csv`, `security_all.csv` and `all_inlinks.csv` are header-only, while `internal_all.csv` lists 10 indexable HTML pages with titles, H1s, canonicals and nonzero inlinks. Title, H1, canonical and directive facts came from `Internal:All` as fallback. Content quality, URL hygiene and link-graph facts are unverified for this run.
-- `crawl_overview.csv` names a second site, `https://modernmedicalfl.com/`.
+- `crawl_overview.csv` names two sites, including `https://modernmedicalfl.com/`. Its totals do not match the row exports.
+- `page_titles_all.csv`, `h1_all.csv`, `canonicals_all.csv` and `directives_all.csv` are header-only, but `internal_all.csv` has titles, H1s and canonicals for every HTML page. Facts here use the `Internal:All` fallback.
+- `meta_description_all.csv` has no rows for 4 HTML pages that `internal_all.csv` lists.
+- `all_inlinks.csv` has 1 Hyperlink row. `Internal:All` Inlinks counts imply more, so no dead-end or underlink facts were derived from the link export.
+- `Crawl Depth` is empty on every `internal_all.csv` row, so no crawl-depth facts exist.
 
-No unrecognized exports. Every raw file matched a handler.
+No `unrecognized-export` findings: all 32 files matched a handler.

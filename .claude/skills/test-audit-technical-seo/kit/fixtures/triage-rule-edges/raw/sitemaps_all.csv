@@ -9,3 +9,4 @@
 "https://triage-edges.ref.test/desc69/","text/html","200","","Indexable",""
 "https://triage-edges.ref.test/desc70/","text/html","200","","Indexable",""
 "https://triage-edges.ref.test/orphan/","text/html","200","","Indexable",""
+"https://triage-edges.ref.test/bad-member/","text/html","200","","Non-Indexable",""

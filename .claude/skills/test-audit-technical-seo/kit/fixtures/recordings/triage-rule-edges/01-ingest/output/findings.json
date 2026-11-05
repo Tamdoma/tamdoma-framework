@@ -12,7 +12,7 @@
     "export_tier": "full",
     "sf_version": "24.3",
     "status": "complete",
-    "url_count": 10,
+    "url_count": 15,
     "structured_data_extraction": "enabled"
   },
   "artifacts": {
@@ -50,43 +50,22 @@
       "structured_data_error_report.csv",
       "url_all.csv"
     ],
-    "raw_only": [],
-    "unmatched": [],
-    "match_warnings": [],
-    "consistency_notes": [
-      {
-        "files": [
-          "page_titles_all.csv",
-          "h1_all.csv",
-          "canonicals_all.csv",
-          "directives_all.csv",
-          "url_all.csv",
-          "content_all.csv",
-          "security_all.csv",
-          "all_inlinks.csv"
-        ],
-        "note": "header-only while internal_all.csv lists 10 indexable HTML pages with titles, H1s, canonicals and nonzero Inlinks; Internal:All used as fallback context where it carries the fact"
-      },
-      {
-        "files": [
-          "crawl_overview.csv"
-        ],
-        "note": "two Site Crawled rows: https://modernmedicalfl.com/ and https://triage-edges.ref.test/; provenance.target_host taken from manifest.site"
-      }
-    ],
-    "header_only_exports": [
+    "raw_scanned": [
       "all_inlinks.csv",
       "all_outlinks.csv",
       "canonicals_all.csv",
       "contains_structured_data_detailed_report.csv",
       "content_all.csv",
+      "crawl_overview.csv",
       "directives_all.csv",
       "h1_all.csv",
       "h2_all.csv",
       "hreflang_all.csv",
       "images_all.csv",
       "images_missing_alt_text.csv",
+      "internal_all.csv",
       "javascript_all.csv",
+      "meta_description_all.csv",
       "page_titles_all.csv",
       "pagination_all.csv",
       "redirect_chains.csv",
@@ -100,24 +79,73 @@
       "security_missing_secure_referrerpolicy_header.csv",
       "security_missing_xcontenttypeoptions_header.csv",
       "security_missing_xframeoptions_header.csv",
+      "sitemaps_all.csv",
       "structured_data_all.csv",
       "structured_data_error_report.csv",
       "url_all.csv"
-    ]
+    ],
+    "missing_from_manifest": [],
+    "missing_from_raw": [],
+    "unmatched": []
   },
   "handlers": [
     {
       "handler": "internal-all",
       "source_file": "internal_all.csv",
       "status": "processed",
+      "rows": 15,
+      "findings": 3,
+      "notes": [
+        "Crawl Depth empty on every row: no crawl-depth facts",
+        "every Status Code is 200: no http-status or redirect facts"
+      ]
+    },
+    {
+      "handler": "page-titles",
+      "source_file": "page_titles_all.csv",
+      "status": "processed",
+      "rows": 0,
+      "findings": 10,
+      "notes": [
+        "export is header-only while internal_all.csv lists titles for every HTML page; facts use the Internal:All fallback"
+      ]
+    },
+    {
+      "handler": "meta-description",
+      "source_file": "meta_description_all.csv",
+      "status": "processed",
       "rows": 10,
-      "findings": 1,
-      "fallback_surfaces": {
-        "page-titles": 10,
-        "h1": 0,
-        "canonicals": 0,
-        "directives": 0
-      }
+      "findings": 14
+    },
+    {
+      "handler": "h1",
+      "source_file": "h1_all.csv",
+      "status": "processed",
+      "rows": 0,
+      "findings": 0,
+      "notes": [
+        "header-only; Internal:All fallback shows one unique H1 on every HTML page"
+      ]
+    },
+    {
+      "handler": "canonicals",
+      "source_file": "canonicals_all.csv",
+      "status": "processed",
+      "rows": 0,
+      "findings": 0,
+      "notes": [
+        "header-only; Internal:All fallback shows a self-referencing canonical on every HTML page"
+      ]
+    },
+    {
+      "handler": "directives",
+      "source_file": "directives_all.csv",
+      "status": "processed",
+      "rows": 0,
+      "findings": 0,
+      "notes": [
+        "header-only; Internal:All fallback shows no Meta Robots or X-Robots-Tag values"
+      ]
     },
     {
       "handler": "response-codes-4xx",
@@ -134,44 +162,8 @@
       "findings": 0
     },
     {
-      "handler": "page-titles",
-      "source_file": "page_titles_all.csv",
-      "status": "processed",
-      "rows": 0,
-      "findings": 0,
-      "note": "header-only; title facts emitted from Internal:All fallback under handler page-titles"
-    },
-    {
-      "handler": "meta-description",
-      "source_file": "meta_description_all.csv",
-      "status": "processed",
-      "rows": 10,
-      "findings": 10
-    },
-    {
-      "handler": "h1",
-      "source_file": "h1_all.csv",
-      "status": "processed",
-      "rows": 0,
-      "findings": 0
-    },
-    {
       "handler": "h2",
       "source_file": "h2_all.csv",
-      "status": "processed",
-      "rows": 0,
-      "findings": 0
-    },
-    {
-      "handler": "canonicals",
-      "source_file": "canonicals_all.csv",
-      "status": "processed",
-      "rows": 0,
-      "findings": 0
-    },
-    {
-      "handler": "directives",
-      "source_file": "directives_all.csv",
       "status": "processed",
       "rows": 0,
       "findings": 0
@@ -189,41 +181,6 @@
       "status": "processed",
       "rows": 0,
       "findings": 0
-    },
-    {
-      "handler": "structured-data",
-      "source_file": "structured_data_all.csv",
-      "status": "processed",
-      "rows": 0,
-      "findings": 1
-    },
-    {
-      "handler": "sitemaps",
-      "source_file": "sitemaps_all.csv",
-      "status": "processed",
-      "rows": 10,
-      "findings": 1
-    },
-    {
-      "handler": "security",
-      "source_file": "security_all.csv",
-      "status": "processed",
-      "rows": 0,
-      "findings": 1
-    },
-    {
-      "handler": "security-missing-header",
-      "source_file": [
-        "security_missing_contentsecuritypolicy_header.csv",
-        "security_missing_hsts_header.csv",
-        "security_missing_secure_referrerpolicy_header.csv",
-        "security_missing_xcontenttypeoptions_header.csv",
-        "security_missing_xframeoptions_header.csv"
-      ],
-      "status": "processed",
-      "rows": 0,
-      "findings": 0,
-      "note": "all five files header-only: valid zero-match exports"
     },
     {
       "handler": "url",
@@ -261,13 +218,6 @@
       "findings": 0
     },
     {
-      "handler": "links-inlinks",
-      "source_file": "all_inlinks.csv",
-      "status": "processed",
-      "rows": 0,
-      "findings": 0
-    },
-    {
       "handler": "links-outlinks",
       "source_file": "all_outlinks.csv",
       "status": "processed",
@@ -280,20 +230,6 @@
       "status": "processed",
       "rows": 0,
       "findings": 0
-    },
-    {
-      "handler": "schema-values-input",
-      "source_file": "contains_structured_data_detailed_report.csv",
-      "status": "recognized_input",
-      "rows": 0,
-      "findings": 0
-    },
-    {
-      "handler": "crawl-overview",
-      "source_file": "crawl_overview.csv",
-      "status": "processed",
-      "rows": 6,
-      "findings": 1
     },
     {
       "handler": "redirect-all",
@@ -317,16 +253,100 @@
       "findings": 0
     },
     {
+      "handler": "security-missing-header",
+      "source_file": "security_missing_contentsecuritypolicy_header.csv",
+      "status": "processed",
+      "rows": 0,
+      "findings": 0
+    },
+    {
+      "handler": "security-missing-header",
+      "source_file": "security_missing_hsts_header.csv",
+      "status": "processed",
+      "rows": 0,
+      "findings": 0
+    },
+    {
+      "handler": "security-missing-header",
+      "source_file": "security_missing_secure_referrerpolicy_header.csv",
+      "status": "processed",
+      "rows": 0,
+      "findings": 0
+    },
+    {
+      "handler": "security-missing-header",
+      "source_file": "security_missing_xcontenttypeoptions_header.csv",
+      "status": "processed",
+      "rows": 0,
+      "findings": 0
+    },
+    {
+      "handler": "security-missing-header",
+      "source_file": "security_missing_xframeoptions_header.csv",
+      "status": "processed",
+      "rows": 0,
+      "findings": 0
+    },
+    {
+      "handler": "structured-data",
+      "source_file": "structured_data_all.csv",
+      "status": "processed",
+      "rows": 0,
+      "findings": 1
+    },
+    {
+      "handler": "security",
+      "source_file": "security_all.csv",
+      "status": "processed",
+      "rows": 0,
+      "findings": 1
+    },
+    {
+      "handler": "links-inlinks",
+      "source_file": "all_inlinks.csv",
+      "status": "processed",
+      "rows": 15,
+      "findings": 0,
+      "notes": [
+        "13 XML Sitemap rows, 1 Hyperlink row, 1 HTML Canonical row; the export holds fewer hyperlink rows than Internal:All Inlinks counts imply, so no dead-end or underlink facts are derived from it",
+        "sitemap membership is owned by map-sitemap-membership.ts"
+      ]
+    },
+    {
+      "handler": "sitemaps",
+      "source_file": "sitemaps_all.csv",
+      "status": "processed",
+      "rows": 11,
+      "findings": 0,
+      "notes": [
+        "presence is not membership evidence; no sitemap-membership facts emitted here"
+      ]
+    },
+    {
+      "handler": "schema-values-input",
+      "source_file": "contains_structured_data_detailed_report.csv",
+      "status": "recognized",
+      "rows": 0,
+      "findings": 0
+    },
+    {
+      "handler": "crawl-overview",
+      "source_file": "crawl_overview.csv",
+      "status": "processed",
+      "rows": 6,
+      "findings": 1
+    },
+    {
       "handler": "pagespeed",
-      "source_file": null,
-      "status": "absent_conditional_gap",
+      "source_file": "pagespeed-ranked.json",
+      "status": "absent",
       "rows": 0,
       "findings": 1
     },
     {
       "handler": "schema-values",
-      "source_file": null,
-      "status": "absent_conditional_gap",
+      "source_file": "schema-values.json",
+      "status": "absent",
       "rows": 0,
       "findings": 1
     }
@@ -334,6 +354,46 @@
   "findings": [
     {
       "id": "SF-0001",
+      "handler": "internal-all",
+      "category": "indexability",
+      "address": "https://triage-edges.ref.test/noindex-nonmember/",
+      "source_file": "internal_all.csv",
+      "evidence": {
+        "facts": [
+          "non_indexable"
+        ],
+        "indexability": "Non-Indexable",
+        "indexability_status": "",
+        "meta_robots_1": "",
+        "x_robots_tag_1": "",
+        "canonical_link_element_1": "https://triage-edges.ref.test/noindex-nonmember/",
+        "status_code": 200,
+        "inlinks": 2,
+        "note": "Indexability Status, Meta Robots 1 and X-Robots-Tag 1 are empty: the export gives no reason"
+      }
+    },
+    {
+      "id": "SF-0002",
+      "handler": "internal-all",
+      "category": "indexability",
+      "address": "https://triage-edges.ref.test/bad-member/",
+      "source_file": "internal_all.csv",
+      "evidence": {
+        "facts": [
+          "non_indexable"
+        ],
+        "indexability": "Non-Indexable",
+        "indexability_status": "",
+        "meta_robots_1": "",
+        "x_robots_tag_1": "",
+        "canonical_link_element_1": "https://triage-edges.ref.test/bad-member/",
+        "status_code": 200,
+        "inlinks": 3,
+        "note": "Indexability Status, Meta Robots 1 and X-Robots-Tag 1 are empty: the export gives no reason"
+      }
+    },
+    {
+      "id": "SF-0003",
       "handler": "internal-all",
       "category": "inlinks",
       "address": "https://triage-edges.ref.test/orphan/",
@@ -343,454 +403,502 @@
           "zero_inlinks"
         ],
         "inlinks": 0,
-        "crawl_depth": 1,
         "indexability": "Indexable",
-        "status_code": 200,
-        "note": "all_inlinks.csv is header-only, so linking pages cannot be listed"
+        "status_code": 200
       },
       "metrics": {
         "inlinks": 0
       }
     },
     {
-      "id": "SF-0002",
+      "id": "SF-0004",
       "handler": "page-titles",
       "category": "page-title",
       "address": "https://triage-edges.ref.test/",
       "source_file": "internal_all.csv",
       "evidence": {
         "facts": [
-          "too_short"
+          "title_length_recorded"
         ],
-        "value": "Triage Edges Home",
-        "length": 17,
-        "pixel_width": 102,
-        "threshold": "under 30 characters (libraries/on-page-elements-guide.md Title Tags)",
-        "fallback": "page_titles_all.csv is header-only; Internal:All Title 1 used as fallback context"
+        "title_1": "Triage Edges Home",
+        "title_1_length": 17,
+        "title_1_pixel_width": 102,
+        "indexability": "Indexable",
+        "fallback": "page_titles_all.csv has no row for this URL"
       },
       "metrics": {
-        "title_length": 17
-      }
-    },
-    {
-      "id": "SF-0003",
-      "handler": "page-titles",
-      "category": "page-title",
-      "address": "https://triage-edges.ref.test/about/",
-      "source_file": "internal_all.csv",
-      "evidence": {
-        "facts": [
-          "too_short"
-        ],
-        "value": "Triage Edges about",
-        "length": 18,
-        "pixel_width": 108,
-        "threshold": "under 30 characters (libraries/on-page-elements-guide.md Title Tags)",
-        "fallback": "page_titles_all.csv is header-only; Internal:All Title 1 used as fallback context"
-      },
-      "metrics": {
-        "title_length": 18
-      }
-    },
-    {
-      "id": "SF-0004",
-      "handler": "page-titles",
-      "category": "page-title",
-      "address": "https://triage-edges.ref.test/desc155/",
-      "source_file": "internal_all.csv",
-      "evidence": {
-        "facts": [
-          "too_short"
-        ],
-        "value": "Triage Edges desc155",
-        "length": 20,
-        "pixel_width": 120,
-        "threshold": "under 30 characters (libraries/on-page-elements-guide.md Title Tags)",
-        "fallback": "page_titles_all.csv is header-only; Internal:All Title 1 used as fallback context"
-      },
-      "metrics": {
-        "title_length": 20
+        "title_1_length": 17
       }
     },
     {
       "id": "SF-0005",
       "handler": "page-titles",
       "category": "page-title",
-      "address": "https://triage-edges.ref.test/desc156/",
+      "address": "https://triage-edges.ref.test/about/",
       "source_file": "internal_all.csv",
       "evidence": {
         "facts": [
-          "too_short"
+          "title_length_recorded"
         ],
-        "value": "Triage Edges desc156",
-        "length": 20,
-        "pixel_width": 120,
-        "threshold": "under 30 characters (libraries/on-page-elements-guide.md Title Tags)",
-        "fallback": "page_titles_all.csv is header-only; Internal:All Title 1 used as fallback context"
+        "title_1": "Triage Edges about",
+        "title_1_length": 18,
+        "title_1_pixel_width": 108,
+        "indexability": "Indexable",
+        "fallback": "page_titles_all.csv has no row for this URL"
       },
       "metrics": {
-        "title_length": 20
+        "title_1_length": 18
       }
     },
     {
       "id": "SF-0006",
       "handler": "page-titles",
       "category": "page-title",
-      "address": "https://triage-edges.ref.test/desc160/",
+      "address": "https://triage-edges.ref.test/desc155/",
       "source_file": "internal_all.csv",
       "evidence": {
         "facts": [
-          "too_short"
+          "title_length_recorded"
         ],
-        "value": "Triage Edges desc160",
-        "length": 20,
-        "pixel_width": 120,
-        "threshold": "under 30 characters (libraries/on-page-elements-guide.md Title Tags)",
-        "fallback": "page_titles_all.csv is header-only; Internal:All Title 1 used as fallback context"
+        "title_1": "Triage Edges desc155",
+        "title_1_length": 20,
+        "title_1_pixel_width": 120,
+        "indexability": "Indexable",
+        "fallback": "page_titles_all.csv has no row for this URL"
       },
       "metrics": {
-        "title_length": 20
+        "title_1_length": 20
       }
     },
     {
       "id": "SF-0007",
       "handler": "page-titles",
       "category": "page-title",
-      "address": "https://triage-edges.ref.test/desc161/",
+      "address": "https://triage-edges.ref.test/desc156/",
       "source_file": "internal_all.csv",
       "evidence": {
         "facts": [
-          "too_short"
+          "title_length_recorded"
         ],
-        "value": "Triage Edges desc161",
-        "length": 20,
-        "pixel_width": 120,
-        "threshold": "under 30 characters (libraries/on-page-elements-guide.md Title Tags)",
-        "fallback": "page_titles_all.csv is header-only; Internal:All Title 1 used as fallback context"
+        "title_1": "Triage Edges desc156",
+        "title_1_length": 20,
+        "title_1_pixel_width": 120,
+        "indexability": "Indexable",
+        "fallback": "page_titles_all.csv has no row for this URL"
       },
       "metrics": {
-        "title_length": 20
+        "title_1_length": 20
       }
     },
     {
       "id": "SF-0008",
       "handler": "page-titles",
       "category": "page-title",
-      "address": "https://triage-edges.ref.test/desc170/",
+      "address": "https://triage-edges.ref.test/desc160/",
       "source_file": "internal_all.csv",
       "evidence": {
         "facts": [
-          "too_short"
+          "title_length_recorded"
         ],
-        "value": "Triage Edges desc170",
-        "length": 20,
-        "pixel_width": 120,
-        "threshold": "under 30 characters (libraries/on-page-elements-guide.md Title Tags)",
-        "fallback": "page_titles_all.csv is header-only; Internal:All Title 1 used as fallback context"
+        "title_1": "Triage Edges desc160",
+        "title_1_length": 20,
+        "title_1_pixel_width": 120,
+        "indexability": "Indexable",
+        "fallback": "page_titles_all.csv has no row for this URL"
       },
       "metrics": {
-        "title_length": 20
+        "title_1_length": 20
       }
     },
     {
       "id": "SF-0009",
       "handler": "page-titles",
       "category": "page-title",
-      "address": "https://triage-edges.ref.test/desc69/",
+      "address": "https://triage-edges.ref.test/desc161/",
       "source_file": "internal_all.csv",
       "evidence": {
         "facts": [
-          "too_short"
+          "title_length_recorded"
         ],
-        "value": "Triage Edges desc69",
-        "length": 19,
-        "pixel_width": 114,
-        "threshold": "under 30 characters (libraries/on-page-elements-guide.md Title Tags)",
-        "fallback": "page_titles_all.csv is header-only; Internal:All Title 1 used as fallback context"
+        "title_1": "Triage Edges desc161",
+        "title_1_length": 20,
+        "title_1_pixel_width": 120,
+        "indexability": "Indexable",
+        "fallback": "page_titles_all.csv has no row for this URL"
       },
       "metrics": {
-        "title_length": 19
+        "title_1_length": 20
       }
     },
     {
       "id": "SF-0010",
       "handler": "page-titles",
       "category": "page-title",
-      "address": "https://triage-edges.ref.test/desc70/",
+      "address": "https://triage-edges.ref.test/desc170/",
       "source_file": "internal_all.csv",
       "evidence": {
         "facts": [
-          "too_short"
+          "title_length_recorded"
         ],
-        "value": "Triage Edges desc70",
-        "length": 19,
-        "pixel_width": 114,
-        "threshold": "under 30 characters (libraries/on-page-elements-guide.md Title Tags)",
-        "fallback": "page_titles_all.csv is header-only; Internal:All Title 1 used as fallback context"
+        "title_1": "Triage Edges desc170",
+        "title_1_length": 20,
+        "title_1_pixel_width": 120,
+        "indexability": "Indexable",
+        "fallback": "page_titles_all.csv has no row for this URL"
       },
       "metrics": {
-        "title_length": 19
+        "title_1_length": 20
       }
     },
     {
       "id": "SF-0011",
       "handler": "page-titles",
       "category": "page-title",
-      "address": "https://triage-edges.ref.test/orphan/",
+      "address": "https://triage-edges.ref.test/desc69/",
       "source_file": "internal_all.csv",
       "evidence": {
         "facts": [
-          "too_short"
+          "title_length_recorded"
         ],
-        "value": "Triage Edges orphan",
-        "length": 19,
-        "pixel_width": 114,
-        "threshold": "under 30 characters (libraries/on-page-elements-guide.md Title Tags)",
-        "fallback": "page_titles_all.csv is header-only; Internal:All Title 1 used as fallback context"
+        "title_1": "Triage Edges desc69",
+        "title_1_length": 19,
+        "title_1_pixel_width": 114,
+        "indexability": "Indexable",
+        "fallback": "page_titles_all.csv has no row for this URL"
       },
       "metrics": {
-        "title_length": 19
+        "title_1_length": 19
       }
     },
     {
       "id": "SF-0012",
-      "handler": "meta-description",
-      "category": "meta-description",
-      "address": "https://triage-edges.ref.test/",
-      "source_file": "meta_description_all.csv",
+      "handler": "page-titles",
+      "category": "page-title",
+      "address": "https://triage-edges.ref.test/desc70/",
+      "source_file": "internal_all.csv",
       "evidence": {
-        "facts": [],
-        "value": "Triage edge fixture page description written to land at exactly the target character count for this crawl bundle row. Triage edge fixture page descrip",
-        "meta_description_1_length": 150,
-        "meta_description_1_pixel_width": 900,
-        "occurrences": 1,
-        "indexability": "Indexable"
+        "facts": [
+          "title_length_recorded"
+        ],
+        "title_1": "Triage Edges desc70",
+        "title_1_length": 19,
+        "title_1_pixel_width": 114,
+        "indexability": "Indexable",
+        "fallback": "page_titles_all.csv has no row for this URL"
       },
       "metrics": {
-        "meta_description_1_length": 150,
-        "meta_description_1_pixel_width": 900
+        "title_1_length": 19
       }
     },
     {
       "id": "SF-0013",
-      "handler": "meta-description",
-      "category": "meta-description",
-      "address": "https://triage-edges.ref.test/about/",
-      "source_file": "meta_description_all.csv",
+      "handler": "page-titles",
+      "category": "page-title",
+      "address": "https://triage-edges.ref.test/orphan/",
+      "source_file": "internal_all.csv",
       "evidence": {
         "facts": [
-          "duplicate"
+          "title_length_recorded"
         ],
-        "value": "Triage edge fixture page description written to land at exactly the target character count for this crawl bundle row. Triage edge fixture page description ",
-        "meta_description_1_length": 155,
-        "meta_description_1_pixel_width": 930,
-        "occurrences": 1,
+        "title_1": "Triage Edges orphan",
+        "title_1_length": 19,
+        "title_1_pixel_width": 114,
         "indexability": "Indexable",
-        "duplicate_of": [
-          "https://triage-edges.ref.test/desc155/"
-        ]
+        "fallback": "page_titles_all.csv has no row for this URL"
       },
       "metrics": {
-        "meta_description_1_length": 155,
-        "meta_description_1_pixel_width": 930
+        "title_1_length": 19
       }
     },
     {
       "id": "SF-0014",
       "handler": "meta-description",
       "category": "meta-description",
-      "address": "https://triage-edges.ref.test/desc155/",
+      "address": "https://triage-edges.ref.test/",
       "source_file": "meta_description_all.csv",
       "evidence": {
         "facts": [
-          "duplicate"
+          "meta_description_length_recorded"
         ],
-        "value": "Triage edge fixture page description written to land at exactly the target character count for this crawl bundle row. Triage edge fixture page description ",
-        "meta_description_1_length": 155,
-        "meta_description_1_pixel_width": 930,
-        "occurrences": 1,
-        "indexability": "Indexable",
-        "duplicate_of": [
-          "https://triage-edges.ref.test/about/"
-        ]
+        "meta_description_1": "Triage edge fixture page description written to land at exactly the target character count for this crawl bundle row. Triage edge fixture page descrip",
+        "meta_description_1_length": 150,
+        "meta_description_1_pixel_width": 900,
+        "indexability": "Indexable"
       },
       "metrics": {
-        "meta_description_1_length": 155,
-        "meta_description_1_pixel_width": 930
+        "meta_description_1_length": 150
       }
     },
     {
       "id": "SF-0015",
       "handler": "meta-description",
       "category": "meta-description",
-      "address": "https://triage-edges.ref.test/desc156/",
+      "address": "https://triage-edges.ref.test/about/",
       "source_file": "meta_description_all.csv",
       "evidence": {
-        "facts": [],
-        "value": "Triage edge fixture page description written to land at exactly the target character count for this crawl bundle row. Triage edge fixture page description w",
-        "meta_description_1_length": 156,
-        "meta_description_1_pixel_width": 936,
-        "occurrences": 1,
-        "indexability": "Indexable"
+        "facts": [
+          "meta_description_length_recorded",
+          "duplicate_meta_description"
+        ],
+        "meta_description_1": "Triage edge fixture page description written to land at exactly the target character count for this crawl bundle row. Triage edge fixture page description",
+        "meta_description_1_length": 155,
+        "meta_description_1_pixel_width": 930,
+        "indexability": "Indexable",
+        "duplicate_of": [
+          "https://triage-edges.ref.test/desc155/"
+        ]
       },
       "metrics": {
-        "meta_description_1_length": 156,
-        "meta_description_1_pixel_width": 936
+        "meta_description_1_length": 155
       }
     },
     {
       "id": "SF-0016",
       "handler": "meta-description",
       "category": "meta-description",
-      "address": "https://triage-edges.ref.test/desc160/",
+      "address": "https://triage-edges.ref.test/desc155/",
       "source_file": "meta_description_all.csv",
       "evidence": {
-        "facts": [],
-        "value": "Triage edge fixture page description written to land at exactly the target character count for this crawl bundle row. Triage edge fixture page description writt",
-        "meta_description_1_length": 160,
-        "meta_description_1_pixel_width": 960,
-        "occurrences": 1,
-        "indexability": "Indexable"
+        "facts": [
+          "meta_description_length_recorded",
+          "duplicate_meta_description"
+        ],
+        "meta_description_1": "Triage edge fixture page description written to land at exactly the target character count for this crawl bundle row. Triage edge fixture page description",
+        "meta_description_1_length": 155,
+        "meta_description_1_pixel_width": 930,
+        "indexability": "Indexable",
+        "duplicate_of": [
+          "https://triage-edges.ref.test/about/"
+        ]
       },
       "metrics": {
-        "meta_description_1_length": 160,
-        "meta_description_1_pixel_width": 960
+        "meta_description_1_length": 155
       }
     },
     {
       "id": "SF-0017",
       "handler": "meta-description",
       "category": "meta-description",
-      "address": "https://triage-edges.ref.test/desc161/",
+      "address": "https://triage-edges.ref.test/desc156/",
       "source_file": "meta_description_all.csv",
       "evidence": {
-        "facts": [],
-        "value": "Triage edge fixture page description written to land at exactly the target character count for this crawl bundle row. Triage edge fixture page description writte",
-        "meta_description_1_length": 161,
-        "meta_description_1_pixel_width": 966,
-        "occurrences": 1,
+        "facts": [
+          "meta_description_length_recorded"
+        ],
+        "meta_description_1": "Triage edge fixture page description written to land at exactly the target character count for this crawl bundle row. Triage edge fixture page description w",
+        "meta_description_1_length": 156,
+        "meta_description_1_pixel_width": 936,
         "indexability": "Indexable"
       },
       "metrics": {
-        "meta_description_1_length": 161,
-        "meta_description_1_pixel_width": 966
+        "meta_description_1_length": 156
       }
     },
     {
       "id": "SF-0018",
       "handler": "meta-description",
       "category": "meta-description",
-      "address": "https://triage-edges.ref.test/desc170/",
+      "address": "https://triage-edges.ref.test/desc160/",
       "source_file": "meta_description_all.csv",
       "evidence": {
-        "facts": [],
-        "value": "Triage edge fixture page description written to land at exactly the target character count for this crawl bundle row. Triage edge fixture page description written to land",
-        "meta_description_1_length": 170,
-        "meta_description_1_pixel_width": 1020,
-        "occurrences": 1,
+        "facts": [
+          "meta_description_length_recorded"
+        ],
+        "meta_description_1": "Triage edge fixture page description written to land at exactly the target character count for this crawl bundle row. Triage edge fixture page description writt",
+        "meta_description_1_length": 160,
+        "meta_description_1_pixel_width": 960,
         "indexability": "Indexable"
       },
       "metrics": {
-        "meta_description_1_length": 170,
-        "meta_description_1_pixel_width": 1020
+        "meta_description_1_length": 160
       }
     },
     {
       "id": "SF-0019",
       "handler": "meta-description",
       "category": "meta-description",
-      "address": "https://triage-edges.ref.test/desc69/",
+      "address": "https://triage-edges.ref.test/desc161/",
       "source_file": "meta_description_all.csv",
       "evidence": {
-        "facts": [],
-        "value": "Triage edge fixture page description written to land at exactly the t",
-        "meta_description_1_length": 69,
-        "meta_description_1_pixel_width": 414,
-        "occurrences": 1,
+        "facts": [
+          "meta_description_length_recorded"
+        ],
+        "meta_description_1": "Triage edge fixture page description written to land at exactly the target character count for this crawl bundle row. Triage edge fixture page description writte",
+        "meta_description_1_length": 161,
+        "meta_description_1_pixel_width": 966,
         "indexability": "Indexable"
       },
       "metrics": {
-        "meta_description_1_length": 69,
-        "meta_description_1_pixel_width": 414
+        "meta_description_1_length": 161
       }
     },
     {
       "id": "SF-0020",
       "handler": "meta-description",
       "category": "meta-description",
-      "address": "https://triage-edges.ref.test/desc70/",
+      "address": "https://triage-edges.ref.test/desc170/",
       "source_file": "meta_description_all.csv",
       "evidence": {
-        "facts": [],
-        "value": "Triage edge fixture page description written to land at exactly the ta",
-        "meta_description_1_length": 70,
-        "meta_description_1_pixel_width": 420,
-        "occurrences": 1,
+        "facts": [
+          "meta_description_length_recorded"
+        ],
+        "meta_description_1": "Triage edge fixture page description written to land at exactly the target character count for this crawl bundle row. Triage edge fixture page description written to land",
+        "meta_description_1_length": 170,
+        "meta_description_1_pixel_width": 1020,
         "indexability": "Indexable"
       },
       "metrics": {
-        "meta_description_1_length": 70,
-        "meta_description_1_pixel_width": 420
+        "meta_description_1_length": 170
       }
     },
     {
       "id": "SF-0021",
       "handler": "meta-description",
       "category": "meta-description",
-      "address": "https://triage-edges.ref.test/orphan/",
+      "address": "https://triage-edges.ref.test/desc69/",
       "source_file": "meta_description_all.csv",
       "evidence": {
-        "facts": [],
-        "value": "Triage edge fixture page description written to land at exactly the target character count for this crawl bundle row. Triage edge fixture page descr",
-        "meta_description_1_length": 148,
-        "meta_description_1_pixel_width": 888,
-        "occurrences": 1,
+        "facts": [
+          "meta_description_length_recorded"
+        ],
+        "meta_description_1": "Triage edge fixture page description written to land at exactly the t",
+        "meta_description_1_length": 69,
+        "meta_description_1_pixel_width": 414,
         "indexability": "Indexable"
       },
       "metrics": {
-        "meta_description_1_length": 148,
-        "meta_description_1_pixel_width": 888
+        "meta_description_1_length": 69
       }
     },
     {
       "id": "SF-0022",
-      "handler": "sitemaps",
-      "category": "sitemap-membership",
-      "address": "https://triage-edges.ref.test/orphan/",
-      "source_file": "sitemaps_all.csv",
+      "handler": "meta-description",
+      "category": "meta-description",
+      "address": "https://triage-edges.ref.test/desc70/",
+      "source_file": "meta_description_all.csv",
       "evidence": {
         "facts": [
-          "sitemap_only_orphan"
+          "meta_description_length_recorded"
         ],
-        "in_sitemap": true,
-        "indexability": "Indexable",
-        "status_code": 200,
-        "internal_all_inlinks": 0
+        "meta_description_1": "Triage edge fixture page description written to land at exactly the ta",
+        "meta_description_1_length": 70,
+        "meta_description_1_pixel_width": 420,
+        "indexability": "Indexable"
+      },
+      "metrics": {
+        "meta_description_1_length": 70
       }
     },
     {
       "id": "SF-0023",
+      "handler": "meta-description",
+      "category": "meta-description",
+      "address": "https://triage-edges.ref.test/orphan/",
+      "source_file": "meta_description_all.csv",
+      "evidence": {
+        "facts": [
+          "meta_description_length_recorded"
+        ],
+        "meta_description_1": "Triage edge fixture page description written to land at exactly the target character count for this crawl bundle row. Triage edge fixture page descr",
+        "meta_description_1_length": 148,
+        "meta_description_1_pixel_width": 888,
+        "indexability": "Indexable"
+      },
+      "metrics": {
+        "meta_description_1_length": 148
+      }
+    },
+    {
+      "id": "SF-0024",
+      "handler": "meta-description",
+      "category": "meta-description",
+      "address": "https://triage-edges.ref.test/missing/",
+      "source_file": "internal_all.csv",
+      "evidence": {
+        "facts": [
+          "missing_meta_description"
+        ],
+        "meta_description_1": "",
+        "meta_description_1_length": null,
+        "meta_description_1_pixel_width": null,
+        "indexability": "Indexable",
+        "fallback": "meta_description_all.csv has no row for this URL"
+      }
+    },
+    {
+      "id": "SF-0025",
+      "handler": "meta-description",
+      "category": "meta-description",
+      "address": "https://triage-edges.ref.test/missing-charset/",
+      "source_file": "internal_all.csv",
+      "evidence": {
+        "facts": [
+          "missing_meta_description"
+        ],
+        "meta_description_1": "",
+        "meta_description_1_length": null,
+        "meta_description_1_pixel_width": null,
+        "indexability": "Indexable",
+        "fallback": "meta_description_all.csv has no row for this URL"
+      }
+    },
+    {
+      "id": "SF-0026",
+      "handler": "meta-description",
+      "category": "meta-description",
+      "address": "https://triage-edges.ref.test/noindex-nonmember/",
+      "source_file": "internal_all.csv",
+      "evidence": {
+        "facts": [
+          "missing_meta_description"
+        ],
+        "meta_description_1": "",
+        "meta_description_1_length": null,
+        "meta_description_1_pixel_width": null,
+        "indexability": "Non-Indexable",
+        "fallback": "meta_description_all.csv has no row for this URL"
+      }
+    },
+    {
+      "id": "SF-0027",
+      "handler": "meta-description",
+      "category": "meta-description",
+      "address": "https://triage-edges.ref.test/bad-member/",
+      "source_file": "internal_all.csv",
+      "evidence": {
+        "facts": [
+          "missing_meta_description"
+        ],
+        "meta_description_1": "",
+        "meta_description_1_length": null,
+        "meta_description_1_pixel_width": null,
+        "indexability": "Non-Indexable",
+        "fallback": "meta_description_all.csv has no row for this URL"
+      }
+    },
+    {
+      "id": "SF-0028",
       "handler": "structured-data",
       "category": "structured-data-summary",
       "scope": "site",
       "source_file": "structured_data_all.csv",
       "evidence": {
         "facts": [
-          "confirmed_zero_coverage"
+          "confirmed_zero_rows"
         ],
-        "rows_in_export": 0,
-        "manifest_structured_data_extraction": "enabled",
-        "note": "extraction enabled and the export is header-only: no page carried structured data"
+        "structured_data_extraction": "enabled",
+        "rows": 0,
+        "note": "extraction was enabled and the export has no rows: no crawled URL carried structured data"
       }
     },
     {
-      "id": "SF-0024",
+      "id": "SF-0029",
       "handler": "security",
       "category": "data_not_available",
       "scope": "site",
       "source_file": "security_all.csv",
       "evidence": {
-        "reason": "Security:All export carries no per-URL header-evidence columns",
+        "reason": "Security:All carries no header-evidence columns and has no rows; header coverage comes from the security_missing_*_header exports, which are header-only (zero matches)",
         "columns_present": [
           "Address",
           "Content Type",
@@ -802,12 +910,11 @@
           "Canonical Link Element 1",
           "Meta Robots 1",
           "X-Robots-Tag 1"
-        ],
-        "rows_in_export": 0
+        ]
       }
     },
     {
-      "id": "SF-0025",
+      "id": "SF-0030",
       "handler": "crawl-overview",
       "category": "site-overview",
       "scope": "site",
@@ -815,50 +922,135 @@
       "evidence": {
         "rows": [
           {
-            "Site Crawled": "https://modernmedicalfl.com/"
+            "key": "Site Crawled",
+            "value": "https://modernmedicalfl.com/"
           },
           {
-            "Site Crawled": "https://triage-edges.ref.test/"
+            "key": "Site Crawled",
+            "value": "https://triage-edges.ref.test/"
           },
           {
-            "Start Date": "2026-10-21"
+            "key": "Start Date",
+            "value": "2026-10-21"
           },
           {
-            "Total Internal URLs": "10"
+            "key": "Total Internal URLs",
+            "value": "10"
           },
           {
-            "Total URLs In Sitemap": "10"
+            "key": "Total URLs In Sitemap",
+            "value": "10"
           },
           {
-            "Indexable URLs": "10"
+            "key": "Indexable URLs",
+            "value": "10"
           }
         ],
-        "site_crawled_values": [
-          "https://modernmedicalfl.com/",
-          "https://triage-edges.ref.test/"
-        ],
-        "manifest_site": "https://triage-edges.ref.test/",
-        "conflict": "crawl_overview.csv lists two Site Crawled values; https://modernmedicalfl.com/ does not match manifest.site"
+        "contradictions": [
+          "two \"Site Crawled\" values: https://modernmedicalfl.com/ and https://triage-edges.ref.test/; manifest.site is https://triage-edges.ref.test/",
+          "\"Total Internal URLs\" 10 vs 15 rows in internal_all.csv",
+          "\"Total URLs In Sitemap\" 10 vs 12 distinct XML Sitemap destinations in all_inlinks.csv",
+          "\"Indexable URLs\" 10 vs 13 Indexable rows in internal_all.csv"
+        ]
       }
     },
     {
-      "id": "SF-0026",
+      "id": "SF-0031",
       "handler": "pagespeed",
       "category": "data_not_available",
       "scope": "site",
       "source_file": "pagespeed-ranked.json",
       "evidence": {
-        "reason": "pagespeed-ranked.json absent from crawl root"
+        "reason": "pagespeed-ranked.json is absent from the crawl root",
+        "crawl_root": "<consumer>/.temp/triage-rule-edges/staging"
       }
     },
     {
-      "id": "SF-0027",
+      "id": "SF-0032",
       "handler": "schema-values",
       "category": "data_not_available",
       "scope": "site",
       "source_file": "schema-values.json",
       "evidence": {
-        "reason": "schema-values.json absent from crawl root while manifest.structured_data_extraction is enabled"
+        "reason": "schema-values.json is absent from the crawl root",
+        "crawl_root": "<consumer>/.temp/triage-rule-edges/staging"
+      }
+    },
+    {
+      "handler": "sitemap-membership",
+      "category": "sitemap-membership",
+      "shape": "url",
+      "address": "https://triage-edges.ref.test/bad-member/",
+      "source_file": "all_inlinks.csv",
+      "evidence": {
+        "facts": [
+          "non_indexable_member"
+        ],
+        "indexability": "Non-Indexable",
+        "status_code": 200,
+        "content_type": "text/html"
+      }
+    },
+    {
+      "handler": "sitemap-membership",
+      "category": "sitemap-membership",
+      "shape": "url",
+      "address": "https://triage-edges.ref.test/out-of-crawl/",
+      "source_file": "all_inlinks.csv",
+      "evidence": {
+        "facts": [
+          "member_without_internal_row"
+        ],
+        "link_status_code": "404",
+        "link_crawlability": "Blocked"
+      }
+    },
+    {
+      "handler": "sitemap-membership",
+      "category": "sitemap-membership",
+      "shape": "url",
+      "address": "https://triage-edges.ref.test/missing/",
+      "source_file": "all_inlinks.csv",
+      "evidence": {
+        "facts": [
+          "missing_from_sitemap"
+        ],
+        "indexability": "Indexable",
+        "content_type": "text/html",
+        "status_code": 200,
+        "internal_all_inlinks": "4"
+      }
+    },
+    {
+      "handler": "sitemap-membership",
+      "category": "sitemap-membership",
+      "shape": "url",
+      "address": "https://triage-edges.ref.test/missing-charset/",
+      "source_file": "all_inlinks.csv",
+      "evidence": {
+        "facts": [
+          "missing_from_sitemap"
+        ],
+        "indexability": "Indexable",
+        "content_type": "text/html; charset=utf-8",
+        "status_code": 200,
+        "internal_all_inlinks": "2"
+      }
+    },
+    {
+      "handler": "sitemap-membership",
+      "category": "sitemap-membership",
+      "shape": "url",
+      "address": "https://triage-edges.ref.test/orphan/",
+      "source_file": "all_inlinks.csv",
+      "evidence": {
+        "facts": [
+          "sitemap_only_orphan"
+        ],
+        "in_sitemap": true,
+        "indexability": "Indexable",
+        "status_code": 200,
+        "internal_all_inlinks": 0
       }
     }
   ],
@@ -999,6 +1191,145 @@
         "title": "Triage Edges orphan",
         "h1": "Triage Edges orphan",
         "incomplete": []
+      },
+      {
+        "address": "https://triage-edges.ref.test/missing/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://triage-edges.ref.test/missing/"
+        },
+        "title": "Triage Edges missing",
+        "h1": "Triage Edges missing",
+        "incomplete": []
+      },
+      {
+        "address": "https://triage-edges.ref.test/missing-charset/",
+        "status_code": 200,
+        "content_type": "text/html; charset=utf-8",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://triage-edges.ref.test/missing-charset/"
+        },
+        "title": "Triage Edges charset",
+        "h1": "Triage Edges charset",
+        "incomplete": []
+      },
+      {
+        "address": "https://triage-edges.ref.test/noindex-nonmember/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Non-Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://triage-edges.ref.test/noindex-nonmember/"
+        },
+        "title": "Triage Edges noindex",
+        "h1": "Triage Edges noindex",
+        "incomplete": []
+      },
+      {
+        "address": "https://triage-edges.ref.test/bad-member/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Non-Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://triage-edges.ref.test/bad-member/"
+        },
+        "title": "Triage Edges bad member",
+        "h1": "Triage Edges bad member",
+        "incomplete": []
+      },
+      {
+        "address": "https://triage-edges.ref.test/asset.png",
+        "status_code": 200,
+        "content_type": "image/png",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      }
+    ]
+  },
+  "sitemap_membership": {
+    "crawl_root": "<consumer>/.temp/triage-rule-edges/staging",
+    "site": "https://triage-edges.ref.test/",
+    "crawl_date": "2026-10-21T00-05-00Z",
+    "manifest_status": "complete",
+    "source_file": "all_inlinks.csv",
+    "members": [
+      "https://triage-edges.ref.test/",
+      "https://triage-edges.ref.test/about/",
+      "https://triage-edges.ref.test/bad-member/",
+      "https://triage-edges.ref.test/desc155/",
+      "https://triage-edges.ref.test/desc156/",
+      "https://triage-edges.ref.test/desc160/",
+      "https://triage-edges.ref.test/desc161/",
+      "https://triage-edges.ref.test/desc170/",
+      "https://triage-edges.ref.test/desc69/",
+      "https://triage-edges.ref.test/desc70/",
+      "https://triage-edges.ref.test/orphan/",
+      "https://triage-edges.ref.test/out-of-crawl/"
+    ],
+    "bad_members": [
+      {
+        "address": "https://triage-edges.ref.test/bad-member/",
+        "facts": [
+          "non_indexable_member"
+        ],
+        "indexability": "Non-Indexable",
+        "status_code": 200,
+        "content_type": "text/html"
+      },
+      {
+        "address": "https://triage-edges.ref.test/out-of-crawl/",
+        "facts": [
+          "member_without_internal_row"
+        ],
+        "link_status_code": "404",
+        "link_crawlability": "Blocked"
+      }
+    ],
+    "missing": [
+      {
+        "address": "https://triage-edges.ref.test/missing/",
+        "facts": [
+          "missing_from_sitemap"
+        ],
+        "indexability": "Indexable",
+        "content_type": "text/html",
+        "status_code": 200,
+        "internal_all_inlinks": "4"
+      },
+      {
+        "address": "https://triage-edges.ref.test/missing-charset/",
+        "facts": [
+          "missing_from_sitemap"
+        ],
+        "indexability": "Indexable",
+        "content_type": "text/html; charset=utf-8",
+        "status_code": 200,
+        "internal_all_inlinks": "2"
+      }
+    ],
+    "orphans": [
+      {
+        "address": "https://triage-edges.ref.test/orphan/",
+        "facts": [
+          "sitemap_only_orphan"
+        ],
+        "in_sitemap": true,
+        "indexability": "Indexable",
+        "status_code": 200,
+        "internal_all_inlinks": 0
       }
     ]
   }
