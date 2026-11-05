@@ -14,7 +14,7 @@ const repo: string = path.resolve(import.meta.dir, '../../..');
 const roots: string[] = [];
 const recorderRel: string = '.claude/workflow/scripts/record-fixture-weave.ts';
 const fixtureTreeRel: string = '.claude/workspaces/seo/satellite-network/test/fixture-network';
-const GRANT: string = 'fixture-weave re-record under the 2026-11-03 operator grants';
+const GRANT: string = 'fixture-weave re-record under the 2026-11-05 operator grant';
 
 afterEach(() => {
   for (const root of roots.splice(0)) fs.rmSync(root, { recursive: true, force: true });
