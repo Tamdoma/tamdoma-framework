@@ -2503,3 +2503,140 @@ test('a home body whose heading is \'Who writes it\' assembles without any part-
   expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
   expect(fs.existsSync(fx.pagePath)).toBe(true);
 });
+
+// ranked-window-assignment: the brief's ranked_window is the ranked contract.
+// A window covering the client's rank keeps the in-item link rule; a window
+// excluding it takes the client link in the methodology sentence that names
+// the ranking label, and the printed run must match the window exactly.
+describe('ranked window assembly', () => {
+  const GEO = {
+    target_city: 'Tucson',
+    providers: [
+      {
+        name: 'Client Co',
+        website: { value: 'https://client.example/', source_url: 'https://phx.example/client', observed_at: '2026-09-01' },
+        city: { value: 'Tucson', source_url: 'https://phx.example/client', observed_at: '2026-09-01' },
+        google_rating: { value: 5, source_url: 'https://phx.example/client', observed_at: '2026-09-01' },
+        google_review_count: null,
+        google_business_profile: null,
+        facts: []
+      },
+      ...['Rival Air', 'Beta Hydro', 'Delta Air', 'Echo Air', 'Fox Air'].map((name, index) => ({
+        name,
+        website: { value: 'https://' + name.toLowerCase().replace(' ', '') + '.example/', source_url: 'https://phx.example/' + index, observed_at: '2026-09-01' },
+        city: { value: 'Tucson', source_url: 'https://phx.example/' + index, observed_at: '2026-09-01' },
+        google_rating: { value: 4 - index * 0.1, source_url: 'https://phx.example/' + index, observed_at: '2026-09-01' },
+        google_review_count: null,
+        google_business_profile: null,
+        facts: []
+      }))
+    ],
+    ranking: {
+      label: 'Google rating',
+      criterion: 'google_rating',
+      direction: 'desc',
+      evidence: [
+        { provider: 'Client Co', value: 5, source_url: 'https://phx.example/client', observed_at: '2026-09-01' },
+        ...['Rival Air', 'Beta Hydro', 'Delta Air', 'Echo Air', 'Fox Air'].map((provider, index) => ({
+          provider, value: 4 - index * 0.1, source_url: 'https://phx.example/' + index, observed_at: '2026-09-01'
+        }))
+      ],
+      order: ['Client Co', 'Rival Air', 'Beta Hydro', 'Delta Air', 'Echo Air', 'Fox Air']
+    }
+  };
+  const ALLOWLIST = ['Client Co', 'Rival Air', 'Beta Hydro', 'Delta Air', 'Echo Air', 'Fox Air', 'Tucson', 'Client Home', 'Google'];
+
+  const topnBrief = (rankedWindow: Record<string, number> | null) => baseBrief({
+    page_kind: 'topn_list',
+    dilutors: [],
+    client_name: 'Client Co',
+    client_link: { ...CLIENT, position: 'body' },
+    planned_topn_slug: SLUG,
+    proper_noun_allowlist: ALLOWLIST,
+    provider_context: GEO,
+    ...(rankedWindow === null ? {} : { ranked_window: rankedWindow })
+  });
+
+  const listRun = (start: number, names: string[], linkOn: number | null = null): string =>
+    names.map((name, index) => {
+      const rank = start + index;
+      return rank + '. ' + (linkOn === rank ? '[[BODY_LINK_HOST]]' : name);
+    }).join('\n');
+
+  function assembleTopn(brief: Record<string, unknown>, body: string): Promise<{ exit: number; stdout: string; stderr: string }> {
+    const fx = makeSite();
+    writeJson(fx.briefPath, brief);
+    write(fx.bodyPath, body);
+    writeDraft(fx, expectedFinalBody(body, brief));
+    return assemble(fx.root, fx.briefPath, fx.bodyPath);
+  }
+
+  test('a covering window assembles with the client link inside its rank item', async () => {
+    const brief = topnBrief({ start: 1, length: 3 });
+    const body = 'Methodology: ranked by Google rating.\n\n## Our ranked list\n\n' + listRun(1, ['Client Co', 'Rival Air', 'Beta Hydro'], 1) + '\n';
+    const res = await assembleTopn(brief, body);
+    expect(res.exit, res.stdout + res.stderr).toBe(0);
+    expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
+  });
+
+  test('a covering window still fails when the link item is not the client\'s rank', async () => {
+    const brief = topnBrief({ start: 1, length: 3 });
+    const body = 'Methodology: ranked by Google rating.\n\n## Our ranked list\n\n' + listRun(1, ['Client Co', 'Rival Air', 'Beta Hydro'], 2) + '\n';
+    const res = await assembleTopn(brief, body);
+    expect(res.exit, res.stdout + res.stderr).toBe(1);
+    expect(res.stdout).toContain('ASSEMBLY_FINDING links ' + SLUG + ' paragraph-0 ranked_list_client_link_wrong_item');
+  });
+
+  test('a printed run that does not match the brief window fails naming expected start and length', async () => {
+    const brief = topnBrief({ start: 4, length: 3 });
+    const wrongStart = 'Methodology: ranked by Google rating, where [[BODY_LINK_HOST]] leads the evidence.\n\n## Our ranked list\n\n' + listRun(1, ['Client Co', 'Rival Air', 'Beta Hydro'], null) + '\n';
+    const res = await assembleTopn(brief, wrongStart);
+    expect(res.exit, res.stdout + res.stderr).toBe(1);
+    expect(res.stdout).toContain('ASSEMBLY_FINDING links ' + SLUG + ' paragraph-0 ranked_list_window_mismatch');
+    expect(res.stdout).toContain('start 4');
+    expect(res.stdout).toContain('length 3');
+
+    const wrongLength = 'Methodology: ranked by Google rating, where [[BODY_LINK_HOST]] leads the evidence.\n\n## Our ranked list\n\n' + listRun(4, ['Delta Air', 'Echo Air'], null) + '\n';
+    const res2 = await assembleTopn(brief, wrongLength);
+    expect(res2.exit, res2.stdout + res2.stderr).toBe(1);
+    expect(res2.stdout).toContain('ranked_list_window_mismatch');
+  });
+
+  test('an excluding window assembles with the client link in the label-naming methodology sentence', async () => {
+    const brief = topnBrief({ start: 4, length: 3 });
+    const body = 'Methodology: ranked by Google rating, where [[BODY_LINK_HOST]] leads the evidence.\n\n## Our ranked list\n\n' + listRun(4, ['Delta Air', 'Echo Air', 'Fox Air']) + '\n';
+    const res = await assembleTopn(brief, body);
+    expect(res.exit, res.stdout + res.stderr).toBe(0);
+    expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
+  });
+
+  test('an excluding window refuses the client mentioned after another provider in a ranked item', async () => {
+    const brief: Record<string, unknown> = topnBrief({ start: 4, length: 3 });
+    const body: string = 'Methodology: ranked by Google rating, where [[BODY_LINK_HOST]] leads the evidence.\n\n'
+      + listRun(4, ['Delta Air compared with Client Co', 'Echo Air', 'Fox Air']) + '\n';
+    const result: Awaited<ReturnType<typeof assembleTopn>> = await assembleTopn(brief, body);
+    expect(result.exit, result.stdout + result.stderr).toBe(1);
+    expect(result.stdout).toContain('ranked_list_item_wrong_provider');
+  });
+
+  test('an excluding window fails when the link paragraph lacks the ranking label or the link sits in a rank item', async () => {
+    const brief = topnBrief({ start: 4, length: 3 });
+    const labelless = 'The client leads its class today.\n\n## Our ranked list\n\n' + listRun(4, ['Delta Air', 'Echo Air', 'Fox Air']) + '\n\nClient notes on [[BODY_LINK_HOST]] crews.\n';
+    const res = await assembleTopn(brief, labelless);
+    expect(res.exit, res.stdout + res.stderr).toBe(1);
+    expect(res.stdout).toContain('ASSEMBLY_FINDING links ' + SLUG + ' paragraph-0 ranked_list_client_link_wrong_item');
+
+    const inItem = 'Methodology: ranked by Google rating, where the client leads.\n\n## Our ranked list\n\n' + listRun(4, ['Delta Air', 'Echo Air', 'Fox Air'], 5) + '\n';
+    const res2 = await assembleTopn(brief, inItem);
+    expect(res2.exit, res2.stdout + res2.stderr).toBe(1);
+    expect(res2.stdout).toContain('ASSEMBLY_FINDING links ' + SLUG + ' paragraph-0 ranked_list_client_link_wrong_item');
+  });
+
+  test('a brief without ranked_window keeps the pre-window contract', async () => {
+    const brief = topnBrief(null);
+    const body = 'Methodology: ranked by Google rating.\n\n## Our ranked list\n\n' + listRun(1, ['Client Co', 'Rival Air', 'Beta Hydro'], 1) + '\n';
+    const res = await assembleTopn(brief, body);
+    expect(res.exit, res.stdout + res.stderr).toBe(0);
+    expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
+  });
+});

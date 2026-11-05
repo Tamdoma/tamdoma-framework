@@ -444,7 +444,7 @@ function writePersona(repo: RepoFixture, siteId: string): void {
 // file. Both default to an info_or_blog site with a topic_hub root at
 // /topics plus the about utility root; tests overwrite the chrome file for
 // invalid cases.
-function writeSitemap(repo: RepoFixture, siteId: string, siteType: string, roots: { url_path: string; slug: string; page_kind: string; display_title: string; noindex?: boolean; parent_url_path?: string; topic_slug?: string; question_text?: string }[]): void {
+function writeSitemap(repo: RepoFixture, siteId: string, siteType: string, roots: { url_path: string; slug: string; page_kind: string; display_title: string; noindex?: boolean; parent_url_path?: string; topic_slug?: string; question_text?: string; providers?: string[] }[]): void {
   writeJson(path.join(repo.artifact, siteId, '03-ia', 'sitemap.json'), {
     _schema_version: '0.1.0',
     site_id: siteId,
@@ -463,7 +463,8 @@ function writeSitemap(repo: RepoFixture, siteId: string, siteType: string, roots
         depth: r.url_path.split('/').length - 1,
         ...(r.noindex === undefined ? {} : { noindex: r.noindex }),
         ...(r.topic_slug === undefined ? {} : { topic_slug: r.topic_slug }),
-        ...(r.question_text === undefined ? {} : { question_text: r.question_text })
+        ...(r.question_text === undefined ? {} : { question_text: r.question_text }),
+        ...(r.providers === undefined ? {} : { providers: r.providers })
       }))
     ]
   });
@@ -6260,5 +6261,277 @@ describe('dilutor overlap', () => {
       expect(rows.has(NEW_C)).toBe(false);
       expect(rows.has(U_OVER)).toBe(true);
     });
+  });
+});
+
+// ranked-window-assignment: the window rides the brief, assembly and verify
+// run the same check, and a legacy brief-less page is judged against the one
+// deterministic network-wide assignment instead of its own printed run.
+// ranked-window-assignment: the window rides the brief, assembly and verify
+// run the same check, and a legacy brief-less page is judged against the one
+// deterministic network-wide assignment instead of its own printed run.
+describe('ranked window verification', () => {
+  const ORDER8 = ['Client Co', 'Rival Air', 'Beta Hydro', 'Delta Air', 'Echo Air', 'Fox Air', 'Gale Air', 'Hale Air'];
+
+  const sourced = (url: string) => ({ value: url, source_url: 'https://phx.example/x', observed_at: '2026-09-01' });
+  const geo8 = () => ({
+    target_city: 'Tucson',
+    providers: ORDER8.map((name, index) => ({
+      name,
+      website: sourced('https://' + name.toLowerCase().replace(' ', '') + '.example/'),
+      city: sourced('Tucson'),
+      google_rating: { value: 5 - index * 0.1, source_url: 'https://phx.example/' + index, observed_at: '2026-09-01' },
+      google_review_count: null,
+      google_business_profile: null,
+      facts: []
+    })),
+    ranking: {
+      criterion: 'google_rating',
+      direction: 'desc',
+      evidence: ORDER8.map((provider, index) => ({ provider, value: 5 - index * 0.1, source_url: 'https://phx.example/' + index, observed_at: '2026-09-01' })),
+      order: ORDER8
+    }
+  });
+
+  // Every page gets its own trailing prose so the copy gate stays silent.
+  const listRun = (start: number, names: string[], slug: string, clientLinked: number | null = null): string =>
+    names.map((name, index) => {
+      const rank = start + index;
+      const text = clientLinked === rank ? '[Client Co](' + CLIENT.url + ')' : name;
+      return rank + '. ' + text + ' holds its spot on ' + slug + '.';
+    }).join('\n');
+
+  test('excluding-window planned pages verify clean or repair on link placement; an in-list client repairs', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1', 'site-2']);
+    writeLedger(repo, ['site-1', 'site-2'], null);
+    writeProviders(repo, [geo8()]);
+    writeLinkPlan(repo, 'site-1', 'rank', [
+      { slug: 'top-ok', page_kind: 'topn_list' },
+      { slug: 'top-inlist', page_kind: 'topn_list' }
+    ], 'top-ok');
+    writeLinkPlan(repo, 'site-2', 'rank', [{ slug: 'top-ok2', page_kind: 'topn_list' }], 'top-ok2');
+    writeSitemap(repo, 'site-1', 'review_or_comparison', [
+      { url_path: '/top-ok', slug: 'top-ok', page_kind: 'topn_list', display_title: 'top-ok', providers: ORDER8 },
+      { url_path: '/top-inlist', slug: 'top-inlist', page_kind: 'topn_list', display_title: 'top-inlist', providers: ORDER8 }
+    ]);
+    writeSitemap(repo, 'site-2', 'review_or_comparison', [
+      { url_path: '/top-ok2', slug: 'top-ok2', page_kind: 'topn_list', display_title: 'top-ok2', providers: ORDER8 }
+    ]);
+    const okBody = 'Methodology: ranked by Google rating for top-ok.\n\n## The top-ok ranked list\n\n' + listRun(1, ORDER8.slice(0, 5), 'top-ok', 1) + '\n';
+    writePage(repo, 'site-1', 'top-ok', 'topn_list', okBody);
+    writeBriefWith(repo, 'site-1', 'top-ok', 'topn_list', { planned_topn_slug: 'top-ok', ranked_window: { start: 1, length: 5 } });
+    writeEvidence(repo, 'site-1', 'top-ok');
+
+    const inlistBody = 'Methodology: ranked by Google rating for top-inlist.\n\n## The top-inlist ranked list\n\n' +
+      '5. Echo Air holds its spot on top-inlist.\n1. [Client Co](' + CLIENT.url + ') sits early on top-inlist.\n6. Fox Air holds its spot on top-inlist.\n7. Gale Air holds its spot on top-inlist.\n';
+    writePage(repo, 'site-1', 'top-inlist', 'topn_list', inlistBody);
+    writeBriefWith(repo, 'site-1', 'top-inlist', 'topn_list', { planned_topn_slug: 'top-ok', ranked_window: { start: 5, length: 4 } });
+    writeEvidence(repo, 'site-1', 'top-inlist');
+
+    const excludeBody = 'Methodology: ranked by Google rating, where [Client Co](' + CLIENT.url + ') leads the top-ok2 evidence.\n\n' +
+      '## The top-ok2 ranked list\n\n' + listRun(4, ORDER8.slice(3, 8), 'top-ok2') + '\n';
+    writePage(repo, 'site-2', 'top-ok2', 'topn_list', excludeBody);
+    writeBriefWith(repo, 'site-2', 'top-ok2', 'topn_list', { planned_topn_slug: 'top-ok2', ranked_window: { start: 4, length: 5 } });
+    writeEvidence(repo, 'site-2', 'top-ok2');
+
+    writeWeaveManifest(repo, 'site-1', [
+      { slug: 'top-ok', kind: 'topn_list' },
+      { slug: 'top-inlist', kind: 'topn_list' }
+    ]);
+    writeWeaveManifest(repo, 'site-2', [{ slug: 'top-ok2', kind: 'topn_list' }]);
+    writeChrome(repo, 'site-1', { nav_labels: { '/top-ok': 'Top Ok 1', '/top-inlist': 'Top Inlist 1' }, nav_routes: ['/top-ok', '/top-inlist'] });
+    writeChrome(repo, 'site-2', { nav_labels: { '/top-ok2': 'Top Ok 2' }, nav_routes: ['/top-ok2'] });
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const repairs = readRepairs(repo).repairs;
+    expect(repairs.map((entry) => entry.unit_id)).toEqual(['site-1/top-inlist']);
+    expect(repairs[0].kind).toBe('links');
+    const inlistItems = repairs[0].items as string[];
+    expect(inlistItems.some((item) => item.startsWith('ranked_list_item_wrong_provider'))).toBe(true);
+
+    // The same excluding window fails when the planned link paragraph drops
+    // the ranking label.
+    const labelless = 'Methodology: the top-ok2 evidence leads today.\n\n## The top-ok2 ranked list\n\n' + listRun(4, ORDER8.slice(3, 8), 'top-ok2') +
+      '\n\nClient notes on [Client Co](' + CLIENT.url + ') crews for top-ok2.\n';
+    writePage(repo, 'site-2', 'top-ok2', 'topn_list', labelless);
+    writeEvidence(repo, 'site-2', 'top-ok2');
+    writeWeaveManifest(repo, 'site-2', [{ slug: 'top-ok2', kind: 'topn_list' }]);
+    const r2 = await runVerify(repo, handoff);
+    expect(r2.code, 'exit ' + r2.code + ': ' + r2.stderr + r2.stdout).toBe(0);
+    const repairs2 = readRepairs(repo).repairs;
+        const labellessEntry = repairs2.find((entry) => entry.unit_id === 'site-2/top-ok2');
+    expect(labellessEntry).toBeDefined();
+    expect((labellessEntry!.items as string[]).some((item) => item.startsWith('ranked_list_client_link_wrong_item'))).toBe(true);
+  });
+
+  test('ranked verification keeps the planned non-homepage target in covering and excluding windows', async () => {
+    const targetUrl: string = 'https://client.example/service/';
+    for (const start of [1, 4]) {
+      const repo: RepoFixture = makeRepo();
+      const slug: string = 'top-target';
+      writeConfig(repo, ['site-1']);
+      writeLedger(repo, ['site-1'], null);
+      writeProviders(repo, [geo8()]);
+      writeLinkPlan(repo, 'site-1', 'rank', [{ slug, page_kind: 'topn_list' }], slug);
+      const planFile: string = path.join(repo.artifact, 'site-1/04-content/link-plan.json');
+      const plan: { client_url: string; pages: { client_link: { url: string } }[] } = JSON.parse(fs.readFileSync(planFile, 'utf8'));
+      plan.client_url = targetUrl;
+      plan.pages[0].client_link.url = targetUrl;
+      writeJson(planFile, plan);
+      writeSitemap(repo, 'site-1', 'review_or_comparison', [
+        { url_path: '/' + slug, slug, page_kind: 'topn_list', display_title: slug, providers: ORDER8 }
+      ]);
+      const methodology: string = start === 1
+        ? 'Methodology: ranked by Google rating.\n\n'
+        : 'Methodology: ranked by Google rating, where [Client Co](' + targetUrl + ') leads.\n\n';
+      const body: string = methodology + listRun(start, ORDER8.slice(start - 1, start + 4), slug, start === 1 ? 1 : null).replaceAll(CLIENT.url, targetUrl) + '\n';
+      writePage(repo, 'site-1', slug, 'topn_list', body);
+      writeBriefWith(repo, 'site-1', slug, 'topn_list', {
+        planned_topn_slug: slug, ranked_window: { start, length: 5 },
+        client_url: targetUrl, client_link: { ...CLIENT, url: targetUrl }
+      });
+      writeEvidence(repo, 'site-1', slug);
+      writeWeaveManifest(repo, 'site-1', [{ slug, kind: 'topn_list' }]);
+      writeChrome(repo, 'site-1', { nav_labels: { ['/top-target']: 'Target Ranking' }, nav_routes: ['/top-target'] });
+
+      const result: Awaited<ReturnType<typeof runVerify>> = await runVerify(repo, writeGateHandoff(repo));
+      expect(result.code, result.stdout + result.stderr).toBe(0);
+      expect(readRepairs(repo).repairs).toEqual([]);
+    }
+  });
+
+  test('a windowed brief whose body prints a different run repairs with expected start and length', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo, [geo8()]);
+    writeLinkPlan(repo, 'site-1', 'rank', [{ slug: 'top-ok', page_kind: 'topn_list' }], 'top-ok');
+    writeSitemap(repo, 'site-1', 'review_or_comparison', [
+      { url_path: '/top-ok', slug: 'top-ok', page_kind: 'topn_list', display_title: 'top-ok', providers: ORDER8 }
+    ]);
+    const body = 'Methodology: ranked by Google rating for top-ok.\n\n## The top-ok ranked list\n\n' + listRun(1, ORDER8.slice(0, 3), 'top-ok', 1) + '\n';
+    writePage(repo, 'site-1', 'top-ok', 'topn_list', body);
+    writeBriefWith(repo, 'site-1', 'top-ok', 'topn_list', { planned_topn_slug: 'top-ok', ranked_window: { start: 4, length: 3 } });
+    writeEvidence(repo, 'site-1', 'top-ok');
+    writeWeaveManifest(repo, 'site-1', [{ slug: 'top-ok', kind: 'topn_list' }]);
+    writeChrome(repo, 'site-1', { nav_labels: { '/top-ok': 'Top Ok' }, nav_routes: ['/top-ok'] });
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const repairs = readRepairs(repo).repairs;
+    expect(repairs.map((entry) => entry.unit_id)).toEqual(['site-1/top-ok']);
+    expect(repairs[0].kind).toBe('links');
+    const items = repairs[0].items as string[];
+    const mismatch = items.find((item) => item.startsWith('ranked_list_window_mismatch'));
+    expect(mismatch).toBeDefined();
+    expect(mismatch).toContain('start 4');
+    expect(mismatch).toContain('length 3');
+    // The repair brief carries the window so the repair writer reprints it.
+    const spec = JSON.parse(fs.readFileSync(repairSpecAbs(repo, repairs[0]), 'utf8')) as Record<string, unknown>;
+    expect(spec.ranked_window).toEqual({ start: 4, length: 3 });
+  });
+});
+
+describe('legacy ranked windows', () => {
+  const ORDER8 = ['Client Co', 'Rival Air', 'Beta Hydro', 'Delta Air', 'Echo Air', 'Fox Air', 'Gale Air', 'Hale Air'];
+  const sourced = (url: string) => ({ value: url, source_url: 'https://phx.example/x', observed_at: '2026-09-01' });
+  const geo8 = () => ({
+    target_city: 'Tucson',
+    providers: ORDER8.map((name, index) => ({
+      name,
+      website: sourced('https://' + name.toLowerCase().replace(' ', '') + '.example/'),
+      city: sourced('Tucson'),
+      google_rating: { value: 5 - index * 0.1, source_url: 'https://phx.example/' + index, observed_at: '2026-09-01' },
+      google_review_count: null,
+      google_business_profile: null,
+      facts: []
+    })),
+    ranking: {
+      criterion: 'google_rating',
+      direction: 'desc',
+      evidence: ORDER8.map((provider, index) => ({ provider, value: 5 - index * 0.1, source_url: 'https://phx.example/' + index, observed_at: '2026-09-01' })),
+      order: ORDER8
+    }
+  });
+  const rank1Body = (slug: string, linked: boolean) =>
+    'Methodology: ranked by Google rating for ' + slug + '.\n\n## The ' + slug + ' ranked list\n\n' +
+    '1. ' + (linked ? '[Client Co](' + CLIENT.url + ')' : 'Client Co') + ' leads ' + slug + '.\n' +
+    '2. Rival Air follows on ' + slug + '.\n3. Beta Hydro closes ' + slug + '.\n';
+
+  test('a pre-change network is checked against the network-wide assignment and its repair briefs carry windows', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1', 'site-2']);
+    writeLedger(repo, ['site-1', 'site-2'], null);
+    writeProviders(repo, [geo8()]);
+    writeLinkPlan(repo, 'site-1', 'rank', [
+      { slug: 'top-a1', page_kind: 'topn_list' },
+      { slug: 'top-a2', page_kind: 'topn_list' }
+    ], 'top-a1');
+    writeLinkPlan(repo, 'site-2', 'rank', [{ slug: 'top-b1', page_kind: 'topn_list' }], 'top-b1');
+    writeSitemap(repo, 'site-1', 'review_or_comparison', [
+      { url_path: '/top-a1', slug: 'top-a1', page_kind: 'topn_list', display_title: 'top-a1', providers: ORDER8 },
+      { url_path: '/top-a2', slug: 'top-a2', page_kind: 'topn_list', display_title: 'top-a2', providers: ORDER8 }
+    ]);
+    writeSitemap(repo, 'site-2', 'review_or_comparison', [
+      { url_path: '/top-b1', slug: 'top-b1', page_kind: 'topn_list', display_title: 'top-b1', providers: ORDER8 }
+    ]);
+    const pageA1 = writePage(repo, 'site-1', 'top-a1', 'topn_list', rank1Body('top-a1', true));
+    const pageA2 = writePage(repo, 'site-1', 'top-a2', 'topn_list', rank1Body('top-a2', false));
+    const pageB1 = writePage(repo, 'site-2', 'top-b1', 'topn_list', rank1Body('top-b1', true));
+    writeBriefWith(repo, 'site-1', 'top-a1', 'topn_list', { planned_topn_slug: 'top-a1' });
+    writeBriefWith(repo, 'site-1', 'top-a2', 'topn_list', { planned_topn_slug: 'top-a1' });
+    writeEvidence(repo, 'site-1', 'top-a1');
+    writeEvidence(repo, 'site-1', 'top-a2');
+    writeEvidence(repo, 'site-2', 'top-b1');
+    writeWeaveManifest(repo, 'site-1', [
+      { slug: 'top-a1', kind: 'topn_list' },
+      { slug: 'top-a2', kind: 'topn_list' }
+    ]);
+    writeWeaveManifest(repo, 'site-2', [{ slug: 'top-b1', kind: 'topn_list' }]);
+    writeChrome(repo, 'site-1', { nav_labels: { '/top-a1': 'Top A One', '/top-a2': 'Top A Two' }, nav_routes: ['/top-a1', '/top-a2'] });
+    writeChrome(repo, 'site-2', { nav_labels: { '/top-b1': 'Top B One' }, nav_routes: ['/top-b1'] });
+    const handoff = writeGateHandoff(repo);
+
+    const before = [pageA1, pageA2, pageB1].map((file) => fs.readFileSync(file, 'utf8'));
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    // No committed body is rewritten outside the repair lane.
+    [pageA1, pageA2, pageB1].forEach((file, index) => {
+      expect(fs.readFileSync(file, 'utf8')).toBe(before[index]);
+    });
+
+    const repairs = readRepairs(repo).repairs;
+    expect(repairs.map((entry) => entry.unit_id).sort()).toEqual(['site-1/top-a1', 'site-1/top-a2', 'site-2/top-b1']);
+    for (const entry of repairs) expect(entry.kind, JSON.stringify(entry.items)).toBe('links');
+    // The deterministic assignment: the first canonical planned page covers
+    // the client ({1,5}); the others take the first distinct non-covering
+    // openings in canonical order ({4,5}, {5,4}).
+    const itemsFor = (unit: string) => repairs.find((entry) => entry.unit_id === unit)!.items as string[];
+    expect(itemsFor('site-1/top-a1').some((item) => item.includes('start 1'))).toBe(true);
+    expect(itemsFor('site-1/top-a1').some((item) => item.includes('length 5'))).toBe(true);
+    expect(itemsFor('site-1/top-a2').some((item) => item.includes('start 4'))).toBe(true);
+    expect(itemsFor('site-2/top-b1').some((item) => item.includes('start 5'))).toBe(true);
+    expect(itemsFor('site-2/top-b1').some((item) => item.includes('length 4'))).toBe(true);
+    expect(itemsFor('site-1/top-a1').every((item) => item.startsWith('ranked_list_window_mismatch'))).toBe(true);
+
+    const specFor = (unit: string) => JSON.parse(
+      fs.readFileSync(repairSpecAbs(repo, repairs.find((entry) => entry.unit_id === unit)!), 'utf8')
+    ) as Record<string, unknown>;
+    // The copied prep brief gains the assigned window.
+    expect(specFor('site-1/top-a1').ranked_window).toEqual({ start: 1, length: 5 });
+    expect(specFor('site-1/top-a2').ranked_window).toEqual({ start: 4, length: 5 });
+    expect(specFor('site-1/top-a2').client_link).toBeUndefined();
+    // The planned no-brief page gets a synthesized brief carrying the window
+    // plus the client-link context the repair writer needs.
+    const b1 = specFor('site-2/top-b1');
+    expect(b1.ranked_window).toEqual({ start: 5, length: 4 });
+    expect(b1.client_link).toEqual(CLIENT);
+    expect(b1.client_url).toBe(CLIENT.url);
+    expect(b1.client_name).toBe('Client Co');
+    expect(b1.planned_topn_slug).toBe('top-b1');
   });
 });

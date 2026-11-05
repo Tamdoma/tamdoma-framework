@@ -501,6 +501,31 @@ async function main(): Promise<void> {
     readFileSync(join(FIXTURES, name), 'utf8')
       .split('{{TITLE}}').join(title.toLowerCase())
       .split('{{SCOPE}}').join(scope);
+  // Topn bodies are generated, not fixtured: the brief's ranked_window pins
+  // the printed run of the dossier order at its true ranks, the lead verb
+  // belongs to rank 1, and a body client link sits in the client's item when
+  // the window covers its rank or in the labeled methodology paragraph when
+  // the window excludes it.
+  const ORDINAL_WORDS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'];
+  const ordinalWord = (rank: number): string => ORDINAL_WORDS[rank - 1] ?? String(rank);
+  const topnBody = (brief: { title: string; client_link?: { position: string }; ranked_window?: { start: number; length: number } }, scope: string): string => {
+    const start = brief.ranked_window?.start ?? 1;
+    const end = Math.min(start + (brief.ranked_window?.length ?? PROVIDER_NAMES.length) - 1, PROVIDER_NAMES.length);
+    const clientRank = readProvidersClientRank();
+    const hasBodyLink = brief.client_link?.position === 'body';
+    const clientCovered = hasBodyLink && clientRank >= start && clientRank <= end;
+    const items = Array.from({ length: end - start + 1 }, (_, index) => {
+      const rank = start + index;
+      const name = rank === clientRank && clientCovered ? '[[BODY_LINK_HOST]]' : PROVIDER_NAMES[rank - 1];
+      return rank + '. ' + name + (rank === 1 ? ' leads the local ranking.' : ' follows.');
+    }).join('\n');
+    return '## ' + scope + ' overview\n\n'
+      + brief.title.toLowerCase() + ' lists local plumbing providers. Methodology note: providers are ordered by number of Google reviews. The list shows '
+      + ordinalWord(start) + ' through ' + ordinalWord(end) + '.'
+      + (hasBodyLink && !clientCovered ? ' [[BODY_LINK_HOST]] ranks ' + ordinalWord(clientRank) + ' on the full order.' : '')
+      + '\n\n## Where the ' + scope + ' providers stand\n\n' + items
+      + '\n\n## What ' + scope + ' readers read next\n\n[[DILUTOR_PLACEHOLDER_1]]\n';
+  };
   let assembledPages = 0;
   const bodyDir = join(RUN_ROOT, 'writer-bodies');
   mkdirSync(bodyDir, { recursive: true });
@@ -514,17 +539,15 @@ async function main(): Promise<void> {
         client_link?: { url: string; anchor_type: string; anchor_text: string; position: string };
         dilutors: { url: string; title: string }[];
         children?: { slug: string; title: string; url: string }[];
+        ranked_window?: { start: number; length: number };
       }>(briefPath);
-      const isRankPage = site.site_id === rankSiteId && brief.slug === rankSlug;
-      const body = isRankPage
-        ? fixtureBody('body-topn-client.md', brief.title, site.site_id)
+      const body = brief.page_kind === 'topn_list'
+        ? topnBody(brief, site.site_id)
         : brief.client_link !== undefined && brief.client_link.position === 'body'
           ? fixtureBody('body-home-client.md', brief.title, site.site_id)
-          : brief.page_kind === 'topn_list'
-            ? fixtureBody('body-topn.md', brief.title, site.site_id)
-            : brief.page_kind === 'provider_review' || brief.page_kind === 'comparison'
-              ? fixtureBody('body-review.md', brief.title, site.site_id)
-              : fixtureBody('body-generic.md', brief.title, site.site_id);
+          : brief.page_kind === 'provider_review' || brief.page_kind === 'comparison'
+            ? fixtureBody('body-review.md', brief.title, site.site_id)
+            : fixtureBody('body-generic.md', brief.title, site.site_id);
       const effectiveLink =
         brief.client_link !== undefined && brief.client_link.position === 'body'
           ? { ...brief.client_link, anchor_text: weaver.effectiveClientAnchor(brief.client_link as never, partialText) }
