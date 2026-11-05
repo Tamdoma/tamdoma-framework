@@ -71,10 +71,13 @@ interface LoopFixture {
   out: string;
 }
 
-// Loop-round fixture: variants_dir holds final.html (+ shared.svg,
-// _font-delivery.json); the extra root holds zeta.html and alpha.html with a
-// nested layout (zeta refs ../assets/a.css which refs ../brand.svg). Page
-// order zeta-then-alpha differs from sorted order on purpose.
+// Loop-round fixture: variants_dir holds final.html (+ shared.svg); the
+// extra root holds zeta.html and alpha.html with a nested layout (zeta refs
+// assets/a.css which refs ../brand.svg, all under pages-src). Page order
+// zeta-then-alpha differs from sorted order on purpose. fontNote: the
+// presentation carries a font_delivery note the generator emits as
+// _font-delivery.json — the note never lands as a direct write, since
+// generate-gallery deletes it when the presentation lacks font_delivery.
 function makeLoopFixture(root: string, opts: { fontNote?: boolean } = {}): LoopFixture {
   const variants: string = join(root, 'variants');
   const extraRoot: string = join(root, 'pages-src');
@@ -82,13 +85,13 @@ function makeLoopFixture(root: string, opts: { fontNote?: boolean } = {}): LoopF
   mkdirSync(extraRoot, { recursive: true });
   write(join(variants, 'final.html'), '<!doctype html><html><body><img src="shared/shared.svg">final</body></html>');
   write(join(variants, 'shared', 'shared.svg'), '<svg/>');
-  write(join(extraRoot, 'zeta.html'), '<!doctype html><html><head><link href="../assets/a.css" rel="stylesheet"></head><body>zeta</body></html>');
+  write(join(extraRoot, 'zeta.html'), '<!doctype html><html><head><link href="assets/a.css" rel="stylesheet"></head><body>zeta</body></html>');
   write(join(extraRoot, 'alpha.html'), '<!doctype html><html><body>alpha</body></html>');
   write(join(extraRoot, 'assets', 'a.css'), 'body{background:url(../brand.svg)}');
   write(join(extraRoot, 'brand.svg'), '<svg/>');
-  if (opts.fontNote) write(join(variants, '_font-delivery.json'), JSON.stringify({ assets_root: 'assets', fonts: [] }));
   const presentation: string = join(root, 'presentation.json');
-  write(presentation, JSON.stringify({ brand_tokens: BRAND_TOKENS }));
+  const fontDelivery = { assets_root: 'assets', fonts: [] };
+  write(presentation, JSON.stringify({ brand_tokens: BRAND_TOKENS, ...(opts.fontNote ? { font_delivery: fontDelivery } : {}) }));
   // The stager requires a gallery index before page resolution; halt cases
   // that never run the gallery still need one on disk.
   write(join(variants, 'index.html'), '<!doctype html><html><body>gallery</body></html>');
@@ -139,7 +142,7 @@ describe('criterion 1+2: loop round with extra_pages', (): void => {
         'pages/zeta.html',
         'shared/shared.svg'
       ].sort());
-      expect(readFileSync(join(f.out, 'pages/assets/a.css'), 'utf8')).toContain('../brand.svg');
+      expect(readFileSync(join(f.out, 'pages', 'assets', 'a.css'), 'utf8')).toContain('../brand.svg');
     });
   });
 
