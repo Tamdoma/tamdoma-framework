@@ -6367,6 +6367,42 @@ describe('ranked window verification', () => {
     expect((labellessEntry!.items as string[]).some((item) => item.startsWith('ranked_list_client_link_wrong_item'))).toBe(true);
   });
 
+  test('ranked verification keeps the planned non-homepage target in covering and excluding windows', async () => {
+    const targetUrl: string = 'https://client.example/service/';
+    for (const start of [1, 4]) {
+      const repo: RepoFixture = makeRepo();
+      const slug: string = 'top-target';
+      writeConfig(repo, ['site-1']);
+      writeLedger(repo, ['site-1'], null);
+      writeProviders(repo, [geo8()]);
+      writeLinkPlan(repo, 'site-1', 'rank', [{ slug, page_kind: 'topn_list' }], slug);
+      const planFile: string = path.join(repo.artifact, 'site-1/04-content/link-plan.json');
+      const plan: { client_url: string; pages: { client_link: { url: string } }[] } = JSON.parse(fs.readFileSync(planFile, 'utf8'));
+      plan.client_url = targetUrl;
+      plan.pages[0].client_link.url = targetUrl;
+      writeJson(planFile, plan);
+      writeSitemap(repo, 'site-1', 'review_or_comparison', [
+        { url_path: '/' + slug, slug, page_kind: 'topn_list', display_title: slug, providers: ORDER8 }
+      ]);
+      const methodology: string = start === 1
+        ? 'Methodology: ranked by Google rating.\n\n'
+        : 'Methodology: ranked by Google rating, where [Client Co](' + targetUrl + ') leads.\n\n';
+      const body: string = methodology + listRun(start, ORDER8.slice(start - 1, start + 4), slug, start === 1 ? 1 : null).replaceAll(CLIENT.url, targetUrl) + '\n';
+      writePage(repo, 'site-1', slug, 'topn_list', body);
+      writeBriefWith(repo, 'site-1', slug, 'topn_list', {
+        planned_topn_slug: slug, ranked_window: { start, length: 5 },
+        client_url: targetUrl, client_link: { ...CLIENT, url: targetUrl }
+      });
+      writeEvidence(repo, 'site-1', slug);
+      writeWeaveManifest(repo, 'site-1', [{ slug, kind: 'topn_list' }]);
+      writeChrome(repo, 'site-1', { nav_labels: { ['/top-target']: 'Target Ranking' }, nav_routes: ['/top-target'] });
+
+      const result: Awaited<ReturnType<typeof runVerify>> = await runVerify(repo, writeGateHandoff(repo));
+      expect(result.code, result.stdout + result.stderr).toBe(0);
+      expect(readRepairs(repo).repairs).toEqual([]);
+    }
+  });
+
   test('a windowed brief whose body prints a different run repairs with expected start and length', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
