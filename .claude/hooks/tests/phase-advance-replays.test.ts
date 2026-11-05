@@ -24,6 +24,8 @@ delete process.env.CLAUDE_CODE_EFFORT_LEVEL;
 delete process.env.CLAUDE_CODE_MODEL;
 
 const { readHookState, setCheckpointGate, setEffortFailure, claimDispatch, recordAgentLaunch, recordAgentStart, recordAgentStop, recordHandback, DECLARED_OUTPUT_WINDOW_TTL_MS } = require('../infrastructure/hook-state');
+const { recordHardBreak } = require('../infrastructure/residue-triage');
+const { evaluateAttempt } = require('../../skills/_shared/scripts/unit-outcomes');
 const { resetWorkspaceCache } = require('../infrastructure/paths');
 const { parseWorkspaceStateSnapshot } = require('../infrastructure/phase-actor');
 
@@ -1311,6 +1313,93 @@ test('replay: report separates verified-but-waiting from failed verification', (
   expect(out).toContain('still waits');
   expect(out).not.toContain('unresolved');
   expect(Object.keys(hookState().deferred_progressions ?? {}).length).toBe(0);
+}, 90000);
+
+test('passed-outcome: a recheck-passed attempt replaces its dispatch break and the phase closes', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'units', 0);
+  const enteredAt = readState().phaseEnteredAt;
+  const m = writeManifest('m-pov-replay.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
+  const manifestRef = specRef(m);
+  // The dispatch failed before running and recorded an execution break;
+  // the re-dispatched attempt on the same window finished blocked on an
+  // unrun gate. The GATE_UNRUN text stays stored on the record.
+  const h = phaseHandoff('test-pa-worker', 'units', 'test-adv-par', { manifestPath: manifestRef, units: ['u1'] });
+  writeHandoff(h.abs, h.handoff);
+  materializeOutputs(h.handoff);
+  const key = dispatchKey(h.abs);
+  const factKey = recordHardBreak('execution', {
+    category: 'execution-failure', detail: 'dispatch failed before running', phase: 'units', dispatch: key
+  });
+  setHookField((s: any) => {
+    s.hard_breaks[factKey].recorded_at = enteredAt + 40;
+    s.skill_dispatches = s.skill_dispatches || {};
+    s.skill_dispatches[key] = {
+      session_id: 'session-adv', skill: 'test-pa-worker',
+      tool_use_id: 'tu-pov', handoff_path: handoffArg(h.abs), log_path: h.handoff.outputs.log_path,
+      window_key: key, opened_at: enteredAt + 50, claimed_at: enteredAt + 51, completed_at: enteredAt + 60,
+      completion_outcome: 'blocked',
+      failure_evidence: 'verification gates unrun: coverage-complete'
+    };
+  });
+  writeFactsLog(h.handoff);
+  evaluateAttempt(handoffArg(h.abs), h.handoff.outputs.log_path);
+
+  const before = advance(['--from', 'units', '--manifest', manifestRef]);
+  expect(before.status).toBe(1);
+
+  const r = runRecheck(selectorArgs('units', dispatches()[key]));
+  expect(r.status, 'recheck output: ' + r.stdout + r.stderr).toBe(0);
+  expect(r.stdout + r.stderr).toContain('completed');
+
+  const record = dispatches()[key];
+  expect(record.completion_outcome).toBe('passed');
+  // criterion 6: the pass never rewrites the stored evidence text.
+  expect(record.failure_evidence).toBe('verification gates unrun: coverage-complete');
+
+  const close = advance(['--from', 'units', '--manifest', manifestRef]);
+  expect(close.status, 'close output: ' + close.stdout + close.stderr).toBe(0);
+  expect(close.stdout).toContain('units ->');
+}, 90000);
+
+test('passed-outcome: a sibling recheck no longer reports a passed attempt as waiting', () => {
+  resetAll();
+  blueprintState('test-adv-haiku', 'hp1', 0);
+  const enteredAt = readState().phaseEnteredAt;
+  // Second attempt in the same phase, finished blocked on an unrun gate
+  // and passed recheck: its stored evidence is stale verdict-wise.
+  const hPassed = phaseHandoff('test-pa-haiku', 'hp1', 'test-adv-haiku');
+  writeHandoff(hPassed.abs, hPassed.handoff);
+  const passedKey = dispatchKey(hPassed.abs);
+  setHookField((s: any) => {
+    s.skill_dispatches = s.skill_dispatches || {};
+    s.skill_dispatches[passedKey] = {
+      session_id: 'sess-passed', skill: 'test-pa-haiku',
+      tool_use_id: 'tu-pov-passed', handoff_path: handoffArg(hPassed.abs), log_path: hPassed.handoff.outputs.log_path,
+      window_key: passedKey, opened_at: enteredAt + 50, claimed_at: enteredAt + 51, completed_at: enteredAt + 60,
+      completion_outcome: 'passed',
+      failure_evidence: 'verification gates unrun: coverage-complete'
+    };
+  });
+
+  const hBlocked = phaseHandoff('test-pa-haiku', 'hp1', 'test-adv-haiku');
+  writeHandoff(hBlocked.abs, hBlocked.handoff);
+  const blockedKey = dispatchKey(hBlocked.abs);
+  setHookField((s: any) => {
+    s.skill_dispatches[blockedKey] = {
+      session_id: 'sess-blocked', skill: 'test-pa-haiku',
+      tool_use_id: 'tu-pov-blocked', handoff_path: handoffArg(hBlocked.abs), log_path: hBlocked.handoff.outputs.log_path,
+      window_key: blockedKey, opened_at: enteredAt + 70, claimed_at: enteredAt + 71, completed_at: enteredAt + 80,
+      completion_outcome: 'blocked',
+      failure_evidence: 'residue coverage'
+    };
+  });
+  writeLogFor(hBlocked.handoff);
+
+  const r = runRecheck(selectorArgs('hp1', dispatches()[blockedKey]));
+  expect(r.stdout + r.stderr).toContain('completed');
+  expect(r.stdout + r.stderr).not.toContain(passedKey);
+  expect(r.status, 'recheck output: ' + r.stdout + r.stderr).toBe(0);
 }, 90000);
 
 test('replay: suspended record completes when the retained stop passes the rule', () => {
