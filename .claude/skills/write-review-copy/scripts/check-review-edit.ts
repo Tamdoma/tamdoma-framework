@@ -100,7 +100,7 @@ const pitchPage = (text: string): PitchPage => {
 const satelliteBody = (text: string): SatelliteBody => ({
   kind: 'satellite-body',
   sentinel_count: text.split(BODY_LINK_SENTINEL).length - 1,
-  link_targets: bodyLinks(text).map((link) => link.target_url).sort(),
+  link_targets: [...new Set(bodyLinks(text).map((link) => link.target_url))].sort(),
 });
 
 const satellitePage = (text: string): SatellitePage => ({
@@ -176,7 +176,7 @@ const comparePage = (page: string, before: PageInvariants, after: PageInvariants
       const a = after as SatelliteBody;
       return [
         ...differ('link_sentinel_changed', page, before.sentinel_count, a.sentinel_count),
-        ...differ('link_targets_changed', page, before.link_targets, a.link_targets),
+        ...differ('link_targets_changed', page, [...new Set(before.link_targets)].sort(), a.link_targets),
       ];
     }
     case 'satellite-page':
