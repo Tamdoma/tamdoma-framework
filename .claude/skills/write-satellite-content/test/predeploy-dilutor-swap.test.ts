@@ -892,6 +892,35 @@ describe('predeploy-dilutor-swap opener', () => {
     expect(fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8')).toBe(bytesBefore);
   });
 
+  test('an already withdrawn URL remains bound after replacement and fit refresh', async () => {
+    const repo = makeRepo();
+    seedThreeSites(repo);
+    writeEligibility(repo, {
+      pages: {
+        'site-1': { home: [NEW_A], 'page-a': [OLD_URL, NEW_A] },
+        'site-2': { home: [NEW_A], 'page-b': [OLD_URL, NEW_B] },
+        'site-3': { home: [NEW_A], 'page-c': [NEW_C] }
+      }
+    });
+    const first = await runOpener(repo, OLD_URL);
+    expect(first.code, first.stderr).toBe(0);
+
+    writePageFile(repo, 'site-1', 'page-a', 'article', 'See [A](' + NEW_A + ').\n');
+    writePageFile(repo, 'site-2', 'page-b', 'article', 'See [B](' + NEW_B + ').\n');
+    writeEligibility(repo, {
+      pages: {
+        'site-1': { home: [NEW_A], 'page-a': [NEW_A] },
+        'site-2': { home: [NEW_A], 'page-b': [NEW_B] },
+        'site-3': { home: [NEW_A], 'page-c': [NEW_C] }
+      }
+    });
+    const ledgerBytes = fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8');
+
+    const rerun = await runOpener(repo, OLD_URL);
+    expect(rerun.code, rerun.stderr).toBe(0);
+    expect(fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8')).toBe(ledgerBytes);
+  });
+
   test('two citing pages whose only shared eligible URL is withdrawn are grouped separately', async () => {
     const repo = makeRepo();
     seedThreeSites(repo);
