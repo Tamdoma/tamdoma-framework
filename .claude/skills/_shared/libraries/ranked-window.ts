@@ -54,14 +54,14 @@ export function assignRankedWindows(pages: RankedPageInventory[]): Map<string, R
   for (const group of groups.values()) {
     const order = group[0].order;
     const n = order.length;
-    if (n < 3) continue;
+    if (n === 0) continue;
     // Candidates order by descending printed end, then ascending start: the
     // pool fans out from the order's tail so consecutive pages spread across
     // the whole order instead of stacking after the covering window.
     const candidates: RankedWindow[] = [];
     for (let start = 1; start <= Math.max(1, n - 2); start += 1) {
       const length = Math.min(5, n - start + 1);
-      if (length >= 3) candidates.push({ start, length });
+      candidates.push({ start, length });
     }
     candidates.sort((a, b) => {
       const endA = a.start + Math.min(a.length, n - a.start + 1) - 1;

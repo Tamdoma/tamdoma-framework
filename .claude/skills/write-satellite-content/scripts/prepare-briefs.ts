@@ -810,7 +810,7 @@ export async function main(args: string[]): Promise<number> {
     windowsBySite.set(row.site_id, map);
   }
   // The audit subroutine's inspection file records every inventory row;
-  // an order with fewer than three providers leaves window null.
+  // an absent ranking leaves window null.
   atomicWrite(join(artifactRoot, 'link-rank-windows.json'), JSON.stringify({
     _schema_version: '0.1.0',
     generated_at: new Date().toISOString(),
@@ -1028,8 +1028,7 @@ function briefJson(
   const clientLink = clientLinkFor(inputs, fields.slug);
   const sitemapPage = inputs.sitemap.pages.find((p) => p.slug === fields.slug);
   const factsEntry = topicFacts.get(siteId + '/' + fields.slug);
-  // Only topn_list briefs carry a window; a geography whose order is too
-  // short to assign one emits nothing.
+  // Only topn_list briefs with an assigned ranking carry a window.
   const rankedWindow = fields.page_kind === 'topn_list' ? inputs.windowsBySlug.get(fields.slug) : undefined;
   const kind = sitemapPage?.page_kind ?? fields.page_kind;
   const urlPath = sitemapPage?.url_path ?? fields.url_path;
