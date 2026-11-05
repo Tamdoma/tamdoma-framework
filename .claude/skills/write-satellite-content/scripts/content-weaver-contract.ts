@@ -959,21 +959,15 @@ export function assertClaimBindings(
   }
   const sections = findBodyHeadings(prose).map((heading, index, headings) => ({
     start: proseLineStarts[heading.line - 1] ?? prose.length,
+    headingEnd: proseLineStarts[heading.line - 1 + heading.text.split("\n").length] ?? prose.length,
     end: (() => {
       const level = Number(heading.tag.slice(1));
       const boundary = headings.slice(index + 1).find((next) => Number(next.tag.slice(1)) <= level);
       return boundary === undefined ? prose.length : proseLineStarts[boundary.line - 1] ?? prose.length;
     })()
   }));
-  const headingByStart = new Map(sections.map((section) => [section.start, section]));
-  const headingSectionOf = (sentence: ClaimSentence): { start: number; end: number } | null => {
-    for (let index = sections.length - 1; index >= 0; index -= 1) {
-      if (sentence.start >= sections[index].start) {
-        return sections[index];
-      }
-    }
-    return null;
-  };
+  const headingBySentence = new Map(sentences.map((sentence) => [sentence, sections.find((section) =>
+    sentence.start >= section.start && sentence.start < section.headingEnd)]));
   const sentenceCredit = (entry: ResolvedBinding, sentence: ClaimSentence): boolean => {
     if (googleForm(entry)) {
       const gbp = entry.provider.google_business_profile as Sourced<string>;
@@ -989,10 +983,10 @@ export function assertClaimBindings(
     if (sharedProviders.has(entry.provider.name)) {
       return true;
     }
-    const section = headingSectionOf(sentence);
-    if (headingByStart.has(sentence.start)) {
-      return section !== null && sentences.some((candidate) =>
-        !headingByStart.has(candidate.start)
+    const section = headingBySentence.get(sentence);
+    if (section !== undefined) {
+      return sentences.some((candidate) =>
+        headingBySentence.get(candidate) === undefined
         && candidate.start > section.start
         && candidate.start < section.end
         && (printedBySentence.get(candidate) ?? []).some((text) => entry.numbers.includes(Number(text)))
