@@ -44,7 +44,7 @@ Confirm every authority dilutor URL answers over one direct HTTP GET, so a dead 
 
 - `DILUTOR_LIVENESS_FAILED`
 - `DILUTOR_LIVENESS_UNVERIFIED`
-- On a never-deployed network a `DILUTOR_LIVENESS_FAILED`/`DILUTOR_LIVENESS_UNVERIFIED` URL is swapped via `bun .claude/skills/write-satellite-content/scripts/predeploy-dilutor-swap.ts <network_id> <failed_url>` then `--at content-review` re-entry; `run-drip-cadence` covers deployed networks only.
+- On a never-deployed network a `DILUTOR_LIVENESS_FAILED`/`DILUTOR_LIVENESS_UNVERIFIED` URL is swapped via `bun .claude/skills/write-satellite-content/scripts/predeploy-dilutor-swap.ts <network_id> <failed_url>` then `--at content-review` re-entry, and a known dead URL on a network that predates withdrawals is recorded by rerunning the same command for it; `run-drip-cadence` covers deployed networks only.
 - `DILUTORS_MISSING` (names the missing file)
 - `DILUTORS_UNREADABLE` (names the file)
 - `DILUTORS_INVALID` (names the file and field)
