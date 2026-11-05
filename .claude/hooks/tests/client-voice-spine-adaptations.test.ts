@@ -516,44 +516,59 @@ const TRANSFORMS: Record<string, Transform> = {
     ]
   },
   "satellite-write/recording/briefs/about.json": {
-    "kind": "json_add",
-    "keys": [
-      "direction",
-      "temperament",
-      "tone_of_voice",
-      "voice_seed",
-      "writing_instructions"
+    "kind": "text_replaces",
+    "replaces": [
+      [
+        "  \"proper_noun_allowlist\": [\n    \"Hollow Brook Physical Therapy\",\n",
+        "  \"proper_noun_allowlist\": [\n    \"Hollow Brook Physical Therapy\",\n    \"National Institute\",\n"
+      ],
+      [
+        "    \"Summit\"\n",
+        "    \"Summit\",\n    \"NJ\"\n"
+      ],
+      [
+        "    \"voice\": \"A neighbour who walks every morning and reads too much about knees. Curious, specific about places, honest about what it does not know.\"\n  },\n",
+        "    \"voice\": \"A neighbour who walks every morning and reads too much about knees. Curious, specific about places, honest about what it does not know.\"\n  },\n  \"direction\": {\n    \"reader_purpose\": \"A reader in Summit or a nearby town who wants to keep walking and keep moving well gets a local answer here: which routes hold up, what recovery after an injury actually looks like, and which questions to take to a clinician.\",\n    \"required_facts\": [\n      \"the routes and towns named on the page\",\n      \"the source material behind any claim about recovery or injury\"\n    ],\n    \"section_intents\": [\n      \"say plainly why this site writes what it writes\",\n      \"show how its walking and reading actually happen\",\n      \"close on what a reader can expect next\"\n    ]\n  },\n  \"tone_of_voice\": \"Curious, specific about places and honest about what it does not know.\",\n  \"temperament\": \"warm\",\n  \"writing_instructions\": \"Write as a neighbour who walks every morning and reads too much about knees. Name real places only when the brief supplies them. Say plainly when something is unknown.\",\n  \"voice_seed\": {\n    \"sentence_length_band\": {\n      \"min\": 8,\n      \"max\": 28,\n      \"target_mean\": 16,\n      \"target_variance\": 5\n    },\n    \"formality\": 2,\n    \"clause_depth_target\": 2\n  },\n"
+      ]
     ]
   },
   "satellite-write/recording/briefs/contact.json": {
-    "kind": "json_add",
-    "keys": [
-      "contact_form_fact",
-      "direction",
-      "temperament",
-      "tone_of_voice",
-      "voice_seed",
-      "writing_instructions"
+    "kind": "text_replaces",
+    "replaces": [
+      [
+        "    \"Summit\"\n",
+        "    \"Summit\",\n    \"NJ\"\n"
+      ],
+      [
+        "    \"voice\": \"A neighbour who walks every morning and reads too much about knees. Curious, specific about places, honest about what it does not know.\"\n  },\n",
+        "    \"voice\": \"A neighbour who walks every morning and reads too much about knees. Curious, specific about places, honest about what it does not know.\"\n  },\n  \"direction\": {\n    \"reader_purpose\": \"A reader in Summit or a nearby town who wants to keep walking and keep moving well gets a local answer here: which routes hold up, what recovery after an injury actually looks like, and which questions to take to a clinician.\",\n    \"required_facts\": [\n      \"the routes and towns named on the page\",\n      \"the source material behind any claim about recovery or injury\"\n    ],\n    \"section_intents\": [\n      \"invite the note in the site's own voice\",\n      \"say when the business details on file apply\"\n    ]\n  },\n  \"tone_of_voice\": \"Curious, specific about places and honest about what it does not know.\",\n  \"temperament\": \"warm\",\n  \"writing_instructions\": \"Write as a neighbour who walks every morning and reads too much about knees. Name real places only when the brief supplies them. Say plainly when something is unknown.\",\n  \"voice_seed\": {\n    \"sentence_length_band\": {\n      \"min\": 8,\n      \"max\": 28,\n      \"target_mean\": 16,\n      \"target_variance\": 5\n    },\n    \"formality\": 2,\n    \"clause_depth_target\": 2\n  },\n  \"contact_form_fact\": \"The page renders a contact form whose messages are not delivered.\",\n"
+      ]
     ]
   },
   "satellite-write/recording/briefs/home.json": {
-    "kind": "json_add",
-    "keys": [
-      "direction",
-      "temperament",
-      "tone_of_voice",
-      "voice_seed",
-      "writing_instructions"
+    "kind": "text_replaces",
+    "replaces": [
+      [
+        "    \"Summit\"\n",
+        "    \"Summit\",\n    \"NJ\"\n"
+      ],
+      [
+        "    \"research_method\": \"Walks the routes it writes about, reads town and county parks pages, and quotes clinicians only from their published material.\",\n    \"voice\": \"A neighbour who walks every morning and reads too much about knees. Curious, specific about places, honest about what it does not know.\"\n",
+        "    \"research_method\": \"Walks the routes it writes about, reads town and county parks pages, and quotes clinicians only from their published material.\",\n    \"voice\": \"A neighbour who walks every morning and reads too much about knees. Curious, specific about places, honest about what it does not know.\"\n  },\n  \"direction\": {\n    \"reader_purpose\": \"A reader in Summit or a nearby town who wants to keep walking and keep moving well gets a local answer here: which routes hold up, what recovery after an injury actually looks like, and which questions to take to a clinician.\",\n    \"required_facts\": [\n      \"the routes and towns named on the page\",\n      \"the source material behind any claim about recovery or injury\"\n    ],\n    \"section_intents\": [\n      \"open on one morning walk that shows what this site is for\",\n      \"name the coverage a reader gets without selling it\",\n      \"close on where a returning reader should start\"\n    ]\n  },\n  \"tone_of_voice\": \"Curious, specific about places and honest about what it does not know.\",\n  \"temperament\": \"warm\",\n  \"writing_instructions\": \"Write as a neighbour who walks every morning and reads too much about knees. Name real places only when the brief supplies them. Say plainly when something is unknown.\",\n  \"voice_seed\": {\n    \"sentence_length_band\": {\n      \"min\": 8,\n      \"max\": 28,\n      \"target_mean\": 16,\n      \"target_variance\": 5\n    },\n    \"formality\": 2,\n    \"clause_depth_target\": 2\n"
+      ]
     ]
   },
   "satellite-write/recording/briefs/walking-back-after-a-knee-injury.json": {
-    "kind": "json_add",
-    "keys": [
-      "direction",
-      "temperament",
-      "tone_of_voice",
-      "voice_seed",
-      "writing_instructions"
+    "kind": "text_replaces",
+    "replaces": [
+      [
+        "    \"Summit\"\n",
+        "    \"Summit\",\n    \"NJ\"\n"
+      ],
+      [
+        "    \"voice\": \"A neighbour who walks every morning and reads too much about knees. Curious, specific about places, honest about what it does not know.\"\n  },\n",
+        "    \"voice\": \"A neighbour who walks every morning and reads too much about knees. Curious, specific about places, honest about what it does not know.\"\n  },\n  \"direction\": {\n    \"reader_purpose\": \"A reader in Summit or a nearby town who wants to keep walking and keep moving well gets a local answer here: which routes hold up, what recovery after an injury actually looks like, and which questions to take to a clinician.\",\n    \"required_facts\": [\n      \"the routes and towns named on the page\",\n      \"the source material behind any claim about recovery or injury\"\n    ],\n    \"section_intents\": [\n      \"open on the question a walker in this situation actually has\",\n      \"walk through what the research found, in the order a reader needs it\",\n      \"close on the thing the reader can do this week\"\n    ]\n  },\n  \"tone_of_voice\": \"Curious, specific about places and honest about what it does not know.\",\n  \"temperament\": \"warm\",\n  \"writing_instructions\": \"Write as a neighbour who walks every morning and reads too much about knees. Name real places only when the brief supplies them. Say plainly when something is unknown.\",\n  \"voice_seed\": {\n    \"sentence_length_band\": {\n      \"min\": 8,\n      \"max\": 28,\n      \"target_mean\": 16,\n      \"target_variance\": 5\n    },\n    \"formality\": 2,\n    \"clause_depth_target\": 2\n  },\n"
+      ]
     ]
   },
   "satellite-write/recording/evidence/about.json": {
