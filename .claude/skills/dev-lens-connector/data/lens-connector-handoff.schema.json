@@ -61,6 +61,19 @@
           },
           "additionalProperties": false
         },
+        "extra_pages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["root", "served_prefix", "pages"],
+            "properties": {
+              "root": { "type": "string", "minLength": 1 },
+              "served_prefix": { "type": "string", "minLength": 1 },
+              "pages": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+            },
+            "additionalProperties": false
+          }
+        },
         "applied_annotations_path": { "type": "string", "minLength": 1 },
         "annotations_path": { "type": "string", "minLength": 1 },
         "served_url": { "type": "string", "minLength": 1 },

@@ -54,10 +54,10 @@ The script verifies the active round's `publish.json` classification (reviewed p
 
 ### Step 2.9: Font Delivery Gate (BLOCKING)
 
-Run the font-delivery check on the repainted round directory before the Step 3 upload; the gate also covers the regenerated `index.html` through `_font-delivery.json`:
+Run the font-delivery check on the repainted round directory before the Step 3 upload; `--publish-dir` covers every staged `.html` recursively, so extra pages under their served prefixes are gated too, and the regenerated `index.html` is covered through `_font-delivery.json`:
 
 ```bash
-bun .claude/skills/_shared/scripts/check-font-delivery.ts --dir "<deliverable_dir>/_lens-publish/round-NNN/"
+bun .claude/skills/_shared/scripts/check-font-delivery.ts --publish-dir "<deliverable_dir>/_lens-publish/round-NNN/"
 ```
 
 where `round-NNN` is the session's `active_round`. On nonzero exit, end with the HALT literal matching the script's finding code — `HALT: FONT_INPUT_MISSING`, `HALT: FONT_NOTE_STALE` or `HALT: FONT_VAR_UNRESOLVED` — plus the full script output. No font is ever swapped silently.

@@ -1170,9 +1170,19 @@ function recordStagingAndEvidenceCases(record: RecordCase): void {
   const refine = createPublishFixture();
   try {
     writeFileSync(join(refine.dir, 'final.html'), '<!doctype html><html><head><link href="assets/style.css" rel="stylesheet"></head><body>final</body></html>');
+    // The loop round repaints the gallery for its own set before staging;
+    // staging the round-1 cards would stage a gallery linking unstaged pages.
+    const presentationPath = writeMinimalPresentation(refine.dir);
+    const generated = runConnectorScript('generate-gallery.ts', [
+      '--variants-dir', refine.dir,
+      '--title', 'Fixture Gallery',
+      '--round', '2',
+      '--presentation', presentationPath
+    ]);
     const staged = stage(refine, 2);
     const checked = evidence(refine, 2);
     record('publish-evidence-refine-round', [
+      ...failureIf(generated.status !== 0, 'refine gallery exited ' + String(generated.status) + ': ' + generated.stderr),
       ...failureIf(staged.status !== 0, 'refine staging exited ' + String(staged.status) + ': ' + staged.stderr),
       ...failureIf(!existsSync(join(refine.outDir, 'final.html')), 'refine staged set missing final.html'),
       ...failureIf(existsSync(join(refine.outDir, 'variant-01-alpha.html')), 'refine staged set contains a round-1 variant'),

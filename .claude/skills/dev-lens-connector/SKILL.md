@@ -65,6 +65,9 @@ inputs:
         - key: gallery_title
           type: string
           description: "Human title for the generated gallery index; defaults to the project name from review state."
+        - key: extra_pages
+          type: array
+          description: "Loop-round-only list of `{root, served_prefix, pages}` published beside `final.html`; `served_prefix` is a non-empty relative dir with no `..`, no leading `/` or `_`; pages are relative `.html` paths under `root`."
     - when:
         target: connectors/restyle
       required:
