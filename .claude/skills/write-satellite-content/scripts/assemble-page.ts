@@ -40,6 +40,7 @@ import {
   assertTopicBindings,
   BODY_LINK_SENTINEL,
   bodyLinks,
+  buildPageProperNounAllowlist,
   buildReviewProperNounAllowlist,
   effectiveClientAnchor,
   injectClientLink,
@@ -49,6 +50,7 @@ import {
   runReviewPageChecks,
   serializeMarkdownDocument,
   sha256,
+  unknownProperNoun,
   type AnchorJudgment,
   type ClaimBinding,
   type Dilutor,
@@ -60,8 +62,16 @@ import {
 import MarkdownIt from 'markdown-it';
 import { parse, type HTMLElement } from 'node-html-parser';
 import { rankedListItems } from '../../_shared/libraries/ranked-list';
-import { findBodyH1s, findBodyHeadings } from '../../../shared/satellite-markdown/body-h1';
+import { readPlanCitations } from '../../_shared/scripts/site-draws';
+import { networkConfigPath } from '../../../workspaces/seo/satellite-network/lib/network-paths';
+import { siteRegionNames } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
+import { type SatelliteNetworkConfig } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
+import { findBodyH1s } from '../../../shared/satellite-markdown/body-h1';
 import { type TopicFact } from '../../arch-discover-providers/scripts/topic-facts';
+
+// Re-exported for home-display and verify-network, which imported the local
+// copy deleted for the shared scan.
+export { unknownProperNoun };
 
 const SKILL_DIR = dirname(dirname(fileURLToPath(import.meta.url)));
 const ajv = addFormats(new Ajv2020({ allErrors: true, strict: false }));
@@ -217,25 +227,6 @@ function atomicWrite(file: string, content: string): void {
   renameSync(tmp, file);
 }
 
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-function stripLinks(text: string): string {
-  return text.replace(/\[[^\]]*\]\([^)]*\)/g, ' ');
-}
-
-// The same proper-noun rule as assertKnownProperNouns, per paragraph so the
-// diagnostic can name the paragraph.
-export function unknownProperNoun(paragraph: string, allowlist: string[]): string | null {
-  let body = stripLinks(paragraph);
-  for (const entry of allowlist.slice().sort((left, right) => right.length - left.length)) {
-    body = body.replace(new RegExp('(?<![A-Za-z0-9])' + escapeRegExp(entry) + '(?![A-Za-z0-9])', 'g'), ' ');
-  }
-  const run = body.match(/\b[A-Z][^\s]*(?:[ \t]+[A-Z][^\s]*)+/);
-  return run === null ? null : run[0].trim();
-}
-
 export function paragraphs(body: string): string[] {
   return body.split(/\n[ \t]*\n/).filter((chunk) => chunk.trim().length > 0);
 }
@@ -318,16 +309,6 @@ function assemble(briefPath: string, bodyPath: string): number {
   const brief = rawBrief as unknown as Brief;
   assertCanonicalPageKind(brief.page_kind);
 
-  // The proper-noun allowlist the checkers see: the baked list plus the runs
-  // sourced from provider_context (fact claims and the parsed ranking label),
-  // so a brief baked before that union existed still passes, plus each topic
-  // fact's publisher. null context and no topic_facts contribute nothing.
-  const properNounAllowlist = [...new Set([
-    ...brief.proper_noun_allowlist,
-    ...(brief.provider_context === null ? [] : buildReviewProperNounAllowlist(brief.provider_context, {})),
-    ...(brief.topic_facts ?? []).map((fact) => fact.publisher),
-  ])];
-
   // The brief lives under <site>/04-content/briefs/, repairs one level deeper
   // at briefs/repairs/; find the 04-content ancestor either way.
   let contentDir = dirname(briefPath);
@@ -336,6 +317,31 @@ function assemble(briefPath: string, bodyPath: string): number {
     if (up === contentDir) fail('BRIEF_LAYOUT_INVALID: ' + briefPath);
     contentDir = up;
   }
+  // Records beside the site ancestor feed the page allowlist: frozen
+  // citations sit at 00-network under the artifact root, and the network
+  // config lands under the spec root keyed by the artifact root's name.
+  const siteRoot = dirname(contentDir);
+  const networkArtifactRoot = dirname(siteRoot);
+  const networkId = basename(networkArtifactRoot);
+  const citationsPath = join(networkArtifactRoot, '00-network', 'citations.json');
+  const citations = existsSync(citationsPath) ? readPlanCitations(citationsPath) : [];
+  const configPath = networkConfigPath(networkId);
+  const regions = existsSync(configPath)
+    ? siteRegionNames(JSON.parse(readFileSync(configPath, 'utf8')) as SatelliteNetworkConfig, brief.site_id)
+    : [];
+  // The proper-noun allowlist the checkers see: the baked list plus the runs
+  // sourced from provider_context (fact claims and the parsed ranking label),
+  // so a brief baked before that union existed still passes, plus each topic
+  // fact's publisher and the rebuilt page names (dilutor titles, citation
+  // publishers for page dilutors, region names). Absent records contribute
+  // nothing.
+  const topicPublishers = (brief.topic_facts ?? []).map((fact) => fact.publisher);
+  const properNounAllowlist = [...new Set([
+    ...brief.proper_noun_allowlist,
+    ...(brief.provider_context === null ? [] : buildReviewProperNounAllowlist(brief.provider_context, {})),
+    ...topicPublishers,
+    ...buildPageProperNounAllowlist(brief.proper_noun_allowlist, brief.title, {}, topicPublishers, { dilutors: brief.dilutors, citations, regions }),
+  ])];
   const pagePath = join(contentDir, 'pages', brief.slug + '.md');
   const evidencePath = join(contentDir, 'evidence', brief.slug + '.json');
   const sessionBody = readFileSync(bodyPath, 'utf8');
@@ -380,16 +386,9 @@ function assemble(briefPath: string, bodyPath: string): number {
   }
   if (findings.length > 0) return emitFindings();
 
-  // Prose scans on the session body, one finding per paragraph. Heading
-  // lines are a label channel, not prose: their title-case words must not
-  // read as unknown proper nouns, so they reach the scan downcased.
-  const headingLines = new Set(findBodyHeadings(sessionBody).map((heading) => heading.line));
-  const sessionParas = paragraphs(
-    sessionBody
-      .split('\n')
-      .map((line, index) => (headingLines.has(index + 1) ? line.toLowerCase() : line))
-      .join('\n')
-  );
+  // Prose scans on the session body, one finding per paragraph; the shared
+  // scan skips heading lines itself.
+  const sessionParas = paragraphs(sessionBody);
   sessionParas.forEach((para, index) => {
     const noun = unknownProperNoun(para, properNounAllowlist);
     if (noun !== null) {
