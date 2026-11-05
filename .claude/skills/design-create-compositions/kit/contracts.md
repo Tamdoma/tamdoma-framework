@@ -234,7 +234,7 @@ Internal shape names such as `paragraphs`, `bullets`, and `cards` are `shape_kin
 Every content-area section in both schemas carries a `binding` object recording the candidate content binding for the design-time check. Shape:
 
 ```
-{ consumer_id, sources, component, props: { <prop>: { "ref": "<source-id>" | "<source-id>#<h3-slug>" | ["<source-id-or-slice>", ...] } | { "literal": <value> } }, shown: string[] }
+{ consumer_id, sources, component, props: { <prop>: { "ref": "<source-id>" | "<source-id>#<h3-slug>" | "<source-id>#<slug>@heading" | ["<source-id-or-slice>", ...] } | { "literal": <value> } }, shown: string[] }
 ```
 
 ```json
@@ -255,7 +255,7 @@ Every content-area section in both schemas carries a `binding` object recording 
 - `consumer_id`: the section's resolved consumer ID — the bare source ID for a single-source section, the `consumer` field for multi-source and props-only sections, the canonical dataset identity for `dataSource` sections.
 - `sources`: the normalized ordered writer-source list; empty for props-only and canonical sections.
 - `component`: the section's `component` ID.
-- `props`: one key per real prop the component renders — never invent prop keys just to claim a source. Each bound prop maps to `{ "ref": "<source-id>" }`, `{ "ref": "<source-id>#<h3-slug>" }` for a slice of a shared (N:1) source, `{ "ref": ["<source-id>", "<other-source>", ...] }` when one prop consumes several sources in array order, or `{ "literal": <value> }` for an approved literal value.
+- `props`: one key per real prop the component renders — never invent prop keys just to claim a source. Each bound prop maps to `{ "ref": "<source-id>" }`, `{ "ref": "<source-id>#<h3-slug>" }` for a slice of a shared (N:1) source, `{ "ref": "<source-id>#<slug>@heading" }` for a heading bound beside its own steps or rows — the `@heading` ref resolves the heading text alone, never the nested steps or rows, `{ "ref": ["<source-id>", "<other-source>", ...] }` when one prop consumes several sources in array order, or `{ "literal": <value> }` for an approved literal value.
 - `shown`: the prop names the approved design renders for this section.
 - `shared_with`: the other consumer IDs sharing a writer source with this binding; emitted only when one source feeds more than one binding on the page, with each consumer's slice refs resolving to unique H3 headings.
 
@@ -367,5 +367,5 @@ Produced alongside composition files when `navigation.md` exists in the IA deliv
 16. **Canonical prop source:** When `propsSource` is present it must be `{ "kind": "canonical", "source": "unit-spec-v1", "projection": "service-area-framing", "variant": "<non-empty kebab-case page-type key>" }`. On `comp-section-service-area-grid` the binding is required and literal `props.eyebrow`, `props.headline`, `props.subhead`, or `props.cta` are forbidden; other `props` keys remain legal.
 18. **One geo surface:** Each page declares at most one geo surface — a section with declared role `service-area-grid` or `dataSource.projection` in `{county-grouped-cities, location-family-routes}`.
 19. **Orphan written sections:** Every `<!-- section: id -->` marker in a written page file must be referenced by a composition section — a scalar `content_mapping`/`content_source` value or any entry in its ordered list (conditional sections count). A declared writer source with no matching marker is the reverse failure.
-21. **Candidate binding:** Every content-area section carries a `binding` keyed by its consumer ID, and every `{ "ref": "<source-id>[#<h3-slug>]" }` value — or every element of an ordered `"ref": [...]` list — in `binding.props` resolves to a source declared in `binding.sources`.
+21. **Candidate binding:** Every content-area section carries a `binding` keyed by its consumer ID, and every `{ "ref": "<source-id>[#<h3-slug>[@heading]]" }` value (`@heading` binds the heading unit of the slice) — or every element of an ordered `"ref": [...]` list — in `binding.props` resolves to a source declared in `binding.sources`.
 22. **Videos structure:** When present, `videos` must be an array of objects each with `slot` (string) and `use_id` (string). No duplicate slots within a section. `use_id` names a use declared in the project's `video-uses.json`/`video-map.json`; it is an identifier, not a path, so the Gate-3 path-safety scan does not apply to it. Video uses never appear in `images[]`.
