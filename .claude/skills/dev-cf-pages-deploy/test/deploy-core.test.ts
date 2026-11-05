@@ -573,10 +573,14 @@ test("legacy Pages deploy evidence schemas remain valid", () => {
   })).toBe(true);
 });
 
-test("sticky strategy requires a configured hosting label", async () => {
-  const fixture = await createFixture("sticky-missing-label", { strategy: "sticky" });
+// Criterion 4: deploy prep does not read the rotation strategy — a site with
+// no hosting label deploys on its purchase-log account under sticky too. The
+// picker keeps STICKY_REQUIRES_LABEL for its pre-purchase callers only.
+test("sticky strategy still deploys on the purchase-log account", async () => {
+  const fixture = await createFixture("sticky-purchase-account", { strategy: "sticky" });
   process.env.PATH = `${fixture.binDir}${path.delimiter}${process.env.PATH}`;
-  await expect(runPerSiteDeploy(fixture.handoffPath)).rejects.toThrow("STICKY_REQUIRES_LABEL");
+  const log = await runPerSiteDeploy(fixture.handoffPath);
+  expect(log.cf_account_id).toBe("acc-1");
 });
 
 test("missing env halts before external mutation", async () => {
@@ -668,13 +672,137 @@ test("non-array scripts result halts deploy preflight", async () => {
   await expect(runPerSiteDeploy(fixture.handoffPath)).rejects.toThrow("WRANGLER_PROJECT_FAILED");
 });
 
-test("pool account drift halts on sticky resume", async () => {
+// Criterion 2 (ledger id): a recorded ledger cf_account_id differing from the
+// purchase-log id halts POOL_ACCOUNT_DRIFT naming both ids, before any
+// Cloudflare call. The sticky label is kept so the resume case is identical
+// in shape; deploy ignores it.
+test("pool account drift halts on sticky resume naming both ids", async () => {
   const fixture = await createFixture("pool-account-drift", { hostingLabel: "pool-a" });
   const ledger = JSON.parse(await readFile(fixture.ledgerPath, "utf8")) as { sites: Array<Record<string, unknown>> };
   ledger.sites[0].cf_account_id = "acc-old";
   await writeFile(fixture.ledgerPath, `${JSON.stringify(ledger, null, 2)}\n`);
   process.env.PATH = `${fixture.binDir}${path.delimiter}${process.env.PATH}`;
-  await expect(runPerSiteDeploy(fixture.handoffPath)).rejects.toThrow("POOL_ACCOUNT_DRIFT");
+  const apiUrls: string[] = [];
+  const servingFetch = globalThis.fetch;
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const url = String(input);
+    if (url.includes("api.cloudflare.com")) apiUrls.push(url);
+    return servingFetch(input, init);
+  }) as typeof fetch;
+  const error = await runPerSiteDeploy(fixture.handoffPath).then(
+    () => { throw new Error("expected deploy to halt"); },
+    (thrown) => thrown,
+  );
+  expect(error).toBeInstanceOf(DeployHalt);
+  expect((error as DeployHalt).code).toBe("POOL_ACCOUNT_DRIFT");
+  expect((error as DeployHalt).message).toContain("acc-old");
+  expect((error as DeployHalt).message).toContain("acc-1");
+  expect(apiUrls).toHaveLength(0);
+  const deployError = JSON.parse(await readFile(path.join(fixture.siteRoot, "09-deploy", "deploy_error.json"), "utf8")) as {
+    error_code: string;
+    wrangler_invocations: Array<{ args: string[] }>;
+  };
+  expect(deployError.error_code).toBe("POOL_ACCOUNT_DRIFT");
+  expect(deployError.wrangler_invocations).toHaveLength(0);
+});
+
+// Criterion 1 (per-site lane) + criterion 5 (matched pool entry recorded):
+// a purchase receipt for acc-2 selects pool-b and deploys on acc-2, and the
+// ledger records the matched entry's label and account id.
+test("a purchase receipt for acc-2 deploys on acc-2", async () => {
+  const fixture = await createFixture("purchase-bound-acc-2");
+  process.env.PATH = `${fixture.binDir}${path.delimiter}${process.env.PATH}`;
+  await writeFile(path.join(fixture.siteRoot, "08-domain", "purchase_log.json"), JSON.stringify({
+    domain: "site-1.example.test",
+    cf_assigned_hosting_account_id: "acc-2",
+    propagation_check: { all_resolved: true },
+  }, null, 2));
+  const apiUrls: string[] = [];
+  const servingFetch = globalThis.fetch;
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const url = String(input);
+    if (url.includes("api.cloudflare.com")) apiUrls.push(url);
+    return servingFetch(input, init);
+  }) as typeof fetch;
+  const log = await runPerSiteDeploy(fixture.handoffPath);
+  expect(log.cf_account_id).toBe("acc-2");
+  expect(log.cf_hosting_label).toBe("pool-b");
+  expect(apiUrls.some((url) => url.includes("/accounts/acc-2/workers/scripts"))).toBe(true);
+  const ledger = JSON.parse(await readFile(fixture.ledgerPath, "utf8")) as { sites: Array<{ cf_hosting_label?: string; cf_account_id?: string }> };
+  expect(ledger.sites[0].cf_hosting_label).toBe("pool-b");
+  expect(ledger.sites[0].cf_account_id).toBe("acc-2");
+});
+
+// Criterion 4: a renamed pool label does not change binding — deploy reads the
+// account id, so pool-a renamed to pool-renamed still binds acc-1 and records
+// the renamed label.
+test("a renamed pool label still deploys on the purchase account", async () => {
+  const fixture = await createFixture("renamed-pool-label");
+  const config = JSON.parse(await readFile(fixture.configPath, "utf8")) as { infrastructure: { cf_hosting_pool: Array<{ cf_hosting_label: string }> } };
+  config.infrastructure.cf_hosting_pool[0].cf_hosting_label = "pool-renamed";
+  await writeFile(fixture.configPath, `${JSON.stringify(config, null, 2)}\n`);
+  process.env.PATH = `${fixture.binDir}${path.delimiter}${process.env.PATH}`;
+  const log = await runPerSiteDeploy(fixture.handoffPath);
+  expect(log.cf_account_id).toBe("acc-1");
+  expect(log.cf_hosting_label).toBe("pool-renamed");
+});
+
+// Criterion 2 (absent from pool): a purchase account id no pool entry carries
+// halts POOL_ACCOUNT_DRIFT naming the absent id, before any Cloudflare call.
+test("a purchase account absent from the pool halts POOL_ACCOUNT_DRIFT", async () => {
+  const fixture = await createFixture("purchase-absent-from-pool");
+  process.env.PATH = `${fixture.binDir}${path.delimiter}${process.env.PATH}`;
+  await writeFile(path.join(fixture.siteRoot, "08-domain", "purchase_log.json"), JSON.stringify({
+    domain: "site-1.example.test",
+    cf_assigned_hosting_account_id: "acc-3",
+    propagation_check: { all_resolved: true },
+  }, null, 2));
+  const apiUrls: string[] = [];
+  const servingFetch = globalThis.fetch;
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const url = String(input);
+    if (url.includes("api.cloudflare.com")) apiUrls.push(url);
+    return servingFetch(input, init);
+  }) as typeof fetch;
+  const error = await runPerSiteDeploy(fixture.handoffPath).then(
+    () => { throw new Error("expected deploy to halt"); },
+    (thrown) => thrown,
+  );
+  expect(error).toBeInstanceOf(DeployHalt);
+  expect((error as DeployHalt).code).toBe("POOL_ACCOUNT_DRIFT");
+  expect((error as DeployHalt).message).toContain("acc-3");
+  expect(apiUrls).toHaveLength(0);
+  const deployError = JSON.parse(await readFile(path.join(fixture.siteRoot, "09-deploy", "deploy_error.json"), "utf8")) as {
+    error_code: string;
+    wrangler_invocations: Array<{ args: string[] }>;
+  };
+  expect(deployError.error_code).toBe("POOL_ACCOUNT_DRIFT");
+  expect(deployError.wrangler_invocations).toHaveLength(0);
+});
+
+// Criterion 2 (env-resolved id): the account env of the matched entry
+// resolving to a different id than the purchase log halts POOL_ACCOUNT_DRIFT
+// naming both ids, before any Cloudflare call.
+test("an env-resolved account differing from the purchase id halts POOL_ACCOUNT_DRIFT", async () => {
+  const fixture = await createFixture("purchase-env-mismatch");
+  process.env.PATH = `${fixture.binDir}${path.delimiter}${process.env.PATH}`;
+  process.env.CF_TEST_ACCOUNT_ID = "acc-env-x";
+  const apiUrls: string[] = [];
+  const servingFetch = globalThis.fetch;
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const url = String(input);
+    if (url.includes("api.cloudflare.com")) apiUrls.push(url);
+    return servingFetch(input, init);
+  }) as typeof fetch;
+  const error = await runPerSiteDeploy(fixture.handoffPath).then(
+    () => { throw new Error("expected deploy to halt"); },
+    (thrown) => thrown,
+  );
+  expect(error).toBeInstanceOf(DeployHalt);
+  expect((error as DeployHalt).code).toBe("POOL_ACCOUNT_DRIFT");
+  expect((error as DeployHalt).message).toContain("acc-env-x");
+  expect((error as DeployHalt).message).toContain("acc-1");
+  expect(apiUrls).toHaveLength(0);
 });
 
 test("wrangler deploy retries transient failure then succeeds", async () => {
@@ -787,14 +915,42 @@ test("domain readiness variants halt during preflight", async () => {
   }, null, 2));
   await expect(runPerSiteDeploy(notResolved.handoffPath)).rejects.toThrow("DOMAIN_NOT_READY");
 
-  const wrongAccount = await createFixture("domain-wrong-account");
-  process.env.PATH = `${wrongAccount.binDir}${path.delimiter}${process.env.PATH}`;
-  await writeFile(path.join(wrongAccount.siteRoot, "08-domain", "purchase_log.json"), JSON.stringify({
-    domain: "site-1.example.test",
-    cf_assigned_hosting_account_id: "acc-2",
-    propagation_check: { all_resolved: true },
-  }, null, 2));
-  await expect(runPerSiteDeploy(wrongAccount.handoffPath)).rejects.toThrow("DOMAIN_NOT_READY");
+  const unparseable = await createFixture("domain-unparseable");
+  process.env.PATH = `${unparseable.binDir}${path.delimiter}${process.env.PATH}`;
+  await writeFile(path.join(unparseable.siteRoot, "08-domain", "purchase_log.json"), "{");
+  await expect(runPerSiteDeploy(unparseable.handoffPath)).rejects.toThrow("DOMAIN_NOT_READY");
+});
+
+// Criterion 3: structurally invalid purchase logs halt DOMAIN_NOT_READY at the
+// read boundary. null-body and no-propagation crash TypeError without
+// validation; the id cases also run with credentials unset, which proves the
+// boundary halts before any account is selected (red on base: MISSING_ENV).
+for (const [name, body, dropToken] of [
+  ["null-body", "null", false],
+  ["no-propagation", JSON.stringify({ domain: "site-1.example.test", cf_assigned_hosting_account_id: "acc-1" }), false],
+  ["missing-id", JSON.stringify({ domain: "site-1.example.test", propagation_check: { all_resolved: true } }), true],
+  ["empty-id", JSON.stringify({ domain: "site-1.example.test", cf_assigned_hosting_account_id: "", propagation_check: { all_resolved: true } }), true],
+] as const) {
+  test(`invalid purchase log (${name}) halts DOMAIN_NOT_READY`, async () => {
+    const invalid = await createFixture(`domain-invalid-${name}`);
+    process.env.PATH = `${invalid.binDir}${path.delimiter}${process.env.PATH}`;
+    if (dropToken) delete process.env.CF_TEST_API_TOKEN;
+    await writeFile(path.join(invalid.siteRoot, "08-domain", "purchase_log.json"), body);
+    await expect(runPerSiteDeploy(invalid.handoffPath)).rejects.toThrow("DOMAIN_NOT_READY");
+  });
+}
+
+// Criterion 3 (ordering): a site absent from the ledger halts INVALID_HANDOFF
+// before the purchase-log read — its purchase log is also missing, so a read
+// first would answer DOMAIN_NOT_READY.
+test("a site absent from the ledger halts INVALID_HANDOFF before the purchase-log read", async () => {
+  const absent = await createFixture("site-absent-from-ledger");
+  process.env.PATH = `${absent.binDir}${path.delimiter}${process.env.PATH}`;
+  const absentLedger = JSON.parse(await readFile(absent.ledgerPath, "utf8")) as { sites: unknown[] };
+  absentLedger.sites = [];
+  await writeFile(absent.ledgerPath, `${JSON.stringify(absentLedger, null, 2)}\n`);
+  await rm(path.join(absent.siteRoot, "08-domain", "purchase_log.json"));
+  await expect(runPerSiteDeploy(absent.handoffPath)).rejects.toThrow("INVALID_HANDOFF");
 });
 
 test("workers api helper retries rate limit then succeeds", async () => {

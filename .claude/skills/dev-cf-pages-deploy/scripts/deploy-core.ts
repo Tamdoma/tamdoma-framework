@@ -19,7 +19,6 @@ import type { NetworkLedger } from "../../../workspaces/seo/satellite-network/sc
 import { renderProjectName } from "./libraries/project-name";
 import { createWranglerRunner } from "./libraries/wrangler-runner";
 import { renderWorkersStaticAssetsConfig } from "../../_shared/libraries/cf-workers-deploy";
-import { pickHostingAccount } from "../subroutines/prep/pick-hosting-account";
 import { checkLiveness } from "../subroutines/validation/liveness";
 import { checkUrlSmoke } from "../subroutines/validation/url-smoke";
 import { existingSkippedDeployLog, readDomainPurchaseLog, runPreflight } from "../subroutines/validation/preflight";
@@ -156,17 +155,26 @@ const prepareRun = async (handoffInput: string | SatelliteHandoff, networkMode: 
   const handoff = resolveSatelliteHandoffPaths(typeof handoffInput === "string" ? await parseHandoff(handoffInput) : assertSatelliteHandoff(handoffInput));
   const config = await readConfig(handoff.inputs.network_config_path);
   const ledger = await readLedger(handoff.inputs.ledger_path);
-  const picked = pickHostingAccount(config, ledger, handoff.inputs.site_id);
-  const account = resolveAccount(picked);
-  const distPath = path.join(handoff.inputs.site_root, BUILD_DIST_PATH);
-  const projectName = renderProjectName(config.infrastructure.cf_worker_name_template ?? config.infrastructure.cf_pages_project_name_template ?? "<network_id>-<site_id>", config.network_id, handoff.inputs.site_id);
+  const site = findLedgerSite(ledger, handoff.inputs.site_id);
   const purchase = await readDomainPurchaseLog(handoff.inputs.site_root);
-  if (purchase.cf_assigned_hosting_account_id !== account.resolved_account_id) {
-    halt("DOMAIN_NOT_READY", "domain purchase log account differs from deploy account", "validation/preflight", {
-      domain_account_id: purchase.cf_assigned_hosting_account_id,
-      deploy_account_id: account.resolved_account_id,
+  const purchaseAccountId = purchase.cf_assigned_hosting_account_id;
+  const poolEntry = config.infrastructure.cf_hosting_pool.find((entry) => entry.account_id === purchaseAccountId)
+    ?? halt("POOL_ACCOUNT_DRIFT", `purchase log account ${purchaseAccountId} is absent from the hosting pool`, "validation/preflight", { purchase_account_id: purchaseAccountId });
+  const account = resolveAccount(poolEntry);
+  if (account.resolved_account_id !== purchaseAccountId) {
+    halt("POOL_ACCOUNT_DRIFT", `resolved account ${account.resolved_account_id} differs from purchase log account ${purchaseAccountId}`, "validation/preflight", {
+      purchase_account_id: purchaseAccountId,
+      resolved_account_id: account.resolved_account_id,
     });
   }
+  if (site.cf_account_id !== undefined && site.cf_account_id !== purchaseAccountId) {
+    halt("POOL_ACCOUNT_DRIFT", `ledger account ${site.cf_account_id} differs from purchase log account ${purchaseAccountId}`, "validation/preflight", {
+      purchase_account_id: purchaseAccountId,
+      ledger_account_id: site.cf_account_id,
+    });
+  }
+  const distPath = path.join(handoff.inputs.site_root, BUILD_DIST_PATH);
+  const projectName = renderProjectName(config.infrastructure.cf_worker_name_template ?? config.infrastructure.cf_pages_project_name_template ?? "<network_id>-<site_id>", config.network_id, handoff.inputs.site_id);
   return {
     handoff,
     config,

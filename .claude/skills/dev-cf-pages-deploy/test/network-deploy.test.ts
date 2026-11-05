@@ -234,6 +234,91 @@ test("run-network log resolves DONE through the dispatch-context reader", async 
   expect(facts.units).toEqual([]);
 });
 
+type WorkerState = {
+  name: string;
+  versions: { id: string; number: number; annotations: Record<string, string | null>; metadata: { created_on: string } }[];
+  deployments: { id: string; number: number; versions: { version_id: string; percentage: number }[]; created_on: string; annotations: Record<string, string | null> }[];
+};
+
+const activateOfflineVersion = async (fixture: NetFixture, siteId: string, versionId: string): Promise<void> => {
+  const state = JSON.parse(await readFile(fixture.offline.state_path, "utf8")) as { workers: WorkerState[] };
+  let worker = state.workers.find((entry) => entry.name === fixture.workerName(siteId));
+  if (worker === undefined) {
+    worker = { name: fixture.workerName(siteId), versions: [], deployments: [] } as WorkerState;
+    state.workers.push(worker);
+  }
+  worker.versions.push({ id: versionId, number: worker.versions.length + 1, annotations: { "workers/tag": null, "workers/message": null }, metadata: { created_on: "2026-05-09T01:00:00.000Z" } });
+  worker.deployments.push({ id: "deployment-" + versionId, number: worker.deployments.length + 1, versions: [{ version_id: versionId, percentage: 100 }], created_on: "2026-05-09T01:00:00.000Z", annotations: { "workers/message": null } });
+  await writeFile(fixture.offline.state_path, JSON.stringify(state, null, 2));
+};
+
+// Criterion 1 (#555): on a round-robin pool whose ledger sites carry no hosting
+// labels, one stalled earlier site must not shift any later site off the
+// account its purchase log recorded — through the network lane, the per-site
+// lane and pending reconciliation alike. Deploy prep binds the purchase log's
+// cf_assigned_hosting_account_id; rotation and labels are not read.
+test("deploy binds each site's purchase-log account across all three lanes", async () => {
+  const pendingVersion = "ver-p2";
+  const fixture = await setupNetwork("purchase-binding", [
+    // The earlier site never went live: no purchase log, no labels written.
+    { siteId: "site-1", state: "domain_ready", domainStatus: "planned", deployedVersionId: null },
+    { siteId: "site-2", state: "domain_ready", domainStatus: "configured", deployedVersionId: null, purchaseAccountId: "acc-2" },
+    { siteId: "site-3", state: "domain_ready", domainStatus: "configured", deployedVersionId: null, purchaseAccountId: "acc-1" },
+    // Pending reconcile of an acc-2 purchase: entering through prepareRun must
+    // bind acc-2, not the round-robin label count.
+    { siteId: "site-4", state: "deploying", domainStatus: "configured", deployedVersionId: null, purchaseAccountId: "acc-2" },
+  ], { liveness: {}, kill_parent_after: null }, {
+    poolExtra: [{
+      cf_hosting_label: "pool-b",
+      account_id: "acc-2",
+      account_id_env: "CF_TEST_ACCOUNT_ID_B",
+      api_token_env: "CF_TEST_API_TOKEN_B",
+    }],
+  });
+  const site4PendingPath = path.join(fixture.siteRoot("site-4"), "09-deploy", "deploy_pending.json");
+  await mkdir(path.dirname(site4PendingPath), { recursive: true });
+  await writeFile(site4PendingPath, JSON.stringify({
+    attempt_id: "attempt-acc2",
+    prior_state: "domain_ready",
+    previous_version_id: null,
+    attempted_dist_tree_hash: await fixture.distHash("site-4"),
+    attempted_build_record_hash: await fixture.buildRecordHash("site-4"),
+    worker_name: fixture.workerName("site-4"),
+    started_at: "2026-05-09T00:00:00.000Z",
+    uploaded_version_id: pendingVersion,
+  }, null, 2));
+  await activateOfflineVersion(fixture, "site-4", pendingVersion);
+
+  const run = await runNetworkDeploy(fixture);
+  // site-1 stays not_ready; the run fails on it alone while the purchased
+  // sites still deploy on their own accounts.
+  expect(run.exitCode).toBe(1);
+  expect(run.stderr + run.stdout).toContain("NETWORK_INCOMPLETE");
+  const logText = await readFile(path.join(fixture.root, "network-deploy.log"), "utf8");
+  expect(logText).toContain("site-1: not_ready");
+  expect(logText).toContain("site-2: deployed");
+  expect(logText).toContain("site-3: deployed");
+  // The reconciled pending holder reports already_deployed in the site loop.
+  expect(logText).toContain("site-4: already_deployed");
+
+  const ledger = await fixture.readLedger();
+  for (const [siteId, account, label] of [["site-2", "acc-2", "pool-b"], ["site-3", "acc-1", "pool-a"], ["site-4", "acc-2", "pool-b"]] as const) {
+    const site = ledger.sites.find((entry) => entry.site_id === siteId);
+    expect(site?.current_state).toBe("live");
+    expect(site?.cf_account_id).toBe(account);
+    expect(site?.cf_hosting_label).toBe(label);
+    const deployLog = JSON.parse(await readFile(path.join(fixture.siteRoot(siteId), "09-deploy", "deploy_log.json"), "utf8")) as { cf_account_id: string; cf_hosting_label: string };
+    expect(deployLog.cf_account_id).toBe(account);
+    expect(deployLog.cf_hosting_label).toBe(label);
+  }
+  expect(existsSync(site4PendingPath)).toBe(false);
+  // The real account reached the Cloudflare boundary: site-2's preflight read
+  // the acc-2 scripts list, not acc-1's.
+  const calls = await readOfflineCalls(fixture.offline);
+  expect(calls.some((call) => call.kind === "fetch" && call.detail.includes("/accounts/acc-2/workers/scripts"))).toBe(true);
+  expect(await unmatched(fixture)).toHaveLength(0);
+});
+
 test("run-network failed log resolves FAILED through the dispatch-context reader", async () => {
   const fixture = await setupNetwork("log-facts-failed", [
     { siteId: "site-1", state: "domain_ready", domainStatus: "configured", deployedVersionId: null },

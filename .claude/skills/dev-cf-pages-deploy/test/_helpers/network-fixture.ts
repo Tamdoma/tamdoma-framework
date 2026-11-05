@@ -54,6 +54,13 @@ export type SiteSpec = {
   // "none" opens the never-deployed baseline form (predeploy dilutor swap).
   openCycle?: "same" | "older" | "none";
   distTag?: string;
+  // Purchase-log account binding (purchase-account-deploy): the account id
+  // recorded in 08-domain/purchase_log.json, and the ledger/deploy-log account
+  // fields of a deployed site. Defaults to acc-1, the CF_TEST_ACCOUNT_ID env.
+  purchaseAccountId?: string;
+  // Ledger cf_account_id only, for sites that never went live (e.g. a pending
+  // holder from a prior interrupted run). Defaults to purchaseAccountId.
+  ledgerAccountId?: string;
 };
 
 export type NetFixture = {
@@ -74,7 +81,7 @@ export type NetFixture = {
 
 export type NetworkLedgerLike = {
   _schema_version: string;
-  sites: { site_id: string; current_state: string; domain: { name: string; status: string } | null }[];
+  sites: { site_id: string; current_state: string; cf_hosting_label?: string; cf_account_id?: string; domain: { name: string; status: string } | null }[];
   phase_log: { phase: string; site_id: string | null; status: string; error: string | null; output_hash: string }[];
   update_cycles?: { cycle_id: string; sites: { site_id: string; state: string }[] }[];
 };
@@ -96,6 +103,7 @@ export const setupNetwork = async (
   name: string,
   specs: SiteSpec[],
   controls: OfflineControls = { liveness: {}, kill_parent_after: null },
+  options: { poolExtra?: { cf_hosting_label: string; account_id: string; account_id_env: string; api_token_env: string }[] } = {},
 ): Promise<NetFixture> => {
   const root = await mkdtemp(path.join(os.tmpdir(), "network-deploy-tests-" + name + "-"));
   fixtureRoots.push(root);
@@ -146,7 +154,7 @@ export const setupNetwork = async (
     if (spec.domainStatus !== "planned") {
       await writeJson(path.join(siteRoot, "08-domain", "purchase_log.json"), {
         domain: siteDomain(spec.siteId),
-        cf_assigned_hosting_account_id: "acc-1",
+        cf_assigned_hosting_account_id: spec.purchaseAccountId ?? "acc-1",
         propagation_check: { all_resolved: true },
       });
     }
@@ -167,9 +175,9 @@ export const setupNetwork = async (
       drip_state: "pending",
       drip_last_run_ts: null,
       last_updated_at: NOW,
-      ...(spec.deployedVersionId === null ? {} : {
+      ...(spec.deployedVersionId === null && spec.ledgerAccountId === undefined ? {} : {
         cf_hosting_label: "pool-a",
-        cf_account_id: "acc-1",
+        cf_account_id: spec.ledgerAccountId ?? spec.purchaseAccountId ?? "acc-1",
         cf_account_id_env: "CF_TEST_ACCOUNT_ID",
         cf_api_token_env: "CF_TEST_API_TOKEN",
         hosting_platform: "cloudflare_workers",
@@ -220,7 +228,7 @@ export const setupNetwork = async (
         network_id: NETWORK_ID,
         dry_run: false,
         cf_hosting_label: "pool-a",
-        cf_account_id: "acc-1",
+        cf_account_id: spec.ledgerAccountId ?? spec.purchaseAccountId ?? "acc-1",
         cf_account_id_env: "CF_TEST_ACCOUNT_ID",
         cf_api_token_env: "CF_TEST_API_TOKEN",
         hosting_platform: "cloudflare_workers",
@@ -296,12 +304,15 @@ export const setupNetwork = async (
     registrar: "cloudflare",
     hosting: "cloudflare_workers",
     rotation_strategy: "balanced",
-    cf_hosting_pool: [{
-      cf_hosting_label: "pool-a",
-      account_id: "acc-1",
-      account_id_env: "CF_TEST_ACCOUNT_ID",
-      api_token_env: "CF_TEST_API_TOKEN",
-    }],
+    cf_hosting_pool: [
+      {
+        cf_hosting_label: "pool-a",
+        account_id: "acc-1",
+        account_id_env: "CF_TEST_ACCOUNT_ID",
+        api_token_env: "CF_TEST_API_TOKEN",
+      },
+      ...(options.poolExtra ?? []),
+    ],
     cf_deploy_rotation_strategy: "round_robin",
     cf_api_max_retries: 0,
     cf_api_initial_backoff_seconds: 0,
@@ -357,6 +368,8 @@ export const runNetworkDeploy = async (fixture: NetFixture): Promise<RunResult> 
       CLAUDE_PROJECT_DIR: REPO_ROOT,
       CF_TEST_ACCOUNT_ID: "acc-1",
       CF_TEST_API_TOKEN: "test-token",
+      CF_TEST_ACCOUNT_ID_B: "acc-2",
+      CF_TEST_API_TOKEN_B: "test-token-b",
     },
     stdout: "pipe",
     stderr: "pipe",

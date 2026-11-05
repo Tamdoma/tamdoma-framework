@@ -34,10 +34,15 @@ type WorkerScriptRecord = {
 
 export const readDomainPurchaseLog = async (siteRoot: string): Promise<DomainPurchaseLog> => {
   const purchasePath = path.join(siteRoot, DOMAIN_PURCHASE_LOG_PATH);
-  const purchase = await readJsonFile<DomainPurchaseLog>(purchasePath).catch(() =>
+  const purchase = await readJsonFile<DomainPurchaseLog | null>(purchasePath).catch(() =>
     halt("DOMAIN_NOT_READY", `missing ${DOMAIN_PURCHASE_LOG_PATH}`, "validation/preflight", { path: purchasePath }),
   );
-  if (!purchase.propagation_check.all_resolved) halt("DOMAIN_NOT_READY", "domain propagation is not complete", "validation/preflight", { path: purchasePath });
+  if (purchase === null || typeof purchase !== "object") halt("DOMAIN_NOT_READY", "domain purchase log is not an object", "validation/preflight", { path: purchasePath });
+  if (typeof purchase.domain !== "string" || purchase.domain === "") halt("DOMAIN_NOT_READY", "domain purchase log has no domain name", "validation/preflight", { path: purchasePath });
+  if (purchase.propagation_check?.all_resolved !== true) halt("DOMAIN_NOT_READY", "domain propagation is not complete", "validation/preflight", { path: purchasePath });
+  if (typeof purchase.cf_assigned_hosting_account_id !== "string" || purchase.cf_assigned_hosting_account_id === "") {
+    halt("DOMAIN_NOT_READY", "domain purchase log records no hosting account", "validation/preflight", { path: purchasePath });
+  }
   return purchase;
 };
 
