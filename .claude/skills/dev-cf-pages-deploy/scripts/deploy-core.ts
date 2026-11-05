@@ -626,15 +626,15 @@ export const runSingleSiteDeploy = async (
 
 export const runPerSiteDeploy = async (handoffPath: string): Promise<DeployLog> => runSingleSiteDeploy(handoffPath);
 
-type ActiveDeployment = { version_id: string; percentage: number; created_on: string } | null;
+type ActiveDeployment = { version_id: string; percentage: number } | null;
 
 const readActiveDeployment = async (run: DeploymentRun, workerName: string): Promise<ActiveDeployment> => {
   try {
-    const status = await run.wrangler.json<{ versions?: { version_id?: string; percentage?: number }[]; created_on?: string }>(
+    const status = await run.wrangler.json<{ versions?: { version_id?: string; percentage?: number }[] }>(
       ["deployments", "status", "--name", workerName, "--json"], "phases/per-network");
     const version = status.versions?.[0];
     if (version === undefined || typeof version.version_id !== "string") return null;
-    return { version_id: version.version_id, percentage: version.percentage ?? 100, created_on: status.created_on ?? "" };
+    return { version_id: version.version_id, percentage: version.percentage ?? 100 };
   } catch (error) {
     // Wrangler exits non-zero when a Worker has no deployments (or does not
     // exist: API code 10007); that absence is data, not a crash.
@@ -677,9 +677,10 @@ const resetPendingAttempt = async (run: DeploymentRun, pending: DeployPending): 
 };
 
 // Reconcile one deploy_pending.json holder against the real Worker state
-// (design, "Redeploy and reconciliation"). The tag is the redeploy identity;
-// first publication is identified by the recorded version id. Ambiguity halts
-// rather than guessing which actor published.
+// (design, "Redeploy and reconciliation"). The tag is the redeploy identity; a
+// first publication is identified by its recorded version id, and one that
+// recorded none resets and deploys again rather than adopting the active
+// version.
 export const reconcilePendingSite = async (
   handoffInput: string | SatelliteHandoff,
   pending: DeployPending,
@@ -748,15 +749,8 @@ export const reconcilePendingSite = async (
         recorded_version_id: pending.uploaded_version_id,
       });
     }
-    if (active.created_on <= pending.started_at) {
-      await resetPendingAttempt(run, pending);
-      return "reset";
-    }
-    return halt("DEPLOY_RECONCILE_UNRESOLVED", "unrecorded first publication cannot be reconciled without a version id", "phases/per-network", {
-      site_id: siteId,
-      worker_name: pending.worker_name,
-      active_version_id: active.version_id,
-    });
+    await resetPendingAttempt(run, pending);
+    return "reset";
   } catch (error) {
     if (error instanceof DeployHalt) await recordReconcileHalt(error);
     throw error;
