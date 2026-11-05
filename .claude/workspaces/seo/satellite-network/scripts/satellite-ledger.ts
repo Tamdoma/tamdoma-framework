@@ -8,6 +8,7 @@ import { stableJsonForHash } from '../../../../hooks/infrastructure/hash-canonic
 import { networkConfigPath, networkDeployReadinessPath, networkLedgerPath } from '../lib/network-paths';
 import { normalizeOrigin } from '../lib/origin';
 import { canTransitionSiteState, type SiteState } from '../lib/site-state';
+import type { WithdrawnDilutor } from '../lib/update-cycle';
 
 export interface PhaseLogEntry {
   phase: string;
@@ -83,6 +84,9 @@ export interface NetworkLedger {
   purchase_approval?: PurchaseApproval;
   sites: SiteLedger[];
   phase_log: PhaseLogEntry[];
+  // Dead dilutor URLs recorded by predeploy-dilutor-swap; optional so ledgers
+  // written before the record stay valid.
+  withdrawn_dilutors?: WithdrawnDilutor[];
   [key: string]: string | number | boolean | null | object | undefined;
 }
 

@@ -143,6 +143,36 @@
         }
       ]
     },
+    "withdrawn_dilutors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "url",
+          "withdrawn_at",
+          "cycle_id"
+        ],
+        "properties": {
+          "url": {
+            "type": "string",
+            "minLength": 1
+          },
+          "withdrawn_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "cycle_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          }
+        }
+      },
+      "default": []
+    },
     "tear_down_state": {
       "type": "string",
       "enum": [

@@ -40,7 +40,9 @@ import {
 import {
   addOpenCycleSite,
   appendCycleIdeas,
+  drainPendingIdeaUrls,
   openUpdateCycle,
+  updateOpenSite,
   type CycleSite,
   type UpdateCycle,
   type UpdateIdea,
@@ -60,6 +62,13 @@ export interface SwapContext {
   ledger: NetworkLedger;
   eligibility: EligibilityFile;
   eligibleByKey: Map<string, Set<string>>;
+  // Raw eligibility union before withdrawal subtraction: the bound check a
+  // rerun must never trip on a withdrawn URL.
+  boundUrls: Set<string>;
+  // Every URL the ledger's withdrawn_dilutors records.
+  withdrawn: ReadonlySet<string>;
+  // Per eligibility key, the URLs subtraction removed (halt detail).
+  withdrawnByKey: ReadonlyMap<string, string[]>;
   sitemaps: Map<string, Sitemap>;
   deployed: ReadonlySet<string>;
   neverDeployed: string[];
@@ -100,6 +109,23 @@ export async function loadSwapContext(networkId: string): Promise<SwapContext> {
     pagesHash: pagesHash(selection.sites),
   });
 
+  // Withdrawal subtraction (dead-url-withdrawals D4): the raw key ->
+  // eligible map is the bound set and the base for the effective sets; every
+  // downstream reader sees eligibility minus the ledger's withdrawn URLs.
+  const rawByKey = eligibleBySlug(eligibility);
+  const boundUrls = new Set<string>();
+  for (const urls of rawByKey.values()) {
+    for (const url of urls) boundUrls.add(url);
+  }
+  const withdrawn = new Set((ledger.withdrawn_dilutors ?? []).map((entry) => entry.url));
+  const eligibleByKey = new Map<string, Set<string>>();
+  const withdrawnByKey = new Map<string, string[]>();
+  for (const [key, urls] of rawByKey) {
+    const lost = [...urls].filter((url) => withdrawn.has(url));
+    if (lost.length > 0) withdrawnByKey.set(key, lost);
+    eligibleByKey.set(key, new Set([...urls].filter((url) => !withdrawn.has(url))));
+  }
+
   const deployed = await deployedSiteIds(networkId, config, ledger);
   const neverDeployed: string[] = [];
   const deployedSites: string[] = [];
@@ -136,7 +162,10 @@ export async function loadSwapContext(networkId: string): Promise<SwapContext> {
     config,
     ledger,
     eligibility,
-    eligibleByKey: eligibleBySlug(eligibility),
+    eligibleByKey,
+    boundUrls,
+    withdrawn,
+    withdrawnByKey,
     sitemaps,
     deployed,
     neverDeployed,
@@ -152,6 +181,10 @@ export interface SwapIdeaReceipt {
   mode: 'create' | 'append';
   ideas: { site_id: string; idea_id: string }[];
   not_covered: string[];
+  // Pending dilutor_refresh entries the write drained of withdrawn URLs.
+  drained: { site_id: string; idea_id: string; replace_url: string; lost: string[] }[];
+  // Drained to empty and not replanned: the caller halts naming these.
+  unreplanned: { site_id: string; idea_id: string; replace_url: string; lost: string[] }[];
 }
 
 // The unique id rule both openers share: base plus -2, -3... against the
@@ -473,8 +506,9 @@ export function repeatsRejectedCandidates(
 }
 
 // Whether the site holds a pending idea on an open entry anywhere in the
-// ledger's cycles (the same open-site condition the tally uses).
-export function pendingIdeas(current: NetworkLedger, siteId: string): UpdateIdea[] {
+// ledger's cycles (the same open-site condition the tally uses). A
+// dilutor_refresh's candidate list is returned minus the withdrawn URLs.
+export function pendingIdeas(current: NetworkLedger, siteId: string, withdrawn: ReadonlySet<string> = new Set()): UpdateIdea[] {
   const cycles = (current.update_cycles as UpdateCycle[] | null | undefined) ?? [];
   return cycles.flatMap((cycle) =>
     cycle.sites
@@ -482,17 +516,22 @@ export function pendingIdeas(current: NetworkLedger, siteId: string): UpdateIdea
       .flatMap((site) =>
         site.ideas
           .filter((entry) => entry.outcome.status === 'pending')
-          .map((entry) => entry.idea)
+          .map((entry) => {
+            if (entry.idea.kind !== 'dilutor_refresh') return entry.idea;
+            return { ...entry.idea, candidate_urls: entry.idea.candidate_urls.filter((url) => !withdrawn.has(url)) };
+          })
       )
   );
 }
 
 // Citing slugs a site's open-entry pending dilutor_refresh ideas already
 // cover for replace_url: a pending idea without `slugs` covers every slug.
-export function coveredCitingSlugs(current: NetworkLedger, siteId: string, replaceUrl: string): ReadonlySet<string> | 'all' {
+// An idea drained to no candidates stops covering.
+export function coveredCitingSlugs(current: NetworkLedger, siteId: string, replaceUrl: string, withdrawn: ReadonlySet<string> = new Set()): ReadonlySet<string> | 'all' {
   const covered = new Set<string>();
-  for (const idea of pendingIdeas(current, siteId)) {
+  for (const idea of pendingIdeas(current, siteId, withdrawn)) {
     if (idea.kind !== 'dilutor_refresh' || idea.replace_url !== replaceUrl) continue;
+    if (idea.candidate_urls.length === 0) continue;
     if (idea.slugs === undefined) return 'all';
     for (const slug of idea.slugs) covered.add(slug);
   }
@@ -520,6 +559,8 @@ export async function recordSwapIdeas(
     mode: 'append',
     ideas: [],
     not_covered: [...opts.notCovered],
+    drained: [],
+    unreplanned: [],
   };
 
   await updateNetworkLedger(networkLedgerPath(ctx.networkId), (current: NetworkLedger): NetworkLedger => {
@@ -529,8 +570,34 @@ export async function recordSwapIdeas(
     if (last !== null && last.sites.some((site) => site.state === 'open')) {
       receipt.mode = 'append';
       receipt.cycle_id = last.cycle_id;
+      // Drain first: every open entry of the last cycle loses its withdrawn
+      // candidates before the run's ideas append, so a run that plans
+      // nothing still persists the drain. Drained-empty entries stop
+      // covering; only a same-replace_url idea appended this run replans one.
+      const withdrawnSet = new Set((current.withdrawn_dilutors ?? []).map((entry) => entry.url));
+      const drainedEmpty: { site_id: string; idea_id: string; replace_url: string; lost: string[] }[] = [];
+      for (const site of last.sites) {
+        if (site.state !== 'open') continue;
+        const { site: drainedSite, drained } = drainPendingIdeaUrls(site, withdrawnSet);
+        if (drained.length === 0) continue;
+        next = updateOpenSite(next, last.cycle_id, site.site_id, () => drainedSite);
+        for (const entry of drained) {
+          receipt.drained.push({ site_id: site.site_id, idea_id: entry.idea_id, replace_url: entry.replace_url, lost: entry.lost });
+          if (entry.remaining.length === 0) {
+            drainedEmpty.push({ site_id: site.site_id, idea_id: entry.idea_id, replace_url: entry.replace_url, lost: entry.lost });
+          }
+        }
+      }
+      const replannedPairs = new Set<string>();
       for (const siteId of ctx.neverDeployed) {
         const entry = last.sites.find((site) => site.site_id === siteId);
+        if (entry !== undefined && entry.state !== 'open') {
+          receipt.not_covered.push(siteId);
+          continue;
+        }
+        // ideasFor sees the drained ledger before the site's empty entry
+        // exists, so per-site ideas still append to the row added here.
+        const ideas = opts.ideasFor(siteId, next);
         if (entry === undefined) {
           next = addOpenCycleSite(next, last.cycle_id, {
             site_id: siteId,
@@ -540,15 +607,20 @@ export async function recordSwapIdeas(
             state: 'open',
           });
         }
-        if (entry !== undefined && entry.state !== 'open') {
-          receipt.not_covered.push(siteId);
-          continue;
+        const drainedOut = drainedEmpty.filter((record) => record.site_id === siteId);
+        const appending = drainedOut.length === 0
+          ? ideas
+          : ideas.filter((idea) => idea.kind === 'dilutor_refresh' && drainedOut.some((record) => record.replace_url === idea.replace_url));
+        if (appending.length === 0) continue;
+        next = appendCycleIdeas(next, last.cycle_id, siteId, appending);
+        for (const idea of appending) {
+          receipt.ideas.push({ site_id: siteId, idea_id: idea.idea_id });
+          if (idea.kind === 'dilutor_refresh') replannedPairs.add(siteId + '/' + idea.replace_url);
         }
-        const ideas = opts.ideasFor(siteId, next);
-        if (ideas.length === 0) continue;
-        next = appendCycleIdeas(next, last.cycle_id, siteId, ideas);
-        for (const idea of ideas) receipt.ideas.push({ site_id: siteId, idea_id: idea.idea_id });
       }
+      receipt.unreplanned = drainedEmpty.filter((record) =>
+        ctx.neverDeployed.includes(record.site_id) && !replannedPairs.has(record.site_id + '/' + record.replace_url)
+      );
     } else {
       receipt.mode = 'create';
       const now = new Date();

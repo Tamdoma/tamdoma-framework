@@ -15,7 +15,6 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { sha256 } from '../../../hooks/infrastructure/hash-canonical';
 import {
-  admitDilutorUrls,
   DILUTOR_MAX_SITES_PER_URL,
   dilutorKeepers,
 } from '../../arch-plan-satellite-network/scripts/dilutor-contract';
@@ -90,7 +89,7 @@ export async function main(args: string[]): Promise<number> {
     for (const target of targets.values()) {
       if (!target.sites.includes(siteId)) continue;
       const url = target.url;
-      const covered = coveredCitingSlugs(ctx.ledger, siteId, url);
+      const covered = coveredCitingSlugs(ctx.ledger, siteId, url, ctx.withdrawn);
       if (covered === 'all') continue;
       // Citing pages are the dilutors.json rows carrying the URL. A missing
       // eligibility row halts before any write; a missing page file links
@@ -128,15 +127,27 @@ export async function main(args: string[]): Promise<number> {
 
   const pendingBySite = new Map(ideas.map((idea) => [
     idea.site_id,
-    pendingIdeas(ctx.ledger, idea.site_id)
+    pendingIdeas(ctx.ledger, idea.site_id, ctx.withdrawn)
       .filter((pending) => pending.kind === 'dilutor_refresh')
       .map((pending) => pending.candidate_urls),
   ]));
-  if (ideas.length === 0) {
+  const cycles = (ctx.ledger.update_cycles as UpdateCycle[] | null | undefined) ?? [];
+  const last = cycles.length === 0 ? null : cycles[cycles.length - 1];
+  // Taint forces the write so the drain lands even when this run plans no
+  // idea, but only while a drained idea keeps a candidate: an idea drained
+  // to empty is recorded by the next write, since persisting it here could
+  // only halt unreplaned.
+  const taint = last !== null && last.sites.some((site) =>
+    site.state === 'open' && site.ideas.some((entry) =>
+      entry.idea.kind === 'dilutor_refresh' &&
+      entry.outcome.status === 'pending' &&
+      entry.idea.candidate_urls.some((url) => ctx.withdrawn.has(url)) &&
+      entry.idea.candidate_urls.some((url) => !ctx.withdrawn.has(url))
+    )
+  );
+  if (ideas.length === 0 && !taint) {
     // Nothing to open anywhere: full pending coverage or no targets. Skip
     // the ledger write; mode mirrors what recordSwapIdeas would report.
-    const cycles = (ctx.ledger.update_cycles as UpdateCycle[] | null | undefined) ?? [];
-    const last = cycles.length === 0 ? null : cycles[cycles.length - 1];
     process.stdout.write(JSON.stringify({
       network_id: ctx.networkId,
       cycle_id: last === null ? '' : last.cycle_id,
@@ -151,19 +162,24 @@ export async function main(args: string[]): Promise<number> {
 
   const { lists, exhausted } = selectSwapCandidates(ideas, pendingBySite, ctx.tally);
   if (exhausted.length > 0) {
-    halt('REBALANCE_NO_CANDIDATES', exhausted.map((entry) =>
-      entry.idea.site_id + ' replace ' + entry.idea.replace_url +
-      ' eligible_on_citing_pages=' + String(entry.counts.eligible_on_citing_pages) +
-      ' after_linked=' + String(entry.counts.after_linked) +
-      ' after_cap=' + String(entry.counts.after_cap) +
-      ' after_reserved=' + String(entry.counts.after_reserved) +
-      ' pages=' + entry.idea.slugs.join(',')
-    ).join('; '));
+    halt('REBALANCE_NO_CANDIDATES', exhausted.map((entry) => {
+      // The raw fit count is the subtracted eligible list plus the URLs
+      // withdrawal took from every page in the group.
+      const lost = [...ctx.withdrawn].filter((url) =>
+        entry.idea.slugs.every((slug) => (ctx.withdrawnByKey.get(entry.idea.site_id + '/' + slug) ?? []).includes(url))
+      );
+      return entry.idea.site_id + ' replace ' + entry.idea.replace_url +
+        ' eligible_on_citing_pages=' + String(entry.counts.eligible_on_citing_pages + lost.length) +
+        ' after_linked=' + String(entry.counts.after_linked) +
+        ' after_cap=' + String(entry.counts.after_cap) +
+        ' after_reserved=' + String(entry.counts.after_reserved) +
+        ' pages=' + entry.idea.slugs.join(',') +
+        (lost.length === 0 ? '' : ' withdrawn=' + lost.join(','));
+    }).join('; '));
   }
   const planned = new Map<string, PlannedRefresh[]>();
   for (const idea of ideas) {
     const key = idea.site_id + '/' + idea.replace_url + '/' + idea.slugs[0];
-    admitDilutorUrls(ctx.tally, idea.site_id, lists.get(key)!);
     const siteIdeasList = planned.get(idea.site_id) ?? [];
     siteIdeasList.push({
       kind: 'dilutor_refresh',
@@ -184,10 +200,11 @@ export async function main(args: string[]): Promise<number> {
     ideasFor: (siteId: string, current: NetworkLedger): UpdateIdea[] => {
       const ideas = planned.get(siteId) ?? [];
       if (ideas.length === 0) return [];
+      const lockedWithdrawn = new Set((current.withdrawn_dilutors ?? []).map((entry) => entry.url));
       const existing = siteIdeas(current, siteId);
       return ideas
         .filter((idea) => {
-          const covered = coveredCitingSlugs(current, siteId, idea.replace_url);
+          const covered = coveredCitingSlugs(current, siteId, idea.replace_url, lockedWithdrawn);
           return covered !== 'all' && !idea.slugs.some((slug) => covered.has(slug));
         })
         .map((idea) => {
@@ -201,6 +218,11 @@ export async function main(args: string[]): Promise<number> {
         });
     },
   });
+  if (receipt.unreplanned.length > 0) {
+    halt('REBALANCE_NO_CANDIDATES', receipt.unreplanned.map((entry) =>
+      entry.site_id + ' replace ' + entry.replace_url + ' lost=' + entry.lost.join(',')
+    ).join('; '));
+  }
 
   process.stdout.write(JSON.stringify(receipt) + '\n');
   return 0;

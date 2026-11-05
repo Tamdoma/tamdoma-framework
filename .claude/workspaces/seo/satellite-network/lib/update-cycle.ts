@@ -27,6 +27,49 @@ interface CycleSiteBase {
 export type CycleSite =
   | (CycleSiteBase & { baseline_revision: string; baseline_dist_tree_hash: string })
   | (CycleSiteBase & { baseline: 'none' });
+// One network-level dead-URL record; predeploy-dilutor-swap is the only
+// writer. cycle_id is the last cycle's id when any of its sites is open,
+// else null (a first-run withdrawal precedes any cycle).
+export interface WithdrawnDilutor {
+  url: string;
+  withdrawn_at: string;
+  cycle_id: string | null;
+}
+
+// Appends the URL to the ledger's withdrawn_dilutors, deduplicated by url.
+// Returns the same ledger object when the URL is already listed so a rerun
+// write lands byte-identical. Creates no cycle.
+export function appendWithdrawal(ledger: NetworkLedger, url: string, nowIso: string): NetworkLedger {
+  const listed = ledger.withdrawn_dilutors ?? [];
+  if (listed.some((entry) => entry.url === url)) return ledger;
+  const last = lastCycle(ledger);
+  const cycle_id = last !== null && last.sites.some((site) => site.state === 'open') ? last.cycle_id : null;
+  return { ...ledger, withdrawn_dilutors: [...listed, { url, withdrawn_at: nowIso, cycle_id }] };
+}
+
+export interface DrainedIdea {
+  idea_id: string;
+  replace_url: string;
+  lost: string[];
+  remaining: string[];
+}
+
+// Removes the withdrawn URLs from the site's pending dilutor_refresh
+// candidate lists; drained records every entry that lost at least one URL
+// (remaining may be []). Returns the same site object when nothing drains.
+export function drainPendingIdeaUrls(site: CycleSite, withdrawn: ReadonlySet<string>): { site: CycleSite; drained: DrainedIdea[] } {
+  const drained: DrainedIdea[] = [];
+  const ideas = site.ideas.map((entry) => {
+    if (entry.idea.kind !== 'dilutor_refresh' || entry.outcome.status !== 'pending') return entry;
+    const lost = entry.idea.candidate_urls.filter((url) => withdrawn.has(url));
+    if (lost.length === 0) return entry;
+    const remaining = entry.idea.candidate_urls.filter((url) => !withdrawn.has(url));
+    drained.push({ idea_id: entry.idea.idea_id, replace_url: entry.idea.replace_url, lost, remaining });
+    return { ...entry, idea: { ...entry.idea, candidate_urls: remaining } };
+  });
+  return drained.length === 0 ? { site, drained } : { site: { ...site, ideas }, drained };
+}
+
 export interface GateIntent {
   recorded_at: string;
   reason: string;
@@ -61,7 +104,7 @@ function updateCycle(ledger: NetworkLedger, cycleId: string, update: (cycle: Upd
   return withCycles(ledger, list.map((cycle, at) => (at === index ? update(cycle) : cycle)));
 }
 
-function updateOpenSite(
+export function updateOpenSite(
   ledger: NetworkLedger,
   cycleId: string,
   siteId: string,
