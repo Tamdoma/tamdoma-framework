@@ -37,6 +37,7 @@ import {
   type WorkspaceStateSnapshot,
 } from '../../../hooks/infrastructure/phase-actor';
 import { gateRunDir, main as gateRepairsMain } from '../../_shared/scripts/gate-repairs';
+import { readPlanCitations } from '../../_shared/scripts/site-draws';
 import {
   ChromeCopyHalt,
   MAX_LABEL_LENGTH,
@@ -55,7 +56,7 @@ import {
 import { loadPersona } from '../../arch-define-entity/scripts/persona-contract';
 import type { Persona } from '../../arch-define-entity/scripts/generate-persona';
 import { loadDilutors, loadLinkPlan, parseDilutors } from '../../arch-plan-satellite-network/scripts/link-plan-contract';
-import { applyDilutorSwaps } from '../../arch-plan-satellite-network/scripts/link-allocator';
+import { applyDilutorSwaps, type FrozenCitation } from '../../arch-plan-satellite-network/scripts/link-allocator';
 import {
   DILUTOR_MAX_SITES_PER_URL,
   dilutorKeepers,
@@ -67,6 +68,7 @@ import { findChromeCollisions } from './dedupe-chrome';
 import { resolveRendererVersion, siteUsesNavRoutes } from '../../dev-render-satellite/scripts/render-sites';
 import type { SiteType } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import { networkArtifactRoot, networkLedgerPath } from '../../../workspaces/seo/satellite-network/lib/network-paths';
+import { siteRegionNames } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
 import {
   affectedSites,
   effectiveIdeas,
@@ -93,6 +95,7 @@ import {
   parseMarkdownDocument,
   runReviewPageChecks,
   sha256,
+  unknownProperNoun,
   validateAnchorJudgments,
   type AnchorJudgment,
   type ClaimBinding,
@@ -107,7 +110,7 @@ import {
 } from './content-weaver-contract';
 import { ideaSlug, resolveDilutorEntry, slugify } from './update-units';
 import { requireIntentsFor, loadDirection, type DirectionDoc } from './editorial-direction';
-import { EMPTY_GEOGRAPHY, paragraphs, unknownProperNoun } from './assemble-page';
+import { EMPTY_GEOGRAPHY, paragraphs } from './assemble-page';
 import {
   HomeDisplayHalt,
   homeDisplayFieldErrors,
@@ -267,6 +270,9 @@ interface SiteCtx {
   briefsBySlug: Map<string, JsonRecord> | null;
   chromeRoots: { route: string; kind: string; display_title: string }[];
   pagesBySlug: Map<string, { city?: string; geo_scope?: string }>;
+  dilutorsBySlug: Map<string, { url: string; title: string }[]>;
+  citations: FrozenCitation[];
+  regions: string[];
   topicFacts: Map<string, TopicFactsPage>;
   usesNavRoutes: boolean;
 }
@@ -408,6 +414,17 @@ async function loadSite(
   const pagesBySlug: SiteCtx['pagesBySlug'] = new Map(
     sitemap.pages.map((page) => [page.slug, { city: page.city, geo_scope: page.geo_scope }])
   );
+  // Page-noun-builder named inputs: the page's recorded dilutors, the
+  // network's recorded citation publishers, and the site/network region
+  // names. Absent files contribute nothing; loadDilutors halts on a missing
+  // file, so the guard is required just like the carriers loop's.
+  const dilutorsFile = join(contentDir, 'dilutors.json');
+  const dilutorsBySlug: SiteCtx['dilutorsBySlug'] = existsSync(dilutorsFile)
+    ? new Map(loadDilutors(dilutorsFile).pages.map((page) => [page.slug, page.dilutors]))
+    : new Map();
+  const citationsFile = join(artifactRoot, '00-network', 'citations.json');
+  const citations: FrozenCitation[] = existsSync(citationsFile) ? readPlanCitations(citationsFile) : [];
+  const regions = siteRegionNames(config, siteId);
   // Sites resolving to renderer >= 1.12.0 verify chrome.json against the
   // nav_routes selection; below it the section-roots contract applies.
   const usesNavRoutes = siteUsesNavRoutes(await resolveRendererVersion({ siteRoot, siteId, upgrade }));
@@ -428,6 +445,9 @@ async function loadSite(
     briefsBySlug: null,
     chromeRoots,
     pagesBySlug,
+    dilutorsBySlug,
+    citations,
+    regions,
     topicFacts: inputs.topicFacts,
     usesNavRoutes,
   };
@@ -549,7 +569,7 @@ function checkPage(buckets: Map<string, Bucket>, site: SiteCtx, entry: ManifestP
   const fmTitle = doc.frontmatter.title;
   const briefTitle = typeof prepTitle === 'string' ? prepTitle : typeof fmTitle === 'string' ? fmTitle : slug;
   const factsEntry = site.topicFacts.get(site.siteId + '/' + slug);
-  const pageAllowlist = buildPageProperNounAllowlist(site.allowlist, briefTitle, site.pagesBySlug.get(slug) ?? {}, (factsEntry?.facts ?? []).map((fact) => fact.publisher));
+  const pageAllowlist = buildPageProperNounAllowlist(site.allowlist, briefTitle, site.pagesBySlug.get(slug) ?? {}, (factsEntry?.facts ?? []).map((fact) => fact.publisher), { dilutors: site.dilutorsBySlug.get(slug) ?? [], citations: site.citations, regions: site.regions });
 
   const evidenceFile = join(site.contentDir, 'evidence', slug + '.json');
   let evidence: EvidenceDoc | null = null;
@@ -2243,7 +2263,7 @@ function repairBrief(
         title,
         schema_payload_path: '02-schema/schema.json',
         dilutors: [],
-        proper_noun_allowlist: buildPageProperNounAllowlist(site.allowlist, title, site.pagesBySlug.get(bucket.slug) ?? {}),
+        proper_noun_allowlist: buildPageProperNounAllowlist(site.allowlist, title, site.pagesBySlug.get(bucket.slug) ?? {}, [], { dilutors: site.dilutorsBySlug.get(bucket.slug) ?? [], citations: site.citations, regions: site.regions }),
         provider_context: site.geography,
         editorial_identity: site.editorialIdentity,
         ...voiceFields(site),
@@ -2266,7 +2286,7 @@ function repairBrief(
       schema_payload_path: '02-schema/schema.json',
       dilutors: [],
       ...(facts === undefined ? {} : { topic_facts: facts }),
-      proper_noun_allowlist: buildPageProperNounAllowlist(site.allowlist, title, site.pagesBySlug.get(bucket.slug) ?? {}, (facts ?? []).map((fact) => fact.publisher)),
+      proper_noun_allowlist: buildPageProperNounAllowlist(site.allowlist, title, site.pagesBySlug.get(bucket.slug) ?? {}, (facts ?? []).map((fact) => fact.publisher), { dilutors: site.dilutorsBySlug.get(bucket.slug) ?? [], citations: site.citations, regions: site.regions }),
       provider_context: site.geography,
       editorial_identity: site.editorialIdentity,
       // Pre-direction sites verify without the file; dilutor_choice units are
@@ -2282,6 +2302,17 @@ function repairBrief(
       ...(site.suppliedFacts === undefined ? {} : { supplied_facts: site.suppliedFacts }),
     };
   })();
+
+  // One allowlist input set for check and repair: whatever the base branch
+  // wrote gets overwritten with the rebuild, so a copied prep brief's stale
+  // list can never reach the repair (page-noun-builder 8a).
+  base.proper_noun_allowlist = buildPageProperNounAllowlist(
+    site.allowlist,
+    typeof base.title === 'string' ? base.title : bucket.slug,
+    site.pagesBySlug.get(bucket.slug) ?? {},
+    (Array.isArray(base.topic_facts) ? base.topic_facts.map((fact) => (fact as { publisher: string }).publisher) : []),
+    { dilutors: site.dilutorsBySlug.get(bucket.slug) ?? [], citations: site.citations, regions: site.regions }
+  );
 
   // The sitemap owns a hub's child list, so a stale prep copy never reaches
   // the repair; non-hub units keep their brief untouched.

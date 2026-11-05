@@ -1314,18 +1314,67 @@ export function extractPageSubjectEntities(title: string, page: { city?: string;
   return [...entries].sort((left, right) => right.length - left.length);
 }
 
-export function buildPageProperNounAllowlist(siteAllowlist: string[], title: string, page: { city?: string; geo_scope?: string }, extra: string[] = []): string[] {
-  return [...new Set([...siteAllowlist, ...extractPageSubjectEntities(title, page), ...extra])].sort((left, right) => right.length - left.length);
+// The one page-noun allowlist (page-noun-builder): the site list, the
+// page's own subject entities, and extras as before, plus — when named
+// inputs are passed — capitalized runs from each page dilutor's title, the
+// verbatim recorded publisher of citations whose URL is a page dilutor, and
+// the site's region names. No name is ever derived from a URL host.
+export function buildPageProperNounAllowlist(
+  siteAllowlist: string[],
+  title: string,
+  page: { city?: string; geo_scope?: string },
+  extra: string[] = [],
+  named?: {
+    dilutors?: { url: string; title: string }[];
+    citations?: { url: string; title: string; publisher?: string }[];
+    regions?: string[];
+  }
+): string[] {
+  const dilutorUrls = new Set((named?.dilutors ?? []).map((dilutor) => dilutor.url));
+  const entries = new Set<string>([...siteAllowlist, ...extractPageSubjectEntities(title, page), ...extra]);
+  for (const dilutor of named?.dilutors ?? []) {
+    for (const entry of runEntries(dilutor.title)) {
+      entries.add(entry);
+    }
+  }
+  for (const citation of named?.citations ?? []) {
+    if (dilutorUrls.has(citation.url) && citation.publisher !== undefined) {
+      entries.add(citation.publisher);
+    }
+  }
+  for (const region of named?.regions ?? []) {
+    entries.add(region);
+  }
+  return [...entries].sort((left, right) => right.length - left.length);
 }
 
-export function assertKnownProperNouns(content: string, allowlist: string[]): void {
-  let body = stripMarkdownLinks(parseMarkdownDocument(content).body);
+// The one noun scan (page-noun-builder): strip links, drop heading lines
+// unless told to judge them, erase every allowlist entry longest-first, then
+// return the first remaining capitalized run or null. findBodyHeadings runs
+// on the link-stripped text because stripping is in-place and preserves line
+// numbers.
+export function unknownProperNoun(text: string, allowlist: string[], opts?: { skipHeadings?: boolean }): string | null {
+  let body = stripMarkdownLinks(text);
+  if (opts?.skipHeadings !== false) {
+    const headingLines = new Set(findBodyHeadings(body).flatMap((heading) =>
+      heading.text.split("\n").map((_, offset) => heading.line + offset)
+    ));
+    body = body
+      .split("\n")
+      .filter((_, index) => !headingLines.has(index + 1))
+      .join("\n");
+  }
   for (const entry of allowlist.slice().sort((left, right) => right.length - left.length)) {
     body = body.replace(new RegExp(`(?<![A-Za-z0-9])${escapeRegExp(entry)}(?![A-Za-z0-9])`, "g"), " ");
   }
   const run = body.match(/\b[A-Z][^\s]*(?:[ \t]+[A-Z][^\s]*)+/);
+  return run === null ? null : run[0].trim();
+}
+
+export function assertKnownProperNouns(content: string, allowlist: string[]): void {
+  const run = unknownProperNoun(parseMarkdownDocument(content).body, allowlist);
   if (run !== null) {
-    throw new Error(`UNKNOWN_PROPER_NOUN: ${run[0].trim()}`);
+    throw new Error(`UNKNOWN_PROPER_NOUN: ${run}`);
   }
 }
 

@@ -509,7 +509,7 @@ export function readPlanCitations(path: string): FrozenCitation[] {
     throw new Error('HALT: PLAN_CITATIONS_INVALID: ' + path + ': expected an array or {citations: []}');
   }
   return list.map((entry, index): FrozenCitation => {
-    const record = entry as { url?: unknown; title?: unknown };
+    const record = entry as { url?: unknown; title?: unknown; publisher?: unknown };
     const url = record !== null && typeof record === 'object' && typeof record.url === 'string' ? record.url : '';
     try {
       new URL(url);
@@ -520,7 +520,7 @@ export function readPlanCitations(path: string): FrozenCitation[] {
     if (title.length === 0) {
       throw new Error('HALT: PLAN_CITATIONS_INVALID: ' + path + ': citations[' + index + '].title is empty');
     }
-    return { url, title };
+    return { url, title, ...(typeof record.publisher === 'string' && record.publisher.length > 0 ? { publisher: record.publisher } : {}) };
   });
 }
 

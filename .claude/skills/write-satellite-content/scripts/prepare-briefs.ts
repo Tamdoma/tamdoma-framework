@@ -31,6 +31,7 @@ import {
 import { loadPersona } from '../../arch-define-entity/scripts/persona-contract';
 import type { Persona } from '../../arch-define-entity/scripts/generate-persona';
 import { loadDilutors, loadLinkPlan } from '../../arch-plan-satellite-network/scripts/link-plan-contract';
+import type { FrozenCitation } from '../../arch-plan-satellite-network/scripts/link-allocator';
 import {
   networkArtifactRoot,
   networkControlRoot,
@@ -47,6 +48,7 @@ import {
 import {
   networkPoolPaths,
   siteRegion,
+  siteRegionNames,
 } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
 
 import {
@@ -77,6 +79,7 @@ import {
 } from '../../_shared/scripts/unit-outcomes';
 import { main as batchLaneMain } from '../../_shared/scripts/batch-lane';
 import { scanPools, formatFailure } from '../../_shared/scripts/pool-smell';
+import { readPlanCitations } from '../../_shared/scripts/site-draws';
 
 const UNITS_PER_BATCH = 8;
 const PHASE = 'content-writing';
@@ -212,6 +215,8 @@ interface SiteInputs {
   clientUrl: string;
   clientName: string;
   plannedTopnSlug: string | null;
+  citations: FrozenCitation[];
+  regions: string[];
 }
 
 function siteInputs(
@@ -219,7 +224,8 @@ function siteInputs(
   siteId: string,
   targetCity: string,
   dossier: ReturnType<typeof loadProvidersDossier>,
-  suppliedFacts: SuppliedFacts | undefined
+  suppliedFacts: SuppliedFacts | undefined,
+  config: SatelliteNetworkConfig
 ): SiteInputs {
   suppliedFacts = normalizeSuppliedFacts(suppliedFacts);
   const siteRoot = join(artifactRoot, siteId);
@@ -229,6 +235,9 @@ function siteInputs(
   const persona = loadPersona(join(siteRoot, '01-persona', 'persona.json'));
   const direction = loadDirection(join(siteRoot, '04-content', 'editorial-direction.json'));
   const geography = dossier.geographies.find((g) => g.target_city === targetCity) ?? null;
+  const citationsPath = join(artifactRoot, '00-network', 'citations.json');
+  const citations = existsSync(citationsPath) ? readPlanCitations(citationsPath) : [];
+  const regions = siteRegionNames(config, siteId);
   const authorName = suppliedFacts?.author_name?.trim();
   const allowlist = geography === null
     ? [dossier.client.name, targetCity, ...(authorName === undefined || authorName.length === 0 ? [] : [authorName])].sort()
@@ -252,6 +261,8 @@ function siteInputs(
     plannedTopnSlug: typeof linkPlan.planned_topn_slug === 'string'
       ? linkPlan.planned_topn_slug
       : (typeof linkPlan.rank_topn_slug === 'string' ? linkPlan.rank_topn_slug : null),
+    citations,
+    regions,
   };
 }
 
@@ -756,7 +767,7 @@ export async function main(args: string[]): Promise<number> {
     const geo = siteGeos.get(siteId);
     if (!geo) continue;
     const siteRootAbs = join(artifactRoot, siteId);
-    const inputs = siteInputs(artifactRoot, siteId, geo.city, dossier, geo.suppliedFacts);
+    const inputs = siteInputs(artifactRoot, siteId, geo.city, dossier, geo.suppliedFacts, config);
     const cycle = openCycleSite(ledger, siteId);
 
     // An open site the last cycle left with no ideas and no build output
@@ -964,7 +975,7 @@ function briefJson(
           })),
         }
       : {}),
-    proper_noun_allowlist: buildPageProperNounAllowlist(inputs.allowlist, fields.title, sitemapPage ?? {}, (factsEntry?.facts ?? []).map((fact) => fact.publisher)),
+    proper_noun_allowlist: buildPageProperNounAllowlist(inputs.allowlist, fields.title, sitemapPage ?? {}, (factsEntry?.facts ?? []).map((fact) => fact.publisher), { dilutors: inputs.dilutorsBySlug.get(fields.slug) ?? [], citations: inputs.citations, regions: inputs.regions }),
     ...(factsEntry === undefined ? {} : { topic_facts: factsEntry.facts }),
     provider_context: inputs.geography,
     ...(inputs.geography === null ? {} : { client_name: inputs.clientName }),

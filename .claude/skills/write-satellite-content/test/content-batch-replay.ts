@@ -55,7 +55,11 @@ function assembleClosure(rev: string): string[] {
     '.claude/skills/write-satellite-content/data/page-brief.schema.json',
     '.claude/skills/write-satellite-content/data/page-evidence.schema.json',
     '.claude/skills/write-satellite-content/data/page-frontmatter.schema.json',
-    '.claude/skills/write-satellite-content/data/weave-manifest.schema.json'];
+    '.claude/skills/write-satellite-content/data/weave-manifest.schema.json',
+    '.claude/skills/arch-differentiate-satellite-anatomy/data/sitemap.schema.json',
+    '.claude/skills/arch-differentiate-satellite-anatomy/data/providers.schema.json',
+    '.claude/skills/arch-plan-satellite-network/schemas/link-plan.schema.json',
+    '.claude/skills/write-network-link-plan/dilutors.schema.json'];
 }
 
 function stageSite(runRoot: string, site: string): string {

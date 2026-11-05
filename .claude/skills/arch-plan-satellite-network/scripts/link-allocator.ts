@@ -23,6 +23,7 @@ export type SitePlacement = 'footer' | 'rank' | 'home';
 export interface FrozenCitation {
   url: string;
   title: string;
+  publisher?: string;
 }
 
 export interface AllocateSiteLinksArgs {

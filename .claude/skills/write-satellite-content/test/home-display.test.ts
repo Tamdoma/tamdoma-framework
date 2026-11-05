@@ -127,6 +127,14 @@ describe('assertHomeDisplayField', () => {
     expect(() => assertHomeDisplayField(field('Trust Acme Consolidated for air care'), CTX)).toThrow(/UNKNOWN_PROPER_NOUN/);
   });
 
+  // page-noun-builder criterion 4: display fields are judged as prose, so a
+  // markdown-shaped line inside a field is still scanned, unlike a body
+  // heading which the shared scan skips.
+  test('a heading-shaped field is judged as prose and rejected', () => {
+    const errors = homeDisplayFieldErrors(field('## Acme Consolidated'), CTX);
+    expect(errors.some((e) => e.code === 'UNKNOWN_PROPER_NOUN' && e.detail.includes('Acme Consolidated'))).toBe(true);
+  });
+
   test('a printed dossier number with no binding is rejected CLAIM_BINDING_MISSING', () => {
     const errors = homeDisplayFieldErrors(field('Rated 4.9 by local reviewers'), CTX);
     expect(errors.some((e) => e.code === 'CLAIM_BINDING_MISSING')).toBe(true);
@@ -297,5 +305,55 @@ describe('check-home-display gate', () => {
     expect(r.code).toBe(1);
     expect(r.stdout).toContain('lines[0]');
     expect(r.stdout).toContain('CLAIM_BINDING_MISSING');
+  });
+
+  // page-noun-builder criterion 3 (review-B F2): the display check builds
+  // the same allowlist the page readers build — the home page's dilutor
+  // title runs, the recorded citation publisher of those URLs, and the
+  // site's effective region plus network service-area names. A publisher
+  // whose citation URL is only another page's dilutor never admits it.
+  const PUB_URL = 'https://kffhealthnews.org/story-1';
+  function writeDisplayRecords(site: { root: string; config: string; artifact: string }): void {
+    const config = JSON.parse(fs.readFileSync(site.config, 'utf8')) as Record<string, unknown>;
+    config.geography = { country: 'US', region: 'AZ', service_area: ['Phoenix', 'Gulf Breeze'] };
+    (config.sites as { region?: string }[])[0].region = 'CO';
+    fs.writeFileSync(site.config, JSON.stringify(config, null, 2));
+    const siteRoot = path.join(site.artifact, 'site-1');
+    fs.writeFileSync(path.join(siteRoot, '04-content/dilutors.json'), JSON.stringify({
+      schema_version: '0.1.0',
+      site_id: 'site-1',
+      mode: 'production',
+      generated_at: '2026-09-01T00:00:00Z',
+      dilutor_count_range: { min: 1, max: 10 },
+      pages: [
+        { slug: 'home', dilutors: [{ url: PUB_URL, title: 'Cleveland Clinic Treatment Guide', source: 'fresh', verified_at: '2026-09-01T00:00:00Z' }] },
+        { slug: 'page-02', dilutors: [{ url: 'https://nih.gov/page-02', title: 'NIH Story Page', source: 'fresh', verified_at: '2026-09-01T00:00:00Z' }] }
+      ]
+    }, null, 2));
+    fs.writeFileSync(path.join(site.artifact, '00-network/citations.json'), JSON.stringify({
+      _schema_version: '1.0.0',
+      citations: [
+        { url: PUB_URL, title: 'KFF Story', publisher: 'KFF Health News', source_url: PUB_URL, observed_at: '2026-09-01' },
+        { url: 'https://nih.gov/page-02', title: 'NIH Story Page', publisher: 'Sibling Publisher House', source_url: 'https://nih.gov/page-02', observed_at: '2026-09-01' }
+      ]
+    }, null, 2));
+  }
+
+  test('a field naming the home dilutor title run, citation publisher and region names passes', async () => {
+    const site = makeSite({ sidecar: display(
+      field('Cleveland Clinic notes for Tucson homes'),
+      [field('KFF Health News covers Gulf Breeze care')]
+    ) });
+    writeDisplayRecords(site);
+    const r = await runGate(site);
+    expect(r.code, r.stderr + r.stdout).toBe(0);
+  });
+
+  test('a publisher recorded for another page\'s dilutor is rejected', async () => {
+    const site = makeSite({ sidecar: display(field('Sibling Publisher House reports')) });
+    writeDisplayRecords(site);
+    const r = await runGate(site);
+    expect(r.code).toBe(1);
+    expect(r.stdout).toContain('Sibling Publisher House');
   });
 });

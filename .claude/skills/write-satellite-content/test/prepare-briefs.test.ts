@@ -10,7 +10,7 @@ import {
   serializeMarkdownDocument,
 } from '../scripts/content-weaver-contract';
 import { isValidChoiceFile, type ChoiceFile } from '../scripts/update-units';
-import { unknownProperNoun } from '../scripts/assemble-page';
+import { unknownProperNoun } from '../scripts/content-weaver-contract';
 import { networkPoolPaths, skillPoolPaths } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
 import { generatePersona, type Persona } from '../../arch-define-entity/scripts/generate-persona';
 import { evaluateAttempt } from '../../_shared/scripts/unit-outcomes';
@@ -696,6 +696,65 @@ describe('prepare-briefs', () => {
     expect(unknownProperNoun(foreignBody, siblingBrief.proper_noun_allowlist)).not.toBe(null);
     expect(validateBriefSchema(ritaBrief)).toBe(true);
     expect(validateBriefSchema(siblingBrief)).toBe(true);
+  });
+
+  // page-noun-builder criteria 1/2/3: prep bakes the page's dilutor title
+  // runs, the recorded citation publishers of those exact URLs, and the
+  // site's region plus network service_area into proper_noun_allowlist,
+  // scoped per slug; a sibling page's dilutor never admits a name.
+  test('page-noun-builder: brief allowlist carries dilutor, citation and region names per page', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeSite(repo, 'site-1', [
+      { slug: 'page-01', page_kind: 'article', display_title: 'Page One' },
+      { slug: 'page-02', page_kind: 'article', display_title: 'Page Two' }
+    ]);
+    writePools(repo);
+    // The page's assigned dilutors: page-01 gets a publisher-run title and a
+    // recorded citation publisher on the same URL; page-02 keeps the default.
+    const dilutorUrl = 'https://kffhealthnews.org/story-1';
+    writeJson(path.join(repo.artifact, 'site-1/04-content/dilutors.json'), {
+      schema_version: '0.1.0',
+      site_id: 'site-1',
+      mode: 'production',
+      generated_at: '2026-09-01T00:00:00Z',
+      dilutor_count_range: { min: 1, max: 1 },
+      pages: [
+        { slug: 'home', dilutors: [{ url: 'https://dilutor.example/home', title: 'Dilutor home', source: 'fresh', verified_at: '2026-09-01T00:00:00Z' }] },
+        { slug: 'page-01', dilutors: [{ url: dilutorUrl, title: 'Cleveland Clinic Treatment Guide', source: 'fresh', verified_at: '2026-09-01T00:00:00Z' }] },
+        { slug: 'page-02', dilutors: [{ url: 'https://nih.gov/page-02', title: 'NIH Story Page', source: 'fresh', verified_at: '2026-09-01T00:00:00Z' }] }
+      ]
+    });
+    writeJson(path.join(repo.artifact, '00-network/citations.json'), {
+      _schema_version: '1.0.0',
+      citations: [
+        { url: dilutorUrl, title: 'KFF Story', publisher: 'KFF Health News', source_url: dilutorUrl, observed_at: '2026-09-01' },
+        { url: 'https://nih.gov/page-02', title: 'NIH Story Page', publisher: 'Sibling Publisher House', source_url: 'https://nih.gov/page-02', observed_at: '2026-09-01' }
+      ]
+    });
+    const r = await runPrep(repo);
+    expectOk(r);
+    const readBrief = (slug: string): { proper_noun_allowlist: string[] } =>
+      JSON.parse(fs.readFileSync(path.join(repo.artifact, 'site-1/04-content/briefs', slug + '.json'), 'utf8'));
+    const brief01 = readBrief('page-01');
+    const brief02 = readBrief('page-02');
+    // Criterion 1: the page's own dilutor names.
+    expect(brief01.proper_noun_allowlist).toContain('Cleveland Clinic');
+    expect(brief01.proper_noun_allowlist).toContain('KFF Health News');
+    // Sibling isolation: page-02's dilutor publisher never reaches page-01.
+    expect(brief01.proper_noun_allowlist).not.toContain('Sibling Publisher House');
+    expect(brief02.proper_noun_allowlist).toContain('Sibling Publisher House');
+    // Criterion 2: the site's region and the network's service_area entries.
+    for (const name of ['AZ', 'Albuquerque']) {
+      expect(brief01.proper_noun_allowlist).toContain(name);
+      expect(brief02.proper_noun_allowlist).toContain(name);
+    }
+    // A body naming the dilutor publisher clears the scan on this page; an
+    // unrecorded name still fails on both.
+    expect(unknownProperNoun('Reporting by KFF Health News shaped this guide.\n', brief01.proper_noun_allowlist)).toBe(null);
+    expect(unknownProperNoun('Reporting by Sibling Publisher House shaped this guide.\n', brief01.proper_noun_allowlist)).not.toBe(null);
+    expect(validateBriefSchema(brief01)).toBe(true);
   });
 
   test('AC4.1 pool smell failure halts before any write', async () => {

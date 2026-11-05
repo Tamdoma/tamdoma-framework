@@ -2231,7 +2231,9 @@ describe('verify-network', () => {
     const brief = JSON.parse(fs.readFileSync(repairSpecAbs(repo, entry), 'utf8')) as Record<string, unknown>;
     expect(brief.editorial_identity).toEqual(IDENTITY);
     expect(Object.prototype.hasOwnProperty.call(brief, 'supplied_facts')).toBe(false);
-    expect(brief.proper_noun_allowlist).toEqual(['Client Co', 'Tucson']);
+    // page-noun-builder: the rebuilt allowlist adds the site's region and the
+    // network's service_area entries to the dossier-free site list.
+    expect(brief.proper_noun_allowlist).toEqual(['Albuquerque', 'Client Co', 'Tucson', 'AZ']);
   });
 
   test('dilutor-choice fallback repair brief carries identity and supplied_facts', async () => {
@@ -4402,6 +4404,142 @@ describe('verify-network', () => {
     expect(items).toEqual(['unknown_proper_noun: paragraph-2: Copper Canyon Fixtures']);
   });
 
+  // page-noun-builder criterion 1: the page's assigned dilutor title runs
+  // and the recorded citation publisher of its dilutor URLs pass verify;
+  // a sibling page's dilutor alone never admits a name, and nothing is
+  // guessed from a URL host.
+  test('page-noun-builder: dilutor publisher names pass on their own page only', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'page-01' }, { slug: 'page-02' }]);
+    const kffUrl = 'https://kffhealthnews.org/story-1';
+    writeDilutors(repo, 'site-1', {
+      'page-01': [{ url: kffUrl, title: 'Cleveland Clinic Treatment Guide' }],
+      'page-02': [{ url: 'https://nih.gov/page-02', title: 'NIH Story Page' }]
+    });
+    writeJson(path.join(repo.artifact, '00-network/citations.json'), {
+      _schema_version: '1.0.0',
+      citations: [
+        { url: kffUrl, title: 'KFF Story', publisher: 'KFF Health News', source_url: kffUrl, observed_at: '2026-09-01' },
+        { url: 'https://nih.gov/page-02', title: 'NIH Story Page', publisher: 'Sibling Publisher House', source_url: 'https://nih.gov/page-02', observed_at: '2026-09-01' }
+      ]
+    });
+    writePage(repo, 'site-1', 'page-01', 'article',
+      'notes on Cleveland Clinic work here.\n\nKFF Health News reported the change.\n');
+    writePage(repo, 'site-1', 'page-02', 'article',
+      'a crew copied KFF Health News notes here.\n\nplain closing notes follow.\n');
+    writeBrief(repo, 'site-1', 'page-01', 'article');
+    writeBrief(repo, 'site-1', 'page-02', 'article');
+    writeEvidence(repo, 'site-1', 'page-01');
+    writeEvidence(repo, 'site-1', 'page-02');
+    writeWeaveManifest(repo, 'site-1', [
+      { slug: 'page-01', kind: 'article' },
+      { slug: 'page-02', kind: 'article' }
+    ]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const repairs = readRepairs(repo).repairs;
+    expect(repairs.length).toBe(1);
+    expect(repairs[0].unit_id).toBe('site-1/page-02');
+    expect((repairs[0].items as string[]).some((item) => item.includes('KFF Health News'))).toBe(true);
+  });
+
+  // page-noun-builder criterion 2: the site's recorded region and the
+  // network's service_area entries pass verify; a place absent from every
+  // allowed input still fails (pools stay out by design).
+  test('page-noun-builder: service-area and region names pass; unrecorded places still fail', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'page-01' }, { slug: 'page-02' }]);
+    writePage(repo, 'site-1', 'page-01', 'article',
+      'notes on Albuquerque Journal coverage here.\n\nplain upkeep notes follow.\n');
+    writePage(repo, 'site-1', 'page-02', 'article',
+      'a crew copied Grand Junction Ledger notes here.\n\nplain closing notes follow.\n');
+    writeBrief(repo, 'site-1', 'page-01', 'article');
+    writeBrief(repo, 'site-1', 'page-02', 'article');
+    writeEvidence(repo, 'site-1', 'page-01');
+    writeEvidence(repo, 'site-1', 'page-02');
+    writeWeaveManifest(repo, 'site-1', [
+      { slug: 'page-01', kind: 'article' },
+      { slug: 'page-02', kind: 'article' }
+    ]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const repairs = readRepairs(repo).repairs;
+    expect(repairs.length).toBe(1);
+    expect(repairs[0].unit_id).toBe('site-1/page-02');
+    expect((repairs[0].items as string[]).some((item) => item.includes('Grand Junction Ledger'))).toBe(true);
+  });
+
+  // page-noun-builder criterion 4: verify and assembly share the one noun
+  // scan, which does not judge heading lines; the same name in prose still
+  // fails.
+  test('page-noun-builder: a proper noun inside a heading line is not judged', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'page-01' }]);
+    writePage(repo, 'site-1', 'page-01', 'article',
+      'intro notes.\n\n## Acme Consortium Checklist\n\nplain closing notes follow.\n');
+    writeBrief(repo, 'site-1', 'page-01', 'article');
+    writeEvidence(repo, 'site-1', 'page-01');
+    writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article' }]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    expect(readRepairs(repo).repairs).toEqual([]);
+  });
+
+  // page-noun-builder criterion 3: repairBrief overwrites the copied prep
+  // brief's stale proper_noun_allowlist with the rebuilt one, so a repair
+  // rerun sees the same allowlist the live check used.
+  test('page-noun-builder: a repair brief rewrites the stale allowlist with dilutor and region names', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'page-01' }]);
+    const kffUrl = 'https://kffhealthnews.org/story-1';
+    writeDilutors(repo, 'site-1', {
+      'page-01': [{ url: kffUrl, title: 'Cleveland Clinic Treatment Guide' }]
+    });
+    writeJson(path.join(repo.artifact, '00-network/citations.json'), {
+      _schema_version: '1.0.0',
+      citations: [
+        { url: kffUrl, title: 'KFF Story', publisher: 'KFF Health News', source_url: kffUrl, observed_at: '2026-09-01' }
+      ]
+    });
+    writePage(repo, 'site-1', 'page-01', 'article',
+      'intro notes.\n\na crew copied Acme Consortium notes here.\n');
+    // Stale prep brief: the allowlist prep wrote before the new inputs.
+    writeBrief(repo, 'site-1', 'page-01', 'article');
+    writeEvidence(repo, 'site-1', 'page-01');
+    writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article' }]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const repairs = readRepairs(repo).repairs;
+    expect(repairs.length).toBe(1);
+    const entry = repairs[0];
+    expect(entry.unit_id).toBe('site-1/page-01');
+    const brief = JSON.parse(fs.readFileSync(repairSpecAbs(repo, entry), 'utf8')) as { proper_noun_allowlist: string[] };
+    expect(brief.proper_noun_allowlist).toContain('Cleveland Clinic');
+    expect(brief.proper_noun_allowlist).toContain('KFF Health News');
+    expect(brief.proper_noun_allowlist).toContain('Albuquerque');
+    expect(brief.proper_noun_allowlist).not.toEqual([]);
+  });
+
   test('D6b sibling isolation: a title subject passes on its own page and fails on another', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
@@ -5271,6 +5409,54 @@ describe('home-display', () => {
     const r = await runVerify(repo, handoff);
     expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
     expect(readRepairs(repo).repairs).toEqual([]);
+  });
+
+  // page-noun-builder criterion 3 (review-B F2): the display check admits
+  // the home page's dilutor title runs, matching-URL citation publishers,
+  // and the site/network region names — the same records the page readers
+  // use — and the display repair brief carries the same rebuilt allowlist.
+  test('display check and repair brief share the page readers\' new allowlist inputs', async () => {
+    const repo = makeRepo();
+    passSite(repo);
+    const kffUrl = 'https://kffhealthnews.org/story-1';
+    writeDilutors(repo, 'site-1', {
+      home: [{ url: kffUrl, title: 'Cleveland Clinic Treatment Guide' }],
+      'page-01': [{ url: 'https://nih.gov/page-01', title: 'NIH Story Page' }]
+    });
+    writeJson(path.join(repo.artifact, '00-network/citations.json'), {
+      _schema_version: '1.0.0',
+      citations: [
+        { url: kffUrl, title: 'KFF Story', publisher: 'KFF Health News', source_url: kffUrl, observed_at: '2026-09-01' },
+        { url: 'https://nih.gov/page-01', title: 'NIH Story Page', publisher: 'Sibling Publisher House', source_url: 'https://nih.gov/page-01', observed_at: '2026-09-01' }
+      ]
+    });
+    // Leg 1: a field naming the new inputs passes the display check.
+    writeDisplay(repo, 'site-1', {
+      schema_version: 1,
+      headline: { text: 'Cleveland Clinic notes for Tucson homes', claims: [] },
+      lines: [{ text: 'KFF Health News covers Albuquerque care', claims: [] }]
+    });
+    let handoff = writeGateHandoff(repo);
+    let r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    expect(readRepairs(repo).repairs).toEqual([]);
+    // Leg 2: a publisher recorded for a non-home dilutor is rejected, and
+    // the written display repair brief carries the same rebuilt allowlist.
+    writeDisplay(repo, 'site-1', {
+      schema_version: 1,
+      headline: { text: 'Sibling Publisher House reports', claims: [] },
+      lines: []
+    });
+    handoff = writeGateHandoff(repo);
+    r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const entry = readRepairs(repo).repairs.find((e) => e.kind === 'display')!;
+    expect(entry).toBeDefined();
+    const brief = JSON.parse(fs.readFileSync(repairSpecAbs(repo, entry), 'utf8')) as { proper_noun_allowlist: string[] };
+    for (const name of ['Cleveland Clinic', 'KFF Health News', 'Albuquerque', 'AZ']) {
+      expect(brief.proper_noun_allowlist).toContain(name);
+    }
+    expect(brief.proper_noun_allowlist).not.toContain('Sibling Publisher House');
   });
 });
 
