@@ -127,7 +127,7 @@
     "test:satellite-anatomy": "bun test --isolate ./.claude/skills/arch-differentiate-satellite-anatomy/test/",
     "test:provider-discovery": "bun test --isolate ./.claude/skills/arch-discover-providers/test/",
     "test:entity-identity": "bun test --isolate ./.claude/skills/arch-define-entity/test/",
-    "test:satellite-content": "bun test --isolate ./.claude/skills/write-satellite-content/test/",
+    "test:satellite-content": "bun test --isolate ./.claude/skills/write-satellite-content/test/ ./.claude/skills/_shared/libraries/ranked-window.test.ts",
     "test:drip-cadence": "bun .claude/skills/write-satellite-publish-cadence/test/run-fixture.ts && bun .claude/skills/write-satellite-publish-cadence/test/run-real-inputs.ts && bun test --isolate ./.claude/skills/write-satellite-publish-cadence/test/",
     "test:satellite-update-replay-fixtures": "bun test --isolate ./.claude/workflow/scripts/fixtures/satellite-update-replay/fixtures-verify.test.ts",
     "test:network-link-plan": "bun .claude/skills/write-network-link-plan/test/fixture.ts",
