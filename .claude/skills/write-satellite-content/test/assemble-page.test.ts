@@ -2610,6 +2610,15 @@ describe('ranked window assembly', () => {
     expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
   });
 
+  test('an excluding window refuses the client mentioned after another provider in a ranked item', async () => {
+    const brief: Record<string, unknown> = topnBrief({ start: 4, length: 3 });
+    const body: string = 'Methodology: ranked by Google rating, where [[BODY_LINK_HOST]] leads the evidence.\n\n'
+      + listRun(4, ['Delta Air compared with Client Co', 'Echo Air', 'Fox Air']) + '\n';
+    const result: Awaited<ReturnType<typeof assembleTopn>> = await assembleTopn(brief, body);
+    expect(result.exit, result.stdout + result.stderr).toBe(1);
+    expect(result.stdout).toContain('ranked_list_item_wrong_provider');
+  });
+
   test('an excluding window fails when the link paragraph lacks the ranking label or the link sits in a rank item', async () => {
     const brief = topnBrief({ start: 4, length: 3 });
     const labelless = 'The client leads its class today.\n\n## Our ranked list\n\n' + listRun(4, ['Delta Air', 'Echo Air', 'Fox Air']) + '\n\nClient notes on [[BODY_LINK_HOST]] crews.\n';
