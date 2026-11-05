@@ -2813,6 +2813,36 @@ describe('ranked window assignment', () => {
     }
   });
 
+  test('a legacy peer reserves its printed opening without a recorded window', async () => {
+    const repo: RepoFixture = makeRepo();
+    writeConfig(repo, ['site-1', 'site-4']);
+    writeLedger(repo, ['site-1', 'site-4'], [{
+      cycle_id: 'cycle-1',
+      opened_at: '2026-09-02T00:00:00Z',
+      sites: [cycleSite('site-1', [], 'open'), cycleSite('site-4', [], 'deployed')],
+      gate_intent: null
+    }]);
+    const peerPages: PageSpec[] = [topn('top-peer')];
+    writeSite(repo, 'site-4', peerPages);
+    writeRankLinkPlan(repo, 'site-4', peerPages, 'top-peer');
+    writePage(repo, 'site-4', 'top-peer', 'topn_list',
+      'Methodology: ranked by Google rating.\n\n1. Client Co\n2. Rival Air\n3. Beta Hydro\n4. Delta Air\n5. Echo Air\n');
+    const peerFile: string = path.join(repo.artifact, 'site-4/04-content/pages/top-peer.md');
+    const peerBefore: string = fs.readFileSync(peerFile, 'utf8');
+    const sitePages: PageSpec[] = [topn('top-open')];
+    writeSite(repo, 'site-1', sitePages);
+    writeRankLinkPlan(repo, 'site-1', sitePages, 'top-open');
+    writePools(repo);
+    writeDossier(repo);
+
+    expectOk(await runPrep(repo));
+    const window: { start: number; length: number } = readBrief(repo, 'site-1', 'top-open').ranked_window as { start: number; length: number };
+    expect(window.start).toBeGreaterThan(1);
+    expect(opening(window)).not.toEqual(ORDER.slice(0, 4));
+    expect(fs.readFileSync(peerFile, 'utf8')).toBe(peerBefore);
+    expect(fs.existsSync(path.join(repo.artifact, 'site-4/04-content/briefs/top-peer.json'))).toBe(false);
+  });
+
   test('a four-provider order repeats openings without inventing slots', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
