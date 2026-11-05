@@ -610,15 +610,22 @@ const FIXTURE_HTML = [
           "html { scroll-behavior: smooth; } body { margin: 0; font-family: sans-serif; }",
         ),
       );
+      // A 1400px page on an 800px viewport: the 1200px instant scroll clamps
+      // at exactly 1400-800=600. Plain markup keeps the height deterministic
+      // (the FIXTURE_HTML variant carries h2 margins that pushed it to 1518).
       writeFileSync(
         join(root, "smooth-short.html"),
-        FIXTURE_HTML.replace(
-          "body { margin: 0; font-family: sans-serif; }",
-          "html { scroll-behavior: smooth; } body { margin: 0; font-family: sans-serif; }",
-        ).replace(
-          '<h2 id="sec-1">Section 1</h2>',
-          '<h2 id="sec-1">Section 1</h2></main><main style="display:none">',
-        ),
+        [
+          "<!doctype html><html><head><style>",
+          "html { scroll-behavior: smooth; }",
+          "body { margin: 0; }",
+          "header.site-header { position: sticky; top: 0; height: 50px; background: #fff; }",
+          ".tall { height: 1350px; }", // 50 header + 1350 = 1400 total
+          "</style></head><body>",
+          '<header class="site-header"></header>',
+          '<div class="tall"></div>',
+          "</body></html>",
+        ].join("\n"),
       );
       writeFileSync(
         join(root, "smooth-covered.html"),
