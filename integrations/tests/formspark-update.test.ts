@@ -654,7 +654,9 @@ describe('recipient multiset order', () => {
     writeEntryYaml(repo, [receiptEntry({
       applied: { ...receiptEntry().applied, notification_emails: TWO }
     })]);
-    writeIntent(repo, makeIntent());
+    writeIntent(repo, makeIntent({
+      prior: { ...receiptEntry().applied, notification_emails: [...TWO] }
+    }));
     const calls = stubApi({
       forms: new Map([[FORM_ID, formBack(FORM_ID, WS_ID, {
         notificationEmails: [...TWO].reverse(),
