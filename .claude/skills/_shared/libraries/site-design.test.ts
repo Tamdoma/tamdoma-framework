@@ -9,6 +9,7 @@ import { generateSatelliteTokens } from '../../design-create-design-system/scrip
 import type { Persona } from '../../arch-define-entity/scripts/generate-persona';
 import { loadSatelliteTokens } from '../../../workspaces/seo/satellite-network/lib/satellite-tokens.mjs';
 import {
+  checkPackagePinning,
   checkPackageRender,
   parseSitePackage,
   SITE_PACKAGE_RULES,
@@ -16,6 +17,7 @@ import {
   sitePackageToTokensYaml,
   validateSitePackage,
   SitePackageViolation,
+  type HeaderPinning,
   type SitePackage,
 } from './site-design';
 import { CONTACT_FIELD_PROFILES } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
@@ -396,6 +398,123 @@ describe('site package validation', () => {
   });
 });
 
+// pinning-postcss-reader criteria 1-4: the pinning check reads site.css
+// and each chrome <style> block through postcss, so comments never leak
+// into selectors or declarations, @media rules are inspected, case is
+// ignored on the position decl, and unparseable CSS fails with one
+// SITE_PACKAGE_PINNING violation naming the source and parse position.
+describe('checkPackagePinning CSS parsing', () => {
+	const pinningViolations = (built: BuiltPackage, pinning: HeaderPinning): SitePackageViolation[] => {
+		const pkg: SitePackage = parseSitePackage(readFileSync(built.manifestPath, 'utf8'));
+		return checkPackagePinning(built.packageDir, pkg, pinning);
+	};
+
+	test('a comment holding a comma before a sticky header rule does not hide the pin', () => {
+		for (const css of [
+			'/* apollo, header */\nheader { position: sticky; top: 0; }\n',
+			'header/*,a*/ { position: sticky; }\n',
+		]) {
+			withPackage({}, (built) => {
+				writeFileSync(join(built.packageDir, 'site.css'), css);
+				expect(pinningViolations(built, 'sticky')).toEqual([]);
+				expect(hasRule(pinningViolations(built, 'static'), 'SITE_PACKAGE_PINNING', 'the spec declares static')).toBe(true);
+			});
+		}
+	});
+
+	test('a commented-out sticky declaration no longer counts', () => {
+		for (const css of [
+			'header { /* position: sticky; */ color: red; }\n',
+			'/* header { position: sticky; } */\n',
+		]) {
+			withPackage({}, (built) => {
+				writeFileSync(join(built.packageDir, 'site.css'), css);
+				expect(hasRule(pinningViolations(built, 'sticky'), 'SITE_PACKAGE_PINNING', 'the spec declares sticky')).toBe(true);
+				expect(pinningViolations(built, 'static')).toEqual([]);
+			});
+		}
+	});
+
+	test('selector lists split on real commas but never inside :is() or comments', () => {
+		withPackage({}, (built) => {
+			writeFileSync(join(built.packageDir, 'site.css'), 'footer, header { position: sticky; }\n');
+			expect(hasRule(pinningViolations(built, 'static'), 'SITE_PACKAGE_PINNING', 'the spec declares static')).toBe(true);
+		});
+		withPackage({}, (built) => {
+			writeFileSync(join(built.packageDir, 'site.css'), ':is(header, .site-topbar) { position: sticky; }\n');
+			expect(hasRule(pinningViolations(built, 'static'), 'SITE_PACKAGE_PINNING', 'the spec declares static')).toBe(true);
+		});
+		withPackage({}, (built) => {
+			writeFileSync(join(built.packageDir, 'site.css'), 'header, /* nav, footer */ .site-topbar { position: sticky; }\n');
+			expect(hasRule(pinningViolations(built, 'static'), 'SITE_PACKAGE_PINNING', 'the spec declares static')).toBe(true);
+		});
+	});
+
+	test('rules inside conditional at-rules are read and the decl compare is case-insensitive', () => {
+		for (const css of [
+			'@media (min-width: 1px) { header { position: sticky; } }\n',
+			'@supports (display: grid) { header { position: fixed; } }\n',
+			'header { POSITION: STICKY; }\n',
+		]) {
+			withPackage({}, (built) => {
+				writeFileSync(join(built.packageDir, 'site.css'), css);
+				expect(hasRule(pinningViolations(built, 'static'), 'SITE_PACKAGE_PINNING', 'the spec declares static')).toBe(true);
+				expect(pinningViolations(built, 'sticky')).toEqual([]);
+			});
+		}
+	});
+
+	test('a selector the matcher rejects is skipped, and a header rule without a pin declaration does not pin', () => {
+		withPackage({}, (built) => {
+			writeFileSync(join(built.packageDir, 'site.css'), 'header::before { position: sticky; }\n');
+			expect(hasRule(pinningViolations(built, 'sticky'), 'SITE_PACKAGE_PINNING', 'the spec declares sticky')).toBe(true);
+			expect(pinningViolations(built, 'static')).toEqual([]);
+		});
+		withPackage({}, (built) => {
+			writeFileSync(join(built.packageDir, 'site.css'), 'header { position: absolute; }\nfooter { position: sticky; }\n');
+			expect(hasRule(pinningViolations(built, 'sticky'), 'SITE_PACKAGE_PINNING', 'the spec declares sticky')).toBe(true);
+			expect(pinningViolations(built, 'static')).toEqual([]);
+		});
+	});
+
+	test('an unparseable source emits one SITE_PACKAGE_PINNING naming it and the parse position, and no verdict', () => {
+		withPackage({}, (built) => {
+			writeFileSync(join(built.packageDir, 'chrome.html'), '<html><body><header>{{{nav}}}</header><style>nav { color: red; } } extra</style>{{{body}}}</body></html>\n');
+			writeFileSync(join(built.packageDir, 'site.css'), 'header { position: fixed; }\n');
+			for (const pinning of ['sticky', 'static'] as const) {
+				const found = pinningViolations(built, pinning);
+				expect(found).toHaveLength(1);
+				expect(found[0].rule).toBe('SITE_PACKAGE_PINNING');
+				expect(found[0].detail).toContain('chrome.html');
+				expect(found[0].detail).toContain('<style>');
+				expect(found[0].detail).toMatch(/line \d+, column \d+/);
+				expect(found[0].detail).not.toContain('the spec declares');
+			}
+		});
+		withPackage({}, (built) => {
+			writeFileSync(join(built.packageDir, 'chrome.html'), '<html><body><header>{{{nav}}}</header><style>nav { p: v } } extra</style>{{{body}}}</body></html>\n');
+			writeFileSync(join(built.packageDir, 'site.css'), 'body { color: red; } } extra\n');
+			const found = pinningViolations(built, 'sticky');
+			expect(found).toHaveLength(2);
+			expect(found.some((violation) => violation.detail.includes('site.css'))).toBe(true);
+			expect(found.some((violation) => violation.detail.includes('chrome.html'))).toBe(true);
+			expect(found.some((violation) => violation.detail.includes('the spec declares'))).toBe(false);
+		});
+	});
+
+	test('the early returns parse no source: missing stylesheet or unresolved header yields no finding', () => {
+		withPackage({}, (built) => {
+			rmSync(join(built.packageDir, 'site.css'));
+			expect(pinningViolations(built, 'sticky')).toEqual([]);
+		});
+		withPackage({}, (built) => {
+			writeFileSync(join(built.packageDir, 'chrome.html'), '<html><body><nav>{{{nav}}}</nav><style>nav { p: v } } extra</style>{{{body}}}</body></html>\n');
+			writeFileSync(join(built.packageDir, 'site.css'), 'body { color: red; } } extra\n');
+			expect(pinningViolations(built, 'sticky')).toEqual([]);
+		});
+	});
+});
+
 describe('sitePackageHash', () => {
   test('changes when a declared file changes and ignores undeclared files', async () => {
     const root = mkdtempSync(join(tmpdir(), 'site-design-hash-'));
@@ -465,4 +584,8 @@ describe('check-site-design CLI', () => {
       rmSync(root, { recursive: true, force: true });
     }
   });
+
+  // The criterion-4 CLI case lives in check-site-design.test.ts: only its
+  // stageSite fixture carries the persona + content the frozen prepare path
+  // needs, so the run reaches the pinning check.
 });
