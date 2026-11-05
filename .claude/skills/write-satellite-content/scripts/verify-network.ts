@@ -48,6 +48,14 @@ import {
 } from '../../_shared/libraries/chrome-copy';
 import { loadSitemap, sitemapChildren } from '../../arch-differentiate-satellite-anatomy/scripts/sitemap-contract';
 import type { Sitemap } from '../../arch-differentiate-satellite-anatomy/scripts/generate-sitemap';
+import { parse as parseHtml } from 'node-html-parser';
+import { rankedListItems } from '../../_shared/libraries/ranked-list';
+import {
+  assignRankedWindows,
+  checkRankedList,
+  type RankedPageInventory,
+  type RankedWindow,
+} from '../../_shared/libraries/ranked-window';
 import {
   FACTS_FILENAME,
   loadTopicFacts,
@@ -93,6 +101,7 @@ import {
   isReviewPageKind,
   loadProvidersDossier,
   parseMarkdownDocument,
+  parseRanking,
   runReviewPageChecks,
   sha256,
   unknownProperNoun,
@@ -176,6 +185,7 @@ const ITEM_KIND: Record<string, string> = {
   ranked_list_extra_item: 'links',
   ranked_list_excludes_client: 'links',
   ranked_list_client_link_wrong_item: 'links',
+  ranked_list_window_mismatch: 'links',
   dilutor_link_missing: 'links',
   dilutor_link_duplicate: 'links',
   dilutor_anchor_empty: 'links',
@@ -216,7 +226,9 @@ interface ManifestLink {
 // page (if any) must carry the one authored client-domain link.
 interface LinkPlanDoc {
   site_placement?: string;
+  client_url?: string;
   rank_topn_slug?: string;
+  planned_topn_slug?: string;
   pages: {
     slug: string;
     page_kind: string;
@@ -494,6 +506,75 @@ function briefsOf(site: SiteCtx): Map<string, JsonRecord> {
   return site.briefsBySlug;
 }
 
+// The on-disk brief's recorded window; a malformed value is not trusted and
+// counts as none so the assignment and the check see the same page shape.
+function briefWindow(brief: JsonRecord | undefined): RankedWindow | null {
+  const window = brief?.ranked_window;
+  if (typeof window !== 'object' || window === null) return null;
+  const { start, length } = window as { start?: unknown; length?: unknown };
+  return typeof start === 'number' && typeof length === 'number' ? { start, length } : null;
+}
+
+function briefWindowAt(contentDir: string, slug: string): RankedWindow | null {
+  const file = join(contentDir, 'briefs', slug + '.json');
+  if (!existsSync(file)) return null;
+  return briefWindow(JSON.parse(readFileSync(file, 'utf8')) as JsonRecord);
+}
+
+// A committed page's printed window: the ranked list's own start and item
+// count; absent or unparseable bodies contribute none.
+function printedWindow(contentDir: string, slug: string, order: string[]): RankedWindow | null {
+  const file = join(contentDir, 'pages', slug + '.md');
+  if (!existsSync(file)) return null;
+  try {
+    const found = rankedListItems(
+      parseHtml(PROSE_MARKDOWN.render(parseMarkdownDocument(readFileSync(file, 'utf8')).body)),
+      order
+    );
+    return found === null ? null : { start: found.start, length: found.items.length };
+  } catch {
+    return null;
+  }
+}
+
+// Ranked-window assignment for this verify run (D2/D3): every configured
+// site's sitemap topn_list row feeds the deterministic group for its city
+// order. A brief's recorded window registers fixed on any site, and a
+// non-affected site without one registers its printed window instead;
+// affected pages with neither are the only unfixed inputs. Canonical order
+// is config site order, then sitemap page order.
+function rankedInventory(artifactRoot: string, inputs: Inputs, affected: Set<string>): RankedPageInventory[] {
+  const orderByCity = new Map(inputs.dossier.geographies.map((geo) => [geo.target_city, geo.ranking.order]));
+  const inventory: RankedPageInventory[] = [];
+  for (const cfgSite of inputs.config.sites) {
+    const contentRoot = join(artifactRoot, cfgSite.site_id, '04-content');
+    let sitemap: Sitemap;
+    try {
+      sitemap = loadSitemap(join(artifactRoot, cfgSite.site_id, '03-ia', 'sitemap.json'));
+    } catch {
+      continue;
+    }
+    const planPath = join(contentRoot, 'link-plan.json');
+    const plan: LinkPlanDoc | null = existsSync(planPath) ? loadLinkPlan(planPath) : null;
+    const city = siteCity(inputs.config, cfgSite.site_id) ?? '';
+    const order = orderByCity.get(city) ?? [];
+    for (const page of sitemap.pages) {
+      if (page.page_kind !== 'topn_list') continue;
+      inventory.push({
+        site_id: cfgSite.site_id,
+        slug: page.slug,
+        orderKey: city,
+        order,
+        planned: plan !== null && plan.site_placement === 'rank' && plan.rank_topn_slug === page.slug,
+        fixedWindow: briefWindowAt(contentRoot, page.slug)
+          ?? (affected.has(cfgSite.site_id) ? null : printedWindow(contentRoot, page.slug, order)),
+        clientName: inputs.dossier.client.name,
+      });
+    }
+  }
+  return inventory;
+}
+
 // ---------- checks ----------
 
 function isHubKind(kind: string): boolean {
@@ -539,7 +620,7 @@ function add(buckets: Map<string, Bucket>, site: SiteCtx, slug: string, code: st
   pageBucket(buckets, site, slug).items.push({ code, detail });
 }
 
-function checkPage(buckets: Map<string, Bucket>, site: SiteCtx, entry: ManifestPage, inputs: Inputs): void {
+function checkPage(buckets: Map<string, Bucket>, site: SiteCtx, entry: ManifestPage, inputs: Inputs, windows: Map<string, RankedWindow>): void {
   const slug = entry.slug;
   const file = join(site.contentDir, 'pages', slug + '.md');
   if (!existsSync(file)) {
@@ -723,6 +804,28 @@ function checkPage(buckets: Map<string, Bucket>, site: SiteCtx, entry: ManifestP
       );
     } catch (error) {
       addCheck((error as Error).message);
+    }
+  }
+
+  // The ranked window is plan state, not evidence state: the check runs
+  // outside the stale-generation gate so a regenerated artifact drifting
+  // from its window is caught this run. The page's own recorded window wins
+  // over the run's assignment (they agree whenever the brief was written
+  // with one); a page absent from the inventory checks with no window.
+  if (entry.kind === 'topn_list' && site.geography !== null) {
+    const ranking = parseRanking(site.geography.ranking);
+    const plannedPage = site.linkPlan.site_placement === 'rank' && site.linkPlan.rank_topn_slug === slug;
+    for (const finding of checkRankedList({
+      body: doc.body,
+      order: ranking.order,
+      label: ranking.label,
+      window: briefWindow(briefsOf(site).get(slug)) ?? windows.get(site.siteId + '/' + slug) ?? null,
+      plannedPage,
+      clientLinkExpected: plannedPage,
+      clientUrl: inputs.dossier.client.website,
+      clientName: inputs.dossier.client.name,
+    })) {
+      add(buckets, site, slug, finding.code, finding.detail);
     }
   }
 }
@@ -2218,7 +2321,8 @@ function repairBrief(
   inputs: Inputs,
   cycleIdeas: CycleIdea[] | null,
   cycleId: string | null,
-  chromeRepeats: Map<string, ChromeRepeat>
+  chromeRepeats: Map<string, ChromeRepeat>,
+  windows: Map<string, RankedWindow>
 ): JsonRecord {
   // Display repair brief: the context the display writer had — identity,
   // the sidecar check's allowlist (site list plus home-page entities, rebuilt
@@ -2249,8 +2353,8 @@ function repairBrief(
       peer_strings: repeat?.peer_strings ?? [],
     };
   }
+  const prep = briefsOf(site).get(bucket.slug);
   const base: JsonRecord = (() => {
-    const prep = briefsOf(site).get(bucket.slug);
     if (prep !== undefined) return { ...prep, provider_context: site.geography };
     if (!bucket.page_unit) {
       const title = 'Dilutor choice ' + bucket.slug;
@@ -2313,6 +2417,29 @@ function repairBrief(
     (Array.isArray(base.topic_facts) ? base.topic_facts.map((fact) => (fact as { publisher: string }).publisher) : []),
     { dilutors: site.dilutorsBySlug.get(bucket.slug) ?? [], citations: site.citations, regions: site.regions }
   );
+
+  // A ranked repair carries the page's window — its own recorded one or
+  // the run's assignment — so the repair writer reprints exactly it. The
+  // authored client-link context projects from the link plan: non-planned
+  // pages keep no client_link even when a stale prep copy carries one, and
+  // a synthesized base gets the plan's body link plus the dossier context
+  // the repair writer needs (D9).
+  if (bucket.unit_type === 'topn_list') {
+    const window = briefWindow(prep) ?? windows.get(bucket.unit_id);
+    if (window !== undefined) base.ranked_window = window;
+    const planRow = site.linkPlan.pages.find((page) => page.slug === bucket.slug);
+    if (planRow?.client_link?.position === 'body') {
+      base.client_link = planRow.client_link;
+    } else {
+      delete base.client_link;
+    }
+    if (prep === undefined) {
+      const plannedSlug = site.linkPlan.site_placement === 'rank' ? (site.linkPlan.rank_topn_slug ?? null) : null;
+      base.client_url = site.linkPlan.client_url ?? inputs.dossier.client.website;
+      base.client_name = inputs.dossier.client.name;
+      base.planned_topn_slug = plannedSlug;
+    }
+  }
 
   // The sitemap owns a hub's child list, so a stale prep copy never reaches
   // the repair; non-hub units keep their brief untouched.
@@ -2409,6 +2536,7 @@ export async function main(args: string[]): Promise<number> {
   let copyDispositions: JsonRecord[] = [];
 
   let inputs: Inputs | null = null;
+  let windowAssignments: Map<string, RankedWindow> = new Map();
   try {
     inputs = await loadInputs(networkId, artifactRoot);
     const upgradePath = join(artifactRoot, '00-network', 'renderer-upgrade.json');
@@ -2416,6 +2544,7 @@ export async function main(args: string[]): Promise<number> {
       ? (JSON.parse(readFileSync(upgradePath, 'utf8')) as { to_version: string; site_ids: string[] })
       : undefined;
     const affected = affectedSites(inputs.ledger, inputs.config);
+    windowAssignments = assignRankedWindows(rankedInventory(artifactRoot, inputs, new Set(affected)));
     for (const siteId of affected) {
       const site = await loadSite(artifactRoot, siteId, inputs, inputs.config, upgrade);
       sites.push(site);
@@ -2429,7 +2558,7 @@ export async function main(args: string[]): Promise<number> {
       }
       cyclesBySite.set(siteId, cycle === null ? null : { cycle_id: cycle.cycle_id, ideas: cycle.site.ideas });
       for (const entry of site.manifest.pages) {
-        checkPage(buckets, site, entry, inputs);
+        checkPage(buckets, site, entry, inputs, windowAssignments);
       }
       const clientHost = urlHost(inputs.dossier.client.website);
       if (clientHost === null) throw haltErr('CLIENT_URL_INVALID: ' + inputs.dossier.client.website);
@@ -2651,7 +2780,8 @@ export async function main(args: string[]): Promise<number> {
         inputs as Inputs,
         cycle === null ? null : effectiveIdeas(inputs.ledger, bucket.site_id),
         cycle === null ? null : cycle.cycle_id,
-        chromeRepeats
+        chromeRepeats,
+        windowAssignments
       );
       atomicWrite(join(artifactRoot, bucket.site_id, '04-content', 'briefs', 'repairs', bucket.slug + '.json'), JSON.stringify(brief, null, 2) + '\n');
     }
