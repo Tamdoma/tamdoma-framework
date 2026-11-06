@@ -13,9 +13,9 @@
  * A named page slug is re-recorded in create mode: an open update cycle plus a
  * removed weave-manifest makes the real prepare-briefs.ts emit every sitemap
  * unit, batch-lane reconcile --retire removes the unnamed ones, and one batch
- * session per emitted handoff writes the named units. A named 'chrome' unit replaces
- * chrome.json with an unparseable file that the real verify flags into the
- * chrome repair bucket, then the real repair lane writes chrome.json whole. Real
+ * session per emitted handoff writes the named units. A named 'chrome' unit plants a
+ * deterministic nav-label defect that the real verify flags into the chrome
+ * repair bucket, then the real repair lane rewrites chrome.json. Real
  * finalize-network.ts runs, then the real content-verify copy cycle: collect,
  * one copy-verdict judgment session, rerun, at most one repair round and one
  * recheck session. Recording meta lands under the touched sites' 04-content,
@@ -859,15 +859,18 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
   advanceOrdinary(consumer.root, 'content-finalize', 'content-review');
   advanceOrdinary(consumer.root, 'content-review', 'content-verify');
 
-  // Chrome units: an unparseable chrome.json the real verify flags into the
-  // site/chrome repair bucket, so the repair session writes the whole file
-  // from the current persona and sitemap instead of keeping recorded strings.
+  // Chrome units: deterministic defect the real verify must flag into the
+  // site/chrome repair bucket.
   const planted: { siteId: string; field: string; before_sha256: string; after_sha256: string }[] = [];
   for (const siteId of namedChromeSites) {
     const chromeAbs = path.join(paths.artifactRoot, siteId, '04-content', 'chrome.json');
     const before = sha256File(chromeAbs);
-    writeText(chromeAbs, '{\n');
-    planted.push({ siteId, field: 'file:unparseable', before_sha256: before, after_sha256: sha256File(chromeAbs) });
+    const chrome = readJson<{ nav_labels: Record<string, string> }>(chromeAbs);
+    const route = Object.keys(chrome.nav_labels).sort()[0];
+    if (route === undefined) fail('chrome plant: ' + siteId + ' chrome.json has no nav_labels');
+    chrome.nav_labels[route] = '';
+    writeJson(chromeAbs, chrome);
+    planted.push({ siteId, field: 'nav_labels:' + route, before_sha256: before, after_sha256: sha256File(chromeAbs) });
   }
 
   const repairsAbs = path.join(paths.artifactRoot, '08-review', 'repairs.json');
