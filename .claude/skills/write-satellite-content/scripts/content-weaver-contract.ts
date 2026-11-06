@@ -1067,10 +1067,9 @@ function dossierNumberSet(geography: DossierGeography): Set<number> {
 
 // The ranking's category totals: every "of N"/"of the N" figure the
 // criterion or its label carries is a derived total, not a provider figure.
-function rankingCategoryTotals(ranking: DossierRanking): Set<number> {
-  const parsed = parseRanking(ranking);
+function rankingCategoryTotals(texts: string[]): Set<number> {
   const totals = new Set<number>();
-  for (const text of [parsed.criterion, parsed.label]) {
+  for (const text of texts) {
     for (const match of text.matchAll(/of\s+(?:the\s+)?(\d+(?:\.\d+)?)/g)) {
       totals.add(Number(match[1]));
     }
@@ -1126,14 +1125,17 @@ function maskCategoryTotalFigures(
   sentences: ClaimSentence[],
   sections: Array<{ start: number; headingEnd: number; end: number }>
 ): string {
-  const parsed = parseRanking(geography.ranking);
-  const totals = rankingCategoryTotals(parsed);
+  // Claim checks stay label-agnostic: a criterion that cannot derive a
+  // label contributes only its own text, never a providersInvalid halt.
+  const derived = deriveRankingLabel(geography.ranking.criterion, geography.ranking.label);
+  const texts = derived === null ? [geography.ranking.criterion] : [geography.ranking.criterion, derived];
+  const totals = rankingCategoryTotals(texts);
   if (totals.size === 0) {
     return reviewText;
   }
   const owners = categoryTotalOwners(geography, totals);
   const spans: Array<{ start: number; end: number }> = [];
-  for (const phrase of [parsed.criterion, parsed.label]) {
+  for (const phrase of texts) {
     for (const match of prose.matchAll(new RegExp(`(?<![A-Za-z0-9])${escapeRegExp(phrase)}(?![A-Za-z0-9])`, "g"))) {
       spans.push({ start: match.index, end: match.index + match[0].length });
     }
