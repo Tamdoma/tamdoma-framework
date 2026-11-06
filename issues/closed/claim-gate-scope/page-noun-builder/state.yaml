@@ -1,0 +1,45 @@
+slug: page-noun-builder
+phase: merged
+created: 2026-11-05
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#559"
+busy_since:
+  B: 2026-11-05T11:08:44.431Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 3
+verdict: {}
+tab: wA:tYR
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1XA
+  B: wA:p1XB
+prompted:
+  B: 01a1ab17-1826-7d01-a29e-7e21e094f538
+prompted_at:
+  B: 2026-11-05T11:08:44.431Z
+delivery_error: {}
+merge_stamp: 2026-11-05T10:45:52.541Z
+broadcast:
+  kind: issue
+  name: claim-gate-scope
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/claim-gate-scope
+  pushed: 0044b9ec8f9034280b107903f3f849b7e560aeb8
+  sources:
+    - "Tamdoma/tamdoma-framework#554"
+    - "Tamdoma/tamdoma-framework#559"
+frozen:
+  .claude/skills/write-satellite-content/test/assemble-page.test.ts: ff8fca8e99986a60036aa26ce3fb92fbc62efca2
+  .claude/skills/write-satellite-content/test/content-weaver-contract.test.ts: 7965ea17b83361080b4fec7ebb415af88e0ab020
+  .claude/skills/write-satellite-content/test/home-display.test.ts: 5afb55d17c97f62dc124239701b1a801d537b4ad
+  .claude/skills/write-satellite-content/test/prepare-briefs-live-plan.test.ts: 0abd8d194fdcd968d78ee960188262529600bc5e
+  .claude/skills/write-satellite-content/test/prepare-briefs.test.ts: f32d760ceb79aec65f27ec75e26c1d2d0e36ed11
+  .claude/skills/write-satellite-content/test/verify-network.test.ts: b20722596e0ccd1bf9339ae0d066579ba5ab8a15
+  .claude/workspaces/seo/satellite-network/test/pool-paths.test.ts: b0274a9acd3a812bb15ce1f5e748aa5e12ac6757
+frozen_cited: []

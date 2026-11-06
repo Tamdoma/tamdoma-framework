@@ -1,0 +1,15 @@
+# Rebuttal — Seat D (`swap-candidate-drain`, #551)
+
+## Q1 — Concede primary stock to O2, but keep ledger backfill + per-site shed drain (`1a`, `3a`, `7a`)
+- **Why O2 beats pure O4**: Under `1a`, an explicit network-level withdrawn-URL stock written by the single writer `predeploy-dilutor-swap.ts` (before candidate selection) avoids O4's misclassification when $\ge 3$ already-deployed sites carry `failed_url` (`predeploy-dilutor-swap.ts:119`) or when candidate selection throws before writing an idea, and avoids O3's per-idea duplication.
+- **Where pure O2 (and O3) fail `7a`**: Running `rebalance-dilutors.ts` on `apollo-house-nyc-2026-q4` passes no `<failed_url>` CLI arg, and `loadSwapContext` does not read audit artifacts (`B Q6` would couple `write-satellite-content` to `test-audit-satellite-network`). To repair existing open networks on rerun (`7a`), `loadSwapContext` must union O2's explicit withdrawn stock with:
+  1. **Network-wide legacy backfill from in-memory records**: `replace_url`s in `ledger.update_cycles` with `< 3` untouched carriers in `dilutors.json`.
+  2. **Per-site shed drain (zero inference)**: for each `siteId`, subtract every `replace_url` already recorded for `siteId` in `ledger.update_cycles`. Whether `siteId` shed $U$ for liveness or rebalance, `siteId` must not be offered $U$ back in a later run (same-run carrier reuse in `rebalance-dilutors.ts` is unaffected because `recordSwapIdeas` runs after all selections).
+
+## Q3 Depth — Why `resolveDilutorEntry` / `updateFindings` is a mandatory `7a` blocker (not out of scope)
+- **Exact failure chain on `apollo-house-nyc-2026-q4` `site-10` (`2d46ac41`)**:
+  1. 4 of 6 pages in `2d46ac41` (`replace_url: ACOG`) already ran `assemble-page.ts` with withdrawn choice `endocrine.org`, so `pages/<slug>.md` links `endocrine.org` while `dilutors.json` still lists `ACOG` (because 2 of 6 pages failed assembly, blocking `applyDilutorResolutions` in `verify-network.ts:1127`).
+  2. When rerun replaces `2d46ac41`'s `candidate_urls` and a new choice $Z$ is judged against current on-disk bodies, `choiceSourceState` (`update-units.ts:43`) returns `'unchanged'` on those 4 pages.
+  3. `resolveDilutorEntry` (`update-units.ts:115`) computes `applied = state === 'unchanged' && !bodyLinks(body).some(l => l.target_url === idea.replace_url)`. Because `ACOG` is already absent on those 4 pages, **`applied` evaluates to `true`** while dead `endocrine.org` remains on the page and $Z$ is absent!
+  4. `prepare-briefs.ts` (`resolveSiteIdeas:191`, `if (!entry.applied)`) then **omits `dilutor_swap` from the briefs of those 4 pages**, and `briefJson` (`prepare-briefs.ts:242`) leaves `planned_dilutors` at `ACOG`, while `updateFindings` (`verify-network.ts:1018`) skips `DILUTOR_REFRESH_STILL_PRESENT`—stranding `site-10` with dead `endocrine.org` in `pages/<slug>.md` and `weave-manifest.json`.
+- **Fix (2 predicates)**: Require `bodyLinks(body).some(l => l.target_url === choice.dilutor_url)` in `resolveDilutorEntry` (`update-units.ts:115`) and `updateFindings` (`verify-network.ts:1018`).

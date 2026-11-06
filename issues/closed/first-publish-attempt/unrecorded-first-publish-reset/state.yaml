@@ -1,0 +1,38 @@
+slug: unrecorded-first-publish-reset
+phase: merged
+created: 2026-11-05
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#562"
+busy_since:
+  B: 2026-11-05T15:06:03.483Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tZ3
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1X0
+  B: wA:p1Y1
+prompted:
+  B: 01a1ac32-2ba8-7f43-9743-b0a6d33b7d7e
+prompted_at:
+  B: 2026-11-05T15:06:03.483Z
+delivery_error: {}
+merge_stamp: 2026-11-05T14:55:33.924Z
+broadcast:
+  kind: issue
+  name: first-publish-attempt
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/first-publish-attempt
+  pushed: 1a59be7c350e6447e83c4fb9b919c5491a20130e
+  sources:
+    - "Tamdoma/tamdoma-framework#562"
+frozen:
+  .claude/skills/dev-cf-pages-deploy/test/redeploy-reconcile.test.ts: 5b714c454816dad2c65a066d8727f5c842fd3148
+frozen_cited: []

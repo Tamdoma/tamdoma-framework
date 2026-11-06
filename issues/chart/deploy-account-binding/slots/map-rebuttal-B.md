@@ -1,0 +1,6 @@
+# Seat B: disagreements only
+
+- F1 Q2 halt code: choose C's existing POOL_ACCOUNT_DRIFT for an absent purchased account or conflicting pool/environment/ledger IDs. DOMAIN_NOT_READY should retain missing-log and propagation failures. Record the conflicting IDs, or the absent purchase ID and pool context.
+- F2 Q2, D's sticky/override checks: reject deployment-time label requirements and pinned-label account comparisons. They reintroduce a second account derivation after purchase and reject harmless label changes. Resolve the receipt ID, compare any recorded ledger ID, and retain the environment-ID comparison. Purchase-time label rules remain unchanged.
+- F3 Q3, D's siblingHeldAccounts change: leave it outside this fix. Its unpinned-sibling undercount is a separate pre-purchase allocation defect. Changing it is unnecessary to remove prepareRun's second derivation or repair bought networks on rerun.
+- F4 Q2/Q4 duplicate-ID halt: reject a new uniqueness policy here. The inspected satellite-network-config.schema.json, infrastructure.cf_hosting_pool, does not require unique account IDs. Two aliases for one account do not establish account-identity drift. Match the receipt ID and rely on the existing resolved-ID and API-access checks for their actual failures. A duplicate-only halt adds a new failure instead of preserving one.

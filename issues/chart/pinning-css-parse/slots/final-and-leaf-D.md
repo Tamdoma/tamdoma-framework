@@ -1,0 +1,10 @@
+# Final-Shape Check and Leaf Review — Seat D (`pinning-css-parse`, #552)
+
+## Part 1: Final-shape check (`forks/css-rule-reader.md`, section `Taken`)
+1. **Inline comments without adjacent whitespace in `rule.selector`** (`node_modules/postcss/lib/parser.js` `Parser.prototype.raw`, `node_modules/postcss/lib/list.js` `list.split`, called by `site-design.ts` `checkPackagePinning`): PostCSS strips a comment from `rule.selector` only when a neighboring token is whitespace/empty (`SAFE_COMMENT_NEIGHBOR`) or immediately after `,`. In `.a/* a, b */, .site-header` or `header/* c */.site-header`, `rule.selector` retains `/* ... */` and `rule.selectors` (`list.comma`) splits on commas inside the comment.
+   - **Replacement in `Taken` `1a` (sentence 2)**: `It walks rules (recursing into conditional at-rules), strips any remaining inline block comments from rule.selector before splitting with postcss.list.comma (or strips block comments before postcss's selector split), and reads its position declarations.`
+2. **Parse-all-sources ordering for `2a`** (`site-design.ts` `checkPackagePinning`): If `checkPackagePinning` short-circuits on `site.css` matching `sticky` before parsing `chrome.html` `<style>` blocks, a `CssSyntaxError` in `chrome.html` would pass `sticky` instead of failing per `2a`.
+   - **Replacement in `Taken` `2a` (sentence 1)**: `checkPackagePinning parses site.css (as site-package/site.css) and every chrome <style> block (as site-package/chrome.html) up front; any CssSyntaxError in any source becomes a SITE_PACKAGE_PINNING violation naming that source and the parse error position before evaluating pinning.`
+
+## Part 2: Leaf review (`scratchpad/pcp/`)
+- **`pinning-postcss-reader/design.md` (`Binding decisions, verbatim`, items `1a` and `2a`)**: Mirror the two exact sentence replacements from Part 1 so the verbatim binding decisions in `design.md` stay identical to `forks/css-rule-reader.md` section `Taken` and satisfy `brief.md` Done-criterion 3 (`Selector lists with comments`) and 4 (`chrome style block that cannot be parsed`). All other sections in `ISSUE.md`, `brief.md`, `design.md`, `readiness.yaml`, and `state.yaml`: none.

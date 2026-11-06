@@ -1,0 +1,83 @@
+slug: template-anchor-ids
+phase: merged
+created: 2026-11-05
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#557"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tYW
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1XJ
+  B: wA:p1XK
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-05T10:31:17.171Z
+frozen:
+  .claude/skills/design-create-compositions/SKILL.md: c7ecb45e6e92323b0a06f0f8404e3c70415374fd
+  .claude/skills/design-create-compositions/kit/contracts.md: 7a9cbb995156775c94584a099c80f92e412b42bd
+  .claude/skills/design-create-compositions/scripts/check-candidate-bindings.js: 427bb11500ba41af368f955ac85e77c12325ab5d
+  .claude/skills/design-create-compositions/scripts/verify-composition-rules-fixtures.js: 63059e19ab1c68afe23d9e7bcb362fbcfd8066c4
+  .claude/skills/design-create-compositions/subroutines/finalize/composition-validator.md: 3556732b859e8ded0763d1f14ef9ff79f39c037e
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-conditional-absent/case.json: 31f83e52f53a713cacc6e62e143fedeaacfe4e67
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-conditional-absent/component-map.json: 66b2c0986e7df111861dafe734e7ce12b2eb52cd
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-conditional-absent/composition.json: 6d48f45c23e2a668ddc86f2cc8877625571ec06b
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-conditional-absent/library.html: 4be2a207b690ad9af8333c9dd2fb1f201e38bbc8
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-conditional-absent/writer/drain-cleaning.md: e5e601ead6df4b1802e2ddf7e39af6c777cfa926
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-conditional-absent/writer/plumbing.md: 0b164371381c4f7d0637e3143d8b1df2ad9cdc16
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-missing-library/case.json: 626d113c858b56346fbdff3bac1f08c81f178ea4
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-missing-library/component-map.json: 66b2c0986e7df111861dafe734e7ce12b2eb52cd
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-missing-library/composition.json: 6d48f45c23e2a668ddc86f2cc8877625571ec06b
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-missing-library/writer/drain-cleaning.md: 955c26900b356e043bc8d1ba578766266058e836
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-missing-library/writer/plumbing.md: 0b164371381c4f7d0637e3143d8b1df2ad9cdc16
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-orphan-member/case.json: 7305507c97b2a69cad6b25538ab78873d94d02fc
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-orphan-member/component-map.json: 66b2c0986e7df111861dafe734e7ce12b2eb52cd
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-orphan-member/composition.json: 1b8379929f08663a88caa5e8a552c230b120bc77
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-orphan-member/library.html: 4be2a207b690ad9af8333c9dd2fb1f201e38bbc8
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-orphan-member/writer/plumbing.md: 0b164371381c4f7d0637e3143d8b1df2ad9cdc16
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-pass/case.json: 06281d52f589118e593d86dc8f29264fbbba13f5
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-pass/component-map.json: 66b2c0986e7df111861dafe734e7ce12b2eb52cd
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-pass/composition.json: 6d48f45c23e2a668ddc86f2cc8877625571ec06b
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-pass/library.html: 4be2a207b690ad9af8333c9dd2fb1f201e38bbc8
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-pass/writer/drain-cleaning.md: 955c26900b356e043bc8d1ba578766266058e836
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-pass/writer/plumbing.md: 0b164371381c4f7d0637e3143d8b1df2ad9cdc16
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-single-page-flag/case.json: 7f6dce3c69a1a08ba6b1bb37ca2edc8adcf45c43
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-single-page-flag/component-map.json: 137c8c976e56d89795adc1143408c387f239dfee
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-single-page-flag/composition.json: a93a09d06e8deed7429e806ef0e2228085cf2850
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-single-page-flag/library.html: 4be2a207b690ad9af8333c9dd2fb1f201e38bbc8
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-single-page-flag/writer/page1.md: eff201732056aafafb7a0b250c3627ed4cba2030
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-unmounted/case.json: 12c946598df9ca5a9c89dcacdae9bdae371fd83d
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-unmounted/component-map.json: 66b2c0986e7df111861dafe734e7ce12b2eb52cd
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-unmounted/composition.json: 6755d4aa2188d827ab42fbbba17b3e4afafaa902
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-unmounted/library.html: 4be2a207b690ad9af8333c9dd2fb1f201e38bbc8
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-unmounted/writer/drain-cleaning.md: b2bbf7045c9eca42ecf34ab60713bcf262b7392c
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-unmounted/writer/plumbing.md: d96c9c384c61b26d512dcdfc4a3849481273a1ac
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-when-present/case.json: d004e5a8d9d938057eb2e78fb9aaff8d6443d173
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-when-present/component-map.json: 66b2c0986e7df111861dafe734e7ce12b2eb52cd
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-when-present/composition.json: 57f70f6120cc92bcf95f09700dccbfc881164d37
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-when-present/library.html: 4be2a207b690ad9af8333c9dd2fb1f201e38bbc8
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-when-present/writer/drain-cleaning.md: 955c26900b356e043bc8d1ba578766266058e836
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-when-present/writer/plumbing.md: 0b164371381c4f7d0637e3143d8b1df2ad9cdc16
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-wrapper-only/case.json: 654d32fe6e65e9ca3cad7137c946510390929649
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-wrapper-only/component-map.json: 66b2c0986e7df111861dafe734e7ce12b2eb52cd
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-wrapper-only/composition.json: 7602ac99fb2a43ada90cf294ac2058f763d06e16
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-wrapper-only/library.html: 4be2a207b690ad9af8333c9dd2fb1f201e38bbc8
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-wrapper-only/writer/drain-cleaning.md: 955c26900b356e043bc8d1ba578766266058e836
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-wrapper-only/writer/plumbing.md: 0b164371381c4f7d0637e3143d8b1df2ad9cdc16
+  .claude/skills/design-create-compositions/test/action-check-fixtures/components/CompBlockProductGrid.astro: e65eaf6e0b18dc89459c13d5ae45d8437c37b09f
+  .claude/skills/design-create-compositions/test/action-check-fixtures/components/CompSectionLinks.astro: a9419e1bea6dcf5c758f96197c27a60543f2f920
+  .claude/skills/design-create-compositions/test/verify-action-check-fixtures.js: 210ff222d08a9eb3612f02a9287cfa409e2ae6c2
+  .claude/skills/dev-build-astro/scripts/lib/comp-section-scan.js: 0135a627a98a001b213883a597d34887a1d87467
+  .claude/skills/dev-build-astro/scripts/verify-mockup-fidelity.js: a38484cce6b7c2361e4475d2bc178974f5bb05d6
+frozen_cited:
+  - .claude/skills/design-create-compositions/test/verify-action-check-fixtures.js adds the component-library flag (case-relative path) and an optional expectHalt stderr-substring check so the new INVALID_INPUT cases distinguish their halt reason; no existing case expectation changed

@@ -1,0 +1,9 @@
+# Slot B: missed signpost angles
+
+- Q1 — What authoritative input establishes the category total? `ranking.label` accepts free text and ranking evidence carries provider values, so neither every label digit nor the largest provider count is automatically a trustworthy total; this steers recognition, compatibility and fixture inputs.
+- R1 — Exempt only the total's occurrence, never its numeric value or whole sentence: in “15 of 15,” the provider's first 15 still needs its binding and credit, and unrelated figures beside the label must remain checked.
+- Q2 — Does “existing networks stay green” mean failures caused only by category-total misclassification? Recommend that limit, because a blanket promise conflicts with the higher priority of rejecting unsupported client figures.
+- R2 — Preserve existing dossier and binding compatibility without requiring content rewrites or regeneration; decide explicitly if new metadata is necessary, because a mandatory new field would defeat the untouched-network goal.
+- D1 — Strengthen proof recommendation 4(a) with negative mutations: replay the real page together with its dossier, bindings and page options, then remove Source lines and verify unsupported numerators, unrelated equal-valued figures and wrong totals still fail; a positive replay alone cannot show that the gate remains strict.
+- R3 — Separate the two production paths in proof: confirm write-review-copy re-entry and content-verify both use the corrected rule, because a passing direct checker fixture does not prove both callers supply the required context.
+- D2 — Keep recommendation 3(a) as one canonical semantic rule, without requiring new sharing machinery; writer guidance and executable checks need agreement, while the smallest existing integration should determine how they share it.

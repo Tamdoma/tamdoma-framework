@@ -1,0 +1,5 @@
+# Brief: disagreement-only rebuttal, anchor-scroll-settle (seat B, C or D)
+
+Read /home/ivan/Work/infra/tamdoma/framework/issues/chart/anchor-scroll-settle/slots/map-merged.md, including both live proofs. Answer only where you disagree, above all Q1: which option removes the race rather than guarding it, keeps the measurement honest to what a visitor sees at the destination, and has the fewest moving parts (lock 1a, 3a)? Name any concrete scroll-triggered effect that O2 would lose with file evidence, or any concrete failure of O1's wait. Under 15 lines; "none" if none.
+
+Return path: seat B /home/ivan/Work/infra/tamdoma/framework/issues/chart/anchor-scroll-settle/slots/map-rebuttal-B.md, seat C /home/ivan/Work/infra/tamdoma/framework/issues/chart/anchor-scroll-settle/slots/map-rebuttal-C.md, seat D /home/ivan/Work/infra/tamdoma/framework/issues/chart/anchor-scroll-settle/slots/map-rebuttal-D.md. Then run exactly one shell command: hc send t3k "done <your seat letter>: <your return path>". Edit no other file.

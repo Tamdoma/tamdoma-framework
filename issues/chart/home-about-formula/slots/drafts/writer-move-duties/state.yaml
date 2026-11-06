@@ -1,0 +1,8 @@
+slug: writer-move-duties
+phase: plan.synthesis
+created: '2026-11-04'
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#542"
+  - "Tamdoma/tamdoma-framework#536"

@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: second wrangler deploy over an existing Worker (the rerun after reset)
+    command: bun scratchpad/proof562/run.ts (wrangler 4.54.0 deploy, deployments status --json, deploy, deployments status --json; Cloudflare API GET and DELETE on the script)
+    identity: TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN on TAMDOMA_CF_ACCOUNT_ID (framework .env; values never printed)
+    target: throwaway Worker tamdoma-proof-562, static assets, workers_dev false, no route or custom domain
+    version: wrangler 4.54.0
+    date: '2026-11-05'
+    result: deploy1 exit 0 version 54382dad-7221-4397-a398-abc4f46af839 active 100%; deploy2 over it exit 0 version e648a3c1-c264-4b05-aaba-603af2942d24 active 100%
+    cleanup: API DELETE 200, then GET 404 (absent)
+    limits: no custom domain or route; the mid-upload crash was not reproduced
+    record: issues/chart/first-publish-attempt/forks/unrecorded-first-publication.md

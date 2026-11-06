@@ -41,3 +41,5 @@ none
 - route: lifecycle
 - consultant: B codex wA:p1PH and C pi wA:p1PJ restarted fresh at chart entry (no loss); lane-contract blind notes, one rebuttal each, four focused final-shape checks
 - wait: operator need: a Cloudflare API token for one hosting account (Account Registrar read and Zone read) saved as CF_REGISTRAR_PROOF_TOKEN in /home/ivan/Work/infra/tamdoma/framework/.env, plus that account's id and one domain registered through the API on it, given in the door pane. Needed for read-only proof captures: domain-check (registrable and unregistrable), registration-status (owned and unowned), zones list. — next: run the proofs, write fixtures and readiness proofs, propose the leaf split, then the handoff review
+- wait cleared 2026-11-05: operator "a3 - remove this issue completely, we're not testing that for now"; #506, #507, #508 closed on GitHub via akrogon close; no leaf.
+Closed 2026-11-05: dropped by operator; no leaf.

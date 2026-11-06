@@ -1,0 +1,47 @@
+slug: ranked-list-window
+phase: merged
+created: 2026-11-04
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#539"
+  - "Tamdoma/tamdoma-framework#544"
+busy_since:
+  B: 2026-11-04T16:16:44.539Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 4
+verdict: {}
+tab: wA:tYE
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1WP
+  B: wA:p1WQ
+prompted:
+  B: 01a1a6e2-59e2-7a33-8c34-b4ea1e807e65
+prompted_at:
+  B: 2026-11-04T16:16:44.539Z
+delivery_error: {}
+merge_stamp: 2026-11-04T15:54:23.252Z
+broadcast:
+  kind: issue
+  name: ranked-provider-lists
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/ranked-provider-lists
+  pushed: 4da0823d9c8c150724e719358398ae3cf1e88260
+  sources:
+    - "Tamdoma/tamdoma-framework#539"
+    - "Tamdoma/tamdoma-framework#544"
+frozen:
+  .claude/skills/arch-plan-satellite-network/test/fixtures/one-client-link-e2e/body-topn-client.md: ad77d57172627491dd551330504031b6f2f55153
+  .claude/skills/arch-plan-satellite-network/test/fixtures/one-client-link-e2e/body-topn.md: 07a64a489f36c86669a887687f96268cda837c4a
+  .claude/skills/test-audit-satellite-network/test/ranked-list.test.ts: 3d1f44bc8ff9b7d20756600b08829794b40725cc
+  .claude/skills/test-audit-satellite-network/test/run-fixtures.ts: ab42973f6eee9cc710ff340b365aa475cce21abb
+  .claude/skills/write-satellite-content/test/assemble-page.test.ts: bff36a1fc10e83670a3ba63c233a6cd07b661c5d
+  .claude/skills/write-satellite-content/test/cross-site-copy-rule.test.ts: ba3b675c12aa47c1b16289d71a8c2876797a1a41
+  .claude/skills/write-satellite-content/test/fixtures/bodies/topn_list.body.md: 27d0d9a5a12128af3c128747785cfc711edf191d
+  .claude/skills/write-satellite-content/test/fixtures/readable-outbound-links/bodies/best-tucson-hvac.body.md: 0f4d59983104457ec04e5a62174a260e66057aeb
+frozen_cited: []

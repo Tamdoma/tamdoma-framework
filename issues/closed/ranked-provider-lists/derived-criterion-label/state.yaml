@@ -1,0 +1,32 @@
+slug: derived-criterion-label
+phase: merged
+created: 2026-11-04
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#539"
+  - "Tamdoma/tamdoma-framework#544"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tYD
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1WM
+  B: wA:p1WN
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-04T14:01:20.965Z
+frozen:
+  .claude/skills/write-satellite-content/test/assemble-page.test.ts: 5b7ef5e0060e67402d3db21f1d5ef8add4505d74
+  .claude/skills/write-satellite-content/test/direction-instructions.test.ts: 6e82d66144e2896b4d8d45efc7846bce9b6d2701
+  .claude/skills/write-satellite-content/test/ranking-label-contract.test.ts: 8060465267e05c02ff5ebc1595be419cb66e8734
+  .claude/skills/write-satellite-content/test/verify-network.test.ts: 99e1a2b7179ca0aca405421e9baf752262e866eb
+frozen_cited: []

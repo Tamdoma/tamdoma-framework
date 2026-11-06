@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: 'read MDConsultingNY/apollo-house files at a pinned commit'
+    command: 'gh api "repos/MDConsultingNY/apollo-house/contents/<path>?ref=dcd1aaac3156c0f7cee59f942e2a82b885a561d4" -H ''Accept: application/vnd.github.raw'''
+    identity: 'gh CLI user ivanjuras on the operator machine'
+    target: 'MDConsultingNY/apollo-house (GitHub)'
+    version: 'gh 2.103.3; repo commit dcd1aaac3156c0f7cee59f942e2a82b885a561d4'
+    date: '2026-11-06'
+    result: 'returned 00-network/providers.json, copy-evidence.json and all 199 page files of apollo-house-nyc-2026-q4; per-page evidence files are absent from the repo'
+    cleanup: 'none needed (read-only); scratch copies deleted'
+    limits: 'proves read access at that ref only; does not recover the original per-page claim_bindings'
+    record: 'issues/chart/ranking-label-total/forks/total-rule.md'
+  - operation: 'real claim check on the recorded pages before the change'
+    command: 'bun scratch probe importing assertClaimBindings from content-weaver-contract.ts at framework b30897538c, real geography, dossier-rebuilt bindings'
+    identity: 'local'
+    target: 'content-weaver-contract.ts assertClaimBindings'
+    version: 'framework b30897538c'
+    date: '2026-11-06'
+    result: 'testosterone-clinics-new-york-reviewed 0 failures as committed, 45 with Source lines removed, first five on "15" in total sentences'
+    cleanup: 'scratch probe deleted'
+    limits: 'rebuilt bindings; counts across other pages harness-approximate'
+    record: 'issues/chart/ranking-label-total/forks/total-rule.md'

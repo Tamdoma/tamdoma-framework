@@ -1,0 +1,5 @@
+# Brief: disagreement-only rebuttal, ranked-opening-run (seat B, C or D)
+
+Read /home/ivan/Work/infra/tamdoma/framework/issues/chart/ranked-opening-run/slots/map-merged.md. Answer only where you disagree, above all Q1: which of O2, O3 and O4 removes the forced shared opening on planned pages while keeping earned ranks true, the rank placement's link value and rendered numbering correct, with the fewest moving parts (lock 1a), and what each does to already planned networks (7a). Also Q2's verify check. Cite file and function. Under 20 lines; "none" if none.
+
+Return path: seat B /home/ivan/Work/infra/tamdoma/framework/issues/chart/ranked-opening-run/slots/map-rebuttal-B.md, seat C /home/ivan/Work/infra/tamdoma/framework/issues/chart/ranked-opening-run/slots/map-rebuttal-C.md, seat D /home/ivan/Work/infra/tamdoma/framework/issues/chart/ranked-opening-run/slots/map-rebuttal-D.md. Then run exactly one shell command: hc send t3k "done <your seat letter>: <your return path>". Edit no other file.

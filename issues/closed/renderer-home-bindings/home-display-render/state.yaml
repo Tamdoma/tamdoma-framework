@@ -1,0 +1,30 @@
+slug: home-display-render
+phase: merged
+created: 2026-11-04
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#547"
+  - "Tamdoma/tamdoma-framework#548"
+  - "Tamdoma/tamdoma-framework#550"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tYH
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1WW
+  B: wA:p1WX
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-04T15:39:48.484Z
+frozen:
+  .claude/skills/dev-render-satellite/test/home-display-render.test.ts: 3b83dad3285c442e0b0a27881faac56fede01a4c
+frozen_cited: []

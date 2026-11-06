@@ -1,0 +1,5 @@
+# Seat B rebuttal
+
+- Carry-forward from prior `publish.json` adds another authority and implicit retention. Prefer an explicit complete set per round, with omission retaining existing default behavior; the next round of an existing session works without migration. Make removal on omission clear before the mirror runs. `stage-publish-set.ts` `intendedHtmlFiles`; `publish.md` Steps 1–3.
+- Do not change `check-font-delivery.ts` `checkDir` to recursively scan every HTML file for every caller. Pass the declared published pages to a publish-specific check while preserving existing callers and gallery coverage. Recursive scanning can reject unrelated HTML and alter `variant-assembler` behavior. Resolve each page's note root from its page directory where required.
+- Do not use prior staged closure as a fallback for missing source roots. It introduces a stale second source and can republish old bytes without the current source being explicit. Require the current source root and served mapping; the prior `publish.json` contains checked served paths and hashes, not a source-root contract. `check-review-evidence.ts` main; `publish.md` Step 6.

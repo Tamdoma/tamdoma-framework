@@ -1,0 +1,68 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: operator (door pane t3k)
+      date: '2026-11-05'
+      answer: 'a4 01. Look at the latest issues (reply to the revised A4, O1 approve, on issues/chart/site-identity/slots/grant-draft.md)'
+    principal: the leaf's implementer seat on this host (claude harness), running record-fixture-weave.ts, which launches write-satellite-batch and content-verify copy-cycle sessions through claude -p
+    account: operator's local Claude Code login on this host
+    credential:
+      name: claude CLI login (home-directory config of the claude command, never copied)
+      holder: /home/ivan
+    targets: ['Claude model sessions launched by claude -p inside the recorder, at the write-satellite-batch and write-satellite-content pins read at run time (claude-sonnet-5-5 high on 2026-11-05)']
+    fixtures: []
+    operations:
+      - record-fixture-weave.ts runs over the fixture network's page units and chrome on site-1..site-4 (prep, create batch sessions, finalize, copy-cycle judgment, mechanical and copy repair, recheck)
+      - each run's scratch consumer setup, cleanup and ~/.claude.json trust-key absence check
+      - the deterministic render refresh (run-sites.ts --frozen-time, renderer expectations --record)
+    effects: billing only ($0.67 and 146 s for one unit measured 2026-11-05; 13 sessions $3.99 for 8 units on 2026-11-04); no public, DNS, retention or destructive effect; recordings land under .claude/workspaces/seo/satellite-network/test/fixture-network/sites/
+    bounds: renews grants[0]'s session budget after L1 and L2 used 24 of 36 on the site-4 evidence glob defect fixed in 281f0994b5; at most 18 sessions per recorder run (16 batch-type, 2 judgment) and at most 36 sessions for the leaf in total, reruns included
+    stop_line: never hand-patch a recording; never edit the fixture control config, the homepage-chain seed or its G23 recordings, or the bookstore fixture; a model or pin substitute or more sessions needs new operator approval; stop and report when verify does not accept or a bound would be passed
+    expires: when the leaf merges or is abandoned, at most 2026-11-15
+  - approved:
+      by: operator (watch pane, Claude Code session w-framework)
+      date: '2026-11-06'
+      answer: 'I approve, just move it. Record the grant and let''s go.'
+    principal: same as grants[0]
+    account: same as grants[0]
+    credential:
+      name: claude CLI login (home-directory config of the claude command, never copied)
+      holder: /home/ivan
+    targets: ['Claude model sessions launched by claude -p inside the recorder, at the write-satellite-batch and write-satellite-content pins read at run time (claude-sonnet-5-5 high on 2026-11-06)']
+    fixtures: []
+    operations:
+      - same as grants[0], run with the unchanged recorder literal --grant "fixture-weave re-record under the 2026-11-05 operator grant"
+    effects: billing only, as grants[0]
+    bounds: renews grants[0]'s session budget after L1 and L2 used 24 of 36 on the site-4 evidence glob defect fixed in 281f0994b5; at most 18 sessions per recorder run (16 batch-type, 2 judgment) and at most 36 more sessions for the leaf beyond grants[0]'s 36, reruns included (72 in total)
+    stop_line: same as grants[0]; more sessions past 72 need new operator approval
+    expires: when the leaf merges or is abandoned, at most 2026-11-15
+  - approved:
+      by: operator (watch pane, Claude Code session w-framework)
+      date: '2026-11-06'
+      answer: 'Raise limits (Recommended): grant 24 sessions per run and 102 total. Then: just make it pass, not so much strict testing. Good enough is good enough'
+    principal: the leaf's implementer seat on this host (claude harness), running record-fixture-weave.ts, which launches write-satellite-batch and content-verify copy-cycle sessions through claude -p
+    account: operator's local Claude Code login on this host
+    credential:
+      name: claude CLI login (home-directory config of the claude command, never copied)
+      holder: /home/ivan
+    targets: ['Claude model sessions launched by claude -p inside the recorder, at the write-satellite-batch and write-satellite-content pins read at run time (claude-sonnet-5-5 high on 2026-11-06)']
+    fixtures: []
+    operations:
+      - same as grants[0], run with the unchanged recorder literal --grant "fixture-weave re-record under the 2026-11-05 operator grant"
+    effects: billing only, as grants[0]
+    bounds: replaces grants[1]'s bounds after L4 measured 21 sessions for a full run; at most 24 sessions per recorder run (22 batch-type shared by create, mechanical and copy repair, 2 judgment) and at most 102 sessions for the leaf in total, reruns included
+    stop_line: never hand-patch a recording; never edit the fixture control config, the homepage-chain seed or its G23 recordings, or the bookstore fixture; a model or pin substitute or more sessions needs new operator approval; stop and report when verify does not accept or a bound would be passed
+    expires: when the leaf merges or is abandoned, at most 2026-11-15
+retained: []
+proofs:
+  - operation: record-fixture-weave.ts on one page unit through real sessions
+    command: bun .claude/workflow/scripts/record-fixture-weave.ts --grant "fixture-weave re-record under the 2026-11-03 operator grants" --units site-1/contact (detached scratch worktree at 49c5e2f7c6)
+    identity: operator's Claude Code login on this host (value never read)
+    target: satellite fixture network site-1 contact unit, inside the recorder's scratch consumer
+    version: framework 49c5e2f7c6; models claude-sonnet-5-5 high
+    date: '2026-11-05'
+    result: exit 0, 146 s, 2 sessions (1 batch, 1 copy judgment), 2 verify gate rounds, $0.67
+    cleanup: recorder scratch root absent and 0 trust keys left; the worktree removed and checked absent, output discarded
+    limits: one unit only; does not prove the 75-unit run, the 11-handoff count, chrome repair or the new names
+    record: issues/chart/site-identity/forks/fixture-recordings.md

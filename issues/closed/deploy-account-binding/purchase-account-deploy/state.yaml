@@ -1,0 +1,30 @@
+slug: purchase-account-deploy
+phase: merged
+created: 2026-11-05
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#555"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tYN
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1X4
+  B: wA:p1X5
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-05T09:16:05.359Z
+frozen:
+  .claude/skills/dev-cf-pages-deploy/test/_helpers/network-fixture.ts: b84546f08cb596940d6c6b667d801ac0723fe5e9
+  .claude/skills/dev-cf-pages-deploy/test/deploy-core.test.ts: 00ed6e9805bab4e0cbd948d3029afeb820e95830
+  .claude/skills/dev-cf-pages-deploy/test/network-deploy.test.ts: a08f7470ce892aca5744dc27bfc65ad3d7dd0cb9
+frozen_cited: []

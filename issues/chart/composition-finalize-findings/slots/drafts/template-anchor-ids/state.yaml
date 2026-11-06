@@ -1,0 +1,7 @@
+slug: template-anchor-ids
+phase: plan.synthesis
+created: '2026-11-05'
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#557"

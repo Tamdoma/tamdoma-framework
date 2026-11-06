@@ -1,0 +1,5 @@
+# Brief: disagreement-only rebuttal, dossier-row-repeat (seat B, C or D)
+
+Read /home/ivan/Work/infra/tamdoma/framework/issues/chart/dossier-row-repeat/slots/map-merged.md. Answer only where you disagree, judged by records decide, never widen what passes, no new list where the dossier already holds the data, and an existing network passing its next verify (locks 1a, 3a, 7a): (1) Q2, the exact data-row predicate, including which city and whether any connector words are allowed; (2) Q3, which list; (3) Q4, exempt mark or excluded from the repeat input. Cite file and function. Under 15 lines; "none" if none.
+
+Return path: seat B /home/ivan/Work/infra/tamdoma/framework/issues/chart/dossier-row-repeat/slots/map-rebuttal-B.md, seat C /home/ivan/Work/infra/tamdoma/framework/issues/chart/dossier-row-repeat/slots/map-rebuttal-C.md, seat D /home/ivan/Work/infra/tamdoma/framework/issues/chart/dossier-row-repeat/slots/map-rebuttal-D.md. Then run exactly one shell command: hc send t3k "done <your seat letter>: <your return path>". Edit no other file.

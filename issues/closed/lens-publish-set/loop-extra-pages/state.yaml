@@ -1,0 +1,50 @@
+slug: loop-extra-pages
+phase: merged
+created: 2026-11-05
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#560"
+busy_since:
+  B: 2026-11-05T12:29:46.848Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tY0
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1XT
+  B: wA:p1XV
+prompted:
+  B: 01a1ab9f-1421-7e93-8171-ce3814744448
+prompted_at:
+  B: 2026-11-05T12:29:46.848Z
+delivery_error: {}
+merge_stamp: 2026-11-05T12:25:09.213Z
+broadcast:
+  kind: issue
+  name: lens-publish-set
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/lens-publish-set
+  pushed: d2939bbfed10e02bfc49179aa38859a37b5456b9
+  sources:
+    - "Tamdoma/tamdoma-framework#560"
+frozen:
+  .claude/skills/_shared/scripts/check-font-delivery.ts: f8a03307f389985bbfddfb22030580df9b590fa7
+  .claude/skills/_shared/scripts/fixtures/font-delivery/publish-nested-index/index.html: e2c18e442e18717c6ab7d73e3ca1599c5abf9c35
+  .claude/skills/_shared/scripts/fixtures/font-delivery/publish-nested-index/pages/index.html: e48d2ecbe2fc51c0f7384454a60b63c34c8526d8
+  .claude/skills/_shared/scripts/fixtures/font-delivery/publish-nested-missing-files/assets/nested-sans.woff2: c1b0730e0133447badcfd47fd144e254807b06e1
+  .claude/skills/_shared/scripts/fixtures/font-delivery/publish-nested-missing-files/index.html: e2c18e442e18717c6ab7d73e3ca1599c5abf9c35
+  .claude/skills/_shared/scripts/fixtures/font-delivery/publish-nested-missing-files/pages/nested.html: e0d89f86d313543b01251744c5927402da296e80
+  .claude/skills/_shared/scripts/fixtures/font-delivery/publish-nested-pass/index.html: e2c18e442e18717c6ab7d73e3ca1599c5abf9c35
+  .claude/skills/_shared/scripts/fixtures/font-delivery/publish-nested-pass/pages/assets/nested-sans.woff2: c1b0730e0133447badcfd47fd144e254807b06e1
+  .claude/skills/_shared/scripts/fixtures/font-delivery/publish-nested-pass/pages/nested.html: e0d89f86d313543b01251744c5927402da296e80
+  .claude/skills/_shared/scripts/fixtures/font-delivery/publish-nested-stale/index.html: e2c18e442e18717c6ab7d73e3ca1599c5abf9c35
+  .claude/skills/_shared/scripts/fixtures/font-delivery/publish-nested-stale/pages/nested.html: 61d0cd98f4466fd538dabb58f585bce7fb39e268
+  .claude/skills/dev-lens-connector/test/extra-pages.test.ts: 81841198ddaf247b537efc904d13464b12b8f6a5
+  .claude/skills/dev-lens-connector/test/selection-publish.test.ts: 5539d801dd0f329e58221ba21e909d0c39267837
+frozen_cited: []

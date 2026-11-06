@@ -1,0 +1,5 @@
+# Brief: disagreement-only rebuttal, lens-publish-set (seat B, C or D)
+
+Read /home/ivan/Work/infra/tamdoma/framework/issues/chart/lens-publish-set/slots/map-merged.md. Answer only where you disagree, above all: (1) record lifetime, per round versus carry forward, judged by which has one authority and fewest moving parts while an existing session still works on its next round (locks 1a, 7a); (2) font coverage, recursive scan versus declared pages, judged by what covers every published page without changing other callers (3a); (3) whether D's prior-round staged fallback is needed. Cite file and function. Under 15 lines; "none" if none.
+
+Return path: seat B /home/ivan/Work/infra/tamdoma/framework/issues/chart/lens-publish-set/slots/map-rebuttal-B.md, seat C /home/ivan/Work/infra/tamdoma/framework/issues/chart/lens-publish-set/slots/map-rebuttal-C.md, seat D /home/ivan/Work/infra/tamdoma/framework/issues/chart/lens-publish-set/slots/map-rebuttal-D.md. Then run exactly one shell command: hc send t3k "done <your seat letter>: <your return path>". Edit no other file.

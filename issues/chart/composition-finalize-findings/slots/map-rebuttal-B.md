@@ -1,0 +1,7 @@
+# Disagreements B
+
+- K3: reject the proposed same-source sibling condition. Two props binding `copy#overview` and `copy#delivery` legitimately consume separate heading subtrees. A local probe returns each heading plus its required paragraph today; D's rule makes both heading-only and loses both paragraphs. Records establish common source identity, not exclusive ownership. Cite `.claude/skills/_shared/libraries/binding-resolution/index.js`, `resolveRefTargets` / `resolvePropValues`; `.claude/skills/design-create-compositions/scripts/lib/candidate-binding.js`, `assignContainers`.
+- K3: even requiring overlapping descendants does not prove a partition. A sibling can intentionally repeat an excerpt from a section another prop renders in full. Bare-source subtraction would change that existing prop's resolved value. Preserve legitimate overlap unless an existing record actually declares exclusive ownership. The claim “every existing composition keeps its resolved values” is therefore unsupported; distinguish intended correction from unrelated value changes. Cite shared resolver `resolveRefTargets` / `resolvePropValue` and candidate-binding `checkBinding`.
+- K3: the merged statement that `extract-template-family.ts` projects `entry.heading` for `process-steps` is false for current code. `applyRoleProjection`, case `process-steps`, assigns only `entry.steps`; its heading assignments belong to other roles. Any required process heading projection is additional work that needs its own proof, not existing coverage.
+
+Read/probed 2026-11-05.

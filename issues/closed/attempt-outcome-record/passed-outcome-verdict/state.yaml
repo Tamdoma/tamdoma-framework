@@ -1,0 +1,40 @@
+slug: passed-outcome-verdict
+phase: merged
+created: 2026-11-05
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#563"
+busy_since:
+  B: 2026-11-05T15:14:57.263Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tZ2
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1XY
+  B: wA:p1XZ
+prompted:
+  B: 01a1ac31-4d99-7090-ae31-853a9912b1c1
+prompted_at:
+  B: 2026-11-05T15:14:57.263Z
+delivery_error: {}
+merge_stamp: 2026-11-05T15:10:09.685Z
+broadcast:
+  kind: issue
+  name: attempt-outcome-record
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/attempt-outcome-record
+  pushed: bd8bd3ba8d720d384404f877d025e6623cca3d81
+  sources:
+    - "Tamdoma/tamdoma-framework#563"
+frozen:
+  .claude/hooks/tests/phase-advance-decisions.test.ts: 583302e1a5abe2437c83eabd22775241efad0cb9
+  .claude/hooks/tests/phase-advance-replays.test.ts: 0522bed543f063c86c1f8f05bc2d9d4a8877e08a
+  .claude/hooks/tests/residue-verdicts.test.ts: 16a245f48ff02a3c4bcbbdcd017956a3ae4c0848
+frozen_cited: []

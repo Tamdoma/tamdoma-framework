@@ -1,0 +1,5 @@
+# Brief: disagreement-only rebuttal, composition-finalize-findings (seat B, C or D)
+
+Read /home/ivan/Work/infra/tamdoma/framework/issues/chart/composition-finalize-findings/slots/map-merged.md. Answer only where you disagree, especially K3 (does D's sibling-partition rule decide heading-only claims from records, not names, while keeping every existing composition's resolved values on rerun, and what does it get wrong?) and K4 (which artifact authoritatively carries a mounted component's anchor id at finalize time). Cite file and function. Under 20 lines; "none" if none.
+
+Return path: seat B /home/ivan/Work/infra/tamdoma/framework/issues/chart/composition-finalize-findings/slots/map-rebuttal-B.md, seat C /home/ivan/Work/infra/tamdoma/framework/issues/chart/composition-finalize-findings/slots/map-rebuttal-C.md, seat D /home/ivan/Work/infra/tamdoma/framework/issues/chart/composition-finalize-findings/slots/map-rebuttal-D.md. Then run exactly one shell command: hc send t3k "done <your seat letter>: <your return path>". Edit no other file.

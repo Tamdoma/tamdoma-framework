@@ -1,0 +1,42 @@
+slug: owned-name-refusal
+phase: merged
+created: 2026-11-05
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#565"
+busy_since:
+  B: 2026-11-05T17:18:50.793Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tZ6
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1Y6
+  B: wA:p1Y7
+prompted:
+  B: 01a1acb2-053c-7b90-9afd-f52524efe757
+prompted_at:
+  B: 2026-11-05T17:18:50.794Z
+delivery_error: {}
+merge_stamp: 2026-11-05T17:14:00.330Z
+broadcast:
+  kind: issue
+  name: root-dependency-ownership
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/root-dependency-ownership
+  pushed: b30897538c0b2fe2bfe6607addd142c1a1d95fb5
+  sources:
+    - "Tamdoma/tamdoma-framework#565"
+frozen:
+  .claude/skills/admin-factory-update/test/fixture-harness.ts: 3ab3a7629371cc533647c69e9850e8cb825b737e
+  .claude/skills/admin-factory-update/test/root-markerless.fixtures.ts: b5aee0633b61c061147b7273e268ac8cb47aaefd
+  .claude/skills/admin-factory-update/test/root-package-conflict.fixtures.ts: 59556b9744508574b39b984d1ac9bf5e7d9458c8
+  .claude/skills/admin-factory-update/test/root-package-owned-name-marker-backed.fixtures.ts: fbe905b05282773e2a597fe8dab80837a4ead896
+  .claude/skills/admin-factory-update/test/root-package-owned-name-markerless.fixtures.ts: f11363f52545e0f194b24de2304240d463e938b7
+frozen_cited: []

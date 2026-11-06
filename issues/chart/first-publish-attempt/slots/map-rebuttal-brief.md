@@ -1,0 +1,5 @@
+# Brief: disagreement-only rebuttal, first-publish-attempt (seat B, C or D)
+
+Read /home/ivan/Work/infra/tamdoma/framework/issues/chart/first-publish-attempt/slots/map-merged.md. Answer only where you disagree, above all Q1: O1 (tagged pipeline) versus A's O2 (no recorded id means reset and redeploy). Judge by which removes the halt with fewest moving parts and no new external operation, never adopting an unproven version or widening what passes (locks 1a, 3a), and whether O2 breaks anything concrete: name the file, function and the failure, for example what a second `wrangler deploy` over a half-created Worker would do to its triggers or custom domain at 4.54.0. Under 15 lines; "none" if none.
+
+Return path: seat B /home/ivan/Work/infra/tamdoma/framework/issues/chart/first-publish-attempt/slots/map-rebuttal-B.md, seat C /home/ivan/Work/infra/tamdoma/framework/issues/chart/first-publish-attempt/slots/map-rebuttal-C.md, seat D /home/ivan/Work/infra/tamdoma/framework/issues/chart/first-publish-attempt/slots/map-rebuttal-D.md. Then run exactly one shell command: hc send t3k "done <your seat letter>: <your return path>". Edit no other file.

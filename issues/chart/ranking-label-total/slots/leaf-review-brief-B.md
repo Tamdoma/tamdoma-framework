@@ -1,0 +1,5 @@
+# Brief for slot B: leaf review as implementer, category-total-credit
+
+Review the drafts as the implementer who must plan and pass them: /tmp/claude-1000/-home-ivan-Work-infra-tamdoma-framework/fe341ecc-78ca-4990-8a2b-712247091df6/scratchpad/drafts/ranking-label-total/ISSUE.md and /tmp/claude-1000/-home-ivan-Work-infra-tamdoma-framework/fe341ecc-78ca-4990-8a2b-712247091df6/scratchpad/drafts/ranking-label-total/category-total-credit/{brief.md,design.md,readiness.yaml,state.yaml}. Return disagreements only, each with evidence (inspected file and function): a criterion that cannot pass within ownership, a vacuous or untestable criterion, a binding decision misstated against /home/ivan/Work/infra/tamdoma/framework/issues/chart/ranking-label-total/forks/total-rule.md ## Taken, a consumer the design misses, anything an implementer must guess. Do not edit the drafts. Under 40 lines. Same reading rule as before (named sections, bounded output, no re-reads of content you hold).
+
+Return file: /home/ivan/Work/infra/tamdoma/framework/issues/chart/ranking-label-total/slots/leaf-review-B.md

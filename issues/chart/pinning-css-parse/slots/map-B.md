@@ -1,0 +1,28 @@
+# Seat B territory map: pinning CSS parse
+
+Stock: package stylesheet rules plus chrome inline style rules. Flows: static pinning rule extraction and the separate package external-reference scan. Broken loop: regex reads comment text as selectors or declarations, reports the wrong violation, and prompts authors to alter harmless CSS; the next comment can restart the loop. Downstream browser measurement balances rendered behavior but does not repair this save-time gate.
+
+## Forks
+
+- F1 **Rule reader.** Options: patch comment stripping around the regex; use installed PostCSS. Pick PostCSS for rules and declaration nodes: it distinguishes comments, strings, braces and declarations without maintaining another CSS grammar. Cost: syntax errors now need an explicit failure path and tests. A regex patch can corrupt quoted comment-like text and invite another patch; parsing can change results for nested rules or malformed CSS. Do not silently skip parse errors.
+- F2 **Selector lists.** Options: split on commas; use installed `postcss-selector-parser` or its list handling. Pick a CSS-aware split before the existing HTML selector matcher. Cost: parser integration and tests. Plain split breaks commas in `:is()` or attribute strings; parsing selectors does not make `node-html-parser` support every browser selector, so rejected selectors remain a known limitation. Preserve existing matching policy rather than counting unmatchable selectors as matches.
+- F3 **Rule meaning.** Options: keep the current static existence check, or attempt cascade/media/computed-style evaluation. Pick static existence: inspect real `position` declarations on matching rules and retain both sticky and static decisions. Cost: conditional rules, ordering and specificity remain outside the check's truth. A computed-style implementation adds a browser and changes scope; a broad match or comment-only declaration would allow a non-sticky header through. Walk nested rules deliberately and test any changed acceptance.
+- F4 **Other CSS reader.** Options: migrate the external-reference scanner too, or leave its different job intact. Pick inspect and preserve it unless a truly duplicate rule reader is found: `site-design.ts` scans URL/import text across content, not the same rule extraction. Cost: it retains its own text-scanning limitations. Folding it into a rule-only parser could miss HTML/SVG references or imports and weaken the external-reference check. No second package rule reader found in the inspected shared libraries/scripts and renderer scripts.
+- F5 **Delivery.** Options: fix the live save-time validator or rebuild frozen renderer bundles. Pick the live validator: the check invokes it outside frozen prepare, and existing packages pass on rerun. Cost: validate that the selected frozen prepare still accepts the package. Editing frozen bundles violates the lock and changes historical renderer behavior.
+
+## Practitioner questions and proof
+
+- Q1: What is the established violation for invalid CSS? PostCSS throws on malformed input; choose an existing honest diagnostic or explicitly define one, with source path and location. Do not turn a parse error into success.
+- Q2: Exercise comments before/between selector components and in declarations, quoted commas and braces, selector lists, inline styles, nested at-rules, `position: sticky|fixed`, unrelated elements and declarations, and both declared states. A comment saying `position: sticky` must not satisfy sticky. Verify the existing package reruns successfully and the no-position sticky fixture still fails.
+- Q3: Does selector parsing preserve selectors accepted by `node-html-parser`, including its unsupported-selector behavior? Test representative existing selectors and a comma inside a functional selector; avoid assuming PostCSS selector support implies HTML matcher support.
+- Q4: Which package-check test command and fixture best exercise the actual CLI and frozen prepare path? Existing `check-site-design.test.ts` has sticky/static and inline-style cases to extend. No external service operation is proposed, so no external proof call is needed.
+- Local dependency proof: on 2026-11-05 `node` loaded installed `postcss`, parsed a comma-bearing comment and `.site-header` rule, and returned `.site-header` with a comment node and a separate `color` declaration. This proves installed availability and the relevant parse behavior, not end-to-end validation.
+
+## Evidence, read 2026-11-05
+
+- Operator: intake, operator source and `forks/signposts.md` Taken: system lens, static parse, no browser or frozen bundle edits, no widened pass, existing package rerun.
+- Practitioner report: intake #552 reproduction and observed workaround; reported once, original comment and network not independently verified.
+- Better-than-training: `site-design.ts` `checkPackagePinning` joins stylesheet with inline styles, uses rule/body regex and comma split, and tests sticky and static symmetrically; `check-site-design.ts` calls it after package validation and invokes frozen prepare separately.
+- Better-than-training: `site-design.ts` external-reference scan uses a separate URL/import regex; `package.json` declares PostCSS, selector parser and value parser. `page-measure.mjs` `JS_PINNED_COVER` reads computed position for downstream coverage. Existing `check-site-design.test.ts` tests sticky absence, actual sticky/fixed, static rejection and inline styles.
+
+Fog: CSS syntax error ownership and exact behavior for nested/conditional rules require inspecting the selected implementation and tests before fixing; the reported network is not available as verified evidence here.

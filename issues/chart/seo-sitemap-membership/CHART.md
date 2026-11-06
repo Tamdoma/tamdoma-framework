@@ -41,3 +41,6 @@ none
 - consultant: B and C ran opening map, one rebuttal each, one combined final-shape check plus leaf and grant review (no loss)
 - friction: seat B's session id was first read from the wrong codex rollout (mtime order); corrected in seats.yaml
 - wait: operator grant approval for the leaf's paid model launches (one re-capture of the triage-rule-edges recording through capture-page-inventory-ingest.ts, at most 3 runs, about 10 minutes each on the Claude plan), draft at slots/grant-draft.md — next: on approval, fill readiness.yaml `approved` from the operator's words, run the presence check and preflight, write the leaf from slots/drafts/ (ISSUE.md, sitemap-membership-mapper/), validate with akrogon status, append Handed off
+- wait cleared 2026-11-05: operator "a1 - approved" (door pane t3k); readiness.yaml grant approved filled; presence check and preflight passed; leaf written to issues/open/seo-sitemap-membership
+- mode 2026-11-05 t3k 18bc70d0-f2b3-4e27-9814-97336048e14f: resumed on operator approval
+Handed off 2026-11-05

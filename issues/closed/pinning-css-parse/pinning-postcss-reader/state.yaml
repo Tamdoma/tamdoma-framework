@@ -1,0 +1,39 @@
+slug: pinning-postcss-reader
+phase: merged
+created: 2026-11-05
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#552"
+busy_since:
+  B: 2026-11-05T11:03:55.006Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tYX
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1XM
+  B: wA:p1XN
+prompted:
+  B: 01a1ab47-4154-7170-83b3-be31ace80f73
+prompted_at:
+  B: 2026-11-05T11:03:55.006Z
+delivery_error: {}
+merge_stamp: 2026-11-05T10:39:54.577Z
+broadcast:
+  kind: issue
+  name: pinning-css-parse
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/pinning-css-parse
+  pushed: 8610f9febd591446b4da5ea2f9d548822cd64028
+  sources:
+    - "Tamdoma/tamdoma-framework#552"
+frozen:
+  .claude/skills/_shared/libraries/site-design.test.ts: fa69fa5bd4a9b650889a75dd81f60b0d30378aa6
+  .claude/skills/_shared/scripts/check-site-design.test.ts: 46de5a2b56388061f37ff3a12b372738f3d43fc3
+frozen_cited: []

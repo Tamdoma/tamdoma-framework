@@ -1,0 +1,39 @@
+slug: ranked-row-data
+phase: merged
+created: 2026-11-05
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#561"
+busy_since:
+  B: 2026-11-05T15:41:48.493Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tZ4
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1Y2
+  B: wA:p1Y3
+prompted:
+  B: 01a1ac4c-df2a-7170-b879-22f72d4b7c18
+prompted_at:
+  B: 2026-11-05T15:41:48.493Z
+delivery_error: {}
+merge_stamp: 2026-11-05T15:37:06.256Z
+broadcast:
+  kind: issue
+  name: dossier-row-repeat
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/dossier-row-repeat
+  pushed: 49c5e2f7c6ccc33fa9e9b9ce2632dfd34607a009
+  sources:
+    - "Tamdoma/tamdoma-framework#561"
+frozen:
+  .claude/skills/write-satellite-content/scripts/verify-network.ts: ac07fd04623c4c4c02fc0f8870deef2ad6af19d9
+  .claude/skills/write-satellite-content/test/verify-network.test.ts: f9c7439ea9d7aedf297a626c9769602cb5a72a4a
+frozen_cited: []

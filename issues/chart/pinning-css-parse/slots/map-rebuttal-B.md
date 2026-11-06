@@ -1,0 +1,4 @@
+I disagree with D's three additional rules in this fix. `position: sticky; position: static` is a real existing false pass, but last declaration alone is wrong with `!important` and changes the locked existence semantics; it needs a separate cascade decision.
+The installed HTML selector matcher already throws for `.site-header::before` and `header::after`, and the existing catch rejects them (local Node proof, 2026-11-05). Explicit pseudo-element filtering duplicates that behavior.
+The same local proof found `from` and `to` match no header and `0%` throws. No concrete keyframe false result is shown, so an ancestor filter adds a branch without evidence.
+Q2 is not my agreed decision: I identified malformed CSS ownership and diagnostics as unresolved. Naming every parse failure `SITE_PACKAGE_PINNING` needs a deliberate choice, including when no pinning is declared.

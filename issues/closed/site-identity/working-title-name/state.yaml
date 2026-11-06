@@ -1,0 +1,45 @@
+slug: working-title-name
+phase: merged
+created: 2026-11-05
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#512"
+  - "Tamdoma/tamdoma-framework#518"
+busy_since:
+  B: 2026-11-06T13:30:50.558Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tZ5
+worktree: /home/ivan/.akrogon/worktrees/framework/working-title-name
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1Y4
+  B: wA:p1Y5
+prompted:
+  B: 01a1b0e4-b447-7d62-80ba-0546c1175230
+prompted_at:
+  B: 2026-11-06T13:30:50.558Z
+delivery_error: {}
+merge_stamp: 2026-11-06T13:25:47.970Z
+broadcast:
+  kind: issue
+  name: site-identity
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/site-identity
+  pushed: 0b131a4f88e7a7cec1ed92fb1cd0280b4a679dc1
+  sources:
+    - "Tamdoma/tamdoma-framework#512"
+    - "Tamdoma/tamdoma-framework#518"
+frozen:
+  .claude/hooks/tests/fixture-weave-recorder.test.ts: c97acadbdf1014d1b5fd8d7e38f7d7f135579139
+  .claude/skills/arch-plan-satellite-network/test/init.test.ts: 81b5612afb72146b0f9af496d7fe0ad8e1eb6c57
+  .claude/skills/arch-plan-satellite-network/test/network-plan.test.ts: 97b9d529d13ec0671b03ff267ee9dc182bf8aa19
+  .claude/workspaces/seo/satellite-network/test/fixture-network/phases/phases.ts: 4e463756d24eae44657f31a1251e5f862497c4e4
+  .claude/workspaces/seo/satellite-network/test/fixture-network/phases/working-title-test.ts: 18354c5fea8c81ca94733cb98a935138137499bd
+frozen_cited: []

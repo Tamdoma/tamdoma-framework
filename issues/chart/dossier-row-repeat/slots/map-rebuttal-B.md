@@ -1,0 +1,5 @@
+# Seat B rebuttal
+
+- Q2: Reject C's arbitrary middle text: “Name leads in City” is an authored claim. Reject D's target-city alternative and extra connectors: a geography's target is not necessarily the provider's location, and the intake supports only `Name`, `Name (provider city)`, and `Name, based in provider city`. Recognize those whole factual forms with punctuation/case handling, using that provider's `city.value`; retain all other text for checking. Provider schema `provider` and `geography`; `verify-network.ts` `rawPageSentences`.
+- Q3: Reject D's any-ordered-list scope: an unrelated list can contain authored repeats. Restrict to the identified ranked list on a `topn_list` page using `ranked-list.ts` `rankedListItems`; ambiguous or missing lists must not receive the exclusion.
+- Q4: Reject C's exemption mark. `verify-network.ts` `collectPageCopy` puts marked forms in `exempt_sentences`, and `collectCopyEvidence` hashes that field, staling existing verdicts. Keep evidence and client mentions unchanged; exclude classified data only from `repeatFindings` input. Verify the next normal run with an existing bound verdict.

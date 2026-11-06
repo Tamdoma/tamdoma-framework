@@ -1,0 +1,40 @@
+slug: dead-url-withdrawals
+phase: merged
+created: 2026-11-05
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#551"
+busy_since:
+  B: 2026-11-05T09:44:01.867Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tYP
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1X6
+  B: wA:p1X7
+prompted:
+  B: 01a1ab08-d477-7390-b9da-e6fb918ca055
+prompted_at:
+  B: 2026-11-05T09:44:01.867Z
+delivery_error: {}
+merge_stamp: 2026-11-05T09:38:58.217Z
+broadcast:
+  kind: issue
+  name: swap-candidate-drain
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/swap-candidate-drain
+  pushed: 78ee9bb65c8c1b6e15e9e958319a9c4dc78fa071
+  sources:
+    - "Tamdoma/tamdoma-framework#551"
+frozen:
+  .claude/skills/write-satellite-content/test/predeploy-dilutor-swap.test.ts: d44e4807400fd872d6e0b0d9d0a155ab74f57426
+  .claude/skills/write-satellite-content/test/rebalance-dilutors.test.ts: 40d600b7822b594a3af1fd4d3019a23140203858
+  .claude/skills/write-satellite-content/test/update-units.test.ts: 5260a3d8100bdb1e2784234bb004b9d9ed1bcbfd
+frozen_cited: []

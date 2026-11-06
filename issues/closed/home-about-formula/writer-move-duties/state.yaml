@@ -1,0 +1,32 @@
+slug: writer-move-duties
+phase: merged
+created: 2026-11-04
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#542"
+  - "Tamdoma/tamdoma-framework#536"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tYJ
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1WY
+  B: wA:p1WZ
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-04T14:46:17.684Z
+frozen:
+  .claude/skills/write-satellite-content/subroutines/phases/prep.md: 37c66a4601d7bba12a370dcaa937568d3c9baafd
+  .claude/skills/write-satellite-content/subroutines/targeted/page-kind-about.md: b28563d33da75cd9df5e2b2ed0b43b56254997ad
+  .claude/skills/write-satellite-content/subroutines/targeted/page-kind-home.md: b55ba933e3a3384f40da22db31155844e3c452e8
+  .claude/skills/write-satellite-content/test/direction-instructions.test.ts: dc3baa48c139e6665825fb0001ec3d26c03ef04d
+frozen_cited: []

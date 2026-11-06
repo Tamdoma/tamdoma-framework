@@ -1,0 +1,38 @@
+slug: instant-capture-scroll
+phase: merged
+created: 2026-11-05
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#553"
+busy_since:
+  B: 2026-11-05T11:13:33.196Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tYY
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1XP
+  B: wA:p1XQ
+prompted:
+  B: 01a1ab53-d143-7e82-a77a-3f38eb959595
+prompted_at:
+  B: 2026-11-05T11:13:33.197Z
+delivery_error: {}
+merge_stamp: 2026-11-05T10:51:52.177Z
+broadcast:
+  kind: issue
+  name: anchor-scroll-settle
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/anchor-scroll-settle
+  pushed: 9d59a0c4f8e3aec97da2586ad3a11b7b081a1521
+  sources:
+    - "Tamdoma/tamdoma-framework#553"
+frozen:
+  .claude/skills/_shared/libraries/page-measure.test.ts: b4aeb1267f071e2c660eb05abdc015fbc566ec58
+frozen_cited: []

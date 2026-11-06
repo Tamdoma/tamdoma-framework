@@ -12,6 +12,12 @@ seats:
     pane: wA:p1PH
     harness: codex
     session: 01a195ea-0662-7c13-859d-aab624833b67
+  - seat: A
+    pane: t3k
+    harness: claude
+    session: 18bc70d0-f2b3-4e27-9814-97336048e14f
 spans:
   - from: '2026-11-01T07:01:12Z'
     to: '2026-11-01T07:16:47Z'
+  - from: '2026-11-05T16:50:00Z'
+    to: '2026-11-05T16:57:06Z'

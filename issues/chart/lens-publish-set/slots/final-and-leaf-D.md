@@ -1,0 +1,9 @@
+## Part 1
+1. `.claude/skills/dev-lens-connector/SKILL.md` (`inputs.variants` `when: target: connectors/publish`, read by `.claude/hooks/validation/validate-handoff-schema.ts` `getSkillInputs`): `Taken` `1a` names `publish.md` frontmatter but omits `SKILL.md` frontmatter, which declares `connectors/publish` `optional` inputs in lockstep with `publish.md`.
+   - Replace in `Taken` `1a`: `Declared in \`lens-connector-handoff.schema.json\` and \`publish.md\` frontmatter, valid only for loop rounds.` → `Declared in \`lens-connector-handoff.schema.json\`, \`publish.md\` frontmatter, and \`SKILL.md\` (\`connectors/publish\` optional inputs), valid only for loop rounds.`
+2. `.claude/skills/_shared/scripts/check-font-delivery.ts` (`checkDir`): `checkDir` gates both `<dir>/_font-delivery.json` and per-page `<script id="font-delivery">`; only per-page notes resolve `note.assets_root` against `dirname(filePath)` while `<dir>/_font-delivery.json` resolves against `dir`.
+   - Replace in `Taken` `4a`: `In both forms \`note.assets_root\` resolves against the page's own directory (identical for top-level pages).` → `In both forms a per-page embedded note's \`note.assets_root\` resolves against \`dirname(filePath)\` (while \`<dir>/_font-delivery.json\` stays relative to \`dir\`).`
+
+## Part 2
+1. Missing owned surface in `loop-extra-pages/design.md` (`Leaf architecture` `Owned surfaces` and `Binding decisions` `1a`): `.claude/skills/dev-lens-connector/SKILL.md` mirrors `subroutines/connectors/publish.md` `optional` inputs (`gallery_title`) and is read by `validate-handoff-schema.ts` (`getSkillInputs`), so adding `extra_pages` requires owning `SKILL.md`.
+   - Add to `loop-extra-pages/design.md` `Owned surfaces`: `- \`.claude/skills/dev-lens-connector/SKILL.md\` (\`inputs.variants\` for \`target: connectors/publish\` optional \`extra_pages\`)` (and apply the `Part 1` replacements to `Binding decisions` `1a` and `4a`).

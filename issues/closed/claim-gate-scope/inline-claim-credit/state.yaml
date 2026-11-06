@@ -1,0 +1,30 @@
+slug: inline-claim-credit
+phase: merged
+created: 2026-11-05
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#554"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tYQ
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1X8
+  B: wA:p1X9
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-05T10:02:40.599Z
+frozen:
+  .claude/hooks/tests/review-copy-edit.test.ts: 8d79f40cdd63369ac1415db63c27319feaa30633
+  .claude/skills/write-satellite-content/test/content-weaver-contract.test.ts: 81da8d8581d01f8190c906e71cc18fc68b8b89a9
+  .claude/skills/write-satellite-content/test/home-display.test.ts: a899afe44a778eeb61f9cd0e633ba27a148ca5fb
+frozen_cited: []

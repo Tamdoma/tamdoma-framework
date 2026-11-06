@@ -1,0 +1,44 @@
+slug: ranked-window-assignment
+phase: merged
+created: 2026-11-05
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#558"
+busy_since:
+  B: 2026-11-05T11:56:52.036Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tYS
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1XC
+  B: wA:p1XD
+prompted:
+  B: 01a1ab60-ee6d-7872-b032-3e4a348331ae
+prompted_at:
+  B: 2026-11-05T11:56:52.037Z
+delivery_error: {}
+merge_stamp: 2026-11-05T11:52:08.270Z
+broadcast:
+  kind: issue
+  name: ranked-opening-run
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/ranked-opening-run
+  pushed: 6f4a47a21529d2b88e61ad4d6814aa7b615d95c7
+  sources:
+    - "Tamdoma/tamdoma-framework#558"
+frozen:
+  .claude/skills/_shared/libraries/ranked-window.test.ts: e6b1616517ad2c2c9e7f582c694779aac7a8442e
+  .claude/skills/test-audit-satellite-network/test/link-payload-core.test.ts: 1d870dcb5427760088e8ff2be15e380356ca664a
+  .claude/skills/test-audit-satellite-network/test/run-fixtures.ts: 4d37ef4d9af3d87fa58c23724cfe9d9a31a44ea6
+  .claude/skills/write-satellite-content/test/assemble-page.test.ts: 30d6651f822f522cc156a598c4b94b6bf1113671
+  .claude/skills/write-satellite-content/test/cross-site-copy-rule.test.ts: caf819cdafcbd774ddb2a3cd9f2574bca60947d7
+  .claude/skills/write-satellite-content/test/prepare-briefs.test.ts: a768ee05a938d2a001abf0aa24c6a3e8eed70038
+  .claude/skills/write-satellite-content/test/verify-network.test.ts: 3f87e53aa4311db1714e3a38f4fe737160b2abcb
+frozen_cited: []

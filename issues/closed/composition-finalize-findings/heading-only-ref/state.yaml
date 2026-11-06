@@ -1,0 +1,30 @@
+slug: heading-only-ref
+phase: merged
+created: 2026-11-05
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#557"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tYV
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1XG
+  B: wA:p1XH
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-05T10:30:13.104Z
+frozen:
+  .claude/hooks/tests/heading-only-extraction.test.ts: 3781e1290ccb5998587be6d2628b84dcceb1502b
+  .claude/hooks/tests/heading-only-instructions.test.ts: 97f132ad8282c7193e00d4dd4e026e6aa1175cff
+  .claude/hooks/tests/heading-only-ref.test.ts: e217c7a628b6630f1549d20476ace1e4813bfb91
+frozen_cited: []

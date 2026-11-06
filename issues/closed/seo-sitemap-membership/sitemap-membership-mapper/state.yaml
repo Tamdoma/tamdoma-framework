@@ -1,0 +1,51 @@
+slug: sitemap-membership-mapper
+phase: merged
+created: 2026-11-04
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#538"
+busy_since:
+  B: 2026-11-05T15:19:46.236Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tZ1
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1XW
+  B: wA:p1XX
+prompted:
+  B: 01a1ac16-36c0-7630-87a1-afe15fe9a8d7
+prompted_at:
+  B: 2026-11-05T15:19:46.237Z
+delivery_error: {}
+merge_stamp: 2026-11-05T15:11:20.401Z
+broadcast:
+  kind: issue
+  name: seo-sitemap-membership
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/seo-sitemap-membership
+  pushed: 2a503ab6f4dc098668545f5d97d8ac791a1dfbdd
+  sources:
+    - "Tamdoma/tamdoma-framework#538"
+frozen:
+  .claude/skills/test-audit-technical-seo/docs/consumer-design-notes.md: 5ad7bd578d21169490a195cacad52c7ef8b7b520
+  .claude/skills/test-audit-technical-seo/kit/fixtures/triage-rule-edges/INDEX.md: e34a009408571667df22e69be44d6053285daa92
+  .claude/skills/test-audit-technical-seo/kit/fixtures/triage-rule-edges/manifest.json: 42034b4d80dc010e900a823e1d1a18666b8395d8
+  .claude/skills/test-audit-technical-seo/kit/fixtures/triage-rule-edges/raw/all_inlinks.csv: e48d84a5742bb2a70be58e7265b39bb9ee4341be
+  .claude/skills/test-audit-technical-seo/kit/fixtures/triage-rule-edges/raw/internal_all.csv: 1512a30c42bca590e530be28a36848fc8411092f
+  .claude/skills/test-audit-technical-seo/kit/fixtures/triage-rule-edges/raw/sitemaps_all.csv: e4e9d432a796a9aefe8f7098e095ccc44df009bd
+  .claude/skills/test-audit-technical-seo/scripts/check-ingest-input-completeness.ts: 5e2d1b962ec70501f102a90ab7bbda9707104305
+  .claude/skills/test-audit-technical-seo/scripts/map-sitemap-membership.ts: e6ec6902d13ee16afe02b47686b3520182650635
+  .claude/skills/test-audit-technical-seo/subroutines/validation/spider-findings-ingest.md: 34230ebcdb0b02e1622cf0478b72449233c6172f
+  .claude/skills/test-audit-technical-seo/test/ingest-recording.test.ts: a658dd5091d4c99379a0bf3ff4d4be839142bc9b
+  .claude/skills/test-audit-technical-seo/test/seo-findings-ingest.test.ts: d47cc89ac6def9a06549e8eca7dc9ecacf6cabcc
+  .claude/skills/test-audit-technical-seo/test/sitemap-membership.test.ts: 0db382f4cf6a499a0dda8c576bd87899f291b082
+  integrations/tests/seo-spider-subroutines.test.ts: 9f5b734d15e0770c2a02a6e11a2593925badcaca
+  package.json: b609b66cea868d1177723545611ec21120b935ca
+frozen_cited: []

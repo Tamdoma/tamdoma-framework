@@ -1,0 +1,74 @@
+slug: category-total-credit
+phase: merged
+created: 2026-11-06
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#566"
+busy_since:
+  B: 2026-11-06T12:30:25.610Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tZ7
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1Y9
+  B: wA:p1YA
+prompted:
+  B: 01a1b0cf-0f0d-72e3-bbc1-330df22b5d6a
+prompted_at:
+  B: 2026-11-06T12:30:25.610Z
+delivery_error: {}
+merge_stamp: 2026-11-06T12:25:30.139Z
+broadcast:
+  kind: issue
+  name: ranking-label-total
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/ranking-label-total
+  pushed: 577dc588b2d0744f3b46e66462395493e8166420
+  sources:
+    - "Tamdoma/tamdoma-framework#566"
+frozen:
+  .claude/skills/write-satellite-content/test/assemble-page.test.ts: 593f73733195b970159979a1536005499d875870
+  .claude/skills/write-satellite-content/test/category-total-credit.test.ts: e89c37cd1d0b4ed362fcc404fedb7e1ca2e5f218
+  .claude/skills/write-satellite-content/test/fixtures/category-total-credit/00-network/providers.json: b528c94ef1041a25a57f3de750065ab73100487b
+  .claude/skills/write-satellite-content/test/fixtures/category-total-credit/README.md: ed0f9d4fac6451b88314f1b6130e0fb10970e10d
+  .claude/skills/write-satellite-content/test/fixtures/category-total-credit/bindings/apollo-house.json: 6f1668e1bad5432abcb3f35f802518633d90c852
+  .claude/skills/write-satellite-content/test/fixtures/category-total-credit/bindings/prp-or-microneedling-renewal.json: 31212b166bdb7003c47268a7460609728cc035a7
+  .claude/skills/write-satellite-content/test/fixtures/category-total-credit/bindings/testosterone-clinics-new-york-reviewed.json: eeae46906e69a4b77d777f5c077365f9cd109ba3
+  .claude/skills/write-satellite-content/test/fixtures/category-total-credit/excerpts/apollo-house/01.md: a191463f2450263f8ef959a0848fa08497a4addc
+  .claude/skills/write-satellite-content/test/fixtures/category-total-credit/excerpts/apollo-house/02.md: ae054d356075f82145503503a31abc04df9d3c2c
+  .claude/skills/write-satellite-content/test/fixtures/category-total-credit/excerpts/apollo-house/03.md: cd92827cd5129dceeaa4aeb4aab3a2cfe371941c
+  .claude/skills/write-satellite-content/test/fixtures/category-total-credit/excerpts/apollo-house/04.md: 61dda8bba6d88f72a02638af292ac9919f6c6ec5
+  .claude/skills/write-satellite-content/test/fixtures/category-total-credit/excerpts/prp-or-microneedling-renewal/01.md: e651eda0b4f3617bd21365f31eb32a7477425c34
+  .claude/skills/write-satellite-content/test/fixtures/category-total-credit/excerpts/prp-or-microneedling-renewal/02.md: bb807cd2f11db7f8a1c09792b170df3c2c9c2f17
+  .claude/skills/write-satellite-content/test/fixtures/category-total-credit/excerpts/prp-or-microneedling-renewal/03.md: 053bf98395d3364e6498575f19dbd21ea4584388
+  .claude/skills/write-satellite-content/test/fixtures/category-total-credit/excerpts/prp-or-microneedling-renewal/04.md: b693a9f482261ca8d07cd8a9dfcba5bcbcc0ec7e
+  .claude/skills/write-satellite-content/test/fixtures/category-total-credit/excerpts/prp-or-microneedling-renewal/05.md: f516a34ca7e7285566b803d164ee675ca78dacd4
+  .claude/skills/write-satellite-content/test/fixtures/category-total-credit/excerpts/testosterone-clinics-new-york-reviewed/01.md: 4b1e1a48c2afdc4125ae1c52464f78d97feecef5
+  .claude/skills/write-satellite-content/test/fixtures/category-total-credit/excerpts/testosterone-clinics-new-york-reviewed/02.md: 7b0971fabc36caf8c0c4e494ec9d69eee7a6a735
+  .claude/skills/write-satellite-content/test/fixtures/category-total-credit/excerpts/testosterone-clinics-new-york-reviewed/03.md: 37d369e1a499df2f33ac5359ba17cbe77d75dc90
+  .claude/skills/write-satellite-content/test/fixtures/category-total-credit/excerpts/testosterone-clinics-new-york-reviewed/04.md: 929114bba3232956153433bc632145f7b268637d
+  .claude/skills/write-satellite-content/test/fixtures/category-total-credit/excerpts/testosterone-clinics-new-york-reviewed/05.md: 10b43bb3a5c77b8e5629f8ed12b2d73f4323b9ea
+  .claude/skills/write-satellite-content/test/fixtures/category-total-credit/excerpts/testosterone-clinics-new-york-reviewed/06.md: 4441cd8d4f6745545dbd2806c065efdf3a88fa35
+  .claude/skills/write-satellite-content/test/fixtures/category-total-credit/excerpts/testosterone-clinics-new-york-reviewed/07.md: d1bb8b5e002823cd26ab9da4377684ac5acc1b3d
+  .claude/skills/write-satellite-content/test/fixtures/category-total-credit/excerpts/testosterone-clinics-new-york-reviewed/08.md: c5edf339fe3370d2a98974e8c789e798b17bc601
+  .claude/skills/write-satellite-content/test/fixtures/category-total-credit/excerpts/testosterone-clinics-new-york-reviewed/09.md: 0b050921862dcd294718fe4dfb1901e82055c1fd
+  .claude/skills/write-satellite-content/test/fixtures/category-total-credit/excerpts/testosterone-clinics-new-york-reviewed/10.md: 400d124ec18b963e8fd107c3dcd6eec7efe4ef0c
+  .claude/skills/write-satellite-content/test/fixtures/category-total-credit/excerpts/testosterone-clinics-new-york-reviewed/11.md: 7498a91a54b3a1918831f68a218ac230e7d06de8
+  .claude/skills/write-satellite-content/test/fixtures/category-total-credit/excerpts/testosterone-clinics-new-york-reviewed/12.md: 9dff946e253b2125a5d6c28c230f96a8066a1390
+  .claude/skills/write-satellite-content/test/fixtures/category-total-credit/excerpts/testosterone-clinics-new-york-reviewed/13.md: 5a72a94f16dc4f186ca77b424147848fadb3e913
+  .claude/skills/write-satellite-content/test/fixtures/category-total-credit/expected.json: ef2d20160bf806af6a7e9be88fed758657571153
+  .claude/skills/write-satellite-content/test/fixtures/category-total-credit/pages-source-removed/apollo-house.md: 121d4d42f7ead1914404bb046be848a6a55e9355
+  .claude/skills/write-satellite-content/test/fixtures/category-total-credit/pages-source-removed/prp-or-microneedling-renewal.md: fe4f53a2c389da8ccdf0c0d35bb6cc913d5115ce
+  .claude/skills/write-satellite-content/test/fixtures/category-total-credit/pages-source-removed/testosterone-clinics-new-york-reviewed.md: 25040d1e98860b151455e98be9f60c723a488a94
+  .claude/skills/write-satellite-content/test/fixtures/category-total-credit/pages/apollo-house.md: 121d4d42f7ead1914404bb046be848a6a55e9355
+  .claude/skills/write-satellite-content/test/fixtures/category-total-credit/pages/prp-or-microneedling-renewal.md: 435343dcd3c1a13d43f79f31d9245ea846060f9a
+  .claude/skills/write-satellite-content/test/fixtures/category-total-credit/pages/testosterone-clinics-new-york-reviewed.md: 598b8af2034e81150d9dd761302551e2d65b7f35
+  .claude/skills/write-satellite-content/test/verify-network.test.ts: 230c659d64727d0fd4a105cc7e7fc417eed5f108
+frozen_cited: []

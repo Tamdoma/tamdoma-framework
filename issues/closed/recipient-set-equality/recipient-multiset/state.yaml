@@ -1,0 +1,40 @@
+slug: recipient-multiset
+phase: merged
+created: 2026-11-05
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#556"
+busy_since:
+  B: 2026-11-05T11:18:15.953Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tYZ
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1XR
+  B: wA:p1XS
+prompted:
+  B: 01a1ab57-33a5-7352-9868-32f14318195f
+prompted_at:
+  B: 2026-11-05T11:18:15.954Z
+delivery_error: {}
+merge_stamp: 2026-11-05T10:55:57.057Z
+broadcast:
+  kind: issue
+  name: recipient-set-equality
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/recipient-set-equality
+  pushed: ec6c52decca51f21768a9e46daa637249cace5ba
+  sources:
+    - "Tamdoma/tamdoma-framework#556"
+frozen:
+  integrations/tests/formspark-domain.test.ts: 0ffc7c3fcbe4e43fa95380d33ac22355661bd5a0
+  integrations/tests/formspark-provision.test.ts: 682112ad2c88e870d9bb8c0e412c33e588bab67c
+  integrations/tests/formspark-update.test.ts: 58693104a3e72aad2c28b77f5b45937cb88eb2cd
+frozen_cited: []

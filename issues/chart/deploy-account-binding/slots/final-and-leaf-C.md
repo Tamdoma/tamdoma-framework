@@ -1,0 +1,13 @@
+# Final-shape check and leaf review: deploy-account-binding (seat C)
+
+## Part 1
+
+- P1-1 Invalid-log gap. `readDomainPurchaseLog` (preflight/index.ts) turns a read or parse failure into `DOMAIN_NOT_READY` and checks propagation, but never validates that `cf_assigned_hosting_account_id` exists. In `prepareRun` (deploy-core.ts) a parseable log with no id therefore falls through to the pool lookup and halts `POOL_ACCOUNT_DRIFT`, contradicting Taken 2a's "missing or invalid purchase log" under `DOMAIN_NOT_READY`. Add this sentence to Taken 2a: "A purchase log with no non-empty `cf_assigned_hosting_account_id` is invalid and halts `DOMAIN_NOT_READY` before the pool lookup."
+- P1-2 False doc sentence. `subroutines/prep/pick-pitch-hosting-account.md`, closing line "Satellite deployments continue to use `prep/pick-hosting-account`." is false after 1a. Replace with: "This subroutine is pitch-only. Satellite deployments bind the account recorded in the site's purchase log during deploy prep."
+- P1-3 Deploy-picking docs. SKILL.md subroutine table, `prep/pick-hosting-account` row purpose cell "Select or validate sticky Cloudflare hosting assignment." Replace with: "Assign a Cloudflare hosting account before purchase. Not a deploy step: deploy prep binds the purchase log account." The token stays, so the skill-contract test in deploy-core.test.ts still passes. In `subroutines/prep/pick-hosting-account.md`, section Pick Hosting Account, replace the whole paragraph with: "Pre-purchase assignment, used by purchase approval and init. Read the network config and ledger site. Reuse an existing sticky `cf_hosting_label` when present. Otherwise choose from `infrastructure.cf_hosting_pool[]` by the configured rotation strategy. Halt with `POOL_ACCOUNT_DRIFT` if a sticky label no longer exists or maps to a different literal account id. Satellite deploy does not run this subroutine: deploy prep binds the account recorded in the site's purchase log."
+
+## Part 2
+
+- P2-1 Brief criterion 3 cannot pass as written for a parseable purchase log with no account id (P1-1), and no draft binds that case. Replace criterion 3 with: "3. A missing purchase log, a purchase log with no `cf_assigned_hosting_account_id`, or incomplete propagation still halts `DOMAIN_NOT_READY`; a site missing from the ledger still halts `INVALID_HANDOFF`."
+- P2-2 Design owned-surfaces bullet says "the deploy-level sticky-label case moves to the picker's own tests". Nothing moves: the picker unit tests already pin `STICKY_REQUIRES_LABEL`, so a moved case would duplicate an existing assertion. Replace that clause with: "the deploy-level sticky-label case is deleted, because the picker's unit tests already pin `STICKY_REQUIRES_LABEL`".
+- No other disagreements in either part.

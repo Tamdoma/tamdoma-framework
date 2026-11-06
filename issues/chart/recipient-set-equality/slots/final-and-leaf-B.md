@@ -1,0 +1,5 @@
+# Seat B final and leaf review
+
+Part 1: `update-run.ts` runUpdate recomputes `intentChange` from the rerun's parsed change and `reconcile.prior`; it does not save `reconcile.change`. With a reversed rerun the receipt gets the rerun's order, not the original intent's order. Replace 3a's “receipt saved from the intent change” with “receipt saved from the rerun's equivalent change”; replace 4a's “The receipt and intent keep the intended order already written” with “The existing intent retains its stored order until removal; the receipt stores the successful request's order, including a reconciliation rerun's order.”
+
+Part 2: Brief criterion 6 is unprovable as written: `updateDelta` produces a PATCH for changed recipients, not mismatch, drift or conflict; `diffApplied` ignores an absent remote field. Replace with: “Changed recipient membership or duplicate counts remain unequal; a changed request produces a delta or pending-intent conflict as appropriate, and a present remote value that is not a string array produces a mismatch or drift.”

@@ -1,0 +1,7 @@
+# Rebuttal C: dossier-row-repeat
+
+- Q2 predicate: I do not defend merged C prefix-and-suffix alone. It lets "Name leads in City" pass, and that verb is authored. I also disagree with D's six connectors: only the bare form and "based in" appear in INTAKE.md Observation, so add no unobserved words that widen what passes.
+- Q2 pick, narrowed: normalized ranked-item text equals the provider name alone, or name plus optional "based in" plus that provider's city, and nothing else. Any other word keeps the text checked. A later new connector can be repaired once to the bare form, so the loop can now end. Use `normalizeSentence` in `_shared/libraries/sentence-normalize.ts`, as `collectPageCopy` in `verify-network.ts` already does.
+- Q2 city: disagree with D's either-city. Only the provider record's `city.value` is dossier data for that row. `geographies[].target_city` is the site's target, selected in `loadSite` in `verify-network.ts`, and a Gulf Breeze provider written as Pensacola is a claim, not a record. Provider shape and city source: `DossierProvider` and `validateDossierGeography` in `content-weaver-contract.ts`.
+- Q3: disagree with D's any ordered list. Only the one list found by `rankedListItems` in `_shared/libraries/ranked-list.ts` against that geography's order, on `topn_list` pages, as `checkPage` in `verify-network.ts` already gates `checkRankedList` in `_shared/libraries/ranked-window.ts`. Any ordered list widens the pass to article step lists and loses the proven item-to-provider mapping.
+- Q4: none.

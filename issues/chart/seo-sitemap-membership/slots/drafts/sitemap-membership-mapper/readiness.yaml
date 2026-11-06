@@ -2,9 +2,9 @@ inputs: []
 produces: []
 grants:
   - approved:
-      by: PENDING-OPERATOR
-      date: PENDING
-      answer: PENDING
+      by: operator (door pane t3k)
+      date: '2026-11-05'
+      answer: "a1 - approved"
     principal: the leaf's implementing seat, running bun .claude/skills/test-audit-technical-seo/scripts/capture-page-inventory-ingest.ts in its leaf worktree on this host (grant text issues/chart/seo-sitemap-membership/slots/grant-draft.md)
     account: the host's Claude Code login used by the claude CLI; the driver strips ANTHROPIC_API_KEY, so no API key is used
     credential:

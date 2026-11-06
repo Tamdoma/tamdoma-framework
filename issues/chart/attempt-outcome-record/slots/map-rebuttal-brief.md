@@ -1,0 +1,5 @@
+# Brief: disagreement-only rebuttal, attempt-outcome-record (seat B, C or D)
+
+Read /home/ivan/Work/infra/tamdoma/framework/issues/chart/attempt-outcome-record/slots/map-merged.md. Answer only where you disagree, judged by one rule read by every decision reader, fewest moving parts, never widening what passes (locks 1a, 3a): (1) Q2, exactly when a `passed` attempt with stored evidence counts as clear; (2) Q3, which readers must read that one rule and which stay on raw evidence because they are diagnostic or history; (3) Q4, whether the preserved-copy write is needed; (4) C's Q1 and the killed-run question, answered from code if you can. Cite file and function. Under 15 lines; "none" if none.
+
+Return path: seat B /home/ivan/Work/infra/tamdoma/framework/issues/chart/attempt-outcome-record/slots/map-rebuttal-B.md, seat C /home/ivan/Work/infra/tamdoma/framework/issues/chart/attempt-outcome-record/slots/map-rebuttal-C.md, seat D /home/ivan/Work/infra/tamdoma/framework/issues/chart/attempt-outcome-record/slots/map-rebuttal-D.md. Then run exactly one shell command: hc send t3k "done <your seat letter>: <your return path>". Edit no other file.

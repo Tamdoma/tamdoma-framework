@@ -1,0 +1,21 @@
+opened: '2026-11-05T10:25:01Z'
+seats:
+  - seat: A
+    pane: t3k
+    harness: claude
+    session: 18bc70d0-f2b3-4e27-9814-97336048e14f
+  - seat: B
+    pane: t5r
+    harness: codex
+    session: 01a1ab3d-416c-7b71-8713-240a5910a793
+  - seat: C
+    pane: t5s
+    harness: pi
+    session: 01a1ab3d-3f07-7735-8556-6e769b3f139a
+  - seat: D
+    pane: t5t
+    harness: agy
+    session: f34a58bb-8290-4392-a3a4-c05e72066897
+spans:
+  - from: '2026-11-05T10:25:01Z'
+    to: '2026-11-05T10:37:18Z'

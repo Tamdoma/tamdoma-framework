@@ -1,0 +1,52 @@
+slug: kind-arrangement-spread
+phase: merged
+created: 2026-11-04
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#536"
+busy_since:
+  B: 2026-11-04T16:11:10.313Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tYK
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1W0
+  B: wA:p1X1
+prompted:
+  B: 01a1a707-6c13-7b62-9ab1-838215e0598c
+prompted_at:
+  B: 2026-11-04T16:11:10.313Z
+delivery_error: {}
+merge_stamp: 2026-11-04T15:31:52.590Z
+broadcast:
+  kind: issue
+  name: home-about-formula
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/home-about-formula
+  pushed: f3cd860632897dee16166cc8457fd97fd011b15b
+  sources:
+    - "Tamdoma/tamdoma-framework#542"
+    - "Tamdoma/tamdoma-framework#536"
+frozen:
+  .claude/hooks/tests/record-design-step-timing.test.ts: d8219790f1bcf91ef836a366406270d7d3b09a70
+  .claude/hooks/tests/unit-path-authority.test.ts: c4b9d6d5c3ae3736adb9cbcd8f7f0d3b29a70d6c
+  .claude/skills/_shared/scripts/check-site-design-network.test.ts: 22b3e19759c52c9747f196b92bc01c9959c6aa5a
+  .claude/skills/design-satellite-homepage/test/design-instructions.test.ts: 244e63f3dc9971a0ca3b6ea7c5a8443f837fd04d
+  .claude/skills/design-satellite-homepage/test/design-prep.test.ts: ffa3795a603245703548beb0a8161c0837a3c54e
+  .claude/skills/design-satellite-homepage/test/homepage-directions.test.ts: 249fd689756bd18ed32e20894f362a6889fae5eb
+  .claude/skills/design-satellite-homepage/test/repair-regressions.test.ts: 467257d02c4d1f964cc9904569577b535112ce4f
+  .claude/skills/dev-render-satellite/test/photo-gate.test.ts: 5db48d7d30563c51ef920092962d819a548bf494
+  .claude/skills/write-satellite-content/test/chrome-gate.test.ts: 755fded9b5ab558248b5388c163c01225ef83989
+  .claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain/design-plan/HAND-WRITTEN.md: 5e491b42f4919de5604111585583e990165b8628
+  .claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain/design-plan/homepage-directions.json: 0ca479d1d095b3e3169834665af5c2776b75ebfb
+  .claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain/seed/00-network/homepage-design-specs/site-1.yaml: fb641e57b367da27fa21b1e084a8c9d9ac7283b3
+  .claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain/seed/00-network/homepage-design-specs/site-2.yaml: f7ad8bce0e899b88f2e4b27cf232b1f0b66fbcba
+  .claude/workspaces/seo/satellite-network/test/homepage-chain-spine.test.ts: 43c7ed34d6e607bbd2a3c78a8f5bf924b3e3bf6c
+frozen_cited: []

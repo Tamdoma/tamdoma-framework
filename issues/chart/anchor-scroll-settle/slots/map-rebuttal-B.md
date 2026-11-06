@@ -1,0 +1,3 @@
+I change my Q1 pick to O2. The local proof shows instant capture reaches the destination with the real fragment, margin and cover check intact, while removing the animation race and timeout machinery. I found no concrete scroll-triggered effect in the inspected capture tests or callers that O2 would lose.
+
+I disagree with O1's proposed timeout behavior: reading on timeout can still record the intermediate position that caused the false failure. The live trace also proves a wait that accepts the first two unchanged frames exits before the scroll starts. Preserve hidden and covered failures and verify both screenshots and state with the actual capture paths.

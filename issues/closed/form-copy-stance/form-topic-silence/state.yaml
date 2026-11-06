@@ -5,7 +5,8 @@ repo: framework
 blocked-by: []
 sources:
   - "Tamdoma/tamdoma-framework#549"
-busy_since: {}
+busy_since:
+  B: 2026-11-04T14:11:59.544Z
 busy_notified: {}
 attempts:
   A: 0
@@ -14,35 +15,24 @@ done: []
 fix_rounds: 0
 verdict: {}
 tab: wA:tYG
-worktree: /home/ivan/.akrogon/worktrees/framework/form-topic-silence
 env_names: []
 env_generation: 0
 pane:
   A: wA:p1WT
   B: wA:p1WV
-prompted: {}
-prompted_at: {}
+prompted:
+  B: 01a1a6de-8ca1-7782-b2b4-757f7c6e5675
+prompted_at:
+  B: 2026-11-04T14:11:59.545Z
 delivery_error: {}
 merge_stamp: 2026-11-04T14:06:17.384Z
-batch:
-  attempt: 577c72fb-0687-4794-bdfc-ec71f609b3a8
-  started: 2026-11-04T14:06:42.300Z
-  pressure_start:
-    cpu: 1182934918
-    memory: 6593079
-    io: 1070019918
-    boot_id: 8a745530-e8bb-4faf-9d5d-68604528a851
-  recorded: true
-  built_on: 8ab7ee804085b2530fa00ffa85e6434aec6d95fd
-  holder:
-    base: eb9831cc7341fa614f788c49a42f1964451fbd06
-    head: 18169991fe6172d47d49f5a8cb4d064046c2be33
-  top: 72fbefdc05337eccca91a4167cc1c645fd3fdd9d
-  tested_top: 72fbefdc05337eccca91a4167cc1c645fd3fdd9d
-  tested_main: 8ab7ee804085b2530fa00ffa85e6434aec6d95fd
-  candidate: 72fbefdc05337eccca91a4167cc1c645fd3fdd9d
-  applied: true
-  owner: command
+broadcast:
+  kind: issue
+  name: form-copy-stance
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/form-copy-stance
+  pushed: 72fbefdc05337eccca91a4167cc1c645fd3fdd9d
+  sources:
+    - "Tamdoma/tamdoma-framework#549"
 frozen:
   .claude/hooks/tests/client-voice-spine.test.ts: 8f5d9c550a6d213cce12f838659c70f97510d5fc
   .claude/skills/design-satellite-homepage/test/design-instructions.test.ts: 7b8e75e64f3d68bf98aad1babdda86aaff1bf083
@@ -53,10 +43,3 @@ frozen:
   .claude/skills/write-satellite-content/test/reader-focused-copy.test.ts: 113397199e240b029abc34b5b43d21b0c6559c28
   .claude/skills/write-satellite-content/test/verify-network.test.ts: 4de0814acd058459c3f973f8ee0dc9b439033af3
 frozen_cited: []
-broadcast:
-  kind: issue
-  name: form-copy-stance
-  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/form-copy-stance
-  sources:
-    - "Tamdoma/tamdoma-framework#549"
-  pushed: 72fbefdc05337eccca91a4167cc1c645fd3fdd9d

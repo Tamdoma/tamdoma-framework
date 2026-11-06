@@ -1,0 +1,30 @@
+slug: price-cell-evidence
+phase: merged
+created: 2026-11-05
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#557"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tYT
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1XE
+  B: wA:p1XF
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-05T10:35:32.085Z
+frozen:
+  .claude/hooks/tests/composition-spine.test.ts: 9308af74f7fca0afee4f3d60fe389693bd201467
+  .claude/skills/design-create-compositions/scripts/lib/candidate-binding.js: 1d4a4175822f6421a340190e2c2efdd0180a7f3b
+frozen_cited:
+  - ".claude/hooks/tests/composition-spine.test.ts added five price-evidence cases (unpriced spec table, code/symbol-adjacent parts, crossed code-priced bindings, unpriced .price ref unshared and shared); no existing expectation changed"
