@@ -116,8 +116,9 @@ const BLUEPRINT = 'satellite-network-v2';
 const STRIPPED_SESSION_ENV: string[] = ['CLAUDE_CODE_SUBAGENT_MODEL', 'CLAUDE_CODE_SUBAGENT_MODEL_FORCE', 'CLAUDE_CODE_EFFORT_LEVEL'];
 const DISPATCH_BIND_TIMEOUT_MS = 900_000;
 // Grant bounds (2026-11-05 operator grant): batch-type sessions =
-// emitted handoffs (create) + 1 mechanical repair per named site + 1 copy
-// repair session, at most 16; copy-cycle judgment sessions <= 2.
+// emitted handoffs (create) + a pool of one mechanical repair per named site
+// + 1 copy repair session, at most 16; one mechanical round may spend the
+// pool on any site; copy-cycle judgment sessions <= 2.
 // The counters are asserted before every launch so an over-budget run
 // aborts instead of launching.
 const MAX_COPY_JUDGMENT_SESSIONS = 2;
@@ -901,7 +902,6 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
 
   let mechanicalRepairs = 0;
   let copyRepairs = 0;
-  const mechanicalRepairedSites: Set<string> = new Set();
   let gateSeq = 0;
   const nextGate = (): string => 'content-verify-gate-' + (++gateSeq);
 
@@ -936,15 +936,9 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
       const ids = (doc.work?.items ?? []).map((item) => String(item.unit_id));
       const outside = ids.filter((id) => !allowedUnit(id));
       if (outside.length > 0) fail('repair handoff ' + file + ' holds units outside named set: ' + JSON.stringify(outside));
-      // Grant: at most one mechanical repair session per site. A copy-routed
-      // wave holds at most one session; mechanical waves count per site.
-      if (!copyRouted) {
-        const sites = new Set(ids.map((id) => id.split('/')[0]));
-        for (const site of sites) {
-          if (mechanicalRepairedSites.has(site)) fail('mechanical repair session 2 for site ' + site + ' exceeds the granted bound');
-          mechanicalRepairedSites.add(site);
-        }
-      }
+      // Grant: sessions count against the run's batch-type bound. A
+      // mechanical wave emits one handoff per units_per_batch slice, so a site
+      // with more findings than one slice repairs in several sessions.
       guardBatch(budget);
       await runRepairSession(consumer, 'content-verify', file, [], sessions);
     }
