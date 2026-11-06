@@ -536,6 +536,20 @@ describe('AC5.2 clean assembly writes contract output', () => {
     }
   });
 
+  test('a draft without _schema_version assembles, and the evidence is stamped 1.0.0', async () => {
+    const fx = makeSite();
+    seedClean(fx);
+    const draft = JSON.parse(fs.readFileSync(fx.evidencePath, 'utf8')) as Record<string, unknown>;
+    delete draft._schema_version;
+    fs.writeFileSync(fx.evidencePath, JSON.stringify(draft, null, 2) + '\n');
+
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(res.exit, res.stderr + res.stdout).toBe(0);
+    const evidence = JSON.parse(fs.readFileSync(fx.evidencePath, 'utf8')) as Record<string, unknown>;
+    expect(evidence._schema_version).toBe('1.0.0');
+    expect(validateEvidence(evidence), JSON.stringify(validateEvidence.errors)).toBe(true);
+  });
+
   test('body-position client link replaces the sentinel and stays judged', async () => {
     const fx = makeSite();
     const brief = baseBrief({ client_link: { ...CLIENT, position: 'body' }, dilutors: [] });
