@@ -929,7 +929,7 @@ export function assertClaimBindings(
   // item index never demands a binding. Provider names are masked too, so a
   // dossier value inside a printed name ("Perfect Med Spa 57") never demands
   // a binding either. All masks are offset-preserving.
-  const reviewText = maskProviderNames(
+  let reviewText = maskProviderNames(
     prose.split("\n").map((line) => /^\s*Source:/.test(line)
       ? " ".repeat(line.length)
       : line.replace(/^\d+\.\s/, (match) => " ".repeat(match.length))).join("\n"),
@@ -950,7 +950,6 @@ export function assertClaimBindings(
   // line numbers are relative to the same text, and reviewText shares its
   // line starts with prose.
   const sentences = claimSentences(reviewText);
-  const printedBySentence = new Map(sentences.map((sentence) => [sentence, printedNumbers(sentence.text)]));
   const proseLineStarts: number[] = [];
   let proseOffset = 0;
   for (const line of prose.split("\n")) {
@@ -966,6 +965,8 @@ export function assertClaimBindings(
       return boundary === undefined ? prose.length : proseLineStarts[boundary.line - 1] ?? prose.length;
     })()
   }));
+  reviewText = maskCategoryTotalFigures(reviewText, prose, geography, sentences, sections);
+  const printedBySentence = new Map(sentences.map((sentence) => [sentence, printedNumbers(reviewText.slice(sentence.start, sentence.end))]));
   const headingBySentence = new Map(sentences.map((sentence) => [sentence, sections.find((section) =>
     sentence.start >= section.start && sentence.start < section.headingEnd)]));
   const sentenceCredit = (entry: ResolvedBinding, sentence: ClaimSentence): boolean => {
@@ -1062,6 +1063,117 @@ function dossierNumberSet(geography: DossierGeography): Set<number> {
     dossierNumbers.add(entry.value);
   }
   return dossierNumbers;
+}
+
+// The ranking's category totals: every "of N"/"of the N" figure the
+// criterion or its label carries is a derived total, not a provider figure.
+function rankingCategoryTotals(texts: string[]): Set<number> {
+  const totals = new Set<number>();
+  for (const text of texts) {
+    for (const match of text.matchAll(/of\s+(?:the\s+)?(\d+(?:\.\d+)?)/g)) {
+      totals.add(Number(match[1]));
+    }
+  }
+  return totals;
+}
+
+// A provider owns a total N when any of its dossier figures — the same
+// sources dossierNumberSet unions, partitioned by provider — equals N.
+function categoryTotalOwners(geography: DossierGeography, totals: Set<number>): Map<number, Set<string>> {
+  const owners = new Map<number, Set<string>>();
+  for (const provider of geography.providers) {
+    const figures = new Set<number>();
+    if (provider.google_rating != null) {
+      figures.add(provider.google_rating.value);
+    }
+    if (provider.google_review_count != null) {
+      figures.add(provider.google_review_count.value);
+    }
+    for (const fact of provider.facts) {
+      for (const match of fact.claim.matchAll(/\d+(?:\.\d+)?/g)) {
+        figures.add(Number(match[0]));
+      }
+    }
+    for (const entry of geography.ranking.evidence) {
+      if (entry.provider === provider.name) {
+        figures.add(entry.value);
+      }
+    }
+    for (const total of totals) {
+      if (figures.has(total)) {
+        const names = owners.get(total) ?? new Set<string>();
+        names.add(provider.name);
+        owners.set(total, names);
+      }
+    }
+  }
+  return owners;
+}
+
+// The category total is a derived figure, not a provider claim: a printed
+// total demands a binding except inside a verbatim criterion/label
+// occurrence, or as "of N"/"of the N" where neither the sentence nor the
+// heading of any section containing it names a provider owning N. Every
+// other occurrence — a provider's own figure without the of-form, an
+// equal-valued stray — stays demanded. The mask blanks digit characters
+// only, so offsets and sentence spans are preserved; guards read names from
+// prose because reviewText has them blanked.
+function maskCategoryTotalFigures(
+  reviewText: string,
+  prose: string,
+  geography: DossierGeography,
+  sentences: ClaimSentence[],
+  sections: Array<{ start: number; headingEnd: number; end: number }>
+): string {
+  // Claim checks stay label-agnostic: a criterion that cannot derive a
+  // label contributes only its own text, never a providersInvalid halt.
+  const derived = deriveRankingLabel(geography.ranking.criterion, geography.ranking.label);
+  const texts = derived === null ? [geography.ranking.criterion] : [geography.ranking.criterion, derived];
+  const totals = rankingCategoryTotals(texts);
+  if (totals.size === 0) {
+    return reviewText;
+  }
+  const owners = categoryTotalOwners(geography, totals);
+  const spans: Array<{ start: number; end: number }> = [];
+  for (const phrase of texts) {
+    for (const match of prose.matchAll(new RegExp(`(?<![A-Za-z0-9])${escapeRegExp(phrase)}(?![A-Za-z0-9])`, "g"))) {
+      spans.push({ start: match.index, end: match.index + match[0].length });
+    }
+  }
+  const namePattern = (name: string): RegExp => new RegExp(`(?<![A-Za-z0-9])${escapeRegExp(name)}(?![A-Za-z0-9])`);
+  const namesOwner = (ownerNames: Set<string>, text: string): boolean => [...ownerNames].some((name) => namePattern(name).test(text));
+  const masked = reviewText.split("");
+  const blank = (start: number, end: number): void => {
+    for (let index = start; index < end; index += 1) {
+      if (/\d/.test(masked[index] ?? "")) {
+        masked[index] = " ";
+      }
+    }
+  };
+  for (const match of reviewText.matchAll(/\d+(?:\.\d+)?/g)) {
+    const total = Number(match[0]);
+    if (!totals.has(total)) {
+      continue;
+    }
+    if (spans.some((span) => match.index >= span.start && match.index < span.end)) {
+      blank(match.index, match.index + match[0].length);
+      continue;
+    }
+    const before = reviewText.slice(0, match.index);
+    if (!before.endsWith("of ") && !before.endsWith("of the ")) {
+      continue;
+    }
+    const ownerNames = owners.get(total) ?? new Set<string>();
+    const sentence = sentences.find((candidate) => match.index >= candidate.start && match.index < candidate.end);
+    const sentenceNames = sentence !== undefined && namesOwner(ownerNames, prose.slice(sentence.start, sentence.end));
+    const headingNames = sections
+      .filter((section) => match.index >= section.start && match.index < section.end)
+      .some((section) => namesOwner(ownerNames, prose.slice(section.start, section.headingEnd)));
+    if (!sentenceNames && !headingNames) {
+      blank(match.index, match.index + match[0].length);
+    }
+  }
+  return masked.join("");
 }
 
 type ClaimSentence = { start: number; end: number; text: string };

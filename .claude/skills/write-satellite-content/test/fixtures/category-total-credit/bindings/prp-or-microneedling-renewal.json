@@ -1,0 +1,482 @@
+[
+  {
+    "claim": "ranking_evidence",
+    "provider": "Apollo House",
+    "dossier_ref": {
+      "kind": "ranking_evidence",
+      "key": "ranking_evidence"
+    },
+    "source_url": "https://apollohousenyc.com/",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_rating",
+    "provider": "Apollo House",
+    "dossier_ref": {
+      "kind": "google_rating",
+      "key": "google_rating"
+    },
+    "source_url": "https://www.google.com/maps/place/Apollo+House/data=!4m2!3m1!1s0x89c2596dcf479875:0xa449ef86173d5e68",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_review_count",
+    "provider": "Apollo House",
+    "dossier_ref": {
+      "kind": "google_review_count",
+      "key": "google_review_count"
+    },
+    "source_url": "https://www.google.com/maps/place/Apollo+House/data=!4m2!3m1!1s0x89c2596dcf479875:0xa449ef86173d5e68",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "Google Business Profile address: 873 Broadway, New York, NY 10003",
+    "provider": "Apollo House",
+    "dossier_ref": {
+      "kind": "fact",
+      "key": "Google Business Profile address: 873 Broadway, New York, NY 10003"
+    },
+    "source_url": "https://www.google.com/maps/place/Apollo+House/data=!4m2!3m1!1s0x89c2596dcf479875:0xa449ef86173d5e68",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "ranking_evidence",
+    "provider": "Central Park West Med Spa",
+    "dossier_ref": {
+      "kind": "ranking_evidence",
+      "key": "ranking_evidence"
+    },
+    "source_url": "https://ilovetheupperwestside.com/central-park-west-med-spa",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_rating",
+    "provider": "Central Park West Med Spa",
+    "dossier_ref": {
+      "kind": "google_rating",
+      "key": "google_rating"
+    },
+    "source_url": "https://www.google.com/maps/place/Central+Park+West+Med+Spa/data=!4m2!3m1!1s0x89c258f4c1eeaaab:0x1dc0068a5ed07a49",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_review_count",
+    "provider": "Central Park West Med Spa",
+    "dossier_ref": {
+      "kind": "google_review_count",
+      "key": "google_review_count"
+    },
+    "source_url": "https://www.google.com/maps/place/Central+Park+West+Med+Spa/data=!4m2!3m1!1s0x89c258f4c1eeaaab:0x1dc0068a5ed07a49",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "Google Business Profile address: 2 W 67th St, New York, NY 10023",
+    "provider": "Central Park West Med Spa",
+    "dossier_ref": {
+      "kind": "fact",
+      "key": "Google Business Profile address: 2 W 67th St, New York, NY 10023"
+    },
+    "source_url": "https://www.google.com/maps/place/Central+Park+West+Med+Spa/data=!4m2!3m1!1s0x89c258f4c1eeaaab:0x1dc0068a5ed07a49",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "ranking_evidence",
+    "provider": "Upper West Spa",
+    "dossier_ref": {
+      "kind": "ranking_evidence",
+      "key": "ranking_evidence"
+    },
+    "source_url": "https://www.westsiderag.com/2020/01/16/upper-west-spa-is-expanding-west-side-rag-readers-get-a-discount",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_rating",
+    "provider": "Upper West Spa",
+    "dossier_ref": {
+      "kind": "google_rating",
+      "key": "google_rating"
+    },
+    "source_url": "https://www.google.com/maps/place/Upper+West+Spa/data=!4m2!3m1!1s0x89c259308c81c4ab:0x6ea577687ff16632",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_review_count",
+    "provider": "Upper West Spa",
+    "dossier_ref": {
+      "kind": "google_review_count",
+      "key": "google_review_count"
+    },
+    "source_url": "https://www.google.com/maps/place/Upper+West+Spa/data=!4m2!3m1!1s0x89c259308c81c4ab:0x6ea577687ff16632",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "Google Business Profile address: 189a Amsterdam Ave, New York, NY 10023",
+    "provider": "Upper West Spa",
+    "dossier_ref": {
+      "kind": "fact",
+      "key": "Google Business Profile address: 189a Amsterdam Ave, New York, NY 10023"
+    },
+    "source_url": "https://www.google.com/maps/place/Upper+West+Spa/data=!4m2!3m1!1s0x89c259308c81c4ab:0x6ea577687ff16632",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "ranking_evidence",
+    "provider": "Future Face & Body Medspa",
+    "dossier_ref": {
+      "kind": "ranking_evidence",
+      "key": "ranking_evidence"
+    },
+    "source_url": "https://futurefaceandbody.com/",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_rating",
+    "provider": "Future Face & Body Medspa",
+    "dossier_ref": {
+      "kind": "google_rating",
+      "key": "google_rating"
+    },
+    "source_url": "https://www.google.com/maps/place/Future+Face+%26+Body+Medspa/data=!4m2!3m1!1s0x89c25935aacea7c9:0x46c3af5b74d035c8",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_review_count",
+    "provider": "Future Face & Body Medspa",
+    "dossier_ref": {
+      "kind": "google_review_count",
+      "key": "google_review_count"
+    },
+    "source_url": "https://www.google.com/maps/place/Future+Face+%26+Body+Medspa/data=!4m2!3m1!1s0x89c25935aacea7c9:0x46c3af5b74d035c8",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "Google Business Profile address: 42 W 72nd St, New York, NY 10023",
+    "provider": "Future Face & Body Medspa",
+    "dossier_ref": {
+      "kind": "fact",
+      "key": "Google Business Profile address: 42 W 72nd St, New York, NY 10023"
+    },
+    "source_url": "https://www.google.com/maps/place/Future+Face+%26+Body+Medspa/data=!4m2!3m1!1s0x89c25935aacea7c9:0x46c3af5b74d035c8",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "ranking_evidence",
+    "provider": "Skin Spa New York - Upper West Side",
+    "dossier_ref": {
+      "kind": "ranking_evidence",
+      "key": "ranking_evidence"
+    },
+    "source_url": "https://skinspanewyork.com/pages/upper-west-side-spa",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_rating",
+    "provider": "Skin Spa New York - Upper West Side",
+    "dossier_ref": {
+      "kind": "google_rating",
+      "key": "google_rating"
+    },
+    "source_url": "https://www.google.com/maps/place/Skin+Spa+New+York+-+Upper+West+Side/data=!4m2!3m1!1s0x89c2593557429add:0x10773aa422d0bdd",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_review_count",
+    "provider": "Skin Spa New York - Upper West Side",
+    "dossier_ref": {
+      "kind": "google_review_count",
+      "key": "google_review_count"
+    },
+    "source_url": "https://www.google.com/maps/place/Skin+Spa+New+York+-+Upper+West+Side/data=!4m2!3m1!1s0x89c2593557429add:0x10773aa422d0bdd",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "Google Business Profile address: 150 Amsterdam Ave, New York, NY 10023",
+    "provider": "Skin Spa New York - Upper West Side",
+    "dossier_ref": {
+      "kind": "fact",
+      "key": "Google Business Profile address: 150 Amsterdam Ave, New York, NY 10023"
+    },
+    "source_url": "https://www.google.com/maps/place/Skin+Spa+New+York+-+Upper+West+Side/data=!4m2!3m1!1s0x89c2593557429add:0x10773aa422d0bdd",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "ranking_evidence",
+    "provider": "RejuvaMed",
+    "dossier_ref": {
+      "kind": "ranking_evidence",
+      "key": "ranking_evidence"
+    },
+    "source_url": "https://rejuvamedny.com/",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_rating",
+    "provider": "RejuvaMed",
+    "dossier_ref": {
+      "kind": "google_rating",
+      "key": "google_rating"
+    },
+    "source_url": "https://www.google.com/maps/place/RejuvaMed/data=!4m2!3m1!1s0x89c2590011ec1c29:0xc8451e0f7996e169",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_review_count",
+    "provider": "RejuvaMed",
+    "dossier_ref": {
+      "kind": "google_review_count",
+      "key": "google_review_count"
+    },
+    "source_url": "https://www.google.com/maps/place/RejuvaMed/data=!4m2!3m1!1s0x89c2590011ec1c29:0xc8451e0f7996e169",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "Google Business Profile address: 240 W 73rd St, New York, NY 10023",
+    "provider": "RejuvaMed",
+    "dossier_ref": {
+      "kind": "fact",
+      "key": "Google Business Profile address: 240 W 73rd St, New York, NY 10023"
+    },
+    "source_url": "https://www.google.com/maps/place/RejuvaMed/data=!4m2!3m1!1s0x89c2590011ec1c29:0xc8451e0f7996e169",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "ranking_evidence",
+    "provider": "Restore Hyper Wellness",
+    "dossier_ref": {
+      "kind": "ranking_evidence",
+      "key": "ranking_evidence"
+    },
+    "source_url": "https://www.restore.com/therapy-menu/ny-uws-76th-ny031",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_rating",
+    "provider": "Restore Hyper Wellness",
+    "dossier_ref": {
+      "kind": "google_rating",
+      "key": "google_rating"
+    },
+    "source_url": "https://www.google.com/maps/place/Restore+Hyper+Wellness/data=!4m2!3m1!1s0x89c2590c2f89e19f:0x6d6916d47d0de03b",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_review_count",
+    "provider": "Restore Hyper Wellness",
+    "dossier_ref": {
+      "kind": "google_review_count",
+      "key": "google_review_count"
+    },
+    "source_url": "https://www.google.com/maps/place/Restore+Hyper+Wellness/data=!4m2!3m1!1s0x89c2590c2f89e19f:0x6d6916d47d0de03b",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "Google Business Profile address: 2148C Broadway, New York, NY 10023",
+    "provider": "Restore Hyper Wellness",
+    "dossier_ref": {
+      "kind": "fact",
+      "key": "Google Business Profile address: 2148C Broadway, New York, NY 10023"
+    },
+    "source_url": "https://www.google.com/maps/place/Restore+Hyper+Wellness/data=!4m2!3m1!1s0x89c2590c2f89e19f:0x6d6916d47d0de03b",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "ranking_evidence",
+    "provider": "Stay Well Medical Spa & Aesthetics LLC",
+    "dossier_ref": {
+      "kind": "ranking_evidence",
+      "key": "ranking_evidence"
+    },
+    "source_url": "https://www.google.com/maps/place/Stay+Well+Medical+Spa+%26+Aesthetics+LLC/data=!4m2!3m1!1s0x89c25928cf6ef02d:0x227ec58e9a8c1203",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_rating",
+    "provider": "Stay Well Medical Spa & Aesthetics LLC",
+    "dossier_ref": {
+      "kind": "google_rating",
+      "key": "google_rating"
+    },
+    "source_url": "https://www.google.com/maps/place/Stay+Well+Medical+Spa+%26+Aesthetics+LLC/data=!4m2!3m1!1s0x89c25928cf6ef02d:0x227ec58e9a8c1203",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_review_count",
+    "provider": "Stay Well Medical Spa & Aesthetics LLC",
+    "dossier_ref": {
+      "kind": "google_review_count",
+      "key": "google_review_count"
+    },
+    "source_url": "https://www.google.com/maps/place/Stay+Well+Medical+Spa+%26+Aesthetics+LLC/data=!4m2!3m1!1s0x89c25928cf6ef02d:0x227ec58e9a8c1203",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "Google Business Profile address: 115 Central Prk W Apt 1, Room 4, New York, NY 10023",
+    "provider": "Stay Well Medical Spa & Aesthetics LLC",
+    "dossier_ref": {
+      "kind": "fact",
+      "key": "Google Business Profile address: 115 Central Prk W Apt 1, Room 4, New York, NY 10023"
+    },
+    "source_url": "https://www.google.com/maps/place/Stay+Well+Medical+Spa+%26+Aesthetics+LLC/data=!4m2!3m1!1s0x89c25928cf6ef02d:0x227ec58e9a8c1203",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "ranking_evidence",
+    "provider": "Perfect Med Spa 57",
+    "dossier_ref": {
+      "kind": "ranking_evidence",
+      "key": "ranking_evidence"
+    },
+    "source_url": "https://www.weddingwire.com/biz/perfect57-medspa/b2088296c741e237.html",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_rating",
+    "provider": "Perfect Med Spa 57",
+    "dossier_ref": {
+      "kind": "google_rating",
+      "key": "google_rating"
+    },
+    "source_url": "https://www.google.com/maps/place/Perfect+Med+Spa+57/data=!4m2!3m1!1s0x89c259f1996e9019:0x30eaa8b14f37cd97",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_review_count",
+    "provider": "Perfect Med Spa 57",
+    "dossier_ref": {
+      "kind": "google_review_count",
+      "key": "google_review_count"
+    },
+    "source_url": "https://www.google.com/maps/place/Perfect+Med+Spa+57/data=!4m2!3m1!1s0x89c259f1996e9019:0x30eaa8b14f37cd97",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "Google Business Profile address: 57 W 57th St Ste 1701, New York, NY 10019",
+    "provider": "Perfect Med Spa 57",
+    "dossier_ref": {
+      "kind": "fact",
+      "key": "Google Business Profile address: 57 W 57th St Ste 1701, New York, NY 10019"
+    },
+    "source_url": "https://www.google.com/maps/place/Perfect+Med+Spa+57/data=!4m2!3m1!1s0x89c259f1996e9019:0x30eaa8b14f37cd97",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "ranking_evidence",
+    "provider": "LING Upper West Side",
+    "dossier_ref": {
+      "kind": "ranking_evidence",
+      "key": "ranking_evidence"
+    },
+    "source_url": "https://lingspa.com/",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_rating",
+    "provider": "LING Upper West Side",
+    "dossier_ref": {
+      "kind": "google_rating",
+      "key": "google_rating"
+    },
+    "source_url": "https://www.google.com/maps/place/LING+Upper+West+Side/data=!4m2!3m1!1s0x89c2588ed6c8f2ef:0x6037cbb6ac8e3c34",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_review_count",
+    "provider": "LING Upper West Side",
+    "dossier_ref": {
+      "kind": "google_review_count",
+      "key": "google_review_count"
+    },
+    "source_url": "https://www.google.com/maps/place/LING+Upper+West+Side/data=!4m2!3m1!1s0x89c2588ed6c8f2ef:0x6037cbb6ac8e3c34",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "Google Business Profile address: 105 W 77th St Apt 1, New York, NY 10024",
+    "provider": "LING Upper West Side",
+    "dossier_ref": {
+      "kind": "fact",
+      "key": "Google Business Profile address: 105 W 77th St Apt 1, New York, NY 10024"
+    },
+    "source_url": "https://www.google.com/maps/place/LING+Upper+West+Side/data=!4m2!3m1!1s0x89c2588ed6c8f2ef:0x6037cbb6ac8e3c34",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "ranking_evidence",
+    "provider": "TimeLyss Med Spa",
+    "dossier_ref": {
+      "kind": "ranking_evidence",
+      "key": "ranking_evidence"
+    },
+    "source_url": "https://timelyssmedspa.com/services/",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_rating",
+    "provider": "TimeLyss Med Spa",
+    "dossier_ref": {
+      "kind": "google_rating",
+      "key": "google_rating"
+    },
+    "source_url": "https://www.google.com/maps/place/TimeLyss+Med+Spa/data=!4m2!3m1!1s0x89c2597bb2f79a4d:0xd0aaa1e37ec714b6",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_review_count",
+    "provider": "TimeLyss Med Spa",
+    "dossier_ref": {
+      "kind": "google_review_count",
+      "key": "google_review_count"
+    },
+    "source_url": "https://www.google.com/maps/place/TimeLyss+Med+Spa/data=!4m2!3m1!1s0x89c2597bb2f79a4d:0xd0aaa1e37ec714b6",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "Google Business Profile address: 251 Central Prk W Ste 1C, New York, NY 10024",
+    "provider": "TimeLyss Med Spa",
+    "dossier_ref": {
+      "kind": "fact",
+      "key": "Google Business Profile address: 251 Central Prk W Ste 1C, New York, NY 10024"
+    },
+    "source_url": "https://www.google.com/maps/place/TimeLyss+Med+Spa/data=!4m2!3m1!1s0x89c2597bb2f79a4d:0xd0aaa1e37ec714b6",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "ranking_evidence",
+    "provider": "ZOHAR Aesthetics & Wellness",
+    "dossier_ref": {
+      "kind": "ranking_evidence",
+      "key": "ranking_evidence"
+    },
+    "source_url": "https://zohar.clinic/services",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_rating",
+    "provider": "ZOHAR Aesthetics & Wellness",
+    "dossier_ref": {
+      "kind": "google_rating",
+      "key": "google_rating"
+    },
+    "source_url": "https://www.google.com/maps/place/ZOHAR+Aesthetics+%26+Wellness/data=!4m2!3m1!1s0x89c259131e5fa0ef:0x1224d1b0a4707ee4",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_review_count",
+    "provider": "ZOHAR Aesthetics & Wellness",
+    "dossier_ref": {
+      "kind": "google_review_count",
+      "key": "google_review_count"
+    },
+    "source_url": "https://www.google.com/maps/place/ZOHAR+Aesthetics+%26+Wellness/data=!4m2!3m1!1s0x89c259131e5fa0ef:0x1224d1b0a4707ee4",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "Google Business Profile address: 2 W 86th St, New York, NY 10024",
+    "provider": "ZOHAR Aesthetics & Wellness",
+    "dossier_ref": {
+      "kind": "fact",
+      "key": "Google Business Profile address: 2 W 86th St, New York, NY 10024"
+    },
+    "source_url": "https://www.google.com/maps/place/ZOHAR+Aesthetics+%26+Wellness/data=!4m2!3m1!1s0x89c259131e5fa0ef:0x1224d1b0a4707ee4",
+    "observed_at": "2026-10-16"
+  }
+]

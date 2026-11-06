@@ -221,7 +221,7 @@ function contentDir(repo: RepoFixture, siteId: string): string {
   return path.join(repo.artifact, siteId, '04-content');
 }
 
-function writeConfig(repo: RepoFixture, siteIds: string[], suppliedFacts?: Record<string, Record<string, string>>): void {
+function writeConfig(repo: RepoFixture, siteIds: string[], suppliedFacts?: Record<string, Record<string, string>>, targetCity = 'Tucson'): void {
   const template = JSON.parse(fs.readFileSync(FIXTURE_CONFIG, 'utf8')) as Record<string, unknown>;
   const siteTemplate = (template.sites as Record<string, unknown>[])[0];
   writeJson(path.join(repo.control, 'satellite-network-config.json'), {
@@ -230,7 +230,7 @@ function writeConfig(repo: RepoFixture, siteIds: string[], suppliedFacts?: Recor
     sites: siteIds.map((id) => ({
       ...siteTemplate,
       site_id: id,
-      target_city: 'Tucson',
+      target_city: targetCity,
       domain: { mode: 'new', preferred_name: id.replace('-', '') + '.example' },
       ...(suppliedFacts?.[id] === undefined ? {} : { supplied_facts: suppliedFacts[id] })
     })),
@@ -6816,5 +6816,52 @@ describe('ranked row data exclusion', () => {
     const verdict = JSON.parse(fs.readFileSync(copyVerdictPath(repo), 'utf8')) as { bound_evidence_sha256: string; provenance?: string };
     expect(verdict.bound_evidence_sha256).toBe(baseline.evidence_sha256);
     expect(verdict.provenance).toBe('hand-written');
+  });
+
+  // category-total-credit criterion 4: checkPage reaches the exemption through
+  // runReviewPageChecks — a recorded excerpt whose only printed figure is the
+  // admitted category total verifies without a claim item, while a
+  // provider-owned 15 printed without its source is flagged.
+});
+
+// category-total-credit criterion 4: checkPage reaches the exemption through
+// runReviewPageChecks — a recorded excerpt whose only printed figure is the
+// admitted category total verifies without a claim item, while a
+// provider-owned 15 printed without its source is flagged.
+describe('category-total-credit through checkPage', () => {
+  test('the recorded total-only excerpt verifies clean, the provider-owned 15 flags', async () => {
+    const totalFixture = path.join(import.meta.dir, 'fixtures', 'category-total-credit');
+    const dossier = JSON.parse(fs.readFileSync(path.join(totalFixture, '00-network/providers.json'), 'utf8')) as Record<string, unknown>;
+    const geo = (dossier.geographies as Record<string, unknown>[]).find((g) => g.target_city === 'Greenwich Village');
+    const excerptBody = fs.readFileSync(path.join(totalFixture, 'excerpts', 'testosterone-clinics-new-york-reviewed', '04.md'), 'utf8');
+    const bindings = JSON.parse(fs.readFileSync(path.join(totalFixture, 'bindings', 'testosterone-clinics-new-york-reviewed.json'), 'utf8'));
+
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1'], undefined, 'Greenwich Village');
+    writeLedger(repo, ['site-1'], null);
+    writeJson(path.join(repo.artifact, '00-network/providers.json'), dossier);
+    writeLinkPlan(repo, 'site-1', 'footer', [
+      { slug: 'page-01', page_kind: 'provider_review' },
+      { slug: 'page-02', page_kind: 'provider_review' }
+    ]);
+    writeBriefWith(repo, 'site-1', 'page-01', 'provider_review', { provider_context: geo });
+    writeBriefWith(repo, 'site-1', 'page-02', 'provider_review', { provider_context: geo });
+    writePage(repo, 'site-1', 'page-01', 'provider_review', excerptBody);
+    writePage(repo, 'site-1', 'page-02', 'provider_review', 'Apollo House offers 15 categories.\n');
+    writeEvidence(repo, 'site-1', 'page-01', { claimBindings: bindings });
+    writeEvidence(repo, 'site-1', 'page-02', { claimBindings: bindings });
+    writeWeaveManifest(repo, 'site-1', [
+      { slug: 'page-01', kind: 'provider_review' },
+      { slug: 'page-02', kind: 'provider_review' }
+    ]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'run: ' + r.stderr + r.stdout).toBe(0);
+    const envelope = readRepairs(repo);
+    expect(envelope.repairs.find((entry) => entry.unit_id === 'site-1/page-01'), 'total-only excerpt emits nothing').toBeUndefined();
+    const flagged = envelope.repairs.find((entry) => entry.unit_id === 'site-1/page-02') as Record<string, unknown> | undefined;
+    expect(flagged, 'provider-owned 15 flags a repair entry').not.toBeUndefined();
+    expect(flagged!.items).toContain('claim_binding_wrong_provider: 15');
   });
 });

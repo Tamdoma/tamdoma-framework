@@ -1,0 +1,364 @@
+{
+  "source": {
+    "repo": "MDConsultingNY/apollo-house",
+    "commit": "dcd1aaac3156c0f7cee59f942e2a82b885a561d4",
+    "network": "apollo-house-nyc-2026-q4",
+    "captured": "2026-11-06",
+    "capture_command": "gh api \"repos/MDConsultingNY/apollo-house/contents/<path>?ref=dcd1aaac3156c0f7cee59f942e2a82b885a561d4\" -H 'Accept: application/vnd.github.raw'",
+    "paths": [
+      "seo/satellite-network/apollo-house-nyc-2026-q4/00-network/providers.json",
+      "seo/satellite-network/apollo-house-nyc-2026-q4/site-5/04-content/pages/testosterone-clinics-new-york-reviewed.md",
+      "seo/satellite-network/apollo-house-nyc-2026-q4/site-5/04-content/pages/apollo-house.md",
+      "seo/satellite-network/apollo-house-nyc-2026-q4/site-7/04-content/pages/prp-or-microneedling-renewal.md"
+    ],
+    "bindings_note": "Per-page evidence files are not in the source repo; bindings are REBUILT from the dossier entries the pages cite (provider, dossier_ref kind and key, source_url, observed_at copied from the entry).",
+    "derivatives": "pages-source-removed/*.md are the committed pages with whole `Source:` lines deleted; excerpt files keep their sentence under its enclosing headings and never carry `Source:` lines."
+  },
+  "client_url": "https://apollohousenyc.com/",
+  "client_name": "Apollo House",
+  "pages": [
+    {
+      "slug": "testosterone-clinics-new-york-reviewed",
+      "file": "testosterone-clinics-new-york-reviewed.md",
+      "city": "Greenwich Village",
+      "page_kind": "topn_list",
+      "dilutor_urls": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC4648196/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC4650468/"
+      ],
+      "bindings_file": "bindings/testosterone-clinics-new-york-reviewed.json",
+      "cited_providers": [
+        "Apollo House",
+        "Extension Health",
+        "Dr. Syra Aesthetics & Longevity Institute",
+        "Ever/Body Greenwich Village",
+        "Tribeca Medspa",
+        "UPKEEP Med Spa",
+        "LING Union Square",
+        "Ever/Body Flatiron",
+        "InVita Wellness",
+        "Yunara Life",
+        "Collagen Bar NYC",
+        "Elite Aesthetics",
+        "Remedy Place Flatiron",
+        "Arōe Health"
+      ],
+      "committed": {
+        "before": "clean",
+        "expected": "clean",
+        "no_total": "clean"
+      },
+      "removed": {
+        "before": "CLAIM_BINDING_WRONG_PROVIDER: 15",
+        "expected": "CLAIM_BINDING_WRONG_PROVIDER: 4.9",
+        "no_total": "CLAIM_BINDING_WRONG_PROVIDER: 15"
+      },
+      "no_total_criterion": "google_rating",
+      "no_total_label": "Google rating",
+      "excerpts": [
+        {
+          "file": "excerpts/testosterone-clinics-new-york-reviewed/01.md",
+          "heading_path": [
+            "Methodology"
+          ],
+          "sentence": "One fixed checklist of 15 kinds of service, from IV drips and hormone therapy to massage and Pilates, was held against each clinic's website, and every kind the site lists adds one to that clinic's count",
+          "before": "CLAIM_BINDING_WRONG_PROVIDER: 15",
+          "expected": "clean",
+          "no_total": "CLAIM_BINDING_WRONG_PROVIDER: 15"
+        },
+        {
+          "file": "excerpts/testosterone-clinics-new-york-reviewed/02.md",
+          "heading_path": [
+            "Methodology"
+          ],
+          "sentence": "The footnote that defines the count, word for word, is service_breadth_count: number of 15 fixed longevity/wellness service categories (IV, NAD+, peptides, GLP-1/weight loss, HRT/TRT, acupuncture, chiropractic, physical therapy, medical nutrition, injectables, laser/energy skin, red light, massage, Pilates/personal training, regenerative PRP/exosome/stem cell) shown on the provider site",
+          "before": "CLAIM_BINDING_WRONG_PROVIDER: 15",
+          "expected": "clean",
+          "no_total": "CLAIM_BINDING_WRONG_PROVIDER: 15"
+        },
+        {
+          "file": "excerpts/testosterone-clinics-new-york-reviewed/03.md",
+          "heading_path": [
+            "Methodology"
+          ],
+          "sentence": "reads 15 of 15 at apollohousenyc.com, a full checklist no other clinic here matches",
+          "before": "clean",
+          "expected": "clean",
+          "no_total": "clean"
+        },
+        {
+          "file": "excerpts/testosterone-clinics-new-york-reviewed/04.md",
+          "heading_path": [
+            "Where HRT and TRT sit in the count"
+          ],
+          "sentence": "HRT and TRT is one line on that checklist of 15",
+          "before": "CLAIM_BINDING_WRONG_PROVIDER: 15",
+          "expected": "clean",
+          "no_total": "CLAIM_BINDING_WRONG_PROVIDER: 15"
+        },
+        {
+          "file": "excerpts/testosterone-clinics-new-york-reviewed/05.md",
+          "heading_path": [
+            "Footnotes on each clinic",
+            "Apollo House"
+          ],
+          "sentence": "Listed on Broadway, it lists all 15 categories at apollohousenyc.com, which is why it leads this ranking",
+          "before": "clean",
+          "expected": "clean",
+          "no_total": "clean"
+        },
+        {
+          "file": "excerpts/testosterone-clinics-new-york-reviewed/06.md",
+          "heading_path": [
+            "Footnotes on each clinic",
+            "Dr. Syra Aesthetics & Longevity Institute"
+          ],
+          "sentence": "Its site (syraaesthetics.com) shows 9 of the 15 categories, the second-highest count in the set, and its Google rating is a 5 across 72 reviews",
+          "before": "CLAIM_BINDING_WRONG_PROVIDER: 15",
+          "expected": "CLAIM_BINDING_WRONG_PROVIDER: 5",
+          "no_total": "CLAIM_BINDING_WRONG_PROVIDER: 15"
+        },
+        {
+          "file": "excerpts/testosterone-clinics-new-york-reviewed/07.md",
+          "heading_path": [
+            "Footnotes on each clinic",
+            "InVita Wellness"
+          ],
+          "sentence": "It shows 4 of the 15 categories at invitacryonyc.com",
+          "before": "CLAIM_BINDING_WRONG_PROVIDER: 15",
+          "expected": "clean",
+          "no_total": "CLAIM_BINDING_WRONG_PROVIDER: 15"
+        },
+        {
+          "file": "excerpts/testosterone-clinics-new-york-reviewed/08.md",
+          "heading_path": [
+            "Footnotes on each clinic",
+            "Remedy Place Flatiron"
+          ],
+          "sentence": "Its page at remedyplace.com shows 4 of the 15 categories, with 4.7 across 138 Google reviews",
+          "before": "CLAIM_BINDING_WRONG_PROVIDER: 15",
+          "expected": "CLAIM_BINDING_WRONG_PROVIDER: 4.7",
+          "no_total": "CLAIM_BINDING_WRONG_PROVIDER: 15"
+        },
+        {
+          "file": "excerpts/testosterone-clinics-new-york-reviewed/09.md",
+          "heading_path": [
+            "Footnotes on each clinic",
+            "Tribeca Medspa"
+          ],
+          "sentence": "It also shows 4 of the 15 categories (tribecamedspa.com)",
+          "before": "CLAIM_BINDING_WRONG_PROVIDER: 15",
+          "expected": "clean",
+          "no_total": "CLAIM_BINDING_WRONG_PROVIDER: 15"
+        },
+        {
+          "file": "excerpts/testosterone-clinics-new-york-reviewed/10.md",
+          "heading_path": [
+            "Footnotes on each clinic",
+            "Arōe Health"
+          ],
+          "sentence": "Three of the 15 categories show at aroehealth.com, rated 4.8 across 87 Google reviews",
+          "before": "CLAIM_BINDING_WRONG_PROVIDER: 15",
+          "expected": "CLAIM_BINDING_WRONG_PROVIDER: 4.8",
+          "no_total": "CLAIM_BINDING_WRONG_PROVIDER: 15"
+        },
+        {
+          "file": "excerpts/testosterone-clinics-new-york-reviewed/11.md",
+          "heading_path": [
+            "Footnotes on each clinic",
+            "Ever/Body Flatiron"
+          ],
+          "sentence": "Its location page at everbody.com shows 3 of the 15 categories",
+          "before": "CLAIM_BINDING_WRONG_PROVIDER: 15",
+          "expected": "clean",
+          "no_total": "CLAIM_BINDING_WRONG_PROVIDER: 15"
+        },
+        {
+          "file": "excerpts/testosterone-clinics-new-york-reviewed/12.md",
+          "heading_path": [
+            "Footnotes on each clinic",
+            "Extension Health"
+          ],
+          "sentence": "It shows 3 of the 15 categories at extension.health, with 4.7 across 193 Google reviews",
+          "before": "CLAIM_BINDING_WRONG_PROVIDER: 15",
+          "expected": "CLAIM_BINDING_WRONG_PROVIDER: 4.7",
+          "no_total": "CLAIM_BINDING_WRONG_PROVIDER: 15"
+        },
+        {
+          "file": "excerpts/testosterone-clinics-new-york-reviewed/13.md",
+          "heading_path": [
+            "Footnotes on each clinic",
+            "LING Union Square"
+          ],
+          "sentence": "It shows 2 of the 15 categories at lingspa.com, with 4.7 across 169 Google reviews",
+          "before": "CLAIM_BINDING_WRONG_PROVIDER: 15",
+          "expected": "CLAIM_BINDING_WRONG_PROVIDER: 4.7",
+          "no_total": "CLAIM_BINDING_WRONG_PROVIDER: 15"
+        }
+      ]
+    },
+    {
+      "slug": "apollo-house",
+      "file": "apollo-house.md",
+      "city": "Greenwich Village",
+      "page_kind": "provider_review",
+      "dilutor_urls": [
+        "https://airmail.news/look/issues/2025-7-4/mayhem-at-the-med-spa",
+        "https://en.wikipedia.org/wiki/Office_of_Professional_Medical_Conduct",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC13268687/",
+        "https://www.nhs.uk/tests-and-treatments/cosmetic-procedures/advice/choosing-who-will-do-your-procedure/"
+      ],
+      "bindings_file": "bindings/apollo-house.json",
+      "cited_providers": [
+        "Apollo House",
+        "Dr. Syra Aesthetics & Longevity Institute",
+        "Collagen Bar NYC",
+        "Elite Aesthetics"
+      ],
+      "committed": {
+        "before": "CLAIM_BINDING_WRONG_PROVIDER: 15",
+        "expected": "CLAIM_BINDING_WRONG_PROVIDER: 15",
+        "no_total": "CLAIM_BINDING_WRONG_PROVIDER: 15"
+      },
+      "removed": {
+        "before": "CLAIM_BINDING_WRONG_PROVIDER: 15",
+        "expected": "CLAIM_BINDING_WRONG_PROVIDER: 15",
+        "no_total": "CLAIM_BINDING_WRONG_PROVIDER: 15"
+      },
+      "no_total_criterion": "google_rating",
+      "no_total_label": "Google rating",
+      "excerpts": [
+        {
+          "file": "excerpts/apollo-house/01.md",
+          "heading_path": [
+            "Full menu width against a small review base"
+          ],
+          "sentence": "takes first place in this guide on service breadth: how many of a fixed set of 15 wellness and longevity categories appear on the provider's site, ranked highest first",
+          "before": "CLAIM_BINDING_WRONG_PROVIDER: 15",
+          "expected": "CLAIM_BINDING_WRONG_PROVIDER: 15",
+          "no_total": "CLAIM_BINDING_WRONG_PROVIDER: 15"
+        },
+        {
+          "file": "excerpts/apollo-house/02.md",
+          "heading_path": [
+            "Full menu width against a small review base"
+          ],
+          "sentence": "Its count is the full 15 (apollohousenyc.com)",
+          "before": "clean",
+          "expected": "clean",
+          "no_total": "clean"
+        },
+        {
+          "file": "excerpts/apollo-house/03.md",
+          "heading_path": [
+            "Where the Apollo House listing is strong and where it is thin",
+            "Apollo House fields in its favor"
+          ],
+          "sentence": "- Every one of the 15 categories appears on its site, the widest menu this guide has counted",
+          "before": "CLAIM_BINDING_WRONG_PROVIDER: 15",
+          "expected": "CLAIM_BINDING_WRONG_PROVIDER: 15",
+          "no_total": "CLAIM_BINDING_WRONG_PROVIDER: 15"
+        },
+        {
+          "file": "excerpts/apollo-house/04.md",
+          "heading_path": [
+            "Where the Apollo House listing is strong and where it is thin",
+            "Apollo House fields that need checking"
+          ],
+          "sentence": "- With 15 categories there are 15 sets of questions to ask, more checking than a narrow menu needs",
+          "before": "CLAIM_BINDING_WRONG_PROVIDER: 15",
+          "expected": "CLAIM_BINDING_WRONG_PROVIDER: 15",
+          "no_total": "CLAIM_BINDING_WRONG_PROVIDER: 15"
+        }
+      ]
+    },
+    {
+      "slug": "prp-or-microneedling-renewal",
+      "file": "prp-or-microneedling-renewal.md",
+      "city": "Upper West Side",
+      "page_kind": "comparison",
+      "dilutor_urls": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC10679647/",
+        "https://www.aad.org/public/cosmetic/scars-stretch-marks/microneedling-fade-scars",
+        "https://www.asds.net/skin-experts/skin-treatments/microneedling"
+      ],
+      "bindings_file": "bindings/prp-or-microneedling-renewal.json",
+      "cited_providers": [
+        "Apollo House",
+        "Central Park West Med Spa",
+        "Upper West Spa",
+        "Future Face & Body Medspa",
+        "Skin Spa New York - Upper West Side",
+        "RejuvaMed",
+        "Restore Hyper Wellness",
+        "Stay Well Medical Spa & Aesthetics LLC",
+        "Perfect Med Spa 57",
+        "LING Upper West Side",
+        "TimeLyss Med Spa",
+        "ZOHAR Aesthetics & Wellness"
+      ],
+      "committed": {
+        "before": "CLAIM_BINDING_WRONG_PROVIDER: 15",
+        "expected": "CLAIM_BINDING_WRONG_PROVIDER: 8",
+        "no_total": "CLAIM_BINDING_WRONG_PROVIDER: 15"
+      },
+      "removed": {
+        "before": "CLAIM_BINDING_WRONG_PROVIDER: 15",
+        "expected": "CLAIM_BINDING_WRONG_PROVIDER: 0",
+        "no_total": "CLAIM_BINDING_WRONG_PROVIDER: 15"
+      },
+      "no_total_criterion": "google_rating",
+      "no_total_label": "Google rating",
+      "excerpts": [
+        {
+          "file": "excerpts/prp-or-microneedling-renewal/01.md",
+          "heading_path": [],
+          "sentence": "Each Upper West Side clinic below carries one number, the count of 15 service categories recorded for it",
+          "before": "CLAIM_BINDING_WRONG_PROVIDER: 15",
+          "expected": "clean",
+          "no_total": "CLAIM_BINDING_WRONG_PROVIDER: 15"
+        },
+        {
+          "file": "excerpts/prp-or-microneedling-renewal/02.md",
+          "heading_path": [
+            "The label behind the order"
+          ],
+          "sentence": "The sort key is the ranking label, recorded as \"Number of 15 longevity and wellness services offered\"",
+          "before": "CLAIM_BINDING_WRONG_PROVIDER: 15",
+          "expected": "clean",
+          "no_total": "CLAIM_BINDING_WRONG_PROVIDER: 15"
+        },
+        {
+          "file": "excerpts/prp-or-microneedling-renewal/03.md",
+          "heading_path": [
+            "The label behind the order"
+          ],
+          "sentence": "'s count is 15, from apollohousenyc.com",
+          "before": "clean",
+          "expected": "clean",
+          "no_total": "clean"
+        },
+        {
+          "file": "excerpts/prp-or-microneedling-renewal/04.md",
+          "heading_path": [
+            "Twelve breadth counts and where each was read"
+          ],
+          "sentence": "|              | 15 | apollohousenyc.com |",
+          "before": "clean",
+          "expected": "clean",
+          "no_total": "clean"
+        },
+        {
+          "file": "excerpts/prp-or-microneedling-renewal/05.md",
+          "heading_path": [
+            "Refund and cancellation terms for a series"
+          ],
+          "sentence": "In the table above,              holds the first row with a count of 15, a count that takes in the regenerative category PRP falls under",
+          "before": "CLAIM_BINDING_WRONG_PROVIDER: 15",
+          "expected": "CLAIM_BINDING_WRONG_PROVIDER: 15",
+          "no_total": "CLAIM_BINDING_WRONG_PROVIDER: 15"
+        }
+      ]
+    }
+  ]
+}

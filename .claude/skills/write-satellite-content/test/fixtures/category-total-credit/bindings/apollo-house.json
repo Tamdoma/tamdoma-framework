@@ -1,0 +1,162 @@
+[
+  {
+    "claim": "ranking_evidence",
+    "provider": "Apollo House",
+    "dossier_ref": {
+      "kind": "ranking_evidence",
+      "key": "ranking_evidence"
+    },
+    "source_url": "https://apollohousenyc.com/",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_rating",
+    "provider": "Apollo House",
+    "dossier_ref": {
+      "kind": "google_rating",
+      "key": "google_rating"
+    },
+    "source_url": "https://www.google.com/maps/place/Apollo+House/data=!4m2!3m1!1s0x89c2596dcf479875:0xa449ef86173d5e68",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_review_count",
+    "provider": "Apollo House",
+    "dossier_ref": {
+      "kind": "google_review_count",
+      "key": "google_review_count"
+    },
+    "source_url": "https://www.google.com/maps/place/Apollo+House/data=!4m2!3m1!1s0x89c2596dcf479875:0xa449ef86173d5e68",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "Google Business Profile address: 873 Broadway, New York, NY 10003",
+    "provider": "Apollo House",
+    "dossier_ref": {
+      "kind": "fact",
+      "key": "Google Business Profile address: 873 Broadway, New York, NY 10003"
+    },
+    "source_url": "https://www.google.com/maps/place/Apollo+House/data=!4m2!3m1!1s0x89c2596dcf479875:0xa449ef86173d5e68",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "ranking_evidence",
+    "provider": "Dr. Syra Aesthetics & Longevity Institute",
+    "dossier_ref": {
+      "kind": "ranking_evidence",
+      "key": "ranking_evidence"
+    },
+    "source_url": "https://syraaesthetics.com/",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_rating",
+    "provider": "Dr. Syra Aesthetics & Longevity Institute",
+    "dossier_ref": {
+      "kind": "google_rating",
+      "key": "google_rating"
+    },
+    "source_url": "https://www.google.com/maps/place/Dr.+Syra+Aesthetics+%26+Longevity+Institute/data=!4m2!3m1!1s0x2131ef16f170e31f:0x76e29648038dd007",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_review_count",
+    "provider": "Dr. Syra Aesthetics & Longevity Institute",
+    "dossier_ref": {
+      "kind": "google_review_count",
+      "key": "google_review_count"
+    },
+    "source_url": "https://www.google.com/maps/place/Dr.+Syra+Aesthetics+%26+Longevity+Institute/data=!4m2!3m1!1s0x2131ef16f170e31f:0x76e29648038dd007",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "Google Business Profile address: 492 6th Ave, New York, NY 10011",
+    "provider": "Dr. Syra Aesthetics & Longevity Institute",
+    "dossier_ref": {
+      "kind": "fact",
+      "key": "Google Business Profile address: 492 6th Ave, New York, NY 10011"
+    },
+    "source_url": "https://www.google.com/maps/place/Dr.+Syra+Aesthetics+%26+Longevity+Institute/data=!4m2!3m1!1s0x2131ef16f170e31f:0x76e29648038dd007",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "ranking_evidence",
+    "provider": "Collagen Bar NYC",
+    "dossier_ref": {
+      "kind": "ranking_evidence",
+      "key": "ranking_evidence"
+    },
+    "source_url": "https://collagenbar.nyc/pages/skin-care-treatments-morpheus-rf-microneedling/",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_rating",
+    "provider": "Collagen Bar NYC",
+    "dossier_ref": {
+      "kind": "google_rating",
+      "key": "google_rating"
+    },
+    "source_url": "https://www.google.com/maps/place/Collagen+Bar+NYC/data=!4m2!3m1!1s0x89c259e1867d0faf:0x58babb8a1540e598",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_review_count",
+    "provider": "Collagen Bar NYC",
+    "dossier_ref": {
+      "kind": "google_review_count",
+      "key": "google_review_count"
+    },
+    "source_url": "https://www.google.com/maps/place/Collagen+Bar+NYC/data=!4m2!3m1!1s0x89c259e1867d0faf:0x58babb8a1540e598",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "Google Business Profile address: 132 E 22nd St P1, New York, NY 10010",
+    "provider": "Collagen Bar NYC",
+    "dossier_ref": {
+      "kind": "fact",
+      "key": "Google Business Profile address: 132 E 22nd St P1, New York, NY 10010"
+    },
+    "source_url": "https://www.google.com/maps/place/Collagen+Bar+NYC/data=!4m2!3m1!1s0x89c259e1867d0faf:0x58babb8a1540e598",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "ranking_evidence",
+    "provider": "Elite Aesthetics",
+    "dossier_ref": {
+      "kind": "ranking_evidence",
+      "key": "ranking_evidence"
+    },
+    "source_url": "https://eliteaestheticsnyc.com/",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_rating",
+    "provider": "Elite Aesthetics",
+    "dossier_ref": {
+      "kind": "google_rating",
+      "key": "google_rating"
+    },
+    "source_url": "https://www.google.com/maps/place/Elite+Aesthetics/data=!4m2!3m1!1s0x89c25998536e14c9:0xa397b7bc7a9798f8",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_review_count",
+    "provider": "Elite Aesthetics",
+    "dossier_ref": {
+      "kind": "google_review_count",
+      "key": "google_review_count"
+    },
+    "source_url": "https://www.google.com/maps/place/Elite+Aesthetics/data=!4m2!3m1!1s0x89c25998536e14c9:0xa397b7bc7a9798f8",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "Google Business Profile address: 1145 Broadway Fl 2, New York, NY 10001",
+    "provider": "Elite Aesthetics",
+    "dossier_ref": {
+      "kind": "fact",
+      "key": "Google Business Profile address: 1145 Broadway Fl 2, New York, NY 10001"
+    },
+    "source_url": "https://www.google.com/maps/place/Elite+Aesthetics/data=!4m2!3m1!1s0x89c25998536e14c9:0xa397b7bc7a9798f8",
+    "observed_at": "2026-10-16"
+  }
+]
