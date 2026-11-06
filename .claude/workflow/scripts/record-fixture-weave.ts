@@ -115,15 +115,12 @@ const CAPTURE_DIR_REL = '.temp/hook-capture';
 const BLUEPRINT = 'satellite-network-v2';
 const STRIPPED_SESSION_ENV: string[] = ['CLAUDE_CODE_SUBAGENT_MODEL', 'CLAUDE_CODE_SUBAGENT_MODEL_FORCE', 'CLAUDE_CODE_EFFORT_LEVEL'];
 const DISPATCH_BIND_TIMEOUT_MS = 900_000;
-// Grant bounds (2026-11-05 operator grant): batch-type sessions =
-// emitted handoffs (create) + a pool of one mechanical repair per named site
-// + 1 copy repair session, at most 16; one mechanical round may spend the
-// pool on any site; copy-cycle judgment sessions <= 2.
-// The counters are asserted before every launch so an over-budget run
-// aborts instead of launching.
+// Grant bounds (grants[2], 2026-11-06): at most 24 sessions per run, of
+// which at most 2 are copy-cycle judgment. Create, mechanical and copy repair
+// sessions share one batch-type pool; the counters are asserted before every
+// launch so an over-budget run aborts instead of launching.
 const MAX_COPY_JUDGMENT_SESSIONS = 2;
-const MAX_COPY_REPAIR_ROUNDS = 1;
-const MAX_MECHANICAL_REPAIR_ROUNDS = 1;
+const MAX_BATCH_SESSIONS = 22;
 
 let SCRATCH_ROOT: string;
 let EVIDENCE_DIR: string;
@@ -743,7 +740,7 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
   const handoffFiles = emitCreateRound(consumer, paths, 2);
   const budget: SessionBudget = {
     batchLaunches: 0,
-    batchMax: handoffFiles.length + namedSites.length * MAX_MECHANICAL_REPAIR_ROUNDS + MAX_COPY_REPAIR_ROUNDS,
+    batchMax: MAX_BATCH_SESSIONS,
     judgmentSessions: 0,
   };
   for (const file of handoffFiles) {
@@ -928,9 +925,6 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
       repoRel(consumer.root, path.join(paths.handoffDir, gateId + '.json')),
     ], consumer.root, 'batch-lane repair');
     const repairFiles = out.stdout.split('\n').map((l) => l.trim()).filter((l) => l.endsWith('.json'));
-    if (copyRouted && repairFiles.length > 1) {
-      fail('session guard: copy repair requires ' + repairFiles.length + ' sessions; bound is 1');
-    }
     for (const file of repairFiles) {
       const doc = readJson<{ work?: { items?: { unit_id?: unknown }[] } }>(file);
       const ids = (doc.work?.items ?? []).map((item) => String(item.unit_id));
@@ -968,8 +962,6 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
     }
     if (namedPending.length === 0) break; // accepted: only baseline residue outside named units
     const copyRouted = namedPending.length > 0 && budget.judgmentSessions > 0;
-    if (copyRouted && copyRepairs >= MAX_COPY_REPAIR_ROUNDS) fail('copy repair round 2 exceeds the granted bound');
-    if (!copyRouted && mechanicalRepairs >= MAX_MECHANICAL_REPAIR_ROUNDS) fail('mechanical repair round 2 exceeds the bound');
     const repairRound = 3 + mechanicalRepairs + copyRepairs;
     if (copyRouted) copyRepairs += 1; else mechanicalRepairs += 1;
     await runRepairWave(namedPending, round.gateId, repairRound, copyRouted);
