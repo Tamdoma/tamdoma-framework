@@ -1,0 +1,562 @@
+[
+  {
+    "claim": "ranking_evidence",
+    "provider": "Apollo House",
+    "dossier_ref": {
+      "kind": "ranking_evidence",
+      "key": "ranking_evidence"
+    },
+    "source_url": "https://apollohousenyc.com/",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_rating",
+    "provider": "Apollo House",
+    "dossier_ref": {
+      "kind": "google_rating",
+      "key": "google_rating"
+    },
+    "source_url": "https://www.google.com/maps/place/Apollo+House/data=!4m2!3m1!1s0x89c2596dcf479875:0xa449ef86173d5e68",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_review_count",
+    "provider": "Apollo House",
+    "dossier_ref": {
+      "kind": "google_review_count",
+      "key": "google_review_count"
+    },
+    "source_url": "https://www.google.com/maps/place/Apollo+House/data=!4m2!3m1!1s0x89c2596dcf479875:0xa449ef86173d5e68",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "Google Business Profile address: 873 Broadway, New York, NY 10003",
+    "provider": "Apollo House",
+    "dossier_ref": {
+      "kind": "fact",
+      "key": "Google Business Profile address: 873 Broadway, New York, NY 10003"
+    },
+    "source_url": "https://www.google.com/maps/place/Apollo+House/data=!4m2!3m1!1s0x89c2596dcf479875:0xa449ef86173d5e68",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "ranking_evidence",
+    "provider": "Extension Health",
+    "dossier_ref": {
+      "kind": "ranking_evidence",
+      "key": "ranking_evidence"
+    },
+    "source_url": "https://extension.health/",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_rating",
+    "provider": "Extension Health",
+    "dossier_ref": {
+      "kind": "google_rating",
+      "key": "google_rating"
+    },
+    "source_url": "https://www.google.com/maps/place/Extension+Health/data=!4m2!3m1!1s0x89c2590744f7903d:0x383aa33369e80e4",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_review_count",
+    "provider": "Extension Health",
+    "dossier_ref": {
+      "kind": "google_review_count",
+      "key": "google_review_count"
+    },
+    "source_url": "https://www.google.com/maps/place/Extension+Health/data=!4m2!3m1!1s0x89c2590744f7903d:0x383aa33369e80e4",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "Google Business Profile address: 160 7th Ave S, New York, NY 10014",
+    "provider": "Extension Health",
+    "dossier_ref": {
+      "kind": "fact",
+      "key": "Google Business Profile address: 160 7th Ave S, New York, NY 10014"
+    },
+    "source_url": "https://www.google.com/maps/place/Extension+Health/data=!4m2!3m1!1s0x89c2590744f7903d:0x383aa33369e80e4",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "ranking_evidence",
+    "provider": "Dr. Syra Aesthetics & Longevity Institute",
+    "dossier_ref": {
+      "kind": "ranking_evidence",
+      "key": "ranking_evidence"
+    },
+    "source_url": "https://syraaesthetics.com/",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_rating",
+    "provider": "Dr. Syra Aesthetics & Longevity Institute",
+    "dossier_ref": {
+      "kind": "google_rating",
+      "key": "google_rating"
+    },
+    "source_url": "https://www.google.com/maps/place/Dr.+Syra+Aesthetics+%26+Longevity+Institute/data=!4m2!3m1!1s0x2131ef16f170e31f:0x76e29648038dd007",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_review_count",
+    "provider": "Dr. Syra Aesthetics & Longevity Institute",
+    "dossier_ref": {
+      "kind": "google_review_count",
+      "key": "google_review_count"
+    },
+    "source_url": "https://www.google.com/maps/place/Dr.+Syra+Aesthetics+%26+Longevity+Institute/data=!4m2!3m1!1s0x2131ef16f170e31f:0x76e29648038dd007",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "Google Business Profile address: 492 6th Ave, New York, NY 10011",
+    "provider": "Dr. Syra Aesthetics & Longevity Institute",
+    "dossier_ref": {
+      "kind": "fact",
+      "key": "Google Business Profile address: 492 6th Ave, New York, NY 10011"
+    },
+    "source_url": "https://www.google.com/maps/place/Dr.+Syra+Aesthetics+%26+Longevity+Institute/data=!4m2!3m1!1s0x2131ef16f170e31f:0x76e29648038dd007",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "ranking_evidence",
+    "provider": "Ever/Body Greenwich Village",
+    "dossier_ref": {
+      "kind": "ranking_evidence",
+      "key": "ranking_evidence"
+    },
+    "source_url": "https://everbody.com/locations/greenwich-village/",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_rating",
+    "provider": "Ever/Body Greenwich Village",
+    "dossier_ref": {
+      "kind": "google_rating",
+      "key": "google_rating"
+    },
+    "source_url": "https://www.google.com/maps/place/Ever%2FBody+Greenwich+Village/data=!4m2!3m1!1s0x89c259bc03b0efa9:0xd34fc2cb8e58fa12",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_review_count",
+    "provider": "Ever/Body Greenwich Village",
+    "dossier_ref": {
+      "kind": "google_review_count",
+      "key": "google_review_count"
+    },
+    "source_url": "https://www.google.com/maps/place/Ever%2FBody+Greenwich+Village/data=!4m2!3m1!1s0x89c259bc03b0efa9:0xd34fc2cb8e58fa12",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "Google Business Profile address: 69 University Pl, New York, NY 10003",
+    "provider": "Ever/Body Greenwich Village",
+    "dossier_ref": {
+      "kind": "fact",
+      "key": "Google Business Profile address: 69 University Pl, New York, NY 10003"
+    },
+    "source_url": "https://www.google.com/maps/place/Ever%2FBody+Greenwich+Village/data=!4m2!3m1!1s0x89c259bc03b0efa9:0xd34fc2cb8e58fa12",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "ranking_evidence",
+    "provider": "Tribeca Medspa",
+    "dossier_ref": {
+      "kind": "ranking_evidence",
+      "key": "ranking_evidence"
+    },
+    "source_url": "https://tribecamedspa.com/",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_rating",
+    "provider": "Tribeca Medspa",
+    "dossier_ref": {
+      "kind": "google_rating",
+      "key": "google_rating"
+    },
+    "source_url": "https://www.google.com/maps/place/Tribeca+Medspa/data=!4m2!3m1!1s0x89c259f5651ecb83:0x6acd5d236da30822",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_review_count",
+    "provider": "Tribeca Medspa",
+    "dossier_ref": {
+      "kind": "google_review_count",
+      "key": "google_review_count"
+    },
+    "source_url": "https://www.google.com/maps/place/Tribeca+Medspa/data=!4m2!3m1!1s0x89c259f5651ecb83:0x6acd5d236da30822",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "Google Business Profile address: 114 Hudson St, New York, NY 10013",
+    "provider": "Tribeca Medspa",
+    "dossier_ref": {
+      "kind": "fact",
+      "key": "Google Business Profile address: 114 Hudson St, New York, NY 10013"
+    },
+    "source_url": "https://www.google.com/maps/place/Tribeca+Medspa/data=!4m2!3m1!1s0x89c259f5651ecb83:0x6acd5d236da30822",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "ranking_evidence",
+    "provider": "UPKEEP Med Spa",
+    "dossier_ref": {
+      "kind": "ranking_evidence",
+      "key": "ranking_evidence"
+    },
+    "source_url": "https://upkeepmedspa.com/services/regenerative",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_rating",
+    "provider": "UPKEEP Med Spa",
+    "dossier_ref": {
+      "kind": "google_rating",
+      "key": "google_rating"
+    },
+    "source_url": "https://www.google.com/maps/place/UPKEEP+Med+Spa/data=!4m2!3m1!1s0x89c259fa3eb73f27:0x7e2af359901587c8",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_review_count",
+    "provider": "UPKEEP Med Spa",
+    "dossier_ref": {
+      "kind": "google_review_count",
+      "key": "google_review_count"
+    },
+    "source_url": "https://www.google.com/maps/place/UPKEEP+Med+Spa/data=!4m2!3m1!1s0x89c259fa3eb73f27:0x7e2af359901587c8",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "Google Business Profile address: 33 Bedford St, New York, NY 10014",
+    "provider": "UPKEEP Med Spa",
+    "dossier_ref": {
+      "kind": "fact",
+      "key": "Google Business Profile address: 33 Bedford St, New York, NY 10014"
+    },
+    "source_url": "https://www.google.com/maps/place/UPKEEP+Med+Spa/data=!4m2!3m1!1s0x89c259fa3eb73f27:0x7e2af359901587c8",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "ranking_evidence",
+    "provider": "LING Union Square",
+    "dossier_ref": {
+      "kind": "ranking_evidence",
+      "key": "ranking_evidence"
+    },
+    "source_url": "https://lingspa.com/",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_rating",
+    "provider": "LING Union Square",
+    "dossier_ref": {
+      "kind": "google_rating",
+      "key": "google_rating"
+    },
+    "source_url": "https://www.google.com/maps/place/LING+Union+Square/data=!4m2!3m1!1s0x89c259a2875da063:0xe0559c7ac97612f9",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_review_count",
+    "provider": "LING Union Square",
+    "dossier_ref": {
+      "kind": "google_review_count",
+      "key": "google_review_count"
+    },
+    "source_url": "https://www.google.com/maps/place/LING+Union+Square/data=!4m2!3m1!1s0x89c259a2875da063:0xe0559c7ac97612f9",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "Google Business Profile address: 61 E 11th St, New York, NY 10003",
+    "provider": "LING Union Square",
+    "dossier_ref": {
+      "kind": "fact",
+      "key": "Google Business Profile address: 61 E 11th St, New York, NY 10003"
+    },
+    "source_url": "https://www.google.com/maps/place/LING+Union+Square/data=!4m2!3m1!1s0x89c259a2875da063:0xe0559c7ac97612f9",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "ranking_evidence",
+    "provider": "Ever/Body Flatiron",
+    "dossier_ref": {
+      "kind": "ranking_evidence",
+      "key": "ranking_evidence"
+    },
+    "source_url": "https://everbody.com/locations/flatiron/",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_rating",
+    "provider": "Ever/Body Flatiron",
+    "dossier_ref": {
+      "kind": "google_rating",
+      "key": "google_rating"
+    },
+    "source_url": "https://www.google.com/maps/place/Ever%2FBody+Flatiron/data=!4m2!3m1!1s0x89c259345aacc945:0x5f00497ab52919d",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_review_count",
+    "provider": "Ever/Body Flatiron",
+    "dossier_ref": {
+      "kind": "google_review_count",
+      "key": "google_review_count"
+    },
+    "source_url": "https://www.google.com/maps/place/Ever%2FBody+Flatiron/data=!4m2!3m1!1s0x89c259345aacc945:0x5f00497ab52919d",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "Google Business Profile address: 16 W 17th St, New York, NY 10011",
+    "provider": "Ever/Body Flatiron",
+    "dossier_ref": {
+      "kind": "fact",
+      "key": "Google Business Profile address: 16 W 17th St, New York, NY 10011"
+    },
+    "source_url": "https://www.google.com/maps/place/Ever%2FBody+Flatiron/data=!4m2!3m1!1s0x89c259345aacc945:0x5f00497ab52919d",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "ranking_evidence",
+    "provider": "InVita Wellness",
+    "dossier_ref": {
+      "kind": "ranking_evidence",
+      "key": "ranking_evidence"
+    },
+    "source_url": "https://invitacryonyc.com/",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_rating",
+    "provider": "InVita Wellness",
+    "dossier_ref": {
+      "kind": "google_rating",
+      "key": "google_rating"
+    },
+    "source_url": "https://www.google.com/maps/place/InVita+Wellness/data=!4m2!3m1!1s0x89c2598f0af739b3:0xfeb378d81e1eb71",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_review_count",
+    "provider": "InVita Wellness",
+    "dossier_ref": {
+      "kind": "google_review_count",
+      "key": "google_review_count"
+    },
+    "source_url": "https://www.google.com/maps/place/InVita+Wellness/data=!4m2!3m1!1s0x89c2598f0af739b3:0xfeb378d81e1eb71",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "Google Business Profile address: 456 Broadway 2nd floor, New York, NY 10013",
+    "provider": "InVita Wellness",
+    "dossier_ref": {
+      "kind": "fact",
+      "key": "Google Business Profile address: 456 Broadway 2nd floor, New York, NY 10013"
+    },
+    "source_url": "https://www.google.com/maps/place/InVita+Wellness/data=!4m2!3m1!1s0x89c2598f0af739b3:0xfeb378d81e1eb71",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "ranking_evidence",
+    "provider": "Yunara Life",
+    "dossier_ref": {
+      "kind": "ranking_evidence",
+      "key": "ranking_evidence"
+    },
+    "source_url": "https://yunara.life/",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_rating",
+    "provider": "Yunara Life",
+    "dossier_ref": {
+      "kind": "google_rating",
+      "key": "google_rating"
+    },
+    "source_url": "https://www.google.com/maps/place/Yunara+Life/data=!4m2!3m1!1s0x89c259108d82088b:0xb8d41b63bb5b0019",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_review_count",
+    "provider": "Yunara Life",
+    "dossier_ref": {
+      "kind": "google_review_count",
+      "key": "google_review_count"
+    },
+    "source_url": "https://www.google.com/maps/place/Yunara+Life/data=!4m2!3m1!1s0x89c259108d82088b:0xb8d41b63bb5b0019",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "Google Business Profile address: 115 E 23rd St 10th floor, New York, NY 10010",
+    "provider": "Yunara Life",
+    "dossier_ref": {
+      "kind": "fact",
+      "key": "Google Business Profile address: 115 E 23rd St 10th floor, New York, NY 10010"
+    },
+    "source_url": "https://www.google.com/maps/place/Yunara+Life/data=!4m2!3m1!1s0x89c259108d82088b:0xb8d41b63bb5b0019",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "ranking_evidence",
+    "provider": "Collagen Bar NYC",
+    "dossier_ref": {
+      "kind": "ranking_evidence",
+      "key": "ranking_evidence"
+    },
+    "source_url": "https://collagenbar.nyc/pages/skin-care-treatments-morpheus-rf-microneedling/",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_rating",
+    "provider": "Collagen Bar NYC",
+    "dossier_ref": {
+      "kind": "google_rating",
+      "key": "google_rating"
+    },
+    "source_url": "https://www.google.com/maps/place/Collagen+Bar+NYC/data=!4m2!3m1!1s0x89c259e1867d0faf:0x58babb8a1540e598",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_review_count",
+    "provider": "Collagen Bar NYC",
+    "dossier_ref": {
+      "kind": "google_review_count",
+      "key": "google_review_count"
+    },
+    "source_url": "https://www.google.com/maps/place/Collagen+Bar+NYC/data=!4m2!3m1!1s0x89c259e1867d0faf:0x58babb8a1540e598",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "Google Business Profile address: 132 E 22nd St P1, New York, NY 10010",
+    "provider": "Collagen Bar NYC",
+    "dossier_ref": {
+      "kind": "fact",
+      "key": "Google Business Profile address: 132 E 22nd St P1, New York, NY 10010"
+    },
+    "source_url": "https://www.google.com/maps/place/Collagen+Bar+NYC/data=!4m2!3m1!1s0x89c259e1867d0faf:0x58babb8a1540e598",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "ranking_evidence",
+    "provider": "Elite Aesthetics",
+    "dossier_ref": {
+      "kind": "ranking_evidence",
+      "key": "ranking_evidence"
+    },
+    "source_url": "https://eliteaestheticsnyc.com/",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_rating",
+    "provider": "Elite Aesthetics",
+    "dossier_ref": {
+      "kind": "google_rating",
+      "key": "google_rating"
+    },
+    "source_url": "https://www.google.com/maps/place/Elite+Aesthetics/data=!4m2!3m1!1s0x89c25998536e14c9:0xa397b7bc7a9798f8",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_review_count",
+    "provider": "Elite Aesthetics",
+    "dossier_ref": {
+      "kind": "google_review_count",
+      "key": "google_review_count"
+    },
+    "source_url": "https://www.google.com/maps/place/Elite+Aesthetics/data=!4m2!3m1!1s0x89c25998536e14c9:0xa397b7bc7a9798f8",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "Google Business Profile address: 1145 Broadway Fl 2, New York, NY 10001",
+    "provider": "Elite Aesthetics",
+    "dossier_ref": {
+      "kind": "fact",
+      "key": "Google Business Profile address: 1145 Broadway Fl 2, New York, NY 10001"
+    },
+    "source_url": "https://www.google.com/maps/place/Elite+Aesthetics/data=!4m2!3m1!1s0x89c25998536e14c9:0xa397b7bc7a9798f8",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "ranking_evidence",
+    "provider": "Remedy Place Flatiron",
+    "dossier_ref": {
+      "kind": "ranking_evidence",
+      "key": "ranking_evidence"
+    },
+    "source_url": "https://remedyplace.com/clubs/flatiron",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_rating",
+    "provider": "Remedy Place Flatiron",
+    "dossier_ref": {
+      "kind": "google_rating",
+      "key": "google_rating"
+    },
+    "source_url": "https://www.google.com/maps/place/Remedy+Place+Flatiron/data=!4m2!3m1!1s0x89c2596853957885:0x6cef7846cb64817f",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_review_count",
+    "provider": "Remedy Place Flatiron",
+    "dossier_ref": {
+      "kind": "google_review_count",
+      "key": "google_review_count"
+    },
+    "source_url": "https://www.google.com/maps/place/Remedy+Place+Flatiron/data=!4m2!3m1!1s0x89c2596853957885:0x6cef7846cb64817f",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "Google Business Profile address: 12 W 21st St FRNT 1, New York, NY 10010",
+    "provider": "Remedy Place Flatiron",
+    "dossier_ref": {
+      "kind": "fact",
+      "key": "Google Business Profile address: 12 W 21st St FRNT 1, New York, NY 10010"
+    },
+    "source_url": "https://www.google.com/maps/place/Remedy+Place+Flatiron/data=!4m2!3m1!1s0x89c2596853957885:0x6cef7846cb64817f",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "ranking_evidence",
+    "provider": "Arōe Health",
+    "dossier_ref": {
+      "kind": "ranking_evidence",
+      "key": "ranking_evidence"
+    },
+    "source_url": "https://aroehealth.com/",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_rating",
+    "provider": "Arōe Health",
+    "dossier_ref": {
+      "kind": "google_rating",
+      "key": "google_rating"
+    },
+    "source_url": "https://www.google.com/maps/place/Ar%C5%8De+Health/data=!4m2!3m1!1s0x89c25928306d14d3:0x48d2738bc49aa1fa",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "google_review_count",
+    "provider": "Arōe Health",
+    "dossier_ref": {
+      "kind": "google_review_count",
+      "key": "google_review_count"
+    },
+    "source_url": "https://www.google.com/maps/place/Ar%C5%8De+Health/data=!4m2!3m1!1s0x89c25928306d14d3:0x48d2738bc49aa1fa",
+    "observed_at": "2026-10-16"
+  },
+  {
+    "claim": "Google Business Profile address: 172 Prince St, New York, NY 10012",
+    "provider": "Arōe Health",
+    "dossier_ref": {
+      "kind": "fact",
+      "key": "Google Business Profile address: 172 Prince St, New York, NY 10012"
+    },
+    "source_url": "https://www.google.com/maps/place/Ar%C5%8De+Health/data=!4m2!3m1!1s0x89c25928306d14d3:0x48d2738bc49aa1fa",
+    "observed_at": "2026-10-16"
+  }
+]

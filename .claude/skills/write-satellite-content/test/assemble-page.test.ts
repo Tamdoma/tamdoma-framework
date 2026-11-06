@@ -26,6 +26,9 @@ import { runMain } from './run-in-process';
 
 const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
 const ASSEMBLE = path.join(WORKTREE, '.claude/skills/write-satellite-content/scripts/assemble-page.ts');
+// category-total-credit: the recorded apollo-house dossier and the total-only
+// excerpt criterion 4 puts through assemble().
+const TOTAL_FIXTURE = path.join(import.meta.dir, 'fixtures', 'category-total-credit');
 const DATA_DIR = path.join(WORKTREE, '.claude/skills/write-satellite-content/data');
 const ajv = new Ajv2020({ allErrors: true, strict: false });
 const validateFrontmatter = ajv.compile(
@@ -262,6 +265,52 @@ describe('body h1 findings refuse with the body line and text', () => {
     const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
     expect(res.exit, res.stdout + res.stderr).toBe(0);
     expect(res.stdout).not.toContain('body_h1');
+  });
+});
+
+// category-total-credit criterion 4: assemble() reaches the exemption
+// through runReviewPageChecks — a recorded excerpt whose only printed figure
+// is the admitted category total assembles clean, while a provider's own
+// figure equal to the total printed without its source is a claim finding.
+describe('category-total-credit through assemble', () => {
+  const dossier = loadProvidersDossier(path.join(TOTAL_FIXTURE, '00-network/providers.json'));
+  const geo = dossier.geographies.find((g) => g.target_city === 'Greenwich Village') as DossierGeography;
+  const bindings = JSON.parse(fs.readFileSync(path.join(TOTAL_FIXTURE, 'bindings', 'testosterone-clinics-new-york-reviewed.json'), 'utf8'));
+  const excerptBody = fs.readFileSync(path.join(TOTAL_FIXTURE, 'excerpts', 'testosterone-clinics-new-york-reviewed', '04.md'), 'utf8');
+
+  function totalBrief(): Record<string, unknown> {
+    return baseBrief({
+      page_kind: 'provider_review',
+      provider_context: geo,
+      client_url: 'https://apollohousenyc.com/',
+      client_name: 'Apollo House',
+      dilutors: [],
+      proper_noun_allowlist: [],
+    });
+  }
+
+  test('the recorded total-only excerpt assembles clean', async () => {
+    const fx = makeSite();
+    const brief = totalBrief();
+    writeJson(fx.briefPath, brief);
+    write(fx.bodyPath, excerptBody);
+    // assembly checks claims on the post-injection body; with no client link
+    // that is '\n' + the session body (finalBodyFor's canonical form).
+    writeDraft(fx, expectedFinalBody(excerptBody, brief), { claim_bindings: bindings });
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(res.exit, res.stdout + res.stderr).toBe(0);
+    expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
+  });
+
+  test('a provider-owned 15 printed without its source is a claim finding', async () => {
+    const fx = makeSite();
+    const brief = totalBrief();
+    writeJson(fx.briefPath, brief);
+    write(fx.bodyPath, 'Apollo House offers 15 categories.\n');
+    writeDraft(fx, expectedFinalBody('Apollo House offers 15 categories.\n', brief), { claim_bindings: bindings });
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(res.exit, res.stdout + res.stderr).toBe(1);
+    expect(res.stdout).toContain('ASSEMBLY_FINDING paragraphs ' + SLUG + ' paragraph-1 claim_binding_wrong_provider: 15');
   });
 });
 
