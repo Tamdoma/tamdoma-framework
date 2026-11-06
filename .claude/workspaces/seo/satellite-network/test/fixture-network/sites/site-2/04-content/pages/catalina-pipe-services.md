@@ -4,41 +4,36 @@ _weave_run_id: content-batch-site-2
 _weaver_seed: 4b435f586c84830e
 _weaver_skill_version: 1.0.0
 kind: provider_review
-meta_description: 'Catalina Pipe Services in Tucson: what its public Google listing shows, pros and cons, and what to ask before you call.'
+meta_description: 'Catalina Pipe Services in Tucson: its Google rating and review count, points in its favor and points to weigh, and how it sits among nearby companies.'
 schema_payload_path: 02-schema/schema.json
 slug: catalina-pipe-services
 title: Catalina Pipe Services
 url_path: /drain-specialists/catalina-pipe-services
 ---
 
-# Catalina Pipe Services
+Catalina Pipe Services is a Tucson plumbing company that takes fifth place when local plumbers are ordered by Google rating, highest first.
 
-## Verdict
+## The record on its listing
 
-Catalina Pipe Services is a Tucson plumbing company with a 4.3 Google rating across 290 reviews, as observed on 2026-05-01 (maps.example). In the Tucson comparison on this site, it sits in the lower half of the field. Ranking here uses one measure, Google rating from highest to lowest, so this page reads public listing data and does not grade the work itself.
+Per maps.example, Catalina Pipe Services has a 4.3 Google rating from 290 reviews. That listing names plumbing as a primary service category and shows consistent weekday operating hours.
 
-## Pros and cons
+## Points in its favor
 
-**Pros**
+- Plumbing is the service category it lists first, which keeps the match with an ordinary plumbing request easy to see.
+- The weekday schedule is consistent, so you can expect the same hours from one week to the next.
+- Desert Line Plumbing, one place above, has a slightly better rating, so the two sit close together.
 
-- Public Google reviews you can read yourself before you call.
-- The listing names plumbing as a primary service category (maps.example, 2026-05-01).
-- The listing shows consistent weekday operating hours (maps.example, 2026-05-01).
+## Points to weigh
 
-**Cons**
+- Desert Line Plumbing has more reviews than Catalina Pipe Services does, so Catalina's rating rests on a smaller body of feedback.
+- Nothing on the listing speaks to weekend work. Ask directly if your problem cannot wait for a weekday.
 
-- The listing facts we gathered do not cover pricing, warranties, licensing, or response times, so this page does not judge them.
-- The rating and review count are a snapshot dated 2026-05-01 and can change.
-- The listing facts say nothing about weekends or after-hours calls. Ask before you need it.
+## Choosing between it and its neighbors
 
-## How it compares
+Desert Line Plumbing is one place above and Old Pueblo Drain Co one place below. Their listings read alike: each names plumbing as a primary service category and each shows consistent weekday hours. When listings look this similar, the quote and the answers you get on the phone do the real sorting.
 
-Across the Tucson providers we compared, Cottonwood Plumbing & Drain sits first on Google rating, with 4.9 across 612 reviews (maps.example, 2026-05-01). A lower rating on one list does not rule a company out, and a high one does not guarantee a good visit. Drain and pipe work in a busy household is where small details show up, so ask what each company would check first.
+Some jobs pull in more than one direction, for instance a fixture upgrade that also touches the hot water supply. For the fixture side, read the EPA's [factsheet on WaterSense labeled bathroom sink faucets](https://www.epa.gov/sites/default/files/2017-01/documents/ws-products-factsheet-bathroom-faucets.pdf). For the hot water side, the Department of Energy's [overview of tankless or demand-type water heaters](https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962) is worth a look. The trade press has also covered [the revised WaterSense faucet specification](https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/).
 
-A few outside pages are worth keeping open while you compare: [Metro Water's conservation rebates page](https://metrowater.com/conservation/conservation-rebates/), [basic information about lead in drinking water from the EPA](https://www.epa.gov/ground-water-and-drinking-water/basic-information-about-lead-drinking-water), and, if your property is on a septic system, [wastewater management from the Pima Association of Governments](https://pagregion.com/sustainability/water-quality/208-plan/wastewater-management/).
+## Before you phone Catalina
 
-Source: maps.example, 2026-05-01
-
-## Next step
-
-Before you call, write down what the pipe or drain does under normal use, what has failed, and when. Ask Catalina Pipe Services, and any other company you contact, what it would inspect first and what it would put in writing.
+Call Catalina Pipe Services with the specifics of your job, ask for a written quote, and put the same questions to one neighbor from the ranking.

@@ -1,0 +1,34 @@
+{
+  "slug": "draining-scale-fast",
+  "meta_description": "What the yearly tank sediment flush does and how to find it as a separate line on a water heater quote.",
+  "applied_ideas": [],
+  "claim_bindings": [],
+  "topic_bindings": [
+    {
+      "fact_id": "3a3fce22a69fda02",
+      "passage": "Flushing a tank water heater once a year clears sediment that insulates the burner or element, restores efficiency, and quiets the rumbling that scale causes."
+    }
+  ],
+  "quotations": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "the International Plumbing Code page from ICC",
+      "target_url": "https://www.iccsafe.org/content/international-plumbing-code-ipc-home-page/",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked source and the sentence around it points the reader to that source."
+    },
+    {
+      "anchor_text": "IAPMO Codes",
+      "target_url": "https://codes.iapmo.org/",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked source and the sentence around it points the reader to that source."
+    }
+  ],
+  "anchor_judgments_body_sha256": "8aa94bc81b6ac47a10357319c9ff56389f3f800a4150facacdad461737a72d5b",
+  "_schema_version": "1.0.0",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "8aa94bc81b6ac47a10357319c9ff56389f3f800a4150facacdad461737a72d5b"
+  }
+}

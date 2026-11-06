@@ -4,31 +4,31 @@ _weave_run_id: content-batch-site-4
 _weaver_seed: 8749dc5c8d194dd6
 _weaver_skill_version: 1.0.0
 kind: question_detail
-meta_description: How to describe a noisy water heater and what to ask a contractor to put in writing before agreeing a price.
+meta_description: What rumbling, popping, hissing or snapping from a water heater usually points to, per the Department of Energy, and what a quote should spell out.
 schema_payload_path: 02-schema/schema.json
 slug: why-is-my-water-heater-making-strange-noises
 title: Why is my water heater making strange noises?
 url_path: /water-heaters/why-is-my-water-heater-making-strange-noises
 ---
 
-# Why is my water heater making strange noises?
+A water heater that starts popping at night gets attention fast. The sound itself carries more information than most people expect, so listen before you call.
 
-## Short answer
+## What the noise usually means
 
-We do not know which noise your heater is making or why, and a sound on its own rarely settles that. Describe the noise as precisely as you can, because that description decides what the person you call will check first.
+The Department of Energy lays it out like this: "Rumbling, popping, or banging from a water heater is sediment boiling on the tank bottom, and a flush usually quiets it; a hiss or snap on electric units can be scale cooking off the elements."
 
-## Diagnostic context
+Match your sound to that sentence. A rumble, pop or bang points to the tank bottom. A hiss or snap on an electric unit points to the elements. If your heater runs on something other than electricity, the second half does not apply to you.
 
-Listen at different times and write down what you hear. Is it a pop, a hiss, a hum, a knock, or a rumble? Does it happen while the heater is heating, while water is running, or at rest? Does it come with any change in how hot the water gets? We did not hear your heater and we have no measured causes to cite, so this page gives you the questions and leaves the answers to an inspection.
+## Describe the sound precisely
 
-If a noisy heater ends up needing replacement, ask whether the work needs a permit. We do not know the rules where you live. For a sense of what a permit question looks like, see the [Tucson permitting FAQ](https://www.tucsonaz.gov/Departments/Planning-Development-Services/Development-Tools-Resources/Permitting-FAQ). It is another city's page, so use it as an example of what to ask and not as your local rule.
+Write down when it happens: while the heater is heating, while water is running, or at rest. Say whether it comes with any change in how hot the water gets. A technician who hears "a pop while it heats, every evening" starts in a better place than one who hears "it's loud."
 
-## Next steps
+## What a quote should spell out
 
-Ask each person who quotes the job to say whether the price includes permits, hauling away the old unit, and any fittings that turn up as needed. Also ask whether you are holding a bid or an estimate, and what would change the final number.
+If the fix is a flush, ask what the visit includes and how it is billed. If the answer becomes replacement, ask for the old unit's removal and any permits to be listed as their own lines, and ask whether the number is a ballpark or a firm quote.
 
-Two more pages show how other places handle paperwork around water: a state lookup for an [existing liquid waste permit](https://www.env.nm.gov/septic/find-an-existing-liquid-waste-permit/) and a [wastewater management overview from the Pima Association of Governments](https://pagregion.com/sustainability/water-quality/208-plan/wastewater-management/). Neither covers water heaters directly, so read them as background on how permits and records are organized.
+Replacement raises code questions. The ICC publishes the [2018 International Plumbing Code](https://codes.iccsafe.org/content/Ipc2018) online, and a plumber can tell you whether your area follows it. For water use more broadly, there is [NMSU's water conservation page](https://aces.nmsu.edu/county/mora/water-conserve.html), and the Albuquerque Bernalillo County Water Utility Authority lists [efficient washing machine rebates](https://www.abcwua.org/conservation-rebates-washing-machines/) if you are reviewing the household's water habits at the same time.
 
-## Expert note
+## A veteran's last word
 
-Ask for the likely cause to be named in writing before any price is agreed.
+Ask for the likely cause to be named in writing before any price is agreed. A named cause gives you something to hold the final bill against.

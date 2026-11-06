@@ -4,27 +4,27 @@ _weave_run_id: content-batch-site-4
 _weaver_seed: d538e71f95889c93
 _weaver_skill_version: 1.0.0
 kind: question_detail
-meta_description: 'How to read a quote for drain odor work: finding the source versus a fix, estimate versus bid, and what could raise the price.'
+meta_description: Keep drain odors away by checking traps, tailpieces, and vents, per the ASHRAE Plumbing Guide.
 schema_payload_path: 02-schema/schema.json
 slug: how-can-i-prevent-foul-odors-from-my-drains
 title: How can I prevent foul odors from my drains?
 url_path: /maintenance-and-prevention/how-can-i-prevent-foul-odors-from-my-drains
 ---
 
-# How can I prevent foul odors from my drains?
+A drain smell is hard to ignore, and the cause is usually easier to sort out than the odor suggests.
 
-## Short answer
+## The short answer
 
-This page does not name a cause of drain odors or a way to prevent them, because nothing it draws on backs either. It helps you read a quote from a company that says it can.
+According to the ASHRAE Plumbing Guide, foul drain odors stay away when traps hold water, tailpieces are brushed clean of biofilm, and vents keep sewer gas moving out the roof instead of into the room.
 
-## What to check first
+## Three places to check
 
-Note which drains are involved and when you notice the smell, and give each company the same description. Ask whether the price is for finding the source, for a fix, or for both. A quote that names only a fix leaves you to ask about the first step.
+Look at the trap first, then the tailpiece, then the vent. That order follows the path from the part you can see to the part on the roof.
 
-## Next steps
+## Related public pages on drains and water
 
-Ask whether the number is an estimate or a bid, and what could raise it. Outside pages can give you a reference point if a quote branches into other work. If a toilet is part of it, [the EPA's page on residential WaterSense toilets](https://www.epa.gov/watersense/residential-toilets) explains the label. [Metro Water's conservation rebates page](https://metrowater.com/conservation/conservation-rebates/) shows how one utility describes its rebates. If a quote cites product standards, [the 2020 NSF/ANSI/CAN 61 listing for drinking water system components](https://codes.iccsafe.org/content/NSF612020P1) is the text of one such standard. If a permit is mentioned, [Pima County's permit types page](https://www.pima.gov/1156/Permit-Types) lists what that county offers.
+The [2018 International Plumbing Code](https://codes.iccsafe.org/content/Ipc2018) sets out plumbing rules, and the [NMSU water conservation page](https://aces.nmsu.edu/county/mora/water-conserve.html) is a general reference on household water. The Albuquerque Bernalillo County Water Utility Authority lists [efficient washing machine rebates](https://www.abcwua.org/conservation-rebates-washing-machines/), and the University of Arizona Cooperative Extension offers a guide to the [household septic system](https://extension.arizona.edu/publication/understanding-your-household-septic-system).
 
-## Expert note
+## A closing observation
 
-This page is a pricing explainer, not a diagnosis. Whoever works on the drains should say what they found, and you can ask for it in writing alongside the price.
+Three checks, done in order, give you something concrete to report to anyone you call about the smell.

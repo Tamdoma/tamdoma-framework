@@ -1,0 +1,34 @@
+{
+  "slug": "bleeding-the-radiant-loop",
+  "meta_description": "A counted checklist for bleeding a radiant heating loop, and how to read a quote's line items against it.",
+  "applied_ideas": [],
+  "claim_bindings": [],
+  "topic_bindings": [
+    {
+      "fact_id": "848ca1b36c6cbe00",
+      "passage": "Bleeding a radiant heating loop means opening the bleed valve at the high point of each zone with the circulator off until water runs without air sputter."
+    }
+  ],
+  "quotations": [],
+  "anchor_judgments": [
+    {
+      "target_url": "https://www.iccsafe.org/content/international-plumbing-code-ipc-home-page/",
+      "anchor_text": "IPC overview at ICC",
+      "verdict": "YES",
+      "rationale": "Offered as code background for plumbing work; the sentence makes no claim about the page's subject."
+    },
+    {
+      "target_url": "https://codes.iapmo.org/",
+      "anchor_text": "IAPMO Codes",
+      "verdict": "YES",
+      "rationale": "Named as a reference for plumbing rule wording; no claim about its contents."
+    }
+  ],
+  "anchor_judgments_body_sha256": "eba66f178bd179aa3d2ca718999b7f889bab79e0846d56973f1fdaeea0a1267b",
+  "_schema_version": "1.0.0",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "eba66f178bd179aa3d2ca718999b7f889bab79e0846d56973f1fdaeea0a1267b"
+  }
+}

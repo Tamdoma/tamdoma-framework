@@ -1,0 +1,35 @@
+{
+  "slug": "thank-you",
+  "meta_description": "The end of the contact path, with pointers back to this site's coverage and three references to read next.",
+  "applied_ideas": [],
+  "claim_bindings": [],
+  "topic_bindings": [],
+  "quotations": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "NSF/ANSI 61-2010 on drinking water system components and health effects",
+      "target_url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+      "verdict": "YES",
+      "rationale": "The anchor words name the linked page and the sentence around it points the reader to that page for further reading."
+    },
+    {
+      "anchor_text": "Rules, forms and other aides for designers",
+      "target_url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+      "verdict": "YES",
+      "rationale": "The anchor words name the linked page and the sentence around it points the reader to that page for further reading."
+    },
+    {
+      "anchor_text": "EPA Researchers Share Approaches to Identify Lead Service Lines",
+      "target_url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
+      "verdict": "YES",
+      "rationale": "The anchor words name the linked page and the sentence around it points the reader to that page for further reading."
+    }
+  ],
+  "anchor_judgments_body_sha256": "4907644108c4fa4c36a46febfb5668f751539879fd80e0e3824d3e0e92823799",
+  "_schema_version": "1.0.0",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "4907644108c4fa4c36a46febfb5668f751539879fd80e0e3824d3e0e92823799"
+  }
+}

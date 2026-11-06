@@ -19,7 +19,17 @@
   "proper_noun_allowlist": [
     "Cottonwood Plumbing & Drain",
     "How We Make Pricing Legible",
-    "Albuquerque"
+    "International Plumbing Code",
+    "NMSU: Water Conservation",
+    "International Plumbing",
+    "Water Conservation",
+    "NMSU Extension",
+    "Plumbing Code",
+    "Albuquerque",
+    "NMSU: Water",
+    "Tucson",
+    "ICC",
+    "NM"
   ],
   "provider_context": null,
   "client_url": "https://cottonwood-plumbing.example/",
@@ -43,9 +53,9 @@
       "State only what the method supports: Surveys published rate guides and cost databases, then explains the spread."
     ]
   },
-  "tone_of_voice": "Field Ledger Manual sounds measured, practical, and evidence-led, through the field veteran lens for plumbing questions in Albuquerque, NM.",
+  "tone_of_voice": "Albuquerque Plumbing Answers sounds measured, practical, and evidence-led, through the field veteran lens for plumbing questions in Albuquerque, NM.",
   "temperament": "neutral",
-  "writing_instructions": "Write as Field Ledger Manual: Favor diagnostic order, plain evidence, and practical thresholds that let readers compare symptoms, causes, and next actions without guesswork, keep the field veteran stance visible, answer the user's likely follow-up, and make Albuquerque, NM feel specific without overusing place names.",
+  "writing_instructions": "Write as Albuquerque Plumbing Answers: Favor diagnostic order, plain evidence, and practical thresholds that let readers compare symptoms, causes, and next actions without guesswork, keep the field veteran stance visible, answer the user's likely follow-up, and make Albuquerque, NM feel specific without overusing place names.",
   "voice_seed": {
     "sentence_length_band": {
       "min": 9,

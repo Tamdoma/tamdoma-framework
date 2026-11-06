@@ -1,0 +1,40 @@
+{
+  "slug": "removing-hair-from-a-shower-trap",
+  "meta_description": "Remove hair from a shower trap with a plastic drain strip or a bent wire hook.",
+  "applied_ideas": [],
+  "claim_bindings": [],
+  "topic_bindings": [
+    {
+      "fact_id": "7c48abae30756721",
+      "passage": "Hair caught in a shower trap comes out with a plastic drain strip or a bent wire hook fed past the stopper, pulled out a few inches at a time until the drain runs free."
+    }
+  ],
+  "quotations": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "The ICC page on the International Plumbing Code",
+      "target_url": "https://www.iccsafe.org/content/international-plumbing-code-ipc-home-page/",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked source and the sentence around it points the reader to that source."
+    },
+    {
+      "anchor_text": "IAPMO Codes",
+      "target_url": "https://codes.iapmo.org/",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked source and the sentence around it points the reader to that source."
+    },
+    {
+      "anchor_text": "This Old House shows how to fix a leaking toilet",
+      "target_url": "https://www.thisoldhouse.com/bathrooms/21017864/how-to-fix-a-leaky-or-runny-toilet",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked source and the sentence around it points the reader to that source."
+    }
+  ],
+  "anchor_judgments_body_sha256": "39db3322e5ce0e8f4fddd6445df29f346704300c8320a351dbe3fda9909eecbd",
+  "_schema_version": "1.0.0",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "39db3322e5ce0e8f4fddd6445df29f346704300c8320a351dbe3fda9909eecbd"
+  }
+}

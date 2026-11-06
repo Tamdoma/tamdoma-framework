@@ -4,26 +4,23 @@ _weave_run_id: content-batch-site-4
 _weaver_seed: f59600cdf1d22ce1
 _weaver_skill_version: 1.0.0
 kind: geo_cluster
-meta_description: Pricing questions for Corrales homeowners to ask before a plumbing quote arrives, plus licensing and permit references to check.
+meta_description: Plumbing in Corrales, a village inside the Albuquerque metro, with local permit and well and septic points to raise when comparing quotes.
 schema_payload_path: 02-schema/schema.json
 slug: corrales
 title: Corrales
 url_path: /corrales
 ---
 
-# Corrales
+## Corrales within the Albuquerque metro
 
-## Pricing questions for Corrales
+Corrales falls inside the Albuquerque coverage this site keeps, so its plumbing questions are read here the same way as any other.
 
-This page collects the pricing questions a Corrales homeowner might want answered before a plumbing quote arrives. The site exists to explain what a fair price looks like before a real quote is on the table, using published rate guides and cost databases to explain the spread.
+FEMA Mitigation Guides describes Corrales as a village inside the Albuquerque metro, where plumbing permits run through the village inspection office and many older properties still carry well and septic service.
 
-## Questions to ask about a Corrales quote
+## What Corrales changes about the price
 
-- Does the company serve Corrales, and is anything about the address priced into the number?
-- Is the number a bid or an estimate?
-- What would change the number once someone has seen the job?
-- Which permits, if any, does the company expect the job to need, and who arranges them?
+The permit route and the well and septic service are the two local points above. A reader comparing quotes for work in the village can ask whether each figure accounts for them, and whether it is a ballpark figure or a firm quote.
 
-## Service area context
+## Reference material
 
-Ask the company which licensing and permitting rules apply to your address, and where you can confirm them yourself. For a sense of what a published licensing guide looks like, AZAGC publishes an [Arizona contractor license requirements guide](https://azagc.org/industry-resources/contractor-licensing-arizona). It covers Arizona, so confirm which rules apply to your own job. For work that involves a septic system, there is a [New Mexico Environment Department liquid waste permitting process page](https://www.env.nm.gov/septic/liquid-waste-permitting-process/) that is worth reading before you agree to a number.
+The [2018 International Plumbing Code](https://codes.iccsafe.org/content/Ipc2018) is the published code text, and [NMSU: Water Conservation](https://aces.nmsu.edu/county/mora/water-conserve.html) is a water-use page from NMSU.

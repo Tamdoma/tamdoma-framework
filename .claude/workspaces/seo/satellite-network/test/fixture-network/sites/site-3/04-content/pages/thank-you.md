@@ -4,19 +4,19 @@ _weave_run_id: content-batch-site-3
 _weaver_seed: cf08bb6412462b1e
 _weaver_skill_version: 1.0.0
 kind: thank_you
-meta_description: Your request form went through. Use the site coverage on line-item costs, hidden fees and quote-versus-invoice gaps while you wait.
+meta_description: 'Line-item cost breakdowns, hidden fees, and quote-versus-bill gaps: the subjects behind every page, with pointers back to the coverage.'
 schema_payload_path: 02-schema/schema.json
 slug: thank-you
 title: Thank You
 url_path: /contact/thank-you
 ---
 
-# Thank You
+Line-item cost breakdowns, hidden fees, and the gaps between a quote and a final bill are the three subjects behind every page here, written for readers pricing plumbing work in Albuquerque.
 
-## Your request went through
+## Where the coverage goes next
 
-The form was submitted and this page is the confirmation.
+Any article can be read against those three. For code background while you read, try the [IPC overview at ICC](https://www.iccsafe.org/content/international-plumbing-code-ipc-home-page/).
 
-## Where to go next
+## Keep your numbers handy
 
-While you wait, the articles on this site break plumbing jobs into line items, hidden fees and the points where a quote differs from the final invoice. Pick the job closest to yours and fill in its worksheet. Two public references to read in the meantime are [the Pima County wastewater reclamation element](https://www.pima.gov/2f-wastewater-reclamation-element) and [the WaterSense statistics and facts page](https://www.epa.gov/watersense/statistics-and-facts).
+Keep your quoted total and its named lines nearby as you read, and compare them with a reference such as [IAPMO Codes](https://codes.iapmo.org/).

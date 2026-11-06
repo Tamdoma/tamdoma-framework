@@ -4,29 +4,33 @@ _weave_run_id: content-batch-site-3
 _weaver_seed: 4ef0b646414b2024
 _weaver_skill_version: 1.0.0
 kind: topic_hub
-meta_description: 'Household drain and sewer care as a budget: gurgle sounds, drain cleaners and shower trap hair, plus terms to check on any quote.'
+meta_description: Household drain and sewer maintenance, with drain cleaner types, the main cleanout and guides to each task.
 schema_payload_path: 02-schema/schema.json
 slug: drain-and-sewer-care-hub
 title: Drain and Sewer Care
 url_path: /drain-and-sewer-care-hub
 ---
 
-# Drain and Sewer Care
+Household drain and sewer maintenance covers the routine clearing, cleaning and inspection that keeps waste water moving out of a home. This hub lists each task on its own so it can be priced on its own.
 
-On this site, drain and sewer care means the household drain and sewer jobs you can plan for before anyone sends a quote. Each article below breaks one job into line items so you can compare a quote with your own sums. Drains are not the only fixture a quote may bundle in, and a running toilet is a separate repair. A repair walkthrough on [how to fix a running toilet](https://www.thisoldhouse.com/plumbing/how-to-fix-a-running-toilet) is a useful comparison for any line that mentions one.
+## Two facts that change the price
 
-## Articles in this topic
+The ASHRAE Plumbing Guide compares drain cleaner types. Here is its wording. Enzyme and bacteria drain cleaners work slowly but are safe for pipes and septic systems, while chemical openers generate heat that can soften plastic traps and corrode older metal lines.
 
-- **Decoding gurgle sounds:** how to log what you hear and what a slow kitchen drain quote should itemize.
-- **Choosing a safer drain cleaner:** how to compare labels and work out cost per use.
-- **Removing hair from a shower trap:** the tools to price and the questions to ask before you open anything.
+The same guide describes the main cleanout. Here is its wording. The main cleanout is a capped fitting on the building drain near the foundation or property line, and the cap threads off counterclockwise to open the line for a sewer auger.
 
-## Terms you will see on a quote
+A slow cleaner and a fast chemical one are different purchases, and a cleanout is the access point a sewer auger needs. Those are separate lines worth asking about on any quote.
 
-**Septic system.** Ask whether the job involves one. If it does, the state environment department's [liquid waste permitting process page](https://www.env.nm.gov/septic/liquid-waste-permitting-process/) is a published place to ask whether a permit applies to your job.
+## The drain care guides
 
-**Licensed contractor.** Ask any bidder how licensing works in your state. A state agency in Arizona publishes a [what-you-need-to-know page on contracting in Arizona](https://roc.az.gov/news/contracting-arizona-heres-what-you-need-know) as an example of a state-level licensing explainer. Look up your own state's version.
+- [Decoding Gurgle Sounds](/drain-and-sewer-care-hub/decoding-gurgle-sounds) covers slow kitchen drain clearing.
+- [Choosing a Safer Drain Cleaner](/drain-and-sewer-care-hub/choosing-a-safer-drain-cleaner) covers drain cleaner selection.
+- [Removing Hair From a Shower Trap](/drain-and-sewer-care-hub/removing-hair-from-a-shower-trap) covers shower trap hair removal.
+- [Reading a Main Cleanout Cap](/drain-and-sewer-care-hub/reading-a-main-cleanout-cap)
+- [Cleaning the Pop Up Stopper](/drain-and-sewer-care-hub/cleaning-the-pop-up-stopper)
 
-## Next steps
+## What the code says about drain access
 
-Open the article that matches your problem and write its line items on paper before you call. Water heater questions have their own hub, water heater upkeep.
+For plumbing work in Albuquerque, NM, the published plumbing code is the neutral reference when a quote mentions drain access. [The ICC page on the International Plumbing Code](https://www.iccsafe.org/content/international-plumbing-code-ipc-home-page/) and [IAPMO Codes](https://codes.iapmo.org/) are the two places to read it. For a different fixture, [This Old House shows how to fix a leaking toilet](https://www.thisoldhouse.com/bathrooms/21017864/how-to-fix-a-leaky-or-runny-toilet).
+
+Begin with the cleaner guide, then move to the guide that matches the sound or symptom in your own drain.

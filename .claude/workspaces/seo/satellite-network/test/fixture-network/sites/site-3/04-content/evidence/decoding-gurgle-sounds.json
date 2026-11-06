@@ -1,0 +1,46 @@
+{
+  "slug": "decoding-gurgle-sounds",
+  "meta_description": "What a gurgling drain points to and what to ask before paying for a drain-clearing charge.",
+  "applied_ideas": [],
+  "claim_bindings": [],
+  "topic_bindings": [
+    {
+      "fact_id": "514c63c5c96da1b0",
+      "passage": "A gurgling drain usually means the vent is blocked: the fixture pulls air through its own trap instead of the vent stack, and the glugging sound is the trap seal giving way."
+    }
+  ],
+  "quotations": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "The ICC page on the International Plumbing Code",
+      "target_url": "https://www.iccsafe.org/content/international-plumbing-code-ipc-home-page/",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked source and the sentence around it points the reader to that source."
+    },
+    {
+      "anchor_text": "IAPMO Codes",
+      "target_url": "https://codes.iapmo.org/",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked source and the sentence around it points the reader to that source."
+    },
+    {
+      "anchor_text": "This Old House on fixing a leaking toilet",
+      "target_url": "https://www.thisoldhouse.com/bathrooms/21017864/how-to-fix-a-leaky-or-runny-toilet",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked source and the sentence around it points the reader to that source."
+    },
+    {
+      "anchor_text": "The City of Tucson's residential permits page",
+      "target_url": "https://www.tucsonaz.gov/Departments/Planning-Development-Services/Permits/Residential-Permits",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked source and the sentence around it points the reader to that source."
+    }
+  ],
+  "anchor_judgments_body_sha256": "d5fc85706d1aa15800925ef27360f3d2453277907f6f3d113452a49283ba1c14",
+  "_schema_version": "1.0.0",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "d5fc85706d1aa15800925ef27360f3d2453277907f6f3d113452a49283ba1c14"
+  }
+}

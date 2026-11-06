@@ -1,35 +1,35 @@
 {
-  "_schema_version": "1.0.0",
   "slug": "our-story",
-  "meta_description": "How we collect published price ranges and official fee schedules to rebuild realistic totals, and which costs quotes tend to leave out.",
+  "meta_description": "Where the cost numbers on these pages come from: published price ranges and fee schedules, rebuilt into realistic totals.",
   "applied_ideas": [],
   "claim_bindings": [],
   "topic_bindings": [],
   "quotations": [],
   "anchor_judgments": [
     {
-      "target_url": "https://www.iccsafe.org/content/international-plumbing-code-ipc-home-page/",
-      "anchor_text": "International Plumbing Code",
+      "target_url": "https://codes.iapmo.org/",
+      "anchor_text": "IAPMO Codes",
       "verdict": "YES",
-      "rationale": "Worded anchor naming the linked code publication; fits a sources-to-check sentence."
+      "rationale": "Named as a reference for plumbing rule language; no claim about its contents."
     },
     {
-      "target_url": "https://codes.iapmo.org/",
-      "anchor_text": "IAPMO's code library",
+      "target_url": "https://www.iccsafe.org/content/international-plumbing-code-ipc-home-page/",
+      "anchor_text": "IPC overview at ICC",
       "verdict": "YES",
-      "rationale": "Worded anchor naming the linked code library; fits a sources-to-check sentence."
+      "rationale": "Offered as code background for the work being priced; no claim about its contents."
     },
     {
       "target_url": "https://www.thisoldhouse.com/bathrooms/21017864/how-to-fix-a-leaky-or-runny-toilet",
-      "anchor_text": "guide to fixing a leaking toilet",
+      "anchor_text": "This Old House on fixing a leaking toilet",
       "verdict": "YES",
-      "rationale": "Anchor describes the linked repair guide accurately."
+      "rationale": "Cited as an example of a published walkthrough; no claim beyond its subject."
     }
   ],
-  "anchor_judgments_body_sha256": "425e3773eab844e3dd5aa01b60fbc10f704790492aad12c956710094f5710e08",
+  "anchor_judgments_body_sha256": "8aac294cde97a765d0d34f9c8b7f3a72b5ad2dc6ba77f0eda08e77aba0f4b7a4",
+  "_schema_version": "1.0.0",
   "refusals": [],
   "generation": {
     "source": "session",
-    "body_sha256": "425e3773eab844e3dd5aa01b60fbc10f704790492aad12c956710094f5710e08"
+    "body_sha256": "8aac294cde97a765d0d34f9c8b7f3a72b5ad2dc6ba77f0eda08e77aba0f4b7a4"
   }
 }

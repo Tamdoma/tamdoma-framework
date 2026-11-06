@@ -1,0 +1,34 @@
+{
+  "slug": "how-do-i-shut-off-the-water-supply-to-my-house",
+  "meta_description": "Where the main water shutoff usually sits in a house and why everyone at home should find it before an emergency.",
+  "applied_ideas": [],
+  "claim_bindings": [],
+  "topic_bindings": [
+    {
+      "fact_id": "4df92fd66088d081",
+      "passage": "The Department of Housing and Urban Development explains that the house water supply shuts off at the main valve, usually beside the meter, on a basement wall near the street side, or at the water heater inlet, and every occupant should find it before an emergency."
+    }
+  ],
+  "quotations": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "2018 International Plumbing Code",
+      "target_url": "https://codes.iccsafe.org/content/Ipc2018",
+      "verdict": "YES",
+      "rationale": "Names the published 2018 plumbing code, which the sentence offers as a code text reference without any claim about its contents."
+    },
+    {
+      "anchor_text": "NMSU's water conservation page",
+      "target_url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
+      "verdict": "YES",
+      "rationale": "Points to a water conservation page as a companion read on household water habits, matching its title."
+    }
+  ],
+  "anchor_judgments_body_sha256": "ec44c12d7137d0c3d8778b5dddd4fae8d78bf35bbd4117f0dc7909db055e371c",
+  "_schema_version": "1.0.0",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "ec44c12d7137d0c3d8778b5dddd4fae8d78bf35bbd4117f0dc7909db055e371c"
+  }
+}

@@ -23,7 +23,17 @@
   "proper_noun_allowlist": [
     "Where Our Cost Numbers Come From",
     "Cottonwood Plumbing & Drain",
-    "Albuquerque"
+    "Leaking Toilet",
+    "This Old House",
+    "Albuquerque",
+    "IAPMO Codes",
+    "How To Fix",
+    "How To",
+    "To Fix",
+    "Tucson",
+    "IAPMO",
+    "ICC",
+    "NM"
   ],
   "provider_context": null,
   "client_url": "https://cottonwood-plumbing.example/",
@@ -47,9 +57,9 @@
       "State only what the method supports: Collects published price ranges and official fee schedules, then reconstructs realistic totals."
     ]
   },
-  "tone_of_voice": "Careful Atelier Flush Notes sounds measured, clear, and observant, through the luxury lens for plumbing in Albuquerque, NM.",
+  "tone_of_voice": "Rio Grande Pipe Notes sounds measured, clear, and observant, through the luxury lens for plumbing in Albuquerque, NM.",
   "temperament": "neutral",
-  "writing_instructions": "Write as Careful Atelier Flush Notes: Favor plain comparisons, evidence order, and restrained claims that give readers room to decide, keep the luxury stance visible, and make Albuquerque, NM feel specific without overloading copy with place names.",
+  "writing_instructions": "Write as Rio Grande Pipe Notes: Favor plain comparisons, evidence order, and restrained claims that give readers room to decide, keep the luxury stance visible, and make Albuquerque, NM feel specific without overloading copy with place names.",
   "voice_seed": {
     "sentence_length_band": {
       "min": 8,

@@ -4,32 +4,29 @@ _weave_run_id: content-batch-site-1
 _weaver_seed: 63fb82873e5b430a
 _weaver_skill_version: 1.0.0
 kind: service
-meta_description: Questions to ask before new plumbing fixtures or lines are installed in an older Tucson home.
+meta_description: Plumbing installation services followed through the stages around them, with the expectations and warning signs that shape each decision.
 schema_payload_path: 02-schema/schema.json
 slug: plumbing-installation-services
 title: Plumbing Installation Services
 url_path: /plumbing-installation-services
 ---
 
-# Plumbing Installation Services
+Plumbing installation services mark a turning point in a longer story, and the stages around that point shape what the installation needs to do. This page follows those stages in order.
 
-## The problem
+## From first signs to installation
 
-New fixtures and new lines go into a house that already has history. What was built decades ago shapes what a new installation can connect to, and that is easy to overlook when the focus is on the new part.
+Each stage carries its own concerns. Expectations set early shape the decisions that follow, and warning signs of change tell you when a stage is ending. Reading the whole sequence keeps an installation from being judged as a single event.
 
-## What the service covers
+## What the stage-by-stage view gives you
 
-We have not done an installation for this page. Our method is to build timelines from expected service-life data and inspection findings across housing stock, so we treat installation as one step in a longer plan for the house.
+- A set of expectations for each stage, written before the decision arrives.
+- Warning signs of change to watch for as the situation develops.
+- A way to plan ahead for what comes after the installation.
 
-- Ask what the installer will connect the new work to, and what condition that existing piping is in.
-- Ask which inspections apply to the job and who schedules them.
-- Ask how the installer will handle old materials. A page from the EPA on [lead in drinking water](https://www.epa.gov/lead/lead-drinking-water) is a starting point for homes with older lines.
+## Standards and guides to keep nearby
 
-## What planning ahead gives you
+The ANSI webstore lists [NSF/ANSI 61-2010 on drinking water system components](https://webstore.ansi.org/standards/nsf/nsfansi612010) and their health effects. The University of Arizona Cooperative Extension publishes [rules, forms, and other aides for designers](https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers) that readers planning a project can consult.
 
-- A note of what is old and what is new, kept with your home records.
-- A list of the inspections that apply, checked with your local office. Another city's published page, such as the City of Albuquerque's [commercial inspections page](https://www.cabq.gov/planning/building-safety-division/inspections-commercial), shows what such a page can look like, but Tucson rules may differ, so confirm locally.
+## Where to go from here
 
-## Next step
-
-List the fixtures or lines you are planning to add, then bring that list to the provider you are considering.
+Identify which stage you are in, read the two sources above, and list what you still need to know. Take that list into your conversations with providers in Tucson, AZ.

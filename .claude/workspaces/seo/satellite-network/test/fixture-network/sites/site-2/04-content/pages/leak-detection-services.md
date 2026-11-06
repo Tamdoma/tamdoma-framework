@@ -4,56 +4,41 @@ _weave_run_id: content-batch-site-2
 _weaver_seed: 506baee77a9099bf
 _weaver_skill_version: 1.0.0
 kind: topn_list
-meta_description: Eight Tucson plumbing companies ordered by Google rating for anyone weighing leak detection, with questions to ask each before you book a visit.
+meta_description: Tucson plumbing providers ranked fourth through eighth by Google rating, for readers who need leak detection.
 schema_payload_path: 02-schema/schema.json
 slug: leak-detection-services
 title: Leak Detection Services
 url_path: /leak-detection-services
 ---
 
-## Intro
+This page compares Tucson plumbing providers for readers who need leak detection. It prints the fourth through eighth places in a ranking of eight providers, ordered by Google rating, and leaves the first three places off. Every provider here lists plumbing as a primary service category, so ask whether leak detection is part of the work before you book.
 
-When a household uses its plumbing hard, a leak detection call is one of the calls it may end up making. This page gives you a short list of eight Tucson plumbing companies to start with, ordered by one public number and described only with what their public listings show.
+For related reading, ASPE Pipeline reported on the [EPA revising its specification for WaterSense-labeled faucets](https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/), and Energy.gov keeps a page on [tankless or demand-type water heaters](https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962).
 
-If a leak turns into a bigger job, two pages are worth having open in another tab: [Pima County's building permits resources](https://www.pima.gov/1038/Building-Permits-Resources) and [ENERGY STAR's page on heat pump water heaters](https://www.energystar.gov/products/heat_pump_water_heaters).
+## How the order is set
 
-Every company here is a Tucson plumbing business. The facts we have name plumbing as a category and do not mention leak detection, so the notes below say what to confirm.
+The ranking label is Google rating and the direction is highest first. Cottonwood Plumbing & Drain leads the full order with a 4.9 Google rating according to maps.example, which is why it sits outside this window. Each place below it has a lower rating than the one before.
 
-## Methodology note
+## Fourth through eighth place
 
-Methodology: the ranking criterion is google_rating, which is each company's Google rating, ordered highest first. The first entry, Cottonwood Plumbing & Drain, shows a 4.9 Google rating across 612 reviews. Source: maps.example, 2026-05-01.
-
-A rating is one public number. It does not describe the work, so each entry note below includes something to ask.
-
-## Ranked list
-
-1. Cottonwood Plumbing & Drain
-2. Copper State Rooter
-3. Sonoran Flow Works
 4. Desert Line Plumbing
 5. Catalina Pipe Services
 6. Old Pueblo Drain Co
 7. Saguaro Mechanical
 8. Mission District Plumbing
 
-## Entry blurbs
+## Notes on each provider
 
-**Cottonwood Plumbing & Drain.** With 612 Google reviews at a 4.9 rating, this company lists plumbing as a primary service category and shows consistent weekday operating hours. Ask how the company finds a leak and what it tells you afterward. Source: maps.example, 2026-05-01.
+Desert Line Plumbing has a 4.4 Google rating from 356 reviews, per maps.example. The listing shows consistent weekday operating hours.
 
-**Copper State Rooter.** Rated 4.6 on Google across 431 reviews. The listing names plumbing as a primary service category and shows consistent weekday operating hours. Confirm that leak detection is a service it offers, since the listing says only plumbing. Source: maps.example, 2026-05-01.
+On maps.example, Catalina Pipe Services shows a 4.3 Google rating from 290 reviews. Plumbing is a primary service category on its listing.
 
-**Sonoran Flow Works.** The listing shows a 4.5 Google rating from 388 reviews, plumbing as a primary service category, and consistent weekday operating hours. Ask what a leak visit costs before anyone arrives. Source: maps.example, 2026-05-01.
+Old Pueblo Drain Co is listed on maps.example with a 4.2 Google rating from 264 reviews. Its weekday operating hours are consistent.
 
-**Desert Line Plumbing.** Google shows 4.4 across 356 reviews. Plumbing is listed as a primary category, and the weekday operating hours are consistent. Ask who would come to the house and how soon. Source: maps.example, 2026-05-01.
+Saguaro Mechanical holds a 4.1 Google rating from 233 reviews on maps.example. Its listing names plumbing as a primary service category.
 
-**Catalina Pipe Services.** With 290 Google reviews at a 4.3 rating, this company lists plumbing as a primary service category and shows consistent weekday operating hours. Ask whether it will explain what it found in plain terms. Source: maps.example, 2026-05-01.
+Mission District Plumbing closes the list with a 4.0 Google rating from 201 reviews, according to maps.example. The listing shows consistent weekday hours.
 
-**Old Pueblo Drain Co.** Rated 4.2 on Google across 264 reviews. The listing names plumbing as a primary service category and shows consistent weekday operating hours. Ask if leak detection is a separate service or part of a larger repair. Source: maps.example, 2026-05-01.
+## Picking a provider for a leak
 
-**Saguaro Mechanical.** The listing shows a 4.1 Google rating from 233 reviews, plumbing as a primary service category, and consistent weekday operating hours. Ask for the scope of the visit in writing. Source: maps.example, 2026-05-01.
-
-**Mission District Plumbing.** Google shows 4.0 across 201 reviews. Plumbing is listed as a primary category, and the weekday operating hours are consistent. Ask how it handles a leak that is hard to locate. Source: maps.example, 2026-05-01.
-
-## Verdict
-
-If a high Google rating is your main filter, Cottonwood Plumbing & Drain comes first and Copper State Rooter second. The tradeoff is that the facts we have for all eight companies name plumbing and do not mention leak detection, so none of them is confirmed for it here. Call two or three, ask each the same questions, and go with the one that answers plainly.
+A leak is rarely the only thing going on, so the useful question for each provider is what else they would look at while they are there. The ratings here are tightly bunched and the review counts fall as the ranking falls, which makes the order a rough guide. Phone two providers on a weekday, describe where you suspect the leak is, and ask each how they would confirm it before any wall or floor is opened.

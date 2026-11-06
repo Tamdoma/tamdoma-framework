@@ -1,0 +1,40 @@
+{
+  "slug": "how-do-i-prevent-a-smelly-kitchen-sink",
+  "meta_description": "Why a kitchen sink smells, how to refill and clean the trap, and how to keep the smell from returning.",
+  "applied_ideas": [],
+  "claim_bindings": [],
+  "topic_bindings": [
+    {
+      "fact_id": "818fd08dcb59306c",
+      "passage": "The ASHRAE Plumbing Guide notes that a sink that smells bad usually has a dry or dirty trap: running water refills the P-trap, and biofilm on the tailpiece or overflow cleans out with a brush and mild cleaner."
+    }
+  ],
+  "quotations": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "2018 International Plumbing Code",
+      "target_url": "https://codes.iccsafe.org/content/Ipc2018",
+      "verdict": "YES",
+      "rationale": "Names the published 2018 plumbing code, which the sentence offers as a code text reference without any claim about its contents."
+    },
+    {
+      "anchor_text": "NMSU's water conservation page",
+      "target_url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
+      "verdict": "YES",
+      "rationale": "Points to a water conservation page as a companion read on household water habits, matching its title."
+    },
+    {
+      "anchor_text": "rebates for efficient washing machines",
+      "target_url": "https://www.abcwua.org/conservation-rebates-washing-machines/",
+      "verdict": "YES",
+      "rationale": "Points to the local water utility's efficient washing machine rebate page, matching its title and the surrounding wording."
+    }
+  ],
+  "anchor_judgments_body_sha256": "1432fd478a39f04059e31e82ef4d1a2f53eac1d58d3e8d451cabc274ee027064",
+  "_schema_version": "1.0.0",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "1432fd478a39f04059e31e82ef4d1a2f53eac1d58d3e8d451cabc274ee027064"
+  }
+}

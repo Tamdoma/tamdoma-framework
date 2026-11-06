@@ -4,41 +4,23 @@ _weave_run_id: content-batch-site-1
 _weaver_seed: 54446c4e1ffee958
 _weaver_skill_version: 1.0.0
 kind: home
-meta_description: A long-view guide to how Tucson homes age, which plumbing systems need attention at each stage, and how to plan replacements ahead of time.
+meta_description: A long-view guide to plumbing in Tucson, AZ, with stage-by-stage expectations, warning signs of change, and the outside references behind them.
 schema_payload_path: 02-schema/schema.json
 slug: home
-title: Home
+title: Valley Route Plumbing Co
 url_path: /
 ---
 
-# Tucson homes age in stages, and each stage has its own plumbing questions
+Plumbing situations rarely stay at one stage. As a situation changes, so do the concerns that come with it, and the pages here follow that movement. Start here to see what each stage asks of a reader and which outside references stand behind it.
 
-This site follows how a house ages and which systems ask for attention at each stage. In Tucson, that means looking past the next repair and asking what the pipes, heaters and fixtures will need after it.
+## What each stage asks of you
 
-## Services summary
+The writing here covers three things: what to expect at each stage, the warning signs that a situation is changing, and how to plan ahead for what comes next. It builds its timelines from published guidance and documented cases across many situations, and it takes the long view, planning past the next fix.
 
-The service pages here cover the work that tends to come up as a home gets older. Each one is written as a planning aid, not a sales page.
+## Tucson, AZ in view
 
-- Water heater services: what to look at as a tank or unit ages, and how to plan a replacement before it is forced on you.
-- Appliance installation: what to check when a new appliance connects to existing supply and drain lines.
-- Plumbing installation services: how new fixtures and lines fit into a house that already has history.
+The setting throughout is Tucson, AZ. Business listings for the Tucson providers compared on this site each name [plumbing](https://cottonwood-plumbing.example/) as a primary service category and show consistent weekday operating hours.
 
-Before any of that, it helps to know what the water system is made of. The [NSF/ANSI 61 standard for drinking water system components](https://webstore.ansi.org/standards/nsf/nsfansi612010) is titled as a health effects standard, so read it to see what it covers before you choose parts. Homes with older service lines can also start with how [EPA researchers approach identifying lead service lines](https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines).
+## What the published guidance says about each stage
 
-## About this site
-
-We build our timelines from expected service-life data and inspection findings across housing stock. That is the method behind every page here. We do not claim a certain lifespan for any one system in your house. We show the range, the warning signs, and the questions worth asking.
-
-When a home's pipes or fixtures need more than a quick fix, the next step is usually a conversation with a local [plumbing](https://cottonwood-plumbing.example/) company that can look at the actual house. Homes with a septic system have a second set of questions. Start with [a guide to understanding your household septic system](https://extension.arizona.edu/publication/understanding-your-household-septic-system) and [rules, forms and other aids for onsite wastewater designers](https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers).
-
-## Local proof
-
-When we looked at plumbing providers in Tucson, we ranked them by Google rating. Cottonwood Plumbing & Drain came first on that list, and it lists plumbing as a primary service category. A rating is one signal, so read the reviews themselves before you decide.
-
-## Next step
-
-Start with the service page closest to the system you are watching, and write down its age and any symptoms before you call anyone. That note makes every later conversation shorter.
-
-## Footer
-
-Tucson home aging notes: plan past the next fix.
+Four outside sources sit behind the stage-by-stage view. The ANSI webstore lists the [NSF/ANSI 61-2010 standard on drinking water system components and their health effects](https://webstore.ansi.org/standards/nsf/nsfansi612010). The University of Arizona Cooperative Extension publishes [rules, forms, and other aides for designers](https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers) as well as [Understanding Your Household Septic System](https://extension.arizona.edu/publication/understanding-your-household-septic-system). The US EPA shares [approaches to identify lead service lines](https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines).

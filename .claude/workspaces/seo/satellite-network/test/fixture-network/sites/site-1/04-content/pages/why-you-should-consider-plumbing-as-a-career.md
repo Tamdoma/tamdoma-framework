@@ -4,44 +4,52 @@ _weave_run_id: content-batch-site-1
 _weaver_seed: aba3aea36b9b9f27
 _weaver_skill_version: 1.0.0
 kind: blog_post
-meta_description: Thinking about plumbing as a career? Reading to do and questions to ask people in the trade before you commit.
+meta_description: A stage-by-stage look at a plumbing career, from apprentice to master plumber, with questions to ask and reading to try before you start.
 schema_payload_path: 02-schema/schema.json
 slug: why-you-should-consider-plumbing-as-a-career
 title: Why You Should Consider Plumbing As A Career
 url_path: /why-you-should-consider-plumbing-as-a-career
 ---
 
-# Why You Should Consider Plumbing As A Career
+A plumbing career unfolds in stages, and each stage asks for something different from you. Looking at the whole span before you start makes the first step easier to judge.
 
-This site follows how homes age and which systems ask for attention at each stage. This post looks at the same subject from the other side of the wall: the person who reads those systems and decides what happens next. If you are weighing plumbing as a career, the useful move is to plan past the first job and look at the whole span of the work.
+If you live in Tucson and are weighing trades, this page lays out the stages, the questions worth asking at each one, and a few reference pages that show what the subject matter looks like on paper.
 
-## Start with what the work is about
+## The stages of the trade
 
-Plumbing is work on water: where it comes in, where it goes, and how it is heated and used along the way. A good first step is to see the subject at household scale. Start with the EPA's page on [how we use water](https://www.epa.gov/watersense/how-we-use-water). Read it and write down which uses you would expect a plumber to touch and which you would not.
+PHCC Trade Journal describes the path in one sentence: "Plumbing offers a licensed trade career with steady demand: apprentices earn while they train under a journeyman, licensed journeymen run service calls independently, and master plumbers can bid and sign their own work."
 
-## Learn what the equipment is being asked to do
+Read in order, that gives you a timeline. You begin as an apprentice who trains under someone more experienced. You then work as a licensed journeyman who runs service calls independently. A master plumber bids and signs their own work.
 
-Water heaters are one of the systems a home needs to plan around. The article from the Department of Energy on [proposed energy efficiency standards for water heaters](https://www.energy.gov/articles/doe-proposes-new-energy-efficiency-standards-water-heaters-save-americans-more-11-billion) is one example of a rule that applies to equipment. You do not need to memorize it. Ask yourself whether you would be comfortable reading material like it.
+## What to ask before you start as an apprentice
 
-## Notice what utilities ask of customers
+The first stage is the one you can plan for today. Ask people who already work in the trade:
 
-Water utilities publish material for the public too. One example is the [conservation and rebates page](https://www.abcwua.org/conservation-rebates-rebates/) from the Albuquerque water utility. Look at how a utility describes programs to its customers, then ask yourself whether you would enjoy explaining them across a kitchen table.
+- Who is the journeyman you would train under?
+- How does the shop describe the way apprentices earn while they train?
+- What does a first week look like, and what do they wish they had known?
+- How would you know when you are ready for the next stage?
 
-Customer questions are also part of the job. A [drinking water FAQ](https://www.abcwua.org/your-drinking-water-faqs/) from the same utility is a quick test. Read it and notice which questions you could already answer and which you could not.
+## Drinking water standards
 
-## Questions to ask before you commit
+A reader weighing the trade can test the subject matter on paper before committing. The standard [NSF/ANSI 61-2010 on drinking water system components and health effects](https://webstore.ansi.org/standards/nsf/nsfansi612010) is one such document. You do not need to memorize it. Ask yourself whether you would be comfortable reading material like it.
 
-Ask these of people who do the work, in Tucson or wherever you live:
+## Paperwork for wastewater systems
 
-- What does an entry-level day look like, and what do they wish they had known?
-- How does someone in their shop learn the trade, and who teaches them?
-- Which license or training steps does the shop expect, and where do you confirm them?
-- Which part of the work would they not want to do for a whole career?
+UA Cooperative Extension lists [rules, forms and other aides for designers](https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers) under its onsite wastewater program. Skim the page and note whether reading rules and forms is something you could do regularly.
 
-## Conclusion
+## Reading about the systems in a home
 
-If you like systems and can stay with a problem past the first fix, plumbing is worth a closer look. Do not decide from a single article. Read a few of the pages above, ask the questions in the list to two or three people in the trade, and compare what you hear with what you want from a working day.
+The UA Cooperative Extension publication [Understanding Your Household Septic System](https://extension.arizona.edu/publication/understanding-your-household-septic-system) is a plain way to test yourself. Read it and notice which parts you could already explain.
 
-## Next step
+## Lead service lines
 
-Pick one question from the list and ask it this week. What you learn will tell you whether to keep going.
+The US EPA science write-up [EPA Researchers Share Approaches to Identify Lead Service Lines](https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines) is another reading exercise. Read it and mark what you would want to learn more about.
+
+## Planning the stages that follow
+
+If the stages appeal to you, plan around them: find an apprenticeship, learn from a journeyman, and keep the master stage in view as a long-term goal. Do not decide from one article.
+
+## A question to ask this week
+
+Pick one question from the apprentice list and ask it of someone in the trade this week.

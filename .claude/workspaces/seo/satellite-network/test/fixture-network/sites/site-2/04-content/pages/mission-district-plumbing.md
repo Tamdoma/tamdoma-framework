@@ -4,41 +4,37 @@ _weave_run_id: content-batch-site-2
 _weaver_seed: 3441dd6b3b8089f3
 _weaver_skill_version: 1.0.0
 kind: provider_review
-meta_description: 'Mission District Plumbing in Tucson: what its public Google listing shows, pros and cons, and what to ask before you call.'
+meta_description: 'Mission District Plumbing in Tucson: its Google rating and review count, where it earns a look and where to be careful, and how to compare it with the company above it.'
 schema_payload_path: 02-schema/schema.json
 slug: mission-district-plumbing
 title: Mission District Plumbing
 url_path: /tank-water-heater-sizing/mission-district-plumbing
 ---
 
-# Mission District Plumbing
+Mission District Plumbing is a Tucson plumbing company that closes out the ranking when local plumbers are ordered by Google rating, highest first.
 
-## Verdict
+## Its standing on maps.example
 
-Mission District Plumbing is a Tucson plumbing company with a 4.0 Google rating across 201 reviews, as observed on 2026-05-01 (maps.example). In the Tucson comparison on this site, it sits last on Google rating. Ranking here uses one measure, Google rating from highest to lowest, so this page reads public listing data and does not grade the work itself.
+Per maps.example, Mission District Plumbing has a 4.0 Google rating from 201 reviews. The listing names plumbing as a primary service category and shows consistent weekday operating hours.
 
-## Pros and cons
+## Where it earns a look
 
-**Pros**
+- Plumbing is a listed primary service category, so it fits an everyday plumbing request.
+- Consistent weekday hours give you a dependable window to reach the office.
+- It is the final entry here, which is a reason to read the others first and then use it as a point of comparison.
 
-- Public Google reviews you can read yourself before you call.
-- The listing names plumbing as a primary service category (maps.example, 2026-05-01).
-- The listing shows consistent weekday operating hours (maps.example, 2026-05-01).
+## Where to be careful
 
-**Cons**
+- Its rating sits below every other company in the ranking, including Saguaro Mechanical just above it.
+- It has the smallest review count of the group, so each review carries more weight in the rating.
+- The listing does not describe weekend availability. Ask if your problem might not wait.
 
-- The listing facts we gathered do not cover pricing, warranties, licensing, or response times, so this page does not judge them.
-- The rating and review count are a snapshot dated 2026-05-01 and can change.
-- The listing facts say nothing about weekends or after-hours calls. Ask before you need it.
+## Reading the last place fairly
 
-## How it compares
+Last place here is a statement about a Google rating and nothing else. The listing still names plumbing as a primary category and shows steady weekday hours, the same two facts found for every company on the list. The rating alone gives you the least separation from the pack, so your own questions matter more.
 
-Across the Tucson providers we compared, Cottonwood Plumbing & Drain sits first on Google rating, with 4.9 across 612 reviews (maps.example, 2026-05-01). A rating is one input. It does not replace checking a contractor's standing and asking what the job involves.
+Readers comparing equipment as well as companies can start with the Department of Energy's [overview of tankless or demand-type water heaters](https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962), and [ASPE Pipeline's report on the revised WaterSense faucet specification](https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/) covers a standard that touches fixtures.
 
-Two outside pages help with that: [Arizona Registrar of Contractors on what you need to know about contracting in Arizona](https://roc.az.gov/news/contracting-arizona-heres-what-you-need-know) and [the ANSI blog on the Uniform Plumbing Code, IAPMO/ANSI UPC 1-2021](https://blog.ansi.org/ansi/uniform-plumbing-code-iapmo-ansi-upc-1-2021/).
+## Next steps
 
-Source: maps.example, 2026-05-01
-
-## Next step
-
-Before you call, write down what the fixture does under normal use, what has failed, and when. Ask Mission District Plumbing, and any other company you contact, what it would inspect first and what it would put in writing.
+Ask Mission District Plumbing for a written quote and set it beside the one from Saguaro Mechanical, the company just above it. If the two answers match, choose on schedule and on how clearly each company explains its work.

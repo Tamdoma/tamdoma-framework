@@ -4,49 +4,29 @@ _weave_run_id: content-batch-site-3
 _weaver_seed: 9892b04fa4945148
 _weaver_skill_version: 1.0.0
 kind: article
-meta_description: 'A budget for a tank sediment flush: what to look up in the manual, the line-item formula and how to compare a quote with your own total.'
+meta_description: What the yearly tank sediment flush does and how to find it as a separate line on a water heater quote.
 schema_payload_path: 02-schema/schema.json
 slug: draining-scale-fast
 title: Draining Scale Fast
 url_path: /water-heater-upkeep-hub/draining-scale-fast
 ---
 
-# Draining Scale Fast
+A tank sediment flush is one line item on a water heater budget, and it comes around once a year. This note covers what the flush does and how to see it on a quote.
 
-This article is a budget for a tank sediment flush. It does not teach the procedure. It shows what to look up, what to price and what a quote should list, whether you do the job yourself or pay someone to do it.
+## What the flush does
 
-## Start with the manual, not the quote
+The Department of Energy describes the yearly flush. Here is its wording. Flushing a tank water heater once a year clears sediment that insulates the burner or element, restores efficiency, and quiets the rumbling that scale causes.
 
-The procedure belongs to the manufacturer, so follow your water heater's manual over anything written here.
+Three results come from that one task: cleared sediment, restored efficiency, and a quieter tank. A quote that lists the flush on its own line lets you see what each yearly visit is for.
 
-### What to look up
+## The International Plumbing Code and a tank flush
 
-- Whether the manual describes a flush at all.
-- The procedure and tools the manual names.
-- Any warning the manual attaches to the job.
+Plumbing work in Albuquerque, NM, follows published code, and [the International Plumbing Code page from ICC](https://www.iccsafe.org/content/international-plumbing-code-ipc-home-page/) is one place to read it.
 
-## Check which type of heater you own
+## Reading the line on your quote
 
-If your heater is a demand-type unit, a tank flush line on a quote may not match your equipment. Ask the bidder to confirm the equipment type in writing. The [technical bulletin on demand water heaters](https://www.energystar.gov/sites/default/files/asset/document/Technical_Bulletin_ENERGY_STAR_Demand_Water_Heaters_508_0.pdf) describes that type, which helps you word the question.
+Look for the flush as a separate entry, not folded into a general service charge. If a bill shows it only as part of a larger total, ask for the breakdown. [IAPMO Codes](https://codes.iapmo.org/) hosts the code library for readers who want to check the text behind any item.
 
-## Write the line items
+## Recommendation
 
-Use one formula for every version of the job:
-
-total = sum of (quantity × unit price) + visit fee + any permit
-
-### Doing it yourself
-
-List each item the manual names. Price each one at the store, multiply by the quantity, and add the lines.
-
-### Paying for it
-
-Ask the quote to show the visit fee, the labor line and any permit line separately. A single lump sum hides the lines you need to compare against your own total.
-
-## Look for offsets
-
-Subtract anything that lowers the total. The local water utility lists [conservation rebates for efficient washing machines](https://www.abcwua.org/conservation-rebates-washing-machines/). That page is not about water heaters, but it shows where the local utility posts rebate programs. Ask what else the utility lists before you buy anything.
-
-## Conclusion
-
-Write your list before you call anyone, using the manual as the source. Then ask every quote to match your list line by line, and ask what the quote leaves out. If the quote total is higher than your total, the difference is the number to ask about.
+Put the flush on a yearly calendar and budget for it as a recurring line. Ask for it itemized every time.

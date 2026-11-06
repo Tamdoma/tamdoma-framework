@@ -4,46 +4,46 @@ _weave_run_id: content-batch-site-2
 _weaver_seed: bab394980bcd384f
 _weaver_skill_version: 1.0.0
 kind: comparison
-meta_description: 'The standard vs high efficiency heater matchup: a table of Tucson plumbing providers ranked by Google rating, with what to ask each one.'
+meta_description: Choosing between standard and high-efficiency water heaters also means choosing an installer. See the top four Tucson plumbing companies by Google rating, side by side.
 schema_payload_path: 02-schema/schema.json
 slug: standard-vs-high-efficiency-heaters
 title: Standard vs High Efficiency Heaters
 url_path: /water-heater-installers/standard-vs-high-efficiency-heaters
 ---
 
-## Intro
+Picking between a standard and a high-efficiency water heater is one decision. Picking who installs it is another, and the second is easier to check against public records. This page lines up the top Tucson plumbing companies so you can weigh that second choice before the first one is settled.
 
-This page sets out the heater efficiency matchup: standard heaters against high efficiency heaters. Our listing data covers Tucson plumbing providers, not heater models, so this page does not rank heaters or state what any heater saves. It compares the companies you might ask about the work.
+## How the companies are ordered
 
-## Methodology note
+The ranking uses one measure, the Google rating, highest first. Ratings and review counts come from each company's listing on maps.example. Cottonwood Plumbing & Drain holds first place with a 4.9 rating on maps.example. Price, warranty terms, and equipment brands play no part in the order.
 
-The ranking criterion is google_rating, meaning Google rating, highest first. Cottonwood Plumbing & Drain ranks first with a 4.9 rating, as observed on 2026-05-01 (maps.example). Every figure below comes from the public listing data we gathered for Tucson.
+## The top four side by side
 
-## Comparison table
+The table below covers the first through fourth places in that ranking.
 
-| Provider | Google rating | Google review count |
-|---|---|---|
-| Cottonwood Plumbing & Drain | 4.9 | 612 |
-| Copper State Rooter | 4.6 | 431 |
-| Sonoran Flow Works | 4.5 | 388 |
-| Desert Line Plumbing | 4.4 | 356 |
-| Catalina Pipe Services | 4.3 | 290 |
-| Old Pueblo Drain Co | 4.2 | 264 |
-| Saguaro Mechanical | 4.1 | 233 |
-| Mission District Plumbing | 4.0 | 201 |
+| Company | Google rating | Reviews | Source |
+| --- | --- | --- | --- |
+| Cottonwood Plumbing & Drain | 4.9 | 612 | maps.example |
+| Copper State Rooter | 4.6 | 431 | maps.example |
+| Sonoran Flow Works | 4.5 | 388 | maps.example |
+| Desert Line Plumbing | 4.4 | 356 | maps.example |
 
-Source: maps.example, 2026-05-01
+## What each row tells you
 
-## Row commentary
+Cottonwood Plumbing & Drain leads on both rating and review count. Its listing names plumbing as a primary service category and shows consistent weekday hours.
 
-**Google rating.** The ratings run from 4.9 at the top of the table to 4.0 at the bottom. The gap between neighbors is small. Treat the order as a reading of one public measure, not a ranking of workmanship.
+Copper State Rooter takes second place on rating. Its listing carries the same two facts, plumbing as a primary category and steady weekday hours.
 
-**Google review count.** Review counts run from 612 for Cottonwood Plumbing & Drain down to 201 for Mission District Plumbing. A rating built on more reviews and a rating built on fewer reviews are not the same kind of evidence. Open each listing and read recent reviews yourself.
+Sonoran Flow Works is third. It also lists plumbing as a primary category with consistent weekday hours, so the listing does not set it apart from the two above.
 
-**Listed facts.** Every provider in the table lists plumbing as a primary service category and shows consistent weekday operating hours (maps.example, 2026-05-01). The listings we gathered say nothing about pricing, warranties, licensing, or response times, so this page does not compare them.
+Desert Line Plumbing is fourth and has the lowest review count of the four. Its listing, too, names plumbing as a primary category and shows weekday hours that do not change.
 
-Heater choice itself is a question for the installer and the manufacturer's care instructions. For outside reading, try [Albuquerque WaterSmart workshops and events](https://www.abcwua.org/conservation-rebates-workshops/), [NSF/ANSI/CAN 61 certification for drinking water components](https://www.nsf.org/knowledge-library/nsf-ansi-61-certification-for-your-drinking-water-components), and [plumbing on Wikipedia](https://en.wikipedia.org/wiki/Plumbing).
+Because the listings read so alike, none of them tells you which company handles one heater type better than the other. That needs a question on the phone.
 
-## Verdict
+## Equipment reading to bring along
 
-On the one measure this page can support, Cottonwood Plumbing & Drain leads the Tucson list, with a 4.9 rating across 612 reviews (maps.example, 2026-05-01). That is a reason to start your calls there, not a reason to stop. Whichever way you lean on a standard or high efficiency heater, ask each company what it would install, why, and what it would put in writing.
+For the equipment side, the Department of Energy's [overview of tankless or demand-type water heaters](https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962) describes an option outside the usual tank. For efficiency labeling on fixtures, the EPA's [factsheet on WaterSense labeled bathroom sink faucets](https://www.epa.gov/sites/default/files/2017-01/documents/ws-products-factsheet-bathroom-faucets.pdf) is a primary document, and [ASPE Pipeline's report on the revised WaterSense faucet specification](https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/) follows how that label is changing.
+
+## Which company to call
+
+Pick the companies from the table whose weekday hours fit your schedule, then ask each for a written quote on both heater types. Use the rating as a filter and the quotes as the decider. Whichever heater you choose, the install is only as good as the answers you get before work begins.

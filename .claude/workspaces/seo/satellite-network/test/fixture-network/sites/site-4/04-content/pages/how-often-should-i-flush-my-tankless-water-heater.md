@@ -4,36 +4,29 @@ _weave_run_id: content-batch-site-4
 _weaver_seed: 865cd242ae80b124
 _weaver_skill_version: 1.0.0
 kind: question_detail
-meta_description: How to decide how often to flush a tankless water heater, and what to compare when you price the service.
+meta_description: How often to flush a tankless water heater, what to run through it, and how to keep the yearly job from slipping.
 schema_payload_path: 02-schema/schema.json
 slug: how-often-should-i-flush-my-tankless-water-heater
 title: How often should I flush my tankless water heater?
 url_path: /water-heaters/how-often-should-i-flush-my-tankless-water-heater
 ---
 
-## How often should I flush my tankless water heater?
+If you own a tankless unit, the flush is the one maintenance job that comes with a clear interval. Here is that interval and how to act on it.
 
-## Short answer
+## The yearly flush
 
-Use the interval in your unit's manual. This page does not print a number, because one number cannot fit every heater and every home. If a plumber gives you a different interval, ask them to show you where it comes from.
+According to the Department of Energy, a tankless water heater flushes once a year in hard-water areas, circulating vinegar or a descaling solution through the service valves for about an hour.
 
-## Diagnostic context
+That gives you three things to plan around: a yearly schedule, vinegar or a descaling solution as the cleaning liquid, and roughly an hour of circulation through the service valves.
 
-A flush is a service, so it shows up as a line on a quote. Before you compare two prices, compare what each one covers. Ask whether the price is a flat bid or a rough estimate, whether supplies are included, and whether travel is a separate charge.
+## Deciding if your home needs it
 
-Your water source matters to the conversation too. If your home is on a private well, the [CDC's private well outreach page](https://www.cdc.gov/environmental-health-practice/php/gateway/private-well-outreach.html) is a place to start reading about it. If you are on a city supply, check your utility's published water information.
+The yearly interval is tied to hard-water areas, so the first step is finding out whether your water counts as hard. Albuquerque readers can start with the Albuquerque Bernalillo County Water Utility Authority and its [efficient washing machine rebate page](https://www.abcwua.org/conservation-rebates-washing-machines/), which shows how the utility approaches household water use.
 
-Rules can also shape the job. The [Uniform Plumbing Code overview from IAPMO](https://iapmo.org/codes-standards-development/code-development/uniform-plumbing-code) explains what that code is, and the [IAPMO codes site](https://codes.iapmo.org/) is where the code text lives. Local rules vary, so ask your plumber which edition applies in your area.
+## Doing the flush
 
-## Next steps
+Locate the service valves on your unit before the day you plan to work. Circulate the vinegar or descaling solution for about an hour, as the note describes, then return the unit to normal use. If you want the plumbing code text itself, the [2018 International Plumbing Code](https://codes.iccsafe.org/content/Ipc2018) is published online.
 
-1. Find the model number on your heater and look up the manual.
-2. Write down the interval the manufacturer states.
-3. Ask for a written price that says what the flush includes.
-4. Compare at least two quotes line by line, not by the bottom number.
+## A veteran's habit
 
-For context on efficiency labeling, the [EPA's overview of the WaterSense program](https://www.epa.gov/watersense/about-watersense) is a short read.
-
-## Expert note
-
-Treat any quoted interval as a claim to check against the manual. A fair price is easier to judge once you know what the service is supposed to include.
+Write the date of each flush on a label next to the unit. A yearly job is easy to lose track of, and a dated label settles the question in seconds. For broader habits around household water, [NMSU's water conservation page](https://aces.nmsu.edu/county/mora/water-conserve.html) is a practical companion read, and the University of Arizona Cooperative Extension guide [Understanding Your Household Septic System](https://extension.arizona.edu/publication/understanding-your-household-septic-system) covers the drain side of the same plumbing.

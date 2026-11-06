@@ -4,33 +4,31 @@ _weave_run_id: content-batch-site-4
 _weaver_seed: 98a6616347cd411e
 _weaver_skill_version: 1.0.0
 kind: question_detail
-meta_description: Questions to answer when the hot water stops, and how to ask for a diagnosis price separate from a repair price.
+meta_description: Why a water heater delivers no hot water, the Department of Energy's checking order for electric units, and how to read a repair quote.
 schema_payload_path: 02-schema/schema.json
 slug: why-do-i-not-have-hot-water
 title: Why do I not have hot water?
 url_path: /water-heaters/why-do-i-not-have-hot-water
 ---
 
-# Why do I not have hot water?
+A shower that never warms up is a different problem from one that runs lukewarm, and the order in which you check things decides how fast you get to the cause.
 
-## Short answer
+## Start with how complete the failure is
 
-The cause could sit in the water heater, in the supply to it, or at one fixture, and we cannot tell you which from here. Work out how widespread the problem is first, because the answer changes who you call and how a quote should be built.
+Run a hot tap at the kitchen sink and one in the bathroom. Note whether every hot tap runs cold or only one of them. Note whether the hot water faded over days or stopped at once, because whoever quotes the job will ask.
 
-## Diagnostic context
+## What the Department of Energy says about electric units
 
-Start with a few simple observations, and write them down. Does every hot tap run cold, or only one? Did the hot water fade slowly or stop all at once? Is it cold all day or only after heavy use? Whoever quotes the job will likely ask you these same questions, so having the answers saves a step.
+For an electric water heater, the Department of Energy gives a checking order: "An electric water heater that delivers no hot water at all has usually tripped the high-limit reset, lost an element, or failed an upper thermostat, checked in that order with the breaker off."
 
-Check the water heater's own display or indicator if it has one, and read what it says without changing any settings you do not understand. We have not tested any heater, so we make no claim about what a given reading means.
+Two parts of that sentence deserve respect. The order is part of the instruction, so keep to it. The breaker is off for the checks, so leave it off while you work. If you are not comfortable with that, stop and call someone.
 
-If your pipes are old and a repair could involve replacing some of them, the EPA's page on the [revised lead and copper rule](https://www.epa.gov/ground-water-and-drinking-water/revised-lead-and-copper-rule) covers a drinking water rule. Ask a professional whether anything in it applies to your house before you assume it does.
+## Read the quote like a price list
 
-## Next steps
+Ask for a diagnosis, a repair and a replacement as three separate prices, and ask whether the diagnostic fee is credited if you go ahead with the repair. Then ask whether each figure is a ballpark or a firm quote.
 
-Call for a diagnosis first and a repair price second. A diagnostic visit has a price, a repair has a price, and a replacement has a price, and keeping them apart makes it easier to compare one quote against another. Ask whether the diagnostic fee is credited toward the repair if you go ahead.
+If the repair turns into a replacement, code questions follow. The ICC publishes the [2018 International Plumbing Code](https://codes.iccsafe.org/content/Ipc2018) online, and a plumber can say whether it governs your install. For a look at household water use while you shop, [NMSU's water conservation page](https://aces.nmsu.edu/county/mora/water-conserve.html) is a reasonable read.
 
-If a replacement comes up, the page on [solar water heaters from ENERGY STAR](https://www.energystar.gov/products/solar_water_heaters) is one option to read about while you wait for quotes.
+## A veteran's last word
 
-## Expert note
-
-A quote you can read line by line is worth more than a low number you cannot. Ask for parts, labor, and any disposal of the old unit to be listed separately.
+Ask the technician which check came first and what it showed. A diagnosis you can follow step by step is one you can price fairly.

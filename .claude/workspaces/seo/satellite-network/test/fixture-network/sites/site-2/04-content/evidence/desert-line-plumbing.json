@@ -1,0 +1,50 @@
+{
+  "_schema_version": "1.0.0",
+  "slug": "desert-line-plumbing",
+  "meta_description": "Desert Line Plumbing in Tucson: its Google rating and review count, the strengths and limits of its listing, and how it compares with the companies around it.",
+  "applied_ideas": [],
+  "claim_bindings": [
+    {
+      "claim": "holds a 4.4 Google rating",
+      "provider": "Desert Line Plumbing",
+      "dossier_ref": {
+        "kind": "google_rating",
+        "key": "google_rating"
+      },
+      "source_url": "https://maps.example/biz/desert-line-plumbing",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "across 356 reviews",
+      "provider": "Desert Line Plumbing",
+      "dossier_ref": {
+        "kind": "google_review_count",
+        "key": "google_review_count"
+      },
+      "source_url": "https://maps.example/biz/desert-line-plumbing",
+      "observed_at": "2026-05-01"
+    }
+  ],
+  "topic_bindings": [],
+  "quotations": [],
+  "anchor_judgments": [
+    {
+      "target_url": "https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962",
+      "anchor_text": "overview of tankless or demand-type water heaters",
+      "verdict": "YES",
+      "rationale": "The anchor repeats the topic of the linked Department of Energy page, and the sentence offers it as published reading for a reader whose job includes a water heater."
+    },
+    {
+      "target_url": "https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
+      "anchor_text": "ASPE Pipeline's report on the WaterSense faucet specification",
+      "verdict": "YES",
+      "rationale": "The anchor names the topic and publisher of the linked ASPE Pipeline article on the WaterSense-labeled faucet specification, offered as further reading on fixture standards."
+    }
+  ],
+  "anchor_judgments_body_sha256": "1058d941e38241cc41e7e02b5b5bc321f05ad09da76c5f9efb15a6eaa5bf2b7c",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "1058d941e38241cc41e7e02b5b5bc321f05ad09da76c5f9efb15a6eaa5bf2b7c"
+  }
+}

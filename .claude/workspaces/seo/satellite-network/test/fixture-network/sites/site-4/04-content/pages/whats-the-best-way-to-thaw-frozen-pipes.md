@@ -4,27 +4,27 @@ _weave_run_id: content-batch-site-4
 _weaver_seed: 9459b21c58c13d7b
 _weaver_skill_version: 1.0.0
 kind: question_detail
-meta_description: 'How to read a quote for thawing frozen pipes: what the price covers, estimate versus bid, and what to ask before you agree.'
+meta_description: How to thaw frozen pipes with gentle heat, starting at the faucet and never using an open flame, per the Consumer Product Safety Commission.
 schema_payload_path: 02-schema/schema.json
 slug: whats-the-best-way-to-thaw-frozen-pipes
 title: What's the best way to thaw frozen pipes?
 url_path: /maintenance-and-prevention/whats-the-best-way-to-thaw-frozen-pipes
 ---
 
-# What's the best way to thaw frozen pipes?
+A frozen pipe calls for patience more than force, and the method matters more than the speed.
 
-## Short answer
+## The short answer
 
-This page does not name a best thaw method, because it has nothing to back one. What it can do is help you read a quote for the job.
+The Consumer Product Safety Commission says frozen pipes thaw safest with gentle heat: open the faucet fed by the frozen section, warm the pipe with a hair dryer or heat tape starting nearest the faucet and working back, and never use an open flame.
 
-## What to check first
+## Keeping the order straight
 
-Note where the problem is and what has already been tried, and give each company the same account. Then ask whether the price is for thawing only or also for looking over the pipes afterward. Those are different amounts of work, and a single number can hide which one you are buying.
+Start at the faucet, then work back along the pipe. That sequence is the part people tend to reverse, so it is worth reading twice before you begin.
 
-## Next steps
+## Reference pages on household water and code
 
-Ask whether the figure is an estimate or a bid, and what would move it. Ask what happens to the price if the visit takes longer than planned. Some quotes grow into fixture or equipment replacement, and a few outside pages help you compare. If a toilet is on the list, [the EPA's WaterSense product search for toilets](https://lookforwatersense.epa.gov/Product-Search-Results-Toilets.html) lists models carrying the label. If a water heater is added, [Consumer Reports' ratings of electric water heaters](https://www.consumerreports.org/appliances/water-heaters/electric-water-heater/recommended/c200221/) are one comparison point. If a permit is mentioned, [Pima County's online building permits page](https://www.pima.gov/1141/Online-Building-Permits) shows how one county handles them.
+Plumbing rules for your home are set out in the [2018 International Plumbing Code](https://codes.iccsafe.org/content/Ipc2018). The [NMSU water conservation page](https://aces.nmsu.edu/county/mora/water-conserve.html) is a general reference on household water, and the Albuquerque Bernalillo County Water Utility Authority publishes a page on [efficient washing machine rebates](https://www.abcwua.org/conservation-rebates-washing-machines/).
 
-## Expert note
+## A closing observation
 
-This is a pricing explainer, not a repair guide. Someone who can see your pipes should choose the method, and you can ask them to put the scope of the job in writing next to the price.
+Gentle heat applied in order gives you a method you can repeat, and it leaves the open flame out entirely.

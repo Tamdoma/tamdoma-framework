@@ -4,41 +4,27 @@ _weave_run_id: content-batch-site-3
 _weaver_seed: fa4a274665b91420
 _weaver_skill_version: 1.0.0
 kind: article
-meta_description: A worksheet for pricing the bleeding of a radiant loop next to a tank sediment flush, with the questions to ask and the fee rows to add before approving a quote.
+meta_description: A counted checklist for bleeding a radiant heating loop, and how to read a quote's line items against it.
 schema_payload_path: 02-schema/schema.json
 slug: bleeding-the-radiant-loop
 title: Bleeding the Radiant Loop
 url_path: /water-heater-upkeep-hub/bleeding-the-radiant-loop
 ---
 
-# Bleeding the Radiant Loop
+Bleeding a radiant loop is a short job with a countable set of steps, which makes it easy to check a quote against. This page counts those steps so the line items have something to match.
 
-This page shows the math for one job: bleeding a radiant loop. It also covers how that job sits next to a tank sediment flush when both appear on the same water heater quote. You get a worksheet to fill in with the numbers from your own quote. The page prints no prices, because no published figures were supplied for it.
+## What the procedure involves
 
-## Start with the quote, not the job
+Bleeding a radiant heating loop means opening the bleed valve at the high point of each zone with the circulator off until water runs without air sputter. That is the Department of Energy's description of the task.
 
-### Split every line
+## Three conditions, counted
 
-Write each line of the quote on its own row: the job name, the labor line, any parts line and any fee line. Add the rows yourself. If your sum does not match the quoted total, ask which line is missing from the quote.
+The sentence above sets three conditions for a finished bleed. The circulator is off. The bleed valve at the high point of each zone is open. Water runs without air sputter. Readers who want the code framework around this kind of work can start at the [IPC overview at ICC](https://www.iccsafe.org/content/international-plumbing-code-ipc-home-page/).
 
-### Ask what bleeding includes
+## Matching lines to the steps
 
-Ask the contractor to say in writing what "bleeding the loop" covers on this quote. Ask whether it is a separate line or folded into another one. One public reference to read alongside the quote, though it is not a price source, is [this EPA piece on approaches to identify lead service lines](https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines).
+The valve count follows the zone count, because each zone has its own high point. A quote that names the zones it covers can be checked against that count. A quote that gives one lump figure cannot. Keep any tank sediment flush as a separate line, since it is a different task from bleeding a loop.
 
-## Where a sediment flush overlaps
+## What to do before you agree
 
-If the quote also lists a tank sediment flush, give it its own row. Ask whether the two jobs share a labor line. Ask whether a second visit is priced apart from the first.
-
-Check the water heater manual for the manufacturer's own procedure. Keep the page number with your worksheet so you can point to it when you ask a question.
-
-## Fees quotes tend to leave out
-
-Ask whether any permit fee applies to this job and who pays it. Ask about trip charges, disposal and minimum charges. Each answer becomes one more row in the worksheet, even if the row reads zero.
-
-## Compare the invoice to the quote
-
-Lay the final invoice beside your worksheet and go row by row. Mark every row where the invoice differs from the quote and ask for the reason in writing. If an invoice uses a term you do not recognize, ask the contractor to define it, and read a public page such as [the Pima County page on its water reclamation facilities](https://www.pima.gov/1944/Water-Reclamation-Facilities-WRF) for another source of terms.
-
-## Conclusion
-
-Before you approve work, fill in the worksheet, get written answers to the questions above and confirm the rows add up to the quoted total. Approve only when every line has a name and an amount you understand.
+Ask for the zone count behind the figure and confirm that each of the three conditions is part of the work described. For the wording of plumbing rules, the [IAPMO Codes](https://codes.iapmo.org/) library is a second reference.

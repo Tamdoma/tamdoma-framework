@@ -4,23 +4,17 @@ _weave_run_id: content-batch-site-2
 _weaver_seed: caa81281cf778461
 _weaver_skill_version: 1.0.0
 kind: contact
-meta_description: Send a question about heavy-use wear, upkeep routines, or lifespan through the form on this page. Submissions are read on the site.
+meta_description: 'Plumbing in Tucson, AZ, and the compromises a simple guide leaves out: how this site covers interacting constraints and competing priorities.'
 schema_payload_path: 02-schema/schema.json
 slug: contact
-title: 24 7 Services
+title: Contact
 url_path: /contact
 ---
 
-## Write to us
+## Bring the messy version
 
-This site explains how maintenance schedules change when a household uses its space hard. If you have a question about heavy-use wear, cleaning and upkeep routines, or how long things last under real family conditions, send it from this page. Messy, specific questions are the ones we can work with.
+Standard advice covers the tidy case. This site covers plumbing in Tucson, AZ where constraints interact and priorities compete, so a plain description of your situation is a good place to start.
 
-Two outside sites you can keep open in another tab while you write: the [American Society of Plumbing Engineers](https://aspe.org/) and the [New Mexico Environment Department's approved septic products list](https://www.env.nm.gov/septic/approved-products/).
+## What this site reads
 
-## Using the form
-
-The form is on this page. Fill in what it asks and send it. Say what the space is, how hard it gets used, and what you have already tried to keep up with it.
-
-## What happens after you send
-
-What you send through the form is read here on the site. No reply time is promised, and this page lists no email address, phone number, or street address.
+The coverage here is the compromises a simple guide leaves out. The method is to compare published guidance with documented complex cases and show which assumptions no longer hold. Two published pieces show the kind of guidance in play: [the U.S. EPA's revised specification for WaterSense-labeled faucets](https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/) and [the Department of Energy's page on tankless or demand-type water heaters](https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962).

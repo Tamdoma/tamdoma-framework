@@ -1,0 +1,41 @@
+{
+  "slug": "home",
+  "meta_description": "Fair pricing can be judged before a real quote is on the table. Pricing mechanics, negotiation levers, and ballpark versus firm quotes for Albuquerque, NM plumbing.",
+  "applied_ideas": [],
+  "claim_bindings": [],
+  "topic_bindings": [],
+  "quotations": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "Cottonwood Plumbing & Drain",
+      "target_url": "https://cottonwood-plumbing.example/",
+      "verdict": "YES",
+      "rationale": "Branded anchor naming the client in a neutral comparison sentence; the site is not presented as recommending the client."
+    },
+    {
+      "anchor_text": "2018 International Plumbing Code",
+      "target_url": "https://codes.iccsafe.org/content/Ipc2018",
+      "verdict": "YES",
+      "rationale": "Anchor names the linked code title."
+    },
+    {
+      "anchor_text": "NMSU: Water Conservation",
+      "target_url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
+      "verdict": "YES",
+      "rationale": "Anchor is the linked page title and the sentence names water use as its subject."
+    },
+    {
+      "anchor_text": "conservation and rebates for efficient washing machines",
+      "target_url": "https://www.abcwua.org/conservation-rebates-washing-machines/",
+      "verdict": "YES",
+      "rationale": "Anchor restates the linked page title."
+    }
+  ],
+  "anchor_judgments_body_sha256": "dd628cbbda403ae8d3e6ad307d4d474c491c56b5ed8a11e9a155603ad5bb6276",
+  "_schema_version": "1.0.0",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "dd628cbbda403ae8d3e6ad307d4d474c491c56b5ed8a11e9a155603ad5bb6276"
+  }
+}

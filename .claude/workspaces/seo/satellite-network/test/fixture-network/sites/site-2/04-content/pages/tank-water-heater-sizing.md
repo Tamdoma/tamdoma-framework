@@ -4,58 +4,38 @@ _weave_run_id: content-batch-site-2
 _weaver_seed: dfeeb96060fca92c
 _weaver_skill_version: 1.0.0
 kind: topn_list
-meta_description: A call sheet of eight Tucson plumbing companies for tank water heater sizing, ordered by Google rating, with sizing questions to ask each one.
+meta_description: Tucson plumbing providers ranked fifth through eighth by Google rating, for readers with a tank water heater sizing question.
 schema_payload_path: 02-schema/schema.json
 slug: tank-water-heater-sizing
 title: Tank Water Heater Sizing Guide
 url_path: /tank-water-heater-sizing
 ---
 
-## Intro
+This page is for Tucson readers who have a tank water heater sizing question and want a plumbing provider to bring it to. It prints the fifth through eighth places in a ranking of eight providers, ordered by Google rating, and leaves the first four places off. Each provider shown lists plumbing as a primary service category, so confirm that sizing advice is part of what they offer before you book.
 
-Sizing a tank water heater is a decision a household makes together with an installer, and the questions you bring decide how useful that conversation is. This page is a roundup of eight Tucson plumbing companies to ask. It gives no sizing numbers, because the facts we have do not back any.
+Published guidance can frame the question before you call. Energy.gov keeps a page on [tankless or demand-type water heaters](https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962), useful when you are comparing a tank with another type. ASPE Pipeline reported on the [EPA revising its specification for WaterSense-labeled faucets](https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/), and U.S. EPA publishes a factsheet on [WaterSense labeled bathroom sink faucets and accessories](https://www.epa.gov/sites/default/files/2017-01/documents/ws-products-factsheet-bathroom-faucets.pdf). For readers whose questions reach the supply itself, U.S. EPA also has a page on [lead in drinking water](https://www.epa.gov/lead/lead-drinking-water).
 
-Two public pages sit next to the sizing question: [Tucson's water quality parameter explanation](https://www.tucsonaz.gov/files/sharedassets/public/v/1/city-services/tucson-water/water-quality/parameter-explanation-table.pdf) and the EPA's [WaterSense program materials and fact sheets](https://www.epa.gov/watersense/program-materials-and-fact-sheets).
+## How the order is set
 
-Two more cover habits in a hard-used house: a home-repair site on [how to unclog a drain without harsh chemicals](https://www.familyhandyman.com/article/how-to-unclog-drains-without-chemicals/) and a page on [Using Gray Water for Irrigation](https://cales.arizona.edu/yavapai/anr/hort/byg/archive/graywater2006.html).
+The ranking label is Google rating and the direction is highest first. Cottonwood Plumbing & Drain leads the full order with a 4.9 Google rating according to maps.example, so it falls outside this window. Every place below it has a lower rating than the one above.
 
-Every company here is a Tucson plumbing business. Sizing is a conversation, so treat this list as a call sheet and not as an answer.
+## Fifth through eighth place
 
-## Methodology note
-
-Methodology: the ranking criterion is google_rating, which is each company's Google rating, ordered highest first. The first entry, Cottonwood Plumbing & Drain, shows a 4.9 Google rating across 612 reviews. Source: maps.example, 2026-05-01.
-
-A rating is one public number. It does not describe the work, so each entry note below includes something to ask.
-
-## Ranked list
-
-1. Cottonwood Plumbing & Drain
-2. Copper State Rooter
-3. Sonoran Flow Works
-4. Desert Line Plumbing
 5. Catalina Pipe Services
 6. Old Pueblo Drain Co
 7. Saguaro Mechanical
 8. Mission District Plumbing
 
-## Entry blurbs
+## What each listing shows
 
-**Cottonwood Plumbing & Drain.** Rated 4.9 on Google across 612 reviews. The listing names plumbing as a primary service category and shows consistent weekday operating hours. Ask how it would size a replacement tank for your household and what it needs to know first. Source: maps.example, 2026-05-01.
+maps.example gives Catalina Pipe Services a 4.3 Google rating from 290 reviews. Its listing shows consistent weekday operating hours.
 
-**Copper State Rooter.** The listing shows a 4.6 Google rating from 431 reviews, plumbing as a primary service category, and consistent weekday operating hours. Ask what it would measure or check at your home before recommending a size. Source: maps.example, 2026-05-01.
+Old Pueblo Drain Co shows a 4.2 Google rating from 264 reviews on maps.example. Plumbing is a primary service category on its listing.
 
-**Sonoran Flow Works.** Google shows 4.5 across 388 reviews. Plumbing is listed as a primary category, and the weekday operating hours are consistent. Ask whether it will put the recommended size and the reasoning in writing. Source: maps.example, 2026-05-01.
+For Saguaro Mechanical, maps.example reports a 4.1 Google rating from 233 reviews. The weekday hours on its listing are consistent.
 
-**Desert Line Plumbing.** With 356 Google reviews at a 4.4 rating, this company lists plumbing as a primary service category and shows consistent weekday operating hours. Ask how many people and fixtures it counts when it sizes a tank. Source: maps.example, 2026-05-01.
+Mission District Plumbing sits last with a 4.0 Google rating from 201 reviews, as shown on maps.example. Its listing names plumbing as a primary service category.
 
-**Catalina Pipe Services.** Rated 4.3 on Google across 290 reviews. The listing names plumbing as a primary service category and shows consistent weekday operating hours. Ask what it would change if your household's hot water use grows. Source: maps.example, 2026-05-01.
+## Bringing a sizing question to a provider
 
-**Old Pueblo Drain Co.** The listing shows a 4.2 Google rating from 264 reviews, plumbing as a primary service category, and consistent weekday operating hours. Ask what size it would pick if you were between two options, and why. Source: maps.example, 2026-05-01.
-
-**Saguaro Mechanical.** Google shows 4.1 across 233 reviews. Plumbing is listed as a primary category, and the weekday operating hours are consistent. Ask whether the quote lists the tank size so you can compare quotes. Source: maps.example, 2026-05-01.
-
-**Mission District Plumbing.** With 201 Google reviews at a 4.0 rating, this company lists plumbing as a primary service category and shows consistent weekday operating hours. Ask how it handles a tank that has to fit a tight space. Source: maps.example, 2026-05-01.
-
-## Verdict
-
-Cottonwood Plumbing & Drain leads on Google rating and Copper State Rooter follows. A rating cannot tell you whether a company sizes a tank well, so the tradeoff is that you still have to judge the answers you get. Ask two or three companies the same sizing questions and compare what each one says it would check.
+Sizing is a place where simple rules meet competing priorities, such as household needs on one side and the space or budget you have on the other. These four providers are bunched close on rating, so the order says little about who answers that kind of question best. Call on a weekday, state what the heater must serve, and ask each provider how they would weigh it against your space and budget.
