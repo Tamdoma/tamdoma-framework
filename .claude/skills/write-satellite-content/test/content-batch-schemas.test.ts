@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'bun:test';
@@ -200,22 +201,30 @@ test('recorded fixture manifests carrying session/tool ids still validate', () =
     .map((entry) => entry.name)
     .filter((site) => existsSync(join(FIXTURE_SITES, site, '04-content', 'weave-manifest.json')));
   expect(sites.length).toBeGreaterThan(0);
-  let idBearing = 0;
-  for (const site of sites) {
-    const manifest = JSON.parse(readFileSync(join(FIXTURE_SITES, site, '04-content', 'weave-manifest.json'), 'utf8')) as {
-      pages: { generation: Record<string, unknown>; anchor_judgments: Record<string, unknown>[] }[];
-    };
-    expect(validateManifest(manifest), site + ': ' + JSON.stringify(validateManifest.errors)).toBe(true);
-    // session_id/tool_use_id are optional: the fixture-weave re-recording
-    // stamps generation without them. Assert ids where the recorded page
-    // carries them, and keep at least one id-bearing page in the population
-    // so a rewrite that drops them all cannot silently weaken this proof.
+  type RecordedManifest = { pages: { generation: Record<string, unknown>; anchor_judgments: Record<string, unknown>[] }[] };
+  // session_id/tool_use_id are optional: the fixture-weave re-recording
+  // stamps generation without them. Assert ids where a recorded page carries
+  // them and return how many pages do.
+  const checkManifest = (label: string, manifest: RecordedManifest): number => {
+    expect(validateManifest(manifest), label + ': ' + JSON.stringify(validateManifest.errors)).toBe(true);
     const idPages = manifest.pages.filter((page) => page.generation.session_id !== undefined);
-    idBearing += idPages.length;
     for (const page of idPages) {
-      expect(page.anchor_judgments.length, site + ' anchor_judgments').toBeGreaterThan(0);
+      expect(page.anchor_judgments.length, label + ' anchor_judgments').toBeGreaterThan(0);
       expect(page.anchor_judgments.every((judgment) => typeof judgment.session_id === 'string')).toBe(true);
     }
+    return idPages.length;
+  };
+  for (const site of sites) {
+    checkManifest(site, JSON.parse(readFileSync(join(FIXTURE_SITES, site, '04-content', 'weave-manifest.json'), 'utf8')) as RecordedManifest);
+  }
+  // The live population was re-recorded without ids, so the id-bearing proof
+  // reads the committed #519 recordings at BASE_REV: real worker-stamped
+  // output that must keep validating.
+  let idBearing = 0;
+  for (const site of sites) {
+    const rel = '.claude/workspaces/seo/satellite-network/test/fixture-network/sites/' + site + '/04-content/weave-manifest.json';
+    const historical = JSON.parse(execFileSync('git', ['show', BASE_REV + ':' + rel], { cwd: process.cwd(), encoding: 'utf8' })) as RecordedManifest;
+    idBearing += checkManifest(site + '@' + BASE_REV.slice(0, 10), historical);
   }
   expect(idBearing).toBeGreaterThan(0);
 });
