@@ -1,0 +1,34 @@
+{
+  "slug": "what-can-go-into-the-garbage-disposal",
+  "meta_description": "What the PHCC National Association says belongs in a garbage disposal and what belongs in the trash, plus how to ask for a clear service quote.",
+  "applied_ideas": [],
+  "claim_bindings": [],
+  "topic_bindings": [
+    {
+      "fact_id": "4be76b16128ec4d4",
+      "passage": "A garbage disposal handles soft food scraps in small batches with cold water running, while fibrous peels, bones, grease, coffee grounds, and expandable starches belong in the trash, not the grind chamber."
+    }
+  ],
+  "quotations": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "2018 International Plumbing Code",
+      "target_url": "https://codes.iccsafe.org/content/Ipc2018",
+      "verdict": "YES",
+      "rationale": "Anchor names the linked code; the sentence says only that the ICC publishes it online."
+    },
+    {
+      "anchor_text": "NMSU's water conservation page",
+      "target_url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
+      "verdict": "YES",
+      "rationale": "Anchor matches the linked page title; the sentence presents it as a read on household water use."
+    }
+  ],
+  "anchor_judgments_body_sha256": "95ae825ee6e5b50128ca29534f6894e5d4ac359c16f842320b043a0cf3aa01c7",
+  "_schema_version": "1.0.0",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "95ae825ee6e5b50128ca29534f6894e5d4ac359c16f842320b043a0cf3aa01c7"
+  }
+}

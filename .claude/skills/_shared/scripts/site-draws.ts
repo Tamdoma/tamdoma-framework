@@ -56,6 +56,7 @@ import {
   loadNamePoolData,
   personaDrawSeed,
   selectEditorialIdentity,
+  workingTitleRefusal,
   type BlacklistCell,
   type EditorialIdentity,
   type HandoffInputs,
@@ -104,6 +105,8 @@ export interface SiteDrawResult {
   status: DrawStatus;
   persona_cell?: PersonaCell;
   business_name?: string;
+  // Set only on a cycle-free draw for a refused working_title: '<code>: <detail>'.
+  name_reason?: string;
   sitemap?: Sitemap;
   record_draws?: RecordDraw[];
   dilutor_counts?: Record<string, number>;
@@ -187,6 +190,7 @@ export interface EffectiveSite {
   site_type: SiteType;
   target_city: string;
   region: string;
+  working_title: string;
   business_name_override: string | undefined;
 }
 
@@ -220,6 +224,7 @@ export function effectivePreviewSite(config: SatelliteNetworkConfig, siteId: str
     site_type: (override?.site_type ?? site.site_type) as SiteType,
     target_city: geography.city,
     region: geography.region,
+    working_title: (site as typeof site & { working_title: string }).working_title,
     business_name_override: (site as { business_name_override?: string }).business_name_override
   };
 }
@@ -631,6 +636,22 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
     }
   }
 
+  // name order step 2: an affected site that is not kept takes the name its
+  // artifact persona recorded, in every mode. Only the name is reused; its
+  // cell and identity still draw.
+  const recordedNames = new Map<string, string>();
+  for (const siteId of affected) {
+    if (keptPersonas.has(siteId)) continue;
+    const personaPath = join(artifact_root, siteId, '01-persona', 'persona.json');
+    if (!existsSync(personaPath)) continue;
+    try {
+      recordedNames.set(siteId, loadPersona(personaPath).business_name);
+    } catch (error) {
+      if (!(error instanceof ArtifactLoadStop)) throw error;
+      runFailure(error, error.code, siteId + ': ' + error.message);
+    }
+  }
+
   let citations: FrozenCitation[] = [];
   const citationsPath = join(artifact_root, '00-network', 'citations.json');
   try {
@@ -715,6 +736,17 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
   for (const configSite of config.sites) {
     const override = effectivePreviewSite(config, configSite.site_id).business_name_override;
     if (override !== undefined) reservedNames.push({ name: override, site_id: configSite.site_id });
+  }
+  for (const [siteId, name] of recordedNames) reservedNames.push({ name, site_id: siteId });
+  // Every accepted working_title is reserved before any draw; a refused one
+  // keeps its refusal for the name block.
+  const titleRefusals = new Map<string, NonNullable<ReturnType<typeof workingTitleRefusal>>>();
+  for (const siteId of affected) {
+    const site = effectivePreviewSite(config, siteId);
+    if (site.business_name_override !== undefined || keptPersonas.has(siteId) || recordedNames.has(siteId)) continue;
+    const refusal = workingTitleRefusal(siteId, site.working_title, reservedNames);
+    if (refusal === null) reservedNames.push({ name: site.working_title, site_id: siteId });
+    else titleRefusals.set(siteId, refusal);
   }
   const reservedContactPairs = new Set([...peers.values()].flatMap((peer) => peer.contactProfiles));
   const excludedRecordIds = new Set<string>();
@@ -867,7 +899,10 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
     const clashingReserved = (name: string): string | undefined =>
       reservedForSite.find((entry) => businessNamesClash(entry.name, name))?.site_id;
     let businessName: string | undefined;
+    let nameReason: string | undefined;
     const keptName = keptDoc?.business_name;
+    const recordedName = recordedNames.get(siteId);
+    const titleRefusal = titleRefusals.get(siteId);
     if (site.business_name_override !== undefined && keptName === undefined) {
       const other = clashingReserved(site.business_name_override);
       if (other !== undefined) {
@@ -893,6 +928,23 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
       businessName = site.business_name_override;
     } else if (keptName !== undefined) {
       businessName = keptName;
+    } else if (recordedName !== undefined) {
+      businessName = recordedName;
+    } else if (titleRefusal === undefined) {
+      businessName = site.working_title;
+    } else if (updateMode) {
+      sites[index] = {
+        site_id: siteId,
+        status: 'failed',
+        persona_cell: cell,
+        independent_failures: independentFailures,
+        failure: previewFailure(new Error('HALT: ' + titleRefusal.code + ': ' + titleRefusal.detail), titleRefusal.code, titleRefusal.detail, true),
+        contact_pair: contactPair,
+        seed,
+        geography: geo
+      };
+      blocked = true;
+      continue;
     } else {
       const allocation = allocateBusinessName(siteId, personaInputs, loadNamePoolData(personaInputs, cell), deterministicSeed, reservedNames);
       if ('code' in allocation) {
@@ -916,6 +968,7 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
         continue;
       }
       businessName = allocation.name;
+      nameReason = titleRefusal.code + ': ' + titleRefusal.detail;
       reservedNames.push({ name: allocation.name, site_id: siteId });
     }
     let drawnSitemap: Sitemap;
@@ -956,7 +1009,8 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
         persona_cell: cell,
         contact_pair: contactPair,
         independent_failures: independentFailures,
-        failure: previewFailure(err, code, err.message, true, details),
+        // A sitemap pool halt carries the missing path only in details; keep it in the detail consumers print.
+        failure: previewFailure(err, code, typeof details?.path === 'string' ? err.message + ': ' + details.path : err.message, true, details),
         seed,
         geography: geo
       };
@@ -1066,6 +1120,7 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
       status: 'drawn',
       persona_cell: cell,
       business_name: businessName,
+      ...(nameReason === undefined ? {} : { name_reason: nameReason }),
       sitemap: drawnSitemap,
       contact_pair: contactPair,
       identity_id: effectiveIdentityId,

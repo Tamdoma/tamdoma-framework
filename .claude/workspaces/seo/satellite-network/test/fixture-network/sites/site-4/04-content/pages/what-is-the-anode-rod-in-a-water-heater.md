@@ -4,27 +4,27 @@ _weave_run_id: content-batch-site-4
 _weaver_seed: d8f0be6cdd1fe085
 _weaver_skill_version: 1.0.0
 kind: question_detail
-meta_description: 'How to ask about an anode rod when it appears in a water heater quote: line items, labor versus parts, and estimate versus bid.'
+meta_description: What the anode rod in a water heater is and why it should be inspected about every three years, per the Department of Energy.
 schema_payload_path: 02-schema/schema.json
 slug: what-is-the-anode-rod-in-a-water-heater
 title: What is the anode rod in a water heater?
 url_path: /water-heaters/what-is-the-anode-rod-in-a-water-heater
 ---
 
-# What is the anode rod in a water heater?
+The anode rod is a small part inside the tank, and it is easy to forget because it never shows.
 
-## Short answer
+## What the rod is
 
-This page does not describe what an anode rod is or what it does, because nothing it draws on backs a description. It covers how to ask about one when it shows up in a quote.
+The Department of Energy describes the anode rod as a sacrificial magnesium or aluminum rod suspended in the tank that corrodes in place of the steel lining, and it should be inspected about every three years.
 
-## What to check first
+## Reading that description
 
-Look at how the quote words the item. An anode rod might be listed on its own line or folded into a larger charge for work on the water heater. Ask which it is, and ask what the number includes: the part, the labor, or both.
+The rod is made of magnesium or aluminum, it hangs in the tank, and it wears away so the steel lining does not. The three-year figure is the interval to put on your calendar.
 
-## Next steps
+## Outside references beyond the tank
 
-Ask whether the total is an estimate or a bid, and what would change it once the heater is opened up. Published pages help you compare what you are told. If you are weighing a new heater, [ENERGY STAR's key product criteria for residential water heaters](https://www.energystar.gov/products/water_heaters/residential_water_heaters_key_product_criteria) lists what the label requires. If solar water heating is raised, [the EPA's solar water heating specification](https://www.epa.gov/system/files/documents/2024-07/renewable_energy_solar_water_heating.pdf) is one technical reference. [The CDC's guidance on building water systems and Legionella](https://www.cdc.gov/control-legionella/php/guidance/building-water-system.html) is a public health resource on water systems in buildings. For a different household water topic, [a University of Arizona article on gray water as a resource in Arizona](https://wrrc.arizona.edu/grey-water-as-resource) is also available.
+The [2018 International Plumbing Code](https://codes.iccsafe.org/content/Ipc2018) sets out plumbing rules, and the [NMSU water conservation page](https://aces.nmsu.edu/county/mora/water-conserve.html) is a general reference on household water. The Albuquerque Bernalillo County Water Utility Authority lists [efficient washing machine rebates](https://www.abcwua.org/conservation-rebates-washing-machines/), and the University of Arizona Cooperative Extension has a guide to the [household septic system](https://extension.arizona.edu/publication/understanding-your-household-septic-system).
 
-## Expert note
+## A closing observation
 
-This page comes from a pricing publication and has not inspected your water heater. What the part is for, and whether yours needs attention, is a question for someone who can look at the heater in person.
+A part built to be used up is worth a scheduled look, and a dated inspection note beats a memory of roughly when it was last checked.

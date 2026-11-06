@@ -1,0 +1,101 @@
+{
+  "_schema_version": "1.0.0",
+  "site_id": "site-4",
+  "slug": "whats-the-best-way-to-thaw-frozen-pipes",
+  "page_kind": "question_detail",
+  "url_path": "/maintenance-and-prevention/whats-the-best-way-to-thaw-frozen-pipes",
+  "title": "What's the best way to thaw frozen pipes?",
+  "schema_payload_path": "02-schema/schema.json",
+  "dilutors": [
+    {
+      "url": "https://codes.iccsafe.org/content/Ipc2018",
+      "title": "2018 International Plumbing Code (IPC)"
+    },
+    {
+      "url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
+      "title": "NMSU: Water Conservation"
+    },
+    {
+      "url": "https://www.abcwua.org/conservation-rebates-washing-machines/",
+      "title": "CONSERVATION & REBATES-EFFICIENT WASHING MACHINES - Albuquerque Bernalillo County Water Utility Authority"
+    }
+  ],
+  "proper_noun_allowlist": [
+    "Albuquerque Bernalillo County Water Utility Authority",
+    "Albuquerque Bernalillo County Water Utility",
+    "Bernalillo County Water Utility Authority",
+    "Albuquerque Bernalillo County Water",
+    "Consumer Product Safety Commission",
+    "REBATES-EFFICIENT WASHING MACHINES",
+    "Bernalillo County Water Utility",
+    "County Water Utility Authority",
+    "Albuquerque Bernalillo County",
+    "Cottonwood Plumbing & Drain",
+    "International Plumbing Code",
+    "REBATES-EFFICIENT WASHING",
+    "NMSU: Water Conservation",
+    "Bernalillo County Water",
+    "Water Utility Authority",
+    "International Plumbing",
+    "Albuquerque Bernalillo",
+    "County Water Utility",
+    "Water Conservation",
+    "Bernalillo County",
+    "Utility Authority",
+    "WASHING MACHINES",
+    "NMSU Extension",
+    "Plumbing Code",
+    "Water Utility",
+    "County Water",
+    "Albuquerque",
+    "NMSU: Water",
+    "Tucson",
+    "ICC",
+    "NM"
+  ],
+  "topic_facts": [
+    {
+      "capture_sha256": "59d41805c121f12050918f20127f3de0c95d630ee80818ad98d5865cfc9c8216",
+      "excerpt": "Frozen pipes thaw safest with gentle heat: open the faucet fed by the frozen section, warm the pipe with a hair dryer or heat tape starting nearest the faucet and working back, and never use an open flame.",
+      "id": "8e468d40ecaf590b",
+      "observed_at": "2026-05-10T12:00:00.000Z",
+      "publisher": "Consumer Product Safety Commission",
+      "source_url": "https://www.cpsc.gov/plumbing-note-site-1-3"
+    }
+  ],
+  "provider_context": null,
+  "client_url": "https://cottonwood-plumbing.example/",
+  "planned_topn_slug": null,
+  "editorial_identity": {
+    "identity_id": "ed-19",
+    "site_reason": "Fair pricing can be judged before a real quote is on the table.",
+    "topic_focus": "Pricing mechanics, negotiation levers, and the difference between a ballpark figure and a firm quote.",
+    "research_method": "Surveys published rate guides and cost databases, then explains the spread.",
+    "voice": "An unhurried explainer that makes pricing legible."
+  },
+  "direction": {
+    "reader_purpose": "Readers checking the coverage this site promises: Pricing mechanics, negotiation levers, and the difference between a ballpark figure and a firm quote.",
+    "required_facts": [
+      "Pricing mechanics, negotiation levers, and the difference between a ballpark figure and a firm quote.",
+      "Surveys published rate guides and cost databases, then explains the spread."
+    ],
+    "section_intents": [
+      "Serve the reader whose need this question_detail page answers under: Fair pricing can be judged before a real quote is on the table.",
+      "Stay inside the coverage: Pricing mechanics, negotiation levers, and the difference between a ballpark figure and a firm quote.",
+      "State only what the method supports: Surveys published rate guides and cost databases, then explains the spread."
+    ]
+  },
+  "tone_of_voice": "Albuquerque Plumbing Answers sounds measured, practical, and evidence-led, through the field veteran lens for plumbing questions in Albuquerque, NM.",
+  "temperament": "neutral",
+  "writing_instructions": "Write as Albuquerque Plumbing Answers: Favor diagnostic order, plain evidence, and practical thresholds that let readers compare symptoms, causes, and next actions without guesswork, keep the field veteran stance visible, answer the user's likely follow-up, and make Albuquerque, NM feel specific without overusing place names.",
+  "voice_seed": {
+    "sentence_length_band": {
+      "min": 9,
+      "max": 25,
+      "target_mean": 17,
+      "target_variance": 6
+    },
+    "formality": 5,
+    "clause_depth_target": 2
+  }
+}

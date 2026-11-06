@@ -1,0 +1,40 @@
+{
+  "slug": "home",
+  "meta_description": "Tucson Plumbing Scout reads Tucson plumbing questions where leaks, drains and water heaters overlap, and where standard advice needs changes.",
+  "applied_ideas": [],
+  "claim_bindings": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "tankless or demand-type water heaters",
+      "target_url": "https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962",
+      "verdict": "YES",
+      "rationale": "The sentence names the publisher and describes the linked page by its title, so the anchor tells the reader where the link goes."
+    },
+    {
+      "anchor_text": "EPA revising its specification for WaterSense-labeled faucets",
+      "target_url": "https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
+      "verdict": "YES",
+      "rationale": "The sentence names the publisher and describes the linked page by its title, so the anchor tells the reader where the link goes."
+    },
+    {
+      "anchor_text": "WaterSense labeled bathroom sink faucets and accessories",
+      "target_url": "https://www.epa.gov/sites/default/files/2017-01/documents/ws-products-factsheet-bathroom-faucets.pdf",
+      "verdict": "YES",
+      "rationale": "The sentence names the publisher and describes the linked page by its title, so the anchor tells the reader where the link goes."
+    },
+    {
+      "anchor_text": "lead in drinking water",
+      "target_url": "https://www.epa.gov/lead/lead-drinking-water",
+      "verdict": "YES",
+      "rationale": "The sentence names the publisher and describes the linked page by its title, so the anchor tells the reader where the link goes."
+    }
+  ],
+  "anchor_judgments_body_sha256": "0b90018113a6f1f55161811ff660fad58268b5d194a1e511c6548c952cb08a29",
+  "_schema_version": "1.0.0",
+  "topic_bindings": [],
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "0b90018113a6f1f55161811ff660fad58268b5d194a1e511c6548c952cb08a29"
+  }
+}

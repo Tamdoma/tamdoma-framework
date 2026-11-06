@@ -4,34 +4,29 @@ _weave_run_id: content-batch-site-4
 _weaver_seed: a2079f6903d2823e
 _weaver_skill_version: 1.0.0
 kind: question_detail
-meta_description: How to think about shutting off the water before a trip and what to ask a plumber about cost.
+meta_description: Why shutting off the water before a trip is cheap insurance, with the steps to take before you leave.
 schema_payload_path: 02-schema/schema.json
 slug: should-i-turn-off-the-water-for-vacations
 title: Should I turn off the water for vacations?
 url_path: /maintenance-and-prevention/should-i-turn-off-the-water-for-vacations
 ---
 
-## Should I turn off the water for vacations?
+Before a trip, the choice is between leaving the water on and shutting it down. Published guidance gives a clear lean.
 
-## Short answer
+## The recommendation
 
-Ask a plumber what they would do for your house, because this page does not give one rule for every home. If you decide to shut the water off, confirm first that you know where the main shutoff is and that it works.
+The Department of Housing and Urban Development says shutting the water off before a vacation is cheap insurance: close the main, open a tap to relieve pressure, and set the water heater to vacation mode or switch off its breaker.
 
-## Diagnostic context
+## The pre-trip steps
 
-The decision is partly about cost. A shutoff costs you nothing if the valve works, and a stuck valve found right before a trip is a bad time to learn what repair costs. A planned visit lets you get a written price on your own schedule.
+Close the main, then open a tap to relieve pressure, then set the water heater to vacation mode or switch off its breaker. The order in the note runs from the supply to the tap to the heater, so follow it as written.
 
-Leaks are a reason people ask. A federal news release, [WaterSense challenges homeowners to take 10 minutes to find and fix a leak](https://www.epa.gov/newsreleases/watersense-challenges-homeowners-take-10-minutes-find-and-fix-leak-week), that is a short read before you travel.
+## Before you leave
 
-Some work needs a permit. In Albuquerque, the city has a [Building Safety and Permits FAQ](https://www.cabq.gov/planning/planning-faqs/building-safety-faqs). Other places publish their own, such as the [Taos County building permit information](https://www.taoscounty.org/420/Building-Permit-Information) and the [Pima County building and site development page](https://www.pima.gov/992/Building-Site-Development). Check the office for your own county or city, and ask your plumber who handles the permit.
+Make sure you know where the main valve is well before the day of departure, and try turning it once so you know it moves.
 
-## Next steps
+For wider reading, the [2018 International Plumbing Code](https://codes.iccsafe.org/content/Ipc2018) is the published code text. The Albuquerque Bernalillo County Water Utility Authority lists [rebates for efficient washing machines](https://www.abcwua.org/conservation-rebates-washing-machines/), [NMSU's water conservation page](https://aces.nmsu.edu/county/mora/water-conserve.html) covers household habits, and the University of Arizona Cooperative Extension offers [a guide to your household septic system](https://extension.arizona.edu/publication/understanding-your-household-septic-system).
 
-1. Locate your main shutoff and check that it turns.
-2. Ask your plumber about shutoff valves at the water heater and appliances.
-3. Get a written price for any valve that needs repair before you leave.
-4. Write down what you decided so anyone watching your house knows.
+## A veteran's closing note
 
-## Expert note
-
-Ask the plumber to explain their reasoning, not only their recommendation. A clear reason makes the price easier to judge.
+Treat the pre-trip routine like a checklist you run the same way every time. A routine you repeat is one you will not skip on the morning you are rushing out the door.

@@ -4,41 +4,38 @@ _weave_run_id: content-batch-site-2
 _weaver_seed: ff688ad287849370
 _weaver_skill_version: 1.0.0
 kind: provider_review
-meta_description: 'Old Pueblo Drain Co in Tucson: what its public Google listing shows, pros and cons, and what to ask before you call.'
+meta_description: 'Old Pueblo Drain Co in Tucson: its Google rating and review count, reasons to pick it or pass, and how it compares with the companies ranked beside it.'
 schema_payload_path: 02-schema/schema.json
 slug: old-pueblo-drain-co
 title: Old Pueblo Drain Co
 url_path: /leak-detection-services/old-pueblo-drain-co
 ---
 
-# Old Pueblo Drain Co
+Old Pueblo Drain Co is a Tucson company in sixth place when local plumbers are ordered by Google rating, highest first.
 
-## Verdict
+## Its listing in brief
 
-Old Pueblo Drain Co is a Tucson plumbing company with a 4.2 Google rating across 264 reviews, as observed on 2026-05-01 (maps.example). In the Tucson comparison on this site, it sits in the lower half of the field. Ranking here uses one measure, Google rating from highest to lowest, so this page reads public listing data and does not grade the work itself.
+Per maps.example, Old Pueblo Drain Co holds a 4.2 Google rating across 264 reviews. The listing names plumbing as a primary service category and shows consistent weekday operating hours.
 
-## Pros and cons
+## Why a reader might pick it
 
-**Pros**
+- Plumbing is a listed primary service category, so the name should not mislead a reader looking for general plumbing help.
+- Weekday hours are consistent, which suits a visit scheduled around a normal work week.
+- Its rating and review count are both on the public listing, so you can check them yourself.
 
-- Public Google reviews you can read yourself before you call.
-- The listing names plumbing as a primary service category (maps.example, 2026-05-01).
-- The listing shows consistent weekday operating hours (maps.example, 2026-05-01).
+## Why a reader might pass
 
-**Cons**
-
-- The listing facts we gathered do not cover pricing, warranties, licensing, or response times, so this page does not judge them.
-- The rating and review count are a snapshot dated 2026-05-01 and can change.
-- The listing facts say nothing about weekends or after-hours calls. Ask before you need it.
+- Catalina Pipe Services, one place higher, is rated slightly better, so Old Pueblo Drain Co trails by a small margin.
+- The listing is silent on weekend availability. If a drain or leak is urgent, ask before you commit.
 
 ## How it compares
 
-Across the Tucson providers we compared, Cottonwood Plumbing & Drain sits first on Google rating, with 4.9 across 612 reviews (maps.example, 2026-05-01). A rating gap is a reason to read the reviews, not a verdict on how a company handles a leak.
+Old Pueblo Drain Co is the middle of three companies that read very much alike on paper. Catalina Pipe Services sits above it and Saguaro Mechanical below. All three list plumbing as a primary service category and show consistent weekday hours. The listings do not separate them, so your own questions will.
 
-If you are trying to cut water use while a plumber is already on site, a few outside references may help: [Water Conservation Series: Home, Yard, Farm & Ranch](https://moraextension.nmsu.edu/documents/waterhome.pdf), [EPA WaterSense showerheads](https://www.epa.gov/watersense/showerheads), and [Albuquerque conservation rebates](https://www.abcwua.org/conservation-rebates-cpr/). If a water heater is part of the job, [Consumer Reports water heater reviews](https://www.consumerreports.org/appliances/water-heaters/) are one more place to read.
+The name suggests drain work, but the listing only supports what it states, which is plumbing as a primary category. If your problem is a drain, a leak, or a fixture, say so up front and ask how the company handles it.
 
-Source: maps.example, 2026-05-01
+For background reading before you call, the EPA's [guidance on lead in drinking water](https://www.epa.gov/lead/lead-drinking-water) addresses drinking water. On water heaters, the Department of Energy's [overview of tankless or demand-type water heaters](https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962) describes one option. On fixtures, see the EPA's [factsheet on WaterSense labeled bathroom sink faucets](https://www.epa.gov/sites/default/files/2017-01/documents/ws-products-factsheet-bathroom-faucets.pdf) and [ASPE Pipeline's report on the revised WaterSense faucet specification](https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/).
 
-## Next step
+## Questions to settle before booking
 
-Before you call, write down what the drain or fixture does under normal use, what has failed, and when. Ask Old Pueblo Drain Co, and any other company you contact, what it would inspect first and what it would put in writing.
+Phone Old Pueblo Drain Co, describe the problem in full, and ask for a written quote. Hold the answers up against a second company before you decide.

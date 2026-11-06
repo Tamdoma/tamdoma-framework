@@ -4,27 +4,27 @@ _weave_run_id: content-batch-site-4
 _weaver_seed: 6d96b668332eeeb2
 _weaver_skill_version: 1.0.0
 kind: question_detail
-meta_description: 'Questions to ask when a company quotes a hidden water leak: finding versus fixing, estimate versus bid, and what the price covers.'
+meta_description: 'The signs of a hidden water leak: a moving meter, warm slab spots, musty odors, and growing stains, per the Department of Housing and Urban Development.'
 schema_payload_path: 02-schema/schema.json
 slug: what-are-the-signs-of-a-hidden-water-leak
 title: What are the signs of a hidden water leak?
 url_path: /maintenance-and-prevention/what-are-the-signs-of-a-hidden-water-leak
 ---
 
-# What are the signs of a hidden water leak?
+A leak you cannot see still leaves evidence, and knowing where to look saves a lot of guessing.
 
-## Short answer
+## The signs to look for
 
-This page does not list signs of a hidden leak, because nothing it draws on backs a list. It gives you questions to ask whoever you call to look, so the price you hear is easier to understand.
+The Department of Housing and Urban Development describes it this way: a hidden water leak announces itself through a meter that keeps moving with every fixture off, warm spots on a slab floor, musty odors, or staining that grows without a visible drip.
 
-## What to check first
+## Sorting the signs
 
-Write down what made you suspect a leak, where you noticed it, and when. Tell each company the same thing. The first question for any quote is whether it covers finding the leak, fixing it, or both. A number that does not say which one it covers is hard to compare.
+Each sign is something you can observe without opening a wall. The meter reading is a number, the slab warmth is a touch, the odor is a smell, and the growing stain is a mark you can track over days.
 
-## Next steps
+## Public references on household water
 
-Ask whether the figure is an estimate or a bid, and what could change it once someone has looked. If the quote points toward the water heater, two outside guides on choosing one are [Consumer Reports' piece on which type of water heater is right for you](https://www.consumerreports.org/youtest/what-type-of-water-heater-is-right-for-you) and [the Department of Energy's "Which Water Heater Is Right for You?"](https://www.energy.gov/energysaver/articles/which-water-heater-right-you). If your home has a septic system, [Arizona DEQ's Be Septic Smart page](https://azdeq.gov/septicsmart) is a public reference. If a quote cites code, [IAPMO's codes and standards page](https://iapmo.org/codes-standards-development) shows the work of one organization in that area.
+The [2018 International Plumbing Code](https://codes.iccsafe.org/content/Ipc2018) covers plumbing rules, and the [NMSU water conservation page](https://aces.nmsu.edu/county/mora/water-conserve.html) speaks to household water use. The Albuquerque Bernalillo County Water Utility Authority lists [efficient washing machine rebates](https://www.abcwua.org/conservation-rebates-washing-machines/), and the University of Arizona Cooperative Extension offers a guide to the [household septic system](https://extension.arizona.edu/publication/understanding-your-household-septic-system).
 
-## Expert note
+## A closing observation
 
-This page is written to make pricing legible, not to diagnose a leak. Diagnosis needs someone on site. Ask that the quote name what they checked and what they found.
+Note which sign you saw first and when, because that record is useful to carry into any conversation about a repair.

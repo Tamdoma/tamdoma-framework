@@ -1,0 +1,40 @@
+{
+  "slug": "why-is-my-water-heater-making-strange-noises",
+  "meta_description": "What rumbling, popping, hissing or snapping from a water heater usually points to, per the Department of Energy, and what a quote should spell out.",
+  "applied_ideas": [],
+  "claim_bindings": [],
+  "topic_bindings": [
+    {
+      "fact_id": "9a7065cc1888127f",
+      "passage": "Rumbling, popping, or banging from a water heater is sediment boiling on the tank bottom, and a flush usually quiets it; a hiss or snap on electric units can be scale cooking off the elements."
+    }
+  ],
+  "quotations": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "2018 International Plumbing Code",
+      "target_url": "https://codes.iccsafe.org/content/Ipc2018",
+      "verdict": "YES",
+      "rationale": "Anchor names the linked code; the sentence says only that the ICC publishes it online."
+    },
+    {
+      "anchor_text": "NMSU's water conservation page",
+      "target_url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
+      "verdict": "YES",
+      "rationale": "Anchor matches the linked page title; the sentence presents it as a read on household water use."
+    },
+    {
+      "anchor_text": "efficient washing machine rebates",
+      "target_url": "https://www.abcwua.org/conservation-rebates-washing-machines/",
+      "verdict": "YES",
+      "rationale": "Anchor restates the linked page title about efficient washing machine rebates from the water utility."
+    }
+  ],
+  "anchor_judgments_body_sha256": "af54bd93965934aa4154cd72f68d1bd10af8b041201592a072a670a901124725",
+  "_schema_version": "1.0.0",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "af54bd93965934aa4154cd72f68d1bd10af8b041201592a072a670a901124725"
+  }
+}

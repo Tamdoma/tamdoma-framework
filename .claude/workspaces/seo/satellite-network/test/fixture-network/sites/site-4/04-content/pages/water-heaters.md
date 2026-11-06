@@ -4,26 +4,32 @@ _weave_run_id: content-batch-site-4
 _weaver_seed: 6ef5c2f0b398e0f6
 _weaver_skill_version: 1.0.0
 kind: topic_cluster
-meta_description: 'How to read a water heater quote: the questions that separate a bid from an estimate and what to ask before you accept a price.'
+meta_description: Four water heater questions in one place, with Department of Energy figures on tankless operation and on tank and tankless lifespan.
 schema_payload_path: 02-schema/schema.json
 slug: water-heaters
 title: Water Heaters
 url_path: /water-heaters
 ---
 
-# Water Heaters
+## Four water heater questions
 
-## What this page covers
+These are the water heater questions collected on this page, each linked to its own answer.
 
-This page looks at water heater pricing the way this site looks at everything: before a real quote is on the table. We survey published rate guides and cost databases, then explain the spread, with a focus on pricing mechanics, negotiation levers, and the difference between a bid and an estimate.
+- [What is the anode rod in a water heater?](/water-heaters/what-is-the-anode-rod-in-a-water-heater)
+- [How often should I flush my tankless water heater?](/water-heaters/how-often-should-i-flush-my-tankless-water-heater)
+- [Why do I not have hot water?](/water-heaters/why-do-i-not-have-hot-water)
+- [Why is my water heater making strange noises?](/water-heaters/why-is-my-water-heater-making-strange-noises)
 
-## Questions to ask before you accept a water heater quote
+## What the Department of Energy says about tank and tankless units
 
-- Is the number a bid or an estimate, and what would change it?
-- What does the number include, and what is listed as a separate line?
-- Can the quote be itemized so you can see which parts of the job drive the total?
-- Do you have a second quote to read it against?
+According to the Department of Energy, a tankless water heater heats water on demand through a high-output heat exchanger instead of storing it, so it never runs out mid-shower but can throttle when several fixtures run at once.
 
-## Expert guidance and related reading
+According to the Department of Energy, tank-style water heaters usually last eight to twelve years, while tankless models can run twenty years or more when the heat exchanger is descaled on schedule.
 
-Put these questions to whoever is quoting the job, and write the answers down next to the number. Two public references cover other parts of household water: the [University of Arizona Cooperative Extension explainer on household septic systems](https://extension.arizona.edu/publication/understanding-your-household-septic-system) and the [EPA's basic information about lead in drinking water](https://www.epa.gov/ground-water-and-drinking-water/basic-information-about-lead-drinking-water). Neither is a pricing guide, so treat them as background you can check against anything a quote says.
+## Which unit type a quote is assuming
+
+A replacement quote assumes either a tank or a tankless unit, and the two sets of figures above run on different timelines. Ask which type the number you were given assumes, and whether it is a ballpark figure or a firm one.
+
+## Rules that touch a heater swap
+
+Code language sits in the [2018 International Plumbing Code](https://codes.iccsafe.org/content/Ipc2018), and [NMSU: Water Conservation](https://aces.nmsu.edu/county/mora/water-conserve.html) is a further reference on water use.

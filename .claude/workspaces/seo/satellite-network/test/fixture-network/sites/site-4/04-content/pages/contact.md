@@ -4,25 +4,23 @@ _weave_run_id: content-batch-site-4
 _weaver_seed: 597ffaa90240d17f
 _weaver_skill_version: 1.0.0
 kind: contact
-meta_description: Write to us about a plumbing quote that doesn't add up. This page carries a form, and your submission is read on the site.
+meta_description: Bring a plumbing question to Albuquerque Plumbing Answers, with a few references to read first.
 schema_payload_path: 02-schema/schema.json
 slug: contact
-title: Service Hours
+title: Contact
 url_path: /contact
 ---
 
-## Write to us
+Got a plumbing question in Albuquerque that the answers here have not covered? This site works through pricing mechanics, negotiation levers, and the gap between a ballpark figure and a firm quote, so questions in that territory fit best.
 
-This site exists to explain what a fair price looks like before a real quote is on the table. If a figure in a bid doesn't make sense, or you want a second read on how an estimate differs from a bid, you can write to us from this page.
+## Code and utility pages to check first
 
-## How to reach us
+Some questions are settled faster by a reference than by a conversation. If yours touches on code, start with the [2018 International Plumbing Code](https://codes.iccsafe.org/content/Ipc2018).
 
-This page carries a form. Fill it in and submit it. The page supplies the fields, so there is nothing else to look up or attach. No schedule is published here.
+For household water use, see the [NMSU water conservation page](https://aces.nmsu.edu/county/mora/water-conserve.html). The Albuquerque Bernalillo County Water Utility Authority lists its [efficient washing machine rebates](https://www.abcwua.org/conservation-rebates-washing-machines/) for anyone weighing an appliance swap.
 
-## What happens next
+If your home has a septic system, the University of Arizona Cooperative Extension offers a guide to a [household septic system](https://extension.arizona.edu/publication/understanding-your-household-septic-system).
 
-Your submission is read here on the site. No reply time is promised.
+## What to put in the form
 
-## Reading while you wait
-
-These outside pages are starting points for comparing what you have been told. They are not ours. [An explainer on the WaterSense label from the Canada Green Building Council](https://www.cagbc.org/news-resources/cagbc-news/what-is-the-watersense-label-and-how-does-it-apply/) is useful if a quote names water-saving fixtures. [Family Handyman's guide to cleaning and unclogging a kitchen sink drain](https://www2.familyhandyman.com/plumbing/drain-repair/how-to-clear-clogged-sink-drains/view-all) shows what a do-it-yourself attempt involves, which helps when you weigh it against a paid visit. [The New Mexico Office of the State Engineer's water use and conservation page for homeowners](https://www.ose.nm.gov/WUC/wuc_homeOwners.php) is a public reference on household water use. If a quote mentions a permit, [the City of Tucson permits page](https://www.tucsonaz.gov/Departments/Planning-Development-Services/Permits) is one example of how a city lists them.
+Name the fixture involved, describe what you have seen, and note what you have already tried.

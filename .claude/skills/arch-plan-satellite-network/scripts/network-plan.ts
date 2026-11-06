@@ -401,13 +401,15 @@ function preservedDilutors(root: string, siteId: string): DilutorsFile {
   }
 }
 
-async function appendPlanEntry(ledgerPath: string, entry: PhaseLogEntry): Promise<void> {
-  await updateNetworkLedger(ledgerPath, (ledger) => ({ ...ledger, phase_log: [...ledger.phase_log, entry] }));
+async function appendPlanEntries(ledgerPath: string, entries: PhaseLogEntry[]): Promise<void> {
+  await updateNetworkLedger(ledgerPath, (ledger) => ({ ...ledger, phase_log: [...ledger.phase_log, ...entries] }));
 }
 
 interface PlanResult {
   deliverables: string[];
   outputHash: string;
+  // Sites whose refused working_title drew a name on a cycle-free ledger.
+  nameDraws: Array<{ site_id: string; reason: string; name: string }>;
 }
 
 export interface SitePlacementSpec {
@@ -589,14 +591,29 @@ export async function runPlan(cli: PlanCli): Promise<string> {
 
   try {
     const result = await planSites(cli, config, ledger, affected, citations, providers, now, ledgerPath, seedHash);
-    await appendPlanEntry(ledgerPath, entryFor('completed', result.outputHash, result.deliverables, null, null));
+    // One update: a skipped name-draw entry per drawing site, then the
+    // completed plan entry, which stays last.
+    await appendPlanEntries(ledgerPath, [
+      ...result.nameDraws.map((draw): PhaseLogEntry => ({
+        phase: 'network-plan-name-draw',
+        site_id: draw.site_id,
+        started_at: now,
+        completed_at: now,
+        status: 'skipped',
+        input_hash: inputHash,
+        output_hash: '',
+        deliverables: [],
+        error: draw.reason + '; drew "' + draw.name + '"'
+      })),
+      entryFor('completed', result.outputHash, result.deliverables, null, null)
+    ]);
     return ledgerPath;
   } catch (error) {
     const siteId = (error as { planSiteId?: string }).planSiteId ?? null;
     const details = (error as { details?: unknown }).details;
     const errorText = (error as Error).message + (details === undefined ? '' : ' ' + JSON.stringify(details));
     try {
-      await appendPlanEntry(ledgerPath, entryFor('failed', '', [], errorText, siteId));
+      await appendPlanEntries(ledgerPath, [entryFor('failed', '', [], errorText, siteId)]);
     } catch {
       // a ledger that cannot accept the failed entry still surfaces the original halt
     }
@@ -1222,7 +1239,10 @@ async function planSites(
 
   return {
     deliverables,
-    outputHash: sha256(stableJsonForHash(outputBySite as never))
+    outputHash: sha256(stableJsonForHash(outputBySite as never)),
+    nameDraws: preview.sites.flatMap((draw) => draw.name_reason === undefined
+      ? []
+      : [{ site_id: draw.site_id, reason: draw.name_reason, name: draw.business_name as string }])
   };
 }
 

@@ -117,7 +117,8 @@ export function buildConfig(networkId: string): Record<string, unknown> {
     // Peers stay record-free (local_qa draws QA pools, not page records) so
     // upstream's all-peers record exclusion cannot drift the affected redraw.
     cloneSite('site-4', qaSite, 'Albuquerque', 'NM', 'abcplumbingdesk.example'),
-    cloneSite('site-5', qaSite, 'Tucson', 'AZ', 'sonorandrainjournal.example')
+    // A clone keeps its source's working_title; init refuses two sites sharing one.
+    { ...cloneSite('site-5', qaSite, 'Tucson', 'AZ', 'sonorandrainjournal.example'), working_title: 'Sonoran Drain Journal' }
   ];
   (ordered[1] as { supplied_facts: unknown }).supplied_facts = { author_name: AUTHOR };
   const strategy = { ...(base.strategy as Record<string, unknown>), site_type_distribution: { partner_business: 1, review_or_comparison: 1, info_or_blog: 1, local_qa: 2 } };

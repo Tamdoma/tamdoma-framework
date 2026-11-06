@@ -4,56 +4,41 @@ _weave_run_id: content-batch-site-2
 _weaver_seed: ced25f14f5d6082a
 _weaver_skill_version: 1.0.0
 kind: topn_list
-meta_description: Eight Tucson water heater installer options ordered by Google rating, with the source for each rating and questions to ask before you hire.
+meta_description: Five Tucson plumbing providers, first through fifth by Google rating, for readers choosing who installs a water heater.
 schema_payload_path: 02-schema/schema.json
 slug: water-heater-installers
 title: Water Heater Installers in Town
 url_path: /water-heater-installers
 ---
 
-## Intro
+This page is for Tucson readers who are choosing someone to install a water heater. It prints the first through fifth places in a ranking of eight Tucson plumbing providers, ordered by Google rating. Each of them lists plumbing as a primary service category, so ask whether they install water heaters before you book.
 
-This page lists eight Tucson plumbing companies for anyone comparing water heater installers. Use it to build a call list, then ask each company the same questions so the answers line up.
+Two published sources give background for the decision. Energy.gov keeps a page on [tankless or demand-type water heaters](https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962), which helps when you are weighing a tank against another type. ASPE Pipeline reported on the [EPA revising its specification for WaterSense-labeled faucets](https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/), and U.S. EPA publishes a factsheet on [WaterSense labeled bathroom sink faucets and accessories](https://www.epa.gov/sites/default/files/2017-01/documents/ws-products-factsheet-bathroom-faucets.pdf) for readers who also want the faucet side.
 
-Three public pages are worth keeping open while you compare: Tucson's page on [hard water](https://www.tucsonaz.gov/Departments/Water/Water-Quality/Aesthetics/Hard-Water), the city's [multifamily high-efficiency toilet rebate](https://www.tucsonaz.gov/Departments/Water/Conservation/Commercial-Multifamily-Customer-Rebates/Multifamily-Toilet-Rebate), and the EPA's note on [WaterSense and Fix a Leak Week](https://www.epa.gov/newsreleases/watersense-program-encourages-homeowners-join-fix-leak-week-and-save-water).
+## How the order is set
 
-Every company here is a Tucson plumbing business, and the facts below come from their public listings.
+The ranking label is Google rating and the direction is highest first. According to maps.example, Cottonwood Plumbing & Drain holds first place with a 4.9 Google rating. Each later place has a lower rating than the one before it.
 
-## Methodology note
-
-Methodology: the ranking criterion is google_rating, which is each company's Google rating, ordered highest first. The first entry, Cottonwood Plumbing & Drain, shows a 4.9 Google rating across 612 reviews. Source: maps.example, 2026-05-01.
-
-A rating is one public number. It does not describe the work, so each entry note below includes something to ask.
-
-## ranked-list
+## The first five places
 
 1. [Cottonwood Plumbing & Drain](https://cottonwood-plumbing.example/)
 2. Copper State Rooter
 3. Sonoran Flow Works
 4. Desert Line Plumbing
 5. Catalina Pipe Services
-6. Old Pueblo Drain Co
-7. Saguaro Mechanical
-8. Mission District Plumbing
 
-## Entry blurbs
+## What the record shows for each
 
-**Cottonwood Plumbing & Drain.** With 612 Google reviews at a 4.9 rating, this company lists plumbing as a primary service category and shows consistent weekday operating hours. Ask what an install visit includes from start to finish. Source: maps.example, 2026-05-01.
+maps.example shows Cottonwood Plumbing & Drain with a 4.9 Google rating from 612 reviews. Its listing also shows consistent weekday operating hours, so a weekday call is the natural first step.
 
-**Copper State Rooter.** Rated 4.6 on Google across 431 reviews. The listing names plumbing as a primary service category and shows consistent weekday operating hours. Ask what it would need to know about your household before quoting. Source: maps.example, 2026-05-01.
+Copper State Rooter has a 4.6 Google rating from 431 reviews, according to maps.example. The listing names plumbing as a primary service category and shows consistent weekday hours.
 
-**Sonoran Flow Works.** The listing shows a 4.5 Google rating from 388 reviews, plumbing as a primary service category, and consistent weekday operating hours. Ask whether the quote is in writing and what it covers. Source: maps.example, 2026-05-01.
+For Sonoran Flow Works, maps.example reports a 4.5 Google rating from 388 reviews. Plumbing is a primary service category on its listing, and the weekday hours are consistent.
 
-**Desert Line Plumbing.** Google shows 4.4 across 356 reviews. Plumbing is listed as a primary category, and the weekday operating hours are consistent. Ask who would do the work and when they could start. Source: maps.example, 2026-05-01.
+Desert Line Plumbing carries a 4.4 Google rating from 356 reviews on maps.example. Its listing shows plumbing as a primary service category.
 
-**Catalina Pipe Services.** With 290 Google reviews at a 4.3 rating, this company lists plumbing as a primary service category and shows consistent weekday operating hours. Ask what happens to the old unit. Source: maps.example, 2026-05-01.
+Catalina Pipe Services closes this window with a 4.3 Google rating from 290 reviews, as listed on maps.example. Its weekday operating hours are shown as consistent.
 
-**Old Pueblo Drain Co.** Rated 4.2 on Google across 264 reviews. The listing names plumbing as a primary service category and shows consistent weekday operating hours. Ask what you should do to keep the new heater maintained. Source: maps.example, 2026-05-01.
+## Choosing among the five
 
-**Saguaro Mechanical.** The listing shows a 4.1 Google rating from 233 reviews, plumbing as a primary service category, and consistent weekday operating hours. Ask whether it will explain the options in plain terms. Source: maps.example, 2026-05-01.
-
-**Mission District Plumbing.** Google shows 4.0 across 201 reviews. Plumbing is listed as a primary category, and the weekday operating hours are consistent. Ask what happens if something is wrong after the install. Source: maps.example, 2026-05-01.
-
-## Verdict
-
-If you rank on Google rating alone, Cottonwood Plumbing & Drain is first and Copper State Rooter is second. The tradeoff is that a rating does not show how any company handles an install, so use the questions above on each call. Phone two or three companies, compare the answers, and pick the one that is clearest about what it will do.
+The five providers sit close together on rating, and the review counts behind each rating differ, so the order is a starting point rather than a verdict. Call two or three, ask whether they install the type of water heater you have in mind, and compare what each says about scheduling. Weekday hours are the one detail all five share in the record, so plan the call for a weekday.

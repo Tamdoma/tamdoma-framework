@@ -8,60 +8,101 @@
   "schema_payload_path": "02-schema/schema.json",
   "dilutors": [
     {
-      "url": "https://www.cagbc.org/news-resources/cagbc-news/what-is-the-watersense-label-and-how-does-it-apply/",
-      "title": "What is the WaterSense Label and How Does it Apply? - Canada Green Building Council (CAGBC)"
+      "url": "https://codes.iccsafe.org/content/Ipc2018",
+      "title": "2018 International Plumbing Code (IPC)"
     },
     {
-      "url": "https://www2.familyhandyman.com/plumbing/drain-repair/how-to-clear-clogged-sink-drains/view-all",
-      "title": "How to Clean and Unclog a Kitchen Sink Drain (DIY) | Family Handyman"
+      "url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
+      "title": "NMSU: Water Conservation"
     },
     {
-      "url": "https://www.ose.nm.gov/WUC/wuc_homeOwners.php",
-      "title": "Water Use and Conservation - NM Office of the State Engineer"
+      "url": "https://www.abcwua.org/conservation-rebates-washing-machines/",
+      "title": "CONSERVATION & REBATES-EFFICIENT WASHING MACHINES - Albuquerque Bernalillo County Water Utility Authority"
     },
     {
-      "url": "https://www.tucsonaz.gov/Departments/Planning-Development-Services/Permits",
-      "title": "Permits City of Tucson"
+      "url": "https://extension.arizona.edu/publication/understanding-your-household-septic-system",
+      "title": "Understanding Your Household Septic System | UA Cooperative Extension"
     }
   ],
   "proper_noun_allowlist": [
+    "Albuquerque Bernalillo County Water Utility Authority",
+    "Albuquerque Bernalillo County Water Utility",
+    "University of Arizona Cooperative Extension",
+    "Understanding Your Household Septic System",
+    "Bernalillo County Water Utility Authority",
+    "Albuquerque Bernalillo County Water",
+    "Understanding Your Household Septic",
+    "REBATES-EFFICIENT WASHING MACHINES",
+    "Bernalillo County Water Utility",
+    "County Water Utility Authority",
+    "Albuquerque Bernalillo County",
+    "Understanding Your Household",
+    "Your Household Septic System",
     "Cottonwood Plumbing & Drain",
-    "Contact",
-    "Albuquerque"
+    "International Plumbing Code",
+    "REBATES-EFFICIENT WASHING",
+    "NMSU: Water Conservation",
+    "UA Cooperative Extension",
+    "Bernalillo County Water",
+    "Water Utility Authority",
+    "Household Septic System",
+    "International Plumbing",
+    "Albuquerque Bernalillo",
+    "Your Household Septic",
+    "Cooperative Extension",
+    "County Water Utility",
+    "Water Conservation",
+    "Understanding Your",
+    "Bernalillo County",
+    "Utility Authority",
+    "WASHING MACHINES",
+    "Household Septic",
+    "Your Household",
+    "UA Cooperative",
+    "NMSU Extension",
+    "Plumbing Code",
+    "Water Utility",
+    "Septic System",
+    "County Water",
+    "Albuquerque",
+    "NMSU: Water",
+    "Tucson",
+    "ICC",
+    "NM"
   ],
   "provider_context": null,
   "client_url": "https://cottonwood-plumbing.example/",
   "planned_topn_slug": null,
   "editorial_identity": {
     "identity_id": "ed-19",
-    "site_reason": "This site exists to explain what a fair price looks like before a real quote is on the table.",
-    "topic_focus": "Pricing mechanics, negotiation levers, and the difference between a bid and an estimate.",
+    "site_reason": "Fair pricing can be judged before a real quote is on the table.",
+    "topic_focus": "Pricing mechanics, negotiation levers, and the difference between a ballpark figure and a firm quote.",
     "research_method": "Surveys published rate guides and cost databases, then explains the spread.",
     "voice": "An unhurried explainer that makes pricing legible."
   },
   "direction": {
-    "reader_purpose": "A Tucson homeowner comparing plumbing work gets a grounded answer here.",
+    "reader_purpose": "Readers checking the coverage this site promises: Pricing mechanics, negotiation levers, and the difference between a ballpark figure and a firm quote.",
     "required_facts": [
-      "the named Tucson conditions",
-      "the linked sources behind claims"
+      "Pricing mechanics, negotiation levers, and the difference between a ballpark figure and a firm quote.",
+      "Surveys published rate guides and cost databases, then explains the spread."
     ],
     "section_intents": [
-      "open on the reader problem this page answers",
-      "show what the evidence says",
-      "close on the next step a reader takes"
+      "Serve the reader whose need this contact page answers under: Fair pricing can be judged before a real quote is on the table.",
+      "Stay inside the coverage: Pricing mechanics, negotiation levers, and the difference between a ballpark figure and a firm quote.",
+      "State only what the method supports: Surveys published rate guides and cost databases, then explains the spread."
     ]
   },
-  "tone_of_voice": "Fixture Journal sounds steady and plain, with grounded explanations for readers.",
+  "tone_of_voice": "Albuquerque Plumbing Answers sounds measured, practical, and evidence-led, through the field veteran lens for plumbing questions in Albuquerque, NM.",
   "temperament": "neutral",
-  "writing_instructions": "Write as Fixture Journal: favor grounded explanations, calm confidence and concrete details without sounding salesy or overloading copy.",
+  "writing_instructions": "Write as Albuquerque Plumbing Answers: Favor diagnostic order, plain evidence, and practical thresholds that let readers compare symptoms, causes, and next actions without guesswork, keep the field veteran stance visible, answer the user's likely follow-up, and make Albuquerque, NM feel specific without overusing place names.",
   "voice_seed": {
     "sentence_length_band": {
-      "min": 8,
-      "max": 22,
-      "target_mean": 14,
-      "target_variance": 4
+      "min": 9,
+      "max": 25,
+      "target_mean": 17,
+      "target_variance": 6
     },
-    "formality": 3,
+    "formality": 5,
     "clause_depth_target": 2
   },
   "contact_pair": {

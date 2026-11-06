@@ -4,35 +4,27 @@ _weave_run_id: content-batch-site-3
 _weaver_seed: 126a3a007e5fd7a6
 _weaver_skill_version: 1.0.0
 kind: article
-meta_description: A worksheet for pricing a high limit switch test beside a tank sediment flush, with the questions to ask about parts, fees and permits before you approve.
+meta_description: What a high-limit switch does, the two causes tied to repeated trips, and how to read a quote against them.
 schema_payload_path: 02-schema/schema.json
 slug: testing-high-limit-switch
 title: Testing High Limit Switch
 url_path: /water-heater-upkeep-hub/testing-high-limit-switch
 ---
 
-# Testing High Limit Switch
+A high-limit switch is a safety part, and its behavior gives a short list of items to price. This page reads what the Department of Energy says about it and counts the repairs that follow.
 
-This page shows the math for a high limit switch test and for a tank sediment flush when the two share one quote. You fill in the worksheet with numbers from your own quote. The page prints no prices, because no published figures were supplied for it.
+## What the switch does
 
-## What the quote should name
+The high-limit switch cuts power to the elements when tank temperature climbs past roughly one hundred seventy degrees, and repeated trips point to a failed thermostat or a grounded element. That is the Department of Energy's description of the part.
 
-Write each line of the quote on its own row: the test, the labor, any parts and any fee. Ask the contractor to name the switch test as its own line. If a quote only says "water heater service", ask what that phrase includes and what it leaves out.
+## One threshold, two causes
 
-## The sediment flush on the same visit
+The threshold is roughly one hundred seventy degrees. The cause list has two entries: a failed thermostat and a grounded element. The source attaches those causes to repeated trips. For plumbing code background, the [IPC overview at ICC](https://www.iccsafe.org/content/international-plumbing-code-ipc-home-page/) is a place to look.
 
-If the quote also lists a tank sediment flush, give the flush its own row. Ask whether the switch test and the flush share a labor line. Ask whether the order of the two jobs changes the price.
+## Pricing the two causes
 
-Check the water heater manual for what the manufacturer says about the switch. Ask the contractor to explain in writing how the switch will be tested and what happens if it fails the test.
+Two causes mean two different repairs, so a quote should say which one it prices. A single repair line with no cause named hides that choice. Keep a tank sediment flush as a separate line too, since it is its own task.
 
-## Fees and permits
+## Before you approve work
 
-Ask whether a permit fee applies and who files for it. Ask about trip charges and minimum charges. To see what your jurisdiction asks for instead of relying on the quote alone, one place to start is the [Building Safety resource page from the City of Albuquerque](https://www.cabq.gov/planning/building-safety-division/building-safety-forms-reports-permit-searches).
-
-## Compare the invoice to the quote
-
-When the invoice arrives, put it next to the worksheet and go row by row. Mark every row that changed and ask for a written reason. Add the invoice rows yourself.
-
-## Conclusion
-
-Name the switch test as its own line, price the sediment flush separately and make sure your rows add up to the total before you approve work. If you want a public reference on leaks to read while you decide what to ask, see [the WaterSense program page on Fix a Leak Week](https://www.epa.gov/newsreleases/watersense-program-encourages-homeowners-join-fix-leak-week-and-save-water).
+Ask which cause the figure assumes, and whether the quote changes if the other cause turns out to be the one. The [IAPMO Codes](https://codes.iapmo.org/) library is a second place to check plumbing rule language.

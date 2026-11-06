@@ -58,7 +58,7 @@ function testSite(siteId: string, siteType: string, city: string): TestSite {
   const site: TestSite = {
     site_id: siteId,
     site_type: siteType,
-    working_title: siteId + ' Fixture',
+    working_title: 'Fixture ' + siteId.slice(5),
     persona_angle: 'Fixture publisher',
     target_city: city,
     target_keywords: ['fixture keyword'],
@@ -677,7 +677,7 @@ test('two local_qa sites draw disjoint QA identities against each other and a st
     testSite('site-2', 'local_qa', 'Evanston'),
     testSite('site-3', 'local_qa', 'Naperville')
   ]);
-  const configPath = await setupNetwork(config);
+  const configPath = await setupLegacyNetwork(config, legacyFixtureTitles(config));
   const labeled = JSON.parse(readFileSync(configPath, 'utf8')) as FullConfig;
   const n1 = qaNeeds(labeled, config.sites[0] as TestSite);
   const n2 = qaNeeds(labeled, config.sites[1] as TestSite);
@@ -965,9 +965,8 @@ test('two affected sites draw disjoint record_ids, exclude the peer, and rerun b
 });
 
 // brand-override D2/D3: an override site takes the configured name verbatim;
-// a site carrying no override keeps the persona writeSizedPools probed without
-// one, byte-identical.
-test('a site business_name_override names the persona; a site without keeps its generated name', async () => {
+// working-title-name C1: a site carrying no override takes its working_title.
+test('a site business_name_override names the persona; a site without takes its working_title', async () => {
   const sites = [
     testSite('site-1', 'info_or_blog', 'Tucson'),
     testSite('site-2', 'partner_business', 'Tucson')
@@ -979,9 +978,8 @@ test('a site business_name_override names the persona; a site without keeps its 
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
   const override = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '01-persona/persona.json'), 'utf8')) as Persona;
   expect(override.business_name).toBe('Cottonwood Plumbing & Heating');
-  const planned = readFileSync(join(artifactRoot, 'site-2', '01-persona/persona.json'));
-  const probed = readFileSync(join(project.root, 'probe', 'site-2', 'persona.json'));
-  expect(planned.equals(probed), 'a site without the override keeps its generated persona byte-identical').toBe(true);
+  const planned = JSON.parse(readFileSync(join(artifactRoot, 'site-2', '01-persona/persona.json'), 'utf8')) as Persona;
+  expect(planned.business_name, 'a site without the override takes its working_title').toBe(sites[1].working_title);
 });
 
 test('one-site network runs clean', async () => {
@@ -2184,7 +2182,7 @@ test('criterion 1: a 10-site one-topic network plans with no two names clashing'
   const distribution: Record<string, number> = {};
   for (const siteType of types) distribution[siteType] = (distribution[siteType] ?? 0) + 1;
   config.strategy.site_type_distribution = distribution as never;
-  const configPath = await setupNetwork(config);
+  const configPath = await setupLegacyNetwork(config, legacyFixtureTitles(config));
   // One shared topic shrinks every site's renderable names onto the same words;
   // the probe pass already sized pools under the six-topic file.
   writeJson(join(poolsDir, 'name-topics.json'), { topics: ['Lip Enhancement'] });
@@ -2207,24 +2205,6 @@ test('criterion 1: a 10-site one-topic network plans with no two names clashing'
   expect(lastPlanEntry().status).toBe('completed');
 }, 180000);
 
-test('criterion 4: an update redraw never clashes with an unaffected peer\u2019s recorded name', async () => {
-  const configPath = await setupNetwork(twoCityConfig);
-  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
-  const personaPath = (siteId: string) => join(artifactRoot, siteId, '01-persona', 'persona.json');
-  const first = (JSON.parse(readFileSync(personaPath('site-1'), 'utf8')) as Persona).business_name;
-  // Equal normalized word lists clash unconditionally, so the peer's recorded
-  // name is the strongest possible reservation for site-1's redraw.
-  const peer: Persona = JSON.parse(readFileSync(personaPath('site-2'), 'utf8')) as Persona;
-  peer.business_name = first;
-  writeJson(personaPath('site-2'), peer);
-  await pushCycle('cycle-1', [{ site_id: 'site-1', state: 'open', ideas: [] }]);
-  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
-  const { businessNamesClash } = await import('../../arch-define-entity/scripts/generate-persona');
-  const redrawn = (JSON.parse(readFileSync(personaPath('site-1'), 'utf8')) as Persona).business_name;
-  expect(businessNamesClash(redrawn, first), `redrawn "${redrawn}" must clear the recorded "${first}"`).toBe(false);
-  expect(redrawn).not.toBe(first);
-});
-
 test('criterion 5: a drawn name never takes a later site\u2019s configured override', async () => {
   // Sim-verified: site-1 draws exactly 'Austin Illinois Lip Enhancement
   // Answers' under this two-site config and one shared topic, which is the
@@ -2236,7 +2216,7 @@ test('criterion 5: a drawn name never takes a later site\u2019s configured overr
   ];
   const config = testConfig(sites);
   config.strategy.site_type_distribution = { partner_business: 1, info_or_blog: 0, review_or_comparison: 0, local_qa: 1 } as never;
-  const configPath = await setupNetwork(config);
+  const configPath = await setupLegacyNetwork(config, legacyFixtureTitles(config));
   writeJson(join(poolsDir, 'name-topics.json'), { topics: ['Lip Enhancement'] });
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
   const { businessNamesClash } = await import('../../arch-define-entity/scripts/generate-persona');
@@ -2507,7 +2487,7 @@ test('an update run refuses a region override before the first mutation', async 
     testSite('site-1', 'local_qa', 'Chicago'),
     testSite('site-2', 'info_or_blog', 'Evanston')
   ]);
-  const configPath = await setupNetwork(config);
+  const configPath = await setupLegacyNetwork(config, legacyFixtureTitles(config));
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
   await publishAll(config, 'rev');
   await pushCycle('cycle-1', [
@@ -2723,5 +2703,230 @@ describe('about identity titles', () => {
     const about = sitemap.pages.find((page) => page.page_kind === 'about');
     expect(about?.display_title, 'the kept site\'s about title stays the recorded identity title').toBe(recordedTitle);
     expect(lastPlanEntry().status).toBe('completed');
+  });
+});
+
+// working-title-name criteria 1, 2, 4 and 5: a site with no override and no
+// recorded persona plans under its working_title; an override still wins; a
+// recorded persona keeps its name in every mode; a failing or clashing title
+// draws with a plan-log reason only on a cycle-free ledger, fails once update
+// cycles exist, and never halts a ledger-less preview.
+
+const titled = (site: TestSite, title: string): TestSite => ({ ...site, working_title: title });
+const RESERVATION_TARGET = 'Austin Illinois Lip Enhancement Answers';
+const RESERVATION_ANGLE = 'Fixture publisher 0';
+
+const titledTwoCity = (): FullConfig => testConfig([
+  titled(testSite('site-1', 'info_or_blog', 'Chicago'), 'Lakefront Drain Journal'),
+  titled(testSite('site-2', 'partner_business', 'Evanston'), 'Evanston Pipe Partners')
+]);
+
+function personaName(siteId: string): string {
+  return loadPersona(join(artifactRoot, siteId, '01-persona', 'persona.json')).business_name;
+}
+
+function homeTitle(siteId: string): string | undefined {
+  return loadSitemap(join(artifactRoot, siteId, '03-ia', 'sitemap.json')).pages.find((page) => page.slug === 'home')?.display_title;
+}
+
+function renameSiteTree(siteId: string, from: string, to: string): void {
+  const walk = (dir: string): void => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (statSync(full).isFile()) writeFileSync(full, readFileSync(full, 'utf8').split(from).join(to));
+    }
+  };
+  walk(join(artifactRoot, siteId));
+}
+
+function editConfigTitle(configPath: string, siteId: string, title: string): void {
+  const config = JSON.parse(readFileSync(configPath, 'utf8')) as FullConfig;
+  (config.sites as TestSite[]).find((site) => site.site_id === siteId)!.working_title = title;
+  writeJson(configPath, config);
+}
+
+// A ledger initialized before init checked titles: init runs on the given
+// valid titles, then the published config takes the legacy titles and the
+// ledger plus seeds rebind to its hash as an old init would have recorded
+// them; pools and fit evidence are staged under the rebound hash.
+async function setupLegacyNetwork(config: FullConfig, legacyTitles: Record<string, string>): Promise<string> {
+  resetRoots();
+  const configPath = join(project.root, 'config.json');
+  writeJson(configPath, config);
+  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
+  const labeled = JSON.parse(readFileSync(configPath, 'utf8')) as FullConfig;
+  for (const site of labeled.sites as TestSite[]) {
+    site.working_title = legacyTitles[site.site_id] ?? site.working_title;
+  }
+  writeJson(configPath, labeled);
+  const hash = sha256(stableJsonForHash(labeled as never));
+  await updateNetworkLedger(ledgerPath, (ledger) => ({ ...ledger, config_hash: hash }));
+  writeJson(join(artifactRoot, '00-network', 'persona-seeds.json'), { seed: hash, sites: labeled.sites.map((site) => site.site_id) });
+  writeGenericPools(labeled);
+  writeSizedPools(labeled);
+  writeProviders(labeled);
+  writeCitations();
+  await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
+  return configPath;
+}
+
+// The pre-change fixture titles ('site-N Fixture'), which fail the persona
+// name rule. Restaging them on a cycle-free ledger keeps a hash-sensitive
+// draw proof on the exact seed it was sim-verified under, and its sites draw.
+function legacyFixtureTitles(config: FullConfig): Record<string, string> {
+  return Object.fromEntries(config.sites.map((site) => [site.site_id, site.site_id + ' Fixture']));
+}
+
+function nameDrawEntries(): Array<{ phase: string; site_id: string | null; status: string; error: string | null }> {
+  return (readLedger().phase_log as Array<{ phase: string; site_id: string | null; status: string; error: string | null }>)
+    .filter((entry) => entry.phase === 'network-plan-name-draw');
+}
+
+describe('working-title-name', () => {
+  test('C1: a fresh no-override network plans each site under its working_title through persona, sitemap and schema', async () => {
+    const config = titledTwoCity();
+    const configPath = await setupNetwork(config);
+    await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+    for (const site of config.sites as TestSite[]) {
+      expect(personaName(site.site_id), site.site_id + ' persona business_name').toBe(site.working_title);
+      expect(homeTitle(site.site_id), site.site_id + ' sitemap home title').toBe(site.working_title);
+      const schema = readFileSync(join(artifactRoot, site.site_id, '02-schema', 'schema.json'), 'utf8');
+      expect(schema.includes(JSON.stringify(site.working_title)), site.site_id + ' schema.json should carry the title').toBe(true);
+    }
+    expect(lastPlanEntry().status).toBe('completed');
+    expect(nameDrawEntries(), 'no site drew, so no name-draw reason is logged').toEqual([]);
+  });
+
+  test('C2: business_name_override still wins over the working_title', async () => {
+    const config = titledTwoCity();
+    (config.sites[0] as TestSite).business_name_override = 'Cottonwood Plumbing & Heating';
+    const configPath = await setupNetwork(config);
+    await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+    expect(personaName('site-1'), 'the override names site-1').toBe('Cottonwood Plumbing & Heating');
+    expect(personaName('site-2'), 'site-2 has no override and takes its title').toBe('Evanston Pipe Partners');
+  });
+
+  test('C4: a pre-cycle replan keeps a recorded persona name over the title', async () => {
+    const configPath = await setupNetwork(titledTwoCity());
+    await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+    const recorded = 'Recorded Legacy Works';
+    renameSiteTree('site-2', personaName('site-2'), recorded);
+    expect(personaName('site-2'), 'the staged recorded name').toBe(recorded);
+    await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+    expect(lastPlanEntry().status, 'the pre-cycle replan should complete, got: ' + String(lastPlanEntry().error)).toBe('completed');
+    expect(personaName('site-2'), 'the replan keeps the recorded name').toBe(recorded);
+    expect(homeTitle('site-2'), 'the replanned home keeps the recorded name').toBe(recorded);
+  });
+
+  test('C4: an update-cycle site with an artifact persona and no snapshot keeps its recorded name over an edited title', async () => {
+    const configPath = await setupNetwork(titledTwoCity());
+    await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+    const recorded = 'Recorded Legacy Works';
+    renameSiteTree('site-2', personaName('site-2'), recorded);
+    await pushCycle('cycle-1', [{ site_id: 'site-2', state: 'open', ideas: [] }]);
+    editConfigTitle(configPath, 'site-2', 'Renamed Pipe Partners');
+    await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+    expect(lastPlanEntry().status, 'the update run should complete, got: ' + String(lastPlanEntry().error)).toBe('completed');
+    expect(personaName('site-2'), 'the update run keeps the recorded name').toBe(recorded);
+  });
+
+  test('C5: a cycle-free legacy ledger draws for a failing title and logs why', async () => {
+    const configPath = await setupLegacyNetwork(titledTwoCity(), { 'site-2': 'lowercase legacy title' });
+    await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+    expect(lastPlanEntry().status, 'the plan should complete, got: ' + String(lastPlanEntry().error)).toBe('completed');
+    expect(personaName('site-1'), 'a passing title is still used').toBe('Lakefront Drain Journal');
+    const drawn = personaName('site-2');
+    expect(drawn.length > 0 && drawn !== 'lowercase legacy title', 'site-2 draws, got: ' + drawn).toBe(true);
+    const reasons = nameDrawEntries();
+    expect(reasons.map((entry) => entry.site_id), 'one reason entry for the drawing site').toEqual(['site-2']);
+    expect(reasons[0].error ?? '', 'the reason names the rule').toContain('WORKING_TITLE_INVALID');
+    expect(reasons[0].error ?? '', 'the reason names the title').toContain('lowercase legacy title');
+  });
+
+  test('C5: a cycle-free legacy ledger draws for a clashing title, keeps the earlier title and logs why', async () => {
+    const config = testConfig([
+      titled(testSite('site-1', 'info_or_blog', 'Chicago'), 'Metric Anchor Journal'),
+      titled(testSite('site-2', 'partner_business', 'Evanston'), 'Evanston Pipe Partners')
+    ]);
+    const configPath = await setupLegacyNetwork(config, { 'site-2': 'Metric Anchor Notes' });
+    await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+    expect(lastPlanEntry().status, 'the plan should complete, got: ' + String(lastPlanEntry().error)).toBe('completed');
+    expect(personaName('site-1'), 'the first title in config order is used').toBe('Metric Anchor Journal');
+    const { businessNamesClash } = await import('../../arch-define-entity/scripts/generate-persona');
+    const drawn = personaName('site-2');
+    expect(businessNamesClash(drawn, 'Metric Anchor Journal'), 'site-2 draws clear of site-1, got: ' + drawn).toBe(false);
+    const reasons = nameDrawEntries();
+    expect(reasons.map((entry) => entry.site_id)).toEqual(['site-2']);
+    expect(reasons[0].error ?? '').toContain('WORKING_TITLE_CLASH');
+    expect(reasons[0].error ?? '').toContain('site-1');
+  });
+
+  test('C5: titles are reserved before any draw, so a draw never takes a later site’s title', async () => {
+    // Sim-verified under this exact config: with titles unreserved, site-1's
+    // draw is RESERVATION_TARGET, which is site-2's title.
+    const config = testConfig([
+      titled(testSite('site-1', 'local_qa', 'Austin'), 'Fixture 1'),
+      { ...titled(testSite('site-2', 'partner_business', 'Austin'), RESERVATION_TARGET), persona_angle: RESERVATION_ANGLE }
+    ]);
+    config.strategy.site_type_distribution = { partner_business: 1, info_or_blog: 0, review_or_comparison: 0, local_qa: 1 } as never;
+    const configPath = await setupLegacyNetwork(config, { 'site-1': 'lowercase local title' });
+    writeJson(join(poolsDir, 'name-topics.json'), { topics: ['Lip Enhancement'] });
+    await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+    expect(lastPlanEntry().status, 'the plan should complete, got: ' + String(lastPlanEntry().error)).toBe('completed');
+    expect(personaName('site-2'), 'site-2 keeps its title').toBe(RESERVATION_TARGET);
+    const { businessNamesClash } = await import('../../arch-define-entity/scripts/generate-persona');
+    expect(businessNamesClash(personaName('site-1'), RESERVATION_TARGET), 'site-1 draws clear of the reserved title').toBe(false);
+  });
+
+  test('C5: an update-cycle site with no recorded persona and a failing title fails naming the site, the title and the rule', async () => {
+    const configPath = await setupNetwork(titledTwoCity());
+    await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+    await pushCycle('cycle-1', [{ site_id: 'site-2', state: 'open', ideas: [] }]);
+    editConfigTitle(configPath, 'site-2', 'lowercase update title');
+    rmSync(join(artifactRoot, 'site-2', '01-persona'), { recursive: true, force: true });
+    const error = await planError(configPath, NOW_RERUN);
+    expect(error.message).toContain('WORKING_TITLE_INVALID');
+    expect(error.message).toContain('site-2');
+    expect(error.message).toContain('lowercase update title');
+    expect(lastPlanEntry().status).toBe('failed');
+  });
+
+  test('C5: an update-cycle site whose title clashes with a peer’s recorded name fails naming both and the rule', async () => {
+    const configPath = await setupNetwork(titledTwoCity());
+    await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+    await pushCycle('cycle-1', [{ site_id: 'site-2', state: 'open', ideas: [] }]);
+    const peerName = personaName('site-1');
+    editConfigTitle(configPath, 'site-2', peerName);
+    rmSync(join(artifactRoot, 'site-2', '01-persona'), { recursive: true, force: true });
+    const error = await planError(configPath, NOW_RERUN);
+    expect(error.message).toContain('WORKING_TITLE_CLASH');
+    expect(error.message).toContain('site-2');
+    expect(error.message).toContain('site-1');
+    expect(error.message).toContain(peerName);
+  });
+
+  test('C5: a ledger-less preview draws for failing or clashing titles and never halts on a name', async () => {
+    // Pools and fit evidence are staged under each arm's own config hash, the
+    // live seed a ledger-less preview draws under.
+    const preview = async (titles: [string, string]) => {
+      const configPath = await setupLegacyNetwork(titledTwoCity(), { 'site-1': titles[0], 'site-2': titles[1] });
+      const labeled = JSON.parse(readFileSync(configPath, 'utf8')) as FullConfig;
+      return previewSiteDraws({
+        config: labeled as never,
+        config_hash: sha256(stableJsonForHash(labeled as never)),
+        artifact_root: artifactRoot,
+        ledger: null
+      });
+    };
+    const failing = await preview(['Lakefront Drain Journal', 'lowercase preview title']);
+    expect(failing.run_failures, 'no run failure').toEqual([]);
+    expect(failing.sites.map((site) => site.status), 'every site draws').toEqual(['drawn', 'drawn']);
+    expect(failing.sites[0].business_name, 'a passing title is used').toBe('Lakefront Drain Journal');
+    expect(failing.sites[1].business_name !== undefined && failing.sites[1].business_name !== 'lowercase preview title', 'the failing title draws').toBe(true);
+    const clashing = await preview(['Metric Anchor Journal', 'Metric Anchor Notes']);
+    expect(clashing.sites.map((site) => site.status), 'every site draws').toEqual(['drawn', 'drawn']);
+    expect(clashing.sites[0].business_name).toBe('Metric Anchor Journal');
+    expect(clashing.sites[1].business_name !== 'Metric Anchor Notes', 'the clashing title draws').toBe(true);
   });
 });

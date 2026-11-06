@@ -4,23 +4,25 @@ _weave_run_id: content-batch-site-1
 _weaver_seed: a7b0a0478d42fe10
 _weaver_skill_version: 1.0.0
 kind: thank_you
-meta_description: Your message went through. Keep reading about the aging systems in a home while you wait.
+meta_description: The end of the contact path, with pointers back to this site's coverage and three references to read next.
 schema_payload_path: 02-schema/schema.json
 slug: thank-you
 title: Thank You
 url_path: /contact/thank-you
 ---
 
-# Thank You
+Whichever stage you are in, the next useful move is choosing the page that matches it. Each stage has its own concerns, and the pages on this site are sorted around them.
 
-Your message went through. It reached the form on the helpful resources page, and we will read it as part of looking at how homes age.
+## Keep following the timeline
 
-## Where to read next
+This site covers stage-by-stage expectations, warning signs of change, and planning ahead for what comes next. The pages here are written to be read in sequence, so the timeline holds together from one page to the next.
 
-While you wait, keep the long view. The pages below follow the same habit this site tries to build: look at what a house is made of, then plan before something fails.
+## Reading to take with you
 
-- Freezing weather is one place to start. One weather-service guide covers [how to prevent frozen pipes](https://www.accuweather.com/en/winter-weather/how-to-prevent-frozen-pipes-during-a-winter-storm-and-what-to-do-if-they-freeze/1855471) during a winter storm.
-- Legionella is another topic worth reading about. A federal agency explains [Legionella in the indoor environment](https://www.epa.gov/indoor-air-quality-iaq/legionella-indoor-environment).
-- Pipe materials are a third. The agency also describes the [revised Lead and Copper Rule](https://www.epa.gov/ground-water-and-drinking-water/revised-lead-and-copper-rule) on its site.
+Three outside references show the kind of material behind that long view:
 
-Pick the one closest to your question and read it start to finish.
+- [NSF/ANSI 61-2010 on drinking water system components and health effects](https://webstore.ansi.org/standards/nsf/nsfansi612010)
+- [Rules, forms and other aides for designers](https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers) from UA Cooperative Extension
+- [EPA Researchers Share Approaches to Identify Lead Service Lines](https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines)
+
+If you have another question, the form is open to you whenever it helps. Otherwise, choose the reference closest to your situation and read it start to finish.

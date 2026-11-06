@@ -1,0 +1,80 @@
+{
+  "_schema_version": "1.0.0",
+  "site_id": "site-4",
+  "slug": "bosque-farms",
+  "page_kind": "geo_cluster",
+  "url_path": "/bosque-farms",
+  "title": "Bosque Farms",
+  "schema_payload_path": "02-schema/schema.json",
+  "dilutors": [
+    {
+      "url": "https://codes.iccsafe.org/content/Ipc2018",
+      "title": "2018 International Plumbing Code (IPC)"
+    },
+    {
+      "url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
+      "title": "NMSU: Water Conservation"
+    }
+  ],
+  "proper_noun_allowlist": [
+    "Cottonwood Plumbing & Drain",
+    "International Plumbing Code",
+    "NMSU: Water Conservation",
+    "FEMA Mitigation Guides",
+    "International Plumbing",
+    "Water Conservation",
+    "NMSU Extension",
+    "Plumbing Code",
+    "Bosque Farms",
+    "Albuquerque",
+    "NMSU: Water",
+    "Tucson",
+    "ICC",
+    "NM"
+  ],
+  "topic_facts": [
+    {
+      "capture_sha256": "4163e84bc2de7f717480bc7c61a3bd10c7c95527eb96dc499c45e1be36c6d56e",
+      "excerpt": "Bosque Farms is a Valencia County village of irrigated acre lots where plumbing work often involves well pressure tanks and long service laterals between the meter and the house.",
+      "id": "625a777de7325533",
+      "observed_at": "2026-05-10T12:00:00.000Z",
+      "publisher": "FEMA Mitigation Guides",
+      "source_url": "https://www.fema.gov/plumbing-note-site-1-10"
+    }
+  ],
+  "provider_context": null,
+  "client_url": "https://cottonwood-plumbing.example/",
+  "planned_topn_slug": null,
+  "editorial_identity": {
+    "identity_id": "ed-19",
+    "site_reason": "Fair pricing can be judged before a real quote is on the table.",
+    "topic_focus": "Pricing mechanics, negotiation levers, and the difference between a ballpark figure and a firm quote.",
+    "research_method": "Surveys published rate guides and cost databases, then explains the spread.",
+    "voice": "An unhurried explainer that makes pricing legible."
+  },
+  "direction": {
+    "reader_purpose": "Readers checking the coverage this site promises: Pricing mechanics, negotiation levers, and the difference between a ballpark figure and a firm quote.",
+    "required_facts": [
+      "Pricing mechanics, negotiation levers, and the difference between a ballpark figure and a firm quote.",
+      "Surveys published rate guides and cost databases, then explains the spread."
+    ],
+    "section_intents": [
+      "Serve the reader whose need this geo_cluster page answers under: Fair pricing can be judged before a real quote is on the table.",
+      "Stay inside the coverage: Pricing mechanics, negotiation levers, and the difference between a ballpark figure and a firm quote.",
+      "State only what the method supports: Surveys published rate guides and cost databases, then explains the spread."
+    ]
+  },
+  "tone_of_voice": "Albuquerque Plumbing Answers sounds measured, practical, and evidence-led, through the field veteran lens for plumbing questions in Albuquerque, NM.",
+  "temperament": "neutral",
+  "writing_instructions": "Write as Albuquerque Plumbing Answers: Favor diagnostic order, plain evidence, and practical thresholds that let readers compare symptoms, causes, and next actions without guesswork, keep the field veteran stance visible, answer the user's likely follow-up, and make Albuquerque, NM feel specific without overusing place names.",
+  "voice_seed": {
+    "sentence_length_band": {
+      "min": 9,
+      "max": 25,
+      "target_mean": 17,
+      "target_variance": 6
+    },
+    "formality": 5,
+    "clause_depth_target": 2
+  }
+}

@@ -13,7 +13,7 @@
  * A named page slug is re-recorded in create mode: an open update cycle plus a
  * removed weave-manifest makes the real prepare-briefs.ts emit every sitemap
  * unit, batch-lane reconcile --retire removes the unnamed ones, and one batch
- * session per named site writes the named units. A named 'chrome' unit plants a
+ * session per emitted handoff writes the named units. A named 'chrome' unit plants a
  * deterministic nav-label defect that the real verify flags into the chrome
  * repair bucket, then the real repair lane rewrites chrome.json. Real
  * finalize-network.ts runs, then the real content-verify copy cycle: collect,
@@ -100,7 +100,7 @@ const weaveContract = (): Promise<WeaveContract> =>
 const ROOT: string = path.resolve(__dirname, '../../..');
 export const NETWORK_ID = 'fixture-network-2026-q1';
 export const FIXTURE_ROOT: string = path.join(ROOT, '.claude', 'workspaces', 'seo', 'satellite-network', 'test', 'fixture-network');
-export const GRANT = 'fixture-weave re-record under the 2026-11-03 operator grants';
+export const GRANT = 'fixture-weave re-record under the 2026-11-05 operator grant';
 export const CAPTURE_COMMAND: string[] = ['bun', '.claude/workflow/scripts/record-fixture-weave.ts', '--grant', GRANT];
 
 const PREP_SCRIPT = '.claude/skills/write-satellite-content/scripts/prepare-briefs.ts';
@@ -115,14 +115,12 @@ const CAPTURE_DIR_REL = '.temp/hook-capture';
 const BLUEPRINT = 'satellite-network-v2';
 const STRIPPED_SESSION_ENV: string[] = ['CLAUDE_CODE_SUBAGENT_MODEL', 'CLAUDE_CODE_SUBAGENT_MODEL_FORCE', 'CLAUDE_CODE_EFFORT_LEVEL'];
 const DISPATCH_BIND_TIMEOUT_MS = 900_000;
-// Grant bounds (leaf grant amended 2026-11-04): batch-type sessions =
-// page sites (create) + 1 mechanical repair per named site + 1 copy repair
-// session; copy-cycle judgment sessions <= 2, for at most 11 launches.
-// The counters are asserted before every launch so an over-budget run
-// aborts instead of launching.
+// Grant bounds (grants[2], 2026-11-06): at most 24 sessions per run, of
+// which at most 2 are copy-cycle judgment. Create, mechanical and copy repair
+// sessions share one batch-type pool; the counters are asserted before every
+// launch so an over-budget run aborts instead of launching.
 const MAX_COPY_JUDGMENT_SESSIONS = 2;
-const MAX_COPY_REPAIR_ROUNDS = 1;
-const MAX_MECHANICAL_REPAIR_ROUNDS = 1;
+const MAX_BATCH_SESSIONS = 22;
 
 let SCRATCH_ROOT: string;
 let EVIDENCE_DIR: string;
@@ -495,8 +493,8 @@ async function judgmentSession(consumer: ReplayConsumer, paths: ConsumerPaths, h
 
 // ---------- batch handoff emission ----------
 
-// batch-lane create over the reconciled manifest emits one handoff per batch;
-// named sites are batch groups, so one handoff per site holds named units.
+// batch-lane create over the reconciled manifest emits one handoff per batch
+// of at most units_per_batch named units, so a site can span several handoffs.
 function emitCreateRound(consumer: ReplayConsumer, paths: ConsumerPaths, round: number): string[] {
   const manifestAbs = path.join(paths.artifactRoot, CONTENT_MANIFEST);
   const assignmentsAbs = path.join(paths.artifactRoot, '_batch-assignments.yaml');
@@ -621,7 +619,6 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
   const namedSites = [...new Set(units.map((u) => u.siteId))];
   const namedPageUnits = new Set(units.filter((u) => u.slug !== 'chrome').map((u) => u.siteId + '/' + u.slug));
   const namedChromeSites = new Set(units.filter((u) => u.slug === 'chrome').map((u) => u.siteId));
-  const expectedBatches = new Set(units.filter((u) => u.slug !== 'chrome').map((u) => u.siteId)).size;
   const snapshot = new Map<string, Map<string, string>>();
   for (const siteId of namedSites) {
     snapshot.set(siteId, hashTree(path.join(FIXTURE_ROOT, 'sites', siteId)));
@@ -642,11 +639,6 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
     ...readJson<Record<string, unknown>>(path.join(consumer.root, '.claude', 'settings.json')),
     availableModels: models,
   });
-  const budget: SessionBudget = {
-    batchLaunches: 0,
-    batchMax: expectedBatches + namedSites.length * MAX_MECHANICAL_REPAIR_ROUNDS + MAX_COPY_REPAIR_ROUNDS,
-    judgmentSessions: 0,
-  };
 
   // Upstream: real fixture producers rebuild the plan inside the consumer,
   // then the recorded 04-content lands per execWeaveCopy.
@@ -746,9 +738,11 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
     ], consumer.root, 'batch-lane reconcile');
   }
   const handoffFiles = emitCreateRound(consumer, paths, 2);
-  if (handoffFiles.length !== expectedBatches) {
-    fail('batch-lane create emitted ' + handoffFiles.length + ' handoffs, expected ' + expectedBatches + ' (one per named site)');
-  }
+  const budget: SessionBudget = {
+    batchLaunches: 0,
+    batchMax: MAX_BATCH_SESSIONS,
+    judgmentSessions: 0,
+  };
   for (const file of handoffFiles) {
     const doc = readJson<{ work?: { items?: { unit_id?: unknown }[] } }>(file);
     const ids = (doc.work?.items ?? []).map((item) => String(item.unit_id));
@@ -905,7 +899,6 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
 
   let mechanicalRepairs = 0;
   let copyRepairs = 0;
-  const mechanicalRepairedSites: Set<string> = new Set();
   let gateSeq = 0;
   const nextGate = (): string => 'content-verify-gate-' + (++gateSeq);
 
@@ -932,23 +925,14 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
       repoRel(consumer.root, path.join(paths.handoffDir, gateId + '.json')),
     ], consumer.root, 'batch-lane repair');
     const repairFiles = out.stdout.split('\n').map((l) => l.trim()).filter((l) => l.endsWith('.json'));
-    if (copyRouted && repairFiles.length > 1) {
-      fail('session guard: copy repair requires ' + repairFiles.length + ' sessions; bound is 1');
-    }
     for (const file of repairFiles) {
       const doc = readJson<{ work?: { items?: { unit_id?: unknown }[] } }>(file);
       const ids = (doc.work?.items ?? []).map((item) => String(item.unit_id));
       const outside = ids.filter((id) => !allowedUnit(id));
       if (outside.length > 0) fail('repair handoff ' + file + ' holds units outside named set: ' + JSON.stringify(outside));
-      // Grant: at most one mechanical repair session per site. A copy-routed
-      // wave holds at most one session; mechanical waves count per site.
-      if (!copyRouted) {
-        const sites = new Set(ids.map((id) => id.split('/')[0]));
-        for (const site of sites) {
-          if (mechanicalRepairedSites.has(site)) fail('mechanical repair session 2 for site ' + site + ' exceeds the granted bound');
-          mechanicalRepairedSites.add(site);
-        }
-      }
+      // Grant: sessions count against the run's batch-type bound. A
+      // mechanical wave emits one handoff per units_per_batch slice, so a site
+      // with more findings than one slice repairs in several sessions.
       guardBatch(budget);
       await runRepairSession(consumer, 'content-verify', file, [], sessions);
     }
@@ -978,8 +962,6 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
     }
     if (namedPending.length === 0) break; // accepted: only baseline residue outside named units
     const copyRouted = namedPending.length > 0 && budget.judgmentSessions > 0;
-    if (copyRouted && copyRepairs >= MAX_COPY_REPAIR_ROUNDS) fail('copy repair round 2 exceeds the granted bound');
-    if (!copyRouted && mechanicalRepairs >= MAX_MECHANICAL_REPAIR_ROUNDS) fail('mechanical repair round 2 exceeds the bound');
     const repairRound = 3 + mechanicalRepairs + copyRepairs;
     if (copyRouted) copyRepairs += 1; else mechanicalRepairs += 1;
     await runRepairWave(namedPending, round.gateId, repairRound, copyRouted);

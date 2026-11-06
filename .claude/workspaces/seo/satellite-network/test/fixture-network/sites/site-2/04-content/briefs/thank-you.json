@@ -1,0 +1,456 @@
+{
+  "_schema_version": "1.0.0",
+  "site_id": "site-2",
+  "slug": "thank-you",
+  "page_kind": "thank_you",
+  "url_path": "/contact/thank-you",
+  "title": "Thank You",
+  "schema_payload_path": "02-schema/schema.json",
+  "dilutors": [
+    {
+      "url": "https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
+      "title": "U.S. EPA Revising Specification for WaterSense-Labeled Faucets - ASPE Pipeline"
+    },
+    {
+      "url": "https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962",
+      "title": "Tankless or Demand-Type Water Heaters | Department of Energy"
+    }
+  ],
+  "proper_noun_allowlist": [
+    "U.S. EPA Revising Specification",
+    "Cottonwood Plumbing & Drain",
+    "EPA Revising Specification",
+    "WaterSense-Labeled Faucets",
+    "Mission District Plumbing",
+    "Demand-Type Water Heaters",
+    "Catalina Pipe Services",
+    "Revising Specification",
+    "Desert Line Plumbing",
+    "Cottonwood Plumbing",
+    "Copper State Rooter",
+    "Old Pueblo Drain Co",
+    "Sonoran Flow Works",
+    "Saguaro Mechanical",
+    "District Plumbing",
+    "U.S. EPA Revising",
+    "Demand-Type Water",
+    "Old Pueblo Drain",
+    "Mission District",
+    "Pueblo Drain Co",
+    "Line Plumbing",
+    "Catalina Pipe",
+    "Pipe Services",
+    "ASPE Pipeline",
+    "Water Heaters",
+    "Copper State",
+    "State Rooter",
+    "Sonoran Flow",
+    "Pueblo Drain",
+    "EPA Revising",
+    "Desert Line",
+    "Albuquerque",
+    "Flow Works",
+    "Old Pueblo",
+    "Energy.gov",
+    "Thank You",
+    "Drain Co",
+    "U.S. EPA",
+    "Google",
+    "Tucson",
+    "ASPE",
+    "AZ"
+  ],
+  "provider_context": {
+    "providers": [
+      {
+        "city": {
+          "observed_at": "2026-05-01",
+          "source_url": "https://maps.example/biz/cottonwood-plumbing-drain",
+          "value": "Tucson"
+        },
+        "facts": [
+          {
+            "claim": "Cottonwood Plumbing & Drain lists plumbing as a primary service category.",
+            "observed_at": "2026-05-01",
+            "source_url": "https://maps.example/biz/cottonwood-plumbing-drain"
+          },
+          {
+            "claim": "Cottonwood Plumbing & Drain shows consistent weekday operating hours.",
+            "observed_at": "2026-05-01",
+            "source_url": "https://maps.example/biz/cottonwood-plumbing-drain"
+          }
+        ],
+        "google_business_profile": null,
+        "google_rating": {
+          "observed_at": "2026-05-01",
+          "source_url": "https://maps.example/biz/cottonwood-plumbing-drain",
+          "value": 4.9
+        },
+        "google_review_count": {
+          "observed_at": "2026-05-01",
+          "source_url": "https://maps.example/biz/cottonwood-plumbing-drain",
+          "value": 612
+        },
+        "name": "Cottonwood Plumbing & Drain",
+        "website": {
+          "observed_at": "2026-05-01",
+          "source_url": "https://maps.example/biz/cottonwood-plumbing-drain",
+          "value": "https://cottonwoodplumbingdrain.example/"
+        }
+      },
+      {
+        "city": {
+          "observed_at": "2026-05-01",
+          "source_url": "https://maps.example/biz/copper-state-rooter",
+          "value": "Tucson"
+        },
+        "facts": [
+          {
+            "claim": "Copper State Rooter lists plumbing as a primary service category.",
+            "observed_at": "2026-05-01",
+            "source_url": "https://maps.example/biz/copper-state-rooter"
+          },
+          {
+            "claim": "Copper State Rooter shows consistent weekday operating hours.",
+            "observed_at": "2026-05-01",
+            "source_url": "https://maps.example/biz/copper-state-rooter"
+          }
+        ],
+        "google_business_profile": null,
+        "google_rating": {
+          "observed_at": "2026-05-01",
+          "source_url": "https://maps.example/biz/copper-state-rooter",
+          "value": 4.6
+        },
+        "google_review_count": {
+          "observed_at": "2026-05-01",
+          "source_url": "https://maps.example/biz/copper-state-rooter",
+          "value": 431
+        },
+        "name": "Copper State Rooter",
+        "website": {
+          "observed_at": "2026-05-01",
+          "source_url": "https://maps.example/biz/copper-state-rooter",
+          "value": "https://copperstaterooter.example/"
+        }
+      },
+      {
+        "city": {
+          "observed_at": "2026-05-01",
+          "source_url": "https://maps.example/biz/sonoran-flow-works",
+          "value": "Tucson"
+        },
+        "facts": [
+          {
+            "claim": "Sonoran Flow Works lists plumbing as a primary service category.",
+            "observed_at": "2026-05-01",
+            "source_url": "https://maps.example/biz/sonoran-flow-works"
+          },
+          {
+            "claim": "Sonoran Flow Works shows consistent weekday operating hours.",
+            "observed_at": "2026-05-01",
+            "source_url": "https://maps.example/biz/sonoran-flow-works"
+          }
+        ],
+        "google_business_profile": null,
+        "google_rating": {
+          "observed_at": "2026-05-01",
+          "source_url": "https://maps.example/biz/sonoran-flow-works",
+          "value": 4.5
+        },
+        "google_review_count": {
+          "observed_at": "2026-05-01",
+          "source_url": "https://maps.example/biz/sonoran-flow-works",
+          "value": 388
+        },
+        "name": "Sonoran Flow Works",
+        "website": {
+          "observed_at": "2026-05-01",
+          "source_url": "https://maps.example/biz/sonoran-flow-works",
+          "value": "https://sonoranflowworks.example/"
+        }
+      },
+      {
+        "city": {
+          "observed_at": "2026-05-01",
+          "source_url": "https://maps.example/biz/desert-line-plumbing",
+          "value": "Tucson"
+        },
+        "facts": [
+          {
+            "claim": "Desert Line Plumbing lists plumbing as a primary service category.",
+            "observed_at": "2026-05-01",
+            "source_url": "https://maps.example/biz/desert-line-plumbing"
+          },
+          {
+            "claim": "Desert Line Plumbing shows consistent weekday operating hours.",
+            "observed_at": "2026-05-01",
+            "source_url": "https://maps.example/biz/desert-line-plumbing"
+          }
+        ],
+        "google_business_profile": null,
+        "google_rating": {
+          "observed_at": "2026-05-01",
+          "source_url": "https://maps.example/biz/desert-line-plumbing",
+          "value": 4.4
+        },
+        "google_review_count": {
+          "observed_at": "2026-05-01",
+          "source_url": "https://maps.example/biz/desert-line-plumbing",
+          "value": 356
+        },
+        "name": "Desert Line Plumbing",
+        "website": {
+          "observed_at": "2026-05-01",
+          "source_url": "https://maps.example/biz/desert-line-plumbing",
+          "value": "https://desertlineplumbing.example/"
+        }
+      },
+      {
+        "city": {
+          "observed_at": "2026-05-01",
+          "source_url": "https://maps.example/biz/catalina-pipe-services",
+          "value": "Tucson"
+        },
+        "facts": [
+          {
+            "claim": "Catalina Pipe Services lists plumbing as a primary service category.",
+            "observed_at": "2026-05-01",
+            "source_url": "https://maps.example/biz/catalina-pipe-services"
+          },
+          {
+            "claim": "Catalina Pipe Services shows consistent weekday operating hours.",
+            "observed_at": "2026-05-01",
+            "source_url": "https://maps.example/biz/catalina-pipe-services"
+          }
+        ],
+        "google_business_profile": null,
+        "google_rating": {
+          "observed_at": "2026-05-01",
+          "source_url": "https://maps.example/biz/catalina-pipe-services",
+          "value": 4.3
+        },
+        "google_review_count": {
+          "observed_at": "2026-05-01",
+          "source_url": "https://maps.example/biz/catalina-pipe-services",
+          "value": 290
+        },
+        "name": "Catalina Pipe Services",
+        "website": {
+          "observed_at": "2026-05-01",
+          "source_url": "https://maps.example/biz/catalina-pipe-services",
+          "value": "https://catalinapipeservices.example/"
+        }
+      },
+      {
+        "city": {
+          "observed_at": "2026-05-01",
+          "source_url": "https://maps.example/biz/old-pueblo-drain-co",
+          "value": "Tucson"
+        },
+        "facts": [
+          {
+            "claim": "Old Pueblo Drain Co lists plumbing as a primary service category.",
+            "observed_at": "2026-05-01",
+            "source_url": "https://maps.example/biz/old-pueblo-drain-co"
+          },
+          {
+            "claim": "Old Pueblo Drain Co shows consistent weekday operating hours.",
+            "observed_at": "2026-05-01",
+            "source_url": "https://maps.example/biz/old-pueblo-drain-co"
+          }
+        ],
+        "google_business_profile": null,
+        "google_rating": {
+          "observed_at": "2026-05-01",
+          "source_url": "https://maps.example/biz/old-pueblo-drain-co",
+          "value": 4.2
+        },
+        "google_review_count": {
+          "observed_at": "2026-05-01",
+          "source_url": "https://maps.example/biz/old-pueblo-drain-co",
+          "value": 264
+        },
+        "name": "Old Pueblo Drain Co",
+        "website": {
+          "observed_at": "2026-05-01",
+          "source_url": "https://maps.example/biz/old-pueblo-drain-co",
+          "value": "https://oldpueblodrainco.example/"
+        }
+      },
+      {
+        "city": {
+          "observed_at": "2026-05-01",
+          "source_url": "https://maps.example/biz/saguaro-mechanical",
+          "value": "Tucson"
+        },
+        "facts": [
+          {
+            "claim": "Saguaro Mechanical lists plumbing as a primary service category.",
+            "observed_at": "2026-05-01",
+            "source_url": "https://maps.example/biz/saguaro-mechanical"
+          },
+          {
+            "claim": "Saguaro Mechanical shows consistent weekday operating hours.",
+            "observed_at": "2026-05-01",
+            "source_url": "https://maps.example/biz/saguaro-mechanical"
+          }
+        ],
+        "google_business_profile": null,
+        "google_rating": {
+          "observed_at": "2026-05-01",
+          "source_url": "https://maps.example/biz/saguaro-mechanical",
+          "value": 4.1
+        },
+        "google_review_count": {
+          "observed_at": "2026-05-01",
+          "source_url": "https://maps.example/biz/saguaro-mechanical",
+          "value": 233
+        },
+        "name": "Saguaro Mechanical",
+        "website": {
+          "observed_at": "2026-05-01",
+          "source_url": "https://maps.example/biz/saguaro-mechanical",
+          "value": "https://saguaromechanical.example/"
+        }
+      },
+      {
+        "city": {
+          "observed_at": "2026-05-01",
+          "source_url": "https://maps.example/biz/mission-district-plumbing",
+          "value": "Tucson"
+        },
+        "facts": [
+          {
+            "claim": "Mission District Plumbing lists plumbing as a primary service category.",
+            "observed_at": "2026-05-01",
+            "source_url": "https://maps.example/biz/mission-district-plumbing"
+          },
+          {
+            "claim": "Mission District Plumbing shows consistent weekday operating hours.",
+            "observed_at": "2026-05-01",
+            "source_url": "https://maps.example/biz/mission-district-plumbing"
+          }
+        ],
+        "google_business_profile": null,
+        "google_rating": {
+          "observed_at": "2026-05-01",
+          "source_url": "https://maps.example/biz/mission-district-plumbing",
+          "value": 4
+        },
+        "google_review_count": {
+          "observed_at": "2026-05-01",
+          "source_url": "https://maps.example/biz/mission-district-plumbing",
+          "value": 201
+        },
+        "name": "Mission District Plumbing",
+        "website": {
+          "observed_at": "2026-05-01",
+          "source_url": "https://maps.example/biz/mission-district-plumbing",
+          "value": "https://missiondistrictplumbing.example/"
+        }
+      }
+    ],
+    "ranking": {
+      "criterion": "google_rating",
+      "direction": "desc",
+      "evidence": [
+        {
+          "observed_at": "2026-05-01",
+          "provider": "Cottonwood Plumbing & Drain",
+          "source_url": "https://maps.example/biz/cottonwood-plumbing-drain",
+          "value": 4.9
+        },
+        {
+          "observed_at": "2026-05-01",
+          "provider": "Copper State Rooter",
+          "source_url": "https://maps.example/biz/copper-state-rooter",
+          "value": 4.6
+        },
+        {
+          "observed_at": "2026-05-01",
+          "provider": "Sonoran Flow Works",
+          "source_url": "https://maps.example/biz/sonoran-flow-works",
+          "value": 4.5
+        },
+        {
+          "observed_at": "2026-05-01",
+          "provider": "Desert Line Plumbing",
+          "source_url": "https://maps.example/biz/desert-line-plumbing",
+          "value": 4.4
+        },
+        {
+          "observed_at": "2026-05-01",
+          "provider": "Catalina Pipe Services",
+          "source_url": "https://maps.example/biz/catalina-pipe-services",
+          "value": 4.3
+        },
+        {
+          "observed_at": "2026-05-01",
+          "provider": "Old Pueblo Drain Co",
+          "source_url": "https://maps.example/biz/old-pueblo-drain-co",
+          "value": 4.2
+        },
+        {
+          "observed_at": "2026-05-01",
+          "provider": "Saguaro Mechanical",
+          "source_url": "https://maps.example/biz/saguaro-mechanical",
+          "value": 4.1
+        },
+        {
+          "observed_at": "2026-05-01",
+          "provider": "Mission District Plumbing",
+          "source_url": "https://maps.example/biz/mission-district-plumbing",
+          "value": 4
+        }
+      ],
+      "label": "Google rating",
+      "order": [
+        "Cottonwood Plumbing & Drain",
+        "Copper State Rooter",
+        "Sonoran Flow Works",
+        "Desert Line Plumbing",
+        "Catalina Pipe Services",
+        "Old Pueblo Drain Co",
+        "Saguaro Mechanical",
+        "Mission District Plumbing"
+      ]
+    },
+    "target_city": "Tucson"
+  },
+  "client_name": "Cottonwood Plumbing & Drain",
+  "client_url": "https://cottonwood-plumbing.example/",
+  "planned_topn_slug": "water-heater-installers",
+  "editorial_identity": {
+    "identity_id": "ed-12",
+    "site_reason": "Complicated situations call for changes to standard advice.",
+    "topic_focus": "Interacting constraints, competing priorities, and the compromises a simple guide leaves out.",
+    "research_method": "Compares published guidance with documented complex cases to show which assumptions no longer hold.",
+    "voice": "A practical explainer that assumes real messes."
+  },
+  "direction": {
+    "reader_purpose": "Readers checking the coverage this site promises: Interacting constraints, competing priorities, and the compromises a simple guide leaves out.",
+    "required_facts": [
+      "Interacting constraints, competing priorities, and the compromises a simple guide leaves out.",
+      "Compares published guidance with documented complex cases to show which assumptions no longer hold."
+    ],
+    "section_intents": [
+      "Serve the reader whose need this thank_you page answers under: Complicated situations call for changes to standard advice.",
+      "Stay inside the coverage: Interacting constraints, competing priorities, and the compromises a simple guide leaves out.",
+      "State only what the method supports: Compares published guidance with documented complex cases to show which assumptions no longer hold."
+    ]
+  },
+  "tone_of_voice": "Tucson Plumbing Scout sounds measured, clear, and observant, through the local expert lens for plumbing in Tucson, AZ.",
+  "temperament": "neutral",
+  "writing_instructions": "Write as Tucson Plumbing Scout: Favor plain comparisons, evidence order, and restrained claims that give readers room to decide, keep the local expert stance visible, and make Tucson, AZ feel specific without overloading copy with place names.",
+  "voice_seed": {
+    "sentence_length_band": {
+      "min": 8,
+      "max": 24,
+      "target_mean": 17,
+      "target_variance": 6
+    },
+    "formality": 3,
+    "clause_depth_target": 2
+  }
+}

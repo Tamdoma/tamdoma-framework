@@ -4,29 +4,31 @@ _weave_run_id: content-batch-site-4
 _weaver_seed: 96112fa1d3736151
 _weaver_skill_version: 1.0.0
 kind: question_detail
-meta_description: Where to find what your own garbage disposal can handle, and how to compare appliance costs.
+meta_description: What the PHCC National Association says belongs in a garbage disposal and what belongs in the trash, plus how to ask for a clear service quote.
 schema_payload_path: 02-schema/schema.json
 slug: what-can-go-into-the-garbage-disposal
 title: What can go into the garbage disposal?
 url_path: /kitchen-plumbing/what-can-go-into-the-garbage-disposal
 ---
 
-# What can go into the garbage disposal?
+A garbage disposal looks like it can take anything the sink can. The trade has a more specific view, and it sorts the kitchen scraps into two piles.
 
-## Short answer
+## What goes in and what stays out
 
-Check the manual for your own disposal before you put anything unusual into it, because we do not have a tested list and the model matters. When the manual is missing, look up the model number on the unit and read the maker's guidance.
+The PHCC National Association draws the line this way: "A garbage disposal handles soft food scraps in small batches with cold water running, while fibrous peels, bones, grease, coffee grounds, and expandable starches belong in the trash, not the grind chamber."
 
-## Diagnostic context
+Read it as a habit. Feed soft scraps a little at a time, keep cold water running, and put the fibrous, greasy and starchy items in the trash can. If you keep your coffee grounds out of the sink, you have already applied one of the five named exceptions.
 
-We did not test any disposal for this page, so we make no claim about what a given unit can or cannot handle. What we can say is how to find out. Look for a model name on the underside or side of the unit. Read the section on what to avoid and what to run with the water. If you share the kitchen with a septic system or an older drain line, ask whoever services it whether that changes anything.
+## When something has already gone wrong
 
-If a service call ever comes up, ask whether the visit is billed as a flat fee or by time, and ask what is included before the work starts.
+If the unit misbehaves, tell the plumber what went down the drain in the last day or two. A specific history gives the diagnosis somewhere to start.
 
-## Next steps
+## Ask how the call is billed
 
-If your disposal is old enough that replacement is on the table, price the new unit and its installation as separate lines. A [Consumer Reports buying guide on energy-efficient water heaters](https://www.consumerreports.org/appliances/water-heaters/buying-guide/) is not about disposals, but it is an example of weighing purchase price against running cost, a habit you can borrow for any appliance.
+For any service call, ask whether the visit is a flat fee or billed by time, and what is included before work starts. If the disposal is old enough that replacement is on the table, price the new unit and its installation as separate lines, and ask whether the figure is a ballpark or a firm quote.
 
-## Expert note
+Installation questions touch code. The ICC publishes the [2018 International Plumbing Code](https://codes.iccsafe.org/content/Ipc2018) online, and a plumber can say which edition your area follows. For household water use, [NMSU's water conservation page](https://aces.nmsu.edu/county/mora/water-conserve.html) is a sensible read.
 
-Another example of a cost-versus-fit question is whether a [heat pump water heater is right for your home](https://www.energystar.gov/products/ask-the-experts/heat-pump-water-heater-right-your-home). It is not about disposals, so read it as a model for the questions to ask about any appliance.
+## A veteran's last word
+
+Sort the scraps before they reach the sink, and ask any plumber to explain a quote the same way: item by item.

@@ -1,0 +1,46 @@
+{
+  "slug": "home",
+  "meta_description": "A long-view guide to plumbing in Tucson, AZ, with stage-by-stage expectations, warning signs of change, and the outside references behind them.",
+  "applied_ideas": [],
+  "claim_bindings": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "plumbing",
+      "target_url": "https://cottonwood-plumbing.example/",
+      "verdict": "YES",
+      "rationale": "Partial-match anchor 'plumbing' sits in a sentence drawn from provider listing facts naming plumbing as a primary service category; the client is not presented as the one provider recommended."
+    },
+    {
+      "anchor_text": "NSF/ANSI 61-2010 standard on drinking water system components and their health effects",
+      "target_url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+      "verdict": "YES",
+      "rationale": "Anchor names the NSF/ANSI 61-2010 standard as titled by the ANSI webstore; no claim goes beyond the title."
+    },
+    {
+      "anchor_text": "rules, forms, and other aides for designers",
+      "target_url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+      "verdict": "YES",
+      "rationale": "Anchor reflects the page title Rules, Forms, & Other Aides for Designers from UA Cooperative Extension."
+    },
+    {
+      "anchor_text": "Understanding Your Household Septic System",
+      "target_url": "https://extension.arizona.edu/publication/understanding-your-household-septic-system",
+      "verdict": "YES",
+      "rationale": "Anchor is the publication title Understanding Your Household Septic System from UA Cooperative Extension."
+    },
+    {
+      "anchor_text": "approaches to identify lead service lines",
+      "target_url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
+      "verdict": "YES",
+      "rationale": "Anchor restates the US EPA title about approaches to identify lead service lines."
+    }
+  ],
+  "anchor_judgments_body_sha256": "6281cb02bf07996a6715aa96b5a89ba0b6b5bbd6772bbb84cf86e9f2c1d5931b",
+  "_schema_version": "1.0.0",
+  "topic_bindings": [],
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "6281cb02bf07996a6715aa96b5a89ba0b6b5bbd6772bbb84cf86e9f2c1d5931b"
+  }
+}

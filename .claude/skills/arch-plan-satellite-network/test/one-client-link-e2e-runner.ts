@@ -134,7 +134,7 @@ function buildConfig(): Json {
   config.sites = SITES.map((site) => ({
     site_id: site.site_id,
     site_type: site.site_type,
-    working_title: site.site_id + ' fixture site',
+    working_title: 'Fixture ' + site.site_id.slice(5),
     persona_angle: 'fixture publisher',
     target_city: site.city,
     target_keywords: ['fixture plumbing keyword'],

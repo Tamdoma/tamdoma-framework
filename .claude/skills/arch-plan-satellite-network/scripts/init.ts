@@ -39,6 +39,7 @@ import {
   type HostingAccountLedger,
   type HostingPoolConfig
 } from '../../dev-cf-pages-deploy/subroutines/prep/pick-hosting-account';
+import { workingTitleRefusal } from '../../arch-define-entity/scripts/generate-persona';
 
 export interface InitCli {
   config: string;
@@ -222,6 +223,18 @@ export async function runInit(cli: InitCli, deps?: InitDeps): Promise<string> {
       throw new Error('HALT: NO_UPDATE_TARGET: ' + networkId + ': every config site is live or handed_off and no update cycle is open');
     }
     return ledgerPath;
+  }
+
+  // A fresh network fixes each site's brand name now: the override when set,
+  // else the working_title, which must pass the persona name rule and clear
+  // every other site's fixed name. An overridden site's title is never read.
+  // The validated config schema requires working_title; the config type predates it.
+  const titledSites = config.sites as Array<(typeof config.sites)[number] & { working_title: string; business_name_override?: string }>;
+  const fixedNames = titledSites.map((site) => ({ name: site.business_name_override ?? site.working_title, site_id: site.site_id }));
+  for (const site of titledSites) {
+    if (site.business_name_override !== undefined) continue;
+    const refusal = workingTitleRefusal(site.site_id, site.working_title, fixedNames);
+    if (refusal !== null) throw new Error('HALT: ' + refusal.code + ': ' + refusal.detail);
   }
 
   // Assign one distinct hosting account per site through the team hosting

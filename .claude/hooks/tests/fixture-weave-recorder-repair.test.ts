@@ -10,7 +10,7 @@ import { parseMarkdownDocument } from '../../skills/write-satellite-content/scri
 const repo: string = path.resolve(import.meta.dir, '../../..');
 const recorderRel: string = '.claude/workflow/scripts/record-fixture-weave.ts';
 const fixtureRel: string = '.claude/workspaces/seo/satellite-network/test/fixture-network';
-const grant: string = 'fixture-weave re-record under the 2026-11-03 operator grants';
+const grant: string = 'fixture-weave re-record under the 2026-11-05 operator grant';
 const roots: string[] = [];
 
 afterEach((): void => {
@@ -95,7 +95,7 @@ function normalizeRecordedAttribution(contentDir: string): void {
     .split(/(?<=[.!?])\s+/)
     .map((sentence) => {
       if (!/\d+\.\d|\b\d{3}\b/.test(sentence) || sentence.includes('maps.example')) return sentence;
-      const terminal: RegExpMatchArray | null = sentence.match(/([.!?]+)$/);
+      const terminal: RegExpMatchArray | null = sentence.match(/([.!?]+['"]?)$/);
       return terminal === null
         ? sentence + ', per maps.example'
         : sentence.slice(0, sentence.length - terminal[0].length) + ', per maps.example' + terminal[0];
@@ -355,7 +355,7 @@ mock.module(replayPath, () => ({ ...replay,
   expect(fixtureBytes(root)).toEqual(before);
 }, 30_000);
 
-test('B-F3: a three-handoff copy repair refuses before launching beyond its one-session grant', (): void => {
+test('B-F3: a three-handoff copy repair launches within the shared batch pool and records nothing', (): void => {
   const root: string = recordingFixture(`
 let wrote: boolean = false;
 let judged: boolean = false;
@@ -394,9 +394,9 @@ mock.module(replayPath, () => ({ ...replay,
   const before: Map<string, string> = fixtureBytes(root);
   const result: ReturnType<typeof runRecorder> = runRecorder(root, 'site-1/awards-and-recognition,site-2/licensed-bonded-and-insured,site-3/our-story');
   expect(result.code).toBe(1);
-  expect(result.stderr).toContain('session guard: copy repair');
+  expect(result.stderr).toContain('UNEXPECTED_PAID_LAUNCH');
   const events: string[] = fs.readFileSync(path.join(root, 'events.jsonl'), 'utf8').trim().split('\n').map((line: string): string => JSON.parse(line) as string);
-  expect(events).toEqual(['batch', 'judgment']);
+  expect(events).toEqual(['batch', 'judgment', 'repair-launched']);
   expect(fixtureBytes(root)).toEqual(before);
 }, 30_000);
 

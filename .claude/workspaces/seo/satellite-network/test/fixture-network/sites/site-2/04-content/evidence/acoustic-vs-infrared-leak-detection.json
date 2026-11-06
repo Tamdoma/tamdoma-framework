@@ -1,0 +1,120 @@
+{
+  "_schema_version": "1.0.0",
+  "slug": "acoustic-vs-infrared-leak-detection",
+  "meta_description": "Acoustic and infrared leak detection, viewed through the Tucson plumbing companies you might call. Fourth through seventh places by Google rating, compared row by row.",
+  "applied_ideas": [],
+  "claim_bindings": [
+    {
+      "claim": "at 4.9 on maps.example",
+      "provider": "Cottonwood Plumbing & Drain",
+      "dossier_ref": {
+        "kind": "ranking_evidence",
+        "key": "google_rating"
+      },
+      "source_url": "https://maps.example/biz/cottonwood-plumbing-drain",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "| 4.4 |",
+      "provider": "Desert Line Plumbing",
+      "dossier_ref": {
+        "kind": "google_rating",
+        "key": "google_rating"
+      },
+      "source_url": "https://maps.example/biz/desert-line-plumbing",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "| 356 |",
+      "provider": "Desert Line Plumbing",
+      "dossier_ref": {
+        "kind": "google_review_count",
+        "key": "google_review_count"
+      },
+      "source_url": "https://maps.example/biz/desert-line-plumbing",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "| 4.3 |",
+      "provider": "Catalina Pipe Services",
+      "dossier_ref": {
+        "kind": "google_rating",
+        "key": "google_rating"
+      },
+      "source_url": "https://maps.example/biz/catalina-pipe-services",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "| 290 |",
+      "provider": "Catalina Pipe Services",
+      "dossier_ref": {
+        "kind": "google_review_count",
+        "key": "google_review_count"
+      },
+      "source_url": "https://maps.example/biz/catalina-pipe-services",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "| 4.2 |",
+      "provider": "Old Pueblo Drain Co",
+      "dossier_ref": {
+        "kind": "google_rating",
+        "key": "google_rating"
+      },
+      "source_url": "https://maps.example/biz/old-pueblo-drain-co",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "| 264 |",
+      "provider": "Old Pueblo Drain Co",
+      "dossier_ref": {
+        "kind": "google_review_count",
+        "key": "google_review_count"
+      },
+      "source_url": "https://maps.example/biz/old-pueblo-drain-co",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "| 4.1 |",
+      "provider": "Saguaro Mechanical",
+      "dossier_ref": {
+        "kind": "google_rating",
+        "key": "google_rating"
+      },
+      "source_url": "https://maps.example/biz/saguaro-mechanical",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "| 233 |",
+      "provider": "Saguaro Mechanical",
+      "dossier_ref": {
+        "kind": "google_review_count",
+        "key": "google_review_count"
+      },
+      "source_url": "https://maps.example/biz/saguaro-mechanical",
+      "observed_at": "2026-05-01"
+    }
+  ],
+  "topic_bindings": [],
+  "quotations": [],
+  "anchor_judgments": [
+    {
+      "target_url": "https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962",
+      "anchor_text": "overview of tankless or demand-type water heaters",
+      "verdict": "YES",
+      "rationale": "The anchor repeats the topic of the linked Department of Energy page, offered as reading if a leak turns up near a water heater."
+    },
+    {
+      "target_url": "https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
+      "anchor_text": "ASPE Pipeline's report on the revised WaterSense faucet specification",
+      "verdict": "YES",
+      "rationale": "The anchor names the publisher and topic of the linked ASPE Pipeline article, offered as a separate read for readers with fixtures to consider."
+    }
+  ],
+  "anchor_judgments_body_sha256": "03704d103c7d906453c476e39e34e6f6f7151aa9131305da2d101b6743f578c0",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "03704d103c7d906453c476e39e34e6f6f7151aa9131305da2d101b6743f578c0"
+  }
+}

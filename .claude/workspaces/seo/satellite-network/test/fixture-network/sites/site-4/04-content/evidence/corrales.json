@@ -1,0 +1,34 @@
+{
+  "slug": "corrales",
+  "meta_description": "Plumbing in Corrales, a village inside the Albuquerque metro, with local permit and well and septic points to raise when comparing quotes.",
+  "applied_ideas": [],
+  "claim_bindings": [],
+  "topic_bindings": [
+    {
+      "fact_id": "0c9dcb76063cd3f3",
+      "passage": "FEMA Mitigation Guides describes Corrales as a village inside the Albuquerque metro, where plumbing permits run through the village inspection office and many older properties still carry well and septic service."
+    }
+  ],
+  "quotations": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "2018 International Plumbing Code",
+      "target_url": "https://codes.iccsafe.org/content/Ipc2018",
+      "verdict": "YES",
+      "rationale": "Anchor names the linked code title."
+    },
+    {
+      "anchor_text": "NMSU: Water Conservation",
+      "target_url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
+      "verdict": "YES",
+      "rationale": "Anchor is the linked page title and the sentence calls it a water-use page."
+    }
+  ],
+  "anchor_judgments_body_sha256": "eb0da4a870f0ff487b13ff56d0e6e0d9ce3fa8cfc4325d0649c7ee5199602525",
+  "_schema_version": "1.0.0",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "eb0da4a870f0ff487b13ff56d0e6e0d9ce3fa8cfc4325d0649c7ee5199602525"
+  }
+}

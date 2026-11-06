@@ -1,5 +1,9 @@
 # Lessons
 
+- 2026-11-06: a repair lane fed by a first-failure validator cannot regenerate a whole artifact; a plant that empties the file costs one paid round per missing field. Mechanism: `parseChromeJson` reports the first failing field, and the chrome repair brief carries no file shape, so the unparseable chrome plant in record-fixture-weave L7 ran 10 repair rounds without converging. History: [chrome repair rebuilds one field per round](history/2026-11-06-chrome-repair-rebuilds-one-field-per-round.md).
+
+- 2026-11-05: a writer contract that omits a field its assembler requires invites a site-wide repair glob that stales sibling batches. Mechanism: write-satellite-batch evidence drafts lack `_schema_version`, so a later same-site batch ran `sed -i … evidence/*.json` over an earlier batch's assembled evidence and coverage refused it twice. History: [batch evidence glob stales sibling batch](history/2026-11-05-batch-evidence-glob-stales-sibling-batch.md).
+
 - Source Markdown labels and rendered list positions can disagree across satellite content checks. Judge numbering against the stated content contract and real writer output before treating a synthetic difference as a Fix. Judgment Nit, 2026-11-03. Mechanism: raw rankItems labels versus rendered rankedListItems positions. History: [ranked-list source labels and rendered positions](history/2026-11-03-ranked-list-source-labels-vs-rendered-position.md).
 
 - Lighthouse's slow-host warning (benchmark index at or below 1000) did not fire at load average 25 on a 32-core host (index 4913.5), so it cannot guard a floor gate against load-distorted scores; repeat a failing page and judge its best run. 2026-10-29. History: [lighthouse slow-host signal misses load](history/2026-10-29-lighthouse-slow-host-signal-misses-load.md).

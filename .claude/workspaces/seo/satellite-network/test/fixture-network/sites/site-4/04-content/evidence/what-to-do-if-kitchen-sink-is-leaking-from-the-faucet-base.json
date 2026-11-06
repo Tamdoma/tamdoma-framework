@@ -1,0 +1,40 @@
+{
+  "slug": "what-to-do-if-kitchen-sink-is-leaking-from-the-faucet-base",
+  "meta_description": "What the PHCC National Association says about a kitchen faucet leaking at its base, how to confirm where the water starts, and how to price the fix.",
+  "applied_ideas": [],
+  "claim_bindings": [],
+  "topic_bindings": [
+    {
+      "fact_id": "7a79ecd7dc93014d",
+      "passage": "A faucet leaking at its base is almost always a failed O-ring or cartridge seal letting water ride down the shank, fixed by replacing the seal kit matched to that model."
+    }
+  ],
+  "quotations": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "2018 International Plumbing Code",
+      "target_url": "https://codes.iccsafe.org/content/Ipc2018",
+      "verdict": "YES",
+      "rationale": "Anchor names the linked code; the sentence says only that the ICC publishes it online."
+    },
+    {
+      "anchor_text": "NMSU's water conservation page",
+      "target_url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
+      "verdict": "YES",
+      "rationale": "Anchor matches the linked page title; the sentence presents it as a read on household water use."
+    },
+    {
+      "anchor_text": "efficient washing machine rebates",
+      "target_url": "https://www.abcwua.org/conservation-rebates-washing-machines/",
+      "verdict": "YES",
+      "rationale": "Anchor restates the linked page title about efficient washing machine rebates from the water utility."
+    }
+  ],
+  "anchor_judgments_body_sha256": "2dcfb12703a1dfed71bc6629c60d18436cfed6b7dfa010092bbf20b7f1ced1ac",
+  "_schema_version": "1.0.0",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "2dcfb12703a1dfed71bc6629c60d18436cfed6b7dfa010092bbf20b7f1ced1ac"
+  }
+}

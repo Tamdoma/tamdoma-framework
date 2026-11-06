@@ -1,0 +1,34 @@
+{
+  "slug": "how-can-i-prevent-plumbing-leaks",
+  "meta_description": "Three jobs the Department of Housing and Urban Development ties to leak prevention, a simple routine to follow, and questions to ask about each recommendation.",
+  "applied_ideas": [],
+  "claim_bindings": [],
+  "topic_bindings": [
+    {
+      "fact_id": "8b7e7cfeb29bf5f7",
+      "passage": "Most plumbing leaks are prevented by replacing aging supply lines on a schedule, keeping water pressure inside its rated range, and catching slow seeps at fittings before they spread."
+    }
+  ],
+  "quotations": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "2018 International Plumbing Code",
+      "target_url": "https://codes.iccsafe.org/content/Ipc2018",
+      "verdict": "YES",
+      "rationale": "Anchor names the linked code; the sentence says only that the ICC publishes it online."
+    },
+    {
+      "anchor_text": "NMSU's water conservation page",
+      "target_url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
+      "verdict": "YES",
+      "rationale": "Anchor matches the linked page title; the sentence presents it as a read on household water use."
+    }
+  ],
+  "anchor_judgments_body_sha256": "23a8291a38bf8936336a4e70e61fe5e35a6546e37bd3c49ee67560d81935878f",
+  "_schema_version": "1.0.0",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "23a8291a38bf8936336a4e70e61fe5e35a6546e37bd3c49ee67560d81935878f"
+  }
+}

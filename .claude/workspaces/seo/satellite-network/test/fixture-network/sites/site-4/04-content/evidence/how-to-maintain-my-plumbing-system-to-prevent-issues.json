@@ -1,0 +1,46 @@
+{
+  "slug": "how-to-maintain-my-plumbing-system-to-prevent-issues",
+  "meta_description": "A yearly walk-through that keeps a plumbing system ahead of problems, in four stops.",
+  "applied_ideas": [],
+  "claim_bindings": [],
+  "topic_bindings": [
+    {
+      "fact_id": "4297f7583b9521e5",
+      "passage": "According to the Department of Housing and Urban Development, a plumbing system stays ahead of problems with a yearly walk-through: exercising every shutoff valve, checking supply lines for bulges and corrosion, flushing the water heater, and filling seldom-used traps."
+    }
+  ],
+  "quotations": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "2018 International Plumbing Code",
+      "target_url": "https://codes.iccsafe.org/content/Ipc2018",
+      "verdict": "YES",
+      "rationale": "Names the published 2018 plumbing code, which the sentence offers as a code text reference without any claim about its contents."
+    },
+    {
+      "anchor_text": "NMSU's water conservation page",
+      "target_url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
+      "verdict": "YES",
+      "rationale": "Points to a water conservation page as a companion read on household water habits, matching its title."
+    },
+    {
+      "anchor_text": "a page on efficient washing machine rebates",
+      "target_url": "https://www.abcwua.org/conservation-rebates-washing-machines/",
+      "verdict": "YES",
+      "rationale": "Points to the local water utility's efficient washing machine rebate page, matching its title and the surrounding wording."
+    },
+    {
+      "anchor_text": "a guide to understanding your household septic system",
+      "target_url": "https://extension.arizona.edu/publication/understanding-your-household-septic-system",
+      "verdict": "YES",
+      "rationale": "Points to a household septic system guide as a drain-side companion read, matching its title."
+    }
+  ],
+  "anchor_judgments_body_sha256": "ea35f18a041be0bac39aa950e7a5aa68f75ed6a430a7dd7976891fef664fb52f",
+  "_schema_version": "1.0.0",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "ea35f18a041be0bac39aa950e7a5aa68f75ed6a430a7dd7976891fef664fb52f"
+  }
+}

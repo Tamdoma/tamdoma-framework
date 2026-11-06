@@ -4,46 +4,50 @@ _weave_run_id: content-batch-site-2
 _weaver_seed: 5ac897961ecb8116
 _weaver_skill_version: 1.0.0
 kind: comparison
-meta_description: 'The acoustic vs infrared leak detection matchup: a table of Tucson plumbing providers ranked by Google rating, with what to ask each one.'
+meta_description: Acoustic and infrared leak detection, viewed through the Tucson plumbing companies you might call. Fourth through seventh places by Google rating, compared row by row.
 schema_payload_path: 02-schema/schema.json
 slug: acoustic-vs-infrared-leak-detection
 title: Acoustic vs Infrared Leak Detection
 url_path: /leak-detection-services/acoustic-vs-infrared-leak-detection
 ---
 
-## Intro
+Acoustic and infrared leak detection are two ways to find a hidden leak, and a Tucson homeowner usually meets the choice through the company that offers one or both. This page looks at the companies, because their public records are the part we can check.
 
-This page sets out the leak finder matchup: acoustic leak detection against infrared leak detection. Our listing data covers Tucson plumbing providers, not detection methods, so this page does not say which method finds more leaks. It compares the companies you might ask about the work.
+## The yardstick
 
-## Methodology note
+Companies here are ranked by Google rating, highest first, using the ratings and review counts shown on each company's maps.example listing. Cottonwood Plumbing & Drain holds the top place at 4.9 on maps.example, and it is the benchmark the others are read against. Nothing in the ranking measures which detection method a company uses.
 
-The ranking criterion is google_rating, meaning Google rating, highest first. Cottonwood Plumbing & Drain ranks first with a 4.9 rating, as observed on 2026-05-01 (maps.example). Every figure below comes from the public listing data we gathered for Tucson.
+## The middle of the pack
 
-## Comparison table
+The table covers the fourth through seventh places in the ranking.
 
-| Provider | Google rating | Google review count |
-|---|---|---|
-| Cottonwood Plumbing & Drain | 4.9 | 612 |
-| Copper State Rooter | 4.6 | 431 |
-| Sonoran Flow Works | 4.5 | 388 |
-| Desert Line Plumbing | 4.4 | 356 |
-| Catalina Pipe Services | 4.3 | 290 |
-| Old Pueblo Drain Co | 4.2 | 264 |
-| Saguaro Mechanical | 4.1 | 233 |
-| Mission District Plumbing | 4.0 | 201 |
+| Company | Google rating | Reviews | Source |
+| --- | --- | --- | --- |
+| Desert Line Plumbing | 4.4 | 356 | maps.example |
+| Catalina Pipe Services | 4.3 | 290 | maps.example |
+| Old Pueblo Drain Co | 4.2 | 264 | maps.example |
+| Saguaro Mechanical | 4.1 | 233 | maps.example |
 
-Source: maps.example, 2026-05-01
+## Row by row
 
-## Row commentary
+Desert Line Plumbing leads this group on rating and on review count. Its listing names plumbing as a primary service category and shows consistent weekday operating hours.
 
-**Google rating.** The ratings run from 4.9 at the top of the table to 4.0 at the bottom. The gap between neighbors is small. Treat the order as a reading of one public measure, not a ranking of workmanship.
+Catalina Pipe Services follows with the same two listed facts. Its rating and review count both sit just below Desert Line Plumbing's.
 
-**Google review count.** Review counts run from 612 for Cottonwood Plumbing & Drain down to 201 for Mission District Plumbing. A rating built on more reviews and a rating built on fewer reviews are not the same kind of evidence. Open each listing and read recent reviews yourself.
+Old Pueblo Drain Co is next, again listing plumbing as a primary category with consistent weekday hours. Its drain-focused name does not change what the listing states.
 
-**Listed facts.** Every provider in the table lists plumbing as a primary service category and shows consistent weekday operating hours (maps.example, 2026-05-01). The listings we gathered say nothing about pricing, warranties, licensing, or response times, so this page does not compare them.
+Saguaro Mechanical closes the group. The listing gives plumbing as a primary category and shows steady weekday hours, as the others do.
 
-Which method suits a given leak is a question to put to the company before it books the visit. For outside reading, try [IAPMO codes and standards development](https://iapmo.org/codes-standards-development) and [NMSU water conservation](https://aces.nmsu.edu/county/mora/water-conserve.html).
+The ratings step down evenly, so the gap from top to bottom of this group is small. No listing says anything about detection equipment, so that question belongs on the phone.
 
-## Verdict
+## Questions for the first call
 
-On the one measure this page can support, Cottonwood Plumbing & Drain leads the Tucson list, with a 4.9 rating across 612 reviews (maps.example, 2026-05-01). That is a reason to start your calls there, not a reason to stop. Whether you are leaning toward acoustic or infrared detection, ask each company which method it uses, what it would check first, and what it would put in writing.
+Ask which detection approach the company would use on your problem and why. Ask what the quote covers if the first approach does not locate the leak. Companies that answer those directly give you more to go on than a rating can.
+
+## Reading for a leak near fixtures
+
+If a leak turns up near a water heater, start with the Department of Energy's [overview of tankless or demand-type water heaters](https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962). [ASPE Pipeline's report on the revised WaterSense faucet specification](https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/) is a separate read for anyone with fixtures on their list.
+
+## Narrowing the middle group
+
+Narrow the list with the table, then let the answers decide. A company with a lower place in this group can still be the right fit if it explains its method clearly and puts the scope in writing.

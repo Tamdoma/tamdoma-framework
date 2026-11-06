@@ -182,7 +182,7 @@ interface PersonaLog {
   deterministic_seed: string;
 }
 
-const BUSINESS_NAME_PATTERN = /^[A-Z][A-Za-z0-9 &',.\-]{2,63}$/;
+export const BUSINESS_NAME_PATTERN = /^[A-Z][A-Za-z0-9 &',.\-]{2,63}$/;
 const scriptPath = fileURLToPath(import.meta.url);
 const skillDir = resolve(dirname(scriptPath), '..');
 export const legacyBrandArchetypes: readonly BrandArchetype[] = [
@@ -632,6 +632,22 @@ export function businessNamesClash(left: string, right: string): boolean {
     leftWords[leftWords.length - 1 - suffix] === rightWords[rightWords.length - 1 - suffix]
   ) suffix++;
   return prefix + suffix >= 2 && leftWords.length - prefix - suffix <= 2 && rightWords.length - prefix - suffix <= 2;
+}
+
+// The one working_title rule: a title must pass the persona name rule and
+// clear every fixed name held by another site.
+export function workingTitleRefusal(
+  siteId: string,
+  title: string,
+  fixed: ReadonlyArray<{ name: string; site_id: string }>
+): { code: 'WORKING_TITLE_INVALID' | 'WORKING_TITLE_CLASH'; detail: string } | null {
+  if (!BUSINESS_NAME_PATTERN.test(title)) {
+    return { code: 'WORKING_TITLE_INVALID', detail: siteId + ': working_title "' + title + '" fails the persona name rule ' + BUSINESS_NAME_PATTERN.source };
+  }
+  const holder = fixed.find((entry) => entry.site_id !== siteId && businessNamesClash(entry.name, title));
+  return holder === undefined
+    ? null
+    : { code: 'WORKING_TITLE_CLASH', detail: siteId + ': working_title "' + title + '" clashes with ' + holder.site_id + ' name "' + holder.name + '"' };
 }
 
 export type NameInputs = Pick<HandoffInputs, 'geography' | 'site_type'>;

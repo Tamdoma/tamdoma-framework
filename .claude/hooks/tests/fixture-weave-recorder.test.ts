@@ -14,7 +14,7 @@ const repo: string = path.resolve(import.meta.dir, '../../..');
 const roots: string[] = [];
 const recorderRel: string = '.claude/workflow/scripts/record-fixture-weave.ts';
 const fixtureTreeRel: string = '.claude/workspaces/seo/satellite-network/test/fixture-network';
-const GRANT: string = 'fixture-weave re-record under the 2026-11-03 operator grants';
+const GRANT: string = 'fixture-weave re-record under the 2026-11-05 operator grant';
 
 afterEach(() => {
   for (const root of roots.splice(0)) fs.rmSync(root, { recursive: true, force: true });
@@ -83,7 +83,8 @@ mock.module(path.join(repo, '.claude/workflow/scripts/run-satellite-live-replay.
       const round: string = label.includes('prepare-briefs') ? 'round-1' : 'round-2';
       const handoffs: string = path.join(replay.consumerPaths(cwd, 'fixture-network-2026-q1').controlRoot, 'content-handoffs', round);
       fs.mkdirSync(handoffs, { recursive: true });
-      fs.writeFileSync(path.join(handoffs, 'fixture.json'), '{}');
+      const handoffCount: number = Number(process.env.RECORDER_TEST_HANDOFFS ?? '1');
+      for (let index = 0; index < handoffCount; index += 1) fs.writeFileSync(path.join(handoffs, 'fixture-' + index + '.json'), '{}');
       fs.writeFileSync(path.join(handoffs, 'objective.md'), '');
       const content: string = path.join(replay.consumerPaths(cwd, 'fixture-network-2026-q1').artifactRoot, 'site-3/04-content');
       fs.mkdirSync(content, { recursive: true });
@@ -107,11 +108,11 @@ mock.module(contractPath, () => ({ ...contract, loadProvidersDossier: () => ({ g
   return root;
 }
 
-function run(root: string, args: string[], failure: string): { code: number; stderr: string; stdout: string } {
+function run(root: string, args: string[], failure: string, env: Record<string, string> = {}): { code: number; stderr: string; stdout: string } {
   const result = Bun.spawnSync({
     cmd: [process.execPath, '--preload', path.join(root, 'preload.ts'), path.join(root, recorderRel), ...args],
     cwd: root,
-    env: { ...process.env, RECORDER_TEST_FAILURE: failure },
+    env: { ...process.env, RECORDER_TEST_FAILURE: failure, ...env },
     stdout: 'pipe', stderr: 'pipe',
   });
   return { code: result.exitCode, stderr: result.stderr.toString(), stdout: result.stdout.toString() };
@@ -171,3 +172,17 @@ for (const failure of ['setup', 'session']) {
     expect(hashTree(path.join(repo, fixtureTreeRel))).toEqual(before);
   });
 }
+
+// working-title-name: batch-lane emits one handoff per units_per_batch slice,
+// so a named site can span several handoffs. The recorder accepts the count
+// batch-lane emits and sizes the batch-session guard from it (create handoffs
+// plus one mechanical repair per named site plus one copy repair), so a
+// four-handoff site reaches the session launch instead of refusing.
+test('a named site split across four batch handoffs reaches the session launch', () => {
+  const root: string = fixture();
+  const result = run(root, ['--grant', GRANT, '--units', 'site-3/our-story'], 'session', { RECORDER_TEST_HANDOFFS: '4' });
+  expect(result.stderr).not.toContain('batch-lane create emitted');
+  expect(result.stderr).not.toContain('session guard');
+  expect(result.stderr).toContain('fixture session failure');
+  expect(result.code).toBe(1);
+});

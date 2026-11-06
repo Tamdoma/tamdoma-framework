@@ -1,0 +1,34 @@
+{
+  "slug": "bosque-farms",
+  "meta_description": "Plumbing in Bosque Farms, a village of acre lots, with well pressure tank and service lateral points to raise when comparing quotes.",
+  "applied_ideas": [],
+  "claim_bindings": [],
+  "topic_bindings": [
+    {
+      "fact_id": "625a777de7325533",
+      "passage": "FEMA Mitigation Guides describes Bosque Farms as a village of irrigated acre lots where plumbing work often involves well pressure tanks and long service laterals between the meter and the house."
+    }
+  ],
+  "quotations": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "2018 International Plumbing Code",
+      "target_url": "https://codes.iccsafe.org/content/Ipc2018",
+      "verdict": "YES",
+      "rationale": "Anchor names the linked code title."
+    },
+    {
+      "anchor_text": "NMSU: Water Conservation",
+      "target_url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
+      "verdict": "YES",
+      "rationale": "Anchor is the linked page title and the sentence offers it as a look at water use."
+    }
+  ],
+  "anchor_judgments_body_sha256": "c9093ffda72ef8025e4224dc3e35fe43f997c95aeeed27d249911dcb0a4203c2",
+  "_schema_version": "1.0.0",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "c9093ffda72ef8025e4224dc3e35fe43f997c95aeeed27d249911dcb0a4203c2"
+  }
+}

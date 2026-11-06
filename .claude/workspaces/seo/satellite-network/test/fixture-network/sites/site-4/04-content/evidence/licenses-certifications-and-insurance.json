@@ -1,29 +1,29 @@
 {
-  "_schema_version": "1.0.0",
   "slug": "licenses-certifications-and-insurance",
-  "meta_description": "How this site approaches pricing: the coverage, the rate guides and cost databases it surveys, and a calm way to compare a ballpark with a firm quote.",
+  "meta_description": "How Albuquerque Plumbing Answers makes pricing legible: the method, the coverage and the voice behind its pricing explainers.",
   "applied_ideas": [],
   "claim_bindings": [],
+  "topic_bindings": [],
   "quotations": [],
   "anchor_judgments": [
     {
       "anchor_text": "2018 International Plumbing Code",
       "target_url": "https://codes.iccsafe.org/content/Ipc2018",
       "verdict": "YES",
-      "rationale": "Anchor names the linked code edition and the sentence only calls it a public reference."
+      "rationale": "Anchor names the linked code title."
     },
     {
-      "anchor_text": "NMSU's water conservation page",
+      "anchor_text": "NMSU: Water Conservation",
       "target_url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
       "verdict": "YES",
-      "rationale": "Anchor names the linked NMSU page and the sentence ties it to household water habits."
+      "rationale": "Anchor is the linked page title and the sentence names it as a water-use reference."
     }
   ],
-  "anchor_judgments_body_sha256": "16f7c81c5e0517092ab0d352c86d95c4ea3437a8519dbf4b1ed3701f44a43690",
-  "topic_bindings": [],
+  "anchor_judgments_body_sha256": "0268924e2b25b87a37f4158583935f9d4dc805d05e5de31a7c99dad4fff16719",
+  "_schema_version": "1.0.0",
   "refusals": [],
   "generation": {
     "source": "session",
-    "body_sha256": "16f7c81c5e0517092ab0d352c86d95c4ea3437a8519dbf4b1ed3701f44a43690"
+    "body_sha256": "0268924e2b25b87a37f4158583935f9d4dc805d05e5de31a7c99dad4fff16719"
   }
 }

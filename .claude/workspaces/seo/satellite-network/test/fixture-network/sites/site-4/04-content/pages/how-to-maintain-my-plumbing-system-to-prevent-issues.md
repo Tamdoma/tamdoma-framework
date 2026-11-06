@@ -4,36 +4,34 @@ _weave_run_id: content-batch-site-4
 _weaver_seed: 5af384b57ddb932f
 _weaver_skill_version: 1.0.0
 kind: question_detail
-meta_description: How to organize plumbing upkeep into a checklist and compare written prices for the work.
+meta_description: A yearly walk-through that keeps a plumbing system ahead of problems, in four stops.
 schema_payload_path: 02-schema/schema.json
 slug: how-to-maintain-my-plumbing-system-to-prevent-issues
 title: How to maintain my plumbing system to prevent issues?
 url_path: /maintenance-and-prevention/how-to-maintain-my-plumbing-system-to-prevent-issues
 ---
 
-## How to maintain my plumbing system to prevent issues?
+Plumbing maintenance sounds open-ended, but the published guidance reduces it to one yearly visit through the house.
 
-## Short answer
+## The yearly walk-through
 
-Build a short yearly checklist, keep every invoice, and ask for written prices before any non-emergency work. This page does not claim that a given routine prevents a given failure. It shows how to organize upkeep so you can judge what a fair price looks like.
+According to the Department of Housing and Urban Development, a plumbing system stays ahead of problems with a yearly walk-through: exercising every shutoff valve, checking supply lines for bulges and corrosion, flushing the water heater, and filling seldom-used traps.
 
-## Diagnostic context
+## The four stops on the walk
 
-Upkeep is easier to price when it is a list. Write down each fixture, each appliance that uses water, and the last time anyone looked at it. A plumber can then quote the items you actually need instead of a general visit.
+1. Exercise every shutoff valve.
+2. Check supply lines for bulges and corrosion.
+3. Flush the water heater.
+4. Fill seldom-used traps.
 
-Weather is one input to the list. AccuWeather has a guide on [how to prevent frozen pipes during a winter storm and what to do if they freeze](https://www.accuweather.com/en/winter-weather/how-to-prevent-frozen-pipes-during-a-winter-storm-and-what-to-do-if-they-freeze/1855471). For your water heater, the Department of Energy page on [selecting a new water heater](https://www.energy.gov/energysaver/selecting-new-water-heater) is useful when you reach a repair-or-replace decision.
+Do them in one sitting and the whole system gets a look in a single pass.
 
-Permits can change a price. Albuquerque keeps a [Building Safety resource page](https://www.cabq.gov/planning/building-safety-division/building-safety-forms-reports-permit-searches) with forms and permit searches. Ask your plumber whether a job needs a permit and who pays for it.
+## Making it a habit
 
-Rebates and incentives also move the real cost of a project. As an example from another city, Tucson's utility describes [customer incentives for commercial and multifamily properties](https://wateruseitwisely.com/blog/less-grass-mow-money-tucsons-new-commercial-multifamily-customer-incentives/). Check whether your own utility offers something similar.
+Pick a date you will remember and attach the walk-through to it. Keep the four stops on a card so the visit takes the same path each year. If you want to read the plumbing code text itself, the [2018 International Plumbing Code](https://codes.iccsafe.org/content/Ipc2018) is available online.
 
-## Next steps
+For related reading, [NMSU's water conservation page](https://aces.nmsu.edu/county/mora/water-conserve.html) covers household water habits, the Albuquerque Bernalillo County Water Utility Authority publishes [a page on efficient washing machine rebates](https://www.abcwua.org/conservation-rebates-washing-machines/), and the University of Arizona Cooperative Extension has [a guide to understanding your household septic system](https://extension.arizona.edu/publication/understanding-your-household-septic-system).
 
-1. List your fixtures and appliances.
-2. Note the last service date for each.
-3. Ask two plumbers for written prices on the same list.
-4. Ask each one what is included and what would add to the final bill.
+## A veteran's closing note
 
-## Expert note
-
-Compare quotes line by line. Two totals that look different may be pricing different amounts of work.
+A short list repeated every year beats a long list attempted once. Keep the card, and add a note whenever a stop turns up something you want to watch next time.

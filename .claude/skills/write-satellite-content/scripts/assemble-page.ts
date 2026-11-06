@@ -678,6 +678,7 @@ function assemble(briefPath: string, bodyPath: string): number {
 
   const finalEvidence = {
     ...rawDraft,
+    _schema_version: '1.0.0',
     claim_bindings: Array.isArray(draft.claim_bindings) ? draft.claim_bindings : [],
     topic_bindings: Array.isArray(draft.topic_bindings) ? draft.topic_bindings : [],
     refusals: [...draftRefusals, ...autoRefusals],

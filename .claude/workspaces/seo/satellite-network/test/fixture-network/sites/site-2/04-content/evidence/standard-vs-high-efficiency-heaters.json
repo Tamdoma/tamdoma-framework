@@ -1,0 +1,126 @@
+{
+  "_schema_version": "1.0.0",
+  "slug": "standard-vs-high-efficiency-heaters",
+  "meta_description": "Choosing between standard and high-efficiency water heaters also means choosing an installer. See the top four Tucson plumbing companies by Google rating, side by side.",
+  "applied_ideas": [],
+  "claim_bindings": [
+    {
+      "claim": "with a 4.9 rating on maps.example",
+      "provider": "Cottonwood Plumbing & Drain",
+      "dossier_ref": {
+        "kind": "google_rating",
+        "key": "google_rating"
+      },
+      "source_url": "https://maps.example/biz/cottonwood-plumbing-drain",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "| 4.9 |",
+      "provider": "Cottonwood Plumbing & Drain",
+      "dossier_ref": {
+        "kind": "google_rating",
+        "key": "google_rating"
+      },
+      "source_url": "https://maps.example/biz/cottonwood-plumbing-drain",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "| 612 |",
+      "provider": "Cottonwood Plumbing & Drain",
+      "dossier_ref": {
+        "kind": "google_review_count",
+        "key": "google_review_count"
+      },
+      "source_url": "https://maps.example/biz/cottonwood-plumbing-drain",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "| 4.6 |",
+      "provider": "Copper State Rooter",
+      "dossier_ref": {
+        "kind": "google_rating",
+        "key": "google_rating"
+      },
+      "source_url": "https://maps.example/biz/copper-state-rooter",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "| 431 |",
+      "provider": "Copper State Rooter",
+      "dossier_ref": {
+        "kind": "google_review_count",
+        "key": "google_review_count"
+      },
+      "source_url": "https://maps.example/biz/copper-state-rooter",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "| 4.5 |",
+      "provider": "Sonoran Flow Works",
+      "dossier_ref": {
+        "kind": "google_rating",
+        "key": "google_rating"
+      },
+      "source_url": "https://maps.example/biz/sonoran-flow-works",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "| 388 |",
+      "provider": "Sonoran Flow Works",
+      "dossier_ref": {
+        "kind": "google_review_count",
+        "key": "google_review_count"
+      },
+      "source_url": "https://maps.example/biz/sonoran-flow-works",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "| 4.4 |",
+      "provider": "Desert Line Plumbing",
+      "dossier_ref": {
+        "kind": "google_rating",
+        "key": "google_rating"
+      },
+      "source_url": "https://maps.example/biz/desert-line-plumbing",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "| 356 |",
+      "provider": "Desert Line Plumbing",
+      "dossier_ref": {
+        "kind": "google_review_count",
+        "key": "google_review_count"
+      },
+      "source_url": "https://maps.example/biz/desert-line-plumbing",
+      "observed_at": "2026-05-01"
+    }
+  ],
+  "topic_bindings": [],
+  "quotations": [],
+  "anchor_judgments": [
+    {
+      "target_url": "https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962",
+      "anchor_text": "overview of tankless or demand-type water heaters",
+      "verdict": "YES",
+      "rationale": "The anchor repeats the topic of the linked Department of Energy page, which sits on the equipment side of the heater choice."
+    },
+    {
+      "target_url": "https://www.epa.gov/sites/default/files/2017-01/documents/ws-products-factsheet-bathroom-faucets.pdf",
+      "anchor_text": "factsheet on WaterSense labeled bathroom sink faucets",
+      "verdict": "YES",
+      "rationale": "The anchor names the subject of the linked EPA factsheet, offered as an example of efficiency labeling on fixtures."
+    },
+    {
+      "target_url": "https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
+      "anchor_text": "ASPE Pipeline's report on the revised WaterSense faucet specification",
+      "verdict": "YES",
+      "rationale": "The anchor names the publisher and topic of the linked ASPE Pipeline article on the revised label."
+    }
+  ],
+  "anchor_judgments_body_sha256": "fbfb8b95b10b279f9966ae6acfdfeb1c93281048d8c2409db101507d8a2c5208",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "fbfb8b95b10b279f9966ae6acfdfeb1c93281048d8c2409db101507d8a2c5208"
+  }
+}

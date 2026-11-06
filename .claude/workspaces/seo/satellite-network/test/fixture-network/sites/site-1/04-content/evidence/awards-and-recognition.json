@@ -1,41 +1,40 @@
 {
-  "_schema_version": "1.0.0",
   "slug": "awards-and-recognition",
-  "meta_description": "What this Tucson plumbing explainer covers, how its stage timelines are built from published guidance, and where to start reading.",
+  "meta_description": "How the planning on this site is done: stage-by-stage focus, timelines built from published guidance, and the outside sources behind them.",
   "applied_ideas": [],
   "claim_bindings": [],
-  "quotations": [],
-  "topic_bindings": [],
   "anchor_judgments": [
     {
+      "anchor_text": "NSF/ANSI 61-2010 on drinking water system components",
       "target_url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
-      "anchor_text": "NSF/ANSI 61-2010 standard on health effects of drinking water system components",
       "verdict": "YES",
-      "rationale": "The anchor restates the linked standard's title and the sentence presents it as an example of a published source."
+      "rationale": "Anchor names the NSF/ANSI 61-2010 standard as titled by the ANSI webstore; no claim goes beyond the title."
     },
     {
-      "target_url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
-      "anchor_text": "EPA researchers' approaches for identifying lead service lines",
-      "verdict": "YES",
-      "rationale": "The anchor restates the linked EPA article's title and the sentence presents it as an example of agency publication."
-    },
-    {
-      "target_url": "https://extension.arizona.edu/publication/understanding-your-household-septic-system",
-      "anchor_text": "understanding your household septic system",
-      "verdict": "YES",
-      "rationale": "The anchor matches the linked extension publication's title and the surrounding sentence describes it as homeowner material on septic systems."
-    },
-    {
+      "anchor_text": "rules, forms, and other aides for designers",
       "target_url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
-      "anchor_text": "rules, forms and other aids for onsite wastewater designers",
       "verdict": "YES",
-      "rationale": "The anchor matches the linked extension page's title and the sentence describes it as material for system designers."
+      "rationale": "Anchor reflects the page title Rules, Forms, & Other Aides for Designers from UA Cooperative Extension."
+    },
+    {
+      "anchor_text": "Understanding Your Household Septic System",
+      "target_url": "https://extension.arizona.edu/publication/understanding-your-household-septic-system",
+      "verdict": "YES",
+      "rationale": "Anchor is the publication title Understanding Your Household Septic System from UA Cooperative Extension."
+    },
+    {
+      "anchor_text": "approaches to identify lead service lines",
+      "target_url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
+      "verdict": "YES",
+      "rationale": "Anchor restates the US EPA title about approaches to identify lead service lines."
     }
   ],
-  "anchor_judgments_body_sha256": "f6580f98687ae9ecf21aa7dea4b19ec583151fb2a743a858745ab3e763253a71",
+  "anchor_judgments_body_sha256": "076917dc4d524bbacb928b71f20ac30ef552a2861614d9d7e9a1285a1837ff8d",
+  "_schema_version": "1.0.0",
+  "topic_bindings": [],
   "refusals": [],
   "generation": {
     "source": "session",
-    "body_sha256": "f6580f98687ae9ecf21aa7dea4b19ec583151fb2a743a858745ab3e763253a71"
+    "body_sha256": "076917dc4d524bbacb928b71f20ac30ef552a2861614d9d7e9a1285a1837ff8d"
   }
 }

@@ -1,0 +1,40 @@
+{
+  "slug": "how-to-prevent-my-kitchen-sink-from-getting-clogged",
+  "meta_description": "Three habits that keep a kitchen sink clear: no grease down the drain, scraps in the strainer, and hot water after each use, per the Environmental Protection Agency.",
+  "applied_ideas": [],
+  "claim_bindings": [],
+  "topic_bindings": [
+    {
+      "fact_id": "cbc62a1971cf2a8f",
+      "passage": "The Environmental Protection Agency says a kitchen sink stays clear when grease never goes down the drain, food scraps stay in the strainer, and hot water runs after each use to carry soap through the line."
+    }
+  ],
+  "quotations": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "2018 International Plumbing Code",
+      "target_url": "https://codes.iccsafe.org/content/Ipc2018",
+      "verdict": "YES",
+      "rationale": "Anchor names the linked code document."
+    },
+    {
+      "anchor_text": "NMSU water conservation page",
+      "target_url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
+      "verdict": "YES",
+      "rationale": "Anchor matches the linked page title."
+    },
+    {
+      "anchor_text": "efficient washing machine rebates",
+      "target_url": "https://www.abcwua.org/conservation-rebates-washing-machines/",
+      "verdict": "YES",
+      "rationale": "Anchor matches the linked rebate page title."
+    }
+  ],
+  "anchor_judgments_body_sha256": "e63f4c4845ad4b70eed2d10d52ce99a4392eebe59eb4d64177dd2fd930e001d5",
+  "_schema_version": "1.0.0",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "e63f4c4845ad4b70eed2d10d52ce99a4392eebe59eb4d64177dd2fd930e001d5"
+  }
+}

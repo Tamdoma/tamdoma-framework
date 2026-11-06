@@ -4,29 +4,27 @@ _weave_run_id: content-batch-site-1
 _weaver_seed: 8d18aa2f070b3274
 _weaver_skill_version: 1.0.0
 kind: service_city
-meta_description: Water heater service questions for Iron Horse households in Tucson, from install date to wastewater setup.
+meta_description: Water heater services for readers in Iron Horse, read one stage at a time within the Tucson, AZ coverage of this site.
 schema_payload_path: 02-schema/schema.json
 slug: iron-horse
 title: Iron Horse
 url_path: /water-heater-services/iron-horse
 ---
 
-# Water heater service in Iron Horse
+Water heater services in Iron Horse are best read one stage at a time. This page sets the service in that frame for readers who live there.
 
-## Local context
+## Water heater services, one stage at a time
 
-Iron Horse is part of our Tucson coverage. We have not tied housing-age data to Iron Horse specifically, so this page applies the general timelines from our other pages and leaves the house-by-house details to you.
+A water heater situation has a current stage and a next one. Knowing which you are in tells you what to expect, which signs would mean the situation is changing, and what to plan for ahead of time.
 
-## What the service covers
+## Iron Horse as the local setting
 
-Water heater service here means the same questions as anywhere else in Tucson: how old the unit is, what its warning signs are, and when replacement should be planned. Our method is to build timelines from expected service-life data and inspection findings across housing stock, and we use those timelines as a guide, not a verdict on your unit.
+Iron Horse is the local setting for this page, within the Tucson, AZ coverage of the site. It is context for the reading below and not an office address.
 
-## Questions for an Iron Horse household
+## Background to read first
 
-- Is the home on the public sewer or on a septic system? Drain and wastewater questions differ between the two, and the state's [Be Septic Smart page](https://azdeq.gov/septicsmart) is a place to start if the answer is septic.
-- If the home is on the public system, the [Wastewater Reclamation customer portal page](https://sewerservicerequest.pima.gov/about-rwrd) explains what the county service is. Check there if you are not sure which one applies to you.
-- When was the water heater installed, and where is that date recorded?
+The ANSI webstore lists [NSF/ANSI 61-2010 on drinking water system components](https://webstore.ansi.org/standards/nsf/nsfansi612010) and their health effects. The University of Arizona Cooperative Extension publishes [rules, forms, and other aides for designers](https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers).
 
-## Next step
+## A modest next step in Iron Horse
 
-Write down your water heater's install date and your wastewater setup, then bring both to the first provider you call.
+Decide which stage fits your situation, read the sources above, and keep a short list of open questions. A local plumber can help you answer them.

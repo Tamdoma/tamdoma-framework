@@ -4,40 +4,49 @@ _weave_run_id: content-batch-site-1
 _weaver_seed: 7a1c2adc54dd8b68
 _weaver_skill_version: 1.0.0
 kind: blog_post
-meta_description: A jingle anniversary as a prompt to check how old your drain lines are, find permit records and plan ahead.
+meta_description: The Roto-Rooter jingle as a timeline marker, with questions to ask any plumber and reading to try before you call.
 schema_payload_path: 02-schema/schema.json
 slug: roto-rooter-jingle-turns-67
 title: Roto Rooter Jingle Turns 67
 url_path: /roto-rooter-jingle-turns-67
 ---
 
-# Roto Rooter Jingle Turns 67
+Some trade slogans outlast the people who first heard them. One jingle in particular gives a timeline worth looking at.
 
-A headline about a jingle turning 67 invites a long-view question for anyone who owns a house: what in a home is still doing its job at that age? This post does not retell the jingle's history. It uses the anniversary as a prompt to plan around the parts of a house that are quietly getting older.
+## Two points on the timeline
 
-## Ask how old the drain lines are
+PHCC Trade Journal reports that the Roto-Rooter jingle, first broadcast in the nineteen fifties, remains one of the longest-running advertising slogans in the trades and still opens the company ads today.
 
-Start with the parts you cannot see. Ask the seller, the previous owner or a plumber what material your lines are, when they were installed and whether any section has been replaced. If nobody knows, write that down too. Not knowing is a finding.
+That sentence marks a start and a present. The first broadcast sits in the nineteen fifties and today's company ads still open with it. Everything a Tucson household needs to plan for sits between those two points.
 
-## Look for the paper trail
+## What a long-running slogan can and cannot tell you
 
-Ask whether past work on your home left records. Cities and counties publish pages about building permits, and the [building permit information from Taos County](https://www.taoscounty.org/420/Building-Permit-Information) is one example of what to look for in your own area. Albuquerque keeps a [building safety resource page](https://www.cabq.gov/planning/building-safety-division/building-safety-forms-reports-permit-searches) as another. Find the equivalent page for your jurisdiction and ask whether permit records exist for the plumbing in your house.
+A slogan is a way to recognize a company. It does not tell you who should work on your pipes. For that you need questions and references, which the sections below cover.
 
-## If your home treats wastewater on site
+## Questions to ask any plumber
 
-First find out whether your house is tied to a public sewer. If it treats wastewater on the property, the age of that system belongs on your list too. One circular, [a New Mexico State University manual on onsite wastewater management](https://pubs.nmsu.edu/_circulars/CR667.pdf), is a place to read what an onsite system involves. Check with the local office that oversees such systems for the records that apply to yours.
+Whatever name is on the truck, ask the same things:
 
-## A short checklist
+- Which licensed plumber will do the work?
+- What will the work include, and what is left out?
+- How do they document what they find?
 
-- Write down what you know about the age and material of each drain line.
-- Ask for permit records for past plumbing work.
-- Find out whether the home uses a public sewer or an on-site system.
-- Put the oldest unknown on your list to ask a plumber about.
+## Drinking water equipment
 
-## Conclusion
+The document [NSF/ANSI 61-2010 on drinking water system components and health effects](https://webstore.ansi.org/standards/nsf/nsfansi612010) is one reference you can read yourself before a conversation about water equipment.
 
-The practical recommendation is simple. Treat the oldest part you know least about as the first item to investigate, and let records and a plumber's answers replace guesses. A jingle can stay in your head for decades. Your drain lines deserve a plan.
+## Wastewater paperwork
 
-## Next step
+UA Cooperative Extension lists [rules, forms and other aides for designers](https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers) under its onsite wastewater program. Read it before you talk to anyone about wastewater.
 
-Choose one item from the checklist and finish it this month.
+## Service lines
+
+The US EPA write-up [EPA Researchers Share Approaches to Identify Lead Service Lines](https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines) is a place to read about one more topic you can raise with a plumber.
+
+## Using the jingle as a marker only
+
+Treat a famous jingle as a starting point for curiosity and a plumber's answers as the basis for decisions. Compare what you read with what you are told.
+
+## Your first question
+
+Choose one question from the list and ask it the next time you speak with a plumber.

@@ -4,26 +4,23 @@ _weave_run_id: content-batch-site-4
 _weaver_seed: eb11c8650fdb35f3
 _weaver_skill_version: 1.0.0
 kind: geo_cluster
-meta_description: Pricing questions for Torrance County homeowners to ask before a plumbing quote arrives, plus permit and code references.
+meta_description: Plumbing in Torrance County, where residential code and deeper east-mountain frost lines shape the details worth raising when comparing quotes.
 schema_payload_path: 02-schema/schema.json
 slug: torrance-county
 title: Torrance County
 url_path: /torrance-county
 ---
 
-# Torrance County
+## Torrance County, east of the city
 
-## Pricing questions for Torrance County
+Torrance County is part of the area around Albuquerque that this site covers.
 
-This page collects the pricing questions a Torrance County homeowner might want answered before a plumbing quote arrives. The site exists to explain what a fair price looks like before a real quote is on the table, using published rate guides and cost databases to explain the spread.
+FEMA Mitigation Guides says Torrance County plumbing work runs under residential code through the state construction industries division, and the east-mountain elevation means deeper frost lines on buried service lines.
 
-## Questions to ask about a Torrance County quote
+## Two details to bring to a quote
 
-- Does the company serve Torrance County, and is anything about the address priced into the number?
-- Is the number a bid or an estimate?
-- What would change the number once someone has seen the job?
-- Which permits does the company expect the job to need, and who files them?
+The residential code route and the depth of buried service lines are the local details named above. A reader comparing figures for county work can ask each company how those details enter the price, and whether the figure is a ballpark or a firm quote.
 
-## Service area context
+## Further reading
 
-Ask the company which office handles permits and code questions for your address. A [New Mexico State University guide to septic tank maintenance](https://pubs.nmsu.edu/_m/M113/index.html) is useful background if your property has a septic system. A [Wikipedia entry on the Uniform Plumbing Code](https://en.wikipedia.org/wiki/Uniform_Plumbing_Code) explains what that code is. For a look at how other places publish permit information, see the [Pima County Development Services page](https://www.pima.gov/970/Development-Services) and the [City of Tucson residential permits page](https://www.tucsonaz.gov/Departments/Planning-Development-Services/Permits/Residential-Permits). Both cover Arizona, so they show the format, not your local requirements.
+The [2018 International Plumbing Code](https://codes.iccsafe.org/content/Ipc2018) is the published code text, and [NMSU: Water Conservation](https://aces.nmsu.edu/county/mora/water-conserve.html) covers water use. The Albuquerque Bernalillo County Water Utility Authority has a page on [conservation and rebates for efficient washing machines](https://www.abcwua.org/conservation-rebates-washing-machines/). The University of Arizona Cooperative Extension publishes [Understanding Your Household Septic System](https://extension.arizona.edu/publication/understanding-your-household-septic-system).

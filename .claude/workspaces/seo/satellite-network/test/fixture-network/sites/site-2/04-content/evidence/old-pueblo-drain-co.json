@@ -1,0 +1,62 @@
+{
+  "_schema_version": "1.0.0",
+  "slug": "old-pueblo-drain-co",
+  "meta_description": "Old Pueblo Drain Co in Tucson: its Google rating and review count, reasons to pick it or pass, and how it compares with the companies ranked beside it.",
+  "applied_ideas": [],
+  "claim_bindings": [
+    {
+      "claim": "holds a 4.2 Google rating",
+      "provider": "Old Pueblo Drain Co",
+      "dossier_ref": {
+        "kind": "google_rating",
+        "key": "google_rating"
+      },
+      "source_url": "https://maps.example/biz/old-pueblo-drain-co",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "across 264 reviews",
+      "provider": "Old Pueblo Drain Co",
+      "dossier_ref": {
+        "kind": "google_review_count",
+        "key": "google_review_count"
+      },
+      "source_url": "https://maps.example/biz/old-pueblo-drain-co",
+      "observed_at": "2026-05-01"
+    }
+  ],
+  "topic_bindings": [],
+  "quotations": [],
+  "anchor_judgments": [
+    {
+      "target_url": "https://www.epa.gov/lead/lead-drinking-water",
+      "anchor_text": "guidance on lead in drinking water",
+      "verdict": "YES",
+      "rationale": "The anchor names the topic of the linked EPA page on lead in drinking water, offered as background reading before a call."
+    },
+    {
+      "target_url": "https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962",
+      "anchor_text": "overview of tankless or demand-type water heaters",
+      "verdict": "YES",
+      "rationale": "The anchor repeats the topic of the linked Department of Energy page, described as one water heater option."
+    },
+    {
+      "target_url": "https://www.epa.gov/sites/default/files/2017-01/documents/ws-products-factsheet-bathroom-faucets.pdf",
+      "anchor_text": "factsheet on WaterSense labeled bathroom sink faucets",
+      "verdict": "YES",
+      "rationale": "The anchor names the subject of the linked EPA factsheet, offered as reading on fixtures."
+    },
+    {
+      "target_url": "https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
+      "anchor_text": "ASPE Pipeline's report on the revised WaterSense faucet specification",
+      "verdict": "YES",
+      "rationale": "The anchor names the publisher and topic of the linked ASPE Pipeline article, offered as reading on fixtures."
+    }
+  ],
+  "anchor_judgments_body_sha256": "f78dd009eedf58572486e87f46699de9439654d88d962ca31d7cf3aca624056b",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "f78dd009eedf58572486e87f46699de9439654d88d962ca31d7cf3aca624056b"
+  }
+}

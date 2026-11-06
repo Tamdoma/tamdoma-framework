@@ -4,36 +4,31 @@ _weave_run_id: content-batch-site-4
 _weaver_seed: 30fe58b3eeda8486
 _weaver_skill_version: 1.0.0
 kind: question_detail
-meta_description: How to extend the life of a water heater, and how to compare maintenance and replacement prices in writing.
+meta_description: The three habits that help a water heater last longest, and how to turn them into a yearly routine.
 schema_payload_path: 02-schema/schema.json
 slug: how-can-i-extend-the-lifespan-of-my-water-heater
 title: How can I extend the lifespan of my water heater?
 url_path: /maintenance-and-prevention/how-can-i-extend-the-lifespan-of-my-water-heater
 ---
 
-## How can I extend the lifespan of my water heater?
+A water heater's working life depends on a few habits, and the published guidance names them plainly. Here is what it says and how to turn it into a routine.
 
-## Short answer
+## What the guidance names
 
-Start with the care steps in your heater's manual, then keep a record of every service call. This page does not promise a number of years, because that depends on the unit, the water and the installation. A record of what was done and what it cost is the most useful thing you can hand a plumber later.
+The Department of Energy states that a water heater lasts longest when the anode is replaced before it depletes, the tank is flushed yearly, and the expansion tank keeps thermal pressure off the lining.
 
-## Diagnostic context
+That is three separate jobs: the anode, the yearly flush, and the expansion tank.
 
-Lifespan questions are really cost questions. The longer a heater lasts, the longer you put off a replacement bill. So the useful comparison is the price of a maintenance visit against the price of a replacement quote, and you can only make it if you have both numbers in writing.
+## Working through the three jobs
 
-Water quality is one thing to look into. In Albuquerque, the utility publishes a [water quality report from the Albuquerque Bernalillo County Water Utility Authority](https://www.abcwua.org/your-drinking-water-water-quality-report/). Read it, then ask your plumber whether anything in it changes how they would care for your heater.
+Start with the anode, since the note ties it to timing: it should be replaced before it depletes, not after. Next, put the tank flush on the calendar once a year. Last, look at the expansion tank, because its role is to keep thermal pressure off the lining.
 
-If you are weighing repair against replacement, [Consumer Reports on new water heater regulations](https://www.consumerreports.org/cro/news/2015/03/read-this-before-replacing-your-water-heater/index.htm) covers what to read before you buy. Rules change over time, so check that any rule you rely on is current.
+Each job protects the tank in its own way, so skipping one does not get covered by doing the other two.
 
-While you are checking fixtures, a [This Old House guide to troubleshooting a running toilet](https://www.thisoldhouse.com/bathrooms/how-to-troubleshoot-a-running-toilet) is a quick way to rule out one common cause of a higher water bill.
+## Code and conservation references
 
-## Next steps
+The [2018 International Plumbing Code](https://codes.iccsafe.org/content/Ipc2018) is the published code text if you want to see the rules that govern installations. For habits around household water use more broadly, there is [a water conservation page from NMSU](https://aces.nmsu.edu/county/mora/water-conserve.html), and the Albuquerque Bernalillo County Water Utility Authority lists [rebates for efficient washing machines](https://www.abcwua.org/conservation-rebates-washing-machines/). The University of Arizona Cooperative Extension also offers [a guide to your household septic system](https://extension.arizona.edu/publication/understanding-your-household-septic-system) for the drain side of the house.
 
-1. Find the install date and model number on the heater.
-2. Read the maintenance section of the manual.
-3. Ask for a written price for a maintenance visit and a written price for replacement.
-4. Check that anyone you hire holds the right license. If you work with a contractor in Arizona, the [Arizona Registrar of Contractors license classifications](https://roc.az.gov/license-classifications) list what each class covers.
+## A veteran's closing note
 
-## Expert note
-
-A bid is a fixed offer and an estimate is a rough range. When you ask about a maintenance visit, ask which one you are getting, and what would make the final number change.
+Keep one dated record of the anode, the flush, and the expansion tank check. When the three jobs sit on one page, you can see at a glance which one is overdue.

@@ -8,56 +8,77 @@
   "schema_payload_path": "02-schema/schema.json",
   "dilutors": [
     {
-      "url": "https://www.energystar.gov/products/solar_water_heaters",
-      "title": "Solar Water Heaters | ENERGY STAR"
+      "url": "https://www.iccsafe.org/content/international-plumbing-code-ipc-home-page/",
+      "title": "Why the IPC - ICC"
     },
     {
-      "url": "https://www2.familyhandyman.com/plumbing/drain-repair/how-to-clear-clogged-sink-drains/view-all",
-      "title": "How to Clean and Unclog a Kitchen Sink Drain (DIY) | Family Handyman"
+      "url": "https://codes.iapmo.org/",
+      "title": "IAPMO Codes"
+    },
+    {
+      "url": "https://www.thisoldhouse.com/bathrooms/21017864/how-to-fix-a-leaky-or-runny-toilet",
+      "title": "How To Fix a Leaking Toilet"
+    },
+    {
+      "url": "https://www.tucsonaz.gov/Departments/Planning-Development-Services/Permits/Residential-Permits",
+      "title": "Residential Permits City of Tucson"
     }
   ],
   "proper_noun_allowlist": [
     "Cottonwood Plumbing & Drain",
-    "Contact",
-    "Albuquerque"
+    "Residential Permits City",
+    "Residential Permits",
+    "Leaking Toilet",
+    "City of Tucson",
+    "This Old House",
+    "Permits City",
+    "Albuquerque",
+    "IAPMO Codes",
+    "How To Fix",
+    "How To",
+    "To Fix",
+    "Tucson",
+    "IAPMO",
+    "ICC",
+    "NM"
   ],
   "provider_context": null,
   "client_url": "https://cottonwood-plumbing.example/",
   "planned_topn_slug": null,
   "editorial_identity": {
     "identity_id": "ed-06",
-    "site_reason": "This site exists to help readers budget honestly, including the costs quotes tend to leave out.",
-    "topic_focus": "Line-item cost breakdowns, hidden fees, and where quotes diverge from final invoices.",
-    "research_method": "Collects published price ranges and permit fee schedules, then reconstructs realistic totals.",
+    "site_reason": "Honest budgeting counts the costs quotes tend to leave out.",
+    "topic_focus": "Line-item cost breakdowns, hidden fees, and where quotes diverge from final bills.",
+    "research_method": "Collects published price ranges and official fee schedules, then reconstructs realistic totals.",
     "voice": "A numbers-first explainer that shows its math."
   },
   "direction": {
-    "reader_purpose": "A Tucson homeowner comparing plumbing work gets a grounded answer here.",
+    "reader_purpose": "Readers checking the coverage this site promises: Line-item cost breakdowns, hidden fees, and where quotes diverge from final bills.",
     "required_facts": [
-      "the named Tucson conditions",
-      "the linked sources behind claims"
+      "Line-item cost breakdowns, hidden fees, and where quotes diverge from final bills.",
+      "Collects published price ranges and official fee schedules, then reconstructs realistic totals."
     ],
     "section_intents": [
-      "open on the reader problem this page answers",
-      "show what the evidence says",
-      "close on the next step a reader takes"
+      "Serve the reader whose need this contact page answers under: Honest budgeting counts the costs quotes tend to leave out.",
+      "Stay inside the coverage: Line-item cost breakdowns, hidden fees, and where quotes diverge from final bills.",
+      "State only what the method supports: Collects published price ranges and official fee schedules, then reconstructs realistic totals."
     ]
   },
-  "tone_of_voice": "Fixture Journal sounds steady and plain, with grounded explanations for readers.",
+  "tone_of_voice": "Rio Grande Pipe Notes sounds measured, clear, and observant, through the luxury lens for plumbing in Albuquerque, NM.",
   "temperament": "neutral",
-  "writing_instructions": "Write as Fixture Journal: favor grounded explanations, calm confidence and concrete details without sounding salesy or overloading copy.",
+  "writing_instructions": "Write as Rio Grande Pipe Notes: Favor plain comparisons, evidence order, and restrained claims that give readers room to decide, keep the luxury stance visible, and make Albuquerque, NM feel specific without overloading copy with place names.",
   "voice_seed": {
     "sentence_length_band": {
       "min": 8,
-      "max": 22,
+      "max": 25,
       "target_mean": 14,
-      "target_variance": 4
+      "target_variance": 3
     },
-    "formality": 3,
+    "formality": 4,
     "clause_depth_target": 2
   },
   "contact_pair": {
-    "field_profile": "commercial",
+    "field_profile": "full",
     "layout": "two-column"
   }
 }

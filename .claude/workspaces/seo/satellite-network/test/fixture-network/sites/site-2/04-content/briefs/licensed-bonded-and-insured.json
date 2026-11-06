@@ -18,9 +18,14 @@
   ],
   "proper_noun_allowlist": [
     "How We Handle Situations That Do Not Fit The Guide",
+    "U.S. EPA Revising Specification",
     "Cottonwood Plumbing & Drain",
+    "EPA Revising Specification",
+    "WaterSense-Labeled Faucets",
     "Mission District Plumbing",
+    "Demand-Type Water Heaters",
     "Catalina Pipe Services",
+    "Revising Specification",
     "Desert Line Plumbing",
     "Cottonwood Plumbing",
     "Copper State Rooter",
@@ -28,22 +33,32 @@
     "Sonoran Flow Works",
     "Saguaro Mechanical",
     "District Plumbing",
+    "U.S. EPA Revising",
+    "Demand-Type Water",
     "Old Pueblo Drain",
     "Mission District",
     "Pueblo Drain Co",
     "Line Plumbing",
     "Catalina Pipe",
     "Pipe Services",
+    "ASPE Pipeline",
+    "Water Heaters",
     "Copper State",
     "State Rooter",
     "Sonoran Flow",
     "Pueblo Drain",
+    "EPA Revising",
     "Desert Line",
+    "Albuquerque",
     "Flow Works",
     "Old Pueblo",
+    "Energy.gov",
     "Drain Co",
+    "U.S. EPA",
     "Google",
-    "Tucson"
+    "Tucson",
+    "ASPE",
+    "AZ"
   ],
   "provider_context": {
     "providers": [
@@ -425,9 +440,9 @@
       "State only what the method supports: Compares published guidance with documented complex cases to show which assumptions no longer hold."
     ]
   },
-  "tone_of_voice": "County Keystone Answers Ratings sounds measured, clear, and observant, through the local expert lens for plumbing in Tucson, AZ.",
+  "tone_of_voice": "Tucson Plumbing Scout sounds measured, clear, and observant, through the local expert lens for plumbing in Tucson, AZ.",
   "temperament": "neutral",
-  "writing_instructions": "Write as County Keystone Answers Ratings: Favor plain comparisons, evidence order, and restrained claims that give readers room to decide, keep the local expert stance visible, and make Tucson, AZ feel specific without overloading copy with place names.",
+  "writing_instructions": "Write as Tucson Plumbing Scout: Favor plain comparisons, evidence order, and restrained claims that give readers room to decide, keep the local expert stance visible, and make Tucson, AZ feel specific without overloading copy with place names.",
   "voice_seed": {
     "sentence_length_band": {
       "min": 8,

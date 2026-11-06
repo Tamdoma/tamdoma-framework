@@ -4,25 +4,19 @@ _weave_run_id: content-batch-site-4
 _weaver_seed: f134fb47fe43c73f
 _weaver_skill_version: 1.0.0
 kind: thank_you
-meta_description: Your message went through. Find the site's pricing questions and a few outside water pages.
+meta_description: A pricing-reading tip on comparing a ballpark figure with a firm quote, plus three public water pages.
 schema_payload_path: 02-schema/schema.json
 slug: thank-you
 title: Thank You
 url_path: /contact/thank-you
 ---
 
-# Thank you
+Before you set one number beside another, ask whether each is a ballpark figure or a firm quote. Then check that both describe the same work, so the comparison is like for like.
 
-## Confirmation
+## Keep reading on pricing
 
-Your message went through. Take your time with what comes next. Nothing on this page is waiting for you to act, and nothing here is rushed.
+This site explains how plumbing prices are built. The pages cover the mechanics of a price, the levers you have when comparing quotes, and the gap between a ballpark figure and a firm quote. Pick any question from the home page and read it before you talk numbers with a contractor.
 
-## Next steps
+## Outside pages worth a look
 
-Go back to the questions this site covers about what plumbing work costs and how a quote is built. You can read about how a bid differs from an estimate, which items tend to move a price, and what to ask before a number is agreed.
-
-While you are here, three outside pages cover water topics that sometimes come up alongside a quote: a [backflow prevention brochure from a city water utility](https://www.tucsonaz.gov/files/sharedassets/public/v/1/city-services/tucson-water/water-quality/documents/backflow_prevention_brochure_101811.pdf), a university extension page on [onsite wastewater](https://extension.arizona.edu/onsite-wastewater), and the [WaterSense bathroom sink faucet product search](https://lookforwatersense.epa.gov/Product-Search-Results-BathroomSinkAccessories.html).
-
-## Privacy note
-
-This form sends nothing anywhere.
+Three public pages sit alongside the questions we cover. The ICC publishes the [2018 International Plumbing Code](https://codes.iccsafe.org/content/Ipc2018) online. [NMSU's water conservation page](https://aces.nmsu.edu/county/mora/water-conserve.html) covers household water use. The Albuquerque Bernalillo County Water Utility Authority lists [efficient washing machine rebates](https://www.abcwua.org/conservation-rebates-washing-machines/).

@@ -525,9 +525,9 @@ describe("favicon e2e", () => {
 		() => {
 			const { root, result } = runChild("fav-oldpin", [
 				"--sites",
-				"site-1",
+				"site-2",
 				"--pin-version",
-				"1.6.3:site-1",
+				"1.6.3:site-2",
 			]);
 			// The render succeeds; the held old-pin site carries no record so the
 			// network comparison halts and the network build reports the failure.
@@ -543,14 +543,14 @@ describe("favicon e2e", () => {
 			expect(auditLog.halt_code).toBe("FAVICON_RECORD_MISSING");
 			expect(
 				existsSync(
-					join(siteDir(root, "site-1"), "07-build", "favicon-assignment.json"),
+					join(siteDir(root, "site-2"), "07-build", "favicon-assignment.json"),
 				),
 			).toBe(false);
-			expect(existsSync(join(distDir(root, "site-1"), "favicon.png"))).toBe(
+			expect(existsSync(join(distDir(root, "site-2"), "favicon.png"))).toBe(
 				false,
 			);
 			const html = readFileSync(
-				join(distDir(root, "site-1"), "index.html"),
+				join(distDir(root, "site-2"), "index.html"),
 				"utf8",
 			);
 			expect(html).toContain('rel="icon" type="image/svg+xml"');
@@ -558,14 +558,14 @@ describe("favicon e2e", () => {
 			// check passed its SVG-linked pages (criterion 2).
 			const siteAuditLog = JSON.parse(
 				readFileSync(
-					join(siteDir(root, "site-1"), "08-audit", "audit.log.json"),
+					join(siteDir(root, "site-2"), "08-audit", "audit.log.json"),
 					"utf8",
 				),
 			) as { status?: string };
 			expect(siteAuditLog.status).toBe("completed");
 			const record = JSON.parse(
 				readFileSync(
-					join(siteDir(root, "site-1"), "07-build", "build-record.json"),
+					join(siteDir(root, "site-2"), "07-build", "build-record.json"),
 					"utf8",
 				),
 			) as { renderer_version: string };
@@ -691,13 +691,13 @@ describe("favicon e2e", () => {
 	test(
 		"--favicon-reassign accepts a recorded live site pinned to 1.7.0 (criterion 3)",
 		() => {
-			// Capture a real favicon-assignment.json for site-1 on the current
-			// renderer, seed it, then pin site-1 to 1.7.0 (the favicon floor):
+			// Capture a real favicon-assignment.json for site-2 on the current
+			// renderer, seed it, then pin site-2 to 1.7.0 (the favicon floor):
 			// reassigning a ≥1.7.0 pinned target must draw a fresh unused mark.
-			const capture = runChild("fav-pin-ra-capture", ["--sites", "site-1"]);
+			const capture = runChild("fav-pin-ra-capture", ["--sites", "site-2"]);
 			const recordBytes = readFileSync(
 				join(
-					siteDir(capture.root, "site-1"),
+					siteDir(capture.root, "site-2"),
 					"07-build",
 					"favicon-assignment.json",
 				),
@@ -710,7 +710,7 @@ describe("favicon e2e", () => {
 				"seo",
 				"satellite-network",
 				NETWORK_ID,
-				"site-1",
+				"site-2",
 				"07-build",
 			);
 			mkdirSync(seeded07, { recursive: true });
@@ -720,19 +720,19 @@ describe("favicon e2e", () => {
 				"fav-pin-reassign",
 				[
 					"--sites",
-					"site-1",
+					"site-2",
 					"--pin-version",
-					"1.7.0:site-1",
+					"1.7.0:site-2",
 					"--rerender",
 					"--favicon-reassign",
-					"site-1",
+					"site-2",
 				],
 				seedCopy,
 			);
 			expect(result.first.ok).toBe(true);
 			expect(result.second?.ok).toBe(true);
-			const first1 = result.favicons?.["site-1"];
-			const second1 = result.secondFavicons?.["site-1"];
+			const first1 = result.favicons?.["site-2"];
+			const second1 = result.secondFavicons?.["site-2"];
 			expect(second1?.record.mark_id).toBeDefined();
 			expect(second1?.record.mark_id).not.toBe(first1?.record.mark_id);
 			expect(second1?.record.letter).toBe(first1?.record.letter);

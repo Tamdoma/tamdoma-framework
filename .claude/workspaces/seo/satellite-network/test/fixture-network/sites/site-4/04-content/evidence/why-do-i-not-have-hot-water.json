@@ -1,0 +1,34 @@
+{
+  "slug": "why-do-i-not-have-hot-water",
+  "meta_description": "Why a water heater delivers no hot water, the Department of Energy's checking order for electric units, and how to read a repair quote.",
+  "applied_ideas": [],
+  "claim_bindings": [],
+  "topic_bindings": [
+    {
+      "fact_id": "46241513bdee1908",
+      "passage": "An electric water heater that delivers no hot water at all has usually tripped the high-limit reset, lost an element, or failed an upper thermostat, checked in that order with the breaker off."
+    }
+  ],
+  "quotations": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "2018 International Plumbing Code",
+      "target_url": "https://codes.iccsafe.org/content/Ipc2018",
+      "verdict": "YES",
+      "rationale": "Anchor names the linked code; the sentence says only that the ICC publishes it online."
+    },
+    {
+      "anchor_text": "NMSU's water conservation page",
+      "target_url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
+      "verdict": "YES",
+      "rationale": "Anchor matches the linked page title; the sentence presents it as a read on household water use."
+    }
+  ],
+  "anchor_judgments_body_sha256": "a7a131a5ac8ba497b1cc693361626d9988bff59132f9992c1b2bd2706271c737",
+  "_schema_version": "1.0.0",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "a7a131a5ac8ba497b1cc693361626d9988bff59132f9992c1b2bd2706271c737"
+  }
+}

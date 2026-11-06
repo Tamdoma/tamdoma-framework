@@ -1,0 +1,50 @@
+{
+  "_schema_version": "1.0.0",
+  "slug": "mission-district-plumbing",
+  "meta_description": "Mission District Plumbing in Tucson: its Google rating and review count, where it earns a look and where to be careful, and how to compare it with the company above it.",
+  "applied_ideas": [],
+  "claim_bindings": [
+    {
+      "claim": "has a 4.0 Google rating",
+      "provider": "Mission District Plumbing",
+      "dossier_ref": {
+        "kind": "google_rating",
+        "key": "google_rating"
+      },
+      "source_url": "https://maps.example/biz/mission-district-plumbing",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "from 201 reviews",
+      "provider": "Mission District Plumbing",
+      "dossier_ref": {
+        "kind": "google_review_count",
+        "key": "google_review_count"
+      },
+      "source_url": "https://maps.example/biz/mission-district-plumbing",
+      "observed_at": "2026-05-01"
+    }
+  ],
+  "topic_bindings": [],
+  "quotations": [],
+  "anchor_judgments": [
+    {
+      "target_url": "https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962",
+      "anchor_text": "overview of tankless or demand-type water heaters",
+      "verdict": "YES",
+      "rationale": "The anchor repeats the topic of the linked Department of Energy page, offered to readers comparing equipment."
+    },
+    {
+      "target_url": "https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
+      "anchor_text": "ASPE Pipeline's report on the revised WaterSense faucet specification",
+      "verdict": "YES",
+      "rationale": "The anchor names the publisher and topic of the linked ASPE Pipeline article on a standard that touches fixtures."
+    }
+  ],
+  "anchor_judgments_body_sha256": "77120be7823bf75f8d1ebd7c444e01580677d36ff77e028368f46e06fbf9aad7",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "77120be7823bf75f8d1ebd7c444e01580677d36ff77e028368f46e06fbf9aad7"
+  }
+}

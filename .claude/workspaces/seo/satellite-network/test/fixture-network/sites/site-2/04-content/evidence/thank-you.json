@@ -1,0 +1,29 @@
+{
+  "slug": "thank-you",
+  "meta_description": "Where competing priorities in a Tucson home pull against each other, with pointers to the published guidance this site tests against complex plumbing cases.",
+  "applied_ideas": [],
+  "claim_bindings": [],
+  "topic_bindings": [],
+  "quotations": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "ASPE Pipeline on the EPA revising its WaterSense faucet specification",
+      "verdict": "YES",
+      "target_url": "https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
+      "rationale": "Anchor names the EPA faucet specification revision that the linked ASPE Pipeline article's title reports."
+    },
+    {
+      "anchor_text": "the Energy Department's overview of tankless water heaters",
+      "verdict": "YES",
+      "target_url": "https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962",
+      "rationale": "Anchor names tankless or demand-type water heaters, the subject of the linked Department of Energy page."
+    }
+  ],
+  "anchor_judgments_body_sha256": "12d0b74e4d337679811e43b961343002214e6b8a380aeae48f1e42eca0d16745",
+  "_schema_version": "1.0.0",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "12d0b74e4d337679811e43b961343002214e6b8a380aeae48f1e42eca0d16745"
+  }
+}

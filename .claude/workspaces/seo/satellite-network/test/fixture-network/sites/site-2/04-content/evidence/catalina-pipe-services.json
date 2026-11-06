@@ -1,0 +1,56 @@
+{
+  "_schema_version": "1.0.0",
+  "slug": "catalina-pipe-services",
+  "meta_description": "Catalina Pipe Services in Tucson: its Google rating and review count, points in its favor and points to weigh, and how it sits among nearby companies.",
+  "applied_ideas": [],
+  "claim_bindings": [
+    {
+      "claim": "has a 4.3 Google rating",
+      "provider": "Catalina Pipe Services",
+      "dossier_ref": {
+        "kind": "google_rating",
+        "key": "google_rating"
+      },
+      "source_url": "https://maps.example/biz/catalina-pipe-services",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "from 290 reviews",
+      "provider": "Catalina Pipe Services",
+      "dossier_ref": {
+        "kind": "google_review_count",
+        "key": "google_review_count"
+      },
+      "source_url": "https://maps.example/biz/catalina-pipe-services",
+      "observed_at": "2026-05-01"
+    }
+  ],
+  "topic_bindings": [],
+  "quotations": [],
+  "anchor_judgments": [
+    {
+      "target_url": "https://www.epa.gov/sites/default/files/2017-01/documents/ws-products-factsheet-bathroom-faucets.pdf",
+      "anchor_text": "factsheet on WaterSense labeled bathroom sink faucets",
+      "verdict": "YES",
+      "rationale": "The anchor names the subject of the linked EPA factsheet, and the sentence offers it as reading on the fixture side of a combined job."
+    },
+    {
+      "target_url": "https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962",
+      "anchor_text": "overview of tankless or demand-type water heaters",
+      "verdict": "YES",
+      "rationale": "The anchor repeats the topic of the linked Department of Energy page, offered as reading on the hot water side of a combined job."
+    },
+    {
+      "target_url": "https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
+      "anchor_text": "the revised WaterSense faucet specification",
+      "verdict": "YES",
+      "rationale": "The anchor names the topic of the linked ASPE Pipeline article on the revised WaterSense-labeled faucet specification, and the sentence says the trade press covered it."
+    }
+  ],
+  "anchor_judgments_body_sha256": "e4bd109af54c0197ee0c17c5a96d0ddbfa78a4d607d979a897dd7622cf7df53f",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "e4bd109af54c0197ee0c17c5a96d0ddbfa78a4d607d979a897dd7622cf7df53f"
+  }
+}

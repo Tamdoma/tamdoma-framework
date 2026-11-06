@@ -4,26 +4,39 @@ _weave_run_id: content-batch-site-4
 _weaver_seed: e6f089a665c32521
 _weaver_skill_version: 1.0.0
 kind: topic_cluster
-meta_description: How maintenance and prevention plumbing work gets priced, with questions to ask before you accept a quote.
+meta_description: Eleven maintenance and prevention questions in one place, with Department of Housing and Urban Development notes on yearly walk-throughs and leak prevention.
 schema_payload_path: 02-schema/schema.json
 slug: maintenance-and-prevention
 title: Maintenance and Prevention
 url_path: /maintenance-and-prevention
 ---
 
-# Maintenance and Prevention
+## Eleven questions about keeping plumbing trouble-free
 
-## What this page covers
+The questions below cover shutoffs, leaks, pressure, drains, and the water heater, and each links to its own answer.
 
-This page is about how maintenance and prevention work gets priced. The site exists to explain what a fair price looks like before a real quote is on the table, and the method stays the same here: survey published rate guides and cost databases, then explain the spread.
+- [What's the importance of water pressure maintenance?](/maintenance-and-prevention/whats-the-importance-of-water-pressure-maintenance)
+- [What's the best way to thaw frozen pipes?](/maintenance-and-prevention/whats-the-best-way-to-thaw-frozen-pipes)
+- [What are the signs of a hidden water leak?](/maintenance-and-prevention/what-are-the-signs-of-a-hidden-water-leak)
+- [What are some tips to conserve water at home?](/maintenance-and-prevention/what-are-some-tips-to-conserve-water-at-home)
+- [How can I prevent foul odors from my drains?](/maintenance-and-prevention/how-can-i-prevent-foul-odors-from-my-drains)
+- [How can I extend the lifespan of my water heater?](/maintenance-and-prevention/how-can-i-extend-the-lifespan-of-my-water-heater)
+- [How do I shut off the water supply to my house?](/maintenance-and-prevention/how-do-i-shut-off-the-water-supply-to-my-house)
+- [How to maintain my plumbing system to prevent issues?](/maintenance-and-prevention/how-to-maintain-my-plumbing-system-to-prevent-issues)
+- [How can I avoid clogs in my garbage disposal?](/maintenance-and-prevention/how-can-i-avoid-clogs-in-my-garbage-disposal)
+- [Should I turn off the water for vacations?](/maintenance-and-prevention/should-i-turn-off-the-water-for-vacations)
+- [How can I prevent plumbing leaks?](/maintenance-and-prevention/how-can-i-prevent-plumbing-leaks)
 
-## Questions to ask before you accept a maintenance quote
+## A yearly walk-through and a leak schedule
 
-- Is this a one-time visit or an ongoing arrangement, and does the number cover one visit or several?
-- Is the number a bid or an estimate?
-- What is listed as included, and what would be billed on top?
-- What would the company recommend if you asked for a smaller scope?
+The Department of Housing and Urban Development says a plumbing system stays ahead of problems with a yearly walk-through: exercising every shutoff valve, checking supply lines for bulges and corrosion, flushing the water heater, and filling seldom-used traps.
 
-## Expert guidance and related reading
+The Department of Housing and Urban Development also says most plumbing leaks are prevented by replacing aging supply lines on a schedule, keeping water pressure inside its rated range, and catching slow seeps at fittings before they spread.
 
-Ask these questions of whoever is quoting, and compare the answers across companies before you decide. If water-saving fixtures come up, these public references are a place to start. One option is a [New Mexico State University water conservation series for home, yard, farm and ranch](https://moraextension.nmsu.edu/documents/waterhome.pdf). Two trade articles cover the specifications behind such fixtures: an [ASPE Pipeline article on the EPA's revision of the WaterSense faucet specification](https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/) and an [ASPE Pipeline article on the WaterSense revision to the tank-type toilet specification](https://aspe.org/pipeline/watersense-revises-tank-type-toilet-specification/). These are background reading, not price guides, so confirm any detail with the company before it goes into a quote.
+## Why maintenance belongs in a pricing conversation
+
+A planned visit gives a reader a defined job to ask about, which is easier to compare than an emergency quote. When two companies describe the same walk-through, ask each whether the figure is a ballpark or a firm quote.
+
+## Further reading
+
+The [2018 International Plumbing Code](https://codes.iccsafe.org/content/Ipc2018) is the published code reference, and [NMSU: Water Conservation](https://aces.nmsu.edu/county/mora/water-conserve.html) addresses water use. In Albuquerque, the Water Utility Authority publishes a page on [conservation and rebates for efficient washing machines](https://www.abcwua.org/conservation-rebates-washing-machines/).

@@ -1,0 +1,40 @@
+{
+  "slug": "roto-rooter-jingle-turns-67",
+  "meta_description": "The Roto-Rooter jingle as a timeline marker, with questions to ask any plumber and reading to try before you call.",
+  "applied_ideas": [],
+  "claim_bindings": [],
+  "topic_bindings": [
+    {
+      "fact_id": "5ad6d517a6ea5edf",
+      "passage": "the Roto-Rooter jingle, first broadcast in the nineteen fifties, remains one of the longest-running advertising slogans in the trades and still opens the company ads today."
+    }
+  ],
+  "quotations": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "NSF/ANSI 61-2010 on drinking water system components and health effects",
+      "target_url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+      "verdict": "YES",
+      "rationale": "The anchor words name the linked page and the sentence around it points the reader to that page for further reading."
+    },
+    {
+      "anchor_text": "rules, forms and other aides for designers",
+      "target_url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+      "verdict": "YES",
+      "rationale": "The anchor words name the linked page and the sentence around it points the reader to that page for further reading."
+    },
+    {
+      "anchor_text": "EPA Researchers Share Approaches to Identify Lead Service Lines",
+      "target_url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
+      "verdict": "YES",
+      "rationale": "The anchor words name the linked page and the sentence around it points the reader to that page for further reading."
+    }
+  ],
+  "anchor_judgments_body_sha256": "b3bae7d548fcd48e2f48d8b507a9b24d2323736a97f5a02ed2231cbde8c4d91b",
+  "_schema_version": "1.0.0",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "b3bae7d548fcd48e2f48d8b507a9b24d2323736a97f5a02ed2231cbde8c4d91b"
+  }
+}

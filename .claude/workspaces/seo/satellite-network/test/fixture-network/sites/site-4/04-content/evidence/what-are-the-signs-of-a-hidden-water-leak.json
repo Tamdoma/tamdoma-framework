@@ -1,0 +1,46 @@
+{
+  "slug": "what-are-the-signs-of-a-hidden-water-leak",
+  "meta_description": "The signs of a hidden water leak: a moving meter, warm slab spots, musty odors, and growing stains, per the Department of Housing and Urban Development.",
+  "applied_ideas": [],
+  "claim_bindings": [],
+  "topic_bindings": [
+    {
+      "fact_id": "4e884b5757650d08",
+      "passage": "The Department of Housing and Urban Development describes it this way: a hidden water leak announces itself through a meter that keeps moving with every fixture off, warm spots on a slab floor, musty odors, or staining that grows without a visible drip."
+    }
+  ],
+  "quotations": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "2018 International Plumbing Code",
+      "target_url": "https://codes.iccsafe.org/content/Ipc2018",
+      "verdict": "YES",
+      "rationale": "Anchor names the linked code document."
+    },
+    {
+      "anchor_text": "NMSU water conservation page",
+      "target_url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
+      "verdict": "YES",
+      "rationale": "Anchor matches the linked page title."
+    },
+    {
+      "anchor_text": "efficient washing machine rebates",
+      "target_url": "https://www.abcwua.org/conservation-rebates-washing-machines/",
+      "verdict": "YES",
+      "rationale": "Anchor matches the linked rebate page title."
+    },
+    {
+      "anchor_text": "household septic system",
+      "target_url": "https://extension.arizona.edu/publication/understanding-your-household-septic-system",
+      "verdict": "YES",
+      "rationale": "Anchor matches the linked guide title."
+    }
+  ],
+  "anchor_judgments_body_sha256": "7ede83b9ebad4e33729cf7c7dc2587f57ddd14f7dc6d84d7fe1292eeef90e589",
+  "_schema_version": "1.0.0",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "7ede83b9ebad4e33729cf7c7dc2587f57ddd14f7dc6d84d7fe1292eeef90e589"
+  }
+}
