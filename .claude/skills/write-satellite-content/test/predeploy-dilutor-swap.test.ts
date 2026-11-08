@@ -1128,6 +1128,31 @@ describe('predeploy-dilutor-swap opener', () => {
       return lastCycle(repo).sites.find((site) => site.site_id === 'site-1')!.ideas;
     }
 
+    test('F3: unchanged mutable lists make neither opener replace the ledger file', async () => {
+      const repo = makeRepo();
+      seedTwoPages(repo, [OLD2_URL, NEW_A]);
+      const first = await runOpener(repo, OLD_URL);
+      expect(first.code, first.stderr).toBe(0);
+      const ledgerPath = path.join(repo.control, 'ledger.json');
+      const bytes = fs.readFileSync(ledgerPath, 'utf8');
+      const runs: { main: (args: string[]) => Promise<number>; args: string[] }[] = [
+        { main: openerMain, args: [NETWORK_ID, OLD_URL] },
+        { main: rebalanceMain, args: [NETWORK_ID] }
+      ];
+      const unchanged: boolean[] = [];
+      for (const run of runs) {
+        const inode = fs.statSync(ledgerPath).ino;
+        const result = await runMain(run.main, run.args, {
+          repoRoot: repo.root,
+          specRoot: path.join(repo.root, '.spec')
+        });
+        expect(result.code, result.stderr).toBe(0);
+        unchanged.push(fs.statSync(ledgerPath).ino === inode);
+        expect(fs.readFileSync(ledgerPath, 'utf8')).toBe(bytes);
+      }
+      expect(unchanged).toEqual([true, true]);
+    });
+
     test('F2: a drained and reshared idea still appends the newly withdrawn same-site group', async () => {
       const repo = makeRepo();
       seedTwoPages(repo, [NEW_A, NEW_B]);
