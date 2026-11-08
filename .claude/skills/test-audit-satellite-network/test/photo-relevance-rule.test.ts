@@ -1,0 +1,109 @@
+import { describe, expect, test } from "bun:test";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  PHOTO_RELEVANCE_RULE_TEXT,
+  PHOTO_RELEVANCE_RULE_VERSION,
+} from "../../_shared/libraries/satellite-review-records";
+import { checkPhotoRuleSubroutines } from "../scripts/check-photo-relevance-rule";
+
+// photo-relevance-review (brief criterion 5): the placement lane and the
+// rendered review state the relevance rule and its version verbatim from the
+// single code definition, and the check refuses a drifted copy.
+// Red at planning: the rule constants, the check script and the subroutine
+// text do not exist yet.
+
+const REVIEW_DOC = join(
+  import.meta.dir,
+  "../../test-audit-design-impeccable/subroutines/phases/rendered-satellite-review.md",
+);
+const GATE_DOC = join(
+  import.meta.dir,
+  "../../dev-render-satellite/subroutines/phases/photo-gate.md",
+);
+const BATCH_SKILL = join(
+  import.meta.dir,
+  "../../test-rendered-satellite-batch/SKILL.md",
+);
+
+describe("photo relevance rule copies", () => {
+  test("checkPhotoRuleSubroutines accepts the live subroutine copies", () => {
+    expect(checkPhotoRuleSubroutines()).toEqual([]);
+  });
+
+  test("both subroutines carry the rule text and version verbatim", () => {
+    for (const doc of [REVIEW_DOC, GATE_DOC]) {
+      const text = readFileSync(doc, "utf8");
+      expect(text, doc + " must carry the rule text verbatim").toContain(PHOTO_RELEVANCE_RULE_TEXT);
+      expect(text, doc + " must carry the rule version").toContain(PHOTO_RELEVANCE_RULE_VERSION);
+    }
+  });
+
+  test("a drifted rule copy is refused", () => {
+    const dir = mkdtempSync(join(tmpdir(), "photo-rule-"));
+    try {
+      for (const [name, source] of [["rendered-satellite-review.md", REVIEW_DOC], ["photo-gate.md", GATE_DOC]] as const) {
+        const drifted = readFileSync(source, "utf8").replace(
+          PHOTO_RELEVANCE_RULE_TEXT,
+          "a photo is fine when it looks nice",
+        );
+        writeFileSync(join(dir, name), drifted);
+      }
+      const failures = checkPhotoRuleSubroutines({
+        "rendered-satellite-review.md": join(dir, "rendered-satellite-review.md"),
+        "photo-gate.md": join(dir, "photo-gate.md"),
+      });
+      expect(failures.length).toBeGreaterThan(0);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("a drifted rule version is refused", () => {
+    const dir = mkdtempSync(join(tmpdir(), "photo-rule-version-"));
+    try {
+      for (const [name, source] of [["rendered-satellite-review.md", REVIEW_DOC], ["photo-gate.md", GATE_DOC]] as const) {
+        const drifted = readFileSync(source, "utf8").replace(
+          PHOTO_RELEVANCE_RULE_VERSION,
+          "0.0.0",
+        );
+        writeFileSync(join(dir, name), drifted);
+      }
+      const failures = checkPhotoRuleSubroutines({
+        "rendered-satellite-review.md": join(dir, "rendered-satellite-review.md"),
+        "photo-gate.md": join(dir, "photo-gate.md"),
+      });
+      expect(failures.length).toBeGreaterThan(0);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("the rendered review subroutine binds the verdict fields, judged inputs and fail mapping", () => {
+    const doc = readFileSync(REVIEW_DOC, "utf8");
+    for (const token of [
+      "photos.json",
+      "entry_index",
+      "url_path",
+      "asset_href",
+      "rule_version",
+      "shows",
+      "built page",
+      "alt",
+      "photo`",
+    ]) {
+      expect(doc, "rendered-satellite-review.md must name " + token).toContain(token);
+    }
+  });
+
+  test("the batch reviewer is allowed the assigned site's photo inputs read-only", () => {
+    const doc = readFileSync(BATCH_SKILL, "utf8");
+    for (const token of ["06-images/photos.json", "sitemap", "built pages", "assets"]) {
+      expect(doc, "SKILL.md must name the allowed read " + token).toContain(token);
+    }
+    for (const forbidden of ["batch assignments", "assignment files"]) {
+      expect(doc, "SKILL.md must keep the write restriction naming " + forbidden).toContain(forbidden);
+    }
+  });
+});

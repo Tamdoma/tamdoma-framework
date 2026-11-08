@@ -10,6 +10,7 @@ import {
   varietyCoverageComplete,
   type VarietyFindings,
   type VarietyPair,
+  writeSiteReview,
 } from '../../_shared/libraries/satellite-review-records';
 
 // all-kind-design-review: the network look-alike gate judges every shared
@@ -290,5 +291,73 @@ describe('review surface guards (criterion 5)', () => {
       const gated = new RegExp(`${key}:\\s*[^\n]*hasSitePackage`);
       expect(gated.test(text), `${key} hash must be gated on hasSitePackage`).toBe(true);
     }
+  });
+});
+
+// photo-relevance-review (brief criterion 4): the site review record grows an
+// optional photos verdict array the writer validates and the parser reads
+// back; records written before the field existed still parse, and a verdict
+// missing a field, carrying an unknown result or a bad href is refused.
+// Red at planning: the photos field does not exist on the record contract.
+
+describe('site-review photo verdicts (photo-relevance-review criterion 4)', () => {
+  const verdict = {
+    entry_index: 0,
+    url_path: '/laser',
+    asset_href: '/assets/laser.a1b2c3d4e5f60718.webp',
+    rule_version: '1.0.0',
+    result: 'pass',
+    shows: 'a CO2 laser device',
+  };
+  const baseReview = {
+    _schema_version: '1.0.0',
+    site_id: 'site-1',
+    build_record_hash: H('1'),
+    dist_tree_hash: H('2'),
+    capture_manifest_hash: H('3'),
+    review_session_id: 'r1',
+    p1: [],
+    result: 'pass',
+    findings: [],
+  };
+
+  test('a review carrying valid verdicts parses and round-trips through writeSiteReview', async () => {
+    const siteRoot = mkdtempSync(join(tmpdir(), 'photo-verdict-record-'));
+    try {
+      const value = { ...baseReview, photos: [verdict, { ...verdict, entry_index: 1, result: 'fail' }] };
+      const parsed = parseSiteReviewValue(JSON.parse(JSON.stringify(value)));
+      expect(parsed.photos).toEqual(value.photos);
+      mkdirSync(join(siteRoot, '08-review'), { recursive: true });
+      await writeSiteReview(siteRoot, parsed);
+      const written = JSON.parse(readFileSync(join(siteRoot, '08-review', 'site-review.json'), 'utf8'));
+      expect(written.photos).toEqual(value.photos);
+    } finally {
+      rmSync(siteRoot, { recursive: true, force: true });
+    }
+  });
+
+  test('a peer review written before this change still parses', () => {
+    const parsed = parseSiteReviewValue(JSON.parse(JSON.stringify(baseReview)));
+    expect(parsed.photos).toBeUndefined();
+  });
+
+  test('the checked-in peer fixture review still parses', () => {
+    const fixture = JSON.parse(readFileSync(join(
+      import.meta.dir,
+      '../../../workspaces/seo/satellite-network/test/fixture-network/homepage-chain/review/accept/site-1/site-review.json',
+    ), 'utf8'));
+    const parsed = parseSiteReviewValue(fixture);
+    expect(parsed.site_id).toBe('site-1');
+  });
+
+  test.each([
+    ['a missing field', { entry_index: 0, asset_href: '/assets/a.b.webp', rule_version: '1.0.0', result: 'pass', shows: 'x' }, 'url_path'],
+    ['an unknown result', { ...verdict, result: 'skip' }, 'result'],
+    ['a bad href', { ...verdict, asset_href: 'not-an-asset' }, 'asset_href'],
+    ['a negative entry index', { ...verdict, entry_index: -1 }, 'entry_index'],
+    ['an empty shows', { ...verdict, shows: '' }, 'shows'],
+  ])('writeSiteReview refuses a malformed verdict: %s', (_label, broken, field) => {
+    expect(() => parseSiteReviewValue(JSON.parse(JSON.stringify({ ...baseReview, photos: [broken] }))))
+      .toThrow(field);
   });
 });
