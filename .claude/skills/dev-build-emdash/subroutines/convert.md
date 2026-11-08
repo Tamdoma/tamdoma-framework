@@ -24,6 +24,9 @@ inputs:
       type: path
       description: Analytics config used by conversion and verification gates.
   optional:
+    - key: design_system_path
+      type: path
+      description: Design-system deliverable directory or tokens.yaml file used to generate the social card.
     - key: redirect_map_path
       type: path
       description: Approved redirect map for seed and worker table split.
