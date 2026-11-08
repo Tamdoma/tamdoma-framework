@@ -110,6 +110,7 @@ interface Provider {
   city: Sourced<string>;
   google_rating: Sourced<number> | null;
   google_review_count: Sourced<number> | null;
+  maps_read?: { url: string; observed_at: string; outcome: 'profile' | 'no_listing' } | null;
   facts: Fact[];
 }
 
@@ -451,12 +452,27 @@ function loadProviderOrder(input: GenerateInput, requiredCount: number): string[
   if (names.filter((name) => name === clientName).length !== 1) {
     throw new SitemapGenerationError('PROVIDERS_SCHEMA_INVALID', { reason: 'providers missing exactly one client.name record' });
   }
+  const providersByName = new Map(geography.providers.map((provider) => [provider.name, provider]));
+  const drawable = order.filter((name) => providersByName.get(name)!.maps_read?.outcome !== 'no_listing');
+  // A null criterion field is legal only for a recorded no_listing or a
+  // profile read that counted zero reviews; anything else stays refused.
+  const nullCriterionAllowed = (provider: Provider): boolean =>
+    provider.maps_read?.outcome === 'no_listing'
+    || (geography.ranking.criterion === 'google_review_count'
+      ? provider.google_rating?.value === 0
+      : provider.google_review_count?.value === 0);
+  const nullCriterion = (provider: Provider): boolean =>
+    (geography.ranking.criterion === 'google_rating' && provider.google_rating === null)
+    || (geography.ranking.criterion === 'google_review_count' && provider.google_review_count === null);
   const evidence = geography.ranking.evidence;
   const evidenceProviders = evidence.map((entry) => entry.provider);
   const sortedEvidenceProviders = [...evidenceProviders].sort();
+  const sortedRanked = names
+    .filter((name) => providersByName.get(name)!.maps_read?.outcome !== 'no_listing' && !nullCriterion(providersByName.get(name)!))
+    .sort();
   if (new Set(evidenceProviders).size !== evidenceProviders.length
-    || evidenceProviders.length !== names.length
-    || !sortedEvidenceProviders.every((name, index) => name === sortedNames[index])
+    || evidenceProviders.length !== sortedRanked.length
+    || !sortedEvidenceProviders.every((name, index) => name === sortedRanked[index])
     || !evidence.every((entry) => Number.isFinite(entry.value))) {
     throw new SitemapGenerationError('PROVIDERS_SCHEMA_INVALID', { reason: 'evidence is not exactly one finite-number entry per provider name' });
   }
@@ -465,13 +481,13 @@ function loadProviderOrder(input: GenerateInput, requiredCount: number): string[
   if (!sortedByValue.every((entry, index) => entry.provider === order[index])) {
     throw new SitemapGenerationError('PROVIDERS_SCHEMA_INVALID', { reason: 'evidence sorted by value does not equal order' });
   }
-  if (geography.ranking.criterion === 'google_rating' && geography.providers.some((provider) => provider.google_rating === null)) {
+  if (geography.ranking.criterion === 'google_rating' && geography.providers.some((provider) => provider.google_rating === null && !nullCriterionAllowed(provider))) {
     throw new SitemapGenerationError('PROVIDERS_SCHEMA_INVALID', { reason: 'null google_rating under google_rating criterion' });
   }
-  if (geography.ranking.criterion === 'google_review_count' && geography.providers.some((provider) => provider.google_review_count === null)) {
+  if (geography.ranking.criterion === 'google_review_count' && geography.providers.some((provider) => provider.google_review_count === null && !nullCriterionAllowed(provider))) {
     throw new SitemapGenerationError('PROVIDERS_SCHEMA_INVALID', { reason: 'null google_review_count under google_review_count criterion' });
   }
-  const sliced = order.slice(0, requiredCount);
+  const sliced = drawable.slice(0, requiredCount);
   if (sliced.length < requiredCount) {
     throw new SitemapGenerationError('PROVIDER_POOL_TOO_SMALL', { pool_size: sliced.length, required: requiredCount });
   }
@@ -480,7 +496,7 @@ function loadProviderOrder(input: GenerateInput, requiredCount: number): string[
   if (colliding !== undefined) {
     throw new SitemapGenerationError('PROVIDER_SLUG_COLLISION', { slug: colliding });
   }
-  return order;
+  return drawable;
 }
 
 function needsFromCounts(mix: PageMixForType, persona: PersonaRef, counts: Map<PageKind, number>): PoolNeed[] {
