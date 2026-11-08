@@ -84,6 +84,10 @@ export interface DilutorTallyInput {
   // Every pending dilutor_refresh candidate in an open cycle reserves the
   // URL for its site, so independent choices cannot overflow the cap.
   cycles: readonly UpdateCycle[];
+  // swap-candidate-reshare D3: keys site_id + '\u0000' + idea_id of open
+  // pending dilutor_refresh entries whose lists re-enter the selector; their
+  // reservations are omitted so the tally no longer holds their lists.
+  omit?: ReadonlySet<string>;
 }
 
 export type DilutorTally = Map<string, Set<string>>;
@@ -107,6 +111,7 @@ export function projectedDilutorTally(input: DilutorTallyInput): DilutorTally {
       if (site.state !== 'open') continue;
       for (const entry of site.ideas) {
         if (entry.idea.kind !== 'dilutor_refresh' || entry.outcome.status !== 'pending') continue;
+        if (input.omit?.has(site.site_id + '\u0000' + entry.idea.idea_id)) continue;
         admitDilutorUrls(tally, site.site_id, entry.idea.candidate_urls);
       }
     }

@@ -188,6 +188,22 @@ export function addOpenCycleSite(ledger: NetworkLedger, cycleId: string, site: C
   });
 }
 
+// Rewrites a pending dilutor_refresh entry's candidate list in place, the
+// swap-candidate-reshare write path: idea identity, slugs and outcome are
+// untouched. Returns the same ledger object when the stored list already
+// equals urls or the entry is not a pending dilutor_refresh; an unknown
+// cycle, site or idea halts UPDATE_CYCLE_NOT_FOUND through updateIdea.
+export function setIdeaCandidates(ledger: NetworkLedger, cycleId: string, siteId: string, ideaId: string, urls: string[]): NetworkLedger {
+  const cycle = cycles(ledger).find((entry) => entry.cycle_id === cycleId);
+  const entry = cycle?.sites.find((site) => site.site_id === siteId)?.ideas.find((held) => held.idea.idea_id === ideaId);
+  if (entry !== undefined) {
+    if (entry.idea.kind !== 'dilutor_refresh' || entry.outcome.status !== 'pending') return ledger;
+    const stored = entry.idea.candidate_urls;
+    if (stored.length === urls.length && stored.every((url, index) => url === urls[index])) return ledger;
+  }
+  return updateIdea(ledger, cycleId, siteId, ideaId, (held) => ({ ...held, idea: { ...held.idea, candidate_urls: urls } }));
+}
+
 // appends pending ideas to the site's open entry
 export function appendCycleIdeas(ledger: NetworkLedger, cycleId: string, siteId: string, ideas: UpdateIdea[]): NetworkLedger {
   return updateOpenSite(ledger, cycleId, siteId, (site) => {
