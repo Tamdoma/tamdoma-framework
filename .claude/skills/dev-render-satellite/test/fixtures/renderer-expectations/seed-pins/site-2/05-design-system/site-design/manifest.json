@@ -1,0 +1,86 @@
+{
+ "manifest_version": 2,
+ "cycle": 1,
+ "revision": 1,
+ "repairs_used": 0,
+ "theme_mode": "dark",
+ "direction": "dark-only review-network direction",
+ "palette": {
+  "dark": {
+   "border": {
+    "default": "#f0f3f3",
+    "subtle": "#f9fafa"
+   },
+   "brand": {
+    "accent": "#fce8e3",
+    "accentHover": "#f9ccc2",
+    "onAccent": "#302932"
+   },
+   "surface": {
+    "base": "#131b19",
+    "card": "#1b2724",
+    "elevated": "#24332f"
+   },
+   "surface_foreground": {
+    "base": {
+     "body": "text.primary",
+     "heading": "text.primary",
+     "inverse": "text.inverse",
+     "link": "brand.accent",
+     "muted": "text.muted"
+    },
+    "card": {
+     "body": "text.primary",
+     "heading": "text.primary",
+     "inverse": "text.inverse",
+     "link": "brand.accent",
+     "muted": "text.muted"
+    },
+    "elevated": {
+     "body": "text.primary",
+     "heading": "text.primary",
+     "inverse": "text.inverse",
+     "link": "brand.accent",
+     "muted": "text.muted"
+    }
+   },
+   "text": {
+    "inverse": "#d9ced7",
+    "muted": "#fdfcfd",
+    "primary": "#e0d5e3",
+    "secondary": "#efeaf1"
+   }
+  }
+ },
+ "fonts": [
+  {
+   "family": "Roboto",
+   "role": "body",
+   "licence": "OFL-1.1",
+   "licence_path": "fonts/OFL.txt",
+   "files": [
+    {
+     "path": "fonts/roboto-latin-400-normal.woff2",
+     "sha256": "425c0713a8176f92273d378599c7eac57de7fafabd4bd0ed457b70eb8f80d371",
+     "weight": 400,
+     "style": "normal",
+     "first_screen": true
+    }
+   ]
+  }
+ ],
+ "templates": {
+  "home": "templates/home.html",
+  "about": "templates/about.html",
+  "comparison": "templates/comparison.html",
+  "provider_review": "templates/provider_review.html",
+  "topn_list": "templates/topn_list.html",
+  "contact": "templates/contact.html",
+  "thank_you": "templates/thank_you.html"
+ },
+ "chrome": "chrome.html",
+ "stylesheet": "site.css",
+ "logo": "logo.svg",
+ "mark": "mark.svg",
+ "acceptance": null
+}

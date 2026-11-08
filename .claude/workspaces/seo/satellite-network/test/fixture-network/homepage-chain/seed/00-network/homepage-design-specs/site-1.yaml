@@ -1,5 +1,21 @@
 unit: site
 site_id: site-1
+constraint:
+  rule_version: '1'
+  heading:
+    - { id: lexend-zetta, family: 'Lexend Zetta' }
+    - { id: cormorant-infant, family: 'Cormorant Infant' }
+    - { id: cambay, family: 'Cambay' }
+    - { id: puritan, family: 'Puritan' }
+  body:
+    - { id: glory, family: 'Glory' }
+    - { id: radio-canada, family: 'Radio Canada' }
+    - { id: libre-caslon-text, family: 'Libre Caslon Text' }
+    - { id: anek-kannada, family: 'Anek Kannada' }
+  accent:
+    hue_centre: 51
+    hue_halfwidth: 15
+    saturation_min: 35
 lockup: separate
 pinning: static
 arrangements:
