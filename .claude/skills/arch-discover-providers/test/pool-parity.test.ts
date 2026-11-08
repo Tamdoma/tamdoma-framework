@@ -40,7 +40,7 @@ const NOW = '2026-10-18T00:00:00.000Z';
 const FIXTURE_ROOT = join(import.meta.dir, '../../../workspaces/seo/satellite-network/test/fixture-network');
 
 const project = createTempProjectRoot('pool-parity-');
-afterAll(() => rmSync(project.root, { recursive: true, force: true }));
+afterAll(() => project.cleanup());
 resetRepoRootCache();
 const controlRoot = networkControlRoot(NETWORK_ID);
 const artifactRoot = networkArtifactRoot(NETWORK_ID);
