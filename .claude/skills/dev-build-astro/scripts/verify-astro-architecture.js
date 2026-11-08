@@ -674,6 +674,31 @@ function runRasterGateSelfTest() {
     }
   }
 
+  {
+    const project = materialize('project');
+    try {
+      const origin = JSON.parse(fs.readFileSync(path.join(project, 'dist/.build-origin.json'), 'utf8'));
+      const site = new URL(origin.site);
+      const indexPath = path.join(project, 'dist', 'index.html');
+      const index = fs.readFileSync(indexPath, 'utf8').replaceAll('src="/', `src="${site.origin}/`);
+      fs.writeFileSync(indexPath, index);
+      const clean = runCli(project, []);
+      const urls = [
+        new URL('/images/hero.png', site).href,
+        `//${site.host}/images/responsive.png`,
+        new URL('/images/legacy.png', site).href,
+      ];
+      fs.writeFileSync(indexPath, index.replace('</body>',
+        `<img src="${urls[0]}" alt="own-site PNG" />\n<img srcset="${urls[1]} 1x" alt="own-site candidate" />\n<picture><source srcset="${urls[2]} 1x" /></picture>\n</body>`));
+      const run = runCli(project, []);
+      report('own-site-absolute-rasters', clean.status === 0 && run.status === 1
+        && urls.every((url) => run.block.includes(url)),
+        `clean exit ${clean.status}; violating exit ${run.status}; check29: ${run.block}`);
+    } finally {
+      fs.rmSync(project, { recursive: true, force: true });
+    }
+  }
+
   // Non-root base: the same map url referenced through /shop/ passes only
   // because the check strips the build-origin base before matching.
   {
