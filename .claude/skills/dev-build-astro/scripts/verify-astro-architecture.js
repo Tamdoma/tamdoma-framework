@@ -649,6 +649,31 @@ function runRasterGateSelfTest() {
     fs.rmSync(project, { recursive: true, force: true });
   }
 
+  {
+    const project = materialize('project');
+    const mapPath = path.join(project, 'dist', 'site-media-map.json');
+    const map = JSON.parse(fs.readFileSync(mapPath, 'utf8'));
+    const mappedPath = '/media/brand/my logo.png';
+    const emittedPath = '/_astro/my image.webp';
+    try {
+      map.entries['encoded-logo'] = { url: mappedPath, kind: 'brand' };
+      fs.writeFileSync(mapPath, JSON.stringify(map));
+      for (const dir of ['public', 'dist']) {
+        fs.copyFileSync(path.join(project, dir, 'media/brand/logo.png'), path.join(project, dir, mappedPath));
+      }
+      fs.copyFileSync(path.join(project, 'dist/_astro/card.webp'), path.join(project, 'dist', emittedPath));
+      const indexPath = path.join(project, 'dist', 'index.html');
+      const index = fs.readFileSync(indexPath, 'utf8').replace('</body>',
+        `<img src="${encodeURI(mappedPath)}" alt="encoded logo" />\n<img src="${encodeURI(emittedPath)}" alt="encoded emitted image" />\n</body>`);
+      fs.writeFileSync(indexPath, index);
+      const run = runCli(project, []);
+      report('encoded-raster-paths', run.status === 0 && run.block.includes('[PASS]'),
+        `exit ${run.status}; check29: ${run.block}`);
+    } finally {
+      fs.rmSync(project, { recursive: true, force: true });
+    }
+  }
+
   // Non-root base: the same map url referenced through /shop/ passes only
   // because the check strips the build-origin base before matching.
   {
