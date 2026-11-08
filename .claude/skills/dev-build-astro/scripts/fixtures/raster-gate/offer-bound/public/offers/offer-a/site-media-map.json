@@ -1,0 +1,17 @@
+{
+  "$schema": "site-media-map-v1",
+  "revision": "fixture-offer",
+  "favicon_url": null,
+  "entries": {
+    "offer-hero": {
+      "url": "/offers/offer-a/media/photos/offer-hero.webp",
+      "kind": "photo",
+      "width": 2048,
+      "height": 1024
+    }
+  },
+  "video_groups": {},
+  "files": [
+    { "url_path": "offers/offer-a/media/photos/offer-hero.webp", "identity": "offer-hero", "hash": "fixture", "source": "pool" }
+  ]
+}

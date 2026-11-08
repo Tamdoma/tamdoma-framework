@@ -1,0 +1,14 @@
+---
+import '../styles/app.css';
+---
+<html>
+  <head><slot name="head" /></head>
+  <body><slot />
+<script>
+import { initMotion, teardownMotion } from '../scripts/motion-observer.js';
+function init() { initMotion(); }
+document.addEventListener('DOMContentLoaded', init);
+document.addEventListener('pageshow', (event) => { if (event.persisted) { init(); } });
+document.addEventListener('pagehide', teardownMotion);
+</script>
+</body></html>
