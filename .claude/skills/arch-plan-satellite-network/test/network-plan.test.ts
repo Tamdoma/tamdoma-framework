@@ -14,7 +14,7 @@ import { contactPairs } from '../../../workspaces/seo/satellite-network/lib/sate
 import { closeCycleSite, openUpdateCycle, setIdeaOutcome, type CycleIdea, type UpdateCycle } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 import { loadPoolSmellBans, smellPoolValues } from '../../_shared/scripts/pool-smell';
 import { currentSnapshot, deployedSnapshotRoot, publishSnapshot, snapshotTreeHash } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
-import { writeAllEligible } from '../../arch-discover-providers/test/fit-helpers';
+import { previewFitInput, writeAllEligible, writeEligibilityOnly, type FitJudgments } from '../../arch-discover-providers/test/fit-helpers';
 import { createTempProjectRoot } from '../../../hooks/tests/harness/temp-project-root';
 import { satelliteConfigFixture } from '../../../hooks/tests/harness/satellite-config-fixture';
 import { assignPersonaCell, generatePersona, selectEditorialIdentity, type BlacklistCell, type EditorialIdentity, type Persona } from '../../arch-define-entity/scripts/generate-persona';
@@ -2941,4 +2941,185 @@ describe('working-title-name', () => {
     expect(clashing.sites[0].business_name).toBe('Metric Anchor Journal');
     expect(clashing.sites[1].business_name !== 'Metric Anchor Notes', 'the clashing title draws').toBe(true);
   });
+});
+
+// recorded-pair-rederive: a cycle-free rerun on a recorded network derives each
+// affected site's link-plan/dilutors pair through the ordinary fresh allocation
+// path and compares it with the recorded pair under masked generated_at and
+// verified_at (array order kept). On equality the recorded bytes stay; on
+// mismatch both files are replaced together inside the existing phase A/B
+// boundary, an allocation refusal halts before any rename, and the recorded
+// pair is never a fallback.
+describe('recorded-pair-rederive', () => {
+  interface PairDocs {
+    linkPlan: {
+      generated_at: string;
+      client_url: string;
+      total_pages: number;
+      pages: Array<{ slug: string; page_kind: string; client_link?: { url: string } }>
+    };
+    dilutors: {
+      generated_at: string;
+      pages: Array<{ slug: string; dilutors: Array<{ url: string; verified_at: string }> }>
+    };
+  }
+
+  const readPair = (siteId: string): { linkPlan: PairDocs['linkPlan']; dilutors: PairDocs['dilutors']; linkPlanBytes: Buffer; dilutorsBytes: Buffer } => {
+    const linkPlanBytes = readFileSync(join(artifactRoot, siteId, '04-content/link-plan.json'));
+    const dilutorsBytes = readFileSync(join(artifactRoot, siteId, '04-content/dilutors.json'));
+    return {
+      linkPlan: JSON.parse(linkPlanBytes.toString('utf8')) as PairDocs['linkPlan'],
+      dilutors: JSON.parse(dilutorsBytes.toString('utf8')) as PairDocs['dilutors'],
+      linkPlanBytes,
+      dilutorsBytes
+    };
+  };
+
+  // Renaming one non-client provider of the named city's geography moves its
+  // provider_review slug and title: the prospective draw diverges from the
+  // recorded sitemap like the #574 provider change.
+  function renameProvider(city: string): { oldName: string; newName: string; oldSlug: string; newSlug: string } {
+    const providersPath = join(artifactRoot, '00-network', 'providers.json');
+    const doc = JSON.parse(readFileSync(providersPath, 'utf8')) as {
+      client: { name: string };
+      geographies: Array<{ target_city: string; providers: Array<{ name: string }>; ranking: { order: string[]; evidence: Array<{ provider: string }> } }>
+    };
+    const geo = doc.geographies.find((entry) => entry.target_city === city);
+    expect(geo, 'a ' + city + ' geography should exist').toBeDefined();
+    const victim = geo!.providers.find((provider) => provider.name !== doc.client.name);
+    expect(victim, 'a non-client provider should exist in ' + city).toBeDefined();
+    const oldName = victim!.name;
+    const newName = oldName + ' Revisited';
+    victim!.name = newName;
+    geo!.ranking.order = geo!.ranking.order.map((name) => (name === oldName ? newName : name));
+    for (const entry of geo!.ranking.evidence) {
+      if (entry.provider === oldName) entry.provider = newName;
+    }
+    writeJson(providersPath, doc);
+    return { oldName, newName, oldSlug: slugify(oldName), newSlug: slugify(newName) };
+  }
+
+  const sitemapSlugs = (siteId: string): string[] =>
+    (JSON.parse(readFileSync(join(artifactRoot, siteId, '03-ia', 'sitemap.json'), 'utf8')) as { pages: Array<{ slug: string }> }).pages
+      .map((page) => page.slug);
+
+  test('criterion 1: a cycle-free rerun on an unchanged recorded network leaves every pair byte-identical under a different --now', async () => {
+    const configPath = await setupNetwork(twoCityConfig);
+    await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+    const pairs = ['site-1', 'site-2'].map((siteId) => [siteId, readPair(siteId)] as const);
+    await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+    for (const [siteId, before] of pairs) {
+      const after = readPair(siteId);
+      expect(after.linkPlanBytes.equals(before.linkPlanBytes), siteId + ' link-plan.json must stay byte-identical across a --now-different rerun').toBe(true);
+      expect(after.dilutorsBytes.equals(before.dilutorsBytes), siteId + ' dilutors.json must stay byte-identical across a --now-different rerun').toBe(true);
+      expect(after.linkPlan.generated_at === NOW, siteId + ' link-plan keeps its recorded generated_at, never restamped').toBe(true);
+      expect(after.dilutors.generated_at === NOW, siteId + ' dilutors keeps its recorded generated_at, never restamped').toBe(true);
+    }
+  });
+
+  test('criterion 2: a provider_review change rebuilds only the semantically changed pair and preserves the others byte-identical', async () => {
+    const config = testConfig([
+      testSite('site-1', 'info_or_blog', 'Chicago'),
+      testSite('site-2', 'info_or_blog', 'Evanston'),
+      testSite('site-3', 'review_or_comparison', 'Naperville')
+    ]);
+    const configPath = await setupNetwork(config);
+    await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+    const site1 = readPair('site-1');
+    const site2 = readPair('site-2');
+    const changed = renameProvider('Naperville');
+    // The prospective fit must be refrozen for the pages the rerun draws; the
+    // recorded-only artifact is PLAN_FIT_STALE on the pages axis.
+    await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW_RERUN);
+    await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+
+    const emitted3 = sitemapSlugs('site-3');
+    expect(emitted3, 'the review site emits the renamed provider page').toContain(changed.newSlug);
+    expect(emitted3, 'the retired provider page is gone').not.toContain(changed.oldSlug);
+    const pair3 = readPair('site-3');
+    expect(pair3.linkPlan.pages.map((page) => page.slug), 'link-plan covers the emitted drawn pages in sitemap order').toEqual(emitted3);
+    expect(pair3.dilutors.pages.map((page) => page.slug), 'dilutors cover the emitted drawn pages in sitemap order').toEqual(emitted3);
+    expect(pair3.linkPlan.generated_at, 'the rebuilt pair is stamped by the rerun').toBe(NOW_RERUN);
+    for (const page of pair3.dilutors.pages) {
+      for (const entry of page.dilutors) {
+        expect(entry.verified_at, 'rebuilt dilutor entries are stamped by the rerun').toBe(NOW_RERUN);
+      }
+    }
+
+    const after1 = readPair('site-1');
+    const after2 = readPair('site-2');
+    expect(after1.linkPlanBytes.equals(site1.linkPlanBytes) && after1.dilutorsBytes.equals(site1.dilutorsBytes), 'site-1 pair bytes stay because its derived content is unchanged').toBe(true);
+    expect(after2.linkPlanBytes.equals(site2.linkPlanBytes) && after2.dilutorsBytes.equals(site2.dilutorsBytes), 'site-2 pair bytes stay because its derived content is unchanged').toBe(true);
+  }, { timeout: 120000 });
+
+  test('criterion 3: a recorded pair holding an outdated client target is rebuilt to the effective client_target_url with slugs unchanged', async () => {
+    const site = testSite('site-1', 'info_or_blog', 'Chicago');
+    const targetUrl = 'https://www.lakefrontcomfort.example/locations/chicago';
+    site.client_target_url = targetUrl;
+    const config = testConfig([site, testSite('site-2', 'info_or_blog', 'Evanston')]);
+    const configPath = await setupNetwork(config);
+    await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+    const recorded = readPair('site-1');
+    const slugs = recorded.linkPlan.pages.map((page) => page.slug);
+
+    // Stale the recorded pair past the mask: a client target recorded under
+    // older inputs and one dilutor URL that is not a derived URL.
+    const staleLinkPlan = recorded.linkPlan;
+    staleLinkPlan.client_url = 'https://stale-target.example/old';
+    for (const page of staleLinkPlan.pages) {
+      if (page.client_link !== undefined) page.client_link.url = 'https://stale-target.example/old';
+    }
+    writeFileSync(join(artifactRoot, 'site-1', '04-content/link-plan.json'), stableJsonForHash(staleLinkPlan as never));
+    const staleDilutors = recorded.dilutors;
+    staleDilutors.pages[0].dilutors[0].url = 'https://retired-authority.example/gone';
+    writeFileSync(join(artifactRoot, 'site-1', '04-content/dilutors.json'), stableJsonForHash(staleDilutors as never));
+
+    await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+    const after = readPair('site-1');
+    expect(after.linkPlan.client_url, 'the rebuilt plan carries the effective client_target_url').toBe(targetUrl);
+    for (const page of after.linkPlan.pages) {
+      if (page.client_link !== undefined) {
+        expect(page.client_link.url, 'every client link points at the effective client_target_url').toBe(targetUrl);
+      }
+    }
+    expect(after.linkPlan.pages.map((page) => page.slug), 'page slugs are unchanged').toEqual(slugs);
+    expect(after.linkPlan.generated_at, 'the replaced link-plan is stamped by the rerun').toBe(NOW_RERUN);
+    expect(after.dilutors.generated_at, 'the pair is replaced together: the stale dilutors file is rewritten too').toBe(NOW_RERUN);
+    expect(after.dilutors.pages.flatMap((page) => page.dilutors.map((entry) => entry.url))).not.toContain('https://retired-authority.example/gone');
+
+    const after2 = readPair('site-2');
+    expect(after2.linkPlan.generated_at === NOW && after2.dilutors.generated_at === NOW, 'the untouched site keeps its recorded pair').toBe(true);
+  }, { timeout: 120000 });
+
+  test('criterion 4: a rerun whose fit lacks eligibility for a drawn page halts the existing refusal before any rename and records no completed entry', async () => {
+    const configPath = await setupNetwork(twoCityConfig);
+    await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+    const before = artifactBytes();
+    const completedBefore = readLedger().phase_log.filter((entry) => entry.phase === 'network-plan' && entry.status === 'completed').length;
+
+    const input = await previewFitInput(configPath, join(artifactRoot, '00-network'));
+    const stripped = input.pages.find((page) => page.site_id === 'site-1' && page.count > 0);
+    expect(stripped, 'site-1 must draw a page needing dilutors').toBeDefined();
+    const judgments: FitJudgments = {
+      pages: input.pages.map((page) => ({
+        site_id: page.site_id,
+        slug: page.slug,
+        eligible: page === stripped ? [] : input.citations.map((citation) => citation.url)
+      }))
+    };
+    await writeEligibilityOnly(configPath, join(artifactRoot, '00-network'), ledgerPath, judgments, NOW_RERUN);
+
+    const error = await planError(configPath, NOW_RERUN);
+    const detail = error.message + ' ' + JSON.stringify((error as { details?: unknown }).details ?? {});
+    expect(detail.includes('INSUFFICIENT_AUTHORITIES'), 'the allocation refusal must fire, got: ' + detail).toBe(true);
+    expect(detail.includes(stripped!.slug), 'the refusal names the uncovered page, got: ' + detail).toBe(true);
+    const after = artifactBytes();
+    for (const [rel, bytes] of before) {
+      expect(after.get(rel)?.equals(bytes) === true, 'no final file is renamed before the halt: ' + rel).toBe(true);
+    }
+    const entries = readLedger().phase_log;
+    const last = entries[entries.length - 1];
+    expect(last.phase === 'network-plan' && last.status === 'failed', 'the run records a failed entry, got: ' + JSON.stringify(last)).toBe(true);
+    expect(entries.filter((entry) => entry.phase === 'network-plan' && entry.status === 'completed').length, 'no completed network-plan entry is recorded').toBe(completedBefore);
+  }, { timeout: 120000 });
 });

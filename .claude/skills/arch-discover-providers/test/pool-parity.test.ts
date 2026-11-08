@@ -30,7 +30,7 @@ import { previewFitInput, writeAllEligible, writeEligibility, writeEligibilityOn
 import type { FitPageSource } from '../../_shared/scripts/site-draws';
 import { runInit, siteSeed, type InitDeps } from '../../arch-plan-satellite-network/scripts/init';
 import { assignPersonaCell } from '../../arch-define-entity/scripts/generate-persona';
-import { networkPoolPaths, siteGeography } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
+import { networkPoolPaths, siteGeography, slugify } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
 import type { SiteType } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import { memoryHostingLedger } from '../../_shared/libraries/hosting-ledger/index';
 import { runPlan } from '../../arch-plan-satellite-network/scripts/network-plan';
@@ -1026,5 +1026,43 @@ describe('replan-fit-selection', () => {
     }
     const artifact = JSON.parse(readFileSync(eligibilityPath, 'utf8')) as { binding: { pages_sha256: string } };
     expect(artifact.binding.pages_sha256, 'the recorded binding is restored, not the prospective hash').not.toBe(planInput.binding.pages_sha256);
+  });
+
+  // recorded-pair-rederive criterion 5: after a provider change, the real
+  // dilutor-fit producer's plan-selection freeze followed by network-plan
+  // succeeds in one pass — the fit binds the prospective pages before any
+  // sitemap is rewritten, and the final link-plan/dilutors pairs cover the
+  // emitted review-site sitemap pages.
+  test('recorded-pair-rederive criterion 5: a plan-selection dilutor-fit freeze then network-plan rebuilds pairs over the emitted review-site sitemaps', async () => {
+    await stagePlanned();
+    const { oldName, newName } = renameTopReviewProvider();
+    const oldSlug = slugify(oldName);
+    const newSlug = slugify(newName);
+    const slugsOf = (siteId: string): string[] =>
+      (JSON.parse(readFileSync(join(artifactRoot, siteId, '03-ia', 'sitemap.json'), 'utf8')) as { pages: Array<{ slug: string }> }).pages
+        .map((page) => page.slug);
+    const recordedSitemap2 = slugsOf('site-2');
+    expect(recordedSitemap2).toContain(oldSlug);
+
+    const preview = await runFitPages(['--preview', '--pages', 'plan', '--network-config', configPath, '--output-dir', net00, '--out', join(project.root, 'rederive-fit-input.json')]);
+    expect(preview.code, 'plan preview stderr: ' + preview.stderr).toBe(0);
+    const planInput = JSON.parse(readFileSync(join(project.root, 'rederive-fit-input.json'), 'utf8')) as FitPreviewDoc;
+
+    const freeze = await runFitPages(['--freeze', '--pages', 'plan', '--network-config', configPath, '--output-dir', net00, '--judgments', writeJudgments(planInput), '--now', NOW]);
+    expect(freeze.code, 'plan freeze stderr: ' + freeze.stderr).toBe(0);
+    // No intermediate sitemap write: the recorded sitemap still names the
+    // retired provider page while the frozen fit already binds the renamed
+    // prospective page — the prospective binding, not a rewritten sitemap,
+    // is what lets network-plan proceed.
+    expect(slugsOf('site-2'), 'the fit step must not rewrite the recorded sitemap').toEqual(recordedSitemap2);
+
+    expect(await planError(), 'network-plan accepts the prospective freeze without a second fit').toBeNull();
+    const emitted2 = slugsOf('site-2');
+    expect(emitted2, 'the emitted review sitemap carries the renamed provider page').toContain(newSlug);
+    expect(emitted2, 'the retired provider page is gone').not.toContain(oldSlug);
+    const pairPages = (rel: string): string[] =>
+      (JSON.parse(readFileSync(join(artifactRoot, 'site-2', rel), 'utf8')) as { pages: Array<{ slug: string }> }).pages.map((page) => page.slug);
+    expect(pairPages('04-content/link-plan.json'), 'the rebuilt link-plan covers the emitted sitemap in order').toEqual(emitted2);
+    expect(pairPages('04-content/dilutors.json'), 'the rebuilt dilutors cover the emitted sitemap in order').toEqual(emitted2);
   });
 });
