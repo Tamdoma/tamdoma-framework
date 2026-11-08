@@ -140,9 +140,11 @@ const SOCIAL_MIN_HEIGHT = 630;
 // Bytes-level checks per unique same-site URL: size ceiling first (a >8 MB
 // file still decodes), then a sharp decode proves format and dimensions.
 async function inspectSocialImage(distPath, base, imageUrl) {
-  let pathname = new URL(imageUrl).pathname;
-  if (base !== '/' && pathname.startsWith(base)) pathname = pathname.slice(base.length);
-  const imagePath = path.join(distPath, pathname.replace(/^\/+/, ''));
+  const pathname = new URL(imageUrl).pathname;
+  if (base !== '/' && !pathname.startsWith(base + '/')) {
+    return { code: 'SOCIAL_IMAGE_MISSING', detail: `expected=path under ${base}/:actual=${pathname}:fix=include ${base}/ in the image URL` };
+  }
+  const imagePath = path.join(distPath, pathname.slice(base === '/' ? 1 : base.length + 1));
   if (!fs.existsSync(imagePath) || !fs.statSync(imagePath).isFile()) {
     return { code: 'SOCIAL_IMAGE_MISSING', detail: 'actual=file not written to dist at this path:fix=write the image to dist at this path' };
   }
