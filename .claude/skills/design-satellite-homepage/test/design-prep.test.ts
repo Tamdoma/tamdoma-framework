@@ -997,6 +997,45 @@ describe("design-prep site-design constraint (network-design-draw)", () => {
 		}
 	});
 
+	test("a partial update's network-plan spec carries every config site's constraint", () => {
+		const fixtureDir: string = join(REPO_ROOT, ".claude", "workspaces", "seo", "satellite-network", "test", "fixture-network");
+		const config: { network_id: string; sites: { site_id: string }[] } = JSON.parse(readFileSync(join(fixtureDir, "control", "satellite-network-config.json"), "utf8"));
+		const fixture: string = fixtureNetwork(Object.fromEntries(config.sites.map(({ site_id }) => [site_id, {}])), { directions: false });
+		const sandbox: string = mkdtempSync(join(tmpdir(), "design-prep-plan-cycle-"));
+		const artifact: string = join(sandbox, "seo", "satellite-network", config.network_id);
+		const control: string = join(sandbox, ".spec", "workspaces", "seo", "satellite-network", config.network_id);
+		try {
+			mkdirSync(dirname(artifact), { recursive: true });
+			renameSync(fixture, artifact);
+			mkdirSync(control, { recursive: true });
+			copyFileSync(join(fixtureDir, "control", "satellite-network-config.json"), join(control, "satellite-network-config.json"));
+			writeFileSync(join(control, "ledger.json"), JSON.stringify({
+				network_id: config.network_id,
+				current_state: "building",
+				sites: [],
+				phase_log: [],
+				update_cycles: [{
+					cycle_id: "partial-update",
+					opened_at: "2026-11-04T00:00:00Z",
+					gate_intent: null,
+					sites: [{ site_id: "site-1", state: "open", suggestions_sha256: "0".repeat(64), ideas: [], baseline_revision: "revision", baseline_dist_tree_hash: "0".repeat(64) }],
+				}],
+			}));
+			const result = spawnSync("bun", [SCRIPT, config.network_id], {
+				cwd: sandbox,
+				encoding: "utf8",
+				env: { ...process.env, CLAUDE_PROJECT_DIR: sandbox, TAMDOMA_TEST_SPEC_ROOT: join(sandbox, ".spec") },
+			});
+			expect(result.status, result.stdout + result.stderr).toBe(0);
+			const emitted: Record<string, object> = loadYaml(readFileSync(join(artifact, "00-network", "homepage-design-specs", "network-plan.yaml"), "utf8")) as Record<string, object>;
+			expect(emitted.site_ids).toEqual(["site-1"]);
+			expect(handoffs(artifact)).toEqual(["network-plan.json"]);
+			expect(Object.keys(emitted.constraints).sort()).toEqual(config.sites.map(({ site_id }) => site_id).sort());
+		} finally {
+			rmSync(sandbox, { recursive: true });
+		}
+	});
+
 	test("a built site outside the affected set gets no design handoff, however its package breaks the rule", () => {
 		// Criterion 6: a package dir on disk that prep never classifies emits
 		// no handoff and no spec — scoping, not the new rule, decides design.
