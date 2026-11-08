@@ -155,6 +155,13 @@ describe("provider-observations.schema.json", () => {
 });
 
 describe("maps_read contract", () => {
+  test("a read timestamp without a date shape halts schema validation", () => {
+    const observations: ObservationsFile = mapsFixture((observation: Observation): void => {
+      (observation.maps_read as MapsReadRecord).observed_at = 'not a date';
+    });
+    expectHalt(() => buildWith(observations), 'PROVIDERS_SCHEMA_INVALID', 'observed_at');
+  });
+
   test("a no_listing observation with all-null Google fields builds", () => {
     const file = builtTwoCities();
     for (const geography of file.geographies) {
