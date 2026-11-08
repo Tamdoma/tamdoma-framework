@@ -1118,7 +1118,9 @@ function swapSources(site: SiteCtx, replaceUrl: string): string[] {
     });
 }
 
-function updateFindings(buckets: Map<string, Bucket>, site: SiteCtx, cycleId: string, ideas: CycleIdea[]): void {
+// A (site, slug, URL) hit on a withdrawn dilutor is covered only by a repair
+// this run actually emits; `covered` collects the keys as the items land.
+function updateFindings(buckets: Map<string, Bucket>, site: SiteCtx, cycleId: string, ideas: CycleIdea[], withdrawn: ReadonlySet<string>, covered: Set<string>): void {
   const bodyOf = (slug: string): string | null => siteBody(site, slug)?.body ?? null;
 
   for (const entry of ideas) {
@@ -1128,10 +1130,18 @@ function updateFindings(buckets: Map<string, Bucket>, site: SiteCtx, cycleId: st
       // invalid file still flags the choice unit stale.
       const resolved = resolveDilutorEntry(site.contentDir, cycleId, entry, bodyOf);
       if (resolved.choice === null) {
-        choiceBucket(buckets, site, cycleId, entry.idea.idea_id).items.push({ code: 'dilutor_choice_stale', detail: 'choice ' + entry.idea.idea_id });
+        // An empty or withdrawal-tainted candidate list is no actionable
+        // repair: nothing is emitted and the withdrawn-link scan sees the
+        // idea's pages uncovered.
+        if (entry.idea.candidate_urls.length > 0 && !entry.idea.candidate_urls.some((url) => withdrawn.has(url))) {
+          choiceBucket(buckets, site, cycleId, entry.idea.idea_id).items.push({ code: 'dilutor_choice_stale', detail: 'choice ' + entry.idea.idea_id });
+          for (const slug of entry.idea.slugs ?? swapSources(site, entry.idea.replace_url)) {
+            covered.add(site.siteId + '\n' + slug + '\n' + entry.idea.replace_url);
+          }
+        }
         continue;
       }
-      if (resolved.choice.dilutor_url === null) continue;
+      if (resolved.choice.dilutor_url === null || withdrawn.has(resolved.choice.dilutor_url)) continue;
       for (const source of resolved.choice.judged_sources) {
         const doc = siteBody(site, source.slug);
         if (doc === null) {
@@ -1140,6 +1150,7 @@ function updateFindings(buckets: Map<string, Bucket>, site: SiteCtx, cycleId: st
         }
         if (bodyLinks(doc.body).some((link) => link.target_url === entry.idea.replace_url)) {
           add(buckets, site, source.slug, 'dilutor_swap_pending', entry.idea.replace_url + ' -> ' + resolved.choice.dilutor_url);
+          covered.add(site.siteId + '\n' + source.slug + '\n' + entry.idea.replace_url);
         }
       }
       continue;
@@ -1150,15 +1161,82 @@ function updateFindings(buckets: Map<string, Bucket>, site: SiteCtx, cycleId: st
   for (const entry of ideas) {
     if (entry.idea.kind !== 'dilutor_refresh' || entry.outcome.status !== 'applied') continue;
     const dilutorUrl = entry.outcome.dilutor_url;
-    if (typeof dilutorUrl !== 'string') continue;
+    if (typeof dilutorUrl !== 'string' || withdrawn.has(dilutorUrl)) continue;
     for (const slug of entry.outcome.slugs ?? []) {
       const doc = siteBody(site, slug);
       if (doc === null) continue;
       if (bodyLinks(doc.body).some((link) => link.target_url === entry.idea.replace_url)) {
         add(buckets, site, slug, 'dilutor_swap_pending', entry.idea.replace_url + ' -> ' + dilutorUrl);
+        covered.add(site.siteId + '\n' + slug + '\n' + entry.idea.replace_url);
       }
     }
   }
+}
+
+// The withdrawn-link assessment row: one citing site's pages still linking a
+// withdrawn URL, plus the remedy the halt names for that site.
+interface WithdrawnRow {
+  url: string;
+  site: string;
+  pages: string[];
+  deployed: boolean;
+}
+
+// Every configured and ledger site's written pages vs the withdrawn set,
+// read-only. Affected sites read their loaded context; peers read manifest
+// and body files only, like collectPeerCopy, so a missing manifest, missing
+// body file or unwritten page contributes nothing. Coverage is keyed by the
+// emitted repairs collected during updateFindings; a hit outside them stays
+// uncovered. Rows sort URL then site in config order, pages sorted.
+function withdrawnRows(
+  sites: SiteCtx[],
+  peerIds: string[],
+  artifactRoot: string,
+  config: SatelliteNetworkConfig,
+  withdrawn: ReadonlySet<string>,
+  covered: Set<string>,
+  deployed: ReadonlySet<string>
+): WithdrawnRow[] {
+  const rows = new Map<string, WithdrawnRow>();
+  const record = (siteId: string, slug: string, url: string): void => {
+    if (covered.has(siteId + '\n' + slug + '\n' + url)) return;
+    const key = url + '\n' + siteId;
+    const row = rows.get(key);
+    if (row === undefined) {
+      rows.set(key, { url, site: siteId, pages: [slug], deployed: deployed.has(siteId) });
+    } else if (!row.pages.includes(slug)) {
+      row.pages.push(slug);
+    }
+  };
+  for (const site of sites) {
+    for (const page of site.manifest.pages) {
+      const doc = siteBody(site, page.slug);
+      if (doc === null) continue;
+      for (const link of bodyLinks(doc.body)) {
+        if (withdrawn.has(link.target_url)) record(site.siteId, page.slug, link.target_url);
+      }
+    }
+  }
+  for (const siteId of peerIds) {
+    const contentDir = join(artifactRoot, siteId, '04-content');
+    let manifest: WeaveManifest | null = null;
+    try {
+      manifest = JSON.parse(readFileSync(join(contentDir, 'weave-manifest.json'), 'utf8')) as WeaveManifest;
+    } catch {
+      manifest = null;
+    }
+    for (const page of manifest?.pages ?? []) {
+      const body = readBodyFile(contentDir, page.slug);
+      if (body === null) continue;
+      for (const link of bodyLinks(body)) {
+        if (withdrawn.has(link.target_url)) record(siteId, page.slug, link.target_url);
+      }
+    }
+  }
+  const order = config.sites.map((site) => site.site_id);
+  return [...rows.values()].sort((a, b) =>
+    a.url === b.url ? order.indexOf(a.site) - order.indexOf(b.site) : a.url.localeCompare(b.url)
+  ).map((row) => ({ ...row, pages: row.pages.sort() }));
 }
 
 // ---------- pre-deploy swap apply ----------
@@ -2661,6 +2739,10 @@ export async function main(args: string[]): Promise<number> {
   // than the cap sites, with its never-deployed non-keepers that lack a
   // pending repair idea and whether any holds a rejected one instead.
   const overlapRows: { url: string; sites: string[]; nonKeepers: string[]; haltPairs: string[]; widenFit: boolean }[] = [];
+  // The network withdrawn-dilutor assessment: one row per (url, site) whose
+  // written pages still body-link the URL with no actionable repair emitted
+  // for it; listed every run, halting once no other findings remain.
+  const withdrawnAssess: WithdrawnRow[] = [];
   // Copy cycle state persisted only after a clean emit; halt paths inside the
   // copy block write their own state before throwing.
   let pendingCopyState: { file: string; cycle: CopyCycle } | null = null;
@@ -2670,6 +2752,11 @@ export async function main(args: string[]): Promise<number> {
   let windowAssignments: Map<string, RankedWindow> = new Map();
   try {
     inputs = await loadInputs(networkId, artifactRoot);
+    // Every URL the ledger permanently withdrew; applyDilutorResolutions
+    // only resolves choices, so the set is stable for the run.
+    const withdrawn = new Set((inputs.ledger.withdrawn_dilutors ?? []).map((entry) => entry.url));
+    // (site, slug, url) keys a real emitted repair covers this run.
+    const covered = new Set<string>();
     const upgradePath = join(artifactRoot, '00-network', 'renderer-upgrade.json');
     const upgrade = existsSync(upgradePath)
       ? (JSON.parse(readFileSync(upgradePath, 'utf8')) as { to_version: string; site_ids: string[] })
@@ -2697,7 +2784,7 @@ export async function main(args: string[]): Promise<number> {
       checkChrome(buckets, site);
       checkHomeDisplay(buckets, site, inputs);
       if (cycle !== null) {
-        updateFindings(buckets, site, cycle.cycle_id, cycle.site.ideas);
+        updateFindings(buckets, site, cycle.cycle_id, cycle.site.ideas, withdrawn, covered);
       }
     }
     // Peers are ledger sites outside the affected set; copy and chrome
@@ -2751,6 +2838,7 @@ export async function main(args: string[]): Promise<number> {
       const widenFit = haltPairs.some((id) => pairs.get(id + '\n' + url) === 'rejected');
       overlapRows.push({ url, sites: [...carriers].sort((a, b) => configOrder.indexOf(a) - configOrder.indexOf(b)), nonKeepers, haltPairs, widenFit });
     }
+    withdrawnAssess.push(...withdrawnRows(sites, peerIds, artifactRoot, inputs.config, withdrawn, covered, deployed));
     // No affected site means nothing is accepted this run: the copy gate,
     // evidence write and repair limit all stand down.
     if (sites.length > 0) {
@@ -2885,6 +2973,21 @@ export async function main(args: string[]): Promise<number> {
           : '')
       );
     }
+    // Same findings-first rule as the overlap halt: uncovered withdrawn
+    // links halt once no repair bucket remains, their remedy naming the
+    // predeploy opener on never-deployed sites and publish cadence on
+    // deployed ones.
+    if (buckets.size === 0 && withdrawnAssess.length > 0) {
+      throw haltErr(
+        'WITHDRAWN_DILUTOR_LINK: ' +
+        withdrawnAssess.map((row) => row.url + ' ' + row.site + ' pages ' + row.pages.join(' ')).join('; ') +
+        ': remedy: ' + withdrawnAssess.map((row) =>
+          row.deployed
+            ? row.site + ' publish cadence'
+            : row.site + ' run predeploy-dilutor-swap.ts ' + networkId + ' ' + row.url
+        ).join('; ')
+      );
+    }
   } catch (error) {
     verdict = 'halt';
     haltDetail = error instanceof Error ? error.message : String(error);
@@ -2977,6 +3080,7 @@ export async function main(args: string[]): Promise<number> {
       'pages: ' + sites.reduce((n, s) => n + s.manifest.pages.length, 0),
       'findings: ' + findings.length,
       ...overlapRows.map((row) => 'dilutor_overlap: ' + row.url + ' sites ' + row.sites.join(' ') + ' non-keepers ' + row.nonKeepers.join(' ')),
+      ...withdrawnAssess.map((row) => 'dilutor_withdrawn: ' + row.url + ' ' + row.site + ' pages ' + row.pages.join(' ') + ': remedy: ' + (row.deployed ? 'publish cadence' : 'run predeploy-dilutor-swap.ts ' + networkId + ' ' + row.url)),
       ...(haltDetail === null ? [] : ['halt_detail: ' + haltDetail]),
       '',
     ].join('\n'));
