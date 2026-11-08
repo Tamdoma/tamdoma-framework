@@ -227,6 +227,26 @@ describe("maps_read contract", () => {
 });
 
 describe("build-providers --check", () => {
+  test("a resumed build uses the persisted ranking and passes preflight", () => {
+    const dir: string = tempDir();
+    const obsPath: string = join(dir, 'provider-observations.json');
+    const configPath: string = join(FIXTURES, 'config-two-review-cities.json');
+    const args: string[] = ['--network-config', configPath, '--output-dir', dir];
+    try {
+      writeFileSync(obsPath, readFileSync(join(FIXTURES, 'observations-two-cities.json')));
+      writeFileSync(join(dir, 'operator-ranking.json'), readFileSync(join(FIXTURES, 'operator-ranking-valid.json')));
+      expect(runCli(['--check', ...args]).code).toBe(4);
+      const built: ReturnType<typeof runCli> = runCli([...args, '--observations', obsPath]);
+      expect(built.code, built.stderr).toBe(0);
+      const current: ReturnType<typeof runCli> = runCli(['--check', ...args]);
+      expect(current.code, current.stdout + current.stderr).toBe(0);
+      const dossier: ProvidersFile = readJson<ProvidersFile>(join(dir, 'providers.json'));
+      expect(dossier.geographies.every((geography) => geography.ranking.criterion === 'response_time_minutes')).toBe(true);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   function writeNetwork(dir: string, observations: unknown, providers: ProvidersFile | null): { configPath: string; obsPath: string; outDir: string } {
     const outDir = join(dir, '00-network');
     mkdirSync(outDir, { recursive: true });
