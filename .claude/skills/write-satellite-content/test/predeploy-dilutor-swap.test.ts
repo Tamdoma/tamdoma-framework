@@ -1128,6 +1128,34 @@ describe('predeploy-dilutor-swap opener', () => {
       return lastCycle(repo).sites.find((site) => site.site_id === 'site-1')!.ideas;
     }
 
+    test('F2: a drained and reshared idea still appends the newly withdrawn same-site group', async () => {
+      const repo = makeRepo();
+      seedTwoPages(repo, [NEW_A, NEW_B]);
+      writePageFile(repo, 'site-1', 'page-b', 'article', 'See [A](' + NEW_A + ').\n');
+      writeEligibility(repo, {
+        pages: {
+          'site-1': { home: [NEW_B], 'page-a': [OLD_URL, NEW_A], 'page-b': [NEW_A, NEW_B] }
+        }
+      });
+
+      const first = await runOpener(repo, OLD_URL);
+      expect(first.code, first.stderr).toBe(0);
+      const firstId = site1Ideas(repo)[0].idea.idea_id;
+      writeEligibility(repo, {
+        pages: {
+          'site-1': { home: [NEW_B], 'page-a': [OLD_URL, NEW_A, NEW_C], 'page-b': [NEW_A, NEW_B] }
+        }
+      });
+
+      const second = await runOpener(repo, NEW_A);
+      expect(second.code, second.stderr).toBe(0);
+      const ideas = site1Ideas(repo);
+      expect(ideas.map((entry) => entry.idea.replace_url)).toEqual([OLD_URL, NEW_A]);
+      expect(ideas[0].idea.idea_id).toBe(firstId);
+      expect(ideas[0].idea.candidate_urls).toEqual([NEW_C]);
+      expect(ideas[1].idea.candidate_urls).toEqual([NEW_B]);
+    });
+
     test('a second same-site withdrawal moves the pending idea to its remaining candidate', async () => {
       const repo = makeRepo();
       seedTwoPages(repo, [OLD2_URL, NEW_A]);
