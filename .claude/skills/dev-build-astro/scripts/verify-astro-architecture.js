@@ -24,6 +24,7 @@
  * 25. BaseLayout.astro must preserve the page-specific named head slot carrier
  * 26. astro.config.mjs and sitemap-finalizer.cjs must match the framework contract pair
  * 27. astro.config.mjs site: must call resolveSiteUrl and site-url.cjs must match the kit helper
+ * 29. Same-site raster URLs in built HTML must be published site-media-map urls or build-emitted webp/avif
  *
  * WARNING by default (BLOCKING with --strict):
  *  7. Component coverage >= 80% of mockup sections
@@ -49,6 +50,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { spawnSync } = require('node:child_process');
 const {
   checkProhibitedFiles,
   checkInlineHtmlInPages,
@@ -84,6 +86,7 @@ const { checkHeadSlotCarrier } = require('./lib/architecture/head-slot-check.js'
 const { checkSitemapFinalizer } = require('./lib/architecture/sitemap-finalizer-check.js');
 const { checkSiteUrl } = require('./lib/architecture/site-url-check.js');
 const { checkHelperLoading } = require('./lib/architecture/helper-loading-check.js');
+const { checkRasterImages } = require('./lib/architecture/raster-image-check.js');
 const { parseDistRoot, assertDistRoot } = require('./lib/dist-dir.js');
 
 function runMarkdownFieldSelfTest() {
@@ -599,6 +602,158 @@ function runMotionMountSelfTest() {
   return 0;
 }
 
+function runRasterGateSelfTest() {
+  const fixtureRoot = path.join(__dirname, 'fixtures', 'raster-gate');
+  const kitDir = path.join(__dirname, '..', 'kit');
+  const helpers = ['build-origin.cjs', 'sitemap-finalizer.cjs', 'page-map-writer.cjs', 'site-url.cjs'];
+  let failures = 0;
+  const report = (name, pass, detail) => {
+    if (!pass) failures++;
+    console.log((pass ? '[PASS] ' : '[FAIL] ') + name + (pass ? '' : ' got: ' + detail));
+  };
+
+  const materialize = (name) => {
+    const projectPath = fs.mkdtempSync(path.join(os.tmpdir(), 'raster-gate-' + name + '-'));
+    fs.cpSync(path.join(fixtureRoot, name === 'offer' ? 'offer-bound' : 'project'), projectPath, { recursive: true });
+    for (const helper of helpers) {
+      fs.copyFileSync(path.join(kitDir, 'pattern-' + helper), path.join(projectPath, helper));
+    }
+    return projectPath;
+  };
+
+  // The real CLI on a fixture project: the asserted block holds the whole
+  // [PASS]/[FAIL] line plus every finding line it prints, so assertions can
+  // require and exclude URLs inside Check 29's own output.
+  const runCli = (projectPath, extra) => {
+    const result = spawnSync(process.execPath, [
+      __filename, projectPath, '--dist-root', path.join(projectPath, 'dist'), ...extra,
+    ], { encoding: 'utf8' });
+    const output = `${result.stdout || ''}${result.stderr || ''}`;
+    const start = output.indexOf('--- Check 29');
+    const tail = start < 0 ? '' : output.slice(start);
+    const end = tail.indexOf('\n--- ');
+    const block = end < 0 ? tail : tail.slice(0, end);
+    return { status: result.status, output, block };
+  };
+
+  // Clean build: map-kept logo PNG (public copy exists, map wins), map webp
+  // candidates, map url carrying a query, emitted /_astro webp, SVG, remote
+  // Shopify url — every pass shape, exit 0 in normal and strict mode.
+  {
+    const project = materialize('project');
+    for (const [mode, extra] of [['normal', []], ['strict', ['--strict']]]) {
+      const run = runCli(project, extra);
+      report(`clean-${mode}`, run.status === 0 && run.block.includes('[PASS]'),
+        `exit ${run.status}; check29: ${run.block.slice(0, 200)}`);
+    }
+    fs.rmSync(project, { recursive: true, force: true });
+  }
+
+  // Non-root base: the same map url referenced through /shop/ passes only
+  // because the check strips the build-origin base before matching.
+  {
+    const project = materialize('project');
+    const originPath = path.join(project, 'dist', '.build-origin.json');
+    const origin = JSON.parse(fs.readFileSync(originPath, 'utf8'));
+    origin.base = '/shop/';
+    fs.writeFileSync(originPath, JSON.stringify(origin) + '\n');
+    const indexPath = path.join(project, 'dist', 'index.html');
+    const index = fs.readFileSync(indexPath, 'utf8').replace('/media/brand/logo.png', '/shop/media/brand/logo.png');
+    fs.writeFileSync(indexPath, index);
+    const run = runCli(project, []);
+    report('base-prefixed-map-url', run.status === 0 && run.block.includes('[PASS]'),
+      `exit ${run.status}; check29: ${run.block.slice(0, 200)}`);
+    fs.rmSync(project, { recursive: true, force: true });
+  }
+
+  // Every required finding: a public/ raster in <img src>, a public PNG
+  // srcset candidate beside a map webp, a public PNG in <picture><source>,
+  // a PNG under public/_astro/, emitted unprocessed /_astro png+jpg, and an
+  // unmapped /images webp. The findings must fail the verifier's exit in
+  // normal, strict and --skip-render-report-check alike (no flag skips it).
+  const violationsHtml = `<!doctype html>
+<html>
+  <head>
+    <title>violations</title>
+  </head>
+  <body>
+    <img src="/images/hero.png" alt="hero png" />
+    <img src="/media/photos/hero.webp" srcset="/media/photos/hero-640w.webp 640w, /images/responsive.png 1024w" alt="mixed srcset" />
+    <picture>
+      <source srcset="/images/legacy.png" media="(max-width: 767px)" />
+      <img src="/_astro/card.png" alt="card png" />
+    </picture>
+    <img src="/_astro/legacy.png" alt="under public _astro" />
+    <img src="/_astro/responsive.jpg" alt="imported jpg" />
+    <img src="/images/unmapped.webp" alt="unmapped webp" />
+  </body>
+</html>
+`;
+  const requiredFindings = [
+    '/images/hero.png',
+    '/images/responsive.png',
+    '/images/legacy.png',
+    '/_astro/legacy.png',
+    '/_astro/card.png',
+    '/_astro/responsive.jpg',
+    '/images/unmapped.webp',
+  ];
+  {
+    const project = materialize('project');
+    fs.mkdirSync(path.join(project, 'dist', 'violations'), { recursive: true });
+    fs.writeFileSync(path.join(project, 'dist', 'violations', 'index.html'), violationsHtml);
+    for (const [mode, extra] of [['normal', []], ['strict', ['--strict']], ['skip-report', ['--skip-render-report-check']]]) {
+      const run = runCli(project, extra);
+      const missing = requiredFindings.filter((url) => !run.block.includes(url));
+      const stray = ['/media/brand/logo.png', '/_astro/card.webp', '/images/og-banner.png', 'icon.svg', 'cdn.shopify.com']
+        .filter((url) => run.block.includes(url));
+      const named = run.block.includes('violations/index.html')
+        && run.block.includes('RASTER_IMAGE_PUBLIC_UNMAPPED')
+        && run.block.includes('RASTER_IMAGE_EMITTED_UNMAPPED')
+        && run.block.includes('OptimizedImage');
+      report(`violations-${mode}`, run.status !== 0 && missing.length === 0 && stray.length === 0 && named,
+        `exit ${run.status}; missing=[${missing}] stray=[${stray}] named=${named}; check29: ${run.block.slice(0, 300)}`);
+    }
+    fs.rmSync(project, { recursive: true, force: true });
+  }
+
+  // Bound offer build: the raster listed only in dist/offers/<slug>/
+  // site-media-map.json passes with --offer-slug and fails without it.
+  {
+    const project = materialize('offer');
+    const bound = runCli(project, ['--offer-slug', 'offer-a']);
+    report('offer-bound', bound.status === 0 && bound.block.includes('[PASS]'),
+      `exit ${bound.status}; check29: ${bound.block.slice(0, 200)}`);
+    const unbound = runCli(project, []);
+    report('offer-unbound-fails', unbound.status !== 0
+      && unbound.block.includes('/offers/offer-a/media/photos/offer-hero.webp'),
+      `exit ${unbound.status}; check29: ${unbound.block.slice(0, 200)}`);
+    fs.rmSync(project, { recursive: true, force: true });
+  }
+
+  // Doc rule: the SKILL.md row, prohibitions.md Prohibition 0 and the gate
+  // description state the D2 output rule and none claims width/height.
+  const skillDoc = fs.readFileSync(path.join(__dirname, '..', 'SKILL.md'), 'utf8');
+  report('doc-skill-row', skillDoc.includes('built HTML') && skillDoc.includes('site-media-map.json'),
+    'SKILL.md Prohibited Operations row must state the built-HTML raster rule');
+  const prohibitions = fs.readFileSync(path.join(__dirname, '..', 'libraries', 'prohibitions.md'), 'utf8');
+  report('doc-prohibition-0', prohibitions.includes('site-media-map.json')
+    && !prohibitions.includes('without explicit width/height'),
+    'prohibitions.md must state the map/emitted rule and drop the width/height claim');
+  const gates = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'verification-gates.json'), 'utf8'));
+  const archGate = (gates.gates || []).find((gate) => gate.id === 'architecture-compliance');
+  report('doc-gate-description', typeof (archGate && archGate.description) === 'string'
+    && archGate.description.includes('raster') && archGate.description.includes('site-media-map'),
+    'verification-gates.json architecture-compliance description must name the raster check');
+
+  if (failures > 0) {
+    console.error('raster gate: ' + failures + ' self-test case(s) failed');
+    return 1;
+  }
+  console.log('[PASS] raster gate fixtures verified');
+  return 0;
+}
+
 function runArchitectureSelfTest(args) {
   const selfTest = [
     ['--self-test-markdown-fields', runMarkdownFieldSelfTest],
@@ -611,6 +766,7 @@ function runArchitectureSelfTest(args) {
       return runFontDeliverySelfTest(idx >= 0 ? args[idx + 1] : null);
     }],
     ['--self-test-motion-mount', runMotionMountSelfTest],
+    ['--self-test-raster-gate', runRasterGateSelfTest],
   ].find(([flag]) => args.includes(flag));
   return selfTest === undefined ? null : selfTest[1]();
 }
@@ -1133,6 +1289,20 @@ function main() {
   const helperLoadingCheck = helperLoadingReport.check;
   failures += helperLoadingReport.failures;
 
+  // Check 29: Same-site raster URLs in built HTML (BLOCKING)
+  console.log('--- Check 29: Same-Site Raster URLs in Built HTML ---');
+  const rasterCheck = checkRasterImages(projectPath, distRoot, { offerSlug });
+  if (!rasterCheck.ok) {
+    console.log(`[FAIL] ${rasterCheck.message}`);
+    for (const v of rasterCheck.files) {
+      console.log(`   - ${v.file}:${v.line} - ${v.detail}`);
+    }
+    failures++;
+  } else {
+    console.log(`[PASS] ${rasterCheck.message}`);
+  }
+  console.log('');
+
   // Summary
   console.log('================================================================');
   if (failures > 0) {
@@ -1164,6 +1334,7 @@ function main() {
     if (!headSlotCarrierCheck.ok) console.log('   - BaseLayout.astro dropped the page-specific head slot carrier');
     if (!sitemapFinalizerCheck.ok) console.log('   - Sitemap finalizer config/helper pair is missing or stale');
     if (!siteUrlCheck.ok) console.log('   - Site URL config/helper pair is missing or stale');
+    if (!rasterCheck.ok) console.log('   - Same-site raster URLs in built HTML are not map urls or build-emitted webp/avif');
     console.log('\nRefer to skill specification for correction guidance.');
     return 1;
   } else {
@@ -1180,4 +1351,4 @@ if (require.main === module) {
   process.exit(main());
 }
 
-module.exports = { checkHeadSlotCarrier, checkInlineUrlSynthesis, checkSitemapFinalizer, checkSiteUrl, checkHelperLoading };
+module.exports = { checkHeadSlotCarrier, checkInlineUrlSynthesis, checkSitemapFinalizer, checkSiteUrl, checkHelperLoading, checkRasterImages };

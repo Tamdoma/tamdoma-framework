@@ -479,7 +479,7 @@ The finalize step runs once after every `dev-assemble-batch` worker run has fini
 
 | prohibition | rationale | enforcement owner |
 |---|---|---|
-| Raw `<img>` where the image component contract applies | Breaks image optimization and media treatment consistency. | `scripts/verify-astro-architecture.js`, `libraries/prohibitions.md` |
+| Same-site raster URLs in built HTML (`<img src`/`srcset`, `<picture><source srcset>`) that are neither `site-media-map.json` urls nor build-emitted webp/avif files | Ships unoptimized rasters the media pipeline never approved. | `scripts/verify-astro-architecture.js`, `libraries/prohibitions.md` |
 | External decorative assets | Production output must use local, provisioned assets. | `phases/media-asset-integration`, `libraries/prohibitions.md` |
 | Scaffolding commands inside an existing project | Risks nested projects and overwritten configuration. | `phases/environment-check` |
 | Changing an existing package module type | Astro supports `.mjs`; module-type changes are unrelated and risky. | `phases/environment-check` |

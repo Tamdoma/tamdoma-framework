@@ -8,23 +8,33 @@ This subroutine owns the executable prohibition-check commands.
 
 Any of these fails the skill. Run verification before each phase completes.
 
-### Prohibition 0: Raw Image Tags
+### Prohibition 0: Unmapped Raster URLs in Built Output
 
-Never use raw `<img>` tags without explicit width/height:
+Every same-site raster URL the built HTML references — `<img src>`, `<img
+srcset>` candidates and `<picture><source srcset>` candidates (png, jpg,
+jpeg, webp, avif, gif after stripping query/hash and the build `base`) —
+must be a `url` or `candidates[].url` of the published `site-media-map.json`
+(bound offer maps included), or a build-emitted webp/avif file with no copy
+at the same path under `public/`. SVG and remote URLs are outside the rule.
 
-```astro
-<!-- PROHIBITED -->
-<img src={image.src} alt="Photo" />
-<img src="/media/photos/photo.jpg" alt="Photo" />
+```html
+<!-- PROHIBITED: a raw public/ raster ships unoptimized -->
+<img src="/images/hero.png" alt="Hero" />
+<img src="/_astro/legacy.png" alt="Legacy" />  <!-- also copied from public/_astro/ -->
 
-<!-- ALLOWED: Astro Image with dimensions -->
-<Image src={photo} alt="Photo" width={800} height={600} />
-
-<!-- RECOMMENDED: OptimizedImage wrapper -->
-<OptimizedImage src={photo} alt="Photo" />
+<!-- ALLOWED: map-published media and Astro-emitted webp/avif -->
+<img src="/media/photos/hero.webp" srcset="/media/photos/hero-640w.webp 640w" alt="Hero" />
+<img src="/_astro/hero.<hash>.webp" alt="Hero" />
 ```
 
-**Why:** Raw `<img>` without dimensions causes CLS (layout shift) when images load. Always use Astro's `<Image>` component with imported ImageMetadata, or the OptimizedImage wrapper.
+**Why:** the built page is what ships, whatever wrote the `<img>` — a raw
+component, a data-file string or the wrapper's plain-string form. The
+architecture-compliance gate reads `dist/**/*.html` against the bound
+media maps and fails any raster the media pipeline did not publish or the
+build did not emit.
+
+Render rasters through Astro's `<Image>` component with imported
+ImageMetadata, or the OptimizedImage wrapper.
 
 **Reference:** `kit/pattern-optimized-image-template.astro`
 
