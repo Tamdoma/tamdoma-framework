@@ -22,10 +22,17 @@
  * /sitemap-<slug>.xml for every seed/seed.json collection and every
  * approved redirect source from src/emdash/redirect-sources.json
  * (via seed|worker only) are fetched with redirect manual and recorded
- * in the manifest without files.
+ * in the manifest without files. Each distinct absolute og:image or
+ * twitter:image URL whose host matches the approved static origin
+ * (dist-static/.build-origin.json site) is fetched back from the crawled
+ * runtime — never the tag's own host — and its bytes land in dist-emdash
+ * at the URL pathname, so the tree hash and the sitemap-shape social check
+ * see the served image. A fetch that fails, answers non-ok, or whose body
+ * sharp cannot decode stops the crawl with SOCIAL_IMAGE_FETCH_FAILED.
  *
  * Failure codes: USAGE, CRAWL_INPUT_MISSING, CRAWL_FETCH_FAILED,
- * APPROVED_BUILD_MISSING, TEXT_NOT_ON_STATIC, COMPARE_MISMATCH.
+ * APPROVED_BUILD_MISSING, TEXT_NOT_ON_STATIC, COMPARE_MISMATCH,
+ * SOCIAL_IMAGE_FETCH_FAILED.
  * Anything else is CRAWL_COMPARE_FAILED. After writing dist-emdash/ plus
  * .compare-report.json, exits 1 naming the first route+aspect with
  * TEXT_NOT_ON_STATIC when any such issue exists, else 1 with
@@ -36,9 +43,12 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import net from "node:net";
 import path from "node:path";
+import { parse } from "node-html-parser";
+import sharp from "sharp";
 import { treeHash } from "../../_shared/libraries/tree-hash";
 import { startLocalEmDash } from "../../dev-build-astro/kit/emdash/local-dev";
 import { capturePage, comparePages, type CompareIssue } from "./lib/compare";
+import { readBuildOrigin } from "./lib/convert-shared";
 import { recordStep } from "./lib/step-record";
 import { defaultSpawn, makePinnedFetch } from "./verify-go-live";
 
@@ -245,6 +255,15 @@ async function main(): Promise<void> {
       const manifest: ManifestEntry[] = [];
       const routeReports: RouteReport[] = [];
       const issues: CompareIssue[] = [];
+      // Same-site social image URLs: absolute http(s) tag contents whose host
+      // is the approved static origin's. Null or unparseable origin means
+      // nothing counts as same-site.
+      const approvedSite = readBuildOrigin(staticDir);
+      let approvedHost: string | null = null;
+      if (approvedSite !== null) {
+        try { approvedHost = new URL(approvedSite).host; } catch { approvedHost = null; }
+      }
+      const socialImages = new Map<string, string>();
 
       for (const entry of pageMap) {
         const route = entry.route;
@@ -258,6 +277,46 @@ async function main(): Promise<void> {
         const abs = path.join(outDir, rel);
         await mkdir(path.dirname(abs), { recursive: true });
         await writeFile(abs, emdash.html);
+        if (approvedHost !== null && emdash.status >= 200 && emdash.status < 300) {
+          const head = parse(emdash.html).querySelector("head");
+          if (head !== null) {
+            for (const meta of head.querySelectorAll("meta")) {
+              const key = meta.getAttribute("property") ?? meta.getAttribute("name");
+              if (key !== "og:image" && key !== "twitter:image") continue;
+              const content = meta.getAttribute("content");
+              if (content === undefined) continue;
+              let parsed: URL;
+              try { parsed = new URL(content); } catch { continue; }
+              if ((parsed.protocol !== "http:" && parsed.protocol !== "https:") || parsed.host !== approvedHost) continue;
+              if (!socialImages.has(parsed.pathname)) socialImages.set(parsed.pathname, parsed.href);
+            }
+          }
+        }
+      }
+
+      // Refetch each same-site social image from the crawled runtime (the
+      // tag's own host is production and unreachable by design) and save the
+      // bytes under the URL pathname inside dist-emdash before the build
+      // record lands, so the tree hash and the gate see the files.
+      for (const [pathname, tagUrl] of socialImages) {
+        let res: Response;
+        try {
+          res = await fetch(origin + pathname);
+        } catch (error: unknown) {
+          const message = error instanceof Error ? error.message : String(error);
+          throw new CodedError("SOCIAL_IMAGE_FETCH_FAILED", tagUrl + ": " + message);
+        }
+        const body = Buffer.from(await res.arrayBuffer());
+        let decodes = false;
+        if (res.ok) {
+          try { await sharp(body).metadata(); decodes = true; } catch { decodes = false; }
+        }
+        if (!res.ok || !decodes) {
+          throw new CodedError("SOCIAL_IMAGE_FETCH_FAILED", tagUrl);
+        }
+        const imagePath = path.join(outDir, pathname);
+        await mkdir(path.dirname(imagePath), { recursive: true });
+        await writeFile(imagePath, body);
       }
 
       for (const asset of ["/sitemap.xml", "/robots.txt"]) {

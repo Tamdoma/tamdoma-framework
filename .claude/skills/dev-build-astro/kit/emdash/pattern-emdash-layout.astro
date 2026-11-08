@@ -58,6 +58,17 @@ const ANALYTICS_BODY: string = "[ANALYTICS_BODY]";
  *  nested wiring script), emitted after the page chrome so its sibling
  *  controls keep their original body-end position. */
 const ANALYTICS_BANNER: string = "[ANALYTICS_BANNER]";
+
+/** Default social card: write-profile pins [SOCIAL_IMAGE_ORIGIN] to the
+ *  approved static origin and [DEFAULT_SOCIAL_IMAGE] to the source layout's
+ *  declared og:image/twitter:image, else the generated card path; the try
+ *  chain keeps the unsubstituted pattern renderable, falling back to the
+ *  route canonical then Astro.url. */
+const SOCIAL_IMAGE_ORIGIN = "[SOCIAL_IMAGE_ORIGIN]";
+let socialBase: URL;
+try { socialBase = new URL(SOCIAL_IMAGE_ORIGIN); }
+catch { try { socialBase = new URL(seo.canonical ?? ""); } catch { socialBase = Astro.url; } }
+const socialImage = new URL(seo.ogImage ?? "[DEFAULT_SOCIAL_IMAGE]", socialBase).href;
 ---
 
 <!DOCTYPE html>
@@ -78,7 +89,7 @@ const ANALYTICS_BANNER: string = "[ANALYTICS_BANNER]";
     <!-- Open Graph -->
     <meta property="og:title" content={seo.ogTitle} />
     {seo.ogDescription && <meta property="og:description" content={seo.ogDescription} />}
-    {seo.ogImage && <meta property="og:image" content={seo.ogImage} />}
+    <meta property="og:image" content={socialImage} />
     {seo.canonical && <meta property="og:url" content={seo.canonical} />}
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={siteName} />
@@ -87,7 +98,7 @@ const ANALYTICS_BANNER: string = "[ANALYTICS_BANNER]";
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={seo.ogTitle} />
     {seo.ogDescription && <meta name="twitter:description" content={seo.ogDescription} />}
-    {seo.ogImage && <meta name="twitter:image" content={seo.ogImage} />}
+    <meta name="twitter:image" content={socialImage} />
     {seo.canonical && <meta name="twitter:url" content={seo.canonical} />}
 
     <title>{seo.title}</title>
