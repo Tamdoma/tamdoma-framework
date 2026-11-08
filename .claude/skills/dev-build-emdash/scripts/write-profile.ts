@@ -210,6 +210,28 @@ function jsStringLiteral(html: string): string {
   return JSON.stringify(html).split("</").join("<\\/");
 }
 
+/** The source layout's declared social image URL (og:image, else
+ *  twitter:image) carried into the converted layout as the null-ogImage
+ *  default. Only literal content values count: a templated value such as
+ *  {socialImage} — what the converted layout itself emits — is skipped, so a
+ *  rerun keeps the generated /og-image.jpg default. */
+function layoutSocialImage(layoutSource: string): string | null {
+  const metas = parse(layoutSource).querySelectorAll("meta");
+  for (const name of ["og:image", "twitter:image"]) {
+    const meta = metas.find((el) => el.getAttribute("property") === name || el.getAttribute("name") === name);
+    const content = meta?.getAttribute("content");
+    if (content !== undefined && content !== "" && !content.startsWith("{")) return content;
+  }
+  // A rerun's source is the generated layout: the mined value survives as
+  // the seo.ogImage ?? "..." default literal, so recover it from there.
+  const slot = /seo\.ogImage\s*\?\?\s*("(?:[^"\\]|\\.)*")/.exec(layoutSource);
+  if (slot !== null && slot[1] !== undefined) {
+    const parsed = JSON.parse(slot[1]) as unknown;
+    if (typeof parsed === "string" && parsed.length > 0 && !parsed.startsWith("[")) return parsed;
+  }
+  return null;
+}
+
 function extractHtmlLang(layoutSource: string): string | null {
   const match = /<html\b[^>]*\blang\s*=\s*["']([^"']+)["']/.exec(layoutSource);
   if (match === null || match[1] === undefined) return null;
@@ -378,6 +400,8 @@ async function main(): Promise<void> {
   const jsonLdByRoute = jsonLdRouteMap(staticDir);
   const layout = kit("pattern-emdash-layout.astro")
     .replace('"[JSON_LD_BY_ROUTE]"', () => jsonLdByRoute)
+    .replace('"[SOCIAL_IMAGE_ORIGIN]"', () => jsStringLiteral(staticOrigin ?? ""))
+    .replace('"[DEFAULT_SOCIAL_IMAGE]"', () => jsStringLiteral(layoutSocialImage(oldLayout) ?? "/og-image.jpg"))
     .replace('"[ANALYTICS_HEAD]"', jsStringLiteral(markup.head))
     .replace('"[ANALYTICS_BODY]"', jsStringLiteral(markup.body))
     .replace('"[ANALYTICS_BANNER]"', jsStringLiteral(markup.banner))

@@ -1,6 +1,6 @@
 import { afterAll, afterEach, expect, test } from "bun:test";
-import { mkdtemp, rm } from "node:fs/promises";
-import { existsSync, readFileSync } from "node:fs";
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { copyFixture } from "./helpers/index";
@@ -11,6 +11,17 @@ const SCRIPT_DIR = path.join(HERE, "..", "scripts");
 const GATES_PATH = path.join(HERE, "..", "verification-gates.json");
 
 const scratchRoots: string[] = [];
+
+const CARD_TOKENS = `meta:
+  project: "Fixture Banner Site"
+  theme_mode: "light"
+semantic:
+  colors:
+    light:
+      brand:
+        accent: "#985304"
+        onAccent: "#FFFFFF"
+`;
 
 // Registered env values never printed by any script output.
 const FOOTER_VALUE = "Banner Test Footer 9d1e";
@@ -81,6 +92,16 @@ test("simple_banner fixture converts with banner preserved and all gates green",
     outputs[script] = result;
     expect(result.out).not.toContain(FOOTER_VALUE);
     expect(result.exitCode).toBe(0);
+    if (script === "fill-local.ts") {
+      // Converted pages tag /og-image.jpg and crawl-compare fails on an
+      // unserved same-site social image, so the card must exist first
+      // (same contract as crawl-compare.test.ts setupFilledProject).
+      const designDir = path.join(projectDir, "design-system");
+      await mkdir(designDir, { recursive: true });
+      writeFileSync(path.join(designDir, "tokens.yaml"), CARD_TOKENS);
+      const card = run(path.join("..", "..", "dev-build-astro", "scripts", "social-card.ts"), ["--project-path", projectDir, "--design-system", designDir], projectDir);
+      expect(card.exitCode).toBe(0);
+    }
   }
 
   // Transient shared-machine Chrome failures are retryable by contract;

@@ -95,6 +95,10 @@ import SEO from '../components/SEO.astro';
 - **Format:** JPG or PNG
 - **Max file size:** 8MB (recommended < 300KB)
 
+### Default Card
+
+The default card `/og-image.jpg` is generated at `phases/site-media-publish` from the design tokens by `scripts/social-card.ts` (site name on the brand accent color, 1200x630). The blocking `sitemap-shape` gate checks every non-404 page's `og:image`/`twitter:image`: present, absolute, identical within each page, same-site, and resolving to a real JPEG/PNG at least 1200x630 and at most 8 MB.
+
 ### Dynamic OG Images
 
 For dynamic pages, consider generating images at build time or using a service.

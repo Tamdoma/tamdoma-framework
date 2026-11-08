@@ -24,6 +24,9 @@ inputs:
       type: path
       description: Analytics config used by conversion and verification gates.
   optional:
+    - key: design_system_path
+      type: path
+      description: Design-system deliverable directory or tokens.yaml file used to generate the social card.
     - key: redirect_map_path
       type: path
       description: Approved redirect map for seed and worker table split.
@@ -122,14 +125,24 @@ bun .claude/skills/dev-build-emdash/scripts/fill-local.ts \
   --evidence-dir <evidence_dir>
 ```
 
-4. Crawl and compare:
+4. Write the default social card into `public/og-image.jpg` so the crawl serves it:
+
+```bash
+bun .claude/skills/dev-build-astro/scripts/social-card.ts \
+  --project-path <project_path> \
+  --design-system <design_system_path>
+```
+
+A missing input halts with `SOCIAL_CARD_INPUT_MISSING:<input>`.
+
+5. Crawl and compare:
 
 ```bash
 bun .claude/skills/dev-build-emdash/scripts/crawl-compare.ts \
   --project <project_path>
 ```
 
-5. Read `built_root` from `<project_path>/.build-published.json` after crawl-compare completes. Pass that exact absolute path as `<dist_root>` to the verification gates, together with the handoff analytics and composition inputs:
+6. Read `built_root` from `<project_path>/.build-published.json` after crawl-compare completes. Pass that exact absolute path as `<dist_root>` to the verification gates, together with the handoff analytics and composition inputs:
 
 ```bash
 bun .claude/skills/dev-build-emdash/scripts/run-gates.ts \
@@ -139,7 +152,7 @@ bun .claude/skills/dev-build-emdash/scripts/run-gates.ts \
   --analytics-config-path <analytics_config_path>
 ```
 
-6. Export the site package:
+7. Export the site package:
 
 ```bash
 bun .claude/skills/dev-build-emdash/scripts/export.ts \

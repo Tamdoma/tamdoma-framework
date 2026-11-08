@@ -206,16 +206,24 @@ test("documented convert and import routes forward gate inputs and land evidence
   };
   await writeFile(path.join(projectDir, ".navigation-closure-intent.json"), JSON.stringify(closureIntent, null, 2) + "\n");
 
+  // social-card.ts needs a design-system dir; the test writes a minimal
+  // tokens file for it, same shape as crawl-compare.test.ts CARD_TOKENS.
+  const designDir = path.join(projectDir, "design-system");
+  await mkdir(designDir, { recursive: true });
+  await writeFile(path.join(designDir, "tokens.yaml"),
+    'meta:\n  project: "Fixture Site"\n  theme_mode: "light"\nsemantic:\n  colors:\n    light:\n      brand:\n        accent: "#985304"\n        onAccent: "#FFFFFF"\n');
+
   const placeholders: Record<string, string> = {
     "<project_path>": projectDir,
     "<deploy_config_path>": inputs("deploy.yaml"),
     "<analytics_config_path>": inputs("analytics-config.yaml"),
     "<composition_maps_path>": mapsDir,
     "<evidence_dir>": evidenceDir,
+    "<design_system_path>": designDir,
   };
 
   const convertCommands = documentedCommands(CONVERT_DOC);
-  expect(convertCommands.length).toBe(6);
+  expect(convertCommands.length).toBe(7);
   const convertText = convertCommands.join("\n");
   expect(convertText).toContain("--composition-maps-path <composition_maps_path>");
   expect(convertText).toContain("--analytics-config-path <analytics_config_path>");
