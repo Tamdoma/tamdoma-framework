@@ -7589,7 +7589,7 @@ describe('repair-brief-projection', () => {
     expect(fs.existsSync(path.join(repo.root, 'seo/satellite-network/' + NETWORK_ID + '/site-1/04-content/briefs/repairs/page-02.json')), 'no brief written once one fails').toBe(false);
     expect(fs.existsSync(repairsPath(repo)), 'no repair unit dispatched').toBe(false);
     expect(fs.existsSync(findingsPath(repo)), 'no findings doc dispatched').toBe(false);
-    const log = parseLogFacts(fs.readFileSync(path.join(repo.control, 'verify', 'verify.log'), 'utf8'));
-    expect(log.result).toBe('FAILED');
+    const log = parseLogFacts(fs.readFileSync(path.join(repo.control, 'verify', 'verify.log'), 'utf8'), null);
+    expect(log.outcome).toBe('FAILED');
   });
 });
