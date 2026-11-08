@@ -793,6 +793,29 @@ export function singleBlockers(
   return blockers;
 }
 
+export function needsSwapWrite(
+  ctx: SwapContext,
+  ideas: SwapCandidateIdea[],
+  selected: ReadonlyMap<number, string[]>
+): boolean {
+  const cycles = (ctx.ledger.update_cycles as UpdateCycle[] | null | undefined) ?? [];
+  const last = cycles.length === 0 ? null : cycles[cycles.length - 1];
+  const missingOpenEntries = last !== null && last.sites.some((site) => site.state === 'open') &&
+    ctx.neverDeployed.some((siteId) => !last.sites.some((site) => site.site_id === siteId));
+  const taint = last !== null && last.sites.some((site) =>
+    site.state === 'open' && site.ideas.some((entry) =>
+      entry.idea.kind === 'dilutor_refresh' && entry.outcome.status === 'pending' &&
+      entry.idea.candidate_urls.some((url) => ctx.withdrawn.has(url))
+    )
+  );
+  return missingOpenEntries || taint || ideas.some((idea, index) => {
+    if (idea.pending === undefined) return true;
+    const urls = selected.get(index)!;
+    const stored = idea.pending.stored;
+    return urls.length !== stored.length || urls.some((url, at) => url !== stored[at]);
+  });
+}
+
 // The single ledger write both openers share. ideasFor runs inside the
 // mutate callback against the locked ledger and returns the UpdateIdea[] to
 // append for a site ([] appends nothing); it may halt to veto the write.

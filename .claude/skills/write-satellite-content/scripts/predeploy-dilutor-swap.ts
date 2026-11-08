@@ -30,6 +30,7 @@ import {
   coveredCitingSlugs,
   groupCitingPages,
   loadSwapContext,
+  needsSwapWrite,
   recordSwapIdeas,
   repeatsRejectedCandidates,
   selectSwapCandidates,
@@ -158,30 +159,6 @@ export async function main(args: string[]): Promise<number> {
   }
   const cycles = (ctx.ledger.update_cycles as UpdateCycle[] | null | undefined) ?? [];
   const last = cycles.length === 0 ? null : cycles[cycles.length - 1];
-  // Taint forces the write so the drain lands even when this run plans no
-  // idea, full drains included: a pending idea whose candidates are all
-  // withdrawn must not survive the run still choosable — the write persists
-  // the empty list and halts unreplaned (brief criterion 4).
-  const taint = last !== null && last.sites.some((site) =>
-    site.state === 'open' && site.ideas.some((entry) =>
-      entry.idea.kind === 'dilutor_refresh' &&
-      entry.outcome.status === 'pending' &&
-      entry.idea.candidate_urls.some((url) => ctx.withdrawn.has(url))
-    )
-  );
-  if (ideas.length === 0 && plan.ideas.length === 0 && !taint) {
-    // Nothing to open anywhere: no citing site or full pending coverage.
-    // Skip the ledger write; mode mirrors what recordSwapIdeas would report.
-    process.stdout.write(JSON.stringify({
-      network_id: ctx.networkId,
-      cycle_id: last === null ? '' : last.cycle_id,
-      mode: last !== null && last.sites.some((site) => site.state === 'open') ? 'append' : 'create',
-      ideas: [],
-      not_covered: ctx.deployedSites,
-    }) + '\n');
-    return 0;
-  }
-
   const { byIndex, exhausted } = selectSwapCandidates(ideas, pendingBySite, plan.tally);
   if (exhausted.length > 0) {
     const blockers = singleBlockers(ideas, pendingBySite, plan.tally, plan.fixed);
@@ -201,6 +178,16 @@ export async function main(args: string[]): Promise<number> {
         (lost.length === 0 ? '' : ' withdrawn=' + lost.join(',')) +
         (blockedBy === undefined ? '' : ' blocked_by=' + blockedBy);
     }).join('; '));
+  }
+  if (!needsSwapWrite(ctx, ideas, byIndex)) {
+    process.stdout.write(JSON.stringify({
+      network_id: ctx.networkId,
+      cycle_id: last === null ? '' : last.cycle_id,
+      mode: last !== null && last.sites.some((site) => site.state === 'open') ? 'append' : 'create',
+      ideas: [],
+      not_covered: ctx.deployedSites,
+    }) + '\n');
+    return 0;
   }
   // Result lists are looked up by combined-array index: a mutable pending's
   // slugs[0] can collide with a new group's lists key.
