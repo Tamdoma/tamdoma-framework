@@ -204,12 +204,10 @@ describe("check-design-instructions", () => {
 		}
 	});
 
-	test("a site spec missing the constraint is refused", () => {
+	test("a site or network-plan spec missing its constraint block is refused", () => {
 		// network-design-draw criterion 3: every emitted site spec carries
-		// the resolved constraint; the spec gate must refuse one without it.
-		// A network-plan spec has no constraint (the plan writes directions,
-		// not a package), so a plan spec passes without it and its
-		// constraint-bearing sibling still scans clean.
+		// the resolved constraint and every network-plan spec every config
+		// site's constraints; the spec gate refuses either written without.
 		const dir = mkdtempSync(join(tmpdir(), "design-spec-missing-"));
 		try {
 			const site = join(dir, "site.yaml");
@@ -217,6 +215,18 @@ describe("check-design-instructions", () => {
 			const siteResult = run(["--spec", site]);
 			expect(siteResult.status).toBe(1);
 			expect(siteResult.stdout + siteResult.stderr).toContain("constraint");
+			const plan = join(dir, "network-plan.yaml");
+			writeFileSync(plan, [
+				"unit: network-plan",
+				"industry: dental clinics",
+				"site_ids: [site-1]",
+				"directions_path: 00-network/homepage-directions.json",
+				"output: 00-network/homepage-directions.json",
+				"network_root: /seo/satellite-network/net",
+			].join("\n") + "\n");
+			const planResult = run(["--spec", plan]);
+			expect(planResult.status).toBe(1);
+			expect(planResult.stdout + planResult.stderr).toContain("constraints");
 		} finally {
 			rmSync(dir, { recursive: true, force: true });
 		}

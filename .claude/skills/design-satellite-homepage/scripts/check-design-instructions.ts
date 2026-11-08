@@ -128,12 +128,15 @@ function checkSpec(path: string): string[] {
 	if (allowed === null) {
 		return [fail("spec", `${path}: unit must be 'network-plan' or 'site', got ${JSON.stringify(value.unit)}`)];
 	}
-	// network-design-draw: a site spec must carry its drawn constraint so
-	// the writer sees the same shortlists and interval the save check
-	// recomputes; a spec written without it is refused here, never
-	// silently defaulted.
+	// network-design-draw: a site spec must carry its drawn constraint and
+	// a network-plan spec every config site's constraints, so the writers
+	// see the same shortlists and intervals the save check recomputes; a
+	// spec written without them is refused here, never silently defaulted.
 	if (value.unit === "site" && value.constraint === undefined) {
 		failures.push(fail("spec", `${path}: missing constraint block`));
+	}
+	if (value.unit === "network-plan" && value.constraints === undefined) {
+		failures.push(fail("spec", `${path}: missing constraints map`));
 	}
 	for (const key of Object.keys(value)) {
 		if (!allowed.has(key)) {
