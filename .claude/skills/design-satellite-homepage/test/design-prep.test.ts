@@ -1036,6 +1036,20 @@ describe("design-prep site-design constraint (network-design-draw)", () => {
 		}
 	});
 
+	test("network-plan specs emitted for absent or invalid directions pass the spec gate", () => {
+		const specGate: string = join(dirname(SCRIPT), "check-design-instructions.ts");
+		for (const invalidDirections: boolean of [false, true]) {
+			const root: string = fixtureNetwork({ "site-1": {} }, { directions: invalidDirections ? [] : false });
+			try {
+				expect(run("test-network", root).status).toBe(0);
+				const result = spawnSync("bun", [specGate, "--spec", join(root, "00-network", "homepage-design-specs", "network-plan.yaml")], { encoding: "utf8" });
+				expect(result.status, result.stdout + result.stderr).toBe(0);
+			} finally {
+				rmSync(root, { recursive: true });
+			}
+		}
+	});
+
 	test("a built site outside the affected set gets no design handoff, however its package breaks the rule", () => {
 		// Criterion 6: a package dir on disk that prep never classifies emits
 		// no handoff and no spec — scoping, not the new rule, decides design.
