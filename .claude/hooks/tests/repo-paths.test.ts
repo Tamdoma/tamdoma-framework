@@ -61,6 +61,7 @@ const CODE_ENV_KEYED =
   '    if (B !== undefined) process.env.CLAUDE_PROJECT_DIR = B;\n' +
   '    else delete process.env.CLAUDE_PROJECT_DIR;\n' +
   '    console.log("afterEnvBack=" + repoRoot());\n' +
+  '    console.log("claudeDirAfterBack=" + claudeDir());\n' +
   '    resetRepoRootCache();\n' +
   '    try { console.log("afterReset=" + repoRoot()); }\n' +
   '    catch (e) { console.log("afterReset=error:" + (e as Error).message); }\n' +
@@ -209,17 +210,24 @@ test('cached root follows an env restore, a delete and a subdirectory env', () =
 
 test('a bound override wins across env changes until resetRepoRootCache', () => {
   const a = fs.mkdtempSync(path.join(os.tmpdir(), 'repo-paths-a-'));
+  const b = fs.mkdtempSync(path.join(os.tmpdir(), 'repo-paths-b-'));
   const o = gitInit('repo-paths-override-');
   try {
-    const r = runScenario(CHECKOUT_ROOT, { a, b: a, o });
+    // env changes a -> b before the bind and a -> b while it is bound: the
+    // override keeps answering repoRoot and claudeDir until the reset, which
+    // resolves the current env.
+    const r = runScenario(CHECKOUT_ROOT, { a, b, o });
     expect(r.status, 'stderr: ' + r.stderr).toBe(0);
     expect(scenarioLine(r.stdout, 'warm')).toBe(a);
+    expect(scenarioLine(r.stdout, 'afterB')).toBe(b);
     expect(scenarioLine(r.stdout, 'afterOverrideEnv')).toBe(o);
     expect(scenarioLine(r.stdout, 'overrideClaudeDir')).toBe(path.join(o, '.claude'));
     expect(scenarioLine(r.stdout, 'afterEnvBack')).toBe(o);
-    expect(scenarioLine(r.stdout, 'afterReset')).toBe(a);
+    expect(scenarioLine(r.stdout, 'claudeDirAfterBack')).toBe(path.join(o, '.claude'));
+    expect(scenarioLine(r.stdout, 'afterReset')).toBe(b);
   } finally {
     fs.rmSync(a, { recursive: true, force: true });
+    fs.rmSync(b, { recursive: true, force: true });
     fs.rmSync(o, { recursive: true, force: true });
   }
 });
