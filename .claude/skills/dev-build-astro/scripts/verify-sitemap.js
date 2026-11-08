@@ -11,6 +11,7 @@ const {
   sitemapArtifacts
 } = require('./sitemap-slice');
 const { parseDistRoot, assertDistRoot } = require('./lib/dist-dir');
+const sharp = require('sharp');
 
 function findLocProblems(locs, expected, noindex, expectedUrls) {
   const findings = [];
@@ -85,10 +86,10 @@ const HEAD_TAGS = [
   { name: 'twitter:url', select: (head) => head.querySelectorAll('meta').filter((node) => (node.getAttribute('name') || '').toLowerCase() === 'twitter:url').map((node) => (node.getAttribute('content') || '').trim()) }
 ];
 
-function headUrlTags(filePath) {
+function headUrlTags(filePath, tags) {
   const head = parse(fs.readFileSync(filePath, 'utf8')).querySelector('head');
   const values = {};
-  for (const tag of HEAD_TAGS) {
+  for (const tag of tags) {
     values[tag.name] = head === null ? [] : tag.select(head);
   }
   return values;
@@ -102,7 +103,7 @@ function checkHeadTags(distPath, records, policy) {
     if (filePath === null) continue;
     const rel = path.relative(distPath, filePath).split(path.sep).join('/');
     const noindex = record.robots_content.toLowerCase().includes('noindex');
-    const tags = headUrlTags(filePath);
+    const tags = headUrlTags(filePath, HEAD_TAGS);
     if (noindex) {
       for (const tag of HEAD_TAGS) {
         if (tags[tag.name].length > 0) {
@@ -121,6 +122,99 @@ function checkHeadTags(distPath, records, policy) {
         findings.push(`HEAD_TAG_DUPLICATE:${record.route}:${tag.name}:${values.length}`);
       } else if (values[0] !== expected) {
         findings.push(`HEAD_TAG_MISMATCH:${record.route}:${tag.name}:expected=${expected}:actual=${values[0]}`);
+      }
+    }
+  }
+  return findings;
+}
+
+const SOCIAL_IMAGE_TAGS = [
+  { name: 'og:image', select: (head) => head.querySelectorAll('meta').filter((node) => (node.getAttribute('property') || '').toLowerCase() === 'og:image').map((node) => (node.getAttribute('content') || '').trim()) },
+  { name: 'twitter:image', select: (head) => head.querySelectorAll('meta').filter((node) => (node.getAttribute('name') || '').toLowerCase() === 'twitter:image').map((node) => (node.getAttribute('content') || '').trim()) }
+];
+
+const SOCIAL_MAX_BYTES = 8 * 1024 * 1024;
+const SOCIAL_MIN_WIDTH = 1200;
+const SOCIAL_MIN_HEIGHT = 630;
+
+// Bytes-level checks per unique same-site URL: size ceiling first (a >8 MB
+// file still decodes), then a sharp decode proves format and dimensions.
+async function inspectSocialImage(distPath, base, imageUrl) {
+  let pathname = new URL(imageUrl).pathname;
+  if (base !== '/' && pathname.startsWith(base)) pathname = pathname.slice(base.length);
+  const imagePath = path.join(distPath, pathname.replace(/^\/+/, ''));
+  if (!fs.existsSync(imagePath) || !fs.statSync(imagePath).isFile()) {
+    return { code: 'SOCIAL_IMAGE_MISSING', detail: 'actual=file not written to dist at this path:fix=write the image to dist at this path' };
+  }
+  const size = fs.statSync(imagePath).size;
+  if (size > SOCIAL_MAX_BYTES) {
+    return { code: 'SOCIAL_IMAGE_LARGE', detail: `expected=<=8MB:actual=${size} bytes:fix=compress the image under 8MB` };
+  }
+  let metadata;
+  try {
+    metadata = await sharp(imagePath).metadata();
+  } catch {
+    return { code: 'SOCIAL_IMAGE_FORMAT', detail: 'expected=jpeg|png:actual=undecodable bytes:fix=replace with a JPEG or PNG image' };
+  }
+  if (metadata.format !== 'jpeg' && metadata.format !== 'png') {
+    return { code: 'SOCIAL_IMAGE_FORMAT', detail: `expected=jpeg|png:actual=${metadata.format === undefined ? 'undecodable bytes' : metadata.format}:fix=replace with a JPEG or PNG image` };
+  }
+  if (metadata.width < SOCIAL_MIN_WIDTH || metadata.height < SOCIAL_MIN_HEIGHT) {
+    return { code: 'SOCIAL_IMAGE_SMALL', detail: `expected=>=1200x630:actual=${metadata.width}x${metadata.height}:fix=render the card at least 1200x630` };
+  }
+  return null;
+}
+
+// Every page, noindex included, carries exactly one og:image and one
+// twitter:image: absolute http(s), identical, same-site, resolving to a JPEG
+// or PNG under distPath of at least 1200x630 and at most 8MB. Callers exclude
+// 404 when building pages.
+async function checkSocialImages(distPath, pages, urlPolicy) {
+  const findings = [];
+  const siteHost = new URL(urlPolicy.site).host;
+  const base = urlPolicy.base === '/' ? '/' : '/' + String(urlPolicy.base).replace(/^\/+|\/+$/g, '');
+  const imageFindings = new Map();
+
+  for (const page of pages) {
+    const tags = headUrlTags(page.filePath, SOCIAL_IMAGE_TAGS);
+    for (const tag of SOCIAL_IMAGE_TAGS) {
+      const values = tags[tag.name];
+      if (values.length === 0 || values[0] === '') {
+        findings.push(`SOCIAL_TAG_MISSING:${page.route}:${tag.name}:fix=set ${tag.name} to an absolute same-site URL`);
+      } else if (values.length > 1) {
+        findings.push(`SOCIAL_TAG_DUPLICATE:${page.route}:${tag.name}:${values.length}:fix=emit exactly one ${tag.name} tag`);
+      }
+    }
+
+    const og = tags['og:image'];
+    const twitter = tags['twitter:image'];
+    if (og.length !== 1 || twitter.length !== 1 || og[0] === '' || twitter[0] === '') continue;
+    if (og[0] !== twitter[0]) {
+      findings.push(`SOCIAL_TAG_MISMATCH:${page.route}:twitter:image:expected=${og[0]}:actual=${twitter[0]}:fix=point both tags at the same image URL`);
+    }
+
+    for (const tag of SOCIAL_IMAGE_TAGS) {
+      const value = tags[tag.name][0];
+      let parsed;
+      try {
+        parsed = new URL(value);
+      } catch {
+        parsed = null;
+      }
+      if (parsed === null || (parsed.protocol !== 'http:' && parsed.protocol !== 'https:')) {
+        findings.push(`SOCIAL_TAG_ABSOLUTE:${page.route}:${tag.name}:actual=${value}:fix=set ${tag.name} to an absolute same-site URL`);
+        continue;
+      }
+      if (parsed.host !== siteHost) {
+        findings.push(`SOCIAL_TAG_REMOTE:${page.route}:${tag.name}:actual=${value}:fix=point ${tag.name} at ${siteHost}`);
+        continue;
+      }
+      if (!imageFindings.has(value)) {
+        imageFindings.set(value, await inspectSocialImage(distPath, base, value));
+      }
+      const imageFinding = imageFindings.get(value);
+      if (imageFinding !== null) {
+        findings.push(`${imageFinding.code}:${page.route}:${tag.name}:${value}:${imageFinding.detail}`);
       }
     }
   }
@@ -177,7 +271,7 @@ function collectSitemapLocs(distPath, missingDetail, blocking, review) {
   return locs;
 }
 
-function verifyDist(distPath) {
+async function verifyDist(distPath) {
   let records;
   try {
     records = readBuiltRouteIndexability(distPath);
@@ -208,6 +302,18 @@ function verifyDist(distPath) {
 
   blocking.push(...checkHeadTags(distPath, records, policy));
 
+  // noindex pages keep their HEAD rules and still carry social image tags;
+  // only 404 is exempt.
+  const socialPages = [];
+  for (const record of records) {
+    if (record.route === '/404') continue;
+    const filePath = routeFilePath(distPath, record.route);
+    if (filePath === null) continue;
+    const rel = path.relative(distPath, filePath).split(path.sep).join('/');
+    socialPages.push({ filePath, rel, route: record.route, noindex: record.robots_content.toLowerCase().includes('noindex') });
+  }
+  blocking.push(...await checkSocialImages(distPath, socialPages, { site: policy.site, base: policy.base }));
+
   for (const finding of [...blocking, ...review]) {
     console.error(finding);
   }
@@ -224,7 +330,7 @@ function verifyDist(distPath) {
   return 0;
 }
 
-function expectStatus(name, projectPath, expectedStatus, expectedFinding) {
+async function expectStatus(name, projectPath, expectedStatus, expectedFinding) {
   const errors = [];
   const originalError = console.error;
   console.error = (message) => {
@@ -232,7 +338,7 @@ function expectStatus(name, projectPath, expectedStatus, expectedFinding) {
     originalError(message);
   };
 
-  const status = verifyDist(path.join(projectPath, 'dist'));
+  const status = await verifyDist(path.join(projectPath, 'dist'));
   console.error = originalError;
 
   if (status !== expectedStatus) {
@@ -248,7 +354,7 @@ function expectStatus(name, projectPath, expectedStatus, expectedFinding) {
   return 0;
 }
 
-function selfTest() {
+async function selfTest() {
   const fixtureRoot = process.env.SITEMAP_FIXTURE_ROOT || path.join(__dirname, 'fixtures', 'sitemap');
   const cases = [
     ['pass', path.join(fixtureRoot, 'pass'), 0],
@@ -302,7 +408,7 @@ function selfTest() {
 
   let failures = 0;
   for (const [name, projectPath, expectedStatus, expectedFinding] of cases) {
-    const status = expectStatus(name, projectPath, expectedStatus, expectedFinding);
+    const status = await expectStatus(name, projectPath, expectedStatus, expectedFinding);
     if (status !== 0) failures += 1;
   }
   if (failures > 0) return 1;
@@ -354,7 +460,27 @@ function manifestStatus(entry) {
   return null;
 }
 
-function verifyEmdashDist(projectPath, distPath, pageEntryMapPath = undefined) {
+function emdashHtmlFiles(dir) {
+  const out = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const filePath = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      out.push(...emdashHtmlFiles(filePath));
+    } else if (entry.name.endsWith('.html') && entry.name !== '404.html') {
+      out.push(filePath);
+    }
+  }
+  return out;
+}
+
+function emdashPageRoute(rel) {
+  const route = '/' + rel.replace(/\\/g, '/').replace(/\.html$/, '');
+  if (route === '/index') return '/';
+  if (route.endsWith('/index')) return route.slice(0, -'/index'.length);
+  return route;
+}
+
+async function verifyEmdashDist(projectPath, distPath, pageEntryMapPath = undefined) {
   const findings = [];
   const review = [];
 
@@ -464,6 +590,36 @@ function verifyEmdashDist(projectPath, distPath, pageEntryMapPath = undefined) {
     }
   }
 
+  // Social image check runs over every dist-emdash HTML page (minus 404) with
+  // URL identity from the approved static origin, not the crawl transport
+  // origin recorded in dist-emdash/.build-origin.json.
+  const socialFiles = emdashHtmlFiles(distPath);
+  if (socialFiles.length > 0) {
+    const originFindings = [];
+    const approvedSite = [path.join(projectPath, 'dist-static', '.build-origin.json'), path.join(projectPath, 'dist', '.build-origin.json')]
+      .map((originPath) => readJsonInput(originPath, 'SITEMAP_ORIGIN_MISSING', 'SITEMAP_ORIGIN_MALFORMED', originFindings))
+      .map((record) => (record && typeof record.site === 'string' && record.site !== '' ? record.site : null))
+      .map((site) => {
+        if (site === null) return null;
+        try {
+          const parsed = new URL(site);
+          return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? site : null;
+        } catch {
+          return null;
+        }
+      })
+      .find((site) => site !== null);
+    if (approvedSite === undefined) {
+      findings.push(...originFindings);
+    } else {
+      const emdashPages = socialFiles.map((filePath) => {
+        const rel = path.relative(distPath, filePath).split(path.sep).join('/');
+        return { filePath, rel, route: emdashPageRoute(rel), noindex: false };
+      });
+      findings.push(...await checkSocialImages(distPath, emdashPages, { site: approvedSite, base: '/' }));
+    }
+  }
+
   for (const finding of [...findings, ...review]) {
     console.error(finding);
   }
@@ -480,30 +636,35 @@ function verifyEmdashDist(projectPath, distPath, pageEntryMapPath = undefined) {
   return 0;
 }
 
-if (require.main === module) {
+async function main() {
   const args = process.argv.slice(2);
   if (args.includes('--self-test')) {
-    process.exit(selfTest());
+    return selfTest();
   }
 
   const projectPath = path.resolve(args[0] || '.');
   const parsed = parseDistRoot(args);
   if (parsed.error) {
     console.error(`${parsed.error.code}: ${parsed.error.message}`);
-    process.exit(1);
+    return 1;
   }
   const dist = assertDistRoot(projectPath, parsed.distRoot);
   if (dist.error) {
     console.error(`${dist.error.code}: ${dist.error.message}`);
-    process.exit(1);
+    return 1;
   }
   if (flagValue(args, '--runtime') === 'emdash') {
-    process.exit(verifyEmdashDist(projectPath, dist.distRoot, flagValue(args, '--page-entry-map')));
+    return verifyEmdashDist(projectPath, dist.distRoot, flagValue(args, '--page-entry-map'));
   }
-  process.exit(verifyDist(dist.distRoot));
+  return verifyDist(dist.distRoot);
+}
+
+if (require.main === module) {
+  main().then((code) => process.exit(code));
 }
 
 module.exports = {
+  checkSocialImages,
   normalizePathname,
   verifyDist,
   verifyEmdashDist
