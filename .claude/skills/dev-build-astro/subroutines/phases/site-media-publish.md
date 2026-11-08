@@ -84,6 +84,18 @@ bun .claude/skills/dev-build-astro/scripts/site-media-publisher.ts publish \
 
 Pass the same `--bundle-root`, `--compositions`, `--design-system`, and `--offer-slug` values used by `phases/site-media-map`; a mismatch surfaces as `SITE_MEDIA_MAP_STALE`. `--design-system` re-declares the brand lane (the design-system `logo:` path), so publish plans the identical set.
 
+### Step 1b: Generate the social preview card
+
+After publish succeeds, generate the default OpenGraph card:
+
+```bash
+bun .claude/skills/dev-build-astro/scripts/social-card.ts \
+  --project-path <output_path> \
+  --design-system <design_system_path>
+```
+
+It writes (or regenerates) `public/og-image.jpg`: a 1200x630 JPEG rendering the site name (`tokens.yaml` `meta.project`, or `--name`) in `semantic.colors.<scheme>.brand.onAccent` on `brand.accent`. A missing input halts `SOCIAL_CARD_INPUT_MISSING:<input>` before any write.
+
 ### Step 2: What publish does
 
 1. **Stale-map halt:** recomputes the map from canonical inputs; when the committed map differs, halts `SITE_MEDIA_MAP_STALE` — rerun `phases/site-media-map` first, never hand-edit the map.
@@ -115,12 +127,14 @@ It scans `src/**/*.{astro,css,js,ts}` for local URL literals and fails each loca
 | `SITE_MEDIA_PHOTO_UNREADABLE:<identity>` | A photo's verified bytes cannot be decoded or encoded by sharp; halts before candidate writes |
 | `SITE_MEDIA_NAME_COLLISION:<basename>` | Two sources plan one `.webp` destination, or a `-<hash8>` rename lands on a taken URL |
 | `SITE_MEDIA_URL_UNPROVEN:<file>:<url>` | `check` found a local asset URL literal in `src/` absent from the map's proven `url`s |
+| `SOCIAL_CARD_INPUT_MISSING:<input>` | The card script found no value for the named input (a dotted `tokens.yaml` path, `tokens.yaml:<path>` when the file is absent, or `site name`); halts before writing `public/og-image.jpg` |
 
 A `pool_revision` older than the current map revision that still hash-verifies publishes the recorded bytes with a `WARN` line, never the newer file.
 
 ## Output
 
 - Destination bytes written or verified under `public/media/` (`public/offers/<slug>/media/` when bound)
+- `public/og-image.jpg` social preview card generated from the design tokens
 - `site-media-map.json` rewritten with final hashes at `--map-path`
 - `rewritten` list of data-file value replacements
 
