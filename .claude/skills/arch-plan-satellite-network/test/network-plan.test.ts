@@ -3094,7 +3094,6 @@ describe('recorded-pair-rederive', () => {
   test('criterion 4: a rerun whose fit lacks eligibility for a drawn page halts the existing refusal before any rename and records no completed entry', async () => {
     const configPath = await setupNetwork(twoCityConfig);
     await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
-    const before = artifactBytes();
     const completedBefore = readLedger().phase_log.filter((entry) => entry.phase === 'network-plan' && entry.status === 'completed').length;
 
     const input = await previewFitInput(configPath, join(artifactRoot, '00-network'));
@@ -3108,6 +3107,9 @@ describe('recorded-pair-rederive', () => {
       }))
     };
     await writeEligibilityOnly(configPath, join(artifactRoot, '00-network'), ledgerPath, judgments, NOW_RERUN);
+    // The rename check snapshots after the fit reseed: the eligibility file
+    // itself legitimately changed and is not a renamed final artifact.
+    const before = artifactBytes();
 
     const error = await planError(configPath, NOW_RERUN);
     const detail = error.message + ' ' + JSON.stringify((error as { details?: unknown }).details ?? {});
