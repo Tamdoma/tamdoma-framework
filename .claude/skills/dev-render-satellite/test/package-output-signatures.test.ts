@@ -78,6 +78,9 @@ function stageSite(
 	},
 ): Staged {
 	const runRoot = tempRoot(tag);
+	// network-design-draw: the save check resolves network_id from this
+	// file at the artifact root.
+	writeFileSync(join(runRoot, 'network.json'), JSON.stringify({ network_id: 'homepage-chain-2026-q4' }));
 	const siteRoot = join(runRoot, siteId);
 	cpSync(join(CHAIN_SEED, 'sites', siteId), siteRoot, { recursive: true });
 	const pkgDir = join(siteRoot, SITE_PACKAGE_DIR);
@@ -513,7 +516,7 @@ describe('sig-c5 share tags', () => {
 
 // ---------- criterion 6 ----------
 
-const FONT_FILE = 'fonts/inter-latin-400-normal.woff2';
+const FONT_FILE = 'fonts/lexend-zetta-latin-400-normal.woff2';
 
 interface ManifestFont {
 	family: string;

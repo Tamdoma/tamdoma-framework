@@ -121,14 +121,15 @@ describe('font gate at the browser boundary', () => {
       const cssPath: string = join(packageDir, 'site.css');
       writeFileSync(cssPath, readFileSync(cssPath, 'utf8')
         + "\nbody, body * { font-family: serif !important; }"
-        + "\n.font-use-probe { font-family: 'Roboto' !important; }"
-        + "\nbody::before { content: ' '; font-family: 'Roboto' !important; white-space: pre; }\n");
+        + "\nh1, h2, h3, h4, h5, h6 { font-family: 'Archivo' !important; }"
+        + "\n.font-use-probe { font-family: 'Andada Pro' !important; }"
+        + "\nbody::before { content: ' '; font-family: 'Andada Pro' !important; white-space: pre; }\n");
       const chromePath: string = join(packageDir, 'chrome.html');
       writeFileSync(chromePath, readFileSync(chromePath, 'utf8')
         .replace('</body>', '<p class="font-use-probe">汉字</p></body>'));
     });
     try {
-      await gateThrows(fixture, 'Roboto');
+      await gateThrows(fixture, 'Andada Pro');
     } finally {
       fixture.cleanup();
     }
@@ -138,11 +139,12 @@ describe('font gate at the browser boundary', () => {
     const fixture = await fixtureSite((packageDir) => {
       const cssPath: string = join(packageDir, 'site.css');
       writeFileSync(cssPath, readFileSync(cssPath, 'utf8')
-        + "\nbody, body * { font-family: serif, 'Roboto' !important; }"
-        + "\nbody::before { content: ' '; font-family: 'Roboto' !important; white-space: pre; }\n");
+        + "\nbody, body * { font-family: serif, 'Andada Pro' !important; }"
+        + "\nh1, h2, h3, h4, h5, h6 { font-family: 'Archivo' !important; }"
+        + "\nbody::before { content: ' '; font-family: 'Andada Pro' !important; white-space: pre; }\n");
     });
     try {
-      await gateThrows(fixture, 'Roboto');
+      await gateThrows(fixture, 'Andada Pro');
     } finally {
       fixture.cleanup();
     }
@@ -162,11 +164,11 @@ describe('font gate at the browser boundary', () => {
 
   test('corrupt font bytes with a matching manifest sha refuse', async () => {
     const fixture = await fixtureSite((packageDir) => {
-      const fontPath = join(packageDir, 'fonts', 'roboto-latin-400-normal.woff2');
+      const manifestPath = join(packageDir, 'manifest.json');
+      const manifest = readJson<{ fonts: Array<{ files: Array<{ path: string; sha256: string }> }> }>(manifestPath);
+      const fontPath = join(packageDir, manifest.fonts[0].files[0].path);
       const corrupt = Buffer.alloc(128, 0xde);
       writeFileSync(fontPath, corrupt);
-      const manifestPath = join(packageDir, 'manifest.json');
-      const manifest = readJson<{ fonts: Array<{ files: Array<{ sha256: string }> }> }>(manifestPath);
       (manifest.fonts[0] as { files: Array<{ sha256: string }> }).files[0].sha256 = sha(corrupt);
       writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
     });
@@ -182,7 +184,8 @@ describe('font gate at the browser boundary', () => {
       const manifestPath = join(packageDir, 'manifest.json');
       const manifest = readJson<{ fonts: unknown[] }>(manifestPath);
       const facePath = join(packageDir, 'fonts', 'unusedsans-latin-700-normal.woff2');
-      cpSync(join(packageDir, 'fonts', 'roboto-latin-400-normal.woff2'), facePath);
+      const source = manifest.fonts[0] as { files: Array<{ path: string }> };
+      cpSync(join(packageDir, source.files[0].path), facePath);
       manifest.fonts.push({
         family: 'Unused Sans',
         role: 'body',

@@ -27,7 +27,7 @@
           "excerpt": "Skip to content",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > a"
         },
@@ -125,7 +125,7 @@
           "excerpt": "Installers",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > header > details > ul > li:nth-of-type(1) > a"
         },
@@ -177,7 +177,7 @@
           "excerpt": "Leak Detection",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > header > details > ul > li:nth-of-type(2) > a"
         },
@@ -229,7 +229,7 @@
           "excerpt": "Drain Specialists",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > header > details > ul > li:nth-of-type(3) > a"
         },
@@ -281,7 +281,7 @@
           "excerpt": "Tank Sizing",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > header > details > ul > li:nth-of-type(4) > a"
         },
@@ -333,7 +333,7 @@
           "excerpt": "About",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > header > details > ul > li:nth-of-type(5) > a"
         },
@@ -385,7 +385,7 @@
           "excerpt": "Contact",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > header > details > ul > li:nth-of-type(6) > a"
         },
@@ -629,7 +629,7 @@
           "excerpt": "tankless or demand-type water heaters",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > main > p:nth-of-type(3) > a:nth-of-type(1)"
         },
@@ -669,7 +669,7 @@
           "excerpt": "WaterSense labeled bathroom sink faucets and accessories",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > main > p:nth-of-type(3) > a:nth-of-type(2)"
         },
@@ -777,7 +777,7 @@
           "excerpt": "EPA is revising its specification for WaterSense-labeled faucets",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > main > p:nth-of-type(4) > a:nth-of-type(1)"
         },
@@ -817,7 +817,7 @@
           "excerpt": "lead in drinking water",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > main > p:nth-of-type(4) > a:nth-of-type(2)"
         },
@@ -1105,7 +1105,7 @@
           "excerpt": "Skip to content",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > a"
         },
@@ -1203,7 +1203,7 @@
           "excerpt": "Installers",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > header > details > ul > li:nth-of-type(1) > a"
         },
@@ -1255,7 +1255,7 @@
           "excerpt": "Leak Detection",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > header > details > ul > li:nth-of-type(2) > a"
         },
@@ -1307,7 +1307,7 @@
           "excerpt": "Drain Specialists",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > header > details > ul > li:nth-of-type(3) > a"
         },
@@ -1359,7 +1359,7 @@
           "excerpt": "Tank Sizing",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > header > details > ul > li:nth-of-type(4) > a"
         },
@@ -1411,7 +1411,7 @@
           "excerpt": "About",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > header > details > ul > li:nth-of-type(5) > a"
         },
@@ -1463,7 +1463,7 @@
           "excerpt": "Contact",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > header > details > ul > li:nth-of-type(6) > a"
         },
@@ -1509,7 +1509,7 @@
           "excerpt": "Home",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > nav > ol > li:nth-of-type(1) > a"
         },
@@ -1725,7 +1725,7 @@
           "excerpt": "Pima County's building permits resources",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > main > p:nth-of-type(2) > a:nth-of-type(1)"
         },
@@ -1765,7 +1765,7 @@
           "excerpt": "ENERGY STAR's page on heat pump water heaters",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > main > p:nth-of-type(2) > a:nth-of-type(2)"
         },
@@ -3023,7 +3023,7 @@
           "excerpt": "Copper State Rooter",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > main > ul > li:nth-of-type(1) > a"
         },
@@ -3069,7 +3069,7 @@
           "excerpt": "Old Pueblo Drain Co",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > main > ul > li:nth-of-type(2) > a"
         },
@@ -3115,7 +3115,7 @@
           "excerpt": "Acoustic vs Infrared Leak Detection",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > main > ul > li:nth-of-type(3) > a"
         },
@@ -3171,7 +3171,7 @@
           "excerpt": "Skip to content",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > a"
         },
@@ -3269,7 +3269,7 @@
           "excerpt": "Installers",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > header > details > ul > li:nth-of-type(1) > a"
         },
@@ -3321,7 +3321,7 @@
           "excerpt": "Leak Detection",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > header > details > ul > li:nth-of-type(2) > a"
         },
@@ -3373,7 +3373,7 @@
           "excerpt": "Drain Specialists",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > header > details > ul > li:nth-of-type(3) > a"
         },
@@ -3425,7 +3425,7 @@
           "excerpt": "Tank Sizing",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > header > details > ul > li:nth-of-type(4) > a"
         },
@@ -3477,7 +3477,7 @@
           "excerpt": "About",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > header > details > ul > li:nth-of-type(5) > a"
         },
@@ -3529,7 +3529,7 @@
           "excerpt": "Contact",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > header > details > ul > li:nth-of-type(6) > a"
         },
@@ -3575,7 +3575,7 @@
           "excerpt": "Home",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > nav > ol > li:nth-of-type(1) > a"
         },
@@ -3621,7 +3621,7 @@
           "excerpt": "Drain Specialists Ranked",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > nav > ol > li:nth-of-type(2) > a"
         },
@@ -4219,7 +4219,7 @@
           "excerpt": "how to unclog pipes using a drain auger",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > main > p:nth-of-type(4) > a"
         },
@@ -4361,7 +4361,7 @@
           "excerpt": "Arizona Registrar of Contractors",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > main > p:nth-of-type(6) > a:nth-of-type(1)"
         },
@@ -4401,7 +4401,7 @@
           "excerpt": "Taos County's building permit information",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > main > p:nth-of-type(6) > a:nth-of-type(2)"
         },
@@ -4553,7 +4553,7 @@
           "excerpt": "Skip to content",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > a"
         },
@@ -4651,7 +4651,7 @@
           "excerpt": "Installers",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > header > details > ul > li:nth-of-type(1) > a"
         },
@@ -4703,7 +4703,7 @@
           "excerpt": "Leak Detection",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > header > details > ul > li:nth-of-type(2) > a"
         },
@@ -4755,7 +4755,7 @@
           "excerpt": "Drain Specialists",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > header > details > ul > li:nth-of-type(3) > a"
         },
@@ -4807,7 +4807,7 @@
           "excerpt": "Tank Sizing",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > header > details > ul > li:nth-of-type(4) > a"
         },
@@ -4859,7 +4859,7 @@
           "excerpt": "About",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > header > details > ul > li:nth-of-type(5) > a"
         },
@@ -4911,7 +4911,7 @@
           "excerpt": "Contact",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > header > details > ul > li:nth-of-type(6) > a"
         },
@@ -4957,7 +4957,7 @@
           "excerpt": "Home",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > nav > ol > li:nth-of-type(1) > a"
         },
@@ -5003,7 +5003,7 @@
           "excerpt": "Water Heater Installers in Town",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > nav > ol > li:nth-of-type(2) > a"
         },
@@ -7177,7 +7177,7 @@
           "excerpt": "Albuquerque WaterSmart workshops and events",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > main > p:nth-of-type(7) > a:nth-of-type(1)"
         },
@@ -7217,7 +7217,7 @@
           "excerpt": "NSF/ANSI/CAN 61 certification for drinking water components",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > main > p:nth-of-type(7) > a:nth-of-type(2)"
         },
@@ -7257,7 +7257,7 @@
           "excerpt": "plumbing on Wikipedia",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > main > p:nth-of-type(7) > a:nth-of-type(3)"
         },
@@ -7409,7 +7409,7 @@
           "excerpt": "Skip to content",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > a"
         },
@@ -7507,7 +7507,7 @@
           "excerpt": "Installers",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > header > details > ul > li:nth-of-type(1) > a"
         },
@@ -7559,7 +7559,7 @@
           "excerpt": "Leak Detection",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > header > details > ul > li:nth-of-type(2) > a"
         },
@@ -7611,7 +7611,7 @@
           "excerpt": "Drain Specialists",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > header > details > ul > li:nth-of-type(3) > a"
         },
@@ -7663,7 +7663,7 @@
           "excerpt": "Tank Sizing",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > header > details > ul > li:nth-of-type(4) > a"
         },
@@ -7715,7 +7715,7 @@
           "excerpt": "About",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > header > details > ul > li:nth-of-type(5) > a"
         },
@@ -7767,7 +7767,7 @@
           "excerpt": "Contact",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > header > details > ul > li:nth-of-type(6) > a"
         },
@@ -7813,7 +7813,7 @@
           "excerpt": "Home",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > nav > ol > li:nth-of-type(1) > a"
         },
@@ -8097,7 +8097,7 @@
           "excerpt": "news on the WaterSense faucet specification",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > main > p:nth-of-type(3) > a:nth-of-type(1)"
         },
@@ -8137,7 +8137,7 @@
           "excerpt": "overview of tankless or demand-type water heaters",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > main > p:nth-of-type(3) > a:nth-of-type(2)"
         },
@@ -8357,7 +8357,7 @@
           "excerpt": "Skip to content",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > a"
         },
@@ -8455,7 +8455,7 @@
           "excerpt": "Installers",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > header > details > ul > li:nth-of-type(1) > a"
         },
@@ -8507,7 +8507,7 @@
           "excerpt": "Leak Detection",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > header > details > ul > li:nth-of-type(2) > a"
         },
@@ -8559,7 +8559,7 @@
           "excerpt": "Drain Specialists",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > header > details > ul > li:nth-of-type(3) > a"
         },
@@ -8611,7 +8611,7 @@
           "excerpt": "Tank Sizing",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > header > details > ul > li:nth-of-type(4) > a"
         },
@@ -8663,7 +8663,7 @@
           "excerpt": "About",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > header > details > ul > li:nth-of-type(5) > a"
         },
@@ -8715,7 +8715,7 @@
           "excerpt": "Contact",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > header > details > ul > li:nth-of-type(6) > a"
         },
@@ -8761,7 +8761,7 @@
           "excerpt": "Home",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > nav > ol > li:nth-of-type(1) > a"
         },
@@ -8977,7 +8977,7 @@
           "excerpt": "American Society of Plumbing Engineers",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > main > p:nth-of-type(2) > a:nth-of-type(1)"
         },
@@ -9017,7 +9017,7 @@
           "excerpt": "New Mexico Environment Department's approved septic products list",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > main > p:nth-of-type(2) > a:nth-of-type(2)"
         },
@@ -9437,7 +9437,7 @@
           "excerpt": "Skip to content",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > a"
         },
@@ -9535,7 +9535,7 @@
           "excerpt": "Installers",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > header > details > ul > li:nth-of-type(1) > a"
         },
@@ -9587,7 +9587,7 @@
           "excerpt": "Leak Detection",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > header > details > ul > li:nth-of-type(2) > a"
         },
@@ -9639,7 +9639,7 @@
           "excerpt": "Drain Specialists",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > header > details > ul > li:nth-of-type(3) > a"
         },
@@ -9691,7 +9691,7 @@
           "excerpt": "Tank Sizing",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > header > details > ul > li:nth-of-type(4) > a"
         },
@@ -9743,7 +9743,7 @@
           "excerpt": "About",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > header > details > ul > li:nth-of-type(5) > a"
         },
@@ -9795,7 +9795,7 @@
           "excerpt": "Contact",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > header > details > ul > li:nth-of-type(6) > a"
         },
@@ -9841,7 +9841,7 @@
           "excerpt": "Home",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > nav > ol > li:nth-of-type(1) > a"
         },
@@ -9887,7 +9887,7 @@
           "excerpt": "Contact",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > nav > ol > li:nth-of-type(2) > a"
         },
@@ -10171,7 +10171,7 @@
           "excerpt": "EPA WaterSense toilet product search",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > main > p:nth-of-type(3) > a:nth-of-type(1)"
         },
@@ -10211,7 +10211,7 @@
           "excerpt": "City of Tucson permitting FAQ",
           "fontSizePx": 16,
           "fontWeight": 400,
-          "foreground": "rgb(207, 227, 234)",
+          "foreground": "rgb(207, 234, 216)",
           "opacity": 1,
           "selector": "html > body > main > p:nth-of-type(3) > a:nth-of-type(2)"
         },

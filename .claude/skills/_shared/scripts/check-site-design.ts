@@ -28,7 +28,13 @@ import {
   SitePackageViolation,
   validateSitePackage,
   type HeaderPinning,
+  type SitePackage,
 } from '../libraries/site-design';
+import {
+  checkPackageConstraint,
+  drawSiteConstraint,
+  resolveNetworkId,
+} from '../libraries/site-design-constraint';
 import {
   checkPackagePagesRender,
 } from '../../dev-render-satellite/scripts/site-package-render';
@@ -299,13 +305,53 @@ if (resolved !== null) {
 
 const packageDir = join(siteRoot, SITE_PACKAGE_DIR);
 const violations = validateSitePackage(packageDir, [...kinds], contactProfile);
+
+// network-design-draw: the design constraint recomputes from the site's own
+// identity — sitemap.site_id and network.json's network_id (else the
+// artifact root's directory name) — never the spec's copied values. It runs
+// whenever the manifest parses, beside the other findings, so a package
+// failing both sees every refusal in one round.
+let parsedPkg: SitePackage | null = null;
+{
+  const manifestPath = join(packageDir, 'manifest.json');
+  if (existsSync(manifestPath)) {
+    try {
+      parsedPkg = parseSitePackage(readFileSync(manifestPath, 'utf8'));
+    } catch (error) {
+      if (!(error instanceof SitePackageViolation)) throw error;
+    }
+  }
+}
+if (parsedPkg !== null) {
+  const declaredSiteId = (sitemap as { site_id?: unknown }).site_id;
+  // sitemap.site_id is authoritative: a sitemap without it cannot name the
+  // site's identity, so the constraint refuses rather than drawing under
+  // the directory name (which need not be the site).
+  if (typeof declaredSiteId !== 'string' || declaredSiteId === '') {
+    violations.push(new SitePackageViolation(
+      'SITE_PACKAGE_CONSTRAINT_IDENTITY',
+      sitemapPath + ': carries no site_id string',
+    ));
+  } else {
+    const resolved = resolveNetworkId(dirname(siteRoot), declaredSiteId);
+    if ('violation' in resolved) {
+      violations.push(resolved.violation);
+    } else {
+      violations.push(...checkPackageConstraint(
+        parsedPkg,
+        drawSiteConstraint(resolved.networkId, declaredSiteId),
+        declaredSiteId,
+      ));
+    }
+  }
+}
 if (violations.length === 0) {
   // The render rules run beside the validator (renderer-package-cutover
   // criterion 8): a package that cannot emit renderable pages fails the save
   // check with the same SITE_PACKAGE_* rule family the build halts on, and
   // every sitemap page renders through the build's own page emitter plus the
   // audit's carrier check.
-  const pkg = parseSitePackage(readFileSync(join(packageDir, 'manifest.json'), 'utf8'));
+  const pkg = parsedPkg ?? parseSitePackage(readFileSync(join(packageDir, 'manifest.json'), 'utf8'));
   violations.push(...checkPackageRender(packageDir, pkg));
   if (unknownPinning !== undefined) {
     violations.push({

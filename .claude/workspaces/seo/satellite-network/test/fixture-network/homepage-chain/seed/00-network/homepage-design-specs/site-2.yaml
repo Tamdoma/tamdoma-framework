@@ -1,5 +1,21 @@
 unit: site
 site_id: site-2
+constraint:
+  rule_version: '1'
+  heading:
+    - { id: archivo, family: 'Archivo' }
+    - { id: radio-canada, family: 'Radio Canada' }
+    - { id: noto-sans-thai, family: 'Noto Sans Thai' }
+    - { id: battambang, family: 'Battambang' }
+  body:
+    - { id: andada-pro, family: 'Andada Pro' }
+    - { id: marvel, family: 'Marvel' }
+    - { id: elms-sans, family: 'Elms Sans' }
+    - { id: kripa, family: 'Kripa' }
+  accent:
+    hue_centre: 141
+    hue_halfwidth: 15
+    saturation_min: 35
 lockup: integrated
 pinning: static
 arrangements:

@@ -1,0 +1,86 @@
+{
+ "manifest_version": 2,
+ "cycle": 1,
+ "revision": 1,
+ "repairs_used": 0,
+ "theme_mode": "light",
+ "direction": "hand-picked warm disruptor palette for the plumbing network",
+ "palette": {
+  "light": {
+   "border": {
+    "default": "#936691",
+    "subtle": "#654664"
+   },
+   "brand": {
+    "accent": "#12633b",
+    "accentHover": "#0d482b",
+    "onAccent": "#e7ebea"
+   },
+   "surface": {
+    "base": "#f8f4f8",
+    "card": "#fcfafc",
+    "elevated": "#ffffff"
+   },
+   "surface_foreground": {
+    "base": {
+     "body": "text.primary",
+     "heading": "text.primary",
+     "inverse": "text.inverse",
+     "link": "brand.accent",
+     "muted": "text.muted"
+    },
+    "card": {
+     "body": "text.primary",
+     "heading": "text.primary",
+     "inverse": "text.inverse",
+     "link": "brand.accent",
+     "muted": "text.muted"
+    },
+    "elevated": {
+     "body": "text.primary",
+     "heading": "text.primary",
+     "inverse": "text.inverse",
+     "link": "brand.accent",
+     "muted": "text.muted"
+    }
+   },
+   "text": {
+    "inverse": "#2e3625",
+    "muted": "#426f65",
+    "primary": "#29443f",
+    "secondary": "#375b54"
+   }
+  }
+ },
+ "fonts": [
+  {
+   "family": "Inter",
+   "role": "body",
+   "licence": "OFL-1.1",
+   "licence_path": "fonts/OFL.txt",
+   "files": [
+    {
+     "path": "fonts/inter-latin-400-normal.woff2",
+     "sha256": "8909904ab6c872eb994093482a88a28eca2cd95912d7b6fecd72103b0dc07edc",
+     "weight": 400,
+     "style": "normal",
+     "first_screen": true
+    }
+   ]
+  }
+ ],
+ "templates": {
+  "home": "templates/home.html",
+  "service": "templates/service.html",
+  "service_city": "templates/service_city.html",
+  "about": "templates/about.html",
+  "contact": "templates/contact.html",
+  "blog_post": "templates/blog_post.html",
+  "thank_you": "templates/thank_you.html"
+ },
+ "chrome": "chrome.html",
+ "stylesheet": "site.css",
+ "logo": "logo.svg",
+ "mark": "mark.svg",
+ "acceptance": null
+}

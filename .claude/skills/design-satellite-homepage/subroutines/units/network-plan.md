@@ -39,6 +39,10 @@ Rules:
 6. Every entry declares `lockup` — `integrated` (the site name is part of the logo artwork) or `separate` (a mark beside a text wordmark) — and `pinning` — `sticky` or `static`. Pick each site's values so for a network of 3 or more sites each axis takes at least two values and no value covers more than two thirds of the sites.
 7. Every entry declares `arrangements` — one container arrangement per page kind that site's sitemap uses, keyed exactly like `kinds`, each value one of `one-column`, `two-column`, `grid`, `stepped` or `split`. The arrangement is that kind's container arrangement: the designer reads it on the site spec and arranges the kind's page container by it. Pick each kind's values so for a page kind used by 3 or more sites the declared arrangement takes at least two values across those sites and no value covers more than two thirds of them.
 
+Every site carries a drawn design constraint resolved from its network_id and site_id: the heading and body font families are picked from the spec's 4-family role shortlists and brand.accent/brand.accentHover in every palette scheme keep their hue inside the drawn interval (hue_centre ± hue_halfwidth degrees, wrapping at 360°) with HSL saturation at or above saturation_min%.
+
+The resolved constraint overrides conflicting font or colour wording in an existing direction or kind idea. Write directions and kind ideas that steer the design inside each site's constraint rather than naming font families or accent colours it forbids.
+
 ## Repair mode
 
 When `directions_violations` is present (the spec's `violations` field carries the same list), `directions_path` names an existing directions file that already held steering — it is both the old file and the write target. Read it, keep every direction and per-kind idea the violations do not name, and rewrite only the violating entries. A violation naming only an `arrangements` value adds or replaces that value and keeps every direction and idea text unchanged. Then run the gate below until exit 0.
