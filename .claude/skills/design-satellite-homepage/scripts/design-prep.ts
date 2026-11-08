@@ -59,6 +59,10 @@ import { ChromeCopyHalt, parseChromeJson, sectionRoots } from '../../_shared/lib
 import { DESIGN_REPAIR_ALLOWANCE } from '../../_shared/libraries/homepage-design';
 import { SITE_PACKAGE_DIR } from '../../_shared/libraries/site-design';
 import {
+	constraintSpec,
+	drawSiteConstraint,
+} from '../../_shared/libraries/site-design-constraint';
+import {
 	BLOCKED_VARIETY_ROWS_SCHEMA,
 	mergeBlockedVarietyRows,
 	type BlockedVarietyRow,
@@ -437,6 +441,17 @@ async function emitPlanOnly(violations?: string[]): Promise<never> {
 		unit: 'network-plan',
 		industry,
 		site_ids: siteIds,
+		// network-design-draw: the plan steers directions inside each site's
+		// drawn constraint; the same resolved specs every site spec carries.
+		// Keys stay the config site_id while the draw runs under
+		// sitemap.site_id, the identity the save check recomputes.
+		constraints: Object.fromEntries(siteIds.map((siteId) => [
+			siteId,
+			constraintSpec(drawSiteConstraint(
+				networkId,
+				(readJsonIf<{ site_id?: string }>(join(artifactRoot, siteId, '03-ia', 'sitemap.json'))?.site_id) ?? siteId,
+			)),
+		])),
 		directions_path: directionsRel,
 		output: '00-network/homepage-directions.json',
 		network_root: netRel,
@@ -711,6 +726,13 @@ for (const { site_id: siteId } of config.sites) {
 	const spec: Record<string, unknown> = {
 		unit: 'site',
 		site_id: siteId,
+		// network-design-draw: the drawn constraint the writer must satisfy,
+		// resolved from (network_id, sitemap.site_id ?? site directory) the
+		// same way the save check recomputes it.
+		constraint: constraintSpec(drawSiteConstraint(
+			networkId,
+			(readJsonIf<{ site_id?: string }>(join(siteRoot, '03-ia', 'sitemap.json'))?.site_id) ?? siteId,
+		)),
 		industry,
 		direction: direction!.direction,
 		kinds: direction!.kinds,

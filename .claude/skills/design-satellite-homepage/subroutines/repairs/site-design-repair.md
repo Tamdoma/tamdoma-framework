@@ -65,6 +65,10 @@ When `repair.kind` is `rebind` the repair touches only the home template's hero:
 
 The output contract, the reading inputs, the font-fetch step and the constraints are the same as `units/site-design.md`; follow it. Write `manifest.json` with `cycle`, `revision` and `repairs_used` copied from the spec and `acceptance: null`.
 
+Every site carries a drawn design constraint resolved from its network_id and site_id: the heading and body font families are picked from the spec's 4-family role shortlists and brand.accent/brand.accentHover in every palette scheme keep their hue inside the drawn interval (hue_centre ± hue_halfwidth degrees, wrapping at 360°) with HSL saturation at or above saturation_min%.
+
+The spec's `constraint` block names this site's draw the same way `units/site-design.md` describes. The resolved constraint overrides conflicting font or colour wording in an existing direction or kind idea. The package under repair keeps satisfying it: when `repair.reasons` names a font family or an accent colour, or the package violates the constraint after the change, pick a replacement from the spec's `constraint` block and keep the rest of the package unchanged.
+
 The `contact_profile` object carries the site's drawn contact pair resolved to `field_profile`, `layout` and `fields`; each field carries `id`, `label`, `type` and `required`. The contact template renders one control per field in order — `name` set to `id`, `type` rendered as the control's `type` attribute, `<textarea>` for `type: "textarea"`, `required` present as an attribute only when `field.required` is true, the `label` text beside the control — and no other named field. Contact and thank-you template text says nothing about whether a message is sent, delivered, stored, read or answered, or about what the form does or does not do.
 
 ## Final gate

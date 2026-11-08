@@ -11,6 +11,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { load as loadYaml } from "js-yaml";
 import { SITE_PACKAGE_RULES } from "../../_shared/libraries/site-design";
+import { SITE_DESIGN_CONSTRAINT_OVERRIDE, SITE_DESIGN_CONSTRAINT_RULE } from "../../_shared/libraries/site-design-constraint";
 import { ARRANGEMENT_SPREAD_RULE, DIRECTION_SPREAD_RULE } from "./check-homepage-directions";
 
 const DEFAULT_SUBROUTINES_DIR = join(import.meta.dir, "..", "subroutines");
@@ -20,8 +21,8 @@ const DEFAULT_SUBROUTINES_DIR = join(import.meta.dir, "..", "subroutines");
 const FORBIDDEN_TOKENS = ["style_hints:", "section_list:", "layout_catalog:", "layout:"] as const;
 const VENDORED_SKILL = "_shared/libraries/frontend-design/SKILL.md";
 
-const NETWORK_PLAN_KEYS = new Set(["unit", "industry", "site_ids", "directions_path", "output", "network_root"]);
-const SITE_KEYS = new Set(["unit", "site_id", "industry", "direction", "kinds", "sitemap_path", "chrome_path", "bodies_dir", "home_display_path", "photos_path", "site_root", "output_dir", "cycle", "revision", "repairs_used", "repair", "client_link_placement", "contact_profile", "lockup", "pinning", "arrangements"]);
+const NETWORK_PLAN_KEYS = new Set(["unit", "industry", "site_ids", "constraints", "directions_path", "output", "network_root"]);
+const SITE_KEYS = new Set(["unit", "site_id", "industry", "direction", "constraint", "kinds", "sitemap_path", "chrome_path", "bodies_dir", "home_display_path", "photos_path", "site_root", "output_dir", "cycle", "revision", "repairs_used", "repair", "client_link_placement", "contact_profile", "lockup", "pinning", "arrangements"]);
 const REPAIR_KEYS = new Set(["reasons", "revision", "repairs_used", "kind"]);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -69,6 +70,15 @@ export function checkSubroutines(dir: string = DEFAULT_SUBROUTINES_DIR): string[
 		if (!content.includes(VENDORED_SKILL)) {
 			failures.push(fail(name, `subroutines/${rel}: missing vendored skill reference ${VENDORED_SKILL}`));
 		}
+		// network-design-draw: the drawn-constraint rule and its override
+		// clause are authored once in site-design-constraint.ts and carried
+		// verbatim by the writer and repair subroutines.
+		if (!content.includes(SITE_DESIGN_CONSTRAINT_RULE)) {
+			failures.push(fail(name, `subroutines/${rel}: missing the design constraint rule text verbatim`));
+		}
+		if (!content.includes(SITE_DESIGN_CONSTRAINT_OVERRIDE)) {
+			failures.push(fail(name, `subroutines/${rel}: missing the design constraint override clause verbatim`));
+		}
 	}
 
 	const networkPlan = readSubroutine(dir, join("units", "network-plan.md"));
@@ -83,6 +93,14 @@ export function checkSubroutines(dir: string = DEFAULT_SUBROUTINES_DIR): string[
 	}
 	if (!networkPlan.includes(ARRANGEMENT_SPREAD_RULE)) {
 		failures.push(fail("network-plan", "units/network-plan.md: missing the arrangement spread rule text verbatim"));
+	}
+	// network-design-draw: network-plan is a writer too — the same verbatim
+	// pair keeps plan and sites bound to the one rule definition.
+	if (!networkPlan.includes(SITE_DESIGN_CONSTRAINT_RULE)) {
+		failures.push(fail("network-plan", "units/network-plan.md: missing the design constraint rule text verbatim"));
+	}
+	if (!networkPlan.includes(SITE_DESIGN_CONSTRAINT_OVERRIDE)) {
+		failures.push(fail("network-plan", "units/network-plan.md: missing the design constraint override clause verbatim"));
 	}
 
 	// site-design.md is the file that shapes every design — it is the
@@ -109,6 +127,13 @@ function checkSpec(path: string): string[] {
 	const allowed = value.unit === "network-plan" ? NETWORK_PLAN_KEYS : value.unit === "site" ? SITE_KEYS : null;
 	if (allowed === null) {
 		return [fail("spec", `${path}: unit must be 'network-plan' or 'site', got ${JSON.stringify(value.unit)}`)];
+	}
+	// network-design-draw: a site spec must carry its drawn constraint so
+	// the writer sees the same shortlists and interval the save check
+	// recomputes; a spec written without it is refused here, never
+	// silently defaulted.
+	if (value.unit === "site" && value.constraint === undefined) {
+		failures.push(fail("spec", `${path}: missing constraint block`));
 	}
 	for (const key of Object.keys(value)) {
 		if (!allowed.has(key)) {

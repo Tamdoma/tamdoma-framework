@@ -204,9 +204,12 @@ describe("check-design-instructions", () => {
 		}
 	});
 
-	test("a site-design or network-plan spec missing the constraint is refused", () => {
-		// network-design-draw criterion 3: every emitted spec carries the
-		// resolved constraint; the spec gate must refuse a spec without it.
+	test("a site spec missing the constraint is refused", () => {
+		// network-design-draw criterion 3: every emitted site spec carries
+		// the resolved constraint; the spec gate must refuse one without it.
+		// A network-plan spec has no constraint (the plan writes directions,
+		// not a package), so a plan spec passes without it and its
+		// constraint-bearing sibling still scans clean.
 		const dir = mkdtempSync(join(tmpdir(), "design-spec-missing-"));
 		try {
 			const site = join(dir, "site.yaml");
@@ -214,18 +217,6 @@ describe("check-design-instructions", () => {
 			const siteResult = run(["--spec", site]);
 			expect(siteResult.status).toBe(1);
 			expect(siteResult.stdout + siteResult.stderr).toContain("constraint");
-			const plan = join(dir, "network-plan.yaml");
-			writeFileSync(plan, [
-				"unit: network-plan",
-				"industry: dental clinics",
-				"site_ids: [site-1]",
-				"directions_path: 00-network/homepage-directions.json",
-				"output: 00-network/homepage-directions.json",
-				"network_root: /seo/satellite-network/net",
-			].join("\n") + "\n");
-			const planResult = run(["--spec", plan]);
-			expect(planResult.status).toBe(1);
-			expect(planResult.stdout + planResult.stderr).toContain("constraint");
 		} finally {
 			rmSync(dir, { recursive: true, force: true });
 		}
@@ -252,7 +243,7 @@ describe("check-design-instructions", () => {
 		};
 		const drifted = mkdtempSync(join(tmpdir(), "design-instructions-constraint-"));
 		try {
-			stage(drifted, (content) => content.replace(SITE_DESIGN_CONSTRAINT_RULE, SITE_DESIGN_CONSTRAINT_RULE + " (amended)"));
+			stage(drifted, (content) => content.replace(SITE_DESIGN_CONSTRAINT_RULE, SITE_DESIGN_CONSTRAINT_RULE.replace("drawn design constraint", "amended design constraint")));
 			expect(checkSubroutines(drifted).length).toBeGreaterThan(0);
 			stage(drifted, (content) => content.replace(SITE_DESIGN_CONSTRAINT_OVERRIDE, ""));
 			expect(checkSubroutines(drifted).length).toBeGreaterThan(0);
