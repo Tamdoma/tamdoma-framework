@@ -1261,6 +1261,10 @@ describe('predeploy-dilutor-swap opener', () => {
       const firstId = site1Ideas(repo)[0].idea.idea_id;
       const choicePath = writeChoiceFile(repo, cycleId, firstId, [NEW_A, NEW_B, NEW_C], 'page-a');
       const choiceBytes = fs.readFileSync(choicePath, 'utf8');
+      // Age the recorded choice: the judged page body changed, so the file
+      // no longer validates and the first idea is re-shareable again. The
+      // file must still sit untouched when nothing changes.
+      writePageFile(repo, 'site-1', 'page-a', 'article', CITING_BODY + '\nExtra judged paragraph.\n');
 
       const second = await runOpener(repo, OLD2_URL);
       expect(second.code, second.stderr).toBe(0);
