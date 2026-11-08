@@ -49,6 +49,7 @@ export interface SitemapPage {
   url_path: string;
   page_kind: string;
   depth?: number;
+  slug?: string;
 }
 
 export interface CapturePageSpec {
@@ -116,7 +117,7 @@ export const measurementIdentity = async (): Promise<string> => {
 };
 
 // /404 ships as dist/404.html; every other route is <path>/index.html.
-const pageDistFile = (urlPath: string): string =>
+export const pageDistFile = (urlPath: string): string =>
   urlPath === "/404"
     ? "404.html"
     : urlPath === "/"

@@ -2090,8 +2090,8 @@ function cleanupReviewNets(): void {
   reviewNets.length = 0;
 }
 
-interface ReviewSitePage { url_path: string; page_kind: string; depth?: number; html?: string }
-interface ReviewSiteSpec { siteId: string; pages: ReviewSitePage[]; with404?: boolean; bodyText?: string; rendererVersion?: string; designed?: boolean }
+interface ReviewSitePage { url_path: string; page_kind: string; depth?: number; html?: string; photos?: Array<{ file: string; bytes: string }> }
+interface ReviewSiteSpec { siteId: string; pages: ReviewSitePage[]; with404?: boolean; bodyText?: string; rendererVersion?: string; designed?: boolean; emptyPhotosJson?: boolean }
 interface ReviewNetSpec { updateCycles?: object[]; prepare?: boolean; writeVariety?: boolean }
 
 const reviewPageHtml = (siteId: string, page: ReviewSitePage, bodyText: string, routes: string[]): string =>
@@ -2158,6 +2158,23 @@ async function writeReviewNetwork(networkId: string, controlRoot: string, sites:
     for (const page of site.pages) {
       const file = page.url_path === '/' ? 'index.html' : page.url_path.slice(1) + '/index.html';
       writeText(join(dist, file), reviewPageHtml(site.siteId, page, bodyText, navRoutes));
+    }
+    // photo-relevance-review: staged entries land under 06-images/pages/<slug>,
+    // and the built page references the hashed dist asset a verdict binds to.
+    const photoEntries: Array<Record<string, unknown>> = [];
+    for (const page of site.pages) {
+      const slug = page.url_path === '/' ? 'home' : page.url_path.split('/').pop()!;
+      for (const photo of page.photos ?? []) {
+        const href = photoAssetHref(slug, photo.bytes, photo.file.split('.').pop()!);
+        writeText(join(siteRoot, '06-images', 'pages', slug, photo.file), photo.bytes);
+        writeText(join(dist, href.slice(1)), photo.bytes);
+        const pageFile = join(dist, page.url_path === '/' ? 'index.html' : page.url_path.slice(1) + '/index.html');
+        writeText(pageFile, readFileSync(pageFile, 'utf8').replace('</body>', '<img src="' + href + '" alt="photo"></body>'));
+        photoEntries.push({ file: photo.file, page: slug, placement: 'inline', target: '0:after', decorative: true });
+      }
+    }
+    if (photoEntries.length > 0 || site.emptyPhotosJson === true) {
+      writeJson(join(siteRoot, '06-images', 'photos.json'), { _schema_version: '1.0.0', entries: photoEntries, _content_hashes: {} });
     }
     if (site.with404 !== false) writeText(join(dist, '404.html'), '<html><body>' + siteNav(navRoutes) + '<p>not found</p></body></html>');
     writeText(join(dist, 'robots.txt'), 'User-agent: *\nAllow: /\n');
@@ -2297,6 +2314,29 @@ return prepPath;
 }
 
 interface ReviewSpec { result: 'pass' | 'fail'; findings: ReviewFinding[] }
+
+// photo-relevance-review: the hashed asset href the staging writes under
+// dist/assets for a placed photo's bytes (copyHashedAsset's naming).
+const photoAssetHref = (slug: string, bytes: string, ext: string): string =>
+  '/assets/' + slug + '.' + sha256(bytes).slice(0, 16) + '.' + ext;
+
+// Photo verdicts land on the written site review raw: verify's binding
+// checks, not the writer, decide whether the set covers the current entries.
+const writePhotoVerdicts = (networkRoot: string, siteId: string, verdicts: unknown): void => {
+  const reviewPath = join(networkRoot, siteId, '08-review', 'site-review.json');
+  writeJson(reviewPath, { ...readJsonFile<Record<string, unknown>>(reviewPath), photos: verdicts });
+};
+
+// Open cycle marking the named sites affected; every other configured site
+// stays an out-of-cycle peer for the verdict exemption cases.
+const photoCycle = (...affected: string[]): { updateCycles: object[] } => ({
+  updateCycles: [{
+    cycle_id: 'cycle-1',
+    opened_at: '2026-05-10T00:00:00.000Z',
+    sites: affected.map((siteId) => ({ site_id: siteId, suggestions_sha256: sha256('s'), baseline_revision: sha256('r'), baseline_dist_tree_hash: sha256('d'), ideas: [], state: 'open' })),
+    gate_intent: null
+  }]
+});
 
 async function writeFreshSiteReview(networkId: string, siteId: string, spec: ReviewSpec): Promise<void> {
   const networkRoot = networkArtifactRoot(networkId);
@@ -6345,6 +6385,197 @@ async function run(): Promise<CaseResult[]> {
       }
       if (existsSync(join(networkRoot, '08-review', 'repairs.json'))) fail('envelope written on halt');
       return 'pass' as const;
+    } finally {
+      cleanupReviewNets();
+    }
+  }));
+
+  // ---------- photo-relevance-review: verdict coverage, binding and routing ----------
+  // Two pages of the same kind (article) are staged so the real
+  // capturePageSet leaves /filler uncaptured; every photos.json entry still
+  // needs a verdict — criterion 1's coverage boundary is entry coverage, not
+  // capture coverage. Verdicts are hand-written fixtures proving mechanics
+  // only; catch rate is out of scope for this leaf.
+
+  const photoSiteWith = (siteId: string, bytes: [string, string]): ReviewSiteSpec => ({
+    siteId,
+    pages: [
+      { url_path: '/', page_kind: 'home' },
+      { url_path: '/laser', page_kind: 'article', depth: 2, photos: [{ file: 'laser.webp', bytes: bytes[0] }] },
+      { url_path: '/filler', page_kind: 'article', depth: 2, photos: [{ file: 'filler.webp', bytes: bytes[1] }] }
+    ]
+  });
+  const PHOTO_TWO_PAGE_SITES: ReviewSiteSpec[] = [
+    photoSiteWith('site-1', ['laser-bytes', 'filler-bytes']),
+    { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }
+  ];
+  const photoVerdict = (entryIndex: number, urlPath: string, slug: string, bytes: string, result = 'pass', version = '1.0.0'): Record<string, unknown> => ({
+    entry_index: entryIndex,
+    url_path: urlPath,
+    asset_href: photoAssetHref(slug, bytes, 'webp'),
+    rule_version: version,
+    result,
+    shows: 'fixture subject ' + entryIndex
+  });
+  const photoVerdicts = (): Record<string, unknown>[] => [
+    photoVerdict(0, '/laser', 'laser', 'laser-bytes'),
+    photoVerdict(1, '/filler', 'filler', 'filler-bytes')
+  ];
+
+  results.push(await captureCase('photo verdicts cover every current entry even on a page the capture set skips', async () => {
+    const { networkId, networkRoot, controlRoot } = reviewNet('photo-verdicts-cover-2026-q2');
+    try {
+      await stageReviewNetwork(networkId, controlRoot, PHOTO_TWO_PAGE_SITES, {}, photoCycle('site-1'));
+      const captured = captureManifest(networkRoot, 'site-1').pages.map((page) => page.url_path);
+      if (!captured.includes('/laser')) fail('/laser uncaptured: ' + captured.join(','));
+      if (captured.includes('/filler')) fail('/filler captured: ' + captured.join(','));
+      writePhotoVerdicts(networkRoot, 'site-1', photoVerdicts());
+      const envelope = await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+      return envelope.review_results.every((entry) => entry.result === 'pass') ? 'pass' : fail(JSON.stringify(envelope.review_results));
+    } finally {
+      cleanupReviewNets();
+    }
+  }));
+
+  results.push(await expectVerifyHalt(
+    'photo verdicts missing an entry on an uncaptured page halt PHOTO_VERDICTS_INVALID',
+    'photo-verdicts-uncaptured-2026-q2',
+    PHOTO_TWO_PAGE_SITES, {},
+    ['PHOTO_VERDICTS_INVALID', 'site-1', 'entry=1'],
+    photoCycle('site-1'),
+    async (networkRoot) => writePhotoVerdicts(networkRoot, 'site-1', [photoVerdict(0, '/laser', 'laser', 'laser-bytes')])
+  ));
+
+  results.push(await expectVerifyHalt(
+    'photo verdicts naming an entry that does not exist halt PHOTO_VERDICTS_INVALID',
+    'photo-verdicts-phantom-2026-q2',
+    PHOTO_TWO_PAGE_SITES, {},
+    ['PHOTO_VERDICTS_INVALID', 'site-1', 'entry=5'],
+    photoCycle('site-1'),
+    async (networkRoot) => writePhotoVerdicts(networkRoot, 'site-1', [...photoVerdicts(), photoVerdict(5, '/filler', 'filler', 'filler-bytes')])
+  ));
+
+  results.push(await expectVerifyHalt(
+    'photo verdicts naming an asset absent from the entry built page halt PHOTO_VERDICTS_INVALID',
+    'photo-verdicts-href-2026-q2',
+    [
+      photoSiteWith('site-1', ['shared-photo-bytes', 'shared-photo-bytes']),
+      { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }
+    ], {},
+    ['PHOTO_VERDICTS_INVALID', 'site-1', 'entry=0', 'filler'],
+    photoCycle('site-1'),
+    // Identical source bytes on both entries isolate the page-binding leg:
+    // the byte check cannot rescue a href that ships on the other page.
+    async (networkRoot) => writePhotoVerdicts(networkRoot, 'site-1', [
+      { ...photoVerdict(0, '/laser', 'laser', 'shared-photo-bytes'), asset_href: photoAssetHref('filler', 'shared-photo-bytes', 'webp') },
+      photoVerdict(1, '/filler', 'filler', 'shared-photo-bytes')
+    ])
+  ));
+
+  results.push(await expectVerifyHalt(
+    'photo verdicts over a source replaced after the build halt PHOTO_VERDICTS_INVALID',
+    'photo-verdicts-bytes-2026-q2',
+    PHOTO_TWO_PAGE_SITES, {},
+    ['PHOTO_VERDICTS_INVALID', 'site-1', 'entry=0'],
+    photoCycle('site-1'),
+    async (networkRoot) => {
+      writePhotoVerdicts(networkRoot, 'site-1', photoVerdicts());
+      // The build copied the old bytes; the source file was swapped without
+      // a rebuild, so the recorded href no longer matches the source.
+      writeText(join(networkRoot, 'site-1', '06-images', 'pages', 'laser', 'laser.webp'), 'swapped-source-bytes');
+    }
+  ));
+
+  results.push(await expectVerifyHalt(
+    'photo verdicts carrying a different rule version halt PHOTO_VERDICTS_INVALID',
+    'photo-verdicts-version-2026-q2',
+    PHOTO_TWO_PAGE_SITES, {},
+    ['PHOTO_VERDICTS_INVALID', 'site-1', 'entry=0', '0.0.0'],
+    photoCycle('site-1'),
+    async (networkRoot) => writePhotoVerdicts(networkRoot, 'site-1', [
+      photoVerdict(0, '/laser', 'laser', 'laser-bytes', 'pass', '0.0.0'),
+      photoVerdict(1, '/filler', 'filler', 'filler-bytes')
+    ])
+  ));
+
+  results.push(await expectVerifyHalt(
+    'a fail photo verdict in a passing review halts PHOTO_VERDICTS_INVALID',
+    'photo-verdicts-fail-pass-2026-q2',
+    PHOTO_TWO_PAGE_SITES, {},
+    ['PHOTO_VERDICTS_INVALID', 'site-1', 'entry=1'],
+    photoCycle('site-1'),
+    async (networkRoot) => writePhotoVerdicts(networkRoot, 'site-1', [
+      photoVerdict(0, '/laser', 'laser', 'laser-bytes'),
+      photoVerdict(1, '/filler', 'filler', 'filler-bytes', 'fail')
+    ])
+  ));
+
+  results.push(await expectVerifyHalt(
+    'a fail photo verdict without a matching photo finding halts PHOTO_VERDICTS_INVALID',
+    'photo-verdicts-fail-unmatched-2026-q2',
+    PHOTO_TWO_PAGE_SITES,
+    { 'site-1': { result: 'fail', findings: [{ kind: 'photo', photos_path: 'site-1/06-images/photos.json', entry_index: 1, failure: 'off-topic filler photo' }] } },
+    ['PHOTO_VERDICTS_INVALID', 'site-1', 'entry=0'],
+    photoCycle('site-1'),
+    async (networkRoot) => writePhotoVerdicts(networkRoot, 'site-1', [
+      photoVerdict(0, '/laser', 'laser', 'laser-bytes', 'fail'),
+      photoVerdict(1, '/filler', 'filler', 'filler-bytes')
+    ])
+  ));
+
+  results.push(await captureCase('a fail photo verdict with a matching photo finding halts PHOTO_REPAIR_REQUIRED naming the re-place route', async () => {
+    const { networkId, networkRoot, controlRoot } = reviewNet('photo-verdicts-fail-route-2026-q2');
+    try {
+      await stageReviewNetwork(networkId, controlRoot, PHOTO_TWO_PAGE_SITES,
+        { 'site-1': { result: 'fail', findings: [{ kind: 'photo', photos_path: 'site-1/06-images/photos.json', entry_index: 1, failure: 'off-topic filler photo' }] } },
+        photoCycle('site-1'));
+      writePhotoVerdicts(networkRoot, 'site-1', [
+        photoVerdict(0, '/laser', 'laser', 'laser-bytes'),
+        photoVerdict(1, '/filler', 'filler', 'filler-bytes', 'fail')
+      ]);
+      let message = '';
+      try {
+        await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+        fail('verifyRenderedReview did not halt');
+      } catch (error) {
+        if (error instanceof FixtureFail) throw error;
+        message = (error as Error).message;
+      }
+      if (!message.includes('PHOTO_REPAIR_REQUIRED')) fail('halt code ' + message);
+      for (const token of ['site-1', '06-images/photos.json', 'entry=1', '--reply done', '--placements', 'rebuild', 'rendered review']) {
+        if (!message.includes(token)) fail('halt message misses ' + token + ': ' + message);
+      }
+      if (existsSync(join(networkRoot, '08-review', 'repairs.json'))) fail('envelope written on halt');
+      return 'pass' as const;
+    } finally {
+      cleanupReviewNets();
+    }
+  }));
+
+  results.push(await captureCase('a peer review without photo verdicts still passes the gate', async () => {
+    const { networkId, networkRoot, controlRoot } = reviewNet('photo-verdicts-peer-2026-q2');
+    try {
+      // The peer carries its own photos.json entries: the verdict exemption
+      // is peer status, not an empty photo set.
+      await stageReviewNetwork(networkId, controlRoot,
+        [photoSiteWith('site-1', ['laser-bytes', 'filler-bytes']), photoSiteWith('site-2', ['peer-laser', 'peer-filler'])],
+        {}, photoCycle('site-1'));
+      writePhotoVerdicts(networkRoot, 'site-1', photoVerdicts());
+      const envelope = await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+      return envelope.review_results.every((entry) => entry.result === 'pass') ? 'pass' : fail(JSON.stringify(envelope.review_results));
+    } finally {
+      cleanupReviewNets();
+    }
+  }));
+
+  results.push(await captureCase('an affected site whose photos.json has no entries needs no verdicts', async () => {
+    const { networkId, networkRoot, controlRoot } = reviewNet('photo-verdicts-empty-2026-q2');
+    try {
+      await stageReviewNetwork(networkId, controlRoot,
+        [{ siteId: 'site-1', emptyPhotosJson: true, pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }],
+        {}, photoCycle('site-1'));
+      const envelope = await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+      return envelope.review_results.every((entry) => entry.result === 'pass') ? 'pass' : fail(JSON.stringify(envelope.review_results));
     } finally {
       cleanupReviewNets();
     }

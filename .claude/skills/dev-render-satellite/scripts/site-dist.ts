@@ -761,7 +761,7 @@ function photosValidator(schemaPath: string): ValidateFunction {
 	return entry.validate;
 }
 
-function loadPhotosFile(
+export function loadPhotosFile(
 	siteRoot: string,
 	siteId: string,
 ): { entries: PhotoEntry[]; contentHashes: Record<string, string> } {

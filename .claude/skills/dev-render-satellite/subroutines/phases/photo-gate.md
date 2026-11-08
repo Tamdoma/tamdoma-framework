@@ -1,7 +1,7 @@
 ---
 name: phases/photo-gate
 parent_skill: dev-render-satellite
-version: "1.0.0"
+version: "1.1.0"
 description: Collect operator-supplied photos per affected site, run bundle prepare for placement previews, and write validated photos.json files.
 inputs:
   required:
@@ -50,6 +50,7 @@ The placement lane is agent judgment; the script only validates.
 - For each affected site, inspect each candidate photo next to its page: read the page markdown under `04-content/pages/` and open the no-photo render at `06-images/preview/<slug>.html` where one is rendered so placement matches real content, not filenames. Package-era sites without a package have no preview — judge from the page markdown and the page's photo-target catalog instead.
 - Choose each placement by page fit and vary placements across sites where the pages allow: when two placements fit a page equally, prefer the one earlier sites have not used; sameness of placement types across sites is never a failure. `photos.json` on read-only peer sites and earlier affected sites may be read for that tie-break, but there is no required mix and no rule to cover every placement type.
 - Entries name targets from the page's catalog: `hero`, a `data-section` id for `section-background`, or `<block-index>:before|after` for `inline`. One `section-background` photo per section: a second entry for the same section is ignored, so place at most one. Photos live at `06-images/pages/<slug>/<file>`; JPEG or WebP, longest side at most 1600px.
+- Judge each candidate against the photo relevance rule, version `1.0.0` — the same rule the rendered review judges every placed entry by: A photo on a treatment or service page shows that treatment, its equipment, setting or result, and a generic wellness association fails; a setting or location photo passes only inside an identified setting or location section. A home page shows a credible spa or business setting and never presents stock as the actual clinic or staff. A location or landmark page shows the named place, its identity supported by what is visible plus page and provenance context. A different treatment, or an implied medical result the page does not claim, fails. Judge from the image bytes: alt text, file names and generation prompts are never evidence of content.
 - `alt` comes from the image's purpose in the page and is required and non-empty unless `decorative: true`; never derive it from the filename.
 - Leave unusable photos out of placements and record a one-line reason per excluded file in the run report.
 - Emit `placements` as a JSON array of `{site_id, entries: [{file, page, placement, target, decorative, alt?}]}` covering every affected site that received usable photos.
