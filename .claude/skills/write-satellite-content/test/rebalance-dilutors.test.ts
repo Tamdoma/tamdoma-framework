@@ -1290,12 +1290,12 @@ describe('dilutor page groups', () => {
     }]);
     // The withdrawal run re-shares the tainted pending in place: nothing
     // cites W to plan an idea, but the emptied pending re-enters the
-    // selector and holds NEW_C.
+    // selector and offers the saved carrier U plus NEW_C.
     const withdraw = await runPredeploy(repo, W);
     expect(withdraw.code, withdraw.stderr).toBe(0);
     const site4 = lastCycle(repo).sites.find((site) => site.site_id === 'site-4')!;
     expect(site4.ideas.length).toBe(1);
-    expect(site4.ideas[0].idea.candidate_urls).toEqual([NEW_C]);
+    expect(site4.ideas[0].idea.candidate_urls).toEqual([U, NEW_C]);
     expect(site4.ideas[0].outcome.status).toBe('pending');
 
     // The rebalance caller re-shares the same way on a no-new-idea run:
