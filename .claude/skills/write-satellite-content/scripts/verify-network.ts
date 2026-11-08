@@ -103,6 +103,7 @@ import {
   loadProvidersDossier,
   parseMarkdownDocument,
   parseRanking,
+  projectWriterClientLink,
   runReviewPageChecks,
   sha256,
   unknownProperNoun,
@@ -142,6 +143,9 @@ const SKILL_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ajv = new Ajv2020({ allErrors: true, strict: false });
 const validateManifest = ajv.compile(
   JSON.parse(readFileSync(join(SKILL_DIR, 'data', 'weave-manifest.schema.json'), 'utf8')) as object
+);
+const validatePageBrief = ajv.compile(
+  JSON.parse(readFileSync(join(SKILL_DIR, 'data', 'page-brief.schema.json'), 'utf8')) as object
 );
 
 // Every produced item code maps to a repair kind; anything else on a unit is
@@ -2601,7 +2605,16 @@ function repairBrief(
       ...(facts === undefined ? {} : { topic_facts: facts }),
       proper_noun_allowlist: buildPageProperNounAllowlist(site.allowlist, title, site.pagesBySlug.get(bucket.slug) ?? {}, (facts ?? []).map((fact) => fact.publisher), { dilutors: site.dilutorsBySlug.get(bucket.slug) ?? [], citations: site.citations, regions: site.regions }),
       provider_context: site.geography,
-      editorial_identity: site.editorialIdentity,
+      // The page schema takes exactly the five writer-facing fields; a real
+      // 1.1.0 persona's about_title must not reach the brief (D4), matching
+      // prepare-briefs' identity projection.
+      editorial_identity: {
+        identity_id: site.persona.editorial_identity.identity_id,
+        site_reason: site.persona.editorial_identity.site_reason,
+        topic_focus: site.persona.editorial_identity.topic_focus,
+        research_method: site.persona.editorial_identity.research_method,
+        voice: site.persona.editorial_identity.voice,
+      },
       // Pre-direction sites verify without the file; dilutor_choice units are
       // the only repair input that omits direction by contract.
       ...(site.direction === undefined ? {} : {
@@ -2627,21 +2640,22 @@ function repairBrief(
     { dilutors: site.dilutorsBySlug.get(bucket.slug) ?? [], citations: site.citations, regions: site.regions }
   );
 
+  // Every page-style base takes the link plan's client link in the writer's
+  // four-field shape only: a planned body link emits just url/anchor fields,
+  // a stale prep copy drops for absent or footer placements, and synthesized
+  // bases gain the link the plan names (D3).
+  const planRow = site.linkPlan.pages.find((page) => page.slug === bucket.slug);
+  const clientLink = projectWriterClientLink(planRow?.client_link);
+  delete base.client_link;
+  if (clientLink !== null) base.client_link = clientLink;
+
   // A ranked repair carries the page's window — its own recorded one or
   // the run's assignment — so the repair writer reprints exactly it. The
-  // authored client-link context projects from the link plan: non-planned
-  // pages keep no client_link even when a stale prep copy carries one, and
-  // a synthesized base gets the plan's body link plus the dossier context
-  // the repair writer needs (D9).
+  // authored client-link context projects from the link plan: a synthesized
+  // base gets the dossier context the repair writer needs (D9).
   if (bucket.unit_type === 'topn_list') {
     const window = briefWindow(prep) ?? windows.get(bucket.unit_id);
     if (window !== undefined) base.ranked_window = window;
-    const planRow = site.linkPlan.pages.find((page) => page.slug === bucket.slug);
-    if (planRow?.client_link?.position === 'body') {
-      base.client_link = planRow.client_link;
-    } else {
-      delete base.client_link;
-    }
     if (prep === undefined) {
       const plannedSlug = site.linkPlan.site_placement === 'rank' ? (site.linkPlan.rank_topn_slug ?? null) : null;
       base.client_url = site.linkPlan.client_url ?? inputs.dossier.client.website;
@@ -2753,8 +2767,11 @@ export async function main(args: string[]): Promise<number> {
   let pendingCopyState: { file: string; cycle: CopyCycle } | null = null;
   let copyDispositions: JsonRecord[] = [];
 
+  const specRel = (siteId: string, slug: string): string =>
+    'seo/satellite-network/' + networkId + '/' + siteId + '/04-content/briefs/repairs/' + slug + '.json';
   let inputs: Inputs | null = null;
   let windowAssignments: Map<string, RankedWindow> = new Map();
+  let repairBriefs: { bucket: Bucket; brief: JsonRecord }[] = [];
   try {
     inputs = await loadInputs(networkId, artifactRoot);
     // Every URL the ledger permanently withdrew; applyDilutorResolutions
@@ -2993,21 +3010,10 @@ export async function main(args: string[]): Promise<number> {
         ).join('; ')
       );
     }
-  } catch (error) {
-    verdict = 'halt';
-    haltDetail = error instanceof Error ? error.message : String(error);
-    process.stderr.write(haltDetail + '\n');
-  }
-
-  const specRel = (siteId: string, slug: string): string =>
-    'seo/satellite-network/' + networkId + '/' + siteId + '/04-content/briefs/repairs/' + slug + '.json';
-  // A page repair's evidence draft lands at evidence/<slug>.json; a choice
-  // repair's output is the choice file itself (its path).
-  const evidenceRel = (bucket: Bucket): string =>
-    'seo/satellite-network/' + networkId + '/' +
-    (bucket.page_unit ? bucket.site_id + '/04-content/evidence/' + bucket.slug + '.json' : bucket.path);
-
-  if (verdict !== 'halt') {
+    // Compose every repair brief inside the try so a schema halt reaches the
+    // catch: page-unit briefs validate against page-brief.schema.json before
+    // anything is written or dispatched, so an invalid payload never lands
+    // on disk or in the repairs envelope (D5, D6).
     for (const bucket of buckets.values()) {
       const unmapped = bucket.items.some((item) => !(item.code in ITEM_KIND));
       if (unmapped) continue;
@@ -3017,12 +3023,32 @@ export async function main(args: string[]): Promise<number> {
         bucket,
         site,
         bucket.site_id,
-        inputs as Inputs,
+        inputs,
         cycle === null ? null : effectiveIdeas(inputs.ledger, bucket.site_id),
         cycle === null ? null : cycle.cycle_id,
         chromeRepeats,
         windowAssignments
       );
+      if (bucket.page_unit && !validatePageBrief(brief)) {
+        throw haltErr('REPAIR_BRIEF_SCHEMA_INVALID: ' + bucket.site_id + '/' + bucket.slug + ': '
+          + specRel(bucket.site_id, bucket.slug) + ': ' + JSON.stringify(validatePageBrief.errors));
+      }
+      repairBriefs.push({ bucket, brief });
+    }
+  } catch (error) {
+    verdict = 'halt';
+    haltDetail = error instanceof Error ? error.message : String(error);
+    process.stderr.write(haltDetail + '\n');
+  }
+
+  // A page repair's evidence draft lands at evidence/<slug>.json; a choice
+  // repair's output is the choice file itself (its path).
+  const evidenceRel = (bucket: Bucket): string =>
+    'seo/satellite-network/' + networkId + '/' +
+    (bucket.page_unit ? bucket.site_id + '/04-content/evidence/' + bucket.slug + '.json' : bucket.path);
+
+  if (verdict !== 'halt') {
+    for (const { bucket, brief } of repairBriefs) {
       atomicWrite(join(artifactRoot, bucket.site_id, '04-content', 'briefs', 'repairs', bucket.slug + '.json'), JSON.stringify(brief, null, 2) + '\n');
     }
   }

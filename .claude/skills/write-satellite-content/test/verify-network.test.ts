@@ -7310,3 +7310,286 @@ describe('category-total-credit through checkPage', () => {
     expect(flagged!.items).toContain('claim_binding_wrong_provider: 15');
   });
 });
+
+// repair-brief-projection: the plan's client link carries planner-only
+// body_link_planning; every page-style repair brief must carry only the
+// four-field writer projection, and a composed brief the page schema refuses
+// must halt the verifier before any write or dispatch.
+describe('repair-brief-projection', () => {
+  const BODY_LINK_PLANNING = {
+    target_slug: 'best-tucson-hvac',
+    suggested_anchor: 'Client Home',
+    suggested_anchor_type: 'branded',
+    context_hint: 'Place on the client item in the ranked list only.'
+  };
+  const RANKED_BODY = 'Methodology: ranked by Google rating.\n\n1. [Client Home](https://client.example/) leads.\n\n2. Rival Air follows.\n';
+  const RANKED_GEO = () => ({
+    target_city: 'Tucson',
+    providers: [
+      { name: 'Client Co', website: { value: 'https://client.example/', source_url: 'https://phx.example/x', observed_at: '2026-09-01' }, city: { value: 'Tucson', source_url: 'https://phx.example/x', observed_at: '2026-09-01' }, google_rating: { value: 5, source_url: 'https://phx.example/x', observed_at: '2026-09-01' }, google_review_count: null, google_business_profile: null, facts: [] },
+      { name: 'Rival Air', website: { value: 'https://rival.example/', source_url: 'https://phx.example/x', observed_at: '2026-09-01' }, city: { value: 'Tucson', source_url: 'https://phx.example/x', observed_at: '2026-09-01' }, google_rating: { value: 4, source_url: 'https://phx.example/x', observed_at: '2026-09-01' }, google_review_count: null, google_business_profile: null, facts: [] }
+    ],
+    ranking: {
+      criterion: 'google_rating',
+      direction: 'desc',
+      evidence: [
+        { provider: 'Client Co', value: 5, source_url: 'https://phx.example/x', observed_at: '2026-09-01' },
+        { provider: 'Rival Air', value: 4, source_url: 'https://phx.example/x', observed_at: '2026-09-01' }
+      ],
+      order: ['Client Co', 'Rival Air']
+    }
+  });
+  const rankPlanPath = (repo: RepoFixture): string => path.join(contentDir(repo, 'site-1'), 'link-plan.json');
+  const planPages = (repo: RepoFixture): { slug: string; client_link?: Record<string, unknown> }[] =>
+    (JSON.parse(fs.readFileSync(rankPlanPath(repo), 'utf8')) as { pages: { slug: string; client_link?: Record<string, unknown> }[] }).pages;
+  const writePlanPages = (repo: RepoFixture, mutate: (pages: { slug: string; client_link?: Record<string, unknown> }[]) => void): void => {
+    const file = rankPlanPath(repo);
+    const doc = JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, unknown>;
+    mutate(doc.pages as { slug: string; client_link?: Record<string, unknown> }[]);
+    writeJson(file, doc);
+  };
+  const projected = (link: Record<string, unknown>): Record<string, unknown> => ({
+    url: link.url, anchor_type: link.anchor_type, anchor_text: link.anchor_text, position: 'body'
+  });
+
+  test('a topn repair brief projects the plan client link and the emitted spec assembles, for copied and synthesized bases', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeProviders(repo, [RANKED_GEO()]);
+    writeLinkPlan(repo, 'site-1', 'rank', [
+      { slug: 'best-tucson-hvac', page_kind: 'topn_list' },
+      { slug: 'synth-topn', page_kind: 'topn_list' }
+    ], 'best-tucson-hvac');
+    // The real 0.2.0 rank plan carries planner-only body_link_planning on the
+    // linked row; a writer-facing brief must never see it.
+    writePlanPages(repo, (pages) => {
+      const row = pages.find((page) => page.slug === 'best-tucson-hvac')!;
+      row.client_link = { ...CLIENT, position: 'body', body_link_planning: BODY_LINK_PLANNING };
+    });
+    writePage(repo, 'site-1', 'best-tucson-hvac', 'topn_list', RANKED_BODY);
+    writeBriefWith(repo, 'site-1', 'best-tucson-hvac', 'topn_list', { client_link: CLIENT, planned_topn_slug: 'best-tucson-hvac' });
+    writeEvidence(repo, 'site-1', 'best-tucson-hvac');
+    // synth-topn has no prep brief: the repair base is synthesized, its kind
+    // and url come from the page frontmatter.
+    writePage(repo, 'site-1', 'synth-topn', 'topn_list', RANKED_BODY);
+    writeEvidence(repo, 'site-1', 'synth-topn');
+    writeWeaveManifest(repo, 'site-1', [
+      { slug: 'best-tucson-hvac', kind: 'topn_list' },
+      { slug: 'synth-topn', kind: 'topn_list' }
+    ]);
+    // A real 1.1.0 persona identity carries about_title, which the page-brief
+    // schema refuses; the synthesized base must project the five fields.
+    const personaFile = path.join(repo.artifact, 'site-1', '01-persona', 'persona.json');
+    const personaDoc = JSON.parse(fs.readFileSync(personaFile, 'utf8')) as { editorial_identity: Record<string, unknown> };
+    personaDoc.editorial_identity = { ...IDENTITY, about_title: 'The Fixture Desk' };
+    writeJson(personaFile, personaDoc);
+    writeLedger(repo, ['site-1'], [{
+      cycle_id: 'cycle-1', opened_at: '2026-09-02T00:00:00Z', gate_intent: null,
+      sites: [cycleSite('site-1', [
+        pendingIdea({ kind: 'refresh', idea_id: 'idea-r1', slug: 'best-tucson-hvac', source_body_sha256: pageHash(repo, 'site-1', 'best-tucson-hvac'), angle: 'seasonal', rationale: 'stale' }),
+        pendingIdea({ kind: 'refresh', idea_id: 'idea-r2', slug: 'synth-topn', source_body_sha256: pageHash(repo, 'site-1', 'synth-topn'), angle: 'seasonal', rationale: 'stale' })
+      ])]
+    }]);
+    const handoff = writeGateHandoff(repo);
+
+    const first = await runVerify(repo, handoff);
+    expect(first.code, 'verify: ' + first.stderr + first.stdout).toBe(0);
+    const repairs = readRepairs(repo).repairs;
+    const copiedEntry = repairs.find((entry) => entry.unit_id === 'site-1/best-tucson-hvac')!;
+    const synthEntry = repairs.find((entry) => entry.unit_id === 'site-1/synth-topn')!;
+    expect(copiedEntry).toBeDefined();
+    expect(synthEntry).toBeDefined();
+    const copiedBrief = JSON.parse(fs.readFileSync(repairSpecAbs(repo, copiedEntry), 'utf8')) as {
+      client_link?: Record<string, unknown>;
+      update?: { cycle_id: string; ideas: { idea: { idea_id: string } }[] };
+    };
+    // Copied base: the projection replaces the prep copy's link; planner
+    // fields never reach the writer.
+    expect(copiedBrief.client_link).toEqual(projected(CLIENT as unknown as Record<string, unknown>));
+    expect('body_link_planning' in (copiedBrief.client_link ?? {})).toBe(false);
+    expect(copiedBrief.update?.cycle_id).toBe('cycle-1');
+    expect(copiedBrief.update?.ideas.map((entry) => entry.idea.idea_id)).toEqual(['idea-r1']);
+    expect(
+      validateBriefSchema(copiedBrief),
+      'copied repair brief: ' + JSON.stringify(validateBriefSchema.errors)
+    ).toBe(true);
+    // synth-topn's row carries no planned body link: the projection removes
+    // the link entirely even though the update idea still repairs the page.
+    const synthBrief = JSON.parse(fs.readFileSync(repairSpecAbs(repo, synthEntry), 'utf8')) as Record<string, unknown>;
+    expect('client_link' in synthBrief).toBe(false);
+    expect(validateBriefSchema(synthBrief), 'synth brief: ' + JSON.stringify(validateBriefSchema.errors)).toBe(true);
+
+    // The emitted spec path feeds the real assembler: a session body with
+    // the sentinel plus evidence bound to the assembled body passes.
+    const draft = RANKED_BODY.replace(CLIENT_LINK_MD, BODY_LINK_SENTINEL);
+    const planPage: LinkPlanPage = { slug: 'best-tucson-hvac', page_kind: 'topn_list', client_link: CLIENT, cross_links: [] };
+    const finalBody = '\n' + injectClientLink(draft, planPage).body.trimStart();
+    const bodyPath = path.join(contentDir(repo, 'site-1'), 'bodies', 'best-tucson-hvac.body.md');
+    writeFile(bodyPath, draft);
+    writeJson(path.join(contentDir(repo, 'site-1'), 'evidence', 'best-tucson-hvac.json'), {
+      _schema_version: '1.0.0',
+      slug: 'best-tucson-hvac',
+      meta_description: 'Description for best-tucson-hvac',
+      anchor_judgments_body_sha256: sha256(finalBody),
+      anchor_judgments: judgmentsFor(finalBody),
+      claim_bindings: [],
+      applied_ideas: [{ cycle_id: 'cycle-1', idea_id: 'idea-r1' }],
+      session_id: 'session-2',
+      tool_use_id: 'toolu-2'
+    });
+    const asm = await runScript(repo, ASSEMBLE, [repairSpecAbs(repo, copiedEntry), bodyPath]);
+    expect(asm.code, 'assembly: ' + asm.stderr + asm.stdout).toBe(0);
+    expect(asm.stdout).toContain('ASSEMBLY_OK best-tucson-hvac');
+    const writtenBody = parseMarkdownDocument(
+      fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'pages', 'best-tucson-hvac.md'), 'utf8')
+    ).body;
+    expect(writtenBody).toContain(CLIENT_LINK_MD);
+
+    // Re-plan as if synth-topn were the planned page and its prep brief had
+    // never been written: the synthesized base must carry the projected link
+    // and pass the schema with the persona's full editorial identity.
+    writeJson(rankPlanPath(repo), {
+      ...(JSON.parse(fs.readFileSync(rankPlanPath(repo), 'utf8')) as Record<string, unknown>),
+      rank_topn_slug: 'synth-topn',
+      pages: planPages(repo).map((page) =>
+        page.slug === 'best-tucson-hvac'
+          ? (({ client_link: _dropped, ...rest }) => rest)(page)
+          : page.slug === 'synth-topn'
+            ? { ...page, client_link: { ...CLIENT, position: 'body', body_link_planning: { ...BODY_LINK_PLANNING, target_slug: 'synth-topn' } } }
+            : page)
+    });
+    const second = await runVerify(repo, handoff);
+    expect(second.code, 're-verify: ' + second.stderr + second.stdout).toBe(0);
+    const synthEntry2 = readRepairs(repo).repairs.find((entry) => entry.unit_id === 'site-1/synth-topn')!;
+    expect(synthEntry2).toBeDefined();
+    const synthBrief2 = JSON.parse(fs.readFileSync(repairSpecAbs(repo, synthEntry2), 'utf8')) as {
+      client_link?: Record<string, unknown>;
+      editorial_identity?: Record<string, unknown>;
+      update?: { cycle_id: string; ideas: { idea: { idea_id: string } }[] };
+    };
+    expect(synthBrief2.client_link).toEqual(projected(CLIENT as unknown as Record<string, unknown>));
+    expect(synthBrief2.update?.cycle_id).toBe('cycle-1');
+    expect(synthBrief2.update?.ideas.map((entry) => entry.idea.idea_id)).toEqual(['idea-r2']);
+    expect(
+      validateBriefSchema(synthBrief2),
+      'synthesized repair brief: ' + JSON.stringify(validateBriefSchema.errors)
+    ).toBe(true);
+    // The schema pass implies the five-field identity projection:
+    // about_title is gone but the writer-facing fields stay.
+    expect(synthBrief2.editorial_identity).toEqual(IDENTITY);
+    // The de-planned page loses its copied link on the same run.
+    const copiedEntry2 = readRepairs(repo).repairs.find((entry) => entry.unit_id === 'site-1/best-tucson-hvac')!;
+    const copiedBrief2 = JSON.parse(fs.readFileSync(repairSpecAbs(repo, copiedEntry2), 'utf8')) as Record<string, unknown>;
+    expect('client_link' in copiedBrief2).toBe(false);
+    expect(validateBriefSchema(copiedBrief2), 'de-planned brief: ' + JSON.stringify(validateBriefSchema.errors)).toBe(true);
+
+    // The synthesized base assembles too: same sentinel draft flow.
+    const synthDraft = RANKED_BODY.replace(CLIENT_LINK_MD, BODY_LINK_SENTINEL);
+    const synthPlanPage: LinkPlanPage = { slug: 'synth-topn', page_kind: 'topn_list', client_link: CLIENT, cross_links: [] };
+    const synthFinal = '\n' + injectClientLink(synthDraft, synthPlanPage).body.trimStart();
+    const synthBodyPath = path.join(contentDir(repo, 'site-1'), 'bodies', 'synth-topn.body.md');
+    writeFile(synthBodyPath, synthDraft);
+    writeJson(path.join(contentDir(repo, 'site-1'), 'evidence', 'synth-topn.json'), {
+      _schema_version: '1.0.0',
+      slug: 'synth-topn',
+      meta_description: 'Description for synth-topn',
+      anchor_judgments_body_sha256: sha256(synthFinal),
+      anchor_judgments: judgmentsFor(synthFinal),
+      claim_bindings: [],
+      applied_ideas: [{ cycle_id: 'cycle-1', idea_id: 'idea-r2' }],
+      session_id: 'session-2',
+      tool_use_id: 'toolu-2'
+    });
+    const asm2 = await runScript(repo, ASSEMBLE, [repairSpecAbs(repo, synthEntry2), synthBodyPath]);
+    expect(asm2.code, 'synth assembly: ' + asm2.stderr + asm2.stdout).toBe(0);
+    expect(asm2.stdout).toContain('ASSEMBLY_OK synth-topn');
+    const synthWritten = parseMarkdownDocument(
+      fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'pages', 'synth-topn.md'), 'utf8')
+    ).body;
+    expect(synthWritten).toContain(CLIENT_LINK_MD);
+  });
+
+  test('non-topn page repairs project a planned body link and drop stale copies for absent or footer placements', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeProviders(repo);
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'home', page_kind: 'home' }, { slug: 'page-02' }, { slug: 'page-03' }], 'home');
+    writePlanPages(repo, (pages) => {
+      pages.find((page) => page.slug === 'home')!.client_link = {
+        ...CLIENT, position: 'body', body_link_planning: { ...BODY_LINK_PLANNING, target_slug: 'home' }
+      };
+      pages.find((page) => page.slug === 'page-03')!.client_link = { ...CLIENT, position: 'footer' };
+    });
+    // home: planned body link, no prep brief -> synthesized base carries the
+    // projection. Its missing body link makes client_link_missing the finding.
+    writePage(repo, 'site-1', 'home', 'home', 'intro.\n\nThe Acme Consortium matters.\n');
+    writeEvidence(repo, 'site-1', 'home');
+    // page-02/page-03: stale prep client_link must not survive; unplanned and
+    // footer placements carry no link.
+    writePage(repo, 'site-1', 'page-02', 'article', 'intro.\n\nThe Acme Consortium matters.\n');
+    writeBriefWith(repo, 'site-1', 'page-02', 'article', { client_link: CLIENT });
+    writeEvidence(repo, 'site-1', 'page-02');
+    writePage(repo, 'site-1', 'page-03', 'article', 'intro.\n\nThe Acme Consortium matters.\n');
+    writeBriefWith(repo, 'site-1', 'page-03', 'article', { client_link: CLIENT });
+    writeEvidence(repo, 'site-1', 'page-03');
+    writeWeaveManifest(repo, 'site-1', [
+      { slug: 'home', kind: 'home' },
+      { slug: 'page-02', kind: 'article' },
+      { slug: 'page-03', kind: 'article' }
+    ]);
+    writeLedger(repo, ['site-1'], null);
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'verify: ' + r.stderr + r.stdout).toBe(0);
+    const repairs = readRepairs(repo).repairs;
+    const homeEntry = repairs.find((entry) => entry.unit_id === 'site-1/home')!;
+    const absentEntry = repairs.find((entry) => entry.unit_id === 'site-1/page-02')!;
+    const footerEntry = repairs.find((entry) => entry.unit_id === 'site-1/page-03')!;
+    for (const entry of [homeEntry, absentEntry, footerEntry]) expect(entry).toBeDefined();
+    const homeBrief = JSON.parse(fs.readFileSync(repairSpecAbs(repo, homeEntry), 'utf8')) as { client_link?: Record<string, unknown> };
+    const absentBrief = JSON.parse(fs.readFileSync(repairSpecAbs(repo, absentEntry), 'utf8')) as Record<string, unknown>;
+    const footerBrief = JSON.parse(fs.readFileSync(repairSpecAbs(repo, footerEntry), 'utf8')) as Record<string, unknown>;
+    expect(homeBrief.client_link).toEqual(projected(CLIENT as unknown as Record<string, unknown>));
+    expect('client_link' in absentBrief).toBe(false);
+    expect('client_link' in footerBrief).toBe(false);
+    for (const brief of [homeBrief, absentBrief, footerBrief]) {
+      expect(validateBriefSchema(brief), 'repair brief: ' + JSON.stringify(validateBriefSchema.errors)).toBe(true);
+    }
+  });
+
+  test('a schema-invalid composed repair brief halts verify before writing or dispatching any unit', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeProviders(repo);
+    writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'page-01' }, { slug: 'page-02' }]);
+    writePage(repo, 'site-1', 'page-01', 'article', 'intro.\n\nThe Acme Consortium matters.\n');
+    // A stale field no projection removes: the composed brief fails the page
+    // schema and must never reach disk or the repairs envelope.
+    writeBriefWith(repo, 'site-1', 'page-01', 'article', { bogus_planner_field: true });
+    writeEvidence(repo, 'site-1', 'page-01');
+    writePage(repo, 'site-1', 'page-02', 'article', 'intro.\n\nThe Acme Consortium matters.\n');
+    writeBrief(repo, 'site-1', 'page-02', 'article');
+    writeEvidence(repo, 'site-1', 'page-02');
+    writeWeaveManifest(repo, 'site-1', [
+      { slug: 'page-01', kind: 'article' },
+      { slug: 'page-02', kind: 'article' }
+    ]);
+    writeLedger(repo, ['site-1'], null);
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'verify: ' + r.stderr + r.stdout).toBe(1);
+    expect(r.stderr).toContain('VERIFY_REPAIR_BRIEF_SCHEMA_INVALID');
+    expect(r.stderr).toContain('site-1/page-01');
+    expect(r.stderr).toContain('briefs/repairs/page-01.json');
+    expect(r.stderr).toContain('bogus_planner_field');
+    const repairSpec = path.join(repo.root, 'seo/satellite-network/' + NETWORK_ID + '/site-1/04-content/briefs/repairs/page-01.json');
+    expect(fs.existsSync(repairSpec), 'invalid payload never written').toBe(false);
+    expect(fs.existsSync(path.join(repo.root, 'seo/satellite-network/' + NETWORK_ID + '/site-1/04-content/briefs/repairs/page-02.json')), 'no brief written once one fails').toBe(false);
+    expect(fs.existsSync(repairsPath(repo)), 'no repair unit dispatched').toBe(false);
+    expect(fs.existsSync(findingsPath(repo)), 'no findings doc dispatched').toBe(false);
+    const log = parseLogFacts(fs.readFileSync(path.join(repo.control, 'verify', 'verify.log'), 'utf8'), null);
+    expect(log.outcome).toBe('FAILED');
+  });
+});

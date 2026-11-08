@@ -2894,3 +2894,47 @@ describe('ranked window assignment', () => {
     expect(new Set(openings).size).toBeLessThan(windows.length);
   });
 });
+
+// repair-brief-projection criterion 5: prep keeps its own composed-brief
+// guard while the projection moves to the shared helper — a brief the page
+// schema refuses is rejected before anything is written.
+describe('repair-brief-projection prep guard', () => {
+  test('prep rejects a composed brief the page schema refuses', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeSite(repo, 'site-1', pages(1));
+    writePools(repo);
+    // A pending new_article whose authored slug carries a space: the ledger
+    // schema accepts it but page-brief's slug pattern refuses the composed
+    // brief, so prep halts inside briefJson before any write.
+    writeLedger(repo, ['site-1'], [
+      {
+        cycle_id: 'cycle-1',
+        opened_at: '2026-09-02T00:00:00Z',
+        sites: [
+          cycleSite('site-1', [
+            pendingIdea({
+              kind: 'new_article',
+              idea_id: 'idea-1',
+              subject: 'tankless water heaters',
+              title: 'Fancy Authored Title',
+              slug: 'fancy authored slug',
+              page_kind: 'article',
+              group: 'Pipes',
+              rationale: 'fresh'
+            })
+          ])
+        ],
+        gate_intent: null
+      }
+    ]);
+    const r = await runPrep(repo);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(1);
+    expect(r.stderr).toContain('PREP_BRIEF_SCHEMA_INVALID');
+    expect(r.stderr).toContain('fancy authored slug');
+    expect(
+      fs.existsSync(path.join(repo.artifact, 'site-1/04-content/briefs/fancy authored slug.json')),
+      'invalid brief never written'
+    ).toBe(false);
+  });
+});
