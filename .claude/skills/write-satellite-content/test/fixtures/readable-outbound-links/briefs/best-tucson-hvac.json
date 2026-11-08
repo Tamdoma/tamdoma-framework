@@ -42,17 +42,17 @@
         },
         "google_rating": {
           "value": 4.9,
-          "source_url": "https://profiles.example/sunrise-air",
+          "source_url": "https://www.google.com/maps/place/Sunrise-Air-Tucson",
           "observed_at": "2026-09-26"
         },
         "google_review_count": {
           "value": 612,
-          "source_url": "https://profiles.example/sunrise-air",
+          "source_url": "https://www.google.com/maps/place/Sunrise-Air-Tucson",
           "observed_at": "2026-09-26"
         },
         "google_business_profile": {
           "value": "https://www.google.com/maps/place/Sunrise-Air-Tucson",
-          "source_url": "https://profiles.example/sunrise-air",
+          "source_url": "https://www.google.com/maps/place/Sunrise-Air-Tucson",
           "observed_at": "2026-09-26"
         },
         "facts": [
@@ -61,7 +61,12 @@
             "source_url": "https://profiles.example/sunrise-air",
             "observed_at": "2026-09-26"
           }
-        ]
+        ],
+        "maps_read": {
+          "url": "https://www.google.com/maps/place/Sunrise-Air-Tucson",
+          "observed_at": "2026-09-26",
+          "outcome": "profile"
+        }
       },
       {
         "name": "Valley Comfort",
@@ -77,17 +82,17 @@
         },
         "google_rating": {
           "value": 4.6,
-          "source_url": "https://profiles.example/valley-comfort",
+          "source_url": "https://www.google.com/maps/place/Valley-Comfort-Tucson",
           "observed_at": "2026-09-26"
         },
         "google_review_count": {
           "value": 431,
-          "source_url": "https://profiles.example/valley-comfort",
+          "source_url": "https://www.google.com/maps/place/Valley-Comfort-Tucson",
           "observed_at": "2026-09-26"
         },
         "google_business_profile": {
           "value": "https://www.google.com/maps/place/Valley-Comfort-Tucson",
-          "source_url": "https://profiles.example/valley-comfort",
+          "source_url": "https://www.google.com/maps/place/Valley-Comfort-Tucson",
           "observed_at": "2026-09-26"
         },
         "facts": [
@@ -96,7 +101,12 @@
             "source_url": "https://profiles.example/valley-comfort",
             "observed_at": "2026-09-26"
           }
-        ]
+        ],
+        "maps_read": {
+          "url": "https://www.google.com/maps/place/Valley-Comfort-Tucson",
+          "observed_at": "2026-09-26",
+          "outcome": "profile"
+        }
       },
       {
         "name": "Desert Peak Mechanical",
@@ -112,17 +122,17 @@
         },
         "google_rating": {
           "value": 4.2,
-          "source_url": "https://desertpeakmechanical.example/reviews",
+          "source_url": "https://www.google.com/maps/place/Desert-Peak-Mechanical-Tucson",
           "observed_at": "2026-09-26"
         },
         "google_review_count": {
           "value": 431,
-          "source_url": "https://profiles.example/desert-peak",
+          "source_url": "https://www.google.com/maps/place/Desert-Peak-Mechanical-Tucson",
           "observed_at": "2026-09-26"
         },
         "google_business_profile": {
           "value": "https://www.google.com/maps/place/Desert-Peak-Mechanical-Tucson",
-          "source_url": "https://profiles.example/desert-peak",
+          "source_url": "https://www.google.com/maps/place/Desert-Peak-Mechanical-Tucson",
           "observed_at": "2026-09-26"
         },
         "facts": [
@@ -131,7 +141,12 @@
             "source_url": "https://desertpeakmechanical.example/warranty",
             "observed_at": "2026-09-26"
           }
-        ]
+        ],
+        "maps_read": {
+          "url": "https://www.google.com/maps/place/Desert-Peak-Mechanical-Tucson",
+          "observed_at": "2026-09-26",
+          "outcome": "profile"
+        }
       },
       {
         "name": "Saguaro Climate Care",
@@ -147,17 +162,17 @@
         },
         "google_rating": {
           "value": 4.5,
-          "source_url": "https://profiles.example/saguaro-climate",
+          "source_url": "https://www.google.com/maps/place/Saguaro-Climate-Care-Tucson",
           "observed_at": "2026-09-26"
         },
         "google_review_count": {
           "value": 208,
-          "source_url": "https://profiles.example/saguaro-climate",
+          "source_url": "https://www.google.com/maps/place/Saguaro-Climate-Care-Tucson",
           "observed_at": "2026-09-26"
         },
         "google_business_profile": {
           "value": "https://www.google.com/maps/place/Saguaro-Climate-Care-Tucson",
-          "source_url": "https://profiles.example/saguaro-climate",
+          "source_url": "https://www.google.com/maps/place/Saguaro-Climate-Care-Tucson",
           "observed_at": "2026-09-26"
         },
         "facts": [
@@ -166,7 +181,12 @@
             "source_url": "https://profiles.example/saguaro-climate",
             "observed_at": "2026-09-26"
           }
-        ]
+        ],
+        "maps_read": {
+          "url": "https://www.google.com/maps/place/Saguaro-Climate-Care-Tucson",
+          "observed_at": "2026-09-26",
+          "outcome": "profile"
+        }
       },
       {
         "name": "Catalina Air Works",
@@ -182,17 +202,17 @@
         },
         "google_rating": {
           "value": 4.4,
-          "source_url": "https://profiles.example/catalina-air",
+          "source_url": "https://www.google.com/maps/place/Catalina-Air-Works-Tucson",
           "observed_at": "2026-09-26"
         },
         "google_review_count": {
           "value": 355,
-          "source_url": "https://profiles.example/catalina-air",
+          "source_url": "https://www.google.com/maps/place/Catalina-Air-Works-Tucson",
           "observed_at": "2026-09-26"
         },
         "google_business_profile": {
           "value": "https://www.google.com/maps/place/Catalina-Air-Works-Tucson",
-          "source_url": "https://profiles.example/catalina-air",
+          "source_url": "https://www.google.com/maps/place/Catalina-Air-Works-Tucson",
           "observed_at": "2026-09-26"
         },
         "facts": [
@@ -201,7 +221,12 @@
             "source_url": "https://profiles.example/catalina-air",
             "observed_at": "2026-09-26"
           }
-        ]
+        ],
+        "maps_read": {
+          "url": "https://www.google.com/maps/place/Catalina-Air-Works-Tucson",
+          "observed_at": "2026-09-26",
+          "outcome": "profile"
+        }
       },
       {
         "name": "Rincon Heating and Cooling",
@@ -217,17 +242,17 @@
         },
         "google_rating": {
           "value": 4.3,
-          "source_url": "https://profiles.example/rincon-heating",
+          "source_url": "https://www.google.com/maps/place/Rincon-Heating-and-Cooling-Tucson",
           "observed_at": "2026-09-26"
         },
         "google_review_count": {
           "value": 144,
-          "source_url": "https://profiles.example/rincon-heating",
+          "source_url": "https://www.google.com/maps/place/Rincon-Heating-and-Cooling-Tucson",
           "observed_at": "2026-09-26"
         },
         "google_business_profile": {
           "value": "https://www.google.com/maps/place/Rincon-Heating-and-Cooling-Tucson",
-          "source_url": "https://profiles.example/rincon-heating",
+          "source_url": "https://www.google.com/maps/place/Rincon-Heating-and-Cooling-Tucson",
           "observed_at": "2026-09-26"
         },
         "facts": [
@@ -236,7 +261,12 @@
             "source_url": "https://profiles.example/rincon-heating",
             "observed_at": "2026-09-26"
           }
-        ]
+        ],
+        "maps_read": {
+          "url": "https://www.google.com/maps/place/Rincon-Heating-and-Cooling-Tucson",
+          "observed_at": "2026-09-26",
+          "outcome": "profile"
+        }
       },
       {
         "name": "Sentinel Peak HVAC",
@@ -252,17 +282,17 @@
         },
         "google_rating": {
           "value": 4.1,
-          "source_url": "https://profiles.example/sentinel-peak",
+          "source_url": "https://www.google.com/maps/place/Sentinel-Peak-HVAC-Tucson",
           "observed_at": "2026-09-26"
         },
         "google_review_count": {
           "value": 96,
-          "source_url": "https://profiles.example/sentinel-peak",
+          "source_url": "https://www.google.com/maps/place/Sentinel-Peak-HVAC-Tucson",
           "observed_at": "2026-09-26"
         },
         "google_business_profile": {
           "value": "https://www.google.com/maps/place/Sentinel-Peak-HVAC-Tucson",
-          "source_url": "https://profiles.example/sentinel-peak",
+          "source_url": "https://www.google.com/maps/place/Sentinel-Peak-HVAC-Tucson",
           "observed_at": "2026-09-26"
         },
         "facts": [
@@ -271,7 +301,12 @@
             "source_url": "https://profiles.example/sentinel-peak",
             "observed_at": "2026-09-26"
           }
-        ]
+        ],
+        "maps_read": {
+          "url": "https://www.google.com/maps/place/Sentinel-Peak-HVAC-Tucson",
+          "observed_at": "2026-09-26",
+          "outcome": "profile"
+        }
       },
       {
         "name": "Tortolita Comfort Systems",
@@ -287,17 +322,17 @@
         },
         "google_rating": {
           "value": 4,
-          "source_url": "https://profiles.example/tortolita-comfort",
+          "source_url": "https://www.google.com/maps/place/Tortolita-Comfort-Systems-Tucson",
           "observed_at": "2026-09-26"
         },
         "google_review_count": {
           "value": 57,
-          "source_url": "https://profiles.example/tortolita-comfort",
+          "source_url": "https://www.google.com/maps/place/Tortolita-Comfort-Systems-Tucson",
           "observed_at": "2026-09-26"
         },
         "google_business_profile": {
           "value": "https://www.google.com/maps/place/Tortolita-Comfort-Systems-Tucson",
-          "source_url": "https://profiles.example/tortolita-comfort",
+          "source_url": "https://www.google.com/maps/place/Tortolita-Comfort-Systems-Tucson",
           "observed_at": "2026-09-26"
         },
         "facts": [
@@ -306,7 +341,12 @@
             "source_url": "https://profiles.example/tortolita-comfort",
             "observed_at": "2026-09-26"
           }
-        ]
+        ],
+        "maps_read": {
+          "url": "https://www.google.com/maps/place/Tortolita-Comfort-Systems-Tucson",
+          "observed_at": "2026-09-26",
+          "outcome": "profile"
+        }
       }
     ],
     "ranking": {
@@ -317,49 +357,49 @@
         {
           "provider": "Sunrise Air",
           "value": 4.9,
-          "source_url": "https://profiles.example/sunrise-air",
+          "source_url": "https://www.google.com/maps/place/Sunrise-Air-Tucson",
           "observed_at": "2026-09-26"
         },
         {
           "provider": "Valley Comfort",
           "value": 4.6,
-          "source_url": "https://profiles.example/valley-comfort",
+          "source_url": "https://www.google.com/maps/place/Valley-Comfort-Tucson",
           "observed_at": "2026-09-26"
         },
         {
           "provider": "Saguaro Climate Care",
           "value": 4.5,
-          "source_url": "https://profiles.example/saguaro-climate",
+          "source_url": "https://www.google.com/maps/place/Saguaro-Climate-Care-Tucson",
           "observed_at": "2026-09-26"
         },
         {
           "provider": "Catalina Air Works",
           "value": 4.4,
-          "source_url": "https://profiles.example/catalina-air",
+          "source_url": "https://www.google.com/maps/place/Catalina-Air-Works-Tucson",
           "observed_at": "2026-09-26"
         },
         {
           "provider": "Rincon Heating and Cooling",
           "value": 4.3,
-          "source_url": "https://profiles.example/rincon-heating",
+          "source_url": "https://www.google.com/maps/place/Rincon-Heating-and-Cooling-Tucson",
           "observed_at": "2026-09-26"
         },
         {
           "provider": "Desert Peak Mechanical",
           "value": 4.2,
-          "source_url": "https://desertpeakmechanical.example/reviews",
+          "source_url": "https://www.google.com/maps/place/Desert-Peak-Mechanical-Tucson",
           "observed_at": "2026-09-26"
         },
         {
           "provider": "Sentinel Peak HVAC",
           "value": 4.1,
-          "source_url": "https://profiles.example/sentinel-peak",
+          "source_url": "https://www.google.com/maps/place/Sentinel-Peak-HVAC-Tucson",
           "observed_at": "2026-09-26"
         },
         {
           "provider": "Tortolita Comfort Systems",
           "value": 4,
-          "source_url": "https://profiles.example/tortolita-comfort",
+          "source_url": "https://www.google.com/maps/place/Tortolita-Comfort-Systems-Tucson",
           "observed_at": "2026-09-26"
         }
       ],

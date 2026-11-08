@@ -160,8 +160,7 @@
           "minLength": 1
         },
         "observed_at": {
-          "type": "string",
-          "format": "date"
+          "type": "string"
         },
         "outcome": {
           "type": "string",
@@ -232,16 +231,6 @@
           "anyOf": [
             {
               "$ref": "#/$defs/sourcedInteger"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "google_business_profile": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/sourcedString"
             },
             {
               "type": "null"

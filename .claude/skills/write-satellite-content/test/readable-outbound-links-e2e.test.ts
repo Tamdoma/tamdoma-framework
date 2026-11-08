@@ -602,7 +602,7 @@ describe('readable-outbound-links e2e', () => {
       claim: 'Desert Peak count',
       provider: 'Desert Peak Mechanical',
       dossier_ref: { kind: 'google_review_count', key: 'google_review_count' },
-      source_url: 'https://profiles.example/desert-peak',
+      source_url: 'https://www.google.com/maps/place/Desert-Peak-Mechanical-Tucson',
       observed_at: OBS
     };
     const bindings = (readEvidence(TOPN_SLUG).claim_bindings as ClaimBinding[]).map((binding) =>
@@ -612,7 +612,9 @@ describe('readable-outbound-links e2e', () => {
     expect(res.stdout).toContain('claim_binding_wrong_provider: 431');
   });
 
-  test('AC5.2 a generic Google search URL as a profile fails PROVIDERS_GBP_INVALID', () => {
+  test('AC5.2 a generic Google search URL as a profile fails PROVIDER_MAPS_READ_INVALID', () => {
+    // Under maps_read the binding check reports the contradiction first; the
+    // raw GBP-form refusal still guards a hand-frozen dossier below.
     const mutated = JSON.parse(JSON.stringify(readFixtureJson('provider-observations.json'))) as { observations: { name: string; google_business_profile: { value: string; source_url: string; observed_at: string } | null }[] };
     mutated.observations[0].google_business_profile = {
       value: 'https://www.google.com/search?q=sunrise+air+tucson',
@@ -623,7 +625,7 @@ describe('readable-outbound-links e2e', () => {
       buildProviders(mutated, readFixtureJson('network-config.json') as never, { minProviders: 3 });
       expect.unreachable('buildProviders must reject a generic search URL profile');
     } catch (error) {
-      expect((error as Error).message).toContain('PROVIDERS_GBP_INVALID');
+      expect((error as Error).message).toContain('PROVIDER_MAPS_READ_INVALID');
       expect((error as Error).message).toContain('Sunrise Air');
     }
     const dossier = buildProviders(readFixtureJson('provider-observations.json') as never, readFixtureJson('network-config.json') as never, { minProviders: 3 });

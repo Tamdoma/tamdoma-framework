@@ -280,8 +280,7 @@
           "minLength": 1
         },
         "observed_at": {
-          "type": "string",
-          "format": "date"
+          "type": "string"
         },
         "outcome": {
           "enum": [
