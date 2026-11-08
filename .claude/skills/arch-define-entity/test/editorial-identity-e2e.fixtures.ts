@@ -250,7 +250,7 @@ export async function seedEligible(net: RunNet): Promise<void> {
   await writeAllEligible(net.configPath, join(net.artifactRoot, '00-network'), join(net.controlRoot, 'ledger.json'), FROZEN);
   const mod = await import(join(WORKTREE, '.claude/skills/arch-discover-providers/scripts/build-pools.ts'));
   const errs: string[] = [];
-  const code = await mod.main(['--network-config', net.configPath, '--output-dir', join(net.artifactRoot, '00-network'), '--check'], () => undefined, (chunk: string) => errs.push(chunk));
+  const code = await mod.main(['--network-config', net.configPath, '--output-dir', join(net.artifactRoot, '00-network'), '--check', '--pages', 'plan'], () => undefined, (chunk: string) => errs.push(chunk));
   if (code !== 0) throw new Error('BUILD_POOLS_FAILED: exit ' + code + ' ' + errs.join('').trim());
 }
 
