@@ -512,40 +512,21 @@ export function selectSwapCandidates(
       let extended = false;
       for (const [index, idea] of ideas.entries()) {
         const list = listOf.get(index)!;
-        // A mutable list on a contested site extends only onto URLs a
-        // same-site idea also offers: the re-share holds the contested fair
-        // share, it does not re-absorb room freed by a recomputed pool. A
-        // mutable with no same-site idea extends like any other.
-        const mutable = idea.pending !== undefined;
-        const contested = new Set(
-          mutable
-            ? ideas
-                .filter((other) => other.site_id === idea.site_id && other !== idea)
-                .flatMap((other) => other.eligible)
-            : []
+        const next = takeable[index].find(
+          (url) =>
+            !list.includes(url) &&
+            maySiteTakeUrl(working, idea.site_id, url) &&
+            !ideas.some(
+              (other, otherIndex) =>
+                otherIndex !== index &&
+                other.site_id === idea.site_id &&
+                (listOf.get(otherIndex) ?? []).includes(url)
+            )
         );
-        // A mutable idea drains every contested offer inside its turn: the
-        // re-share hands it the contested fair share, and a sibling's turn
-        // must not interleave ahead of offers it could still hold.
-        let next: string | undefined;
-        do {
-          next = takeable[index].find(
-            (url) =>
-              !list.includes(url) &&
-              maySiteTakeUrl(working, idea.site_id, url) &&
-              !ideas.some(
-                (other, otherIndex) =>
-                  otherIndex !== index &&
-                  other.site_id === idea.site_id &&
-                  (listOf.get(otherIndex) ?? []).includes(url)
-              ) &&
-              (!mutable || contested.size === 0 || contested.has(url))
-          );
-          if (next === undefined) break;
-          list.push(next);
-          admitDilutorUrls(working, idea.site_id, [next]);
-          extended = true;
-        } while (mutable);
+        if (next === undefined) continue;
+        list.push(next);
+        admitDilutorUrls(working, idea.site_id, [next]);
+        extended = true;
       }
       if (!extended) break;
     }

@@ -1033,13 +1033,24 @@ describe('dilutor page groups', () => {
         cycle_id: 'cycle-open',
         opened_at: '2026-10-01T00:00:00Z',
         gate_intent: null,
-        sites: [{
-          site_id: 'site-4',
-          state: 'open',
-          suggestions_sha256: sha256('suggestions'),
-          baseline: 'none',
-          ideas: [{ idea: pending, outcome: { status: 'pending' }, planned_slug: null }]
-        }]
+        sites: [
+          // Every never-deployed site holds an open entry so a true no-op
+          // run lands no missing-row write (plan D7).
+          ...['site-1', 'site-2', 'site-3'].map((siteId) => ({
+            site_id: siteId,
+            state: 'open' as const,
+            suggestions_sha256: sha256('suggestions'),
+            baseline: 'none' as const,
+            ideas: []
+          })),
+          {
+            site_id: 'site-4',
+            state: 'open' as const,
+            suggestions_sha256: sha256('suggestions'),
+            baseline: 'none' as const,
+            ideas: [{ idea: pending, outcome: { status: 'pending' }, planned_slug: null }]
+          }
+        ]
       }]);
       // A valid recorded choice makes the pending fixed: the re-share never
       // touches it, so the run writes nothing.

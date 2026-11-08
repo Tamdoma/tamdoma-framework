@@ -503,13 +503,13 @@ describe('predeploy-dilutor-swap opener', () => {
     // Re-share: the pending idea's list is rewritten in place and the second
     // URL's idea shares the same pool disjointly — nothing is reserved ahead
     // of a joint assignment, so no new citation is needed.
-    expect(entry.ideas[0].idea.candidate_urls).toEqual([NEW_A, NEW_C, NEW_D]);
+    expect(entry.ideas[0].idea.candidate_urls).toEqual([NEW_A, NEW_C]);
     expect(entry.ideas[0].idea.kind).toBe('dilutor_refresh');
     expect(entry.ideas[0].idea.replace_url).toBe(OLD_URL);
     expect(entry.ideas[0].outcome.status).toBe('pending');
     expect(entry.ideas[1].idea.kind).toBe('dilutor_refresh');
     expect(entry.ideas[1].idea.replace_url).toBe(OLD2_URL);
-    expect(entry.ideas[1].idea.candidate_urls).toEqual([NEW_B]);
+    expect(entry.ideas[1].idea.candidate_urls).toEqual([NEW_B, NEW_D]);
     expect(entry.ideas[1].outcome.status).toBe('pending');
     expect(JSON.stringify(entry.ideas[0])).not.toBe(firstIdeaJson);
   });
@@ -1191,13 +1191,14 @@ describe('predeploy-dilutor-swap opener', () => {
       const firstId = site1Ideas(repo)[0].idea.idea_id;
 
       // Pending {A,B,C} holds A and B; the later idea can only take A, so the
-      // joint assignment moves the earlier idea to B and gives it A.
+      // joint assignment moves the earlier idea to B and gives it A. The
+      // round-robin then extends the earlier idea over its remaining C offer.
       const second = await runOpener(repo, OLD2_URL);
       expect(second.code, second.stderr).toBe(0);
       const ideas = site1Ideas(repo);
       expect(ideas.length).toBe(2);
       expect(ideas[0].idea.idea_id).toBe(firstId);
-      expect(ideas[0].idea.candidate_urls).toEqual([NEW_B]);
+      expect(ideas[0].idea.candidate_urls).toEqual([NEW_B, NEW_C]);
       expect(ideas[1].idea.replace_url).toBe(OLD2_URL);
       expect(ideas[1].idea.candidate_urls).toEqual([NEW_A]);
     });
@@ -1300,6 +1301,8 @@ describe('predeploy-dilutor-swap opener', () => {
       const site1 = cycle.sites.find((site) => site.site_id === 'site-1')!;
       const site2 = cycle.sites.find((site) => site.site_id === 'site-2')!;
       expect(site1.ideas.length).toBe(1);
+      // The pending's stored X loses the joint assignment to site-2's
+      // idea; the re-share keeps the remaining takeable offer.
       expect(site1.ideas[0].idea.candidate_urls).toEqual([M1]);
       expect(site2.ideas.length).toBe(1);
       expect(site2.ideas[0].idea.candidate_urls).toEqual([X]);
@@ -1334,7 +1337,7 @@ describe('predeploy-dilutor-swap opener', () => {
       expect(fs.readFileSync(choicePath, 'utf8')).toBe(choiceBytes);
       const ideas = site1Ideas(repo);
       expect(ideas.length).toBe(2);
-      expect(ideas[0].idea.candidate_urls).toEqual([NEW_B]);
+      expect(ideas[0].idea.candidate_urls).toEqual([NEW_B, NEW_C]);
       expect(ideas[1].idea.candidate_urls).toEqual([NEW_A]);
     });
 
