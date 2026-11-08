@@ -11,6 +11,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { generateSitemap, SitemapGenerationError } from '../scripts/generate-sitemap';
 import { skillPoolPaths } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
+import { buildProviders, type NetworkConfig, type ObservationsFile, type OperatorRanking, type ProvidersFile } from '../../arch-discover-providers/scripts/build-providers';
 
 const skillRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const fixtureDir = path.join(skillRoot, 'test', 'fixtures');
@@ -83,6 +84,35 @@ function reviewInput(providersPath: string) {
 }
 
 describe('maps_read outcomes in provider draws', () => {
+  test('a builder override with no_listing evidence still draws only listed providers', () => {
+    const dossier: ProvidersFile = buildProviders(
+      readJson<ObservationsFile>('../../../arch-discover-providers/test/fixtures/observations-two-cities.json'),
+      readJson<NetworkConfig>('../../../arch-discover-providers/test/fixtures/config-two-review-cities.json'),
+      {
+        minProviders: 12,
+        operatorRanking: readJson<OperatorRanking>('../../../arch-discover-providers/test/fixtures/operator-ranking-valid.json')
+      }
+    );
+    const dir: string = mkdtempSync(path.join(tmpdir(), 'maps-read-override-'));
+    const providersPath: string = path.join(dir, 'providers.json');
+    try {
+      writeFileSync(providersPath, JSON.stringify(dossier));
+      const sitemap: ReturnType<typeof generateSitemap> = generateSitemap({
+        ...reviewInput(providersPath),
+        geography: { city: 'Denver', region: 'CO', country: 'US' }
+      });
+      const expected: string[] = dossier.geographies.find((geography) => geography.target_city === 'Denver')!.ranking.order
+        .filter((name) => name !== 'Aurora Budget Plumbing');
+      const topns: typeof sitemap.pages = sitemap.pages.filter((page) => page.page_kind === 'topn_list');
+      expect(topns.length).toBeGreaterThan(0);
+      for (const page of topns) expect(page.providers).toEqual(expected);
+      expect(sitemap.pages.filter((page) => page.page_kind === 'provider_review').map((page) => page.provider_name))
+        .not.toContain('Aurora Budget Plumbing');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   test('a no_listing provider leaves order but never enters provider draws', () => {
     let dropped = '';
     const doc = dossierWithReads((providers) => {
