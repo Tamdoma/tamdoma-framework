@@ -993,7 +993,7 @@ describe('check-site-design design constraint', () => {
 				const result = runCheck(siteRoot);
 				expect(result.status).toBe(1);
 				expect(result.out).toContain('SITE_PACKAGE_FONT_ROLE');
-				expect(result.out).toContain('site-1');
+				expect(result.out).toContain('plumbing-tucson-az-4d4f178eaedca733');
 				expect(result.out).toContain('site-design');
 			}
 		} finally {
@@ -1060,10 +1060,10 @@ describe('check-site-design design constraint', () => {
 			expect(result.status).toBe(1);
 			expect(result.out).toContain('SITE_PACKAGE_ACCENT_CONSTRAINT');
 			expect(result.out).toContain('#2040cc');
-			// Saturation below the 35% floor at an in-interval hue (#94b8af ≈
-			// hue 165, s 20%).
+			// Saturation below the 35% floor at an in-interval hue (#a8a489 ≈
+			// hue 51, s 15%).
 			const lowSat = JSON.parse(JSON.stringify(palette)) as typeof palette;
-			lowSat.light.brand.accent = '#94b8af';
+			lowSat.light.brand.accent = '#a8a489';
 			writeManifest(siteRoot, { ...manifest, palette: lowSat });
 			result = runCheck(siteRoot);
 			expect(result.status).toBe(1);
@@ -1075,11 +1075,12 @@ describe('check-site-design design constraint', () => {
 	});
 
 	test('the hue interval wraps 0/360: inside passes, outside fails', () => {
-		// net-lo/site-1 draws hue_centre 359 → interval [344,14]. A compliant
-		// package under that identity carries hues 344 and 0; 15 is outside.
+		// (net-2, site-1's sitemap id) draws hue_centre 349 → interval
+		// [334,4], heading shortlist starting Monda, body starting Alumni
+		// Sans SC. Compliant accents carry hues 344 and 0; hue 44 is outside.
 		const siteRoot = stageSite('site-1');
 		try {
-			writeFileSync(join(dirname(siteRoot), 'network.json'), JSON.stringify({ network_id: 'net-lo', sites: [{ site_id: 'site-1' }] }));
+			writeFileSync(join(dirname(siteRoot), 'network.json'), JSON.stringify({ network_id: 'net-2', sites: [{ site_id: 'site-1' }] }));
 			const manifest = manifestAt(siteRoot);
 			const fonts = manifest.fonts as Record<string, unknown>[];
 			const palette = manifest.palette as Record<string, { brand: Record<string, string> }>;
@@ -1089,22 +1090,22 @@ describe('check-site-design design constraint', () => {
 			const compliant = {
 				...manifest,
 				fonts: fonts.map((entry) => entry.role === 'heading'
-					? { ...entry, family: 'Pragati Narrow' }
-					: { ...entry, family: 'Noto Sans Gurmukhi' }),
+					? { ...entry, family: 'Monda' }
+					: { ...entry, family: 'Alumni Sans SC' }),
 				palette: compliantPalette,
 			};
 			writeManifest(siteRoot, compliant);
 			const pass = runCheck(siteRoot);
 			expect(pass.status).toBe(0);
 			expect(pass.out).toBe('');
-			// Hue 15 sits just past the interval edge at 14.
+			// Hue 44 sits outside the interval.
 			const outside = JSON.parse(JSON.stringify(compliantPalette)) as typeof palette;
-			outside.light.brand.accent = '#8a4d15';
+			outside.light.brand.accent = '#6b5518';
 			writeManifest(siteRoot, { ...compliant, palette: outside });
 			const fail = runCheck(siteRoot);
 			expect(fail.status).toBe(1);
 			expect(fail.out).toContain('SITE_PACKAGE_ACCENT_CONSTRAINT');
-			expect(fail.out).toContain('#8a4d15');
+			expect(fail.out).toContain('#6b5518');
 		} finally {
 			cleanup();
 		}

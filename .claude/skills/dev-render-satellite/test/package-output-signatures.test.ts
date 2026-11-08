@@ -516,7 +516,7 @@ describe('sig-c5 share tags', () => {
 
 // ---------- criterion 6 ----------
 
-const FONT_FILE = 'fonts/inter-latin-400-normal.woff2';
+const FONT_FILE = 'fonts/lexend-zetta-latin-400-normal.woff2';
 
 interface ManifestFont {
 	family: string;
