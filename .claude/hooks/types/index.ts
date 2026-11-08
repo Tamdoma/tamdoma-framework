@@ -26,6 +26,7 @@ export interface HookStdinData {
 export interface HookSpecificOutput {
   hookEventName: HookEventName;
   permissionDecision?: string;
+  permissionDecisionReason?: string;
   updatedInput?: Record<string, unknown>;
   additionalContext?: string;
 }

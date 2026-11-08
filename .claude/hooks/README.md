@@ -36,6 +36,7 @@ hooks/
 ├── pretool/                 # PreToolUse hooks
 │   ├── pretool-read.ts      # Read validation
 │   ├── pretool-bash-lease.ts  # Session lease refresh (non-blocking)
+│   ├── pretool-personal-browser.ts  # Deny personal-browser MCP tools in subagents
 │   └── ...
 ├── posttool/                # PostToolUse hooks
 ├── scripts/                 # Utility scripts

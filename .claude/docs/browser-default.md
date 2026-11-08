@@ -68,9 +68,12 @@ These require no per-issue exception note:
   connector.
 - Playwright installation through `npx playwright install` with optional
   `--with-deps`, and project E2E entrypoints named `npm run test:e2e*`.
-- Without a dedicated browsing harness, an interactive agent uses whatever
-  browser tool its harness provides by default. The framework adds no stop,
-  prompt, gate or marker for that path.
+- Without a dedicated browsing harness, an interactive agent in its main
+  session uses whatever browser tool its harness provides by default. The
+  framework adds no stop, prompt, gate or marker for that path. Subagent
+  calls to personal-browser MCP tools (`mcp__claude-in-chrome__*`) are denied
+  by the `personal-browser-forbidden` PreToolUse hook, which names
+  `connectors/browser-automation` as the replacement.
 
 ### Documented Exceptions
 
@@ -141,6 +144,9 @@ limited to the enumerated live matchers and fixture-proven classifier shapes:
   through normalized handoffs or the framework registry.
 - Lifecycle gates keep their earlier priority and may preempt the browser halt.
   Individual rule exceptions retain the engine's warning behavior.
+- `mcp__claude-in-chrome__*` calls carrying `agent_id` are denied
+  (`personal-browser-forbidden`). The main session passes and remains an
+  instruction-only Tier-4 rule.
 
 Blocked Skill and Agent invocations emit `browser-path-policy` with
 `connectors/browser-automation` / `browser_packs:` as the replacement.
