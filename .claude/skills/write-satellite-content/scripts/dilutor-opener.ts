@@ -372,6 +372,8 @@ function passOneMatching(
   const level = new Array<number>(graph.length);
   const it = new Array<number>(graph.length);
   const bfs = (): boolean => {
+    // Stage-2 pool edges add nodes past the first allocation; regrow here.
+    level.length = graph.length;
     level.fill(-1);
     level[src] = 0;
     const queue = [src];
@@ -402,6 +404,7 @@ function passOneMatching(
   };
   const block = (): void => {
     while (bfs()) {
+      it.length = graph.length;
       it.fill(0);
       while (dfs(src, Number.POSITIVE_INFINITY) > 0) {
         // keep pushing while an augmenting path exists

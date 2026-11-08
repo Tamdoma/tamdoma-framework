@@ -1050,8 +1050,8 @@ describe('dilutor page groups', () => {
         idea_id: 'site-dilutor-pend',
         candidate_urls: [NEW_A],
         judged_sources: [
-          { slug: 'page-a', body_sha256: sha256('Intro paragraph, no outbound links.\n') },
-          { slug: 'page-b', body_sha256: sha256('Second citing page.\n') }
+          { slug: 'page-a', body_sha256: sha256('\nIntro paragraph, no outbound links.\n') },
+          { slug: 'page-b', body_sha256: sha256('\nSecond citing page.\n') }
         ],
         dilutor_url: null
       });
