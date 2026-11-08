@@ -52,13 +52,19 @@ import {
   ReviewRecordHalt,
   type ReviewResult,
   reviewFreshness,
+  PHOTO_RELEVANCE_RULE_VERSION,
   type SiteReview,
   siteReviewPath,
   type VarietyFindings,
   varietyFindingsPath,
   varietyCoverageComplete,
 } from "../../_shared/libraries/satellite-review-records";
-import { readSitemap } from "../../_shared/libraries/satellite-site-capture";
+import {
+  pageDistFile,
+  readSitemap,
+} from "../../_shared/libraries/satellite-site-capture";
+import { loadPhotosFile } from "../../dev-render-satellite/scripts/site-dist";
+import { sha256 } from "../../../hooks/infrastructure/hash-canonical";
 import type { StatusHandoff } from "../../cast-satellite-status-report/scripts/lib/state-types";
 import { runPerNetwork } from "../../cast-satellite-status-report/scripts/run-per-network";
 import { type AuditHandoff, runNetworkComparison } from "./audit-core";
@@ -375,6 +381,168 @@ const requireMeasuredJudged = (
   }
 };
 
+// Collect every attribute and url() reference a built page carries: src and
+// href attribute values, srcset candidates with their width descriptors
+// trimmed, and css url() references. Exact set membership only — a substring
+// scan would accept a href the page never references.
+const pageAssetRefs = (html: string): Set<string> => {
+  const refs = new Set<string>();
+  for (const match of html.matchAll(
+    /\b(?:src|href)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g,
+  )) {
+    refs.add(match[1] ?? match[2] ?? match[3] ?? "");
+  }
+  for (const match of html.matchAll(/\bsrcset\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) {
+    const list = match[1] ?? match[2] ?? "";
+    for (const candidate of list.split(",")) {
+      const url = candidate.trim().split(/\s+/)[0];
+      if (url !== undefined && url !== "") refs.add(url);
+    }
+  }
+  for (const match of html.matchAll(
+    /url\(\s*(?:"([^"]*)"|'([^']*)'|([^)\s"']+))\s*\)/g,
+  )) {
+    refs.add(match[1] ?? match[2] ?? match[3] ?? "");
+  }
+  refs.delete("");
+  return refs;
+};
+
+// photo-relevance-review (plan D4): verdict binding on fresh affected
+// reviews only. The review's photos[] verdicts must cover exactly the
+// current photos.json entries; each verdict's url_path is the entry's
+// sitemap url_path and its asset_href is an exact reference in that entry's
+// built page whose dist bytes sha256-equal the entry's source file. A fail
+// verdict must ride a photo finding for the same entry. Peers never reach
+// this call; a site with no entries accepts absent or [] verdicts and
+// refuses any verdict. Reasons name the verdict's entry_index (or the
+// missing entry's index for coverage gaps).
+export async function requirePhotoVerdicts(
+  siteRoot: string,
+  siteId: string,
+  review: SiteReview,
+): Promise<void> {
+  // A function declaration, not a const arrow: only declared never-returning
+  // functions close the guard branches for the control-flow analysis.
+  function invalid(entryIndex: number, reason: string): never {
+    throw new GateHalt(
+      "PHOTO_VERDICTS_INVALID",
+      `site=${siteId} entry=${entryIndex}: ${reason}`,
+    );
+  }
+  const { entries } = loadPhotosFile(siteRoot, siteId);
+  const verdicts = review.photos ?? [];
+  if (entries.length === 0) {
+    if (verdicts.length > 0) {
+      invalid(verdicts[0].entry_index, "verdicts refused: photos.json holds no entries");
+    }
+    return;
+  }
+  const covered = new Set(verdicts.map((verdict) => verdict.entry_index));
+  for (let index = 0; index < entries.length; index += 1) {
+    if (!covered.has(index)) invalid(index, "entry has no verdict");
+  }
+  for (const verdict of verdicts) {
+    if (verdict.entry_index < 0 || verdict.entry_index >= entries.length) {
+      invalid(verdict.entry_index, "verdict names no photos.json entry");
+    }
+  }
+  const seen = new Set<number>();
+  for (const verdict of verdicts) {
+    if (seen.has(verdict.entry_index)) {
+      invalid(verdict.entry_index, "duplicate verdict for entry");
+    }
+    seen.add(verdict.entry_index);
+  }
+  const pages = await readSitemap(siteRoot, siteId);
+  const urlPathBySlug = new Map<string, string>();
+  for (const page of pages) {
+    if (page.slug !== undefined) urlPathBySlug.set(page.slug, page.url_path);
+  }
+  const urlPathByEntry = new Map<number, string>();
+  for (const verdict of verdicts) {
+    const entry = entries[verdict.entry_index]!;
+    const urlPath = urlPathBySlug.get(entry.page);
+    if (urlPath === undefined) {
+      invalid(verdict.entry_index, `entry page ${entry.page} has no sitemap row`);
+    }
+    urlPathByEntry.set(verdict.entry_index, urlPath);
+    if (verdict.url_path !== urlPath) {
+      invalid(
+        verdict.entry_index,
+        `url_path ${verdict.url_path} differs from the entry's sitemap url_path ${urlPath}`,
+      );
+    }
+  }
+  const distDir = path.join(siteRoot, "07-build", "dist");
+  const refsByEntry = new Map<number, Set<string>>();
+  for (const verdict of verdicts) {
+    const urlPath = urlPathByEntry.get(verdict.entry_index)!;
+    const pageFile = path.join(distDir, pageDistFile(urlPath));
+    if (!existsSync(pageFile)) {
+      invalid(
+        verdict.entry_index,
+        `built page ${pageDistFile(urlPath)} for ${urlPath} is absent from dist`,
+      );
+    }
+    refsByEntry.set(
+      verdict.entry_index,
+      pageAssetRefs(readFileSync(pageFile, "utf8")),
+    );
+  }
+  for (const verdict of verdicts) {
+    if (!refsByEntry.get(verdict.entry_index)!.has(verdict.asset_href)) {
+      invalid(
+        verdict.entry_index,
+        `asset_href ${verdict.asset_href} is not referenced by the entry's built page ${urlPathByEntry.get(verdict.entry_index)!}`,
+      );
+    }
+    const distAsset = path.join(distDir, verdict.asset_href.slice(1));
+    const relative = path.relative(distDir, distAsset);
+    if (
+      relative.startsWith("..") ||
+      path.isAbsolute(relative) ||
+      !existsSync(distAsset)
+    ) {
+      invalid(
+        verdict.entry_index,
+        `asset_href ${verdict.asset_href} resolves outside dist or is absent`,
+      );
+    }
+    const entry = entries[verdict.entry_index]!;
+    const source = path.join(siteRoot, "06-images", "pages", entry.page, entry.file);
+    if (
+      !existsSync(source) ||
+      sha256(readFileSync(distAsset)) !== sha256(readFileSync(source))
+    ) {
+      invalid(
+        verdict.entry_index,
+        `dist asset ${verdict.asset_href} bytes differ from source 06-images/pages/${entry.page}/${entry.file}`,
+      );
+    }
+  }
+  for (const verdict of verdicts) {
+    if (verdict.rule_version !== PHOTO_RELEVANCE_RULE_VERSION) {
+      invalid(
+        verdict.entry_index,
+        `rule_version ${verdict.rule_version} differs from PHOTO_RELEVANCE_RULE_VERSION ${PHOTO_RELEVANCE_RULE_VERSION}`,
+      );
+    }
+  }
+  for (const verdict of verdicts) {
+    if (verdict.result !== "fail") continue;
+    if (review.result === "pass") {
+      invalid(verdict.entry_index, "fail verdict in a passing review");
+    }
+    const matched = review.findings.some(
+      (item) => item.kind === "photo" && item.entry_index === verdict.entry_index,
+    );
+    if (!matched) {
+      invalid(verdict.entry_index, "fail verdict without a photo finding for the entry");
+    }
+  }
+}
+
 // Merge (D13, all-kind-design-review D5): page_content and photo findings
 // halt the gate on the page; chrome findings accumulate into one undispatched
 // chrome.json repair entry (producer operator — check.review A-F2, no review
@@ -407,7 +575,7 @@ export function mergeReviewFindings(
     if (photo !== undefined) {
       throw new GateHalt(
         "PHOTO_REPAIR_REQUIRED",
-        `site=${siteId} photos=${photo.photos_path} entry=${photo.entry_index}: ${photo.failure}`,
+        `site=${siteId} photos=${photo.photos_path} entry=${photo.entry_index}: ${photo.failure}; re-place through the photo gate --reply done --placements, then rebuild and rendered review`,
       );
     }
     const chrome = entry.review.findings.filter(
@@ -682,11 +850,14 @@ export async function verifyRenderedReview(
         `site=${siteId}: review ${freshness}`,
       );
     } else {
-      // fresh: the affected review needs menu-open evidence (D9) and every
+      // fresh: the affected review needs menu-open evidence (D9), every
       // measured phone-header/menu-close failure judged on its exact tuple
-      // (phone-chrome-fit D10). Peers are exempt from both.
+      // (phone-chrome-fit D10), and photo verdicts bound to the current
+      // photos.json entries (photo-relevance-review D4). Peers are exempt
+      // from all three.
       requireMenuOpenEvidence(siteId, review);
       requireMeasuredJudged(siteRoot, siteId, review);
+      await requirePhotoVerdicts(siteRoot, siteId, review);
     }
     reviews.set(siteId, { siteRoot, review });
   }
