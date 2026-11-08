@@ -940,6 +940,81 @@ function admitPretool(
 	return { status: result.status ?? 1, out: `${result.stdout ?? ""}${result.stderr ?? ""}` };
 }
 
+describe("design-prep site-design constraint (network-design-draw)", () => {
+	test("the emitted site spec carries the site's resolved constraint", async () => {
+		const root = fixtureNetwork({ "site-1": {} });
+		expect(run("test-network", root).status).toBe(0);
+		const emitted = spec(root, "site-1");
+		const constraint = emitted.constraint as {
+			rule_version: string;
+			heading: { id: string; family: string }[];
+			body: { id: string; family: string }[];
+			accent: { hue_centre: number; hue_halfwidth: number; saturation_min: number };
+		};
+		expect(constraint.rule_version).toBe("1");
+		expect(constraint.heading).toHaveLength(4);
+		expect(constraint.body).toHaveLength(4);
+		for (const entry of [...constraint.heading, ...constraint.body]) {
+			expect(typeof entry.id).toBe("string");
+			expect(typeof entry.family).toBe("string");
+		}
+		expect(constraint.accent.hue_halfwidth).toBe(15);
+		expect(constraint.accent.saturation_min).toBe(35);
+		// The spec's value equals the shared module's draw for this
+		// (network_id, site_id) — the checker recomputes the same value.
+		const { drawSiteConstraint } = await import("../../_shared/libraries/site-design-constraint");
+		const drawn = drawSiteConstraint("test-network", "site-1");
+		expect(constraint.heading.map((entry) => entry.id)).toEqual(drawn.heading);
+		expect(constraint.body.map((entry) => entry.id)).toEqual(drawn.body);
+		expect(constraint.accent.hue_centre).toBe(drawn.accent.hue_centre);
+	});
+
+	test("a repair unit's spec carries the same resolved constraint", async () => {
+		const root = fixtureNetwork({
+			"site-1": { hasPackage: true, cycle: 2, revision: 1, repairsUsed: 0, reviewRequest: { reasons: ["too similar to site-2"] } },
+		});
+		expect(run("test-network", root).status).toBe(0);
+		const emitted = spec(root, "site-1");
+		expect((emitted.repair as { reasons?: string[] }).reasons).toEqual(["too similar to site-2"]);
+		const constraint = emitted.constraint as { heading: { id: string }[] };
+		const { drawSiteConstraint } = await import("../../_shared/libraries/site-design-constraint");
+		expect(constraint.heading.map((entry) => entry.id)).toEqual(drawSiteConstraint("test-network", "site-1").heading);
+	});
+
+	test("the network-plan spec carries every config site's constraint", async () => {
+		const root = fixtureNetwork({ "site-1": {}, "site-2": {} }, { directions: false });
+		expect(run("test-network", root).status).toBe(0);
+		const planSpec = loadYaml(
+			readFileSync(join(root, "00-network", "homepage-design-specs", "network-plan.yaml"), "utf8")
+		) as Record<string, unknown>;
+		const constraints = planSpec.constraints as Record<string, { heading: { id: string }[]; accent: { hue_centre: number } }>;
+		expect(Object.keys(constraints).sort()).toEqual(["site-1", "site-2"]);
+		const { drawSiteConstraint } = await import("../../_shared/libraries/site-design-constraint");
+		for (const siteId of ["site-1", "site-2"]) {
+			const drawn = drawSiteConstraint("test-network", siteId);
+			expect(constraints[siteId].heading.map((entry) => entry.id)).toEqual(drawn.heading);
+			expect(constraints[siteId].accent.hue_centre).toBe(drawn.accent.hue_centre);
+		}
+	});
+
+	test("a built site outside the affected set gets no design handoff, however its package breaks the rule", () => {
+		// Criterion 6: a package dir on disk that prep never classifies emits
+		// no handoff and no spec — scoping, not the new rule, decides design.
+		const root = fixtureNetwork({ "site-1": {} });
+		const stray = join(root, "site-9");
+		mkdirSync(join(stray, "05-design-system", "site-design"), { recursive: true });
+		writeFileSync(
+			join(stray, "05-design-system", "site-design", "manifest.json"),
+			JSON.stringify({ manifest_version: 2, cycle: 1, revision: 3, repairs_used: 1, fonts: [] })
+		);
+		mkdirSync(join(stray, "07-build"), { recursive: true });
+		writeFileSync(join(stray, "07-build", "build-record.json"), JSON.stringify(buildRecordDoc("site-9", "1.11.3")));
+		expect(run("test-network", root).status).toBe(0);
+		expect(handoffs(root).some((name) => name.startsWith("site-9"))).toBe(false);
+		expect(existsSync(join(root, "00-network", "homepage-design-specs", "site-9.yaml"))).toBe(false);
+	});
+});
+
 describe("design-prep attempt identities", () => {
 	function handoff(root: string, name: string): { id: string; outputs: { log_path: string } } {
 		return JSON.parse(

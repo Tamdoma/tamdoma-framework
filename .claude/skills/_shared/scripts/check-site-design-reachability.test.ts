@@ -55,6 +55,9 @@ const stripBodyRouteLinks = (siteRoot: string): void => {
 const stageSite = (): string => {
 	const root = mkdtempSync(join(tmpdir(), 'check-site-design-reach-'));
 	roots.push(root);
+	// network-design-draw: the save check resolves network_id from this
+	// file at the artifact root.
+	writeFileSync(join(root, 'network.json'), JSON.stringify({ network_id: 'homepage-chain-2026-q4' }));
 	const siteRoot = join(root, 'site-1');
 	cpSync(join(CHAIN_SEED, 'sites', 'site-1'), siteRoot, { recursive: true });
 	cpSync(join(SITE_PACKAGES, 'site-1'), join(siteRoot, '05-design-system', 'site-design'), { recursive: true });

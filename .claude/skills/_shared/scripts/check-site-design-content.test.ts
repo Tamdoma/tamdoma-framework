@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,6 +14,8 @@ test('the save check rejects a design that fails the carrier rule on real body c
 	const root: string = mkdtempSync(join(tmpdir(), 'site-design-content-'));
 	const siteRoot: string = join(root, 'site-1');
 	try {
+		// network-design-draw: the save check resolves network_id here.
+		writeFileSync(join(root, 'network.json'), JSON.stringify({ network_id: 'homepage-chain-2026-q4' }));
 		cpSync(join(CHAIN, 'seed/sites/site-1'), siteRoot, { recursive: true });
 		cpSync(join(CHAIN, 'site-packages/site-1'), join(siteRoot, '05-design-system/site-design'), { recursive: true });
 		writeHomeDisplay(siteRoot, 'Home site-1');

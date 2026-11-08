@@ -50,12 +50,28 @@ pinning: sticky
 arrangements:
   home: grid
   service: two-column
+constraint:
+  rule_version: '1'
+  heading:
+    - { id: pt-sans, family: 'PT Sans' }
+    - { id: unna, family: 'Unna' }
+    - { id: shippori-mincho, family: 'Shippori Mincho' }
+    - { id: gentium-book-plus, family: 'Gentium Book Plus' }
+  body:
+    - { id: yanone-kaffeesatz, family: 'Yanone Kaffeesatz' }
+    - { id: ibm-plex-sans-kr, family: 'IBM Plex Sans KR' }
+    - { id: koho, family: 'KoHo' }
+    - { id: brawler, family: 'Brawler' }
+  accent:
+    hue_centre: 166
+    hue_halfwidth: 15
+    saturation_min: 35
 `;
 
 // The spec check refuses a key outside the declared set; a spec without
 // arrangements must still pass (kind-arrangement-spread criterion 4 pins
 // both halves).
-const VALID_SPEC_PLAIN = VALID_SPEC.replace(/arrangements:[\s\S]*$/, "");
+const VALID_SPEC_PLAIN = VALID_SPEC.replace(/arrangements:[\s\S]*?(?=constraint:)/, "");
 
 describe("check-design-instructions", () => {
 	test("the subroutines' rule block equals SITE_PACKAGE_RULES verbatim", () => {
@@ -140,6 +156,9 @@ describe("check-design-instructions", () => {
 		const saveCheck: string = join(import.meta.dir, "../../_shared/scripts/check-site-design.ts");
 		const root: string = mkdtempSync(join(tmpdir(), "published-bindings-"));
 		try {
+			// network-design-draw: the save check resolves network_id from
+			// this file at the artifact root (parent of each site root).
+			writeFileSync(join(root, 'network.json'), JSON.stringify({ network_id: 'homepage-chain-2026-q4' }));
 			for (const kind of ["home", "comparison", "chrome"]) {
 				// The save check renders real page inputs through the build's
 				// loader (B's F1), so stage the whole seeded site root — persona,
@@ -182,6 +201,64 @@ describe("check-design-instructions", () => {
 			}
 		} finally {
 			rmSync(root, { recursive: true, force: true });
+		}
+	});
+
+	test("a site-design or network-plan spec missing the constraint is refused", () => {
+		// network-design-draw criterion 3: every emitted spec carries the
+		// resolved constraint; the spec gate must refuse a spec without it.
+		const dir = mkdtempSync(join(tmpdir(), "design-spec-missing-"));
+		try {
+			const site = join(dir, "site.yaml");
+			writeFileSync(site, VALID_SPEC.replace(/constraint:[\s\S]*$/, ""));
+			const siteResult = run(["--spec", site]);
+			expect(siteResult.status).toBe(1);
+			expect(siteResult.stdout + siteResult.stderr).toContain("constraint");
+			const plan = join(dir, "network-plan.yaml");
+			writeFileSync(plan, [
+				"unit: network-plan",
+				"industry: dental clinics",
+				"site_ids: [site-1]",
+				"directions_path: 00-network/homepage-directions.json",
+				"output: 00-network/homepage-directions.json",
+				"network_root: /seo/satellite-network/net",
+			].join("\n") + "\n");
+			const planResult = run(["--spec", plan]);
+			expect(planResult.status).toBe(1);
+			expect(planResult.stdout + planResult.stderr).toContain("constraint");
+		} finally {
+			rmSync(dir, { recursive: true, force: true });
+		}
+	});
+
+	test("the three subroutines carry the exported constraint rule and override text verbatim", async () => {
+		// network-design-draw criterion 5: the writer-facing rule text is
+		// authored once in the constraint module; a staged subroutine whose
+		// rule text differs or whose override clause is missing must fail the
+		// subroutine agreement while the committed files pass.
+		const { SITE_DESIGN_CONSTRAINT_RULE, SITE_DESIGN_CONSTRAINT_OVERRIDE } = await import("../../_shared/libraries/site-design-constraint");
+		const scannedPaths = ["units/site-design.md", "units/network-plan.md", "repairs/site-design-repair.md"];
+		for (const rel of scannedPaths) {
+			const content = readFileSync(join(SUBROUTINES, rel), "utf8");
+			expect(content, rel + " carries the constraint rule verbatim").toContain(SITE_DESIGN_CONSTRAINT_RULE);
+			expect(content, rel + " carries the override clause verbatim").toContain(SITE_DESIGN_CONSTRAINT_OVERRIDE);
+		}
+		const stage = (dir: string, mutate: (content: string) => string): void => {
+			for (const rel of scannedPaths) {
+				const source = readFileSync(join(SUBROUTINES, rel), "utf8");
+				cpSync(join(SUBROUTINES, rel), join(dir, rel));
+				writeFileSync(join(dir, rel), rel === "units/site-design.md" ? mutate(source) : source);
+			}
+		};
+		const drifted = mkdtempSync(join(tmpdir(), "design-instructions-constraint-"));
+		try {
+			stage(drifted, (content) => content.replace(SITE_DESIGN_CONSTRAINT_RULE, SITE_DESIGN_CONSTRAINT_RULE + " (amended)"));
+			expect(checkSubroutines(drifted).length).toBeGreaterThan(0);
+			stage(drifted, (content) => content.replace(SITE_DESIGN_CONSTRAINT_OVERRIDE, ""));
+			expect(checkSubroutines(drifted).length).toBeGreaterThan(0);
+			expect(checkSubroutines(SUBROUTINES)).toEqual([]);
+		} finally {
+			rmSync(drifted, { recursive: true, force: true });
 		}
 	});
 

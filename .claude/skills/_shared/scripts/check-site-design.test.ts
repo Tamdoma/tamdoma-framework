@@ -65,6 +65,10 @@ const roots: string[] = [];
 const stageSite = (siteId: string): string => {
 	const root = mkdtempSync(join(tmpdir(), 'check-site-design-'));
 	roots.push(root);
+	// network-design-draw: the constraint check resolves network_id from
+	// this file at the artifact root (else the parent dir name, which is a
+	// random mkdtemp name in tests); site_id comes from the sitemap.
+	writeFileSync(join(root, 'network.json'), JSON.stringify({ network_id: 'homepage-chain-2026-q4', sites: [{ site_id: siteId }] }));
 	const siteRoot = join(root, siteId);
 	// The save check renders real page inputs (persona, schema, content,
 	// link plan) through the build's loader, so the whole seeded site root
@@ -800,6 +804,7 @@ describe('check-site-design pinned renderer prepare', () => {
 	// site's refusal proves membership — a resolver that applies the file to
 	// every site would put the unlisted site on the file's version instead.
 	const stageSiteIn = (artifactRoot: string, siteId: string): string => {
+		writeFileSync(join(artifactRoot, 'network.json'), JSON.stringify({ network_id: 'homepage-chain-2026-q4', sites: [{ site_id: 'site-1' }, { site_id: 'site-2' }] }));
 		const siteRoot = join(artifactRoot, siteId);
 		cpSync(join(CHAIN_SEED, 'sites', siteId), siteRoot, { recursive: true });
 		cpSync(join(SITE_PACKAGES, siteId), join(siteRoot, '05-design-system', 'site-design'), { recursive: true });
@@ -960,6 +965,192 @@ describe('check-site-design pinned renderer prepare', () => {
 			expect(lines[0]).toContain(upgradePath);
 		} finally {
 			rmSync(stubDir, { recursive: true, force: true });
+			cleanup();
+		}
+	});
+});
+
+// network-design-draw criterion 4: the save check recomputes the site's
+// design constraint from (network_id, site_id) — network.json at the
+// artifact root, sitemap.site_id — and refuses package state outside it:
+// fonts shape first (exactly heading+body roles with faces), then role
+// shortlist membership, then accent hue/saturation in every palette row.
+describe('check-site-design design constraint', () => {
+	const packageDir = (siteRoot: string): string => join(siteRoot, '05-design-system', 'site-design');
+	const manifestAt = (siteRoot: string): Record<string, unknown> =>
+		JSON.parse(readFileSync(join(packageDir(siteRoot), 'manifest.json'), 'utf8')) as Record<string, unknown>;
+	const writeManifest = (siteRoot: string, value: Record<string, unknown>): void => {
+		writeFileSync(join(packageDir(siteRoot), 'manifest.json'), JSON.stringify(value, null, 2) + '\n');
+	};
+
+	test('a package with no fonts or a missing heading role is refused naming the site', () => {
+		const siteRoot = stageSite('site-1');
+		try {
+			const manifest = manifestAt(siteRoot);
+			const base = manifest.fonts as Record<string, unknown>[];
+			for (const fonts of [[], base.filter((entry) => entry.role !== 'heading')]) {
+				writeManifest(siteRoot, { ...manifest, fonts });
+				const result = runCheck(siteRoot);
+				expect(result.status).toBe(1);
+				expect(result.out).toContain('SITE_PACKAGE_FONT_ROLE');
+				expect(result.out).toContain('site-1');
+				expect(result.out).toContain('site-design');
+			}
+		} finally {
+			cleanup();
+		}
+	});
+
+	test('an unsupported role and a role with no font face are refused', () => {
+		const siteRoot = stageSite('site-1');
+		try {
+			const manifest = manifestAt(siteRoot);
+			const fonts = manifest.fonts as Record<string, unknown>[];
+			const heading = fonts.find((entry) => entry.role === 'heading')!;
+			// Unsupported extra role.
+			writeManifest(siteRoot, { ...manifest, fonts: [...fonts, { ...heading, role: 'logo' }] });
+			let result = runCheck(siteRoot);
+			expect(result.status).toBe(1);
+			expect(result.out).toContain('SITE_PACKAGE_FONT_ROLE');
+			expect(result.out).toContain('logo');
+			// A role carrying zero faces.
+			writeManifest(siteRoot, {
+				...manifest,
+				fonts: fonts.map((entry) => entry.role === 'heading' ? { ...entry, files: [] } : entry),
+			});
+			result = runCheck(siteRoot);
+			expect(result.status).toBe(1);
+			expect(result.out).toContain('SITE_PACKAGE_FONT_ROLE');
+		} finally {
+			cleanup();
+		}
+	});
+
+	test('a heading or body family outside its role shortlist is refused with expected and actual', () => {
+		const siteRoot = stageSite('site-1');
+		try {
+			const manifest = manifestAt(siteRoot);
+			const fonts = manifest.fonts as Record<string, unknown>[];
+			writeManifest(siteRoot, {
+				...manifest,
+				fonts: fonts.map((entry) => entry.role === 'heading' ? { ...entry, family: 'Not A Shortlist Family' } : entry),
+			});
+			const result = runCheck(siteRoot);
+			expect(result.status).toBe(1);
+			expect(result.out).toContain('SITE_PACKAGE_FONT_CONSTRAINT');
+			expect(result.out).toContain('Not A Shortlist Family');
+			expect(result.out).toContain('expected');
+			expect(result.out).toContain('actual');
+			expect(result.out).toContain('rerun');
+		} finally {
+			cleanup();
+		}
+	});
+
+	test('an accent outside the interval or below the saturation floor is refused', () => {
+		const siteRoot = stageSite('site-1');
+		try {
+			const manifest = manifestAt(siteRoot);
+			const palette = manifest.palette as Record<string, { brand: Record<string, string> }>;
+			// Hue outside the drawn interval for (homepage-chain-2026-q4, site-1).
+			const badHue = JSON.parse(JSON.stringify(palette)) as typeof palette;
+			badHue.light.brand.accent = '#2040cc';
+			writeManifest(siteRoot, { ...manifest, palette: badHue });
+			let result = runCheck(siteRoot);
+			expect(result.status).toBe(1);
+			expect(result.out).toContain('SITE_PACKAGE_ACCENT_CONSTRAINT');
+			expect(result.out).toContain('#2040cc');
+			// Saturation below the 35% floor at an in-interval hue (#94b8af ≈
+			// hue 165, s 20%).
+			const lowSat = JSON.parse(JSON.stringify(palette)) as typeof palette;
+			lowSat.light.brand.accent = '#94b8af';
+			writeManifest(siteRoot, { ...manifest, palette: lowSat });
+			result = runCheck(siteRoot);
+			expect(result.status).toBe(1);
+			expect(result.out).toContain('SITE_PACKAGE_ACCENT_CONSTRAINT');
+			expect(result.out).toContain('saturation');
+		} finally {
+			cleanup();
+		}
+	});
+
+	test('the hue interval wraps 0/360: inside passes, outside fails', () => {
+		// net-lo/site-1 draws hue_centre 359 → interval [344,14]. A compliant
+		// package under that identity carries hues 344 and 0; 15 is outside.
+		const siteRoot = stageSite('site-1');
+		try {
+			writeFileSync(join(dirname(siteRoot), 'network.json'), JSON.stringify({ network_id: 'net-lo', sites: [{ site_id: 'site-1' }] }));
+			const manifest = manifestAt(siteRoot);
+			const fonts = manifest.fonts as Record<string, unknown>[];
+			const palette = manifest.palette as Record<string, { brand: Record<string, string> }>;
+			const compliantPalette = JSON.parse(JSON.stringify(palette)) as typeof palette;
+			compliantPalette.light.brand.accent = '#791530';
+			compliantPalette.light.brand.accentHover = '#791515';
+			const compliant = {
+				...manifest,
+				fonts: fonts.map((entry) => entry.role === 'heading'
+					? { ...entry, family: 'Pragati Narrow' }
+					: { ...entry, family: 'Noto Sans Gurmukhi' }),
+				palette: compliantPalette,
+			};
+			writeManifest(siteRoot, compliant);
+			const pass = runCheck(siteRoot);
+			expect(pass.status).toBe(0);
+			expect(pass.out).toBe('');
+			// Hue 15 sits just past the interval edge at 14.
+			const outside = JSON.parse(JSON.stringify(compliantPalette)) as typeof palette;
+			outside.light.brand.accent = '#8a4d15';
+			writeManifest(siteRoot, { ...compliant, palette: outside });
+			const fail = runCheck(siteRoot);
+			expect(fail.status).toBe(1);
+			expect(fail.out).toContain('SITE_PACKAGE_ACCENT_CONSTRAINT');
+			expect(fail.out).toContain('#8a4d15');
+		} finally {
+			cleanup();
+		}
+	});
+
+	test('a spec copy rewritten to admit the package still fails: the check recomputes', () => {
+		const siteRoot = stageSite('site-1');
+		try {
+			const manifest = manifestAt(siteRoot);
+			const fonts = manifest.fonts as Record<string, unknown>[];
+			// Stage a spec whose constraint names the package's family — a
+			// checker trusting the copy would pass it; recompute must refuse it
+			// when the family lies outside the real draw. 'Not A Drawn Family'
+			// is never in any shortlist.
+			const bad = fonts.map((entry) => entry.role === 'heading' ? { ...entry, family: 'Not A Drawn Family' } : entry);
+			writeManifest(siteRoot, { ...manifest, fonts: bad });
+			const specPath = join(dirname(siteRoot), '00-network', 'homepage-design-specs', 'site-1.yaml');
+			mkdirSync(dirname(specPath), { recursive: true });
+			writeFileSync(specPath, [
+				'unit: site',
+				'site_id: site-1',
+				'constraint:',
+				'  rule_version: \'1\'',
+				'  heading:',
+				'    - { id: not-a-drawn-family, family: \'' + 'Not A Drawn Family' + '\' }',
+				'  body: []',
+				'  accent: { hue_centre: 0, hue_halfwidth: 359, saturation_min: 0 }',
+			].join('\n') + '\n');
+			const result = runCheck(siteRoot);
+			expect(result.status).toBe(1);
+			expect(result.out).toContain('SITE_PACKAGE_FONT_CONSTRAINT');
+			expect(result.out).toContain('Not A Drawn Family');
+		} finally {
+			cleanup();
+		}
+	});
+
+	test('a malformed network.json is refused instead of silently falling back', () => {
+		const siteRoot = stageSite('site-1');
+		try {
+			writeFileSync(join(dirname(siteRoot), 'network.json'), '{not json');
+			const result = runCheck(siteRoot);
+			expect(result.status).toBe(1);
+			expect(result.out).toContain('SITE_PACKAGE_CONSTRAINT_IDENTITY');
+			expect(result.out).toContain('network.json');
+		} finally {
 			cleanup();
 		}
 	});
