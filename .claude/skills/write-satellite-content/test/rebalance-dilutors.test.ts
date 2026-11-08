@@ -433,7 +433,7 @@ describe('rebalance-dilutors opener', () => {
       'site-3': { 'page-a': [U, NEW_A] },
       'site-4': { 'page-a': [U, U_PEND, NEW_T] }
     }));
-    // site-4 already holds a pending idea reserving U_PEND for another URL.
+    // site-4 already holds a pending idea for another URL.
     writeLedger(repo, siteIds, [{
       cycle_id: 'cycle-open',
       opened_at: '2026-10-01T00:00:00Z',
@@ -455,9 +455,16 @@ describe('rebalance-dilutors opener', () => {
     expect(result.code, result.stderr).toBe(0);
     const cycle = lastCycle(repo);
     const site4 = cycle.sites.find((site) => site.site_id === 'site-4')!;
+    const pending = site4.ideas.find((entry) => entry.idea.idea_id === 'site-dilutor-other')!;
     const newIdea = site4.ideas.find((entry) => entry.idea.replace_url === U)!;
-    // U_PEND is reserved by site-4's pending idea and is never re-offered.
+    // Re-share: the unchosen pending re-enters the selector beside the new
+    // idea; site-4's two same-site lists stay disjoint and the pending keeps
+    // a nonempty list (U back by carrier reuse plus its U_PEND pick).
+    expect(pending.idea.candidate_urls).toEqual([U, U_PEND]);
     expect(newIdea.idea.candidate_urls).toEqual([NEW_T]);
+    for (const url of pending.idea.candidate_urls!) {
+      expect(newIdea.idea.candidate_urls).not.toContain(url);
+    }
   });
 
   test('criterion 1 same-site arm: two over-cap URLs on the same site each get an idea with disjoint candidate lists by carrier reuse', async () => {
@@ -1034,6 +1041,20 @@ describe('dilutor page groups', () => {
           ideas: [{ idea: pending, outcome: { status: 'pending' }, planned_slug: null }]
         }]
       }]);
+      // A valid recorded choice makes the pending fixed: the re-share never
+      // touches it, so the run writes nothing.
+      writeJson(path.join(
+        repo.artifact, 'site-4', '04-content', 'update-choices', 'cycle-open', 'site-dilutor-pend.json'
+      ), {
+        cycle_id: 'cycle-open',
+        idea_id: 'site-dilutor-pend',
+        candidate_urls: [NEW_A],
+        judged_sources: [
+          { slug: 'page-a', body_sha256: sha256('Intro paragraph, no outbound links.\n') },
+          { slug: 'page-b', body_sha256: sha256('Second citing page.\n') }
+        ],
+        dilutor_url: null
+      });
       const before = ledgerBytes(repo);
 
       const result = await runRebalance(repo);
@@ -1217,16 +1238,17 @@ describe('dilutor page groups', () => {
     const cycle = lastCycle(repo);
     expect(cycle.cycle_id).toBe('cycle-open');
     const site4 = cycle.sites.find((site) => site.site_id === 'site-4')!;
-    // The tainted idea keeps its remaining candidate and its slugs: it is
-    // not duplicated and site-4 opens no new U idea.
+    // The tainted idea re-shares: it keeps its slugs, loses W, extends to
+    // NEW_C and is not duplicated; site-4 opens no new U idea.
     expect(site4.ideas.length).toBe(1);
-    expect(site4.ideas[0].idea.candidate_urls).toEqual([NEW_X]);
+    expect(site4.ideas[0].idea.candidate_urls).toEqual([NEW_X, NEW_C]);
+    expect(site4.ideas[0].idea.slugs).toEqual(['page-a']);
     expect(site4.ideas[0].outcome.status).toBe('pending');
     // The withdrawn URL is never offered to site-5's new idea.
     const site5 = cycle.sites.find((site) => site.site_id === 'site-5')!;
     expect(site5.ideas.length).toBe(1);
     expect(site5.ideas[0].idea.replace_url).toBe(U);
-    expect(site5.ideas[0].idea.candidate_urls).not.toContain(W);
+    expect(site5.ideas[0].idea.candidate_urls).toEqual([NEW_C]);
   });
 
   test('a rebalance run that drains a pending idea to an empty list and cannot replan it halts after the write naming the lost URL', async () => {
@@ -1266,27 +1288,23 @@ describe('dilutor page groups', () => {
         }]
       }]
     }]);
-    // The withdrawal run itself writes the drain: nothing cites W to plan
-    // an idea, but the full taint reaches recordSwapIdeas, the emptied list
-    // is persisted and the run halts naming the lost URL. The dead URL must
-    // not survive a successful no-idea run still choosable.
+    // The withdrawal run re-shares the tainted pending in place: nothing
+    // cites W to plan an idea, but the emptied pending re-enters the
+    // selector and holds NEW_C.
     const withdraw = await runPredeploy(repo, W);
-    expect(withdraw.code, withdraw.stderr).not.toBe(0);
-    expect(withdraw.stderr).toContain('PREDEPLOY_NO_CANDIDATES');
-    expect(withdraw.stderr).toContain('site-4');
-    expect(withdraw.stderr).toContain(W);
+    expect(withdraw.code, withdraw.stderr).toBe(0);
     const site4 = lastCycle(repo).sites.find((site) => site.site_id === 'site-4')!;
     expect(site4.ideas.length).toBe(1);
-    expect(site4.ideas[0].idea.candidate_urls).toEqual([]);
+    expect(site4.ideas[0].idea.candidate_urls).toEqual([NEW_C]);
     expect(site4.ideas[0].outcome.status).toBe('pending');
 
-    // The rebalance caller drains the same way on a no-new-idea run: seed
-    // the tainted pending list against the recorded withdrawal directly and
-    // rebalance halts after persisting the empty list.
+    // The rebalance caller re-shares the same way on a no-new-idea run:
+    // seed the tainted pending list against the recorded withdrawal
+    // directly and the emptied pending re-enters the selector.
     const repo2 = makeRepo();
     seedSites(repo2, siteIds);
     // U stays under the three-site cap: no over-cap target, no idea — the
-    // full taint alone reaches the write.
+    // mutable pending alone reaches selection.
     for (const siteId of ['site-1', 'site-2']) {
       writeDilutorsJson(repo2, siteId, { 'page-a': [CARRIER_ENTRY] });
     }
@@ -1324,12 +1342,82 @@ describe('dilutor page groups', () => {
       withdrawn_dilutors: [{ url: W, withdrawn_at: '2026-10-02T00:00:00Z', cycle_id: null }]
     });
     const result = await runRebalance(repo2);
-    expect(result.code, result.stderr).not.toBe(0);
-    expect(result.stderr).toContain('REBALANCE_NO_CANDIDATES');
-    expect(result.stderr).toContain('site-4');
-    expect(result.stderr).toContain(W);
+    expect(result.code, result.stderr).toBe(0);
     const drained4 = lastCycle(repo2).sites.find((site) => site.site_id === 'site-4')!;
     expect(drained4.ideas.length).toBe(1);
-    expect(drained4.ideas[0].idea.candidate_urls).toEqual([]);
+    expect(drained4.ideas[0].idea.candidate_urls).toEqual([U, NEW_C]);
+  });
+
+  test('swap candidate re-share: a rewrite proposing a rejected list is refused with REBALANCE_SAME_CANDIDATES', async () => {
+    const repo = makeRepo();
+    const siteIds = ['site-1', 'site-2', 'site-3', 'site-4'];
+    seedSites(repo, siteIds);
+    const X = 'https://new.example/x-pool';
+    // U over cap on all four sites; site-4 is the only non-keeper but every
+    // citing page of U is already covered by a mutable pending. X sits at
+    // the cap on sites 1-3 so the pending's re-share lands exactly on the
+    // rejected list.
+    for (const siteId of siteIds) {
+      writeDilutorsJson(repo, siteId, { 'page-a': [CARRIER_ENTRY] });
+    }
+    for (const siteId of ['site-1', 'site-2', 'site-3']) {
+      writeDilutorsJson(repo, siteId, { 'page-a': [CARRIER_ENTRY, { url: X, title: 'X' }] });
+    }
+    writeCitations(repo, [
+      { url: U, title: 'Shared' },
+      { url: NEW_A, title: 'A' },
+      { url: NEW_B, title: 'B' },
+      { url: X, title: 'X' }
+    ]);
+    writeEligibility(repo, eligibilityFor(siteIds, {
+      'site-1': { 'page-a': [U, NEW_A] },
+      'site-2': { 'page-a': [U, NEW_A] },
+      'site-3': { 'page-a': [U, NEW_A] },
+      'site-4': { 'page-a': [U, NEW_A, NEW_B, X] }
+    }));
+    writeLedger(repo, siteIds, [
+      {
+        cycle_id: 'cycle-closed',
+        opened_at: '2026-10-01T00:00:00Z',
+        gate_intent: null,
+        sites: [{
+          site_id: 'site-4',
+          state: 'discarded',
+          suggestions_sha256: sha256('suggestions'),
+          baseline: 'none',
+          ideas: [{
+            idea: { kind: 'dilutor_refresh', idea_id: 'site-dilutor-old', replace_url: U, candidate_urls: [NEW_A, NEW_B], slugs: ['page-a'] },
+            outcome: { status: 'rejected', reason: 'NO_REPLACEMENT_CHOSEN', detail: 'rejected' },
+            planned_slug: null
+          }]
+        }]
+      },
+      {
+        cycle_id: 'cycle-open',
+        opened_at: '2026-10-02T00:00:00Z',
+        gate_intent: null,
+        sites: [{
+          site_id: 'site-4',
+          state: 'open',
+          suggestions_sha256: sha256('suggestions'),
+          baseline: 'none',
+          ideas: [{
+            idea: { kind: 'dilutor_refresh', idea_id: 'site-dilutor-pend', replace_url: U, candidate_urls: [X], slugs: ['page-a'] },
+            outcome: { status: 'pending' },
+            planned_slug: null
+          }]
+        }]
+      }
+    ]);
+    const before = ledgerBytes(repo);
+
+    // The unchosen pending re-shares to the same list a rejected idea of its
+    // group already failed: the same refusal appends get fires before any
+    // write.
+    const result = await runRebalance(repo);
+    expect(result.code).not.toBe(0);
+    expect(result.stderr).toContain('REBALANCE_SAME_CANDIDATES');
+    expect(result.stderr).toContain('site-4');
+    expect(ledgerBytes(repo)).toBe(before);
   });
 });
