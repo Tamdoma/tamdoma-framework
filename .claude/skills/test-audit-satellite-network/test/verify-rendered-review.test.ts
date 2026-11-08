@@ -66,7 +66,7 @@ test("mergeReviewFindings halts PHOTO_REPAIR_REQUIRED naming site, photos path a
   // photo-relevance-review: the message keeps its site/photos/entry prefix
   // and now names the re-place route the brief requires.
   expect((thrown as Error).message).toBe(
-    "HALT: PHOTO_REPAIR_REQUIRED: site=site-1 photos=site-1/06-images/photos.json entry=2: placement mix repeated on site-2; re-place through the photo gate --reply done --placements, then rebuild and rendered review",
+    "HALT: PHOTO_REPAIR_REQUIRED: site=site-1 photos=site-1/06-images/photos.json entry=2: placement mix repeated on site-2; re-place through the photo-gate --reply done --placements, then rebuild and rendered review",
   );
 });
 
