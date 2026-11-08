@@ -360,4 +360,23 @@ describe('site-review photo verdicts (photo-relevance-review criterion 4)', () =
     expect(() => parseSiteReviewValue(JSON.parse(JSON.stringify({ ...baseReview, photos: [broken] }))))
       .toThrow(field);
   });
+
+  // check.review F1: the writer validates against site-review.schema.json
+  // independently of the parser — the criterion's malformed set must die on
+  // the write path itself.
+  test.each([
+    ['a missing field', { entry_index: 0, asset_href: '/assets/a.b.webp', rule_version: '1.0.0', result: 'pass', shows: 'x' }, 'url_path'],
+    ['an unknown result', { ...verdict, result: 'skip' }, 'result'],
+    ['a bad href', { ...verdict, asset_href: 'not-an-asset' }, 'asset_href'],
+  ])('writeSiteReview refuses a malformed verdict at schema: %s', async (_label, broken, field) => {
+    const siteRoot = mkdtempSync(join(tmpdir(), 'photo-verdict-write-'));
+    try {
+      mkdirSync(join(siteRoot, '08-review'), { recursive: true });
+      await expect(
+        writeSiteReview(siteRoot, JSON.parse(JSON.stringify({ ...baseReview, photos: [broken] }))),
+      ).rejects.toThrow(field);
+    } finally {
+      rmSync(siteRoot, { recursive: true, force: true });
+    }
+  });
 });
