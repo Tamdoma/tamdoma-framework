@@ -25,6 +25,15 @@ import { treeHash, treeHashSync } from "./tree-hash";
 
 export const REVIEW_RECORD_SCHEMA_VERSION = "1.0.0";
 
+export const PHOTO_RELEVANCE_RULE_VERSION = "1.0.0";
+
+// One definition the placement lane (photo-gate.md, writer) and the rendered
+// review (rendered-satellite-review.md, judge) state verbatim; check-photo-
+// relevance-rule.ts refuses a drifted copy. Judged from bytes only — alt
+// text, file names and prompts are never evidence.
+export const PHOTO_RELEVANCE_RULE_TEXT =
+  "A photo on a treatment or service page shows that treatment, its equipment, setting or result, and a generic wellness association fails; a setting or location photo passes only inside an identified setting or location section. A home page shows a credible spa or business setting and never presents stock as the actual clinic or staff. A location or landmark page shows the named place, its identity supported by what is visible plus page and provenance context. A different treatment, or an implied medical result the page does not claim, fails. Judge from the image bytes: alt text, file names and generation prompts are never evidence of content.";
+
 export interface Evidence {
   capture_path: string;
   selector: string | null;
@@ -59,6 +68,19 @@ export type ReviewFinding =
   | { kind: "chrome"; field: string; failure: string }
   | { kind: "design"; url_path: string; failure: string };
 
+// One judged asset on one page (photo-relevance-review D1/D2): entry_index
+// and asset_href key back into 06-images/photos.json and the emitted dist
+// file, rule_version pins the verdict to PHOTO_RELEVANCE_RULE_VERSION, and
+// shows is the judge's one-line account of what the image bytes present.
+export interface PhotoVerdict {
+  entry_index: number;
+  url_path: string;
+  asset_href: string;
+  rule_version: string;
+  result: "pass" | "fail";
+  shows: string;
+}
+
 export interface SiteReview {
   _schema_version: typeof REVIEW_RECORD_SCHEMA_VERSION;
   site_id: string;
@@ -69,6 +91,7 @@ export interface SiteReview {
   p1: P1Result[];
   result: "pass" | "fail";
   findings: ReviewFinding[];
+  photos?: PhotoVerdict[];
 }
 
 export interface ReviewResult {
@@ -410,6 +433,7 @@ export function parseSiteReviewValue(value: unknown): SiteReview {
   const parsedFindings = findings.map((entry, index) =>
     parseFinding(entry, index),
   );
+  const photos = parsePhotoVerdicts(value.photos);
   return {
     _schema_version: REVIEW_RECORD_SCHEMA_VERSION,
     site_id: requireString(value, "site_id", "site_id"),
@@ -432,8 +456,78 @@ export function parseSiteReviewValue(value: unknown): SiteReview {
     p1: parseP1(value.p1),
     result: requireResult(value, "result", "result"),
     findings: parsedFindings,
+    ...(photos === undefined ? {} : { photos }),
   };
 }
+
+// Absent photos means a pre-verdict record. The field stays absent on the
+// parsed review (never an empty array) so writers cannot tell "no photos
+// judged" from "judged none".
+const parsePhotoVerdicts = (value: unknown): PhotoVerdict[] | undefined => {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value))
+    throw new ReviewRecordHalt(
+      "SITE_REVIEW_INVALID",
+      "photos",
+      "expected array",
+    );
+  return value.map((entry, index): PhotoVerdict => {
+    const field = `photos[${index}]`;
+    if (!isRecord(entry))
+      throw new ReviewRecordHalt(
+        "SITE_REVIEW_INVALID",
+        field,
+        "expected object",
+      );
+    const entryIndex = entry.entry_index;
+    if (
+      typeof entryIndex !== "number" ||
+      !Number.isInteger(entryIndex) ||
+      entryIndex < 0
+    ) {
+      throw new ReviewRecordHalt(
+        "SITE_REVIEW_INVALID",
+        `${field}.entry_index`,
+        entryIndex === undefined
+          ? "missing"
+          : `expected non-negative integer, got ${JSON.stringify(entryIndex)}`,
+      );
+    }
+    const urlPath = requireString(entry, "url_path", `${field}.url_path`);
+    const assetHref = entry.asset_href;
+    if (typeof assetHref !== "string" || !assetHref.startsWith("/")) {
+      throw new ReviewRecordHalt(
+        "SITE_REVIEW_INVALID",
+        `${field}.asset_href`,
+        assetHref === undefined
+          ? "missing"
+          : `expected /-rooted asset href, got ${JSON.stringify(assetHref)}`,
+      );
+    }
+    const ruleVersion = requireString(
+      entry,
+      "rule_version",
+      `${field}.rule_version`,
+    );
+    const result = requireResult(entry, "result", `${field}.result`);
+    const shows = entry.shows;
+    if (typeof shows !== "string" || shows === "") {
+      throw new ReviewRecordHalt(
+        "SITE_REVIEW_INVALID",
+        `${field}.shows`,
+        shows === undefined ? "missing" : "expected non-empty string",
+      );
+    }
+    return {
+      entry_index: entryIndex,
+      url_path: urlPath,
+      asset_href: assetHref,
+      rule_version: ruleVersion,
+      result,
+      shows,
+    };
+  });
+};
 
 const requireEnvelopeField = (
   value: Record<string, unknown>,
