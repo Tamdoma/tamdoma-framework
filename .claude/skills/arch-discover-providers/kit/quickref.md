@@ -11,9 +11,9 @@ One handoff JSON path as `$ARGUMENTS`. Required inputs: `network_config_path` (t
 
 ## Flow
 
-For a requested recorded-network citation refresh, preflight exit 0 or 4 continues without requiring EMPTY: `discovery/search-pools-citations` (citations only), `finalize/build-pools-file` (append), `finalize/dilutor-fit`, `finalize/topic-facts`, then rerun the named swap or rebalance remedy. Exit 1 halts verbatim. Run no provider steps. The exit-0 completion and exit-4 evidence-only resume below apply when no citation refresh was requested.
+For a requested recorded-network citation refresh, the pools preflight exit 0 or 4 continues without requiring EMPTY: `discovery/search-pools-citations` (citations only), `finalize/build-pools-file` (append), `finalize/dilutor-fit`, `finalize/topic-facts`, then rerun the named swap or rebalance remedy. Exit 1 halts verbatim. Run no provider steps and no provider check. The exit-0 completion and exit-4 evidence-only resume below apply when no citation refresh was requested.
 
-`build-pools.ts --check --pages plan` preflights first (plan research binds the pages network-plan emits; the refresh path drops the flag): exit 0 means frozen pools pass, complete with no session and no write; exit 1 is a verbatim halt; exit 3 (`EMPTY`) runs the one WebSearch session; exit 4 means the pools pass but an evidence artifact verdict printed — an eligibility verdict resumes at `finalize/dilutor-fit`, a facts verdict (`MISSING topic-facts.json`, `STALE <config|pages|citations|captures>`, `INVALID <detail>`) resumes at `finalize/topic-facts`. In the session `discovery/search-providers` writes `<output_path>/provider-observations.json` and `discovery/search-pools-citations` writes `<output_path>/pool-observations.json`. Then `finalize/build-providers-file` runs `bun scripts/build-providers.ts` writing `<output_path>/providers.json`, `finalize/build-pools-file` runs `bun scripts/build-pools.ts` writing `<output_path>/pools/` plus `<output_path>/citations.json`, `finalize/dilutor-fit` freezes `dilutor-eligibility.json`, and `finalize/topic-facts` captures sources and freezes `topic-facts.json`. On a recorded network the preflight validates `citations.json` only and the build appends new citations instead of building pools. The skill does no ranking math or pool counting; the scripts own ordering, checks, and every halt.
+Two preflights run before any session. First `build-providers.ts --check --network-config <network_config_path> --output-dir <output_path>` (plus `--min-providers`/`--operator-ranking` from the handoff): exit 1 is a verbatim halt; exit 3 (`MISSING provider-observations.json` or `MISSING maps_read <n>`) runs `discovery/search-providers` then `finalize/build-providers-file`; exit 4 (`MISSING`/`STALE providers.json`) runs `finalize/build-providers-file`; exit 0 goes straight on. Then `build-pools.ts --check --pages plan` (plan research binds the pages network-plan emits; the refresh path drops the flag): exit 0 means frozen pools pass, complete with no session and no write; exit 1 is a verbatim halt; exit 3 (`EMPTY`) runs the one WebSearch session at `discovery/search-pools-citations` only — provider observations are already current; exit 4 means the pools pass but an evidence artifact verdict printed — an eligibility verdict resumes at `finalize/dilutor-fit`, a facts verdict (`MISSING topic-facts.json`, `STALE <config|pages|citations|captures>`, `INVALID <detail>`) resumes at `finalize/topic-facts`. In the session `discovery/search-providers` writes `<output_path>/provider-observations.json` and `discovery/search-pools-citations` writes `<output_path>/pool-observations.json`. Then `finalize/build-providers-file` runs `bun scripts/build-providers.ts` writing `<output_path>/providers.json`, `finalize/build-pools-file` runs `bun scripts/build-pools.ts` writing `<output_path>/pools/` plus `<output_path>/citations.json`, `finalize/dilutor-fit` freezes `dilutor-eligibility.json`, and `finalize/topic-facts` captures sources and freezes `topic-facts.json`. On a recorded network the preflight validates `citations.json` only and the build appends new citations instead of building pools. The skill does no ranking math or pool counting; the scripts own ordering, checks, and every halt.
 
 ## Search
 
@@ -37,7 +37,7 @@ Pools and citations templates, one pass per kind in the same session:
 | `qa_geo_scopes` | `<city> metro areas` per distinct site geography |
 | `citations` | `authoritative <industry> sources` plus `<industry> local guide <city>` |
 
-Every entry carries an https `source_url` plus `observed_at` (`YYYY-MM-DD`); unsourced entries are dropped and nothing is invented. Each citation candidate is probed through Bash with `bun scripts/probe-source.ts --url <url>` and the printed `{http_status, final_url, fetched_title, probed_at}` is recorded as its `probe`; each provider carries `google_business_profile` — a resolved `/maps/place/` or `/maps/search/?api=1&query=...&query_place_id=...` URL confirmed for that provider and city, else `null`. `slug_pools` `page_kind`/`route_key` pairs come from build script error output, never from running plan code.
+Every entry carries an https `source_url` plus `observed_at` (`YYYY-MM-DD`); unsourced entries are dropped and nothing is invented. Each citation candidate is probed through Bash with `bun scripts/probe-source.ts --url <url>` and the printed `{http_status, final_url, fetched_title, probed_at}` is recorded as its `probe`. The three Google fields come only from the sequential headed-blepsis Maps read, one per provider (client included): `maps_read` records `{url, observed_at, outcome}` — `profile` binds `google_business_profile` to the read `/maps/place/` or `query_place_id` URL plus non-null count and rating (rating null only at count 0), `no_listing` leaves all three null — and a failed read halts `PROVIDER_MAPS_READ_FAILED`. `slug_pools` `page_kind`/`route_key` pairs come from build script error output, never from running plan code.
 
 ## Inactive path
 
@@ -45,13 +45,16 @@ No `review_or_comparison` site means no WebSearch: write `observations: []` and 
 
 ## Halts
 
-All halts print `HALT: <CODE>: <detail>` on stderr from the script; surface them verbatim.
+All build halts print `HALT: <CODE>: <detail>` on stderr from the script; the Maps read's own halt uses the same format. Surface them verbatim.
 
 | Code | Cause |
 |---|---|
+| `PROVIDER_MAPS_READ_FAILED` | The headed Maps read could not complete — launch or page failure, ambiguous identity, consent/captcha/timeout/blocked view; detail names provider, city, URL, operation, and repair |
 | `CLIENT_NOT_RANKABLE` | Client missing or has no value under the ranking criterion (or missing from override evidence); a comparison table prints on stdout |
 | `PROVIDER_SEARCH_INSUFFICIENT` | A review city has fewer than `min_providers` observations |
 | `PROVIDERS_SCHEMA_INVALID` | Observations, config, or output fails schema or invariant validation |
+| `PROVIDER_MAPS_READ_MISSING` | A review-city observation carries no `maps_read` record; detail names city and provider |
+| `PROVIDER_MAPS_READ_INVALID` | The record exists but its fields contradict the outcome — off-form `profile` url, `source_url` off the read url, null under `profile`, non-null under `no_listing` |
 | `POOLS_SCHEMA_INVALID` | Pool observations, config, or a built pool file fails schema, vocabulary, uniqueness, empty, or source validation |
 | `POOL_COUNT_INSUFFICIENT` | A built pool is below its needed size; detail is `<label>: have <n> need <m>` naming the `page_kind`/`route_key`; remedy is more sourced observations, not hand edits |
 | `FROZEN_POOLS_INVALID` | Preflight found a frozen file missing, unparseable, or failing a rule; detail names file plus rule; halt with no write |
@@ -67,6 +70,6 @@ All halts print `HALT: <CODE>: <detail>` on stderr from the script; surface them
 | Client | `order` is the evidence sort; the client needs exactly one provider record per city |
 | Sourcing | every ranked or printed field carries `source_url` + `observed_at` |
 | Inactive | no review sites produces `active: false`, `geographies: []` |
-| Preflight | For a requested recorded citation refresh, exit 0 or 4 continues to citation collection; otherwise exit 0 skips the session, exit 3 runs the session, and exit 4 resumes at the verdict's evidence step. Exit 1 halts verbatim. |
+| Preflight | Provider check first: exit 1 halts verbatim, 3 runs provider search plus build, 4 runs the provider build, 0 proceeds; the pools check then exits 0 to complete, 3 to run the pools session, 4 to resume at the verdict's evidence step. For a requested recorded citation refresh, only the pools preflight runs and exit 0 or 4 continues to citation collection. |
 | Pool sourcing | every observations entry carries https `source_url` + `observed_at`; values unique case-insensitively |
 | Frozen pools | `pools/` files plus `citations.json` exist, each with non-empty `sources` |
