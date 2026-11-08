@@ -324,21 +324,23 @@ let parsedPkg: SitePackage | null = null;
 }
 if (parsedPkg !== null) {
   const declaredSiteId = (sitemap as { site_id?: unknown }).site_id;
-  // sitemap.site_id is authoritative; sitemaps written without one (the
-  // spec-check staging path shares that shape) fall back to the site
-  // directory name, matching network.json's absent-site_id fallback.
-  const sitemapSiteId = typeof declaredSiteId === 'string' && declaredSiteId !== ''
-    ? declaredSiteId
-    : basename(siteRoot);
-  {
-    const resolved = resolveNetworkId(dirname(siteRoot), sitemapSiteId);
+  // sitemap.site_id is authoritative: a sitemap without it cannot name the
+  // site's identity, so the constraint refuses rather than drawing under
+  // the directory name (which need not be the site).
+  if (typeof declaredSiteId !== 'string' || declaredSiteId === '') {
+    violations.push(new SitePackageViolation(
+      'SITE_PACKAGE_CONSTRAINT_IDENTITY',
+      sitemapPath + ': carries no site_id string',
+    ));
+  } else {
+    const resolved = resolveNetworkId(dirname(siteRoot), declaredSiteId);
     if ('violation' in resolved) {
       violations.push(resolved.violation);
     } else {
       violations.push(...checkPackageConstraint(
         parsedPkg,
-        drawSiteConstraint(resolved.networkId, sitemapSiteId),
-        sitemapSiteId,
+        drawSiteConstraint(resolved.networkId, declaredSiteId),
+        declaredSiteId,
       ));
     }
   }
