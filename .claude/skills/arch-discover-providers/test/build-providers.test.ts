@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import Ajv2020 from "ajv/dist/2020";
@@ -46,7 +46,45 @@ interface ProvidersFile {
 interface Observation {
   name: string;
   google_business_profile: unknown;
+  maps_read?: unknown;
   [key: string]: unknown;
+}
+
+interface MapsReadRecord {
+  url: string;
+  observed_at: string;
+  outcome: 'profile' | 'no_listing';
+}
+
+interface SourcedValue {
+  value: string | number;
+  source_url: string;
+  observed_at: string;
+}
+
+const PROFILE_URL = 'https://www.google.com/maps/place/Acme+Plumbing+Austin';
+const READ: MapsReadRecord = { url: PROFILE_URL, observed_at: '2026-09-22', outcome: 'profile' };
+
+function mapsFixture(mutate: (observation: Observation) => void): ObservationsFile {
+  const observations = structuredClone(fixture<ObservationsFile>('observations-two-cities.json'));
+  const acme = observations.observations.find((o) => o.name === 'Acme Plumbing' && o.target_city === 'Austin')!;
+  mutate(acme);
+  return observations;
+}
+
+function buildWith(fixture2: ObservationsFile): ProvidersFile {
+  return buildProviders(fixture2, fixture('config-two-review-cities.json'), { minProviders: 12 });
+}
+
+function expectHalt(fn: () => unknown, code: string, contains?: string): void {
+  try {
+    fn();
+    expect.unreachable(`expected HaltError ${code}`);
+  } catch (error) {
+    expect(error).toBeInstanceOf(HaltError);
+    expect((error as HaltError).code).toBe(code);
+    if (contains !== undefined) expect((error as HaltError).message).toContain(contains);
+  }
 }
 
 interface ObservationsFile {
@@ -97,11 +135,196 @@ describe("providers.schema.json", () => {
 });
 
 describe("provider-observations.schema.json", () => {
-  test("accepts the observations fixture shape", () => {
-    const ajv = new Ajv2020({ allErrors: true, strict: false });
-    addFormats(ajv);
-    const validate = ajv.compile(readJson<object>(join(SCHEMAS, "provider-observations.schema.json")));
+  const ajv = new Ajv2020({ allErrors: true, strict: false });
+  addFormats(ajv);
+  const validate = ajv.compile(readJson<object>(join(SCHEMAS, "provider-observations.schema.json")));
+
+  test("accepts the observations fixture shape including maps_read", () => {
     expect(validate(fixture("observations-two-cities.json"))).toBe(true);
+  });
+
+  test.each([
+    ["an unknown outcome", (o: Observation) => { (o.maps_read as MapsReadRecord).outcome = 'partial' as 'profile'; }],
+    ["a record missing url", (o: Observation) => { delete (o.maps_read as Partial<MapsReadRecord>).url; }],
+    ["a record missing observed_at", (o: Observation) => { delete (o.maps_read as Partial<MapsReadRecord>).observed_at; }],
+    ["an extra record field", (o: Observation) => { (o.maps_read as Record<string, unknown>).note = 'agent note'; }]
+  ])("rejects %s", (_name, mutate) => {
+    const observations = mapsFixture(mutate);
+    expect(validate(observations)).toBe(false);
+  });
+});
+
+describe("maps_read contract", () => {
+  test("a no_listing observation with all-null Google fields builds", () => {
+    const file = builtTwoCities();
+    for (const geography of file.geographies) {
+      const budget = geography.providers.find((p) => p.name === 'Aurora Budget Plumbing');
+      if (geography.target_city !== 'Denver') continue;
+      expect(budget?.google_rating).toBeNull();
+      expect(budget?.google_review_count).toBeNull();
+      expect(budget?.google_business_profile).toBeNull();
+      expect((budget as { maps_read?: MapsReadRecord }).maps_read?.outcome).toBe('no_listing');
+      expect(geography.ranking.order.at(-1)).toBe('Aurora Budget Plumbing');
+    }
+    validateProviders(file);
+  });
+
+  test("a profile read with count 0 and null rating builds", () => {
+    const observations = mapsFixture((o) => {
+      o.google_rating = null;
+      (o.google_review_count as SourcedValue).value = 0;
+    });
+    const file = buildWith(observations);
+    const acme = file.geographies[0].providers.find((p) => p.name === 'Acme Plumbing')!;
+    expect(acme.google_rating).toBeNull();
+    validateProviders(file);
+  });
+
+  test.each([
+    ["absent", (o: Observation) => { delete o.maps_read; }],
+    ["null", (o: Observation) => { o.maps_read = null; }]
+  ])("a review-city observation with %s maps_read halts PROVIDER_MAPS_READ_MISSING", (_name, mutate) => {
+    expectHalt(() => buildWith(mapsFixture(mutate)), 'PROVIDER_MAPS_READ_MISSING', 'Acme Plumbing');
+  });
+
+  test.each([
+    ["profile read with null google_business_profile", (o: Observation) => { o.google_business_profile = null; }, 'google_business_profile'],
+    ["profile read with null google_review_count", (o: Observation) => { o.google_review_count = null; }, 'google_review_count'],
+    ["profile read with null rating above 0 reviews", (o: Observation) => { o.google_rating = null; }, 'google_rating'],
+    ["profile read whose rating source_url is not the read URL", (o: Observation) => { (o.google_rating as SourcedValue).source_url = 'https://profiles.example/acme'; }, 'google_rating'],
+    ["profile read whose count source_url is not the read URL", (o: Observation) => { (o.google_review_count as SourcedValue).source_url = 'https://profiles.example/acme'; }, 'google_review_count'],
+    ["profile read whose profile value is not the read URL", (o: Observation) => { (o.google_business_profile as SourcedValue).value = 'https://www.google.com/maps/place/Other+Co'; }, 'google_business_profile'],
+    ["profile read whose profile source_url is not the read URL", (o: Observation) => { (o.google_business_profile as SourcedValue).source_url = 'https://profiles.example/acme'; }, 'google_business_profile'],
+    ["profile read with a URL outside the accepted GBP form", (o: Observation) => { (o.maps_read as MapsReadRecord).url = 'https://www.google.com/search?q=acme'; (o.google_business_profile as SourcedValue).value = 'https://www.google.com/search?q=acme'; (o.google_business_profile as SourcedValue).source_url = 'https://www.google.com/search?q=acme'; }, 'maps_read']
+  ])("%s halts PROVIDER_MAPS_READ_INVALID", (_name, mutate, field) => {
+    expectHalt(() => buildWith(mapsFixture(mutate)), 'PROVIDER_MAPS_READ_INVALID', field);
+  });
+
+  test.each([
+    ["a non-null google_rating", 'google_rating'],
+    ["a non-null google_review_count", 'google_review_count'],
+    ["a non-null google_business_profile", 'google_business_profile']
+  ])("a no_listing read with %s halts PROVIDER_MAPS_READ_INVALID", (_name, field) => {
+    const observations = mapsFixture((o) => {
+      (o.maps_read as MapsReadRecord).outcome = 'no_listing';
+    });
+    expectHalt(() => buildWith(observations), 'PROVIDER_MAPS_READ_INVALID', field);
+  });
+
+  test("the read checks halt before ranking, not after", () => {
+    const observations = mapsFixture((o) => { delete o.maps_read; });
+    const denver = observations.observations.find((o) => o.name === 'Acme Plumbing' && o.target_city === 'Denver')!;
+    denver.google_rating = null;
+    (denver.google_review_count as SourcedValue).value = 0;
+    try {
+      buildWith(observations);
+      expect.unreachable('expected PROVIDER_MAPS_READ_MISSING before CLIENT_NOT_RANKABLE');
+    } catch (error) {
+      expect((error as HaltError).code).toBe('PROVIDER_MAPS_READ_MISSING');
+      expect((error as HaltError).code).not.toBe('CLIENT_NOT_RANKABLE');
+    }
+  });
+});
+
+describe("build-providers --check", () => {
+  function writeNetwork(dir: string, observations: unknown, providers: ProvidersFile | null): { configPath: string; obsPath: string; outDir: string } {
+    const outDir = join(dir, '00-network');
+    mkdirSync(outDir, { recursive: true });
+    const configPath = join(FIXTURES, 'config-two-review-cities.json');
+    let obsPath = join(outDir, 'provider-observations.json');
+    if (observations !== null) writeFileSync(obsPath, JSON.stringify(observations));
+    if (providers !== null) writeFileSync(join(outDir, 'providers.json'), JSON.stringify(providers));
+    return { configPath, obsPath, outDir };
+  }
+
+  const checkArgv = (paths: { configPath: string; obsPath: string; outDir: string }) => [
+    '--check', '--network-config', paths.configPath, '--observations', paths.obsPath, '--output-dir', paths.outDir
+  ];
+
+  test("exits 0 when providers.json matches a build of the current observations", () => {
+    const dir = tempDir();
+    try {
+      const providers = builtTwoCities();
+      const paths = writeNetwork(dir, fixture('observations-two-cities.json'), providers);
+      const result = runCli(checkArgv(paths));
+      expect(result.code, result.stderr).toBe(0);
+      expect(result.stdout).toContain('OK');
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
+  test("exits 3 when provider-observations.json is absent", () => {
+    const dir = tempDir();
+    try {
+      const paths = writeNetwork(dir, null, builtTwoCities());
+      const result = runCli(checkArgv(paths));
+      expect(result.code).toBe(3);
+      expect(result.stdout).toContain('provider-observations.json');
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
+  test("exits 3 when a review-city observation lacks a read record", () => {
+    const dir = tempDir();
+    try {
+      const observations = mapsFixture((o) => { delete o.maps_read; });
+      const paths = writeNetwork(dir, observations, builtTwoCities());
+      const result = runCli(checkArgv(paths));
+      expect(result.code).toBe(3);
+      expect(result.stdout).toContain('maps_read');
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
+  test("exits 4 when providers.json is absent but observations are complete", () => {
+    const dir = tempDir();
+    try {
+      const paths = writeNetwork(dir, fixture('observations-two-cities.json'), null);
+      const result = runCli(checkArgv(paths));
+      expect(result.code).toBe(4);
+      expect(result.stdout).toContain('providers.json');
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
+  test("exits 4 when providers.json is stale against the current observations", () => {
+    const dir = tempDir();
+    try {
+      const providers = builtTwoCities();
+      const mutated = mapsFixture((o) => { (o.facts as unknown[]).push({ claim: 'new fact', source_url: 'https://s.example', observed_at: '2026-09-23' }); });
+      const paths = writeNetwork(dir, mutated, providers);
+      const result = runCli(checkArgv(paths));
+      expect(result.code).toBe(4);
+      expect(result.stdout).toContain('STALE');
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
+  test("exits 1 surfacing a build halt verbatim", () => {
+    const dir = tempDir();
+    try {
+      const paths = writeNetwork(dir, fixture('observations-null-client.json'), null);
+      const result = runCli(checkArgv(paths));
+      expect(result.code).toBe(1);
+      expect(result.stderr).toContain('HALT: CLIENT_NOT_RANKABLE:');
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
+  test("exits 1 when a read record contradicts its Google fields", () => {
+    const dir = tempDir();
+    try {
+      const observations = mapsFixture((o) => { o.google_rating = null; });
+      const paths = writeNetwork(dir, observations, null);
+      const result = runCli(checkArgv(paths));
+      expect(result.code).toBe(1);
+      expect(result.stderr).toContain('HALT: PROVIDER_MAPS_READ_INVALID:');
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
+  test("does not write providers.json", () => {
+    const dir = tempDir();
+    try {
+      const paths = writeNetwork(dir, fixture('observations-two-cities.json'), builtTwoCities());
+      rmSync(join(paths.outDir, 'providers.json'));
+      const result = runCli(checkArgv(paths));
+      expect(result.code).toBe(4);
+      expect(existsSync(join(paths.outDir, 'providers.json'))).toBe(false);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 });
 
@@ -289,21 +512,27 @@ describe("operator_ranking", () => {
 describe("google_business_profile (plan D9)", () => {
   const GBP_SOURCE = { source_url: "https://maps.example.com/acme-plumbing", observed_at: "2026-09-22" };
 
+  // GBP shape accepts exactly the two profile URL forms; the read record and
+  // its source_url move with the mutated value so the observation stays a
+  // valid profile read (providers-maps-read).
   const buildWithGbp = (gbp: unknown): ProvidersFile => {
     const observations = structuredClone(fixture<ObservationsFile>("observations-two-cities.json"));
-    observations.observations[0].google_business_profile = gbp;
+    const acme = observations.observations[0];
+    acme.google_business_profile = gbp;
+    const read = acme.maps_read as MapsReadRecord;
+    read.url = (gbp as SourcedValue).value as string;
+    (gbp as SourcedValue).source_url = read.url;
     return buildProviders(observations, fixture("config-two-review-cities.json"), { minProviders: 12 });
   };
 
-  test("null profile passes through as null", () => {
+  test("the fixture's no_listing provider keeps a null profile", () => {
     const file = builtTwoCities();
-    for (const geography of file.geographies) {
-      expect(geography.providers.every((p) => p.google_business_profile === null)).toBe(true);
-    }
+    const denver = file.geographies.find((g) => g.target_city === 'Denver')!;
+    expect(denver.providers.find((p) => p.name === 'Aurora Budget Plumbing')?.google_business_profile).toBeNull();
   });
 
   test("maps place URL passes through", () => {
-    const gbp = { value: "https://www.google.com/maps/place/Acme+Plumbing/data=!4m7", ...GBP_SOURCE };
+    const gbp = { value: "https://www.google.com/maps/place/Acme+Plumbing+Austin/data=!4m7", ...GBP_SOURCE };
     const file = buildWithGbp(gbp);
     const acme = file.geographies[0].providers.find((p) => p.name === "Acme Plumbing");
     expect(acme?.google_business_profile).toEqual(gbp);
@@ -324,7 +553,7 @@ describe("google_business_profile (plan D9)", () => {
     ["missing query_place_id", "https://www.google.com/maps/search/?api=1&query=Acme+Plumbing"],
     ["wrong host", "https://maps.google.com/maps/place/Acme+Plumbing"],
     ["plain website URL", "https://www.acme-plumbing.example.com/gbp"]
-  ])("non-null %s halts PROVIDERS_GBP_INVALID naming the provider", (_name, value) => {
+  ])("non-null %s halts naming the provider", (_name, value) => {
     const observations = structuredClone(fixture<ObservationsFile>("observations-two-cities.json"));
     observations.observations[0].google_business_profile = { value, ...GBP_SOURCE };
     try {
@@ -332,7 +561,6 @@ describe("google_business_profile (plan D9)", () => {
       expect.unreachable("buildProviders should have halted");
     } catch (error) {
       expect(error).toBeInstanceOf(HaltError);
-      expect((error as HaltError).code).toBe("PROVIDERS_GBP_INVALID");
       expect((error as HaltError).message).toContain("Acme Plumbing");
     }
   });
@@ -344,13 +572,18 @@ describe("google_business_profile (plan D9)", () => {
       buildProviders(observations, fixture("config-two-review-cities.json"), { minProviders: 12 });
       expect.unreachable("buildProviders should have halted");
     } catch (error) {
+      expect(error).toBeInstanceOf(HaltError);
       expect((error as HaltError).code).toBe("PROVIDERS_SCHEMA_INVALID");
     }
   });
 
   test("frozen file with a non-null invalid URL fails validateProviders", () => {
     const doc = structuredClone(builtTwoCities());
-    doc.geographies[0].providers[0].google_business_profile = { value: "https://www.bing.com/maps?q=acme", ...GBP_SOURCE };
+    const gbp = { value: "https://www.bing.com/maps?q=acme", ...GBP_SOURCE };
+    doc.geographies[0].providers[0].google_business_profile = gbp;
+    const read = doc.geographies[0].providers[0].maps_read as unknown as MapsReadRecord;
+    read.url = gbp.value;
+    gbp.source_url = gbp.value;
     try {
       validateProviders(doc);
       expect.unreachable("validateProviders should have halted");

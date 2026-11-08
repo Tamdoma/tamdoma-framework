@@ -16,15 +16,19 @@
       },
       "google_rating": {
         "value": 4.9,
-        "source_url": "https://fernandquill.example/reviews",
+        "source_url": "https://www.google.com/maps/place/Synthetic-fern-quill-books-portland",
         "observed_at": "2026-01-15"
       },
       "google_review_count": {
         "value": 412,
-        "source_url": "https://fernandquill.example/reviews",
+        "source_url": "https://www.google.com/maps/place/Synthetic-fern-quill-books-portland",
         "observed_at": "2026-01-15"
       },
-      "google_business_profile": null,
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Synthetic-fern-quill-books-portland",
+        "source_url": "https://www.google.com/maps/place/Synthetic-fern-quill-books-portland",
+        "observed_at": "2026-01-15"
+      },
       "facts": [
         {
           "claim": "Storefront on SE Hawthorne with a used-fiction room at the back",
@@ -36,7 +40,12 @@
           "source_url": "https://fernandquill.example/about",
           "observed_at": "2026-01-15"
         }
-      ]
+      ],
+      "maps_read": {
+        "url": "https://www.google.com/maps/place/Synthetic-fern-quill-books-portland",
+        "observed_at": "2026-01-15",
+        "outcome": "profile"
+      }
     },
     {
       "target_city": "Portland",
@@ -53,15 +62,19 @@
       },
       "google_rating": {
         "value": 4.7,
-        "source_url": "https://alderlanebooks.example/reviews",
+        "source_url": "https://www.google.com/maps/place/Synthetic-alder-lane-books-portland",
         "observed_at": "2026-01-15"
       },
       "google_review_count": {
         "value": 288,
-        "source_url": "https://alderlanebooks.example/reviews",
+        "source_url": "https://www.google.com/maps/place/Synthetic-alder-lane-books-portland",
         "observed_at": "2026-01-15"
       },
-      "google_business_profile": null,
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Synthetic-alder-lane-books-portland",
+        "source_url": "https://www.google.com/maps/place/Synthetic-alder-lane-books-portland",
+        "observed_at": "2026-01-15"
+      },
       "facts": [
         {
           "claim": "Single-room shop focused on literary fiction and small-press poetry",
@@ -73,7 +86,12 @@
           "source_url": "https://alderlanebooks.example/about",
           "observed_at": "2026-01-15"
         }
-      ]
+      ],
+      "maps_read": {
+        "url": "https://www.google.com/maps/place/Synthetic-alder-lane-books-portland",
+        "observed_at": "2026-01-15",
+        "outcome": "profile"
+      }
     },
     {
       "target_city": "Portland",
@@ -90,15 +108,19 @@
       },
       "google_rating": {
         "value": 4.6,
-        "source_url": "https://cobaltmarginbooks.example/reviews",
+        "source_url": "https://www.google.com/maps/place/Synthetic-cobalt-margin-books-portland",
         "observed_at": "2026-01-15"
       },
       "google_review_count": {
         "value": 214,
-        "source_url": "https://cobaltmarginbooks.example/reviews",
+        "source_url": "https://www.google.com/maps/place/Synthetic-cobalt-margin-books-portland",
         "observed_at": "2026-01-15"
       },
-      "google_business_profile": null,
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Synthetic-cobalt-margin-books-portland",
+        "source_url": "https://www.google.com/maps/place/Synthetic-cobalt-margin-books-portland",
+        "observed_at": "2026-01-15"
+      },
       "facts": [
         {
           "claim": "Carries a deep used-paperback shelf and a trade-in credit desk",
@@ -110,7 +132,12 @@
           "source_url": "https://cobaltmarginbooks.example/about",
           "observed_at": "2026-01-15"
         }
-      ]
+      ],
+      "maps_read": {
+        "url": "https://www.google.com/maps/place/Synthetic-cobalt-margin-books-portland",
+        "observed_at": "2026-01-15",
+        "outcome": "profile"
+      }
     },
     {
       "target_city": "Portland",
@@ -127,15 +154,19 @@
       },
       "google_rating": {
         "value": 4.5,
-        "source_url": "https://halcyonspineandpage.example/reviews",
+        "source_url": "https://www.google.com/maps/place/Synthetic-halcyon-spine-page-portland",
         "observed_at": "2026-01-15"
       },
       "google_review_count": {
         "value": 176,
-        "source_url": "https://halcyonspineandpage.example/reviews",
+        "source_url": "https://www.google.com/maps/place/Synthetic-halcyon-spine-page-portland",
         "observed_at": "2026-01-15"
       },
-      "google_business_profile": null,
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Synthetic-halcyon-spine-page-portland",
+        "source_url": "https://www.google.com/maps/place/Synthetic-halcyon-spine-page-portland",
+        "observed_at": "2026-01-15"
+      },
       "facts": [
         {
           "claim": "Bindery counter offers cloth rebacks and page repairs",
@@ -147,7 +178,12 @@
           "source_url": "https://halcyonspineandpage.example/about",
           "observed_at": "2026-01-15"
         }
-      ]
+      ],
+      "maps_read": {
+        "url": "https://www.google.com/maps/place/Synthetic-halcyon-spine-page-portland",
+        "observed_at": "2026-01-15",
+        "outcome": "profile"
+      }
     },
     {
       "target_city": "Portland",
@@ -164,15 +200,19 @@
       },
       "google_rating": {
         "value": 4.4,
-        "source_url": "https://bramblehousebooks.example/reviews",
+        "source_url": "https://www.google.com/maps/place/Synthetic-bramble-house-books-portland",
         "observed_at": "2026-01-15"
       },
       "google_review_count": {
         "value": 155,
-        "source_url": "https://bramblehousebooks.example/reviews",
+        "source_url": "https://www.google.com/maps/place/Synthetic-bramble-house-books-portland",
         "observed_at": "2026-01-15"
       },
-      "google_business_profile": null,
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Synthetic-bramble-house-books-portland",
+        "source_url": "https://www.google.com/maps/place/Synthetic-bramble-house-books-portland",
+        "observed_at": "2026-01-15"
+      },
       "facts": [
         {
           "claim": "Converted house with rooms shelved by genre and a garden reading bench",
@@ -184,7 +224,12 @@
           "source_url": "https://bramblehousebooks.example/about",
           "observed_at": "2026-01-15"
         }
-      ]
+      ],
+      "maps_read": {
+        "url": "https://www.google.com/maps/place/Synthetic-bramble-house-books-portland",
+        "observed_at": "2026-01-15",
+        "outcome": "profile"
+      }
     },
     {
       "target_city": "Portland",
@@ -201,15 +246,19 @@
       },
       "google_rating": {
         "value": 4.3,
-        "source_url": "https://riverbendbookroom.example/reviews",
+        "source_url": "https://www.google.com/maps/place/Synthetic-riverbend-bookroom-portland",
         "observed_at": "2026-01-15"
       },
       "google_review_count": {
         "value": 133,
-        "source_url": "https://riverbendbookroom.example/reviews",
+        "source_url": "https://www.google.com/maps/place/Synthetic-riverbend-bookroom-portland",
         "observed_at": "2026-01-15"
       },
-      "google_business_profile": null,
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Synthetic-riverbend-bookroom-portland",
+        "source_url": "https://www.google.com/maps/place/Synthetic-riverbend-bookroom-portland",
+        "observed_at": "2026-01-15"
+      },
       "facts": [
         {
           "claim": "Riverside shop with a regional nature-writing section",
@@ -221,7 +270,12 @@
           "source_url": "https://riverbendbookroom.example/about",
           "observed_at": "2026-01-15"
         }
-      ]
+      ],
+      "maps_read": {
+        "url": "https://www.google.com/maps/place/Synthetic-riverbend-bookroom-portland",
+        "observed_at": "2026-01-15",
+        "outcome": "profile"
+      }
     },
     {
       "target_city": "Portland",
@@ -238,15 +292,19 @@
       },
       "google_rating": {
         "value": 4.2,
-        "source_url": "https://paperlanternreads.example/reviews",
+        "source_url": "https://www.google.com/maps/place/Synthetic-paper-lantern-reads-portland",
         "observed_at": "2026-01-15"
       },
       "google_review_count": {
         "value": 98,
-        "source_url": "https://paperlanternreads.example/reviews",
+        "source_url": "https://www.google.com/maps/place/Synthetic-paper-lantern-reads-portland",
         "observed_at": "2026-01-15"
       },
-      "google_business_profile": null,
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Synthetic-paper-lantern-reads-portland",
+        "source_url": "https://www.google.com/maps/place/Synthetic-paper-lantern-reads-portland",
+        "observed_at": "2026-01-15"
+      },
       "facts": [
         {
           "claim": "Gift-focused shop with bookish stationery and reading lights",
@@ -258,7 +316,12 @@
           "source_url": "https://paperlanternreads.example/about",
           "observed_at": "2026-01-15"
         }
-      ]
+      ],
+      "maps_read": {
+        "url": "https://www.google.com/maps/place/Synthetic-paper-lantern-reads-portland",
+        "observed_at": "2026-01-15",
+        "outcome": "profile"
+      }
     },
     {
       "target_city": "Portland",
@@ -275,15 +338,19 @@
       },
       "google_rating": {
         "value": 4.1,
-        "source_url": "https://quarrystreetbooks.example/reviews",
+        "source_url": "https://www.google.com/maps/place/Synthetic-quarry-street-books-portland",
         "observed_at": "2026-01-15"
       },
       "google_review_count": {
         "value": 74,
-        "source_url": "https://quarrystreetbooks.example/reviews",
+        "source_url": "https://www.google.com/maps/place/Synthetic-quarry-street-books-portland",
         "observed_at": "2026-01-15"
       },
-      "google_business_profile": null,
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Synthetic-quarry-street-books-portland",
+        "source_url": "https://www.google.com/maps/place/Synthetic-quarry-street-books-portland",
+        "observed_at": "2026-01-15"
+      },
       "facts": [
         {
           "claim": "Basement-level used-book shop sorted by publisher",
@@ -295,7 +362,12 @@
           "source_url": "https://quarrystreetbooks.example/about",
           "observed_at": "2026-01-15"
         }
-      ]
+      ],
+      "maps_read": {
+        "url": "https://www.google.com/maps/place/Synthetic-quarry-street-books-portland",
+        "observed_at": "2026-01-15",
+        "outcome": "profile"
+      }
     }
   ]
 }

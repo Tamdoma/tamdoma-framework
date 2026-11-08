@@ -16,12 +16,12 @@
       },
       "google_rating": {
         "value": 4.9,
-        "source_url": "https://maps.example.com/acme-plumbing",
+        "source_url": "https://www.google.com/maps/place/Synthetic-acme-plumbing-austin",
         "observed_at": "2026-09-22"
       },
       "google_review_count": {
         "value": 412,
-        "source_url": "https://maps.example.com/acme-plumbing",
+        "source_url": "https://www.google.com/maps/place/Synthetic-acme-plumbing-austin",
         "observed_at": "2026-09-22"
       },
       "facts": [
@@ -31,7 +31,16 @@
           "observed_at": "2026-09-22"
         }
       ],
-      "google_business_profile": null
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Synthetic-acme-plumbing-austin",
+        "source_url": "https://www.google.com/maps/place/Synthetic-acme-plumbing-austin",
+        "observed_at": "2026-09-22"
+      },
+      "maps_read": {
+        "url": "https://www.google.com/maps/place/Synthetic-acme-plumbing-austin",
+        "observed_at": "2026-09-22",
+        "outcome": "profile"
+      }
     },
     {
       "target_city": "Austin",
@@ -48,12 +57,12 @@
       },
       "google_rating": {
         "value": 4.8,
-        "source_url": "https://maps.example.com/austin-pro-plumbers",
+        "source_url": "https://www.google.com/maps/place/Synthetic-austin-pro-plumbers-austin",
         "observed_at": "2026-09-22"
       },
       "google_review_count": {
         "value": 388,
-        "source_url": "https://maps.example.com/austin-pro-plumbers",
+        "source_url": "https://www.google.com/maps/place/Synthetic-austin-pro-plumbers-austin",
         "observed_at": "2026-09-22"
       },
       "facts": [
@@ -63,7 +72,16 @@
           "observed_at": "2026-09-22"
         }
       ],
-      "google_business_profile": null
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Synthetic-austin-pro-plumbers-austin",
+        "source_url": "https://www.google.com/maps/place/Synthetic-austin-pro-plumbers-austin",
+        "observed_at": "2026-09-22"
+      },
+      "maps_read": {
+        "url": "https://www.google.com/maps/place/Synthetic-austin-pro-plumbers-austin",
+        "observed_at": "2026-09-22",
+        "outcome": "profile"
+      }
     },
     {
       "target_city": "Austin",
@@ -80,12 +98,12 @@
       },
       "google_rating": {
         "value": 4.7,
-        "source_url": "https://maps.example.com/capital-city-plumbing",
+        "source_url": "https://www.google.com/maps/place/Synthetic-capital-city-plumbing-austin",
         "observed_at": "2026-09-22"
       },
       "google_review_count": {
         "value": 301,
-        "source_url": "https://maps.example.com/capital-city-plumbing",
+        "source_url": "https://www.google.com/maps/place/Synthetic-capital-city-plumbing-austin",
         "observed_at": "2026-09-22"
       },
       "facts": [
@@ -95,7 +113,16 @@
           "observed_at": "2026-09-22"
         }
       ],
-      "google_business_profile": null
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Synthetic-capital-city-plumbing-austin",
+        "source_url": "https://www.google.com/maps/place/Synthetic-capital-city-plumbing-austin",
+        "observed_at": "2026-09-22"
+      },
+      "maps_read": {
+        "url": "https://www.google.com/maps/place/Synthetic-capital-city-plumbing-austin",
+        "observed_at": "2026-09-22",
+        "outcome": "profile"
+      }
     }
   ]
 }

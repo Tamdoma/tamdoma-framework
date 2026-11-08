@@ -16,12 +16,12 @@
       },
       "google_rating": {
         "value": 4.9,
-        "source_url": "https://maps.example.com/acme-plumbing",
+        "source_url": "https://www.google.com/maps/place/Synthetic-acme-plumbing-austin",
         "observed_at": "2026-09-22"
       },
       "google_review_count": {
         "value": 412,
-        "source_url": "https://maps.example.com/acme-plumbing",
+        "source_url": "https://www.google.com/maps/place/Synthetic-acme-plumbing-austin",
         "observed_at": "2026-09-22"
       },
       "facts": [
@@ -31,7 +31,16 @@
           "observed_at": "2026-09-22"
         }
       ],
-      "google_business_profile": null
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Synthetic-acme-plumbing-austin",
+        "source_url": "https://www.google.com/maps/place/Synthetic-acme-plumbing-austin",
+        "observed_at": "2026-09-22"
+      },
+      "maps_read": {
+        "url": "https://www.google.com/maps/place/Synthetic-acme-plumbing-austin",
+        "observed_at": "2026-09-22",
+        "outcome": "profile"
+      }
     },
     {
       "target_city": "Austin",
@@ -48,12 +57,12 @@
       },
       "google_rating": {
         "value": 4.8,
-        "source_url": "https://maps.example.com/austin-pro-plumbers",
+        "source_url": "https://www.google.com/maps/place/Synthetic-austin-pro-plumbers-austin",
         "observed_at": "2026-09-22"
       },
       "google_review_count": {
         "value": 388,
-        "source_url": "https://maps.example.com/austin-pro-plumbers",
+        "source_url": "https://www.google.com/maps/place/Synthetic-austin-pro-plumbers-austin",
         "observed_at": "2026-09-22"
       },
       "facts": [
@@ -63,7 +72,16 @@
           "observed_at": "2026-09-22"
         }
       ],
-      "google_business_profile": null
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Synthetic-austin-pro-plumbers-austin",
+        "source_url": "https://www.google.com/maps/place/Synthetic-austin-pro-plumbers-austin",
+        "observed_at": "2026-09-22"
+      },
+      "maps_read": {
+        "url": "https://www.google.com/maps/place/Synthetic-austin-pro-plumbers-austin",
+        "observed_at": "2026-09-22",
+        "outcome": "profile"
+      }
     },
     {
       "target_city": "Austin",
@@ -80,12 +98,12 @@
       },
       "google_rating": {
         "value": 4.7,
-        "source_url": "https://maps.example.com/capital-city-plumbing",
+        "source_url": "https://www.google.com/maps/place/Synthetic-capital-city-plumbing-austin",
         "observed_at": "2026-09-22"
       },
       "google_review_count": {
         "value": 301,
-        "source_url": "https://maps.example.com/capital-city-plumbing",
+        "source_url": "https://www.google.com/maps/place/Synthetic-capital-city-plumbing-austin",
         "observed_at": "2026-09-22"
       },
       "facts": [
@@ -95,7 +113,16 @@
           "observed_at": "2026-09-22"
         }
       ],
-      "google_business_profile": null
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Synthetic-capital-city-plumbing-austin",
+        "source_url": "https://www.google.com/maps/place/Synthetic-capital-city-plumbing-austin",
+        "observed_at": "2026-09-22"
+      },
+      "maps_read": {
+        "url": "https://www.google.com/maps/place/Synthetic-capital-city-plumbing-austin",
+        "observed_at": "2026-09-22",
+        "outcome": "profile"
+      }
     },
     {
       "target_city": "Austin",
@@ -112,12 +139,12 @@
       },
       "google_rating": {
         "value": 4.6,
-        "source_url": "https://maps.example.com/hill-country-rooter",
+        "source_url": "https://www.google.com/maps/place/Synthetic-hill-country-rooter-austin",
         "observed_at": "2026-09-22"
       },
       "google_review_count": {
         "value": 265,
-        "source_url": "https://maps.example.com/hill-country-rooter",
+        "source_url": "https://www.google.com/maps/place/Synthetic-hill-country-rooter-austin",
         "observed_at": "2026-09-22"
       },
       "facts": [
@@ -127,7 +154,16 @@
           "observed_at": "2026-09-22"
         }
       ],
-      "google_business_profile": null
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Synthetic-hill-country-rooter-austin",
+        "source_url": "https://www.google.com/maps/place/Synthetic-hill-country-rooter-austin",
+        "observed_at": "2026-09-22"
+      },
+      "maps_read": {
+        "url": "https://www.google.com/maps/place/Synthetic-hill-country-rooter-austin",
+        "observed_at": "2026-09-22",
+        "outcome": "profile"
+      }
     },
     {
       "target_city": "Austin",
@@ -144,12 +180,12 @@
       },
       "google_rating": {
         "value": 4.5,
-        "source_url": "https://maps.example.com/lone-star-plumbing-co",
+        "source_url": "https://www.google.com/maps/place/Synthetic-lone-star-plumbing-co-austin",
         "observed_at": "2026-09-22"
       },
       "google_review_count": {
         "value": 240,
-        "source_url": "https://maps.example.com/lone-star-plumbing-co",
+        "source_url": "https://www.google.com/maps/place/Synthetic-lone-star-plumbing-co-austin",
         "observed_at": "2026-09-22"
       },
       "facts": [
@@ -159,7 +195,16 @@
           "observed_at": "2026-09-22"
         }
       ],
-      "google_business_profile": null
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Synthetic-lone-star-plumbing-co-austin",
+        "source_url": "https://www.google.com/maps/place/Synthetic-lone-star-plumbing-co-austin",
+        "observed_at": "2026-09-22"
+      },
+      "maps_read": {
+        "url": "https://www.google.com/maps/place/Synthetic-lone-star-plumbing-co-austin",
+        "observed_at": "2026-09-22",
+        "outcome": "profile"
+      }
     },
     {
       "target_city": "Austin",
@@ -176,12 +221,12 @@
       },
       "google_rating": {
         "value": 4.4,
-        "source_url": "https://maps.example.com/river-city-pipeworks",
+        "source_url": "https://www.google.com/maps/place/Synthetic-river-city-pipeworks-austin",
         "observed_at": "2026-09-22"
       },
       "google_review_count": {
         "value": 210,
-        "source_url": "https://maps.example.com/river-city-pipeworks",
+        "source_url": "https://www.google.com/maps/place/Synthetic-river-city-pipeworks-austin",
         "observed_at": "2026-09-22"
       },
       "facts": [
@@ -191,7 +236,16 @@
           "observed_at": "2026-09-22"
         }
       ],
-      "google_business_profile": null
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Synthetic-river-city-pipeworks-austin",
+        "source_url": "https://www.google.com/maps/place/Synthetic-river-city-pipeworks-austin",
+        "observed_at": "2026-09-22"
+      },
+      "maps_read": {
+        "url": "https://www.google.com/maps/place/Synthetic-river-city-pipeworks-austin",
+        "observed_at": "2026-09-22",
+        "outcome": "profile"
+      }
     },
     {
       "target_city": "Austin",
@@ -208,12 +262,12 @@
       },
       "google_rating": {
         "value": 4.3,
-        "source_url": "https://maps.example.com/south-congress-plumbing",
+        "source_url": "https://www.google.com/maps/place/Synthetic-south-congress-plumbing-austin",
         "observed_at": "2026-09-22"
       },
       "google_review_count": {
         "value": 188,
-        "source_url": "https://maps.example.com/south-congress-plumbing",
+        "source_url": "https://www.google.com/maps/place/Synthetic-south-congress-plumbing-austin",
         "observed_at": "2026-09-22"
       },
       "facts": [
@@ -223,7 +277,16 @@
           "observed_at": "2026-09-22"
         }
       ],
-      "google_business_profile": null
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Synthetic-south-congress-plumbing-austin",
+        "source_url": "https://www.google.com/maps/place/Synthetic-south-congress-plumbing-austin",
+        "observed_at": "2026-09-22"
+      },
+      "maps_read": {
+        "url": "https://www.google.com/maps/place/Synthetic-south-congress-plumbing-austin",
+        "observed_at": "2026-09-22",
+        "outcome": "profile"
+      }
     },
     {
       "target_city": "Austin",
@@ -240,12 +303,12 @@
       },
       "google_rating": {
         "value": 4.2,
-        "source_url": "https://maps.example.com/travis-county-plumbers",
+        "source_url": "https://www.google.com/maps/place/Synthetic-travis-county-plumbers-austin",
         "observed_at": "2026-09-22"
       },
       "google_review_count": {
         "value": 160,
-        "source_url": "https://maps.example.com/travis-county-plumbers",
+        "source_url": "https://www.google.com/maps/place/Synthetic-travis-county-plumbers-austin",
         "observed_at": "2026-09-22"
       },
       "facts": [
@@ -255,7 +318,16 @@
           "observed_at": "2026-09-22"
         }
       ],
-      "google_business_profile": null
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Synthetic-travis-county-plumbers-austin",
+        "source_url": "https://www.google.com/maps/place/Synthetic-travis-county-plumbers-austin",
+        "observed_at": "2026-09-22"
+      },
+      "maps_read": {
+        "url": "https://www.google.com/maps/place/Synthetic-travis-county-plumbers-austin",
+        "observed_at": "2026-09-22",
+        "outcome": "profile"
+      }
     },
     {
       "target_city": "Austin",
@@ -272,12 +344,12 @@
       },
       "google_rating": {
         "value": 4.1,
-        "source_url": "https://maps.example.com/zilker-drain-and-pipe",
+        "source_url": "https://www.google.com/maps/place/Synthetic-zilker-drain-and-pipe-austin",
         "observed_at": "2026-09-22"
       },
       "google_review_count": {
         "value": 132,
-        "source_url": "https://maps.example.com/zilker-drain-and-pipe",
+        "source_url": "https://www.google.com/maps/place/Synthetic-zilker-drain-and-pipe-austin",
         "observed_at": "2026-09-22"
       },
       "facts": [
@@ -287,7 +359,16 @@
           "observed_at": "2026-09-22"
         }
       ],
-      "google_business_profile": null
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Synthetic-zilker-drain-and-pipe-austin",
+        "source_url": "https://www.google.com/maps/place/Synthetic-zilker-drain-and-pipe-austin",
+        "observed_at": "2026-09-22"
+      },
+      "maps_read": {
+        "url": "https://www.google.com/maps/place/Synthetic-zilker-drain-and-pipe-austin",
+        "observed_at": "2026-09-22",
+        "outcome": "profile"
+      }
     },
     {
       "target_city": "Austin",
@@ -304,12 +385,12 @@
       },
       "google_rating": {
         "value": 4,
-        "source_url": "https://maps.example.com/barton-springs-plumbing",
+        "source_url": "https://www.google.com/maps/place/Synthetic-barton-springs-plumbing-austin",
         "observed_at": "2026-09-22"
       },
       "google_review_count": {
         "value": 110,
-        "source_url": "https://maps.example.com/barton-springs-plumbing",
+        "source_url": "https://www.google.com/maps/place/Synthetic-barton-springs-plumbing-austin",
         "observed_at": "2026-09-22"
       },
       "facts": [
@@ -319,7 +400,16 @@
           "observed_at": "2026-09-22"
         }
       ],
-      "google_business_profile": null
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Synthetic-barton-springs-plumbing-austin",
+        "source_url": "https://www.google.com/maps/place/Synthetic-barton-springs-plumbing-austin",
+        "observed_at": "2026-09-22"
+      },
+      "maps_read": {
+        "url": "https://www.google.com/maps/place/Synthetic-barton-springs-plumbing-austin",
+        "observed_at": "2026-09-22",
+        "outcome": "profile"
+      }
     },
     {
       "target_city": "Austin",
@@ -336,12 +426,12 @@
       },
       "google_rating": {
         "value": 3.9,
-        "source_url": "https://maps.example.com/mueller-plumbing-services",
+        "source_url": "https://www.google.com/maps/place/Synthetic-mueller-plumbing-services-austin",
         "observed_at": "2026-09-22"
       },
       "google_review_count": {
         "value": 96,
-        "source_url": "https://maps.example.com/mueller-plumbing-services",
+        "source_url": "https://www.google.com/maps/place/Synthetic-mueller-plumbing-services-austin",
         "observed_at": "2026-09-22"
       },
       "facts": [
@@ -351,7 +441,16 @@
           "observed_at": "2026-09-22"
         }
       ],
-      "google_business_profile": null
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Synthetic-mueller-plumbing-services-austin",
+        "source_url": "https://www.google.com/maps/place/Synthetic-mueller-plumbing-services-austin",
+        "observed_at": "2026-09-22"
+      },
+      "maps_read": {
+        "url": "https://www.google.com/maps/place/Synthetic-mueller-plumbing-services-austin",
+        "observed_at": "2026-09-22",
+        "outcome": "profile"
+      }
     },
     {
       "target_city": "Austin",
@@ -368,12 +467,12 @@
       },
       "google_rating": {
         "value": 3.8,
-        "source_url": "https://maps.example.com/eastside-rapid-rooter",
+        "source_url": "https://www.google.com/maps/place/Synthetic-eastside-rapid-rooter-austin",
         "observed_at": "2026-09-22"
       },
       "google_review_count": {
         "value": 74,
-        "source_url": "https://maps.example.com/eastside-rapid-rooter",
+        "source_url": "https://www.google.com/maps/place/Synthetic-eastside-rapid-rooter-austin",
         "observed_at": "2026-09-22"
       },
       "facts": [
@@ -383,7 +482,16 @@
           "observed_at": "2026-09-22"
         }
       ],
-      "google_business_profile": null
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Synthetic-eastside-rapid-rooter-austin",
+        "source_url": "https://www.google.com/maps/place/Synthetic-eastside-rapid-rooter-austin",
+        "observed_at": "2026-09-22"
+      },
+      "maps_read": {
+        "url": "https://www.google.com/maps/place/Synthetic-eastside-rapid-rooter-austin",
+        "observed_at": "2026-09-22",
+        "outcome": "profile"
+      }
     },
     {
       "target_city": "Denver",
@@ -400,12 +508,12 @@
       },
       "google_rating": {
         "value": 4.9,
-        "source_url": "https://maps.example.com/acme-plumbing",
+        "source_url": "https://www.google.com/maps/place/Synthetic-acme-plumbing-denver",
         "observed_at": "2026-09-22"
       },
       "google_review_count": {
         "value": 356,
-        "source_url": "https://maps.example.com/acme-plumbing",
+        "source_url": "https://www.google.com/maps/place/Synthetic-acme-plumbing-denver",
         "observed_at": "2026-09-22"
       },
       "facts": [
@@ -415,7 +523,16 @@
           "observed_at": "2026-09-22"
         }
       ],
-      "google_business_profile": null
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Synthetic-acme-plumbing-denver",
+        "source_url": "https://www.google.com/maps/place/Synthetic-acme-plumbing-denver",
+        "observed_at": "2026-09-22"
+      },
+      "maps_read": {
+        "url": "https://www.google.com/maps/place/Synthetic-acme-plumbing-denver",
+        "observed_at": "2026-09-22",
+        "outcome": "profile"
+      }
     },
     {
       "target_city": "Denver",
@@ -432,12 +549,12 @@
       },
       "google_rating": {
         "value": 4.8,
-        "source_url": "https://maps.example.com/mile-high-plumbing",
+        "source_url": "https://www.google.com/maps/place/Synthetic-mile-high-plumbing-denver",
         "observed_at": "2026-09-22"
       },
       "google_review_count": {
         "value": 402,
-        "source_url": "https://maps.example.com/mile-high-plumbing",
+        "source_url": "https://www.google.com/maps/place/Synthetic-mile-high-plumbing-denver",
         "observed_at": "2026-09-22"
       },
       "facts": [
@@ -447,7 +564,16 @@
           "observed_at": "2026-09-22"
         }
       ],
-      "google_business_profile": null
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Synthetic-mile-high-plumbing-denver",
+        "source_url": "https://www.google.com/maps/place/Synthetic-mile-high-plumbing-denver",
+        "observed_at": "2026-09-22"
+      },
+      "maps_read": {
+        "url": "https://www.google.com/maps/place/Synthetic-mile-high-plumbing-denver",
+        "observed_at": "2026-09-22",
+        "outcome": "profile"
+      }
     },
     {
       "target_city": "Denver",
@@ -464,12 +590,12 @@
       },
       "google_rating": {
         "value": 4.7,
-        "source_url": "https://maps.example.com/front-range-rooter",
+        "source_url": "https://www.google.com/maps/place/Synthetic-front-range-rooter-denver",
         "observed_at": "2026-09-22"
       },
       "google_review_count": {
         "value": 289,
-        "source_url": "https://maps.example.com/front-range-rooter",
+        "source_url": "https://www.google.com/maps/place/Synthetic-front-range-rooter-denver",
         "observed_at": "2026-09-22"
       },
       "facts": [
@@ -479,7 +605,16 @@
           "observed_at": "2026-09-22"
         }
       ],
-      "google_business_profile": null
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Synthetic-front-range-rooter-denver",
+        "source_url": "https://www.google.com/maps/place/Synthetic-front-range-rooter-denver",
+        "observed_at": "2026-09-22"
+      },
+      "maps_read": {
+        "url": "https://www.google.com/maps/place/Synthetic-front-range-rooter-denver",
+        "observed_at": "2026-09-22",
+        "outcome": "profile"
+      }
     },
     {
       "target_city": "Denver",
@@ -496,12 +631,12 @@
       },
       "google_rating": {
         "value": 4.6,
-        "source_url": "https://maps.example.com/rocky-mountain-pipe-co",
+        "source_url": "https://www.google.com/maps/place/Synthetic-rocky-mountain-pipe-co-denver",
         "observed_at": "2026-09-22"
       },
       "google_review_count": {
         "value": 250,
-        "source_url": "https://maps.example.com/rocky-mountain-pipe-co",
+        "source_url": "https://www.google.com/maps/place/Synthetic-rocky-mountain-pipe-co-denver",
         "observed_at": "2026-09-22"
       },
       "facts": [
@@ -511,7 +646,16 @@
           "observed_at": "2026-09-22"
         }
       ],
-      "google_business_profile": null
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Synthetic-rocky-mountain-pipe-co-denver",
+        "source_url": "https://www.google.com/maps/place/Synthetic-rocky-mountain-pipe-co-denver",
+        "observed_at": "2026-09-22"
+      },
+      "maps_read": {
+        "url": "https://www.google.com/maps/place/Synthetic-rocky-mountain-pipe-co-denver",
+        "observed_at": "2026-09-22",
+        "outcome": "profile"
+      }
     },
     {
       "target_city": "Denver",
@@ -528,12 +672,12 @@
       },
       "google_rating": {
         "value": 4.5,
-        "source_url": "https://maps.example.com/denver-drain-masters",
+        "source_url": "https://www.google.com/maps/place/Synthetic-denver-drain-masters-denver",
         "observed_at": "2026-09-22"
       },
       "google_review_count": {
         "value": 221,
-        "source_url": "https://maps.example.com/denver-drain-masters",
+        "source_url": "https://www.google.com/maps/place/Synthetic-denver-drain-masters-denver",
         "observed_at": "2026-09-22"
       },
       "facts": [
@@ -543,7 +687,16 @@
           "observed_at": "2026-09-22"
         }
       ],
-      "google_business_profile": null
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Synthetic-denver-drain-masters-denver",
+        "source_url": "https://www.google.com/maps/place/Synthetic-denver-drain-masters-denver",
+        "observed_at": "2026-09-22"
+      },
+      "maps_read": {
+        "url": "https://www.google.com/maps/place/Synthetic-denver-drain-masters-denver",
+        "observed_at": "2026-09-22",
+        "outcome": "profile"
+      }
     },
     {
       "target_city": "Denver",
@@ -560,12 +713,12 @@
       },
       "google_rating": {
         "value": 4.4,
-        "source_url": "https://maps.example.com/cherry-creek-plumbing",
+        "source_url": "https://www.google.com/maps/place/Synthetic-cherry-creek-plumbing-denver",
         "observed_at": "2026-09-22"
       },
       "google_review_count": {
         "value": 198,
-        "source_url": "https://maps.example.com/cherry-creek-plumbing",
+        "source_url": "https://www.google.com/maps/place/Synthetic-cherry-creek-plumbing-denver",
         "observed_at": "2026-09-22"
       },
       "facts": [
@@ -575,7 +728,16 @@
           "observed_at": "2026-09-22"
         }
       ],
-      "google_business_profile": null
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Synthetic-cherry-creek-plumbing-denver",
+        "source_url": "https://www.google.com/maps/place/Synthetic-cherry-creek-plumbing-denver",
+        "observed_at": "2026-09-22"
+      },
+      "maps_read": {
+        "url": "https://www.google.com/maps/place/Synthetic-cherry-creek-plumbing-denver",
+        "observed_at": "2026-09-22",
+        "outcome": "profile"
+      }
     },
     {
       "target_city": "Denver",
@@ -592,12 +754,12 @@
       },
       "google_rating": {
         "value": 4.3,
-        "source_url": "https://maps.example.com/lodo-pipeworks",
+        "source_url": "https://www.google.com/maps/place/Synthetic-lodo-pipeworks-denver",
         "observed_at": "2026-09-22"
       },
       "google_review_count": {
         "value": 175,
-        "source_url": "https://maps.example.com/lodo-pipeworks",
+        "source_url": "https://www.google.com/maps/place/Synthetic-lodo-pipeworks-denver",
         "observed_at": "2026-09-22"
       },
       "facts": [
@@ -607,7 +769,16 @@
           "observed_at": "2026-09-22"
         }
       ],
-      "google_business_profile": null
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Synthetic-lodo-pipeworks-denver",
+        "source_url": "https://www.google.com/maps/place/Synthetic-lodo-pipeworks-denver",
+        "observed_at": "2026-09-22"
+      },
+      "maps_read": {
+        "url": "https://www.google.com/maps/place/Synthetic-lodo-pipeworks-denver",
+        "observed_at": "2026-09-22",
+        "outcome": "profile"
+      }
     },
     {
       "target_city": "Denver",
@@ -624,12 +795,12 @@
       },
       "google_rating": {
         "value": 4.2,
-        "source_url": "https://maps.example.com/highland-plumbing-pros",
+        "source_url": "https://www.google.com/maps/place/Synthetic-highland-plumbing-pros-denver",
         "observed_at": "2026-09-22"
       },
       "google_review_count": {
         "value": 149,
-        "source_url": "https://maps.example.com/highland-plumbing-pros",
+        "source_url": "https://www.google.com/maps/place/Synthetic-highland-plumbing-pros-denver",
         "observed_at": "2026-09-22"
       },
       "facts": [
@@ -639,7 +810,16 @@
           "observed_at": "2026-09-22"
         }
       ],
-      "google_business_profile": null
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Synthetic-highland-plumbing-pros-denver",
+        "source_url": "https://www.google.com/maps/place/Synthetic-highland-plumbing-pros-denver",
+        "observed_at": "2026-09-22"
+      },
+      "maps_read": {
+        "url": "https://www.google.com/maps/place/Synthetic-highland-plumbing-pros-denver",
+        "observed_at": "2026-09-22",
+        "outcome": "profile"
+      }
     },
     {
       "target_city": "Denver",
@@ -656,12 +836,12 @@
       },
       "google_rating": {
         "value": 4.1,
-        "source_url": "https://maps.example.com/capitol-hill-rooter",
+        "source_url": "https://www.google.com/maps/place/Synthetic-capitol-hill-rooter-denver",
         "observed_at": "2026-09-22"
       },
       "google_review_count": {
         "value": 121,
-        "source_url": "https://maps.example.com/capitol-hill-rooter",
+        "source_url": "https://www.google.com/maps/place/Synthetic-capitol-hill-rooter-denver",
         "observed_at": "2026-09-22"
       },
       "facts": [
@@ -671,7 +851,16 @@
           "observed_at": "2026-09-22"
         }
       ],
-      "google_business_profile": null
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Synthetic-capitol-hill-rooter-denver",
+        "source_url": "https://www.google.com/maps/place/Synthetic-capitol-hill-rooter-denver",
+        "observed_at": "2026-09-22"
+      },
+      "maps_read": {
+        "url": "https://www.google.com/maps/place/Synthetic-capitol-hill-rooter-denver",
+        "observed_at": "2026-09-22",
+        "outcome": "profile"
+      }
     },
     {
       "target_city": "Denver",
@@ -688,12 +877,12 @@
       },
       "google_rating": {
         "value": 4,
-        "source_url": "https://maps.example.com/wash-park-plumbing",
+        "source_url": "https://www.google.com/maps/place/Synthetic-wash-park-plumbing-denver",
         "observed_at": "2026-09-22"
       },
       "google_review_count": {
         "value": 98,
-        "source_url": "https://maps.example.com/wash-park-plumbing",
+        "source_url": "https://www.google.com/maps/place/Synthetic-wash-park-plumbing-denver",
         "observed_at": "2026-09-22"
       },
       "facts": [
@@ -703,7 +892,16 @@
           "observed_at": "2026-09-22"
         }
       ],
-      "google_business_profile": null
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Synthetic-wash-park-plumbing-denver",
+        "source_url": "https://www.google.com/maps/place/Synthetic-wash-park-plumbing-denver",
+        "observed_at": "2026-09-22"
+      },
+      "maps_read": {
+        "url": "https://www.google.com/maps/place/Synthetic-wash-park-plumbing-denver",
+        "observed_at": "2026-09-22",
+        "outcome": "profile"
+      }
     },
     {
       "target_city": "Denver",
@@ -720,12 +918,12 @@
       },
       "google_rating": {
         "value": 3.9,
-        "source_url": "https://maps.example.com/five-points-plumbing",
+        "source_url": "https://www.google.com/maps/place/Synthetic-five-points-plumbing-denver",
         "observed_at": "2026-09-22"
       },
       "google_review_count": {
         "value": 77,
-        "source_url": "https://maps.example.com/five-points-plumbing",
+        "source_url": "https://www.google.com/maps/place/Synthetic-five-points-plumbing-denver",
         "observed_at": "2026-09-22"
       },
       "facts": [
@@ -735,7 +933,16 @@
           "observed_at": "2026-09-22"
         }
       ],
-      "google_business_profile": null
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Synthetic-five-points-plumbing-denver",
+        "source_url": "https://www.google.com/maps/place/Synthetic-five-points-plumbing-denver",
+        "observed_at": "2026-09-22"
+      },
+      "maps_read": {
+        "url": "https://www.google.com/maps/place/Synthetic-five-points-plumbing-denver",
+        "observed_at": "2026-09-22",
+        "outcome": "profile"
+      }
     },
     {
       "target_city": "Denver",
@@ -759,7 +966,12 @@
           "observed_at": "2026-09-22"
         }
       ],
-      "google_business_profile": null
+      "google_business_profile": null,
+      "maps_read": {
+        "url": "https://www.google.com/maps/search/?api=1&query=synthetic-aurora-budget-plumbing-denver",
+        "observed_at": "2026-09-22",
+        "outcome": "no_listing"
+      }
     }
   ]
 }
