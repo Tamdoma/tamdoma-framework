@@ -891,7 +891,9 @@ export async function recordSwapIdeas(
             state: 'open',
           });
         }
-        const drainedOut = drainedEmpty.filter((record) => record.site_id === siteId);
+        const drainedOut = drainedEmpty.filter((record) =>
+          record.site_id === siteId && !replannedPairs.has(siteId + '/' + record.replace_url)
+        );
         const appending = drainedOut.length === 0
           ? ideas
           : ideas.filter((idea) => idea.kind === 'dilutor_refresh' && drainedOut.some((record) => record.replace_url === idea.replace_url));
