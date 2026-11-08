@@ -68,6 +68,7 @@ import {
   normalizeSuppliedFacts,
   pageBodySha256,
   parseMarkdownDocument,
+  projectWriterClientLink,
   type DossierGeography,
   type SuppliedFacts,
 } from './content-weaver-contract';
@@ -305,16 +306,7 @@ interface BriefClientLink {
 // top-N page); footer-site links belong to the renderer and a missing plan
 // entry means no link.
 function clientLinkFor(inputs: SiteInputs, slug: string): BriefClientLink | null {
-  const link = inputs.linkPlanBySlug.get(slug)?.client_link;
-  if (link === undefined || link.position !== 'body') {
-    return null;
-  }
-  return {
-    url: link.url,
-    anchor_type: link.anchor_type,
-    anchor_text: link.anchor_text,
-    position: 'body',
-  };
+  return projectWriterClientLink(inputs.linkPlanBySlug.get(slug)?.client_link);
 }
 
 // A non-affected site's already-written brief fixes its window (D3); the

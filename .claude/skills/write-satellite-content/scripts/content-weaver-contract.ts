@@ -160,6 +160,21 @@ export function effectiveClientAnchor(link: ClientLink, draftText?: string): str
     : link.anchor_text;
 }
 
+// Writer-facing projection: a plan page's client_link carries planner-only
+// fields (body_link_planning); briefs receive only the four-field body link
+// or none. Fresh object each call — callers must never see the plan row.
+export function projectWriterClientLink(link: ClientLink | undefined): { url: string; anchor_type: string; anchor_text: string; position: 'body' } | null {
+  if (link === undefined || link.position !== 'body') {
+    return null;
+  }
+  return {
+    url: link.url,
+    anchor_type: link.anchor_type,
+    anchor_text: link.anchor_text,
+    position: 'body',
+  };
+}
+
 export function injectClientLink(body: string, page: LinkPlanPage): { body: string; refusal: Refusal | null } {
   const link = page.client_link;
   if (link === undefined || link.position !== "body") {
