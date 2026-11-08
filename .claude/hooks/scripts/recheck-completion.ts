@@ -33,7 +33,10 @@
  * its own transcript: ending on the correlated successful handback result,
  * an end_turn reply with a successful handback anywhere when it was
  * offered, or a harness-ended reply that owes no handback, each stamped
- * before that stop and not followed by a recorded child start; a worker
+ * before that stop and not followed by a recorded child start; an
+ * ended child's open background Bash launch counts resolved when the
+ * stop's recorded task snapshot lists no task with the launch's
+ * recorded host task id; a worker
  * SubagentStart after it keeps it suspended); a killed run
  * re-completes from its landed log with rebuilt fork evidence; every other
  * claimed record replays as before. Terminal evidence is the ledger for
@@ -283,7 +286,10 @@ function ledgerEntry(state: HookStateData, record: SkillDispatch): AgentLifecycl
 // terminal stop: the child's own transcript at the derived path is the
 // surviving first-hand record. It proves the child terminal when every
 // line parses, its offer resolution is not unknown, no launch is
-// unresolved, and the last attributed entry is an accepted terminal entry —
+// unresolved — except that a harness-ended child's open background Bash
+// launch counts resolved when the worker stop's recorded task snapshot
+// lists no task with the launch's recorded host task id — and the last
+// attributed entry is an accepted terminal entry —
 // the correlated successful SubagentHandback result, an end_turn
 // assistant reply with non-empty text and no tool_use, or a harness-ended
 // reply (any other non-null stop_reason, no tool_use) that owes no
@@ -297,7 +303,7 @@ function ledgerEntry(state: HookStateData, record: SkillDispatch): AgentLifecycl
 // (api-request-blob and kin) never refuse; only the terminal entry's
 // timestamp is read. Any failure returns the detail the child-not-terminal
 // condition carries, naming the child.
-function proveAbsentChildTerminal(childAgentId: string, sessionId: string, workerTranscriptPath: string | null, workerStopAt: number, childEvents: AgentLifecycleEvent[]): AbsentChildJudgment {
+function proveAbsentChildTerminal(childAgentId: string, sessionId: string, workerTranscriptPath: string | null, workerStopAt: number, childEvents: AgentLifecycleEvent[], workerStopTasks: Array<{ id?: string; type?: string; status?: string }> | undefined): AbsentChildJudgment {
   const childPath = deriveSiblingAgentTranscriptPath(workerTranscriptPath, childAgentId);
   if (childPath === null) {
     return { reason: `child ${childAgentId} transcript path cannot be derived (no worker transcript on record)` };
@@ -326,10 +332,27 @@ function proveAbsentChildTerminal(childAgentId: string, sessionId: string, worke
     return { reason: `child ${childAgentId} offer evidence unknown (${offer.detail ?? 'unreadable offer evidence'})` };
   }
   const inspection = inspectWorkerTranscript(childPath, childAgentId, sessionId);
-  if (inspection.launches.length > 0) {
-    return { reason: `child ${childAgentId} transcript has open launches: ${inspection.launches.join(', ')}` };
-  }
   const terminal = inspection.terminal;
+  // A harness-ended child's background Bash launch counts terminal only
+  // when the recorded worker-stop task snapshot is present and lists no
+  // task with the launch's recorded host task id — the host's own
+  // registry proves the shell outlived its child (#567). An absent
+  // snapshot, a listed id under any status or type, an unrecorded id and
+  // Agent launches all keep refusing; every other terminal shape keeps
+  // the unfiltered refusal.
+  let openLaunches = inspection.openLaunches;
+  if (terminal?.shape === 'ended' && openLaunches.length > 0) {
+    if (workerStopTasks === undefined) {
+      return { reason: `child ${childAgentId} transcript has open launches: ${openLaunches.map((launch) => launch.label).join(', ')}; worker stop recorded no background_tasks snapshot` };
+    }
+    openLaunches = openLaunches.filter(
+      (launch) => launch.kind !== 'bash'
+        || launch.taskId === null
+        || workerStopTasks.some((task) => task.id === launch.taskId));
+  }
+  if (openLaunches.length > 0) {
+    return { reason: `child ${childAgentId} transcript has open launches: ${openLaunches.map((launch) => launch.label).join(', ')}` };
+  }
   if (terminal === null) {
     return { reason: `child ${childAgentId} transcript does not end on a successful handback, an end_turn reply or a harness-ended reply` };
   }
@@ -413,7 +436,7 @@ function rejudgeLatestWorkerStop(state: HookStateData, dispatch: SkillDispatch, 
     offer,
     background_tasks: tasks
   }, latestStop.at, (childId, childEvents) =>
-    proveAbsentChildTerminal(childId, dispatch.session_id, parentTranscript, latestStop.at, childEvents));
+    proveAbsentChildTerminal(childId, dispatch.session_id, parentTranscript, latestStop.at, childEvents, tasks));
   if (verdict.outcome !== 'terminal') {
     return { refused: verdict.conditions.map(conditionReason).join('; ') };
   }
