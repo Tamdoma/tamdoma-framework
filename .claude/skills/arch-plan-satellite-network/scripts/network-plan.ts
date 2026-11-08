@@ -291,6 +291,26 @@ function canonical(value: unknown): string {
   return stableJsonForHash(value as never);
 }
 
+// recorded-pair-rederive: the masked-compare strips generated_at and every
+// verified_at at any depth, array order kept, so a rerun under a different
+// --now compares semantic content only.
+function maskPlanTimestamps(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(maskPlanTimestamps);
+  if (value !== null && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value as Record<string, unknown>)
+        .filter(([key]) => key !== 'generated_at' && key !== 'verified_at')
+        .map(([key, entry]) => [key, maskPlanTimestamps(entry)])
+    );
+  }
+  return value;
+}
+
+function planPairEquals(derived: LinkPlanFile, recorded: LinkPlanFile, derivedDilutors: DilutorsFile, recordedDilutors: DilutorsFile): boolean {
+  return canonical(maskPlanTimestamps(derived)) === canonical(maskPlanTimestamps(recorded))
+    && canonical(maskPlanTimestamps(derivedDilutors)) === canonical(maskPlanTimestamps(recordedDilutors));
+}
+
 function readJsonAt(root: string, relPath: string): unknown | null {
   const path = join(root, relPath);
   if (!existsSync(path)) return null;
@@ -1061,19 +1081,15 @@ async function planSites(
       const placement = placements.get(siteId)!;
       // Fresh: each drawn page draws from its judged eligible set. Update: the
       // live dilutors file is the only source, kept verbatim. A recorded-plan
-      // rerun preserves the recorded 04-content pair so generated_at and
-      // verified_at do not restamp over identical content.
+      // cycle-free rerun re-derives the pair through the same fresh allocation
+      // calls (never seeded from the recorded pair), then compares canonical
+      // documents with generated_at and every verified_at masked: equal keeps
+      // the recorded bytes so stamps do not drift; different replaces both
+      // files together. An allocation refusal halts with its existing code
+      // before any rename; the recorded pair is never a fallback.
       let linkPlan: LinkPlanFile;
       let dilutors: DilutorsFile;
-      if (!updateRun && isPlanRecorded(ledger)) {
-        try {
-          linkPlan = loadLinkPlan(join(root, '04-content', 'link-plan.json'));
-          dilutors = loadDilutors(join(root, '04-content', 'dilutors.json'));
-        } catch (error) {
-          if (!(error instanceof ArtifactLoadStop)) throw error;
-          halt(error.code, siteId + ': ' + error.message);
-        }
-      } else {
+      const derived = (): { linkPlan: LinkPlanFile; dilutors: DilutorsFile } => {
         const fitted = eligibility.get(siteId);
         const siteDilutors = fitted === undefined
           ? preservedDilutors(root, siteId)
@@ -1088,7 +1104,7 @@ async function planSites(
               (url) => maySiteTakeUrl(dilutorTally, siteId, url)
             );
         const effectiveTarget = (configSite as { client_target_url?: string }).client_target_url ?? clientUrl;
-        const drawnLinks = allocateSiteLinks({
+        return allocateSiteLinks({
           sitemap: state.drawnSitemap,
           siteId: site.site_id,
           citations,
@@ -1103,6 +1119,35 @@ async function planSites(
           dilutors: siteDilutors,
           now
         });
+      };
+      // A recorded pair that compares equal keeps its recorded bytes verbatim
+      // in the stage, so a non-canonical on-disk serialization also survives.
+      let stagedLinkPlanBytes: Buffer | null = null;
+      let stagedDilutorsBytes: Buffer | null = null;
+      if (!updateRun && isPlanRecorded(ledger)) {
+        const derivedPair = derived();
+        const linkPlanPath = join(root, '04-content', 'link-plan.json');
+        const dilutorsPath = join(root, '04-content', 'dilutors.json');
+        let recordedLinkPlan: LinkPlanFile;
+        let recordedDilutors: DilutorsFile;
+        try {
+          recordedLinkPlan = loadLinkPlan(linkPlanPath);
+          recordedDilutors = loadDilutors(dilutorsPath);
+        } catch (error) {
+          if (!(error instanceof ArtifactLoadStop)) throw error;
+          halt(error.code, siteId + ': ' + error.message);
+        }
+        if (planPairEquals(derivedPair.linkPlan, recordedLinkPlan, derivedPair.dilutors, recordedDilutors)) {
+          linkPlan = recordedLinkPlan;
+          dilutors = recordedDilutors;
+          stagedLinkPlanBytes = readFileSync(linkPlanPath);
+          stagedDilutorsBytes = readFileSync(dilutorsPath);
+        } else {
+          linkPlan = derivedPair.linkPlan;
+          dilutors = derivedPair.dilutors;
+        }
+      } else {
+        const drawnLinks = derived();
         linkPlan = drawnLinks.linkPlan;
         dilutors = drawnLinks.dilutors;
       }
@@ -1182,8 +1227,8 @@ async function planSites(
         { relPath: '01-persona/persona-log.json', absPath: join(root, '01-persona', 'persona-log.json'), bytes: personaLogBytes },
         { relPath: '03-ia/sitemap.json', absPath: join(root, '03-ia', 'sitemap.json'), bytes: Buffer.from(stableJsonForHash(state.sitemap as never), 'utf8') },
         { relPath: '02-schema/schema.json', absPath: join(root, '02-schema', 'schema.json'), bytes: Buffer.from(stableJsonForHash(schema as never), 'utf8') },
-        { relPath: '04-content/link-plan.json', absPath: join(root, '04-content', 'link-plan.json'), bytes: Buffer.from(stableJsonForHash(linkPlan as never), 'utf8') },
-        { relPath: '04-content/dilutors.json', absPath: join(root, '04-content', 'dilutors.json'), bytes: Buffer.from(stableJsonForHash(dilutors as never), 'utf8') },
+        { relPath: '04-content/link-plan.json', absPath: join(root, '04-content', 'link-plan.json'), bytes: stagedLinkPlanBytes ?? Buffer.from(stableJsonForHash(linkPlan as never), 'utf8') },
+        { relPath: '04-content/dilutors.json', absPath: join(root, '04-content', 'dilutors.json'), bytes: stagedDilutorsBytes ?? Buffer.from(stableJsonForHash(dilutors as never), 'utf8') },
         { relPath: '06-images/slot-plan.json', absPath: join(root, '06-images', 'slot-plan.json'), bytes: Buffer.from(stableJsonForHash(slotPlan as never), 'utf8') }
       ];
 
