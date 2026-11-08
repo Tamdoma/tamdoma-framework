@@ -525,13 +525,16 @@ function parseArgs(argv: string[]): CliArgs {
   if (!Number.isInteger(minProviders) || minProviders < 1) {
     throw new Error('--min-providers must be a positive integer');
   }
+  const defaultRankingPath: string = join(flags.get('--output-dir') ?? '', 'operator-ranking.json');
+  const operatorRanking: string | undefined = flags.get('--operator-ranking')
+    ?? (existsSync(defaultRankingPath) ? defaultRankingPath : undefined);
   return {
     networkConfig: flags.get('--network-config') ?? '',
     observations: flags.get('--observations') ?? '',
     outputDir: flags.get('--output-dir') ?? '',
     minProviders,
     check,
-    ...(flags.has('--operator-ranking') ? { operatorRanking: flags.get('--operator-ranking') ?? '' } : {})
+    ...(operatorRanking === undefined ? {} : { operatorRanking })
   };
 }
 
@@ -570,10 +573,9 @@ function runCheck(args: CliArgs, stdout: (chunk: string) => void): number {
     stdout(`MISSING maps_read ${recordless}\n`);
     return 3;
   }
-  const operatorRankingPath = args.operatorRanking ?? join(args.outputDir, 'operator-ranking.json');
-  const operatorRanking = existsSync(operatorRankingPath)
-    ? (readJsonFile(operatorRankingPath) as OperatorRanking)
-    : undefined;
+  const operatorRanking = args.operatorRanking === undefined
+    ? undefined
+    : (readJsonFile(args.operatorRanking) as OperatorRanking);
   const file = buildProviders(observations, config, {
     minProviders: args.minProviders,
     ...(operatorRanking === undefined ? {} : { operatorRanking })
