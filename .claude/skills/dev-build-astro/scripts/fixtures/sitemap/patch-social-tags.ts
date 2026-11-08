@@ -12,6 +12,7 @@
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 
 const OG_JPEG = "og-image.jpg";
@@ -70,7 +71,7 @@ export async function patchDist(distDir: string): Promise<{ patched: string[]; i
 }
 
 if (import.meta.main) {
-  const here = path.dirname(new URL(import.meta.url).pathname);
+  const here = path.dirname(fileURLToPath(import.meta.url));
   const args = process.argv.slice(2);
   const dists: string[] = [];
   for (let i = 0; i < args.length; i++) {
