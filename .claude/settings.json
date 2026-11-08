@@ -140,6 +140,17 @@
             "timeout": 8
           }
         ]
+      },
+      {
+        "matcher": "^mcp__claude-in-chrome__.*$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bun \"$CLAUDE_PROJECT_DIR/.claude/hooks/pretool/pretool-personal-browser.ts\"",
+            "timeout": 5,
+            "onFailure": "block"
+          }
+        ]
       }
     ],
     "PostToolUse": [

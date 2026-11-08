@@ -234,6 +234,7 @@ export function writeHookSpecificOutput(
   hookEventName: HookEventName,
   payload: {
     permissionDecision?: string;
+    permissionDecisionReason?: string;
     updatedInput?: Record<string, unknown>;
     additionalContext?: string;
   },
