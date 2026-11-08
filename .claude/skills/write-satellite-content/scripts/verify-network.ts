@@ -2673,14 +2673,19 @@ function repairBrief(
 
   let update: JsonRecord;
   if (bucket.page_unit) {
+    const withdrawn: Set<string> = new Set((inputs.ledger.withdrawn_dilutors ?? []).map((entry) => entry.url));
     const pageIdeas = cycleIdeas.flatMap((entry): CycleIdea[] => {
       if (entry.outcome.status === 'rejected') return [];
       if (entry.idea.kind === 'dilutor_refresh') {
-        if (entry.outcome.status === 'applied') return (entry.outcome.slugs ?? []).includes(bucket.slug) ? [entry] : [];
+        if (entry.outcome.status === 'applied') {
+          if (typeof entry.outcome.dilutor_url === 'string' && withdrawn.has(entry.outcome.dilutor_url)) return [];
+          return (entry.outcome.slugs ?? []).includes(bucket.slug) ? [entry] : [];
+        }
         if (entry.outcome.status !== 'pending') return [];
         // A resolved choice projects the pending idea as applied so assembly's
         // swap path runs; brief-side only, the ledger outcome stays pending.
         const resolved = resolveDilutorEntry(site.contentDir, cycleId, entry, (slug) => siteBody(site, slug)?.body ?? null);
+        if (resolved.swap !== null && withdrawn.has(resolved.swap.dilutor_url)) return [];
         if (resolved.swap !== null && resolved.swap.page_slugs.includes(bucket.slug)) {
           return [{ ...entry, outcome: { status: 'applied', slugs: resolved.swap.page_slugs, dilutor_url: resolved.swap.dilutor_url } }];
         }
