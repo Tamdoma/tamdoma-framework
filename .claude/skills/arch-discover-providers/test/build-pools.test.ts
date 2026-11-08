@@ -600,7 +600,8 @@ describe("--check preflight (plan C9)", () => {
     return await runCli([
       "--network-config", join(dir, "config.json"),
       "--output-dir", outputDir(dir),
-      "--check"
+      "--check",
+      "--pages", "plan"
     ]);
   }
 

@@ -339,7 +339,7 @@ describe('readable-outbound-links e2e', () => {
     capture('build-pools exit=' + buildCode, errs.join('') + out.join(''));
     expect(buildCode, errs.join('')).toBe(0);
     await writeAllEligible(path.join(repo.control, 'satellite-network-config.json'), outputDir, path.join(repo.control, 'ledger.json'), '2026-09-26T00:00:00Z');
-    const checkCode = await buildPoolsMain(['--network-config', path.join(repo.control, 'satellite-network-config.json'), '--output-dir', outputDir, '--check'], (c) => out.push(c), (c) => errs.push(c));
+    const checkCode = await buildPoolsMain(['--network-config', path.join(repo.control, 'satellite-network-config.json'), '--output-dir', outputDir, '--check', '--pages', 'plan'], (c) => out.push(c), (c) => errs.push(c));
     capture('build-pools --check exit=' + checkCode, errs.join('') + out.slice(-3).join(''));
     expect(checkCode).toBe(0);
     const citations = JSON.parse(fs.readFileSync(path.join(outputDir, 'citations.json'), 'utf8')) as { citations: { url: string; title: string }[] };

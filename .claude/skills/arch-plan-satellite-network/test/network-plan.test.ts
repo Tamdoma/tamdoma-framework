@@ -2186,6 +2186,9 @@ test('criterion 1: a 10-site one-topic network plans with no two names clashing'
   // One shared topic shrinks every site's renderable names onto the same words;
   // the probe pass already sized pools under the six-topic file.
   writeJson(join(poolsDir, 'name-topics.json'), { topics: ['Lip Enhancement'] });
+  // replan-fit-selection: the pool edit changed the drawn names, so the fit
+  // re-binds this run's emitted titles before the gate.
+  await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
   const { businessNamesClash } = await import('../../arch-define-entity/scripts/generate-persona');
   const names: string[] = [];
@@ -2218,6 +2221,9 @@ test('criterion 5: a drawn name never takes a later site\u2019s configured overr
   config.strategy.site_type_distribution = { partner_business: 1, info_or_blog: 0, review_or_comparison: 0, local_qa: 1 } as never;
   const configPath = await setupLegacyNetwork(config, legacyFixtureTitles(config));
   writeJson(join(poolsDir, 'name-topics.json'), { topics: ['Lip Enhancement'] });
+  // replan-fit-selection: the pool edit changed the drawn names, so the fit
+  // re-binds this run's emitted titles before the gate.
+  await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
   const { businessNamesClash } = await import('../../arch-define-entity/scripts/generate-persona');
   const persona = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '01-persona', 'persona.json'), 'utf8')) as Persona;
@@ -2813,6 +2819,9 @@ describe('working-title-name', () => {
     const recorded = 'Recorded Legacy Works';
     renameSiteTree('site-2', personaName('site-2'), recorded);
     expect(personaName('site-2'), 'the staged recorded name').toBe(recorded);
+    // replan-fit-selection: the rerun emits the kept name on home, so the fit
+    // re-binds this run's pages before the gate.
+    await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
     await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
     expect(lastPlanEntry().status, 'the pre-cycle replan should complete, got: ' + String(lastPlanEntry().error)).toBe('completed');
     expect(personaName('site-2'), 'the replan keeps the recorded name').toBe(recorded);
@@ -2872,6 +2881,9 @@ describe('working-title-name', () => {
     config.strategy.site_type_distribution = { partner_business: 1, info_or_blog: 0, review_or_comparison: 0, local_qa: 1 } as never;
     const configPath = await setupLegacyNetwork(config, { 'site-1': 'lowercase local title' });
     writeJson(join(poolsDir, 'name-topics.json'), { topics: ['Lip Enhancement'] });
+    // replan-fit-selection: the pool edit changed the drawn names, so the fit
+    // re-binds this run's emitted titles before the gate.
+    await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
     await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
     expect(lastPlanEntry().status, 'the plan should complete, got: ' + String(lastPlanEntry().error)).toBe('completed');
     expect(personaName('site-2'), 'site-2 keeps its title').toBe(RESERVATION_TARGET);

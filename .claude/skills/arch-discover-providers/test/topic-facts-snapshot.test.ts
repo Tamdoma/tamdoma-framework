@@ -42,10 +42,36 @@ const configPath = join(root, '.spec/workspaces/seo/satellite-network', NETWORK_
 
 test('the recorded research session produced a bound topic-facts.json that passes --check', async () => {
   expect(existsSync(join(net00, 'topic-facts.json')), 'snapshot must carry the recorded topic-facts.json').toBe(true);
+
+  // replan-fit-selection: the recorded artifact was frozen on the old
+  // drawn-title page form, so the plan-selection check reports it STALE
+  // pages — the designed legacy-disagreement verdict — and the producer's
+  // own remedy (refreeze the recorded judgments under the same selection)
+  // restores a bound artifact.
   let stdout = '';
   let stderr = '';
+  const stale = await topicFactsMain(
+    ['--check', '--network-config', configPath, '--output-dir', net00, '--pages', 'plan'],
+    (chunk) => { stdout += chunk; },
+    (chunk) => { stderr += chunk; }
+  );
+  expect(stale, 'the pre-leaf binding must read STALE pages: ' + stdout + stderr).toBe(1);
+  expect(stdout).toBe('STALE pages\n');
+
+  stdout = '';
+  stderr = '';
+  const refit = await topicFactsMain(
+    ['--freeze', '--network-config', configPath, '--output-dir', net00,
+     '--judgments', join(net00, 'topic-facts-judgments.json'), '--now', '2026-10-20T00:00:00Z', '--pages', 'plan'],
+    (chunk) => { stdout += chunk; },
+    (chunk) => { stderr += chunk; }
+  );
+  expect(refit, 'refreeze over the recorded judgments failed: ' + stderr).toBe(0);
+
+  stdout = '';
+  stderr = '';
   const code = await topicFactsMain(
-    ['--check', '--network-config', configPath, '--output-dir', net00],
+    ['--check', '--network-config', configPath, '--output-dir', net00, '--pages', 'plan'],
     (chunk) => { stdout += chunk; },
     (chunk) => { stderr += chunk; }
   );

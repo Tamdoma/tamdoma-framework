@@ -47,8 +47,8 @@ import {
   drawSeedHash,
   isPlanRecorded,
   previewSiteDraws,
+  projectEmittedTitles,
   readPlanCitations,
-  recordedFitSites,
   type SiteDrawResult
 } from '../../_shared/scripts/site-draws';
 import { loadSitemap, parseSitemap } from '../../arch-differentiate-satellite-anatomy/scripts/sitemap-contract';
@@ -864,32 +864,21 @@ async function planSites(
       if (!(error instanceof ArtifactLoadStop)) throw error;
       halt('PLAN_FIT_INVALID', fitPath + ': ' + error.message);
     }
-    // recorded-fit-pages: once a completed network-plan entry exists the fit
-    // binds the recorded sitemaps, not this run's draws. The seeded binding
-    // may hash either projection of the home title — a pre-plan seed binds the
-    // preview's drawn value, a post-plan refit binds the business-name retitle
-    // — so the pages axis accepts whichever form the artifact carries.
-    const expectedSites = isPlanRecorded(ledger)
-      ? recordedFitSites(config as Parameters<typeof recordedFitSites>[0], cli.artifactRoot)
-      : preview.sites;
-    const drawnTitleSites = expectedSites.map((entry) => {
-      const drawnHome = draws.get(entry.site_id)?.sitemap?.pages.find((page) => page.slug === 'home')?.display_title;
-      if (drawnHome === undefined || entry.sitemap === undefined) return entry;
-      return {
-        ...entry,
-        sitemap: {
-          ...entry.sitemap,
-          pages: entry.sitemap.pages.map((page) => page.slug === 'home' ? { ...page, display_title: drawnHome } : page)
-        }
-      };
+    // replan-fit-selection: the fit binds the pages this run emits, projected
+    // with the final titles planSites writes (one home-title form). A fit
+    // frozen on the recorded sitemaps or the old drawn-title form reports
+    // STALE pages — the producer refits through finalize/dilutor-fit
+    // --pages plan.
+    const expectedSites = preview.sites.map((site) => {
+      const sitemap = projectEmittedTitles(site);
+      return sitemap === undefined ? site : { ...site, sitemap };
     });
     const expectedFit = (sites: typeof expectedSites): ExpectedFit => ({
       configHash: seedHash,
       citationsSha256: sha256(readFileSync(join(cli.artifactRoot, '00-network', 'citations.json'))),
       pagesHash: pagesHash(sites)
     });
-    const primaryAxis = staleAxis(fitFile, expectedFit(expectedSites));
-    const axis = primaryAxis === 'pages' ? staleAxis(fitFile, expectedFit(drawnTitleSites)) : primaryAxis;
+    const axis = staleAxis(fitFile, expectedFit(expectedSites));
     if (axis !== null) {
       throw new Error('HALT: PLAN_FIT_STALE: ' + fitFile.network_id + '/dilutor-eligibility.json: ' + axis + ' differs');
     }
@@ -977,19 +966,10 @@ async function planSites(
       }
 
       // One title per page: snapshot pages carry their recorded titles,
-      // home takes the persona business_name, every other drawn page keeps
-      // the draw-time value. Fresh objects, draw.sitemap stays untouched.
-      const snap = draw.snapshot ?? null;
-      const snapPath = snap === null ? null : join(snap.tree_root, '03-ia', 'sitemap.json');
-      const snapSitemap = snapPath === null || !existsSync(snapPath) ? null : loadSitemap(snapPath);
-      const snapTitles = new Map((snapSitemap?.pages ?? []).map((page) => [page.slug, page.display_title]));
-      const drawnSitemap: Sitemap = {
-        ...(draw.sitemap as Sitemap),
-        pages: (draw.sitemap as Sitemap).pages.map((page) => ({
-          ...page,
-          display_title: snapTitles.get(page.slug) ?? (page.slug === 'home' ? personaDoc.business_name : page.display_title)
-        }))
-      };
+      // home takes the business name, every other drawn page keeps
+      // the draw-time value — the same projection the plan fit selection
+      // hashes, so a pre-plan fit stays current (replan-fit-selection).
+      const drawnSitemap: Sitemap = projectEmittedTitles(draw) as Sitemap;
 
       // Slug decisions were simulated on an in-memory ledger inside the
       // preview; apply them to the real ledger through one update.

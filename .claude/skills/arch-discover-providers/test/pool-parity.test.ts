@@ -11,8 +11,8 @@
 // INSUFFICIENT_AUTHORITIES (criterion 3, 4); a candidate failing the parity
 // gate in build mode writes nothing (criterion 5); EMPTY stays (criterion 6).
 
-import { afterAll, expect, test } from 'bun:test';
-import { cpSync, existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { afterAll, describe, expect, test } from 'bun:test';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { stableJsonForHash, sha256 } from '../../../hooks/infrastructure/hash-canonical';
 import { createTempProjectRoot } from '../../../hooks/tests/harness/temp-project-root';
@@ -23,7 +23,11 @@ import { openUpdateCycle } from '../../../workspaces/seo/satellite-network/lib/u
 import { publishSnapshot } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
 import { main as buildPoolsMain } from '../scripts/build-pools';
 import { buildProviders } from '../scripts/build-providers';
+import { main as dilutorFitMain } from '../scripts/dilutor-fit';
+import { main as topicFactsMain, boundFactsInput, TOPIC_PAGE_KINDS, captureFileName, buildCaptureRecord } from '../scripts/topic-facts';
+import { loadSwapContext } from '../../write-satellite-content/scripts/dilutor-opener';
 import { previewFitInput, writeAllEligible, writeEligibility, writeEligibilityOnly, type FitJudgments } from './fit-helpers';
+import type { FitPageSource } from '../../_shared/scripts/site-draws';
 import { runInit, siteSeed, type InitDeps } from '../../arch-plan-satellite-network/scripts/init';
 import { assignPersonaCell } from '../../arch-define-entity/scripts/generate-persona';
 import { networkPoolPaths, siteGeography } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
@@ -103,11 +107,14 @@ async function hostingDeps(configPath: string): Promise<InitDeps> {
   return { hosting, networkKey: 'test/repo/' + config.network_id };
 }
 
-async function checkPools(): Promise<CliResult> {
+// replan-fit-selection: the page source is caller-stated — 'plan' before the
+// plan commits, 'recorded' once the maintenance verdict reads recorded
+// sitemaps.
+async function checkPools(pages: FitPageSource = 'plan'): Promise<CliResult> {
   let stdout = '';
   let stderr = '';
   const code = await buildPoolsMain(
-    ['--network-config', configPath, '--output-dir', net00, '--check'],
+    ['--network-config', configPath, '--output-dir', net00, '--check', '--pages', pages],
     (chunk) => { stdout += chunk; },
     (chunk) => { stderr += chunk; }
   );
@@ -310,14 +317,14 @@ test('a recorded network with undersized frozen pools passes --check on citation
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
   // recorded-fit-pages: once planned the fit binds the recorded sitemaps;
   // the pre-plan artifact is draw-bound, so the recorded refit reseeds.
-  await writeAllEligible(configPath, net00, ledgerPath, NOW);
+  await writeAllEligible(configPath, net00, ledgerPath, NOW, 'recorded');
 
   const questionsPath = join(net00, 'pools', 'qa-questions.json');
   const questions = JSON.parse(readFileSync(questionsPath, 'utf8')) as { questions: unknown[] };
   questions.questions = [];
   writeFileSync(questionsPath, stableJsonForHash(questions as never), 'utf8');
 
-  const result = await checkPools();
+  const result = await checkPools('recorded');
   expect(result.code, 'recorded check must not consult pool sizes: ' + result.stderr + result.stdout).toBe(0);
   expect(result.stderr).not.toContain('FROZEN_POOLS_INVALID');
   expect(result.stderr).not.toContain('POOL_DRAWS_FAILED');
@@ -337,8 +344,8 @@ test('a recorded build appends only new citations, then --check names fit then f
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
   // recorded-fit-pages: once planned the fit binds the recorded sitemaps;
   // the pre-plan artifact is draw-bound, so the recorded refit reseeds.
-  await writeAllEligible(configPath, net00, ledgerPath, NOW);
-  expect((await checkPools()).code, 'bound baseline must pass').toBe(0);
+  await writeAllEligible(configPath, net00, ledgerPath, NOW, 'recorded');
+  expect((await checkPools('recorded')).code, 'bound baseline must pass').toBe(0);
 
   const frozen = JSON.parse(readFileSync(join(net00, 'citations.json'), 'utf8')) as {
     citations: Array<{ url: string }>;
@@ -373,18 +380,18 @@ test('a recorded build appends only new citations, then --check names fit then f
   expect(treeBytes(join(net00, 'pools')), 'pools/ must stay byte-identical').toEqual(poolsBefore);
   expect(artifactsBefore).toEqual(artifactTreeBytes());
 
-  const afterAppend = await checkPools();
+  const afterAppend = await checkPools('recorded');
   expect(afterAppend.code, 'an append must stale the fit on citations: ' + afterAppend.stdout + afterAppend.stderr).toBe(4);
   expect(afterAppend.stdout).toContain('STALE citations');
 
   // Rebind only the fit artifact: the facts verdict now names the stale step.
-  await writeEligibilityOnly(configPath, net00, ledgerPath, NOW);
-  const factsStale = await checkPools();
+  await writeEligibilityOnly(configPath, net00, ledgerPath, NOW, undefined, 'recorded');
+  const factsStale = await checkPools('recorded');
   expect(factsStale.code, 'with fit rebound the facts verdict must name the step: ' + factsStale.stdout + factsStale.stderr).toBe(4);
   expect(factsStale.stdout).toContain('STALE citations');
 
-  await writeAllEligible(configPath, net00, ledgerPath, NOW);
-  const settled = await checkPools();
+  await writeAllEligible(configPath, net00, ledgerPath, NOW, 'recorded');
+  const settled = await checkPools('recorded');
   expect(settled.code, 'rebound facts must settle the check: ' + settled.stderr + settled.stdout).toBe(0);
 });
 
@@ -398,7 +405,7 @@ test('a recorded build gates probes on new urls only and writes nothing on rejec
   await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
   await writeAllEligible(configPath, net00, ledgerPath, NOW);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
-  await writeAllEligible(configPath, net00, ledgerPath, NOW);
+  await writeAllEligible(configPath, net00, ledgerPath, NOW, 'recorded');
 
   const frozen = JSON.parse(readFileSync(join(net00, 'citations.json'), 'utf8')) as { citations: Array<{ url: string }> };
   const badFrozen = {
@@ -470,7 +477,7 @@ test('a recorded network under an open cycle reports the fit verdict and appends
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
   // recorded-fit-pages: once planned the fit binds the recorded sitemaps;
   // the pre-plan artifact is draw-bound, so the recorded refit reseeds.
-  await writeAllEligible(configPath, net00, ledgerPath, NOW);
+  await writeAllEligible(configPath, net00, ledgerPath, NOW, 'recorded');
   for (const siteId of ['site-1', 'site-2', 'site-3', 'site-4']) {
     await publishSnapshot(NETWORK_ID, siteId, join(artifactRoot, siteId), {
       revision: 'rev-1-' + siteId,
@@ -492,7 +499,7 @@ test('a recorded network under an open cycle reports the fit verdict and appends
     }],
     gate_intent: null
   }));
-  const checked: CliResult = await checkPools();
+  const checked: CliResult = await checkPools('recorded');
   expect(checked.code, 'recorded preflight must pass: ' + checked.stderr + checked.stdout).toBe(0);
 
   const poolsBefore = treeBytes(join(net00, 'pools'));
@@ -512,17 +519,17 @@ test('a recorded network under an open cycle reports the fit verdict and appends
   expect(citationsAfter.citations.length).toBe((JSON.parse(citationsBefore) as { citations: unknown[] }).citations.length + 1);
   expect(citationsAfter.citations.some((entry) => entry.url === NEW_CITATION.url)).toBe(true);
 
-  const stale = await checkPools();
+  const stale = await checkPools('recorded');
   expect(stale.code, 'cycles must not bypass the verdict: ' + stale.stdout + stale.stderr).toBe(4);
   expect(stale.stdout).toContain('STALE citations');
 
   rmSync(eligibilityPath);
-  const missing = await checkPools();
+  const missing = await checkPools('recorded');
   expect(missing.code, 'a deleted fit under cycles must be reported: ' + missing.stdout + missing.stderr).toBe(4);
   expect(missing.stdout).toContain('MISSING dilutor-eligibility.json');
 
-  await writeAllEligible(configPath, net00, ledgerPath, NOW);
-  const settled = await checkPools();
+  await writeAllEligible(configPath, net00, ledgerPath, NOW, 'recorded');
+  const settled = await checkPools('recorded');
   expect(settled.code, 'rebound artifacts must settle the check: ' + settled.stderr + settled.stdout).toBe(0);
 });
 
@@ -542,7 +549,7 @@ test('an update --check after a non-identity edit still sizes pools from the led
   // recorded-fit-pages: a fit frozen before planning binds the drawn pages;
   // once planned the gate reads the recorded sitemap set, so the recorded
   // refit reseeds before the drift probe.
-  await writeAllEligible(configPath, net00, ledgerPath, NOW);
+  await writeAllEligible(configPath, net00, ledgerPath, NOW, 'recorded');
   for (const siteId of ['site-1', 'site-2', 'site-3', 'site-4']) {
     await publishSnapshot(NETWORK_ID, siteId, join(artifactRoot, siteId), {
       revision: 'rev-1-' + siteId,
@@ -659,17 +666,17 @@ test('an update --check after a non-identity edit still sizes pools from the led
   // artifact reports STALE config — the verdict the refresh route then
   // repairs. Comparing the verdict against the ledger seed would hide the
   // drift and make the post-edit refreeze unresolvable.
-  const drifted1 = await checkPools();
+  const drifted1 = await checkPools('recorded');
   expect(drifted1.code, 'post-edit check must report the config staleness: ' + drifted1.stdout + drifted1.stderr).toBe(4);
   expect(drifted1.stdout).toContain('STALE config');
   const obsPath = join(net00, 'refresh-observations.json');
   writeCitationsOnlyObservations(obsPath, [NEW_CITATION]);
   expect((await buildPools(obsPath)).code, 'the recorded append must still run post-edit').toBe(0);
-  const drifted2 = await checkPools();
+  const drifted2 = await checkPools('recorded');
   expect(drifted2.code, 'the append cannot clear the config staleness: ' + drifted2.stdout + drifted2.stderr).toBe(4);
   expect(drifted2.stdout).toContain('STALE config');
-  await writeAllEligible(configPath, net00, ledgerPath, NOW);
-  const resolved = await checkPools();
+  await writeAllEligible(configPath, net00, ledgerPath, NOW, 'recorded');
+  const resolved = await checkPools('recorded');
   expect(resolved.code, 'the refit rebinding to the live config must settle the check: ' + resolved.stderr + resolved.stdout).toBe(0);
   writeFileSync(configPath, savedConfig);
 });
@@ -717,4 +724,307 @@ test('criterion 7: clashing business_name overrides halt the plan and fail the c
   expect(result.stderr).toContain('site-2');
   expect(result.stderr).toMatch(/need[=: ]+1/);
   expect(result.stderr).toMatch(/have[=: ]+0/);
+});
+
+// replan-fit-selection done-criteria: on a recorded network whose prospective
+// draw diverged from the recorded sitemaps, a caller-stated page source
+// decides which page set dilutor-fit, topic-facts and the pools preflight
+// bind. --pages plan binds the pages network-plan will emit with its final
+// titles (the emitted-title projection); the default recorded selection keeps
+// the recorded sitemaps; a failed prospective draw halts naming the site;
+// recorded consumers refuse prospective-only evidence as PLAN_FIT_STALE; an
+// abandoned replan regenerates recorded evidence through the default modes.
+describe('replan-fit-selection', () => {
+  const SitemapPage = { slug: '', display_title: '', page_kind: '' };
+  type SitemapEntry = typeof SitemapPage;
+
+  interface FitPreviewDoc {
+    binding: { pages_sha256: string };
+    pages: Array<{ site_id: string; slug: string; display_title: string; page_kind: string }>;
+    citations: Array<{ url: string }>;
+  }
+
+  async function runFitPages(argv: string[]): Promise<CliResult> {
+    let stdout = '';
+    let stderr = '';
+    const code = await dilutorFitMain(argv, (chunk) => { stdout += chunk; }, (chunk) => { stderr += chunk; });
+    return { code, stdout, stderr };
+  }
+
+  async function runFactsPages(argv: string[]): Promise<CliResult> {
+    let stdout = '';
+    let stderr = '';
+    const code = await topicFactsMain(argv, (chunk) => { stdout += chunk; }, (chunk) => { stderr += chunk; });
+    return { code, stdout, stderr };
+  }
+
+  async function checkPoolsPages(source: 'plan' | 'recorded'): Promise<CliResult> {
+    let stdout = '';
+    let stderr = '';
+    const code = await buildPoolsMain(
+      ['--network-config', configPath, '--output-dir', net00, '--check', '--pages', source],
+      (chunk) => { stdout += chunk; },
+      (chunk) => { stderr += chunk; }
+    );
+    return { code, stdout, stderr };
+  }
+
+  const FACTS_EXCERPT = 'Plan-bound fixture fact text.';
+
+  const sitemapPageList = (): Array<{ site_id: string; slug: string; display_title: string; page_kind: string }> =>
+    ['site-1', 'site-2', 'site-3', 'site-4'].flatMap((siteId) =>
+      (JSON.parse(readFileSync(join(artifactRoot, siteId, '03-ia', 'sitemap.json'), 'utf8')) as { pages: SitemapEntry[] }).pages
+        .map((page) => ({ site_id: siteId, slug: page.slug, display_title: page.display_title, page_kind: page.page_kind })));
+
+  // The recorded build writes judgments over a just-previewed fit input.
+  function writeJudgments(input: FitPreviewDoc): string {
+    const urls = input.citations.map((citation) => citation.url);
+    const judgmentsPath = join(project.root, 'replan-fit-judgments.json');
+    writeFileSync(judgmentsPath, JSON.stringify({
+      pages: input.pages.map((page) => ({ site_id: page.site_id, slug: page.slug, eligible: urls }))
+    }, null, 2) + '\n');
+    return judgmentsPath;
+  }
+
+  // Renaming the first non-client provider of the review site's geography
+  // moves its provider_review page slug and title: the prospective draw
+  // diverges from the recorded sitemap exactly like the #574 provider change.
+  function renameTopReviewProvider(): { oldName: string; newName: string } {
+    const providersPath = join(net00, 'providers.json');
+    const doc = JSON.parse(readFileSync(providersPath, 'utf8')) as {
+      client: { name: string };
+      geographies: Array<{ target_city: string; providers: Array<{ name: string }>; ranking: { order: string[]; evidence: Array<{ provider: string }> } }>;
+    };
+    const geo = doc.geographies.find((entry) => entry.target_city === 'Tucson');
+    expect(geo, 'a Tucson geography should exist for the review site').toBeDefined();
+    const victim = geo!.providers.find((provider) => provider.name !== doc.client.name);
+    expect(victim, 'a non-client provider should exist').toBeDefined();
+    const oldName = victim!.name;
+    const newName = oldName + ' Revisited';
+    victim!.name = newName;
+    geo!.ranking.order = geo!.ranking.order.map((name) => (name === oldName ? newName : name));
+    for (const entry of geo!.ranking.evidence) {
+      if (entry.provider === oldName) entry.provider = newName;
+    }
+    writeFileSync(providersPath, stableJsonForHash(doc as never), 'utf8');
+    return { oldName, newName };
+  }
+
+  // Stages a fully planned recorded network: build, init, fitted freeze and
+  // plan, so the ledger records completed network-plan and every site holds
+  // the artifacts the recorded draw and maintenance consumers read.
+  async function stagePlanned(): Promise<void> {
+    stage();
+    expect((await buildPools()).code, 'pool build must succeed').toBe(0);
+    await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
+    await writeAllEligible(configPath, net00, ledgerPath, NOW);
+    expect(await planError(), 'the recorded plan must commit').toBeNull();
+  }
+
+  test('criterion 1+5: plan selection binds emitted pages with final titles, the gate accepts them and refuses recorded-only evidence on the pages axis', async () => {
+    await stagePlanned();
+    const recordedPages = sitemapPageList();
+    renameTopReviewProvider();
+
+    // Maintenance-bound evidence is stale on pages for the prospective draw:
+    // the plan-selection preflight reports it and the gate refuses by name.
+    await writeEligibility(configPath, net00, ledgerPath, NOW, undefined, 'recorded');
+    const preflight = await checkPoolsPages('plan');
+    expect(preflight.code, 'preflight should report the recorded-only fit stale, got: ' + preflight.stdout + preflight.stderr).toBe(4);
+    expect(preflight.stdout).toContain('STALE');
+    expect(preflight.stdout).toContain('pages');
+
+    const rejected = await planError();
+    expect(rejected, 'the fit gate should refuse the recorded-bound fit').not.toBeNull();
+    expect(rejected!.message).toContain('PLAN_FIT_STALE');
+    expect(rejected!.message).toContain('pages');
+
+    const preview = await runFitPages(['--preview', '--pages', 'plan', '--network-config', configPath, '--output-dir', net00, '--out', join(project.root, 'fit-input-plan.json')]);
+    expect(preview.code, 'plan preview stderr: ' + preview.stderr).toBe(0);
+    const planInput = JSON.parse(readFileSync(join(project.root, 'fit-input-plan.json'), 'utf8')) as FitPreviewDoc;
+    expect(planInput.pages.map((page) => page.site_id + '/' + page.slug), 'the prospective set should differ from the recorded sitemaps').not.toEqual(recordedPages.map((page) => page.site_id + '/' + page.slug));
+
+    const freeze = await runFitPages(['--freeze', '--pages', 'plan', '--network-config', configPath, '--output-dir', net00, '--judgments', writeJudgments(planInput), '--now', NOW]);
+    expect(freeze.code, 'plan freeze stderr: ' + freeze.stderr).toBe(0);
+    const check = await runFitPages(['--check', '--pages', 'plan', '--network-config', configPath, '--output-dir', net00]);
+    expect(check.code, 'plan check stderr: ' + check.stderr).toBe(0);
+    expect(check.stdout).toContain('OK');
+
+    // Criterion 1's facts leg: the seeded facts still bind the recorded
+    // pages, so the plan preflight reports them stale on the same axis even
+    // with a current prospective fit, and the facts producer must bind the
+    // same final projection to clear it.
+    const factsStale = await checkPoolsPages('plan');
+    expect(factsStale.code, 'recorded-only facts must read stale on pages: ' + factsStale.stdout + factsStale.stderr).toBe(4);
+    expect(factsStale.stdout).toContain('STALE');
+    expect(factsStale.stdout).toContain('pages');
+
+    const factsPreview = await runFactsPages(['--preview', '--pages', 'plan', '--network-config', configPath, '--output-dir', net00, '--out', join(project.root, 'facts-input-plan.json')]);
+    expect(factsPreview.code, 'plan facts preview stderr: ' + factsPreview.stderr).toBe(0);
+    const factsInput = JSON.parse(readFileSync(join(project.root, 'facts-input-plan.json'), 'utf8')) as {
+      binding: { pages_sha256: string };
+      topic_pages: Array<{ site_id: string; slug: string; page_kind: string; display_title: string }>;
+      citations: Array<{ url: string }>;
+    };
+    expect(factsInput.binding.pages_sha256, 'the facts preview binds the same prospective page set as the fit').toBe(planInput.binding.pages_sha256);
+
+    const sourceUrl = factsInput.citations[0].url;
+    mkdirSync(join(net00, 'captures'), { recursive: true });
+    writeFileSync(
+      join(net00, 'captures', captureFileName(sourceUrl)),
+      JSON.stringify(buildCaptureRecord({ url: sourceUrl, final_url: sourceUrl, status: 200, captured_at: NOW, text: (FACTS_EXCERPT + ' ').repeat(80) }), null, 2) + '\n'
+    );
+    const factsJudgmentsPath = join(project.root, 'replan-facts-judgments.json');
+    writeFileSync(factsJudgmentsPath, JSON.stringify({
+      pages: factsInput.topic_pages.map((page) => ({ site_id: page.site_id, slug: page.slug, facts: [{ excerpt: FACTS_EXCERPT, source_url: sourceUrl }] }))
+    }, null, 2) + '\n');
+    const factsFreeze = await runFactsPages(['--freeze', '--pages', 'plan', '--network-config', configPath, '--output-dir', net00, '--judgments', factsJudgmentsPath, '--now', NOW]);
+    expect(factsFreeze.code, 'plan facts freeze stderr: ' + factsFreeze.stderr).toBe(0);
+    const factsCheck = await runFactsPages(['--check', '--pages', 'plan', '--network-config', configPath, '--output-dir', net00]);
+    expect(factsCheck.code, 'plan facts check should pass: ' + factsCheck.stdout + factsCheck.stderr).toBe(0);
+    expect(factsCheck.stdout).toContain('OK');
+
+    const factsFile = JSON.parse(readFileSync(join(net00, 'topic-facts.json'), 'utf8')) as {
+      binding: { pages_sha256: string };
+      pages: Array<{ site_id: string; slug: string; page_kind: string; display_title: string }>;
+    };
+    expect(factsFile.binding.pages_sha256, 'the frozen facts bind the prospective fit binding, not the recorded pages').toBe(planInput.binding.pages_sha256);
+    expect(
+      factsFile.pages.map((page) => ({ site_id: page.site_id, slug: page.slug, page_kind: page.page_kind, display_title: page.display_title })),
+      'the frozen facts project exactly the prospective topic pages with their final titles'
+    ).toEqual(factsInput.topic_pages.map((page) => ({ site_id: page.site_id, slug: page.slug, page_kind: page.page_kind, display_title: page.display_title })));
+    const settled = await checkPoolsPages('plan');
+    expect(settled.code, 'the preflight accepts once facts bind the prospective projection: ' + settled.stdout + settled.stderr).toBe(0);
+
+    expect(await planError(), 'the gate must accept the fit bound to the pages it will emit').toBeNull();
+    const emitted = sitemapPageList();
+    expect(
+      planInput.pages.map((page) => ({ site_id: page.site_id, slug: page.slug, display_title: page.display_title, page_kind: page.page_kind })),
+      'the plan preview must list exactly the pages network-plan emitted, with its final titles'
+    ).toEqual(emitted);
+    const persona = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '01-persona', 'persona.json'), 'utf8')) as { business_name: string };
+    expect(planInput.pages.find((page) => page.site_id === 'site-1' && page.slug === 'home')?.display_title, 'the emitted home title is the business name projection').toBe(persona.business_name);
+
+    // Criterion 5: the artifact frozen before the committed replan stays
+    // current under the maintenance selection without a second fit.
+    const postCheck = await runFitPages(['--check', '--network-config', configPath, '--output-dir', net00]);
+    expect(postCheck.code, 'the post-commit maintenance check should pass, got: ' + postCheck.stdout + postCheck.stderr).toBe(0);
+    expect(postCheck.stdout).toContain('OK');
+  });
+
+  test('criterion 2: the default selection binds the recorded pages, loadSwapContext accepts recorded evidence and refuses the prospective binding', async () => {
+    await stagePlanned();
+    renameTopReviewProvider();
+
+    const recordedPreview = await runFitPages(['--preview', '--network-config', configPath, '--output-dir', net00, '--out', join(project.root, 'fit-input-recorded.json')]);
+    expect(recordedPreview.code, 'default preview stderr: ' + recordedPreview.stderr).toBe(0);
+    const recordedInput = JSON.parse(readFileSync(join(project.root, 'fit-input-recorded.json'), 'utf8')) as FitPreviewDoc;
+    expect(
+      recordedInput.pages.map((page) => ({ site_id: page.site_id, slug: page.slug, display_title: page.display_title, page_kind: page.page_kind })),
+      'the default selection must list the recorded sitemap pages'
+    ).toEqual(sitemapPageList());
+
+    const freeze = await runFitPages(['--freeze', '--network-config', configPath, '--output-dir', net00, '--judgments', writeJudgments(recordedInput), '--now', NOW]);
+    expect(freeze.code, 'recorded freeze stderr: ' + freeze.stderr).toBe(0);
+    await expect(loadSwapContext(NETWORK_ID), 'the opener must accept evidence bound to the recorded pages').resolves.toMatchObject({ networkId: NETWORK_ID });
+
+    const planPreview = await runFitPages(['--preview', '--pages', 'plan', '--network-config', configPath, '--output-dir', net00, '--out', join(project.root, 'fit-input-plan.json')]);
+    expect(planPreview.code, 'plan preview stderr: ' + planPreview.stderr).toBe(0);
+    const planInput = JSON.parse(readFileSync(join(project.root, 'fit-input-plan.json'), 'utf8')) as FitPreviewDoc;
+    const planFreeze = await runFitPages(['--freeze', '--pages', 'plan', '--network-config', configPath, '--output-dir', net00, '--judgments', writeJudgments(planInput), '--now', NOW]);
+    expect(planFreeze.code, 'plan freeze stderr: ' + planFreeze.stderr).toBe(0);
+    await expect(loadSwapContext(NETWORK_ID)).rejects.toThrow('PLAN_FIT_STALE');
+
+    const factsBound = await boundFactsInput(configPath, net00, ledgerPath, 'recorded');
+    const recordedSet = new Set(recordedInput.pages.map((page) => page.site_id + '/' + page.slug));
+    expect(factsBound.binding.pages_sha256, 'recorded topic-facts binds the recorded pages').toBe(recordedInput.binding.pages_sha256);
+    for (const page of factsBound.topic_pages) {
+      expect(recordedSet.has(page.site_id + '/' + page.slug), page.site_id + '/' + page.slug + ' must be a recorded page').toBe(true);
+      expect(TOPIC_PAGE_KINDS, 'topic pages stay on the topic kinds').toContain(page.page_kind);
+    }
+  });
+
+  test('criterion 3: unchanged prospective pages equal the recorded binding and the plan-selection checks pass without rewriting evidence', async () => {
+    await stagePlanned();
+    const eligibilityBefore = readFileSync(eligibilityPath, 'utf8');
+
+    const planPreview = await runFitPages(['--preview', '--pages', 'plan', '--network-config', configPath, '--output-dir', net00, '--out', join(project.root, 'fit-input-plan.json')]);
+    expect(planPreview.code, 'plan preview stderr: ' + planPreview.stderr).toBe(0);
+    const planInput = JSON.parse(readFileSync(join(project.root, 'fit-input-plan.json'), 'utf8')) as FitPreviewDoc;
+    const recordedPreview = await runFitPages(['--preview', '--network-config', configPath, '--output-dir', net00, '--out', join(project.root, 'fit-input-recorded.json')]);
+    const recordedInput = JSON.parse(readFileSync(join(project.root, 'fit-input-recorded.json'), 'utf8')) as FitPreviewDoc;
+    expect(planInput.binding.pages_sha256, 'equal draws share one pages hash').toBe(recordedInput.binding.pages_sha256);
+    expect(
+      planInput.pages.map((page) => ({ site_id: page.site_id, slug: page.slug, display_title: page.display_title, page_kind: page.page_kind })),
+      'plan and maintenance selections produce the same fit input'
+    ).toEqual(recordedInput.pages.map((page) => ({ site_id: page.site_id, slug: page.slug, display_title: page.display_title, page_kind: page.page_kind })));
+
+    const check = await runFitPages(['--check', '--pages', 'plan', '--network-config', configPath, '--output-dir', net00]);
+    expect(check.code, 'plan check should pass on the unchanged network: ' + check.stdout + check.stderr).toBe(0);
+    expect(check.stdout).toContain('OK');
+    const factsCheck = await runFactsPages(['--check', '--pages', 'plan', '--network-config', configPath, '--output-dir', net00]);
+    expect(factsCheck.code, 'plan facts check should pass: ' + factsCheck.stdout + factsCheck.stderr).toBe(0);
+    const poolsCheck = await checkPoolsPages('plan');
+    expect(poolsCheck.code, 'plan preflight should pass on unchanged pages: ' + poolsCheck.stdout + poolsCheck.stderr).toBe(0);
+    const planFacts = await boundFactsInput(configPath, net00, ledgerPath, 'plan');
+    const recordedFacts = await boundFactsInput(configPath, net00, ledgerPath, 'recorded');
+    expect(planFacts.binding.pages_sha256, 'topic-facts binds the same final page projection under both selections').toBe(recordedFacts.binding.pages_sha256);
+    expect(readFileSync(eligibilityPath, 'utf8'), 'no check rewrote the bound evidence').toBe(eligibilityBefore);
+  });
+
+  test('criterion 4: a failed prospective draw halts the plan-selection preview and check naming the site, while the default preview keeps the recorded pages', async () => {
+    await stagePlanned();
+    const questionsPath = join(net00, 'pools', 'qa-questions.json');
+    const questions = JSON.parse(readFileSync(questionsPath, 'utf8')) as { questions: unknown[] };
+    questions.questions = [];
+    writeFileSync(questionsPath, stableJsonForHash(questions as never), 'utf8');
+
+    const preview = await runFitPages(['--preview', '--pages', 'plan', '--network-config', configPath, '--output-dir', net00, '--out', join(project.root, 'fit-input-plan.json')]);
+    expect(preview.code, 'a failed draw must halt the plan preview').not.toBe(0);
+    expect(preview.stderr).toContain('HALT');
+    expect(preview.stderr).toContain('site-4');
+
+    const check = await runFitPages(['--check', '--pages', 'plan', '--network-config', configPath, '--output-dir', net00]);
+    expect(check.code, 'a failed draw must halt the plan check').not.toBe(0);
+    expect(check.stderr).toContain('HALT');
+    expect(check.stderr).toContain('site-4');
+    expect(check.stdout + check.stderr).not.toContain('OK');
+
+    const poolsCheck = await checkPoolsPages('plan');
+    expect(poolsCheck.code, 'the plan preflight must halt on the failed draw').toBe(1);
+    expect(poolsCheck.stderr).toContain('site-4');
+
+    const recordedPreview = await runFitPages(['--preview', '--network-config', configPath, '--output-dir', net00, '--out', join(project.root, 'fit-input-recorded.json')]);
+    expect(recordedPreview.code, 'the default preview still previews the recorded pages: ' + recordedPreview.stderr).toBe(0);
+    const recordedInput = JSON.parse(readFileSync(join(project.root, 'fit-input-recorded.json'), 'utf8')) as FitPreviewDoc;
+    expect(recordedInput.pages.length, 'the recorded page set stays readable under a failed draw').toBeGreaterThan(0);
+  });
+
+  test('criterion 6: an abandoned replan regenerates recorded evidence the recorded consumers accept, without touching the saved sitemaps', async () => {
+    await stagePlanned();
+    renameTopReviewProvider();
+    const sitemapBytes = new Map(sitemapPageList().map((page) => [page.site_id + '/' + page.slug, page.display_title]));
+
+    const planPreview = await runFitPages(['--preview', '--pages', 'plan', '--network-config', configPath, '--output-dir', net00, '--out', join(project.root, 'fit-input-plan.json')]);
+    expect(planPreview.code, 'plan preview stderr: ' + planPreview.stderr).toBe(0);
+    const planInput = JSON.parse(readFileSync(join(project.root, 'fit-input-plan.json'), 'utf8')) as FitPreviewDoc;
+    const planFreeze = await runFitPages(['--freeze', '--pages', 'plan', '--network-config', configPath, '--output-dir', net00, '--judgments', writeJudgments(planInput), '--now', NOW]);
+    expect(planFreeze.code, 'prospective freeze stderr: ' + planFreeze.stderr).toBe(0);
+
+    // The replan is abandoned: the existing maintenance producer rebinding
+    // restores recorded evidence; the prospective hash is never accepted.
+    await writeEligibility(configPath, net00, ledgerPath, NOW, undefined, 'recorded');
+    const check = await runFitPages(['--check', '--network-config', configPath, '--output-dir', net00]);
+    expect(check.code, 'the recorded refit must pass the default check: ' + check.stdout + check.stderr).toBe(0);
+    expect(check.stdout).toContain('OK');
+    const factsCheck = await runFactsPages(['--check', '--network-config', configPath, '--output-dir', net00]);
+    expect(factsCheck.code, 'the recorded facts reseed must pass the default check: ' + factsCheck.stdout + factsCheck.stderr).toBe(0);
+    await expect(loadSwapContext(NETWORK_ID), 'the recorded consumer accepts the regenerated evidence').resolves.toMatchObject({ networkId: NETWORK_ID });
+
+    for (const page of sitemapPageList()) {
+      expect(page.display_title, 'the saved sitemap stays untouched: ' + page.site_id + '/' + page.slug).toBe(sitemapBytes.get(page.site_id + '/' + page.slug));
+    }
+    const artifact = JSON.parse(readFileSync(eligibilityPath, 'utf8')) as { binding: { pages_sha256: string } };
+    expect(artifact.binding.pages_sha256, 'the recorded binding is restored, not the prospective hash').not.toBe(planInput.binding.pages_sha256);
+  });
 });

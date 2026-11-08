@@ -28,7 +28,7 @@ const artifactPath = join(net00, 'dilutor-eligibility.json');
 async function runCliAsync(argv: string[]): Promise<{ code: number; stdout: string; stderr: string }> {
   let stdout = '';
   let stderr = '';
-  const code = await dilutorFitMain(argv, (chunk) => { stdout += chunk; }, (chunk) => { stderr += chunk; });
+  const code = await dilutorFitMain([...argv, '--pages', 'plan'], (chunk) => { stdout += chunk; }, (chunk) => { stderr += chunk; });
   return { code, stdout, stderr };
 }
 
@@ -145,7 +145,7 @@ test('boundFitInput seeds the update preview from the ledger config_hash', async
     }]
   } as never), 'utf8');
   try {
-    const bound = await boundFitInput(configPath, net00, ledgerPath);
+    const bound = await boundFitInput(configPath, net00, ledgerPath, 'plan');
     const seeded = bound.preview.sites.filter((site) => site.seed !== undefined);
     expect(seeded.length, 'the update preview should draw at least one affected site').toBeGreaterThan(0);
     for (const site of seeded) {

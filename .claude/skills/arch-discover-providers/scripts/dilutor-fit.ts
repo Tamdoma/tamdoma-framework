@@ -1,9 +1,10 @@
 #!/usr/bin/env bun
 
 // dilutor-fit.ts: the research finalize fit producer (dilutor-fit plan D2).
-// Three modes over one bound input: --preview runs the shared pool-dependent
-// draw (fitPageSelection — the recorded sitemap page set once the ledger
-// carries a completed network-plan entry, the live pool draw otherwise) and
+// Three modes over one bound input: --preview runs the caller-stated page
+// selection (--pages plan draws the pages network-plan will emit with its
+// final titles; the default recorded keeps the recorded sitemaps —
+// replan-fit-selection) and
 // writes the pages, citations and binding the
 // judgment reads; --freeze turns a fit-judgments.json into the schema-validated
 // dilutor-eligibility.json bound to that input; --check names whether the
@@ -16,10 +17,11 @@ import { dirname, join } from 'node:path';
 import { stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
 import { ArtifactLoadStop } from '../../_shared/libraries/artifact-contract';
 import {
-  fitPageSelection,
+  selectFitSites,
   drawSeedHash,
   readPlanCitations,
-  type DrawPreview
+  type DrawPreview,
+  type FitPageSource
 } from '../../_shared/scripts/site-draws';
 import {
   assertFitCurrent,
@@ -42,6 +44,7 @@ interface CliArgs {
   mode: Mode;
   networkConfig: string;
   outputDir: string;
+  pages: FitPageSource;
   out?: string;
   judgments?: string;
   now?: string;
@@ -49,8 +52,9 @@ interface CliArgs {
 
 const ARTIFACT_NAME = 'dilutor-eligibility.json';
 const USAGE = 'usage: dilutor-fit.ts --preview|--freeze|--check --network-config <path> --output-dir <00-network path> '
-  + '[--out <fit-input path>] [--judgments <fit-judgments path>] [--now <iso>]\n';
-const FLAGS = new Set(['--network-config', '--output-dir', '--out', '--judgments', '--now']);
+  + '[--pages <plan|recorded>] [--out <fit-input path>] [--judgments <fit-judgments path>] [--now <iso>]\n';
+const FLAGS = new Set(['--network-config', '--output-dir', '--pages', '--out', '--judgments', '--now']);
+const PAGE_SOURCES: FitPageSource[] = ['plan', 'recorded'];
 const MODES: Mode[] = ['preview', 'freeze', 'check'];
 
 function parseArgs(argv: string[]): CliArgs {
@@ -76,10 +80,15 @@ function parseArgs(argv: string[]): CliArgs {
   const mode = modes[0];
   if (mode === 'preview' && !flags.has('--out')) throw new Error('missing required flag --out');
   if (mode === 'freeze' && !flags.has('--judgments')) throw new Error('missing required flag --judgments');
+  const pages = flags.get('--pages') ?? 'recorded';
+  if (!PAGE_SOURCES.includes(pages as FitPageSource)) {
+    throw new Error('--pages must be one of ' + PAGE_SOURCES.join(', '));
+  }
   return {
     mode,
     networkConfig: flags.get('--network-config') ?? '',
     outputDir: flags.get('--output-dir') ?? '',
+    pages: pages as FitPageSource,
     ...(flags.has('--out') ? { out: flags.get('--out') ?? '' } : {}),
     ...(flags.has('--judgments') ? { judgments: flags.get('--judgments') ?? '' } : {}),
     ...(flags.has('--now') ? { now: flags.get('--now') ?? '' } : {})
@@ -94,7 +103,12 @@ export interface BoundFitInput {
 
 // The artifact root is the parent of the output directory; the ledger is read
 // when the caller names an existing one, absent for a fresh network.
-export async function boundFitInput(networkConfig: string, outputDir: string, ledgerPath: string): Promise<BoundFitInput> {
+export async function boundFitInput(
+  networkConfig: string,
+  outputDir: string,
+  ledgerPath: string,
+  pages: FitPageSource
+): Promise<BoundFitInput> {
   const configRaw: unknown = JSON.parse(readFileSync(networkConfig, 'utf8'));
   const raw = configRaw as SatelliteNetworkConfig & {
     dilutor_count_range?: { min: number; max: number };
@@ -110,14 +124,14 @@ export async function boundFitInput(networkConfig: string, outputDir: string, le
   } as SatelliteNetworkConfig & { dilutor_count_range: { min: number; max: number } };
   const artifactRoot = dirname(outputDir);
   const ledger = existsSync(ledgerPath) ? (JSON.parse(readFileSync(ledgerPath, 'utf8')) as NetworkLedger) : null;
-  const preview = await fitPageSelection({
+  const preview = await selectFitSites({
     config,
     // update-cycle-seed: the update preview draws under the ledger's recorded
     // config_hash once a ledger exists; only a ledger-less run seeds live.
     config_hash: drawSeedHash(ledger, configHash(configRaw), ledgerPath),
     artifact_root: artifactRoot,
     ledger
-  });
+  }, pages);
   const citationsPath = join(artifactRoot, '00-network', 'citations.json');
   const citations = readPlanCitations(citationsPath);
   return {
@@ -192,7 +206,11 @@ async function runCheck(args: CliArgs, stdout: (chunk: string) => void): Promise
     stdout('INVALID ' + error.message + '\n');
     return 1;
   }
-  const bound = await boundFitInput(args.networkConfig, args.outputDir, join(dirname(args.networkConfig), 'ledger.json'));
+  const bound = await boundFitInput(args.networkConfig, args.outputDir, join(dirname(args.networkConfig), 'ledger.json'), args.pages);
+  // replan-fit-selection: a plan-selection check certifies the whole
+  // prospective preview before hashing; a failed draw halts naming the site
+  // instead of reporting STALE or OK on recorded bytes.
+  if (args.pages === 'plan') assertPreviewUsable(bound.preview);
   const axis = staleAxis(file, {
     configHash: bound.input.binding.config_sha256,
     pagesHash: bound.input.binding.pages_sha256,
@@ -221,7 +239,7 @@ export async function main(
   }
   try {
     if (args.mode === 'check') return await runCheck(args, stdout);
-    const bound = await boundFitInput(args.networkConfig, args.outputDir, join(dirname(args.networkConfig), 'ledger.json'));
+    const bound = await boundFitInput(args.networkConfig, args.outputDir, join(dirname(args.networkConfig), 'ledger.json'), args.pages);
     assertPreviewUsable(bound.preview);
     if (args.mode === 'preview') {
       writeJson(args.out as string, bound.input, stdout);

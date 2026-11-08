@@ -551,7 +551,8 @@ describe('recorded-fit-pages', () => {
     stageRecordedNetwork(repo, 'adequate');
     writeLedger(repo, []);
 
-    const bound = await boundFitInput(configPath(repo), net00(repo), ledgerPath(repo));
+    // replan-fit-selection: the prospective draw is the 'plan' selection.
+    const bound = await boundFitInput(configPath(repo), net00(repo), ledgerPath(repo), 'plan');
     const drawn = bound.input.pages.map((page) => page.site_id + '/' + page.slug);
     const recorded = recordedPageList(repo).map((page) => page.site_id + '/' + page.slug);
     expect(drawn.length, 'draw must produce pages on adequate pools').toBeGreaterThan(0);
@@ -563,7 +564,7 @@ describe('recorded-fit-pages', () => {
     stageRecordedNetwork(repo, 'undersized');
     writeLedger(repo, [planEntry('completed', NOW), planEntry('failed', '2026-11-03T00:00:00Z')]);
 
-    const bound = await boundFitInput(configPath(repo), net00(repo), ledgerPath(repo));
+    const bound = await boundFitInput(configPath(repo), net00(repo), ledgerPath(repo), 'recorded');
     const recorded = recordedPageList(repo).map((page) => page.site_id + '/' + page.slug);
     expect(bound.input.pages.map((page) => page.site_id + '/' + page.slug)).toEqual(recorded);
     expect(bound.input.binding.pages_sha256).toBe(recordedPagesHash(repo));
@@ -576,7 +577,7 @@ describe('recorded-fit-pages', () => {
     // eligibility bound to the recorded sitemap pages directly — the artifact
     // the leaf's recorded --freeze produces. Under the old draw-bound check
     // this reads STALE pages; under the recorded selection it is bound.
-    await writeEligibility(configPath(repo), net00(repo), ledgerPath(repo), NOW);
+    await writeEligibility(configPath(repo), net00(repo), ledgerPath(repo), NOW, undefined, 'recorded');
     const rawConfig = JSON.parse(fs.readFileSync(configPath(repo), 'utf8')) as Record<string, unknown>;
     const citationsBytes = fs.readFileSync(path.join(net00(repo), 'citations.json'));
     const urls = (JSON.parse(citationsBytes.toString('utf8')) as { citations: Array<{ url: string }> }).citations.map((citation) => citation.url);
