@@ -178,8 +178,8 @@ function assertMapsReadConsistent(provider: Provider, cause: string): void {
     ['google_review_count', provider.google_review_count]
   ];
   for (const [name, field] of fields) {
-    if (field !== null && gbpUrlInvalid(field.source_url)) {
-      fail(name, `source_url ${field.source_url} is not an accepted GBP form`);
+    if (field !== null && field.source_url !== read.url) {
+      fail(name, `source_url ${field.source_url} != read url ${read.url}`);
     }
   }
   const count = provider.google_review_count
@@ -218,13 +218,6 @@ export function validateObservations(doc: unknown): asserts doc is ObservationsF
   }
 }
 
-// Plan D1/D3: a Google rating only ranks when a nonzero review count backs
-// it; a count-0 listing reports null and a rating carried on zero reviews is
-// treated as unrated for ranking and client rankability.
-function hasRankableRating(provider: Provider): boolean {
-  return provider.google_rating !== null && provider.google_review_count?.value !== 0;
-}
-
 function compareRanked(
   left: { provider: string; value: number },
   right: { provider: string; value: number },
@@ -241,7 +234,7 @@ function compareRanked(
 function expectedEvidenceProviders(geography: Geography): string[] {
   const criterion = geography.ranking.criterion;
   if (criterion === 'google_rating') {
-    return geography.providers.filter((p) => hasRankableRating(p)).map((p) => p.name);
+    return geography.providers.filter((p) => p.google_rating !== null).map((p) => p.name);
   }
   if (criterion === 'google_review_count') {
     return geography.providers.filter((p) => p.google_review_count !== null).map((p) => p.name);
@@ -346,9 +339,9 @@ function rankGeography(
   if (operatorRanking !== undefined) {
     return rankWithOverride(city, providers, clientName, operatorRanking);
   }
-  const usable = providers.filter((p) => hasRankableRating(p));
+  const usable = providers.filter((p) => p.google_rating !== null);
   const nullTail = providers
-    .filter((p) => !hasRankableRating(p))
+    .filter((p) => p.google_rating === null)
     .map((p) => p.name)
     .sort((a, b) => a.localeCompare(b));
   const secondary = (provider: string): number => {
@@ -364,16 +357,17 @@ function rankGeography(
     )
   );
   const client = providers.find((p) => p.name === clientName);
+  const clientRating = client?.google_rating;
   const evidence: Evidence[] = sorted.map((p) => ({
     provider: p.name,
     value: p.google_rating?.value ?? 0,
     source_url: p.google_rating?.source_url ?? '',
     observed_at: p.google_rating?.observed_at ?? ''
   }));
-  if (client !== undefined && client.google_rating !== null && !hasRankableRating(client)) {
+  if (clientRating === null || clientRating === undefined) {
     throw new HaltError(
       'CLIENT_NOT_RANKABLE',
-      `${city}: client ${clientName} has no usable google_rating value under criterion google_rating`,
+      `${city}: client ${clientName} has no google_rating value under criterion google_rating`,
       comparisonTable('google_rating', evidence)
     );
   }

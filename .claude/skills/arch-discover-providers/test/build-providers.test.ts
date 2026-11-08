@@ -170,13 +170,13 @@ describe("maps_read contract", () => {
   });
 
   test("a profile read with count 0 and null rating builds", () => {
-    const observations = mapsFixture((o) => {
-      o.google_rating = null;
-      (o.google_review_count as SourcedValue).value = 0;
-    });
+    const observations = structuredClone(fixture<ObservationsFile>("observations-two-cities.json"));
+    const target = observations.observations.find((o) => o.name === 'Austin Pro Plumbers' && o.target_city === 'Austin')!;
+    target.google_rating = null;
+    (target.google_review_count as SourcedValue).value = 0;
     const file = buildWith(observations);
-    const acme = file.geographies[0].providers.find((p) => p.name === 'Acme Plumbing')!;
-    expect(acme.google_rating).toBeNull();
+    const provider = file.geographies[0].providers.find((p) => p.name === 'Austin Pro Plumbers')!;
+    expect(provider.google_rating).toBeNull();
     validateProviders(file);
   });
 
@@ -522,6 +522,8 @@ describe("google_business_profile (plan D9)", () => {
     const read = acme.maps_read as MapsReadRecord;
     read.url = (gbp as SourcedValue).value as string;
     (gbp as SourcedValue).source_url = read.url;
+    (acme.google_rating as SourcedValue).source_url = read.url;
+    (acme.google_review_count as SourcedValue).source_url = read.url;
     return buildProviders(observations, fixture("config-two-review-cities.json"), { minProviders: 12 });
   };
 

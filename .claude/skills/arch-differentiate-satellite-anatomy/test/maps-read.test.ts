@@ -114,7 +114,7 @@ describe('maps_read outcomes in provider draws', () => {
     }
   });
 
-  test('a profile read with 0 reviews and null rating still draws', () => {
+  test('a profile read with 0 reviews and null rating still draws in the top-N list', () => {
     let zero = '';
     const doc = dossierWithReads((providers) => {
       const target = providers.at(-1)!;
@@ -123,14 +123,20 @@ describe('maps_read outcomes in provider draws', () => {
       (target.google_review_count as { value: number }).value = 0;
       return {};
     });
-    // null rating drops the provider from evidence but not from order.
+    // A null rating keeps the provider out of evidence and off its own
+    // provider_review page (it sorts to the null tail), but the count-0
+    // exemption must not refuse the dossier and the provider still enters the
+    // top-N providers list every topn_list page carries.
     doc.geographies[0].ranking.evidence = doc.geographies[0].ranking.evidence.filter((e) => e.provider !== zero);
     doc.geographies[0].ranking.order = doc.geographies[0].ranking.order.filter((n) => n !== zero).concat([zero]);
     const providersPath = writeDossier(doc);
     try {
       const sitemap = generateSitemap(reviewInput(providersPath));
+      const topns = sitemap.pages.filter((page) => page.page_kind === 'topn_list');
+      expect(topns.length).toBeGreaterThan(0);
+      expect(topns.every((page) => page.providers?.includes(zero))).toBe(true);
       const names = sitemap.pages.filter((page) => page.page_kind === 'provider_review').map((page) => page.provider_name);
-      expect(names).toContain(zero);
+      expect(names).not.toContain(zero);
     } finally {
       rmSync(path.dirname(providersPath), { recursive: true, force: true });
     }

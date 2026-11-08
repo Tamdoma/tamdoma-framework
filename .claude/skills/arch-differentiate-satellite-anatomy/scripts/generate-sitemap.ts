@@ -458,9 +458,7 @@ function loadProviderOrder(input: GenerateInput, requiredCount: number): string[
   // profile read that counted zero reviews; anything else stays refused.
   const nullCriterionAllowed = (provider: Provider): boolean =>
     provider.maps_read?.outcome === 'no_listing'
-    || (geography.ranking.criterion === 'google_review_count'
-      ? provider.google_rating?.value === 0
-      : provider.google_review_count?.value === 0);
+    || (geography.ranking.criterion === 'google_rating' && provider.google_review_count?.value === 0);
   const nullCriterion = (provider: Provider): boolean =>
     (geography.ranking.criterion === 'google_rating' && provider.google_rating === null)
     || (geography.ranking.criterion === 'google_review_count' && provider.google_review_count === null);
