@@ -6592,6 +6592,76 @@ describe('withdrawn link halt', () => {
     }
   });
 
+  test('suppressed withdrawn swaps do not block unrelated repairs on their own pages', async () => {
+    const repo: RepoFixture = makeRepo();
+    const slugs: string[] = ['page-01', 'page-02'];
+    writeConfig(repo, ['site-1', 'site-2']);
+    writeProviders(repo);
+    writeLedger(repo, ['site-1', 'site-2'], [{
+      cycle_id: 'cycle-1',
+      opened_at: '2026-09-02T00:00:00Z',
+      sites: [
+        cycleSite('site-1', [
+          pendingIdea({ kind: 'dilutor_refresh', idea_id: 'idea-pending', replace_url: W, candidate_urls: [SWAP_W], slugs: ['page-01'] }),
+          { idea: { kind: 'dilutor_refresh', idea_id: 'idea-applied', replace_url: W, candidate_urls: [SWAP_W], slugs: ['page-02'] }, outcome: { status: 'applied', slugs: ['page-02'], dilutor_url: SWAP_W }, planned_slug: null }
+        ]),
+        cycleSite('site-2', [], 'deployed')
+      ],
+      gate_intent: null
+    }]);
+    writeWithdrawn(repo, [W, SWAP_W]);
+    linkingSite(repo, 'site-1', slugs, W);
+    for (const slug of slugs) {
+      writeBriefWith(repo, 'site-1', slug, 'article', { client_link: undefined, client_url: CLIENT.url, dilutors: [{ url: W, title: 'old reference' }] });
+      writePage(repo, 'site-1', slug, 'article', linkBody('site-1', slug, W) + '\nThe Acme Consortium matters.\n');
+      writeEvidence(repo, 'site-1', slug);
+    }
+    writeWeaveManifest(repo, 'site-1', slugs.map((slug) => ({
+      slug,
+      kind: 'article',
+      links: [{ kind: 'dilutor', anchor_text: 'old reference', anchor_type: 'dilutor', target_url: W, position: 'dilutor' }]
+    })));
+    writeChoice(repo, 'site-1', 'cycle-1', 'idea-pending', {
+      cycle_id: 'cycle-1',
+      idea_id: 'idea-pending',
+      candidate_urls: [SWAP_W],
+      judged_sources: [{ slug: 'page-01', body_sha256: pageHash(repo, 'site-1', 'page-01') }],
+      dilutor_url: SWAP_W,
+      session_id: 'session-1',
+      tool_use_id: 'toolu-1'
+    });
+
+    const verified = await runVerify(repo, writeGateHandoff(repo));
+    expect(verified.code, verified.stderr + verified.stdout).toBe(0);
+    const repairs = readRepairs(repo).repairs;
+    expect(repairs.length).toBe(2);
+    for (const slug of slugs) {
+      const entry = repairs.find((repair) => repair.unit_id === 'site-1/' + slug)!;
+      const items: string[] = entry.items as string[];
+      expect(items.some((item) => item.startsWith('unknown_proper_noun:'))).toBe(true);
+      expect(items.some((item) => item.startsWith('dilutor_swap_pending:'))).toBe(false);
+      const body: string = linkBody('site-1', slug, W);
+      const finalBody: string = '\n' + body.trimStart();
+      const bodyPath: string = path.join(contentDir(repo, 'site-1'), 'bodies', slug + '.body.md');
+      writeFile(bodyPath, body);
+      writeJson(path.join(contentDir(repo, 'site-1'), 'evidence', slug + '.json'), {
+        _schema_version: '1.0.0',
+        slug,
+        meta_description: 'Description for ' + slug,
+        anchor_judgments_body_sha256: sha256(finalBody),
+        anchor_judgments: judgmentsFor(finalBody),
+        claim_bindings: [],
+        applied_ideas: [],
+        session_id: 'session-2',
+        tool_use_id: 'toolu-2'
+      });
+      const assembled = await runScript(repo, ASSEMBLE, [repairSpecAbs(repo, entry), bodyPath]);
+      expect(assembled.code, assembled.stderr + assembled.stdout).toBe(0);
+      const written: string = parseMarkdownDocument(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'pages', slug + '.md'), 'utf8')).body;
+      expect(bodyLinks(written).map((link) => link.target_url)).toEqual([W]);
+    }
+  });
+
   test('criterion 5: a pending idea exempts only its own group; a sibling linking the same withdrawn URL stays uncovered and halts after the swap settles', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1', 'site-2']);
