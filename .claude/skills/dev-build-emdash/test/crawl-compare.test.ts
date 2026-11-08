@@ -8,6 +8,16 @@ import { treeHashSync } from "../../_shared/libraries/tree-hash";
 import { startLocalEmDash } from "../../dev-build-astro/kit/emdash/local-dev";
 
 const HERE = import.meta.dir;
+const CARD_TOKENS = `meta:
+  project: "Fixture Site"
+  theme_mode: "light"
+semantic:
+  colors:
+    light:
+      brand:
+        accent: "#985304"
+        onAccent: "#FFFFFF"
+`;
 const SOCIAL_CARD = path.join(HERE, "..", "..", "dev-build-astro", "scripts", "social-card.ts");
 const VERIFY_SITEMAP = path.join(HERE, "..", "..", "dev-build-astro", "scripts", "verify-sitemap.js");
 const WRITE_PROFILE = path.join(HERE, "..", "scripts", "write-profile.ts");
@@ -46,6 +56,19 @@ function run(script: string, args: string[]): RunResult {
   return { exitCode: proc.exitCode, out: proc.stdout.toString() + "\n" + proc.stderr.toString() };
 }
 
+function writeCardTokens(projectDir: string): string {
+  const dir = path.join(projectDir, "design-system");
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(path.join(dir, "tokens.yaml"), CARD_TOKENS);
+  return dir;
+}
+
+function runSocialCard(projectDir: string): void {
+  const designSystem = writeCardTokens(projectDir);
+  const card = run(SOCIAL_CARD, ["--project-path", projectDir, "--design-system", designSystem]);
+  expect(card.exitCode).toBe(0);
+}
+
 async function setupFilledProject(opts?: { beforeConvert?: (projectDir: string) => void }): Promise<string> {
   const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
   opts?.beforeConvert?.(projectDir);
@@ -65,6 +88,10 @@ async function setupFilledProject(opts?: { beforeConvert?: (projectDir: string) 
   expect(seed.exitCode).toBe(0);
   const fill = run(FILL_LOCAL, ["--project", projectDir]);
   expect(fill.exitCode).toBe(0);
+  // The converted layout tags every page with /og-image.jpg; crawl-compare
+  // fetches same-site social images and fails the crawl on an unserved one,
+  // so every conversion pipeline the tests exercise must produce the card.
+  runSocialCard(projectDir);
   return projectDir;
 }
 
@@ -307,6 +334,7 @@ test("two same-sized images swapped fails image-digest", async () => {
   await swapGalleryImages(projectDir);
   const fill = run(FILL_LOCAL, ["--project", projectDir]);
   expect(fill.exitCode).toBe(0);
+  runSocialCard(projectDir);
 
   const result = run(CRAWL_COMPARE, ["--project", projectDir]);
   expect(result.exitCode).toBe(1);
@@ -316,24 +344,6 @@ test("two same-sized images swapped fails image-digest", async () => {
 }, 300000);
 
 // ---- social-preview-card (criteria 7, 8, 10) ----
-
-const CARD_TOKENS = `meta:
-  project: "Fixture Site"
-  theme_mode: "light"
-semantic:
-  colors:
-    light:
-      brand:
-        accent: "#985304"
-        onAccent: "#FFFFFF"
-`;
-
-function writeCardTokens(projectDir: string): string {
-  const dir = path.join(projectDir, "design-system");
-  mkdirSync(dir, { recursive: true });
-  writeFileSync(path.join(dir, "tokens.yaml"), CARD_TOKENS);
-  return dir;
-}
 
 function htmlFiles(dir: string): string[] {
   const out: string[] = [];
@@ -353,9 +363,6 @@ function socialTags(html: string): { og: string[]; tw: string[] } {
 
 test("crawled pages carry production social tags and dist-emdash holds the served card bytes", async () => {
   const projectDir = await setupFilledProject();
-  const designSystem = writeCardTokens(projectDir);
-  const card = run(SOCIAL_CARD, ["--project-path", projectDir, "--design-system", designSystem]);
-  expect(card.exitCode).toBe(0);
   const cardPath = path.join(projectDir, "public", "og-image.jpg");
   expect(existsSync(cardPath)).toBe(true);
 
