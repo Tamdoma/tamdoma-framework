@@ -1,7 +1,7 @@
 ---
 name: phases/rendered-satellite-review
 parent_skill: test-audit-design-impeccable
-version: "1.0.0"
+version: "1.1.0"
 description: |
   Rendered review of one satellite site when it arrives as a batch unit.
   Judges P1 functional per captured page and state (every manifest page_kind,
@@ -87,13 +87,13 @@ Findings map:
 | verdict | finding kind | fields |
 |---|---|---|
 | P1 fail: the evidence names the package file or selector that causes it | `design` | `url_path`, `failure` (failure names the package file or selector plus the page kind, state, and capture evidence) |
-| P1 fail: concrete defect in one photo entry | `photo` | `photos_path` (repo-rooted `06-images/photos.json`), `entry_index` (index into `entries[]` of the defective entry), `failure` names the page kind, state, and capture or photos.json evidence |
+| P1 fail: concrete defect in one photo entry, or a `fail` `photos[]` verdict | `photo` | `photos_path` (repo-rooted `06-images/photos.json`), `entry_index` (index into `entries[]` of the defective entry), `failure` names the page kind, state, and capture or photos.json evidence — for a verdict fail it states what the image bytes show against the relevance rule |
 | P1 fail whose defect lands in a `04-content/chrome.json` field | `chrome` | `field`: the field in `04-content/chrome.json` (`nav_labels:<route>`, `menu_label`, `not_found.heading`, `not_found.body`, `not_found.return_link`, `footer_line`, `strapline`); `failure` names the page kind, state, and capture evidence |
 | any other P1 fail | `page_content` | `url_path`, `failure` (names the page kind, state, and capture evidence) |
 
-Photos: `06-images/photos.json` still enters the review so placed entries can be judged. A photo failure is per entry, judged during P1 on the entry's page PNG: emit a `photo` finding and fail that P1 entry only on a concrete defect visible in one placed entry, such as an `alt` derived from the filename, a photo marked decorative that clearly carries content, or a photo visibly broken on the rendered page.
+Photos: `06-images/photos.json` enters the review per entry — every current `entries[]` item gets exactly one verdict in the review's `photos` array, `{ entry_index, url_path, asset_href, rule_version, result, shows }` where `entry_index` is the entry's index, `url_path` its sitemap url, `asset_href` the emitted asset the page references, `rule_version` the relevance rule version `1.0.0`, `result` `pass` or `fail`, and `shows` a one-line account of what the image bytes present. The judged inputs are the built page at the entry's `url_path` (`<site_root>/07-build/dist/<url_path>/index.html`, `404.html` for `/404`) and the dist asset that page references whose bytes match `06-images/pages/<slug>/<file>` — the href form is `/assets/<slug>.<sha256-of-source[0:16]>.<ext>`. A `fail` verdict emits the `photo` finding on that entry per the map above; a photo visibly broken on the rendered page stays a P1 `photo` finding on the entry's capture. Judge the bytes against this rule, version `1.0.0`: A photo on a treatment or service page shows that treatment, its equipment, setting or result, and a generic wellness association fails; a setting or location photo passes only inside an identified setting or location section. A home page shows a credible spa or business setting and never presents stock as the actual clinic or staff. A location or landmark page shows the named place, its identity supported by what is visible plus page and provenance context. A different treatment, or an implied medical result the page does not claim, fails. Judge from the image bytes: alt text, file names and generation prompts are never evidence of content.
 
-`result` is `fail` when any P1 entry fails. Write the review through the records module (the writer validates the schema and writes atomically). Write the review JSON to a scratch file under the capture directory (for example `08-review/capture/.site-review.pending.json`), then:
+`result` is `fail` when any P1 entry fails or any `photos[]` verdict fails. Write the review through the records module (the writer validates the schema and writes atomically). Write the review JSON to a scratch file under the capture directory (for example `08-review/capture/.site-review.pending.json`), then:
 
 ```bash
 bun -e 'import { readFileSync } from "node:fs"; import { writeSiteReview } from "./.claude/skills/_shared/libraries/satellite-review-records.ts"; const [root, file] = process.argv.slice(-2); await writeSiteReview(root, JSON.parse(readFileSync(file, "utf8")))' <site_root> <scratch-file>
@@ -111,7 +111,8 @@ A non-zero exit means the review violated the record schema: fix the record and 
   "review_session_id": "<handoff.id>/<unit_id>",
   "p1": [{ "url_path": "/", "width": 360, "state": "default", "result": "pass|fail", "evidence": [] }],
   "result": "pass|fail",
-  "findings": []
+  "findings": [],
+  "photos": [{ "entry_index": 0, "url_path": "/laser", "asset_href": "/assets/laser.a1b2c3d4e5f60718.webp", "rule_version": "1.0.0", "result": "pass", "shows": "a handheld laser against a gloved hand" }]
 }
 ```
 
