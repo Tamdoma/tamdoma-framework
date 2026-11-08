@@ -6,7 +6,7 @@ const CLAUDE_REL = process.env.CLAUDE_PATH || '.claude';
 export const TEST_SPEC_ROOT_ENV = 'TAMDOMA_TEST_SPEC_ROOT';
 
 let cachedRepoRoot: string | null = null;
-let cachedClaudeDir: string | null = null;
+let cachedEnvKey: string | undefined = undefined;
 let repoRootOverride: string | null = null;
 
 /** Explicit in-process root binding for code that deliberately reads another
@@ -20,7 +20,7 @@ export function setRepoRootOverride(root: string): void {
 /** Test-only: drop the cached root so a new CLAUDE_PROJECT_DIR takes effect in-process. */
 export function resetRepoRootCache(): void {
   cachedRepoRoot = null;
-  cachedClaudeDir = null;
+  cachedEnvKey = undefined;
   repoRootOverride = null;
 }
 
@@ -62,11 +62,13 @@ function gitToplevel(dir: string): string | null {
 }
 
 export function detectRepoRoot(): string {
-  if (cachedRepoRoot) return cachedRepoRoot;
-
   if (repoRootOverride !== null) {
     cachedRepoRoot = repoRootOverride;
-    cachedClaudeDir = path.join(cachedRepoRoot, CLAUDE_REL);
+    cachedEnvKey = process.env.CLAUDE_PROJECT_DIR;
+    return cachedRepoRoot;
+  }
+
+  if (cachedRepoRoot !== null && process.env.CLAUDE_PROJECT_DIR === cachedEnvKey) {
     return cachedRepoRoot;
   }
 
@@ -81,21 +83,21 @@ export function detectRepoRoot(): string {
       }
     }
     cachedRepoRoot = process.env.CLAUDE_PROJECT_DIR;
-    cachedClaudeDir = path.join(cachedRepoRoot, CLAUDE_REL);
+    cachedEnvKey = process.env.CLAUDE_PROJECT_DIR;
     return cachedRepoRoot;
   }
 
   const fromCwd = walkUpFind(process.cwd());
   if (fromCwd) {
     cachedRepoRoot = fromCwd;
-    cachedClaudeDir = path.join(fromCwd, CLAUDE_REL);
+    cachedEnvKey = process.env.CLAUDE_PROJECT_DIR;
     return cachedRepoRoot;
   }
 
   const fromDirname = walkUpFind(__dirname);
   if (fromDirname) {
     cachedRepoRoot = fromDirname;
-    cachedClaudeDir = path.join(fromDirname, CLAUDE_REL);
+    cachedEnvKey = process.env.CLAUDE_PROJECT_DIR;
     return cachedRepoRoot;
   }
 
@@ -105,9 +107,7 @@ export function detectRepoRoot(): string {
 }
 
 export function claudeDir(): string {
-  if (cachedClaudeDir) return cachedClaudeDir;
-  detectRepoRoot();
-  return cachedClaudeDir!;
+  return path.join(detectRepoRoot(), CLAUDE_REL);
 }
 
 export function repoRoot(): string {
