@@ -189,9 +189,10 @@ function assertMapsReadConsistent(provider: Provider, cause: string): void {
   }
 }
 
-// Plan D2/D8: the read check runs before assertGbpValid so a profile read
-// whose url is outside the GBP form reports PROVIDER_MAPS_READ_INVALID (a
-// malformed record) rather than PROVIDERS_GBP_INVALID.
+// Plan D2/D8: assertGbpValid runs before the read check so an invalid GBP
+// value keeps its PROVIDERS_GBP_INVALID contract; a profile read whose url
+// is outside the GBP form reports PROVIDER_MAPS_READ_INVALID through the
+// consistency check below (a malformed record), regardless of order.
 function assertMapsReads(observations: readonly Observation[], reviewCities: readonly string[]): void {
   const cities = new Set(reviewCities);
   for (const observation of observations) {
@@ -442,8 +443,8 @@ export function buildProviders(observations: unknown, config: unknown, opts: Bui
     }
   }
   const reviewCities = reviewCitiesOf(config);
-  assertMapsReads(observations.observations, reviewCities);
   assertGbpValid(observations.observations, 'observation');
+  assertMapsReads(observations.observations, reviewCities);
   const clientName = config.client.name;
   const file: ProvidersFile = {
     _schema_version: '1.0.0',

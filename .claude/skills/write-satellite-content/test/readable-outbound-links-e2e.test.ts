@@ -612,9 +612,7 @@ describe('readable-outbound-links e2e', () => {
     expect(res.stdout).toContain('claim_binding_wrong_provider: 431');
   });
 
-  test('AC5.2 a generic Google search URL as a profile fails PROVIDER_MAPS_READ_INVALID', () => {
-    // Under maps_read the binding check reports the contradiction first; the
-    // raw GBP-form refusal still guards a hand-frozen dossier below.
+  test('AC5.2 a generic Google search URL as a profile fails PROVIDERS_GBP_INVALID', () => {
     const mutated = JSON.parse(JSON.stringify(readFixtureJson('provider-observations.json'))) as { observations: { name: string; google_business_profile: { value: string; source_url: string; observed_at: string } | null }[] };
     mutated.observations[0].google_business_profile = {
       value: 'https://www.google.com/search?q=sunrise+air+tucson',
@@ -625,7 +623,7 @@ describe('readable-outbound-links e2e', () => {
       buildProviders(mutated, readFixtureJson('network-config.json') as never, { minProviders: 3 });
       expect.unreachable('buildProviders must reject a generic search URL profile');
     } catch (error) {
-      expect((error as Error).message).toContain('PROVIDER_MAPS_READ_INVALID');
+      expect((error as Error).message).toContain('PROVIDERS_GBP_INVALID');
       expect((error as Error).message).toContain('Sunrise Air');
     }
     const dossier = buildProviders(readFixtureJson('provider-observations.json') as never, readFixtureJson('network-config.json') as never, { minProviders: 3 });

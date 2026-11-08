@@ -202,7 +202,9 @@ describe("maps_read contract", () => {
     ["profile read whose count source_url is not the read URL", (o: Observation) => { (o.google_review_count as SourcedValue).source_url = 'https://profiles.example/acme'; }, 'google_review_count'],
     ["profile read whose profile value is not the read URL", (o: Observation) => { (o.google_business_profile as SourcedValue).value = 'https://www.google.com/maps/place/Other+Co'; }, 'google_business_profile'],
     ["profile read whose profile source_url is not the read URL", (o: Observation) => { (o.google_business_profile as SourcedValue).source_url = 'https://profiles.example/acme'; }, 'google_business_profile'],
-    ["profile read with a URL outside the accepted GBP form", (o: Observation) => { (o.maps_read as MapsReadRecord).url = 'https://www.google.com/search?q=acme'; (o.google_business_profile as SourcedValue).value = 'https://www.google.com/search?q=acme'; (o.google_business_profile as SourcedValue).source_url = 'https://www.google.com/search?q=acme'; }, 'maps_read']
+    // Isolates a malformed read URL while the GBP fields stay valid: under
+    // GBP-first ordering the binding halt still reports the malformed record.
+    ["profile read with a URL outside the accepted GBP form", (o: Observation) => { (o.maps_read as MapsReadRecord).url = 'https://www.google.com/search?q=acme'; }, 'maps_read']
   ])("%s halts PROVIDER_MAPS_READ_INVALID", (_name, mutate, field) => {
     expectHalt(() => buildWith(mapsFixture(mutate)), 'PROVIDER_MAPS_READ_INVALID', field);
   });
