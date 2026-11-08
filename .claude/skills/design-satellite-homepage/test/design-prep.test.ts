@@ -1038,7 +1038,7 @@ describe("design-prep site-design constraint (network-design-draw)", () => {
 
 	test("network-plan specs emitted for absent or invalid directions pass the spec gate", () => {
 		const specGate: string = join(dirname(SCRIPT), "check-design-instructions.ts");
-		for (const invalidDirections: boolean of [false, true]) {
+		for (const invalidDirections of [false, true]) {
 			const root: string = fixtureNetwork({ "site-1": {} }, { directions: invalidDirections ? [] : false });
 			try {
 				expect(run("test-network", root).status).toBe(0);
