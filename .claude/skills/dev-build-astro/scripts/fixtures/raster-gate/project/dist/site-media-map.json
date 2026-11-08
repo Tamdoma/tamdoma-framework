@@ -1,0 +1,38 @@
+{
+  "$schema": "site-media-map-v1",
+  "revision": "fixture",
+  "favicon_url": "/media/brand/favicon.ico",
+  "entries": {
+    "brand-logo": {
+      "url": "/media/brand/logo.png",
+      "kind": "brand",
+      "width": 320,
+      "height": 80
+    },
+    "hero": {
+      "url": "/media/photos/hero.webp",
+      "kind": "photo",
+      "width": 2048,
+      "height": 1024,
+      "candidates": [
+        { "url": "/media/photos/hero-640w.webp", "width": 640 },
+        { "url": "/media/photos/hero-1024w.webp", "width": 1024 },
+        { "url": "/media/photos/hero.webp", "width": 2048 }
+      ]
+    },
+    "og-banner": {
+      "url": "/images/og-banner.png",
+      "kind": "brand",
+      "width": 1200,
+      "height": 630
+    }
+  },
+  "video_groups": {},
+  "files": [
+    { "url_path": "media/brand/logo.png", "identity": "brand-logo", "hash": "fixture", "source": "brand" },
+    { "url_path": "media/photos/hero.webp", "identity": "hero", "hash": "fixture", "source": "pool" },
+    { "url_path": "media/photos/hero-640w.webp", "identity": "hero-640w", "hash": "fixture", "source": "pool" },
+    { "url_path": "media/photos/hero-1024w.webp", "identity": "hero-1024w", "hash": "fixture", "source": "pool" },
+    { "url_path": "images/og-banner.png", "identity": "og-banner", "hash": "fixture", "source": "brand" }
+  ]
+}
