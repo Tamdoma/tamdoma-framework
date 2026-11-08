@@ -139,7 +139,7 @@ function checkRasterImages(projectPath, distRoot, options) {
     for (const ref of refs) {
       const pathname = sameSitePath(ref, route);
       if (pathname === null) continue;
-      const sitePath = stripBase(pathname, base);
+      const sitePath = decodeURIComponent(stripBase(pathname, base));
       if (seen.has(sitePath)) continue;
       seen.add(sitePath);
       const ext = path.posix.extname(sitePath).toLowerCase();
