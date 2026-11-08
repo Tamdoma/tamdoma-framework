@@ -575,7 +575,7 @@ export function mergeReviewFindings(
     if (photo !== undefined) {
       throw new GateHalt(
         "PHOTO_REPAIR_REQUIRED",
-        `site=${siteId} photos=${photo.photos_path} entry=${photo.entry_index}: ${photo.failure}; re-place through the photo gate --reply done --placements, then rebuild and rendered review`,
+        `site=${siteId} photos=${photo.photos_path} entry=${photo.entry_index}: ${photo.failure}; re-place through the photo-gate --reply done --placements, then rebuild and rendered review`,
       );
     }
     const chrome = entry.review.findings.filter(
