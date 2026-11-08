@@ -6267,6 +6267,451 @@ describe('dilutor overlap', () => {
 // ranked-window-assignment: the window rides the brief, assembly and verify
 // run the same check, and a legacy brief-less page is judged against the one
 // deterministic network-wide assignment instead of its own printed run.
+// withdrawn-link-halt: a written body still linking a ledger-withdrawn URL
+// halts VERIFY_WITHDRAWN_DILUTOR_LINK once no repair finding remains, unless
+// this run emits an actionable dilutor_choice_stale or dilutor_swap_pending
+// covering that (site, page, URL). Peers are read but never repaired; the
+// remedy is the predeploy opener on never-deployed sites and publish cadence
+// on deployed ones.
+// ranked-window-assignment: the window rides the brief, assembly and verify
+// run the same check, and a legacy brief-less page is judged against the one
+// deterministic network-wide assignment instead of its own printed run.
+// withdrawn-link-halt: a written body still linking a ledger-withdrawn URL
+// halts VERIFY_WITHDRAWN_DILUTOR_LINK once no repair finding remains, unless
+// this run emits an actionable dilutor_choice_stale or dilutor_swap_pending
+// covering that (site, page, URL). Peers are read but never repaired; the
+// remedy is the predeploy opener on never-deployed sites and publish cadence
+// on deployed ones.
+describe('withdrawn link halt', () => {
+  const W = 'https://dead.example/withdrawn';
+  const W2 = 'https://dead.example/withdrawn-2';
+  const SWAP_W = 'https://dead.example/swap-w';
+  const APPLIED_W = 'https://dead.example/applied-w';
+  const NEW_CAND = 'https://new.example/cand';
+
+  function writeWithdrawn(repo: RepoFixture, urls: string[]): void {
+    const ledger = JSON.parse(fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8')) as Record<string, unknown>;
+    writeJson(path.join(repo.control, 'ledger.json'), {
+      ...ledger,
+      withdrawn_dilutors: urls.map((url) => ({ url, withdrawn_at: '2026-10-02T00:00:00Z', cycle_id: null }))
+    });
+  }
+
+  function deployedEntry(repo: RepoFixture, siteIds: string[]): void {
+    const ledger = JSON.parse(fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8')) as Record<string, unknown>;
+    writeJson(path.join(repo.control, 'ledger.json'), {
+      ...ledger,
+      phase_log: [PLAN_COMPLETED_ENTRY, ...siteIds.map((id) => ({
+        site_id: id,
+        phase: '09-deploy',
+        status: 'completed',
+        started_at: '2026-09-01T00:00:00Z',
+        completed_at: '2026-09-01T00:00:00Z',
+        input_hash: hash('in-' + id),
+        output_hash: hash('out-' + id),
+        deliverables: [],
+        error: null
+      }))]
+    });
+  }
+
+  function verifyLog(repo: RepoFixture): string {
+    const file = path.join(repo.control, 'verify', 'verify.log');
+    return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
+  }
+
+  function linkBody(siteId: string, slug: string, url: string): string {
+    return siteBody(siteId, slug) + '\nSee [old reference](' + url + ') on ' + siteId + ' ' + slug + '.\n';
+  }
+
+  // A peer's written page: manifest row plus body, nothing else. Peers are
+  // read through the manifest and body files only.
+  function peerPage(repo: RepoFixture, siteId: string, slug: string, url: string): void {
+    writePage(repo, siteId, slug, 'article', linkBody(siteId, slug, url));
+    writeWeaveManifest(repo, siteId, [{ slug, kind: 'article', links: [
+      { kind: 'dilutor', anchor_text: 'old reference', anchor_type: 'dilutor', target_url: url, position: 'dilutor' }
+    ] }]);
+  }
+
+  // One affected site whose named pages each link the withdrawn URL in the
+  // body and carry the matching manifest dilutor row.
+  function linkingSite(repo: RepoFixture, siteId: string, slugs: string[], url: string): void {
+    writeLinkPlan(repo, siteId, 'footer', slugs.map((slug) => ({ slug })));
+    for (const slug of slugs) {
+      writePage(repo, siteId, slug, 'article', linkBody(siteId, slug, url));
+      writeBrief(repo, siteId, slug, 'article');
+      writeEvidence(repo, siteId, slug);
+    }
+    writeWeaveManifest(repo, siteId, slugs.map((slug) => ({
+      slug,
+      kind: 'article',
+      links: [{ kind: 'dilutor', anchor_text: 'old reference', anchor_type: 'dilutor', target_url: url, position: 'dilutor' }]
+    })));
+  }
+
+  test('criterion 1: a body link to a withdrawn URL halts naming URL, site, pages and the predeploy remedy; peers are read-only; a manifest row without a body link is not a hit', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1', 'site-2', 'site-9']);
+    writeProviders(repo);
+    // site-1 is the only affected site; site-2 is a deployed-state entry and
+    // site-9 has no cycle entry at all, so both are read-only peers.
+    writeLedger(repo, ['site-1', 'site-2', 'site-9'], [{
+      cycle_id: 'cycle-1',
+      opened_at: '2026-09-02T00:00:00Z',
+      sites: [cycleSite('site-1', []), cycleSite('site-2', [], 'deployed')],
+      gate_intent: null
+    }]);
+    writeWithdrawn(repo, [W]);
+    linkingSite(repo, 'site-1', ['page-01', 'page-02'], W);
+    peerPage(repo, 'site-9', 'page-01', W);
+    // page-02's body carries no W link while its manifest row still does: a
+    // metadata-only citation is not evidence, but it is a repairable
+    // link_target_missing finding, so the run also shows the
+    // findings-first ordering.
+    const page02 = fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'pages', 'page-02.md'), 'utf8');
+    writeFile(path.join(contentDir(repo, 'site-1'), 'pages', 'page-02.md'), page02.replace('See [old reference](' + W + ') on site-1 page-02.\n', ''));
+    writeEvidence(repo, 'site-1', 'page-02');
+    writeWeaveManifest(repo, 'site-1', ['page-01', 'page-02'].map((slug) => ({
+      slug,
+      kind: 'article',
+      links: [{ kind: 'dilutor', anchor_text: 'old reference', anchor_type: 'dilutor', target_url: W, position: 'dilutor' }]
+    })));
+    const peerManifestBefore = fs.readFileSync(path.join(contentDir(repo, 'site-9'), 'weave-manifest.json'), 'utf8');
+    const handoff = writeGateHandoff(repo);
+
+    const v1 = await runVerify(repo, handoff);
+    expect(v1.code, 'run 1: ' + v1.stderr + v1.stdout).toBe(0);
+    expect(readRepairs(repo).repairs.some((entry) => entry.unit_id === 'site-1/page-02')).toBe(true);
+    const log1 = verifyLog(repo);
+    expect(log1).toContain('dilutor_withdrawn: ' + W);
+    expect(log1).toContain('pages page-01');
+    expect(log1).not.toContain('pages page-02');
+
+    writeWeaveManifest(repo, 'site-1', ['page-01', 'page-02'].map((slug) => ({
+      slug,
+      kind: 'article',
+      links: slug === 'page-01' ? [{ kind: 'dilutor', anchor_text: 'old reference', anchor_type: 'dilutor', target_url: W, position: 'dilutor' }] : []
+    })));
+    const v2 = await runVerify(repo, handoff);
+    expect(v2.code, 'run 2: ' + v2.stderr + v2.stdout).toBe(1);
+    expect(v2.stderr).toContain('VERIFY_WITHDRAWN_DILUTOR_LINK');
+    expect(v2.stderr).toContain(W);
+    expect(v2.stderr).toContain('site-1');
+    expect(v2.stderr).toContain('page-01');
+    expect(v2.stderr).toContain('site-9');
+    expect(v2.stderr).toContain('predeploy-dilutor-swap.ts ' + NETWORK_ID + ' ' + W);
+    expect(fs.existsSync(findingsPath(repo))).toBe(false);
+    expect(fs.existsSync(repairsPath(repo))).toBe(false);
+    // The peer contributed to the halt but gained no artifacts.
+    expect(fs.existsSync(path.join(contentDir(repo, 'site-9'), 'briefs'))).toBe(false);
+    expect(fs.readFileSync(path.join(contentDir(repo, 'site-9'), 'weave-manifest.json'), 'utf8')).toBe(peerManifestBefore);
+  });
+
+  test('criterion 1: a deployed site\'s uncovered withdrawn link halts with publish cadence; its own pending idea gives no exemption', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1', 'site-2']);
+    writeProviders(repo);
+    writeLedger(repo, ['site-1', 'site-2'], [{
+      cycle_id: 'cycle-1',
+      opened_at: '2026-09-02T00:00:00Z',
+      sites: [
+        cycleSite('site-1', []),
+        cycleSite('site-2', [pendingIdea({ kind: 'dilutor_refresh', idea_id: 'idea-peer', replace_url: W, candidate_urls: [NEW_CAND] })], 'deployed')
+      ],
+      gate_intent: null
+    }]);
+    // site-2 is deployed (09-deploy entry): the remedy is cadence, and its
+    // recorded pending idea never became a repair for a read-only site.
+    deployedEntry(repo, ['site-2']);
+    writeWithdrawn(repo, [W]);
+    writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'page-01' }]);
+    writePage(repo, 'site-1', 'page-01', 'article', siteBody('site-1', 'page-01'));
+    writeBrief(repo, 'site-1', 'page-01', 'article');
+    writeEvidence(repo, 'site-1', 'page-01');
+    writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article' }]);
+    peerPage(repo, 'site-2', 'page-01', W);
+    const handoff = writeGateHandoff(repo);
+
+    const v = await runVerify(repo, handoff);
+    expect(v.code, 'verify: ' + v.stderr + v.stdout).toBe(1);
+    expect(v.stderr).toContain('VERIFY_WITHDRAWN_DILUTOR_LINK');
+    expect(v.stderr).toContain(W);
+    expect(v.stderr).toContain('site-2');
+    expect(v.stderr).toContain('publish cadence');
+  });
+
+  test('criterion 2: an emitted actionable dilutor_choice_stale or dilutor_swap_pending covers the page and no withdrawal halt fires', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1', 'site-2']);
+    writeProviders(repo);
+    writeLedger(repo, ['site-1', 'site-2'], [{
+      cycle_id: 'cycle-1',
+      opened_at: '2026-09-02T00:00:00Z',
+      sites: [
+        cycleSite('site-1', [
+          // No choice file yet: the stale choice repair covers its group.
+          pendingIdea({ kind: 'dilutor_refresh', idea_id: 'idea-stale', replace_url: W, candidate_urls: [NEW_CAND], slugs: ['page-01'] }),
+          // A valid unapplied choice on the same URL covers page-02's swap.
+          pendingIdea({ kind: 'dilutor_refresh', idea_id: 'idea-apply', replace_url: W, candidate_urls: [NEW_CAND], slugs: ['page-02'] })
+        ]),
+        cycleSite('site-2', [], 'deployed')
+      ],
+      gate_intent: null
+    }]);
+    writeWithdrawn(repo, [W]);
+    linkingSite(repo, 'site-1', ['page-01', 'page-02'], W);
+    writeChoice(repo, 'site-1', 'cycle-1', 'idea-apply', {
+      cycle_id: 'cycle-1',
+      idea_id: 'idea-apply',
+      candidate_urls: [NEW_CAND],
+      judged_sources: [{ slug: 'page-02', body_sha256: pageHash(repo, 'site-1', 'page-02') }],
+      dilutor_url: NEW_CAND,
+      session_id: 'session-1',
+      tool_use_id: 'toolu-1'
+    });
+    const handoff = writeGateHandoff(repo);
+
+    const v = await runVerify(repo, handoff);
+    expect(v.code, 'verify: ' + v.stderr + v.stdout).toBe(0);
+    expect(v.stderr).not.toContain('WITHDRAWN');
+    const repairs = readRepairs(repo).repairs;
+    expect(repairs.some((entry) => entry.unit_type === 'dilutor_choice' && (entry.items as string[]).some((item) => item.startsWith('dilutor_choice_stale:')))).toBe(true);
+    const swap = repairs.find((entry) => entry.unit_id === 'site-1/page-02');
+    expect((swap!.items as string[]).some((item) => item === 'dilutor_swap_pending: ' + W + ' -> ' + NEW_CAND)).toBe(true);
+    expect(verifyLog(repo)).not.toContain('dilutor_withdrawn: ' + W);
+  });
+
+  test('criterion 3: a refresh idea rejected NO_REPLACEMENT_CHOSEN gives no exemption; the still-linking page halts', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1', 'site-2']);
+    writeProviders(repo);
+    writeLedger(repo, ['site-1', 'site-2'], [{
+      cycle_id: 'cycle-1',
+      opened_at: '2026-09-02T00:00:00Z',
+      sites: [
+        cycleSite('site-1', [
+          { idea: { kind: 'dilutor_refresh', idea_id: 'idea-rej', replace_url: W, candidate_urls: [NEW_CAND], slugs: ['page-01'] }, outcome: { status: 'rejected', reason: 'NO_REPLACEMENT_CHOSEN', detail: 'choice idea-rej chose null' }, planned_slug: null }
+        ]),
+        cycleSite('site-2', [], 'deployed')
+      ],
+      gate_intent: null
+    }]);
+    writeWithdrawn(repo, [W]);
+    linkingSite(repo, 'site-1', ['page-01'], W);
+    const handoff = writeGateHandoff(repo);
+
+    const v = await runVerify(repo, handoff);
+    expect(v.code, 'verify: ' + v.stderr + v.stdout).toBe(1);
+    expect(v.stderr).toContain('VERIFY_WITHDRAWN_DILUTOR_LINK');
+    expect(v.stderr).toContain(W);
+    expect(v.stderr).toContain('site-1');
+    expect(v.stderr).toContain('page-01');
+  });
+
+  test('criterion 4: empty, tainted or withdrawn-selected repairs emit nothing; an unrelated repair still emits while rows are listed; the residual links halt once it settles', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1', 'site-2']);
+    writeProviders(repo);
+    writeLedger(repo, ['site-1', 'site-2'], [{
+      cycle_id: 'cycle-1',
+      opened_at: '2026-09-02T00:00:00Z',
+      sites: [
+        cycleSite('site-1', [
+          pendingIdea({ kind: 'dilutor_refresh', idea_id: 'idea-empty', replace_url: W, candidate_urls: [], slugs: ['page-01'] }),
+          pendingIdea({ kind: 'dilutor_refresh', idea_id: 'idea-tainted', replace_url: W, candidate_urls: [NEW_CAND, W2], slugs: ['page-02'] }),
+          pendingIdea({ kind: 'dilutor_refresh', idea_id: 'idea-selw', replace_url: W, candidate_urls: [NEW_CAND, SWAP_W], slugs: ['page-03'] }),
+          { idea: { kind: 'dilutor_refresh', idea_id: 'idea-applied', replace_url: APPLIED_W, candidate_urls: [NEW_CAND], slugs: ['page-04'] }, outcome: { status: 'applied', slugs: ['page-04'], dilutor_url: APPLIED_W }, planned_slug: null }
+        ]),
+        cycleSite('site-2', [], 'deployed')
+      ],
+      gate_intent: null
+    }]);
+    writeWithdrawn(repo, [W, W2, SWAP_W, APPLIED_W]);
+    linkingSite(repo, 'site-1', ['page-01', 'page-02', 'page-03'], W);
+    writeLinkPlan(repo, 'site-1', 'footer', ['page-01', 'page-02', 'page-03', 'page-04', 'page-05'].map((slug) => ({ slug })));
+    // page-04 still links the withdrawn URL its applied idea selected.
+    writePage(repo, 'site-1', 'page-04', 'article', linkBody('site-1', 'page-04', APPLIED_W));
+    writeBrief(repo, 'site-1', 'page-04', 'article');
+    writeEvidence(repo, 'site-1', 'page-04');
+    // page-05 carries the unrelated finding: a proper noun no fixture allowlists.
+    writePage(repo, 'site-1', 'page-05', 'article', siteBody('site-1', 'page-05') + '\nThe Acme Consortium matters.\n');
+    writeBrief(repo, 'site-1', 'page-05', 'article');
+    writeEvidence(repo, 'site-1', 'page-05');
+    writeWeaveManifest(repo, 'site-1', [
+      ...['page-01', 'page-02', 'page-03'].map((slug) => ({
+        slug,
+        kind: 'article',
+        links: [{ kind: 'dilutor', anchor_text: 'old reference', anchor_type: 'dilutor', target_url: W, position: 'dilutor' }]
+      })),
+      { slug: 'page-04', kind: 'article', links: [{ kind: 'dilutor', anchor_text: 'old reference', anchor_type: 'dilutor', target_url: APPLIED_W, position: 'dilutor' }] },
+      { slug: 'page-05', kind: 'article', links: [] }
+    ]);
+    // idea-selw selected the withdrawn SWAP_W with a clean-shaped choice file.
+    writeChoice(repo, 'site-1', 'cycle-1', 'idea-selw', {
+      cycle_id: 'cycle-1',
+      idea_id: 'idea-selw',
+      candidate_urls: [NEW_CAND, SWAP_W],
+      judged_sources: [{ slug: 'page-03', body_sha256: pageHash(repo, 'site-1', 'page-03') }],
+      dilutor_url: SWAP_W,
+      session_id: 'session-1',
+      tool_use_id: 'toolu-1'
+    });
+    const handoff = writeGateHandoff(repo);
+
+    const v1 = await runVerify(repo, handoff);
+    expect(v1.code, 'run 1: ' + v1.stderr + v1.stdout).toBe(0);
+    const repairs = readRepairs(repo).repairs;
+    // The noun finding is the only emitted repair: no stale choice, no swap.
+    expect(repairs.some((entry) => entry.unit_id === 'site-1/page-05' && (entry.items as string[]).some((item) => item.startsWith('unknown_proper_noun:')))).toBe(true);
+    const items = repairs.flatMap((entry) => entry.items as string[]);
+    expect(items.some((item) => item.startsWith('dilutor_choice_stale:'))).toBe(false);
+    expect(items.some((item) => item.startsWith('dilutor_swap_pending:'))).toBe(false);
+    const log1 = verifyLog(repo);
+    for (const slug of ['page-01', 'page-02', 'page-03', 'page-04']) {
+      expect(log1).toContain('dilutor_withdrawn:');
+      expect(log1).toContain(slug);
+    }
+    expect(verifyLog(repo)).toContain(W);
+
+    writePage(repo, 'site-1', 'page-05', 'article', siteBody('site-1', 'page-05'));
+    writeEvidence(repo, 'site-1', 'page-05');
+    writeWeaveManifest(repo, 'site-1', [
+      ...['page-01', 'page-02', 'page-03'].map((slug) => ({
+        slug,
+        kind: 'article',
+        links: [{ kind: 'dilutor', anchor_text: 'old reference', anchor_type: 'dilutor', target_url: W, position: 'dilutor' }]
+      })),
+      { slug: 'page-04', kind: 'article', links: [{ kind: 'dilutor', anchor_text: 'old reference', anchor_type: 'dilutor', target_url: APPLIED_W, position: 'dilutor' }] },
+      { slug: 'page-05', kind: 'article', links: [] }
+    ]);
+    const v2 = await runVerify(repo, handoff);
+    expect(v2.code, 'run 2: ' + v2.stderr + v2.stdout).toBe(1);
+    expect(v2.stderr).toContain('VERIFY_WITHDRAWN_DILUTOR_LINK');
+    for (const slug of ['page-01', 'page-02', 'page-03', 'page-04']) {
+      expect(v2.stderr).toContain(slug);
+    }
+  });
+
+  test('suppressed withdrawn swaps do not block unrelated repairs on their own pages', async () => {
+    const repo: RepoFixture = makeRepo();
+    const slugs: string[] = ['page-01', 'page-02'];
+    writeConfig(repo, ['site-1', 'site-2']);
+    writeProviders(repo);
+    writeLedger(repo, ['site-1', 'site-2'], [{
+      cycle_id: 'cycle-1',
+      opened_at: '2026-09-02T00:00:00Z',
+      sites: [
+        cycleSite('site-1', [
+          pendingIdea({ kind: 'dilutor_refresh', idea_id: 'idea-pending', replace_url: W, candidate_urls: [SWAP_W], slugs: ['page-01'] }),
+          { idea: { kind: 'dilutor_refresh', idea_id: 'idea-applied', replace_url: W, candidate_urls: [SWAP_W], slugs: ['page-02'] }, outcome: { status: 'applied', slugs: ['page-02'], dilutor_url: SWAP_W }, planned_slug: null }
+        ]),
+        cycleSite('site-2', [], 'deployed')
+      ],
+      gate_intent: null
+    }]);
+    writeWithdrawn(repo, [W, SWAP_W]);
+    linkingSite(repo, 'site-1', slugs, W);
+    for (const slug of slugs) {
+      writeBriefWith(repo, 'site-1', slug, 'article', { client_link: undefined, client_url: CLIENT.url, dilutors: [{ url: W, title: 'old reference' }] });
+      writePage(repo, 'site-1', slug, 'article', linkBody('site-1', slug, W) + '\nThe Acme Consortium matters.\n');
+      writeEvidence(repo, 'site-1', slug);
+    }
+    writeWeaveManifest(repo, 'site-1', slugs.map((slug) => ({
+      slug,
+      kind: 'article',
+      links: [{ kind: 'dilutor', anchor_text: 'old reference', anchor_type: 'dilutor', target_url: W, position: 'dilutor' }]
+    })));
+    writeChoice(repo, 'site-1', 'cycle-1', 'idea-pending', {
+      cycle_id: 'cycle-1',
+      idea_id: 'idea-pending',
+      candidate_urls: [SWAP_W],
+      judged_sources: [{ slug: 'page-01', body_sha256: pageHash(repo, 'site-1', 'page-01') }],
+      dilutor_url: SWAP_W,
+      session_id: 'session-1',
+      tool_use_id: 'toolu-1'
+    });
+
+    const verified = await runVerify(repo, writeGateHandoff(repo));
+    expect(verified.code, verified.stderr + verified.stdout).toBe(0);
+    const repairs = readRepairs(repo).repairs;
+    expect(repairs.length).toBe(2);
+    for (const slug of slugs) {
+      const entry = repairs.find((repair) => repair.unit_id === 'site-1/' + slug)!;
+      const items: string[] = entry.items as string[];
+      expect(items.some((item) => item.startsWith('unknown_proper_noun:'))).toBe(true);
+      expect(items.some((item) => item.startsWith('dilutor_swap_pending:'))).toBe(false);
+      const body: string = linkBody('site-1', slug, W);
+      const finalBody: string = '\n' + body.trimStart();
+      const bodyPath: string = path.join(contentDir(repo, 'site-1'), 'bodies', slug + '.body.md');
+      writeFile(bodyPath, body);
+      writeJson(path.join(contentDir(repo, 'site-1'), 'evidence', slug + '.json'), {
+        _schema_version: '1.0.0',
+        slug,
+        meta_description: 'Description for ' + slug,
+        anchor_judgments_body_sha256: sha256(finalBody),
+        anchor_judgments: judgmentsFor(finalBody),
+        claim_bindings: [],
+        applied_ideas: [],
+        session_id: 'session-2',
+        tool_use_id: 'toolu-2'
+      });
+      const assembled = await runScript(repo, ASSEMBLE, [repairSpecAbs(repo, entry), bodyPath]);
+      expect(assembled.code, assembled.stderr + assembled.stdout).toBe(0);
+      const written: string = parseMarkdownDocument(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'pages', slug + '.md'), 'utf8')).body;
+      expect(bodyLinks(written).map((link) => link.target_url)).toEqual([W]);
+    }
+  });
+
+  test('criterion 5: a pending idea exempts only its own group; a sibling linking the same withdrawn URL stays uncovered and halts after the swap settles', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1', 'site-2']);
+    writeProviders(repo);
+    writeLedger(repo, ['site-1', 'site-2'], [{
+      cycle_id: 'cycle-1',
+      opened_at: '2026-09-02T00:00:00Z',
+      sites: [
+        cycleSite('site-1', [
+          pendingIdea({ kind: 'dilutor_refresh', idea_id: 'idea-g1', replace_url: W, candidate_urls: [NEW_CAND], slugs: ['page-01'] })
+        ]),
+        cycleSite('site-2', [], 'deployed')
+      ],
+      gate_intent: null
+    }]);
+    writeWithdrawn(repo, [W]);
+    linkingSite(repo, 'site-1', ['page-01', 'page-02'], W);
+    writeDilutors(repo, 'site-1', { 'page-01': [{ url: W, title: 'old reference' }] });
+    writeChoice(repo, 'site-1', 'cycle-1', 'idea-g1', {
+      cycle_id: 'cycle-1',
+      idea_id: 'idea-g1',
+      candidate_urls: [NEW_CAND],
+      judged_sources: [{ slug: 'page-01', body_sha256: pageHash(repo, 'site-1', 'page-01') }],
+      dilutor_url: NEW_CAND,
+      session_id: 'session-1',
+      tool_use_id: 'toolu-1'
+    });
+    const handoff = writeGateHandoff(repo);
+
+    const v1 = await runVerify(repo, handoff);
+    expect(v1.code, 'run 1: ' + v1.stderr + v1.stdout).toBe(0);
+    const repairs1 = readRepairs(repo).repairs;
+    const swapUnit = repairs1.find((entry) => entry.unit_id === 'site-1/page-01');
+    expect((swapUnit!.items as string[]).some((item) => item === 'dilutor_swap_pending: ' + W + ' -> ' + NEW_CAND)).toBe(true);
+    expect(repairs1.some((entry) => entry.unit_id === 'site-1/page-02')).toBe(false);
+    expect(verifyLog(repo)).toContain('dilutor_withdrawn: ' + W + ' site-1 pages page-02');
+
+    // The page-01 swap lands the way the chain test's apply path does.
+    const page01File = path.join(contentDir(repo, 'site-1'), 'pages', 'page-01.md');
+    writeFile(page01File, fs.readFileSync(page01File, 'utf8').replace(W, NEW_CAND));
+    writeEvidence(repo, 'site-1', 'page-01');
+    const v2 = await runVerify(repo, handoff);
+    expect(v2.code, 'run 2: ' + v2.stderr + v2.stdout).toBe(1);
+    expect(v2.stderr).toContain('VERIFY_WITHDRAWN_DILUTOR_LINK');
+    expect(v2.stderr).toContain(W);
+    expect(v2.stderr).toContain('page-02');
+    expect(v2.stderr).not.toContain('page-01');
+  });
+});
+
 // ranked-window-assignment: the window rides the brief, assembly and verify
 // run the same check, and a legacy brief-less page is judged against the one
 // deterministic network-wide assignment instead of its own printed run.
