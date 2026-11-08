@@ -39,7 +39,10 @@ function recordingFixture(seams: string): string {
     const buildDir: string = path.join(root, fixtureRel, 'sites', site, '07-build');
     fs.mkdirSync(buildDir, { recursive: true });
     fs.copyFileSync(path.join(repo, fixtureRel, 'sites', site, '07-build/build-record.json'), path.join(buildDir, 'build-record.json'));
-    normalizeRecordedAttribution(path.join(root, fixtureRel, 'sites', site, '04-content'));
+    normalizeRecordedAttribution(
+      path.join(root, fixtureRel, 'sites', site, '04-content'),
+      path.join(root, fixtureRel, '00-network', 'provider-observations.json')
+    );
   }
   execFileSync('git', ['init', '-q'], { cwd: root });
   execFileSync('git', ['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.test', 'commit', '-q', '--allow-empty', '-m', 'fixture'], { cwd: root });
@@ -75,22 +78,30 @@ ${seams}
   return root;
 }
 
-// Recorded pages predate design 3a's in-sentence host credit: their claim
-// sentences end with a separate `Source: maps.example, 2026-05-01.` sentence
-// or a standalone Source line, and none of these dossier providers carry a
-// Google profile for shared line credit. The shipped claim gate rejects that
-// before the recorder reaches the sessions under test. Fold the recorded
-// attribution into each rating/count-bearing sentence (claim lines, table
-// rows, list items), drop bare Source lines, and restamp the manifest body
-// hashes so the copied tree stays self-consistent. Sentences that already
-// name the host (`(maps.example, 2026-05-01)`) are left alone.
-function normalizeRecordedAttribution(contentDir: string): void {
+// Recorded pages predate design 3a's credit rules, and their dossier
+// providers now carry a profile read: Google-form bindings credit through a
+// link to the provider's google_business_profile value, never a named host.
+// The shared-line form (`Source: [Name](profile-url), YYYY-MM-DD`) credits a
+// provider for the whole page, which also covers table rows where the link
+// scanner sees no anchors. Emit one shared line per provider whose rating
+// or count prints on the page; keep `maps.example` text so fact-kind
+// bindings still credit by host name, drop bare Source lines, and restamp
+// the manifest body hashes so the copied tree stays self-consistent.
+function normalizeRecordedAttribution(contentDir: string, observationsPath: string): void {
   const sha256 = (text: string): string => crypto.createHash('sha256').update(text).digest('hex');
   const pagesDir: string = path.join(contentDir, 'pages');
   const manifestPath: string = path.join(contentDir, 'weave-manifest.json');
   if (!fs.existsSync(manifestPath)) return;
   const manifest: { pages: { slug: string; generation?: { body_sha256?: string }; anchor_judgments_body_sha256?: string }[] } =
     JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  type Obs = { name: string; google_rating: { value: number } | null; google_review_count: { value: number } | null; google_business_profile: { value: string } | null };
+  const observations: Obs[] = (JSON.parse(fs.readFileSync(observationsPath, 'utf8')) as { observations: Obs[] }).observations;
+  const providerFor = new Map<number, Obs>();
+  for (const obs of observations) {
+    if (obs.google_business_profile === null) continue;
+    if (obs.google_rating !== null) providerFor.set(obs.google_rating.value, obs);
+    if (obs.google_review_count !== null) providerFor.set(obs.google_review_count.value, obs);
+  }
   const injectHost = (line: string): string => line
     .split(/(?<=[.!?])\s+/)
     .map((sentence) => {
@@ -111,9 +122,17 @@ function normalizeRecordedAttribution(contentDir: string): void {
       .filter((line) => !/^\s*Source: maps\.example, 2026-05-01\.?\s*$/.test(line))
       .map(injectHost)
       .join('\n');
-    if (normalized === raw) continue;
-    fs.writeFileSync(pagePath, normalized);
-    const bodyHash: string = sha256(parseMarkdownDocument(normalized).body);
+    const body = parseMarkdownDocument(normalized).body;
+    const printed = new Set([...body.matchAll(/\d+\.\d+|\b\d{3}\b/g)].map((match) => Number(match[0])));
+    const shared = [...printed]
+      .map((num) => providerFor.get(num))
+      .filter((obs): obs is Obs => obs !== undefined)
+      .filter((obs, index, all) => all.indexOf(obs) === index)
+      .map((obs) => `Source: [${obs.name}](${(obs.google_business_profile as { value: string }).value}), 2026-05-01`);
+    const withShared = shared.length === 0 ? normalized : normalized.replace(/\n?$/, '\n\n' + shared.join('\n') + '\n');
+    if (withShared === raw) continue;
+    fs.writeFileSync(pagePath, withShared);
+    const bodyHash: string = sha256(parseMarkdownDocument(withShared).body);
     if (entry.generation?.body_sha256 !== undefined) entry.generation.body_sha256 = bodyHash;
     if (entry.anchor_judgments_body_sha256 !== undefined) entry.anchor_judgments_body_sha256 = bodyHash;
     touched = true;
