@@ -22,15 +22,15 @@ const FIX = 'Fix: render through OptimizedImage/Astro Image or the site-media pi
 
 // Resolves ref against the page route so relative and root-relative authored
 // URLs share one comparison path; query/hash die in the parse. Returns the
-// site pathname, or null for remote, scheme-relative, and unparsable refs.
-function sameSitePath(ref, routePathname) {
+// site pathname, or null for remote and unparsable refs.
+function sameSitePath(ref, routePathname, site) {
   let url;
   try {
-    url = new URL(ref, 'http://g' + routePathname);
+    url = new URL(ref, new URL(routePathname, site));
   } catch {
     return null;
   }
-  if (url.host !== 'g') return null;
+  if (url.origin !== site.origin) return null;
   return url.pathname;
 }
 
@@ -119,6 +119,7 @@ function checkRasterImages(projectPath, distRoot, options) {
     origin = JSON.parse(fs.readFileSync(path.join(distRoot, '.build-origin.json'), 'utf8'));
   } catch { /* dist-dir's own assertion names a missing record */ }
   const base = normalizeBase(origin);
+  const site = new URL(origin.site);
   const publicRoot = path.join(path.resolve(projectPath), 'public');
 
   for (const htmlPath of walkFiles(distRoot, '.html')) {
@@ -137,7 +138,7 @@ function checkRasterImages(projectPath, distRoot, options) {
     }
     const seen = new Set();
     for (const ref of refs) {
-      const pathname = sameSitePath(ref, route);
+      const pathname = sameSitePath(ref, route, site);
       if (pathname === null) continue;
       const sitePath = decodeURIComponent(stripBase(pathname, base));
       if (seen.has(sitePath)) continue;
