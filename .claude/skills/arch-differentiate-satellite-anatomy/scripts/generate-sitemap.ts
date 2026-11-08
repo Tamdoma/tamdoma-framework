@@ -466,7 +466,7 @@ function loadProviderOrder(input: GenerateInput, requiredCount: number): string[
   const evidenceProviders = evidence.map((entry) => entry.provider);
   const sortedEvidenceProviders = [...evidenceProviders].sort();
   const sortedRanked = names
-    .filter((name) => providersByName.get(name)!.maps_read?.outcome !== 'no_listing' && !nullCriterion(providersByName.get(name)!))
+    .filter((name) => !nullCriterion(providersByName.get(name)!))
     .sort();
   if (new Set(evidenceProviders).size !== evidenceProviders.length
     || evidenceProviders.length !== sortedRanked.length
