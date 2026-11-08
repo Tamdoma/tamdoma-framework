@@ -42,11 +42,15 @@ import {
   appendCycleIdeas,
   drainPendingIdeaUrls,
   openUpdateCycle,
+  setIdeaCandidates,
   updateOpenSite,
+  type CycleIdea,
   type CycleSite,
   type UpdateCycle,
   type UpdateIdea,
 } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
+import { bodyLinks, parseMarkdownDocument } from './content-weaver-contract';
+import { resolveDilutorEntry } from './update-units';
 import {
   readNetworkLedger,
   readSatelliteConfig,
@@ -180,6 +184,23 @@ export interface SwapIdeaReceipt {
   drained: { site_id: string; idea_id: string; replace_url: string; lost: string[] }[];
   // Drained to empty and not replanned: the caller halts naming these.
   unreplanned: { site_id: string; idea_id: string; replace_url: string; lost: string[] }[];
+  // Re-share rewrites that landed: every opts.rewrites entry whose mutable
+  // pending's list was persisted (from = raw stored list pre-drain).
+  reshared: { site_id: string; idea_id: string; from: string[]; to: string[] }[];
+  // false when the locked ledger came back unchanged (no rewrite, append,
+  // drain or new entry landed).
+  written: boolean;
+}
+
+// A re-share rewrite request recordSwapIdeas applies inside the locked
+// write: the mutable pending's final list as the selector returned it.
+export interface ReshareRewrite {
+  site_id: string;
+  cycle_id: string;
+  idea_id: string;
+  replace_url: string;
+  slugs?: string[];
+  candidate_urls: string[];
 }
 
 // The unique id rule both openers share: base plus -2, -3... against the
@@ -201,6 +222,10 @@ export interface SwapCandidateIdea {
   slugs: string[];
   eligible: string[];
   linked: ReadonlySet<string>;
+  // swap-candidate-reshare D2: an existing open-cycle entry re-entering the
+  // selector. `stored` is its candidate list after withdrawal subtraction;
+  // the run rewrites that entry's list to the one the selector returns.
+  pending?: { cycle_id: string; idea_id: string; stored: string[] };
 }
 
 // One page citing the over-cap URL a dilutor refresh idea replaces.
@@ -272,6 +297,9 @@ export interface SwapCandidateResult {
   // Keyed `${site_id}/${replace_url}/${slugs[0]}` for every idea the run
   // could cover.
   lists: Map<string, string[]>;
+  // The same lists keyed by ideas index: mutable ideas must be keyed by
+  // identity since their slugs[0] can collide with a new group's key.
+  byIndex: Map<number, string[]>;
   exhausted: SwapCandidateExhausted[];
 }
 
@@ -280,10 +308,16 @@ export interface SwapCandidateResult {
 // reproducible. A carrier site edges straight to the sink, spending none of
 // the URL's `cap - |carriers|` slots; the (site,url) node's single unit of
 // flow keeps a site's ideas on disjoint URLs.
+//
+// Re-share: `held` defers a mutable idea's non-stored edges. The matching
+// runs on stored URLs first so a mutable keeps the offers it already holds
+// whenever a joint assignment exists; the deferred edges then join and the
+// continued blocking flow may still displace a mutable pick like any other.
 function passOneMatching(
   ideas: SwapCandidateIdea[],
   pools: string[][],
-  tally: DilutorTally
+  tally: DilutorTally,
+  held: ReadonlyMap<number, ReadonlySet<string>>
 ): Map<number, string> {
   const pairId = new Map<string, number>();
   const slotId = new Map<string, number>();
@@ -305,8 +339,9 @@ function passOneMatching(
   const ideaNodes = ideas.map(() => node());
   const sink = node();
   for (const ideaNode of ideaNodes) addEdge(src, ideaNode, 1);
-  for (const [index, idea] of ideas.entries()) {
-    for (const url of pools[index]) {
+  const addPoolEdges = (index: number, urls: Iterable<string>): void => {
+    const idea = ideas[index];
+    for (const url of urls) {
       const pairKey = idea.site_id + '\u0000' + url;
       let pair = pairId.get(pairKey);
       if (pair === undefined) {
@@ -328,11 +363,17 @@ function passOneMatching(
       }
       addEdge(ideaNodes[index], pair, 1);
     }
+  };
+  for (const [index] of ideas.entries()) {
+    const deferred = held.get(index);
+    addPoolEdges(index, deferred === undefined ? pools[index] : pools[index].filter((url) => !deferred.has(url)));
   }
   // Dinic: BFS levels then DFS blocking flow until the source saturates.
   const level = new Array<number>(graph.length);
   const it = new Array<number>(graph.length);
   const bfs = (): boolean => {
+    // Stage-2 pool edges add nodes past the first allocation; regrow here.
+    level.length = graph.length;
     level.fill(-1);
     level[src] = 0;
     const queue = [src];
@@ -361,12 +402,23 @@ function passOneMatching(
     }
     return 0;
   };
-  while (bfs()) {
-    it.fill(0);
-    while (dfs(src, Number.POSITIVE_INFINITY) > 0) {
-      // keep pushing while an augmenting path exists
+  const block = (): void => {
+    while (bfs()) {
+      it.length = graph.length;
+      it.fill(0);
+      while (dfs(src, Number.POSITIVE_INFINITY) > 0) {
+        // keep pushing while an augmenting path exists
+      }
     }
+  };
+  block();
+  // Second stage: uncovered mutable ideas gain their deferred pool edges and
+  // the blocking flow continues, still able to reroute earlier picks.
+  for (const [index, deferred] of held) {
+    if (deferred.size === 0) continue;
+    addPoolEdges(index, pools[index].filter((url) => deferred.has(url)));
   }
+  block();
   const picks = new Map<number, string>();
   const pairUrlById = new Map<number, string>();
   for (const [key, id] of pairId) pairUrlById.set(id, key.split('\u0000')[1]);
@@ -421,15 +473,32 @@ export function selectSwapCandidates(
     };
   };
 
-  const pools = ideas.map((_, index) => poolOf(index));
+  const pools = ideas.map((_, index) => {
+    const pool = poolOf(index);
+    // Re-share: a mutable idea's pool leads with its stored list so the
+    // blocking flow keeps earlier offers whenever a joint assignment
+    // exists; a reran opener reproduces the stored list byte-for-byte.
+    const stored = ideas[index].pending?.stored;
+    if (stored === undefined || stored.length === 0) return pool;
+    const first = new Set(stored);
+    return [...pool.filter((url) => first.has(url)), ...pool.filter((url) => !first.has(url))];
+  });
   const takeable = pools.map((pool, index) =>
     pool.filter((url) => maySiteTakeUrl(tally, ideas[index].site_id, url))
   );
-  const picks = passOneMatching(ideas, takeable, tally);
+  const held = new Map<number, ReadonlySet<string>>();
+  for (const [index, idea] of ideas.entries()) {
+    const stored = idea.pending?.stored;
+    if (stored === undefined || stored.length === 0) continue;
+    const kept = new Set(stored);
+    held.set(index, new Set(takeable[index].filter((url) => !kept.has(url))));
+  }
+  const picks = passOneMatching(ideas, takeable, tally, held);
   const reserved = new Set<string>();
   for (const url of picks.values()) reserved.add(url);
 
   const lists = new Map<string, string[]>();
+  const byIndex = new Map<number, string[]>();
   const exhausted: SwapCandidateExhausted[] = [];
   const working: DilutorTally = new Map([...tally].map(([url, sites]) => [url, new Set(sites)]));
   const listOf = new Map<number, string[]>();
@@ -462,14 +531,22 @@ export function selectSwapCandidates(
       if (!extended) break;
     }
     for (const [index, list] of listOf) {
-      lists.set(ideas[index].site_id + '/' + ideas[index].replace_url + '/' + ideas[index].slugs[0], list);
+      const ordered =
+        ideas[index].pending === undefined
+          ? list
+          : [
+              ...ideas[index].eligible.filter((url) => list.includes(url)),
+              ...list.filter((url) => !ideas[index].eligible.includes(url)),
+            ];
+      lists.set(ideas[index].site_id + '/' + ideas[index].replace_url + '/' + ideas[index].slugs[0], ordered);
+      byIndex.set(index, ordered);
     }
   } else {
     for (const [index, idea] of ideas.entries()) {
       if (!picks.has(index)) exhausted.push({ idea, counts: countsOf(index, reserved) });
     }
   }
-  return { lists, exhausted };
+  return { lists, byIndex, exhausted };
 }
 
 // Every idea the site holds anywhere in the ledger's cycles, newest last.
@@ -521,16 +598,203 @@ export function pendingIdeas(current: NetworkLedger, siteId: string, withdrawn: 
 
 // Citing slugs a site's open-entry pending dilutor_refresh ideas already
 // cover for replace_url: a pending idea without `slugs` covers every slug.
-// An idea drained to no candidates stops covering.
-export function coveredCitingSlugs(current: NetworkLedger, siteId: string, replaceUrl: string, withdrawn: ReadonlySet<string> = new Set()): ReadonlySet<string> | 'all' {
+// An idea drained to no candidates stops covering. Re-share: an idea whose
+// id is in coveringIds covers even with an empty list — a mutable idea
+// re-entering the selector still owns its slugs, so the caller emits no
+// duplicate group idea for what the re-share already represents.
+export function coveredCitingSlugs(current: NetworkLedger, siteId: string, replaceUrl: string, withdrawn: ReadonlySet<string> = new Set(), coveringIds?: ReadonlySet<string>): ReadonlySet<string> | 'all' {
   const covered = new Set<string>();
   for (const idea of pendingIdeas(current, siteId, withdrawn)) {
     if (idea.kind !== 'dilutor_refresh' || idea.replace_url !== replaceUrl) continue;
-    if (idea.candidate_urls.length === 0) continue;
+    if (idea.candidate_urls.length === 0 && !coveringIds?.has(idea.idea_id)) continue;
     if (idea.slugs === undefined) return 'all';
     for (const slug of idea.slugs) covered.add(slug);
   }
   return covered;
+}
+
+// Every pending dilutor_refresh the run may re-share, plus the fixed
+// pendings whose lists keep excluding. Never-deployed sites in config order,
+// open cycle entries in ledger idea order (D1's selector order: mutables
+// precede the run's new ideas, which callers append after this result).
+export interface PendingSwapPlan {
+  // Mutable entries as selector ideas (idea.pending set, stored = the
+  // withdrawal-subtracted list).
+  ideas: SwapCandidateIdea[];
+  // Fixed pendings keep excluding and keep their tally reservations.
+  fixed: { site_id: string; cycle_id: string; idea_id: string; replace_url: string; urls: string[] }[];
+  // Ids of the mutable entries: the coveredCitingSlugs coveringIds argument
+  // and the rewrites' identity set.
+  mutableIds: ReadonlySet<string>;
+  // ctx.tally rebuilt without the mutable lists; selectors run under it.
+  tally: DilutorTally;
+}
+
+// Collects the never-deployed sites' open-entry pending dilutor_refresh
+// ideas and splits them mutable vs fixed (D1): a pending is mutable when
+// resolveDilutorEntry on the entry whose candidate list is the
+// withdrawal-subtracted one finds no valid choice file. Mutable ideas
+// re-enter the selector: idea.slugs groups recompute eligibility and linked
+// URLs over their recorded slugs; a slugs-less idea takes the caller's
+// citingPagesFor (the caller supplies the citing-page universe a fresh group
+// would use for that replace_url). The returned tally omits only the
+// mutable lists; fixed pendings stay reserved in it and in `fixed`.
+export function collectPendingSwapIdeas(
+  ctx: SwapContext,
+  citingPagesFor: (siteId: string, replaceUrl: string) => CitingPage[]
+): PendingSwapPlan {
+  const ideas: SwapCandidateIdea[] = [];
+  const fixed: PendingSwapPlan['fixed'] = [];
+  const mutableIds = new Set<string>();
+  const omit = new Set<string>();
+  const cycles = (ctx.ledger.update_cycles as UpdateCycle[] | null | undefined) ?? [];
+  const bodyOf = (siteId: string) => (slug: string): string | null => {
+    const file = join(ctx.artifactRoot, siteId, '04-content', 'pages', slug + '.md');
+    if (!existsSync(file)) return null;
+    try {
+      return parseMarkdownDocument(readFileSync(file, 'utf8')).body;
+    } catch {
+      return null;
+    }
+  };
+  for (const siteId of ctx.neverDeployed) {
+    const readBody = bodyOf(siteId);
+    for (const cycle of cycles) {
+      for (const site of cycle.sites) {
+        if (site.site_id !== siteId || site.state !== 'open') continue;
+        for (const entry of site.ideas) {
+          if (entry.idea.kind !== 'dilutor_refresh' || entry.outcome.status !== 'pending') continue;
+          const subtracted = entry.idea.candidate_urls.filter((url) => !ctx.withdrawn.has(url));
+          const probed: CycleIdea = {
+            ...entry,
+            idea: { ...entry.idea, candidate_urls: subtracted },
+          };
+          const resolved = resolveDilutorEntry(
+            join(ctx.artifactRoot, siteId, '04-content'),
+            cycle.cycle_id,
+            probed,
+            readBody
+          );
+          if (resolved.choice !== null) {
+            fixed.push({
+              site_id: siteId,
+              cycle_id: cycle.cycle_id,
+              idea_id: entry.idea.idea_id,
+              replace_url: entry.idea.replace_url,
+              urls: subtracted,
+            });
+            continue;
+          }
+          mutableIds.add(entry.idea.idea_id);
+          omit.add(siteId + '\u0000' + entry.idea.idea_id);
+          const pages: CitingPage[] =
+            entry.idea.slugs !== undefined
+              ? entry.idea.slugs.map((slug) => {
+                  const body = readBody(slug);
+                  return {
+                    slug,
+                    eligible: [...(ctx.eligibleByKey.get(siteId + '/' + slug) ?? [])],
+                    linked: new Set(body === null ? [] : bodyLinks(body).map((link) => link.target_url)),
+                  };
+                })
+              : citingPagesFor(siteId, entry.idea.replace_url);
+          const eligible =
+            pages.length === 0
+              ? []
+              : pages[0].eligible.filter((url) => pages.every((page) => page.eligible.includes(url)));
+          const linked = new Set(pages.flatMap((page) => [...page.linked]));
+          ideas.push({
+            site_id: siteId,
+            replace_url: entry.idea.replace_url,
+            slugs: pages.map((page) => page.slug),
+            eligible,
+            linked,
+            pending: { cycle_id: cycle.cycle_id, idea_id: entry.idea.idea_id, stored: subtracted },
+          });
+        }
+      }
+    }
+  }
+  const tally = projectedDilutorTally({
+    savedFiles: ctx.config.sites.map((site) => ({
+      site_id: site.site_id,
+      urls: new Set(
+        (ctx.savedDilutors.get(site.site_id)?.pages ?? []).flatMap((page) =>
+          page.dilutors.map((entry) => entry.url)
+        )
+      ),
+    })),
+    cycles,
+    omit,
+  });
+  return { ideas, fixed, mutableIds, tally };
+}
+
+// Diagnostic for an exhausted run (D5): reruns the selector with each fixed
+// pending's reservation freed — its lists leave pendingBySite and its URLs
+// leave the tally — and names the first fixed pending whose list alone
+// covers the exhausted idea. Mutable pendings never appear: their slot is
+// freed by the re-share itself. Returns idea index -> 'site_id/idea_id'.
+export function singleBlockers(
+  ideas: SwapCandidateIdea[],
+  pendingBySite: ReadonlyMap<string, string[][]>,
+  tally: DilutorTally,
+  fixed: PendingSwapPlan['fixed']
+): Map<number, string> {
+  const base = selectSwapCandidates(ideas, pendingBySite, tally);
+  const blockers = new Map<number, string>();
+  const exhaustedIndex = new Set(
+    base.exhausted.map((entry) => ideas.indexOf(entry.idea)).filter((index) => index >= 0)
+  );
+  if (exhaustedIndex.size === 0) return blockers;
+  for (const pending of fixed) {
+    const freed = new Set(pending.urls);
+    const narrowed = new Map<string, string[][]>(
+      [...pendingBySite].map(([siteId, lists]): [string, string[][]] => {
+        if (siteId !== pending.site_id) return [siteId, lists];
+        const at = lists.findIndex((list) => list.join('\u0000') === pending.urls.join('\u0000'));
+        return [siteId, at < 0 ? lists : lists.filter((_, index) => index !== at)];
+      })
+    );
+    const lighter: DilutorTally = new Map(
+      [...tally].map(([url, sites]) => [
+        url,
+        new Set(freed.has(url) ? [...sites].filter((siteId) => siteId !== pending.site_id) : [...sites]),
+      ])
+    );
+    const rerun = selectSwapCandidates(ideas, narrowed, lighter);
+    const stillExhausted = new Set(rerun.exhausted.map((entry) => entry.idea));
+    for (const index of exhaustedIndex) {
+      if (!blockers.has(index) && !stillExhausted.has(ideas[index])) {
+        blockers.set(index, pending.site_id + '/' + pending.idea_id);
+      }
+    }
+    if (blockers.size === exhaustedIndex.size) break;
+  }
+  return blockers;
+}
+
+export function needsSwapWrite(
+  ctx: SwapContext,
+  ideas: SwapCandidateIdea[],
+  selected: ReadonlyMap<number, string[]>
+): boolean {
+  const cycles = (ctx.ledger.update_cycles as UpdateCycle[] | null | undefined) ?? [];
+  const last = cycles.length === 0 ? null : cycles[cycles.length - 1];
+  const missingOpenEntries = last !== null && last.sites.some((site) => site.state === 'open') &&
+    ctx.neverDeployed.some((siteId) => !last.sites.some((site) => site.site_id === siteId));
+  const taint = last !== null && last.sites.some((site) =>
+    site.state === 'open' && site.ideas.some((entry) =>
+      entry.idea.kind === 'dilutor_refresh' && entry.outcome.status === 'pending' &&
+      entry.idea.candidate_urls.some((url) => ctx.withdrawn.has(url))
+    )
+  );
+  return missingOpenEntries || taint || ideas.some((idea, index) => {
+    if (idea.pending === undefined) return true;
+    const urls = selected.get(index)!;
+    const stored = idea.pending.stored;
+    return urls.length !== stored.length || urls.some((url, at) => url !== stored[at]);
+  });
 }
 
 // The single ledger write both openers share. ideasFor runs inside the
@@ -546,6 +810,8 @@ export async function recordSwapIdeas(
     suggestionsHash: string;
     notCovered: string[];
     ideasFor: (siteId: string, current: NetworkLedger) => UpdateIdea[];
+    // Re-share rewrites applied between the drain and the appends (D6).
+    rewrites?: ReshareRewrite[];
   }
 ): Promise<SwapIdeaReceipt> {
   const receipt: SwapIdeaReceipt = {
@@ -556,6 +822,8 @@ export async function recordSwapIdeas(
     not_covered: [...opts.notCovered],
     drained: [],
     unreplanned: [],
+    reshared: [],
+    written: false,
   };
 
   await updateNetworkLedger(networkLedgerPath(ctx.networkId), (current: NetworkLedger): NetworkLedger => {
@@ -584,6 +852,31 @@ export async function recordSwapIdeas(
         }
       }
       const replannedPairs = new Set<string>();
+      // Re-share rewrites land after the drain and before the appends: the
+      // same refusal appends get (an identical rejected list for the group
+      // halts the write), and a rewrite equal to the stored list skips.
+      for (const rewrite of opts.rewrites ?? []) {
+        if (rewrite.cycle_id !== last.cycle_id) continue;
+        const site = last.sites.find((entry) => entry.site_id === rewrite.site_id);
+        const entry = site?.ideas.find((held) => held.idea.idea_id === rewrite.idea_id);
+        if (site === undefined || site.state !== 'open' || entry === undefined) continue;
+        if (entry.idea.kind !== 'dilutor_refresh' || entry.outcome.status !== 'pending') continue;
+        const slugs = rewrite.slugs ?? [];
+        if (repeatsRejectedCandidates(siteIdeas(next, rewrite.site_id), { replace_url: rewrite.replace_url, slugs, candidate_urls: rewrite.candidate_urls }, slugs)) {
+          throw new Error('HALT: REBALANCE_SAME_CANDIDATES: ' + rewrite.site_id + ' already holds a rejected idea for ' + rewrite.replace_url + ' pages=' + slugs.join(',') + ' with the identical candidates');
+        }
+        const before = next;
+        next = setIdeaCandidates(next, last.cycle_id, rewrite.site_id, rewrite.idea_id, rewrite.candidate_urls);
+        if (next !== before) {
+          receipt.reshared.push({
+            site_id: rewrite.site_id,
+            idea_id: rewrite.idea_id,
+            from: entry.idea.candidate_urls,
+            to: rewrite.candidate_urls,
+          });
+          replannedPairs.add(rewrite.site_id + '/' + rewrite.replace_url);
+        }
+      }
       for (const siteId of ctx.neverDeployed) {
         const entry = last.sites.find((site) => site.site_id === siteId);
         if (entry !== undefined && entry.state !== 'open') {
@@ -602,7 +895,9 @@ export async function recordSwapIdeas(
             state: 'open',
           });
         }
-        const drainedOut = drainedEmpty.filter((record) => record.site_id === siteId);
+        const drainedOut = drainedEmpty.filter((record) =>
+          record.site_id === siteId && !replannedPairs.has(siteId + '/' + record.replace_url)
+        );
         const appending = drainedOut.length === 0
           ? ideas
           : ideas.filter((idea) => idea.kind === 'dilutor_refresh' && drainedOut.some((record) => record.replace_url === idea.replace_url));
@@ -616,6 +911,7 @@ export async function recordSwapIdeas(
       receipt.unreplanned = drainedEmpty.filter((record) =>
         ctx.neverDeployed.includes(record.site_id) && !replannedPairs.has(record.site_id + '/' + record.replace_url)
       );
+      receipt.written = next !== current;
     } else {
       receipt.mode = 'create';
       const now = new Date();
@@ -638,6 +934,7 @@ export async function recordSwapIdeas(
         sites,
         gate_intent: null,
       });
+      receipt.written = next !== current;
     }
     return next;
   });

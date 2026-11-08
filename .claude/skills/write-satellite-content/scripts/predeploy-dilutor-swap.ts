@@ -26,16 +26,19 @@ import {
 } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import { bodyLinks, parseMarkdownDocument } from './content-weaver-contract';
 import {
+  collectPendingSwapIdeas,
   coveredCitingSlugs,
   groupCitingPages,
   loadSwapContext,
-  pendingIdeas,
+  needsSwapWrite,
   recordSwapIdeas,
   repeatsRejectedCandidates,
   selectSwapCandidates,
+  singleBlockers,
   siteIdeas,
   uniqueIdeaId,
   type CitingPage,
+  type ReshareRewrite,
   type SwapCandidateIdea,
 } from './dilutor-opener';
 
@@ -69,17 +72,12 @@ export async function main(args: string[]): Promise<number> {
 
   const ctx = await loadSwapContext(networkId);
 
-  // Per never-deployed site: sitemap slugs whose body links failed_url.
-  // Slugs a pending idea already covers group nothing new (a slugs-less
-  // pending idea covers every citing page); the rest form citing-page
-  // groups, one SwapCandidateIdea each, carrying the raw eligible
-  // intersection and the union of linked URLs. A missing eligibility row
-  // halts. The shared selector assigns one list per idea under the
-  // projected cap with per-site disjoint candidates (K7).
-  const ideas: SwapCandidateIdea[] = [];
-  const citingBySite = new Map<string, string[]>();
-  for (const siteId of ctx.neverDeployed) {
-    const citingSlugs: { slug: string; links: Set<string> }[] = [];
+  // One citing-page universe per (site, url): sitemap pages whose body links
+  // url. The new-idea loop uses it for failed_url; collectPendingSwapIdeas
+  // calls citingPagesFor for a mutable pending without slugs, where it must
+  // reproduce the universe a fresh group would use for that replace_url.
+  const citingSlugsFor = (siteId: string, url: string): { slug: string; links: Set<string> }[] => {
+    const citing: { slug: string; links: Set<string> }[] = [];
     for (const page of ctx.sitemaps.get(siteId)!.pages) {
       const links = new Set(
         bodyLinks(
@@ -88,11 +86,37 @@ export async function main(args: string[]): Promise<number> {
           ).body
         ).map((link) => link.target_url)
       );
-      if (links.has(failedUrl)) citingSlugs.push({ slug: page.slug, links });
+      if (links.has(url)) citing.push({ slug: page.slug, links });
     }
+    return citing;
+  };
+  const citingPagesFor = (siteId: string, url: string): CitingPage[] =>
+    citingSlugsFor(siteId, url).map((citing) => {
+      const eligible = ctx.eligibleByKey.get(siteId + '/' + citing.slug);
+      if (eligible === undefined) halt('PREDEPLOY_FIT_PAGE_MISSING', siteId + '/' + citing.slug);
+      return { slug: citing.slug, eligible: [...eligible], linked: citing.links };
+    });
+
+  // Pending dilutor_refresh ideas without a valid choice re-enter the
+  // selector beside this run's new ideas under plan.tally (rebuilt without
+  // their lists); fixed pendings keep excluding via plan.fixed lists.
+  const plan = collectPendingSwapIdeas(ctx, citingPagesFor);
+
+  // Per never-deployed site: sitemap slugs whose body links failed_url.
+  // Slugs a pending idea already covers group nothing new (a slugs-less
+  // pending idea covers every citing page; mutable pendings keep covering
+  // via plan.mutableIds even when their drained list reads empty); the rest
+  // form citing-page groups, one SwapCandidateIdea each, carrying the raw
+  // eligible intersection and the union of linked URLs. A missing
+  // eligibility row halts. The shared selector assigns one list per idea
+  // under the projected cap with per-site disjoint candidates (K7).
+  const newIdeas: SwapCandidateIdea[] = [];
+  const citingBySite = new Map<string, string[]>();
+  for (const siteId of ctx.neverDeployed) {
+    const citingSlugs = citingSlugsFor(siteId, failedUrl);
     if (citingSlugs.length === 0) continue;
     citingBySite.set(siteId, citingSlugs.map((page) => page.slug));
-    const covered = coveredCitingSlugs(ctx.ledger, siteId, failedUrl, ctx.withdrawn);
+    const covered = coveredCitingSlugs(ctx.ledger, siteId, failedUrl, ctx.withdrawn, plan.mutableIds);
     if (covered === 'all') continue;
     const pages: CitingPage[] = citingSlugs
       .filter((citing) => !covered.has(citing.slug))
@@ -102,8 +126,8 @@ export async function main(args: string[]): Promise<number> {
         return { slug: citing.slug, eligible: [...eligible], linked: citing.links };
       });
     if (pages.length === 0) continue;
-    for (const group of groupCitingPages(siteId, failedUrl, pages, ctx.tally)) {
-      ideas.push({
+    for (const group of groupCitingPages(siteId, failedUrl, pages, plan.tally)) {
+      newIdeas.push({
         site_id: siteId,
         replace_url: failedUrl,
         slugs: group.slugs,
@@ -113,6 +137,10 @@ export async function main(args: string[]): Promise<number> {
     }
   }
 
+  // Selector order: mutable pendings first (config/ledger order), then this
+  // run's new ideas.
+  const ideas: SwapCandidateIdea[] = [...plan.ideas, ...newIdeas];
+
   // The URL must belong to the network's dilutor space: eligible somewhere
   // on the raw (unsubtracted) union, cited on a never-deployed page, or
   // already withdrawn before this run.
@@ -120,28 +148,38 @@ export async function main(args: string[]): Promise<number> {
     halt('PREDEPLOY_URL_NOT_BOUND', failedUrl);
   }
 
-  const pendingBySite = new Map(ideas.map((idea) => [
-    idea.site_id,
-    pendingIdeas(ctx.ledger, idea.site_id, ctx.withdrawn)
-      .filter((pending) => pending.kind === 'dilutor_refresh')
-      .map((pending) => pending.candidate_urls),
-  ]));
+  // Fixed pendings' subtracted lists keep excluding; a mutable pending's
+  // list never joins pendingBySite so the re-share can keep or re-pick its
+  // stored URLs.
+  const pendingBySite = new Map<string, string[][]>();
+  for (const fixed of plan.fixed) {
+    const lists = pendingBySite.get(fixed.site_id) ?? [];
+    lists.push(fixed.urls);
+    pendingBySite.set(fixed.site_id, lists);
+  }
   const cycles = (ctx.ledger.update_cycles as UpdateCycle[] | null | undefined) ?? [];
   const last = cycles.length === 0 ? null : cycles[cycles.length - 1];
-  // Taint forces the write so the drain lands even when this run plans no
-  // idea, full drains included: a pending idea whose candidates are all
-  // withdrawn must not survive the run still choosable — the write persists
-  // the empty list and halts unreplaned (brief criterion 4).
-  const taint = last !== null && last.sites.some((site) =>
-    site.state === 'open' && site.ideas.some((entry) =>
-      entry.idea.kind === 'dilutor_refresh' &&
-      entry.outcome.status === 'pending' &&
-      entry.idea.candidate_urls.some((url) => ctx.withdrawn.has(url))
-    )
-  );
-  if (ideas.length === 0 && !taint) {
-    // Nothing to open anywhere: no citing site or full pending coverage.
-    // Skip the ledger write; mode mirrors what recordSwapIdeas would report.
+  const { byIndex, exhausted } = selectSwapCandidates(ideas, pendingBySite, plan.tally);
+  if (exhausted.length > 0) {
+    const blockers = singleBlockers(ideas, pendingBySite, plan.tally, plan.fixed);
+    halt('PREDEPLOY_NO_CANDIDATES', exhausted.map((entry) => {
+      // The raw fit count is the subtracted eligible list plus the URLs
+      // withdrawal took from every page in the group.
+      const lost = [...ctx.withdrawn].filter((url) =>
+        entry.idea.slugs.every((slug) => (ctx.withdrawnByKey.get(entry.idea.site_id + '/' + slug) ?? []).includes(url))
+      );
+      const blockedBy = blockers.get(ideas.indexOf(entry.idea));
+      return entry.idea.site_id + ' replace ' + entry.idea.replace_url +
+        ' eligible_on_citing_pages=' + String(entry.counts.eligible_on_citing_pages + lost.length) +
+        ' after_linked=' + String(entry.counts.after_linked) +
+        ' after_cap=' + String(entry.counts.after_cap) +
+        ' after_reserved=' + String(entry.counts.after_reserved) +
+        ' pages=' + entry.idea.slugs.join(',') +
+        (lost.length === 0 ? '' : ' withdrawn=' + lost.join(',')) +
+        (blockedBy === undefined ? '' : ' blocked_by=' + blockedBy);
+    }).join('; '));
+  }
+  if (!needsSwapWrite(ctx, ideas, byIndex)) {
     process.stdout.write(JSON.stringify({
       network_id: ctx.networkId,
       cycle_id: last === null ? '' : last.cycle_id,
@@ -151,33 +189,29 @@ export async function main(args: string[]): Promise<number> {
     }) + '\n');
     return 0;
   }
-
-  const { lists, exhausted } = selectSwapCandidates(ideas, pendingBySite, ctx.tally);
-  if (exhausted.length > 0) {
-    halt('PREDEPLOY_NO_CANDIDATES', exhausted.map((entry) => {
-      // The raw fit count is the subtracted eligible list plus the URLs
-      // withdrawal took from every page in the group.
-      const lost = [...ctx.withdrawn].filter((url) =>
-        entry.idea.slugs.every((slug) => (ctx.withdrawnByKey.get(entry.idea.site_id + '/' + slug) ?? []).includes(url))
-      );
-      return entry.idea.site_id + ' replace ' + entry.idea.replace_url +
-        ' eligible_on_citing_pages=' + String(entry.counts.eligible_on_citing_pages + lost.length) +
-        ' after_linked=' + String(entry.counts.after_linked) +
-        ' after_cap=' + String(entry.counts.after_cap) +
-        ' after_reserved=' + String(entry.counts.after_reserved) +
-        ' pages=' + entry.idea.slugs.join(',') +
-        (lost.length === 0 ? '' : ' withdrawn=' + lost.join(','));
-    }).join('; '));
-  }
+  // Result lists are looked up by combined-array index: a mutable pending's
+  // slugs[0] can collide with a new group's lists key.
+  const rewrites: ReshareRewrite[] = [];
   const planned = new Map<string, PlannedRefresh[]>();
-  for (const idea of ideas) {
-    const key = idea.site_id + '/' + idea.replace_url + '/' + idea.slugs[0];
+  for (const [index, idea] of ideas.entries()) {
+    const candidateUrls = byIndex.get(index)!;
+    if (idea.pending !== undefined) {
+      rewrites.push({
+        site_id: idea.site_id,
+        cycle_id: idea.pending.cycle_id,
+        idea_id: idea.pending.idea_id,
+        replace_url: idea.replace_url,
+        slugs: idea.slugs,
+        candidate_urls: candidateUrls,
+      });
+      continue;
+    }
     const siteIdeasList = planned.get(idea.site_id) ?? [];
     siteIdeasList.push({
       kind: 'dilutor_refresh',
       idea_id: 'site-dilutor-' + sha256(idea.replace_url + '/' + idea.slugs[0]).slice(0, 8),
       replace_url: idea.replace_url,
-      candidate_urls: lists.get(key)!,
+      candidate_urls: candidateUrls,
       slugs: idea.slugs,
     });
     planned.set(idea.site_id, siteIdeasList);
@@ -189,6 +223,7 @@ export async function main(args: string[]): Promise<number> {
     cycleName: 'predeploy-dilutor-swap',
     suggestionsHash,
     notCovered: ctx.deployedSites,
+    rewrites,
     ideasFor: (siteId, current): UpdateIdea[] => {
       const ideas = planned.get(siteId) ?? [];
       if (ideas.length === 0) return [];
@@ -198,7 +233,7 @@ export async function main(args: string[]): Promise<number> {
       const existingIdeas = entry === undefined ? [] : entry.ideas;
       return ideas
         .filter((idea) => {
-          const covered = coveredCitingSlugs(current, siteId, idea.replace_url, lockedWithdrawn);
+          const covered = coveredCitingSlugs(current, siteId, idea.replace_url, lockedWithdrawn, plan.mutableIds);
           return covered !== 'all' && !idea.slugs.some((slug) => covered.has(slug));
         })
         .map((idea) => {
