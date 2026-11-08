@@ -445,7 +445,7 @@ async function emitPlanOnly(violations?: string[]): Promise<never> {
 		// drawn constraint; the same resolved specs every site spec carries.
 		// Keys stay the config site_id while the draw runs under
 		// sitemap.site_id, the identity the save check recomputes.
-		constraints: Object.fromEntries(siteIds.map((siteId) => [
+		constraints: Object.fromEntries(config.sites.map(({ site_id: siteId }) => [
 			siteId,
 			constraintSpec(drawSiteConstraint(
 				networkId,
