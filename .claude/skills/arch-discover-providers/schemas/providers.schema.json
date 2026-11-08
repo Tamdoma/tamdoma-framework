@@ -146,6 +146,32 @@
         }
       }
     },
+    "mapsRead": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "url",
+        "observed_at",
+        "outcome"
+      ],
+      "properties": {
+        "url": {
+          "type": "string",
+          "minLength": 1
+        },
+        "observed_at": {
+          "type": "string",
+          "format": "date"
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "profile",
+            "no_listing"
+          ]
+        }
+      }
+    },
     "fact": {
       "type": "object",
       "additionalProperties": false,
@@ -216,6 +242,26 @@
           "anyOf": [
             {
               "$ref": "#/$defs/sourcedString"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "google_business_profile": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/sourcedString"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "maps_read": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/mapsRead"
             },
             {
               "type": "null"
