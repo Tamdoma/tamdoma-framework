@@ -7,7 +7,7 @@ import Ajv2020 from 'ajv/dist/2020';
 import addFormats from 'ajv-formats';
 import { sha256, stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
 import { ArtifactLoadStop } from '../../_shared/libraries/artifact-contract';
-import { fitPageSelection, drawSeedHash, isPlanRecorded, type DrawPreview } from '../../_shared/scripts/site-draws';
+import { selectFitSites, drawSeedHash, isPlanRecorded, type DrawPreview, type FitPageSource } from '../../_shared/scripts/site-draws';
 import {
   configHash,
   eligibleBySlug,
@@ -717,6 +717,7 @@ interface ParityGateArgs {
   outputDir: string;
   artifactRoot: string;
   ledgerPath: string;
+  pages: FitPageSource;
   stdout: (chunk: string) => void;
 }
 
@@ -758,7 +759,7 @@ async function factsVerdict(path: string, args: ParityGateArgs): Promise<FactsVe
     if (!(error instanceof ArtifactLoadStop)) throw error;
     return { kind: 'invalid', message: error.message };
   }
-  const bound = await boundFactsInput(args.networkConfig, args.outputDir, args.ledgerPath);
+  const bound = await boundFactsInput(args.networkConfig, args.outputDir, args.ledgerPath, args.pages);
   const axis = factsStaleAxis(file, {
     configHash: bound.binding.config_sha256,
     pagesHash: bound.binding.pages_sha256,
@@ -816,10 +817,10 @@ function shortageLines(preview: DrawPreview, verdict: EvidenceVerdict, citationC
 }
 
 // Fails exactly when network-plan's draws would fail on the same pool bytes.
-// The fit page selection comes first: the recorded sitemap page set once the
-// ledger carries a completed network-plan entry, the live draw otherwise;
-// then the dilutor eligibility gate a fresh plan applies after its draws
-// succeed.
+// The caller-stated fit page selection comes first (replan-fit-selection):
+// 'plan' draws the pages network-plan will emit, 'recorded' keeps the
+// recorded sitemaps; then the dilutor eligibility gate a fresh plan applies
+// after its draws succeed.
 async function parityGate(args: ParityGateArgs): Promise<number> {
   const configHashValue = configHash(args.configRaw);
   const ledger = existsSync(args.ledgerPath)
@@ -829,18 +830,18 @@ async function parityGate(args: ParityGateArgs): Promise<number> {
   const rawConfig = args.configRaw as SatelliteNetworkConfig & {
     dilutor_count_range?: { min: number; max: number };
   };
-  const preview = await fitPageSelection({
+  const preview = await selectFitSites({
     // D2: a config that never provisioned dilutors or overrides previews as
     // zero counts and no overrides, so no shortage is invented for it.
     config: {
       ...rawConfig,
       dilutor_count_range: rawConfig.dilutor_count_range ?? { min: 0, max: 0 },
       per_site_overrides: rawConfig.per_site_overrides ?? []
-    } as Parameters<typeof fitPageSelection>[0]['config'],
+    } as Parameters<typeof selectFitSites>[0]['config'],
     config_hash: seedHash,
     artifact_root: args.artifactRoot,
     ledger
-  });
+  }, args.pages);
   if (preview.status === 'uncertified') {
     throw new HaltError('POOL_DRAWS_UNCERTIFIED', preview.missing_inputs.join(', '));
   }
@@ -880,6 +881,7 @@ async function runCheck(
   configRaw: unknown,
   networkConfig: string,
   ledgerPath: string,
+  pages: FitPageSource,
   stdout: (chunk: string) => void
 ): Promise<number> {
   const poolsDir = join(outputDir, 'pools');
@@ -907,7 +909,7 @@ async function runCheck(
     }
   }
   assertPoolsSmellClean(checked, outputDir);
-  const gate = await parityGate({ mode: 'check', configRaw, networkConfig, outputDir, artifactRoot: dirname(outputDir), ledgerPath, stdout });
+  const gate = await parityGate({ mode: 'check', configRaw, networkConfig, outputDir, artifactRoot: dirname(outputDir), ledgerPath, pages, stdout });
   if (gate !== 0) return gate;
   stdout(`OK ${expected.size} files pass\n`);
   return 0;
@@ -923,6 +925,7 @@ async function runRecordedCheck(
   configRaw: unknown,
   networkConfig: string,
   ledgerPath: string,
+  pages: FitPageSource,
   stdout: (chunk: string) => void
 ): Promise<number> {
   const citationsPath = join(outputDir, 'citations.json');
@@ -933,7 +936,7 @@ async function runRecordedCheck(
   const poolFile = readPoolFile(citationsPath, def);
   checkPoolFile(poolFile, 'FROZEN_POOLS_INVALID');
   assertPoolsSmellClean([poolFile], outputDir);
-  const gate = await parityGate({ mode: 'check', configRaw, networkConfig, outputDir, artifactRoot: dirname(outputDir), ledgerPath, stdout });
+  const gate = await parityGate({ mode: 'check', configRaw, networkConfig, outputDir, artifactRoot: dirname(outputDir), ledgerPath, pages, stdout });
   if (gate !== 0) return gate;
   stdout('OK 1 files pass\n');
   return 0;
@@ -985,9 +988,10 @@ interface CliArgs {
   observations?: string;
   outputDir: string;
   check: boolean;
+  pages: FitPageSource;
 }
 
-const USAGE = 'usage: build-pools.ts --network-config <path> --output-dir <00-network path> [--observations <path>] [--check]\n';
+const USAGE = 'usage: build-pools.ts --network-config <path> --output-dir <00-network path> [--observations <path>] [--check] [--pages <plan|recorded>]\n';
 
 function parseArgs(argv: string[]): CliArgs {
   const flags = new Map<string, string>();
@@ -1008,11 +1012,17 @@ function parseArgs(argv: string[]): CliArgs {
     if (!flags.has(flag)) throw new Error(`missing required flag ${flag}`);
   }
   if (!check && !flags.has('--observations')) throw new Error('missing required flag --observations');
+  // replan-fit-selection: the fit page source is caller-stated; the default
+  // keeps the recorded sitemaps (maintenance), --pages plan the prospective
+  // draw (plan research).
+  const pages = flags.get('--pages') ?? 'recorded';
+  if (pages !== 'plan' && pages !== 'recorded') throw new Error('--pages must be plan or recorded');
   return {
     networkConfig: flags.get('--network-config') ?? '',
     ...(flags.has('--observations') ? { observations: flags.get('--observations') ?? '' } : {}),
     outputDir: flags.get('--output-dir') ?? '',
-    check
+    check,
+    pages
   };
 }
 
@@ -1054,8 +1064,8 @@ export async function main(
 
     if (args.check) {
       return recorded
-        ? await runRecordedCheck(args.outputDir, config, args.networkConfig, ledgerPath, stdout)
-        : await runCheck(args.outputDir, expected, config, args.networkConfig, ledgerPath, stdout);
+        ? await runRecordedCheck(args.outputDir, config, args.networkConfig, ledgerPath, args.pages, stdout)
+        : await runCheck(args.outputDir, expected, config, args.networkConfig, ledgerPath, args.pages, stdout);
     }
 
     const observations = readJsonFile(args.observations ?? '');
@@ -1107,6 +1117,8 @@ export async function main(
           }
         }
       }
+      // The build-mode gate only runs before the plan is recorded: it
+      // certifies the prospective draw the plan will emit.
       const gate = await parityGate({
         mode: 'build',
         configRaw: config,
@@ -1114,6 +1126,7 @@ export async function main(
         outputDir: args.outputDir,
         artifactRoot: scratch,
         ledgerPath,
+        pages: 'plan',
         stdout
       });
       if (gate !== 0) return gate;

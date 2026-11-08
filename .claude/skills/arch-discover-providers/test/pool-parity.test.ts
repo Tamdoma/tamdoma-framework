@@ -27,6 +27,7 @@ import { main as dilutorFitMain } from '../scripts/dilutor-fit';
 import { main as topicFactsMain, boundFactsInput, TOPIC_PAGE_KINDS } from '../scripts/topic-facts';
 import { loadSwapContext } from '../../write-satellite-content/scripts/dilutor-opener';
 import { previewFitInput, writeAllEligible, writeEligibility, writeEligibilityOnly, type FitJudgments } from './fit-helpers';
+import type { FitPageSource } from '../../_shared/scripts/site-draws';
 import { runInit, siteSeed, type InitDeps } from '../../arch-plan-satellite-network/scripts/init';
 import { assignPersonaCell } from '../../arch-define-entity/scripts/generate-persona';
 import { networkPoolPaths, siteGeography } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
@@ -106,11 +107,14 @@ async function hostingDeps(configPath: string): Promise<InitDeps> {
   return { hosting, networkKey: 'test/repo/' + config.network_id };
 }
 
-async function checkPools(): Promise<CliResult> {
+// replan-fit-selection: the page source is caller-stated — 'plan' before the
+// plan commits, 'recorded' once the maintenance verdict reads recorded
+// sitemaps.
+async function checkPools(pages: FitPageSource = 'plan'): Promise<CliResult> {
   let stdout = '';
   let stderr = '';
   const code = await buildPoolsMain(
-    ['--network-config', configPath, '--output-dir', net00, '--check'],
+    ['--network-config', configPath, '--output-dir', net00, '--check', '--pages', pages],
     (chunk) => { stdout += chunk; },
     (chunk) => { stderr += chunk; }
   );
@@ -313,14 +317,14 @@ test('a recorded network with undersized frozen pools passes --check on citation
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
   // recorded-fit-pages: once planned the fit binds the recorded sitemaps;
   // the pre-plan artifact is draw-bound, so the recorded refit reseeds.
-  await writeAllEligible(configPath, net00, ledgerPath, NOW);
+  await writeAllEligible(configPath, net00, ledgerPath, NOW, 'recorded');
 
   const questionsPath = join(net00, 'pools', 'qa-questions.json');
   const questions = JSON.parse(readFileSync(questionsPath, 'utf8')) as { questions: unknown[] };
   questions.questions = [];
   writeFileSync(questionsPath, stableJsonForHash(questions as never), 'utf8');
 
-  const result = await checkPools();
+  const result = await checkPools('recorded');
   expect(result.code, 'recorded check must not consult pool sizes: ' + result.stderr + result.stdout).toBe(0);
   expect(result.stderr).not.toContain('FROZEN_POOLS_INVALID');
   expect(result.stderr).not.toContain('POOL_DRAWS_FAILED');
@@ -340,8 +344,8 @@ test('a recorded build appends only new citations, then --check names fit then f
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
   // recorded-fit-pages: once planned the fit binds the recorded sitemaps;
   // the pre-plan artifact is draw-bound, so the recorded refit reseeds.
-  await writeAllEligible(configPath, net00, ledgerPath, NOW);
-  expect((await checkPools()).code, 'bound baseline must pass').toBe(0);
+  await writeAllEligible(configPath, net00, ledgerPath, NOW, 'recorded');
+  expect((await checkPools('recorded')).code, 'bound baseline must pass').toBe(0);
 
   const frozen = JSON.parse(readFileSync(join(net00, 'citations.json'), 'utf8')) as {
     citations: Array<{ url: string }>;
@@ -376,18 +380,18 @@ test('a recorded build appends only new citations, then --check names fit then f
   expect(treeBytes(join(net00, 'pools')), 'pools/ must stay byte-identical').toEqual(poolsBefore);
   expect(artifactsBefore).toEqual(artifactTreeBytes());
 
-  const afterAppend = await checkPools();
+  const afterAppend = await checkPools('recorded');
   expect(afterAppend.code, 'an append must stale the fit on citations: ' + afterAppend.stdout + afterAppend.stderr).toBe(4);
   expect(afterAppend.stdout).toContain('STALE citations');
 
   // Rebind only the fit artifact: the facts verdict now names the stale step.
-  await writeEligibilityOnly(configPath, net00, ledgerPath, NOW);
-  const factsStale = await checkPools();
+  await writeEligibilityOnly(configPath, net00, ledgerPath, NOW, undefined, 'recorded');
+  const factsStale = await checkPools('recorded');
   expect(factsStale.code, 'with fit rebound the facts verdict must name the step: ' + factsStale.stdout + factsStale.stderr).toBe(4);
   expect(factsStale.stdout).toContain('STALE citations');
 
-  await writeAllEligible(configPath, net00, ledgerPath, NOW);
-  const settled = await checkPools();
+  await writeAllEligible(configPath, net00, ledgerPath, NOW, 'recorded');
+  const settled = await checkPools('recorded');
   expect(settled.code, 'rebound facts must settle the check: ' + settled.stderr + settled.stdout).toBe(0);
 });
 
@@ -401,7 +405,7 @@ test('a recorded build gates probes on new urls only and writes nothing on rejec
   await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
   await writeAllEligible(configPath, net00, ledgerPath, NOW);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
-  await writeAllEligible(configPath, net00, ledgerPath, NOW);
+  await writeAllEligible(configPath, net00, ledgerPath, NOW, 'recorded');
 
   const frozen = JSON.parse(readFileSync(join(net00, 'citations.json'), 'utf8')) as { citations: Array<{ url: string }> };
   const badFrozen = {
@@ -473,7 +477,7 @@ test('a recorded network under an open cycle reports the fit verdict and appends
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
   // recorded-fit-pages: once planned the fit binds the recorded sitemaps;
   // the pre-plan artifact is draw-bound, so the recorded refit reseeds.
-  await writeAllEligible(configPath, net00, ledgerPath, NOW);
+  await writeAllEligible(configPath, net00, ledgerPath, NOW, 'recorded');
   for (const siteId of ['site-1', 'site-2', 'site-3', 'site-4']) {
     await publishSnapshot(NETWORK_ID, siteId, join(artifactRoot, siteId), {
       revision: 'rev-1-' + siteId,
@@ -495,7 +499,7 @@ test('a recorded network under an open cycle reports the fit verdict and appends
     }],
     gate_intent: null
   }));
-  const checked: CliResult = await checkPools();
+  const checked: CliResult = await checkPools('recorded');
   expect(checked.code, 'recorded preflight must pass: ' + checked.stderr + checked.stdout).toBe(0);
 
   const poolsBefore = treeBytes(join(net00, 'pools'));
@@ -515,17 +519,17 @@ test('a recorded network under an open cycle reports the fit verdict and appends
   expect(citationsAfter.citations.length).toBe((JSON.parse(citationsBefore) as { citations: unknown[] }).citations.length + 1);
   expect(citationsAfter.citations.some((entry) => entry.url === NEW_CITATION.url)).toBe(true);
 
-  const stale = await checkPools();
+  const stale = await checkPools('recorded');
   expect(stale.code, 'cycles must not bypass the verdict: ' + stale.stdout + stale.stderr).toBe(4);
   expect(stale.stdout).toContain('STALE citations');
 
   rmSync(eligibilityPath);
-  const missing = await checkPools();
+  const missing = await checkPools('recorded');
   expect(missing.code, 'a deleted fit under cycles must be reported: ' + missing.stdout + missing.stderr).toBe(4);
   expect(missing.stdout).toContain('MISSING dilutor-eligibility.json');
 
-  await writeAllEligible(configPath, net00, ledgerPath, NOW);
-  const settled = await checkPools();
+  await writeAllEligible(configPath, net00, ledgerPath, NOW, 'recorded');
+  const settled = await checkPools('recorded');
   expect(settled.code, 'rebound artifacts must settle the check: ' + settled.stderr + settled.stdout).toBe(0);
 });
 
@@ -545,7 +549,7 @@ test('an update --check after a non-identity edit still sizes pools from the led
   // recorded-fit-pages: a fit frozen before planning binds the drawn pages;
   // once planned the gate reads the recorded sitemap set, so the recorded
   // refit reseeds before the drift probe.
-  await writeAllEligible(configPath, net00, ledgerPath, NOW);
+  await writeAllEligible(configPath, net00, ledgerPath, NOW, 'recorded');
   for (const siteId of ['site-1', 'site-2', 'site-3', 'site-4']) {
     await publishSnapshot(NETWORK_ID, siteId, join(artifactRoot, siteId), {
       revision: 'rev-1-' + siteId,
@@ -662,17 +666,17 @@ test('an update --check after a non-identity edit still sizes pools from the led
   // artifact reports STALE config — the verdict the refresh route then
   // repairs. Comparing the verdict against the ledger seed would hide the
   // drift and make the post-edit refreeze unresolvable.
-  const drifted1 = await checkPools();
+  const drifted1 = await checkPools('recorded');
   expect(drifted1.code, 'post-edit check must report the config staleness: ' + drifted1.stdout + drifted1.stderr).toBe(4);
   expect(drifted1.stdout).toContain('STALE config');
   const obsPath = join(net00, 'refresh-observations.json');
   writeCitationsOnlyObservations(obsPath, [NEW_CITATION]);
   expect((await buildPools(obsPath)).code, 'the recorded append must still run post-edit').toBe(0);
-  const drifted2 = await checkPools();
+  const drifted2 = await checkPools('recorded');
   expect(drifted2.code, 'the append cannot clear the config staleness: ' + drifted2.stdout + drifted2.stderr).toBe(4);
   expect(drifted2.stdout).toContain('STALE config');
-  await writeAllEligible(configPath, net00, ledgerPath, NOW);
-  const resolved = await checkPools();
+  await writeAllEligible(configPath, net00, ledgerPath, NOW, 'recorded');
+  const resolved = await checkPools('recorded');
   expect(resolved.code, 'the refit rebinding to the live config must settle the check: ' + resolved.stderr + resolved.stdout).toBe(0);
   writeFileSync(configPath, savedConfig);
 });

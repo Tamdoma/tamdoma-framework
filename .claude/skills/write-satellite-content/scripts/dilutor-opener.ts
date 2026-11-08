@@ -29,7 +29,7 @@ import { loadDilutors } from '../../arch-plan-satellite-network/scripts/link-pla
 import type { DilutorsFile } from '../../arch-plan-satellite-network/scripts/link-allocator';
 import {
   drawSeedHash,
-  fitPageSelection,
+  recordedFitSites,
 } from '../../_shared/scripts/site-draws';
 import { deployedSiteIds } from '../../../workspaces/seo/satellite-network/lib/deployed-set';
 import {
@@ -88,25 +88,20 @@ export async function loadSwapContext(networkId: string): Promise<SwapContext> {
   const citationsBytes = readFileSync(join(artifactRoot, '00-network', 'citations.json'));
   const configRaw = JSON.parse(readFileSync(networkConfigPath(networkId), 'utf8')) as unknown;
 
-  // Fit binding: config bytes, frozen citations bytes and the fit page
-  // selection — the recorded sitemap page set once the ledger carries a
-  // completed network-plan entry, the live draw otherwise. A stale axis
-  // halts PLAN_FIT_STALE before any write.
-  const selection = await fitPageSelection({
-    config,
-    config_hash: drawSeedHash(ledger, configHash(configRaw), networkLedgerPath(networkId)),
-    artifact_root: artifactRoot,
-    ledger,
-  });
+  // Fit binding: config bytes, frozen citations bytes and the recorded
+  // sitemap page set — swap and rebalance only run on a recorded network
+  // (replan-fit-selection). A stale axis halts PLAN_FIT_STALE before any
+  // write, so prospective-only evidence refuses until the plan commits.
+  const recordedSites = recordedFitSites(config, artifactRoot);
   const sitemaps = new Map(
-    selection.sites
+    recordedSites
       .filter((site) => site.sitemap !== undefined)
       .map((site) => [site.site_id, site.sitemap as Sitemap])
   );
   assertFitCurrent(eligibility, {
     configHash: configHash(configRaw),
     citationsSha256: sha256(citationsBytes),
-    pagesHash: pagesHash(selection.sites),
+    pagesHash: pagesHash(recordedSites),
   });
 
   // Withdrawal subtraction (dead-url-withdrawals D4): the raw key ->

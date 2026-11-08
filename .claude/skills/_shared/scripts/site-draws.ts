@@ -9,10 +9,13 @@
 // is a read. network-plan consumes the drawn sitemap, appended pages and idea
 // decisions; the pool check (pool-parity) consumes the same result.
 //
-// Recorded fit (ledger carries a completed network-plan entry):
-// fitPageSelection binds exactly the recorded 03-ia/sitemap.json page set —
-// config order, counts digested over sitemap.seed — instead of redrawing.
-// A missing or unloadable recorded sitemap halts naming site and file.
+// Fit page sources (replan-fit-selection): the caller states the page set.
+// selectFitSites 'plan' returns previewSiteDraws re-titled by
+// projectEmittedTitles — the sitemap network-plan writes, one home-title
+// form; 'recorded' returns recordedFitSites, exactly the recorded
+// 03-ia/sitemap.json page set — config order, counts digested over
+// sitemap.seed. A missing or unloadable recorded sitemap halts naming site
+// and file. Nothing infers the source from the ledger.
 //
 // Update mode (an open update cycle in the ledger): non-affected sites are
 // peers whose recorded persona cell, sitemap record ids and contact pair
@@ -175,14 +178,61 @@ export function recordedFitSites(
   });
 }
 
-export async function fitPageSelection(args: PreviewArgs): Promise<DrawPreview> {
-  if (!isPlanRecorded(args.ledger)) return previewSiteDraws(args);
+// replan-fit-selection: the page set a fit binds is a caller choice, never
+// ledger-inferred — 'plan' for plan research (the pages network-plan emits),
+// 'recorded' for recorded-network maintenance.
+export type FitPageSource = 'plan' | 'recorded';
+
+// One title per page the way planSites emits it: a snapshot-covered slug
+// keeps its recorded title, home takes the draw's business_name (the name
+// allocation already settled, asserted equal to the staged persona by
+// PLAN_DRAW_MISMATCH), every other page keeps its drawn title. A draw
+// without a sitemap returns undefined. planSites and the 'plan' fit
+// selection share this so a pre-plan fit stays current after the commit.
+export function projectEmittedTitles(draw: SiteDrawResult): Sitemap | undefined {
+  if (draw.sitemap === undefined) return undefined;
+  const snapPath = draw.snapshot === null || draw.snapshot === undefined
+    ? null
+    : join(draw.snapshot.tree_root, '03-ia', 'sitemap.json');
+  const snapSitemap = snapPath === null || !existsSync(snapPath) ? null : loadSitemap(snapPath);
+  const snapTitles = new Map((snapSitemap?.pages ?? []).map((page) => [page.slug, page.display_title]));
+  return {
+    ...(draw.sitemap as Sitemap),
+    pages: (draw.sitemap as Sitemap).pages.map((page) => ({
+      ...page,
+      display_title: snapTitles.get(page.slug)
+        ?? (page.slug === 'home' && draw.business_name !== undefined ? draw.business_name : page.display_title)
+    }))
+  };
+}
+
+// The maintenance selection: the recorded sitemap page set wrapped as a
+// certified preview. A missing recorded sitemap halts inside
+// recordedFitSites naming site and file.
+export function recordedFitPreview(args: PreviewArgs): DrawPreview {
   return {
     status: 'certified',
     missing_inputs: [],
     run_failures: [],
     sites: recordedFitSites(args.config, args.artifact_root)
   };
+}
+
+// The plan-research selection: the prospective draw re-titled by
+// projectEmittedTitles — the pages network-plan will emit, final titles.
+export async function plannedFitSites(args: PreviewArgs): Promise<DrawPreview> {
+  const preview = await previewSiteDraws(args);
+  return {
+    ...preview,
+    sites: preview.sites.map((site) => {
+      const sitemap = projectEmittedTitles(site);
+      return sitemap === undefined ? site : { ...site, sitemap };
+    })
+  };
+}
+
+export function selectFitSites(args: PreviewArgs, source: FitPageSource): Promise<DrawPreview> {
+  return source === 'plan' ? plannedFitSites(args) : Promise.resolve(recordedFitPreview(args));
 }
 
 export interface EffectiveSite {

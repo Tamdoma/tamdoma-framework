@@ -52,14 +52,14 @@ interface FactsJudgment { site_id: string; slug: string; facts: Array<{ excerpt:
 async function runFacts(argv: string[]): Promise<{ code: number; stdout: string; stderr: string }> {
   let stdout = '';
   let stderr = '';
-  const code = await topicFactsMain(argv, (chunk) => { stdout += chunk; }, (chunk) => { stderr += chunk; });
+  const code = await topicFactsMain([...argv, '--pages', 'plan'], (chunk) => { stdout += chunk; }, (chunk) => { stderr += chunk; });
   return { code, stdout, stderr };
 }
 
 async function runPools(argv: string[]): Promise<{ code: number; stdout: string; stderr: string }> {
   let stdout = '';
   let stderr = '';
-  const code = await buildPoolsMain(argv, (chunk) => { stdout += chunk; }, (chunk) => { stderr += chunk; });
+  const code = await buildPoolsMain([...argv, '--pages', 'plan'], (chunk) => { stdout += chunk; }, (chunk) => { stderr += chunk; });
   return { code, stdout, stderr };
 }
 
@@ -255,7 +255,7 @@ test('C5: a targeted-search source freezes into topic-facts.json without enterin
   expect(targetedFact, 'the targeted source must appear as a fact').toBeTruthy();
   expect(readFileSync(citationsPath, 'utf8'), 'citations.json must not gain the targeted source').toBe(citationsBefore);
 
-  const fit = await dilutorFitMain(['--check', '--network-config', configPath, '--output-dir', net00], () => undefined, () => undefined);
+  const fit = await dilutorFitMain(['--check', '--network-config', configPath, '--output-dir', net00, '--pages', 'plan'], () => undefined, () => undefined);
   expect(fit).toBe(0);
 });
 

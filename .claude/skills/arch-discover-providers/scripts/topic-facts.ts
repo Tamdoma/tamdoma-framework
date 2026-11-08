@@ -26,7 +26,7 @@ import {
   loadJsonArtifact,
   parseWithSchema
 } from '../../_shared/libraries/artifact-contract';
-import type { DrawPreview } from '../../_shared/scripts/site-draws';
+import type { DrawPreview, FitPageSource } from '../../_shared/scripts/site-draws';
 import { boundFitInput, writeJsonFile } from './dilutor-fit';
 import type { FitRecording } from '../../arch-plan-satellite-network/scripts/dilutor-contract';
 
@@ -132,6 +132,7 @@ export interface CliArgs {
   mode: Mode;
   networkConfig?: string;
   outputDir: string;
+  pages: FitPageSource;
   url?: string;
   publisher?: string;
   out?: string;
@@ -142,8 +143,8 @@ export interface CliArgs {
 
 const USAGE = 'usage: topic-facts.ts --capture --url <https> [--publisher <name>] --output-dir <00-network path> '
   + '| --preview|--freeze|--check --network-config <path> --output-dir <00-network path> '
-  + '[--out <facts-input path>] [--judgments <topic-facts-judgments path>] [--now <iso>] [--recording <json>]\n';
-const FLAGS = new Set(['--network-config', '--output-dir', '--url', '--publisher', '--out', '--judgments', '--now', '--recording']);
+  + '[--pages <plan|recorded>] [--out <facts-input path>] [--judgments <topic-facts-judgments path>] [--now <iso>] [--recording <json>]\n';
+const FLAGS = new Set(['--network-config', '--output-dir', '--pages', '--url', '--publisher', '--out', '--judgments', '--now', '--recording']);
 const MODES: Mode[] = ['capture', 'preview', 'freeze', 'check'];
 
 function parseArgs(argv: string[]): CliArgs {
@@ -169,9 +170,15 @@ function parseArgs(argv: string[]): CliArgs {
   if (mode !== 'capture' && !flags.has('--network-config')) throw new Error('missing required flag --network-config');
   if (mode === 'preview' && !flags.has('--out')) throw new Error('missing required flag --out');
   if (mode === 'freeze' && !flags.has('--judgments')) throw new Error('missing required flag --judgments');
+  // replan-fit-selection: capture takes no page source (it is not bound);
+  // bound modes default to the maintenance selection.
+  const pages = flags.get('--pages') ?? 'recorded';
+  if (mode === 'capture' && flags.has('--pages')) throw new Error('--pages does not apply to --capture');
+  if (pages !== 'plan' && pages !== 'recorded') throw new Error('--pages must be plan or recorded');
   return {
     mode,
     outputDir: flags.get('--output-dir') ?? '',
+    pages,
     ...(flags.has('--network-config') ? { networkConfig: flags.get('--network-config') ?? '' } : {}),
     ...(flags.has('--url') ? { url: flags.get('--url') ?? '' } : {}),
     ...(flags.has('--publisher') ? { publisher: flags.get('--publisher') ?? '' } : {}),
@@ -288,8 +295,13 @@ function readCitationPublishers(citationsPath: string): FactsCitation[] {
 // The dilutor-fit bound input plus the facts axes: captures_sha256 over the
 // sorted capture records, topic_pages filtered to the six topic kinds, and
 // the raw citations carrying publisher where the frozen file records one.
-export async function boundFactsInput(networkConfig: string, outputDir: string, ledgerPath: string): Promise<BoundFactsInput> {
-  const bound = await boundFitInput(networkConfig, outputDir, ledgerPath);
+export async function boundFactsInput(
+  networkConfig: string,
+  outputDir: string,
+  ledgerPath: string,
+  pages: FitPageSource
+): Promise<BoundFactsInput> {
+  const bound = await boundFitInput(networkConfig, outputDir, ledgerPath, pages);
   const captures = readCaptures(outputDir);
   return {
     networkId: bound.networkId,
@@ -523,7 +535,9 @@ async function runCheck(args: CliArgs, stdout: (chunk: string) => void): Promise
     stdout('INVALID ' + error.message + '\n');
     return 1;
   }
-  const bound = await boundFactsInput(args.networkConfig as string, args.outputDir, join(dirname(args.networkConfig as string), 'ledger.json'));
+  const bound = await boundFactsInput(args.networkConfig as string, args.outputDir, join(dirname(args.networkConfig as string), 'ledger.json'), args.pages);
+  // replan-fit-selection: same certify-before-hash rule as dilutor-fit.
+  if (args.pages === 'plan') assertPreviewUsable(bound.preview);
   const axis = factsStaleAxis(file, {
     configHash: bound.binding.config_sha256,
     pagesHash: bound.binding.pages_sha256,
@@ -597,7 +611,7 @@ export async function main(
   try {
     if (args.mode === 'capture') return await runCapture(args, stdout);
     if (args.mode === 'check') return await runCheck(args, stdout);
-    const bound = await boundFactsInput(args.networkConfig as string, args.outputDir, join(dirname(args.networkConfig as string), 'ledger.json'));
+    const bound = await boundFactsInput(args.networkConfig as string, args.outputDir, join(dirname(args.networkConfig as string), 'ledger.json'), args.pages);
     assertPreviewUsable(bound.preview);
     if (args.mode === 'preview') {
       writeJsonFile(args.out as string, {

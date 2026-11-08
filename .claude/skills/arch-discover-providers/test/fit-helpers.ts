@@ -18,6 +18,7 @@ import {
   type FitJudgments
 } from '../../arch-plan-satellite-network/scripts/dilutor-contract';
 import { boundFitInput, writeJsonFile } from '../scripts/dilutor-fit';
+import type { FitPageSource } from '../../_shared/scripts/site-draws';
 import {
   boundFactsInput,
   buildCaptureRecord,
@@ -31,15 +32,15 @@ export type { FitJudgments };
 export const ELIGIBILITY_FILENAME = 'dilutor-eligibility.json';
 export const TOPIC_FACTS_FILENAME = 'topic-facts.json';
 
-export async function previewFitInput(configPath: string, outputDir: string): Promise<FitInput> {
-  const bound = await boundFitInput(configPath, outputDir, join(dirname(configPath), 'ledger.json'));
+export async function previewFitInput(configPath: string, outputDir: string, pages: FitPageSource = 'plan'): Promise<FitInput> {
+  const bound = await boundFitInput(configPath, outputDir, join(dirname(configPath), 'ledger.json'), pages);
   return bound.input;
 }
 
 const SEEDED_EXCERPT = 'Seeded fixture fact text.';
 
-async function writeSeededFacts(configPath: string, outputDir: string, ledgerPath: string, now: string): Promise<void> {
-  let bound = await boundFactsInput(configPath, outputDir, ledgerPath);
+async function writeSeededFacts(configPath: string, outputDir: string, ledgerPath: string, now: string, pages: FitPageSource): Promise<void> {
+  let bound = await boundFactsInput(configPath, outputDir, ledgerPath, pages);
   const judgments: FactsJudgments = { pages: [] };
   if (bound.topic_pages.length > 0) {
     const citation = bound.citations[0];
@@ -53,7 +54,7 @@ async function writeSeededFacts(configPath: string, outputDir: string, ledgerPat
       buildCaptureRecord({ url: citation.url, final_url: citation.url, status: 200, captured_at: now, text: (SEEDED_EXCERPT + ' ').repeat(80) })
     );
     // Rebind after writing the capture so captures_sha256 covers it.
-    bound = await boundFactsInput(configPath, outputDir, ledgerPath);
+    bound = await boundFactsInput(configPath, outputDir, ledgerPath, pages);
     judgments.pages = bound.topic_pages.map((page) => ({
       site_id: page.site_id,
       slug: page.slug,
@@ -76,9 +77,10 @@ export async function writeEligibilityOnly(
   outputDir: string,
   ledgerPath: string,
   judgmentsOrNow: FitJudgments | string,
-  nowArg?: string
+  nowArg?: string,
+  pages: FitPageSource = 'plan'
 ): Promise<void> {
-  const bound = await boundFitInput(configPath, outputDir, ledgerPath);
+  const bound = await boundFitInput(configPath, outputDir, ledgerPath, pages);
   const judgments: FitJudgments = typeof judgmentsOrNow === 'string'
     ? { pages: bound.input.pages.map((page) => ({ site_id: page.site_id, slug: page.slug, eligible: bound.input.citations.map((citation) => citation.url) })) }
     : judgmentsOrNow;
@@ -91,16 +93,17 @@ export async function writeEligibility(
   outputDir: string,
   ledgerPath: string,
   judgmentsOrNow: FitJudgments | string,
-  nowArg?: string
+  nowArg?: string,
+  pages: FitPageSource = 'plan'
 ): Promise<void> {
-  await writeEligibilityOnly(configPath, outputDir, ledgerPath, judgmentsOrNow, nowArg);
-  await writeSeededFacts(configPath, outputDir, ledgerPath, typeof judgmentsOrNow === 'string' ? judgmentsOrNow : (nowArg ?? ''));
+  await writeEligibilityOnly(configPath, outputDir, ledgerPath, judgmentsOrNow, nowArg, pages);
+  await writeSeededFacts(configPath, outputDir, ledgerPath, typeof judgmentsOrNow === 'string' ? judgmentsOrNow : (nowArg ?? ''), pages);
 }
 
 // writeAllEligible seeds the eligibility artifact every sandbox fresh-plan run
 // needs: every previewed page eligible for the full citation pool, plus the
 // bound topic-facts.json. It reads the ledger only to detect update cycles, so
 // call it before or after runInit.
-export async function writeAllEligible(configPath: string, outputDir: string, ledgerPath: string, now: string): Promise<void> {
-  await writeEligibility(configPath, outputDir, ledgerPath, now);
+export async function writeAllEligible(configPath: string, outputDir: string, ledgerPath: string, now: string, pages: FitPageSource = 'plan'): Promise<void> {
+  await writeEligibility(configPath, outputDir, ledgerPath, now, undefined, pages);
 }

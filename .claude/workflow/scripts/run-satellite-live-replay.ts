@@ -1302,7 +1302,7 @@ async function seedEligibilityWhenAbsent(paths: ConsumerPaths): Promise<void> {
   if (fs.existsSync(eligibilityPath)) return;
   const { boundFitInput, writeJsonFile } = await import('../../skills/arch-discover-providers/scripts/dilutor-fit');
   const { buildEligibilityFile } = await import('../../skills/arch-plan-satellite-network/scripts/dilutor-contract');
-  const bound = await boundFitInput(paths.configPath, net00, path.join(paths.controlRoot, 'ledger.json'));
+  const bound = await boundFitInput(paths.configPath, net00, path.join(paths.controlRoot, 'ledger.json'), 'plan');
   const eligible = bound.input.citations.map((citation) => citation.url);
   const file = buildEligibilityFile(
     { pages: bound.input.pages.map((page) => ({ site_id: page.site_id, slug: page.slug, eligible })) },

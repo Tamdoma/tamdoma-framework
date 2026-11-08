@@ -217,7 +217,7 @@ export const execPoolBuild = async (ctx: RunCtx): Promise<string> => {
   // execDilutorFit seeds the eligibility artifact after this step, so --check
   // reports MISSING dilutor-eligibility.json (exit 4) here: the pool bytes are
   // the ones execDilutorFitAssert and runPlan later read.
-  const check = await invoke(['--network-config', config, '--output-dir', outputDir, '--check'], []);
+  const check = await invoke(['--network-config', config, '--output-dir', outputDir, '--check', '--pages', 'plan'], []);
   if (check.code !== 0 && check.code !== 4) throw new Error('BUILD_POOLS_FAILED: exit ' + check.code + ' ' + check.stderr);
   return wrote.length + ' pool files + citations.json';
 };
@@ -244,13 +244,13 @@ export const execNetworkInit = async (ctx: RunCtx): Promise<string> => {
   return 'ledger ' + ledger._schema_version + ', ' + ledger.sites.length + ' sites planned';
 };
 
-export const execDilutorFit = async (ctx: RunCtx): Promise<string> => {
+export const execDilutorFit = async (ctx: RunCtx, pages: 'plan' | 'recorded' = 'plan'): Promise<string> => {
   const net00 = join(ctx.artifactRoot, '00-network');
   const eligibilityPath: string = join(net00, 'dilutor-eligibility.json');
   if (existsSync(eligibilityPath)) return 'recorded eligibility: ' + eligibilityPath;
   const { boundFitInput, writeJsonFile } = await import(join(REPO, '.claude', 'skills', 'arch-discover-providers', 'scripts', 'dilutor-fit.ts'));
   const { buildEligibilityFile } = await import(join(REPO, '.claude', 'skills', 'arch-plan-satellite-network', 'scripts', 'dilutor-contract.ts'));
-  const bound = await boundFitInput(join(ctx.controlRoot, 'satellite-network-config.json'), net00, join(ctx.controlRoot, 'ledger.json'));
+  const bound = await boundFitInput(join(ctx.controlRoot, 'satellite-network-config.json'), net00, join(ctx.controlRoot, 'ledger.json'), pages);
   const eligible = bound.input.citations.map((citation: { url: string }) => citation.url);
   const file = buildEligibilityFile(
     { pages: bound.input.pages.map((page: { site_id: string; slug: string }) => ({ site_id: page.site_id, slug: page.slug, eligible })) },
@@ -266,7 +266,7 @@ export const execDilutorFitAssert = async (ctx: RunCtx): Promise<string> => {
   if (!existsSync(file)) throw new Error('ELIGIBILITY_MISSING: ' + file);
   const doc = mod.loadDilutorEligibility(file);
   const { boundFitInput } = await import(join(REPO, '.claude', 'skills', 'arch-discover-providers', 'scripts', 'dilutor-fit.ts'));
-  const bound = await boundFitInput(join(ctx.controlRoot, 'satellite-network-config.json'), join(ctx.artifactRoot, '00-network'), join(ctx.controlRoot, 'ledger.json'));
+  const bound = await boundFitInput(join(ctx.controlRoot, 'satellite-network-config.json'), join(ctx.artifactRoot, '00-network'), join(ctx.controlRoot, 'ledger.json'), 'recorded');
   mod.assertFitCurrent(doc, {
     configHash: bound.input.binding.config_sha256,
     pagesHash: bound.input.binding.pages_sha256,
@@ -289,7 +289,7 @@ export const execDilutorFitAssert = async (ctx: RunCtx): Promise<string> => {
 // fixture captures and judgments through the producer's --freeze, then the real
 // --check verdict gates the artifact (topic-facts plan D7). A staged bound
 // artifact is reused verbatim.
-export const execTopicFacts = async (ctx: RunCtx): Promise<string> => {
+export const execTopicFacts = async (ctx: RunCtx, pages: 'plan' | 'recorded' = 'plan'): Promise<string> => {
   const mod = await import(join(REPO, '.claude', 'skills', 'arch-discover-providers', 'scripts', 'topic-facts.ts'));
   const net00 = join(ctx.artifactRoot, '00-network');
   const factsPath = join(net00, 'topic-facts.json');
@@ -301,14 +301,14 @@ export const execTopicFacts = async (ctx: RunCtx): Promise<string> => {
     return { code, stdout: out.join(''), stderr: errs.join('') };
   };
   const verdict = async (): Promise<string> => {
-    const check = await invoke(['--check', '--network-config', config, '--output-dir', net00]);
+    const check = await invoke(['--check', '--network-config', config, '--output-dir', net00, '--pages', pages]);
     if (check.code !== 0) throw new Error('TOPIC_FACTS_CHECK: ' + (check.stdout + check.stderr).trim());
     return check.stdout.trim();
   };
   if (existsSync(factsPath)) return 'reused ' + await verdict();
   const freeze = await invoke([
     '--freeze', '--network-config', config, '--output-dir', net00,
-    '--judgments', join(net00, 'topic-facts-judgments.json'), '--now', FROZEN
+    '--judgments', join(net00, 'topic-facts-judgments.json'), '--now', FROZEN, '--pages', pages
   ]);
   if (freeze.code !== 0) throw new Error('TOPIC_FACTS_FREEZE: ' + freeze.stderr.trim());
   return 'froze ' + await verdict();
@@ -316,8 +316,8 @@ export const execTopicFacts = async (ctx: RunCtx): Promise<string> => {
 
 export const execNetworkPlan = async (ctx: RunCtx): Promise<string> => {
   const mod = await import(join(REPO, '.claude', 'skills', 'arch-plan-satellite-network', 'scripts', 'network-plan.ts'));
-  await execDilutorFit(ctx);
-  await execTopicFacts(ctx);
+  await execDilutorFit(ctx, 'plan');
+  await execTopicFacts(ctx, 'plan');
   const ledgerPath = await mod.runPlan({
     config: join(ctx.controlRoot, 'satellite-network-config.json'),
     controlRoot: ctx.controlRoot,
@@ -1289,7 +1289,8 @@ const steps: StepSpec[] = [
     name: 'dilutor-fit-assert', kind: 'script', run: { mode: 'real' }, exec: async (ctx: RunCtx): Promise<string> => {
       const eligibilityPath = join(ctx.artifactRoot, '00-network', 'dilutor-eligibility.json');
       if (existsSync(eligibilityPath)) rmSync(eligibilityPath);
-      await execDilutorFit(ctx);
+      // replan-fit-selection: the recorded refit binds the saved sitemaps.
+      await execDilutorFit(ctx, 'recorded');
       return execDilutorFitAssert(ctx);
     },
     reads: [NET + '/00-network/dilutor-eligibility.json'],

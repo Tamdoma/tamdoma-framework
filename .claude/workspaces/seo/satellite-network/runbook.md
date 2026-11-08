@@ -60,7 +60,7 @@ Resume re-enters a halted site after its upstream prerequisites validate. Live s
 
 ## Rework
 
-Rework is blueprint entry, not a repair command: run `/admin-select-blueprint satellite-network-v2 --at <phase>` (which asks for the `network_id` binding) or `bun .claude/workflow/scripts/enter-blueprint.ts satellite-network-v2 --bind network_id=<id> --at <phase>`. Entry clears the checkpoint and the walk runs forward from `<phase>`, passing `network-human-gate` a second time. A stopped gate (operator answered `D`/`Stop`) needs `RESUME` first: `RESUME` clears the stopped gate, then the entry runs.
+Rework is blueprint entry, not a repair command: run `/admin-select-blueprint satellite-network-v2 --at <phase>` (which asks for the `network_id` binding) or `bun .claude/workflow/scripts/enter-blueprint.ts satellite-network-v2 --bind network_id=<id> --at <phase>`. Entry clears the checkpoint and the walk runs forward from `<phase>`, passing `network-human-gate` a second time. A stopped gate (operator answered `D`/`Stop`) needs `RESUME` first: `RESUME` clears the stopped gate, then the entry runs. A provider or pool change upstream of `network-plan` first reruns the network-research finalize steps under `--pages plan` — the fit binds the pages the replan will emit — then re-enters at `network-plan`; recorded-network maintenance keeps the default recorded-page binding.
 
 | Defect | Entry phase |
 |---|---|

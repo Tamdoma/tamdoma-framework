@@ -29,7 +29,7 @@ test('fixture planning preserves a staged judgment and checks its binding and al
     await execNetworkPlan(ctx);
     const net00: string = join(ctx.artifactRoot, '00-network');
     const bound: Awaited<ReturnType<typeof boundFitInput>> = await boundFitInput(
-      join(ctx.controlRoot, 'satellite-network-config.json'), net00, join(ctx.controlRoot, 'ledger.json')
+      join(ctx.controlRoot, 'satellite-network-config.json'), net00, join(ctx.controlRoot, 'ledger.json'), 'recorded'
     );
     // The staged judgment must honor the plan it freezes: eligible sets
     // contain the URLs the recorded dilutors actually carry (refreshed
@@ -64,7 +64,7 @@ test('fixture planning preserves a staged judgment and checks its binding and al
     // recorded-fit-pages: the plan-stage freeze is draw-bound; the recorded
     // refit rewrites the facts artifact through the real stage entry.
     rmSync(join(net00, 'topic-facts.json'));
-    await execTopicFacts(ctx);
+    await execTopicFacts(ctx, 'recorded');
     await execNetworkPlan(ctx);
     expect(readFileSync(eligibilityPath, 'utf8')).toBe(recorded);
     await execDilutorFitAssert(ctx);
@@ -116,9 +116,10 @@ test('fixture planning freezes bound topic facts from committed captures and pre
     // the real stage entries before the rerun under test (execDilutorFit
     // early-returns on a present file, so the drawn-bound copy is removed).
     rmSync(join(ctx.artifactRoot, '00-network', 'dilutor-eligibility.json'));
-    await execDilutorFit(ctx);
+    // replan-fit-selection: the recorded refit binds the recorded pages.
+    await execDilutorFit(ctx, 'recorded');
     rmSync(factsPath);
-    await execTopicFacts(ctx);
+    await execTopicFacts(ctx, 'recorded');
     const rebind: string = readFileSync(factsPath, 'utf8');
     await execNetworkPlan(ctx);
     expect(readFileSync(factsPath, 'utf8')).toBe(rebind);

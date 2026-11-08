@@ -10,6 +10,8 @@ A fact is a verbatim span copied character-for-character from the capture's norm
 
 ## Procedure
 
+The page source is the caller's (replan-fit-selection): plan research passes `--pages plan` on the bound commands below — preview, freeze and check then bind the pages network-plan will emit, with its final titles. Recorded-network maintenance omits the flag and binds the recorded sitemaps; `--capture` takes no source.
+
 1. Preview, from the skill directory:
 
 ```bash
