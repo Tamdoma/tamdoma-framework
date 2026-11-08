@@ -461,9 +461,20 @@ function noticeTag(content: string, tag: string): string | null {
 }
 
 interface LegacyLaunch {
+  kind: 'bash' | 'agent';
   label: string;
   index: number;
   toolUseId: string | null;
+  taskId: string | null;
+}
+
+// One open launch as the replay's child judge reads it: its kind, the label
+// `launches` already reports, and the host task id the Bash launch's tool
+// result recorded (null when the result carried none; always null for
+// Agent launches).
+export interface OpenLaunch {
+  kind: 'bash' | 'agent';
+  label: string;
   taskId: string | null;
 }
 
@@ -497,8 +508,10 @@ export interface WorkerTerminal {
 
 // One scan of a worker's attributed transcript entries for the legacy
 // terminal evidence a pre-ledger replay needs: every async Agent launch and
-// every background Bash launch it recorded (reported by name), the first
-// successful SubagentHandback message, and the accepted terminal entry. A
+// every background Bash launch it recorded (`launches` reports the labels,
+// `openLaunches` the same set as records the child judge filters), the
+// first successful SubagentHandback message, and the accepted terminal
+// entry. A
 // transcript ending on the handback result with no launches is terminal
 // evidence for a pre-ledger record; the pruned-child replay also accepts a
 // final-reply terminal. A background Bash launch is closed only by its host
@@ -511,7 +524,7 @@ export function inspectWorkerTranscript(
   transcriptPath: string,
   agentId: string,
   sessionId: string,
-): { launches: string[]; handbackMessage: string | null; terminal: WorkerTerminal | null } {
+): { launches: string[]; openLaunches: OpenLaunch[]; handbackMessage: string | null; terminal: WorkerTerminal | null } {
   const entries = readTranscriptEntries(transcriptPath) ?? [];
   const launches: LegacyLaunch[] = [];
   const notices: TaskNotice[] = [];
@@ -546,13 +559,13 @@ export function inspectWorkerTranscript(
         && Boolean((input as Record<string, unknown>).run_in_background);
       const id = typeof block.id === 'string' ? block.id : null;
       if (block.name === 'Agent' && background) {
-        launches.push({ label: `Agent child ${id ?? 'unknown'}`, index: i, toolUseId: id, taskId: null });
+        launches.push({ kind: 'agent', label: `Agent child ${id ?? 'unknown'}`, index: i, toolUseId: id, taskId: null });
       }
       if (block.name === 'Bash' && background) {
         const name = typeof (input as Record<string, unknown>).taskId === 'string'
           ? (input as Record<string, unknown>).taskId
           : id ?? 'unknown';
-        launches.push({ label: `Bash background task ${name}`, index: i, toolUseId: id, taskId: null });
+        launches.push({ kind: 'bash', label: `Bash background task ${name}`, index: i, toolUseId: id, taskId: null });
       }
       if (block.name === 'SubagentHandback' && typeof block.id === 'string') {
         finalCallIndex = i;
@@ -566,7 +579,7 @@ export function inspectWorkerTranscript(
   // The task id each Bash launch's tool result recorded, read once per launch.
   const attributedEntries = attributed.map(({ entry }) => entry);
   for (const launch of launches) {
-    if (launch.toolUseId !== null && launch.label.startsWith('Bash background task')) {
+    if (launch.toolUseId !== null && launch.kind === 'bash') {
       launch.taskId = launchResultTaskId(attributedEntries, launch.toolUseId);
     }
   }
@@ -613,7 +626,7 @@ export function inspectWorkerTranscript(
   // no terminal entry nothing closes: the launch stays open either way.
   const closedIds = new Set<string>();
   for (const launch of launches) {
-    if (!launch.label.startsWith('Bash background task') || launch.toolUseId === null || terminal === null) continue;
+    if (launch.kind !== 'bash' || launch.toolUseId === null || terminal === null) continue;
     const closed = notices.some((notice) =>
       notice.index > launch.index
       && notice.index < terminal.index
@@ -629,8 +642,13 @@ export function inspectWorkerTranscript(
     ? finalCallMessage
     : null;
 
+  const openLaunches: OpenLaunch[] = launches
+    .filter((launch) => launch.toolUseId === null || !closedIds.has(launch.toolUseId))
+    .map((launch) => ({ kind: launch.kind, label: launch.label, taskId: launch.taskId }));
+
   return {
-    launches: launches.filter((launch) => launch.toolUseId === null || !closedIds.has(launch.toolUseId)).map((launch) => launch.label),
+    launches: openLaunches.map((launch) => launch.label),
+    openLaunches,
     handbackMessage,
     terminal,
   };

@@ -43,6 +43,14 @@ import { forkPromptEntry } from './harness/paged-prompt';
  * skips them and the last real entry still judges. An assistant tool_use or
  * a plain user entry after the handback still refuses. Cases are labelled
  * `trailer-cN`.
+ *
+ * The ended-child-shell-evidence leaf (#567) adds: a harness-ended
+ * child's open background Bash launch counts terminal for absent-child
+ * recovery only when the worker stop's recorded `background_tasks`
+ * snapshot is present and lists no task with the launch's recorded host
+ * task id. A snapshot listing the id under any status or type, an absent
+ * snapshot, an unrecorded task id and Agent launches all keep refusing.
+ * New variants are labelled `ended-launch-*` and cases `shell-cN`.
  */
 
 const SOURCE_ROOT = process.cwd();
@@ -284,6 +292,7 @@ interface ChildVariant {
     | 'final-reply' | 'early-handback' | 'last-tool-use' | 'pending-result' | 'no-end-turn'
     | 'offered-no-handback' | 'launch-bash-final' | 'bash-notice-noncomplete'
     | 'ended' | 'ended-tool-use' | 'ended-pause' | 'ended-tool-mix' | 'ended-late'
+    | 'ended-launch-bash' | 'ended-launch-bash-noid' | 'ended-launch-agent'
     | 'ok-hook-trailers' | 'last-tool-use-hook-trailers'
     | 'user-after-hook-trailers' | 'delta-after-hook-trailers';
   childId?: string;
@@ -350,16 +359,27 @@ function childTranscriptLines(childId: string, variant: ChildVariant['kind']): s
   if (variant === 'unparseable') {
     lines.splice(2, 0, 'not json {');
   }
-  if (variant === 'launch-agent') {
+  if (variant === 'launch-agent' || variant === 'ended-launch-agent') {
     lines.push(JSON.stringify({
       type: 'assistant', agentId: childId, sessionId: SESSION, timestamp: '2026-10-20T09:59:40.000Z',
       message: { role: 'assistant', content: [{ type: 'tool_use', id: 'toolu_launch_agent', name: 'Agent', input: { run_in_background: true, prompt: 'side work' } }] }
     }));
   }
-  if (variant === 'launch-bash' || variant === 'launch-bash-final' || variant === 'bash-notice-noncomplete') {
+  if (variant === 'launch-bash' || variant === 'launch-bash-final' || variant === 'bash-notice-noncomplete'
+    || variant === 'ended-launch-bash' || variant === 'ended-launch-bash-noid') {
     lines.push(JSON.stringify({
       type: 'assistant', agentId: childId, sessionId: SESSION, timestamp: '2026-10-20T09:59:40.000Z',
       message: { role: 'assistant', content: [{ type: 'tool_use', id: 'toolu_launch_bash', name: 'Bash', input: { run_in_background: true, command: 'sleep 60' } }] }
+    }));
+  }
+  if (variant === 'ended-launch-bash' || variant === 'ended-launch-bash-noid') {
+    // The launch's tool result: `ended-launch-bash` records the host task
+    // id the host prints; `-noid` records a result without the marker, so
+    // the launch carries no host task id.
+    lines.push(JSON.stringify({
+      type: 'user', agentId: childId, sessionId: SESSION, timestamp: '2026-10-20T09:59:41.000Z',
+      message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'toolu_launch_bash',
+        content: variant === 'ended-launch-bash' ? 'Command running in background with ID: btask1' : 'Command running in background' }] }
     }));
   }
   if (variant === 'bash-notice-noncomplete') {
@@ -434,7 +454,8 @@ function childTranscriptLines(childId: string, variant: ChildVariant['kind']): s
     return lines;
   }
   if (variant === 'ended' || variant === 'ended-tool-use' || variant === 'ended-pause'
-    || variant === 'ended-tool-mix' || variant === 'ended-late') {
+    || variant === 'ended-tool-mix' || variant === 'ended-late'
+    || variant === 'ended-launch-bash' || variant === 'ended-launch-bash-noid' || variant === 'ended-launch-agent') {
     // A harness-ended child: the last attributed assistant entry carries a
     // non-null stop_reason and (for ended-tool-mix / ended-tool-use) a
     // trailing tool_use block. `ended` is the #466 report's shape —
@@ -816,6 +837,77 @@ test('ended-c4: a retained offered child ending on end_turn with no successful h
     expect(out, 'unresolved').toContain('unresolved');
     expect(out, 'names the child').toContain(CHILD);
     expect(out, 'the missing-handback reason survives on retained children').toContain('was offered and has no successful handback');
+    expect(getDispatches()[seeded.dispatch.window_key]?.completed_at, 'not completed').toBeUndefined();
+  });
+}, { timeout: 120000 });
+
+test('shell-c1: an ended child whose open Bash launch is absent from the snapshot completes failed-terminal', async () => {
+  await inTempRoot(async () => {
+    const seeded = await seedScenario('sc1', 'suspended', {
+      children: [{ kind: 'ended-launch-bash' }],
+      suspendedFields: { background_tasks: [{ id: 'bshell-other', type: 'shell', status: 'running' }] }
+    });
+    const result = runRecheck(seeded);
+    const out = String(result.stdout);
+    expect(result.status, out + ' ' + String(result.stderr)).toBe(0);
+    expect(out, 'recheck completes').toContain('completed');
+    const dispatch = getDispatches()[seeded.dispatch.window_key];
+    expect(dispatch?.completion_outcome, 'completion passed').toBe('passed');
+    const proofs = readEvidenceRecords()
+      .flatMap((r) => (Array.isArray(r.recovered_children) ? r.recovered_children : []));
+    expect(proofs.length, 'one recovered-child proof').toBe(1);
+    expect(proofs[0].agent_id).toBe(CHILD);
+    expect(proofs[0].terminal, 'the ended shape records a failed child').toBe('failed-terminal');
+    expect(proofs[0].handback_timestamp, 'the ended entry stamp').toBe(CHILD_OK_TS);
+    const sha = crypto.createHash('sha256').update(fs.readFileSync(seeded.childTranscriptPath)).digest('hex');
+    expect(proofs[0].transcript_sha256, 'sha256 of the transcript content').toBe(sha);
+  });
+}, { timeout: 120000 });
+
+test('shell-c2: the launch stays blocking when the snapshot lists its id, is absent, or recorded no id', async () => {
+  const cases: Array<{ label: string; variant: ChildVariant['kind']; tasks?: Array<Record<string, unknown>>; expect: string }> = [
+    { label: 'snapshot lists the id running', variant: 'ended-launch-bash', tasks: [{ id: 'btask1', type: 'shell', status: 'running' }], expect: 'open launches' },
+    { label: 'snapshot lists the id completed', variant: 'ended-launch-bash', tasks: [{ id: 'btask1', type: 'shell', status: 'completed' }], expect: 'open launches' },
+    { label: 'snapshot lists the id under another type', variant: 'ended-launch-bash', tasks: [{ id: 'btask1', type: 'agent', status: 'running' }], expect: 'open launches' },
+    { label: 'snapshot absent', variant: 'ended-launch-bash', expect: 'background_tasks snapshot' },
+    { label: 'launch recorded no host task id', variant: 'ended-launch-bash-noid', tasks: [{ id: 'bshell-other', type: 'shell', status: 'running' }], expect: 'open launches' }
+  ];
+  // Manual collection keeps every row observed in one run: an early row's
+  // throw cannot mask the later rows' outcomes.
+  const failures: string[] = [];
+  for (const c of cases) {
+    await inTempRoot(async () => {
+      const seeded = await seedScenario('sc2-' + c.label.replaceAll(' ', '-'), 'suspended', {
+        children: [{ kind: c.variant }],
+        suspendedFields: c.tasks === undefined ? {} : { background_tasks: c.tasks }
+      });
+      const result = runRecheck(seeded);
+      const out = String(result.stdout);
+      const completed = getDispatches()[seeded.dispatch.window_key]?.completed_at !== undefined;
+      const refused = result.status === 1 && out.includes('unresolved') && out.includes(CHILD)
+        && out.includes('Bash background task toolu_launch_bash')
+        && out.toLowerCase().includes(c.expect.toLowerCase()) && !completed
+        && readEvidenceRecords().every((record) => record.recovered_children === undefined);
+      if (!refused) {
+        failures.push(c.label + ': status=' + result.status + ' completed=' + completed + ' out=' + out.trim());
+      }
+    });
+  }
+  expect(failures, 'every listed-id, absent-snapshot and unrecorded-id row blocks').toEqual([]);
+}, { timeout: 240000 });
+
+test('shell-c3: an ended child with an open Agent launch stays blocking', async () => {
+  await inTempRoot(async () => {
+    const seeded = await seedScenario('sc3', 'suspended', {
+      children: [{ kind: 'ended-launch-agent' }],
+      suspendedFields: { background_tasks: [{ id: 'bshell-other', type: 'shell', status: 'running' }] }
+    });
+    const result = runRecheck(seeded);
+    const out = String(result.stdout);
+    expect(result.status, out + ' ' + String(result.stderr)).toBe(1);
+    expect(out, 'unresolved').toContain('unresolved');
+    expect(out, 'names the child').toContain(CHILD);
+    expect(out, 'names the agent launch').toContain('Agent child');
     expect(getDispatches()[seeded.dispatch.window_key]?.completed_at, 'not completed').toBeUndefined();
   });
 }, { timeout: 120000 });
