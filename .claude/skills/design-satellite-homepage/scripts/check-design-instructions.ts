@@ -21,7 +21,7 @@ const DEFAULT_SUBROUTINES_DIR = join(import.meta.dir, "..", "subroutines");
 const FORBIDDEN_TOKENS = ["style_hints:", "section_list:", "layout_catalog:", "layout:"] as const;
 const VENDORED_SKILL = "_shared/libraries/frontend-design/SKILL.md";
 
-const NETWORK_PLAN_KEYS = new Set(["unit", "industry", "site_ids", "constraints", "directions_path", "output", "network_root"]);
+const NETWORK_PLAN_KEYS = new Set(["unit", "industry", "site_ids", "constraints", "directions_path", "output", "network_root", "generation", "violations"]);
 const SITE_KEYS = new Set(["unit", "site_id", "industry", "direction", "constraint", "kinds", "sitemap_path", "chrome_path", "bodies_dir", "home_display_path", "photos_path", "site_root", "output_dir", "cycle", "revision", "repairs_used", "repair", "client_link_placement", "contact_profile", "lockup", "pinning", "arrangements"]);
 const REPAIR_KEYS = new Set(["reasons", "revision", "repairs_used", "kind"]);
 
