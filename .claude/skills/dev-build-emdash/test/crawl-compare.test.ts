@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { chmod, mkdir, rm, writeFile } from "node:fs/promises";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { copyFixture, freePort, stampJsonLd } from "./helpers/index";
@@ -8,6 +8,8 @@ import { treeHashSync } from "../../_shared/libraries/tree-hash";
 import { startLocalEmDash } from "../../dev-build-astro/kit/emdash/local-dev";
 
 const HERE = import.meta.dir;
+const SOCIAL_CARD = path.join(HERE, "..", "..", "dev-build-astro", "scripts", "social-card.ts");
+const VERIFY_SITEMAP = path.join(HERE, "..", "..", "dev-build-astro", "scripts", "verify-sitemap.js");
 const WRITE_PROFILE = path.join(HERE, "..", "scripts", "write-profile.ts");
 const BUILD_SEED = path.join(HERE, "..", "scripts", "build-seed.ts");
 const FILL_LOCAL = path.join(HERE, "..", "scripts", "fill-local.ts");
@@ -311,6 +313,109 @@ test("two same-sized images swapped fails image-digest", async () => {
   assertExitNamesFirstIssue(result.out, "COMPARE_MISMATCH", projectDir);
   const report = JSON.parse(readFileSync(path.join(projectDir, "dist-emdash", ".compare-report.json"), "utf8")) as { issues: Array<{ aspect: string }> };
   expect(report.issues.map((i) => i.aspect)).toContain("image-digest");
+}, 300000);
+
+// ---- social-preview-card (criteria 7, 8, 10) ----
+
+const CARD_TOKENS = `meta:
+  project: "Fixture Site"
+  theme_mode: "light"
+semantic:
+  colors:
+    light:
+      brand:
+        accent: "#985304"
+        onAccent: "#FFFFFF"
+`;
+
+function writeCardTokens(projectDir: string): string {
+  const dir = path.join(projectDir, "design-system");
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(path.join(dir, "tokens.yaml"), CARD_TOKENS);
+  return dir;
+}
+
+function htmlFiles(dir: string): string[] {
+  const out: string[] = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const abs = path.join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...htmlFiles(abs));
+    else if (entry.name.endsWith(".html")) out.push(abs);
+  }
+  return out;
+}
+
+function socialTags(html: string): { og: string[]; tw: string[] } {
+  const og = [...html.matchAll(/<meta\s+property="og:image"\s+content="([^"]*)"\s*\/?>/g)].map((m) => m[1] as string);
+  const tw = [...html.matchAll(/<meta\s+name="twitter:image"\s+content="([^"]*)"\s*\/?>/g)].map((m) => m[1] as string);
+  return { og, tw };
+}
+
+test("crawled pages carry production social tags and dist-emdash holds the served card bytes", async () => {
+  const projectDir = await setupFilledProject();
+  const designSystem = writeCardTokens(projectDir);
+  const card = run(SOCIAL_CARD, ["--project-path", projectDir, "--design-system", designSystem]);
+  expect(card.exitCode).toBe(0);
+  const cardPath = path.join(projectDir, "public", "og-image.jpg");
+  expect(existsSync(cardPath)).toBe(true);
+
+  const result = run(CRAWL_COMPARE, ["--project", projectDir]);
+  expect(result.out).not.toContain("FAILED");
+  expect(result.exitCode).toBe(0);
+
+  const outDir = path.join(projectDir, "dist-emdash");
+  const crawlOrigin = (JSON.parse(readFileSync(path.join(outDir, ".build-origin.json"), "utf8")) as { site: string }).site;
+  expect(crawlOrigin.startsWith("http://127.0.0.1:")).toBe(true);
+
+  // criterion 7: every crawled page except 404 carries exactly one og:image
+  // and one identical twitter:image on the approved static origin, and the
+  // default card lands on the routes whose seo.ogImage is null.
+  const pages = htmlFiles(outDir).filter((f) => path.basename(f) !== "404.html");
+  expect(pages.length).toBeGreaterThanOrEqual(6);
+  for (const file of pages) {
+    const { og, tw } = socialTags(readFileSync(file, "utf8"));
+    expect(og.length, file).toBe(1);
+    expect(tw.length, file).toBe(1);
+    expect(og[0]).toBe(tw[0]);
+    expect(og[0]).toBe("https://fixture-static.test/og-image.jpg");
+  }
+
+  // criterion 7: the captured card is byte-identical to what public/ held.
+  const captured = readFileSync(path.join(outDir, "og-image.jpg"));
+  expect(captured.equals(readFileSync(cardPath))).toBe(true);
+
+  // criterion 8: the crawl ran only against the local server — fixture-static.test
+  // is an unresolvable host, so a successful crawl with production-origin tags
+  // proves no request went to the recorded production host — and the EmDash
+  // sitemap-shape branch passes the captured tree.
+  const gate = run(VERIFY_SITEMAP, [projectDir, "--dist-root", outDir, "--runtime", "emdash"]);
+  expect(gate.exitCode).toBe(0);
+}, 300000);
+
+test("a social-image fetch answered with HTML fails non-zero naming the URL", async () => {
+  const projectDir = await setupFilledProject({
+    beforeConvert: (dir) => {
+      const layout = path.join(dir, "src", "layouts", "BaseLayout.astro");
+      writeFileSync(layout, readFileSync(layout, "utf8").replace("<head>", '<head><meta property="og:image" content="https://fixture-static.test/about"><meta name="twitter:image" content="https://fixture-static.test/about">'));
+    },
+  });
+  const result = run(CRAWL_COMPARE, ["--project", projectDir]);
+  expect(result.exitCode).toBe(1);
+  expect(result.out).toContain("SOCIAL_IMAGE_FETCH_FAILED");
+  expect(result.out).toContain("/about");
+}, 300000);
+
+test("a social-image fetch answered with a non-success status fails non-zero naming the URL", async () => {
+  const projectDir = await setupFilledProject({
+    beforeConvert: (dir) => {
+      const layout = path.join(dir, "src", "layouts", "BaseLayout.astro");
+      writeFileSync(layout, readFileSync(layout, "utf8").replace("<head>", '<head><meta property="og:image" content="https://fixture-static.test/card-gone.jpg"><meta name="twitter:image" content="https://fixture-static.test/card-gone.jpg">'));
+    },
+  });
+  const result = run(CRAWL_COMPARE, ["--project", projectDir]);
+  expect(result.exitCode).toBe(1);
+  expect(result.out).toContain("SOCIAL_IMAGE_FETCH_FAILED");
+  expect(result.out).toContain("card-gone.jpg");
 }, 300000);
 
 test("crawl-compare exits TEXT_NOT_ON_STATIC with priority and still writes files", async () => {

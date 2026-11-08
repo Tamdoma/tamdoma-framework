@@ -62,6 +62,91 @@ test("static route removed fails SITEMAP_COLLECTION_COUNT_MISMATCH on the static
   }
 });
 
+// social-preview-card criterion 9: the EmDash sitemap-shape branch runs the
+// shared social-image check against dist-emdash HTML pages with URL identity
+// from the approved static origin (dist-static), not the crawl transport
+// origin recorded in dist-emdash/.build-origin.json.
+test("social tag missing fails SOCIAL_TAG_MISSING naming page and tag", () => {
+  const project = scratchCopy();
+  try {
+    const page = join(project, "dist-emdash", "about.html");
+    const html = readFileSync(page, "utf8");
+    writeFileSync(page, html.replace(/<meta property="og:image"[^>]*><meta name="twitter:image"[^>]*>/, ""));
+    const result = runGate(project);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("SOCIAL_TAG_MISSING");
+    expect(result.stderr).toContain("/about");
+  } finally {
+    rmSync(project, { recursive: true, force: true });
+  }
+});
+
+test("social tag relative URL fails SOCIAL_TAG_ABSOLUTE", () => {
+  const project = scratchCopy();
+  try {
+    const page = join(project, "dist-emdash", "about.html");
+    const html = readFileSync(page, "utf8");
+    writeFileSync(page, html.replace(/https:\/\/fixture-static\.test\/og-image\.jpg/g, "/og-image.jpg"));
+    const result = runGate(project);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("SOCIAL_TAG_ABSOLUTE");
+  } finally {
+    rmSync(project, { recursive: true, force: true });
+  }
+});
+
+test("og/twitter tag mismatch fails SOCIAL_TAG_MISMATCH", () => {
+  const project = scratchCopy();
+  try {
+    const page = join(project, "dist-emdash", "about.html");
+    const html = readFileSync(page, "utf8");
+    writeFileSync(page, html.replace('<meta name="twitter:image" content="https://fixture-static.test/og-image.jpg">', '<meta name="twitter:image" content="https://fixture-static.test/other-card.png">'));
+    const result = runGate(project);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("SOCIAL_TAG_MISMATCH");
+  } finally {
+    rmSync(project, { recursive: true, force: true });
+  }
+});
+
+test("social tag on another host fails SOCIAL_TAG_REMOTE", () => {
+  const project = scratchCopy();
+  try {
+    const page = join(project, "dist-emdash", "about.html");
+    const html = readFileSync(page, "utf8");
+    writeFileSync(page, html.replace(/fixture-static\.test\/og-image\.jpg/g, "cdn.otherhost.com/og-image.jpg"));
+    const result = runGate(project);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("SOCIAL_TAG_REMOTE");
+  } finally {
+    rmSync(project, { recursive: true, force: true });
+  }
+});
+
+test("captured image bytes missing fails SOCIAL_IMAGE_MISSING", () => {
+  const project = scratchCopy();
+  try {
+    rmSync(join(project, "dist-emdash", "og-image.jpg"));
+    const result = runGate(project);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("SOCIAL_IMAGE_MISSING");
+  } finally {
+    rmSync(project, { recursive: true, force: true });
+  }
+});
+
+test("captured image bytes that are not JPEG/PNG fails SOCIAL_IMAGE_FORMAT", () => {
+  const project = scratchCopy();
+  try {
+    writeFileSync(join(project, "dist-emdash", "og-image.jpg"), "<html><body>not an image</body></html>");
+    const result = runGate(project);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("SOCIAL_IMAGE_");
+  } finally {
+    rmSync(project, { recursive: true, force: true });
+  }
+});
+
 test("empty collection route returning 200 fails SITEMAP_COLLECTION_ROUTE_SERVED", () => {
   const project = scratchCopy();
   try {
