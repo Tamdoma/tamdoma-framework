@@ -97,7 +97,7 @@ import SEO from '../components/SEO.astro';
 
 ### Default Card
 
-The default card `/og-image.jpg` is generated at `phases/site-media-publish` from the design tokens by `scripts/social-card.ts` (site name on the brand accent color, 1200x630). The blocking `sitemap-shape` gate checks every non-404 page's `og:image`/`twitter:image`: present, absolute, identical across pages, same-site, and resolving to a real JPEG/PNG at least 1200x630 and at most 8 MB.
+The default card `/og-image.jpg` is generated at `phases/site-media-publish` from the design tokens by `scripts/social-card.ts` (site name on the brand accent color, 1200x630). The blocking `sitemap-shape` gate checks every non-404 page's `og:image`/`twitter:image`: present, absolute, identical within each page, same-site, and resolving to a real JPEG/PNG at least 1200x630 and at most 8 MB.
 
 ### Dynamic OG Images
 
