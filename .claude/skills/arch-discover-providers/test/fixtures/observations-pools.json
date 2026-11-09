@@ -462,6 +462,20 @@
       "route_key": "default",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
+    },
+    {
+      "value": "birch-about",
+      "page_kind": "about",
+      "route_key": "default",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "cedar-about",
+      "page_kind": "about",
+      "route_key": "default",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
     }
   ],
   "qa_questions": [

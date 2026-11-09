@@ -811,6 +811,14 @@ async function planSites(
   const failedDraw = preview.sites.find((entry) => entry.status === 'failed');
   if (failedDraw !== undefined) {
     const error = failedDraw.failure?.error ?? new Error('HALT: DRAW_FAILED: ' + failedDraw.site_id);
+    // network-distinct-slugs: the preview failure detail names the pool file
+    // the exclusion exhausted; surface it in the halt consumers print, and
+    // keep the failure code visible since detail alone does not carry it.
+    const failure = failedDraw.failure;
+    const detail = failure?.detail ?? error.message;
+    error.message = failure !== undefined && detail.startsWith(failure.code)
+      ? failedDraw.site_id + ': ' + detail
+      : failedDraw.site_id + ': ' + (failure?.code ?? 'DRAW_FAILED') + ': ' + detail;
     (error as { planSiteId?: string }).planSiteId = failedDraw.site_id;
     throw error;
   }

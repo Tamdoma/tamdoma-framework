@@ -140,6 +140,13 @@ interface PlanQaNeed {
   questions: number;
   topics: number;
   scopes: Map<string, number>;
+  // network-distinct-slugs: per-site needs for the pools the exclusion
+  // consumes without replacement — neighborhoods per geo and the about slug
+  // file — plus topic_cluster, whose slug pool keeps per-site-max sizing.
+  neighborhoods: Map<string, number>;
+  about: number;
+  topicCluster: number;
+  questionDetail: number;
 }
 
 // Per-site QA needs exactly as expectedFiles computes them: persona cells in
@@ -170,11 +177,15 @@ function planQaNeeds(config: ConfigFile): Map<string, PlanQaNeed> {
       providers_path: '/nonexistent/providers.json',
       pool_paths: TEST_BOGUS_POOL_PATHS
     };
-    const need: PlanQaNeed = { questions: 0, topics: 0, scopes: new Map() };
+    const need: PlanQaNeed = { questions: 0, topics: 0, scopes: new Map(), neighborhoods: new Map(), about: 0, topicCluster: 0, questionDetail: 0 };
     for (const entry of requiredPoolCounts(input, cell)) {
       if (entry.pool === 'qa_questions') need.questions = entry.count;
       else if (entry.pool === 'qa_topics') need.topics = entry.count;
       else if (entry.pool === 'qa_geo_scopes') need.scopes.set(geoKey(geo), entry.count);
+      else if (entry.pool === 'neighborhoods') need.neighborhoods.set(geoKey(geo), entry.count);
+      else if (entry.pool === 'slug' && entry.page_kind === 'about') need.about = entry.count;
+      else if (entry.pool === 'slug' && entry.page_kind === 'topic_cluster') need.topicCluster = entry.count;
+      else if (entry.pool === 'slug' && entry.page_kind === 'question_detail') need.questionDetail = entry.count;
     }
     out.set(site.site_id, need);
   }
@@ -236,6 +247,22 @@ function padQaObs(doc: ObsFile, config: ConfigFile): void {
     const have = doc.neighborhoods.filter((entry) => entry.geo_key === key).length;
     for (let index = have; index < count; index += 1) {
       doc.neighborhoods.push({ ...sourced('Pad Borough ' + key + ' ' + letters(index)), geo_key: key });
+    }
+  }
+  // question_detail's slug file is a dead pool (drawn values come from
+  // qa-questions records) but expectedFiles still requires it at the
+  // largest single-site count — pad slug_pools to the max need.
+  const questionDetailMax = Math.max(0, ...[...needs.values()].map((need) => need.questionDetail));
+  if (questionDetailMax > 0) {
+    const have = doc.slug_pools.filter((entry) => entry.page_kind === 'question_detail' && entry.route_key === 'default').length;
+    for (let index = have; index < questionDetailMax; index += 1) {
+      doc.slug_pools.push({
+        value: 'pad-question-detail-' + letters(index),
+        page_kind: 'question_detail',
+        route_key: 'default',
+        source_url: 'https://pools.example.com/obs',
+        observed_at: '2026-09-26'
+      });
     }
   }
 }
@@ -366,6 +393,102 @@ describe("negative cases (plan C7)", () => {
     await expectHalt((doc) => {
       doc.slug_pools = doc.slug_pools.filter((entry) => entry.route_key !== "family_owned");
     }, { code: "POOL_COUNT_INSUFFICIENT", matches: [/slug pool service\/family_owned/, /have 0/, /need 4/] });
+  });
+
+  // network-distinct-slugs criterion 4/5 at build: the about slug file is
+  // shared without replacement, so its need is the sum over every site that
+  // draws it. Two entries cover any single site but not the three-site
+  // network — the #564 shape, caught before the first completed plan.
+  test("an about pool below the summed slug need names kind plus have plus need", async () => {
+    await expectHalt((doc) => {
+      doc.slug_pools = doc.slug_pools.filter((entry) => entry.page_kind !== "about");
+      doc.slug_pools.push(...["about-zero", "about-one"].map((value) => ({
+        value,
+        page_kind: "about",
+        route_key: "default",
+        source_url: "https://pools.example.com/obs",
+        observed_at: "2026-09-26"
+      })));
+    }, { code: "POOL_COUNT_INSUFFICIENT", matches: [/slug pool about\/default/, /have 2/, /need 3/] });
+  });
+
+  // Same property on neighborhoods: two Tucson partners share one file and
+  // draw service_city without replacement, so a file sized to site-1's need
+  // alone is short by site-2's.
+  test("a neighborhoods file below the summed service_city need names geo key plus have plus need", async () => {
+    const config: ConfigFile = {
+      network_id: "hood-summed-need-2026",
+      client: { industry: "plumbing" },
+      geography: { city: "Tucson", region: "AZ", country: "US" },
+      sites: [
+        { site_id: "site-1", site_type: "partner_business", target_city: "Tucson" },
+        { site_id: "site-2", site_type: "partner_business", target_city: "Tucson" }
+      ]
+    };
+    const needs = planQaNeeds(config);
+    const c1 = needs.get("site-1")!.neighborhoods.get("tucson-az") ?? 0;
+    const c2 = needs.get("site-2")!.neighborhoods.get("tucson-az") ?? 0;
+    expect(c1, "site-1 should draw service_city neighborhoods").toBeGreaterThan(0);
+    expect(c2, "site-2 should draw service_city neighborhoods").toBeGreaterThan(0);
+    await expectHalt((doc) => {
+      doc.network_id = "hood-summed-need-2026";
+      doc.slug_pools = doc.slug_pools.filter((entry) => entry.page_kind === "about" || entry.route_key !== "family_owned");
+      for (const archetype of ["family_owned", "local_expert", "luxury", "eco", "disruptor", "master_practitioner", "patient_teacher", "field_veteran", "methodical_diagnostician", "clinical", "editorial", "pragmatic"]) {
+        const stem = archetype.replace(/_/g, "-");
+        for (const kind of ["service", "service_city", "blog_post"]) {
+          for (let i = 0; i < 10; i += 1) {
+            doc.slug_pools.push({
+              value: `${kind.replace(/_/g, "-")}-${stem}-${i}`,
+              page_kind: kind,
+              route_key: archetype,
+              source_url: "https://pools.example.com/obs",
+              observed_at: "2026-09-26"
+            });
+          }
+        }
+      }
+      doc.neighborhoods = doc.neighborhoods.filter((entry) => entry.geo_key !== "tucson-az");
+      for (let i = 0; i < c1; i += 1) {
+        doc.neighborhoods.push({ ...sourced(`Pad Borough tucson ${i}`), geo_key: "tucson-az" });
+      }
+    }, { code: "POOL_COUNT_INSUFFICIENT", matches: [/neighborhoods tucson-az/, new RegExp(`have ${c1}`), new RegExp(`need ${c1 + c2}`)] }, config);
+  });
+
+  // Keep-max guard for kinds whose pool value never becomes a URL slug:
+  // topic_cluster's slug file sizes to the largest single-site draw, not
+  // the sum, so entries at the max must pass.
+  test("a topic_cluster slug pool at the max per-site need passes", async () => {
+    const dir = tempDir();
+    try {
+      const config: ConfigFile = {
+        network_id: "tc-max-need-2026",
+        client: { industry: "plumbing" },
+        geography: { city: "Tucson", region: "AZ", country: "US" },
+        sites: [
+          { site_id: "site-1", site_type: "local_qa", target_city: "Phoenix" },
+          { site_id: "site-2", site_type: "local_qa", target_city: "Tucson" }
+        ]
+      };
+      const needs = planQaNeeds(config);
+      const max = Math.max(needs.get("site-1")!.topicCluster, needs.get("site-2")!.topicCluster);
+      const obs = validObs();
+      obs.network_id = config.network_id;
+      padQaObs(obs, config);
+      obs.slug_pools = obs.slug_pools.filter((entry) => entry.page_kind !== "topic_cluster");
+      for (let i = 0; i < max; i += 1) {
+        obs.slug_pools.push({
+          value: `topic-cluster-${letters(i)}-${i}`,
+          page_kind: "topic_cluster",
+          route_key: "default",
+          source_url: "https://pools.example.com/obs",
+          observed_at: "2026-09-26"
+        });
+      }
+      const result = await runBuild(obs, config, dir);
+      expect(result.code, `build should pass with ${max} topic_cluster entries: ` + result.stderr).toBe(0);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 
@@ -648,6 +771,28 @@ describe("--check preflight (plan C9)", () => {
       expect(result.code).toBe(1);
       expect(result.stderr).toContain("HALT: FROZEN_POOLS_INVALID:");
       expect(result.stderr).toMatch(/name-topics\.json: size 0 below need 1/);
+      expect(treeHash(outputDir(dir))).toBe(before);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  // network-distinct-slugs criterion 4 at --check: the frozen about file
+  // covers any single site (have 2) but not the summed network need (3),
+  // so the preflight halts with file, size and need.
+  test("a frozen about pool below the summed need halts FROZEN_POOLS_INVALID naming size and need", async () => {
+    const dir = tempDir();
+    try {
+      await buildOnce(dir);
+      const aboutPath = join(outputDir(dir), "pools", "slug-pools", "about", "default.json");
+      const doc = readJson<{ slugs: string[] }>(aboutPath);
+      doc.slugs = doc.slugs.slice(0, 2);
+      writeFileSync(aboutPath, JSON.stringify(doc, null, 2) + "\n");
+      const before = treeHash(outputDir(dir));
+      const result = await check(dir);
+      expect(result.code).toBe(1);
+      expect(result.stderr).toContain("HALT: FROZEN_POOLS_INVALID:");
+      expect(result.stderr).toContain("slug pool about/default: size 2 below need 3");
       expect(treeHash(outputDir(dir))).toBe(before);
     } finally {
       rmSync(dir, { recursive: true, force: true });

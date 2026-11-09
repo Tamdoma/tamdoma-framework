@@ -90,7 +90,7 @@ const PROVIDER_NAMES = [
   'Sabino Canyon Plumbing',
 ];
 
-const NEIGHBORHOODS = ['civano', 'dunbar spring', 'elvira', 'flowing wells', 'glen heights', 'hedrick acres', 'menlo park', 'rite ranch'];
+const NEIGHBORHOODS = ['civano', 'dunbar spring', 'elvira', 'flowing wells', 'glen heights', 'hedrick acres', 'menlo park', 'rite ranch', 'saguaro vista', 'ironwood flats', 'mesquite row', 'prickly pear', 'ocotillo bend', 'palo verde', 'barrio azul', 'terra linda'];
 
 interface SiteSpec {
   site_id: string;
@@ -247,7 +247,7 @@ async function main(): Promise<void> {
   const { memoryHostingLedger } = await import(join(WORKTREE, '.claude/skills/_shared/libraries/hosting-ledger/index.ts'));
   const { runPlan } = await import(join(WORKTREE, '.claude/skills/arch-plan-satellite-network/scripts/network-plan.ts'));
   const { generatePersona } = await import(join(WORKTREE, '.claude/skills/arch-define-entity/scripts/generate-persona.ts'));
-  const { requiredPoolCounts } = await import(join(WORKTREE, '.claude/skills/arch-differentiate-satellite-anatomy/scripts/generate-sitemap.ts'));
+  const { requiredPoolCounts, URL_SLUG_POOL_KINDS } = await import(join(WORKTREE, '.claude/skills/arch-differentiate-satellite-anatomy/scripts/generate-sitemap.ts'));
   const weaver = await import(join(WORKTREE, '.claude/skills/write-satellite-content/scripts/content-weaver-contract.ts'));
   const { rankedListItems } = await import(join(WORKTREE, '.claude/skills/_shared/libraries/ranked-list.ts'));
 
@@ -334,10 +334,17 @@ async function main(): Promise<void> {
       }
       if (need.pool !== 'slug' || need.page_kind === null || need.route_key === null) continue;
       const file = join(POOLS_DIR, 'slug-pools', need.page_kind, need.route_key + '.json');
+      // network-distinct-slugs: URL-slug pools are shared without
+      // replacement, so the file sizes to the summed need across sites
+      // (other kinds keep the largest single-site need).
+      const urlSlug = URL_SLUG_POOL_KINDS.has(need.page_kind);
       const existing = existsSync(file) ? readJson<{ slugs: string[] }>(file).slugs.length : 0;
-      if (existing >= need.count + 4) continue;
+      const target = urlSlug ? existing + need.count + 4 : need.count + 4;
+      if (existing >= target) continue;
       writeJson(file, {
-        slugs: SLUG_WORDS.slice(0, need.count + 4).map((word) => need.page_kind!.replace(/_/g, '-') + '-' + word),
+        // Values are namespaced per file: a held slug value is unavailable
+        // network-wide, so files sharing words would collide by value.
+        slugs: SLUG_WORDS.slice(0, target).map((word) => need.page_kind!.replace(/_/g, '-') + '-' + need.route_key!.replace(/_/g, '-') + '-' + word),
       });
     }
   }

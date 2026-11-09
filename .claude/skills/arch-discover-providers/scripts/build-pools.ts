@@ -32,7 +32,7 @@ import {
   type HandoffInputs,
   type PersonaCell
 } from '../../arch-define-entity/scripts/generate-persona';
-import { requiredPoolCounts, type GenerateInput } from '../../arch-differentiate-satellite-anatomy/scripts/generate-sitemap';
+import { requiredPoolCounts, URL_SLUG_POOL_KINDS, type GenerateInput } from '../../arch-differentiate-satellite-anatomy/scripts/generate-sitemap';
 import { loadPoolSmellBans, poolCopyGroupsFromData, smellPoolValues } from '../../_shared/scripts/pool-smell';
 import {
   assertValidPageRecord,
@@ -328,12 +328,15 @@ function expectedFiles(outputDir: string, plans: SitePlan[]): Map<string, Expect
       if (need.pool === 'slug') {
         const pageKind = need.page_kind as PageKind;
         const routeKey = need.route_key as string;
-        put(
-          join(paths.slug_pool_dir, pageKind, `${routeKey}.json`),
-          need.count,
-          'slug-pool',
-          `slug pool ${pageKind}/${routeKey}`
-        );
+        const path = join(paths.slug_pool_dir, pageKind, `${routeKey}.json`);
+        // network-distinct-slugs: kinds whose pool value becomes the URL
+        // slug are shared without replacement, so the file sizes to the
+        // summed need; other kinds keep the largest single-site need.
+        const current = expected.get(path);
+        const next = URL_SLUG_POOL_KINDS.has(pageKind)
+          ? (current?.need ?? 0) + need.count
+          : Math.max(current?.need ?? 0, need.count);
+        expected.set(path, { path, need: next, kind: 'slug-pool', label: `slug pool ${pageKind}/${routeKey}` });
       } else if (need.pool === 'name_topics') {
         const path = paths.name_topics.kind === 'network' ? paths.name_topics.name_topics_path : join(poolsDir, 'name-topics.json');
         put(path, need.count, 'name-topics', 'name-topics.json');
@@ -350,7 +353,11 @@ function expectedFiles(outputDir: string, plans: SitePlan[]): Map<string, Expect
         const current = expected.get(path);
         expected.set(path, { path, need: (current?.need ?? 0) + need.count, kind: 'page-records', label: 'page-records.json' });
       } else if (need.pool === 'neighborhoods') {
-        put(paths.neighborhoods_path, need.count, 'neighborhoods', `neighborhoods ${basename(paths.neighborhoods_path, '.json')}`);
+        // service_city names are shared without replacement across sites in
+        // the same geography; the file sizes to the summed need.
+        const path = paths.neighborhoods_path;
+        const current = expected.get(path);
+        expected.set(path, { path, need: (current?.need ?? 0) + need.count, kind: 'neighborhoods', label: `neighborhoods ${basename(paths.neighborhoods_path, '.json')}` });
       } else {
         const path = paths.qa_geo_scopes_path;
         const current = expected.get(path);

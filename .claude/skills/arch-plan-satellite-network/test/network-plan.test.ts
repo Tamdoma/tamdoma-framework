@@ -189,9 +189,11 @@ function writeSizedPools(config: FullConfig): void {
     for (const need of needs) {
       if (need.pool === 'slug') {
         const key = need.page_kind + '/' + need.route_key;
-        slugNeeds.set(key, Math.max(slugNeeds.get(key) ?? 0, need.count));
+        // network-distinct-slugs: sites share one slug file without
+        // replacement, so the pool sizes to the summed need, not the max.
+        slugNeeds.set(key, (slugNeeds.get(key) ?? 0) + need.count);
       } else if (need.pool === 'neighborhoods') {
-        neighborhoodsNeed.set(geoKey(geo), Math.max(neighborhoodsNeed.get(geoKey(geo)) ?? 0, need.count));
+        neighborhoodsNeed.set(geoKey(geo), (neighborhoodsNeed.get(geoKey(geo)) ?? 0) + need.count);
       } else if (need.pool === 'qa_questions') {
         siteQaQuestions = need.count;
       } else if (need.pool === 'qa_topics') {
@@ -1273,9 +1275,17 @@ test('changed pools after a published snapshot halt PLAN_DRIFT before renames', 
 });
 
 test('a PLAN_DRIFT on the second affected site leaves every final path untouched (bytes + mtimes)', async () => {
-  const configPath = await setupNetwork(twoCityConfig);
+  // site-2 draws local_qa kinds (question_detail/topic_cluster/geo_cluster),
+  // which retained_url_slugs does not cover: mutating the qa pool moves its
+  // recorded pages while site-1's info_or_blog sitemap never reads it.
+  const qaDriftConfig = testConfig([
+    testSite('site-1', 'info_or_blog', 'Chicago'),
+    testSite('site-2', 'local_qa', 'Evanston')
+  ]);
+  (qaDriftConfig.strategy.site_type_distribution as Record<string, number>).local_qa = 1;
+  const configPath = await setupNetwork(qaDriftConfig);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
-  await publishAll(twoCityConfig, 'rev-1');
+  await publishAll(qaDriftConfig, 'rev-1');
   await pushCycle('cycle-1', [
     { site_id: 'site-1', state: 'open', ideas: [] },
     { site_id: 'site-2', state: 'open', ideas: [] }
@@ -1287,13 +1297,11 @@ test('a PLAN_DRIFT on the second affected site leaves every final path untouched
     const full = join(artifactRoot, rel);
     return [rel, { bytes: readFileSync(full), mtime: statSync(full).mtimeMs }] as const;
   }));
-  // Mutate a pool only site-2 draws: info_or_blog never reads service slugs.
-  const serviceDir = join(poolsDir, 'slug-pools', 'service');
-  for (const file of readdirSync(serviceDir)) {
-    const path = join(serviceDir, file);
-    const pool = JSON.parse(readFileSync(path, 'utf8')) as { slugs: string[] };
-    writeJson(path, { slugs: pool.slugs.map((slug) => slug + '-moved') });
-  }
+  // Mutate the qa-questions pool only site-2 draws: info_or_blog never reads
+  // question records.
+  const questionsPath = join(poolsDir, 'qa-questions.json');
+  const questions = JSON.parse(readFileSync(questionsPath, 'utf8')) as { questions: Array<{ question: string }> };
+  writeJson(questionsPath, { questions: questions.questions.map((record) => ({ ...record, question: record.question + ' (moved)' })) });
   const error = await planError(configPath);
   expect(error.message.includes('PLAN_DRIFT'), 'drifted inputs should halt PLAN_DRIFT, got: ' + error.message).toBe(true);
   expect((error as { planSiteId?: string }).planSiteId === 'site-2', 'the halt should be attributed to site-2, got: ' + String((error as { planSiteId?: string }).planSiteId)).toBe(true);
@@ -2553,11 +2561,13 @@ test('an update run refuses a region override before the first mutation', async 
 });
 
 // about-identity-title criteria 1 and 3: a 10-site network whose about slug
-// pool holds three slugs emits 10 distinct about display_title values, each
-// equal to its site's identity about_title; the shared preview draws the same
-// identity and agrees; schema name, brief title and exact-match anchor copy
-// carry the value; a rerun moves nothing; a recorded plan keeps recorded
-// titles through an update-cycle replan and the pages hash.
+// pool meets the summed need emits 10 distinct about display_title values,
+// each equal to its site's identity about_title, and 10 distinct slugs
+// (network-distinct-slugs); a pool one short of the summed need halts the
+// plan SLUG_POOL_TOO_SMALL; the shared preview draws the same identity and
+// agrees; schema name, brief title and exact-match anchor copy carry the
+// value; a rerun moves nothing; a recorded plan keeps recorded titles
+// through an update-cycle replan and the pages hash.
 describe('about identity titles', () => {
   const tenSites = Array.from({ length: 10 }, (_v, i) => testSite('site-' + String(i + 1), 'partner_business', 'Chicago'));
 
@@ -2580,18 +2590,25 @@ describe('about identity titles', () => {
     return ids;
   };
 
-  test('criterion 1: 10 sites on a 3-slug about pool draw 10 distinct identity titles and the preview agrees', async () => {
+  test('criterion 1: 10 sites on a summed-size about pool draw 10 distinct identity titles and distinct slugs, and the preview agrees', async () => {
     const configPath = await setupNetwork(testConfig(tenSites));
-    // Collapse the about slug pool to three slugs: slug draws may collide,
-    // titles may not. Re-seed the eligibility binding over the shrunken pool.
+    // Size the about slug pool to the summed need: every site must draw a
+    // slug no peer holds, and titles must still be distinct. Re-seed the
+    // eligibility binding over the written pool.
     const aboutPoolPath = join(poolsDir, 'slug-pools', 'about', 'default.json');
-    writeJson(aboutPoolPath, { slugs: ['our-story', 'about-us', 'our-team'] });
+    writeJson(aboutPoolPath, { slugs: Array.from({ length: 10 }, (_v, i) => 'about-pool-' + String(i)) });
     await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
     await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
 
     const titles = aboutTitles();
     expect(titles.size, 'every site should emit an about page').toBe(10);
-    expect(new Set(titles.values()).size, 'about titles must be distinct despite the 3-slug pool').toBe(10);
+    expect(new Set(titles.values()).size, 'about titles must be distinct across the network').toBe(10);
+    // network-distinct-slugs criterion 1: no two sites share the about slug.
+    const slugs = tenSites.map((site) => {
+      const sitemap = JSON.parse(readFileSync(join(artifactRoot, site.site_id, '03-ia', 'sitemap.json'), 'utf8')) as Sitemap;
+      return sitemap.pages.find((page) => page.page_kind === 'about')!.slug;
+    });
+    expect(new Set(slugs).size, 'about slugs must be distinct across the network').toBe(10);
     const identities = aboutIdentities();
     for (const [siteId, title] of titles) {
       const identityTitle = identities.get(siteId);
@@ -2630,6 +2647,18 @@ describe('about identity titles', () => {
     for (const [path, bytes] of before) {
       expect(after.get(path)?.equals(bytes) === true, path + ' should be byte-identical across the rerun').toBe(true);
     }
+  });
+
+  // network-distinct-slugs criterion 3 on the plan path: ten sites drawing
+  // from a nine-slug about pool cannot place the tenth without repeating a
+  // held slug, so the plan halts SLUG_POOL_TOO_SMALL naming the file.
+  test('a pool one short of the summed need halts the plan SLUG_POOL_TOO_SMALL', async () => {
+    const configPath = await setupNetwork(testConfig(tenSites));
+    writeJson(join(poolsDir, 'slug-pools', 'about', 'default.json'), { slugs: Array.from({ length: 9 }, (_v, i) => 'about-pool-' + String(i)) });
+    const error = await planError(configPath);
+    expect(error.message, 'the plan should halt on the short pool, got: ' + error.message).toContain('SLUG_POOL_TOO_SMALL');
+    const last = lastPlanEntry();
+    expect(last.status === 'failed' && last.site_id === 'site-10', 'the failed entry should name site-10, got ' + JSON.stringify(last)).toBe(true);
   });
 
   test('criterion 3: a recorded plan keeps recorded about titles through a replan and the pages hash stays current', async () => {
@@ -2710,6 +2739,125 @@ describe('about identity titles', () => {
     expect(about?.display_title, 'the kept site\'s about title stays the recorded identity title').toBe(recordedTitle);
     expect(lastPlanEntry().status).toBe('completed');
   });
+});
+
+// network-distinct-slugs criterion 6: a recorded network whose sitemaps
+// already repeat a pool-drawn slug keeps every recorded page through an
+// update cycle — no PLAN_DRIFT, no pool-size halt, recorded swaps still
+// apply — while a site whose recorded sitemap is gone picks fresh and still
+// avoids slugs its peers hold.
+test('network-distinct-slugs F1: a fresh earlier site avoids a later affected site\'s recorded slug', async () => {
+  const configPath: string = await setupNetwork(testConfig([
+    testSite('site-1', 'partner_business', 'Chicago'),
+    testSite('site-2', 'partner_business', 'Evanston')
+  ]));
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const firstPath: string = join(artifactRoot, 'site-1', '03-ia', 'sitemap.json');
+  const secondPath: string = join(artifactRoot, 'site-2', '03-ia', 'sitemap.json');
+  const first: Sitemap = loadSitemap(firstPath);
+  const second: Sitemap = loadSitemap(secondPath);
+  const repeatedSlug: string = first.pages.find((page) => page.page_kind === 'about')!.slug;
+  const oldSecondSlug: string = second.pages.find((page) => page.page_kind === 'about')!.slug;
+  writeJson(secondPath, {
+    ...second,
+    pages: second.pages.map((page) => page.slug === oldSecondSlug
+      ? { ...page, slug: repeatedSlug, url_path: '/' + repeatedSlug }
+      : page)
+  });
+  rmSync(firstPath);
+  await pushCycle('cycle-distinct-fresh-first', [
+    { site_id: 'site-1', state: 'open', ideas: [] },
+    { site_id: 'site-2', state: 'open', ideas: [] }
+  ]);
+
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+
+  const fresh: Sitemap = loadSitemap(firstPath);
+  const recorded: Sitemap = loadSitemap(secondPath);
+  expect(recorded.pages.find((page) => page.page_kind === 'about')!.slug).toBe(repeatedSlug);
+  expect(fresh.pages.find((page) => page.page_kind === 'about')!.slug).not.toBe(repeatedSlug);
+  expect(lastPlanEntry().status).toBe('completed');
+});
+
+test('network-distinct-slugs criterion 6: a repeated recorded slug keeps its page through an update cycle and swaps', async () => {
+  const twoSites = [
+    testSite('site-1', 'partner_business', 'Chicago'),
+    testSite('site-2', 'partner_business', 'Evanston')
+  ];
+  const configPath = await setupNetwork(testConfig(twoSites));
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const sitemapOf = (siteId: string): Sitemap => loadSitemap(join(artifactRoot, siteId, '03-ia', 'sitemap.json'));
+  const aboutOf = (siteId: string) => sitemapOf(siteId).pages.find((page) => page.page_kind === 'about');
+
+  // Age the network to the pre-exclusion shape #564 produced: rewrite site-1's
+  // recorded about slug to the value site-2 drew, in every slug-keyed
+  // artifact a re-plan diffs or preserves.
+  const repeatedSlug = aboutOf('site-2')!.slug;
+  const oldSlug = aboutOf('site-1')!.slug;
+  const renameSlug = (value: unknown): unknown => {
+    if (typeof value === 'string') return value.split(oldSlug).join(repeatedSlug);
+    if (Array.isArray(value)) return value.map(renameSlug);
+    if (value !== null && typeof value === 'object') {
+      return Object.fromEntries(Object.entries(value as Record<string, unknown>).map(([key, entry]) => [
+        key.split(oldSlug).join(repeatedSlug),
+        renameSlug(entry)
+      ]));
+    }
+    return value;
+  };
+  for (const rel of ['03-ia/sitemap.json', '02-schema/schema.json', '04-content/link-plan.json', '04-content/dilutors.json', '06-images/slot-plan.json']) {
+    const abs = join(artifactRoot, 'site-1', rel);
+    writeFileSync(abs, JSON.stringify(renameSlug(JSON.parse(readFileSync(abs, 'utf8'))), null, 2) + '\n');
+  }
+
+  // Deploy site-1 with the repeated slug; site-2 keeps its artifact sitemap
+  // but loses snapshot coverage. Deleting site-2's recorded copy leaves it
+  // unrecorded: its update-cycle picks are fresh under the exclusion.
+  await publishSnapshot(networkId, 'site-1', join(artifactRoot, 'site-1'), {
+    revision: 'rev-distinct-1',
+    dist_tree_hash: 'd'.repeat(64),
+    version_id: null,
+    deployed_at: NOW
+  });
+  rmSync(join(artifactRoot, 'site-2', '03-ia', 'sitemap.json'));
+
+  // A recorded dilutor swap on site-1's repeated-slug page must still land.
+  const dilutors = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '04-content', 'dilutors.json'), 'utf8')) as { pages: Array<{ slug: string; dilutors: Array<{ url: string }> }> };
+  const swapTarget = dilutors.pages.find((page) => page.slug === repeatedSlug)!;
+  const citations = (JSON.parse(readFileSync(join(artifactRoot, '00-network', 'citations.json'), 'utf8')) as { citations: Array<{ url: string }> }).citations;
+  const swapUrl = citations.find((citation) => !dilutors.pages.some((page) => page.dilutors.some((entry) => entry.url === citation.url)))!.url;
+
+  await pushCycle('cycle-distinct', [
+    {
+      site_id: 'site-1', state: 'open',
+      ideas: [{
+        idea: { kind: 'dilutor_refresh', idea_id: 'idea-swap-1', replace_url: swapTarget.dilutors[0].url, candidate_urls: [swapUrl] },
+        outcome: { status: 'applied', slugs: [repeatedSlug], dilutor_url: swapUrl },
+        planned_slug: null
+      } as CycleIdea]
+    },
+    { site_id: 'site-2', state: 'open', ideas: [] }
+  ]);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+
+  // site-1 kept the repeated slug verbatim and the recorded swap landed.
+  const afterAbout1 = aboutOf('site-1')!;
+  expect(afterAbout1.slug, 'site-1 keeps its recorded repeated slug').toBe(repeatedSlug);
+  const afterDilutors1 = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '04-content', 'dilutors.json'), 'utf8')) as { pages: Array<{ slug: string; dilutors: Array<{ url: string }> }> };
+  const swappedPage = afterDilutors1.pages.find((page) => page.slug === repeatedSlug)!;
+  expect(swappedPage.dilutors[0].url, 'the recorded swap should land on the repeated-slug page').toBe(swapUrl);
+
+  // site-2 drew fresh under exclusion: every URL-slug pick avoids the slugs
+  // site-1 holds, including the repeated slug. service_city files are
+  // scoped per geography (Chicago vs Evanston), so a cross-geo repeat is
+  // legal and excluded from this sweep.
+  const held1 = new Set(sitemapOf('site-1').pages.map((page) => page.page_kind + '/' + page.slug));
+  const urlKinds = new Set(['service', 'about', 'blog_post']);
+  for (const page of sitemapOf('site-2').pages) {
+    if (!urlKinds.has(page.page_kind)) continue;
+    expect(held1.has(page.page_kind + '/' + page.slug), 'site-2 should not re-pick a slug site-1 holds: ' + page.page_kind + '/' + page.slug).toBe(false);
+  }
+  expect(lastPlanEntry().status, 'the update replan should complete').toBe('completed');
 });
 
 // working-title-name criteria 1, 2, 4 and 5: a site with no override and no

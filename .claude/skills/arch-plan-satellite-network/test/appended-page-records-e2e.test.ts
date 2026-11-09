@@ -194,7 +194,9 @@ function partnerSlugEntries(): ObsSlugEntry[] {
     push('service_city', archetype, 5, 'coverage-' + stem);
     push('blog_post', archetype, 6, 'notebook-' + stem);
   }
-  push('about', 'default', 4, 'about');
+  // network-distinct-slugs: the about file is shared without replacement, so
+  // it must cover the summed per-site draw (one each across five sites).
+  push('about', 'default', 5, 'about');
   return entries;
 }
 
