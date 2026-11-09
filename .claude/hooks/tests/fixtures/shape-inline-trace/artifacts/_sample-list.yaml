@@ -24,6 +24,3 @@ stem_totals:
   SERVICE: 2
   LOCATION: 2
   PRODUCT: 1
-# Stem sources: homepage, service-a, location-a, product-a resolved via handoff pageType
-# (contentPath basename join); about resolved via frontmatter pageType (absent from handoff pages).
-# Excluded: service-b, location-b (stem already represented); draft (status: pending).

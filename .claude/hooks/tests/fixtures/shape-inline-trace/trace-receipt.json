@@ -1,6 +1,6 @@
 {
   "label": "live",
-  "source_revision": "927d1431b3cb4245a73ec304a548a5228e8828d5",
+  "source_revision": "5c26a7997a419b205274888e646524715cf65ad7",
   "sessions": [
     {
       "argv": [
@@ -17,17 +17,17 @@
         "Skill"
       ],
       "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-site-review",
-      "session_id": "428f7677-d08d-424e-9d03-de07f83389c3",
+      "session_id": "a8271d18-726c-4393-b014-9665cdb2c2d9",
       "dispatches": [
         {
-          "session_id": "428f7677-d08d-424e-9d03-de07f83389c3",
+          "session_id": "a8271d18-726c-4393-b014-9665cdb2c2d9",
           "skill": "design-create-components",
           "handoff_path": "/.spec/workspaces/trace/orchestrator/handoffs/shape-inline-001.json",
-          "tool_use_id": "toolu_01GJE6htEV4id269FTU3vcmB",
-          "agent_id": "aae01b5cda258122b",
+          "tool_use_id": "toolu_01JQwX1KDq1iVA4Xwya2sUdM",
+          "agent_id": "a17c0136774131385",
           "child_transcript_path": "child-transcript.jsonl",
-          "dispatched_at": "2026-10-17T23:29:41.149Z",
-          "stopped_at": "2026-10-17T23:34:42.012Z"
+          "dispatched_at": "2026-11-09T10:47:48.992Z",
+          "stopped_at": "2026-11-09T10:51:20.503Z"
         }
       ]
     }
@@ -35,7 +35,7 @@
   "gates": [],
   "extension": {
     "fixture": "stem-sampling",
-    "source_skill_tree": "9a6c8131c38af93a3d85997e86fbd06a5855ad1e",
+    "source_skill_tree": "9b988cff35be1e75ec1550bfa129cd2617e44c41",
     "capture_command": [
       "claude",
       "-p",
@@ -49,8 +49,8 @@
       "--allowedTools",
       "Skill"
     ],
-    "claude_version": "2.1.302 (Claude Code)",
-    "captured_at": "2026-10-17T23:29:37.682Z",
+    "claude_version": "2.1.319 (Claude Code)",
+    "captured_at": "2026-11-09T10:47:44.038Z",
     "handoff_path": "/.spec/workspaces/trace/orchestrator/handoffs/shape-inline-001.json",
     "expected_samples": [
       "homepage",
@@ -87,15 +87,15 @@
       "source": "frontmatter-pin"
     },
     "artifact_sha256": {
-      "child-transcript.jsonl": "e6956f2f25abfd57b7b0d5cd639ba842f3a03f139b29f72d9c61917a2f1273aa",
-      "artifacts/_sample-list.yaml": "d0cb96325b21c9bdf6489d2653048a7ef087055c9f61afc1b8284fb2bbf27e4d",
-      "artifacts/_section-inventory.yaml": "9f8abb97c93b35a1fc8cb71245feb9fdf9de0953a0799c129fba43124d4cbf6d",
+      "child-transcript.jsonl": "6d8b59ed631e4aa410af075638a1c4e7da5d12d0d8b69b6d3635da06b71a12e7",
+      "artifacts/_sample-list.yaml": "a35693ee2c652df6647d53ad970946b5bcb7321d44d12ed29d84f5b3ed087a0e",
+      "artifacts/_section-inventory.yaml": "f98110c8d231641c72482b5e9716951575af4b9fc6cf84476780a2f16f2ede05",
       "artifacts/content/manifest.yaml": "da132541025812c3e47ad4e74e00c95d6776277075043ad2f324e9ec2162c296",
-      "artifacts/handoff.json": "6d7626ae652a2d5499797f230dfd34227fb66e1dd23945743aabd684b45091f0",
+      "artifacts/handoff.json": "c5eaf1ff8698fd2dd204dfc5c6beff60d9acdaed16b816961acfdaeba8fc9844",
       "artifacts/shape-manifests/about.yaml": "8b66a7e6a9ca9fca4b287ab2ea5d64b2bbbf15ed8a5ac2ea5be86dad53917fbf",
       "artifacts/shape-manifests/homepage.yaml": "3b5d5be976d59ffa6fb1fe7350b3da23574d70b67642e309de0eb8a05ffea1e7",
       "artifacts/shape-manifests/location-a.yaml": "19304320f16746ffcc1dcdd8a9787119d67c018bd15b03125657b842b1a50b27",
-      "artifacts/shape-manifests/product-a.yaml": "1d259bd063f847bd7845c4999fc2ad9da491b053a12da731a51e80b017682040",
+      "artifacts/shape-manifests/product-a.yaml": "fbb63f08817df613f8a7f5dcd53c86c6a04f43af0a8e4b25ece4ffea7005f40b",
       "artifacts/shape-manifests/service-a.yaml": "a202603106fa6cdc7efc1d9be5d631a63073105e7ef18354ab2126e3083386d3"
     }
   }

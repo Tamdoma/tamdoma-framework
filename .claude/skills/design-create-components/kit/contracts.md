@@ -268,7 +268,7 @@ Written beside `_component-map.json` by component-construction. Records the vari
 
 ## _motion-record.json Schema
 
-Written beside `_component-map.json` by component-construction. Per-section record of what moves and the scenarios that verify it. A section with no motion has no entry.
+Written beside `_component-map.json` by component-construction. Per-section record of what moves and the scenarios that verify it. A section with no motion has no entry. The parity checker replays a scenario's actions and wait durations exactly as written, reading each observed `start` after load and each `end` after the actions, as the value the target reaches within the checker's deadline.
 
 ```json
 {

@@ -9,3 +9,4 @@ sections:
         word_count: 0
         position: first
         sample: ""
+        note: "PRODUCT page; e-commerce shape name pdp-layout preferred over generic product-detail"

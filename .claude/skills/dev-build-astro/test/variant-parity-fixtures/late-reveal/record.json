@@ -1,0 +1,24 @@
+{
+  "schema": "motion-record-v1",
+  "variant": "variant.html",
+  "sections": {
+    "hero": {
+      "description": "Progress bar fades in once the page scrolls; dist applies the end state 1500ms after the scroll event, past the record's 300ms wait.",
+      "scenarios": [
+        {
+          "id": "bar-fill",
+          "target": ".bar",
+          "actions": [
+            { "type": "scroll", "args": { "y": 800 } },
+            { "type": "wait", "args": { "ms": 300 } }
+          ],
+          "observe": [
+            { "property": "opacity", "start": "0.25", "end": "1" }
+          ],
+          "tolerance": "0.05",
+          "status": "automated"
+        }
+      ]
+    }
+  }
+}

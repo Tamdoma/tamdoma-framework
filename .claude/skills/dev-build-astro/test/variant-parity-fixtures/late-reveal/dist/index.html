@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Late reveal fixture</title>
+<style>
+  body { margin: 0; font-family: system-ui, sans-serif; }
+  section { padding: 48px 24px; }
+  .hero { min-height: 140vh; background: #eef; }
+  .tail { min-height: 60vh; }
+  .bar { position: fixed; top: 0; left: 0; right: 0; height: 4px; background: #06c; opacity: 0.25; transition: opacity 200ms linear; }
+  .bar.on { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="bar"></div>
+<section class="hero" data-section="hero">
+  <h1>Top</h1>
+</section>
+<section class="tail" data-section="tail">
+  <p>Bottom copy.</p>
+</section>
+<script>
+  var bar = document.querySelector('.bar');
+  document.addEventListener('scroll', function () { setTimeout(function () { bar.classList.add('on'); }, 1500); });
+</script>
+</body>
+</html>
