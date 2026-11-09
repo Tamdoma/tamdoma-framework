@@ -2749,6 +2749,39 @@ describe('about identity titles', () => {
 // update cycle — no PLAN_DRIFT, no pool-size halt, recorded swaps still
 // apply — while a site whose recorded sitemap is gone picks fresh and still
 // avoids slugs its peers hold.
+test('network-distinct-slugs F1: a fresh earlier site avoids a later affected site\'s recorded slug', async () => {
+  const configPath: string = await setupNetwork(testConfig([
+    testSite('site-1', 'partner_business', 'Chicago'),
+    testSite('site-2', 'partner_business', 'Evanston')
+  ]));
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const firstPath: string = join(artifactRoot, 'site-1', '03-ia', 'sitemap.json');
+  const secondPath: string = join(artifactRoot, 'site-2', '03-ia', 'sitemap.json');
+  const first: Sitemap = loadSitemap(firstPath);
+  const second: Sitemap = loadSitemap(secondPath);
+  const repeatedSlug: string = first.pages.find((page) => page.page_kind === 'about')!.slug;
+  const oldSecondSlug: string = second.pages.find((page) => page.page_kind === 'about')!.slug;
+  writeJson(secondPath, {
+    ...second,
+    pages: second.pages.map((page) => page.slug === oldSecondSlug
+      ? { ...page, slug: repeatedSlug, url_path: '/' + repeatedSlug }
+      : page)
+  });
+  rmSync(firstPath);
+  await pushCycle('cycle-distinct-fresh-first', [
+    { site_id: 'site-1', state: 'open', ideas: [] },
+    { site_id: 'site-2', state: 'open', ideas: [] }
+  ]);
+
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+
+  const fresh: Sitemap = loadSitemap(firstPath);
+  const recorded: Sitemap = loadSitemap(secondPath);
+  expect(recorded.pages.find((page) => page.page_kind === 'about')!.slug).toBe(repeatedSlug);
+  expect(fresh.pages.find((page) => page.page_kind === 'about')!.slug).not.toBe(repeatedSlug);
+  expect(lastPlanEntry().status).toBe('completed');
+});
+
 test('network-distinct-slugs criterion 6: a repeated recorded slug keeps its page through an update cycle and swaps', async () => {
   const twoSites = [
     testSite('site-1', 'partner_business', 'Chicago'),
