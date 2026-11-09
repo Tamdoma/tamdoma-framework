@@ -154,17 +154,17 @@ async function pollProps(page: Page, sc: Scenario, phase: 'start' | 'end', expec
     const bad: string[] = [];
     for (let i = 0; i < sc.observe.length; i += 1) {
       if (!within(observed[i], expected[i], tol)) {
-        bad.push(sc.observe[i].property + ' ' + phase + ': expected ' + expected[i] + ', got ' + observed[i] + ', elapsed ' + (Date.now() - startedAt) + 'ms');
+        bad.push(sc.observe[i].property + ' ' + phase + ': expected ' + expected[i] + ', got ' + observed[i] + ', elapsed ' + Math.round(performance.now() - startedAt) + 'ms');
       }
     }
-    if (!bad.length || Date.now() >= deadlineAt) return bad;
-    await page.waitForTimeout(Math.min(100, Math.max(0, deadlineAt - Date.now())));
+    if (!bad.length || performance.now() >= deadlineAt) return bad;
+    await page.waitForTimeout(Math.min(100, Math.max(0, deadlineAt - performance.now())));
   }
 }
 
 async function runScenario(page: Page, sc: Scenario): Promise<string | null> {
   if ((await page.locator(sc.target).count()) === 0) return 'target "' + sc.target + '" not found';
-  const startedAt = Date.now();
+  const startedAt = performance.now();
   const waitMs = sc.actions.reduce((ms, a) => ms + (a.type === 'wait' ? Number(a.args.ms ?? 0) : 0), 0);
   const deadlineAt = startedAt + 5000 + waitMs;
   const tol = Number.parseFloat(sc.tolerance);
