@@ -225,11 +225,7 @@ function writeGenericPools(): void {
   writeJson(join(POOLS_DIR, 'qa-topics.json'), { topics: [] });
   for (const city of [CITY_TUCSON, CITY_ABQ]) {
     const key = city.toLowerCase() + '-' + REGION.toLowerCase();
-    // network-distinct-slugs: service_city names are held network-wide, so
-    // each geo file carries distinct names at the summed partner need.
-    writeJson(join(POOLS_DIR, 'neighborhoods', key + '.json'), {
-      neighborhoods: NEIGHBORHOODS.map((name) => name + ' ' + key.slice(0, key.indexOf('-'))),
-    });
+    writeJson(join(POOLS_DIR, 'neighborhoods', key + '.json'), { neighborhoods: NEIGHBORHOODS });
     writeJson(join(POOLS_DIR, 'qa-geo-scopes', key + '.json'), { scopes: ['north side ' + city.toLowerCase(), 'south side ' + city.toLowerCase()] });
   }
 }

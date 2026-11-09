@@ -221,10 +221,7 @@ function writeSizedPools(config: FullConfig): void {
     writeJson(join(poolsDir, 'slug-pools', kind, route + '.json'), { slugs });
   }
   for (const [key, count] of neighborhoodsNeed) {
-    // Values are geo-distinct: service_city slugs are excluded network-wide
-    // (network-distinct-slugs), so names shared across geography files would
-    // count as held and empty a later site's replacement candidates.
-    writeJson(join(poolsDir, 'neighborhoods', key + '.json'), { neighborhoods: Array.from({ length: count + 2 }, (_v, i) => 'Fixture Borough ' + key + ' ' + String(i)) });
+    writeJson(join(poolsDir, 'neighborhoods', key + '.json'), { neighborhoods: Array.from({ length: count + 2 }, (_v, i) => 'Fixture Borough ' + String(i)) });
   }
   for (const [key, counts] of geoScopeNeed) {
     const total = counts.reduce((sum, count) => sum + count, 0) + Math.max(...counts);
@@ -2851,9 +2848,11 @@ test('network-distinct-slugs criterion 6: a repeated recorded slug keeps its pag
   expect(swappedPage.dilutors[0].url, 'the recorded swap should land on the repeated-slug page').toBe(swapUrl);
 
   // site-2 drew fresh under exclusion: every URL-slug pick avoids the slugs
-  // site-1 holds, including the repeated slug.
+  // site-1 holds, including the repeated slug. service_city files are
+  // scoped per geography (Chicago vs Evanston), so a cross-geo repeat is
+  // legal and excluded from this sweep.
   const held1 = new Set(sitemapOf('site-1').pages.map((page) => page.page_kind + '/' + page.slug));
-  const urlKinds = new Set(['service', 'service_city', 'about', 'blog_post']);
+  const urlKinds = new Set(['service', 'about', 'blog_post']);
   for (const page of sitemapOf('site-2').pages) {
     if (!urlKinds.has(page.page_kind)) continue;
     expect(held1.has(page.page_kind + '/' + page.slug), 'site-2 should not re-pick a slug site-1 holds: ' + page.page_kind + '/' + page.slug).toBe(false);

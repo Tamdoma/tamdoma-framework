@@ -39,6 +39,7 @@ import {
 import {
   networkPoolPaths,
   effectiveSiteGeography,
+  geoKey,
   slugify,
   type PoolPaths,
   type SiteGeography
@@ -299,8 +300,10 @@ interface PeerDrawState {
   qaIdentities: { questionSlugs: string[]; topicSlugs: string[]; geoScopeSlugs: string[] };
   // network-distinct-slugs: the peer's recorded URL slugs for the kinds
   // whose pool value becomes the slug (URL_SLUG_POOL_KINDS) plus
-  // service_city.
+  // service_city, paired with the recorded geography so service_city holds
+  // scope to its neighborhoods file.
   urlSlugs: Partial<Record<PageKind, string[]>>;
+  geo: SiteGeography;
 }
 
 // A peer contributes its recorded cell, contact pair and record ids; a
@@ -351,7 +354,8 @@ function peerDrawState(artifactRoot: string, siteId: string, missing: string[]):
         acc[page.page_kind] = [...(acc[page.page_kind] ?? []), page.slug];
       }
       return acc;
-    }, {})
+    }, {}),
+    geo: sitemap.geography
   };
 }
 
@@ -822,17 +826,23 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
     for (const slug of peer.qaIdentities.topicSlugs) excludedQaTopicSlugs.add(slug);
     for (const slug of peer.qaIdentities.geoScopeSlugs) excludedQaGeoScopeSlugs.add(slug);
   }
-  // network-distinct-slugs: every pool-drawn URL slug held by recorded peers
-  // or sites drawn earlier in config order, across all URL-slug kinds — a
-  // held value is unavailable to any kind since equal slugs share url_path.
+  // network-distinct-slugs: pool-drawn URL slugs held by recorded peers,
+  // affected sites' recorded sitemaps, and sites drawn earlier in config
+  // order, scoped per kind (brief criterion 1's "same page kind") and, for
+  // service_city, per geography file (neighborhood files are discovered
+  // and sized per geography; equal names in other geographies stay legal).
   // A re-planned site's own recorded slugs are subtracted at draw time (F2).
-  const heldUrlSlugs = new Set<string>();
-  const holdSlug = (slug: string): void => {
-    heldUrlSlugs.add(slug);
+  const heldUrlSlugs = new Map<string, Set<string>>();
+  const holdSlug = (key: string, slug: string): void => {
+    const set = heldUrlSlugs.get(key) ?? new Set<string>();
+    set.add(slug);
+    heldUrlSlugs.set(key, set);
   };
+  const holdKey = (page: SitemapPage, geo: SiteGeography): string =>
+    page.page_kind === 'service_city' ? 'service_city/' + geoKey(geo) : page.page_kind;
   for (const peer of peers.values()) {
-    for (const slugs of Object.values(peer.urlSlugs)) {
-      for (const slug of slugs) holdSlug(slug);
+    for (const [kind, slugs] of Object.entries(peer.urlSlugs)) {
+      for (const slug of slugs) holdSlug(kind === 'service_city' ? 'service_city/' + geoKey(peer.geo) : kind, slug);
     }
   }
   const recordedSitemapPaths: Map<string, string> = new Map<string, string>();
@@ -846,8 +856,9 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
         : existsSync(artifactPath) ? artifactPath : null;
       if (recordedPath === null) continue;
       recordedSitemapPaths.set(siteId, recordedPath);
+      const recordedGeo = loadSitemap(recordedPath).geography;
       for (const page of loadSitemap(recordedPath).pages) {
-        if (URL_SLUG_POOL_KINDS.has(page.page_kind) || page.page_kind === 'service_city') holdSlug(page.slug);
+        if (URL_SLUG_POOL_KINDS.has(page.page_kind) || page.page_kind === 'service_city') holdSlug(holdKey(page, recordedGeo), page.slug);
       }
     }
   }
@@ -1083,8 +1094,12 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
         },
         excluded_url_slugs: Object.fromEntries(
           [...URL_SLUG_POOL_KINDS, 'service_city' as const].map((kind) => {
-            const own = new Set((recordedSitemap?.pages ?? []).map((page) => page.slug));
-            return [kind, [...heldUrlSlugs].filter((slug) => !own.has(slug))];
+            const key = kind === 'service_city' ? 'service_city/' + geoKey(geo) : kind;
+            const held = heldUrlSlugs.get(key) ?? new Set<string>();
+            return [
+              kind,
+              [...held].filter((slug) => !(recordedSitemap?.pages ?? []).some((page) => page.page_kind === kind && page.slug === slug))
+            ];
           })
         ),
         retained_url_slugs: Object.fromEntries(
@@ -1134,7 +1149,7 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
     }
     for (const page of drawnSitemap.pages) {
       if (page.record_id !== undefined) excludedRecordIds.add(page.record_id);
-      if (URL_SLUG_POOL_KINDS.has(page.page_kind) || page.page_kind === 'service_city') holdSlug(page.slug);
+      if (URL_SLUG_POOL_KINDS.has(page.page_kind) || page.page_kind === 'service_city') holdSlug(holdKey(page, geo), page.slug);
     }
     if (site.site_type === 'local_qa') {
       for (const page of drawnSitemap.pages) {
@@ -1193,7 +1208,7 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
     // A re-planned site's own appended pages hold their slugs for later
     // sites, never for itself: the exclusion set was copied before this.
     for (const page of appended) {
-      holdSlug(page.slug);
+      holdSlug(page.page_kind, page.slug);
     }
 
     // Dilutor counts through the same digestMod formula as allocateDilutors;

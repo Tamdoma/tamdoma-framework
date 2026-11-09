@@ -447,7 +447,7 @@ function padDrawnPools(result: DrawPreview): void {
 		const doc = JSON.parse(readFileSync(file, 'utf8')) as { slugs?: string[]; neighborhoods?: string[] };
 		const list = doc.slugs ?? doc.neighborhoods ?? [];
 		if (list.length >= count) continue;
-		const stem = rel.split('/')[1];
+		const stem = rel.split('/').slice(1).join('-');
 		const padded = Array.from({ length: count }, (_v, i) =>
 			doc.neighborhoods !== undefined ? 'Fixture Neighborhood ' + stem + ' ' + String(i) : stem + '-fixture-' + String(i));
 		writeFileSync(file, JSON.stringify(doc.neighborhoods !== undefined ? { ...doc, neighborhoods: padded } : { ...doc, slugs: padded }, null, 2) + '\n');
