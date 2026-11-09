@@ -1,97 +1,45 @@
 version: 1
-sampled_pages: [homepage, about, service-a, location-a, product-a]
 total_shapes: 5
 total_unique: 5
-variant_sections:
-  - section_id: hero
-    source: variant
-    position: 1
-    html_pattern: "section > h1 + p"
-    background: ""
-    decorations: []
-    wrapper: null
-    motion_attributes: []
-    code: []   # carried .hero selector is defined but not applied to any variant element
-  - section_id: cards
-    source: variant
-    position: 2
-    html_pattern: "section > div.cards > article"
-    background: ""
-    decorations: []
-    wrapper: grid
-    motion_attributes: []
-    code: [".cards"]
 shapes:
   - type: hero
     frequency: 1
-    stem_total: 2
     page_types: [CUSTOM]
     section_ids: [hero]
     variant_match: comp-section-hero
     status: matched
-    source: variant
     best_sample: { from_page: homepage, heading: null, word_count: 0 }
   - type: story
     frequency: 1
-    stem_total: 2
     page_types: [CUSTOM]
     section_ids: [story]
     variant_match: null
     status: unmatched
-    source: content
     best_sample: { from_page: about, heading: null, word_count: 0 }
   - type: service-detail
     frequency: 1
-    stem_total: 2
     page_types: [SERVICE]
     section_ids: [service-detail]
     variant_match: null
     status: unmatched
-    source: content
     best_sample: { from_page: service-a, heading: null, word_count: 0 }
   - type: location-detail
     frequency: 1
-    stem_total: 2
     page_types: [LOCATION]
     section_ids: [location-detail]
     variant_match: null
     status: unmatched
-    source: content
     best_sample: { from_page: location-a, heading: null, word_count: 0 }
   - type: pdp-layout
     frequency: 1
-    stem_total: 1
     page_types: [PRODUCT]
     section_ids: [product-detail]
     variant_match: null
     status: unmatched
-    source: content
     best_sample: { from_page: product-a, heading: null, word_count: 0 }
-# E-commerce Coverage Contract injection (ecommerce_page_types: [{token: product, url: /products/a/}])
-injected_shapes:
-  - type: product-specs
-    status: needs-creation
-    source: content
-    variant_match: null
-    notes: "required by ecommerce coverage contract row 2"
-  - type: subscribe-save
-    status: needs-creation
-    source: content
-    variant_match: null
-    notes: "required by ecommerce coverage contract row 3"
-  - type: cross-sell
-    status: needs-creation
-    source: content
-    variant_match: null
-    notes: "required by ecommerce coverage contract row 4"
-  - type: trust-signal-bar
-    status: needs-creation
-    source: content
-    variant_match: null
-    notes: "required by ecommerce coverage contract row 13"
-  - type: service-cross-link
-    status: needs-creation
-    source: content
-    variant_match: null
-    notes: "required by ecommerce coverage contract row 14"
-# Row 1 (pdp-layout) is already present from product-a content shape; not re-injected.
+ecommerce_injected:
+  - { type: product-specs, status: needs-creation, source: content, variant_match: null, notes: "required by ecommerce coverage contract row 2" }
+  - { type: subscribe-save, status: needs-creation, source: content, variant_match: null, notes: "required by ecommerce coverage contract row 3" }
+  - { type: cross-sell, status: needs-creation, source: content, variant_match: null, notes: "required by ecommerce coverage contract row 4" }
+  - { type: trust-signal-bar, status: needs-creation, source: content, variant_match: null, notes: "required by ecommerce coverage contract row 13" }
+  - { type: service-cross-link, status: needs-creation, source: content, variant_match: null, notes: "required by ecommerce coverage contract row 14" }
