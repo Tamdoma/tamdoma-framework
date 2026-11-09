@@ -138,15 +138,37 @@ function within(observed: string, expected: string, tol: number): boolean {
   return Math.abs(o - e) <= tol;
 }
 
-async function readProp(page: Page, target: string, prop: string): Promise<string> {
-  return page.locator(target).first().evaluate((el, p) => getComputedStyle(el).getPropertyValue(p), prop);
+// One synchronous snapshot of every observed property (Q1's single-snapshot
+// rule): the evaluate runs all computed-style reads in one browser task.
+async function readProps(page: Page, target: string, props: string[]): Promise<string[]> {
+  return page.locator(target).first().evaluate((el, ps) => ps.map((p) => getComputedStyle(el).getPropertyValue(p)), props);
+}
+
+// Bounded wait on a declared state: snapshot first, judge the shared scenario
+// deadline after the read, poll every 100 ms (capped by remaining time).
+// When the deadline has passed the call still returns one snapshot's verdict.
+async function pollProps(page: Page, sc: Scenario, phase: 'start' | 'end', expected: string[], tol: number, deadlineAt: number, startedAt: number): Promise<string[]> {
+  const props = sc.observe.map((o) => o.property);
+  for (;;) {
+    const observed = await readProps(page, sc.target, props);
+    const bad: string[] = [];
+    for (let i = 0; i < sc.observe.length; i += 1) {
+      if (!within(observed[i], expected[i], tol)) {
+        bad.push(sc.observe[i].property + ' ' + phase + ': expected ' + expected[i] + ', got ' + observed[i] + ', elapsed ' + (Date.now() - startedAt) + 'ms');
+      }
+    }
+    if (!bad.length || Date.now() >= deadlineAt) return bad;
+    await page.waitForTimeout(Math.min(100, Math.max(0, deadlineAt - Date.now())));
+  }
 }
 
 async function runScenario(page: Page, sc: Scenario): Promise<string | null> {
   if ((await page.locator(sc.target).count()) === 0) return 'target "' + sc.target + '" not found';
+  const startedAt = Date.now();
+  const waitMs = sc.actions.reduce((ms, a) => ms + (a.type === 'wait' ? Number(a.args.ms ?? 0) : 0), 0);
+  const deadlineAt = startedAt + 5000 + waitMs;
   const tol = Number.parseFloat(sc.tolerance);
-  const startObserved: string[] = [];
-  for (const o of sc.observe) startObserved.push(await readProp(page, sc.target, o.property));
+  const bad = await pollProps(page, sc, 'start', sc.observe.map((o) => o.start), tol, deadlineAt, startedAt);
   for (const a of sc.actions) {
     const sel = typeof a.args.selector === 'string' ? a.args.selector : sc.target;
     const loc = page.locator(sel).first();
@@ -160,13 +182,7 @@ async function runScenario(page: Page, sc: Scenario): Promise<string | null> {
     else if (a.type === 'wait') await page.waitForTimeout(Number(a.args.ms ?? 0));
     else return 'unknown action type "' + a.type + '"';
   }
-  const bad: string[] = [];
-  for (let i = 0; i < sc.observe.length; i += 1) {
-    const o = sc.observe[i];
-    const end = await readProp(page, sc.target, o.property);
-    if (!within(startObserved[i], o.start, tol)) bad.push(o.property + ' start: expected ' + o.start + ', got ' + startObserved[i]);
-    if (!within(end, o.end, tol)) bad.push(o.property + ' end: expected ' + o.end + ', got ' + end);
-  }
+  bad.push(...await pollProps(page, sc, 'end', sc.observe.map((o) => o.end), tol, deadlineAt, startedAt));
   return bad.length ? bad.join('; ') : null;
 }
 
@@ -243,7 +259,6 @@ export async function runParity(opts: Options, deps: ParityDeps = {}): Promise<{
             continue;
           }
           await page.goto(distUrl, { waitUntil: 'load' });
-          await page.waitForTimeout(200);
           const err = await runScenario(page, sc);
           push(name, err ? [err] : [], 'start/end within tolerance ' + sc.tolerance);
         }
