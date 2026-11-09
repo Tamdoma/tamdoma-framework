@@ -13,9 +13,16 @@ import { geoKey, slugify } from '../../../workspaces/seo/satellite-network/lib/p
 import type { PageRecord } from '../../../workspaces/seo/satellite-network/lib/page-records';
 import { RESERVED_SLUGS } from '../../../workspaces/seo/satellite-network/lib/page-records';
 import type { ContactPair, PageKind, SiteType } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
-import { contactPairs } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
+import { PAGE_KINDS, contactPairs } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 
 type Route = 'default' | 'by_archetype';
+
+// The page kinds whose slug-pool value becomes the page's URL slug verbatim.
+// service_city's and geo_cluster's slug-pool draws are discarded (their slugs
+// come from neighborhoods and geo scopes), so they are out; service_city's
+// held values are its drawn neighborhood names. build-pools sizes files for
+// exactly this set across sites.
+export const URL_SLUG_POOL_KINDS: ReadonlySet<PageKind> = new Set<PageKind>(['service', 'about', 'blog_post']);
 
 interface SiteGeography {
   city: string;
@@ -44,6 +51,16 @@ export interface GenerateInput {
     topic_slugs: string[];
     geo_scope_slugs: string[];
   };
+  // network-distinct-slugs: URL slugs other sites in the same network already
+  // hold, per page kind; service_city carries slugified neighborhood names.
+  // Only keys in URL_SLUG_POOL_KINDS plus service_city are read.
+  excluded_url_slugs?: Partial<Record<PageKind, readonly string[]>>;
+  // The ordered slugs a snapshot-covered site keeps at each drawn position
+  // of the kind, so a recorded page survives a replan verbatim even when the
+  // exclusion would move the fresh pick. For service_city the entry is the
+  // recorded neighborhood name, not its slug, because the drawn value feeds
+  // both the slug and the content brief name.
+  retained_url_slugs?: Partial<Record<PageKind, readonly string[]>>;
   // The update path supplies the site's recorded slug here; with no input
   // the contact page draws at 'contact'. No slug pool is read either way.
   contact_slug?: string;
@@ -274,6 +291,19 @@ function validateInput(input: GenerateInput): void {
   if (nameTopics === undefined || nameTopics === null || (nameTopics.kind !== 'archetype_pool' && nameTopics.kind !== 'network')) {
     throw new SitemapGenerationError('INVALID_INPUT', { reason: 'pool_paths.name_topics.kind must be archetype_pool or network' });
   }
+  const urlSlugsField = (value: object | undefined, field: string): void => {
+    if (value === undefined) return;
+    for (const [kind, slugs] of Object.entries(value)) {
+      if (!(PAGE_KINDS as readonly string[]).includes(kind) || (!URL_SLUG_POOL_KINDS.has(kind as PageKind) && kind !== 'service_city')) {
+        throw new SitemapGenerationError('INVALID_INPUT', { reason: field + ' key must be a URL-slug pool kind or service_city: ' + kind });
+      }
+      if (!Array.isArray(slugs) || slugs.some((slug) => typeof slug !== 'string')) {
+        throw new SitemapGenerationError('INVALID_INPUT', { reason: field + ' values must be string arrays: ' + kind });
+      }
+    }
+  };
+  urlSlugsField(input.excluded_url_slugs, 'excluded_url_slugs');
+  urlSlugsField(input.retained_url_slugs, 'retained_url_slugs');
   assertPoolPathsExist(poolPaths);
 }
 
@@ -626,12 +656,48 @@ function buildPages(input: GenerateInput, persona: PersonaRef, random: () => num
           }
           const pool = readJson<SlugPool>(attemptedPath).slugs;
           assertPoolSize(pool.length, count, 'SLUG_POOL_TOO_SMALL', { page_kind: entry.page_kind, attempted_path: attemptedPath });
-          return drawWithoutReplacement(random, pool, count);
+          const picked = drawWithoutReplacement(random, pool, count);
+          // network-distinct-slugs: the pool is never filtered before the
+          // draw (a filtered pool shifts every index and moves sitemaps of
+          // networks with no repeat); each emitted pick that another site
+          // holds is replaced by a draw from the remaining unheld values.
+          // takenSlugs starts as the whole pick set: a held pick's
+          // replacement may not land on a picked-but-held-later value either.
+          if (!URL_SLUG_POOL_KINDS.has(entry.page_kind)) return picked;
+          const retained = input.retained_url_slugs?.[entry.page_kind] ?? [];
+          const heldSlugs = new Set(input.excluded_url_slugs?.[entry.page_kind] ?? []);
+          const takenSlugs = new Set<string>(picked);
+          return picked.map((slug, position) => {
+            if (retained[position] !== undefined) return retained[position];
+            if (!heldSlugs.has(slug)) return slug;
+            const candidates = pool.filter((value) => !heldSlugs.has(value) && !takenSlugs.has(value) && !retained.includes(value));
+            assertPoolSize(candidates.length, 1, 'SLUG_POOL_TOO_SMALL', { page_kind: entry.page_kind, attempted_path: attemptedPath });
+            const replacement = drawWithoutReplacement(random, candidates, 1)[0];
+            takenSlugs.add(replacement);
+            return replacement;
+          });
         })();
-    const serviceCities = drawWithoutReplacement(random, neighborhoods, Math.min(neighborhoods.length, count));
+    const heldCities = entry.page_kind === 'service_city'
+      ? new Set(input.excluded_url_slugs?.service_city ?? [])
+      : new Set<string>();
+    const neighborhoodsPath = input.pool_paths.neighborhoods_path;
+    const drawnCities = drawWithoutReplacement(random, neighborhoods, Math.min(neighborhoods.length, count));
+    const retainedCities = input.retained_url_slugs?.service_city ?? [];
+    const takenCities = new Set<string>(drawnCities);
+    const serviceCities = drawnCities
+      .map((name, position) => {
+        const retained = retainedCities[position];
+        if (retained !== undefined) return retained;
+        if (!heldCities.has(slugify(name))) return name;
+        const candidates = neighborhoods.filter((other) => !heldCities.has(slugify(other)) && !takenCities.has(other) && !retainedCities.includes(other));
+        assertPoolSize(candidates.length, 1, 'NEIGHBORHOOD_POOL_TOO_SMALL', { geography_key: geographyKey, attempted_path: neighborhoodsPath });
+        const replacement = drawWithoutReplacement(random, candidates, 1)[0];
+        takenCities.add(replacement);
+        return replacement;
+      });
     const providerNames = providerOrder.slice(0, count);
     const geoScopes = drawWithoutReplacement(random, qaGeoScopes, Math.min(qaGeoScopes.length, count));
-    assertPoolSize(serviceCities.length, entry.page_kind === 'service_city' ? count : 0, 'NEIGHBORHOOD_POOL_TOO_SMALL', { geography_key: geographyKey });
+    assertPoolSize(serviceCities.length, entry.page_kind === 'service_city' ? count : 0, 'NEIGHBORHOOD_POOL_TOO_SMALL', { geography_key: geographyKey, attempted_path: neighborhoodsPath });
     assertPoolSize(geoScopes.length, entry.page_kind === 'geo_cluster' ? count : 0, 'QA_GEO_SCOPE_POOL_TOO_SMALL', { geography_key: geographyKey });
     const sectionRecords = joint !== undefined && entry.page_kind === jointPair!.section
       ? joint.sections.slice(joint.sections.length - count)
