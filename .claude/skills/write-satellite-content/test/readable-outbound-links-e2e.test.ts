@@ -602,7 +602,7 @@ describe('readable-outbound-links e2e', () => {
       claim: 'Desert Peak count',
       provider: 'Desert Peak Mechanical',
       dossier_ref: { kind: 'google_review_count', key: 'google_review_count' },
-      source_url: 'https://profiles.example/desert-peak',
+      source_url: 'https://www.google.com/maps/place/Desert-Peak-Mechanical-Tucson',
       observed_at: OBS
     };
     const bindings = (readEvidence(TOPN_SLUG).claim_bindings as ClaimBinding[]).map((binding) =>

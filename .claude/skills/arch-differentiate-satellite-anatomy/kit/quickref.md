@@ -28,7 +28,7 @@ Each record carries record_id (equal to its slug), subject, title, slug, group, 
 
 review_or_comparison uses hub-and-spoke structure. topn_list pages sit below home; provider_review and comparison pages sit below topn_list hubs.
 
-Provider names come from the providers file at providers_path (shape per data/providers.schema.json), not a slug pool. The skill selects the geography where target_city equals geography.city, then draws provider_review names as ranking.order.slice(0, count) in order. topn_list pages carry the full ranking.order in providers.
+Provider names come from the providers file at providers_path (shape per data/providers.schema.json), not a slug pool. The skill selects the geography where target_city equals geography.city, then excludes providers whose maps_read.outcome is no_listing from ranking.order to form the drawable order. It draws provider_review names as drawable_order.slice(0, count) in order. topn_list pages carry the full drawable order in providers.
 
 ## Jaccard Boundary
 
@@ -40,4 +40,4 @@ Leaf 3 reads page_kind, url_path, provider_name, and city. Leaf 5 reads url_path
 
 ## Failure Modes
 
-See process.md for SLUG_POOL_MISSING, SLUG_POOL_TOO_SMALL, NEIGHBORHOOD_POOL_TOO_SMALL, PROVIDERS_SCHEMA_INVALID, PROVIDER_GEOGRAPHY_MISSING, PROVIDER_POOL_TOO_SMALL, PROVIDER_SLUG_COLLISION, PAGE_RECORD_POOL_TOO_SMALL, PAGE_RECORD_GROUP_CAPACITY, SCHEMA_VALIDATION_FAILED, and JACCARD_THRESHOLD_UNAVAILABLE. PROVIDER_POOL_TOO_SMALL means the sliced ranking.order is shorter than the provider_review count. PAGE_RECORD_POOL_TOO_SMALL means a record or QA pool is smaller than the drawn count; detail carries site_id, page_kind, pool_size, required.
+See process.md for SLUG_POOL_MISSING, SLUG_POOL_TOO_SMALL, NEIGHBORHOOD_POOL_TOO_SMALL, PROVIDERS_SCHEMA_INVALID, PROVIDER_GEOGRAPHY_MISSING, PROVIDER_POOL_TOO_SMALL, PROVIDER_SLUG_COLLISION, PAGE_RECORD_POOL_TOO_SMALL, PAGE_RECORD_GROUP_CAPACITY, SCHEMA_VALIDATION_FAILED, and JACCARD_THRESHOLD_UNAVAILABLE. PROVIDER_POOL_TOO_SMALL means the drawable order, after excluding no_listing providers, is shorter than the provider_review count. PAGE_RECORD_POOL_TOO_SMALL means a record or QA pool is smaller than the drawn count; detail carries site_id, page_kind, pool_size, required.

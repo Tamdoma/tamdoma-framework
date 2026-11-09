@@ -248,11 +248,46 @@
             }
           ]
         },
+        "maps_read": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/mapsRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "facts": {
           "type": "array",
           "items": {
             "$ref": "#/$defs/fact"
           }
+        }
+      }
+    },
+    "mapsRead": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "url",
+        "observed_at",
+        "outcome"
+      ],
+      "properties": {
+        "url": {
+          "type": "string",
+          "minLength": 1
+        },
+        "observed_at": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "outcome": {
+          "enum": [
+            "profile",
+            "no_listing"
+          ]
         }
       }
     },

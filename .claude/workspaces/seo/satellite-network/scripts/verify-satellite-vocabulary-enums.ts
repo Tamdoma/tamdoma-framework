@@ -190,6 +190,7 @@ const OWNER_TABLE: Record<string, Owner> = {
   [SITEMAP_SCHEMA + '/allOf/2/then/properties/pages/items/properties/page_kind']: SUB(VOCAB_TS, 'PAGE_KINDS'),
   [SITEMAP_SCHEMA + '/allOf/3/then/properties/pages/items/properties/page_kind']: SUB(VOCAB_TS, 'PAGE_KINDS'),
   [SKILL('arch-differentiate-satellite-anatomy/data/providers.schema.json') + '::/properties/geographies/items/properties/ranking/properties/direction']: L(SITEMAP_TS, 'direction'),
+  [SKILL('arch-differentiate-satellite-anatomy/data/providers.schema.json') + '::/$defs/mapsRead/properties/outcome']: L(SKILL('arch-discover-providers/scripts/build-providers.ts'), 'MapsRead.outcome'),
   [SKILL('write-satellite-content/data/page-frontmatter.schema.json') + '::/properties/kind']: pageKind,
   [SKILL('write-satellite-content/data/refusals.schema.json') + '::/$defs/refusal/properties/planned_position']: P('body', 'footer'),
   [SKILL('write-satellite-content/data/refusals.schema.json') + '::/$defs/refusal/properties/reason']: P('no_natural_host', 'topic_mismatch', 'anchor_text_mismatch', 'planned_position_impossible', 'deterministic_probe_rejected'),
