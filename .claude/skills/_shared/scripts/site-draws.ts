@@ -835,6 +835,22 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
       for (const slug of slugs) holdSlug(slug);
     }
   }
+  const recordedSitemapPaths: Map<string, string> = new Map<string, string>();
+  if (updateMode) {
+    for (const siteId of affected) {
+      const current = snapshotBySiteId.get(siteId) ?? null;
+      const snapshotPath: string | null = current === null ? null : join(current.tree_root, '03-ia', 'sitemap.json');
+      const artifactPath: string = join(artifact_root, siteId, '03-ia', 'sitemap.json');
+      const recordedPath: string | null = snapshotPath !== null && existsSync(snapshotPath)
+        ? snapshotPath
+        : existsSync(artifactPath) ? artifactPath : null;
+      if (recordedPath === null) continue;
+      recordedSitemapPaths.set(siteId, recordedPath);
+      for (const page of loadSitemap(recordedPath).pages) {
+        if (URL_SLUG_POOL_KINDS.has(page.page_kind) || page.page_kind === 'service_city') holdSlug(page.slug);
+      }
+    }
+  }
 
   let blocked = run_failures.length > 0;
   for (const [index, configSite] of config.sites.entries()) {
@@ -870,12 +886,7 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
     const current = updateMode ? snapshotBySiteId.get(siteId) ?? null : null;
     const snapshot: { tree_root: string } | null = current === null ? null : { tree_root: current.tree_root };
     const snapshotSitemapPath = snapshot === null ? null : join(snapshot.tree_root, '03-ia', 'sitemap.json');
-    const artifactSitemapPath = join(artifact_root, siteId, '03-ia', 'sitemap.json');
-    const recordedSitemapPath = snapshotSitemapPath !== null && existsSync(snapshotSitemapPath)
-      ? snapshotSitemapPath
-      : updateMode && existsSync(artifactSitemapPath)
-        ? artifactSitemapPath
-        : null;
+    const recordedSitemapPath: string | null = recordedSitemapPaths.get(siteId) ?? null;
 
     // Every affected site resolves its pair before the name and sitemap
     // draws can exit it: blocked and failed entries still report the pick.
