@@ -1,0 +1,19 @@
+[
+ {
+  "init": {
+   "chrome": "connected",
+   "permissionMode": "bypassPermissions",
+   "version": "2.1.319"
+  }
+ },
+ {
+  "tool": "mcp__claude-in-chrome__tabs_context_mcp",
+  "in_subagent": false,
+  "is_error": true,
+  "length": 805,
+  "error_text": "PreToolUse:mcp__claude-in-chrome__tabs_context_mcp hook error: [bun \"$CLAUDE_PROJECT_DIR/hook.ts\"]: failed; blocking because onFailure is \"block\"\n1 | import { appendFileSync } from \"node:fs\";\n2 | type Payload = { hook_event_name: \"PreToolUse\"; tool_name: string; agent_id?: string };\n3 | const p: Pay"
+ },
+ {
+  "cost": 0.009305759999999998
+ }
+]

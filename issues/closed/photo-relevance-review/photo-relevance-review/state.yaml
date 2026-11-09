@@ -1,0 +1,44 @@
+slug: photo-relevance-review
+phase: merged
+created: 2026-11-08
+repo: framework
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 1
+done: []
+fix_rounds: 2
+verdict: {}
+tab: ak86f2a6f27f322fb118ba07a9ca1deb
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t97
+  B:
+    session: infra
+    address: t9q
+prompted:
+  B:
+    turn: 5
+    address: t9q
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-08T18:39:02.588Z
+broadcast:
+  kind: issue
+  name: photo-relevance-review
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/photo-relevance-review
+  pushed: 5cb70a9afbdefebc431c5d4c2bc29331471184d5
+  sources: []
+frozen:
+  .claude/skills/test-audit-satellite-network/test/all-kind-review.test.ts: 62e90c572b854822bde7289357a5592e137e3578
+  .claude/skills/test-audit-satellite-network/test/photo-relevance-rule.test.ts: c07bb808af115214d54295da0d3792247ed3e6fb
+  .claude/skills/test-audit-satellite-network/test/photo-verdicts.test.ts: d0d520385d565226c314c875c08d8cb2ad2a1886
+  .claude/skills/test-audit-satellite-network/test/run-fixtures.ts: ee1b7aaf3672d203e580985e46d01bc612d2ebb6
+frozen_cited: []

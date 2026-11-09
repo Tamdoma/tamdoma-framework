@@ -1,0 +1,45 @@
+slug: repo-root-follows-env
+phase: merged
+created: 2026-11-08
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#577"
+  - "Tamdoma/tamdoma-framework#578"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 1
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak2ecfea48a1347f2e4f69bd5ab9d825
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t9r
+  B:
+    session: infra
+    address: t9s
+prompted:
+  B:
+    turn: 3
+    address: t9s
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-08T18:25:48.375Z
+broadcast:
+  kind: issue
+  name: suite-test-isolation
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/suite-test-isolation
+  pushed: 64464c54e3ef000bc17bb35f04b30a69534ec30e
+  sources:
+    - "Tamdoma/tamdoma-framework#577"
+    - "Tamdoma/tamdoma-framework#578"
+frozen:
+  .claude/hooks/tests/repo-paths.test.ts: 906889aa0877a145b77b8409e1932585e8463423
+frozen_cited: []

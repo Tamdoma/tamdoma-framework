@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: plain one-process bun test, pool-parity then the reported victim files, with pool-parity cleanup and env-keyed root cache applied in a scratch worktree
+    command: bun test ./.claude/skills/arch-discover-providers/test/pool-parity.test.ts ./.claude/skills/write-satellite-content/test/batch-admission.test.ts ./.claude/skills/write-satellite-content/test/writer-handoff-no-layout-key.test.ts ./.claude/workspaces/seo/satellite-network/test/rework-content-review.test.ts ./.claude/workspaces/seo/satellite-network/test/v2-bindings.test.ts ./.claude/workspaces/seo/satellite-network/test/v2-close-order.test.ts ./.claude/workspaces/seo/satellite-network/test/v2-resume.test.ts
+    identity: local user, no credentials
+    target: framework scratch worktree at cbc1a8d3ba
+    version: bun 1.4.4
+    date: '2026-11-08'
+    result: 44 pass, 0 fail, exit 0 with the prototype; at the base pool-parity paired with v2-resume is 20 pass 1 fail and with batch-admission 18 pass 1 fail 1 error
+    cleanup: scratch worktree removed after the chart
+    limits: prototype code, not the leaf's implementation; proves the victims pass once the root is right, not any other file in a plain run
+    record: issues/chart/suite-test-isolation/forks/runner-contract.md
+  - operation: plain one-process bun test, live-plan then batch-admission, env-keyed root cache applied, live-plan files unchanged
+    command: bun test ./.claude/skills/write-satellite-content/test/prepare-briefs-live-plan.test.ts ./.claude/skills/write-satellite-content/test/batch-admission.test.ts
+    identity: local user, no credentials
+    target: framework scratch worktree at cbc1a8d3ba
+    version: bun 1.4.4
+    date: '2026-11-08'
+    result: 13 pass, 0 fail with the prototype; at the base and with a cache reset only in the live-plan test's finally, 2 pass 1 fail 1 error
+    cleanup: scratch worktree removed after the chart
+    limits: prototype code; does not cover chdir-only root switches
+    record: issues/chart/suite-test-isolation/forks/runner-contract.md
+  - operation: existing repo-paths tests and fixtures under the env-keyed cache
+    command: bun test --isolate ./.claude/hooks/tests/repo-paths.test.ts; bun .claude/skills/_shared/libraries/repo-paths/scripts/verify-fixtures.ts
+    identity: local user, no credentials
+    target: framework scratch worktree at cbc1a8d3ba
+    version: bun 1.4.4
+    date: '2026-11-08'
+    result: 7 existing cases pass (checkout guard, override across foreign cwd); with 3 temporary coherence/override cases 10 pass 0 fail; repo-path fixtures passed
+    cleanup: temporary cases discarded with the scratch worktree
+    limits: the leaf writes its own cases; this shows the existing guard cases stay green and the file is the right home
+    record: issues/chart/suite-test-isolation/forks/runner-contract.md

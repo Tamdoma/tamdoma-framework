@@ -1,0 +1,26 @@
+[
+ {
+  "init": {
+   "chrome": "connected",
+   "permissionMode": "bypassPermissions",
+   "version": "2.1.319"
+  }
+ },
+ {
+  "tool": "mcp__claude-in-chrome__tabs_context_mcp",
+  "in_subagent": false,
+  "is_error": false,
+  "length": 464,
+  "error_text": null
+ },
+ {
+  "tool": "mcp__claude-in-chrome__tabs_context_mcp",
+  "in_subagent": true,
+  "is_error": true,
+  "length": 209,
+  "error_text": "PreToolUse:mcp__claude-in-chrome__tabs_context_mcp hook error: personal-browser-forbidden: mcp__claude-in-chrome__tabs_context_mcp called by agent a975de8431d07119c; use connectors/browser-automation (blepsis)"
+ },
+ {
+  "cost": 0.01687007
+ }
+]

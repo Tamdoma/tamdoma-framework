@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: existing suites at the base the leaf starts from
+    command: NO_COLOR=1 bun test ./<file> for .claude/skills/arch-discover-providers/test/dilutor-fit.test.ts, .claude/skills/arch-plan-satellite-network/test/network-plan.test.ts
+    identity: local operator shell, no credentials
+    target: framework checkout at registered root
+    version: framework 654ed8b6a2, bun 1.4.4
+    date: '2026-11-08'
+    result: .claude/skills/arch-discover-providers/test/dilutor-fit.test.ts (3 pass); .claude/skills/arch-plan-satellite-network/test/network-plan.test.ts (73 pass); 0 fail
+    cleanup: none needed (read-only test runs)
+    limits: shows today's cases green at the base only; the leaf's unchanged-behavior criteria must still pass on its head
+    record: issues/chart/link-plan-drift/forks/replan-fit-pages.md
+  - operation: recorded maintenance, build-pools verdict and topic-facts producer at the base
+    command: NO_COLOR=1 bun test ./<file> for .claude/skills/write-satellite-content/test/recorded-fit-pages.test.ts, .claude/skills/arch-discover-providers/test/build-pools.test.ts, .claude/skills/arch-discover-providers/test/topic-facts.test.ts
+    identity: local operator shell, no credentials
+    target: framework checkout at registered root
+    version: framework 654ed8b6a2, bun 1.4.4
+    date: '2026-11-08'
+    result: .claude/skills/write-satellite-content/test/recorded-fit-pages.test.ts (9 pass); .claude/skills/arch-discover-providers/test/build-pools.test.ts (35 pass); .claude/skills/arch-discover-providers/test/topic-facts.test.ts (7 pass); 0 fail
+    cleanup: none needed (read-only test runs)
+    limits: shows today's maintenance and recording cases green at the base only; the leaf's own criteria must still pass on its head
+    record: issues/chart/link-plan-drift/forks/replan-fit-pages.md

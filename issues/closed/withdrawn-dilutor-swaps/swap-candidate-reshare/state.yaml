@@ -1,0 +1,44 @@
+slug: swap-candidate-reshare
+phase: merged
+created: 2026-11-08
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#573"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 1
+done: []
+fix_rounds: 3
+verdict: {}
+tab: ak3d5b0fa4df715079879e1fe17678c9
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t84
+  B:
+    session: infra
+    address: t8h
+prompted:
+  B:
+    turn: 7
+    address: t8h
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-08T16:48:16.866Z
+broadcast:
+  kind: issue
+  name: withdrawn-dilutor-swaps
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/withdrawn-dilutor-swaps
+  pushed: cbc1a8d3ba61ae7c2d192c956dbf83361eff210c
+  sources:
+    - "Tamdoma/tamdoma-framework#573"
+frozen:
+  .claude/skills/write-satellite-content/test/predeploy-dilutor-swap.test.ts: 0dbd7dedda0b9b852ff405bdfbd342e99c392245
+  .claude/skills/write-satellite-content/test/rebalance-dilutors.test.ts: 1656e1a342f6d370fa6a3b9ce28601dda0e83d4a
+frozen_cited: []

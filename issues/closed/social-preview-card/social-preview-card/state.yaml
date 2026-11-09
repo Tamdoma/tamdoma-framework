@@ -1,0 +1,263 @@
+slug: social-preview-card
+phase: merged
+created: 2026-11-08
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#570"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 1
+done: []
+fix_rounds: 2
+verdict: {}
+tab: ak96cd45cf5a5aa4004adf362abf6830
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t8x
+  B:
+    session: infra
+    address: t109
+prompted:
+  B:
+    turn: 5
+    address: t109
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-08T21:05:09.915Z
+broadcast:
+  kind: issue
+  name: social-preview-card
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/social-preview-card
+  pushed: 5468ef7e2a28e215946b45bf2300dd1c35ae4d02
+  sources:
+    - "Tamdoma/tamdoma-framework#570"
+frozen:
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/base-directory-pass/dist/about/index.html: a47a9af3b1a59e42dca76c01cd17f10ced34583c
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/base-directory-pass/dist/contact/index.html: 8eb9bf18c449750c6b3658e315c7dea77dade249
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/base-directory-pass/dist/index.html: d4bedc94359102b46c27ff40f89ed02e2bdf91a6
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/base-directory-pass/dist/og-image.jpg: 2c6f861267ac78fb4a767c9c6a2bf7e698a3c3a2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/base-file-pass/dist/about.html: a47a9af3b1a59e42dca76c01cd17f10ced34583c
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/base-file-pass/dist/contact.html: 8eb9bf18c449750c6b3658e315c7dea77dade249
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/base-file-pass/dist/index.html: 6a54af670cbc9328d89b7d99977280061f4deb27
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/base-file-pass/dist/noindex.html: ddcaee97e6777dc46af02d3ab3dc8e3bb188927d
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/base-file-pass/dist/og-image.jpg: 2c6f861267ac78fb4a767c9c6a2bf7e698a3c3a2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/base-noindex-listed/dist/index.html: 6b4be4fa0cee81f47b86369c6df00d3aeb56c5fc
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/base-noindex-listed/dist/noindex.html: ddcaee97e6777dc46af02d3ab3dc8e3bb188927d
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/base-noindex-listed/dist/og-image.jpg: 2c6f861267ac78fb4a767c9c6a2bf7e698a3c3a2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/directory-format-dirty-loc/dist/about/index.html: 96fa110dd56ffdadfbeef2d9dcae96129eab04c0
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/directory-format-dirty-loc/dist/contact/index.html: f200bf4ca083d8a7ca21bde118956d6984b53d10
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/directory-format-dirty-loc/dist/index.html: bfebbdbcfb093f6f2e0639a4aef8f60c7aad77d2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/directory-format-dirty-loc/dist/og-image.jpg: 2c6f861267ac78fb4a767c9c6a2bf7e698a3c3a2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/directory-format-pass/dist/about/index.html: 96fa110dd56ffdadfbeef2d9dcae96129eab04c0
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/directory-format-pass/dist/contact/index.html: f200bf4ca083d8a7ca21bde118956d6984b53d10
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/directory-format-pass/dist/index.html: bfebbdbcfb093f6f2e0639a4aef8f60c7aad77d2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/directory-format-pass/dist/og-image.jpg: 2c6f861267ac78fb4a767c9c6a2bf7e698a3c3a2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/duplicate-loc/dist/index.html: ebbf5cda6e2887795f4a44ad3746568aaedeaeb9
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/duplicate-loc/dist/og-image.jpg: 2c6f861267ac78fb4a767c9c6a2bf7e698a3c3a2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/empty/dist/og-image.jpg: 2c6f861267ac78fb4a767c9c6a2bf7e698a3c3a2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/head-cross-page-canonical/dist/about.html: f9de8e5095da11244d9686682fcf5735e67fa6cf
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/head-cross-page-canonical/dist/index.html: bfebbdbcfb093f6f2e0639a4aef8f60c7aad77d2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/head-cross-page-canonical/dist/og-image.jpg: 2c6f861267ac78fb4a767c9c6a2bf7e698a3c3a2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/head-duplicate-tag/dist/index.html: c7be63e4454700b1e76ba74813f905a64ef9fde2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/head-duplicate-tag/dist/og-image.jpg: 2c6f861267ac78fb4a767c9c6a2bf7e698a3c3a2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/head-html-suffix/dist/about.html: a6db45cdad4dfafbc092810798d531d1af8e287c
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/head-html-suffix/dist/og-image.jpg: 2c6f861267ac78fb4a767c9c6a2bf7e698a3c3a2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/head-missing-tag/dist/index.html: f9ba317b3156a08b839aff94bb49bcb745dbb1e8
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/head-missing-tag/dist/og-image.jpg: 2c6f861267ac78fb4a767c9c6a2bf7e698a3c3a2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/head-noindex-tagged/dist/index.html: bfebbdbcfb093f6f2e0639a4aef8f60c7aad77d2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/head-noindex-tagged/dist/noindex.html: d4dad7a1aec9b8bf125f9273f8ef7b46c8ae4838
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/head-noindex-tagged/dist/og-image.jpg: 2c6f861267ac78fb4a767c9c6a2bf7e698a3c3a2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/head-query-hash/dist/index.html: 6a0db9e4a2e115cb7df112041902573d3d3b2bcb
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/head-query-hash/dist/og-image.jpg: 2c6f861267ac78fb4a767c9c6a2bf7e698a3c3a2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/head-relative-url/dist/index.html: abbc8d5c4e48a5039a04af84e720479d62c0e7d1
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/head-relative-url/dist/og-image.jpg: 2c6f861267ac78fb4a767c9c6a2bf7e698a3c3a2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/head-tag-disagree/dist/index.html: e211dc5c93b439e50f386a76e299116e68a9fc15
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/head-tag-disagree/dist/og-image.jpg: 2c6f861267ac78fb4a767c9c6a2bf7e698a3c3a2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/head-wrong-base/dist/index.html: 06d619d8e709366b580cf83a3c2c36b661cf9340
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/head-wrong-base/dist/og-image.jpg: 2c6f861267ac78fb4a767c9c6a2bf7e698a3c3a2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/head-wrong-host/dist/index.html: f91fe6f714d84dff769cc4f79befb5b3d53fffcd
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/head-wrong-host/dist/og-image.jpg: 2c6f861267ac78fb4a767c9c6a2bf7e698a3c3a2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/malformed/dist/index.html: ebbf5cda6e2887795f4a44ad3746568aaedeaeb9
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/malformed/dist/og-image.jpg: 2c6f861267ac78fb4a767c9c6a2bf7e698a3c3a2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/missing-route/dist/about.html: b38cae745839d7e47b9c3137575460b480237732
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/missing-route/dist/index.html: ebbf5cda6e2887795f4a44ad3746568aaedeaeb9
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/missing-route/dist/og-image.jpg: 2c6f861267ac78fb4a767c9c6a2bf7e698a3c3a2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/mixed-host-loc/dist/about.html: b38cae745839d7e47b9c3137575460b480237732
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/mixed-host-loc/dist/index.html: ebbf5cda6e2887795f4a44ad3746568aaedeaeb9
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/mixed-host-loc/dist/og-image.jpg: 2c6f861267ac78fb4a767c9c6a2bf7e698a3c3a2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/multiple-artifacts-review/dist/about.html: 3d6368999df2e303c6b1d66da5642daa5f37e18f
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/multiple-artifacts-review/dist/contact.html: 71aef94a238f1d6ac356dc8015aa419bf4e471ca
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/multiple-artifacts-review/dist/index.html: bfebbdbcfb093f6f2e0639a4aef8f60c7aad77d2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/multiple-artifacts-review/dist/og-image.jpg: 2c6f861267ac78fb4a767c9c6a2bf7e698a3c3a2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/noindex-listed-multifile/dist/about.html: b38cae745839d7e47b9c3137575460b480237732
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/noindex-listed-multifile/dist/contact.html: 3b21f1bea83ee293992a53143254519b703a8c3b
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/noindex-listed-multifile/dist/og-image.jpg: 2c6f861267ac78fb4a767c9c6a2bf7e698a3c3a2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/noindex-listed-multifile/dist/thank-you.html: 67cf83239118a7ef008b09c312d5a6ef4bb64168
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/noindex-listed/dist/index.html: ebbf5cda6e2887795f4a44ad3746568aaedeaeb9
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/noindex-listed/dist/noindex.html: 3e5d4191f770234ce8b9f242595e39077c9726eb
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/noindex-listed/dist/og-image.jpg: 2c6f861267ac78fb4a767c9c6a2bf7e698a3c3a2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/origin-bad-site/dist/index.html: 0668d878e12650fbe5273aaae75288a42473e077
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/origin-bad-site/dist/og-image.jpg: 2c6f861267ac78fb4a767c9c6a2bf7e698a3c3a2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/origin-missing-format/dist/index.html: bfebbdbcfb093f6f2e0639a4aef8f60c7aad77d2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/origin-missing-format/dist/og-image.jpg: 2c6f861267ac78fb4a767c9c6a2bf7e698a3c3a2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/over-limit-multifile-pass/dist/about.html: 3d6368999df2e303c6b1d66da5642daa5f37e18f
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/over-limit-multifile-pass/dist/contact.html: 71aef94a238f1d6ac356dc8015aa419bf4e471ca
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/over-limit-multifile-pass/dist/index.html: bfebbdbcfb093f6f2e0639a4aef8f60c7aad77d2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/over-limit-multifile-pass/dist/og-image.jpg: 2c6f861267ac78fb4a767c9c6a2bf7e698a3c3a2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/pass/dist/about.html: 3d6368999df2e303c6b1d66da5642daa5f37e18f
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/pass/dist/contact.html: 71aef94a238f1d6ac356dc8015aa419bf4e471ca
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/pass/dist/index.html: bfebbdbcfb093f6f2e0639a4aef8f60c7aad77d2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/pass/dist/noindex.html: 3e5d4191f770234ce8b9f242595e39077c9726eb
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/pass/dist/og-image.jpg: 2c6f861267ac78fb4a767c9c6a2bf7e698a3c3a2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/patch-social-tags.ts: 58970dc8ddac265b1da4e1110ccf08b212114b0a
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/relative-loc/dist/index.html: ebbf5cda6e2887795f4a44ad3746568aaedeaeb9
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/relative-loc/dist/og-image.jpg: 2c6f861267ac78fb4a767c9c6a2bf7e698a3c3a2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/sitemap-dirty-loc-tags-repeat/dist/about.html: a6db45cdad4dfafbc092810798d531d1af8e287c
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/sitemap-dirty-loc-tags-repeat/dist/og-image.jpg: 2c6f861267ac78fb4a767c9c6a2bf7e698a3c3a2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-duplicate-tag/.build-published.json: 3a0467d76532b9e9b431ffa0e8660f12a6b1c379
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-duplicate-tag/dist/.build-origin.json: 3a0467d76532b9e9b431ffa0e8660f12a6b1c379
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-duplicate-tag/dist/404.html: cfda22099253ad1cde8fbd7d8837748697949de6
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-duplicate-tag/dist/about.html: 88e1b2a3ab2d511db994008ab95223a75ab6dbab
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-duplicate-tag/dist/contact.html: 71aef94a238f1d6ac356dc8015aa419bf4e471ca
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-duplicate-tag/dist/index.html: bfebbdbcfb093f6f2e0639a4aef8f60c7aad77d2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-duplicate-tag/dist/noindex.html: 3e5d4191f770234ce8b9f242595e39077c9726eb
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-duplicate-tag/dist/og-image.jpg: 2c6f861267ac78fb4a767c9c6a2bf7e698a3c3a2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-duplicate-tag/dist/sitemap.xml: 8773e97a4f9999cb6e85264b09090a2592a81eb4
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-empty-tag/.build-published.json: 3a0467d76532b9e9b431ffa0e8660f12a6b1c379
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-empty-tag/dist/.build-origin.json: 3a0467d76532b9e9b431ffa0e8660f12a6b1c379
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-empty-tag/dist/404.html: cfda22099253ad1cde8fbd7d8837748697949de6
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-empty-tag/dist/about.html: e27f8dae6479c61975c8b23b7155944814c54f3b
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-empty-tag/dist/contact.html: 71aef94a238f1d6ac356dc8015aa419bf4e471ca
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-empty-tag/dist/index.html: bfebbdbcfb093f6f2e0639a4aef8f60c7aad77d2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-empty-tag/dist/noindex.html: 3e5d4191f770234ce8b9f242595e39077c9726eb
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-empty-tag/dist/og-image.jpg: 2c6f861267ac78fb4a767c9c6a2bf7e698a3c3a2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-empty-tag/dist/sitemap.xml: 8773e97a4f9999cb6e85264b09090a2592a81eb4
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-mismatch/.build-published.json: 3a0467d76532b9e9b431ffa0e8660f12a6b1c379
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-mismatch/dist/.build-origin.json: 3a0467d76532b9e9b431ffa0e8660f12a6b1c379
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-mismatch/dist/404.html: cfda22099253ad1cde8fbd7d8837748697949de6
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-mismatch/dist/about.html: e73c58c98c18d63db957ac3c719c3504c3f4ae04
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-mismatch/dist/contact.html: 71aef94a238f1d6ac356dc8015aa419bf4e471ca
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-mismatch/dist/index.html: bfebbdbcfb093f6f2e0639a4aef8f60c7aad77d2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-mismatch/dist/noindex.html: 3e5d4191f770234ce8b9f242595e39077c9726eb
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-mismatch/dist/og-image.jpg: 2c6f861267ac78fb4a767c9c6a2bf7e698a3c3a2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-mismatch/dist/page-card.png: ca156ac86a061e4291a180a73f76b8cdcbcbe76b
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-mismatch/dist/sitemap.xml: 8773e97a4f9999cb6e85264b09090a2592a81eb4
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-missing-file/.build-published.json: 3a0467d76532b9e9b431ffa0e8660f12a6b1c379
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-missing-file/dist/.build-origin.json: 3a0467d76532b9e9b431ffa0e8660f12a6b1c379
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-missing-file/dist/404.html: cfda22099253ad1cde8fbd7d8837748697949de6
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-missing-file/dist/about.html: 3d6368999df2e303c6b1d66da5642daa5f37e18f
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-missing-file/dist/contact.html: 71aef94a238f1d6ac356dc8015aa419bf4e471ca
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-missing-file/dist/index.html: bfebbdbcfb093f6f2e0639a4aef8f60c7aad77d2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-missing-file/dist/noindex.html: 3e5d4191f770234ce8b9f242595e39077c9726eb
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-missing-file/dist/sitemap.xml: 8773e97a4f9999cb6e85264b09090a2592a81eb4
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-missing-tag/.build-published.json: 3a0467d76532b9e9b431ffa0e8660f12a6b1c379
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-missing-tag/dist/.build-origin.json: 3a0467d76532b9e9b431ffa0e8660f12a6b1c379
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-missing-tag/dist/404.html: cfda22099253ad1cde8fbd7d8837748697949de6
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-missing-tag/dist/about.html: e7c8b0473f1412e20bf705f787a61a60517b054c
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-missing-tag/dist/contact.html: 71aef94a238f1d6ac356dc8015aa419bf4e471ca
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-missing-tag/dist/index.html: bfebbdbcfb093f6f2e0639a4aef8f60c7aad77d2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-missing-tag/dist/noindex.html: 3e5d4191f770234ce8b9f242595e39077c9726eb
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-missing-tag/dist/og-image.jpg: 2c6f861267ac78fb4a767c9c6a2bf7e698a3c3a2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-missing-tag/dist/sitemap.xml: 8773e97a4f9999cb6e85264b09090a2592a81eb4
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-noindex-untagged/.build-published.json: 3a0467d76532b9e9b431ffa0e8660f12a6b1c379
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-noindex-untagged/dist/.build-origin.json: 3a0467d76532b9e9b431ffa0e8660f12a6b1c379
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-noindex-untagged/dist/404.html: cfda22099253ad1cde8fbd7d8837748697949de6
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-noindex-untagged/dist/about.html: 3d6368999df2e303c6b1d66da5642daa5f37e18f
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-noindex-untagged/dist/contact.html: 71aef94a238f1d6ac356dc8015aa419bf4e471ca
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-noindex-untagged/dist/index.html: bfebbdbcfb093f6f2e0639a4aef8f60c7aad77d2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-noindex-untagged/dist/noindex.html: 29f7915eb3cb9dfed9bf4c85b2ba6af25a09caba
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-noindex-untagged/dist/og-image.jpg: 2c6f861267ac78fb4a767c9c6a2bf7e698a3c3a2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-noindex-untagged/dist/sitemap.xml: 8773e97a4f9999cb6e85264b09090a2592a81eb4
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-oversize/.build-published.json: 3a0467d76532b9e9b431ffa0e8660f12a6b1c379
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-oversize/dist/.build-origin.json: 3a0467d76532b9e9b431ffa0e8660f12a6b1c379
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-oversize/dist/404.html: cfda22099253ad1cde8fbd7d8837748697949de6
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-oversize/dist/about.html: 3d6368999df2e303c6b1d66da5642daa5f37e18f
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-oversize/dist/contact.html: 71aef94a238f1d6ac356dc8015aa419bf4e471ca
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-oversize/dist/index.html: bfebbdbcfb093f6f2e0639a4aef8f60c7aad77d2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-oversize/dist/noindex.html: 3e5d4191f770234ce8b9f242595e39077c9726eb
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-oversize/dist/og-image.jpg: 89e4c48b46a3b728c7c653acfdf48876503101f6
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-oversize/dist/sitemap.xml: 8773e97a4f9999cb6e85264b09090a2592a81eb4
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-page-image-pass/.build-published.json: 3a0467d76532b9e9b431ffa0e8660f12a6b1c379
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-page-image-pass/dist/.build-origin.json: 3a0467d76532b9e9b431ffa0e8660f12a6b1c379
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-page-image-pass/dist/404.html: cfda22099253ad1cde8fbd7d8837748697949de6
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-page-image-pass/dist/about.html: 9ca091ae96021fb073c49ee69df266282370450b
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-page-image-pass/dist/contact.html: 71aef94a238f1d6ac356dc8015aa419bf4e471ca
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-page-image-pass/dist/index.html: bfebbdbcfb093f6f2e0639a4aef8f60c7aad77d2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-page-image-pass/dist/noindex.html: 3e5d4191f770234ce8b9f242595e39077c9726eb
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-page-image-pass/dist/og-image.jpg: 2c6f861267ac78fb4a767c9c6a2bf7e698a3c3a2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-page-image-pass/dist/page-card.png: ca156ac86a061e4291a180a73f76b8cdcbcbe76b
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-page-image-pass/dist/sitemap.xml: 8773e97a4f9999cb6e85264b09090a2592a81eb4
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-protocol-relative/.build-published.json: 3a0467d76532b9e9b431ffa0e8660f12a6b1c379
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-protocol-relative/dist/.build-origin.json: 3a0467d76532b9e9b431ffa0e8660f12a6b1c379
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-protocol-relative/dist/404.html: cfda22099253ad1cde8fbd7d8837748697949de6
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-protocol-relative/dist/about.html: 42a93030b77a75a3a3f306d77d55487e4c225439
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-protocol-relative/dist/contact.html: 71aef94a238f1d6ac356dc8015aa419bf4e471ca
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-protocol-relative/dist/index.html: bfebbdbcfb093f6f2e0639a4aef8f60c7aad77d2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-protocol-relative/dist/noindex.html: 3e5d4191f770234ce8b9f242595e39077c9726eb
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-protocol-relative/dist/og-image.jpg: 2c6f861267ac78fb4a767c9c6a2bf7e698a3c3a2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-protocol-relative/dist/sitemap.xml: 8773e97a4f9999cb6e85264b09090a2592a81eb4
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-relative-url/.build-published.json: 3a0467d76532b9e9b431ffa0e8660f12a6b1c379
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-relative-url/dist/.build-origin.json: 3a0467d76532b9e9b431ffa0e8660f12a6b1c379
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-relative-url/dist/404.html: cfda22099253ad1cde8fbd7d8837748697949de6
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-relative-url/dist/about.html: 60cfb2b9fca8407a8af5402f9c6d5d5603df3d7f
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-relative-url/dist/contact.html: 71aef94a238f1d6ac356dc8015aa419bf4e471ca
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-relative-url/dist/index.html: bfebbdbcfb093f6f2e0639a4aef8f60c7aad77d2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-relative-url/dist/noindex.html: 3e5d4191f770234ce8b9f242595e39077c9726eb
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-relative-url/dist/og-image.jpg: 2c6f861267ac78fb4a767c9c6a2bf7e698a3c3a2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-relative-url/dist/sitemap.xml: 8773e97a4f9999cb6e85264b09090a2592a81eb4
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-remote-host/.build-published.json: 3a0467d76532b9e9b431ffa0e8660f12a6b1c379
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-remote-host/dist/.build-origin.json: 3a0467d76532b9e9b431ffa0e8660f12a6b1c379
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-remote-host/dist/404.html: cfda22099253ad1cde8fbd7d8837748697949de6
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-remote-host/dist/about.html: 10aec42986db9a8e75e913e8d5df2ff7006b17a7
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-remote-host/dist/contact.html: 71aef94a238f1d6ac356dc8015aa419bf4e471ca
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-remote-host/dist/index.html: bfebbdbcfb093f6f2e0639a4aef8f60c7aad77d2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-remote-host/dist/noindex.html: 3e5d4191f770234ce8b9f242595e39077c9726eb
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-remote-host/dist/og-image.jpg: 2c6f861267ac78fb4a767c9c6a2bf7e698a3c3a2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-remote-host/dist/sitemap.xml: 8773e97a4f9999cb6e85264b09090a2592a81eb4
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-svg/.build-published.json: 3a0467d76532b9e9b431ffa0e8660f12a6b1c379
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-svg/dist/.build-origin.json: 3a0467d76532b9e9b431ffa0e8660f12a6b1c379
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-svg/dist/404.html: cfda22099253ad1cde8fbd7d8837748697949de6
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-svg/dist/about.html: 0df02820ece1f03bfb2f5d2c4cea2db9fc4b9c70
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-svg/dist/contact.html: 04ebe4a0c28acae31ccd49be33d3f3763859b05a
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-svg/dist/index.html: 9f15ab8ba1ba5cc103fcdec8802311461a22a27f
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-svg/dist/noindex.html: 10135565596d76ef29efce5b57cb4e78075a22ee
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-svg/dist/og-image.svg: 80a0920866d304e66c3fa6b8a01fb9768d512ce3
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-svg/dist/sitemap.xml: 8773e97a4f9999cb6e85264b09090a2592a81eb4
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-undersize/.build-published.json: 3a0467d76532b9e9b431ffa0e8660f12a6b1c379
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-undersize/dist/.build-origin.json: 3a0467d76532b9e9b431ffa0e8660f12a6b1c379
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-undersize/dist/404.html: cfda22099253ad1cde8fbd7d8837748697949de6
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-undersize/dist/about.html: 3d6368999df2e303c6b1d66da5642daa5f37e18f
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-undersize/dist/contact.html: 71aef94a238f1d6ac356dc8015aa419bf4e471ca
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-undersize/dist/index.html: bfebbdbcfb093f6f2e0639a4aef8f60c7aad77d2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-undersize/dist/noindex.html: 3e5d4191f770234ce8b9f242595e39077c9726eb
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-undersize/dist/og-image.jpg: 43dc9336bdbfcf5dd79a1aeff12faf39fd71c081
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-undersize/dist/sitemap.xml: 8773e97a4f9999cb6e85264b09090a2592a81eb4
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-webp-bytes/.build-published.json: 3a0467d76532b9e9b431ffa0e8660f12a6b1c379
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-webp-bytes/dist/.build-origin.json: 3a0467d76532b9e9b431ffa0e8660f12a6b1c379
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-webp-bytes/dist/404.html: cfda22099253ad1cde8fbd7d8837748697949de6
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-webp-bytes/dist/about.html: 3d6368999df2e303c6b1d66da5642daa5f37e18f
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-webp-bytes/dist/contact.html: 71aef94a238f1d6ac356dc8015aa419bf4e471ca
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-webp-bytes/dist/index.html: bfebbdbcfb093f6f2e0639a4aef8f60c7aad77d2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-webp-bytes/dist/noindex.html: 3e5d4191f770234ce8b9f242595e39077c9726eb
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-webp-bytes/dist/og-image.jpg: 0346be5077db60014e5c8d354f722fc23d0a67e3
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/social-webp-bytes/dist/sitemap.xml: 8773e97a4f9999cb6e85264b09090a2592a81eb4
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/unnecessarily-split/dist/index.html: bfebbdbcfb093f6f2e0639a4aef8f60c7aad77d2
+  .claude/skills/dev-build-astro/scripts/fixtures/sitemap/unnecessarily-split/dist/og-image.jpg: 2c6f861267ac78fb4a767c9c6a2bf7e698a3c3a2
+  .claude/skills/dev-build-astro/scripts/verify-sitemap.js: 21c2f7dd88f1809d770e940704d7e27c7db947c1
+  .claude/skills/dev-build-astro/test/social-card.test.ts: 5982ef0215579cf47816d7755d95f5fa0c506126
+  .claude/skills/dev-build-emdash/test/crawl-compare.test.ts: 18cb3b72c2d5715394a13cfb7a931eec23e485dd
+  .claude/skills/dev-build-emdash/test/gates/fixtures/sitemap-emdash/pass/dist-emdash/about.html: aca09668aad74dea6fbd736bf013f908fedf22cf
+  .claude/skills/dev-build-emdash/test/gates/fixtures/sitemap-emdash/pass/dist-emdash/index.html: b51b89667248d4d9cd0582ddd3ee7f0d3de8283c
+  .claude/skills/dev-build-emdash/test/gates/fixtures/sitemap-emdash/pass/dist-emdash/locations/north-town.html: ea919d3699741c92485b16c2a837fad7ac2ce863
+  .claude/skills/dev-build-emdash/test/gates/fixtures/sitemap-emdash/pass/dist-emdash/og-image.jpg: 2c6f861267ac78fb4a767c9c6a2bf7e698a3c3a2
+  .claude/skills/dev-build-emdash/test/gates/fixtures/sitemap-emdash/pass/dist-emdash/products/widget.html: 462525b6bb4187650b4dbc6a2512574a96cf0dc8
+  .claude/skills/dev-build-emdash/test/gates/fixtures/sitemap-emdash/pass/dist-static/.build-origin.json: f24d3b5eb8248e58f781b3ce9e5f4e20c4ea5a10
+  .claude/skills/dev-build-emdash/test/gates/sitemap-emdash.test.ts: c54320943de079b995993d7c7373d4b1c25468bd
+frozen_cited: []

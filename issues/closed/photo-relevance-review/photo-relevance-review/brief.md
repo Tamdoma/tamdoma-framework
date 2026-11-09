@@ -1,0 +1,19 @@
+# Brief: photo-relevance-review
+
+## What
+
+Rendered review of a satellite site judges every entry of the site's current `06-images/photos.json` against its page, not only the pages it screenshots. For each entry the reviewer looks at the built page (the dist HTML at the entry's url_path) and the dist image asset that page shows for the entry, and records one photo verdict: entry index, page url_path, asset href, relevance rule version, pass or fail, and one line on what the image shows. An off-topic photo fails the review with the existing `photo` finding and halts `PHOTO_REPAIR_REQUIRED`, whose message now names the re-place route. `verify-rendered-review.ts` refuses an affected site's review whose verdicts do not cover exactly the current entries, or whose verdicts do not match what ships. The placement lane instructions and the reviewer state one relevance rule from a single definition.
+
+## Why
+
+Tamdoma/tamdoma-framework#576 (not in `sources`: its image generation request is not delivered here and stays open). On network `younger-you-sacramento-2026-11`, 17 of 30 stock photos did not show their page's treatment (bath salts on a CO2 laser page, a beach runner on a testosterone page) and rendered review passed all 10 sites. Review only screenshots home, one page per kind, one deep page and 404 (`satellite-site-capture.ts` capturePageSet), and its photo rule covers filename alt, decorative misuse and broken images, not subject fit. The placement lane's "inspect each candidate" has no topic rule and canned `--placements` skip it.
+
+Stated limit: this leaf proves coverage, binding and routing. How often the model reviewer catches an off-topic photo is not proven here; a real-size check on consumer photos is pending on the next network that reaches rendered review.
+
+## Done-criteria
+
+1. For an affected site, `verify-rendered-review.ts` refuses a fresh review, with one named halt naming site, entry and reason, when its photo verdicts: miss a current `photos.json` entry or name one that does not exist; name an asset href that the entry's built page does not reference; name an asset whose bytes differ from the entry's current source file under `06-images/pages/<slug>/` (a source replaced after the build without a rebuild included); or carry a rule version other than the current definition's. It accepts a review whose verdicts cover every entry with matching hrefs, bytes and version. This holds on a site with two pages of the same kind of which only one is captured.
+2. A fail verdict on an affected site halts `PHOTO_REPAIR_REQUIRED` naming site, photos path, entry and the re-place route: the photo gate with `--reply done --placements`, then rebuild and rendered review. A fail verdict in a review whose result is `pass`, or without a matching `photo` finding for that entry, is refused.
+3. A peer site's fresh, passing review without photo verdicts still passes verify, and an affected site whose `photos.json` has no entries needs no verdicts.
+4. The site review record writer accepts a review carrying valid photo verdicts and refuses a malformed verdict (missing field, unknown result, bad href), and a peer review written before this change still parses.
+5. `rendered-satellite-review.md` requires one verdict per current entry judged from the built page and the asset bytes it references, states that alt text, file names and prompts are not evidence of content, and maps a fail to the existing `photo` finding. It and the placement lane in `photo-gate.md` state the relevance rule (text and version) from the single definition, and a copy that differs from the definition is refused. The batch reviewer (`test-rendered-satellite-batch/SKILL.md`) is allowed read-only access to the assigned site's `photos.json`, the sitemap rows of its placed pages and the built pages and assets those entries resolve to, with its write restrictions unchanged. (A,B)

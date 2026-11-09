@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: sharp render of an SVG with text to a 1200x630 JPEG, and sharp text input with a web font file
+    command: bun ./.probe-card.mjs svg; bun ./.probe-font.mjs <fontsource woff2>; bun ./.probe-w.mjs <woff2|woff> (probe files at the repo root, removed after)
+    identity: local user ivan, no credential
+    target: framework repo node_modules sharp
+    version: sharp 0.35.4, vips 8.18.6, pango 1.58.2, rsvg 2.62.91
+    date: '2026-11-08'
+    result: SVG card 1200x630 JPEG 17,393 bytes in 15 ms; text input with a Fontsource woff2 or woff fontfile renders byte-identical to plain sans bold 64, so the web font is not used
+    cleanup: probe files removed, ls .probe* returned 0
+    limits: proves local render and decode of JPEG output and that web font files are ignored; does not prove glyph coverage for non-Latin scripts or the final card layout
+    record: issues/chart/astro-output-gates/forks/social-card.md
+  - operation: verify-sitemap.js CLI on a passing static fixture with broken social tags
+    command: node .claude/skills/dev-build-astro/scripts/verify-sitemap.js <fixture-project-root> --dist-root <fixture-project-root>/dist, on four temp copies of scripts/fixtures/sitemap/pass with index.html social tags edited (run by slot B with node, spawning the verifier via process.execPath)
+    identity: local user, no credential
+    target: framework repo verify-sitemap.js
+    version: framework main 2026-11-08
+    date: '2026-11-08'
+    result: exit 0 sitemap-shape ok for missing image tags, relative /images/card.webp, absolute missing JPG, mismatched og/twitter
+    cleanup: temporary copies removed
+    limits: shows the gap on the static branch only; not the EmDash branch
+    record: issues/chart/astro-output-gates/forks/social-card.md
+  - operation: existing EmDash crawl test machinery on a filled project
+    command: bun test --isolate ./.claude/skills/dev-build-emdash/test/crawl-compare.test.ts -t "crawls local and --base-url"
+    identity: local user, no credential
+    target: local EmDash dev server on 127.0.0.1 started by the test
+    version: framework main e051323b1f, bun 1.4.4
+    date: '2026-11-08'
+    result: 1 pass, 0 fail, 139 expect() calls, 38 s
+    cleanup: the test removes its scratch project and stops its server
+    limits: proves the crawl machinery runs locally; does not capture social images (the leaf adds that)
+    record: issues/chart/astro-output-gates/forks/social-card.md

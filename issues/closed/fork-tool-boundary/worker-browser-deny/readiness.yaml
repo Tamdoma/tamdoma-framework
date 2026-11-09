@@ -1,0 +1,125 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: operator (Ivan Juras), door pane t3k
+      date: 2026-11-08
+      answer: "yes, run it"
+    principal: Claude Code CLI 2.1.319 headless runs started by the chart door (hc t3k) from a throwaway folder
+    account: the operator's Claude login on this machine (Claude Code subscription)
+    credential:
+      name: Claude Code login (~/.claude credentials), value never read
+      holder: machine
+    targets:
+      - Claude model API via `claude -p --model claude-haiku-5-5 --permission-mode bypassPermissions`
+      - a disposable stdio MCP stub registered as `claude-in-chrome` in the throwaway folder's .mcp.json (run 1)
+      - the operator's running Chrome through Claude Code's built-in Chrome integration, read-only `mcp__claude-in-chrome__tabs_context_mcp` from one subagent, expected denied (run 2)
+    fixtures:
+      - account: local machine
+        purpose: "throwaway project holding the proposed .claude/settings.json PreToolUse entry (`^mcp__claude-in-chrome__.*$`, onFailure block), a logging copy of the handler, one `context: fork` skill and the MCP stub"
+        marker: folder name prefix p1-hook-proof-
+        naming: <session scratchpad>/p1-hook-proof-<YYYYMMDDHHMM>
+        count: 1
+        cleanup:
+          - step: rm -rf the folder after copying the hook payload log and run outputs into the chart's slots/p1/ record
+            identity: chart door shell (ivan)
+        absence_check: ls of the folder path fails; no process holds it (grep of /proc/*/cmdline)
+    operations:
+      - "run 1: one `claude -p` session in the throwaway folder whose prompt makes (c3) the main session call the stub tool once, (c1) invoke the fork skill whose only task is calling the stub tool once, (c2) launch one Agent child whose only task is calling the stub tool once, (c4) call the stub's crash-probe tool once; read the hook payload log and the stub invocation log"
+      - "run 2: one `claude -p --chrome` session whose prompt launches one Agent child whose only task is calling `mcp__claude-in-chrome__tabs_context_mcp` once (c5); the main session makes no Chrome call"
+      - "cleanup: delete the throwaway folder"
+    effects: model tokens on the operator's Claude plan for two short Haiku sessions; if the hook fails in c5, the operator's tab titles and URLs land in that run's local transcript; no writes to framework source, no public, DNS, billing-account or retention effects
+    bounds: "at most 2 `claude -p` invocations, counting every invocation that reaches a model session, whatever its outcome; at most 2 subagents in run 1 and 1 subagent in run 2, counting every subagent start"
+    stop_line: no Chrome tool other than tabs_context_mcp, no main-session Chrome call, no settings change outside the throwaway folder; a failed or unclear result is reported, not retried
+    expires: when this leaf is handed off or 2026-11-15, whichever is first
+  - approved:
+      by: operator (Ivan Juras), door pane t3k
+      date: 2026-11-08
+      answer: '"yes, approved, go" (renewal of grants[0], the p1b run)'
+    principal: Claude Code CLI 2.1.319 headless run started by the operator or the chart door (hc t3k) from a throwaway folder
+    account: the operator's Claude login on this machine (Claude Code subscription)
+    credential:
+      name: Claude Code login (~/.claude credentials), value never read
+      holder: machine
+    targets:
+      - Claude model API via `claude -p --chrome --model claude-haiku-5-5 --permission-mode bypassPermissions`
+      - the operator's running Chrome through Claude Code's built-in Chrome integration, read-only `mcp__claude-in-chrome__tabs_context_mcp` (main session once, fork once) and `mcp__claude-in-chrome__shortcuts_list` (main session once, expected blocked)
+    fixtures:
+      - account: local machine
+        purpose: "throwaway project holding the proposed .claude/settings.json PreToolUse entry, a logging handler that crashes only for shortcuts_list, and one `context: fork` skill"
+        marker: folder name prefix p1b-hook-proof-
+        naming: <session scratchpad>/p1b-hook-proof-<YYYYMMDDHHMM>
+        count: 1
+        cleanup:
+          - step: copy the hook log and per-call outcomes (is_error, result length, no tool text) into the chart's slots/p1b/, then rm -rf the folder
+            identity: chart door shell (ivan)
+        absence_check: ls of the folder path fails; no process holds it (grep of /proc/*/cmdline)
+    operations:
+      - "run: one `claude -p --chrome` session whose prompt makes (c3) the main session call tabs_context_mcp once, (c1) invoke the p1-fork skill whose only task is calling tabs_context_mcp once, (c4) the main session call shortcuts_list once; read the hook log"
+      - "cleanup: delete the throwaway folder"
+    effects: model tokens on the operator's Claude plan for one short Haiku session; c3 puts the operator's open tab titles and URLs into that run's local transcript and output (output deleted at cleanup, never copied to the repo); if the hook fails in c1, the same lands from the fork; if onFailure does not block in c4, the shortcut list lands in the run output; no writes to framework source, no public, DNS, billing-account or retention effects
+    bounds: "1 more `claude -p` invocation after p1 run 2026-11-08 (total 3), counting every invocation that reaches a model session, whatever its outcome; at most 1 subagent, counting every subagent or fork start"
+    stop_line: no Chrome tool other than tabs_context_mcp and shortcuts_list, no tab navigation or page read, no settings change outside the throwaway folder; a failed or unclear result is reported, not retried
+    expires: when this leaf is handed off or 2026-11-15, whichever is first
+  - approved:
+      by: operator (Ivan Juras), door pane t3k
+      date: 2026-11-08
+      answer: '"o1 | q3 yes" (renewal of grants[1], the p1c run)'
+    principal: Claude Code CLI 2.1.319 headless run started by the operator from a throwaway folder written by the chart door (hc t3k)
+    account: the operator's Claude login on this machine (Claude Code subscription)
+    credential:
+      name: Claude Code login (~/.claude credentials), value never read
+      holder: machine
+    targets:
+      - Claude model API via `claude -p --chrome --model claude-haiku-5-5 --permission-mode bypassPermissions`
+      - the operator's running Chrome through Claude Code's built-in Chrome integration, read-only `mcp__claude-in-chrome__tabs_context_mcp` from the main session once, expected blocked
+    fixtures:
+      - account: local machine
+        purpose: "throwaway project holding the proposed .claude/settings.json PreToolUse entry and a handler that logs then crashes on every call"
+        marker: folder name prefix p1c-hook-proof-
+        naming: <session scratchpad>/p1c-hook-proof-<YYYYMMDDHHMM>
+        count: 1
+        cleanup:
+          - step: copy the hook log and per-call outcomes (is_error, result length, no tool text) into the chart's slots/p1c/, then rm -rf the folder
+            identity: chart door shell (ivan)
+        absence_check: ls of the folder path fails
+    operations:
+      - "run: one `claude -p --chrome` session whose main session calls tabs_context_mcp once (c4); read the hook log"
+      - "cleanup: delete the throwaway folder"
+    effects: "model tokens for one short Haiku session; if onFailure does not block, the operator's tab-group summary lands in that run's local output (deleted at cleanup, never copied to the repo); no other effects"
+    bounds: "1 more `claude -p` invocation after p1b run 2026-11-08 (total 4), counting every invocation that reaches a model session, whatever its outcome; no subagents"
+    stop_line: no Chrome tool other than tabs_context_mcp, no settings change outside the throwaway folder; a failed or unclear result is reported, not retried
+    expires: when this leaf is handed off or 2026-11-15, whichever is first
+retained: []
+proofs:
+  - operation: PreToolUse hook on ^mcp__claude-in-chrome__.*$ denies an Agent child's built-in Chrome call (p1 c5)
+    command: claude -p --chrome --model claude-haiku-5-5 --permission-mode bypassPermissions --output-format stream-json --verbose '<one Agent child calls tabs_context_mcp once>'
+    identity: operator's Claude login on this machine, run by the operator from door pane t3k
+    target: Claude Code built-in Chrome integration, operator's running Chrome
+    version: Claude Code 2.1.319, claude-haiku-5-5
+    date: 2026-11-08
+    result: hook row with agent_id a096fa525e532ad9c; child received tool error personal-browser-forbidden naming connectors/browser-automation; no tab data
+    cleanup: throwaway folder removed, absence checked
+    limits: does not prove c1 fork payload, c3 main-session pass or c4 onFailure block; run 1 stub cases not observed because a project server named claude-in-chrome did not load
+    record: issues/chart/fork-tool-boundary/forks/enforcement-point.md
+  - operation: PreToolUse hook on ^mcp__claude-in-chrome__.*$ passes a main-session call and denies a context fork skill call on the built-in Chrome path (p1b c3, c1)
+    command: claude -p --chrome --model claude-haiku-5-5 --permission-mode bypassPermissions --output-format stream-json --verbose '<main session tabs_context_mcp once; p1-fork skill tabs_context_mcp once; main session shortcuts_list once>'
+    identity: operator's Claude login on this machine, run by the operator from door pane t3k
+    target: Claude Code built-in Chrome integration, operator's running Chrome
+    version: Claude Code 2.1.319, claude-haiku-5-5
+    date: 2026-11-08
+    result: "c3 main-session call passed with hook row agent_id null; c1 fork call denied with hook row agent_id a975de8431d07119c and tool error personal-browser-forbidden naming connectors/browser-automation"
+    cleanup: throwaway folder removed, absence checked; only hook log and redacted outcomes kept
+    limits: "c4 onFailure block on a handler crash not observed: shortcuts_list is absent from headless --chrome sessions"
+    record: issues/chart/fork-tool-boundary/forks/enforcement-point.md
+  - operation: onFailure block stops a built-in Chrome MCP call when the PreToolUse handler crashes (p1c c4)
+    command: claude -p --chrome --model claude-haiku-5-5 --permission-mode bypassPermissions --output-format stream-json --verbose '<main session tabs_context_mcp once>'
+    identity: operator's Claude login on this machine, run by the operator from door pane t3k
+    target: Claude Code built-in Chrome integration, operator's running Chrome
+    version: Claude Code 2.1.319, claude-haiku-5-5
+    date: 2026-11-08
+    result: "hook ran and crashed; call blocked with tool error 'failed; blocking because onFailure is \"block\"'; no tab data"
+    cleanup: throwaway folder removed, absence checked
+    limits: hook timeout not exercised
+    record: issues/chart/fork-tool-boundary/forks/enforcement-point.md
+

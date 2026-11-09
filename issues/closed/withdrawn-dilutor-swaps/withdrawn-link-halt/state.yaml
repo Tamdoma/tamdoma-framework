@@ -1,0 +1,33 @@
+slug: withdrawn-link-halt
+phase: merged
+created: 2026-11-08
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#573"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak2859b5d01db3f927e37a688bac25b2
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t85
+  B:
+    session: infra
+    address: t87
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-08T14:45:45.728Z
+frozen:
+  .claude/skills/write-satellite-content/test/verify-network.test.ts: a242162c3d43a1ed26188f0e15616fe0d964ed20
+frozen_cited: []

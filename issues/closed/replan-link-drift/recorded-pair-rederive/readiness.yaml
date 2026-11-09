@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: allocateSiteLinks output across now
+    command: bun <scratchpad>/proofs.ts (scratch script, deleted after the run)
+    identity: local operator shell, no credentials
+    target: .claude/skills/arch-plan-satellite-network/scripts/link-allocator.ts allocateSiteLinks
+    version: framework 654ed8b6a2, bun 1.4.4
+    date: '2026-11-08'
+    result: raw equal false; equal with generated_at and verified_at masked; a changed clientUrl differs after masking
+    cleanup: none needed (pure local call)
+    limits: allocateSiteLinks alone; not allocateEligibleDilutors or network-plan's full re-derive with placement, anchors and the cap tally
+    record: issues/chart/link-plan-drift/forks/recorded-pair-key.md
+  - operation: existing suites at the base the leaf starts from
+    command: NO_COLOR=1 bun test ./<file> for .claude/skills/arch-plan-satellite-network/test/network-plan.test.ts
+    identity: local operator shell, no credentials
+    target: framework checkout at registered root
+    version: framework 654ed8b6a2, bun 1.4.4
+    date: '2026-11-08'
+    result: .claude/skills/arch-plan-satellite-network/test/network-plan.test.ts (73 pass); 0 fail
+    cleanup: none needed (read-only test runs)
+    limits: shows today's cases green at the base only; the leaf's unchanged-behavior criteria must still pass on its head
+    record: issues/chart/link-plan-drift/forks/recorded-pair-key.md

@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: page-brief.schema.json client_link acceptance
+    command: bun <scratchpad>/proofs.ts (scratch script, deleted after the run)
+    identity: local operator shell, no credentials
+    target: .claude/skills/write-satellite-content/data/page-brief.schema.json client_link, Ajv2020 + ajv-formats as assemble-page.ts compiles it
+    version: framework 654ed8b6a2, bun 1.4.4
+    date: '2026-11-08'
+    result: four-field link valid; the same link plus body_link_planning invalid (additionalProperties)
+    cleanup: none needed (pure local call)
+    limits: the existing schema contract only; acceptance of emitted repair briefs is this leaf's own criterion
+    record: issues/chart/link-plan-drift/forks/repair-projection.md
+  - operation: existing suites at the base the leaf starts from
+    command: NO_COLOR=1 bun test ./<file> for .claude/skills/write-satellite-content/test/prepare-briefs.test.ts, .claude/skills/write-satellite-content/test/verify-network.test.ts
+    identity: local operator shell, no credentials
+    target: framework checkout at registered root
+    version: framework 654ed8b6a2, bun 1.4.4
+    date: '2026-11-08'
+    result: .claude/skills/write-satellite-content/test/prepare-briefs.test.ts (53 pass); .claude/skills/write-satellite-content/test/verify-network.test.ts (144 pass); 0 fail
+    cleanup: none needed (read-only test runs)
+    limits: shows today's cases green at the base only; the leaf's unchanged-behavior criteria must still pass on its head
+    record: issues/chart/link-plan-drift/forks/repair-projection.md

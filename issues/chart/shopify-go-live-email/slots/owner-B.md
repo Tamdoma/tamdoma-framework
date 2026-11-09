@@ -1,0 +1,32 @@
+# Owner fork blind notes, slot B
+
+## Pick, reason and cost
+
+Pick 1a. No framework leaf. The missing owner is the Shopify integration's launch workflow, currently the consumer-local `shopify-headless-commerce` blueprint in Tamdoma/flexadur. Carry #571 into the future Shopify extension chart under the operator's 2026-10-03 lock. No reported failure belongs to a framework-owned surface today. The framework has Shopify analytics and image support, but neither owns store or app email settings.
+
+Keep #571 open while operator approval to close is pending. Record it as routed input with its destination and approval wait, rather than leaving it unowned. After operator yes, close as not planned with a pointer to this chart and its preserved intake. This is not delivered work or a duplicate. Full autopilot lets A choose the route, but does not supply that approval. This follows #532 and #540. The cost is deferred prevention for future Shopify launches and an open GitHub report until approval. Closing alone would not fix the launch workflow.
+
+## Rejected options
+
+- O1: 1b, add the checklist to framework go-live. Rejected because Workers domain cutover does not configure Shopify or installed apps. A checklist there would add a second owner while the consumer blueprint still lacks the step. The existing generic ecommerce blueprint delegates custom-domain cutover and shows that platform-specific launch checks can belong to an extension. Its name does not establish Shopify ownership.
+- O2: 1c, extract a non-Shopify framework defect. Rejected because the report supplies no failing supported non-Shopify caller. Sender authentication is already correct in this store, and the reported omissions are in the consumer blueprint and Shopify admin. Shared words such as email, deploy and go-live do not establish a shared implementation defect.
+- O3: Close immediately, or leave #571 indefinitely open without routing. Rejected because immediate closure has no operator approval and indefinite unowned intake loses accountability. Preserve the report, record the destination and approval wait, then close only on yes.
+
+## Evidence, tier, source and date
+
+- F1, operator-placed material: `issues/chart/headless-shopify-search/forks/delivery-owner.md`, `## Answer`, operator words dated 2026-10-03. The operator deferred Shopify integration work to a full extension chart. Read 2026-11-08. This is the binding ownership lock.
+- F2, operator-placed report: `issues/chart/shopify-go-live-email/INTAKE.md`, source #571, observed 2026-11-06 and read 2026-11-08. It names the consumer-only blueprint, the missing owner recipient, the manual corrections, the intended CroFisc company reply-to, the remaining developer recipient and the shipping warning. The admin findings are reported evidence, not independently verified by B.
+- F3, recorded decisions: `issues/chart/shopify-launch-steps/forks/owner.md` and `issues/chart/workers-bindings-go-live/forks/owner.md`, `## Taken`, dated 2026-11-03 and 2026-11-04, read 2026-11-08. Both defer Shopify-specific work and require operator yes for not-planned closure. The intake's description of #532 as completed does not prove its launch requirements were implemented.
+- F4, primary repository surface, inspected 2026-11-08: blueprint and extension inventories contain no Shopify integration. `.claude/workspaces/website/blueprints/ecommerce-website.md:1119` defines custom-domain cutover and separately invokes EmDash extension readiness. `.claude/skills/dev-cf-workers-deploy/SKILL.md:192` defines Workers deployment, and `subroutines/phases/go-live.md:36` defines its domain pipeline. A production Markdown/YAML search found Shopify analytics and image references, with no Shopify notification or app reply-to owner. This establishes the current framework boundary, not the state of Shopify admin.
+
+## Pitfalls and what removes each
+
+- R1: Losing the report during deferral. Keep the verbatim intake as future-chart input, retaining the consumer repo and blueprint path, Phase 1, Phase 13 and Checkpoint 6, store identity, observation dates and manual remediation status. Carry all six email outcomes: owner receives new-order notifications for all orders, client-domain store contact, sender authentication including the reported SPF/DKIM and DMARC requirement, customer language and branding, approved app reply-to addresses, and removal of developer staff recipients. Preserve the notification-link redirect observation too. The future chart must turn these into launch outcomes at their actual owner.
+- R2: Turning the report's inconsistent reply-to expectation into a defect. Carry the operator correction explicitly: CroFisc's `info@aqua.ventures` company reply-to is intended. The future requirement is to confirm each mail-sending app's intended reply-to with the operator, not force equality with `info@flexadur.eu`. Keep the original expected-behavior text as provenance alongside that correction.
+- R3: Treating a checkbox as prevention for a framework-reachable action. Follow signposts 2a, 5a and 6a: fix at the source with the fewest parts. A checked operator checkpoint is a permanent outcome only for an action outside framework reach, such as the relevant Shopify admin setting. The future chart must establish which actions are reachable before choosing its mechanism. No generic framework checklist or API automation is promised here.
+- R4: Losing the dated shipping risk or silently expanding the email task. Carry the reported custom-app incompatibility warning, the 1 July 2027 move of shipping options to Markets, and the carrier-calculated service dependency registered by `Flexadur Headless`. Keep it as a separate shipping compatibility question for the future integration chart. The report is not proof of the future platform behavior or a shipping fix.
+- R5: Mistaking routing for delivery. Record no implementation, no verified live-store repair and no completed Shopify readiness outcome from this chart. Owner-recipient addition was reported as manually done, while developer removal was still outstanding at the audit. Keep GitHub unchanged until approval and make the eventual closure pointer explain the deferred destination.
+
+## Questions missing from this fork
+
+None blocks this ownership decision. The future extension chart must establish the actual access boundary for each setting and assign the shipping compatibility work its own outcome. Those decisions do not justify opening a framework leaf now.

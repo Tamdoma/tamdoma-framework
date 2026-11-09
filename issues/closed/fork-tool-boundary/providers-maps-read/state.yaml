@@ -1,0 +1,41 @@
+slug: providers-maps-read
+phase: merged
+created: 2026-11-08
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#568"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 3
+verdict: {}
+tab: ak28151b31cf169555358b6db3d5b07b
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t10d
+  B:
+    session: infra
+    address: t10g
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-09T00:05:22.468Z
+frozen:
+  .claude/skills/arch-differentiate-satellite-anatomy/test/maps-read.test.ts: e179e62d78bc357cbb683d730d976d1d1cbbf379
+  .claude/skills/arch-discover-providers/test/build-providers.test.ts: b3ac9217cbf4bf6b293c7e6479268331ec57fc66
+  .claude/skills/arch-discover-providers/test/fixtures/observations-client-trails.json: 61214fb6508896606abd72412076ec82144cfbfe
+  .claude/skills/arch-discover-providers/test/fixtures/observations-null-client.json: 35680d2119fae201c29669055d3ac7f51ff34950
+  .claude/skills/arch-discover-providers/test/fixtures/observations-two-cities.json: 885cf2db68b429bd31773cc8496dc05614fdd16f
+  .claude/skills/arch-discover-providers/test/fixtures/observations-under-min.json: 335d01fa6c1e6a459ea7ced99debd53570ae7467
+  .claude/skills/write-satellite-content/test/fixtures/readable-outbound-links/provider-observations.json: 24d80466f02a72884e3af6768a53ff13f79452b3
+  .claude/workspaces/seo/satellite-network/test/fixture-network-bookstore/00-network/provider-observations.json: 421ba3db26509a745f08f597f5642ec00f5a0e98
+  .claude/workspaces/seo/satellite-network/test/fixture-network/00-network/provider-observations.json: 31c49026dbb56f8f7b45c9a883e88101569172c7
+frozen_cited: []

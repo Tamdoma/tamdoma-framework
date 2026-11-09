@@ -1,0 +1,45 @@
+slug: recorded-pair-rederive
+phase: merged
+created: 2026-11-08
+repo: framework
+blocked-by:
+  - replan-fit-selection
+sources:
+  - "Tamdoma/tamdoma-framework#574"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 1
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak913de9e679466a03186bd4aaa5c89a
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t8m
+  B:
+    session: infra
+    address: t8q
+prompted:
+  B:
+    turn: 1
+    address: t8q
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-08T16:20:33.146Z
+broadcast:
+  kind: issue
+  name: replan-link-drift
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/replan-link-drift
+  pushed: e051323b1fcc9d18464105ec4163bd7896a441fd
+  sources:
+    - "Tamdoma/tamdoma-framework#574"
+frozen:
+  .claude/skills/arch-discover-providers/test/pool-parity.test.ts: 24ed2d1c8b57fcdb418a6dd905fb3bbf0c7d4373
+  .claude/skills/arch-plan-satellite-network/test/network-plan.test.ts: fa213d14221c3e55dca8e4ef7432d638e076f400
+frozen_cited: []

@@ -1,0 +1,33 @@
+slug: ended-child-shell-evidence
+phase: merged
+created: 2026-11-08
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#567"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akb7121f89ae10198d90c30a6f84df10
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t9w
+  B:
+    session: infra
+    address: t9y
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-08T19:05:55.073Z
+frozen:
+  .claude/hooks/tests/pruned-child-replay.test.ts: ca07f5310a5f717d8ef9c53a414cc7e0dc3b41c8
+frozen_cited: []

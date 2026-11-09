@@ -1,0 +1,45 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: existing PHOTO_REPAIR_REQUIRED routing in mergeReviewFindings (criterion 2 key part)
+    command: bun test ./.claude/skills/test-audit-satellite-network/test/verify-rendered-review.test.ts -t 'mergeReviewFindings.*photo'
+    identity: local slot B terminal t8z, no credential
+    target: framework repo at cbc1a8d3ba
+    version: Bun 1.4.4
+    date: '2026-11-08'
+    result: exit 0, 2 pass, 0 fail; a failed review's photo finding halts PHOTO_REPAIR_REQUIRED, a passing review's photo finding is ignored
+    cleanup: background terminal removed after read-back; nothing created
+    limits: existing routing only; not the new verdict path or model accuracy
+    record: issues/chart/photo-sourcing-lane/forks/relevance-point.md
+  - operation: capturePageSet sampling (criterion 1 key part, same-kind page left uncaptured)
+    command: bun -e calling capturePageSet over [/ home, /laser/ service_description, /filler/ service_description], has404 false
+    identity: local slot B terminal t8z, no credential
+    target: framework repo at cbc1a8d3ba
+    version: Bun 1.4.4
+    date: '2026-11-08'
+    result: returns / and /laser/; /filler/ omitted
+    cleanup: in-memory only
+    limits: this input only; not every production sitemap
+    record: issues/chart/photo-sourcing-lane/forks/relevance-point.md
+  - operation: build copies a placed source into dist unchanged under its content hash (criterion 1 key part)
+    command: bun -e calling copyHashedAsset(<scratch>/src.jpg, <scratch>/assets, "co2-laser", "probe", "jpg") on 4096 random bytes
+    identity: local door terminal t3k, no credential
+    target: framework repo at cbc1a8d3ba
+    version: Bun 1.4.4
+    date: '2026-11-08'
+    result: href /assets/co2-laser.436155777c0cfbd5.jpg; dist bytes SHA-256 equal to source; href holds the first 16 hex of the source hash
+    cleanup: scratch directory removed
+    limits: the copy function only; not that every build lane routes placed photos through it
+    record: issues/chart/photo-sourcing-lane/forks/relevance-point.md
+  - operation: every photo-capable frozen renderer copies placed photos unchanged (criterion 1 key part, all build lanes)
+    command: for each .claude/skills/dev-render-satellite/renderers/<v>/render.js, grep the photo call copyHashedAsset(filePath, ...) and the copyHashedAsset body
+    identity: local door terminal t3k, no credential
+    target: framework repo at cbc1a8d3ba, renderers 1.2.0 through 1.16.0
+    version: frozen bundles as committed at cbc1a8d3ba
+    date: '2026-11-08'
+    result: every bundle from 1.2.0 (photo floor) to 1.16.0 calls copyHashedAsset(filePath, ...) for placed photos; bodies checked in 1.2.0, 1.9.2 and 1.16.0 read the source bytes and write the same bytes under <base>.<sha256[0:16]>.<ext>; site-package-render.ts reaches photos through site-dist.ts loadPhotos
+    cleanup: read-only
+    limits: static inspection of bundles; bodies read in three versions; WebP srcset derivatives are separate files and not the judged asset
+    record: issues/chart/photo-sourcing-lane/forks/relevance-point.md

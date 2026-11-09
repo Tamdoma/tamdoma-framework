@@ -1,0 +1,26 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: blepsis connector ops on a public Google Maps search URL (launch, open_tab, click, snapshot, eval, stop, quit)
+    command: "BLEPSIS_RUNTIME_DIR=<temp> blepsis launch; blepsis open_tab 'https://www.google.com/maps/search/?api=1&query=Zingerman%27s%20Delicatessen%20Ann%20Arbor%20Michigan'; blepsis click <t> 'button[aria-label=\"Odbij sve\"]'; blepsis snapshot <t>; blepsis eval <t> <url,title,h1,rating labels,limited>; blepsis stop <t>; blepsis quit"
+    identity: anonymous fresh dedicated blepsis profile, no account
+    target: www.google.com/maps from this machine (Croatian locale)
+    version: blepsis 0.1.0 (adapter 0.4.0-phase-d), Chrome /usr/bin/google-chrome-stable
+    date: '2026-11-08'
+    result: selected listing Zingerman's Delicatessen, rating 4,5, final /maps/place/... URL; page states limited view; no review count for the selected business
+    cleanup: browser quit, no process on the profile, temp runtime removed
+    limits: anonymous profile after reject-all; does not prove a complete three-field read (p3 owes that after H1)
+    record: issues/chart/fork-tool-boundary/forks/maps-route.md
+  - operation: complete three-field Maps read through blepsis default runtime after H1 (p3)
+    command: "blepsis launch; blepsis open_tab 'https://www.google.com/maps/search/?api=1&query=Zingerman%27s%20Delicatessen%20Ann%20Arbor%20Michigan'; blepsis eval <t> <url,title,h1,consent,limited,rating labels>; blepsis stop; blepsis quit"
+    identity: dedicated blepsis profile after the operator's Accept all, no Google account
+    target: www.google.com/maps from this machine
+    version: blepsis 0.1.0 (phase D), Chrome 156 HeadlessChrome
+    date: '2026-11-08'
+    result: "fail: profile URL and rating 4.5 read, page states limited view, no review count for the selected business"
+    cleanup: browser quit
+    limits: cause not separated (headless, signed out, locale); headed and signed-in modes untested
+    record: issues/chart/fork-tool-boundary/forks/maps-route.md
+

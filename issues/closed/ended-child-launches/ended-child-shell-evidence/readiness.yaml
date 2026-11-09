@@ -1,0 +1,44 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: operator (Ivan Juras), door pane t3k
+      date: 2026-11-08
+      answer: "yes, run it"
+    principal: Claude Code CLI 2.1.319 session of the chart door (hc t3k), framework repo
+    account: the operator's Claude login on this machine (Claude Code subscription)
+    credential:
+      name: Claude Code login (~/.claude credentials), value never read
+      holder: machine
+    targets: [Claude model API via Claude Code Agent tool, model haiku]
+    fixtures: []
+    operations:
+      - "charting proof p2: one Agent tool call (subagent_type Explore, model haiku) whose only task is to run `sleep 300` as a background Bash, report the task id the Bash result printed, and end"
+      - "read the resulting SubagentStop background_tasks entry from .spec/orchestrator/.hook-state.json and the subagent transcript (read-only)"
+      - "cleanup: kill the sleep by its pid if it is still running after the read"
+    effects: model tokens on the operator's Claude plan for one small Haiku subagent run; no file writes beyond the hook state and transcripts Claude Code already writes; no public, DNS, billing-account or retention effects
+    bounds: "at most 1 subagent invocation, counting every Agent tool call that starts a model session, whatever its outcome"
+    stop_line: no other model launch, no settings or permission change, no write to framework source; a failed or unclear result is reported, not retried
+    expires: when this leaf is handed off or 2026-11-15, whichever is first
+retained: []
+proofs:
+  - operation: host SubagentStop background_tasks lists an in-flight main-session shell by its Bash task id
+    command: "background Bash `sleep 400` (task bp638nv06), then one Explore research subagent a0f52ccf0de3e26ed; read .spec/orchestrator/.hook-state.json pending_skill_stops[9f0e4ce4-70a8-49b9-b571-c70c588c5cfa:a0f52ccf0de3e26ed].background_tasks"
+    identity: operator's Claude Code login, claude 2.1.319
+    target: Claude Code host hook payload (SubagentStop)
+    version: claude 2.1.319, framework HEAD 654ed8b6a2
+    date: '2026-11-08'
+    result: '[{"id":"bp638nv06","type":"shell","status":"running"},{"id":"a0f52ccf0de3e26ed","type":"subagent","status":"running"}]'
+    cleanup: sleep exits on its own after 400 s; nothing else created
+    limits: main-session shell only; does not prove a subagent-launched shell appears in the parent-session snapshot (p2 owes that)
+    record: issues/chart/ended-child-launches/forks/ended-launches.md
+  - operation: host SubagentStop background_tasks lists a shell launched by the stopping subagent by its Bash task id
+    command: "one Agent tool call (Explore, model haiku, a34e1ce901056c6fb) running background Bash `sleep 300` (task b3s52xueq); read .spec/orchestrator/.hook-state.json pending_skill_stops[9ec3624e-6304-4398-8531-ad1ab6ec68b6:a34e1ce901056c6fb].background_tasks and the subagent transcript"
+    identity: operator's Claude Code login, claude 2.1.319
+    target: Claude Code host hook payload (SubagentStop)
+    version: claude 2.1.319, framework HEAD 64464c54e3
+    date: '2026-11-08'
+    result: 'transcript Bash result task id b3s52xueq; snapshot [{"id":"a34e1ce901056c6fb","type":"subagent","status":"running"},{"id":"b3s52xueq","type":"shell","status":"running"}]'
+    cleanup: sleep pid 4176496 killed after the read, pgrep confirmed gone; 1 of 1 granted subagent invocation used
+    limits: 'subagent ended on end_turn, not a harness-ended reply; the same subagent''s second stop after the shell exited (exit 143) listed only the subagent, so exit removes the entry; a later stop of a different agent was not observed'
+    record: issues/chart/ended-child-launches/forks/ended-launches.md

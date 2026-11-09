@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: GET https://api.fontsource.org/v1/fonts (catalog snapshot the leaf commits)
+    command: curl -sS https://api.fontsource.org/v1/fonts
+    identity: none (public, unauthenticated)
+    target: api.fontsource.org
+    version: Fontsource API v1, observed 2026-11-08
+    date: '2026-11-08'
+    result: HTTP 200; 2103 families with fields id,family,subsets,weights,styles,defSubset,variable,lastModified,category,license,type; 1966 google + OFL-1.1/Apache-2.0 + latin; 873 of those with >=2 weights
+    cleanup: scratch download deleted; nothing created remotely
+    limits: proves the list endpoint, its fields and the pool size on 2026-11-08; not that fetch-font downloads every family, not typographic suitability, not the exact count after the 400+700 filter
+    record: issues/chart/cross-network-design/forks/diversity-source.md
+  - operation: GET https://api.fontsource.org/v1/fonts (exact leaf filter)
+    command: curl -sS https://api.fontsource.org/v1/fonts, then filter type google, license OFL-1.1|Apache-2.0, subsets has latin, weights has 400 and 700
+    identity: none (public, unauthenticated)
+    target: api.fontsource.org
+    version: Fontsource API v1, observed 2026-11-08
+    date: '2026-11-08'
+    result: HTTP 200; 803 families pass; heading pool (serif, sans-serif, display) 724; body pool (serif, sans-serif) 628; all 803 have defSubset latin
+    cleanup: scratch download deleted; nothing created remotely
+    limits: proves the pool size and defSubset on 2026-11-08; not that fetch-font downloads every family, not typographic suitability
+    record: issues/chart/cross-network-design/forks/diversity-source.md

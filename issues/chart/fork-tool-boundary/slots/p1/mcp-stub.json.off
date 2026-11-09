@@ -1,0 +1,1 @@
+{ "mcpServers": { "claude-in-chrome": { "type": "stdio", "command": "bun", "args": ["/tmp/claude-1000/-home-ivan-Work-infra-tamdoma-framework/bce7cb5d-3813-4e3a-9f53-83de348f8f34/scratchpad/p1-hook-proof-202611081855/stub.ts"] } } }

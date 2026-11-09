@@ -1,0 +1,118 @@
+slug: raster-image-gate
+phase: merged
+created: 2026-11-08
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#569"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 1
+done: []
+fix_rounds: 2
+verdict: {}
+tab: ak162a20c8c20f545d13553025316d89
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t8w
+  B:
+    session: infra
+    address: t91
+prompted:
+  B:
+    turn: 6
+    address: t91
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-08T18:09:31.836Z
+broadcast:
+  kind: issue
+  name: raster-image-gate
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/raster-image-gate
+  pushed: b3f6026bfe3f1df3eac42aa756045818f19cd359
+  sources:
+    - "Tamdoma/tamdoma-framework#569"
+frozen:
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/README.md: 9de36ad895611273928b86cee50799c30f3726b5
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/offer-bound/.build-published.json: ede38d87bfe29a484ee79279bc08743c2db5b9c5
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/offer-bound/.render-coverage-report.json: 2a2b4d06c81111a5319fb5c25eb1d3ee312a36a4
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/offer-bound/astro.config.mjs: 32626aaec47a232e0cc6a6990b952ae6f4d1053a
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/offer-bound/dist/.build-origin.json: ede38d87bfe29a484ee79279bc08743c2db5b9c5
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/offer-bound/dist/_astro/card.png: c1b0730e0133447badcfd47fd144e254807b06e1
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/offer-bound/dist/_astro/card.webp: c1b0730e0133447badcfd47fd144e254807b06e1
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/offer-bound/dist/_astro/legacy.png: c1b0730e0133447badcfd47fd144e254807b06e1
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/offer-bound/dist/_astro/responsive.jpg: c1b0730e0133447badcfd47fd144e254807b06e1
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/offer-bound/dist/icons/icon.svg: c1b0730e0133447badcfd47fd144e254807b06e1
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/offer-bound/dist/images/hero.png: c1b0730e0133447badcfd47fd144e254807b06e1
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/offer-bound/dist/images/og-banner.png: c1b0730e0133447badcfd47fd144e254807b06e1
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/offer-bound/dist/images/unmapped.webp: c1b0730e0133447badcfd47fd144e254807b06e1
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/offer-bound/dist/index.html: f4f5ef3daa525e8b1670acdea6ab46cdb1a6f6e6
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/offer-bound/dist/media/brand/logo.png: c1b0730e0133447badcfd47fd144e254807b06e1
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/offer-bound/dist/media/photos/hero-1024w.webp: c1b0730e0133447badcfd47fd144e254807b06e1
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/offer-bound/dist/media/photos/hero-640w.webp: c1b0730e0133447badcfd47fd144e254807b06e1
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/offer-bound/dist/media/photos/hero.webp: c1b0730e0133447badcfd47fd144e254807b06e1
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/offer-bound/dist/offers/offer-a/media/photos/offer-hero.webp: c1b0730e0133447badcfd47fd144e254807b06e1
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/offer-bound/dist/offers/offer-a/site-media-map.json: 194020ac378aa4ae3f5655d3b3ad58b78763bed5
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/offer-bound/dist/site-media-map.json: 55bba4aac9068e8a038305557cca1a2b42b4a698
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/offer-bound/font-delivery.json: ff209065ce52140cb01ba773939c245be64e1688
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/offer-bound/package.json: 9c94863bdbd7f32b3896d6e05d5597d03e225eb8
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/offer-bound/public/_astro/legacy.png: c1b0730e0133447badcfd47fd144e254807b06e1
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/offer-bound/public/icons/icon.svg: c1b0730e0133447badcfd47fd144e254807b06e1
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/offer-bound/public/images/hero.png: c1b0730e0133447badcfd47fd144e254807b06e1
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/offer-bound/public/images/og-banner.png: c1b0730e0133447badcfd47fd144e254807b06e1
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/offer-bound/public/images/unmapped.webp: c1b0730e0133447badcfd47fd144e254807b06e1
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/offer-bound/public/media/brand/logo.png: c1b0730e0133447badcfd47fd144e254807b06e1
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/offer-bound/public/media/photos/hero-1024w.webp: c1b0730e0133447badcfd47fd144e254807b06e1
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/offer-bound/public/media/photos/hero-640w.webp: c1b0730e0133447badcfd47fd144e254807b06e1
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/offer-bound/public/media/photos/hero.webp: c1b0730e0133447badcfd47fd144e254807b06e1
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/offer-bound/public/offers/offer-a/media/photos/offer-hero.webp: c1b0730e0133447badcfd47fd144e254807b06e1
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/offer-bound/public/offers/offer-a/site-media-map.json: 194020ac378aa4ae3f5655d3b3ad58b78763bed5
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/offer-bound/public/site-media-map.json: 55bba4aac9068e8a038305557cca1a2b42b4a698
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/offer-bound/src/layouts/BaseLayout.astro: 54058f6c5e92674db3843c54de08338a7463953a
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/offer-bound/src/offers/offer-a/font-delivery.json: c16c8fb47458f48cf0f0c16852d0404068caec48
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/offer-bound/src/scripts/motion-observer.js: aab501254463f723e8a0a5a1c0937c1715acbd2f
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/offer-bound/src/styles/app.css: 09d2d131f2cab7b849bbf5e3bab366b59f456f68
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/offer-bound/src/styles/motion.css: 8b7c3da6ccdc94a7e5d6541a717dbed6da6c7ea1
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/project/.build-published.json: 002071c179a48c2898d575e3e147c30827857d0a
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/project/.render-coverage-report.json: 2a2b4d06c81111a5319fb5c25eb1d3ee312a36a4
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/project/astro.config.mjs: 32626aaec47a232e0cc6a6990b952ae6f4d1053a
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/project/dist/.build-origin.json: 002071c179a48c2898d575e3e147c30827857d0a
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/project/dist/_astro/card.png: c1b0730e0133447badcfd47fd144e254807b06e1
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/project/dist/_astro/card.webp: c1b0730e0133447badcfd47fd144e254807b06e1
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/project/dist/_astro/legacy.png: c1b0730e0133447badcfd47fd144e254807b06e1
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/project/dist/_astro/responsive.jpg: c1b0730e0133447badcfd47fd144e254807b06e1
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/project/dist/icons/icon.svg: c1b0730e0133447badcfd47fd144e254807b06e1
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/project/dist/images/hero.png: c1b0730e0133447badcfd47fd144e254807b06e1
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/project/dist/images/og-banner.png: c1b0730e0133447badcfd47fd144e254807b06e1
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/project/dist/images/unmapped.webp: c1b0730e0133447badcfd47fd144e254807b06e1
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/project/dist/index.html: 76eedf944193132a1b467c99e3aa8ba666fbaba0
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/project/dist/media/brand/logo.png: c1b0730e0133447badcfd47fd144e254807b06e1
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/project/dist/media/photos/hero-1024w.webp: c1b0730e0133447badcfd47fd144e254807b06e1
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/project/dist/media/photos/hero-640w.webp: c1b0730e0133447badcfd47fd144e254807b06e1
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/project/dist/media/photos/hero.webp: c1b0730e0133447badcfd47fd144e254807b06e1
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/project/dist/second/index.html: b81a09dce1e1115ec4a7a1364c8936d47ecd1c58
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/project/dist/site-media-map.json: 55bba4aac9068e8a038305557cca1a2b42b4a698
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/project/font-delivery.json: ff209065ce52140cb01ba773939c245be64e1688
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/project/package.json: 9c94863bdbd7f32b3896d6e05d5597d03e225eb8
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/project/public/_astro/legacy.png: c1b0730e0133447badcfd47fd144e254807b06e1
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/project/public/icons/icon.svg: c1b0730e0133447badcfd47fd144e254807b06e1
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/project/public/images/hero.png: c1b0730e0133447badcfd47fd144e254807b06e1
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/project/public/images/og-banner.png: c1b0730e0133447badcfd47fd144e254807b06e1
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/project/public/images/unmapped.webp: c1b0730e0133447badcfd47fd144e254807b06e1
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/project/public/media/brand/logo.png: c1b0730e0133447badcfd47fd144e254807b06e1
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/project/public/media/photos/hero-1024w.webp: c1b0730e0133447badcfd47fd144e254807b06e1
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/project/public/media/photos/hero-640w.webp: c1b0730e0133447badcfd47fd144e254807b06e1
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/project/public/media/photos/hero.webp: c1b0730e0133447badcfd47fd144e254807b06e1
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/project/public/site-media-map.json: 55bba4aac9068e8a038305557cca1a2b42b4a698
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/project/src/layouts/BaseLayout.astro: 54058f6c5e92674db3843c54de08338a7463953a
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/project/src/scripts/motion-observer.js: aab501254463f723e8a0a5a1c0937c1715acbd2f
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/project/src/styles/app.css: 09d2d131f2cab7b849bbf5e3bab366b59f456f68
+  .claude/skills/dev-build-astro/scripts/fixtures/raster-gate/project/src/styles/motion.css: 8b7c3da6ccdc94a7e5d6541a717dbed6da6c7ea1
+  package.json: e5aeed773934b2baaed4ce3eb0074d4d01f1cae7
+frozen_cited: []

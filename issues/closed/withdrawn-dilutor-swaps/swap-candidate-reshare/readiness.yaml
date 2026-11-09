@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: selectSwapCandidates over sequential same-site ideas
+    command: bun <scratchpad>/proofs.ts (scratch script, deleted after the run)
+    identity: local operator shell, no credentials
+    target: .claude/skills/write-satellite-content/scripts/dilutor-opener.ts selectSwapCandidates
+    version: framework 654ed8b6a2, bun 1.4.4
+    date: '2026-11-08'
+    result: first list holds 6 of 6 eligible; second same-site idea exhausted with after_cap 0, after_reserved 0
+    cleanup: none needed (pure local call)
+    limits: today's selector only; the re-share and no-op rules are this leaf's own criteria
+    record: issues/chart/link-plan-drift/forks/reservation-size.md
+  - operation: existing suites at the base the leaf starts from
+    command: NO_COLOR=1 bun test ./<file> for .claude/skills/write-satellite-content/test/dilutor-opener-select.test.ts
+    identity: local operator shell, no credentials
+    target: framework checkout at registered root
+    version: framework 654ed8b6a2, bun 1.4.4
+    date: '2026-11-08'
+    result: .claude/skills/write-satellite-content/test/dilutor-opener-select.test.ts (9 pass); 0 fail
+    cleanup: none needed (read-only test runs)
+    limits: shows today's cases green at the base only; the leaf's unchanged-behavior criteria must still pass on its head
+    record: issues/chart/link-plan-drift/forks/reservation-size.md
+  - operation: opener recording and choice validation at the base
+    command: NO_COLOR=1 bun test ./<file> for .claude/skills/write-satellite-content/test/predeploy-dilutor-swap.test.ts, .claude/skills/write-satellite-content/test/rebalance-dilutors.test.ts, .claude/skills/write-satellite-content/test/update-units.test.ts
+    identity: local operator shell, no credentials
+    target: framework checkout at registered root
+    version: framework 654ed8b6a2, bun 1.4.4
+    date: '2026-11-08'
+    result: .claude/skills/write-satellite-content/test/predeploy-dilutor-swap.test.ts (18 pass); .claude/skills/write-satellite-content/test/rebalance-dilutors.test.ts (23 pass); .claude/skills/write-satellite-content/test/update-units.test.ts (14 pass); 0 fail
+    cleanup: none needed (read-only test runs)
+    limits: shows today's maintenance and recording cases green at the base only; the leaf's own criteria must still pass on its head
+    record: issues/chart/link-plan-drift/forks/reservation-size.md

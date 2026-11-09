@@ -1,0 +1,8 @@
+{"t":"2026-11-08T13:27:49.744Z","step":"started","result":"queued","pre":"/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/9f0e4ce4-70a8-49b9-b571-c70c588c5cfa.jsonl","boundary":2829506,"kind":"claude"}
+{"t":"2026-11-08T13:27:49.747Z","step":"wait-turn-end","result":"turn ended","turn":17}
+{"t":"2026-11-08T13:27:49.748Z","step":"input-check","result":"none"}
+{"t":"2026-11-08T13:27:49.969Z","step":"reset-keys","result":"sent","reset":"/clear"}
+{"t":"2026-11-08T13:27:50.174Z","step":"warm-up","result":"sent","code":"82b7427ee08f","turn":17}
+{"t":"2026-11-08T13:27:50.176Z","step":"warm-up-turn-end","result":"turn ended","turn":18}
+{"t":"2026-11-08T13:27:50.183Z","step":"code-lookup","result":"reset unconfirmed","code":"82b7427ee08f"}
+{"t":"2026-11-08T13:28:12.743Z","step":"start-prompt","result":"sent by door A (akrogon t15) after code-lookup raced the /clear turn; label already 1ae36dec"}

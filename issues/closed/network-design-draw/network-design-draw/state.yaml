@@ -1,0 +1,53 @@
+slug: network-design-draw
+phase: merged
+created: 2026-11-08
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#575"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 1
+done: []
+fix_rounds: 2
+verdict: {}
+tab: ake3182c035bab05b1958cf7f3c0d706
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t90
+  B:
+    session: infra
+    address: t9h
+prompted:
+  B:
+    turn: 5
+    address: t9h
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-08T19:29:21.380Z
+broadcast:
+  kind: issue
+  name: network-design-draw
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/network-design-draw
+  pushed: 0e502866b988a0bd52a9a6b96a1a0455908561a5
+  sources:
+    - "Tamdoma/tamdoma-framework#575"
+frozen:
+  .claude/skills/_shared/libraries/site-design-constraint.test.ts: 91ae8d4a37e3e6e2f47f856816c7e7e99c5ef36a
+  .claude/skills/_shared/scripts/check-site-design-content.test.ts: b1c70bde028269d3b1d571ddd8f00e47dcd3467f
+  .claude/skills/_shared/scripts/check-site-design-reachability.test.ts: 9cd7f4b05800395398f9a2bedc4a7ab3446503a0
+  .claude/skills/_shared/scripts/check-site-design.test.ts: b6e5b5455ba022bed93be413ea8f44a9729b7182
+  .claude/skills/design-satellite-homepage/test/design-instructions.test.ts: 990cdefc7c0068862e2e0dc7321b6d4eb1c72d94
+  .claude/skills/design-satellite-homepage/test/design-prep.test.ts: ba60f0f6d7a3337270b722da33fa5c7e20e85988
+  .claude/skills/dev-render-satellite/test/package-output-signatures.test.ts: 23fb0662f1f9b82e7277690c807c026472513f93
+frozen_cited:
+  - ".claude/skills/_shared/scripts/check-site-design-content.test.ts network-design-draw: stage network.json naming homepage-chain-2026-q4 so the save check's network_id resolution works once implemented"
+  - ".claude/skills/_shared/scripts/check-site-design-reachability.test.ts network-design-draw: stage network.json naming homepage-chain-2026-q4 so the save check's network_id resolution works once implemented"
+  - ".claude/skills/_shared/scripts/check-site-design.test.ts network-design-draw: stage network.json naming homepage-chain-2026-q4 and add criterion-4 constraint refusal cases"
+  - ".claude/skills/dev-render-satellite/test/package-output-signatures.test.ts network-design-draw: stage network.json naming homepage-chain-2026-q4 so the save check's network_id resolution works once implemented"

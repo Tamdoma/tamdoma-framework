@@ -1,0 +1,33 @@
+slug: replan-fit-selection
+phase: merged
+created: 2026-11-08
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#574"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: ak0d53382dd752afcf7b78508c7a8415
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t83
+  B:
+    session: infra
+    address: t8d
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-08T15:56:39.583Z
+frozen:
+  .claude/skills/arch-discover-providers/test/pool-parity.test.ts: 76ab60deb2c9788512031d3c60c3418069d2adf2
+frozen_cited: []

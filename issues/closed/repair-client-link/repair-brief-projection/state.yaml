@@ -1,0 +1,44 @@
+slug: repair-brief-projection
+phase: merged
+created: 2026-11-08
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#572"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 1
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ake32b0409f28d463a17db565c898d4d
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t86
+  B:
+    session: infra
+    address: t88
+prompted:
+  B:
+    turn: 3
+    address: t88
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-08T15:11:19.627Z
+broadcast:
+  kind: issue
+  name: repair-client-link
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/repair-client-link
+  pushed: da9092d74c68b304232f199ec2a0f317a70ab1f8
+  sources:
+    - "Tamdoma/tamdoma-framework#572"
+frozen:
+  .claude/skills/write-satellite-content/test/prepare-briefs.test.ts: 7afcf71efffc20f1cd4acb6767c5de2c62092dd1
+  .claude/skills/write-satellite-content/test/verify-network.test.ts: 3f03e0a8ee397dcbfe7f0030af4779cbbeae3147
+frozen_cited: []

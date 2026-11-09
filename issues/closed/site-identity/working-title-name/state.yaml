@@ -16,12 +16,12 @@ done: []
 fix_rounds: 1
 verdict: {}
 tab: wA:tZ5
-worktree: /home/ivan/.akrogon/worktrees/framework/working-title-name
 env_names: []
 env_generation: 0
 pane:
   A: wA:p1Y4
   B: wA:p1Y5
+seat: {}
 prompted:
   B: 01a1b0e4-b447-7d62-80ba-0546c1175230
 prompted_at:
