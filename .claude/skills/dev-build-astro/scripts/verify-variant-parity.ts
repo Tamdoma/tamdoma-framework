@@ -340,6 +340,30 @@ export async function selfTest(fixturesDir: string): Promise<number> {
         console.error('[FAIL] fixture ' + name + ': expected failure on "' + exp.field + '", got: ' + report.failures.join(', ')); failures += 1;
       } else console.log('[PASS] fixture ' + name + ' (expected failure' + (exp.field ? ' on ' + exp.field : '') + ')');
     }
+    // clock-step: the scenario deadline must ride a monotonic clock, not the
+    // adjustable system realtime clock (systemd-timesyncd steps). Every
+    // Date.now() jumps +60 s, so a realtime-based deadline expires on its
+    // first post-start read while a monotonic one is unaffected.
+    {
+      const realNow = Date.now;
+      let stepped = realNow();
+      Date.now = (): number => { stepped += 60_000; return stepped; };
+      try {
+        const dir = path.join(fixturesDir, 'late-reveal');
+        const { code, report } = await runParity({
+          variant: path.join(dir, 'variant.html'), dist: path.join(dir, 'dist'),
+          code: path.join(dir, 'manifest.json'), record: path.join(dir, 'record.json'),
+          out: path.join(outRoot, 'clock-step'),
+        }, {
+          browser,
+          launch: () => Promise.reject(new Error('launch must not be called: browser is injected')),
+        });
+        if (code === 0 && report.failures.length === 0) console.log('[PASS] fixture late-reveal under stepped realtime clock');
+        else { console.error('[FAIL] clock-step: deadline not monotonic, failures: ' + report.failures.join(', ')); failures += 1; }
+      } finally {
+        Date.now = realNow;
+      }
+    }
   } finally {
     await browser.close();
   }
