@@ -1,0 +1,46 @@
+slug: scenario-settle-read
+phase: merged
+created: 2026-11-09
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#579"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 1
+done: []
+fix_rounds: 3
+verdict: {}
+tab: akc244439dc7fe48ad291f6cf52bd2f8
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t114
+  B:
+    session: infra
+    address: t117
+prompted:
+  B:
+    turn: 7
+    address: t117
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-09T10:56:39.528Z
+broadcast:
+  kind: issue
+  name: variant-parity-settle
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/variant-parity-settle
+  pushed: 263c2dc6a1ca585b06d585ef175165d5c0429bc9
+  sources:
+    - "Tamdoma/tamdoma-framework#579"
+frozen:
+  .claude/skills/dev-build-astro/test/variant-parity-fixtures/late-reveal/dist/index.html: 71da6b5efbc3a3b41621688445b1a98729b97c44
+  .claude/skills/dev-build-astro/test/variant-parity-fixtures/late-reveal/manifest.json: a191900ec81534a2cc1304f2eddf45f8695b65af
+  .claude/skills/dev-build-astro/test/variant-parity-fixtures/late-reveal/record.json: a501b18a9fde656242df96d5f75d33cfa32d72f2
+  .claude/skills/dev-build-astro/test/variant-parity-fixtures/late-reveal/variant.html: f55b7f4249f604a2524563cf2b060a4a906b0cc4
+frozen_cited: []

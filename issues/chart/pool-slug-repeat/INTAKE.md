@@ -81,3 +81,11 @@ Session context: full autopilot (signposts: A), from the operator's earlier word
 ## Agent findings
 
 none yet
+
+## Source: operator door pane t3k 2026-11-09
+
+Operator: "we still have 3 issues open"
+
+A's round (door pane t3k 2026-11-09): "Q1 · What should I do? O1: Do #564 and #579 on autopilot, then nudge the watcher (recommended). O2: Do all three on autopilot; #576 still needs your approval for the paid test and your model pick. O3: Only #564." Reply key `q1 o1`.
+
+Operator: "o2 - I approve all the tests immediately. Use slot b as a consultant."

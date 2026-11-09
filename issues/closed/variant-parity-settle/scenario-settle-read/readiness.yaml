@@ -1,0 +1,53 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: operator
+      date: '2026-11-09'
+      answer: 'give it grant, come on (watch terminal t6, on implementation/report.md "check.fix for F4 — operator blocker")'
+    principal: the leaf's implementer seat (A) on this host, running the shape-inline trace re-capture in check.fix
+    account: operator's local Claude Code login on this host
+    credential:
+      name: claude CLI login (home-directory config of the claude command, never copied)
+      holder: /home/ivan
+    targets: ['Claude model session launched by claude -p inside run-shape-inline-trace.ts on the stem-sampling fixture, claude-sonnet-5-5 high (the recorded argv in receipt.extension.capture_command)']
+    fixtures: []
+    operations:
+      - 'akrogon run-check -- bun .claude/workflow/scripts/run-shape-inline-trace.ts (one capture of the recorded producer against HEAD''s skill tree)'
+      - each run's scratch setup and cleanup
+    effects: billing only; rewrites trace-receipt.json and its artifacts under .claude/hooks/tests/fixtures/shape-inline-trace/; no public, DNS, retention or destructive effect
+    bounds: at most 2 capture launches for this leaf (one capture plus one rerun if it fails), counting every launch that reaches a paid session whatever its outcome
+    stop_line: never hand-patch or re-pin a recording; a third launch, another fixture, or a model substitute needs new operator approval; stop and report when the rerun fails
+    expires: when the leaf merges or is abandoned, at most 2026-11-16
+retained: []
+proofs:
+  - operation: existing self-test `bun run test:variant-parity` runs every fixture directory and judges expect.json fields
+    command: hc run --bg --name parity-map-b-baseline bun run test:variant-parity
+    identity: local operator account, no credential
+    target: framework checkout at e99e54e3eccde5f9ffeb885af74c6461e689d2b0
+    version: Playwright 1.63.0, headless Chromium 153.0.8010.12
+    date: '2026-11-09'
+    result: exit 0; every fixture expectation, launch budget, import safety and CLI failure-output check passed
+    cleanup: self-test scratch removed at exit
+    limits: proves the runner and the existing negatives on the base head only; does not prove the new fixture or the polling read
+    record: issues/chart/parity-settle-wait/forks/settle-read.md
+  - operation: polling end read turns a stale first read green
+    command: hc run --bg --name parity-map-b-gated bun /tmp/parity-map-b-4n6jbgju/gate.ts
+    identity: local operator account, no credential
+    target: framework checkout at e99e54e3eccde5f9ffeb885af74c6461e689d2b0, fixture fail-fallback-never-runs
+    version: Playwright 1.63.0, headless Chromium 153.0.8010.12
+    date: '2026-11-09'
+    result: unchanged runParity failed native and forced-fallback on a forced-stale first end read; a temporary copy with a 100 ms / 5 s endpoint poll failed only forced-fallback
+    cleanup: /tmp/parity-map-b-4n6jbgju scripts, reports and traces removed after recording
+    limits: probe code with an injected gate, not the leaf's implementation; does not reproduce natural CPU starvation (#579 not reproduced under host load or CDP throttle)
+    record: issues/chart/parity-settle-wait/slots/map-B.md
+  - operation: polling end read keeps a wrong end red
+    command: hc run --bg --name parity-map-b-negative bun -e 'import { runParity } from "/tmp/parity-map-b-4n6jbgju/candidate.ts"; const f="/home/ivan/Work/infra/tamdoma/framework/.claude/skills/dev-build-astro/test/variant-parity-fixtures/fail-end-state"; const r=await runParity({variant:f+"/variant.html",dist:f+"/dist",code:f+"/manifest.json",record:f+"/record.json",out:"/tmp/parity-map-b-4n6jbgju/wrong-end"}); console.log("NEGATIVE_RESULT",JSON.stringify(r.report.failures));'
+    identity: local operator account, no credential
+    target: framework checkout at e99e54e3eccde5f9ffeb885af74c6461e689d2b0, fixture fail-end-state
+    version: Playwright 1.63.0, headless Chromium 153.0.8010.12
+    date: '2026-11-09'
+    result: native and forced-fallback both failed scenario:faq/open, expected 1, observed 0.5
+    cleanup: /tmp/parity-map-b-4n6jbgju removed after recording
+    limits: probe candidate, not the leaf's implementation; the runner printed the report and exited 0 rather than propagating r.code
+    record: issues/chart/parity-settle-wait/slots/map-B.md

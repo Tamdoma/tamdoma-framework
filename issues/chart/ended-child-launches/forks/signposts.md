@@ -44,3 +44,7 @@ A's picks under full autopilot (operator words "Full autopilot mode (signposts a
 1a, 2a, 3a, 4a, 5a, 6a, 7a.
 
 Account: this session puts first removing failures at their source with the fewest new parts, keeping consumers independent and normal runs free of new spend. It gives up full feature builds (#575 shared memory, #576 a paid generation lane by default), new repair commands and waiver switches. No handed chart is dropped.
+
+Correction 2026-11-09 (operator words, door pane t3k, answering "Q1 · What should I do? O1 #564 and #579, O2 all three, O3 #564 only"), verbatim: "o2 - I approve all the tests immediately. Use slot b as a consultant."
+
+Effect on 3a: for the 2026-11-09 handed charts (pool-slug-repeat #564, parity-settle-wait #579, image-generation-lane #576), charting proofs may be paid or mutating under the operator's standing approval, each still recorded as a scoped grant with bounds in the leaf's readiness.yaml. The rest of 3a stands: normal runs add no recurring paid spend unless the operator opts in per run, and each consumer repo stays runnable on its own. The 2a "#576 paid generation lane by default" give-up no longer holds for image-generation-lane. Copies re-sent 2026-11-09 to pool-slug-repeat, parity-settle-wait and image-generation-lane.

@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: plumbing fixture plan repeats no pool-drawn slug across sites (key part of criterion 2)
+    command: scratch worktree at e99e54e3ec, site-draws-preview.test.ts criterion 1 with a copy step dumping each site's 03-ia/sitemap.json after runPlan, then grouping pages by (page_kind, slug) across sites
+    identity: none (local fixture run)
+    target: .claude/workflow/scripts/fixtures/pilot-trials/snapshot (fixture-network-2026-q1)
+    version: framework e99e54e3ec
+    date: '2026-11-09'
+    result: test passed (255 expects); 4 sites, 75 pages; cross-site repeats only home, contact and thank-you (fixed slugs); no pool-drawn repeat
+    cleanup: scratch worktree removed (git worktree list shows none) and dumped sitemaps deleted
+    limits: proves the current baseline holds no pool-drawn repeat; not that the implemented exclusion keeps the random sequence, which is criterion 2's own proof
+    record: issues/chart/pool-slug-repeat/forks/network-slug-draw.md
+  - operation: bookstore fixture pools meet summed slug-pool and neighborhood needs (key part of criterion 4)
+    command: scratch worktree at e99e54e3ec with build-pools.ts expectedFiles summing slug-pool and neighborhood needs, then bun test fixture-network-bookstore.test.ts
+    identity: none (local fixture run)
+    target: .claude/workspaces/seo/satellite-network/test/fixture-network-bookstore
+    version: framework e99e54e3ec
+    date: '2026-11-09'
+    result: 2 pass, 0 fail; build-pools consumer tests in 12 files gave 102 pass, 15 fail, the fails being build-pools.test.ts fixtures sized to one site and one live-replay test refusing the dirty scratch tree
+    cleanup: scratch worktree removed
+    limits: summed every slug need, a superset of the clarified kind set; does not prove the main fixture network's own build, which no test runs through build-pools
+    record: issues/chart/pool-slug-repeat/forks/network-slug-draw.md

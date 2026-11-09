@@ -8,7 +8,7 @@
 
 ### Carries
 
-- Signposts (forks/signposts.md, Taken): 2a reading-layer fix first, repair command only when no reading-layer fix exists and a named network is stuck now; 3a never fake difference, no new judge; 4a never widen what passes; 5a framework only, paid launches only when no recorded replay can prove the criterion.
+- Signposts (forks/signposts-2026-11-05.md, Taken; 2026-11-05 session): 2a reading-layer fix first, repair command only when no reading-layer fix exists and a named network is stuck now; 3a never fake difference, no new judge; 4a never widen what passes; 5a framework only, paid launches only when no recorded replay can prove the criterion.
 - Operator Q1 asked in door pane t3k 2026-11-05 (O1 no paid runs, O2 at most 2 paid pool sessions), unanswered at charting. This chart is built under O1, which needs no approval.
 - Intake #564 (INTAKE.md).
 
@@ -23,6 +23,24 @@ Single slot (A), read 2026-11-05 at 49c5e2f7c6. better-than-training unless mark
 - Fixture network: the four sites share no pool-drawn slug today (weave-manifest slugs; about slugs awards-and-recognition, licensed-bonded-and-insured, our-story, licenses-certifications-and-insurance), and fixture supply covers summed needs (about/default 22, neighborhoods albuquerque-nm 21, tucson-az 20; `00-network/pool-observations.json`). A draw that only replaces a pick another site holds, and otherwise consumes the random sequence as today, leaves every fixture sitemap and recording unchanged, so no re-record and no paid launch.
 - Not counted (tooling outage at charting): the frozen bookstore fixture's slug supply against summed needs. `fixture-network-bookstore.test.ts` runs `build-pools.ts` on it and expects exit 0; the leaf design states the stop if it falls short.
 - 3b would need fresh slugs for dr-v-wellness, whose frozen about pool holds 2; new slugs need a sourced pool session (paid) or hand-supplied values, and the network is client `.spec` (5a).
+
+### Re-check 2026-11-09 at e99e54e3ec (A, autopilot resume)
+
+better-than-training unless marked. The three files changed since 49c5e2f7c6 (providers-maps-read, replan-fit-selection, working-title-name). The findings above still hold:
+
+- `generate-sitemap.ts` `buildPages` still draws slug pools with `drawWithoutReplacement` and no exclusion. `excluded_qa` and `excluded_record_ids` are the only exclusion inputs.
+- `buildPages` draws `serviceCities` from the neighborhoods for every page-kind entry, not only `service_city`, consuming the random sequence each time. Filtering a pool before the draw would therefore change every later draw. Replacing held picks after the draw keeps the sequence when nothing collides.
+- `needsFromCounts` lists slug needs for `topic_cluster`, `question_detail` and `geo_cluster`, whose URL slugs come from QA pools or geo scopes, not from the slug pool.
+- `build-pools.ts` `expectedFiles` still uses `put` (largest single-site need) for slug pools, name topics and neighborhoods, and sums QA and page records.
+- `network-plan.ts` `planSites` and `site-draws.ts` `plannedFitSites` call `previewSiteDraws`.
+
+Observation O1 (free, local): plumbing fixture plan, scratch worktree, `site-draws-preview.test.ts` criterion 1 with the sitemaps dumped after `runPlan`. The test passed. Across 4 sites and 75 pages, only the fixed slugs home, contact and thank-you repeat. No pool-drawn slug repeats. Cleanup: worktree removed and dumps deleted. Limits: the current baseline only.
+
+Observation O2 (free, local): scratch worktree with `expectedFiles` summing every slug-pool and neighborhood need. `fixture-network-bookstore.test.ts` passed (2 pass). Across the 12 build-pools consumer test files, 102 passed and 15 failed. 14 of the failures were `build-pools.test.ts` fixtures sized to one site (for example "about/default: have 1 need 3", "topic_cluster/default: have 6 need 9"). The other was the live-replay test refusing the dirty tree. Cleanup: worktree removed. Limits: it summed a superset of the needed kinds.
+
+The bookstore item that was not counted on 2026-11-05 is now settled by O2.
+
+Clarification 2026-11-09 (A, not operator words): the summed need covers the slug-pool files whose drawn value becomes the URL slug, plus neighborhoods. The `topic_cluster`, `question_detail` and `geo_cluster` slug needs keep today's sizing. Both sides use one definition in `generate-sitemap.ts`. Reason: summing unused files demands sourced slugs that no page uses (removing over adding). It is a restatement of 1a's intent ("pool-drawn URL slug"), so the contract does not change.
 
 ## Taken
 

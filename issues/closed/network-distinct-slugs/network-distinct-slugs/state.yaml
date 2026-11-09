@@ -1,0 +1,52 @@
+slug: network-distinct-slugs
+phase: merged
+created: 2026-11-09
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#564"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 1
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak12b3824d4d1077f0be3f29be6d1fc7
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t10y
+  B:
+    session: infra
+    address: t119
+prompted:
+  B:
+    turn: 3
+    address: t119
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-09T10:15:17.550Z
+broadcast:
+  kind: issue
+  name: network-distinct-slugs
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/network-distinct-slugs
+  pushed: 60ad64a08ca79b38af4cb5504bc4320edf5c0602
+  sources:
+    - "Tamdoma/tamdoma-framework#564"
+frozen:
+  .claude/skills/_shared/scripts/site-draws.ts: 7deda27934d425518b3196efb429b71efbe340eb
+  .claude/skills/arch-differentiate-satellite-anatomy/scripts/generate-sitemap.ts: 9c2d7e7f917914a9f6d52a12672b8409a6ce5beb
+  .claude/skills/arch-discover-providers/scripts/build-pools.ts: a9e986d49a256584ee06731043cd3659e485bba7
+  .claude/skills/arch-discover-providers/test/build-pools.test.ts: b8cb0a6d4a22aec2d7668de6880887732a86c8c3
+  .claude/skills/arch-discover-providers/test/fixtures/observations-pools.json: 33ddce2a242216f694e7be6d3ed8989b5d9a27ad
+  .claude/skills/arch-plan-satellite-network/scripts/network-plan.ts: fdff6fde8eb507619e3d32d310d850b33016f0bc
+  .claude/skills/arch-plan-satellite-network/test/appended-page-records-e2e.test.ts: 4cecd9fcdc9eaf8c4dda8b1e0fe0c19b7165b389
+  .claude/skills/arch-plan-satellite-network/test/network-plan.test.ts: f8ce13a1056f1027e08ba5c3bc2ded6650d74899
+  .claude/skills/arch-plan-satellite-network/test/one-client-link-e2e-runner.ts: d1d66f7fbb5c9f804ba8dace79cfab311ed4ce40
+  .claude/skills/arch-plan-satellite-network/test/site-draws-preview.test.ts: ade1a777263917ce2383a53c3458b6fb7eb77c8c
+frozen_cited: []

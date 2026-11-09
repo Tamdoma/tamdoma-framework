@@ -1,0 +1,19 @@
+## F1 — Criterion 4 changes the preflight error contract outside the named ownership
+
+Leaf: `network-distinct-slugs`, `brief.md` What and done-criterion 4; `design.md` Leaf architecture / Owned.
+
+Issue: the brief requires both build and `--check` to report `POOL_COUNT_INSUFFICIENT` with have/need, but the design owns only `build-pools.ts` `expectedFiles`. Summing needs there cannot produce the required preflight error. The criterion also leaves recorded-network checks unqualified.
+
+Evidence: `.claude/skills/arch-discover-providers/scripts/build-pools.ts` `main` reports build shortages as `POOL_COUNT_INSUFFICIENT`; `runCheck` reports frozen count shortages as `FROZEN_POOLS_INVALID` with size/need. After a completed plan, `main` skips `expectedFiles` and calls `runRecordedCheck`, which checks citations and recorded-page fit without checking slug capacities. `.claude/skills/arch-discover-providers/subroutines/discovery/search-pools-citations.md` Procedure explicitly documents the two error contracts. The existing `build-pools.test.ts` preflight cases depend on that distinction. The chart's Taken 1a requires `POOL_COUNT_INSUFFICIENT` at pool build, without requiring a new preflight error code. The shapes rule, Preflight and validation, requires criteria achievable within ownership.
+
+Fix: preserve the existing distinction in What and criterion 4: before a completed plan, build reports `POOL_COUNT_INSUFFICIENT` with have/need and `--check` reports `FROZEN_POOLS_INVALID` with size/need, both using summed needs. State that recorded-network maintenance retains its existing path. If changing the preflight error is intentional, bind that decision and own `runCheck` and its documented consumers explicitly.
+
+## F2 — Recorded affected sites have no rule reconciling exclusion with sitemap preservation
+
+Leaf: `network-distinct-slugs`, `brief.md` What and done-criterion 1; `design.md` Binding decision 3a and Leaf architecture / Consumers of changed state.
+
+Issue: excluding every recorded peer's slugs conflicts with preserving an already planned affected site's repeated slugs. The open question about avoiding its own exclusions does not resolve collisions with another recorded site. Criterion 1 has no exception for these existing pages, and the consumer map omits the drift and swap consumers that depend on their identity.
+
+Evidence: the intake's actual `dr-v-wellness-2026-11` network has ten recorded about pages sharing two slugs. In `.claude/skills/_shared/scripts/site-draws.ts`, `previewSiteDraws` seeds peer state for update cycles but calls `generateSitemap` again for affected sites. With one such site affected, its peers hold both about slugs. Applying the proposed exclusion either exhausts that frozen pool or replaces the recorded slug if spare values exist. In `.claude/skills/arch-plan-satellite-network/scripts/network-plan.ts`, `checkDrift` requires snapshot page entries to remain identical, `preservedDilutors` retains their existing page bindings, and `collectSwaps` / `planSites` apply recorded swaps to those pages. The draw failure occurs before those swaps, while a changed deployed page fails `PLAN_DRIFT`. Neither charting proof exercises a legacy repeated-slug update. The shapes rule, Leaf files, requires each changed state's consumers and their decision or explicit plan question.
+
+Fix: explicitly distinguish fresh draws from already recorded page identities, qualify criterion 1 accordingly, and give 3a an observable preservation outcome covering updates and swaps on legacy networks. Name `checkDrift`, `preservedDilutors`, the swap application in `planSites`, and the plan-versus-recorded fit selections as consumers. Leave the implementation method open for planning, but settle whether recorded repeated pages retain their identity while fresh draws exclude held slugs. Record the alternative explicitly if blocking existing maintenance is intended.

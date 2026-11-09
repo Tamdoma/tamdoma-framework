@@ -1,8 +1,28 @@
 opened: '2026-11-05T16:59:37Z'
 seats:
   - seat: A
-    pane: t3k
-    harness: claude
-    session: 18bc70d0-f2b3-4e27-9814-97336048e14f
+    address: t3k
+    name: null
+    recipe:
+      harness: claude
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/18bc70d0-f2b3-4e27-9814-97336048e14f.jsonl
+  - seat: A
+    address: t3k
+    name: null
+    recipe:
+      harness: claude
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/bce7cb5d-3813-4e3a-9f53-83de348f8f34.jsonl
+  - seat: B
+    address: t10s
+    name: fw-slot-b
+    recipe:
+      harness: codex
+      model: gpt-6.1-sol
+      effort: high
+    session: /home/ivan/.codex/sessions/2026/11/09/rollout-2026-11-09T10-11-53-01a1bf94-0d36-72b0-9d29-217c9447330e.jsonl
 spans:
+  # first span closed at the chart's commit time (end not recorded on 2026-11-05)
   - from: '2026-11-05T16:59:37Z'
+    to: '2026-11-06T15:21:18Z'
+  - from: '2026-11-09T09:03:32Z'
+    to: '2026-11-09T09:17:08Z'
