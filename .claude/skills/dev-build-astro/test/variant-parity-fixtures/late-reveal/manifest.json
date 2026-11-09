@@ -1,0 +1,23 @@
+{
+  "schema": "variant-code-v1",
+  "variant": "variant.html",
+  "styles": [
+    {
+      "file": "styles/inline.css",
+      "order": 1,
+      "selectors": [".hero", ".tail", ".bar"]
+    }
+  ],
+  "scripts": [
+    {
+      "file": "scripts/inline.js",
+      "kind": "classic",
+      "order": 1,
+      "init": "inline listener",
+      "cleanup": "none",
+      "selectors": [".bar"]
+    }
+  ],
+  "dependencies": [],
+  "rebased_urls": []
+}
