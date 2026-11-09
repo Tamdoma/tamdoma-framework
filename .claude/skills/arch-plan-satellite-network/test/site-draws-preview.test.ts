@@ -226,6 +226,116 @@ test('criterion 3: a pool too small for the second site fails with need/have, la
   expect(last?.status === 'failed' && last.site_id === 'site-2', 'the failed entry should name site-2').toBe(true);
 });
 
+// network-distinct-slugs criterion 1 at real size: ten sites sharing the
+// about slug pool emit ten distinct slugs per URL-slug kind — every held
+// pick replaced by an unheld draw — and the written sitemaps match the
+// preview verbatim. The about pool is cut to the summed need so the property
+// can only hold through exclusion; other drawn pools are padded to their
+// summed needs so no unrelated file halts the run.
+test('network-distinct-slugs criterion 1: 10 cloned sites draw every URL-slug kind distinct across sites', async () => {
+	stage();
+	cloneDistinctSites(10);
+	await updateNetworkLedger(ledgerPath, (ledger) => ({ ...ledger, config_hash: configHash() }));
+	// First pass sizes the pools to the summed needs the exclusion consumes.
+	const sized = await preview(null);
+	expect(sized.run_failures, 'sizing pass should certify, got ' + JSON.stringify(sized.run_failures)).toEqual([]);
+	padDrawnPools(sized);
+	writeFileSync(
+		join(artifactRoot, '00-network', 'pools', 'slug-pools', 'about', 'default.json'),
+		JSON.stringify({ slugs: Array.from({ length: 10 }, (_v, i) => 'about-clone-' + String(i)) }, null, 2) + '\n'
+	);
+	await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
+	await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+
+	const holder = new Map<string, string>();
+	for (const siteId of Array.from({ length: 10 }, (_v, i) => 'site-' + String(i + 1))) {
+		const sitemap = written<WrittenSitemap>(siteId, '03-ia/sitemap.json');
+		for (const page of sitemap.pages) {
+			if (!URL_SLUG_KINDS.has(page.page_kind)) continue;
+			const key = page.page_kind + '/' + page.slug;
+			expect(
+				holder.get(key),
+				key + ' should be held by ' + siteId + ' alone; also held by ' + (holder.get(key) ?? 'nobody')
+			).toBeUndefined();
+			holder.set(key, siteId);
+		}
+	}
+
+	// Preview and plan agree for the same inputs: a second preview over the
+	// recorded artifacts emits the same (page_kind, slug) sequence per site.
+	const result = await preview(readLedger());
+	for (const siteId of Array.from({ length: 10 }, (_v, i) => 'site-' + String(i + 1))) {
+		const entry = siteEntry(result, siteId);
+		const sitemap = written<WrittenSitemap>(siteId, '03-ia/sitemap.json');
+		const emitted = (entry.sitemap?.pages ?? []).map((page) => page.page_kind + '/' + page.slug);
+		const committed = sitemap.pages.map((page) => page.page_kind + '/' + page.slug);
+		expect(emitted, siteId + ' preview page sequence should equal the committed sitemap').toEqual(committed);
+	}
+});
+
+// network-distinct-slugs criterion 3, slug-pool half: with ten sites drawing
+// from a nine-slug about pool, the tenth site finds no unheld value and fails
+// SLUG_POOL_TOO_SMALL naming the file; network-plan halts on the same site.
+test('network-distinct-slugs criterion 3: a slug pool one short of the summed need halts naming the file', async () => {
+	stage();
+	cloneDistinctSites(10);
+	await updateNetworkLedger(ledgerPath, (ledger) => ({ ...ledger, config_hash: configHash() }));
+	const sized = await preview(null);
+	expect(sized.run_failures).toEqual([]);
+	padDrawnPools(sized);
+	writeFileSync(
+		join(artifactRoot, '00-network', 'pools', 'slug-pools', 'about', 'default.json'),
+		JSON.stringify({ slugs: Array.from({ length: 9 }, (_v, i) => 'about-clone-' + String(i)) }, null, 2) + '\n'
+	);
+
+	const result = await preview(null);
+	const failed = result.sites.find((site) => site.status === 'failed');
+	expect(failed?.site_id, 'exactly the tenth site should fail, got ' + JSON.stringify(failed)).toBe('site-10');
+	expect(failed?.failure?.code).toBe('SLUG_POOL_TOO_SMALL');
+	expect(
+		failed?.failure?.detail,
+		'the failure detail should name the pool file, got ' + JSON.stringify(failed?.failure)
+	).toContain('slug-pools/about/default.json');
+	expect(result.sites.filter((site) => site.status === 'failed').length).toBe(1);
+
+	let message = '';
+	try {
+		await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+	} catch (error) {
+		message = (error as Error).message;
+	}
+	expect(message.includes('SLUG_POOL_TOO_SMALL'), 'network-plan should still halt SLUG_POOL_TOO_SMALL, got: ' + message).toBe(true);
+});
+
+// network-distinct-slugs criterion 3, neighborhoods half: site-1's recorded
+// neighborhoods exhaust the shrunken tucson file, so the cloned partner's
+// service_city picks have nothing unheld and fail NEIGHBORHOOD_POOL_TOO_SMALL
+// naming the file.
+test('network-distinct-slugs criterion 3: a neighborhoods file holding only peer-held names halts naming the file', async () => {
+	stage();
+	cloneSites(5);
+	await updateNetworkLedger(ledgerPath, (ledger) => ({ ...ledger, config_hash: configHash() }));
+	const first = await preview(null);
+	expect(first.run_failures).toEqual([]);
+	const site1 = siteEntry(first, 'site-1');
+	const drawn1 = (site1.sitemap?.pages ?? []).filter((page) => page.page_kind === 'service_city').length;
+	expect(drawn1, 'site-1 should draw at least one service_city page').toBeGreaterThan(0);
+	writeFileSync(
+		join(artifactRoot, '00-network', 'pools', 'neighborhoods', 'tucson-az.json'),
+		JSON.stringify({ neighborhoods: Array.from({ length: drawn1 }, (_v, i) => 'Fixture Neighborhood ' + String(i)) }, null, 2) + '\n'
+	);
+
+	const result = await preview(null);
+	expect(siteEntry(result, 'site-1').status, 'site-1 should still draw under exclusion').toBe('drawn');
+	const site5 = siteEntry(result, 'site-5');
+	expect(site5.status, 'site-5 should fail, got ' + JSON.stringify(site5)).toBe('failed');
+	expect(site5.failure?.code).toBe('NEIGHBORHOOD_POOL_TOO_SMALL');
+	expect(
+		site5.failure?.detail,
+		'the failure detail should name the neighborhoods file, got ' + JSON.stringify(site5.failure)
+	).toContain('neighborhoods/tucson-az.json');
+});
+
 test('criterion 4: the preview writes no file', async () => {
   stage();
   const before = new Map([
@@ -288,6 +398,60 @@ function cloneSites(count: number): void {
 		});
 	}
 	writeFileSync(configPath, JSON.stringify(config, null, 2) + '\n');
+}
+
+// network-distinct-slugs clone helper: like cloneSites but with names the
+// clash rule keeps apart — businessNamesClash flags pairs sharing prefix +
+// suffix with <= 2 distinct words, so each name varies two word slots.
+function cloneDistinctSites(count: number): void {
+	const config = configRaw();
+	const sites = config.sites as Array<Record<string, unknown>>;
+	const template = sites[0];
+	const first = ['Anchor', 'Basin', 'Copper', 'Dove', 'Ember', 'Fossil'];
+	const last = ['Plumbing', 'Repairs', 'Services', 'Contracting', 'Supply', 'Works'];
+	while (sites.length < count) {
+		const n = sites.length + 1;
+		sites.push({
+			...template,
+			site_id: 'site-' + String(n),
+			business_name_override: first[n % first.length] + ' ' + last[Math.floor(n / first.length) % last.length] + ' ' + String(n)
+		});
+	}
+	writeFileSync(configPath, JSON.stringify(config, null, 2) + '\n');
+}
+
+// Slugs whose pool value becomes the page's URL slug (the generator's
+// URL_SLUG_POOL_KINDS) plus service_city neighborhoods: the sets a
+// cross-site exclusion may not repeat.
+const URL_SLUG_KINDS = new Set(['service', 'service_city', 'about', 'blog_post']);
+
+// Summed-pool sizing for a cloned network: the exclusion consumes each pool
+// file across sites, so a drawn file must cover every site's need. Sizes are
+// read back from the first preview's emitted pages, never hand-computed.
+function padDrawnPools(result: DrawPreview): void {
+	const sums = new Map<string, number>();
+	for (const site of result.sites) {
+		if (site.status !== 'drawn' || site.sitemap === undefined) continue;
+		const archetype = site.persona_cell?.brand_archetype;
+		for (const page of site.sitemap.pages) {
+			if (!URL_SLUG_KINDS.has(page.page_kind)) continue;
+			const key = page.page_kind === 'service_city'
+				? 'neighborhoods/' + (site.geography as { city: string; region: string }).city.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') + '-' + (site.geography as { region: string }).region.toLowerCase()
+				: 'slug-pools/' + page.page_kind + '/' + (page.page_kind === 'about' ? 'default' : (archetype ?? 'default'));
+			sums.set(key, (sums.get(key) ?? 0) + 1);
+		}
+	}
+	const poolsDir = join(artifactRoot, '00-network', 'pools');
+	for (const [rel, count] of sums) {
+		const file = join(poolsDir, rel + '.json');
+		const doc = JSON.parse(readFileSync(file, 'utf8')) as { slugs?: string[]; neighborhoods?: string[] };
+		const list = doc.slugs ?? doc.neighborhoods ?? [];
+		if (list.length >= count) continue;
+		const stem = rel.split('/')[1];
+		const padded = Array.from({ length: count }, (_v, i) =>
+			doc.neighborhoods !== undefined ? 'Fixture Neighborhood ' + stem + ' ' + String(i) : stem + '-fixture-' + String(i));
+		writeFileSync(file, JSON.stringify(doc.neighborhoods !== undefined ? { ...doc, neighborhoods: padded } : { ...doc, slugs: padded }, null, 2) + '\n');
+	}
 }
 
 test('contact-form-profiles criterion 5: a network at the catalog ceiling draws every profile distinct', async () => {
