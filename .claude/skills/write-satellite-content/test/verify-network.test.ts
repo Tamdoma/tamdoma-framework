@@ -8474,6 +8474,41 @@ describe('network text inventory', () => {
     }
   });
 
+  test('inventory eligibility follows normalized role lengths across source families', async () => {
+    const repo: RepoFixture = makeRepo();
+    writeConfig(repo, ['site-1', 'site-2']);
+    writeLedger(repo, ['site-1', 'site-2'], null);
+    writeProviders(repo);
+    invSite(repo, 'site-1', {
+      body: 'site-1 opens here.\n\n## call us\n\n## local notes\n\n## short alt\n\nkeep records.\n\nwell kept local records.\n\nsend notes home.\n',
+      meta: 'well kept local records'
+    });
+    invSite(repo, 'site-2', {
+      body: '<div><p>keep records.</p></div>\n\n| head |\n| --- |\n| well-kept local records |\n| send notes - home |\n',
+      meta: 'well-kept local records',
+      display: { schema_version: 1, headline: { text: 'site-2 unique headline', claims: [] }, lines: [{ text: 'local notes', claims: [] }] },
+      packageChrome: '<header><a href="tel:5550100">call us</a></header>'
+    });
+    writeJson(path.join(repo.artifact, 'site-2', '06-images', 'photos.json'), {
+      _schema_version: '1.0.0',
+      entries: [{ file: 'crew.jpg', page: 'page-01', placement: 'hero-image', target: 'hero', decorative: false, alt: 'short alt' }],
+      _content_hashes: {}
+    });
+    const result: RunResult = await runVerify(repo, writeGateHandoff(repo));
+    expect(result.code, result.stderr).toBe(0);
+    const repairs: ReturnType<typeof readRepairs>['repairs'] = readRepairs(repo).repairs;
+    for (const siteId of ['site-1', 'site-2']) {
+      const entry: ReturnType<typeof readRepairs>['repairs'][number] = repairs.find((repair) => repair.unit_id === siteId + '/page-01')!;
+      const items: string[] = entry.items as string[];
+      expect(items.some((item) => item.startsWith('cross_site_sentence_repeat:') && item.includes('keep records.'))).toBe(true);
+      expect(items.some((item) => item.startsWith('cross_site_sentence_repeat:') && item.includes('well kept local records'))).toBe(true);
+      expect(items.some((item) => item.startsWith('meta_description_repeat:'))).toBe(true);
+      expect(items.some((item) => item.startsWith('cross_site_heading_repeat:'))).toBe(false);
+      expect(items.some((item) => item.startsWith('cross_site_sentence_repeat:') && item.includes('send notes'))).toBe(false);
+    }
+    expect(repairs.some((repair) => repair.unit_type === 'display')).toBe(false);
+  });
+
   test('criterion 4: plan-owned text joins the comparison but never carries a finding', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1', 'site-2', 'site-3']);
