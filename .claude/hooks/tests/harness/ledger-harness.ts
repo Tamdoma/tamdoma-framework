@@ -258,7 +258,11 @@ export function pushLedgerEvent(sessionId: string, agentId: string, event: Agent
     return;
   }
   mutateHookStateStrict((state) => {
-    state.agent_lifecycle![lifecycleKey(sessionId, agentId)].events.push(event);
+    const entry = state.agent_lifecycle?.[lifecycleKey(sessionId, agentId)];
+    if (entry === undefined) {
+      throw new Error(`pushLedgerEvent: no entry ${sessionId}:${agentId}`);
+    }
+    entry.events.push(event);
   });
 }
 

@@ -161,7 +161,7 @@ test('B-F4: recording retries when cleanup removes a publication folder', () => 
 
 test('B-F5: an unreadable or malformed stat keeps a live process in the conversion gate', () => {
   const stat: string = `/proc/${process.pid}/stat`;
-  const restoreLister: () => void = ledger.setLedgerProcessLister(() => ledger.listLedgerProcesses()!.filter((entry) => entry.pid === process.pid));
+  const restoreLister: () => void = ledger.setLedgerProcessLister(() => (ledger.listLedgerProcesses() ?? []).filter((entry) => entry.pid === process.pid));
   try {
     for (const condition of ['unreadable', 'malformed'] as const) {
       operations.readFileSync = new Proxy(original.readFileSync, {
@@ -173,9 +173,9 @@ test('B-F5: an unreadable or malformed stat keeps a live process in the conversi
           return Reflect.apply(target, receiver, args);
         }
       });
-      const entry: LedgerProcess | undefined = ledger.listLedgerProcesses()!.find((candidate) => candidate.pid === process.pid);
+      const entry: LedgerProcess | undefined = (ledger.listLedgerProcesses() ?? []).find((candidate) => candidate.pid === process.pid);
       expect(entry).toBeDefined();
-      expect(entry!.startMs).toBeNull();
+      expect(entry?.startMs).toBeNull();
       expect(ledger.countingProcessExists(path.join(project.root, '.claude'), -1, { boot_id: original.readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim(), cutoff_ms: Number.POSITIVE_INFINITY })).toBe('blocked');
     }
   } finally { restoreLister(); }

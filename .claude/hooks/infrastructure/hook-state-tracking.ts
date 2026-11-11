@@ -1747,7 +1747,7 @@ function beginFileRecord(sessionId: string, agentId: string): { cleanupTurn: boo
 // PostToolUse Agent receipt: an async launch binds the child id to the
 // launcher's entry; `status: "completed"` and missing agent ids record nothing.
 export function recordAgentLaunch(sessionId: string, launcherAgentId: string, childAgentId: string, now: number = Date.now()): void {
-  return withLedgerWrite(() => {
+  withLedgerWrite(() => {
     const { cleanupTurn } = beginFileRecord(sessionId, launcherAgentId);
     // The child's folder makes the agent known even when no receipt for it
     // ever arrives; an existing child fact is already recorded.
@@ -1758,7 +1758,6 @@ export function recordAgentLaunch(sessionId: string, launcherAgentId: string, ch
       JSON.stringify({ at: now })
     );
     if (cleanupTurn) maybeCleanupTurn(sessionId);
-    return;
   }, (state) => {
     const entry = lifecycleEntry(state, sessionId, launcherAgentId, now);
     if (!entry.launched_agents.includes(childAgentId)) {
@@ -1773,7 +1772,7 @@ export function recordAgentLaunch(sessionId: string, launcherAgentId: string, ch
 // PostToolUse Bash receipt: `tool_response.backgroundTaskId` marks a
 // background shell; foreground responses carry none and never reach here.
 export function recordShellLaunch(sessionId: string, launcherAgentId: string, backgroundTaskId: string, now: number = Date.now()): void {
-  return withLedgerWrite(() => {
+  withLedgerWrite(() => {
     const { cleanupTurn } = beginFileRecord(sessionId, launcherAgentId);
     publishLedgerFile(
       path.join(ledgerAgentDir(sessionId, launcherAgentId), 'shells'),
@@ -1781,7 +1780,6 @@ export function recordShellLaunch(sessionId: string, launcherAgentId: string, ba
       JSON.stringify({ at: now })
     );
     if (cleanupTurn) maybeCleanupTurn(sessionId);
-    return;
   }, (state) => {
     const entry = lifecycleEntry(state, sessionId, launcherAgentId, now);
     if (!entry.launched_shells.includes(backgroundTaskId)) {
@@ -1793,7 +1791,7 @@ export function recordShellLaunch(sessionId: string, launcherAgentId: string, ba
 // PostToolUse SubagentHandback receipt: the first success stores the
 // worker's report; refused and repeat successes never replace it.
 export function recordHandback(sessionId: string, agentId: string, toolUseId: string, message: string, now: number = Date.now()): void {
-  return withLedgerWrite(() => {
+  withLedgerWrite(() => {
     const { cleanupTurn } = beginFileRecord(sessionId, agentId);
     publishLedgerFile(
       ledgerAgentDir(sessionId, agentId),
@@ -1801,7 +1799,6 @@ export function recordHandback(sessionId: string, agentId: string, toolUseId: st
       JSON.stringify({ tool_use_id: toolUseId, message, at: now })
     );
     if (cleanupTurn) maybeCleanupTurn(sessionId);
-    return;
   }, (state) => {
     const entry = lifecycleEntry(state, sessionId, agentId, now);
     if (entry.handback === undefined) {
@@ -1811,7 +1808,7 @@ export function recordHandback(sessionId: string, agentId: string, toolUseId: st
 }
 
 export function recordAgentStart(sessionId: string, agentId: string, now: number = Date.now()): void {
-  return withLedgerWrite(() => {
+  withLedgerWrite(() => {
     const { cleanupTurn, eventsDir } = beginFileRecord(sessionId, agentId);
     const event: AgentLifecycleEvent = { kind: 'start', at: now };
     // A taken position is another writer's fact, never ours: retry at the
@@ -1821,7 +1818,6 @@ export function recordAgentStart(sessionId: string, agentId: string, now: number
       position += 1;
     }
     if (cleanupTurn) maybeCleanupTurn(sessionId);
-    return;
   }, (state) => {
     lifecycleEntry(state, sessionId, agentId, now).events.push({ kind: 'start', at: now });
   });
