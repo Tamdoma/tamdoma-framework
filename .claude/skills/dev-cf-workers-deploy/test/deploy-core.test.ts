@@ -10432,9 +10432,7 @@ test("capture records requests whose observation stalls past the old quiet windo
   globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => await originalFetch(input, init));
   const trace = captureTrace();
   const observe = { routeFetchCount: 0 };
-  let serverHits = 0;
   const served = await serveHttp((req, res) => {
-    serverHits += 1;
     const parsed = new URL(req.url ?? "/", "http://127.0.0.1");
     const pathname = parsed.pathname;
     if (pathname === "/") {
@@ -10484,7 +10482,6 @@ test("capture records requests whose observation stalls past the old quiet windo
     const warmup = await browser.newPage();
     await warmup.goto(`${served.url}/`);
     await warmup.close();
-    const warmupHits: number = serverHits;
     for (let attempt = 0; attempt < 100 && networkPid === -1; attempt += 1) {
       const rows = processTable();
       const hit = rows.find((row) => row.args.includes("network.mojom.NetworkService") && descendantOfBrowser(rows, row.pid));
@@ -10567,7 +10564,12 @@ test("capture records requests whose observation stalls past the old quiet windo
     expect(stalls.length).toBe(2);
     expect(stallRoundTrips).toBe(2);
     expect(responses.every((r) => !r.url.includes("capture-order"))).toBe(true);
-    expect(observe.routeFetchCount).toBe(serverHits - warmupHits);
+    // routeFetchCount counts only real page requests: the document plus
+    // /img, /a, /loaded.txt and /b at each of the two widths. The
+    // sitemap probes and the warmup page reach the server but are not
+    // route fetches, and marker requests are fulfilled locally before
+    // the counter, so they can never appear here.
+    expect(observe.routeFetchCount).toBe(10);
   } finally {
     newContextSpy.mockRestore();
     if (networkPid !== -1) {
