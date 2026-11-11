@@ -200,6 +200,36 @@ describe('build gate refusal', () => {
     expect(r.stderr.trim().length).toBeGreaterThan(0);
   });
 
+  test('a halted subset peer owes late sources only after a build', () => {
+    resetNetwork((sites) => sites.map((site) => {
+      if (site.siteId === 'site-8') return { ...site, state: 'halted', drop: ['04-content/home-display.json'] };
+      if (site.siteId === 'site-10') return { ...site, package: { ...site.package, headerText: 'Unique site-10 header.' } };
+      return site;
+    }));
+    const unbuilt: { status: number; stdout: string; stderr: string } = runSites(['--sites', 'site-3,site-4']);
+    expect(unbuilt.stderr).not.toContain('NETWORK_TEXT_INPUT');
+    expect(unbuilt.stderr).not.toContain('NETWORK_TEXT_REPEAT');
+
+    const record: { site_id: string } = JSON.parse(readFileSync(join(net.networkRoot, 'site-7', '07-build', 'build-record.json'), 'utf8'));
+    mkdirSync(join(net.networkRoot, 'site-8', '07-build'), { recursive: true });
+    writeFileSync(join(net.networkRoot, 'site-8', '07-build', 'build-record.json'), JSON.stringify({ ...record, site_id: 'site-8' }));
+    const built: { status: number; stdout: string; stderr: string } = runSites(['--sites', 'site-3,site-4']);
+    expect(built.stderr).toContain('NETWORK_TEXT_INPUT');
+    expect(built.stderr).toContain('site-8/04-content/home-display.json');
+
+    rmSync(join(net.networkRoot, 'site-8', '07-build', 'build-record.json'));
+    const ledgerPath: string = join(net.controlRoot, 'ledger.json');
+    const ledger: { phase_log: object[] } = JSON.parse(readFileSync(ledgerPath, 'utf8'));
+    writeFileSync(ledgerPath, JSON.stringify({ ...ledger, phase_log: [...ledger.phase_log, {
+      phase: 'site-render', site_id: 'site-8', status: 'completed',
+      started_at: '2026-05-10T00:00:00Z', completed_at: '2026-05-10T00:00:00Z',
+      input_hash: 'input', output_hash: 'output', deliverables: [], error: null
+    }] }));
+    const recorded: { status: number; stdout: string; stderr: string } = runSites(['--sites', 'site-3,site-4']);
+    expect(recorded.stderr).toContain('NETWORK_TEXT_INPUT');
+    expect(recorded.stderr).toContain('site-8/04-content/home-display.json');
+  });
+
   test('a package content value that produces words refuses on the worked site and a glyph string passes', () => {
     resetNetwork((sites) => sites.map((s) => {
       if (s.siteId === 'site-10') return { ...s, package: { ...s.package, headerText: 'Unique header for site-10.', stylesheet: 'a::before { content: "Read more now"; }\n' } };
