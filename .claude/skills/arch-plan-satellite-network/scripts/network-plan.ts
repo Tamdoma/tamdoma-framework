@@ -867,26 +867,40 @@ async function planPreviewReport(args: PreviewReportArgs): Promise<string> {
       await writeFile(stagedPath, file.bytes);
     }
   }
-  const forecast = await forecastContent(config.network_id, { planRoot: stageDir, ledger: proposedLedger });
-  const forecastBySiteId = new Map(forecast.sites.map((site) => [site.site_id, site]));
-  for (const siteId of affected) {
-    const site = forecastBySiteId.get(siteId);
-    if (site === undefined || !site.covered || site.emit === null || site.delete === null) {
+  if (result.fitStaleAxis === null) {
+    const forecast = await forecastContent(config.network_id, { planRoot: stageDir, ledger: proposedLedger });
+    const forecastBySiteId = new Map(forecast.sites.map((site) => [site.site_id, site]));
+    for (const siteId of affected) {
+      const site = forecastBySiteId.get(siteId);
+      if (site === undefined || !site.covered || site.emit === null || site.delete === null) {
+        lines.push('site ' + siteId);
+        lines.push('content redo: ' + (forecast.refusal === undefined ? 'none' : 'refused (' + forecast.refusal.kind + ')'));
+        continue;
+      }
       lines.push('site ' + siteId);
-      lines.push('content redo: ' + (forecast.refusal === undefined ? 'none' : 'refused (' + forecast.refusal.kind + ')'));
-      continue;
+      lines.push('content redo:');
+      lines.push('emit: ' + (site.emit.length === 0 ? 'none' : ''));
+      for (const unit of site.emit) lines.push('emit ' + unit.path);
+      lines.push('delete: ' + (site.delete.length === 0 ? 'none' : ''));
+      for (const path of site.delete) lines.push('delete ' + path);
     }
-    lines.push('site ' + siteId);
-    lines.push('content redo:');
-    lines.push('emit: ' + (site.emit.length === 0 ? 'none' : ''));
-    for (const unit of site.emit) lines.push('emit ' + unit.path);
-    lines.push('delete: ' + (site.delete.length === 0 ? 'none' : ''));
-    for (const path of site.delete) lines.push('delete ' + path);
+  } else {
+    for (const siteId of affected) {
+      lines.push('site ' + siteId);
+      lines.push('content redo: awaiting fresh fit before link inputs are known');
+    }
   }
 
   const waiting = result.fitStaleAxis;
   if (waiting !== null) changed = true;
   lines.push('links waiting: ' + (waiting ?? 'none'));
+  if (waiting !== null) {
+    for (const { siteId, staged } of result.stagedBySite) {
+      const sitemapFile: StagedFile = staged.find((file) => file.relPath === '03-ia/sitemap.json')!;
+      const sitemap: Sitemap = JSON.parse(sitemapFile.bytes.toString('utf8')) as Sitemap;
+      for (const page of sitemap.pages) lines.push('waiting fit ' + siteId + '/' + page.slug);
+    }
+  }
 
   // The early records the fresh run would drop: cycle ids, per-site idea
   // outcomes and leftover choice files. withdrawn_dilutors survives.
@@ -1218,10 +1232,10 @@ async function planSites(
     if (axis !== null && !opts.reportStaleAxis) {
       throw new Error('HALT: PLAN_FIT_STALE: ' + fitFile.network_id + '/dilutor-eligibility.json: ' + axis + ' differs');
     }
-    // A preview records the waiting axis and still reads the recorded
-    // eligibility so the report can show the allocation it would change.
+    // A stale preview reports the known draw and defers link allocation
+    // until the fit binds those pages.
     fitStaleAxis = axis;
-    eligibility = eligibilityForSites(fitFile, affected);
+    if (axis === null) eligibility = eligibilityForSites(fitFile, affected);
   }
 
   // Fed in config order like the persona blacklist so each site redraws under
@@ -1400,6 +1414,34 @@ async function planSites(
         providers: providers.geographies.find((entry) => entry.target_city === site.target_city)?.providers ?? []
       });
 
+      const slotPlan = planImageSlots({
+        persona: state.personaDoc,
+        pageSchema: schema,
+        geography: geography.city + ', ' + geography.region
+      });
+
+      // persona-log records the .plan-tmp paths the generator saw; patch them to
+      // the final paths so the committed bytes name real artifacts.
+      const personaBytes = readFileSync(state.personaTmpPath);
+      const personaLogBytes = Buffer.from(
+        readFileSync(state.personaLogTmpPath, 'utf8')
+          .split(state.personaTmpPath).join(join(root, '01-persona', 'persona.json'))
+          .split(state.personaLogTmpPath).join(join(root, '01-persona', 'persona-log.json')),
+        'utf8'
+      );
+
+      const staged: StagedFile[] = [
+        { relPath: '01-persona/persona.json', absPath: join(root, '01-persona', 'persona.json'), bytes: personaBytes },
+        { relPath: '01-persona/persona-log.json', absPath: join(root, '01-persona', 'persona-log.json'), bytes: personaLogBytes },
+        { relPath: '03-ia/sitemap.json', absPath: join(root, '03-ia', 'sitemap.json'), bytes: Buffer.from(stableJsonForHash(state.sitemap as never), 'utf8') },
+        { relPath: '02-schema/schema.json', absPath: join(root, '02-schema', 'schema.json'), bytes: Buffer.from(stableJsonForHash(schema as never), 'utf8') },
+        { relPath: '06-images/slot-plan.json', absPath: join(root, '06-images', 'slot-plan.json'), bytes: Buffer.from(stableJsonForHash(slotPlan as never), 'utf8') }
+      ];
+      if (fitStaleAxis !== null) {
+        stagedBySite.push({ siteId, staged });
+        continue;
+      }
+
       const placement = placements.get(siteId)!;
       // Fresh: each drawn page draws from its judged eligible set. Update: the
       // live dilutors file is the only source, kept verbatim. A recorded-plan
@@ -1535,31 +1577,10 @@ async function planSites(
       parsePersona(state.personaDoc, join(root, '01-persona', 'persona.json'));
       parseLinkPlan(linkPlan, join(root, '04-content', 'link-plan.json'));
       parseDilutors(dilutors, join(root, '04-content', 'dilutors.json'));
-      const slotPlan = planImageSlots({
-        persona: state.personaDoc,
-        pageSchema: schema,
-        geography: geography.city + ', ' + geography.region
-      });
-
-      // persona-log records the .plan-tmp paths the generator saw; patch them to
-      // the final paths so the committed bytes name real artifacts.
-      const personaBytes = readFileSync(state.personaTmpPath);
-      const personaLogBytes = Buffer.from(
-        readFileSync(state.personaLogTmpPath, 'utf8')
-          .split(state.personaTmpPath).join(join(root, '01-persona', 'persona.json'))
-          .split(state.personaLogTmpPath).join(join(root, '01-persona', 'persona-log.json')),
-        'utf8'
-      );
-
-      const staged: StagedFile[] = [
-        { relPath: '01-persona/persona.json', absPath: join(root, '01-persona', 'persona.json'), bytes: personaBytes },
-        { relPath: '01-persona/persona-log.json', absPath: join(root, '01-persona', 'persona-log.json'), bytes: personaLogBytes },
-        { relPath: '03-ia/sitemap.json', absPath: join(root, '03-ia', 'sitemap.json'), bytes: Buffer.from(stableJsonForHash(state.sitemap as never), 'utf8') },
-        { relPath: '02-schema/schema.json', absPath: join(root, '02-schema', 'schema.json'), bytes: Buffer.from(stableJsonForHash(schema as never), 'utf8') },
+      staged.splice(4, 0,
         { relPath: '04-content/link-plan.json', absPath: join(root, '04-content', 'link-plan.json'), bytes: stagedLinkPlanBytes ?? Buffer.from(stableJsonForHash(linkPlan as never), 'utf8') },
-        { relPath: '04-content/dilutors.json', absPath: join(root, '04-content', 'dilutors.json'), bytes: stagedDilutorsBytes ?? Buffer.from(stableJsonForHash(dilutors as never), 'utf8') },
-        { relPath: '06-images/slot-plan.json', absPath: join(root, '06-images', 'slot-plan.json'), bytes: Buffer.from(stableJsonForHash(slotPlan as never), 'utf8') }
-      ];
+        { relPath: '04-content/dilutors.json', absPath: join(root, '04-content', 'dilutors.json'), bytes: stagedDilutorsBytes ?? Buffer.from(stableJsonForHash(dilutors as never), 'utf8') }
+      );
 
       if (state.snapshot !== null) {
         checkDrift(siteId, state.snapshot.tree_root, staged, drawnPageCount, state.emittedSlugs, state.swaps);
