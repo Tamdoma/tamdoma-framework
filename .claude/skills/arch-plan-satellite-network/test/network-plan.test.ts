@@ -15,7 +15,8 @@ import { addOpenCycleSite, appendCycleIdeas, closeCycleSite, openUpdateCycle, se
 import { runMain } from '../../write-satellite-content/test/run-in-process';
 import { main as swapMain } from '../../write-satellite-content/scripts/predeploy-dilutor-swap';
 import { serializeMarkdownDocument } from '../../write-satellite-content/scripts/content-weaver-contract';
-import { loadPoolSmellBans, smellPoolValues } from '../../_shared/scripts/pool-smell';
+import { loadPoolSmellBans, poolCopyGroupsFromData, smellPoolValues } from '../../_shared/scripts/pool-smell';
+import { writeDirectionForSite } from '../../write-satellite-content/test/direction-fixture';
 import { currentSnapshot, deployedSnapshotRoot, publishSnapshot, snapshotTreeHash } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
 import { previewFitInput, writeAllEligible, writeEligibilityOnly, type FitJudgments } from '../../arch-discover-providers/test/fit-helpers';
 import { createTempProjectRoot } from '../../../hooks/tests/harness/temp-project-root';
@@ -477,6 +478,45 @@ const twoCityConfig = testConfig([
   testSite('site-1', 'info_or_blog', 'Chicago'),
   testSite('site-2', 'partner_business', 'Evanston')
 ]);
+
+async function setupForecastNetwork(): Promise<string> {
+  const configPath: string = await setupNetwork(twoCityConfig);
+  for (const relPath of readdirSync(poolsDir, { recursive: true, encoding: 'utf8' })) {
+    if (!relPath.endsWith('.json')) continue;
+    const path: string = join(poolsDir, relPath);
+    let content: string = readFileSync(path, 'utf8');
+    const groups: Array<{ field: string; values: string[] }> = poolCopyGroupsFromData(JSON.parse(content));
+    for (const group of groups) {
+      for (const [index, value] of group.values.entries()) {
+        content = content.split(JSON.stringify(value)).join(JSON.stringify(letters(index) + '-' + value));
+      }
+    }
+    writeFileSync(path, content);
+  }
+  await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  for (const site of twoCityConfig.sites) writeDirectionForSite(artifactRoot, site.site_id);
+  return configPath;
+}
+
+test('replan F3: content redo uses the proposed added and dropped pages', async () => {
+  const configPath: string = await setupForecastNetwork();
+  const sitemap: Sitemap = loadSitemap(join(artifactRoot, 'site-1/03-ia/sitemap.json'));
+  const poolPath: string = join(poolsDir, 'page-records.json');
+  const pool: { records: PageRecord[] } = JSON.parse(readFileSync(poolPath, 'utf8'));
+  const record: PageRecord = pool.records.find((entry) => sitemap.pages.some((page) => page.slug === entry.slug))!;
+  const oldSlug: string = record.slug;
+  record.slug = 'fresh-replan-page';
+  record.title = 'Fresh Replan Page';
+  writeJson(poolPath, pool);
+  const oldBody: string = join(artifactRoot, 'site-1/04-content/pages', oldSlug + '.md');
+  mkdirSync(dirname(oldBody), { recursive: true });
+  writeFileSync(oldBody, 'A dropped page body.');
+  await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW_RERUN);
+  const report: string = await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN, preview: true });
+  expect(report).toContain('emit site-1/04-content/pages/fresh-replan-page.md');
+  expect(report).toContain('delete site-1/04-content/pages/' + oldSlug + '.md');
+});
 
 test('replan F2: a refused preview preserves the ledger and network bytes', async () => {
   const configPath = await setupNetwork(twoCityConfig);
