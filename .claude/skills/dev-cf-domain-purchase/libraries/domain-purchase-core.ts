@@ -3,7 +3,7 @@ import { cloudflareTransport } from '../../_shared/libraries/cf-transport';
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { AvailabilityResult, DomainCandidate, PurchaseSelection, Result } from '../src/generated/domain-purchase-types';
-import type { SatelliteNetworkConfig, SiteDomainConfig, SiteLedgerDomain } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
+import type { NetworkLedger, SatelliteNetworkConfig, SiteDomainConfig, SiteLedgerDomain } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 
 export type CfApiError =
   | { kind: '429-retry'; account_id: string; endpoint: string; purpose: string; status: 429; response_body: string }
@@ -198,6 +198,7 @@ export const HALT_CODES = [
   'CF_ZONE_NOT_ACTIVE',
   'CF_ZONE_DELEGATION_MISMATCH',
   'SATELLITE_SITE_NOT_FOUND',
+  'LEDGER_DOMAIN_NAME_INVALID',
   'PLANNED_DOMAIN_UNAVAILABLE',
   'PURCHASE_APPROVAL_MISSING',
   'PURCHASE_APPROVAL_STALE',
@@ -705,6 +706,20 @@ export function effectiveSiteDomain(config: SatelliteNetworkConfig, siteId: stri
   }
   const override = config.per_site_overrides.find((entry) => entry.site_id === siteId);
   return override?.overrides.domain ?? site.domain;
+}
+
+// site-address-lookup D1: one lookup for the site's current address. A recorded
+// ledger name wins once it parses as a hostname, returned canonicalized; a
+// populated but invalid name halts and never falls back to the config name;
+// no record falls back to the effective config name with its override rule.
+export function siteAddress(config: SatelliteNetworkConfig, ledger: NetworkLedger, siteId: string): string {
+  const name = ledger.sites.find((site) => site.site_id === siteId)?.domain?.name;
+  if (name === undefined) return effectiveSiteDomain(config, siteId).preferred_name;
+  const host = canonicalHostname(name);
+  if (host === null) {
+    throw new DomainPurchaseHalt('LEDGER_DOMAIN_NAME_INVALID', `${siteId}: recorded ledger domain name "${name}" is not a valid domain name`, { site_id: siteId, name });
+  }
+  return host;
 }
 
 export function inferAccountLabel(ledgerDomains: string[], registrarDomains: string[], homepageOutbound: string[], projectMoneySite: string, ambiguityRatio: number): LabelInference {

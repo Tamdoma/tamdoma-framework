@@ -32,7 +32,7 @@ import {
   type UpdateCycle
 } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 import { currentSnapshot } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
-import { canonicalHostname, effectiveSiteDomain } from '../../dev-cf-domain-purchase/libraries/domain-purchase-core';
+import { canonicalHostname, effectiveSiteDomain, siteAddress } from '../../dev-cf-domain-purchase/libraries/domain-purchase-core';
 import {
   assertIdentityPoolFits,
   generatePersona,
@@ -188,7 +188,7 @@ interface EffectiveSite {
   domain_name: string;
 }
 
-function effectiveSite(config: PlanConfigFull, siteId: string): EffectiveSite {
+function effectiveSite(config: PlanConfigFull, ledger: NetworkLedger, siteId: string): EffectiveSite {
   const site = config.sites.find((entry) => entry.site_id === siteId);
   if (site === undefined) halt('PLAN_SITE_NOT_IN_CONFIG', siteId);
   const override = config.per_site_overrides.find((entry) => entry.site_id === siteId)?.overrides;
@@ -200,7 +200,7 @@ function effectiveSite(config: PlanConfigFull, siteId: string): EffectiveSite {
     region: geography.region,
     entity_intake: site.entity_intake ?? null,
     business_name_override: site.business_name_override,
-    domain_name: effectiveSiteDomain(config, siteId).preferred_name
+    domain_name: siteAddress(config, ledger, siteId)
   };
 }
 
@@ -670,6 +670,13 @@ async function planSites(
       : {})
   };
 
+  // site-address-lookup D6: resolve and validate every config site's address
+  // before any write — peers included, so an invalid recorded ledger name
+  // halts before any plan file (persona .plan-tmp files included) exists.
+  for (const site of config.sites) {
+    siteAddress(config, ledger, site.site_id);
+  }
+
   // Pre-scan every read-only peer: a 1.1.0 peer reserves its
   // editorial_identity.identity_id regardless of where it sits in config order.
   // 1.0.0 peers have no editorial_identity and contribute nothing.
@@ -727,7 +734,7 @@ async function planSites(
           if (error instanceof ArtifactLoadStop) halt(error.code, siteId + ': ' + error.message);
           throw error;
         }
-        const override = effectiveSite(config, siteId).business_name_override;
+        const override = effectiveSite(config, ledger, siteId).business_name_override;
         if (override !== undefined && override !== doc.business_name) {
           halt('PLAN_KEPT_OVERRIDE_MISMATCH', siteId + ': configured business_name_override differs from the recorded persona business_name');
         }
@@ -778,7 +785,7 @@ async function planSites(
 
   // Every affected site's sitemap pools exist before the first write.
   for (const siteId of affected) {
-    const site = effectiveSite(config, siteId);
+    const site = effectiveSite(config, ledger, siteId);
     try {
       assertPoolPathsExist(planPoolPaths(cli.artifactRoot, { city: site.target_city, region: site.region, country: config.geography.country }));
     } catch (error) {
@@ -859,7 +866,7 @@ async function planSites(
           const parsed = JSON.parse(readFileSync(schemaPath, 'utf8')) as { _identity_binding_hash?: unknown };
           recordedBinding = typeof parsed._identity_binding_hash === 'string' ? parsed._identity_binding_hash : null;
         }
-        const site = effectiveSite(config, siteId);
+        const site = effectiveSite(config, ledger, siteId);
         const derived = identityBindingHash(site.entity_intake, usedPersonaId, effectiveSiteGeography(config, siteId), siteSeed(seedHash, siteId));
         if (recordedBinding !== derived) refuse(siteId, 'binding');
         const ledgerDomain = ledger.sites.find((entry) => entry.site_id === siteId)?.domain?.name;
@@ -925,7 +932,7 @@ async function planSites(
       if (peer.identityId !== null) identityBlacklist.push(peer.identityId);
       continue;
     }
-    const site = effectiveSite(config, siteId);
+    const site = effectiveSite(config, ledger, siteId);
     const draw = draws.get(siteId)!;
     const geography = draw.geography as SiteGeography;
     const seed = draw.seed as string;
@@ -1051,7 +1058,7 @@ async function planSites(
       const state = perSite.get(siteId)!;
       return { site_id: siteId, site_type: state.site.site_type, sitemap: state.drawnSitemap, seed: state.seed };
     }
-    return { site_id: siteId, site_type: effectiveSite(config, siteId).site_type, sitemap: peers.get(siteId)!.sitemap, seed: siteSeed(seedHash, siteId) };
+    return { site_id: siteId, site_type: effectiveSite(config, ledger, siteId).site_type, sitemap: peers.get(siteId)!.sitemap, seed: siteSeed(seedHash, siteId) };
   });
   const placements = planSitePlacements(placementInputs, pickSeed);
   const plannedTotal = placementInputs.length;

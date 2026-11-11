@@ -571,7 +571,7 @@ test('a rerun binds the site base URL to the ledger-recorded domain', async () =
     '--network', networkId,
     '--site', 'site-1',
     '--mode', 'existing',
-    '--name', 'moved-site-1.example',
+    '--name', 'renamed-host.example',
     '--status', 'purchased'
   ], { encoding: 'utf8', env: { ...process.env } });
   expect(written.status === 0, 'write-site-domain should succeed, got: ' + written.stderr).toBe(true);
@@ -579,7 +579,7 @@ test('a rerun binds the site base URL to the ledger-recorded domain', async () =
   const changed = artifactBytes();
   const schemaPath = join(artifactRoot, 'site-1', '02-schema', 'schema.json');
   const schema = readFileSync(schemaPath, 'utf8');
-  expect(schema.includes('moved-site-1.example'), 'the schema should carry the ledger-recorded host').toBe(true);
+  expect(schema.includes('renamed-host.example'), 'the schema should carry the ledger-recorded host').toBe(true);
   expect(schema.includes('site-1.example'), 'the schema must not keep the config host').toBe(false);
   const moved: string[] = [];
   for (const [path, bytes] of changed) {
