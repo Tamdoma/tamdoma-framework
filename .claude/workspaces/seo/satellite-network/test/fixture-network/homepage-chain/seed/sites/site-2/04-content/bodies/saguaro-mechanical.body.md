@@ -25,6 +25,6 @@ Water heaters take real wear in a busy household, so a few outside references ar
 
 Source: maps.example, 2026-05-01
 
-## Next step
+## Calling Saguaro Mechanical
 
 Before you call, write down how the system is used day to day, what has failed, and when. Ask Saguaro Mechanical, and any other company you contact, what it would inspect first and what it would put in writing.

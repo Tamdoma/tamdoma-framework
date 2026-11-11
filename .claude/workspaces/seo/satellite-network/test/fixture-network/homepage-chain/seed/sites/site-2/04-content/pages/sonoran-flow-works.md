@@ -35,6 +35,6 @@ Cottonwood Plumbing & Drain and Copper State Rooter rank above it, and Desert Li
 
 If your household keeps a water heater running hard, two reference pages are worth a read first. One is a [toolkit for developing a Legionella water management program](https://www.cdc.gov/control-legionella/php/toolkit/wmp-toolkit.html). The other is a [Solar Water Heating Assessment Project](https://www.energy.ca.gov/publications/2019/solar-water-heating-assessment-project-understanding-and-improving-effectiveness) report on California households.
 
-## Next step
+## Calling Sonoran Flow Works
 
 Call Sonoran Flow Works and one or two others. Ask what an install visit includes, what the quote covers, and what upkeep the new heater will need.

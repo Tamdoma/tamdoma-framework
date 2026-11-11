@@ -21,7 +21,7 @@ The pages here come in four groups: leak detection services, tank water heater s
 
 For background reading on the water heater side, the Department of Energy has a page on [tankless or demand-type water heaters](https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962). For fixtures, the EPA publishes a fact sheet on [WaterSense labeled bathroom sink faucets and accessories](https://www.epa.gov/sites/default/files/2017-01/documents/ws-products-factsheet-bathroom-faucets.pdf).
 
-## About this site
+## About County Keystone Answers Ratings
 
 We write for people with messy, busy houses, so the pages keep to what a source can back and say plainly when it cannot. Two more pages to keep handy: a trade report that the [EPA is revising its specification for WaterSense-labeled faucets](https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/), and the EPA's page on [lead in drinking water](https://www.epa.gov/lead/lead-drinking-water).
 
@@ -33,6 +33,6 @@ Every company covered here is a Tucson plumbing business.
 
 Pick the page that matches the problem in front of you and use its list as a call sheet. Phone two or three companies, ask each the same questions, and choose the one that answers most clearly.
 
-## Footer
+## Sign-off
 
 Heavy-use upkeep notes and Tucson plumbing comparisons, written for households that use their space hard.
