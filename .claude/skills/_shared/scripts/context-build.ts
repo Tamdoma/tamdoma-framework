@@ -9,7 +9,7 @@ import * as nodePath from 'node:path';
 import { load } from 'js-yaml';
 import { resolveRepoPathWithOps, TEST_SPEC_ROOT_ENV } from '../libraries/repo-paths/index';
 import { deriveUnitMode } from './check-batch-reads';
-import { REPAIR_OWNERS } from './gate-repairs';
+import { REPAIR_OWNERS, PAGE_REPAIR_KINDS } from './gate-repairs';
 import { resolveHandoffPhaseDetailed } from '../../../hooks/infrastructure/handoff-route';
 import { phaseRouteForSkill } from '../../../hooks/infrastructure/phase-actor';
 import { renderLogFactsContract } from '../../../hooks/infrastructure/log-facts';
@@ -342,6 +342,14 @@ export const buildContext = (args: {
     const formsDoc = join(root, '.claude', 'skills', '_shared', 'subroutines', 'forms', 'formspark.md');
     if (!existsSync(formsDoc)) return fail(`Subroutine: forms/formspark file missing: ${formsDoc}`);
     sections.push(`## Subroutine: forms/formspark\n\n${readFileSync(formsDoc, 'utf8').trim()}\n`);
+  }
+
+  // Page-repair kinds share one procedure file the repair writer reads in
+  // place of the per-kind docs' removed mechanics sections; a batch holding
+  // any of them gets it exactly once.
+  if (batch && (handoff.work?.items ?? []).some((item) => typeof item.repair?.kind === 'string' && PAGE_REPAIR_KINDS.has(item.repair.kind))) {
+    const r = section('Subroutine: shared/repair-page-procedure', join(emitDir, 'subroutines/shared/repair-page-procedure.md'));
+    if (r) return r;
   }
 
   // display-design-rule-owner: each writer-facing rule text has one owner.
