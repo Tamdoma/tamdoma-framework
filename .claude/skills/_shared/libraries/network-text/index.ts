@@ -929,10 +929,10 @@ function collectSite(
 
   // --- link plan client anchors (plan-made, never a carrier)
   const linkPlanRel = '04-content/link-plan.json';
-  const linkPlan = readJson(join(siteRoot, linkPlanRel)) as { pages?: Record<string, { client_link?: { anchor_text?: unknown } }> } | null;
-  for (const [slug, page] of Object.entries(linkPlan?.pages ?? {})) {
-    if (typeof page.client_link?.anchor_text === 'string') {
-      pushEntry(entries, siteId, linkPlanRel, 'client_link.anchor_text', slug, page.client_link.anchor_text, 'label', 'plan', null, false);
+  const linkPlan: LinkPlan | null = readJson(join(siteRoot, linkPlanRel)) as LinkPlan | null;
+  for (const page of linkPlan?.pages ?? []) {
+    if (page.client_link !== undefined) {
+      pushEntry(entries, siteId, linkPlanRel, 'client_link.anchor_text', page.slug, page.client_link.anchor_text, 'label', 'plan', null, false);
     }
   }
 
