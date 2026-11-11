@@ -8,6 +8,21 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { normalizeRepoRelative, resolveInRepo } from './paths';
+import {
+  createLedgerHint,
+  ledgerAgentDir,
+  ledgerFilePositions,
+  ledgerHintExists,
+  ledgerModeInState,
+  ledgerPositionFileName,
+  ledgerSessionDir,
+  maybeCleanupTurn,
+  mkdirLedgerDir,
+  encLedgerId,
+  publishLedgerFile,
+  readLedgerFilesEntry,
+  readLedgerMap
+} from './agent-ledger';
 import { emit } from './hook-logger';
 import { parseHandoffFile } from './handoff';
 import {
@@ -526,7 +541,6 @@ function pruneSkillDispatches(state: HookStateData, now: number): void {
   if (state.attempt_records && Object.keys(state.attempt_records).length === 0) {
     delete state.attempt_records;
   }
-  pruneAgentLifecycle(state, now);
   for (const [key, notice] of Object.entries(state.retired_completion_notices ?? {})) {
     if (!notice.notice_pending && (notice.completed_at ?? notice.opened_at) + DECLARED_OUTPUT_WINDOW_TTL_MS <= now) {
       delete state.retired_completion_notices![key];
@@ -543,53 +557,6 @@ function prunePendingSkillStops(state: HookStateData, now: number): void {
   }
   if (Object.keys(state.pending_skill_stops).length === 0) {
     delete state.pending_skill_stops;
-  }
-}
-
-// Ledger entries expire on the dispatch horizon alongside the other
-// session-scoped state, but an expired entry is retained while a kept
-// record still references it: a surviving skill_dispatches record's
-// agent_id or caller_agent_id, or a retained entry's launched_agents,
-// transitively (a kept parent keeps its children). pruneSkillDispatches
-// owns the call site and runs first, so only surviving dispatches root
-// retention.
-function pruneAgentLifecycle(state: HookStateData, now: number): void {
-  if (!state.agent_lifecycle) return;
-  const lifecycle = state.agent_lifecycle;
-  const retained = new Set<string>();
-  for (const [key, entry] of Object.entries(lifecycle)) {
-    if (entry.updated_at + DECLARED_OUTPUT_WINDOW_TTL_MS > now) {
-      retained.add(key);
-    }
-  }
-  for (const record of Object.values(state.skill_dispatches ?? {})) {
-    for (const agentId of [record.agent_id, record.unbound_agent_id, record.caller_agent_id]) {
-      if (agentId !== undefined) {
-        retained.add(lifecycleKey(record.session_id, agentId));
-      }
-    }
-  }
-  let grew = true;
-  while (grew) {
-    grew = false;
-    for (const [key, entry] of Object.entries(lifecycle)) {
-      if (!retained.has(key)) continue;
-      for (const child of entry.launched_agents) {
-        const childKey = lifecycleKey(entry.session_id, child);
-        if (lifecycle[childKey] !== undefined && !retained.has(childKey)) {
-          retained.add(childKey);
-          grew = true;
-        }
-      }
-    }
-  }
-  for (const key of Object.keys(lifecycle)) {
-    if (!retained.has(key)) {
-      delete lifecycle[key];
-    }
-  }
-  if (Object.keys(lifecycle).length === 0) {
-    delete state.agent_lifecycle;
   }
 }
 
@@ -932,7 +899,7 @@ export function bindAndClaimDispatchAttempt(
     if (skillDispatchExpired(record, now, currentSlotPhaseNames())) {
       return { status: 'rejected', reason: `attempt ${windowKey} expired before replay could bind and claim it` };
     }
-    const events = state.agent_lifecycle?.[lifecycleKey(record.session_id, expected.agent_id)]?.events ?? [];
+    const events = readLedgerEntry(state, record.session_id, expected.agent_id)?.events ?? [];
     let freshStop = events.length - 1;
     while (freshStop >= 0 && events[freshStop].kind !== 'stop') freshStop -= 1;
     if (expected.judged_latest_stop_index === -1) {
@@ -1714,6 +1681,34 @@ export function lifecycleKey(sessionId: string, agentId: string): string {
   return `${sessionId}:${agentId}`;
 }
 
+// One session's ledger as the rules read it: the state's key when this
+// snapshot predates conversion, else a fresh directory read — never the
+// 1 s readHookState cache. The lock-free hint covers a stale snapshot
+// read before the flag landed; a reader that finds the flag set but no
+// hint creates it so later calls take the file path without the state.
+export function ledgerView(state: HookStateData, sessionId: string): Record<string, AgentLifecycleEntry> {
+  if (state.agent_ledger_converted !== true && !ledgerHintExists()) {
+    return state.agent_lifecycle ?? {};
+  }
+  if (state.agent_ledger_converted === true && !ledgerHintExists()) {
+    createLedgerHint();
+  }
+  return readLedgerMap(sessionId);
+}
+
+// The mode-aware single-entry read: file mode's missing folder is the
+// unknown agent, legacy's missing key is the same. Callers that only need
+// one agent skip the whole-map listing.
+export function readLedgerEntry(state: HookStateData, sessionId: string, agentId: string): AgentLifecycleEntry | undefined {
+  if (state.agent_ledger_converted !== true && !ledgerHintExists()) {
+    return state.agent_lifecycle?.[lifecycleKey(sessionId, agentId)];
+  }
+  if (state.agent_ledger_converted === true && !ledgerHintExists()) {
+    createLedgerHint();
+  }
+  return readLedgerFilesEntry(sessionId, agentId);
+}
+
 function lifecycleEntry(state: HookStateData, sessionId: string, agentId: string, now: number): AgentLifecycleEntry {
   state.agent_lifecycle = state.agent_lifecycle || {};
   const key = lifecycleKey(sessionId, agentId);
@@ -1730,9 +1725,50 @@ function lifecycleEntry(state: HookStateData, sessionId: string, agentId: string
   return entry;
 }
 
+// A ledger write's mode for this call: the lock-free hint short-circuits
+// to files; otherwise the decision runs inside the locked mutation on the
+// state just read (the legacy body executes inside that same mutation so
+// its write order under the lock is unchanged). The first call returning
+// 'files' creates the hint after the lock releases, so later recorders
+// skip the lock entirely.
+function ledgerModeForWrite(): 'files' | 'legacy' {
+  if (ledgerHintExists()) return 'files';
+  const mode = mutateHookStateStrict((state) => ledgerModeInState(state));
+  if (mode === 'files' && !ledgerHintExists()) {
+    createLedgerHint();
+  }
+  return mode;
+}
+
+// The file-mode shape shared by the recorders: mkdirs mark the agent
+// known and answer whether this call created the session folder — the
+// cleanup turn a new session earns runs last, after the fact is saved.
+function beginFileRecord(sessionId: string, agentId: string): { cleanupTurn: boolean; eventsDir: string } {
+  const cleanupTurn = mkdirLedgerDir(ledgerSessionDir(sessionId));
+  const dir = ledgerAgentDir(sessionId, agentId);
+  mkdirLedgerDir(dir);
+  mkdirLedgerDir(path.join(dir, 'events'));
+  mkdirLedgerDir(path.join(dir, 'children'));
+  mkdirLedgerDir(path.join(dir, 'shells'));
+  return { cleanupTurn, eventsDir: path.join(dir, 'events') };
+}
+
 // PostToolUse Agent receipt: an async launch binds the child id to the
 // launcher's entry; `status: "completed"` and missing agent ids record nothing.
 export function recordAgentLaunch(sessionId: string, launcherAgentId: string, childAgentId: string, now: number = Date.now()): void {
+  if (ledgerModeForWrite() === 'files') {
+    const { cleanupTurn } = beginFileRecord(sessionId, launcherAgentId);
+    // The child's folder makes the agent known even when no receipt for it
+    // ever arrives; an existing child fact is already recorded.
+    mkdirLedgerDir(ledgerAgentDir(sessionId, childAgentId));
+    publishLedgerFile(
+      path.join(ledgerAgentDir(sessionId, launcherAgentId), 'children'),
+      encLedgerId(childAgentId) + '.json',
+      JSON.stringify({ at: now })
+    );
+    if (cleanupTurn) maybeCleanupTurn(sessionId);
+    return;
+  }
   mutateHookStateStrict((state) => {
     const entry = lifecycleEntry(state, sessionId, launcherAgentId, now);
     if (!entry.launched_agents.includes(childAgentId)) {
@@ -1747,6 +1783,16 @@ export function recordAgentLaunch(sessionId: string, launcherAgentId: string, ch
 // PostToolUse Bash receipt: `tool_response.backgroundTaskId` marks a
 // background shell; foreground responses carry none and never reach here.
 export function recordShellLaunch(sessionId: string, launcherAgentId: string, backgroundTaskId: string, now: number = Date.now()): void {
+  if (ledgerModeForWrite() === 'files') {
+    const { cleanupTurn } = beginFileRecord(sessionId, launcherAgentId);
+    publishLedgerFile(
+      path.join(ledgerAgentDir(sessionId, launcherAgentId), 'shells'),
+      encLedgerId(backgroundTaskId) + '.json',
+      JSON.stringify({ at: now })
+    );
+    if (cleanupTurn) maybeCleanupTurn(sessionId);
+    return;
+  }
   mutateHookStateStrict((state) => {
     const entry = lifecycleEntry(state, sessionId, launcherAgentId, now);
     if (!entry.launched_shells.includes(backgroundTaskId)) {
@@ -1758,6 +1804,16 @@ export function recordShellLaunch(sessionId: string, launcherAgentId: string, ba
 // PostToolUse SubagentHandback receipt: the first success stores the
 // worker's report; refused and repeat successes never replace it.
 export function recordHandback(sessionId: string, agentId: string, toolUseId: string, message: string, now: number = Date.now()): void {
+  if (ledgerModeForWrite() === 'files') {
+    const { cleanupTurn } = beginFileRecord(sessionId, agentId);
+    publishLedgerFile(
+      ledgerAgentDir(sessionId, agentId),
+      'handback.json',
+      JSON.stringify({ tool_use_id: toolUseId, message, at: now })
+    );
+    if (cleanupTurn) maybeCleanupTurn(sessionId);
+    return;
+  }
   mutateHookStateStrict((state) => {
     const entry = lifecycleEntry(state, sessionId, agentId, now);
     if (entry.handback === undefined) {
@@ -1767,6 +1823,18 @@ export function recordHandback(sessionId: string, agentId: string, toolUseId: st
 }
 
 export function recordAgentStart(sessionId: string, agentId: string, now: number = Date.now()): void {
+  if (ledgerModeForWrite() === 'files') {
+    const { cleanupTurn, eventsDir } = beginFileRecord(sessionId, agentId);
+    const event: AgentLifecycleEvent = { kind: 'start', at: now };
+    // A taken position is another writer's fact, never ours: retry at the
+    // next free position.
+    let position = (ledgerFilePositions(eventsDir).pop() ?? -1) + 1;
+    while (publishLedgerFile(eventsDir, ledgerPositionFileName(position), JSON.stringify(event)) === 'kept') {
+      position += 1;
+    }
+    if (cleanupTurn) maybeCleanupTurn(sessionId);
+    return;
+  }
   mutateHookStateStrict((state) => {
     lifecycleEntry(state, sessionId, agentId, now).events.push({ kind: 'start', at: now });
   });
@@ -1815,9 +1883,18 @@ export type AbsentChildJudgment =
 // retained entry whose latest event before `beforeAt` is a terminal stop
 // keeps judging by the ledger alone. Live callers pass no judge.
 export function evaluateAgentStopBefore(state: HookStateData, sessionId: string, agentId: string, stop: AgentStopInput, beforeAt: number, childJudge?: (childAgentId: string, childEventsBefore: AgentLifecycleEvent[]) => AbsentChildJudgment): AgentStopVerdict {
+  // The mode-aware session map: the passed key on a legacy snapshot, a
+  // fresh file listing after conversion.
+  return evaluateAgentStopOnMap(ledgerView(state, sessionId), sessionId, agentId, stop, beforeAt, childJudge);
+}
+
+// The rule body on an already-bound session map: the file-mode stop
+// judges the listing it is about to publish after, so its verdict counts
+// every event prior in that listing.
+function evaluateAgentStopOnMap(sessionMap: Record<string, AgentLifecycleEntry>, sessionId: string, agentId: string, stop: AgentStopInput, beforeAt: number, childJudge?: (childAgentId: string, childEventsBefore: AgentLifecycleEvent[]) => AbsentChildJudgment): AgentStopVerdict {
   const recovered: RecoveredChildProof[] = [];
   let judgedChildren = false;
-  const entry = state.agent_lifecycle?.[lifecycleKey(sessionId, agentId)];
+  const entry = sessionMap[lifecycleKey(sessionId, agentId)];
   const conditions: StopCondition[] = [];
   // A worker whose ledger already holds a terminal stop without a later
   // SubagentStart does not re-judge the obligation on a duplicated stop.
@@ -1847,7 +1924,7 @@ export function evaluateAgentStopBefore(state: HookStateData, sessionId: string,
     }
   }
   for (const child of entry?.launched_agents ?? []) {
-    const childEntry = state.agent_lifecycle?.[lifecycleKey(sessionId, child)];
+    const childEntry = sessionMap[lifecycleKey(sessionId, child)];
     const events = childEntry?.events ?? [];
     const before = events.filter((event) => event.at < beforeAt);
     const latest = before[before.length - 1];
@@ -1889,15 +1966,15 @@ export interface RecordedStop extends AgentStopVerdict {
   handback: string | null;
 }
 
-// Evaluate then append the stop on the agent's ledger entry in one mutation,
-// so write order under the state lock is also event order. The stop event
-// freezes its offer resolution and last message for the replay and the
-// held-stop drain.
+// Evaluate then append the stop on the agent's ledger entry — under the
+// state lock in legacy mode so write order is event order, and in file
+// mode by judging the fresh session map and publishing at the position
+// after its last event; a loser of the position race re-reads and
+// re-judges, so a saved stop always counts every prior event of its own
+// agent. The stop event freezes its offer resolution and last message
+// for the replay and the held-stop drain.
 export function recordAgentStop(sessionId: string, agentId: string, stop: AgentStopInput, now: number = Date.now()): RecordedStop {
-  return mutateHookStateStrict((state) => {
-    const verdict = evaluateAgentStop(state, sessionId, agentId, stop);
-    const entry = lifecycleEntry(state, sessionId, agentId, now);
-    const stopEventIndex: number = entry.events.length;
+  const eventOf = (verdict: AgentStopVerdict): AgentLifecycleEvent => {
     const event: AgentLifecycleEvent = { kind: 'stop', at: now, outcome: verdict.outcome };
     if (stop.offer !== undefined) {
       event.offer = stop.offer;
@@ -1905,7 +1982,27 @@ export function recordAgentStop(sessionId: string, agentId: string, stop: AgentS
     if (stop.last_assistant_message !== undefined) {
       event.message = stop.last_assistant_message;
     }
-    entry.events.push(event);
+    return event;
+  };
+  if (ledgerModeForWrite() === 'files') {
+    const { cleanupTurn, eventsDir } = beginFileRecord(sessionId, agentId);
+    for (;;) {
+      const sessionMap = readLedgerMap(sessionId);
+      const entry = sessionMap[lifecycleKey(sessionId, agentId)];
+      const verdict = evaluateAgentStopOnMap(sessionMap, sessionId, agentId, stop, Number.POSITIVE_INFINITY);
+      const position = (entry?.events.length ?? 0);
+      if (publishLedgerFile(eventsDir, ledgerPositionFileName(position), JSON.stringify(eventOf(verdict))) === 'kept') {
+        continue; // another writer took the position: re-read and re-judge
+      }
+      if (cleanupTurn) maybeCleanupTurn(sessionId);
+      return { ...verdict, at: now, stop_event_index: position, handback: entry?.handback?.message ?? null };
+    }
+  }
+  return mutateHookStateStrict((state) => {
+    const verdict = evaluateAgentStop(state, sessionId, agentId, stop);
+    const entry = lifecycleEntry(state, sessionId, agentId, now);
+    const stopEventIndex: number = entry.events.length;
+    entry.events.push(eventOf(verdict));
     return { ...verdict, at: now, stop_event_index: stopEventIndex, handback: entry.handback?.message ?? null };
   });
 }
@@ -1913,7 +2010,7 @@ export function recordAgentStop(sessionId: string, agentId: string, stop: AgentS
 // Ledger position preserves write order even when timestamps coincide or
 // the worker resumes before its stop is held for the receipt.
 export function noStartAfterStop(state: HookStateData, sessionId: string, agentId: string, stopEventIndex: number | undefined): boolean {
-  const events = state.agent_lifecycle?.[lifecycleKey(sessionId, agentId)]?.events ?? [];
+  const events = readLedgerEntry(state, sessionId, agentId)?.events ?? [];
   return stopEventIndex !== undefined && events[stopEventIndex]?.kind === 'stop'
     && !events.slice(stopEventIndex + 1).some((event) => event.kind === 'start');
 }

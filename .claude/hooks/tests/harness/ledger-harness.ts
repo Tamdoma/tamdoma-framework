@@ -32,6 +32,18 @@ export function ledgerConvertedEnv(): boolean {
   return process.env[LEDGER_CONVERTED_ENV] === '1';
 }
 
+/**
+ * Whether the spec root in use reads its ledger from files right now: the
+ * suite's converted intent (env), a persisted conversion flag, or the
+ * lock-free hint. Seed/read helpers route on this — a test that converts
+ * mid-run without the env still lands on files.
+ */
+export function ledgerFilesActive(): boolean {
+  return ledgerConvertedEnv()
+    || fs.existsSync(path.join(ledgerDir(), 'converted'))
+    || readHookState(true).agent_ledger_converted === true;
+}
+
 // Mirrors agent-ledger.ts's encLedgerId: every byte outside [A-Za-z0-9._~-]
 // percent-encoded so an id can never escape or collide outside sessions/.
 export function encLedgerId(id: string): string {
@@ -100,6 +112,8 @@ export function convertForTest(): void {
  */
 export function resetLedgerMode(): void {
   resetHookState();
+  // The whole ledger dir goes: claims are global, and a leftover fresh
+  // claim would hold every later test's cleanup by the grace.
   fs.rmSync(ledgerDir(), { recursive: true, force: true });
   if (ledgerConvertedEnv()) {
     convertForTest();
@@ -127,7 +141,7 @@ function writeLedgerFilesEntry(sessionId: string, agentId: string, entry: AgentL
 
 /** Mode-aware replace-one-entry seed (`state.agent_lifecycle[key] = entry`). */
 export function seedLedgerEntry(entry: AgentLifecycleEntry): void {
-  if (ledgerConvertedEnv()) {
+  if (ledgerFilesActive()) {
     writeLedgerFilesEntry(entry.session_id, entry.agent_id, entry);
     return;
   }
@@ -139,7 +153,7 @@ export function seedLedgerEntry(entry: AgentLifecycleEntry): void {
 
 /** Mode-aware whole-map replacement (`state.agent_lifecycle = map`). */
 export function setLedgerMap(map: Record<string, AgentLifecycleEntry>): void {
-  if (ledgerConvertedEnv()) {
+  if (ledgerFilesActive()) {
     fs.rmSync(ledgerSessionsDir(), { recursive: true, force: true });
     for (const entry of Object.values(map)) {
       writeLedgerFilesEntry(entry.session_id, entry.agent_id, entry);
@@ -153,7 +167,7 @@ export function setLedgerMap(map: Record<string, AgentLifecycleEntry>): void {
 
 /** Mode-aware read of one entry (`state.agent_lifecycle[key]`). */
 export function readLedgerForTest(sessionId: string, agentId: string): AgentLifecycleEntry | undefined {
-  if (ledgerConvertedEnv()) {
+  if (ledgerFilesActive()) {
     return readFilesEntry(sessionId, agentId);
   }
   return readHookState(true).agent_lifecycle?.[lifecycleKey(sessionId, agentId)];
@@ -199,7 +213,7 @@ function newestMtime(dir: string): number {
 
 /** Mode-aware read of the whole ledger (`state.agent_lifecycle ?? {}`). */
 export function ledgerEntriesForTest(): Record<string, AgentLifecycleEntry> {
-  if (ledgerConvertedEnv()) {
+  if (ledgerFilesActive()) {
     const map: Record<string, AgentLifecycleEntry> = {};
     const sessionsDir = ledgerSessionsDir();
     if (!fs.existsSync(sessionsDir)) return map;
@@ -236,7 +250,7 @@ export function mutateLedgerEntry(sessionId: string, agentId: string, fn: (entry
 
 /** Mode-aware append of one event at the next position. */
 export function pushLedgerEvent(sessionId: string, agentId: string, event: AgentLifecycleEvent): void {
-  if (ledgerConvertedEnv()) {
+  if (ledgerFilesActive()) {
     const dir = ledgerAgentDir(sessionId, agentId);
     const eventsDir = path.join(dir, 'events');
     const count = fs.readdirSync(eventsDir).filter((n) => /^\d+\.json$/.test(n)).length;
@@ -250,7 +264,7 @@ export function pushLedgerEvent(sessionId: string, agentId: string, event: Agent
 
 /** Mode-aware delete of one agent's entry. */
 export function deleteLedgerEntryForTest(sessionId: string, agentId: string): void {
-  if (ledgerConvertedEnv()) {
+  if (ledgerFilesActive()) {
     fs.rmSync(ledgerAgentDir(sessionId, agentId), { recursive: true, force: true });
     return;
   }

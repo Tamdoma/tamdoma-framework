@@ -123,6 +123,8 @@ export {
   lifecycleKey,
   holdPendingStop,
   drainPendingStop,
+  ledgerView,
+  readLedgerEntry,
   recordAgentLaunch,
   recordShellLaunch,
   recordHandback,
@@ -151,6 +153,32 @@ export {
   recordDeclaredRoots,
   tryMarkStepCommitted
 } from './hook-state-tracking';
+export {
+  LEDGER_DIR_NAME,
+  ledgerDir,
+  ledgerSessionsDir,
+  ledgerSessionDir,
+  ledgerAgentDir,
+  ledgerHintPath,
+  ledgerHintExists,
+  createLedgerHint,
+  ledgerFilePositions,
+  ledgerPositionFileName,
+  encLedgerId,
+  decLedgerId,
+  publishLedgerFile,
+  mkdirLedgerDir,
+  readLedgerMap,
+  readLedgerFilesEntry,
+  ledgerModeInState,
+  countingProcessExists,
+  listLedgerProcesses,
+  setLedgerProcessLister,
+  setLedgerGraceMs,
+  ledgerGraceMs,
+  maybeCleanupTurn,
+  sweepLedgerSessions
+} from './agent-ledger';
 export type { AgentLifecycleEntry, AgentLifecycleEvent, AgentLifecycleHandback, StopCondition, StopConditionKind, SuspendedStop } from './hook-state-core';
 export type {
   AgentStopInput,

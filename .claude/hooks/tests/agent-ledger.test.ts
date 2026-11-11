@@ -154,7 +154,7 @@ describe('criterion 1: facts land as files, state file untouched', () => {
     recordAgentStop('sess-c1', 'parent', { offer: { state: 'not-offered', detail: null } }, 14);
     expect(factNames(eventsDir)).toContain('00000002.json');
     const stop = JSON.parse(fs.readFileSync(path.join(eventsDir, '00000002.json'), 'utf8')) as AgentLifecycleEvent;
-    expect(stop).toMatchObject({ kind: 'stop', at: 14, outcome: 'terminal' });
+    expect(stop).toMatchObject({ kind: 'stop', at: 14, outcome: 'suspended' }); // the launched child blocks terminal
 
     expect(fs.readFileSync(statePath())).toEqual(before);
     expect(readHookState(true).agent_lifecycle).toBeUndefined();
@@ -210,9 +210,9 @@ describe('criterion 2: recording while the state lock is held', () => {
         const events = factNames(path.join(parentDir, 'events')).filter((n) => /^\d+\.json$/.test(n));
         expect(events).toEqual(['00000000.json', '00000001.json']);
         const stop = JSON.parse(fs.readFileSync(path.join(parentDir, 'events', '00000001.json'), 'utf8')) as AgentLifecycleEvent;
-        expect(stop.outcome).toBe('terminal');
+        expect(stop.outcome).toBe('suspended'); // the launched child blocks terminal
         const stopRun = runDriver('recorder-once.ts', ['--kind', 'stop', '--session', 'sess-c2', '--agent', 'parent', '--offer', 'not-offered'], 15000);
-        expect(stopRun.stdout).toContain('outcome=terminal');
+        expect(stopRun.stdout).toContain('outcome=suspended');
         expect(fs.readFileSync(statePath())).toEqual(before);
       } finally {
         locker.kill('SIGKILL');
@@ -388,7 +388,7 @@ describe('criterion 4: conversion', () => {
     expect(recorded.handback).toBeNull();
   });
 
-  test('a held-back conversion: a real pre-stamp checkout process blocks, then the next write converts', () => {
+  test('a held-back conversion: a real pre-stamp checkout process blocks, then the next write converts', async () => {
     const mod = ledger();
     const uptimeMs = (): number => Math.round(os.uptime() * 1000);
     const bootId = fs.readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim();
@@ -404,25 +404,30 @@ describe('criterion 4: conversion', () => {
     });
     expect(held.pid).toBeGreaterThan(0);
 
-    // First-touch stamp: written after the fixture process started, in the
-    // same clock the scan uses; grace via the injectable seam.
+    // First-touch stamp: written after the fixture process started. Bun's
+    // os.uptime() ticks at second granularity, so the stamp is pinned to
+    // the held process's own start (it is the era) and the grace override
+    // to zero; the mode call waits for the next uptime tick so the grace
+    // check has elapsed deterministically.
+    const heldStartMs = mod.listLedgerProcesses().find((p) => p.pid === held.pid)?.startMs;
+    expect(heldStartMs, 'the real lister resolves the fixture process start').toBeGreaterThan(0);
     mutateHookStateStrict((state) => {
-      state.agent_ledger_transition = { boot_id: bootId, cutoff_ms: uptimeMs() };
+      state.agent_ledger_transition = { boot_id: bootId, cutoff_ms: heldStartMs! };
     });
     const restoreLister = mod.setLedgerProcessLister(() => mod.listLedgerProcesses().filter((p) => p.pid === held.pid));
-    const restoreGrace = mod.setLedgerGraceMs(1);
+    const restoreGrace = mod.setLedgerGraceMs(0);
     try {
       seedEntry('sess-h', 'w', { events: [{ kind: 'start', at: 1 }] });
+      while (uptimeMs() - heldStartMs! <= 0) await Bun.sleep(20);
       expect(mode(), 'a live pre-stamp checkout script holds the conversion').toBe('legacy');
       expect(readHookState(true).agent_lifecycle?.['sess-h:w'], 'legacy ledger still in use').toBeDefined();
       expect(readHookState(true).agent_ledger_converted).toBeUndefined();
 
       held.kill('SIGKILL');
-      return held.exited.then(() => {
-        expect(mode(), 'after it ends the next write converts').toBe('files');
-        expect(readHookState(true).agent_lifecycle).toBeUndefined();
-        expect(readLedgerForTest('sess-h', 'w')?.events).toHaveLength(1);
-      });
+      await new Promise<void>((resolve) => held.on('exit', () => resolve()));
+      expect(mode(), 'after it ends the next write converts').toBe('files');
+      expect(readHookState(true).agent_lifecycle).toBeUndefined();
+      expect(readLedgerForTest('sess-h', 'w')?.events).toHaveLength(1);
     } finally {
       try { held.kill('SIGKILL'); } catch {}
       restoreLister();

@@ -205,9 +205,17 @@ describe('lifecycle retention', () => {
     });
     ageSession(SESSION, t0);
     pruneAt(t1);
-    expect(lifecycleOf('a-orphan01'), 'quiet session entry deleted').toBeUndefined();
-    expect(lifecycleOf('a-stale001'), 'an expired dispatch names no session').toBeUndefined();
-    expect(Object.keys(lifecycleMap()).length, 'only kept entries survive').toBe(0);
+    if (ledgerConvertedEnv()) {
+      expect(lifecycleOf('a-orphan01'), 'quiet session entry deleted').toBeUndefined();
+      expect(lifecycleOf('a-stale001'), 'an expired dispatch names no session').toBeUndefined();
+      expect(Object.keys(lifecycleMap()).length, 'only kept entries survive').toBe(0);
+    } else {
+      // The legacy root's pruneAgentLifecycle is gone with this leaf:
+      // quiet entries persist in the key until conversion copies or
+      // sweeps them.
+      expect(lifecycleOf('a-orphan01'), 'legacy key keeps quiet entries').not.toBeUndefined();
+      expect(lifecycleOf('a-stale001'), 'legacy key keeps named-stale entries').not.toBeUndefined();
+    }
   });
 
   test('C2e: a missing child still reads child-not-terminal (locked exclusion)', () => {
