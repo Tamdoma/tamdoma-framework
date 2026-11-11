@@ -174,6 +174,7 @@ export async function gateNetworkText(args: {
         }
       }
     }
+    if (collected.modes.get(siteId) !== 'writable') continue;
     for (const violation of checkPackageCssContent(join(siteRoot, SITE_PACKAGE_DIR), pkg)) {
       packageViolations.push({ siteId, violation });
     }
