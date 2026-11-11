@@ -62,7 +62,7 @@ verdict.
 | `sites/site-*/08-domain/` | recorded `per-site-domain-purchase` external output |
 | `homepage-chain/` | two-site seed plus committed design-plan, site-design packages and review findings feeding the design/variety chain |
 
-Named `04-content` units re-record through `.claude/workflow/scripts/record-fixture-weave.ts --grant "<approved literal>" --units site-N/<slug>[,site-M/chrome]...`: a `--grant`-gated recorder that drives one real `write-satellite-batch` session per named site inside a scratch consumer, lands the real finalize and copy-verdict cycle, and leaves every unnamed unit byte-identical; `sites/site-*/04-content/recording-meta.json` names the grant, model, sessions, cost and revision of the last run. The last re-record set (working-title-name) was every page unit plus `chrome` on site-1..site-4, because each site's `business_name` became its config `working_title`; `07-build` was then re-rendered at each site's recorded pooled renderer and frozen time, and every moved renderer expectation re-recorded with `record-expectations.ts --record <v>`.
+Named `04-content` units re-record through `.claude/workflow/scripts/record-fixture-weave.ts --grant "<approved literal>" --units site-N/<slug>[,site-M/chrome]... --max-sessions <n>`: a `--grant`-gated recorder bounded to `n` sessions of any kind per invocation that drives one real `write-satellite-batch` session per named site inside a scratch consumer, lands the real finalize and copy-verdict cycle, and leaves every unnamed unit byte-identical; `sites/site-*/04-content/recording-meta.json` names the grant, model, sessions, cost and revision of the last run. The last re-record set (working-title-name) was every page unit plus `chrome` on site-1..site-4, because each site's `business_name` became its config `working_title`; `07-build` was then re-rendered at each site's recorded pooled renderer and frozen time, and every moved renderer expectation re-recorded with `record-expectations.ts --record <v>`.
 
 ## Homepage chain
 
@@ -124,8 +124,8 @@ inventory.
 ## Command inventory
 
 - Fixture spine: `bun .claude/workspaces/seo/satellite-network/test/run-fixture-network.ts`
-- Fixture weave: `bun ./.claude/workflow/scripts/record-fixture-weave.ts --grant "fixture-weave re-record under the 2026-11-05 operator grant" --units site-3/our-story`
-  — `--units` accepts comma-separated `site-N/<slug>` and `site-N/chrome` units.
+- Fixture weave: `bun ./.claude/workflow/scripts/record-fixture-weave.ts --grant "fixture-weave re-record under the 2026-11-11 operator grant" --units site-3/our-story --max-sessions 4`
+  — `--units` accepts comma-separated `site-N/<slug>` and `site-N/chrome` units; `--max-sessions` bounds the run to that many sessions of any kind (1–24).
   The recorded grants are consumed; another paid run requires renewed operator
   approval and the command's grant literal must match that approval.
 - Recorded G23 capture: `bun ./.claude/workflow/scripts/record-homepage-chain.ts --grant "G23: the two-site rerun replacing failed G22 under per-session working roots and the sampled-route contrast check (operator, 2026-10-24)"`
