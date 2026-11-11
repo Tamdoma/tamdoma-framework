@@ -4472,6 +4472,21 @@ describe('predeploy replan route', () => {
       expect(designLine, 'the preview names the moved site\n' + report).toContain('site-1');
       await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
 
+      // design-prep emits site units only under a valid directions file
+      // (emitPlanOnly otherwise); seed the post-replan kind sets.
+      const directions = ['site-1', 'site-2'].map((siteId, index) => {
+        const kinds = [...new Set(sitemapPages(siteId).map((page) => page.page_kind))];
+        return {
+          site_id: siteId,
+          direction: 'direction-' + index,
+          kinds: Object.fromEntries(kinds.map((kind) => [kind, kind + '-idea-' + index])),
+          arrangements: Object.fromEntries(kinds.map((kind, kindIndex) => [kind, ['one-column', 'two-column'][(index + kindIndex) % 2]])),
+          lockup: 'integrated',
+          pinning: 'sticky'
+        };
+      });
+      writeJson(join(artifactRoot, '00-network', 'homepage-directions.json'), directions);
+
       const SCRIPT = join(import.meta.dir, '..', '..', 'design-satellite-homepage', 'scripts', 'design-prep.ts');
       const result = spawnSync(process.execPath, [SCRIPT, networkId], {
         encoding: 'utf8',
