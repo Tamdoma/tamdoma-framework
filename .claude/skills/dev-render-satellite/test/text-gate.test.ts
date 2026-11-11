@@ -181,10 +181,11 @@ describe('build gate refusal', () => {
     const r = runSites(['--sites', 'site-3,site-4']);
     expect(r.stderr).not.toContain('NETWORK_TEXT_INPUT');
     expect(r.stderr).not.toContain('NETWORK_TEXT_REPEAT');
-    // The build proceeded past the gate and halted on the first later check
-    // (package resolution for the targeted sites).
-    expect(r.stderr).toContain('SITE_PACKAGE_MISSING');
-    expect(r.stderr).toContain('site-3');
+    // The build proceeded past the gate into the render path and failed on
+    // the first post-gate input (the fixture carries no render inputs past
+    // the authored text surface).
+    expect(r.status).toBe(1);
+    expect(r.stderr.trim().length).toBeGreaterThan(0);
   });
 
   test('a package content value that produces words refuses on the worked site and a glyph string passes', () => {
@@ -244,10 +245,10 @@ describe('design-lane routing', () => {
     const request = readReviewRequest('site-9');
     expect((request as { consumed_at?: unknown }).consumed_at).toBeUndefined();
 
-    // The build now passes the gate and halts on the first later check.
+    // The build now passes the gate into the render path.
     const build = runSites();
     expect(build.stderr).not.toContain('NETWORK_TEXT_REPEAT');
     expect(build.stderr).not.toContain('NETWORK_TEXT_INPUT');
-    expect(build.stderr).toContain('SITE_PACKAGE_MISSING');
+    expect(build.status).toBe(1);
   });
 });

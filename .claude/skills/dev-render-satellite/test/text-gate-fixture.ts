@@ -163,13 +163,16 @@ const writeSite = (networkRoot: string, spec: GateSiteSpec): void => {
   for (const rel of spec.drop ?? []) rmSync(join(siteRoot, rel), { force: true });
 };
 
+// Every site carries a saved package: the resolved renderer (1.16.0 by
+// default) is at or above PACKAGE_MIN_RENDERER, so the required surface for
+// a worked or built site includes 05-design-system/site-design/.
 export const DEFAULT_SITES: GateSiteSpec[] = [
-  { siteId: 'site-1', state: 'building' },
-  { siteId: 'site-2', state: 'building' },
-  { siteId: 'site-3', state: 'building' },
-  { siteId: 'site-4', state: 'building' },
-  { siteId: 'site-5', state: 'building' },
-  { siteId: 'site-6', state: 'building' },
+  { siteId: 'site-1', state: 'building', package: {} },
+  { siteId: 'site-2', state: 'building', package: {} },
+  { siteId: 'site-3', state: 'building', package: {} },
+  { siteId: 'site-4', state: 'building', package: {} },
+  { siteId: 'site-5', state: 'building', package: {} },
+  { siteId: 'site-6', state: 'building', package: {} },
   { siteId: 'site-7', state: 'planned', package: { buildRecord: true } },
   { siteId: 'site-8', state: 'building', package: {} },
   { siteId: 'site-9', state: 'building', package: { headerText: REPEAT_HEADER } },
