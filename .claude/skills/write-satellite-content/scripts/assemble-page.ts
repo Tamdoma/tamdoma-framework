@@ -61,7 +61,7 @@ import {
   type TopicBinding,
 } from './content-weaver-contract';
 import { checkRankedList, type RankedWindow } from '../../_shared/libraries/ranked-window';
-import { ITEM_KIND, parseEmittedCode } from './finding-records';
+import { FINDING_RECORDS, parseEmittedCode } from './finding-records';
 import { readPlanCitations } from '../../_shared/scripts/site-draws';
 import { networkConfigPath } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 import { siteRegionNames } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
@@ -99,26 +99,6 @@ export const EMPTY_GEOGRAPHY: DossierGeography = {
   target_city: '',
   providers: [],
   ranking: { criterion: '', direction: 'desc', evidence: [], order: [] },
-};
-
-// Verify's ITEM_KIND uses the same split: citation-content findings repair
-// paragraphs, link-shape findings repair links.
-export const CLAIM_CHECK_KIND: Record<string, 'paragraphs' | 'links'> = {
-  RAW_URL_IN_TEXT: 'paragraphs',
-  CLAIM_BINDING_MISSING: 'paragraphs',
-  CLAIM_BINDING_WRONG_PROVIDER: 'paragraphs',
-  CLAIM_BINDING_UNKNOWN_FACT: 'links',
-  TOPIC_BINDING_UNKNOWN_FACT: 'links',
-  TOPIC_BINDING_PASSAGE_ABSENT: 'links',
-  PROVIDER_LINK_WRONG_TARGET: 'links',
-  PROVIDER_WEBSITE_LINKED: 'links',
-  RANK_ITEM_LINK_FORBIDDEN: 'links',
-  CLIENT_LINK_MISPLACED: 'links',
-  DILUTOR_LINK_MISSING: 'links',
-  DILUTOR_LINK_DUPLICATE: 'links',
-  DILUTOR_ANCHOR_EMPTY: 'links',
-  DILUTOR_ANCHOR_IS_URL: 'links',
-  OUTBOUND_LINK_UNPLANNED: 'links',
 };
 
 type JsonRecord = Record<string, unknown>;
@@ -613,7 +593,7 @@ function assemble(briefPath: string, bodyPath: string): number {
       const parsed = parseEmittedCode((match?.[1] ?? message).toLowerCase());
       if (parsed === null) throw new Error('unknown check code: ' + upper);
       const detail = match?.[2] ?? '';
-      const kind = CLAIM_CHECK_KIND[upper] ?? (parsed === 'page_unreadable' ? parsed : ITEM_KIND[parsed]);
+      const kind = parsed === 'page_unreadable' ? parsed : FINDING_RECORDS[parsed].kind;
       addFinding(kind, urlParagraph(finalParasForChecks, detail), parsed + (detail === '' ? '' : ': ' + detail));
     };
     if (isReviewPageKind(brief.page_kind)) {
