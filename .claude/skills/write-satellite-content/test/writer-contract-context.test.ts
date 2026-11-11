@@ -25,6 +25,7 @@ import { createLinkedRepo } from '../../../hooks/tests/harness/linked-repo';
 const SKILL = resolve(import.meta.dir, '..');
 const REPO_ROOT = resolve(SKILL, '..', '..', '..');
 const TARGETED = join(SKILL, 'subroutines/targeted');
+const SHARED = join(SKILL, 'subroutines/shared');
 const KIT = join(SKILL, 'kit');
 const CITATION_RULE = join(SKILL, 'subroutines/shared/citation-rule.md');
 const TOPIC_HUB = join(TARGETED, 'page-kind-topic_hub.md');
@@ -206,6 +207,7 @@ describe('retired wording leaves the writer surfaces', () => {
   test('no targeted subroutine or kit file states a retired refusal', () => {
     const files = [
       ...readdirSync(TARGETED).filter((name) => name.endsWith('.md')).map((name) => join(TARGETED, name)),
+      ...readdirSync(SHARED).filter((name) => name.endsWith('.md')).map((name) => join(SHARED, name)),
       ...readdirSync(KIT).filter((name) => name.endsWith('.md')).map((name) => join(KIT, name)),
     ];
     for (const file of files) {

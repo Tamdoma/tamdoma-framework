@@ -113,6 +113,14 @@ describe('display copy rule delivery', () => {
     }
   });
 
+  test('the rule drops the no-URLs clause and keeps links and bindings', () => {
+    // satellite-writer-contract: printed addresses are prose now; the clause
+    // leaves the rule text while links and the binding clause stay.
+    expect(ruleText).not.toContain('no bare URLs');
+    expect(ruleText).toContain('no markdown links');
+    expect(ruleText).toContain('claim binding');
+  });
+
   test('contexts that need neither text are unchanged in the added text', () => {
     expect(occurs(build('write-satellite-content', PREP_HANDOFF), ruleText)).toBe(0);
     expect(occurs(build('write-satellite-batch', PARAGRAPHS_REPAIR_HANDOFF), ruleText)).toBe(0);
