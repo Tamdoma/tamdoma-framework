@@ -106,10 +106,9 @@ export async function gateNetworkText(args: {
   rendererUpgrade?: { to_version: string; site_ids: string[] };
 }): Promise<NetworkTextGateResult> {
   const { artifactRoot, ledger, config } = args;
-  const writable = [...siteModes(ledger, config)]
-    .filter(([, mode]) => mode === 'writable')
-    .map(([siteId]) => siteId);
-  const required = new Set<string>([...args.workedSiteIds, ...writable, ...builtSiteIds(artifactRoot, ledger)]);
+  // D3/D10: required = the caller's worked set ∪ sites with build history —
+  // the build and prep pass their targets, --network passes its writable set.
+  const required = new Set<string>([...args.workedSiteIds, ...builtSiteIds(artifactRoot, ledger)]);
 
   const { dossier, invalid } = gateDossier(artifactRoot);
   const collected = collectNetworkText({ artifactRoot, ledger, config, dossier, requiredSiteIds: required });
