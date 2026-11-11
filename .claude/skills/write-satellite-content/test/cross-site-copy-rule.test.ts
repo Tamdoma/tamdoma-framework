@@ -171,9 +171,11 @@ describe('ranked-list window rule agreement', () => {
     expect(text).toContain('contiguous run of `ranking.order`');
   });
 
-  test('the link repair names every ranked-list finding under the windowed rule', () => {
-    const text = readFileSync(resolve(WSC_TARGETED, 'repair-links.md'), 'utf8');
-    expect(RETIRED.test(text), 'repair-links still carries the retired contract').toBe(false);
+  // finding-remedy-records: per-code resolutions moved to the shared
+  // repair-page-procedure file; the pin binds where the list now lives.
+  test('the shared repair procedure names every ranked-list finding under the windowed rule', () => {
+    const text = readFileSync(resolve(SKILL, 'subroutines/shared/repair-page-procedure.md'), 'utf8');
+    expect(RETIRED.test(text), 'repair-page-procedure still carries the retired contract').toBe(false);
     expect(text).toContain('ranked_list_excludes_client');
     expect(text).not.toContain('ranked_list_stops_before_client');
     expect(text).toContain('ranked_list_section_missing');
@@ -205,8 +207,8 @@ describe('ranked window instruction agreement', () => {
     expect(text).toContain('methodology');
   });
 
-  test('the link repair names the window-mismatch finding and the prose location', () => {
-    const text = readFileSync(resolve(WSC_TARGETED, 'repair-links.md'), 'utf8');
+  test('the shared repair procedure names the window-mismatch finding and the prose location', () => {
+    const text = readFileSync(resolve(SKILL, 'subroutines/shared/repair-page-procedure.md'), 'utf8');
     expect(text).toContain('ranked_list_window_mismatch');
     expect(text).toContain('ranked_window');
     expect(text).toContain('methodology');

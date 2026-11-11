@@ -13,6 +13,7 @@ import * as homeDisplay from '../scripts/home-display';
 
 const SKILL = resolve(import.meta.dir, '..');
 const RULE_FILE = resolve(SKILL, 'subroutines/shared/display-copy-rule.md');
+const PROCEDURE_FILE = resolve(SKILL, 'subroutines/shared/repair-page-procedure.md');
 const DISPLAY_COPY = resolve(SKILL, 'subroutines/targeted/display-copy.md');
 const REPAIR_DISPLAY = resolve(SKILL, 'subroutines/targeted/repair-display.md');
 
@@ -98,6 +99,9 @@ describe('display copy rule delivery', () => {
     const text = build('write-satellite-batch', REPAIR_HANDOFF);
     expect(occurs(text, ruleText), 'rule file text in repair context').toBe(1);
     expect(occurs(text, '## Rule: display copy')).toBe(1);
+    // finding-remedy-records: a display repair is not a page repair; the
+    // shared page-procedure section stays out of its context.
+    expect(occurs(text, '## Subroutine: shared/repair-page-procedure')).toBe(0);
   });
 
   test('no second copy remains: constant deleted, documents carry a pointer only', () => {
@@ -112,6 +116,16 @@ describe('display copy rule delivery', () => {
   test('contexts that need neither text are unchanged in the added text', () => {
     expect(occurs(build('write-satellite-content', PREP_HANDOFF), ruleText)).toBe(0);
     expect(occurs(build('write-satellite-batch', PARAGRAPHS_REPAIR_HANDOFF), ruleText)).toBe(0);
+  });
+
+  // finding-remedy-records: a page repair (paragraphs here) carries the shared
+  // repair procedure once; the display rule stays out of that context.
+  test('a page repair context carries the shared procedure and no display rule', () => {
+    const text = build('write-satellite-batch', PARAGRAPHS_REPAIR_HANDOFF);
+    expect(existsSync(PROCEDURE_FILE), 'shared procedure file exists').toBe(true);
+    expect(occurs(text, '## Subroutine: shared/repair-page-procedure')).toBe(1);
+    expect(occurs(text, readFileSync(PROCEDURE_FILE, 'utf8').trim())).toBe(1);
+    expect(occurs(text, ruleText)).toBe(0);
   });
 });
 

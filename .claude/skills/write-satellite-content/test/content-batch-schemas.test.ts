@@ -378,6 +378,28 @@ test('page-brief schema rejects malformed topic_facts and topic_bindings', () =>
   expect(validateBrief(emptyPassage)).toBe(false);
 });
 
+// finding-remedy-records: repair briefs carry `remedies`, one {code, remedy}
+// entry per distinct emitted item code. The field is optional so prep briefs
+// stay untouched; entries are closed records.
+test('page-brief schema accepts optional remedies and rejects malformed entries', () => {
+  const withRemedies = {
+    ...VALID_BRIEF,
+    remedies: [
+      { code: 'unknown_proper_noun', remedy: 'Rewrite the named paragraph to use only names in the allowlist.' },
+      { code: 'link_target_missing', remedy: 'The injected link never landed; give the client link a host or record a refusal.' }
+    ]
+  };
+  expect(validateBrief(withRemedies), JSON.stringify(validateBrief.errors)).toBe(true);
+  const missingCode = { ...VALID_BRIEF, remedies: [{ remedy: 'x' }] };
+  expect(validateBrief(missingCode)).toBe(false);
+  const missingRemedy = { ...VALID_BRIEF, remedies: [{ code: 'body_h1' }] };
+  expect(validateBrief(missingRemedy)).toBe(false);
+  const extraKey = { ...VALID_BRIEF, remedies: [{ code: 'body_h1', remedy: 'x', note: 'y' }] };
+  expect(validateBrief(extraKey)).toBe(false);
+  const blankRemedy = { ...VALID_BRIEF, remedies: [{ code: 'body_h1', remedy: '' }] };
+  expect(validateBrief(blankRemedy)).toBe(false);
+});
+
 test('page-evidence schema accepts optional topic_bindings and rejects malformed entries', () => {
   const withBindings = { ...VALID_EVIDENCE, topic_bindings: [VALID_TOPIC_BINDING] };
   expect(validateEvidence(withBindings), JSON.stringify(validateEvidence.errors)).toBe(true);

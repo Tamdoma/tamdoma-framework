@@ -21,8 +21,11 @@ describe('dilutor page groups documentation', () => {
     expect(doc).toMatch(/group/i);
   });
 
-  test('repair-links.md scopes swap repairs to the group naming the page', () => {
-    const doc = read(path.join(SKILL, 'subroutines/targeted/repair-links.md'));
+  // finding-remedy-records: per-code resolution text moved out of the
+  // targeted docs into the shared procedure file; the swap-scope rule the
+  // pin guards lives on `dilutor_swap_pending`'s line there.
+  test('the shared repair procedure scopes swap repairs to the group naming the page', () => {
+    const doc = read(path.join(SKILL, 'subroutines/shared/repair-page-procedure.md'));
     expect(doc).toMatch(/group/i);
     expect(doc).toContain('dilutor_swap_pending');
   });

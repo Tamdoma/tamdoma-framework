@@ -29,6 +29,7 @@ const INSTRUCTION = join(SKILL, 'subroutines/shared/chrome-copy-instruction.md')
 const REPAIR_CHROME = join(SKILL, 'subroutines/targeted/repair-chrome.md');
 const CONTEXT_BUILD_REL = '.claude/skills/_shared/scripts/context-build.ts';
 const CHROME_COPY_REL = '.claude/skills/_shared/libraries/chrome-copy.ts';
+const PROCEDURE_FILE = join(SKILL, 'subroutines/shared/repair-page-procedure.md');
 
 const tmp = mkdtempSync(join(tmpdir(), 'chrome-label-context-'));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
@@ -202,22 +203,29 @@ describe('chrome label owner context', () => {
     try {
       writeFileSync(join(linked.root, CONTEXT_BUILD_REL), source);
       const baseBuild = (await import(join(linked.root, CONTEXT_BUILD_REL))) as typeof import('../../_shared/scripts/context-build');
-      // display-design-rule-owner: the batch's display repair unit gains
-      // `## Rule: display copy` (the owner file, one section) immediately
-      // before `## Log facts` — but only when the comparison base predates
-      // that append. With AKROGON_BASE unset (HEAD) or after this leaf
-      // lands, the base build already carries it. Expected text: the base
-      // output, plus the section spliced in only if the base lacks it.
-      const baseLacksAppend = !source.includes('display-copy-rule.md');
+      // display-design-rule-owner and finding-remedy-records: the batch's
+      // display repair unit gains `## Rule: display copy` and its page-repair
+      // units gain `## Subroutine: shared/repair-page-procedure`, each one
+      // section spliced after the subroutine sections — but only when the
+      // comparison base predates each append. With AKROGON_BASE unset (HEAD)
+      // or after these leaves land, the base build already carries both.
+      // Expected text: the base output, plus each missing section spliced in
+      // live order immediately before `## Log facts`.
+      const baseLacksDisplay = !source.includes('display-copy-rule.md');
+      const baseLacksProcedure = !source.includes('repair-page-procedure.md');
       const displayRuleSection =
         '## Rule: display copy\n\n' +
         readFileSync(join(SKILL, 'subroutines/shared/display-copy-rule.md'), 'utf8').trim() +
         '\n\n---\n\n';
-      const cases: { name: string; args: BuildArgs; displayRuleDelta: boolean }[] = [
-        { name: 'batch without chrome', args: { skillName: 'write-satellite-batch', handoffPath: noChromeBatchHandoff }, displayRuleDelta: true },
-        { name: 'verify route', args: { skillName: 'write-satellite-content', handoffPath: routedHandoff, routeArg: 'verify' }, displayRuleDelta: false },
-        { name: 'finalize route', args: { skillName: 'write-satellite-content', handoffPath: routedHandoff, routeArg: 'finalize' }, displayRuleDelta: false },
-        { name: 'default route', args: { skillName: 'write-satellite-content', handoffPath: routedHandoff, routeArg: 'default' }, displayRuleDelta: false },
+      const procedureSection =
+        '## Subroutine: shared/repair-page-procedure\n\n' +
+        readFileSync(PROCEDURE_FILE, 'utf8').trim() +
+        '\n\n---\n\n';
+      const cases: { name: string; args: BuildArgs; pageRepairDelta: boolean; displayRuleDelta: boolean }[] = [
+        { name: 'batch without chrome', args: { skillName: 'write-satellite-batch', handoffPath: noChromeBatchHandoff }, pageRepairDelta: true, displayRuleDelta: true },
+        { name: 'verify route', args: { skillName: 'write-satellite-content', handoffPath: routedHandoff, routeArg: 'verify' }, pageRepairDelta: false, displayRuleDelta: false },
+        { name: 'finalize route', args: { skillName: 'write-satellite-content', handoffPath: routedHandoff, routeArg: 'finalize' }, pageRepairDelta: false, displayRuleDelta: false },
+        { name: 'default route', args: { skillName: 'write-satellite-content', handoffPath: routedHandoff, routeArg: 'default' }, pageRepairDelta: false, displayRuleDelta: false },
       ];
       for (const c of cases) {
         const live = buildContext(c.args);
@@ -225,9 +233,12 @@ describe('chrome label owner context', () => {
         expect(live.status === 'fail' ? live.reason : 'ok', c.name + ' live').toBe('ok');
         expect(baseResult.status === 'fail' ? baseResult.reason : 'ok', c.name + ' base').toBe('ok');
         if (live.status === 'ok' && baseResult.status === 'ok') {
-          const expected = c.displayRuleDelta && baseLacksAppend
-            ? baseResult.text.replace('## Log facts', displayRuleSection + '## Log facts')
-            : baseResult.text;
+          const inserted =
+            (c.pageRepairDelta && baseLacksProcedure ? procedureSection : '') +
+            (c.displayRuleDelta && baseLacksDisplay ? displayRuleSection : '');
+          const expected = inserted === ''
+            ? baseResult.text
+            : baseResult.text.replace('## Log facts', inserted + '## Log facts');
           expect(live.text, c.name + ' differs from the expected context').toBe(expected);
         }
       }
