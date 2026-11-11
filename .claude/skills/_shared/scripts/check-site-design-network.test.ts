@@ -98,14 +98,47 @@ const stageNetworkControl = (
 	});
 };
 
-// The collector's always-required surface: the accepted page set record.
-const stageSiteScaffold = (networkRoot: string, siteId: string): void => {
-	writeJson(join(networkRoot, siteId, "04-content", "weave-manifest.json"), {
+// The collector's required surface for a required site (a writable --network
+// site or one with build history): the accepted page set record plus the
+// renderer-required files, with per-site text so nothing repeats by accident.
+const stageSiteScaffold = (
+	networkRoot: string,
+	siteId: string,
+	opts: { packaged?: boolean; display?: boolean } = {}
+): void => {
+	const siteRoot = join(networkRoot, siteId);
+	writeJson(join(siteRoot, "01-persona", "persona.json"), {
+		_schema_version: "1.0.0",
+		site_id: siteId,
+		business_name: "Biz " + siteId,
+		tone: "plain",
+		archetype: "guide"
+	});
+	writeJson(join(siteRoot, "02-schema", "schema.json"), { _schema_version: "1.0.0", site_id: siteId, pages: [] });
+	writeJson(join(siteRoot, "03-ia", "sitemap.json"), sitemapPage(siteId, siteId + " title"));
+	writeJson(join(siteRoot, "04-content", "weave-manifest.json"), {
 		_schema_version: "1.0.0",
 		site_id: siteId,
 		placed_dilutor_urls: [],
-		pages: []
+		pages: [{ slug: "home", kind: "home", source: "generated", url: "/" }]
 	});
+	writeText(join(siteRoot, "04-content", "pages", "home.md"),
+		"---\ntitle: Home of " + siteId + "\nmeta_description: Home of " + siteId + " meta.\n---\n\nBody copy for " + siteId + " only.\n");
+	writeJson(join(siteRoot, "04-content", "chrome.json"), {
+		_schema_version: "1.0.0",
+		site_id: siteId,
+		nav_labels: {},
+		menu_label: "Menu " + siteId,
+		not_found: { heading: "Not found " + siteId, body: "Missing page copy for " + siteId + ".", return_link: "Home " + siteId },
+		footer_line: "Footer line for " + siteId + " only."
+	});
+	if (opts.packaged === true && opts.display !== false) {
+		writeJson(join(siteRoot, "04-content", "home-display.json"), {
+			schema_version: 1,
+			headline: { text: "Headline for " + siteId + ".", claims: [] },
+			lines: []
+		});
+	}
 };
 
 const packageDir = (networkRoot: string, siteId: string): string =>
@@ -169,8 +202,8 @@ describe("network check repeats", () => {
 		const run = newRunRoot();
 		stageNetworkControl(run, "net-a", [{ siteId: "site-1", state: "building" }, { siteId: "site-2", state: "building" }]);
 		const networkRoot = join(run.root, "seo", "satellite-network", "net-a");
-		stageSiteScaffold(networkRoot, "site-1");
-		stageSiteScaffold(networkRoot, "site-2");
+		stageSiteScaffold(networkRoot, "site-1", { packaged: true });
+		stageSiteScaffold(networkRoot, "site-2", { packaged: true });
 		writePackage(networkRoot, "site-1", { chrome: `<html><body><footer>${REPEAT}</footer>{{{body}}}</body></html>\n` });
 		writePackage(networkRoot, "site-2", { chrome: `<html><body><footer>${REPEAT}</footer>{{{body}}}</body></html>\n` });
 		const r = runNetwork(run, "net-a");
@@ -187,8 +220,8 @@ describe("network check repeats", () => {
 		const run = newRunRoot();
 		stageNetworkControl(run, "net-b", [{ siteId: "site-1", state: "building" }, { siteId: "site-2", state: "building" }]);
 		const networkRoot = join(run.root, "seo", "satellite-network", "net-b");
-		stageSiteScaffold(networkRoot, "site-1");
-		stageSiteScaffold(networkRoot, "site-2");
+		stageSiteScaffold(networkRoot, "site-1", { packaged: true });
+		stageSiteScaffold(networkRoot, "site-2", { packaged: true });
 		writePackage(networkRoot, "site-1", { chrome: "<html><body><footer>Unique footer one.</footer>{{{body}}}</body></html>\n" });
 		writePackage(networkRoot, "site-2", { chrome: "<html><body><footer>Unique footer two.</footer>{{{body}}}</body></html>\n" });
 		const r = runNetwork(run, "net-b");
@@ -201,8 +234,8 @@ describe("network check repeats", () => {
 		const run = newRunRoot();
 		stageNetworkControl(run, "net-c", [{ siteId: "site-1", state: "building" }, { siteId: "site-2", state: "building" }]);
 		const networkRoot = join(run.root, "seo", "satellite-network", "net-c");
-		stageSiteScaffold(networkRoot, "site-1");
-		stageSiteScaffold(networkRoot, "site-2");
+		stageSiteScaffold(networkRoot, "site-1", { packaged: true });
+		stageSiteScaffold(networkRoot, "site-2", { packaged: true });
 		writeJson(join(networkRoot, "site-1", "03-ia", "sitemap.json"), sitemapPage("site-1", "Desert Drain Service"));
 		writeJson(join(networkRoot, "site-2", "03-ia", "sitemap.json"), sitemapPage("site-2", "Desert Drain Service"));
 		writePackage(networkRoot, "site-1", { chrome: "<html><body><h1>Desert Drain Service</h1>{{{body}}}</body></html>\n" });
@@ -220,10 +253,18 @@ describe("network check repeats", () => {
 		const run = newRunRoot();
 		stageNetworkControl(run, "net-d", [{ siteId: "site-1", state: "building" }, { siteId: "site-2", state: "live" }]);
 		const networkRoot = join(run.root, "seo", "satellite-network", "net-d");
-		stageSiteScaffold(networkRoot, "site-1");
-		stageSiteScaffold(networkRoot, "site-2");
+		stageSiteScaffold(networkRoot, "site-1", { packaged: true });
+		stageSiteScaffold(networkRoot, "site-2", { packaged: true });
+		writeJson(join(networkRoot, "site-2", "04-content", "chrome.json"), {
+			_schema_version: "1.0.0",
+			site_id: "site-2",
+			nav_labels: {},
+			menu_label: "Menu site-2",
+			not_found: { heading: "Not found site-2", body: "Missing copy for site-2.", return_link: "Home site-2" },
+			footer_line: REPEAT
+		});
 		writePackage(networkRoot, "site-1", { chrome: `<html><body><footer>${REPEAT}</footer>{{{body}}}</body></html>\n` });
-		writePackage(networkRoot, "site-2", { chrome: `<html><body><footer>${REPEAT}</footer>{{{body}}}</body></html>\n` });
+		writePackage(networkRoot, "site-2");
 		const r = runNetwork(run, "net-d");
 		expect(r.status).toBe(1);
 		expect(r.stdout).toContain("SITE_PACKAGE_TEXT_REPEAT");
@@ -235,8 +276,16 @@ describe("network check repeats", () => {
 		const run = newRunRoot();
 		stageNetworkControl(run, "net-e", [{ siteId: "site-1", state: "building" }, { siteId: "site-2", state: "building" }]);
 		const networkRoot = join(run.root, "seo", "satellite-network", "net-e");
+		// Non-packaged sites pin a renderer below the package floor, so the
+		// required surface is the collector's own set (weave-manifest and on).
+		for (const siteId of ["site-1", "site-2"]) {
+			writeJson(join(networkRoot, siteId, "07-build", "build-record.json"), {
+				_schema_version: "1.0.0",
+				site_id: siteId,
+				renderer_version: "1.11.0"
+			});
+		}
 		stageSiteScaffold(networkRoot, "site-1");
-		writePackage(networkRoot, "site-1");
 		// site-2 lacks weave-manifest.json entirely.
 		const r = runNetwork(run, "net-e");
 		expect(r.status).toBe(1);
@@ -249,7 +298,7 @@ describe("network check repeats", () => {
 		const run = newRunRoot();
 		stageNetworkControl(run, "net-f", [{ siteId: "site-1", state: "building" }]);
 		const networkRoot = join(run.root, "seo", "satellite-network", "net-f");
-		stageSiteScaffold(networkRoot, "site-1");
+		stageSiteScaffold(networkRoot, "site-1", { packaged: true });
 		writePackage(networkRoot, "site-1", { stylesheet: 'a::before { content: "Read more now"; }\n' });
 		const r = runNetwork(run, "net-f");
 		expect(r.status).toBe(1);

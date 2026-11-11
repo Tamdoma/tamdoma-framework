@@ -121,7 +121,7 @@ const writeSite = (networkRoot: string, spec: GateSiteSpec): void => {
     site_id: spec.siteId,
     nav_labels: {},
     menu_label: 'Menu ' + spec.siteId,
-    not_found: { heading: 'Not found ' + spec.siteId, body: 'Missing page copy for ' + spec.siteId + '.', return_link: 'Home' },
+    not_found: { heading: 'Not found ' + spec.siteId, body: 'Missing page copy for ' + spec.siteId + '.', return_link: 'Home ' + spec.siteId },
     footer_line: spec.footerLine ?? 'Footer line for ' + spec.siteId + ' only.'
   });
   if (spec.package !== undefined) {

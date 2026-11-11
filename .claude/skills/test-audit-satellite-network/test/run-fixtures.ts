@@ -651,7 +651,12 @@ function sitemapFixture(siteId: string, pages: Array<Record<string, unknown>>): 
     niche: 'fixture niche',
     geography: { city: 'Tucson', region: 'AZ', country: 'US' },
     seed: 'seed-' + siteId,
-    pages: pages.map((page) => ({ parent_url_path: null, display_title: siteId + ' ' + String(page.url_path ?? page.slug), depth: 0, ...page }))
+    pages: pages.map((page) => ({
+      parent_url_path: page.url_path === '/' ? null : '/',
+      display_title: siteId + ' ' + String(page.url_path ?? page.slug),
+      depth: page.url_path === '/' ? 0 : 1,
+      ...page
+    }))
   };
 }
 
@@ -2202,7 +2207,7 @@ async function writeReviewNetwork(networkId: string, controlRoot: string, sites:
       archetype: 'guide',
       voice_seed: 'v1'
     });
-    writeJson(join(siteRoot, '03-ia', 'sitemap.json'), sitemapFixture(site.siteId, site.pages.map((page) => ({ url_path: page.url_path, page_kind: page.page_kind, depth: page.depth ?? 0, slug: page.url_path === '/' ? 'home' : page.url_path.split('/').pop()! }))));
+    writeJson(join(siteRoot, '03-ia', 'sitemap.json'), sitemapFixture(site.siteId, site.pages.map((page) => ({ url_path: page.url_path, page_kind: page.page_kind, depth: page.depth ?? (page.url_path === '/' ? 0 : 1), slug: page.url_path === '/' ? 'home' : page.url_path.split('/').pop()! }))));
     writeJson(join(siteRoot, '02-schema', 'schema.json'), { pages: [] });
     writeJson(join(siteRoot, '04-content', 'link-plan.json'), { links: [] });
     writeJson(join(siteRoot, '04-content', 'dilutors.json'), {
