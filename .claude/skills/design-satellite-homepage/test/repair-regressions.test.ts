@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { load } from 'js-yaml';
+import { designPlanInputs } from '../../_shared/libraries/site-design';
 
 const SCRIPT: string = join(import.meta.dir, '..', 'scripts', 'design-prep.ts');
 
@@ -46,6 +47,16 @@ function writePackage(root: string, manifest: { cycle?: number; revision: number
 		revision: manifest.revision,
 		repairs_used: manifest.repairs_used,
 	});
+	// The save gate stamps this record beside every accepted package
+	// (replan-walk D7); without it admission reads the package as a redo.
+	const inputs: { site_name: string | null; page_paths: string[] } | null =
+		designPlanInputs(join(root, 'site-1'));
+	if (inputs !== null) {
+		writeJson(root, 'site-1/05-design-system/site-design/plan-inputs.json', {
+			_schema_version: '1.0.0',
+			...inputs,
+		});
+	}
 }
 
 function withNetwork(check: (root: string) => void): void {
