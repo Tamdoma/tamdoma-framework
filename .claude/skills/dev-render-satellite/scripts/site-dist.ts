@@ -411,8 +411,9 @@ const urlOrigin = (value: string): string | null => {
  * SCHEMA_SITE_ORIGIN_SPLIT instead of rebinding on corrupt evidence.
  * Rewrites are positional, never a host pattern: an @id on the recorded
  * origin moves to the current origin keeping path and fragment, and a url
- * moves only when it is the node's own id without its fragment or the site
- * root URL, so a client or provider url sharing the old origin is untouched.
+ * moves only on a node with its own @id, when it matches that id without
+ * its fragment or the site root URL. Client and provider nodes without a
+ * site-owned @id keep their URLs even when they share the old origin.
  * An unchanged origin skips the pass entirely (no re-serialization).
  */
 function bindSchemaSiteOrigin(
@@ -453,32 +454,33 @@ function bindSchemaSiteOrigin(
 	const siteRoot = ownOrigin + "/";
 	const rebase = (value: string): string =>
 		urlIsOnOrigin(value, ownOrigin) ? newOrigin + value.slice(ownOrigin.length) : value;
-	const rebaseValue = (value: unknown, nodeIdBase: string | null): unknown => {
+	const rebaseValue = (value: unknown): unknown => {
 		if (Array.isArray(value))
-			return value.map((item) => rebaseValue(item, nodeIdBase));
+			return value.map(rebaseValue);
 		if (!isRecord(value)) return value;
 		const out: Record<string, unknown> = {};
 		const idBase =
 			typeof value["@id"] === "string"
 				? value["@id"].split("#")[0]
-				: nodeIdBase;
+				: null;
 		for (const [key, item] of Object.entries(value)) {
 			if (key === "@id" && typeof item === "string") {
 				out[key] = rebase(item);
 			} else if (
 				key === "url" &&
+				idBase !== null &&
 				typeof item === "string" &&
 				urlIsOnOrigin(item, ownOrigin) &&
 				(item === idBase || item === siteRoot)
 			) {
 				out[key] = rebase(item);
 			} else {
-				out[key] = rebaseValue(item, idBase);
+				out[key] = rebaseValue(item);
 			}
 		}
 		return out;
 	};
-	return payload.map((node) => rebaseValue(node, null));
+	return payload.map(rebaseValue);
 }
 
 /**
