@@ -15,7 +15,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import MarkdownIt, { type Token } from 'markdown-it';
-import { parse } from 'node-html-parser';
+import { parse, HTMLElement, NodeType } from 'node-html-parser';
 import { SentenceSplitterSyntax, split } from 'sentence-splitter';
 import { normalizeSentence } from '../sentence-normalize';
 export { normalizeSentence };
@@ -895,7 +895,7 @@ function collectSite(
       if (live) fail(join(siteId, SITE_PACKAGE_DIR, 'manifest.json'), 'unparseable');
     }
     if (pkg !== null) {
-      const textFiles = [...Object.values(pkg.templates), pkg.chrome, pkg.logo, pkg.mark]
+      const textFiles = [...new Set([...Object.values(pkg.templates), pkg.chrome, pkg.logo, pkg.mark])]
         .filter((file) => /\.(html|md|svg)$/i.test(file));
       for (const rel of textFiles) {
         const file = join(siteRoot, SITE_PACKAGE_DIR, rel);
@@ -903,9 +903,9 @@ function collectSite(
           if (live) fail(join(siteId, SITE_PACKAGE_DIR, rel), 'missing');
           continue;
         }
-        for (const unit of packageText(readFileSync(file, 'utf8'), rel)) {
+        for (const unit of packageText(readFileSync(file, 'utf8'))) {
           pushEntry(entries, siteId, join(SITE_PACKAGE_DIR, rel), unit.field, null, unit.text,
-            unit.role, unit.plan ? 'plan' : 'writer', 'design', false);
+            unit.role, unit.plan ? 'plan' : 'writer', unit.plan ? null : 'design', false);
         }
       }
     }
@@ -950,7 +950,7 @@ interface PackageTextUnit {
   plan: boolean;
 }
 
-function packageText(content: string, file: string): PackageTextUnit[] {
+function packageText(content: string): PackageTextUnit[] {
   const stripped = content
     .replace(/\{\{\{[^{}]*\}\}\}/g, ' ')
     .replace(/\{\{[^{}]*\}\}/g, ' ');
@@ -968,43 +968,43 @@ function packageText(content: string, file: string): PackageTextUnit[] {
     }
   }
   const out: PackageTextUnit[] = [];
-  const seen = new Set<string>();
+  const elements: HTMLElement[] = root.querySelectorAll('*');
+  const fields: Map<HTMLElement, string> = new Map(elements.map((element, index) =>
+    [element, element.tagName.toLowerCase() + '[' + index + ']']));
   const push = (field: string, text: string, role: Role, plan: boolean): void => {
-    const trimmed = text.trim();
-    if (trimmed === '') return;
-    const key = field + ' ' + trimmed;
-    if (seen.has(key)) return;
-    seen.add(key);
-    out.push({ field, text: trimmed, role, plan });
+    const parts: string[] = role === 'prose'
+      ? text.split('\n').flatMap(sentenceTexts)
+      : [text.trim()].filter((part) => part !== '');
+    parts.forEach((part, index) => out.push({ field: field + '.text[' + index + ']', text: part, role, plan }));
   };
-  for (const el of root.querySelectorAll('h1,h2,h3,h4,h5,h6')) {
-    push('heading:' + el.tagName.toLowerCase(), el.text, 'heading', false);
-  }
-  for (const el of root.querySelectorAll('button,a')) {
-    push('element:' + el.tagName.toLowerCase(), el.text, 'prose', false);
-  }
-  for (const el of root.querySelectorAll('label')) {
-    const forId = el.getAttribute('for');
-    const nested = el.querySelector('[name]');
-    const plan = (forId !== undefined && labelSlots.has(forId))
-      || (nested !== null && profileNames.has(nested.getAttribute('name') ?? ''));
-    push('element:label', el.text, 'prose', plan);
-  }
-  for (const el of root.querySelectorAll('[alt],[title],[aria-label],[placeholder]')) {
+  for (const element of elements) {
     for (const attr of ['alt', 'title', 'aria-label', 'placeholder'] as const) {
-      const value = el.getAttribute(attr);
-      if (value !== undefined) push('attr:' + attr, value, 'prose', false);
+      const value: string | undefined = element.getAttribute(attr);
+      if (value !== undefined) push(fields.get(element)! + '@' + attr, value, 'prose', false);
     }
   }
-  for (const el of root.querySelectorAll('text')) {
-    push('element:text', el.text, 'prose', false);
-  }
-  for (const line of root.structuredText.split('\n')) {
-    for (const text of sentenceTexts(line)) {
-      push('text', text, 'prose', false);
+  const textSelector: string = 'h1,h2,h3,h4,h5,h6,p,li,dt,dd,figcaption,blockquote,caption,td,th,summary,legend,label,button,a,text';
+  const collectText = (element: HTMLElement, field: string): void => {
+    const tag: string = element === root ? '' : element.tagName.toLowerCase();
+    const heading: boolean = /^h[1-6]$/.test(tag);
+    const label: boolean = tag === 'label';
+    const unit: boolean = /^(p|li|dt|dd|figcaption|blockquote|caption|td|th|summary|legend|button|a|text)$/.test(tag)
+      && element.querySelector('h1,h2,h3,h4,h5,h6,label') === null;
+    if (heading || label || unit || element.querySelector(textSelector) === null) {
+      const forId: string | undefined = element.getAttribute('for');
+      const nested: HTMLElement | null = element.querySelector('[name]');
+      const plan: boolean = label && ((forId !== undefined && labelSlots.has(forId))
+        || (nested !== null && profileNames.has(nested.getAttribute('name') ?? '')));
+      push(field, heading || label ? element.text : element.structuredText,
+        heading ? 'heading' : plan ? 'label' : 'prose', plan);
+      return;
     }
-  }
-  void file;
+    element.childNodes.forEach((child, index) => {
+      if (child instanceof HTMLElement) collectText(child, fields.get(child)!);
+      else if (child.nodeType === NodeType.TEXT_NODE) push(field + '.child[' + index + ']', child.text, 'prose', false);
+    });
+  };
+  collectText(root, 'root');
   return out;
 }
 
