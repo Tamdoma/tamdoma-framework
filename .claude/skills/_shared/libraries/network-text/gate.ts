@@ -32,7 +32,7 @@ import {
   SitePackageViolation,
   type SitePackage,
 } from '../site-design';
-import { buildRecordPath } from '../build-record';
+import { buildRecordPath, SITE_RENDER_PHASE } from '../build-record';
 import {
   PACKAGE_MIN_RENDERER,
   resolveRendererVersion,
@@ -59,10 +59,13 @@ export interface NetworkTextGateResult {
 // the never-built states, plus any compared site holding a build record.
 export function builtSiteIds(artifactRoot: string, ledger: NetworkLedger): Set<string> {
   const built = new Set<string>();
+  const rendered: Set<string | null> = new Set(ledger.phase_log
+    .filter((entry) => entry.phase === SITE_RENDER_PHASE && entry.status === 'completed')
+    .map((entry) => entry.site_id));
   for (const row of ledger.sites) {
     if (row.current_state === 'archived' || row.current_state === 'aborted') continue;
-    if (row.current_state !== 'planned' && row.current_state !== 'building'
-      || existsSync(buildRecordPath(join(artifactRoot, row.site_id)))) {
+    if (row.current_state !== 'planned' && row.current_state !== 'building' && row.current_state !== 'halted'
+      || existsSync(buildRecordPath(join(artifactRoot, row.site_id))) || rendered.has(row.site_id)) {
       built.add(row.site_id);
     }
   }
