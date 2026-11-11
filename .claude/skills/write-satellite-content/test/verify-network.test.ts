@@ -8349,7 +8349,7 @@ describe('network text inventory', () => {
     writeLedger(repo, ['site-1', 'site-2', 'site-3'], null);
     writeProviders(repo);
     invSite(repo, 'site-1', { meta: REPEAT_META,
-      body: 'Notes ' + REPEAT_SENTENCE + '\n\n- ' + REPEAT_LABEL + '\n' });
+      body: REPEAT_SENTENCE + '\n\n- ' + REPEAT_LABEL + '\n' });
     invSite(repo, 'site-2', { meta: REPEAT_META,
       body: 'See `' + REPEAT_SENTENCE + '` there.\n\n<div><p>' + REPEAT_SENTENCE + '</p></div>\n\n- ' + REPEAT_LABEL + '\n' });
     invSite(repo, 'site-3', { meta: 'Short meta note.',
