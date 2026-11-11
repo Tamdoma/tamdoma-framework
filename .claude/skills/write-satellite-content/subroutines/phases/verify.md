@@ -46,7 +46,7 @@ Run from the repo root:
 bun .claude/skills/write-satellite-content/scripts/verify-network.ts <network_id> <gate_handoff_path> [decisions_json_path]
 ```
 
-The script writes `00-network/copy-evidence.json` — per site, each page's `slug`, `kind`, `body_sha256`, `headings`, `opening_paragraph`, `client_mentions`, `heading_sequence` and `exempt_sentences`, with read-only ledger peers marked `read_only` — plus its top-level `evidence_sha256`. When no `00-network/copy-verdict.json` binds that evidence it exits 1 naming `VERIFY_COPY_VERDICT_MISSING`, `VERIFY_COPY_VERDICT_STALE` or `VERIFY_COPY_VERDICT_INVALID`; those exits open the judgment step and are not a phase halt. Any other non-zero exit or `HALT` line stops the phase; report the printed code verbatim.
+The script writes `00-network/copy-evidence.json` — per site, each page's `slug`, `kind`, `body_sha256`, `headings`, `opening_paragraph`, `client_mentions`, `heading_sequence` and `exempt_sentences`, with read-only ledger peers marked `read_only` — plus its top-level `evidence_sha256`. When no `00-network/copy-verdict.json` binds that evidence it exits 1 naming `VERIFY_COPY_VERDICT_MISSING`, `VERIFY_COPY_VERDICT_STALE` or `VERIFY_COPY_VERDICT_INVALID`; those exits open the judgment step and are not a phase halt. A required text source on a compared peer that is missing or unreadable exits 1 naming `VERIFY_INPUT_FAILURE` with each site and file before the evidence file is written; that exit is a phase halt, not a judgment opening. Any other non-zero exit or `HALT` line stops the phase; report the printed code verbatim.
 
 ### 2. Judge
 
@@ -67,7 +67,7 @@ Read `00-network/copy-evidence.json` and `subroutines/shared/cross-site-copy-rul
 - Headings that narrate the page's drafting inputs, missing sources or drafting constraints are cross_site_copy_review findings on every site that carries them.
 - A unique, reader-useful heading about a ranking or review method or the site's sources.
 
-The mechanical floor already emits its verbatim repeats as `cross_site_sentence_repeat` and `cross_site_heading_repeat` findings; the judgment is for what the floor missed — repeated framing across sites and token synonyms of another site's copy, plus repeated heading or framing shapes and headings narrating drafting inputs, missing sources or drafting constraints. A judgment finding is a `cross_site_copy_review`.
+The mechanical floor reads every compared site's declared text — page bodies and headings, meta descriptions, chrome, sitemap labels, home display, site-package text, photo alts and link-plan anchors — and emits its verbatim repeats as `cross_site_sentence_repeat`, `cross_site_heading_repeat`, `meta_description_repeat`, `chrome_copy_repeat` and `home_display_repeat` findings; the judgment is for what the floor missed — repeated framing across sites and token synonyms of another site's copy, plus repeated heading or framing shapes and headings narrating drafting inputs, missing sources or drafting constraints. A judgment finding is a `cross_site_copy_review`.
 
 ### 3. Verdict
 
@@ -89,7 +89,7 @@ Write `00-network/copy-verdict.json`:
 
 ### 4. Rerun
 
-Run the same command again. A `findings` verdict routes `paragraphs` repairs to each named affected page, naming each colliding passage and site; peers named in a finding only inform the repair text and never get a repair. A missing, stale or invalid verdict exits 1 naming `VERIFY_COPY_VERDICT_MISSING`, `VERIFY_COPY_VERDICT_STALE` or `VERIFY_COPY_VERDICT_INVALID` and never writes `repairs.json`; a verdict that leaves a routed page's `direction` absent or empty is invalid and the halt names the page. Any other non-zero exit or `HALT` line stops the phase; report the printed code verbatim.
+Run the same command again. A `findings` verdict routes `paragraphs` repairs to each named affected page, naming each colliding passage and site; peers named in a finding only inform the repair text and never get a repair. A missing, stale or invalid verdict exits 1 naming `VERIFY_COPY_VERDICT_MISSING`, `VERIFY_COPY_VERDICT_STALE` or `VERIFY_COPY_VERDICT_INVALID` and never writes `repairs.json`; a verdict that leaves a routed page's `direction` absent or empty is invalid and the halt names the page. A required text source on a compared peer that is missing or unreadable exits 1 naming `VERIFY_INPUT_FAILURE` with each site and file before the evidence file is written; that exit is a phase halt, not a judgment opening. Any other non-zero exit or `HALT` line stops the phase; report the printed code verbatim.
 
 A `00-network/copy-judgment-state.json` that cannot be parsed or validated halts `VERIFY_COPY_STATE_INVALID` naming `discard state` as the recovery decision; a `discard_state` decision renames the file to `copy-judgment-state.json.invalid` and the cycle restarts at a full judgment with the count at 0. The same decision against a valid state file is refused.
 
