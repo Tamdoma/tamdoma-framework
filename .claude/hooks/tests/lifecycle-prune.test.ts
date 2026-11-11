@@ -82,6 +82,10 @@ let triggerSeq = 0;
 // missing claimDispatch.
 function pruneAt(now: number): void {
   if (ledgerConvertedEnv()) {
+    // The dispatch TTL is a state prune, reached through a state mutation;
+    // file-mode recorders never touch the state, so an expired dispatch
+    // would still name its session and keep it.
+    expect(claimDispatch('nonexistent-window', now)).toBe(false);
     expireCleanupClaims(0);
     recordAgentStart('sess-trigger' + (++triggerSeq), 'a1', now);
     return;
@@ -208,7 +212,8 @@ describe('lifecycle retention', () => {
     if (ledgerConvertedEnv()) {
       expect(lifecycleOf('a-orphan01'), 'quiet session entry deleted').toBeUndefined();
       expect(lifecycleOf('a-stale001'), 'an expired dispatch names no session').toBeUndefined();
-      expect(Object.keys(lifecycleMap()).length, 'only kept entries survive').toBe(0);
+      // The trigger's own fresh session counts toward nothing kept.
+      expect(Object.keys(lifecycleMap()).filter((key) => key.startsWith(SESSION + ':')).length, 'only kept entries survive').toBe(0);
     } else {
       // The legacy root's pruneAgentLifecycle is gone with this leaf:
       // quiet entries persist in the key until conversion copies or

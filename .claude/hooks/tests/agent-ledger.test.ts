@@ -298,6 +298,41 @@ describe('criterion 3: concurrent recorders', () => {
       expect(ownAts.every((a, i) => a === 100000000000 + w * 1000 + i)).toBe(true);
     }
   }, 120000);
+
+  test('a malformed fact file fails the read; a silent reader cannot hide it', () => {
+    convertForTest();
+    recordAgentStart('sess-bad', 'a', 1);
+    const eventsDir = path.join(ledgerAgentDir('sess-bad', 'a'), 'events');
+    // A partial fact on disk is never parsed into an entry: the reader
+    // throws rather than drop the agent or serve torn JSON.
+    fs.writeFileSync(path.join(eventsDir, '00000001.json'), '{"kind":"sta');
+    expect(() => ledger().readLedgerMap('sess-bad')).toThrow();
+  });
+
+  test('a stop verdict is judged on the session facts on disk, not recorded statically', () => {
+    convertForTest();
+    // The parent launches a child that never stops: every parent stop must
+    // read suspended on child-not-terminal. A judgment that ignored the
+    // launched-children fact would wrongly record terminal.
+    recordAgentLaunch('sess-j', 'parent', 'child-live', 1);
+    recordAgentStart('sess-j', 'parent', 2);
+    const parentDir = ledgerAgentDir('sess-j', 'parent');
+    const recorded = recordAgentStop('sess-j', 'parent', { offer: { state: 'not-offered', detail: null } }, 3);
+    expect(recorded.outcome).toBe('suspended');
+    expect(recorded.conditions.some((c) => c.kind === 'child-not-terminal')).toBe(true);
+    const events = fs.readdirSync(path.join(parentDir, 'events')).filter((n) => /^\d+\.json$/.test(n)).sort();
+    const stop = JSON.parse(fs.readFileSync(path.join(parentDir, 'events', events[events.length - 1]), 'utf8')) as AgentLifecycleEvent;
+    expect(stop.outcome).toBe('suspended');
+
+    // The child then stops terminal and the next parent stop reads
+    // terminal: the verdict tracked the stored facts between stops.
+    recordAgentStop('sess-j', 'child-live', { offer: { state: 'not-offered', detail: null } }, 4);
+    const recorded2 = recordAgentStop('sess-j', 'parent', { offer: { state: 'not-offered', detail: null } }, 5);
+    expect(recorded2.outcome).toBe('terminal');
+    const events2 = fs.readdirSync(path.join(parentDir, 'events')).filter((n) => /^\d+\.json$/.test(n)).sort();
+    const stop2 = JSON.parse(fs.readFileSync(path.join(parentDir, 'events', events2[events2.length - 1]), 'utf8')) as AgentLifecycleEvent;
+    expect(stop2.outcome).toBe('terminal');
+  });
 });
 
 // ============================================================================
@@ -437,7 +472,15 @@ describe('criterion 4: conversion', () => {
 
   test('an unreadable process list keeps the root not converted', () => {
     const mod = ledger();
-    stampOldBoot();
+    // A same-boot stamp long past the grace: an earlier boot would convert
+    // without scanning (D1a), so the unreadable list is exercised on the
+    // current boot where every pre-stamp process can still count.
+    mutateHookStateStrict((state) => {
+      state.agent_ledger_transition = {
+        boot_id: fs.readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim(),
+        cutoff_ms: 0
+      };
+    });
     const restore = mod.setLedgerProcessLister(() => null);
     try {
       expect(mode()).toBe('legacy');
