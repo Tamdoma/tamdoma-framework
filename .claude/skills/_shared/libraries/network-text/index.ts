@@ -624,12 +624,6 @@ export function writableCyclePages(
 
 const WORD_FLOOR = 4;
 
-// Floor per unit kind: list items keep the no-minimum rule; prose (meta
-// descriptions, cells, attributes, labels) joins at four words; headings
-// and labels skip this check entirely (collected unconditionally).
-const withinFloor = (unit: TextUnit): boolean =>
-  unit.liOrd !== -1 || unit.text.split(/\s+/).filter(Boolean).length >= WORD_FLOOR;
-
 interface ManifestRow {
   slug: string;
   kind: string;
@@ -838,10 +832,9 @@ function collectSite(
       if (norm === '') continue;
       entries.push({
         siteId, file: page.file, field: 'body', page: row.slug, text: unit.text, norm,
-        chromeNorm: null, role: 'body-sentence', owner: 'writer', lane: 'content',
-        exempt: exemptNorms.has(norm)
-          || isDossierRow({ norm, olOrd: unit.olOrd, liOrd: unit.liOrd }, dataRows)
-          || (unit.kind !== 'sentence' && !withinFloor(unit)),
+        chromeNorm: null, role: unit.kind === 'cell' ? 'prose' : 'body-sentence', owner: 'writer', lane: 'content',
+        exempt: unit.kind !== 'cell' && (exemptNorms.has(norm)
+          || isDossierRow({ norm, olOrd: unit.olOrd, liOrd: unit.liOrd }, dataRows)),
       });
     }
     for (const heading of headings) {
@@ -856,7 +849,7 @@ function collectSite(
     if (page.title !== undefined) {
       pushEntry(entries, siteId, page.file, 'title', row.slug, page.title, 'label', 'plan', null, false);
     }
-    if (page.meta !== undefined && page.meta.split(/\s+/).filter(Boolean).length >= WORD_FLOOR) {
+    if (page.meta !== undefined) {
       pushEntry(entries, siteId, page.file, 'meta_description', row.slug, page.meta, 'prose', 'writer', 'content', false);
     }
   }
@@ -1072,7 +1065,8 @@ export interface ChromePairHit {
 }
 
 export function repeatGroups(collected: CollectedNetworkText): { groups: RepeatGroup[]; chromePairs: ChromePairHit[] } {
-  const joined = collected.entries.filter((entry) => !entry.exempt);
+  const joined = collected.entries.filter((entry) => !entry.exempt
+    && (entry.role !== 'prose' || entry.norm.split(' ').length >= WORD_FLOOR));
   const byNorm = new Map<string, TextEntry[]>();
   for (const entry of joined) {
     const list = byNorm.get(entry.norm);
