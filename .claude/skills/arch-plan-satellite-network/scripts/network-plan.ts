@@ -715,8 +715,10 @@ export async function runPlan(cli: PlanCli): Promise<string> {
     // Commit boundary 3: the replan drops every planned site's recorded
     // update-choices directory with its cycle history.
     planKillPoint('choices-delete');
-    for (const siteId of affected) {
-      rmSync(join(cli.artifactRoot, siteId, '04-content', 'update-choices'), { recursive: true, force: true });
+    if (!live.live) {
+      for (const siteId of affected) {
+        rmSync(join(cli.artifactRoot, siteId, '04-content', 'update-choices'), { recursive: true, force: true });
+      }
     }
 
     // Commit boundary 4: a skipped name-draw entry per drawing site, then
