@@ -4501,6 +4501,67 @@ describe('predeploy replan route', () => {
       expect(emitted, 'the unchanged site stays finished').not.toContain('site-2.json');
     }, { timeout: 300000 });
 
+    test('replan F1: preview and design prep skip a completed operator redesign after an unchanged replan', async () => {
+      const configPath: string = await setupForecastNetwork();
+      const siteId: string = 'site-2';
+      const root: string = join(artifactRoot, siteId);
+      const packageDir: string = join(root, '05-design-system', 'site-design');
+      const manifest: { manifest_version: number; cycle: number; revision: number; repairs_used: number; templates: { home: string } } = {
+        manifest_version: 2,
+        cycle: 1,
+        revision: 1,
+        repairs_used: 0,
+        templates: { home: 'templates/home.html' }
+      };
+      writeJson(join(packageDir, 'manifest.json'), manifest);
+      writeJson(join(packageDir, 'plan-inputs.json'), {
+        _schema_version: '1.0.0',
+        site_name: loadPersona(join(root, '01-persona', 'persona.json')).business_name,
+        page_paths: sitemapPages(siteId).map((page) => page.url_path).sort()
+      });
+      writeJson(join(root, '04-content', 'home-display.json'), {
+        schema_version: 1,
+        headline: { text: 'Fixture headline', claims: [] },
+        lines: [{ text: 'Fixture line', claims: [] }]
+      });
+      writeJson(join(artifactRoot, '00-network', 'homepage-directions.json'), ['site-1', siteId].map((id: string, index: number) => {
+        const kinds: string[] = [...new Set(sitemapPages(id).map((page) => page.page_kind))];
+        return {
+          site_id: id,
+          direction: 'direction-' + index,
+          kinds: Object.fromEntries(kinds.map((kind: string) => [kind, kind + '-idea-' + index])),
+          arrangements: Object.fromEntries(kinds.map((kind: string, kindIndex: number) => [kind, ['one-column', 'two-column'][(index + kindIndex) % 2]])),
+          lockup: 'integrated',
+          pinning: 'sticky'
+        };
+      }));
+      const requestPath: string = join(artifactRoot, '00-network', 'homepage-design-request.json');
+      writeJson(requestPath, { operator_named_sites: [siteId] });
+      const pending: string = await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN, preview: true });
+      expect(pending).toContain('homepage design redo: site-2 (operator request)');
+
+      const script: string = join(import.meta.dir, '..', '..', 'design-satellite-homepage', 'scripts', 'design-prep.ts');
+      const prep = (): ReturnType<typeof spawnSync> => spawnSync(process.execPath, [script, networkId], {
+        encoding: 'utf8',
+        timeout: 60000,
+        env: { ...process.env, CLAUDE_PROJECT_DIR: project.root, TAMDOMA_TEST_SPEC_ROOT: specRoot }
+      });
+      const first: ReturnType<typeof spawnSync> = prep();
+      expect(first.status, String(first.stderr) + String(first.stdout)).toBe(0);
+      const consumed: { consumed_at: string; design_revisions: Record<string, number> } = JSON.parse(readFileSync(requestPath, 'utf8'));
+      expect(consumed.consumed_at.length).toBeGreaterThan(0);
+      expect(consumed.design_revisions[siteId]).toBe(2);
+      writeJson(join(packageDir, 'manifest.json'), { ...manifest, revision: consumed.design_revisions[siteId] });
+
+      const report: string = await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN, preview: true });
+      await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+      const second: ReturnType<typeof spawnSync> = prep();
+      expect(second.status, String(second.stderr) + String(second.stdout)).toBe(0);
+      const emitted: string[] = readdirSync(join(artifactRoot, '00-network', 'homepage-design-handoffs'));
+      expect(emitted).not.toContain('site-2.json');
+      expect(report).not.toContain('homepage design redo: site-2');
+    }, { timeout: 300000 });
+
     test('walk c7: a pre-replan build is refused naming the changed input, and a no-change replan keeps it valid', async () => {
       const configPath = await setupForecastNetwork();
       const siteRoot = join(artifactRoot, 'site-1');
