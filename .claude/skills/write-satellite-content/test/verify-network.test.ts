@@ -339,7 +339,7 @@ function writePage(repo: RepoFixture, siteId: string, slug: string, kind: string
       kind,
       _schema_version: '2.0.0',
       title: slug,
-      meta_description: 'Description for ' + slug,
+      meta_description: 'Description for ' + slug + ' on ' + siteId,
       schema_payload_path: '02-schema/schema.json',
       url_path: '/' + slug,
       _weaver_seed: 'seed',
@@ -8224,7 +8224,7 @@ describe('provider-ranking chain', () => {
 // carry a content-verify finding.
 describe('network text inventory', () => {
   const REPEAT_SENTENCE = 'Nine tents stood in a row under the grey morning sky.';
-  const REPEAT_HEADING = 'North Reach';
+  const REPEAT_HEADING = 'North Reach Field Notes';
   const REPEAT_META = 'Local care notes written for patient readers.';
   const REPEAT_LABEL = 'Contact';
   const DISPLAY_GEO = {
@@ -8295,7 +8295,7 @@ describe('network text inventory', () => {
       writeFile(path.join(pkgDir, 'logo.svg'), '<svg><text>' + siteId + ' logo</text></svg>');
       writeFile(path.join(pkgDir, 'mark.svg'), '<svg></svg>');
     }
-    if (opts.photos !== undefined) writeJson(path.join(repo.artifact, siteId, '06-images', 'photos.json'), { files: opts.photos });
+    if (opts.photos !== undefined) writeJson(path.join(repo.artifact, siteId, '06-images', 'photos.json'), { _schema_version: '1.0.0', entries: opts.photos, _content_hashes: {} });
   }
 
   const EVIDENCE_GOLDEN_SITES = [
@@ -8406,7 +8406,7 @@ describe('network text inventory', () => {
       display: { schema_version: 1, headline: { text: REPEAT_HEADING, claims: [] }, lines: [] },
       packageChrome: '<header><p>{{site.nav}}</p></header>'
     });
-    invSite(repo, 'site-3', { photos: [{ file: 'crew.jpg', page: 'home', placement: 'hero', target: 'public/images/crew.jpg', decorative: false, alt: REPEAT_HEADING }] });
+    invSite(repo, 'site-3', { photos: [{ file: 'crew.jpg', page: 'home', placement: 'hero-image', target: 'hero', decorative: false, alt: REPEAT_HEADING }] });
     invSite(repo, 'site-7', { packageChrome: '<header><h1>' + REPEAT_HEADING + '</h1></header>' });
     const handoff = writeGateHandoff(repo);
 
