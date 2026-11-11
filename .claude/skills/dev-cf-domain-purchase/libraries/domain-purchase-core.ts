@@ -715,11 +715,11 @@ export function effectiveSiteDomain(config: SatelliteNetworkConfig, siteId: stri
 export function siteAddress(config: SatelliteNetworkConfig, ledger: NetworkLedger, siteId: string): string {
   const name = ledger.sites.find((site) => site.site_id === siteId)?.domain?.name;
   if (name === undefined) return effectiveSiteDomain(config, siteId).preferred_name;
-  const host = canonicalHostname(name);
-  if (host === null) {
+  const host: string = name.replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+  if (canonicalHostname(name) === null || host === '' || /[\/\\@?#\s]/.test(host)) {
     throw new DomainPurchaseHalt('LEDGER_DOMAIN_NAME_INVALID', `${siteId}: recorded ledger domain name "${name}" is not a valid domain name`, { site_id: siteId, name });
   }
-  return name.replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+  return host;
 }
 
 export function inferAccountLabel(ledgerDomains: string[], registrarDomains: string[], homepageOutbound: string[], projectMoneySite: string, ambiguityRatio: number): LabelInference {
