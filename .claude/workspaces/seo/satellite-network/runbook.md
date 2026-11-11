@@ -62,6 +62,8 @@ Resume re-enters a halted site after its upstream prerequisites validate. Live s
 
 Rework is blueprint entry, not a repair command: run `/admin-select-blueprint satellite-network-v2 --at <phase>` (which asks for the `network_id` binding) or `bun .claude/workflow/scripts/enter-blueprint.ts satellite-network-v2 --bind network_id=<id> --at <phase>`. Entry clears the checkpoint and the walk runs forward from `<phase>`, passing `network-human-gate` a second time. A stopped gate (operator answered `D`/`Stop`) needs `RESUME` first: `RESUME` clears the stopped gate, then the entry runs. A provider or pool change upstream of `network-plan` first reruns the network-research finalize steps under `--pages plan` — the fit binds the pages the replan will emit — then re-enters at `network-plan`; recorded-network maintenance keeps the default recorded-page binding.
 
+The replan route runs `network-plan.ts --preview` (the run command in `arch-plan-satellite-network`) and reads its redo lines — `route:`, the per-site `name:`/`address:`/`pages:` diffs, the `content redo:` emit/delete lists, and `dropped records:` — then enters at `--at network-plan` through the entry commands above, and the walk reruns the later steps from there. Finish an interrupted replan per `arch-plan-satellite-network` SKILL.md's recovery rule: rerun the plan; a leftover `ledger.json.lock` is removed by the operator only after confirming no writer is active, then the plan reruns.
+
 | Defect | Entry phase |
 |---|---|
 | Copy, body or claim defects | `content-review` |
