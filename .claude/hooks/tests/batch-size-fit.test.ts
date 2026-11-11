@@ -478,8 +478,11 @@ test('create refuses a singleton oversize unit with unit-over-limit naming the u
   expect(emittedIn(dir).length === 0, 'no handoff may be emitted, got: ' + emittedIn(dir).join(', ')).toBe(true);
 });
 
-// A temp worker whose own library overflows the page budget: the empty-items
-// shared-overhead probe refuses create with handoff-over-limit batch=shared.
+// A temp worker whose always-set library overflows the page budget: the
+// empty-items shared-overhead probe refuses create with
+// handoff-over-limit batch=shared. The library sits on the worker's own
+// context_loading.always because the batch libraries key is gone
+// (batch-library-map).
 test('shared overhead alone refuses create with handoff-over-limit batch=shared', () => {
   const copyRoot = copyRootForCase();
   const skill = 'test-bsf-fat-batch';
@@ -495,8 +498,8 @@ test('shared overhead alone refuses create with handoff-over-limit batch=shared'
   fs.writeFileSync(path.join(dir, 'SKILL.md'),
     '---\nname: ' + skill + '\ndescription: Temp fat-library worker.\ncontext: fork\nagent: general-purpose\nbackground: true\n' +
     'model: claude-opus-5-5\neffort: medium\nallowed-tools: [Read, Write]\nargument-hint: "[handoff-json-path]"\nargument-kind: handoff\noutput-type: log\n' +
-    'context_loading:\n  always: { libraries: [] }\n' +
-    'batch:\n  parent: ' + skill + '\n  libraries:\n    - libraries/fat.md\n  units:\n    page: page\n---\n\n# Temp ' + skill + '\n\nHandoff path: $ARGUMENTS\n\n' + pages + '\n');
+    'context_loading:\n  always:\n    libraries: [libraries/fat.md]\n' +
+    'batch:\n  parent: ' + skill + '\n  units:\n    page: page\n---\n\n# Temp ' + skill + '\n\nHandoff path: $ARGUMENTS\n\n' + pages + '\n');
   const manifestArg = writeCopyRef(copyRoot, 'fat/manifest.yaml', 'blueprint: test-blueprint\noutput_dir: out\nunits:\n- unit_id: u1\n  unit_type: page\n  path: u1.md\n  status: pending\n');
   const assignmentsArg = writeCopyRef(copyRoot, 'fat/assignments.yaml', 'batches:\n- batch_id: 1\n  unit_ids: [u1]\n');
   const handoffDir = path.join(copyTemp(copyRoot), 'fat/handoffs');
@@ -504,6 +507,49 @@ test('shared overhead alone refuses create with handoff-over-limit batch=shared'
   expect(r.code === 1, 'expected exit 1, got ' + r.code + ': ' + r.stdout).toBe(true);
   expect(r.stderr.includes('reason=handoff-over-limit') && r.stderr.includes('batch=shared'), 'expected handoff-over-limit batch=shared: ' + r.stderr).toBe(true);
   expect(emittedIn(handoffDir).length === 0, 'no handoff may be emitted, got: ' + emittedIn(handoffDir).join(', ')).toBe(true);
+});
+
+// A library on a selected subroutine's context_loading entry is part of the
+// batch render now: an oversized one passes the empty-items probe (the probe
+// selects no subroutine) and refuses the one-unit candidate with
+// unit-over-limit. The private TMPDIR proves the fit stage files are removed.
+test('an oversized subroutine-entry library refuses the unit batch with unit-over-limit', () => {
+  const copyRoot = copyRootForCase();
+  const skill = 'test-bsf-fatsub-batch';
+  const dir = path.join(copyRoot, '.claude/skills', skill);
+  fs.mkdirSync(path.join(dir, 'libraries'), { recursive: true });
+  fs.mkdirSync(path.join(dir, 'subroutines'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'libraries', 'fat.md'), lined('fat subroutine library line', 300 * 1024));
+  fs.writeFileSync(path.join(dir, 'subroutines', 'page.md'), '# page unit\n');
+  const pages = Array.from({ length: PAGE_COUNT }, (_, i) =>
+    '!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" ' + skill + ' "$ARGUMENTS" --page ' + (i + 1) + '`').join('\n');
+  fs.writeFileSync(path.join(dir, 'SKILL.md'),
+    '---\nname: ' + skill + '\ndescription: Temp fat-subroutine-library worker.\ncontext: fork\nagent: general-purpose\nbackground: true\n' +
+    'model: claude-opus-5-5\neffort: medium\nallowed-tools: [Read, Write]\nargument-hint: "[handoff-json-path]"\nargument-kind: handoff\noutput-type: log\n' +
+    'context_loading:\n  always: { libraries: [] }\n  targets:\n    subroutines:\n      page:\n        libraries: [libraries/fat.md]\n' +
+    'batch:\n  parent: ' + skill + '\n  units:\n    page: page\n---\n\n# Temp ' + skill + '\n\nHandoff path: $ARGUMENTS\n\n' + pages + '\n');
+  const manifestArg = writeCopyRef(copyRoot, 'fatsub/manifest.yaml', 'blueprint: test-blueprint\noutput_dir: out\nunits:\n- unit_id: u1\n  unit_type: page\n  path: u1.md\n  status: pending\n');
+  const assignmentsArg = writeCopyRef(copyRoot, 'fatsub/assignments.yaml', 'batches:\n- batch_id: 1\n  unit_ids: [u1]\n');
+  const handoffDir = path.join(copyTemp(copyRoot), 'fatsub/handoffs');
+  const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), 'fatsub-tmp-'));
+  try {
+    const proc = Bun.spawnSync(['bun', copyScript(copyRoot, 'batch-lane.ts'), 'create',
+      manifestArg, assignmentsArg, copyRel(copyRoot, handoffDir),
+      'fatsub', '1', copyObjectiveArg(copyRoot), LOG_DIR, PHASE, skill], {
+      cwd: copyRoot,
+      stdout: 'pipe',
+      stderr: 'pipe',
+      env: { ...process.env, CLAUDE_PROJECT_DIR: copyRoot, TMPDIR: tmpHome },
+    });
+    expect(proc.exitCode === 1, 'expected exit 1, got ' + proc.exitCode + ': ' + proc.stdout.toString()).toBe(true);
+    const stderr = proc.stderr.toString();
+    expect(stderr.includes('reason=unit-over-limit') && stderr.includes('unit=u1'), 'expected unit-over-limit naming u1: ' + stderr).toBe(true);
+    expect(emittedIn(handoffDir).length === 0, 'no handoff may be emitted, got: ' + emittedIn(handoffDir).join(', ')).toBe(true);
+    const leftovers = fs.readdirSync(tmpHome).filter((n) => n.startsWith('batch-fit-') || n.startsWith('batch-lane-'));
+    expect(leftovers, 'fit staging files left behind: ' + leftovers.join(', ')).toEqual([]);
+  } finally {
+    fs.rmSync(tmpHome, { recursive: true, force: true });
+  }
 });
 
 test('a single over-page line in an injected spec passes through as line-over-page', () => {

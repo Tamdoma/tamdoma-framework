@@ -78,7 +78,7 @@ fs.mkdirSync(WORKER_DIR, { recursive: true });
 fs.writeFileSync(path.join(WORKER_DIR, 'SKILL.md'),
   '---\nname: ' + SKILL + '\ndescription: Temp batch-scripts fixture worker.\ncontext: fork\nagent: general-purpose\nbackground: true\n' +
   'model: claude-opus-5-5\neffort: medium\nallowed-tools: [Read, Write]\nargument-hint: "[handoff-json-path]"\nargument-kind: handoff\noutput-type: log\n' +
-  'batch:\n  parent: write-content\n  libraries: []\n  units:\n    core-homepage: units/core-homepage\n    service-page: units/service-page\n    core-about: units/core-about\n    legal-page: units/legal-page\n  repairs:\n    violations: targeted/violations\n---\n\n' +
+  'batch:\n  parent: write-content\n  units:\n    core-homepage: units/core-homepage\n    service-page: units/service-page\n    core-about: units/core-about\n    legal-page: units/legal-page\n  repairs:\n    violations: targeted/violations\n---\n\n' +
   '# Temp ' + SKILL + '\n\nHandoff path: $ARGUMENTS\n\n' +
   Array.from({ length: 10 }, (_, i) =>
     '!`bun "' + path.join(scriptsDir, 'inject-context.ts') + '" ' + SKILL + ' "$ARGUMENTS" --page ' + (i + 1) + '`').join('\n') + '\n');

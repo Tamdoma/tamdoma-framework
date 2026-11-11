@@ -27,7 +27,7 @@ export REPLAY_HANDOFF="$HANDOFF_FILE" REPLAY_ROUTE="$ROUTE_ARG" REPLAY_ROOT="$RO
 
 INJECTED="$(mktemp)"
 DECLARED="$(mktemp)"
-trap 'rm -f "$INJECTED" "$DECLARED"' EXIT
+trap 'rm -f "$INJECTED" "$DECLARED" "$INJECTED.list"' EXIT
 
 # Run the skill's `!` lines exactly as the harness would.
 while IFS= read -r line; do
@@ -93,8 +93,8 @@ if (batch) {
 const cl = emitFm.context_loading;
 const libs: string[] = cl
   ? [...(cl.always?.libraries ?? []),
-     ...(batch ? (batch.libraries ?? [])
-              : selected.length ? selected.flatMap((s) => cl.targets?.subroutines?.[s]?.libraries ?? [])
+     ...(selected.length ? selected.flatMap((s) => cl.targets?.subroutines?.[s]?.libraries ?? [])
+                         : batch ? []
                                 : cl.targets?.full?.libraries ?? [])]
   : (emitFm.libraries?.required ?? []).map((l: any) => l.path);
 for (const l of [...new Set(libs)]) out.push(`Library: ${l}`);

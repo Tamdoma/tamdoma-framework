@@ -12,8 +12,6 @@ argument-kind: handoff
 output-type: log
 batch:
   parent: test-audit-technical-seo
-  libraries:
-    - libraries/on-page-elements-guide.md
   units:
     meta-tags: planning/meta-tag-generation
 ---

@@ -145,7 +145,7 @@ function writeTempSkill(name: string, pageNumbers: number[]): string {
   let md = '---\nname: ' + name + '\ndescription: Temp render test skill.\ncontext: fork\n';
   md = md + 'agent: general-purpose\nbackground: true\nallowed-tools: [Read, Write]\n';
   md = md + 'argument-hint: "[handoff-json-path]"\nargument-kind: handoff\noutput-type: log\n';
-  md = md + 'batch:\n  parent: write-content\n  libraries: []\n  units:\n    buying-guide: units/buying-guide\n';
+  md = md + 'batch:\n  parent: write-content\n  units:\n    buying-guide: units/buying-guide\n';
   md = md + '---\n\n# Temp ' + name + '\n\nHandoff path: $ARGUMENTS\n\n';
   if (parts.length > 0) md = md + injects + '\n';
   else md = md + 'No inject line here.\n';

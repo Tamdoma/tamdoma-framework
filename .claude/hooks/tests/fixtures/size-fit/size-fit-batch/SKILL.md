@@ -12,8 +12,6 @@ argument-kind: handoff
 output-type: log
 batch:
   parent: size-fit-parent
-  libraries:
-    - libraries/size-pad.md
   units:
     service-page: units/service-page
   repairs:

@@ -41,7 +41,6 @@ type Frontmatter = {
   routes?: Record<string, string[]>;
   batch?: {
     parent: string;
-    libraries?: string[];
     inject?: { create?: string[] };
     units?: Record<string, string>;
     repairs?: Record<string, string>;
@@ -262,10 +261,10 @@ export const buildContext = (args: {
   const libraryList: string[] = cl
     ? [
         ...(cl.always?.libraries ?? []),
-        ...(batch
-          ? (batch.libraries ?? [])
-          : selected.length > 0
-            ? selected.flatMap((s) => cl.targets?.subroutines?.[s]?.libraries ?? [])
+        ...(selected.length > 0
+          ? selected.flatMap((s) => cl.targets?.subroutines?.[s]?.libraries ?? [])
+          : batch
+            ? []
             : cl.targets?.full?.libraries ?? []),
       ]
     : (emitFm.libraries?.required ?? []).map((l) => l.path);

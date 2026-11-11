@@ -52,7 +52,6 @@ type SkillFrontmatter = {
   };
   batch?: {
     parent?: string;
-    libraries?: string[];
     units?: Record<string, string>;
     reads?: Record<string, string[]>;
   };
@@ -316,7 +315,6 @@ test('source-line walk: no line a builder may inject exceeds PAGE_USABLE', () =>
       ...(emitFm.context_loading?.always?.libraries ?? []),
       ...(emitFm.context_loading?.targets?.full?.libraries ?? []),
       ...Object.values(emitFm.context_loading?.targets?.subroutines ?? {}).flatMap((s) => s.libraries ?? []),
-      ...(fm.batch?.libraries ?? []),
     ].filter((p): p is string => typeof p === 'string' && p.length > 0);
     for (const rel of declared) {
       const file = path.resolve(emitDir, rel);

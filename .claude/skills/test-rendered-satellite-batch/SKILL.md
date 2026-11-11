@@ -12,7 +12,6 @@ argument-kind: handoff
 output-type: log
 batch:
   parent: test-audit-design-impeccable
-  libraries: []
   units:
     site: phases/rendered-satellite-review
     network-variety: phases/rendered-satellite-variety

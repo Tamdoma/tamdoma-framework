@@ -72,7 +72,7 @@ fs.mkdirSync(u4SkillDir, { recursive: true });
 // type that maps to a real write-content subroutine.
 const U4_SKILL_MD =
   '---\nname: test-u4-skill\ndescription: "Fixture worker"\nmodel: claude-opus-5-5\neffort: medium\nargument-kind: handoff\noutput-type: log\n' +
-  'batch:\n  parent: write-content\n  libraries: []\n  units:\n    page: units/service-page\n---\n\n# test-u4-skill\n\n' +
+  'batch:\n  parent: write-content\n  units:\n    page: units/service-page\n---\n\n# test-u4-skill\n\n' +
   Array.from({ length: 10 }, (_, i) =>
     '!`bun "' + path.join(tmpDir, '.claude', 'skills', '_shared', 'scripts', 'inject-context.ts') + '" test-u4-skill "$ARGUMENTS" --page ' + (i + 1) + '`').join('\n') + '\n';
 fs.writeFileSync(path.join(u4SkillDir, 'SKILL.md'), U4_SKILL_MD);

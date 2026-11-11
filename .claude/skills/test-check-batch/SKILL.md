@@ -12,13 +12,6 @@ argument-kind: handoff
 output-type: log
 batch:
   parent: test-audit-deliverable
-  libraries:
-    - libraries/rules/architecture.md
-    - libraries/rules/design.md
-    - libraries/rules/development.md
-    - libraries/rules/meta.md
-    - libraries/rules/testing.md
-    - libraries/rules/writing.md
   units:
     universal: checks/universal
     quality-criteria: checks/quality-criteria

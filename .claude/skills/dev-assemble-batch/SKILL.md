@@ -12,15 +12,6 @@ argument-kind: handoff
 output-type: log
 batch:
   parent: dev-build-astro
-  libraries:
-    - libraries/content-collections-guide.md
-    - libraries/content-separation-patterns.md
-    - libraries/islands-patterns.md
-    - libraries/mockup-to-components-guide.md
-    - libraries/seo-structured-data.md
-    - libraries/schema-graph-rendering.md
-    - libraries/prohibitions.md
-    - ../_shared/libraries/html-artifact-fidelity.md
   units:
     page: phases/page-assembly
   repairs:
