@@ -8356,7 +8356,7 @@ describe('finding remedies on repair briefs', () => {
     const dHandoff = writeGateHandoff(display);
     const dr = await runVerify(display, dHandoff);
     expect(dr.code, 'display exit ' + dr.code + ': ' + dr.stderr + dr.stdout).toBe(0);
-    const dBrief = briefFor(display, 'site-1/display');
+    const dBrief = briefFor(display, 'site-1/home-display');
     const dRemedies = remediesOf(dBrief);
     expect(dRemedies.map((entry) => entry.code)).toEqual(['unknown_proper_noun']);
   });
