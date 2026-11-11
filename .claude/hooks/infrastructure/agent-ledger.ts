@@ -341,12 +341,12 @@ function listLedgerProcessesReal(): LedgerProcess[] | null {
     let statRaw: string;
     try {
       statRaw = fs.readFileSync(procDir + '/stat', 'utf8');
-    } catch {
-      continue; // ended between listing and read
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') continue;
+      statRaw = '';
     }
     const commEnd = statRaw.lastIndexOf(')');
-    if (commEnd === -1) continue;
-    const fields = statRaw.slice(commEnd + 2).split(' ');
+    const fields = commEnd === -1 ? [] : statRaw.slice(commEnd + 2).split(' ');
     // Field 3: state. A zombie cannot run a checkout script; skipping it
     // also keeps a reaped child's unreadable cwd from counting.
     if (fields[0] === 'Z' || fields[0] === 'X' || fields[0] === 'x') continue;
