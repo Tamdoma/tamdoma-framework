@@ -4539,7 +4539,7 @@ async function run(): Promise<CaseResult[]> {
           {
             siteId: 'site-1',
             pages: [
-              { url_path: '/later', page_kind: 'info' },
+              { url_path: '/later', page_kind: 'about' },
               { url_path: '/', page_kind: 'home' }
             ]
           },
