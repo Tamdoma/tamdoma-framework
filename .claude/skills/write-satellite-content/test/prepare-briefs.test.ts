@@ -3137,11 +3137,6 @@ describe('content-forecast', () => {
     expect(settle.stdout).toContain('NO_UNITS');
 
     const produced = treeFiles(repo.root, repo.root);
-    if (process.env.CONTENT_FORECAST_RECORD === '1') {
-      fs.rmSync(FORECAST_BASELINE, { recursive: true, force: true });
-      for (const [rel, body] of produced) writeFile(path.join(FORECAST_BASELINE, rel), body);
-      return;
-    }
     const baseline = treeFiles(FORECAST_BASELINE);
     expect(baseline.size, 'baseline fixture missing or empty: ' + FORECAST_BASELINE).toBeGreaterThan(0);
     expect([...produced.keys()].sort()).toEqual([...baseline.keys()].sort());
