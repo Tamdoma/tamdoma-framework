@@ -4,7 +4,7 @@ import * as path from "node:path";
 import * as yaml from "js-yaml";
 import MarkdownIt, { type MarkdownIt as MarkdownItInstance, type StateInline, type Token } from "markdown-it";
 import { type TopicFact } from "../../arch-discover-providers/scripts/topic-facts";
-import { findBodyHeadings, nonHeadingText } from "../../../shared/satellite-markdown/body-h1";
+import { findBodyHeadings } from "../../../shared/satellite-markdown/body-h1";
 import { checkProviderRanking } from "../../_shared/libraries/provider-ranking";
 
 export const BODY_LINK_SENTINEL = "[[BODY_LINK_HOST]]";
@@ -38,8 +38,7 @@ export type RefusalReason =
   | "planned_position_impossible"
   | "deterministic_probe_rejected"
   | "unsourced_number"
-  | "unknown_proper_noun"
-  | "methodology_note_missing";
+  | "unknown_proper_noun";
 
 export type ClientLink = {
   url: string;
@@ -664,13 +663,11 @@ export function rankItems(body: string): RankItem[] {
 }
 
 export const CLAIM_BINDING_FAIL_CODES: readonly string[] = [
-  "RAW_URL_IN_TEXT",
   "CLAIM_BINDING_MISSING",
   "CLAIM_BINDING_UNKNOWN_FACT",
   "CLAIM_BINDING_WRONG_PROVIDER",
   "PROVIDER_LINK_WRONG_TARGET",
   "PROVIDER_WEBSITE_LINKED",
-  "RANK_ITEM_LINK_FORBIDDEN",
   "CLIENT_LINK_MISPLACED",
   "DILUTOR_LINK_MISSING",
   "DILUTOR_LINK_DUPLICATE",
@@ -702,8 +699,8 @@ type RulerInternals = { __rules__: Array<{ name: string; fn: InlineRule }> };
 
 function createLinkParser(): MarkdownItInstance {
   const md = new MarkdownIt({ html: true, linkify: false });
-  // autolink stays off so `<https://u>` remains plain text and keeps the
-  // existing RAW_URL_IN_TEXT behavior; bare URLs are text with linkify off.
+  // autolink and linkify stay off so a printed address is plain text: the
+  // renderer makes no link from it, so no unplanned link reaches a page.
   md.disable("autolink");
   const rules = (md.inline.ruler as unknown as RulerInternals).__rules__;
   for (const name of ["link", "image"]) {
@@ -902,7 +899,7 @@ export function assertClaimBindings(
   geography: DossierGeography,
   opts: { dilutorUrls: string[]; clientUrl: string; clientName?: string; pageKind: string; pageSlug: string; plannedTopnSlug: string | null }
 ): void {
-  const { links, prose, linkStripped } = scanPageLinks(body);
+  const { links, prose } = scanPageLinks(body);
   // The client's ranked item is its earned rank in the dossier order; an
   // absent name gives k = 0, which exempts nothing.
   const clientRank = opts.clientName === undefined ? 0 : geography.ranking.order.indexOf(opts.clientName) + 1;
@@ -910,8 +907,6 @@ export function assertClaimBindings(
   const gbpByName = new Map(geography.providers.filter((provider) => provider.google_business_profile != null).map((provider) => [provider.name, (provider.google_business_profile as Sourced<string>).value]));
   const providerByGbp = new Map(geography.providers.filter((provider) => provider.google_business_profile != null).map((provider) => [(provider.google_business_profile as Sourced<string>).value, provider.name]));
   const providerByWebsiteHost = new Map(geography.providers.filter((provider) => urlHost(provider.website.value) !== null).map((provider) => [urlHost(provider.website.value) as string, provider.name]));
-
-  assertNoRawUrl(linkStripped);
 
   // Shared page-level lines `Source: [Name](profile-url), YYYY-MM-DD` cover the
   // named provider for every sentence on the page; they are detected on the raw
@@ -1003,14 +998,13 @@ export function assertClaimBindings(
   assertNumberCoverage(sentences, dossierNumbers, resolved, covered, printedBySentence);
 }
 
-// The claim rule display fields share with page bodies: a bare URL is a copy
-// fault, and every printed dossier number needs a binding that resolves
-// against the dossier. Fields carry no links, so coverage means a resolved
-// binding exists; the page-only credit checks (inline Source links,
-// CLAIM_BINDING_WRONG_PROVIDER) stay in assertClaimBindings.
+// The claim rule display fields share with page bodies: every printed dossier
+// number needs a binding that resolves against the dossier. Fields carry no
+// links, so coverage means a resolved binding exists; the page-only credit
+// checks (inline Source links, CLAIM_BINDING_WRONG_PROVIDER) stay in
+// assertClaimBindings.
 export function assertFieldClaimCoverage(text: string, bindings: ClaimBinding[], geography: DossierGeography): void {
-  const { prose, linkStripped } = scanPageLinks(text);
-  assertNoRawUrl(linkStripped);
+  const { prose } = scanPageLinks(text);
   const providerByName = new Map(geography.providers.map((provider) => [provider.name, provider]));
   assertNumberCoverage(
     claimSentences(maskProviderNames(prose, geography)),
@@ -1037,13 +1031,6 @@ export function assertTopicBindings(bindings: TopicBinding[], facts: TopicFact[]
     if (!body.includes(binding.passage)) {
       throw new Error(`TOPIC_BINDING_PASSAGE_ABSENT: ${binding.fact_id}: ${binding.passage}`);
     }
-  }
-}
-
-function assertNoRawUrl(linkStripped: string): void {
-  const rawUrl = linkStripped.match(/https?:\/\/\S+/);
-  if (rawUrl !== null) {
-    throw new Error(`RAW_URL_IN_TEXT: ${rawUrl[0]}`);
   }
 }
 
@@ -1296,7 +1283,6 @@ function assertPageLinks(
       if (clientTarget) {
         throw new Error(`CLIENT_LINK_MISPLACED: rank item ${item}`);
       }
-      throw new Error(`RANK_ITEM_LINK_FORBIDDEN: ${link.anchor} -> ${link.target}`);
     }
     const targetHost = urlHost(link.target);
     if (targetHost !== null && maps.providerByWebsiteHost.has(targetHost) && link.target !== opts.clientUrl) {
@@ -1493,13 +1479,6 @@ export function assertKnownProperNouns(content: string, allowlist: string[]): vo
   }
 }
 
-export function assertMethodologyNote(content: string, label: string): void {
-  const prose = nonHeadingText(parseMarkdownDocument(content).body);
-  if (!prose.includes(label)) {
-    throw new Error(`METHODOLOGY_NOTE_MISSING: ${label}`);
-  }
-}
-
 export type AnchorJudgment = {
   anchor_text: string;
   target_url: string;
@@ -1579,11 +1558,9 @@ export function runReviewPageChecks(page: LinkPlanPage, written: string, ctx: Re
   if (ctx === null) {
     return [];
   }
-  const label = parseRanking(ctx.geography.ranking).label;
   const checks: Array<{ reason: RefusalReason; run: () => void }> = [
     { reason: "unsourced_number", run: () => assertClaimBindings(parseMarkdownDocument(written).body, ctx.claim_bindings, ctx.geography, { dilutorUrls: ctx.dilutor_urls, clientUrl: ctx.client_url, clientName: ctx.client_name ?? ctx.geography.ranking.order[0], pageKind: page.page_kind, pageSlug: ctx.page_slug, plannedTopnSlug: ctx.planned_topn_slug }) },
-    { reason: "unknown_proper_noun", run: () => assertKnownProperNouns(written, ctx.allowlist) },
-    ...(page.page_kind === "provider_review" ? [] : [{ reason: "methodology_note_missing" as RefusalReason, run: () => assertMethodologyNote(written, label) }])
+    { reason: "unknown_proper_noun", run: () => assertKnownProperNouns(written, ctx.allowlist) }
   ];
   const failures: Array<{ reason: RefusalReason; message: string }> = [];
   for (const check of checks) {

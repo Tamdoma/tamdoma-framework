@@ -49,9 +49,11 @@ const REQUIRED_TOKENS = ['dilutor_link_count', '[[BODY_LINK_HOST]]', 'direction.
 // match somewhere in the kind's file after the part lists are gone.
 const NEVER_HOST_KINDS = new Set(['contact', 'thank_you', 'topic_cluster', 'geo_cluster']);
 const KIND_DUTIES: Record<string, RegExp[]> = {
-  topn_list: [/ranked list/i, /claim_bindings/],
-  comparison: [/comparison table/i, /claim_bindings/],
-  provider_review: [/claim_bindings/, /google_business_profile/],
+  // satellite-writer-contract: the claim-binding duty moved to
+  // shared/citation-rule.md — the page-kind duty is pointing at it.
+  topn_list: [/ranked list/i, /citation-rule\.md/],
+  comparison: [/comparison table/i, /citation-rule\.md/],
+  provider_review: [/provider_record|provider name/i, /citation-rule\.md/],
   topic_hub: [/children\[\]/],
   topic_cluster: [/children\[\]/],
   // form-topic-silence criterion 5: the contact duty is the silence rule,

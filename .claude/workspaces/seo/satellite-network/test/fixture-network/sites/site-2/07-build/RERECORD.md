@@ -46,3 +46,12 @@ Affected consumers rerun after the re-record: full
 over this `07-build`), `run-fixtures.ts`, `one-client-link-e2e.test.ts`,
 `ranked-list.test.ts`, `assemble-page.test.ts` — all green under
 `implementation/check-recheck-b-*.log` evidence.
+
+2026-11-11 (satellite-writer-contract): the planned `run-sites.ts` refresh
+route halted `NETWORK_BUILD_FAILED … audit: exiftool` — `exiftool` is not
+installed on this host, and renderer resolution also needs the design
+package absent from staging. The substitute proof is `runFrozenBundle`
+(1.11.3) over a staged tree carrying the committed inputs plus the
+`coverSiteLinkGraph` append, then `currentBuildInputHashes` equality and a
+committed-dist byte diff; `build-record.json` was rewritten by
+`writeBuildRecord` with frozen `built_at`.

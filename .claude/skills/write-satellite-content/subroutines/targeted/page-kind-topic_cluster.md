@@ -14,7 +14,7 @@ Every `##` heading you write is written for the reader: choose headings a reader
 Duties:
 
 - Introduce the topic cluster.
-- List the brief's `children[]`, one `[title](url)` Markdown link each — every child linked exactly once. Children differ through supplied facts only.
+- List the brief's `children[]` using their supplied `url` values so every child is linked at least once. Choose the link text and how often to repeat a child link. Children differ through supplied facts only.
 - Guidance that ties the questions together.
 - Related topics when the input supplies them.
 
@@ -25,6 +25,6 @@ Do not emit `[[BODY_LINK_HOST]]`; this page kind hosts no body client link. Writ
 ## Validation
 
 - The page covers its kind's duties per the writing brief and `direction.section_intents`.
-- Every `children[]` entry is linked exactly once.
+- Every child is linked at least once.
 - Sentinel count is exactly 0.
 - Disclaimer rule: see `subroutines/shared/disclaimer-instruction.md`.

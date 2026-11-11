@@ -361,6 +361,21 @@ export const buildContext = (args: {
     const r = section('Rule: display copy', join(emitDir, 'subroutines/shared/display-copy-rule.md'));
     if (r) return r;
   }
+  // satellite-writer-contract: the citation rule's one owner file reaches the
+  // create writers of the three cited page kinds and each page repair writer.
+  // Every other context holds no copy.
+  const CITED_WRITER_SUBROUTINES = [
+    'targeted/page-kind-topn_list',
+    'targeted/page-kind-comparison',
+    'targeted/page-kind-provider_review',
+    'targeted/repair-paragraphs',
+    'targeted/repair-links',
+    'targeted/repair-review',
+  ];
+  if (skillPair && CITED_WRITER_SUBROUTINES.some((entry) => selected.includes(entry))) {
+    const r = section('Subroutine: shared/citation-rule', join(emitDir, 'subroutines/shared/citation-rule.md'));
+    if (r) return r;
+  }
   if (skillName === 'design-satellite-homepage' && selected.includes('units/site-design') && selected.includes('repairs/site-design-repair')) {
     sections.push(`## Rule: site package\n\n${SITE_PACKAGE_RULES}\n`);
   }

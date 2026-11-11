@@ -16,19 +16,14 @@ Inputs to splice:
 The page is about `subject`; frame the content around it.
 The `subject` frames the comparison angle; table a contiguous run of `ranking.order` starting at any rank — the same windowed run `the ranked list` defines — with the displayed rank range stated in words.
 
-Citation rule, literal: every number, date, or named credential printed about a provider has a matching `claim_bindings[]` entry in the evidence draft and is cited in one of two forms:
-
-- The provider has a `google_business_profile` URL: link the supporting words in that sentence to the profile URL — `a [4.8 rating across 190 reviews](https://www.google.com/maps/place/ChIJaaaa)`.
-- The fact's `source_url` host is the provider's own website, or the provider has no profile: name that host in plain text with no link and no scheme in that sentence.
-
-Never print a raw URL. A link whose anchor names a provider targets that provider's `google_business_profile` URL or the link does not exist. A null value is described as unavailable, never printed as a number. Competitors get no claim beyond their sourced facts.
+The citation rule lives in `subroutines/shared/citation-rule.md`, included once in this context.
 
 Every `##` heading you write is written for the reader: choose headings a reader would choose, never placeholder or field names.
 
 Duties:
 
 - Open with prose only that frames what is being compared.
-- A methodology note is required: name `ranking.label`, the client's evidence value, and its source.
+- A methodology note helps the reader: name `ranking.label`, the client's evidence value, and its source.
 - A comparison table: Markdown table with plain criteria.
 - A prose explanation for each table row.
 - Two concise questions if source context supports them.

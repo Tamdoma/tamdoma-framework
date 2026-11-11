@@ -50,22 +50,10 @@ The script writes `00-network/copy-evidence.json` — per site, each page's `slu
 
 ### 2. Judge
 
-Read `00-network/copy-evidence.json` and `subroutines/shared/cross-site-copy-rule.md`. The rule and its exemptions:
+Read `00-network/copy-evidence.json` and `subroutines/shared/cross-site-copy-rule.md`; that file states the rule and its exemptions. The judge applies it with these page-shape rules:
 
-- Never repeat another network site's authored sentence verbatim.
-- No repeated framing: the same claim structured the same way, the same headings, openings or client-mention phrasing as another site.
-- Write each page's headings, opening and client-mention passages in the site's own voice and facts.
-- When the page quotes a verified source or must carry a required factual passage, record the sentence verbatim in the evidence draft's `quotations` (quotations) or bind it in `topic_bindings`/`claim_bindings` (factual passages).
 - Body copy talks to the reader about the topic; it never narrates the writer's drafting inputs, missing sources or drafting constraints. Source attribution, a ranking or review method the reader needs, and the about page's research coverage stay allowed. What the contact form does or does not do is such a drafting constraint.
 - A point the facts do not back is left out rather than explained.
-- A sentence matching a `supplied_facts` value.
-- A verbatim verified quotation recorded in the page evidence's `quotations`.
-- A required factual passage bound in `topic_bindings[].passage` or `claim_bindings[].claim`.
-- A markdown heading or section-root display title (conventional interface labels).
-- A sentence is never exempt only because it names a topic term or provider.
-- A heading or framing shape repeated across sites is a cross_site_copy_review finding, including the same heading text or a heading sequence or opening-framing pattern that recurs.
-- Headings that narrate the page's drafting inputs, missing sources or drafting constraints are cross_site_copy_review findings on every site that carries them.
-- A unique, reader-useful heading about a ranking or review method or the site's sources.
 
 The mechanical floor reads every compared site's declared text — page bodies and headings, meta descriptions, chrome, sitemap labels, home display, site-package text, photo alts and link-plan anchors — and emits its verbatim repeats as `cross_site_sentence_repeat`, `cross_site_heading_repeat`, `meta_description_repeat`, `chrome_copy_repeat` and `home_display_repeat` findings; the judgment is for what the floor missed — repeated framing across sites and token synonyms of another site's copy, plus repeated heading or framing shapes and headings narrating drafting inputs, missing sources or drafting constraints. A judgment finding is a `cross_site_copy_review`.
 

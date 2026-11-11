@@ -64,19 +64,24 @@ describe('cross-site copy rule agreement', () => {
     expect(exemptSection.length, 'exemption bullets found').toBeGreaterThan(0);
   });
 
-  test('the writer guidance states the rule verbatim', () => {
-    expect(WRITER_RULE_BULLETS.length, 'writer-facing rule bullets found in ' + RULE).toBeGreaterThan(0);
+  // satellite-writer-contract: writers and repair units see one plain
+  // statement — the shared file's Rule section is a single bullet, the
+  // quickref points at the file and never copies it, and the per-pattern
+  // explanations are the verifier's, not the writer's.
+  test('the writer guidance keeps one rule bullet and points at it', () => {
+    expect(WRITER_RULE_BULLETS, 'writer-facing rule bullets found in ' + RULE).toHaveLength(1);
     const quickref = readFileSync(QUICKREF, 'utf8');
+    expect(quickref, 'quickref does not point at the shared rule file').toContain('cross-site-copy-rule.md');
     for (const line of WRITER_RULE_BULLETS) {
-      expect(quickref, 'quickref missing rule line ' + JSON.stringify(line)).toContain(line);
+      expect(quickref, 'quickref restates rule line ' + JSON.stringify(line)).not.toContain(line);
     }
   });
 
-  test('the verify phase instructions state the rule and the exemption definition verbatim', () => {
+  test('the verify phase instructions point at the rule without restating it', () => {
     expect(rulesSection.length + exemptSection.length, 'rule bullets found in ' + RULE).toBeGreaterThan(0);
     const phase = readFileSync(VERIFY_PHASE, 'utf8');
     for (const line of [...rulesSection, ...exemptSection]) {
-      expect(phase, 'verify.md missing line ' + JSON.stringify(line)).toContain(line);
+      expect(phase, 'verify.md restates the shared line ' + JSON.stringify(line)).not.toContain(line);
     }
     expect(phase).toContain('cross-site-copy-rule.md');
     // copy-repair-limit criterion 4: the per-page lifetime cap is gone; the
@@ -120,8 +125,12 @@ describe('review page-kind citation agreement', () => {
     for (const name of PAGE_KINDS) {
       const text = readFileSync(resolve(SKILL, 'subroutines/targeted', name), 'utf8');
       expect(PAGE_LEVEL_LINE.test(text), name + ' still offers a page-level Source: line').toBe(false);
-      expect(text, name + ' drops the inline profile-link form').toContain('link the supporting words in that sentence to the profile URL');
-      expect(text, name + ' drops the plain-host form').toContain('name that host in plain text');
+      // satellite-writer-contract: the citation forms live only in
+      // shared/citation-rule.md — the page-kind file points there and
+      // carries no restated credit form of its own.
+      expect(text, name + ' does not point at the shared citation rule').toContain('citation-rule.md');
+      expect(text, name + ' restates the inline credit form').not.toContain('link the supporting words in that sentence to the profile URL');
+      expect(text, name + ' restates the plain-host form').not.toContain('name that host in plain text');
     }
   });
 

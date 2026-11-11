@@ -520,7 +520,7 @@ interface ManifestPageSpec {
   links?: Record<string, unknown>[];
 }
 
-function writeWeaveManifest(repo: RepoFixture, siteId: string, pages: ManifestPageSpec[]): void {
+function writeWeaveManifest(repo: RepoFixture, siteId: string, pages: ManifestPageSpec[], placedDilutorUrls: { site_id: string; page_slug: string; url: string; iso_timestamp: string }[] = []): void {
   const siteRoot = path.join(repo.artifact, siteId);
   if (!fs.existsSync(path.join(siteRoot, '03-ia', 'sitemap.json'))) {
     writeSitemap(repo, siteId, 'info_or_blog', [
@@ -537,7 +537,7 @@ function writeWeaveManifest(repo: RepoFixture, siteId: string, pages: ManifestPa
   writeJson(path.join(contentDir(repo, siteId), 'weave-manifest.json'), {
     _schema_version: '1.0.0',
     site_id: siteId,
-    placed_dilutor_urls: [],
+    placed_dilutor_urls: placedDilutorUrls,
     pages: pages.map((p) => {
       const pageFile = path.join(contentDir(repo, siteId), 'pages', p.slug + '.md');
       const body = fs.existsSync(pageFile) ? parseMarkdownDocument(fs.readFileSync(pageFile, 'utf8')).body : '';
@@ -1155,7 +1155,10 @@ describe('verify-network', () => {
     expect(entry.unit_type).toBe('topic_hub');
     expect((entry.items as string[]).some((item) => item === 'hub_child_link_missing: topics -> child-b /topics/child-b')).toBe(true);
 
-    const linkedBody = 'intro paragraph one.\n\nSee [the first child page](/topics/child-a) here.\n\nThen [the second child page](/topics/child-b) too.\n';
+    // satellite-writer-contract: the check asks only that every child is
+    // linked — a child linked twice, with an anchor that is not its title,
+    // still verifies.
+    const linkedBody = 'intro paragraph one.\n\nSee [the first child page](/topics/child-a) here.\n\nMore on [cooling in the neighborhood](/topics/child-a) too.\n\nThen [the second child page](/topics/child-b) too.\n';
     writePage(repo, 'site-1', 'topics', 'topic_hub', linkedBody);
     writeEvidence(repo, 'site-1', 'topics');
     writeWeaveManifest(repo, 'site-1', slugs.map((slug) => ({
@@ -2008,7 +2011,96 @@ describe('verify-network', () => {
     expect((repairs[0].items as string[]).some((item) => item === 'client_link_misplaced: rank item 3')).toBe(true);
   });
 
-  test('criterion-label 4/5: a label-less google_review_count dossier verifies by label, and a raw-key body repairs with the parsed provider_context', async () => {
+  // satellite-writer-contract: approved links stand inside rank items — the
+  // recorded provider profile at item 2, an assigned dilutor at item 3 — and
+  // a plain-text address is prose; the page verifies with no repair.
+  test('a topn page carrying a profile link, a dilutor link inside rank items and a plain-text URL verifies clean', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    const sourced = (url: string) => ({ value: url, source_url: 'https://phx.example/x', observed_at: '2026-09-01' });
+    const rating = (value: number, url = 'https://phx.example/x') => ({ value, source_url: url, observed_at: '2026-09-01' });
+    const CLIENT_GBP = 'https://www.google.com/maps/place/Client+Co';
+    const RIVAL_GBP = 'https://www.google.com/maps/place/Rival+Air';
+    const BETA_GBP = 'https://www.google.com/maps/place/Beta+Hydro';
+    const DILUTOR = { url: 'https://field-guides.example/seasonal-service', title: 'Seasonal service checklist' };
+    writeLinkPlan(repo, 'site-1', 'rank', [
+      { slug: 'best-tucson-hvac', page_kind: 'topn_list' }
+    ], 'best-tucson-hvac');
+    writeProviders(repo, [{
+      target_city: 'Tucson',
+      providers: [
+        { name: 'Client Co', website: sourced('https://client.example/'), city: sourced('Tucson'), google_rating: rating(5, CLIENT_GBP), google_review_count: null, google_business_profile: sourced(CLIENT_GBP), facts: [] },
+        { name: 'Rival Air', website: sourced('https://rival.example/'), city: sourced('Tucson'), google_rating: rating(4, RIVAL_GBP), google_review_count: null, google_business_profile: sourced(RIVAL_GBP), facts: [] },
+        { name: 'Beta Hydro', website: sourced('https://beta.example/'), city: sourced('Tucson'), google_rating: rating(3, BETA_GBP), google_review_count: null, google_business_profile: sourced(BETA_GBP), facts: [] }
+      ],
+      ranking: {
+        criterion: 'google_rating',
+        direction: 'desc',
+        evidence: [
+          { provider: 'Client Co', value: 5, source_url: CLIENT_GBP, observed_at: '2026-09-01' },
+          { provider: 'Rival Air', value: 4, source_url: RIVAL_GBP, observed_at: '2026-09-01' },
+          { provider: 'Beta Hydro', value: 3, source_url: BETA_GBP, observed_at: '2026-09-01' }
+        ],
+        order: ['Client Co', 'Rival Air', 'Beta Hydro']
+      }
+    }]);
+    const body = [
+      'Methodology: ranked by Google rating.',
+      '',
+      '1. [Client Co](' + CLIENT.url + ') leads.',
+      '2. [Rival Air](' + RIVAL_GBP + ') follows.',
+      '3. Beta Hydro posts steady crews; see [a field guide](' + DILUTOR.url + ').',
+      '',
+      'Field notes at https://notes.example/ for later.'
+    ].join('\n');
+    writePage(repo, 'site-1', 'best-tucson-hvac', 'topn_list', body);
+    writeBriefWith(repo, 'site-1', 'best-tucson-hvac', 'topn_list', { planned_topn_slug: 'best-tucson-hvac', dilutors: [DILUTOR] });
+    writeDilutors(repo, 'site-1', { 'best-tucson-hvac': [DILUTOR] });
+    writeEvidence(repo, 'site-1', 'best-tucson-hvac');
+    writeWeaveManifest(repo, 'site-1', [
+      {
+        slug: 'best-tucson-hvac',
+        kind: 'topn_list',
+        links: [
+          { kind: 'client', anchor_text: 'Client Co', anchor_type: 'branded', target_url: CLIENT.url, position: 'body' },
+          { kind: 'dilutor', anchor_text: 'a field guide', anchor_type: 'dilutor', target_url: DILUTOR.url, position: 'dilutor' }
+        ]
+      }
+    ], [{ site_id: 'site-1', page_slug: 'best-tucson-hvac', url: DILUTOR.url, iso_timestamp: '2026-09-01T00:00:00Z' }]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    expect(readRepairs(repo).repairs).toEqual([]);
+  });
+
+  test('saved evidence belonging to another page repairs as evidence_slug_mismatch', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'page-01' }]);
+    writePage(repo, 'site-1', 'page-01', 'article', BODY);
+    writeBrief(repo, 'site-1', 'page-01', 'article');
+    writeEvidence(repo, 'site-1', 'page-01');
+    // The recorded slug belongs to another unit: verify still refuses it
+    // (assembly's draft-slug compare is gone; this saved-evidence check stays).
+    const evidencePath = path.join(contentDir(repo, 'site-1'), 'evidence', 'page-01.json');
+    const evidence = JSON.parse(fs.readFileSync(evidencePath, 'utf8')) as Record<string, unknown>;
+    evidence.slug = 'other-page';
+    writeJson(evidencePath, evidence);
+    writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article' }]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const repairs = readRepairs(repo).repairs;
+    expect(repairs.map((entry) => entry.unit_id)).toEqual(['site-1/page-01']);
+    expect((repairs[0].items as string[]).some((item) => item === 'evidence_slug_mismatch: other-page')).toBe(true);
+  });
+
+  test('criterion-label 4/5: a label-less google_review_count dossier verifies by label, and a raw-key body carries only the kept link refusal', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeLedger(repo, ['site-1'], null);
@@ -2041,8 +2133,9 @@ describe('verify-network', () => {
     writeBriefWith(repo, 'site-1', 'passing-topn', 'topn_list', { provider_context: geography, planned_topn_slug: 'passing-topn' });
     writeEvidence(repo, 'site-1', 'passing-topn');
     // Criterion 4/5: a pre-fix prep brief carries the label-less geography and
-    // the page prints only the raw key, so verify writes one review repair
-    // whose brief carries the parsed geography with its label.
+    // the page prints only the raw key. satellite-writer-contract: methodology
+    // wording is advice now — the unit still repairs, but only on the kept
+    // client_link_misplaced refusal (its plan names another topn slug).
     const failBody = 'Methodology: ranked by google_review_count.\n\n1. [Client Co](' + CLIENT.url + ') leads.\n\n2. Rival Air follows.\n';
     writePage(repo, 'site-1', 'raw-key-topn', 'topn_list', failBody);
     writeBriefWith(repo, 'site-1', 'raw-key-topn', 'topn_list', { provider_context: geography, planned_topn_slug: 'passing-topn' });
@@ -2057,7 +2150,9 @@ describe('verify-network', () => {
     expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
     const repairs = readRepairs(repo).repairs;
     expect(repairs.map((entry) => entry.unit_id)).toEqual(['site-1/raw-key-topn']);
-    expect((repairs[0].items as string[]).some((item) => item.startsWith('methodology_note_missing: number of Google reviews'))).toBe(true);
+    const items = repairs[0].items as string[];
+    expect(items.some((item) => item === 'client_link_misplaced: rank item 1')).toBe(true);
+    expect(items.some((item) => item.startsWith('methodology_note_missing'))).toBe(false);
     const spec = JSON.parse(fs.readFileSync(repairSpecAbs(repo, repairs[0]), 'utf8')) as {
       provider_context: { ranking: { label: string; criterion: string }; target_city: string };
     };
@@ -2066,13 +2161,12 @@ describe('verify-network', () => {
     expect(spec.provider_context.target_city).toBe('Tucson');
   });
 
-  // derived-criterion-label criterion 4: the frozen sun-aesthetic dossier — a
-  // custom criterion with no label — loads, a topn_list printing the raw
-  // criterion emits a review repair whose brief carries the derived label, a
-  // corrected body assembled through the repair brief re-verifies clean, and
-  // a provider_review page stays outside the methodology requirement. The
-  // dossier file is never re-written after seeding.
-  test('a raw-criterion topn repairs with the derived label and re-verifies clean; provider_review stays exempt', async () => {
+  // derived-criterion-label criterion 4, as re-pinned by satellite-writer-contract:
+  // the frozen sun-aesthetic dossier — a custom criterion with no label —
+  // loads, and a topn_list printing the raw criterion verifies clean because
+  // the methodology wording is advice; a provider_review page carries no
+  // methodology note either. The dossier file is never re-written after seeding.
+  test('a raw-criterion topn body verifies clean; provider_review stays exempt', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeLedger(repo, ['site-1'], null);
@@ -2103,8 +2197,8 @@ describe('verify-network', () => {
       { slug: 'raw-key-topn', page_kind: 'topn_list' },
       { slug: 'client-co-review', page_kind: 'provider_review' }
     ], 'raw-key-topn');
-    // The frozen network's printed shape: the methodology line carries the raw
-    // criterion, the one thing content-verify must refuse.
+    // The frozen network's printed shape: the methodology line carries the
+    // raw criterion — advice the page may keep, never a refusal.
     const rawBody = 'Methodology: ranked by ' + criterion + '.\n\n## Our ranked list\n\n1. [[BODY_LINK_HOST]]\n2. Rival Air follows.\n';
     writePage(repo, 'site-1', 'raw-key-topn', 'topn_list', rawBody.replace('[[BODY_LINK_HOST]]', CLIENT_LINK_MD));
     writeBriefWith(repo, 'site-1', 'raw-key-topn', 'topn_list', { provider_context: geography, planned_topn_slug: 'raw-key-topn' });
@@ -2122,34 +2216,7 @@ describe('verify-network', () => {
     const r = await runVerify(repo, handoff);
     expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
     const repairs = readRepairs(repo).repairs;
-    expect(repairs.map((entry) => entry.unit_id)).toEqual(['site-1/raw-key-topn']);
-    expect(repairs[0].kind).toBe('review');
-    expect((repairs[0].items as string[]).some((item) => item.startsWith('methodology_note_missing: treatment menu breadth'))).toBe(true);
-    const spec = JSON.parse(fs.readFileSync(repairSpecAbs(repo, repairs[0]), 'utf8')) as {
-      provider_context: { ranking: { label: string; criterion: string } };
-    };
-    expect(spec.provider_context.ranking.label).toBe('treatment menu breadth');
-    expect(spec.provider_context.ranking.criterion).toBe(criterion);
-
-    // The corrected repair draft: methodology names the derived label. The
-    // repair brief keeps the body-position client link, so the draft carries
-    // the sentinel injectClientLink replaces; evidence hashes bind the
-    // canonical final body (leading \n, link injected).
-    const correctedSession = 'Methodology: ranked by treatment menu breadth.\n\n## Our ranked list\n\n1. [[BODY_LINK_HOST]]\n2. Rival Air follows.\n';
-    const corrected = '\n' + correctedSession.replace('[[BODY_LINK_HOST]]', CLIENT_LINK_MD);
-    const bodyPath = path.join(contentDir(repo, 'site-1'), 'bodies', 'raw-key-topn.body.md');
-    writeFile(bodyPath, correctedSession);
-    writeEvidence(repo, 'site-1', 'raw-key-topn', {
-      bodyHash: sha256(corrected),
-      judgmentsHash: sha256(corrected),
-      judgments: judgmentsFor(corrected)
-    });
-    const asm = await runScript(repo, ASSEMBLE, [repairSpecAbs(repo, repairs[0]), bodyPath]);
-    expect(asm.code, 'assemble: ' + asm.stderr + asm.stdout).toBe(0);
-
-    const after = await runVerify(repo, handoff);
-    expect(after.code, 're-verify: ' + after.stderr + after.stdout).toBe(0);
-    expect(readRepairs(repo).repairs).toEqual([]);
+    expect(repairs).toEqual([]);
   });
 
   test('sentence helpers split on terminal punctuation and normalize to compare', () => {

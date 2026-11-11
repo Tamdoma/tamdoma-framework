@@ -400,7 +400,9 @@ export async function main(args: string[]): Promise<number> {
     if (!existsSync(evidenceDir)) continue;
     for (const file of readdirSync(evidenceDir).filter((name) => name.endsWith('.json')).sort()) {
       const doc = readJsonFile<EvidenceDoc>(join(evidenceDir, file));
-      const slug = doc.slug ?? file.slice(0, -'.json'.length);
+      // An unstamped draft is found by its file name: the script owns the
+      // slug and assembly overwrites whatever the draft carried.
+      const slug = file.slice(0, -'.json'.length);
       if (!keepSets.get(siteId)!.has(slug)) continue;
       if (doc.generation !== undefined) continue;
       const specPath = join(contentDir, 'briefs', slug + '.json');

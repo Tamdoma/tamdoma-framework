@@ -40,6 +40,7 @@ const OBS = '2026-09-26';
 const CLIENT_URL = 'https://sunriseair.example/';
 const GBP_SUNRISE = 'https://www.google.com/maps/place/Sunrise-Air-Tucson';
 const GBP_VALLEY = 'https://www.google.com/maps/place/Valley-Comfort-Tucson';
+const GBP_SAGUARO = 'https://www.google.com/maps/place/Saguaro-Climate-Care-Tucson';
 const DILUTOR_REVIEW = 'https://energy.example/coil-cleaning';
 const DILUTOR_INFO = 'https://standards.example/refrigerant-handling';
 const TOPN_SLUG = 'best-tucson-hvac';
@@ -170,9 +171,9 @@ async function assemble(root: string, briefPath: string, bodyPath: string): Prom
   return runMain(assembleMain, [briefPath, bodyPath], { repoRoot: root });
 }
 
-// Assemble a negative case: mutated body and evidence draft under a fresh
-// content dir, expecting exit 1 with the named lowercase finding code.
-async function expectAssemblyFailure(name: string, mutate: (body: string) => string, opts: { slug?: string; briefOverrides?: Record<string, unknown>; draftOverrides?: Record<string, unknown>; stale?: boolean } = {}): Promise<RunResult> {
+// Shared mutation setup: write the mutated body plus a rebound evidence
+// draft under a fresh content dir and run real assembly, no exit assertions.
+async function assembleMutated(name: string, mutate: (body: string) => string, opts: { slug?: string; briefOverrides?: Record<string, unknown>; draftOverrides?: Record<string, unknown>; stale?: boolean } = {}): Promise<{ res: RunResult; dir: string; slug: string }> {
   const slug = opts.slug ?? TOPN_SLUG;
   const brief = { ...readBrief(slug), ...(opts.briefOverrides ?? {}) };
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'rol-neg-')));
@@ -188,10 +189,26 @@ async function expectAssemblyFailure(name: string, mutate: (body: string) => str
   writeJson(path.join(dir, 'evidence', slug + '.json'), draft);
   const res = await assemble(root, briefPath, bodyPath);
   capture('neg ' + name + ' exit=' + res.code, res.stdout + res.stderr);
+  return { res, dir, slug };
+}
+
+// Assemble a negative case: exit 1 with the named lowercase finding code and
+// no page written.
+async function expectAssemblyFailure(name: string, mutate: (body: string) => string, opts: { slug?: string; briefOverrides?: Record<string, unknown>; draftOverrides?: Record<string, unknown>; stale?: boolean } = {}): Promise<RunResult> {
+  const { res, dir, slug } = await assembleMutated(name, mutate, opts);
   expect(res.code, name + ' stdout: ' + res.stdout).toBe(1);
   expect(res.stdout, name).toContain('ASSEMBLY_FINDING');
   expect(fs.existsSync(path.join(dir, 'pages', slug + '.md')), name + ' must not write a page').toBe(false);
   return res;
+}
+
+// Assemble an accepted case: exit 0, ASSEMBLY_OK, and the page file written.
+async function expectAssemblyPass(name: string, mutate: (body: string) => string, opts: { slug?: string; briefOverrides?: Record<string, unknown>; draftOverrides?: Record<string, unknown> } = {}): Promise<{ res: RunResult; dir: string; slug: string }> {
+  const { res, dir, slug } = await assembleMutated(name, mutate, opts);
+  expect(res.code, name + ' stdout: ' + res.stdout).toBe(0);
+  expect(res.stdout, name).toContain('ASSEMBLY_OK ' + slug);
+  expect(fs.existsSync(path.join(dir, 'pages', slug + '.md')), name + ' must write a page').toBe(true);
+  return { res, dir, slug };
 }
 
 // HTML helpers: strip scripts/styles (JSON-LD carries provider website URLs
@@ -560,15 +577,19 @@ describe('readable-outbound-links e2e', () => {
     expect(visibleText(articleHtml)).not.toMatch(/https?:\/\//);
   });
 
-  test('AC5.2 raw URL in prose fails raw_url_in_text', async () => {
-    const res = await expectAssemblyFailure('raw-url', (body) => 'Field notes live at https://notes.example/hvac-log in plain view.\n\n' + body);
-    expect(res.stdout).toContain('raw_url_in_text: https://notes.example/hvac-log');
+  test('AC5.2 a raw URL in prose assembles and stays plain text', async () => {
+    const { dir } = await expectAssemblyPass('raw-url', (body) => 'Field notes live at https://notes.example/hvac-log in plain view.\n\n' + body);
+    // satellite-writer-contract: the address lands on the page as text; no
+    // link is created and no finding fires.
+    const pageBody = parseMarkdownDocument(fs.readFileSync(path.join(dir, 'pages', TOPN_SLUG + '.md'), 'utf8')).body;
+    expect(pageBody).toContain('https://notes.example/hvac-log');
+    expect(bodyLinks(pageBody).some((link) => link.target_url === 'https://notes.example/hvac-log')).toBe(false);
   });
 
-  test('AC5.2 a URL inside a code span fails raw_url_in_text', async () => {
+  test('AC5.2 a URL inside a code span assembles', async () => {
     const tick = String.fromCharCode(96);
-    const res = await expectAssemblyFailure('code-span-url', (body) => 'Check ' + tick + 'https://notes.example/hvac-log' + tick + ' before quoting.\n\n' + body);
-    expect(res.stdout).toContain('raw_url_in_text');
+    const { res } = await expectAssemblyPass('code-span-url', (body) => 'Check ' + tick + 'https://notes.example/hvac-log' + tick + ' before quoting.\n\n' + body);
+    expect(res.stdout).not.toContain('raw_url_in_text');
   });
 
   test('AC5.2 linking a provider website fails provider_website_linked', async () => {
@@ -576,9 +597,20 @@ describe('readable-outbound-links e2e', () => {
     expect(res.stdout).toContain('provider_website_linked: https://valleycomfort.example/');
   });
 
-  test('AC5.2 a link inside a non-client rank item fails rank_item_link_forbidden', async () => {
-    const res = await expectAssemblyFailure('rank-item-link', (body) => body.replace('3. Saguaro Climate Care sits at a 4.5 rating', '3. [Saguaro Climate Care](https://profiles.example/saguaro-climate) sits at a 4.5 rating'));
-    expect(res.stdout).toContain('rank_item_link_forbidden: Saguaro Climate Care -> https://profiles.example/saguaro-climate');
+  test('AC5.2 a provider profile link inside a rank item assembles', async () => {
+    // satellite-writer-contract: a recorded provider profile link is approved
+    // for the page, so it may stand inside a numbered rank item.
+    const { res } = await expectAssemblyPass('rank-item-profile-link', (body) => body.replace('3. Saguaro Climate Care sits at a 4.5 rating', '3. [Saguaro Climate Care](' + GBP_SAGUARO + ') sits at a 4.5 rating'));
+    expect(res.stdout).not.toContain('rank_item_link_forbidden');
+  });
+
+  test('AC5.2 an assigned dilutor link inside a rank item assembles', async () => {
+    // The recorded dilutor moves from the intro paragraph into rank item 3.
+    const { res } = await expectAssemblyPass('rank-item-dilutor-link', (body) =>
+      body
+        .replace('the [HVAC maintenance guide](https://energy.example/coil-cleaning) and reads', 'the HVAC maintenance guide and reads')
+        .replace('3. Saguaro Climate Care sits at a 4.5 rating', '3. Saguaro Climate Care sits at a 4.5 rating; see [HVAC maintenance guide](https://energy.example/coil-cleaning)'));
+    expect(res.stdout).not.toContain('rank_item_link_forbidden');
   });
 
   test('AC5.2 a client link in a later rank item fails client_link_misplaced', async () => {
