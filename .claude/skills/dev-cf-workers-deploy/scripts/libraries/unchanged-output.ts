@@ -7,10 +7,11 @@
  * headless Chromium at 390px and 1440px, recording the URL and sha256 of every
  * response body fetched through a context route intercept, covering srcset
  * picks, fonts and files fetched by scripts. A route visit settles after the
- * document's load event once every request the page started has finished or
- * failed in the browser's own events and one more page task starts nothing
- * new, bounded by settleTimeout (default 30 s); a page that does not settle
- * fails naming the route, the width and each unfinished request URL. HTML normalization replaces
+ * document's load event once every observed request has finished or failed
+ * and a marker request the page itself started has been observed on the same
+ * request path — proof that nothing the page initiated earlier is still
+ * unseen — bounded by settleTimeout (default 30 s); a page that does not
+ * settle fails naming the route, the width and each unfinished request URL. HTML normalization replaces
  * each loaded-URL reference with `sha256:<digest>` and nothing else;
  * substitution is scoped to URL attributes (href, src, srcset, action,
  * poster) and script/style element text, so prose is never rewritten.
@@ -27,7 +28,7 @@
  * routes the hub serves that a static dist can legitimately lack; known
  * routes absent from both captures and undeclared join notBuilt.
  */
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import http from "node:http";
@@ -609,9 +610,37 @@ const captureRoute = async (
   // are fulfilled back to the page. Redirect statuses are replayed as-is
   // so the browser follows them; every other status contributes a digest
   // keyed by its Request object.
+  // The order-proof marker: a nonce same-origin path only the capture's
+  // own page-side fetch ever requests. It rides the same request path
+  // (announce, route, fulfill, finish) as every page request, so a marker
+  // observed means nothing initiated before it is still unseen.
+  const markerBase = `${new URL(url).origin}/.capture-order/${randomUUID()}`;
+  const markerSession: Awaited<ReturnType<BrowserContext["newCDPSession"]>> = await context.newCDPSession(page);
+  const markerFrameId: string = (await markerSession.send("Page.getFrameTree")).frameTree.frame.id;
+  const sendMarker = async (markerUrl: string): Promise<void> => {
+    // A separate world keeps the document's CSP and fetch instrumentation
+    // intact. Its own policy permits only this capture's local marker.
+    const executionContextId: number = (await markerSession.send("Page.createIsolatedWorld", {
+      frameId: markerFrameId,
+      worldName: "capture-order",
+      contentSecurityPolicy: `default-src 'none'; connect-src ${markerBase}/`,
+    })).executionContextId;
+    if (settleCancelled) return;
+    await markerSession.send("Runtime.evaluate", {
+      contextId: executionContextId,
+      expression: `void fetch(${JSON.stringify(markerUrl)}).catch(() => {})`,
+    });
+  };
   const handle = async (r: Route): Promise<void> => {
     const request = r.request();
     try {
+      if (request.url().startsWith(`${markerBase}/`)) {
+        // The marker is answered locally and is never digested, counted
+        // into routeFetchCount or recorded — the proof's own traffic must
+        // not appear in the capture result.
+        await r.fulfill({ status: 204 });
+        return;
+      }
       const requestUrl = new URL(request.url());
       if (diskRoot !== undefined && requestUrl.origin === LOCAL_ORIGIN) {
         const pathname = decodeURIComponent(requestUrl.pathname);
@@ -681,20 +710,53 @@ const captureRoute = async (
     interception.fail(new Error(`service worker registered during capture: ${worker.url()}`));
   };
 
-  // Settlement accounting: every request the page starts stays pending
-  // until its requestfinished or requestfailed event, and the visit settles
-  // after load once a check finds nothing pending and nothing started
-  // since the previous check, one page task between the checks.
+  // Settlement accounting: every observed page request stays pending until
+  // its requestfinished or requestfailed event. A width leaves only after
+  // an order proof on that observation path: a marker fetch the capture
+  // initiates in the page has been seen announced while the quiet
+  // condition holds, so every request the page initiated before the
+  // marker was already observed. markerSeq counts the markers sent,
+  // seenMarkerSeq the newest marker arrival parsed out of its request
+  // event; inFlightMarker is the marker this quiet epoch waits on.
   const pending = new Map<Request, { url: string }>();
-  let startedSeq = 0;
+  let markerSeq = 0;
+  let seenMarkerSeq = 0;
+  let inFlightMarker = 0;
+  let quietEpoch = false;
   let loaded = false;
+  // The settle bound and the per-width teardown resolve every settle
+  // await through cancelled: the flag is read at each step so a cancelled
+  // settle exits silently instead of surfacing a killed-page rejection
+  // (the racing bound already rejected for its own reason).
+  let settleCancelled = false;
+  let settleCancelResolve: (() => void) | null = null;
+  const settleCancel = (): void => {
+    settleCancelled = true;
+    settleCancelResolve?.();
+  };
+  const cancelled = <T>(work: Promise<T>, fallback: T): Promise<T> =>
+    new Promise<T>((resolve, reject) => {
+      settleCancelResolve = () => resolve(fallback);
+      work.then(
+        (value) => resolve(settleCancelled ? fallback : value),
+        (err: unknown) => {
+          if (settleCancelled) resolve(fallback);
+          else reject(err);
+        },
+      );
+    });
   // The main-frame document request seen since the last commit: a
   // same-document navigation fires framenavigated without one, so pruning
   // only when it is set cannot drop in-flight requests.
   let docNavSinceFramenav: Request | null = null;
   const onRequest = (req: Request): void => {
-    pending.set(req, { url: req.url() });
-    startedSeq += 1;
+    const reqUrl = req.url();
+    if (reqUrl.startsWith(`${markerBase}/`)) {
+      const seq = Number(reqUrl.slice(markerBase.length + 1));
+      if (seq > seenMarkerSeq) seenMarkerSeq = seq;
+      return;
+    }
+    pending.set(req, { url: reqUrl });
     if (req.isNavigationRequest() && req.resourceType() === "document") {
       try {
         if (req.frame() === page.mainFrame()) docNavSinceFramenav = req;
@@ -742,10 +804,11 @@ const captureRoute = async (
   // pageStarts ahead of seenScriptRequests instead of slipping past the
   // settle boundary unseen — the delivery lag that let a load-handler
   // fetch escape under suite load. fetch and XHR cover the scripted class
-  // (including fetches an iframe's own script starts); declarative resource
-  // tags stay covered by the quiet window below.
+  // (including fetches an iframe's own script starts); declarative
+  // resources are covered by the marker order proof below.
   let seenScriptRequests = 0;
   const onScriptRequest = (req: Request): void => {
+    if (req.url().startsWith(`${markerBase}/`)) return;
     const kind: string = req.resourceType();
     if (kind === "fetch" || kind === "xhr") seenScriptRequests += 1;
   };
@@ -790,11 +853,14 @@ const captureRoute = async (
   // A quiet check is only proof while no request event can still be in
   // flight to Node: pageTask is a renderer round-trip, but requestWillBeSent
   // rides a different CDP emitter and can arrive after it under load. The
-  // quiet condition must therefore survive one bounded real-time window,
-  // and for the scripted request class must additionally not run ahead of
-  // the renderer's own started count.
-  const settleQuietWindowMs = 100;
+  // marker request shares that emitter, so its arrival is itself the proof
+  // — no wall-clock quiet interval enters the decision, and the scripted
+  // counters keep quiet from opening while the page knows unannounced
+  // starts.
   const settle = async (): Promise<void> => {
+    settleCancelled = false;
+    quietEpoch = false;
+    inFlightMarker = 0;
     // One page task: a real macrotask that lets response-driven microtasks
     // and chained work run and start their requests before the next check.
     // The renderer-side started counts ride the same round-trips, so a
@@ -823,17 +889,30 @@ const captureRoute = async (
       }
       return { starts: total, loadDone: main.loadDone };
     };
-    let quietSince: number | null = null;
     while (true) {
-      const pageSide: { starts: number; loadDone: boolean } | null = await pageTask();
+      const pageSide: { starts: number; loadDone: boolean } | null = await cancelled(pageTask(), null);
+      if (settleCancelled) return;
       const quiet: boolean = loaded && pending.size === 0
         && (pageSide === null || (pageSide.loadDone && pageSide.starts <= seenScriptRequests));
-      if (quiet) {
-        const now = Date.now();
-        if (quietSince === null) quietSince = now;
-        else if (now - quietSince >= settleQuietWindowMs) return;
-      } else {
-        quietSince = null;
+      if (!quiet) {
+        quietEpoch = false;
+        inFlightMarker = 0;
+        continue;
+      }
+      if (!quietEpoch) {
+        quietEpoch = true;
+        inFlightMarker = 0;
+      }
+      // The epoch marker arrived while quiet still holds: nothing the
+      // page initiated before it can still be unseen.
+      if (inFlightMarker !== 0 && seenMarkerSeq >= inFlightMarker) return;
+      if (inFlightMarker === 0) {
+        markerSeq += 1;
+        inFlightMarker = markerSeq;
+        const markerUrl = `${markerBase}/${markerSeq}`;
+        void sendMarker(markerUrl).catch(() => {
+          inFlightMarker = 0;
+        });
       }
     }
   };
@@ -849,6 +928,7 @@ const captureRoute = async (
           let timer!: ReturnType<typeof setTimeout>;
           const timedOut: Promise<never> = new Promise((_resolve, reject) => {
             timer = setTimeout(() => {
+              settleCancel();
               const urls: string = [...pending.values()].map((entry) => entry.url).join(", ");
               reject(new Error(
                 `capture did not settle for route "${route}" at ${width}px within ${settleTimeout}ms; unfinished requests: ${urls}`,
@@ -866,6 +946,10 @@ const captureRoute = async (
             ]);
           } finally {
             clearTimeout(timer);
+            // Settle's remaining page calls resolve through cancelled()
+            // so a bound rejection or an early return never leaves a page
+            // call pending to surface as an unhandled rejection at close.
+            settleCancel();
           }
         } catch (err) {
           // The page navigated away from this URL; that width is skipped.
