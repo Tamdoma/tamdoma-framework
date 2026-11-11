@@ -4076,7 +4076,10 @@ describe('verify-network', () => {
       { route: '/topics', kind: 'topic_hub', display_title: 'Topics' },
       { route: '/about', kind: 'about', display_title: 'About' }
     ]);
-    expect(brief.label_constraints).toEqual({ min_words: 1, max_words: 3, max_length: 22 });
+    // The chrome repair brief carries no label constraints: the repair
+    // writer's limit is the value printed in its injected context, owned by
+    // MAX_LABEL_LENGTH (chrome-label-owner leaf).
+    expect('label_constraints' in brief).toBe(false);
   });
 
   test('chrome gate: a nav_routes omission the home body does not link is not refused', async () => {

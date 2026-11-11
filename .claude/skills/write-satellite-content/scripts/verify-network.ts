@@ -41,7 +41,6 @@ import { gateRunDir, main as gateRepairsMain } from '../../_shared/scripts/gate-
 import { readPlanCitations } from '../../_shared/scripts/site-draws';
 import {
   ChromeCopyHalt,
-  MAX_LABEL_LENGTH,
   chromeStrings,
   parseChromeJson,
   sectionRoots,
@@ -2551,8 +2550,9 @@ function repairBrief(
       provider_context: site.geography,
     };
   }
-  // Chrome repair brief: identity, section roots with display titles, and the
-  // label constraints are all the repair subroutine needs to rewrite the file.
+  // Chrome repair brief: identity and section roots with display titles are
+  // all the repair subroutine needs to rewrite the file; the label limit
+  // reaches the repair writer from the printed context fact, not this brief.
   // colliding_fields names this site's repeat fields; peer_strings carries the
   // raw peer values so the rewrite stays distinct from every peer.
   if (bucket.unit_type === 'chrome') {
@@ -2561,7 +2561,6 @@ function repairBrief(
       site_id: siteId,
       editorial_identity: site.editorialIdentity ?? null,
       section_roots: site.chromeRoots,
-      label_constraints: { min_words: 1, max_words: 3, max_length: MAX_LABEL_LENGTH },
       colliding_fields: repeat?.colliding_fields ?? [],
       peer_strings: repeat?.peer_strings ?? [],
     };
