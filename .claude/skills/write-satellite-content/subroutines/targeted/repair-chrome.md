@@ -19,8 +19,6 @@ A repair unit whose `repair.kind` is `chrome`. Its findings carry item code `chr
 
 Per-code repair instructions arrive on the brief's remedies; the checks' details name the site and field.
 
-`chrome_copy_repeat` rewrites only the fields named in the brief's `colliding_fields`, leaves every other field byte-identical, and makes each new string normalize-distinct from the brief's `peer_strings`; the uniqueness rule itself is in `subroutines/shared/chrome-copy-instruction.md`.
-
 ## Chrome shape
 
 - Missing or blank `nav_labels` entry for a selected route — write a label at most the label limit printed under `## Chrome facts` that keeps the destination's meaning.

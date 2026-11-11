@@ -492,6 +492,7 @@ export async function buildFixtureSites(
 	siteIds: string[],
 	repairBodyH1s = true,
 	coverReachability = true,
+	cannedChrome = true,
 ): Promise<void> {
 	mkdirSync(ctx.controlRoot, { recursive: true });
 	mkdirSync(ctx.artifactRoot, { recursive: true });
@@ -572,7 +573,10 @@ export async function buildFixtureSites(
 	// frozen output pass coverReachability=false (merge F4).
 	if (coverReachability) coverSiteLinkGraph(ctx, builtSites);
 	synthesizeBodyBindings(ctx, builtSites);
-	canChrome(ctx, builtSites);
+	// Canned chrome overwrites the recorded 04-content/chrome.json; a rerun
+	// reproducing the recorded build's real inputs passes cannedChrome=false
+	// (B-F5). The chrome plan is producer-synthesized, so it always lands.
+	if (cannedChrome) canChrome(ctx, builtSites);
 	canChromePlan(ctx, builtSites);
 }
 

@@ -108,7 +108,7 @@ routes:
 | `shared/chrome-copy-instruction` | State the chrome copy rule for the per-site `chrome.json` file. | The prep step or a chrome repair unit writes `chrome.json`. | yes | editorial_identity, section-root display titles | valid `04-content/chrome.json` |
 | `shared/cross-site-copy-rule` | Single source of the cross-site copy rule and exemptions. | Writer guidance, the verify judgment step, and paragraph copy repairs. | yes | evidence draft | none — instruction file |
 | `shared/display-copy-rule` | Single source of the home display copy rule. | The context builder includes it once for the display create and display repair dispatches; the targeted subroutines point here. | yes | none | none — instruction file |
-| `shared/repair-page-procedure` | Single source of the page-repair item resolutions and shared mechanics for `paragraphs`, `links` and `review` repairs. | The context builder includes it once for a batch carrying a page-repair unit; the targeted repair docs point here. | yes | none | none — instruction file |
+| `shared/repair-page-procedure` | Single source of the shared repair mechanics for `paragraphs`, `links` and `review` repairs. | The context builder includes it once for a batch carrying a page-repair unit; the targeted repair docs point here. | yes | none | none — instruction file |
 
 
 The `prep`, `finalize` and `verify` routes are the script-backed network phases of the batch lane; the batch worker skill is `write-satellite-batch`.
