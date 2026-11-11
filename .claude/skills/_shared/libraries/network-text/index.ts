@@ -18,6 +18,7 @@ import MarkdownIt, { type Token } from 'markdown-it';
 import { parse } from 'node-html-parser';
 import { SentenceSplitterSyntax, split } from 'sentence-splitter';
 import { normalizeSentence } from '../sentence-normalize';
+export { normalizeSentence };
 import {
   chromeStrings,
   normalizeChromeString,
@@ -849,7 +850,7 @@ function collectSite(
         chromeNorm: null, role: 'body-sentence', owner: 'writer', lane: 'content',
         exempt: exemptNorms.has(norm)
           || isDossierRow({ norm, olOrd: unit.olOrd, liOrd: unit.liOrd }, dataRows)
-          || !withinFloor(unit),
+          || (unit.kind !== 'sentence' && !withinFloor(unit)),
       });
     }
     for (const heading of headings) {
@@ -943,10 +944,10 @@ function collectSite(
 
   // --- link plan client anchors (plan-made, never a carrier)
   const linkPlanRel = '04-content/link-plan.json';
-  const linkPlan = readJson(join(siteRoot, linkPlanRel)) as { pages?: { slug?: string; client_link?: { anchor_text?: unknown } }[] } | null;
-  for (const page of linkPlan?.pages ?? []) {
+  const linkPlan = readJson(join(siteRoot, linkPlanRel)) as { pages?: Record<string, { client_link?: { anchor_text?: unknown } }> } | null;
+  for (const [slug, page] of Object.entries(linkPlan?.pages ?? {})) {
     if (typeof page.client_link?.anchor_text === 'string') {
-      pushEntry(entries, siteId, linkPlanRel, 'client_link.anchor_text', page.slug ?? null, page.client_link.anchor_text, 'label', 'plan', null, false);
+      pushEntry(entries, siteId, linkPlanRel, 'client_link.anchor_text', slug, page.client_link.anchor_text, 'label', 'plan', null, false);
     }
   }
 

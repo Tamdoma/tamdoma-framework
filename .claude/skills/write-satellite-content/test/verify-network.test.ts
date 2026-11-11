@@ -3743,8 +3743,11 @@ describe('verify-network', () => {
       expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
       const repairs = readRepairs(repo).repairs;
       const units = repairs.map((e) => e.unit_id).sort();
-      expect(units).toEqual(['site-1/page-01', 'site-2/page-01']);
-      for (const entry of repairs) {
+      // site-2's '/about' nav label now collides with site-1's plan-owned
+      // sitemap display title 'About' (cross-source comparison): the chrome
+      // side is the only carrier, so a chrome unit joins the heading units.
+      expect(units).toEqual(['site-1/page-01', 'site-2/chrome', 'site-2/page-01']);
+      for (const entry of repairs.filter((e) => e.unit_type === 'page')) {
         const items = (entry.items as string[]).filter((item) => item.startsWith('cross_site_heading_repeat:'));
         expect(items.length, entry.unit_id + ' heading items ' + JSON.stringify(items)).toBe(1);
         expect(items[0]).toContain('Shared frame');
@@ -4317,6 +4320,7 @@ describe('verify-network', () => {
     });
     // The read-only ledger peer contributes chrome strings but is not an
     // affected site, so it never receives the chrome_copy_repeat item.
+    writePage(repo, 'peer-9', 'page-01', 'article', 'peer-9 body text stands alone.\n');
     writeWeaveManifest(repo, 'peer-9', [{ slug: 'page-01', kind: 'article', judgments: [], links: [] }]);
     writeChrome(repo, 'peer-9', {
       nav_labels: { '/topics': 'Peer Topics', '/about': 'Shared Label' }
@@ -5790,7 +5794,10 @@ describe('dilutor overlap', () => {
       contentSite(repo, siteId, U_OVER);
       writeDilutors(repo, siteId, { 'page-01': [U_ENTRY] });
     }
-    // The peer non-keeper: a saved dilutors.json and nothing else.
+    // The peer non-keeper: a saved dilutors.json on a compared peer, so it
+    // also holds the manifest row and page the comparison requires.
+    writePage(repo, 'site-5', 'page-01', 'article', 'site-5 page-01 text stands alone.\n');
+    writeWeaveManifest(repo, 'site-5', [{ slug: 'page-01', kind: 'article', judgments: [], links: [] }]);
     writeDilutors(repo, 'site-5', { 'page-01': [U_ENTRY] });
     const handoff = writeGateHandoff(repo);
 
@@ -6115,6 +6122,8 @@ describe('dilutor overlap', () => {
         { slug: 'page-04', bodyUrl: NEW_C, rowUrl: U_OVER, manifestUrl: NEW_C }
       ]);
       for (const siteId of ['site-1', 'site-2', 'site-3']) {
+        writePage(repo, siteId, 'page-01', 'article', siteId + ' page-01 text stands alone.\n');
+        writeWeaveManifest(repo, siteId, [{ slug: 'page-01', kind: 'article', judgments: [], links: [] }]);
         writeDilutors(repo, siteId, { 'page-01': [U_ENTRY] });
       }
       for (const ideaId of ['idea-g2', 'idea-g3', 'idea-g4']) {
@@ -6354,6 +6363,13 @@ describe('withdrawn link halt', () => {
     return siteBody(siteId, slug) + '\nSee [old reference](' + url + ') on ' + siteId + ' ' + slug + '.\n';
   }
 
+  // A compared peer with no link rows: manifest plus one plain body, the
+  // minimum required surface. The linking shapes stay on peerPage.
+  function peerShell(repo: RepoFixture, siteId: string): void {
+    writePage(repo, siteId, 'page-01', 'article', siteId + ' notes stand alone.\n');
+    writeWeaveManifest(repo, siteId, [{ slug: 'page-01', kind: 'article', links: [] }]);
+  }
+
   // A peer's written page: manifest row plus body, nothing else. Peers are
   // read through the manifest and body files only.
   function peerPage(repo: RepoFixture, siteId: string, slug: string, url: string): void {
@@ -6392,6 +6408,7 @@ describe('withdrawn link halt', () => {
       gate_intent: null
     }]);
     writeWithdrawn(repo, [W]);
+    peerShell(repo, 'site-2');
     linkingSite(repo, 'site-1', ['page-01', 'page-02'], W);
     peerPage(repo, 'site-9', 'page-01', W);
     // page-02's body carries no W link while its manifest row still does: a
@@ -6454,6 +6471,7 @@ describe('withdrawn link halt', () => {
     // recorded pending idea never became a repair for a read-only site.
     deployedEntry(repo, ['site-2']);
     writeWithdrawn(repo, [W]);
+    peerShell(repo, 'site-2');
     writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'page-01' }]);
     writePage(repo, 'site-1', 'page-01', 'article', siteBody('site-1', 'page-01'));
     writeBrief(repo, 'site-1', 'page-01', 'article');
@@ -6489,6 +6507,7 @@ describe('withdrawn link halt', () => {
       gate_intent: null
     }]);
     writeWithdrawn(repo, [W]);
+    peerShell(repo, 'site-2');
     linkingSite(repo, 'site-1', ['page-01', 'page-02'], W);
     writeChoice(repo, 'site-1', 'cycle-1', 'idea-apply', {
       cycle_id: 'cycle-1',
@@ -6527,6 +6546,7 @@ describe('withdrawn link halt', () => {
       gate_intent: null
     }]);
     writeWithdrawn(repo, [W]);
+    peerShell(repo, 'site-2');
     linkingSite(repo, 'site-1', ['page-01'], W);
     const handoff = writeGateHandoff(repo);
 
@@ -6557,6 +6577,7 @@ describe('withdrawn link halt', () => {
       gate_intent: null
     }]);
     writeWithdrawn(repo, [W, W2, SWAP_W, APPLIED_W]);
+    peerShell(repo, 'site-2');
     linkingSite(repo, 'site-1', ['page-01', 'page-02', 'page-03'], W);
     writeLinkPlan(repo, 'site-1', 'footer', ['page-01', 'page-02', 'page-03', 'page-04', 'page-05'].map((slug) => ({ slug })));
     // page-04 still links the withdrawn URL its applied idea selected.
@@ -6640,6 +6661,7 @@ describe('withdrawn link halt', () => {
       gate_intent: null
     }]);
     writeWithdrawn(repo, [W, SWAP_W]);
+    peerShell(repo, 'site-2');
     linkingSite(repo, 'site-1', slugs, W);
     // Placed dilutors record in dilutors.json; the repair brief reads the
     // placed URL from there so the withdrawn link stays assembly-legal.
@@ -6711,6 +6733,7 @@ describe('withdrawn link halt', () => {
       gate_intent: null
     }]);
     writeWithdrawn(repo, [W]);
+    peerShell(repo, 'site-2');
     linkingSite(repo, 'site-1', ['page-01', 'page-02'], W);
     writeDilutors(repo, 'site-1', { 'page-01': [{ url: W, title: 'old reference' }] });
     writeChoice(repo, 'site-1', 'cycle-1', 'idea-g1', {
@@ -8353,7 +8376,7 @@ describe('network text inventory', () => {
     invSite(repo, 'site-2', { meta: REPEAT_META,
       body: 'See `' + REPEAT_SENTENCE + '` there.\n\n<div><p>' + REPEAT_SENTENCE + '</p></div>\n\n- ' + REPEAT_LABEL + '\n' });
     invSite(repo, 'site-3', { meta: 'Short meta note.',
-      body: '| col |\n| ' + REPEAT_SENTENCE + ' |\n\n' + REPEAT_LABEL + ' plain.\n' });
+      body: '| col |\n| --- |\n| ' + REPEAT_SENTENCE + ' |\n\n' + REPEAT_LABEL + ' plain.\n' });
     const handoff = writeGateHandoff(repo);
 
     const r = await runVerify(repo, handoff);
@@ -8435,7 +8458,7 @@ describe('network text inventory', () => {
     writeConfig(repo, sites);
     writeLedger(repo, sites, [{
       cycle_id: 'cycle-1', opened_at: '2026-09-02T00:00:00Z', gate_intent: null,
-      sites: [cycleSite('site-1', []), cycleSite('site-9', [pendingIdea({ kind: 'refresh', idea_id: 'idea-1', slug: 'page-01', source_body_sha256: 'sha', angle: 'a', rationale: 'r' })])]
+      sites: [cycleSite('site-1', []), cycleSite('site-9', [pendingIdea({ kind: 'refresh', idea_id: 'idea-1', slug: 'page-01', source_body_sha256: sha256('site-9-page-01'), angle: 'a', rationale: 'r' })])]
     }], undefined, { 'site-4': 'live', 'site-5': 'archived', 'site-6': 'handed_off', 'site-9': 'live' });
     writeProviders(repo);
     for (const siteId of sites) {
