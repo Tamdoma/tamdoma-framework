@@ -255,7 +255,7 @@ const PLAN_COMPLETED_ENTRY = {
   input_hash: hash('plan-input'), output_hash: hash('plan-output'), deliverables: [], error: null
 };
 
-function writeLedger(repo: RepoFixture, siteIds: string[], cycles: unknown[] | null, copyRepairs?: Record<string, unknown[]>): void {
+function writeLedger(repo: RepoFixture, siteIds: string[], cycles: unknown[] | null, copyRepairs?: Record<string, unknown[]>, states?: Record<string, string>): void {
   writeJson(path.join(repo.control, 'ledger.json'), {
     _schema_version: '0.4.0',
     network_id: NETWORK_ID,
@@ -266,7 +266,7 @@ function writeLedger(repo: RepoFixture, siteIds: string[], cycles: unknown[] | n
     sites: siteIds.map((id) => ({
       site_id: id,
       site_type: 'info_or_blog',
-      current_state: 'live',
+      current_state: states?.[id] ?? 'built',
       artifact_root: 'seo/satellite-network/' + NETWORK_ID + '/' + id,
       domain: { mode: 'new', name: id.replace('-', '') + '.example', status: 'purchased' },
       drip_state: 'pending',
@@ -330,7 +330,7 @@ function writeBriefWith(repo: RepoFixture, siteId: string, slug: string, kind: s
   });
 }
 
-function writePage(repo: RepoFixture, siteId: string, slug: string, kind: string, body: string): string {
+function writePage(repo: RepoFixture, siteId: string, slug: string, kind: string, body: string, frontmatter: Record<string, unknown> = {}): string {
   const pagePath = path.join(contentDir(repo, siteId), 'pages', slug + '.md');
   writeFile(
     pagePath,
@@ -339,12 +339,13 @@ function writePage(repo: RepoFixture, siteId: string, slug: string, kind: string
       kind,
       _schema_version: '2.0.0',
       title: slug,
-      meta_description: 'Description for ' + slug,
+      meta_description: 'Description for ' + slug + ' on ' + siteId,
       schema_payload_path: '02-schema/schema.json',
       url_path: '/' + slug,
       _weaver_seed: 'seed',
       _weaver_skill_version: '0.1.0',
-      _weave_run_id: 'run-1'
+      _weave_run_id: 'run-1',
+      ...frontmatter
     }, body)
   );
   return pagePath;
@@ -2424,7 +2425,7 @@ describe('verify-network', () => {
     expect(fs.readFileSync(path.join(contentDir(repo, 'peer-9'), 'weave-manifest.json'), 'utf8')).toBe(peerBefore);
   });
 
-  test('cross-site repeat: a peer with a missing content dir is skipped without halt', async () => {
+  test('cross-site repeat: a peer with a missing content dir halts INPUT_FAILURE naming site and file', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeLedger(repo, ['site-1', 'peer-gone'], null);
@@ -2435,12 +2436,18 @@ describe('verify-network', () => {
     writeBrief(repo, 'site-1', 'about', 'about');
     writeEvidence(repo, 'site-1', 'about');
     writeWeaveManifest(repo, 'site-1', [{ slug: 'about', kind: 'about', judgments: [], links: [] }]);
-    // peer-gone has a ledger row but no artifact dir at all.
+    // peer-gone has a ledger row but no artifact dir at all: the required
+    // weave-manifest is the unreadable required surface, an input failure,
+    // not a quiet skip.
     const handoff = writeGateHandoff(repo);
 
     const r = await runVerify(repo, handoff);
-    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
-    expect(readRepairs(repo).repairs).toEqual([]);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(1);
+    expect(r.stderr).toContain('VERIFY_INPUT_FAILURE');
+    expect(r.stderr).toContain('peer-gone');
+    expect(r.stderr).toContain('weave-manifest.json');
+    expect(fs.existsSync(repairsPath(repo))).toBe(false);
+    expect(fs.existsSync(path.join(repo.artifact, 'peer-gone'))).toBe(false);
   });
 
   test('cross-site repeat: sentences matching supplied_facts values are skipped', async () => {
@@ -3736,8 +3743,11 @@ describe('verify-network', () => {
       expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
       const repairs = readRepairs(repo).repairs;
       const units = repairs.map((e) => e.unit_id).sort();
-      expect(units).toEqual(['site-1/page-01', 'site-2/page-01']);
-      for (const entry of repairs) {
+      // site-2's '/about' nav label now collides with site-1's plan-owned
+      // sitemap display title 'About' (cross-source comparison): the chrome
+      // side is the only carrier, so a chrome unit joins the heading units.
+      expect(units).toEqual(['site-1/page-01', 'site-2/chrome', 'site-2/page-01']);
+      for (const entry of repairs.filter((e) => e.unit_type === 'page')) {
         const items = (entry.items as string[]).filter((item) => item.startsWith('cross_site_heading_repeat:'));
         expect(items.length, entry.unit_id + ' heading items ' + JSON.stringify(items)).toBe(1);
         expect(items[0]).toContain('Shared frame');
@@ -3912,30 +3922,25 @@ describe('verify-network', () => {
       expect(fs.existsSync(repairsPath(repo))).toBe(false);
     });
 
-    test('criterion 2: a peer with missing content contributes no headings and receives no repair', async () => {
+    test('criterion 2: a peer with missing content halts INPUT_FAILURE and receives no repair', async () => {
       const repo = makeRepo();
       writeConfig(repo, ['site-1']);
       writeLedger(repo, ['site-1', 'peer-9'], null);
       writeProviders(repo);
       headingSite(repo, 'site-1', { home: 'site-1 own notes.\n\n## Shared frame\n\nsite-1 close.\n' });
-      // The peer's manifest row names a page that never landed: the read-only
-      // contract shrinks its surface to nothing instead of halting or
-      // flagging, and nothing is written under the peer dir.
+      // The peer's manifest row names a page that never landed. A compared
+      // site's required surface that is unreadable is a failure naming site
+      // and file, not a quieter surface.
       writeWeaveManifest(repo, 'peer-9', [{ slug: 'home', kind: 'article' }]);
       const peerBefore = fs.readFileSync(path.join(contentDir(repo, 'peer-9'), 'weave-manifest.json'), 'utf8');
       const handoff = writeGateHandoff(repo);
 
       const r = await runVerify(repo, handoff);
-      expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
-      const evidence = JSON.parse(fs.readFileSync(copyEvidencePath(repo), 'utf8')) as {
-        sites: { site_id: string; read_only: boolean; pages: { slug: string; body_sha256: string | null; headings: string[] }[] }[];
-      };
-      expect(evidence.sites.map((site) => site.site_id)).toEqual(['site-1', 'peer-9']);
-      const peer = evidence.sites[1];
-      expect(peer.read_only).toBe(true);
-      expect(peer.pages[0].body_sha256).toBeNull();
-      expect(peer.pages[0].headings).toEqual([]);
-      expect(readRepairs(repo).repairs).toEqual([]);
+      expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(1);
+      expect(r.stderr).toContain('VERIFY_INPUT_FAILURE');
+      expect(r.stderr).toContain('peer-9');
+      expect(r.stderr).toContain('pages' + path.sep + 'home.md');
+      expect(fs.existsSync(repairsPath(repo))).toBe(false);
       expect(fs.existsSync(path.join(contentDir(repo, 'peer-9'), 'briefs'))).toBe(false);
       expect(fs.readFileSync(path.join(contentDir(repo, 'peer-9'), 'weave-manifest.json'), 'utf8')).toBe(peerBefore);
     });
@@ -4315,6 +4320,7 @@ describe('verify-network', () => {
     });
     // The read-only ledger peer contributes chrome strings but is not an
     // affected site, so it never receives the chrome_copy_repeat item.
+    writePage(repo, 'peer-9', 'page-01', 'article', 'peer-9 body text stands alone.\n');
     writeWeaveManifest(repo, 'peer-9', [{ slug: 'page-01', kind: 'article', judgments: [], links: [] }]);
     writeChrome(repo, 'peer-9', {
       nav_labels: { '/topics': 'Peer Topics', '/about': 'Shared Label' }
@@ -5788,7 +5794,10 @@ describe('dilutor overlap', () => {
       contentSite(repo, siteId, U_OVER);
       writeDilutors(repo, siteId, { 'page-01': [U_ENTRY] });
     }
-    // The peer non-keeper: a saved dilutors.json and nothing else.
+    // The peer non-keeper: a saved dilutors.json on a compared peer, so it
+    // also holds the manifest row and page the comparison requires.
+    writePage(repo, 'site-5', 'page-01', 'article', 'site-5 page-01 text stands alone.\n');
+    writeWeaveManifest(repo, 'site-5', [{ slug: 'page-01', kind: 'article', judgments: [], links: [] }]);
     writeDilutors(repo, 'site-5', { 'page-01': [U_ENTRY] });
     const handoff = writeGateHandoff(repo);
 
@@ -6113,6 +6122,8 @@ describe('dilutor overlap', () => {
         { slug: 'page-04', bodyUrl: NEW_C, rowUrl: U_OVER, manifestUrl: NEW_C }
       ]);
       for (const siteId of ['site-1', 'site-2', 'site-3']) {
+        writePage(repo, siteId, 'page-01', 'article', siteId + ' page-01 text stands alone.\n');
+        writeWeaveManifest(repo, siteId, [{ slug: 'page-01', kind: 'article', judgments: [], links: [] }]);
         writeDilutors(repo, siteId, { 'page-01': [U_ENTRY] });
       }
       for (const ideaId of ['idea-g2', 'idea-g3', 'idea-g4']) {
@@ -6352,6 +6363,13 @@ describe('withdrawn link halt', () => {
     return siteBody(siteId, slug) + '\nSee [old reference](' + url + ') on ' + siteId + ' ' + slug + '.\n';
   }
 
+  // A compared peer with no link rows: manifest plus one plain body, the
+  // minimum required surface. The linking shapes stay on peerPage.
+  function peerShell(repo: RepoFixture, siteId: string): void {
+    writePage(repo, siteId, 'page-01', 'article', siteId + ' notes stand alone.\n');
+    writeWeaveManifest(repo, siteId, [{ slug: 'page-01', kind: 'article', links: [] }]);
+  }
+
   // A peer's written page: manifest row plus body, nothing else. Peers are
   // read through the manifest and body files only.
   function peerPage(repo: RepoFixture, siteId: string, slug: string, url: string): void {
@@ -6390,6 +6408,7 @@ describe('withdrawn link halt', () => {
       gate_intent: null
     }]);
     writeWithdrawn(repo, [W]);
+    peerShell(repo, 'site-2');
     linkingSite(repo, 'site-1', ['page-01', 'page-02'], W);
     peerPage(repo, 'site-9', 'page-01', W);
     // page-02's body carries no W link while its manifest row still does: a
@@ -6452,6 +6471,7 @@ describe('withdrawn link halt', () => {
     // recorded pending idea never became a repair for a read-only site.
     deployedEntry(repo, ['site-2']);
     writeWithdrawn(repo, [W]);
+    peerShell(repo, 'site-2');
     writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'page-01' }]);
     writePage(repo, 'site-1', 'page-01', 'article', siteBody('site-1', 'page-01'));
     writeBrief(repo, 'site-1', 'page-01', 'article');
@@ -6487,6 +6507,7 @@ describe('withdrawn link halt', () => {
       gate_intent: null
     }]);
     writeWithdrawn(repo, [W]);
+    peerShell(repo, 'site-2');
     linkingSite(repo, 'site-1', ['page-01', 'page-02'], W);
     writeChoice(repo, 'site-1', 'cycle-1', 'idea-apply', {
       cycle_id: 'cycle-1',
@@ -6525,6 +6546,7 @@ describe('withdrawn link halt', () => {
       gate_intent: null
     }]);
     writeWithdrawn(repo, [W]);
+    peerShell(repo, 'site-2');
     linkingSite(repo, 'site-1', ['page-01'], W);
     const handoff = writeGateHandoff(repo);
 
@@ -6555,6 +6577,7 @@ describe('withdrawn link halt', () => {
       gate_intent: null
     }]);
     writeWithdrawn(repo, [W, W2, SWAP_W, APPLIED_W]);
+    peerShell(repo, 'site-2');
     linkingSite(repo, 'site-1', ['page-01', 'page-02', 'page-03'], W);
     writeLinkPlan(repo, 'site-1', 'footer', ['page-01', 'page-02', 'page-03', 'page-04', 'page-05'].map((slug) => ({ slug })));
     // page-04 still links the withdrawn URL its applied idea selected.
@@ -6638,6 +6661,7 @@ describe('withdrawn link halt', () => {
       gate_intent: null
     }]);
     writeWithdrawn(repo, [W, SWAP_W]);
+    peerShell(repo, 'site-2');
     linkingSite(repo, 'site-1', slugs, W);
     // Placed dilutors record in dilutors.json; the repair brief reads the
     // placed URL from there so the withdrawn link stays assembly-legal.
@@ -6709,6 +6733,7 @@ describe('withdrawn link halt', () => {
       gate_intent: null
     }]);
     writeWithdrawn(repo, [W]);
+    peerShell(repo, 'site-2');
     linkingSite(repo, 'site-1', ['page-01', 'page-02'], W);
     writeDilutors(repo, 'site-1', { 'page-01': [{ url: W, title: 'old reference' }] });
     writeChoice(repo, 'site-1', 'cycle-1', 'idea-g1', {
@@ -8189,5 +8214,506 @@ describe('provider-ranking chain', () => {
     const itemListMatch = html.match(/"ItemList"[^<]+/);
     expect(itemListMatch, 'JSON-LD ItemList').not.toBeNull();
     expect(itemListMatch![0]).toContain('"position":12,"name":"Aurora Budget Plumbing"');
+  });
+});
+
+// network-text-inventory: content verify reads one registered surface per
+// compared site through the shared collector. Site modes come from the
+// ledger row; every compared site owes its required surface; source
+// families group by role rules; plan-owned and designer/photo lanes never
+// carry a content-verify finding.
+describe('network text inventory', () => {
+  const REPEAT_SENTENCE = 'Nine tents stood in a row under the grey morning sky.';
+  const REPEAT_HEADING = 'North Reach Field Notes';
+  const REPEAT_META = 'Local care notes written for patient readers.';
+  const REPEAT_LABEL = 'Contact';
+  const DISPLAY_GEO = {
+    target_city: 'Tucson',
+    providers: [{
+      name: 'Client Co',
+      website: { value: 'https://client.example/', source_url: 'https://dossier.example/client', observed_at: '2026-09-01' },
+      city: { value: 'Tucson', source_url: 'https://dossier.example/client-city', observed_at: '2026-09-01' },
+      google_rating: { value: 4.9, source_url: 'https://dossier.example/client-rating', observed_at: '2026-09-01' },
+      google_review_count: null,
+      google_business_profile: null,
+      facts: []
+    }],
+    ranking: {
+      criterion: 'google_rating', direction: 'desc', label: 'top rated', order: ['Client Co'],
+      evidence: [{ provider: 'Client Co', value: 4.9, source_url: 'https://dossier.example/client-rating', observed_at: '2026-09-01' }]
+    }
+  };
+
+  // One compared site: the live-site renderer surface plus a body and any
+  // per-test overrides. States are passed through the ledger row.
+  function invSite(repo: RepoFixture, siteId: string, opts: {
+    body?: string;
+    slug?: string;
+    meta?: string;
+    evidenceMeta?: string;
+    title?: string;
+    chrome?: Record<string, unknown>;
+    display?: Record<string, unknown>;
+    packageChrome?: string;
+    photos?: Record<string, unknown>[];
+    displayTitle?: string;
+  } = {}): void {
+    const slug = opts.slug ?? 'page-01';
+    const body = opts.body ?? ('opening notes for ' + siteId + ' page one.\n\nclosing notes for ' + siteId + ' here.\n');
+    writeLinkPlan(repo, siteId, 'footer', [{ slug }]);
+    writePage(repo, siteId, slug, 'article', body, {
+      ...(opts.meta === undefined ? {} : { meta_description: opts.meta }),
+      ...(opts.title === undefined ? {} : { title: opts.title })
+    });
+    writeBrief(repo, siteId, slug, 'article');
+    writeEvidence(repo, siteId, slug, {
+      ...(opts.meta === undefined ? {} : { metaDescription: opts.evidenceMeta ?? opts.meta })
+    });
+    writeWeaveManifest(repo, siteId, [{ slug, kind: 'article', judgments: [], links: [] }]);
+    if (opts.displayTitle !== undefined) {
+      writeSitemap(repo, siteId, 'info_or_blog', [
+        { url_path: '/topics', slug: 'topics', page_kind: 'topic_hub', display_title: 'Topics ' + siteId },
+        { url_path: '/' + slug, slug, page_kind: 'article', display_title: opts.displayTitle }
+      ]);
+    }
+    if (opts.chrome !== undefined) writeChrome(repo, siteId, opts.chrome);
+    writeJson(path.join(repo.artifact, siteId, '02-schema', 'schema.json'), {
+      _schema_version: '0.1.0', site_id: siteId, pages: { [slug]: { payload: { '@type': 'Article' } } }
+    });
+    if (opts.display !== undefined) writeJson(path.join(contentDir(repo, siteId), 'home-display.json'), opts.display);
+    if (opts.packageChrome !== undefined) {
+      const pkgDir = path.join(repo.artifact, siteId, '05-design-system', 'site-design');
+      writeJson(path.join(pkgDir, 'manifest.json'), {
+        manifest_version: 2, cycle: 1, revision: 1, repairs_used: 0, theme_mode: 'light',
+        direction: 'ltr', palette: {}, fonts: [], acceptance: {},
+        templates: { article: 'article.html' }, chrome: 'chrome.html',
+        stylesheet: 'site.css', logo: 'logo.svg', mark: 'mark.svg'
+      });
+      writeFile(path.join(pkgDir, 'chrome.html'), opts.packageChrome);
+      writeFile(path.join(pkgDir, 'article.html'), '<article>{{{body}}}</article>');
+      writeFile(path.join(pkgDir, 'site.css'), 'body { margin: 0; }');
+      writeFile(path.join(pkgDir, 'logo.svg'), '<svg><text>' + siteId + ' logo</text></svg>');
+      writeFile(path.join(pkgDir, 'mark.svg'), '<svg></svg>');
+    }
+    if (opts.photos !== undefined) writeJson(path.join(repo.artifact, siteId, '06-images', 'photos.json'), { _schema_version: '1.0.0', entries: opts.photos, _content_hashes: {} });
+  }
+
+  const EVIDENCE_GOLDEN_SITES = [
+    {
+        "site_id": "site-1",
+        "read_only": false,
+        "pages": [
+            {
+                "slug": "about",
+                "kind": "about",
+                "body_sha256": "5b821261ae390e37bf657035e9238bba0823e080cd430806dca68154fa3a844d",
+                "headings": [],
+                "opening_paragraph": "we read every spec sheet ourselves.",
+                "client_mentions": [],
+                "heading_sequence": [],
+                "exempt_sentences": []
+            }
+        ]
+    },
+    {
+        "site_id": "site-2",
+        "read_only": false,
+        "pages": [
+            {
+                "slug": "about",
+                "kind": "about",
+                "body_sha256": "5dd18334f5b16d59febb2938356cf52be90a1471e1dd06f3629539552150028b",
+                "headings": [],
+                "opening_paragraph": "we log every fixture reading twice.",
+                "client_mentions": [],
+                "heading_sequence": [],
+                "exempt_sentences": []
+            }
+        ]
+    }
+];
+
+  function findUnit(findings: Record<string, unknown>[], unitId: string): Record<string, unknown> | undefined {
+    return findings.find((unit) => unit.unit_id === unitId);
+  }
+
+  test('criterion 1: slim ten-site run flags shared sentence, heading and chrome on every writable carrier', async () => {
+    const repo = makeRepo();
+    const sites = ['site-1', 'site-2', 'site-3', 'site-4', 'site-5', 'site-6', 'site-7', 'site-8', 'site-9', 'site-10'];
+    writeConfig(repo, sites);
+    writeLedger(repo, sites, null);
+    writeProviders(repo);
+    for (const siteId of sites) {
+      invSite(repo, siteId, { body: 'opening notes for ' + siteId + '.\n\n' + REPEAT_SENTENCE + '\n\n## ' + REPEAT_HEADING + '\n\nclose ' + siteId + '.\n' });
+      writeChrome(repo, siteId, { footer_line: 'Serving homes with plain records every week.' });
+    }
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const doc = JSON.parse(fs.readFileSync(findingsPath(repo), 'utf8')) as { findings: { unit_id: string; items: string[] }[] };
+    for (const siteId of sites) {
+      const page = findUnit(doc.findings, siteId + '/page-01')!;
+      expect(page, siteId + ' page findings').toBeDefined();
+      const items = page.items as string[];
+      expect(items.some((item) => item.startsWith('cross_site_sentence_repeat:') && item.includes('Nine tents stood'))).toBe(true);
+      expect(items.some((item) => item.startsWith('cross_site_heading_repeat:') && item.includes(REPEAT_HEADING))).toBe(true);
+      const chrome = findUnit(doc.findings, siteId + '/chrome')!;
+      expect((chrome.items as string[]).some((item) => item.startsWith('chrome_copy_repeat:'))).toBe(true);
+    }
+    const repairs = readRepairs(repo);
+    expect(repairs.repairs.length).toBeGreaterThan(0);
+    expect(repairs.repairs.every((entry) => (entry.unit_id as string).startsWith('site-'))).toBe(true);
+  });
+
+  test('criterion 2: inline code, raw HTML and table cells join; meta needs four words; list items have no minimum', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1', 'site-2', 'site-3']);
+    writeLedger(repo, ['site-1', 'site-2', 'site-3'], null);
+    writeProviders(repo);
+    invSite(repo, 'site-1', { meta: REPEAT_META,
+      body: REPEAT_SENTENCE + '\n\n- ' + REPEAT_LABEL + '\n' });
+    invSite(repo, 'site-2', { meta: REPEAT_META,
+      body: 'See `' + REPEAT_SENTENCE + '` there.\n\n<div><p>' + REPEAT_SENTENCE + '</p></div>\n\n- ' + REPEAT_LABEL + '\n' });
+    invSite(repo, 'site-3', { meta: 'Short meta note.',
+      body: '| col |\n| --- |\n| ' + REPEAT_SENTENCE + ' |\n\n' + REPEAT_LABEL + ' plain.\n' });
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const doc = JSON.parse(fs.readFileSync(findingsPath(repo), 'utf8')) as { findings: { unit_id: string; items: string[] }[] };
+    for (const siteId of ['site-1', 'site-2']) {
+      const items = findUnit(doc.findings, siteId + '/page-01')!.items as string[];
+      expect(items.some((item) => item.startsWith('meta_description_repeat:') && item.includes(REPEAT_META))).toBe(true);
+      expect(items.some((item) => item.startsWith('cross_site_sentence_repeat:') && item.includes('Nine tents'))).toBe(true);
+      expect(items.some((item) => item.startsWith('cross_site_sentence_repeat:') && item.includes('Contact'))).toBe(true);
+    }
+    const s3 = findUnit(doc.findings, 'site-3/page-01')!.items as string[];
+    expect(s3.some((item) => item.startsWith('cross_site_sentence_repeat:') && item.includes('Nine tents'))).toBe(true);
+    // site-3's 3-word meta joins nothing; site-3's plain 'Contact plain' list
+    // text differs, and its non-list 'Contact' usage is a sentence under four
+    // words so it never joins site-1/2's list item.
+    expect(s3.some((item) => item.includes('meta_description_repeat'))).toBe(false);
+  });
+
+  test('criterion 3: one comparison covers body, display, package and alt text; only the colliding side flags', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1', 'site-2', 'site-3', 'site-7']);
+    writeLedger(repo, ['site-1', 'site-2', 'site-3', 'site-7'], null);
+    writeProviders(repo, [DISPLAY_GEO]);
+    invSite(repo, 'site-1', { body: 'site-1 opens here.\n\n## ' + REPEAT_HEADING + '\n\nsite-1 closes here.\n' });
+    invSite(repo, 'site-2', {
+      display: { schema_version: 1, headline: { text: REPEAT_HEADING, claims: [] }, lines: [] },
+      packageChrome: '<header><p>{{site.nav}}</p></header>'
+    });
+    invSite(repo, 'site-3', { photos: [{ file: 'crew.jpg', page: 'home', placement: 'hero-image', target: 'hero', decorative: false, alt: REPEAT_HEADING }] });
+    invSite(repo, 'site-7', { packageChrome: '<header><h1>' + REPEAT_HEADING + '</h1></header>' });
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const doc = JSON.parse(fs.readFileSync(findingsPath(repo), 'utf8')) as { findings: { unit_id: string; items: string[] }[] };
+    const s1 = findUnit(doc.findings, 'site-1/page-01')!.items as string[];
+    expect(s1.some((item) => item.startsWith('cross_site_heading_repeat:') && item.includes('site-2'))).toBe(true);
+    const s2 = findUnit(doc.findings, 'site-2/home-display')!;
+    expect(s2).toBeDefined();
+    expect((s2.items as string[]).some((item) => item.startsWith('home_display_repeat:'))).toBe(true);
+    // The design and photo lanes never carry a content-verify finding.
+    expect(doc.findings.every((unit) => !(unit.unit_id as string).startsWith('site-7'))).toBe(true);
+    expect(doc.findings.every((unit) => !(unit.unit_id as string).includes('photos'))).toBe(true);
+    const repairs = readRepairs(repo).repairs;
+    const displayRepair = repairs.find((entry) => entry.unit_id === 'site-2/home-display');
+    expect(displayRepair, 'display repair emitted').toBeDefined();
+    const spec = JSON.parse(fs.readFileSync(repairSpecAbs(repo, displayRepair!), 'utf8')) as {
+      colliding_fields?: unknown; peer_strings?: unknown;
+    };
+    expect(spec.colliding_fields).toEqual(['headline']);
+    expect(JSON.stringify(spec.peer_strings)).toContain('site-1');
+  });
+
+  test('photo inventory compares renderer-shaped alt entries as the only peer match', async () => {
+    const repo: RepoFixture = makeRepo();
+    const shared: string = 'crew gathers local notes';
+    writeConfig(repo, ['site-1', 'site-2']);
+    writeLedger(repo, ['site-1', 'site-2'], null);
+    writeProviders(repo);
+    invSite(repo, 'site-1', { body: 'site-1 opens here.\n\n## ' + shared + '\n', meta: 'first photo note' });
+    invSite(repo, 'site-2', { meta: 'second photo note' });
+    writeJson(path.join(repo.artifact, 'site-2', '06-images', 'photos.json'), {
+      _schema_version: '1.0.0',
+      entries: [{ file: 'crew.jpg', page: 'page-01', placement: 'hero-image', target: 'hero', decorative: false, alt: shared }],
+      _content_hashes: {}
+    });
+    const result: RunResult = await runVerify(repo, writeGateHandoff(repo));
+    expect(result.code, result.stderr).toBe(0);
+    const repairs: ReturnType<typeof readRepairs>['repairs'] = readRepairs(repo).repairs;
+    const entry: ReturnType<typeof readRepairs>['repairs'][number] = repairs.find((repair) => repair.unit_id === 'site-1/page-01')!;
+    expect(entry.items).toContain('cross_site_heading_repeat: "' + shared + '" also on site-2');
+    expect(repairs.some((repair) => String(repair.unit_id).startsWith('site-2/'))).toBe(false);
+  });
+
+  test('retained drafts never replace assembled page text in the inventory', async () => {
+    const repo: RepoFixture = makeRepo();
+    const draft: string = 'For local records choose ' + BODY_LINK_SENTINEL + ' today.\n';
+    const page: LinkPlanPage = { slug: 'page-01', page_kind: 'article', cross_links: [], client_link: { ...CLIENT, position: 'body' } };
+    const final: string = injectClientLink(draft, page).body;
+    writeConfig(repo, ['site-1', 'site-2']);
+    writeLedger(repo, ['site-1', 'site-2'], null);
+    writeProviders(repo);
+    for (const siteId of ['site-1', 'site-2']) {
+      invSite(repo, siteId, { body: final });
+      writeLinkPlan(repo, siteId, 'home', [{ slug: 'page-01' }], 'page-01');
+    }
+    writeFile(path.join(contentDir(repo, 'site-1'), 'bodies', 'page-01.body.md'), draft);
+    const result: RunResult = await runVerify(repo, writeGateHandoff(repo));
+    expect(result.code, result.stderr).toBe(0);
+    const repairs: ReturnType<typeof readRepairs>['repairs'] = readRepairs(repo).repairs;
+    for (const siteId of ['site-1', 'site-2']) {
+      const entry: ReturnType<typeof readRepairs>['repairs'][number] = repairs.find((repair) => repair.unit_id === siteId + '/page-01')!;
+      expect(entry.items).toContain('cross_site_sentence_repeat: "For local records choose Client Home today." also on ' + (siteId === 'site-1' ? 'site-2' : 'site-1'));
+    }
+  });
+
+  test('inventory eligibility follows normalized role lengths across source families', async () => {
+    const repo: RepoFixture = makeRepo();
+    writeConfig(repo, ['site-1', 'site-2']);
+    writeLedger(repo, ['site-1', 'site-2'], null);
+    writeProviders(repo);
+    invSite(repo, 'site-1', {
+      body: 'site-1 opens here.\n\n## call us\n\n## local notes\n\n## short alt\n\nkeep records.\n\nwell kept local records.\n\nsend notes home.\n',
+      meta: 'well kept local records'
+    });
+    invSite(repo, 'site-2', {
+      body: '<div><p>keep records.</p></div>\n\n| head |\n| --- |\n| well-kept local records |\n| send notes - home |\n',
+      meta: 'well-kept local records',
+      display: { schema_version: 1, headline: { text: 'site-2 unique headline', claims: [] }, lines: [{ text: 'local notes', claims: [] }] },
+      packageChrome: '<header><a href="tel:5550100">call us</a></header>'
+    });
+    writeJson(path.join(repo.artifact, 'site-2', '06-images', 'photos.json'), {
+      _schema_version: '1.0.0',
+      entries: [{ file: 'crew.jpg', page: 'page-01', placement: 'hero-image', target: 'hero', decorative: false, alt: 'short alt' }],
+      _content_hashes: {}
+    });
+    const result: RunResult = await runVerify(repo, writeGateHandoff(repo));
+    expect(result.code, result.stderr).toBe(0);
+    const repairs: ReturnType<typeof readRepairs>['repairs'] = readRepairs(repo).repairs;
+    for (const siteId of ['site-1', 'site-2']) {
+      const entry: ReturnType<typeof readRepairs>['repairs'][number] = repairs.find((repair) => repair.unit_id === siteId + '/page-01')!;
+      const items: string[] = entry.items as string[];
+      expect(items.some((item) => item.startsWith('cross_site_sentence_repeat:') && item.includes('keep records.'))).toBe(true);
+      expect(items.some((item) => item.startsWith('cross_site_sentence_repeat:') && item.includes('well kept local records'))).toBe(true);
+      expect(items.some((item) => item.startsWith('meta_description_repeat:'))).toBe(true);
+      expect(items.some((item) => item.startsWith('cross_site_heading_repeat:'))).toBe(false);
+      expect(items.some((item) => item.startsWith('cross_site_sentence_repeat:') && item.includes('send notes'))).toBe(false);
+    }
+    expect(repairs.some((repair) => repair.unit_type === 'display')).toBe(false);
+  });
+
+  test('a partial factual display claim never exempts the surrounding authored copy', async () => {
+    const repo: RepoFixture = makeRepo();
+    const shared: string = 'choose our calm local service, rated 4.9';
+    writeConfig(repo, ['site-1', 'site-2']);
+    writeLedger(repo, ['site-1', 'site-2'], null);
+    writeProviders(repo, [DISPLAY_GEO]);
+    invSite(repo, 'site-1', { body: 'site-1 opens here.\n\n## ' + shared + '\n' });
+    invSite(repo, 'site-2', {
+      packageChrome: '<header>{{site.nav}}</header>',
+      display: { schema_version: 1, headline: { text: shared, claims: [{
+        claim: 'rated 4.9', provider: 'Client Co',
+        dossier_ref: { kind: 'google_rating', key: 'google_rating' },
+        source_url: 'https://dossier.example/client-rating', observed_at: '2026-09-01'
+      }] }, lines: [] }
+    });
+    const result: RunResult = await runVerify(repo, writeGateHandoff(repo));
+    expect(result.code, result.stderr).toBe(0);
+    const repairs: ReturnType<typeof readRepairs>['repairs'] = readRepairs(repo).repairs;
+    const body: ReturnType<typeof readRepairs>['repairs'][number] = repairs.find((repair) => repair.unit_id === 'site-1/page-01')!;
+    expect((body.items as string[]).some((item) => item.startsWith('cross_site_heading_repeat:') && item.includes(shared))).toBe(true);
+    const display: ReturnType<typeof readRepairs>['repairs'][number] = repairs.find((repair) => repair.unit_id === 'site-2/home-display')!;
+    expect((display.items as string[]).some((item) => item.startsWith('home_display_repeat:'))).toBe(true);
+  });
+
+  test('a package-less peer display sidecar is outside the rendered comparison', async () => {
+    const repo: RepoFixture = makeRepo();
+    const shared: string = 'a calm place for local records';
+    writeConfig(repo, ['site-1', 'site-2']);
+    writeLedger(repo, ['site-1', 'site-2'], null);
+    writeProviders(repo);
+    invSite(repo, 'site-1', { body: 'site-1 opens here.\n\n## ' + shared + '\n', meta: 'first local note' });
+    invSite(repo, 'site-2', {
+      meta: 'second local note',
+      display: { schema_version: 1, headline: { text: shared, claims: [] }, lines: [] }
+    });
+    const result: RunResult = await runVerify(repo, writeGateHandoff(repo));
+    expect(result.code, result.stderr).toBe(0);
+    expect(readRepairs(repo).repairs).toEqual([]);
+  });
+
+  test('criterion 4: plan-owned text joins the comparison but never carries a finding', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1', 'site-2', 'site-3']);
+    writeLedger(repo, ['site-1', 'site-2', 'site-3'], null);
+    writeProviders(repo);
+    invSite(repo, 'site-1', { body: 'site-1 opens here.\n\n## ' + REPEAT_LABEL + '\n\nsite-1 closes here.\n' });
+    invSite(repo, 'site-2', { title: REPEAT_LABEL });
+    invSite(repo, 'site-3', { title: REPEAT_LABEL });
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const doc = JSON.parse(fs.readFileSync(findingsPath(repo), 'utf8')) as { findings: { unit_id: string; items: string[] }[] };
+    const s1 = findUnit(doc.findings, 'site-1/page-01')!.items as string[];
+    expect(s1.some((item) => item.startsWith('cross_site_heading_repeat:') && item.includes('Contact'))).toBe(true);
+    expect(findUnit(doc.findings, 'site-2/page-01')).toBeUndefined();
+    expect(findUnit(doc.findings, 'site-3/page-01')).toBeUndefined();
+    const repairs = readRepairs(repo).repairs;
+    expect(repairs.every((entry) => entry.unit_id === 'site-1/page-01')).toBe(true);
+  });
+
+  test('criterion 5: read-only and cycle-pages sites collide without carrying; archived sites are not compared', async () => {
+    const repo = makeRepo();
+    const sites = ['site-1', 'site-4', 'site-5', 'site-6', 'site-8', 'site-9'];
+    writeConfig(repo, sites);
+    writeLedger(repo, sites, [{
+      cycle_id: 'cycle-1', opened_at: '2026-09-02T00:00:00Z', gate_intent: null,
+      sites: [cycleSite('site-1', []), cycleSite('site-9', [pendingIdea({ kind: 'refresh', idea_id: 'idea-1', slug: 'page-01', source_body_sha256: sha256('site-9-page-01'), angle: 'a', rationale: 'r' })])]
+    }], undefined, { 'site-4': 'live', 'site-5': 'archived', 'site-6': 'handed_off', 'site-9': 'live' });
+    writeProviders(repo);
+    for (const siteId of sites) {
+      if (siteId === 'site-5') continue;
+      const writable = siteId === 'site-1' || siteId === 'site-9';
+      invSite(repo, siteId, {
+        body: siteId + ' opens here.\n\n## ' + REPEAT_HEADING + '\n\n' + (writable ? REPEAT_SENTENCE : siteId + ' closes here.\n')
+      });
+      if (writable) writeChrome(repo, siteId, { footer_line: 'Serving homes with plain records every week.' });
+    }
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const doc = JSON.parse(fs.readFileSync(findingsPath(repo), 'utf8')) as { findings: { unit_id: string; items: string[] }[] };
+    // site-9 is live inside an open cycle: its cycle page carries findings;
+    // its chrome does not (site-level, not cycle-written).
+    const s9 = findUnit(doc.findings, 'site-9/page-01')!.items as string[];
+    expect(s9.some((item) => item.includes('Nine tents'))).toBe(true);
+    expect(s9.some((item) => item.includes(REPEAT_HEADING))).toBe(true);
+    expect(findUnit(doc.findings, 'site-9/chrome')).toBeUndefined();
+    // Read-only sites never carry: their collisions still arm the writable sites.
+    for (const peer of ['site-4', 'site-6']) {
+      expect(findUnit(doc.findings, peer + '/page-1'), peer + ' findings').toBeUndefined();
+      expect(findUnit(doc.findings, peer + '/page-01'), peer + ' findings').toBeUndefined();
+      expect(findUnit(doc.findings, peer + '/chrome'), peer + ' chrome findings').toBeUndefined();
+    }
+    const s1 = findUnit(doc.findings, 'site-1/page-01')!.items as string[];
+    expect(s1.some((item) => item.startsWith('cross_site_heading_repeat:') && item.includes('site-4'))).toBe(true);
+    expect(s1.some((item) => item.includes('site-6'))).toBe(true);
+    expect(s1.some((item) => item.includes('site-9'))).toBe(true);
+    const chrome = findUnit(doc.findings, 'site-1/chrome')!;
+    expect((chrome.items as string[]).some((item) => item.includes('site-9'))).toBe(true);
+    expect(doc.findings.every((unit) => !(unit.unit_id as string).includes('site-5'))).toBe(true);
+    expect(s1.every((item) => !item.includes('site-5'))).toBe(true);
+    expect(findUnit(doc.findings, 'site-5/chrome')).toBeUndefined();
+  });
+
+  test('criterion 6: a live peer missing schema.json halts INPUT_FAILURE; a non-live peer missing a body does too', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1', 'site-4', 'peer-9'], null, undefined, { 'site-4': 'live' });
+    writeProviders(repo);
+    invSite(repo, 'site-1');
+    invSite(repo, 'site-4');
+    fs.rmSync(path.join(repo.artifact, 'site-4', '02-schema'), { recursive: true });
+    writeWeaveManifest(repo, 'peer-9', [{ slug: 'home', kind: 'article', judgments: [], links: [] }]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(1);
+    expect(r.stderr).toContain('VERIFY_INPUT_FAILURE');
+    expect(r.stderr).toContain('site-4');
+    expect(r.stderr).toContain('schema.json');
+    expect(fs.existsSync(repairsPath(repo))).toBe(false);
+    expect(fs.existsSync(path.join(contentDir(repo, 'peer-9'), 'briefs'))).toBe(false);
+  });
+
+  test('criterion 7: a display value repeated in a second rendered place is one entry and one finding', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1', 'site-2']);
+    writeLedger(repo, ['site-1', 'site-2'], null);
+    writeProviders(repo, [DISPLAY_GEO]);
+    invSite(repo, 'site-1', {
+      display: { schema_version: 1, headline: { text: 'Calm Help Rooms', claims: [] }, lines: [] },
+      packageChrome: '<header><p>{{site.nav}}</p></header>',
+      displayTitle: 'Calm Help Rooms'
+    });
+    invSite(repo, 'site-2', {
+      display: { schema_version: 1, headline: { text: 'Calm Help Rooms', claims: [] }, lines: [] },
+      packageChrome: '<header><p>{{site.nav}}</p></header>'
+    });
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const doc = JSON.parse(fs.readFileSync(findingsPath(repo), 'utf8')) as { findings: { unit_id: string; items: string[] }[] };
+    for (const siteId of ['site-1', 'site-2']) {
+      const unit = findUnit(doc.findings, siteId + '/home-display')!;
+      expect(unit).toBeDefined();
+      const repeats = (unit.items as string[]).filter((item) => item.startsWith('home_display_repeat:'));
+      expect(repeats.length).toBe(1);
+      expect(repeats[0]).toContain('Calm Help Rooms');
+    }
+  });
+
+  test('early inventory output identifies a compared source file and the build closing pass', async () => {
+    const repo: RepoFixture = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    invSite(repo, 'site-1');
+    const result: RunResult = await runVerify(repo, writeGateHandoff(repo));
+    expect(result.code, result.stderr).toBe(0);
+    const log: string = fs.readFileSync(path.join(repo.control, 'verify', 'verify.log'), 'utf8');
+    const sources: string = log.split('\n').find((line) => line.startsWith('compared_sources:'))!;
+    expect(sources).toContain('04-content/pages/page-01.md');
+    expect(log).toContain('closing_comparison: build');
+  });
+
+  test('criterion 9: the run reports compared sources and never claims the network clean', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    invSite(repo, 'site-1');
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const log = fs.readFileSync(path.join(repo.control, 'verify', 'verify.log'), 'utf8');
+    expect(log).toContain('compared_sources');
+    expect(log).toContain('closing_comparison');
+    expect(log.toLowerCase()).not.toContain('clean');
+  });
+
+  test('criterion 10: the evidence document for an unchanged site is byte-identical to the pre-change shape', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1', 'site-2']);
+    writeLedger(repo, ['site-1', 'site-2'], null);
+    writeProviders(repo);
+    writePersona(repo, 'site-1');
+    writePersona(repo, 'site-2');
+    writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'about' }]);
+    writeLinkPlan(repo, 'site-2', 'footer', [{ slug: 'about' }]);
+    writePage(repo, 'site-1', 'about', 'about', 'we read every spec sheet ourselves.\n');
+    writePage(repo, 'site-2', 'about', 'about', 'we log every fixture reading twice.\n');
+    for (const siteId of ['site-1', 'site-2']) {
+      writeBrief(repo, siteId, 'about', 'about');
+      writeEvidence(repo, siteId, 'about');
+      writeWeaveManifest(repo, siteId, [{ slug: 'about', kind: 'about', judgments: [], links: [] }]);
+    }
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const evidence = JSON.parse(fs.readFileSync(copyEvidencePath(repo), 'utf8')) as { sites: unknown[] };
+    expect(evidence.sites).toEqual(EVIDENCE_GOLDEN_SITES);
   });
 });

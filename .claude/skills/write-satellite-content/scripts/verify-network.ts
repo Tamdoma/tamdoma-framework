@@ -29,9 +29,6 @@ import {
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020';
-import MarkdownIt, { type Token } from 'markdown-it';
-import { parse, type HTMLElement } from 'node-html-parser';
-import { SentenceSplitterSyntax, split } from 'sentence-splitter';
 import { resolveRepoPathField, specPath } from '../../../hooks/infrastructure/paths';
 import {
   parseWorkspaceStateSnapshot,
@@ -46,6 +43,26 @@ import {
   sectionRoots,
   type ChromeJson,
 } from '../../_shared/libraries/chrome-copy';
+import {
+  collectNetworkText,
+  isCarrier,
+  isDossierRow,
+  pageMarks,
+  pageSentences,
+  aboutSentences,
+  pairQualifies,
+  positionedPageSentences,
+  rankedDataRows,
+  repeatGroups,
+  siteModes,
+  swapSlugs,
+  writableCyclePages,
+  normalizeSentence,
+  type CollectedNetworkText,
+  type PageEvidence,
+  type RepeatGroup,
+  type TextEntry,
+} from '../../_shared/libraries/network-text';
 import { loadSitemap, sitemapChildren } from '../../arch-differentiate-satellite-anatomy/scripts/sitemap-contract';
 import type { Sitemap } from '../../arch-differentiate-satellite-anatomy/scripts/generate-sitemap';
 import {
@@ -55,7 +72,6 @@ import {
   type RankedPageInventory,
   type RankedWindow,
 } from '../../_shared/libraries/ranked-window';
-import { rankedListItems } from '../../_shared/libraries/ranked-list';
 import {
   FACTS_FILENAME,
   loadTopicFacts,
@@ -72,7 +88,6 @@ import {
 } from '../../arch-plan-satellite-network/scripts/dilutor-contract';
 import { deployedSiteIds } from '../../../workspaces/seo/satellite-network/lib/deployed-set';
 import type { UpdateCycle } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
-import { findChromeCollisions } from './dedupe-chrome';
 import { resolveRendererVersion, siteUsesNavRoutes } from '../../dev-render-satellite/scripts/render-sites';
 import type { SiteType } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import { networkArtifactRoot, networkLedgerPath } from '../../../workspaces/seo/satellite-network/lib/network-paths';
@@ -205,6 +220,8 @@ const ITEM_KIND: Record<string, string> = {
   cross_site_heading_repeat: 'paragraphs',
   cross_site_sentence_repeat: 'paragraphs',
   cross_site_copy_review: 'paragraphs',
+  meta_description_repeat: 'review',
+  home_display_repeat: 'display',
   chrome_copy_invalid: 'chrome',
   chrome_copy_repeat: 'chrome',
   home_display_invalid: 'display',
@@ -971,66 +988,14 @@ function checkChrome(buckets: Map<string, Bucket>, site: SiteCtx): void {
   }
 }
 
-// Cross-site chrome pass (chrome-copy plan D3, D4): affected sites and
-// read-only ledger peers contribute chrome strings, but only affected sites
-// receive chrome_copy_repeat items, in the same site/chrome bucket as
-// chrome_copy_invalid so one repair rewrites the file. Each repeat row feeds
-// the repair brief's colliding_fields (this site's fields) and peer_strings
-// (the raw peer values to write away from).
-interface ChromeRepeat {
+// A repair brief's repeat context, one record per (site, non-page unit):
+// this site's colliding fields and the raw peer values to write away from.
+// Shared by chrome and home-display repair briefs.
+interface FieldRepeat {
   colliding_fields: string[];
   peer_strings: { site_id: string; field: string; value: string }[];
 }
 
-// Missing or unparseable chrome contributes nothing: an affected site's file
-// is already covered by the checkChrome finding, and a peer failure is
-// skipped silently like peerRepeatSource.
-function chromeSource(contentDir: string, siteId: string): { siteId: string; chrome: ChromeJson } | null {
-  try {
-    return { siteId, chrome: parseChromeJson(JSON.parse(readFileSync(join(contentDir, 'chrome.json'), 'utf8')), siteId) };
-  } catch {
-    return null;
-  }
-}
-
-function chromeRepeatFindings(
-  buckets: Map<string, Bucket>,
-  chromeRepeats: Map<string, ChromeRepeat>,
-  sites: SiteCtx[],
-  peers: { siteId: string; chrome: ChromeJson }[]
-): void {
-  const sources = [
-    ...sites.map((site) => chromeSource(site.contentDir, site.siteId)),
-    ...peers,
-  ].filter((source): source is { siteId: string; chrome: ChromeJson } => source !== null);
-  const valuesBySite = new Map(sources.map((source) => [
-    source.siteId,
-    new Map(chromeStrings(source.chrome).map((entry) => [entry.field, entry.value])),
-  ]));
-  const affectedById = new Map(sites.map((site) => [site.siteId, site]));
-  for (const hit of findChromeCollisions(sources.map((source) => ({ siteId: source.siteId, chrome: source.chrome })))) {
-    const site = affectedById.get(hit.siteId);
-    if (site === undefined) continue;
-    const unitId = site.siteId + '/chrome';
-    chromeBucket(buckets, site).items.push({
-      code: 'chrome_copy_repeat',
-      detail: hit.siteId + ' ' + hit.field + ' repeats ' + hit.peerSiteId + ' ' + hit.peerField + ': ' + JSON.stringify(hit.value),
-    });
-    let repeat = chromeRepeats.get(unitId);
-    if (repeat === undefined) {
-      repeat = { colliding_fields: [], peer_strings: [] };
-      chromeRepeats.set(unitId, repeat);
-    }
-    if (!repeat.colliding_fields.includes(hit.field)) repeat.colliding_fields.push(hit.field);
-    repeat.peer_strings.push({
-      site_id: hit.peerSiteId,
-      field: hit.peerField,
-      // findChromeCollisions only emits pairs whose flattened entries exist
-      // on both sides, so the peer field lookup cannot miss.
-      value: valuesBySite.get(hit.peerSiteId)!.get(hit.peerField)!,
-    });
-  }
-}
 
 // ---------- home-display sidecar ----------
 
@@ -1125,13 +1090,11 @@ function choiceBucket(buckets: Map<string, Bucket>, site: SiteCtx, cycleId: stri
 // Source pages of a dilutor idea resolved from current content: manifest slugs
 // whose parsed body links replace_url.
 function swapSources(site: SiteCtx, replaceUrl: string): string[] {
-  return site.manifest.pages
-    .map((page) => page.slug)
-    .sort()
-    .filter((slug) => {
-      const doc = siteBody(site, slug);
-      return doc !== null && bodyLinks(doc.body).some((link) => link.target_url === replaceUrl);
-    });
+  return swapSlugs(
+    site.manifest.pages.map((page) => page.slug),
+    (slug) => siteBody(site, slug)?.body ?? null,
+    replaceUrl
+  );
 }
 
 // A (site, slug, URL) hit on a withdrawn dilutor is covered only by a repair
@@ -1350,192 +1313,9 @@ async function applyDilutorResolutions(networkId: string, site: SiteCtx, cycleId
 
 // ---------- cross-site copy floor and review ----------
 
-// Prose is collected from markdown-it tokens: inline text inside paragraphs,
-// including list-item paragraphs whose markers never reach the inline token,
-// and splits each block with sentence-splitter so decimals and bare domains
-// compare whole. html: true so HTML markup never reads as prose; linkify:
-// false so bare URLs and domains stay text like assemble-page's instance.
-// The injected <footer> block still strips first: a footer adjacent to a
-// paragraph parses as html_inline plus text children, which would leak its
-// inner text. Link and image labels keep their text while targets drop;
-// autolinks (<https://…>) drop their label since it is the target itself.
-// Headings, code, frontmatter and reference definitions never reach an inline
-// token inside a paragraph.
-const PROSE_MARKDOWN = new MarkdownIt({ html: true, linkify: false });
-
-function inlineProse(token: Token): string {
-  const parts: string[] = [];
-  let dropLink = 0;
-  for (const child of token.children ?? []) {
-    if (child.type === 'link_open' && (child.markup === 'autolink' || child.markup === 'linkify')) {
-      dropLink++;
-      continue;
-    }
-    if (child.type === 'link_close' && (child.markup === 'autolink' || child.markup === 'linkify')) {
-      dropLink--;
-      continue;
-    }
-    if (dropLink > 0) continue;
-    if (child.type === 'text' || child.type === 'image') {
-      parts.push(child.content);
-    } else if (child.type === 'softbreak' || child.type === 'hardbreak') {
-      parts.push(' ');
-    }
-  }
-  return parts.join('');
-}
-
-function rawPageSentences(body: string): string[] {
-  const noFooter = body.replace(/<footer>[\s\S]*?<\/footer>/g, ' ');
-  const tokens = PROSE_MARKDOWN.parse(noFooter, {});
-  const sentences: string[] = [];
-  let inParagraph = false;
-  for (const token of tokens) {
-    if (token.type === 'paragraph_open') {
-      inParagraph = true;
-    } else if (token.type === 'paragraph_close') {
-      inParagraph = false;
-    } else if (inParagraph && token.type === 'inline') {
-      for (const node of split(inlineProse(token))) {
-        if (node.type !== SentenceSplitterSyntax.Sentence) continue;
-        const text = node.raw.trim();
-        if (text.length > 0) sentences.push(text);
-      }
-    }
-  }
-  return sentences;
-}
-
-export function pageSentences(body: string): string[] {
-  return rawPageSentences(body)
-    .map((part) => part.replace(/[.!?…]+$/, '').trim())
-    .filter((part) => part.length > 0);
-}
-
-// Kept for the test surface; the floor collects every page kind now.
-export const aboutSentences = pageSentences;
-
-// The same token stream as rawPageSentences, but each sentence is tagged
-// with its structural position: the ordinal of the enclosing top-level <ol>
-// (as the DOM root.querySelectorAll counts them — ordered_list_open tokens
-// plus html_blocks containing a root <ol>) and the direct li index inside
-// it. -1/-1 means outside any top-level ordered list. Nested-list sentences
-// attach to the enclosing outermost li, matching how a reader sees the row.
-interface PositionedSentence {
-  text: string;
-  olOrd: number;
-  liOrd: number;
-}
-
-export function positionedPageSentences(body: string): PositionedSentence[] {
-  const noFooter = body.replace(/<footer>[\s\S]*?<\/footer>/g, ' ');
-  const tokens = PROSE_MARKDOWN.parse(noFooter, {});
-  const sentences: PositionedSentence[] = [];
-  const stack: string[] = [];
-  let inParagraph = false;
-  let topCount = 0;
-  let curOl = -1;
-  let olDepth = -1;
-  let liCount = -1;
-  let liOrd = -1;
-  let liDepth = -1;
-  for (const token of tokens) {
-    if (token.type === 'ordered_list_open' || token.type === 'bullet_list_open') {
-      const tag = token.type === 'ordered_list_open' ? 'ol' : 'ul';
-      if (tag === 'ol' && stack.length === 0) {
-        curOl = topCount++;
-        olDepth = 0;
-        liCount = -1;
-      }
-      stack.push(tag);
-    } else if (token.type === 'ordered_list_close' || token.type === 'bullet_list_close') {
-      if (stack.length - 1 <= olDepth) {
-        curOl = -1;
-        olDepth = -1;
-      }
-      stack.pop();
-    } else if (token.type === 'list_item_open') {
-      if (curOl !== -1 && stack[stack.length - 1] === 'ol' && olDepth === stack.length - 1 && liOrd === -1) {
-        liCount++;
-        liOrd = liCount;
-        liDepth = stack.length;
-      }
-      stack.push('li');
-    } else if (token.type === 'list_item_close') {
-      stack.pop();
-      if (stack.length <= liDepth) {
-        liOrd = -1;
-        liDepth = -1;
-      }
-    } else if (token.type === 'html_block' && stack.length === 0 && /<ol\b/i.test(token.content)) {
-      topCount += (token.content.match(/<ol\b/gi) ?? []).length; // keeps token ord aligned to DOM's 0-based index
-    } else if (token.type === 'paragraph_open') {
-      inParagraph = true;
-    } else if (token.type === 'paragraph_close') {
-      inParagraph = false;
-    } else if (inParagraph && token.type === 'inline') {
-      for (const node of split(inlineProse(token))) {
-        if (node.type !== SentenceSplitterSyntax.Sentence) continue;
-        const text = node.raw.trim();
-        if (text.length > 0) sentences.push({ text, olOrd: curOl, liOrd });
-      }
-    }
-  }
-  return sentences;
-}
-
-// ranked-row-data: the normalized forms a dossier row may take — the
-// provider's name, name + own dossier city, or name + "based in" + that city.
-// The city is the provider record's, never the geography's target city.
-function dossierRowForms(providerName: string, city: string): string[] {
-  const cityTrim = city.trim();
-  const forms = [providerName];
-  if (cityTrim !== '') {
-    forms.push(providerName + ' ' + cityTrim, providerName + ' based in ' + cityTrim);
-  }
-  return forms.map((form) => normalizeSentence(form)).filter((norm) => norm !== '');
-}
-
-// The page's one ranked list, found by the finder checkRankedList trusts
-// (D2 of the leaf design): its top-level <ol> ordinal plus, per direct item,
-// the provider's normalized dossier-row forms. Zero or several candidate
-// lists give the itemProvider null and nothing maps.
-export function rankedDataRows(body: string, geography: DossierGeography | null): { olOrd: number; byItem: Map<number, string[]>; itemNorms: Map<number, string> } | null {
-  if (geography === null || body.trim() === '') return null;
-  const order = geography.ranking.order;
-  if (order.length === 0) return null;
-  const root = parse(new MarkdownIt({ html: true }).render(body));
-  const found = rankedListItems(root, order);
-  if (found === null || found.items.length === 0) return null;
-  const rankedOl = found.items[0].el.closest('ol');
-  if (rankedOl === null) return null;
-  const tops = root.querySelectorAll('ol').filter((ol) => ol.closest('li') === null);
-  const olOrd = tops.indexOf(rankedOl);
-  if (olOrd === -1) return null;
-  const cityByName = new Map(geography.providers.map((provider) => [provider.name, provider.city?.value ?? '']));
-  const byItem = new Map<number, string[]>();
-  const itemNorms = new Map<number, string>();
-  found.items.forEach((item, index) => {
-    if (item.provider === null) return;
-    byItem.set(index, dossierRowForms(item.provider, cityByName.get(item.provider) ?? ''));
-    itemNorms.set(index, normalizeSentence(item.el.text));
-  });
-  return { olOrd, byItem, itemNorms };
-}
-
-// A collected sentence is a dossier row when it sits inside the ranked list
-// and either its own normalized text or the whole item's normalized text is
-// one of the row's provider forms. Same words outside that item stay copy.
-function isDossierRow(sentence: { norm: string; olOrd: number; liOrd: number }, rows: { olOrd: number; byItem: Map<number, string[]>; itemNorms: Map<number, string> } | null): boolean {
-  if (rows === null || sentence.olOrd !== rows.olOrd || sentence.liOrd === -1) return false;
-  const forms = rows.byItem.get(sentence.liOrd);
-  if (forms === undefined) return false;
-  if (rows.itemNorms.get(sentence.liOrd) !== undefined && forms.includes(rows.itemNorms.get(sentence.liOrd) as string)) return true;
-  return forms.includes(sentence.norm);
-}
-
-import { normalizeSentence } from '../../_shared/libraries/sentence-normalize';
-export { normalizeSentence };
+// Reader surface moved to _shared/libraries/network-text; re-exported so
+// consumers importing verify-network keep working.
+export { aboutSentences, normalizeSentence, pageSentences, positionedPageSentences, rankedDataRows };
 
 // The collected copy surface: every manifest page of every affected site plus
 // read-only ledger peers, written to 00-network/copy-evidence.json so the
@@ -1744,80 +1524,110 @@ function collectCopyEvidence(artifactRoot: string, sites: SiteCtx[], peerIds: st
   return { doc, collected };
 }
 
-// Collect normalized sentences per (site, page), then flag every normalized
-// form carried by two or more distinct sites. Peers contribute sentences but
-// never receive items; a sentence exempt on one site still flags that site's
-// copies when another site carries it unmarked.
-function repeatFindings(buckets: Map<string, Bucket>, sites: SiteCtx[], collected: CollectedSite[]): void {
-  const occurrences = new Map<string, { sentence: string; bySite: Map<string, Set<string>> }>();
-  for (const source of collected) {
-    for (const page of source.pages) {
-      for (const sentence of page.sentences) {
-        if (sentence.exempt) continue;
-        let group = occurrences.get(sentence.norm);
-        if (group === undefined) {
-          group = { sentence: sentence.text, bySite: new Map() };
-          occurrences.set(sentence.norm, group);
-        }
-        let slugs = group.bySite.get(source.site_id);
-        if (slugs === undefined) {
-          slugs = new Set();
-          group.bySite.set(source.site_id, slugs);
-        }
-        slugs.add(page.slug);
+// Copy is compared across the whole content surface: writer text (body
+// sentences, headings, meta descriptions, chrome, sitemap labels) against
+// plan-owned and renderer-written text. The shared collector in
+// _shared/libraries/network-text is the one reader; this pass turns its
+// repeat groups into content-verify findings and repair context. Carriers
+// outside the content lane are compared and named but emit no item — the
+// designer and photo steps repair through their own gates.
+function networkTextFindings(
+  buckets: Map<string, Bucket>,
+  fieldRepeats: Map<string, FieldRepeat>,
+  sites: SiteCtx[],
+  compared: CollectedNetworkText
+): void {
+  const sitesById = new Map(sites.map((site) => [site.siteId, site]));
+  const { groups, chromePairs } = repeatGroups(compared);
+  // One item per (unit, code, norm), matching the old bySite/slug set
+  // deduplication for identical and variant repeats of one sentence.
+  const seen = new Set<string>();
+  const emit = (site: SiteCtx, slug: string, code: string, detail: string, seenKey: string): void => {
+    if (seen.has(seenKey)) return;
+    seen.add(seenKey);
+    add(buckets, site, slug, code, detail);
+  };
+  for (const group of groups) {
+    const peerIds = [...new Set(group.entries.map((entry) => entry.siteId))].sort();
+    const groupText = (group.entries[0] as TextEntry).text;
+    for (const carrier of group.carriers) {
+      if (carrier.lane !== 'content') continue;
+      const site = sitesById.get(carrier.siteId);
+      if (site === undefined) continue;
+      const others = peerIds.filter((id) => id !== carrier.siteId);
+      const peerNote = ' also on ' + others.join(', ');
+      if (carrier.field === 'heading') {
+        emit(site, carrier.page as string, 'cross_site_heading_repeat',
+          JSON.stringify(groupText) + peerNote, site.siteId + '\n' + carrier.page + '\n' + 'heading\n' + group.norm);
+      } else if (carrier.field === 'meta_description') {
+        emit(site, carrier.page as string, 'meta_description_repeat',
+          JSON.stringify(groupText) + peerNote, site.siteId + '\n' + carrier.page + '\n' + 'meta\n' + group.norm);
+      } else if (carrier.role === 'chrome') {
+        chromeBucket(buckets, site).items.push({
+          code: 'chrome_copy_repeat',
+          detail: carrier.siteId + ' ' + carrier.field + ' repeats ' + peerIds.filter((id) => id !== carrier.siteId).join(', ') + ': ' + JSON.stringify(carrier.text),
+        });
+      } else if (carrier.file === '04-content/home-display.json') {
+        displayBucket(buckets, site).items.push({
+          code: 'home_display_repeat',
+          detail: carrier.siteId + ' ' + carrier.field + ' repeats ' + peerIds.filter((id) => id !== carrier.siteId).join(', ') + ': ' + JSON.stringify(carrier.text),
+        });
+      } else {
+        emit(site, carrier.page as string, 'cross_site_sentence_repeat',
+          JSON.stringify(groupText) + peerNote, site.siteId + '\n' + carrier.page + '\n' + 'body\n' + group.norm);
       }
     }
   }
-
-  for (const group of occurrences.values()) {
-    if (group.bySite.size < 2) continue;
-    for (const site of sites) {
-      const slugs = group.bySite.get(site.siteId);
-      if (slugs === undefined) continue;
-      const others = [...group.bySite.keys()].filter((id) => id !== site.siteId).sort();
-      for (const slug of [...slugs].sort()) {
-        add(buckets, site, slug, 'cross_site_sentence_repeat', JSON.stringify(group.sentence) + ' also on ' + others.join(', '));
-      }
+  // Chrome-against-chrome pairs keep the findChromeCollisions pair rule
+  // (either side qualifying flags both), emitted on the chrome bucket like
+  // chrome_copy_invalid so one repair rewrites the file; the pair record
+  // also feeds the repair brief's colliding_fields and peer_strings.
+  const valuesBySite = new Map<string, Map<string, string>>();
+  for (const source of compared.chromes) {
+    valuesBySite.set(source.siteId, new Map(chromeStrings(source.chrome).map((entry) => [entry.field, entry.value])));
+  }
+  for (const hit of chromePairs) {
+    const site = sitesById.get(hit.siteId);
+    const carrierEntry = compared.entries.find((entry) => entry.role === 'chrome' && entry.siteId === hit.siteId && entry.field === hit.field);
+    if (site === undefined || carrierEntry === undefined || !isCarrier(carrierEntry, compared)) continue;
+    const unitId = site.siteId + '/chrome';
+    chromeBucket(buckets, site).items.push({
+      code: 'chrome_copy_repeat',
+      detail: hit.siteId + ' ' + hit.field + ' repeats ' + hit.peerSiteId + ' ' + hit.peerField + ': ' + JSON.stringify(hit.value),
+    });
+    let repeat = fieldRepeats.get(unitId);
+    if (repeat === undefined) {
+      repeat = { colliding_fields: [], peer_strings: [] };
+      fieldRepeats.set(unitId, repeat);
+    }
+    if (!repeat.colliding_fields.includes(hit.field)) repeat.colliding_fields.push(hit.field);
+    const peerValue = valuesBySite.get(hit.peerSiteId)?.get(hit.peerField);
+    if (peerValue !== undefined) {
+      repeat.peer_strings.push({ site_id: hit.peerSiteId, field: hit.peerField, value: peerValue });
     }
   }
-}
-
-// Same floor applied to body headings: every collected heading whose
-// normalized text is non-empty and not a section-root title of its own site
-// joins the group for that norm; a norm carried by two or more distinct sites
-// flags once per carrying affected page.
-function headingRepeatFindings(buckets: Map<string, Bucket>, sites: SiteCtx[], collected: CollectedSite[]): void {
-  const occurrences = new Map<string, { text: string; bySite: Map<string, Set<string>> }>();
-  for (const source of collected) {
-    for (const page of source.pages) {
-      const seen = new Set<string>();
-      for (const heading of page.headings) {
-        const norm = normalizeSentence(heading);
-        if (norm === '' || page.section_root_titles.has(norm) || seen.has(norm)) continue;
-        seen.add(norm);
-        let group = occurrences.get(norm);
-        if (group === undefined) {
-          group = { text: heading, bySite: new Map() };
-          occurrences.set(norm, group);
-        }
-        let slugs = group.bySite.get(source.site_id);
-        if (slugs === undefined) {
-          slugs = new Set();
-          group.bySite.set(source.site_id, slugs);
-        }
-        slugs.add(page.slug);
+  // Non-page colliding fields feed the chrome and display briefs the same
+  // way: the peer value is the raw entry text on the colliding site. Chrome
+  // entries that reach here collided with non-chrome text (pass A), not
+  // through the pair rule above.
+  for (const group of groups) {
+    for (const carrier of group.carriers) {
+      if (carrier.lane !== 'content' || carrier.page !== null) continue;
+      const unitId = carrier.file === '04-content/home-display.json'
+        ? carrier.siteId + '/home-display'
+        : carrier.role === 'chrome' ? carrier.siteId + '/chrome' : null;
+      if (unitId === null) continue;
+      const site = sitesById.get(carrier.siteId);
+      if (site === undefined) continue;
+      let repeat = fieldRepeats.get(unitId);
+      if (repeat === undefined) {
+        repeat = { colliding_fields: [], peer_strings: [] };
+        fieldRepeats.set(unitId, repeat);
       }
-    }
-  }
-
-  for (const group of occurrences.values()) {
-    if (group.bySite.size < 2) continue;
-    for (const site of sites) {
-      const slugs = group.bySite.get(site.siteId);
-      if (slugs === undefined) continue;
-      const others = [...group.bySite.keys()].filter((id) => id !== site.siteId).sort();
-      for (const slug of [...slugs].sort()) {
-        add(buckets, site, slug, 'cross_site_heading_repeat', JSON.stringify(group.text) + ' also on ' + others.join(', '));
+      if (!repeat.colliding_fields.includes(carrier.field)) repeat.colliding_fields.push(carrier.field);
+      for (const peer of group.entries) {
+        if (peer.siteId === carrier.siteId) continue;
+        repeat.peer_strings.push({ site_id: peer.siteId, field: peer.field, value: peer.text });
       }
     }
   }
@@ -2581,21 +2391,26 @@ function repairBrief(
   inputs: Inputs,
   cycleIdeas: CycleIdea[] | null,
   cycleId: string | null,
-  chromeRepeats: Map<string, ChromeRepeat>,
+  fieldRepeats: Map<string, FieldRepeat>,
   windows: Map<string, RankedWindow>
 ): JsonRecord {
   // Display repair brief: the context the display writer had — identity,
   // the sidecar check's allowlist (site list plus home-page entities, rebuilt
   // by loadDisplayCheckCtx so check and repair can never drift) and geography.
+  // colliding_fields names this site's repeat fields; peer_strings carries
+  // the raw peer values the rewrite must stay distinct from.
   // Returns before the shared page path: display units never carry update.
   if (bucket.unit_type === 'display') {
     const ctx = loadDisplayCheckCtx(dirname(site.contentDir), site.siteId, inputs.config, inputs.dossier);
+    const repeat = fieldRepeats.get(bucket.unit_id);
     return {
       site_id: siteId,
       editorial_identity: site.editorialIdentity ?? null,
       ...(site.suppliedFacts === undefined ? {} : { supplied_facts: site.suppliedFacts }),
       proper_noun_allowlist: ctx.allowlist,
       provider_context: site.geography,
+      colliding_fields: repeat?.colliding_fields ?? [],
+      peer_strings: repeat?.peer_strings ?? [],
     };
   }
   // Chrome repair brief: identity and section roots with display titles are
@@ -2604,7 +2419,7 @@ function repairBrief(
   // colliding_fields names this site's repeat fields; peer_strings carries the
   // raw peer values so the rewrite stays distinct from every peer.
   if (bucket.unit_type === 'chrome') {
-    const repeat = chromeRepeats.get(bucket.unit_id);
+    const repeat = fieldRepeats.get(bucket.unit_id);
     return {
       site_id: siteId,
       editorial_identity: site.editorialIdentity ?? null,
@@ -2713,7 +2528,8 @@ export async function main(args: string[]): Promise<number> {
   const buckets = new Map<string, Bucket>();
   const sites: SiteCtx[] = [];
   const cyclesBySite = new Map<string, { cycle_id: string; ideas: CycleIdea[] } | null>();
-  const chromeRepeats = new Map<string, ChromeRepeat>();
+  const fieldRepeats = new Map<string, FieldRepeat>();
+  let compared: CollectedNetworkText | null = null;
   // The network dilutor-overlap measure: one row per URL carried by more
   // than the cap sites, with its never-deployed non-keepers that lack a
   // pending repair idea and whether any holds a rejected one instead.
@@ -2775,10 +2591,20 @@ export async function main(args: string[]): Promise<number> {
     const peerIds = inputs.ledger.sites
       .map((site) => site.site_id)
       .filter((id) => !affectedSet.has(id));
-    const peerChromes = peerIds
-      .map((id) => chromeSource(join(artifactRoot, id, '04-content'), id))
-      .filter((source): source is { siteId: string; chrome: ChromeJson } => source !== null);
-    chromeRepeatFindings(buckets, chromeRepeats, sites, peerChromes);
+    if (sites.length > 0) {
+      // The shared collector lists every compared site's declared text
+      // surface once; its required-source failures halt the run before any
+      // evidence write (R10).
+      compared = collectNetworkText({
+        artifactRoot,
+        ledger: inputs.ledger,
+        config: inputs.config,
+        dossier: inputs.dossier,
+      });
+      if (compared.failures.length > 0) {
+        throw haltErr('INPUT_FAILURE: ' + compared.failures.map((failure) => failure.siteId + ' ' + failure.file + ' (' + failure.reason + ')').join('; '));
+      }
+    }
     // Dilutor overlap measure (K4/K8): carriers are read from every
     // configured site's final dilutors.json, after the per-site loop's
     // applyDilutorResolutions has written its swaps. A site without the file
@@ -2835,8 +2661,7 @@ export async function main(args: string[]): Promise<number> {
         inputs.dossier
       );
       atomicWrite(join(artifactRoot, '00-network', 'copy-evidence.json'), JSON.stringify(evidenceDocJson, null, 2) + '\n');
-      repeatFindings(buckets, sites, collected);
-      headingRepeatFindings(buckets, sites, collected);
+      networkTextFindings(buckets, fieldRepeats, sites, compared as CollectedNetworkText);
       // The verdict gate blocks acceptance only: a run with findings emits them
       // regardless, so the repair loop never deadlocks on an unwritten verdict.
       // The bounded copy-judgment cycle keys to the content-verify phase
@@ -2986,7 +2811,7 @@ export async function main(args: string[]): Promise<number> {
         inputs,
         cycle === null ? null : effectiveIdeas(inputs.ledger, bucket.site_id),
         cycle === null ? null : cycle.cycle_id,
-        chromeRepeats,
+        fieldRepeats,
         windowAssignments
       );
       if ((bucket.page_unit || bucket.unit_type === 'dilutor_choice') && !validatePageBrief(brief)) {
@@ -3070,6 +2895,10 @@ export async function main(args: string[]): Promise<number> {
       'verdict: ' + verdict,
       'pages: ' + sites.reduce((n, s) => n + s.manifest.pages.length, 0),
       'findings: ' + findings.length,
+      ...(compared === null ? [] : [
+        'compared_sources: ' + [...new Set(compared.entries.map((entry) => entry.file))].sort().join(', '),
+        'closing_comparison: build',
+      ]),
       ...overlapRows.map((row) => 'dilutor_overlap: ' + row.url + ' sites ' + row.sites.join(' ') + ' non-keepers ' + row.nonKeepers.join(' ')),
       ...withdrawnAssess.map((row) => 'dilutor_withdrawn: ' + row.url + ' ' + row.site + ' pages ' + row.pages.join(' ') + ': remedy: ' + (row.deployed ? 'publish cadence' : 'run predeploy-dilutor-swap.ts ' + networkId + ' ' + row.url)),
       ...(haltDetail === null ? [] : ['halt_detail: ' + haltDetail]),

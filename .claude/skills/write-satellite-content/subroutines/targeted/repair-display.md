@@ -28,6 +28,7 @@ A repair unit whose `repair.kind` is `display`. The unit rewrites only the `home
 - `claim_binding_unknown_fact: <detail>` — the binding's `dossier_ref` names no real dossier entry; fix it to a fact, rating, review count or ranking-evidence key `provider_context` carries, with that entry's `source_url` and `observed_at`.
 - `raw_url_in_text: <url>` — delete the bare URL.
 - `display_link_forbidden: <anchor> -> <target>` — remove the link; display fields are plain text.
+- `home_display_repeat: <detail>` — rewrite only the fields the brief's `colliding_fields` names, leave every other field byte-identical, and make each new string distinct from every value in the brief's `peer_strings`.
 
 The display copy rule lives in `subroutines/shared/display-copy-rule.md`, included once in this context.
 
