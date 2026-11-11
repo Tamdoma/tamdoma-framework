@@ -19,6 +19,8 @@ const TEST_DIRS = [
 const EXCLUDED = new Set([
   // playback-one-browser owns this file.
   '.claude/skills/test-audit-design-impeccable/kit/scripts/lib/playback-launch-failure.test.ts',
+  // kit-fixture-dispose owns this file.
+  '.claude/skills/dev-build-astro/test/emdash-kit/fixture-dispose.test.ts',
 ]);
 
 // Banned spellings are concatenated so this file never matches its own scan.
