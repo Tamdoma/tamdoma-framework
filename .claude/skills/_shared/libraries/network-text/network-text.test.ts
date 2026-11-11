@@ -248,6 +248,25 @@ describe('collectNetworkText', () => {
     expect(repeatGroups(result).groups).toEqual([]);
   });
 
+  test('plan client anchors retain the source page slug instead of an array index', () => {
+    const root: string = tmp();
+    writeSite(root, 'site-1', 'This site has its own body.');
+    fs.writeFileSync(path.join(root, 'site-1', '04-content', 'link-plan.json'), JSON.stringify({
+      site_placement: 'footer', client_url: 'https://client.example/',
+      pages: [{ slug: 'home', page_kind: 'about', client_link: {
+        url: 'https://client.example/', anchor_type: 'branded', anchor_text: 'Client Home', position: 'footer'
+      } }]
+    }));
+    const result: CollectedNetworkText = collectNetworkText({
+      artifactRoot: root, ledger: ledgerOf([{ id: 'site-1', state: 'built' }]),
+      config: configOf(['site-1']), dossier: DOSSIER
+    });
+    const anchor: TextEntry = result.entries.find((entry) => entry.file === '04-content/link-plan.json')!;
+    expect(anchor.page).toBe('home');
+    expect(anchor.text).toBe('Client Home');
+    expect(anchor.owner).toBe('plan');
+  });
+
   test('a live site missing schema.json names that file; archived sites are skipped', () => {
     const root = tmp();
     writeSite(root, 'site-1', 'site one words stand alone.\n');
