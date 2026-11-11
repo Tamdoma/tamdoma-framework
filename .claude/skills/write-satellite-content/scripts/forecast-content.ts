@@ -9,6 +9,7 @@
 import { join, relative } from 'node:path';
 import { planRun, pruneTargets } from './prepare-briefs';
 import { unfinishedUnits } from '../../_shared/scripts/unit-outcomes';
+import type { NetworkLedger } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 
 export interface ForecastSite {
   site_id: string;
@@ -24,7 +25,7 @@ export interface ContentForecast {
   refusal?: { kind: 'pool-smell'; failures: string[] };
 }
 
-export async function forecastContent(networkId: string, opts?: { planRoot?: string }): Promise<ContentForecast> {
+export async function forecastContent(networkId: string, opts?: { planRoot?: string; ledger?: NetworkLedger }): Promise<ContentForecast> {
   const plan = await planRun(networkId, opts);
   // siteGeos is keyed in config.sites order (planRun inserts per config site).
   const siteIds = [...plan.siteGeos.keys()];

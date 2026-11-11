@@ -3708,9 +3708,18 @@ describe('predeploy replan route', () => {
     const baseline = await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN, preview: true });
     expect(baseline).toContain('result: no change');
     const poolPath = join(poolsDir, 'page-records.json');
-    const pool = JSON.parse(readFileSync(poolPath, 'utf8')) as { records: Array<Record<string, unknown>> };
-    const added = { ...pool.records[0], slug: 'replan-added-record', display_title: 'Replan Added Record Title' };
-    pool.records = [...pool.records, added];
+    const pool = JSON.parse(readFileSync(poolPath, 'utf8')) as { records: Array<{ record_id: string; slug: string; title: string }> };
+    // Rename a record the first run actually drew: appending to the pool
+    // reshuffles the draw without guaranteeing the new record lands, while
+    // a drawn record's slug/title rename shows up at its sitemap page.
+    const drawnIds = new Set(
+      ['site-1', 'site-2'].flatMap((siteId) =>
+        sitemapPages(siteId).map((page) => (page as { record_id?: string }).record_id).filter((id): id is string => id !== undefined))
+    );
+    const renamed = pool.records.find((record) => drawnIds.has(record.record_id));
+    expect(renamed !== undefined, 'the run should have drawn at least one record').toBe(true);
+    renamed!.slug = 'replan-added-record';
+    renamed!.title = 'Replan Added Record Title';
     writeJson(poolPath, pool);
     await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW_RERUN);
     const report = await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN, preview: true });

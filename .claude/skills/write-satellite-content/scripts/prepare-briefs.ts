@@ -751,14 +751,16 @@ export interface PlannedRun {
 // Compute half of the run: every read main performs plus the request
 // identity, staged as data. A plan performs no filesystem write, no ledger
 // mutation and no output; apply reproduces today's order byte for byte.
-export async function planRun(networkId: string, opts?: { planRoot?: string }): Promise<PlannedRun> {
+export async function planRun(networkId: string, opts?: { planRoot?: string; ledger?: NetworkLedger }): Promise<PlannedRun> {
   const artifactRoot = networkArtifactRoot(networkId);
   const controlRoot = networkControlRoot(networkId);
   const relBase = 'seo/satellite-network/' + networkId;
   const resolve = (absPath: string): string => planFile(opts?.planRoot, artifactRoot, absPath);
 
   const config: SatelliteNetworkConfig = await readSatelliteConfig(networkId);
-  const ledger = await readNetworkLedger(networkId);
+  // predeploy-replan-route: a caller may supply the staged ledger (early
+  // records already dropped); the schema check below still binds it.
+  const ledger = opts?.ledger ?? await readNetworkLedger(networkId);
   // readNetworkLedger only JSON-parses; the update-cycle state feeds every
   // keep-set, so a schema-invalid ledger halts before anything is removed.
   if (!isNetworkLedgerSchemaValid(ledger)) {
