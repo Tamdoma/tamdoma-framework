@@ -232,7 +232,7 @@ describe("criterion 1+2: a ledger domain change binds the built schema host", ()
 			expect(html).toContain(`https://${NEW_NAME_S1}/`);
 			expect(html).not.toContain(OLD_HOST_S1);
 			// References resolve: every page graph's @id refs point at the new host.
-			for (const path of ["/", "/contact", "/about"]) {
+			for (const path of ["/", "/contact", "/awards-and-recognition"]) {
 				const nodes = ldJsonAt(siteRoot, path);
 				const page = nodes.find((node) => String(node["@id"] ?? "").includes("#webpage"));
 				expect(page?.url).toBe(`https://${NEW_NAME_S1}${path === "/" ? "/" : path}`);
@@ -382,8 +382,7 @@ describe("criterion 5: the shared lookup's override and refusal rules reach the 
 				error = caught;
 			}
 			expect(error).not.toBeNull();
-			const message = error instanceof Error ? error.message : String(error);
-			expect(message).toContain("LEDGER_DOMAIN_NAME_INVALID");
+			expect((error as { code?: unknown }).code).toBe("LEDGER_DOMAIN_NAME_INVALID");
 			expect(existsSync(distDirOf(siteRoot))).toBe(false);
 		} finally {
 			cleanup();
