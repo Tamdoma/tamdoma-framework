@@ -11,6 +11,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { satelliteConfigFixture } from '../../../hooks/tests/harness/satellite-config-fixture';
+import { designPlanInputs } from '../../_shared/libraries/site-design';
 import type { SatelliteNetworkConfig } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import type { SiteState } from '../../../workspaces/seo/satellite-network/lib/site-state';
 
@@ -144,6 +145,10 @@ const writeSite = (networkRoot: string, spec: GateSiteSpec): void => {
       headline: { text: spec.homeDisplay?.headline ?? 'Headline for ' + spec.siteId + ' only.', claims: [] },
       lines: (spec.homeDisplay?.lines ?? []).map((text) => ({ text, claims: [] }))
     });
+    // replan-walk D8: an accepted package records the plan inputs it was
+    // saved under; design-prep treats a missing record as a moved plan
+    // and emits a fresh unit.
+    writeJson(join(designDir, 'plan-inputs.json'), designPlanInputs(siteRoot));
     if (spec.package.buildRecord === true) {
       writeJson(join(siteRoot, '07-build', 'build-record.json'), {
         _schema_version: '1.0.0',

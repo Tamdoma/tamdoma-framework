@@ -21,6 +21,9 @@ function* scriptFiles(dir: string): Generator<string> {
       continue;
     }
     if (!/\.(ts|mts|cts|js|mjs|cjs)$/.test(entry.name)) continue;
+    // Test files stage their own ledger fixtures under temp roots; the
+    // guard covers production sources only.
+    if (/\.test\.(ts|mts|cts|js|mjs|cjs)$/.test(entry.name)) continue;
     if (skippedFileNames.has(entry.name)) continue;
     if (allowedFiles.has(rel)) continue;
     yield rel;

@@ -1,97 +1,97 @@
 {
-  "_schema_version": "1.0.0",
-  "network_id": "u6-review-net-2026-07",
-  "site_id": "site-12",
-  "client_url": "https://cottonwood-plumbing.example/",
-  "site_placement": "footer",
-  "pages": [
-    {
-      "slug": "index",
-      "page_kind": "home",
-      "client_link": {
-        "url": "https://cottonwood-plumbing.example/",
-        "anchor_text": "the Mesa Palo Verde Plumbing well-known plumbing partner",
-        "position": "footer",
-        "anchor_type": "branded"
-      },
-      "cross_links": []
-    },
-    {
-      "slug": "yuma-s12-jobs",
-      "page_kind": "service",
-      "client_link": {
-        "url": "https://cottonwood-plumbing.example/",
-        "anchor_text": "the Mesa Palo Verde Plumbing well-known plumbing partner",
-        "position": "footer",
-        "anchor_type": "branded"
-      },
-      "cross_links": []
-    },
-    {
-      "slug": "yuma-s12-jobs/drain-clear",
-      "page_kind": "service",
-      "client_link": {
-        "url": "https://cottonwood-plumbing.example/",
-        "anchor_text": "the Mesa Palo Verde Plumbing well-known plumbing partner",
-        "position": "footer",
-        "anchor_type": "branded"
-      },
-      "cross_links": []
-    },
-    {
-      "slug": "yuma-s12-areas",
-      "page_kind": "geo_cluster",
-      "client_link": {
-        "url": "https://cottonwood-plumbing.example/",
-        "anchor_text": "the Mesa Palo Verde Plumbing well-known plumbing partner",
-        "position": "footer",
-        "anchor_type": "branded"
-      },
-      "cross_links": []
-    },
-    {
-      "slug": "yuma-s12-areas/downtown",
-      "page_kind": "service_city",
-      "client_link": {
-        "url": "https://cottonwood-plumbing.example/",
-        "anchor_text": "the Mesa Palo Verde Plumbing well-known plumbing partner",
-        "position": "footer",
-        "anchor_type": "branded"
-      },
-      "cross_links": []
-    },
-    {
-      "slug": "yuma-s12-about",
-      "page_kind": "about",
-      "client_link": {
-        "url": "https://cottonwood-plumbing.example/",
-        "anchor_text": "the Mesa Palo Verde Plumbing well-known plumbing partner",
-        "position": "footer",
-        "anchor_type": "branded"
-      },
-      "cross_links": []
-    },
-    {
-      "slug": "contact",
-      "page_kind": "contact",
-      "client_link": {
-        "url": "https://cottonwood-plumbing.example/",
-        "anchor_text": "the Mesa Palo Verde Plumbing well-known plumbing partner",
-        "position": "footer",
-        "anchor_type": "branded"
-      },
-      "cross_links": []
-    },
-    {
-      "slug": "contact/thank-you",
-      "page_kind": "thank_you",
-      "client_link": {
-        "url": "https://cottonwood-plumbing.example/",
-        "anchor_text": "the Mesa Palo Verde Plumbing well-known plumbing partner",
-        "position": "footer",
-        "anchor_type": "branded"
-      },
-      "cross_links": []
-    }
-  ]
+ "_schema_version": "1.0.0",
+ "network_id": "u6-review-net-2026-07",
+ "site_id": "site-12",
+ "client_url": "https://cottonwood-plumbing.example/",
+ "site_placement": "footer",
+ "pages": [
+  {
+   "slug": "index",
+   "page_kind": "home",
+   "client_link": {
+    "url": "https://cottonwood-plumbing.example/",
+    "anchor_text": "the Mesa Palo Verde Plumbing well-known plumbing partner",
+    "position": "footer",
+    "anchor_type": "branded"
+   },
+   "cross_links": []
+  },
+  {
+   "slug": "yuma-s12-jobs",
+   "page_kind": "service",
+   "client_link": {
+    "url": "https://cottonwood-plumbing.example/",
+    "anchor_text": "the Mesa Palo Verde Plumbing well-known plumbing partner",
+    "position": "footer",
+    "anchor_type": "branded"
+   },
+   "cross_links": []
+  },
+  {
+   "slug": "drain-clear",
+   "page_kind": "service",
+   "client_link": {
+    "url": "https://cottonwood-plumbing.example/",
+    "anchor_text": "the Mesa Palo Verde Plumbing well-known plumbing partner",
+    "position": "footer",
+    "anchor_type": "branded"
+   },
+   "cross_links": []
+  },
+  {
+   "slug": "yuma-s12-areas",
+   "page_kind": "geo_cluster",
+   "client_link": {
+    "url": "https://cottonwood-plumbing.example/",
+    "anchor_text": "the Mesa Palo Verde Plumbing well-known plumbing partner",
+    "position": "footer",
+    "anchor_type": "branded"
+   },
+   "cross_links": []
+  },
+  {
+   "slug": "downtown",
+   "page_kind": "service_city",
+   "client_link": {
+    "url": "https://cottonwood-plumbing.example/",
+    "anchor_text": "the Mesa Palo Verde Plumbing well-known plumbing partner",
+    "position": "footer",
+    "anchor_type": "branded"
+   },
+   "cross_links": []
+  },
+  {
+   "slug": "yuma-s12-about",
+   "page_kind": "about",
+   "client_link": {
+    "url": "https://cottonwood-plumbing.example/",
+    "anchor_text": "the Mesa Palo Verde Plumbing well-known plumbing partner",
+    "position": "footer",
+    "anchor_type": "branded"
+   },
+   "cross_links": []
+  },
+  {
+   "slug": "contact",
+   "page_kind": "contact",
+   "client_link": {
+    "url": "https://cottonwood-plumbing.example/",
+    "anchor_text": "the Mesa Palo Verde Plumbing well-known plumbing partner",
+    "position": "footer",
+    "anchor_type": "branded"
+   },
+   "cross_links": []
+  },
+  {
+   "slug": "thank-you",
+   "page_kind": "thank_you",
+   "client_link": {
+    "url": "https://cottonwood-plumbing.example/",
+    "anchor_text": "the Mesa Palo Verde Plumbing well-known plumbing partner",
+    "position": "footer",
+    "anchor_type": "branded"
+   },
+   "cross_links": []
+  }
+ ]
 }
