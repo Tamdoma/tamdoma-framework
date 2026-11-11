@@ -4532,14 +4532,14 @@ async function run(): Promise<CaseResult[]> {
       }
   })));
 
-  results.push(await captureCase('rendered-review prep captures / when another home-kind page precedes it', () => withCaptureStub(async () => {
+  results.push(await captureCase('rendered-review prep captures / when another page precedes it', () => withCaptureStub(async () => {
       try {
         const { networkId, networkRoot, controlRoot } = reviewNet('home-order-2026-q2');
         await writeReviewNetwork(networkId, controlRoot, [
           {
             siteId: 'site-1',
             pages: [
-              { url_path: '/later', page_kind: 'home' },
+              { url_path: '/later', page_kind: 'info' },
               { url_path: '/', page_kind: 'home' }
             ]
           },
