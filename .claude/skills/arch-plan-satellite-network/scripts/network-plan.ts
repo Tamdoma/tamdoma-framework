@@ -807,7 +807,7 @@ async function planPreviewReport(args: PreviewReportArgs): Promise<string> {
     const recordedName = recordedPersonaBytes === null
       ? null
       : (JSON.parse(recordedPersonaBytes.toString('utf8')) as { business_name?: string }).business_name ?? null;
-    const nameLine = recordedName === drawnName ? '<same>' : recordedName === null ? drawnName : recordedName + ' -> ' + drawnName;
+    const nameLine: string = (recordedName ?? '<unplanned>') + ' -> ' + drawnName;
 
     const recordedAddress = (() => {
       try {
@@ -823,7 +823,7 @@ async function planPreviewReport(args: PreviewReportArgs): Promise<string> {
         return '<invalid>';
       }
     })();
-    const addressLine = proposedAddress === recordedAddress ? '<same>' : recordedAddress + ' -> ' + proposedAddress;
+    const addressLine: string = recordedAddress + ' -> ' + proposedAddress;
 
     const sitemapBytes = stagedFor('03-ia/sitemap.json');
     const recordedSitemapBytes = recordedFor('03-ia/sitemap.json');
@@ -879,9 +879,9 @@ async function planPreviewReport(args: PreviewReportArgs): Promise<string> {
       }
       lines.push('site ' + siteId);
       lines.push('content redo:');
-      lines.push('emit: ' + (site.emit.length === 0 ? 'none' : ''));
+      lines.push('emit: ' + site.emit.length + ' units');
       for (const unit of site.emit) lines.push('emit ' + unit.path);
-      lines.push('delete: ' + (site.delete.length === 0 ? 'none' : ''));
+      lines.push('delete: ' + site.delete.length + ' files');
       for (const path of site.delete) lines.push('delete ' + path);
     }
   } else {
@@ -890,6 +890,12 @@ async function planPreviewReport(args: PreviewReportArgs): Promise<string> {
       lines.push('content redo: awaiting fresh fit before link inputs are known');
     }
   }
+
+  lines.push('copy review redo: ' + config.sites.length + ' sites');
+  lines.push('homepage design redo: missing homepages, or sites with an operator request');
+  lines.push('build redo: ' + config.sites.length + ' sites');
+  lines.push('rendered review prep redo: ' + config.sites.length + ' sites');
+  lines.push('variety review redo: whole network');
 
   const waiting = result.fitStaleAxis;
   if (waiting !== null) changed = true;
@@ -909,6 +915,7 @@ async function planPreviewReport(args: PreviewReportArgs): Promise<string> {
     for (const cycle of cycles) {
       droppedLines.push('cycle ' + cycle.cycle_id);
       for (const site of cycle.sites) {
+        droppedLines.push('site ' + site.site_id + ' ' + site.state + ', ' + site.ideas.length + ' ideas');
         for (const entry of site.ideas) {
           droppedLines.push(
             'idea ' + entry.idea.idea_id + ' ' + entry.idea.kind + ' ' + entry.outcome.status
