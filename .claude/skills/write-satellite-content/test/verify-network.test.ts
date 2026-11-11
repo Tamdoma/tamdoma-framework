@@ -5124,7 +5124,9 @@ describe('predeploy dilutor swap on --at content-review (criterion 4)', () => {
     writeConfig(repo, ['site-1']);
     writeProviders(repo);
     writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
-    writeDilutors(repo, 'site-1', ABOUT_DILUTOR);
+    // The placed URL lives in dilutors.json like every real placement does;
+    // the repair brief reads it from there, not the saved brief.
+    writeDilutors(repo, 'site-1', { ...ABOUT_DILUTOR, 'page-01': [{ url: OLD_URL, title: 'Old Resource' }] });
     const pageBody = BODY + '\n' + CLIENT_LINK_MD + '\n\nSee [Old Resource](' + OLD_URL + ') here.\n';
     writePage(repo, 'site-1', 'page-01', 'article', pageBody);
     // The prep brief carries the old dilutor like a real post-finalize brief,
@@ -6627,6 +6629,9 @@ describe('withdrawn link halt', () => {
     }]);
     writeWithdrawn(repo, [W, SWAP_W]);
     linkingSite(repo, 'site-1', slugs, W);
+    // Placed dilutors record in dilutors.json; the repair brief reads the
+    // placed URL from there so the withdrawn link stays assembly-legal.
+    writeDilutors(repo, 'site-1', Object.fromEntries(slugs.map((slug) => [slug, [{ url: W, title: 'old reference' }]])));
     for (const slug of slugs) {
       writeBriefWith(repo, 'site-1', slug, 'article', { client_link: undefined, client_url: CLIENT.url, dilutors: [{ url: W, title: 'old reference' }] });
       writePage(repo, 'site-1', slug, 'article', linkBody('site-1', slug, W) + '\nThe Acme Consortium matters.\n');
