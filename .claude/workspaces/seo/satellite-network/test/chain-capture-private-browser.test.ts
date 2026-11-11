@@ -6,14 +6,14 @@
 // gone; the launched binary follows the helper's CDP_BROWSER_BINARY →
 // CHROME_PATH → pinned Chromium order and its --version is recorded.
 
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, spyOn, test } from 'bun:test';
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, extname, join, resolve, sep } from 'node:path';
-import { chromium } from '@playwright/test';
+import { chromium, type Browser } from '@playwright/test';
 import {
   assertLighthouseChromium,
   assertSiteFonts,
@@ -300,6 +300,25 @@ describe('private browser boundary', () => {
       healthy.cleanup();
     }
   }, 240_000);
+
+  test('a CDP connection lost before opening a page refuses with CHAIN_FONT_REFUSED', async () => {
+    const healthy: FontFixtureSite = await fontFixtureSite(() => {});
+    const served: Awaited<ReturnType<typeof servedDist>> = await servedDist(healthy);
+    const connect: typeof chromium.connectOverCDP = chromium.connectOverCDP.bind(chromium);
+    const disconnected = spyOn(chromium, 'connectOverCDP').mockImplementation(async (endpoint): Promise<Browser> => {
+      const browser: Browser = await connect(endpoint);
+      await browser.close();
+      return browser;
+    });
+    try {
+      await expect(assertSiteFonts({ siteId: SITE_ID, packageDir: healthy.packageDir, pageUrls: [served.url] }))
+        .rejects.toThrow('CHAIN_FONT_REFUSED ' + SITE_ID + ' ' + served.url + ': browser navigation failed:');
+    } finally {
+      disconnected.mockRestore();
+      await served.close();
+      healthy.cleanup();
+    }
+  }, 60_000);
 
   test('a bystander browser in the check process runtime survives a font check and a version read', async () => {
     const healthy = await fontFixtureSite(() => {});
