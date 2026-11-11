@@ -233,6 +233,44 @@ describe('satellite link-target set compare', () => {
   });
 });
 
+// review-suffix-promise: text after the METADATA delimiter is the writer's
+// notes and nothing reads it, so the website record keeps no copy of it. An
+// edit confined to a note value is clean; the delimiter line itself still
+// counts.
+describe('website metadata suffix', () => {
+  const placeWebsite = (dir: string): string => {
+    fs.cpSync(websiteSrc, dir, { recursive: true });
+    return dir;
+  };
+
+  test('an edit that changes only a writer note after the delimiter is clean', () => {
+    const target: string = placeWebsite(path.join(tmpDir, 'website-notes'));
+    const before: string = path.join(tmpDir, 'website-notes.before.json');
+    expect(run(['record', 'website', target, before]).code).toBe(0);
+    applyEdit({
+      file: path.join(target, 'core-pages/homepage.md'),
+      from: 'The other three services link nowhere until pages exist.',
+      to: 'The other three services link to the sports injury page until their own pages exist.',
+    });
+    const notes: Run = run(['check', 'website', target, before]);
+    expect(notes).toMatchObject({ code: 0, stdout: '' });
+  });
+
+  test('a website page without its delimiter line is refused', () => {
+    const target: string = placeWebsite(path.join(tmpDir, 'website-delimiter'));
+    const before: string = path.join(tmpDir, 'website-delimiter.before.json');
+    expect(run(['record', 'website', target, before]).code).toBe(0);
+    applyEdit({
+      file: path.join(target, 'core-pages/homepage.md'),
+      from: '<!-- METADATA -->\n',
+      to: '',
+    });
+    const missing: Run = run(['check', 'website', target, before]);
+    expect(missing.code).toBe(1);
+    expect(missing.stdout).toContain('REVIEW_EDIT_FINDING metadata_delimiter core-pages/homepage.md');
+  });
+});
+
 describe('check-review-edit', () => {
   for (const c of cases) {
     describe(c.lane, () => {

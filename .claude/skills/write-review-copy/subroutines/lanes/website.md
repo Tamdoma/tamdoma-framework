@@ -18,7 +18,7 @@ Map write-content pages into the review: where the copy is, whose voice it is, w
 3. Keep byte-identical:
    - the frontmatter block
    - every `<!-- section: id -->` marker, in order
-   - the single `<!-- METADATA -->` delimiter and everything the brief places after it
+   - the single `<!-- METADATA -->` delimiter
    - every approved span, in both block and inline form, including its markers
 4. Never edit the page title in frontmatter or in the meta mapping.
 5. Check each local outside number, date or name on a page against that page's own `area_facts` entries. Correct a wrong one to the entry or remove it. A spec with no `area_facts` key has no area entries, so that page's local claims are backed only by business records.
