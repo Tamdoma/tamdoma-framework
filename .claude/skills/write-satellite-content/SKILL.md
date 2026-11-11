@@ -97,7 +97,7 @@ routes:
 | `targeted/display-copy` | Write 04-content/home-display.json: headline and up to three display lines under the field claim rule. | The display-copy route writes one site's home display copy. | yes | site_id, network_root | 04-content/home-display.json |
 | `targeted/repair-paragraphs` | Resolve a paragraphs repair entry: rewrite flagged paragraphs, re-judge every anchor. | A repair item of kind `paragraphs`. | yes | path, spec_path, repair.items | repaired body, evidence draft, rerun assembly |
 | `targeted/repair-links` | Resolve a links repair entry: restore link placement, apply dilutor swaps or re-choice, re-judge every anchor. | A repair item of kind `links`. | yes | path, spec_path, repair.items | repaired body or choice file, evidence draft, rerun assembly |
-| `targeted/repair-review` | Resolve a review repair entry: meta description, methodology note, provider context. | A repair item of kind `review`. | yes | path, spec_path, repair.items | repaired body, evidence draft, rerun assembly |
+| `targeted/repair-review` | Resolve a review repair entry: meta description, provider context. | A repair item of kind `review`. | yes | path, spec_path, repair.items | repaired body, evidence draft, rerun assembly |
 | `targeted/repair-chrome` | Resolve a chrome repair entry: rewrite only the site's `chrome.json`. | A repair item of kind `chrome`. | yes | path, spec_path, repair.items | repaired `chrome.json` |
 | `targeted/repair-display` | Resolve a display repair entry: rewrite only the site's home-display.json. | A repair item of kind `display`. | yes | path, spec_path, repair.items | repaired home-display.json |
 | `units/dilutor-choice` | Choose one replacement URL (or none) for a dilutor_refresh idea against its source bodies. | A `dilutor_choice` unit. | yes | spec_path | choice file |
@@ -107,6 +107,7 @@ routes:
 | `shared/disclaimer-instruction` | State the disclaimer rule every page writer follows. | Any page may carry a disclaimer. | yes | editorial_identity, supplied_facts | marked disclaimer sentences, verbatim in the body |
 | `shared/chrome-copy-instruction` | State the chrome copy rule for the per-site `chrome.json` file. | The prep step or a chrome repair unit writes `chrome.json`. | yes | editorial_identity, section-root display titles | valid `04-content/chrome.json` |
 | `shared/cross-site-copy-rule` | Single source of the cross-site copy rule and exemptions. | Writer guidance, the verify judgment step, and paragraph copy repairs. | yes | evidence draft | none — instruction file |
+| `shared/citation-rule` | Single source of the citation rule for ranked, comparison and review pages. | The context builder includes it once for those page-kind writers and the page repair writers; the subroutines point here. | yes | provider_context | none — instruction file |
 | `shared/display-copy-rule` | Single source of the home display copy rule. | The context builder includes it once for the display create and display repair dispatches; the targeted subroutines point here. | yes | none | none — instruction file |
 | `shared/repair-page-procedure` | Single source of the shared repair mechanics for `paragraphs`, `links` and `review` repairs. | The context builder includes it once for a batch carrying a page-repair unit; the targeted repair docs point here. | yes | none | none — instruction file |
 

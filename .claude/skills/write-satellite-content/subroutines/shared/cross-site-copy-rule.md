@@ -4,10 +4,7 @@ This file is the single source of the cross-site copy rule and its exemption def
 
 ## Rule
 
-- Never repeat another network site's authored sentence verbatim.
-- No repeated framing: the same claim structured the same way, the same headings, openings or client-mention phrasing as another site.
-- Write each page's headings, opening and client-mention passages in the site's own voice and facts.
-- When the page quotes a verified source or must carry a required factual passage, record the sentence verbatim in the evidence draft's `quotations` (quotations) or bind it in `topic_bindings`/`claim_bindings` (factual passages).
+- No page repeats another network site's authored sentence verbatim, and no page repeats framing: the same claim structured the same way, the same headings, openings or client-mention phrasing as another site. Each page's headings, opening and client-mention passages sit in the site's own voice and facts. A sentence the page quotes from a verified source or must carry as a required factual passage is recorded verbatim in the evidence draft's `quotations` or bound in `topic_bindings`/`claim_bindings`.
 - A heading or framing shape repeated across sites is a cross_site_copy_review finding, including the same heading text or a heading sequence or opening-framing pattern that recurs.
 - Headings that narrate the page's drafting inputs, missing sources or drafting constraints are cross_site_copy_review findings on every site that carries them.
 

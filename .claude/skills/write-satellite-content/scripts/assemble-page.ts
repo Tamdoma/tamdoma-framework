@@ -140,7 +140,7 @@ interface Brief {
 }
 
 interface EvidenceDraft {
-  slug: string;
+  slug?: string;
   meta_description: string;
   anchor_judgments_body_sha256: string;
   anchor_judgments: AnchorJudgment[];
@@ -377,16 +377,14 @@ function assemble(briefPath: string, bodyPath: string): number {
     }
   });
 
-  // Evidence draft: must exist, match the slug, carry meta_description and judgments.
+  // Evidence draft: must exist and carry meta_description and judgments; the
+  // script owns the slug — a draft's own value is ignored and overwritten.
   if (!existsSync(evidencePath)) {
     addFinding('evidence_draft_missing', 0, evidencePath);
     return emitFindings();
   }
   const rawDraft = readJson(evidencePath, 'evidence draft');
   const draft = rawDraft as unknown as EvidenceDraft;
-  if (draft.slug !== slug) {
-    addFinding('evidence_slug_mismatch', 0, String(draft.slug));
-  }
   if (typeof draft.meta_description !== 'string' || draft.meta_description.length === 0) {
     addFinding('meta_description_missing_or_invalid', 0, 'meta_description');
   }
@@ -662,6 +660,7 @@ function assemble(briefPath: string, bodyPath: string): number {
   const finalEvidence = {
     ...rawDraft,
     _schema_version: '1.0.0',
+    slug,
     claim_bindings: Array.isArray(draft.claim_bindings) ? draft.claim_bindings : [],
     topic_bindings: Array.isArray(draft.topic_bindings) ? draft.topic_bindings : [],
     refusals: [...draftRefusals, ...autoRefusals],

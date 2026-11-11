@@ -86,7 +86,7 @@ export function loadDisplayCheckCtx(
 
 export type HomeDisplayFieldError = { code: string; detail: string };
 
-const FIELD_CHECK_CODES: readonly string[] = ['RAW_URL_IN_TEXT', 'CLAIM_BINDING_MISSING', 'CLAIM_BINDING_UNKNOWN_FACT'];
+const FIELD_CHECK_CODES: readonly string[] = ['CLAIM_BINDING_MISSING', 'CLAIM_BINDING_UNKNOWN_FACT'];
 
 // All failures of one field, in check order: links are forbidden, capitalized
 // runs must be allowlisted, printed dossier numbers need in-field bindings.

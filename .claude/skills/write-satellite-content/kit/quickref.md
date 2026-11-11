@@ -41,10 +41,7 @@ Worked examples:
 - The client link never sits in a paragraph where the publisher describes itself or its method, and copy never presents the client as the one provider the site reads or recommends.
 - Sentences are plain and clear.
 - There are no word counts and no banned-word lists.
-- Never repeat another network site's authored sentence verbatim.
-- No repeated framing: the same claim structured the same way, the same headings, openings or client-mention phrasing as another site.
-- Write each page's headings, opening and client-mention passages in the site's own voice and facts.
-- When the page quotes a verified source or must carry a required factual passage, record the sentence verbatim in the evidence draft's `quotations` (quotations) or bind it in `topic_bindings`/`claim_bindings` (factual passages).
+- No page repeats another network site's authored sentence verbatim, and no page repeats framing: the same claim structured the same way, the same headings, openings or client-mention phrasing as another site. Each page's headings, opening and client-mention passages sit in the site's own voice and facts. A sentence the page quotes from a verified source or must carry as a required factual passage is recorded verbatim in the evidence draft's `quotations` or bound in `topic_bindings`/`claim_bindings`.
 - The category total may always appear inside the quoted label or criterion; anywhere else print it only as "of N"/"of the N", and in a sentence or under a heading naming a provider whose own figure equals N, that number needs the provider's source named in the sentence like any provider figure.
 
 ## Anchor judgments

@@ -986,8 +986,9 @@ test("approved links stand inside rank items; kept refusals still fire there", (
   assertCode(approved.replace("[Beta Cooling](" + BETA_GBP + ")", "[Beta Cooling](https://www.betacooling.example/)"), [], "PROVIDER_WEBSITE_LINKED", PHOENIX_GEO, opts);
   // A provider-named anchor to the wrong absolute target inside an item stays refused.
   assertCode(approved.replace("(" + BETA_GBP + ")", "(https://phx.example/beta)"), [], "PROVIDER_LINK_WRONG_TARGET", PHOENIX_GEO, opts);
-  // An unplanned absolute link inside an item stays refused.
-  assertCode(approved.replace("(https://dilutor.example/heat-pumps)", "(https://unplanned.example/guide)"), [], "OUTBOUND_LINK_UNPLANNED", PHOENIX_GEO, opts);
+  // An unplanned absolute link inside an item stays refused; the dilutor
+  // stays linked so the miss does not mask the planted break.
+  assertCode(approved.replace("see [the field guide](https://dilutor.example/heat-pumps).", "see [the field guide](https://dilutor.example/heat-pumps) and [a stray link](https://unplanned.example/guide)."), [], "OUTBOUND_LINK_UNPLANNED", PHOENIX_GEO, opts);
   // The client link at any other rank inside the list stays refused.
   assertCode(approved.replace("2. [Beta Cooling](" + BETA_GBP + ")", "2. [Beta Cooling](https://client.example/)"), [], "CLIENT_LINK_MISPLACED", PHOENIX_GEO, opts);
   // No dilutor link anywhere still misses; the item-2 profile link leaves

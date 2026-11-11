@@ -17,7 +17,7 @@ Every `##` heading you write is written for the reader: choose headings a reader
 Duties:
 
 - Open by defining the topic in the `editorial_identity.voice` voice, prose only.
-- List the brief's `children[]`, one `[title](url)` Markdown link each — every child linked exactly once. Children differ through supplied facts only.
+- List the brief's `children[]`, one `[title](url)` Markdown link each — every child is linked at least once, each `children[]` entry on its `title` and `url`. Children differ through supplied facts only.
 - Guide readers to the next internal topic or action without inventing links.
 
 When the brief carries `client_link`, emit `[[BODY_LINK_HOST]]` where the planned anchor fits the page and the writing brief's client-link rule allows.
@@ -28,7 +28,7 @@ Link each `dilutors[]` URL exactly once — `dilutor_link_count` `[worded anchor
 
 ## Validation
 
-- Every `children[]` entry is linked exactly once.
+- Every child is linked at least once.
 - Sentinel count is 0 or 1.
 - No YAML front matter appears.
 - Disclaimer rule: see `subroutines/shared/disclaimer-instruction.md`.

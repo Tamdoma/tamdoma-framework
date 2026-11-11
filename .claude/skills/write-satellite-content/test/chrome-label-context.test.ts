@@ -223,8 +223,16 @@ describe('chrome label owner context', () => {
         '## Subroutine: shared/repair-page-procedure\n\n' +
         readFileSync(PROCEDURE_FILE, 'utf8').trim() +
         '\n\n---\n\n';
-      const cases: { name: string; args: BuildArgs; pageRepairDelta: boolean; displayRuleDelta: boolean }[] = [
-        { name: 'batch without chrome', args: { skillName: 'write-satellite-batch', handoffPath: noChromeBatchHandoff }, pageRepairDelta: true, displayRuleDelta: true },
+      // satellite-writer-contract: the links repair unit in this batch also
+      // gains `## Subroutine: shared/citation-rule`, appended after the
+      // display rule section and only when the base build predates it.
+      const baseLacksCitation = !source.includes('citation-rule.md');
+      const citationRuleSection =
+        '## Subroutine: shared/citation-rule\n\n' +
+        readFileSync(join(SKILL, 'subroutines/shared/citation-rule.md'), 'utf8').trim() +
+        '\n\n---\n\n';
+      const cases: { name: string; args: BuildArgs; pageRepairDelta: boolean; displayRuleDelta: boolean; citationRuleDelta?: boolean }[] = [
+        { name: 'batch without chrome', args: { skillName: 'write-satellite-batch', handoffPath: noChromeBatchHandoff }, pageRepairDelta: true, displayRuleDelta: true, citationRuleDelta: true },
         { name: 'verify route', args: { skillName: 'write-satellite-content', handoffPath: routedHandoff, routeArg: 'verify' }, pageRepairDelta: false, displayRuleDelta: false },
         { name: 'finalize route', args: { skillName: 'write-satellite-content', handoffPath: routedHandoff, routeArg: 'finalize' }, pageRepairDelta: false, displayRuleDelta: false },
         { name: 'default route', args: { skillName: 'write-satellite-content', handoffPath: routedHandoff, routeArg: 'default' }, pageRepairDelta: false, displayRuleDelta: false },
@@ -241,6 +249,9 @@ describe('chrome label owner context', () => {
           }
           if (c.pageRepairDelta && baseLacksProcedure) {
             expected = expected.replace(/## Rule: display copy|## Log facts/, (anchor) => procedureSection + anchor);
+          }
+          if (c.citationRuleDelta && baseLacksCitation) {
+            expected = expected.replace('## Log facts', citationRuleSection + '## Log facts');
           }
           expect(live.text, c.name + ' differs from the expected context').toBe(expected);
         }
