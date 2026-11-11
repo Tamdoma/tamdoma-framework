@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path';
 import Ajv2020 from 'ajv/dist/2020';
 import addFormats from 'ajv-formats';
 import { stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
+import { checkProviderRanking, compareRanked } from '../../_shared/libraries/provider-ranking';
 
 declare const Bun: { argv: string[] };
 
@@ -219,30 +220,6 @@ export function validateObservations(doc: unknown): asserts doc is ObservationsF
   }
 }
 
-function compareRanked(
-  left: { provider: string; value: number },
-  right: { provider: string; value: number },
-  direction: 'desc' | 'asc',
-  secondary: (provider: string) => number
-): number {
-  const primary = direction === 'desc' ? right.value - left.value : left.value - right.value;
-  if (primary !== 0) return primary;
-  const tie = secondary(right.provider) - secondary(left.provider);
-  if (tie !== 0) return tie;
-  return left.provider.localeCompare(right.provider);
-}
-
-function expectedEvidenceProviders(geography: Geography): string[] {
-  const criterion = geography.ranking.criterion;
-  if (criterion === 'google_rating') {
-    return geography.providers.filter((p) => p.google_rating !== null).map((p) => p.name);
-  }
-  if (criterion === 'google_review_count') {
-    return geography.providers.filter((p) => p.google_review_count !== null).map((p) => p.name);
-  }
-  return geography.providers.map((p) => p.name);
-}
-
 export function validateProviders(doc: unknown): asserts doc is ProvidersFile {
   if (!validateProvidersSchema(doc)) {
     schemaInvalid(`providers schema: ${ajv.errorsText(validateProvidersSchema.errors)}`);
@@ -269,32 +246,8 @@ export function validateProviders(doc: unknown): asserts doc is ProvidersFile {
     if ([...order].sort().join('\n') !== [...names].sort().join('\n')) {
       schemaInvalid(`${geography.target_city}: ranking.order is not a permutation of provider names`);
     }
-    const evidence = geography.ranking.evidence;
-    const seen = new Set<string>();
-    for (const entry of evidence) {
-      if (!names.includes(entry.provider)) {
-        schemaInvalid(`${geography.target_city}: evidence for unknown provider ${entry.provider}`);
-      }
-      const key = entry.provider.toLowerCase();
-      if (seen.has(key)) {
-        schemaInvalid(`${geography.target_city}: duplicate evidence for ${entry.provider}`);
-      }
-      seen.add(key);
-    }
-    const expected = expectedEvidenceProviders(geography);
-    if (seen.size !== expected.length || !expected.every((n) => seen.has(n.toLowerCase()))) {
-      schemaInvalid(`${geography.target_city}: evidence must have exactly one numeric entry per rankable provider`);
-    }
-    const secondary = (provider: string): number => {
-      if (geography.ranking.criterion !== 'google_rating') return 0;
-      const count = geography.providers.find((p) => p.name === provider)?.google_review_count;
-      return count === null || count === undefined ? Number.NEGATIVE_INFINITY : count.value;
-    };
-    const sorted = [...evidence].sort((a, b) => compareRanked(a, b, geography.ranking.direction, secondary));
-    const expectedOrder = [...sorted.map((e) => e.provider), ...order.filter((n) => !seen.has(n.toLowerCase()))];
-    if (order.join('\n') !== expectedOrder.join('\n')) {
-      schemaInvalid(`${geography.target_city}: ranking.order does not equal evidence sorted under direction`);
-    }
+    const violation = checkProviderRanking(geography.providers, geography.ranking);
+    if (violation !== null) schemaInvalid(`${geography.target_city}: ${violation}`);
   }
 }
 
