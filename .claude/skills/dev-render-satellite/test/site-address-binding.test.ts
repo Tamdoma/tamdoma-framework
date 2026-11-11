@@ -282,6 +282,31 @@ describe("criterion 1+2: a ledger domain change binds the built schema host", ()
 			cleanup();
 		}
 	});
+	test("criterion 2: a provider URL equal to the old site root stays unchanged in source and frozen builds", async () => {
+		const ctx: Ctx = newCtx("external-root");
+		try {
+			const siteRoot: string = stageSite2(ctx);
+			const foreign: string = "https://tucsonplumbingscout.example/";
+			const schema: { pages: Record<string, { payload: JsonObject[] }> } = readJson(schemaPath(siteRoot));
+			const about: JsonObject = schema.pages["catalina-pipe-services"].payload[1].about as JsonObject;
+			about.url = foreign;
+			writeJson(schemaPath(siteRoot), schema);
+			writeSiteDomain("site-2", "southsidepipes.example");
+			await renderSites(CHAIN_NETWORK_ID, ["site-2"], { dev_source: true });
+			const providerPath: string = "/drain-specialists/catalina-pipe-services";
+			const sourcePage: JsonObject = ldJsonAt(siteRoot, providerPath)[1];
+			expect((sourcePage.about as JsonObject).url).toBe(foreign);
+			expect(allDistText(siteRoot).split(foreign).join("")).not.toContain("tucsonplumbingscout.example");
+			const result: BundleResult = runBundle(NEW_VERSION, siteRoot, "site-2", "https://southsidepipes.example");
+			expect(result.status, result.stderr).toBe(0);
+			const frozenPage: JsonObject = ldJsonAt(siteRoot, providerPath)[1];
+			expect((frozenPage.about as JsonObject).url).toBe(foreign);
+			expect(allDistText(siteRoot).split(foreign).join("")).not.toContain("tucsonplumbingscout.example");
+		} finally {
+			cleanup();
+		}
+	});
+
 });
 
 // ---------- criterion 3: equal addresses rewrite nothing ----------
