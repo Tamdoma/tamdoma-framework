@@ -594,7 +594,7 @@ async function main(): Promise<void> {
       writeJson(join(ARTIFACT_ROOT, site.site_id, '04-content', 'evidence', brief.slug + '.json'), {
         _schema_version: '1.0.0',
         slug: brief.slug,
-        meta_description: 'fixture meta description for ' + brief.slug,
+        meta_description: 'fixture meta description for ' + brief.slug + ' on ' + site.site_id,
         anchor_judgments_body_sha256: weaver.sha256(finalBody),
         anchor_judgments: weaver.bodyLinks(finalBody).map((link) => ({
           anchor_text: link.anchor_text,
