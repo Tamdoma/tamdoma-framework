@@ -518,6 +518,27 @@ test('replan F3: content redo uses the proposed added and dropped pages', async 
   expect(report).toContain('delete site-1/04-content/pages/' + oldSlug + '.md');
 });
 
+test('replan F4: preview lists proposed pages awaiting fit without allocating stale links', async () => {
+  const configPath: string = await setupNetwork(twoCityConfig);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const sitemap: Sitemap = loadSitemap(join(artifactRoot, 'site-1/03-ia/sitemap.json'));
+  const poolPath: string = join(poolsDir, 'page-records.json');
+  const pool: { records: PageRecord[] } = JSON.parse(readFileSync(poolPath, 'utf8'));
+  const record: PageRecord = pool.records.find((entry) => sitemap.pages.some((page) => page.slug === entry.slug))!;
+  record.slug = 'awaiting-fresh-fit';
+  record.title = 'Awaiting Fresh Fit';
+  writeJson(poolPath, pool);
+  const before: Map<string, Buffer> = artifactBytes();
+  const ledgerBefore: Buffer = readFileSync(ledgerPath);
+  const report: string = await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN, preview: true });
+  expect(report).toContain('+awaiting-fresh-fit');
+  expect(report).toContain('site-1/awaiting-fresh-fit');
+  expect(artifactBytes()).toEqual(before);
+  expect(readFileSync(ledgerPath)).toEqual(ledgerBefore);
+  await expect(runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN }))
+    .rejects.toThrow('PLAN_FIT_STALE');
+});
+
 test('replan F2: a refused preview preserves the ledger and network bytes', async () => {
   const configPath = await setupNetwork(twoCityConfig);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
