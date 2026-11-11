@@ -1748,6 +1748,25 @@ describe("design-prep home rebind", () => {
 		expect(JSON.parse(readFileSync(join(root, "00-network", "homepage-design-blocked.json"), "utf8"))).toEqual([]);
 	});
 
+	test("an unreadable writable peer retains the pending repeat repair", () => {
+		const shared: string = "Shared footer line every site.";
+		const reason: string = `SITE_PACKAGE_TEXT_REPEAT: site-1/05-design-system/site-design/chrome.html: "${shared}" also on site-2`;
+		const chrome: string = `<html><body><footer><p>${shared}</p></footer>{{{body}}}</body></html>`;
+		const root: string = fixtureNetwork({
+			"site-1": { hasPackage: true, packageChrome: chrome, reviewRequest: { reasons: [reason], pairs: [["site-1", "site-2"]] } },
+			"site-2": { hasPackage: true, packageChrome: chrome },
+		});
+		try {
+			rmSync(join(root, "site-2", "05-design-system", "site-design", "chrome.html"));
+			expect(run("test-network", root).status).toBe(0);
+			expect(handoffs(root)).toContain("site-1.json");
+			const handoff: { inputs: { repair: { items: string[] } } } = JSON.parse(readFileSync(join(root, "00-network", "homepage-design-handoffs", "site-1.json"), "utf8"));
+			expect(handoff.inputs.repair.items).toContain(reason);
+		} finally {
+			rmSync(root, { recursive: true, force: true });
+		}
+	});
+
 	test("a live gate reason still emits repair beside a kept non-gate reason", () => {
 		const shared = "Shared footer line every site.";
 		const chrome = `<html><body><footer><p>${shared}</p></footer>{{{body}}}</body></html>\n`;
