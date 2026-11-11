@@ -80,7 +80,7 @@ import {
 	VariantAssignmentHalt,
 } from "./variant-assignment";
 
-export const RENDERER_VERSION = "1.17.1";
+export const RENDERER_VERSION = "1.17.2";
 
 /** First renderer that requires a site-design package instead of the pooled inputs (plan D1). */
 export const PACKAGE_MIN_RENDERER = "1.12.0";

@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/schemas/seo/satellite-network/satellite-tokens.schema.json",
+  "title": "Satellite Design Tokens",
+  "type": "object",
+  "required": ["meta", "primitive", "semantic"],
+  "properties": {
+    "meta": {
+      "type": "object",
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 }
+      }
+    },
+    "primitive": {
+      "type": "object",
+      "required": ["colors"],
+      "properties": {
+        "colors": {
+          "type": "object",
+          "required": ["brand"],
+          "properties": {
+            "brand": {
+              "type": "object",
+              "required": ["primary", "secondary", "accent"],
+              "properties": {
+                "primary": { "$ref": "#/$defs/brandScale" },
+                "secondary": { "$ref": "#/$defs/brandScale" },
+                "accent": { "$ref": "#/$defs/brandScale" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "semantic": {
+      "type": "object",
+      "required": ["colors"],
+      "properties": {
+        "colors": {
+          "type": "object",
+          "properties": {
+            "light": { "$ref": "#/$defs/scheme" },
+            "dark": { "$ref": "#/$defs/scheme" }
+          }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "meta": {
+            "required": ["theme_mode"],
+            "properties": { "theme_mode": { "enum": ["dark", "both"] } }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "semantic": {
+            "properties": { "colors": { "required": ["dark"] } }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "meta": {
+            "anyOf": [
+              { "not": { "required": ["theme_mode"] } },
+              { "properties": { "theme_mode": { "enum": ["light", "both"] } } }
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "semantic": {
+            "properties": { "colors": { "required": ["light"] } }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "scheme": {
+      "type": "object",
+      "required": ["surface"],
+      "properties": {
+        "surface": {
+          "type": "object",
+          "required": ["base"],
+          "properties": {
+            "base": { "$ref": "#/$defs/hexColor" }
+          }
+        }
+      }
+    },
+    "brandScale": {
+      "type": "object",
+      "required": ["500"],
+      "properties": {
+        "500": { "$ref": "#/$defs/hexColor" }
+      }
+    },
+    "hexColor": {
+      "type": "string",
+      "pattern": "^#[0-9A-Fa-f]{6}$"
+    }
+  }
+}
