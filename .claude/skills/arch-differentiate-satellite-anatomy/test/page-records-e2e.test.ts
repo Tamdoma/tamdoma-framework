@@ -240,6 +240,26 @@ describe('page-records end-to-end (plan C9)', () => {
       // four sites, then fixture bytes replace the peer's generated artifacts
       // (the network-plan.test.ts staging pattern) before the exclusion run.
       copyPeerFixtures(artifactRoot);
+      // predeploy-replan-route: an open cycle is not deployment evidence.
+      // Completed 09-deploy entries anchor the cycle sites as live, so the
+      // rerun takes the update route and the peer stays unaffected.
+      await updateNetworkLedger(ledgerPath, (ledger) => ({
+        ...ledger,
+        phase_log: [
+          ...ledger.phase_log,
+          ...AFFECTED.map((site_id) => ({
+            phase: '09-deploy',
+            site_id,
+            started_at: NOW,
+            completed_at: NOW,
+            status: 'completed',
+            input_hash: 'e'.repeat(64),
+            output_hash: 'f'.repeat(64),
+            deliverables: [] as string[],
+            error: null
+          }))
+        ]
+      }));
       await updateNetworkLedger(ledgerPath, (ledger) =>
         openUpdateCycle(ledger, {
           cycle_id: 'cycle-1',
