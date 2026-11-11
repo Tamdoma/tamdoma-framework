@@ -1,0 +1,23 @@
+{
+  "session_max_claims": 5,
+  "groups": [
+    {
+      "name": "opus",
+      "model": "claude-opus-5-5",
+      "effort": "medium",
+      "members": [
+        "meta-batch-slot-1"
+      ],
+      "capacity": 5
+    },
+    {
+      "name": "sonnet",
+      "model": "claude-sonnet-5-5",
+      "effort": "high",
+      "members": [
+        "meta-batch-slot-6"
+      ],
+      "capacity": 5
+    }
+  ]
+}

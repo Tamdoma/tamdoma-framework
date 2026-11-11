@@ -1,0 +1,13 @@
+batches:
+  - batch_id: 1
+    unit_ids:
+      - site-1/home
+      - site-1/page-01
+      - site-1/page-02
+      - site-1/page-03
+  - batch_id: 2
+    unit_ids:
+      - site-2/home
+      - site-2/page-01
+      - site-2/page-02
+      - site-2/page-03

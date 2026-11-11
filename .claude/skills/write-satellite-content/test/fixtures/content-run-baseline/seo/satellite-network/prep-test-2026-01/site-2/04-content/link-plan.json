@@ -1,0 +1,61 @@
+{
+  "schema_version": "0.2.0",
+  "site_id": "site-2",
+  "mode": "production",
+  "generated_at": "2026-09-01T00:00:00Z",
+  "client_url": "https://client.example/",
+  "site_placement": "footer",
+  "total_pages": 4,
+  "anchor_summary": {
+    "branded": 1,
+    "partial_match": 0,
+    "naked": 0,
+    "exact_match": 0
+  },
+  "pages": [
+    {
+      "slug": "home",
+      "page_kind": "home",
+      "client_link": {
+        "url": "https://client.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Client Home",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "page-01",
+      "page_kind": "article",
+      "client_link": {
+        "url": "https://client.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Client Home",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "page-02",
+      "page_kind": "topic_hub",
+      "client_link": {
+        "url": "https://client.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Client Home",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "page-03",
+      "page_kind": "article",
+      "client_link": {
+        "url": "https://client.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Client Home",
+        "position": "footer"
+      },
+      "cross_links": []
+    }
+  ]
+}

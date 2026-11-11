@@ -1,0 +1,66 @@
+{
+  "$schema": "handoff-v1",
+  "id": "content-prep-test-2026-01-r1-b1",
+  "mode": "blueprint",
+  "skill": "write-satellite-batch",
+  "objective": "Write each unit body and evidence draft per its spec_path brief, then run assemble-page.ts for page units.\n",
+  "blueprint": "satellite-network-v2",
+  "phase": "content-writing",
+  "inputs": {
+    "batch_id": 1,
+    "manifest_path": "/seo/satellite-network/prep-test-2026-01/_content-manifest.yaml",
+    "batch_assignments_path": "/seo/satellite-network/prep-test-2026-01/_batch-assignments.yaml",
+    "output_path": "/seo/satellite-network/prep-test-2026-01/"
+  },
+  "verified_inputs": [
+    "manifest_path",
+    "batch_assignments_path",
+    "output_path"
+  ],
+  "outputs": {
+    "deliverable_dir": "/seo/satellite-network/prep-test-2026-01/",
+    "log_path": "/.spec/writing/logs/write-satellite-batch/2026-11-11-content-prep-test-2026-01-r1-b1.md"
+  },
+  "work": {
+    "batchId": "b1",
+    "parallel_max": 5,
+    "items": [
+      {
+        "unit_id": "site-1/home",
+        "unit_type": "home",
+        "group": "site-1",
+        "path": "/seo/satellite-network/prep-test-2026-01/site-1/04-content/pages/home.md",
+        "spec_path": "seo/satellite-network/prep-test-2026-01/site-1/04-content/briefs/home.json",
+        "evidence_path": "seo/satellite-network/prep-test-2026-01/site-1/04-content/evidence/home.json",
+        "output_path": "/seo/satellite-network/prep-test-2026-01/site-1/04-content/pages/home.md"
+      },
+      {
+        "unit_id": "site-1/page-01",
+        "unit_type": "article",
+        "group": "site-1",
+        "path": "/seo/satellite-network/prep-test-2026-01/site-1/04-content/pages/page-01.md",
+        "spec_path": "seo/satellite-network/prep-test-2026-01/site-1/04-content/briefs/page-01.json",
+        "evidence_path": "seo/satellite-network/prep-test-2026-01/site-1/04-content/evidence/page-01.json",
+        "output_path": "/seo/satellite-network/prep-test-2026-01/site-1/04-content/pages/page-01.md"
+      },
+      {
+        "unit_id": "site-1/page-02",
+        "unit_type": "topic_hub",
+        "group": "site-1",
+        "path": "/seo/satellite-network/prep-test-2026-01/site-1/04-content/pages/page-02.md",
+        "spec_path": "seo/satellite-network/prep-test-2026-01/site-1/04-content/briefs/page-02.json",
+        "evidence_path": "seo/satellite-network/prep-test-2026-01/site-1/04-content/evidence/page-02.json",
+        "output_path": "/seo/satellite-network/prep-test-2026-01/site-1/04-content/pages/page-02.md"
+      },
+      {
+        "unit_id": "site-1/page-03",
+        "unit_type": "article",
+        "group": "site-1",
+        "path": "/seo/satellite-network/prep-test-2026-01/site-1/04-content/pages/page-03.md",
+        "spec_path": "seo/satellite-network/prep-test-2026-01/site-1/04-content/briefs/page-03.json",
+        "evidence_path": "seo/satellite-network/prep-test-2026-01/site-1/04-content/evidence/page-03.json",
+        "output_path": "/seo/satellite-network/prep-test-2026-01/site-1/04-content/pages/page-03.md"
+      }
+    ]
+  }
+}

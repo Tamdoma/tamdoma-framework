@@ -1,0 +1,61 @@
+blueprint: satellite-network-v2
+output_dir: /seo/satellite-network/prep-test-2026-01
+units_per_batch: 8
+updated: '2026-11-11T00:00:00Z'
+units:
+- unit_id: site-1/home
+  unit_type: home
+  group: site-1
+  path: site-1/04-content/pages/home.md
+  spec_path: seo/satellite-network/prep-test-2026-01/site-1/04-content/briefs/home.json
+  evidence_path: seo/satellite-network/prep-test-2026-01/site-1/04-content/evidence/home.json
+  status: complete
+- unit_id: site-1/page-01
+  unit_type: article
+  group: site-1
+  path: site-1/04-content/pages/page-01.md
+  spec_path: seo/satellite-network/prep-test-2026-01/site-1/04-content/briefs/page-01.json
+  evidence_path: seo/satellite-network/prep-test-2026-01/site-1/04-content/evidence/page-01.json
+  status: complete
+- unit_id: site-1/page-02
+  unit_type: topic_hub
+  group: site-1
+  path: site-1/04-content/pages/page-02.md
+  spec_path: seo/satellite-network/prep-test-2026-01/site-1/04-content/briefs/page-02.json
+  evidence_path: seo/satellite-network/prep-test-2026-01/site-1/04-content/evidence/page-02.json
+  status: complete
+- unit_id: site-1/page-03
+  unit_type: article
+  group: site-1
+  path: site-1/04-content/pages/page-03.md
+  spec_path: seo/satellite-network/prep-test-2026-01/site-1/04-content/briefs/page-03.json
+  evidence_path: seo/satellite-network/prep-test-2026-01/site-1/04-content/evidence/page-03.json
+  status: complete
+- unit_id: site-2/home
+  unit_type: home
+  group: site-2
+  path: site-2/04-content/pages/home.md
+  spec_path: seo/satellite-network/prep-test-2026-01/site-2/04-content/briefs/home.json
+  evidence_path: seo/satellite-network/prep-test-2026-01/site-2/04-content/evidence/home.json
+  status: complete
+- unit_id: site-2/page-01
+  unit_type: article
+  group: site-2
+  path: site-2/04-content/pages/page-01.md
+  spec_path: seo/satellite-network/prep-test-2026-01/site-2/04-content/briefs/page-01.json
+  evidence_path: seo/satellite-network/prep-test-2026-01/site-2/04-content/evidence/page-01.json
+  status: complete
+- unit_id: site-2/page-02
+  unit_type: topic_hub
+  group: site-2
+  path: site-2/04-content/pages/page-02.md
+  spec_path: seo/satellite-network/prep-test-2026-01/site-2/04-content/briefs/page-02.json
+  evidence_path: seo/satellite-network/prep-test-2026-01/site-2/04-content/evidence/page-02.json
+  status: complete
+- unit_id: site-2/page-03
+  unit_type: article
+  group: site-2
+  path: site-2/04-content/pages/page-03.md
+  spec_path: seo/satellite-network/prep-test-2026-01/site-2/04-content/briefs/page-03.json
+  evidence_path: seo/satellite-network/prep-test-2026-01/site-2/04-content/evidence/page-03.json
+  status: complete

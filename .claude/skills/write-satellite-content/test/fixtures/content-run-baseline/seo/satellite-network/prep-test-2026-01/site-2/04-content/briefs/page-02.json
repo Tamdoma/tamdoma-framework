@@ -1,0 +1,56 @@
+{
+  "_schema_version": "1.0.0",
+  "site_id": "site-2",
+  "slug": "page-02",
+  "page_kind": "topic_hub",
+  "url_path": "/page-02",
+  "title": "Page 2",
+  "schema_payload_path": "02-schema/schema.json",
+  "dilutors": [
+    {
+      "url": "https://dilutor.example/page-02",
+      "title": "Dilutor page-02"
+    }
+  ],
+  "children": [],
+  "proper_noun_allowlist": [
+    "Albuquerque",
+    "Client Co",
+    "Tucson",
+    "AZ"
+  ],
+  "provider_context": null,
+  "client_url": "https://client.example/",
+  "planned_topn_slug": null,
+  "editorial_identity": {
+    "identity_id": "ed-01",
+    "site_reason": "Help Tucson homeowners compare plumbing work.",
+    "topic_focus": "Residential plumbing repair and maintenance",
+    "research_method": "Permit records and provider documentation",
+    "voice": "Plain-spoken local explainer"
+  },
+  "direction": {
+    "reader_purpose": "A reader planning work in site-2 can judge providers and next steps.",
+    "required_facts": [
+      "the local pricing range for site-2"
+    ],
+    "section_intents": [
+      "open on the reader problem topic_hub poses for site-2",
+      "show the evidence site-2 gathered for topic_hub",
+      "close on the next step a site-2 reader takes"
+    ]
+  },
+  "tone_of_voice": "Tucson Plumbing Notes sounds approachable, steady, and reassuring.",
+  "temperament": "warm",
+  "writing_instructions": "Write as Tucson Plumbing Notes: favor grounded explanations and concrete service details.",
+  "voice_seed": {
+    "sentence_length_band": {
+      "min": 7,
+      "max": 24,
+      "target_mean": 13,
+      "target_variance": 3
+    },
+    "formality": 3,
+    "clause_depth_target": 1
+  }
+}

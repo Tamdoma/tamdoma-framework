@@ -1,0 +1,52 @@
+{
+  "$schema": "handoff-v1",
+  "id": "seeded-attempt",
+  "mode": "blueprint",
+  "skill": "write-satellite-batch",
+  "blueprint": "satellite-network-v2",
+  "phase": "content-writing",
+  "inputs": {
+    "manifest_path": "/var/tmp/akr-1000/6855/e2a596e1/content-run-baseline-repo/seo/satellite-network/prep-test-2026-01/_content-manifest.yaml"
+  },
+  "outputs": {
+    "log_path": "/var/tmp/akr-1000/6855/e2a596e1/content-run-baseline-repo/seo/satellite-network/prep-test-2026-01/_content-manifest.yaml.seeded.md"
+  },
+  "work": {
+    "batchId": "b1",
+    "parallel_max": 5,
+    "items": [
+      {
+        "unit_id": "site-1/home",
+        "path": "/seo/satellite-network/prep-test-2026-01/site-1/04-content/pages/home.md"
+      },
+      {
+        "unit_id": "site-1/page-01",
+        "path": "/seo/satellite-network/prep-test-2026-01/site-1/04-content/pages/page-01.md"
+      },
+      {
+        "unit_id": "site-1/page-02",
+        "path": "/seo/satellite-network/prep-test-2026-01/site-1/04-content/pages/page-02.md"
+      },
+      {
+        "unit_id": "site-1/page-03",
+        "path": "/seo/satellite-network/prep-test-2026-01/site-1/04-content/pages/page-03.md"
+      },
+      {
+        "unit_id": "site-2/home",
+        "path": "/seo/satellite-network/prep-test-2026-01/site-2/04-content/pages/home.md"
+      },
+      {
+        "unit_id": "site-2/page-01",
+        "path": "/seo/satellite-network/prep-test-2026-01/site-2/04-content/pages/page-01.md"
+      },
+      {
+        "unit_id": "site-2/page-02",
+        "path": "/seo/satellite-network/prep-test-2026-01/site-2/04-content/pages/page-02.md"
+      },
+      {
+        "unit_id": "site-2/page-03",
+        "path": "/seo/satellite-network/prep-test-2026-01/site-2/04-content/pages/page-03.md"
+      }
+    ]
+  }
+}
