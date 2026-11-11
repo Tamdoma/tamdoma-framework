@@ -1,4 +1,4 @@
-import { afterAll, expect, test } from "bun:test";
+import { expect, test } from "bun:test";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import net from "node:net";
 import path from "node:path";
@@ -10,18 +10,11 @@ const SITE_SOURCE = path.join(import.meta.dir, "site");
 const SITE_COPY = path.join(SITE_SOURCE, "src", "emdash", "local-dev.ts");
 const KIT_LOCAL_DEV = path.join(import.meta.dir, "..", "..", "kit", "emdash", "local-dev.ts");
 
-const roots: Array<{ fixtureDir: string; dispose(): void }> = [];
-afterAll(() => {
-  while (roots.length > 0) roots.pop()?.dispose();
-});
-
 function fixture(): { fixtureDir: string; dispose(): void } {
-  const root = createFixtureRoot(SITE_SOURCE, { installs: ["."] }) as {
+  return createFixtureRoot(SITE_SOURCE, { installs: ["."] }) as {
     fixtureDir: string;
     dispose(): void;
   };
-  roots.push(root);
-  return root;
 }
 
 function freePort(): Promise<number> {
@@ -83,21 +76,25 @@ test("kit copy is byte-identical", () => {
 // response from the returned origin, on both hosts.
 test("startLocalEmDash resolves after listen on 127.0.0.1 and localhost", async () => {
   const root = fixture();
-  for (const host of ["127.0.0.1", "localhost"] as const) {
-    const port = await freePort();
-    const server = await startLocalEmDash({
-      projectPath: root.fixtureDir,
-      port,
-      localId: "kit-ready-" + host.replaceAll(".", "-"),
-      host,
-    });
-    expect(server.origin).toBe(`http://${host}:${port}`);
-    try {
-      const res = await fetch(server.origin + "/");
-      expect(typeof res.status).toBe("number");
-    } finally {
-      await server.stop();
+  try {
+    for (const host of ["127.0.0.1", "localhost"] as const) {
+      const port = await freePort();
+      const server = await startLocalEmDash({
+        projectPath: root.fixtureDir,
+        port,
+        localId: "kit-ready-" + host.replaceAll(".", "-"),
+        host,
+      });
+      expect(server.origin).toBe(`http://${host}:${port}`);
+      try {
+        const res = await fetch(server.origin + "/");
+        expect(typeof res.status).toBe("number");
+      } finally {
+        await server.stop();
+      }
     }
+  } finally {
+    root.dispose();
   }
 }, 300000);
 
@@ -106,42 +103,50 @@ test("startLocalEmDash resolves after listen on 127.0.0.1 and localhost", async 
 // removes .emdash/wrangler.local.jsonc.
 test("startLocalEmDash rejects a start that dies before listen", async () => {
   const root = fixture();
-  writeFileSync(path.join(root.fixtureDir, "astro.config.mjs"), "export default { invalid syntax (;\n");
-  const port = await freePort();
-  let error: unknown = null;
   try {
-    await startLocalEmDash({ projectPath: root.fixtureDir, port, localId: "kit-dead-1" });
-  } catch (thrown: unknown) {
-    error = thrown;
+    writeFileSync(path.join(root.fixtureDir, "astro.config.mjs"), "export default { invalid syntax (;\n");
+    const port = await freePort();
+    let error: unknown = null;
+    try {
+      await startLocalEmDash({ projectPath: root.fixtureDir, port, localId: "kit-dead-1" });
+    } catch (thrown: unknown) {
+      error = thrown;
+    }
+    expect(error).toBeInstanceOf(Error);
+    const message = (error as Error).message;
+    expect(message).toContain("bunx astro dev");
+    expect(message).toContain(root.fixtureDir);
+    expect(message).toContain(`http://127.0.0.1:${port}`);
+    expect(message).toContain("1");
+    expect(message).toContain(path.join(".astro", "dev.log"));
+    expect(existsSync(path.join(root.fixtureDir, ".emdash", "wrangler.local.jsonc"))).toBe(false);
+  } finally {
+    root.dispose();
   }
-  expect(error).toBeInstanceOf(Error);
-  const message = (error as Error).message;
-  expect(message).toContain("bunx astro dev");
-  expect(message).toContain(root.fixtureDir);
-  expect(message).toContain(`http://127.0.0.1:${port}`);
-  expect(message).toContain("1");
-  expect(message).toContain(path.join(".astro", "dev.log"));
-  expect(existsSync(path.join(root.fixtureDir, ".emdash", "wrangler.local.jsonc"))).toBe(false);
 }, 300000);
 
 test("startLocalEmDash listens on the requested origin when the project already has a server", async () => {
   const root: { fixtureDir: string; dispose(): void } = fixture();
-  let server: LocalEmDash = await startLocalEmDash({
-    projectPath: root.fixtureDir,
-    port: await freePort(),
-    localId: "kit-existing-1",
-  });
   try {
-    const firstOrigin: string = server.origin;
-    server = await startLocalEmDash({
+    let server: LocalEmDash = await startLocalEmDash({
       projectPath: root.fixtureDir,
       port: await freePort(),
       localId: "kit-existing-1",
     });
-    expect(server.origin).not.toBe(firstOrigin);
-    const response: Response = await fetch(server.origin + "/");
-    expect(typeof response.status).toBe("number");
+    try {
+      const firstOrigin: string = server.origin;
+      server = await startLocalEmDash({
+        projectPath: root.fixtureDir,
+        port: await freePort(),
+        localId: "kit-existing-1",
+      });
+      expect(server.origin).not.toBe(firstOrigin);
+      const response: Response = await fetch(server.origin + "/");
+      expect(typeof response.status).toBe("number");
+    } finally {
+      await server.stop();
+    }
   } finally {
-    await server.stop();
+    root.dispose();
   }
 }, 300000);
