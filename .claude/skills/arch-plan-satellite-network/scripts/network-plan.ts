@@ -860,6 +860,13 @@ async function planPreviewReport(args: PreviewReportArgs): Promise<string> {
   // apply against the staged plan files and the proposed ledger; it writes
   // nothing. Its emitted unit count is the prep work the run makes
   // unfinished, not itself a plan change.
+  for (const { siteId, staged } of result.stagedBySite) {
+    for (const file of staged) {
+      const stagedPath: string = join(stageDir, siteId, file.relPath);
+      await mkdir(dirname(stagedPath), { recursive: true });
+      await writeFile(stagedPath, file.bytes);
+    }
+  }
   const forecast = await forecastContent(config.network_id, { planRoot: stageDir, ledger: proposedLedger });
   const forecastBySiteId = new Map(forecast.sites.map((site) => [site.site_id, site]));
   for (const siteId of affected) {
