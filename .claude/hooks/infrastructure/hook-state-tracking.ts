@@ -1731,13 +1731,14 @@ function lifecycleEntry(state: HookStateData, sessionId: string, agentId: string
 // its write order under the lock is unchanged). The first call returning
 // 'files' creates the hint after the lock releases, so later recorders
 // skip the lock entirely.
-function ledgerModeForWrite(): 'files' | 'legacy' {
-  if (ledgerHintExists()) return 'files';
-  const mode = mutateHookStateStrict((state) => ledgerModeInState(state));
-  if (mode === 'files' && !ledgerHintExists()) {
-    createLedgerHint();
-  }
-  return mode;
+function withLedgerWrite<Result>(files: () => Result, legacy: (state: HookStateData) => Result): Result {
+  if (ledgerHintExists()) return files();
+  const result = mutateHookStateStrict((state) => ledgerModeInState(state) === 'files'
+    ? { mode: 'files' as const }
+    : { mode: 'legacy' as const, value: legacy(state) });
+  if (result.mode === 'legacy') return result.value;
+  createLedgerHint();
+  return files();
 }
 
 // The file-mode shape shared by the recorders: mkdirs mark the agent
@@ -1756,7 +1757,7 @@ function beginFileRecord(sessionId: string, agentId: string): { cleanupTurn: boo
 // PostToolUse Agent receipt: an async launch binds the child id to the
 // launcher's entry; `status: "completed"` and missing agent ids record nothing.
 export function recordAgentLaunch(sessionId: string, launcherAgentId: string, childAgentId: string, now: number = Date.now()): void {
-  if (ledgerModeForWrite() === 'files') {
+  return withLedgerWrite(() => {
     const { cleanupTurn } = beginFileRecord(sessionId, launcherAgentId);
     // The child's folder makes the agent known even when no receipt for it
     // ever arrives; an existing child fact is already recorded.
@@ -1768,8 +1769,7 @@ export function recordAgentLaunch(sessionId: string, launcherAgentId: string, ch
     );
     if (cleanupTurn) maybeCleanupTurn(sessionId);
     return;
-  }
-  mutateHookStateStrict((state) => {
+  }, (state) => {
     const entry = lifecycleEntry(state, sessionId, launcherAgentId, now);
     if (!entry.launched_agents.includes(childAgentId)) {
       entry.launched_agents.push(childAgentId);
@@ -1783,7 +1783,7 @@ export function recordAgentLaunch(sessionId: string, launcherAgentId: string, ch
 // PostToolUse Bash receipt: `tool_response.backgroundTaskId` marks a
 // background shell; foreground responses carry none and never reach here.
 export function recordShellLaunch(sessionId: string, launcherAgentId: string, backgroundTaskId: string, now: number = Date.now()): void {
-  if (ledgerModeForWrite() === 'files') {
+  return withLedgerWrite(() => {
     const { cleanupTurn } = beginFileRecord(sessionId, launcherAgentId);
     publishLedgerFile(
       path.join(ledgerAgentDir(sessionId, launcherAgentId), 'shells'),
@@ -1792,8 +1792,7 @@ export function recordShellLaunch(sessionId: string, launcherAgentId: string, ba
     );
     if (cleanupTurn) maybeCleanupTurn(sessionId);
     return;
-  }
-  mutateHookStateStrict((state) => {
+  }, (state) => {
     const entry = lifecycleEntry(state, sessionId, launcherAgentId, now);
     if (!entry.launched_shells.includes(backgroundTaskId)) {
       entry.launched_shells.push(backgroundTaskId);
@@ -1804,7 +1803,7 @@ export function recordShellLaunch(sessionId: string, launcherAgentId: string, ba
 // PostToolUse SubagentHandback receipt: the first success stores the
 // worker's report; refused and repeat successes never replace it.
 export function recordHandback(sessionId: string, agentId: string, toolUseId: string, message: string, now: number = Date.now()): void {
-  if (ledgerModeForWrite() === 'files') {
+  return withLedgerWrite(() => {
     const { cleanupTurn } = beginFileRecord(sessionId, agentId);
     publishLedgerFile(
       ledgerAgentDir(sessionId, agentId),
@@ -1813,8 +1812,7 @@ export function recordHandback(sessionId: string, agentId: string, toolUseId: st
     );
     if (cleanupTurn) maybeCleanupTurn(sessionId);
     return;
-  }
-  mutateHookStateStrict((state) => {
+  }, (state) => {
     const entry = lifecycleEntry(state, sessionId, agentId, now);
     if (entry.handback === undefined) {
       entry.handback = { tool_use_id: toolUseId, message, at: now };
@@ -1823,7 +1821,7 @@ export function recordHandback(sessionId: string, agentId: string, toolUseId: st
 }
 
 export function recordAgentStart(sessionId: string, agentId: string, now: number = Date.now()): void {
-  if (ledgerModeForWrite() === 'files') {
+  return withLedgerWrite(() => {
     const { cleanupTurn, eventsDir } = beginFileRecord(sessionId, agentId);
     const event: AgentLifecycleEvent = { kind: 'start', at: now };
     // A taken position is another writer's fact, never ours: retry at the
@@ -1834,8 +1832,7 @@ export function recordAgentStart(sessionId: string, agentId: string, now: number
     }
     if (cleanupTurn) maybeCleanupTurn(sessionId);
     return;
-  }
-  mutateHookStateStrict((state) => {
+  }, (state) => {
     lifecycleEntry(state, sessionId, agentId, now).events.push({ kind: 'start', at: now });
   });
 }
@@ -1984,7 +1981,7 @@ export function recordAgentStop(sessionId: string, agentId: string, stop: AgentS
     }
     return event;
   };
-  if (ledgerModeForWrite() === 'files') {
+  return withLedgerWrite(() => {
     const { cleanupTurn, eventsDir } = beginFileRecord(sessionId, agentId);
     for (;;) {
       const sessionMap = readLedgerMap(sessionId);
@@ -1997,8 +1994,7 @@ export function recordAgentStop(sessionId: string, agentId: string, stop: AgentS
       if (cleanupTurn) maybeCleanupTurn(sessionId);
       return { ...verdict, at: now, stop_event_index: position, handback: entry?.handback?.message ?? null };
     }
-  }
-  return mutateHookStateStrict((state) => {
+  }, (state) => {
     const verdict = evaluateAgentStop(state, sessionId, agentId, stop);
     const entry = lifecycleEntry(state, sessionId, agentId, now);
     const stopEventIndex: number = entry.events.length;
