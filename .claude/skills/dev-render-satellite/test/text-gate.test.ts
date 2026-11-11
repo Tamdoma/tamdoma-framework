@@ -238,7 +238,9 @@ describe('design-lane routing', () => {
     expect(blockedPrep.status).toBe(0);
     const blocked = JSON.parse(readFileSync(blockedPath(), 'utf8')) as { site: string }[];
     expect(blocked.map((row) => row.site)).toEqual(['site-9']);
-    expect(handoffFiles()).toEqual([]);
+    // Other sites may take ordinary design units; the spent carrier takes
+    // none — no repair or design handoff for site-9.
+    expect(handoffFiles().filter((f) => f.startsWith('site-9'))).toEqual([]);
 
     // Repair the carrier: site-9's header no longer matches site-10, so the
     // request's reason is dead (the collector no longer sees the repeat).
