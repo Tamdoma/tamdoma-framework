@@ -29,6 +29,6 @@ A repair unit whose `repair.kind` is `display`. The unit rewrites only the `home
 - `raw_url_in_text: <url>` — delete the bare URL.
 - `display_link_forbidden: <anchor> -> <target>` — remove the link; display fields are plain text.
 
-A display field is plain text: no markdown links, no images, no bare URLs. Every run of two or more capitalized words must appear in the proper-noun allowlist the check builds from the providers dossier, persona, supplied facts and the sitemap home page, the home page's dilutor titles, the recorded publishers of those dilutor URLs, and the site's region and service-area names; a name that is not listed is rejected. Every number the dossier records (a provider rating, review count, fact-claim number or ranking-evidence value) that is printed in a field must be covered by a claim binding in that same field's claims[] whose provider, dossier_ref, source_url and observed_at match the dossier entry exactly. A number the dossier does not record needs no binding.
+The display copy rule lives in `subroutines/shared/display-copy-rule.md`, included once in this context.
 
 Write the repaired file to `path` and stop.

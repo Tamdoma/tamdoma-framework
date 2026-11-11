@@ -1,14 +1,14 @@
 // home-display sidecar: schema parse (criterion 1), the shared field check
-// (criterion 2), the writer/checker shared rule text (criterion 3) and the
-// check-home-display gate script. Fixtures are hand-written boundary inputs;
-// no paid launch (standing design).
+// (criterion 2) and the check-home-display gate script. The writer-facing
+// display copy rule and its once-per-context delivery live in
+// display-copy-rule-context.test.ts. Fixtures are hand-written boundary
+// inputs; no paid launch (standing design).
 import { describe, expect, test } from 'bun:test';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import {
   assertHomeDisplayField,
-  DISPLAY_COPY_RULE,
   homeDisplayFieldErrors,
   parseHomeDisplay,
 } from '../scripts/home-display';
@@ -181,21 +181,6 @@ describe('assertHomeDisplayField', () => {
   test('an image inside a field is rejected DISPLAY_LINK_FORBIDDEN', () => {
     const errors = homeDisplayFieldErrors(field('![Acme Consolidated](/logo.png)'), CTX);
     expect(errors).toContainEqual({ code: 'DISPLAY_LINK_FORBIDDEN', detail: 'Acme Consolidated -> /logo.png' });
-  });
-});
-
-describe('DISPLAY_COPY_RULE', () => {
-  test('the writer and repair subroutines state the same rule text the check uses', () => {
-    const targeted = fs.readFileSync(
-      path.join(WORKTREE, '.claude/skills/write-satellite-content/subroutines/targeted/display-copy.md'),
-      'utf8'
-    );
-    const repair = fs.readFileSync(
-      path.join(WORKTREE, '.claude/skills/write-satellite-content/subroutines/targeted/repair-display.md'),
-      'utf8'
-    );
-    expect(targeted).toContain(DISPLAY_COPY_RULE);
-    expect(repair).toContain(DISPLAY_COPY_RULE);
   });
 });
 
