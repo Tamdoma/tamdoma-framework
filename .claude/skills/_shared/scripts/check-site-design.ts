@@ -22,6 +22,8 @@ import {
   checkNetworkPackageSentences,
   checkPackagePinning,
   checkPackageRender,
+  DESIGN_PLAN_INPUTS_FILE,
+  designPlanInputs,
   hasSitePackage,
   parseSitePackage,
   SITE_PACKAGE_DIR,
@@ -70,6 +72,31 @@ const REVIEW_REQUEST_SCHEMA = {
     pairs: { type: 'array' },
     source: { type: 'string' },
   },
+};
+
+// replan-walk D7: every accepted pass records the plan inputs the
+// package was designed under, so design-prep and the plan preview can
+// refuse the saved design once the site name or page list moves.
+const PLAN_INPUTS_SCHEMA = {
+  type: 'object',
+  required: ['_schema_version', 'site_name', 'page_paths'],
+  properties: {
+    _schema_version: { type: 'string' },
+    site_name: { type: ['string', 'null'] },
+    page_paths: { type: 'array', items: { type: 'string' } },
+  },
+};
+
+const writePlanInputsRecord = async (siteRoot: string): Promise<void> => {
+  // No record when the inputs cannot be computed (--network never requires
+  // a sitemap; an absent record already counts as differ at admission).
+  const inputs = designPlanInputs(siteRoot);
+  if (inputs === null) return;
+  await writeJsonAtomic(
+    join(siteRoot, SITE_PACKAGE_DIR, DESIGN_PLAN_INPUTS_FILE),
+    { _schema_version: '1.0.0', ...inputs },
+    PLAN_INPUTS_SCHEMA,
+  );
 };
 
 // A refusal joins an unconsumed request (its pending reasons survive) but
@@ -147,6 +174,11 @@ if (args[0] === '--network') {
       : null;
     await writeJsonAtomic(requestPath, mergeReviewRequest(existing, row.reasons, row.pairs), REVIEW_REQUEST_SCHEMA);
     for (const reason of row.reasons) console.log(reason);
+  }
+  for (const entry of entries) {
+    if (entry.parseError === undefined && !perSite.has(entry.siteId)) {
+      await writePlanInputsRecord(join(networkRoot, entry.siteId));
+    }
   }
   process.exit(perSite.size === 0 ? 0 : 1);
 }
@@ -374,5 +406,8 @@ if (violations.length === 0) {
 violations.push(...pinViolations);
 for (const violation of violations) {
   console.log(violation.rule + ': ' + violation.detail);
+}
+if (violations.length === 0) {
+  await writePlanInputsRecord(siteRoot);
 }
 process.exit(violations.length === 0 ? 0 : 1);

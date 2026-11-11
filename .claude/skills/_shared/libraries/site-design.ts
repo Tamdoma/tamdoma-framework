@@ -1084,3 +1084,80 @@ export function sitePackageHashSync(siteRoot: string): string {
   }
   return hash.digest('hex');
 }
+
+// ---------- Plan inputs record (replan-walk D7/D8) ----------
+// The save check writes DESIGN_PLAN_INPUTS_FILE beside the accepted package;
+// design-prep and the plan preview compare it against the current inputs so
+// a package saved under a different site name or page list is never admitted
+// as finished. Both sides are loose reads: a missing or unparseable file
+// reads null, and any null in the compare counts as differ.
+
+export const DESIGN_PLAN_INPUTS_FILE = 'plan-inputs.json';
+
+export interface DesignPlanInputs {
+  site_name: string | null;
+  page_paths: string[];
+}
+
+/** Loose doc read over raw bytes; null when the sitemap is absent or unparseable. */
+export function designPlanInputsDoc(personaBytes: Buffer | null, sitemapBytes: Buffer | null): DesignPlanInputs | null {
+  if (sitemapBytes === null) return null;
+  let sitemap: unknown;
+  try {
+    sitemap = JSON.parse(sitemapBytes.toString('utf8'));
+  } catch {
+    return null;
+  }
+  const pages = (sitemap as { pages?: unknown }).pages;
+  if (!Array.isArray(pages)) return null;
+  let persona: unknown = null;
+  if (personaBytes !== null) {
+    try {
+      persona = JSON.parse(personaBytes.toString('utf8'));
+    } catch {
+      persona = null;
+    }
+  }
+  const name = (persona as { business_name?: unknown } | null)?.business_name;
+  return {
+    site_name: typeof name === 'string' && name !== '' ? name : null,
+    page_paths: pages
+      .map((page) => (page as { url_path?: unknown }).url_path)
+      .filter((path): path is string => typeof path === 'string')
+      .sort()
+  };
+}
+
+/** Current inputs from the site root: 01-persona/persona.json + 03-ia/sitemap.json. */
+export function designPlanInputs(siteRoot: string): DesignPlanInputs | null {
+  const read = (rel: string): Buffer | null => {
+    const path = join(siteRoot, rel);
+    return existsSync(path) ? readFileSync(path) : null;
+  };
+  return designPlanInputsDoc(read(join('01-persona', 'persona.json')), read(join('03-ia', 'sitemap.json')));
+}
+
+/** The recorded inputs the accepted package was designed under; absent or unreadable reads null. */
+export function readDesignPlanInputsRecord(siteRoot: string): DesignPlanInputs | null {
+  const path = join(siteRoot, SITE_PACKAGE_DIR, DESIGN_PLAN_INPUTS_FILE);
+  if (!existsSync(path)) return null;
+  let value: unknown;
+  try {
+    value = JSON.parse(readFileSync(path, 'utf8'));
+  } catch {
+    return null;
+  }
+  const record = value as { site_name?: unknown; page_paths?: unknown };
+  if (record.site_name !== null && typeof record.site_name !== 'string') return null;
+  if (!Array.isArray(record.page_paths) || record.page_paths.some((entry) => typeof entry !== 'string')) return null;
+  return { site_name: record.site_name ?? null, page_paths: [...record.page_paths].sort() };
+}
+
+/** Anything unproven differs: a missing record or missing current inputs counts as moved. */
+export function planInputsDiffer(recorded: DesignPlanInputs | null, current: DesignPlanInputs | null): boolean {
+  if (recorded === null || current === null) return true;
+  return recorded.site_name !== current.site_name
+    || recorded.page_paths.length !== current.page_paths.length
+    || recorded.page_paths.some((path, index) => current.page_paths[index] !== path);
+}
+

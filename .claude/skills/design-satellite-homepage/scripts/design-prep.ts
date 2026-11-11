@@ -17,7 +17,10 @@
  * The design a site carries is the site-design package at
  * 05-design-system/site-design/manifest.json (manifest_version 2, loose
  * read of {cycle, revision, repairs_used}); a legacy homepage-design/ dir
- * is never a package.
+ * is never a package. The save check's plan-inputs.json record beside it
+ * names the site name and page list the package was designed under; a
+ * packaged site whose recorded inputs moved (or which carries no readable
+ * record) is re-emitted as a fresh design unit, never admitted finished.
  *
  * Usage:
  *   bun design-prep.ts <network_id> [--root <artifact_root>]
@@ -57,7 +60,12 @@ import { writeJsonAtomic } from '../../_shared/libraries/atomic-write';
 import { parseBuildRecord } from '../../_shared/libraries/build-record';
 import { ChromeCopyHalt, parseChromeJson, sectionRoots } from '../../_shared/libraries/chrome-copy';
 import { DESIGN_REPAIR_ALLOWANCE } from '../../_shared/libraries/homepage-design';
-import { SITE_PACKAGE_DIR } from '../../_shared/libraries/site-design';
+import {
+	designPlanInputs,
+	planInputsDiffer,
+	readDesignPlanInputsRecord,
+	SITE_PACKAGE_DIR,
+} from '../../_shared/libraries/site-design';
 import {
 	constraintSpec,
 	drawSiteConstraint,
@@ -656,6 +664,14 @@ for (const { site_id: siteId } of config.sites) {
 	if (operatorRedesign && (repair === 'not-repair' || repair.kind !== 'rebind')) {
 		repair = null;
 		requestPath = join(networkRel, 'homepage-design-request.json');
+	}
+
+	// replan-walk D8: a packaged site whose recorded plan inputs moved is a
+	// redesign, not a repair — no record or an unreadable one proves
+	// nothing, so it emits a fresh unit the same way an operator-named
+	// redesign does.
+	if (repair === 'not-repair' && pkg !== null && planInputsDiffer(readDesignPlanInputsRecord(siteRoot), designPlanInputs(siteRoot))) {
+		repair = null;
 	}
 
 	// D6: the one-repair-per-cycle bound — a package that already spent its
