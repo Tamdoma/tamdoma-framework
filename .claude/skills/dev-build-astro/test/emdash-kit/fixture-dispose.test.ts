@@ -105,6 +105,22 @@ test("each creating test's own dispose leaves no fixture folder", async () => {
   }
 }, 120000);
 
+test("the dispose witness removes its scratch after reporting the deliberate leftover", () => {
+  const scratch: string = mkdtempSync(path.join(tmpdir(), "fixture-witness-cleanup-"));
+  try {
+    const child: ReturnType<typeof Bun.spawnSync> = Bun.spawnSync({
+      cmd: [process.execPath, "test", "--isolate", import.meta.path, "--test-name-pattern", "^each creating test's own dispose"],
+      env: { ...process.env, TMPDIR: scratch },
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    expect(child.exitCode, new TextDecoder().decode(child.stderr)).toBe(0);
+    expect(readdirSync(scratch)).toEqual([]);
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+});
+
 // Slice between `test(` call sites; a brace count cannot be used because
 // string literals inside tests hold unbalanced braces.
 function testBlocks(src: string): string[] {
