@@ -293,7 +293,7 @@ function designFindings(result: NetworkTextGateResult, siteId: string): DesignFi
   }
   for (const { siteId: violator, violation } of result.packageViolations) {
     if (violator !== siteId) continue;
-    findings.push({ reason: 'SITE_PACKAGE_CSS_CONTENT: ' + violation.detail, pair: [siteId] });
+    findings.push({ reason: 'SITE_PACKAGE_CSS_CONTENT: ' + siteId + '/' + violation.detail, pair: [siteId] });
   }
   return findings;
 }

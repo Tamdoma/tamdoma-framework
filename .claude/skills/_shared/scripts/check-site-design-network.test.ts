@@ -282,7 +282,17 @@ describe("network check repeats", () => {
 			writeJson(join(networkRoot, siteId, "07-build", "build-record.json"), {
 				_schema_version: "1.0.0",
 				site_id: siteId,
-				renderer_version: "1.11.0"
+				renderer_version: "1.11.0",
+				site_url: "https://" + siteId + ".fixture.test",
+				dist_tree_hash: "sha256:fixture",
+				input_hashes: {
+					persona: "sha256:a", sitemap: "sha256:a", page_schema: "sha256:a",
+					link_plan: "sha256:a", dilutors: "sha256:a", content: "sha256:a",
+					weave_manifest: "sha256:a", tokens: "sha256:a", images: "sha256:a",
+					variant_assignment: "sha256:a", chrome: "sha256:a", chrome_plan: "sha256:a",
+					design: "sha256:a", home_display: "sha256:a"
+				},
+				built_at: "2026-05-10T00:00:00.000Z"
 			});
 		}
 		stageSiteScaffold(networkRoot, "site-1");
