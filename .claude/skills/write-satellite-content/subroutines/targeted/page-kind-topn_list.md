@@ -18,11 +18,6 @@ The page is about `subject`; frame the content around it.
 
 The citation rule lives in `subroutines/shared/citation-rule.md`, included once in this context.
 
-Claimed provider figures and credentials go in the evidence draft's `claim_bindings[]`.
-
-- The provider has a `google_business_profile` URL: link the supporting words in that sentence to the profile URL — `a [4.8 rating across 190 reviews](https://www.google.com/maps/place/ChIJaaaa)`.
-- The fact's `source_url` host is the provider's own website, or the provider has no profile: name that host in plain text with no link and no scheme in that sentence.
-
 Rank-item link rule: a rank item is a numbered line (`1. ...`). On the planned top-N page — the page whose slug the brief names as `planned_topn_slug` — the planned client URL links inside the client's own ranked item, its position in `ranking.order`, when the printed window covers that rank, and in the methodology paragraph — body prose outside the list and footer — when the printed window excludes the client's rank; the client link appears nowhere else. Recorded provider profile links and assigned dilutor links may also appear inside rank items. Rank-item lines print no provider numbers, dates or named credentials; every such value appears in methodology, intro or blurb prose with its inline citation there.
 
 Every `##` heading you write is written for the reader: choose headings a reader would choose, never placeholder or field names.

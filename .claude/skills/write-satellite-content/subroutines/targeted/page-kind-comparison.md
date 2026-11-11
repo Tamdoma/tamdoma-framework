@@ -18,11 +18,6 @@ The `subject` frames the comparison angle; table a contiguous run of `ranking.or
 
 The citation rule lives in `subroutines/shared/citation-rule.md`, included once in this context.
 
-Claimed provider figures and credentials go in the evidence draft's `claim_bindings[]`.
-
-- The provider has a `google_business_profile` URL: link the supporting words in that sentence to the profile URL — `a [4.8 rating across 190 reviews](https://www.google.com/maps/place/ChIJaaaa)`.
-- The fact's `source_url` host is the provider's own website, or the provider has no profile: name that host in plain text with no link and no scheme in that sentence.
-
 Every `##` heading you write is written for the reader: choose headings a reader would choose, never placeholder or field names.
 
 Duties:
