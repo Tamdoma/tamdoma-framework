@@ -56,6 +56,15 @@ describe('markdown body', () => {
     expect(html).toContain('href="https://x.example/"');
   });
 
+  // satellite-writer-contract: a web address written as plain text is prose —
+  // the satellite renderer must not turn it into a link.
+  test('a bare URL renders as text, not an anchor', () => {
+    const html = markdownBodyToHtml('Notes live at https://x.example/path for later.\n');
+    expect(html).toContain('https://x.example/path');
+    expect(html).not.toContain('href="https://x.example/path"');
+    expect(html).not.toMatch(/<a [^>]*>https:\/\/x\.example\/path/);
+  });
+
   test('tight list items emit no <p> tags and stay balanced', () => {
     const html = markdownBodyToHtml('- **A** b c.\n- **D** e f.\n');
     expect(html).toContain('<li class="text-role-body">');

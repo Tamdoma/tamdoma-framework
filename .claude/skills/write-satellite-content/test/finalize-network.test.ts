@@ -575,7 +575,14 @@ describe('finalize-network', () => {
   // A batch unit logged done without running assemble-page leaves a draft
   // evidence file (no generation stamp); the draft contract on disk (brief
   // plus bodies/<slug>.body.md) is enough for finalize to assemble it.
-  test('a unit closed without its assembly stamp is assembled during finalize', async () => {
+  // satellite-writer-contract: the script owns the slug — a draft carrying no
+  // slug key and a draft carrying another page's slug both assemble and the
+  // written evidence takes the unit's slug.
+  test.each([
+    ['a draft slug matching the unit', { slug: 'page-01' }],
+    ['no slug key on the draft', {}],
+    ['a draft slug naming another page', { slug: 'other-page' }]
+  ])('a unit closed without its assembly stamp is assembled during finalize (%s)', async (_label, slugField: Record<string, unknown>) => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeLedger(repo, ['site-1'], null);
@@ -606,7 +613,7 @@ describe('finalize-network', () => {
     writeFile(path.join(contentDir(repo, 'site-1'), 'bodies', 'page-01.body.md'), draftBody);
     writeJson(path.join(contentDir(repo, 'site-1'), 'evidence', 'page-01.json'), {
       _schema_version: '1.0.0',
-      slug: 'page-01',
+      ...slugField,
       meta_description: 'Description for page-01',
       anchor_judgments_body_sha256: sha256(finalBody),
       anchor_judgments: judgmentsFor(finalBody),
@@ -620,8 +627,10 @@ describe('finalize-network', () => {
     const r = await runFinalize(repo);
     expectOk(r);
     const stamped = JSON.parse(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'evidence', 'page-01.json'), 'utf8')) as {
+      slug?: string;
       generation?: { body_sha256: string };
     };
+    expect(stamped.slug).toBe('page-01');
     expect(stamped.generation?.body_sha256).toBe(sha256(finalBody));
     expect(fs.existsSync(path.join(contentDir(repo, 'site-1'), 'pages', 'page-01.md'))).toBe(true);
     const manifest = JSON.parse(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'weave-manifest.json'), 'utf8')) as {

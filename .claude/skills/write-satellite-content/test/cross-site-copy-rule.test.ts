@@ -64,8 +64,11 @@ describe('cross-site copy rule agreement', () => {
     expect(exemptSection.length, 'exemption bullets found').toBeGreaterThan(0);
   });
 
-  test('the writer guidance states the rule verbatim', () => {
-    expect(WRITER_RULE_BULLETS.length, 'writer-facing rule bullets found in ' + RULE).toBeGreaterThan(0);
+  // satellite-writer-contract: writers and repair units see one plain
+  // statement — the shared file's Rule section is a single bullet; the
+  // per-pattern explanations are the verifier's, not the writer's.
+  test('the writer guidance states one rule bullet verbatim', () => {
+    expect(WRITER_RULE_BULLETS, 'writer-facing rule bullets found in ' + RULE).toHaveLength(1);
     const quickref = readFileSync(QUICKREF, 'utf8');
     for (const line of WRITER_RULE_BULLETS) {
       expect(quickref, 'quickref missing rule line ' + JSON.stringify(line)).toContain(line);

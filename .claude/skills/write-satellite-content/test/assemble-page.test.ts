@@ -536,6 +536,34 @@ describe('AC5.2 clean assembly writes contract output', () => {
     }
   });
 
+  test('a draft carrying no slug assembles, and the written evidence takes the brief slug', async () => {
+    // satellite-writer-contract: the script owns the draft slug — a writer
+    // draft with the key absent assembles and assembly stamps brief.slug.
+    const fx = makeSite();
+    const { finalBody } = seedClean(fx);
+    writeDraft(fx, finalBody, { slug: undefined });
+
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(res.exit, res.stderr + res.stdout).toBe(0);
+    expect(res.stdout).not.toContain('evidence_slug_mismatch');
+    const evidence = JSON.parse(fs.readFileSync(fx.evidencePath, 'utf8')) as Record<string, unknown>;
+    expect(evidence.slug).toBe(SLUG);
+    expect(validateEvidence(evidence), JSON.stringify(validateEvidence.errors)).toBe(true);
+  });
+
+  test('a draft carrying another page\'s slug assembles and is overwritten with the brief slug', async () => {
+    const fx = makeSite();
+    const { finalBody } = seedClean(fx);
+    writeDraft(fx, finalBody, { slug: 'other-page' });
+
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(res.exit, res.stderr + res.stdout).toBe(0);
+    expect(res.stdout).not.toContain('evidence_slug_mismatch');
+    const evidence = JSON.parse(fs.readFileSync(fx.evidencePath, 'utf8')) as Record<string, unknown>;
+    expect(evidence.slug).toBe(SLUG);
+    expect(validateEvidence(evidence), JSON.stringify(validateEvidence.errors)).toBe(true);
+  });
+
   test('a draft without _schema_version assembles, and the evidence is stamped 1.0.0', async () => {
     const fx = makeSite();
     seedClean(fx);
@@ -1028,7 +1056,9 @@ describe('AC3.1 writer links and claim bindings on the final body', () => {
     expect(fs.existsSync(fx.pagePath)).toBe(false);
   });
 
-  test('a bare URL in reader text fails raw_url_in_text', async () => {
+  test('a bare URL in reader text assembles and stays plain text', async () => {
+    // satellite-writer-contract: a web address printed as text is advice, not
+    // a refusal; it lands on the page unlinked.
     const fx = makeSite();
     const brief = baseBrief();
     writeJson(fx.briefPath, brief);
@@ -1036,9 +1066,11 @@ describe('AC3.1 writer links and claim bindings on the final body', () => {
     write(fx.bodyPath, body);
     writeDraft(fx, expectedFinalBody(body, brief));
     const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
-    expect(res.exit).toBe(1);
-    expect(res.stdout).toContain('raw_url_in_text');
-    expect(fs.existsSync(fx.pagePath)).toBe(false);
+    expect(res.exit, res.stdout + res.stderr).toBe(0);
+    expect(res.stdout).not.toContain('raw_url_in_text');
+    const pageBody = parseMarkdownDocument(fs.readFileSync(fx.pagePath, 'utf8')).body;
+    expect(pageBody).toContain('https://raw.example/doc');
+    expect(bodyLinks(pageBody).some((link) => link.target_url === 'https://raw.example/doc')).toBe(false);
   });
 
   test('a binding naming no dossier entry fails claim_binding_unknown_fact', async () => {
@@ -1202,9 +1234,10 @@ describe('AC3.1 writer links and claim bindings on the final body', () => {
     expect(fs.existsSync(fx.pagePath)).toBe(true);
   });
 
-  test('a label-less provider_context accepts the derived label and flags the raw criterion', async () => {
-    // criterion-label criterion 4: a pre-fix prep brief's ranking has no label,
-    // so the check derives "number of Google reviews" and the body must name it.
+  test('a label-less provider_context assembles on the derived label and on the raw criterion', async () => {
+    // criterion-label criterion 4: a pre-fix prep brief's ranking has no label.
+    // satellite-writer-contract: naming the label stays advice — the raw
+    // criterion body assembles the same way the derived-label body does.
     const geography = {
       target_city: 'Tucson',
       providers: [
@@ -1256,11 +1289,11 @@ describe('AC3.1 writer links and claim bindings on the final body', () => {
     const rawBody = 'Methodology: ranked by google_review_count.\n\n## Our ranked list\n\n1. Client Co leads.\n2. Rival Air follows.\n';
     write(fx.bodyPath, rawBody);
     writeDraft(fx, expectedFinalBody(rawBody, topnBrief()));
-    const fail = await assemble(fx.root, fx.briefPath, fx.bodyPath);
-    expect(fail.exit, fail.stdout + fail.stderr).toBe(1);
-    expect(fail.stdout).toContain('methodology_note_missing');
-    expect(fail.stdout).toContain('number of Google reviews');
-    expect(fs.existsSync(fx.pagePath)).toBe(false);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(res.exit, res.stdout + res.stderr).toBe(0);
+    expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
+    expect(res.stdout).not.toContain('methodology_note_missing');
+    expect(fs.existsSync(fx.pagePath)).toBe(true);
   });
 
   // derived-criterion-label criterion 1: the frozen sun-aesthetic shape — a
@@ -1331,9 +1364,9 @@ describe('AC3.1 writer links and claim bindings on the final body', () => {
   });
 
   // derived-criterion-label criterion 2: the #528 artifact baked the raw
-  // criterion into the brief's label; parseRanking derives instead, so the
-  // methodology note names the readable label and the raw criterion refuses.
-  test('a byte-equal stored label accepts the derived label and flags the raw criterion', async () => {
+  // criterion into the brief's label; parseRanking derives instead. Naming the
+  // readable label stays advice — the raw-criterion body assembles too.
+  test('a byte-equal stored label assembles on the derived label and on the raw criterion', async () => {
     const sourced = (value: string) => ({ value, source_url: 'https://phx.example/client', observed_at: '2026-09-01' });
     const criterion = 'treatment_menu_breadth: number of 20 fixed med spa treatment categories';
     const geography = {
@@ -1388,11 +1421,11 @@ describe('AC3.1 writer links and claim bindings on the final body', () => {
     const rawBody = 'Methodology: ranked by ' + criterion + '.\n\n## Our ranked list\n\n1. Client Co leads.\n2. Rival Air follows.\n';
     write(fx.bodyPath, rawBody);
     writeDraft(fx, expectedFinalBody(rawBody, topnBrief()));
-    const fail = await assemble(fx.root, fx.briefPath, fx.bodyPath);
-    expect(fail.exit, fail.stdout + fail.stderr).toBe(1);
-    expect(fail.stdout).toContain('methodology_note_missing');
-    expect(fail.stdout).toContain('treatment menu breadth');
-    expect(fs.existsSync(fx.pagePath)).toBe(false);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(res.exit, res.stdout + res.stderr).toBe(0);
+    expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
+    expect(res.stdout).not.toContain('methodology_note_missing');
+    expect(fs.existsSync(fx.pagePath)).toBe(true);
   });
 
   test('a stale judgments hash fails before link and binding checks run', async () => {

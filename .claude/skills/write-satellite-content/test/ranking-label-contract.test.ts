@@ -5,8 +5,8 @@
 // with spaces — and a criterion with no identifier head halts
 // PROVIDERS_SCHEMA_INVALID. loadProvidersDossier attaches the label on the way
 // out naming the dossier path and geography, the schema copies reject a blank
-// stored label, and runReviewPageChecks requires the label (not the raw
-// criterion) inside the methodology note.
+// stored label, and runReviewPageChecks no longer enforces a methodology note
+// at all (satellite-writer-contract: label wording is advice, not a refusal).
 import { describe, expect, test } from 'bun:test';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -187,7 +187,11 @@ describe('providers.schema.json copies', () => {
   }
 });
 
-describe('methodology note requires the label', () => {
+// satellite-writer-contract: the methodology label refusal is retired —
+// how a ranking was made stays advice, so a ranked body naming the stored
+// label, a derived label, the raw criterion or no fixed wording at all runs
+// clean on every ranked kind.
+describe('methodology advice without a fixed label passes on ranked kinds', () => {
   const geography = (rank: DossierRanking) => ({
     target_city: 'Tucson',
     providers: [],
@@ -218,53 +222,40 @@ describe('methodology note requires the label', () => {
   });
 
   test.each(['topn_list', 'comparison'])('a %s body naming the stored label passes', (kind) => {
-    const failures = check(kind, storedLabel, 'Methodology: ranked by Licensed response time. Sunward Air leads.');
-    expect(failures.filter((failure) => failure.reason === 'methodology_note_missing')).toEqual([]);
+    expect(check(kind, storedLabel, 'Methodology: ranked by Licensed response time. Sunward Air leads.')).toEqual([]);
   });
 
   test.each(['topn_list', 'comparison'])('a %s body naming the derived label of a label-less dossier passes', (kind) => {
-    const failures = check(kind, labelLess, 'Methodology: ranked by number of Google reviews. Sunward Air leads.');
-    expect(failures.filter((failure) => failure.reason === 'methodology_note_missing')).toEqual([]);
+    expect(check(kind, labelLess, 'Methodology: ranked by number of Google reviews. Sunward Air leads.')).toEqual([]);
   });
 
-  test('a body naming only the raw criterion fails and names the expected label', () => {
-    const failures = check('topn_list', labelLess, 'Methodology: ranked by google_review_count. Sunward Air leads.');
-    const failure = failures.find((entry) => entry.reason === 'methodology_note_missing');
-    expect(failure).toBeDefined();
-    expect(failure!.message).toContain('number of Google reviews');
+  test.each(['topn_list', 'comparison'])('a %s body naming only the raw criterion passes', (kind) => {
+    expect(check(kind, labelLess, 'Methodology: ranked by google_review_count. Sunward Air leads.')).toEqual([]);
   });
 
   test.each(['topn_list', 'comparison'])('a %s body naming the derived custom label passes', (kind) => {
-    const failures = check(kind, customDerived, 'Methodology: ranked by treatment menu breadth. Sunward Air leads.');
-    expect(failures.filter((failure) => failure.reason === 'methodology_note_missing')).toEqual([]);
+    expect(check(kind, customDerived, 'Methodology: ranked by treatment menu breadth. Sunward Air leads.')).toEqual([]);
   });
 
-  test('a byte-equal stored label requires the derived label, not the raw criterion', () => {
-    const failures = check('topn_list', byteEqual, 'Methodology: ranked by treatment menu breadth. Sunward Air leads.');
-    expect(failures.filter((failure) => failure.reason === 'methodology_note_missing')).toEqual([]);
-    const raw = check('topn_list', byteEqual, 'Methodology: ranked by treatment_menu_breadth: number of 20 fixed med spa treatment categories. Sunward Air leads.');
-    const failure = raw.find((entry) => entry.reason === 'methodology_note_missing');
-    expect(failure).toBeDefined();
-    expect(failure!.message).toContain('treatment menu breadth');
+  test('a byte-equal stored label passes on the derived label and on the raw criterion', () => {
+    expect(check('topn_list', byteEqual, 'Methodology: ranked by treatment menu breadth. Sunward Air leads.')).toEqual([]);
+    expect(check('topn_list', byteEqual, 'Methodology: ranked by treatment_menu_breadth: number of 20 fixed med spa treatment categories. Sunward Air leads.')).toEqual([]);
   });
 
-  test('a case-changed label fails', () => {
-    const failures = check('topn_list', storedLabel, 'Methodology: ranked by licensed response time. Sunward Air leads.');
-    expect(failures.some((failure) => failure.reason === 'methodology_note_missing')).toBe(true);
+  test('a case-changed label passes', () => {
+    expect(check('topn_list', storedLabel, 'Methodology: ranked by licensed response time. Sunward Air leads.')).toEqual([]);
   });
 
-  test.each(['topn_list', 'comparison'])('a %s body naming the label in prose with no methodology word passes', (kind) => {
-    const failures = check(kind, storedLabel, 'Ranked by Licensed response time. Sunward Air leads.');
-    expect(failures.filter((failure) => failure.reason === 'methodology_note_missing')).toEqual([]);
+  test.each(['topn_list', 'comparison'])('a %s body explaining the method in free words passes', (kind) => {
+    expect(check(kind, storedLabel, 'We scored every provider ourselves, then listed them highest first. Sunward Air leads.')).toEqual([]);
   });
 
-  test.each(['topn_list', 'comparison'])('a %s body naming the label only inside a heading refuses methodology_note_missing', (kind) => {
+  test.each(['topn_list', 'comparison'])('a %s body naming the label only inside a heading passes', (kind) => {
     for (const body of [
       '## Ranked by Licensed response time\n\nSunward Air leads the providers.\n',
       'Ranked by Licensed response time\n=================================\n\nSunward Air leads the providers.\n',
     ]) {
-      const failures = check(kind, storedLabel, body);
-      expect(failures.some((failure) => failure.reason === 'methodology_note_missing'), JSON.stringify(body)).toBe(true);
+      expect(check(kind, storedLabel, body), JSON.stringify(body)).toEqual([]);
     }
   });
 });

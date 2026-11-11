@@ -173,6 +173,13 @@ describe('assertHomeDisplayField', () => {
     expect(errors.some((e) => e.code === 'CLAIM_BINDING_MISSING')).toBe(true);
   });
 
+  // satellite-writer-contract: a web address printed as text is advice —
+  // the raw-URL clause leaves the copy rule, so a plain-text address passes.
+  test('a web address printed as text passes', () => {
+    expect(homeDisplayFieldErrors(field('service notes live at https://permits.example/tucson'), CTX)).toEqual([]);
+    expect(() => assertHomeDisplayField(field('service notes live at https://permits.example/tucson'), CTX)).not.toThrow();
+  });
+
   test('a link inside a field is rejected DISPLAY_LINK_FORBIDDEN', () => {
     const errors = homeDisplayFieldErrors(field('See [our page](https://client.example/)'), CTX);
     expect(errors.some((e) => e.code === 'DISPLAY_LINK_FORBIDDEN')).toBe(true);

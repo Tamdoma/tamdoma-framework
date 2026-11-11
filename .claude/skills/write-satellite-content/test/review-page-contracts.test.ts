@@ -156,12 +156,15 @@ function recordedBody(name: string): string {
   return readFileSync(join(RECORDED_BODIES_DIR, name + '.body.md'), 'utf8');
 }
 
-test('raw Source: URL lines are rejected as RAW_URL_IN_TEXT', () => {
-  // The old footnote form of a bare URL after "Source:" is removed: those URLs
-  // are now RAW_URL_IN_TEXT before any binding check runs.
+test('raw Source: URL lines produce no raw-url finding', () => {
+  // satellite-writer-contract: a web address written as plain text is advice,
+  // not a refusal, so the recorded bodies emit no RAW_URL_IN_TEXT /
+  // raw_url_in_text finding. Other findings are not judged here.
   for (const name of ['sourced-credential', 'two-geo-review', 'two-geo-topn', 'two-geo-comparison']) {
     const failures = checkPage('sunward-air-review', 'provider_review', recordedBody(name));
-    expect(failures.map((failure) => failure.message).join(' '), name).toContain('RAW_URL_IN_TEXT');
+    const report = failures.map((failure) => failure.reason + ':' + failure.message).join(' ');
+    expect(report, name).not.toContain('RAW_URL_IN_TEXT');
+    expect(report, name).not.toContain('raw_url_in_text');
   }
   // A number that matches no Phoenix dossier value needs no binding at all.
   expect(checkPage('sunward-air-review', 'provider_review', recordedBody('unsourced-number'))).toEqual([]);
@@ -172,10 +175,14 @@ test('provider review checks flag an unlisted capital run', () => {
   expect(failures.map((failure) => failure.reason + ':' + failure.message).join(' ')).toContain('unknown_proper_noun:');
 });
 
-test('topn_list and comparison flag a missing methodology note', () => {
+test('topn_list and comparison produce no methodology-note finding', () => {
+  // satellite-writer-contract: explaining the ranking method is advice, so a
+  // body that never names the label is no longer a refusal.
   for (const [kind, fixture] of [['topn_list', 'topn-missing-methodology'], ['comparison', 'comparison-missing-methodology']] as const) {
     const failures = checkPage('x', kind, recordedBody(fixture));
-    expect(failures.map((failure) => failure.message).join(' '), fixture).toContain('METHODOLOGY_NOTE_MISSING');
+    const report = failures.map((failure) => failure.reason + ':' + failure.message).join(' ');
+    expect(report, fixture).not.toContain('METHODOLOGY_NOTE_MISSING');
+    expect(report, fixture).not.toContain('methodology_note_missing');
   }
 });
 

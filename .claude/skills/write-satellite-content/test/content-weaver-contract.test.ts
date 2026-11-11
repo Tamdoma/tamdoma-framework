@@ -817,10 +817,23 @@ test("claim bindings pass on inline profile links plus shared source lines", () 
   assertClaimBindings("Plain text.\n\n<footer><a href=\"https://client.example/\">Client</a></footer>", [], PHOENIX_GEO, { ...OPTS, dilutorUrls: [] });
 });
 
-test("RAW_URL_IN_TEXT fires on bare and code-span URLs", () => {
-  assertCode("Details live at https://phx.example/raw.", [], "RAW_URL_IN_TEXT");
-  assertCode("See `https://phx.example/raw` for details.", [], "RAW_URL_IN_TEXT");
-  assertCode("Source: https://phx.example/alpha, 2026-09-01", [], "RAW_URL_IN_TEXT");
+function assertPass(body, bindings = [], geo = PHOENIX_GEO, opts = OPTS) {
+  let thrown = null;
+  try {
+    assertClaimBindings(body, bindings, geo, opts);
+  } catch (error) {
+    thrown = error;
+  }
+  assert.equal(thrown, null, "expected no refusal, got " + (thrown === null ? "none" : thrown.message));
+}
+
+// satellite-writer-contract: a web address printed as text is prose, not a
+// refusal; the renderer emits no anchor for it and every link check stays.
+test("a bare or code-span URL is prose and throws nothing", () => {
+  const opts = { ...OPTS, dilutorUrls: [] };
+  assertPass("Details live at https://phx.example/raw.", [], PHOENIX_GEO, opts);
+  assertPass("See `https://phx.example/raw` for details.", [], PHOENIX_GEO, opts);
+  assertPass("Source: https://phx.example/alpha, 2026-09-01", [], PHOENIX_GEO, opts);
 });
 
 test("CLAIM_BINDING_MISSING fires on a dossier number with no binding", () => {
@@ -907,14 +920,16 @@ test("rank item links: the client link belongs in the client's own ranked item o
   // The identical link on any other topn_list page is misplaced.
   const otherList = { ...opts, pageSlug: "another-topn-list" };
   assertCode(items, [], "CLIENT_LINK_MISPLACED", PHOENIX_GEO, otherList);
-  // Items 2+ stay closed on the non-planned page too.
+  // Unplanned targets inside items 2+ stay refused on the non-planned page
+  // too; the retired blanket ban on item links is gone (satellite-writer-contract).
   const noItemLink = items.replace("1. [Alpha Services](https://client.example/)", "1. Alpha Services");
-  assertCode(noItemLink.replace("91. Gamma Air", "91. [Gamma Air](https://gamma.example)"), [], "RANK_ITEM_LINK_FORBIDDEN", PHOENIX_GEO, otherList);
+  assertCode(noItemLink.replace("91. Gamma Air", "91. [Gamma Air](https://gamma.example)"), [], "OUTBOUND_LINK_UNPLANNED", PHOENIX_GEO, otherList);
   // A null planned slug exempts nothing.
   assertCode(items, [], "CLIENT_LINK_MISPLACED", PHOENIX_GEO, { ...opts, plannedTopnSlug: null });
-  assertCode(items.replace("91. Gamma Air", "91. [Gamma Air](https://gamma.example)"), [], "RANK_ITEM_LINK_FORBIDDEN", PHOENIX_GEO, opts);
+  assertCode(items.replace("91. Gamma Air", "91. [Gamma Air](https://gamma.example)"), [], "OUTBOUND_LINK_UNPLANNED", PHOENIX_GEO, opts);
   assertCode(items.replace("21. Beta Cooling", "21. [Beta Cooling](https://client.example/)"), [], "CLIENT_LINK_MISPLACED", PHOENIX_GEO, opts);
-  assertCode(items.replace("1. [Alpha Services](https://client.example/)", "1. [Alpha Services](" + ALPHA_GBP + ")"), [], "RANK_ITEM_LINK_FORBIDDEN", PHOENIX_GEO, opts);
+  // A recorded provider profile link may stand in a rank item.
+  assertClaimBindings(items.replace("1. [Alpha Services](https://client.example/)", "1. [Alpha Services](" + ALPHA_GBP + ")"), [], PHOENIX_GEO, opts);
 
   // earned-rank: a geography whose evidence puts the client third exempts
   // item 3, not item 1.
@@ -952,6 +967,35 @@ test("rank item links: the client link belongs in the client's own ranked item o
   assertCode(thirdItems.replace("3. [Alpha Services](https://client.example/)", "3. Alpha Services").replace("1. Beta Cooling", "1. [Beta Cooling](https://client.example/)"), [], "CLIENT_LINK_MISPLACED", thirdGeo, opts);
   // An absent client name exempts nothing (closed default).
   assertCode(thirdItems, [], "CLIENT_LINK_MISPLACED", thirdGeo, { ...opts, clientName: undefined });
+});
+
+// satellite-writer-contract: a link already approved for the page may stand
+// inside a numbered rank item — a recorded provider profile link or an
+// assigned dilutor — and the item context keeps the same target checks every
+// other link gets.
+test("approved links stand inside rank items; kept refusals still fire there", () => {
+  const opts = { ...OPTS, pageKind: "topn_list", pageSlug: "the-planned-page", plannedTopnSlug: "the-planned-page" };
+  const approved = [
+    "1. [Alpha Services](https://client.example/) leads.",
+    "2. [Beta Cooling](" + BETA_GBP + ") follows.",
+    "3. Gamma Air posts steady crews; see [the field guide](https://dilutor.example/heat-pumps)."
+  ].join("\n");
+  assertPass(approved, [], PHOENIX_GEO, opts);
+
+  // A provider's own website link inside an item stays refused.
+  assertCode(approved.replace("[Beta Cooling](" + BETA_GBP + ")", "[Beta Cooling](https://www.betacooling.example/)"), [], "PROVIDER_WEBSITE_LINKED", PHOENIX_GEO, opts);
+  // A provider-named anchor to the wrong absolute target inside an item stays refused.
+  assertCode(approved.replace("(" + BETA_GBP + ")", "(https://phx.example/beta)"), [], "PROVIDER_LINK_WRONG_TARGET", PHOENIX_GEO, opts);
+  // An unplanned absolute link inside an item stays refused.
+  assertCode(approved.replace("(https://dilutor.example/heat-pumps)", "(https://unplanned.example/guide)"), [], "OUTBOUND_LINK_UNPLANNED", PHOENIX_GEO, opts);
+  // The client link at any other rank inside the list stays refused.
+  assertCode(approved.replace("2. [Beta Cooling](" + BETA_GBP + ")", "2. [Beta Cooling](https://client.example/)"), [], "CLIENT_LINK_MISPLACED", PHOENIX_GEO, opts);
+  // No dilutor link anywhere still misses; the item-2 profile link leaves
+  // too so this case is green before and after the retirement lands.
+  const noDilutor = approved
+    .replace("2. [Beta Cooling](" + BETA_GBP + ") follows.", "2. Beta Cooling follows.")
+    .replace("3. Gamma Air posts steady crews; see [the field guide](https://dilutor.example/heat-pumps).", "3. Gamma Air posts steady crews.");
+  assertCode(noDilutor, [], "DILUTOR_LINK_MISSING", PHOENIX_GEO, opts);
 });
 
 test("dilutor links must exist once with a nonempty non-URL anchor", () => {
