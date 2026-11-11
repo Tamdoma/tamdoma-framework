@@ -3196,6 +3196,7 @@ describe('content-forecast', () => {
     writeSiteFiles(planRoot, 'site-2', pages(3));
     writeBodyDraft(repo, 'site-1', 'page-02', PAGE_BODY);
     writeRepairBrief(repo, 'site-1', 'page-02');
+    writeEvidence(repo, 'site-1', 'page-02', 'cycle-1', [], hash('body-page-02'));
 
     r = await runForecast(repo, planRoot);
     expectOk(r);
