@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { linkOrSandboxClaude, makeRunRoot, type RunRoot } from "./fixture-ctx";
+import { embedRankedClientLink, linkOrSandboxClaude, makeRunRoot, type RunRoot } from "./fixture-ctx";
 
 const REPO: string = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
 
@@ -23,4 +23,23 @@ test("a copied renderer imports its repository shared dependencies", () => {
 	} finally {
 		rmSync(root, { recursive: true, force: true });
 	}
+});
+
+test("embedRankedClientLink links an item whose text continues past the provider name", () => {
+	const link = { url: "https://cottonwood-plumbing.example/", anchor_text: "Cottonwood Plumbing & Drain" };
+	const authored =
+		"## The top five\n\n" +
+		"1. Cottonwood Plumbing & Drain: lists plumbing as a primary service category and shows consistent weekday operating hours.\n" +
+		"2. Copper State Rooter: plumbing is its primary listed category.\n";
+	const out = embedRankedClientLink(authored, link);
+	expect(out).not.toBeNull();
+	expect(out).toContain("1. [Cottonwood Plumbing & Drain](https://cottonwood-plumbing.example/): lists plumbing");
+	expect(out).toContain("2. Copper State Rooter: plumbing is its primary");
+	expect(out?.match(/\d+\./g)?.length).toBe(2);
+});
+
+test("embedRankedClientLink never embeds into a longer provider name", () => {
+	const link = { url: "https://beta.example/", anchor_text: "Beta Hydro" };
+	const authored = "1. Beta Hydro West: keeps steady weekday hours.\n";
+	expect(embedRankedClientLink(authored, link)).toBeNull();
 });

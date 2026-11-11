@@ -211,12 +211,15 @@ const plannedLinkBlock = (
  * the planned anchor becomes the linked item, so one `<ol>` keeps the
  * provider list instead of gaining a second client-only list. Bodies with
  * no matching numbered item return null; the caller appends the block. */
-const embedRankedClientLink = (
+export const embedRankedClientLink = (
 	body: string,
 	link: { url: string; anchor_text: string },
 ): string | null => {
 	const anchor = link.anchor_text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-	const itemPattern = new RegExp(`^(\\d+)\\. ${anchor}$`, "m");
+	// The item's text may continue past the provider name ("Name: blurb",
+	// "Name — blurb"); it embeds when the anchor is followed by end-of-line
+	// or a description separator, never another token of a longer name.
+	const itemPattern = new RegExp(`^(\\d+)\\. ${anchor}(?=$|\\s*[:;,—–-])`, "m");
 	if (!itemPattern.test(body)) return null;
 	return body.replace(itemPattern, `$1. [${link.anchor_text}](${link.url})`);
 };
