@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { chmodSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -111,6 +111,36 @@ function testBlocks(src: string): string[] {
   const starts = [...src.matchAll(/\btest\(/g)].map((m) => m.index as number);
   return starts.map((start, i) => src.slice(start, i + 1 < starts.length ? starts[i + 1] : src.length));
 }
+
+test("the existing-server case disposes after its first start rejects", () => {
+  const scratch: string = mkdtempSync(path.join(tmpdir(), "fixture-start-rejection-"));
+  try {
+    const block: string = testBlocks(readFileSync(LOCAL_DEV, "utf8")).find((entry: string) =>
+      entry.includes('"startLocalEmDash listens on the requested origin when the project already has a server"'),
+    )!;
+    const file: string = path.join(scratch, "start-rejection.test.ts");
+    writeFileSync(file, `import { expect, test } from "bun:test";
+import { createFixtureRoot } from ${JSON.stringify(LIB)};
+import { startLocalEmDash, type LocalEmDash } from ${JSON.stringify(KIT)};
+const fixture = () => createFixtureRoot(${JSON.stringify(SITE)}, { installs: [] });
+const freePort = async (): Promise<number> => 49991;
+process.env.PATH = "/nonexistent";
+${block}`);
+    const child: ReturnType<typeof Bun.spawnSync> = Bun.spawnSync({
+      cmd: [process.execPath, "test", "--isolate", file],
+      env: { ...process.env, TMPDIR: scratch },
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    const stderr: string = new TextDecoder().decode(child.stderr);
+    expect(child.exitCode, stderr).toBe(1);
+    expect(stderr).toContain("bunx");
+    const leftovers: string[] = readdirSync(scratch).filter((entry: string) => entry.startsWith("site-"));
+    expect(leftovers).toEqual([]);
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+});
 
 test("no fixture folder is removed in a hook", () => {
   const src = readFileSync(LOCAL_DEV, "utf8");
