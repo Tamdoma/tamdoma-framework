@@ -449,7 +449,7 @@ export function coverSiteLinkGraph(ctx: RunRoot, siteIds: string[]): void {
 					(entry) => fmUrlPath(readFileSync(join(pagesDir, entry), "utf8")) === "/",
 				) ??
 			`${sitemap.pages.find((page) => page.url_path === "/")?.slug ?? "home"}.md`;
-		appendSitePagesCoverage(join(pagesDir, homeName), sitemap.pages);
+		appendSitePagesCoverage(join(pagesDir, homeName), sitemap.pages, siteId);
 	}
 }
 
@@ -458,11 +458,14 @@ export function coverSiteLinkGraph(ctx: RunRoot, siteIds: string[]): void {
  * url_path except home and not_found is linked once; routes already linked
  * anywhere in the file are skipped. Idempotent, safe to re-run after a
  * fixture step grafts or injects sitemap pages (check-reachability walks
- * rendered links).
+ * rendered links). The heading and anchor text carry the site id so two
+ * sites with the same display titles never repeat a unit (network-text
+ * gate).
  */
 export function appendSitePagesCoverage(
 	homeFile: string,
 	pages: { url_path: string; page_kind: string; display_title: string }[],
+	siteId: string,
 ): void {
 	const homeBody = readFileSync(homeFile, "utf8");
 	const linked = new Set(
@@ -477,12 +480,13 @@ export function appendSitePagesCoverage(
 			!linked.has(page.url_path),
 	);
 	if (unlinked.length === 0) return;
+	const heading = `## Site pages ${siteId}`;
 	writeFileSync(
 		homeFile,
 		homeBody.replace(/\s+$/, "") +
-			(homeBody.includes("## Site pages") ? "\n" : "\n\n## Site pages\n\n") +
+			(homeBody.includes(heading) ? "\n" : `\n\n${heading}\n\n`) +
 			unlinked
-				.map((page) => `- [${page.display_title}](${page.url_path})`)
+				.map((page) => `- [${page.display_title} ${siteId}](${page.url_path})`)
 				.join("\n") +
 			"\n",
 	);
@@ -602,7 +606,7 @@ interface WeaveManifestPage {
  * recorded in the manifest re-enters the body file as the sentinel, covering
  * the same transform path a real writer body took.
  */
-function synthesizeBodyBindings(ctx: RunRoot, siteIds: string[]): void {
+export function synthesizeBodyBindings(ctx: RunRoot, siteIds: string[]): void {
 	for (const siteId of siteIds) {
 		const contentDir = join(siteRootOf(ctx, siteId), "04-content");
 		const manifestPath = join(contentDir, "weave-manifest.json");

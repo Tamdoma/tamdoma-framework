@@ -47,6 +47,7 @@ import {
 	readJson,
 	sha256,
 	siteRootOf,
+	synthesizeBodyBindings,
 	type RunRoot,
 	walk,
 	writeHomeDisplay,
@@ -777,6 +778,110 @@ function cloneSite(srcId: string, dstId: string): void {
 	persona.persona_id = sha256(dstId).slice(0, 16);
 	if (typeof persona.business_name === "string") persona.business_name = persona.business_name + " West";
 	writeJson(personaPath, persona);
+	varyCloneText(srcId, dstId);
+}
+
+// The clone is a second compared site, so any text it keeps verbatim —
+// writer prose AND plan-owned titles, display titles and anchors, since a
+// plan entry still pairs a carrier on the other site — would repeat its
+// source under the network-text gate. Retoken site-keyed canned copy,
+// prefix the clone token to every compared text string, and mark every
+// prose sentence including anchor text; link targets stay byte-identical
+// and client-link anchors keep their recorded text so the body-binding
+// sentinel still matches. Bodies and evidence are resynthesized from the
+// varied pages, and recorded photo body hashes re-stamp.
+function varyCloneText(srcId: string, dstId: string): void {
+	const cloneRoot = siteRoot(dstId);
+	const mark = (text: string): string => "west " + text;
+	const varyProse = (text: string): string =>
+		text
+			.split(/(\[[^\]]*\]\([^)]*\))/g)
+			.map((part) => {
+				const linkMatch = /^\[([^\]]*)\]\(([^)]*)\)$/.exec(part);
+				if (linkMatch !== null) {
+					return `[${mark(linkMatch[1] as string)}](${linkMatch[2] as string})`;
+				}
+				return part.replace(/(^|(?<=[.!?]\s))(?=\S)/gm, "west ");
+			})
+			.join("");
+	const TEXT_KEY = /^(display_title|provider_name|title|anchor_text|headline|heading|body|text|alt|label|return_link|menu_label|footer_line|niche|working_title|business_name|meta_description|sentence|claim|quote|name|line|description)$/;
+	const varyJsonStrings = (value: unknown, key?: string): unknown => {
+		if (typeof value === "string") {
+			// Capitalized mark: business_name's schema demands an uppercase start.
+			return key !== undefined && TEXT_KEY.test(key) && !value.startsWith("West ")
+				? "West " + value
+				: value;
+		}
+		if (Array.isArray(value)) return value.map((entry) => varyJsonStrings(entry));
+		if (typeof value === "object" && value !== null) {
+			return Object.fromEntries(
+				Object.entries(value as Record<string, unknown>).map(([k, v]) => [k, varyJsonStrings(v, k)]),
+			);
+		}
+		return value;
+	};
+	// Verbatim recordings stay: dilutor titles and refusal/audit records
+	// describe outside reality, and briefs only feed mark exemptions.
+	const SKIP_JSON = new Set([
+		"04-content/dilutors.json",
+		"04-content/refusals.json",
+		"04-content/recording-meta.json",
+	]);
+	for (const rel of walk(cloneRoot)) {
+		const filePath = join(cloneRoot, rel);
+		if (
+			rel.startsWith("07-build/") || rel.startsWith("08-")
+			|| rel.startsWith("04-content/briefs/") || rel.startsWith("04-content/bodies/")
+			|| SKIP_JSON.has(rel)
+		) continue;
+		if (filePath.endsWith(".md")) {
+			const raw = readFileSync(filePath, "utf8").replaceAll(srcId, dstId);
+			const fence = raw.indexOf("\n---\n");
+			const frontmatter = fence === -1 ? raw : raw.slice(0, fence + 5);
+			const body = fence === -1 ? "" : raw.slice(fence + 5);
+			const variedFm = frontmatter.replace(
+				/^((?:meta_)?description|title):(\s*)(\S.*)$/gm,
+				(_match, key: string, space: string, value: string) =>
+					/^["']/.test(value)
+						? key + ":" + space + value.slice(0, 1) + "west " + value.slice(1)
+						: key + ":" + space + "west " + value,
+			);
+			writeFileSync(filePath, variedFm + varyProse(body));
+		} else if (filePath.endsWith(".json")) {
+			writeJson(
+				filePath,
+				varyJsonStrings(JSON.parse(readFileSync(filePath, "utf8").replaceAll(srcId, dstId))),
+			);
+		}
+	}
+	// Site-package literal text (chrome/template sentences, stylesheet copy)
+	// is design-lane writer text: mark sentences in every declared file.
+	const packageDir = join(cloneRoot, "05-design-system", "site-design");
+	if (existsSync(packageDir)) {
+		for (const rel of walk(packageDir)) {
+			const filePath = join(packageDir, rel);
+			if (!/\.(html|css|svg)$/.test(filePath)) continue;
+			writeFileSync(
+				filePath,
+				varyProse(readFileSync(filePath, "utf8").replaceAll(srcId, dstId)),
+			);
+		}
+	}
+	synthesizeBodyBindings(ctx, [dstId]);
+	const photosPath = join(cloneRoot, "06-images", "photos.json");
+	if (existsSync(photosPath)) {
+		const photos = readJson<{ _content_hashes?: Record<string, string> }>(photosPath);
+		if (photos._content_hashes !== undefined) {
+			const bodiesDir = join(cloneRoot, "04-content", "bodies");
+			for (const slug of Object.keys(photos._content_hashes)) {
+				const bodyPath = join(bodiesDir, slug + ".body.md");
+				photos._content_hashes[slug] = existsSync(bodyPath)
+					? sha256(readFileSync(bodyPath, "utf8"))
+					: "";
+			}
+			writeJson(photosPath, photos);
+		}
+	}
 }
 
 describe("network pre-pass through the photo gate", () => {
@@ -1742,7 +1847,9 @@ describe("package-era gates", () => {
 			// The same exhausted catalog also feeds the build's favicon plan,
 			// which runs before the site-package pre-pass: network-build on a
 			// package-less package-era site passes favicon planning (no
-			// FAVICON_MARKS_EXHAUSTED) and reaches the contract halt.
+			// FAVICON_MARKS_EXHAUSTED) and reaches a refusal — the network-text
+			// gate names the missing package manifest first (it precedes the
+			// SITE_PACKAGE_MISSING contract halt the pre-pass still raises).
 			activateRunRoot(ctx);
 			restoreLedgerForRender();
 			const buildHalt = await renderHaltOf(
@@ -1750,7 +1857,7 @@ describe("package-era gates", () => {
 					frozen_time_iso: FROZEN,
 				}),
 			);
-			expect(buildHalt.code).toBe("SITE_PACKAGE_MISSING");
+			expect(buildHalt.code).toBe("NETWORK_TEXT_INPUT");
 			expect(buildHalt.message).toContain("site-1");
 		} finally {
 			writeFileSync(configPath, configBefore);

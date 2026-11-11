@@ -104,7 +104,7 @@ const writeSite = (networkRoot: string, spec: GateSiteSpec): void => {
     pages: [{ slug: 'home', kind: 'home', links: [] }]
   });
   writeJson(join(siteRoot, '04-content', 'link-plan.json'), { links: [] });
-  const body = pageBody(spec.siteId);
+  const body = spec.body ?? pageBody(spec.siteId);
   writeText(join(siteRoot, '04-content', 'bodies', 'home.body.md'), body);
   writeText(join(siteRoot, '04-content', 'pages', 'home.md'),
     '---\ntitle: ' + spec.siteId + ' home\nmeta_description: A page about ' + spec.siteId + ' services.\n---\n\n' + body);

@@ -1292,6 +1292,7 @@ async function runPhotoLane(
 		appendSitePagesCoverage(
 			join(siteRoot, "04-content", "pages", homeSlug + ".md"),
 			sitemap.pages,
+			siteId,
 		);
 	}
 	for (const siteId of affected) await writeEvidence(siteId);

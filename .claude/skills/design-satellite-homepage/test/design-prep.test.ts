@@ -1740,12 +1740,23 @@ describe("design-prep home rebind", () => {
 			},
 			"site-2": { hasPackage: true },
 		});
-		expect(run("test-network", root).status).toBe(0);
-		expect(handoffs(root).filter((name) => name.startsWith("site-1"))).toEqual([]);
-		const request = JSON.parse(readFileSync(join(root, "site-1", "05-design-system", "design-review-request.json"), "utf8"));
-		expect(request.consumed_at).toBeUndefined();
-		expect(request.reasons.length).toBe(2);
-		expect(JSON.parse(readFileSync(join(root, "00-network", "homepage-design-blocked.json"), "utf8"))).toEqual([]);
+		try {
+			// Schema-valid photos keep the lazy gate read failure-free so dead
+			// reasons can be dropped (the empty {} fixture emits input failures).
+			for (const siteId of ["site-1", "site-2"]) {
+				writeFileSync(join(root, siteId, "06-images", "photos.json"), JSON.stringify({
+					_schema_version: "1.0.0", entries: [], _content_hashes: {}
+				}));
+			}
+			expect(run("test-network", root).status).toBe(0);
+			expect(handoffs(root).filter((name) => name.startsWith("site-1"))).toEqual([]);
+			const request = JSON.parse(readFileSync(join(root, "site-1", "05-design-system", "design-review-request.json"), "utf8"));
+			expect(request.consumed_at).toBeUndefined();
+			expect(request.reasons.length).toBe(2);
+			expect(JSON.parse(readFileSync(join(root, "00-network", "homepage-design-blocked.json"), "utf8"))).toEqual([]);
+		} finally {
+			rmSync(root, { recursive: true, force: true });
+		}
 	});
 
 	test("an unreadable writable peer retains the pending repeat repair", () => {
@@ -1773,30 +1784,41 @@ describe("design-prep home rebind", () => {
 	});
 
 	test("a live gate reason still emits repair beside a kept non-gate reason", () => {
-		const shared = "Shared footer line every site.";
-		const chrome = `<html><body><footer><p>${shared}</p></footer>{{{body}}}</body></html>\n`;
-		const root = fixtureNetwork({
+		const shared = "Shared template sentence every site holds.";
+		// A template literal (not chrome) so the pair is a real carrier pair —
+		// chrome-vs-chrome collisions pass B and produce no live reason.
+		const homeTemplate = `<main><p>${shared}</p>{{{display.lines}}}{{{body}}}</main>`;
+		const root: string = fixtureNetwork({
 			"site-1": {
 				hasPackage: true,
-				packageChrome: chrome,
+				homeTemplate,
 				reviewRequest: {
 					reasons: [
-						`SITE_PACKAGE_TEXT_REPEAT: site-1/05-design-system/site-design/chrome.html: "${shared}" also on site-2`,
+						`SITE_PACKAGE_TEXT_REPEAT: site-1/05-design-system/site-design/templates/home.html: "${shared}" also on site-2`,
 						'SITE_PACKAGE_CSS_CONTENT: site-1/site.css: .a: content "Gone words"',
 						"same composition as site-2",
 					],
 					pairs: [["site-1", "site-2"]],
 				},
 			},
-			"site-2": { hasPackage: true, packageChrome: chrome },
+			"site-2": { hasPackage: true, homeTemplate },
 		});
-		expect(run("test-network", root).status).toBe(0);
-		const handoff = JSON.parse(readFileSync(join(root, "00-network", "homepage-design-handoffs", "site-1.json"), "utf8"));
-		const items = handoff.inputs.repair.items as string[];
-		expect(items.some((item: string) => item.startsWith("SITE_PACKAGE_TEXT_REPEAT"))).toBe(true);
-		expect(items).toContain("same composition as site-2");
-		// the dead CSS reason is dropped before the repair list is written
-		expect(items.every((item: string) => !item.includes("Gone words"))).toBe(true);
+		try {
+			for (const siteId of ["site-1", "site-2"]) {
+				writeFileSync(join(root, siteId, "06-images", "photos.json"), JSON.stringify({
+					_schema_version: "1.0.0", entries: [], _content_hashes: {}
+				}));
+			}
+			expect(run("test-network", root).status).toBe(0);
+			const handoff = JSON.parse(readFileSync(join(root, "00-network", "homepage-design-handoffs", "site-1.json"), "utf8"));
+			const items = handoff.inputs.repair.items as string[];
+			expect(items.some((item: string) => item.startsWith("SITE_PACKAGE_TEXT_REPEAT"))).toBe(true);
+			expect(items).toContain("same composition as site-2");
+			// the dead CSS reason is dropped before the repair list is written
+			expect(items.every((item: string) => !item.includes("Gone words"))).toBe(true);
+		} finally {
+			rmSync(root, { recursive: true, force: true });
+		}
 	});
 });
 

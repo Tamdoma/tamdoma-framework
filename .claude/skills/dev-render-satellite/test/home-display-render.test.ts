@@ -146,15 +146,15 @@ describe('criterion 1: home title sources from the sidecar', () => {
 			expect(h1s[0].text.trim()).toBe(HEADLINE);
 			// Nav labels keep sitemap/chrome names, never the headline.
 			const nav = index.querySelector('details.site-menu') ?? index.querySelector('nav.site-nav');
-			expect(nav?.text).toContain('Home');
+			expect(nav?.text).toContain('Start here');
 			expect(readDist(siteRoot, 'index.html')).not.toContain('{{');
 
 			const contact = parseHtml(readDist(siteRoot, 'contact/index.html'));
 			expect(contact.querySelector('title')?.text).toBe(`Helpful Resources | ${BRAND}`);
 			expect(contact.querySelectorAll('h1').length).toBe(1);
 			expect(contact.querySelectorAll('h1')[0].text.trim()).toBe('Helpful Resources');
-			// depth-1 breadcrumb reads "Home > <page>" — sitemap labels, not the sidecar.
-			expect(contact.text).toContain('Home');
+			// depth-1 breadcrumb reads "Start here > <page>" — sitemap labels, not the sidecar.
+			expect(contact.text).toContain('Start here');
 			expect(contact.text).not.toContain(HEADLINE);
 		} finally {
 			cleanup();

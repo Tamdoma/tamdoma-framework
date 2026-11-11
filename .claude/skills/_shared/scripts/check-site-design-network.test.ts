@@ -304,6 +304,41 @@ describe("network check repeats", () => {
 		expect(existsSync(requestPath(run, "net-e", "site-2"))).toBe(false);
 	});
 
+	test("a pending request merges new reasons beside its own; a consumed one is replaced", () => {
+		const run = newRunRoot();
+		stageNetworkControl(run, "net-g", [{ siteId: "site-1", state: "building" }, { siteId: "site-2", state: "building" }]);
+		const networkRoot = join(run.root, "seo", "satellite-network", "net-g");
+		stageSiteScaffold(networkRoot, "site-1", { packaged: true });
+		stageSiteScaffold(networkRoot, "site-2", { packaged: true });
+		writePackage(networkRoot, "site-1", { chrome: `<html><body><footer>${REPEAT}</footer>{{{body}}}</body></html>\n` });
+		writePackage(networkRoot, "site-2", { chrome: `<html><body><footer>${REPEAT}</footer>{{{body}}}</body></html>\n` });
+		// Pending request on site-1: the gate adds its reasons, keeps the
+		// operator reason and preserves the file's source. Consumed request on
+		// site-2: the gate replaces it outright.
+		writeJson(requestPath(run, "net-g", "site-1"), {
+			reasons: ["operator asks for a new hero"], pairs: [], source: "operator-note"
+		});
+		writeJson(requestPath(run, "net-g", "site-2"), {
+			reasons: ["stale reason"], pairs: [], source: "package-text-repeat",
+			consumed_at: "2026-05-10T00:00:00.000Z"
+		});
+		const r = runNetwork(run, "net-g");
+		expect(r.status).toBe(1);
+		const merged = JSON.parse(readFileSync(requestPath(run, "net-g", "site-1"), "utf8")) as {
+			reasons: string[]; pairs: string[][]; source: string; consumed_at?: string;
+		};
+		expect(merged.consumed_at).toBeUndefined();
+		expect(merged.source).toBe("operator-note");
+		expect(merged.reasons).toContain("operator asks for a new hero");
+		expect(merged.reasons.some((reason) => reason.startsWith("SITE_PACKAGE_TEXT_REPEAT"))).toBe(true);
+		const replaced = JSON.parse(readFileSync(requestPath(run, "net-g", "site-2"), "utf8")) as {
+			reasons: string[]; consumed_at?: string;
+		};
+		expect(replaced.consumed_at).toBeUndefined();
+		expect(replaced.reasons).not.toContain("stale reason");
+		expect(replaced.reasons.some((reason) => reason.startsWith("SITE_PACKAGE_TEXT_REPEAT"))).toBe(true);
+	});
+
 	test("a package content value that produces words refuses naming site, file and rule", () => {
 		const run = newRunRoot();
 		stageNetworkControl(run, "net-f", [{ siteId: "site-1", state: "building" }]);
