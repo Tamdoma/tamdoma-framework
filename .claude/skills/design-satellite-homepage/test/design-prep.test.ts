@@ -1757,6 +1757,11 @@ describe("design-prep home rebind", () => {
 			"site-2": { hasPackage: true, packageChrome: chrome },
 		});
 		try {
+			for (const siteId of ["site-1", "site-2"]) {
+				writeFileSync(join(root, siteId, "06-images", "photos.json"), JSON.stringify({
+					_schema_version: "1.0.0", entries: [], _content_hashes: {}
+				}));
+			}
 			rmSync(join(root, "site-2", "05-design-system", "site-design", "chrome.html"));
 			expect(run("test-network", root).status).toBe(0);
 			expect(handoffs(root)).toContain("site-1.json");
