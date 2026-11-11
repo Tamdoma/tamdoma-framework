@@ -113,7 +113,10 @@ type BuildArgs = { skillName: string; handoffPath: string; routeArg?: string };
 const expectChromeWriterContext = (text: string, label: string): void => {
   expect(countOccurrences(text, '## Subroutine: shared/chrome-copy-instruction'), label + ' instruction section once').toBe(1);
   expect(countOccurrences(text, '## Label rules (both contracts)'), label + ' label rules once').toBe(1);
-  expect(countOccurrences(text, '## Chrome facts'), label + ' chrome facts once').toBe(1);
+  // Documents name the `## Chrome facts` section where the limit is printed;
+  // once-ness binds on the printed fact itself.
+  const facts = text.match(/## Chrome facts\n\n- Label limit: \d+ characters/g) ?? [];
+  expect(facts.length, label + ' chrome facts section once').toBe(1);
   expect(countOccurrences(text, 'Label limit:'), label + ' limit line once').toBe(1);
   expect(text, label + ' prints the owner value').toContain('Label limit: ' + MAX_LABEL_LENGTH + ' characters');
   expect(text, label + ' carries the instruction file').toContain(readFileSync(INSTRUCTION, 'utf8').trim());
