@@ -8533,6 +8533,21 @@ describe('network text inventory', () => {
     expect((display.items as string[]).some((item) => item.startsWith('home_display_repeat:'))).toBe(true);
   });
 
+  test('a package-less peer display sidecar is outside the rendered comparison', async () => {
+    const repo: RepoFixture = makeRepo();
+    const shared: string = 'a calm place for local records';
+    writeConfig(repo, ['site-1', 'site-2']);
+    writeLedger(repo, ['site-1', 'site-2'], null);
+    writeProviders(repo);
+    invSite(repo, 'site-1', { body: 'site-1 opens here.\n\n## ' + shared + '\n' });
+    invSite(repo, 'site-2', {
+      display: { schema_version: 1, headline: { text: shared, claims: [] }, lines: [] }
+    });
+    const result: RunResult = await runVerify(repo, writeGateHandoff(repo));
+    expect(result.code, result.stderr).toBe(0);
+    expect(readRepairs(repo).repairs).toEqual([]);
+  });
+
   test('criterion 4: plan-owned text joins the comparison but never carries a finding', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1', 'site-2', 'site-3']);
