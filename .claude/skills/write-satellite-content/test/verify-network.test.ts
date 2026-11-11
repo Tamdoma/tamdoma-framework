@@ -8214,6 +8214,9 @@ describe('provider-ranking chain', () => {
     const itemListMatch = html.match(/"ItemList"[^<]+/);
     expect(itemListMatch, 'JSON-LD ItemList').not.toBeNull();
     expect(itemListMatch![0]).toContain('"position":12,"name":"Aurora Budget Plumbing"');
+  });
+});
+
 // finding-remedy-records: every repair brief carries `remedies`, the
 // {code, remedy} pairs for its distinct emitted item codes in first-seen
 // order, so the repair session resolves items without a doc list. The map's
