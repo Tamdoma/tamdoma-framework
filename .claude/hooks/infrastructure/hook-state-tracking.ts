@@ -899,14 +899,15 @@ export function bindAndClaimDispatchAttempt(
     if (skillDispatchExpired(record, now, currentSlotPhaseNames())) {
       return { status: 'rejected', reason: `attempt ${windowKey} expired before replay could bind and claim it` };
     }
-    const events = readLedgerEntry(state, record.session_id, expected.agent_id)?.events ?? [];
+    const entry = readLedgerEntry(state, record.session_id, expected.agent_id);
+    const events = entry?.events ?? [];
     let freshStop = events.length - 1;
     while (freshStop >= 0 && events[freshStop].kind !== 'stop') freshStop -= 1;
     if (expected.judged_latest_stop_index === -1) {
       if (events.some((event) => event.kind === 'start')) {
         return { status: 'rejected', reason: `worker ${expected.agent_id} has ledger events the legacy transcript proof never saw` };
       }
-    } else if (freshStop !== expected.judged_latest_stop_index
+    } else if (lifecycleEventPosition(entry, freshStop) !== expected.judged_latest_stop_index
       || events.slice(freshStop + 1).some((event) => event.kind === 'start')) {
       return { status: 'rejected', reason: `worker ${expected.agent_id} ledger advanced past the judged stop` };
     }
@@ -1976,7 +1977,7 @@ export function recordAgentStop(sessionId: string, agentId: string, stop: AgentS
       const sessionMap = readLedgerMap(sessionId);
       const entry = sessionMap[lifecycleKey(sessionId, agentId)];
       const verdict = evaluateAgentStopOnMap(sessionMap, sessionId, agentId, stop, Number.POSITIVE_INFINITY);
-      const position = (entry?.events.length ?? 0);
+      const position = lifecycleEventPosition(entry, (entry?.events.length ?? 0) - 1) + 1;
       if (publishLedgerFile(eventsDir, ledgerPositionFileName(position), JSON.stringify(eventOf(verdict))) === 'kept') {
         continue; // another writer took the position: re-read and re-judge
       }
@@ -1994,10 +1995,16 @@ export function recordAgentStop(sessionId: string, agentId: string, stop: AgentS
 
 // Ledger position preserves write order even when timestamps coincide or
 // the worker resumes before its stop is held for the receipt.
+export function lifecycleEventPosition(entry: AgentLifecycleEntry | undefined, eventIndex: number): number {
+  return entry?.event_positions?.[eventIndex] ?? eventIndex;
+}
+
 export function noStartAfterStop(state: HookStateData, sessionId: string, agentId: string, stopEventIndex: number | undefined): boolean {
-  const events = readLedgerEntry(state, sessionId, agentId)?.events ?? [];
-  return stopEventIndex !== undefined && events[stopEventIndex]?.kind === 'stop'
-    && !events.slice(stopEventIndex + 1).some((event) => event.kind === 'start');
+  const entry = readLedgerEntry(state, sessionId, agentId);
+  const events = entry?.events ?? [];
+  const index = events.findIndex((_event, offset) => lifecycleEventPosition(entry, offset) === stopEventIndex);
+  return index !== -1 && events[index].kind === 'stop'
+    && !events.slice(index + 1).some((event) => event.kind === 'start');
 }
 
 // Store a suspended stop's evidence on the bound dispatch record: the stop's

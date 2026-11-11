@@ -121,6 +121,7 @@ export {
   recoverForkedReceipt,
   pendingSkillStopKey,
   lifecycleKey,
+  lifecycleEventPosition,
   holdPendingStop,
   drainPendingStop,
   ledgerView,

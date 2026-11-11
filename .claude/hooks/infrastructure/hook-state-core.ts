@@ -601,6 +601,7 @@ export interface AgentLifecycleEntry {
   // handback never replaces it.
   handback?: AgentLifecycleHandback;
   events: AgentLifecycleEvent[];
+  event_positions?: number[];
   updated_at: number;
 }
 

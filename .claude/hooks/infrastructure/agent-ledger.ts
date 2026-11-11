@@ -145,12 +145,8 @@ export function readLedgerFilesEntry(sessionId: string, agentId: string): AgentL
   if (!fs.existsSync(dir)) return undefined;
   const eventsDir = path.join(dir, 'events');
   const positions = ledgerFilePositions(eventsDir);
-  const events: AgentLifecycleEvent[] = positions.map((position, index) => {
-    if (position !== index) {
-      throw new Error(`ledger has a gap at position ${index} in ${eventsDir}`);
-    }
-    return JSON.parse(fs.readFileSync(path.join(eventsDir, positionName(position)), 'utf8')) as AgentLifecycleEvent;
-  });
+  const events: AgentLifecycleEvent[] = positions.map((position) =>
+    JSON.parse(fs.readFileSync(path.join(eventsDir, positionName(position)), 'utf8')) as AgentLifecycleEvent);
   const names = (sub: string): string[] => {
     const subDir = path.join(dir, sub);
     return fs.existsSync(subDir)
@@ -167,6 +163,7 @@ export function readLedgerFilesEntry(sessionId: string, agentId: string): AgentL
       ? { handback: JSON.parse(fs.readFileSync(handbackPath, 'utf8')) as AgentLifecycleEntry['handback'] }
       : {}),
     events,
+    event_positions: positions,
     updated_at: newestMtime(dir)
   };
 }
@@ -178,14 +175,7 @@ export function readLedgerMap(sessionId: string): Record<string, AgentLifecycleE
   for (const dirent of fs.readdirSync(sessionDir, { withFileTypes: true })) {
     if (!dirent.isDirectory()) continue;
     const agentId = decLedgerId(dirent.name);
-    let entry: AgentLifecycleEntry | undefined;
-    try {
-      entry = readLedgerFilesEntry(sessionId, agentId);
-    } catch {
-      // A folder swept between the session listing and this read is
-      // absent data, like a folder that never appeared in the listing.
-      continue;
-    }
+    const entry = readLedgerFilesEntry(sessionId, agentId);
     if (entry !== undefined) {
       map[`${sessionId}:${agentId}`] = entry;
     }

@@ -73,6 +73,7 @@ import {
   deriveAgentTranscriptPath,
   deriveSiblingAgentTranscriptPath,
   evaluateAgentStopBefore,
+  lifecycleEventPosition,
   readLedgerEntry,
   noStartAfterStop,
   parseTranscriptLine,
@@ -402,12 +403,13 @@ function rejudgeLatestWorkerStop(state: HookStateData, dispatch: SkillDispatch, 
   if (agentId === undefined) return { refused: 'no bound worker agent' };
   const entry = readLedgerEntry(state, dispatch.session_id, agentId);
   if (entry === undefined) return { refused: `no lifecycle evidence for agent ${agentId}` };
-  const stopIndex = entry.events.findLastIndex((event) => event.kind === 'stop');
-  if (stopIndex === -1) return { refused: `no recorded stop for agent ${agentId}` };
+  const stopOffset = entry.events.findLastIndex((event) => event.kind === 'stop');
+  if (stopOffset === -1) return { refused: `no recorded stop for agent ${agentId}` };
+  const stopIndex = lifecycleEventPosition(entry, stopOffset);
   if (!noStartAfterStop(state, dispatch.session_id, agentId, stopIndex)) {
     return { refused: `worker ${agentId} still running` };
   }
-  const latestStop = entry.events[stopIndex];
+  const latestStop = entry.events[stopOffset];
   if (latestStop.outcome === 'terminal') {
     return {
       terminal: {
