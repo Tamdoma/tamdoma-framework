@@ -8509,6 +8509,30 @@ describe('network text inventory', () => {
     expect(repairs.some((repair) => repair.unit_type === 'display')).toBe(false);
   });
 
+  test('a partial factual display claim never exempts the surrounding authored copy', async () => {
+    const repo: RepoFixture = makeRepo();
+    const shared: string = 'choose our calm local service, rated 4.9';
+    writeConfig(repo, ['site-1', 'site-2']);
+    writeLedger(repo, ['site-1', 'site-2'], null);
+    writeProviders(repo, [DISPLAY_GEO]);
+    invSite(repo, 'site-1', { body: 'site-1 opens here.\n\n## ' + shared + '\n' });
+    invSite(repo, 'site-2', {
+      packageChrome: '<header>{{site.nav}}</header>',
+      display: { schema_version: 1, headline: { text: shared, claims: [{
+        claim: 'rated 4.9', provider: 'Client Co',
+        dossier_ref: { kind: 'google_rating', key: 'google_rating' },
+        source_url: 'https://dossier.example/client-rating', observed_at: '2026-09-01'
+      }] }, lines: [] }
+    });
+    const result: RunResult = await runVerify(repo, writeGateHandoff(repo));
+    expect(result.code, result.stderr).toBe(0);
+    const repairs: ReturnType<typeof readRepairs>['repairs'] = readRepairs(repo).repairs;
+    const body: ReturnType<typeof readRepairs>['repairs'][number] = repairs.find((repair) => repair.unit_id === 'site-1/page-01')!;
+    expect((body.items as string[]).some((item) => item.startsWith('cross_site_heading_repeat:') && item.includes(shared))).toBe(true);
+    const display: ReturnType<typeof readRepairs>['repairs'][number] = repairs.find((repair) => repair.unit_id === 'site-2/home-display')!;
+    expect((display.items as string[]).some((item) => item.startsWith('home_display_repeat:'))).toBe(true);
+  });
+
   test('criterion 4: plan-owned text joins the comparison but never carries a finding', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1', 'site-2', 'site-3']);
