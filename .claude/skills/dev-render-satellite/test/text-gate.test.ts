@@ -218,16 +218,18 @@ describe('design-lane routing', () => {
     // Spent allowance (manifest): the request survives a rerun of the
     // refusing build (merge, no clobber) and prep blocks only that site.
     bumpRepairsUsed('site-9');
-    // design-prep needs a directions row for the site before it can repair.
+    // design-prep needs a directions row per site before it can repair.
     mkdirSync(join(net.networkRoot, '00-network'), { recursive: true });
-    writeFileSync(join(net.networkRoot, '00-network', 'homepage-directions.json'), JSON.stringify([{
-      site_id: 'site-9',
-      direction: 'fixture direction',
-      kinds: { home: 'idea-9' },
-      arrangements: { home: 'grid' },
-      lockup: 'integrated',
-      pinning: 'sticky'
-    }]));
+    writeFileSync(join(net.networkRoot, '00-network', 'homepage-directions.json'), JSON.stringify(
+      DEFAULT_SITES.map((spec, index) => ({
+        site_id: spec.siteId,
+        direction: 'fixture direction ' + spec.siteId,
+        kinds: { home: 'idea-' + index },
+        arrangements: { home: 'grid' },
+        lockup: index % 2 === 0 ? 'integrated' : 'separate',
+        pinning: index % 2 === 0 ? 'sticky' : 'static'
+      }))
+    ));
     const rerun = runSites();
     expect(rerun.status).toBe(1);
     expect(rerun.stderr).toContain('NETWORK_TEXT_REPEAT');
