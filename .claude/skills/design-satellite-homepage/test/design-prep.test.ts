@@ -1733,7 +1733,7 @@ describe("design-prep home rebind", () => {
 				reviewRequest: {
 					reasons: [
 						'SITE_PACKAGE_TEXT_REPEAT: site-1/05-design-system/site-design/chrome.html: "Gone repeat." also on site-2',
-						'SITE_PACKAGE_CSS_CONTENT: site.css: .a: content "Gone words"',
+						'SITE_PACKAGE_CSS_CONTENT: site-1/site.css: .a: content "Gone words"',
 					],
 					pairs: [["site-1", "site-2"]],
 				},
@@ -1758,7 +1758,7 @@ describe("design-prep home rebind", () => {
 				reviewRequest: {
 					reasons: [
 						`SITE_PACKAGE_TEXT_REPEAT: site-1/05-design-system/site-design/chrome.html: "${shared}" also on site-2`,
-						'SITE_PACKAGE_CSS_CONTENT: site.css: .a: content "Gone words"',
+						'SITE_PACKAGE_CSS_CONTENT: site-1/site.css: .a: content "Gone words"',
 						"same composition as site-2",
 					],
 					pairs: [["site-1", "site-2"]],
