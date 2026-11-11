@@ -19,7 +19,6 @@ import { main as assembleMain } from '../scripts/assemble-page';
 import { main as finalizeMain } from '../scripts/finalize-network';
 import { main as batchLaneMain } from '../../_shared/scripts/batch-lane';
 import { main as prepareBriefsMain } from '../scripts/prepare-briefs';
-import { writeDirectionForSite } from './direction-fixture';
 import { buildProviders, type NetworkConfig, type ObservationsFile, type ProvidersFile } from '../../arch-discover-providers/scripts/build-providers';
 import { renderSites } from '../../dev-render-satellite/scripts/render-sites';
 import { SITE_PACKAGE_DIR } from '../../_shared/libraries/site-design';
