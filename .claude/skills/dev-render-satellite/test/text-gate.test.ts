@@ -225,7 +225,7 @@ describe('design-lane routing', () => {
         site_id: spec.siteId,
         direction: 'fixture direction ' + spec.siteId,
         kinds: { home: 'idea-' + index },
-        arrangements: { home: 'grid' },
+        arrangements: { home: ['grid', 'split', 'one-column'][index % 3] },
         lockup: index % 2 === 0 ? 'integrated' : 'separate',
         pinning: index % 2 === 0 ? 'sticky' : 'static'
       }))
