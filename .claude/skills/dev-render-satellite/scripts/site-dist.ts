@@ -388,8 +388,102 @@ const DROPPED: unique symbol = Symbol("schema-slot-dropped");
 
 type SlotResult = unknown | typeof DROP | typeof DROPPED;
 
+/** True when `value`'s URL origin equals `origin` byte for byte: the
+ * string is the bare origin or is followed by a path, fragment or query
+ * separator — never a sibling host like `origin.evil.example`. */
+const urlIsOnOrigin = (value: string, origin: string): boolean =>
+	value === origin ||
+	["#", "/", "?"].includes(value.charAt(origin.length));
+
+const urlOrigin = (value: string): string | null => {
+	try {
+		return new URL(value).origin;
+	} catch {
+		return null;
+	}
+};
+
 /**
- * Resolve a page's schema.json payload before render: every
+ * Bind the site-owned positions of a stored schema payload to the site's
+ * current address (renderer-address-binding): every emitted @id shares
+ * site.base_url by template, so their origins must agree on one recorded
+ * origin — no ids, an unparseable id or two origins halt
+ * SCHEMA_SITE_ORIGIN_SPLIT instead of rebinding on corrupt evidence.
+ * Rewrites are positional, never a host pattern: an @id on the recorded
+ * origin moves to the current origin keeping path and fragment, and a url
+ * moves only when it is the node's own id without its fragment or the site
+ * root URL, so a client or provider url sharing the old origin is untouched.
+ * An unchanged origin skips the pass entirely (no re-serialization).
+ */
+function bindSchemaSiteOrigin(
+	siteId: string,
+	slug: string,
+	payload: unknown[],
+	siteUrl: string,
+): unknown[] {
+	const origins = new Set<string>();
+	const collectOrigins = (value: unknown): void => {
+		if (Array.isArray(value)) {
+			for (const item of value) collectOrigins(item);
+			return;
+		}
+		if (!isRecord(value)) return;
+		if (typeof value["@id"] === "string") {
+			const origin = urlOrigin(value["@id"]);
+			if (origin === null || !urlIsOnOrigin(value["@id"], origin))
+				halt(
+					siteId,
+					"SCHEMA_SITE_ORIGIN_SPLIT",
+					`${siteId} ${slug}: unparseable @id ${value["@id"]}`,
+				);
+			origins.add(origin);
+		}
+		for (const item of Object.values(value)) collectOrigins(item);
+	};
+	collectOrigins(payload);
+	if (origins.size !== 1)
+		halt(
+			siteId,
+			"SCHEMA_SITE_ORIGIN_SPLIT",
+			`${siteId} ${slug}: site-owned @ids carry ${origins.size} origins (${[...origins].join(", ")})`,
+		);
+	const ownOrigin = [...origins][0] as string;
+	const newOrigin = urlOrigin(siteUrl);
+	if (newOrigin === null || newOrigin === ownOrigin) return payload;
+	const siteRoot = ownOrigin + "/";
+	const rebase = (value: string): string =>
+		urlIsOnOrigin(value, ownOrigin) ? newOrigin + value.slice(ownOrigin.length) : value;
+	const rebaseValue = (value: unknown, nodeIdBase: string | null): unknown => {
+		if (Array.isArray(value))
+			return value.map((item) => rebaseValue(item, nodeIdBase));
+		if (!isRecord(value)) return value;
+		const out: Record<string, unknown> = {};
+		const idBase =
+			typeof value["@id"] === "string"
+				? value["@id"].split("#")[0]
+				: nodeIdBase;
+		for (const [key, item] of Object.entries(value)) {
+			if (key === "@id" && typeof item === "string") {
+				out[key] = rebase(item);
+			} else if (
+				key === "url" &&
+				typeof item === "string" &&
+				urlIsOnOrigin(item, ownOrigin) &&
+				(item === idBase || item === siteRoot)
+			) {
+				out[key] = rebase(item);
+			} else {
+				out[key] = rebaseValue(item, idBase);
+			}
+		}
+		return out;
+	};
+	return payload.map((node) => rebaseValue(node, null));
+}
+
+/**
+ * Resolve a page's schema.json payload before render: the stored graph's
+ * site-owned URLs bind to the current site address, then every
  * {"$ref":"content-weaver:<slot>"} marker is filled from page data, removed
  * with the nearest enclosing @type object (itemListElement fills that come up
  * empty, comparison_table under itemListElement, faq_pairs under mainEntity),
@@ -407,6 +501,7 @@ function fillSchemaPayload(
 	siteUrl: string,
 	siteType: SiteType,
 ): unknown[] {
+	payload = bindSchemaSiteOrigin(siteId, slug, payload, siteUrl);
 	const removedIds = new Set<string>();
 	const collectIds = (value: unknown): void => {
 		if (Array.isArray(value)) {
