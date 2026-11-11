@@ -185,8 +185,7 @@ libraries:
       purpose: navigation-spec-v1 typed nav render contract
     - path: libraries/view-transitions-guide.md
       purpose: View Transitions API usage
-    - path: ../_shared/libraries/html-artifact-fidelity.md
-      purpose: Mockup-fidelity contract for assembled page output
+    - { path: ../_shared/libraries/html-artifact-fidelity.md, purpose: Mockup-fidelity contract for assembled page output }
 context_loading:
   mode: conditional
   always:
