@@ -790,6 +790,13 @@ describe('check-site-design pinned renderer prepare', () => {
 			expect(result.status, result.out).toBe(0);
 			expect(result.out).toBe('');
 			const after = dirSnapshot(siteRoot);
+			// An accepted package gains the plan-inputs record (replan-walk
+			// D7): it is the one permitted write; every pre-existing file
+			// must stay byte-identical.
+			expect(
+				after.delete('/05-design-system/site-design/plan-inputs.json'),
+				'the save check stamps the plan-inputs record',
+			).toBe(true);
 			expect(after).toEqual(before);
 		} finally {
 			cleanup();
