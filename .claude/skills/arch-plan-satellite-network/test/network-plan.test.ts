@@ -3829,6 +3829,9 @@ describe('predeploy replan route', () => {
     expect(baseline).toContain('result: no change');
     const poolPath = join(poolsDir, 'page-records.json');
     const pool = JSON.parse(readFileSync(poolPath, 'utf8')) as { records: Array<{ record_id: string; slug: string; title: string }> };
+    // Retain each site's recorded page set: the preview's +/-/~ lists and
+    // the writing run's sitemap delta must agree on added and dropped pages.
+    const setsBefore = new Map(['site-1', 'site-2'].map((siteId) => [siteId, new Set(sitemapPages(siteId).map((page) => page.slug))]));
     // Rename a record the first run actually drew: appending to the pool
     // reshuffles the draw without guaranteeing the new record lands, while
     // a drawn record's slug/title rename shows up at its sitemap page.
@@ -3838,6 +3841,7 @@ describe('predeploy replan route', () => {
     );
     const renamed = pool.records.find((record) => drawnIds.has(record.record_id));
     expect(renamed !== undefined, 'the run should have drawn at least one record').toBe(true);
+    const oldSlug = renamed!.slug;
     renamed!.slug = 'replan-added-record';
     renamed!.title = 'Replan Added Record Title';
     writeJson(poolPath, pool);
@@ -3845,10 +3849,36 @@ describe('predeploy replan route', () => {
     const report = await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN, preview: true });
     expect(report).toContain('pages:');
     expect(report.includes('replan-added-record'), 'the preview should name the newly drawable record, got: ' + report).toBe(true);
+    const reported = new Map<string, { added: Set<string>; dropped: Set<string> }>();
+    let reportedSite: string | null = null;
+    for (const line of report.split('\n')) {
+      const siteMatch = /^site (\S+)$/.exec(line);
+      if (siteMatch !== null) {
+        reportedSite = siteMatch[1];
+        if (!reported.has(reportedSite)) reported.set(reportedSite, { added: new Set(), dropped: new Set() });
+        continue;
+      }
+      if (reportedSite === null) continue;
+      const pageMatch = /^pages: (.*)$/.exec(line);
+      if (pageMatch === null || pageMatch[1] === 'unchanged') continue;
+      for (const token of pageMatch[1].split(' ')) {
+        if (token.startsWith('+')) reported.get(reportedSite)!.added.add(token.slice(1));
+        if (token.startsWith('-')) reported.get(reportedSite)!.dropped.add(token.slice(1));
+      }
+    }
     await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
-    const drawn = ['site-1', 'site-2'].flatMap((siteId) =>
-      (loadSitemap(join(artifactRoot, siteId, '03-ia', 'sitemap.json')) as { pages: Array<{ slug: string }> }).pages.map((page) => page.slug));
-    expect(drawn.includes('replan-added-record'), 'the fresh run draws the added record').toBe(true);
+    for (const siteId of ['site-1', 'site-2']) {
+      const setAfter = new Set(sitemapPages(siteId).map((page) => page.slug));
+      const actuallyAdded = new Set([...setAfter].filter((slug) => !setsBefore.get(siteId)!.has(slug)));
+      const actuallyDropped = new Set([...setsBefore.get(siteId)!].filter((slug) => !setAfter.has(slug)));
+      const previewed = reported.get(siteId);
+      expect(previewed !== undefined, 'the report lists ' + siteId).toBe(true);
+      expect([...previewed!.added].sort(), siteId + ': preview added slugs match the run').toEqual([...actuallyAdded].sort());
+      expect([...previewed!.dropped].sort(), siteId + ': preview dropped slugs match the run').toEqual([...actuallyDropped].sort());
+      const expected = [...setsBefore.get(siteId)!].filter((slug) => !previewed!.dropped.has(slug)).concat([...previewed!.added]).sort();
+      expect([...setAfter].sort(), siteId + ': old set minus preview drops plus adds equals the run').toEqual(expected);
+    }
+    expect([...reported.values()].some((sets) => sets.dropped.has(oldSlug)), 'the preview drops the renamed record\'s old page').toBe(true);
   }, { timeout: 300000 });
 
   test('replan c6: a deployed network with no cycles refuses before any write', async () => {
