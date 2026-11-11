@@ -126,7 +126,6 @@ test('slot invocation routes through buildSlotRender: render failure lands verba
     'output-type: log',
     'batch:',
     '  parent: write-content',
-    '  libraries: []',
     '  units:',
     '    buying-guide: units/buying-guide',
     '---',
