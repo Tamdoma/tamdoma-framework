@@ -219,6 +219,7 @@ describe('design-lane routing', () => {
     // refusing build (merge, no clobber) and prep blocks only that site.
     bumpRepairsUsed('site-9');
     // design-prep needs a directions row for the site before it can repair.
+    mkdirSync(join(net.networkRoot, '00-network'), { recursive: true });
     writeFileSync(join(net.networkRoot, '00-network', 'homepage-directions.json'), JSON.stringify([{
       site_id: 'site-9',
       direction: 'fixture direction',
