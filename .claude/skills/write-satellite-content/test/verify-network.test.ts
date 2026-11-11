@@ -8452,6 +8452,28 @@ describe('network text inventory', () => {
     expect(repairs.some((repair) => String(repair.unit_id).startsWith('site-2/'))).toBe(false);
   });
 
+  test('retained drafts never replace assembled page text in the inventory', async () => {
+    const repo: RepoFixture = makeRepo();
+    const draft: string = 'For local records choose ' + BODY_LINK_SENTINEL + ' today.\n';
+    const page: LinkPlanPage = { slug: 'page-01', page_kind: 'article', cross_links: [], client_link: { ...CLIENT, position: 'body' } };
+    const final: string = injectClientLink(draft, page).body;
+    writeConfig(repo, ['site-1', 'site-2']);
+    writeLedger(repo, ['site-1', 'site-2'], null);
+    writeProviders(repo);
+    for (const siteId of ['site-1', 'site-2']) {
+      invSite(repo, siteId, { body: final });
+      writeLinkPlan(repo, siteId, 'home', [{ slug: 'page-01' }], 'page-01');
+    }
+    writeFile(path.join(contentDir(repo, 'site-1'), 'bodies', 'page-01.body.md'), draft);
+    const result: RunResult = await runVerify(repo, writeGateHandoff(repo));
+    expect(result.code, result.stderr).toBe(0);
+    const repairs: ReturnType<typeof readRepairs>['repairs'] = readRepairs(repo).repairs;
+    for (const siteId of ['site-1', 'site-2']) {
+      const entry: ReturnType<typeof readRepairs>['repairs'][number] = repairs.find((repair) => repair.unit_id === siteId + '/page-01')!;
+      expect(entry.items).toContain('cross_site_sentence_repeat: "For local records choose Client Home today." also on ' + (siteId === 'site-1' ? 'site-2' : 'site-1'));
+    }
+  });
+
   test('criterion 4: plan-owned text joins the comparison but never carries a finding', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1', 'site-2', 'site-3']);
