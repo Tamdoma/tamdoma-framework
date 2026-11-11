@@ -121,3 +121,37 @@ test('B-F3: a session resumed during cleanup keeps its original event positions'
   tracking.recordAgentStart('resumed', 'a', 4);
   expect(tracking.noStartAfterStop({}, 'resumed', 'a', 2)).toBe(false);
 });
+
+test('B-F4: recording retries when cleanup removes a publication folder', () => {
+  harness.convertForTest();
+  for (const session of ['temp-race', 'mkdir-race']) {
+    harness.seedLedgerEntry({ session_id: session, agent_id: 'a', launched_agents: [], launched_shells: [], events: [], updated_at: 1 });
+    harness.ageSessionFiles(session, Date.now() - 3_601_000);
+  }
+  const events: string = path.join(ledger.ledgerAgentDir('temp-race', 'a'), 'events');
+  let removed: boolean = false;
+  operations.writeFileSync = new Proxy(original.writeFileSync, {
+    apply(target, receiver, args) {
+      if (!removed && path.dirname(String(args[0])) === events && path.basename(String(args[0])).startsWith('.pub-')) {
+        removed = true;
+        fs.rmdirSync(events);
+      }
+      return Reflect.apply(target, receiver, args);
+    }
+  });
+  tracking.recordAgentStart('temp-race', 'a', 1);
+  expect(ledger.readLedgerFilesEntry('temp-race', 'a')?.events).toEqual([{ kind: 'start', at: 1 }]);
+  const folder: string = path.join(ledger.ledgerAgentDir('mkdir-race', 'a'), 'events');
+  let removedParent: boolean = false;
+  operations.mkdirSync = new Proxy(original.mkdirSync, {
+    apply(target, receiver, args) {
+      if (!removedParent && String(args[0]) === folder && args[1] === undefined) {
+        removedParent = true;
+        fs.rmSync(path.dirname(folder), { recursive: true });
+      }
+      return Reflect.apply(target, receiver, args);
+    }
+  });
+  tracking.recordAgentStart('mkdir-race', 'a', 2);
+  expect(ledger.readLedgerFilesEntry('mkdir-race', 'a')?.events).toEqual([{ kind: 'start', at: 2 }]);
+});
