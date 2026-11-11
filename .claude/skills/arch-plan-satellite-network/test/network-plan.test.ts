@@ -603,6 +603,31 @@ test('a rerun binds the site base URL to the ledger-recorded domain', async () =
   assertFixedInputs();
 });
 
+test('a recorded www hostname survives the write-site-domain plan boundary', async () => {
+  const configPath: string = await setupNetwork(twoCityConfig);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const baseline: Map<string, Buffer> = artifactBytes();
+  const recordedName: string = 'www.renamed-host.example';
+  const written = spawnSync(process.execPath, [
+    resolve(import.meta.dir, '../../../workspaces/seo/satellite-network/scripts/satellite-ledger-cli.ts'),
+    'write-site-domain', '--network', networkId, '--site', 'site-1',
+    '--mode', 'existing', '--name', recordedName, '--status', 'purchased'
+  ], { encoding: 'utf8', env: { ...process.env } });
+  expect(written.status, written.stderr).toBe(0);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const schema: string = readFileSync(join(artifactRoot, 'site-1', '02-schema', 'schema.json'), 'utf8');
+  expect(schema).toContain('https://' + recordedName);
+  expect(schema).not.toContain('https://renamed-host.example');
+  const after: Map<string, Buffer> = artifactBytes();
+  expect(after.size).toBe(baseline.size);
+  for (const [path, bytes] of baseline) {
+    if (path === 'site-1/02-schema/schema.json') continue;
+    expect(after.get(path)?.equals(bytes), path).toBe(true);
+  }
+});
+
 // site-address-lookup criterion 3: a recorded name that is not a valid domain
 // name stops the run before any plan file is written, naming site and value;
 // the config name is never used in its place.
