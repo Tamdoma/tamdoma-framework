@@ -29,6 +29,7 @@ import { runMain } from './run-in-process';
 import { parseLogFacts } from '../../../hooks/infrastructure/log-facts';
 import { resetWorkspaceCache } from '../../../hooks/infrastructure/paths';
 import { checkChromeRepeat } from '../../test-audit-satellite-network/scripts/chrome-repeat';
+import { FINDING_RECORDS } from '../scripts/finding-records';
 import type { Payload } from '../../test-audit-satellite-network/scripts/audit-core';
 import { isNetworkLedgerSchemaValid } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import { configHash, pagesHash } from '../../arch-plan-satellite-network/scripts/dilutor-contract';
@@ -370,7 +371,8 @@ interface EvidenceOpts {
   bodyHash?: string;
   judgmentsHash?: string;
   judgments?: AnchorJudgment[];
-  claimBindings?: unknown[];
+  claimBindings?: unknown;
+  noGeneration?: boolean;
   topicBindings?: unknown;
   cycleId?: string;
   ideaIds?: string[];
@@ -394,7 +396,7 @@ function writeEvidence(repo: RepoFixture, siteId: string, slug: string, opts: Ev
     applied_ideas: (opts.ideaIds ?? []).map((idea_id) => ({ cycle_id: opts.cycleId ?? 'cycle-1', idea_id })),
     session_id: 'session-1',
     tool_use_id: 'toolu-1',
-    generation: { source: 'session', session_id: 'session-1', tool_use_id: 'toolu-1', body_sha256: bodyHash },
+    ...(opts.noGeneration ? {} : { generation: { source: 'session', session_id: 'session-1', tool_use_id: 'toolu-1', body_sha256: bodyHash } }),
     ...(opts.refusals === undefined ? {} : { refusals: opts.refusals }),
     ...(opts.disclaimerSentences === undefined ? {} : {
       disclaimer_sentences: opts.disclaimerSentences,
@@ -8214,6 +8216,254 @@ describe('provider-ranking chain', () => {
     const itemListMatch = html.match(/"ItemList"[^<]+/);
     expect(itemListMatch, 'JSON-LD ItemList').not.toBeNull();
     expect(itemListMatch![0]).toContain('"position":12,"name":"Aurora Budget Plumbing"');
+  });
+});
+
+// finding-remedy-records: every repair brief carries `remedies`, the
+// {code, remedy} pairs for its distinct emitted item codes in first-seen
+// order, so the repair session resolves items without a doc list. The map's
+// records are the single remedy source; chrome and display units attach
+// theirs the same way.
+describe('finding remedies on repair briefs', () => {
+  const briefFor = (repo: RepoFixture, unitId: string): Record<string, unknown> => {
+    const entry = readRepairs(repo).repairs.find((e) => e.unit_id === unitId);
+    expect(entry, 'a repair entry for ' + unitId + ' exists').not.toBeUndefined();
+    return JSON.parse(fs.readFileSync(repairSpecAbs(repo, entry!), 'utf8')) as Record<string, unknown>;
+  };
+  const remediesOf = (brief: Record<string, unknown>): { code: string; remedy: string }[] => {
+    const remedies = brief.remedies;
+    expect(Array.isArray(remedies), 'brief carries remedies').toBe(true);
+    return remedies as { code: string; remedy: string }[];
+  };
+  const itemCodes = (repo: RepoFixture, unitId: string): string[] => {
+    const entry = readRepairs(repo).repairs.find((e) => e.unit_id === unitId);
+    return (entry!.items as string[]).map((item) => item.split(': ')[0]);
+  };
+
+  // Minimal dossier giving the display check a client name to allow: the
+  // display fixture's unknown-proper-noun finding is the one code under test.
+  const DISPLAY_GEO_FOR_REMEDIES = {
+    target_city: 'Tucson',
+    providers: [{
+      name: 'Client Co',
+      website: { value: 'https://client.example/', source_url: 'https://dossier.example/client', observed_at: '2026-09-01' },
+      city: { value: 'Tucson', source_url: 'https://dossier.example/client-city', observed_at: '2026-09-01' },
+      google_rating: { value: 4.9, source_url: 'https://dossier.example/client-rating', observed_at: '2026-09-01' },
+      google_review_count: null,
+      google_business_profile: null,
+      facts: [{ claim: 'Serves Tucson homes since 2019', source_url: 'https://dossier.example/client-fact', observed_at: '2026-09-01' }]
+    }],
+    ranking: {
+      criterion: 'google_rating',
+      direction: 'desc',
+      label: 'top rated',
+      order: ['Client Co'],
+      evidence: [{ provider: 'Client Co', value: 4.9, source_url: 'https://dossier.example/client-rating', observed_at: '2026-09-01' }]
+    }
+  };
+
+  test('a copied page brief carries remedies covering its item codes in order, and validates', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }, { slug: 'page-02' }], 'page-01');
+    writePage(repo, 'site-1', 'page-01', 'article', LINKED_BODY);
+    writePage(repo, 'site-1', 'page-02', 'article', BODY + '\nThe Acme Consortium matters.\n');
+    writeBrief(repo, 'site-1', 'page-01', 'article', CLIENT);
+    writeBrief(repo, 'site-1', 'page-02', 'article');
+    writeEvidence(repo, 'site-1', 'page-01');
+    writeEvidence(repo, 'site-1', 'page-02');
+    writeWeaveManifest(repo, 'site-1', [
+      { slug: 'page-01', kind: 'article' },
+      { slug: 'page-02', kind: 'article' }
+    ]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const brief = briefFor(repo, 'site-1/page-02');
+    const codes = [...new Set(itemCodes(repo, 'site-1/page-02'))];
+    expect(codes).toContain('unknown_proper_noun');
+    const remedies = remediesOf(brief);
+    expect(remedies.map((entry) => entry.code)).toEqual(codes);
+    expect(remedies.every((entry) => entry.remedy.length > 0)).toBe(true);
+    expect(validateBriefSchema(brief), JSON.stringify(validateBriefSchema.errors)).toBe(true);
+  });
+
+  test('a synthesized page brief carries remedies for the emitted codes', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }]);
+    writeSitemap(repo, 'site-1', 'info_or_blog', [
+      { url_path: '/topics', slug: 'topics', page_kind: 'topic_hub', display_title: 'Topics' },
+      { url_path: '/about', slug: 'about', page_kind: 'about', display_title: 'About' },
+      { url_path: '/page-01', slug: 'page-01', page_kind: 'article', display_title: 'Page One' }
+    ]);
+    writeDilutors(repo, 'site-1', {
+      'page-01': [{ url: 'https://dilutor.example/a', title: 'First Assigned' }],
+      about: [{ url: 'https://dilutor.example/about-ref', title: 'About reference' }]
+    });
+    writePage(repo, 'site-1', 'page-01', 'article', BODY);
+    writeEvidence(repo, 'site-1', 'page-01');
+    // No briefs/page-01.json; the stale manifest hash forces the repair.
+    writeWeaveManifest(repo, 'site-1', [
+      { slug: 'page-01', kind: 'article', bodyHash: hash('stale-body'), judgments: [], links: [] }
+    ]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const brief = briefFor(repo, 'site-1/page-01');
+    const codes = [...new Set(itemCodes(repo, 'site-1/page-01'))];
+    expect(codes).toContain('body_hash_mismatch');
+    const remedies = remediesOf(brief);
+    expect(remedies.map((entry) => entry.code)).toEqual(codes);
+    expect(validateBriefSchema(brief), JSON.stringify(validateBriefSchema.errors)).toBe(true);
+  });
+
+  test('a chrome repair brief carries the chrome_copy_invalid remedy; a display brief carries its code', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'page-01' }]);
+    writePage(repo, 'site-1', 'page-01', 'article', BODY);
+    writeBrief(repo, 'site-1', 'page-01', 'article');
+    writeEvidence(repo, 'site-1', 'page-01');
+    writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article' }]);
+    writeChrome(repo, 'site-1', { footer_line: '   ' });
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const brief = briefFor(repo, 'site-1/chrome');
+    const remedies = remediesOf(brief);
+    expect(remedies.map((entry) => entry.code)).toEqual(['chrome_copy_invalid']);
+    expect(remedies[0].remedy.length).toBeGreaterThan(0);
+
+    const display = makeRepo();
+    writeConfig(display, ['site-1']);
+    writeLedger(display, ['site-1'], null);
+    writeProviders(display, [DISPLAY_GEO_FOR_REMEDIES]);
+    writeLinkPlan(display, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
+    writePage(display, 'site-1', 'page-01', 'article', LINKED_BODY);
+    writeBrief(display, 'site-1', 'page-01', 'article', CLIENT);
+    writeEvidence(display, 'site-1', 'page-01');
+    writeWeaveManifest(display, 'site-1', [{ slug: 'page-01', kind: 'article' }]);
+    writeJson(path.join(contentDir(display, 'site-1'), 'home-display.json'), {
+      schema_version: 1,
+      headline: { text: 'Trust Acme Consolidated for care', claims: [] },
+      lines: []
+    });
+    const dHandoff = writeGateHandoff(display);
+    const dr = await runVerify(display, dHandoff);
+    expect(dr.code, 'display exit ' + dr.code + ': ' + dr.stderr + dr.stdout).toBe(0);
+    const dBrief = briefFor(display, 'site-1/home-display');
+    const dRemedies = remediesOf(dBrief);
+    expect(dRemedies.map((entry) => entry.code)).toEqual(['unknown_proper_noun']);
+  });
+
+  test('a dilutor-choice repair brief carries the dilutor_choice_stale remedy and validates', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeProviders(repo);
+    writePersona(repo, 'site-1');
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
+    writeSitemap(repo, 'site-1', 'info_or_blog', [
+      { url_path: '/about', slug: 'about', page_kind: 'about', display_title: 'About' },
+      { url_path: '/page-01', slug: 'page-01', page_kind: 'article', display_title: 'Page One' }
+    ]);
+    writeDilutors(repo, 'site-1', {
+      'page-01': [{ url: 'https://old.example/res', title: 'Old Resource' }],
+      about: [{ url: 'https://dilutor.example/about-ref', title: 'About reference' }]
+    });
+    const dilutorBody = 'intro.\n\nsee [Old Resource](' + OLD_URL + ') here.\n';
+    writePage(repo, 'site-1', 'page-01', 'article', dilutorBody);
+    writeEvidence(repo, 'site-1', 'page-01');
+    writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article' }]);
+    writeLedger(repo, ['site-1'], [
+      {
+        cycle_id: 'cycle-1',
+        opened_at: '2026-09-02T00:00:00Z',
+        sites: [cycleSite('site-1', [
+          pendingIdea({ kind: 'dilutor_refresh', idea_id: 'idea-d1', replace_url: OLD_URL, candidate_urls: [NEW_A, NEW_B] })
+        ])],
+        gate_intent: null
+      }
+    ]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const brief = briefFor(repo, 'site-1/dilutor-choice-cycle-1-idea-d1');
+    const remedies = remediesOf(brief);
+    expect(remedies.map((entry) => entry.code)).toEqual(['dilutor_choice_stale']);
+    expect(validateBriefSchema(brief), JSON.stringify(validateBriefSchema.errors)).toBe(true);
+  });
+
+  test('an evidence file without generation lands a generation_missing remedy on the repair brief', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
+    writePage(repo, 'site-1', 'page-01', 'article', LINKED_BODY);
+    writeBrief(repo, 'site-1', 'page-01', 'article', CLIENT);
+    writeEvidence(repo, 'site-1', 'page-01', { noGeneration: true });
+    writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article' }]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    expect(itemCodes(repo, 'site-1/page-01')).toContain('generation_missing');
+    expect(remediesOf(briefFor(repo, 'site-1/page-01'))).toContainEqual({
+      code: 'generation_missing',
+      remedy: FINDING_RECORDS.generation_missing.remedy,
+    });
+  });
+
+  test('a stale non-array claim_bindings lands a claim_bindings_missing remedy on the repair brief', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
+    writePage(repo, 'site-1', 'page-01', 'article', LINKED_BODY);
+    writeBrief(repo, 'site-1', 'page-01', 'article', CLIENT);
+    writeEvidence(repo, 'site-1', 'page-01', { claimBindings: 'not-an-array' });
+    writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article' }]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    expect(itemCodes(repo, 'site-1/page-01')).toContain('claim_bindings_missing');
+    expect(remediesOf(briefFor(repo, 'site-1/page-01'))).toContainEqual({
+      code: 'claim_bindings_missing',
+      remedy: FINDING_RECORDS.claim_bindings_missing.remedy,
+    });
+  });
+
+  test('a page_unreadable item still emits verbatim with no mapped kind and no envelope', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
+    writePage(repo, 'site-1', 'page-01', 'article', LINKED_BODY);
+    writeEvidence(repo, 'site-1', 'page-01');
+    writeWeaveManifest(repo, 'site-1', [
+      { slug: 'page-01', kind: 'article' },
+      { slug: 'page-03', kind: 'article', bodyHash: hash('ghost'), judgmentsHash: hash('ghost'), judgments: [], links: [] }
+    ]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code).toBe(1);
+    expect(r.stderr).toContain('UNMAPPABLE_FINDING:content-verify:page_unreadable:site-1/page-03');
+    expect(fs.existsSync(repairsPath(repo))).toBe(false);
   });
 });
 

@@ -21,10 +21,13 @@ describe('dilutor page groups documentation', () => {
     expect(doc).toMatch(/group/i);
   });
 
-  test('repair-links.md scopes swap repairs to the group naming the page', () => {
-    const doc = read(path.join(SKILL, 'subroutines/targeted/repair-links.md'));
-    expect(doc).toMatch(/group/i);
-    expect(doc).toContain('dilutor_swap_pending');
+  // finding-remedy-records: the swap-scope rule survives as mechanics in
+  // the shared procedure — a swap repair applies only when the idea's
+  // outcome.slugs names this page (the group's membership list).
+  test('the shared repair procedure scopes swap repairs to the group naming the page', () => {
+    const doc = read(path.join(SKILL, 'subroutines/shared/repair-page-procedure.md'));
+    expect(doc).toContain('dilutor_refresh');
+    expect(doc).toContain('outcome.slugs');
   });
 
   test('runbook rebalance_dilutors names page groups and limits the fit-refresh remedy', () => {

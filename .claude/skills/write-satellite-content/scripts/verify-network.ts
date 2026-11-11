@@ -142,6 +142,13 @@ import {
   type BriefFields,
   type PageBriefInputs,
 } from './page-brief';
+import {
+  ITEM_KIND,
+  parseEmittedCode,
+  remediesFor,
+  type EmittedCode,
+  type EmittedItem,
+} from './finding-records';
 import { EMPTY_GEOGRAPHY, paragraphs } from './assemble-page';
 import {
   HomeDisplayHalt,
@@ -152,6 +159,8 @@ import {
   type HomeDisplayField,
 } from './home-display';
 import { findBodyH1s } from '../../../shared/satellite-markdown/body-h1';
+
+export { ITEM_KIND };
 
 const ROUTE = 'content-verify';
 const SKILL_NAME = 'write-satellite-content';
@@ -168,68 +177,7 @@ const validatePageBrief = ajv.compile(
   JSON.parse(readFileSync(join(SKILL_DIR, 'data', 'page-brief.schema.json'), 'utf8')) as object
 );
 
-// Every produced item code maps to a repair kind; anything else on a unit is
-// emitted verbatim and emit's fail-closed rule blocks it (AC7.2).
-const ITEM_KIND: Record<string, string> = {
-  unknown_proper_noun: 'paragraphs',
-  unsourced_number: 'paragraphs',
-  update_idea_pending: 'paragraphs',
-  body_h1: 'paragraphs',
-  methodology_note_missing: 'review',
-  meta_description_missing_or_invalid: 'review',
-  provider_context_missing: 'review',
-  evidence_missing: 'links',
-  evidence_slug_mismatch: 'links',
-  body_hash_mismatch: 'links',
-  anchor_judgment_body_mismatch: 'links',
-  anchor_judgments_missing: 'links',
-  anchor_judgment_missing: 'links',
-  anchor_judgment_unmatched: 'links',
-  anchor_text_mismatch: 'links',
-  link_target_missing: 'links',
-  hub_child_link_missing: 'links',
-  client_link_missing: 'links',
-  client_link_extra: 'links',
-  dilutor_choice_stale: 'links',
-  dilutor_swap_pending: 'links',
-  claim_bindings_missing: 'links',
-  generation_missing: 'links',
-  raw_url_in_text: 'paragraphs',
-  claim_binding_missing: 'paragraphs',
-  claim_binding_wrong_provider: 'paragraphs',
-  claim_binding_unknown_fact: 'links',
-  topic_binding_unknown_fact: 'links',
-  topic_binding_passage_absent: 'links',
-  topic_bindings_missing: 'links',
-  provider_link_wrong_target: 'links',
-  provider_website_linked: 'links',
-  rank_item_link_forbidden: 'links',
-  client_link_misplaced: 'links',
-  ranked_list_section_missing: 'links',
-  ranked_list_numbering: 'links',
-  ranked_list_item_wrong_provider: 'links',
-  ranked_list_extra_item: 'links',
-  ranked_list_excludes_client: 'links',
-  ranked_list_client_link_wrong_item: 'links',
-  ranked_list_window_mismatch: 'links',
-  dilutor_link_missing: 'links',
-  dilutor_link_duplicate: 'links',
-  dilutor_anchor_empty: 'links',
-  dilutor_anchor_is_url: 'links',
-  outbound_link_unplanned: 'links',
-  cross_site_heading_repeat: 'paragraphs',
-  cross_site_sentence_repeat: 'paragraphs',
-  cross_site_copy_review: 'paragraphs',
-  meta_description_repeat: 'review',
-  home_display_repeat: 'display',
-  chrome_copy_invalid: 'chrome',
-  chrome_copy_repeat: 'chrome',
-  home_display_invalid: 'display',
-  display_link_forbidden: 'display',
-};
-
 type JsonRecord = Record<string, unknown>;
-type Item = { code: string; detail: string };
 
 interface Bucket {
   unit_id: string;
@@ -239,7 +187,7 @@ interface Bucket {
   unit_type: string;
   page_unit: boolean;
   cycle_id: string | null;
-  items: Item[];
+  items: EmittedItem[];
 }
 
 interface ManifestLink {
@@ -647,7 +595,7 @@ function pageBucket(buckets: Map<string, Bucket>, site: SiteCtx, slug: string): 
   return bucket;
 }
 
-function add(buckets: Map<string, Bucket>, site: SiteCtx, slug: string, code: string, detail: string): void {
+function add(buckets: Map<string, Bucket>, site: SiteCtx, slug: string, code: EmittedCode, detail: string): void {
   pageBucket(buckets, site, slug).items.push({ code, detail });
 }
 
@@ -799,9 +747,10 @@ function checkPage(buckets: Map<string, Bucket>, site: SiteCtx, entry: ManifestP
     const addCheck = (message: string): void => {
       const match = /^([A-Z_]+)(?::\s*(.*))?$/.exec(message);
       const upper = match?.[1] ?? '';
-      const code = upper === '' ? message.toLowerCase() : upper.toLowerCase();
+      const parsed = parseEmittedCode(upper === '' ? message.toLowerCase() : upper.toLowerCase());
+      if (parsed === null) throw new Error('unknown check code: ' + upper);
       const detail = match?.[2] ?? message;
-      add(buckets, site, slug, code, detail);
+      add(buckets, site, slug, parsed, detail);
     };
     if (isReviewPageKind(entry.kind)) {
       if (site.geography === null) {
@@ -1057,8 +1006,10 @@ function checkHomeDisplay(buckets: Map<string, Bucket>, site: SiteCtx, inputs: I
   ];
   for (const [name, field] of fields) {
     for (const failure of homeDisplayFieldErrors(field, ctx)) {
+      const code = parseEmittedCode(failure.code.toLowerCase());
+      if (code === null) throw new Error('unknown check code: ' + failure.code);
       displayBucket(buckets, site).items.push({
-        code: failure.code.toLowerCase(),
+        code,
         detail: name + ': ' + failure.detail,
       });
     }
@@ -1105,6 +1056,7 @@ function updateFindings(buckets: Map<string, Bucket>, site: SiteCtx, cycleId: st
   for (const entry of ideas) {
     if (entry.outcome.status !== 'pending') continue;
     if (entry.idea.kind === 'dilutor_refresh') {
+      const idea = entry.idea;
       // A null choice is already resolved by the apply pass; only an absent or
       // invalid file still flags the choice unit stale.
       const resolved = resolveDilutorEntry(site.contentDir, cycleId, entry, bodyOf);
@@ -1112,10 +1064,10 @@ function updateFindings(buckets: Map<string, Bucket>, site: SiteCtx, cycleId: st
         // An empty or withdrawal-tainted candidate list is no actionable
         // repair: nothing is emitted and the withdrawn-link scan sees the
         // idea's pages uncovered.
-        if (entry.idea.candidate_urls.length > 0 && !entry.idea.candidate_urls.some((url) => withdrawn.has(url))) {
-          choiceBucket(buckets, site, cycleId, entry.idea.idea_id).items.push({ code: 'dilutor_choice_stale', detail: 'choice ' + entry.idea.idea_id });
-          for (const slug of entry.idea.slugs ?? swapSources(site, entry.idea.replace_url)) {
-            covered.add(site.siteId + '\n' + slug + '\n' + entry.idea.replace_url);
+        if (idea.candidate_urls.length > 0 && !idea.candidate_urls.some((url) => withdrawn.has(url))) {
+          choiceBucket(buckets, site, cycleId, idea.idea_id).items.push({ code: 'dilutor_choice_stale', detail: 'choice ' + idea.idea_id });
+          for (const slug of idea.slugs ?? swapSources(site, idea.replace_url)) {
+            covered.add(site.siteId + '\n' + slug + '\n' + idea.replace_url);
           }
         }
         continue;
@@ -1127,9 +1079,9 @@ function updateFindings(buckets: Map<string, Bucket>, site: SiteCtx, cycleId: st
           add(buckets, site, source.slug, 'page_unreadable', 'swap source missing: ' + source.slug);
           continue;
         }
-        if (bodyLinks(doc.body).some((link) => link.target_url === entry.idea.replace_url)) {
-          add(buckets, site, source.slug, 'dilutor_swap_pending', entry.idea.replace_url + ' -> ' + resolved.choice.dilutor_url);
-          covered.add(site.siteId + '\n' + source.slug + '\n' + entry.idea.replace_url);
+        if (bodyLinks(doc.body).some((link) => link.target_url === idea.replace_url)) {
+          add(buckets, site, source.slug, 'dilutor_swap_pending', idea.replace_url + ' -> ' + resolved.choice.dilutor_url);
+          covered.add(site.siteId + '\n' + source.slug + '\n' + idea.replace_url);
         }
       }
       continue;
@@ -1139,14 +1091,15 @@ function updateFindings(buckets: Map<string, Bucket>, site: SiteCtx, cycleId: st
 
   for (const entry of ideas) {
     if (entry.idea.kind !== 'dilutor_refresh' || entry.outcome.status !== 'applied') continue;
+    const idea = entry.idea;
     const dilutorUrl = entry.outcome.dilutor_url;
     if (typeof dilutorUrl !== 'string' || withdrawn.has(dilutorUrl)) continue;
     for (const slug of entry.outcome.slugs ?? []) {
       const doc = siteBody(site, slug);
       if (doc === null) continue;
-      if (bodyLinks(doc.body).some((link) => link.target_url === entry.idea.replace_url)) {
-        add(buckets, site, slug, 'dilutor_swap_pending', entry.idea.replace_url + ' -> ' + dilutorUrl);
-        covered.add(site.siteId + '\n' + slug + '\n' + entry.idea.replace_url);
+      if (bodyLinks(doc.body).some((link) => link.target_url === idea.replace_url)) {
+        add(buckets, site, slug, 'dilutor_swap_pending', idea.replace_url + ' -> ' + dilutorUrl);
+        covered.add(site.siteId + '\n' + slug + '\n' + idea.replace_url);
       }
     }
   }
@@ -1392,7 +1345,7 @@ function collectPageCopy(
   if (evidence !== null) {
     if (Array.isArray(evidence.quotations)) marks.push(...evidence.quotations);
     if (Array.isArray(evidence.topic_bindings)) {
-      marks.push(...(evidence.topic_bindings as { passage?: unknown }[]).map((b) => b.passage ?? ''));
+      marks.push(...(evidence.topic_bindings as { passage?: unknown }[]).map((b) => String(b.passage ?? '')));
     }
     if (Array.isArray(evidence.claim_bindings)) {
       marks.push(...evidence.claim_bindings.map((b) => b.claim));
@@ -1542,7 +1495,7 @@ function networkTextFindings(
   // One item per (unit, code, norm), matching the old bySite/slug set
   // deduplication for identical and variant repeats of one sentence.
   const seen = new Set<string>();
-  const emit = (site: SiteCtx, slug: string, code: string, detail: string, seenKey: string): void => {
+  const emit = (site: SiteCtx, slug: string, code: EmittedCode, detail: string, seenKey: string): void => {
     if (seen.has(seenKey)) return;
     seen.add(seenKey);
     add(buckets, site, slug, code, detail);
@@ -2141,7 +2094,7 @@ function applyCopyDecisions(
     }
     const entry = byRef.get(decision.reference);
     if (entry === undefined) {
-      const past = cycle.consumed.findLast((c) => c.reference === decision.reference);
+      const past = [...cycle.consumed].reverse().find((c) => c.reference === decision.reference);
       if (past === undefined) {
         throw haltErr('COPY_DECISION_INVALID: unknown reference ' + decision.reference);
       }
@@ -2706,7 +2659,7 @@ export async function main(args: string[]): Promise<number> {
       // finding re-residuals.
       const awaitingRecordFor = (outcome: CopyFindingOutcome): AwaitingEntry => {
         const prior = outcome.kept ? cycle.awaiting.find((item) => item.ref === 'f' + String(outcome.snapshotReference)) : undefined;
-        const consumed = outcome.kept ? cycle.consumed.findLast((item) => item.snapshot_reference === outcome.snapshotReference) : undefined;
+        const consumed = outcome.kept ? [...cycle.consumed].reverse().find((item) => item.snapshot_reference === outcome.snapshotReference) : undefined;
         return recordAwaiting(outcome.ref, outcome.finding, outcome.finding.pages, judged,
           prior?.generation ?? consumed?.generation ?? cycle.awaiting_generation++,
           prior?.repaired_once === true || consumed?.choice === 'repair_again');
@@ -2814,6 +2767,7 @@ export async function main(args: string[]): Promise<number> {
         fieldRepeats,
         windowAssignments
       );
+      brief.remedies = remediesFor(bucket.items);
       if ((bucket.page_unit || bucket.unit_type === 'dilutor_choice') && !validatePageBrief(brief)) {
         throw haltErr('REPAIR_BRIEF_SCHEMA_INVALID: ' + bucket.site_id + '/' + bucket.slug + ': '
           + specRel(bucket.site_id, bucket.slug) + ': ' + JSON.stringify(validatePageBrief.errors));
@@ -2838,7 +2792,16 @@ export async function main(args: string[]): Promise<number> {
     }
   }
 
-  const findings = [...buckets.values()].map((bucket) => {
+  const findings: JsonRecord[] = [...buckets.values()].map((bucket): {
+    unit_id: string;
+    unit_type: string;
+    kind: string;
+    path: string;
+    items: string[];
+    group: string;
+    spec_path: string;
+    evidence_path: string;
+  } => {
     const unmapped = bucket.items.find((item) => !(item.code in ITEM_KIND));
     // Display buckets force the display kind: their items reuse shared
     // codes like unknown_proper_noun, which KIND_ORDER would map to a page
@@ -2847,7 +2810,7 @@ export async function main(args: string[]): Promise<number> {
       ? unmapped.code
       : bucket.unit_type === 'display'
         ? 'display'
-        : KIND_ORDER.find((k) => bucket.items.some((item) => ITEM_KIND[item.code] === k)) as string;
+        : KIND_ORDER.find((k) => bucket.items.some((item) => item.code !== 'page_unreadable' && ITEM_KIND[item.code] === k)) as string;
     return {
       unit_id: bucket.unit_id,
       unit_type: bucket.unit_type,

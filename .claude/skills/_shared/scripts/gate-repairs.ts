@@ -45,6 +45,10 @@ export const REPAIR_OWNERS: Record<string, { skill: string; route: string | null
   design: { skill: 'design-satellite-homepage', route: 'default' },
 };
 
+// The page-repair kinds share one procedure file the context builder injects
+// once per batch that carries any of them; the other kinds' docs stand alone.
+export const PAGE_REPAIR_KINDS: ReadonlySet<string> = new Set(['paragraphs', 'links', 'review']);
+
 type Unit = Record<string, unknown>;
 type Finding = { unit_id: string; kind: string; items: string[]; path: string } & Unit;
 

@@ -5,19 +5,19 @@
 // identical to the construction's previous home in prepare-briefs.briefJson
 // (plan D2/D5, criterion 5).
 
-import type { Sitemap } from '../../arch-plan-satellite-network/scripts/sitemap-contract';
+import type { Sitemap } from '../../arch-differentiate-satellite-anatomy/scripts/generate-sitemap';
 import { sitemapChildren } from '../../arch-differentiate-satellite-anatomy/scripts/sitemap-contract';
-import type { Persona } from '../../_shared/libraries/persona-contract';
-import type { SuppliedFacts } from '../../_shared/libraries/site-content-contract';
-import type { DossierGeography } from '../../arch-plan-satellite-network/scripts/providers-dossier';
+import type { Persona } from '../../arch-define-entity/scripts/generate-persona';
+import type { SuppliedFacts } from './content-weaver-contract';
+import type { DossierGeography } from './content-weaver-contract';
 import { requireIntentsFor, type DirectionDoc } from './editorial-direction';
 import {
   projectWriterClientLink,
   buildPageProperNounAllowlist,
   type ClientLink,
-  type FrozenCitation,
 } from './content-weaver-contract';
-import type { TopicFactsPage } from '../../_shared/libraries/topic-facts-contract';
+import type { FrozenCitation } from '../../arch-plan-satellite-network/scripts/link-allocator';
+import type { TopicFactsPage } from '../../arch-discover-providers/scripts/topic-facts';
 import type { RankedWindow } from '../../_shared/libraries/ranked-window';
 
 const HUB_KINDS: ReadonlySet<string> = new Set(['topic_hub', 'topic_cluster']);

@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { buildContext } from '../../_shared/scripts/context-build';
 import { TEST_SPEC_ROOT_ENV } from '../../_shared/libraries/repo-paths';
+import { FINDING_RECORDS, type EmittedItem } from '../scripts/finding-records';
 
 const SKILL = resolve(import.meta.dir, '..');
 const RULE = resolve(SKILL, 'subroutines/shared/cross-site-copy-rule.md');
@@ -171,16 +172,23 @@ describe('ranked-list window rule agreement', () => {
     expect(text).toContain('contiguous run of `ranking.order`');
   });
 
-  test('the link repair names every ranked-list finding under the windowed rule', () => {
-    const text = readFileSync(resolve(WSC_TARGETED, 'repair-links.md'), 'utf8');
-    expect(RETIRED.test(text), 'repair-links still carries the retired contract').toBe(false);
-    expect(text).toContain('ranked_list_excludes_client');
-    expect(text).not.toContain('ranked_list_stops_before_client');
-    expect(text).toContain('ranked_list_section_missing');
-    expect(text).toContain('ranked_list_numbering');
-    expect(text).toContain('ranked_list_item_wrong_provider');
-    expect(text).toContain('ranked_list_extra_item');
-    expect(text).toContain('ranked_list_client_link_wrong_item');
+  // finding-remedy-records: per-code resolutions live in the finding
+  // records; the pin binds where the remedies now live.
+  test('the finding records carry every ranked-list remedy under the windowed rule', () => {
+    const codes: EmittedItem['code'][] = [
+      'ranked_list_excludes_client',
+      'ranked_list_section_missing',
+      'ranked_list_numbering',
+      'ranked_list_item_wrong_provider',
+      'ranked_list_extra_item',
+      'ranked_list_client_link_wrong_item',
+    ];
+    for (const code of codes) {
+      const remedy: string = FINDING_RECORDS[code as keyof typeof FINDING_RECORDS].remedy;
+      expect(remedy, code + ' remedy must not carry the retired contract').not.toContain('stops_before_client');
+      expect(RETIRED.test(remedy), code + ' remedy still carries the retired contract').toBe(false);
+    }
+    expect('ranked_list_stops_before_client' in FINDING_RECORDS).toBe(false);
   });
 
   test('the link-check subroutine states the provider-list rule', () => {
@@ -205,11 +213,9 @@ describe('ranked window instruction agreement', () => {
     expect(text).toContain('methodology');
   });
 
-  test('the link repair names the window-mismatch finding and the prose location', () => {
-    const text = readFileSync(resolve(WSC_TARGETED, 'repair-links.md'), 'utf8');
-    expect(text).toContain('ranked_list_window_mismatch');
-    expect(text).toContain('ranked_window');
-    expect(text).toContain('methodology');
+  test('the finding records name the window-mismatch remedy and the prose location', () => {
+    expect(FINDING_RECORDS.ranked_list_window_mismatch.remedy).toContain('ranked_window');
+    expect(FINDING_RECORDS.ranked_list_client_link_wrong_item.remedy).toContain('methodology');
   });
 
   test('the link-check subroutine states the excluded-window prose acceptance', () => {
