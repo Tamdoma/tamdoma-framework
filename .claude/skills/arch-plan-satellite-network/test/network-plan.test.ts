@@ -562,7 +562,8 @@ test('replan F5: preview exposes identity, redo sizes and empty dropped site rec
   expect(report).toMatch(/emit: [1-9][0-9]* units/);
   expect(report).toMatch(/delete: 0 files/);
   expect(report).toMatch(/copy review[^\n]*2 sites/);
-  expect(report).toMatch(/homepage design[^\n]*missing[^\n]*request/);
+  expect(report).toMatch(/homepage design redo: site-1 \([^\n]*\)/);
+  expect(report).toMatch(/homepage design redo: site-2 \([^\n]*\)/);
   expect(report).toMatch(/build[^\n]*2 sites/);
   expect(report).toMatch(/rendered review[^\n]*2 sites/);
   expect(report).toMatch(/variety review[^\n]*whole network/);
