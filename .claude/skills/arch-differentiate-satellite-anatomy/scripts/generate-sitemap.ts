@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import Ajv2020 from 'ajv/dist/2020';
 import type { ErrorObject } from 'ajv';
 import { schemaErrorField } from '../../_shared/libraries/artifact-contract';
+import { checkProviderRanking } from '../../_shared/libraries/provider-ranking';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { resolveRepoPathField } from '../../../hooks/infrastructure/paths';
@@ -489,25 +490,9 @@ function loadProviderOrder(input: GenerateInput, requiredCount: number): string[
   const nullCriterionAllowed = (provider: Provider): boolean =>
     provider.maps_read?.outcome === 'no_listing'
     || (geography.ranking.criterion === 'google_rating' && provider.google_review_count?.value === 0);
-  const nullCriterion = (provider: Provider): boolean =>
-    (geography.ranking.criterion === 'google_rating' && provider.google_rating === null)
-    || (geography.ranking.criterion === 'google_review_count' && provider.google_review_count === null);
-  const evidence = geography.ranking.evidence;
-  const evidenceProviders = evidence.map((entry) => entry.provider);
-  const sortedEvidenceProviders = [...evidenceProviders].sort();
-  const sortedRanked = names
-    .filter((name) => !nullCriterion(providersByName.get(name)!))
-    .sort();
-  if (new Set(evidenceProviders).size !== evidenceProviders.length
-    || evidenceProviders.length !== sortedRanked.length
-    || !sortedEvidenceProviders.every((name, index) => name === sortedRanked[index])
-    || !evidence.every((entry) => Number.isFinite(entry.value))) {
-    throw new SitemapGenerationError('PROVIDERS_SCHEMA_INVALID', { reason: 'evidence is not exactly one finite-number entry per provider name' });
-  }
-  const direction = geography.ranking.direction;
-  const sortedByValue = [...evidence].sort((left, right) => direction === 'desc' ? right.value - left.value : left.value - right.value);
-  if (!sortedByValue.every((entry, index) => entry.provider === order[index])) {
-    throw new SitemapGenerationError('PROVIDERS_SCHEMA_INVALID', { reason: 'evidence sorted by value does not equal order' });
+  const violation = checkProviderRanking(geography.providers, geography.ranking);
+  if (violation !== null) {
+    throw new SitemapGenerationError('PROVIDERS_SCHEMA_INVALID', { reason: violation });
   }
   if (geography.ranking.criterion === 'google_rating' && geography.providers.some((provider) => provider.google_rating === null && !nullCriterionAllowed(provider))) {
     throw new SitemapGenerationError('PROVIDERS_SCHEMA_INVALID', { reason: 'null google_rating under google_rating criterion' });

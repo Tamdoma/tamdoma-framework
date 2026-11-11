@@ -2703,3 +2703,102 @@ describe('ranked window assembly', () => {
     expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
   });
 });
+
+// provider-ranking-contract criterion 4: a top-N page whose geography lists
+// an unrated provider may print it as a window item, but a rating claim on
+// that provider must still refuse — no evidence entry exists to bind it.
+describe('unrated-provider rating refusal', () => {
+  const GEO = {
+    target_city: 'Tucson',
+    providers: [
+      {
+        name: 'Client Co',
+        website: { value: 'https://client.example/', source_url: 'https://phx.example/client', observed_at: '2026-09-01' },
+        city: { value: 'Tucson', source_url: 'https://phx.example/client', observed_at: '2026-09-01' },
+        google_rating: { value: 5, source_url: 'https://phx.example/client', observed_at: '2026-09-01' },
+        google_review_count: null,
+        google_business_profile: null,
+        facts: []
+      },
+      {
+        name: 'Rival Air',
+        website: { value: 'https://rival.example/', source_url: 'https://phx.example/rival', observed_at: '2026-09-01' },
+        city: { value: 'Tucson', source_url: 'https://phx.example/rival', observed_at: '2026-09-01' },
+        google_rating: { value: 4, source_url: 'https://phx.example/rival', observed_at: '2026-09-01' },
+        google_review_count: null,
+        google_business_profile: null,
+        facts: []
+      },
+      {
+        name: 'Unrated Co',
+        website: { value: 'https://unrated.example/', source_url: 'https://phx.example/unrated', observed_at: '2026-09-01' },
+        city: { value: 'Tucson', source_url: 'https://phx.example/unrated', observed_at: '2026-09-01' },
+        google_rating: null,
+        google_review_count: { value: 0, source_url: 'https://phx.example/unrated', observed_at: '2026-09-01' },
+        google_business_profile: null,
+        facts: []
+      }
+    ],
+    ranking: {
+      label: 'Google rating',
+      criterion: 'google_rating',
+      direction: 'desc',
+      evidence: [
+        { provider: 'Client Co', value: 5, source_url: 'https://phx.example/client', observed_at: '2026-09-01' },
+        { provider: 'Rival Air', value: 4, source_url: 'https://phx.example/rival', observed_at: '2026-09-01' }
+      ],
+      order: ['Client Co', 'Rival Air', 'Unrated Co']
+    }
+  };
+
+  const topnBrief = () => baseBrief({
+    page_kind: 'topn_list',
+    dilutors: [],
+    client_name: 'Client Co',
+    planned_topn_slug: 'other-topn',
+    proper_noun_allowlist: ['Client Co', 'Rival Air', 'Unrated Co', 'Tucson', 'Google'],
+    provider_context: GEO,
+    ranked_window: { start: 1, length: 3 }
+  });
+
+  test('a window item printing an unrated provider with no rating assembles clean', async () => {
+    const body = 'Methodology: ranked by Google rating.\n\n## Our ranked list\n\n1. Client Co\n2. Rival Air\n3. Unrated Co\n';
+    const fx = makeSite();
+    writeJson(fx.briefPath, topnBrief());
+    write(fx.bodyPath, body);
+    writeDraft(fx, expectedFinalBody(body, topnBrief()));
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(res.exit, res.stdout + res.stderr).toBe(0);
+    expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
+  });
+
+  test('a rating claim bound to the unrated provider refuses', async () => {
+    const body = 'Methodology: ranked by Google rating.\n\n## Our ranked list\n\n1. Client Co\n2. Rival Air\n3. Unrated Co\n\nUnrated Co carries a 4.2 rating.\n';
+    const bindings = [
+      { claim: 'rating', provider: 'Unrated Co', dossier_ref: { kind: 'google_rating', key: 'google_rating' }, source_url: 'https://phx.example/unrated', observed_at: '2026-09-01' }
+    ];
+    const fx = makeSite();
+    writeJson(fx.briefPath, topnBrief());
+    write(fx.bodyPath, body);
+    writeDraft(fx, expectedFinalBody(body, topnBrief()), { claim_bindings: bindings });
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(res.exit, res.stdout + res.stderr).toBe(1);
+    expect(res.stdout).toContain('claim_binding_unknown_fact');
+    expect(fs.existsSync(fx.pagePath)).toBe(false);
+  });
+
+  test('a ranking-evidence claim bound to the unrated provider refuses', async () => {
+    const body = 'Methodology: ranked by Google rating.\n\n## Our ranked list\n\n1. Client Co\n2. Rival Air\n3. Unrated Co\n\nUnrated Co scored 4.2 on the list.\n';
+    const bindings = [
+      { claim: 'score', provider: 'Unrated Co', dossier_ref: { kind: 'ranking_evidence', key: 'ranking_evidence' }, source_url: 'https://phx.example/unrated', observed_at: '2026-09-01' }
+    ];
+    const fx = makeSite();
+    writeJson(fx.briefPath, topnBrief());
+    write(fx.bodyPath, body);
+    writeDraft(fx, expectedFinalBody(body, topnBrief()), { claim_bindings: bindings });
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(res.exit, res.stdout + res.stderr).toBe(1);
+    expect(res.stdout).toContain('claim_binding_unknown_fact');
+    expect(fs.existsSync(fx.pagePath)).toBe(false);
+  });
+});

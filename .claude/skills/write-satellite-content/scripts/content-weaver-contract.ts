@@ -5,6 +5,7 @@ import * as yaml from "js-yaml";
 import MarkdownIt, { type MarkdownIt as MarkdownItInstance, type StateInline, type Token } from "markdown-it";
 import { type TopicFact } from "../../arch-discover-providers/scripts/topic-facts";
 import { findBodyHeadings, nonHeadingText } from "../../../shared/satellite-markdown/body-h1";
+import { checkProviderRanking } from "../../_shared/libraries/provider-ranking";
 
 export const BODY_LINK_SENTINEL = "[[BODY_LINK_HOST]]";
 export const CANONICAL_PAGE_KINDS = [
@@ -597,21 +598,8 @@ function validateDossierGeography(raw: unknown, clientName: string, providersPat
   if (new Set(order).size !== order.length || order.length !== names.length || !order.every((name) => names.includes(name))) {
     providersInvalid(`geography ${geography.target_city} order is not a duplicate-free permutation`);
   }
-  const evidence = geography.ranking.evidence;
-  const evidenceNames = evidence.map((entry) => entry.provider);
-  if (new Set(evidenceNames).size !== evidenceNames.length || !names.every((name) => evidenceNames.includes(name))) {
-    providersInvalid(`geography ${geography.target_city} missing evidence entry`);
-  }
-  if (evidenceNames.length !== names.length) {
-    providersInvalid(`geography ${geography.target_city} extra evidence entry`);
-  }
-  const valueByName = new Map(evidence.map((entry) => [entry.provider, entry.value]));
-  const orderedValues = order.map((name) => valueByName.get(name) as number);
-  const descending = geography.ranking.direction === "desc";
-  const sorted = orderedValues.every((value, index) => index === 0 || (descending ? orderedValues[index - 1] >= value : orderedValues[index - 1] <= value));
-  if (!sorted) {
-    providersInvalid(`geography ${geography.target_city} order does not match evidence sorted by value`);
-  }
+  const violation = checkProviderRanking(geography.providers, geography.ranking);
+  if (violation !== null) providersInvalid(`geography ${geography.target_city} ${violation}`);
 }
 
 export function loadProvidersDossier(providersPath: string): ProvidersDossier {
