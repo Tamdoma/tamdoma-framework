@@ -110,10 +110,10 @@ export interface PlanCli {
 const USAGE = 'bun network-plan.ts --config <path> --control-root <dir> --artifact-root <dir> [--now <iso>] [--preview]';
 const TMP_SUFFIX = '.plan-tmp';
 
-// predeploy-replan-route: a test hook that throws a chosen error at one
-// commit boundary ('cycle-drop', 'rename:<siteId>', 'choices-delete',
-// 'phase-entries') so the interrupted-run recovery path is exercisable in
-// process. Production never installs a probe.
+// predeploy-replan-route: a test hook that fires at one commit boundary
+// ('cycle-drop', 'rename:<siteId>', 'rename-file:<siteId>:<relPath>',
+// 'choices-delete', 'phase-entries', 'ledger-write') so an interrupted-run
+// recovery path is exercisable. Production never installs a probe.
 let planKillProbe: ((point: string) => void) | null = null;
 export function setPlanKillProbe(fn: ((point: string) => void) | null): void {
   planKillProbe = fn;
@@ -438,6 +438,9 @@ function preservedDilutors(root: string, siteId: string): DilutorsFile {
 }
 
 async function appendPlanEntries(ledgerPath: string, entries: PhaseLogEntry[]): Promise<void> {
+  // Kill point before the ledger write itself: a writer killed between the
+  // last artifact rename and this append leaves a rerun-ready state.
+  planKillPoint('ledger-write');
   await updateNetworkLedger(ledgerPath, (ledger) => ({ ...ledger, phase_log: [...ledger.phase_log, ...entries] }));
 }
 
@@ -701,6 +704,9 @@ export async function runPlan(cli: PlanCli): Promise<string> {
       planKillPoint('rename:' + siteId);
       try {
         for (const file of staged) {
+          // Kill point per staged file: a writer killed mid-set leaves some
+          // files renamed and the rest recorded, the state a rerun must heal.
+          planKillPoint('rename-file:' + siteId + ':' + file.relPath);
           const tmpPath = file.absPath + TMP_SUFFIX;
           await mkdir(dirname(file.absPath), { recursive: true });
           await writeFile(tmpPath, file.bytes);

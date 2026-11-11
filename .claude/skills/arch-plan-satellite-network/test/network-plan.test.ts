@@ -1,5 +1,5 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { afterAll, describe, expect, test } from 'bun:test';
 import { sha256, stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
@@ -3917,37 +3917,42 @@ describe('predeploy replan route', () => {
     expect(error.message.includes('PLAN_NETWORK_LIVE'), 'invalid evidence is never the live refusal').toBe(false);
   }, { timeout: 300000 });
 
-  test('replan c10: a rerun after a kill at each write boundary recovers the same recorded plan', async () => {
-    // The uninterrupted run is the reference; each arm kills the run at one
-    // commit boundary, reruns, and compares masked artifacts plus the
-    // completed-entry multiset.
-    const { setPlanKillProbe } = await import('../scripts/network-plan') as { setPlanKillProbe: (fn: ((point: string) => void) | null) => void };
+  test('replan c10: a rerun after a killed writer at each write boundary recovers the same recorded plan', async () => {
+    // The uninterrupted run is the reference; each arm spawns a real bun
+    // child that self-SIGKILLs at the named point — a dead writer, not a
+    // thrown error — then the rerun's masked artifacts and completed-entry
+    // multiset must match. A child that exits 0 reached no kill point, so a
+    // planKillPoint call removed from the product turns this test red.
+    const killChild = resolve(import.meta.dir, 'replan-kill-child.ts');
     const runOnce = async (probe: string | null): Promise<{ artifacts: Map<string, string>; ledger: ReturnType<typeof maskedLedger> }> => {
       const configPath = await setupNetwork(twoCityConfig);
       await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
       await seedEarlyRecords(configPath);
       if (probe !== null) {
-        setPlanKillProbe((point) => {
-          if (point === probe) throw new Error('kill probe: ' + probe);
+        const child = spawn(process.execPath, [killChild, configPath, controlRoot, artifactRoot, NOW_RERUN, probe], {
+          // cwd is the worktree: slot-planner reads skill data through
+          // relative .claude/skills paths; the spec and config paths passed
+          // on argv stay the sandbox's.
+          cwd: resolve(import.meta.dir, '../../../..'),
+          env: { ...process.env, CLAUDE_PROJECT_DIR: project.root, TAMDOMA_TEST_SPEC_ROOT: specRoot },
+          stdio: ['ignore', 'ignore', 'pipe']
         });
-        try {
-          let fired = false;
-          try {
-            await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
-          } catch (caught) {
-            fired = (caught as Error).message.includes('kill probe');
-            if (!fired) throw caught;
-          }
-          expect(fired, 'the kill probe should have fired at ' + probe).toBe(true);
-        } finally {
-          setPlanKillProbe(null);
-        }
+        const childErr = new Promise<Buffer>((resolveErr) => {
+          const chunks: Buffer[] = [];
+          child.stderr!.on('data', (chunk: Buffer) => chunks.push(chunk));
+          child.stderr!.on('end', () => resolveErr(Buffer.concat(chunks)));
+        });
+        const exit = await new Promise<{ code: number | null; signal: NodeJS.Signals | null }>((resolveExit) => {
+          child.on('exit', (code, signal) => resolveExit({ code, signal }));
+        });
+        const errText = (await childErr).toString('utf8');
+        expect(exit.signal, probe + ': the writer must die by SIGKILL at its point, got exit ' + String(exit.code) + ' stderr: ' + errText).toBe('SIGKILL');
       }
       await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
       return { artifacts: maskedArtifacts(), ledger: maskedLedger() };
     };
     const reference = await runOnce(null);
-    for (const probe of ['cycle-drop', 'rename:site-2', 'choices-delete', 'phase-entries']) {
+    for (const probe of ['cycle-drop', 'rename:site-2', 'rename-file:site-1:03-ia/sitemap.json', 'choices-delete', 'phase-entries', 'ledger-write']) {
       const arm = await runOnce(probe);
       expect([...arm.artifacts.keys()].sort(), probe + ': file set matches the reference').toEqual([...reference.artifacts.keys()].sort());
       for (const [rel, hash] of arm.artifacts) {
