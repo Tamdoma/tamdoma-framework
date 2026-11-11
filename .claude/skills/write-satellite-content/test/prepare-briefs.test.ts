@@ -83,7 +83,7 @@ function makeRepo(): RepoFixture {
   });
   // batch-lane resolves the worker's pool group from its SKILL.md pin.
   writeFile(path.join(root, '.claude/skills/write-satellite-batch/SKILL.md'),
-    '---\nname: write-satellite-batch\ndescription: "Fixture batch worker"\nmodel: claude-sonnet-5-5\neffort: high\nargument-kind: handoff\noutput-type: log\n---\n\n# write-satellite-batch\n');
+    '---\nname: write-satellite-batch\ndescription: "Fixture batch worker"\ncontext: fork\nmodel: claude-sonnet-5-5\neffort: high\nargument-kind: handoff\noutput-type: log\n---\n\n# write-satellite-batch\n');
   return { root, control, artifact };
 }
 
@@ -3121,7 +3121,7 @@ describe('content-forecast', () => {
       ]
     });
     writeFile(path.join(root, '.claude/skills/write-satellite-batch/SKILL.md'),
-      '---\nname: write-satellite-batch\ndescription: "Fixture batch worker"\nmodel: claude-sonnet-5-5\neffort: high\nargument-kind: handoff\noutput-type: log\n---\n\n# write-satellite-batch\n');
+      '---\nname: write-satellite-batch\ndescription: "Fixture batch worker"\ncontext: fork\nmodel: claude-sonnet-5-5\neffort: high\nargument-kind: handoff\noutput-type: log\n---\n\n# write-satellite-batch\n');
     writeConfig(repo, ['site-1', 'site-2']);
     writeLedger(repo, ['site-1', 'site-2'], null);
     for (const id of ['site-1', 'site-2']) writeSite(repo, id, pages(3));
