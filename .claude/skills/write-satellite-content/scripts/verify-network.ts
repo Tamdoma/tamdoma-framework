@@ -120,7 +120,13 @@ import {
   type TopicBinding,
 } from './content-weaver-contract';
 import { ideaSlug, resolveDilutorEntry, slugify } from './update-units';
-import { requireIntentsFor, loadDirection, type DirectionDoc } from './editorial-direction';
+import { loadDirection, type DirectionDoc } from './editorial-direction';
+import {
+  dilutorChoiceFields,
+  pageBrief,
+  type BriefFields,
+  type PageBriefInputs,
+} from './page-brief';
 import { EMPTY_GEOGRAPHY, paragraphs } from './assemble-page';
 import {
   HomeDisplayHalt,
@@ -384,6 +390,13 @@ function siteCity(config: SatelliteNetworkConfig, siteId: string): string | null
 
 // ---------- per-site context ----------
 
+function writerDilutorsBySlug(dilutors: ReturnType<typeof loadDilutors>): SiteCtx['dilutorsBySlug'] {
+  return new Map(dilutors.pages.map((page) => [
+    page.slug,
+    page.dilutors.map((dilutor) => ({ url: dilutor.url, title: dilutor.title })),
+  ]));
+}
+
 async function loadSite(
   artifactRoot: string,
   siteId: string,
@@ -437,7 +450,7 @@ async function loadSite(
   // file, so the guard is required just like the carriers loop's.
   const dilutorsFile = join(contentDir, 'dilutors.json');
   const dilutorsBySlug: SiteCtx['dilutorsBySlug'] = existsSync(dilutorsFile)
-    ? new Map(loadDilutors(dilutorsFile).pages.map((page) => [page.slug, page.dilutors]))
+    ? writerDilutorsBySlug(loadDilutors(dilutorsFile))
     : new Map();
   const citationsFile = join(artifactRoot, '00-network', 'citations.json');
   const citations: FrozenCitation[] = existsSync(citationsFile) ? readPlanCitations(citationsFile) : [];
@@ -1294,6 +1307,7 @@ async function applyDilutorResolutions(networkId: string, site: SiteCtx, cycleId
     const plan = loadLinkPlan(join(site.contentDir, 'link-plan.json'));
     const nextDilutors = parseDilutors(applyDilutorSwaps(plan, dilutorsDoc, appliedSwaps).dilutors, dilutorsPath);
     atomicWriteIfChanged(dilutorsPath, JSON.stringify(nextDilutors, null, 2) + '\n');
+    site.dilutorsBySlug = writerDilutorsBySlug(nextDilutors);
     const isoNow = new Date().toISOString();
     for (const swap of appliedSwaps) {
       for (const slug of swap.page_slugs) {
@@ -2510,19 +2524,53 @@ function mergeAwaiting(cycle: CopyCycle, records: AwaitingEntry[]): void {
 
 // ---------- repair briefs ----------
 
-// The four voice fields every repair input copies from the persona; the
-// signature/banned transition pools and sensory preference never leave the
-// persona file.
-const voiceFields = (site: SiteCtx): JsonRecord => ({
-  tone_of_voice: site.persona.tone_of_voice,
-  temperament: site.persona.temperament,
-  writing_instructions: site.persona.writing_instructions,
-  voice_seed: {
-    sentence_length_band: site.persona.voice_seed.sentence_length_band,
-    formality: site.persona.voice_seed.formality,
-    clause_depth_target: site.persona.voice_seed.clause_depth_target,
-  },
-});
+// The one brief construction's input set, built per site: link plan rows
+// keyed by slug, the writer-facing client fields, and the rest carried
+// straight from the site context. Matching the prep adapter is what keeps
+// every shared field identical between the two callers (D3).
+function pageBriefInputsFor(site: SiteCtx, inputs: Inputs): PageBriefInputs {
+  return {
+    sitemap: site.sitemap,
+    linkPlanBySlug: new Map(site.linkPlan.pages.map((page) => [page.slug, page])),
+    dilutorsBySlug: site.dilutorsBySlug,
+    persona: site.persona,
+    direction: site.direction,
+    geography: site.geography,
+    allowlist: site.allowlist,
+    suppliedFacts: site.suppliedFacts,
+    clientUrl: site.linkPlan.client_url ?? inputs.dossier.client.website,
+    clientName: inputs.dossier.client.name,
+    plannedTopnSlug: typeof site.linkPlan.planned_topn_slug === 'string'
+      ? site.linkPlan.planned_topn_slug
+      : (typeof site.linkPlan.rank_topn_slug === 'string' ? site.linkPlan.rank_topn_slug : null),
+    citations: site.citations,
+    regions: site.regions,
+  };
+}
+
+// Field derivation for a repair bucket: a manifest page reads its sitemap
+// row first and frontmatter only when the sitemap has no row (a synthesized
+// page keeps the sources it used before). The saved prep brief supplies
+// nothing here — only the ranked window carries over (D5).
+function briefFieldsFor(site: SiteCtx, bucket: Bucket): BriefFields {
+  const sitemapPage = site.sitemap.pages.find((page) => page.slug === bucket.slug);
+  if (sitemapPage !== undefined) {
+    return {
+      slug: bucket.slug,
+      page_kind: sitemapPage.page_kind,
+      url_path: sitemapPage.url_path,
+      title: sitemapPage.display_title,
+      ...(sitemapPage.subject === undefined ? {} : { subject: sitemapPage.subject }),
+    };
+  }
+  const fm = siteBody(site, bucket.slug)?.frontmatter ?? {};
+  return {
+    slug: bucket.slug,
+    page_kind: typeof fm.kind === 'string' ? fm.kind : 'article',
+    url_path: typeof fm.url_path === 'string' ? fm.url_path : '/' + bucket.slug,
+    title: typeof fm.title === 'string' ? fm.title : bucket.slug,
+  };
+}
 
 // Repair brief = the prep brief's copy with the update block refreshed from
 // the open cycle's outcomes and pre-repair source bodies under update.sources.
@@ -2565,114 +2613,28 @@ function repairBrief(
       peer_strings: repeat?.peer_strings ?? [],
     };
   }
+  // Every field below comes from the one construction on current records
+  // (D3); the saved prep brief is read only for its ranked window (D5), and
+  // topic_bindings plus update stay repair-side because they are not part
+  // of the shared brief.
   const prep = briefsOf(site).get(bucket.slug);
-  const base: JsonRecord = (() => {
-    if (prep !== undefined) return { ...prep, provider_context: site.geography };
-    if (!bucket.page_unit) {
-      const title = 'Dilutor choice ' + bucket.slug;
-      return {
-        _schema_version: '1.0.0',
-        site_id: siteId,
-        slug: bucket.slug,
-        page_kind: 'dilutor_choice',
-        url_path: '/',
-        title,
-        schema_payload_path: '02-schema/schema.json',
-        dilutors: [],
-        proper_noun_allowlist: buildPageProperNounAllowlist(site.allowlist, title, site.pagesBySlug.get(bucket.slug) ?? {}, [], { dilutors: site.dilutorsBySlug.get(bucket.slug) ?? [], citations: site.citations, regions: site.regions }),
-        provider_context: site.geography,
-        editorial_identity: site.editorialIdentity,
-        ...voiceFields(site),
-        ...(site.suppliedFacts === undefined ? {} : { supplied_facts: site.suppliedFacts }),
-      };
-    }
-    const doc = siteBody(site, bucket.slug);
-    const fm = doc?.frontmatter ?? {};
-    const title = typeof fm.title === 'string' ? fm.title : bucket.slug;
-    const kind = typeof fm.kind === 'string' ? fm.kind : 'article';
-    // No prep brief to copy: the facts reload from the frozen file.
-    const facts = site.topicFacts.get(siteId + '/' + bucket.slug)?.facts;
-    return {
-      _schema_version: '1.0.0',
-      site_id: siteId,
-      slug: bucket.slug,
-      page_kind: kind,
-      url_path: typeof fm.url_path === 'string' ? fm.url_path : '/' + bucket.slug,
-      title,
-      schema_payload_path: '02-schema/schema.json',
-      dilutors: [],
-      ...(facts === undefined ? {} : { topic_facts: facts }),
-      proper_noun_allowlist: buildPageProperNounAllowlist(site.allowlist, title, site.pagesBySlug.get(bucket.slug) ?? {}, (facts ?? []).map((fact) => fact.publisher), { dilutors: site.dilutorsBySlug.get(bucket.slug) ?? [], citations: site.citations, regions: site.regions }),
-      provider_context: site.geography,
-      // The page schema takes exactly the five writer-facing fields; a real
-      // 1.1.0 persona's about_title must not reach the brief (D4), matching
-      // prepare-briefs' identity projection.
-      editorial_identity: {
-        identity_id: site.persona.editorial_identity.identity_id,
-        site_reason: site.persona.editorial_identity.site_reason,
-        topic_focus: site.persona.editorial_identity.topic_focus,
-        research_method: site.persona.editorial_identity.research_method,
-        voice: site.persona.editorial_identity.voice,
-      },
-      // Pre-direction sites verify without the file; dilutor_choice units are
-      // the only repair input that omits direction by contract.
-      ...(site.direction === undefined ? {} : {
-        direction: {
-          reader_purpose: site.direction.reader_purpose,
-          required_facts: site.direction.required_facts,
-          section_intents: requireIntentsFor(site.direction, kind),
-        },
-      }),
-      ...voiceFields(site),
-      ...(site.suppliedFacts === undefined ? {} : { supplied_facts: site.suppliedFacts }),
-    };
-  })();
-
-  // One allowlist input set for check and repair: whatever the base branch
-  // wrote gets overwritten with the rebuild, so a copied prep brief's stale
-  // list can never reach the repair (page-noun-builder 8a).
-  base.proper_noun_allowlist = buildPageProperNounAllowlist(
-    site.allowlist,
-    typeof base.title === 'string' ? base.title : bucket.slug,
-    site.pagesBySlug.get(bucket.slug) ?? {},
-    (Array.isArray(base.topic_facts) ? base.topic_facts.map((fact) => (fact as { publisher: string }).publisher) : []),
-    { dilutors: site.dilutorsBySlug.get(bucket.slug) ?? [], citations: site.citations, regions: site.regions }
+  const choiceEntry: CycleIdea | undefined = bucket.page_unit
+    ? undefined
+    : cycleIdeas!.find((entry) => bucket.unit_id === site.siteId + '/dilutor-choice-' + slugify(cycleId!) + '-' + slugify(entry.idea.idea_id));
+  const fields: BriefFields = bucket.page_unit
+    ? briefFieldsFor(site, bucket)
+    : dilutorChoiceFields(bucket.slug, choiceEntry!.idea.idea_id);
+  const rankedWindow = fields.page_kind === 'topn_list'
+    ? (briefWindow(prep) ?? windows.get(bucket.unit_id) ?? null)
+    : null;
+  const base: JsonRecord = pageBrief(
+    siteId,
+    pageBriefInputsFor(site, inputs),
+    fields,
+    null,
+    site.topicFacts,
+    rankedWindow
   );
-
-  // Every page-style base takes the link plan's client link in the writer's
-  // four-field shape only: a planned body link emits just url/anchor fields,
-  // a stale prep copy drops for absent or footer placements, and synthesized
-  // bases gain the link the plan names (D3).
-  const planRow = site.linkPlan.pages.find((page) => page.slug === bucket.slug);
-  const clientLink = projectWriterClientLink(planRow?.client_link);
-  delete base.client_link;
-  if (clientLink !== null) base.client_link = clientLink;
-
-  // A ranked repair carries the page's window — its own recorded one or
-  // the run's assignment — so the repair writer reprints exactly it. The
-  // authored client-link context projects from the link plan: a synthesized
-  // base gets the dossier context the repair writer needs (D9).
-  if (bucket.unit_type === 'topn_list') {
-    const window = briefWindow(prep) ?? windows.get(bucket.unit_id);
-    if (window !== undefined) base.ranked_window = window;
-    if (prep === undefined) {
-      const plannedSlug = site.linkPlan.site_placement === 'rank' ? (site.linkPlan.rank_topn_slug ?? null) : null;
-      base.client_url = site.linkPlan.client_url ?? inputs.dossier.client.website;
-      base.client_name = inputs.dossier.client.name;
-      base.planned_topn_slug = plannedSlug;
-    }
-  }
-
-  // The sitemap owns a hub's child list, so a stale prep copy never reaches
-  // the repair; non-hub units keep their brief untouched.
-  const sitemapPage = site.sitemap.pages.find((page) => page.slug === bucket.slug);
-  if (sitemapPage !== undefined && isHubKind(sitemapPage.page_kind)) {
-    base.children = sitemapChildren(site.sitemap, sitemapPage.url_path).map((child) => ({
-      slug: child.slug,
-      title: child.display_title,
-      url: child.url_path,
-    }));
-  }
 
   // A page repair rebinds facts in its evidence draft, so the brief rides
   // the committed bindings; a prep copy already carries topic_facts.
@@ -2681,7 +2643,6 @@ function repairBrief(
     if (Array.isArray(bindings)) base.topic_bindings = bindings;
   }
 
-  delete base.update;
   if (cycleIdeas === null || cycleId === null) return base;
 
   let update: JsonRecord;
@@ -2714,7 +2675,7 @@ function repairBrief(
       sources: doc === null ? [] : [{ slug: bucket.slug, body_sha256: sha256(doc.body), body: doc.body }],
     };
   } else {
-    const entry = cycleIdeas.find((e) => bucket.unit_id === site.siteId + '/dilutor-choice-' + slugify(cycleId) + '-' + slugify(e.idea.idea_id));
+    const entry = choiceEntry;
     const sources = entry !== undefined && entry.idea.kind === 'dilutor_refresh'
       ? (entry.idea.slugs ?? swapSources(site, entry.idea.replace_url)).map((slug) => {
           const doc = siteBody(site, slug);
@@ -3028,7 +2989,7 @@ export async function main(args: string[]): Promise<number> {
         chromeRepeats,
         windowAssignments
       );
-      if (bucket.page_unit && !validatePageBrief(brief)) {
+      if ((bucket.page_unit || bucket.unit_type === 'dilutor_choice') && !validatePageBrief(brief)) {
         throw haltErr('REPAIR_BRIEF_SCHEMA_INVALID: ' + bucket.site_id + '/' + bucket.slug + ': '
           + specRel(bucket.site_id, bucket.slug) + ': ' + JSON.stringify(validatePageBrief.errors));
       }

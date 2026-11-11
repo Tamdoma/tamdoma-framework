@@ -25,6 +25,7 @@ import { checkChromeRepeat } from '../../test-audit-satellite-network/scripts/ch
 import type { Payload } from '../../test-audit-satellite-network/scripts/audit-core';
 import { isNetworkLedgerSchemaValid } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import { configHash, pagesHash } from '../../arch-plan-satellite-network/scripts/dilutor-contract';
+import { defaultDirection, writeDirection, writeDirectionForSite } from './direction-fixture';
 
 const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
 const SCRIPTS = path.join(WORKTREE, '.claude/skills/write-satellite-content/scripts');
@@ -444,7 +445,7 @@ function writePersona(repo: RepoFixture, siteId: string): void {
 // file. Both default to an info_or_blog site with a topic_hub root at
 // /topics plus the about utility root; tests overwrite the chrome file for
 // invalid cases.
-function writeSitemap(repo: RepoFixture, siteId: string, siteType: string, roots: { url_path: string; slug: string; page_kind: string; display_title: string; noindex?: boolean; parent_url_path?: string; topic_slug?: string; question_text?: string; providers?: string[] }[]): void {
+function writeSitemap(repo: RepoFixture, siteId: string, siteType: string, roots: { url_path: string; slug: string; page_kind: string; display_title: string; noindex?: boolean; parent_url_path?: string; topic_slug?: string; question_text?: string; providers?: string[]; subject?: string; contact_pair?: { field_profile: string; layout: string } }[]): void {
   writeJson(path.join(repo.artifact, siteId, '03-ia', 'sitemap.json'), {
     _schema_version: '0.1.0',
     site_id: siteId,
@@ -464,7 +465,9 @@ function writeSitemap(repo: RepoFixture, siteId: string, siteType: string, roots
         ...(r.noindex === undefined ? {} : { noindex: r.noindex }),
         ...(r.topic_slug === undefined ? {} : { topic_slug: r.topic_slug }),
         ...(r.question_text === undefined ? {} : { question_text: r.question_text }),
-        ...(r.providers === undefined ? {} : { providers: r.providers })
+        ...(r.providers === undefined ? {} : { providers: r.providers }),
+        ...(r.subject === undefined ? {} : { subject: r.subject }),
+        ...(r.contact_pair === undefined ? {} : { contact_pair: r.contact_pair })
       }))
     ]
   });
@@ -5121,7 +5124,9 @@ describe('predeploy dilutor swap on --at content-review (criterion 4)', () => {
     writeConfig(repo, ['site-1']);
     writeProviders(repo);
     writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
-    writeDilutors(repo, 'site-1', ABOUT_DILUTOR);
+    // The placed URL lives in dilutors.json like every real placement does;
+    // the repair brief reads it from there, not the saved brief.
+    writeDilutors(repo, 'site-1', { ...ABOUT_DILUTOR, 'page-01': [{ url: OLD_URL, title: 'Old Resource' }] });
     const pageBody = BODY + '\n' + CLIENT_LINK_MD + '\n\nSee [Old Resource](' + OLD_URL + ') here.\n';
     writePage(repo, 'site-1', 'page-01', 'article', pageBody);
     // The prep brief carries the old dilutor like a real post-finalize brief,
@@ -5613,41 +5618,10 @@ describe('topic-facts verify', () => {
 // carries that page's direction slice and the persona voice fields verbatim
 // from the brief verify copied.
 describe('paragraphs repair carries the page direction', () => {
-  test('repair spec equals the prep brief direction and voice fields', async () => {
-    const repo = makeRepo();
-    writeConfig(repo, ['site-1']);
-    writeLedger(repo, ['site-1'], null);
-    writeProviders(repo);
-    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
-    writePage(repo, 'site-1', 'page-01', 'article', BODY + '\nThe Acme Consortium matters.\n');
-    writeBrief(repo, 'site-1', 'page-01', 'article');
-    writeEvidence(repo, 'site-1', 'page-01');
-    writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article' }]);
-    const handoff = writeGateHandoff(repo);
-
-    const r = await runVerify(repo, handoff);
-    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
-    const envelope = readRepairs(repo);
-    const entry = envelope.repairs.find((e) => e.unit_id === 'site-1/page-01');
-    expect(entry, 'a paragraphs repair entry exists').not.toBeUndefined();
-    expect(entry!.kind).toBe('paragraphs');
-    const spec = repairSpecAbs(repo, entry!);
-    const repairBrief = JSON.parse(fs.readFileSync(spec, 'utf8')) as Record<string, unknown>;
-    const prepBrief = JSON.parse(
-      fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'briefs', 'page-01.json'), 'utf8')
-    ) as Record<string, unknown>;
-    expect(repairBrief.direction, 'repair brief direction').toEqual(prepBrief.direction);
-    expect(repairBrief.tone_of_voice).toBe(BRIEF_VOICE.tone_of_voice);
-    expect(repairBrief.temperament).toBe(BRIEF_VOICE.temperament);
-    expect(repairBrief.writing_instructions).toBe(BRIEF_VOICE.writing_instructions);
-    expect(repairBrief.voice_seed).toEqual(BRIEF_VOICE.voice_seed);
-  });
-
-  // form-topic-silence criterion 1: repairBrief spreads the stored prep
-  // brief, so a pre-removal contact brief that still carries
-  // contact_form_fact survives into the repair spec and validates under the
-  // kept optional schema key.
-  test('a repair for a contact page keeps the stored brief contact_form_fact and validates', async () => {
+  // page-brief-construction: a saved brief is a snapshot. Fields the one
+  // construction no longer writes never reach the repair brief, which still
+  // validates under the kept schema keys it does carry.
+  test('a repair for a contact page drops fields the construction does not write and still validates', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeLedger(repo, ['site-1'], null);
@@ -5655,7 +5629,8 @@ describe('paragraphs repair carries the page direction', () => {
     writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'contact' }], 'contact');
     writePage(repo, 'site-1', 'contact', 'contact', BODY + '\nThe Acme Consortium matters.\n');
     writeBriefWith(repo, 'site-1', 'contact', 'contact', {
-      contact_form_fact: 'The page renders a contact form whose messages are not delivered.'
+      contact_form_fact: 'The page renders a contact form whose messages are not delivered.',
+      bogus_planner_field: true
     });
     writeEvidence(repo, 'site-1', 'contact');
     writeWeaveManifest(repo, 'site-1', [{ slug: 'contact', kind: 'contact' }]);
@@ -5668,10 +5643,50 @@ describe('paragraphs repair carries the page direction', () => {
     expect(entry, 'a repair entry for the contact page exists').not.toBeUndefined();
     const spec = repairSpecAbs(repo, entry!);
     const repairBrief = JSON.parse(fs.readFileSync(spec, 'utf8')) as Record<string, unknown>;
-    expect(repairBrief.contact_form_fact).toBe(
-      'The page renders a contact form whose messages are not delivered.'
-    );
+    expect('contact_form_fact' in repairBrief, 'dropped field stays out').toBe(false);
+    expect('bogus_planner_field' in repairBrief, 'unknown stored field stays out').toBe(false);
     expect(validateBriefSchema(repairBrief), JSON.stringify(validateBriefSchema.errors)).toBe(true);
+  });
+
+  // form-topic-silence criterion 1: repairBrief spreads the stored prep
+  // brief, so a pre-removal contact brief that still carries
+  // contact_form_fact survives into the repair spec and validates under the
+  // kept optional schema key.
+  test('repair spec carries the direction file and persona voice fields, not the saved brief copies', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
+    writePage(repo, 'site-1', 'page-01', 'article', BODY + '\nThe Acme Consortium matters.\n');
+    // The saved brief's direction slice is stale by construction; the repair
+    // brief must read the current direction file, not the snapshot.
+    writeBriefWith(repo, 'site-1', 'page-01', 'article', { direction: briefDirection('stale-slice') });
+    writeEvidence(repo, 'site-1', 'page-01');
+    writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article' }]);
+    const direction = defaultDirection('site-1', ['article'], {
+      reader_purpose: 'A fresh reader purpose from the current direction file.'
+    });
+    writeDirection(repo.artifact, 'site-1', direction);
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const envelope = readRepairs(repo);
+    const entry = envelope.repairs.find((e) => e.unit_id === 'site-1/page-01');
+    expect(entry, 'a paragraphs repair entry exists').not.toBeUndefined();
+    expect(entry!.kind).toBe('paragraphs');
+    const spec = repairSpecAbs(repo, entry!);
+    const repairBrief = JSON.parse(fs.readFileSync(spec, 'utf8')) as Record<string, unknown>;
+    expect(repairBrief.direction, 'repair brief direction from the current file').toEqual({
+      reader_purpose: direction.reader_purpose,
+      required_facts: direction.required_facts,
+      section_intents: direction.section_intents.article
+    });
+    expect(repairBrief.tone_of_voice).toBe(BRIEF_VOICE.tone_of_voice);
+    expect(repairBrief.temperament).toBe(BRIEF_VOICE.temperament);
+    expect(repairBrief.writing_instructions).toBe(BRIEF_VOICE.writing_instructions);
+    expect(repairBrief.voice_seed).toEqual(BRIEF_VOICE.voice_seed);
   });
 });
 
@@ -6614,6 +6629,9 @@ describe('withdrawn link halt', () => {
     }]);
     writeWithdrawn(repo, [W, SWAP_W]);
     linkingSite(repo, 'site-1', slugs, W);
+    // Placed dilutors record in dilutors.json; the repair brief reads the
+    // placed URL from there so the withdrawn link stays assembly-legal.
+    writeDilutors(repo, 'site-1', Object.fromEntries(slugs.map((slug) => [slug, [{ url: W, title: 'old reference' }]])));
     for (const slug of slugs) {
       writeBriefWith(repo, 'site-1', slug, 'article', { client_link: undefined, client_url: CLIENT.url, dilutors: [{ url: W, title: 'old reference' }] });
       writePage(repo, 'site-1', slug, 'article', linkBody('site-1', slug, W) + '\nThe Acme Consortium matters.\n');
@@ -7565,17 +7583,17 @@ describe('repair-brief-projection', () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeProviders(repo);
-    writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'page-01' }, { slug: 'page-02' }]);
-    writePage(repo, 'site-1', 'page-01', 'article', 'intro.\n\nThe Acme Consortium matters.\n');
-    // A stale field no projection removes: the composed brief fails the page
-    // schema and must never reach disk or the repairs envelope.
-    writeBriefWith(repo, 'site-1', 'page-01', 'article', { bogus_planner_field: true });
-    writeEvidence(repo, 'site-1', 'page-01');
+    writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'bad slug' }, { slug: 'page-02' }]);
+    // The manifest slug is legal there but the brief slug pattern refuses
+    // it: the composed brief fails the page schema and must never reach
+    // disk or the repairs envelope.
+    writePage(repo, 'site-1', 'bad slug', 'article', 'intro.\n\nThe Acme Consortium matters.\n');
+    writeEvidence(repo, 'site-1', 'bad slug');
     writePage(repo, 'site-1', 'page-02', 'article', 'intro.\n\nThe Acme Consortium matters.\n');
     writeBrief(repo, 'site-1', 'page-02', 'article');
     writeEvidence(repo, 'site-1', 'page-02');
     writeWeaveManifest(repo, 'site-1', [
-      { slug: 'page-01', kind: 'article' },
+      { slug: 'bad slug', kind: 'article' },
       { slug: 'page-02', kind: 'article' }
     ]);
     writeLedger(repo, ['site-1'], null);
@@ -7584,9 +7602,8 @@ describe('repair-brief-projection', () => {
     const r = await runVerify(repo, handoff);
     expect(r.code, 'verify: ' + r.stderr + r.stdout).toBe(1);
     expect(r.stderr).toContain('VERIFY_REPAIR_BRIEF_SCHEMA_INVALID');
-    expect(r.stderr).toContain('site-1/page-01');
-    expect(r.stderr).toContain('briefs/repairs/page-01.json');
-    expect(r.stderr).toContain('bogus_planner_field');
+    expect(r.stderr).toContain('site-1/bad slug');
+    expect(r.stderr).toContain('briefs/repairs/bad slug.json');
     const repairSpec = path.join(repo.root, 'seo/satellite-network/' + NETWORK_ID + '/site-1/04-content/briefs/repairs/page-01.json');
     expect(fs.existsSync(repairSpec), 'invalid payload never written').toBe(false);
     expect(fs.existsSync(path.join(repo.root, 'seo/satellite-network/' + NETWORK_ID + '/site-1/04-content/briefs/repairs/page-02.json')), 'no brief written once one fails').toBe(false);
@@ -7594,5 +7611,326 @@ describe('repair-brief-projection', () => {
     expect(fs.existsSync(findingsPath(repo)), 'no findings doc dispatched').toBe(false);
     const log = parseLogFacts(fs.readFileSync(path.join(repo.control, 'verify', 'verify.log'), 'utf8'), null);
     expect(log.outcome).toBe('FAILED');
+  });
+});
+
+// page-brief-construction: the repair brief reads the one construction over
+// current records; the saved prep brief supplies only the ranked window.
+describe('page-brief-construction', () => {
+  test('a residual repair after a completed dilutor swap uses current dilutors', async () => {
+    const repo: RepoFixture = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeProviders(repo);
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
+    writeDilutors(repo, 'site-1', {
+      ...ABOUT_DILUTOR,
+      'page-01': [{ url: OLD_URL, title: 'Resource' }]
+    });
+    const body: string = BODY + '\n' + CLIENT_LINK_MD + '\n\nSee [Resource](' + NEW_A + ') here.\n';
+    writePage(repo, 'site-1', 'page-01', 'article', body);
+    writeEvidence(repo, 'site-1', 'page-01', {
+      metaDescription: '', ideaIds: ['idea-d1'], cycleId: 'cycle-1'
+    });
+    writeWeaveManifest(repo, 'site-1', [{
+      slug: 'page-01', kind: 'article', links: [
+        { kind: 'client', anchor_text: CLIENT.anchor_text, anchor_type: 'branded', target_url: CLIENT.url, position: 'body' },
+        { kind: 'dilutor', anchor_text: 'Resource', anchor_type: 'dilutor', target_url: NEW_A, position: 'dilutor' }
+      ]
+    }]);
+    writeLedger(repo, ['site-1'], [{
+      cycle_id: 'cycle-1', opened_at: '2026-09-02T00:00:00Z', gate_intent: null,
+      sites: [cycleSite('site-1', [
+        pendingIdea({ kind: 'dilutor_refresh', idea_id: 'idea-d1', replace_url: OLD_URL, candidate_urls: [NEW_A] })
+      ])]
+    }]);
+    writeChoice(repo, 'site-1', 'cycle-1', 'idea-d1', {
+      cycle_id: 'cycle-1', idea_id: 'idea-d1', candidate_urls: [NEW_A],
+      judged_sources: [{ slug: 'page-01', body_sha256: sha256(body.replace(NEW_A, OLD_URL)) }],
+      dilutor_url: NEW_A, session_id: 'session-1', tool_use_id: 'toolu-1'
+    });
+
+    const result: { code: number; stdout: string; stderr: string } = await runVerify(repo, writeGateHandoff(repo));
+    expect(result.code, result.stderr + result.stdout).toBe(0);
+    const current: { pages: { slug: string; dilutors: { url: string }[] }[] } = JSON.parse(
+      fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'dilutors.json'), 'utf8')
+    );
+    expect(current.pages.find((page) => page.slug === 'page-01')!.dilutors.map((dilutor) => dilutor.url)).toEqual([NEW_A]);
+    const repair: ReturnType<typeof readRepairs>['repairs'][number] = readRepairs(repo).repairs.find((entry) => entry.unit_id === 'site-1/page-01')!;
+    expect(repair.items).toContain('meta_description_missing_or_invalid: meta_description');
+    const brief: { dilutors: { url: string; title: string }[] } = JSON.parse(fs.readFileSync(repairSpecAbs(repo, repair), 'utf8'));
+    expect(brief.dilutors).toEqual([{ url: NEW_A, title: 'Resource' }]);
+  });
+
+  // Criterion 1: assigned dilutors reach a repair brief that has no saved
+  // prep brief. Base code emits dilutors: [] there (RED at base).
+  test('a synthesized page repair brief carries the page assigned dilutors', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }]);
+    writeSitemap(repo, 'site-1', 'info_or_blog', [
+      { url_path: '/topics', slug: 'topics', page_kind: 'topic_hub', display_title: 'Topics' },
+      { url_path: '/about', slug: 'about', page_kind: 'about', display_title: 'About' },
+      { url_path: '/page-01', slug: 'page-01', page_kind: 'article', display_title: 'Page One' }
+    ]);
+    writeDilutors(repo, 'site-1', {
+      'page-01': [
+        { url: 'https://dilutor.example/a', title: 'First Assigned' },
+        { url: 'https://dilutor.example/b', title: 'Second Assigned' }
+      ],
+      about: [{ url: 'https://dilutor.example/about-ref', title: 'About reference' }]
+    });
+    writePage(repo, 'site-1', 'page-01', 'article', BODY);
+    writeEvidence(repo, 'site-1', 'page-01');
+    // No briefs/page-01.json; the stale manifest hash forces the repair.
+    writeWeaveManifest(repo, 'site-1', [
+      { slug: 'page-01', kind: 'article', bodyHash: hash('stale-body'), judgments: [], links: [] }
+    ]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const entry = readRepairs(repo).repairs.find((e) => e.unit_id === 'site-1/page-01');
+    expect(entry, 'a repair entry for page-01 exists').not.toBeUndefined();
+    const brief = JSON.parse(fs.readFileSync(repairSpecAbs(repo, entry!), 'utf8')) as Record<string, unknown>;
+    expect(brief.dilutors).toEqual([
+      { url: 'https://dilutor.example/a', title: 'First Assigned' },
+      { url: 'https://dilutor.example/b', title: 'Second Assigned' }
+    ]);
+    expect(validateBriefSchema(brief), JSON.stringify(validateBriefSchema.errors)).toBe(true);
+  });
+
+  // Criteria 2 + 3: every shared field on a saved-brief page equals the value
+  // the one construction gives from current records; a synthesized page and a
+  // no-direction site show the same rule. The saved brief is planted stale so
+  // the copy path fails at base (RED).
+  test('repair briefs carry current record values for every page kind, saved brief or not', async () => {
+    const repo = makeRepo();
+    const FACTS = { author_name: 'Marta Voss' };
+    writeConfig(repo, ['site-1', 'site-2'], { 'site-1': FACTS });
+    writeLedger(repo, ['site-1', 'site-2'], null);
+    writeProviders(repo);
+    // site-1: a saved stale brief, a synthesized page, a hub with a child,
+    // and a contact page whose sitemap row carries contact_pair.
+    writeSitemap(repo, 'site-1', 'info_or_blog', [
+      { url_path: '/topics', slug: 'topics', page_kind: 'topic_hub', display_title: 'Topics' },
+      { url_path: '/topics/topic-child', slug: 'topic-child', page_kind: 'article', display_title: 'Topic Child', parent_url_path: '/topics' },
+      { url_path: '/page-01', slug: 'page-01', page_kind: 'article', display_title: 'Page One', subject: 'Fixture Subject' },
+      { url_path: '/page-02', slug: 'page-02', page_kind: 'article', display_title: 'Page Two' },
+      { url_path: '/about', slug: 'about', page_kind: 'about', display_title: 'About' },
+      { url_path: '/contact', slug: 'contact', page_kind: 'contact', display_title: 'Contact', contact_pair: { field_profile: 'basic', layout: 'stacked' } }
+    ]);
+    writeLinkPlan(repo, 'site-1', 'footer', [
+      { slug: 'page-01' }, { slug: 'page-02' }, { slug: 'topics' }, { slug: 'topic-child' }, { slug: 'contact' }
+    ]);
+    writeDilutors(repo, 'site-1', {
+      'page-01': [{ url: 'https://dilutor.example/a', title: 'First Assigned' }],
+      'page-02': [{ url: 'https://dilutor.example/b', title: 'Second Assigned' }],
+      topics: [{ url: 'https://dilutor.example/t', title: 'Hub reference' }],
+      'topic-child': [{ url: 'https://dilutor.example/c', title: 'Child reference' }],
+      about: [{ url: 'https://dilutor.example/about-ref', title: 'About reference' }],
+      contact: [{ url: 'https://dilutor.example/k', title: 'Contact reference' }]
+    });
+    writeDirectionForSite(repo.artifact, 'site-1');
+    const FINDING_BODY = BODY + '\nThe Acme Consortium matters.\n';
+    for (const slug of ['page-01', 'page-02', 'topics', 'topic-child', 'contact']) {
+      writePage(repo, 'site-1', slug, slug === 'topics' ? 'topic_hub' : slug === 'contact' ? 'contact' : 'article', FINDING_BODY);
+      writeEvidence(repo, 'site-1', slug);
+    }
+    // The saved brief is stale on every field the repair must refresh.
+    writeBriefWith(repo, 'site-1', 'page-01', 'article', {
+      title: 'Old Title',
+      subject: 'Stale Subject',
+      dilutors: [{ url: 'https://stale.example/x', title: 'Stale' }],
+      client_link: CLIENT,
+      direction: briefDirection('stale-slice'),
+      supplied_facts: { author_name: 'Stale Name' }
+    });
+    writeWeaveManifest(repo, 'site-1', [
+      { slug: 'page-01', kind: 'article' },
+      { slug: 'page-02', kind: 'article' },
+      { slug: 'topics', kind: 'topic_hub' },
+      { slug: 'topic-child', kind: 'article' },
+      { slug: 'contact', kind: 'contact' }
+    ]);
+    // site-2: a synthesized page on a site with no direction file at all.
+    writeSitemap(repo, 'site-2', 'info_or_blog', [
+      { url_path: '/about', slug: 'about', page_kind: 'about', display_title: 'About' },
+      { url_path: '/page-03', slug: 'page-03', page_kind: 'article', display_title: 'Page Three' }
+    ]);
+    writeLinkPlan(repo, 'site-2', 'footer', [{ slug: 'page-03' }]);
+    writeDilutors(repo, 'site-2', {
+      'page-03': [{ url: 'https://dilutor.example/c', title: 'Third Assigned' }],
+      about: [{ url: 'https://dilutor.example/about2-ref', title: 'About two reference' }]
+    });
+    writePage(repo, 'site-2', 'page-03', 'article', FINDING_BODY);
+    writeEvidence(repo, 'site-2', 'page-03');
+    writeWeaveManifest(repo, 'site-2', [{ slug: 'page-03', kind: 'article' }]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const briefFor = (unitId: string): Record<string, unknown> => {
+      const entry = readRepairs(repo).repairs.find((e) => e.unit_id === unitId);
+      expect(entry, 'a repair entry for ' + unitId + ' exists').not.toBeUndefined();
+      return JSON.parse(fs.readFileSync(repairSpecAbs(repo, entry!), 'utf8')) as Record<string, unknown>;
+    };
+
+    // Saved-brief page: every shared field is the construction's value from
+    // current records, not the stale snapshot's.
+    const p1 = briefFor('site-1/page-01');
+    expect(p1.title).toBe('Page One');
+    expect(p1.subject).toBe('Fixture Subject');
+    expect(p1.page_kind).toBe('article');
+    expect(p1.url_path).toBe('/page-01');
+    expect(p1.dilutors).toEqual([{ url: 'https://dilutor.example/a', title: 'First Assigned' }]);
+    expect(p1.client_url).toBe('https://client.example/');
+    expect(p1.planned_topn_slug).toBe(null);
+    expect(p1.provider_context).toBe(null);
+    expect(p1.editorial_identity).toEqual(IDENTITY);
+    const direction = defaultDirection('site-1', ['home', 'topic_hub', 'article', 'about', 'contact']);
+    expect(p1.direction).toEqual({
+      reader_purpose: direction.reader_purpose,
+      required_facts: direction.required_facts,
+      section_intents: direction.section_intents.article
+    });
+    expect(p1.tone_of_voice).toBe(BRIEF_VOICE.tone_of_voice);
+    expect(p1.voice_seed).toEqual(BRIEF_VOICE.voice_seed);
+    expect(p1.supplied_facts).toEqual(FACTS);
+    expect('client_link' in p1, 'footer placement carries no writer link').toBe(false);
+    expect(p1.proper_noun_allowlist).toContain('Marta Voss');
+    expect(validateBriefSchema(p1), JSON.stringify(validateBriefSchema.errors)).toBe(true);
+
+    // Synthesized page: the same shared fields from the same records.
+    const p2 = briefFor('site-1/page-02');
+    expect(p2.title).toBe('Page Two');
+    expect('subject' in p2).toBe(false);
+    expect(p2.dilutors).toEqual([{ url: 'https://dilutor.example/b', title: 'Second Assigned' }]);
+    expect(p2.client_url).toBe('https://client.example/');
+    expect(p2.editorial_identity).toEqual(IDENTITY);
+    expect((p2.direction as Record<string, unknown>).section_intents).toEqual(direction.section_intents.article);
+    expect(p2.supplied_facts).toEqual(FACTS);
+    expect(validateBriefSchema(p2), JSON.stringify(validateBriefSchema.errors)).toBe(true);
+
+    // Hub page: children come from the current sitemap.
+    const hub = briefFor('site-1/topics');
+    expect(hub.children).toEqual([{ slug: 'topic-child', title: 'Topic Child', url: '/topics/topic-child' }]);
+    expect(validateBriefSchema(hub), JSON.stringify(validateBriefSchema.errors)).toBe(true);
+
+    // Contact page: contact_pair from the sitemap row.
+    const contact = briefFor('site-1/contact');
+    expect(contact.contact_pair).toEqual({ field_profile: 'basic', layout: 'stacked' });
+    expect(validateBriefSchema(contact), JSON.stringify(validateBriefSchema.errors)).toBe(true);
+
+    // No-direction site: the brief lands without the key and validates.
+    const p3 = briefFor('site-2/page-03');
+    expect('direction' in p3, 'no direction file means no direction key').toBe(false);
+    expect(p3.dilutors).toEqual([{ url: 'https://dilutor.example/c', title: 'Third Assigned' }]);
+    expect(validateBriefSchema(p3), JSON.stringify(validateBriefSchema.errors)).toBe(true);
+  });
+
+  // Criterion 3: the repair keeps the ranked window the saved brief fixed
+  // instead of drawing a fresh assignment (GREEN at base; the temp edit
+  // recorded in plan.md shows the assertion catches the wrong order).
+  test('a topn repair keeps the saved brief ranked window over the run assignment', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo, [
+      {
+        target_city: 'Tucson',
+        providers: [
+          { name: 'Client Co', website: { value: 'https://client.example/', source_url: 'https://src.example/1', observed_at: '2026-09-01' }, city: { value: 'Tucson', source_url: 'https://src.example/1', observed_at: '2026-09-01' }, google_rating: { value: 5, source_url: 'https://src.example/1', observed_at: '2026-09-01' }, google_review_count: null, google_business_profile: null, facts: [] },
+          { name: 'Rival Air', website: { value: 'https://rival.example/', source_url: 'https://src.example/2', observed_at: '2026-09-01' }, city: { value: 'Tucson', source_url: 'https://src.example/2', observed_at: '2026-09-01' }, google_rating: { value: 4, source_url: 'https://src.example/2', observed_at: '2026-09-01' }, google_review_count: null, google_business_profile: null, facts: [] }
+        ],
+        ranking: {
+          criterion: 'google_rating',
+          direction: 'desc',
+          evidence: [
+            { provider: 'Client Co', value: 5, source_url: 'https://src.example/1', observed_at: '2026-09-01' },
+            { provider: 'Rival Air', value: 4, source_url: 'https://src.example/2', observed_at: '2026-09-01' }
+          ],
+          order: ['Client Co', 'Rival Air']
+        }
+      }
+    ]);
+    writeSitemap(repo, 'site-1', 'review_or_comparison', [
+      { url_path: '/about', slug: 'about', page_kind: 'about', display_title: 'About' },
+      { url_path: '/top-a', slug: 'top-a', page_kind: 'topn_list', display_title: 'Top A', providers: ['Client Co', 'Rival Air'] }
+    ]);
+    writeLinkPlan(repo, 'site-1', 'rank', [
+      { slug: 'top-a', page_kind: 'topn_list' }
+    ], 'top-a');
+    writePage(repo, 'site-1', 'top-a', 'topn_list', BODY);
+    writeBriefWith(repo, 'site-1', 'top-a', 'topn_list', {
+      planned_topn_slug: 'top-a',
+      ranked_window: { start: 2, length: 2 },
+      client_link: CLIENT
+    });
+    writeEvidence(repo, 'site-1', 'top-a');
+    writeWeaveManifest(repo, 'site-1', [{ slug: 'top-a', kind: 'topn_list' }]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const entry = readRepairs(repo).repairs.find((e) => e.unit_id === 'site-1/top-a');
+    expect(entry, 'a repair entry for top-a exists').not.toBeUndefined();
+    const brief = JSON.parse(fs.readFileSync(repairSpecAbs(repo, entry!), 'utf8')) as Record<string, unknown>;
+    // The planned-page assignment would draw {1,2}; the saved window wins.
+    expect(brief.ranked_window).toEqual({ start: 2, length: 2 });
+    expect(validateBriefSchema(brief), JSON.stringify(validateBriefSchema.errors)).toBe(true);
+  });
+
+  // Criterion 4: a dilutor-choice repair brief passes the page brief schema
+  // even when the persona carries the real 1.1.0 about_title (RED at base:
+  // the hand-built choice brief copies the whole identity object).
+  test('a dilutor-choice repair brief validates against the page brief schema', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeProviders(repo);
+    writePersona(repo, 'site-1');
+    const personaFile = path.join(repo.artifact, 'site-1', '01-persona', 'persona.json');
+    const personaDoc = JSON.parse(fs.readFileSync(personaFile, 'utf8')) as { editorial_identity: Record<string, unknown> };
+    personaDoc.editorial_identity = { ...IDENTITY, about_title: 'The Fixture Desk' };
+    writeJson(personaFile, personaDoc);
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
+    writeSitemap(repo, 'site-1', 'info_or_blog', [
+      { url_path: '/about', slug: 'about', page_kind: 'about', display_title: 'About' },
+      { url_path: '/page-01', slug: 'page-01', page_kind: 'article', display_title: 'Page One' }
+    ]);
+    writeDilutors(repo, 'site-1', {
+      'page-01': [{ url: 'https://old.example/res', title: 'Old Resource' }],
+      about: [{ url: 'https://dilutor.example/about-ref', title: 'About reference' }]
+    });
+    const dilutorBody = 'intro.\n\nsee [Old Resource](' + OLD_URL + ') here.\n';
+    writePage(repo, 'site-1', 'page-01', 'article', dilutorBody);
+    writeEvidence(repo, 'site-1', 'page-01');
+    writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article' }]);
+    writeLedger(repo, ['site-1'], [
+      {
+        cycle_id: 'cycle-1',
+        opened_at: '2026-09-02T00:00:00Z',
+        sites: [cycleSite('site-1', [
+          pendingIdea({ kind: 'dilutor_refresh', idea_id: 'idea-d1', replace_url: OLD_URL, candidate_urls: [NEW_A, NEW_B] })
+        ])],
+        gate_intent: null
+      }
+    ]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const entry = readRepairs(repo).repairs.find((e) => e.unit_id === 'site-1/dilutor-choice-cycle-1-idea-d1');
+    expect(entry, 'a choice repair entry exists').not.toBeUndefined();
+    const brief = JSON.parse(fs.readFileSync(repairSpecAbs(repo, entry!), 'utf8')) as Record<string, unknown>;
+    expect(validateBriefSchema(brief), JSON.stringify(validateBriefSchema.errors)).toBe(true);
+    expect(brief.editorial_identity).toEqual(IDENTITY);
+    expect(brief.update).toMatchObject({ cycle_id: 'cycle-1', bound_body_sha256: null });
+    const prepChoice: { title: string } = JSON.parse(fs.readFileSync(
+      path.join(WORKTREE, '.claude/skills/write-satellite-content/test/fixtures/page-brief-baseline/site-2/dilutor-choice-cycle-1-idea-d1.json'),
+      'utf8'
+    ));
+    expect(brief.title).toBe(prepChoice.title);
   });
 });
