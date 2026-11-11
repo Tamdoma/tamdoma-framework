@@ -7927,5 +7927,10 @@ describe('page-brief-construction', () => {
     expect(validateBriefSchema(brief), JSON.stringify(validateBriefSchema.errors)).toBe(true);
     expect(brief.editorial_identity).toEqual(IDENTITY);
     expect(brief.update).toMatchObject({ cycle_id: 'cycle-1', bound_body_sha256: null });
+    const prepChoice: { title: string } = JSON.parse(fs.readFileSync(
+      path.join(WORKTREE, '.claude/skills/write-satellite-content/test/fixtures/page-brief-baseline/site-2/dilutor-choice-cycle-1-idea-d1.json'),
+      'utf8'
+    ));
+    expect(brief.title).toBe(prepChoice.title);
   });
 });
