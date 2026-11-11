@@ -295,6 +295,84 @@ describe('build gate refusal', () => {
     expect(diffSnapshots(before, treeSnapshot(peerRoot))).toEqual([]);
   });
 
+  test('a body repeat against package template text refuses, writes the package-side request, and survives body repair through prep and build', () => {
+    // Criterion 1 + 5: a body-vs-late-text group pairs a content-lane
+    // carrier (site-3's page body) with a design-lane carrier (site-9's
+    // saved package template). The refusal writes only the carrier's
+    // request; repairing the body side clears the group while the package
+    // request stays pending and unconsumed through design-prep and the
+    // next build.
+    const repeated = 'Shared drain guidance every site keeps verbatim.';
+    resetNetwork((sites) => sites.map((s) => {
+      if (s.siteId === 'site-3') return { ...s, body: 'Lead-in for site-3 only.\n\n' + repeated + '\n' };
+      if (s.siteId === 'site-9' || s.siteId === 'site-10') return { ...s, package: { ...s.package, headerText: 'Unique header for ' + s.siteId + '.' } };
+      return s;
+    }));
+    const templatePath = join(net.networkRoot, 'site-9', '05-design-system', 'site-design', 'templates', 'home.html');
+    writeFileSync(templatePath, '<main><p>' + repeated + '</p>{{{body}}}</main>\n');
+    const requestFile = join('site-9', '05-design-system', 'design-review-request.json');
+    const requestPath = join(net.networkRoot, requestFile);
+    const packageDirPath = join(net.networkRoot, 'site-9', '05-design-system', 'site-design');
+
+    const beforeControl = treeSnapshot(net.controlRoot);
+    const beforeNetwork = treeSnapshot(net.networkRoot);
+    const refused = runSites(['--sites', 'site-3']);
+    expect(refused.status).toBe(1);
+    expect(refused.stderr).toContain('NETWORK_TEXT_REPEAT');
+    expect(refused.stderr).toContain('site-3');
+    expect(refused.stderr).toContain('site-9');
+    expect(refused.stderr).toContain('carrier site-9');
+    expect(refused.stderr).toContain('templates/home.html');
+    // The full protected-write barrier: ledger/control and every site
+    // byte-identical except the carrier's request file the gate writes.
+    expect(diffSnapshots(beforeControl, treeSnapshot(net.controlRoot))).toEqual([]);
+    expect(diffSnapshots(beforeNetwork, treeSnapshot(net.networkRoot))).toEqual([requestFile]);
+    const request = JSON.parse(readFileSync(requestPath, 'utf8'));
+    expect(request.consumed_at).toBeUndefined();
+    expect(request.reasons.some((r: string) => r.startsWith('SITE_PACKAGE_TEXT_REPEAT'))).toBe(true);
+    const packageSnapshot = treeSnapshot(packageDirPath);
+
+    // Repair only the body side; the package bytes and its request stay.
+    const repaired = 'Repaired body for site-3 stands alone now.\n';
+    const site3 = join(net.networkRoot, 'site-3', '04-content');
+    writeFileSync(join(site3, 'pages', 'home.md'),
+      '---\ntitle: site-3 home\nmeta_description: A page about site-3 services.\n---\n\n' + repaired);
+    writeFileSync(join(site3, 'bodies', 'home.body.md'), repaired);
+    writeFileSync(join(site3, 'evidence', 'home.json'), JSON.stringify({
+      generation: { body_sha256: createHash('sha256').update('\n' + repaired).digest('hex') },
+      topic_bindings: [], claim_bindings: [], quotations: []
+    }, null, 2) + '\n');
+    expect(diffSnapshots(packageSnapshot, treeSnapshot(packageDirPath))).toEqual([]);
+
+    // design-prep reads the retained request: its only gate reason is
+    // dead, so no repair unit, no blocked row, no consumption.
+    mkdirSync(join(net.networkRoot, '00-network'), { recursive: true });
+    writeFileSync(join(net.networkRoot, '00-network', 'homepage-directions.json'), JSON.stringify(
+      Array.from({ length: 10 }, (_v, i) => ({
+        site_id: 'site-' + (i + 1),
+        direction: 'direction-' + (i + 1),
+        kinds: { home: 'home-idea-' + (i + 1) },
+        arrangements: { home: 'one-column' },
+        lockup: 'separate', pinning: 'static'
+      }))
+    ));
+    const prep = runDesignPrep();
+    expect(prep.status).toBe(0);
+    expect(handoffFiles().filter((name) => name.startsWith('site-'))).toEqual([]);
+    expect(JSON.parse(readFileSync(blockedPath(), 'utf8'))).toEqual([]);
+    const afterPrep = JSON.parse(readFileSync(requestPath, 'utf8'));
+    expect(afterPrep.consumed_at).toBeUndefined();
+    expect(afterPrep.reasons).toEqual(request.reasons);
+
+    // The next build on the same network passes the text gate (the slim
+    // fixture then fails on a post-gate input, never on the gate).
+    const built = runSites(['--sites', 'site-3']);
+    expect(built.status).toBe(1);
+    expect(built.stderr).not.toContain('NETWORK_TEXT_REPEAT');
+    expect(built.stderr).not.toContain('NETWORK_TEXT_INPUT');
+    expect(JSON.parse(readFileSync(requestPath, 'utf8')).consumed_at).toBeUndefined();
+  });
+
   test('a read-only package with pre-rule CSS copy does not block another site build', () => {
     resetNetwork((sites) => sites.map((site) => {
       if (site.siteId === 'site-9') return { ...site, package: { ...site.package, headerText: 'Unique site-9 header.' } };
