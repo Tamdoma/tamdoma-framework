@@ -85,6 +85,8 @@ Run:
 bun .claude/skills/arch-plan-satellite-network/scripts/network-plan.ts --config <network_config_path> --control-root <control_root> --artifact-root <artifact_root> [--now <iso>] [--preview]
 ```
 
+Finish an interrupted replan by running the plan command again before continuing the walk. If a killed writer left `ledger.json.lock`, the operator removes that lock only after confirming no writer is active, then reruns the plan.
+
 ## Output
 
 `init` and a writing `plan` print the network ledger path on success; `--preview` prints the report described above. `init` writes the ledger and `00-network/persona-seeds.json`; `plan` writes the eight per-site artifacts above and reads the research fit judgment at `00-network/dilutor-eligibility.json`, which a fresh plan cannot run without; a cycle-free recorded rerun applies the same gate against the pages this run emits (the emitted-title projection), so replan research freezes the fit under `--pages plan` before re-entering. That rerun also re-derives each affected site's `04-content/link-plan.json`/`dilutors.json` through the fresh allocation path and keeps the recorded bytes when the masked pair (no `generated_at`/`verified_at`) matches, replacing both files together when it does not. Ledger mutations go through `updateNetworkLedger` in `.claude/workspaces/seo/satellite-network/scripts/satellite-ledger.ts`; instruction-level ledger writes use `satellite-ledger-cli.ts` beside it.
