@@ -98,25 +98,20 @@ export function ledgerFilePositions(dir: string): number[] {
 export function publishLedgerFile(dir: string, name: string, body: string): 'saved' | 'kept' {
   const target = path.join(dir, name);
   for (;;) {
-    fs.mkdirSync(dir, { recursive: true });
     const tmp = path.join(dir, `.pub-${process.pid}-${crypto.randomBytes(6).toString('hex')}`);
-    fs.writeFileSync(tmp, body);
-    let linked = false;
     try {
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(tmp, body);
       fs.linkSync(tmp, target);
-      linked = true;
-    } catch (error: unknown) {
+      return 'saved';
+    } catch (error) {
       const code = (error as NodeJS.ErrnoException).code;
-      try { fs.unlinkSync(tmp); } catch { /* tmp vanished with the folder */ }
       if (code === 'EEXIST') return 'kept';
       if (code === 'ENOENT') continue;
       throw error;
     } finally {
-      if (linked) {
-        try { fs.unlinkSync(tmp); } catch { /* already gone */ }
-      }
+      fs.rmSync(tmp, { force: true });
     }
-    return 'saved';
   }
 }
 
@@ -126,13 +121,17 @@ export function publishLedgerFile(dir: string, name: string, body: string): 'sav
  * session's folder takes the turn.
  */
 export function mkdirLedgerDir(dir: string): boolean {
-  fs.mkdirSync(path.dirname(dir), { recursive: true });
-  try {
-    fs.mkdirSync(dir);
-    return true;
-  } catch (error: unknown) {
-    if ((error as NodeJS.ErrnoException).code === 'EEXIST') return false;
-    throw error;
+  for (;;) {
+    try {
+      fs.mkdirSync(path.dirname(dir), { recursive: true });
+      fs.mkdirSync(dir);
+      return true;
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      if (code === 'EEXIST') return false;
+      if (code === 'ENOENT') continue;
+      throw error;
+    }
   }
 }
 
