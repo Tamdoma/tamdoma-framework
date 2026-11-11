@@ -198,6 +198,34 @@ describe('citation rule delivery', () => {
   });
 });
 
+describe('rule statements reach each context once', () => {
+  // satellite-writer-contract criterion 7: the shared files deliver each
+  // rule once — no quickref or phase copy beside the Contracts section.
+  const COPY_RULE_TEXT = "repeats another network site's authored sentence verbatim";
+
+  test('a create context carries the copy rule once', () => {
+    const text = build({ skillName: 'write-satellite-batch', handoffPath: pageBatchHandoff });
+    expect(text).toContain('## Contracts');
+    expect(countOccurrences(text, COPY_RULE_TEXT), 'copy rule restated beside the shared file').toBe(1);
+  });
+
+  test('a repair context carries the copy rule once', () => {
+    const text = build({ skillName: 'write-satellite-batch', handoffPath: repairBatchHandoff });
+    expect(countOccurrences(text, COPY_RULE_TEXT), 'copy rule restated beside the shared file').toBe(1);
+  });
+
+  test('the verify route carries the copy rule once', () => {
+    const text = build({ skillName: 'write-satellite-content', handoffPath: routedHandoff, routeArg: 'verify' });
+    expect(text).toContain('## Contracts');
+    expect(countOccurrences(text, COPY_RULE_TEXT), 'copy rule restated beside the shared file').toBe(1);
+  });
+
+  test('a citation-kind context carries the inline-credit instruction once', () => {
+    const text = build({ skillName: 'write-satellite-batch', handoffPath: pageBatchHandoff });
+    expect(countOccurrences(text, 'link the supporting words in that sentence to the profile URL'), 'inline credit form restated beside the shared file').toBe(1);
+  });
+});
+
 describe('retired wording leaves the writer surfaces', () => {
   // The printed sentences a writer could copy and the lowercase codes a
   // repair unit resolves. Both retire with this leaf.
