@@ -43,14 +43,22 @@ afterAll(() => {
 });
 
 test('B-F1: a recorder cannot append to the legacy key after conversion', () => {
+  // A same-boot stamp with the grace pinned elapsed: a foreign boot would
+  // convert before the lister is consulted (D1a) and never exercise the
+  // legacy append this regression guards. The null lister holds the first
+  // write in legacy until the release callback swaps to an empty list.
   core.mutateHookStateStrict((state) => {
-    state.agent_ledger_transition = { boot_id: 'old-boot', cutoff_ms: 0 };
+    state.agent_ledger_transition = {
+      boot_id: original.readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim(),
+      cutoff_ms: 0
+    };
     state.agent_lifecycle = { 'conversion-race:anchor': {
       session_id: 'conversion-race', agent_id: 'anchor', launched_agents: [],
       launched_shells: [], events: [], updated_at: Date.now()
     } };
   });
   const restoreLister: () => void = ledger.setLedgerProcessLister(() => null);
+  const restoreGrace: () => void = ledger.setLedgerGraceMs(0);
   let converted: boolean = false;
   operations.unlinkSync = (file: fs.PathLike): void => {
     original.unlinkSync(file);
@@ -69,7 +77,7 @@ test('B-F1: a recorder cannot append to the legacy key after conversion', () => 
     expect(tracking.readLedgerEntry(state, 'conversion-race', 'first')?.events).toEqual([{ kind: 'start', at: 1 }]);
     expect(tracking.readLedgerEntry(state, 'conversion-race', 'converter')?.events).toEqual([{ kind: 'start', at: 2 }]);
     expect(state.agent_lifecycle).toBeUndefined();
-  } finally { restoreLister(); }
+  } finally { restoreLister(); restoreGrace(); }
 });
 
 test('B-F2: a missing hint uses the persisted flag for readers and every recorder', () => {

@@ -472,21 +472,27 @@ describe('criterion 4: conversion', () => {
 
   test('an unreadable process list keeps the root not converted', () => {
     const mod = ledger();
-    // A same-boot stamp long past the grace: an earlier boot would convert
-    // without scanning (D1a), so the unreadable list is exercised on the
-    // current boot where every pre-stamp process can still count.
+    // A same-boot stamp long past a zeroed grace: an earlier boot would
+    // convert without scanning (D1a), so the unreadable list is exercised
+    // on the current boot where every pre-stamp process can still count.
+    // The temp checkout has no settings.json, so the computed grace is
+    // Infinity; the override makes the elapsed-grace gate pass.
     mutateHookStateStrict((state) => {
       state.agent_ledger_transition = {
         boot_id: fs.readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim(),
         cutoff_ms: 0
       };
     });
-    const restore = mod.setLedgerProcessLister(() => null);
+    let listed = false;
+    const restore = mod.setLedgerProcessLister(() => { listed = true; return null; });
+    const restoreGrace = mod.setLedgerGraceMs(0);
     try {
       expect(mode()).toBe('legacy');
+      expect(listed, 'the process list gate is reached').toBe(true);
       expect(readHookState(true).agent_ledger_converted).toBeUndefined();
     } finally {
       restore();
+      restoreGrace();
     }
   });
 
