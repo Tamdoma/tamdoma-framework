@@ -43,6 +43,14 @@ const { parse: parseScript } = createRequire(import.meta.url)("@babel/parser") a
 const realSpawn = Bun.spawn;
 const realRmSync = rmSync; // fs rm cannot be stubbed by wrangler test stubs; aliased for symmetry with realSpawn
 
+declare global {
+  // Set by the capture init script inside every captured document; typed
+  // here so Node-side evaluate callbacks and the serialized init function
+  // need no casts.
+  var __captureCounts: { fetch: number; xhr: number } | undefined;
+  var __captureLoadDone: boolean | undefined;
+}
+
 export type DeclaredAdditions = {
   routes: string[];
   folders: string[];
@@ -712,14 +720,68 @@ const captureRoute = async (
     loaded = false;
     const navReq = docNavSinceFramenav;
     docNavSinceFramenav = null;
+    // A committed document re-runs the init script, so its counters restart
+    // at zero; the Node side resets here the same way. A script request of
+    // the previous document delivered after this point can still inflate
+    // seenScriptRequests by one — a narrow residual masking window,
+    // accepted because the abandoned entry pruning below already treats
+    // that document's in-flight requests as finished.
+    seenScriptRequests = 0;
     for (const [abandoned] of pending) {
-      if (abandoned !== navReq) pending.delete(abandoned);
+      if (abandoned !== navReq) {
+        const kind: string = abandoned.resourceType();
+        if (kind === "fetch" || kind === "xhr") seenScriptRequests -= 1;
+        pending.delete(abandoned);
+      }
     }
+    if (seenScriptRequests < 0) seenScriptRequests = 0;
   };
+
+  // A script-started request is counted in the renderer at call time, so a
+  // request whose requestWillBeSent is still in flight to Node keeps
+  // pageStarts ahead of seenScriptRequests instead of slipping past the
+  // settle boundary unseen — the delivery lag that let a load-handler
+  // fetch escape under suite load. fetch and XHR cover the scripted class
+  // (including fetches an iframe's own script starts); declarative resource
+  // tags stay covered by the quiet window below.
+  let seenScriptRequests = 0;
+  const onScriptRequest = (req: Request): void => {
+    const kind: string = req.resourceType();
+    if (kind === "fetch" || kind === "xhr") seenScriptRequests += 1;
+  };
+  await context.addInitScript(() => {
+    // Plain JavaScript only: this function's source is serialized into the
+    // page, so type syntax would reach the renderer unparseable.
+    const counts = { fetch: 0, xhr: 0 };
+    globalThis.__captureCounts = counts;
+    globalThis.__captureLoadDone = false;
+    globalThis.fetch = new Proxy(globalThis.fetch, {
+      apply(target, thisArg, args) {
+        counts.fetch += 1;
+        return Reflect.apply(target, thisArg, args);
+      }
+    });
+    XMLHttpRequest.prototype.send = new Proxy(XMLHttpRequest.prototype.send, {
+      apply(target, thisArg, args) {
+        counts.xhr += 1;
+        return Reflect.apply(target, thisArg, args);
+      }
+    });
+    // This listener registers before any page script, so it runs first in
+    // the load dispatch; a zero-delay task queued from inside it runs only
+    // after the whole dispatch task, i.e. after every load handler —
+    // including a handler that starts a fetch — has executed. Node-side
+    // load events can arrive before the renderer finishes dispatching the
+    // real event, so this flag is the settlement-relevant signal.
+    globalThis.addEventListener("load", () => {
+      setTimeout(() => { globalThis.__captureLoadDone = true; }, 0);
+    });
+  });
 
   await context.route("**/*", invoke);
   context.on("serviceworker", onServiceWorker);
   page.on("request", onRequest);
+  page.on("request", onScriptRequest);
   page.on("requestfinished", onFinished);
   page.on("requestfailed", onFailed);
   page.on("load", onLoad);
@@ -728,18 +790,45 @@ const captureRoute = async (
   // A quiet check is only proof while no request event can still be in
   // flight to Node: pageTask is a renderer round-trip, but requestWillBeSent
   // rides a different CDP emitter and can arrive after it under load. The
-  // quiet condition must therefore survive one bounded real-time window.
+  // quiet condition must therefore survive one bounded real-time window,
+  // and for the scripted request class must additionally not run ahead of
+  // the renderer's own started count.
   const settleQuietWindowMs = 100;
   const settle = async (): Promise<void> => {
     // One page task: a real macrotask that lets response-driven microtasks
     // and chained work run and start their requests before the next check.
-    const pageTask = async (): Promise<void> => {
-      await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    // The renderer-side started counts ride the same round-trips, so a
+    // check that answers them is never behind an undelivered
+    // requestWillBeSent for a fetch or XHR.
+    const pageTask = async (): Promise<{ starts: number; loadDone: boolean } | null> => {
+      const main = await page.evaluate(
+        () => new Promise((resolve) => setTimeout(resolve, 0)).then(() => ({
+          counts: globalThis.__captureCounts,
+          loadDone: globalThis.__captureLoadDone === true
+        }))
+      );
+      if (main.counts === undefined) return null;
+      let total: number = main.counts.fetch + main.counts.xhr;
+      for (const frame of page.frames()) {
+        if (frame === page.mainFrame()) continue;
+        let counts: { fetch: number; xhr: number } | undefined;
+        try {
+          counts = await frame.evaluate(() => globalThis.__captureCounts);
+        } catch {
+          // The frame navigated away mid-check; its requests abort and
+          // their terminal events arrive as delivered traffic.
+          continue;
+        }
+        if (counts !== undefined) total += counts.fetch + counts.xhr;
+      }
+      return { starts: total, loadDone: main.loadDone };
     };
     let quietSince: number | null = null;
     while (true) {
-      await pageTask();
-      if (loaded && pending.size === 0) {
+      const pageSide: { starts: number; loadDone: boolean } | null = await pageTask();
+      const quiet: boolean = loaded && pending.size === 0
+        && (pageSide === null || (pageSide.loadDone && pageSide.starts <= seenScriptRequests));
+      if (quiet) {
         const now = Date.now();
         if (quietSince === null) quietSince = now;
         else if (now - quietSince >= settleQuietWindowMs) return;
@@ -792,6 +881,7 @@ const captureRoute = async (
     // in flight, so its fulfill fails with "Route is already handled!".
     // captureSite's context.close() ends those handlers instead.
     page.removeListener("request", onRequest);
+    page.removeListener("request", onScriptRequest);
     page.removeListener("requestfinished", onFinished);
     page.removeListener("requestfailed", onFailed);
     page.removeListener("load", onLoad);

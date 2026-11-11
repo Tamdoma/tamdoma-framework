@@ -10338,6 +10338,40 @@ test("capture waits for the current document load after a previous document load
   }
 }, 300000);
 
+test("capture settles a fetch the page starts inside its own load handler", async () => {
+  globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => await originalFetch(input, init));
+  // A request initiated while the load event dispatches is part of the
+  // settled document's request chain: its requestWillBeSent can still be
+  // in flight to Node when Node-side checks observe quiet, so settlement
+  // must compare the renderer's started count against delivered events.
+  const served = await serveHttp((req, res) => {
+    const pathname: string = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
+    if (pathname === "/") {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(
+        "<!doctype html><script>addEventListener('load', () => fetch('/late.txt?w=' + innerWidth));</script>",
+      );
+      return;
+    }
+    if (pathname === "/late.txt") {
+      res.writeHead(200, { "content-type": "text/plain" }).end("late");
+      return;
+    }
+    res.writeHead(404).end();
+  });
+  try {
+    const capture: SiteCapture = await captureSite({ baseUrl: served.url, routes: ["/"], browser: sharedCaptureBrowser });
+    for (const width of ["390", "1440"]) {
+      const record = capture.routes["/"].responses.find((response) => {
+        const url: URL = new URL(response.url);
+        return url.pathname === "/late.txt" && url.searchParams.get("w") === width;
+      });
+      expect(record?.sha256).toBe(createHash("sha256").update("late").digest("hex"));
+    }
+  } finally {
+    await served.close();
+  }
+}, 300000);
+
 test("capture defaults its settle bound to the current 30 s", async () => {
   globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => await originalFetch(input, init));
   const served = await serveHttp((req, res) => {
