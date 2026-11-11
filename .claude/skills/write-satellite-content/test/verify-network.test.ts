@@ -8647,6 +8647,20 @@ describe('network text inventory', () => {
     }
   });
 
+  test('early inventory output identifies a compared source file and the build closing pass', async () => {
+    const repo: RepoFixture = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    invSite(repo, 'site-1');
+    const result: RunResult = await runVerify(repo, writeGateHandoff(repo));
+    expect(result.code, result.stderr).toBe(0);
+    const log: string = fs.readFileSync(path.join(repo.control, 'verify', 'verify.log'), 'utf8');
+    const sources: string = log.split('\n').find((line) => line.startsWith('compared_sources:'))!;
+    expect(sources).toContain('04-content/pages/page-01.md');
+    expect(log).toContain('closing_comparison: build');
+  });
+
   test('criterion 9: the run reports compared sources and never claims the network clean', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
