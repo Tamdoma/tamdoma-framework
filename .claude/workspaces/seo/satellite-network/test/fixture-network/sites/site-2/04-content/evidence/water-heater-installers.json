@@ -1,9 +1,9 @@
 {
-  "meta_description": "Five Tucson plumbing companies ranked by Google rating, with what each listing shows and how to choose among them for a water heater job.",
+  "meta_description": "Compare the first through fifth of 8 Tucson water heater installers by Google rating, with review counts and tips for choosing among them.",
   "applied_ideas": [],
   "claim_bindings": [
     {
-      "claim": "4.9 rating across 612 reviews",
+      "claim": "4.9",
       "provider": "Cottonwood Plumbing & Drain",
       "dossier_ref": {
         "kind": "google_rating",
@@ -13,7 +13,7 @@
       "observed_at": "2026-05-01"
     },
     {
-      "claim": "4.9 rating across 612 reviews",
+      "claim": "612",
       "provider": "Cottonwood Plumbing & Drain",
       "dossier_ref": {
         "kind": "google_review_count",
@@ -23,7 +23,7 @@
       "observed_at": "2026-05-01"
     },
     {
-      "claim": "4.6 rating across 431 reviews",
+      "claim": "4.6",
       "provider": "Copper State Rooter",
       "dossier_ref": {
         "kind": "google_rating",
@@ -33,7 +33,7 @@
       "observed_at": "2026-05-01"
     },
     {
-      "claim": "4.6 rating across 431 reviews",
+      "claim": "431",
       "provider": "Copper State Rooter",
       "dossier_ref": {
         "kind": "google_review_count",
@@ -43,7 +43,7 @@
       "observed_at": "2026-05-01"
     },
     {
-      "claim": "4.5 rating across 388 reviews",
+      "claim": "4.5",
       "provider": "Sonoran Flow Works",
       "dossier_ref": {
         "kind": "google_rating",
@@ -53,7 +53,7 @@
       "observed_at": "2026-05-01"
     },
     {
-      "claim": "4.5 rating across 388 reviews",
+      "claim": "388",
       "provider": "Sonoran Flow Works",
       "dossier_ref": {
         "kind": "google_review_count",
@@ -63,7 +63,7 @@
       "observed_at": "2026-05-01"
     },
     {
-      "claim": "4.4 rating across 356 reviews",
+      "claim": "4.4",
       "provider": "Desert Line Plumbing",
       "dossier_ref": {
         "kind": "google_rating",
@@ -73,7 +73,7 @@
       "observed_at": "2026-05-01"
     },
     {
-      "claim": "4.4 rating across 356 reviews",
+      "claim": "356",
       "provider": "Desert Line Plumbing",
       "dossier_ref": {
         "kind": "google_review_count",
@@ -83,7 +83,7 @@
       "observed_at": "2026-05-01"
     },
     {
-      "claim": "4.3 rating across 290 reviews",
+      "claim": "4.3",
       "provider": "Catalina Pipe Services",
       "dossier_ref": {
         "kind": "google_rating",
@@ -93,7 +93,7 @@
       "observed_at": "2026-05-01"
     },
     {
-      "claim": "4.3 rating across 290 reviews",
+      "claim": "290",
       "provider": "Catalina Pipe Services",
       "dossier_ref": {
         "kind": "google_review_count",
@@ -108,64 +108,64 @@
       "anchor_text": "Cottonwood Plumbing & Drain",
       "target_url": "https://cottonwood-plumbing.example/",
       "verdict": "YES",
-      "rationale": "Branded client name in its own rank-one entry."
-    },
-    {
-      "anchor_text": "Department of Energy page on tankless or demand-type water heaters",
-      "target_url": "https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962",
-      "verdict": "YES",
-      "rationale": "Page covers tankless water heaters, matching the tank versus tankless sentence."
-    },
-    {
-      "anchor_text": "WaterSense labeled bathroom sink faucets and accessories",
-      "target_url": "https://www.epa.gov/sites/default/files/2017-01/documents/ws-products-factsheet-bathroom-faucets.pdf",
-      "verdict": "YES",
-      "rationale": "EPA factsheet on faucets, matching the sentence about fixture swaps."
-    },
-    {
-      "anchor_text": "report on the EPA revising its WaterSense-labeled faucets specification",
-      "target_url": "https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
-      "verdict": "YES",
-      "rationale": "ASPE Pipeline article matching its title, fits the fixture companion sentence."
+      "rationale": "Branded link on the client's own ranked entry."
     },
     {
       "anchor_text": "4.9 rating across 612 reviews",
       "target_url": "https://www.google.com/maps/place/Synthetic-cottonwood-plumbing-drain-tucson",
       "verdict": "YES",
-      "rationale": "Profile link supporting the rating and review count."
+      "rationale": "Profile link crediting Cottonwood Plumbing & Drain's Google rating and review count."
     },
     {
       "anchor_text": "4.6 rating across 431 reviews",
       "target_url": "https://www.google.com/maps/place/Synthetic-copper-state-rooter-tucson",
       "verdict": "YES",
-      "rationale": "Profile link supporting the rating and review count."
+      "rationale": "Profile link crediting Copper State Rooter's Google rating and review count."
     },
     {
       "anchor_text": "4.5 rating across 388 reviews",
       "target_url": "https://www.google.com/maps/place/Synthetic-sonoran-flow-works-tucson",
       "verdict": "YES",
-      "rationale": "Profile link supporting the rating and review count."
+      "rationale": "Profile link crediting Sonoran Flow Works's Google rating and review count."
     },
     {
       "anchor_text": "4.4 rating across 356 reviews",
       "target_url": "https://www.google.com/maps/place/Synthetic-desert-line-plumbing-tucson",
       "verdict": "YES",
-      "rationale": "Profile link supporting the rating and review count."
+      "rationale": "Profile link crediting Desert Line Plumbing's Google rating and review count."
     },
     {
       "anchor_text": "4.3 rating across 290 reviews",
       "target_url": "https://www.google.com/maps/place/Synthetic-catalina-pipe-services-tucson",
       "verdict": "YES",
-      "rationale": "Profile link supporting the rating and review count."
+      "rationale": "Profile link crediting Catalina Pipe Services's Google rating and review count."
+    },
+    {
+      "anchor_text": "tankless or demand-type water heaters",
+      "target_url": "https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962",
+      "verdict": "YES",
+      "rationale": "Department of Energy page on tankless water heaters fits a water heater installer page."
+    },
+    {
+      "anchor_text": "the EPA revising its specification for WaterSense-labeled faucets",
+      "target_url": "https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
+      "verdict": "YES",
+      "rationale": "Anchor matches the ASPE Pipeline article title on a neighboring plumbing topic."
+    },
+    {
+      "anchor_text": "factsheet on WaterSense labeled bathroom sink faucets and accessories",
+      "target_url": "https://www.epa.gov/sites/default/files/2017-01/documents/ws-products-factsheet-bathroom-faucets.pdf",
+      "verdict": "YES",
+      "rationale": "Anchor matches the EPA factsheet title on a neighboring plumbing topic."
     }
   ],
-  "anchor_judgments_body_sha256": "abf8153f81de59ed34ca1208ff3546e32f5d1c31b83782f7e266ef73b4be7a39",
+  "anchor_judgments_body_sha256": "9c1ae5b28499a911e14d77eb59f6ea8616e424ae01ddd9255e40369f3e2f923c",
   "_schema_version": "1.0.0",
   "slug": "water-heater-installers",
   "topic_bindings": [],
   "refusals": [],
   "generation": {
     "source": "session",
-    "body_sha256": "abf8153f81de59ed34ca1208ff3546e32f5d1c31b83782f7e266ef73b4be7a39"
+    "body_sha256": "9c1ae5b28499a911e14d77eb59f6ea8616e424ae01ddd9255e40369f3e2f923c"
   }
 }

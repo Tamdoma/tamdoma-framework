@@ -8,10 +8,10 @@
     "4"
   ],
   "grant": "fixture-weave re-record under the 2026-11-11 operator grant",
-  "source_revision": "93475295dd0fb68f52fe430c18d72dc2b03b3fe8",
-  "consumer_revision": "93475295dd0fb68f52fe430c18d72dc2b03b3fe8",
-  "recorded_at_utc": "2026-11-11T14:50:32.557Z",
-  "cycle_id": "fixture-weave-rerecord-2026-11-11T14-46-53-064Z",
+  "source_revision": "2e176e391455a4eb31cd9ea1a21aba85a9cbc740",
+  "consumer_revision": "2e176e391455a4eb31cd9ea1a21aba85a9cbc740",
+  "recorded_at_utc": "2026-11-11T16:21:43.442Z",
+  "cycle_id": "fixture-weave-rerecord-2026-11-11T16-19-21-544Z",
   "units": [
     "water-heater-installers"
   ],
@@ -30,7 +30,7 @@
   ],
   "sessions": [
     {
-      "session_id": "98ff88fd-0b1a-4d4c-894f-5c8f6ed33383",
+      "session_id": "d2753880-5beb-40b9-abf8-aeebf52b2108",
       "argv": [
         "claude",
         "-p",
@@ -46,12 +46,12 @@
       "dispatches": [
         {
           "skill": "meta-batch-slot-6",
-          "tool_use_id": "toolu_01REhqnLbRFfZ3h4TWVV2oR2"
+          "tool_use_id": "toolu_017x5z7qsaYherv1xA15d7cc"
         }
       ]
     },
     {
-      "session_id": "1c119e85-3e0b-471d-8cad-140edc2dfa85",
+      "session_id": "c168f322-02a1-45ab-8d0a-c18109aa4435",
       "argv": [
         "claude",
         "-p",
@@ -67,12 +67,12 @@
       "dispatches": [
         {
           "skill": "write-satellite-content",
-          "tool_use_id": "toolu_018ELNP8RTmJnWgAyJQqy4QZ"
+          "tool_use_id": "toolu_01EEHpXaczUAoBW1T5fJQPuJ"
         }
       ]
     }
   ],
-  "total_cost_usd": 0.7914589999999999,
+  "total_cost_usd": 0.7167011999999999,
   "planted_chrome_defects": [],
   "verify_gate_rounds": 2,
   "copy_judgment_sessions": 1,
@@ -118,5 +118,5 @@
     ]
   },
   "carried_copy_findings": [],
-  "wall_seconds": 224
+  "wall_seconds": 147
 }

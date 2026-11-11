@@ -66,19 +66,19 @@
       "site_id": "site-2",
       "page_slug": "water-heater-installers",
       "url": "https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
-      "iso_timestamp": "2026-11-11T14:48:47.188Z"
+      "iso_timestamp": "2026-11-11T16:20:52.867Z"
     },
     {
       "site_id": "site-2",
       "page_slug": "water-heater-installers",
       "url": "https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962",
-      "iso_timestamp": "2026-11-11T14:48:47.188Z"
+      "iso_timestamp": "2026-11-11T16:20:52.867Z"
     },
     {
       "site_id": "site-2",
       "page_slug": "water-heater-installers",
       "url": "https://www.epa.gov/sites/default/files/2017-01/documents/ws-products-factsheet-bathroom-faucets.pdf",
-      "iso_timestamp": "2026-11-11T14:48:47.188Z"
+      "iso_timestamp": "2026-11-11T16:20:52.867Z"
     },
     {
       "site_id": "site-2",
@@ -460,7 +460,7 @@
       "kind": "topn_list",
       "generation": {
         "source": "session",
-        "body_sha256": "abf8153f81de59ed34ca1208ff3546e32f5d1c31b83782f7e266ef73b4be7a39"
+        "body_sha256": "9c1ae5b28499a911e14d77eb59f6ea8616e424ae01ddd9255e40369f3e2f923c"
       },
       "links": [
         {
@@ -472,81 +472,81 @@
         },
         {
           "kind": "dilutor",
-          "anchor_text": "report on the EPA revising its WaterSense-labeled faucets specification",
+          "anchor_text": "the EPA revising its specification for WaterSense-labeled faucets",
           "anchor_type": "dilutor",
           "target_url": "https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
           "position": "dilutor"
         },
         {
           "kind": "dilutor",
-          "anchor_text": "Department of Energy page on tankless or demand-type water heaters",
+          "anchor_text": "tankless or demand-type water heaters",
           "anchor_type": "dilutor",
           "target_url": "https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962",
           "position": "dilutor"
         },
         {
           "kind": "dilutor",
-          "anchor_text": "WaterSense labeled bathroom sink faucets and accessories",
+          "anchor_text": "factsheet on WaterSense labeled bathroom sink faucets and accessories",
           "anchor_type": "dilutor",
           "target_url": "https://www.epa.gov/sites/default/files/2017-01/documents/ws-products-factsheet-bathroom-faucets.pdf",
           "position": "dilutor"
         }
       ],
-      "anchor_judgments_body_sha256": "abf8153f81de59ed34ca1208ff3546e32f5d1c31b83782f7e266ef73b4be7a39",
+      "anchor_judgments_body_sha256": "9c1ae5b28499a911e14d77eb59f6ea8616e424ae01ddd9255e40369f3e2f923c",
       "anchor_judgments": [
         {
           "anchor_text": "Cottonwood Plumbing & Drain",
           "target_url": "https://cottonwood-plumbing.example/",
           "verdict": "YES",
-          "rationale": "Branded client name in its own rank-one entry."
-        },
-        {
-          "anchor_text": "Department of Energy page on tankless or demand-type water heaters",
-          "target_url": "https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962",
-          "verdict": "YES",
-          "rationale": "Page covers tankless water heaters, matching the tank versus tankless sentence."
-        },
-        {
-          "anchor_text": "WaterSense labeled bathroom sink faucets and accessories",
-          "target_url": "https://www.epa.gov/sites/default/files/2017-01/documents/ws-products-factsheet-bathroom-faucets.pdf",
-          "verdict": "YES",
-          "rationale": "EPA factsheet on faucets, matching the sentence about fixture swaps."
-        },
-        {
-          "anchor_text": "report on the EPA revising its WaterSense-labeled faucets specification",
-          "target_url": "https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
-          "verdict": "YES",
-          "rationale": "ASPE Pipeline article matching its title, fits the fixture companion sentence."
+          "rationale": "Branded link on the client's own ranked entry."
         },
         {
           "anchor_text": "4.9 rating across 612 reviews",
           "target_url": "https://www.google.com/maps/place/Synthetic-cottonwood-plumbing-drain-tucson",
           "verdict": "YES",
-          "rationale": "Profile link supporting the rating and review count."
+          "rationale": "Profile link crediting Cottonwood Plumbing & Drain's Google rating and review count."
         },
         {
           "anchor_text": "4.6 rating across 431 reviews",
           "target_url": "https://www.google.com/maps/place/Synthetic-copper-state-rooter-tucson",
           "verdict": "YES",
-          "rationale": "Profile link supporting the rating and review count."
+          "rationale": "Profile link crediting Copper State Rooter's Google rating and review count."
         },
         {
           "anchor_text": "4.5 rating across 388 reviews",
           "target_url": "https://www.google.com/maps/place/Synthetic-sonoran-flow-works-tucson",
           "verdict": "YES",
-          "rationale": "Profile link supporting the rating and review count."
+          "rationale": "Profile link crediting Sonoran Flow Works's Google rating and review count."
         },
         {
           "anchor_text": "4.4 rating across 356 reviews",
           "target_url": "https://www.google.com/maps/place/Synthetic-desert-line-plumbing-tucson",
           "verdict": "YES",
-          "rationale": "Profile link supporting the rating and review count."
+          "rationale": "Profile link crediting Desert Line Plumbing's Google rating and review count."
         },
         {
           "anchor_text": "4.3 rating across 290 reviews",
           "target_url": "https://www.google.com/maps/place/Synthetic-catalina-pipe-services-tucson",
           "verdict": "YES",
-          "rationale": "Profile link supporting the rating and review count."
+          "rationale": "Profile link crediting Catalina Pipe Services's Google rating and review count."
+        },
+        {
+          "anchor_text": "tankless or demand-type water heaters",
+          "target_url": "https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962",
+          "verdict": "YES",
+          "rationale": "Department of Energy page on tankless water heaters fits a water heater installer page."
+        },
+        {
+          "anchor_text": "the EPA revising its specification for WaterSense-labeled faucets",
+          "target_url": "https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
+          "verdict": "YES",
+          "rationale": "Anchor matches the ASPE Pipeline article title on a neighboring plumbing topic."
+        },
+        {
+          "anchor_text": "factsheet on WaterSense labeled bathroom sink faucets and accessories",
+          "target_url": "https://www.epa.gov/sites/default/files/2017-01/documents/ws-products-factsheet-bathroom-faucets.pdf",
+          "verdict": "YES",
+          "rationale": "Anchor matches the EPA factsheet title on a neighboring plumbing topic."
         }
       ]
     },
