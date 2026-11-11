@@ -740,6 +740,7 @@ export async function runPlan(cli: PlanCli): Promise<string> {
     ]);
     return ledgerPath;
   } catch (error) {
+    if (cli.preview === true) throw error;
     const siteId = (error as { planSiteId?: string }).planSiteId ?? null;
     const details = (error as { details?: unknown }).details;
     const errorText = (error as Error).message + (details === undefined ? '' : ' ' + JSON.stringify(details));
