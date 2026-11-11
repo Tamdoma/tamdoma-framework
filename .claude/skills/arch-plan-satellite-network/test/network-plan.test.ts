@@ -4067,6 +4067,7 @@ describe('predeploy replan route', () => {
     // multiset must match. A child that exits 0 reached no kill point, so a
     // planKillPoint call removed from the product turns this test red.
     const killChild = resolve(import.meta.dir, 'replan-kill-child.ts');
+    const lockPath = ledgerPath + '.lock';
     const runOnce = async (probe: string | null): Promise<{ artifacts: Map<string, string>; ledger: ReturnType<typeof maskedLedger> }> => {
       const configPath = await setupNetwork(twoCityConfig);
       await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
@@ -4090,12 +4091,45 @@ describe('predeploy replan route', () => {
         });
         const errText = (await childErr).toString('utf8');
         expect(exit.signal, probe + ': the writer must die by SIGKILL at its point, got exit ' + String(exit.code) + ' stderr: ' + errText).toBe('SIGKILL');
+        if (probe.startsWith('ledger-mutation:')) {
+          // The writer died holding the lock directory. The documented
+          // recovery: the child is dead (its exit event just fired), so the
+          // operator removes the stale ledger.json.lock, then reruns.
+          expect(existsSync(lockPath), probe + ': the killed writer leaves the stale lock the skill documents').toBe(true);
+          rmSync(lockPath, { recursive: true, force: true });
+        }
       }
       await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
       return { artifacts: maskedArtifacts(), ledger: maskedLedger() };
     };
     const reference = await runOnce(null);
-    for (const probe of ['cycle-drop', 'rename:site-2', 'rename-file:site-1:03-ia/sitemap.json', 'choices-delete', 'phase-entries', 'ledger-write']) {
+    // One kill arm per write step: the cycle drop and its in-lock mutation,
+    // every staged file boundary plus the temp-write/rename gap on both
+    // configured sites (the mixed link-plan/dilutors pair included), the
+    // choices delete, and the phase-log write before, at, and inside the
+    // locked mutation.
+    const planFiles = [
+      '01-persona/persona.json',
+      '01-persona/persona-log.json',
+      '02-schema/schema.json',
+      '03-ia/sitemap.json',
+      '04-content/dilutors.json',
+      '04-content/link-plan.json',
+      '06-images/slot-plan.json'
+    ];
+    const probes = [
+      'cycle-drop',
+      'ledger-mutation:cycle-drop',
+      ...['site-1', 'site-2'].flatMap((siteId) => planFiles.flatMap((file) => [
+        'rename-file:' + siteId + ':' + file,
+        'rename-tmp:' + siteId + ':' + file
+      ])),
+      'choices-delete',
+      'phase-entries',
+      'ledger-write',
+      'ledger-mutation:phase-entries'
+    ];
+    for (const probe of probes) {
       const arm = await runOnce(probe);
       expect([...arm.artifacts.keys()].sort(), probe + ': file set matches the reference').toEqual([...reference.artifacts.keys()].sort());
       for (const [rel, hash] of arm.artifacts) {

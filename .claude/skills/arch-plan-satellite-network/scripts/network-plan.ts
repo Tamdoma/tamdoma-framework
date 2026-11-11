@@ -112,7 +112,8 @@ const TMP_SUFFIX = '.plan-tmp';
 
 // predeploy-replan-route: a test hook that fires at one commit boundary
 // ('cycle-drop', 'rename:<siteId>', 'rename-file:<siteId>:<relPath>',
-// 'choices-delete', 'phase-entries', 'ledger-write') so an interrupted-run
+// 'rename-tmp:<siteId>:<relPath>', 'choices-delete', 'phase-entries',
+// 'ledger-write', 'ledger-mutation:<boundary>') so an interrupted-run
 // recovery path is exercisable. Production never installs a probe.
 let planKillProbe: ((point: string) => void) | null = null;
 export function setPlanKillProbe(fn: ((point: string) => void) | null): void {
@@ -438,10 +439,15 @@ function preservedDilutors(root: string, siteId: string): DilutorsFile {
 }
 
 async function appendPlanEntries(ledgerPath: string, entries: PhaseLogEntry[]): Promise<void> {
-  // Kill point before the ledger write itself: a writer killed between the
-  // last artifact rename and this append leaves a rerun-ready state.
+  // Kill points before and inside the ledger write: a writer killed between
+  // the last artifact rename and this append, or holding the lock mid
+  // mutation, both leave rerun-ready states (the second behind the stale
+  // lock the skill documents).
   planKillPoint('ledger-write');
-  await updateNetworkLedger(ledgerPath, (ledger) => ({ ...ledger, phase_log: [...ledger.phase_log, ...entries] }));
+  await updateNetworkLedger(ledgerPath, (ledger) => {
+    planKillPoint('ledger-mutation:phase-entries');
+    return { ...ledger, phase_log: [...ledger.phase_log, ...entries] };
+  });
 }
 
 interface PlanResult {
@@ -696,7 +702,10 @@ export async function runPlan(cli: PlanCli): Promise<string> {
     // gone — the same calculation, still safe to repeat.
     planKillPoint('cycle-drop');
     if (!live.live && cycles.length > 0) {
-      await updateNetworkLedger(ledgerPath, (next) => ({ ...next, update_cycles: [] }));
+      await updateNetworkLedger(ledgerPath, (next) => {
+        planKillPoint('ledger-mutation:cycle-drop');
+        return { ...next, update_cycles: [] };
+      });
     }
 
     // Commit boundary 2: staged files rename into place site by site.
@@ -710,6 +719,9 @@ export async function runPlan(cli: PlanCli): Promise<string> {
           const tmpPath = file.absPath + TMP_SUFFIX;
           await mkdir(dirname(file.absPath), { recursive: true });
           await writeFile(tmpPath, file.bytes);
+          // A writer killed here leaves the written .plan-tmp beside the
+          // recorded file; the rerun's fresh write overwrites it.
+          planKillPoint('rename-tmp:' + siteId + ':' + file.relPath);
           await rename(tmpPath, file.absPath);
         }
       } catch (error) {
