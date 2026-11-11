@@ -588,7 +588,7 @@ export async function runPlan(cli: PlanCli): Promise<string> {
   // keeps today's update path; everything else replans fresh.
   const live = await networkLiveStatus(networkId, config, ledger, cli.artifactRoot);
   if (live.pendingDeploys.length > 0) {
-    halt('PLAN_NETWORK_LIVE', networkId + ': ' + live.pendingDeploys.join(', ') + ' hold ' + '09-deploy/deploy_pending.json; resolve the unfinished deploy first');
+    halt('PLAN_NETWORK_LIVE', networkId + ': ' + live.pendingDeploys.join(', ') + ' hold 09-deploy/deploy_pending.json; the next network deploy run\'s reconciliation clears this record, never replan');
   }
   if (live.live && cycles.length === 0) {
     halt('PLAN_NETWORK_LIVE', networkId + ': ' + [...live.deployed].join(', ') + ' deployed with no recorded cycle history');
