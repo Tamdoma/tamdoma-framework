@@ -160,6 +160,18 @@ describe('build gate refusal', () => {
     expect(r.stderr).toContain('NETWORK_TEXT_REPEAT');
   });
 
+  test('a missing declared package stylesheet refuses before any write', () => {
+    resetNetwork((sites) => sites.map((site) => site.siteId === 'site-3'
+      ? { ...site, drop: ['05-design-system/site-design/site.css'] }
+      : site));
+    const before: Map<string, string> = treeSnapshot(runRoot);
+    const result: { status: number; stdout: string; stderr: string } = runSites();
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('NETWORK_TEXT_INPUT');
+    expect(result.stderr).toContain('site-3/05-design-system/site-design/site.css');
+    expect(diffSnapshots(before, treeSnapshot(runRoot))).toEqual([]);
+  });
+
   test('a worked site with a missing late source halts NETWORK_TEXT_INPUT naming site and file', () => {
     resetNetwork((sites) => sites.map((s) => s.siteId === 'site-7' ? { ...s, drop: ['04-content/home-display.json'] } : s));
     const r = runSites();
