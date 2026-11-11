@@ -976,7 +976,9 @@ function packageText(content: string): PackageTextUnit[] {
     const parts: string[] = role === 'prose'
       ? text.split('\n').flatMap(sentenceTexts)
       : [text.trim()].filter((part) => part !== '');
-    parts.forEach((part, index) => out.push({ field: field + '.text[' + index + ']', text: part, role, plan }));
+    parts.forEach((part, index) => {
+      out.push({ field: field + '.text[' + index + ']', text: part, role, plan });
+    });
   };
   for (const element of elements) {
     for (const attr of ['alt', 'title', 'aria-label', 'placeholder'] as const) {
