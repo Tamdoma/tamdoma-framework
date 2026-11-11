@@ -870,7 +870,7 @@ function collectSite(
         if (spec.claims.length > 0) {
           try {
             assertFieldClaimCoverage(spec.text, spec.claims, geo);
-            exempt = true;
+            exempt = spec.claims.some((binding) => normalizeSentence(binding.claim) === normalizeSentence(spec.text));
           } catch {
             exempt = false;
           }
