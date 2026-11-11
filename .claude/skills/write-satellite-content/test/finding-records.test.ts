@@ -70,16 +70,26 @@ const batchHandoff = (name: string, items: Record<string, unknown>[]): string =>
   });
 
 // The base's kind table read at test time, never a hand-copied copy: the
-// AKROGON_BASE revision's verify-network ITEM_KIND block parsed back into a
-// code->kind map. Post-merge (AKROGON_BASE unset) the comparison is against
-// the merge-base, still the incoming truth at review time.
+// AKROGON_BASE revision's ITEM_KIND parsed back into a code->kind map.
+// verify-network.ts owns the table on bases before this leaf; on bases
+// carrying the moved owner (a post-merge base, or this leaf's own commits)
+// it reads finding-records.ts instead. The check still compares live
+// ITEM_KIND against whatever table the chosen base names.
 const baseKinds = (): Record<string, string> => {
   const rev = process.env.AKROGON_BASE
     ?? execFileSync('git', ['merge-base', 'HEAD', 'origin/main'], { cwd: REPO_ROOT, encoding: 'utf8' }).trim();
-  const source = execFileSync('git', ['show', rev + ':' + VERIFY_REL], { cwd: REPO_ROOT, encoding: 'utf8' });
-  const block = /const ITEM_KIND: Record<string, string> = \{([\s\S]*?)\};/.exec(source);
-  expect(block, 'base ITEM_KIND block found').not.toBeNull();
-  return Object.fromEntries([...block![1].matchAll(/(\w+):\s*'(\w+)'/g)].map((m) => [m[1], m[2]]));
+  const entries = (source: string): Record<string, string> => {
+    const block = /const ITEM_KIND: Record<string, string> = \{([\s\S]*?)\};/.exec(source);
+    if (block !== null) return Object.fromEntries([...block[1].matchAll(/(\w+):\s*'(\w+)'/g)].map((m) => [m[1], m[2]]));
+    return Object.fromEntries([...source.matchAll(/^ {2}(\w+): \{ kind: '(\w+)'/gm)].map((m) => [m[1], m[2]]));
+  };
+  const verifySource = execFileSync('git', ['show', rev + ':' + VERIFY_REL], { cwd: REPO_ROOT, encoding: 'utf8' });
+  const kinds = entries(verifySource);
+  if (Object.keys(kinds).length > 0) return kinds;
+  const recordsSource = execFileSync('git', ['show', rev + ':' + RECORDS_REL], { cwd: REPO_ROOT, encoding: 'utf8' });
+  const moved = entries(recordsSource);
+  expect(Object.keys(moved).length, 'a kind table found at ' + rev).toBeGreaterThan(0);
+  return moved;
 };
 
 describe('finding records', () => {

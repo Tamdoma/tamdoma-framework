@@ -210,7 +210,9 @@ describe('chrome label owner context', () => {
       // comparison base predates each append. With AKROGON_BASE unset (HEAD)
       // or after these leaves land, the base build already carries both.
       // Expected text: the base output, plus each missing section spliced in
-      // live order immediately before `## Log facts`.
+      // live order — the procedure lands before the display rule, the display
+      // rule before `## Log facts`. When the base already carries one section
+      // the other splices ahead of it, not at the log-facts anchor.
       const baseLacksDisplay = !source.includes('display-copy-rule.md');
       const baseLacksProcedure = !source.includes('repair-page-procedure.md');
       const displayRuleSection =
@@ -233,12 +235,13 @@ describe('chrome label owner context', () => {
         expect(live.status === 'fail' ? live.reason : 'ok', c.name + ' live').toBe('ok');
         expect(baseResult.status === 'fail' ? baseResult.reason : 'ok', c.name + ' base').toBe('ok');
         if (live.status === 'ok' && baseResult.status === 'ok') {
-          const inserted =
-            (c.pageRepairDelta && baseLacksProcedure ? procedureSection : '') +
-            (c.displayRuleDelta && baseLacksDisplay ? displayRuleSection : '');
-          const expected = inserted === ''
-            ? baseResult.text
-            : baseResult.text.replace('## Log facts', inserted + '## Log facts');
+          let expected = baseResult.text;
+          if (c.displayRuleDelta && baseLacksDisplay) {
+            expected = expected.replace('## Log facts', displayRuleSection + '## Log facts');
+          }
+          if (c.pageRepairDelta && baseLacksProcedure) {
+            expected = expected.replace(/## Rule: display copy|## Log facts/, (anchor) => procedureSection + anchor);
+          }
           expect(live.text, c.name + ' differs from the expected context').toBe(expected);
         }
       }
