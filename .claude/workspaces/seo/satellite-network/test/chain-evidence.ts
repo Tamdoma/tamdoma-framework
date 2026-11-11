@@ -123,7 +123,9 @@ export const chainEvidenceInputs = async (ctx: ChainEvidenceContext): Promise<Re
       'content.bodies': await treeHashOrEmpty(join(contentDir, 'bodies')),
       'content.briefs': await treeHashOrEmpty(join(contentDir, 'briefs')),
       'content.evidence': await treeHashOrEmpty(join(contentDir, 'evidence')),
-      'design_system.chosen_ds': await treeHashOrEmpty(join(siteRoot, '05-design-system', 'site-design')),
+      // plan-inputs.json is design-prep's admission record, not a render
+      // input: the renderer never reads it, so the binding skips it.
+      'design_system.chosen_ds': await treeHashOrEmpty(join(siteRoot, '05-design-system', 'site-design'), ['plan-inputs.json']),
       'build.variant_assignment': await hashFileBytes(join(siteRoot, '07-build', 'variant-assignment.json')),
       ...networkInputs
     };

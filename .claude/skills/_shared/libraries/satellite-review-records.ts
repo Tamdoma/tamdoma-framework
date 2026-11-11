@@ -702,9 +702,9 @@ export const hashFileBytes = async (filePath: string): Promise<string> => {
   return createHash("sha256").update(bytes).digest("hex");
 };
 
-export const treeHashOrEmpty = async (dirPath: string): Promise<string> =>
+export const treeHashOrEmpty = async (dirPath: string, exclusions: string[] = []): Promise<string> =>
   existsSync(dirPath)
-    ? treeHash(dirPath, [])
+    ? treeHash(dirPath, exclusions)
     : createHash("sha256").update("").digest("hex");
 
 // Lenient read of the package hash the capture was bound to. An unreadable or
