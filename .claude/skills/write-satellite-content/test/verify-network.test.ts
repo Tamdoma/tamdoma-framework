@@ -8539,8 +8539,9 @@ describe('network text inventory', () => {
     writeConfig(repo, ['site-1', 'site-2']);
     writeLedger(repo, ['site-1', 'site-2'], null);
     writeProviders(repo);
-    invSite(repo, 'site-1', { body: 'site-1 opens here.\n\n## ' + shared + '\n' });
+    invSite(repo, 'site-1', { body: 'site-1 opens here.\n\n## ' + shared + '\n', meta: 'first local note' });
     invSite(repo, 'site-2', {
+      meta: 'second local note',
       display: { schema_version: 1, headline: { text: shared, claims: [] }, lines: [] }
     });
     const result: RunResult = await runVerify(repo, writeGateHandoff(repo));
