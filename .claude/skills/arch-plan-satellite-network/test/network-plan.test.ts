@@ -652,6 +652,34 @@ test('an invalid ledger-recorded domain name halts the run before any plan file 
   expect(entries.length === entriesBefore + 1 && entries[entries.length - 1].status === 'failed', 'the run may only append the failed phase entry').toBe(true);
 });
 
+test('recorded URL components halt the plan before writing artifacts', async () => {
+  const configPath: string = await setupNetwork(twoCityConfig);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
+  const invalidNames: readonly string[] = ['file:///tmp', 'user@x.com', 'x.com/path', 'x.com?key=value', 'x.com#part'];
+  for (const name of invalidNames) {
+    await writeSiteDomain(networkId, 'site-1', { mode: 'new', name: 'site-1.example', status: 'planned' });
+    await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+    const baseline: Map<string, Buffer> = artifactBytes();
+    const configBefore: Buffer = readFileSync(configPath);
+    const configHashBefore: NetworkLedger['config_hash'] = readLedger().config_hash;
+    const entriesBefore: number = readLedger().phase_log.length;
+    await writeSiteDomain(networkId, 'site-1', { mode: 'new', name, status: 'planned' });
+    const error: Error = await planError(configPath, NOW);
+    expect(error.message, name).toContain('site-1');
+    expect(error.message, name).toContain(name);
+    const after: Map<string, Buffer> = artifactBytes();
+    expect(after.size, name).toBe(baseline.size);
+    for (const [path, bytes] of baseline) {
+      expect(after.get(path)?.equals(bytes), name + ': ' + path).toBe(true);
+    }
+    expect(readFileSync(configPath).equals(configBefore), name).toBe(true);
+    expect(readLedger().config_hash, name).toBe(configHashBefore);
+    expect(readLedger().phase_log.length, name).toBe(entriesBefore + 1);
+    expect(lastPlanEntry().status, name).toBe('failed');
+  }
+});
+
 interface SchemaAuthor {
   '@type'?: string;
   name?: string;
