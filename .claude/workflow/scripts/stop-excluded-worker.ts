@@ -34,7 +34,7 @@ import {
   closeSessionEndedAttempt,
   handoffWritePaths,
   isNeverForked,
-  lifecycleKey,
+  readLedgerEntry,
   readHookState,
   recordDeclaredRoots,
   recordTermination,
@@ -486,7 +486,7 @@ async function closeEndedSession(
   const worker = isNeverForked(dispatch) ? null : sessionWorker(dispatch);
   const entry: AgentLifecycleEntry | null | undefined = worker === null
     ? null
-    : readHookState(true).agent_lifecycle?.[lifecycleKey(dispatch.session_id, worker.agentId)];
+    : readLedgerEntry(readHookState(true), dispatch.session_id, worker.agentId);
   if (entry === undefined) {
     throw new StopRefusal('STOP_EXCLUDED_WORKER_UNRESOLVED', 'dispatch ' + windowKey + ' has no worker lifecycle ledger to prove its launched shell outputs');
   }

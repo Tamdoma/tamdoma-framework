@@ -3,6 +3,12 @@ import { spawnSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
 import { forkPromptEntry } from './harness/paged-prompt';
+import {
+  convertForTest,
+  ledgerConvertedEnv,
+  mutateLedgerEntry,
+  seedLedgerEntry
+} from './harness/ledger-harness';
 
 /**
  * phase-advance-replays Test
@@ -272,6 +278,7 @@ function resetAll(): void {
   fs.rmSync(path.join(TEMP_ROOT, '.temp'), { recursive: true, force: true });
   resetWorkspaceCache();
   fs.mkdirSync(orchestratorDir(), { recursive: true });
+  if (ledgerConvertedEnv()) convertForTest();
   // Without config.md the Write/Edit hook's ensureSpecExists copies the whole
   // spec template over state.md, silently discarding the phase tuple.
   fs.writeFileSync(path.join(TEST_SPEC_ROOT, 'config.md'), [
@@ -1171,9 +1178,8 @@ function seedSuspendedRecord(skill: string, phase: string, blueprintName: string
         ...stop
       }
     };
-    s.agent_lifecycle = s.agent_lifecycle || {};
-    s.agent_lifecycle[worker.session_id + ':' + worker.agent_id] = entry;
   });
+  seedLedgerEntry(entry);
   return { abs: h.abs, handoff: h.handoff, key, opened };
 }
 
@@ -1413,10 +1419,8 @@ test('replay: suspended record completes when the retained stop passes the rule'
       entry.events.push({ kind: 'stop', at: 0, outcome: 'suspended' });
     });
   // Align the ledger stop with the retained suspended_stop.at.
-  setHookField((s: any) => {
-    const record = s.skill_dispatches[rec.key];
-    const entry = s.agent_lifecycle['sess-replay:agent-replay-s'];
-    entry.events[0].at = record.suspended_stop.at;
+  mutateLedgerEntry('sess-replay', 'agent-replay-s', (entry) => {
+    entry.events[0].at = dispatches()[rec.key].suspended_stop.at;
     entry.events[0].outcome = 'suspended';
   });
   writeLogFor(rec.handoff);
@@ -1438,17 +1442,16 @@ test('replay: suspended record stays unresolved when the child stopped only afte
       entry.events.push({ kind: 'stop', at: 0, outcome: 'suspended' });
     });
   const stopAt = dispatches()[rec.key].suspended_stop.at;
-  setHookField((s: any) => {
-    const entry = s.agent_lifecycle['sess-replay:agent-replay-c'];
+  mutateLedgerEntry('sess-replay', 'agent-replay-c', (entry) => {
     entry.events[0].at = stopAt;
-    // The child's terminal stop lands after the worker's stop: it never
-    // makes that stop terminal.
-    s.agent_lifecycle['sess-replay:child-1'] = {
-      session_id: 'sess-replay', agent_id: 'child-1',
-      launched_agents: [], launched_shells: [],
-      events: [{ kind: 'stop', at: stopAt + 50, outcome: 'terminal' }],
-      updated_at: stopAt + 50
-    };
+  });
+  // The child's terminal stop lands after the worker's stop: it never
+  // makes that stop terminal.
+  seedLedgerEntry({
+    session_id: 'sess-replay', agent_id: 'child-1',
+    launched_agents: [], launched_shells: [],
+    events: [{ kind: 'stop', at: stopAt + 50, outcome: 'terminal' }],
+    updated_at: stopAt + 50
   });
   writeLogFor(rec.handoff);
 
@@ -1468,11 +1471,9 @@ test('replay: suspended record stays unresolved when the worker resumed', () => 
     {}, (entry) => {
       entry.events.push({ kind: 'stop', at: 0, outcome: 'suspended' }, { kind: 'start', at: 1 });
     });
-  setHookField((s: any) => {
-    const record = s.skill_dispatches[rec.key];
-    const entry = s.agent_lifecycle['sess-replay:agent-replay-r'];
-    entry.events[0].at = record.suspended_stop.at;
-    entry.events[1].at = record.suspended_stop.at + 5;
+  mutateLedgerEntry('sess-replay', 'agent-replay-r', (entry) => {
+    entry.events[0].at = dispatches()[rec.key].suspended_stop.at;
+    entry.events[1].at = dispatches()[rec.key].suspended_stop.at + 5;
   });
   writeLogFor(rec.handoff);
 
@@ -1493,9 +1494,8 @@ test('replay: suspended record from an offered worker without a handback reports
     { permission_mode: 'auto' }, (entry) => {
       entry.events.push({ kind: 'stop', at: 0, outcome: 'suspended', offer: { state: 'offered', detail: null } });
     });
-  setHookField((s: any) => {
-    const record = s.skill_dispatches[rec.key];
-    s.agent_lifecycle['sess-replay:agent-replay-h'].events[0].at = record.suspended_stop.at;
+  mutateLedgerEntry('sess-replay', 'agent-replay-h', (entry) => {
+    entry.events[0].at = dispatches()[rec.key].suspended_stop.at;
   });
   writeLogFor(rec.handoff);
 
@@ -1523,18 +1523,21 @@ test('replay: not-offered worker suspended record replays terminal from its froz
       entry.events.push({ kind: 'stop', at: 0, outcome: 'suspended', offer: { state: 'not-offered', detail: null }, message: 'FORK-DONE' });
     });
   setHookField((s: any) => {
-    const record = s.skill_dispatches[rec.key];
-    record.expected_pin = HAIKU_PIN;
-    const stopAt = record.suspended_stop.at;
-    s.agent_lifecycle[P11_SESSION + ':' + P11_FORK_AGENT].events[0].at = stopAt;
+    s.skill_dispatches[rec.key].expected_pin = HAIKU_PIN;
+  });
+  {
+    const stopAt = dispatches()[rec.key].suspended_stop.at;
+    mutateLedgerEntry(P11_SESSION, P11_FORK_AGENT, (entry) => {
+      entry.events[0].at = stopAt;
+    });
     // The p11 child went terminal before the worker's final stop.
-    s.agent_lifecycle[P11_SESSION + ':' + P11_CHILD_AGENT] = {
+    seedLedgerEntry({
       session_id: P11_SESSION, agent_id: P11_CHILD_AGENT,
       launched_agents: [], launched_shells: [],
       events: [{ kind: 'stop', at: stopAt - 1, outcome: 'terminal' }],
       updated_at: stopAt - 1
-    };
-  });
+    });
+  }
   writeLogFor(rec.handoff);
 
   const r = runRecheck(selectorArgs('hp1', dispatches()[rec.key]));
@@ -1558,17 +1561,20 @@ test('replay: a suspended record without a stored offer re-resolves the recordin
       entry.events.push({ kind: 'stop', at: 0, outcome: 'suspended' });
     });
   setHookField((s: any) => {
-    const record = s.skill_dispatches[rec.key];
-    record.expected_pin = HAIKU_PIN;
-    const stopAt = record.suspended_stop.at;
-    s.agent_lifecycle[P11_SESSION + ':' + P11_FORK_AGENT].events[0].at = stopAt;
-    s.agent_lifecycle[P11_SESSION + ':' + P11_CHILD_AGENT] = {
+    s.skill_dispatches[rec.key].expected_pin = HAIKU_PIN;
+  });
+  {
+    const stopAt = dispatches()[rec.key].suspended_stop.at;
+    mutateLedgerEntry(P11_SESSION, P11_FORK_AGENT, (entry) => {
+      entry.events[0].at = stopAt;
+    });
+    seedLedgerEntry({
       session_id: P11_SESSION, agent_id: P11_CHILD_AGENT,
       launched_agents: [], launched_shells: [],
       events: [{ kind: 'stop', at: stopAt - 1, outcome: 'terminal' }],
       updated_at: stopAt - 1
-    };
-  });
+    });
+  }
   writeLogFor(rec.handoff);
 
   const r = runRecheck(selectorArgs('hp1', dispatches()[rec.key]));
@@ -1619,9 +1625,8 @@ test('replay: unreadable offer evidence keeps the record unresolved naming it ev
         entry.handback = { tool_use_id: 'toolu-seeded-handback', message: 'done', at: 0 };
         entry.events.push({ kind: 'stop', at: 0, outcome: 'suspended' });
       });
-    setHookField((s: any) => {
-      const record = s.skill_dispatches[rec.key];
-      s.agent_lifecycle['sess-replay:agent-replay-u'].events[0].at = record.suspended_stop.at;
+    mutateLedgerEntry('sess-replay', 'agent-replay-u', (entry) => {
+      entry.events[0].at = dispatches()[rec.key].suspended_stop.at;
     });
     writeLogFor(rec.handoff);
 
@@ -1656,14 +1661,11 @@ test('replay: not-offered fork-completion and deferred records rebuild from the 
       }
       // The worker was never offered the handback: its judged stop is
       // terminal with its final report carried on the event.
-      setHookField((s: any) => {
-        s.agent_lifecycle = s.agent_lifecycle || {};
-        s.agent_lifecycle['sess-offered:' + agent] = {
-          session_id: 'sess-offered', agent_id: agent,
-          launched_agents: [], launched_shells: [],
-          events: [{ kind: 'stop', at: rec.opened + 10, outcome: 'terminal', offer: { state: 'not-offered', detail: null }, message }],
-          updated_at: rec.opened + 10
-        };
+      seedLedgerEntry({
+        session_id: 'sess-offered', agent_id: agent,
+        launched_agents: [], launched_shells: [],
+        events: [{ kind: 'stop', at: rec.opened + 10, outcome: 'terminal', offer: { state: 'not-offered', detail: null }, message }],
+        updated_at: rec.opened + 10
       });
       writeLogFor(rec.handoff);
       const r = runRecheck(selectorArgs('hp1', dispatches()[rec.key]));
@@ -1692,9 +1694,8 @@ test('replay: suspended record on a running shell stays unresolved naming it', (
       entry.launched_shells.push('shell-9');
       entry.events.push({ kind: 'stop', at: 0, outcome: 'suspended' });
     });
-  setHookField((s: any) => {
-    const record = s.skill_dispatches[rec.key];
-    s.agent_lifecycle['sess-replay:agent-replay-sh'].events[0].at = record.suspended_stop.at;
+  mutateLedgerEntry('sess-replay', 'agent-replay-sh', (entry) => {
+    entry.events[0].at = dispatches()[rec.key].suspended_stop.at;
   });
   writeLogFor(rec.handoff);
 
@@ -1721,16 +1722,16 @@ function seedSuspendedShells(worker: { session_id: string; agent_id: string; tra
         { kind: 'stop', at: 0, outcome: 'suspended', offer: { state: 'offered', detail: null }, message: 'waiting' }
       );
     });
-  setHookField((s: any) => {
-    const record = s.skill_dispatches[rec.key];
-    const entry = s.agent_lifecycle[worker.session_id + ':' + worker.agent_id];
-    const stopAt = record.suspended_stop.at;
-    entry.events[0].at = stopAt - 10;
-    entry.events[1].at = stopAt;
-    entry.handback.at = stopAt + 5;
-    for (const event of tail(stopAt)) entry.events.push(event);
-    entry.updated_at = stopAt + 5;
-  });
+  {
+    const stopAt = dispatches()[rec.key].suspended_stop.at;
+    mutateLedgerEntry(worker.session_id, worker.agent_id, (entry) => {
+      entry.events[0].at = stopAt - 10;
+      entry.events[1].at = stopAt;
+      entry.handback!.at = stopAt + 5;
+      for (const event of tail(stopAt)) entry.events.push(event as never);
+      entry.updated_at = stopAt + 5;
+    });
+  }
   writeLogFor(rec.handoff);
   return rec;
 }
@@ -1857,15 +1858,12 @@ test('replay: killed-run record completes again from the landed log and transcri
   const transcript = synthPinnedTranscript('agent-killed', 'sess-killed');
   const rec = seedKilledRecord('test-pa-haiku', 'hp1', 'test-adv-haiku',
     { session_id: 'sess-killed', agent_id: 'agent-killed', transcript_path: transcript });
-  setHookField((s: any) => {
-    s.agent_lifecycle = s.agent_lifecycle || {};
-    s.agent_lifecycle['sess-killed:agent-killed'] = {
-      session_id: 'sess-killed', agent_id: 'agent-killed',
-      launched_agents: [], launched_shells: [],
-      handback: { tool_use_id: 'tu-hb', message: 'done report', at: rec.opened + 10 },
-      events: [{ kind: 'stop', at: rec.opened + 11, outcome: 'terminal' }],
-      updated_at: rec.opened + 11
-    };
+  seedLedgerEntry({
+    session_id: 'sess-killed', agent_id: 'agent-killed',
+    launched_agents: [], launched_shells: [],
+    handback: { tool_use_id: 'tu-hb', message: 'done report', at: rec.opened + 10 },
+    events: [{ kind: 'stop', at: rec.opened + 11, outcome: 'terminal' }],
+    updated_at: rec.opened + 11
   });
 
   const r = runRecheck(selectorArgs('hp1', dispatches()[rec.key]));
@@ -1884,15 +1882,12 @@ test('replay: killed-run record with a HALT handback report still blocks with it
   const transcript = synthPinnedTranscript('agent-halt', 'sess-killed', { handbackMessage: 'HALT: MISSING_INPUT units' });
   const rec = seedKilledRecord('test-pa-haiku', 'hp1', 'test-adv-haiku',
     { session_id: 'sess-killed', agent_id: 'agent-halt', transcript_path: transcript });
-  setHookField((s: any) => {
-    s.agent_lifecycle = s.agent_lifecycle || {};
-    s.agent_lifecycle['sess-killed:agent-halt'] = {
-      session_id: 'sess-killed', agent_id: 'agent-halt',
-      launched_agents: [], launched_shells: [],
-      handback: { tool_use_id: 'tu-hb', message: 'HALT: MISSING_INPUT units', at: rec.opened + 10 },
-      events: [{ kind: 'stop', at: rec.opened + 11, outcome: 'terminal' }],
-      updated_at: rec.opened + 11
-    };
+  seedLedgerEntry({
+    session_id: 'sess-killed', agent_id: 'agent-halt',
+    launched_agents: [], launched_shells: [],
+    handback: { tool_use_id: 'tu-hb', message: 'HALT: MISSING_INPUT units', at: rec.opened + 10 },
+    events: [{ kind: 'stop', at: rec.opened + 11, outcome: 'terminal' }],
+    updated_at: rec.opened + 11
   });
 
   const r = runRecheck(selectorArgs('hp1', dispatches()[rec.key]));
@@ -1937,12 +1932,10 @@ test('repair F1: deferred and killed replays require the latest worker stop to r
   const rec = seedDeferredRecord('test-pa-haiku', 'hp1', 'test-adv-haiku',
     { session_id: P6_SESSION, agent_id: P6_CHILD_AGENT, transcript_path: fixtureTranscript('transcript-p6-child') });
   writeLogFor(rec.handoff);
-  setHookField((s: any) => {
-    s.agent_lifecycle = { [P6_SESSION + ':' + P6_CHILD_AGENT]: {
-      session_id: P6_SESSION, agent_id: P6_CHILD_AGENT, launched_agents: [], launched_shells: [],
-      events: [{ kind: 'stop', at: rec.opened + 10, outcome: 'terminal' }, { kind: 'start', at: rec.opened + 20 }],
-      updated_at: rec.opened + 20
-    } };
+  seedLedgerEntry({
+    session_id: P6_SESSION, agent_id: P6_CHILD_AGENT, launched_agents: [], launched_shells: [],
+    events: [{ kind: 'stop', at: rec.opened + 10, outcome: 'terminal' }, { kind: 'start', at: rec.opened + 20 }],
+    updated_at: rec.opened + 20
   });
   const r = runRecheck(selectorArgs('hp1', dispatches()[rec.key]));
   results.push([r.status, Object.keys(hookState().deferred_progressions ?? {}).length]);
@@ -1952,13 +1945,11 @@ test('repair F1: deferred and killed replays require the latest worker stop to r
   blueprintState('test-adv-haiku', 'hp1', 0);
   const rec = seedKilledRecord('test-pa-haiku', 'hp1', 'test-adv-haiku',
     { session_id: 'sess-killed', agent_id: 'agent-killed', transcript_path: synthPinnedTranscript('agent-killed', 'sess-killed') });
-  setHookField((s: any) => {
-    s.agent_lifecycle = { 'sess-killed:agent-killed': {
-      session_id: 'sess-killed', agent_id: 'agent-killed', launched_agents: ['child-live'], launched_shells: [],
-      handback: { tool_use_id: 'tu-hb', message: 'done report', at: rec.opened + 10 },
-      events: [{ kind: 'stop', at: rec.opened + 11, outcome: 'terminal' }, { kind: 'start', at: rec.opened + 12 }, { kind: 'stop', at: rec.opened + 13, outcome: 'suspended' }],
-      updated_at: rec.opened + 13
-    } };
+  seedLedgerEntry({
+    session_id: 'sess-killed', agent_id: 'agent-killed', launched_agents: ['child-live'], launched_shells: [],
+    handback: { tool_use_id: 'tu-hb', message: 'done report', at: rec.opened + 10 },
+    events: [{ kind: 'stop', at: rec.opened + 11, outcome: 'terminal' }, { kind: 'start', at: rec.opened + 12 }, { kind: 'stop', at: rec.opened + 13, outcome: 'suspended' }],
+    updated_at: rec.opened + 13
   });
   const r = runRecheck(selectorArgs('hp1', dispatches()[rec.key]));
   results.push([r.status, dispatches()[rec.key].completion_outcome === 'blocked' ? 1 : 0]);

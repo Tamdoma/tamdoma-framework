@@ -73,7 +73,8 @@ import {
   deriveAgentTranscriptPath,
   deriveSiblingAgentTranscriptPath,
   evaluateAgentStopBefore,
-  lifecycleKey,
+  lifecycleEventPosition,
+  readLedgerEntry,
   noStartAfterStop,
   parseTranscriptLine,
   pendingSkillStopKey,
@@ -278,7 +279,7 @@ function workerTranscript(state: HookStateData, record: SkillDispatch, agentId: 
 function ledgerEntry(state: HookStateData, record: SkillDispatch): AgentLifecycleEntry | null {
   return record.agent_id === undefined
     ? null
-    : state.agent_lifecycle?.[lifecycleKey(record.session_id, record.agent_id)] ?? null;
+    : readLedgerEntry(state, record.session_id, record.agent_id) ?? null;
 }
 
 // Terminal proof for one launched child the ledger cannot prove terminal —
@@ -400,14 +401,15 @@ function rejudgeLatestWorkerStop(state: HookStateData, dispatch: SkillDispatch, 
   | { terminal: { evidence: string | undefined; lastMessage: string | null; recovered: RecoveredChildProof[]; stopIndex: number } }
   | { refused: string } {
   if (agentId === undefined) return { refused: 'no bound worker agent' };
-  const entry = state.agent_lifecycle?.[lifecycleKey(dispatch.session_id, agentId)];
+  const entry = readLedgerEntry(state, dispatch.session_id, agentId);
   if (entry === undefined) return { refused: `no lifecycle evidence for agent ${agentId}` };
-  const stopIndex = entry.events.findLastIndex((event) => event.kind === 'stop');
-  if (stopIndex === -1) return { refused: `no recorded stop for agent ${agentId}` };
+  const stopOffset = entry.events.findLastIndex((event) => event.kind === 'stop');
+  if (stopOffset === -1) return { refused: `no recorded stop for agent ${agentId}` };
+  const stopIndex = lifecycleEventPosition(entry, stopOffset);
   if (!noStartAfterStop(state, dispatch.session_id, agentId, stopIndex)) {
     return { refused: `worker ${agentId} still running` };
   }
-  const latestStop = entry.events[stopIndex];
+  const latestStop = entry.events[stopOffset];
   if (latestStop.outcome === 'terminal') {
     return {
       terminal: {
@@ -668,7 +670,7 @@ function replayForkAttempt(state: HookStateData, attempt: Attempt, held: Paramet
   if (agentId === undefined) {
     return 'refused: no bound worker agent and no forked receipt in the caller transcript';
   }
-  const hasLedger = state.agent_lifecycle?.[lifecycleKey(dispatch.session_id, agentId)] !== undefined;
+  const hasLedger = readLedgerEntry(state, dispatch.session_id, agentId) !== undefined;
   let terminalEvidence: string | undefined;
   let lastMessage: string | null = null;
   let recovered: RecoveredChildProof[] = [];

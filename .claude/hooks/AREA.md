@@ -16,7 +16,7 @@
 - `.claude/hooks/infrastructure/hook-state-core.ts` persists hook state under `.spec/`.
 - `.claude/hooks/infrastructure/halt-signal.ts` decides whether a text holds a halt (`HALT:` at column 0) or failed (`status: failed`) signal line.
 - `.claude/hooks/infrastructure/context-delivery.ts` checks a forked run's delivered context (ten fingerprint pages) from the child transcript inside `completeDispatch`.
-- The `agent_lifecycle` ledger in `hook-state-tracking.ts` records launches, handbacks, starts and stops; `evaluateAgentStop` is the one terminal-stop rule the SubagentStop handler and the held-stop drain share, and its handback obligation is read from the worker transcript's offer evidence (`resolveHandbackOffer` in `effort-evidence.ts`).
+- The agent ledger in `agent-ledger.ts` stores launches, handbacks, starts and stops as one fact per file under `.spec/orchestrator/agent-ledger/sessions/`, first-wins writes free of the state lock; `evaluateAgentStop` is the one terminal-stop rule the SubagentStop handler and the held-stop drain share, and its handback obligation is read from the worker transcript's offer evidence (`resolveHandbackOffer` in `effort-evidence.ts`).
 - Termination records in `hook-state-tracking.ts` are bound to the confirmed attempt (`{session_id, opened_at, tool_use_id}`); all readers go through `terminationForAttempt`, and a pre-binding record matches only an attempt opened before it was written.
 - `.claude/hooks/infrastructure/paths.ts` and `.claude/hooks/infrastructure/path-security.ts` define repository and workspace path rules.
 - `.claude/hooks/validation/` holds validators invoked by pretool and posttool adapters.
@@ -28,7 +28,7 @@
 - The root `bunfig.toml` `[test] preload` installs the spec sandbox, so tests never touch the real `.spec/`; `bun test` must run from the repo root.
 - Never spawn the real hooks against the checkout cwd; tests exercise modules in-process or through `harness/run-hook.ts` inside the sandbox.
 - Tests that install packages call `.claude/skills/_shared/libraries/fixture-install/index.mjs`: the install lands in a per-run `os.tmpdir()` root, never in the committed fixture.
-- Hook state lives in `.spec/orchestrator/.hook-state.json`, cleared by `bun run clean:state`.
+- Hook state lives in `.spec/orchestrator/.hook-state.json` and the agent ledger beside it in `.spec/orchestrator/agent-ledger/`; `bun run clean:state` clears both.
 - Verification gates never execute inside a hook: completions consume `gate_runs` bound to their attempt `{session, window_key, opened_at}` and missing gates block `GATE_UNRUN`; execution happens in `scripts/run-verification-gates.ts` and the recheck/effort-reconcile scripts outside the lease lock.
 
 ## See also

@@ -22,7 +22,7 @@ import { normalizeRepoRelative } from '../infrastructure/paths';
 import { parseHandoffFile } from '../infrastructure/handoff';
 import { emit, exitAllow, readHookStdinJson, writeHookSpecificOutput } from '../infrastructure/hook-logger';
 import { getSkillByName, getSkillEffortPin } from '../infrastructure/skill-registry';
-import { bindDispatchAgent, isSlotSkillName, lifecycleKey, noStartAfterStop, openPendingInlineCompletion, persistForkedSkillReceipt, readHookState, recordSuspendedStop, releaseSlotDispatch, resolveDispatchByWindowKey, stampDispatchForked, takeCompletionNotices } from '../infrastructure/hook-state';
+import { bindDispatchAgent, isSlotSkillName, noStartAfterStop, readLedgerEntry, openPendingInlineCompletion, persistForkedSkillReceipt, readHookState, recordSuspendedStop, releaseSlotDispatch, resolveDispatchByWindowKey, stampDispatchForked, takeCompletionNotices } from '../infrastructure/hook-state';
 import { waitForForkComplete } from '../infrastructure/effort-evidence';
 import { captureHookStdin, captureSkillResponse } from './dispatch-costs';
 import { isLeaseScoped, leaseNow, refreshLease, withLeaseOwner } from '../infrastructure/session-lease';
@@ -171,8 +171,8 @@ async function main(): Promise<void> {
           // record open, and a held terminal stop completes only while no
           // SubagentStart superseded it before this receipt.
           const freshState = sessionId !== null ? readHookState(true) : null;
-          const ledgerEntry = sessionId !== null
-            ? freshState?.agent_lifecycle?.[lifecycleKey(sessionId, forkedReceipt.agentId)]
+          const ledgerEntry = sessionId !== null && freshState !== null
+            ? readLedgerEntry(freshState, sessionId, forkedReceipt.agentId)
             : undefined;
           const stillLatest = sessionId !== null && freshState !== null
             ? noStartAfterStop(freshState, sessionId, forkedReceipt.agentId, held.stop_event_index)

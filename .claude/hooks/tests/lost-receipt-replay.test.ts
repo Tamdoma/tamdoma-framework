@@ -3,6 +3,7 @@ import { spawn, spawnSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
 import { forkPromptEntry } from './harness/paged-prompt';
+import { ledgerConvertedEnv, convertForTest, pushLedgerEvent, readLedgerForTest } from './harness/ledger-harness';
 import type { HookStateData } from '../infrastructure/hook-state';
 
 /**
@@ -180,6 +181,7 @@ function resetAll(): void {
   fs.rmSync(path.join(TEMP_ROOT, '.temp'), { recursive: true, force: true });
   resetWorkspaceCache();
   fs.mkdirSync(orchestratorDir(), { recursive: true });
+  if (ledgerConvertedEnv()) convertForTest();
   fs.writeFileSync(path.join(TEST_SPEC_ROOT, 'config.md'), [
     '---',
     '_schema_version: "1.0.0"',
@@ -681,9 +683,8 @@ test('criterion 2: a suspended latest stop with launched shells and no task snap
   recordAgentStart(SESSION, 'agent-bound-shell');
   recordShellLaunch(SESSION, 'agent-bound-shell', 'shell-lrr-2');
   const boundWorkerT = workerTranscript('agent-bound-shell');
+  pushLedgerEvent(SESSION, 'agent-bound-shell', { kind: 'stop', at: Date.now(), outcome: 'suspended' });
   setHookField((s: any) => {
-    const entry = s.agent_lifecycle[SESSION + ':agent-bound-shell'];
-    entry.events.push({ kind: 'stop', at: Date.now(), outcome: 'suspended' });
     s.skill_dispatches[seed2.key].suspended_stop = {
       at: Date.now(), agent_transcript_path: boundWorkerT, last_assistant_message: 'waiting', conditions: [{ kind: 'shell-running', id: 'shell-lrr-2', detail: 'background shell shell-lrr-2 still running' }]
     };
@@ -908,7 +909,7 @@ function expectNoLedger(key: string, worker: string): void {
   expect(record.claimed_at).toBeUndefined();
   expect(record.completed_at).toBeUndefined();
   expect(record.completion_outcome).toBeUndefined();
-  expect(hookState().agent_lifecycle?.[SESSION + ':' + worker]).toBeUndefined();
+  expect(readLedgerForTest(SESSION, worker)).toBeUndefined();
   expect(pendingStops()[SESSION + ':' + worker]).toBeUndefined();
 }
 
@@ -966,7 +967,7 @@ function expectRefused(label: string, reason: string, opts: Omit<FfrSeedOpts, 'u
   expect(r.stdout + r.stderr, label).toContain('unresolved');
   expect(r.stdout + r.stderr, label).toContain(reason);
   expectUnfinished(seed.key);
-  expect(hookState().agent_lifecycle?.[SESSION + ':' + seed.worker]).toBeUndefined();
+  expect(readLedgerForTest(SESSION, seed.worker)).toBeUndefined();
 }
 
 test('forked-final-reply criterion 2: an offered worker without a handback stays unresolved', () => {
@@ -1037,7 +1038,7 @@ test('B-F1: an expired direct replay refuses without replacing or claiming the a
 test('criterion 2: a competing claim or completion after the judged read stands and recheck adds nothing', () => {
   const judged = (key: string, worker: string) => {
     const record = dispatches()[key];
-    const entry = hookState().agent_lifecycle?.[lifecycleKey(SESSION, worker)];
+    const entry = readLedgerForTest(SESSION, worker);
     const stopIndex = entry.events.map((e: { kind: string }) => e.kind).lastIndexOf('stop');
     return {
       session_id: record.session_id,

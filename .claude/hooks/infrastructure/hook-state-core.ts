@@ -601,6 +601,7 @@ export interface AgentLifecycleEntry {
   // handback never replaces it.
   handback?: AgentLifecycleHandback;
   events: AgentLifecycleEvent[];
+  event_positions?: number[];
   updated_at: number;
 }
 
@@ -671,6 +672,14 @@ export interface HookStateData {
   slot_dispatches?: Record<string, SlotDispatch>;
   pending_skill_stops?: Record<string, PendingSkillStop>;
   agent_lifecycle?: Record<string, AgentLifecycleEntry>;
+  // Set by the first ledger write past the hook-timeout grace with no
+  // pre-stamp checkout process alive (agent-ledger.ts); a state write that
+  // finds it deletes agent_lifecycle instead of preserving it.
+  agent_ledger_converted?: true;
+  // The first-touch stamp the conversion gate compares against: this boot
+  // and the host uptime in ms at stamp time, the same clock /proc process
+  // start times read.
+  agent_ledger_transition?: { boot_id: string; cutoff_ms: number };
   termination_records?: Record<string, ConfirmedTermination>;
   retired_signals?: RetiredSignal[];
   pending_inline_completions?: Record<string, PendingInlineCompletion>;
@@ -780,7 +789,22 @@ function acquireLock(): boolean {
       Atomics.wait(waitBuf, 0, 0, LOCK_RETRY_INTERVAL);
     }
   }
-  console.error('[hook-state] Failed to acquire lock within timeout');
+  // Name the state file's size and its three largest keys so the ledger's
+  // growth is visible the moment a write stalls on the lock.
+  let breakdown = 'none';
+  try {
+    const size = fs.statSync(getStatePath()).size;
+    const keys = Object.entries(JSON.parse(fs.readFileSync(getStatePath(), 'utf8')) as Record<string, unknown>)
+      .map(([key, value]) => ({ key, bytes: Buffer.byteLength(JSON.stringify(value)) }))
+      .sort((a, b) => b.bytes - a.bytes)
+      .slice(0, 3)
+      .map((entry) => `${entry.key} ${entry.bytes}b`)
+      .join(', ');
+    breakdown = `state file ${size} bytes; largest keys: ${keys || 'none'}`;
+  } catch {
+    // Missing or unparseable file: 'none' stands for the breakdown.
+  }
+  console.error(`[hook-state] Failed to acquire lock within timeout; ${breakdown}`);
   return false;
 }
 
@@ -954,6 +978,23 @@ function preserveStrictOwnedState(
   } else {
     delete mergedState.agent_lifecycle;
   }
+  if (currentState.agent_ledger_converted !== undefined) {
+    mergedState.agent_ledger_converted = currentState.agent_ledger_converted;
+  } else {
+    delete mergedState.agent_ledger_converted;
+  }
+  if (currentState.agent_ledger_transition !== undefined) {
+    mergedState.agent_ledger_transition = currentState.agent_ledger_transition;
+  } else {
+    delete mergedState.agent_ledger_transition;
+  }
+  // A converted spec root's ledger lives in fact files: a state write
+  // that finds the flag deletes the key instead of keeping a stale copy,
+  // and a snapshot write from before the conversion can never resurrect
+  // the key or erase the flag and stamp.
+  if (mergedState.agent_ledger_converted === true) {
+    delete mergedState.agent_lifecycle;
+  }
   if (currentState.pending_inline_completions !== undefined) {
     mergedState.pending_inline_completions = currentState.pending_inline_completions;
   } else {
@@ -1050,6 +1091,9 @@ export function resetState(): void {
         fs.unlinkSync(statePath);
       }
     }
+    // The file ledger beside the state file goes with it (literal name:
+    // agent-ledger.ts imports paths, not this module, so no cycle).
+    fs.rmSync(path.join(path.dirname(getStatePath()), 'agent-ledger'), { recursive: true, force: true });
   } catch (e: any) {
     console.error(`[hook-state] Warning: Could not reset state: ${e.message}`);
   }
