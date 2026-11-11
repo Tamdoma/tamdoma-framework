@@ -2896,8 +2896,8 @@ export async function main(args: string[]): Promise<number> {
       'pages: ' + sites.reduce((n, s) => n + s.manifest.pages.length, 0),
       'findings: ' + findings.length,
       ...(compared === null ? [] : [
-        'compared_sources: ' + compared.entries.filter((entry) => !entry.exempt).length,
-        'closing_comparison: ' + compared.entries.length + ' text entries across ' + compared.modes.size + ' sites, ' + repeatGroups(compared).groups.length + ' repeat groups',
+        'compared_sources: ' + [...new Set(compared.entries.map((entry) => entry.file))].sort().join(', '),
+        'closing_comparison: build',
       ]),
       ...overlapRows.map((row) => 'dilutor_overlap: ' + row.url + ' sites ' + row.sites.join(' ') + ' non-keepers ' + row.nonKeepers.join(' ')),
       ...withdrawnAssess.map((row) => 'dilutor_withdrawn: ' + row.url + ' ' + row.site + ' pages ' + row.pages.join(' ') + ': remedy: ' + (row.deployed ? 'publish cadence' : 'run predeploy-dilutor-swap.ts ' + networkId + ' ' + row.url)),
