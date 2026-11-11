@@ -12,8 +12,6 @@ argument-kind: handoff
 output-type: log
 batch:
   parent: dev-build-astro
-  libraries:
-    - libraries/content-separation-patterns.md
   units:
     page: phases/content-extraction
   repairs:

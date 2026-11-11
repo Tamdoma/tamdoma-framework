@@ -12,8 +12,6 @@ argument-kind: handoff
 output-type: log
 batch:
   parent: test-audit-technical-seo
-  libraries:
-    - libraries/schema-structured-data-guide.md
   units:
     schema: planning/schema-recommendation
 ---

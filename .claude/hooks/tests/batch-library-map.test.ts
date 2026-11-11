@@ -124,7 +124,15 @@ test('repairs take the parent map entry; typed repairs select both subroutines (
   const ann = (extra: Record<string, unknown>) => ({ unit_id: 'a', repair: { kind: 'site_annotations' }, ...extra });
   const failing = () => ({ unit_id: 'f', repair: { kind: 'failing_checks' } });
   const rendered = () => ({ unit_id: 'r', repair: { kind: 'rendered_review' } });
-  const missing = (extra: Record<string, unknown>) => ({ unit_id: 'm', repair: { kind: 'missing_fields' }, ...extra });
+  const missing = (extra: Record<string, unknown>) => ({
+    unit_id: 'm',
+    repair: { kind: 'missing_fields' },
+    // dev-extract-batch declares batch.reads.repair; the keys must be present.
+    spec_path: '/.temp/blm-extract.md',
+    path: '/.temp/blm-extract.md',
+    context_paths: ['/.temp/blm-extract.md'],
+    ...extra,
+  });
 
   const untyped = build(writeHandoff('ann-untyped', 'dev-assemble-batch', [ann({})]));
   expect(libraries(untyped.text), 'untyped site_annotations repair').toEqual(ANNOTATION_LIBS);
@@ -203,7 +211,7 @@ test('no batch.libraries declaration or reader remains (criterion 6)', () => {
   // Shape by text: batch: blocks in any source or test file may not name a
   // libraries key (catches synthetic frontmatter the YAML walk cannot see).
   const shapeText =
-    /batch:\s*(?:\{[^}\n]*libraries|\n(?:\s{2,}[^\s\n][^\n]*\n)*?\s{2,}libraries\s*:)/;
+    /(?<![-\w/])batch:\s*(?!\/)(?:\{[^}\n]*libraries|\n(?:\s{2,}[^\s\n][^\n]*\n)*?\s{2,}libraries\s*:)/;
   const literal = /batch\?*\.libraries/;
   const codeBad: string[] = [];
   const self = path.resolve(__filename);

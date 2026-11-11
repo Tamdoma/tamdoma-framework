@@ -12,7 +12,6 @@ argument-kind: handoff
 output-type: log
 batch:
   parent: design-create-compositions
-  libraries: []
   units:
     custom: build/page-composition
     template: build/template-composition

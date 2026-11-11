@@ -12,7 +12,6 @@ argument-kind: handoff
 output-type: log
 batch:
   parent: design-create-mockup
-  libraries: []
   inject:
     create: [spec_path]
   units:

@@ -185,6 +185,8 @@ libraries:
       purpose: navigation-spec-v1 typed nav render contract
     - path: libraries/view-transitions-guide.md
       purpose: View Transitions API usage
+    - path: ../_shared/libraries/html-artifact-fidelity.md
+      purpose: Mockup-fidelity contract for assembled page output
 context_loading:
   mode: conditional
   always:
@@ -221,7 +223,7 @@ context_loading:
       phases/component-build: { libraries: [libraries/content-separation-patterns.md, libraries/islands-patterns.md, libraries/mockup-to-components-guide.md, libraries/tailwind-integration.md, libraries/prohibitions.md] }
       phases/component-library-analysis: { libraries: [libraries/mockup-to-components-guide.md, libraries/tailwind-integration.md] }
       phases/content-collections: { libraries: [libraries/content-collections-guide.md] }
-      phases/content-extraction: { libraries: [libraries/content-separation-patterns.md, libraries/seo-structured-data.md] }
+      phases/content-extraction: { libraries: [libraries/content-separation-patterns.md] }
       phases/environment-check: { libraries: [libraries/tailwind-integration.md] }
       phases/content-rendering-helpers: { libraries: [libraries/content-separation-patterns.md, libraries/tailwind-integration.md] }
       phases/fidelity-gate: { libraries: [libraries/content-separation-patterns.md, libraries/mockup-to-components-guide.md] }
@@ -231,7 +233,7 @@ context_loading:
       phases/layouts: { libraries: [libraries/content-separation-patterns.md, libraries/mockup-to-components-guide.md, libraries/typed-nav-rendering.md] }
       phases/media-asset-integration: { libraries: [libraries/content-separation-patterns.md, libraries/performance-checklist.md] }
       phases/mockup-analysis: { libraries: [libraries/mockup-to-components-guide.md] }
-      phases/page-assembly: { libraries: [libraries/content-collections-guide.md, libraries/content-separation-patterns.md, libraries/islands-patterns.md, libraries/mockup-to-components-guide.md, libraries/seo-structured-data.md, libraries/schema-graph-rendering.md] }
+      phases/page-assembly: { libraries: [libraries/content-collections-guide.md, libraries/content-separation-patterns.md, libraries/islands-patterns.md, libraries/mockup-to-components-guide.md, libraries/seo-structured-data.md, libraries/schema-graph-rendering.md, libraries/prohibitions.md, ../_shared/libraries/html-artifact-fidelity.md] }
       phases/plugin-dependency-setup: { libraries: [libraries/tailwind-integration.md] }
       phases/post-build-gate: { libraries: [libraries/content-separation-patterns.md, libraries/csp-security-guide.md, libraries/islands-patterns.md, libraries/mockup-to-components-guide.md, libraries/performance-checklist.md, libraries/seo-structured-data.md, libraries/schema-graph-rendering.md] }
       phases/pre-page-gate:
@@ -259,9 +261,9 @@ context_loading:
         libraries: []
       targeted/apply-change: { libraries: [libraries/content-separation-patterns.md, libraries/islands-patterns.md, libraries/mockup-to-components-guide.md, libraries/tailwind-integration.md] }
       targeted/apply-site-annotations: { libraries: [libraries/content-separation-patterns.md, libraries/islands-patterns.md, libraries/seo-structured-data.md] }
-      targeted/failing-checks: { libraries: [libraries/content-collections-guide.md, libraries/content-separation-patterns.md, libraries/islands-patterns.md, libraries/mockup-to-components-guide.md, libraries/seo-structured-data.md, libraries/schema-graph-rendering.md] }
+      targeted/failing-checks: { libraries: [libraries/content-collections-guide.md, libraries/content-separation-patterns.md, libraries/islands-patterns.md, libraries/mockup-to-components-guide.md, libraries/seo-structured-data.md, libraries/schema-graph-rendering.md, libraries/prohibitions.md, ../_shared/libraries/html-artifact-fidelity.md] }
       targeted/missing-fields: { libraries: [libraries/content-separation-patterns.md] }
-      targeted/rendered-review: { libraries: [libraries/content-separation-patterns.md, libraries/islands-patterns.md, libraries/mockup-to-components-guide.md, libraries/tailwind-integration.md] }
+      targeted/rendered-review: { libraries: [libraries/content-collections-guide.md, libraries/content-separation-patterns.md, libraries/islands-patterns.md, libraries/mockup-to-components-guide.md, libraries/seo-structured-data.md, libraries/schema-graph-rendering.md, libraries/prohibitions.md, ../_shared/libraries/html-artifact-fidelity.md] }
 
 # PE2: Parallel Execution Flags
 parallelizable: true

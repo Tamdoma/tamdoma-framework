@@ -481,7 +481,8 @@ test('create refuses a singleton oversize unit with unit-over-limit naming the u
 // A temp worker whose always-set library overflows the page budget: the
 // empty-items shared-overhead probe refuses create with
 // handoff-over-limit batch=shared. The library sits on the worker's own
-// context_loading.always because batch.libraries is gone (batch-library-map).
+// context_loading.always because the batch libraries key is gone
+// (batch-library-map).
 test('shared overhead alone refuses create with handoff-over-limit batch=shared', () => {
   const copyRoot = copyRootForCase();
   const skill = 'test-bsf-fat-batch';

@@ -12,7 +12,8 @@ context_loading:
 # Size Fit Parent (fixture)
 
 Parent for the size-fit-batch worker. The pad file is the parent's always
-library: with `batch.libraries` gone (batch-library-map), the pad prints on
-every render, probe or candidate, the same bytes it carried before.
+library: with the batch library list gone (batch-library-map), the pad
+prints on every render, probe or candidate, the same bytes it carried
+before.
 Everything else in this file is fixed prose kept small on purpose so the pad
 file carries the size contract.

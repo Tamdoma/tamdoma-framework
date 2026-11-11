@@ -12,10 +12,6 @@ argument-kind: handoff
 output-type: log
 batch:
   parent: arch-create-wireframe
-  libraries:
-    - libraries/section-patterns.md
-    - libraries/national-section-patterns.md
-    - libraries/ecommerce-section-patterns.md
   units:
     template-type: patterns/section-referencing
   reads:
