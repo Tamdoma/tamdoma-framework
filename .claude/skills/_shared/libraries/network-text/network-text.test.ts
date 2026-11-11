@@ -18,6 +18,8 @@ import {
   type TextEntry,
 } from './index';
 import type { NetworkLedger, SatelliteNetworkConfig } from '../../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
+import { CONTACT_FIELD_PROFILES } from '../../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
+import { validateSitePackage } from '../site-design';
 
 const tmpRoots: string[] = [];
 afterEach(() => {
@@ -246,6 +248,38 @@ describe('collectNetworkText', () => {
     expect(labels.every((entry) => entry.owner === 'plan' && entry.lane === null)).toBe(true);
     expect(result.entries.filter((entry) => entry.text === 'Keep all local records together.')).toHaveLength(1);
     expect(repeatGroups(result).groups).toEqual([]);
+  });
+
+  test('accepted package prose stays contiguous across inline wrappers in every block', () => {
+    const root: string = tmp();
+    const sentence: string = 'We read every local record before recommending anyone.';
+    writeSite(root, 'site-1', sentence + '\n\n## read notes contact us\n');
+    writeSite(root, 'site-2', 'The second site has its own body.');
+    const dir: string = path.join(root, 'site-2', '05-design-system', 'site-design');
+    fs.cpSync(path.resolve(import.meta.dir, '../../../../workspaces/seo/satellite-network/test/fixture-network/homepage-chain/site-packages/site-2'), dir, { recursive: true });
+    const file: string = path.join(dir, 'templates', 'about.html');
+    const template: string = fs.readFileSync(file, 'utf8');
+    const profile: typeof CONTACT_FIELD_PROFILES[number] = CONTACT_FIELD_PROFILES.find((entry) => entry.id === 'detailed')!;
+    const variants: { tag: string; inline: string }[] = [
+      { tag: 'div', inline: 'We read <strong>every local</strong> record <a href="/contact">before recommending</a> anyone.' },
+      { tag: 'section', inline: '<span>We read every local record </span><a href="/contact">before recommending</a><span> anyone.</span>' },
+      { tag: 'article', inline: 'We read <code>every local</code> record <a href="/contact">before recommending</a> anyone.' }
+    ];
+    for (const variant of variants) {
+      const literal: string = '<' + variant.tag + ' class="bg-surface-base text-role-body">' + variant.inline + '</' + variant.tag + '>';
+      const controls: string = '<nav><a href="/about">read notes</a> <a href="/contact">contact us</a></nav>';
+      fs.writeFileSync(file, template.replace('</main>', literal + controls + '</main>'));
+      expect(validateSitePackage(dir, ['about'], profile), variant.tag).toEqual([]);
+      const result: CollectedNetworkText = collectNetworkText({
+        artifactRoot: root, ledger: ledgerOf([{ id: 'site-1', state: 'built' }, { id: 'site-2', state: 'built' }]),
+        config: configOf(['site-1', 'site-2']), dossier: DOSSIER
+      });
+      const group = repeatGroups(result).groups.find((entry) => entry.norm === 'we read every local record before recommending anyone');
+      expect(group, variant.tag).toBeDefined();
+      expect(group!.carriers.some((entry) => entry.siteId === 'site-1' && entry.lane === 'content')).toBe(true);
+      expect(result.entries.filter((entry) => entry.siteId === 'site-2' && entry.text === sentence)).toHaveLength(1);
+      expect(repeatGroups(result).groups.some((entry) => entry.norm === 'read notes contact us')).toBe(false);
+    }
   });
 
   test('plan client anchors retain the source page slug instead of an array index', () => {
