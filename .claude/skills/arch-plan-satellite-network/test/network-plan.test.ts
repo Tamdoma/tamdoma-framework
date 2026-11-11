@@ -478,6 +478,18 @@ const twoCityConfig = testConfig([
   testSite('site-2', 'partner_business', 'Evanston')
 ]);
 
+test('replan F2: a refused preview preserves the ledger and network bytes', async () => {
+  const configPath = await setupNetwork(twoCityConfig);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  rmSync(join(artifactRoot, '00-network/dilutor-eligibility.json'));
+  const ledgerBefore = readFileSync(ledgerPath);
+  const before = artifactBytes();
+  await expect(runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN, preview: true }))
+    .rejects.toThrow('PLAN_FIT_MISSING');
+  expect(readFileSync(ledgerPath)).toEqual(ledgerBefore);
+  expect(artifactBytes()).toEqual(before);
+});
+
 test('replan F1: a live update rerun preserves its pending dilutor choice', async () => {
   const configPath = await setupNetwork(twoCityConfig);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
