@@ -8431,6 +8431,27 @@ describe('network text inventory', () => {
     expect(JSON.stringify(spec.peer_strings)).toContain('site-1');
   });
 
+  test('photo inventory compares renderer-shaped alt entries as the only peer match', async () => {
+    const repo: RepoFixture = makeRepo();
+    const shared: string = 'crew gathers local notes';
+    writeConfig(repo, ['site-1', 'site-2']);
+    writeLedger(repo, ['site-1', 'site-2'], null);
+    writeProviders(repo);
+    invSite(repo, 'site-1', { body: 'site-1 opens here.\n\n## ' + shared + '\n' });
+    invSite(repo, 'site-2');
+    writeJson(path.join(repo.artifact, 'site-2', '06-images', 'photos.json'), {
+      _schema_version: '1.0.0',
+      entries: [{ file: 'crew.jpg', page: 'page-01', placement: 'hero-image', target: 'hero', decorative: false, alt: shared }],
+      _content_hashes: {}
+    });
+    const result: RunResult = await runVerify(repo, writeGateHandoff(repo));
+    expect(result.code, result.stderr).toBe(0);
+    const repairs: ReturnType<typeof readRepairs>['repairs'] = readRepairs(repo).repairs;
+    const entry: ReturnType<typeof readRepairs>['repairs'][number] = repairs.find((repair) => repair.unit_id === 'site-1/page-01')!;
+    expect(entry.items).toContain('cross_site_heading_repeat: "' + shared + '" also on site-2');
+    expect(repairs.some((repair) => String(repair.unit_id).startsWith('site-2/'))).toBe(false);
+  });
+
   test('criterion 4: plan-owned text joins the comparison but never carries a finding', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1', 'site-2', 'site-3']);
