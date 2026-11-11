@@ -1,6 +1,9 @@
 import { afterAll, afterEach, beforeAll, beforeEach, expect, spyOn, test } from 'bun:test';
 import * as fs from 'fs';
 import * as path from 'path';
+import type { HookStateData } from '../infrastructure/hook-state-core';
+import type { RecordedStop } from '../infrastructure/hook-state-tracking';
+import type { LedgerProcess } from '../infrastructure/agent-ledger';
 import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-project-root';
 
 const original = {
@@ -61,7 +64,7 @@ test('B-F1: a recorder cannot append to the legacy key after conversion', () => 
   };
   try {
     tracking.recordAgentStart('conversion-race', 'first', 1);
-    const state: core.HookStateData = core.readHookState(true);
+    const state: HookStateData = core.readHookState(true);
     expect(state.agent_ledger_converted).toBe(true);
     expect(tracking.readLedgerEntry(state, 'conversion-race', 'first')?.events).toEqual([{ kind: 'start', at: 1 }]);
     expect(tracking.readLedgerEntry(state, 'conversion-race', 'converter')?.events).toEqual([{ kind: 'start', at: 2 }]);
@@ -113,7 +116,7 @@ test('B-F3: a session resumed during cleanup keeps its original event positions'
   };
   ledger.sweepLedgerSessions('cleaner');
   expect(ledger.readLedgerFilesEntry('resumed', 'a')?.events.map((event) => event.at)).toEqual([2]);
-  const stop: tracking.RecordedStop = tracking.recordAgentStop('resumed', 'a', { offer: { state: 'not-offered', detail: null } }, 3);
+  const stop: RecordedStop = tracking.recordAgentStop('resumed', 'a', { offer: { state: 'not-offered', detail: null } }, 3);
   expect(stop.stop_event_index).toBe(2);
   expect(stop.outcome).toBe('terminal');
   expect(ledger.ledgerFilePositions(path.join(ledger.ledgerAgentDir('resumed', 'a'), 'events'))).toEqual([1, 2]);
@@ -154,4 +157,26 @@ test('B-F4: recording retries when cleanup removes a publication folder', () => 
   });
   tracking.recordAgentStart('mkdir-race', 'a', 2);
   expect(ledger.readLedgerFilesEntry('mkdir-race', 'a')?.events).toEqual([{ kind: 'start', at: 2 }]);
+});
+
+test('B-F5: an unreadable or malformed stat keeps a live process in the conversion gate', () => {
+  const stat: string = `/proc/${process.pid}/stat`;
+  const restoreLister: () => void = ledger.setLedgerProcessLister(() => ledger.listLedgerProcesses()!.filter((entry) => entry.pid === process.pid));
+  try {
+    for (const condition of ['unreadable', 'malformed'] as const) {
+      operations.readFileSync = new Proxy(original.readFileSync, {
+        apply(target, receiver, args) {
+          if (String(args[0]) === stat) {
+            if (condition === 'unreadable') throw Object.assign(new Error('stat permission denied'), { code: 'EACCES' });
+            return 'invalid stat';
+          }
+          return Reflect.apply(target, receiver, args);
+        }
+      });
+      const entry: LedgerProcess | undefined = ledger.listLedgerProcesses()!.find((candidate) => candidate.pid === process.pid);
+      expect(entry).toBeDefined();
+      expect(entry!.startMs).toBeNull();
+      expect(ledger.countingProcessExists(path.join(project.root, '.claude'), -1, { boot_id: 'this-boot', cutoff_ms: Number.POSITIVE_INFINITY })).toBe('blocked');
+    }
+  } finally { restoreLister(); }
 });
