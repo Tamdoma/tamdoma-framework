@@ -79,10 +79,27 @@ function positionName(position: number): string {
   return ledgerPositionFileName(position);
 }
 
+function ledgerDirectoryEntries(dir: string): fs.Dirent[] {
+  try {
+    return fs.readdirSync(dir, { withFileTypes: true });
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return [];
+    throw error;
+  }
+}
+
+function readLedgerFact<Fact>(file: string): Fact | undefined {
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf8')) as Fact;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
+    throw error;
+  }
+}
+
 /** Sorted numeric positions of `<int>.json` files in a folder. */
 export function ledgerFilePositions(dir: string): number[] {
-  if (!fs.existsSync(dir)) return [];
-  return fs.readdirSync(dir)
+  return ledgerDirectoryEntries(dir).map((entry) => entry.name)
     .filter((name) => /^\d+\.json$/.test(name))
     .map((name) => parseInt(name, 10))
     .sort((a, b) => a - b);
@@ -144,34 +161,33 @@ export function readLedgerFilesEntry(sessionId: string, agentId: string): AgentL
   if (!fs.existsSync(dir)) return undefined;
   const eventsDir = path.join(dir, 'events');
   const positions = ledgerFilePositions(eventsDir);
-  const events: AgentLifecycleEvent[] = positions.map((position) =>
-    JSON.parse(fs.readFileSync(path.join(eventsDir, positionName(position)), 'utf8')) as AgentLifecycleEvent);
+  const facts = positions.flatMap((position) => {
+    const event = readLedgerFact<AgentLifecycleEvent>(path.join(eventsDir, positionName(position)));
+    return event === undefined ? [] : [{ position, event }];
+  });
   const names = (sub: string): string[] => {
     const subDir = path.join(dir, sub);
-    return fs.existsSync(subDir)
-      ? fs.readdirSync(subDir).filter((name) => name.endsWith('.json') && !name.startsWith('.pub-'))
-      : [];
+    return ledgerDirectoryEntries(subDir).map((entry) => entry.name)
+      .filter((name) => name.endsWith('.json') && !name.startsWith('.pub-'));
   };
-  const handbackPath = path.join(dir, 'handback.json');
-  return {
+  const handback = readLedgerFact<NonNullable<AgentLifecycleEntry['handback']>>(path.join(dir, 'handback.json'));
+  const entry: AgentLifecycleEntry = {
     session_id: sessionId,
     agent_id: agentId,
     launched_agents: names('children').map((name) => decLedgerId(name.slice(0, -'.json'.length))),
     launched_shells: names('shells').map((name) => decLedgerId(name.slice(0, -'.json'.length))),
-    ...(fs.existsSync(handbackPath)
-      ? { handback: JSON.parse(fs.readFileSync(handbackPath, 'utf8')) as AgentLifecycleEntry['handback'] }
-      : {}),
-    events,
-    event_positions: positions,
+    ...(handback === undefined ? {} : { handback }),
+    events: facts.map((fact) => fact.event),
+    event_positions: facts.map((fact) => fact.position),
     updated_at: newestMtime(dir)
   };
+  return fs.existsSync(dir) ? entry : undefined;
 }
 
 export function readLedgerMap(sessionId: string): Record<string, AgentLifecycleEntry> {
   const map: Record<string, AgentLifecycleEntry> = {};
   const sessionDir = ledgerSessionDir(sessionId);
-  if (!fs.existsSync(sessionDir)) return map;
-  for (const dirent of fs.readdirSync(sessionDir, { withFileTypes: true })) {
+  for (const dirent of ledgerDirectoryEntries(sessionDir)) {
     if (!dirent.isDirectory()) continue;
     const agentId = decLedgerId(dirent.name);
     const entry = readLedgerFilesEntry(sessionId, agentId);
@@ -185,7 +201,7 @@ export function readLedgerMap(sessionId: string): Record<string, AgentLifecycleE
 /** Compatibility field only: file mode carries no updated_at (C9). */
 function newestMtime(dir: string): number {
   let newest = 0;
-  for (const dirent of fs.readdirSync(dir, { withFileTypes: true })) {
+  for (const dirent of ledgerDirectoryEntries(dir)) {
     // Publish temps never count toward quiet: the writer may have linked
     // or removed the temp before this stat lands.
     if (dirent.name.startsWith('.pub-')) continue;
@@ -196,8 +212,8 @@ function newestMtime(dir: string): number {
       } else {
         newest = Math.max(newest, fs.statSync(child).mtimeMs);
       }
-    } catch {
-      // A fact swept or a publish finished between list and stat.
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
     }
   }
   return newest;
@@ -490,9 +506,12 @@ export function maybeCleanupTurn(sessionId: string): boolean {
   const positions = ledgerFilePositions(claimsDir);
   const newest = positions.length === 0 ? -1 : positions[positions.length - 1];
   if (newest >= 0) {
-    const claimedAt = fs.statSync(path.join(claimsDir, positionName(newest))).mtimeMs;
-    if (Date.now() - claimedAt < ledgerGraceMs()) {
-      return false; // a cleaner is live or just ran
+    try {
+      const claimedAt = fs.statSync(path.join(claimsDir, positionName(newest))).mtimeMs;
+      if (Date.now() - claimedAt < ledgerGraceMs()) return false;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false;
+      throw error;
     }
   }
   if (publishLedgerFile(claimsDir, positionName(newest + 1), '{}') === 'kept') {
