@@ -14,7 +14,9 @@ import { contactPairs } from '../../../workspaces/seo/satellite-network/lib/sate
 import { addOpenCycleSite, appendCycleIdeas, closeCycleSite, openUpdateCycle, setIdeaOutcome, type CycleIdea, type UpdateCycle } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 import { runMain } from '../../write-satellite-content/test/run-in-process';
 import { main as swapMain } from '../../write-satellite-content/scripts/predeploy-dilutor-swap';
-import { serializeMarkdownDocument } from '../../write-satellite-content/scripts/content-weaver-contract';
+import { main as finalizeMain } from '../../write-satellite-content/scripts/finalize-network';
+import { forecastContent } from '../../write-satellite-content/scripts/forecast-content';
+import { serializeMarkdownDocument, parseMarkdownDocument, bodyLinks } from '../../write-satellite-content/scripts/content-weaver-contract';
 import { loadPoolSmellBans, poolCopyGroupsFromData, smellPoolValues } from '../../_shared/scripts/pool-smell';
 import { writeDirectionForSite } from '../../write-satellite-content/test/direction-fixture';
 import { currentSnapshot, deployedSnapshotRoot, publishSnapshot, snapshotTreeHash } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
@@ -3669,7 +3671,7 @@ describe('predeploy replan route', () => {
   // predeploy-dilutor-swap main (withdrawal + baseline:'none' cycle + pending
   // ideas on citing sites), a sibling empty entry, applied/rejected outcomes
   // via setIdeaOutcome, and a dropped choice file under update-choices/.
-  async function seedEarlyRecords(configPath: string): Promise<{ cycleId: string; ideaIds: string[] }> {
+  async function seedEarlyRecords(configPath: string, opts?: { viaFinalize?: boolean }): Promise<{ cycleId: string; ideaIds: string[] }> {
     seedControlConfig(configPath);
     const citationsPath = join(artifactRoot, '00-network', 'citations.json');
     const citationsDoc = JSON.parse(readFileSync(citationsPath, 'utf8')) as { citations: Array<{ url: string; title: string }> };
@@ -3710,21 +3712,105 @@ describe('predeploy replan route', () => {
       { kind: 'dilutor_refresh', idea_id: appliedId, replace_url: OLD_URL, candidate_urls: [NEW_URL], slugs: [slug] },
       { kind: 'dilutor_refresh', idea_id: rejectedId, replace_url: OLD_URL, candidate_urls: [NEW_URL], slugs: [slug] }
     ]));
-    await updateNetworkLedger(ledgerPath, (ledger) =>
-      setIdeaOutcome(ledger, cycle.cycle_id, 'site-1', appliedId, { status: 'applied', slugs: [slug], dilutor_url: NEW_URL }));
-    await updateNetworkLedger(ledgerPath, (ledger) =>
-      setIdeaOutcome(ledger, cycle.cycle_id, 'site-1', rejectedId, { status: 'rejected', reason: 'NO_REPLACEMENT_CHOSEN', detail: 'empty choice' }));
     const choiceDir = join(artifactRoot, 'site-1', '04-content', 'update-choices', cycle.cycle_id);
     mkdirSync(choiceDir, { recursive: true });
-    writeJson(join(choiceDir, appliedId + '.json'), {
-      cycle_id: cycle.cycle_id,
-      idea_id: appliedId,
-      candidate_urls: [NEW_URL],
-      judged_sources: [{ slug, body_sha256: 'g'.repeat(64), status: 'unchanged' }],
-      dilutor_url: NEW_URL,
-      session_id: 'session-1',
-      tool_use_id: 'toolu-1'
-    });
+    if (opts?.viaFinalize === true) {
+      // The real finalize step resolves both outcomes from written choice
+      // files (the AC6.3/AC6.4 recipes): the applied body already links the
+      // chosen URL so its judged source reads swapped, and the null choice
+      // needs the current body hash to stay valid.
+      const page = sitemapPages('site-1').find((entry) => entry.slug === slug)!;
+      writeFileSync(join(artifactRoot, 'site-1', '04-content', 'pages', slug + '.md'), serializeMarkdownDocument({
+        slug: page.slug,
+        kind: page.page_kind,
+        _schema_version: '2.0.0',
+        title: page.display_title,
+        meta_description: 'Description for ' + page.slug,
+        schema_payload_path: '02-schema/schema.json',
+        url_path: page.url_path,
+        _weaver_seed: 'seed',
+        _weaver_skill_version: '0.1.0',
+        _weave_run_id: 'run-1'
+      }, 'Intro.\n\nSee [Fresh authority guide](' + NEW_URL + ') here.\n'));
+      const pageBody = parseMarkdownDocument(readFileSync(join(artifactRoot, 'site-1', '04-content', 'pages', slug + '.md'), 'utf8')).body;
+      const bodySha = sha256(pageBody);
+      // The swapped body already links the chosen URL, so the page's dilutor
+      // entry must sit at it too: applyDilutorSwaps leaves an entry already
+      // at dilutor_url as is instead of halting SWAP_SOURCE_MISSING.
+      const dilutorsPath = join(artifactRoot, 'site-1', '04-content', 'dilutors.json');
+      const dilutorsDoc = JSON.parse(readFileSync(dilutorsPath, 'utf8')) as { pages: { slug: string; dilutors: { url: string; title: string; source: string; verified_at: string }[] }[] };
+      const dilutorPage = dilutorsDoc.pages.find((entry) => entry.slug === slug)!;
+      dilutorPage.dilutors = [{ ...(dilutorPage.dilutors[0] ?? { title: 'Fresh authority guide', source: 'operator', verified_at: NOW }), url: NEW_URL, title: 'Fresh authority guide' }];
+      writeJson(dilutorsPath, dilutorsDoc);
+      writeJson(join(choiceDir, appliedId + '.json'), {
+        cycle_id: cycle.cycle_id,
+        idea_id: appliedId,
+        candidate_urls: [NEW_URL],
+        judged_sources: [{ slug, body_sha256: bodySha }],
+        dilutor_url: NEW_URL,
+        session_id: 'session-1',
+        tool_use_id: 'toolu-1'
+      });
+      writeJson(join(choiceDir, rejectedId + '.json'), {
+        cycle_id: cycle.cycle_id,
+        idea_id: rejectedId,
+        candidate_urls: [NEW_URL],
+        judged_sources: [{ slug, body_sha256: bodySha }],
+        dilutor_url: null,
+        session_id: 'session-1',
+        tool_use_id: 'toolu-1'
+      });
+      // One evidence row keeps the site's finalize output on; the real
+      // producers leave far more, but the outcome writes only need the site
+      // not to be skipped. The generation stamp marks the unit committed so
+      // finalize never tries to assemble a draft.
+      writeJson(join(artifactRoot, 'site-1', '04-content', 'evidence', slug + '.json'), {
+        _schema_version: '1.0.0',
+        slug,
+        anchor_judgments_body_sha256: bodySha,
+        anchor_judgments: bodyLinks(pageBody).map((link, index) => ({
+          anchor_text: link.anchor_text,
+          target_url: link.target_url,
+          verdict: 'YES',
+          rationale: 'Anchor ' + String(index) + ' fits the sentence.',
+          session_id: 'session-1',
+          tool_use_id: 'toolu-1'
+        })),
+        applied_ideas: [],
+        session_id: 'session-1',
+        tool_use_id: 'toolu-1',
+        generation: { source: 'session', session_id: 'session-1', tool_use_id: 'toolu-1', body_sha256: bodySha }
+      });
+      writeFileSync(join(artifactRoot, '_content-manifest.yaml'), [
+        'blueprint: satellite-network-v2',
+        'output_dir: /seo/satellite-network/' + networkId,
+        'units_per_batch: 8',
+        'updated: \'2000-01-01T00:00:00Z\'',
+        'units: []',
+        ''
+      ].join('\n'));
+      const fin = await runMain(finalizeMain, [networkId], { repoRoot: project.root, specRoot });
+      expect(fin.code, 'the real finalize produces the outcomes, got ' + fin.stderr).toBe(0);
+      const site1Ideas = readLedger().update_cycles![0].sites.find((site) => site.site_id === 'site-1')!.ideas;
+      const appliedOutcome = site1Ideas.find((entry) => entry.idea.idea_id === appliedId)?.outcome;
+      const rejectedOutcome = site1Ideas.find((entry) => entry.idea.idea_id === rejectedId)?.outcome;
+      expect(appliedOutcome?.status === 'applied', 'finalize applies the valid choice, got ' + JSON.stringify(appliedOutcome)).toBe(true);
+      expect(rejectedOutcome?.status === 'rejected' && rejectedOutcome.reason === 'NO_REPLACEMENT_CHOSEN', 'finalize rejects the null choice, got ' + JSON.stringify(rejectedOutcome)).toBe(true);
+    } else {
+      await updateNetworkLedger(ledgerPath, (ledger) =>
+        setIdeaOutcome(ledger, cycle.cycle_id, 'site-1', appliedId, { status: 'applied', slugs: [slug], dilutor_url: NEW_URL }));
+      await updateNetworkLedger(ledgerPath, (ledger) =>
+        setIdeaOutcome(ledger, cycle.cycle_id, 'site-1', rejectedId, { status: 'rejected', reason: 'NO_REPLACEMENT_CHOSEN', detail: 'empty choice' }));
+      writeJson(join(choiceDir, appliedId + '.json'), {
+        cycle_id: cycle.cycle_id,
+        idea_id: appliedId,
+        candidate_urls: [NEW_URL],
+        judged_sources: [{ slug, body_sha256: 'g'.repeat(64), status: 'unchanged' }],
+        dilutor_url: NEW_URL,
+        session_id: 'session-1',
+        tool_use_id: 'toolu-1'
+      });
+    }
     return { cycleId: cycle.cycle_id, ideaIds: [appliedId, rejectedId, openerId] };
   }
 
@@ -3749,11 +3835,13 @@ describe('predeploy replan route', () => {
   }, { timeout: 300000 });
 
   test('replan c2: preview on a network holding early records lists names, addresses, pages, the content redo, waiting links and dropped records, and writes nothing', async () => {
-    const configPath = await setupNetwork(twoCityConfig);
-    await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+    const configPath = await setupForecastNetwork();
     const baseline = await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN, preview: true });
     expect(baseline).toContain('result: no change');
-    const { cycleId, ideaIds } = await seedEarlyRecords(configPath);
+    // Early records through the real producers: the swap opener withdraws
+    // and opens the cycle, and the real finalize step resolves the applied
+    // and empty choices the report names.
+    const { cycleId, ideaIds } = await seedEarlyRecords(configPath, { viaFinalize: true });
     const before = artifactBytes();
     const ledgerBefore = readFileSync(ledgerPath);
     const report = await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN, preview: true });
@@ -3778,6 +3866,31 @@ describe('predeploy replan route', () => {
       expect(after.get(rel)?.equals(bytes) === true, rel + ' changed by preview').toBe(true);
     }
     expect(readFileSync(ledgerPath).equals(ledgerBefore), 'the preview leaves the ledger byte-identical').toBe(true);
+
+    // The recorded forecast is real: emit/delete paths the report prints per
+    // site are the same sets the content planner answers after the proposed
+    // plan lands, so a report that names the old plan's pages goes red.
+    const siteBlocks = new Map<string, { emit: string[]; delete: string[] }>();
+    let currentSite: string | null = null;
+    for (const line of report.split('\n')) {
+      const siteMatch = /^site (\S+)$/.exec(line);
+      if (siteMatch !== null) {
+        currentSite = siteMatch[1];
+        siteBlocks.set(currentSite, { emit: [], delete: [] });
+        continue;
+      }
+      if (currentSite === null) continue;
+      if (line.startsWith('emit ') && !line.startsWith('emit:')) siteBlocks.get(currentSite)!.emit.push(line.slice('emit '.length));
+      if (line.startsWith('delete ') && !line.startsWith('delete:')) siteBlocks.get(currentSite)!.delete.push(line.slice('delete '.length));
+    }
+    await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+    const post = await forecastContent(networkId);
+    for (const site of post.sites) {
+      const block = siteBlocks.get(site.site_id);
+      expect(block !== undefined, 'the report printed a redo block for ' + site.site_id).toBe(true);
+      expect([...block!.emit].sort(), site.site_id + ': emitted paths match the post-apply forecast').toEqual([...(site.emit ?? [])].map((unit) => unit.path).sort());
+      expect([...block!.delete].sort(), site.site_id + ': deleted paths match the post-apply forecast').toEqual([...(site.delete ?? [])].sort());
+    }
   }, { timeout: 300000 });
 
   test('replan c3: the run drops every cycle record, keeps withdrawn_dilutors, replans every site and removes update-choices', async () => {
