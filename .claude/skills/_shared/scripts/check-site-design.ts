@@ -54,6 +54,7 @@ import {
   gateNetworkText,
   writeDesignRequests,
 } from '../libraries/network-text/gate';
+import { siteModes } from '../libraries/network-text';
 import {
   readNetworkLedger,
   type SatelliteNetworkConfig,
@@ -145,9 +146,11 @@ if (args[0] === '--network') {
     artifactRoot: networkRoot,
     ledger,
     config,
-    // --network has no worked set: the gate's required set is the writable
-    // union the already-built sites (D10).
-    workedSiteIds: [],
+    // D10: a writable site's saved files are the check's own required set
+    // (the gate adds sites with build history on top).
+    workedSiteIds: [...siteModes(ledger, config)]
+      .filter(([, mode]) => mode === 'writable')
+      .map(([siteId]) => siteId),
     rendererUpgrade: readRendererUpgrade(join(networkRoot, '00-network', 'renderer-upgrade.json')),
   });
   if (gate.inputFailures.length > 0) {
