@@ -21,7 +21,7 @@ import { fileURLToPath } from 'node:url';
 import * as yaml from 'js-yaml';
 import Ajv2020 from 'ajv/dist/2020';
 import { rootSpecDir } from '../../../hooks/infrastructure/paths';
-import { loadSitemap, sitemapChildren } from '../../arch-differentiate-satellite-anatomy/scripts/sitemap-contract';
+import { loadSitemap } from '../../arch-differentiate-satellite-anatomy/scripts/sitemap-contract';
 import type { Sitemap } from '../../arch-differentiate-satellite-anatomy/scripts/generate-sitemap';
 import {
   FACTS_FILENAME,
@@ -62,17 +62,16 @@ import {
 import {
   assertCanonicalPageKind,
   bodyLinks,
-  buildPageProperNounAllowlist,
   buildReviewProperNounAllowlist,
   loadProvidersDossier,
   normalizeSuppliedFacts,
   pageBodySha256,
   parseMarkdownDocument,
-  projectWriterClientLink,
   type DossierGeography,
   type SuppliedFacts,
 } from './content-weaver-contract';
-import { requireIntentsFor, loadDirection, type DirectionDoc } from './editorial-direction';
+import { loadDirection, type DirectionDoc } from './editorial-direction';
+import { pageBrief } from './page-brief';
 import { buildUpdateBlock, ideaSlug, isValidChoiceFile } from './update-units';
 import {
   requestIdFor,
@@ -88,7 +87,6 @@ const PHASE = 'content-writing';
 const SKILL = 'write-satellite-batch';
 const BLUEPRINT = 'satellite-network-v2';
 // Hub kinds list their sitemap children; every other kind carries no children.
-const HUB_KINDS: ReadonlySet<string> = new Set(['topic_hub', 'topic_cluster']);
 const SKILL_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ajv = new Ajv2020({ allErrors: true, strict: false });
 const validateBriefSchema = ajv.compile(
@@ -293,20 +291,6 @@ function sitemapFields(inputs: SiteInputs, slug: string): BriefFields {
     title: page.display_title,
     ...(page.subject === undefined ? {} : { subject: page.subject }),
   };
-}
-
-interface BriefClientLink {
-  url: string;
-  anchor_type: string;
-  anchor_text: string;
-  position: 'body';
-}
-
-// Briefs carry a client link only for body placements (home homepage, rank
-// top-N page); footer-site links belong to the renderer and a missing plan
-// entry means no link.
-function clientLinkFor(inputs: SiteInputs, slug: string): BriefClientLink | null {
-  return projectWriterClientLink(inputs.linkPlanBySlug.get(slug)?.client_link);
 }
 
 // A non-affected site's already-written brief fixes its window (D3); the
@@ -1017,70 +1001,17 @@ function briefJson(
   update: Record<string, unknown> | null,
   topicFacts: Map<string, TopicFactsPage>
 ): string {
-  const clientLink = clientLinkFor(inputs, fields.slug);
-  const sitemapPage = inputs.sitemap.pages.find((p) => p.slug === fields.slug);
-  const factsEntry = topicFacts.get(siteId + '/' + fields.slug);
-  // Only topn_list briefs with an assigned ranking carry a window.
+  // The one construction lives in page-brief.ts; prep's own contribution is
+  // resolving the run's assigned ranked window (verify resolves its own).
   const rankedWindow = fields.page_kind === 'topn_list' ? inputs.windowsBySlug.get(fields.slug) : undefined;
-  const kind = sitemapPage?.page_kind ?? fields.page_kind;
-  const urlPath = sitemapPage?.url_path ?? fields.url_path;
-  const brief: Record<string, unknown> = {
-    _schema_version: '1.0.0',
-    site_id: siteId,
-    slug: fields.slug,
-    page_kind: fields.page_kind,
-    url_path: fields.url_path,
-    title: fields.title,
-    ...(fields.subject === undefined ? {} : { subject: fields.subject }),
-    schema_payload_path: '02-schema/schema.json',
-    dilutors: inputs.dilutorsBySlug.get(fields.slug) ?? [],
-    ...(HUB_KINDS.has(kind)
-      ? {
-          children: sitemapChildren(inputs.sitemap, urlPath).map((child) => ({
-            slug: child.slug,
-            title: child.display_title,
-            url: child.url_path,
-          })),
-        }
-      : {}),
-    proper_noun_allowlist: buildPageProperNounAllowlist(inputs.allowlist, fields.title, sitemapPage ?? {}, (factsEntry?.facts ?? []).map((fact) => fact.publisher), { dilutors: inputs.dilutorsBySlug.get(fields.slug) ?? [], citations: inputs.citations, regions: inputs.regions }),
-    ...(factsEntry === undefined ? {} : { topic_facts: factsEntry.facts }),
-    provider_context: inputs.geography,
-    ...(inputs.geography === null ? {} : { client_name: inputs.clientName }),
-    client_url: inputs.clientUrl,
-    planned_topn_slug: inputs.plannedTopnSlug,
-    ...(rankedWindow === undefined ? {} : { ranked_window: rankedWindow }),
-    // Only the five writer-facing fields project; about_title stays out of
-    // briefs (K2) and reaches writers via the about page's title instead.
-    editorial_identity: {
-      identity_id: inputs.persona.editorial_identity.identity_id,
-      site_reason: inputs.persona.editorial_identity.site_reason,
-      topic_focus: inputs.persona.editorial_identity.topic_focus,
-      research_method: inputs.persona.editorial_identity.research_method,
-      voice: inputs.persona.editorial_identity.voice,
-    },
-    ...(fields.page_kind === 'dilutor_choice' ? {} : {
-      direction: {
-        reader_purpose: inputs.direction.reader_purpose,
-        required_facts: inputs.direction.required_facts,
-        section_intents: requireIntentsFor(inputs.direction, fields.page_kind),
-      },
-    }),
-    tone_of_voice: inputs.persona.tone_of_voice,
-    temperament: inputs.persona.temperament,
-    writing_instructions: inputs.persona.writing_instructions,
-    voice_seed: {
-      sentence_length_band: inputs.persona.voice_seed.sentence_length_band,
-      formality: inputs.persona.voice_seed.formality,
-      clause_depth_target: inputs.persona.voice_seed.clause_depth_target,
-    },
-    ...(fields.page_kind === 'contact' && sitemapPage?.contact_pair !== undefined
-      ? { contact_pair: sitemapPage.contact_pair }
-      : {}),
-    ...(inputs.suppliedFacts === undefined ? {} : { supplied_facts: inputs.suppliedFacts }),
-    ...(clientLink === null ? {} : { client_link: clientLink }),
-    ...(update === null ? {} : { update }),
-  };
+  const brief: Record<string, unknown> = pageBrief(
+    siteId,
+    inputs,
+    fields,
+    update,
+    topicFacts,
+    rankedWindow
+  );
   if (!validateBriefSchema(brief)) {
     const err = validateBriefSchema.errors?.[0];
     halt(
