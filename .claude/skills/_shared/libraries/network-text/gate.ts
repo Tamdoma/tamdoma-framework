@@ -263,11 +263,6 @@ export function gateReport(result: NetworkTextGateResult): string {
 
 // ---------- design-review requests (D6) ----------
 
-// The package-relative file inside the site-design package dir, matching the
-// SITE_PACKAGE_TEXT_REPEAT reason format the old --network pass wrote.
-const packageFileOf = (entry: TextEntry): string =>
-  entry.file.startsWith(SITE_PACKAGE_DIR) ? entry.file.slice(SITE_PACKAGE_DIR.length + 1) : entry.file;
-
 interface DesignFinding {
   reason: string;
   pair: string[];
@@ -285,7 +280,9 @@ function designFindings(result: NetworkTextGateResult, siteId: string): DesignFi
         .filter((id) => id !== siteId)
         .sort();
       findings.push({
-        reason: 'SITE_PACKAGE_TEXT_REPEAT: ' + siteId + '/' + packageFileOf(carrier)
+        // The reason's file segment is the collector's site-relative path —
+        // design-prep's G7 recompare keeps a live reason only byte-equal.
+        reason: 'SITE_PACKAGE_TEXT_REPEAT: ' + siteId + '/' + carrier.file
           + ': ' + JSON.stringify(carrier.text) + ' also on ' + others.join(', '),
         pair: [siteId, ...others],
       });

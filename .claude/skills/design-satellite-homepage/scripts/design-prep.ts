@@ -46,6 +46,7 @@ import {
 	readNetworkLedger,
 	readSatelliteConfig,
 	type NetworkLedger,
+	type SatelliteNetworkConfig,
 } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import {
 	RENDERER_VERSION,
@@ -71,6 +72,11 @@ import {
 	constraintSpec,
 	drawSiteConstraint,
 } from '../../_shared/libraries/site-design-constraint';
+import {
+	designReasonsForSite,
+	gateNetworkText,
+	type NetworkTextGateResult,
+} from '../../_shared/libraries/network-text/gate';
 import {
 	BLOCKED_VARIETY_ROWS_SCHEMA,
 	mergeBlockedVarietyRows,
@@ -539,6 +545,40 @@ function isUnbuilt(siteRoot: string, siteId: string): boolean {
 	return open === null || cycleBaseline(open.site) === null;
 }
 
+// G7 (network-text-gates D11): a request's gate-shaped reasons are alive
+// only while the collector still sees them. One collection per run, fired
+// lazily from the request branch below, recomputes the live reason set; a
+// collection that cannot run or reports input failures proves nothing, so
+// every reason is kept verbatim. The ledger-free --root posture stands in a
+// building-state ledger so every config site compares writable.
+const GATE_REASON = /^SITE_PACKAGE_(TEXT_REPEAT|CSS_CONTENT):/;
+let gateMemo: Promise<NetworkTextGateResult | null> | null = null;
+const currentGateReasons = async (siteId: string): Promise<string[] | null> => {
+	if (gateMemo === null) {
+		gateMemo = (async () => {
+			try {
+				const effectiveLedger = ledger ?? {
+					sites: config.sites.map((site) => ({ site_id: site.site_id, current_state: 'building' })),
+					phase_log: [],
+					update_cycles: [],
+				};
+				const gateConfig = config as SatelliteNetworkConfig;
+				return await gateNetworkText({
+					artifactRoot,
+					ledger: effectiveLedger as NetworkLedger,
+					config: { ...gateConfig, per_site_overrides: gateConfig.per_site_overrides ?? [] },
+					workedSiteIds: [],
+				});
+			} catch {
+				return null;
+			}
+		})();
+	}
+	const gate = await gateMemo;
+	if (gate === null || gate.inputFailures.length > 0) return null;
+	return designReasonsForSite(gate, siteId);
+};
+
 const affectedSiteIds: Set<string> = new Set(siteIds);
 for (const { site_id: siteId } of config.sites) {
 	const siteRoot = join(artifactRoot, siteId);
@@ -648,10 +688,17 @@ for (const { site_id: siteId } of config.sites) {
 		repairCycle = pkg.cycle;
 		requestPath = bindingRepairPath;
 	} else if (repair === 'not-repair' && pkg !== null && reviewRequest !== null && !isDesignRequestConsumed(reviewRequest, siteId, currentRevision)) {
-		reasons = reviewRequest.reasons ?? [];
-		repair = { reasons, revision: pkg.revision + 1, repairs_used: 1 };
-		repairCycle = pkg.cycle;
-		requestPath = reviewRequestPath;
+		const current = await currentGateReasons(siteId);
+		reasons = (reviewRequest.reasons ?? []).filter(
+			(reason) => !GATE_REASON.test(reason) || current === null || current.includes(reason)
+		);
+		// A request holding only dead gate reasons leaves repair as
+		// 'not-repair': no repair unit, no blocked row, no consumption.
+		if (reasons.length > 0) {
+			repair = { reasons, revision: pkg.revision + 1, repairs_used: 1 };
+			repairCycle = pkg.cycle;
+			requestPath = reviewRequestPath;
+		}
 	}
 
 	if (operatorRedesign && (repair === 'not-repair' || repair.kind !== 'rebind')) {
