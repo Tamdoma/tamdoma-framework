@@ -857,7 +857,8 @@ function collectSite(
   // --- home-display sidecar (collected when present; claim-bound text exempt)
   const displayRel = '04-content/home-display.json';
   const displayFile = join(siteRoot, displayRel);
-  if (existsSync(displayFile)) {
+  const consumesDisplay: boolean = hasSitePackage(siteRoot) && (sitemap?.pages ?? []).some((page) => page.url_path === '/');
+  if (consumesDisplay && existsSync(displayFile)) {
     try {
       const display = parseHomeDisplay(JSON.parse(readFileSync(displayFile, 'utf8')), siteId);
       const geo = geography ?? EMPTY_GEOGRAPHY;
@@ -881,7 +882,7 @@ function collectSite(
     } catch {
       if (live) fail(join(siteId, displayRel), 'unparseable');
     }
-  } else if (live && hasSitePackage(siteRoot) && (sitemap?.pages ?? []).some((page) => page.url_path === '/')) {
+  } else if (live && consumesDisplay) {
     fail(join(siteId, displayRel), 'missing');
   }
 
