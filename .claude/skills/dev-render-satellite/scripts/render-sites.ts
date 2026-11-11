@@ -53,6 +53,7 @@ import { hasHomepageDesign } from "../../_shared/libraries/homepage-design";
 import { stagePersonasFor } from "../../_shared/libraries/frozen-bundle-inputs";
 import { hasSitePackage } from "../../_shared/libraries/site-design";
 import { treeHash } from "../../_shared/libraries/tree-hash";
+import { siteAddress } from "../../dev-cf-domain-purchase/libraries/domain-purchase-core";
 import {
 	type AuditHandoff,
 	runNetworkComparison,
@@ -79,7 +80,7 @@ import {
 	VariantAssignmentHalt,
 } from "./variant-assignment";
 
-export const RENDERER_VERSION = "1.16.0";
+export const RENDERER_VERSION = "1.17.2";
 
 /** First renderer that requires a site-design package instead of the pooled inputs (plan D1). */
 export const PACKAGE_MIN_RENDERER = "1.12.0";
@@ -159,24 +160,24 @@ function configSite(
 	return site;
 }
 
-/** site_url mirrors the 0.3.0 build handoff: planned/purchased domain from the ledger, else config. */
+/** site_url comes from the shared site-address lookup (site-address-lookup):
+ * the recorded ledger name first, else effectiveSiteDomain with its override
+ * rule. A recorded but invalid name throws LEDGER_DOMAIN_NAME_INVALID upstream
+ * and never falls back to the config name. */
 function siteUrlFor(
 	ledger: NetworkLedger,
 	config: SatelliteNetworkConfig,
 	siteId: string,
 ): string {
-	const ledgerSite = ledger.sites.find((entry) => entry.site_id === siteId);
-	const name =
-		ledgerSite?.domain?.name ??
-		configSite(config, siteId).domain.preferred_name;
-	if (typeof name !== "string" || name.length === 0) {
+	const name = siteAddress(config, ledger, siteId);
+	if (name.length === 0) {
 		throw new RenderNetworkHalt(
 			"SITE_URL_MISSING",
 			siteId,
 			`no ledger or config domain for ${siteId}`,
 		);
 	}
-	return `https://${name.replace(/^https?:\/\//, "").replace(/\/+$/, "")}`;
+	return `https://${name}`;
 }
 
 /**
@@ -774,6 +775,12 @@ export async function renderSites(
 			throw error;
 		}
 	}
+	// Every target's address resolves before the first site renders: a
+	// recorded-invalid name halts the whole build instead of surfacing
+	// mid-loop after earlier sites already wrote dist (address binding).
+	const siteUrlBySiteId = new Map(
+		targets.map((siteId) => [siteId, siteUrlFor(ledger, config, siteId)]),
+	);
 	const configPath = networkConfigPath(networkId);
 	const ledgerPath = networkLedgerPath(networkId);
 	const receipts: SiteRenderReceipt[] = [];
@@ -782,7 +789,7 @@ export async function renderSites(
 	for (const siteId of targets) {
 		configSite(config, siteId);
 		const siteRoot = siteArtifactRoot(networkId, siteId);
-		const siteUrl = siteUrlFor(ledger, config, siteId);
+		const siteUrl = siteUrlBySiteId.get(siteId) as string;
 		const rendererVersion = versionBySiteId.get(siteId) as string;
 		const started = options.frozen_time_iso ?? new Date().toISOString();
 		let rendered: RenderedSite & {

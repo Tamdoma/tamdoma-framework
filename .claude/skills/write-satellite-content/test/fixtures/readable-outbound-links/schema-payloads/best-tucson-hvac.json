@@ -1,20 +1,17 @@
 [
-  {
-    "@type": "LocalBusiness",
-    "@id": "https://sunriseair.example/#business",
-    "name": "Sunrise Air",
-    "url": "https://sunriseair.example/"
-  },
-  {
-    "@type": "LocalBusiness",
-    "@id": "https://valleycomfort.example/#business",
-    "name": "Valley Comfort",
-    "url": "https://valleycomfort.example/"
-  },
-  {
-    "@type": "LocalBusiness",
-    "@id": "https://desertpeakmechanical.example/#business",
-    "name": "Desert Peak Mechanical",
-    "url": "https://desertpeakmechanical.example/"
-  }
+    {
+        "@type": "LocalBusiness",
+        "name": "Sunrise Air",
+        "url": "https://sunriseair.example/"
+    },
+    {
+        "@type": "LocalBusiness",
+        "name": "Valley Comfort",
+        "url": "https://valleycomfort.example/"
+    },
+    {
+        "@type": "LocalBusiness",
+        "name": "Desert Peak Mechanical",
+        "url": "https://desertpeakmechanical.example/"
+    }
 ]
