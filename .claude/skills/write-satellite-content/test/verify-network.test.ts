@@ -8437,8 +8437,8 @@ describe('network text inventory', () => {
     writeConfig(repo, ['site-1', 'site-2']);
     writeLedger(repo, ['site-1', 'site-2'], null);
     writeProviders(repo);
-    invSite(repo, 'site-1', { body: 'site-1 opens here.\n\n## ' + shared + '\n' });
-    invSite(repo, 'site-2');
+    invSite(repo, 'site-1', { body: 'site-1 opens here.\n\n## ' + shared + '\n', meta: 'first photo note' });
+    invSite(repo, 'site-2', { meta: 'second photo note' });
     writeJson(path.join(repo.artifact, 'site-2', '06-images', 'photos.json'), {
       _schema_version: '1.0.0',
       entries: [{ file: 'crew.jpg', page: 'page-01', placement: 'hero-image', target: 'hero', decorative: false, alt: shared }],
