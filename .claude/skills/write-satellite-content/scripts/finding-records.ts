@@ -64,6 +64,15 @@ export const FINDING_RECORDS = {
   chrome_copy_repeat: { kind: 'chrome', remedy: "Rewrite only the fields the brief's `colliding_fields` names, keep every other field byte-identical, and make each new string normalize-distinct from the brief's `peer_strings`." },
   home_display_invalid: { kind: 'display', remedy: "Rewrite the file to the contract shape `{schema_version: 1, headline: {text, claims}, lines: [{text, claims}]}` with at most three lines, per `subroutines/shared/display-copy-rule.md`." },
   display_link_forbidden: { kind: 'display', remedy: "Remove the link — display fields are plain text." },
+  evidence_draft_missing: { kind: 'links', remedy: "Write the evidence draft at evidence/<slug>.json, then rerun assembly." },
+  anchor_judgments_body_sha256_missing: { kind: 'links', remedy: "Compute the assembled final body with the final-body command and set anchor_judgments_body_sha256 to its SHA-256 hash." },
+  disclaimer_sentence_absent: { kind: 'paragraphs', remedy: "Make each disclaimer_sentences entry quote the session body verbatim, or remove an entry that no longer marks a disclaimer." },
+  disclaimer_body_sha256_mismatch: { kind: 'paragraphs', remedy: "Set disclaimer_body_sha256 to the SHA-256 hash of the session body containing the marked disclaimer sentences." },
+  no_natural_host: { kind: 'links', remedy: "Give the planned body link a [[BODY_LINK_HOST]] host, or record the refusal in the evidence draft and rerun assembly." },
+  multiple_body_link_hosts: { kind: 'links', remedy: "Keep exactly one [[BODY_LINK_HOST]] sentinel for the planned body link, then rerun assembly." },
+  body_link_sentinel_leftover: { kind: 'links', remedy: "Remove the [[BODY_LINK_HOST]] sentinel when the brief carries no body client link." },
+  dilutor_swap_source_missing: { kind: 'links', remedy: "Restore the pre-repair published body or use the source body supplied by the repair brief before applying the swap." },
+  dilutor_swap_count_mismatch: { kind: 'links', remedy: "Replace every replace_url link with dilutor_url, preserving the number of occurrences in the pre-repair source body." },
 } satisfies Record<string, FindingRecord>;
 
 export type RepairableCode = keyof typeof FINDING_RECORDS;

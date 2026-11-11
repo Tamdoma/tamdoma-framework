@@ -61,7 +61,7 @@ import {
   type TopicBinding,
 } from './content-weaver-contract';
 import { checkRankedList, type RankedWindow } from '../../_shared/libraries/ranked-window';
-import { FINDING_RECORDS, parseEmittedCode } from './finding-records';
+import { FINDING_RECORDS, parseEmittedCode, type RepairableCode, type RepairKind } from './finding-records';
 import { readPlanCitations } from '../../_shared/scripts/site-draws';
 import { networkConfigPath } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 import { siteRegionNames } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
@@ -102,7 +102,7 @@ export const EMPTY_GEOGRAPHY: DossierGeography = {
 };
 
 type JsonRecord = Record<string, unknown>;
-type Finding = { kind: string; paragraph: number; detail: string };
+type Finding = { kind: RepairKind | 'SOURCE_CHANGED'; paragraph: number; detail: string };
 
 interface ClientLink {
   url: string;
@@ -328,8 +328,8 @@ function assemble(briefPath: string, bodyPath: string): number {
   const sessionBody = readFileSync(bodyPath, 'utf8');
   const slug = brief.slug;
   const findings: Finding[] = [];
-  const addFinding = (kind: string, paragraph: number, detail: string): void => {
-    findings.push({ kind, paragraph, detail });
+  const addFinding = (code: RepairableCode, paragraph: number, detail: string): void => {
+    findings.push({ kind: FINDING_RECORDS[code].kind, paragraph, detail: code + (detail === '' ? '' : ': ' + detail) });
   };
   const emitFindings = (): number => {
     for (const finding of findings) {
@@ -351,11 +351,11 @@ function assemble(briefPath: string, bodyPath: string): number {
     const allEvidenced = update.ideas.every((entry) => evidenced.has(entry.idea.idea_id));
     if (!allEvidenced) {
       if (!existsSync(pagePath)) {
-        addFinding('SOURCE_CHANGED', 0, 'bound_body_sha256 is set but no page file exists at ' + pagePath);
+        findings.push({ kind: 'SOURCE_CHANGED', paragraph: 0, detail: 'bound_body_sha256 is set but no page file exists at ' + pagePath });
       } else {
         const onDisk = pageBodySha256(pagePath);
         if (onDisk !== update.bound_body_sha256) {
-          addFinding('SOURCE_CHANGED', 0, 'bound=' + update.bound_body_sha256 + ' on_disk=' + onDisk);
+          findings.push({ kind: 'SOURCE_CHANGED', paragraph: 0, detail: 'bound=' + update.bound_body_sha256 + ' on_disk=' + onDisk });
         }
       }
     }
@@ -363,7 +363,7 @@ function assemble(briefPath: string, bodyPath: string): number {
   if (findings.length > 0) return emitFindings();
 
   for (const h1 of findBodyH1s(sessionBody)) {
-    addFinding('paragraphs', 0, 'body_h1: body line ' + h1.line + ' ' + h1.text);
+    addFinding('body_h1', 0, 'body line ' + h1.line + ' ' + h1.text);
   }
   if (findings.length > 0) return emitFindings();
 
@@ -373,36 +373,36 @@ function assemble(briefPath: string, bodyPath: string): number {
   sessionParas.forEach((para, index) => {
     const noun = unknownProperNoun(para, properNounAllowlist);
     if (noun !== null) {
-      addFinding('paragraphs', index + 1, 'unknown_proper_noun: ' + noun);
+      addFinding('unknown_proper_noun', index + 1, noun);
     }
   });
 
   // Evidence draft: must exist, match the slug, carry meta_description and judgments.
   if (!existsSync(evidencePath)) {
-    addFinding('links', 0, 'evidence_draft_missing: ' + evidencePath);
+    addFinding('evidence_draft_missing', 0, evidencePath);
     return emitFindings();
   }
   const rawDraft = readJson(evidencePath, 'evidence draft');
   const draft = rawDraft as unknown as EvidenceDraft;
   if (draft.slug !== slug) {
-    addFinding('links', 0, 'evidence_slug_mismatch: ' + String(draft.slug));
+    addFinding('evidence_slug_mismatch', 0, String(draft.slug));
   }
   if (typeof draft.meta_description !== 'string' || draft.meta_description.length === 0) {
-    addFinding('review', 0, 'meta_description_missing_or_invalid: meta_description');
+    addFinding('meta_description_missing_or_invalid', 0, 'meta_description');
   }
   if (!Array.isArray(draft.anchor_judgments)) {
-    addFinding('links', 0, 'anchor_judgments_missing');
+    addFinding('anchor_judgments_missing', 0, '');
   }
   // A draft that omits claim_bindings binds nothing; a present non-array is
   // malformed input worth naming.
   if (draft.claim_bindings !== undefined && !Array.isArray(draft.claim_bindings)) {
-    addFinding('links', 0, 'claim_bindings_missing');
+    addFinding('claim_bindings_missing', 0, '');
   }
   if (draft.topic_bindings !== undefined && !Array.isArray(draft.topic_bindings)) {
-    addFinding('links', 0, 'topic_bindings_missing');
+    addFinding('topic_bindings_missing', 0, '');
   }
   if (typeof draft.anchor_judgments_body_sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(draft.anchor_judgments_body_sha256)) {
-    addFinding('links', 0, 'anchor_judgments_body_sha256_missing');
+    addFinding('anchor_judgments_body_sha256_missing', 0, '');
   }
   // Disclaimer marking: each marked sentence must appear verbatim in the
   // session body, and disclaimer_body_sha256 pins the session body the marking
@@ -411,13 +411,13 @@ function assemble(briefPath: string, bodyPath: string): number {
   const disclaimerSentences = Array.isArray(draft.disclaimer_sentences) ? draft.disclaimer_sentences : [];
   disclaimerSentences.forEach((sentence) => {
     if (typeof sentence !== 'string' || !sessionBody.includes(sentence)) {
-      addFinding('paragraphs', 0, 'disclaimer_sentence_absent: ' + String(sentence));
+      addFinding('disclaimer_sentence_absent', 0, String(sentence));
     }
   });
   const disclaimerHash = draft.disclaimer_body_sha256;
   const sessionHash = sha256(sessionBody);
   if ((disclaimerSentences.length > 0 || disclaimerHash !== undefined) && disclaimerHash !== sessionHash) {
-    addFinding('paragraphs', 0, 'disclaimer_body_sha256_mismatch: expected ' + sessionHash + ' found ' + String(disclaimerHash));
+    addFinding('disclaimer_body_sha256_mismatch', 0, 'expected ' + sessionHash + ' found ' + String(disclaimerHash));
   }
   if (findings.length > 0) return emitFindings();
 
@@ -462,20 +462,20 @@ function assemble(briefPath: string, bodyPath: string): number {
     injectionRefusal = result.refusal;
     linkedBody = result.final_body;
     if (result.refusal !== null) {
-      addFinding('links', 0, 'no_natural_host: ' + result.refusal.planned_anchor + ' -> ' + result.refusal.planned_target_url);
+      addFinding('no_natural_host', 0, result.refusal.planned_anchor + ' -> ' + result.refusal.planned_target_url);
     }
     finalBody = result.final_body;
   } catch (error) {
     const message = (error as Error).message;
     if (message.startsWith('MULTIPLE_BODY_LINK_HOSTS_EMITTED')) {
-      addFinding('links', 0, 'multiple_body_link_hosts: ' + slug);
+      addFinding('multiple_body_link_hosts', 0, slug);
     } else {
       throw error;
     }
   }
   if (swaps.length === 0) {
     if (effectiveLink === undefined && finalBody.includes(BODY_LINK_SENTINEL)) {
-      addFinding('links', 0, 'body_link_sentinel_leftover: ' + slug);
+      addFinding('body_link_sentinel_leftover', 0, slug);
     }
     // Every top-N page with a dossier prints a truly-numbered contiguous
     // window of ranking.order; the brief's ranked_window pins the printed
@@ -498,14 +498,14 @@ function assemble(briefPath: string, bodyPath: string): number {
         // head of the dossier order, the pre-change invariant.
         clientName: brief.client_name ?? order[0] ?? '',
       })) {
-        addFinding('links', 0, finding.code + (finding.detail === '' ? '' : ': ' + finding.detail));
+        addFinding(finding.code, 0, finding.detail);
       }
     }
   } else {
     for (const swap of swaps) {
       const sourceBody = swap.sourceBody ?? (existsSync(pagePath) ? parseMarkdownDocument(readFileSync(pagePath, 'utf8')).body : null);
       if (sourceBody === null) {
-        addFinding('links', 0, 'dilutor_swap_source_missing: no pre-repair body for ' + slug);
+        addFinding('dilutor_swap_source_missing', 0, 'no pre-repair body for ' + slug);
         continue;
       }
       const replaceCount = countTarget(sourceBody, swap.replaceUrl);
@@ -513,14 +513,14 @@ function assemble(briefPath: string, bodyPath: string): number {
       bodyLinks(sessionBody)
         .filter((link) => link.target_url === swap.replaceUrl)
         .forEach((link) => {
-          addFinding('links', linkParagraph(newParas, link.anchor_text, link.target_url), 'dilutor_swap_pending: ' + link.anchor_text + ' -> ' + link.target_url);
+          addFinding('dilutor_swap_pending', linkParagraph(newParas, link.anchor_text, link.target_url), link.anchor_text + ' -> ' + link.target_url);
         });
       const dilutorCount = countTarget(sessionBody, swap.dilutorUrl);
       // replaceCount === 0 means the pre-repair source already carries the
       // swap: a second repair round would fail the count against its own clean
       // state, so only a nonzero baseline is compared.
       if (replaceCount > 0 && dilutorCount !== replaceCount) {
-        addFinding('links', 0, 'dilutor_swap_count_mismatch: ' + swap.dilutorUrl + ' links=' + dilutorCount + ' expected=' + replaceCount);
+        addFinding('dilutor_swap_count_mismatch', 0, swap.dilutorUrl + ' links=' + dilutorCount + ' expected=' + replaceCount);
       }
     }
   }
@@ -531,7 +531,7 @@ function assemble(briefPath: string, bodyPath: string): number {
   const finalHash = sha256(finalBody);
   const hashMatches = draft.anchor_judgments_body_sha256 === finalHash;
   if (!hashMatches) {
-    addFinding('links', 0, 'anchor_judgment_body_mismatch: judgments cover ' + draft.anchor_judgments_body_sha256 + ' body hashes to ' + finalHash);
+    addFinding('anchor_judgment_body_mismatch', 0, 'judgments cover ' + draft.anchor_judgments_body_sha256 + ' body hashes to ' + finalHash);
   }
   const linkCounts = new Map<string, number>();
   const linkParas = new Map<string, number[]>();
@@ -545,7 +545,7 @@ function assemble(briefPath: string, bodyPath: string): number {
     const key = judgment.anchor_text + ' -> ' + judgment.target_url;
     const remaining = linkCounts.get(key) ?? 0;
     if (remaining === 0) {
-      addFinding('links', 0, 'anchor_judgment_unmatched: ' + key);
+      addFinding('anchor_judgment_unmatched', 0, key);
     } else {
       linkCounts.set(key, remaining - 1);
     }
@@ -553,7 +553,7 @@ function assemble(briefPath: string, bodyPath: string): number {
   for (const [key, count] of linkCounts) {
     const paras = linkParas.get(key) ?? [0];
     for (let index = 0; index < count; index += 1) {
-      addFinding('links', paras[index] ?? paras[paras.length - 1] ?? 0, 'anchor_judgment_missing: ' + key);
+      addFinding('anchor_judgment_missing', paras[index] ?? paras[paras.length - 1] ?? 0, key);
     }
   }
   // A NO verdict does not block: it records an anchor_text_mismatch refusal
@@ -591,16 +591,15 @@ function assemble(briefPath: string, bodyPath: string): number {
       const match = /^([A-Z_]+)(?::\s*(.*))?$/.exec(message);
       const upper = match?.[1] ?? '';
       const parsed = parseEmittedCode((match?.[1] ?? message).toLowerCase());
-      if (parsed === null) throw new Error('unknown check code: ' + upper);
+      if (parsed === null || parsed === 'page_unreadable') throw new Error('unknown check code: ' + upper);
       const detail = match?.[2] ?? '';
-      const kind = parsed === 'page_unreadable' ? parsed : FINDING_RECORDS[parsed].kind;
-      addFinding(kind, urlParagraph(finalParasForChecks, detail), parsed + (detail === '' ? '' : ': ' + detail));
+      addFinding(parsed, urlParagraph(finalParasForChecks, detail), detail);
     };
     if (isReviewPageKind(brief.page_kind)) {
       // Review-page checks (claim bindings, methodology note); the proper-noun
       // leg already ran per paragraph above.
       if (brief.provider_context === null) {
-        addFinding('review', 0, 'provider_context_missing: ' + brief.page_kind);
+        addFinding('provider_context_missing', 0, brief.page_kind);
       } else {
         const written = serializeMarkdownDocument({ slug }, finalBody);
         for (const failure of runReviewPageChecks(
