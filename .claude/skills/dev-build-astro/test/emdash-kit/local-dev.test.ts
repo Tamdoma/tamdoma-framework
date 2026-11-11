@@ -127,26 +127,26 @@ test("startLocalEmDash rejects a start that dies before listen", async () => {
 
 test("startLocalEmDash listens on the requested origin when the project already has a server", async () => {
   const root: { fixtureDir: string; dispose(): void } = fixture();
-  let server: LocalEmDash = await startLocalEmDash({
-    projectPath: root.fixtureDir,
-    port: await freePort(),
-    localId: "kit-existing-1",
-  });
   try {
-    const firstOrigin: string = server.origin;
-    server = await startLocalEmDash({
+    let server: LocalEmDash = await startLocalEmDash({
       projectPath: root.fixtureDir,
       port: await freePort(),
       localId: "kit-existing-1",
     });
-    expect(server.origin).not.toBe(firstOrigin);
-    const response: Response = await fetch(server.origin + "/");
-    expect(typeof response.status).toBe("number");
-  } finally {
     try {
-      await server.stop();
+      const firstOrigin: string = server.origin;
+      server = await startLocalEmDash({
+        projectPath: root.fixtureDir,
+        port: await freePort(),
+        localId: "kit-existing-1",
+      });
+      expect(server.origin).not.toBe(firstOrigin);
+      const response: Response = await fetch(server.origin + "/");
+      expect(typeof response.status).toBe("number");
     } finally {
-      root.dispose();
+      await server.stop();
     }
+  } finally {
+    root.dispose();
   }
 }, 300000);
