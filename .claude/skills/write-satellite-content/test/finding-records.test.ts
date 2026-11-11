@@ -137,6 +137,29 @@ describe('shared repair procedure context', () => {
 });
 
 describe('emitted code decode', () => {
+  test('an assembly-only finding needs a record to compile', () => {
+    expect(FINDING_RECORDS).toHaveProperty('evidence_draft_missing');
+    const linked = createLinkedRepo('assembly-record-', {
+      dirs: ['.claude'],
+      links: ['node_modules'],
+      realFiles: [RECORDS_REL],
+    });
+    try {
+      const copy: string = join(linked.root, RECORDS_REL);
+      const source: string = readFileSync(copy, 'utf8');
+      writeFileSync(copy, source.split('\n').filter((line) => !line.trimStart().startsWith('evidence_draft_missing:')).join('\n'));
+      const result: ReturnType<typeof spawnSync> = spawnSync(join(linked.root, 'node_modules', '.bin', 'tsc'), [
+        '--noEmit', '--strict', '--target', 'ES2022', '--module', 'ESNext',
+        '--moduleResolution', 'bundler', '--skipLibCheck', '--esModuleInterop',
+        '--types', 'bun', '.claude/skills/write-satellite-content/scripts/assemble-page.ts',
+      ], { cwd: linked.root, encoding: 'utf8' });
+      expect(result.status).not.toBe(0);
+      expect(String(result.stdout) + String(result.stderr)).toContain('evidence_draft_missing');
+    } finally {
+      linked.cleanup();
+    }
+  });
+
   test('a code with no record is a compile-time miss: deleting a record breaks the typecheck', () => {
     const linked = createLinkedRepo('finding-records-', {
       dirs: ['.claude'],
