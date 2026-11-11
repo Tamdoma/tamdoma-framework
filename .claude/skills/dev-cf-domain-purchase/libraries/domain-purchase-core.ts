@@ -709,7 +709,7 @@ export function effectiveSiteDomain(config: SatelliteNetworkConfig, siteId: stri
 }
 
 // site-address-lookup D1: one lookup for the site's current address. A recorded
-// ledger name wins once it parses as a hostname, returned canonicalized; a
+// ledger name wins once it parses as a hostname, preserving the host; a
 // populated but invalid name halts and never falls back to the config name;
 // no record falls back to the effective config name with its override rule.
 export function siteAddress(config: SatelliteNetworkConfig, ledger: NetworkLedger, siteId: string): string {
@@ -719,7 +719,7 @@ export function siteAddress(config: SatelliteNetworkConfig, ledger: NetworkLedge
   if (host === null) {
     throw new DomainPurchaseHalt('LEDGER_DOMAIN_NAME_INVALID', `${siteId}: recorded ledger domain name "${name}" is not a valid domain name`, { site_id: siteId, name });
   }
-  return host;
+  return name.replace(/^https?:\/\//i, '').replace(/\/+$/, '');
 }
 
 export function inferAccountLabel(ledgerDomains: string[], registrarDomains: string[], homepageOutbound: string[], projectMoneySite: string, ambiguityRatio: number): LabelInference {
