@@ -90,9 +90,16 @@ const BLUEPRINT = 'satellite-network-v2';
 // Hub kinds list their sitemap children; every other kind carries no children.
 const SKILL_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ajv = new Ajv2020({ allErrors: true, strict: false });
-const validateBriefSchema = ajv.compile(
-  JSON.parse(readFileSync(join(SKILL_DIR, 'data', 'page-brief.schema.json'), 'utf8')) as object
-);
+// Compiled lazily: this module sits in network-plan's import graph, and an
+// eager compile writes the ignored 'uri' format warning onto every consumer's
+// stderr at load time. The first validate call still compiles identically.
+let briefValidator: ReturnType<Ajv2020['compile']> | null = null;
+const validateBriefSchema = (v: unknown): boolean => {
+  briefValidator ??= ajv.compile(
+    JSON.parse(readFileSync(join(SKILL_DIR, 'data', 'page-brief.schema.json'), 'utf8')) as object
+  );
+  return briefValidator(v) as boolean;
+};
 
 function halt(code: string, detail: string): never {
   throw new Error('PREP_' + code + ': ' + detail);
@@ -1096,7 +1103,7 @@ function briefJson(
     rankedWindow
   );
   if (!validateBriefSchema(brief)) {
-    const err = validateBriefSchema.errors?.[0];
+    const err = briefValidator?.errors?.[0];
     halt(
       'BRIEF_SCHEMA_INVALID',
       siteId + '/' + fields.slug + ': ' + (err?.instancePath ?? '') + ' ' + (err?.message ?? '') +
