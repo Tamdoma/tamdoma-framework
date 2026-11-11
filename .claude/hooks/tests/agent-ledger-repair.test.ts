@@ -180,3 +180,65 @@ test('B-F5: an unreadable or malformed stat keeps a live process in the conversi
     }
   } finally { restoreLister(); }
 });
+
+test('A-F1: reads and cleanup claims tolerate entries removed after listing', () => {
+  harness.convertForTest();
+  tracking.recordAgentStart('read-race', 'a', 1);
+  const agent: string = ledger.ledgerAgentDir('read-race', 'a');
+  const event: string = path.join(agent, 'events', '00000000.json');
+  let removedEvent: boolean = false;
+  operations.readFileSync = new Proxy(original.readFileSync, {
+    apply(target, receiver, args) {
+      if (!removedEvent && String(args[0]) === event) {
+        removedEvent = true;
+        original.unlinkSync(event);
+      }
+      return Reflect.apply(target, receiver, args);
+    }
+  });
+  expect(ledger.readLedgerFilesEntry('read-race', 'a')?.events).toEqual([]);
+  tracking.recordHandback('read-race', 'a', 'hb', 'report', 2);
+  const handback: string = path.join(agent, 'handback.json');
+  operations.readFileSync = new Proxy(original.readFileSync, {
+    apply(target, receiver, args) {
+      if (String(args[0]) === handback) fs.rmSync(handback, { force: true });
+      return Reflect.apply(target, receiver, args);
+    }
+  });
+  expect(ledger.readLedgerFilesEntry('read-race', 'a')?.handback).toBeUndefined();
+  operations.readFileSync = original.readFileSync;
+  for (const directory of [path.join(agent, 'events'), ledger.ledgerSessionDir('read-race')]) {
+    let removed: boolean = false;
+    operations.readdirSync = new Proxy(original.readdirSync, {
+      apply(target, receiver, args) {
+        if (!removed && String(args[0]) === directory) {
+          removed = true;
+          fs.rmSync(directory, { recursive: true });
+        }
+        return Reflect.apply(target, receiver, args);
+      }
+    });
+    expect(ledger.readLedgerMap('read-race')).toEqual(directory.endsWith('events') ? {
+      'read-race:a': expect.objectContaining({ events: [] })
+    } : {});
+  }
+  operations.readdirSync = original.readdirSync;
+  ledger.publishLedgerFile(path.join(ledger.ledgerDir(), 'claims'), '00000000.json', '{}');
+  harness.expireCleanupClaims(0);
+  const claim: string = path.join(ledger.ledgerDir(), 'claims', '00000000.json');
+  const restoreGrace: () => void = ledger.setLedgerGraceMs(10_000);
+  let advanced: boolean = false;
+  operations.statSync = new Proxy(original.statSync, {
+    apply(target, receiver, args) {
+      if (!advanced && String(args[0]) === claim) {
+        advanced = true;
+        expect(ledger.maybeCleanupTurn('competitor')).toBe(true);
+      }
+      return Reflect.apply(target, receiver, args);
+    }
+  });
+  try {
+    expect(ledger.maybeCleanupTurn('loser')).toBe(false);
+    expect(ledger.ledgerFilePositions(path.dirname(claim))).toEqual([1]);
+  } finally { restoreGrace(); }
+});
