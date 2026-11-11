@@ -4,7 +4,7 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { afterAll, describe, expect, test } from 'bun:test';
 import { sha256, stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
 import { networkArtifactRoot, networkControlRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
-import { updateNetworkLedger, type NetworkLedger } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
+import { updateNetworkLedger, writeSiteDomain, type NetworkLedger } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import type { SatelliteNetworkConfig, SiteDomainConfig } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import { networkPoolPaths, geoKey, slugify } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
 import type { SiteGeography } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
@@ -530,6 +530,154 @@ test('a rerun with the same --now produces byte-identical artifacts', async () =
   const entries = readLedger().phase_log.filter((entry) => entry.phase === 'network-plan');
   expect(entries.length === 3, 'each run appends its own entry').toBe(true);
   expect(entries[1].input_hash === entries[2].input_hash && entries[1].output_hash === entries[2].output_hash, 'identical inputs and outputs hash identically').toBe(true);
+});
+
+// site-address-lookup criteria 1, 2, 4 and 6: one never-deployed network
+// proves the unchanged baseline (arm 1, runs first), the ledger-name rebinding
+// (arm 2, the real write-site-domain CLI), and the no-record fallback (arm 4);
+// the fixed bytes of criterion 6 are asserted through every arm.
+test('a rerun binds the site base URL to the ledger-recorded domain', async () => {
+  const configPath = await setupNetwork(twoCityConfig);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
+  const seedsPath = join(artifactRoot, '00-network', 'persona-seeds.json');
+  const configBytesBefore = readFileSync(configPath);
+  const seedsBytesBefore = readFileSync(seedsPath);
+  const configHashBefore = readLedger().config_hash;
+  const assertFixedInputs = (): void => {
+    expect(readFileSync(configPath).equals(configBytesBefore), 'config bytes must not move').toBe(true);
+    expect(readFileSync(seedsPath).equals(seedsBytesBefore), 'persona seeds must not move').toBe(true);
+    expect(readLedger().config_hash === configHashBefore, 'the recorded config hash must not move').toBe(true);
+  };
+
+  // Criterion 1, baseline arm: with nothing changed the rerun rewrites every
+  // plan file byte-identically, ledger names or not.
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const baseline = artifactBytes();
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const after = artifactBytes();
+  expect(after.size === baseline.size, 'an unchanged rerun should write the same file set').toBe(true);
+  for (const [path, bytes] of baseline) {
+    expect(after.get(path)?.equals(bytes) === true, path + ' should be byte-identical across reruns').toBe(true);
+  }
+  assertFixedInputs();
+
+  // Criterion 2: write-site-domain moves site-1's recorded name. The next run
+  // writes the new host into site-owned URLs of site-1's schema, drops the old
+  // host from that file, and moves nothing else.
+  const written = spawnSync(process.execPath, [
+    resolve(import.meta.dir, '../../../workspaces/seo/satellite-network/scripts/satellite-ledger-cli.ts'),
+    'write-site-domain',
+    '--network', networkId,
+    '--site', 'site-1',
+    '--mode', 'existing',
+    '--name', 'renamed-host.example',
+    '--status', 'purchased'
+  ], { encoding: 'utf8', env: { ...process.env } });
+  expect(written.status === 0, 'write-site-domain should succeed, got: ' + written.stderr).toBe(true);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const changed = artifactBytes();
+  const schemaPath = join(artifactRoot, 'site-1', '02-schema', 'schema.json');
+  const schema = readFileSync(schemaPath, 'utf8');
+  expect(schema.includes('renamed-host.example'), 'the schema should carry the ledger-recorded host').toBe(true);
+  expect(schema.includes('site-1.example'), 'the schema must not keep the config host').toBe(false);
+  const moved: string[] = [];
+  for (const [path, bytes] of changed) {
+    if (path === 'site-1/02-schema/schema.json') continue;
+    if (baseline.get(path)?.equals(bytes) !== true) moved.push(path);
+  }
+  expect(moved, 'only site-1/02-schema/schema.json may move, moved: ' + moved.join(', ')).toEqual([]);
+  assertFixedInputs();
+
+  // Criterion 4: with no name recorded the site falls back to the config name
+  // under the existing override rule, restoring the recorded bytes verbatim.
+  const cleared = readLedger();
+  cleared.sites.find((site) => site.site_id === 'site-1')!.domain = null;
+  writeJson(ledgerPath, cleared);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const afterFallback = artifactBytes();
+  expect(afterFallback.size === baseline.size, 'the fallback rerun should write the same file set').toBe(true);
+  for (const [path, bytes] of baseline) {
+    expect(afterFallback.get(path)?.equals(bytes) === true, path + ' should match the config-name baseline').toBe(true);
+  }
+  assertFixedInputs();
+});
+
+test('a recorded www hostname survives the write-site-domain plan boundary', async () => {
+  const configPath: string = await setupNetwork(twoCityConfig);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const baseline: Map<string, Buffer> = artifactBytes();
+  const recordedName: string = 'www.renamed-host.example';
+  const written = spawnSync(process.execPath, [
+    resolve(import.meta.dir, '../../../workspaces/seo/satellite-network/scripts/satellite-ledger-cli.ts'),
+    'write-site-domain', '--network', networkId, '--site', 'site-1',
+    '--mode', 'existing', '--name', recordedName, '--status', 'purchased'
+  ], { encoding: 'utf8', env: { ...process.env } });
+  expect(written.status, written.stderr).toBe(0);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const schema: string = readFileSync(join(artifactRoot, 'site-1', '02-schema', 'schema.json'), 'utf8');
+  expect(schema).toContain('https://' + recordedName);
+  expect(schema).not.toContain('https://renamed-host.example');
+  const after: Map<string, Buffer> = artifactBytes();
+  expect(after.size).toBe(baseline.size);
+  for (const [path, bytes] of baseline) {
+    if (path === 'site-1/02-schema/schema.json') continue;
+    expect(after.get(path)?.equals(bytes), path).toBe(true);
+  }
+});
+
+// site-address-lookup criterion 3: a recorded name that is not a valid domain
+// name stops the run before any plan file is written, naming site and value;
+// the config name is never used in its place.
+test('an invalid ledger-recorded domain name halts the run before any plan file write', async () => {
+  const configPath = await setupNetwork(twoCityConfig);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const baseline = artifactBytes();
+  const entriesBefore = readLedger().phase_log.length;
+  await writeSiteDomain(networkId, 'site-1', { mode: 'new', name: 'not a domain', status: 'planned' });
+  const error = await planError(configPath, NOW);
+  expect(error.message === 'plan completed', 'the plan run must halt').toBe(false);
+  expect(error.message, 'the halt must name the site and the recorded value').toContain('site-1');
+  expect(error.message).toContain('not a domain');
+  const after = artifactBytes();
+  expect(after.size === baseline.size, 'the refused run must write no plan file, new: ' + [...after.keys()].filter((path) => !baseline.has(path)).join(', ')).toBe(true);
+  for (const [path, bytes] of baseline) {
+    expect(after.get(path)?.equals(bytes) === true, path + ' must not move').toBe(true);
+  }
+  const entries = readLedger().phase_log;
+  expect(entries.length === entriesBefore + 1 && entries[entries.length - 1].status === 'failed', 'the run may only append the failed phase entry').toBe(true);
+});
+
+test('recorded URL components halt the plan before writing artifacts', async () => {
+  const configPath: string = await setupNetwork(twoCityConfig);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
+  const invalidNames: readonly string[] = ['file:///tmp', 'user@x.com', 'x.com/path', 'x.com?key=value', 'x.com#part'];
+  for (const name of invalidNames) {
+    await writeSiteDomain(networkId, 'site-1', { mode: 'new', name: 'site-1.example', status: 'planned' });
+    await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+    const baseline: Map<string, Buffer> = artifactBytes();
+    const configBefore: Buffer = readFileSync(configPath);
+    const configHashBefore: NetworkLedger['config_hash'] = readLedger().config_hash;
+    const entriesBefore: number = readLedger().phase_log.length;
+    await writeSiteDomain(networkId, 'site-1', { mode: 'new', name, status: 'planned' });
+    const error: Error = await planError(configPath, NOW);
+    expect(error.message, name).toContain('site-1');
+    expect(error.message, name).toContain(name);
+    const after: Map<string, Buffer> = artifactBytes();
+    expect(after.size, name).toBe(baseline.size);
+    for (const [path, bytes] of baseline) {
+      expect(after.get(path)?.equals(bytes), name + ': ' + path).toBe(true);
+    }
+    expect(readFileSync(configPath).equals(configBefore), name).toBe(true);
+    expect(readLedger().config_hash, name).toBe(configHashBefore);
+    expect(readLedger().phase_log.length, name).toBe(entriesBefore + 1);
+    expect(lastPlanEntry().status, name).toBe('failed');
+  }
 });
 
 interface SchemaAuthor {
