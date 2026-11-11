@@ -97,3 +97,27 @@ test('B-F2: a missing hint uses the persisted flag for readers and every recorde
   original.unlinkSync(ledger.ledgerHintPath());
   expect(tracking.ledgerView({}, 'hint-recovery')['hint-recovery:a'].events).toHaveLength(3);
 });
+
+test('B-F3: a session resumed during cleanup keeps its original event positions', () => {
+  harness.convertForTest();
+  tracking.recordAgentStart('resumed', 'a', 1);
+  harness.ageSessionFiles('resumed', Date.now() - 3_601_000);
+  const first: string = path.join(ledger.ledgerAgentDir('resumed', 'a'), 'events', '00000000.json');
+  let resumed: boolean = false;
+  operations.unlinkSync = (file: fs.PathLike): void => {
+    if (!resumed && String(file) === first) {
+      resumed = true;
+      tracking.recordAgentStart('resumed', 'a', 2);
+    }
+    original.unlinkSync(file);
+  };
+  ledger.sweepLedgerSessions('cleaner');
+  expect(ledger.readLedgerFilesEntry('resumed', 'a')?.events.map((event) => event.at)).toEqual([2]);
+  const stop: tracking.RecordedStop = tracking.recordAgentStop('resumed', 'a', { offer: { state: 'not-offered', detail: null } }, 3);
+  expect(stop.stop_event_index).toBe(2);
+  expect(stop.outcome).toBe('terminal');
+  expect(ledger.ledgerFilePositions(path.join(ledger.ledgerAgentDir('resumed', 'a'), 'events'))).toEqual([1, 2]);
+  expect(tracking.noStartAfterStop({}, 'resumed', 'a', 2)).toBe(true);
+  tracking.recordAgentStart('resumed', 'a', 4);
+  expect(tracking.noStartAfterStop({}, 'resumed', 'a', 2)).toBe(false);
+});
