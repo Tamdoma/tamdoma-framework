@@ -1681,32 +1681,21 @@ export function lifecycleKey(sessionId: string, agentId: string): string {
   return `${sessionId}:${agentId}`;
 }
 
-// One session's ledger as the rules read it: the state's key when this
-// snapshot predates conversion, else a fresh directory read — never the
-// 1 s readHookState cache. The lock-free hint covers a stale snapshot
-// read before the flag landed; a reader that finds the flag set but no
-// hint creates it so later calls take the file path without the state.
-export function ledgerView(state: HookStateData, sessionId: string): Record<string, AgentLifecycleEntry> {
-  if (state.agent_ledger_converted !== true && !ledgerHintExists()) {
-    return state.agent_lifecycle ?? {};
-  }
-  if (state.agent_ledger_converted === true && !ledgerHintExists()) {
-    createLedgerHint();
-  }
-  return readLedgerMap(sessionId);
+function ledgerFilesActive(): boolean {
+  if (ledgerHintExists()) return true;
+  if (readHookState(true).agent_ledger_converted !== true) return false;
+  createLedgerHint();
+  return true;
 }
 
-// The mode-aware single-entry read: file mode's missing folder is the
-// unknown agent, legacy's missing key is the same. Callers that only need
-// one agent skip the whole-map listing.
+export function ledgerView(state: HookStateData, sessionId: string): Record<string, AgentLifecycleEntry> {
+  return ledgerFilesActive() ? readLedgerMap(sessionId) : state.agent_lifecycle ?? {};
+}
+
 export function readLedgerEntry(state: HookStateData, sessionId: string, agentId: string): AgentLifecycleEntry | undefined {
-  if (state.agent_ledger_converted !== true && !ledgerHintExists()) {
-    return state.agent_lifecycle?.[lifecycleKey(sessionId, agentId)];
-  }
-  if (state.agent_ledger_converted === true && !ledgerHintExists()) {
-    createLedgerHint();
-  }
-  return readLedgerFilesEntry(sessionId, agentId);
+  return ledgerFilesActive()
+    ? readLedgerFilesEntry(sessionId, agentId)
+    : state.agent_lifecycle?.[lifecycleKey(sessionId, agentId)];
 }
 
 function lifecycleEntry(state: HookStateData, sessionId: string, agentId: string, now: number): AgentLifecycleEntry {
@@ -1732,7 +1721,7 @@ function lifecycleEntry(state: HookStateData, sessionId: string, agentId: string
 // 'files' creates the hint after the lock releases, so later recorders
 // skip the lock entirely.
 function withLedgerWrite<Result>(files: () => Result, legacy: (state: HookStateData) => Result): Result {
-  if (ledgerHintExists()) return files();
+  if (ledgerFilesActive()) return files();
   const result = mutateHookStateStrict((state) => ledgerModeInState(state) === 'files'
     ? { mode: 'files' as const }
     : { mode: 'legacy' as const, value: legacy(state) });
