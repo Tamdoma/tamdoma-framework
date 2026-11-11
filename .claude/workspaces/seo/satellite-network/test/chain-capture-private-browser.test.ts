@@ -210,6 +210,18 @@ const writeBrowserShim = (path: string, marker: string): void => {
     { mode: 0o755 });
 };
 
+// A shim whose --version sleeps — keeping the launched browser's
+// DevToolsActivePort observable — then fails; other invocations exec the
+// real pinned Chromium.
+const writeFailingVersionShim = (path: string): void => {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path,
+    '#!/bin/sh\n'
+    + 'if [ "$1" = "--version" ]; then sleep 0.3; echo "no version" >&2; exit 2; fi\n'
+    + 'exec "' + chromium.executablePath() + '" "$@"\n',
+    { mode: 0o755 });
+};
+
 const withEnv = async <T>(patch: Record<string, string | undefined>, run: () => Promise<T>): Promise<T> => {
   const before: Record<string, string | undefined> = {};
   for (const key of Object.keys(patch)) {
@@ -372,16 +384,27 @@ describe('private browser boundary', () => {
         capture.assertAllGone();
         expect(await browserAlive(heldPort as number), 'font-check browser port closed after acceptance').toBe(false);
 
-        // Font refusal: private runtime gone after CHAIN_FONT_REFUSED.
+        // Font refusal: held at the gate, the private port is observed
+        // alive while the refusal runs, then closed with its runtime.
+        const refuseGate = await gateServer(dist, 'hold');
         const refuseCapture = new RuntimeCapture();
+        let refusePort: number | null = null;
         try {
           refuseCapture.attach();
-          await expect(assertSiteFonts({ siteId: SITE_ID, packageDir: refusePkg, pageUrls: [served.url] }))
-            .rejects.toThrow('CHAIN_FONT_REFUSED');
+          const refusing = assertSiteFonts({ siteId: SITE_ID, packageDir: refusePkg, pageUrls: [refuseGate.url] });
+          await refuseGate.requested();
+          const refuseLive = refuseCapture.liveDirs();
+          expect(refuseLive.length, 'one private runtime minted').toBe(1);
+          refusePort = devtoolsPort(refuseLive[0]);
+          expect(refusePort, 'private browser port observed while held').not.toBeNull();
+          refuseGate.release();
+          await expect(refusing).rejects.toThrow('CHAIN_FONT_REFUSED');
         } finally {
           refuseCapture.detach();
+          await refuseGate.close();
         }
         refuseCapture.assertAllGone();
+        expect(await browserAlive(refusePort as number), 'font-check browser port closed after a font refusal').toBe(false);
 
         // Launch failure: a missing CDP_BROWSER_BINARY refuses and leaves no runtime.
         const failCapture = new RuntimeCapture();
@@ -426,8 +449,9 @@ describe('private browser boundary', () => {
         expect(await browserAlive(navPort as number), 'font-check browser port closed after navigation refusal').toBe(false);
 
         // Version read: the browser is observed alive mid-read, then gone
-        // with its runtime. CHROME_PATH points at the --version-sleeping shim
-        // so the read's live-browser window stays observable.
+        // with its runtime. CDP_BROWSER_BINARY points at the
+        // --version-sleeping shim so the read's live-browser window stays
+        // observable.
         const versionCapture = new RuntimeCapture();
         let versionPort: number | null = null;
         const versionMarker = join(scratch, 'version-launches.log');
@@ -443,6 +467,36 @@ describe('private browser boundary', () => {
         }
         versionCapture.assertAllGone();
         expect(await browserAlive(versionPort as number), 'version-read browser port closed after the read').toBe(false);
+
+        // Version read, launch failure: a missing binary refuses with
+        // CHAIN_VERSION_DISCOVERY and leaves no runtime.
+        const versionLaunchFailCapture = new RuntimeCapture();
+        try {
+          versionLaunchFailCapture.attach();
+          await withEnv({ CDP_BROWSER_BINARY: join(scratch, 'no-such-version-binary'), CHROME_PATH: undefined }, async () => {
+            await expect(chromeVersion()).rejects.toThrow('CHAIN_VERSION_DISCOVERY');
+          });
+        } finally {
+          versionLaunchFailCapture.detach();
+        }
+        versionLaunchFailCapture.assertAllGone();
+
+        // Version read, post-launch read failure: the browser is observed
+        // alive while the failing --version runs, then gone with its runtime.
+        const versionReadFailCapture = new RuntimeCapture();
+        let failReadPort: number | null = null;
+        writeFailingVersionShim(join(scratch, 'version-fail-binary'));
+        try {
+          versionReadFailCapture.attach();
+          const failingRead = withEnv({ CDP_BROWSER_BINARY: join(scratch, 'version-fail-binary'), CHROME_PATH: undefined }, () => chromeVersion());
+          failReadPort = await watchPort(versionReadFailCapture, failingRead);
+          expect(failReadPort, 'private browser port observed during the failing version read').not.toBeNull();
+          await expect(failingRead).rejects.toThrow('CHAIN_VERSION_DISCOVERY');
+        } finally {
+          versionReadFailCapture.detach();
+        }
+        versionReadFailCapture.assertAllGone();
+        expect(await browserAlive(failReadPort as number), 'version-read browser port closed after a failed --version').toBe(false);
       } finally {
         await served.close();
       }
