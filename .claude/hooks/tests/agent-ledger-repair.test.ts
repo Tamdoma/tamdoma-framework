@@ -68,3 +68,32 @@ test('B-F1: a recorder cannot append to the legacy key after conversion', () => 
     expect(state.agent_lifecycle).toBeUndefined();
   } finally { restoreLister(); }
 });
+
+test('B-F2: a missing hint uses the persisted flag for readers and every recorder', () => {
+  harness.convertForTest();
+  tracking.recordAgentStart('hint-recovery', 'a', 1);
+  original.unlinkSync(ledger.ledgerHintPath());
+  expect(tracking.readLedgerEntry({}, 'hint-recovery', 'a')?.events).toEqual([{ kind: 'start', at: 1 }]);
+  const recorders: Array<() => void> = [
+    () => tracking.recordAgentLaunch('hint-recovery', 'a', 'child', 2),
+    () => tracking.recordShellLaunch('hint-recovery', 'a', 'shell', 3),
+    () => tracking.recordHandback('hint-recovery', 'a', 'handback', 'report', 4),
+    () => tracking.recordAgentStart('hint-recovery', 'a', 5),
+    () => { expect(tracking.recordAgentStop('hint-recovery', 'a', { offer: { state: 'not-offered', detail: null } }, 6).outcome).toBe('suspended'); }
+  ];
+  let locks: number = 0;
+  operations.writeFileSync = new Proxy(original.writeFileSync, {
+    apply(target, receiver, args) {
+      if (String(args[0]) === harness.stateLockPathForTest()) locks += 1;
+      return Reflect.apply(target, receiver, args);
+    }
+  });
+  for (const record of recorders) {
+    original.unlinkSync(ledger.ledgerHintPath());
+    record();
+    expect(ledger.ledgerHintExists()).toBe(true);
+  }
+  expect(locks).toBe(0);
+  original.unlinkSync(ledger.ledgerHintPath());
+  expect(tracking.ledgerView({}, 'hint-recovery')['hint-recovery:a'].events).toHaveLength(3);
+});
