@@ -108,6 +108,7 @@ export interface CollectArgs {
   ledger: NetworkLedger;
   config: SatelliteNetworkConfig;
   dossier: ProvidersDossier;
+  requiredSiteIds?: ReadonlySet<string>;
 }
 
 // ---------- R12: recursive declaration of text inputs ----------
@@ -919,7 +920,9 @@ function collectSite(
     try {
       for (const photo of loadPhotosFile(siteRoot, siteId).entries) {
         if (photo.decorative || photo.alt === undefined || photo.alt === '') continue;
-        pushEntry(entries, siteId, photosRel, 'alt:' + photo.file, photo.page, photo.alt, 'prose', 'writer', 'photo', false);
+        pushEntry(entries, siteId, photosRel,
+          'alt:' + photo.file + ' p=' + photo.page + ' placement=' + photo.placement + ' target=' + photo.target,
+          photo.page, photo.alt, 'prose', 'writer', 'photo', false);
       }
     } catch (error) {
       if (!(error instanceof SiteRenderHalt)) throw error;
@@ -1049,11 +1052,12 @@ export function collectNetworkText(args: CollectArgs): CollectedNetworkText {
   // sites never produce InputFailure — their per-site gates name missing
   // inputs already (page_unreadable, VERIFY_CHROME_MISSING).
   const collectOne = (siteId: string, mode: SiteMode, emitsFailure: boolean): void => {
-    const live = LIVE_STATES.has(stateById.get(siteId) ?? ('' as SiteState)) || mode === 'cycle-pages';
+    const required = args.requiredSiteIds?.has(siteId) === true;
+    const live = required || LIVE_STATES.has(stateById.get(siteId) ?? ('' as SiteState)) || mode === 'cycle-pages';
     const siteFailures: InputFailure[] = [];
     const collected = collectSite(args.artifactRoot, siteId, live, args.config, args.dossier, siteFailures, chromes);
     entries.push(...collected.entries);
-    if (emitsFailure) failures.push(...siteFailures);
+    if (emitsFailure || required) failures.push(...siteFailures);
     if (mode === 'cycle-pages') {
       writablePages.set(siteId, writableCyclePages(args.ledger, siteId, collected.manifestSlugs, collected.bodyOf));
     }

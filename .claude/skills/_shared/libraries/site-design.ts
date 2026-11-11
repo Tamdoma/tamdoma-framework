@@ -10,7 +10,8 @@ import { readFile } from 'node:fs/promises';
 import { basename, join, posix } from 'node:path';
 import { dump as dumpYaml } from 'js-yaml';
 import { NodeType, parse as parseHtml, type HTMLElement } from 'node-html-parser';
-import postcss, { CssSyntaxError, type Root } from 'postcss';
+import postcss, { CssSyntaxError, type Declaration, type Root, type Rule } from 'postcss';
+import valueParser from 'postcss-value-parser';
 import { SentenceSplitterSyntax, split } from 'sentence-splitter';
 import { checkSatellitePairs, type YamlValue } from '../../test-audit-satellite-network/scripts/contrast-core';
 import { normalizeSentence } from './sentence-normalize';
@@ -191,7 +192,8 @@ export function sitePackageRules(overrides?: Partial<SitePackageRuleFacts>): str
     'SITE_PACKAGE_RENDER: the real page emitter accepts the package — chrome parses, every binding expands, logo.svg viewBox carries unitless width and height.',
     'SITE_PACKAGE_CLIENT_LINK: rendered pages carry the link plan\'s client link — a footer-placement site\'s chrome carries {{{client_link}}} in its footer, and every sitemap route\'s client-anchor count, position, text and target match the audit\'s link payload rule. Every {{{client_link}}} slot in chrome.html sits alone in its own block: its nearest non-inline ancestor holds no text other than the slot and no non-inline child elements (inline wrappers ' + facts.clientLinkInlineTags.join(', ') + ' allowed).',
     'SITE_PACKAGE_REACHABILITY: reachability is judged on rendered links by this save check and the audit, so every indexable page needs a link chain from home through chrome or content — nav_routes remains only the menu selection.',
-    'SITE_PACKAGE_TEXT_REPEAT: the network save pass (`bun .claude/skills/_shared/scripts/check-site-design.ts --network <network_root>`, run once per design round after its site packages are saved) refuses each site whose chrome or template literal sentence — normalized, at least four words, ending in sentence punctuation — equals a literal sentence in another site\'s package, naming the sentence and the other sites. Bindings and short interface labels are never compared, and refused sites take a design-review-request repair like the gate\'s other violations.'
+    'SITE_PACKAGE_TEXT_REPEAT: the network save pass (`bun .claude/skills/_shared/scripts/check-site-design.ts --network <network_root>`, run once per design round after its site packages are saved) refuses each site whose package literal text repeats another site\'s text from any source — a literal heading at any length and other literal text of four words or more, plan-made page titles such as "Contact" included — naming the text and the other sites. Bindings are never compared, and refused sites take a design-review-request repair like the gate\'s other violations.',
+    'SITE_PACKAGE_CSS_CONTENT: content values must be glyph-only strings, counters, quote keywords, non-external url() or none|normal — letters, digits, attr(), var() and other functions refuse.'
   ].join('\n');
 }
 
@@ -681,6 +683,7 @@ export function validateSitePackage(packageDir: string, requiredKinds: readonly 
     }
   }
 
+  violations.push(...checkPackageCssContent(packageDir, pkg));
   return violations;
 }
 
@@ -862,6 +865,100 @@ export function checkPackagePinning(
       'SITE_PACKAGE_PINNING',
       pkg.stylesheet + ': the spec declares static; a rule gives the chrome header position: sticky or fixed',
     ));
+  }
+  return violations;
+}
+
+// ---------- CSS content rule (network-text-gates D9) ----------
+// content values that render words refuse wherever the package declares
+// them: the stylesheet, <style> blocks and style attributes in chrome and
+// templates. Legal output is non-textual by construction — glyph-only
+// strings, counters, quote keywords, non-external url() or none|normal —
+// so a letter or digit, attr()/var() or any other function is a violation.
+
+const CONTENT_QUOTE_KEYWORDS: ReadonlySet<string> = new Set([
+  'open-quote', 'close-quote', 'no-open-quote', 'no-close-quote',
+]);
+
+// CSS string escape resolution: a backslash + 1-6 hex digits (+ optional
+// whitespace) decodes to the code point, backslash + newline is a line
+// continuation (drops), backslash + anything else is the literal char.
+const cssUnescape = (value: string): string =>
+  value.replace(/\\([0-9a-fA-F]{1,6}\s?|\r?\n|[^\r\n0-9a-fA-F])/g, (_match, escaped: string) => {
+    if (/^[0-9a-fA-F]{1,6}\s?$/.test(escaped)) {
+      const code = Number.parseInt(escaped.trim(), 16);
+      return code === 0 || code > 0x10ffff ? '\uFFFD' : String.fromCodePoint(code);
+    }
+    if (/^\r?\n$/.test(escaped)) return '';
+    return escaped;
+  });
+
+const contentNodeOk = (node: valueParser.Node): boolean => {
+  if (node.type === 'space') return true;
+  if (node.type === 'string') return !/[\p{L}\p{N}]/u.test(cssUnescape(node.value));
+  if (node.type === 'word') {
+    const word = node.value.toLowerCase();
+    return word === 'none' || word === 'normal' || CONTENT_QUOTE_KEYWORDS.has(word);
+  }
+  if (node.type === 'function') {
+    const name = node.value.toLowerCase();
+    if (name === 'counter' || name === 'counters') return true;
+    if (name === 'url') {
+      const target = valueParser.stringify(node.nodes).trim().replace(/^["']|["']$/g, '');
+      return !/^(https?:)?\/\//i.test(target);
+    }
+    return false;
+  }
+  return false;
+};
+
+const contentValueOk = (value: string): boolean =>
+  valueParser(value).nodes.every(contentNodeOk);
+
+const declSourceLabel = (decl: Declaration, attributeSource: boolean): string => {
+  if (attributeSource) return 'style attribute';
+  const parent = decl.parent;
+  return parent !== undefined && parent.type === 'rule' ? (parent as Rule).selector : 'top level';
+};
+
+export function checkPackageCssContent(packageDir: string, pkg: SitePackage): SitePackageViolation[] {
+  const violations: SitePackageViolation[] = [];
+  const sources: { name: string; css: string; attribute: boolean }[] = [];
+  const read = (rel: string): string | null => {
+    const path = join(packageDir, rel);
+    return existsSync(path) ? readFileSync(path, 'utf8') : null;
+  };
+  const stylesheet = read(pkg.stylesheet);
+  if (stylesheet !== null) sources.push({ name: pkg.stylesheet, css: stylesheet, attribute: false });
+  for (const rel of new Set([pkg.chrome, ...Object.values(pkg.templates)])) {
+    const html = read(rel);
+    if (html === null) continue;
+    const root = parseHtml(html);
+    root.querySelectorAll('style').forEach((style, index) => {
+      sources.push({ name: rel + ' <style> block ' + String(index + 1), css: style.rawText, attribute: false });
+    });
+    for (const element of root.querySelectorAll('[style]')) {
+      const value = element.getAttribute('style');
+      if (value === undefined || value.trim() === '') continue;
+      sources.push({ name: rel, css: 'a{' + value + '}', attribute: true });
+    }
+  }
+  for (const source of sources) {
+    let root: Root;
+    try {
+      root = postcss.parse(source.css);
+    } catch (error) {
+      if (!(error instanceof CssSyntaxError)) throw error;
+      violations.push(violation('SITE_PACKAGE_CSS_CONTENT', source.name + ': CSS cannot be parsed'));
+      continue;
+    }
+    root.walkDecls(/^content$/i, (decl) => {
+      if (contentValueOk(decl.value)) return;
+      violations.push(violation(
+        'SITE_PACKAGE_CSS_CONTENT',
+        source.name + ': ' + declSourceLabel(decl, source.attribute) + ': content ' + decl.value,
+      ));
+    });
   }
   return violations;
 }
