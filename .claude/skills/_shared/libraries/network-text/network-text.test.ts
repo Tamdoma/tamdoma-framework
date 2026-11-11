@@ -215,6 +215,39 @@ describe('collectNetworkText', () => {
     expect(result.failures[0].file).toContain('weave-manifest.json');
   });
 
+  test('package fields are collected once with distinct locators and profile-label ownership', () => {
+    const root: string = tmp();
+    for (const siteId of ['site-1', 'site-2']) {
+      writeSite(root, siteId, siteId + ' has its own body.');
+      const dir: string = path.join(root, siteId, '05-design-system', 'site-design');
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify({
+        manifest_version: 2, cycle: 1, revision: 1, repairs_used: 0, theme_mode: 'light',
+        direction: 'ltr', palette: {}, fonts: [], acceptance: {}, templates: { about: 'about.html' },
+        chrome: 'chrome.html', stylesheet: 'site.css', logo: 'logo.svg', mark: 'mark.svg'
+      }));
+      fs.writeFileSync(path.join(dir, 'chrome.html'), '<header><label for="full-name">Name</label><input id="full-name" name="name"></header>');
+      fs.writeFileSync(path.join(dir, 'about.html'), siteId === 'site-1'
+        ? '<main><h2>Please send a message</h2><h2>Please send a message</h2><p>Keep <em>all</em> local records together.</p></main>'
+        : '<main>{{{body}}}</main>');
+      fs.writeFileSync(path.join(dir, 'logo.svg'), '<svg></svg>');
+      fs.writeFileSync(path.join(dir, 'mark.svg'), '<svg></svg>');
+    }
+    const result: CollectedNetworkText = collectNetworkText({
+      artifactRoot: root, ledger: ledgerOf([{ id: 'site-1', state: 'built' }, { id: 'site-2', state: 'built' }]),
+      config: configOf(['site-1', 'site-2']), dossier: DOSSIER
+    });
+    const headings: TextEntry[] = result.entries.filter((entry) => entry.text === 'Please send a message');
+    expect(headings).toHaveLength(2);
+    expect(headings.every((entry) => entry.role === 'heading')).toBe(true);
+    expect(new Set(headings.map((entry) => entry.field)).size).toBe(2);
+    const labels: TextEntry[] = result.entries.filter((entry) => entry.text === 'Name');
+    expect(labels).toHaveLength(2);
+    expect(labels.every((entry) => entry.owner === 'plan' && entry.lane === null)).toBe(true);
+    expect(result.entries.filter((entry) => entry.text === 'Keep all local records together.')).toHaveLength(1);
+    expect(repeatGroups(result).groups).toEqual([]);
+  });
+
   test('a live site missing schema.json names that file; archived sites are skipped', () => {
     const root = tmp();
     writeSite(root, 'site-1', 'site one words stand alone.\n');
