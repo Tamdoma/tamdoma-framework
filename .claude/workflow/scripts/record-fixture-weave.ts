@@ -837,14 +837,21 @@ async function recordAttempt(startedAt: number, units: UnitSpec[], maxSessions: 
     for (const code of findingCode(entry)) codes.add(code);
     baseline.set(entry.unit_id, codes);
   }
-  enterBlueprint(consumer.root, NETWORK_ID);
-  for (const [from, to] of [...prepPhases, ['content-prep', 'content-writing']] as [string, string][]) {
-    advanceOrdinary(consumer.root, from, to);
-  }
+  // A chrome-only run names no page unit, so round 2 emits no handoff and
+  // content-writing admits no record its manifest gate could close on.
+  // Chrome is written by the planted defect plus the verify repair wave, so
+  // such a run skips content-writing and re-enters at content-review the way
+  // the baseline does.
+  const writesPages: boolean = jobs.length > 0;
   const sessions: SessionRecord[] = [];
-  const batchRecords = await runBatchChunk(consumer, paths, 'content-writing', jobs, batchSeams(budget));
-  sessions.push(...batchRecords);
-  advanceChecked(consumer.root, 'content-writing', '--manifest', paths.networkOut + '/' + CONTENT_MANIFEST, 'content-finalize');
+  if (writesPages) {
+    enterBlueprint(consumer.root, NETWORK_ID);
+    for (const [from, to] of [...prepPhases, ['content-prep', 'content-writing']] as [string, string][]) {
+      advanceOrdinary(consumer.root, from, to);
+    }
+    sessions.push(...await runBatchChunk(consumer, paths, 'content-writing', jobs, batchSeams(budget)));
+    advanceChecked(consumer.root, 'content-writing', '--manifest', paths.networkOut + '/' + CONTENT_MANIFEST, 'content-finalize');
+  }
 
   const finalizeContent = (): void => {
     runBun([FINALIZE_SCRIPT, NETWORK_ID], consumer.root, 'finalize-network');
@@ -856,7 +863,14 @@ async function recordAttempt(startedAt: number, units: UnitSpec[], maxSessions: 
     }
   };
   finalizeContent();
-  advanceOrdinary(consumer.root, 'content-finalize', 'content-review');
+  if (writesPages) {
+    advanceOrdinary(consumer.root, 'content-finalize', 'content-review');
+  } else {
+    runBun([
+      '.claude/workflow/scripts/enter-blueprint.ts', BLUEPRINT,
+      '--bind', 'network_id=' + NETWORK_ID, '--at', 'content-review',
+    ], consumer.root, 'enter chrome-only content-review');
+  }
   advanceOrdinary(consumer.root, 'content-review', 'content-verify');
 
   // Chrome units: deterministic defect the real verify must flag into the
