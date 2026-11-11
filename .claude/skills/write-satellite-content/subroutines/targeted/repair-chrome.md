@@ -8,7 +8,7 @@ inputs:
     description: The site's 04-content/chrome.json file this unit rewrites.
   - key: spec_path
     type: path
-    description: Chrome repair brief written by verify; site_id, editorial_identity, and section_roots with display titles.
+    description: Chrome repair brief written by verify; site_id, editorial_identity, and section_roots with display titles, with remedies for every reported finding.
 ---
 
 # Targeted Repair: Chrome

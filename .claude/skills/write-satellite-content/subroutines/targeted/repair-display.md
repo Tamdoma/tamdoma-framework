@@ -8,7 +8,7 @@ inputs:
     description: The site's 04-content/home-display.json file this unit rewrites.
   - key: spec_path
     type: path
-    description: Display repair brief written by verify; site_id, editorial_identity, supplied_facts, proper_noun_allowlist and provider_context.
+    description: Display repair brief written by verify; site_id, editorial_identity, supplied_facts, proper_noun_allowlist and provider_context, with remedies for every reported finding.
   - key: output_path
     type: path
     description: Output path the unit resolves to.

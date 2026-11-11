@@ -8,7 +8,7 @@ inputs:
     description: Published page or choice file this unit rewrites.
   - key: spec_path
     type: path
-    description: Repair brief written by verify; the prep brief plus a refreshed update block.
+    description: Repair brief written by verify; the prep brief plus a refreshed update block, with remedies for every reported finding.
   - key: output_path
     type: path
     description: Output path the unit resolves to.
