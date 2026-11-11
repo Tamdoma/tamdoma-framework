@@ -202,10 +202,13 @@ describe('chrome label owner context', () => {
     try {
       writeFileSync(join(linked.root, CONTEXT_BUILD_REL), source);
       const baseBuild = (await import(join(linked.root, CONTEXT_BUILD_REL))) as typeof import('../../_shared/scripts/context-build');
-      // display-design-rule-owner: the batch's display repair unit legitimately
-      // gains `## Rule: display copy` (the owner file, one section) immediately
-      // before `## Log facts`. Rebuild the expected text by splicing exactly
-      // that section into the base output; any other difference still fails.
+      // display-design-rule-owner: the batch's display repair unit gains
+      // `## Rule: display copy` (the owner file, one section) immediately
+      // before `## Log facts` — but only when the comparison base predates
+      // that append. With AKROGON_BASE unset (HEAD) or after this leaf
+      // lands, the base build already carries it. Expected text: the base
+      // output, plus the section spliced in only if the base lacks it.
+      const baseLacksAppend = !source.includes('display-copy-rule.md');
       const displayRuleSection =
         '## Rule: display copy\n\n' +
         readFileSync(join(SKILL, 'subroutines/shared/display-copy-rule.md'), 'utf8').trim() +
@@ -222,7 +225,7 @@ describe('chrome label owner context', () => {
         expect(live.status === 'fail' ? live.reason : 'ok', c.name + ' live').toBe('ok');
         expect(baseResult.status === 'fail' ? baseResult.reason : 'ok', c.name + ' base').toBe('ok');
         if (live.status === 'ok' && baseResult.status === 'ok') {
-          const expected = c.displayRuleDelta
+          const expected = c.displayRuleDelta && baseLacksAppend
             ? baseResult.text.replace('## Log facts', displayRuleSection + '## Log facts')
             : baseResult.text;
           expect(live.text, c.name + ' differs from the expected context').toBe(expected);
