@@ -129,11 +129,17 @@ const MAX_INVOCATION_SESSIONS = MAX_BATCH_SESSIONS + MAX_COPY_JUDGMENT_SESSIONS;
 let SCRATCH_ROOT: string;
 let EVIDENCE_DIR: string;
 
-const BIND_SEAMS: BatchChunkSeams = {
-  launch: (job) => import('./lib/session-trace').then((m) => m.launchSkillSessionAsync(job.launch)),
+// Every create launch passes guardBatch inside the launch seam, so the
+// session limit trips at the actual launch: a run needing n+1 sessions
+// launches exactly n.
+const batchSeams = (budget: SessionBudget): BatchChunkSeams => ({
+  launch: async (job) => {
+    guardBatch(budget);
+    return import('./lib/session-trace').then((m) => m.launchSkillSessionAsync(job.launch));
+  },
   watchDispatch: (_job, watch) => watchDispatchCapture({ ...watch, timeoutMs: DISPATCH_BIND_TIMEOUT_MS }),
   release: releaseLease,
-};
+});
 
 class UsageError extends Error {}
 
@@ -465,10 +471,6 @@ async function judgmentSession(consumer: ReplayConsumer, paths: ConsumerPaths, h
   if (budget.judgmentSessions >= MAX_COPY_JUDGMENT_SESSIONS) {
     fail('session guard: copy judgment session ' + (budget.judgmentSessions + 1) + ' exceeds bound ' + MAX_COPY_JUDGMENT_SESSIONS);
   }
-  if (budget.launched + 1 > budget.maxSessions) {
-    fail('session guard: session ' + (budget.launched + 1) + ' exceeds --max-sessions ' + budget.maxSessions);
-  }
-  budget.launched += 1;
   const pin = readPinnedTier(consumer.root, GATE_SKILL);
   const handoffAbs = path.join(paths.handoffDir, handoffId + '.json');
   writeJson(handoffAbs, {
@@ -497,6 +499,10 @@ async function judgmentSession(consumer: ReplayConsumer, paths: ConsumerPaths, h
       log_path: repoRel(consumer.root, path.join(paths.wsSpec, 'logs', 'writing', GATE_SKILL, new Date().toISOString().slice(0, 10) + '-' + handoffId + '.md')),
     },
   });
+  if (budget.launched + 1 > budget.maxSessions) {
+    fail('session guard: session ' + (budget.launched + 1) + ' exceeds --max-sessions ' + budget.maxSessions);
+  }
+  budget.launched += 1;
   const record = await launchChecked({
     consumer: consumer.root,
     prompt: skillPrompt(GATE_SKILL, path.relative(consumer.root, handoffAbs)),
@@ -863,8 +869,7 @@ async function recordAttempt(startedAt: number, units: UnitSpec[], maxSessions: 
     advanceOrdinary(consumer.root, from, to);
   }
   const sessions: SessionRecord[] = [];
-  for (const job of jobs) guardBatch(budget);
-  const batchRecords = await runBatchChunk(consumer, paths, 'content-writing', jobs, BIND_SEAMS);
+  const batchRecords = await runBatchChunk(consumer, paths, 'content-writing', jobs, batchSeams(budget));
   sessions.push(...batchRecords);
   advanceChecked(consumer.root, 'content-writing', '--manifest', paths.networkOut + '/' + CONTENT_MANIFEST, 'content-finalize');
 
