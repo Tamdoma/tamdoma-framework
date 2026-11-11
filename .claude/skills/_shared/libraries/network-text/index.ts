@@ -649,9 +649,7 @@ const readManifest = (contentDir: string): ManifestRow[] | null => {
 };
 
 // The authored page file is the required record: body markdown plus the
-// frontmatter fields the renderer consumes (title, meta_description). A
-// post-swap bodies/<slug>.body.md supplies the body instead when present —
-// frontmatter still comes from the page file.
+// frontmatter fields the renderer consumes (title, meta_description).
 function readPage(
   contentDir: string,
   slug: string
@@ -666,14 +664,6 @@ function readPage(
     fm = doc.frontmatter as Record<string, unknown>;
   } catch {
     return null;
-  }
-  const swapFile = join(contentDir, 'bodies', slug + '.body.md');
-  if (existsSync(swapFile)) {
-    try {
-      body = readFileSync(swapFile, 'utf8');
-    } catch {
-      return null;
-    }
   }
   return {
     file: join('04-content', 'pages', slug + '.md'),
