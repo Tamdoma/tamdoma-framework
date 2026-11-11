@@ -407,8 +407,9 @@ const urlOrigin = (value: string): string | null => {
  * Bind the site-owned positions of a stored schema payload to the site's
  * current address (renderer-address-binding): every emitted @id shares
  * site.base_url by template, so their origins must agree on one recorded
- * origin — no ids, an unparseable id or two origins halt
- * SCHEMA_SITE_ORIGIN_SPLIT instead of rebinding on corrupt evidence.
+ * origin — a payload carrying no @id has nothing to bind and passes
+ * through unbound, while an unparseable @id or two disagreeing origins
+ * halt SCHEMA_SITE_ORIGIN_SPLIT instead of rebinding on corrupt evidence.
  * Rewrites are positional, never a host pattern: an @id on the recorded
  * origin moves to the current origin keeping path and fragment, and a url
  * moves only on a node with its own @id, when it matches that id without
@@ -442,7 +443,8 @@ function bindSchemaSiteOrigin(
 		for (const item of Object.values(value)) collectOrigins(item);
 	};
 	collectOrigins(payload);
-	if (origins.size !== 1)
+	if (origins.size === 0) return payload;
+	if (origins.size > 1)
 		halt(
 			siteId,
 			"SCHEMA_SITE_ORIGIN_SPLIT",
