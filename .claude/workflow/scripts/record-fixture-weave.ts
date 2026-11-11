@@ -229,7 +229,8 @@ const sha256Text = (text: string): string => crypto.createHash('sha256').update(
 // Bindings for every dossier fact, rating, review count and ranking-evidence
 // row of every provider in the site's geography: candidate bindings are cheap
 // (coverage only needs the printed number's own binding to resolve and be
-// covered), so synthesize all and let assertClaimBindings validate.
+// covered), so synthesize all and let verify's claim-binding check report
+// any recorded body they no longer cover as a baseline finding.
 function synthesizedBindings(dossier: ProvidersDossier, targetCity: string): { bindings: ClaimBinding[]; geography: ProvidersDossier['geographies'][number] | null } {
   const geography = dossier.geographies.find((g) => g.target_city === targetCity) ?? null;
   if (geography === null) return { bindings: [], geography };
@@ -259,11 +260,6 @@ export async function synthesizeEvidence(input: {
   entry: ManifestPageEntry;
   dossier: ProvidersDossier;
   targetCity: string;
-  clientUrl: string;
-  clientName: string;
-  dilutorUrls: string[];
-  plannedTopnSlug: string | null;
-  kind: string;
 }): Promise<Record<string, unknown>> {
   const contract = await weaveContract();
   const pagePath = path.join(input.siteRootAbs, '04-content', 'pages', input.slug + '.md');
@@ -272,18 +268,8 @@ export async function synthesizeEvidence(input: {
   const meta = typeof doc.frontmatter.meta_description === 'string' && doc.frontmatter.meta_description.length > 0
     ? doc.frontmatter.meta_description
     : fail('synthesize evidence: ' + input.slug + ' page frontmatter has no meta_description');
-  const { bindings, geography } = synthesizedBindings(input.dossier, input.targetCity);
+  const { bindings } = synthesizedBindings(input.dossier, input.targetCity);
   const topicBindings: TopicBinding[] = [];
-  if (geography !== null) {
-    contract.assertClaimBindings(doc.body, bindings, geography, {
-      dilutorUrls: input.dilutorUrls,
-      clientUrl: input.clientUrl,
-      clientName: input.clientName,
-      pageKind: input.kind,
-      pageSlug: input.slug,
-      plannedTopnSlug: input.plannedTopnSlug,
-    });
-  }
   contract.assertTopicBindings(topicBindings, [], doc.body);
   if (input.entry.generation.body_sha256 !== bodyHash) {
     fail('synthesize evidence: ' + input.slug + ' recorded body hash differs from manifest generation stamp');
@@ -822,28 +808,15 @@ async function recordAttempt(startedAt: number, units: UnitSpec[], maxSessions: 
     const targetCity = (override?.target_city as string | undefined) ?? cfgSite?.target_city;
     if (typeof targetCity !== 'string') fail('config site ' + siteId + ' has no target_city');
     const manifest = recordedManifests.get(siteId) ?? fail('evidence synthesis: ' + siteId + ' has no recorded manifest to rebuild keep-set evidence from');
-    const linkPlan = readJson<{ client_url?: string; rank_topn_slug?: string; planned_topn_slug?: string; pages: { slug: string }[] }>(path.join(siteRootAbs, '04-content', 'link-plan.json'));
     const namedSlugs = new Set(units.filter((u) => u.siteId === siteId && u.slug !== 'chrome').map((u) => u.slug));
     for (const entry of manifest.pages) {
       if (namedSlugs.has(entry.slug)) continue;
-      // Keep-set pages replay their recorded weave: the manifest's own
-      // dilutor links are the recorded placement. The regenerated
-      // dilutors.json can reassign URLs upstream of a recording; asserting
-      // recorded bodies against it would fabricate a keep-set defect.
-      const recordedDilutorUrls = (entry.links ?? [])
-        .filter((link) => link.kind === 'dilutor')
-        .map((link) => link.target_url);
       const evidence = await synthesizeEvidence({
         siteRootAbs,
         slug: entry.slug,
         entry,
         dossier,
         targetCity,
-        clientUrl: linkPlan.client_url ?? config.client.website ?? config.client.primary_site ?? '',
-        clientName: config.client.name,
-        dilutorUrls: recordedDilutorUrls,
-        plannedTopnSlug: linkPlan.planned_topn_slug ?? linkPlan.rank_topn_slug ?? null,
-        kind: entry.kind,
       });
       writeJson(path.join(siteRootAbs, '04-content', 'evidence', entry.slug + '.json'), evidence);
     }

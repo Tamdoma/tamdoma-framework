@@ -222,3 +222,36 @@ test('batch pool ceiling stops a 23-session run above the session limit', () => 
   expect(events).toEqual(new Array(22).fill('batch'));
   expect(hashTree(path.join(repo, fixtureTreeRel))).toEqual(before);
 });
+
+// A recorded keep-set body that predates a dossier credit rule is baseline
+// residue for verify to report, not a pre-launch halt: site-2's recorded
+// desert-line-plumbing credits maps.example while its rebuilt dossier
+// provider carries a google_business_profile.
+test('keep-set evidence synthesis accepts a recorded body that predates the dossier credit rule', async () => {
+  const { buildProviders } = await import(path.join(repo, '.claude/skills/arch-discover-providers/scripts/build-providers.ts'));
+  const { loadProvidersDossier } = await import(path.join(repo, '.claude/skills/write-satellite-content/scripts/content-weaver-contract.ts'));
+  const { synthesizeEvidence } = await import(path.join(repo, recorderRel));
+  const fixtureRoot: string = path.join(repo, fixtureTreeRel);
+  const readFixture = <T>(rel: string): T => JSON.parse(fs.readFileSync(path.join(fixtureRoot, rel), 'utf8')) as T;
+  const config: object = readFixture('control/satellite-network-config.json');
+  const root: string = fs.mkdtempSync(path.join(os.tmpdir(), 'fixture-weave-keep-set-'));
+  roots.push(root);
+  const providersPath: string = path.join(root, 'providers.json');
+  fs.writeFileSync(providersPath, JSON.stringify(buildProviders(
+    readFixture('00-network/provider-observations.json'),
+    config,
+    { minProviders: 8, operatorRanking: readFixture('00-network/operator-ranking.json') },
+  )));
+  const manifest: { pages: { slug: string }[] } =
+    readFixture('sites/site-2/04-content/weave-manifest.json');
+  const entry = manifest.pages.find((page) => page.slug === 'desert-line-plumbing');
+  if (entry === undefined) throw new Error('site-2 manifest has no desert-line-plumbing entry');
+  const evidence: Record<string, unknown> = await synthesizeEvidence({
+    siteRootAbs: path.join(fixtureRoot, 'sites/site-2'),
+    slug: entry.slug,
+    entry,
+    dossier: loadProvidersDossier(providersPath),
+    targetCity: 'Tucson',
+  });
+  expect(evidence.slug).toBe('desert-line-plumbing');
+});
