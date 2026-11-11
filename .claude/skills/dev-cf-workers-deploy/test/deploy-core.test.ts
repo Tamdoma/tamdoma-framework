@@ -10707,6 +10707,27 @@ test("emdash prep skips the headers check entirely, leaving divergent source byt
   expect(await readFile(path.join(fixture.projectRoot, "public", "_headers"), "utf8")).toBe(source);
 });
 
+test("capture settles a CSP-restricted document without allowing its blocked assets", async () => {
+  const distDir: string = await mkdtemp(path.join(tmpdir(), "capture-csp-"));
+  const policy: string = REVIEW_CSP_CASES.find((fixture) => fixture.name === "default-only-none")!.inputPolicies[0];
+  const html: string = `<!doctype html><meta http-equiv="Content-Security-Policy" content="${policy}"><h1>Static content</h1><img src="/blocked.png">`;
+  const blockedBody: string = "blocked asset";
+  try {
+    await writeFile(path.join(distDir, "index.html"), html);
+    await writeFile(path.join(distDir, "blocked.png"), blockedBody);
+    const observe: { routeFetchCount: number } = { routeFetchCount: 0 };
+    const capture: SiteCapture = await captureSite({ distDir, browser: sharedCaptureBrowser, settleTimeout: 1_000 }, observe);
+    expect(capture.routes["/"].documentStatus).toBe(200);
+    expect(capture.routes["/"].responses.map((response) => response.sha256)).toEqual([
+      createHash("sha256").update(html).digest("hex"),
+    ]);
+    expect(capture.routes["/"].htmlNormalized).toBe(html);
+    expect(observe.routeFetchCount).toBe(0);
+  } finally {
+    await rm(distDir, { recursive: true, force: true });
+  }
+}, 300000);
+
 // Chromium keeps %2F-joined dot segments in the request URL ("/%2E%2E%2F"
 // arrives verbatim), so resolveDistFile sees "/../secret.txt" after the
 // handler's decodeURIComponent. Literal "/../" and "/%2E%2E/" spellings are
