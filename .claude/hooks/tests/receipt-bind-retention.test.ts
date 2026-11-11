@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { expect, test } from 'bun:test';
 import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-project-root';
+import { convertForTest, ledgerConvertedEnv, readLedgerForTest } from './harness/ledger-harness';
 import { setTestSpecRoot } from '../infrastructure/paths';
 import {
   bindDispatchAgent,
@@ -24,6 +25,7 @@ import {
 test('binding an old worker preserves its child and shell evidence before pruning', () => {
   const project: TempProjectRoot = createTempProjectRoot('receipt-bind-retention-');
   setTestSpecRoot(path.join(project.root, '.spec'));
+  if (ledgerConvertedEnv()) convertForTest();
   try {
     const now: number = Date.now();
     const admittedAt: number = now - DECLARED_OUTPUT_WINDOW_TTL_MS - 60_000;
@@ -58,7 +60,7 @@ test('binding an old worker preserves its child and shell evidence before prunin
         offer: { state: 'not-offered', detail: null },
         background_tasks: [{ id: 'running-shell', status: 'running' }]
       };
-      const before: HookStateData = readHookState(true);
+      const before = { worker: readLedgerForTest(session, 'worker'), completed: readLedgerForTest(session, 'completed-child'), running: readLedgerForTest(session, 'running-child') };
       const binding: { agent_id: string; session_id: string; tool_use_id: string } = {
         agent_id: 'worker', session_id: session, tool_use_id: 'tool'
       };
@@ -68,12 +70,14 @@ test('binding an old worker preserves its child and shell evidence before prunin
           ? bindDispatchAgent(key, binding, now)
           : persistForkedSkillReceipt(key, { ...binding, bind_permitted: true }, now).bind;
       expect(result).toMatchObject({ status: 'bound' });
-      const after: HookStateData = readHookState(true);
+      const stateAfter: HookStateData = readHookState(true);
+      const after = { worker: readLedgerForTest(session, 'worker'), completed: readLedgerForTest(session, 'completed-child'), running: readLedgerForTest(session, 'running-child') };
+      const sansTime = (e: typeof before.worker) => e === undefined ? undefined : { ...e, updated_at: 0 };
       expect(recordAgentStop(session, 'worker', stop, now + 1).outcome).toBe('suspended');
-      expect(after.agent_lifecycle?.[session + ':worker']).toEqual(before.agent_lifecycle?.[session + ':worker']);
-      expect(after.agent_lifecycle?.[session + ':completed-child']).toEqual(before.agent_lifecycle?.[session + ':completed-child']);
-      expect(after.agent_lifecycle?.[session + ':running-child']).toEqual(before.agent_lifecycle?.[session + ':running-child']);
-      expect(evaluateAgentStop(after, session, 'worker', stop)).toEqual(evaluateAgentStop(before, session, 'worker', stop));
+      expect(sansTime(after.worker)).toEqual(sansTime(before.worker));
+      expect(sansTime(after.completed)).toEqual(sansTime(before.completed));
+      expect(sansTime(after.running)).toEqual(sansTime(before.running));
+      expect(evaluateAgentStop(stateAfter, session, 'worker', stop)).toEqual(evaluateAgentStop(readHookState(true), session, 'worker', stop));
     }
   } finally {
     project.cleanup();

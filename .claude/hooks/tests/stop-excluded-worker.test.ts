@@ -31,6 +31,15 @@ const { pendingRefusals } = require('../../workflow/scripts/advance-phase');
 const { validateOrchestratorWork } = require('../validation/validate-orchestrator-work');
 const { recordTermination, terminationBlockForPath } = require('../infrastructure/hook-state');
 const { confirmStill } = require('../../workflow/scripts/stop-excluded-worker');
+const {
+  convertForTest,
+  deleteLedgerEntryForTest,
+  ledgerConvertedEnv,
+  readLedgerForTest,
+  resetLedgerMode,
+  seedLedgerEntry,
+  withLedgerFlag
+} = require('./harness/ledger-harness');
 
 const WS = 'website';
 const WS_STATE = path.join(TEST_SPEC_ROOT, 'workspaces', WS, 'orchestrator', 'state.md');
@@ -140,7 +149,7 @@ function seedDispatches(entries: Array<{ key: string; task: string; handoff: str
       expires_at: now + 3600000
     };
   }
-  fs.writeFileSync(HOOK_STATE, JSON.stringify({ skill_dispatches: dispatches, active_declared_output_windows: windows }, null, 2));
+  fs.writeFileSync(HOOK_STATE, JSON.stringify(withLedgerFlag({ skill_dispatches: dispatches, active_declared_output_windows: windows }), null, 2));
   invalidateCache();
 }
 
@@ -155,6 +164,7 @@ function refreshEnv(): void {
 
 beforeEach(() => {
   refreshEnv();
+  resetLedgerMode();
 });
 
 afterAll(() => {
@@ -465,20 +475,18 @@ function seedCloseFixture(entry: {
       }
     }
   };
-  if (!entry.noIds) {
-    (state as Record<string, any>).agent_lifecycle = {
-      [session + ':' + agentId]: {
-        session_id: session,
-        agent_id: agentId,
-        launched_agents: [],
-        launched_shells: entry.shells ?? [],
-        events: entry.suspended ? [{ kind: 'stop', at: now - 40000, outcome: 'suspended' }] : [],
-        updated_at: now - 39000
-      }
-    };
-  }
-  fs.writeFileSync(HOOK_STATE, JSON.stringify(state, null, 2));
+  fs.writeFileSync(HOOK_STATE, JSON.stringify(withLedgerFlag(state), null, 2));
   invalidateCache();
+  if (!entry.noIds) {
+    seedLedgerEntry({
+      session_id: session,
+      agent_id: agentId,
+      launched_agents: [],
+      launched_shells: entry.shells ?? [],
+      events: entry.suspended ? [{ kind: 'stop', at: now - 40000, outcome: 'suspended' }] : [],
+      updated_at: now - 39000
+    });
+  }
   return agentId;
 }
 
@@ -692,15 +700,15 @@ test('session-ended close retains an unclaimed worker shell proof across pruning
     expect(result.status, result.stdout + result.stderr).toBe(1);
     expect(result.stderr).toContain('STOP_EXCLUDED_SHELL_OUTPUT_HELD');
     expect(hookStateBytes()).toBe(before);
-    expect(readHookState(true).agent_lifecycle['sess-stop:' + agent].launched_shells).toEqual(['shell-pruned']);
-    const retained: NonNullable<ReturnType<typeof readHookState>['agent_lifecycle']> = readHookState(true).agent_lifecycle!;
-    mutateHookStateStrict((state) => { delete state.agent_lifecycle; });
+    expect(readLedgerForTest('sess-stop', agent)!.launched_shells).toEqual(['shell-pruned']);
+    const retained = readLedgerForTest('sess-stop', agent)!;
+    deleteLedgerEntryForTest('sess-stop', agent);
     const missingBefore: string = hookStateBytes();
     const missing: ReturnType<typeof runStop> = runStop(['task-pruned', '--session-ended', '--still-ms', '20', '--force']);
     expect(missing.status, missing.stdout + missing.stderr).toBe(1);
     expect(missing.stderr).toContain('STOP_EXCLUDED_WORKER_UNRESOLVED');
     expect(hookStateBytes()).toBe(missingBefore);
-    mutateHookStateStrict((state) => { state.agent_lifecycle = retained; });
+    seedLedgerEntry(retained);
   } finally {
     holder.kill();
     await holder.exited;

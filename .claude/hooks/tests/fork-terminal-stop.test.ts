@@ -5,6 +5,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { setTestSpecRoot } from '../infrastructure/paths';
 import { forkPromptEntry } from './harness/paged-prompt';
+import { convertForTest, ledgerConvertedEnv, ledgerEventsForTest } from './harness/ledger-harness';
 
 /**
  * fork-terminal-stop Test
@@ -127,10 +128,12 @@ function clearStateArtifacts(): void {
   ]) {
     fs.rmSync(filePath, { recursive: true, force: true });
   }
+  fs.rmSync(path.join(STATE_DIR, 'agent-ledger'), { recursive: true, force: true });
   fs.mkdirSync(STATE_DIR, { recursive: true });
   invalidateCache();
   invalidateSkillRegistryCache();
   resetWorkspaceCache();
+  if (ledgerConvertedEnv()) convertForTest();
 }
 
 async function inTempRoot(fn: () => Promise<void> | void): Promise<void> {
@@ -612,7 +615,7 @@ async function expectNotOfferedP11(sessionId: string, opts: { workerFile?: strin
   expect(conditions.every((c) => c.kind !== 'missing-handback'), 'a worker never offered owes no handback').toBe(true);
   expect(conditions.some((c) => c.kind === 'child-not-terminal' && c.id === P11_CHILD), 'named child in suspension').toBe(true);
   // The judged stop event carries its frozen offer state for the replay.
-  const events = (readState() as any).agent_lifecycle?.[run.sessionId + ':' + P11_WORKER]?.events ?? [];
+  const events = ledgerEventsForTest(run.sessionId, P11_WORKER);
   expect(events[events.length - 1]?.offer?.state, 'terminal stop recorded its offer state').toBe('not-offered');
 }
 
@@ -751,7 +754,7 @@ test('refusal: the recorded refused SubagentHandback resolves not-offered and th
     expect(held?.rule_outcome, 'the refused call resolves not-offered: the stop is terminal').toBe('terminal');
     const conditions = (held?.conditions ?? []) as Array<Record<string, any>>;
     expect(conditions.every((c) => c.kind !== 'missing-handback'), 'a refused call owes no handback').toBe(true);
-    const events = (readState() as any).agent_lifecycle?.[REFUSAL_SESSION + ':' + REFUSAL_AGENT]?.events ?? [];
+    const events = ledgerEventsForTest(REFUSAL_SESSION, REFUSAL_AGENT);
     const stops = events.filter((e: any) => e.kind === 'stop');
     expect(stops[stops.length - 1]?.offer?.state, 'stop event freezes the refusal resolution').toBe('not-offered');
   });
@@ -798,7 +801,7 @@ test('refusal: a later advert or call re-offers the handback (synthetic variants
       expect(held?.rule_outcome, name + ': the later own signal wins').toBe('suspended');
       const conditions = (held?.conditions ?? []) as Array<Record<string, any>>;
       expect(conditions.some((c) => c.kind === 'missing-handback'), name + ': the re-offer owes the handback').toBe(true);
-      const events = (readState() as any).agent_lifecycle?.[REFUSAL_SESSION + ':' + REFUSAL_AGENT]?.events ?? [];
+      const events = ledgerEventsForTest(REFUSAL_SESSION, REFUSAL_AGENT);
       const stops = events.filter((e: any) => e.kind === 'stop');
       expect(stops[stops.length - 1]?.offer?.state, name + ': stop event freezes the re-offer').toBe('offered');
     });
@@ -1273,7 +1276,7 @@ test('withdrawn offer: an already-stuck run closes on new child-then-parent stop
   const CHILD = 'aW1thdrawnChild03';
   const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
   const eventSummary = (agent: string) =>
-    ((readState() as any).agent_lifecycle?.[SESSION + ':' + agent]?.events ?? [])
+    (ledgerEventsForTest(SESSION, agent))
       .map((e: any) => `${e.kind}:${e.outcome ?? ''}:${e.offer?.state ?? ''}`);
 
   for (const parentRecovery of ['removal', 'handback'] as const) {
@@ -1310,8 +1313,8 @@ test('withdrawn offer: an already-stuck run closes on new child-then-parent stop
       const conditions = (dispatch?.suspended_stop?.conditions ?? []) as Array<Record<string, any>>;
       expect(conditions.some((c) => c.kind === 'missing-handback'), parentRecovery + ': parent froze the missing handback').toBe(true);
       expect(conditions.some((c) => c.kind === 'child-not-terminal' && c.id === CHILD), parentRecovery + ': parent froze the waiting child').toBe(true);
-      const childLedger = (readState() as any).agent_lifecycle?.[SESSION + ':' + CHILD]?.events ?? [];
-      const parentLedger = (readState() as any).agent_lifecycle?.[SESSION + ':' + PARENT]?.events ?? [];
+      const childLedger = ledgerEventsForTest(SESSION, CHILD);
+      const parentLedger = ledgerEventsForTest(SESSION, PARENT);
       expect(childLedger[childLedger.length - 1]?.offer?.state, parentRecovery + ': child stop froze offered').toBe('offered');
       expect(childLedger[childLedger.length - 1]?.outcome, parentRecovery + ': child stop froze suspended').toBe('suspended');
       expect(parentLedger[parentLedger.length - 1]?.offer?.state, parentRecovery + ': parent stop froze offered').toBe('offered');
@@ -1344,7 +1347,7 @@ test('withdrawn offer: an already-stuck run closes on new child-then-parent stop
         agent_transcript_path: childTx
       }, 0);
       expect(childSecond, parentRecovery + ': child second stop is held (unbound)').toBe('held');
-      const childStops = ((readState() as any).agent_lifecycle?.[SESSION + ':' + CHILD]?.events ?? [])
+      const childStops = (ledgerEventsForTest(SESSION, CHILD))
         .filter((e: any) => e.kind === 'stop');
       expect(childStops[childStops.length - 1]?.outcome, parentRecovery + ': child second stop judged terminal under the withdrawal').toBe('terminal');
       expect(childStops[childStops.length - 1]?.offer?.state, parentRecovery + ': child second stop froze not-offered').toBe('not-offered');

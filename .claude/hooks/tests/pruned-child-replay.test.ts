@@ -6,6 +6,15 @@ import * as os from 'os';
 import * as path from 'path';
 import { setTestSpecRoot } from '../infrastructure/paths';
 import { forkPromptEntry } from './harness/paged-prompt';
+import {
+  convertForTest,
+  ledgerConvertedEnv,
+  ledgerEntriesForTest,
+  mutateLedgerEntry,
+  pushLedgerEvent,
+  seedLedgerEntry
+} from './harness/ledger-harness';
+import type { AgentLifecycleEvent } from '../infrastructure/hook-state';
 
 /**
  * pruned-child-replay Test
@@ -127,10 +136,12 @@ function clearStateArtifacts(): void {
   ]) {
     fs.rmSync(filePath, { recursive: true, force: true });
   }
+  fs.rmSync(path.join(STATE_DIR, 'agent-ledger'), { recursive: true, force: true });
   fs.mkdirSync(STATE_DIR, { recursive: true });
   invalidateCache();
   invalidateSkillRegistryCache();
   resetWorkspaceCache();
+  if (ledgerConvertedEnv()) convertForTest();
 }
 
 async function inTempRoot(fn: () => Promise<void> | void): Promise<void> {
@@ -224,28 +235,25 @@ function seedSuspendedWorker(opts: {
   suspendedFields?: Record<string, unknown>;
   launchedShells?: string[];
 }): void {
-  mutateHookStateStrict((state) => {
-    state.agent_lifecycle = state.agent_lifecycle || {};
-    const workerEvents: Array<Record<string, unknown>> = [
-      { kind: 'start', at: STOP_AT - 2000 },
-      ...(opts.extraWorkerEvents ?? []),
-      {
-        kind: 'stop', at: STOP_AT, outcome: 'suspended',
-        offer: { state: 'offered', detail: 'SubagentHandback was offered to the worker' },
-        message: 'waiting on ' + opts.launched.join(',')
-      }
-    ];
-    state.agent_lifecycle[lifecycleKey(SESSION, WORKER)] = {
-      session_id: SESSION,
-      agent_id: WORKER,
-      launched_agents: opts.launched,
-      launched_shells: opts.launchedShells ?? [],
-      handback: opts.withHandback === false
-        ? undefined
-        : { tool_use_id: 'tu-worker-hb', message: 'WORKER-DONE report', at: STOP_AT - 1 },
-      events: workerEvents,
-      updated_at: Date.now()
-    } as never;
+  const workerEvents = [
+    { kind: 'start', at: STOP_AT - 2000 },
+    ...(opts.extraWorkerEvents ?? []),
+    {
+      kind: 'stop', at: STOP_AT, outcome: 'suspended',
+      offer: { state: 'offered', detail: 'SubagentHandback was offered to the worker' },
+      message: 'waiting on ' + opts.launched.join(',')
+    }
+  ] as AgentLifecycleEvent[];
+  seedLedgerEntry({
+    session_id: SESSION,
+    agent_id: WORKER,
+    launched_agents: opts.launched,
+    launched_shells: opts.launchedShells ?? [],
+    handback: opts.withHandback === false
+      ? undefined
+      : { tool_use_id: 'tu-worker-hb', message: 'WORKER-DONE report', at: STOP_AT - 1 },
+    events: workerEvents,
+    updated_at: Date.now()
   });
 }
 
@@ -559,18 +567,16 @@ async function seedScenario(label: string, route: 'suspended' | 'deferred' | 'fo
   for (const child of children) {
     if (child.retained !== true) continue;
     const id = child.childId ?? CHILD;
-    mutateHookStateStrict((state) => {
-      state.agent_lifecycle![lifecycleKey(SESSION, id)] = {
-        session_id: SESSION,
-        agent_id: id,
-        launched_agents: [],
-        launched_shells: [],
-        events: [
-          { kind: 'start', at: Date.parse('2026-10-20T09:58:00.000Z') },
-          ...(child.extraEvents ?? [])
-        ],
-        updated_at: Date.now()
-      } as never;
+    seedLedgerEntry({
+      session_id: SESSION,
+      agent_id: id,
+      launched_agents: [],
+      launched_shells: [],
+      events: [
+        { kind: 'start', at: Date.parse('2026-10-20T09:58:00.000Z') },
+        ...(child.extraEvents ?? [])
+      ],
+      updated_at: Date.now()
     });
   }
 
@@ -622,7 +628,7 @@ function runRecheck(seeded: SeededRun): ReturnType<typeof spawnSync> {
 }
 
 function lifecycle(): Record<string, import('../infrastructure/hook-state-core').AgentLifecycleEntry> {
-  return (readState() as any).agent_lifecycle ?? {};
+  return ledgerEntriesForTest() as Record<string, import('../infrastructure/hook-state-core').AgentLifecycleEntry>;
 }
 
 console.log('Pruned Child Replay Tests');
@@ -922,18 +928,16 @@ test('criterion 3: a retained child whose transcript ending predates its recorde
     const seeded = await seedScenario('c3', 'suspended', {
       children: [{ kind: 'ok', childId: CHILD2 }, { kind: 'ok', childId: CHILD }]
     });
-    mutateHookStateStrict((state) => {
-      state.agent_lifecycle![lifecycleKey(SESSION, CHILD)] = {
-        session_id: SESSION,
-        agent_id: CHILD,
-        launched_agents: [],
-        launched_shells: [],
-        events: [
-          { kind: 'start', at: STOP_AT - 3000 },
-          { kind: 'stop', at: STOP_AT - 500, outcome: 'suspended' }
-        ],
-        updated_at: Date.now()
-      };
+    seedLedgerEntry({
+      session_id: SESSION,
+      agent_id: CHILD,
+      launched_agents: [],
+      launched_shells: [],
+      events: [
+        { kind: 'start', at: STOP_AT - 3000 },
+        { kind: 'stop', at: STOP_AT - 500, outcome: 'suspended' }
+      ],
+      updated_at: Date.now()
     });
     const result = runRecheck(seeded);
     const out = String(result.stdout);
@@ -957,9 +961,7 @@ test('criterion 4: existing refusals hold on the re-judge path', async () => {
       expect: 'still running',
       opts: {},
       mutate: () => {
-        mutateHookStateStrict((state) => {
-          state.agent_lifecycle![lifecycleKey(SESSION, WORKER)].events.push({ kind: 'start', at: STOP_AT + 1000 });
-        });
+        pushLedgerEvent(SESSION, WORKER, { kind: 'start', at: STOP_AT + 1000 });
       }
     },
     {
@@ -980,9 +982,8 @@ test('criterion 4: existing refusals hold on the re-judge path', async () => {
       expect: 'unreadable',
       opts: {},
       mutate: () => {
-        mutateHookStateStrict((state) => {
-          const events = state.agent_lifecycle![lifecycleKey(SESSION, WORKER)].events;
-          const last = events[events.length - 1];
+        mutateLedgerEntry(SESSION, WORKER, (entry) => {
+          const last = entry.events[entry.events.length - 1];
           last.offer = { state: 'unknown', detail: 'offer evidence unreadable' };
         });
       }
