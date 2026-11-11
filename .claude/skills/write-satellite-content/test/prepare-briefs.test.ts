@@ -3086,11 +3086,24 @@ describe('content-forecast', () => {
   // Criterion 1, runs first: a settled test network's real run reproduces the
   // base code's files byte for byte. The snapshot was recorded once at the
   // leaf's base (CONTENT_FORECAST_RECORD=1) under a frozen clock; the leaf
-  // must not re-record it. The repo sits at a fixed tmp path because handoff
-  // and outcome files embed absolute paths.
+  // must not re-record it. The repo sits at one fixed absolute path because
+  // request.json's requirements_fingerprint hashes absolute brief paths; a
+  // per-seat tmpdir would move the hash every run. The flock serializes
+  // parallel seats sharing the path.
   test('content run baseline: the settled run reproduces base bytes', async () => {
     setSystemTime(FROZEN_NOW);
-    const root = path.join(os.tmpdir(), 'content-run-baseline-repo');
+    const lockFile = '/var/tmp/akrogon-content-run-baseline.lock';
+    const lockFd = fs.openSync(lockFile, 'a');
+    {
+      const { dlopen, FFIType } = await import('bun:ffi');
+      const libc = dlopen('libc.so.6', { flock: { args: [FFIType.i32, FFIType.i32], returns: FFIType.i32 } });
+      try {
+        if (libc.symbols.flock(lockFd, 2) !== 0) throw new Error('flock failed for ' + lockFile);
+      } finally {
+        libc.close();
+      }
+    }
+    const root = '/var/tmp/akrogon-content-run-baseline-repo';
     fs.rmSync(root, { recursive: true, force: true });
     tmpRoots.push(root);
     const repo: RepoFixture = {
