@@ -23,7 +23,7 @@ Claimed provider figures and credentials go in the evidence draft's `claim_bindi
 - The provider has a `google_business_profile` URL: link the supporting words in that sentence to the profile URL — `a [4.8 rating across 190 reviews](https://www.google.com/maps/place/ChIJaaaa)`.
 - The fact's `source_url` host is the provider's own website, or the provider has no profile: name that host in plain text with no link and no scheme in that sentence.
 
-Rank-item link rule: a rank item is a numbered line (`1. ...`). On the planned top-N page — the page whose slug the brief names as `planned_topn_slug` — the planned client URL links inside the client's own ranked item, its position in `ranking.order`, when the printed window covers that rank, and in the methodology paragraph — body prose outside the list and footer — when the printed window excludes the client's rank; the link appears nowhere else, and rank items carry no other link on any top-N page. Rank-item lines print no provider numbers, dates or named credentials; every such value appears in methodology, intro or blurb prose with its inline citation there. Cite providers with inline profile links and dilutor links in intro or blurb prose.
+Rank-item link rule: a rank item is a numbered line (`1. ...`). On the planned top-N page — the page whose slug the brief names as `planned_topn_slug` — the planned client URL links inside the client's own ranked item, its position in `ranking.order`, when the printed window covers that rank, and in the methodology paragraph — body prose outside the list and footer — when the printed window excludes the client's rank; the client link appears nowhere else. Recorded provider profile links and assigned dilutor links may also appear inside rank items. Rank-item lines print no provider numbers, dates or named credentials; every such value appears in methodology, intro or blurb prose with its inline citation there.
 
 Every `##` heading you write is written for the reader: choose headings a reader would choose, never placeholder or field names.
 
@@ -37,12 +37,12 @@ Duties:
 
 `direction.section_intents` steers the section plan. When inputs disagree, `direction` wins over `editorial_identity`, which wins over the brief's voice fields.
 
-Link each `dilutors[]` URL exactly once — `dilutor_link_count` `[worded anchor](url)` links total — in intro or blurb prose, never in hidden metadata and never inside a rank-item line.
+Link each `dilutors[]` URL exactly once — `dilutor_link_count` `[worded anchor](url)` links total — in visible body copy, including rank-item lines, never in hidden metadata.
 
 ## Validation
 
 - The ranked entries are present.
 - Sentinel count is 0 or 1.
-- No `dilutors[]` URL is linked twice or missing, and no rank-item line carries a link — except the client link inside the client's ranked item of the planned top-N page.
+- No `dilutors[]` URL is linked twice or missing.
 - The page covers its kind's duties per the writing brief and `direction.section_intents`.
 - Disclaimer rule: see `subroutines/shared/disclaimer-instruction.md`.
