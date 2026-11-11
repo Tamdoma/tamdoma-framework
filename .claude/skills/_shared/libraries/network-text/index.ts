@@ -15,7 +15,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import MarkdownIt, { type Token } from 'markdown-it';
-import { parse, HTMLElement, NodeType } from 'node-html-parser';
+import { parse, HTMLElement, NodeType, type Node } from 'node-html-parser';
 import { SentenceSplitterSyntax, split } from 'sentence-splitter';
 import { normalizeSentence } from '../sentence-normalize';
 export { normalizeSentence };
@@ -986,14 +986,13 @@ function packageText(content: string): PackageTextUnit[] {
       if (value !== undefined) push(fields.get(element)! + '@' + attr, value, 'prose', false);
     }
   }
-  const textSelector: string = 'h1,h2,h3,h4,h5,h6,p,li,dt,dd,figcaption,blockquote,caption,td,th,summary,legend,label,button,a,text';
+  const blockTags: ReadonlySet<string> = new Set('address article aside blockquote body br caption dd details dialog div dl dt fieldset figcaption figure footer form h1 h2 h3 h4 h5 h6 header hgroup hr html legend li main menu nav ol p pre section summary table tbody td tfoot th thead tr ul'.split(' '));
+  const separateText: string = 'h1,h2,h3,h4,h5,h6,label,text';
   const collectText = (element: HTMLElement, field: string): void => {
     const tag: string = element === root ? '' : element.tagName.toLowerCase();
     const heading: boolean = /^h[1-6]$/.test(tag);
     const label: boolean = tag === 'label';
-    const unit: boolean = /^(p|li|dt|dd|figcaption|blockquote|caption|td|th|summary|legend|button|a|text)$/.test(tag)
-      && element.querySelector('h1,h2,h3,h4,h5,h6,label') === null;
-    if (heading || label || unit || element.querySelector(textSelector) === null) {
+    if (heading || label || tag === 'text') {
       const forId: string | undefined = element.getAttribute('for');
       const nested: HTMLElement | null = element.querySelector('[name]');
       const plan: boolean = label && ((forId !== undefined && labelSlots.has(forId))
@@ -1002,10 +1001,34 @@ function packageText(content: string): PackageTextUnit[] {
         heading ? 'heading' : plan ? 'label' : 'prose', plan);
       return;
     }
-    element.childNodes.forEach((child, index) => {
-      if (child instanceof HTMLElement) collectText(child, fields.get(child)!);
-      else if (child.nodeType === NodeType.TEXT_NODE) push(field + '.child[' + index + ']', child.text, 'prose', false);
-    });
+    let run: Node[] = [];
+    let runIndex: number = 0;
+    const flush = (): void => {
+      if (run.length === 0) return;
+      const projection: HTMLElement = parse(run.map((child) => child.toString()).join(''));
+      const text: string = projection.structuredText;
+      const controls: HTMLElement[] = run.flatMap((child) => child instanceof HTMLElement
+        ? /^(a|button)$/i.test(child.tagName) ? [child] : child.querySelectorAll('a,button')
+        : []);
+      for (const control of projection.querySelectorAll('a,button')) control.remove();
+      if (controls.length > 0 && projection.text.trim() === '') {
+        for (const control of controls) push(fields.get(control)!, control.structuredText, 'prose', false);
+      } else {
+        push(field + '.run[' + runIndex + ']', text, 'prose', false);
+      }
+      run = [];
+      runIndex++;
+    };
+    for (const child of element.childNodes) {
+      if (child instanceof HTMLElement && (blockTags.has(child.tagName.toLowerCase())
+        || /^(label|text)$/i.test(child.tagName) || child.querySelector(separateText) !== null)) {
+        flush();
+        collectText(child, fields.get(child)!);
+      } else if (child instanceof HTMLElement || child.nodeType === NodeType.TEXT_NODE) {
+        run.push(child);
+      }
+    }
+    flush();
   };
   collectText(root, 'root');
   return out;
