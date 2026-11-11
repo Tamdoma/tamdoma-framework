@@ -478,6 +478,29 @@ const twoCityConfig = testConfig([
   testSite('site-2', 'partner_business', 'Evanston')
 ]);
 
+test('replan F1: a live update rerun preserves its pending dilutor choice', async () => {
+  const configPath = await setupNetwork(twoCityConfig);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  await markDeployed('site-1');
+  const idea: CycleIdea['idea'] = {
+    kind: 'dilutor_refresh', idea_id: 'saved-choice',
+    replace_url: 'https://old.example', candidate_urls: ['https://new.example']
+  };
+  await pushCycle('saved-cycle', [{
+    site_id: 'site-1', state: 'open',
+    ideas: [{ idea, planned_slug: null, outcome: { status: 'pending' } }]
+  }]);
+  const choicePath = join(artifactRoot, 'site-1/04-content/update-choices/saved-cycle/saved-choice.json');
+  writeJson(choicePath, {
+    cycle_id: 'saved-cycle', idea_id: idea.idea_id, candidate_urls: idea.candidate_urls,
+    dilutor_url: null, judged_sources: []
+  });
+  const before = readFileSync(choicePath);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  expect(readFileSync(choicePath)).toEqual(before);
+  expect(readLedger().update_cycles![0].cycle_id).toBe('saved-cycle');
+});
+
 test('two-city network: every affected site gets all eight files and the ledger entry shape holds', async () => {
   const configPath = await setupNetwork(twoCityConfig);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
