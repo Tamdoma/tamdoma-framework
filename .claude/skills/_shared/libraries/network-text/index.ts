@@ -56,6 +56,7 @@ import {
   type SitePackageFont,
 } from '../site-design';
 import type { SitemapPage, SiteInputs } from '../../../dev-render-satellite/scripts/site-dist';
+import { loadPhotosFile, SiteRenderHalt } from '../../../dev-render-satellite/scripts/site-dist';
 import type { PageSource } from '../../../dev-render-satellite/scripts/render-page';
 import type { LinkPlan } from '../../../test-audit-satellite-network/scripts/link-payload-core';
 import type { PhotoEntry } from '../../../dev-render-satellite/scripts/photo-image';
@@ -931,14 +932,14 @@ function collectSite(
   const photosRel = '06-images/photos.json';
   const photosFile = join(siteRoot, photosRel);
   if (existsSync(photosFile)) {
-    const doc = readJson(photosFile) as { files?: PhotoEntry[] } | null;
-    if (doc === null) {
-      if (live) fail(join(siteId, photosRel), 'unparseable');
-    } else {
-      for (const photo of doc.files ?? []) {
+    try {
+      for (const photo of loadPhotosFile(siteRoot, siteId).entries) {
         if (photo.decorative || photo.alt === undefined || photo.alt === '') continue;
-        pushEntry(entries, siteId, photosRel, 'alt:' + photo.file, photo.page, photo.alt, 'label', 'writer', 'photo', false);
+        pushEntry(entries, siteId, photosRel, 'alt:' + photo.file, photo.page, photo.alt, 'prose', 'writer', 'photo', false);
       }
+    } catch (error) {
+      if (!(error instanceof SiteRenderHalt)) throw error;
+      if (live) fail(join(siteId, photosRel), error.message);
     }
   }
 
