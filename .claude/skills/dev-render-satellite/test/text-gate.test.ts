@@ -270,6 +270,31 @@ describe('build gate refusal', () => {
     expect(r.stderr).not.toContain('NETWORK_TEXT_INPUT');
   });
 
+  test('CSS gating follows writable mode independently of build subset and history', () => {
+    resetNetwork((sites) => sites.map((site) => {
+      if (site.siteId === 'site-8') return { ...site, package: {
+        ...site.package, stylesheet: 'a::before { content: "Call now"; }'
+      } };
+      if (site.siteId === 'site-9' || site.siteId === 'site-10') return { ...site, package: {
+        ...site.package, headerText: 'Distinct header for ' + site.siteId + '.'
+      } };
+      return site;
+    }));
+    const writable: { status: number; stdout: string; stderr: string } = runSites(['--sites', 'site-3,site-4']);
+    expect(writable.stderr).toContain('NETWORK_TEXT_REPEAT');
+    expect(writable.stderr).toContain('site-8');
+    expect(writable.stderr).toContain('SITE_PACKAGE_CSS_CONTENT');
+
+    writeFileSync(join(net.networkRoot, 'site-8', '05-design-system', 'site-design', 'site.css'), 'a::before { content: "→"; }');
+    const peerRoot: string = join(net.networkRoot, 'site-10');
+    writeFileSync(join(peerRoot, '05-design-system', 'site-design', 'site.css'), 'a::before { content: "Call now"; }');
+    const before: Map<string, string> = treeSnapshot(peerRoot);
+    const readOnly: { status: number; stdout: string; stderr: string } = runSites(['--sites', 'site-3,site-4']);
+    expect(readOnly.stderr).not.toContain('NETWORK_TEXT_REPEAT');
+    expect(readOnly.stderr).not.toContain('NETWORK_TEXT_INPUT');
+    expect(diffSnapshots(before, treeSnapshot(peerRoot))).toEqual([]);
+  });
+
   test('a read-only package with pre-rule CSS copy does not block another site build', () => {
     resetNetwork((sites) => sites.map((site) => {
       if (site.siteId === 'site-9') return { ...site, package: { ...site.package, headerText: 'Unique site-9 header.' } };
