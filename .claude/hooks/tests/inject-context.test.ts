@@ -714,6 +714,9 @@ test('batch mode missing mapped file exits non-zero', () => {
     path.join('.claude', 'skills', '_shared'),
     path.join('.claude', 'skills', 'write-batch'),
     path.join('.claude', 'skills', 'write-content'),
+    // context-build imports site-design.ts, whose module graph reaches
+    // test-audit-satellite-network/scripts/contrast-core.
+    path.join('.claude', 'skills', 'test-audit-satellite-network', 'scripts'),
     path.join('.claude', 'hooks', 'infrastructure'),
     path.join('.claude', 'hooks', 'validation'),
     path.join('.claude', 'hooks', 'types'),

@@ -4,11 +4,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import {
-	EXTERNAL_ATTRIBUTES,
 	PAGE_KIND_BINDINGS,
 	SITE_PACKAGE_RULES,
 	parseSitePackage,
-	sitePackageRules,
 	type SitePackage,
 } from "../../_shared/libraries/site-design";
 import * as homepageDirections from "../scripts/check-homepage-directions";
@@ -74,16 +72,11 @@ constraint:
 const VALID_SPEC_PLAIN = VALID_SPEC.replace(/arrangements:[\s\S]*?(?=constraint:)/, "");
 
 describe("check-design-instructions", () => {
-	test("the subroutines' rule block equals SITE_PACKAGE_RULES verbatim", () => {
-		const result = run(["--check-subroutines"]);
-		expect(result.status).toBe(0);
-		expect(result.stdout).toContain("site-design");
-	});
-
 	test("site-design.ts names every SITE_PACKAGE_ rule outside the rule statement inside SITE_PACKAGE_RULES", () => {
 		// The agreement fails when either side changes alone: a new validator
-		// literal not stated in the export is caught here; prose drift in the
-		// export is caught by the fenced-block check above. The sweep excludes
+		// literal not stated in the export is caught here; the designer sees
+		// the export printed once by the context builder (see
+		// site-package-rules-context.test.ts). The sweep excludes
 		// the marked statement region itself — literals living only inside the
 		// generator must not count as evidence the validator names them
 		// (review-B F2).
@@ -95,56 +88,6 @@ describe("check-design-instructions", () => {
 			.filter((literal) => literal !== "SITE_PACKAGE_RULES");
 		for (const literal of literals) {
 			expect(SITE_PACKAGE_RULES).toContain(literal);
-		}
-	});
-
-	test("an existing validator rule changed alone breaks the subroutine agreement", () => {
-		// Criterion 3's validator-side case (review-B F2): the published
-		// rules are rendered from the validator's rule facts, so an
-		// enumerable-condition change under an existing rule id alters the
-		// text and the unchanged instruction blocks must fail agreement.
-		const scannedPaths = ["units/site-design.md", "units/network-plan.md", "repairs/site-design-repair.md"];
-		const firstBlock = (markdown: string): string => markdown.match(/```[^\n]*\n([\s\S]*?)\n```/)![1];
-		const stage = (
-			dir: string,
-			mutate: (path: string, content: string) => string,
-		): void => {
-			for (const relative of scannedPaths) {
-				const source = readFileSync(join(SUBROUTINES, relative), "utf8");
-				cpSync(join(SUBROUTINES, relative), join(dir, relative));
-				writeFileSync(join(dir, relative), mutate(relative, source));
-			}
-		};
-		const changed = sitePackageRules({
-			externalAttributes: [...EXTERNAL_ATTRIBUTES, "ping"],
-		});
-		expect(changed).not.toBe(SITE_PACKAGE_RULES);
-		const tmp = mkdtempSync(join(tmpdir(), "design-instructions-agreement-"));
-		try {
-			stage(tmp, (path, content) =>
-				path === "units/site-design.md" || path === "repairs/site-design-repair.md"
-					? content.replace(firstBlock(content), changed)
-					: content,
-			);
-			expect(checkSubroutines(tmp).length).toBeGreaterThan(0);
-		} finally {
-			rmSync(tmp, { recursive: true, force: true });
-		}
-		// Instruction-side drift stays a distinct failure: a block that
-		// adds a rule the validator never published must not pass.
-		const drifted = mkdtempSync(join(tmpdir(), "design-instructions-drift-"));
-		try {
-			stage(drifted, (path, content) =>
-				path === "units/site-design.md"
-					? content.replace(
-							firstBlock(content),
-							`${firstBlock(content)}\n- SITE_PACKAGE_MANIFEST: the manifest may also record a notes field.`,
-						)
-					: content,
-			);
-			expect(checkSubroutines(drifted).length).toBeGreaterThan(0);
-		} finally {
-			rmSync(drifted, { recursive: true, force: true });
 		}
 	});
 
@@ -317,9 +260,8 @@ describe("check-design-instructions", () => {
 
 	test("the instruction files teach the home hero shape and the rebind scope", () => {
 		// home-rebind-repair criterion 4: the unit text teaches new designs the
-		// bound hero; the repair text scopes a rebind to that hero only. The
-		// fenced rule block stays verbatim SITE_PACKAGE_RULES (checked above),
-		// so these read the prose outside every fence.
+		// bound hero; the repair text scopes a rebind to that hero only. These
+		// read the prose outside every fence.
 		const outsideFence = (content: string): string =>
 			content.replace(/```[^\n]*\n[\s\S]*?\n```/g, " ");
 		const unit = outsideFence(readFileSync(join(SUBROUTINES, "units", "site-design.md"), "utf8"));
@@ -337,10 +279,9 @@ describe("check-design-instructions", () => {
 		expect(subroutine).toContain("check-site-design.ts");
 	});
 
-	test("create and repair instructions carry the form-silence rule outside the rule fence", () => {
+	test("create and repair instructions carry the form-silence rule in the contact_profile paragraph", () => {
 		// form-topic-silence criterion 3: one silence sentence lives in each
-		// file's contact_profile paragraph — outside the fenced block, which
-		// the check above already pins byte-equal to SITE_PACKAGE_RULES.
+		// file's contact_profile paragraph.
 		const SILENCE = "says nothing about whether a message is sent, delivered, stored, read or answered";
 		for (const rel of ["units/site-design.md", "repairs/site-design-repair.md"]) {
 			const content = readFileSync(join(SUBROUTINES, rel), "utf8");
@@ -349,15 +290,15 @@ describe("check-design-instructions", () => {
 			const end = lines.findIndex((line, i) => i > start && line.trim() === "");
 			const paragraph = lines.slice(start, end === -1 ? lines.length : end).join("\n");
 			expect(paragraph, rel + " contact_profile paragraph carries the silence rule").toContain(SILENCE);
-			expect(SITE_PACKAGE_RULES, "the fenced rule statement stays free of the silence sentence").not.toContain(SILENCE);
+			expect(SITE_PACKAGE_RULES, "the published rule statement stays free of the silence sentence").not.toContain(SILENCE);
 		}
 	});
 
 	test("the published client-link rule states the own-block contract", () => {
 		// footer-link-block criterion 4: the rule line the designer reads must
 		// carry the own-block clause the validator enforces, or the rendered
-		// link rules and the template rule can never agree. The verbatim
-		// agreement with both docs is the --check-subroutines case above.
+		// link rules and the template rule can never agree. The designer reads
+		// the export printed once in context (site-package-rules-context.test.ts).
 		const rule: string = SITE_PACKAGE_RULES.split("\n").find((line: string): boolean => line.startsWith("SITE_PACKAGE_CLIENT_LINK:"))!;
 		expect(rule).toContain("own block");
 		expect(rule).toContain("nearest non-inline ancestor");
@@ -432,8 +373,7 @@ describe("check-design-instructions", () => {
 	test("create and repair instructions bind each kind's container arrangement", () => {
 		// kind-arrangement-spread criterion 4: the site-design unit treats the
 		// spec's per-kind `arrangements` as the container arrangement for that
-		// kind's template — prose outside the fenced SITE_PACKAGE_RULES
-		// block, so the verbatim block contract is untouched.
+		// kind's template.
 		for (const rel of ["units/site-design.md", "repairs/site-design-repair.md"]) {
 			const content = readFileSync(join(SUBROUTINES, rel), "utf8");
 			expect(content, rel + " binds the spec's arrangements").toContain("arrangements");
@@ -441,10 +381,9 @@ describe("check-design-instructions", () => {
 		}
 	});
 
-	test("the published rule block carries the pinning rule", () => {
+	test("the published rule list carries the pinning rule", () => {
 		// criterion 3: the pinning rule lives in the shared SITE_PACKAGE_RULES
-		// block, which both site-design subroutines already carry verbatim and
-		// the staged-mutation case above refuses on drift.
+		// export, printed once into the design context by the builder.
 		expect(SITE_PACKAGE_RULES).toContain("SITE_PACKAGE_PINNING");
 	});
 

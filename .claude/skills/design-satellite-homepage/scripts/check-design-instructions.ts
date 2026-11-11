@@ -1,16 +1,16 @@
 #!/usr/bin/env bun
 // Purpose: keep the design-satellite-homepage instruction surface inside the
 // steering-only contract: instructions carry industry, copy, sidecar, photos,
-// direction and kinds plus the package rules, and nothing else.
-// --check-subroutines verifies site-design.md and site-design-repair.md each
-// publish SITE_PACKAGE_RULES verbatim and load the vendored frontend-design
-// skill, that network-plan.md names the directions check, and that no
-// subroutine carries forbidden steering fields.
+// direction and kinds, and nothing else. The package rules reach the designer
+// printed once by the context builder from SITE_PACKAGE_RULES — no subroutine
+// carries a copy (site-package-rules-context.test.ts).
+// --check-subroutines verifies site-design.md and site-design-repair.md load
+// the vendored frontend-design skill, that network-plan.md names the
+// directions check, and that no subroutine carries forbidden steering fields.
 // --spec <file> rejects a unit spec carrying keys outside the declared set.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { load as loadYaml } from "js-yaml";
-import { SITE_PACKAGE_RULES } from "../../_shared/libraries/site-design";
 import { SITE_DESIGN_CONSTRAINT_OVERRIDE, SITE_DESIGN_CONSTRAINT_RULE } from "../../_shared/libraries/site-design-constraint";
 import { ARRANGEMENT_SPREAD_RULE, DIRECTION_SPREAD_RULE } from "./check-homepage-directions";
 
@@ -50,23 +50,12 @@ function readSubroutine(dir: string, rel: string): string {
 	}
 }
 
-// The package rule block is the contract: each file must carry one fenced
-// code block whose content equals SITE_PACKAGE_RULES verbatim.
-function checkRuleBlock(rel: string, content: string, name: string): string | null {
-	const fencedBlocks = [...content.matchAll(/```[^\n]*\n([\s\S]*?)\n```/g)].map((match) => match[1]);
-	return fencedBlocks.includes(SITE_PACKAGE_RULES)
-		? null
-		: fail(name, `subroutines/${rel}: no fenced block equals SITE_PACKAGE_RULES verbatim`);
-}
-
 export function checkSubroutines(dir: string = DEFAULT_SUBROUTINES_DIR): string[] {
 	const failures: string[] = [];
 
 	for (const rel of [join("units", "site-design.md"), join("repairs", "site-design-repair.md")] as const) {
 		const name = rel.split("/").pop()!.replace(/\.md$/, "");
 		const content = readSubroutine(dir, rel);
-		const block = checkRuleBlock(rel, content, name);
-		if (block !== null) failures.push(block);
 		if (!content.includes(VENDORED_SKILL)) {
 			failures.push(fail(name, `subroutines/${rel}: missing vendored skill reference ${VENDORED_SKILL}`));
 		}

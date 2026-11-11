@@ -35,12 +35,6 @@ export {
 } from './home-display-contract';
 export type { HomeDisplay, HomeDisplayField } from './home-display-contract';
 
-export const DISPLAY_COPY_RULE =
-  'A display field is plain text: no markdown links, no images, no bare URLs. ' +
-  'Every run of two or more capitalized words must appear in the proper-noun allowlist the check builds from the providers dossier, persona, supplied facts and the sitemap home page, the home page\'s dilutor titles, the recorded publishers of those dilutor URLs, and the site\'s region and service-area names; a name that is not listed is rejected. ' +
-  'Every number the dossier records (a provider rating, review count, fact-claim number or ranking-evidence value) that is printed in a field must be covered by a claim binding in that same field\'s claims[] whose provider, dossier_ref, source_url and observed_at match the dossier entry exactly. ' +
-  'A number the dossier does not record needs no binding.';
-
 export type DisplayCheckCtx = {
   allowlist: string[];
   geography: DossierGeography | null;

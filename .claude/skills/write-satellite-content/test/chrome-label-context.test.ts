@@ -191,7 +191,7 @@ describe('chrome label owner context', () => {
     }
   });
 
-  test('contexts without chrome-copy writers are byte-for-byte the base build', async () => {
+  test('contexts without chrome-copy writers carry only the display-rule delta over the base build', async () => {
     const base = process.env.AKROGON_BASE ?? 'HEAD';
     const source = execFileSync('git', ['show', `${base}:${CONTEXT_BUILD_REL}`], { cwd: REPO_ROOT, encoding: 'utf8' });
     const linked = createLinkedRepo('chrome-label-base-', {
@@ -202,11 +202,22 @@ describe('chrome label owner context', () => {
     try {
       writeFileSync(join(linked.root, CONTEXT_BUILD_REL), source);
       const baseBuild = (await import(join(linked.root, CONTEXT_BUILD_REL))) as typeof import('../../_shared/scripts/context-build');
-      const cases: { name: string; args: BuildArgs }[] = [
-        { name: 'batch without chrome', args: { skillName: 'write-satellite-batch', handoffPath: noChromeBatchHandoff } },
-        { name: 'verify route', args: { skillName: 'write-satellite-content', handoffPath: routedHandoff, routeArg: 'verify' } },
-        { name: 'finalize route', args: { skillName: 'write-satellite-content', handoffPath: routedHandoff, routeArg: 'finalize' } },
-        { name: 'default route', args: { skillName: 'write-satellite-content', handoffPath: routedHandoff, routeArg: 'default' } },
+      // display-design-rule-owner: the batch's display repair unit gains
+      // `## Rule: display copy` (the owner file, one section) immediately
+      // before `## Log facts` — but only when the comparison base predates
+      // that append. With AKROGON_BASE unset (HEAD) or after this leaf
+      // lands, the base build already carries it. Expected text: the base
+      // output, plus the section spliced in only if the base lacks it.
+      const baseLacksAppend = !source.includes('display-copy-rule.md');
+      const displayRuleSection =
+        '## Rule: display copy\n\n' +
+        readFileSync(join(SKILL, 'subroutines/shared/display-copy-rule.md'), 'utf8').trim() +
+        '\n\n---\n\n';
+      const cases: { name: string; args: BuildArgs; displayRuleDelta: boolean }[] = [
+        { name: 'batch without chrome', args: { skillName: 'write-satellite-batch', handoffPath: noChromeBatchHandoff }, displayRuleDelta: true },
+        { name: 'verify route', args: { skillName: 'write-satellite-content', handoffPath: routedHandoff, routeArg: 'verify' }, displayRuleDelta: false },
+        { name: 'finalize route', args: { skillName: 'write-satellite-content', handoffPath: routedHandoff, routeArg: 'finalize' }, displayRuleDelta: false },
+        { name: 'default route', args: { skillName: 'write-satellite-content', handoffPath: routedHandoff, routeArg: 'default' }, displayRuleDelta: false },
       ];
       for (const c of cases) {
         const live = buildContext(c.args);
@@ -214,7 +225,10 @@ describe('chrome label owner context', () => {
         expect(live.status === 'fail' ? live.reason : 'ok', c.name + ' live').toBe('ok');
         expect(baseResult.status === 'fail' ? baseResult.reason : 'ok', c.name + ' base').toBe('ok');
         if (live.status === 'ok' && baseResult.status === 'ok') {
-          expect(live.text, c.name + ' differs from the base context').toBe(baseResult.text);
+          const expected = c.displayRuleDelta && baseLacksAppend
+            ? baseResult.text.replace('## Log facts', displayRuleSection + '## Log facts')
+            : baseResult.text;
+          expect(live.text, c.name + ' differs from the expected context').toBe(expected);
         }
       }
     } finally {

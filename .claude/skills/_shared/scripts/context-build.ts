@@ -13,6 +13,7 @@ import { REPAIR_OWNERS } from './gate-repairs';
 import { resolveHandoffPhaseDetailed } from '../../../hooks/infrastructure/handoff-route';
 import { phaseRouteForSkill } from '../../../hooks/infrastructure/phase-actor';
 import { renderLogFactsContract } from '../../../hooks/infrastructure/log-facts';
+import { SITE_PACKAGE_RULES } from '../libraries/site-design';
 import { EXPECTED_WORKER_PAGE_LINES } from './context-pages';
 import { MAX_LABEL_LENGTH } from '../libraries/chrome-copy';
 
@@ -341,6 +342,20 @@ export const buildContext = (args: {
     const formsDoc = join(root, '.claude', 'skills', '_shared', 'subroutines', 'forms', 'formspark.md');
     if (!existsSync(formsDoc)) return fail(`Subroutine: forms/formspark file missing: ${formsDoc}`);
     sections.push(`## Subroutine: forms/formspark\n\n${readFileSync(formsDoc, 'utf8').trim()}\n`);
+  }
+
+  // display-design-rule-owner: each writer-facing rule text has one owner.
+  // Prose with no computed value is a file the builder includes; the package
+  // rules print from sitePackageRules' export, never a copy in a document.
+  // Both appends key on the existing skillName and the selected subroutine
+  // documents only — no frontmatter key, no registry.
+  const skillPair = skillName === 'write-satellite-content' || skillName === 'write-satellite-batch';
+  if (skillPair && (selected.includes('targeted/display-copy') || selected.includes('targeted/repair-display'))) {
+    const r = section('Rule: display copy', join(emitDir, 'subroutines/shared/display-copy-rule.md'));
+    if (r) return r;
+  }
+  if (skillName === 'design-satellite-homepage' && selected.includes('units/site-design') && selected.includes('repairs/site-design-repair')) {
+    sections.push(`## Rule: site package\n\n${SITE_PACKAGE_RULES}\n`);
   }
 
   if (batch && batch.reads) {
