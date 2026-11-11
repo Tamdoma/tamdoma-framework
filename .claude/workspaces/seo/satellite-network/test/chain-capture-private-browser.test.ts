@@ -12,7 +12,7 @@ import { cpSync, existsSync, mkdtempSync, mkdirSync, readFileSync, realpathSync,
 import { createServer, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, extname, join, resolve, sep } from 'node:path';
 import { chromium } from '@playwright/test';
 import {
   assertLighthouseChromium,
@@ -41,7 +41,7 @@ class RuntimeCapture {
   private readonly orig = process.stderr.write.bind(process.stderr);
   private readonly hook = (chunk: unknown, ...rest: unknown[]): boolean => {
     const line = String(chunk);
-    const minted = /^page-measure: runtime (\S+)/m.exec(line);
+    const minted = /^page-measure: runtime ((?!removed\b)\S+)/m.exec(line);
     const gone = /^page-measure: runtime removed (\S+)/m.exec(line);
     if (minted !== null) {
       this.minted.push(minted[1]);
@@ -105,11 +105,24 @@ interface Gate {
   close: () => Promise<void>;
 }
 
-// One-shot HTTP gate in front of a serveStatic origin: the first request
+const GATE_MIME: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.woff2': 'font/woff2',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.ico': 'image/x-icon',
+  '.json': 'application/json'
+};
+
+// One-shot HTTP gate serving the real dist tree itself: the first request
 // records arrival — at that point the held check's browser is provably up —
-// and the response stays unwritten until release(). mode 'kill' destroys the
-// socket instead, producing a navigation failure in the check.
-const gateServer = async (origin: string, mode: 'hold' | 'kill'): Promise<Gate> => {
+// and every response stays unwritten until release(). mode 'hold-kill'
+// destroys the held sockets on release instead of answering, producing a
+// navigation failure while the private browser's DevToolsActivePort is
+// still observable.
+const gateServer = async (distDir: string, mode: 'hold' | 'hold-kill'): Promise<Gate> => {
   let releaseFn: () => void = () => {};
   const releasePromise = new Promise<void>((resolvePromise) => { releaseFn = resolvePromise; });
   let requestedFn: () => void = () => {};
@@ -117,16 +130,22 @@ const gateServer = async (origin: string, mode: 'hold' | 'kill'): Promise<Gate> 
   const pending: ServerResponse[] = [];
   const server: Server = createServer((req, res) => {
     requestedFn();
-    if (mode === 'kill') {
-      req.socket.destroy();
-      res.socket?.destroy();
-      return;
-    }
     pending.push(res);
-    void releasePromise.then(async () => {
-      const upstream = await fetch(origin + (req.url ?? '/'));
-      res.writeHead(upstream.status, { 'content-type': upstream.headers.get('content-type') ?? 'application/octet-stream' });
-      res.end(Buffer.from(await upstream.arrayBuffer()));
+    void releasePromise.then(() => {
+      if (mode === 'hold-kill') {
+        req.socket.destroy();
+        res.socket?.destroy();
+        return;
+      }
+      const pathname = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname);
+      const file = resolve(distDir, '.' + (pathname.endsWith('/') ? pathname + 'index.html' : pathname));
+      if (!file.startsWith(resolve(distDir) + sep) || !existsSync(file)) {
+        res.writeHead(404);
+        res.end('not found');
+        return;
+      }
+      res.writeHead(200, { 'content-type': GATE_MIME[extname(file).toLowerCase()] ?? 'application/octet-stream' });
+      res.end(readFileSync(file));
     });
   });
   await new Promise<void>((resolvePromise) => server.listen(0, '127.0.0.1', resolvePromise));
@@ -240,8 +259,9 @@ describe('private browser boundary', () => {
     const healthy = await fontFixtureSite(() => {});
     const scratch = mkdtempSync(join(tmpdir(), 'overlap-'));
     try {
+      const dist = join(healthy.siteRoot, '07-build', 'dist');
       const served = await servedDist(healthy);
-      const gate = await gateServer(served.url.slice(0, -1), 'hold');
+      const gate = await gateServer(dist, 'hold');
       const capture = new RuntimeCapture();
       try {
         capture.attach();
@@ -260,7 +280,7 @@ describe('private browser boundary', () => {
       // The held accepting check also outlives a refusing check.
       const refusePkg = packageDirWithUnusedFont(healthy.packageDir, scratch);
       const served2 = await servedDist(healthy);
-      const gate2 = await gateServer(served2.url.slice(0, -1), 'hold');
+      const gate2 = await gateServer(dist, 'hold');
       const capture2 = new RuntimeCapture();
       try {
         capture2.attach();
@@ -306,12 +326,13 @@ describe('private browser boundary', () => {
     const healthy = await fontFixtureSite(() => {});
     const scratch = mkdtempSync(join(tmpdir(), 'cleanup-cases-'));
     try {
+      const dist = join(healthy.siteRoot, '07-build', 'dist');
       const served = await servedDist(healthy);
       const refusePkg = packageDirWithUnusedFont(healthy.packageDir, scratch);
       try {
         // Acceptance: held at the gate, observe live port + runtime, release,
         // then both are gone.
-        const gate = await gateServer(served.url.slice(0, -1), 'hold');
+        const gate = await gateServer(dist, 'hold');
         const capture = new RuntimeCapture();
         let heldPort: number | null = null;
         try {
@@ -356,18 +377,28 @@ describe('private browser boundary', () => {
         }
         failCapture.assertAllGone();
 
-        // Navigation failure: the gate kills the socket; the private port
-        // observed live before the refusal is dead after it.
-        const killGate = await gateServer(served.url.slice(0, -1), 'kill');
+        // Navigation failure: the gate holds the socket while the private
+        // port is polled live, then destroys it (goto's own 30 s timeout
+        // would settle the check first); the port is dead after the refusal.
+        const killGate = await gateServer(dist, 'hold-kill');
         const navCapture = new RuntimeCapture();
         let navPort: number | null = null;
         try {
           navCapture.attach();
           const navPromise = assertSiteFonts({ siteId: SITE_ID, packageDir: healthy.packageDir, pageUrls: [killGate.url] });
-          const nav = expect(navPromise).rejects.toThrow('CHAIN_FONT_REFUSED');
-          navPort = await watchPort(navCapture, navPromise);
+          // expect().rejects spins a nested loop until the promise settles,
+          // freezing this continuation; the outcome is captured manually so
+          // the port poll runs while the check is still held at the gate.
+          const navOutcome = navPromise.then(
+            (): string => 'resolved',
+            (error: unknown): unknown => error
+          );
+          navPort = await Promise.race([watchPort(navCapture, navPromise), sleep(20_000)]);
           expect(navPort, 'private browser port observed before the navigation refusal').not.toBeNull();
-          await nav;
+          killGate.release();
+          const outcome = await navOutcome;
+          expect(outcome).toBeInstanceOf(Error);
+          expect((outcome as Error).message).toContain('CHAIN_FONT_REFUSED');
         } finally {
           navCapture.detach();
           await killGate.close();
