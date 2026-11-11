@@ -46,6 +46,7 @@ const root: string = ${JSON.stringify(root)};
 const repo: string = ${JSON.stringify(repo)};
 const os = await import('os');
 mock.module('os', () => ({ ...os, homedir: () => root }));
+const recordEvent = (event: string): void => fs.appendFileSync(path.join(root, 'events.jsonl'), JSON.stringify(event) + '\\n');
 const consumerModule = await import(path.join(repo, '.claude/workflow/scripts/lib/satellite-replay-consumer.ts'));
 mock.module(path.join(repo, '.claude/workflow/scripts/lib/satellite-replay-consumer.ts'), () => ({
   ...consumerModule,
@@ -93,14 +94,20 @@ mock.module(path.join(repo, '.claude/workflow/scripts/run-satellite-live-replay.
       fs.writeFileSync(path.join(content, 'dilutors.json'), JSON.stringify({ pages: [] }));
     }
   },
-  runBatchChunk: async () => {
+  runBatchChunk: async (_consumer: object, _paths: object, _phase: string, jobs: object[], seams: { launch: (job: object) => Promise<unknown> }) => {
+    for (const job of jobs) await seams.launch(job);
     if (process.env.RECORDER_TEST_FAILURE === 'session') throw new Error('fixture session failure');
     return [];
   },
 }));
 const trace = await import(path.join(repo, '.claude/workflow/scripts/lib/session-trace.ts'));
 mock.module(path.join(repo, '.claude/workflow/scripts/lib/session-trace.ts'), () => ({
-  ...trace, checkChildTier: () => ({ pass: true, failure: null }),
+  ...trace,
+  checkChildTier: () => ({ pass: true, failure: null }),
+  launchSkillSessionAsync: async () => {
+    recordEvent('batch');
+    return { done: Promise.resolve({ argv: [], cwd: '', session_id: 'stub-batch', dispatches: [] }) };
+  },
 }));
 const contractPath: string = path.join(repo, '.claude/skills/write-satellite-content/scripts/content-weaver-contract.ts');
 const contract = await import(contractPath);
@@ -208,5 +215,10 @@ test('batch pool ceiling stops a 23-session run above the session limit', () => 
   const result = run(root, ['--grant', GRANT, '--units', 'site-3/our-story', '--max-sessions', '24'], 'session', { RECORDER_TEST_HANDOFFS: '23' });
   expect(result.code).toBe(1);
   expect(result.stderr).toContain('session guard: batch session 23 exceeds budget 22');
+  const eventsFile: string = path.join(root, 'events.jsonl');
+  const events: string[] = fs.existsSync(eventsFile)
+    ? fs.readFileSync(eventsFile, 'utf8').trim().split('\n').map((line: string): string => JSON.parse(line) as string)
+    : [];
+  expect(events).toEqual(new Array(22).fill('batch'));
   expect(hashTree(path.join(repo, fixtureTreeRel))).toEqual(before);
 });

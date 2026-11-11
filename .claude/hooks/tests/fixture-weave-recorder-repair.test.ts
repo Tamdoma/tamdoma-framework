@@ -516,9 +516,21 @@ function scratchRoot(stdout: string): string {
 
 test('session limit trips on a create batch over the limit', (): void => {
   const root: string = recordingFixture(`
+const tracePath: string = path.join(repo, '.claude/workflow/scripts/lib/session-trace.ts');
+const traceModule = await import(tracePath);
+mock.module(tracePath, () => ({ ...traceModule,
+  checkChildTier: () => ({ pass: true, failure: null }),
+  launchSkillSessionAsync: async () => {
+    recordEvent('batch');
+    return { done: Promise.resolve({ argv: [], cwd: '', session_id: 'stub-batch', dispatches: [] }) };
+  },
+}));
 mock.module(replayPath, () => ({ ...replay,
   advanceChecked: (cwd: string, from: string, _flag: string, _arg: string, to: string) => replay.advanceOrdinary(cwd, from, to),
-  runBatchChunk: async () => { recordEvent('batch'); refuseLaunch(); },
+  runBatchChunk: async (_c: object, _p: object, _ph: string, jobs: object[], seams: { launch: (job: object) => Promise<unknown> }) => {
+    for (const job of jobs) await seams.launch(job);
+    return [];
+  },
   runRepairSession: async () => { recordEvent('repair'); refuseLaunch(); },
   launchChecked: async () => { recordEvent('judgment'); refuseLaunch(); },
   runBun: (args: string[], cwd: string, label: string) => {
@@ -545,16 +557,28 @@ mock.module(replayPath, () => ({ ...replay,
   const result: ReturnType<typeof runRecorder> = runRecorder(root, 'site-3/our-story', ['--max-sessions', '1']);
   expect(result.code).toBe(1);
   expect(result.stderr).toContain('session guard: session 2 exceeds --max-sessions 1');
-  expect(events(root)).toEqual(['verify']);
+  expect(events(root)).toEqual(['verify', 'batch']);
   expect(fs.existsSync(scratchRoot(result.stdout))).toBe(false);
   expect(fixtureBytes(root)).toEqual(before);
 }, 30_000);
 
 test('session limit trips on a repair batch over the limit', (): void => {
   const root: string = recordingFixture(`
+const tracePath: string = path.join(repo, '.claude/workflow/scripts/lib/session-trace.ts');
+const traceModule = await import(tracePath);
+mock.module(tracePath, () => ({ ...traceModule,
+  checkChildTier: () => ({ pass: true, failure: null }),
+  launchSkillSessionAsync: async () => {
+    recordEvent('batch');
+    return { done: Promise.resolve({ argv: [], cwd: '', session_id: 'stub-batch', dispatches: [] }) };
+  },
+}));
 mock.module(replayPath, () => ({ ...replay,
   advanceChecked: (cwd: string, from: string, _flag: string, _arg: string, to: string) => replay.advanceOrdinary(cwd, from, to),
-  runBatchChunk: async () => { recordEvent('batch'); return []; },
+  runBatchChunk: async (_c: object, _p: object, _ph: string, jobs: object[], seams: { launch: (job: object) => Promise<unknown> }) => {
+    for (const job of jobs) await seams.launch(job);
+    return [];
+  },
   runRepairSession: async () => { recordEvent('repair'); refuseLaunch(); },
   launchChecked: async () => { recordEvent('judgment'); refuseLaunch(); },
   runBun: (args: string[], cwd: string, label: string) => {
@@ -594,9 +618,21 @@ mock.module(replayPath, () => ({ ...replay,
 
 test('session limit trips on a copy judgment over the limit', (): void => {
   const root: string = recordingFixture(`
+const tracePath: string = path.join(repo, '.claude/workflow/scripts/lib/session-trace.ts');
+const traceModule = await import(tracePath);
+mock.module(tracePath, () => ({ ...traceModule,
+  checkChildTier: () => ({ pass: true, failure: null }),
+  launchSkillSessionAsync: async () => {
+    recordEvent('batch');
+    return { done: Promise.resolve({ argv: [], cwd: '', session_id: 'stub-batch', dispatches: [] }) };
+  },
+}));
 mock.module(replayPath, () => ({ ...replay,
   advanceChecked: (cwd: string, from: string, _flag: string, _arg: string, to: string) => replay.advanceOrdinary(cwd, from, to),
-  runBatchChunk: async () => { recordEvent('batch'); return []; },
+  runBatchChunk: async (_c: object, _p: object, _ph: string, jobs: object[], seams: { launch: (job: object) => Promise<unknown> }) => {
+    for (const job of jobs) await seams.launch(job);
+    return [];
+  },
   runRepairSession: async () => { recordEvent('repair'); refuseLaunch(); },
   launchChecked: async (launch: { consumer: string }) => {
     recordEvent('judgment');
@@ -638,9 +674,21 @@ mock.module(replayPath, () => ({ ...replay,
 // refuses on the existing bound.
 test('judgment ceiling stops a third copy judgment above the session limit', (): void => {
   const root: string = recordingFixture(`
+const tracePath: string = path.join(repo, '.claude/workflow/scripts/lib/session-trace.ts');
+const traceModule = await import(tracePath);
+mock.module(tracePath, () => ({ ...traceModule,
+  checkChildTier: () => ({ pass: true, failure: null }),
+  launchSkillSessionAsync: async () => {
+    recordEvent('batch');
+    return { done: Promise.resolve({ argv: [], cwd: '', session_id: 'stub-batch', dispatches: [] }) };
+  },
+}));
 mock.module(replayPath, () => ({ ...replay,
   advanceChecked: (cwd: string, from: string, _flag: string, _arg: string, to: string) => replay.advanceOrdinary(cwd, from, to),
-  runBatchChunk: async () => { recordEvent('batch'); return []; },
+  runBatchChunk: async (_c: object, _p: object, _ph: string, jobs: object[], seams: { launch: (job: object) => Promise<unknown> }) => {
+    for (const job of jobs) await seams.launch(job);
+    return [];
+  },
   runRepairSession: async () => { recordEvent('repair'); refuseLaunch(); },
   launchChecked: async (launch: { consumer: string }) => {
     recordEvent('judgment');
