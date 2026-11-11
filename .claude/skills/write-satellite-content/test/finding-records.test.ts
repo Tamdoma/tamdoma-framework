@@ -106,13 +106,21 @@ describe('finding records', () => {
     }
   });
 
-  test('every code keeps the kind the base table named it, none dropped or re-kinded', () => {
+  test('every code keeps the kind the base table named it, minus the retired codes', () => {
+    // satellite-writer-contract retires three codes under brief criteria
+    // 1–3 and the design; every other code must keep its base kind and
+    // none may drop or re-kind silently.
+    const RETIRED = new Set(['methodology_note_missing', 'raw_url_in_text', 'rank_item_link_forbidden']);
     const base = baseKinds();
     const leaf = ITEM_KIND as unknown as Record<string, string>;
     for (const [code, kind] of Object.entries(base)) {
+      if (RETIRED.has(code)) {
+        expect(leaf[code], 'retired code ' + code + ' still emitted').toBeUndefined();
+        continue;
+      }
       expect(leaf[code], code + ' kept its base kind ' + kind).toBe(kind);
     }
-    expect(Object.keys(leaf).length).toBeGreaterThanOrEqual(Object.keys(base).length);
+    expect(Object.keys(leaf).length).toBe(Object.keys(base).length - RETIRED.size);
   });
 
   test('remediesFor returns distinct remedies in first-seen item order', () => {
