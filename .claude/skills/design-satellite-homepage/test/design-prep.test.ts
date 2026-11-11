@@ -88,6 +88,12 @@ interface FixtureSite {
 	sitemapPages?: typeof SITEMAP_PAGES;
 	/** raw bytes for a planted 00-network/display-copy-handoffs/<site>.json */
 	displayCopyHandoff?: string;
+	/** business_name written into 01-persona/persona.json */
+	personaName?: string;
+	/** plan-inputs.json record beside the package; 'absent' writes none,
+	 * 'mismatch' writes a record the current inputs differ from. Default a
+	 * record matching the fixture's current inputs. */
+	planInputs?: { site_name?: string; page_paths?: string[] } | 'absent' | 'mismatch';
 }
 
 function fixtureNetwork(
@@ -130,7 +136,9 @@ function fixtureNetwork(
 		mkdirSync(join(siteDir, "06-images"), { recursive: true });
 		writeFileSync(join(siteDir, "06-images", "photos.json"), "{}");
 		mkdirSync(join(siteDir, "01-persona"), { recursive: true });
-		writeFileSync(join(siteDir, "01-persona", "persona.json"), "{}");
+		writeFileSync(join(siteDir, "01-persona", "persona.json"), JSON.stringify(
+			site.personaName === undefined ? {} : { business_name: site.personaName }
+		));
 		mkdirSync(join(siteDir, "02-schema"), { recursive: true });
 		writeFileSync(join(siteDir, "02-schema", "schema.json"), JSON.stringify({ pages: {} }));
 		mkdirSync(join(siteDir, "03-ia"), { recursive: true });
@@ -186,6 +194,19 @@ function fixtureNetwork(
 					join(designDir, "templates", "home.html"),
 					site.homeTemplate ?? "<main>{{page.title}}{{{display.lines}}}{{{body}}}</main>"
 				);
+			}
+			if (site.planInputs !== 'absent') {
+				const currentPaths = (site.sitemapPages ?? SITEMAP_PAGES).map((page) => page.url_path).sort();
+				const record = site.planInputs === 'mismatch'
+					? { site_name: 'Someone Else ' + siteId, page_paths: ['/elsewhere'] }
+					: {
+						site_name: site.planInputs?.site_name ?? site.personaName ?? null,
+						page_paths: site.planInputs?.page_paths ?? currentPaths,
+					};
+				writeFileSync(join(designDir, 'plan-inputs.json'), JSON.stringify({
+					_schema_version: '1.0.0',
+					...record,
+				}, null, 2));
 			}
 		}
 		if (site.hasHomepageDesign) {
@@ -1679,5 +1700,40 @@ describe("design-prep home rebind", () => {
 		const root = fixtureNetwork({ "site-1": { hasPackage: true, homeDisplay: false } });
 		expect(run("test-network", root).status).toBe(0);
 		expect(handoffs(root).filter((name) => name.startsWith("site-1"))).toEqual([]);
+	});
+});
+
+describe("walk c6: a saved package is not admitted when its recorded plan inputs moved", () => {
+	test("a matching record keeps the saved design finished", () => {
+		const root = fixtureNetwork({ "site-1": { hasPackage: true, personaName: "Fixture Business" } });
+		expect(run("test-network", root).status).toBe(0);
+		expect(handoffs(root).filter((name) => name.startsWith("site-1"))).toEqual([]);
+	});
+
+	test("a changed recorded input emits a fresh design unit", () => {
+		const root = fixtureNetwork({ "site-1": { hasPackage: true, personaName: "Fixture Business", planInputs: "mismatch" } });
+		expect(run("test-network", root).status).toBe(0);
+		expect(handoffs(root)).toContain("site-1.json");
+		const emitted = spec(root, "site-1") as { revision?: number; repairs_used?: number };
+		expect(emitted.revision).toBe(2);
+		expect(emitted.repairs_used).toBe(0);
+	});
+
+	test("an absent record emits a fresh design unit: nothing recorded means nothing proven", () => {
+		const root = fixtureNetwork({ "site-1": { hasPackage: true, personaName: "Fixture Business", planInputs: "absent" } });
+		expect(run("test-network", root).status).toBe(0);
+		expect(handoffs(root)).toContain("site-1.json");
+	});
+
+	test("a record that only drifts on the page list emits", () => {
+		const root = fixtureNetwork({
+			"site-1": {
+				hasPackage: true,
+				personaName: "Fixture Business",
+				planInputs: { site_name: "Fixture Business", page_paths: ["/", "/elsewhere"] },
+			},
+		});
+		expect(run("test-network", root).status).toBe(0);
+		expect(handoffs(root)).toContain("site-1.json");
 	});
 });

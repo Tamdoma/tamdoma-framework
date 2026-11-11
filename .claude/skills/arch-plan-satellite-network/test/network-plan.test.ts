@@ -15,7 +15,13 @@ import { addOpenCycleSite, appendCycleIdeas, closeCycleSite, openUpdateCycle, se
 import { runMain } from '../../write-satellite-content/test/run-in-process';
 import { main as swapMain } from '../../write-satellite-content/scripts/predeploy-dilutor-swap';
 import { main as finalizeMain } from '../../write-satellite-content/scripts/finalize-network';
+import { main as prepareBriefsMain } from '../../write-satellite-content/scripts/prepare-briefs';
 import { forecastContent } from '../../write-satellite-content/scripts/forecast-content';
+import { evaluateAttempt } from '../../_shared/scripts/unit-outcomes';
+import { resetRepoRootCache, setRepoRootOverride } from '../../_shared/libraries/repo-paths';
+import { assertRendererBuildFresh } from '../../dev-cf-pages-deploy/subroutines/validation/preflight';
+import { currentBuildInputHashes, writeBuildRecord } from '../../_shared/libraries/build-record';
+import { treeHash } from '../../_shared/libraries/tree-hash';
 import { serializeMarkdownDocument, parseMarkdownDocument, bodyLinks } from '../../write-satellite-content/scripts/content-weaver-contract';
 import { loadPoolSmellBans, poolCopyGroupsFromData, smellPoolValues } from '../../_shared/scripts/pool-smell';
 import { writeDirectionForSite } from '../../write-satellite-content/test/direction-fixture';
@@ -4158,4 +4164,380 @@ describe('predeploy replan route', () => {
     }
     expect(readFileSync(join(artifactRoot, 'site-2', '01-persona', 'persona.json')).equals(personaBefore), 'an unchanged rerun keeps the recorded persona').toBe(true);
   }, { timeout: 300000 });
+
+  describe('replan walk', () => {
+    // replan-walk: after the route's replan, each later step redoes what the
+    // plan touched. These proofs run the real replan on this suite's temp
+    // network, then the real consumer commands: prepare-briefs, the
+    // finalize lane, design-prep and the deploy preflight's freshness check.
+
+    interface SeedUnit { unit_id: string; path: string }
+
+    function pageFileFor(siteId: string, page: { slug: string; page_kind: string; url_path: string; display_title: string }): void {
+      const pagesDir = join(artifactRoot, siteId, '04-content', 'pages');
+      mkdirSync(pagesDir, { recursive: true });
+      writeFileSync(join(pagesDir, page.slug + '.md'), serializeMarkdownDocument({
+        slug: page.slug,
+        kind: page.page_kind,
+        _schema_version: '2.0.0',
+        title: page.display_title,
+        meta_description: 'Description for ' + page.slug,
+        schema_payload_path: '02-schema/schema.json',
+        url_path: page.url_path,
+        _weaver_seed: 'seed',
+        _weaver_skill_version: '0.1.0',
+        _weave_run_id: 'run-1'
+      }, 'Intro.\n'));
+    }
+
+    // batch-lane resolves the batch worker's pool group from the repo's own
+    // files; the planner fixture binds them once per temp root.
+    function seedBatchWorker(): void {
+      const poolPath = join(project.root, '.claude/skills/_shared/constants/batch-slot-pool.json');
+      if (existsSync(poolPath)) return;
+      writeJson(poolPath, {
+        session_max_claims: 5,
+        groups: [
+          { name: 'opus', model: 'claude-opus-5-5', effort: 'medium', members: ['meta-batch-slot-1'], capacity: 5 },
+          { name: 'sonnet', model: 'claude-sonnet-5-5', effort: 'high', members: ['meta-batch-slot-6'], capacity: 5 }
+        ]
+      });
+      const skillPath = join(project.root, '.claude/skills/write-satellite-batch/SKILL.md');
+      mkdirSync(dirname(skillPath), { recursive: true });
+      writeFileSync(skillPath,
+        '---\nname: write-satellite-batch\ndescription: "Fixture batch worker"\ncontext: fork\nmodel: claude-sonnet-5-5\neffort: high\nargument-kind: handoff\noutput-type: log\n---\n\n# write-satellite-batch\n');
+    }
+
+    async function runPrep(): Promise<{ code: number; stdout: string; stderr: string }> {
+      seedBatchWorker();
+      const run = await runMain(prepareBriefsMain, [networkId], { repoRoot: project.root, specRoot });
+      return run;
+    }
+
+    function roundHandoffPaths(): string[] {
+      const handoffsRoot = join(controlRoot, 'content-handoffs');
+      if (!existsSync(handoffsRoot)) return [];
+      const rounds = readdirSync(handoffsRoot, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory() && /^round-\d+$/.test(entry.name))
+        .map((entry) => Number(entry.name.slice(6)))
+        .sort((a, b) => a - b);
+      if (rounds.length === 0) return [];
+      const latest = join(handoffsRoot, 'round-' + rounds[rounds.length - 1]);
+      return readdirSync(latest).filter((name) => name.endsWith('.json')).map((name) => join(latest, name));
+    }
+
+    function emittedUnitIds(): string[] {
+      const ids: string[] = [];
+      for (const file of roundHandoffPaths()) {
+        const handoff = JSON.parse(readFileSync(file, 'utf8')) as { work?: { items?: { unit_id?: string }[] } };
+        for (const item of handoff.work?.items ?? []) {
+          if (typeof item.unit_id === 'string') ids.push(item.unit_id);
+        }
+      }
+      return ids.sort();
+    }
+
+    // Completions through the real outcome pipeline: a seeded handoff + DONE
+    // log run through evaluateAttempt records real artifact/input revisions.
+    function recordOutcomes(units: SeedUnit[]): void {
+      const requestManifest = join(artifactRoot, '_content-manifest.yaml');
+      const handoff = join(controlRoot, 'seeded-handoff.json');
+      writeJson(handoff, {
+        $schema: 'handoff-v1',
+        id: 'seeded-attempt',
+        mode: 'blueprint',
+        skill: 'write-satellite-batch',
+        blueprint: 'satellite-network-v2',
+        phase: 'content-writing',
+        inputs: { manifest_path: requestManifest },
+        outputs: { log_path: requestManifest + '.seeded.md' },
+        work: {
+          batchId: 'b1',
+          parallel_max: 5,
+          items: units.map((u) => ({ unit_id: u.unit_id, ...(u.path === undefined ? {} : { path: u.path }) })),
+        },
+      });
+      const log = requestManifest + '.seeded.md';
+      writeFileSync(log, '---\n' + [
+        'skill: write-satellite-batch',
+        'result: DONE',
+        'coverage: complete',
+        'units:',
+        ...units.flatMap((u) => [
+          '  - unit_id: ' + u.unit_id,
+          '    result: done',
+          '    outputs: [' + (u.path === undefined ? '' : JSON.stringify(u.path)) + ']',
+          '    findings: []',
+        ]),
+      ].join('\n') + '\n---\n\n# seeded\n');
+      const prevSpec = process.env.TAMDOMA_TEST_SPEC_ROOT;
+      try {
+        process.env.TAMDOMA_TEST_SPEC_ROOT = specRoot;
+        resetRepoRootCache();
+        setRepoRootOverride(project.root);
+        const outcomes = evaluateAttempt(handoff, log);
+        if (!outcomes.every((o) => o.disposition === 'complete')) {
+          throw new Error('seeded outcomes must all complete, got ' + JSON.stringify(outcomes));
+        }
+      } finally {
+        if (prevSpec === undefined) delete process.env.TAMDOMA_TEST_SPEC_ROOT;
+        else process.env.TAMDOMA_TEST_SPEC_ROOT = prevSpec;
+        resetRepoRootCache();
+      }
+    }
+
+    // One prep run plus a full page-file + completion seeding pass marks
+    // every sitemap page of the listed sites finished.
+    async function finishAllPages(siteIds: string[]): Promise<void> {
+      const prep = await runPrep();
+      expect(prep.code, 'prep writes briefs and a request, got ' + prep.stderr).toBe(0);
+      const units: SeedUnit[] = [];
+      for (const siteId of siteIds) {
+        for (const page of sitemapPages(siteId)) {
+          pageFileFor(siteId, page);
+          units.push({
+            unit_id: siteId + '/' + page.slug,
+            path: '/seo/satellite-network/' + networkId + '/' + siteId + '/04-content/pages/' + page.slug + '.md'
+          });
+        }
+      }
+      recordOutcomes(units);
+    }
+
+    function previewRedo(report: string, siteId: string): { emit: string[]; del: string[] } {
+      const emit: string[] = [];
+      const del: string[] = [];
+      for (const line of report.split('\n')) {
+        const trimmed = line.trim();
+        if (trimmed.startsWith('emit ')) emit.push(trimmed.slice(5));
+        else if (trimmed.startsWith('delete ')) del.push(trimmed.slice(7));
+      }
+      return {
+        emit: emit.filter((path) => path.startsWith(siteId + '/')).sort(),
+        del: del.filter((path) => path.startsWith(siteId + '/')).sort()
+      };
+    }
+
+    function rewriteRecord(record: PageRecord, slug: string, title: string): void {
+      const poolPath = join(poolsDir, 'page-records.json');
+      const pool = JSON.parse(readFileSync(poolPath, 'utf8')) as { records: PageRecord[] };
+      const entry = pool.records.find((candidate) => candidate.slug === record.slug)!;
+      entry.slug = slug;
+      entry.title = title;
+      writeJson(poolPath, pool);
+    }
+
+    test('walk c3: after a title replan, content prep lists the changed page as unfinished and only pages whose recorded input moved', async () => {
+      const configPath = await setupForecastNetwork();
+      await finishAllPages(['site-1', 'site-2']);
+      const before = await runPrep();
+      expect(before.stdout, 'a finished network emits nothing, got ' + before.stdout + before.stderr).toContain('NO_UNITS');
+      const briefHash = (siteId: string): Map<string, string> => {
+        const dir = join(artifactRoot, siteId, '04-content', 'briefs');
+        const map = new Map<string, string>();
+        if (!existsSync(dir)) return map;
+        for (const name of readdirSync(dir)) {
+          if (name.endsWith('.json')) map.set(name.slice(0, -5), sha256(readFileSync(join(dir, name))));
+        }
+        return map;
+      };
+      const briefsBefore = briefHash('site-1');
+
+      const sitemap = sitemapPages('site-1');
+      const pool = JSON.parse(readFileSync(join(poolsDir, 'page-records.json'), 'utf8')) as { records: PageRecord[] };
+      const record = pool.records.find((entry) => sitemap.some((page) => page.slug === entry.slug && page.page_kind !== 'home'))!;
+      record.title = 'Retitled Walk Page ' + record.slug;
+      writeJson(join(poolsDir, 'page-records.json'), pool);
+      await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW_RERUN);
+      const report = await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN, preview: true });
+      const redo = previewRedo(report, 'site-1');
+      await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+
+      const prep = await runPrep();
+      expect(prep.code, 'prep emits after the replan, got ' + prep.stderr).toBe(0);
+      const emitted = emittedUnitIds().filter((id) => id.startsWith('site-1/'));
+      expect(emitted, 'the retitled page emits').toContain('site-1/' + record.slug);
+      // The finished check's own rule, verified independently: a unit stays
+      // finished iff its brief file is byte-identical (plus its page file,
+      // which the replan never touches).
+      const briefsAfter = briefHash('site-1');
+      const expectedSlugs = [...briefsAfter.entries()]
+        .filter(([slug, hash]) => briefsBefore.get(slug) !== hash)
+        .map(([slug]) => slug)
+        .sort();
+      expect(emitted.map((id) => id.split('/')[1]).sort(), 'the emitted set is exactly the briefs whose recorded input moved').toEqual(expectedSlugs);
+      const previewedSlugs = redo.emit.map((path) => path.replace(/^site-1\/04-content\/pages\//, '').replace(/\.md$/, '')).sort();
+      expect(emitted.map((id) => id.split('/')[1]).sort(), 'the emit list equals the preview').toEqual(previewedSlugs);
+      expect(redo.del, 'a title change deletes nothing').toEqual([]);
+    }, { timeout: 300000 });
+
+    test('walk c4: an added and a dropped page emit the added unit, delete the dropped files and re-emit the preview count', async () => {
+      const configPath = await setupForecastNetwork();
+      await finishAllPages(['site-1', 'site-2']);
+
+      const sitemap = sitemapPages('site-1');
+      const pool = JSON.parse(readFileSync(join(poolsDir, 'page-records.json'), 'utf8')) as { records: PageRecord[] };
+      const record = pool.records.find((entry) => sitemap.some((page) => page.slug === entry.slug))!;
+      const droppedSlug = record.slug;
+      rewriteRecord(record, 'walk-added-page', 'Walk Added Page');
+      await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW_RERUN);
+      const report = await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN, preview: true });
+      const redo = previewRedo(report, 'site-1');
+      await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+
+      const prep = await runPrep();
+      expect(prep.code, 'prep emits after the replan, got ' + prep.stderr).toBe(0);
+      const emitted = emittedUnitIds().filter((id) => id.startsWith('site-1/'));
+      expect(emitted, 'the added page emits').toContain('site-1/walk-added-page');
+      expect(emitted, 'the dropped page emits nothing').not.toContain('site-1/' + droppedSlug);
+      expect(emitted.length, 'the emitted unit count equals the preview emit count').toBe(redo.emit.length);
+      for (const rel of redo.del) {
+        expect(existsSync(join(artifactRoot, rel)), 'the dropped file is deleted: ' + rel).toBe(false);
+      }
+      const reemitted = emitted.filter((id) => id !== 'site-1/walk-added-page');
+      console.log('walk c4: re-emitted finished pages = ' + reemitted.length + ' (preview said ' + redo.emit.length + ' units)');
+    }, { timeout: 300000 });
+
+    test('walk c5: after the early-record drop, content prep emits no idea unit and no saved choice reaches a later step', async () => {
+      const configPath = await setupForecastNetwork();
+      const { cycleId, ideaIds } = await seedEarlyRecords(configPath, { viaFinalize: true });
+      // A surviving dilutor-choice brief file whose cycle is about to drop.
+      const staleBrief = join(artifactRoot, 'site-1', '04-content', 'briefs', 'dilutor-choice-' + ideaIds[0] + '.json');
+      mkdirSync(dirname(staleBrief), { recursive: true });
+      writeJson(staleBrief, { note: 'leftover from a dropped cycle' });
+      await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+
+      const ledger = readLedger();
+      expect(ledger.update_cycles, 'the replan drops every cycle').toEqual([]);
+      expect(existsSync(join(artifactRoot, 'site-1', '04-content', 'update-choices')), 'the choice dir is deleted').toBe(false);
+
+      const prep = await runPrep();
+      expect(prep.code, 'prep emits after the replan, got ' + prep.stderr).toBe(0);
+      const emitted = emittedUnitIds();
+      for (const id of emitted) {
+        expect(id.includes('dilutor'), 'no idea unit for ' + id).toBe(false);
+        expect(ideaIds.some((ideaId) => id.includes(ideaId)), 'no unit for dropped idea ' + id).toBe(false);
+      }
+      // A leftover dilutor-choice brief may survive pruning but is never
+      // read: no emitted unit or keep-set slug names it.
+      if (existsSync(staleBrief)) {
+        expect(emitted.some((id) => id.includes('dilutor-choice')), 'the leftover brief emits no unit').toBe(false);
+      }
+
+      // The later step that applied saved choices under a cycle is
+      // finalize; whatever its exit (evidence checks are unrelated), no
+      // dropped record may come back through it.
+      await runMain(finalizeMain, [networkId], { repoRoot: project.root, specRoot });
+      const after = readLedger();
+      expect(after.update_cycles, 'finalize revives no cycle').toEqual([]);
+      const serialized = JSON.stringify(after);
+      for (const ideaId of ideaIds) {
+        expect(serialized.includes(ideaId), 'no outcome applied for dropped idea ' + ideaId).toBe(false);
+      }
+    }, { timeout: 300000 });
+
+    test('walk c6: a saved design is not admitted for a site whose name or page list moved, and the preview names it', async () => {
+      const configPath = await setupForecastNetwork();
+      const packageDir = (siteId: string): string => join(artifactRoot, siteId, '05-design-system', 'site-design');
+      const planInputsFor = (siteId: string): { site_name: string | null; page_paths: string[] } => ({
+        site_name: loadPersona(join(artifactRoot, siteId, '01-persona', 'persona.json')).business_name ?? null,
+        page_paths: sitemapPages(siteId).map((page) => page.url_path).sort()
+      });
+      for (const siteId of ['site-1', 'site-2']) {
+        const dir = packageDir(siteId);
+        mkdirSync(join(dir, 'templates'), { recursive: true });
+        writeJson(join(dir, 'manifest.json'), {
+          manifest_version: 2,
+          cycle: 1,
+          revision: 1,
+          repairs_used: 0,
+          templates: { home: 'templates/home.html' }
+        });
+        writeFileSync(join(dir, 'templates', 'home.html'), '<main>{{page.title}}{{{display.lines}}}{{{body}}}</main>');
+        writeJson(join(dir, 'plan-inputs.json'), { _schema_version: '1.0.0', ...planInputsFor(siteId) });
+        writeJson(join(artifactRoot, siteId, '04-content', 'home-display.json'), {
+          schema_version: 1,
+          headline: { text: siteId + ' headline', claims: [] },
+          lines: [{ text: siteId + ' line', claims: [] }]
+        });
+      }
+
+      const sitemap = sitemapPages('site-1');
+      const pool = JSON.parse(readFileSync(join(poolsDir, 'page-records.json'), 'utf8')) as { records: PageRecord[] };
+      const record = pool.records.find((entry) => sitemap.some((page) => page.slug === entry.slug))!;
+      rewriteRecord(record, 'walk-moved-page', 'Walk Moved Page');
+      await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW_RERUN);
+      const report = await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN, preview: true });
+      const designLine = report.split('\n').find((line) => line.includes('homepage design redo:')) ?? '';
+      expect(designLine, 'the preview names the moved site\n' + report).toContain('site-1');
+      await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+
+      const SCRIPT = join(import.meta.dir, '..', '..', 'design-satellite-homepage', 'scripts', 'design-prep.ts');
+      const result = spawnSync(process.execPath, [SCRIPT, networkId], {
+        encoding: 'utf8',
+        timeout: 60000,
+        env: { ...process.env, CLAUDE_PROJECT_DIR: project.root, TAMDOMA_TEST_SPEC_ROOT: specRoot }
+      });
+      expect(result.status, 'design-prep runs: ' + result.stderr + result.stdout).toBe(0);
+      const handoffsDir = join(artifactRoot, '00-network', 'homepage-design-handoffs');
+      const emitted = existsSync(handoffsDir) ? readdirSync(handoffsDir).filter((name) => name.endsWith('.json')) : [];
+      expect(emitted, 'the moved site gets a design unit').toContain('site-1.json');
+      expect(emitted, 'the unchanged site stays finished').not.toContain('site-2.json');
+    }, { timeout: 300000 });
+
+    test('walk c7: a pre-replan build is refused naming the changed input, and a no-change replan keeps it valid', async () => {
+      const configPath = await setupForecastNetwork();
+      const siteRoot = join(artifactRoot, 'site-1');
+      const distDir = join(siteRoot, '07-build', 'dist');
+      mkdirSync(join(distDir, 'assets'), { recursive: true });
+      writeFileSync(join(distDir, 'index.html'), '<html>built</html>');
+      const siteUrl = 'https://' + (readLedger().sites.find((site) => site.site_id === 'site-1')?.domain?.name ?? 'site-1.example');
+      const record = {
+        _schema_version: '1.0.0' as const,
+        site_id: 'site-1',
+        renderer_version: '1.20.0',
+        site_url: siteUrl,
+        dist_tree_hash: await treeHash(distDir, []),
+        input_hashes: await currentBuildInputHashes(siteRoot),
+        built_at: NOW
+      };
+      await writeBuildRecord(siteRoot, record);
+      const recordedHash = record.dist_tree_hash;
+      await expect(assertRendererBuildFresh(siteRoot, recordedHash, siteUrl)).resolves.toBe(recordedHash);
+
+      const sitemap = sitemapPages('site-1');
+      const pool = JSON.parse(readFileSync(join(poolsDir, 'page-records.json'), 'utf8')) as { records: PageRecord[] };
+      const target = pool.records.find((entry) => sitemap.some((page) => page.slug === entry.slug))!;
+      rewriteRecord(target, 'walk-build-page', 'Walk Build Page');
+      await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW_RERUN);
+      await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+
+      const stale = await assertRendererBuildFresh(siteRoot, recordedHash, siteUrl).then(
+        () => 'accepted',
+        (error: Error) => error.message
+      );
+      expect(stale, 'the build predates a changed hashed input').toContain('STALE_BUILD_DETECTED');
+      expect(stale, 'the refusal names the changed input').toContain('sitemap');
+
+      // Second arm: a replan that changes nothing leaves the build accepted.
+      await setupForecastNetwork();
+      const siteRoot2 = join(artifactRoot, 'site-1');
+      const distDir2 = join(siteRoot2, '07-build', 'dist');
+      mkdirSync(join(distDir2, 'assets'), { recursive: true });
+      writeFileSync(join(distDir2, 'index.html'), '<html>built</html>');
+      const siteUrl2 = 'https://' + (readLedger().sites.find((site) => site.site_id === 'site-1')?.domain?.name ?? 'site-1.example');
+      const record2 = {
+        _schema_version: '1.0.0' as const,
+        site_id: 'site-1',
+        renderer_version: '1.20.0',
+        site_url: siteUrl2,
+        dist_tree_hash: await treeHash(distDir2, []),
+        input_hashes: await currentBuildInputHashes(siteRoot2),
+        built_at: NOW
+      };
+      await writeBuildRecord(siteRoot2, record2);
+      await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+      await expect(assertRendererBuildFresh(siteRoot2, record2.dist_tree_hash, siteUrl2)).resolves.toBe(record2.dist_tree_hash);
+    }, { timeout: 300000 });
+  });
 });
