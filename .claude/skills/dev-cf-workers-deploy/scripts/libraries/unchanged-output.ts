@@ -615,6 +615,22 @@ const captureRoute = async (
   // (announce, route, fulfill, finish) as every page request, so a marker
   // observed means nothing initiated before it is still unseen.
   const markerBase = `${new URL(url).origin}/.capture-order/${randomUUID()}`;
+  const markerSession: Awaited<ReturnType<BrowserContext["newCDPSession"]>> = await context.newCDPSession(page);
+  const markerFrameId: string = (await markerSession.send("Page.getFrameTree")).frameTree.frame.id;
+  const sendMarker = async (markerUrl: string): Promise<void> => {
+    // A separate world keeps the document's CSP and fetch instrumentation
+    // intact. Its own policy permits only this capture's local marker.
+    const executionContextId: number = (await markerSession.send("Page.createIsolatedWorld", {
+      frameId: markerFrameId,
+      worldName: "capture-order",
+      contentSecurityPolicy: `default-src 'none'; connect-src ${markerBase}/`,
+    })).executionContextId;
+    if (settleCancelled) return;
+    await markerSession.send("Runtime.evaluate", {
+      contextId: executionContextId,
+      expression: `void fetch(${JSON.stringify(markerUrl)}).catch(() => {})`,
+    });
+  };
   const handle = async (r: Route): Promise<void> => {
     const request = r.request();
     try {
@@ -894,16 +910,9 @@ const captureRoute = async (
         markerSeq += 1;
         inFlightMarker = markerSeq;
         const markerUrl = `${markerBase}/${markerSeq}`;
-        // The count decrement keeps the marker out of the renderer's own
-        // started tally, so it never masquerades as unfinished page work.
-        void page
-          .evaluate((u: string): void => {
-            if (globalThis.__captureCounts !== undefined) globalThis.__captureCounts.fetch -= 1;
-            void fetch(u).catch(() => undefined);
-          }, markerUrl)
-          .catch(() => {
-            inFlightMarker = 0;
-          });
+        void sendMarker(markerUrl).catch(() => {
+          inFlightMarker = 0;
+        });
       }
     }
   };
