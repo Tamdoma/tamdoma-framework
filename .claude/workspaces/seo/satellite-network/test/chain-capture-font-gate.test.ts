@@ -5,32 +5,19 @@
 // `blepsis eval` on document.fonts.
 
 import { describe, expect, test } from 'bun:test';
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import {
   assessFontEvidence,
   assertSiteFonts,
   type FontFaceEvidence
 } from '../../../../workflow/scripts/capture-chain-evidence';
-import {
-  checkPackageRender,
-  parseSitePackage,
-  validateSitePackage,
-  type SitePackageFont
-} from '../../../../skills/_shared/libraries/site-design';
-import { CONTACT_FIELD_PROFILES } from '../lib/satellite-vocabulary';
-import { renderSitePackage } from '../../../../skills/dev-render-satellite/scripts/site-package-render';
+import type { SitePackageFont } from '../../../../skills/_shared/libraries/site-design';
 import { serveStatic } from '../../../../skills/_shared/libraries/static-http.mjs';
+import { FONT_GATE_SITE_ID, fontFixtureSite, type FontFixtureSite } from './chain-font-fixture';
 
-const HERE = dirname(fileURLToPath(import.meta.url));
-const CHAIN_HOME = join(HERE, 'fixture-network', 'homepage-chain');
-const SEED_SITE = join(CHAIN_HOME, 'seed', 'sites', 'site-2');
-const SEED_PACKAGE = join(CHAIN_HOME, 'site-packages', 'site-2');
-const SITE_ID = 'site-2';
-const SITE_ROOT = 'siteRoot';
+const SITE_ID = FONT_GATE_SITE_ID;
 
 const readJson = <T>(path: string): T => JSON.parse(readFileSync(path, 'utf8')) as T;
 
@@ -60,44 +47,8 @@ describe('assessFontEvidence', () => {
   });
 });
 
-interface FixtureSite {
-  siteRoot: string;
-  packageDir: string;
-  cleanup: () => void;
-}
-
-// One rendered site-2: seed tree plus the committed package, optionally
-// rewritten by `mutatePackage` before render. Static package checks must
-// pass so only the browser gate can refuse.
-const fixtureSite = async (mutatePackage: (packageDir: string) => void): Promise<FixtureSite> => {
-  const root = mkdtempSync(join(tmpdir(), 'chain-font-gate-'));
-  const siteRoot = join(root, SITE_ROOT);
-  cpSync(SEED_SITE, siteRoot, { recursive: true });
-  const packageDir = join(siteRoot, '05-design-system', 'site-design');
-  cpSync(SEED_PACKAGE, packageDir, { recursive: true });
-  writeFileSync(join(siteRoot, '04-content', 'home-display.json'),
-    JSON.stringify({ schema_version: 1, headline: { text: 'Font gate home', claims: [] }, lines: [] }) + '\n');
-  mutatePackage(packageDir);
-  const pkg = parseSitePackage(readFileSync(join(packageDir, 'manifest.json'), 'utf8'));
-  const sitemap = readJson<{ pages: Array<{ page_kind: string; contact_pair?: { field_profile: string } }> }>(
-    join(siteRoot, '03-ia', 'sitemap.json')
-  );
-  const contactProfile = CONTACT_FIELD_PROFILES.find(
-    (profile) => profile.id === sitemap.pages.find((page) => page.page_kind === 'contact')?.contact_pair?.field_profile
-  );
-  expect(validateSitePackage(packageDir, [], contactProfile), 'mutated package still passes static checks').toEqual([]);
-  expect(checkPackageRender(packageDir, pkg), 'mutated package renders').toEqual([]);
-  const out = await renderSitePackage({
-    siteId: SITE_ID,
-    siteRoot,
-    siteUrl: 'https://font-gate.example',
-    seed: null,
-    rendererVersion: '1.12.1',
-    prepare: false
-  });
-  expect(out.pages.length).toBeGreaterThan(0);
-  return { siteRoot, packageDir, cleanup: () => rmSync(root, { recursive: true, force: true }) };
-};
+const fixtureSite = fontFixtureSite;
+type FixtureSite = FontFixtureSite;
 
 const sha = (bytes: Buffer): string => createHash('sha256').update(bytes).digest('hex');
 

@@ -7,9 +7,10 @@
  * v1: seed chain, display copy, design plan, site design, design check, then
  * the full chainRunBuild (dev-source pass plus the audited render under the
  * renderer-upgrade pin). Each site's built dist first passes the capture-time
- * font gate: blepsis opens every sampled page, document.fonts faces must all
- * report loaded and every declared package family must appear in the page's
- * used families; refusal throws CHAIN_FONT_REFUSED before any evidence writes.
+ * font gate: a private launchIsolatedBrowser opens every sampled page,
+ * document.fonts faces must all report loaded and every declared package
+ * family must appear in the page's used families; refusal throws
+ * CHAIN_FONT_REFUSED before any evidence writes.
  * lighthouse.json/contrast.json/exiftool.json are the U1 collectors verbatim.
  *
  * v2: the site-2-repair package replaces site-2's site-design, chainRunBuild
@@ -60,6 +61,11 @@ import {
 import { commandResultAsync, readJson, writeJson } from '../../skills/test-audit-satellite-network/scripts/audit-io';
 import { parseSitePackage, type SitePackageFont } from '../../skills/_shared/libraries/site-design';
 import { serveStatic } from '../../skills/_shared/libraries/static-http.mjs';
+import {
+  closeBrowser,
+  launchIsolatedBrowser,
+  type IsolatedBrowser
+} from '../../skills/_shared/libraries/page-measure.mjs';
 import { distRoute } from '../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import { RENDERER_VERSION } from '../../skills/dev-render-satellite/scripts/render-sites';
 
@@ -178,38 +184,46 @@ export const assertSiteFonts = async (input: {
   pageUrls: string[];
 }): Promise<void> => {
   const pkg = parseSitePackage(readFileSync(join(input.packageDir, 'manifest.json'), 'utf8'));
-  await blepsis(['quit']);
+  let owned: IsolatedBrowser;
   try {
-    const launch = await blepsis(['launch']);
-    const port: RegExpExecArray | null = /DevTools port: (\d+)/.exec(launch.stdout);
-    if (launch.exitCode !== 0 || port === null) {
-      throw new Error(`CHAIN_FONT_REFUSED ${input.siteId}: browser launch failed: ${launch.stdout} ${launch.stderr}`);
+    owned = await launchIsolatedBrowser();
+  } catch (error) {
+    throw new Error(`CHAIN_FONT_REFUSED ${input.siteId}: browser launch failed: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  try {
+    let browser: Browser;
+    try {
+      browser = await chromium.connectOverCDP('http://127.0.0.1:' + owned.port);
+    } catch (error) {
+      throw new Error(`CHAIN_FONT_REFUSED ${input.siteId}: browser launch failed: ${error instanceof Error ? error.message : String(error)}`);
     }
-    for (const pageUrl of input.pageUrls) {
-      const opened = await blepsis(['open_tab', pageUrl]);
-      if (opened.exitCode !== 0) {
-        throw new Error(`CHAIN_FONT_REFUSED ${input.siteId} ${pageUrl}: browser navigation failed: ${opened.stdout} ${opened.stderr}`);
-      }
-      const browser: Browser = await chromium.connectOverCDP('http://127.0.0.1:' + port[1]);
-      try {
-        const page: Page | undefined = browser.contexts()[0].pages().find((candidate: Page): boolean => candidate.url() === pageUrl);
-        if (page === undefined) {
-          throw new Error(`CHAIN_FONT_REFUSED ${input.siteId} ${pageUrl}: opened browser page is missing`);
+    try {
+      for (const pageUrl of input.pageUrls) {
+        let page: Page;
+        try {
+          page = await browser.contexts()[0].newPage();
+          await page.goto(pageUrl, { timeout: 120_000 });
+        } catch (error) {
+          throw new Error(`CHAIN_FONT_REFUSED ${input.siteId} ${pageUrl}: browser navigation failed: ${error instanceof Error ? error.message : String(error)}`);
         }
-        const session: CDPSession = await page.context().newCDPSession(page);
-        await session.send('DOM.enable');
-        await session.send('CSS.enable');
-        const evidence = await renderedFontEvidence(page, session, input.packageDir, pkg.fonts);
-        const violations: string[] = assessFontEvidence(pkg.fonts, evidence);
-        if (violations.length > 0) {
-          throw new Error(`CHAIN_FONT_REFUSED ${input.siteId} ${pageUrl}: ${violations.join('; ')}`);
+        try {
+          const session: CDPSession = await page.context().newCDPSession(page);
+          await session.send('DOM.enable');
+          await session.send('CSS.enable');
+          const evidence = await renderedFontEvidence(page, session, input.packageDir, pkg.fonts);
+          const violations: string[] = assessFontEvidence(pkg.fonts, evidence);
+          if (violations.length > 0) {
+            throw new Error(`CHAIN_FONT_REFUSED ${input.siteId} ${pageUrl}: ${violations.join('; ')}`);
+          }
+        } finally {
+          await page.close();
         }
-      } finally {
-        await browser.close();
       }
+    } finally {
+      await browser.close();
     }
   } finally {
-    await blepsis(['quit']);
+    await closeBrowser(owned);
   }
 };
 
@@ -261,22 +275,24 @@ const blepsisVersion = async (): Promise<string> => {
   return result.stdout;
 };
 
-// launch prints the resolved binary path (stdout "Launched <binary>" plus the
-// cdp.launch event); --version on that path gives the manifest's chrome pin.
-const chromeVersion = async (): Promise<string> => {
-  await blepsis(['quit']);
+// The private launch's binaryPath is the binary the helper resolved
+// (CDP_BROWSER_BINARY, then CHROME_PATH, then the pinned Chromium);
+// --version on that path gives the manifest's chrome pin.
+export const chromeVersion = async (): Promise<string> => {
+  let owned: IsolatedBrowser;
   try {
-    const launch = await blepsis(['launch']);
-    const binary = /"binary":"([^"]+)"/.exec(launch.stdout + launch.stderr)?.[1]
-      ?? /Launched (\S+)/.exec(launch.stdout + launch.stderr)?.[1];
-    if (binary === undefined) throw new Error('CHAIN_VERSION_DISCOVERY: blepsis launch did not name a browser binary');
-    const version = await commandResultAsync([binary, '--version'], 'CHAIN_VERSION_DISCOVERY');
-    if (version.exitCode !== 0) throw new Error('CHAIN_VERSION_DISCOVERY: ' + binary + ' --version exit ' + version.exitCode);
+    owned = await launchIsolatedBrowser();
+  } catch (error) {
+    throw new Error('CHAIN_VERSION_DISCOVERY: browser launch failed: ' + (error instanceof Error ? error.message : String(error)));
+  }
+  try {
+    const version = await commandResultAsync([owned.binaryPath, '--version'], 'CHAIN_VERSION_DISCOVERY');
+    if (version.exitCode !== 0) throw new Error('CHAIN_VERSION_DISCOVERY: ' + owned.binaryPath + ' --version exit ' + version.exitCode);
     const match = /([\d.]+)/.exec(version.stdout);
     if (match === null) throw new Error('CHAIN_VERSION_DISCOVERY: unparseable browser version: ' + version.stdout);
     return match[1];
   } finally {
-    await blepsis(['quit']);
+    await closeBrowser(owned);
   }
 };
 
