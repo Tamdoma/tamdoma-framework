@@ -174,10 +174,7 @@ export async function gateNetworkText(args: {
         }
       }
     }
-    // Package-source violations refuse only on a required site: the same
-    // read-only CSS that cannot block another site's build still carries a
-    // design-review reason (F2/D8).
-    if (!required.has(siteId)) continue;
+    if (collected.modes.get(siteId) !== 'writable') continue;
     for (const violation of checkPackageCssContent(join(siteRoot, SITE_PACKAGE_DIR), pkg)) {
       packageViolations.push({ siteId, violation });
     }
