@@ -845,14 +845,14 @@ describe('check-site-design pinned renderer prepare', () => {
 
 			// Unlisted site-2 keeps its own record under the same file: a pin
 			// to a renderer with no bundle refuses
-			// RENDERER_VERSION_UNAVAILABLE naming 1.17.0 and the record —
+			// RENDERER_VERSION_UNAVAILABLE naming 1.99.0 and the record —
 			// membership decides, since a file applied to every site would
 			// give site-2 the file's 1.13.0 and pass.
-			const recordTwo = writeBuildRecord(siteTwo, '1.17.0');
+			const recordTwo = writeBuildRecord(siteTwo, '1.99.0');
 			const unlistedPinned = runCheck(siteTwo);
 			expect(unlistedPinned.status).toBe(1);
 			expect(unlistedPinned.out).toContain('RENDERER_VERSION_UNAVAILABLE');
-			expect(unlistedPinned.out).toContain('1.17.0');
+			expect(unlistedPinned.out).toContain('1.99.0');
 			expect(unlistedPinned.out).toContain(recordTwo);
 			const listedAgain = runCheck(siteOne);
 			expect(listedAgain.status, listedAgain.out).toBe(0);
