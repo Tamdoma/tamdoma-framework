@@ -249,6 +249,13 @@ export function ledgerModeInState(state: LedgerModeState): 'files' | 'legacy' {
     };
   }
   const stamp = state.agent_ledger_transition;
+  const bootId = currentBootId();
+  if (stamp.boot_id !== '' && bootId !== null && stamp.boot_id !== bootId) {
+    // An earlier boot's stamp: every process that could hold the
+    // conversion ended with that boot, so no scan counts (D1a).
+    convertLedgerInState(state);
+    return 'files';
+  }
   if (!gracePassed(stamp)) return 'legacy';
   if (countingProcessExists(claudeDir(), process.pid, stamp) !== 'none') return 'legacy';
   convertLedgerInState(state);
@@ -264,10 +271,6 @@ function currentBootId(): string | null {
 }
 
 function gracePassed(stamp: { boot_id: string; cutoff_ms: number }): boolean {
-  const bootId = currentBootId();
-  if (stamp.boot_id !== '' && bootId !== null && stamp.boot_id !== bootId) {
-    return true; // every process from before that stamp ended with the boot
-  }
   return Math.round(os.uptime() * 1000) - stamp.cutoff_ms > ledgerGraceMs();
 }
 
