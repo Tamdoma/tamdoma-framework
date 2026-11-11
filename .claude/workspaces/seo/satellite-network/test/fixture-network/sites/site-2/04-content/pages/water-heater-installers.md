@@ -4,22 +4,20 @@ _weave_run_id: content-batch-site-2
 _weaver_seed: ced25f14f5d6082a
 _weaver_skill_version: 1.0.0
 kind: topn_list
-meta_description: Five Tucson plumbing providers, first through fifth by Google rating, for readers choosing who installs a water heater.
+meta_description: Five Tucson plumbing companies ranked by Google rating, with what each listing shows and how to choose among them for a water heater job.
 schema_payload_path: 02-schema/schema.json
 slug: water-heater-installers
 title: Water Heater Installers in Town
 url_path: /water-heater-installers
 ---
 
-This page is for Tucson readers who are choosing someone to install a water heater. It prints the first through fifth places in a ranking of eight Tucson plumbing providers, ordered by Google rating. Each of them lists plumbing as a primary service category, so ask whether they install water heaters before you book.
+Water heater jobs seldom come alone, and a simple guide leaves out the tradeoffs that follow. This page lists the first five of the 8 Tucson plumbing companies we compared, ranked first through fifth, so you can start a shortlist before you pick up the phone. If you are still weighing a tank against a tankless unit, the [Department of Energy page on tankless or demand-type water heaters](https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962) is a sensible place to read first.
 
-Two published sources give background for the decision. Energy.gov keeps a page on [tankless or demand-type water heaters](https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962), which helps when you are weighing a tank against another type. ASPE Pipeline reported on the [EPA revising its specification for WaterSense-labeled faucets](https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/), and U.S. EPA publishes a factsheet on [WaterSense labeled bathroom sink faucets and accessories](https://www.epa.gov/sites/default/files/2017-01/documents/ws-products-factsheet-bathroom-faucets.pdf) for readers who also want the faucet side.
+## How the order was set
 
-## How the order is set
+Companies are ordered by Google rating, highest first, taken from each company's Google listing. The company at the top has a [4.9 rating across 612 reviews](https://www.google.com/maps/place/Synthetic-cottonwood-plumbing-drain-tucson), and every other company is placed by its own rating in the same way. The order shows how customers rate each company on Google. It does not show who is best for your particular job.
 
-The ranking label is Google rating and the direction is highest first. According to maps.example, Cottonwood Plumbing & Drain holds first place with a 4.9 Google rating. Each later place has a lower rating than the one before it.
-
-## The first five places
+## The shortlist
 
 1. [Cottonwood Plumbing & Drain](https://cottonwood-plumbing.example/)
 2. Copper State Rooter
@@ -27,18 +25,20 @@ The ranking label is Google rating and the direction is highest first. According
 4. Desert Line Plumbing
 5. Catalina Pipe Services
 
-## What the record shows for each
+## What each listing shows
 
-maps.example shows Cottonwood Plumbing & Drain with a 4.9 Google rating from 612 reviews. Its listing also shows consistent weekday operating hours, so a weekday call is the natural first step.
+Fixtures often get swapped during the same visit as the heater. If that is your plan, EPA's [WaterSense labeled bathroom sink faucets and accessories](https://www.epa.gov/sites/default/files/2017-01/documents/ws-products-factsheet-bathroom-faucets.pdf) factsheet and ASPE Pipeline's [report on the EPA revising its WaterSense-labeled faucets specification](https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/) are useful companions.
 
-Copper State Rooter has a 4.6 Google rating from 431 reviews, according to maps.example. The listing names plumbing as a primary service category and shows consistent weekday hours.
+Cottonwood Plumbing & Drain lists plumbing as a primary service category and keeps steady weekday hours.
 
-For Sonoran Flow Works, maps.example reports a 4.5 Google rating from 388 reviews. Plumbing is a primary service category on its listing, and the weekday hours are consistent.
+Copper State Rooter has a [4.6 rating across 431 reviews](https://www.google.com/maps/place/Synthetic-copper-state-rooter-tucson). Its listing names plumbing as a primary service and shows steady weekday hours.
 
-Desert Line Plumbing carries a 4.4 Google rating from 356 reviews on maps.example. Its listing shows plumbing as a primary service category.
+Sonoran Flow Works has a [4.5 rating across 388 reviews](https://www.google.com/maps/place/Synthetic-sonoran-flow-works-tucson). Plumbing is its primary listed category, and its weekday hours are consistent.
 
-Catalina Pipe Services closes this window with a 4.3 Google rating from 290 reviews, as listed on maps.example. Its weekday operating hours are shown as consistent.
+Desert Line Plumbing has a [4.4 rating across 356 reviews](https://www.google.com/maps/place/Synthetic-desert-line-plumbing-tucson). It lists plumbing first among its services and posts regular weekday hours.
 
-## Choosing among the five
+Catalina Pipe Services has a [4.3 rating across 290 reviews](https://www.google.com/maps/place/Synthetic-catalina-pipe-services-tucson). Its profile gives plumbing as the main service category and shows consistent weekday hours.
 
-The five providers sit close together on rating, and the review counts behind each rating differ, so the order is a starting point rather than a verdict. Call two or three, ask whether they install the type of water heater you have in mind, and compare what each says about scheduling. Weekday hours are the one detail all five share in the record, so plan the call for a weekday.
+## Choosing among them
+
+These ratings sit close together, so treat the order as a starting point and not a verdict. The listings do not say which companies handle your type of water heater, so ask each one directly and describe your home's layout while you do. Call two or three, compare how clearly they answer, and book the one whose answers fit your situation best.
