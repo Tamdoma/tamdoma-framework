@@ -241,6 +241,27 @@ describe('editorial identity end-to-end', () => {
     // update plan on the original config and recorded config hash treats them
     // as read-only.
     const ledgerPath = join(net.controlRoot, 'ledger.json');
+    // predeploy-replan-route: an open cycle is not deployment evidence.
+    // Completed 09-deploy entries anchor all five sites as live — including
+    // the peers the cycle already marks deployed — so the update plan takes
+    // the live route and leaves the peers read-only.
+    await updateNetworkLedger(ledgerPath, (ledger) => ({
+      ...ledger,
+      phase_log: [
+        ...ledger.phase_log,
+        ...[...AFFECTED, PEER_LEGACY, PEER_MODERN].map((site_id) => ({
+          phase: '09-deploy',
+          site_id,
+          started_at: FROZEN,
+          completed_at: FROZEN,
+          status: 'completed',
+          input_hash: 'e'.repeat(64),
+          output_hash: 'f'.repeat(64),
+          deliverables: [] as string[],
+          error: null
+        }))
+      ]
+    }));
     await updateNetworkLedger(ledgerPath, (ledger) => openUpdateCycle(ledger, {
       cycle_id: 'cycle-1',
       opened_at: FROZEN,

@@ -379,6 +379,29 @@ test('criterion 3: a missing artifact or a stale config, citations or pages hash
   ).toBe(1);
 });
 
+// predeploy-replan-route: a completed 09-deploy entry is the liveness
+// anchor; without one a recorded cycle reads as a pre-deploy record the
+// fresh route drops.
+async function markDeployed(siteIds: string[]): Promise<void> {
+  await updateNetworkLedger(ledgerPath, (ledger) => ({
+    ...ledger,
+    phase_log: [
+      ...ledger.phase_log,
+      ...siteIds.map((siteId) => ({
+        phase: '09-deploy',
+        site_id: siteId,
+        started_at: NOW,
+        completed_at: NOW,
+        status: 'completed',
+        input_hash: 'd'.repeat(64),
+        output_hash: 'e'.repeat(64),
+        deliverables: [],
+        error: null
+      }))
+    ]
+  }));
+}
+
 async function pushCycle(sites: Array<{ site_id: string; ideas: CycleIdea[] }>): Promise<void> {
   await updateNetworkLedger(ledgerPath, (ledger) => openUpdateCycle(ledger, {
     cycle_id: 'cycle-1',
@@ -611,6 +634,8 @@ test('criterion 4 (cap): an update run seeds the tally from preserved files and 
       sites: [proposalSite]
     }, null, 2) + '\n'
   );
+  // The cap proof runs the update path, so the network must read live.
+  await markDeployed(['site-1', 'site-2', 'site-3', 'site-4']);
   const ideaEntry = (spec: ReturnType<typeof articleSpec>) => ({
     idea: {
       kind: 'new_article' as const,

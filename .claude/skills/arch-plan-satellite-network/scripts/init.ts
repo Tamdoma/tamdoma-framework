@@ -350,6 +350,10 @@ export async function runInit(cli: InitCli, deps?: InitDeps): Promise<string> {
   }
   await writeJsonAtomic(cli.config, labeledConfig);
   configHash = sha256(stableJsonForHash(labeledConfig as never));
+  // Publish the labeled config at the canonical control-root path every
+  // later consumer (prepare-briefs planRun, the swap opener, the plan
+  // preview's content redo) resolves through lib/network-paths.
+  await writeJsonAtomic(networkConfigPath(networkId), labeledConfig);
 
   const sites: SiteLedger[] = config.sites.map((site) => {
     const domain = effectiveSiteDomain(config, site.site_id);

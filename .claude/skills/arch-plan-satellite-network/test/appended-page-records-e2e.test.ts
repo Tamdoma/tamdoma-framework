@@ -317,6 +317,26 @@ async function buildNetwork(s: Sandbox): Promise<void> {
   // this staging so the first plan draws the fitted set.
   await writeAllEligible(s.configPath, join(s.artifactRoot, '00-network'), join(s.controlRoot, 'ledger.json'), NOW);
   await runPlan({ config: s.configPath, controlRoot: s.controlRoot, artifactRoot: s.artifactRoot, now: NOW });
+  // predeploy-replan-route: update cycles route through the plan's update
+  // path only on a live network; a completed 09-deploy entry is the
+  // liveness anchor these cycle fixtures assume.
+  await updateNetworkLedger(join(s.controlRoot, 'ledger.json'), (ledger) => ({
+    ...ledger,
+    phase_log: [
+      ...ledger.phase_log,
+      ...(JSON.parse(readFileSync(s.configPath, 'utf8')) as { sites: Array<{ site_id: string }> }).sites.map((site) => ({
+        phase: '09-deploy',
+        site_id: site.site_id,
+        started_at: NOW,
+        completed_at: NOW,
+        status: 'completed',
+        input_hash: 'd'.repeat(64),
+        output_hash: 'e'.repeat(64),
+        deliverables: [],
+        error: null
+      }))
+    ]
+  }));
 }
 
 // Drip-suggestions bundle fields beyond the idea payload exist only to satisfy

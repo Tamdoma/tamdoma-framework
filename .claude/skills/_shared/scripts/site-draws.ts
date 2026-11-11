@@ -47,6 +47,7 @@ import {
 import { assertValidPageRecord, PageRecordError, type PageRecord } from '../../../workspaces/seo/satellite-network/lib/page-records';
 import { CONTACT_FIELD_PROFILES, contactPairs, type ContactPair, type PageKind, type SiteType } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import { currentSnapshot } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
+import { networkLiveStatus } from '../../../workspaces/seo/satellite-network/lib/deployed-set';
 import type { NetworkLedger, SatelliteNetworkConfig } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import { loadPoolSmellBans } from './pool-smell';
 import {
@@ -141,6 +142,10 @@ export interface PreviewArgs {
   config_hash: string;
   artifact_root: string;
   ledger: NetworkLedger | null;
+  // predeploy-replan-route: whether the network is live decides whether
+  // recorded cycles drive an update draw. Callers running the plan route
+  // pass the shared test's answer; absent, it is computed the same way.
+  live?: boolean;
 }
 
 // Per-page dilutor count: the digestMod formula allocateDilutors uses. The
@@ -631,6 +636,14 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
   }
 
   let simLedger: NetworkLedger | null = args.ledger === null ? null : structuredClone(args.ledger);
+  // predeploy-replan-route: a never-deployed network replans fresh, its
+  // early cycles dropped. Dropping them in the simulated ledger keeps
+  // every downstream read (effectiveIdeas, openCycleSite, the site-cap
+  // tally) on the fresh path without touching the real ledger.
+  const live = args.live ?? (simLedger === null
+    ? false
+    : (await networkLiveStatus(config.network_id, config, simLedger as Parameters<typeof networkLiveStatus>[2], artifact_root)).live);
+  if (simLedger !== null && !live) simLedger.update_cycles = [];
   const cycles = (simLedger?.update_cycles as UpdateCycle[] | undefined) ?? [];
   const updateMode = simLedger !== null && cycles.length > 0;
   const affected = updateMode ? affectedSites(simLedger as NetworkLedger, config) : configSiteIds;

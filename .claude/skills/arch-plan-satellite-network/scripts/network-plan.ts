@@ -9,10 +9,11 @@
 // 'failed' entry naming the site and exits non-zero. A rerun re-derives
 // everything, so resume is a rerun.
 //
-// Usage: bun network-plan.ts --config <path> --control-root <dir> --artifact-root <dir> [--now <iso>]
+// Usage: bun network-plan.ts --config <path> --control-root <dir> --artifact-root <dir> [--now <iso>] [--preview]
 
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sha256, stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
@@ -32,6 +33,8 @@ import {
   type UpdateCycle
 } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 import { currentSnapshot } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
+import { networkLiveStatus } from '../../../workspaces/seo/satellite-network/lib/deployed-set';
+import { forecastContent } from '../../write-satellite-content/scripts/forecast-content';
 import { canonicalHostname, effectiveSiteDomain, siteAddress } from '../../dev-cf-domain-purchase/libraries/domain-purchase-core';
 import {
   assertIdentityPoolFits,
@@ -101,10 +104,24 @@ export interface PlanCli {
   controlRoot: string;
   artifactRoot: string;
   now?: string;
+  preview?: boolean;
 }
 
-const USAGE = 'bun network-plan.ts --config <path> --control-root <dir> --artifact-root <dir> [--now <iso>]';
+const USAGE = 'bun network-plan.ts --config <path> --control-root <dir> --artifact-root <dir> [--now <iso>] [--preview]';
 const TMP_SUFFIX = '.plan-tmp';
+
+// predeploy-replan-route: a test hook that fires at one commit boundary
+// ('cycle-drop', 'rename:<siteId>', 'rename-file:<siteId>:<relPath>',
+// 'rename-tmp:<siteId>:<relPath>', 'choices-delete', 'phase-entries',
+// 'ledger-write', 'ledger-mutation:<boundary>') so an interrupted-run
+// recovery path is exercisable. Production never installs a probe.
+let planKillProbe: ((point: string) => void) | null = null;
+export function setPlanKillProbe(fn: ((point: string) => void) | null): void {
+  planKillProbe = fn;
+}
+function planKillPoint(point: string): void {
+  planKillProbe?.(point);
+}
 
 interface ProviderRecord {
   name: string;
@@ -422,14 +439,27 @@ function preservedDilutors(root: string, siteId: string): DilutorsFile {
 }
 
 async function appendPlanEntries(ledgerPath: string, entries: PhaseLogEntry[]): Promise<void> {
-  await updateNetworkLedger(ledgerPath, (ledger) => ({ ...ledger, phase_log: [...ledger.phase_log, ...entries] }));
+  // Kill points before and inside the ledger write: a writer killed between
+  // the last artifact rename and this append, or holding the lock mid
+  // mutation, both leave rerun-ready states (the second behind the stale
+  // lock the skill documents).
+  planKillPoint('ledger-write');
+  await updateNetworkLedger(ledgerPath, (ledger) => {
+    planKillPoint('ledger-mutation:phase-entries');
+    return { ...ledger, phase_log: [...ledger.phase_log, ...entries] };
+  });
 }
 
 interface PlanResult {
+  // The calculated plan staged as byte lists; nothing renamed yet.
+  stagedBySite: Array<{ siteId: string; staged: StagedFile[] }>;
   deliverables: string[];
   outputHash: string;
   // Sites whose refused working_title drew a name on a cycle-free ledger.
   nameDraws: Array<{ site_id: string; reason: string; name: string }>;
+  // The eligibility binding axis that refuses the run; the preview reports
+  // it as the waiting links instead of halting on it.
+  fitStaleAxis: string | null;
 }
 
 export interface SitePlacementSpec {
@@ -558,12 +588,34 @@ export async function runPlan(cli: PlanCli): Promise<string> {
   if (!existsSync(ledgerPath)) halt('PLAN_LEDGER_MISSING', ledgerPath + ': run init first');
   const ledger = JSON.parse(await readFile(ledgerPath, 'utf8')) as NetworkLedger;
   const cycles = (ledger.update_cycles as UpdateCycle[] | undefined) ?? [];
+
+  // predeploy-replan-route: one route on the existing run, decided by the
+  // shared liveness test. A live network with no recorded cycles, or one
+  // holding an unfinished deploy record, refuses before any write — no
+  // scratch, no failed entry. Snapshot read errors propagate; an invalid
+  // snapshot is never read as "not deployed". A live network with cycles
+  // keeps today's update path; everything else replans fresh.
+  const live = await networkLiveStatus(networkId, config, ledger, cli.artifactRoot);
+  if (live.pendingDeploys.length > 0) {
+    halt('PLAN_NETWORK_LIVE', networkId + ': ' + live.pendingDeploys.join(', ') + ' hold 09-deploy/deploy_pending.json; the next network deploy run\'s reconciliation clears this record, never replan');
+  }
+  if (live.live && cycles.length === 0) {
+    halt('PLAN_NETWORK_LIVE', networkId + ': ' + [...live.deployed].join(', ') + ' deployed with no recorded cycle history');
+  }
+
+  // The fresh route's proposed ledger drops every early cycle record but
+  // keeps withdrawn_dilutors verbatim so a withdrawn URL never returns to
+  // the pick. All reads below bind the proposed ledger; the drop itself
+  // commits as one ledger mutation after the calculation, before renames.
+  const proposedLedger: NetworkLedger = live.live ? ledger : { ...ledger, update_cycles: [] };
   const recordedHash = typeof ledger.config_hash === 'string' ? ledger.config_hash : '<missing>';
   // Once cycle history exists the ledger hash is the seed of record and the
   // whole-config drift halt no longer applies; identity, domain and deployed
   // pages are refused where they are read. Before any cycle the ledger hash
-  // still binds the live config.
-  if (cycles.length === 0 && recordedHash !== configHash) {
+  // still binds the live config — including a recorded plan whose early
+  // cycle records the fresh route just dropped.
+  const proposedCycles = (proposedLedger.update_cycles as UpdateCycle[] | undefined) ?? [];
+  if (proposedCycles.length === 0 && recordedHash !== configHash) {
     halt('CONFIG_HASH_MISMATCH', ledgerPath + ': recorded ' + recordedHash + ' != config ' + configHash);
   }
   if (cycles.length > 0 && typeof ledger.config_hash !== 'string') {
@@ -571,7 +623,7 @@ export async function runPlan(cli: PlanCli): Promise<string> {
   }
   const seedHash = drawSeedHash(ledger, configHash, ledgerPath);
 
-  const affected = affectedSites(ledger, config);
+  const affected = affectedSites(proposedLedger, config);
 
   const poolsDir = join(cli.artifactRoot, '00-network', 'pools');
   const pools = poolHashes(poolsDir);
@@ -584,7 +636,7 @@ export async function runPlan(cli: PlanCli): Promise<string> {
   // effective ideas of the planned sites. The run timestamp is a stamping
   // input and is excluded.
   const ideasInput: Record<string, CycleIdea[]> = {};
-  for (const siteId of affected) ideasInput[siteId] = effectiveIdeas(ledger, siteId);
+  for (const siteId of affected) ideasInput[siteId] = effectiveIdeas(proposedLedger, siteId);
   const fitPath: string = join(cli.artifactRoot, '00-network', 'dilutor-eligibility.json');
   const inputHash = sha256(stableJsonForHash({
     config: configRaw,
@@ -592,7 +644,7 @@ export async function runPlan(cli: PlanCli): Promise<string> {
     citations,
     providers,
     ideas: ideasInput,
-    ...((ledger.update_cycles ?? []).length === 0 ? {
+    ...(proposedCycles.length === 0 ? {
       dilutor_eligibility_sha256: existsSync(fitPath) ? sha256(readFileSync(fitPath)) : null
     } : {})
   } as never));
@@ -609,10 +661,87 @@ export async function runPlan(cli: PlanCli): Promise<string> {
     error
   });
 
+  // Stage dir: pass 1's personas and pass 2's in-memory stage live outside
+  // the artifact tree until the commit, so a killed run leaves either the
+  // old recorded files or the fully renamed new ones, never a partial set.
+  const stageDir = mkdtempSync(join(tmpdir(), 'network-plan-'));
+  // Idea decisions apply to the ledger the calculation saw: the real file
+  // through one mutation on a run, the in-memory proposed copy on preview.
+  const onLedger = cli.preview === true
+    ? (mutate: (ledger: NetworkLedger) => NetworkLedger): Promise<NetworkLedger> => Promise.resolve(mutate(proposedLedger))
+    : (mutate: (ledger: NetworkLedger) => NetworkLedger): Promise<NetworkLedger> => updateNetworkLedger(ledgerPath, mutate);
+
   try {
-    const result = await planSites(cli, config, ledger, affected, citations, providers, now, ledgerPath, seedHash);
-    // One update: a skipped name-draw entry per drawing site, then the
-    // completed plan entry, which stays last.
+    const result = await planSites(
+      cli,
+      config,
+      proposedLedger,
+      affected,
+      citations,
+      providers,
+      now,
+      seedHash,
+      { live: live.live, onLedger, stageDir, reportStaleAxis: cli.preview === true }
+    );
+    if (cli.preview === true) {
+      return await planPreviewReport({
+        cli,
+        config,
+        ledger,
+        proposedLedger,
+        cycles,
+        live: live.live,
+        affected,
+        stageDir,
+        result
+      });
+    }
+
+    // Commit boundary 1: the fresh route's cycle drop lands before the
+    // first rename so a kill between them reruns with the records already
+    // gone — the same calculation, still safe to repeat.
+    planKillPoint('cycle-drop');
+    if (!live.live && cycles.length > 0) {
+      await updateNetworkLedger(ledgerPath, (next) => {
+        planKillPoint('ledger-mutation:cycle-drop');
+        return { ...next, update_cycles: [] };
+      });
+    }
+
+    // Commit boundary 2: staged files rename into place site by site.
+    for (const { siteId, staged } of result.stagedBySite) {
+      planKillPoint('rename:' + siteId);
+      try {
+        for (const file of staged) {
+          // Kill point per staged file: a writer killed mid-set leaves some
+          // files renamed and the rest recorded, the state a rerun must heal.
+          planKillPoint('rename-file:' + siteId + ':' + file.relPath);
+          const tmpPath = file.absPath + TMP_SUFFIX;
+          await mkdir(dirname(file.absPath), { recursive: true });
+          await writeFile(tmpPath, file.bytes);
+          // A writer killed here leaves the written .plan-tmp beside the
+          // recorded file; the rerun's fresh write overwrites it.
+          planKillPoint('rename-tmp:' + siteId + ':' + file.relPath);
+          await rename(tmpPath, file.absPath);
+        }
+      } catch (error) {
+        (error as { planSiteId?: string }).planSiteId = siteId;
+        throw error;
+      }
+    }
+
+    // Commit boundary 3: the replan drops every planned site's recorded
+    // update-choices directory with its cycle history.
+    planKillPoint('choices-delete');
+    if (!live.live) {
+      for (const siteId of affected) {
+        rmSync(join(cli.artifactRoot, siteId, '04-content', 'update-choices'), { recursive: true, force: true });
+      }
+    }
+
+    // Commit boundary 4: a skipped name-draw entry per drawing site, then
+    // the completed plan entry, which stays last.
+    planKillPoint('phase-entries');
     await appendPlanEntries(ledgerPath, [
       ...result.nameDraws.map((draw): PhaseLogEntry => ({
         phase: 'network-plan-name-draw',
@@ -629,6 +758,7 @@ export async function runPlan(cli: PlanCli): Promise<string> {
     ]);
     return ledgerPath;
   } catch (error) {
+    if (cli.preview === true) throw error;
     const siteId = (error as { planSiteId?: string }).planSiteId ?? null;
     const details = (error as { details?: unknown }).details;
     const errorText = (error as Error).message + (details === undefined ? '' : ' ' + JSON.stringify(details));
@@ -638,7 +768,215 @@ export async function runPlan(cli: PlanCli): Promise<string> {
       // a ledger that cannot accept the failed entry still surfaces the original halt
     }
     throw error;
+  } finally {
+    rmSync(stageDir, { recursive: true, force: true });
   }
+}
+
+// The preview report: plain text, no money. One site block per planned
+// site — name, address and the page-set diff against the recorded sitemap
+// — then the content redo forecast against the staged plan files, the
+// links waiting on a stale eligibility binding, and the early update
+// records the fresh run would drop. 'result: no change' when the staged
+// bytes mask-compare equal to the recorded ones and nothing else differs.
+interface PreviewReportArgs {
+  cli: PlanCli;
+  config: PlanConfigFull;
+  ledger: NetworkLedger;
+  proposedLedger: NetworkLedger;
+  cycles: UpdateCycle[];
+  live: boolean;
+  affected: string[];
+  stageDir: string;
+  result: PlanResult;
+}
+
+function maskedBytesEqual(staged: Buffer, recorded: Buffer): boolean {
+  const unmask = (bytes: Buffer): unknown => {
+    try {
+      return maskPlanTimestamps(JSON.parse(bytes.toString('utf8')));
+    } catch {
+      return bytes.toString('utf8');
+    }
+  };
+  return canonical(unmask(staged)) === canonical(unmask(recorded));
+}
+
+async function planPreviewReport(args: PreviewReportArgs): Promise<string> {
+  const { cli, config, ledger, proposedLedger, cycles, live, affected, stageDir, result } = args;
+  const lines: string[] = ['route: ' + (live ? 'update' : 'fresh')];
+  let changed = false;
+
+  const stagedBySiteId = new Map(result.stagedBySite.map((entry) => [entry.siteId, entry.staged]));
+  for (const siteId of affected) {
+    const staged = stagedBySiteId.get(siteId) ?? [];
+    const root = siteRoot(cli.artifactRoot, siteId);
+    const stagedFor = (relPath: string): Buffer | undefined => staged.find((file) => file.relPath === relPath)?.bytes;
+    const recordedFor = (relPath: string): Buffer | null => {
+      const abs = join(root, relPath);
+      return existsSync(abs) ? readFileSync(abs) : null;
+    };
+
+    const personaBytes = stagedFor('01-persona/persona.json');
+    const recordedPersonaBytes = recordedFor('01-persona/persona.json');
+    const drawnName = personaBytes === undefined
+      ? '<unknown>'
+      : (JSON.parse(personaBytes.toString('utf8')) as { business_name?: string }).business_name ?? '<unknown>';
+    const recordedName = recordedPersonaBytes === null
+      ? null
+      : (JSON.parse(recordedPersonaBytes.toString('utf8')) as { business_name?: string }).business_name ?? null;
+    const nameLine: string = (recordedName ?? '<unplanned>') + ' -> ' + drawnName;
+
+    const recordedAddress = (() => {
+      try {
+        return siteAddress(config, ledger, siteId);
+      } catch {
+        return '<invalid>';
+      }
+    })();
+    const proposedAddress = (() => {
+      try {
+        return siteAddress(config, proposedLedger, siteId);
+      } catch {
+        return '<invalid>';
+      }
+    })();
+    const addressLine: string = recordedAddress + ' -> ' + proposedAddress;
+
+    const sitemapBytes = stagedFor('03-ia/sitemap.json');
+    const recordedSitemapBytes = recordedFor('03-ia/sitemap.json');
+    const pageLines: string[] = [];
+    if (sitemapBytes !== undefined) {
+      const stagedPages = (JSON.parse(sitemapBytes.toString('utf8')) as { pages: Array<Record<string, unknown> & { slug: string }> }).pages;
+      const recordedPages = recordedSitemapBytes === null
+        ? []
+        : (JSON.parse(recordedSitemapBytes.toString('utf8')) as { pages: Array<Record<string, unknown> & { slug: string }> }).pages;
+      const recordedBySlug = new Map(recordedPages.map((page) => [page.slug, page]));
+      const stagedBySlug = new Map(stagedPages.map((page) => [page.slug, page]));
+      for (const page of stagedPages) {
+        const prior = recordedBySlug.get(page.slug);
+        if (prior === undefined) pageLines.push('+' + page.slug);
+        else if (canonical(maskPlanTimestamps(page)) !== canonical(maskPlanTimestamps(prior))) pageLines.push('~' + page.slug);
+      }
+      for (const page of recordedPages) {
+        if (!stagedBySlug.has(page.slug)) pageLines.push('-' + page.slug);
+      }
+    }
+
+    lines.push('site ' + siteId);
+    lines.push('name: ' + nameLine);
+    lines.push('address: ' + addressLine);
+    lines.push('pages: ' + (pageLines.length === 0 ? 'unchanged' : pageLines.join(' ')));
+
+    for (const file of staged) {
+      const recorded = recordedFor(file.relPath);
+      if (recorded === null || !maskedBytesEqual(file.bytes, recorded)) changed = true;
+    }
+  }
+
+  // The content redo runs the same calculation as a real prepare-briefs
+  // apply against the staged plan files and the proposed ledger; it writes
+  // nothing. Its emitted unit count is the prep work the run makes
+  // unfinished, not itself a plan change.
+  for (const { siteId, staged } of result.stagedBySite) {
+    for (const file of staged) {
+      const stagedPath: string = join(stageDir, siteId, file.relPath);
+      await mkdir(dirname(stagedPath), { recursive: true });
+      await writeFile(stagedPath, file.bytes);
+    }
+  }
+  if (result.fitStaleAxis === null) {
+    const forecast = await forecastContent(config.network_id, { planRoot: stageDir, ledger: proposedLedger });
+    const forecastBySiteId = new Map(forecast.sites.map((site) => [site.site_id, site]));
+    for (const siteId of affected) {
+      const site = forecastBySiteId.get(siteId);
+      if (site === undefined || !site.covered || site.emit === null || site.delete === null) {
+        lines.push('site ' + siteId);
+        lines.push('content redo: ' + (forecast.refusal === undefined ? 'none' : 'refused (' + forecast.refusal.kind + ')'));
+        continue;
+      }
+      lines.push('site ' + siteId);
+      lines.push('content redo:');
+      lines.push('emit: ' + site.emit.length + ' units');
+      for (const unit of site.emit) lines.push('emit ' + unit.path);
+      lines.push('delete: ' + site.delete.length + ' files');
+      for (const path of site.delete) lines.push('delete ' + path);
+    }
+  } else {
+    for (const siteId of affected) {
+      lines.push('site ' + siteId);
+      lines.push('content redo: awaiting fresh fit before link inputs are known');
+    }
+  }
+
+  lines.push('copy review redo: ' + config.sites.length + ' sites');
+  lines.push('homepage design redo: missing homepages, or sites with an operator request');
+  lines.push('build redo: ' + config.sites.length + ' sites');
+  lines.push('rendered review prep redo: ' + config.sites.length + ' sites');
+  lines.push('variety review redo: whole network');
+
+  const waiting = result.fitStaleAxis;
+  if (waiting !== null) changed = true;
+  lines.push('links waiting: ' + (waiting ?? 'none'));
+  if (waiting !== null) {
+    for (const { siteId, staged } of result.stagedBySite) {
+      const sitemapFile: StagedFile = staged.find((file) => file.relPath === '03-ia/sitemap.json')!;
+      const sitemap: Sitemap = JSON.parse(sitemapFile.bytes.toString('utf8')) as Sitemap;
+      for (const page of sitemap.pages) lines.push('waiting fit ' + siteId + '/' + page.slug);
+    }
+  }
+
+  // The early records the fresh run would drop: cycle ids, per-site idea
+  // outcomes and leftover choice files. withdrawn_dilutors survives.
+  if (!live) {
+    const droppedLines: string[] = [];
+    for (const cycle of cycles) {
+      droppedLines.push('cycle ' + cycle.cycle_id);
+      for (const site of cycle.sites) {
+        droppedLines.push('site ' + site.site_id + ' ' + site.state + ', ' + site.ideas.length + ' ideas');
+        for (const entry of site.ideas) {
+          droppedLines.push(
+            'idea ' + entry.idea.idea_id + ' ' + entry.idea.kind + ' ' + entry.outcome.status
+            + (entry.outcome.status === 'rejected' ? ' ' + entry.outcome.reason : '')
+          );
+        }
+      }
+    }
+    for (const siteId of affected) {
+      const choiceRoot = join(cli.artifactRoot, siteId, '04-content', 'update-choices');
+      if (!existsSync(choiceRoot)) continue;
+      const walk = (dir: string): void => {
+        for (const entry of readdirSync(dir, { withFileTypes: true })) {
+          const full = join(dir, entry.name);
+          if (entry.isDirectory()) walk(full);
+          else if (entry.isFile()) droppedLines.push('choice file ' + relative(cli.artifactRoot, full).split(sep).join('/'));
+        }
+      };
+      walk(choiceRoot);
+    }
+    const withdrawn = proposedLedger.withdrawn_dilutors ?? [];
+    if (droppedLines.length > 0) changed = true;
+    lines.push('dropped records: ' + (droppedLines.length === 0 ? 'none' : ''));
+    lines.push(...droppedLines);
+    if (withdrawn.length > 0) lines.push('withdrawn_dilutors kept: ' + withdrawn.length);
+  } else {
+    lines.push('dropped records: none');
+  }
+
+  if (!changed) lines.push('result: no change');
+  return lines.join('\n');
+}
+
+interface PlanSitesOpts {
+  // The shared liveness test's answer; the preview's update mode binds it.
+  live: boolean;
+  // The only ledger writer: a real mutation on a run, the in-memory
+  // proposed copy on a preview. Pass 1's idea decisions route through it.
+  onLedger: (mutate: (ledger: NetworkLedger) => NetworkLedger) => Promise<NetworkLedger>;
+  // Staging root outside the artifact tree (persona generator output).
+  stageDir: string;
+  // Preview mode: a stale eligibility binding is reported, never thrown.
+  reportStaleAxis: boolean;
 }
 
 async function planSites(
@@ -649,8 +987,8 @@ async function planSites(
   citations: FrozenCitation[],
   providers: ProvidersFile,
   now: string,
-  ledgerPath: string,
-  seedHash: string
+  seedHash: string,
+  opts: PlanSitesOpts
 ): Promise<PlanResult> {
   let ledger = initialLedger;
   const networkId = config.network_id;
@@ -807,7 +1145,8 @@ async function planSites(
     config: config as Parameters<typeof previewSiteDraws>[0]['config'],
     config_hash: seedHash,
     artifact_root: cli.artifactRoot,
-    ledger
+    ledger,
+    live: opts.live
   });
   if (preview.missing_inputs.length > 0) halt('PLAN_PEER_INPUT_MISSING', preview.missing_inputs.join(', '));
   if (preview.run_failures.length > 0) throw preview.run_failures[0].error;
@@ -886,6 +1225,7 @@ async function planSites(
   // D5/D7: a fresh plan allocates dilutors only from the fit evidence, and only
   // while that evidence still binds this config, these citations and these
   // drawn pages. An update run never reads it: its drawn pages keep the file.
+  let fitStaleAxis: string | null = null;
   let eligibility: Map<string, Map<string, string[]>> = new Map();
   if (!updateRun) {
     const fitPath = join(cli.artifactRoot, '00-network', 'dilutor-eligibility.json');
@@ -914,10 +1254,13 @@ async function planSites(
       pagesHash: pagesHash(sites)
     });
     const axis = staleAxis(fitFile, expectedFit(expectedSites));
-    if (axis !== null) {
+    if (axis !== null && !opts.reportStaleAxis) {
       throw new Error('HALT: PLAN_FIT_STALE: ' + fitFile.network_id + '/dilutor-eligibility.json: ' + axis + ' differs');
     }
-    eligibility = eligibilityForSites(fitFile, affected);
+    // A stale preview reports the known draw and defers link allocation
+    // until the fit binds those pages.
+    fitStaleAxis = axis;
+    if (axis === null) eligibility = eligibilityForSites(fitFile, affected);
   }
 
   // Fed in config order like the persona blacklist so each site redraws under
@@ -939,8 +1282,10 @@ async function planSites(
     const root = siteRoot(cli.artifactRoot, siteId);
     try {
       if (draw.status === 'failed') throw draw.failure?.error ?? new Error('HALT: DRAW_FAILED: ' + siteId);
-      const personaTmpPath = join(root, '01-persona', 'persona.json' + TMP_SUFFIX);
-      const personaLogTmpPath = join(root, '01-persona', 'persona-log.json' + TMP_SUFFIX);
+      // Personas stage outside the artifact tree: a killed or previewed
+      // run never leaves half-renamed plan output in the site's tree.
+      const personaTmpPath = join(opts.stageDir, siteId, '01-persona', 'persona.json');
+      const personaLogTmpPath = join(opts.stageDir, siteId, '01-persona', 'persona-log.json');
       const drawPersona = (identityBlacklistInput: string[]): Persona => {
         generatePersona({
           $schema: 'handoff-v1',
@@ -1007,11 +1352,12 @@ async function planSites(
       const drawnSitemap: Sitemap = projectEmittedTitles(draw) as Sitemap;
 
       // Slug decisions were simulated on an in-memory ledger inside the
-      // preview; apply them to the real ledger through one update.
+      // preview; apply them through the run's one ledger writer (a real
+      // mutation on a run, the proposed in-memory copy on a preview).
       if (draw.idea_decisions !== undefined && draw.idea_decisions.length > 0) {
         const cycleId = draw.cycle_id as string;
         const decisions = draw.idea_decisions;
-        ledger = await updateNetworkLedger(ledgerPath, (next) => applyIdeaDecisions(next, cycleId, siteId, decisions));
+        ledger = await opts.onLedger((next) => applyIdeaDecisions(next, cycleId, siteId, decisions));
       }
 
       const ideasNow = effectiveIdeas(ledger, siteId);
@@ -1093,6 +1439,34 @@ async function planSites(
         providers: providers.geographies.find((entry) => entry.target_city === site.target_city)?.providers ?? []
       });
 
+      const slotPlan = planImageSlots({
+        persona: state.personaDoc,
+        pageSchema: schema,
+        geography: geography.city + ', ' + geography.region
+      });
+
+      // persona-log records the .plan-tmp paths the generator saw; patch them to
+      // the final paths so the committed bytes name real artifacts.
+      const personaBytes = readFileSync(state.personaTmpPath);
+      const personaLogBytes = Buffer.from(
+        readFileSync(state.personaLogTmpPath, 'utf8')
+          .split(state.personaTmpPath).join(join(root, '01-persona', 'persona.json'))
+          .split(state.personaLogTmpPath).join(join(root, '01-persona', 'persona-log.json')),
+        'utf8'
+      );
+
+      const staged: StagedFile[] = [
+        { relPath: '01-persona/persona.json', absPath: join(root, '01-persona', 'persona.json'), bytes: personaBytes },
+        { relPath: '01-persona/persona-log.json', absPath: join(root, '01-persona', 'persona-log.json'), bytes: personaLogBytes },
+        { relPath: '03-ia/sitemap.json', absPath: join(root, '03-ia', 'sitemap.json'), bytes: Buffer.from(stableJsonForHash(state.sitemap as never), 'utf8') },
+        { relPath: '02-schema/schema.json', absPath: join(root, '02-schema', 'schema.json'), bytes: Buffer.from(stableJsonForHash(schema as never), 'utf8') },
+        { relPath: '06-images/slot-plan.json', absPath: join(root, '06-images', 'slot-plan.json'), bytes: Buffer.from(stableJsonForHash(slotPlan as never), 'utf8') }
+      ];
+      if (fitStaleAxis !== null) {
+        stagedBySite.push({ siteId, staged });
+        continue;
+      }
+
       const placement = placements.get(siteId)!;
       // Fresh: each drawn page draws from its judged eligible set. Update: the
       // live dilutors file is the only source, kept verbatim. A recorded-plan
@@ -1106,7 +1480,14 @@ async function planSites(
       let dilutors: DilutorsFile;
       const derived = (): { linkPlan: LinkPlanFile; dilutors: DilutorsFile } => {
         const fitted = eligibility.get(siteId);
-        const siteDilutors = fitted === undefined
+        // predeploy-replan-route: a withdrawn URL is removed from every
+        // slug's eligible set before allocation, so the fresh pick can
+        // never take it back; the list itself survives the cycle drop.
+        const withdrawn = new Set((ledger.withdrawn_dilutors ?? []).map((entry) => entry.url));
+        const filtered = fitted === undefined
+          ? undefined
+          : new Map([...fitted.entries()].map(([slug, urls]) => [slug, urls.filter((url) => !withdrawn.has(url))]));
+        const siteDilutors = filtered === undefined
           ? preservedDilutors(root, siteId)
           : allocateEligibleDilutors(
               state.drawnSitemap.pages,
@@ -1115,7 +1496,7 @@ async function planSites(
               config.dilutor_count_range,
               seed,
               now,
-              fitted,
+              filtered,
               (url) => maySiteTakeUrl(dilutorTally, siteId, url)
             );
         const effectiveTarget = (configSite as { client_target_url?: string }).client_target_url ?? clientUrl;
@@ -1221,31 +1602,10 @@ async function planSites(
       parsePersona(state.personaDoc, join(root, '01-persona', 'persona.json'));
       parseLinkPlan(linkPlan, join(root, '04-content', 'link-plan.json'));
       parseDilutors(dilutors, join(root, '04-content', 'dilutors.json'));
-      const slotPlan = planImageSlots({
-        persona: state.personaDoc,
-        pageSchema: schema,
-        geography: geography.city + ', ' + geography.region
-      });
-
-      // persona-log records the .plan-tmp paths the generator saw; patch them to
-      // the final paths so the committed bytes name real artifacts.
-      const personaBytes = readFileSync(state.personaTmpPath);
-      const personaLogBytes = Buffer.from(
-        readFileSync(state.personaLogTmpPath, 'utf8')
-          .split(state.personaTmpPath).join(join(root, '01-persona', 'persona.json'))
-          .split(state.personaLogTmpPath).join(join(root, '01-persona', 'persona-log.json')),
-        'utf8'
-      );
-
-      const staged: StagedFile[] = [
-        { relPath: '01-persona/persona.json', absPath: join(root, '01-persona', 'persona.json'), bytes: personaBytes },
-        { relPath: '01-persona/persona-log.json', absPath: join(root, '01-persona', 'persona-log.json'), bytes: personaLogBytes },
-        { relPath: '03-ia/sitemap.json', absPath: join(root, '03-ia', 'sitemap.json'), bytes: Buffer.from(stableJsonForHash(state.sitemap as never), 'utf8') },
-        { relPath: '02-schema/schema.json', absPath: join(root, '02-schema', 'schema.json'), bytes: Buffer.from(stableJsonForHash(schema as never), 'utf8') },
+      staged.splice(4, 0,
         { relPath: '04-content/link-plan.json', absPath: join(root, '04-content', 'link-plan.json'), bytes: stagedLinkPlanBytes ?? Buffer.from(stableJsonForHash(linkPlan as never), 'utf8') },
-        { relPath: '04-content/dilutors.json', absPath: join(root, '04-content', 'dilutors.json'), bytes: stagedDilutorsBytes ?? Buffer.from(stableJsonForHash(dilutors as never), 'utf8') },
-        { relPath: '06-images/slot-plan.json', absPath: join(root, '06-images', 'slot-plan.json'), bytes: Buffer.from(stableJsonForHash(slotPlan as never), 'utf8') }
-      ];
+        { relPath: '04-content/dilutors.json', absPath: join(root, '04-content', 'dilutors.json'), bytes: stagedDilutorsBytes ?? Buffer.from(stableJsonForHash(dilutors as never), 'utf8') }
+      );
 
       if (state.snapshot !== null) {
         checkDrift(siteId, state.snapshot.tree_root, staged, drawnPageCount, state.emittedSlugs, state.swaps);
@@ -1258,42 +1618,41 @@ async function planSites(
     }
   }
 
-  // Pass 2, phase B: rename every staged file into place and record hashes.
+  // Record the staged hashes; the caller commits (cycle drop, renames,
+  // choice-dir delete, entries) once the whole calculation has passed.
   for (const { siteId, staged } of stagedBySite) {
-    try {
-      for (const file of staged) {
-        const tmpPath = file.absPath + TMP_SUFFIX;
-        await mkdir(dirname(file.absPath), { recursive: true });
-        await writeFile(tmpPath, file.bytes);
-        await rename(tmpPath, file.absPath);
-      }
-      deliverables.push(...staged.map((file) => file.absPath));
-      const hashes: Record<string, string> = {};
-      for (const file of staged) hashes[file.relPath] = sha256(file.bytes);
-      outputBySite[siteId] = hashes;
-    } catch (error) {
-      (error as { planSiteId?: string }).planSiteId = siteId;
-      throw error;
-    }
+    deliverables.push(...staged.map((file) => file.absPath));
+    const hashes: Record<string, string> = {};
+    for (const file of staged) hashes[file.relPath] = sha256(file.bytes);
+    outputBySite[siteId] = hashes;
   }
 
   return {
+    stagedBySite,
     deliverables,
     outputHash: sha256(stableJsonForHash(outputBySite as never)),
     nameDraws: preview.sites.flatMap((draw) => draw.name_reason === undefined
       ? []
-      : [{ site_id: draw.site_id, reason: draw.name_reason, name: draw.business_name as string }])
+      : [{ site_id: draw.site_id, reason: draw.name_reason, name: draw.business_name as string }]),
+    fitStaleAxis
   };
 }
 
 function parseFlags(args: string[]): Record<string, string> {
   const flags: Record<string, string> = {};
-  for (let i = 0; i < args.length; i += 2) {
+  for (let i = 0; i < args.length; i += 1) {
     const flag = args[i];
-    if (!flag.startsWith('--') || i + 1 >= args.length) {
+    if (!flag.startsWith('--')) {
       throw new Error('HALT: PLAN_CLI_USAGE: ' + USAGE);
     }
-    flags[flag.slice(2)] = args[i + 1];
+    const next = args[i + 1];
+    if (next === undefined || next.startsWith('--')) {
+      // A flag with no value is a boolean switch (--preview).
+      flags[flag.slice(2)] = 'true';
+      continue;
+    }
+    flags[flag.slice(2)] = next;
+    i += 1;
   }
   return flags;
 }
@@ -1307,13 +1666,14 @@ function required(flags: Record<string, string>, name: string): string {
 async function main(): Promise<void> {
   try {
     const flags = parseFlags(process.argv.slice(2));
-    const ledgerPath = await runPlan({
+    const output = await runPlan({
       config: required(flags, 'config'),
       controlRoot: required(flags, 'control-root'),
       artifactRoot: required(flags, 'artifact-root'),
-      now: flags['now']
+      now: flags['now'],
+      preview: flags['preview'] === 'true'
     });
-    process.stdout.write(ledgerPath + '\n');
+    process.stdout.write(output + '\n');
   } catch (error) {
     process.stderr.write(((error as Error).message ?? String(error)) + '\nargs: ' + process.argv.slice(2).join(' ') + '\n');
     process.exitCode = 1;
