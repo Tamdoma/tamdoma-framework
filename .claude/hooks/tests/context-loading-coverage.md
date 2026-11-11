@@ -99,5 +99,6 @@
 | write-research-voc | conditional | 2 | 4 | always: ../_shared/libraries/r0-intel-method/voc-mining.md<br>discovery/gather-quotes: []<br>finalize/save-research: []<br>discovery/gather-local-facts: libraries/local-facts.md<br>finalize/save-local-facts: libraries/local-facts.md |
 | write-review-copy | no_libraries | 0 | 0 | - |
 | write-satellite-batch | no_libraries | 0 | 0 | - |
+| write-satellite-batch | no_libraries | 0 | 0 | - |
 | write-satellite-content | no_libraries | 0 | 0 | - |
 | write-satellite-publish-cadence | no_libraries | 0 | 0 | - |

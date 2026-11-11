@@ -16,7 +16,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as yaml from 'js-yaml';
 import Ajv2020 from 'ajv/dist/2020';
@@ -57,6 +57,7 @@ import {
   readNetworkLedger,
   readSatelliteConfig,
   updateNetworkLedger,
+  type NetworkLedger,
   type SatelliteNetworkConfig,
 } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import {
@@ -227,17 +228,18 @@ function siteInputs(
   dossier: ReturnType<typeof loadProvidersDossier>,
   suppliedFacts: SuppliedFacts | undefined,
   config: SatelliteNetworkConfig,
-  windowsBySlug: Map<string, RankedWindow>
+  windowsBySlug: Map<string, RankedWindow>,
+  resolve: (absPath: string) => string = (absPath) => absPath
 ): SiteInputs {
   suppliedFacts = normalizeSuppliedFacts(suppliedFacts);
   const siteRoot = join(artifactRoot, siteId);
-  const sitemap: Sitemap = loadSitemap(join(siteRoot, '03-ia', 'sitemap.json'));
-  const linkPlan: LinkPlanDoc = loadLinkPlan(join(siteRoot, '04-content', 'link-plan.json'));
-  const dilutors: DilutorsDoc = loadDilutors(join(siteRoot, '04-content', 'dilutors.json'));
-  const persona = loadPersona(join(siteRoot, '01-persona', 'persona.json'));
-  const direction = loadDirection(join(siteRoot, '04-content', 'editorial-direction.json'));
+  const sitemap: Sitemap = loadSitemap(resolve(join(siteRoot, '03-ia', 'sitemap.json')));
+  const linkPlan: LinkPlanDoc = loadLinkPlan(resolve(join(siteRoot, '04-content', 'link-plan.json')));
+  const dilutors: DilutorsDoc = loadDilutors(resolve(join(siteRoot, '04-content', 'dilutors.json')));
+  const persona = loadPersona(resolve(join(siteRoot, '01-persona', 'persona.json')));
+  const direction = loadDirection(resolve(join(siteRoot, '04-content', 'editorial-direction.json')));
   const geography = dossier.geographies.find((g) => g.target_city === targetCity) ?? null;
-  const citationsPath = join(artifactRoot, '00-network', 'citations.json');
+  const citationsPath = resolve(join(artifactRoot, '00-network', 'citations.json'));
   const citations = existsSync(citationsPath) ? readPlanCitations(citationsPath) : [];
   const regions = siteRegionNames(config, siteId);
   const authorName = suppliedFacts?.author_name?.trim();
@@ -592,11 +594,12 @@ function resolveSiteIdeas(
   return out;
 }
 
-// Removes per-slug 04-content files for slugs outside the keep-set: bodies,
-// pages, evidence, page briefs and repair briefs. dilutor-choice briefs are
-// not page briefs — stale-choice handling already deletes them when the idea
-// re-emits — and update-choices plus other support data are untouched.
-function pruneSiteContent(siteRootAbs: string, keepSet: ReadonlySet<string>): void {
+// Per-slug 04-content files a prune removes for slugs outside the keep-set:
+// bodies, pages, evidence, page briefs and repair briefs. dilutor-choice
+// briefs are not page briefs — stale-choice handling already deletes them
+// when the idea re-emits — and update-choices plus other support data are
+// untouched.
+export function pruneTargets(siteRootAbs: string, keepSet: ReadonlySet<string>): string[] {
   const contentDir = join(siteRootAbs, '04-content');
   const dirs: { dir: string; suffix: string }[] = [
     { dir: join(contentDir, 'bodies'), suffix: '.body.md' },
@@ -605,15 +608,21 @@ function pruneSiteContent(siteRootAbs: string, keepSet: ReadonlySet<string>): vo
     { dir: join(contentDir, 'briefs'), suffix: '.json' },
     { dir: join(contentDir, 'briefs', 'repairs'), suffix: '.json' },
   ];
+  const targets: string[] = [];
   for (const { dir, suffix } of dirs) {
     if (!existsSync(dir)) continue;
     for (const file of readdirSync(dir)) {
       if (!file.endsWith(suffix)) continue;
       const slug = file.slice(0, -suffix.length);
       if (dir.endsWith('briefs') && slug.startsWith('dilutor-choice-')) continue;
-      if (!keepSet.has(slug)) rmSync(join(dir, file), { force: true });
+      if (!keepSet.has(slug)) targets.push(join(dir, file));
     }
   }
+  return targets;
+}
+
+function pruneSiteContent(siteRootAbs: string, keepSet: ReadonlySet<string>): void {
+  for (const file of pruneTargets(siteRootAbs, keepSet)) rmSync(file, { force: true });
 }
 
 // ---------- smell gate ----------
@@ -636,8 +645,8 @@ function captureStdio(fn: () => number): { code: number; stdout: string; stderr:
 }
 
 // Runs pool-smell's scanPools in-process per unique geography, collecting one
-// formatted line per failure; true when clean, false after printing the lines.
-function smellGate(artifactRoot: string, sites: string[], siteGeos: Map<string, { city: string; region: string; country: string }>, providersPath: string): boolean {
+// formatted line per failure; the caller decides whether to print and stop.
+function smellFailures(artifactRoot: string, sites: string[], siteGeos: Map<string, { city: string; region: string; country: string }>, providersPath: string): string[] {
   const seen = new Set<string>();
   const failures: string[] = [];
   for (const siteId of sites) {
@@ -650,11 +659,7 @@ function smellGate(artifactRoot: string, sites: string[], siteGeos: Map<string, 
       failures.push(formatFailure(failure));
     }
   }
-  if (failures.length > 0) {
-    process.stderr.write(failures.join('\n') + '\n');
-    return false;
-  }
-  return true;
+  return failures;
 }
 
 // Runs batch-lane fit on the staged candidate assignments the same way
@@ -708,17 +713,49 @@ function fitRegroup(opts: {
   }
 }
 
-// ---------- main ----------
+// ---------- plan ----------
 
-export async function main(args: string[]): Promise<number> {
-  const networkId = args[0];
-  if (!networkId || args.length !== 1) {
-    process.stderr.write('usage: prepare-briefs.ts <network_id>\n');
-    return 2;
-  }
+// A staged plan file overrides its artifact-tree counterpart for the inputs a
+// re-plan produces (sitemap, link-plan, dilutors, persona, editorial
+// direction, citations, topic facts); recorded outcomes, bodies and page
+// evidence always come from the real tree.
+export function planFile(planRoot: string | undefined, artifactRoot: string, absPath: string): string {
+  if (planRoot === undefined) return absPath;
+  const override = join(planRoot, relative(artifactRoot, absPath));
+  return existsSync(override) ? override : absPath;
+}
+
+export interface PlannedBriefWrite { specPath: string; absPath: string; content: string }
+
+export interface PlannedRun {
+  networkId: string;
+  artifactRoot: string;
+  controlRoot: string;
+  relBase: string;
+  affected: string[];
+  covered: Map<string, boolean>;
+  units: ManifestUnit[];
+  briefWrites: PlannedBriefWrite[];
+  keepSets: Map<string, ReadonlySet<string>>;
+  choiceDeletes: string[];
+  ledgerOps: { siteId: string; rejections: { ideaId: string; reason: RejectReason; detail: string }[]; plannedSlugs: { ideaId: string; slug: string }[] }[];
+  requestUnits: ManifestUnit[];
+  requestId: string;
+  fingerprint: string;
+  smellFailures: string[];
+  windowsDoc: Record<string, unknown>;
+  ledger: NetworkLedger;
+  siteGeos: Map<string, { city: string; region: string; country: string; suppliedFacts: SuppliedFacts | undefined }>;
+}
+
+// Compute half of the run: every read main performs plus the request
+// identity, staged as data. A plan performs no filesystem write, no ledger
+// mutation and no output; apply reproduces today's order byte for byte.
+export async function planRun(networkId: string, opts?: { planRoot?: string }): Promise<PlannedRun> {
   const artifactRoot = networkArtifactRoot(networkId);
   const controlRoot = networkControlRoot(networkId);
   const relBase = 'seo/satellite-network/' + networkId;
+  const resolve = (absPath: string): string => planFile(opts?.planRoot, artifactRoot, absPath);
 
   const config: SatelliteNetworkConfig = await readSatelliteConfig(networkId);
   const ledger = await readNetworkLedger(networkId);
@@ -740,9 +777,18 @@ export async function main(args: string[]): Promise<number> {
     });
   }
 
-  // Smell gate runs before any write.
+  // Smell failures collect, never print, and still stop the plan before the
+  // remaining inputs read.
   const providersPath = join(artifactRoot, '00-network', 'providers.json');
-  if (!smellGate(artifactRoot, affected, siteGeos, providersPath)) return 1;
+  const failures = smellFailures(artifactRoot, affected, siteGeos, providersPath);
+  if (failures.length > 0) {
+    return {
+      networkId, artifactRoot, controlRoot, relBase, affected, covered: new Map(),
+      units: [], briefWrites: [], keepSets: new Map(), choiceDeletes: [], ledgerOps: [],
+      requestUnits: [], requestId: '', fingerprint: '', smellFailures: failures,
+      windowsDoc: {}, ledger, siteGeos,
+    };
+  }
 
   const dossier = loadProvidersDossier(providersPath);
 
@@ -756,10 +802,10 @@ export async function main(args: string[]): Promise<number> {
   for (const cfgSite of config.sites) {
     const geo = siteGeos.get(cfgSite.site_id);
     const siteRootAbs = join(artifactRoot, cfgSite.site_id);
-    const sitemapPath = join(siteRootAbs, '03-ia', 'sitemap.json');
+    const sitemapPath = resolve(join(siteRootAbs, '03-ia', 'sitemap.json'));
     if (geo === undefined || !existsSync(sitemapPath)) continue;
     const sitemap = loadSitemap(sitemapPath);
-    const planPath = join(siteRootAbs, '04-content', 'link-plan.json');
+    const planPath = resolve(join(siteRootAbs, '04-content', 'link-plan.json'));
     const plan = existsSync(planPath) ? loadLinkPlan(planPath) : null;
     for (const page of sitemap.pages) {
       if (page.page_kind !== 'topn_list') continue;
@@ -786,10 +832,10 @@ export async function main(args: string[]): Promise<number> {
     windowsBySite.set(row.site_id, map);
   }
   // The audit subroutine's inspection file records every inventory row;
-  // an absent ranking leaves window null.
-  atomicWrite(join(artifactRoot, 'link-rank-windows.json'), JSON.stringify({
+  // an absent ranking leaves window null. Apply stamps generated_at at write
+  // time so a plan never fixes the audit clock.
+  const windowsDoc = {
     _schema_version: '0.1.0',
-    generated_at: new Date().toISOString(),
     network_id: networkId,
     windows: inventory.map((row) => ({
       site_id: row.site_id,
@@ -798,26 +844,29 @@ export async function main(args: string[]): Promise<number> {
       planned: row.planned,
       fixed: row.fixedWindow !== null,
     })),
-  }, null, 2) + '\n');
+  };
 
   // An absent facts file means the research phase supplied none; a present
   // but invalid one stops the run like every other artifact read.
-  const factsPath = join(artifactRoot, '00-network', FACTS_FILENAME);
+  const factsPath = resolve(join(artifactRoot, '00-network', FACTS_FILENAME));
   const topicFacts: Map<string, TopicFactsPage> = existsSync(factsPath)
     ? new Map(loadTopicFacts(factsPath).pages.map((page) => [page.site_id + '/' + page.slug, page]))
     : new Map();
 
   const units: ManifestUnit[] = [];
-  const briefWrites: { absPath: string; content: string }[] = [];
+  const briefWrites: PlannedBriefWrite[] = [];
   const ledgerOps: { siteId: string; rejections: { ideaId: string; reason: RejectReason; detail: string }[]; plannedSlugs: { ideaId: string; slug: string }[] }[] = [];
   const choiceDeletes: string[] = [];
   const keepSets = new Map<string, ReadonlySet<string>>();
+  // cycle === null || firstBuild: the site's units are sitemap-driven, so a
+  // forecast can answer its emit/delete sets without an open cycle.
+  const covered = new Map<string, boolean>();
 
   for (const siteId of affected) {
     const geo = siteGeos.get(siteId);
     if (!geo) continue;
     const siteRootAbs = join(artifactRoot, siteId);
-    const inputs = siteInputs(artifactRoot, siteId, geo.city, dossier, geo.suppliedFacts, config, windowsBySite.get(siteId) ?? new Map());
+    const inputs = siteInputs(artifactRoot, siteId, geo.city, dossier, geo.suppliedFacts, config, windowsBySite.get(siteId) ?? new Map(), resolve);
     const cycle = openCycleSite(ledger, siteId);
 
     // An open site the last cycle left with no ideas and no build output
@@ -826,6 +875,7 @@ export async function main(args: string[]): Promise<number> {
     const firstBuild = cycle !== null
       && cycle.site.ideas.length === 0
       && !existsSync(join(siteRootAbs, '04-content', 'weave-manifest.json'));
+    covered.set(siteId, cycle === null || firstBuild);
     if (cycle === null || firstBuild) {
       keepSets.set(siteId, sitemapSlugs(inputs));
       for (const page of inputs.sitemap.pages) {
@@ -833,6 +883,7 @@ export async function main(args: string[]): Promise<number> {
         const unit = unitFor(siteId, page.slug, page.page_kind, relBase, false);
         units.push(unit);
         briefWrites.push({
+          specPath: unit.spec_path,
           absPath: join(siteRootAbs, '04-content', 'briefs', page.slug + '.json'),
           content: briefJson(siteId, inputs, sitemapFields(inputs, page.slug), null, topicFacts),
         });
@@ -847,6 +898,7 @@ export async function main(args: string[]): Promise<number> {
     for (const brief of resolution.briefs) {
       const slugPart = brief.unit.spec_path.split('/').pop() as string;
       briefWrites.push({
+        specPath: brief.unit.spec_path,
         absPath: join(siteRootAbs, '04-content', 'briefs', slugPart),
         content: briefJson(siteId, inputs, brief.fields, brief.update, topicFacts),
       });
@@ -871,6 +923,35 @@ export async function main(args: string[]): Promise<number> {
       briefWrites: briefWrites.map((write) => ({ absPath: write.absPath, brief: JSON.parse(write.content) as CanonicalValue })),
     }))
     .digest('hex');
+  return {
+    networkId, artifactRoot, controlRoot, relBase, affected, covered,
+    units, briefWrites, keepSets, choiceDeletes, ledgerOps,
+    requestUnits, requestId, fingerprint, smellFailures: failures,
+    windowsDoc, ledger, siteGeos,
+  };
+}
+
+// ---------- main ----------
+
+export async function main(args: string[]): Promise<number> {
+  const networkId = args[0];
+  if (!networkId || args.length !== 1) {
+    process.stderr.write('usage: prepare-briefs.ts <network_id>\n');
+    return 2;
+  }
+  const plan = await planRun(networkId);
+  const { artifactRoot, controlRoot, relBase, affected, units, briefWrites, keepSets, choiceDeletes, ledgerOps, requestUnits, requestId, fingerprint, ledger } = plan;
+  if (plan.smellFailures.length > 0) {
+    process.stderr.write(plan.smellFailures.join('\n') + '\n');
+    return 1;
+  }
+  atomicWrite(join(artifactRoot, 'link-rank-windows.json'), JSON.stringify({
+    _schema_version: plan.windowsDoc._schema_version,
+    generated_at: new Date().toISOString(),
+    network_id: plan.windowsDoc.network_id,
+    windows: plan.windowsDoc.windows,
+  }, null, 2) + '\n');
+
   const handoffsRoot = join(controlRoot, 'content-handoffs');
   const requestFile = join(handoffsRoot, 'request.json');
   const prior = readRequest(requestFile);

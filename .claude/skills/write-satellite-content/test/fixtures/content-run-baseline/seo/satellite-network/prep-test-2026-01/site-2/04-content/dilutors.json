@@ -1,0 +1,56 @@
+{
+  "schema_version": "0.1.0",
+  "site_id": "site-2",
+  "mode": "production",
+  "generated_at": "2026-09-01T00:00:00Z",
+  "dilutor_count_range": {
+    "min": 1,
+    "max": 1
+  },
+  "pages": [
+    {
+      "slug": "home",
+      "dilutors": [
+        {
+          "url": "https://dilutor.example/home",
+          "title": "Dilutor home",
+          "source": "fresh",
+          "verified_at": "2026-09-01T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "slug": "page-01",
+      "dilutors": [
+        {
+          "url": "https://dilutor.example/page-01",
+          "title": "Dilutor page-01",
+          "source": "fresh",
+          "verified_at": "2026-09-01T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "slug": "page-02",
+      "dilutors": [
+        {
+          "url": "https://dilutor.example/page-02",
+          "title": "Dilutor page-02",
+          "source": "fresh",
+          "verified_at": "2026-09-01T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "slug": "page-03",
+      "dilutors": [
+        {
+          "url": "https://dilutor.example/page-03",
+          "title": "Dilutor page-03",
+          "source": "fresh",
+          "verified_at": "2026-09-01T00:00:00Z"
+        }
+      ]
+    }
+  ]
+}

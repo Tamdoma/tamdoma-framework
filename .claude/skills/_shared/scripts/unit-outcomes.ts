@@ -325,10 +325,11 @@ const inputRevisionFor = (
   unitId: string,
   inputPaths: string[],
   rendered: ParsedReview | null,
+  bytesFor: (declared: string) => Buffer | null = fileBytes,
 ): string =>
   sha256Field(JSON.stringify({
     unit_id: unitId,
-    inputs: inputPaths.map((path) => ({ path, sha256: (() => { const b = fileBytes(path); return b === null ? null : sha256Hex(b); })() })),
+    inputs: inputPaths.map((path) => ({ path, sha256: (() => { const b = bytesFor(path); return b === null ? null : sha256Hex(b); })() })),
     capture_manifest_hash: rendered?.ownHash ?? null,
     peer_hashes: rendered === null ? {} : rendered.peerHashes,
   }));
@@ -629,7 +630,7 @@ export function evaluateAttempt(handoffPath: string, logPath: string | null): Un
 // Revisions still describe the bytes on disk: every recorded artifact path
 // rehashes equal, and spec/context inputs (plus rendered-variety peer hashes
 // re-derived from the artifact) rehash to the recorded input_revision.
-const revisionsMatch = (record: StoredUnitOutcome, manifestUnit: Record<string, unknown> | undefined): boolean => {
+const revisionsMatch = (record: StoredUnitOutcome, manifestUnit: Record<string, unknown> | undefined, bytesFor?: (declared: string) => Buffer | null): boolean => {
   for (const [declared, hash] of Object.entries(record.artifact_revision)) {
     const bytes = fileBytes(declared);
     if (bytes === null || sha256Hex(bytes) !== hash) return false;
@@ -643,7 +644,7 @@ const revisionsMatch = (record: StoredUnitOutcome, manifestUnit: Record<string, 
       ? parseReviewArtifact(artifactPath)
       : (() => { const parsed = parseVarietyArtifact(artifactPath); return { review: null, ownHash: null, peerHashes: parsed.liveHashes }; })();
   }
-  return inputRevisionFor(record.unit_id, inputPathsOf(manifestUnit), rendered) === record.input_revision;
+  return inputRevisionFor(record.unit_id, inputPathsOf(manifestUnit), rendered, bytesFor ?? fileBytes) === record.input_revision;
 };
 
 // One store-writer serialization point: <store>.lock under the manifest dir,
@@ -668,28 +669,41 @@ const withOutcomeLock = <T>(manifestDir: string, fn: (store: OutcomeStore) => T)
   }
 };
 
-export function readOutcomes(manifestDir: string): OutcomeStore {
+export function readOutcomes(manifestDir: string, projected?: { request: Record<string, unknown>; inputBytes?: ReadonlyMap<string, Buffer> }): OutcomeStore {
   const store = readStoreFile(manifestDir);
   const live = liveRequestIds(store);
+  // A projected request counts as live without a manifest file: its id and
+  // unit index come from the in-memory manifest, and only its records hash
+  // inputs through inputBytes (absent paths fall back to disk).
+  const projectedId = projected === undefined ? null : requestIdFor(projected.request);
+  if (projectedId !== null) live.add(projectedId);
+  const projectedBytes: ((declared: string) => Buffer | null) | undefined = projected === undefined
+    ? undefined
+    : (declared) => projected.inputBytes?.get(declared) ?? fileBytes(declared);
   const indexes = new Map<string, Map<string, Record<string, unknown>>>();
   for (const [requestId, request] of Object.entries(store.requests)) {
     const requestLive = live.has(requestId);
     let index = indexes.get(requestId);
     if (index === undefined) {
       index = new Map();
-      try {
-        const manifestFile = resolveDeclaredPath(request.manifest_path);
-        if (existsSync(manifestFile)) {
-          const manifest = loadYaml(readFileSync(manifestFile, 'utf8'));
-          if (isRecord(manifest)) index = manifestUnitIndex(manifest);
+      if (projected !== undefined && requestId === projectedId) {
+        index = manifestUnitIndex(projected.request);
+      } else {
+        try {
+          const manifestFile = resolveDeclaredPath(request.manifest_path);
+          if (existsSync(manifestFile)) {
+            const manifest = loadYaml(readFileSync(manifestFile, 'utf8'));
+            if (isRecord(manifest)) index = manifestUnitIndex(manifest);
+          }
+        } catch {
+          // Unreadable manifest: units fall back to the empty index.
         }
-      } catch {
-        // Unreadable manifest: units fall back to the empty index.
       }
       indexes.set(requestId, index);
     }
+    const bytesFor = requestId === projectedId ? projectedBytes : undefined;
     for (const [unitId, record] of Object.entries(request.units)) {
-      record.revisions_current = requestLive && revisionsMatch(record, index.get(unitId));
+      record.revisions_current = requestLive && revisionsMatch(record, index.get(unitId), bytesFor);
       record.current = requestLive
         && (record.disposition !== 'complete' || record.revisions_current);
     }
@@ -697,11 +711,14 @@ export function readOutcomes(manifestDir: string): OutcomeStore {
   return store;
 }
 
-export function unfinishedUnits(manifestDir: string, manifest: { units: unknown[]; blueprint?: unknown; output_dir?: unknown; request_manifest_path?: string }): Set<string> {
+export function unfinishedUnits(manifestDir: string, manifest: { units: unknown[]; blueprint?: unknown; output_dir?: unknown; request_manifest_path?: string }, opts?: { inputBytes?: ReadonlyMap<string, Buffer> }): Set<string> {
   const unfinished = new Set<string>();
   const units = Array.isArray(manifest.units) ? manifest.units : [];
-  const requestId = requestIdFor(requestManifestFor(manifest as Record<string, unknown>));
-  const store = readOutcomes(manifestDir);
+  const request = requestManifestFor(manifest as Record<string, unknown>);
+  const requestId = requestIdFor(request);
+  const store = opts === undefined
+    ? readOutcomes(manifestDir)
+    : readOutcomes(manifestDir, { request, inputBytes: opts.inputBytes });
   for (const unit of units) {
     const unitId = isRecord(unit) && typeof unit.unit_id === 'string' ? unit.unit_id : null;
     if (unitId === null) continue;

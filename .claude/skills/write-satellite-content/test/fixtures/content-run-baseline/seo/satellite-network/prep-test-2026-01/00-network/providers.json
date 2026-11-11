@@ -1,0 +1,10 @@
+{
+  "_schema_version": "1.0.0",
+  "network_id": "prep-test-2026-01",
+  "active": false,
+  "client": {
+    "name": "Client Co",
+    "website": "https://client.example/"
+  },
+  "geographies": []
+}

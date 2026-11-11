@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from 'bun:test';
+import { afterEach, describe, expect, setSystemTime, test } from 'bun:test';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -21,6 +21,7 @@ import { run as injectRun } from '../../_shared/scripts/inject-context';
 import { runMain } from './run-in-process';
 import { writeDirectionForSite } from './direction-fixture';
 import { writeBaselineNetwork } from './page-brief-baseline-fixture';
+import { main as forecastMain } from '../scripts/forecast-content';
 
 const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
 const FIXTURE_CONFIG = path.join(
@@ -82,7 +83,7 @@ function makeRepo(): RepoFixture {
   });
   // batch-lane resolves the worker's pool group from its SKILL.md pin.
   writeFile(path.join(root, '.claude/skills/write-satellite-batch/SKILL.md'),
-    '---\nname: write-satellite-batch\ndescription: "Fixture batch worker"\nmodel: claude-sonnet-5-5\neffort: high\nargument-kind: handoff\noutput-type: log\n---\n\n# write-satellite-batch\n');
+    '---\nname: write-satellite-batch\ndescription: "Fixture batch worker"\ncontext: fork\nmodel: claude-sonnet-5-5\neffort: high\nargument-kind: handoff\noutput-type: log\n---\n\n# write-satellite-batch\n');
   return { root, control, artifact };
 }
 
@@ -2977,5 +2978,322 @@ describe('repair-brief-projection prep guard', () => {
       fs.existsSync(path.join(repo.artifact, 'site-1/04-content/briefs/fancy authored slug.json')),
       'invalid brief never written'
     ).toBe(false);
+  });
+});
+
+// content-prep-forecast: the read-only answer and the real run share one
+// computation. The plan files may live outside the network (planRoot); the
+// recorded outcomes, bodies and page evidence always come from the real tree.
+describe('content-forecast', () => {
+  const FORECAST_BASELINE = path.join(
+    WORKTREE,
+    '.claude/skills/write-satellite-content/test/fixtures/content-run-baseline'
+  );
+  const FROZEN_NOW = new Date('2026-11-11T00:00:00Z');
+
+  afterEach(() => setSystemTime());
+
+  function writeSiteFiles(artifactRoot: string, siteId: string, sitePages: PageSpec[]): void {
+    writeSite({ artifact: artifactRoot } as RepoFixture, siteId, sitePages);
+  }
+
+  function runForecast(repo: RepoFixture, planRoot?: string): Promise<RunResult> {
+    const args = planRoot === undefined ? [NETWORK_ID] : [NETWORK_ID, '--plan-root', planRoot];
+    return runScript(repo, forecastMain, args);
+  }
+
+  interface ForecastSite {
+    site_id: string;
+    covered: boolean;
+    emit: { unit_id: string; path: string }[] | null;
+    delete: string[] | null;
+  }
+  interface Forecast {
+    network_id: string;
+    request_id: string;
+    sites: ForecastSite[];
+  }
+
+  function forecastSite(f: Forecast, siteId: string): ForecastSite {
+    const site = f.sites.find((entry) => entry.site_id === siteId);
+    if (site === undefined) throw new Error('forecast lacks site ' + siteId);
+    return site;
+  }
+
+  function writeBodyDraft(repo: RepoFixture, siteId: string, slug: string, body: string): void {
+    writeFile(path.join(repo.artifact, siteId, '04-content/bodies', slug + '.body.md'), body);
+  }
+
+  function writeRepairBrief(repo: RepoFixture, siteId: string, slug: string): void {
+    writeJson(path.join(repo.artifact, siteId, '04-content/briefs/repairs', slug + '.json'), {
+      _schema_version: '1.0.0',
+      slug,
+      findings: []
+    });
+  }
+
+  const staleRelPaths = (siteId: string, slug: string): string[] => [
+    siteId + '/04-content/bodies/' + slug + '.body.md',
+    siteId + '/04-content/pages/' + slug + '.md',
+    siteId + '/04-content/evidence/' + slug + '.json',
+    siteId + '/04-content/briefs/' + slug + '.json',
+    siteId + '/04-content/briefs/repairs/' + slug + '.json'
+  ];
+
+  function treeFiles(root: string, normalizeRoot?: string): Map<string, string> {
+    const out = new Map<string, string>();
+    const walk = (dir: string): void => {
+      if (!fs.existsSync(dir)) return;
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const abs = path.join(dir, entry.name);
+        if (entry.isDirectory()) walk(abs);
+        else {
+          const body = fs.readFileSync(abs, 'utf8');
+          // Handoff/outcome files embed the recording repo's absolute path;
+          // run-check seats get their own TMPDIR, so the path inside file
+          // bytes is normalized to a stable marker, not the file list.
+          out.set(path.relative(root, abs),
+            normalizeRoot === undefined ? body
+              : body.split(normalizeRoot).join('<REPO>'));
+        }
+      }
+    };
+    walk(root);
+    return out;
+  }
+
+  function patchSitemap(root: string, siteId: string, patch: (sitemap: { pages: Record<string, unknown>[] }) => void): void {
+    const file = path.join(root, siteId, '03-ia/sitemap.json');
+    const sitemap = JSON.parse(fs.readFileSync(file, 'utf8')) as { pages: Record<string, unknown>[] };
+    patch(sitemap);
+    writeJson(file, sitemap);
+  }
+
+  // Copies the staged plan inputs over the site's real ones, the way a replan
+  // applies them before the real content run.
+  function applyPlan(repo: RepoFixture, planRoot: string, siteId: string): void {
+    for (const rel of [
+      '01-persona/persona.json',
+      '03-ia/sitemap.json',
+      '04-content/link-plan.json',
+      '04-content/dilutors.json',
+      '04-content/editorial-direction.json'
+    ]) {
+      fs.copyFileSync(path.join(planRoot, siteId, rel), path.join(repo.artifact, siteId, rel));
+    }
+  }
+
+  // Criterion 1, runs first: a settled test network's real run reproduces the
+  // base code's files byte for byte. The snapshot was recorded once at the
+  // leaf's base (CONTENT_FORECAST_RECORD=1) under a frozen clock; the leaf
+  // must not re-record it. The repo sits at one fixed absolute path because
+  // request.json's requirements_fingerprint hashes absolute brief paths; a
+  // per-seat tmpdir would move the hash every run. The flock serializes
+  // parallel seats sharing the path.
+  test('content run baseline: the settled run reproduces base bytes', async () => {
+    setSystemTime(FROZEN_NOW);
+    const lockFile = '/var/tmp/akrogon-content-run-baseline.lock';
+    const lockFd = fs.openSync(lockFile, 'a');
+    {
+      const { dlopen, FFIType } = await import('bun:ffi');
+      const libc = dlopen('libc.so.6', { flock: { args: [FFIType.i32, FFIType.i32], returns: FFIType.i32 } });
+      try {
+        if (libc.symbols.flock(lockFd, 2) !== 0) throw new Error('flock failed for ' + lockFile);
+      } finally {
+        libc.close();
+      }
+    }
+    const root = '/var/tmp/akrogon-content-run-baseline-repo';
+    fs.rmSync(root, { recursive: true, force: true });
+    tmpRoots.push(root);
+    const repo: RepoFixture = {
+      root,
+      control: path.join(root, '.spec/workspaces/seo/satellite-network', NETWORK_ID),
+      artifact: path.join(root, 'seo/satellite-network', NETWORK_ID)
+    };
+    fs.mkdirSync(repo.control, { recursive: true });
+    fs.mkdirSync(repo.artifact, { recursive: true });
+    writeJson(path.join(root, '.claude/skills/_shared/constants/batch-slot-pool.json'), {
+      session_max_claims: 5,
+      groups: [
+        { name: 'opus', model: 'claude-opus-5-5', effort: 'medium', members: ['meta-batch-slot-1'], capacity: 5 },
+        { name: 'sonnet', model: 'claude-sonnet-5-5', effort: 'high', members: ['meta-batch-slot-6'], capacity: 5 }
+      ]
+    });
+    writeFile(path.join(root, '.claude/skills/write-satellite-batch/SKILL.md'),
+      '---\nname: write-satellite-batch\ndescription: "Fixture batch worker"\ncontext: fork\nmodel: claude-sonnet-5-5\neffort: high\nargument-kind: handoff\noutput-type: log\n---\n\n# write-satellite-batch\n');
+    writeConfig(repo, ['site-1', 'site-2']);
+    writeLedger(repo, ['site-1', 'site-2'], null);
+    for (const id of ['site-1', 'site-2']) writeSite(repo, id, pages(3));
+    writePools(repo);
+    expectOk(await runPrep(repo));
+    for (const siteId of ['site-1', 'site-2']) {
+      for (const p of pages(3)) writePage(repo, siteId, p.slug, p.page_kind, PAGE_BODY);
+    }
+    recordOutcomes(repo, ['site-1', 'site-2'].flatMap((siteId) => pages(3).map((p) => pageOutcome(siteId, p.slug))));
+    // A second run on the finished network resumes and prints NO_UNITS.
+    const settle = await runPrep(repo);
+    expectOk(settle);
+    expect(settle.stdout).toContain('NO_UNITS');
+
+    const produced = treeFiles(repo.root, repo.root);
+    const baseline = treeFiles(FORECAST_BASELINE);
+    expect(baseline.size, 'baseline fixture missing or empty: ' + FORECAST_BASELINE).toBeGreaterThan(0);
+    expect([...produced.keys()].sort()).toEqual([...baseline.keys()].sort());
+    for (const [rel, body] of produced) {
+      expect(body, rel + ' differs from base').toBe(baseline.get(rel));
+    }
+  });
+
+  test('forecast answers the real run per site (title, add, drop, sibling)', async () => {
+    const repo = baseRepo(['site-1', 'site-2'], 3);
+    expectOk(await runPrep(repo));
+    for (const siteId of ['site-1', 'site-2']) {
+      for (const p of pages(3)) writePage(repo, siteId, p.slug, p.page_kind, PAGE_BODY);
+    }
+    recordOutcomes(repo, ['site-1', 'site-2'].flatMap((siteId) => pages(3).map((p) => pageOutcome(siteId, p.slug))));
+
+    const planRoot = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'forecast-plan-')));
+    tmpRoots.push(planRoot);
+
+    // Arm 1: only site-1's page-01 display title changes.
+    for (const siteId of ['site-1', 'site-2']) writeSiteFiles(planRoot, siteId, pages(3));
+    patchSitemap(planRoot, 'site-1', (sitemap) => {
+      (sitemap.pages.find((p) => p.slug === 'page-01') as Record<string, unknown>).display_title = 'Retitled Page One';
+    });
+    let r = await runForecast(repo, planRoot);
+    expectOk(r);
+    let forecast = JSON.parse(r.stdout) as Forecast;
+    expect(forecast.request_id).toMatch(/^sha256:[0-9a-f]{64}$/);
+    expect(forecastSite(forecast, 'site-1').covered).toBe(true);
+    expect(forecastSite(forecast, 'site-2').covered).toBe(true);
+    // The same request id survives a fields-only change: only the retitled
+    // page's brief drifts, so the emit set is exactly that page.
+    expect(forecastSite(forecast, 'site-1').emit?.map((u) => u.unit_id).sort()).toEqual(['site-1/page-01']);
+    expect(forecastSite(forecast, 'site-1').delete).toEqual([]);
+    expect(forecastSite(forecast, 'site-2').emit).toEqual([]);
+    expect(forecastSite(forecast, 'site-2').delete).toEqual([]);
+
+    applyPlan(repo, planRoot, 'site-1');
+    expectOk(await runPrep(repo));
+    let emitted = new Set(allItems(repo, 2).map((i) => i.unit_id as string));
+    expect(emitted).toEqual(new Set(['site-1/page-01']));
+
+    // Arm 2: page-02 dropped, page-new added, page-03 retitled. The request
+    // id moves, so every unit of every site re-emits; the dropped page's
+    // five per-slug files land on the delete list.
+    writeSiteFiles(planRoot, 'site-1', [
+      { slug: 'home', page_kind: 'home', display_title: 'Home', url_path: '/' },
+      { slug: 'page-01', page_kind: 'article', display_title: 'Retitled Page One' },
+      { slug: 'page-03', page_kind: 'topic_hub', display_title: 'Retitled Page Three' },
+      { slug: 'page-new', page_kind: 'article', display_title: 'New Page' }
+    ]);
+    writeSiteFiles(planRoot, 'site-2', pages(3));
+    writeBodyDraft(repo, 'site-1', 'page-02', PAGE_BODY);
+    writeRepairBrief(repo, 'site-1', 'page-02');
+    writeEvidence(repo, 'site-1', 'page-02', 'cycle-1', [], hash('body-page-02'));
+
+    r = await runForecast(repo, planRoot);
+    expectOk(r);
+    forecast = JSON.parse(r.stdout) as Forecast;
+    const site1 = forecastSite(forecast, 'site-1');
+    const site2 = forecastSite(forecast, 'site-2');
+    expect(site1.emit?.map((u) => u.unit_id).sort()).toEqual([
+      'site-1/home', 'site-1/page-01', 'site-1/page-03', 'site-1/page-new'
+    ]);
+    // Criterion 3: the sibling's plan files did not change, but the changed
+    // page list of site-1 re-emits every site-2 unit too.
+    expect(site2.emit?.map((u) => u.unit_id).sort()).toEqual([
+      'site-2/home', 'site-2/page-01', 'site-2/page-02', 'site-2/page-03'
+    ]);
+    expect(site1.delete?.sort()).toEqual(staleRelPaths('site-1', 'page-02').sort());
+    expect(site2.delete).toEqual([]);
+
+    applyPlan(repo, planRoot, 'site-1');
+    expectOk(await runPrep(repo));
+    emitted = new Set(allItems(repo, 3).map((i) => i.unit_id as string));
+    expect(emitted).toEqual(new Set([
+      'site-1/home', 'site-1/page-01', 'site-1/page-03', 'site-1/page-new',
+      'site-2/home', 'site-2/page-01', 'site-2/page-02', 'site-2/page-03'
+    ]));
+    for (const rel of staleRelPaths('site-1', 'page-02')) {
+      expect(fs.existsSync(path.join(repo.artifact, rel)), rel + ' still on disk').toBe(false);
+    }
+  });
+
+  test('forecast leaves every file byte-identical and adds no file', async () => {
+    const repo = baseRepo(['site-1', 'site-2'], 2);
+    expectOk(await runPrep(repo));
+    for (const siteId of ['site-1', 'site-2']) {
+      for (const p of pages(2)) writePage(repo, siteId, p.slug, p.page_kind, PAGE_BODY);
+    }
+    recordOutcomes(repo, ['site-1', 'site-2'].flatMap((siteId) => pages(2).map((p) => pageOutcome(siteId, p.slug))));
+
+    const planRoot = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'forecast-plan-')));
+    tmpRoots.push(planRoot);
+    writeSiteFiles(planRoot, 'site-1', [
+      { slug: 'home', page_kind: 'home', display_title: 'Home', url_path: '/' },
+      { slug: 'page-01', page_kind: 'article', display_title: 'Another Title' },
+      { slug: 'page-02', page_kind: 'topic_hub', display_title: 'Page 2' }
+    ]);
+    writeSiteFiles(planRoot, 'site-2', pages(2));
+
+    // Pin TMPDIR to an owned scratch so any file the call stages under
+    // os.tmpdir() lands inside the snapshot; repo and plan roots cover the
+    // network, ledger and staged plan inputs.
+    const scratch = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'forecast-tmp-')));
+    tmpRoots.push(scratch);
+    const before = treeFiles(repo.root);
+    const planBefore = treeFiles(planRoot);
+    const prevTmp = process.env.TMPDIR;
+    process.env.TMPDIR = scratch;
+    try {
+      expectOk(await runForecast(repo, planRoot));
+    } finally {
+      if (prevTmp === undefined) delete process.env.TMPDIR;
+      else process.env.TMPDIR = prevTmp;
+    }
+    expect(treeFiles(scratch).size, 'forecast wrote under the temp dir').toBe(0);
+    expect(treeFiles(repo.root)).toEqual(before);
+    expect(treeFiles(planRoot)).toEqual(planBefore);
+  });
+
+  test('forecast says so for a site with an open update cycle', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1', 'site-2']);
+    for (const siteId of ['site-1', 'site-2']) writeSite(repo, siteId, pages(1));
+    writePools(repo);
+    writePage(repo, 'site-2', 'page-01', 'article', PAGE_BODY);
+    writeWeaveManifest(repo, 'site-2', ['page-01']);
+    const bound = pageBodySha256(path.join(repo.artifact, 'site-2/04-content/pages/page-01.md'));
+    writeLedger(repo, ['site-1', 'site-2'], [
+      {
+        cycle_id: 'cycle-1',
+        opened_at: '2026-09-02T00:00:00Z',
+        sites: [
+          cycleSite('site-1', [], 'deployed'),
+          cycleSite('site-2', [
+            pendingIdea({
+              kind: 'refresh',
+              idea_id: 'idea-1',
+              slug: 'page-01',
+              source_body_sha256: bound,
+              angle: 'fresh angle',
+              rationale: 'refresh'
+            })
+          ])
+        ],
+        gate_intent: null
+      }
+    ]);
+
+    const r = await runForecast(repo);
+    expectOk(r);
+    const forecast = JSON.parse(r.stdout) as Forecast;
+    expect(forecastSite(forecast, 'site-1').covered).toBe(false);
+    const site2 = forecastSite(forecast, 'site-2');
+    expect(site2.covered).toBe(false);
+    expect(site2.emit).toBeNull();
+    expect(site2.delete).toBeNull();
   });
 });
