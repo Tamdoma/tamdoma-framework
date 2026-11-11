@@ -69,6 +69,19 @@ const batchHandoff = (name: string, items: Record<string, unknown>[]): string =>
     work: { items },
   });
 
+// The base's kind table read at test time, never a hand-copied copy: the
+// AKROGON_BASE revision's verify-network ITEM_KIND block parsed back into a
+// code->kind map. Post-merge (AKROGON_BASE unset) the comparison is against
+// the merge-base, still the incoming truth at review time.
+const baseKinds = (): Record<string, string> => {
+  const rev = process.env.AKROGON_BASE
+    ?? execFileSync('git', ['merge-base', 'HEAD', 'origin/main'], { cwd: REPO_ROOT, encoding: 'utf8' }).trim();
+  const source = execFileSync('git', ['show', rev + ':' + VERIFY_REL], { cwd: REPO_ROOT, encoding: 'utf8' });
+  const block = /const ITEM_KIND: Record<string, string> = \{([\s\S]*?)\};/.exec(source);
+  expect(block, 'base ITEM_KIND block found').not.toBeNull();
+  return Object.fromEntries([...block![1].matchAll(/(\w+):\s*'(\w+)'/g)].map((m) => [m[1], m[2]]));
+};
+
 describe('finding records', () => {
   test('records carry the repair kind consumed by dispatch', () => {
     for (const [code, record] of Object.entries(FINDING_RECORDS)) {
@@ -81,6 +94,15 @@ describe('finding records', () => {
     for (const [code, record] of Object.entries(FINDING_RECORDS)) {
       expect(record.remedy, code + ' has a remedy sentence').not.toBe('');
     }
+  });
+
+  test('every code keeps the kind the base table named it, none dropped or re-kinded', () => {
+    const base = baseKinds();
+    const leaf = ITEM_KIND as unknown as Record<string, string>;
+    for (const [code, kind] of Object.entries(base)) {
+      expect(leaf[code], code + ' kept its base kind ' + kind).toBe(kind);
+    }
+    expect(Object.keys(leaf).length).toBeGreaterThanOrEqual(Object.keys(base).length);
   });
 
   test('remediesFor returns distinct remedies in first-seen item order', () => {
@@ -121,6 +143,19 @@ describe('shared repair procedure context', () => {
     const procedureText = readFileSync(PROCEDURE, 'utf8').trim();
     expect(occurs(text, procedureText), 'procedure text once for a page-repair batch').toBe(1);
     expect(occurs(text, '## Subroutine: shared/repair-page-procedure')).toBe(1);
+  });
+
+  // Criterion 4: the shared procedure carries mechanics only; the writer sees
+  // no per-code remedy list — remedies arrive on the brief.
+  test('a page-repair context holds no per-code remedy list', () => {
+    const text = build('write-satellite-batch', batchHandoff('page-repairs-nocatalog.json', [
+      { unit_id: 'site-1/page-01', repair: { kind: 'paragraphs' }, path: 'p.md', spec_path: 'b1.json' },
+      { unit_id: 'site-1/page-02', repair: { kind: 'links' }, path: 'p2.md', spec_path: 'b2.json' },
+    ]));
+    const procedureText = readFileSync(PROCEDURE, 'utf8').trim();
+    expect(procedureText, 'the shared file carries no per-code list').not.toContain('Item resolutions');
+    expect(text, 'no unrelated code remedy reaches the writer').not.toContain('ranked_list_extra_item');
+    expect(text).not.toContain('## Item resolutions');
   });
 
   test('chrome-only and display-only repairs, creates and review_only items carry no procedure', () => {

@@ -29,6 +29,7 @@ import { runMain } from './run-in-process';
 import { parseLogFacts } from '../../../hooks/infrastructure/log-facts';
 import { resetWorkspaceCache } from '../../../hooks/infrastructure/paths';
 import { checkChromeRepeat } from '../../test-audit-satellite-network/scripts/chrome-repeat';
+import { FINDING_RECORDS } from '../scripts/finding-records';
 import type { Payload } from '../../test-audit-satellite-network/scripts/audit-core';
 import { isNetworkLedgerSchemaValid } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import { configHash, pagesHash } from '../../arch-plan-satellite-network/scripts/dilutor-contract';
@@ -370,7 +371,8 @@ interface EvidenceOpts {
   bodyHash?: string;
   judgmentsHash?: string;
   judgments?: AnchorJudgment[];
-  claimBindings?: unknown[];
+  claimBindings?: unknown;
+  noGeneration?: boolean;
   topicBindings?: unknown;
   cycleId?: string;
   ideaIds?: string[];
@@ -394,7 +396,7 @@ function writeEvidence(repo: RepoFixture, siteId: string, slug: string, opts: Ev
     applied_ideas: (opts.ideaIds ?? []).map((idea_id) => ({ cycle_id: opts.cycleId ?? 'cycle-1', idea_id })),
     session_id: 'session-1',
     tool_use_id: 'toolu-1',
-    generation: { source: 'session', session_id: 'session-1', tool_use_id: 'toolu-1', body_sha256: bodyHash },
+    ...(opts.noGeneration ? {} : { generation: { source: 'session', session_id: 'session-1', tool_use_id: 'toolu-1', body_sha256: bodyHash } }),
     ...(opts.refusals === undefined ? {} : { refusals: opts.refusals }),
     ...(opts.disclaimerSentences === undefined ? {} : {
       disclaimer_sentences: opts.disclaimerSentences,
@@ -8400,6 +8402,48 @@ describe('finding remedies on repair briefs', () => {
     const remedies = remediesOf(brief);
     expect(remedies.map((entry) => entry.code)).toEqual(['dilutor_choice_stale']);
     expect(validateBriefSchema(brief), JSON.stringify(validateBriefSchema.errors)).toBe(true);
+  });
+
+  test('an evidence file without generation lands a generation_missing remedy on the repair brief', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
+    writePage(repo, 'site-1', 'page-01', 'article', LINKED_BODY);
+    writeBrief(repo, 'site-1', 'page-01', 'article', CLIENT);
+    writeEvidence(repo, 'site-1', 'page-01', { noGeneration: true });
+    writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article' }]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    expect(itemCodes(repo, 'site-1/page-01')).toContain('generation_missing');
+    expect(remediesOf(briefFor(repo, 'site-1/page-01'))).toContainEqual({
+      code: 'generation_missing',
+      remedy: FINDING_RECORDS.generation_missing.remedy,
+    });
+  });
+
+  test('a stale non-array claim_bindings lands a claim_bindings_missing remedy on the repair brief', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
+    writePage(repo, 'site-1', 'page-01', 'article', LINKED_BODY);
+    writeBrief(repo, 'site-1', 'page-01', 'article', CLIENT);
+    writeEvidence(repo, 'site-1', 'page-01', { claimBindings: 'not-an-array' });
+    writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article' }]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    expect(itemCodes(repo, 'site-1/page-01')).toContain('claim_bindings_missing');
+    expect(remediesOf(briefFor(repo, 'site-1/page-01'))).toContainEqual({
+      code: 'claim_bindings_missing',
+      remedy: FINDING_RECORDS.claim_bindings_missing.remedy,
+    });
   });
 
   test('a page_unreadable item still emits verbatim with no mapped kind and no envelope', async () => {

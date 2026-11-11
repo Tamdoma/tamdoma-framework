@@ -63,9 +63,9 @@ describe('topic-fact docs', () => {
   });
 
   test('repair and review instructions name the repair brief bindings', () => {
-    // finding-remedy-records: per-code item resolutions live in the one
-    // shared procedure file; the pin binds where the codes are named.
-    for (const rel of ['write-satellite-content/subroutines/shared/repair-page-procedure.md']) {
+    // finding-remedy-records: per-code item resolutions live in the
+    // finding records; the pin binds where the codes are named.
+    for (const rel of ['write-satellite-content/scripts/finding-records.ts']) {
       expect(read(rel), rel + ' must name the topic_binding_ item codes').toContain('topic_binding_');
     }
     const batch = read('write-satellite-batch/SKILL.md');
