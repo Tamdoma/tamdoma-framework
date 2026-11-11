@@ -68,6 +68,7 @@ import {
 	readDesignPlanInputsRecord,
 	SITE_PACKAGE_DIR,
 } from '../../_shared/libraries/site-design';
+import { siteModes } from '../../_shared/libraries/network-text';
 import {
 	constraintSpec,
 	drawSiteConstraint,
@@ -567,7 +568,9 @@ const currentGateReasons = async (siteId: string): Promise<string[] | null> => {
 					artifactRoot,
 					ledger: effectiveLedger as NetworkLedger,
 					config: { ...gateConfig, per_site_overrides: gateConfig.per_site_overrides ?? [] },
-					workedSiteIds: [],
+					workedSiteIds: [...siteModes(effectiveLedger as NetworkLedger, gateConfig)]
+						.filter(([, mode]) => mode === 'writable')
+						.map(([siteId]) => siteId),
 				});
 			} catch {
 				return null;
