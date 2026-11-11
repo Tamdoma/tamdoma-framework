@@ -8,10 +8,10 @@
     "3"
   ],
   "grant": "fixture-weave re-record under the 2026-11-11 operator grant",
-  "source_revision": "980bc52b98dce27913c53256787c5632ff8080c8",
-  "consumer_revision": "980bc52b98dce27913c53256787c5632ff8080c8",
-  "recorded_at_utc": "2026-11-11T15:04:01.131Z",
-  "cycle_id": "fixture-weave-rerecord-2026-11-11T15-02-28-003Z",
+  "source_revision": "92e07d1d907817b2a185ba7cc9ecc87d674053a4",
+  "consumer_revision": "92e07d1d907817b2a185ba7cc9ecc87d674053a4",
+  "recorded_at_utc": "2026-11-11T16:16:30.163Z",
+  "cycle_id": "fixture-weave-rerecord-2026-11-11T16-15-09-046Z",
   "units": [
     "chrome"
   ],
@@ -30,7 +30,7 @@
   ],
   "sessions": [
     {
-      "session_id": "c683b709-3b9f-47e7-9336-662e9db96c66",
+      "session_id": "a3446877-dd8a-4948-93f3-cd06c9673d78",
       "argv": [
         "claude",
         "-p",
@@ -46,12 +46,12 @@
       "dispatches": [
         {
           "skill": "meta-batch-slot-6",
-          "tool_use_id": "toolu_01XDuviC2PRQb1pEjUxomVSK"
+          "tool_use_id": "toolu_011coxF1bhopNRZCmJ2sDE5i"
         }
       ]
     },
     {
-      "session_id": "3f8f60f1-92fb-42f2-a364-d20d48dd46d2",
+      "session_id": "8682d30e-b902-4118-864c-8d731aeaa7d7",
       "argv": [
         "claude",
         "-p",
@@ -67,12 +67,12 @@
       "dispatches": [
         {
           "skill": "write-satellite-content",
-          "tool_use_id": "toolu_01MbYXzyc8GzWextAnSDSBG1"
+          "tool_use_id": "toolu_012jHZYUNsY6ACrBzKbJY12n"
         }
       ]
     }
   ],
-  "total_cost_usd": 0.5348262,
+  "total_cost_usd": 0.569553,
   "planted_chrome_defects": [
     {
       "siteId": "site-1",
@@ -85,5 +85,5 @@
   "copy_judgment_sessions": 1,
   "verify_baseline_findings": {},
   "carried_copy_findings": [],
-  "wall_seconds": 99
+  "wall_seconds": 96
 }
