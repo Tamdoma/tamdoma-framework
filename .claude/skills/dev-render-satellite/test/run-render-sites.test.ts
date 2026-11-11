@@ -18,9 +18,10 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { BUILD_SUMMARY_PATH } from "../../dev-cf-pages-deploy/scripts/libraries/paths";
+import { makeRunRoot, synthesizeBodyBindings } from "./fixture-ctx";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, "..", "..", "..", "..");
@@ -310,6 +311,132 @@ describe("dev-render-satellite e2e", () => {
 		expect(result.second?.message).toContain("page=home");
 		expect(result.second?.message).toContain("content-review");
 		expect(result.treeAfterHalt).toEqual(result.treeBeforeHalt);
+	}, 300_000);
+
+	test("text gate: body and late-source refusals write nothing; the repaired body builds", () => {
+		// network-text-gates F6/criteria 1+5: on the real rendered network a
+		// cross-site body repeat and a missing required late source both halt
+		// before any site-tree write; the same network, body repaired in place,
+		// passes design-prep with no stale repair and builds to exit 0. The
+		// mutation lands on a copy of the seed so the shared seed stays pristine.
+		const seedCopy = join(RUNS, "textgate-seed");
+		cpSync(SEED, seedCopy, { recursive: true });
+		const seedCtx = makeRunRoot(seedCopy);
+		const networkRoot = join(seedCopy, "seo", "satellite-network", NETWORK_ID);
+		const siteDir = (siteId: string): string => join(networkRoot, siteId);
+		const siteSnapshot = (siteId: string): Map<string, string> => {
+			const out = new Map<string, string>();
+			const walk = (dir: string): void => {
+				if (!existsSync(dir)) return;
+				for (const entry of readdirSync(dir, { withFileTypes: true })) {
+					const p = join(dir, entry.name);
+					if (entry.isDirectory()) walk(p);
+					else if (entry.isFile())
+						out.set(relative(siteDir(siteId), p), createHash("sha256").update(readFileSync(p)).digest("hex"));
+				}
+			};
+			walk(siteDir(siteId));
+			return out;
+		};
+		const diffSnapshot = (before: Map<string, string>, after: Map<string, string>): string[] =>
+			[...after.keys()].filter((k) => before.get(k) !== after.get(k))
+				.concat([...before.keys()].filter((k) => !after.has(k))).sort();
+
+		// Plant the body repeat: site-4's home page mirrors site-3's, with
+		// bodies and evidence resynthesized so the binding floor passes.
+		cpSync(
+			join(siteDir("site-3"), "04-content", "pages", "home.md"),
+			join(siteDir("site-4"), "04-content", "pages", "home.md"),
+		);
+		synthesizeBodyBindings(seedCtx, ["site-4"]);
+
+		const refused = runChild("textgate-repeat", [], seedCopy);
+		expect(refused.result.first.ok).toBe(false);
+		expect(refused.result.first.code).toBe("NETWORK_TEXT_REPEAT");
+		expect(refused.result.first.message).toContain("site-4");
+		for (const siteId of ["site-1", "site-2", "site-3", "site-4"]) {
+			const runSiteRoot = join(refused.root, "seo", "satellite-network", NETWORK_ID, siteId);
+			const after = new Map<string, string>();
+			const walk = (dir: string): void => {
+				if (!existsSync(dir)) return;
+				for (const entry of readdirSync(dir, { withFileTypes: true })) {
+					const p = join(dir, entry.name);
+					if (entry.isDirectory()) walk(p);
+					else if (entry.isFile())
+						after.set(relative(runSiteRoot, p), createHash("sha256").update(readFileSync(p)).digest("hex"));
+				}
+			};
+			walk(runSiteRoot);
+			// The runner pre-seeds tokens.yaml as input before render; every
+			// other file is byte-identical — the gate wrote nothing.
+			expect(diffSnapshot(siteSnapshot(siteId), after)).toEqual(["05-design-system/tokens.yaml"]);
+		}
+
+		// Late-source leg: a built site missing a required late source halts
+		// NETWORK_TEXT_INPUT with the same no-write barrier.
+		rmSync(join(siteDir("site-2"), "04-content", "weave-manifest.json"));
+		const inputRefused = runChild("textgate-input", [], seedCopy);
+		expect(inputRefused.result.first.ok).toBe(false);
+		expect(inputRefused.result.first.code).toBe("NETWORK_TEXT_INPUT");
+		expect(inputRefused.result.first.message).toContain("site-2");
+		const runSite2Root = join(inputRefused.root, "seo", "satellite-network", NETWORK_ID, "site-2");
+		const site2After = new Map<string, string>();
+		const walk2 = (dir: string): void => {
+			if (!existsSync(dir)) return;
+			for (const entry of readdirSync(dir, { withFileTypes: true })) {
+				const p = join(dir, entry.name);
+				if (entry.isDirectory()) walk2(p);
+				else if (entry.isFile())
+					site2After.set(relative(runSite2Root, p), createHash("sha256").update(readFileSync(p)).digest("hex"));
+			}
+		};
+		walk2(runSite2Root);
+		expect(diffSnapshot(siteSnapshot("site-2"), site2After)).toEqual(["05-design-system/tokens.yaml"]);
+
+		// Repair in place on the same network: site-4's own page and site-2's
+		// manifest restore, bodies rebound, no fixture reset.
+		cpSync(
+			join(SEED, "seo", "satellite-network", NETWORK_ID, "site-4", "04-content", "pages", "home.md"),
+			join(siteDir("site-4"), "04-content", "pages", "home.md"),
+		);
+		synthesizeBodyBindings(seedCtx, ["site-4"]);
+		cpSync(
+			join(SEED, "seo", "satellite-network", NETWORK_ID, "site-2", "04-content", "weave-manifest.json"),
+			join(siteDir("site-2"), "04-content", "weave-manifest.json"),
+		);
+
+		// design-prep on the repaired network: no stale package repair, no
+		// new site handoff (the pooled fixture has no package lane). Its
+		// --root posture reads config from <root>/network.json.
+		writeFileSync(
+			join(networkRoot, "network.json"),
+			JSON.stringify({
+				network_id: NETWORK_ID,
+				sites: ["site-1", "site-2", "site-3", "site-4"].map((site_id) => ({ site_id })),
+			}),
+		);
+		const prep = spawnSync(
+			"bun",
+			[join(REPO, ".claude", "skills", "design-satellite-homepage", "scripts", "design-prep.ts"), NETWORK_ID, "--root", networkRoot],
+			{
+				cwd: seedCopy,
+				env: { ...process.env, CLAUDE_PROJECT_DIR: seedCopy, TAMDOMA_TEST_SPEC_ROOT: join(seedCopy, ".spec") },
+				encoding: "utf8",
+				timeout: 120_000,
+			},
+		);
+		expect(prep.status).toBe(0);
+		const handoffsDir = join(networkRoot, "00-network", "homepage-design-handoffs");
+		const siteHandoffs = existsSync(handoffsDir)
+			? readdirSync(handoffsDir).filter((name) => /^site-.*\.json$/.test(name))
+			: [];
+		expect(siteHandoffs).toEqual([]);
+		const blockedPath = join(networkRoot, "00-network", "homepage-design-blocked.json");
+		expect(existsSync(blockedPath) ? JSON.parse(readFileSync(blockedPath, "utf8")) : []).toEqual([]);
+
+		// The next build on the same repaired network exits 0.
+		const built = runChild("textgate-repaired", [], seedCopy);
+		expect(built.result.first.ok).toBe(true);
 	}, 300_000);
 
 	test("fixture variant assignment is honored verbatim", () => {

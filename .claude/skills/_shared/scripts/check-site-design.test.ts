@@ -258,11 +258,13 @@ describe('check-site-design render coverage', () => {
 		}
 	});
 
-	// pinning-postcss-reader criterion 4: an unparseable source fails the
-	// declared pinning spec with a SITE_PACKAGE_PINNING violation naming the
-	// source and its parse position, and never emits a sticky or static
-	// verdict; without a declared spec the corrupt sheet is never parsed.
-	test('an unparseable stylesheet fails a declared pinning spec and is unread without one', () => {
+	// pinning-postcss-reader criterion 4 (revised under network-text-gates):
+	// the package-source CSS check parses declared files before the pinning
+	// stage, so an unparseable stylesheet refuses SITE_PACKAGE_CSS_CONTENT
+	// naming the file — declared spec or not — and never reaches a pinning
+	// verdict. Pinning's own parse-refusal coverage survives in the
+	// parseable-violation cases above.
+	test('an unparseable stylesheet refuses SITE_PACKAGE_CSS_CONTENT before any pinning verdict', () => {
 		try {
 			const siteRoot = stageSite('site-1');
 			stageSpec(siteRoot, { lockup: 'separate', pinning: 'static' });
@@ -270,10 +272,9 @@ describe('check-site-design render coverage', () => {
 			writeFileSync(cssPath, 'body { color: red; } } extra\n');
 			const declared = runCheck(siteRoot);
 			expect(declared.status).toBe(1);
-			expect(declared.out).toContain('SITE_PACKAGE_PINNING');
+			expect(declared.out).toContain('SITE_PACKAGE_CSS_CONTENT');
 			expect(declared.out).toContain('site.css');
-			expect(declared.out).toMatch(/line \d+, column \d+/);
-			expect(declared.out).not.toContain('the spec declares');
+			expect(declared.out).not.toContain('SITE_PACKAGE_PINNING');
 		} finally {
 			cleanup();
 		}
@@ -282,6 +283,7 @@ describe('check-site-design render coverage', () => {
 			const cssPath = join(siteRoot, '05-design-system', 'site-design', 'site.css');
 			writeFileSync(cssPath, 'body { color: red; } } extra\n');
 			const undeclared = runCheck(siteRoot);
+			expect(undeclared.out).toContain('SITE_PACKAGE_CSS_CONTENT');
 			expect(undeclared.out).not.toContain('SITE_PACKAGE_PINNING');
 		} finally {
 			cleanup();

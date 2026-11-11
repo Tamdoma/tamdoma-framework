@@ -298,10 +298,7 @@ describe('build gate refusal', () => {
   test('a read-only package with pre-rule CSS copy does not block another site build', () => {
     resetNetwork((sites) => sites.map((site) => {
       if (site.siteId === 'site-9') return { ...site, package: { ...site.package, headerText: 'Unique site-9 header.' } };
-      // A halted peer with no build record sits outside the required set
-      // (F2): its package-source violation routes a design-review reason
-      // but never blocks a peer build.
-      if (site.siteId === 'site-10') return { ...site, state: 'halted', package: {
+      if (site.siteId === 'site-10') return { ...site, package: {
         ...site.package, headerText: 'Unique site-10 header.', stylesheet: 'a::before { content: "Call now"; }'
       } };
       return site;
@@ -316,7 +313,9 @@ describe('build gate refusal', () => {
 
   test('a package content value that produces words refuses on the worked site and a glyph string passes', () => {
     resetNetwork((sites) => sites.map((s) => {
-      if (s.siteId === 'site-10') return { ...s, package: { ...s.package, headerText: 'Unique header for site-10.', stylesheet: 'a::before { content: "Read more now"; }\n' } };
+      // G5: the CSS check binds writable sites — the violating site is
+      // worked and writable, independent of build history (F8).
+      if (s.siteId === 'site-10') return { ...s, state: 'building', package: { ...s.package, headerText: 'Unique header for site-10.', stylesheet: 'a::before { content: "Read more now"; }\n' } };
       if (s.siteId === 'site-9') return { ...s, package: { ...s.package, headerText: 'Unique header for site-9.', stylesheet: 'a::before { content: "→"; }\n.b::after { content: counter(item); }\n' } };
       return s;
     }));
