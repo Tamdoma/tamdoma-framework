@@ -199,8 +199,9 @@ export const assertSiteFonts = async (input: {
     }
     try {
       for (const pageUrl of input.pageUrls) {
-        const page: Page = await browser.contexts()[0].newPage();
+        let page: Page;
         try {
+          page = await browser.contexts()[0].newPage();
           await page.goto(pageUrl, { timeout: 120_000 });
         } catch (error) {
           throw new Error(`CHAIN_FONT_REFUSED ${input.siteId} ${pageUrl}: browser navigation failed: ${error instanceof Error ? error.message : String(error)}`);
