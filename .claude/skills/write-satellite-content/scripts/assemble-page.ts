@@ -61,6 +61,7 @@ import {
   type TopicBinding,
 } from './content-weaver-contract';
 import { checkRankedList, type RankedWindow } from '../../_shared/libraries/ranked-window';
+import { ITEM_KIND, parseEmittedCode } from './finding-records';
 import { readPlanCitations } from '../../_shared/scripts/site-draws';
 import { networkConfigPath } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 import { siteRegionNames } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
@@ -606,11 +607,14 @@ function assemble(briefPath: string, bodyPath: string): number {
     const finalParasForChecks = paragraphs(finalBody);
     const bindings: ClaimBinding[] = Array.isArray(draft.claim_bindings) ? draft.claim_bindings : [];
     const dilutorUrls = brief.dilutors.map((dilutor) => swappedUrl(dilutor.url));
-    const addCheckFinding = (message: string, fallbackKind: 'links' | 'review'): void => {
+    const addCheckFinding = (message: string): void => {
       const match = /^([A-Z_]+)(?::\s*(.*))?$/.exec(message);
-      const code = (match?.[1] ?? message).toLowerCase();
+      const upper = match?.[1] ?? '';
+      const parsed = parseEmittedCode((match?.[1] ?? message).toLowerCase());
+      if (parsed === null) throw new Error('unknown check code: ' + upper);
       const detail = match?.[2] ?? '';
-      addFinding(CLAIM_CHECK_KIND[match?.[1] ?? ''] ?? fallbackKind, urlParagraph(finalParasForChecks, detail), code + (detail === '' ? '' : ': ' + detail));
+      const kind = CLAIM_CHECK_KIND[upper] ?? (parsed === 'page_unreadable' ? parsed : ITEM_KIND[parsed]);
+      addFinding(kind, urlParagraph(finalParasForChecks, detail), parsed + (detail === '' ? '' : ': ' + detail));
     };
     if (isReviewPageKind(brief.page_kind)) {
       // Review-page checks (claim bindings, methodology note); the proper-noun
@@ -634,20 +638,20 @@ function assemble(briefPath: string, bodyPath: string): number {
           }
         )) {
           if (failure.reason === 'unknown_proper_noun') continue;
-          addCheckFinding(failure.message, 'review');
+          addCheckFinding(failure.message);
         }
       }
     } else {
       try {
         assertClaimBindings(finalBody, bindings, brief.provider_context ?? EMPTY_GEOGRAPHY, { dilutorUrls, clientUrl, clientName: brief.client_name, pageKind: brief.page_kind, pageSlug: slug, plannedTopnSlug: brief.planned_topn_slug ?? null });
       } catch (error) {
-        addCheckFinding((error as Error).message, 'links');
+        addCheckFinding((error as Error).message);
       }
     }
     try {
       assertTopicBindings(Array.isArray(draft.topic_bindings) ? draft.topic_bindings : [], brief.topic_facts ?? [], finalBody);
     } catch (error) {
-      addCheckFinding((error as Error).message, 'links');
+      addCheckFinding((error as Error).message);
     }
   }
   if (findings.length > 0) return emitFindings();

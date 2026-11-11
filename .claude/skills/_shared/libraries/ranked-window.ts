@@ -101,6 +101,15 @@ export function assignRankedWindows(pages: RankedPageInventory[]): Map<string, R
   return assigned;
 }
 
+export type RankedListCode =
+  | 'ranked_list_section_missing'
+  | 'ranked_list_numbering'
+  | 'ranked_list_item_wrong_provider'
+  | 'ranked_list_extra_item'
+  | 'ranked_list_excludes_client'
+  | 'ranked_list_client_link_wrong_item'
+  | 'ranked_list_window_mismatch';
+
 export function checkRankedList(input: {
   body: string;
   order: string[];
@@ -110,10 +119,10 @@ export function checkRankedList(input: {
   clientLinkExpected: boolean;
   clientUrl: string;
   clientName: string;
-}): { code: string; detail: string }[] {
+}): { code: RankedListCode; detail: string }[] {
   const { order, label, window, plannedPage, clientLinkExpected, clientUrl, clientName } = input;
   const root = parse(new MarkdownIt({ html: true }).render(input.body));
-  const findings: { code: string; detail: string }[] = [];
+  const findings: { code: RankedListCode; detail: string }[] = [];
   const found = rankedListItems(root, order);
   if (found === null) return [{ code: 'ranked_list_section_missing', detail: '' }];
   const { items, start } = found;

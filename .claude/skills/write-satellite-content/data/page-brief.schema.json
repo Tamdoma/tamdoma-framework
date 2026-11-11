@@ -229,6 +229,18 @@
       "type": "array",
       "items": { "$ref": "#/$defs/topic_binding" }
     },
+    "remedies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["code", "remedy"],
+        "properties": {
+          "code": { "type": "string", "minLength": 1 },
+          "remedy": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
     "supplied_facts": {
       "type": "object",
       "additionalProperties": false,
