@@ -78,6 +78,8 @@ interface FixtureSite {
 	/** custom bytes for templates/home.html under a package fixture; false
 	 * declares the template in the manifest but leaves the file absent */
 	homeTemplate?: string | false;
+	/** custom bytes for chrome.html under a package fixture */
+	packageChrome?: string;
 	/** write 04-content/link-plan.json with this site_placement */
 	clientLinkPlacement?: "footer" | "rank" | "home";
 	/** write 07-build/build-record.json pinned at builtVersion (default 1.11.3) */
@@ -132,7 +134,13 @@ function fixtureNetwork(
 	for (const [siteId, site] of Object.entries(sites)) {
 		const siteDir = join(root, siteId);
 		mkdirSync(join(siteDir, "04-content", "pages"), { recursive: true });
-		writeFileSync(join(siteDir, "04-content", "pages", "home.md"), "body");
+		writeFileSync(join(siteDir, "04-content", "pages", "home.md"), "---\nslug: home\ntitle: Home\nmeta_description: Fixture meta.\n---\n\nbody\n");
+		writeFileSync(join(siteDir, "04-content", "weave-manifest.json"), JSON.stringify({
+			_schema_version: "1.0.0",
+			site_id: siteId,
+			placed_dilutor_urls: [],
+			pages: [{ slug: "home", kind: "home", links: [] }],
+		}));
 		mkdirSync(join(siteDir, "06-images"), { recursive: true });
 		writeFileSync(join(siteDir, "06-images", "photos.json"), "{}");
 		mkdirSync(join(siteDir, "01-persona"), { recursive: true });
@@ -186,9 +194,22 @@ function fixtureNetwork(
 					cycle: site.cycle ?? 1,
 					revision: site.revision ?? 1,
 					repairs_used: site.repairsUsed ?? 0,
+					theme_mode: "light",
+					direction: "fixture direction",
+					palette: {},
+					fonts: [],
+					acceptance: null,
 					templates: { home: "templates/home.html" },
+					chrome: "chrome.html",
+					stylesheet: "site.css",
+					logo: "logo.svg",
+					mark: "mark.svg",
 				})
 			);
+			writeFileSync(join(designDir, "chrome.html"), site.packageChrome ?? `<html><body><header>${siteId} fixture header</header>{{{body}}}</body></html>\n`);
+			writeFileSync(join(designDir, "site.css"), `/* ${siteId} */\n`);
+			writeFileSync(join(designDir, "logo.svg"), '<svg viewBox="0 0 1 1"></svg>\n');
+			writeFileSync(join(designDir, "mark.svg"), '<svg viewBox="0 0 1 1"></svg>\n');
 			if (site.homeTemplate !== false) {
 				writeFileSync(
 					join(designDir, "templates", "home.html"),
@@ -1700,6 +1721,58 @@ describe("design-prep home rebind", () => {
 		const root = fixtureNetwork({ "site-1": { hasPackage: true, homeDisplay: false } });
 		expect(run("test-network", root).status).toBe(0);
 		expect(handoffs(root).filter((name) => name.startsWith("site-1"))).toEqual([]);
+	});
+
+	// network-text-gates criterion 5 (G7): a request reason the collector no
+	// longer sees is dropped before the repair check; a request holding only
+	// dead reasons emits no repair and is never consumed.
+	test("a request holding only dead gate reasons emits no repair and is never consumed", () => {
+		const root = fixtureNetwork({
+			"site-1": {
+				hasPackage: true,
+				reviewRequest: {
+					reasons: [
+						'SITE_PACKAGE_TEXT_REPEAT: site-1/05-design-system/site-design/chrome.html: "Gone repeat." also on site-2',
+						'SITE_PACKAGE_CSS_CONTENT: site.css: .a: content "Gone words"',
+					],
+					pairs: [["site-1", "site-2"]],
+				},
+			},
+			"site-2": { hasPackage: true },
+		});
+		expect(run("test-network", root).status).toBe(0);
+		expect(handoffs(root).filter((name) => name.startsWith("site-1"))).toEqual([]);
+		const request = JSON.parse(readFileSync(join(root, "site-1", "05-design-system", "design-review-request.json"), "utf8"));
+		expect(request.consumed_at).toBeUndefined();
+		expect(request.reasons.length).toBe(2);
+		expect(JSON.parse(readFileSync(join(root, "00-network", "homepage-design-blocked.json"), "utf8"))).toEqual([]);
+	});
+
+	test("a live gate reason still emits repair beside a kept non-gate reason", () => {
+		const shared = "Shared footer line every site.";
+		const chrome = `<html><body><footer><p>${shared}</p></footer>{{{body}}}</body></html>\n`;
+		const root = fixtureNetwork({
+			"site-1": {
+				hasPackage: true,
+				packageChrome: chrome,
+				reviewRequest: {
+					reasons: [
+						`SITE_PACKAGE_TEXT_REPEAT: site-1/05-design-system/site-design/chrome.html: "${shared}" also on site-2`,
+						'SITE_PACKAGE_CSS_CONTENT: site.css: .a: content "Gone words"',
+						"same composition as site-2",
+					],
+					pairs: [["site-1", "site-2"]],
+				},
+			},
+			"site-2": { hasPackage: true, packageChrome: chrome },
+		});
+		expect(run("test-network", root).status).toBe(0);
+		const handoff = JSON.parse(readFileSync(join(root, "00-network", "homepage-design-handoffs", "site-1.json"), "utf8"));
+		const items = handoff.inputs.repair.items as string[];
+		expect(items.some((item: string) => item.startsWith("SITE_PACKAGE_TEXT_REPEAT"))).toBe(true);
+		expect(items).toContain("same composition as site-2");
+		// the dead CSS reason is dropped before the repair list is written
+		expect(items.every((item: string) => !item.includes("Gone words"))).toBe(true);
 	});
 });
 

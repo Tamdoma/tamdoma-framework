@@ -1,0 +1,253 @@
+// text-gate.test.ts: network-text-gates criteria 1-5 and 8 against the real
+// build CLI and design-prep over a cheap 10-site network (text-gate-fixture).
+// Every run is a spawned child process under an isolated runRoot so
+// CLAUDE_PROJECT_DIR + TAMDOMA_TEST_SPEC_ROOT point at the staged network.
+
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { tmpdir } from 'node:os';
+import { dirname, join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { buildGateNetwork, DEFAULT_SITES, REPEAT_HEADER, type GateNetwork, type GateSiteSpec } from './text-gate-fixture';
+
+const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..');
+const RUN_SITES = join(REPO, '.claude', 'skills', 'dev-render-satellite', 'scripts', 'run-sites.ts');
+const DESIGN_PREP = join(REPO, '.claude', 'skills', 'design-satellite-homepage', 'scripts', 'design-prep.ts');
+
+let runRoot = '';
+let net: GateNetwork;
+
+const specRoot = (): string => join(runRoot, '.spec');
+
+const sha256File = (file: string): string => createHash('sha256').update(readFileSync(file)).digest('hex');
+
+// Recursive file inventory of a directory as rel -> sha256, for the
+// zero-write assertion (criterion 1).
+const treeSnapshot = (root: string): Map<string, string> => {
+  const out = new Map<string, string>();
+  const walk = (dir: string): void => {
+    if (!existsSync(dir)) return;
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const p = join(dir, entry.name);
+      if (entry.isDirectory()) walk(p);
+      else if (entry.isFile()) out.set(relative(root, p), sha256File(p));
+    }
+  };
+  walk(root);
+  return out;
+};
+
+const diffSnapshots = (before: Map<string, string>, after: Map<string, string>): string[] => {
+  const changed: string[] = [];
+  for (const [rel, hash] of before) if (!after.has(rel) || after.get(rel) !== hash) changed.push(rel);
+  for (const rel of after.keys()) if (!before.has(rel)) changed.push(rel);
+  return changed.sort();
+};
+
+// Link each committed .claude child into runRoot so asset reads resolve while
+// every write lands under runRoot/.spec or runRoot/seo.
+const linkClaude = (): void => {
+  mkdirSync(runRoot, { recursive: true });
+  mkdirSync(join(runRoot, '.claude'), { recursive: true });
+  for (const entry of readdirSync(join(REPO, '.claude'), { withFileTypes: true })) {
+    symlinkSync(join(REPO, '.claude', entry.name), join(runRoot, '.claude', entry.name), entry.isDirectory() ? 'dir' : 'file');
+  }
+};
+
+const childEnv = (): NodeJS.ProcessEnv => ({
+  ...process.env,
+  CLAUDE_PROJECT_DIR: runRoot,
+  TAMDOMA_TEST_SPEC_ROOT: specRoot()
+});
+
+const runSites = (args: string[] = []): { status: number; stdout: string; stderr: string } => {
+  const r = spawnSync('bun', [RUN_SITES, '--network', net.networkId, ...args], {
+    cwd: runRoot, env: childEnv(), encoding: 'utf8', timeout: 120000
+  });
+  return { status: r.status ?? -1, stdout: r.stdout ?? '', stderr: r.stderr ?? '' };
+};
+
+const runDesignPrep = (): { status: number; stdout: string; stderr: string } => {
+  const r = spawnSync('bun', [DESIGN_PREP, net.networkId, '--root', net.networkRoot], {
+    cwd: runRoot, env: childEnv(), encoding: 'utf8', timeout: 120000
+  });
+  return { status: r.status ?? -1, stdout: r.stdout ?? '', stderr: r.stderr ?? '' };
+};
+
+const reviewRequestPath = (siteId: string): string =>
+  join(net.networkRoot, siteId, '05-design-system', 'design-review-request.json');
+
+const readReviewRequest = (siteId: string): { reasons: string[]; repairs_used: number } =>
+  JSON.parse(readFileSync(reviewRequestPath(siteId), 'utf8'));
+
+const manifestPath = (siteId: string): string =>
+  join(net.networkRoot, siteId, '05-design-system', 'site-design', 'manifest.json');
+
+const bumpRepairsUsed = (siteId: string): void => {
+  const manifest = JSON.parse(readFileSync(manifestPath(siteId), 'utf8')) as Record<string, unknown>;
+  manifest.repairs_used = 1;
+  writeFileSync(manifestPath(siteId), JSON.stringify(manifest, null, 2) + '\n');
+};
+
+const handoffDir = (): string => join(net.networkRoot, '00-network', 'homepage-design-handoffs');
+const blockedPath = (): string => join(net.networkRoot, '00-network', 'homepage-design-blocked.json');
+const handoffFiles = (): string[] => existsSync(handoffDir()) ? readdirSync(handoffDir()).sort() : [];
+
+const resetNetwork = (mutate?: (sites: GateSiteSpec[]) => GateSiteSpec[]): void => {
+  rmSync(join(runRoot, 'seo'), { recursive: true, force: true });
+  rmSync(specRoot(), { recursive: true, force: true });
+  rmSync(join(runRoot, '.temp'), { recursive: true, force: true });
+  const sites = mutate === undefined ? DEFAULT_SITES : mutate(DEFAULT_SITES.map((s) => ({ ...s })));
+  net = buildGateNetwork(runRoot, 'fixture-textgate-2026-q2', sites);
+};
+
+beforeAll(() => {
+  runRoot = mkdtempSync(join(tmpdir(), 'text-gate-'));
+  linkClaude();
+  resetNetwork();
+});
+
+afterAll(() => {
+  rmSync(runRoot, { recursive: true, force: true });
+});
+
+// ---------------------------------------------------------------------------
+// criteria 1-2: refusal before any write, naming both sites, the text, the
+// writable carrier, its source file+field, owner kind and entry phase.
+// ---------------------------------------------------------------------------
+describe('build gate refusal', () => {
+  test('a cross-site package-text repeat halts NETWORK_TEXT_REPEAT before any build write', () => {
+    resetNetwork();
+    const before = treeSnapshot(join(runRoot, 'seo'));
+    const beforeSpec = treeSnapshot(specRoot());
+    const r = runSites();
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('NETWORK_TEXT_REPEAT');
+    // criterion 2: the refusal names both sites, the repeated text, the
+    // writable carrier's file+field, owner kind and the entry phase.
+    expect(r.stderr).toContain('site-9');
+    expect(r.stderr).toContain('site-10');
+    expect(r.stderr).toContain(REPEAT_HEADER);
+    expect(r.stderr).toMatch(/site-9[^\n]*network-homepage-design/);
+    expect(r.stderr).toContain('owner=writer');
+    // criterion 4: the request lands on the writable carrier only.
+    expect(existsSync(reviewRequestPath('site-9'))).toBe(true);
+    const request = readReviewRequest('site-9');
+    expect(request.reasons.some((reason) => reason.startsWith('SITE_PACKAGE_TEXT_REPEAT') && reason.includes(REPEAT_HEADER))).toBe(true);
+    expect(existsSync(reviewRequestPath('site-10'))).toBe(false);
+    // criterion 1: nothing else changed - no ledger row, no 07-build, no
+    // 00-network writes, no other request files.
+    const changed = diffSnapshots(before, treeSnapshot(join(runRoot, 'seo')));
+    expect(changed).toEqual([relative(join(runRoot, 'seo'), reviewRequestPath('site-9'))]);
+    expect(diffSnapshots(beforeSpec, treeSnapshot(specRoot()))).toEqual([]);
+  });
+
+  test('sites outside --sites are still compared', () => {
+    resetNetwork();
+    const r = runSites(['--sites', 'site-3,site-4']);
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('NETWORK_TEXT_REPEAT');
+    expect(r.stderr).toContain('site-9');
+    expect(r.stderr).toContain('site-10');
+  });
+
+  test('--dev-source carries the same gate', () => {
+    resetNetwork();
+    const r = runSites(['--dev-source']);
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('NETWORK_TEXT_REPEAT');
+  });
+
+  test('a worked site with a missing late source halts NETWORK_TEXT_INPUT naming site and file', () => {
+    resetNetwork((sites) => sites.map((s) => s.siteId === 'site-7' ? { ...s, drop: ['04-content/home-display.json'] } : s));
+    const r = runSites();
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('NETWORK_TEXT_INPUT');
+    expect(r.stderr).toContain('site-7');
+    expect(r.stderr).toContain('home-display.json');
+    expect(existsSync(reviewRequestPath('site-7'))).toBe(false);
+    expect(existsSync(reviewRequestPath('site-9'))).toBe(false);
+  });
+
+  test('an unbuilt non-worked site with a missing late source does not refuse', () => {
+    resetNetwork((sites) => sites.map((s) => s.siteId === 'site-8' ? { ...s, drop: ['04-content/home-display.json'] } : s));
+    // No repeat planted on site-8's peers: the only finding is the site-9/10
+    // pair, which would refuse, so drop it too by giving site-10 a fresh header.
+    rmSync(join(net.networkRoot, 'site-10', '05-design-system', 'site-design', 'chrome.html'));
+    writeFileSync(join(net.networkRoot, 'site-10', '05-design-system', 'site-design', 'chrome.html'),
+      '<html><body><header><h1>Unique header for site-10 now.</h1></header>{{{body}}}</body></html>\n');
+    const r = runSites(['--sites', 'site-3,site-4']);
+    expect(r.stderr).not.toContain('NETWORK_TEXT_INPUT');
+    expect(r.stderr).not.toContain('NETWORK_TEXT_REPEAT');
+    // The build proceeded past the gate and halted on the first later check
+    // (package resolution for the targeted sites).
+    expect(r.stderr).toContain('SITE_PACKAGE_MISSING');
+    expect(r.stderr).toContain('site-3');
+  });
+
+  test('a package content value that produces words refuses on the worked site and a glyph string passes', () => {
+    resetNetwork((sites) => sites.map((s) => {
+      if (s.siteId === 'site-10') return { ...s, package: { ...s.package, headerText: 'Unique header for site-10.', stylesheet: 'a::before { content: "Read more now"; }\n' } };
+      if (s.siteId === 'site-9') return { ...s, package: { ...s.package, headerText: 'Unique header for site-9.', stylesheet: 'a::before { content: "→"; }\n.b::after { content: counter(item); }\n' } };
+      return s;
+    }));
+    const r = runSites();
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('NETWORK_TEXT_REPEAT');
+    expect(r.stderr).toContain('site-10');
+    expect(r.stderr).toContain('SITE_PACKAGE_CSS_CONTENT');
+    expect(r.stderr).not.toMatch(/site-9[^\n]*SITE_PACKAGE_CSS_CONTENT/);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// criteria 4-5: the merged request routes repair to the design step; a spent
+// allowance blocks only that site; prep drops a gate reason the collector no
+// longer sees, so a cleared repeat emits no repair and the build proceeds.
+// ---------------------------------------------------------------------------
+describe('design-lane routing', () => {
+  test('the gate-written request blocks a spent carrier and a cleared repeat emits no repair then builds past the gate', () => {
+    resetNetwork();
+    // Seed the refusal once to produce the merged request.
+    expect(runSites().stderr).toContain('NETWORK_TEXT_REPEAT');
+    expect(existsSync(reviewRequestPath('site-9'))).toBe(true);
+
+    // Spent allowance (manifest): the request survives a rerun of the
+    // refusing build (merge, no clobber) and prep blocks only that site.
+    bumpRepairsUsed('site-9');
+    const rerun = runSites();
+    expect(rerun.status).toBe(1);
+    expect(rerun.stderr).toContain('NETWORK_TEXT_REPEAT');
+    expect((JSON.parse(readFileSync(manifestPath('site-9'), 'utf8')) as { repairs_used: number }).repairs_used).toBe(1);
+    const blockedPrep = runDesignPrep();
+    expect(blockedPrep.status).toBe(0);
+    const blocked = JSON.parse(readFileSync(blockedPath(), 'utf8')) as { site: string }[];
+    expect(blocked.map((row) => row.site)).toEqual(['site-9']);
+    expect(handoffFiles()).toEqual([]);
+
+    // Repair the carrier: site-9's header no longer matches site-10, so the
+    // request's reason is dead (the collector no longer sees the repeat).
+    writeFileSync(join(net.networkRoot, 'site-9', '05-design-system', 'site-design', 'chrome.html'),
+      '<html><body><header><h1>Site-9 header rewritten after refusal.</h1></header>{{{body}}}</body></html>\n');
+    // restore the allowance so a surviving reason would emit a repair
+    writeFileSync(manifestPath('site-9'), JSON.stringify({
+      ...(JSON.parse(readFileSync(manifestPath('site-9'), 'utf8')) as Record<string, unknown>),
+      repairs_used: 0
+    }, null, 2) + '\n');
+    const prep = runDesignPrep();
+    expect(prep.status).toBe(0);
+    // criterion 5: no repair for a cleared request - no handoff and no
+    // blocked row was added for site-9's dead reasons.
+    expect(handoffFiles().filter((f) => f.startsWith('site-9'))).toEqual([]);
+    const request = readReviewRequest('site-9');
+    expect((request as { consumed_at?: unknown }).consumed_at).toBeUndefined();
+
+    // The build now passes the gate and halts on the first later check.
+    const build = runSites();
+    expect(build.stderr).not.toContain('NETWORK_TEXT_REPEAT');
+    expect(build.stderr).not.toContain('NETWORK_TEXT_INPUT');
+    expect(build.stderr).toContain('SITE_PACKAGE_MISSING');
+  });
+});
