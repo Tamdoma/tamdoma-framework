@@ -71,7 +71,7 @@ import {
   type SuppliedFacts,
 } from './content-weaver-contract';
 import { loadDirection, type DirectionDoc } from './editorial-direction';
-import { pageBrief } from './page-brief';
+import { dilutorChoiceFields, pageBrief } from './page-brief';
 import { buildUpdateBlock, ideaSlug, isValidChoiceFile } from './update-units';
 import {
   requestIdFor,
@@ -574,7 +574,7 @@ function resolveSiteIdeas(
     out.units.push(unit);
     out.briefs.push({
       unit,
-      fields: { slug, page_kind: 'dilutor_choice', url_path: '/', title: 'Dilutor choice ' + idea.idea_id },
+      fields: dilutorChoiceFields(slug, idea.idea_id),
       update: {
         ...buildUpdateBlock(
           cycleId,

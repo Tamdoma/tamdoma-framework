@@ -122,6 +122,7 @@ import {
 import { ideaSlug, resolveDilutorEntry, slugify } from './update-units';
 import { loadDirection, type DirectionDoc } from './editorial-direction';
 import {
+  dilutorChoiceFields,
   pageBrief,
   type BriefFields,
   type PageBriefInputs,
@@ -2549,18 +2550,9 @@ function pageBriefInputsFor(site: SiteCtx, inputs: Inputs): PageBriefInputs {
 
 // Field derivation for a repair bucket: a manifest page reads its sitemap
 // row first and frontmatter only when the sitemap has no row (a synthesized
-// page keeps the sources it used before); a dilutor-choice bucket keeps its
-// synthetic fields. The saved prep brief supplies nothing here — only the
-// ranked window carries over (D5).
+// page keeps the sources it used before). The saved prep brief supplies
+// nothing here — only the ranked window carries over (D5).
 function briefFieldsFor(site: SiteCtx, bucket: Bucket): BriefFields {
-  if (!bucket.page_unit) {
-    return {
-      slug: bucket.slug,
-      page_kind: 'dilutor_choice',
-      url_path: '/',
-      title: 'Dilutor choice ' + bucket.slug,
-    };
-  }
   const sitemapPage = site.sitemap.pages.find((page) => page.slug === bucket.slug);
   if (sitemapPage !== undefined) {
     return {
@@ -2626,7 +2618,12 @@ function repairBrief(
   // topic_bindings plus update stay repair-side because they are not part
   // of the shared brief.
   const prep = briefsOf(site).get(bucket.slug);
-  const fields = briefFieldsFor(site, bucket);
+  const choiceEntry: CycleIdea | undefined = bucket.page_unit
+    ? undefined
+    : cycleIdeas!.find((entry) => bucket.unit_id === site.siteId + '/dilutor-choice-' + slugify(cycleId!) + '-' + slugify(entry.idea.idea_id));
+  const fields: BriefFields = bucket.page_unit
+    ? briefFieldsFor(site, bucket)
+    : dilutorChoiceFields(bucket.slug, choiceEntry!.idea.idea_id);
   const rankedWindow = fields.page_kind === 'topn_list'
     ? (briefWindow(prep) ?? windows.get(bucket.unit_id) ?? null)
     : null;
@@ -2678,7 +2675,7 @@ function repairBrief(
       sources: doc === null ? [] : [{ slug: bucket.slug, body_sha256: sha256(doc.body), body: doc.body }],
     };
   } else {
-    const entry = cycleIdeas.find((e) => bucket.unit_id === site.siteId + '/dilutor-choice-' + slugify(cycleId) + '-' + slugify(e.idea.idea_id));
+    const entry = choiceEntry;
     const sources = entry !== undefined && entry.idea.kind === 'dilutor_refresh'
       ? (entry.idea.slugs ?? swapSources(site, entry.idea.replace_url)).map((slug) => {
           const doc = siteBody(site, slug);

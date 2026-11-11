@@ -51,6 +51,10 @@ export interface BriefFields {
   subject?: string;
 }
 
+export function dilutorChoiceFields(slug: string, ideaId: string): BriefFields {
+  return { slug, page_kind: 'dilutor_choice', url_path: '/', title: 'Dilutor choice ' + ideaId };
+}
+
 export function pageBrief(
   siteId: string,
   inputs: PageBriefInputs,
