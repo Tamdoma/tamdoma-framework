@@ -8163,8 +8163,8 @@ describe('provider-ranking chain', () => {
       artifactRoot: repo.artifact,
       controlRoot: repo.control
     };
-    activateRunRoot(runRootCtx);
     const previousCwd = process.cwd();
+    activateRunRoot(runRootCtx);
     const previousProjectDir = process.env.CLAUDE_PROJECT_DIR;
     const previousSpecRoot = process.env.TAMDOMA_TEST_SPEC_ROOT;
     try {
