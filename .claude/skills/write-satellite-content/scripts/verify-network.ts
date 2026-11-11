@@ -389,6 +389,13 @@ function siteCity(config: SatelliteNetworkConfig, siteId: string): string | null
 
 // ---------- per-site context ----------
 
+function writerDilutorsBySlug(dilutors: ReturnType<typeof loadDilutors>): SiteCtx['dilutorsBySlug'] {
+  return new Map(dilutors.pages.map((page) => [
+    page.slug,
+    page.dilutors.map((dilutor) => ({ url: dilutor.url, title: dilutor.title })),
+  ]));
+}
+
 async function loadSite(
   artifactRoot: string,
   siteId: string,
@@ -442,10 +449,7 @@ async function loadSite(
   // file, so the guard is required just like the carriers loop's.
   const dilutorsFile = join(contentDir, 'dilutors.json');
   const dilutorsBySlug: SiteCtx['dilutorsBySlug'] = existsSync(dilutorsFile)
-    ? new Map(loadDilutors(dilutorsFile).pages.map((page) => [
-      page.slug,
-      page.dilutors.map((dilutor) => ({ url: dilutor.url, title: dilutor.title })),
-    ]))
+    ? writerDilutorsBySlug(loadDilutors(dilutorsFile))
     : new Map();
   const citationsFile = join(artifactRoot, '00-network', 'citations.json');
   const citations: FrozenCitation[] = existsSync(citationsFile) ? readPlanCitations(citationsFile) : [];
@@ -1302,6 +1306,7 @@ async function applyDilutorResolutions(networkId: string, site: SiteCtx, cycleId
     const plan = loadLinkPlan(join(site.contentDir, 'link-plan.json'));
     const nextDilutors = parseDilutors(applyDilutorSwaps(plan, dilutorsDoc, appliedSwaps).dilutors, dilutorsPath);
     atomicWriteIfChanged(dilutorsPath, JSON.stringify(nextDilutors, null, 2) + '\n');
+    site.dilutorsBySlug = writerDilutorsBySlug(nextDilutors);
     const isoNow = new Date().toISOString();
     for (const swap of appliedSwaps) {
       for (const slug of swap.page_slugs) {
