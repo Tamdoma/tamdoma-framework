@@ -17,6 +17,7 @@ import { assertUploadKitHeadBytes, assertReviewConfig, assertReviewWrapperMatche
 import https from "node:https";
 import http from "node:http";
 import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
 import { gzipSync } from "node:zlib";
 import { createCfRestClient, type CfRestClient } from "../scripts/libraries/cf-rest";
 import { classifyReadiness, createPublicAddressResolver, createRouteProbe, createTlsProbe, type CustomDomainReadinessDependencies, type ReadinessFacts } from "../scripts/libraries/domain-readiness";
@@ -10402,6 +10403,221 @@ test("capture defaults its settle bound to the current 30 s", async () => {
     expect(elapsed).toBeGreaterThanOrEqual(29_000);
     expect(message).toContain("30000");
     expect(message).toContain(served.url + "/hang.img");
+  } finally {
+    await served.close();
+  }
+}, 300000);
+
+// capture-observation-order criterion 1: request observation stalled
+// past the old 100 ms quiet window while the page keeps answering — the
+// capture must still record the page's requests at both widths. SIGSTOP
+// on a private browser's network service delays every request event on
+// the route-observation path; requests the page started during the stall
+// queue and announce after resume. Two shapes are driven per width. The
+// image request (new Image().src — a declarative kind the renderer-side
+// fetch/XHR counters do not count) is initiated inside the stall: under
+// the old rule the quiet window opens and closes before it ever
+// announces, so it arrives during the next width's in-flight navigation
+// and is pruned at that document's commit — lost, the same outcome as
+// the production red. The scripted trio /a /b /loaded.txt are initiated
+// right after resume: under the old rule the width's settle already
+// returned, so they initiate on the next width's document (tagged 1440)
+// or die with the previous one; under the order-proof rule they
+// initiate ahead of the proof marker — the image's announcement and the
+// trio's renderer counts keep settle open until all are observed. The
+// witness browser is private to this test — stopping a process of
+// sharedCaptureBrowser would stall every other case — and launchServer
+// exposes the browser pid the network service is located under.
+test("capture records requests whose observation stalls past the old quiet window", async () => {
+  globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => await originalFetch(input, init));
+  const trace = captureTrace();
+  const observe = { routeFetchCount: 0 };
+  let serverHits = 0;
+  const served = await serveHttp((req, res) => {
+    serverHits += 1;
+    const parsed = new URL(req.url ?? "/", "http://127.0.0.1");
+    const pathname = parsed.pathname;
+    if (pathname === "/") {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end("<!doctype html><h1>stalled observation</h1>");
+      return;
+    }
+    if (pathname === "/a" || pathname === "/b" || pathname === "/loaded.txt") {
+      res.writeHead(200, { "content-type": "text/plain" }).end(`${pathname.slice(1)}-body-${parsed.searchParams.get("w") ?? "?"}`);
+      return;
+    }
+    if (pathname === "/img") {
+      res.writeHead(200, { "content-type": "image/png" }).end(`img-body-${parsed.searchParams.get("w") ?? "?"}`);
+      return;
+    }
+    res.writeHead(404).end();
+  });
+
+  const { launchOptionsEnv } = await import("../../_shared/libraries/browser-owner/index.mjs");
+  const env: Record<string, string | undefined> = { ...process.env, ...launchOptionsEnv() };
+  delete env.DBUS_SESSION_BUS_ADDRESS;
+  const browserServer = await chromium.launchServer({ headless: true, env });
+  const browser: import("@playwright/test").Browser = await chromium.connect(browserServer.wsEndpoint());
+  const browserPid: number | undefined = browserServer.process().pid;
+  if (browserPid === undefined) throw new Error("launchServer browser process has no pid");
+
+  const processTable = (): Array<{ pid: number; ppid: number; args: string }> =>
+    execFileSync("ps", ["-eo", "pid=,ppid=,args="], { encoding: "utf8" })
+      .split("\n")
+      .map((line) => line.match(/^\s*(\d+)\s+(\d+)\s+(.*)$/))
+      .filter((m): m is RegExpMatchArray => m !== null)
+      .map((m) => ({ pid: Number(m[1]), ppid: Number(m[2]), args: m[3] }));
+  const descendantOfBrowser = (rows: Array<{ pid: number; ppid: number; args: string }>, pid: number): boolean => {
+    const ppidOf = new Map(rows.map((row) => [row.pid, row.ppid]));
+    for (let cur: number = pid; cur !== 0; cur = ppidOf.get(cur) ?? 0) {
+      if (cur === browserPid) return true;
+    }
+    return false;
+  };
+
+  let networkPid = -1;
+  const stalls: number[] = [];
+  let stallRoundTrips = 0;
+  const originalNewContext: typeof browser.newContext = browser.newContext.bind(browser);
+  const newContextSpy = spyOn(browser, "newContext");
+  try {
+    // Warm one page so the network service exists before it is located.
+    const warmup = await browser.newPage();
+    await warmup.goto(`${served.url}/`);
+    await warmup.close();
+    const warmupHits: number = serverHits;
+    for (let attempt = 0; attempt < 100 && networkPid === -1; attempt += 1) {
+      const rows = processTable();
+      const hit = rows.find((row) => row.args.includes("network.mojom.NetworkService") && descendantOfBrowser(rows, row.pid));
+      if (hit !== undefined) networkPid = hit.pid;
+      else await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    if (networkPid === -1) throw new Error(`no network.mojom.NetworkService descendant of browser pid ${browserPid}`);
+
+    // The stall driver attaches inside the newContext spy so its load
+    // listener registers before captureRoute's: at each document's load it
+    // stops the network service, proves the renderer still answers a
+    // round-trip, initiates the three witness requests first inside the
+    // stall, holds ~350 ms (past the old 100 ms window), then resumes.
+    // SIGCONT and the trio gate also release on failure so a dead page
+    // never leaves a stopped process behind.
+    newContextSpy.mockImplementation(async (options): Promise<BrowserContext> => {
+      const context: BrowserContext = await originalNewContext(options);
+      context.on("page", (page: Page) => {
+        trace.attach(page);
+        page.on("load", () => {
+          if (networkPid === -1) return;
+          try {
+            process.kill(networkPid, "SIGSTOP");
+          } catch {
+            return;
+          }
+          stalls.push(Date.now());
+          void (async (): Promise<void> => {
+            await page.evaluate(() => 1);
+            stallRoundTrips += 1;
+            await page.evaluate(async (): Promise<void> => {
+              const w: number = innerWidth;
+              const img = new Image();
+              img.src = `/img?w=${w}`;
+              const until: number = Date.now() + 350;
+              while (Date.now() < until) await new Promise((resolve) => setTimeout(resolve, 0));
+            });
+            try {
+              process.kill(networkPid, "SIGCONT");
+            } catch {
+              // service exited with the browser
+            }
+            // The trio initiate right after resume: past the old rule's
+            // settle return (the viewport is already the next width's
+            // and its document commits behind the stalled navigation),
+            // inside the order proof's still-open epoch (same document).
+            void page.evaluate((): void => {
+              const w: number = innerWidth;
+              void fetch(`/a?w=${w}`).then(() => fetch(`/b?w=${w}`)).catch(() => undefined);
+              void fetch(`/loaded.txt?w=${w}`).catch(() => undefined);
+            }).catch(() => undefined);
+          })().catch(() => {
+            try {
+              process.kill(networkPid, "SIGCONT");
+            } catch {
+              // service exited with the browser
+            }
+          });
+        });
+      });
+      return context;
+    });
+
+    const capture = await captureSite({ baseUrl: served.url, routes: ["/"], browser }, observe);
+    trace.mark("captureSite returned");
+    const responses = capture.routes["/"].responses;
+    for (const width of ["390", "1440"]) {
+      for (const label of ["a", "b", "loaded.txt", "img"]) {
+        const record = responses.find((r) => {
+          const u = new URL(r.url);
+          return u.pathname === `/${label}` && u.searchParams.get("w") === width;
+        });
+        expect(record?.sha256, trace.render()).toBe(createHash("sha256").update(`${label}-body-${width}`).digest("hex"));
+      }
+    }
+    // Criteria 1's stalls ran for both widths with the page answering
+    // round-trips, and criterion 6: the order proof's own traffic never
+    // appears in the result — no marker URL in responses and the fetch
+    // count covers only requests that reached the server.
+    expect(stalls.length).toBe(2);
+    expect(stallRoundTrips).toBe(2);
+    expect(responses.every((r) => !r.url.includes("capture-order"))).toBe(true);
+    expect(observe.routeFetchCount).toBe(serverHits - warmupHits);
+  } finally {
+    newContextSpy.mockRestore();
+    if (networkPid !== -1) {
+      try {
+        process.kill(networkPid, "SIGCONT");
+      } catch {
+        // already resumed or gone
+      }
+    }
+    await browser.close();
+    await browserServer.close();
+    await served.close();
+  }
+}, 300000);
+
+// capture-observation-order criteria 4 and 5: with a page task held
+// blocked, the settle bound rejects without waiting for that task, leaves
+// no unhandled rejection and cancels the pending order proof. The proof's
+// page call queues behind the blocking task at the bound, and the bound
+// message names only requests the capture observed — with nothing pending
+// its list is empty and the proof's own marker is never named.
+test("capture enforces its settle bound while a page task blocks the order proof", async () => {
+  globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => await originalFetch(input, init));
+  const served = await serveHttp((req, res) => {
+    const pathname: string = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
+    if (pathname === "/") {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(
+        "<!doctype html><script>"
+          + "addEventListener('load', () => { const until = Date.now() + 2500; while (Date.now() < until) {} });"
+          + "</script>",
+      );
+      return;
+    }
+    res.writeHead(404).end();
+  });
+  try {
+    const started = Date.now();
+    const failure = await captureSite({ baseUrl: served.url, routes: ["/"], browser: sharedCaptureBrowser, settleTimeout: 500 }).then(
+      () => {
+        throw new Error("captureSite resolved despite blocked page work");
+      },
+      (err: unknown) => err,
+    );
+    const elapsed = Date.now() - started;
+    const message = String(failure instanceof Error ? failure.message : failure);
+    expect(message).toContain('"/"');
+    expect(message).toContain("390");
+    expect(message).not.toContain("capture-order");
+    expect(elapsed).toBeLessThan(1800);
+    await expectNoUnhandledRejection();
   } finally {
     await served.close();
   }
