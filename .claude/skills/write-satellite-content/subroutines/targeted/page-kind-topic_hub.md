@@ -17,7 +17,7 @@ Every `##` heading you write is written for the reader: choose headings a reader
 Duties:
 
 - Open by defining the topic in the `editorial_identity.voice` voice, prose only.
-- List the brief's `children[]`, one `[title](url)` Markdown link each — every child is linked at least once, each `children[]` entry on its `title` and `url`. Children differ through supplied facts only.
+- List the brief's `children[]` using their supplied `url` values so every child is linked at least once. Choose the link text and how often to repeat a child link. Children differ through supplied facts only.
 - Guide readers to the next internal topic or action without inventing links.
 
 When the brief carries `client_link`, emit `[[BODY_LINK_HOST]]` where the planned anchor fits the page and the writing brief's client-link rule allows.

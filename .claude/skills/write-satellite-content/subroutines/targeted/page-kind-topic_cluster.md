@@ -14,7 +14,7 @@ Every `##` heading you write is written for the reader: choose headings a reader
 Duties:
 
 - Introduce the topic cluster.
-- List the brief's `children[]`, one `[title](url)` Markdown link each — every child is linked at least once, each `children[]` entry on its `title` and `url`. Children differ through supplied facts only.
+- List the brief's `children[]` using their supplied `url` values so every child is linked at least once. Choose the link text and how often to repeat a child link. Children differ through supplied facts only.
 - Guidance that ties the questions together.
 - Related topics when the input supplies them.
 
