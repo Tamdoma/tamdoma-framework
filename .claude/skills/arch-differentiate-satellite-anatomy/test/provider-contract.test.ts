@@ -8,7 +8,7 @@
 // through one definition: stubbing the shared check flips every script's
 // verdict on the same input.
 
-import { describe, expect, test, mock } from 'bun:test';
+import { describe, expect, test, spyOn } from 'bun:test';
 import { readFileSync, mkdtempSync, writeFileSync, rmSync } from 'fs';
 import { tmpdir } from 'os';
 import path from 'path';
@@ -151,36 +151,36 @@ describe('one rule in all three scripts', () => {
 
   // The single-definition guarantee: stub the shared check and every script's
   // verdict flips on the same dossier. The module import is lazy so the
-  // file's rule cases still run while the module is absent.
+  // file's rule cases still run while the module is absent. spyOn is the
+  // planned fallback mechanism: bun's mock.module stub survives restore and
+  // re-registration, leaking into the next test; a spy on the namespace
+  // restores cleanly.
   test('all three scripts evaluate dossiers through the shared check', async () => {
     const providerRanking = await import(sharedRankingPath);
+    const spy = spyOn(providerRanking, 'checkProviderRanking');
     const doc = structuredClone(dossier);
     const geo = denver(doc);
     geo.ranking.order = [geo.ranking.order[1], geo.ranking.order[0], ...geo.ranking.order.slice(2)];
     const badPath = writeDossier(doc);
     const goodPath = writeDossier(dossier);
     try {
-      mock.module(sharedRankingPath, () => ({
-        ...providerRanking,
-        checkProviderRanking: () => null,
-      }));
+      spy.mockReturnValue(null);
       expect(() => validateProviders(doc)).not.toThrow();
       expect(() => generateSitemap(denverInput(badPath))).not.toThrow();
       expect(() => loadProvidersDossier(badPath)).not.toThrow();
-      mock.restore();
-
-      mock.module(sharedRankingPath, () => ({
-        ...providerRanking,
-        checkProviderRanking: () => 'forced violation',
-      }));
+      spy.mockReturnValue('forced violation');
       expect(() => validateProviders(dossier)).toThrow(/forced violation/);
-      expect(() => generateSitemap(denverInput(goodPath))).toThrow(/forced violation/);
+      try {
+        generateSitemap(denverInput(goodPath));
+        expect.unreachable('generateSitemap must refuse');
+      } catch (error) {
+        expect((error as SitemapGenerationError).details.reason).toBe('forced violation');
+      }
       expect(() => loadProvidersDossier(goodPath)).toThrow(/forced violation/);
-      mock.restore();
     } finally {
+      spy.mockRestore();
       rmSync(path.dirname(badPath), { recursive: true, force: true });
       rmSync(path.dirname(goodPath), { recursive: true, force: true });
-      mock.restore();
     }
   });
 
