@@ -70,6 +70,12 @@ const batchHandoff = (name: string, items: Record<string, unknown>[]): string =>
   });
 
 describe('finding records', () => {
+  test('records carry the repair kind consumed by dispatch', () => {
+    for (const [code, record] of Object.entries(FINDING_RECORDS)) {
+      expect(record).toHaveProperty('kind', ITEM_KIND[code as keyof typeof ITEM_KIND]);
+    }
+  });
+
   test('the record map covers every repairable emitted code once', () => {
     expect(Object.keys(FINDING_RECORDS).sort()).toEqual(Object.keys(ITEM_KIND).sort());
     for (const [code, record] of Object.entries(FINDING_RECORDS)) {
