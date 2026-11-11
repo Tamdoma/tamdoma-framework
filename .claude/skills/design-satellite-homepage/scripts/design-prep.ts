@@ -62,6 +62,7 @@ import { ChromeCopyHalt, parseChromeJson, sectionRoots } from '../../_shared/lib
 import { DESIGN_REPAIR_ALLOWANCE } from '../../_shared/libraries/homepage-design';
 import {
 	designPlanInputs,
+	isDesignRequestConsumed,
 	planInputsDiffer,
 	readDesignPlanInputsRecord,
 	SITE_PACKAGE_DIR,
@@ -233,14 +234,6 @@ function consume(path: string, at: string, siteId: string, revision: number): vo
 		consumed_at: record.consumed_at ?? at,
 		design_revisions: { ...record.design_revisions, [siteId]: revision },
 	});
-}
-
-function isConsumed(record: RequestFile | null, siteId: string, revision: number): boolean {
-	if (record === null) return true;
-	if (record.consumed_at === undefined) return false;
-	if (record.design_revisions === undefined) return true;
-	const target: number | undefined = record.design_revisions[siteId];
-	return target !== undefined && revision >= target;
 }
 
 // A finished run's log under its own DONE rule, the same frontmatter fields
@@ -556,7 +549,7 @@ for (const { site_id: siteId } of config.sites) {
 	const bindingRepair = readJsonIf<{ missing?: string; binding?: string; evidence?: string; photo_gate_completed_at?: string } & RequestFile>(bindingRepairPath);
 	const reviewRequest = readJsonIf<{ reasons?: string[] } & RequestFile>(reviewRequestPath);
 	const hasDisplayCopy = existsSync(join(siteRoot, '04-content', 'home-display.json'));
-	const operatorRedesign: boolean = operatorNamed.has(siteId) && !isConsumed(designRequest, siteId, currentRevision);
+	const operatorRedesign: boolean = operatorNamed.has(siteId) && !isDesignRequestConsumed(designRequest, siteId, currentRevision);
 
 	// Repair units require a package: a package-less site with a pending
 	// request falls through to create/skip by the D5 rule. repairCycle
@@ -639,7 +632,7 @@ for (const { site_id: siteId } of config.sites) {
 
 	if (repair === 'not-repair' && !affectedSiteIds.has(siteId)) continue;
 
-	if (repair === 'not-repair' && pkg !== null && bindingRepair !== null && !isConsumed(bindingRepair, siteId, currentRevision)) {
+	if (repair === 'not-repair' && pkg !== null && bindingRepair !== null && !isDesignRequestConsumed(bindingRepair, siteId, currentRevision)) {
 		if (bindingRepair.missing === 'copy' && !hasDisplayCopy) {
 			emitDisplayCopyHandoff(siteId);
 			prep.needs_display_copy.push(siteId);
@@ -654,7 +647,7 @@ for (const { site_id: siteId } of config.sites) {
 		repair = { reasons, revision: pkg.revision + 1, repairs_used: 1 };
 		repairCycle = pkg.cycle;
 		requestPath = bindingRepairPath;
-	} else if (repair === 'not-repair' && pkg !== null && reviewRequest !== null && !isConsumed(reviewRequest, siteId, currentRevision)) {
+	} else if (repair === 'not-repair' && pkg !== null && reviewRequest !== null && !isDesignRequestConsumed(reviewRequest, siteId, currentRevision)) {
 		reasons = reviewRequest.reasons ?? [];
 		repair = { reasons, revision: pkg.revision + 1, repairs_used: 1 };
 		repairCycle = pkg.cycle;

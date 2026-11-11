@@ -73,8 +73,10 @@ import { ArtifactLoadStop } from '../../_shared/libraries/artifact-contract';
 import {
   designPlanInputsDoc,
   hasSitePackage,
+  isDesignRequestConsumed,
   planInputsDiffer,
-  readDesignPlanInputsRecord
+  readDesignPlanInputsRecord,
+  SITE_PACKAGE_DIR
 } from '../../_shared/libraries/site-design';
 import {
   renderSiteSchema,
@@ -922,10 +924,11 @@ async function planPreviewReport(args: PreviewReportArgs): Promise<string> {
   // runs, evaluated against the proposed tree (staged or stageDir bytes,
   // the recorded file where neither exists).
   const designRequestPath = join(cli.artifactRoot, '00-network', 'homepage-design-request.json');
-  let designRequest: { operator_named_sites?: unknown } | null = null;
+  type DesignRequest = { operator_named_sites?: unknown; consumed_at?: string; design_revisions?: Record<string, number> };
+  let designRequest: DesignRequest | null = null;
   if (existsSync(designRequestPath)) {
     try {
-      designRequest = JSON.parse(readFileSync(designRequestPath, 'utf8')) as { operator_named_sites?: unknown };
+      designRequest = JSON.parse(readFileSync(designRequestPath, 'utf8')) as DesignRequest;
     } catch {
       designRequest = null;
     }
@@ -952,7 +955,12 @@ async function planPreviewReport(args: PreviewReportArgs): Promise<string> {
     } else if (planInputsDiffer(readDesignPlanInputsRecord(root), designPlanInputsDoc(personaBytes, sitemapBytes))) {
       reasons.push('plan inputs changed');
     }
-    if (operatorNamedSites.has(siteId)) reasons.push('operator request');
+    if (operatorNamedSites.has(siteId)) {
+      const revision: number = hasSitePackage(root)
+        ? (JSON.parse(readFileSync(join(root, SITE_PACKAGE_DIR, 'manifest.json'), 'utf8')) as { revision: number }).revision
+        : 0;
+      if (!isDesignRequestConsumed(designRequest, siteId, revision)) reasons.push('operator request');
+    }
     if (reasons.length > 0) designRedoLines.push('homepage design redo: ' + siteId + ' (' + reasons.join(', ') + ')');
   }
   lines.push(designRedoLines.length === 0 ? 'homepage design redo: none' : designRedoLines.join('\n'));

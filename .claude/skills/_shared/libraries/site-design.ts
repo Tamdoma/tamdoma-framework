@@ -1094,6 +1094,18 @@ export function sitePackageHashSync(siteRoot: string): string {
 
 export const DESIGN_PLAN_INPUTS_FILE = 'plan-inputs.json';
 
+export function isDesignRequestConsumed(
+  record: { consumed_at?: string; design_revisions?: Record<string, number> } | null,
+  siteId: string,
+  revision: number
+): boolean {
+  if (record === null) return true;
+  if (record.consumed_at === undefined) return false;
+  if (record.design_revisions === undefined) return true;
+  const target: number | undefined = record.design_revisions[siteId];
+  return target !== undefined && revision >= target;
+}
+
 export interface DesignPlanInputs {
   site_name: string | null;
   page_paths: string[];
