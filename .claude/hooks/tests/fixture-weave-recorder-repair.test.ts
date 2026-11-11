@@ -10,7 +10,7 @@ import { parseMarkdownDocument } from '../../skills/write-satellite-content/scri
 const repo: string = path.resolve(import.meta.dir, '../../..');
 const recorderRel: string = '.claude/workflow/scripts/record-fixture-weave.ts';
 const fixtureRel: string = '.claude/workspaces/seo/satellite-network/test/fixture-network';
-const grant: string = 'fixture-weave re-record under the 2026-11-05 operator grant';
+const grant: string = 'fixture-weave re-record under the 2026-11-11 operator grant';
 const roots: string[] = [];
 
 afterEach((): void => {
@@ -153,9 +153,9 @@ function fixtureBytes(root: string): Map<string, string> {
   return bytes;
 }
 
-function runRecorder(root: string, units: string): { code: number; stderr: string; stdout: string } {
+function runRecorder(root: string, units: string, params: string[] = []): { code: number; stderr: string; stdout: string } {
   const result: ReturnType<typeof Bun.spawnSync> = Bun.spawnSync({
-    cmd: [process.execPath, '--preload', path.join(root, 'preload.ts'), path.join(root, recorderRel), '--grant', grant, '--units', units],
+    cmd: [process.execPath, '--preload', path.join(root, 'preload.ts'), path.join(root, recorderRel), '--grant', grant, '--units', units, ...params],
     cwd: root,
     stdout: 'pipe',
     stderr: 'pipe',
@@ -183,7 +183,7 @@ mock.module(replayPath, () => ({ ...replay,
 }));
 `);
   const before: Map<string, string> = fixtureBytes(root);
-  const result: ReturnType<typeof runRecorder> = runRecorder(root, 'site-3/our-story');
+  const result: ReturnType<typeof runRecorder> = runRecorder(root, 'site-3/our-story', ['--max-sessions', '4']);
   expect(result.code).toBe(1);
   expect(result.stderr).toContain('new findings outside named units');
   expect(fs.readFileSync(path.join(root, 'events.jsonl'), 'utf8').trim().split('\n').map((line: string): string => JSON.parse(line) as string))
@@ -254,14 +254,17 @@ mock.module(replayPath, () => ({ ...replay,
   },
 }));
 `);
-  const result: ReturnType<typeof runRecorder> = runRecorder(root, 'site-3/our-story');
+  const result: ReturnType<typeof runRecorder> = runRecorder(root, 'site-3/our-story', ['--max-sessions', '4']);
   expect(result.stderr).toBe('');
   expect(result.code).toBe(0);
   expect(fs.readFileSync(path.join(root, 'events.jsonl'), 'utf8').trim().split('\n').map((line: string): string => JSON.parse(line) as string))
     .toEqual(['verify-untouched', 'batch', 'verify-written', 'repair', 'verify-repaired', 'judgment', 'verify-repaired']);
   // The recording landed: the named unit's write-back files exist with the
-  // run's bytes, and only manifest/meta moved beside them.
-  expect(fs.existsSync(path.join(root, fixtureRel, 'sites/site-3/04-content/recording-meta.json'))).toBe(true);
+  // run's bytes, and only manifest/meta moved beside them. Its capture
+  // command records the session limit the run was given.
+  const meta: { capture_command: string[] } = JSON.parse(fs.readFileSync(path.join(root, fixtureRel, 'sites/site-3/04-content/recording-meta.json'), 'utf8'));
+  expect(meta.capture_command).toContain('--max-sessions');
+  expect(meta.capture_command).toContain('4');
 }, 30_000);
 
 // Residue variant: the post-repair round still flags an unnamed unit, so the
@@ -315,7 +318,7 @@ mock.module(replayPath, () => ({ ...replay,
 }));
 `);
   const before: Map<string, string> = fixtureBytes(root);
-  const result: ReturnType<typeof runRecorder> = runRecorder(root, 'site-3/our-story');
+  const result: ReturnType<typeof runRecorder> = runRecorder(root, 'site-3/our-story', ['--max-sessions', '4']);
   expect(result.code).toBe(1);
   expect(result.stderr).toContain('new findings outside named units');
   const events: string[] = fs.readFileSync(path.join(root, 'events.jsonl'), 'utf8').trim().split('\n').map((line: string): string => JSON.parse(line) as string);
@@ -366,7 +369,7 @@ mock.module(replayPath, () => ({ ...replay,
 }));
 `);
   const before: Map<string, string> = fixtureBytes(root);
-  const result: ReturnType<typeof runRecorder> = runRecorder(root, 'site-3/chrome');
+  const result: ReturnType<typeof runRecorder> = runRecorder(root, 'site-3/chrome', ['--max-sessions', '4']);
   expect(result.code).toBe(1);
   expect(result.stderr).toContain('PROOF_CHROME_REPAIR_REACHED');
   expect(fs.readFileSync(path.join(root, 'events.jsonl'), 'utf8').trim().split('\n').map((line: string): string => JSON.parse(line) as string))
@@ -411,7 +414,7 @@ mock.module(replayPath, () => ({ ...replay,
 }));
 `);
   const before: Map<string, string> = fixtureBytes(root);
-  const result: ReturnType<typeof runRecorder> = runRecorder(root, 'site-1/awards-and-recognition,site-2/licensed-bonded-and-insured,site-3/our-story');
+  const result: ReturnType<typeof runRecorder> = runRecorder(root, 'site-1/awards-and-recognition,site-2/licensed-bonded-and-insured,site-3/our-story', ['--max-sessions', '24']);
   expect(result.code).toBe(1);
   expect(result.stderr).toContain('UNEXPECTED_PAID_LAUNCH');
   const events: string[] = fs.readFileSync(path.join(root, 'events.jsonl'), 'utf8').trim().split('\n').map((line: string): string => JSON.parse(line) as string);
@@ -473,7 +476,7 @@ mock.module(replayPath, () => ({ ...replay,
 }));
 `);
   const before: Map<string, string> = fixtureBytes(root);
-  const result: ReturnType<typeof runRecorder> = runRecorder(root, 'site-3/our-story');
+  const result: ReturnType<typeof runRecorder> = runRecorder(root, 'site-3/our-story', ['--max-sessions', '4']);
   expect(result.stderr).toBe('');
   expect(result.code).toBe(0);
   expect(fs.readFileSync(path.join(root, 'events.jsonl'), 'utf8').trim().split('\n').map((line: string): string => JSON.parse(line) as string))
@@ -492,4 +495,232 @@ mock.module(replayPath, () => ({ ...replay,
     const writeBack = /\/(briefs|pages|evidence)\/our-story\.(json|md)$/.test(file);
     if (!file.endsWith('/weave-manifest.json') && !file.endsWith('/recording-meta.json') && !writeBack) expect(after.get(file)).toBe(hash);
   }
+}, 30_000);
+
+// weave-recorder-session-limit: helpers and criterion-3 deliberate breaks.
+// Each case runs the real recorder under the mock seams and proves the run
+// launches exactly --max-sessions sessions, the next one never starts, and
+// the scratch consumer and fixture tree are untouched. runBun stays real
+// (advanceOrdinary reaches it internally); only the create-emission label is
+// stubbed so the case controls how many create handoffs exist.
+
+function events(root: string): string[] {
+  const file: string = path.join(root, 'events.jsonl');
+  if (!fs.existsSync(file)) return [];
+  return fs.readFileSync(file, 'utf8').trim().split('\n').map((line: string): string => JSON.parse(line) as string);
+}
+
+function scratchRoot(stdout: string): string {
+  return stdout.match(/^.*scratch root: (\S+)/m)?.[1] ?? '';
+}
+
+test('session limit trips on a create batch over the limit', (): void => {
+  const root: string = recordingFixture(`
+const tracePath: string = path.join(repo, '.claude/workflow/scripts/lib/session-trace.ts');
+const traceModule = await import(tracePath);
+mock.module(tracePath, () => ({ ...traceModule,
+  checkChildTier: () => ({ pass: true, failure: null }),
+  launchSkillSessionAsync: async () => {
+    recordEvent('batch');
+    return { done: Promise.resolve({ argv: [], cwd: '', session_id: 'stub-batch', dispatches: [] }) };
+  },
+}));
+mock.module(replayPath, () => ({ ...replay,
+  advanceChecked: (cwd: string, from: string, _flag: string, _arg: string, to: string) => replay.advanceOrdinary(cwd, from, to),
+  runBatchChunk: async (_c: object, _p: object, _ph: string, jobs: object[], seams: { launch: (job: object) => Promise<unknown> }) => {
+    for (const job of jobs) await seams.launch(job);
+    return [];
+  },
+  runRepairSession: async () => { recordEvent('repair'); refuseLaunch(); },
+  launchChecked: async () => { recordEvent('judgment'); refuseLaunch(); },
+  runBun: (args: string[], cwd: string, label: string) => {
+    if (label === 'batch-lane create round-2') {
+      const roundDir: string = path.join(replay.consumerPaths(cwd, 'fixture-network-2026-q1').controlRoot, 'content-handoffs', 'round-2');
+      fs.mkdirSync(roundDir, { recursive: true });
+      fs.writeFileSync(path.join(roundDir, 'a.json'), '{}');
+      fs.writeFileSync(path.join(roundDir, 'b.json'), '{}');
+      return { code: 0, stdout: '', stderr: '' };
+    }
+    return replay.runBun(args, cwd, label);
+  },
+  spawnBun: (args: string[], cwd: string) => {
+    if (!args[0].endsWith('verify-network.ts')) return replay.spawnBun(args, cwd);
+    recordEvent('verify');
+    const handoff = JSON.parse(fs.readFileSync(args[2], 'utf8'));
+    fs.mkdirSync(handoff.outputs.report_dir, { recursive: true });
+    fs.writeFileSync(path.join(handoff.outputs.report_dir, 'repairs.json'), JSON.stringify({ repairs: [] }));
+    return { code: 0, stdout: '', stderr: '' };
+  },
+}));
+`);
+  const before: Map<string, string> = fixtureBytes(root);
+  const result: ReturnType<typeof runRecorder> = runRecorder(root, 'site-3/our-story', ['--max-sessions', '1']);
+  expect(result.code).toBe(1);
+  expect(result.stderr).toContain('session guard: session 2 exceeds --max-sessions 1');
+  expect(events(root)).toEqual(['verify', 'batch']);
+  expect(fs.existsSync(scratchRoot(result.stdout))).toBe(false);
+  expect(fixtureBytes(root)).toEqual(before);
+}, 30_000);
+
+test('session limit trips on a repair batch over the limit', (): void => {
+  const root: string = recordingFixture(`
+const tracePath: string = path.join(repo, '.claude/workflow/scripts/lib/session-trace.ts');
+const traceModule = await import(tracePath);
+mock.module(tracePath, () => ({ ...traceModule,
+  checkChildTier: () => ({ pass: true, failure: null }),
+  launchSkillSessionAsync: async () => {
+    recordEvent('batch');
+    return { done: Promise.resolve({ argv: [], cwd: '', session_id: 'stub-batch', dispatches: [] }) };
+  },
+}));
+mock.module(replayPath, () => ({ ...replay,
+  advanceChecked: (cwd: string, from: string, _flag: string, _arg: string, to: string) => replay.advanceOrdinary(cwd, from, to),
+  runBatchChunk: async (_c: object, _p: object, _ph: string, jobs: object[], seams: { launch: (job: object) => Promise<unknown> }) => {
+    for (const job of jobs) await seams.launch(job);
+    return [];
+  },
+  runRepairSession: async () => { recordEvent('repair'); refuseLaunch(); },
+  launchChecked: async () => { recordEvent('judgment'); refuseLaunch(); },
+  runBun: (args: string[], cwd: string, label: string) => {
+    if (label === 'batch-lane create round-2') {
+      const roundDir: string = path.join(replay.consumerPaths(cwd, 'fixture-network-2026-q1').controlRoot, 'content-handoffs', 'round-2');
+      fs.mkdirSync(roundDir, { recursive: true });
+      fs.writeFileSync(path.join(roundDir, 'a.json'), '{}');
+      return { code: 0, stdout: '', stderr: '' };
+    }
+    return replay.runBun(args, cwd, label);
+  },
+  spawnBun: (args: string[], cwd: string) => {
+    if (!args[0].endsWith('verify-network.ts')) return replay.spawnBun(args, cwd);
+    recordEvent('verify');
+    const handoff: { id: string; inputs: { network_root: string }; outputs: { report_dir: string; log_path: string } } = JSON.parse(fs.readFileSync(args[2], 'utf8'));
+    const network: string = replay.consumerPaths(cwd, 'fixture-network-2026-q1').artifactRoot;
+    const repairs: object[] = args[2].endsWith('content-verify-baseline.json')
+      ? []
+      : [{ unit_id: 'site-3/our-story', path: 'site-3/04-content/pages/our-story.md', spec_path: path.join(network, 'site-3/04-content/briefs/our-story.json'), group: 'site-3', kind: 'paragraphs', items: ['body_h1: flagged once'] }];
+    fs.mkdirSync(handoff.outputs.report_dir, { recursive: true });
+    fs.writeFileSync(path.join(handoff.outputs.report_dir, 'repairs.json'), JSON.stringify({ blueprint: 'satellite-network-v2', gate_handoff_id: handoff.id, output_dir: handoff.inputs.network_root, repairs }));
+    const gateLog: string = path.join(cwd, handoff.outputs.log_path);
+    fs.mkdirSync(path.dirname(gateLog), { recursive: true });
+    fs.writeFileSync(gateLog, ['---', 'skill: write-satellite-content', 'result: DONE', 'coverage: complete', '---'].join('\\n'));
+    return { code: 0, stdout: '', stderr: '' };
+  },
+}));
+`);
+  const before: Map<string, string> = fixtureBytes(root);
+  const result: ReturnType<typeof runRecorder> = runRecorder(root, 'site-3/our-story', ['--max-sessions', '1']);
+  expect(result.code).toBe(1);
+  expect(result.stderr).toContain('session guard: session 2 exceeds --max-sessions 1');
+  expect(events(root)).toEqual(['verify', 'batch', 'verify']);
+  expect(fs.existsSync(scratchRoot(result.stdout))).toBe(false);
+  expect(fixtureBytes(root)).toEqual(before);
+}, 30_000);
+
+test('session limit trips on a copy judgment over the limit', (): void => {
+  const root: string = recordingFixture(`
+const tracePath: string = path.join(repo, '.claude/workflow/scripts/lib/session-trace.ts');
+const traceModule = await import(tracePath);
+mock.module(tracePath, () => ({ ...traceModule,
+  checkChildTier: () => ({ pass: true, failure: null }),
+  launchSkillSessionAsync: async () => {
+    recordEvent('batch');
+    return { done: Promise.resolve({ argv: [], cwd: '', session_id: 'stub-batch', dispatches: [] }) };
+  },
+}));
+mock.module(replayPath, () => ({ ...replay,
+  advanceChecked: (cwd: string, from: string, _flag: string, _arg: string, to: string) => replay.advanceOrdinary(cwd, from, to),
+  runBatchChunk: async (_c: object, _p: object, _ph: string, jobs: object[], seams: { launch: (job: object) => Promise<unknown> }) => {
+    for (const job of jobs) await seams.launch(job);
+    return [];
+  },
+  runRepairSession: async () => { recordEvent('repair'); refuseLaunch(); },
+  launchChecked: async (launch: { consumer: string }) => {
+    recordEvent('judgment');
+    return { argv: [], cwd: launch.consumer, session_id: 'judgment-proof', dispatches: [{ skill: 'write-satellite-content' }] };
+  },
+  runBun: (args: string[], cwd: string, label: string) => {
+    if (label === 'batch-lane create round-2') {
+      const roundDir: string = path.join(replay.consumerPaths(cwd, 'fixture-network-2026-q1').controlRoot, 'content-handoffs', 'round-2');
+      fs.mkdirSync(roundDir, { recursive: true });
+      fs.writeFileSync(path.join(roundDir, 'a.json'), '{}');
+      return { code: 0, stdout: '', stderr: '' };
+    }
+    return replay.runBun(args, cwd, label);
+  },
+  spawnBun: (args: string[], cwd: string) => {
+    if (!args[0].endsWith('verify-network.ts')) return replay.spawnBun(args, cwd);
+    recordEvent('verify');
+    const handoff = JSON.parse(fs.readFileSync(args[2], 'utf8'));
+    fs.mkdirSync(handoff.outputs.report_dir, { recursive: true });
+    if (args[2].endsWith('content-verify-gate-2.json')) {
+      return { code: 1, stdout: '', stderr: 'COPY_VERDICT_MISSING: no copy-verdict.json' };
+    }
+    fs.writeFileSync(path.join(handoff.outputs.report_dir, 'repairs.json'), JSON.stringify({ repairs: [] }));
+    return { code: 0, stdout: '', stderr: '' };
+  },
+}));
+`);
+  const before: Map<string, string> = fixtureBytes(root);
+  const result: ReturnType<typeof runRecorder> = runRecorder(root, 'site-3/our-story', ['--max-sessions', '2']);
+  expect(result.code).toBe(1);
+  expect(result.stderr).toContain('session guard: session 3 exceeds --max-sessions 2');
+  expect(events(root)).toEqual(['verify', 'batch', 'verify', 'judgment', 'verify']);
+  expect(fs.existsSync(scratchRoot(result.stdout))).toBe(false);
+  expect(fixtureBytes(root)).toEqual(before);
+}, 30_000);
+
+// Criterion 5: the copy-judgment ceiling still stops a run at 2 judgments
+// when --max-sessions is set higher (24). Two judgments launch; the third
+// refuses on the existing bound.
+test('judgment ceiling stops a third copy judgment above the session limit', (): void => {
+  const root: string = recordingFixture(`
+const tracePath: string = path.join(repo, '.claude/workflow/scripts/lib/session-trace.ts');
+const traceModule = await import(tracePath);
+mock.module(tracePath, () => ({ ...traceModule,
+  checkChildTier: () => ({ pass: true, failure: null }),
+  launchSkillSessionAsync: async () => {
+    recordEvent('batch');
+    return { done: Promise.resolve({ argv: [], cwd: '', session_id: 'stub-batch', dispatches: [] }) };
+  },
+}));
+mock.module(replayPath, () => ({ ...replay,
+  advanceChecked: (cwd: string, from: string, _flag: string, _arg: string, to: string) => replay.advanceOrdinary(cwd, from, to),
+  runBatchChunk: async (_c: object, _p: object, _ph: string, jobs: object[], seams: { launch: (job: object) => Promise<unknown> }) => {
+    for (const job of jobs) await seams.launch(job);
+    return [];
+  },
+  runRepairSession: async () => { recordEvent('repair'); refuseLaunch(); },
+  launchChecked: async (launch: { consumer: string }) => {
+    recordEvent('judgment');
+    return { argv: [], cwd: launch.consumer, session_id: 'judgment-proof', dispatches: [{ skill: 'write-satellite-content' }] };
+  },
+  runBun: (args: string[], cwd: string, label: string) => {
+    if (label === 'batch-lane create round-2') {
+      const roundDir: string = path.join(replay.consumerPaths(cwd, 'fixture-network-2026-q1').controlRoot, 'content-handoffs', 'round-2');
+      fs.mkdirSync(roundDir, { recursive: true });
+      fs.writeFileSync(path.join(roundDir, 'a.json'), '{}');
+      return { code: 0, stdout: '', stderr: '' };
+    }
+    return replay.runBun(args, cwd, label);
+  },
+  spawnBun: (args: string[], cwd: string) => {
+    if (!args[0].endsWith('verify-network.ts')) return replay.spawnBun(args, cwd);
+    recordEvent('verify');
+    const handoff = JSON.parse(fs.readFileSync(args[2], 'utf8'));
+    fs.mkdirSync(handoff.outputs.report_dir, { recursive: true });
+    if (args[2].endsWith('content-verify-baseline.json') || args[2].endsWith('content-verify-gate-1.json')) {
+      fs.writeFileSync(path.join(handoff.outputs.report_dir, 'repairs.json'), JSON.stringify({ repairs: [] }));
+      return { code: 0, stdout: '', stderr: '' };
+    }
+    return { code: 1, stdout: '', stderr: 'COPY_VERDICT_MISSING: no copy-verdict.json' };
+  },
+}));
+`);
+  const before: Map<string, string> = fixtureBytes(root);
+  const result: ReturnType<typeof runRecorder> = runRecorder(root, 'site-3/our-story', ['--max-sessions', '24']);
+  expect(result.code).toBe(1);
+  expect(result.stderr).toContain('session guard: copy judgment session 3 exceeds bound 2');
+  expect(events(root)).toEqual(['verify', 'batch', 'verify', 'judgment', 'verify', 'judgment', 'verify']);
+  expect(fs.existsSync(scratchRoot(result.stdout))).toBe(false);
+  expect(fixtureBytes(root)).toEqual(before);
 }, 30_000);

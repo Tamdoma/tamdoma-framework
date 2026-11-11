@@ -14,7 +14,8 @@ const repo: string = path.resolve(import.meta.dir, '../../..');
 const roots: string[] = [];
 const recorderRel: string = '.claude/workflow/scripts/record-fixture-weave.ts';
 const fixtureTreeRel: string = '.claude/workspaces/seo/satellite-network/test/fixture-network';
-const GRANT: string = 'fixture-weave re-record under the 2026-11-05 operator grant';
+const GRANT: string = 'fixture-weave re-record under the 2026-11-11 operator grant';
+const OLD_GRANT: string = 'fixture-weave re-record under the 2026-11-05 operator grant';
 
 afterEach(() => {
   for (const root of roots.splice(0)) fs.rmSync(root, { recursive: true, force: true });
@@ -45,6 +46,7 @@ const root: string = ${JSON.stringify(root)};
 const repo: string = ${JSON.stringify(repo)};
 const os = await import('os');
 mock.module('os', () => ({ ...os, homedir: () => root }));
+const recordEvent = (event: string): void => fs.appendFileSync(path.join(root, 'events.jsonl'), JSON.stringify(event) + '\\n');
 const consumerModule = await import(path.join(repo, '.claude/workflow/scripts/lib/satellite-replay-consumer.ts'));
 mock.module(path.join(repo, '.claude/workflow/scripts/lib/satellite-replay-consumer.ts'), () => ({
   ...consumerModule,
@@ -92,14 +94,20 @@ mock.module(path.join(repo, '.claude/workflow/scripts/run-satellite-live-replay.
       fs.writeFileSync(path.join(content, 'dilutors.json'), JSON.stringify({ pages: [] }));
     }
   },
-  runBatchChunk: async () => {
+  runBatchChunk: async (_consumer: object, _paths: object, _phase: string, jobs: object[], seams: { launch: (job: object) => Promise<unknown> }) => {
+    for (const job of jobs) await seams.launch(job);
     if (process.env.RECORDER_TEST_FAILURE === 'session') throw new Error('fixture session failure');
     return [];
   },
 }));
 const trace = await import(path.join(repo, '.claude/workflow/scripts/lib/session-trace.ts'));
 mock.module(path.join(repo, '.claude/workflow/scripts/lib/session-trace.ts'), () => ({
-  ...trace, checkChildTier: () => ({ pass: true, failure: null }),
+  ...trace,
+  checkChildTier: () => ({ pass: true, failure: null }),
+  launchSkillSessionAsync: async () => {
+    recordEvent('batch');
+    return { done: Promise.resolve({ argv: [], cwd: '', session_id: 'stub-batch', dispatches: [] }) };
+  },
 }));
 const contractPath: string = path.join(repo, '.claude/skills/write-satellite-content/scripts/content-weaver-contract.ts');
 const contract = await import(contractPath);
@@ -138,6 +146,8 @@ const hashTree = (root: string): Map<string, string> => {
 // criterion 2: a wrong or missing --grant literal, missing --units, or a
 // unit that is neither a page in the site's sitemap nor its chrome unit
 // refuses with exit 2 before any consumer build or session launch.
+// weave-recorder-session-limit: --max-sessions is required, a whole number
+// from 1 to 24; the consumed 2026-11-05 grant literal is refused.
 for (const args of [
   [] as string[],
   ['--grant', 'wrong literal', '--units', 'site-3/our-story'],
@@ -145,11 +155,20 @@ for (const args of [
   ['--grant', GRANT, '--units', 'site-3/no-such-page'],
   ['--grant', GRANT, '--units', 'site-3/bogus/extra'],
   ['--grant', GRANT, '--units', 'site-9/our-story'],
+  ['--grant', GRANT, '--units', 'site-3/our-story'] as string[],
+  ['--grant', GRANT, '--units', 'site-3/our-story', '--max-sessions', '1.5'],
+  ['--grant', GRANT, '--units', 'site-3/our-story', '--max-sessions', 'abc'],
+  ['--grant', GRANT, '--units', 'site-3/our-story', '--max-sessions', '0'],
+  ['--grant', GRANT, '--units', 'site-3/our-story', '--max-sessions', '-1'],
+  ['--grant', GRANT, '--units', 'site-3/our-story', '--max-sessions', '25'],
+  ['--grant', OLD_GRANT, '--units', 'site-3/our-story', '--max-sessions', '4'],
 ]) {
   test(`usage refusal for ${args.join(' ') || '(no args)'} exits 2, builds nothing and leaves the fixture`, () => {
     const root: string = fixture();
     const before = hashTree(path.join(repo, fixtureTreeRel));
-    const result = run(root, args, 'none');
+    // 'session' failure keeps rows the unguarded recorder would accept from
+    // reaching a real launch: runBatchChunk throws before any session.
+    const result = run(root, args, 'session');
     expect(result.code).toBe(2);
     expect(fs.existsSync(loggedScratchRoot(result.stdout))).toBe(false);
     expect(hashTree(path.join(repo, fixtureTreeRel))).toEqual(before);
@@ -162,7 +181,7 @@ for (const failure of ['setup', 'session']) {
   test(`failed ${failure} attempt removes scratch and trust without a model call`, () => {
     const root: string = fixture();
     const before = hashTree(path.join(repo, fixtureTreeRel));
-    const result = run(root, ['--grant', GRANT, '--units', 'site-3/our-story'], failure);
+    const result = run(root, ['--grant', GRANT, '--units', 'site-3/our-story', '--max-sessions', '4'], failure);
     expect(result.code).toBe(1);
     expect(result.stderr).toContain(`fixture ${failure} failure`);
     const scratchRoot: string = loggedScratchRoot(result.stdout);
@@ -180,9 +199,26 @@ for (const failure of ['setup', 'session']) {
 // four-handoff site reaches the session launch instead of refusing.
 test('a named site split across four batch handoffs reaches the session launch', () => {
   const root: string = fixture();
-  const result = run(root, ['--grant', GRANT, '--units', 'site-3/our-story'], 'session', { RECORDER_TEST_HANDOFFS: '4' });
+  const result = run(root, ['--grant', GRANT, '--units', 'site-3/our-story', '--max-sessions', '24'], 'session', { RECORDER_TEST_HANDOFFS: '4' });
   expect(result.stderr).not.toContain('batch-lane create emitted');
   expect(result.stderr).not.toContain('session guard');
   expect(result.stderr).toContain('fixture session failure');
   expect(result.code).toBe(1);
+});
+
+// weave-recorder-session-limit criterion 5: the batch pool ceiling still
+// stops a run at 22 batch sessions when --max-sessions is set higher (24).
+// 23 create handoffs trip the existing guard before any launch.
+test('batch pool ceiling stops a 23-session run above the session limit', () => {
+  const root: string = fixture();
+  const before = hashTree(path.join(repo, fixtureTreeRel));
+  const result = run(root, ['--grant', GRANT, '--units', 'site-3/our-story', '--max-sessions', '24'], 'session', { RECORDER_TEST_HANDOFFS: '23' });
+  expect(result.code).toBe(1);
+  expect(result.stderr).toContain('session guard: batch session 23 exceeds budget 22');
+  const eventsFile: string = path.join(root, 'events.jsonl');
+  const events: string[] = fs.existsSync(eventsFile)
+    ? fs.readFileSync(eventsFile, 'utf8').trim().split('\n').map((line: string): string => JSON.parse(line) as string)
+    : [];
+  expect(events).toEqual(new Array(22).fill('batch'));
+  expect(hashTree(path.join(repo, fixtureTreeRel))).toEqual(before);
 });

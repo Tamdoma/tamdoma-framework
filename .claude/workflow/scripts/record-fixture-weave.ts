@@ -8,7 +8,8 @@
  *
  * Usage:
  *   bun .claude/workflow/scripts/record-fixture-weave.ts \
- *     --grant "<approved literal>" --units site-N/<slug>[,site-M/<slug>|site-M/chrome]...
+ *     --grant "<approved literal>" --units site-N/<slug>[,site-M/<slug>|site-M/chrome]... \
+ *     --max-sessions <n>
  *
  * A named page slug is re-recorded in create mode: an open update cycle plus a
  * removed weave-manifest makes the real prepare-briefs.ts emit every sitemap
@@ -22,8 +23,9 @@
  * then the scratch consumer and its ~/.claude.json trust keys are removed.
  *
  * Exits 2 on usage (missing/wrong --grant, missing --units, a unit that is
- * neither a page in the site's sitemap nor its chrome unit), 1 on any run
- * failure after removing the scratch consumer and trust keys.
+ * neither a page in the site's sitemap nor its chrome unit, a missing or
+ * invalid --max-sessions), 1 on any run failure after removing the scratch
+ * consumer and trust keys.
  */
 
 import * as crypto from 'node:crypto';
@@ -100,8 +102,9 @@ const weaveContract = (): Promise<WeaveContract> =>
 const ROOT: string = path.resolve(__dirname, '../../..');
 export const NETWORK_ID = 'fixture-network-2026-q1';
 export const FIXTURE_ROOT: string = path.join(ROOT, '.claude', 'workspaces', 'seo', 'satellite-network', 'test', 'fixture-network');
-export const GRANT = 'fixture-weave re-record under the 2026-11-05 operator grant';
-export const CAPTURE_COMMAND: string[] = ['bun', '.claude/workflow/scripts/record-fixture-weave.ts', '--grant', GRANT];
+export const GRANT = 'fixture-weave re-record under the 2026-11-11 operator grant';
+export const captureCommand = (maxSessions: number): string[] =>
+  ['bun', '.claude/workflow/scripts/record-fixture-weave.ts', '--grant', GRANT, '--max-sessions', String(maxSessions)];
 
 const PREP_SCRIPT = '.claude/skills/write-satellite-content/scripts/prepare-briefs.ts';
 const DIRECTION_CHECK = '.claude/skills/write-satellite-content/scripts/check-editorial-direction.ts';
@@ -121,15 +124,22 @@ const DISPATCH_BIND_TIMEOUT_MS = 900_000;
 // launch so an over-budget run aborts instead of launching.
 const MAX_COPY_JUDGMENT_SESSIONS = 2;
 const MAX_BATCH_SESSIONS = 22;
+const MAX_INVOCATION_SESSIONS = MAX_BATCH_SESSIONS + MAX_COPY_JUDGMENT_SESSIONS;
 
 let SCRATCH_ROOT: string;
 let EVIDENCE_DIR: string;
 
-const BIND_SEAMS: BatchChunkSeams = {
-  launch: (job) => import('./lib/session-trace').then((m) => m.launchSkillSessionAsync(job.launch)),
+// Every create launch passes guardBatch inside the launch seam, so the
+// session limit trips at the actual launch: a run needing n+1 sessions
+// launches exactly n.
+const batchSeams = (budget: SessionBudget): BatchChunkSeams => ({
+  launch: async (job) => {
+    guardBatch(budget);
+    return import('./lib/session-trace').then((m) => m.launchSkillSessionAsync(job.launch));
+  },
   watchDispatch: (_job, watch) => watchDispatchCapture({ ...watch, timeoutMs: DISPATCH_BIND_TIMEOUT_MS }),
   release: releaseLease,
-};
+});
 
 class UsageError extends Error {}
 
@@ -166,12 +176,18 @@ export interface UnitSpec { siteId: string; slug: string } // slug 'chrome' name
 
 const UNIT_PATTERN = /^(site-[1-4])\/([a-z0-9-]+)$/;
 
-export function parseArgs(argv: string[]): { units: UnitSpec[] } {
+export function parseArgs(argv: string[]): { units: UnitSpec[]; maxSessions: number } {
   const grantIdx = argv.indexOf('--grant');
   const unitsIdx = argv.indexOf('--units');
+  const maxIdx = argv.indexOf('--max-sessions');
   if (grantIdx === -1 || argv[grantIdx + 1] !== GRANT) {
-    usageFail('usage: record-fixture-weave.ts --grant "<approved literal>" --units site-N/<slug>[,site-M/<slug>|site-M/chrome]...');
+    usageFail('usage: record-fixture-weave.ts --grant "<approved literal>" --units site-N/<slug>[,site-M/<slug>|site-M/chrome]... --max-sessions <n>');
   }
+  const rawMax = maxIdx === -1 ? undefined : argv[maxIdx + 1];
+  if (rawMax === undefined || !/^\d+$/.test(rawMax) || Number(rawMax) < 1 || Number(rawMax) > MAX_INVOCATION_SESSIONS) {
+    usageFail('--max-sessions requires a whole number of sessions from 1 to ' + MAX_INVOCATION_SESSIONS);
+  }
+  const maxSessions = Number(rawMax);
   if (unitsIdx === -1 || argv[unitsIdx + 1] === undefined || argv[unitsIdx + 1] === '') {
     usageFail('--units requires a comma list of site-N/<slug> or site-N/chrome');
   }
@@ -187,7 +203,7 @@ export function parseArgs(argv: string[]): { units: UnitSpec[] } {
     units.push({ siteId: m[1], slug });
   }
   if (units.length === 0) usageFail('--units lists no units');
-  return { units };
+  return { units, maxSessions };
 }
 
 // ---------- evidence synthesis (unnamed units keep recorded bytes) ----------
@@ -433,6 +449,8 @@ function runVerifyRound(consumer: ReplayConsumer, paths: ConsumerPaths, gateId: 
 // ---------- sessions ----------
 
 interface SessionBudget {
+  launched: number;
+  maxSessions: number;
   batchLaunches: number;
   batchMax: number;
   judgmentSessions: number;
@@ -442,7 +460,11 @@ function guardBatch(budget: SessionBudget): void {
   if (budget.batchLaunches >= budget.batchMax) {
     fail('session guard: batch session ' + (budget.batchLaunches + 1) + ' exceeds budget ' + budget.batchMax);
   }
+  if (budget.launched + 1 > budget.maxSessions) {
+    fail('session guard: session ' + (budget.launched + 1) + ' exceeds --max-sessions ' + budget.maxSessions);
+  }
   budget.batchLaunches += 1;
+  budget.launched += 1;
 }
 
 async function judgmentSession(consumer: ReplayConsumer, paths: ConsumerPaths, handoffId: string, gateId: string, namedUnits: ReadonlySet<string>, budget: SessionBudget, sessions: SessionRecord[]): Promise<SkillDispatchRecord> {
@@ -477,6 +499,10 @@ async function judgmentSession(consumer: ReplayConsumer, paths: ConsumerPaths, h
       log_path: repoRel(consumer.root, path.join(paths.wsSpec, 'logs', 'writing', GATE_SKILL, new Date().toISOString().slice(0, 10) + '-' + handoffId + '.md')),
     },
   });
+  if (budget.launched + 1 > budget.maxSessions) {
+    fail('session guard: session ' + (budget.launched + 1) + ' exceeds --max-sessions ' + budget.maxSessions);
+  }
+  budget.launched += 1;
   const record = await launchChecked({
     consumer: consumer.root,
     prompt: skillPrompt(GATE_SKILL, path.relative(consumer.root, handoffAbs)),
@@ -615,7 +641,7 @@ async function seedCycle(paths: ConsumerPaths, namedSites: string[], config: { s
   return { cycleId, sites: namedSites };
 }
 
-async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void> {
+async function recordAttempt(startedAt: number, units: UnitSpec[], maxSessions: number): Promise<void> {
   const namedSites = [...new Set(units.map((u) => u.siteId))];
   const namedPageUnits = new Set(units.filter((u) => u.slug !== 'chrome').map((u) => u.siteId + '/' + u.slug));
   const namedChromeSites = new Set(units.filter((u) => u.slug === 'chrome').map((u) => u.siteId));
@@ -739,6 +765,8 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
   }
   const handoffFiles = emitCreateRound(consumer, paths, 2);
   const budget: SessionBudget = {
+    launched: 0,
+    maxSessions,
     batchLaunches: 0,
     batchMax: MAX_BATCH_SESSIONS,
     judgmentSessions: 0,
@@ -841,8 +869,7 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
     advanceOrdinary(consumer.root, from, to);
   }
   const sessions: SessionRecord[] = [];
-  for (const job of jobs) guardBatch(budget);
-  const batchRecords = await runBatchChunk(consumer, paths, 'content-writing', jobs, BIND_SEAMS);
+  const batchRecords = await runBatchChunk(consumer, paths, 'content-writing', jobs, batchSeams(budget));
   sessions.push(...batchRecords);
   advanceChecked(consumer.root, 'content-writing', '--manifest', paths.networkOut + '/' + CONTENT_MANIFEST, 'content-finalize');
 
@@ -1009,7 +1036,7 @@ async function recordAttempt(startedAt: number, units: UnitSpec[]): Promise<void
       }
     }
     writeJson(path.join(fixtureContent, 'recording-meta.json'), {
-      capture_command: CAPTURE_COMMAND,
+      capture_command: captureCommand(maxSessions),
       grant: GRANT,
       source_revision: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8', cwd: ROOT }).trim(),
       consumer_revision: consumer.revision,
@@ -1091,13 +1118,13 @@ function cleanup(): void {
 }
 
 export async function run(argv: string[]): Promise<number> {
-  const { units } = parseArgs(argv);
+  const { units, maxSessions } = parseArgs(argv);
   const startedAt = Date.now();
   SCRATCH_ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'fixture-weave-record-'));
   EVIDENCE_DIR = path.join(SCRATCH_ROOT, 'consumer');
   log('scratch root: ' + SCRATCH_ROOT);
   try {
-    await recordAttempt(startedAt, units);
+    await recordAttempt(startedAt, units, maxSessions);
   } catch (error) {
     try {
       cleanup();
