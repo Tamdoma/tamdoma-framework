@@ -135,12 +135,14 @@ describe('reader-focus rule agreement', () => {
 });
 
 describe('heading and framing findings agreement', () => {
-  test('the cross-site rule file and verify.md name the same heading findings verbatim', () => {
+  test('the cross-site rule file names the heading findings once, for verify.md to point at', () => {
+    // satellite-writer-contract: the shared file is the single statement —
+    // verify.md reads it by reference and no longer copies its bullets.
     const bullets = ruleLines(read(RULE_FILE)).filter((line) => /heading/i.test(line));
     expect(bullets.length, 'heading finding bullets in the shared rule file').toBeGreaterThanOrEqual(2);
     const phase = read(VERIFY);
     for (const line of bullets) {
-      expect(phase, 'verify.md missing heading finding line ' + JSON.stringify(line)).toContain(line);
+      expect(phase, 'verify.md restates heading finding line ' + JSON.stringify(line)).not.toContain(line);
     }
     for (const term of [/drafting inputs, missing sources or drafting constraints/, /repeated across sites/, /cross_site_copy_review/]) {
       expect(bullets.join('\n'), 'heading findings cover ' + term.source).toMatch(term);
@@ -157,14 +159,14 @@ describe('heading and framing findings agreement', () => {
     }
     const phase = read(VERIFY);
     for (const line of exemptLines(rules)) {
-      expect(phase, 'verify.md missing exemption line ' + JSON.stringify(line)).toContain(line);
+      expect(phase, 'verify.md restates exemption line ' + JSON.stringify(line)).not.toContain(line);
     }
+    expect(phase, 'verify.md does not point at the shared rule file').toContain('cross-site-copy-rule.md');
   });
 
   test('the mechanical floor heading exemption stays unchanged', () => {
     const bullets = exemptLines(read(RULE_FILE));
     expect(bullets.join('\n')).toContain('A markdown heading or section-root display title (conventional interface labels).');
-    expect(read(VERIFY)).toContain('A markdown heading or section-root display title (conventional interface labels).');
   });
 });
 
