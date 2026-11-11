@@ -604,6 +604,18 @@ describe('package CSS content rule', () => {
     });
   });
 
+  test('escaped content properties refuse word output on every package CSS surface', () => {
+    withPackage({}, (built) => {
+      const declaration: string = String.raw`c\6f ntent: "Call now";`;
+      writeFileSync(join(built.packageDir, 'site.css'), 'a::before { ' + declaration + ' }');
+      writeFileSync(join(built.packageDir, 'chrome.html'),
+        '<html><head><style>a::after { ' + declaration + ' }</style></head>' +
+        '<body><span style=\'' + declaration + '\'></span>{{{body}}}</body></html>');
+      const violations: SitePackageViolation[] = validateSitePackage(built.packageDir, ALL_KINDS, MINIMAL);
+      expect(violations.filter((violation) => violation.rule === 'SITE_PACKAGE_CSS_CONTENT')).toHaveLength(3);
+    });
+  });
+
   test('glyph-only strings, counters and none pass', () => {
     withPackage({}, (built) => {
       writeFileSync(join(built.packageDir, 'site.css'),
