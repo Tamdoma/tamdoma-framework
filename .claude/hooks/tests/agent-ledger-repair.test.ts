@@ -176,7 +176,7 @@ test('B-F5: an unreadable or malformed stat keeps a live process in the conversi
       const entry: LedgerProcess | undefined = ledger.listLedgerProcesses()!.find((candidate) => candidate.pid === process.pid);
       expect(entry).toBeDefined();
       expect(entry!.startMs).toBeNull();
-      expect(ledger.countingProcessExists(path.join(project.root, '.claude'), -1, { boot_id: 'this-boot', cutoff_ms: Number.POSITIVE_INFINITY })).toBe('blocked');
+      expect(ledger.countingProcessExists(path.join(project.root, '.claude'), -1, { boot_id: original.readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim(), cutoff_ms: Number.POSITIVE_INFINITY })).toBe('blocked');
     }
   } finally { restoreLister(); }
 });
