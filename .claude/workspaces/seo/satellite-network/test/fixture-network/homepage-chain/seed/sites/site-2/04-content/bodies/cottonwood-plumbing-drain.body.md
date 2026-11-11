@@ -26,6 +26,6 @@ Copper State Rooter ranks second and Sonoran Flow Works third on the same measur
 
 Two checks apply to any company you call. One is its license: the [Arizona Registrar of Contractors](https://roc.az.gov/) is the state's contractor site. The other is whether the job needs a permit. [Taos County's building permit information](https://www.taoscounty.org/420/Building-Permit-Information) shows what one county publishes, and a Tucson reader should look for their own local office's version.
 
-## Next step
+## Calling Cottonwood Plumbing & Drain
 
 Call Cottonwood Plumbing & Drain and one or two of the others. Ask what each would try first, what it charges before starting, and whether it will explain what it found.

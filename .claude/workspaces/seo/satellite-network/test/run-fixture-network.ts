@@ -804,8 +804,15 @@ export const execChainDesignCheck = (ctx: RunCtx): string => {
   seedChain(ctx);
   const siteIds = chainConfigSites(ctx);
   const checked: string[] = [];
+  // The spawned check resolves the staged ledger/config through the
+  // run root's own spec dir; bare inheritance would read the repo's.
+  const childEnv = {
+    ...process.env,
+    CLAUDE_PROJECT_DIR: ctx.runRoot,
+    TAMDOMA_TEST_SPEC_ROOT: join(ctx.runRoot, '.spec')
+  };
   for (const siteId of siteIds) {
-    const proc = Bun.spawnSync({ cmd: ['bun', CHECK_SITE_DESIGN, join(chainRoot(ctx), siteId)], stdout: 'pipe', stderr: 'pipe', timeout: CHAIN_STEP_LIMIT_MS });
+    const proc = Bun.spawnSync({ cmd: ['bun', CHECK_SITE_DESIGN, join(chainRoot(ctx), siteId)], env: childEnv, stdout: 'pipe', stderr: 'pipe', timeout: CHAIN_STEP_LIMIT_MS });
     if (proc.exitCode !== 0) {
       const out = (new TextDecoder().decode(proc.stdout) + new TextDecoder().decode(proc.stderr)).trim();
       throw new Error('CHAIN_DESIGN_CHECK_FAILED: ' + siteId + ' exit ' + proc.exitCode + ': ' + out);
@@ -814,7 +821,7 @@ export const execChainDesignCheck = (ctx: RunCtx): string => {
   }
   // The design round's closing cross-site pass (package-text-repeat): one
   // network run over the saved packages refusing repeated literal sentences.
-  const net = Bun.spawnSync({ cmd: ['bun', CHECK_SITE_DESIGN, '--network', chainRoot(ctx)], stdout: 'pipe', stderr: 'pipe', timeout: CHAIN_STEP_LIMIT_MS });
+  const net = Bun.spawnSync({ cmd: ['bun', CHECK_SITE_DESIGN, '--network', chainRoot(ctx)], env: childEnv, stdout: 'pipe', stderr: 'pipe', timeout: CHAIN_STEP_LIMIT_MS });
   if (net.exitCode !== 0) {
     const out = (new TextDecoder().decode(net.stdout) + new TextDecoder().decode(net.stderr)).trim();
     throw new Error('CHAIN_DESIGN_CHECK_FAILED: network exit ' + net.exitCode + ': ' + out);

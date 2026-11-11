@@ -57,4 +57,6 @@ bun .claude/skills/test-audit-satellite-network/scripts/prepare-rendered-review.
 - `HALT: SITEMAP_MISSING: site=<id> path=<p>` or `HALT: SITEMAP_INVALID`: sitemap unreadable or malformed.
 - `HALT: INVALID_PREP_HANDOFF: <path>`: a passed `<handoff_path>` is unreadable or carries no `skill`; no `outputs.log_path` entry is written and the run reports failure.
 - `HALT: SITEMAP_PAGE_MISSING: site=<id> url_path=<p>`: a sitemap page has no dist file (also raised for a peer page in a multi-site network).
+- `HALT: NETWORK_TEXT_REPEAT`: the network-text comparison found a cross-site repeat or a package `content` value that produces words; the report names each carrier, its repair phase, and every package violation before any capture runs.
+- `HALT: NETWORK_TEXT_INPUT`: a source the network-text comparison requires is missing or unreadable on a worked or built site; the report names each site, file and reason. A refused prep leaves no prep log.
 - `HALT: SATELLITE_CONFIG_SCHEMA_MISMATCH` / ledger read errors propagate unchanged.

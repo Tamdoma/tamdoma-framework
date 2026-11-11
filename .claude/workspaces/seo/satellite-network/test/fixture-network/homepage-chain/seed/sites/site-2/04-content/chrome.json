@@ -15,13 +15,13 @@
     "/drain-specialists": "Drain Specialists",
     "/tank-water-heater-sizing": "Tank Sizing",
     "/licensed-bonded-and-insured": "About",
-    "/contact": "Contact"
+    "/contact": "Talk to us"
   },
   "menu_label": "Menu",
   "not_found": {
     "heading": "Page not found",
-    "body": "The page may have moved.",
-    "return_link": "Return to the front page"
+    "body": "The address may have changed.",
+    "return_link": "Back to the Tucson pages"
   },
   "footer_line": "Honest reviews from Everline Insights."
 }

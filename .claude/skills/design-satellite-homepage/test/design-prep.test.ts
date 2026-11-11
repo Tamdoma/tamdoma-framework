@@ -78,6 +78,8 @@ interface FixtureSite {
 	/** custom bytes for templates/home.html under a package fixture; false
 	 * declares the template in the manifest but leaves the file absent */
 	homeTemplate?: string | false;
+	/** custom bytes for chrome.html under a package fixture */
+	packageChrome?: string;
 	/** write 04-content/link-plan.json with this site_placement */
 	clientLinkPlacement?: "footer" | "rank" | "home";
 	/** write 07-build/build-record.json pinned at builtVersion (default 1.11.3) */
@@ -88,6 +90,12 @@ interface FixtureSite {
 	sitemapPages?: typeof SITEMAP_PAGES;
 	/** raw bytes for a planted 00-network/display-copy-handoffs/<site>.json */
 	displayCopyHandoff?: string;
+	/** business_name written into 01-persona/persona.json */
+	personaName?: string;
+	/** plan-inputs.json record beside the package; 'absent' writes none,
+	 * 'mismatch' writes a record the current inputs differ from. Default a
+	 * record matching the fixture's current inputs. */
+	planInputs?: { site_name?: string; page_paths?: string[] } | 'absent' | 'mismatch';
 }
 
 function fixtureNetwork(
@@ -126,11 +134,19 @@ function fixtureNetwork(
 	for (const [siteId, site] of Object.entries(sites)) {
 		const siteDir = join(root, siteId);
 		mkdirSync(join(siteDir, "04-content", "pages"), { recursive: true });
-		writeFileSync(join(siteDir, "04-content", "pages", "home.md"), "body");
+		writeFileSync(join(siteDir, "04-content", "pages", "home.md"), "---\nslug: home\ntitle: Home\nmeta_description: Fixture meta.\n---\n\nbody\n");
+		writeFileSync(join(siteDir, "04-content", "weave-manifest.json"), JSON.stringify({
+			_schema_version: "1.0.0",
+			site_id: siteId,
+			placed_dilutor_urls: [],
+			pages: [{ slug: "home", kind: "home", links: [] }],
+		}));
 		mkdirSync(join(siteDir, "06-images"), { recursive: true });
 		writeFileSync(join(siteDir, "06-images", "photos.json"), "{}");
 		mkdirSync(join(siteDir, "01-persona"), { recursive: true });
-		writeFileSync(join(siteDir, "01-persona", "persona.json"), "{}");
+		writeFileSync(join(siteDir, "01-persona", "persona.json"), JSON.stringify(
+			site.personaName === undefined ? {} : { business_name: site.personaName }
+		));
 		mkdirSync(join(siteDir, "02-schema"), { recursive: true });
 		writeFileSync(join(siteDir, "02-schema", "schema.json"), JSON.stringify({ pages: {} }));
 		mkdirSync(join(siteDir, "03-ia"), { recursive: true });
@@ -178,14 +194,40 @@ function fixtureNetwork(
 					cycle: site.cycle ?? 1,
 					revision: site.revision ?? 1,
 					repairs_used: site.repairsUsed ?? 0,
+					theme_mode: "light",
+					direction: "fixture direction",
+					palette: {},
+					fonts: [],
+					acceptance: null,
 					templates: { home: "templates/home.html" },
+					chrome: "chrome.html",
+					stylesheet: "site.css",
+					logo: "logo.svg",
+					mark: "mark.svg",
 				})
 			);
+			writeFileSync(join(designDir, "chrome.html"), site.packageChrome ?? `<html><body><header>${siteId} fixture header</header>{{{body}}}</body></html>\n`);
+			writeFileSync(join(designDir, "site.css"), `/* ${siteId} */\n`);
+			writeFileSync(join(designDir, "logo.svg"), '<svg viewBox="0 0 1 1"></svg>\n');
+			writeFileSync(join(designDir, "mark.svg"), '<svg viewBox="0 0 1 1"></svg>\n');
 			if (site.homeTemplate !== false) {
 				writeFileSync(
 					join(designDir, "templates", "home.html"),
 					site.homeTemplate ?? "<main>{{page.title}}{{{display.lines}}}{{{body}}}</main>"
 				);
+			}
+			if (site.planInputs !== 'absent') {
+				const currentPaths = (site.sitemapPages ?? SITEMAP_PAGES).map((page) => page.url_path).sort();
+				const record = site.planInputs === 'mismatch'
+					? { site_name: 'Someone Else ' + siteId, page_paths: ['/elsewhere'] }
+					: {
+						site_name: site.planInputs?.site_name ?? site.personaName ?? null,
+						page_paths: site.planInputs?.page_paths ?? currentPaths,
+					};
+				writeFileSync(join(designDir, 'plan-inputs.json'), JSON.stringify({
+					_schema_version: '1.0.0',
+					...record,
+				}, null, 2));
 			}
 		}
 		if (site.hasHomepageDesign) {
@@ -1679,5 +1721,138 @@ describe("design-prep home rebind", () => {
 		const root = fixtureNetwork({ "site-1": { hasPackage: true, homeDisplay: false } });
 		expect(run("test-network", root).status).toBe(0);
 		expect(handoffs(root).filter((name) => name.startsWith("site-1"))).toEqual([]);
+	});
+
+	// network-text-gates criterion 5 (G7): a request reason the collector no
+	// longer sees is dropped before the repair check; a request holding only
+	// dead reasons emits no repair and is never consumed.
+	test("a request holding only dead gate reasons emits no repair and is never consumed", () => {
+		const root = fixtureNetwork({
+			"site-1": {
+				hasPackage: true,
+				reviewRequest: {
+					reasons: [
+						'SITE_PACKAGE_TEXT_REPEAT: site-1/05-design-system/site-design/chrome.html: "Gone repeat." also on site-2',
+						'SITE_PACKAGE_CSS_CONTENT: site-1/site.css: .a: content "Gone words"',
+					],
+					pairs: [["site-1", "site-2"]],
+				},
+			},
+			"site-2": { hasPackage: true },
+		});
+		try {
+			// Schema-valid photos keep the lazy gate read failure-free so dead
+			// reasons can be dropped (the empty {} fixture emits input failures).
+			for (const siteId of ["site-1", "site-2"]) {
+				writeFileSync(join(root, siteId, "06-images", "photos.json"), JSON.stringify({
+					_schema_version: "1.0.0", entries: [], _content_hashes: {}
+				}));
+			}
+			expect(run("test-network", root).status).toBe(0);
+			expect(handoffs(root).filter((name) => name.startsWith("site-1"))).toEqual([]);
+			const request = JSON.parse(readFileSync(join(root, "site-1", "05-design-system", "design-review-request.json"), "utf8"));
+			expect(request.consumed_at).toBeUndefined();
+			expect(request.reasons.length).toBe(2);
+			expect(JSON.parse(readFileSync(join(root, "00-network", "homepage-design-blocked.json"), "utf8"))).toEqual([]);
+		} finally {
+			rmSync(root, { recursive: true, force: true });
+		}
+	});
+
+	test("an unreadable writable peer retains the pending repeat repair", () => {
+		const shared: string = "Shared footer line every site.";
+		const reason: string = `SITE_PACKAGE_TEXT_REPEAT: site-1/05-design-system/site-design/chrome.html: "${shared}" also on site-2`;
+		const chrome: string = `<html><body><footer><p>${shared}</p></footer>{{{body}}}</body></html>`;
+		const root: string = fixtureNetwork({
+			"site-1": { hasPackage: true, packageChrome: chrome, reviewRequest: { reasons: [reason], pairs: [["site-1", "site-2"]] } },
+			"site-2": { hasPackage: true, packageChrome: chrome },
+		});
+		try {
+			for (const siteId of ["site-1", "site-2"]) {
+				writeFileSync(join(root, siteId, "06-images", "photos.json"), JSON.stringify({
+					_schema_version: "1.0.0", entries: [], _content_hashes: {}
+				}));
+			}
+			rmSync(join(root, "site-2", "05-design-system", "site-design", "chrome.html"));
+			expect(run("test-network", root).status).toBe(0);
+			expect(handoffs(root)).toContain("site-1.json");
+			const handoff: { inputs: { repair: { items: string[] } } } = JSON.parse(readFileSync(join(root, "00-network", "homepage-design-handoffs", "site-1.json"), "utf8"));
+			expect(handoff.inputs.repair.items).toContain(reason);
+		} finally {
+			rmSync(root, { recursive: true, force: true });
+		}
+	});
+
+	test("a live gate reason still emits repair beside a kept non-gate reason", () => {
+		const shared = "Shared template sentence every site holds.";
+		// A template literal (not chrome) so the pair is a real carrier pair —
+		// chrome-vs-chrome collisions pass B and produce no live reason.
+		const homeTemplate = `<main><p>${shared}</p>{{{display.lines}}}{{{body}}}</main>`;
+		const root: string = fixtureNetwork({
+			"site-1": {
+				hasPackage: true,
+				homeTemplate,
+				reviewRequest: {
+					reasons: [
+						`SITE_PACKAGE_TEXT_REPEAT: site-1/05-design-system/site-design/templates/home.html: "${shared}" also on site-2`,
+						'SITE_PACKAGE_CSS_CONTENT: site-1/site.css: .a: content "Gone words"',
+						"same composition as site-2",
+					],
+					pairs: [["site-1", "site-2"]],
+				},
+			},
+			"site-2": { hasPackage: true, homeTemplate },
+		});
+		try {
+			for (const siteId of ["site-1", "site-2"]) {
+				writeFileSync(join(root, siteId, "06-images", "photos.json"), JSON.stringify({
+					_schema_version: "1.0.0", entries: [], _content_hashes: {}
+				}));
+			}
+			expect(run("test-network", root).status).toBe(0);
+			const handoff = JSON.parse(readFileSync(join(root, "00-network", "homepage-design-handoffs", "site-1.json"), "utf8"));
+			const items = handoff.inputs.repair.items as string[];
+			expect(items.some((item: string) => item.startsWith("SITE_PACKAGE_TEXT_REPEAT"))).toBe(true);
+			expect(items).toContain("same composition as site-2");
+			// the dead CSS reason is dropped before the repair list is written
+			expect(items.every((item: string) => !item.includes("Gone words"))).toBe(true);
+		} finally {
+			rmSync(root, { recursive: true, force: true });
+		}
+	});
+});
+
+describe("walk c6: a saved package is not admitted when its recorded plan inputs moved", () => {
+	test("a matching record keeps the saved design finished", () => {
+		const root = fixtureNetwork({ "site-1": { hasPackage: true, personaName: "Fixture Business" } });
+		expect(run("test-network", root).status).toBe(0);
+		expect(handoffs(root).filter((name) => name.startsWith("site-1"))).toEqual([]);
+	});
+
+	test("a changed recorded input emits a fresh design unit", () => {
+		const root = fixtureNetwork({ "site-1": { hasPackage: true, personaName: "Fixture Business", planInputs: "mismatch" } });
+		expect(run("test-network", root).status).toBe(0);
+		expect(handoffs(root)).toContain("site-1.json");
+		const emitted = spec(root, "site-1") as { revision?: number; repairs_used?: number };
+		expect(emitted.revision).toBe(2);
+		expect(emitted.repairs_used).toBe(0);
+	});
+
+	test("an absent record emits a fresh design unit: nothing recorded means nothing proven", () => {
+		const root = fixtureNetwork({ "site-1": { hasPackage: true, personaName: "Fixture Business", planInputs: "absent" } });
+		expect(run("test-network", root).status).toBe(0);
+		expect(handoffs(root)).toContain("site-1.json");
+	});
+
+	test("a record that only drifts on the page list emits", () => {
+		const root = fixtureNetwork({
+			"site-1": {
+				hasPackage: true,
+				personaName: "Fixture Business",
+				planInputs: { site_name: "Fixture Business", page_paths: ["/", "/elsewhere"] },
+			},
+		});
+		expect(run("test-network", root).status).toBe(0);
+		expect(handoffs(root)).toContain("site-1.json");
 	});
 });

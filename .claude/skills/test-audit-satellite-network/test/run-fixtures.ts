@@ -641,6 +641,25 @@ function chromeJsonFixture(siteId: string): Record<string, unknown> {
   };
 }
 
+// Schema-complete sitemap rows: loadSitemap validates sitemap.schema.json,
+// which the network-text collector reads for required sites.
+function sitemapFixture(siteId: string, pages: Array<Record<string, unknown>>): Record<string, unknown> {
+  return {
+    _schema_version: '0.1.0',
+    site_id: siteId,
+    site_type: 'info_or_blog',
+    niche: 'fixture niche',
+    geography: { city: 'Tucson', region: 'AZ', country: 'US' },
+    seed: 'seed-' + siteId,
+    pages: pages.map((page) => ({
+      parent_url_path: page.page_kind === 'home' ? null : '/',
+      display_title: siteId + ' ' + String(page.url_path ?? page.slug),
+      depth: page.page_kind === 'home' ? 0 : 1,
+      ...page
+    }))
+  };
+}
+
 function writeContrastTokens(siteRoot: string, siteId: string, options: SiteOptions): void {
   const mode = options.themeMode ?? 'light';
   const schemes = mode === 'both' ? ['light', 'dark'] as const : [mode];
@@ -672,7 +691,7 @@ function makeSite(siteId: string, options: SiteOptions = {}): string {
   writeLighthouseFixture(siteRoot, pages);
   writeImageFixture(siteRoot, options);
   writeJson(join(siteRoot, '01-persona', 'persona.json'), { site_id: siteId, persona_id: `persona-${siteId}`, archetype: `archetype-${siteId}`, voice_seed: `voice-${siteId}` });
-  writeJson(join(siteRoot, '03-ia', 'sitemap.json'), { pages: pages.map(({ slug, page_kind }) => ({ slug: slug === 'index' ? 'home' : slug, url_path: slug === 'index' ? '/' : `/${slug}`, page_kind, ...(options.sitemapNoindex?.includes(slug) ? { noindex: true } : {}) })) });
+  writeJson(join(siteRoot, '03-ia', 'sitemap.json'), sitemapFixture(siteId, pages.map(({ slug, page_kind }) => ({ slug: slug === 'index' ? 'home' : slug, url_path: slug === 'index' ? '/' : `/${slug}`, page_kind, ...(options.sitemapNoindex?.includes(slug) ? { noindex: true } : {}) }))));
   writeLinkPlan(siteRoot, siteId, pages.map((page) => ({
     slug: page.slug === 'index' ? 'home' : page.slug,
     page_kind: page.page_kind,
@@ -2134,7 +2153,7 @@ async function writeReviewNetwork(networkId: string, controlRoot: string, sites:
     sites: sites.map((site, index) => ({
       site_id: site.siteId,
       site_type: 'info_or_blog',
-      current_state: 'audited',
+      current_state: site.state ?? 'audited',
       artifact_root: 'seo/satellite-network/' + networkId + '/' + site.siteId,
       domain: { mode: 'new', name: site.siteId + '-' + index + '.example', status: 'planned' },
       drip_state: 'pending',
@@ -2188,10 +2207,7 @@ async function writeReviewNetwork(networkId: string, controlRoot: string, sites:
       archetype: 'guide',
       voice_seed: 'v1'
     });
-    writeJson(join(siteRoot, '03-ia', 'sitemap.json'), {
-      site_id: site.siteId,
-      pages: site.pages.map((page) => ({ url_path: page.url_path, page_kind: page.page_kind, depth: page.depth ?? 0, slug: page.url_path === '/' ? 'home' : page.url_path.split('/').pop() }))
-    });
+    writeJson(join(siteRoot, '03-ia', 'sitemap.json'), sitemapFixture(site.siteId, site.pages.map((page) => ({ url_path: page.url_path, page_kind: page.page_kind, depth: page.depth ?? (page.page_kind === 'home' ? 0 : 1), slug: page.url_path === '/' ? 'home' : page.url_path.split('/').pop()! }))));
     writeJson(join(siteRoot, '02-schema', 'schema.json'), { pages: [] });
     writeJson(join(siteRoot, '04-content', 'link-plan.json'), { links: [] });
     writeJson(join(siteRoot, '04-content', 'dilutors.json'), {
@@ -2203,7 +2219,9 @@ async function writeReviewNetwork(networkId: string, controlRoot: string, sites:
       pages: [{ slug: 'home', dilutors: [{ url: 'https://held-dilutor.example/', title: 'Held Authority', source: 'fresh', verified_at: '2026-05-10T00:00:00.000Z' }] }]
     });
     writeJson(join(siteRoot, '04-content', 'weave-manifest.json'), { pages: [] });
-    writeJson(join(siteRoot, '04-content', 'chrome.json'), chromeJsonFixture(site.siteId));
+    const chromeSpec = chromeJsonFixture(site.siteId);
+    if (site.footerLine !== undefined) chromeSpec.footer_line = site.footerLine;
+    writeJson(join(siteRoot, '04-content', 'chrome.json'), chromeSpec);
     writeText(join(siteRoot, '05-design-system', 'tokens.yaml'), 'schema_version: "1.0.0" site ' + site.siteId + '\n');
     writeJson(join(siteRoot, '06-images', 'image-manifest.json'), { _schema_version: '1.0.0', images: [] });
     writeJson(join(siteRoot, '07-build', 'variant-assignment.json'), {
@@ -2227,12 +2245,19 @@ async function writeReviewNetwork(networkId: string, controlRoot: string, sites:
       });
       writeText(join(designDir, 'templates', 'home.html'), '<main><h1>' + site.siteId + '</h1></main>\n');
       writeText(join(designDir, 'chrome.html'), '<html><body class="bg-surface-base text-role-body">{{{body}}}</body></html>\n');
-      writeText(join(designDir, 'site.css'), '/* ' + site.siteId + ' */\n');
+      writeText(join(designDir, 'site.css'), site.stylesheet ?? '/* ' + site.siteId + ' */\n');
       writeText(join(designDir, 'logo.svg'), '<svg viewBox="0 0 1 1"></svg>\n');
       writeText(join(designDir, 'mark.svg'), '<svg viewBox="0 0 1 1"></svg>\n');
+      // The renderer consumes home-display copy for a package site with a
+      // '/' route, so the collector requires the file.
+      writeJson(join(siteRoot, '04-content', 'home-display.json'), {
+        schema_version: 1,
+        headline: { text: site.siteId + ' display headline', claims: [] },
+        lines: []
+      });
     }
     await faviconize(siteRoot, site.siteId);
-    await buildRecord.writeBuildRecord(siteRoot, {
+    if (site.buildRecord !== false) await buildRecord.writeBuildRecord(siteRoot, {
       _schema_version: '1.0.0',
       site_id: site.siteId,
       renderer_version: site.rendererVersion ?? '1.0.0',
@@ -4507,14 +4532,14 @@ async function run(): Promise<CaseResult[]> {
       }
   })));
 
-  results.push(await captureCase('rendered-review prep captures / when another home-kind page precedes it', () => withCaptureStub(async () => {
+  results.push(await captureCase('rendered-review prep captures / when another page precedes it', () => withCaptureStub(async () => {
       try {
         const { networkId, networkRoot, controlRoot } = reviewNet('home-order-2026-q2');
         await writeReviewNetwork(networkId, controlRoot, [
           {
             siteId: 'site-1',
             pages: [
-              { url_path: '/later', page_kind: 'home' },
+              { url_path: '/later', page_kind: 'about' },
               { url_path: '/', page_kind: 'home' }
             ]
           },
@@ -6765,6 +6790,104 @@ async function run(): Promise<CaseResult[]> {
     const siteRoot = makeSite('site-1');
     injectMarker(siteRoot);
     await runNamedCheck('check-schema-validity', perSiteHandoff('site-1', siteRoot));
+  }));
+
+  // -----------------------------------------------------------------------
+  // network-text-gates (criterion 6): the same collector gate runs at
+  // review-prep - repeats, input failures and package content violations
+  // refuse before capture; a clean network prepares exactly as today
+  // (the variety-prep cases above are that clean-path coverage).
+  // -----------------------------------------------------------------------
+
+  results.push(await captureCase('text-gate prep halts NETWORK_TEXT_REPEAT on a shared authored chrome string before any capture', async () => {
+    const { networkId, networkRoot, controlRoot } = reviewNet('textgate-repeat-2026-q2');
+    try {
+      await writeReviewNetwork(networkId, controlRoot, [
+        { siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }], designed: true, footerLine: 'Shared footer line across the network.' },
+        { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }], designed: true, footerLine: 'Shared footer line across the network.' },
+        { siteId: 'site-3', pages: [{ url_path: '/', page_kind: 'home' }], designed: false }
+      ], { updateCycles: [varietyCycle('site-1')] });
+      try {
+        await withCaptureStub(() => prepareRenderedReview(networkId));
+        return fail('prepareRenderedReview did not halt');
+      } catch (error) {
+        if (error instanceof FixtureFail) throw error;
+        const message = (error as Error).message;
+        if (!message.includes('NETWORK_TEXT_REPEAT')) return fail('halt code: ' + message);
+        if (!message.includes('site-1') || !message.includes('site-2')) return fail('halt misses a site: ' + message);
+        if (!message.includes('Shared footer line across the network.')) return fail('halt misses the text: ' + message);
+      }
+      // The refusal precedes capture and handoff writes.
+      if (existsSync(join(networkRoot, '08-review'))) return fail('08-review written before refusal');
+      return 'pass' as const;
+    } finally {
+      cleanupReviewNets();
+    }
+  }));
+
+  results.push(await captureCase('text-gate prep halts NETWORK_TEXT_INPUT naming a missing required late source', async () => {
+    const { networkId, networkRoot, controlRoot } = reviewNet('textgate-input-2026-q2');
+    try {
+      await writeReviewNetwork(networkId, controlRoot, [
+        { siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }], designed: true },
+        { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }], designed: false }
+      ], { updateCycles: [varietyCycle('site-1')] });
+      rmSync(join(networkRoot, 'site-1', '04-content', 'home-display.json'));
+      try {
+        await withCaptureStub(() => prepareRenderedReview(networkId));
+        return fail('prepareRenderedReview did not halt');
+      } catch (error) {
+        if (error instanceof FixtureFail) throw error;
+        const message = (error as Error).message;
+        if (!message.includes('NETWORK_TEXT_INPUT')) return fail('halt code: ' + message);
+        if (!message.includes('site-1') || !message.includes('home-display.json')) return fail('halt misses site or file: ' + message);
+      }
+      if (existsSync(join(networkRoot, '08-review'))) return fail('08-review written before refusal');
+      return 'pass' as const;
+    } finally {
+      cleanupReviewNets();
+    }
+  }));
+
+  results.push(await captureCase('text-gate prep does not refuse on an unbuilt non-worked site missing a late source', async () => {
+    const { networkId, networkRoot, controlRoot } = reviewNet('textgate-unbuilt-2026-q2');
+    try {
+      await writeReviewNetwork(networkId, controlRoot, [
+        { siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }], designed: true },
+        { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }], designed: false },
+        { siteId: 'site-3', pages: [{ url_path: '/', page_kind: 'home' }], designed: true, state: 'building', buildRecord: false }
+      ], { updateCycles: [varietyCycle('site-1')] });
+      rmSync(join(networkRoot, 'site-3', '04-content', 'home-display.json'));
+      await withCaptureStub(() => prepareRenderedReview(networkId));
+      const manifest = reviewManifest(networkRoot);
+      if (!manifest.units.some((unit) => unit.unit_id === 'site-1')) return fail('site-1 unit missing');
+      return 'pass' as const;
+    } finally {
+      cleanupReviewNets();
+    }
+  }));
+
+  results.push(await captureCase('text-gate prep refuses a package content value that produces words', async () => {
+    const { networkId, networkRoot, controlRoot } = reviewNet('textgate-css-2026-q2');
+    try {
+      await writeReviewNetwork(networkId, controlRoot, [
+        { siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }], designed: true, stylesheet: 'a::before { content: "Read more now"; }\n' },
+        { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }], designed: true, stylesheet: 'a::before { content: "\u2192"; }\n.b::after { content: counter(item); }\n' }
+      ], { updateCycles: [varietyCycle('site-1')] });
+      try {
+        await withCaptureStub(() => prepareRenderedReview(networkId));
+        return fail('prepareRenderedReview did not halt');
+      } catch (error) {
+        if (error instanceof FixtureFail) throw error;
+        const message = (error as Error).message;
+        if (!message.includes('NETWORK_TEXT_REPEAT')) return fail('halt code: ' + message);
+        if (!message.includes('site-1')) return fail('halt misses site-1: ' + message);
+        if (!message.includes('SITE_PACKAGE_CSS_CONTENT')) return fail('halt misses the rule: ' + message);
+      }
+      return 'pass' as const;
+    } finally {
+      cleanupReviewNets();
+    }
   }));
 
   return results;

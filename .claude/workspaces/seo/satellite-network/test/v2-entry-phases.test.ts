@@ -1,13 +1,14 @@
 /**
  * v2-entry-phases.test.ts (satellite-gate-rework/rework-entry-phases)
  *
- * Pins the rework path: satellite-network-v2 declares four entry phases
- * ([content-review, network-photo-gate, network-build, review-prep]) so an
- * operator at network-human-gate can re-enter the blueprint at an earlier
- * phase with the real enter-blueprint.ts CLI. Every declared entry must
- * resolve; an undeclared phase must refuse with ENTRY_PHASE_NOT_DECLARED;
- * and entering a blueprint must clear a pending network-human-gate
- * checkpoint (checkpoint_gate + the pending_checkpoint state.md line).
+ * Pins the rework path: satellite-network-v2 declares six entry phases
+ * ([network-plan, content-review, network-photo-gate,
+ * network-homepage-design, network-build, review-prep]) so an operator at
+ * network-human-gate can re-enter the blueprint at an earlier phase with
+ * the real enter-blueprint.ts CLI. Every declared entry must resolve; an
+ * undeclared phase must refuse with ENTRY_PHASE_NOT_DECLARED; and entering
+ * a blueprint must clear a pending network-human-gate checkpoint
+ * (checkpoint_gate + the pending_checkpoint state.md line).
  *
  * Hermetic: every write lands under a per-file TAMDOMA_TEST_SPEC_ROOT; the
  * repo checkout is read-only (blueprint manifest, enter-blueprint.ts,
@@ -24,6 +25,7 @@ import {
 	existsSync,
 	mkdirSync,
 	mkdtempSync,
+	readdirSync,
 	readFileSync,
 	rmSync,
 	writeFileSync,
@@ -49,10 +51,11 @@ const REPO = join(import.meta.dir, '..', '..', '..', '..', '..');
 const ENTER_CLI = join(REPO, '.claude/workflow/scripts/enter-blueprint.ts');
 const BLUEPRINT = 'satellite-network-v2';
 const BLUEPRINT_PATH = join(REPO, '.claude/workspaces/seo/blueprints/satellite-network-v2.md');
-const NETWORK_ID = 'fixture-entry-net';
+const NETWORK_ID = 'fixture-entry-net-2026-q3';
 const GATE_PHASE = 'network-human-gate';
 const GATE_PHASE_INDEX = 14;
 const EXPECTED_ENTRIES = [
+	'network-plan',
 	'content-review',
 	'network-photo-gate',
 	'network-homepage-design',
@@ -166,7 +169,7 @@ afterAll(() => {
 });
 
 describe('blueprint entry phases', () => {
-	test('the live blueprint declares exactly the four rework entries', () => {
+	test('the live blueprint declares exactly the six rework entries', () => {
 		const frontmatter = extractFrontmatter(readFileSync(BLUEPRINT_PATH, 'utf8'));
 		expect(frontmatter !== null && !isFrontmatterError(frontmatter)).toBe(true);
 		if (frontmatter === null || isFrontmatterError(frontmatter)) return;
@@ -200,6 +203,102 @@ describe('blueprint entry phases', () => {
 		const result = runEnter('content-verify');
 		expect(result.status, 'undeclared entry should be refused').toBe(1);
 		expect(result.stderr + result.stdout).toContain('ENTRY_PHASE_NOT_DECLARED');
+	});
+});
+
+describe('walk c2: entry at network-plan on a live network', () => {
+	const PLAN_CLI = join(REPO, '.claude/skills/arch-plan-satellite-network/scripts/network-plan.ts');
+
+	function networkBytes(): Map<string, string> {
+		const map = new Map<string, string>();
+		map.set('config', readFileSync(networkConfigPath(NETWORK_ID), 'utf8'));
+		map.set('ledger', readFileSync(networkLedgerPath(NETWORK_ID), 'utf8'));
+		const walk = (dir: string): void => {
+			if (!existsSync(dir)) return;
+			for (const entry of readdirSync(dir, { withFileTypes: true })) {
+				const full = join(dir, entry.name);
+				if (entry.isDirectory()) walk(full);
+				else if (entry.isFile()) map.set('artifact/' + full, readFileSync(full, 'utf8'));
+			}
+		};
+		walk(networkArtifactRoot(NETWORK_ID));
+		return map;
+	}
+
+	test('the walk enters and the plan route refuses with every byte kept', () => {
+		// A completed 09-deploy entry makes the fixture live with no cycle
+		// history: entry is still declared, the route's refusal does the stop.
+		const ledger = JSON.parse(readFileSync(networkLedgerPath(NETWORK_ID), 'utf8')) as {
+			phase_log?: unknown[];
+		};
+		ledger.phase_log = [{
+			phase: '09-deploy',
+			site_id: 'site-1',
+			started_at: '2026-05-10T00:00:00.000Z',
+			completed_at: '2026-05-10T01:00:00.000Z',
+			status: 'completed',
+			input_hash: 'a'.repeat(64),
+			output_hash: 'b'.repeat(64),
+			deliverables: [],
+			error: null,
+		}];
+		writeJson(networkLedgerPath(NETWORK_ID), ledger as object);
+		writeBlueprintState('network-human-gate', GATE_PHASE_INDEX);
+
+		const before = networkBytes();
+		const entered = runEnter('network-plan');
+		expect(
+			entered.status,
+			'declared entry resolves: ' + entered.stderr + entered.stdout
+		).toBe(0);
+		expect(statePhase().phase).toBe('network-plan');
+
+		const plan = spawnSync(
+			process.execPath,
+			[
+				PLAN_CLI,
+				'--config', networkConfigPath(NETWORK_ID),
+				'--control-root', dirname(networkLedgerPath(NETWORK_ID)),
+				'--artifact-root', networkArtifactRoot(NETWORK_ID),
+			],
+			{
+				encoding: 'utf8',
+				timeout: 60000,
+				env: {
+					...process.env,
+					CLAUDE_PROJECT_DIR: REPO,
+					TAMDOMA_TEST_SPEC_ROOT: spec()
+				}
+			}
+		);
+		const planOut = `${plan.stdout ?? ''}${plan.stderr ?? ''}`;
+		expect(plan.status, 'live network refuses: ' + planOut).not.toBe(0);
+		expect(planOut).toContain('PLAN_NETWORK_LIVE');
+		const after = networkBytes();
+		for (const [key, bytes] of before) {
+			expect(after.get(key), key + ' must keep its bytes').toBe(bytes);
+		}
+		for (const key of after.keys()) {
+			expect(before.has(key), key + ' must not be created').toBe(true);
+		}
+	});
+});
+
+describe('walk c8: runbook rework route', () => {
+	test('the rework section describes preview, entry at network-plan, the walk and the recovery pointer', () => {
+		const runbook = readFileSync(
+			join(REPO, '.claude/workspaces/seo/satellite-network/runbook.md'),
+			'utf8'
+		);
+		const rework = runbook.slice(runbook.indexOf('## Rework'));
+		const end = rework.indexOf('\n## ', '## Rework'.length);
+		const section = end === -1 ? rework : rework.slice(0, end);
+		const previewAt = section.indexOf('--preview');
+		const enterAt = section.indexOf('--at network-plan');
+		const recoveryAt = section.indexOf('ledger.json.lock');
+		expect(previewAt, 'the route names the preview step').toBeGreaterThan(-1);
+		expect(enterAt, 'the route names the network-plan entry').toBeGreaterThan(previewAt);
+		expect(recoveryAt, 'the route points at the interrupted-replan recovery text').toBeGreaterThan(enterAt);
 	});
 });
 

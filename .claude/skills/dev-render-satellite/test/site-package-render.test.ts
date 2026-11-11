@@ -395,7 +395,9 @@ describe('site-package render', () => {
 			);
 			expect(thrown).not.toBeNull();
 			expect(thrown instanceof SiteRenderHalt || thrown instanceof RenderNetworkHalt).toBe(true);
-			expect((thrown as { code?: string }).code).toBe('SITE_PACKAGE_MISSING');
+			// The network-text gate names the missing package manifest before the
+			// SITE_PACKAGE_MISSING contract halt the package pre-pass still raises.
+			expect((thrown as { code?: string }).code).toBe('NETWORK_TEXT_INPUT');
 		} finally {
 			cleanup();
 		}

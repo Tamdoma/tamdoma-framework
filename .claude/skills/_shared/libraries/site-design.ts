@@ -10,10 +10,9 @@ import { readFile } from 'node:fs/promises';
 import { basename, join, posix } from 'node:path';
 import { dump as dumpYaml } from 'js-yaml';
 import { NodeType, parse as parseHtml, type HTMLElement } from 'node-html-parser';
-import postcss, { CssSyntaxError, type Root } from 'postcss';
-import { SentenceSplitterSyntax, split } from 'sentence-splitter';
+import postcss, { CssSyntaxError, type Declaration, type Root, type Rule } from 'postcss';
+import valueParser from 'postcss-value-parser';
 import { checkSatellitePairs, type YamlValue } from '../../test-audit-satellite-network/scripts/contrast-core';
-import { normalizeSentence } from './sentence-normalize';
 import type { ContactFieldProfile } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 
 export const SITE_PACKAGE_DIR = join('05-design-system', 'site-design');
@@ -191,7 +190,8 @@ export function sitePackageRules(overrides?: Partial<SitePackageRuleFacts>): str
     'SITE_PACKAGE_RENDER: the real page emitter accepts the package — chrome parses, every binding expands, logo.svg viewBox carries unitless width and height.',
     'SITE_PACKAGE_CLIENT_LINK: rendered pages carry the link plan\'s client link — a footer-placement site\'s chrome carries {{{client_link}}} in its footer, and every sitemap route\'s client-anchor count, position, text and target match the audit\'s link payload rule. Every {{{client_link}}} slot in chrome.html sits alone in its own block: its nearest non-inline ancestor holds no text other than the slot and no non-inline child elements (inline wrappers ' + facts.clientLinkInlineTags.join(', ') + ' allowed).',
     'SITE_PACKAGE_REACHABILITY: reachability is judged on rendered links by this save check and the audit, so every indexable page needs a link chain from home through chrome or content — nav_routes remains only the menu selection.',
-    'SITE_PACKAGE_TEXT_REPEAT: the network save pass (`bun .claude/skills/_shared/scripts/check-site-design.ts --network <network_root>`, run once per design round after its site packages are saved) refuses each site whose chrome or template literal sentence — normalized, at least four words, ending in sentence punctuation — equals a literal sentence in another site\'s package, naming the sentence and the other sites. Bindings and short interface labels are never compared, and refused sites take a design-review-request repair like the gate\'s other violations.'
+    'SITE_PACKAGE_TEXT_REPEAT: the network save pass (`bun .claude/skills/_shared/scripts/check-site-design.ts --network <network_root>`, run once per design round after its site packages are saved) refuses each site whose package literal text repeats another site\'s text from any source — a literal heading at any length and other literal text of four words or more, plan-made page titles such as "Contact" included — naming the text and the other sites. Bindings are never compared, and refused sites take a design-review-request repair like the gate\'s other violations.',
+    'SITE_PACKAGE_CSS_CONTENT: content values must be glyph-only strings, counters, quote keywords, non-external url() or none|normal — letters, digits, attr(), var() and other functions refuse.'
   ].join('\n');
 }
 
@@ -379,7 +379,7 @@ export function parseSitePackage(jsonText: string): SitePackage {
 
 // ---------- Declared files ----------
 
-const declaredFiles = (pkg: SitePackage): string[] => {
+export const declaredFiles = (pkg: SitePackage): string[] => {
   const paths = [
     ...Object.values(pkg.templates),
     pkg.chrome,
@@ -681,6 +681,7 @@ export function validateSitePackage(packageDir: string, requiredKinds: readonly 
     }
   }
 
+  violations.push(...checkPackageCssContent(packageDir, pkg));
   return violations;
 }
 
@@ -866,6 +867,101 @@ export function checkPackagePinning(
   return violations;
 }
 
+// ---------- CSS content rule (network-text-gates D9) ----------
+// content values that render words refuse wherever the package declares
+// them: the stylesheet, <style> blocks and style attributes in chrome and
+// templates. Legal output is non-textual by construction — glyph-only
+// strings, counters, quote keywords, non-external url() or none|normal —
+// so a letter or digit, attr()/var() or any other function is a violation.
+
+const CONTENT_QUOTE_KEYWORDS: ReadonlySet<string> = new Set([
+  'open-quote', 'close-quote', 'no-open-quote', 'no-close-quote',
+]);
+
+// CSS string escape resolution: a backslash + 1-6 hex digits (+ optional
+// whitespace) decodes to the code point, backslash + newline is a line
+// continuation (drops), backslash + anything else is the literal char.
+const cssUnescape = (value: string): string =>
+  value.replace(/\\([0-9a-fA-F]{1,6}\s?|\r?\n|[^\r\n0-9a-fA-F])/g, (_match, escaped: string) => {
+    if (/^[0-9a-fA-F]{1,6}\s?$/.test(escaped)) {
+      const code = Number.parseInt(escaped.trim(), 16);
+      return code === 0 || code > 0x10ffff ? '\uFFFD' : String.fromCodePoint(code);
+    }
+    if (/^\r?\n$/.test(escaped)) return '';
+    return escaped;
+  });
+
+const contentNodeOk = (node: valueParser.Node): boolean => {
+  if (node.type === 'space') return true;
+  if (node.type === 'string') return !/[\p{L}\p{N}]/u.test(cssUnescape(node.value));
+  if (node.type === 'word') {
+    const word = node.value.toLowerCase();
+    return word === 'none' || word === 'normal' || CONTENT_QUOTE_KEYWORDS.has(word);
+  }
+  if (node.type === 'function') {
+    const name = node.value.toLowerCase();
+    if (name === 'counter' || name === 'counters') return true;
+    if (name === 'url') {
+      const target = valueParser.stringify(node.nodes).trim().replace(/^["']|["']$/g, '');
+      return !/^(https?:)?\/\//i.test(target);
+    }
+    return false;
+  }
+  return false;
+};
+
+const contentValueOk = (value: string): boolean =>
+  valueParser(value).nodes.every(contentNodeOk);
+
+const declSourceLabel = (decl: Declaration, attributeSource: boolean): string => {
+  if (attributeSource) return 'style attribute';
+  const parent = decl.parent;
+  return parent !== undefined && parent.type === 'rule' ? (parent as Rule).selector : 'top level';
+};
+
+export function checkPackageCssContent(packageDir: string, pkg: SitePackage): SitePackageViolation[] {
+  const violations: SitePackageViolation[] = [];
+  const sources: { name: string; css: string; attribute: boolean }[] = [];
+  const read = (rel: string): string | null => {
+    const path = join(packageDir, rel);
+    return existsSync(path) ? readFileSync(path, 'utf8') : null;
+  };
+  const stylesheet = read(pkg.stylesheet);
+  if (stylesheet !== null) sources.push({ name: pkg.stylesheet, css: stylesheet, attribute: false });
+  for (const rel of new Set([pkg.chrome, ...Object.values(pkg.templates)])) {
+    const html = read(rel);
+    if (html === null) continue;
+    const root = parseHtml(html);
+    root.querySelectorAll('style').forEach((style, index) => {
+      sources.push({ name: rel + ' <style> block ' + String(index + 1), css: style.rawText, attribute: false });
+    });
+    for (const element of root.querySelectorAll('[style]')) {
+      const value = element.getAttribute('style');
+      if (value === undefined || value.trim() === '') continue;
+      sources.push({ name: rel, css: 'a{' + value + '}', attribute: true });
+    }
+  }
+  for (const source of sources) {
+    let root: Root;
+    try {
+      root = postcss.parse(source.css);
+    } catch (error) {
+      if (!(error instanceof CssSyntaxError)) throw error;
+      violations.push(violation('SITE_PACKAGE_CSS_CONTENT', source.name + ': CSS cannot be parsed'));
+      continue;
+    }
+    root.walkDecls((decl) => {
+      if (cssUnescape(decl.prop).toLowerCase() !== 'content') return;
+      if (contentValueOk(decl.value)) return;
+      violations.push(violation(
+        'SITE_PACKAGE_CSS_CONTENT',
+        source.name + ': ' + declSourceLabel(decl, source.attribute) + ': content ' + decl.value,
+      ));
+    });
+  }
+  return violations;
+}
+
 // ---------- tokens.yaml conversion ----------
 
 export function sitePackageToTokensYaml(pkg: SitePackage): string {
@@ -999,71 +1095,6 @@ export async function sitePackageHash(siteRoot: string): Promise<string> {
   return hash.digest('hex');
 }
 
-// ---------- Network sentence-repeat (package-text-repeat) ----------
-
-// Keep HTML blocks separate and inline text contiguous before splitting.
-// pageSentences is not reused because it strips footers.
-export interface PackageSentence {
-  text: string;
-  norm: string;
-  file: string;
-}
-
-export function packageSentences(html: string, file: string): PackageSentence[] {
-  const literals: string = parseHtml(html
-    .replace(/\{\{\{[^{}]*\}\}\}/g, ' ')
-    .replace(/\{\{[^{}]*\}\}/g, ' ')).structuredText;
-  const sentences: PackageSentence[] = [];
-  for (const node of literals.split('\n').flatMap((line: string) => split(line))) {
-    if (node.type !== SentenceSplitterSyntax.Sentence) continue;
-    const text = node.raw.trim();
-    if (!/[.!?…]$/.test(text)) continue;
-    if (text.split(/\s+/).filter((word) => word.length > 0).length < 4) continue;
-    const norm = normalizeSentence(text);
-    if (norm === '') continue;
-    sentences.push({ text, norm, file });
-  }
-  return sentences;
-}
-
-// One pass over a network's saved packages: for every sentence normalized to
-// the same key on 2+ sites, each site gets one SITE_PACKAGE_TEXT_REPEAT
-// violation naming the sentence and the other sites.
-export function checkNetworkPackageSentences(
-  entries: { siteId: string; packageDir: string; pkg: SitePackage }[]
-): SitePackageViolation[] {
-  const byNorm = new Map<string, Map<string, PackageSentence>>();
-  for (const entry of entries) {
-    const files = [entry.pkg.chrome, ...Object.values(entry.pkg.templates)];
-    for (const rel of new Set(files)) {
-      const path = join(entry.packageDir, rel);
-      if (!existsSync(path)) continue;
-      for (const sentence of packageSentences(readFileSync(path, 'utf8'), rel)) {
-        let sites = byNorm.get(sentence.norm);
-        if (sites === undefined) {
-          sites = new Map();
-          byNorm.set(sentence.norm, sites);
-        }
-        if (!sites.has(entry.siteId)) sites.set(entry.siteId, sentence);
-      }
-    }
-  }
-  const violations: SitePackageViolation[] = [];
-  for (const sites of byNorm.values()) {
-    if (sites.size < 2) continue;
-    for (const [siteId, sentence] of sites) {
-      const others = [...sites.keys()].filter((id) => id !== siteId).join(', ');
-      violations.push(
-        violation(
-          'SITE_PACKAGE_TEXT_REPEAT',
-          `${siteId}/${sentence.file}: "${sentence.text}" also on ${others}`
-        )
-      );
-    }
-  }
-  return violations;
-}
-
 // Synchronous twin of sitePackageHash: same name:len:bytes update order and
 // the same acceptance/repairs_used-nulled manifest push, so the digests are identical.
 export function sitePackageHashSync(siteRoot: string): string {
@@ -1084,3 +1115,92 @@ export function sitePackageHashSync(siteRoot: string): string {
   }
   return hash.digest('hex');
 }
+
+// ---------- Plan inputs record (replan-walk D7/D8) ----------
+// The save check writes DESIGN_PLAN_INPUTS_FILE beside the accepted package;
+// design-prep and the plan preview compare it against the current inputs so
+// a package saved under a different site name or page list is never admitted
+// as finished. Both sides are loose reads: a missing or unparseable file
+// reads null, and any null in the compare counts as differ.
+
+export const DESIGN_PLAN_INPUTS_FILE = 'plan-inputs.json';
+
+export function isDesignRequestConsumed(
+  record: { consumed_at?: string; design_revisions?: Record<string, number> } | null,
+  siteId: string,
+  revision: number
+): boolean {
+  if (record === null) return true;
+  if (record.consumed_at === undefined) return false;
+  if (record.design_revisions === undefined) return true;
+  const target: number | undefined = record.design_revisions[siteId];
+  return target !== undefined && revision >= target;
+}
+
+export interface DesignPlanInputs {
+  site_name: string | null;
+  page_paths: string[];
+}
+
+/** Loose doc read over raw bytes; null when the sitemap is absent or unparseable. */
+export function designPlanInputsDoc(personaBytes: Buffer | null, sitemapBytes: Buffer | null): DesignPlanInputs | null {
+  if (sitemapBytes === null) return null;
+  let sitemap: unknown;
+  try {
+    sitemap = JSON.parse(sitemapBytes.toString('utf8'));
+  } catch {
+    return null;
+  }
+  const pages = (sitemap as { pages?: unknown }).pages;
+  if (!Array.isArray(pages)) return null;
+  let persona: unknown = null;
+  if (personaBytes !== null) {
+    try {
+      persona = JSON.parse(personaBytes.toString('utf8'));
+    } catch {
+      persona = null;
+    }
+  }
+  const name = (persona as { business_name?: unknown } | null)?.business_name;
+  return {
+    site_name: typeof name === 'string' && name !== '' ? name : null,
+    page_paths: pages
+      .map((page) => (page as { url_path?: unknown }).url_path)
+      .filter((path): path is string => typeof path === 'string')
+      .sort()
+  };
+}
+
+/** Current inputs from the site root: 01-persona/persona.json + 03-ia/sitemap.json. */
+export function designPlanInputs(siteRoot: string): DesignPlanInputs | null {
+  const read = (rel: string): Buffer | null => {
+    const path = join(siteRoot, rel);
+    return existsSync(path) ? readFileSync(path) : null;
+  };
+  return designPlanInputsDoc(read(join('01-persona', 'persona.json')), read(join('03-ia', 'sitemap.json')));
+}
+
+/** The recorded inputs the accepted package was designed under; absent or unreadable reads null. */
+export function readDesignPlanInputsRecord(siteRoot: string): DesignPlanInputs | null {
+  const path = join(siteRoot, SITE_PACKAGE_DIR, DESIGN_PLAN_INPUTS_FILE);
+  if (!existsSync(path)) return null;
+  let value: unknown;
+  try {
+    value = JSON.parse(readFileSync(path, 'utf8'));
+  } catch {
+    return null;
+  }
+  const record = value as { site_name?: unknown; page_paths?: unknown };
+  if (record.site_name !== null && typeof record.site_name !== 'string') return null;
+  if (!Array.isArray(record.page_paths) || record.page_paths.some((entry) => typeof entry !== 'string')) return null;
+  return { site_name: record.site_name ?? null, page_paths: [...record.page_paths].sort() };
+}
+
+/** Anything unproven differs: a missing record or missing current inputs counts as moved. */
+export function planInputsDiffer(recorded: DesignPlanInputs | null, current: DesignPlanInputs | null): boolean {
+  if (recorded === null || current === null) return true;
+  return recorded.site_name !== current.site_name
+    || recorded.page_paths.length !== current.page_paths.length
+    || recorded.page_paths.some((path, index) => current.page_paths[index] !== path);
+}
+

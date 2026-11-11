@@ -622,3 +622,23 @@ describe('sig-c6 font licences at licence_path', () => {
 		}
 	});
 });
+
+describe('walk c6: the save check records the plan inputs a package admitted', () => {
+	test('an accepted package gains plan-inputs.json naming the site name and page list', () => {
+		const staged = stageSite('walk', 'site-1');
+		try {
+			const check = runSaveCheck(staged.siteRoot);
+			expect(check.status, 'save check must pass: ' + check.out).toBe(0);
+			const recordPath = join(staged.pkgDir, 'plan-inputs.json');
+			expect(existsSync(recordPath), 'the save check records plan inputs beside the manifest').toBe(true);
+			const record = JSON.parse(readFileSync(recordPath, 'utf8')) as {
+				site_name?: string;
+				page_paths?: string[];
+			};
+			expect(record.site_name).toBe(personaBusinessName(staged.siteRoot));
+			expect(record.page_paths).toEqual(sitemapPages(staged.siteRoot).map((page) => page.url_path).sort());
+		} finally {
+			rmSync(staged.runRoot, { recursive: true, force: true });
+		}
+	});
+});

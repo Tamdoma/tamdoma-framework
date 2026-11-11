@@ -293,7 +293,7 @@
         "source": "session",
         "session_id": "content-fixture-network-2026-q1-r1-b3",
         "tool_use_id": "write-satellite-batch:home",
-        "body_sha256": "0747b17c900cba52d924e99ce3d17174df8d5bd96d2cf67138081abf359bd82d"
+        "body_sha256": "310a3a6f574301237f7878c495b7965bdf69e11128b1c28038131bcf17fed53f"
       },
       "links": [
         {
@@ -608,7 +608,7 @@
         "source": "session",
         "session_id": "content-fixture-network-2026-q1-r1-b3",
         "tool_use_id": "write-satellite-batch:cottonwood-plumbing-drain",
-        "body_sha256": "07729b4e3ca58c05af041e7ddede0009ab961aafe7951bb232ffe2a599758cab"
+        "body_sha256": "2aa72ff237e6224ff0c922305af3f6be27ac174b4852374146a5b19bae5af1a9"
       },
       "links": [
         {
@@ -668,7 +668,7 @@
         "source": "session",
         "session_id": "content-fixture-network-2026-q1-r1-b3",
         "tool_use_id": "write-satellite-batch:copper-state-rooter",
-        "body_sha256": "68a1e6b7bedfc7b997a682c4a98c1b9962d03d1bfed2d3cb885b2a305a998328"
+        "body_sha256": "b2ff8797cff8e624427b2005413d567f115180009797d10b7d4b210497694a87"
       },
       "links": [
         {
@@ -713,7 +713,7 @@
         "source": "session",
         "session_id": "content-fixture-network-2026-q1-r1-b3",
         "tool_use_id": "write-satellite-batch:sonoran-flow-works",
-        "body_sha256": "f761bc50f1afba5adfd75c3d0e24545f01f7fea5f2f72d72205d3a5278a1e0a2"
+        "body_sha256": "92741e516934facba765d5fe7d90bd31375e48e933468bce41e635052e212325"
       },
       "links": [
         {
@@ -758,7 +758,7 @@
         "source": "session",
         "session_id": "content-fixture-network-2026-q1-r1-b4",
         "tool_use_id": "write-satellite-batch:desert-line-plumbing",
-        "body_sha256": "2171433492556f97fc7c722bc54ebc02deb25e93fb9a38364729629b487cde46"
+        "body_sha256": "279f6c9091f0ff5c4cd1b44cfeeafbec9fc7bb32f5b0e8b2dcae972fbe84d454"
       },
       "links": [
         {
@@ -803,7 +803,7 @@
         "source": "session",
         "session_id": "content-fixture-network-2026-q1-r1-b4",
         "tool_use_id": "write-satellite-batch:catalina-pipe-services",
-        "body_sha256": "724c14e8a62c27600fe17b4a1e7119b97ee8edc4a8ccc8ea8fa0d1aaa301ecfe"
+        "body_sha256": "e4021850ccb737f5c8ec15b0a52d6d8295fa5909f2f92424dcde987dbfdbd1e4"
       },
       "links": [
         {
@@ -863,7 +863,7 @@
         "source": "session",
         "session_id": "content-fixture-network-2026-q1-r1-b4",
         "tool_use_id": "write-satellite-batch:old-pueblo-drain-co",
-        "body_sha256": "df58a874edfc87d1b87ae362a867cfacec42977663b28639e78efdedf8553be0"
+        "body_sha256": "88c2caf110ee210e08aa0d79c8da495d3321d00f9933c59dd813bc8361bd03d0"
       },
       "links": [
         {
@@ -938,7 +938,7 @@
         "source": "session",
         "session_id": "content-fixture-network-2026-q1-r1-b4",
         "tool_use_id": "write-satellite-batch:saguaro-mechanical",
-        "body_sha256": "19839aa5006e0f198de59309b7931a4b86913e21fb8694437ee40beebfd2e1ba"
+        "body_sha256": "fa84d5d21626d8bf62dfcf6ea26e8254b4f2a8eea58ebf80257960d8772c9698"
       },
       "links": [
         {
@@ -998,7 +998,7 @@
         "source": "session",
         "session_id": "content-fixture-network-2026-q1-r1-b4",
         "tool_use_id": "write-satellite-batch:mission-district-plumbing",
-        "body_sha256": "9d8dac5d358e3922d8b6266cec04bb2bb799a8d83fb47ca68513d80c71d82ee5"
+        "body_sha256": "d39877a604f353021e8e1d44362df986467c6acce8ad32882a9ae47eab626345"
       },
       "links": [
         {

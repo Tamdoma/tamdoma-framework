@@ -18,9 +18,27 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { BUILD_SUMMARY_PATH } from "../../dev-cf-pages-deploy/scripts/libraries/paths";
+import {
+	copyTree,
+	linkOrSandboxClaude,
+	makeRunRoot,
+	activateRunRoot,
+	synthesizeBodyBindings,
+	writeHomeDisplay,
+	type RunRoot,
+} from "./fixture-ctx";
+import {
+	CHAIN_NETWORK_ID,
+	CHAIN_SITE_PACKAGES,
+	chainRoot,
+	seedChain,
+	type Ctx as ChainCtx,
+} from "../../../workspaces/seo/satellite-network/test/run-fixture-network";
+import { RenderNetworkHalt, renderSites } from "../scripts/render-sites";
+import { designPlanInputs } from "../../_shared/libraries/site-design";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, "..", "..", "..", "..");
@@ -310,6 +328,132 @@ describe("dev-render-satellite e2e", () => {
 		expect(result.second?.message).toContain("page=home");
 		expect(result.second?.message).toContain("content-review");
 		expect(result.treeAfterHalt).toEqual(result.treeBeforeHalt);
+	}, 300_000);
+
+	test("text gate: body and late-source refusals write nothing; the repaired body builds", () => {
+		// network-text-gates F6/criteria 1+5: on the real rendered network a
+		// cross-site body repeat and a missing required late source both halt
+		// before any site-tree write; the same network, body repaired in place,
+		// passes design-prep with no stale repair and builds to exit 0. The
+		// mutation lands on a copy of the seed so the shared seed stays pristine.
+		const seedCopy = join(RUNS, "textgate-seed");
+		cpSync(SEED, seedCopy, { recursive: true });
+		const seedCtx = makeRunRoot(seedCopy);
+		const networkRoot = join(seedCopy, "seo", "satellite-network", NETWORK_ID);
+		const siteDir = (siteId: string): string => join(networkRoot, siteId);
+		const siteSnapshot = (siteId: string): Map<string, string> => {
+			const out = new Map<string, string>();
+			const walk = (dir: string): void => {
+				if (!existsSync(dir)) return;
+				for (const entry of readdirSync(dir, { withFileTypes: true })) {
+					const p = join(dir, entry.name);
+					if (entry.isDirectory()) walk(p);
+					else if (entry.isFile())
+						out.set(relative(siteDir(siteId), p), createHash("sha256").update(readFileSync(p)).digest("hex"));
+				}
+			};
+			walk(siteDir(siteId));
+			return out;
+		};
+		const diffSnapshot = (before: Map<string, string>, after: Map<string, string>): string[] =>
+			[...after.keys()].filter((k) => before.get(k) !== after.get(k))
+				.concat([...before.keys()].filter((k) => !after.has(k))).sort();
+
+		// Plant the body repeat: site-4's home page mirrors site-3's, with
+		// bodies and evidence resynthesized so the binding floor passes.
+		cpSync(
+			join(siteDir("site-3"), "04-content", "pages", "home.md"),
+			join(siteDir("site-4"), "04-content", "pages", "home.md"),
+		);
+		synthesizeBodyBindings(seedCtx, ["site-4"]);
+
+		const refused = runChild("textgate-repeat", [], seedCopy);
+		expect(refused.result.first.ok).toBe(false);
+		expect(refused.result.first.code).toBe("NETWORK_TEXT_REPEAT");
+		expect(refused.result.first.message).toContain("site-4");
+		for (const siteId of ["site-1", "site-2", "site-3", "site-4"]) {
+			const runSiteRoot = join(refused.root, "seo", "satellite-network", NETWORK_ID, siteId);
+			const after = new Map<string, string>();
+			const walk = (dir: string): void => {
+				if (!existsSync(dir)) return;
+				for (const entry of readdirSync(dir, { withFileTypes: true })) {
+					const p = join(dir, entry.name);
+					if (entry.isDirectory()) walk(p);
+					else if (entry.isFile())
+						after.set(relative(runSiteRoot, p), createHash("sha256").update(readFileSync(p)).digest("hex"));
+				}
+			};
+			walk(runSiteRoot);
+			// The runner pre-seeds tokens.yaml as input before render; every
+			// other file is byte-identical — the gate wrote nothing.
+			expect(diffSnapshot(siteSnapshot(siteId), after)).toEqual(["05-design-system/tokens.yaml"]);
+		}
+
+		// Late-source leg: a built site missing a required late source halts
+		// NETWORK_TEXT_INPUT with the same no-write barrier.
+		rmSync(join(siteDir("site-2"), "04-content", "weave-manifest.json"));
+		const inputRefused = runChild("textgate-input", [], seedCopy);
+		expect(inputRefused.result.first.ok).toBe(false);
+		expect(inputRefused.result.first.code).toBe("NETWORK_TEXT_INPUT");
+		expect(inputRefused.result.first.message).toContain("site-2");
+		const runSite2Root = join(inputRefused.root, "seo", "satellite-network", NETWORK_ID, "site-2");
+		const site2After = new Map<string, string>();
+		const walk2 = (dir: string): void => {
+			if (!existsSync(dir)) return;
+			for (const entry of readdirSync(dir, { withFileTypes: true })) {
+				const p = join(dir, entry.name);
+				if (entry.isDirectory()) walk2(p);
+				else if (entry.isFile())
+					site2After.set(relative(runSite2Root, p), createHash("sha256").update(readFileSync(p)).digest("hex"));
+			}
+		};
+		walk2(runSite2Root);
+		expect(diffSnapshot(siteSnapshot("site-2"), site2After)).toEqual(["05-design-system/tokens.yaml"]);
+
+		// Repair in place on the same network: site-4's own page and site-2's
+		// manifest restore, bodies rebound, no fixture reset.
+		cpSync(
+			join(SEED, "seo", "satellite-network", NETWORK_ID, "site-4", "04-content", "pages", "home.md"),
+			join(siteDir("site-4"), "04-content", "pages", "home.md"),
+		);
+		synthesizeBodyBindings(seedCtx, ["site-4"]);
+		cpSync(
+			join(SEED, "seo", "satellite-network", NETWORK_ID, "site-2", "04-content", "weave-manifest.json"),
+			join(siteDir("site-2"), "04-content", "weave-manifest.json"),
+		);
+
+		// design-prep on the repaired network: no stale package repair, no
+		// new site handoff (the pooled fixture has no package lane). Its
+		// --root posture reads config from <root>/network.json.
+		writeFileSync(
+			join(networkRoot, "network.json"),
+			JSON.stringify({
+				network_id: NETWORK_ID,
+				sites: ["site-1", "site-2", "site-3", "site-4"].map((site_id) => ({ site_id })),
+			}),
+		);
+		const prep = spawnSync(
+			"bun",
+			[join(REPO, ".claude", "skills", "design-satellite-homepage", "scripts", "design-prep.ts"), NETWORK_ID, "--root", networkRoot],
+			{
+				cwd: seedCopy,
+				env: { ...process.env, CLAUDE_PROJECT_DIR: seedCopy, TAMDOMA_TEST_SPEC_ROOT: join(seedCopy, ".spec") },
+				encoding: "utf8",
+				timeout: 120_000,
+			},
+		);
+		expect(prep.status).toBe(0);
+		const handoffsDir = join(networkRoot, "00-network", "homepage-design-handoffs");
+		const siteHandoffs = existsSync(handoffsDir)
+			? readdirSync(handoffsDir).filter((name) => /^site-.*\.json$/.test(name))
+			: [];
+		expect(siteHandoffs).toEqual([]);
+		const blockedPath = join(networkRoot, "00-network", "homepage-design-blocked.json");
+		expect(existsSync(blockedPath) ? JSON.parse(readFileSync(blockedPath, "utf8")) : []).toEqual([]);
+
+		// The next build on the same repaired network exits 0.
+		const built = runChild("textgate-repaired", [], seedCopy);
+		expect(built.result.first.ok).toBe(true);
 	}, 300_000);
 
 	test("fixture variant assignment is honored verbatim", () => {
@@ -806,6 +950,154 @@ describe("dev-render-satellite e2e", () => {
 		expect(pairs.size).toBe(4);
 	}, 300_000);
 
+});
+
+// Criterion 5's successful-build leg: the gate-produced request on a
+// package carrier must survive a body-side repair and a design-prep
+// evaluation, then the same request-bearing network renders cleanly.
+// The chain seed is the real-renderer network that already ships package
+// sites, so the only machinery needed is planting a body↔template
+// repeat, the gate's own request, and the prep directions file.
+describe("text gate end-to-end on a package network", () => {
+	const DESIGN_PREP = join(REPO, ".claude/skills/design-satellite-homepage/scripts/design-prep.ts");
+	const chainRun = (tag: string): ChainCtx & RunRoot => {
+		const base = makeRunRoot(mkdtempSync(join(tmpdir(), "gate-chain-" + tag + "-")));
+		const ctx: ChainCtx & RunRoot = {
+			...base,
+			artifactRoot: join(base.runRoot, "seo", "satellite-network", CHAIN_NETWORK_ID),
+			controlRoot: join(base.runRoot, ".spec", "workspaces", "seo", "satellite-network", CHAIN_NETWORK_ID),
+			report: [],
+		};
+		linkOrSandboxClaude(ctx, REPO, null);
+		seedChain(ctx);
+		for (const siteId of ["site-1", "site-2"]) {
+			const siteRoot = join(chainRoot(ctx), siteId);
+			copyTree(join(CHAIN_SITE_PACKAGES, siteId), join(siteRoot, "05-design-system", "site-design"));
+			rmSync(join(siteRoot, "03-ia", "chrome-plan.json"), { force: true });
+			writeHomeDisplay(siteRoot, "Home " + siteId);
+			// replan-walk D8: the saved plan-inputs record keeps the accepted
+			// package off the redesign path in design-prep.
+			writeFileSync(
+				join(siteRoot, "05-design-system", "site-design", "plan-inputs.json"),
+				JSON.stringify(designPlanInputs(siteRoot))
+			);
+		}
+		activateRunRoot(ctx);
+		return ctx;
+	};
+
+	const snap = (root: string): Map<string, string> => {
+		const map = new Map<string, string>();
+		const walk = (dir: string, rel: string): void => {
+			for (const name of readdirSync(dir)) {
+				const abs = join(dir, name);
+				const relPath = rel === "" ? name : rel + "/" + name;
+				try {
+					map.set(relPath, createHash("sha256").update(readFileSync(abs)).digest("hex"));
+				} catch {
+					walk(abs, relPath);
+				}
+			}
+		};
+		if (existsSync(root)) walk(root, "");
+		return map;
+	};
+	const snapDiff = (before: Map<string, string>, after: Map<string, string>): string[] => {
+		const diffs: string[] = [];
+		for (const [rel, hash] of after) if (before.get(rel) !== hash) diffs.push(rel);
+		for (const rel of before.keys()) if (!after.has(rel)) diffs.push(rel);
+		return diffs.sort();
+	};
+
+	test("the carrier's gate request stays pending through body repair and prep, then the network renders", async () => {
+		const ctx = chainRun("e2e");
+		try {
+			// Body (site-1, content lane) versus late text on site-2's saved
+			// package template (design lane): the request lands on site-2.
+			const repeated = "Every drain we clear keeps the line open.";
+			const homeMd = join(chainRoot(ctx), "site-1", "04-content", "pages", "home.md");
+			const originalHome = readFileSync(homeMd, "utf8");
+			writeFileSync(homeMd, originalHome + "\n" + repeated + "\n");
+			const template = join(chainRoot(ctx), "site-2", "05-design-system", "site-design", "templates", "home.html");
+			writeFileSync(template, "<main>{{page.title}}<p>" + repeated + "</p>{{{body}}}</main>\n");
+			const requestFile = join("site-2", "05-design-system", "design-review-request.json");
+			const requestPath = join(chainRoot(ctx), requestFile);
+			const packageDir = join(chainRoot(ctx), "site-2", "05-design-system", "site-design");
+
+			// Refusal: the write barrier admits only the carrier's request.
+			const beforeControl = snap(ctx.controlRoot);
+			const beforeSites = snap(ctx.artifactRoot);
+			try {
+				await renderSites(CHAIN_NETWORK_ID, undefined, { dev_source: true });
+				expect.unreachable();
+			} catch (error) {
+				expect(error).toBeInstanceOf(RenderNetworkHalt);
+				const halt = error as RenderNetworkHalt;
+				expect(halt.code).toBe("NETWORK_TEXT_REPEAT");
+				expect(halt.message).toContain("site-1");
+				expect(halt.message).toContain("site-2");
+				expect(halt.message).toContain("templates/home.html");
+			}
+			expect(snapDiff(beforeControl, snap(ctx.controlRoot))).toEqual([]);
+			expect(snapDiff(beforeSites, snap(ctx.artifactRoot))).toEqual([requestFile.replace(/\\/g, "/")]);
+			const request = JSON.parse(readFileSync(requestPath, "utf8")) as { consumed_at?: string; reasons: string[] };
+			expect(request.consumed_at).toBeUndefined();
+			expect(request.reasons.some((r) => r.startsWith("SITE_PACKAGE_TEXT_REPEAT"))).toBe(true);
+			const packageSnapshot = snap(packageDir);
+
+			// Repair only the body side; the package and its request persist.
+			writeFileSync(homeMd, originalHome);
+			expect(snapDiff(packageSnapshot, snap(packageDir))).toEqual([]);
+
+			// design-prep on the request-bearing root: the reason is dead,
+			// so no site repair handoff and no consumption.
+			// --root design-prep treats the argument as the artifact root
+			// (sites and network.json live directly under it).
+			writeFileSync(join(ctx.artifactRoot, "network.json"), JSON.stringify({
+				network_id: CHAIN_NETWORK_ID,
+				sites: ["site-1", "site-2"].map((site_id) => ({ site_id })),
+			}));
+			// Directions must name exactly the page kinds each sitemap uses.
+			const directions = ["site-1", "site-2"].map((site_id, i) => {
+				const sitemap = JSON.parse(readFileSync(join(chainRoot(ctx), site_id, "03-ia", "sitemap.json"), "utf8")) as {
+					pages: Array<{ page_kind: string }>;
+				};
+				const kinds = [...new Set(sitemap.pages.map((p) => p.page_kind))];
+				return {
+					site_id,
+					direction: "direction-" + (i + 1),
+					kinds: Object.fromEntries(kinds.map((kind) => [kind, kind + "-idea-" + (i + 1)])),
+					arrangements: Object.fromEntries(kinds.map((kind) => [kind, "one-column"])),
+					lockup: "separate",
+					pinning: "static",
+				};
+			});
+			writeFileSync(join(ctx.artifactRoot, "00-network", "homepage-directions.json"), JSON.stringify(directions));
+			const prep = spawnSync("bun", [DESIGN_PREP, CHAIN_NETWORK_ID, "--root", ctx.artifactRoot], {
+				encoding: "utf8",
+				timeout: 120_000,
+			});
+			expect(prep.status).toBe(0);
+			const handoffs = join(ctx.artifactRoot, "00-network", "homepage-design-handoffs");
+			const siteHandoffs = existsSync(handoffs)
+				? readdirSync(handoffs).filter((name) => /^site-/.test(name))
+				: [];
+			expect(siteHandoffs).toEqual([]);
+			const afterPrep = JSON.parse(readFileSync(requestPath, "utf8")) as { consumed_at?: string; reasons: string[] };
+			expect(afterPrep.consumed_at).toBeUndefined();
+			expect(afterPrep.reasons).toEqual(request.reasons);
+
+			// The request-bearing network builds: dist output proves the
+			// render ran, and the pending request is still untouched.
+			const summary = await renderSites(CHAIN_NETWORK_ID, undefined, { dev_source: true });
+			expect(summary.sites.map((s) => s.siteId).sort()).toEqual(["site-1", "site-2"]);
+			expect(existsSync(join(chainRoot(ctx), "site-1", "07-build", "dist", "index.html"))).toBe(true);
+			expect(existsSync(join(chainRoot(ctx), "site-2", "07-build", "dist", "index.html"))).toBe(true);
+			expect(JSON.parse(readFileSync(requestPath, "utf8")).consumed_at).toBeUndefined();
+		} finally {
+			rmSync(ctx.runRoot, { recursive: true, force: true });
+		}
+	});
 });
 
 describe("renderer version gating", () => {

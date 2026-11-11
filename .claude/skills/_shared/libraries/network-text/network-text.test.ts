@@ -189,15 +189,16 @@ describe('repeatGroups', () => {
   });
 });
 
+const writeSite = (root: string, siteId: string, body: string): void => {
+  const dir = path.join(root, siteId, '04-content');
+  fs.mkdirSync(path.join(dir, 'pages'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'pages', 'home.md'),
+    '---\nslug: home\nkind: about\ntitle: Home\nmeta_description: Short meta.\n---\n\n' + body);
+  fs.writeFileSync(path.join(dir, 'weave-manifest.json'),
+    JSON.stringify({ _schema_version: '1.0.0', site_id: siteId, placed_dilutor_urls: [], pages: [{ slug: 'home', kind: 'about' }] }));
+};
+
 describe('collectNetworkText', () => {
-  const writeSite = (root: string, siteId: string, body: string): void => {
-    const dir = path.join(root, siteId, '04-content');
-    fs.mkdirSync(path.join(dir, 'pages'), { recursive: true });
-    fs.writeFileSync(path.join(dir, 'pages', 'home.md'),
-      '---\nslug: home\nkind: about\ntitle: Home\nmeta_description: Short meta.\n---\n\n' + body);
-    fs.writeFileSync(path.join(dir, 'weave-manifest.json'),
-      JSON.stringify({ _schema_version: '1.0.0', site_id: siteId, placed_dilutor_urls: [], pages: [{ slug: 'home', kind: 'about' }] }));
-  };
 
   test('compares body text across sites; missing manifest names site and file', () => {
     const root = tmp();
@@ -315,5 +316,73 @@ describe('collectNetworkText', () => {
     const files = result.failures.map((f) => f.file);
     expect(files.some((f) => f.includes('site-4') && f.includes('schema.json'))).toBe(true);
     expect(result.entries.every((e) => e.siteId !== 'site-5')).toBe(true);
+  });
+});
+
+// network-text-gates: the gate's required set is a caller argument. A
+// required site emits its input failures through the live-surface rules; a
+// non-required site still collects what exists and stays silent, and the
+// photo alt locator carries the placement a corrected reply needs.
+describe('required sites', () => {
+  test('a required affected site emits failures; a non-required affected one stays silent', () => {
+    const root = tmp();
+    writeSite(root, 'site-1', 'site one words stand alone.\n');
+    writeSite(root, 'site-2', 'site two words stand alone.\n');
+    fs.mkdirSync(path.join(root, 'site-3'), { recursive: true });
+    fs.mkdirSync(path.join(root, 'site-4'), { recursive: true });
+    const result = collectNetworkText({
+      artifactRoot: root,
+      // site-3 and site-4 carry the open cycle: both are affected, so the
+      // collector's default suppresses their failures; only the explicit
+      // required set surfaces site-3's missing manifest.
+      ledger: ledgerOf(
+        [
+          { id: 'site-1', state: 'built' },
+          { id: 'site-2', state: 'built' },
+          { id: 'site-3', state: 'audited' },
+          { id: 'site-4', state: 'audited' }
+        ],
+        [{
+          cycle_id: 'cycle-1',
+          opened_at: '2026-09-02T00:00:00Z',
+          gate_intent: null,
+          sites: ['site-3', 'site-4'].map((site_id) => ({
+            site_id,
+            state: 'open',
+            suggestions_sha256: 'x',
+            baseline: 'none',
+            ideas: []
+          }))
+        }],
+      ),
+      config: configOf(['site-1', 'site-2', 'site-3', 'site-4']),
+      dossier: DOSSIER,
+      requiredSiteIds: new Set(['site-3'])
+    });
+    expect(result.failures.some((failure) => failure.siteId === 'site-3' && failure.file.includes('weave-manifest.json'))).toBe(true);
+    expect(result.failures.every((failure) => failure.siteId !== 'site-4')).toBe(true);
+  });
+
+  test('a photo alt entry carries the file, page, placement and target locator', () => {
+    const root = tmp();
+    writeSite(root, 'site-1', 'site one words stand alone.\n');
+    writeSite(root, 'site-2', 'site two words stand alone.\n');
+    for (const siteId of ['site-1', 'site-2']) {
+      fs.mkdirSync(path.join(root, siteId, '06-images'), { recursive: true });
+      fs.writeFileSync(path.join(root, siteId, '06-images', 'photos.json'), JSON.stringify({
+        _schema_version: '1.0.0',
+        entries: [{ file: 'hero.webp', page: 'home', placement: 'inline', target: '0:after', decorative: false, alt: 'Shared alt text repeated across sites' }],
+        _content_hashes: {}
+      }));
+    }
+    const result = collectNetworkText({
+      artifactRoot: root,
+      ledger: ledgerOf([{ id: 'site-1', state: 'built' }, { id: 'site-2', state: 'built' }]),
+      config: configOf(['site-1', 'site-2']),
+      dossier: DOSSIER
+    });
+    const alt = result.entries.find((e) => e.file === '06-images/photos.json');
+    expect(alt).toBeDefined();
+    expect(alt?.field).toBe('alt:hero.webp p=home placement=inline target=0:after');
   });
 });

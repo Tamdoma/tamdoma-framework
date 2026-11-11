@@ -1,88 +1,79 @@
 {
-  "_schema_version": "1.0.0",
-  "site_id": "site-11",
-  "generated_at": "2026-07-20T00:00:00.000Z",
-  "site_type": "partner_business",
-  "site_url": "https://site-11-10.spine.test",
-  "geography": {
-    "city": "Prescott",
-    "region": "AZ",
-    "country": "US"
+ "_schema_version": "0.1.0",
+ "site_id": "site-11",
+ "site_type": "partner_business",
+ "geography": {
+  "city": "Prescott",
+  "region": "AZ",
+  "country": "US"
+ },
+ "seed": "site-11",
+ "pages": [
+  {
+   "slug": "index",
+   "url_path": "/",
+   "display_title": "Plumbers",
+   "page_kind": "home",
+   "parent_url_path": null,
+   "depth": 0
   },
-  "seed": "site-11",
-  "favicon": {
-    "letter": "M",
-    "mark_index": 11
+  {
+   "slug": "prescott-s11-jobs",
+   "url_path": "/prescott-s11-jobs",
+   "display_title": "Plumbing Services",
+   "page_kind": "service",
+   "parent_url_path": "/",
+   "depth": 1
   },
-  "pages": [
-    {
-      "slug": "index",
-      "url_path": "/",
-      "display_title": "Plumbers",
-      "page_kind": "home",
-      "parent_url_path": null,
-      "depth": 0
-    },
-    {
-      "slug": "prescott-s11-jobs",
-      "url_path": "/prescott-s11-jobs",
-      "display_title": "Plumbing Services",
-      "page_kind": "service",
-      "parent_url_path": "/",
-      "depth": 1
-    },
-    {
-      "slug": "prescott-s11-jobs/drain-clear",
-      "url_path": "/prescott-s11-jobs/drain-clear",
-      "display_title": "Drain Clearing",
-      "page_kind": "service",
-      "parent_url_path": "/prescott-s11-jobs",
-      "depth": 2
-    },
-    {
-      "slug": "prescott-s11-areas",
-      "url_path": "/prescott-s11-areas",
-      "display_title": "Service Areas",
-      "page_kind": "geo_cluster",
-      "parent_url_path": "/",
-      "depth": 1
-    },
-    {
-      "slug": "prescott-s11-areas/downtown",
-      "url_path": "/prescott-s11-areas/downtown",
-      "display_title": "Downtown Area",
-      "page_kind": "service_city",
-      "parent_url_path": "/prescott-s11-areas",
-      "depth": 2
-    },
-    {
-      "slug": "prescott-s11-about",
-      "url_path": "/prescott-s11-about",
-      "display_title": "About Us",
-      "page_kind": "about",
-      "parent_url_path": "/",
-      "depth": 1
-    },
-    {
-      "slug": "contact",
-      "url_path": "/contact",
-      "display_title": "Contact",
-      "page_kind": "contact",
-      "parent_url_path": "/",
-      "depth": 1
-    },
-    {
-      "slug": "contact/thank-you",
-      "url_path": "/contact/thank-you",
-      "display_title": "Thank You",
-      "page_kind": "thank_you",
-      "parent_url_path": "/contact",
-      "depth": 2,
-      "noindex": true
-    }
-  ],
-  "internal_link_count": 0,
-  "client_link_count": 0,
-  "dilutor_link_count": 0,
-  "external_source_count": 0
+  {
+   "slug": "drain-clear",
+   "url_path": "/prescott-s11-jobs/drain-clear",
+   "display_title": "Drain Clearing",
+   "page_kind": "service",
+   "parent_url_path": "/prescott-s11-jobs",
+   "depth": 2
+  },
+  {
+   "slug": "prescott-s11-areas",
+   "url_path": "/prescott-s11-areas",
+   "display_title": "Service Areas",
+   "page_kind": "service",
+   "parent_url_path": "/",
+   "depth": 1
+  },
+  {
+   "slug": "downtown",
+   "url_path": "/prescott-s11-areas/downtown",
+   "display_title": "Downtown Area",
+   "page_kind": "service",
+   "parent_url_path": "/prescott-s11-areas",
+   "depth": 2
+  },
+  {
+   "slug": "prescott-s11-about",
+   "url_path": "/prescott-s11-about",
+   "display_title": "About Us",
+   "page_kind": "about",
+   "parent_url_path": "/",
+   "depth": 1
+  },
+  {
+   "slug": "contact",
+   "url_path": "/contact",
+   "display_title": "Contact",
+   "page_kind": "contact",
+   "parent_url_path": "/",
+   "depth": 1
+  },
+  {
+   "slug": "thank-you",
+   "url_path": "/contact/thank-you",
+   "display_title": "Thank You",
+   "page_kind": "thank_you",
+   "parent_url_path": "/contact",
+   "depth": 2,
+   "noindex": true
+  }
+ ],
+ "niche": "residential plumbing services"
 }

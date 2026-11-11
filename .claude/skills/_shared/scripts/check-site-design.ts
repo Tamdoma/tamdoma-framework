@@ -8,20 +8,21 @@
 // Prints one "rule: detail" line per violation and exits 1; exits 0 silently
 // on a clean package. A missing or unreadable sitemap prints
 // SITE_PACKAGE_SITEMAP with the path and exits 1.
-// --network runs the design round's closing cross-site pass
-// (package-text-repeat): it compares package-authored literal sentences
-// across every saved package under <network_root>, prints
-// SITE_PACKAGE_TEXT_REPEAT violations and writes a design-review-request.json
-// per refused site so design-prep routes it to site-design repair.
+// --network runs the design round's closing cross-site pass through the
+// shared network-text gate (network-text-gates plan D8, D10): the ledger and
+// config name the compared sites, input failures refuse with no request, and
+// design-lane carriers get a design-review-request.json so design-prep routes
+// the site to site-design repair.
 
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { load as loadYaml } from 'js-yaml';
 import {
-  checkNetworkPackageSentences,
   checkPackagePinning,
   checkPackageRender,
+  DESIGN_PLAN_INPUTS_FILE,
+  designPlanInputs,
   hasSitePackage,
   parseSitePackage,
   SITE_PACKAGE_DIR,
@@ -48,46 +49,77 @@ import {
 } from '../../dev-render-satellite/scripts/render-sites';
 import { stagePersonasFor } from '../libraries/frozen-bundle-inputs';
 import { BuildRecordHalt } from '../libraries/build-record';
+import {
+  designReasonsForSite,
+  gateNetworkText,
+  writeDesignRequests,
+} from '../libraries/network-text/gate';
+import { siteModes } from '../libraries/network-text';
+import {
+  readNetworkLedger,
+  type SatelliteNetworkConfig,
+} from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
+import { networkConfigPath } from '../../../workspaces/seo/satellite-network/lib/network-paths';
+import { readJsonFile, writeJsonAtomic } from '../libraries/atomic-write';
 import { CONTACT_FIELD_PROFILES } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
-import { writeJsonAtomic } from '../libraries/atomic-write';
 
 const args = process.argv.slice(2);
 
 // ---------- network mode ----------
 
-interface ReviewRequest {
-  reasons?: unknown;
-  pairs?: unknown;
-  consumed_at?: unknown;
-  [key: string]: unknown;
-}
-
-const REVIEW_REQUEST_SCHEMA = {
+// replan-walk D7: every accepted pass records the plan inputs the
+// package was designed under, so design-prep and the plan preview can
+// refuse the saved design once the site name or page list moves.
+const PLAN_INPUTS_SCHEMA = {
   type: 'object',
-  required: ['reasons', 'pairs', 'source'],
+  required: ['_schema_version', 'site_name', 'page_paths'],
   properties: {
-    reasons: { type: 'array' },
-    pairs: { type: 'array' },
-    source: { type: 'string' },
+    _schema_version: { type: 'string' },
+    site_name: { type: ['string', 'null'] },
+    page_paths: { type: 'array', items: { type: 'string' } },
   },
 };
 
-// A refusal joins an unconsumed request (its pending reasons survive) but
-// replaces a consumed one: design-prep's isConsumed keys on
-// design_revisions[siteId] >= revision, so merging into a consumed request
-// would eat the new refusal and no repair handoff would ever emit.
-const mergeReviewRequest = (existing: ReviewRequest | null, reasons: string[], pairs: string[][]): ReviewRequest => {
-  if (existing === null || existing.consumed_at !== undefined) {
-    return { reasons, pairs, source: 'package-text-repeat' };
+const writePlanInputsRecord = async (siteRoot: string): Promise<void> => {
+  // No record when the inputs cannot be computed (--network never requires
+  // a sitemap; an absent record already counts as differ at admission).
+  const inputs = designPlanInputs(siteRoot);
+  if (inputs === null) return;
+  await writeJsonAtomic(
+    join(siteRoot, SITE_PACKAGE_DIR, DESIGN_PLAN_INPUTS_FILE),
+    { _schema_version: '1.0.0', ...inputs },
+    PLAN_INPUTS_SCHEMA,
+  );
+};
+
+// The pinned-renderer input (renderer-package-cutover): 00-network/
+// renderer-upgrade.json declares the to_version + site_ids the gate's version
+// resolution honors. An absent file means no pin; a present but malformed
+// file throws RENDERER_UPGRADE_INVALID.
+const readRendererUpgrade = (upgradeFilePath: string): { to_version: string; site_ids: string[] } | undefined => {
+  if (!existsSync(upgradeFilePath)) return undefined;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(readFileSync(upgradeFilePath, 'utf8'));
+  } catch (error) {
+    throw new RenderNetworkHalt(
+      'RENDERER_UPGRADE_INVALID',
+      null,
+      upgradeFilePath + ': ' + (error instanceof Error ? error.message : String(error)),
+    );
   }
-  const mergedReasons = [...(Array.isArray(existing.reasons) ? existing.reasons : []), ...reasons];
-  const mergedPairs = [...(Array.isArray(existing.pairs) ? existing.pairs : []), ...pairs];
-  return {
-    ...existing,
-    reasons: [...new Set(mergedReasons)],
-    pairs: [...new Set(mergedPairs)],
-    source: existing.source ?? 'package-text-repeat',
-  };
+  const shape = parsed as { to_version?: unknown; site_ids?: unknown };
+  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)
+    || typeof shape.to_version !== 'string'
+    || !Array.isArray(shape.site_ids)
+    || shape.site_ids.some((entry) => typeof entry !== 'string')) {
+    throw new RenderNetworkHalt(
+      'RENDERER_UPGRADE_INVALID',
+      null,
+      upgradeFilePath + ': expected {to_version: string, site_ids: string[]}',
+    );
+  }
+  return { to_version: shape.to_version, site_ids: shape.site_ids };
 };
 
 if (args[0] === '--network') {
@@ -96,59 +128,51 @@ if (args[0] === '--network') {
     console.error('usage: bun check-site-design.ts --network <network_root>');
     process.exit(2);
   }
-  interface NetworkEntry {
-    siteId: string;
-    packageDir: string;
-    pkg: ReturnType<typeof parseSitePackage> | null;
-    parseError?: string;
+  const networkIdResult = resolveNetworkId(networkRoot, basename(networkRoot));
+  if ('violation' in networkIdResult) {
+    console.log(networkIdResult.violation.rule + ': ' + networkIdResult.violation.detail);
+    process.exit(1);
   }
-  const entries: NetworkEntry[] = readdirSync(networkRoot, { withFileTypes: true })
-    .filter((dirent) => dirent.isDirectory())
-    .flatMap((dirent): NetworkEntry[] => {
-      const siteRoot = join(networkRoot, dirent.name);
-      const packageDir = join(siteRoot, SITE_PACKAGE_DIR);
-      if (!hasSitePackage(siteRoot)) return [];
-      try {
-        return [{ siteId: dirent.name, packageDir, pkg: parseSitePackage(readFileSync(join(packageDir, 'manifest.json'), 'utf8')) }];
-      } catch (error) {
-        if (error instanceof SitePackageViolation) {
-          return [{ siteId: dirent.name, packageDir, pkg: null, parseError: `${error.rule}: ${error.detail}` }];
-        }
-        throw error;
-      }
-    });
-
-  const violations = checkNetworkPackageSentences(
-    entries.filter((entry): entry is NetworkEntry & { pkg: NonNullable<NetworkEntry['pkg']> } => entry.pkg !== null)
-  );
-  const perSite = new Map<string, { reasons: string[]; pairs: string[][] }>();
-  const siteRow = (siteId: string): { reasons: string[]; pairs: string[][] } => {
-    const row = perSite.get(siteId) ?? { reasons: [], pairs: [] };
-    perSite.set(siteId, row);
-    return row;
-  };
-  for (const entry of entries) {
-    if (entry.parseError !== undefined) {
-      siteRow(entry.siteId).reasons.push(entry.parseError);
+  const networkId = networkIdResult.networkId;
+  // The ledger reader's posture for both control files: the check is a
+  // diagnostic over whatever the control root holds, so the config is read
+  // raw — readSatelliteConfig's schema gate is for writes, and a config
+  // still settling (no time token yet) is exactly what the gate must see.
+  const [ledger, config] = await Promise.all([
+    readNetworkLedger(networkId),
+    readJsonFile<SatelliteNetworkConfig>(networkConfigPath(networkId)),
+  ]);
+  const gate = await gateNetworkText({
+    artifactRoot: networkRoot,
+    ledger,
+    config,
+    // D10: a writable site's saved files are the check's own required set
+    // (the gate adds sites with build history on top).
+    workedSiteIds: [...siteModes(ledger, config)]
+      .filter(([, mode]) => mode === 'writable')
+      .map(([siteId]) => siteId),
+    rendererUpgrade: readRendererUpgrade(join(networkRoot, '00-network', 'renderer-upgrade.json')),
+  });
+  if (gate.inputFailures.length > 0) {
+    for (const failure of gate.inputFailures) {
+      console.log('network-text-input ' + failure.siteId + ' ' + failure.file + ': ' + failure.reason);
+    }
+    process.exit(1);
+  }
+  let refused = false;
+  for (const [siteId, mode] of gate.collected.modes) {
+    const reasons = designReasonsForSite(gate, siteId);
+    for (const reason of reasons) {
+      console.log(reason);
+      refused = true;
+    }
+    const siteRoot = join(networkRoot, siteId);
+    if (mode === 'writable' && reasons.length === 0 && hasSitePackage(siteRoot)) {
+      await writePlanInputsRecord(siteRoot);
     }
   }
-  for (const found of violations) {
-    // detail: <siteId>/<file>: "<sentence>" also on <siteId>[, <siteId>...]
-    const siteId = found.detail.slice(0, found.detail.indexOf('/'));
-    const others = (found.detail.split(' also on ')[1] ?? '').split(', ');
-    const row = siteRow(siteId);
-    row.reasons.push(found.rule + ': ' + found.detail);
-    row.pairs.push([siteId, ...others]);
-  }
-  for (const [siteId, row] of perSite) {
-    const requestPath = join(networkRoot, siteId, '05-design-system', 'design-review-request.json');
-    const existing: ReviewRequest | null = existsSync(requestPath)
-      ? (JSON.parse(readFileSync(requestPath, 'utf8')) as ReviewRequest)
-      : null;
-    await writeJsonAtomic(requestPath, mergeReviewRequest(existing, row.reasons, row.pairs), REVIEW_REQUEST_SCHEMA);
-    for (const reason of row.reasons) console.log(reason);
-  }
-  process.exit(perSite.size === 0 ? 0 : 1);
+  if (refused) await writeDesignRequests(networkRoot, gate);
+  process.exit(refused ? 1 : 0);
 }
 
 const [siteRoot] = args;
@@ -238,30 +262,7 @@ const pinViolations: SitePackageViolation[] = [];
 let resolved: ResolvedPin | null = null;
 let upgrade: { to_version: string; site_ids: string[] } | undefined;
 try {
-  if (existsSync(upgradeFilePath)) {
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(readFileSync(upgradeFilePath, 'utf8'));
-    } catch (error) {
-      throw new RenderNetworkHalt(
-        'RENDERER_UPGRADE_INVALID',
-        siteId,
-        upgradeFilePath + ': ' + (error instanceof Error ? error.message : String(error)),
-      );
-    }
-    const shape = parsed as { to_version?: unknown; site_ids?: unknown };
-    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)
-      || typeof shape.to_version !== 'string'
-      || !Array.isArray(shape.site_ids)
-      || shape.site_ids.some((entry) => typeof entry !== 'string')) {
-      throw new RenderNetworkHalt(
-        'RENDERER_UPGRADE_INVALID',
-        siteId,
-        upgradeFilePath + ': expected {to_version: string, site_ids: string[]}',
-      );
-    }
-    upgrade = { to_version: shape.to_version, site_ids: shape.site_ids };
-  }
+  upgrade = readRendererUpgrade(upgradeFilePath);
   const listed = upgrade?.site_ids.includes(siteId) === true;
   resolved = {
     version: await resolveRendererVersion({ siteRoot, siteId, upgrade }),
@@ -374,5 +375,8 @@ if (violations.length === 0) {
 violations.push(...pinViolations);
 for (const violation of violations) {
   console.log(violation.rule + ': ' + violation.detail);
+}
+if (violations.length === 0) {
+  await writePlanInputsRecord(siteRoot);
 }
 process.exit(violations.length === 0 ? 0 : 1);

@@ -9,6 +9,7 @@ import { generateSatelliteTokens } from '../../design-create-design-system/scrip
 import type { Persona } from '../../arch-define-entity/scripts/generate-persona';
 import { loadSatelliteTokens } from '../../../workspaces/seo/satellite-network/lib/satellite-tokens.mjs';
 import {
+  checkPackageCssContent,
   checkPackagePinning,
   checkPackageRender,
   parseSitePackage,
@@ -588,4 +589,75 @@ describe('check-site-design CLI', () => {
   // The criterion-4 CLI case lives in check-site-design.test.ts: only its
   // stageSite fixture carries the persona + content the frozen prepare path
   // needs, so the run reaches the pinning check.
+});
+
+// network-text-gates criterion 8: CSS content values that produce words
+// refuse inside the saved package (save check through validateSitePackage
+// and the gate through checkPackageCssContent); glyph strings, counters and
+// none stay clean.
+describe('package CSS content rule', () => {
+  test('a stylesheet content string with letters refuses naming file and rule', () => {
+    withPackage({}, (built) => {
+      writeFileSync(join(built.packageDir, 'site.css'), 'a::before { content: "Read more now"; }\n');
+      const violations = validateSitePackage(built.packageDir, ALL_KINDS, MINIMAL);
+      expect(hasRule(violations, 'SITE_PACKAGE_CSS_CONTENT', 'site.css', 'Read more now')).toBe(true);
+    });
+  });
+
+  test('escaped content properties refuse word output on every package CSS surface', () => {
+    withPackage({}, (built) => {
+      const declaration: string = String.raw`c\6f ntent: "Call now";`;
+      writeFileSync(join(built.packageDir, 'site.css'), 'a::before { ' + declaration + ' }');
+      writeFileSync(join(built.packageDir, 'chrome.html'),
+        '<html><head><style>a::after { ' + declaration + ' }</style></head>' +
+        '<body><span style=\'' + declaration + '\'></span>{{{body}}}</body></html>');
+      const violations: SitePackageViolation[] = validateSitePackage(built.packageDir, ALL_KINDS, MINIMAL);
+      expect(violations.filter((violation) => violation.rule === 'SITE_PACKAGE_CSS_CONTENT')).toHaveLength(3);
+    });
+  });
+
+  test('glyph-only strings, counters and none pass', () => {
+    withPackage({}, (built) => {
+      writeFileSync(join(built.packageDir, 'site.css'),
+        'a::before { content: "\u2192"; }\n' +
+        'b::before { content: "\u2022 |"; }\n' +
+        'ol li::marker { content: counter(item) ". "; }\n' +
+        'c::after { content: ""; }\n' +
+        'd::after { content: none; }\n');
+      const violations = validateSitePackage(built.packageDir, ALL_KINDS, MINIMAL);
+      expect(rules(violations)).not.toContain('SITE_PACKAGE_CSS_CONTENT');
+    });
+  });
+
+  test('attr(), var() and digit-bearing strings refuse', () => {
+    withPackage({}, (built) => {
+      writeFileSync(join(built.packageDir, 'site.css'),
+        'a::before { content: attr(data-label); }\n' +
+        'b::before { content: var(--label); }\n' +
+        'c::before { content: "Step 2 next"; }\n');
+      const violations = validateSitePackage(built.packageDir, ALL_KINDS, MINIMAL);
+      expect(rules(violations).filter((rule) => rule === 'SITE_PACKAGE_CSS_CONTENT').length).toBe(3);
+    });
+  });
+
+  test('content in a <style> block and a style attribute refuse', () => {
+    withPackage({}, (built) => {
+      writeFileSync(join(built.packageDir, 'chrome.html'),
+        '<html><head><style>.x::after { content: "Open today"; }</style></head>' +
+        '<body><span style="content: \'Call now\'"></span>{{{body}}}</body></html>\n');
+      const violations = validateSitePackage(built.packageDir, ALL_KINDS, MINIMAL);
+      expect(rules(violations).filter((rule) => rule === 'SITE_PACKAGE_CSS_CONTENT').length).toBe(2);
+    });
+  });
+
+  test('checkPackageCssContent is exported for the gate callers', () => {
+    withPackage({}, (built) => {
+      writeFileSync(join(built.packageDir, 'site.css'), 'a::before { content: "Get a quote"; }\n');
+      const pkg = parseSitePackage(readFileSync(built.manifestPath, 'utf8'));
+      const violations = checkPackageCssContent(built.packageDir, pkg);
+      expect(violations.length).toBe(1);
+      expect(violations[0].rule).toBe('SITE_PACKAGE_CSS_CONTENT');
+      expect(violations[0].detail).toContain('site.css');
+    });
+  });
 });

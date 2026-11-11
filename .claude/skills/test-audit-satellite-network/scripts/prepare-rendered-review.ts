@@ -55,6 +55,11 @@ import {
   readSitemap,
 } from "../../_shared/libraries/satellite-site-capture";
 import {
+  gateNetworkText,
+  gateReport,
+  writeDesignRequests,
+} from "../../_shared/libraries/network-text/gate";
+import {
   hasSitePackage,
   sitePackageHash,
 } from "../../_shared/libraries/site-design";
@@ -339,6 +344,43 @@ const VARIETY_SPEC_JSON_SCHEMA = {
   },
 };
 
+// The network-wide renderer upgrade pin (design-prep writes it; the build
+// and check-site-design read the same file): 00-network/renderer-upgrade.json
+// names the sites whose resolved renderer the intent overrides. Absent file
+// is no pin; a malformed one refuses like every bad upgrade file.
+const readRendererUpgrade = (
+  networkRoot: string,
+): { to_version: string; site_ids: string[] } | undefined => {
+  const upgradeFilePath = path.join(
+    networkRoot,
+    "00-network",
+    "renderer-upgrade.json",
+  );
+  if (!existsSync(upgradeFilePath)) return undefined;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(readFileSync(upgradeFilePath, "utf8"));
+  } catch (error) {
+    throw new PrepHalt(
+      "RENDERER_UPGRADE_INVALID",
+      `${upgradeFilePath}: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+  const shape = parsed as { to_version?: unknown; site_ids?: unknown };
+  if (
+    parsed === null || typeof parsed !== "object" || Array.isArray(parsed)
+    || typeof shape.to_version !== "string"
+    || !Array.isArray(shape.site_ids)
+    || shape.site_ids.some((entry) => typeof entry !== "string")
+  ) {
+    throw new PrepHalt(
+      "RENDERER_UPGRADE_INVALID",
+      `${upgradeFilePath}: expected {to_version: string, site_ids: string[]}`,
+    );
+  }
+  return { to_version: shape.to_version, site_ids: shape.site_ids };
+};
+
 // The next free round: handoffs are named rendered-review-r<N>-b<M>.json and
 // prior rounds' files are never rewritten, so the resume round follows the
 // highest N already on disk.
@@ -365,6 +407,27 @@ export async function prepareRenderedReview(
     readSatelliteConfig(networkId),
   ]);
   const siteIds = affectedSites(ledger, config);
+
+  // network-text-gates D2: the same complete comparison the build runs
+  // refuses a dirty or unreadable network before capture — a network built
+  // before this rule meets it here (C11).
+  const gate = await gateNetworkText({
+    artifactRoot: networkRoot,
+    ledger,
+    config,
+    workedSiteIds: siteIds,
+    rendererUpgrade: readRendererUpgrade(networkRoot),
+  });
+  if (
+    gate.inputFailures.length > 0 || gate.repeatGroups.length > 0
+    || gate.chromePairs.length > 0 || gate.packageViolations.length > 0
+  ) {
+    if (gate.inputFailures.length === 0) await writeDesignRequests(networkRoot, gate);
+    throw new PrepHalt(
+      gate.inputFailures.length > 0 ? "NETWORK_TEXT_INPUT" : "NETWORK_TEXT_REPEAT",
+      gateReport(gate),
+    );
+  }
 
   const planned = siteIds.map((siteId) => ({
     siteId,

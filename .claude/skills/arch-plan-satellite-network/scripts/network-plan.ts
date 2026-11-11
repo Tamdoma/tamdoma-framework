@@ -71,6 +71,14 @@ import {
 } from './dilutor-contract';
 import { ArtifactLoadStop } from '../../_shared/libraries/artifact-contract';
 import {
+  designPlanInputsDoc,
+  hasSitePackage,
+  isDesignRequestConsumed,
+  planInputsDiffer,
+  readDesignPlanInputsRecord,
+  SITE_PACKAGE_DIR
+} from '../../_shared/libraries/site-design';
+import {
   renderSiteSchema,
   identityBindingHash,
   type EntityIntake,
@@ -910,7 +918,52 @@ async function planPreviewReport(args: PreviewReportArgs): Promise<string> {
   }
 
   lines.push('copy review redo: ' + config.sites.length + ' sites');
-  lines.push('homepage design redo: missing homepages, or sites with an operator request');
+
+  // The design redo names every affected site whose saved package would
+  // fail admission after this plan — the same record compare design-prep
+  // runs, evaluated against the proposed tree (staged or stageDir bytes,
+  // the recorded file where neither exists).
+  const designRequestPath = join(cli.artifactRoot, '00-network', 'homepage-design-request.json');
+  type DesignRequest = { operator_named_sites?: unknown; consumed_at?: string; design_revisions?: Record<string, number> };
+  let designRequest: DesignRequest | null = null;
+  if (existsSync(designRequestPath)) {
+    try {
+      designRequest = JSON.parse(readFileSync(designRequestPath, 'utf8')) as DesignRequest;
+    } catch {
+      designRequest = null;
+    }
+  }
+  const operatorNamedSites = new Set(
+    Array.isArray(designRequest?.operator_named_sites)
+      ? designRequest.operator_named_sites.filter((site): site is string => typeof site === 'string')
+      : []
+  );
+  const designRedoLines: string[] = [];
+  for (const siteId of affected) {
+    const root = siteRoot(cli.artifactRoot, siteId);
+    const staged = stagedBySiteId.get(siteId) ?? [];
+    const stagedPersonaPath = join(stageDir, siteId, '01-persona', 'persona.json');
+    const personaBytes = existsSync(stagedPersonaPath)
+      ? readFileSync(stagedPersonaPath)
+      : staged.find((file) => file.relPath === '01-persona/persona.json')?.bytes
+        ?? (existsSync(join(root, '01-persona', 'persona.json')) ? readFileSync(join(root, '01-persona', 'persona.json')) : null);
+    const sitemapBytes = staged.find((file) => file.relPath === '03-ia/sitemap.json')?.bytes
+      ?? (existsSync(join(root, '03-ia', 'sitemap.json')) ? readFileSync(join(root, '03-ia', 'sitemap.json')) : null);
+    const reasons: string[] = [];
+    if (!hasSitePackage(root)) {
+      reasons.push('no saved design');
+    } else if (planInputsDiffer(readDesignPlanInputsRecord(root), designPlanInputsDoc(personaBytes, sitemapBytes))) {
+      reasons.push('plan inputs changed');
+    }
+    if (operatorNamedSites.has(siteId)) {
+      const revision: number = hasSitePackage(root)
+        ? (JSON.parse(readFileSync(join(root, SITE_PACKAGE_DIR, 'manifest.json'), 'utf8')) as { revision: number }).revision
+        : 0;
+      if (!isDesignRequestConsumed(designRequest, siteId, revision)) reasons.push('operator request');
+    }
+    if (reasons.length > 0) designRedoLines.push('homepage design redo: ' + siteId + ' (' + reasons.join(', ') + ')');
+  }
+  lines.push(designRedoLines.length === 0 ? 'homepage design redo: none' : designRedoLines.join('\n'));
   lines.push('build redo: ' + config.sites.length + ' sites');
   lines.push('rendered review prep redo: ' + config.sites.length + ' sites');
   lines.push('variety review redo: whole network');

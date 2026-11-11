@@ -17,7 +17,10 @@
  * The design a site carries is the site-design package at
  * 05-design-system/site-design/manifest.json (manifest_version 2, loose
  * read of {cycle, revision, repairs_used}); a legacy homepage-design/ dir
- * is never a package.
+ * is never a package. The save check's plan-inputs.json record beside it
+ * names the site name and page list the package was designed under; a
+ * packaged site whose recorded inputs moved (or which carries no readable
+ * record) is re-emitted as a fresh design unit, never admitted finished.
  *
  * Usage:
  *   bun design-prep.ts <network_id> [--root <artifact_root>]
@@ -43,6 +46,7 @@ import {
 	readNetworkLedger,
 	readSatelliteConfig,
 	type NetworkLedger,
+	type SatelliteNetworkConfig,
 } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import {
 	RENDERER_VERSION,
@@ -57,11 +61,23 @@ import { writeJsonAtomic } from '../../_shared/libraries/atomic-write';
 import { parseBuildRecord } from '../../_shared/libraries/build-record';
 import { ChromeCopyHalt, parseChromeJson, sectionRoots } from '../../_shared/libraries/chrome-copy';
 import { DESIGN_REPAIR_ALLOWANCE } from '../../_shared/libraries/homepage-design';
-import { SITE_PACKAGE_DIR } from '../../_shared/libraries/site-design';
+import {
+	designPlanInputs,
+	isDesignRequestConsumed,
+	planInputsDiffer,
+	readDesignPlanInputsRecord,
+	SITE_PACKAGE_DIR,
+} from '../../_shared/libraries/site-design';
+import { siteModes } from '../../_shared/libraries/network-text';
 import {
 	constraintSpec,
 	drawSiteConstraint,
 } from '../../_shared/libraries/site-design-constraint';
+import {
+	designReasonsForSite,
+	gateNetworkText,
+	type NetworkTextGateResult,
+} from '../../_shared/libraries/network-text/gate';
 import {
 	BLOCKED_VARIETY_ROWS_SCHEMA,
 	mergeBlockedVarietyRows,
@@ -225,14 +241,6 @@ function consume(path: string, at: string, siteId: string, revision: number): vo
 		consumed_at: record.consumed_at ?? at,
 		design_revisions: { ...record.design_revisions, [siteId]: revision },
 	});
-}
-
-function isConsumed(record: RequestFile | null, siteId: string, revision: number): boolean {
-	if (record === null) return true;
-	if (record.consumed_at === undefined) return false;
-	if (record.design_revisions === undefined) return true;
-	const target: number | undefined = record.design_revisions[siteId];
-	return target !== undefined && revision >= target;
 }
 
 // A finished run's log under its own DONE rule, the same frontmatter fields
@@ -538,6 +546,42 @@ function isUnbuilt(siteRoot: string, siteId: string): boolean {
 	return open === null || cycleBaseline(open.site) === null;
 }
 
+// G7 (network-text-gates D11): a request's gate-shaped reasons are alive
+// only while the collector still sees them. One collection per run, fired
+// lazily from the request branch below, recomputes the live reason set; a
+// collection that cannot run or reports input failures proves nothing, so
+// every reason is kept verbatim. The ledger-free --root posture stands in a
+// building-state ledger so every config site compares writable.
+const GATE_REASON = /^SITE_PACKAGE_(TEXT_REPEAT|CSS_CONTENT):/;
+let gateMemo: Promise<NetworkTextGateResult | null> | null = null;
+const currentGateReasons = async (siteId: string): Promise<string[] | null> => {
+	if (gateMemo === null) {
+		gateMemo = (async () => {
+			try {
+				const effectiveLedger = ledger ?? {
+					sites: config.sites.map((site) => ({ site_id: site.site_id, current_state: 'building' })),
+					phase_log: [],
+					update_cycles: [],
+				};
+				const gateConfig = config as SatelliteNetworkConfig;
+				return await gateNetworkText({
+					artifactRoot,
+					ledger: effectiveLedger as NetworkLedger,
+					config: { ...gateConfig, per_site_overrides: gateConfig.per_site_overrides ?? [] },
+					workedSiteIds: [...siteModes(effectiveLedger as NetworkLedger, gateConfig)]
+						.filter(([, mode]) => mode === 'writable')
+						.map(([siteId]) => siteId),
+				});
+			} catch {
+				return null;
+			}
+		})();
+	}
+	const gate = await gateMemo;
+	if (gate === null || gate.inputFailures.length > 0) return null;
+	return designReasonsForSite(gate, siteId);
+};
+
 const affectedSiteIds: Set<string> = new Set(siteIds);
 for (const { site_id: siteId } of config.sites) {
 	const siteRoot = join(artifactRoot, siteId);
@@ -548,7 +592,7 @@ for (const { site_id: siteId } of config.sites) {
 	const bindingRepair = readJsonIf<{ missing?: string; binding?: string; evidence?: string; photo_gate_completed_at?: string } & RequestFile>(bindingRepairPath);
 	const reviewRequest = readJsonIf<{ reasons?: string[] } & RequestFile>(reviewRequestPath);
 	const hasDisplayCopy = existsSync(join(siteRoot, '04-content', 'home-display.json'));
-	const operatorRedesign: boolean = operatorNamed.has(siteId) && !isConsumed(designRequest, siteId, currentRevision);
+	const operatorRedesign: boolean = operatorNamed.has(siteId) && !isDesignRequestConsumed(designRequest, siteId, currentRevision);
 
 	// Repair units require a package: a package-less site with a pending
 	// request falls through to create/skip by the D5 rule. repairCycle
@@ -631,7 +675,7 @@ for (const { site_id: siteId } of config.sites) {
 
 	if (repair === 'not-repair' && !affectedSiteIds.has(siteId)) continue;
 
-	if (repair === 'not-repair' && pkg !== null && bindingRepair !== null && !isConsumed(bindingRepair, siteId, currentRevision)) {
+	if (repair === 'not-repair' && pkg !== null && bindingRepair !== null && !isDesignRequestConsumed(bindingRepair, siteId, currentRevision)) {
 		if (bindingRepair.missing === 'copy' && !hasDisplayCopy) {
 			emitDisplayCopyHandoff(siteId);
 			prep.needs_display_copy.push(siteId);
@@ -646,16 +690,31 @@ for (const { site_id: siteId } of config.sites) {
 		repair = { reasons, revision: pkg.revision + 1, repairs_used: 1 };
 		repairCycle = pkg.cycle;
 		requestPath = bindingRepairPath;
-	} else if (repair === 'not-repair' && pkg !== null && reviewRequest !== null && !isConsumed(reviewRequest, siteId, currentRevision)) {
-		reasons = reviewRequest.reasons ?? [];
-		repair = { reasons, revision: pkg.revision + 1, repairs_used: 1 };
-		repairCycle = pkg.cycle;
-		requestPath = reviewRequestPath;
+	} else if (repair === 'not-repair' && pkg !== null && reviewRequest !== null && !isDesignRequestConsumed(reviewRequest, siteId, currentRevision)) {
+		const current = await currentGateReasons(siteId);
+		reasons = (reviewRequest.reasons ?? []).filter(
+			(reason) => !GATE_REASON.test(reason) || current === null || current.includes(reason)
+		);
+		// A request holding only dead gate reasons leaves repair as
+		// 'not-repair': no repair unit, no blocked row, no consumption.
+		if (reasons.length > 0) {
+			repair = { reasons, revision: pkg.revision + 1, repairs_used: 1 };
+			repairCycle = pkg.cycle;
+			requestPath = reviewRequestPath;
+		}
 	}
 
 	if (operatorRedesign && (repair === 'not-repair' || repair.kind !== 'rebind')) {
 		repair = null;
 		requestPath = join(networkRel, 'homepage-design-request.json');
+	}
+
+	// replan-walk D8: a packaged site whose recorded plan inputs moved is a
+	// redesign, not a repair — no record or an unreadable one proves
+	// nothing, so it emits a fresh unit the same way an operator-named
+	// redesign does.
+	if (repair === 'not-repair' && pkg !== null && planInputsDiffer(readDesignPlanInputsRecord(siteRoot), designPlanInputs(siteRoot))) {
+		repair = null;
 	}
 
 	// D6: the one-repair-per-cycle bound — a package that already spent its
