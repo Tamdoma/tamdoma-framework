@@ -156,7 +156,7 @@ New sites use 1.17.2. The renderer resolves every content-weaver JSON-LD $ref ma
 Good outputs:
 - Render is deterministic given identical inputs and renderer version.
 - Audit passes without skill edits on the audit side.
-- Halts are typed and named (RAW_HTML_IN_PAGE, BODY_H1_PRESENT, SCHEMA_PAYLOAD_MISSING, SCHEMA_SLOT_UNRESOLVED, VARIANT_ASSIGNMENT_INVALID, RENDERER_VERSION_UNAVAILABLE, SATELLITE_BODY_BINDING_STALE; SEMANTIC_CONTRAST only in frozen versions <= 1.11.0).
+- Halts are typed and named (RAW_HTML_IN_PAGE, BODY_H1_PRESENT, SCHEMA_PAYLOAD_MISSING, SCHEMA_SLOT_UNRESOLVED, VARIANT_ASSIGNMENT_INVALID, RENDERER_VERSION_UNAVAILABLE, SATELLITE_BODY_BINDING_STALE; SEMANTIC_CONTRAST only in frozen versions <= 1.11.0). The cross-site text gate runs before any build write and halts NETWORK_TEXT_REPEAT on repeated writer text or word-producing CSS content across compared sites, NETWORK_TEXT_INPUT when a required site source is missing or unreadable.
 
 Bad outputs:
 - Silently skipping raw HTML, missing schema payloads, or contrast failures.

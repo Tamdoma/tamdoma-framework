@@ -50,6 +50,11 @@ import {
 	writeBuildRecord,
 } from "../../_shared/libraries/build-record";
 import { hasHomepageDesign } from "../../_shared/libraries/homepage-design";
+import {
+	gateNetworkText,
+	gateReport,
+	writeDesignRequests,
+} from "../../_shared/libraries/network-text/gate";
 import { stagePersonasFor } from "../../_shared/libraries/frozen-bundle-inputs";
 import { hasSitePackage } from "../../_shared/libraries/site-design";
 import { treeHash } from "../../_shared/libraries/tree-hash";
@@ -615,6 +620,24 @@ export async function renderSites(
 			throw new RenderNetworkHalt(error.code, null, error.message);
 		}
 		throw error;
+	}
+	// network-text-gates D1: the complete cross-site comparison runs before
+	// the first build write, covering every compared site — a subset build,
+	// direct entry and --dev-source meet it identically (C1/G6).
+	const gate = await gateNetworkText({
+		artifactRoot: networkArtifactRoot(networkId),
+		ledger,
+		config,
+		workedSiteIds: targets,
+		rendererUpgrade: options.renderer_upgrade,
+	});
+	if (gate.inputFailures.length > 0 || gate.repeatGroups.length > 0 || gate.chromePairs.length > 0 || gate.packageViolations.length > 0) {
+		if (gate.inputFailures.length === 0) await writeDesignRequests(networkArtifactRoot(networkId), gate);
+		throw new RenderNetworkHalt(
+			gate.inputFailures.length > 0 ? "NETWORK_TEXT_INPUT" : "NETWORK_TEXT_REPEAT",
+			null,
+			gateReport(gate),
+		);
 	}
 	const upgrade = options.renderer_upgrade;
 	const versionBySiteId = await resolveTargetVersions({
