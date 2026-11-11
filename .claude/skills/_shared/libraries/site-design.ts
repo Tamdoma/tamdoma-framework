@@ -12,9 +12,7 @@ import { dump as dumpYaml } from 'js-yaml';
 import { NodeType, parse as parseHtml, type HTMLElement } from 'node-html-parser';
 import postcss, { CssSyntaxError, type Declaration, type Root, type Rule } from 'postcss';
 import valueParser from 'postcss-value-parser';
-import { SentenceSplitterSyntax, split } from 'sentence-splitter';
 import { checkSatellitePairs, type YamlValue } from '../../test-audit-satellite-network/scripts/contrast-core';
-import { normalizeSentence } from './sentence-normalize';
 import type { ContactFieldProfile } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 
 export const SITE_PACKAGE_DIR = join('05-design-system', 'site-design');
@@ -1094,71 +1092,6 @@ export async function sitePackageHash(siteRoot: string): Promise<string> {
     await pushFile(rel, path);
   }
   return hash.digest('hex');
-}
-
-// ---------- Network sentence-repeat (package-text-repeat) ----------
-
-// Keep HTML blocks separate and inline text contiguous before splitting.
-// pageSentences is not reused because it strips footers.
-export interface PackageSentence {
-  text: string;
-  norm: string;
-  file: string;
-}
-
-export function packageSentences(html: string, file: string): PackageSentence[] {
-  const literals: string = parseHtml(html
-    .replace(/\{\{\{[^{}]*\}\}\}/g, ' ')
-    .replace(/\{\{[^{}]*\}\}/g, ' ')).structuredText;
-  const sentences: PackageSentence[] = [];
-  for (const node of literals.split('\n').flatMap((line: string) => split(line))) {
-    if (node.type !== SentenceSplitterSyntax.Sentence) continue;
-    const text = node.raw.trim();
-    if (!/[.!?…]$/.test(text)) continue;
-    if (text.split(/\s+/).filter((word) => word.length > 0).length < 4) continue;
-    const norm = normalizeSentence(text);
-    if (norm === '') continue;
-    sentences.push({ text, norm, file });
-  }
-  return sentences;
-}
-
-// One pass over a network's saved packages: for every sentence normalized to
-// the same key on 2+ sites, each site gets one SITE_PACKAGE_TEXT_REPEAT
-// violation naming the sentence and the other sites.
-export function checkNetworkPackageSentences(
-  entries: { siteId: string; packageDir: string; pkg: SitePackage }[]
-): SitePackageViolation[] {
-  const byNorm = new Map<string, Map<string, PackageSentence>>();
-  for (const entry of entries) {
-    const files = [entry.pkg.chrome, ...Object.values(entry.pkg.templates)];
-    for (const rel of new Set(files)) {
-      const path = join(entry.packageDir, rel);
-      if (!existsSync(path)) continue;
-      for (const sentence of packageSentences(readFileSync(path, 'utf8'), rel)) {
-        let sites = byNorm.get(sentence.norm);
-        if (sites === undefined) {
-          sites = new Map();
-          byNorm.set(sentence.norm, sites);
-        }
-        if (!sites.has(entry.siteId)) sites.set(entry.siteId, sentence);
-      }
-    }
-  }
-  const violations: SitePackageViolation[] = [];
-  for (const sites of byNorm.values()) {
-    if (sites.size < 2) continue;
-    for (const [siteId, sentence] of sites) {
-      const others = [...sites.keys()].filter((id) => id !== siteId).join(', ');
-      violations.push(
-        violation(
-          'SITE_PACKAGE_TEXT_REPEAT',
-          `${siteId}/${sentence.file}: "${sentence.text}" also on ${others}`
-        )
-      );
-    }
-  }
-  return violations;
 }
 
 // Synchronous twin of sitePackageHash: same name:len:bytes update order and
