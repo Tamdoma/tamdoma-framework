@@ -950,7 +950,8 @@ export function checkPackageCssContent(packageDir: string, pkg: SitePackage): Si
       violations.push(violation('SITE_PACKAGE_CSS_CONTENT', source.name + ': CSS cannot be parsed'));
       continue;
     }
-    root.walkDecls(/^content$/i, (decl) => {
+    root.walkDecls((decl) => {
+      if (cssUnescape(decl.prop).toLowerCase() !== 'content') return;
       if (contentValueOk(decl.value)) return;
       violations.push(violation(
         'SITE_PACKAGE_CSS_CONTENT',
