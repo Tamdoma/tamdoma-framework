@@ -90,6 +90,25 @@ async function preview(ledger: NetworkLedger | null): Promise<DrawPreview> {
   });
 }
 
+// predeploy-replan-route: the replan routes on deploy evidence; a completed
+// 09-deploy phase entry anchors a network as live without a snapshot.
+async function markDeployed(siteId: string): Promise<void> {
+  await updateNetworkLedger(ledgerPath, (ledger) => ({
+    ...ledger,
+    phase_log: [...ledger.phase_log, {
+      phase: '09-deploy',
+      site_id: siteId,
+      started_at: NOW,
+      completed_at: NOW,
+      status: 'completed',
+      input_hash: 'e'.repeat(64),
+      output_hash: 'f'.repeat(64),
+      deliverables: [],
+      error: null
+    }]
+  }));
+}
+
 function siteEntry(result: DrawPreview, siteId: string): SiteDrawResult {
   const entry = result.sites.find((site) => site.site_id === siteId);
   if (entry === undefined) throw new Error('preview missing site ' + siteId);
@@ -356,6 +375,7 @@ test('criterion 4: the preview writes no file', async () => {
 test('criterion 5: an update without its state inputs returns uncertified naming the missing input', async () => {
   await stageFitted();
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  await markDeployed('site-1');
   await updateNetworkLedger(ledgerPath, (ledger) => openUpdateCycle(ledger, {
     cycle_id: 'cycle-1',
     opened_at: NOW,
@@ -528,6 +548,7 @@ test('contact-form-profiles criterion 5: an affected site replays its recorded p
 	// site-1 has no recorded sitemap: its update-cycle pick must be fresh and
 	// different from every peer's recorded profile.
 	rmSync(join(artifactRoot, 'site-1', '03-ia', 'sitemap.json'));
+	await markDeployed('site-1');
 	await updateNetworkLedger(ledgerPath, (ledger) => openUpdateCycle(ledger, {
 		cycle_id: 'cycle-1',
 		opened_at: NOW,
@@ -563,6 +584,7 @@ test('contact-form-profiles: an affected site with a recorded contact pair repla
 		if (page.page_kind === 'contact') page.contact_pair = { ...other };
 	}
 	writeFileSync(sitemapPath, JSON.stringify(sitemap, null, 2) + '\n');
+	await markDeployed('site-1');
 	await updateNetworkLedger(ledgerPath, (ledger) => openUpdateCycle(ledger, {
 		cycle_id: 'cycle-1',
 		opened_at: NOW,

@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { afterAll, describe, expect, test } from 'bun:test';
@@ -11,7 +11,10 @@ import type { SiteGeography } from '../../../workspaces/seo/satellite-network/li
 import type { PageRecord } from '../../../workspaces/seo/satellite-network/lib/page-records';
 import type { PageKind } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import { contactPairs } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
-import { closeCycleSite, openUpdateCycle, setIdeaOutcome, type CycleIdea, type UpdateCycle } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
+import { addOpenCycleSite, appendCycleIdeas, closeCycleSite, openUpdateCycle, setIdeaOutcome, type CycleIdea, type UpdateCycle } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
+import { runMain } from '../../write-satellite-content/test/run-in-process';
+import { main as swapMain } from '../../write-satellite-content/scripts/predeploy-dilutor-swap';
+import { serializeMarkdownDocument } from '../../write-satellite-content/scripts/content-weaver-contract';
 import { loadPoolSmellBans, smellPoolValues } from '../../_shared/scripts/pool-smell';
 import { currentSnapshot, deployedSnapshotRoot, publishSnapshot, snapshotTreeHash } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
 import { previewFitInput, writeAllEligible, writeEligibilityOnly, type FitJudgments } from '../../arch-discover-providers/test/fit-helpers';
@@ -416,21 +419,37 @@ interface CycleSiteFixture {
   site_id: string;
   state: 'open' | 'deployed';
   ideas: CycleIdea[];
+  // predeploy-replan-route: pre-first-deploy entries carry baseline: 'none'.
+  baseline?: 'none';
 }
 
 async function pushCycle(cycleId: string, sites: CycleSiteFixture[]): Promise<void> {
   await updateNetworkLedger(ledgerPath, (ledger) => openUpdateCycle(ledger, {
     cycle_id: cycleId,
     opened_at: NOW,
-    sites: sites.map((site) => ({
-      site_id: site.site_id,
-      suggestions_sha256: 'a'.repeat(64),
-      baseline_revision: 'b'.repeat(64),
-      baseline_dist_tree_hash: 'c'.repeat(64),
-      ideas: site.ideas,
-      state: site.state
-    })),
+    sites: sites.map((site) => (site.baseline === 'none'
+      ? { site_id: site.site_id, suggestions_sha256: 'a'.repeat(64), baseline: 'none' as const, ideas: site.ideas, state: site.state }
+      : { site_id: site.site_id, suggestions_sha256: 'a'.repeat(64), baseline_revision: 'b'.repeat(64), baseline_dist_tree_hash: 'c'.repeat(64), ideas: site.ideas, state: site.state })),
     gate_intent: null
+  }));
+}
+
+// predeploy-replan-route: the replan routes on deploy evidence; a completed
+// 09-deploy phase entry anchors a network as live without a snapshot.
+async function markDeployed(siteId: string): Promise<void> {
+  await updateNetworkLedger(ledgerPath, (ledger) => ({
+    ...ledger,
+    phase_log: [...ledger.phase_log, {
+      phase: '09-deploy',
+      site_id: siteId,
+      started_at: NOW,
+      completed_at: NOW,
+      status: 'completed',
+      input_hash: 'e'.repeat(64),
+      output_hash: 'f'.repeat(64),
+      deliverables: [],
+      error: null
+    }]
   }));
 }
 
@@ -879,6 +898,7 @@ test('two local_qa sites draw disjoint QA identities against each other and a st
   const site3SitemapPath = join(artifactRoot, 'site-3', '03-ia/sitemap.json');
   writeFileSync(site3SitemapPath, readFileSync(join(artifactRoot, 'site-1', '03-ia/sitemap.json')));
   const peerSitemapBytes = readFileSync(site3SitemapPath);
+  await markDeployed('site-1');
   await pushCycle('cycle-1', [
     { site_id: 'site-1', state: 'open', ideas: [] },
     { site_id: 'site-2', state: 'open', ideas: [] }
@@ -1085,6 +1105,7 @@ test('two affected sites draw disjoint record_ids, exclude the peer, and rerun b
   const peerIds = recordIds(peerSitemapBytes);
   expect(peerIds.size > 0, 'the staged peer should hold drawn record_ids').toBe(true);
   const poolBytes = readFileSync(poolPath);
+  await markDeployed('site-1');
   await pushCycle('cycle-1', [
     { site_id: 'site-1', state: 'open', ideas: [] },
     { site_id: 'site-2', state: 'open', ideas: [] }
@@ -1171,6 +1192,7 @@ test('an open cycle affects only its sites and appends new_article pages', async
   const site1Bytes = new Map(
     ['01-persona/persona.json', '03-ia/sitemap.json', '04-content/link-plan.json'].map((rel) => [rel, readFileSync(join(artifactRoot, 'site-1', rel))])
   );
+  await markDeployed('site-1');
   await pushCycle('cycle-1', [{
     site_id: 'site-2',
     state: 'open',
@@ -1209,6 +1231,7 @@ test('a new_article slug colliding with a drawn slug is rejected TITLE_COLLISION
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
   const sitemap1 = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '03-ia/sitemap.json'), 'utf8')) as { pages: Array<{ slug: string; page_kind: string }> };
   const drawnArticle = sitemap1.pages.find((page) => page.page_kind === 'article')!;
+  await markDeployed('site-1');
   await pushCycle('cycle-1', [{
     site_id: 'site-1',
     state: 'open',
@@ -1239,6 +1262,7 @@ test('a new_article slug colliding with a drawn slug is rejected TITLE_COLLISION
 test('a new_article with a reserved slug rejects TITLE_COLLISION with the check detail', async () => {
   const configPath = await setupNetwork(twoCityConfig);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  await markDeployed('site-1');
   await pushCycle('cycle-1', [{
     site_id: 'site-1',
     state: 'open',
@@ -1281,6 +1305,7 @@ test('a new_article title matching a peer sitemap page rejects TITLE_COLLISION n
     smellPoolValues([page.display_title], bans).length === 0
   )!;
   expect(peerPage !== undefined, 'the peer should hold a clean title not claimed elsewhere').toBe(true);
+  await markDeployed('site-1');
   await pushCycle('cycle-1', [{
     site_id: 'site-1',
     state: 'open',
@@ -1331,6 +1356,7 @@ test('identical pending new_article ideas across open sites record one slug and 
     outcome: { status: 'pending' },
     planned_slug: null
   });
+  await markDeployed('site-1');
   await pushCycle('cycle-1', [
     { site_id: 'site-1', state: 'open', ideas: [dupIdea('site-1', 'idea-dup-1')] },
     { site_id: 'site-2', state: 'open', ideas: [dupIdea('site-2', 'idea-dup-2')] }
@@ -1356,6 +1382,7 @@ test('a new_article appends under the drawn topic_hub sharing its group', async 
   const hubs = drawn.pages.filter((page) => page.page_kind === 'topic_hub' && page.group !== undefined);
   expect(hubs.length >= 2, 'the draw should hold more than one grouped topic_hub').toBe(true);
   const hub = hubs[hubs.length - 1];
+  await markDeployed('site-1');
   await pushCycle('cycle-1', [{
     site_id: 'site-1',
     state: 'open',
@@ -1384,6 +1411,7 @@ test('a new_article appends under the drawn topic_hub sharing its group', async 
 test('a new_article group with no matching section halts PLAN_IDEA_UNPLACEABLE', async () => {
   const configPath = await setupNetwork(twoCityConfig);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  await markDeployed('site-1');
   await pushCycle('cycle-1', [{
     site_id: 'site-1',
     state: 'open',
@@ -1807,6 +1835,7 @@ test('an update cycle replays the recorded contact pair instead of redrawing it'
 test('a handed-off affected site halts UPDATE_SITE_HANDED_OFF', async () => {
   const configPath = await setupNetwork(twoCityConfig);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  await markDeployed('site-1');
   await pushCycle('cycle-1', [{ site_id: 'site-1', state: 'open', ideas: [] }]);
   await updateNetworkLedger(ledgerPath, (ledger) => ({
     ...ledger,
@@ -1838,6 +1867,7 @@ test('a trailing 1.1.0 peer reserves its identity and a 1.0.0 peer contributes n
   const site1BytesBefore = readFileSync(site1PersonaPath);
   // Open a cycle for site-1 only: site-2 and site-3 become read-only peers, and
   // site-2 sits after site-1 in config order, so its id must be pre-reserved.
+  await markDeployed('site-1');
   await pushCycle('cycle-1', [{ site_id: 'site-1', state: 'open', ideas: [] }]);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
   const site1Persona = JSON.parse(readFileSync(site1PersonaPath, 'utf8')) as Persona;
@@ -1875,6 +1905,7 @@ test('an affected site that would draw a reserved trailing-peer identity redraws
   site2Persona.editorial_identity.identity_id = natural;
   writeJson(site2PersonaPath, site2Persona);
   const site2BytesBefore = readFileSync(site2PersonaPath);
+  await markDeployed('site-1');
   await pushCycle('cycle-1', [{ site_id: 'site-1', state: 'open', ideas: [] }]);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
   const site1Persona = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '01-persona', 'persona.json'), 'utf8')) as Persona;
@@ -2913,6 +2944,7 @@ test('network-distinct-slugs F1: a fresh earlier site avoids a later affected si
       : page)
   });
   rmSync(firstPath);
+  await markDeployed('site-1');
   await pushCycle('cycle-distinct-fresh-first', [
     { site_id: 'site-1', state: 'open', ideas: [] },
     { site_id: 'site-2', state: 'open', ideas: [] }
@@ -3129,6 +3161,7 @@ describe('working-title-name', () => {
     await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
     const recorded = 'Recorded Legacy Works';
     renameSiteTree('site-2', personaName('site-2'), recorded);
+    await markDeployed('site-1');
     await pushCycle('cycle-1', [{ site_id: 'site-2', state: 'open', ideas: [] }]);
     editConfigTitle(configPath, 'site-2', 'Renamed Pipe Partners');
     await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
@@ -3190,6 +3223,7 @@ describe('working-title-name', () => {
   test('C5: an update-cycle site with no recorded persona and a failing title fails naming the site, the title and the rule', async () => {
     const configPath = await setupNetwork(titledTwoCity());
     await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+    await markDeployed('site-1');
     await pushCycle('cycle-1', [{ site_id: 'site-2', state: 'open', ideas: [] }]);
     editConfigTitle(configPath, 'site-2', 'lowercase update title');
     rmSync(join(artifactRoot, 'site-2', '01-persona'), { recursive: true, force: true });
@@ -3203,6 +3237,7 @@ describe('working-title-name', () => {
   test('C5: an update-cycle site whose title clashes with a peer’s recorded name fails naming both and the rule', async () => {
     const configPath = await setupNetwork(titledTwoCity());
     await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+    await markDeployed('site-1');
     await pushCycle('cycle-1', [{ site_id: 'site-2', state: 'open', ideas: [] }]);
     const peerName = personaName('site-1');
     editConfigTitle(configPath, 'site-2', peerName);
@@ -3420,4 +3455,396 @@ describe('recorded-pair-rederive', () => {
     expect(last.phase === 'network-plan' && last.status === 'failed', 'the run records a failed entry, got: ' + JSON.stringify(last)).toBe(true);
     expect(entries.filter((entry) => entry.phase === 'network-plan' && entry.status === 'completed').length, 'no completed network-plan entry is recorded').toBe(completedBefore);
   }, { timeout: 120000 });
+});
+
+// predeploy-replan-route: one shared calculation routes on deploy evidence.
+// A network with no completed 09-deploy entry, no snapshot and no leftover
+// deploy_pending.json is not live: its plan run drops every pre-first-deploy
+// update cycle (keeping withdrawn_dilutors) and replans every site fresh.
+// Live + cycles keeps today's update path; live + no cycles refuses before
+// any write. The --preview flag prints the same calculation and writes
+// nothing network-side.
+
+function maskedValue(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(maskedValue);
+  if (value !== null && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value as Record<string, unknown>)
+        .filter(([key]) => key !== 'generated_at' && key !== 'verified_at')
+        .map(([key, entry]) => [key, maskedValue(entry)])
+    );
+  }
+  return value;
+}
+
+function maskedArtifacts(): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const [rel, bytes] of artifactBytes()) {
+    if (rel.endsWith('.json')) {
+      out.set(rel, stableJsonForHash(maskedValue(JSON.parse(bytes.toString('utf8')))));
+    } else {
+      out.set(rel, sha256(bytes));
+    }
+  }
+  return out;
+}
+
+function maskedLedger(): { config_hash: unknown; completed_plan_entries: string[]; update_cycles: unknown } {
+  const ledger = readLedger() as NetworkLedger & { update_cycles?: unknown };
+  return {
+    config_hash: ledger.config_hash,
+    completed_plan_entries: (ledger.phase_log ?? [])
+      .filter((entry) => entry.phase === 'network-plan' && entry.status === 'completed')
+      .map((entry) => stableJsonForHash(maskedValue(entry))),
+    update_cycles: ledger.update_cycles
+  };
+}
+
+const OLD_URL = 'https://retired-authority.example/dead-guide';
+const NEW_URL = 'https://authority-0.example/page-0';
+
+describe('predeploy replan route', () => {
+  const specRoot = join(project.root, '.spec');
+
+  // The swap opener reads its config/ledger through the resolved network
+  // roots; runInit leaves the labeled config at its --config path only.
+  function seedControlConfig(configPath: string): void {
+    copyFileSync(configPath, join(controlRoot, 'satellite-network-config.json'));
+  }
+
+  function sitemapPages(siteId: string): Array<{ slug: string; page_kind: string; url_path: string; display_title: string }> {
+    return (loadSitemap(join(artifactRoot, siteId, '03-ia', 'sitemap.json')) as { pages: Array<{ slug: string; page_kind: string; url_path: string; display_title: string }> }).pages;
+  }
+
+  // Every sitemap page needs a pages/<slug>.md with the weaver frontmatter:
+  // the opener reads each body to build the citing-page universe.
+  function writeSiteBodies(siteId: string, link: { slug: string; url: string } | null): void {
+    const pagesDir = join(artifactRoot, siteId, '04-content', 'pages');
+    mkdirSync(pagesDir, { recursive: true });
+    for (const page of sitemapPages(siteId)) {
+      const linked = link !== null && link.slug === page.slug;
+      writeFileSync(join(pagesDir, page.slug + '.md'), serializeMarkdownDocument({
+        slug: page.slug,
+        kind: page.page_kind,
+        _schema_version: '2.0.0',
+        title: page.display_title,
+        meta_description: 'Description for ' + page.slug,
+        schema_payload_path: '02-schema/schema.json',
+        url_path: page.url_path,
+        _weaver_seed: 'seed',
+        _weaver_skill_version: '0.1.0',
+        _weave_run_id: 'run-1'
+      }, linked ? 'Intro.\n\nSee [Retired authority guide](' + link.url + ') here.\n' : 'Intro.\n'));
+    }
+  }
+
+  function firstArticleSlug(siteId: string): string {
+    const sitemap = JSON.parse(readFileSync(join(artifactRoot, siteId, '03-ia', 'sitemap.json'), 'utf8')) as { pages: Array<{ slug: string; page_kind: string }> };
+    const page = sitemap.pages.find((entry) => entry.page_kind === 'article');
+    if (page === undefined) throw new Error('fixture sitemap has no article for ' + siteId);
+    return page.slug;
+  }
+
+  // Early pre-first-deploy records through the repo's own writers: the real
+  // predeploy-dilutor-swap main (withdrawal + baseline:'none' cycle + pending
+  // ideas on citing sites), a sibling empty entry, applied/rejected outcomes
+  // via setIdeaOutcome, and a dropped choice file under update-choices/.
+  async function seedEarlyRecords(configPath: string): Promise<{ cycleId: string; ideaIds: string[] }> {
+    seedControlConfig(configPath);
+    const citationsPath = join(artifactRoot, '00-network', 'citations.json');
+    const citationsDoc = JSON.parse(readFileSync(citationsPath, 'utf8')) as { citations: Array<{ url: string; title: string }> };
+    citationsDoc.citations.push({ url: OLD_URL, title: 'Retired authority guide' });
+    writeJson(citationsPath, citationsDoc);
+    await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
+
+    const slug = firstArticleSlug('site-1');
+    writeSiteBodies('site-1', { slug, url: OLD_URL });
+    writeSiteBodies('site-2', null);
+
+    const run = await runMain(swapMain, [networkId, OLD_URL], { repoRoot: project.root, specRoot });
+    expect(run.code, 'the real swap opener should exit 0, got stderr: ' + run.stderr).toBe(0);
+
+    const cycle = readLedger().update_cycles![0];
+    expect(cycle.sites.some((site) => 'baseline' in site && site.baseline === 'none'), 'the opener should write baseline:none rows').toBe(true);
+    const site1 = cycle.sites.find((site) => site.site_id === 'site-1')!;
+    expect(site1.ideas.length >= 1, 'the opener should leave at least one pending idea, got ' + JSON.stringify(site1.ideas)).toBe(true);
+    const openerId = site1.ideas[0].idea.idea_id;
+
+    // The sibling site gains its own empty open entry (the "sibling open
+    // entry with no ideas" record class).
+    if (!cycle.sites.some((site) => site.site_id === 'site-2')) {
+      await updateNetworkLedger(ledgerPath, (ledger) => addOpenCycleSite(ledger, cycle.cycle_id, {
+        site_id: 'site-2',
+        suggestions_sha256: 'b'.repeat(64),
+        baseline: 'none',
+        ideas: [],
+        state: 'open'
+      }));
+    }
+    // Applied and rejected outcomes sit beside the opener's pending idea; an
+    // applied idea carries a dropped choice file and a rejected idea carries
+    // the NO_REPLACEMENT_CHOSEN outcome an empty choice writes.
+    const appliedId = 'idea-replan-applied';
+    const rejectedId = 'idea-replan-rejected';
+    await updateNetworkLedger(ledgerPath, (ledger) => appendCycleIdeas(ledger, cycle.cycle_id, 'site-1', [
+      { kind: 'dilutor_refresh', idea_id: appliedId, replace_url: OLD_URL, candidate_urls: [NEW_URL], slugs: [slug] },
+      { kind: 'dilutor_refresh', idea_id: rejectedId, replace_url: OLD_URL, candidate_urls: [NEW_URL], slugs: [slug] }
+    ]));
+    await updateNetworkLedger(ledgerPath, (ledger) =>
+      setIdeaOutcome(ledger, cycle.cycle_id, 'site-1', appliedId, { status: 'applied', slugs: [slug], dilutor_url: NEW_URL }));
+    await updateNetworkLedger(ledgerPath, (ledger) =>
+      setIdeaOutcome(ledger, cycle.cycle_id, 'site-1', rejectedId, { status: 'rejected', reason: 'NO_REPLACEMENT_CHOSEN', detail: 'empty choice' }));
+    const choiceDir = join(artifactRoot, 'site-1', '04-content', 'update-choices', cycle.cycle_id);
+    mkdirSync(choiceDir, { recursive: true });
+    writeJson(join(choiceDir, appliedId + '.json'), {
+      cycle_id: cycle.cycle_id,
+      idea_id: appliedId,
+      candidate_urls: [NEW_URL],
+      judged_sources: [{ slug, body_sha256: 'g'.repeat(64), status: 'unchanged' }],
+      dilutor_url: NEW_URL,
+      session_id: 'session-1',
+      tool_use_id: 'toolu-1'
+    });
+    return { cycleId: cycle.cycle_id, ideaIds: [appliedId, rejectedId, openerId] };
+  }
+
+  test('replan c1: preview of an unchanged planned network reports no change and a run keeps bytes identical', async () => {
+    const configPath = await setupNetwork(twoCityConfig);
+    await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+    const before = artifactBytes();
+    const report = await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN, preview: true });
+    expect(report, 'the unchanged report should name no change, got: ' + report).toContain('result: no change');
+    expect(report.includes('$'), 'no money anywhere in the report').toBe(false);
+    const after = artifactBytes();
+    expect([...after.keys()].sort(), 'preview adds no file').toEqual([...before.keys()].sort());
+    for (const [rel, bytes] of before) {
+      expect(after.get(rel)?.equals(bytes) === true, rel + ' changed by preview').toBe(true);
+    }
+    const pristine = artifactBytes();
+    await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+    const rerun = artifactBytes();
+    for (const [rel, bytes] of pristine) {
+      expect(rerun.get(rel)?.equals(bytes) === true, rel + ' changed by a cycle-free recorded-plan rerun').toBe(true);
+    }
+  }, { timeout: 300000 });
+
+  test('replan c2: preview on a network holding early records lists names, addresses, pages, the content redo, waiting links and dropped records, and writes nothing', async () => {
+    const configPath = await setupNetwork(twoCityConfig);
+    await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+    const baseline = await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN, preview: true });
+    expect(baseline).toContain('result: no change');
+    const { cycleId, ideaIds } = await seedEarlyRecords(configPath);
+    const before = artifactBytes();
+    const ledgerBefore = readFileSync(ledgerPath);
+    const report = await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN, preview: true });
+    expect(report).toContain('route: fresh');
+    for (const siteId of ['site-1', 'site-2']) {
+      expect(report, 'site block for ' + siteId).toContain(siteId);
+      expect(report).toContain('name:');
+      expect(report).toContain('address:');
+      expect(report).toContain('pages:');
+    }
+    expect(report).toContain('content redo:');
+    expect(report).toContain('links waiting');
+    expect(report).toContain('dropped records');
+    expect(report).toContain(cycleId);
+    expect(report).toContain('applied');
+    expect(report).toContain('NO_REPLACEMENT_CHOSEN');
+    expect(report).toContain(ideaIds[0]);
+    expect(report.includes('$'), 'no money anywhere in the report').toBe(false);
+    const after = artifactBytes();
+    expect([...after.keys()].sort(), 'preview adds no file').toEqual([...before.keys()].sort());
+    for (const [rel, bytes] of before) {
+      expect(after.get(rel)?.equals(bytes) === true, rel + ' changed by preview').toBe(true);
+    }
+    expect(readFileSync(ledgerPath).equals(ledgerBefore), 'the preview leaves the ledger byte-identical').toBe(true);
+  }, { timeout: 300000 });
+
+  test('replan c3: the run drops every cycle record, keeps withdrawn_dilutors, replans every site and removes update-choices', async () => {
+    const configPath = await setupNetwork(twoCityConfig);
+    await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+    await seedEarlyRecords(configPath);
+    const withdrawnBefore = readLedger().withdrawn_dilutors;
+    expect((withdrawnBefore ?? []).some((entry) => entry.url === OLD_URL), 'the opener should have withdrawn ' + OLD_URL).toBe(true);
+    await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+    const ledger = readLedger();
+    expect(ledger.update_cycles ?? [], 'the fresh route drops every cycle').toEqual([]);
+    expect(ledger.withdrawn_dilutors, 'withdrawn_dilutors is kept verbatim').toEqual(withdrawnBefore);
+    expect(existsSync(join(artifactRoot, 'site-1', '04-content', 'update-choices')), 'update-choices is removed with the cycle history').toBe(false);
+    expect(lastPlanEntry().status, 'the replan completes, got ' + String(lastPlanEntry().error)).toBe('completed');
+    const sitemap = loadSitemap(join(artifactRoot, 'site-1', '03-ia', 'sitemap.json'));
+    expect(sitemap.pages.length > 0, 'site-1 is replanned').toBe(true);
+  }, { timeout: 300000 });
+
+  test('replan c4: a withdrawn URL never lands in the fresh link pick', async () => {
+    const configPath = await setupNetwork(twoCityConfig);
+    await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+    // Withdraw a URL the first run actually allocated for this slug: the
+    // same pick would take it again unless the fresh pick reads the
+    // withdrawn list.
+    seedControlConfig(configPath);
+    const slug = firstArticleSlug('site-1');
+    writeSiteBodies('site-1', null);
+    writeSiteBodies('site-2', null);
+    const firstDilutors = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '04-content', 'dilutors.json'), 'utf8')) as { pages: Array<{ slug: string; dilutors: Array<{ url: string }> }> };
+    const doomed = firstDilutors.pages.find((page) => page.slug === slug)!.dilutors[0].url;
+    const run = await runMain(swapMain, [networkId, doomed], { repoRoot: project.root, specRoot });
+    expect(run.code, 'the opener should accept the citing-free URL, got ' + run.stderr).toBe(0);
+    await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+    for (const siteId of ['site-1', 'site-2']) {
+      const linkPlan = JSON.parse(readFileSync(join(artifactRoot, siteId, '04-content', 'link-plan.json'), 'utf8')) as { pages: Record<string, { url?: string }> };
+      const dilutors = JSON.parse(readFileSync(join(artifactRoot, siteId, '04-content', 'dilutors.json'), 'utf8')) as { pages: Array<{ dilutors: Array<{ url: string }> }> };
+      const urls = [
+        ...Object.values(linkPlan.pages).map((page) => page.url),
+        ...dilutors.pages.flatMap((page) => page.dilutors.map((entry) => entry.url))
+      ];
+      expect(urls.includes(doomed), siteId + ' must never pick the withdrawn URL ' + doomed).toBe(false);
+    }
+  }, { timeout: 300000 });
+
+  test('replan c5: a pool change is listed by the preview and lands under the fresh run', async () => {
+    const configPath = await setupNetwork(twoCityConfig);
+    await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+    const baseline = await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN, preview: true });
+    expect(baseline).toContain('result: no change');
+    const poolPath = join(poolsDir, 'page-records.json');
+    const pool = JSON.parse(readFileSync(poolPath, 'utf8')) as { records: Array<Record<string, unknown>> };
+    const added = { ...pool.records[0], slug: 'replan-added-record', display_title: 'Replan Added Record Title' };
+    pool.records = [...pool.records, added];
+    writeJson(poolPath, pool);
+    await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW_RERUN);
+    const report = await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN, preview: true });
+    expect(report).toContain('pages:');
+    expect(report.includes('replan-added-record'), 'the preview should name the newly drawable record, got: ' + report).toBe(true);
+    await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+    const drawn = ['site-1', 'site-2'].flatMap((siteId) =>
+      (loadSitemap(join(artifactRoot, siteId, '03-ia', 'sitemap.json')) as { pages: Array<{ slug: string }> }).pages.map((page) => page.slug));
+    expect(drawn.includes('replan-added-record'), 'the fresh run draws the added record').toBe(true);
+  }, { timeout: 300000 });
+
+  test('replan c6: a deployed network with no cycles refuses before any write', async () => {
+    const configPath = await setupNetwork(twoCityConfig);
+    await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+    await markDeployed('site-1');
+    const before = artifactBytes();
+    const ledgerBefore = readFileSync(ledgerPath);
+    const error = await planError(configPath, NOW_RERUN);
+    expect(error.message.includes('PLAN_NETWORK_LIVE'), 'the run refuses the live network, got: ' + error.message).toBe(true);
+    let previewError: Error | null = null;
+    try {
+      await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN, preview: true });
+    } catch (caught) {
+      previewError = caught as Error;
+    }
+    expect(previewError !== null && previewError.message.includes('PLAN_NETWORK_LIVE'), 'the preview refuses identically, got: ' + String(previewError)).toBe(true);
+    const after = artifactBytes();
+    expect([...after.keys()].sort(), 'refusal adds no file').toEqual([...before.keys()].sort());
+    for (const [rel, bytes] of before) {
+      expect(after.get(rel)?.equals(bytes) === true, rel + ' changed by the refusal').toBe(true);
+    }
+    expect(readFileSync(ledgerPath).equals(ledgerBefore), 'the refusal appends no failed entry').toBe(true);
+  }, { timeout: 300000 });
+
+  test('replan c7: a leftover deploy_pending.json refuses naming the deploy reconciliation', async () => {
+    const configPath = await setupNetwork(twoCityConfig);
+    await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+    const pendingDir = join(artifactRoot, 'site-1', '09-deploy');
+    mkdirSync(pendingDir, { recursive: true });
+    writeJson(join(pendingDir, 'deploy_pending.json'), { site_id: 'site-1', staged: true });
+    const before = artifactBytes();
+    const ledgerBefore = readFileSync(ledgerPath);
+    const error = await planError(configPath, NOW_RERUN);
+    expect(error.message.includes('PLAN_NETWORK_LIVE'), 'a pending holder routes live, got: ' + error.message).toBe(true);
+    expect(error.message.includes('deploy') || error.message.includes('reconcil'), 'the refusal names the deploy reconciliation, got: ' + error.message).toBe(true);
+    expect(existsSync(join(pendingDir, 'deploy_pending.json')), 'the refusal never clears the pending record').toBe(true);
+    const after = artifactBytes();
+    for (const [rel, bytes] of before) {
+      expect(after.get(rel)?.equals(bytes) === true, rel + ' changed by the refusal').toBe(true);
+    }
+    expect(readFileSync(ledgerPath).equals(ledgerBefore), 'the refusal appends no failed entry').toBe(true);
+  }, { timeout: 300000 });
+
+  test('replan c8: a live network with an open cycle keeps the update path', async () => {
+    const configPath = await setupNetwork(twoCityConfig);
+    await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+    await publishAll(twoCityConfig, 'rev-live');
+    await pushCycle('cycle-live', [{ site_id: 'site-2', state: 'open', ideas: [] }]);
+    const site1Bytes = readFileSync(join(artifactRoot, 'site-1', '03-ia', 'sitemap.json'));
+    await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+    const ledger = readLedger();
+    expect((ledger.update_cycles ?? []).length, 'the update path keeps cycle history').toBe(1);
+    expect(readFileSync(join(artifactRoot, 'site-1', '03-ia', 'sitemap.json')).equals(site1Bytes), 'the unaffected site keeps its sitemap byte-identical').toBe(true);
+    expect(lastPlanEntry().status, 'the update run completes, got ' + String(lastPlanEntry().error)).toBe('completed');
+  }, { timeout: 300000 });
+
+  test('replan c9: invalid snapshot evidence is an error, never a fresh plan', async () => {
+    const configPath = await setupNetwork(twoCityConfig);
+    await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+    await publishAll(twoCityConfig, 'rev-corrupt');
+    const treeRoot = join(deployedSnapshotRoot(networkId, 'site-1'), 'revisions', 'rev-corrupt-site-1', 'tree');
+    writeFileSync(join(treeRoot, '01-persona', 'persona.json'), '{"corrupt": true}');
+    const error = await planError(configPath, NOW_RERUN);
+    expect(error.message.includes('SNAPSHOT_INVALID'), 'invalid evidence must fail loudly, got: ' + error.message).toBe(true);
+    expect(error.message.includes('PLAN_NETWORK_LIVE'), 'invalid evidence is never the live refusal').toBe(false);
+  }, { timeout: 300000 });
+
+  test('replan c10: a rerun after a kill at each write boundary recovers the same recorded plan', async () => {
+    // The uninterrupted run is the reference; each arm kills the run at one
+    // commit boundary, reruns, and compares masked artifacts plus the
+    // completed-entry multiset.
+    const { setPlanKillProbe } = await import('../scripts/network-plan') as { setPlanKillProbe: (fn: ((point: string) => void) | null) => void };
+    const runOnce = async (probe: string | null): Promise<{ artifacts: Map<string, string>; ledger: ReturnType<typeof maskedLedger> }> => {
+      const configPath = await setupNetwork(twoCityConfig);
+      await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+      await seedEarlyRecords(configPath);
+      if (probe !== null) {
+        setPlanKillProbe((point) => {
+          if (point === probe) throw new Error('kill probe: ' + probe);
+        });
+        try {
+          let fired = false;
+          try {
+            await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+          } catch (caught) {
+            fired = (caught as Error).message.includes('kill probe');
+            if (!fired) throw caught;
+          }
+          expect(fired, 'the kill probe should have fired at ' + probe).toBe(true);
+        } finally {
+          setPlanKillProbe(null);
+        }
+      }
+      await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+      return { artifacts: maskedArtifacts(), ledger: maskedLedger() };
+    };
+    const reference = await runOnce(null);
+    for (const probe of ['cycle-drop', 'rename:site-2', 'choices-delete', 'phase-entries']) {
+      const arm = await runOnce(probe);
+      expect([...arm.artifacts.keys()].sort(), probe + ': file set matches the reference').toEqual([...reference.artifacts.keys()].sort());
+      for (const [rel, hash] of arm.artifacts) {
+        expect(hash === reference.artifacts.get(rel), probe + ': ' + rel + ' differs across the recovered rerun').toBe(true);
+      }
+      expect(arm.ledger.completed_plan_entries.sort(), probe + ': completed plan entries match').toEqual(reference.ledger.completed_plan_entries.sort());
+      expect(arm.ledger.config_hash, probe + ': config_hash is stable').toEqual(reference.ledger.config_hash);
+    }
+  }, { timeout: 300000 });
+
+  test('replan c11: the drop mutates only update_cycles; domains, config_hash and recorded names hold', async () => {
+    const configPath = await setupNetwork(twoCityConfig);
+    await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+    await seedEarlyRecords(configPath);
+    const before = readLedger();
+    const configBytes = readFileSync(configPath);
+    const overrideBefore = before.sites.map((site) => ({ site_id: site.site_id, domain: site.domain }));
+    const personaBefore = readFileSync(join(artifactRoot, 'site-2', '01-persona', 'persona.json'));
+    await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+    const after = readLedger();
+    expect(after.config_hash, 'config_hash never moves').toBe(before.config_hash);
+    expect(readFileSync(configPath).equals(configBytes), 'the config file is never written').toBe(true);
+    for (const site of after.sites) {
+      const prior = overrideBefore.find((entry) => entry.site_id === site.site_id)!;
+      expect(JSON.stringify(site.domain), site.site_id + ' keeps its recorded domain verbatim').toBe(JSON.stringify(prior.domain));
+    }
+    expect(readFileSync(join(artifactRoot, 'site-2', '01-persona', 'persona.json')).equals(personaBefore), 'an unchanged rerun keeps the recorded persona').toBe(true);
+  }, { timeout: 300000 });
 });
