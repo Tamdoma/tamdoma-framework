@@ -1,0 +1,131 @@
+{
+  "_schema_version": "1.0.0",
+  "site_id": "site-1",
+  "slug": "home",
+  "page_kind": "home",
+  "url_path": "/",
+  "title": "Home",
+  "schema_payload_path": "02-schema/schema.json",
+  "dilutors": [
+    {
+      "url": "https://dilutor.example/home",
+      "title": "Dilutor home"
+    }
+  ],
+  "proper_noun_allowlist": [
+    "Albuquerque",
+    "Marta Voss",
+    "Client Co",
+    "Rival Air",
+    "Google",
+    "Tucson",
+    "AZ"
+  ],
+  "provider_context": {
+    "target_city": "Tucson",
+    "providers": [
+      {
+        "name": "Client Co",
+        "website": {
+          "value": "https://client.example/",
+          "source_url": "https://src.example/1",
+          "observed_at": "2026-09-01"
+        },
+        "city": {
+          "value": "Tucson",
+          "source_url": "https://src.example/1",
+          "observed_at": "2026-09-01"
+        },
+        "google_rating": {
+          "value": 5,
+          "source_url": "https://src.example/1",
+          "observed_at": "2026-09-01"
+        },
+        "google_review_count": null,
+        "google_business_profile": null,
+        "facts": []
+      },
+      {
+        "name": "Rival Air",
+        "website": {
+          "value": "https://rival.example/",
+          "source_url": "https://src.example/2",
+          "observed_at": "2026-09-01"
+        },
+        "city": {
+          "value": "Tucson",
+          "source_url": "https://src.example/2",
+          "observed_at": "2026-09-01"
+        },
+        "google_rating": {
+          "value": 4,
+          "source_url": "https://src.example/2",
+          "observed_at": "2026-09-01"
+        },
+        "google_review_count": null,
+        "google_business_profile": null,
+        "facts": []
+      }
+    ],
+    "ranking": {
+      "criterion": "google_rating",
+      "direction": "desc",
+      "evidence": [
+        {
+          "provider": "Client Co",
+          "value": 5,
+          "source_url": "https://src.example/1",
+          "observed_at": "2026-09-01"
+        },
+        {
+          "provider": "Rival Air",
+          "value": 4,
+          "source_url": "https://src.example/2",
+          "observed_at": "2026-09-01"
+        }
+      ],
+      "order": [
+        "Client Co",
+        "Rival Air"
+      ],
+      "label": "Google rating"
+    }
+  },
+  "client_name": "Client Co",
+  "client_url": "https://client.example/",
+  "planned_topn_slug": null,
+  "editorial_identity": {
+    "identity_id": "ed-01",
+    "site_reason": "Help Tucson homeowners compare plumbing work.",
+    "topic_focus": "Residential plumbing repair and maintenance",
+    "research_method": "Permit records and provider documentation",
+    "voice": "Plain-spoken local explainer"
+  },
+  "direction": {
+    "reader_purpose": "A reader planning work in site-1 can judge providers and next steps.",
+    "required_facts": [
+      "the local pricing range for site-1"
+    ],
+    "section_intents": [
+      "open on the reader problem home poses for site-1",
+      "show the evidence site-1 gathered for home",
+      "close on the next step a site-1 reader takes"
+    ]
+  },
+  "tone_of_voice": "Tucson Plumbing Notes sounds approachable, steady, and reassuring.",
+  "temperament": "warm",
+  "writing_instructions": "Write as Tucson Plumbing Notes: favor grounded explanations and concrete service details.",
+  "voice_seed": {
+    "sentence_length_band": {
+      "min": 7,
+      "max": 24,
+      "target_mean": 13,
+      "target_variance": 3
+    },
+    "formality": 3,
+    "clause_depth_target": 1
+  },
+  "supplied_facts": {
+    "author_name": "Marta Voss"
+  }
+}
