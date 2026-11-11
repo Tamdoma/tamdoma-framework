@@ -121,7 +121,19 @@ describe("providers.schema.json", () => {
     ["dangling order name", (doc: ProvidersFile) => { doc.geographies[0].ranking.order.push("Ghost Plumbing"); }],
     ["duplicate provider names case-insensitively", (doc: ProvidersFile) => { doc.geographies[0].providers[1].name = doc.geographies[0].providers[0].name.toUpperCase(); }],
     ["non-permutation order", (doc: ProvidersFile) => { doc.geographies[0].ranking.order = doc.geographies[0].ranking.order.slice(1); }],
-    ["missing evidence entry", (doc: ProvidersFile) => { doc.geographies[0].ranking.evidence = doc.geographies[0].ranking.evidence.slice(1); }]
+    ["missing evidence entry", (doc: ProvidersFile) => { doc.geographies[0].ranking.evidence = doc.geographies[0].ranking.evidence.slice(1); }],
+    ["duplicate evidence entry", (doc: ProvidersFile) => { const e = doc.geographies[0].ranking.evidence; e.push({ ...e[0] }); }],
+    // provider-ranking-contract: evidence for a provider that has no value
+    // under the criterion violates membership just like a missing entry.
+    ["evidence entry for an unrankable provider", (doc: ProvidersFile) => {
+      const denver = doc.geographies.find((g) => g.target_city === 'Denver')!;
+      denver.ranking.evidence.push({ provider: 'Aurora Budget Plumbing', value: 4.0, source_url: 'https://maps.example/aurora', observed_at: '2026-08-05' });
+    }],
+    // An unrankable provider may not sit ahead of a ranked one in order.
+    ["unrated provider ordered before ranked providers", (doc: ProvidersFile) => {
+      const denver = doc.geographies.find((g) => g.target_city === 'Denver')!;
+      denver.ranking.order = ['Aurora Budget Plumbing', ...denver.ranking.order.filter((n) => n !== 'Aurora Budget Plumbing')];
+    }]
   ])("rejects %s", (_name, mutate) => {
     const doc = structuredClone(valid);
     mutate(doc);
@@ -131,6 +143,21 @@ describe("providers.schema.json", () => {
     } catch (error) {
       expect((error as HaltError).code).toBe("PROVIDERS_SCHEMA_INVALID");
     }
+  });
+
+  // provider-ranking-contract: the stored evidence array order is not part
+  // of the rule, and the unrated tail keeps the order the dossier lists it
+  // in — both stay accepted.
+  test("evidence storage order and unrated tail order are not part of the rule", () => {
+    const doc = structuredClone(valid);
+    const denver = doc.geographies.find((g) => g.target_city === 'Denver')!;
+    denver.ranking.evidence = [...denver.ranking.evidence].reverse();
+    expect(() => validateProviders(doc)).not.toThrow();
+    const second = structuredClone(denver.providers.find((p) => p.name === 'Aurora Budget Plumbing')!);
+    second.name = 'Second Unrated Plumbing';
+    denver.providers.push(second);
+    denver.ranking.order.push('Second Unrated Plumbing');
+    expect(() => validateProviders(doc)).not.toThrow();
   });
 });
 

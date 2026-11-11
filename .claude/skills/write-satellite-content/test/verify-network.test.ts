@@ -18,6 +18,14 @@ import { aboutSentences, main as verifyMain, normalizeSentence } from '../script
 import { main as assembleMain } from '../scripts/assemble-page';
 import { main as finalizeMain } from '../scripts/finalize-network';
 import { main as batchLaneMain } from '../../_shared/scripts/batch-lane';
+import { main as prepareBriefsMain } from '../scripts/prepare-briefs';
+import { writeDirectionForSite } from './direction-fixture';
+import { buildProviders, type NetworkConfig, type ObservationsFile, type ProvidersFile } from '../../arch-discover-providers/scripts/build-providers';
+import { renderSites } from '../../dev-render-satellite/scripts/render-sites';
+import { SITE_PACKAGE_DIR } from '../../_shared/libraries/site-design';
+import { activateRunRoot, copyTree, linkOrSandboxClaude, writeHomeDisplay, type RunRoot } from '../../dev-render-satellite/test/fixture-ctx';
+import { CHAIN_SITE_PACKAGES } from '../../../workspaces/seo/satellite-network/test/run-fixture-network';
+import { parse as parseHtml } from 'node-html-parser';
 import { runMain } from './run-in-process';
 import { parseLogFacts } from '../../../hooks/infrastructure/log-facts';
 import { resetWorkspaceCache } from '../../../hooks/infrastructure/paths';
@@ -641,11 +649,14 @@ interface RunResult {
 
 // In-process dispatch by script path constant; the keys are the same paths
 // the spawned CLI runs used.
+const PREPARE = path.join(SCRIPTS, 'prepare-briefs.ts');
+
 const SCRIPT_MAINS: Record<string, (args: string[]) => number | Promise<number>> = {
   [VERIFY]: verifyMain,
   [ASSEMBLE]: assembleMain,
   [FINALIZE]: finalizeMain,
-  [BATCH_LANE]: batchLaneMain
+  [BATCH_LANE]: batchLaneMain,
+  [PREPARE]: prepareBriefsMain
 };
 
 function runScript(repo: RepoFixture, script: string, args: string[]): Promise<RunResult> {
@@ -7932,5 +7943,252 @@ describe('page-brief-construction', () => {
       'utf8'
     ));
     expect(brief.title).toBe(prepChoice.title);
+  });
+});
+
+// provider-ranking-contract criterion 2: a dossier built by the real
+// producer with an unrated competitor must flow producer -> prepare-briefs
+// -> assemble -> finalize -> verify -> render. The unrated provider stays a
+// drawable zero-review profile read so the sitemap providers list keeps it
+// listed; the assigned window that contains it prints it with no rating.
+describe('provider-ranking chain', () => {
+  const PRODUCER_FIXTURES = path.join(WORKTREE, '.claude/skills/arch-discover-providers/test/fixtures');
+  const CHAIN_SEED_SITE = path.join(
+    WORKTREE, '.claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain/seed/sites/site-2'
+  );
+  const UNRATED = 'Aurora Budget Plumbing';
+  const TOPN_SLUG = 'water-heater-installers';
+
+  // Real producer output, then the unrated provider becomes a drawable
+  // zero-review read so the sitemap's providers field keeps it listed.
+  const chainDossier = (): ProvidersFile => {
+    const doc = buildProviders(
+      JSON.parse(fs.readFileSync(path.join(PRODUCER_FIXTURES, 'observations-two-cities.json'), 'utf8')) as ObservationsFile,
+      JSON.parse(fs.readFileSync(path.join(PRODUCER_FIXTURES, 'config-two-review-cities.json'), 'utf8')) as NetworkConfig,
+      { minProviders: 12 }
+    );
+    const denver = doc.geographies.find((g) => g.target_city === 'Denver')!;
+    const provider = denver.providers.find((p) => p.name === UNRATED)!;
+    const gbpUrl = 'https://www.google.com/maps/place/Synthetic-aurora-budget-plumbing-denver';
+    provider.maps_read = { url: gbpUrl, observed_at: '2026-09-22', outcome: 'profile' };
+    provider.google_business_profile = { value: gbpUrl, source_url: gbpUrl, observed_at: '2026-09-22' };
+    provider.google_review_count = { value: 0, source_url: gbpUrl, observed_at: '2026-09-22' };
+    return doc;
+  };
+
+  const siteContent = (repo: RepoFixture, siteId: string): string => contentDir(repo, siteId);
+
+  test('an unrated competitor flows dossier -> prep -> assembly -> verification -> render', async () => {
+    const repo = makeRepo();
+    // prep's fit probe resolves the worker's pool group from its SKILL.md
+    // pin, so the tmp repo carries the same two-file batch-lane fixture the
+    // prepare-briefs suite seeds.
+    writeJson(path.join(repo.root, '.claude/skills/_shared/constants/batch-slot-pool.json'), {
+      session_max_claims: 5,
+      groups: [
+        { name: 'opus', model: 'claude-opus-5-5', effort: 'medium', members: ['meta-batch-slot-1'], capacity: 5 },
+        { name: 'sonnet', model: 'claude-sonnet-5-5', effort: 'high', members: ['meta-batch-slot-6'], capacity: 5 }
+      ]
+    });
+    writeFile(path.join(repo.root, '.claude/skills/write-satellite-batch/SKILL.md'),
+      '---\nname: write-satellite-batch\ndescription: "Fixture batch worker"\nmodel: claude-sonnet-5-5\neffort: high\nargument-kind: handoff\noutput-type: log\n---\n\n# write-satellite-batch\n');
+    const dossier = chainDossier();
+    const order = dossier.geographies.find((g) => g.target_city === 'Denver')!.ranking.order;
+    // The unrated provider is a drawable zero-review profile read, so the
+    // topn providers list the sitemap and the JSON-LD carry keeps it listed.
+    const drawable = order;
+    const windowItems = order.slice(7, 12);
+    expect(windowItems[4]).toBe(UNRATED);
+
+    writeConfig(repo, ['site-1'], undefined, 'Denver');
+    // Denver geography plus a review site type: prep's pools resolve to
+    // denver-co and the dossier geography match is on target_city.
+    const configPath = path.join(repo.control, 'satellite-network-config.json');
+    const configDoc = JSON.parse(fs.readFileSync(configPath, 'utf8')) as {
+      sites: { site_id: string; region?: string; site_type?: string }[];
+    };
+    configDoc.sites[0].region = 'CO';
+    configDoc.sites[0].site_type = 'review_or_comparison';
+    writeJson(configPath, configDoc);
+    writeLedger(repo, ['site-1'], null);
+    const ledgerPath = path.join(repo.control, 'ledger.json');
+    const ledgerDoc = JSON.parse(fs.readFileSync(ledgerPath, 'utf8')) as { sites: { site_type: string }[] };
+    ledgerDoc.sites[0].site_type = 'review_or_comparison';
+    writeJson(ledgerPath, ledgerDoc);
+    writeJson(path.join(repo.artifact, '00-network/providers.json'), dossier);
+    writePersona(repo, 'site-1');
+    writeJson(path.join(repo.artifact, 'site-1', '02-schema', 'schema.json'), {
+      _identity_binding_hash: hash('identity-site-1'),
+      _schema_version: '1.0.0',
+      pages: {},
+      site_id: 'site-1',
+      site_type: 'review_or_comparison'
+    });
+    writeSitemap(repo, 'site-1', 'review_or_comparison', [
+      { url_path: '/' + TOPN_SLUG, slug: TOPN_SLUG, page_kind: 'topn_list', display_title: 'Water Heater Installers', providers: drawable },
+      { url_path: '/about', slug: 'about', page_kind: 'about', display_title: 'About' },
+      { url_path: '/contact', slug: 'contact', page_kind: 'contact', display_title: 'Contact' },
+      { url_path: '/contact/thank-you', slug: 'thank-you', page_kind: 'thank_you', display_title: 'Thank you', parent_url_path: '/contact' }
+    ]);
+    const sitemapPath = path.join(repo.artifact, 'site-1', '03-ia', 'sitemap.json');
+    const sitemapDoc = JSON.parse(fs.readFileSync(sitemapPath, 'utf8')) as { geography: Record<string, string> };
+    sitemapDoc.geography = { city: 'Denver', region: 'CO', country: 'US' };
+    writeJson(sitemapPath, sitemapDoc);
+    // Verify demands every planned page woven; the plan lists only the page
+    // under test, the same shape the happy path uses.
+    writeLinkPlan(repo, 'site-1', 'footer', [
+      { slug: TOPN_SLUG, page_kind: 'topn_list' }
+    ]);
+    const planPath = path.join(contentDir(repo, 'site-1'), 'link-plan.json');
+    const planDoc = JSON.parse(fs.readFileSync(planPath, 'utf8')) as { client_url: string; pages: { client_link?: { url: string } }[] };
+    planDoc.client_url = dossier.client.website;
+    for (const page of planDoc.pages) {
+      if (page.client_link !== undefined) page.client_link.url = dossier.client.website;
+    }
+    writeJson(planPath, planDoc);
+    writeDilutors(repo, 'site-1', {
+      [TOPN_SLUG]: [{ url: 'https://dilutor.example/installer-notes', title: 'Installer notes' }]
+    });
+    writeDirectionForSite(repo.artifact, 'site-1');
+    writeChrome(repo, 'site-1', { nav_labels: { '/': 'Home site-1', ['/' + TOPN_SLUG]: 'Installers site-1' } });
+    // Network pools for the Denver geography the smell gate scans.
+    const pools = path.join(repo.artifact, '00-network/pools');
+    writeJson(path.join(pools, 'name-topics.json'), { topics: ['Drain Notes', 'Pipe Guides'] });
+    writeJson(path.join(pools, 'qa-questions.json'), {
+      questions: [{ question: 'Why does water hammer happen?', slug: 'why-does-water-hammer-happen', group: 'Pipes' }]
+    });
+    writeJson(path.join(pools, 'qa-topics.json'), { topics: ['Pipe Repair'] });
+    writeJson(path.join(pools, 'neighborhoods/denver-co.json'), { neighborhoods: ['Downtown', 'Capitol Hill', 'Five Points', 'Cherry Creek'] });
+    writeJson(path.join(pools, 'qa-geo-scopes/denver-co.json'), { scopes: ['Citywide', 'Central'] });
+    writeJson(path.join(pools, 'page-records.json'), { _schema_version: '1.0.0', records: [], sources: [] });
+    fs.mkdirSync(path.join(pools, 'slug-pools'), { recursive: true });
+
+    const prep = await runScript(repo, PREPARE, [NETWORK_ID]);
+    expect(prep.code, 'prep: ' + prep.stderr + prep.stdout).toBe(0);
+
+    const briefPath = path.join(contentDir(repo, 'site-1'), 'briefs', TOPN_SLUG + '.json');
+    const brief = JSON.parse(fs.readFileSync(briefPath, 'utf8')) as {
+      ranked_window?: { start: number; length: number };
+      provider_context?: { ranking?: { order?: string[] } };
+    };
+    expect(brief.ranked_window).toEqual({ start: 8, length: 5 });
+    expect(brief.provider_context?.ranking?.order).toEqual(order);
+
+    const dilutorLink = '[Installer notes](https://dilutor.example/installer-notes)';
+    const draftBody =
+      'Methodology: ranked by Google rating.\n\n' +
+      '## The ' + TOPN_SLUG + ' ranked list\n\n' +
+      windowItems.map((name, index) => (8 + index) + '. ' + name).join('\n') + '\n\n' +
+      'Reader notes at ' + dilutorLink + '.\n';
+    const bodyPath = path.join(contentDir(repo, 'site-1'), 'bodies', TOPN_SLUG + '.body.md');
+    writeFile(bodyPath, draftBody);
+    const finalBody = '\n' + draftBody.trimStart();
+    writeJson(path.join(contentDir(repo, 'site-1'), 'evidence', TOPN_SLUG + '.json'), {
+      _schema_version: '1.0.0',
+      slug: TOPN_SLUG,
+      meta_description: 'Water heater installers ranked for ' + TOPN_SLUG,
+      anchor_judgments_body_sha256: sha256(finalBody),
+      anchor_judgments: judgmentsFor(finalBody),
+      claim_bindings: [],
+      applied_ideas: [],
+      session_id: 'session-1',
+      tool_use_id: 'toolu-1'
+    });
+    const asm = await runScript(repo, ASSEMBLE, [briefPath, bodyPath]);
+    expect(asm.code, 'assembly: ' + asm.stderr + asm.stdout).toBe(0);
+    expect(asm.stdout).toContain('ASSEMBLY_OK ' + TOPN_SLUG);
+
+    writeContentManifest(repo, [{
+      unit_id: 'site-1/' + TOPN_SLUG,
+      unit_type: 'topn_list',
+      group: 'site-1',
+      path: 'site-1/04-content/pages/' + TOPN_SLUG + '.md',
+      spec_path: 'seo/satellite-network/' + NETWORK_ID + '/site-1/04-content/briefs/' + TOPN_SLUG + '.json',
+      evidence_path: 'seo/satellite-network/' + NETWORK_ID + '/site-1/04-content/evidence/' + TOPN_SLUG + '.json',
+      status: 'pending'
+    }]);
+    const fin = await runScript(repo, FINALIZE, [NETWORK_ID]);
+    expect(fin.code, 'finalize: ' + fin.stderr + fin.stdout).toBe(0);
+
+    const handoff = writeGateHandoff(repo);
+    const verified = await runVerify(repo, handoff);
+    expect(verified.code, 'verify: ' + verified.stderr + verified.stdout).toBe(0);
+
+    // Render leg: graft the assembled page into the committed site-2 seed
+    // (which ships a topn_list template) over the same artifact root, keep
+    // the slug so every committed schema payload stays valid, and render
+    // through the real package renderer.
+    const siteRoot = path.join(repo.artifact, 'site-1');
+    const contentRoot = siteContent(repo, 'site-1');
+    const pageFile = fs.readFileSync(path.join(contentRoot, 'pages', TOPN_SLUG + '.md'), 'utf8');
+    const evidenceFile = fs.readFileSync(path.join(contentRoot, 'evidence', TOPN_SLUG + '.json'), 'utf8');
+    const bodyFile = fs.readFileSync(bodyPath, 'utf8');
+    const manifestDoc = JSON.parse(fs.readFileSync(path.join(contentRoot, 'weave-manifest.json'), 'utf8')) as {
+      pages: Record<string, unknown>[];
+      placed_dilutor_urls: unknown[];
+    };
+    const graftEntry = manifestDoc.pages.find((page) => page.slug === TOPN_SLUG)!;
+    copyTree(CHAIN_SEED_SITE, siteRoot);
+    const seedManifestPath = path.join(siteRoot, '04-content', 'weave-manifest.json');
+    const seedManifest = JSON.parse(fs.readFileSync(seedManifestPath, 'utf8')) as {
+      pages: { slug: string }[] & Record<string, unknown>[];
+      placed_dilutor_urls: unknown[];
+    };
+    const graftIndex = seedManifest.pages.findIndex((page) => page.slug === TOPN_SLUG);
+    expect(graftIndex).toBeGreaterThanOrEqual(0);
+    (seedManifest.pages as Record<string, unknown>[])[graftIndex] = graftEntry;
+    writeJson(seedManifestPath, seedManifest);
+    writeFile(path.join(siteRoot, '04-content', 'pages', TOPN_SLUG + '.md'), pageFile);
+    writeFile(path.join(siteRoot, '04-content', 'evidence', TOPN_SLUG + '.json'), evidenceFile);
+    writeFile(path.join(siteRoot, '04-content', 'bodies', TOPN_SLUG + '.body.md'), bodyFile);
+    const graftSitemapPath = path.join(siteRoot, '03-ia', 'sitemap.json');
+    const graftSitemap = JSON.parse(fs.readFileSync(graftSitemapPath, 'utf8')) as {
+      pages: { slug: string; providers?: string[] }[];
+    };
+    graftSitemap.pages.find((page) => page.slug === TOPN_SLUG)!.providers = drawable;
+    writeJson(graftSitemapPath, graftSitemap);
+    copyTree(path.join(CHAIN_SITE_PACKAGES, 'site-2'), path.join(siteRoot, SITE_PACKAGE_DIR));
+    fs.rmSync(path.join(siteRoot, '03-ia', 'chrome-plan.json'), { force: true });
+    writeHomeDisplay(siteRoot);
+
+    // Render resolves a few repo-root-relative .claude paths; link the one
+    // skill tree it reads plus shared/node_modules. The fixture .claude
+    // files prep needed stay real, so linkOrSandboxClaude cannot be used.
+    fs.mkdirSync(path.join(repo.root, '.claude', 'skills'), { recursive: true });
+    fs.symlinkSync(path.join(WORKTREE, '.claude', 'skills', 'dev-render-satellite'), path.join(repo.root, '.claude', 'skills', 'dev-render-satellite'), 'dir');
+    fs.symlinkSync(path.join(WORKTREE, 'shared'), path.join(repo.root, 'shared'), 'dir');
+    fs.symlinkSync(path.join(WORKTREE, 'node_modules'), path.join(repo.root, 'node_modules'), 'dir');
+    const runRootCtx: RunRoot = {
+      runRoot: repo.root,
+      artifactRoot: repo.artifact,
+      controlRoot: repo.control
+    };
+    activateRunRoot(runRootCtx);
+    const previousCwd = process.cwd();
+    const previousProjectDir = process.env.CLAUDE_PROJECT_DIR;
+    const previousSpecRoot = process.env.TAMDOMA_TEST_SPEC_ROOT;
+    try {
+      const summary = await renderSites(NETWORK_ID, undefined, { dev_source: true });
+      expect(summary.sites.map((site) => site.siteId)).toContain('site-1');
+    } finally {
+      process.env.CLAUDE_PROJECT_DIR = previousProjectDir;
+      process.env.TAMDOMA_TEST_SPEC_ROOT = previousSpecRoot;
+      process.chdir(previousCwd);
+      resetWorkspaceCache();
+    }
+
+    const distPage = path.join(repo.artifact, 'site-1', '07-build', 'dist', TOPN_SLUG, 'index.html');
+    const html = fs.readFileSync(distPage, 'utf8');
+    const list = parseHtml(html).querySelector('ol[start="8"]');
+    expect(list, 'rendered ol start=8').not.toBeNull();
+    const items = list!.querySelectorAll('li').map((li) => li.text.trim());
+    expect(items.length).toBe(5);
+    expect(items[4]).toContain(UNRATED);
+    expect(items[4]).not.toMatch(/\d/);
+    // The sitemap providers list surfaced in the page's JSON-LD keeps the
+    // unrated competitor listed in its dossier position.
+    const itemListMatch = html.match(/"ItemList"[^<]+/);
+    expect(itemListMatch, 'JSON-LD ItemList').not.toBeNull();
+    expect(itemListMatch![0]).toContain('"position":12,"name":"Aurora Budget Plumbing"');
   });
 });
