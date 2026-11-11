@@ -25,6 +25,7 @@ import {
 } from './index';
 import {
   checkPackageCssContent,
+  declaredFiles,
   hasSitePackage,
   parseSitePackage,
   SITE_PACKAGE_DIR,
@@ -160,6 +161,15 @@ export async function gateNetworkText(args: {
         inputFailures.push({ siteId, file: join(siteId, SITE_PACKAGE_DIR, 'manifest.json'), reason: 'unparseable' });
       }
       continue;
+    }
+    if (required.has(siteId)) {
+      for (const rel of declaredFiles(pkg)) {
+        const file: string = join(siteId, SITE_PACKAGE_DIR, rel);
+        if (!existsSync(join(artifactRoot, file))
+          && !inputFailures.some((failure) => failure.file === file)) {
+          inputFailures.push({ siteId, file, reason: 'missing' });
+        }
+      }
     }
     for (const violation of checkPackageCssContent(join(siteRoot, SITE_PACKAGE_DIR), pkg)) {
       packageViolations.push({ siteId, violation });

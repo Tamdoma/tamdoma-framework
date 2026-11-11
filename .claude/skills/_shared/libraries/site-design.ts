@@ -379,7 +379,7 @@ export function parseSitePackage(jsonText: string): SitePackage {
 
 // ---------- Declared files ----------
 
-const declaredFiles = (pkg: SitePackage): string[] => {
+export const declaredFiles = (pkg: SitePackage): string[] => {
   const paths = [
     ...Object.values(pkg.templates),
     pkg.chrome,
