@@ -79,29 +79,33 @@ test(${JSON.stringify(spec.name)}, async () => {
 
 test("each creating test's own dispose leaves no fixture folder", async () => {
   const scratch = mkdtempSync(path.join(tmpdir(), "fixture-dispose-"));
-  const tmp = path.join(scratch, "tmp");
-  mkdirSync(tmp);
-  const results: Array<{ name: string; exit: number | null; leftovers: string[] }> = [];
-  for (const spec of CHILDREN) {
-    const file = path.join(scratch, `${spec.name}.test.mjs`);
-    writeFileSync(file, childSource(spec));
-    const res = Bun.spawnSync({
-      cmd: ["bun", "test", "--isolate", file],
-      cwd: scratch,
-      env: { ...process.env, TMPDIR: tmp },
-      stdout: "pipe",
-      stderr: "pipe",
-    });
-    const leftovers = readdirSync(tmp).filter((entry) => entry.startsWith(`${path.basename(SITE)}-`));
-    results.push({ name: spec.name, exit: res.exitCode, leftovers });
-  }
-  for (const spec of CHILDREN) {
-    const result = results.find((entry) => entry.name === spec.name);
-    expect(result?.exit, `${spec.name}: child exit`).toBe(spec.exit);
-    expect(
-      result?.leftovers.length,
-      `${spec.name}: fixture folders left in tmp after child exited: ${result?.leftovers.join(", ") || "none"}`,
-    ).toBe(spec.leftovers);
+  try {
+    const tmp = path.join(scratch, "tmp");
+    mkdirSync(tmp);
+    const results: Array<{ name: string; exit: number | null; leftovers: string[] }> = [];
+    for (const spec of CHILDREN) {
+      const file = path.join(scratch, `${spec.name}.test.mjs`);
+      writeFileSync(file, childSource(spec));
+      const res = Bun.spawnSync({
+        cmd: ["bun", "test", "--isolate", file],
+        cwd: scratch,
+        env: { ...process.env, TMPDIR: tmp },
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      const leftovers = readdirSync(tmp).filter((entry) => entry.startsWith(`${path.basename(SITE)}-`));
+      results.push({ name: spec.name, exit: res.exitCode, leftovers });
+    }
+    for (const spec of CHILDREN) {
+      const result = results.find((entry) => entry.name === spec.name);
+      expect(result?.exit, `${spec.name}: child exit`).toBe(spec.exit);
+      expect(
+        result?.leftovers.length,
+        `${spec.name}: fixture folders left in tmp after child exited: ${result?.leftovers.join(", ") || "none"}`,
+      ).toBe(spec.leftovers);
+    }
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
   }
 }, 120000);
 
