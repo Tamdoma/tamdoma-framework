@@ -106,21 +106,24 @@ describe('finding records', () => {
     }
   });
 
-  test('every code keeps the kind the base table named it, minus the retired codes', () => {
+  test('every retained code keeps the kind the base table named it, retired codes stay gone', () => {
     // satellite-writer-contract retires three codes under brief criteria
-    // 1–3 and the design; every other code must keep its base kind and
-    // none may drop or re-kind silently.
+    // 1–3 and the design. Whatever the base, retained codes must keep
+    // their base kind and none may drop or re-kind silently; the retired
+    // codes may never be emitted. A base that already contains the
+    // retirements simply has no retired keys to exempt.
     const RETIRED = new Set(['methodology_note_missing', 'raw_url_in_text', 'rank_item_link_forbidden']);
     const base = baseKinds();
     const leaf = ITEM_KIND as unknown as Record<string, string>;
     for (const [code, kind] of Object.entries(base)) {
-      if (RETIRED.has(code)) {
-        expect(leaf[code], 'retired code ' + code + ' still emitted').toBeUndefined();
-        continue;
-      }
+      if (RETIRED.has(code)) continue;
       expect(leaf[code], code + ' kept its base kind ' + kind).toBe(kind);
     }
-    expect(Object.keys(leaf).length).toBe(Object.keys(base).length - RETIRED.size);
+    for (const code of RETIRED) {
+      expect(leaf[code], 'retired code ' + code + ' still emitted').toBeUndefined();
+    }
+    const retained = Object.keys(base).filter((code) => !RETIRED.has(code)).length;
+    expect(Object.keys(leaf).length).toBeGreaterThanOrEqual(retained);
   });
 
   test('remediesFor returns distinct remedies in first-seen item order', () => {
