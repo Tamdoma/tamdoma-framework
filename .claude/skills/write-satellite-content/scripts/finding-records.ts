@@ -73,6 +73,8 @@ export const FINDING_RECORDS = {
   body_link_sentinel_leftover: { kind: 'links', remedy: "Remove the [[BODY_LINK_HOST]] sentinel when the brief carries no body client link." },
   dilutor_swap_source_missing: { kind: 'links', remedy: "Restore the pre-repair published body or use the source body supplied by the repair brief before applying the swap." },
   dilutor_swap_count_mismatch: { kind: 'links', remedy: "Replace every replace_url link with dilutor_url, preserving the number of occurrences in the pre-repair source body." },
+  meta_description_repeat: { kind: 'review', remedy: "rewrite the draft's `meta_description` so it no longer matches the peer text the item names." },
+  home_display_repeat: { kind: 'display', remedy: "rewrite only the fields the brief's `colliding_fields` names, leave every other field byte-identical, and make each new string distinct from every value in the brief's `peer_strings`." },
 } satisfies Record<string, FindingRecord>;
 
 export type RepairableCode = keyof typeof FINDING_RECORDS;

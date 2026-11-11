@@ -1495,7 +1495,7 @@ function networkTextFindings(
   // One item per (unit, code, norm), matching the old bySite/slug set
   // deduplication for identical and variant repeats of one sentence.
   const seen = new Set<string>();
-  const emit = (site: SiteCtx, slug: string, code: string, detail: string, seenKey: string): void => {
+  const emit = (site: SiteCtx, slug: string, code: EmittedCode, detail: string, seenKey: string): void => {
     if (seen.has(seenKey)) return;
     seen.add(seenKey);
     add(buckets, site, slug, code, detail);
