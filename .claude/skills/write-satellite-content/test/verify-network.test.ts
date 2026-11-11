@@ -7617,6 +7617,50 @@ describe('repair-brief-projection', () => {
 // page-brief-construction: the repair brief reads the one construction over
 // current records; the saved prep brief supplies only the ranked window.
 describe('page-brief-construction', () => {
+  test('a residual repair after a completed dilutor swap uses current dilutors', async () => {
+    const repo: RepoFixture = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeProviders(repo);
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
+    writeDilutors(repo, 'site-1', {
+      ...ABOUT_DILUTOR,
+      'page-01': [{ url: OLD_URL, title: 'Resource' }]
+    });
+    const body: string = BODY + '\n' + CLIENT_LINK_MD + '\n\nSee [Resource](' + NEW_A + ') here.\n';
+    writePage(repo, 'site-1', 'page-01', 'article', body);
+    writeEvidence(repo, 'site-1', 'page-01', {
+      metaDescription: '', ideaIds: ['idea-d1'], cycleId: 'cycle-1'
+    });
+    writeWeaveManifest(repo, 'site-1', [{
+      slug: 'page-01', kind: 'article', links: [
+        { kind: 'client', anchor_text: CLIENT.anchor_text, anchor_type: 'branded', target_url: CLIENT.url, position: 'body' },
+        { kind: 'dilutor', anchor_text: 'Resource', anchor_type: 'dilutor', target_url: NEW_A, position: 'dilutor' }
+      ]
+    }]);
+    writeLedger(repo, ['site-1'], [{
+      cycle_id: 'cycle-1', opened_at: '2026-09-02T00:00:00Z', gate_intent: null,
+      sites: [cycleSite('site-1', [
+        pendingIdea({ kind: 'dilutor_refresh', idea_id: 'idea-d1', replace_url: OLD_URL, candidate_urls: [NEW_A] })
+      ])]
+    }]);
+    writeChoice(repo, 'site-1', 'cycle-1', 'idea-d1', {
+      cycle_id: 'cycle-1', idea_id: 'idea-d1', candidate_urls: [NEW_A],
+      judged_sources: [{ slug: 'page-01', body_sha256: sha256(body.replace(NEW_A, OLD_URL)) }],
+      dilutor_url: NEW_A, session_id: 'session-1', tool_use_id: 'toolu-1'
+    });
+
+    const result: { code: number; stdout: string; stderr: string } = await runVerify(repo, writeGateHandoff(repo));
+    expect(result.code, result.stderr + result.stdout).toBe(0);
+    const current: { pages: { slug: string; dilutors: { url: string }[] }[] } = JSON.parse(
+      fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'dilutors.json'), 'utf8')
+    );
+    expect(current.pages.find((page) => page.slug === 'page-01')!.dilutors.map((dilutor) => dilutor.url)).toEqual([NEW_A]);
+    const repair: ReturnType<typeof readRepairs>['repairs'][number] = readRepairs(repo).repairs.find((entry) => entry.unit_id === 'site-1/page-01')!;
+    expect(repair.items).toContain('meta_description_missing_or_invalid: meta_description');
+    const brief: { dilutors: { url: string; title: string }[] } = JSON.parse(fs.readFileSync(repairSpecAbs(repo, repair), 'utf8'));
+    expect(brief.dilutors).toEqual([{ url: NEW_A, title: 'Resource' }]);
+  });
+
   // Criterion 1: assigned dilutors reach a repair brief that has no saved
   // prep brief. Base code emits dilutors: [] there (RED at base).
   test('a synthesized page repair brief carries the page assigned dilutors', async () => {
