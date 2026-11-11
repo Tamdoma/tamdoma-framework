@@ -539,6 +539,30 @@ test('replan F4: preview lists proposed pages awaiting fit without allocating st
     .rejects.toThrow('PLAN_FIT_STALE');
 });
 
+test('replan F5: preview exposes identity, redo sizes and empty dropped site records', async () => {
+  const configPath: string = await setupForecastNetwork();
+  await pushCycle('empty-early-records', [
+    { site_id: 'site-1', state: 'open', baseline: 'none', ideas: [] },
+    { site_id: 'site-2', state: 'open', baseline: 'none', ideas: [] }
+  ]);
+  const report: string = await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN, preview: true });
+  for (const site of twoCityConfig.sites) {
+    const persona: Persona = loadPersona(join(artifactRoot, site.site_id, '01-persona/persona.json'));
+    expect(report).toContain(persona.business_name + ' -> ' + persona.business_name);
+    expect(report).toContain(site.site_id + '.example -> ' + site.site_id + '.example');
+  }
+  expect(report).toMatch(/emit: [1-9][0-9]* units/);
+  expect(report).toMatch(/delete: 0 files/);
+  expect(report).toMatch(/copy review[^\n]*2 sites/);
+  expect(report).toMatch(/homepage design[^\n]*missing[^\n]*request/);
+  expect(report).toMatch(/build[^\n]*2 sites/);
+  expect(report).toMatch(/rendered review[^\n]*2 sites/);
+  expect(report).toMatch(/variety review[^\n]*whole network/);
+  const dropped: string = report.split('dropped records:')[1];
+  expect(dropped).toContain('site site-1 open');
+  expect(dropped).toContain('site site-2 open');
+});
+
 test('replan F2: a refused preview preserves the ledger and network bytes', async () => {
   const configPath = await setupNetwork(twoCityConfig);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
