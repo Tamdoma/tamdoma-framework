@@ -114,7 +114,7 @@ function getSlotDispatches(): Record<string, any> {
 function pathsFor(label: string): { handoff: string; log: string; deliverable: string } {
   return {
     handoff: '/.spec/orchestrator/handoffs/slot-' + label + '.json',
-    log: '/.spec/orchestrator/logs/' + WORKER + '/slot-' + label + '.md',
+    log: '/.spec/writing/logs/' + WORKER + '/2026-11-12-slot-' + label + '.md',
     deliverable: '/.spec/orchestrator/deliverables/slot-' + label
   };
 }

@@ -116,7 +116,7 @@ function windowOpen(handoffPath: string): boolean {
 function pathsFor(label: string): { handoff: string; log: string } {
   return {
     handoff: '/.spec/orchestrator/handoffs/stop-' + label + '.json',
-    log: '/.spec/testing/logs/' + SKILL + '/stop-' + label + '.md'
+    log: '/.spec/testing/logs/' + SKILL + '/2026-11-12-stop-' + label + '.md'
   };
 }
 
@@ -604,7 +604,7 @@ function ensureEffortSkill(skillName: string): void {
 function effortPathsFor(label: string): { handoff: string; log: string } {
   return {
     handoff: '/.spec/orchestrator/handoffs/effort-' + label + '.json',
-    log: '/.spec/testing/logs/' + EFFORT_WORKER + '/effort-' + label + '.md'
+    log: '/.spec/testing/logs/' + EFFORT_WORKER + '/2026-11-12-effort-' + label + '.md'
   };
 }
 
