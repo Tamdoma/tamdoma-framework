@@ -112,36 +112,28 @@ export const resolveLivenessAddresses = async (
   const sleep = deps.sleep ?? defaultSleep;
   const settleTimeoutSeconds = config.infrastructure.liveness_settle_timeout_sec ?? 1800;
   const deadline = Date.now() + settleTimeoutSeconds * 1000;
-  let lastDetail = "no answers received";
-  let first = true;
+  // An already-expired budget halts without launching a query; each resolver
+  // is named with its per-type "no answer before deadline" placeholder so
+  // the operator sees every endpoint that would have answered.
+  const settleHalt = (detail: string): never =>
+    halt(
+      "LIVENESS_SETTLE_TIMEOUT",
+      `domain ${host} did not resolve within ${settleTimeoutSeconds}s; ${detail}`,
+      "validation/liveness",
+      { domain: host, timeout_seconds: settleTimeoutSeconds },
+    );
+  const noAnswers = () =>
+    RESOLVERS.flatMap((resolver) => [...PAGE_DNS_TYPES].map((type) => `${resolver} type ${type}: no answer before deadline`)).join("; ");
+  let lastDetail = noAnswers();
   for (;;) {
-    // No round launches once the deadline has passed; each launched round is
-    // capped by the time left, and a positive that lands past a positive
-    // deadline does not count.
     const remaining = deadline - Date.now();
-    if (!first && remaining <= 0) {
-      halt(
-        "LIVENESS_SETTLE_TIMEOUT",
-        `domain ${host} did not resolve within ${settleTimeoutSeconds}s; ${lastDetail}`,
-        "validation/liveness",
-        { domain: host, timeout_seconds: settleTimeoutSeconds },
-      );
-    }
-    first = false;
-    const { result, detail } = await queryAddresses(host, config, deps, Math.min(SETTLE_POLL_SECONDS * 1000, Math.max(remaining, 1)));
+    if (remaining <= 0) settleHalt(lastDetail);
+    const { result, detail } = await queryAddresses(host, config, deps, Math.min(SETTLE_POLL_SECONDS * 1000, remaining));
     lastDetail = detail;
     const addresses = mergeAddresses(result);
-    if (addresses.length > 0 && (settleTimeoutSeconds <= 0 || Date.now() <= deadline)) return addresses;
-    const left = deadline - Date.now();
-    if (left <= 0) {
-      halt(
-        "LIVENESS_SETTLE_TIMEOUT",
-        `domain ${host} did not resolve within ${settleTimeoutSeconds}s; ${lastDetail}`,
-        "validation/liveness",
-        { domain: host, timeout_seconds: settleTimeoutSeconds },
-      );
-    }
-    await sleep(Math.min(SETTLE_POLL_SECONDS * 1000, left));
+    if (addresses.length > 0 && Date.now() <= deadline) return addresses;
+    if (deadline - Date.now() <= 0) settleHalt(lastDetail);
+    await sleep(Math.min(SETTLE_POLL_SECONDS * 1000, deadline - Date.now()));
   }
 };
 
