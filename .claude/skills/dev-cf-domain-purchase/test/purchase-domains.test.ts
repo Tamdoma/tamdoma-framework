@@ -714,3 +714,27 @@ test('F2: a succeeded POST still requires the status GET', async () => {
     rmSync(net.root, { recursive: true, force: true });
   }
 });
+
+test('F3: purchased ledger resumes validate log domain and account first', async () => {
+  for (const status of ['registering', 'registered'] as const) {
+    for (const conflict of ['domain', 'account'] as const) {
+      const net = makeNetwork([{ siteId: 'site-1', mode: 'new', state: 'approved', domainStatus: 'purchased' }], { noApproval: true });
+      try {
+        purchaseLog(net, 'site-1', {
+          status,
+          domain: conflict === 'domain' ? 'previous-domain.example' : siteDomain('site-1'),
+          cf_assigned_hosting_account_id: conflict === 'account' ? 'acct-b' : 'acct-a',
+          approval: { approved_at: NOW, approved_by: 'gate:x', registration_cost: 11.17, currency: 'USD' }
+        });
+        const stub = registrarStub({});
+        const halt = await runHalt(net, stub, 'PURCHASE_LOG_OCCUPIED');
+        expect(halt.context.status).toBe(status);
+        expect(halt.context.registration_cost).toBe(11.17);
+        expect(halt.context.assigned_account_id).toBe('acct-a');
+        expect(stub.calls).toEqual([]);
+      } finally {
+        rmSync(net.root, { recursive: true, force: true });
+      }
+    }
+  }
+});
