@@ -408,6 +408,16 @@ describe("mergeReviewFindings photo listing", () => {
     expect(outcome.code).toBe("PAGE_CONTENT_REPAIR_REQUIRED");
   });
 
+  test("a page_content finding beside a photo fail on the first failed site decides", () => {
+    const outcome = merge([
+      ["site-1", siteReviewOf("site-1", [v(0, "drain", "fail", "off-topic")], [
+        { kind: "photo", photos_path: "site-1/06-images/photos.json", entry_index: 0, failure: "covers the text" },
+        { kind: "page_content", url_path: "/", failure: "a claim no record supports" },
+      ])],
+    ]);
+    expect(outcome.code).toBe("PAGE_CONTENT_REPAIR_REQUIRED");
+  });
+
   test("a photo halt from the first site lists a later site's fail verdict", () => {
     const outcome = merge([
       ["site-1", siteReviewOf("site-1", undefined, [{ kind: "photo", photos_path: "site-1/06-images/photos.json", entry_index: 0, failure: "covers the text" }])],
