@@ -356,6 +356,16 @@ function sourceZip(f: Fixture): { dir: string; zip: string } {
 }
 
 describe('client handover export', () => {
+  test('agent review includes removed source lines', async () => {
+    const f: Fixture = buildFixture();
+    expect((await preview(f)).status).toBe(0);
+    agentRepairs(f);
+    const applied: Awaited<ReturnType<typeof applyRun>> = await applyRun(f);
+    expect(applied.status).toBe(0);
+    expect(applied.stdout).toContain("-const buildOrigin = require('./build-origin.cjs');");
+    expect(applied.stdout).toContain("-const writePageMap = require('./page-map-writer.cjs');");
+  });
+
   test('deploy instructions use the answered SITE in the build command', async () => {
     const f: Fixture = buildFixture();
     expect((await preview(f)).status).toBe(0);
