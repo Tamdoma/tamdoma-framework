@@ -156,6 +156,26 @@ test("c2: a submit that sends two POSTs is a distinct finding", async () => {
   expect(report.findings[0]?.reason).toBe("multiple_posts");
 });
 
+test("c2: each form uses only its own submission evidence", async () => {
+  const results: CliResult[] = await Promise.all([true, false].map(async (secondDelivers: boolean): Promise<CliResult> => {
+    const dist: string = makeDist({
+      "index.html": `<html><body>
+<form method="POST" action="https://submit-form.com/lead-1"><input name="name" required><button>Send</button></form>
+<form id="second" method="POST" action="https://submit-form.com/lead-1"><input name="name" required><button>Send</button></form>
+${secondDelivers ? "" : '<script>document.getElementById("second").addEventListener("submit", e => e.preventDefault())</script>'}
+</body></html>`,
+    });
+    return await runCli(dist);
+  }));
+  expect(results.map((result: CliResult) => ({
+    exit: result.exit,
+    findings: result.report.findings.map((finding: Finding) => ({ form_index: finding.form_index, reason: finding.reason })),
+  }))).toEqual([
+    { exit: 0, findings: [] },
+    { exit: 1, findings: [{ form_index: 1, reason: "no_post" }] },
+  ]);
+});
+
 const FORM_WRONG_ACTION = `<html><body>
 <form id="f" method="POST" action="https://submit-form.com/lead-1">
   <input type="text" name="name" required>
