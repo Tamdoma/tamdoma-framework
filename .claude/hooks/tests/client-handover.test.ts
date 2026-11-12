@@ -356,6 +356,21 @@ function sourceZip(f: Fixture): { dir: string; zip: string } {
 }
 
 describe('client handover export', () => {
+  test('preview retains archived CSP contribution provenance', async () => {
+    const f: Fixture = buildFixture();
+    write(path.join(f.repo, 'site', 'csp-policy.json'), JSON.stringify({ contributions: [{
+      producer: 'embed:fixture-widget', origin: 'embed', directive: 'script-src',
+      source: 'https://receipt-only.example', request_kind: 'script', applicability: 'production',
+    }] }));
+    git(f.repo, ['add', 'site/csp-policy.json']);
+    git(f.repo, ['commit', '-qm', 'record fixture contribution']);
+    const commit: string = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: f.repo, encoding: 'utf8' }).trim();
+    const result: Awaited<ReturnType<typeof preview>> = await preview({ ...f, commit });
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('row service:https://receipt-only.example | csp-policy.json contribution | csp-policy.json');
+    expect(fs.existsSync(path.join(workDir(f), 'csp-policy.json'))).toBe(false);
+  });
+
   test('agent review includes removed source lines', async () => {
     const f: Fixture = buildFixture();
     expect((await preview(f)).status).toBe(0);
