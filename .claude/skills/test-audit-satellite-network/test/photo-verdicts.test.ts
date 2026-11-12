@@ -9,6 +9,7 @@ import {
 } from "../scripts/verify-rendered-review";
 import {
   PHOTO_RELEVANCE_RULE_VERSION,
+  photoInputKey,
   type PhotoVerdict,
   type ReviewFinding,
   type SiteReview,
@@ -70,6 +71,7 @@ const stagePhotoSite = (id: string, photos: PhotoFixture[]): { site: StagedSite;
     }
     writeFile(existing, html.replace("</body>", '<img src="' + href + '" alt="photo"></body>'));
     writeFile(join(root, "07-build", "dist", href.slice(1)), photo.bytes);
+    writeFile(join(root, "04-content", "pages", photo.page + ".md"), "---\nslug: " + photo.page + "\nurl_path: " + photo.urlPath + "\n---\n\nbody\n");
   }
   writeFile(
     join(root, "03-ia", "sitemap.json"),
@@ -87,6 +89,10 @@ const stagePhotoSite = (id: string, photos: PhotoFixture[]): { site: StagedSite;
     _content_hashes: {},
   };
   writeFile(join(root, "06-images", "photos.json"), JSON.stringify(photosJson));
+  // photo-verdict-carry: prep's carry file, judging every entry.
+  writeFile(join(root, "08-review", "photo-carry.json"), JSON.stringify({
+    _schema_version: "1.0.0", site_id: "site-1", carried: [], judge: photos.map((_photo, index) => index), no_carry_reason: "no prior review",
+  }));
   return { site: { root, photosJson }, cleanup: () => rmSync(root, { recursive: true, force: true }) };
 };
 
@@ -125,7 +131,14 @@ describe("requirePhotoVerdicts", () => {
   const run = async (photos: PhotoFixture[], siteReview: SiteReview): Promise<{ code?: string; message?: string }> => {
     const { site, cleanup } = stagePhotoSite("t" + Math.random().toString(36).slice(2, 8), photos);
     try {
-      await requirePhotoVerdicts(site.root, "site-1", siteReview);
+      // photo-verdict-carry: verdicts carry the staged inputs' key and a fail
+      // verdict its failure, so each case reaches the binding check it names.
+      const keyed = siteReview.photos?.map((verdict) => ({
+        ...verdict,
+        input_key: verdict.entry_index < photos.length ? photoInputKey(site.root, "site-1", verdict.entry_index) : "e".repeat(64),
+        ...(verdict.result === "fail" ? { failure: "fixture failure" } : {}),
+      }));
+      await requirePhotoVerdicts(site.root, "site-1", { ...siteReview, ...(keyed === undefined ? {} : { photos: keyed }) });
       return {};
     } catch (error) {
       return { code: (error as { code?: string })?.code, message: (error as Error).message };
