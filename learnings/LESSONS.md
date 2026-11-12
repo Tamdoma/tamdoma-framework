@@ -162,8 +162,6 @@
 
 - Classify read sources separately from mutation destinations: checking every positional path as a write target blocks permitted asset exports. 2026-10-01. [Evidence](history/2026-10-01-mutation-targets-preserve-read-sources.md).
 
-- DNS answer data does not establish record type. 2026-10-02. History: `learnings/history/2026-10-02-dns-answer-record-types.md`. Deferred review concern pending a real CNAME-first failure.
-
 - Active mechanism (2026-10-02): Cloudflare deployment IDs differ from serving Worker version IDs. Preserve `versions[].version_id` at the API boundary and test with distinct identifiers. History: [deployment and version identities](history/2026-10-02-worker-deployment-version-identities.md).
 
 - Active mechanism (2026-10-02): a new required manifest field can invalidate immutable retained backups under the same schema version. Test recovery readers against already-written records. History: [locked backup schema evolution](history/2026-10-02-locked-backup-schema-evolution.md).

@@ -31,6 +31,7 @@
 
 import { readFile } from "node:fs/promises";
 import { load as loadYaml } from "js-yaml";
+import { cloudflareTransport, type DohQueryResult } from "../../_shared/libraries/cf-transport";
 import { applyContentFix as realApplyContentFix, publishRevision as realPublishRevision, proveServedPage as realProveServedPage } from "./content-update";
 import type { PlannedEmdashFix } from "./content-update";
 import { PENDING_DRAFT_DETAIL, parseHasChanges } from "./lib/pending-draft";
@@ -81,8 +82,6 @@ export interface VerifyGoLiveResult {
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
-
-const DOH_BASE = "https://cloudflare-dns.com/dns-query";
 
 export const defaultSpawn: SpawnImpl = async (argv: string[]): Promise<SpawnResult> => {
   const proc = Bun.spawn(argv, { stdout: "pipe", stderr: "pipe" });
@@ -169,28 +168,22 @@ const curlPinned = async (
   return { status: parsed.status, headers: parsed.headers, body: parts.body };
 };
 
-interface DohAnswer {
-  data?: unknown;
-}
-
-const dohIp = async (host: string, fetchImpl: typeof fetch): Promise<string> => {
-  const url: string = DOH_BASE + "?name=" + encodeURIComponent(host) + "&type=A";
-  let res: Response;
-  try {
-    res = await fetchImpl(url, { headers: { Accept: "application/dns-json" } });
-  } catch (error: unknown) {
-    const message: string = error instanceof Error ? error.message : String(error);
-    throw new CodedError("GO_LIVE_DNS_FAILED", "DoH query for " + host + " failed: " + message);
+const resolveGoLiveAddress = async (host: string, fetchImpl: typeof fetch): Promise<string> => {
+  const result: DohQueryResult = await cloudflareTransport().queryDns({
+    hostname: host,
+    resolvers: ["https://cloudflare-dns.com/dns-query"],
+    types: [1],
+    perRequestCapMs: 30000,
+    fetcher: fetchImpl,
+  });
+  const ip: string | undefined = result.positive.get(1)?.[0];
+  if (ip !== undefined) return ip;
+  for (const { outcome } of result.outcomes) {
+    if (outcome.kind === "failure") {
+      throw new CodedError("GO_LIVE_DNS_FAILED", "DoH query for " + host + " failed: " + outcome.error);
+    }
   }
-  if (!res.ok) throw new CodedError("GO_LIVE_DNS_FAILED", "DoH query for " + host + " status " + String(res.status));
-  const payload: unknown = await res.json() as unknown;
-  const answers: unknown = isRecord(payload) ? payload["Answer"] : undefined;
-  if (!Array.isArray(answers)) throw new CodedError("GO_LIVE_DNS_FAILED", "DoH answer for " + host + " has no Answer array");
-  for (const entry of answers) {
-    const data: unknown = isRecord(entry) ? (entry as DohAnswer)["data"] : undefined;
-    if (typeof data === "string" && (data.includes(".") || data.includes(":"))) return data;
-  }
-  throw new CodedError("GO_LIVE_DNS_FAILED", "DoH answer for " + host + " has no A/AAAA data");
+  throw new CodedError("GO_LIVE_DNS_FAILED", "DoH answer for " + host + " holds no type-A record");
 };
 
 const sitemapLocHosts = (body: string): string[] => {
@@ -341,8 +334,8 @@ export const verifyGoLive = async (input: VerifyGoLiveInput): Promise<VerifyGoLi
   }
 
   // Pinned resolution only through DoH.
-  const domainIp: string = await dohIp(input.domain, fetchImpl);
-  const workersIp: string = await dohIp(workersHost, fetchImpl);
+  const domainIp: string = await resolveGoLiveAddress(input.domain, fetchImpl);
+  const workersIp: string = await resolveGoLiveAddress(workersHost, fetchImpl);
 
   // workers.dev state.
   const workersRes: CurlResult = await curlPinned(workersHost, workersIp, "/", spawn, { wantBody: false });
