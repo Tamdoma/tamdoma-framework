@@ -285,6 +285,9 @@ const apply = async (cli: Cli): Promise<void> => {
 
   // Generated docs (identical into base and work).
   const footerLit = answers.footerCredit === 'remove' ? footerCreditLiteral(d.base) : null;
+  if (answers.footerCredit === 'remove' && footerLit === null) {
+    changeList.push('footer credit unresolved by script: no literal in src/data/footer.json; supply the actual credit in extraTerms and review its removal');
+  }
   const rowsWithActions: DocFacts['rows'] = meta.rows.map((row: Row): DocFacts['rows'][number] => ({
     row, owner: answers.owners[row.key] ?? 'unknown', action: answers.rows[row.key] ?? 'keep',
   }));
