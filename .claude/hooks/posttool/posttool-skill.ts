@@ -21,7 +21,7 @@
 import { normalizeRepoRelative } from '../infrastructure/paths';
 import { parseHandoffFile } from '../infrastructure/handoff';
 import { emit, exitAllow, readHookStdinJson, writeHookSpecificOutput } from '../infrastructure/hook-logger';
-import { getSkillByName, getSkillEffortPin } from '../infrastructure/skill-registry';
+import { getSkillByName, getSkillEffortPin, isInlineSkill } from '../infrastructure/skill-registry';
 import { bindDispatchAgent, isSlotSkillName, noStartAfterStop, readLedgerEntry, openPendingInlineCompletion, persistForkedSkillReceipt, readHookState, recordSuspendedStop, releaseSlotDispatch, resolveDispatchByWindowKey, stampDispatchForked, takeCompletionNotices } from '../infrastructure/hook-state';
 import { waitForForkComplete } from '../infrastructure/effort-evidence';
 import { captureHookStdin, captureSkillResponse } from './dispatch-costs';
@@ -228,6 +228,18 @@ async function main(): Promise<void> {
     if (dispatch !== null) {
       // No forked receipt on this response: the harness forked no worker.
       stampDispatchForked(dispatch.window_key, false);
+    }
+    // Inline skills (registry context !== 'fork') own their finish through
+    // their recheck step: no completion runs here, the dispatch record and
+    // declared-output window stay open, and the call prints nothing unless
+    // other dispatches queued notices for this lane.
+    if (isInlineSkill(skillName)) {
+      const inlineSession = hookData.sessionId ?? dispatch?.session_id ?? null;
+      const inlineNotices = inlineSession === null ? [] : takeCompletionNotices(inlineSession);
+      if (inlineNotices.length > 0) {
+        writeHookSpecificOutput('PostToolUse', { additionalContext: inlineNotices.join('\n') });
+      }
+      exitAllow();
     }
     const transcriptPath = typeof hookData.raw.transcript_path === 'string' && hookData.raw.transcript_path !== ''
       ? hookData.raw.transcript_path

@@ -69,6 +69,7 @@ import { readHookState } from '../infrastructure/hook-state';
 import type { AgentLifecycleEntry, AgentLifecycleEvent, HookStateData, PendingSkillStop, SkillDispatch } from '../infrastructure/hook-state';
 import {
   bindAndClaimDispatchAttempt,
+  claimDispatch,
   clearEffortFailure,
   deriveAgentTranscriptPath,
   deriveSiblingAgentTranscriptPath,
@@ -85,6 +86,7 @@ import {
   takeDeferredProgression
 } from '../infrastructure/hook-state';
 import { executeVerificationGates } from '../infrastructure/verification-gates';
+import { isInlineSkill } from '../infrastructure/skill-registry';
 import type { AbsentChildJudgment } from '../infrastructure/hook-state-tracking';
 import type { RecoveredChildProof } from '../infrastructure/hook-state-core';
 import type { TranscriptEntry } from '../infrastructure/effort-evidence';
@@ -896,7 +898,13 @@ function main(): number {
     const { dispatch } = match;
     const kind = replayKind(readHookState(true), dispatch);
 
-    if (kind === 'deferred') {
+    // The inline kind covers every attempt no worker was ever bound to: a
+    // skill whose registry context is not 'fork', and a fork-context skill
+    // the harness ran inline (posttool stamped forked false on the
+    // receipt-less return). Its deferred entry, when present, was written
+    // for an inline completion and replays through the same completer.
+    const inlineAttempt = isInlineSkill(dispatch.skill) || dispatch.forked === false;
+    if (kind === 'deferred' && !inlineAttempt) {
       const outcome = replayDeferred(readHookState(true), { match, kind }, held);
       if (outcome !== 'verified') {
         console.log(`recheck-completion: ${outcome}`);
@@ -908,6 +916,26 @@ function main(): number {
     if (!gate.eligible) {
       console.log(`recheck-completion: refused: ${gate.reason} (step '${args.step}')`);
       return 1;
+    }
+    if (inlineAttempt) {
+      // No worker ever bound, so the attempt claims itself inside this lock
+      // and completes through the shared completer. Gates already ran on
+      // the pre-resolution attempt before the lock.
+      if (dispatch.claimed_at === undefined) {
+        if (!claimDispatch(dispatch.window_key)) {
+          console.log(`recheck-completion: refused: attempt claim lost for step '${args.step}'`);
+          return 1;
+        }
+        dispatch.claimed_at = Date.now();
+      }
+      const result = completeDispatchResult(dispatch, {
+        skillName: dispatch.skill,
+        argsPath: dispatch.window_key,
+        handoff: match.handoff,
+        opened_at: dispatch.opened_at,
+        recheck: true
+      }, held);
+      return reportAfterCompleting(result ?? 'unresolved: completer returned no result', args.step, dispatch);
     }
     if (dispatch.claimed_at === undefined) {
       // The one fork route for unclaimed records: suspended, never-bound
