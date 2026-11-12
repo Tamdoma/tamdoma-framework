@@ -302,7 +302,7 @@ describe('attempt-record TTL arm (phase-leave-retention C3)', () => {
   function blueprintHandoffFile(phase: string): Record<string, unknown> {
     return {
       $schema: 'handoff-v1', id: 'h-att', mode: 'blueprint', skill: 'test-prune-skill',
-      blueprint: 'bp-ttl', phase, inputs: {}, outputs: { log_path: '/.spec/testing/logs/a.md' }
+      blueprint: 'bp-ttl', phase, inputs: {}, outputs: { log_path: '/.spec/testing/logs/test-prune-skill/2026-11-12-a.md' }
     };
   }
 
@@ -337,7 +337,7 @@ describe('attempt-record TTL arm (phase-leave-retention C3)', () => {
     const t1 = Date.now();
     const directPath = writeHandoffFile('direct.json', {
       $schema: 'handoff-v1', id: 'h-dir', mode: 'direct', skill: 'test-prune-skill',
-      inputs: {}, outputs: { log_path: '/.spec/testing/logs/d.md' }
+      inputs: {}, outputs: { log_path: '/.spec/testing/logs/test-prune-skill/2026-11-12-d.md' }
     });
     const bpPath = writeHandoffFile('bp.json', blueprintHandoffFile('units'));
     const directKey = seedAttempt('win-direct', { handoff_path: directPath, preserved_at: t1 - TTL - 1 });

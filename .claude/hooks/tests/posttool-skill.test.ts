@@ -50,7 +50,7 @@ function writeRealInlineSkills(): void {
 function inlinePaths(skillName: string): { handoffRel: string; logRel: string } {
   return {
     handoffRel: `.spec/orchestrator/handoffs/${skillName}-run.json`,
-    logRel: `.spec/testing/logs/${skillName}/run.md`
+    logRel: `.spec/testing/logs/${skillName}/2026-11-12-run.md`
   };
 }
 
@@ -90,9 +90,9 @@ function inlineWindowOpen(skillName: string): boolean {
 const SKILL_NAME = 'test-completion-log';
 const POSITIONAL_SKILL = 'test-positional-pin';
 const POSITIONAL_ARGS = 'status --all';
-const POSITIONAL_LOG_REL = '.spec/testing/logs/test-positional-pin/run.md';
+const POSITIONAL_LOG_REL = '.spec/testing/logs/test-positional-pin/2026-11-12-run.md';
 const HANDOFF_REL = '.spec/orchestrator/handoffs/skill-run.json';
-const LOG_REL = '.spec/testing/logs/test-completion-log/run.md';
+const LOG_REL = '.spec/testing/logs/test-completion-log/2026-11-12-run.md';
 
 function test(name: string, fn: () => void): void {
   runTest(name, () => {
@@ -184,7 +184,7 @@ const EVIDENCE_PATH = path.join(TEMP_ROOT, '.spec', 'orchestrator', 'effort-evid
 const PRETOOL_PATH = path.join(SOURCE_ROOT, '.claude', 'hooks', 'pretool', 'pretool-skill.ts');
 const RECONCILE_PATH = path.join(SOURCE_ROOT, '.claude', 'hooks', 'scripts', 'effort-evidence-reconcile.ts');
 const HANDOFF2_REL = '.spec/orchestrator/handoffs/skill-run-2.json';
-const LOG2_REL = '.spec/testing/logs/test-completion-log/run-2.md';
+const LOG2_REL = '.spec/testing/logs/test-completion-log/2026-11-12-run-2.md';
 
 // Seeds the dispatch record the pretool hook writes for a pinned dispatch:
 // declared-output window plus skill_dispatches entry carrying expected_pin.
@@ -1029,7 +1029,7 @@ test('an inline Skill call still delivers completion notices other dispatches qu
       log_path: '',
       completed_at: Date.now(),
       notice_pending: true,
-      notice_line: 'Skill test-completion-log passed — log: .spec/testing/logs/sib.md'
+      notice_line: 'Skill test-completion-log passed — log: .spec/testing/logs/test-completion-log/2026-11-12-sib.md'
     };
   });
 

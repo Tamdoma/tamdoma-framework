@@ -2631,7 +2631,7 @@ describe('landing chain proof (producer-walk-check)', () => {
       objective,
       outputs: {
         deliverable_dir: `${WORK_DELIV}/writing/landing-page-copy/${COPY_PROJECT}/`,
-        log_path: `.spec/workspaces/${CHAIN_WS}/logs/writing/write-draft-landing-copy/chain-${COPY_PROJECT}.md`,
+        log_path: `.spec/workspaces/${CHAIN_WS}/logs/writing/write-draft-landing-copy/2026-11-12-chain-${COPY_PROJECT}.md`,
       },
     });
     const verifyOverlay = {
@@ -2641,14 +2641,14 @@ describe('landing chain proof (producer-walk-check)', () => {
         previous_phase_handoff_path: `/.spec/workspaces/${CHAIN_WS}/orchestrator/handoffs/landing-happy-copy-prep-001.json`,
         proper_noun_evidence_path: '/.spec/shared/business/business/info.md',
       },
-      outputs: { log_path: `.spec/workspaces/${CHAIN_WS}/logs/testing/test-verify/chain-copy-verify.md` },
+      outputs: { log_path: `.spec/workspaces/${CHAIN_WS}/logs/testing/test-verify/2026-11-12-chain-copy-verify.md` },
     };
     const compOverlay = (phaseName: string) => ({
       objective: `Chain draft for ${phaseName}`,
       inputs: { output_path: `${WORK_DELIV}/design/compositions/${COMP_PROJECT}/` },
       outputs: {
         deliverable_dir: `${WORK_DELIV}/design/compositions/${COMP_PROJECT}/`,
-        log_path: `.spec/workspaces/${CHAIN_WS}/logs/design/design-create-compositions/chain-${phaseName}.md`,
+        log_path: `.spec/workspaces/${CHAIN_WS}/logs/design/design-create-compositions/2026-11-12-chain-${phaseName}.md`,
       },
     });
 

@@ -23,7 +23,7 @@ import { createHandoffValidationContext, validateHandoffSchema } from '../valida
 const SKILL = 'write-draft-landing-copy';
 const PROJECT = 'month-end-close-review';
 const DELIVERABLE_DIR = `/.spec/workspaces/landing-pages/deliverables/writing/landing-page-copy/${PROJECT}/`;
-const LOG_PATH = `/.spec/workspaces/landing-pages/logs/testing/landing-writer-contract/${PROJECT}-log.md`;
+const LOG_PATH = `/.spec/workspaces/landing-pages/logs/writing/write-draft-landing-copy/2026-11-12-${PROJECT}-log.md`;
 
 const requiredKeys = (route: string): string[] => {
   const receiving = resolveReceivingManifest(SKILL, route);

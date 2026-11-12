@@ -307,7 +307,7 @@ describe('processProgression blueprint check-first', () => {
 
     processProgression({
       skillName: 'meta-repair-batch',
-      logPath: '.spec/testing/logs/meta-repair-batch/x.md',
+      logPath: '.spec/testing/logs/meta-repair-batch/2026-11-12-x.md',
       mode: 'blueprint',
       blueprintName: BLUEPRINT,
       phaseName: 'phase-b',
@@ -340,7 +340,7 @@ describe('processProgression blueprint check-first', () => {
 
     processProgression({
       skillName: 'dev-assemble-batch',
-      logPath: '.spec/testing/logs/dev-assemble-batch/x.md',
+      logPath: '.spec/testing/logs/dev-assemble-batch/2026-11-12-x.md',
       mode: 'blueprint',
       blueprintName: BLUEPRINT,
       phaseName: 'phase-b',

@@ -131,7 +131,7 @@ function runDraft(phaseName: string): ResolverReport {
       objective: `Run ${phaseName} for ${PROJECT}`,
       inputs: { output_path: `${DELIV}/design/compositions/${PROJECT}/` },
       outputs: {
-        log_path: `.spec/workspaces/${WS}/logs/${PROJECT}.log.md`,
+        log_path: `.spec/workspaces/${WS}/logs/design/${SKILL}/2026-11-12-${PROJECT}.md`,
         deliverable_dir: `${DELIV}/design/compositions/${PROJECT}/`,
       },
     },

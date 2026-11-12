@@ -96,7 +96,7 @@ function blueprintHandoff(id: string, phase: string, extra: Record<string, any>)
     $schema: 'handoff-v1', id, mode: 'blueprint', skill: 'test-pa-worker',
     blueprint: 'test-close', phase,
     inputs: extra.inputs ?? {},
-    outputs: extra.outputs ?? { log_path: '/.spec/testing/logs/' + id + '.md' },
+    outputs: extra.outputs ?? { log_path: '/.spec/testing/logs/test-pa-worker/2026-11-12-' + id + '.md' },
     ...(extra.work ? { work: extra.work } : {})
   }, null, 2));
   return '/.spec/' + rel;
@@ -129,23 +129,23 @@ test('AC1: round 1 completes 1-4 and fails 5, round 2 carries only 5 and closes'
     inputs: { manifest_path: manifestRef },
     work: { items: ids.map((unit_id) => ({ unit_id })) }
   });
-  writeFile('testing/logs/h1.md', factsLog('test-pa-worker', [
+  writeFile('testing/logs/test-pa-worker/2026-11-12-h1.md', factsLog('test-pa-worker', [
     { unit_id: 'u1', result: 'done' }, { unit_id: 'u2', result: 'done' },
     { unit_id: 'u3', result: 'done' }, { unit_id: 'u4', result: 'done' },
     { unit_id: 'u5', result: 'failed' }
   ]));
-  evaluateAttempt(h1, '/.spec/testing/logs/h1.md');
-  seedRecord('.spec/testing/handoffs/h1.json', h1, '/.spec/testing/logs/h1.md', enteredAt + 50,
-    { completed_at: enteredAt + 100, failure_evidence: 'residue coverage in log: /.spec/testing/logs/h1.md' });
+  evaluateAttempt(h1, '/.spec/testing/logs/test-pa-worker/2026-11-12-h1.md');
+  seedRecord('.spec/testing/handoffs/h1.json', h1, '/.spec/testing/logs/test-pa-worker/2026-11-12-h1.md', enteredAt + 50,
+    { completed_at: enteredAt + 100, failure_evidence: 'residue coverage in log: /.spec/testing/logs/test-pa-worker/2026-11-12-h1.md' });
   const h2 = blueprintHandoff('h2', 'units', {
     inputs: { manifest_path: manifestRef },
     work: { items: [{ unit_id: 'u5' }] }
   });
   const h2Body = JSON.parse(fs.readFileSync(path.join(TEST_SPEC_ROOT, 'testing/handoffs/h2.json'), 'utf8'));
   expect(h2Body.work.items.map((i: any) => i.unit_id)).toEqual(['u5']);
-  writeFile('testing/logs/h2.md', factsLog('test-pa-worker', [{ unit_id: 'u5', result: 'done' }]));
-  evaluateAttempt(h2, '/.spec/testing/logs/h2.md');
-  seedRecord('.spec/testing/handoffs/h2.json', h2, '/.spec/testing/logs/h2.md', enteredAt + 150, { completed_at: enteredAt + 200 });
+  writeFile('testing/logs/test-pa-worker/2026-11-12-h2.md', factsLog('test-pa-worker', [{ unit_id: 'u5', result: 'done' }]));
+  evaluateAttempt(h2, '/.spec/testing/logs/test-pa-worker/2026-11-12-h2.md');
+  seedRecord('.spec/testing/handoffs/h2.json', h2, '/.spec/testing/logs/test-pa-worker/2026-11-12-h2.md', enteredAt + 150, { completed_at: enteredAt + 200 });
   const r = advance(['--from', 'units', '--manifest', manifestRef]);
   expect(r.status).toBe(0);
   expect(r.stdout).toContain('units -> review');
@@ -162,15 +162,15 @@ test('AC2: killed proven record closes only with confirmed termination; unproven
   });
   evaluateAttempt(h1, null);
   const key = '.spec/testing/handoffs/h1.json';
-  seedRecord(key, h1, '/.spec/testing/logs/h1.md', enteredAt + 50,
+  seedRecord(key, h1, '/.spec/testing/logs/test-pa-worker/2026-11-12-h1.md', enteredAt + 50,
     { completed_at: enteredAt + 100, failure_evidence: 'killed run: no log on disk (resolved none)', agent_id: 'agent-1', forked: true });
   const h2 = blueprintHandoff('h2', 'units', {
     inputs: { manifest_path: manifestRef },
     work: { items: [{ unit_id: 'u1' }] }
   });
-  writeFile('testing/logs/h2.md', factsLog('test-pa-worker', [{ unit_id: 'u1', result: 'done' }]));
-  evaluateAttempt(h2, '/.spec/testing/logs/h2.md');
-  seedRecord('.spec/testing/handoffs/h2.json', h2, '/.spec/testing/logs/h2.md', enteredAt + 150, { completed_at: enteredAt + 200 });
+  writeFile('testing/logs/test-pa-worker/2026-11-12-h2.md', factsLog('test-pa-worker', [{ unit_id: 'u1', result: 'done' }]));
+  evaluateAttempt(h2, '/.spec/testing/logs/test-pa-worker/2026-11-12-h2.md');
+  seedRecord('.spec/testing/handoffs/h2.json', h2, '/.spec/testing/logs/test-pa-worker/2026-11-12-h2.md', enteredAt + 150, { completed_at: enteredAt + 200 });
   // u2 has no complete outcome at all: close names it.
   const missing = advance(['--from', 'units', '--manifest', manifestRef]);
   expect(missing.status).toBe(1);
@@ -179,9 +179,9 @@ test('AC2: killed proven record closes only with confirmed termination; unproven
     inputs: { manifest_path: manifestRef },
     work: { items: [{ unit_id: 'u2' }] }
   });
-  writeFile('testing/logs/h3.md', factsLog('test-pa-worker', [{ unit_id: 'u2', result: 'done' }]));
-  evaluateAttempt(h3, '/.spec/testing/logs/h3.md');
-  seedRecord('.spec/testing/handoffs/h3.json', h3, '/.spec/testing/logs/h3.md', enteredAt + 250, { completed_at: enteredAt + 300 });
+  writeFile('testing/logs/test-pa-worker/2026-11-12-h3.md', factsLog('test-pa-worker', [{ unit_id: 'u2', result: 'done' }]));
+  evaluateAttempt(h3, '/.spec/testing/logs/test-pa-worker/2026-11-12-h3.md');
+  seedRecord('.spec/testing/handoffs/h3.json', h3, '/.spec/testing/logs/test-pa-worker/2026-11-12-h3.md', enteredAt + 250, { completed_at: enteredAt + 300 });
   // Units proven, but the killed record's worker end is unconfirmed: blocks.
   const blocked = advance(['--from', 'units', '--manifest', manifestRef]);
   expect(blocked.status).toBe(1);
@@ -203,14 +203,14 @@ test('AC3: a residue list naming only u5 proves nothing about u1-u4', () => {
     inputs: { manifest_path: manifestRef },
     work: { items: ids.map((unit_id) => ({ unit_id })) }
   });
-  writeFile('testing/logs/h1.md', factsLog('test-pa-worker', [
+  writeFile('testing/logs/test-pa-worker/2026-11-12-h1.md', factsLog('test-pa-worker', [
     { unit_id: 'u1', result: 'not_run' }, { unit_id: 'u2', result: 'not_run' },
     { unit_id: 'u3', result: 'not_run' }, { unit_id: 'u4', result: 'not_run' },
     { unit_id: 'u5', result: 'failed' }
   ], ['unit u5 unfinished']));
-  evaluateAttempt(h1, '/.spec/testing/logs/h1.md');
-  seedRecord('.spec/testing/handoffs/h1.json', h1, '/.spec/testing/logs/h1.md', enteredAt + 50,
-    { completed_at: enteredAt + 100, failure_evidence: 'residue coverage in log: /.spec/testing/logs/h1.md' });
+  evaluateAttempt(h1, '/.spec/testing/logs/test-pa-worker/2026-11-12-h1.md');
+  seedRecord('.spec/testing/handoffs/h1.json', h1, '/.spec/testing/logs/test-pa-worker/2026-11-12-h1.md', enteredAt + 50,
+    { completed_at: enteredAt + 100, failure_evidence: 'residue coverage in log: /.spec/testing/logs/test-pa-worker/2026-11-12-h1.md' });
   const r = advance(['--from', 'units', '--manifest', manifestRef]);
   expect(r.status).toBe(1);
   for (const id of ['u1', 'u2', 'u3', 'u4']) expect(r.stderr).toContain(id);
@@ -225,12 +225,12 @@ test('AC4: effort vetoes are unit-scoped', () => {
     inputs: { manifest_path: manifestRef },
     work: { items: [{ unit_id: 'u1' }, { unit_id: 'u2' }] }
   });
-  writeFile('testing/logs/h1.md', factsLog('test-pa-worker', [
+  writeFile('testing/logs/test-pa-worker/2026-11-12-h1.md', factsLog('test-pa-worker', [
     { unit_id: 'u1', result: 'done' }, { unit_id: 'u2', result: 'done' }
   ]));
-  evaluateAttempt(h1, '/.spec/testing/logs/h1.md');
+  evaluateAttempt(h1, '/.spec/testing/logs/test-pa-worker/2026-11-12-h1.md');
   const key = '.spec/testing/handoffs/h1.json';
-  seedRecord(key, h1, '/.spec/testing/logs/h1.md', enteredAt + 50, { completed_at: enteredAt + 100 });
+  seedRecord(key, h1, '/.spec/testing/logs/test-pa-worker/2026-11-12-h1.md', enteredAt + 50, { completed_at: enteredAt + 100 });
   mutateHookStateStrict((state: Record<string, any>) => {
     state.effort_failures = {
       'sess-1:tu-1': {
@@ -254,19 +254,19 @@ test('AC4: context-delivery and Skill failures block every unit in their dispatc
     inputs: { manifest_path: manifestRef },
     work: { items: [{ unit_id: 'u1' }] }
   });
-  writeFile('testing/logs/h1.md', factsLog('test-pa-worker', [{ unit_id: 'u1', result: 'done' }]));
-  evaluateAttempt(h1, '/.spec/testing/logs/h1.md');
-  seedRecord('.spec/testing/handoffs/h1.json', h1, '/.spec/testing/logs/h1.md', enteredAt + 50, { completed_at: enteredAt + 100 });
+  writeFile('testing/logs/test-pa-worker/2026-11-12-h1.md', factsLog('test-pa-worker', [{ unit_id: 'u1', result: 'done' }]));
+  evaluateAttempt(h1, '/.spec/testing/logs/test-pa-worker/2026-11-12-h1.md');
+  seedRecord('.spec/testing/handoffs/h1.json', h1, '/.spec/testing/logs/test-pa-worker/2026-11-12-h1.md', enteredAt + 50, { completed_at: enteredAt + 100 });
   // Skill failure on the u2/u3 dispatch: both units are named.
   const h2 = blueprintHandoff('h2', 'units', {
     inputs: { manifest_path: manifestRef },
     work: { items: [{ unit_id: 'u2' }, { unit_id: 'u3' }] }
   });
-  writeFile('testing/logs/h2.md', factsLog('test-pa-worker', [
+  writeFile('testing/logs/test-pa-worker/2026-11-12-h2.md', factsLog('test-pa-worker', [
     { unit_id: 'u2', result: 'failed' }, { unit_id: 'u3', result: 'failed' }
   ]));
-  evaluateAttempt(h2, '/.spec/testing/logs/h2.md');
-  seedRecord('.spec/testing/handoffs/h2.json', h2, '/.spec/testing/logs/h2.md', enteredAt + 150,
+  evaluateAttempt(h2, '/.spec/testing/logs/test-pa-worker/2026-11-12-h2.md');
+  seedRecord('.spec/testing/handoffs/h2.json', h2, '/.spec/testing/logs/test-pa-worker/2026-11-12-h2.md', enteredAt + 150,
     { completed_at: enteredAt + 200, failure_evidence: 'skill failure: worker crashed' });
   const failed = advance(['--from', 'units', '--manifest', manifestRef]);
   expect(failed.status).toBe(1);
@@ -287,11 +287,11 @@ test('AC4: context-delivery and Skill failures block every unit in their dispatc
     inputs: { manifest_path: manifestRef },
     work: { items: [{ unit_id: 'u2' }, { unit_id: 'u3' }] }
   });
-  writeFile('testing/logs/h3.md', factsLog('test-pa-worker', [
+  writeFile('testing/logs/test-pa-worker/2026-11-12-h3.md', factsLog('test-pa-worker', [
     { unit_id: 'u2', result: 'done' }, { unit_id: 'u3', result: 'done' }
   ]));
-  evaluateAttempt(h3, '/.spec/testing/logs/h3.md');
-  seedRecord('.spec/testing/handoffs/h3.json', h3, '/.spec/testing/logs/h3.md', enteredAt + 250, { completed_at: enteredAt + 300 });
+  evaluateAttempt(h3, '/.spec/testing/logs/test-pa-worker/2026-11-12-h3.md');
+  seedRecord('.spec/testing/handoffs/h3.json', h3, '/.spec/testing/logs/test-pa-worker/2026-11-12-h3.md', enteredAt + 250, { completed_at: enteredAt + 300 });
   const closed = advance(['--from', 'units', '--manifest', manifestRef]);
   expect(closed.status).toBe(0);
 });
@@ -301,23 +301,23 @@ test('AC4: a gate-phase hard break names its dispatch units', () => {
   const enteredAt = Date.now();
   setState('review', 1, enteredAt);
   const g1 = blueprintHandoff('g1', 'review', {
-    outputs: { log_path: '/.spec/testing/logs/g1.md', report_dir: '/.spec/testing/gates/g1' },
+    outputs: { log_path: '/.spec/testing/logs/test-pa-worker/2026-11-12-g1.md', report_dir: '/.spec/testing/gates/g1' },
     work: { items: [{ unit_id: 'ga' }, { unit_id: 'gb' }] }
   });
   const g1Key = '.spec/testing/handoffs/g1.json';
-  seedRecord(g1Key, g1, '/.spec/testing/logs/g1.md', enteredAt + 50,
+  seedRecord(g1Key, g1, '/.spec/testing/logs/test-pa-worker/2026-11-12-g1.md', enteredAt + 50,
     { completed_at: enteredAt + 100, failure_evidence: 'page 3 of 9 missing' });
   recordHardBreak('context-delivery', {
     category: 'context-delivery-failure', detail: 'page 3 of 9 missing',
     phase: 'review', dispatch: g1Key
   });
   const g2 = blueprintHandoff('g2', 'review', {
-    outputs: { log_path: '/.spec/testing/logs/g2.md', report_dir: '/.spec/testing/gates/g2' }
+    outputs: { log_path: '/.spec/testing/logs/test-pa-worker/2026-11-12-g2.md', report_dir: '/.spec/testing/gates/g2' }
   });
   writeFile('testing/gates/g2/repairs.json', JSON.stringify({
     blueprint: 'test-close', output_dir: '', gate_handoff_id: 'g2', repairs: []
   }, null, 2));
-  seedRecord('.spec/testing/handoffs/g2.json', g2, '/.spec/testing/logs/g2.md', enteredAt + 150, { completed_at: enteredAt + 200 });
+  seedRecord('.spec/testing/handoffs/g2.json', g2, '/.spec/testing/logs/test-pa-worker/2026-11-12-g2.md', enteredAt + 150, { completed_at: enteredAt + 200 });
   const r = advance(['--from', 'review', '--gate-handoff', g2]);
   expect(r.status).toBe(1);
   expect(r.stderr).toContain('context-delivery-failure');
@@ -333,7 +333,7 @@ test('AC5: failed A+B+C gate reruns against B only; dropping repairs never passe
     'selected_artifact_path: /.spec/designs/b.html\nretired_designs:\n  - {"path": "/.spec/designs/a.html", "retired_at": "' + retiredAt + '"}'
     + '\n  - {"path": "/.spec/designs/c.html", "retired_at": "' + retiredAt + '"}\n');
   const g1 = blueprintHandoff('g1', 'review', {
-    outputs: { log_path: '/.spec/testing/logs/g1.md', report_dir: '/.spec/testing/gates/g1' },
+    outputs: { log_path: '/.spec/testing/logs/test-pa-worker/2026-11-12-g1.md', report_dir: '/.spec/testing/gates/g1' },
     work: { items: [
       { unit_id: 'a', output_path: '/.spec/designs/a.html' },
       { unit_id: 'b', output_path: '/.spec/designs/b.html' },
@@ -347,7 +347,7 @@ test('AC5: failed A+B+C gate reruns against B only; dropping repairs never passe
     repairs: [{ unit_id: 'a', kind: 'functional', items: ['x'], path: '/.spec/designs/a.html' }]
   }, null, 2));
   const g1Key = '.spec/testing/handoffs/g1.json';
-  seedRecord(g1Key, g1, '/.spec/testing/logs/g1.md', enteredAt + 50, { completed_at: enteredAt + 100 });
+  seedRecord(g1Key, g1, '/.spec/testing/logs/test-pa-worker/2026-11-12-g1.md', enteredAt + 50, { completed_at: enteredAt + 100 });
   mutateHookStateStrict((state: Record<string, any>) => {
     state.termination_records = {
       [g1Key]: { dispatch_id: g1Key, task_id: 'task-g1', stopped_at: new Date(enteredAt + 5100).toISOString(), confirmed: true }
@@ -357,13 +357,13 @@ test('AC5: failed A+B+C gate reruns against B only; dropping repairs never passe
   expect(stale.status).toBe(1);
   expect(stale.stderr).toContain('rerun against the active scope');
   const g2 = blueprintHandoff('g2', 'review', {
-    outputs: { log_path: '/.spec/testing/logs/g2.md', report_dir: '/.spec/testing/gates/g2' },
+    outputs: { log_path: '/.spec/testing/logs/test-pa-worker/2026-11-12-g2.md', report_dir: '/.spec/testing/gates/g2' },
     work: { items: [{ unit_id: 'b', output_path: '/.spec/designs/b.html' }] }
   });
   writeFile('testing/gates/g2/repairs.json', JSON.stringify({
     blueprint: 'test-close', output_dir: '', gate_handoff_id: 'g2', repairs: []
   }, null, 2));
-  seedRecord('.spec/testing/handoffs/g2.json', g2, '/.spec/testing/logs/g2.md', enteredAt + 6000, { completed_at: enteredAt + 6100 });
+  seedRecord('.spec/testing/handoffs/g2.json', g2, '/.spec/testing/logs/test-pa-worker/2026-11-12-g2.md', enteredAt + 6000, { completed_at: enteredAt + 6100 });
   const closed = advance(['--from', 'review', '--gate-handoff', g2]);
   expect(closed.status).toBe(0);
   expect(closed.stdout).toContain('review -> done');
@@ -387,9 +387,9 @@ test('AC8: output file exists but disposition is not complete blocks and names t
     inputs: { manifest_path: manifestRef },
     work: { items: [{ unit_id: 'u1' }] }
   });
-  writeFile('testing/logs/h1.md', factsLog('test-pa-worker', [{ unit_id: 'u1', result: 'not_run' }]));
-  evaluateAttempt(h1, '/.spec/testing/logs/h1.md');
-  seedRecord('.spec/testing/handoffs/h1.json', h1, '/.spec/testing/logs/h1.md', enteredAt + 50, { completed_at: enteredAt + 100 });
+  writeFile('testing/logs/test-pa-worker/2026-11-12-h1.md', factsLog('test-pa-worker', [{ unit_id: 'u1', result: 'not_run' }]));
+  evaluateAttempt(h1, '/.spec/testing/logs/test-pa-worker/2026-11-12-h1.md');
+  seedRecord('.spec/testing/handoffs/h1.json', h1, '/.spec/testing/logs/test-pa-worker/2026-11-12-h1.md', enteredAt + 50, { completed_at: enteredAt + 100 });
   expect(fs.existsSync(path.join(TEST_SPEC_ROOT, 'testing/manifests/u1.txt'))).toBe(true);
   const r = advance(['--from', 'units', '--manifest', manifestRef]);
   expect(r.status).toBe(1);
@@ -406,8 +406,8 @@ test('AC4: a Skill failure cannot clear itself with its own done facts', () => {
     inputs: { manifest_path: manifestRef },
     work: { items: [{ unit_id: 'u1' }, { unit_id: 'u2' }] }
   });
-  const logRef: string = '/.spec/testing/logs/failed-done.md';
-  writeFile('testing/logs/failed-done.md', factsLog('test-pa-worker', [
+  const logRef: string = '/.spec/testing/logs/test-pa-worker/2026-11-12-failed-done.md';
+  writeFile('testing/logs/test-pa-worker/2026-11-12-failed-done.md', factsLog('test-pa-worker', [
     { unit_id: 'u1', result: 'done' }, { unit_id: 'u2', result: 'done' }
   ]));
   const key: string = '.spec/testing/handoffs/failed-done.json';
@@ -428,9 +428,9 @@ test('AC4: a Skill failure cannot clear itself with its own done facts', () => {
   const retry1: string = blueprintHandoff('retry-done-u1', 'units', {
     inputs: { manifest_path: manifestRef }, work: { items: [{ unit_id: 'u1' }] }
   });
-  writeFile('testing/logs/retry-done-u1.md', factsLog('test-pa-worker', [{ unit_id: 'u1', result: 'done' }]));
-  evaluateAttempt(retry1, '/.spec/testing/logs/retry-done-u1.md');
-  seedRecord('.spec/testing/handoffs/retry-done-u1.json', retry1, '/.spec/testing/logs/retry-done-u1.md',
+  writeFile('testing/logs/test-pa-worker/2026-11-12-retry-done-u1.md', factsLog('test-pa-worker', [{ unit_id: 'u1', result: 'done' }]));
+  evaluateAttempt(retry1, '/.spec/testing/logs/test-pa-worker/2026-11-12-retry-done-u1.md');
+  seedRecord('.spec/testing/handoffs/retry-done-u1.json', retry1, '/.spec/testing/logs/test-pa-worker/2026-11-12-retry-done-u1.md',
     Date.now(), { completed_at: Date.now() + 10 });
   const partial: ReturnType<typeof advance> = advance(['--from', 'units', '--manifest', manifestRef]);
   expect(partial.status).toBe(1);
@@ -439,9 +439,9 @@ test('AC4: a Skill failure cannot clear itself with its own done facts', () => {
   const retry2: string = blueprintHandoff('retry-done-u2', 'units', {
     inputs: { manifest_path: manifestRef }, work: { items: [{ unit_id: 'u2' }] }
   });
-  writeFile('testing/logs/retry-done-u2.md', factsLog('test-pa-worker', [{ unit_id: 'u2', result: 'done' }]));
-  evaluateAttempt(retry2, '/.spec/testing/logs/retry-done-u2.md');
-  seedRecord('.spec/testing/handoffs/retry-done-u2.json', retry2, '/.spec/testing/logs/retry-done-u2.md',
+  writeFile('testing/logs/test-pa-worker/2026-11-12-retry-done-u2.md', factsLog('test-pa-worker', [{ unit_id: 'u2', result: 'done' }]));
+  evaluateAttempt(retry2, '/.spec/testing/logs/test-pa-worker/2026-11-12-retry-done-u2.md');
+  seedRecord('.spec/testing/handoffs/retry-done-u2.json', retry2, '/.spec/testing/logs/test-pa-worker/2026-11-12-retry-done-u2.md',
     Date.now(), { completed_at: Date.now() + 10 });
   expect(advance(['--from', 'units', '--manifest', manifestRef]).status).toBe(0);
 });

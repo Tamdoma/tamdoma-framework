@@ -121,7 +121,7 @@ function writeBlueprintHandoff(rel: string, phase: string): void {
     blueprint: BLUEPRINT,
     phase,
     inputs: {},
-    outputs: { log_path: '.spec/testing/logs/' + SKILL + '/bp.md' },
+    outputs: { log_path: '.spec/testing/logs/' + SKILL + '/2026-11-12-bp.md' },
     user_confirmation: { proceed: true }
   });
 }
@@ -132,7 +132,7 @@ function writeDirectHandoff(rel: string): void {
     skill: SKILL,
     mode: 'direct',
     inputs: {},
-    outputs: { log_path: '.spec/testing/logs/' + SKILL + '/direct.md' },
+    outputs: { log_path: '.spec/testing/logs/' + SKILL + '/2026-11-12-direct.md' },
     user_confirmation: { proceed: true }
   });
 }
@@ -486,7 +486,7 @@ describe('bindDispatchAgent BindResult', () => {
 describe('blueprint registry lifetime', () => {
   const KEY = '.spec/orchestrator/handoffs/bp-admit.json';
   const authority = { handoff_path: KEY, exact_paths: [], directory_roots: [] };
-  const identity = { session_id: SESSION, skill: SKILL, log_path: '.spec/testing/logs/x.md', tool_use_id: 'tu-new' };
+  const identity = { session_id: SESSION, skill: SKILL, log_path: '.spec/testing/logs/test-worker/2026-11-12-x.md', tool_use_id: 'tu-new' };
 
   function seedRecord(key: string, phase: string, overrides: Partial<SkillDispatch> = {}): void {
     writeBlueprintHandoff(key, phase);

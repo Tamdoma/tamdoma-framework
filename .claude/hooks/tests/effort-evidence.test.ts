@@ -633,7 +633,7 @@ describe('effort state helpers', () => {
           session_id: SESSION,
           skill: 'dev-test',
           handoff_path: '.spec/handoffs/x.md',
-          log_path: '.spec/logs/x.md',
+          log_path: '.spec/development/logs/dev-test/2026-11-12-x.md',
           window_key: '.spec/handoffs/x.md',
           expected_pin: EXPECTED,
           opened_at: Date.now(),
@@ -686,7 +686,7 @@ describe('effort state helpers', () => {
   test('putDeferredProgression then takeDeferredProgression removes atomically', () => {
     // The stored record carries session_id: the helper derives it from the
     // dispatch id when the caller omits it (consume-only gate identity).
-    const progression = { skillName: 'dev-test', logPath: '.spec/logs/x.md', handoff_path: '.spec/handoffs/x.md', opened_at: 1000, session_id: SESSION };
+    const progression = { skillName: 'dev-test', logPath: '.spec/development/logs/dev-test/2026-11-12-x.md', handoff_path: '.spec/handoffs/x.md', opened_at: 1000, session_id: SESSION };
     putDeferredProgression(SESSION + ':' + START_TOOL_USE, progression);
     expect(takeDeferredProgression(SESSION + ':' + START_TOOL_USE)).toEqual(progression);
     expect(takeDeferredProgression(SESSION + ':' + START_TOOL_USE)).toBeNull();

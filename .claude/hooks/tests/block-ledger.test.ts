@@ -21,7 +21,7 @@ const CONTRACTS_VERIFY = path.join(SOURCE_ROOT, '.claude', 'workflow', 'scripts'
 const LEDGER_FILE = 'tamdoma-blocks.jsonl';
 
 const HANDOFF_REL = '.spec/workspaces/website/orchestrator/handoffs/next-phase.json';
-const LOG_REL = '.spec/workspaces/website/logs/testing/test-resume-gate/next-phase.md';
+const LOG_REL = '.spec/workspaces/website/logs/testing/test-resume-gate/2026-11-12-next-phase.md';
 const GUARD_DECISIONS_REL = '.spec/workspaces/website/orchestrator/effort-guard-decisions.jsonl';
 
 type LedgerLine = Record<string, unknown>;

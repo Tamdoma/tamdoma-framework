@@ -205,7 +205,7 @@ interface WorkerPhaseOpts {
 function completeWorkerPhase(opts: WorkerPhaseOpts): void {
   const n = ++handoffSeq;
   const handoffRel = `.spec/workspaces/${opts.ws}/orchestrator/handoffs/h-${n}-${opts.phase}.json`;
-  const logRel = `.spec/workspaces/${opts.ws}/logs/${opts.skill}/${opts.phase}-${n}.md`;
+  const logRel = `.spec/workspaces/${opts.ws}/logs/testing/${opts.skill}/2026-11-12-${opts.phase}-${n}.md`;
   const handoff = {
     $schema: 'handoff-v1',
     id: `h-${n}-${opts.phase}`,
