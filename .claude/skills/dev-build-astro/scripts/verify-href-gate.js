@@ -145,9 +145,10 @@ function walkChain(source, context) {
   for (let hop = 0; hop <= REDIRECT_HOP_LIMIT; hop++) {
     const rule = context.redirects.get(pathname);
     if (rule === undefined) {
+      if (terminalAccepted(pathname, context)) return { kind: 'terminal', pathname, accepted: true };
       const pattern = matchPattern(pathname.toLowerCase(), context.patterns);
       if (pattern !== null) return { kind: 'unproven', pattern };
-      return { kind: 'terminal', pathname, accepted: terminalAccepted(pathname, context) };
+      return { kind: 'terminal', pathname, accepted: false };
     }
     if (rule.status === '404' || rule.status === '410') return { kind: 'gone', pathname };
     if (rule.invalidTarget !== null) return { kind: 'terminal', pathname: rule.invalidTarget };
