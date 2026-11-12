@@ -25,6 +25,10 @@ import {
   siteReviewPath,
   writeSiteReview,
 } from "./satellite-review-records";
+import {
+  SITE_PACKAGE_DIR,
+  sitePackageHash,
+} from "./site-design";
 import { treeHash } from "./tree-hash";
 
 const roots: string[] = [];
@@ -65,15 +69,6 @@ const review: SiteReview = {
       width: 360,
       state: "default",
       result: "pass",
-      evidence: [],
-    },
-  ],
-  p2: [
-    {
-      page_kind: "home",
-      region: "chrome",
-      result: "pass",
-      compared_with: [],
       evidence: [],
     },
   ],
@@ -138,115 +133,16 @@ test("siteReviewPath returns 08-review/site-review.json under the site root", ()
   );
 });
 
-// ---------------------------------------------------------------------------
-// review-profile-teeth: a judged look-alike fail is an assignment finding
-// carrying profile {peer, page_kind, region, capture_path, peer_capture_path}.
-// Every field is required and the tuple must name a failed p2 entry that
-// compared against that peer; anything less refuses SITE_REVIEW_INVALID
-// naming findings[i].profile.<field>.
-// ---------------------------------------------------------------------------
-
-const profileP2 = (result: "pass" | "fail") => ({
-  page_kind: "home" as const,
-  region: "main" as const,
-  result,
-  compared_with: [{ site_id: "site-2", capture_manifest_hash: "d".repeat(64) }],
-  evidence: [
-    { capture_path: "08-review/capture/home-1440.png", selector: null, note: "same page" },
-  ],
-});
-
-const profileFinding = (profile: Record<string, unknown>): ReviewFinding => ({
-  kind: "assignment",
-  slots: {},
-  failure: "home looks identical to site-2",
-  profile,
-} as unknown as ReviewFinding);
-
-const judgedReview = (finding: ReviewFinding, p2Result: "pass" | "fail" = "fail"): SiteReview => ({
-  ...review,
-  result: "fail",
-  p2: [profileP2(p2Result)],
-  findings: [finding],
-});
-
-test("parseSiteReviewValue accepts an assignment finding carrying a complete profile", () => {
-  const parsed = parseSiteReviewValue(
-    JSON.parse(
-      JSON.stringify(
-        judgedReview(
-          profileFinding({
-            peer: "site-2",
-            page_kind: "home",
-            region: "main",
-            capture_path: "08-review/capture/home-1440.png",
-            peer_capture_path: "site-2/08-review/capture/home-1440.png",
-          }),
-        ),
-      ),
-    ),
-  );
-  const finding = parsed.findings[0] as Extract<ReviewFinding, { kind: "assignment" }>;
-  expect(finding.profile).toEqual({
-    peer: "site-2",
-    page_kind: "home",
-    region: "main",
-    capture_path: "08-review/capture/home-1440.png",
-    peer_capture_path: "site-2/08-review/capture/home-1440.png",
-  });
-});
-
-test.each([
-  ["peer", { page_kind: "home", region: "main", capture_path: "a.png", peer_capture_path: "b.png" }, "peer"],
-  ["page_kind", { peer: "site-2", region: "main", capture_path: "a.png", peer_capture_path: "b.png" }, "page_kind"],
-  ["region", { peer: "site-2", page_kind: "home", capture_path: "a.png", peer_capture_path: "b.png" }, "region"],
-  ["capture_path", { peer: "site-2", page_kind: "home", region: "main", peer_capture_path: "b.png" }, "capture_path"],
-  ["peer_capture_path", { peer: "site-2", page_kind: "home", region: "main", capture_path: "a.png" }, "peer_capture_path"],
-  ["a bad region", { peer: "site-2", page_kind: "home", region: "body", capture_path: "a.png", peer_capture_path: "b.png" }, "region"],
-  ["a non-record profile", "site-2", "profile"],
-])("parseSiteReviewValue refuses a judged fail missing or invalid in %s", (_label, profile, field) => {
+// dcf95e7bf8 removed the assignment finding kind; the unknown-kind
+// refusal keeps one case that names the removed kind so a regression
+// re-accepting it fails here.
+test("parseSiteReviewValue refuses the removed assignment finding kind as unknown", () => {
   const thrown = parseSiteReviewValue.bind(
     null,
-    JSON.parse(JSON.stringify(judgedReview(profileFinding(profile as unknown as Record<string, unknown>)))),
+    JSON.parse(JSON.stringify({ ...review, findings: [{ kind: "assignment", failure: "x" }] })),
   );
   expect(thrown).toThrow("SITE_REVIEW_INVALID");
-  expect(thrown).toThrow("findings[0].profile");
-  expect(thrown).toThrow(field);
-});
-
-test("parseSiteReviewValue refuses a profile finding naming no failed p2 entry", () => {
-  const profile = {
-    peer: "site-2",
-    page_kind: "home",
-    region: "main",
-    capture_path: "a.png",
-    peer_capture_path: "b.png",
-  };
-  // p2 entry passes: the judged fail the finding claims is absent.
-  expect(() =>
-    parseSiteReviewValue(JSON.parse(JSON.stringify(judgedReview(profileFinding(profile), "pass")))),
-  ).toThrow("SITE_REVIEW_INVALID");
-  // p2 fails the tuple but against a different peer.
-  const wrongPeer = judgedReview(profileFinding(profile));
-  wrongPeer.p2[0].compared_with = [{ site_id: "site-9", capture_manifest_hash: "e".repeat(64) }];
-  expect(() => parseSiteReviewValue(JSON.parse(JSON.stringify(wrongPeer)))).toThrow(
-    "SITE_REVIEW_INVALID",
-  );
-});
-
-test("writeSiteReview round-trips a profile finding through parseSiteReview", async () => {
-  const root = makeSite();
-  await writeSiteReview(root, judgedReview(profileFinding({
-    peer: "site-2",
-    page_kind: "home",
-    region: "main",
-    capture_path: "a.png",
-    peer_capture_path: "b.png",
-  })));
-  const parsed = await parseSiteReview(root);
-  expect((parsed.findings[0] as Extract<ReviewFinding, { kind: "assignment" }>).profile?.peer).toBe(
-    "site-2",
-  );
+  expect(thrown).toThrow("findings[0].kind");
 });
 
 test("writeSiteReview and parseSiteReview roundtrip", async () => {
@@ -375,15 +271,14 @@ test("parseSiteReview halts SITE_REVIEW_INVALID on an unknown finding kind", asy
   expect(failure?.field).toBe("findings[0].kind");
 });
 
-test("parseSiteReview halts SITE_REVIEW_INVALID on an unknown page_kind", async () => {
+// The record schema refuses additional properties, so a p2 field that no
+// current writer emits is rejected at the write boundary.
+test("writeSiteReview refuses a record carrying the removed p2 field", async () => {
   const siteRoot = makeSite();
-  writeJson(siteReviewPath(siteRoot), {
-    ...review,
-    p2: [{ ...review.p2[0], page_kind: "not_a_kind" }],
-  });
-  const failure = await halt(parseSiteReview(siteRoot));
-  expect(failure?.code).toBe("SITE_REVIEW_INVALID");
-  expect(failure?.field).toBe("p2[0].page_kind");
+  const legacy = { ...review, p2: [] };
+  await expect(writeSiteReview(siteRoot, legacy as SiteReview)).rejects.toThrow(
+    "schema validation failed",
+  );
 });
 
 test("parseSiteReview rejects a fail with no evidence", async () => {
@@ -483,123 +378,67 @@ test("reviewFreshness is stale when the dist bytes change", async () => {
   expect(await reviewFreshness(siteRoot, result)).toBe("stale");
 });
 
-// Peer freshness: sites are siblings under one network root and a review's
-// p2[].compared_with records each peer's capture manifest hash.
-const makeNetwork = (siteIds: string[]): { networkRoot: string; siteRoots: Map<string, string> } => {
-  const networkRoot = mkdtempSync(join(tmpdir(), "satellite-review-net-"));
-  roots.push(networkRoot);
-  const siteRoots = new Map<string, string>();
-  for (const siteId of siteIds) {
-    const siteRoot = join(networkRoot, siteId);
-    mkdirSync(join(siteRoot, "07-build", "dist"), { recursive: true });
-    mkdirSync(join(siteRoot, "08-review", "capture"), { recursive: true });
-    writeFileSync(
-      join(siteRoot, "07-build", "build-record.json"),
-      JSON.stringify({ site_id: siteId }) + "\n",
-    );
-    writeFileSync(
-      join(siteRoot, "07-build", "dist", "index.html"),
-      `<html>${siteId}</html>\n`,
-    );
-    writeFileSync(
-      join(siteRoot, "08-review", "capture", "manifest.json"),
-      JSON.stringify({ site_id: siteId }) + "\n",
-    );
-    siteRoots.set(siteId, siteRoot);
-  }
-  return { networkRoot, siteRoots };
+// Package staleness (dcf95e7bf8): reviewFreshness reads the capture
+// manifest's site_package_hash against the live package when the site
+// carries one. A packaged site below binds its capture manifest to the
+// package hash the real capture writer records.
+const makePackagedSite = async (): Promise<string> => {
+  const siteRoot = makeSite();
+  const packageDir = join(siteRoot, SITE_PACKAGE_DIR);
+  mkdirSync(packageDir, { recursive: true });
+  writeFileSync(join(packageDir, "site.css"), "body { margin: 0 }\n");
+  writeFileSync(
+    join(packageDir, "manifest.json"),
+    JSON.stringify({
+      manifest_version: 2,
+      cycle: 1,
+      revision: 1,
+      repairs_used: 0,
+      palette: {},
+      templates: {},
+      stylesheet: "site.css",
+      fonts: [],
+      acceptance: null,
+    }),
+  );
+  writeFileSync(
+    join(siteRoot, "08-review", "capture", "manifest.json"),
+    JSON.stringify({
+      site_id: "site-1",
+      site_package_hash: await sitePackageHash(siteRoot),
+    }) + "\n",
+  );
+  return siteRoot;
 };
 
-const reviewComparing = (
-  networkRoot: string,
-  siteId: string,
-  peerIds: string[],
-): SiteReview => ({
-  ...review,
-  site_id: siteId,
-  p2: [
-    {
-      page_kind: "home",
-      region: "chrome",
-      result: "pass",
-      compared_with: peerIds.map((peerId) => ({
-        site_id: peerId,
-        capture_manifest_hash: sha256File(
-          join(networkRoot, peerId, "08-review", "capture", "manifest.json"),
-        ),
-      })),
-      evidence: [],
-    },
-  ],
-});
-
-const failedReviewComparing = (
-  networkRoot: string,
-  siteId: string,
-  peerIds: string[],
-): SiteReview => ({
-  ...reviewComparing(networkRoot, siteId, peerIds),
-  result: "fail",
-  p1: failedReview.p1,
-});
-
-test("reviewFreshness is fresh when compared peer manifest hashes match", async () => {
-  const { networkRoot, siteRoots } = makeNetwork(["site-1", "site-2"]);
-  const siteRoot = siteRoots.get("site-1")!;
-  await writeSiteReview(siteRoot, reviewComparing(networkRoot, "site-1", ["site-2"]));
+test("reviewFreshness is fresh on a packaged site whose capture binds the live package", async () => {
+  const siteRoot = await makePackagedSite();
+  await writeSiteReview(siteRoot, review);
   expect(await reviewFreshness(siteRoot, await currentResult(siteRoot))).toBe("fresh");
   expect(reviewFreshnessSync(siteRoot, await currentResult(siteRoot))).toBe("fresh");
 });
 
-test("reviewFreshness is stale when a compared peer's capture manifest changed", async () => {
-  const { networkRoot, siteRoots } = makeNetwork(["site-1", "site-2"]);
-  const siteRoot = siteRoots.get("site-1")!;
-  await writeSiteReview(siteRoot, reviewComparing(networkRoot, "site-1", ["site-2"]));
+test("reviewFreshness is stale on a packaged site when the package bytes drift", async () => {
+  const siteRoot = await makePackagedSite();
+  await writeSiteReview(siteRoot, review);
   const result = await currentResult(siteRoot);
-  appendFileSync(
-    join(networkRoot, "site-2", "08-review", "capture", "manifest.json"),
-    " ",
-  );
+  appendFileSync(join(siteRoot, SITE_PACKAGE_DIR, "site.css"), "\n/* drift */");
   expect(await reviewFreshness(siteRoot, result)).toBe("stale");
   expect(reviewFreshnessSync(siteRoot, result)).toBe("stale");
 });
 
-test("reviewFreshness is stale when a compared peer manifest is missing", async () => {
-  const { networkRoot, siteRoots } = makeNetwork(["site-1", "site-2"]);
-  const siteRoot = siteRoots.get("site-1")!;
-  await writeSiteReview(siteRoot, reviewComparing(networkRoot, "site-1", ["site-2"]));
+test("reviewFreshness is stale on a packaged site whose capture binds no package hash", async () => {
+  const siteRoot = await makePackagedSite();
+  await writeSiteReview(siteRoot, review);
+  const manifestPath = join(siteRoot, "08-review", "capture", "manifest.json");
+  const live = JSON.parse(readFileSync(manifestPath, "utf8")) as Record<string, unknown>;
+  delete live.site_package_hash;
+  writeFileSync(manifestPath, JSON.stringify(live));
   const result = await currentResult(siteRoot);
-  rmSync(join(networkRoot, "site-2", "08-review", "capture", "manifest.json"));
   expect(await reviewFreshness(siteRoot, result)).toBe("stale");
+  expect(reviewFreshnessSync(siteRoot, result)).toBe("stale");
 });
 
-test("reviewFreshness is stale on a fail result when a compared peer manifest changes or is missing", async () => {
-  const { networkRoot, siteRoots } = makeNetwork(["site-1", "site-2"]);
-  const siteRoot = siteRoots.get("site-1")!;
-  await writeSiteReview(
-    siteRoot,
-    failedReviewComparing(networkRoot, "site-1", ["site-2"]),
-  );
-  const result = await currentResult(siteRoot, "fail");
-  appendFileSync(
-    join(networkRoot, "site-2", "08-review", "capture", "manifest.json"),
-    " ",
-  );
-  expect(await reviewFreshness(siteRoot, result)).toBe("stale");
-  expect(reviewFreshnessSync(siteRoot, result)).toBe("stale");
-  const peerManifest = join(
-    networkRoot,
-    "site-2",
-    "08-review",
-    "capture",
-    "manifest.json",
-  );
-  const bytes = readFileSync(peerManifest);
-  rmSync(peerManifest);
-  expect(await reviewFreshness(siteRoot, result)).toBe("stale");
-  expect(reviewFreshnessSync(siteRoot, result)).toBe("stale");
-  writeFileSync(peerManifest, bytes);
-});
 
 test("parseSiteReview defaults a missing p1 state to default", async () => {
   const siteRoot = makeSite();
