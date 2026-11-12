@@ -1209,3 +1209,25 @@ test("cleanup after a changed dist validates the missing snapshot on the next ru
   expect(await snapshotRevisions(fixture, "site-1")).toEqual([]);
   expect(await wranglerCalls(fixture, /^(deploy|versions upload|versions deploy) /)).toHaveLength(0);
 });
+
+test("first-publication holder cleanup with no cycle history does not enter deploy preflight", async () => {
+  const fixture: NetFixture = await setupNetwork("cleanup-no-cycle-history", [
+    { siteId: "site-1", state: "live", domainStatus: "configured", deployedVersionId: NEW_VERSION, deployedDistHash: "current" },
+  ]);
+  await writePending(fixture, "site-1", { prior_state: "domain_ready", previous_version_id: null });
+  await writeDeployLog(fixture, "site-1", NEW_VERSION, await fixture.buildRecordHash("site-1"));
+  await rebuildSite(fixture, "site-1", { keepDist: true });
+  const ledgerBefore: string = await readFile(fixture.ledgerPath, "utf8");
+
+  const first: Awaited<ReturnType<typeof runNetworkDeploy>> = await runNetworkDeploy(fixture);
+  expect(first.exitCode).toBe(0);
+  expect(existsSync(pendingPath(fixture, "site-1"))).toBe(false);
+  expect(await readFile(fixture.ledgerPath, "utf8")).toBe(ledgerBefore);
+  expect(await snapshotRevisions(fixture, "site-1")).toEqual([]);
+  expect(await wranglerCalls(fixture, /^(deploy|versions upload|versions deploy) /)).toHaveLength(0);
+
+  const second: Awaited<ReturnType<typeof runNetworkDeploy>> = await runNetworkDeploy(fixture);
+  expect(second.exitCode).toBe(1);
+  expect(second.stderr + second.stdout).toContain("SNAPSHOT_SOURCE_CHANGED");
+  expect(await wranglerCalls(fixture, /^(deploy|versions upload|versions deploy) /)).toHaveLength(0);
+});
