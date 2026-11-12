@@ -356,6 +356,25 @@ function sourceZip(f: Fixture): { dir: string; zip: string } {
 }
 
 describe('client handover export', () => {
+  test('footer removal without a known literal stays unresolved in review', async () => {
+    const f: Fixture = buildFixture();
+    git(f.repo, ['rm', '-f', 'site/src/data/footer.json']);
+    write(path.join(f.repo, 'site', 'src', 'data', 'shared', 'site-chrome.json'), '{"footer":{"credit":"Built by the agency"}}');
+    git(f.repo, ['add', 'site/src/data/shared/site-chrome.json']);
+    git(f.repo, ['commit', '-qm', 'move fixture footer data']);
+    const commit: string = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: f.repo, encoding: 'utf8' }).trim();
+    const moved: Fixture = { ...f, commit };
+    expect((await preview(moved)).status).toBe(0);
+    agentRepairs(moved);
+    fs.rmSync(path.join(workDir(moved), 'src', 'data', 'footer.json'));
+    const applied: Awaited<ReturnType<typeof applyRun>> = await applyRun(moved);
+    expect(applied.status).toBe(0);
+    expect(applied.stdout).toContain('footer credit unresolved');
+    expect((await writeRun(moved)).status).toBe(0);
+    const report: string = fs.readFileSync(path.join(sourceZip(moved).dir, 'export-report.md'), 'utf8');
+    expect(report).toContain('footer credit unresolved');
+  });
+
   test('inventory preserves the gate ownership and action', async () => {
     const f: Fixture = buildFixture();
     expect((await preview(f)).status).toBe(0);
