@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "requests": {
+    "sha256:1175df2d82c146d2c6d4a8bd4a1694c80433ad545c936dfb88662cb7745c2cca": {
+      "phase": "network-rendered-review",
+      "manifest_path": "seo/satellite-network/u7-navwrap-net/08-review/review-manifest.yaml",
+      "units": {
+        "u7-judge": {
+          "unit_id": "u7-judge",
+          "kind": "rendered-review",
+          "disposition": "complete",
+          "request_id": "sha256:1175df2d82c146d2c6d4a8bd4a1694c80433ad545c936dfb88662cb7745c2cca",
+          "attempt_id": "unit-outcome-rendered-review-r1-b1",
+          "artifact_revision": {
+            "/seo/satellite-network/u7-navwrap-net/u7-judge/08-review/site-review.json": "d3bf171c03fdd0ea00efa19601fa43d559ecdc22a66a1fc1fd2071225e83a3ed",
+            "seo/satellite-network/u7-navwrap-net/u7-judge/08-review/site-review.json": "d3bf171c03fdd0ea00efa19601fa43d559ecdc22a66a1fc1fd2071225e83a3ed"
+          },
+          "input_revision": "sha256:4ed713bda655e1ac88dfb257e7df516b4c7561e5cb29f74b5cab8b1927f686e5",
+          "evidence": {
+            "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-11-13-unit-outcome-rendered-review-r1-b1.md",
+            "result": "done",
+            "outputs": [
+              "seo/satellite-network/u7-navwrap-net/u7-judge/08-review/site-review.json"
+            ],
+            "findings": [
+              "design: home header at 1024 — '.site-nav a, .cta' max-width:6rem (@media max-width:1100px) wraps all inline-bar labels and the CTA word-per-line"
+            ]
+          },
+          "recorded_at": "2026-11-12T23:12:56.434Z",
+          "log_fingerprint": "e80885ad831dbbb58f8bdd873cdbe10c08348ab7230a2746adc815c8174d7ddf",
+          "attempts": [
+            {
+              "kind": "rendered-review",
+              "disposition": "complete",
+              "attempt_id": "unit-outcome-rendered-review-r1-b1",
+              "artifact_revision": {
+                "/seo/satellite-network/u7-navwrap-net/u7-judge/08-review/site-review.json": "d3bf171c03fdd0ea00efa19601fa43d559ecdc22a66a1fc1fd2071225e83a3ed",
+                "seo/satellite-network/u7-navwrap-net/u7-judge/08-review/site-review.json": "d3bf171c03fdd0ea00efa19601fa43d559ecdc22a66a1fc1fd2071225e83a3ed"
+              },
+              "input_revision": "sha256:4ed713bda655e1ac88dfb257e7df516b4c7561e5cb29f74b5cab8b1927f686e5",
+              "evidence": {
+                "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-11-13-unit-outcome-rendered-review-r1-b1.md",
+                "result": "done",
+                "outputs": [
+                  "seo/satellite-network/u7-navwrap-net/u7-judge/08-review/site-review.json"
+                ],
+                "findings": [
+                  "design: home header at 1024 — '.site-nav a, .cta' max-width:6rem (@media max-width:1100px) wraps all inline-bar labels and the CTA word-per-line"
+                ]
+              },
+              "recorded_at": "2026-11-12T23:12:56.434Z",
+              "log_fingerprint": "e80885ad831dbbb58f8bdd873cdbe10c08348ab7230a2746adc815c8174d7ddf"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "url_path": "/",
+  "width": 390,
+  "height": 844,
+  "state": "menu-open",
+  "menu_open": {
+    "open": true,
+    "controls": 5,
+    "last_link_visible": true,
+    "closes": {
+      "tap": {
+        "closed": true,
+        "focus_on_toggle": true
+      }
+    },
+    "js_off": {
+      "opens": true,
+      "closes": true
+    }
+  },
+  "failed_requests": []
+}

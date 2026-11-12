@@ -1,0 +1,38 @@
+{
+  "$schema": "handoff-v1",
+  "id": "unit-outcome-rendered-review-r1-b1",
+  "mode": "direct",
+  "skill": "test-rendered-satellite-batch",
+  "objective": "Judge the assigned site against the injected rendered-satellite-review subroutine: P1 functional verdicts per captured page, then write site-review.json through the records module.\n",
+  "blueprint": "satellite-network-v2",
+  "phase": "network-rendered-review",
+  "inputs": {
+    "batch_id": 1,
+    "manifest_path": "seo/satellite-network/u7-navwrap-net/08-review/review-manifest.yaml",
+    "batch_assignments_path": "seo/satellite-network/u7-navwrap-net/08-review/_batch-assignments.yaml",
+    "output_path": "/seo/satellite-network/u7-navwrap-net/"
+  },
+  "verified_inputs": [
+    "manifest_path",
+    "batch_assignments_path",
+    "output_path"
+  ],
+  "outputs": {
+    "deliverable_dir": "/seo/satellite-network/u7-navwrap-net/",
+    "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-11-13-unit-outcome-rendered-review-r1-b1.md"
+  },
+  "work": {
+    "batchId": "b1",
+    "parallel_max": 5,
+    "items": [
+      {
+        "unit_id": "u7-judge",
+        "unit_type": "site",
+        "path": "/seo/satellite-network/u7-navwrap-net/u7-judge/08-review/site-review.json",
+        "output_path": "/seo/satellite-network/u7-navwrap-net/u7-judge/08-review/site-review.json",
+        "spec_path": "seo/satellite-network/u7-navwrap-net/u7-judge/08-review/capture/manifest.json",
+        "review_only": true
+      }
+    ]
+  }
+}

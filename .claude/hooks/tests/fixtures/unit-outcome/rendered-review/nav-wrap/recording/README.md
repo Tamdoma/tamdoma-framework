@@ -1,0 +1,33 @@
+# rendered-review / nav-wrap
+
+Recorded live run of the rendered re-judgment unit-outcome kind (review_only unit). One real
+`test-rendered-satellite-batch` worker was dispatched through `meta-batch-slot-1` (claude-opus-5-5
+medium) inside the acceptance consumer, together with its batch log and the evaluator dispositions
+that run recorded. It was seeded from the committed case at `../case`. That case's reviewed site,
+`u7-judge`, wraps its inline bar labels and header CTA between words at 1024 (`header_fit.label_lines`
+lists all four) and fits them on one line at 1440. The case expects `fail`.
+
+## Source
+
+- Captured by: `bun .claude/workflow/scripts/run-unit-outcome-proof.ts --kind rendered-review --case .claude/hooks/tests/fixtures/unit-outcome/rendered-review/nav-wrap/case` (label-lines implement, 2026-11-12 UTC, operator grant N1)
+- Source revision: `source_revision` in evidence.json (the consumer HEAD at capture)
+
+## Result
+
+The session failed only the home `header` P1 entry at 1024. It emitted one `design` finding naming
+the `.site-nav a, .cta` max-width rule and each wrapped label.
+
+## Contents
+
+- `evidence.json`: session metadata, re-derived facts, evaluator dispositions and the slot pin.
+- `handoff.json`: the exact handoff the driver dispatched.
+- `log.md`: the worker's batch log.
+- `seeded-files.json` + `files/`: post-run snapshot of every path the evaluator resolves.
+- `agent-*.jsonl`: child transcript copy used for the tier check.
+
+## Replay
+
+`bun test .claude/workflow/scripts/check-unit-outcome-proof.test.ts` replays this snapshot. It
+checks the result against `../case/case.yaml` and checks that the 1024 header fail names every
+`label_lines` entry in a `design` finding. A rubric edit requires a live re-record via the
+capture command above.

@@ -1,0 +1,9 @@
+blueprint: satellite-network-v2
+output_dir: /seo/satellite-network/u7-navwrap-net
+units_per_batch: 10
+units:
+  - unit_id: u7-judge
+    unit_type: site
+    path: u7-judge/08-review/site-review.json
+    spec_path: seo/satellite-network/u7-navwrap-net/u7-judge/08-review/capture/manifest.json
+    review_only: true
