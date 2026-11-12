@@ -9,7 +9,7 @@ import { BUILD_DIST_PATH, DEPLOY_LOG_PATH } from "./libraries/paths";
 import { readDeployPending, reconcilePendingSite, runSingleSiteDeploy, SKILL_NAME } from "./deploy-core";
 import { buildRecordFileHash, BuildRecordHalt, ledgerBuildContract, parseBuildRecord, staleBuildInputs } from "../../_shared/libraries/build-record";
 import { treeHash } from "../../_shared/libraries/tree-hash";
-import { affectedSites, openCycleSite } from "../../../workspaces/seo/satellite-network/lib/update-cycle";
+import { affectedSites, openCycleSite, siteOwesDeploy } from "../../../workspaces/seo/satellite-network/lib/update-cycle";
 import { currentSnapshot, publishSnapshot } from "../../../workspaces/seo/satellite-network/lib/deployed-snapshot";
 import { assertValidSatelliteConfig } from "../../../workspaces/seo/satellite-network/scripts/satellite-ledger";
 import type { NetworkLedger, SatelliteNetworkConfig } from "../../../workspaces/seo/satellite-network/scripts/satellite-ledger";
@@ -183,7 +183,12 @@ export const runNetworkDeploy = async (handoffPath: string): Promise<SiteOutcome
   const networkLedger = ledger as unknown as NetworkLedger;
   const rendererContract = ledgerBuildContract(ledger) === "renderer";
 
-  for (const siteId of affectedSites(networkLedger, config)) {
+  // A site owing a reset replacement deploy joins the affected set as a
+  // candidate, in config order (design, "Redeploy and reconciliation").
+  const affectedSet = new Set(affectedSites(networkLedger, config));
+  const candidateIds = config.sites.map((entry) => entry.site_id).filter((siteId) => affectedSet.has(siteId) || siteOwesDeploy(ledger, siteId));
+
+  for (const siteId of candidateIds) {
     if (failedIds.has(siteId)) continue;
     const site = ledger.sites.find((entry) => entry.site_id === siteId);
     if (site === undefined || !domainReadyForDeploy(site) || !DEPLOYABLE_STATES.has(site.current_state)) {
@@ -198,7 +203,7 @@ export const runNetworkDeploy = async (handoffPath: string): Promise<SiteOutcome
     const siteRoot = siteRootFor(networkRoot, siteId);
     if (site.current_state === "live" && openCycleSite(networkLedger, siteId) === null) {
       const distHash = await treeHash(path.join(siteRoot, BUILD_DIST_PATH), []);
-      if (lastCompletedDeployHash(ledger, siteId) === distHash) {
+      if (lastCompletedDeployHash(ledger, siteId) === distHash && !siteOwesDeploy(ledger, siteId)) {
         if (rendererContract && !dryRun) {
           const snapshot = await currentSnapshot(config.network_id, siteId);
           if (snapshot === null) {
