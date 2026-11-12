@@ -563,9 +563,17 @@ test("a pending holder with changed inputs on a fully recorded live site is remo
   expect(await readFile(fixture.ledgerPath, "utf8")).toBe(ledgerBefore);
   expect(await wranglerCalls(fixture, /^(deploy|versions upload|versions deploy) /)).toHaveLength(0);
   expect(await snapshotRevisions(fixture, "site-1")).toEqual([recordHash]);
+
+  // A site whose holder reconciled this run is not snapshot-checked until
+  // the next run; then the missing-snapshot check reports it
+  // already_deployed since its snapshot exists.
+  const second = await runNetworkDeploy(fixture);
+  expect(second.exitCode).toBe(0);
+  const logText = await readFile(path.join(fixture.root, "network-deploy.log"), "utf8");
+  expect(logText).toContain("site-1: already_deployed");
 });
 
-test("a live site owing a deploy with no open cycle cannot deploy until a cycle opens", async () => {
+test("a cleanup-only live site with no snapshot halts SNAPSHOT_SOURCE_CHANGED on the next run", async () => {
   const fixture = await setupNetwork("cleanup-no-snapshot", [
     { siteId: "site-1", state: "live", domainStatus: "configured", deployedVersionId: OLD_VERSION, deployedDistHash: "current", openCycle: "older" },
   ]);
@@ -573,9 +581,7 @@ test("a live site owing a deploy with no open cycle cannot deploy until a cycle 
   await mutateWorkerState(fixture, (workers) => activateVersion(workers, fixture.workerName("site-1"), NEW_VERSION, ATTEMPT));
   await writeDeployLog(fixture, "site-1", NEW_VERSION, await fixture.buildRecordHash("site-1"));
   await updateNetworkLedger(fixture.ledgerPath, (ledger) => closeCycleSite(ledger, "cycle-1", "site-1", "deployed"));
-  // Sources changed outside the update loop and no snapshot exists, so the
-  // recorded state is incomplete and the site cannot be cleaned up — it
-  // resets with debt instead.
+  // Sources changed outside the update loop; no snapshot exists.
   await writeFile(path.join(fixture.siteRoot("site-1"), "01-persona", "persona.json"), JSON.stringify({ business_name: "edited post-attempt" }));
   await writeBuildRecord(fixture.siteRoot("site-1"), {
     _schema_version: "1.0.0",
@@ -587,16 +593,13 @@ test("a live site owing a deploy with no open cycle cannot deploy until a cycle 
     built_at: "2026-05-09T01:00:00.000Z",
   });
 
-  // The reset writes the debt marker and the debt makes the site a deploy
-  // candidate, but a live site may only deploy inside an update cycle — the
-  // already_deployed shortcut is bypassed, so the real path runs and its
-  // preflight enforces the ledger contract. The marker keeps the site a
-  // candidate until a cycle opens.
-  const run = await runNetworkDeploy(fixture);
-  expect(run.exitCode).toBe(1);
-  expect(run.stderr + run.stdout).toContain("LEDGER_STATE_CONTRACT_VIOLATION");
-  expect((await resetEntryFor(fixture, "site-1"))?.error).toBe(RESET_PREFIX + ATTEMPT);
+  const first = await runNetworkDeploy(fixture);
+  expect(first.exitCode).toBe(0);
   expect(existsSync(pendingPath(fixture, "site-1"))).toBe(false);
+
+  const second = await runNetworkDeploy(fixture);
+  expect(second.exitCode).toBe(1);
+  expect(second.stderr + second.stdout).toContain("SNAPSHOT_SOURCE_CHANGED");
   expect(await wranglerCalls(fixture, /^(deploy|versions upload|versions deploy) /)).toHaveLength(0);
 });
 
