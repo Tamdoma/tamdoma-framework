@@ -625,9 +625,9 @@ test('two-city network: every affected site gets all eight files and the ledger 
     }
   }
   const entry = lastPlanEntry();
-  expect(entry.phase === 'network-plan' && entry.status === 'completed' && entry.site_id === null, 'the run appends one completed network-plan entry').toBe(true);
+  expect(entry.phase === 'network-plan' && entry.status === 'completed' && entry.site_id === 'site-2', 'the run appends one completed network-plan entry per covered site, last one for site-2').toBe(true);
   expect(entry.input_hash.length === 64 && entry.output_hash.length === 64, 'the entry should carry input and output hashes').toBe(true);
-  expect(entry.deliverables.length === 14, 'deliverables should list every written file, got ' + String(entry.deliverables.length)).toBe(true);
+  expect(entry.deliverables.length === 7, 'deliverables should list this site\'s written files, got ' + String(entry.deliverables.length)).toBe(true);
   const sitemap1 = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '03-ia/sitemap.json'), 'utf8')) as { site_id: string; pages: Array<{ url_path: string }> };
   const sitemap2 = JSON.parse(readFileSync(join(artifactRoot, 'site-2', '03-ia/sitemap.json'), 'utf8')) as { pages: Array<{ url_path: string }> };
   expect(sitemap1.pages.length >= 10, 'site-1 sitemap should respect the page mix minimum').toBe(true);
@@ -715,8 +715,8 @@ test('a rerun with the same --now produces byte-identical artifacts', async () =
   // so the identical-hash pair is run 2 against run 3.
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
   const entries = readLedger().phase_log.filter((entry) => entry.phase === 'network-plan');
-  expect(entries.length === 3, 'each run appends its own entry').toBe(true);
-  expect(entries[1].input_hash === entries[2].input_hash && entries[1].output_hash === entries[2].output_hash, 'identical inputs and outputs hash identically').toBe(true);
+  expect(entries.length === 6, 'each run appends one entry per covered site').toBe(true);
+  expect(entries[2].input_hash === entries[4].input_hash && entries[2].output_hash === entries[4].output_hash, 'identical inputs and outputs hash identically').toBe(true);
 });
 
 // site-address-lookup criteria 1, 2, 4 and 6: one never-deployed network
@@ -2650,8 +2650,9 @@ test('an update run with calibration and drip_cadence drift replans from the led
 });
 
 // criterion 4: a drifted config on a ledger whose cycle history is non-empty
-// but closed writes only the completed phase entry; no affected site exists.
-test('a drifted ledger whose last cycle is closed writes only its phase entry', async () => {
+// but closed writes no phase entry; no affected site exists, and status-facts'
+// per-site completions mean an empty covered set appends nothing.
+test('a drifted ledger whose last cycle is closed writes no phase entry', async () => {
   const config = twoCityConfig;
   const configPath = await setupNetwork(config);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
@@ -2667,8 +2668,7 @@ test('a drifted ledger whose last cycle is closed writes only its phase entry', 
   const entriesBefore = readLedger().phase_log.length;
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
   const entries = readLedger().phase_log;
-  expect(entries.length, 'a no-target update run appends exactly one entry').toBe(entriesBefore + 1);
-  expect(entries[entries.length - 1].status).toBe('completed');
+  expect(entries.length, 'a no-target update run appends no phase entry').toBe(entriesBefore);
   const after = artifactBytes();
   for (const [path, bytes] of pristine) {
     expect(after.get(path)?.equals(bytes) === true, path + ' must not move').toBe(true);

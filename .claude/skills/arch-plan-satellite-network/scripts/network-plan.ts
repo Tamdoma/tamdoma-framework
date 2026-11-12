@@ -461,7 +461,6 @@ async function appendPlanEntries(ledgerPath: string, entries: PhaseLogEntry[]): 
 interface PlanResult {
   // The calculated plan staged as byte lists; nothing renamed yet.
   stagedBySite: Array<{ siteId: string; staged: StagedFile[] }>;
-  deliverables: string[];
   outputHash: string;
   // Sites whose refused working_title drew a name on a cycle-free ledger.
   nameDraws: Array<{ site_id: string; reason: string; name: string }>;
@@ -748,7 +747,9 @@ export async function runPlan(cli: PlanCli): Promise<string> {
     }
 
     // Commit boundary 4: a skipped name-draw entry per drawing site, then
-    // the completed plan entry, which stays last.
+    // one completed plan entry per covered site, which stays last. Per-site
+    // entries mean a later subset run cannot clear an excluded site's
+    // failure; an empty covered set appends only the name draws.
     planKillPoint('phase-entries');
     await appendPlanEntries(ledgerPath, [
       ...result.nameDraws.map((draw): PhaseLogEntry => ({
@@ -762,7 +763,7 @@ export async function runPlan(cli: PlanCli): Promise<string> {
         deliverables: [],
         error: draw.reason + '; drew "' + draw.name + '"'
       })),
-      entryFor('completed', result.outputHash, result.deliverables, null, null)
+      ...result.stagedBySite.map(({ siteId, staged }) => entryFor('completed', result.outputHash, staged.map((file) => file.absPath), null, siteId))
     ]);
     return ledgerPath;
   } catch (error) {
@@ -1467,7 +1468,6 @@ async function planSites(
   // Pass 2, phase A: schema, links, slots; stage temps; drift-check. Phase B
   // renames only after every affected site is staged and clean, so a drift
   // halt on a later site leaves earlier sites' final files untouched.
-  const deliverables: string[] = [];
   const outputBySite: Record<string, Record<string, string>> = {};
   const stagedBySite: Array<{ siteId: string; staged: StagedFile[] }> = [];
   for (const configSite of config.sites) {
@@ -1674,7 +1674,6 @@ async function planSites(
   // Record the staged hashes; the caller commits (cycle drop, renames,
   // choice-dir delete, entries) once the whole calculation has passed.
   for (const { siteId, staged } of stagedBySite) {
-    deliverables.push(...staged.map((file) => file.absPath));
     const hashes: Record<string, string> = {};
     for (const file of staged) hashes[file.relPath] = sha256(file.bytes);
     outputBySite[siteId] = hashes;
@@ -1682,7 +1681,6 @@ async function planSites(
 
   return {
     stagedBySite,
-    deliverables,
     outputHash: sha256(stableJsonForHash(outputBySite as never)),
     nameDraws: preview.sites.flatMap((draw) => draw.name_reason === undefined
       ? []
