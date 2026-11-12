@@ -2740,7 +2740,7 @@ export const runReviewDeploy = async (
     config = reviewOnConfig;
     const wranglerConfigPath = path.join(handoff.inputs.project_root, WRANGLER_CONFIG_NAME);
     await writeFile(wranglerConfigPath, `${JSON.stringify(wranglerConfig, null, 2)}\n`);
-    if (!dryRun && workspaceIsWebsite(handoff.inputs.project_config_path)) {
+    if (!dryRun && workspaceIsWebsite(handoff.inputs.project_config_path) && (config.worker.runtime ?? "static") === "static") {
       await runFormDeliveryGate(config.worker, handoff.inputs.project_root, dryRun, dependencies.verifyFormDelivery, "phases/review-deploy");
     }
     const { commitSha, remoteCommitVerified } = await expectedReviewCommit({ handoff, config, remote, dryRun, dependencies });
