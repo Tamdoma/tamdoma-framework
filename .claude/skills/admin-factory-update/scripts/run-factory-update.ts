@@ -648,18 +648,27 @@ const diskText = (cwd: string, rel: string): string | null => {
   }
   return readFileSync(full, "utf8");
 };
+// node_modules is rebuilt from the lock every install (updater-install):
+// the only form that both drops packages the lock no longer names and
+// finishes packages whose scripts never ran. Scripts run for the
+// manifest's trustedDependencies only. A failed install removes the
+// directory again so the next run still sees it absent.
 const runInstall = (cwd: string): void => {
-  const result = spawnSync("bun", ["install", "--frozen-lockfile", "--ignore-scripts"], {
+  const nm: string = path.join(cwd, "node_modules");
+  rmSync(nm, { recursive: true, force: true });
+  const result = spawnSync("bun", ["install", "--frozen-lockfile"], {
     cwd: cwd,
     stdio: "inherit",
     encoding: "utf8"
   });
   if (result.error !== undefined) {
+    rmSync(nm, { recursive: true, force: true });
     const msg: string = result.error.message;
     failBoth(msg + NL + RECOVERY_COMMAND, 1);
   }
   const code: number | null = result.status;
   if (code !== 0) {
+    rmSync(nm, { recursive: true, force: true });
     failBoth("bun install failed (exit " + String(code) + ")" + NL + RECOVERY_COMMAND, 1);
   }
 };
