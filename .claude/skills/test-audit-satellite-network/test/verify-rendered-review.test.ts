@@ -470,7 +470,7 @@ test("verifyRenderedReview refuses a gate handoff without inputs.network_id", as
         outputs: { log_path: join(root, "gate.log.json") },
       }),
     );
-    await expect(verifyRenderedReview("net-any", gatePath)).rejects.toThrow(
+    await expect(verifyRenderedReview(gatePath)).rejects.toThrow(
       "INVALID_GATE_HANDOFF",
     );
   } finally {
@@ -493,7 +493,7 @@ test("verifyRenderedReview refuses a non-string inputs.network_id", async () => 
         outputs: { log_path: join(root, "gate.log.json") },
       }),
     );
-    await expect(verifyRenderedReview("net-any", gatePath)).rejects.toThrow(
+    await expect(verifyRenderedReview(gatePath)).rejects.toThrow(
       "INVALID_GATE_HANDOFF",
     );
   } finally {

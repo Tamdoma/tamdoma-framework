@@ -67,6 +67,7 @@ import {
 import { instantiatePlantedLookalike } from './lib/homepage-lookalike';
 import { SITE_PACKAGE_DIR } from '../../skills/_shared/libraries/site-design';
 import { rebuildSessionBodies } from '../../workspaces/seo/satellite-network/lib/session-bodies';
+import { reviewEnvelopePath } from '../../workspaces/seo/satellite-network/lib/network-paths';
 
 const ROOT: string = path.resolve(__dirname, '../../..');
 export const CHAIN_ROOT: string = path.join(ROOT, '.claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain');
@@ -1089,7 +1090,8 @@ async function recordAttempt(startedAt: number): Promise<void> {
     gateSkill: REVIEW_GATE_SKILL,
     gateScript: REVIEW_VERIFY_SCRIPT,
     gateId: 'network-review-verify-gate-1',
-    scriptRepairsAbs: path.join(paths.artifactRoot, '08-review', 'repairs.json'),
+    scriptRepairsAbs: reviewEnvelopePath(paths.artifactRoot),
+    canonicalEnvelope: true,
     scriptLogRel: repoRel(consumer.root, path.join(paths.artifactRoot, '08-review', 'logs', 'network-review-verify-gate-1.log.json')),
     receiptRepairsAbs: path.join(paths.controlRoot, 'network-review-verify', 'repairs.network-review-verify-gate-1.json'),
     receiptLogRel: repoRel(consumer.root, path.join(paths.controlRoot, 'network-review-verify', 'network-review-verify-gate-1.log.json')),
@@ -1139,7 +1141,8 @@ async function recordAttempt(startedAt: number): Promise<void> {
     gateSkill: REVIEW_GATE_SKILL,
     gateScript: REVIEW_VERIFY_SCRIPT,
     gateId: 'network-review-verify-gate-2',
-    scriptRepairsAbs: path.join(paths.artifactRoot, '08-review', 'repairs.json'),
+    scriptRepairsAbs: reviewEnvelopePath(paths.artifactRoot),
+    canonicalEnvelope: true,
     scriptLogRel: repoRel(consumer.root, path.join(paths.artifactRoot, '08-review', 'logs', 'network-review-verify-gate-2.log.json')),
     receiptRepairsAbs: path.join(paths.controlRoot, 'network-review-verify', 'repairs.network-review-verify-gate-2.json'),
     receiptLogRel: repoRel(consumer.root, path.join(paths.controlRoot, 'network-review-verify', 'network-review-verify-gate-2.log.json')),

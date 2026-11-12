@@ -204,7 +204,7 @@ const writeLedger = async (kase: RenderedReviewCase, affected: string[]): Promis
 };
 
 // Gate-handoff record in the shape verify consumes: handoffPath under the
-// control root, outputs.report_dir at the network's 08-review dir.
+// control root, inputs.network_id bound and no outputs.report_dir.
 const gateHandoff = (networkId: string): string => {
   const handoffPath = path.join(networkControlRoot(networkId), '08-review-gate.json');
   fs.mkdirSync(path.dirname(handoffPath), { recursive: true });
@@ -212,14 +212,13 @@ const gateHandoff = (networkId: string): string => {
     $schema: 'handoff-v1',
     id: 'gate-spine',
     mode: 'blueprint',
-    skill: 'test-rendered-satellite-batch',
+    skill: 'test-audit-satellite-network',
     blueprint: 'satellite-network-v2',
     phase: 'network-review-verify',
     objective: 'verify the rendered review',
-    inputs: {},
+    inputs: { network_id: networkId },
     outputs: {
       log_path: '/.spec/orchestrator/handoffs/gate-spine.log.md',
-      report_dir: '/seo/satellite-network/' + networkId + '/08-review',
     },
   }));
   return handoffPath;
@@ -443,7 +442,7 @@ for (const spec of specCases) {
       const { root, networkRoot, reviewedRoot, pairs } = await staged();
       await withPinnedRoot(root, async () => {
         await writeFindings(networkRoot, pairs);
-        const envelope = await verifyRenderedReview(kase.network_id, gateHandoff(kase.network_id));
+        const envelope = await verifyRenderedReview(gateHandoff(kase.network_id));
         expect(envelope.repairs).toEqual([]);
         expect(envelope.review_results.length).toBe(allSiteIds.length);
         // p2_coverage is synthesized from the judged lattice, not recorded:
@@ -472,7 +471,7 @@ for (const spec of specCases) {
             ? { ...pair, same_design: true }
             : pair);
         await writeFindings(networkRoot, judged);
-        const envelope = await verifyRenderedReview(kase.network_id, gateHandoff(kase.network_id));
+        const envelope = await verifyRenderedReview(gateHandoff(kase.network_id));
         const design = envelope.repairs.filter((repair) => repair.kind === 'design');
         expect(design.length).toBe(1);
         const entry = design[0];
@@ -494,7 +493,7 @@ for (const spec of specCases) {
         // reviewFreshness reads stale and verify halts SITE_REVIEW_STALE
         // before any envelope.
         fs.appendFileSync(path.join(reviewedRoot, SITE_PACKAGE_DIR, 'site.css'), '\n/* drift */\n');
-        const message = await haltMessage(() => verifyRenderedReview(kase.network_id, gateHandoff(kase.network_id)));
+        const message = await haltMessage(() => verifyRenderedReview(gateHandoff(kase.network_id)));
         for (const detail of ['SITE_REVIEW_STALE', kase.reviewed]) {
           expect(message).toContain(detail);
         }

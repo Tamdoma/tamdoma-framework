@@ -69,6 +69,7 @@ import type { CycleSite, UpdateCycle } from '../../workspaces/seo/satellite-netw
 import type { NetworkLedger, SatelliteNetworkConfig, SiteLedger } from '../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import { sampledPageFiles } from '../../skills/test-audit-satellite-network/scripts/audit-core';
 import { distRoute } from '../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
+import { reviewEnvelopePath } from '../../workspaces/seo/satellite-network/lib/network-paths';
 import { serveStatic } from '../../skills/_shared/libraries/static-http.mjs';
 import { commandResultAsync } from '../../skills/test-audit-satellite-network/scripts/audit-io';
 
@@ -793,6 +794,9 @@ function runGatePhase(
     scriptLogRel: string | null;
     receiptRepairsAbs: string;
     receiptLogRel: string;
+    // network-review-verify legs: the handoff carries no outputs.report_dir
+    // and the script runs one-arg (network id from inputs.network_id).
+    canonicalEnvelope?: boolean;
   },
 ): GateRun {
   const { enteredAt } = readWorkspacePhase(paths);
@@ -812,14 +816,21 @@ function runGatePhase(
       network_root: paths.networkOut,
     },
     verified_inputs: ['network_root'],
-    outputs: {
-      report_dir: path.dirname(input.scriptRepairsAbs),
-      log_path: input.receiptLogRel,
-    },
+    outputs: input.canonicalEnvelope === true
+      ? { log_path: input.receiptLogRel }
+      : {
+        report_dir: path.dirname(input.scriptRepairsAbs),
+        log_path: input.receiptLogRel,
+      },
     user_confirmation: { proceed: true },
   });
   const openedAt = Math.max(Date.now(), enteredAt + 1);
-  const run = spawnBun(ctx, [input.gateScript, input.networkId, handoffAbs]);
+  const run = spawnBun(
+    ctx,
+    input.canonicalEnvelope === true
+      ? [input.gateScript, handoffAbs]
+      : [input.gateScript, input.networkId, handoffAbs],
+  );
   const completedAt = Date.now();
   if (run.code !== 0) {
     writeJson(path.join(ctx.consumer.root, input.receiptLogRel.slice(1)), {
@@ -1472,7 +1483,8 @@ async function stageFirstBuild(ctx: ReplayCtx): Promise<void> {
     gateSkill: REVIEW_GATE_SKILL,
     gateScript: REVIEW_VERIFY_SCRIPT,
     gateId: 'network-review-verify-gate-1',
-    scriptRepairsAbs: path.join(paths.artifactRoot, '08-review', 'repairs.json'),
+    scriptRepairsAbs: reviewEnvelopePath(paths.artifactRoot),
+    canonicalEnvelope: true,
     scriptLogRel: repoRel(ctx.consumer.root, path.join(paths.artifactRoot, '08-review', 'logs', 'network-review-verify-gate-1.log.json')),
     receiptRepairsAbs: path.join(paths.controlRoot, 'network-review-verify', 'repairs.network-review-verify-gate-1.json'),
     receiptLogRel: repoRel(ctx.consumer.root, path.join(paths.controlRoot, 'network-review-verify', 'network-review-verify-gate-1.log.json')),
@@ -1797,7 +1809,8 @@ async function updateRunToGate(ctx: ReplayCtx, tag: string, opts: { atPhase?: st
     gateSkill: REVIEW_GATE_SKILL,
     gateScript: REVIEW_VERIFY_SCRIPT,
     gateId: 'network-review-verify-gate-' + tag,
-    scriptRepairsAbs: path.join(paths.artifactRoot, '08-review', 'repairs.json'),
+    scriptRepairsAbs: reviewEnvelopePath(paths.artifactRoot),
+    canonicalEnvelope: true,
     scriptLogRel: repoRel(ctx.consumer.root, path.join(paths.artifactRoot, '08-review', 'logs', 'network-review-verify-gate-' + tag + '.log.json')),
     receiptRepairsAbs: path.join(paths.controlRoot, 'network-review-verify', 'repairs.network-review-verify-gate-' + tag + '.json'),
     receiptLogRel: repoRel(ctx.consumer.root, path.join(paths.controlRoot, 'network-review-verify', 'network-review-verify-gate-' + tag + '.log.json')),

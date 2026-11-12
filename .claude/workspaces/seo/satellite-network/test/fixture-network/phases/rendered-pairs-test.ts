@@ -701,15 +701,13 @@ export async function runPhase(): Promise<void> {
       $schema: "handoff-v1",
       id: "rendered-pairs-verify",
       phase: "network-review-verify",
+      inputs: { network_id: PAIR_NET },
       outputs: {
         log_path:
           "seo/satellite-network/" + PAIR_NET + "/08-review/logs/rendered-pairs-verify.log.json",
       },
     });
-    const envelope = await verify.verifyRenderedReview(
-      PAIR_NET,
-      gateHandoffPath,
-    );
+    const envelope = await verify.verifyRenderedReview(gateHandoffPath);
 
     const blocked = readJson<
       Array<{ site: string; revision: number; reasons: string[]; at: string }>

@@ -2068,7 +2068,7 @@ export async function expectVerifyGapHalt(name: string, expected: string, findin
     try {
       await stageReviewGapNetwork(findings);
       try {
-        await verifyRenderedReview(REVIEW_GAP_NETWORK, reviewGapGateHandoff());
+        await verifyRenderedReview(reviewGapGateHandoff());
         fail('verifyRenderedReview did not halt');
       } catch (error) {
         if (error instanceof FixtureFail) throw error;
@@ -2308,7 +2308,6 @@ export function reviewGateHandoff(networkId: string, controlRoot: string): strin
       network_root: networkArtifactRoot(networkId)
     },
     outputs: {
-      report_dir: join('seo', 'satellite-network', networkId, '08-review'),
       log_path: join('seo', 'satellite-network', networkId, '08-review', 'logs', 'gate.log.json')
     }
   });
@@ -2491,7 +2490,7 @@ async function expectVerifyHalt(name: string, netId: string, sites: ReviewSiteSp
       await stageReviewNetwork(networkId, controlRoot, sites, reviews, options);
       if (mutate !== undefined) await mutate(networkRoot);
       try {
-        await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+        await verifyRenderedReview(reviewGateHandoff(networkId, controlRoot));
         fail('verifyRenderedReview did not halt');
       } catch (error) {
         if (error instanceof FixtureFail) throw error;
@@ -5227,7 +5226,7 @@ async function run(): Promise<CaseResult[]> {
           'site-2': { result: 'fail', findings: [finding('site-2', 'footer.alignment')] }
         });
         const gatePath = reviewGateHandoff(networkId, controlRoot);
-        const envelope = await verifyRenderedReview(networkId, gatePath);
+        const envelope = await verifyRenderedReview(gatePath);
         if (envelope.repairs.length !== 2) fail('envelope.repairs.length !== 2');
         if (envelope.repairs.some((entry) => entry.kind !== 'chrome' || entry.items.length !== 1)) fail("envelope.repairs.some((entry) => entry.kind !== 'chrome' || entry.items.length !== 1)");
         const byUnit = Object.fromEntries(envelope.repairs.map((entry) => [entry.unit_id, entry.items[0].field]));
@@ -5353,7 +5352,7 @@ async function run(): Promise<CaseResult[]> {
         const peerReview = readJsonFile<SiteReview>(peerReviewPath);
         peerReview.p1 = peerReview.p1.filter((entry) => entry.state !== 'menu-open');
         writeJson(peerReviewPath, peerReview);
-        const envelope = await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+        const envelope = await verifyRenderedReview(reviewGateHandoff(networkId, controlRoot));
         return envelope.repairs.length === 0 && envelope.review_results.every((entry) => entry.result === 'pass') ? 'pass' : fail("envelope.repairs.length === 0 && envelope.review_results.every((entry) => entry.result === 'pass')");
       } finally {
         cleanupReviewNets();
@@ -5481,7 +5480,7 @@ async function run(): Promise<CaseResult[]> {
         (entry as { result: string }).result = 'fail';
         entry.evidence = [{ capture_path: '08-review/capture/home-360-header.json', selector: null, note: 'brand_clipped' }];
         writeJson(reviewPath, review);
-        const envelope = await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+        const envelope = await verifyRenderedReview(reviewGateHandoff(networkId, controlRoot));
         return envelope.repairs.length === 1 && envelope.repairs[0].kind === 'chrome' ? 'pass' : fail('envelope.repairs.length === 1 chrome');
       } finally {
         cleanupReviewNets();
@@ -5500,7 +5499,7 @@ async function run(): Promise<CaseResult[]> {
           'site-1': { result: 'fail', findings: [{ kind: 'chrome', field: 'nav.font_family', failure: 'nav font identical to site-2' }] }
         }, { prepare: true });
         const gatePath = reviewGateHandoff(networkId, controlRoot);
-        const envelope = await verifyRenderedReview(networkId, gatePath);
+        const envelope = await verifyRenderedReview(gatePath);
         if (envelope.repairs.length !== 1 || envelope.repairs[0].unit_id !== 'site-1/chrome' || envelope.repairs[0].kind !== 'chrome') {
           fail("envelope.repairs.length === 1 && envelope.repairs[0].unit_id === 'site-1/chrome' && envelope.repairs[0].kind === 'chrome'");
         }
@@ -5537,7 +5536,7 @@ async function run(): Promise<CaseResult[]> {
         await writeFreshSiteReview(networkId, 'site-2', { result: 'pass', findings: [] });
         await writeNetworkVarietyFindings(networkId, ['site-1', 'site-2']);
 
-        const second = await verifyRenderedReview(networkId, gatePath);
+        const second = await verifyRenderedReview(gatePath);
         if (second.repairs.length !== 0) { fail('second.repairs.length !== 0'); }
         if (second.review_results.some((entry) => entry.result !== 'pass')) fail("second.review_results.some((entry) => entry.result !== 'pass')");
         return second.p2_coverage.length === 2 ? 'pass' : fail('second.p2_coverage.length === 2');
@@ -5573,7 +5572,7 @@ async function run(): Promise<CaseResult[]> {
           deliverable_dir: join('seo', 'satellite-network', networkId, 'deliverables')
         }
       });
-      await verifyRenderedReview(networkId, gatePath);
+      await verifyRenderedReview(gatePath);
       if (!existsSync(join(networkRoot, '08-review', 'repairs.json'))) fail('canonical repairs.json not written');
       if (existsSync(join(networkRoot, 'deliverables', '_variant-review', 'repairs.json'))) fail('envelope written under _variant-review');
       return 'pass' as const;
@@ -5593,11 +5592,11 @@ async function run(): Promise<CaseResult[]> {
         { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }
       ], {});
       const gatePath = reviewGateHandoff(networkId, controlRoot);
-      await verifyRenderedReview(networkId, gatePath);
+      await verifyRenderedReview(gatePath);
       if (!existsSync(join(networkRoot, '08-review', 'repairs.json'))) fail('accepted run wrote no envelope');
       appendFileSync(join(networkRoot, 'site-1', '08-review', 'capture', 'manifest.json'), ' ');
       try {
-        await verifyRenderedReview(networkId, gatePath);
+        await verifyRenderedReview(gatePath);
         fail('verifyRenderedReview did not halt');
       } catch (error) {
         if (error instanceof FixtureFail) throw error;
@@ -5618,7 +5617,7 @@ async function run(): Promise<CaseResult[]> {
           { siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] },
           { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }
         ], {});
-        await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+        await verifyRenderedReview(reviewGateHandoff(networkId, controlRoot));
         const envelopePath = join(networkRoot, '08-review', 'repairs.json');
         const base = readJsonFile<Record<string, unknown>>(envelopePath);
         const badResults = { ...base, review_results: [{ site_id: 'site-1' }] };
@@ -5898,7 +5897,7 @@ async function run(): Promise<CaseResult[]> {
           if (!readFileSync(join(root, '08-review', 'capture', 'manifest.json')).equals(peerManifestBytes[index])) fail("!readFileSync(join(root, '08-review', 'capture', 'manifest.json')).equals(peerManifestBytes[index])");
         }
 
-        const envelope = await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+        const envelope = await verifyRenderedReview(reviewGateHandoff(networkId, controlRoot));
         if (envelope.repairs.length !== 0) fail('envelope.repairs.length !== 0');
         if (envelope.p2_coverage.length !== 6) fail('envelope.p2_coverage.length !== 6'); // 3 pairs x chrome/main
         const coverageKeys = envelope.p2_coverage.map((row) => row.sites.join('+') + ':' + row.region).sort();
@@ -6341,7 +6340,7 @@ async function run(): Promise<CaseResult[]> {
       writeJson(join(networkRoot, '08-review', 'variety-findings.json'), varietyFindingsFixture(networkRoot, ['site-1', 'site-2'], [
         { sites: ['site-2', 'site-1'], same_design: true, reasons: varietyReasons(true) }
       ]));
-      const envelope = await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+      const envelope = await verifyRenderedReview(reviewGateHandoff(networkId, controlRoot));
       const blockedPath = join(networkRoot, '00-network', 'homepage-design-blocked.json');
       if (!existsSync(blockedPath)) fail('blocked report not written for the repaired site');
       const rows = readJsonFile<Array<{ site: string; reasons: string[] }>>(blockedPath);
@@ -6376,7 +6375,7 @@ async function run(): Promise<CaseResult[]> {
       writeJson(join(networkRoot, '08-review', 'variety-findings.json'), varietyFindingsFixture(networkRoot, ['site-1', 'site-2'], [
         { sites: ['site-1', 'site-2'], same_design: true, reasons: varietyReasons(true) }
       ]));
-      const envelope = await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+      const envelope = await verifyRenderedReview(reviewGateHandoff(networkId, controlRoot));
       const blockedPath = join(networkRoot, '00-network', 'homepage-design-blocked.json');
       if (!existsSync(blockedPath)) fail('blocked report not written');
       const rows = readJsonFile<Array<{ site: string; revision: number; reasons: string[] }>>(blockedPath);
@@ -6417,7 +6416,7 @@ async function run(): Promise<CaseResult[]> {
         { sites: ['site-1', 'site-2'], same_design: true, reasons: varietyReasons(true) }
       ]));
       const gatePath = reviewGateHandoff(networkId, controlRoot);
-      const envelope = await verifyRenderedReview(networkId, gatePath);
+      const envelope = await verifyRenderedReview(gatePath);
       const gateLogContent = readFileSync(join(networkRoot, '08-review', 'logs', 'gate.log.json'), 'utf8');
       const stamp = JSON.parse(removeFrontmatter(gateLogContent)) as { repairs?: number };
       if (stamp.repairs !== envelope.repairs.length) fail('stamp.repairs ' + JSON.stringify(stamp.repairs) + ' !== envelope.repairs.length ' + envelope.repairs.length);
@@ -6440,7 +6439,7 @@ async function run(): Promise<CaseResult[]> {
         { sites: ['site-1', 'site-3'], same_design: true, reasons: { ...varietyReasons(true), composition: 'mirrored columns' } },
         { sites: ['site-2', 'site-3'], same_design: false, reasons: varietyReasons(false) }
       ]));
-      const envelope = await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+      const envelope = await verifyRenderedReview(reviewGateHandoff(networkId, controlRoot));
       const request = readJsonFile<{ reasons: string[]; pairs?: Array<[string, string]> }>(join(networkRoot, 'site-1', '05-design-system', 'design-review-request.json'));
       if (request.reasons.length !== 8) fail('merged reasons.length !== 8, got ' + request.reasons.length);
       if (JSON.stringify(request.pairs) !== JSON.stringify([['site-1', 'site-2'], ['site-1', 'site-3']])) fail('merged pairs');
@@ -6466,7 +6465,7 @@ async function run(): Promise<CaseResult[]> {
       ], {
         'site-1': { result: 'fail', findings: [{ kind: 'design', url_path: '/', failure: 'site.css hides the h1 under .nav-menu' }] }
       }, { updateCycles: [varietyCycle('site-1', 'site-2')] });
-      const envelope = await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+      const envelope = await verifyRenderedReview(reviewGateHandoff(networkId, controlRoot));
       const requestPath = join(networkRoot, 'site-1', '05-design-system', 'design-review-request.json');
       if (!existsSync(requestPath)) fail('design request not written for site-1');
       const request = readJsonFile<{ reasons: string[]; pairs: string[][]; source: string }>(requestPath);
@@ -6500,7 +6499,7 @@ async function run(): Promise<CaseResult[]> {
       const review = readJsonFile<Record<string, unknown>>(reviewPath);
       delete ((review.findings as Array<Record<string, unknown>>)[0]).heading;
       writeJson(reviewPath, review);
-      const envelope = await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+      const envelope = await verifyRenderedReview(reviewGateHandoff(networkId, controlRoot));
       const requestPath = join(networkRoot, 'site-1', '05-design-system', 'design-review-request.json');
       if (!existsSync(requestPath)) fail('design request not written on a one-site network');
       const request = readJsonFile<{ reasons: string[]; pairs: string[][]; source: string }>(requestPath);
@@ -6528,7 +6527,7 @@ async function run(): Promise<CaseResult[]> {
       writeJson(join(networkRoot, '08-review', 'variety-findings.json'), varietyFindingsFixture(networkRoot, ['site-1', 'site-2'], [
         { sites: ['site-1', 'site-2'], same_design: true, reasons: varietyReasons(true) }
       ]));
-      const envelope = await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+      const envelope = await verifyRenderedReview(reviewGateHandoff(networkId, controlRoot));
       const requestPath = join(networkRoot, 'site-1', '05-design-system', 'design-review-request.json');
       if (!existsSync(requestPath)) fail('request not written for site-1');
       const request = readJsonFile<{ reasons: string[]; pairs: Array<[string, string]> }>(requestPath);
@@ -6559,7 +6558,7 @@ async function run(): Promise<CaseResult[]> {
       writeJson(join(networkRoot, '08-review', 'variety-findings.json'), varietyFindingsFixture(networkRoot, ['site-1', 'site-2'], [
         { sites: ['site-1', 'site-2'], same_design: true, reasons: varietyReasons(true) }
       ]));
-      const envelope = await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+      const envelope = await verifyRenderedReview(reviewGateHandoff(networkId, controlRoot));
       for (const siteId of ['site-1', 'site-2']) {
         if (existsSync(join(networkRoot, siteId, '05-design-system', 'design-review-request.json'))) fail('request written for spent ' + siteId);
       }
@@ -6595,7 +6594,7 @@ async function run(): Promise<CaseResult[]> {
       ]));
       let message = '';
       try {
-        await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+        await verifyRenderedReview(reviewGateHandoff(networkId, controlRoot));
         fail('verifyRenderedReview did not halt');
       } catch (error) {
         if (error instanceof FixtureFail) throw error;
@@ -6652,7 +6651,7 @@ async function run(): Promise<CaseResult[]> {
       if (!captured.includes('/laser')) fail('/laser uncaptured: ' + captured.join(','));
       if (captured.includes('/filler')) fail('/filler captured: ' + captured.join(','));
       writePhotoVerdicts(networkRoot, 'site-1', photoVerdicts());
-      const envelope = await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+      const envelope = await verifyRenderedReview(reviewGateHandoff(networkId, controlRoot));
       return envelope.review_results.every((entry) => entry.result === 'pass') ? 'pass' : fail(JSON.stringify(envelope.review_results));
     } finally {
       cleanupReviewNets();
@@ -6757,7 +6756,7 @@ async function run(): Promise<CaseResult[]> {
       ]);
       let message = '';
       try {
-        await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+        await verifyRenderedReview(reviewGateHandoff(networkId, controlRoot));
         fail('verifyRenderedReview did not halt');
       } catch (error) {
         if (error instanceof FixtureFail) throw error;
@@ -6783,7 +6782,7 @@ async function run(): Promise<CaseResult[]> {
         [photoSiteWith('site-1', ['laser-bytes', 'filler-bytes']), photoSiteWith('site-2', ['peer-laser', 'peer-filler'])],
         {}, photoCycle('site-1'));
       writePhotoVerdicts(networkRoot, 'site-1', photoVerdicts());
-      const envelope = await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+      const envelope = await verifyRenderedReview(reviewGateHandoff(networkId, controlRoot));
       return envelope.review_results.every((entry) => entry.result === 'pass') ? 'pass' : fail(JSON.stringify(envelope.review_results));
     } finally {
       cleanupReviewNets();
@@ -6796,7 +6795,7 @@ async function run(): Promise<CaseResult[]> {
       await stageReviewNetwork(networkId, controlRoot,
         [{ siteId: 'site-1', emptyPhotosJson: true, pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }],
         {}, photoCycle('site-1'));
-      const envelope = await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+      const envelope = await verifyRenderedReview(reviewGateHandoff(networkId, controlRoot));
       return envelope.review_results.every((entry) => entry.result === 'pass') ? 'pass' : fail(JSON.stringify(envelope.review_results));
     } finally {
       cleanupReviewNets();
@@ -6813,7 +6812,7 @@ async function run(): Promise<CaseResult[]> {
       writeJson(join(networkRoot, '08-review', 'variety-findings.json'), varietyFindingsFixture(networkRoot, ['site-1', 'site-2'], [
         { sites: ['site-1', 'site-2'], same_design: false, reasons: varietyReasons(false) }
       ]));
-      await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+      await verifyRenderedReview(reviewGateHandoff(networkId, controlRoot));
       const manifestPath = join(networkRoot, 'site-1', '05-design-system', 'site-design', 'manifest.json');
       const manifest = readJsonFile<{ acceptance: { design_hash?: string; build_record_hash?: string; review_record?: string } | null }>(manifestPath);
       if (manifest.acceptance === null || manifest.acceptance === undefined) fail('acceptance missing');
@@ -6844,7 +6843,7 @@ async function run(): Promise<CaseResult[]> {
       writeJson(join(networkRoot, '08-review', 'variety-findings.json'), varietyFindingsFixture(networkRoot, ['site-1', 'site-2'], [
         { sites: ['site-1', 'site-2'], same_design: true, reasons: varietyReasons(true) }
       ]));
-      await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+      await verifyRenderedReview(reviewGateHandoff(networkId, controlRoot));
       if (!existsSync(join(networkRoot, 'site-1', '05-design-system', 'design-review-request.json'))) fail('request not written for site-1');
       for (const siteId of ['site-1', 'site-2']) {
         const manifest = readJsonFile<{ acceptance: unknown }>(join(networkRoot, siteId, '05-design-system', 'site-design', 'manifest.json'));
@@ -6888,7 +6887,7 @@ async function run(): Promise<CaseResult[]> {
       writeJson(join(networkRoot, '08-review', 'variety-findings.json'), varietyFindingsFixture(networkRoot, ['site-1', 'site-2'], [
         { sites: ['site-1', 'site-2'], same_design: false, reasons: varietyReasons(false) }
       ]));
-      const envelope: RenderedReviewEnvelope = await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+      const envelope: RenderedReviewEnvelope = await verifyRenderedReview(reviewGateHandoff(networkId, controlRoot));
       if (envelope.repairs.length !== 1) fail('expected the failed review repair');
       const manifest: { acceptance: object | null } = readJsonFile(join(networkRoot, 'site-1', '05-design-system', 'site-design', 'manifest.json'));
       if (manifest.acceptance !== null) fail('failed review received acceptance');
