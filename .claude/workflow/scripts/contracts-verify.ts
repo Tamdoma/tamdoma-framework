@@ -327,6 +327,7 @@ function collectHandoffInputDeclarations(root: string): string[] {
 const SCRIPT_LANE_SKILLS = new Set([
   'admin-factory-update',
   'admin-apply-framework-update',
+  'admin-client-handover',
   'admin-project-init',
   'admin-project-status',
   'admin-schema-sync',
