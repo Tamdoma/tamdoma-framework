@@ -129,6 +129,7 @@ test('live pins match the effort oracle', () => {
   const unpinned = pins.filter((pin) => pin.effort === null).map((pin) => pin.name).sort();
   expect(unpinned).toEqual([
     'admin-apply-framework-update',
+    'admin-client-handover',
     'admin-factory-update',
     'admin-mini-blueprint',
     'admin-project-init',

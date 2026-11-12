@@ -130,6 +130,7 @@ Read [delegation.md](./orchestrator/delegation.md) for the detailed procedure. T
 | /admin-select-blueprint | Select a blueprint inside the active workspace |
 | /admin-project-status | Show current state |
 | /admin-factory-update | Update framework from upstream |
+| /admin-client-handover | Export a client site as a clean handover package |
 
 Transition: run your previous updater one last time before this release. `admin-pre-update-check`, `admin-fetchmerge`, `admin-schema-sync` and `admin-apply-framework-update` are retired as skills; `admin-schema-sync`/`admin-apply-framework-update` are superseded notices and `admin-fetchmerge/scripts/run-root-artifact-merge.ts` runs the updater and stops.
 

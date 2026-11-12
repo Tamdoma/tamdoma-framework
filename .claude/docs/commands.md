@@ -14,6 +14,7 @@ Type these in Claude Code to trigger framework actions.
 | `/admin-mini-blueprint` | Drafts the planner handoff from your typed request and dispatches the mini-blueprint planner | One-off multi-phase work that needs an approved phase plan |
 | `/admin-project-status` | Shows current project state from `config.md` and workspace-aware `state.md`, including mode, phase, active agent, blockers, and next action | Check where you are |
 | `/admin-factory-update` | Single framework update: snapshot owned paths, reinstall when needed, commit | Pulling framework updates |
+| `/admin-client-handover` | Exports a static client site into a clean handover package | Delivering a client's site for independent hosting |
 
 ## Update Commands
 
@@ -24,6 +25,12 @@ The single framework-update command. One run replaces every framework-owned path
 Flags: `--check` previews without writes beyond the fetch and never aborts a merge; `--overwrite` completes a stopped run and records the overwritten edits in the commit body. A stopped run prints `Run /seed-issue with the diff, then rerun with --overwrite`: send the diff first so the fix lands upstream.
 
 Transition: run your previous updater one last time before this release. `admin-pre-update-check`, `admin-fetchmerge`, `admin-schema-sync` and `admin-apply-framework-update` are retired as skills; `admin-schema-sync`/`admin-apply-framework-update` are superseded notices and `admin-fetchmerge/scripts/run-root-artifact-merge.ts` runs the updater and stops.
+
+### /admin-client-handover
+
+Exports a recorded commit of a client repo into a clean handover package: strips framework and agency references, substitutes form ids, localizes media, rewrites the CSP, and produces a buildable `source.zip` with a DEPLOY.md guide and INVENTORY.md record. Static sites only; `preview` refuses server/hybrid output, non-bun.lock lockfiles, emdash dependencies, and missing project files.
+
+Run order is fixed: `preview`, one or more `apply` against a written answers file, then `write`. Everything the script writes stays under `<repo>/.temp/client-handover/`; account transfers, revocations, DNS and domain moves are human steps in the inventory.
 
 ## Deprecated Commands
 
