@@ -384,21 +384,21 @@ test("live-route sources must be exact final URLs derived from dist", () => {
 test("redirect and merged targets must be exact final URLs or terminal files", () => {
   const site = scratchSite({ distFiles: { "index.html": "home", "new.html": "new", "files/guide.pdf": "pdf" } });
   const errors = verifyErrors(site, [
-    { source: "/to-slashed", disposition: "redirect", target: "/new/" },
-    { source: "/to-file", disposition: "redirect", target: "/new.html" },
-    { source: "/legacy", disposition: "merged", target: "/new/" },
+    { source: "/to-slashed", disposition: "redirect", target: "/new/", reason: "Prior content moved to the declared target" },
+    { source: "/to-file", disposition: "redirect", target: "/new.html", reason: "Prior content moved to the declared target" },
+    { source: "/legacy", disposition: "merged", target: "/new/", reason: "Prior content moved to the declared target" },
   ], ["/to-slashed /new/ 301", "/to-file /new.html 301", "/legacy /new/ 301"].join("\n") + "\n");
   assert(errors.some((error) => error.includes("/to-slashed") && error.includes("/new/") && error.endsWith("use /new")), `slashed target should name /new, got ${JSON.stringify(errors)}`);
   assert(errors.some((error) => error.includes("/to-file") && error.includes("/new.html") && error.endsWith("use /new")), `html target should name /new, got ${JSON.stringify(errors)}`);
   assert(errors.some((error) => error.includes("/legacy") && error.endsWith("use /new")), `merged target should follow the same exactness rule, got ${JSON.stringify(errors)}`);
   const passing = verifyReport(site, [
-    { source: "/to-new", disposition: "redirect", target: "/new" },
-    { source: "/to-pdf", disposition: "redirect", target: "/files/guide.pdf" },
-    { source: "/to-home", disposition: "redirect", target: "/" },
+    { source: "/to-new", disposition: "redirect", target: "/new", reason: "Prior content moved to the declared target" },
+    { source: "/to-pdf", disposition: "redirect", target: "/files/guide.pdf", reason: "Prior content moved to the declared target" },
+    { source: "/to-home", disposition: "redirect", target: "/", reason: "Prior content moved to the declared target" },
   ], ["/to-new /new 301", "/to-new/ /new 301", "/to-pdf /files/guide.pdf 301", "/to-pdf/ /files/guide.pdf 301", "/to-home / 301", "/to-home/ / 301"].join("\n") + "\n");
   assert(passing.verdict === "PASS", `exact, terminal and / targets should pass, got ${JSON.stringify(passing.errors)}`);
   const dirSite = scratchSite({ distFiles: { "index.html": "home", "new/index.html": "new" } });
-  const dirErrors = verifyErrors(dirSite, [{ source: "/to-index", disposition: "redirect", target: "/new/index.html" }], "/to-index /new/index.html 301\n");
+  const dirErrors = verifyErrors(dirSite, [{ source: "/to-index", disposition: "redirect", target: "/new/index.html", reason: "Prior content moved to the declared target" }], "/to-index /new/index.html 301\n");
   assert(dirErrors.some((error) => error.includes("/to-index") && error.endsWith("use /new/")), `directory-built index.html target should name /new/, got ${JSON.stringify(dirErrors)}`);
   cleanupSite(site);
   cleanupSite(dirSite);
@@ -406,15 +406,15 @@ test("redirect and merged targets must be exact final URLs or terminal files", (
 
 test("emitted rule sources never shadow built pages; twin forms that are routes are skipped", () => {
   const site = scratchSite({ distFiles: { "index.html": "home", "news.html": "news", "blog.html": "blog" }, pagesFiles: ["index.astro", "news.astro", "blog.astro", "[slug].astro"] });
-  const entries: RedirectEntry[] = [{ source: "/blog/", disposition: "redirect", target: "/news" }];
+  const entries: RedirectEntry[] = [{ source: "/blog/", disposition: "redirect", target: "/news", reason: "Prior content moved to the declared target" }];
   const emitted = runEmit(site, entries);
   assert(emitted === "/blog/ /news 301\n", `emit should write only /blog/ since the twin /blog is a static route, got ${JSON.stringify(emitted)}`);
   const passing = verifyReport(site, entries, emitted);
   assert(passing.verdict === "PASS", `verify should expect only /blog/ and pass, got ${JSON.stringify(passing.errors)}`);
   const dirSite = scratchSite({ distFiles: { "index.html": "home", "news/index.html": "news", "about/index.html": "about", "post-1/index.html": "post" }, pagesFiles: ["index.astro", "news.astro", "about.astro", "[slug].astro"] });
-  const shadowed = verifyErrors(dirSite, [{ source: "/about", disposition: "redirect", target: "/news/" }], "/about /news/ 301\n/about/ /news/ 301\n");
+  const shadowed = verifyErrors(dirSite, [{ source: "/about", disposition: "redirect", target: "/news/", reason: "Prior content moved to the declared target" }], "/about /news/ 301\n/about/ /news/ 301\n");
   assert(shadowed.some((error) => error.includes("/about/") && error.includes("shadows a built page")), `emitted /about/ on the built page should be refused, got ${JSON.stringify(shadowed)}`);
-  const dynamicEntries: RedirectEntry[] = [{ source: "/post-1/", disposition: "redirect", target: "/news/" }];
+  const dynamicEntries: RedirectEntry[] = [{ source: "/post-1/", disposition: "redirect", target: "/news/", reason: "Prior content moved to the declared target" }];
   const dynamicEmission = runEmit(dirSite, dynamicEntries);
   assert(dynamicEmission === "/post-1 /news/ 301\n/post-1/ /news/ 301\n", `emit must not skip a twin matching only a route pattern, got ${JSON.stringify(dynamicEmission)}`);
   const dynamicErrors = verifyErrors(dirSite, dynamicEntries, dynamicEmission);
@@ -426,16 +426,16 @@ test("emitted rule sources never shadow built pages; twin forms that are routes 
 test("emit and verify agree on hand-written _redirects lines", () => {
   const site = scratchSite({ distFiles: { "index.html": "home", "about.html": "about", "new.html": "new" }, pagesFiles: ["index.astro", "new.astro"] });
   const entries: RedirectEntry[] = [
-    { source: "/about/", disposition: "redirect", target: "/about" },
-    { source: "/old", disposition: "redirect", target: "/new" },
-    { source: "/about.html", disposition: "redirect", target: "/about" },
+    { source: "/about/", disposition: "redirect", target: "/about", reason: "Prior content moved to the declared target" },
+    { source: "/old", disposition: "redirect", target: "/new", reason: "Prior content moved to the declared target" },
+    { source: "/about.html", disposition: "redirect", target: "/about", reason: "Prior content moved to the declared target" },
   ];
   const emitted = runEmit(site, entries);
   assert(sortedLines(emitted).join("\n") === ["/about.html /about 301", "/about/ /about 301", "/old /new 301", "/old/ /new 301"].sort().join("\n"), `same-site rows should emit the hand-written forms, got ${JSON.stringify(emitted)}`);
   const report = verifyReport(site, entries, emitted);
   assert(report.verdict === "PASS", `verify should pass the emitted same-site rules, got ${JSON.stringify(report.errors)}`);
   const externalSite = scratchSite({ distFiles: { "index.html": "home", "contact.html": "contact" }, pagesFiles: ["index.astro", "contact.astro"] });
-  const externalEntries: RedirectEntry[] = [{ source: "/about", disposition: "external", target: "https://other.example/about" }];
+  const externalEntries: RedirectEntry[] = [{ source: "/about", disposition: "external", target: "https://other.example/about", reason: "Prior content moved to the declared target" }];
   const externalEmitted = runEmit(externalSite, externalEntries);
   assert(sortedLines(externalEmitted).join("\n") === ["/about https://other.example/about 301", "/about/ https://other.example/about 301"].sort().join("\n"), `external rows should keep both slash forms, got ${JSON.stringify(externalEmitted)}`);
   const externalReport = verifyReport(externalSite, externalEntries, externalEmitted);
@@ -446,7 +446,7 @@ test("emit and verify agree on hand-written _redirects lines", () => {
 
 test("external rows retain both forms when the twin is a static route", () => {
   const site: ScratchSite = scratchSite({ distFiles: { "about.html": "about" }, pagesFiles: ["about.astro"] });
-  const entries: RedirectEntry[] = [{ source: "/about/", disposition: "external", target: "https://other.example/about" }];
+  const entries: RedirectEntry[] = [{ source: "/about/", disposition: "external", target: "https://other.example/about", reason: "Prior content moved to the declared target" }];
   const expected: string = "/about https://other.example/about 301\n/about/ https://other.example/about 301\n";
   try {
     const emitted: string = runEmit(site, entries);
