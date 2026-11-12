@@ -261,7 +261,7 @@ function phaseHandoff(skill: string, phase: string, blueprintName: string, extra
     phase,
     objective: 'phase ' + phase + ' work',
     inputs: {},
-    outputs: { log_path: '/.spec/testing/logs/' + phase + '-' + n + '.md', ...extraOutputs },
+    outputs: { log_path: '/.spec/testing/logs/' + skill + '/2026-11-12-' + phase.replace(/_/g, '-') + '-' + n + '.md', ...extraOutputs },
     ...extra
   };
   const abs = path.join(orchestratorDir(), 'handoffs', 'h-' + n + '-' + phase + '.json');
