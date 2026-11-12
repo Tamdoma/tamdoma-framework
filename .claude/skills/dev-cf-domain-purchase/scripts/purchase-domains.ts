@@ -293,7 +293,7 @@ export async function runPurchase(options: RunPurchaseOptions): Promise<{ ok: tr
   // demands a hosting pool it does not need.
   let accounts: Map<string, CfHostingPoolEntry> | null = null;
   const accountFor = (siteId: string): CfHostingPoolEntry => {
-    accounts ??= assignedHostingAccounts(config, ledger, workSet.map((site) => site.site_id));
+    accounts ??= assignedHostingAccounts(config, ledger, needing.map((site) => site.site_id));
     return accounts.get(siteId) as CfHostingPoolEntry;
   };
   const tokenForLog = async (log: LivePurchaseLog): Promise<string> => {
