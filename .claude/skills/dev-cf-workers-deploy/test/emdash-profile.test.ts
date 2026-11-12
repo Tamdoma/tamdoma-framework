@@ -570,6 +570,22 @@ test("emdash preflight halts WRANGLER_VERSION_MISMATCH on the wrong project-loca
   expect(halt.context.actual).toBe("0.0.1");
 });
 
+test("emdash preflight preserves failed version-probe output byte for byte", async () => {
+  const projectRoot: string = await copyFixtureTree("failed-version-output");
+  try {
+    await installWranglerShim(projectRoot);
+    for (const stdout of ["startup diagnostic\n", ""]) {
+      installSpawnStub([], undefined, (recorded) => ({ ...recorded, stdout, stderr: "", exit_code: 3 }));
+      const halt: DeployHalt = await captureHalt(() => runEmdashPreflight(happyPreflightClient(), preflightAccount(), projectRoot));
+      expect(halt.code).toBe("WRANGLER_VERSION_MISMATCH");
+      expect(halt.message).toBe("WRANGLER_VERSION_MISMATCH: " + stdout);
+      expect(halt.context.exit_code).toBe(3);
+    }
+  } finally {
+    await rm(path.dirname(projectRoot), { recursive: true, force: true });
+  }
+});
+
 test("emdash preflight passes with paid plans, enabled sender, secrets and the pinned wrangler", async () => {
   const projectRoot = await copyFixtureTree("preflight-pass");
   const wranglerBin = await installWranglerShim(projectRoot);
