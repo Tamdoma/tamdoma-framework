@@ -1,12 +1,13 @@
 #!/usr/bin/env bun
 
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import Ajv2020, { type ValidateFunction } from 'ajv/dist/2020';
 import addFormats from 'ajv-formats';
 import { haltCodes, ArtifactJsonParseError, ArtifactValidationError, MissingRequiredFieldError, StatusHalt } from './lib/halt-codes';
 import { skillDataPath } from './lib/paths';
-import { resolveInRepo, resolveRepoPathField } from '../../../hooks/infrastructure/paths';
+import { resolveRepoPathField } from '../../../hooks/infrastructure/paths';
 import { networkArtifactRoot, siteArtifactRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 import type { SatelliteHostingPoolEntry, SiteLedgerDomain } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import { plannedPurchaseSites, siteDomainReady, sitesNeedingPurchase } from '../../dev-cf-domain-purchase/libraries/purchase-approval';
@@ -82,8 +83,17 @@ const personaSchema = {
 
 // The deploy log is read through the deploy step's own runtime schema (the
 // local DeployArtifact/deploySchema pair is gone): schema 1.0.0 and 1.1.0
-// both validate and carry the fields the summary reads.
-const deploySchema = readJson<object>(resolveInRepo('.claude', 'skills', 'dev-cf-pages-deploy', 'data', 'deploy-log.schema.json'));
+// both validate and carry the fields the summary reads. Resolved relative
+// to this module, never through the env-bound repo root: consumer fixture
+// processes bind CLAUDE_PROJECT_DIR to a scratch root that does not carry
+// the sibling skill.
+const deploySchemaPath = join(
+  dirname(dirname(dirname(fileURLToPath(import.meta.url)))),
+  'dev-cf-pages-deploy',
+  'data',
+  'deploy-log.schema.json'
+);
+const deploySchema = readJson<object>(deploySchemaPath);
 
 const auditSchema = {
   type: 'object',
