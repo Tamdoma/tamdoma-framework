@@ -297,6 +297,13 @@ test("c3: WebSockets are blocked and listed without contacting their server", as
   }
 });
 
+test("cli: a dist without built HTML fails instead of passing without exercising a page", async () => {
+  const dist: string = makeDist({ "assets/app.css": "body { color: black; }" });
+  const result: CliResult = await runCli(dist);
+  expect({ exit: result.exit, pages: result.report.pages, reasons: result.report.findings.map((finding: Finding) => finding.reason) })
+    .toEqual({ exit: 1, pages: [], reasons: ["helper_error"] });
+});
+
 test("cli: usage exit 2 without a dist argument", async () => {
   const { exit } = await runCli();
   expect(exit).toBe(2);
