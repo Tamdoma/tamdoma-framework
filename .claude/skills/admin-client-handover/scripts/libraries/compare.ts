@@ -17,7 +17,8 @@ const diffHunks = (oldFile: string | null, newFile: string | null): { hunks: str
   args.push(a, b);
   const res = run('diff', args);
   const lines = res.stdout.split('\n');
-  const hunks = lines.filter((line) => line.startsWith('@@'));
+  const firstHunk: number = lines.findIndex((line: string): boolean => line.startsWith('@@'));
+  const hunks: string[] = firstHunk === -1 ? [] : lines.slice(firstHunk);
   const changedLines = lines.filter((line) => (line.startsWith('+') || line.startsWith('-')) && !line.startsWith('+++') && !line.startsWith('---'));
   return { hunks, changedLines };
 };
