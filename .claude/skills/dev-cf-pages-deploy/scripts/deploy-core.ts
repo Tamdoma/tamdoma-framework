@@ -695,7 +695,7 @@ const resetPendingAttempt = async (run: DeploymentRun, pending: DeployPending, d
 export const reconcilePendingSite = async (
   handoffInput: string | SatelliteHandoff,
   pending: DeployPending,
-): Promise<"finished" | "reset"> => {
+): Promise<"finished" | "reset" | "cleaned"> => {
   const run = await prepareRun(handoffInput, true);
   run.pending = pending;
   const siteId = run.handoff.inputs.site_id;
@@ -718,7 +718,7 @@ export const reconcilePendingSite = async (
   };
   try {
     const active = await readActiveDeployment(run, pending.worker_name);
-    const activated = async (): Promise<"finished" | "reset"> => {
+    const activated = async (): Promise<"finished" | "reset" | "cleaned"> => {
       const activeVersionId = (active as { version_id: string }).version_id;
       const distNow = await treeHash(run.distPath, []);
       const recordNow = pending.attempted_build_record_hash === ""
@@ -741,7 +741,7 @@ export const reconcilePendingSite = async (
         ) {
           await rm(path.join(run.handoff.inputs.site_root, DEPLOY_PENDING_PATH), { force: true });
           run.pending = null;
-          return "finished";
+          return "cleaned";
         }
         await resetPendingAttempt(run, pending, true);
         return "reset";
