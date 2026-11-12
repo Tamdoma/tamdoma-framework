@@ -11,6 +11,7 @@ import {
   PAGE_KINDS,
   type PageKind,
 } from "../../../workspaces/seo/satellite-network/lib/satellite-vocabulary";
+import { reviewEnvelopePath } from "../../../workspaces/seo/satellite-network/lib/network-paths";
 import { writeJsonAtomic } from "./atomic-write";
 import type { CaptureState } from "./satellite-site-capture";
 import { buildRecordPath } from "./build-record";
@@ -163,9 +164,6 @@ export function siteReviewPath(siteRoot: string): string {
 
 const captureManifestPath = (siteRoot: string): string =>
   path.join(siteRoot, "08-review", "capture", "manifest.json");
-
-const reviewEnvelopePath = (networkRoot: string): string =>
-  path.join(networkRoot, "08-review", "repairs.json");
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === "object" && !Array.isArray(value);

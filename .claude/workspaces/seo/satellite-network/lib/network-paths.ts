@@ -29,3 +29,9 @@ export function siteArtifactRoot(networkId: string, siteId: string): string {
   return join(networkArtifactRoot(networkId), siteId);
 }
 
+// The one rendered-review envelope path: every writer removes and writes and
+// every reader reads <networkRoot>/08-review/repairs.json through this.
+export function reviewEnvelopePath(networkRoot: string): string {
+  return join(networkRoot, '08-review', 'repairs.json');
+}
+
