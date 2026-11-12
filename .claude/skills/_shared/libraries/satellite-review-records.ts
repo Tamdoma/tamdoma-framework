@@ -10,7 +10,7 @@ import path from "node:path";
 import Ajv2020 from "ajv/dist/2020";
 import { load as loadYaml } from "js-yaml";
 import { sha256, stableJsonForHash } from "../../../hooks/infrastructure/hash-canonical";
-import { hashedAssetHref, loadPhotosFile } from "../../dev-render-satellite/scripts/site-dist";
+import { hashedAssetHref, loadPhotosFile } from "../../dev-render-satellite/scripts/photos-file";
 import {
   PAGE_KINDS,
   type PageKind,
