@@ -1557,8 +1557,9 @@ describe('pretool-skill-write-destination', () => {
   function emitHandoff(): string {
     return writeHandoff('emit', 'dev-build-redirects', 'emit-only', {
       approved_redirect_map_path: APPROVED_PATH,
-      public_redirects_path: PUBLIC_REDIRECTS_PATH
-    }, ['approved_redirect_map_path', 'public_redirects_path'], 'artifact');
+      public_redirects_path: PUBLIC_REDIRECTS_PATH,
+      pages_root: PAGES_ROOT
+    }, ['approved_redirect_map_path', 'public_redirects_path', 'pages_root'], 'artifact');
   }
 
   function verifyHandoff(): string {

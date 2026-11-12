@@ -1145,6 +1145,7 @@ describe('input-manifest-vocabulary', () => {
     'dev-build-emdash/add-offer/add-offer-schema:offer_slug',
     'dev-build-emdash/end-offer/end-offer:offer_slug',
     'dev-build-redirects/phases/emit-map:approved_redirect_map_path',
+    'dev-build-redirects/phases/emit-map:pages_root',
     'dev-build-redirects/phases/emit-map:public_redirects_path',
     'dev-build-redirects/phases/propose-map:existing_url_inventory_path',
     'dev-build-redirects/phases/propose-map:mapping_decisions_authoring_path',
@@ -6507,8 +6508,8 @@ describe('handoff-schema-write-destination', () => {
       name: 'emit',
       skill: 'dev-build-redirects',
       route: 'emit-only',
-      fixtureInputs: {},
-      ordinaryInputs: ['approved_redirect_map_path'],
+      fixtureInputs: { pages_root: WD_REL('pages-root/') },
+      ordinaryInputs: ['approved_redirect_map_path', 'pages_root'],
       destinationKeys: ['public_redirects_path'],
       creates: ['approved-redirect-map.json']
     },
