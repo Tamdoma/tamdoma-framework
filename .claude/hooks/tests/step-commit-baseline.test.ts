@@ -299,7 +299,7 @@ test('C2: a pre-existing file the step changed is held; proven siblings commit; 
   const held = heldFiles();
   expect(String(held['out-c2/pre.txt']?.reason), 'hold names the file and reason').toContain('changed since baseline: untracked');
   expect(String(held['out-c2/stale.txt']?.reason), 'hold names the dirty-tracked file').toContain('changed since baseline');
-  expect(held['out-c2/new.txt'], 'committed file is not a hold').toBeUndefined();
+  expect(held['out-c2/new.txt']?.reason, 'committed file enters as phase-close evidence').toBe('commit pending at phase close');
   expect(readStatePhase(), 'phase progressed despite the hold').toBe('gate-phase');
 });
 
