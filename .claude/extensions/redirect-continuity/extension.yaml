@@ -9,8 +9,10 @@ phases:
     checkpoint: false
     scope: redirect-inventory
     inputs:
-      scope: crawl
+      scope: redirect-inventory
       existing_url_inventory_path: /.spec/workspaces/[workspace]/deliverables/testing/redirect-continuity/[project]/existing-url-inventory.json
+      url_lists_root: /.spec/workspaces/[workspace]/deliverables/testing/redirect-continuity/[project]/url-lists/
+      approved_redirect_map_path: /.spec/workspaces/[workspace]/deliverables/development/redirect-continuity/[project]/approved-redirect-map.json
     route: redirect-inventory
   - name: redirect-map-proposal
     skill: dev-build-redirects

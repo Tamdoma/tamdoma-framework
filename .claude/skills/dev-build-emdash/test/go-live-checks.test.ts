@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { dump as dumpYaml } from "js-yaml";
@@ -194,7 +194,7 @@ test("AC1 every fetch hits cloudflare-dns.com and every curl carries --resolve",
   expect(fetchRec.urls.length).toBe(2);
   for (const url of fetchRec.urls) {
     expect(new URL(url).hostname).toBe("cloudflare-dns.com");
-    expect(url).toContain("type=A");
+    expect(url).toContain("type=1");
   }
   expect(fetchRec.urls[0]).toContain("name=" + DOMAIN);
   expect(fetchRec.urls[1]).toContain("name=" + WORKERS_HOST);
@@ -225,6 +225,69 @@ test("AC1 every fetch hits cloudflare-dns.com and every curl carries --resolve",
     expect(argv[hIdx + 1]).toMatch(/^authorization: bearer /i);
     expect(argv[hIdx + 1]).toContain(TOKEN);
   }
+});
+
+const CNAME_FIRST_FIXTURE = path.resolve(
+  import.meta.dir,
+  "../../_shared/libraries/cf-transport/test-fixtures/doh/cloudflare-www.github.com-A.json",
+);
+
+// DoH fetch that serves `domainBody` for DOMAIN and DOH_WORKERS_PAYLOAD for
+// WORKERS_HOST; any other name gets NXDOMAIN.
+const makeCnameDohFetch = (domainBody: string): typeof fetch => {
+  const fn = (async (input: string | URL | Request): Promise<Response> => {
+    const parsed = new URL(String(input));
+    if (parsed.hostname !== "cloudflare-dns.com") return new Response("unexpected host", { status: 404 });
+    const name = parsed.searchParams.get("name");
+    const body = name === DOMAIN ? domainBody : name === WORKERS_HOST ? JSON.stringify(DOH_WORKERS_PAYLOAD) : null;
+    if (body === null) return new Response(JSON.stringify({ Status: 3 }), { status: 200, headers: { "Content-Type": "application/dns-json" } });
+    return new Response(body, { status: 200, headers: { "Content-Type": "application/dns-json" } });
+  }) as unknown as typeof fetch;
+  return fn;
+};
+
+test("go-live pins the type-A address when a CNAME precedes it in the DoH answer", async () => {
+  const fix = await writeFixture({});
+  await writeR6Project(fix.dir);
+  const fixtureBody = await readFile(CNAME_FIRST_FIXTURE, "utf8");
+  const spawnRec = { argvs: [] as string[][] };
+  await verifyGoLive({
+    domain: DOMAIN, goLiveEvidencePath: fix.evidencePath, deployConfigPath: fix.configPath,
+    adminUserId: ADMIN_ID, token: TOKEN, fetchImpl: makeCnameDohFetch(fixtureBody),
+    spawnImpl: makeSpawn(r6Routes(), spawnRec, { crawlExit: 0 }),
+    projectRoot: fix.dir, contentDeps: r6Content({}),
+  });
+  const resolveArgs = spawnRec.argvs.flatMap((argv: string[]) => argv.filter((a: string) => a.startsWith(DOMAIN + ":443:")));
+  expect(resolveArgs.length).toBeGreaterThan(0);
+  for (const spec of resolveArgs) expect(spec).toBe(DOMAIN + ":443:140.82.121.3");
+});
+
+test("go-live fails GO_LIVE_DNS_FAILED when the answer holds no type-A record", async () => {
+  const fix = await writeFixture({});
+  await writeR6Project(fix.dir);
+  const spawnRec = { argvs: [] as string[][] };
+  const err = await captureCoded(() => verifyGoLive({
+    domain: DOMAIN, goLiveEvidencePath: fix.evidencePath, deployConfigPath: fix.configPath,
+    adminUserId: ADMIN_ID, token: TOKEN,
+    fetchImpl: makeCnameDohFetch(JSON.stringify({ Status: 0, Answer: [{ name: DOMAIN + ".", type: 5, TTL: 60, data: "github.com." }] })),
+    spawnImpl: makeSpawn(r6Routes(), spawnRec, { crawlExit: 0 }),
+    projectRoot: fix.dir, contentDeps: r6Content({}),
+  }));
+  expect(err.code).toBe("GO_LIVE_DNS_FAILED");
+});
+
+test("go-live fails GO_LIVE_DNS_FAILED on a DoH HTTP failure", async () => {
+  const fix = await writeFixture({});
+  await writeR6Project(fix.dir);
+  const spawnRec = { argvs: [] as string[][] };
+  const failingFetch = (async (): Promise<Response> => new Response("upstream error", { status: 500 })) as unknown as typeof fetch;
+  const err = await captureCoded(() => verifyGoLive({
+    domain: DOMAIN, goLiveEvidencePath: fix.evidencePath, deployConfigPath: fix.configPath,
+    adminUserId: ADMIN_ID, token: TOKEN, fetchImpl: failingFetch,
+    spawnImpl: makeSpawn(r6Routes(), spawnRec, { crawlExit: 0 }),
+    projectRoot: fix.dir, contentDeps: r6Content({}),
+  }));
+  expect(err.code).toBe("GO_LIVE_DNS_FAILED");
 });
 
 test("AC2 missing evidence halts before any poll", async () => {

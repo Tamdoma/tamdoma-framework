@@ -47,10 +47,10 @@ function writeFile(filePath: string, content: string): void {
 }
 
 function writeSkill(name: string, pinned: boolean): void {
-  const pin = pinned ? '\nmodel: claude-opus-5-5\neffort: medium' : '';
+  const pin = pinned ? 'claude-opus-5-5' : 'claude-haiku-5-5';
   writeFile(
     path.join(TEMP_ROOT, '.claude', 'skills', name, 'SKILL.md'),
-    '---\nname: ' + name + '\nversion: "1.0.0"\ndescription: "Gate-runner fixture"' + pin + '\nargument-kind: handoff\noutput-type: log\n---\n\n# ' + name + '\n'
+    '---\nname: ' + name + '\nversion: "1.0.0"\ndescription: "Gate-runner fixture"\nmodel: ' + pin + '\neffort: medium\ncontext: fork\nargument-kind: handoff\noutput-type: log\n---\n\n# ' + name + '\n'
   );
 }
 
@@ -747,21 +747,30 @@ test('t9b-recordless-direct: a never-admitted recordless completion records unru
 
 test('t8a-recheck: a blocked claimed record replays through gates executed by recheck-completion', () => {
   clearStateArtifacts();
-  const { handoff, log, sessionId, toolUseId } = admitPlain('recheck');
-  writeSuccessLog(log, PLAIN);
-  const post = runPosttool(PLAIN, handoff, { session_id: sessionId, tool_use_id: toolUseId });
-  expect(post.status, describeSpawn(post)).toBe(0);
-  const dispatch = dispatchFor(handoff);
+  // The pinned fork path carries real effort evidence: the SubagentStop
+  // claims and completes the dispatch blocked on unrun gates, so recheck
+  // re-judges it as a fork replay rather than needing a transcript-free
+  // route a pinned skill could never legitimately take.
+  const run = forkDispatch('recheck', PINNED);
+  expect(runHandbackReceipt(run.sessionId, run.agentId).status).toBe(0);
+  const stop = runSubagentStop({
+    session_id: run.sessionId, agent_id: run.agentId,
+    last_assistant_message: 'DONE\nLog: ' + run.log + '\nCoverage: complete',
+    agent_transcript_path: run.forkTranscript,
+    effort: { level: 'high' }
+  });
+  expect(stop.status, 'stop exit: ' + stop.stderr).toBe(0);
+  const dispatch = dispatchFor(run.handoff);
   expect(String(dispatch?.failure_evidence ?? ''), 'the attempt blocked on unrun gates').toContain('unrun');
   clearMarks();
 
   const recheck = spawnScript('hooks/scripts/recheck-completion.ts',
-    ['--step', PLAIN, '--session', sessionId, '--window', dispatch.window_key, '--opened_at', String(dispatch.opened_at)]);
+    ['--step', PINNED, '--session', run.sessionId, '--window', dispatch.window_key, '--opened_at', String(dispatch.opened_at)]);
   expect(markerNames().sort(), 'recheck executed the missing gates').toEqual(['gate-a', 'gate-b']);
   const runs = gateRuns();
   expect(runs.length).toBe(2);
   for (const gateRun of runs) {
-    expect(gateRun.session, 'recheck stamps the attempt session').toBe(sessionId);
+    expect(gateRun.session, 'recheck stamps the attempt session').toBe(run.sessionId);
     expect(gateRun.opened_at, 'recheck stamps the attempt opened_at').toBe(dispatch.opened_at);
     expect(gateRun.outcome?.kind).toBe('passed');
   }

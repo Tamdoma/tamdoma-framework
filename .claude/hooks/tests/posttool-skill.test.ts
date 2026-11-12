@@ -4,6 +4,7 @@ import { spawnSync, type SpawnSyncReturns } from 'child_process';
 import { afterAll, test as runTest, expect } from 'bun:test';
 import { createTempProjectRoot } from './harness/temp-project-root';
 import { resetHookState } from './harness/index';
+import type { SkillDispatch } from '../infrastructure/hook-state';
 
 const SOURCE_ROOT = path.resolve(__dirname, '..', '..', '..');
 const project = createTempProjectRoot('posttool-skill-');
@@ -17,6 +18,74 @@ const {
   readHookState
 } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
 const { normalizeRepoRelative } = require('../infrastructure/paths') as typeof import('../infrastructure/paths');
+
+// The nine inline skills the registry carries: no `context: fork`. The seven
+// positional admin skills plus the two handoff skills whose record and
+// declared-output window must stay open past the inline call.
+const INLINE_HANDOFF_SKILLS = ['dev-build-emdash', 'dev-build-redirects'];
+const INLINE_POSITIONAL_SKILLS = [
+  'admin-apply-framework-update',
+  'admin-factory-update',
+  'admin-mini-blueprint',
+  'admin-project-init',
+  'admin-project-status',
+  'admin-schema-sync',
+  'admin-select-blueprint',
+  'admin-select-extensions'
+];
+
+function writeRealInlineSkills(): void {
+  for (const name of [...INLINE_HANDOFF_SKILLS, ...INLINE_POSITIONAL_SKILLS]) {
+    const dest = path.join(TEMP_ROOT, '.claude', 'skills', name);
+    fs.mkdirSync(dest, { recursive: true });
+    fs.copyFileSync(
+      path.join(SOURCE_ROOT, '.claude', 'skills', name, 'SKILL.md'),
+      path.join(dest, 'SKILL.md')
+    );
+  }
+}
+
+// The record and declared-output window the pretool admission writes for a
+// handoff skill: one dispatch record keyed on the normalized handoff path.
+function inlinePaths(skillName: string): { handoffRel: string; logRel: string } {
+  return {
+    handoffRel: `.spec/orchestrator/handoffs/${skillName}-run.json`,
+    logRel: `.spec/testing/logs/${skillName}/run.md`
+  };
+}
+
+function openInlineDispatch(skillName: string, sessionId: string): string {
+  const { handoffRel, logRel } = inlinePaths(skillName);
+  writeFile(handoffRel, `${JSON.stringify({
+    $schema: 'handoff-v1',
+    id: skillName + '-run',
+    mode: 'direct',
+    skill: skillName,
+    inputs: {},
+    outputs: { log_path: '/' + logRel },
+    user_confirmation: { proceed: true }
+  }, null, 2)}\n`);
+  openDeclaredOutputWindow(normalizeRepoRelative(handoffRel), {
+    handoff_path: '/' + handoffRel,
+    exact_paths: [logRel],
+    directory_roots: []
+  }, Date.now(), {
+    session_id: sessionId,
+    skill: skillName,
+    log_path: '/' + logRel,
+    tool_use_id: 'tu-' + skillName
+  });
+  return normalizeRepoRelative(handoffRel);
+}
+
+function inlineDispatchRecord(skillName: string): Record<string, any> | undefined {
+  invalidateCache();
+  return (readHookState(true) as Record<string, any>).skill_dispatches?.[normalizeRepoRelative(inlinePaths(skillName).handoffRel)];
+}
+
+function inlineWindowOpen(skillName: string): boolean {
+  return readHookState(true).active_declared_output_windows?.[normalizeRepoRelative(inlinePaths(skillName).handoffRel)] !== undefined;
+}
 
 const SKILL_NAME = 'test-completion-log';
 const POSITIONAL_SKILL = 'test-positional-pin';
@@ -375,6 +444,53 @@ test('inline pinned dispatch defers completion into pending_inline_completions',
   expect(readEvidenceRecords(), 'deferred dispatch records no evidence yet').toEqual([]);
   invalidateCache();
   expect(readHookState(true).step_commits ?? [], 'deferred dispatch records no step commit').toEqual([]);
+});
+
+test('recheck cannot complete a pinned fork skill while its host-inline interval is pending', () => {
+  const skillName: string = 'dev-build-astro';
+  const sessionId: string = 'sess-pinned-recheck';
+  const toolUseId: string = 'tu-' + skillName;
+  const { handoffRel, logRel }: { handoffRel: string; logRel: string } = inlinePaths(skillName);
+  writeFile(`.claude/skills/${skillName}/SKILL.md`, fs.readFileSync(
+    path.join(SOURCE_ROOT, '.claude/skills', skillName, 'SKILL.md'), 'utf8'
+  ));
+  const windowKey: string = openInlineDispatch(skillName, sessionId);
+  mutateHookStateStrict((state) => {
+    state.skill_dispatches![windowKey].expected_pin = EXPECTED_PIN;
+  });
+  const transcript: string = writeTranscript('pinned-recheck', [toolResultEntry(sessionId, toolUseId)]);
+  const launched: SpawnSyncReturns<string> = runHook({ skill: skillName, args: handoffRel }, {
+    tool_output: 'launched',
+    session_id: sessionId,
+    tool_use_id: toolUseId,
+    transcript_path: transcript
+  });
+  expect(launched.status, launched.stderr).toBe(0);
+  expect(inlineDispatchRecord(skillName)?.forked).toBe(false);
+  expect(Object.keys(pendingInline())).toEqual([sessionId + ':' + toolUseId]);
+  writeFile(logRel, `---\nskill: ${skillName}\nresult: DONE\ncoverage: complete\nunits: []\ninventory: []\n---\n\n# log\n`);
+
+  const replay: SpawnSyncReturns<string> = spawnSync('bun', [
+    path.join(SOURCE_ROOT, '.claude/hooks/scripts/recheck-completion.ts'), '--step', skillName
+  ], {
+    cwd: TEMP_ROOT,
+    encoding: 'utf8',
+    timeout: 15000,
+    env: {
+      ...process.env,
+      CLAUDE_PROJECT_DIR: TEMP_ROOT,
+      TAMDOMA_TEST_SPEC_ROOT: path.join(TEMP_ROOT, '.spec'),
+      TAMDOMA_TEST_MODE: 'true'
+    }
+  });
+  expect(replay.status, replay.stdout + replay.stderr).toBe(1);
+  const record: SkillDispatch = readHookState(true).skill_dispatches![windowKey];
+  expect(record.claimed_at).toBeUndefined();
+  expect(record.completed_at).toBeUndefined();
+  expect(record.completion_outcome).toBeUndefined();
+  expect(Object.keys(pendingInline())).toEqual([sessionId + ':' + toolUseId]);
+  expect(inlineWindowOpen(skillName)).toBe(true);
+  expect(readEvidenceRecords()).toEqual([]);
 });
 
 test('inline deferral reconciles to verified on the next Skill dispatch with one completion', () => {
@@ -870,6 +986,81 @@ test('a completion writes no pending-log state and later Read and Skill calls ar
   const next = runPretoolHook(sessionId, 'tu-no-gate', transcript, HANDOFF2_REL);
   expect(next.status, `next Skill exit: ${next.stderr}`).toBe(0);
   expect(next.stdout + next.stderr, 'no log-read warning or refusal').not.toContain('pending-log');
+});
+
+test('an inline handoff Skill call runs no completion, keeps record and window open, and prints nothing', () => {
+  writeRealInlineSkills();
+  for (const skillName of INLINE_HANDOFF_SKILLS) {
+    const sessionId = 'sess-inline-' + skillName;
+    const { handoffRel, logRel } = inlinePaths(skillName);
+    openInlineDispatch(skillName, sessionId);
+
+    const result = runHook({ skill: skillName, args: handoffRel }, {
+      tool_output: 'DONE\nLog: /' + logRel,
+      session_id: sessionId,
+      tool_use_id: 'tu-' + skillName
+    });
+    expect(result.status, `posttool exit for ${skillName}: ${result.stderr}`).toBe(0);
+    expect(result.stdout, `no PostToolUse output for ${skillName}: ${result.stdout}`).toBe('');
+    const record = inlineDispatchRecord(skillName);
+    expect(record?.forked, `${skillName} record stamped forked:false`).toBe(false);
+    expect(record?.claimed_at, `${skillName} record unclaimed`).toBe(undefined);
+    expect(record?.completed_at, `${skillName} record not completed`).toBe(undefined);
+    expect(record?.completion_outcome, `${skillName} no outcome`).toBe(undefined);
+    expect(inlineWindowOpen(skillName), `${skillName} window stays open`).toBe(true);
+  }
+});
+
+test('an inline Skill call still delivers completion notices other dispatches queued', () => {
+  writeRealInlineSkills();
+  const sessionId = 'sess-inline-notices';
+  const skillName = 'dev-build-emdash';
+  const { handoffRel } = inlinePaths(skillName);
+  openInlineDispatch(skillName, sessionId);
+  mutateHookStateStrict((state) => {
+    const key = 'queued-sibling:1000';
+    state.retired_completion_notices = state.retired_completion_notices || {};
+    state.retired_completion_notices[key] = {
+      window_key: 'queued-sibling',
+      opened_at: 1000,
+      session_id: sessionId,
+      skill: 'test-completion-log',
+      handoff_path: '',
+      log_path: '',
+      completed_at: Date.now(),
+      notice_pending: true,
+      notice_line: 'Skill test-completion-log passed — log: .spec/testing/logs/sib.md'
+    };
+  });
+
+  const result = runHook({ skill: skillName, args: handoffRel }, {
+    tool_output: 'DONE',
+    session_id: sessionId,
+    tool_use_id: 'tu-' + skillName
+  });
+  expect(result.status, `posttool exit: ${result.stderr}`).toBe(0);
+  const context = deliveredContext(result.stdout, 'PostToolUse');
+  expect(context).toContain('test-completion-log');
+  const record = inlineDispatchRecord(skillName);
+  expect(record?.completed_at, 'inline record still not completed').toBe(undefined);
+  expect(inlineWindowOpen(skillName), 'inline window still open').toBe(true);
+});
+
+test('a recordless Skill call on each inline positional skill leaves nothing and prints nothing', () => {
+  writeRealInlineSkills();
+  for (const skillName of INLINE_POSITIONAL_SKILLS) {
+    const result = runHook({ skill: skillName, args: 'status --all' }, {
+      tool_output: 'done',
+      session_id: 'sess-pos-' + skillName,
+      tool_use_id: 'tu-pos-' + skillName
+    });
+    expect(result.status, `posttool exit for ${skillName}: ${result.stderr}`).toBe(0);
+    expect(result.stdout, `no PostToolUse output for ${skillName}: ${result.stdout}`).toBe('');
+  }
+  invalidateCache();
+  const state = readHookState(true) as Record<string, any>;
+  expect(state.skill_dispatches ?? {}, 'no dispatch record created').toEqual({});
+  expect(state.completed_notices ?? {}, 'no completion notices queued').toEqual({});
 });
 
 test('hook state holding legacy pending-log keys loads and the keys have no effect', () => {

@@ -2,12 +2,12 @@
 name: verify/redirect-continuity
 parent_skill: test-verify
 version: "1.0.0"
-description: Independently prove that every eligible crawled HTML and PDF server path is classified and the rebuilt static redirect file matches the approved map.
+description: Independently prove that every eligible prior HTML and PDF server path is classified and the rebuilt static redirect file matches the approved map.
 inputs:
   required:
     - key: existing_url_inventory_path
       type: path
-      description: Canonical crawled-200 URL inventory.
+      description: Canonical old-site URL inventory, built from a crawl and/or supplied URL lists.
     - key: approved_redirect_map_path
       type: path
       description: Frozen approved redirect map.
@@ -44,6 +44,6 @@ bun .claude/skills/test-verify/scripts/verify-redirect-continuity.ts \
   --wrangler-config <wrangler_config_path>
 ```
 
-The verifier may import the versioned schemas but must not import emitter generation code. It fails on any unclassified eligible crawled HTML and PDF server path, stale or missing built redirect file, noncanonical path-only emitted source, semantic rule defect, chain, loop, nonterminal internal target, budget overflow, or custom Worker route shape. A confirmed `excluded` URL is listed visibly in the coverage report but is not by itself blocking.
+The verifier may import the versioned schemas but must not import emitter generation code. It fails on any unclassified eligible prior HTML and PDF server path, stale or missing built redirect file, noncanonical path-only emitted source, semantic rule defect, chain, loop, nonterminal internal target, budget overflow, or custom Worker route shape. A confirmed `excluded` URL is listed visibly in the coverage report but is not by itself blocking.
 
-coverage_basis: scope=census; surface=eligible crawled HTML and PDF server paths classified against the approved redirect map and every emitted _redirects rule; renditions=public/_redirects, dist/_redirects, rebuilt dist file tree (the JSON report carries coverage_basis enforced by redirect-coverage-report.schema.json)
+coverage_basis: scope=census; surface=eligible prior HTML and PDF server paths classified against the approved redirect map and every emitted _redirects rule; renditions=public/_redirects, dist/_redirects, rebuilt dist file tree (the JSON report carries coverage_basis enforced by redirect-coverage-report.schema.json)

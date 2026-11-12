@@ -23,6 +23,7 @@ import {
   handoffWritePaths,
   isNeverForked,
   collectDeniedDispatches,
+  readLiveHeldFiles,
   reconcileDeniedDispatchesInState,
   recordNeedsPositionReconcile,
   TRANSCRIPT_RECONCILE_COMMAND,
@@ -837,7 +838,12 @@ export function decide(
   const enteredAt = snapshot.phaseEnteredAt as number;
 
   if (fromPhase.checkpoint) {
-    return refuse(`phase ${args.from} is a checkpoint phase: it advances on the operator approval path (checkpoint approve), not advance-phase.ts`);
+    // Still-open dispatch records close through their own recheck command;
+    // name it so the refusal line is executable.
+    const openCheckpointRecords = blueprintPhaseRecords(state, blueprint, args.from)
+      .filter((entry) => entry.record.completed_at === undefined)
+      .map((entry) => recordReplayHint(entry.record));
+    return refuse(`phase ${args.from} is a checkpoint phase: it advances on the operator approval path (checkpoint approve), not advance-phase.ts${openCheckpointRecords.join('')}`);
   }
 
   const needsManifest = fromPhase.parallelizable === true;
@@ -862,7 +868,12 @@ export function decide(
     const completed = records.filter((entry) =>
       entry.record.completed_at !== undefined && entry.record.opened_at > enteredAt);
     if (completed.length === 0) {
-      return refuse('this phase advances from its completion');
+      // Open records are the reason nothing completed; name each one's
+      // executable recheck instead of leaving the operator to find it.
+      const openRecords = records
+        .filter((entry) => entry.record.completed_at === undefined)
+        .map((entry) => recordReplayHint(entry.record));
+      return refuse(`this phase advances from its completion${openRecords.join('')}`);
     }
     const unfinished = records.filter((entry) => entry.record.completed_at === undefined);
     if (unfinished.length > 0) {
@@ -1001,6 +1012,9 @@ function main(): void {
         });
       } catch (error) {
         process.stdout.write(`advance-phase: step commit warning: ${error instanceof Error ? error.message : String(error)}\n`);
+      }
+      for (const line of readLiveHeldFiles().lines) {
+        process.stdout.write(line + '\n');
       }
       process.exit(0);
       break;

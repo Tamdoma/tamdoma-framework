@@ -12,7 +12,9 @@ import { normalizeNewlines, rewriteFrontmatter, splitFrontmatter } from './front
 import { blueprintHandoffForRecord, buildWalkReceipt, walkReceiptPath } from './walk-receipt';
 import { parseHandoffFile } from './handoff';
 import { sameBlueprintIdentity } from './blueprint-resolution';
-import { commitStepOutputs, resolveStepOutputs } from './step-commit';
+import { applyHeldFiles, commitStepOutputs, resolveStepOutputs } from './step-commit';
+import type { HeldEntryInput } from './step-commit';
+import { loadGitConfig } from './git-config';
 import { commitSourcesFor } from './step-baseline';
 import {
   computePhaseSlots,
@@ -756,7 +758,29 @@ export function deleteBlueprintPhaseRecords(
   const records = state.skill_dispatches ?? {};
   const deleted: string[] = [];
   for (const [key, record] of Object.entries(records)) {
-    if (!attributed(blueprintHandoffForRecord(record))) continue;
+    const handoff = blueprintHandoffForRecord(record);
+    if (handoff === null || !attributed(handoff)) continue;
+    // Every deleted record's commit evidence lands in held_files before the
+    // record departs: its frozen files as file entries, its unproven roots as
+    // root entries, all stamped 'commit pending at phase close'. replace:false
+    // keeps the completion's own hold reasons where one already wrote. No git
+    // call: commitSourcesFor reads only record and handoff fields and
+    // loadGitConfig reads YAML.
+    if (loadGitConfig().enabled) {
+      const sources = commitSourcesFor(record, resolveStepOutputs(handoff));
+      const step = record.work_identity?.phase ?? handoff.phase!;
+      const commitKey = `dispatch:${key}:${record.opened_at}`;
+      const entries: HeldEntryInput[] = [];
+      for (const file of sources.files) {
+        entries.push({ path: file.path, kind: 'file', reason: 'commit pending at phase close', step, skill: record.skill, commit_key: commitKey });
+      }
+      for (const unproven of sources.unproven) {
+        for (const root of unproven.roots) {
+          entries.push({ path: root, kind: 'root', reason: 'commit pending at phase close', step, skill: record.skill, commit_key: commitKey });
+        }
+      }
+      applyHeldFiles(state, entries, false);
+    }
     delete records[key];
     deleted.push(key);
   }

@@ -20,6 +20,15 @@ afterEach(async () => {
   }
 });
 
+// The fake wrangler lives at <fixture root>/node_modules/.bin/wrangler, the
+// path production resolves through repoRoot(). Each fixture binds that root
+// in-process via TAMDOMA_WRANGLER_ROOT (withFixtureWranglerRoot); spawned runs
+// use CLAUDE_PROJECT_DIR instead.
+export type WranglerStub =
+  | { kind: "replay" }
+  | { kind: "none" }
+  | { kind: "static"; stdout: string; stderr?: string; exit?: number };
+
 export type Fixture = {
   root: string;
   siteRoot: string;
@@ -28,6 +37,7 @@ export type Fixture = {
   ledgerPath: string;
   handoffPath: string;
   binDir: string;
+  wranglerCallsPath: string;
 };
 
 const writeJson = async (filePath: string, value: object): Promise<void> => {
@@ -35,7 +45,7 @@ const writeJson = async (filePath: string, value: object): Promise<void> => {
   await writeFile(filePath, `${JSON.stringify(value, null, 2)}\n`);
 };
 
-export const createFixture = async (name: string, options: { dryRun?: boolean; skipLiveness?: boolean; state?: SiteState; siteId?: string; strategy?: "round_robin" | "sticky"; hostingLabel?: string } = {}): Promise<Fixture> => {
+export const createFixture = async (name: string, options: { dryRun?: boolean; skipLiveness?: boolean; state?: SiteState; siteId?: string; strategy?: "round_robin" | "sticky"; hostingLabel?: string; wrangler?: WranglerStub } = {}): Promise<Fixture> => {
   const siteId = options.siteId ?? "site-1";
   const networkId = "test-network-2026-q2";
   const root = await mkdtemp(path.join(os.tmpdir(), `dev-cf-pages-deploy-${name}-`));
@@ -47,7 +57,8 @@ export const createFixture = async (name: string, options: { dryRun?: boolean; s
   process.env.TAMDOMA_TEST_SPEC_ROOT = path.join(root, ".spec");
   const ledgerPath = networkLedgerPath(networkId);
   const handoffPath = path.join(root, "handoff.json");
-  const binDir = path.resolve(root, "bin");
+  const binDir = path.join(root, "node_modules", ".bin");
+  const wranglerCallsPath = path.join(root, "wrangler-calls.log");
   await mkdir(path.join(dist, "_astro"), { recursive: true });
   await writeFile(path.join(dist, "index.html"), [
     "<!doctype html>",
@@ -175,13 +186,39 @@ export const createFixture = async (name: string, options: { dryRun?: boolean; s
   });
   await mkdir(binDir, { recursive: true });
   const shimPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "wrangler-shim.mjs");
-  await writeFile(path.join(binDir, "wrangler.cmd"), `@echo off\r\nif not defined WRANGLER_REPLAY_CASE set WRANGLER_REPLAY_CASE=p1-deploy-first\r\nbun "${shimPath}" %*\r\n`);
-  const shimWrapperPath = path.join(binDir, "wrangler");
-  // Satellite and pitch sites are always new Workers: the first-deploy case
-  // unless the test overrides WRANGLER_REPLAY_CASE.
-  await writeFile(shimWrapperPath, `#!/usr/bin/env sh\nWRANGLER_REPLAY_CASE="\${WRANGLER_REPLAY_CASE:-p1-deploy-first}" bun "${shimPath}" "$@"\n`);
-  await chmod(shimWrapperPath, 0o755);
-  return { root, siteRoot, networkRoot, configPath, ledgerPath, handoffPath, binDir };
+  const stub = options.wrangler ?? { kind: "replay" };
+  if (stub.kind !== "none") {
+    // Satellite and pitch sites are always new Workers: the first-deploy
+    // case unless the test overrides WRANGLER_REPLAY_CASE. Every argv is
+    // logged so tests prove this binary, not a PATH wrangler, ran.
+    const body = stub.kind === "static"
+      ? `printf '%s' ${JSON.stringify(stub.stdout)}\nprintf '%s' ${JSON.stringify(stub.stderr ?? "")} >&2\nexit ${stub.exit ?? 0}`
+      : `WRANGLER_REPLAY_CASE="\${WRANGLER_REPLAY_CASE:-p1-deploy-first}" bun "${shimPath}" "$@"`;
+    await writeFile(path.join(binDir, "wrangler.cmd"), `@echo off\r\necho %* >> "${wranglerCallsPath}"\r\nbun "${shimPath}" %*\r\n`);
+    const shimWrapperPath = path.join(binDir, "wrangler");
+    await writeFile(shimWrapperPath, `#!/usr/bin/env sh\necho "$@" >> "${wranglerCallsPath}"\n${body}\n`);
+    await chmod(shimWrapperPath, 0o755);
+  }
+  return { root, siteRoot, networkRoot, configPath, ledgerPath, handoffPath, binDir, wranglerCallsPath };
+};
+
+// Production resolves wrangler at <root>/node_modules/.bin/wrangler where
+// the root comes from TAMDOMA_WRANGLER_ROOT (see wrangler-bin.ts), so an
+// in-process run binds the fixture root for its duration only. repoRoot()
+// itself keeps the real root: canonical "/<repo-rel>" handoff inputs
+// resolve through it.
+export const withFixtureWranglerRoot = async <T>(fixture: { root: string }, run: () => Promise<T>): Promise<T> => {
+  const previous = process.env.TAMDOMA_WRANGLER_ROOT;
+  process.env.TAMDOMA_WRANGLER_ROOT = fixture.root;
+  try {
+    return await run();
+  } finally {
+    if (previous === undefined) {
+      delete process.env.TAMDOMA_WRANGLER_ROOT;
+    } else {
+      process.env.TAMDOMA_WRANGLER_ROOT = previous;
+    }
+  }
 };
 
 export type ShutdownFixture = {
@@ -206,7 +243,7 @@ export const createShutdownFixture = async (name: string, options: { receiptAcco
   const dist = path.join(siteRoot, "07-build", "dist");
   const handoffPath = path.join(root, "shutdown-handoff.json");
   const outputLogPath = path.join(root, "shutdown.log");
-  const binDir = path.resolve(root, "bin");
+  const binDir = path.join(root, "node_modules", ".bin");
   const wranglerCallsPath = path.join(root, "wrangler-calls.log");
   const wranglerConfigPath = path.join(root, "wrangler-config.jsonc");
   await mkdir(dist, { recursive: true });

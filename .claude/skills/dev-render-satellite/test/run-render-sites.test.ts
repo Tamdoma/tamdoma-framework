@@ -105,6 +105,7 @@ interface ChildResult {
 		pairSites?: string[];
 		site1SiteRenderCompleted?: boolean;
 		site1Record?: boolean;
+		networkBuildSiteIds?: Array<string | null>;
 	};
 	deploy?: { ok: boolean; distHash?: string; code?: string; message?: string };
 	deployMutations?: Record<
@@ -156,6 +157,7 @@ const ledgerOf = (root: string) =>
 			phase: string;
 			site_id: string | null;
 			status: string;
+			input_hash: string;
 			output_hash: string;
 			deliverables: string[];
 			error: string | null;
@@ -211,6 +213,25 @@ describe("dev-render-satellite e2e", () => {
 			(entry) => entry.phase === "network-build",
 		);
 		expect(networkBuild[networkBuild.length - 1]?.status).toBe("completed");
+		// status-facts criterion 3: one completed network-build entry per
+		// target, each with the run's hashes and report path, so a subset
+		// rerun cannot clear an excluded site's failure.
+		const completedBuilds = networkBuild.filter(
+			(entry) => entry.status === "completed",
+		);
+		expect(completedBuilds.map((entry) => entry.site_id).sort()).toEqual([
+			"site-1",
+			"site-2",
+			"site-3",
+			"site-4",
+		]);
+		for (const entry of completedBuilds) {
+			expect(entry.input_hash).toBe(completedBuilds[0]?.input_hash);
+			expect(entry.output_hash).toBe(completedBuilds[0]?.output_hash);
+			expect(entry.output_hash).toMatch(/^[a-f0-9]{64}$/);
+			expect(entry.deliverables).toEqual(completedBuilds[0]?.deliverables);
+			expect(entry.deliverables[0] ?? "").toContain("render-sites.md");
+		}
 		for (const siteId of ["site-1", "site-2", "site-3", "site-4"]) {
 			const dist = join(siteDir(root, siteId), "07-build", "dist");
 			// favicon-audit criterion 1: each per-site payload carries the site's
@@ -683,6 +704,10 @@ describe("dev-render-satellite e2e", () => {
 		expect(cycle?.renderedSites).toEqual(["site-1"]);
 		expect(cycle?.site1Record).toBe(true);
 		expect(cycle?.site1SiteRenderCompleted).toBe(true);
+		// status-facts criterion 3: the subset build writes its completed
+		// network-build entry for site-1 only, so site-2's earlier failure
+		// would remain uncovered.
+		expect(cycle?.networkBuildSiteIds).toEqual(["site-1"]);
 		expect(cycle?.site2?.distBefore).toBe(cycle?.site2?.distAfter);
 		expect(JSON.stringify(cycle?.site2?.entriesBefore)).toBe(
 			JSON.stringify(cycle?.site2?.entriesAfter),

@@ -39,8 +39,8 @@ Use dry-run when checking a network before a write, testing renderer changes, or
 ## Report Blocks
 
 - Network header: network id, current ledger state, geography, package tier, generated time, and partial-render count.
-- Site table: one row per site with state, type, domain/live URL, audit status, halt reason, and next action.
-- Per-site detail: expandable cards for persona, domain, deploy, audit, drip, rendered-review result plus staleness and evidence link, and recommended next action.
+- Site table: one row per site with state, type, domain, hosting account (planned pair, deploy record, pick-halt code, or "no purchase planned"), live URL, audit status, and halt reason.
+- Per-site detail: expandable cards for persona, domain, deploy, audit, drip, rendered-review result plus staleness and evidence link, recommended next action with the halt text, and warnings.
 - Maintenance: network-level maintenance posture and drip cadence signals.
 - Risk register: static framework risks plus render-time entries such as `partial_render_active`.
 

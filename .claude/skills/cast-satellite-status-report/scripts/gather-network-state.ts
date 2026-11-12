@@ -1,12 +1,19 @@
 #!/usr/bin/env bun
 
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import Ajv2020, { type ValidateFunction } from 'ajv/dist/2020';
+import addFormats from 'ajv-formats';
 import { haltCodes, ArtifactJsonParseError, ArtifactValidationError, MissingRequiredFieldError, StatusHalt } from './lib/halt-codes';
 import { skillDataPath } from './lib/paths';
 import { resolveRepoPathField } from '../../../hooks/infrastructure/paths';
-import { networkArtifactRoot, siteArtifactRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
+import { networkArtifactRoot, reviewEnvelopePath, siteArtifactRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
+import type { SatelliteHostingPoolEntry, SiteLedgerDomain } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
+import { plannedPurchaseSites, siteDomainReady, sitesNeedingPurchase } from '../../dev-cf-domain-purchase/libraries/purchase-approval';
+import { DomainPurchaseHalt } from '../../dev-cf-domain-purchase/libraries/domain-purchase-core';
+import { DeployHalt } from '../../dev-cf-pages-deploy/scripts/libraries/halt-codes';
+import type { DeployLog } from '../../dev-cf-pages-deploy/scripts/libraries/contracts';
 import { parseReviewEnvelopeValue, parseSiteReviewValue, reviewFreshnessSync, siteReviewPath, ReviewRecordHalt, type RenderedReviewEnvelope } from '../../_shared/libraries/satellite-review-records';
 import { readHandoff, readJson, resolvePaths, stateModelVersion, type NetworkLifecycleState, type NetworkState, type PartialRenderSite, type RiskEntry, type SiteLifecycleState, type SiteReviewBlock, type SiteState, type StatusHandoff } from './lib/state-types';
 
@@ -15,20 +22,30 @@ interface NetworkConfig {
   geography: { city: string; region: string };
   package: { size: number; tier: string };
   cross_link_mode: string;
+  sites: Array<{ site_id: string }>;
+  infrastructure?: {
+    cf_hosting_pool?: SatelliteHostingPoolEntry[];
+    cf_deploy_rotation_strategy?: 'round_robin' | 'sticky';
+  };
+  per_site_overrides?: Array<{ site_id: string; overrides: { cf_hosting_label?: string } }>;
 }
 
 interface Ledger {
   network_id: string;
   current_state: NetworkLifecycleState;
   tear_down_state?: string;
+  update_cycles?: unknown;
   sites: Array<{
     site_id: string;
     site_type: string;
     current_state: SiteLifecycleState;
     artifact_root: string;
-    domain: null | { name: string; status: string };
+    domain: SiteLedgerDomain | null;
     live_url?: string;
     deploy_log?: string;
+    halt_reason?: string;
+    cf_hosting_label?: string;
+    cf_account_id?: string;
   }>;
   phase_log: Array<{ site_id: string | null; error: string | null; phase: string; status: string }>;
 }
@@ -37,12 +54,6 @@ interface PersonaArtifact {
   business_name: string;
   tone?: string;
   biography?: string;
-}
-
-interface DeployArtifact {
-  deployment_id?: string;
-  live_url?: string;
-  cf_account_label?: string;
 }
 
 interface AuditArtifact {
@@ -70,15 +81,19 @@ const personaSchema = {
   }
 };
 
-const deploySchema = {
-  type: 'object',
-  additionalProperties: true,
-  properties: {
-    deployment_id: { type: 'string' },
-    live_url: { type: 'string' },
-    cf_account_label: { type: 'string' }
-  }
-};
+// The deploy log is read through the deploy step's own runtime schema (the
+// local DeployArtifact/deploySchema pair is gone): schema 1.0.0 and 1.1.0
+// both validate and carry the fields the summary reads. Resolved relative
+// to this module, never through the env-bound repo root: consumer fixture
+// processes bind CLAUDE_PROJECT_DIR to a scratch root that does not carry
+// the sibling skill.
+const deploySchemaPath = join(
+  dirname(dirname(dirname(fileURLToPath(import.meta.url)))),
+  'dev-cf-pages-deploy',
+  'data',
+  'deploy-log.schema.json'
+);
+const deploySchema = readJson<object>(deploySchemaPath);
 
 const auditSchema = {
   type: 'object',
@@ -117,6 +132,7 @@ const dripSchema = {
 };
 
 const ajv = new Ajv2020({ strict: false, allErrors: true });
+addFormats(ajv);
 
 const artifactValidators = new Map<object, ValidateFunction>([
   [personaSchema, ajv.compile(personaSchema)],
@@ -135,10 +151,11 @@ export function gatherNetworkState(handoff: StatusHandoff): NetworkState {
   const partials: PartialRenderSite[] = [];
   const proposal = readOptionalArtifact<DripProposalArtifact>(join(paths.networkRoot, 'drip-proposal.json'), dripSchema, ledger.network_id, partials);
   const generatedAt = handoff.inputs.frozen_time_iso || new Date().toISOString();
+  const accounts = purchaseAccountView(ledger, config);
   const sites = ledger.sites.map((site): SiteState => {
     const siteRoot = resolveSiteRoot(paths.networkRoot, ledger.network_id, site);
     try {
-      return gatherSite(site, ledger, siteRoot, envelope, partials, proposal);
+      return gatherSite(site, ledger, config, siteRoot, envelope, partials, proposal, accounts.get(site.site_id));
     } catch (error) {
       if (error instanceof ArtifactJsonParseError || error instanceof ArtifactValidationError || error instanceof MissingRequiredFieldError) {
         partials.push({
@@ -175,11 +192,56 @@ export function gatherNetworkState(handoff: StatusHandoff): NetworkState {
   return state;
 }
 
+interface PlannedAccount {
+  account: string;
+  plannedDomain: string | null;
+  warning: string | null;
+}
+
+// DeployHalt is matched by this code list only: the class also carries
+// unrelated deploy codes, which must propagate like any other error.
+const PICK_HALT_CODES: ReadonlySet<string> = new Set(['EMPTY_HOSTING_POOL', 'INVALID_HOSTING_LABEL', 'POOL_ACCOUNT_DRIFT', 'STICKY_REQUIRES_LABEL']);
+
+// One network-wide derivation of the planned purchase set with its assigned
+// pool entries — the same function the gate's approval records, so the
+// pre-purchase account view equals what approval writes. A listed pick halt
+// degrades to the code and message in each member's account cell and
+// warnings instead of failing the render; anything else propagates.
+function purchaseAccountView(ledger: Ledger, config: NetworkConfig): Map<string, PlannedAccount> {
+  try {
+    return new Map(plannedPurchaseSites(ledger, config).map((site): [string, PlannedAccount] => [
+      site.site_id,
+      { account: `${site.cf_hosting_label} (${site.account_id})`, plannedDomain: site.name, warning: null }
+    ]));
+  } catch (error) {
+    const listed = error instanceof DomainPurchaseHalt && error.code === 'PURCHASE_ACCOUNT_UNASSIGNED'
+      ? error
+      : error instanceof DeployHalt && PICK_HALT_CODES.has(error.code)
+        ? error
+        : null;
+    if (listed === null) throw error;
+    const text = listed.message.startsWith(`${listed.code}: `) ? listed.message : `${listed.code}: ${listed.message}`;
+    return new Map(sitesNeedingPurchase(ledger, config).map((site): [string, PlannedAccount] => [
+      site.site_id,
+      { account: text, plannedDomain: site.domain.name, warning: text }
+    ]));
+  }
+}
+
+// Sites outside the purchase set never see a simulated pick: the ledger
+// label wins, then the config override, then the no-purchase marker.
+function accountForSite(site: Ledger['sites'][number], config: NetworkConfig, planned: PlannedAccount | undefined): string {
+  if (planned !== undefined) return planned.account;
+  return site.cf_hosting_label
+    ?? config.per_site_overrides?.find((override) => override.site_id === site.site_id)?.overrides.cf_hosting_label
+    ?? 'no purchase planned';
+}
+
 // The review envelope lives at <network_root>/08-review/repairs.json; the
 // report reads it read-only through the domain-owned parser. Absent envelope
 // means a 0.3.0-contract network: every site's review block renders null.
 function readReviewEnvelope(networkRoot: string): RenderedReviewEnvelope | null {
-  const envelopePath = join(networkRoot, '08-review', 'repairs.json');
+  const envelopePath = reviewEnvelopePath(networkRoot);
   if (!existsSync(envelopePath)) return null;
   return parseReviewEnvelopeValue(JSON.parse(readFileSync(envelopePath, 'utf8')));
 }
@@ -215,33 +277,54 @@ function gatherSiteReview(site: Ledger['sites'][number], siteRoot: string, envel
   };
 }
 
-function gatherSite(site: Ledger['sites'][number], ledger: Ledger, siteRoot: string, envelope: RenderedReviewEnvelope | null, partials: PartialRenderSite[], proposal: DripProposalArtifact | null): SiteState {
+function gatherSite(site: Ledger['sites'][number], ledger: Ledger, config: NetworkConfig, siteRoot: string, envelope: RenderedReviewEnvelope | null, partials: PartialRenderSite[], proposal: DripProposalArtifact | null, planned: PlannedAccount | undefined): SiteState {
   const personaPath = join(siteRoot, '01-persona', 'persona.json');
   const persona = readArtifact<PersonaArtifact>(personaPath, personaSchema);
-  const deploy = readOptionalArtifact<DeployArtifact>(join(siteRoot, '09-deploy', 'deploy_log.json'), deploySchema, site.site_id, partials);
+  const deploy = readOptionalArtifact<DeployLog>(join(siteRoot, '09-deploy', 'deploy_log.json'), deploySchema, site.site_id, partials);
   const audit = readOptionalArtifact<AuditArtifact>(join(siteRoot, '08-audit', 'deploy-readiness.json'), auditSchema, site.site_id, partials);
-  const siteLog = ledger.phase_log.filter((entry) => entry.site_id === site.site_id);
+  // A phase-log entry covers a site when it names the site, or when it is a
+  // completed site_id: null entry (legacy whole-network runs) — a null
+  // failed entry covers no site. For each phase the latest covering entry
+  // decides whether that phase still reports a failure.
+  const siteLog = ledger.phase_log.filter((entry) => entry.site_id === site.site_id || (entry.site_id === null && entry.status === 'completed'));
   const latestByPhase = new Map<string, number>();
   siteLog.forEach((entry, index) => {
     latestByPhase.set(entry.phase, index);
   });
-  const halt = siteLog.filter((entry, index) => entry.status === 'failed' && latestByPhase.get(entry.phase) === index).at(-1)?.error || null;
+  const phaseHalt = siteLog.filter((entry, index) => entry.status === 'failed' && latestByPhase.get(entry.phase) === index).at(-1)?.error || null;
+  // The ledger row's halt_reason (writeHaltReasons for operator rejection
+  // and halts) wins over a stale phase-log error.
+  const halt = site.halt_reason ?? phaseHalt;
+  // Account precedence: a listed pick halt shows its code text; a member
+  // still waiting on purchase shows the derivation's assigned pair; a
+  // deployed site (valid log, domain ready) shows the recorded deploy
+  // account; anything else falls back to ledger label, override, then the
+  // no-purchase marker.
+  const account = planned?.warning
+    ?? (deploy !== null && siteDomainReady(site)
+      ? `${deploy.cf_hosting_label} (${deploy.cf_account_id})`
+      : accountForSite(site, config, planned));
   return {
     site_id: site.site_id,
     site_type: site.site_type,
     current_state: site.current_state,
     domain_name: site.domain?.name || null,
+    planned_domain: planned?.plannedDomain ?? null,
+    account,
     live_url: deploy?.live_url || site.live_url || null,
     artifact_root: siteRoot,
     business_name: persona.business_name,
     tone: persona.tone || 'not recorded',
     biography: persona.biography || 'not recorded',
-    deploy_summary: deploy === null ? 'not yet deployed' : `${deploy.deployment_id || 'deployment'} on ${deploy.cf_account_label || 'account'}`,
+    deploy_summary: deploy === null ? 'not yet deployed' : `${deploy._deployment_id ?? 'dry run'} on ${deploy.cf_hosting_label} (${deploy.cf_account_id})`,
     audit_status: audit?.overall_status || 'audit pending',
     drip_summary: dripSummary(proposal, site.site_id),
     next_recommended_action: nextAction(site.current_state, halt, audit?.overall_status || null, ledger.network_id, ledger.current_state, ledger.tear_down_state ?? null),
     halt_reason: halt,
-    warnings: partials.filter((entry) => entry.site_id === site.site_id).map((entry) => entry.error_message),
+    warnings: [
+      ...partials.filter((entry) => entry.site_id === site.site_id).map((entry) => entry.error_message),
+      ...(planned?.warning === null || planned?.warning === undefined ? [] : [planned.warning])
+    ],
     review: gatherSiteReview(site, siteRoot, envelope, partials)
   };
 }
@@ -263,6 +346,8 @@ function fallbackSite(site: Ledger['sites'][number], siteRoot: string, message: 
     next_recommended_action: 'Inspect malformed source artifact',
     halt_reason: message,
     warnings: [message],
+    planned_domain: null,
+    account: 'partial render',
     review: null
   };
 }

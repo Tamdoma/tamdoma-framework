@@ -1082,6 +1082,7 @@ const chainGateHandoff = (ctx: RunCtx, name: string): string => {
     $schema: 'handoff-v1',
     id: 'chain-' + name.replace(/\.json$/, ''),
     phase: 'network-review-verify',
+    inputs: { network_id: CHAIN_NETWORK_ID },
     outputs: { log_path: 'seo/satellite-network/' + CHAIN_NETWORK_ID + '/08-review/logs/' + name.replace(/\.json$/, '') + '.log.json' }
   });
   return path;
@@ -1151,7 +1152,7 @@ export const replayChainReviewLeg = async (
   const prevLighthousePin = process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION;
   process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION = readJson<ChainEvidenceManifest>(CHAIN_AUDIT_MANIFEST).versions.lighthouse;
   try {
-    await verifyMod.verifyRenderedReview(CHAIN_NETWORK_ID, chainGateHandoff(ctx, legName + '.json'));
+    await verifyMod.verifyRenderedReview(chainGateHandoff(ctx, legName + '.json'));
   } finally {
     if (prevLighthousePin === undefined) delete process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION;
     else process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION = prevLighthousePin;

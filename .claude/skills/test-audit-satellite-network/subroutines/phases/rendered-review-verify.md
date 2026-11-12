@@ -10,16 +10,13 @@ description: |
   pre-gate STATUS.html, and stamps the gate handoff log.
 inputs:
   required:
-    - key: network_id
-      type: string
-      description: "Satellite network id; resolves the ledger, config, and <repo>/seo/satellite-network/<network_id> artifact root."
     - key: gate_handoff_path
       type: path
-      description: "Gate handoff JSON whose id the envelope binds to and whose outputs.log_path receives the gate log. The script writes that file itself as a log-facts contract log (skill/result/coverage frontmatter over the JSON stamp line); the worker writes no second log. outputs.report_dir should name <network_root>/08-review so the advance-phase C3 search finds repairs.json."
+      description: "Gate handoff JSON whose inputs.network_id names the network, whose id the envelope binds to and whose outputs.log_path receives the gate log. The script writes that file itself as a log-facts contract log (skill/result/coverage frontmatter over the JSON stamp line); the worker writes no second log."
 outputs:
   - key: repairs_envelope
     type: path
-    description: "<network_root>/08-review/repairs.json (absent on any HALT)."
+    description: "<network_root>/08-review/repairs.json (absent on a HALT before the envelope write; a failure after the write leaves this run's envelope, re-verified on the next run)."
   - key: status_report
     type: path
     description: "<network_root>/09-network/STATUS.html plus .status-report.json."
@@ -36,7 +33,7 @@ Gate the rendered review: compare, parse, freshness, findings, merge. Determinis
 1. Run from the repository root:
 
 ```bash
-bun .claude/skills/test-audit-satellite-network/scripts/verify-rendered-review.ts <network_id> <gate_handoff_path>
+bun .claude/skills/test-audit-satellite-network/scripts/verify-rendered-review.ts <gate_handoff_path>
 ```
 
 2. The script reruns the network comparison in-process over every existing `08-audit/per-site-comparison-payload.json`; it accepts `overall_status: pass` or `skipped` (a below-`network_comparison_min_sites` comparison has nothing pairwise to judge) and halts otherwise before a review is read.
@@ -63,7 +60,7 @@ On a passing verify (after the envelope write) every designed site no `same_desi
 
 ## Halts
 
-- `HALT: INVALID_GATE_HANDOFF`: handoff unreadable or missing id.
+- `HALT: INVALID_GATE_HANDOFF`: handoff unreadable, missing id, or inputs.network_id not a non-empty string.
 - `HALT: SITE_REVIEW_MISSING` / `SITE_REVIEW_STALE` / `SITE_REVIEW_INVALID` / `PEER_REVIEW_STALE`.
 - `HALT: REVIEW_MENU_EVIDENCE_MISSING: site=<id>: no menu-open P1 entry`.
 - `HALT: REVIEW_CAPTURE_RECAPTURE: site=<id>` (missing capture, measured file or required field; recapture the named site).

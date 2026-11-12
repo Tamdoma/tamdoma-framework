@@ -11,12 +11,13 @@
  * freezes as a hold naming the missing proof.
  */
 
+import * as fs from 'fs';
 import { loadGitConfig } from './git-config';
-import { gitStatusPorcelain, gitStageFiles, gitCommitOnly, sanitizeCommitMessage } from './git-ops';
+import { gitStatusPorcelain, gitLsFilesTracked, gitStageFiles, gitCommitOnly, sanitizeCommitMessage } from './git-ops';
 import type { GitResult } from './git-ops';
 import { mutateHookStateStrict, readHookState } from './hook-state-core';
 import { tryMarkStepCommitted } from './hook-state-tracking';
-import { normalizeRepoRelative } from './paths';
+import { normalizeRepoRelative, resolveRepoPathField } from './paths';
 import { parseHandoffFile } from './handoff';
 import { canonicalJson } from './residue-triage';
 import {
@@ -29,7 +30,7 @@ import {
   resolveStepOutputs,
   sha256Artifact
 } from './step-baseline';
-import type { AttemptRecord, FrozenStepFile, HookStateData, SkillDispatch, WorkIdentity } from './hook-state-core';
+import type { AttemptRecord, FrozenStepFile, HeldFileEntry, HookStateData, SkillDispatch, WorkIdentity } from './hook-state-core';
 
 export { captureStepBaseline, resolveStepOutputs } from './step-baseline';
 
@@ -344,14 +345,79 @@ function pushHold(holds: StepCommitHold[], heldPaths: Set<string>, path: string,
   holds.push({ path, reason });
 }
 
-function printHolds(key: string, holds: StepCommitHold[], sha: string | null, subject: string | null): void {
-  for (const hold of holds) {
-    console.error(`[step-commit] ${key} held: ${hold.reason} — ${hold.path}`);
+// ============================================================================
+// Held file list
+// ============================================================================
+
+export interface HeldEntryInput {
+  path: string;
+  kind: 'file' | 'root';
+  reason: string;
+  step: string;
+  skill: string;
+  commit_key: string;
+}
+
+/**
+ * Pure held_files transform: normalizes each input path (empty and
+ * blocklisted dropped), creates state.held_files lazily, and never deletes
+ * entries — pruning is reader-only. A new path inserts stamped at write
+ * time; an existing path rewrites reason/step/skill/commit_key and keeps
+ * its first held_at when replace is true, and is skipped when false.
+ */
+export function applyHeldFiles(state: HookStateData, entries: HeldEntryInput[], replace: boolean): void {
+  const heldAt = Date.now();
+  for (const entry of entries) {
+    const path = normalizeRepoRelative(entry.path);
+    if (!path || isBlocklisted(path)) {
+      continue;
+    }
+    if (state.held_files === undefined) {
+      state.held_files = {};
+    }
+    const held = state.held_files;
+    const existing = held[path];
+    if (existing === undefined) {
+      held[path] = {
+        kind: entry.kind,
+        reason: entry.reason,
+        step: entry.step,
+        skill: entry.skill,
+        commit_key: entry.commit_key,
+        held_at: heldAt
+      };
+      continue;
+    }
+    if (replace) {
+      existing.reason = entry.reason;
+      existing.step = entry.step;
+      existing.skill = entry.skill;
+      existing.commit_key = entry.commit_key;
+    }
   }
-  console.error(`[step-commit] ${key}: ${holds.length} held${sha === null ? ', nothing committed' : ', remainder committed'}`);
-  if (sha !== null && subject !== null) {
-    console.error(`[step-commit] committed ${sha.slice(0, 7)}: ${subject}`);
+}
+
+// The commit funnel's held-list write: frozen holds become file entries,
+// unproven roots become root entries carrying the caller's reason as-is.
+function recordHeldFiles(args: {
+  step: string;
+  skill: string;
+  commitKey: string;
+  holds: StepCommitHold[];
+  unprovenRoots: { roots: string[]; reason: string }[];
+}): void {
+  const entries: HeldEntryInput[] = [];
+  for (const hold of args.holds) {
+    entries.push({ path: hold.path, kind: 'file', reason: hold.reason, step: args.step, skill: args.skill, commit_key: args.commitKey });
   }
+  for (const unproven of args.unprovenRoots) {
+    for (const root of unproven.roots) {
+      entries.push({ path: root, kind: 'root', reason: unproven.reason, step: args.step, skill: args.skill, commit_key: args.commitKey });
+    }
+  }
+  mutateHookStateStrict((state) => {
+    applyHeldFiles(state, entries, true);
+  });
 }
 
 /**
@@ -364,14 +430,33 @@ function printHolds(key: string, holds: StepCommitHold[], sha: string | null, su
  * git status -uall are skipped (partial-commit survivors). Never throws.
  */
 export function commitStepOutputs(args: StepCommitArgs): StepCommitResult {
+  // Disabled returns above the try so its early exit never reaches the
+  // finally write; it keeps its own catch to preserve never-throws.
   try {
     if (!loadGitConfig().enabled) {
       return failure('disabled');
     }
+  } catch (e) {
+    console.error(`[step-commit] error: ${e instanceof Error ? e.message : String(e)}`);
+    return failure('git-failure');
+  }
+
+  const holds: StepCommitHold[] = [];
+  const heldPaths = new Set<string>();
+  // Normalized unproven roots to record as 'root' entries: the caller's
+  // reason as-is, or the enumeration-failure reason for a failed status.
+  const pendingRoots: { roots: string[]; reason: string }[] = [];
+
+  try {
     if ((readHookState(true).step_commits ?? []).includes(args.commitKey)) {
       console.error(`[step-commit] ${args.commitKey} already committed, skipping`);
       return failure('duplicate');
     }
+
+    pendingRoots.push(...(args.unproven ?? []).map(source => ({
+      roots: normalizeDeclared(source.roots),
+      reason: source.reason
+    })));
 
     const deduped = new Map<string, FrozenStepFile>();
     for (const file of args.files ?? []) {
@@ -382,8 +467,6 @@ export function commitStepOutputs(args: StepCommitArgs): StepCommitResult {
       deduped.set(normalized, { ...file, path: normalized });
     }
 
-    const holds: StepCommitHold[] = [];
-    const heldPaths = new Set<string>();
     const candidates: string[] = [];
     for (const file of deduped.values()) {
       if (file.state === 'hold') {
@@ -409,13 +492,14 @@ export function commitStepOutputs(args: StepCommitArgs): StepCommitResult {
     // Unproven roots: changed paths under them hold with the caller's reason;
     // any surviving candidate under them is unproven and must not commit.
     const unprovenRoots: string[] = [];
-    for (const unproven of args.unproven ?? []) {
-      const roots = normalizeDeclared(unproven.roots);
+    for (const unproven of pendingRoots) {
+      const roots = unproven.roots;
       unprovenRoots.push(...roots);
       for (const root of roots) {
         const rootStatus = runWithLockRetry(() => gitStatusPorcelain([literal(root)]));
         if (!rootStatus.ok) {
           logGitFailure(`status --porcelain -- <unproven root ${root}>`, rootStatus);
+          pendingRoots.push({ roots: [root], reason: `${unproven.reason}; enumeration failed: ${rootStatus.error ?? 'git status failed'}` });
           return failure('git-failure');
         }
         for (const p of (rootStatus.value as string[] | undefined) ?? []) {
@@ -433,7 +517,6 @@ export function commitStepOutputs(args: StepCommitArgs): StepCommitResult {
       return failure('nothing-changed');
     }
     if (remaining.length === 0) {
-      printHolds(args.commitKey, holds, null, null);
       return failure('held', holds);
     }
 
@@ -452,7 +535,6 @@ export function commitStepOutputs(args: StepCommitArgs): StepCommitResult {
         console.error(`[step-commit] ${args.commitKey} nothing changed, skipping`);
         return failure('nothing-changed');
       }
-      printHolds(args.commitKey, holds, null, null);
       return failure('held', holds);
     }
 
@@ -473,7 +555,7 @@ export function commitStepOutputs(args: StepCommitArgs): StepCommitResult {
     const sha = commit.value as string;
     if (holds.length > 0) {
       // A held attempt commits the proven remainder and never marks the key.
-      printHolds(args.commitKey, holds, sha, subject);
+      console.error(`[step-commit] committed ${sha.slice(0, 7)}: ${subject}`);
       return { outcome: 'held', committed: true, sha, holds };
     }
     if (!tryMarkStepCommitted(args.commitKey)) {
@@ -486,5 +568,125 @@ export function commitStepOutputs(args: StepCommitArgs): StepCommitResult {
     // State-lock or unexpected failure surfaces as an uncommitted step.
     console.error(`[step-commit] error: ${e instanceof Error ? e.message : String(e)}`);
     return failure('git-failure');
+  } finally {
+    // Every exit above leaves its computed facts: holds and unproven roots
+    // land in held_files even on duplicate, held, and git-failure paths.
+    // A record-write failure warns and never changes the outcome.
+    if (holds.length > 0 || pendingRoots.length > 0) {
+      try {
+        recordHeldFiles({
+          step: args.step,
+          skill: args.skill,
+          commitKey: args.commitKey,
+          holds,
+          unprovenRoots: pendingRoots
+        });
+      } catch (e) {
+        console.error(`[step-commit] ${args.commitKey} held list write failed: ${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
   }
+}
+
+// ============================================================================
+// Held list reader
+// ============================================================================
+
+interface LiveVerdict {
+  path: string;
+  entry: HeldFileEntry;
+  verdict: 'drop' | 'missing' | 'keep';
+}
+
+/**
+ * The live held list: snapshot held_files, liveness-check every entry with
+ * two batched git calls run outside any lock, then drop or mark inside one
+ * strict mutation guarded on entry identity (reason, commit_key, held_at
+ * unchanged). File: exists && tracked && no porcelain line drops; !exists
+ * && untracked && clean marks missing_at (shown once, dropped next read);
+ * anything else keeps. Root: !exists is missing-once; exists && no
+ * porcelain path under it drops; else keeps. A git failure keeps every
+ * entry unpruned and still returns them. Returns lines for kept entries:
+ * `held: <reason> — <path> (step <step>, skill <skill>, commit <key>)`
+ * plus ` (missing)` when missing_at is set.
+ */
+export function readLiveHeldFiles(): { entries: HeldFileEntry[]; lines: string[] } {
+  const snapshot = readHookState(true).held_files ?? {};
+  const paths = Object.keys(snapshot).sort();
+  if (paths.length === 0) {
+    return { entries: [], lines: [] };
+  }
+
+  const status = gitStatusPorcelain(paths.map(literal));
+  const trackedResult = gitLsFilesTracked(paths.map(literal));
+  const porcelain = status.ok ? new Set((status.value ?? []).map(normalizeRepoRelative)) : new Set<string>();
+  const tracked = trackedResult.ok ? new Set(trackedResult.value ?? []) : new Set<string>();
+  const prunable = status.ok && trackedResult.ok;
+
+  const verdicts: LiveVerdict[] = [];
+  for (const p of paths) {
+    const entry = snapshot[p];
+    const exists = fs.existsSync(resolveRepoPathField('/' + p));
+    const hasPorcelainUnder = [...porcelain].some((reported) => reported === p || reported.startsWith(p + '/'));
+    let verdict: LiveVerdict['verdict'] = 'keep';
+    if (prunable) {
+      if (entry.kind === 'root') {
+        verdict = !exists ? 'missing' : !hasPorcelainUnder ? 'drop' : 'keep';
+      } else if (exists && tracked.has(p) && !porcelain.has(p)) {
+        verdict = 'drop';
+      } else if (!exists && !tracked.has(p) && !porcelain.has(p)) {
+        verdict = 'missing';
+      }
+    }
+    if (verdict === 'missing' && entry.missing_at !== undefined) {
+      verdict = 'drop';
+    }
+    verdicts.push({ path: p, entry, verdict });
+  }
+
+  const now = Date.now();
+  const prune = verdicts.filter((v) => v.verdict !== 'keep' || v.entry.missing_at !== undefined);
+  if (prunable && prune.length > 0) {
+    try {
+      mutateHookStateStrict((state) => {
+        const stored = state.held_files;
+        if (stored === undefined) {
+          return;
+        }
+        for (const v of prune) {
+          const current = stored[v.path];
+          if (current === undefined || current.reason !== v.entry.reason
+              || current.commit_key !== v.entry.commit_key || current.held_at !== v.entry.held_at) {
+            continue;
+          }
+          if (v.verdict === 'keep') {
+            delete current.missing_at;
+          } else if (v.verdict === 'missing') {
+            current.missing_at = now;
+          } else {
+            delete stored[v.path];
+          }
+        }
+      });
+    } catch (e) {
+      console.error(`[step-commit] held list prune failed: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+
+  const entries: HeldFileEntry[] = [];
+  const lines: string[] = [];
+  for (const v of verdicts) {
+    if (v.verdict === 'drop') {
+      continue;
+    }
+    const entry: HeldFileEntry & { path: string } = { path: v.path, ...v.entry };
+    if (v.verdict === 'missing') {
+      entry.missing_at = now;
+    } else if (prunable) {
+      delete entry.missing_at;
+    }
+    entries.push(entry);
+    lines.push(`held: ${entry.reason} — ${v.path} (step ${entry.step}, skill ${entry.skill}, commit ${entry.commit_key})${entry.missing_at !== undefined ? ' (missing)' : ''}`);
+  }
+  return { entries, lines };
 }

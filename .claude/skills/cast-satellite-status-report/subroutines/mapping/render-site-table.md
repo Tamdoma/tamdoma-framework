@@ -9,7 +9,7 @@ description: Render the one-row-per-site status table.
 
 ## Purpose
 
-Provide a scannable network table for site state, domain, audit, halt, and next-action fields.
+Provide a scannable network table for site state, domain, hosting account, audit, halt, and next-action fields. The Account column shows `label (account_id)` for purchase-set members and deployed sites, the pick-halt code and message on a listed assignment halt, the ledger or override label, or "no purchase planned".
 
 ## Inputs
 

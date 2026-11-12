@@ -141,14 +141,21 @@ test('criterion 1: plumbing fixture outputs stay byte-identical to the recorded 
   for (const rel of expectedKeys) {
     expect(actual.get(rel), rel + ' should be byte-identical to the recorded baseline').toBe(baseline.hashes[rel]);
   }
-  const entries = (readLedger().phase_log as Array<{ phase: string; status: string; deliverables: string[] }>)
+  const entries = (readLedger().phase_log as Array<{ phase: string; status: string; site_id: string | null; deliverables: string[] }>)
     .filter((entry) => entry.phase === 'network-plan');
-  expect(entries.length === 1 && entries[0].status === 'completed', 'the run should append one completed network-plan entry').toBe(true);
-  const delivRel = entries[0].deliverables.map((path) => relative(artifactRoot, path).split(sep).join('/'));
-  expect(new Set(delivRel).size === delivRel.length && delivRel.length > 0, 'deliverables should be a unique non-empty set').toBe(true);
-  for (const rel of delivRel) {
-    expect(baseline.hashes[rel] !== undefined, rel + ' should be a recorded plan output').toBe(true);
+  // status-facts: one completed entry per covered site, each carrying only
+  // its own site's deliverables.
+  expect(entries.length === 4 && entries.every((entry) => entry.status === 'completed'), 'the run should append one completed network-plan entry per covered site').toBe(true);
+  expect(new Set(entries.map((entry) => entry.site_id)).size === 4, 'each covered site records its own entry').toBe(true);
+  for (const entry of entries) {
+    const delivRel = entry.deliverables.map((path) => relative(artifactRoot, path).split(sep).join('/'));
+    expect(delivRel.every((rel) => rel.startsWith(String(entry.site_id) + '/')), String(entry.site_id) + ' deliverables must name its own site').toBe(true);
+    for (const rel of delivRel) {
+      expect(baseline.hashes[rel] !== undefined, rel + ' should be a recorded plan output').toBe(true);
+    }
   }
+  const delivRel = entries.flatMap((entry) => entry.deliverables.map((path) => relative(artifactRoot, path).split(sep).join('/')));
+  expect(new Set(delivRel).size === delivRel.length && delivRel.length > 0, 'deliverables should be a unique non-empty set').toBe(true);
 });
 
 test('criterion 2: preview draws equal the draws written by network-plan for the same inputs', async () => {

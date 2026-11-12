@@ -2,7 +2,7 @@
 name: admin-select-extensions
 model: claude-opus-5-5
 description: |
-  Adds or removes one allowed extension from the active blueprint's selected extensions before that extension's attach point has passed. Validates the requested id against the blueprint's extension_points allowlist, re-checks the attach-point boundary against fresh state immediately before writing, appends exactly one selection-log row per applied change, and refuses terminally after the boundary, pointing at /admin-design-mini-blueprint for post-attach upgrades.
+  Adds or removes one allowed extension from the active blueprint's selected extensions before that extension's attach point has passed. Validates the requested id against the blueprint's extension_points allowlist, re-checks the attach-point boundary against fresh state immediately before writing, appends exactly one selection-log row per applied change, and refuses terminally after the boundary, pointing at /admin-mini-blueprint for post-attach upgrades.
 lane: script
 user-invocable: true
 argument-kind: positional
@@ -66,7 +66,7 @@ Use this predicate exactly:
 
 If the attach point has passed, stop with:
 
-"This attach point has already passed. Use `/admin-design-mini-blueprint` to plan the post-attach-point upgrade."
+"This attach point has already passed. Use `/admin-mini-blueprint` to plan the post-attach-point upgrade."
 
 This refusal is terminal. Do not write `selected_extension_ids`, do not append
 `extension_selection_log`, and do not partially apply a requested change.
@@ -126,6 +126,6 @@ Do not append a log row when no change is applied.
 - [ ] Never offers or writes an id absent from `extension_points[]`.
 - [ ] Add before the attach point appends one id and exactly one add log row.
 - [ ] Remove before the attach point removes one id and exactly one remove log row.
-- [ ] At or after the attach point, refuses terminally and names `/admin-design-mini-blueprint`.
+- [ ] At or after the attach point, refuses terminally and names `/admin-mini-blueprint`.
 - [ ] Does not mutate blueprint binding, config mode, schema copy, phase index, checkpoint gates, or handoff files.
 

@@ -226,3 +226,6 @@ export type {
   ProgressionOutcome,
   ReconcilePhaseResult
 } from './hook-state-checkpoint';
+
+export { readLiveHeldFiles } from './step-commit';
+export type { HeldEntryInput } from './step-commit';

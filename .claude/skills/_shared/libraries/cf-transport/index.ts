@@ -1,7 +1,7 @@
 import { redact, registerSecret } from "../secret-env";
 
-export { cloudflareTransport } from "./transport";
-export type { CloudflareTransport } from "./transport";
+export { cloudflareTransport, pinnedFetch, queryDns } from "./transport";
+export type { CloudflareTransport, DohOutcome, DohQueryInput, DohQueryResult, DohResolverOutcome } from "./transport";
 
 export type CfTransportAuth = {
   apiToken: string;

@@ -28,6 +28,14 @@ routes:
     - phases/rendered-review-prep
   rendered-review-verify:
     - phases/rendered-review-verify
+inputs:
+  variants:
+    - when:
+        route: rendered-review-verify
+      required:
+        - key: network_id
+          type: string
+          description: "Satellite network id; the rendered-review-verify gate reads it from the gate handoff it is handed, and blueprint handoffs carry it as a propagated binding."
 ---
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" test-audit-satellite-network "$ARGUMENTS" --page 1`
@@ -51,7 +59,7 @@ routes:
 | `phases/network-comparison` | Run network-level comparison after per-site payloads exist. | The handoff mode is network-comparison. | ordered-only | payload_paths, network_config_path, network_root | network-comparison.json, network-deploy-readiness.json |
 | `phases/per-site` | Run the per-site Quality Gate batch. | The handoff mode is per-site. | ordered-only | site_root, network_config_path | audit-report.md, deploy-readiness.json, per-site-comparison-payload.json |
 | `phases/rendered-review-prep` | Capture affected sites' dists and open rendered-review batches. | The handoff mode is rendered-review-prep. | ordered-only | network_id | capture manifests, review-manifest.yaml, handoffs |
-| `phases/rendered-review-verify` | Rendered-review gate: comparison rerun, review freshness, variety coverage, envelope merge, pre-gate STATUS. | The handoff mode is rendered-review-verify. | ordered-only | network_id, gate_handoff_path | repairs.json envelope (non-empty for named/blocked pairs or design findings), STATUS.html, 08-review/variety-findings.json, design-review-request.json, homepage-design-blocked.json, manifest.json acceptance |
+| `phases/rendered-review-verify` | Rendered-review gate: comparison rerun, review freshness, variety coverage, envelope merge, pre-gate STATUS. | The handoff mode is rendered-review-verify. | ordered-only | gate_handoff_path | repairs.json envelope (non-empty for named/blocked pairs or design findings), STATUS.html, 08-review/variety-findings.json, design-review-request.json, homepage-design-blocked.json, manifest.json acceptance |
 | `validation/check-cross-site-content-overlap-deferred` | Emit per-site content shingles for later pairwise comparison. | Per-site mode reaches the content payload step. | yes | dist, persona | per-site-comparison-payload.json |
 | `validation/check-dilutor-liveness` | Validate dilutor URLs are live. | Per-site mode checks authority dilutors. | yes | dilutors.json | check evidence |
 | `validation/check-dom-uniqueness-deferred` | Emit structural digests for later network comparison. | Per-site mode reaches the DOM payload step. | yes | dist, build-record.json | per-site-comparison-payload.json |

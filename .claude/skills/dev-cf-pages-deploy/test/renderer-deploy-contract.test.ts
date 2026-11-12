@@ -5,7 +5,7 @@ import { runPerSiteDeploy } from "../scripts/deploy-core";
 import { updateNetworkLedger } from "../../../workspaces/seo/satellite-network/scripts/satellite-ledger";
 import { buildRecordPath, currentBuildInputHashes, writeBuildRecord } from "../../_shared/libraries/build-record";
 import { BUILD_SUMMARY_PATH } from "../scripts/libraries/paths";
-import { createFixture, createRendererFixture, type Fixture } from "./_helpers/site-fixture";
+import { createFixture, createRendererFixture, withFixtureWranglerRoot, type Fixture } from "./_helpers/site-fixture";
 
 const originalEnv = { ...process.env };
 
@@ -26,7 +26,7 @@ const appendBytes = async (filePath: string): Promise<void> => {
 
 const expectDeployHalt = async (fixture: Fixture, code: string, named?: string): Promise<void> => {
   try {
-    await runPerSiteDeploy(fixture.handoffPath);
+    await withFixtureWranglerRoot(fixture, () => runPerSiteDeploy(fixture.handoffPath));
   } catch (error) {
     const message = (error as Error).message;
     expect(message).toContain(code);
@@ -38,7 +38,7 @@ const expectDeployHalt = async (fixture: Fixture, code: string, named?: string):
 
 test("renderer build record accepted by deploy preflight", async () => {
   const fixture = await createRendererFixture("renderer-accept", { dryRun: true });
-  const log = await runPerSiteDeploy(fixture.handoffPath);
+  const log = await withFixtureWranglerRoot(fixture, () => runPerSiteDeploy(fixture.handoffPath));
   const record = JSON.parse(await readFile(buildRecordPath(fixture.siteRoot), "utf8")) as { dist_tree_hash: string };
   expect(log.dry_run).toBe(true);
   expect(log._deployed_dist_tree_hash).toBe(record.dist_tree_hash);
@@ -67,7 +67,7 @@ test("legacy site with a build record and no summary is refused", async () => {
   });
   await rm(path.join(fixture.siteRoot, BUILD_SUMMARY_PATH));
   try {
-    await runPerSiteDeploy(fixture.handoffPath);
+    await withFixtureWranglerRoot(fixture, () => runPerSiteDeploy(fixture.handoffPath));
   } catch {
     return;
   }

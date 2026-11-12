@@ -994,7 +994,7 @@ export function completionNoticeRecords(state: HookStateData): CompletionNoticeS
 // clears notice_pending and sets notice_emitted under the lock, so each
 // line is delivered once across all channels.
 export function takeCompletionNotices(sessionId: string): string[] {
-  return mutateHookStateStrict((state): string[] => {
+  const lines = mutateHookStateStrict((state): string[] => {
     const pending: CompletionNoticeState[] = completionNoticeRecords(state)
       .filter((record) => record.session_id === sessionId && record.notice_pending && typeof record.notice_line === 'string' && record.notice_line !== '')
       .sort((a, b) => (a.completed_at ?? a.opened_at) - (b.completed_at ?? b.opened_at));
@@ -1004,6 +1004,15 @@ export function takeCompletionNotices(sessionId: string): string[] {
       return record.notice_line!;
     });
   });
+  // The live held list rides a real drain only: a bare call stays [] so
+  // notices-only routing is untouched. Lazy require: step-commit already
+  // imports this module, so a static import would close a cycle. Called
+  // outside the mutation because the reader takes its own state locks.
+  if (lines.length === 0) {
+    return lines;
+  }
+  const { readLiveHeldFiles } = require('./step-commit') as typeof import('./step-commit');
+  return [...lines, ...readLiveHeldFiles().lines];
 }
 
 export function recordDispatchFailure(windowKey: string, evidence: string, now: number = Date.now(), hardBreak = true): void {

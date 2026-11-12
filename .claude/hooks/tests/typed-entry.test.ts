@@ -100,6 +100,13 @@ describe('typed-entry-refusal', () => {
     expectPass(runHook(POSITIONAL_NAME, ''), 'positional');
   });
 
+  test('typed /admin-mini-blueprint expands while typed /admin-design-mini-blueprint still refuses', () => {
+    const entry = registry.skills.find((s) => s.name === 'admin-mini-blueprint');
+    expect(entry?.argumentKind, 'admin-mini-blueprint is a registered positional skill').toBe('positional');
+    expectPass(runHook('admin-mini-blueprint', 'add a pricing page'), 'entry command');
+    expectBlock(runHook('admin-design-mini-blueprint', 'handoffs/plan.json'), 'admin-design-mini-blueprint');
+  });
+
   test('skill with no valid argument kind expands as before', () => {
     expectPass(runHook(KINDLESS_SKILL, '', kindlessRoot), 'no valid argument-kind');
   });

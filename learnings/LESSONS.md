@@ -162,8 +162,6 @@
 
 - Classify read sources separately from mutation destinations: checking every positional path as a write target blocks permitted asset exports. 2026-10-01. [Evidence](history/2026-10-01-mutation-targets-preserve-read-sources.md).
 
-- DNS answer data does not establish record type. 2026-10-02. History: `learnings/history/2026-10-02-dns-answer-record-types.md`. Deferred review concern pending a real CNAME-first failure.
-
 - Active mechanism (2026-10-02): Cloudflare deployment IDs differ from serving Worker version IDs. Preserve `versions[].version_id` at the API boundary and test with distinct identifiers. History: [deployment and version identities](history/2026-10-02-worker-deployment-version-identities.md).
 
 - Active mechanism (2026-10-02): a new required manifest field can invalidate immutable retained backups under the same schema version. Test recovery readers against already-written records. History: [locked backup schema evolution](history/2026-10-02-locked-backup-schema-evolution.md).
@@ -281,3 +279,7 @@
 
 - A buffered implementation can diverge from a streaming design without establishing a current scale failure. Judge supported source size and operational impact before blocking. Judgment Nit, 2026-11-05. Mechanism: a mapper materializes the whole link graph although only XML Sitemap rows are needed. History: [streaming scale evidence](history/2026-11-05-streaming-scale-evidence.md).
 - 2026-11-09: a sourced Google field's `source_url` must be the Maps read URL the value came from — mechanism: `assertMapsReadConsistent` binds `google_rating`/`google_review_count`/`google_business_profile` `source_url` to `maps_read.url`, and `resolveBinding` enforces `binding.source_url === measurement.source_url`, so stale provisional sources break every downstream binding; see learnings/history/2026-11-09-maps-read-binds-google-field-sources.md.
+
+- 2026-11-12: sharing a schema file does not prove equivalent validation. Mechanism: STATUS disables format assertions while the deploy owner installs ajv-formats, so owner-rejected logs render without warnings. Compare validator options and registered formats when the contract requires parity. Judgment lesson. History: [shared schema validator options](history/2026-11-12-shared-schema-validator-options.md).
+
+- 2026-11-12: a reader bypassing a canonical path helper can miss a consolidation requirement while still reading the correct file. Trace the real writer and reader arguments before treating duplication as present misrouting. Judgment Nit. History: [canonical path consolidation review](history/2026-11-12-canonical-path-consolidation-review.md).

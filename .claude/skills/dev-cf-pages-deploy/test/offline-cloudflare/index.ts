@@ -1,8 +1,10 @@
 // Offline Cloudflare seam (design "Offline Cloudflare seam", plan D5).
 // installOfflineCloudflare writes three things under <root>:
-//   bin/wrangler      - executable stub answering the wrangler 4.54.0 CLI
-//                       surface deploy uses (--version, whoami --json, deploy,
-//                       versions upload|deploy|view, deployments status, delete)
+//   node_modules/.bin/wrangler - executable stub answering the wrangler 4.54.0
+//                       CLI surface deploy uses (--version, whoami --json,
+//                       deploy, versions upload|deploy|view, deployments
+//                       status, delete); production resolves it as
+//                       <repoRoot()>/node_modules/.bin/wrangler
 //   preload.ts        - Bun preload registering CloudflareTransport under
 //                       Symbol.for('tamdoma.cloudflare.transport') and replacing
 //                       globalThis.fetch so every non-local request is answered
@@ -11,12 +13,15 @@
 //   controls.json     - liveness answers + kill_parent_after, reread per call
 //   calls.jsonl       - every wrangler argv, fetch request and dns call
 //
-// Consumers put bin_dir first on PATH (wrangler-runner spawns bare "wrangler")
-// and pass --preload <preload_path> as argv to spawned bun processes.
+// bin_dir no longer carries wrangler: production spawns the absolute
+// <root>/node_modules/.bin/wrangler, so the seam root (or the optional
+// wranglerRoot) must be what the spawned process resolves as its repo root
+// (CLAUDE_PROJECT_DIR binding for spawned runs). bin_dir still holds the
+// replay driver's bun shim. Tests and probes spawn wrangler_path directly.
 // There is no env flag in production code: with no preload, cloudflareTransport()
 // is the real transport.
 
-import { chmod, mkdir, readFile, writeFile } from "fs/promises";
+import { chmod, mkdir, readFile, rename, writeFile } from "fs/promises";
 import { existsSync } from "fs";
 import { join } from "path";
 import type { OfflineAnswer } from "../_helpers/wrangler-replay";
@@ -30,6 +35,9 @@ export interface OfflineWorld {
 export interface OfflineControls {
   liveness: Record<string, { status: number; html: string }>;
   kill_parent_after: "deploy" | "versions upload" | "versions deploy" | null;
+  // Per-host DoH answer overrides: "nxdomain" answers Status 3 for that name
+  // on every resolver; absent entries resolve world hostnames positively.
+  doh?: Record<string, "nxdomain">;
   // Test-side answer overrides derived from the resolved recorded answer
   // (pages-replay D3): argv prefix match -> replace literals -> set fields.
   wrangler_answers?: OfflineAnswer[];
@@ -37,6 +45,8 @@ export interface OfflineControls {
 
 export interface OfflineCloudflare {
   bin_dir: string;
+  wrangler_path: string;
+  wrangler_hidden_path: string;
   preload_path: string;
   calls_path: string;
   state_path: string;
@@ -53,6 +63,9 @@ export interface OfflineCall {
   kind: "wrangler" | "fetch" | "dns";
   detail: string;
   unmatched: boolean;
+  // True when the request arrived through the registered pinnedFetch: the
+  // network lane's proof that page GETs ride the pinned channel (B-F3).
+  pinned?: boolean;
 }
 
 interface StateWorker {
@@ -117,8 +130,18 @@ const CALLS_PATH = __CALLS_PATH__;
 
 const loadState = () => JSON.parse(readFileSync(STATE_PATH, "utf8"));
 const loadControls = () => JSON.parse(readFileSync(CONTROLS_PATH, "utf8"));
-const record = (kind, detail, unmatched) =>
-  appendFileSync(CALLS_PATH, JSON.stringify({ kind, detail, unmatched }) + "\n");
+// Set by the registered pinnedFetch for the duration of the next world
+// request it forwards; consumed by record().
+let pendingPinned = false;
+const record = (kind, detail, unmatched, pinned) => {
+  const call = pinned === true ? { kind, detail, unmatched, pinned } : { kind, detail, unmatched };
+  appendFileSync(CALLS_PATH, JSON.stringify(call) + "\n");
+};
+const consumePinned = () => {
+  const pinned = pendingPinned;
+  pendingPinned = false;
+  return pinned;
+};
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]", "0.0.0.0"]);
 const realFetch = globalThis.fetch;
@@ -186,8 +209,21 @@ const offlineFetch = async (input, init) => {
     record("fetch", detail, true);
     throw new TypeError("offline-cloudflare: unmatched request " + detail);
   }
+  // Public DoH endpoints: a world hostname answers one fixed type-1 address,
+  // anything else is NXDOMAIN, and controls.doh overrides per name. Queries
+  // record as fetch calls so the dns kind is gone from calls.jsonl.
   const state = loadState();
   const controls = loadControls();
+  if (url.hostname === "cloudflare-dns.com" || url.hostname === "dns.google") {
+    const name = url.searchParams.get("name") ?? "";
+    const queryType = Number(url.searchParams.get("type") ?? "1");
+    const positive = controls.doh?.[name] === undefined && isWorldHostname(name, state, controls) && queryType === 1;
+    const body = positive
+      ? { Status: 0, Question: [{ name, type: 1 }], Answer: [{ name, type: 1, TTL: 60, data: "203.0.113.10" }] }
+      : { Status: 3, Question: [{ name, type: queryType }], Authority: [{ name: "", type: 6, TTL: 60, data: "a.root-servers.net. nstld 1 1800 900 604800 86400" }] };
+    record("fetch", detail, false);
+    return json(body, 200);
+  }
   if (isWorldHostname(url.hostname, state, controls)) {
     const canonicalPath = url.pathname === "/" ? "/" : url.pathname.replace(/\/+$/, "");
     const answer = controls.liveness[url.hostname] ?? {
@@ -196,26 +232,11 @@ const offlineFetch = async (input, init) => {
         + '<link rel="canonical" href="' + url.origin + canonicalPath + '">'
         + "</head><body></body></html>",
     };
-    record("fetch", detail, false);
+    record("fetch", detail, false, consumePinned());
     return new Response(answer.html, { status: answer.status, headers: { "content-type": "text/html" } });
   }
   record("fetch", detail, true);
   throw new TypeError("offline-cloudflare: unmatched request " + detail);
-};
-
-const dnsError = (hostname) => {
-  const error = new Error("getaddrinfo ENOTFOUND " + hostname);
-  error.code = "ENOTFOUND";
-  return error;
-};
-
-const offlineLookup = async (hostname) => {
-  if (isWorldHostname(hostname, loadState(), loadControls())) {
-    record("dns", "lookup " + hostname, false);
-    return [{ address: "203.0.113.10", family: 4 }];
-  }
-  record("dns", "lookup " + hostname, true);
-  throw dnsError(hostname);
 };
 
 const offlineResolveNs = async (domain) => {
@@ -225,29 +246,41 @@ const offlineResolveNs = async (domain) => {
     return [...zone.name_servers];
   }
   record("dns", "resolveNs " + domain, true);
-  throw dnsError(domain);
+  const error = new Error("getaddrinfo ENOTFOUND " + domain);
+  error.code = "ENOTFOUND";
+  throw error;
 };
 
 globalThis[Symbol.for("tamdoma.cloudflare.transport")] = {
   fetch: offlineFetch,
-  lookup: offlineLookup,
+  // The seam answers the real resolver endpoints, so the shared DoH
+  // implementation runs verbatim against offlineFetch.
+  queryDns: (input) => import(__TRANSPORT_PATH__).then((mod) => mod.queryDns({ fetcher: offlineFetch, ...input })),
+  // Hostname URLs never become address URLs at the seam: pinned GETs are
+  // answered like any other world request and stay hostname-keyed, flagged
+  // so calls.jsonl can prove the request rode the pinned channel.
+  pinnedFetch: (hostnameUrl, _address, init) => {
+    pendingPinned = true;
+    return offlineFetch(hostnameUrl, init);
+  },
   resolveNs: offlineResolveNs,
 };
 globalThis.fetch = offlineFetch;
 `;
 
-const renderSource = (source: string, paths: { state: string; controls: string; calls: string; helper: string }): string =>
+const renderSource = (source: string, paths: { state: string; controls: string; calls: string; helper: string; transport: string }): string =>
   source
     .replaceAll("__STATE_PATH__", JSON.stringify(paths.state))
     .replaceAll("__CONTROLS_PATH__", JSON.stringify(paths.controls))
     .replaceAll("__CALLS_PATH__", JSON.stringify(paths.calls))
-    .replaceAll("__HELPER_PATH__", JSON.stringify(paths.helper));
+    .replaceAll("__HELPER_PATH__", JSON.stringify(paths.helper))
+    .replaceAll("__TRANSPORT_PATH__", JSON.stringify(paths.transport));
 
 const writeJson = async (filePath: string, value: object): Promise<void> => {
   await writeFile(filePath, JSON.stringify(value, null, 2) + "\n");
 };
 
-export const installOfflineCloudflare = async (root: string, world: OfflineWorld, controls: OfflineControls): Promise<OfflineCloudflare> => {
+export const installOfflineCloudflare = async (root: string, world: OfflineWorld, controls: OfflineControls, wranglerRoot: string = root): Promise<OfflineCloudflare> => {
   const bin_dir = join(root, "bin");
   const preload_path = join(root, "preload.ts");
   const calls_path = join(root, "calls.jsonl");
@@ -281,17 +314,27 @@ export const installOfflineCloudflare = async (root: string, world: OfflineWorld
     controls: controls_path,
     calls: calls_path,
     helper: join(import.meta.dir, "..", "_helpers", "wrangler-replay.ts"),
+    transport: join(import.meta.dir, "..", "..", "..", "_shared", "libraries", "cf-transport", "transport.ts"),
   };
+  const wranglerBinDir = join(wranglerRoot, "node_modules", ".bin");
   await mkdir(bin_dir, { recursive: true });
+  await mkdir(wranglerBinDir, { recursive: true });
   await writeJson(state_path, state);
   await writeJson(controls_path, controls);
   await writeFile(calls_path, "");
   await writeFile(preload_path, renderSource(PRELOAD, paths));
-  const wranglerPath = join(bin_dir, "wrangler");
-  await writeFile(wranglerPath, renderSource(WRANGLER_STUB, paths));
-  await chmod(wranglerPath, 0o755);
-  await writeFile(join(bin_dir, "wrangler.cmd"), "@echo off\r\nbun " + JSON.stringify(wranglerPath) + " %*\r\n");
-  return { bin_dir, preload_path, calls_path, state_path, controls_path };
+  const wrangler_path = join(wranglerBinDir, "wrangler");
+  // A pre-existing binary is the consumer's pinned real wrangler: rename it
+  // aside so offline stages resolve the stub, and the live stage can swap
+  // the real binary back into place.
+  const wrangler_hidden_path = join(wranglerBinDir, "wrangler.seam-hidden");
+  if (existsSync(wrangler_path)) {
+    await rename(wrangler_path, wrangler_hidden_path);
+  }
+  await writeFile(wrangler_path, renderSource(WRANGLER_STUB, paths));
+  await chmod(wrangler_path, 0o755);
+  await writeFile(join(wranglerBinDir, "wrangler.cmd"), "@echo off\r\nbun " + JSON.stringify(wrangler_path) + " %*\r\n");
+  return { bin_dir, wrangler_path, wrangler_hidden_path, preload_path, calls_path, state_path, controls_path };
 };
 
 export const setOfflineControls = async (install: OfflineCloudflare, controls: OfflineControls): Promise<void> => {

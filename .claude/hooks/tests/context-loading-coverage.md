@@ -11,6 +11,7 @@
 | admin-design-mini-blueprint | no_libraries | 0 | 0 | - |
 | admin-emdash-fleet | no_libraries | 0 | 0 | - |
 | admin-factory-update | no_libraries | 0 | 0 | - |
+| admin-mini-blueprint | no_libraries | 0 | 0 | - |
 | admin-project-init | no_libraries | 0 | 0 | - |
 | admin-project-status | no_libraries | 0 | 0 | - |
 | admin-satellite-approve | no_libraries | 0 | 0 | - |

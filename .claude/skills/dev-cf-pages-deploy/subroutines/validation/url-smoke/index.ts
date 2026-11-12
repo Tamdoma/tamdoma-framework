@@ -3,16 +3,21 @@ import path from "path";
 import { DeployLog, NetworkConfig } from "../../../scripts/libraries/contracts";
 import { cloudflareTransport } from "../../../../_shared/libraries/cf-transport";
 import { halt } from "../../../scripts/libraries/halt-codes";
+import { resolveLivenessAddresses, type DohDeps } from "../liveness";
 
 export type UrlSmokeInput = {
   distPath: string;
   origin: string;
   config: NetworkConfig;
   dryRun?: boolean;
+  // Addresses liveness settled in the same call; when present the smoke
+  // resolves nothing and pins every emitted URL to them (design D G5).
+  addresses?: string[];
 };
 
-export type UrlSmokeDeps = {
+export type UrlSmokeDeps = DohDeps & {
   fetch?: typeof fetch;
+  pinned?: (hostnameUrl: string | URL, address: string, init?: RequestInit) => Promise<Response>;
 };
 
 const ANCHOR_RE = /<a\b[^>]*?\bhref\s*=\s*"([^"]*)"/gi;
@@ -110,17 +115,40 @@ const emittedPageUrls = async (distPath: string, origin: string): Promise<Set<st
 // The smoke derives the emitted URL set from the real dist, requests each once
 // with redirects off and requires a direct 200 plus a self-canonical on every
 // indexable page (design "Trailing slash", brief criteria 3-5).
+//
+// Resolution: with `input.addresses` (passed down from liveness in the same
+// call) nothing resolves; without them the origin host settles once per run
+// through the same DoH path as liveness and a settle failure halts
+// LIVENESS_SETTLE_TIMEOUT, never URL_SMOKE_FAILED. An injected deps.fetch is
+// a serving-level fake that answers hostname URLs, so it never resolves.
 export const checkUrlSmoke = async (
   input: UrlSmokeInput,
   deps: UrlSmokeDeps = {},
 ): Promise<DeployLog["url_smoke"]> => {
   if (input.dryRun) return { skipped: true, reason: "dry-run" };
-  const fetcher = deps.fetch ?? cloudflareTransport().fetch;
+  const transport = cloudflareTransport();
   const timeoutSeconds = input.config.infrastructure.liveness_check_timeout_seconds ?? 30;
   const concurrency = Math.max(1, input.config.infrastructure.url_smoke_concurrency ?? 8);
   const urls = [...(await emittedPageUrls(input.distPath, input.origin))].sort();
   if (urls.length === 0) {
     halt("URL_SMOKE_EMPTY", `no emitted page URLs found under ${input.distPath}`, "validation/url-smoke", { dist_path: input.distPath });
+  }
+  let request: (url: string) => Promise<Response>;
+  if (deps.fetch !== undefined) {
+    request = (url) => deps.fetch!(url, { redirect: "manual", signal: AbortSignal.timeout(timeoutSeconds * 1000) });
+  } else {
+    const pinned = deps.pinned ?? transport.pinnedFetch;
+    const addresses = input.addresses ?? await resolveLivenessAddresses(new URL(input.origin).hostname, input.config, deps);
+    request = async (url) => {
+      for (const address of addresses) {
+        try {
+          return await pinned(url, address, { redirect: "manual", signal: AbortSignal.timeout(timeoutSeconds * 1000) });
+        } catch {
+          // Fail over to the next settled address inside this request.
+        }
+      }
+      throw new Error(`no settled address answered ${url}`);
+    };
   }
   const failures: string[] = [];
   const started = performance.now();
@@ -131,7 +159,7 @@ export const checkUrlSmoke = async (
       cursor += 1;
       let response: Response;
       try {
-        response = await fetcher(url, { redirect: "manual", signal: AbortSignal.timeout(timeoutSeconds * 1000) });
+        response = await request(url);
       } catch (error) {
         failures.push(`${url} request failed ${error instanceof Error ? error.message : String(error)}`);
         continue;

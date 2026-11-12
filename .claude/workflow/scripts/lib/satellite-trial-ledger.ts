@@ -10,6 +10,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as yaml from 'js-yaml';
+import { reviewEnvelopePath } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 import { hashCanonicalContent } from '../../../hooks/infrastructure/hash-canonical';
 import { matchHaltSignal } from '../../../hooks/infrastructure/halt-signal';
 import { readJsonlLines, SEGMENT_PHASES } from './satellite-trial';
@@ -54,8 +55,20 @@ function readJsonl(file: string): Json[] {
 const inConsumer = (consumerRoot: string, repoPath: string): string => path.join(consumerRoot, repoPath);
 
 // The one directory the gate run writes repairs.json into, in the order of
-// gateRunDir (.claude/skills/_shared/scripts/gate-repairs.ts:237).
-function gateRunDirOf(consumerRoot: string, handoffId: string | null, outputs: Json): string | null {
+// gateRunDir (.claude/skills/_shared/scripts/gate-repairs.ts:237). For
+// network-review-verify the canonical envelope dir leads the same rule rooted
+// at consumerRoot; other phases keep the declared-output chain. (Local copy
+// rather than a root parameter on the shared gateRunDir: that function
+// resolves declared outputs through the detected repo root, not consumerRoot,
+// and a root parameter would fork resolveRepoPathField's marker semantics for
+// one consumer.)
+function gateRunDirOf(consumerRoot: string, handoffId: string | null, handoff: Json): string | null {
+  const outputs: Json = isRecord(handoff.outputs) ? handoff.outputs : {};
+  const inputs: Json = isRecord(handoff.inputs) ? handoff.inputs : {};
+  const reviewNetworkId: string | null = str(handoff.phase) === 'network-review-verify' ? str(inputs.network_id) : null;
+  if (reviewNetworkId !== null) {
+    return path.dirname(reviewEnvelopePath(path.join(consumerRoot, 'seo', 'satellite-network', reviewNetworkId)));
+  }
   const runDir: string | null = str(outputs.run_dir) ?? str(outputs.report_dir);
   if (runDir !== null) return inConsumer(consumerRoot, runDir);
   const deliverableDir: string | null = str(outputs.deliverable_dir);
@@ -80,7 +93,7 @@ function linksOf(consumerRoot: string, captureDir: string, handoff: Json | null)
     : null;
   const envelope: Json | null = envelopeCopy === null ? null : readJsonOrYaml(envelopeCopy);
   const outputs: Json = isRecord(handoff.outputs) ? handoff.outputs : {};
-  const runDir: string | null = gateRunDirOf(consumerRoot, handoffId, outputs);
+  const runDir: string | null = gateRunDirOf(consumerRoot, handoffId, handoff);
   const receipt: string | null = runDir === null || handoffId === null
     ? null
     : archivedCopyOf(path.join(runDir, 'repairs.json'), path.join(captureDir, 'gate-receipts', handoffId + '.repairs.json'), (doc: Json): boolean => str(doc.gate_handoff_id) === handoffId);

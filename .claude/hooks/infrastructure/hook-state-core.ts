@@ -659,6 +659,19 @@ export interface SlotDispatch {
   scan_position?: TranscriptPosition;
 }
 
+// One open hold on the strict-owned held_files map: kind 'file' is a
+// held path, kind 'root' an unproven or unenumerable declared root; missing_at
+// is the reader's shown-once flag (first read marks, second prunes).
+export interface HeldFileEntry {
+  kind: 'file' | 'root';
+  reason: string;
+  step: string;
+  skill: string;
+  commit_key: string;
+  held_at: number;
+  missing_at?: number;
+}
+
 export interface HookStateData {
   notices?: Record<string, NoticeEntry>;
   checkpoint_gate?: CheckpointGateState;
@@ -686,6 +699,7 @@ export interface HookStateData {
   effort_failures?: Record<string, EffortFailure>;
   deferred_progressions?: Record<string, DeferredProgression>;
   step_commits?: string[];
+  held_files?: Record<string, HeldFileEntry>;
   pending_verification_gate?: PendingVerificationGateState;
   pending_verification_gates?: Record<string, FindingGate>;
   gate_runs?: Record<string, GateRun>;
@@ -1014,6 +1028,11 @@ function preserveStrictOwnedState(
     mergedState.step_commits = currentState.step_commits;
   } else {
     delete mergedState.step_commits;
+  }
+  if (currentState.held_files !== undefined) {
+    mergedState.held_files = currentState.held_files;
+  } else {
+    delete mergedState.held_files;
   }
   return mergedState;
 }

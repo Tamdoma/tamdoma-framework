@@ -1,6 +1,8 @@
 import { resolve4, resolve6 } from "node:dns/promises";
 import https from "node:https";
 import tls from "node:tls";
+import { cloudflareTransport } from "../../../_shared/libraries/cf-transport";
+import type { DohOutcome } from "../../../_shared/libraries/cf-transport";
 import type { CustomDomainReadiness } from "./contracts";
 import type { HaltCode } from "./halt-codes";
 
@@ -41,18 +43,6 @@ export type CustomDomainReadinessDependencies = {
   certificatePacks(input: ReadinessCollectorInput): Promise<CertificatePackLookup>;
 };
 
-type DohAnswer = {
-  type: number;
-  data: string;
-};
-
-type DohResponse = {
-  Status?: number;
-  Answer?: DohAnswer[];
-};
-
-type ReadinessFetch = (input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => Promise<Response>;
-
 export type SystemAddressResolver = (host: string) => Promise<{ a: string[]; aaaa: string[]; error?: string }>;
 
 export type SystemResolverInput =
@@ -78,39 +68,6 @@ const resolverIds = [
 
 const parseSubjectAlternativeNames = (value: string): string[] =>
   value.split(", ").map((entry) => entry.replace(/^DNS:/, "")).filter((entry) => entry.length > 0);
-
-const fetchDohAddresses = async (
-  fetcher: ReadinessFetch,
-  url: string,
-  hostname: string,
-  queryType: 1 | 28,
-): Promise<{ addresses: string[]; error?: string }> => {
-  const endpoint = url + "?name=" + encodeURIComponent(hostname) + "&type=" + String(queryType);
-  let response: Response;
-  try {
-    response = await fetcher(endpoint, {
-      headers: { accept: "application/dns-json" },
-      signal: AbortSignal.timeout(30000),
-    });
-  } catch (error) {
-    return { addresses: [], error: error instanceof Error ? error.message : String(error) };
-  }
-  if (!response.ok) {
-    return { addresses: [], error: "DoH query failed with status " + String(response.status) };
-  }
-  let payload: DohResponse;
-  try {
-    payload = await response.json() as DohResponse;
-  } catch (error) {
-    return { addresses: [], error: error instanceof Error ? error.message : String(error) };
-  }
-  const status = payload.Status;
-  if (status !== 0 && status !== 3) {
-    return { addresses: [], error: "DoH query failed with status " + String(status) };
-  }
-  const addresses = (payload.Answer ?? []).filter((answer) => answer.type === queryType).map((answer) => answer.data);
-  return { addresses };
-};
 
 const resolveSystemAddresses = async (
   system: SystemResolverInput,
@@ -143,19 +100,28 @@ const resolveSystemAddresses = async (
 };
 
 export const createPublicAddressResolver = (
-  fetcher: ReadinessFetch,
+  fetcher: (input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => Promise<Response>,
   system: SystemResolverInput,
 ): CustomDomainReadinessDependencies["resolvePublicAddresses"] => async (input): Promise<ResolverAddressObservation[]> => {
   const dohEntries = await Promise.all(resolverIds.map(async (resolver): Promise<ResolverAddressObservation> => {
-    const [aResult, aaaaResult] = await Promise.all([
-      fetchDohAddresses(fetcher, resolver.url, input.hostname, 1),
-      fetchDohAddresses(fetcher, resolver.url, input.hostname, 28),
-    ]);
-    const errors = [aResult.error, aaaaResult.error].filter((entry): entry is string => entry !== undefined);
+    const result = await cloudflareTransport().queryDns({
+      hostname: input.hostname,
+      resolvers: [resolver.url],
+      types: [1, 28],
+      perRequestCapMs: 30000,
+      fetcher: fetcher as typeof fetch,
+    });
+    const outcomeFor = (type: number): DohOutcome | undefined =>
+      result.outcomes.find((entry) => entry.type === type)?.outcome;
+    const a = outcomeFor(1);
+    const aaaa = outcomeFor(28);
+    const errors = [a, aaaa]
+      .filter((outcome): outcome is DohOutcome & { kind: "failure" } => outcome?.kind === "failure")
+      .map((outcome) => outcome.error);
     return {
       resolver_id: resolver.resolver_id,
-      a: aResult.addresses,
-      aaaa: aaaaResult.addresses,
+      a: a?.kind === "addresses" ? a.addresses : [],
+      aaaa: aaaa?.kind === "addresses" ? aaaa.addresses : [],
       ...(errors.length > 0 ? { error: errors.join("; ") } : {}),
       working: false,
     };

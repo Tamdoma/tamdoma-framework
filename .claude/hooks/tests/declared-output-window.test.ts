@@ -34,6 +34,7 @@ writeFile(
   path.join(TEMP_ROOT, '.claude', 'skills', 'test-audit-journey-strategy', 'SKILL.md'),
   `---
 name: test-audit-journey-strategy
+context: fork
 argument-kind: handoff
 output-type: log
 inputs:
@@ -51,6 +52,7 @@ writeFile(
   path.join(TEMP_ROOT, '.claude', 'skills', 'test-variant-run', 'SKILL.md'),
   `---
 name: test-variant-run
+context: fork
 argument-kind: handoff
 output-type: artifact
 inputs:
@@ -68,6 +70,7 @@ writeFile(
   path.join(TEMP_ROOT, '.claude', 'skills', 'test-no-run', 'SKILL.md'),
   `---
 name: test-no-run
+context: fork
 argument-kind: handoff
 inputs:
   required:
@@ -81,6 +84,7 @@ writeFile(
   path.join(TEMP_ROOT, '.claude', 'skills', 'test-business-research', 'SKILL.md'),
   `---
 name: test-business-research
+context: fork
 argument-kind: handoff
 output-type: log
 produces:

@@ -9,7 +9,7 @@ import { cloudflareTransport } from '../../_shared/libraries/cf-transport';
 import type { CfHostingPoolEntry } from '../../dev-cf-pages-deploy/scripts/libraries/contracts';
 import { pickHostingAccount } from '../../dev-cf-pages-deploy/subroutines/prep/pick-hosting-account';
 import { DeployHalt } from '../../dev-cf-pages-deploy/scripts/libraries/halt-codes';
-import type { NetworkLedger, PurchaseApproval, PurchaseApprovalSite, SatelliteNetworkConfig, SiteLedger, SiteLedgerDomain } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
+import type { NetworkLedger, PurchaseApproval, PurchaseApprovalSite, SatelliteHostingPoolEntry, SatelliteNetworkConfig, SiteLedger, SiteLedgerDomain } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import { affectedSites } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 import {
   DomainPurchaseHalt,
@@ -34,6 +34,35 @@ export interface SpendCaps {
 }
 
 export type { PurchaseApproval, PurchaseApprovalSite };
+
+// The narrow field sets the purchase derivation actually reads, so STATUS
+// can pass its own ledger/config view without the strict config assertion
+// (which rejects a live 0.5.0 config shape).
+export interface PurchaseLedgerSite {
+  site_id: string;
+  current_state: string;
+  domain: SiteLedgerDomain | null;
+  cf_hosting_label?: string;
+  cf_account_id?: string;
+}
+
+export interface PurchaseLedgerView {
+  network_id: string;
+  sites: PurchaseLedgerSite[];
+  update_cycles?: unknown;
+}
+
+export interface PurchaseConfigView {
+  sites: Array<{ site_id: string }>;
+  infrastructure?: {
+    cf_hosting_pool?: SatelliteHostingPoolEntry[];
+    cf_deploy_rotation_strategy?: 'round_robin' | 'sticky';
+  };
+  per_site_overrides?: Array<{
+    site_id: string;
+    overrides: { cf_hosting_label?: string };
+  }>;
+}
 
 export interface RendererPurchaseDeps {
   checkAvailability(fetcher: FetchLike, token: string, account: CfHostingPoolEntry, name: string): Promise<Result<AvailabilityResult[], DomainPurchaseHalt>>;
@@ -71,13 +100,13 @@ export function siteDomainReady(site: Pick<SiteLedger, 'current_state' | 'domain
   return site.domain !== null && (DOMAIN_READY_STATES.has(site.current_state) || DOMAIN_READY_STATUSES.has(site.domain.status));
 }
 
-type PlannedSite = SiteLedger & { domain: SiteLedgerDomain & { mode: 'new' | 'existing' } };
+type PlannedSite = PurchaseLedgerSite & { domain: SiteLedgerDomain & { mode: 'new' | 'existing' } };
 
 // The renderer purchase surface: affected sites that carry a non-deferred
 // planned domain on the ledger, in config order. Ready sites stay in the list
 // so approval names/accounts still bind them (staleness check), and the runner
 // emits skipped_ready without any POST for them.
-export function sitesNeedingPurchase(ledger: NetworkLedger, config: SatelliteNetworkConfig): PlannedSite[] {
+export function sitesNeedingPurchase(ledger: PurchaseLedgerView, config: PurchaseConfigView): PlannedSite[] {
   const byId = new Map(ledger.sites.map((site) => [site.site_id, site]));
   return affectedSites(ledger, config)
     .map((siteId) => byId.get(siteId))
@@ -91,7 +120,7 @@ export function sitesNeedingPurchase(ledger: NetworkLedger, config: SatelliteNet
 // later binds the account id each purchase log records. One deterministic map serves approval
 // write, staleness check, and the purchase loop, so all three see the same
 // accounts.
-export function assignedHostingAccounts(config: SatelliteNetworkConfig, ledger: NetworkLedger, siteIds: string[]): Map<string, CfHostingPoolEntry> {
+export function assignedHostingAccounts(config: PurchaseConfigView, ledger: PurchaseLedgerView, siteIds: string[]): Map<string, CfHostingPoolEntry> {
   const infrastructure = config.infrastructure;
   const pool = infrastructure?.cf_hosting_pool;
   if (!pool || pool.length === 0) {
@@ -113,17 +142,40 @@ export function assignedHostingAccounts(config: SatelliteNetworkConfig, ledger: 
   return assigned;
 }
 
+// One derivation of the planned purchase surface with its assigned hosting
+// entries: purchaseApprovalFor records it, checkPurchaseApproval re-derives
+// it for the staleness check, and STATUS renders the same pairs pre-gate.
+// cf_hosting_label rides beside account_id because STATUS shows the label;
+// the ledger approval record keeps its own fields.
+export interface PlannedPurchaseSite {
+  site_id: string;
+  name: string;
+  mode: 'new' | 'existing';
+  cf_hosting_label: string;
+  account_id: string;
+}
+
+export function plannedPurchaseSites(ledger: PurchaseLedgerView, config: PurchaseConfigView): PlannedPurchaseSite[] {
+  const needing = sitesNeedingPurchase(ledger, config);
+  const accounts = assignedHostingAccounts(config, ledger, needing.map((site) => site.site_id));
+  return needing.map((site) => ({
+    site_id: site.site_id,
+    name: site.domain.name,
+    mode: site.domain.mode,
+    cf_hosting_label: (accounts.get(site.site_id) as CfHostingPoolEntry).cf_hosting_label,
+    account_id: (accounts.get(site.site_id) as CfHostingPoolEntry).account_id
+  }));
+}
+
 // Caps ride the record only when the operator supplied them at the gate;
 // an existing-only pending surface is approved without caps (adoption is
 // free), so the fields stay absent rather than fabricated.
 export function purchaseApprovalFor(ledger: NetworkLedger, config: SatelliteNetworkConfig, gateHandoffId: string, caps?: SpendCaps): PurchaseApproval {
-  const needing = sitesNeedingPurchase(ledger, config);
-  const accounts = assignedHostingAccounts(config, ledger, needing.map((site) => site.site_id));
-  const sites = needing.map((site): PurchaseApprovalSite => ({
+  const sites = plannedPurchaseSites(ledger, config).map((site): PurchaseApprovalSite => ({
     site_id: site.site_id,
-    name: site.domain.name,
-    mode: site.domain.mode,
-    account_id: (accounts.get(site.site_id) as CfHostingPoolEntry).account_id
+    name: site.name,
+    mode: site.mode,
+    account_id: site.account_id
   }));
   return {
     gate_handoff_id: gateHandoffId,
@@ -138,22 +190,20 @@ export function checkPurchaseApproval(approval: PurchaseApproval | null, ledger:
   if (approval === null) {
     return { ok: false, error: new DomainPurchaseHalt('PURCHASE_APPROVAL_MISSING', 'Renderer-contract purchase requires the gate-recorded purchase approval before any POST.', { network_id: ledger.network_id }) };
   }
-  const needing = sitesNeedingPurchase(ledger, config);
-  const accounts = assignedHostingAccounts(config, ledger, needing.map((site) => site.site_id));
-  for (const site of needing) {
+  const planned = plannedPurchaseSites(ledger, config);
+  for (const site of planned) {
     const recorded = approval.sites.find((entry) => entry.site_id === site.site_id);
-    const assigned = accounts.get(site.site_id) as CfHostingPoolEntry;
-    if (recorded === undefined || recorded.name !== site.domain.name || recorded.mode !== site.domain.mode || recorded.account_id !== assigned.account_id) {
+    if (recorded === undefined || recorded.name !== site.name || recorded.mode !== site.mode || recorded.account_id !== site.account_id) {
       return {
         ok: false,
         error: new DomainPurchaseHalt('PURCHASE_APPROVAL_STALE', 'Recorded purchase approval no longer matches the ledger plan or the config assignment.', {
           site_id: site.site_id,
           recorded_name: recorded?.name ?? '',
-          planned_name: site.domain.name,
+          planned_name: site.name,
           recorded_mode: recorded?.mode ?? '',
-          planned_mode: site.domain.mode,
+          planned_mode: site.mode,
           recorded_account_id: recorded?.account_id ?? '',
-          assigned_account_id: assigned.account_id
+          assigned_account_id: site.account_id
         })
       };
     }

@@ -22,6 +22,7 @@ import { forkPromptEntry } from './harness/paged-prompt';
 import { test, expect, beforeAll, afterAll } from 'bun:test';
 import { latestCompletedPhaseDispatch } from '../infrastructure/walk-receipt';
 import { reconcileChecked } from '../infrastructure/hook-state-checkpoint';
+import { commitStepOutputs } from '../infrastructure/step-commit';
 import type { HookStateData } from '../infrastructure/hook-state-core';
 import type { WorkspaceStateSnapshot } from '../infrastructure/phase-actor';
 
@@ -741,4 +742,42 @@ test('approval_required parses from the real blueprint frontmatter', () => {
   const review = phases?.find((p: any) => p.name === 'backlink-review');
   expect(review, 'backlink-review parsed').toBeDefined();
   expect(review.approval_required, 'backlink-review marked approval_required').toBe(true);
+});
+
+// ============================================================================
+// held-file-list C6: the checkpoint hook output carries the live held list
+// ============================================================================
+
+test('C6: the checkpoint hook output carries the live held list; an empty list prints nothing', () => {
+  resetAll();
+  blueprintState(BP, 'worker_gate', 0);
+
+  // A completed dispatch arms the gate; the list writer itself is covered by
+  // held-files.test.ts — here the print point only needs a seeded open hold.
+  const first = completeDispatch(SKILL, 'worker_gate', BP);
+  expect(hookState().checkpoint_gate, 'gate armed').toBeDefined();
+  fs.mkdirSync(path.join(TEMP_ROOT, 'held-c6'), { recursive: true });
+  fs.writeFileSync(path.join(TEMP_ROOT, 'held-c6', 'pre.txt'), 'held bytes\n');
+  commitStepOutputs({
+    blueprint: null, skill: SKILL, step: 'worker_gate', index: 0, total: 2,
+    files: [{ path: 'held-c6/pre.txt', sha256: null, state: 'hold', reason: 'overlapping dispatch' }],
+    commitKey: 'c6-seed'
+  });
+
+  runPrompt('continue');
+  const approval = runPrompt('APPROVE');
+  expect(approval.status).toBe(0);
+  expect(String(approval.stdout), 'checkpoint output carries the held path').toContain('held-c6/pre.txt');
+  expect(String(approval.stdout)).toContain('overlapping dispatch');
+
+  // Empty list: committing the held file drops it, so the next resolved
+  // checkpoint's output carries no held line.
+  execFileSync('git', ['add', 'held-c6/pre.txt'], { cwd: TEMP_ROOT });
+  execFileSync('git', ['commit', '-m', 'resolve hold'], { cwd: TEMP_ROOT });
+  expect(hookState().checkpoint_gate?.phase, 'manual gate armed after approval').toBe('manual_gate');
+  const skip = runPrompt('CHECKPOINT OVERRIDE: SKIP');
+  expect(skip.status).toBe(0);
+  expect(String(skip.stdout), 'skip resolved the manual gate').toContain('manual_gate');
+  expect(String(skip.stdout), 'empty held list prints nothing').not.toContain('held:');
+  expect(String(skip.stdout)).not.toContain('held-c6/pre.txt');
 });

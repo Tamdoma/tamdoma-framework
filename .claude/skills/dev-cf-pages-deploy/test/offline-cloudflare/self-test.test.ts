@@ -29,7 +29,6 @@ const install = async (name: string, controls: OfflineControls = noKill): Promis
 
 const envFor = (installed: OfflineCloudflare, extra: Record<string, string> = {}): Record<string, string> => ({
   ...process.env,
-  PATH: installed.bin_dir + ":" + process.env.PATH,
   CLOUDFLARE_API_TOKEN: "test-token",
   CLOUDFLARE_ACCOUNT_ID: "acc-1",
   ...extra,
@@ -37,7 +36,7 @@ const envFor = (installed: OfflineCloudflare, extra: Record<string, string> = {}
 
 const wrangler = async (installed: OfflineCloudflare, args: string[], extra: Record<string, string> = {}) => {
   const proc = Bun.spawn({
-    cmd: ["wrangler", ...args],
+    cmd: [installed.wrangler_path, ...args],
     env: envFor(installed, extra),
     stdout: "pipe",
     stderr: "pipe",
@@ -161,7 +160,7 @@ describe("offline cloudflare seam", () => {
     expect(record.metadata.created_on).toBeTruthy();
   });
 
-  test("preload answers api, liveness and dns; unmatched requests are recorded and fail", async () => {
+  test("preload answers api, liveness, doh and pinned; unmatched requests are recorded and fail", async () => {
     const installed = await install("preload");
     const probe = await runProbe(installed, [
       'import { cloudflareTransport } from "' + TRANSPORT_IMPORT + '";',
@@ -170,25 +169,34 @@ describe("offline cloudflare seam", () => {
       "console.log(JSON.stringify(await scripts.json()));",
       'const zones = await transport.fetch("https://api.cloudflare.com/client/v4/zones?account.id=acc-1&name=example.test");',
       "console.log(JSON.stringify((await zones.json()).result.map((z) => z.name)));",
-      'console.log(JSON.stringify(await transport.lookup("site-1.example.test")));',
+      'const doh = await transport.queryDns({ hostname: "site-1.example.test", resolvers: ["https://cloudflare-dns.com/dns-query"], types: [1], perRequestCapMs: 5000, fetcher: transport.fetch });',
+      "console.log(JSON.stringify(doh.positive.get(1)));",
+      'const nx = await transport.queryDns({ hostname: "nowhere.invalid", resolvers: ["https://dns.google/resolve"], types: [1], perRequestCapMs: 5000, fetcher: transport.fetch });',
+      "console.log('nx', nx.positive.get(1) === undefined, nx.outcomes[0].outcome.kind);",
+      'const pinned = await transport.pinnedFetch("https://site-1.example.test/", "203.0.113.10", {});',
+      "console.log('pinned', pinned.status);",
       'console.log(JSON.stringify(await transport.resolveNs("example.test")));',
       'try { await transport.fetch("https://unmatched.example.com/"); } catch (e) { console.log("unmatched-threw"); }',
-      'try { await transport.lookup("nowhere.invalid"); } catch (e) { console.log("dns-unmatched-threw"); }',
     ].join("\n"));
     expect(probe.stderr).toBe("");
     expect(probe.exitCode).toBe(0);
     expect(probe.stdout).toContain('"success":true');
     expect(probe.stdout).toContain('"example.test"');
     expect(probe.stdout).toContain("203.0.113.10");
+    expect(probe.stdout).toContain("nx true nxdomain");
+    expect(probe.stdout).toContain("pinned 200");
     expect(probe.stdout).toContain("a.ns.cloudflare.com");
     expect(probe.stdout).toContain("unmatched-threw");
-    expect(probe.stdout).toContain("dns-unmatched-threw");
 
     const calls = await readOfflineCalls(installed);
     const unmatched = calls.filter((call) => call.unmatched);
-    expect(unmatched).toHaveLength(2);
+    expect(unmatched).toHaveLength(1);
     expect(unmatched.some((call) => call.kind === "fetch" && call.detail.includes("unmatched.example.com"))).toBe(true);
-    expect(unmatched.some((call) => call.kind === "dns" && call.detail.includes("nowhere.invalid"))).toBe(true);
+    // DoH queries record as fetch calls against the resolver endpoints; the
+    // deleted lookup path never appears, resolveNs still records as dns.
+    expect(calls.some((call) => call.kind === "dns" && call.detail.startsWith("lookup"))).toBe(false);
+    expect(calls.some((call) => call.kind === "fetch" && call.detail.includes("cloudflare-dns.com/dns-query"))).toBe(true);
+    expect(calls.some((call) => call.kind === "fetch" && call.detail.includes("dns.google/resolve"))).toBe(true);
   });
 
   test("wrangler delete has no production caller and fails recording-missing", async () => {
@@ -208,7 +216,8 @@ describe("offline cloudflare seam", () => {
       "const transport = cloudflareTransport();",
       'const zones = await transport.fetch("https://api.cloudflare.com/client/v4/zones?account.id=acc-1&name=example.test");',
       "console.log(JSON.stringify((await zones.json()).result.map((z) => z.name)));",
-      'console.log(JSON.stringify(await transport.lookup("site-1.example.test")));',
+      'const doh = await transport.queryDns({ hostname: "site-1.example.test", resolvers: ["https://cloudflare-dns.com/dns-query"], types: [1], perRequestCapMs: 5000, fetcher: transport.fetch });',
+      "console.log(JSON.stringify(doh.positive.get(1)));",
       'console.log(JSON.stringify(await transport.resolveNs("example.test")));',
     ].join("\n"));
     expect(probe.stderr).toBe("");
@@ -246,7 +255,7 @@ describe("offline cloudflare seam", () => {
     // kills the helper, which must never print its survival marker.
     const helperPath = await writeProbe(join(installed.bin_dir, ".."), [
       'const run = async (args) => {',
-      '  const p = Bun.spawn({ cmd: ["wrangler", ...args], env: { ...process.env }, stdout: "pipe", stderr: "pipe" });',
+      '  const p = Bun.spawn({ cmd: [process.env.WRANGLER_PATH, ...args], env: { ...process.env }, stdout: "pipe", stderr: "pipe" });',
       '  const [stdout, code] = await Promise.all([new Response(p.stdout).text(), p.exited]);',
       "  return { stdout, code };",
       "};",
@@ -256,7 +265,7 @@ describe("offline cloudflare seam", () => {
       'const dep = await run(["versions", "deploy", id + "@100%", "--name", "net-worker-1", "--yes", "--message", "killed-attempt"]);',
       'console.log("helper-survived-deploy", dep.code);',
     ].join("\n"));
-    const proc = Bun.spawn({ cmd: ["bun", helperPath], env: envFor(installed), stdout: "pipe", stderr: "pipe" });
+    const proc = Bun.spawn({ cmd: ["bun", helperPath], env: envFor(installed, { WRANGLER_PATH: installed.wrangler_path }), stdout: "pipe", stderr: "pipe" });
     const [stdout, stderr, exitCode] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
     if (stderr.trim().length > 0) console.error("helper stderr:", stderr);
     expect(stdout).toContain("upload 0");

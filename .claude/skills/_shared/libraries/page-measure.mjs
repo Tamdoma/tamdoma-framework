@@ -2,7 +2,10 @@
 // Callers: launchIsolatedBrowser() once per run, then capturePage() or
 // measurePage() per served URL per width, then closeBrowser().
 // openCaseBrowser()/closeCaseBrowser() give each case an isolated CDP
-// browser context on one shared launch (shared-test-browser). The probe
+// browser context on one shared launch (shared-test-browser). Each capture
+// op settles finite document-timeline animations and pending fonts after
+// its triggering action, so screenshots and layout reads see the page at
+// rest (capture-settle). The probe
 // contract: callers serving HTML must pass probeTransform to serveStatic;
 // callers serving final bytes pass null and probe fields come back empty.
 // Accepted page ops ride one `blepsis serve` NDJSON session per runtime dir
@@ -73,6 +76,24 @@ const EXPR_FONTS = `document.fonts.ready.then(() => JSON.stringify({
   status: document.fonts.status,
   fonts: [...document.fonts].map(f => ({ family: f.family, status: f.status, weight: f.weight, style: f.style })),
 }))`;
+
+// capture-settle: one settle pass after a triggering action. Fonts first,
+// then each still-running animation whose effect ends finitely on the
+// document timeline at a non-zero rate is finished in place. Paused, looping
+// (infinite end time), scroll-driven (non-document timeline) and zero-rate
+// animations keep their current frame; finish() throws on exactly the
+// states this filter admits, so a rejection surfaces as the op's own eval
+// error.
+const JS_SETTLE_BODY = `await document.fonts.ready;
+  for (const a of document.getAnimations()) {
+    if (a.playState === 'running' && a.timeline === document.timeline && a.effect !== null
+      && Number.isFinite(a.effect.getComputedTiming().endTime) && a.playbackRate !== 0) a.finish();
+  }`;
+
+const EXPR_SETTLE = `(async () => {
+  ${JS_SETTLE_BODY}
+  return JSON.stringify(null);
+})()`;
 
 // Focus-walk state lives page-side under a namespaced Symbol.for key: a
 // WeakSet of recorded elements plus the previous press's element, so two
@@ -1216,6 +1237,12 @@ export async function evalOnPage(browser, target, expr) {
   return JSON.parse(out);
 }
 
+// capture-settle: the one settle pass every capture op runs after its
+// triggering action and before its screenshot and layout reads.
+function settlePage(browser, target) {
+  return evalOnPage(browser, target, EXPR_SETTLE);
+}
+
 async function measureFocusOrder(browser, target) {
   const order = [];
   await evalVoid(browser, target, EXPR_FOCUS_SETUP);
@@ -1257,6 +1284,11 @@ async function measureOnce(browser, url, width, pngPath, evidence) {
       return fields;
     };
     const evidenceFields = {};
+    // motion_observed records natural motion, so it is read before the
+    // first settle; every screenshot and layout read after it sees the page
+    // at rest.
+    const motionObserved = await evalOnPage(browser, target, EXPR_MOTION);
+    await settlePage(browser, target);
     if (pngPath) await bcOk(browser.runtimeDir, ['screenshot', target, pngPath]);
     if (evidence && evidence.afterScreenshot) {
       Object.assign(evidenceFields, await probe(evidence.afterScreenshot));
@@ -1266,7 +1298,6 @@ async function measureOnce(browser, url, width, pngPath, evidence) {
     const fonts = await evalOnPage(browser, target, EXPR_FONTS);
     const focusOrder = await measureFocusOrder(browser, target);
     const contrastPairs = await evalOnPage(browser, target, EXPR_CONTRAST);
-    const motionObserved = await evalOnPage(browser, target, EXPR_MOTION);
     const rootAbsRefs = await evalOnPage(browser, target, EXPR_ROOT_ABS);
     const structure = await evalOnPage(browser, target, EXPR_STRUCTURE);
     const charsBefore = await evalOnPage(browser, target, EXPR_TEXT_CHARS);
@@ -1274,8 +1305,14 @@ async function measureOnce(browser, url, width, pngPath, evidence) {
     const designProfile = await evalOnPage(browser, target, EXPR_DESIGN_PROFILE);
 
     await bcOk(browser.runtimeDir, ['emulate_media', target, 'reduced-motion']);
+    // newly_hidden is a judged visibility read: a reduced-motion rule that
+    // starts an animation must reach its end state first.
+    await settlePage(browser, target);
     const hiddenReduced = await evalOnPage(browser, target, EXPR_HIDDEN);
     await bcOk(browser.runtimeDir, ['emulate_media', target, 'none']);
+    // The flip back can restart an animation the reduced-motion rule
+    // swapped; beforeScriptOff reads layout, so it sees the page at rest.
+    await settlePage(browser, target);
     const newlyHidden = hiddenReduced.filter((d) => !hiddenBefore.includes(d));
 
     if (evidence && evidence.beforeScriptOff) {
@@ -1356,6 +1393,7 @@ export async function captureMenuOpen(browser, url, width, height, pngPath) {
     });
     const summaryPoint = await evalOnPage(browser, target, EXPR_SUMMARY_CENTER);
     if (summaryPoint !== null) await bcOk(browser.runtimeDir, ['click', target, 'details.site-menu > summary']);
+    await settlePage(browser, target);
     if (pngPath) await bcOk(browser.runtimeDir, ['screenshot', target, pngPath]);
     const menuOpen = await evalOnPage(browser, target, EXPR_MENU_STATE);
     if (summaryPoint === null) return failure({ open: false, controls: menuOpen.controls });
@@ -1402,10 +1440,13 @@ export async function captureMenuOpen(browser, url, width, height, pngPath) {
 // viewport on all four edges and its a[href] links probed for hidden
 // (checkVisibilityCSS or a zero-size rect) entries.
 const EXPR_NAV_GROUP_COUNT = `JSON.stringify(document.querySelectorAll('details.site-nav-group').length)`;
-const EXPR_NAV_GROUP_STATE = (i) => `JSON.stringify((() => {
+const EXPR_NAV_GROUP_STATE = (i) => `(async () => {
   for (const other of document.querySelectorAll('details.site-nav-group[open]')) other.open = false;
   const group = document.querySelectorAll('details.site-nav-group')[${i}];
   group.open = true;
+  // The open starts the panel's animation; the settle between the open and
+  // the measure brings it to rest (capture-settle).
+  ${JS_SETTLE_BODY}
   let overflow = 0;
   let hidden = 0;
   const panel = group.querySelector('ul');
@@ -1420,8 +1461,8 @@ const EXPR_NAV_GROUP_STATE = (i) => `JSON.stringify((() => {
   // One-pixel allowance, same as the phone-header clipping rule: a panel
   // edge crossing the viewport by a subpixel or border sliver is not
   // "extending past the viewport".
-  return { overflow_px: Math.round(Math.max(0, overflow - 1)), hidden_links: hidden };
-})())`;
+  return JSON.stringify({ overflow_px: Math.round(Math.max(0, overflow - 1)), hidden_links: hidden });
+})()`;
 
 /**
  * Open every details.site-nav-group at the given viewport and report panel
@@ -1458,6 +1499,7 @@ export async function captureScrolled(browser, url, width, height, pngPath) {
     // scroll-behavior where the blepsis scroll op honoured it, so the state
     // read below sees the destination on smooth pages too.
     await evalVoid(browser, target, 'window.scrollBy({ top: Math.round(window.innerHeight * 1.5), behavior: "instant" })');
+    await settlePage(browser, target);
     if (pngPath) await bcOk(browser.runtimeDir, ['screenshot', target, pngPath]);
     return await evalOnPage(browser, target, EXPR_SCROLLED_STATE);
   } finally {
@@ -1488,6 +1530,7 @@ export async function captureAnchor(browser, url, anchorId, width, height, pngPa
     await evalVoid(browser, target, '(() => { document.documentElement.style.setProperty("scroll-behavior", "auto", "important"); document.body?.style.setProperty("scroll-behavior", "auto", "important"); })()');
     const visibleId = await evalOnPage(browser, target, EXPR_FIRST_VISIBLE_H2_ID);
     await navigateTab(browser, target, url + '#' + (visibleId ?? anchorId));
+    await settlePage(browser, target);
     if (pngPath) await bcOk(browser.runtimeDir, ['screenshot', target, pngPath]);
     return await evalOnPage(browser, target, EXPR_ANCHOR_STATE);
   } finally {
@@ -1500,6 +1543,7 @@ export async function measureHeaderFit(browser, url, width, height, pngPath) {
   const target = await openPage(browser, url);
   try {
     await setViewport(browser, target, width, height);
+    await settlePage(browser, target);
     if (pngPath) await bcOk(browser.runtimeDir, ['screenshot', target, pngPath]);
     return await evalOnPage(browser, target, EXPR_HEADER_FIT);
   } finally {
@@ -1516,6 +1560,7 @@ export async function measurePhoneHeader(browser, url, width, height, pngPath) {
   const target = await openPage(browser, url);
   try {
     await setViewport(browser, target, width, height);
+    await settlePage(browser, target);
     if (pngPath) await bcOk(browser.runtimeDir, ['screenshot', target, pngPath]);
     return await evalOnPage(browser, target, EXPR_PHONE_HEADER);
   } finally {

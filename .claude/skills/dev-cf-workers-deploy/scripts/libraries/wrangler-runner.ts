@@ -3,6 +3,7 @@ import path from "node:path";
 import { ResolvedCloudflareAccount, WranglerInvocation } from "./contracts";
 import { HaltCode, halt } from "./halt-codes";
 import { readSecret, redact } from "../../../_shared/libraries/secret-env";
+import { resolveWrangler, wranglerBin } from "../../../_shared/libraries/wrangler-bin";
 
 export type WranglerRunner = {
   invocations: WranglerInvocation[];
@@ -17,8 +18,9 @@ const EXPORT_OUTPUT_PLACEHOLDER = "[d1 export output discarded]";
 const quotaExhausted = (value: string): boolean =>
   /quota|too many workers|worker limit|script limit/i.test(value);
 
-const wranglerBinPath = (projectRoot: string): string =>
-  path.join(projectRoot, "node_modules", ".bin", "wrangler");
+// Project-local wrangler only: the pinned devDependency at
+// <projectRoot>/node_modules/.bin/wrangler via the shared resolver; PATH is
+// never consulted for the binary itself.
 
 export const createWranglerRunner = (account: ResolvedCloudflareAccount, dryRun: boolean, projectRoot: string): WranglerRunner => {
   const invocations: WranglerInvocation[] = [];
@@ -30,13 +32,13 @@ export const createWranglerRunner = (account: ResolvedCloudflareAccount, dryRun:
     input?: Blob,
     exportOutputPath?: string,
   ): Promise<{ invocation: WranglerInvocation; rawStdout: string }> => {
-    const wranglerBin = wranglerBinPath(projectRoot);
-    if (!existsSync(wranglerBin)) {
-      halt("WRANGLER_NOT_INSTALLED", `project-local wrangler not found at ${wranglerBin}; add wrangler to the project devDependencies and install`, phase, { wrangler_bin: wranglerBin });
+    const bin = wranglerBin(projectRoot);
+    if (!existsSync(bin)) {
+      halt("WRANGLER_NOT_INSTALLED", `project-local wrangler not found at ${bin}; add wrangler to the project devDependencies and install`, phase, { wrangler_bin: bin });
     }
     const started = performance.now();
     const proc = Bun.spawn({
-      cmd: [wranglerBin, ...args],
+      cmd: [bin, ...args],
       cwd: projectRoot,
       env: {
         PATH: process.env.PATH,
@@ -146,17 +148,14 @@ export const parseWranglerVersion = (stdout: string): string => {
 };
 
 export const assertWranglerVersion = async (expected: string, projectRoot: string): Promise<void> => {
-  const wranglerBin = wranglerBinPath(projectRoot);
-  if (!existsSync(wranglerBin)) {
-    halt("WRANGLER_NOT_INSTALLED", `project-local wrangler not found at ${wranglerBin}; add wrangler to the project devDependencies and install`, "validation/preflight", { wrangler_bin: wranglerBin });
+  const probe = await resolveWrangler({ root: projectRoot, expected, env: { PATH: process.env.PATH }, cwd: projectRoot });
+  if (probe.status === "missing") {
+    halt("WRANGLER_NOT_INSTALLED", `project-local wrangler not found at ${probe.bin}; add wrangler to the project devDependencies and install`, "validation/preflight", { wrangler_bin: probe.bin });
   }
-  const proc = Bun.spawn({ cmd: [wranglerBin, "--version"], cwd: projectRoot, stdout: "pipe", stderr: "pipe" });
-  const [stdout, stderr, exitCode] = await Promise.all([
-    new Response(proc.stdout).text(),
-    new Response(proc.stderr).text(),
-    proc.exited,
-  ]);
-  if (exitCode !== 0) halt("WRANGLER_VERSION_MISMATCH", redact(stderr || stdout), "validation/preflight", { exit_code: exitCode });
-  const actual = parseWranglerVersion(stdout);
-  if (actual !== expected) halt("WRANGLER_VERSION_MISMATCH", `expected ${expected}, got ${actual}`, "validation/preflight", { expected, actual });
+  if (probe.status === "failed") {
+    halt("WRANGLER_VERSION_MISMATCH", redact(probe.stderr || probe.stdout), "validation/preflight", { exit_code: probe.exitCode });
+  }
+  if (probe.status === "mismatch") {
+    halt("WRANGLER_VERSION_MISMATCH", `expected ${expected}, got ${probe.reported}`, "validation/preflight", { expected, actual: probe.reported });
+  }
 };

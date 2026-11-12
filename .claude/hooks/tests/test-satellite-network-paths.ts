@@ -62,7 +62,8 @@ const scenarioGatherDerivedRoot = (): void => {
     client: { industry: 'hvac' },
     geography: { city: 'Phoenix', region: 'AZ' },
     package: { size: 10, tier: 'standard' },
-    cross_link_mode: 'strict'
+    cross_link_mode: 'strict',
+    sites: []
   });
   writeJson(join(gatherNetworkRoot, 'ledger.json'), {
     network_id: networkId,

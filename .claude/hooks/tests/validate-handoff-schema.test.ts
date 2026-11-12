@@ -1236,6 +1236,10 @@ describe('input-manifest-vocabulary', () => {
 
     '.claude/skills/_shared/libraries/render-paragraph-coverage/scripts/lib/handoff.ts:output_path',
     '.claude/skills/_shared/libraries/render-paragraph-coverage/scripts/lib/handoff.ts:project_path',
+    // gate-repairs reads network_id off the gate handoff it inspects, not the
+    // invoking skill's handoff; the satellite-network binding is declared on
+    // test-audit-satellite-network's rendered-review-verify variant.
+    '.claude/skills/_shared/scripts/gate-repairs.ts:network_id',
     '.claude/skills/admin-satellite-network-decommission/scripts/run-delete-worker.ts:cf_account_id_env',
     '.claude/skills/admin-satellite-network-decommission/scripts/run-delete-worker.ts:cf_api_token_env',
     '.claude/skills/admin-satellite-network-decommission/scripts/run-delete-worker.ts:mode',
@@ -1296,7 +1300,6 @@ describe('input-manifest-vocabulary', () => {
     '.claude/skills/test-audit-satellite-network/scripts/audit-core.ts:lighthouse_recorded_output',
     '.claude/skills/test-audit-satellite-network/scripts/audit-core.ts:mode',
     '.claude/skills/test-audit-satellite-network/scripts/audit-core.ts:network_config_path',
-    '.claude/skills/test-audit-satellite-network/scripts/audit-core.ts:network_id',
     '.claude/skills/test-audit-satellite-network/scripts/audit-core.ts:network_root',
     '.claude/skills/test-audit-satellite-network/scripts/audit-core.ts:payload_paths',
     '.claude/skills/test-audit-satellite-network/scripts/audit-core.ts:site_id',
@@ -6465,7 +6468,7 @@ describe('handoff-schema-write-destination', () => {
       name: 'inventory',
       skill: 'test-audit-technical-seo',
       route: 'inventory-only',
-      fixtureInputs: { target_url: 'https://old.example.com' },
+      fixtureInputs: { scope: 'redirect-inventory', target_url: 'https://old.example.com' },
       ordinaryInputs: [],
       destinationKeys: ['existing_url_inventory_path'],
       creates: []
@@ -6673,6 +6676,43 @@ describe('handoff-schema-write-destination', () => {
     const handoff = wdHandoff(step, { pages_root: WD_REL('missing-pages-root/') });
     const result = validateHandoffSchema(handoff, step.skill);
     expect(result.valid, `Absent ordinary path should validate, got errors: ${result.errors.join('; ')}`).toBe(true);
+  });
+
+  test('inventory handoff accepts supplied-list inputs without target_url, first run and rerun', () => {
+    wdResetFixture();
+    const step = WD_STEPS[0];
+    const supplied = wdHandoff(step);
+    const suppliedInputs = supplied.inputs as Record<string, unknown>;
+    delete suppliedInputs.target_url;
+    suppliedInputs.old_origin = 'https://old.example.com';
+    suppliedInputs.url_lists_root = WD_REL('url-lists/');
+    suppliedInputs.approved_redirect_map_path = WD_REL('approved-redirect-map.json');
+    const suppliedResult = validateHandoffSchema(supplied, step.skill);
+    expect(suppliedResult.valid, `supplied-list handoff without target_url should validate, got errors: ${suppliedResult.errors.join('; ')}`).toBe(true);
+    const crawl = wdHandoff(step);
+    const crawlResult = validateHandoffSchema(crawl, step.skill);
+    expect(crawlResult.valid, `crawl handoff with target_url alone should validate, got errors: ${crawlResult.errors.join('; ')}`).toBe(true);
+  });
+
+  test('inventory handoff re-validates when the lists folder and approved map exist', () => {
+    wdResetFixture();
+    wdCreatePath(WD_REL('url-lists/wayback.txt'));
+    wdCreatePath(WD_REL('approved-redirect-map.json'));
+    const step = WD_STEPS[0];
+    const rerun = wdHandoff(step);
+    const rerunInputs = rerun.inputs as Record<string, unknown>;
+    delete rerunInputs.target_url;
+    rerunInputs.old_origin = 'https://old.example.com';
+    rerunInputs.url_lists_root = WD_REL('url-lists/');
+    rerunInputs.approved_redirect_map_path = WD_REL('approved-redirect-map.json');
+    const rerunResult = validateHandoffSchema(rerun, step.skill);
+    expect(rerunResult.valid, `rerun supplied-list handoff should validate, got errors: ${rerunResult.errors.join('; ')}`).toBe(true);
+    const crawlRerun = wdHandoff(step, {
+      url_lists_root: WD_REL('url-lists/'),
+      approved_redirect_map_path: WD_REL('approved-redirect-map.json')
+    });
+    const crawlRerunResult = validateHandoffSchema(crawlRerun, step.skill);
+    expect(crawlRerunResult.valid, `rerun crawl handoff should validate, got errors: ${crawlRerunResult.errors.join('; ')}`).toBe(true);
   });
 
   test('.. traversal destination is invalid via path security', () => {

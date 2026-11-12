@@ -189,7 +189,10 @@ function handleCheckpoint(prompt: string, controls: HookStateControls): boolean 
     skill: gate.skill,
     action: decision.action
   });
-  writeHookSpecificOutput('UserPromptSubmit', { additionalContext: decision.message });
+  const heldLines = controls.readLiveHeldFiles().lines;
+  writeHookSpecificOutput('UserPromptSubmit', {
+    additionalContext: heldLines.length ? decision.message + '\n' + heldLines.join('\n') : decision.message
+  });
   return true;
 }
 
@@ -276,7 +279,10 @@ function handleCheckpointOverride(prompt: string, controls: HookStateControls): 
     phase: target?.phase,
     skill: target?.skill
   });
-  writeHookSpecificOutput('UserPromptSubmit', { additionalContext: message });
+  const heldLines = controls.readLiveHeldFiles().lines;
+  writeHookSpecificOutput('UserPromptSubmit', {
+    additionalContext: heldLines.length ? message + '\n' + heldLines.join('\n') : message
+  });
   return true;
 }
 

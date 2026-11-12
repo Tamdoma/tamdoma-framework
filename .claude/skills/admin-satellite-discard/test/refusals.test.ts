@@ -50,6 +50,56 @@ describe('discard-update refusals', () => {
     }
   });
 
+  // A site owes a deploy while its ledger holds a DEPLOY_RESET_SUPERSEDED
+  // reset entry after its last completed 09-deploy entry; discard refuses it
+  // with the same DEPLOY_PENDING_RECONCILIATION refusal it gives a holder.
+  const deployEntry = (status: 'completed' | 'failed', error: string | null, completedAt: string) => ({
+    phase: '09-deploy',
+    site_id: 'site-1',
+    started_at: completedAt,
+    completed_at: completedAt,
+    status,
+    input_hash: '',
+    output_hash: '',
+    deliverables: [],
+    error
+  });
+
+  test('a site owing a deploy refuses DEPLOY_PENDING_RECONCILIATION', async () => {
+    const fix = await createFixture({ haltedSites: ['site-1'] });
+    try {
+      await expectRefusal(fix, 'site-1', 'DEPLOY_PENDING_RECONCILIATION', () => {
+        const ledger = fix.readLedger();
+        ledger.phase_log.push(
+          deployEntry('completed', null, '2026-10-01T13:00:00.000Z'),
+          deployEntry('failed', 'DEPLOY_RESET_SUPERSEDED:attempt-stuck-9', '2026-10-01T14:00:00.000Z')
+        );
+        fix.writeLedger(ledger);
+      });
+    } finally {
+      fix.project.cleanup();
+    }
+  });
+
+  test('a completed deploy after the marker clears the refusal; a legacy reconcile entry never refuses', async () => {
+    const fix = await createFixture({ haltedSites: ['site-1'] });
+    try {
+      const ledger = fix.readLedger();
+      ledger.phase_log.push(
+        deployEntry('completed', null, '2026-10-01T13:00:00.000Z'),
+        deployEntry('failed', 'DEPLOY_RESET_SUPERSEDED:attempt-stuck-9', '2026-10-01T14:00:00.000Z'),
+        deployEntry('failed', 'DEPLOY_PENDING_RECONCILIATION', '2026-10-01T14:30:00.000Z'),
+        deployEntry('completed', null, '2026-10-01T15:00:00.000Z')
+      );
+      fix.writeLedger(ledger);
+      const result = fix.runDiscard('site-1');
+      expect(result.code).toBe(0);
+      expect(JSON.parse(result.stdout).cycle_id).toBe('cycle-1');
+    } finally {
+      fix.project.cleanup();
+    }
+  });
+
   test('a missing snapshot refuses UPDATE_BASELINE_MISSING', async () => {
     const fix = await createFixture({ haltedSites: ['site-1'] });
     try {

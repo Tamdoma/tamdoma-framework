@@ -110,3 +110,5 @@ Load and validate the handoff before any work. A resolved route with entries run
 ## Return
 
 Write the ordinary handoff execution log and return only `DONE` plus its log path.
+
+Last step, finish the dispatch: `bun .claude/hooks/scripts/recheck-completion.ts --step <phase|skill>` (the phase name on a blueprint dispatch, this skill's name otherwise). A blocked result keeps the record for a later rerun; a passed one completes and closes.

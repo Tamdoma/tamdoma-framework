@@ -70,7 +70,9 @@ The canonical Skill lane is the only framework-owned delegation lane for skill w
 
 ### The `lane` frontmatter field
 
-`lane` selects who executes a skill: `fork` (the default when the field is absent) dispatches the skill through the `Skill` tool with `context: fork`; `script` means the orchestrator runs the skill itself as two Bash calls — run the script, read the log — with no `Skill` call and no worker. `lane: script` is reserved for skills whose work is one runnable script per route — the audited set is the non-forked admin skills plus `dev-build-redirects` and `dev-build-emdash`. Script-lane skills omit `context` and `allowed-tools`, which only apply to a forked worker.
+`lane` selects who executes a dispatched skill: `fork` (the default when the field is absent) dispatches the skill through the `Skill` tool with `context: fork`; `script` means the orchestrator runs the skill itself as two Bash calls — run the script, read the log — with no `Skill` call and no worker. `lane: script` is reserved for skills whose work is one runnable script per route — the audited set is the non-forked admin skills plus `dev-build-redirects` and `dev-build-emdash`. Script-lane skills omit `context` and `allowed-tools`, which only apply to a forked worker.
+
+A skill is not dispatched merely because it exists. The inline dispatching-entry shape — a positional, `user-invocable` skill whose body drafts a handoff and dispatches a handoff skill through the `Skill` tool — runs as the typed prompt itself, takes no `lane`, and omits `context`, `allowed-tools` and `effort` for the same reason script-lane skills do: no forked worker executes it. Its dispatch to the handoff skill it names is ordinary Skill-lane work.
 
 ### Step 0 Library Discovery
 

@@ -2734,6 +2734,16 @@ async function main(): Promise<void> {
 						entry.site_id === "site-1" &&
 						entry.status === "completed",
 				),
+				// status-facts criterion 3: the subset run's completed
+				// network-build entries name only the sites it covered.
+				networkBuildSiteIds: secondLedger.phase_log
+					.slice(firstLedger.phase_log.length)
+					.filter(
+						(entry) =>
+							entry.phase === "network-build" &&
+							entry.status === "completed",
+					)
+					.map((entry) => (entry.site_id as string | null) ?? null),
 				site1Record: existsSync(
 					join(siteRootOf(ctx, "site-1"), "07-build", "build-record.json"),
 				),

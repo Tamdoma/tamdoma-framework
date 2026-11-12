@@ -63,6 +63,7 @@ import {
 export { readPinnedTier, slotGroupMembers };
 import { sampledPageFiles } from '../../skills/test-audit-satellite-network/scripts/audit-core';
 import { distRoute } from '../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
+import { reviewEnvelopePath } from '../../workspaces/seo/satellite-network/lib/network-paths';
 import { serveStatic } from '../../skills/_shared/libraries/static-http.mjs';
 import { commandResultAsync } from '../../skills/test-audit-satellite-network/scripts/audit-io';
 import { parseBlueprintPhases } from '../../hooks/infrastructure/phase-actor';
@@ -200,7 +201,7 @@ const PHASES: RoutedPhase[] = [
   { name: 'network-build', kind: 'script', skill: 'dev-render-satellite', describe: BUILD_SCRIPT + ' --network <network_id>' },
   { name: 'review-prep', kind: 'script', skill: 'test-audit-satellite-network', describe: REVIEW_PREP_SCRIPT + ' <network_id>' },
   { name: 'network-rendered-review', kind: 'batch', skill: REVIEW_BATCH_SKILL, describe: 'one meta-batch-slot-N session per batch-lane create handoff' },
-  { name: 'network-review-verify', kind: 'gate', skill: REVIEW_GATE_SKILL, describe: REVIEW_VERIFY_SCRIPT + ' <network_id> <gate_handoff>' },
+  { name: 'network-review-verify', kind: 'gate', skill: REVIEW_GATE_SKILL, describe: REVIEW_VERIFY_SCRIPT + ' <gate_handoff>' },
   { name: 'network-human-gate', kind: 'stop', skill: 'manual', describe: 'checkpoint; left pending, never approved or dispatched' },
 ];
 
@@ -1174,6 +1175,9 @@ export function runGatePhase(
     // receipt-stable copies for the gate record
     receiptRepairsAbs: string;
     receiptLogRel: string;
+    // network-review-verify legs: the handoff carries no outputs.report_dir
+    // and the script runs one-arg (network id from inputs.network_id).
+    canonicalEnvelope?: boolean;
   },
   events: PhaseEvent[],
 ): GateRun {
@@ -1194,17 +1198,24 @@ export function runGatePhase(
       network_root: paths.networkOut,
     },
     verified_inputs: ['network_root'],
-    outputs: {
-      // Absolute: verify-network uses report_dir verbatim (only the log_path
-      // fallback is repo-resolved); a repo-relative value would mkdir /seo.
-      report_dir: path.dirname(input.scriptRepairsAbs),
-      log_path: input.receiptLogRel,
-    },
+    outputs: input.canonicalEnvelope === true
+      ? { log_path: input.receiptLogRel }
+      : {
+        // Absolute: verify-network uses report_dir verbatim (only the log_path
+        // fallback is repo-resolved); a repo-relative value would mkdir /seo.
+        report_dir: path.dirname(input.scriptRepairsAbs),
+        log_path: input.receiptLogRel,
+      },
     user_confirmation: { proceed: true },
   });
   const openedAt = Math.max(Date.now(), enteredAt + 1);
   events.push({ phase: input.phaseName, event: 'dispatched', at: nowIso(), tool_use_id: toolUseId });
-  const run = spawnBun([input.gateScript, input.networkId, handoffAbs], consumer.root);
+  const run = spawnBun(
+    input.canonicalEnvelope === true
+      ? [input.gateScript, handoffAbs]
+      : [input.gateScript, input.networkId, handoffAbs],
+    consumer.root,
+  );
   const completedAt = Date.now();
   if (run.code !== 0) {
     // A crashed gate is still a completed record attempt that failed: leave a
@@ -1849,7 +1860,8 @@ async function runReplay(evidenceDir: string, fixtureRoot?: string): Promise<voi
       gateSkill: REVIEW_GATE_SKILL,
       gateScript: REVIEW_VERIFY_SCRIPT,
       gateId: 'network-review-verify-gate-1',
-      scriptRepairsAbs: path.join(paths.artifactRoot, '08-review', 'repairs.json'),
+      scriptRepairsAbs: reviewEnvelopePath(paths.artifactRoot),
+      canonicalEnvelope: true,
       scriptLogRel: repoRel(consumer.root, path.join(paths.artifactRoot, '08-review', 'logs', 'network-review-verify-gate-1.log.json')),
       receiptRepairsAbs: path.join(paths.controlRoot, 'network-review-verify', 'repairs.network-review-verify-gate-1.json'),
       receiptLogRel: repoRel(consumer.root, path.join(paths.controlRoot, 'network-review-verify', 'network-review-verify-gate-1.log.json')),

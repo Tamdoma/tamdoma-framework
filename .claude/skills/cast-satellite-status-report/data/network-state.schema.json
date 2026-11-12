@@ -49,6 +49,8 @@
           "site_type",
           "current_state",
           "domain_name",
+          "planned_domain",
+          "account",
           "live_url",
           "artifact_root",
           "business_name",
@@ -84,6 +86,8 @@
             ]
           },
           "domain_name": { "type": ["string", "null"] },
+          "planned_domain": { "type": ["string", "null"] },
+          "account": { "type": "string" },
           "live_url": { "type": ["string", "null"] },
           "artifact_root": { "type": "string" },
           "business_name": { "type": "string" },

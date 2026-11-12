@@ -20,6 +20,7 @@ This command takes no arguments; `$ARGUMENTS` is empty.
 2. Read `/.spec/orchestrator/state.md` for the active `workspace`.
 3. Read `specPath('orchestrator', 'state.md')` for Blueprint runtime fields such as `blueprint`, `phase`, and `active_skill`.
 4. Fall back to root runtime state only when no workspace is active.
+5. Run `bun .claude/hooks/scripts/held-files.ts` after a restart for the open held-file list; empty output means none are open.
 
 ## Output
 

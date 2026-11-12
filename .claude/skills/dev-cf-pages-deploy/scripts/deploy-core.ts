@@ -14,7 +14,7 @@ import { BUILD_DIST_PATH, DEPLOY_DIR_PATH, DEPLOY_ERROR_PATH, DEPLOY_LOG_PATH, D
 import { buildRecordFileHash, ledgerBuildContract, parseBuildRecord } from "../../_shared/libraries/build-record";
 import { treeHash } from "../../_shared/libraries/tree-hash";
 import { currentSnapshot, publishSnapshot } from "../../../workspaces/seo/satellite-network/lib/deployed-snapshot";
-import { closeCycleSite, cycleBaseline, openCycleSite } from "../../../workspaces/seo/satellite-network/lib/update-cycle";
+import { closeCycleSite, cycleBaseline, deployResetError, openCycleSite, siteOwesDeploy } from "../../../workspaces/seo/satellite-network/lib/update-cycle";
 import type { NetworkLedger } from "../../../workspaces/seo/satellite-network/scripts/satellite-ledger";
 import { renderProjectName } from "./libraries/project-name";
 import { createWranglerRunner } from "./libraries/wrangler-runner";
@@ -394,8 +394,8 @@ const renameTerminalDeployDir = async (run: DeploymentRun): Promise<void> => {
 };
 
 const finishLivenessFollowUp = async (run: DeploymentRun, prior: DeployLog): Promise<DeployLog> => {
-  const livenessCheck = await checkLiveness({ domain: run.domain, url: `https://${run.domain}/`, config: run.config, skipLiveness: run.skipLiveness, dryRun: run.dryRun });
-  const urlSmoke = await checkUrlSmoke({ distPath: run.distPath, origin: `https://${run.domain}`, config: run.config, dryRun: run.dryRun });
+  const { livenessCheck, addresses } = await checkLiveness({ domain: run.domain, url: `https://${run.domain}/`, config: run.config, skipLiveness: run.skipLiveness, dryRun: run.dryRun });
+  const urlSmoke = await checkUrlSmoke({ distPath: run.distPath, origin: `https://${run.domain}`, config: run.config, dryRun: run.dryRun, addresses });
   const log = {
     ...prior,
     liveness_check: livenessCheck,
@@ -439,6 +439,10 @@ const maybeHashIdenticalUpdate = async (run: DeploymentRun): Promise<DeployLog |
   if (site.current_state !== "live") return null;
   const openEntry = openCycleSite(ledger, site.site_id);
   if (openEntry === null) return null;
+  // A site owing a replacement deploy always takes the real path (design,
+  // "Redeploy and reconciliation"): the marker survives until a completed
+  // deploy entry follows it.
+  if (siteOwesDeploy(ledger, site.site_id)) return null;
   const distHash = await treeHash(run.distPath, []);
   const baseline = cycleBaseline(openEntry.site);
   if (baseline === null || baseline.dist_tree_hash !== distHash) return null;
@@ -482,10 +486,10 @@ const finishActivatedDeploy = async (run: DeploymentRun, pending: DeployPending,
     && (pending.attempted_build_record_hash === "" || priorLog._deployed_build_record_hash === pending.attempted_build_record_hash);
   let log = priorLog;
   if (!recorded) {
-    const livenessCheck = await checkLiveness({ domain: run.domain, url: `https://${run.domain}/`, config: run.config, skipLiveness: run.skipLiveness, dryRun: run.dryRun });
+    const { livenessCheck, addresses } = await checkLiveness({ domain: run.domain, url: `https://${run.domain}/`, config: run.config, skipLiveness: run.skipLiveness, dryRun: run.dryRun });
     const urlSmoke: DeployLog["url_smoke"] = run.skipLiveness
       ? { skipped: true, reason: "operator requested liveness follow-up" }
-      : await checkUrlSmoke({ distPath: run.distPath, origin: `https://${run.domain}`, config: run.config, dryRun: run.dryRun });
+      : await checkUrlSmoke({ distPath: run.distPath, origin: `https://${run.domain}`, config: run.config, dryRun: run.dryRun, addresses });
     log = {
       ...makeDeployLog(run, versionId, pending.attempted_dist_tree_hash, livenessCheck, urlSmoke),
       _deployed_build_record_hash: pending.attempted_build_record_hash === "" ? null : pending.attempted_build_record_hash,
@@ -557,11 +561,14 @@ export const runSingleSiteDeploy = async (
     run.priorState = run.ledger.sites.find((site) => site.site_id === siteId)?.current_state === "live" ? "live" : "domain_ready";
     const attemptId = crypto.randomUUID();
     if (networkMode && !run.dryRun) {
-      const priorLog = await readJsonFile<DeployLog>(path.join(run.handoff.inputs.site_root, DEPLOY_LOG_PATH)).catch(() => null);
       await writeDeployPending(run, {
         attempt_id: attemptId,
         prior_state: run.priorState,
-        previous_version_id: run.priorState === "live" ? priorLog?._deployment_id ?? null : null,
+        // The Worker is the predecessor source: a live redeploy's prior
+        // version is the active deployment, not a possibly stale deploy log.
+        previous_version_id: run.priorState === "live"
+          ? (await readActiveDeployment(run, run.projectName))?.version_id ?? null
+          : null,
         attempted_dist_tree_hash: preflight.distHash,
         attempted_build_record_hash: preflight.buildRecordHash ?? "",
         worker_name: run.projectName,
@@ -596,10 +603,10 @@ export const runSingleSiteDeploy = async (
       const log = await finishActivatedDeploy(run, run.pending, run.activatedVersionId ?? run.pending.uploaded_version_id);
       return log;
     }
-    const livenessCheck = await checkLiveness({ domain: run.domain, url: `https://${run.domain}/`, config: run.config, skipLiveness: run.skipLiveness, dryRun: run.dryRun });
+    const { livenessCheck, addresses } = await checkLiveness({ domain: run.domain, url: `https://${run.domain}/`, config: run.config, skipLiveness: run.skipLiveness, dryRun: run.dryRun });
     const urlSmoke: DeployLog["url_smoke"] = run.skipLiveness
       ? { skipped: true, reason: "operator requested liveness follow-up" }
-      : await checkUrlSmoke({ distPath: run.distPath, origin: `https://${run.domain}`, config: run.config, dryRun: run.dryRun });
+      : await checkUrlSmoke({ distPath: run.distPath, origin: `https://${run.domain}`, config: run.config, dryRun: run.dryRun, addresses });
     const log = makeDeployLog(run, run.activatedVersionId, preflight.distHash, livenessCheck, urlSmoke);
     const deployLogPath = path.join(run.handoff.inputs.site_root, DEPLOY_LOG_PATH);
     await writeJsonAtomic(deployLogPath, log, deployLogSchema);
@@ -654,9 +661,13 @@ const readVersionTag = async (run: DeploymentRun, workerName: string, versionId:
   return view.annotations?.["workers/tag"] ?? null;
 };
 
-// The attempt never activated: reset the site to its recorded prior state and
-// clear the pending record so the normal loop deploys it fresh.
-const resetPendingAttempt = async (run: DeploymentRun, pending: DeployPending): Promise<void> => {
+// The attempt is superseded or never activated: reset the site to its
+// recorded prior state and clear the pending record so the normal loop
+// deploys it fresh. A superseded activation (debt) names the attempt in the
+// failed entry's error, marking the site as owing a replacement deploy
+// (siteOwesDeploy); an attempt that never activated keeps the plain
+// reconciliation record — the Worker still serves the last completed deploy.
+const resetPendingAttempt = async (run: DeploymentRun, pending: DeployPending, debt: boolean): Promise<void> => {
   const now = new Date().toISOString();
   await updateLedgerAtomic(run.handoff.inputs.ledger_path, (ledger) => {
     const site = findLedgerSite(ledger, run.handoff.inputs.site_id);
@@ -670,7 +681,7 @@ const resetPendingAttempt = async (run: DeploymentRun, pending: DeployPending): 
       completed_at: now,
       status: "failed",
       deliverables: [],
-      error: "DEPLOY_PENDING_RECONCILIATION",
+      error: debt ? deployResetError(pending.attempt_id) : "DEPLOY_PENDING_RECONCILIATION",
     }, now);
   });
   await rm(path.join(run.handoff.inputs.site_root, DEPLOY_PENDING_PATH), { force: true });
@@ -684,7 +695,7 @@ const resetPendingAttempt = async (run: DeploymentRun, pending: DeployPending): 
 export const reconcilePendingSite = async (
   handoffInput: string | SatelliteHandoff,
   pending: DeployPending,
-): Promise<"finished" | "reset"> => {
+): Promise<"finished" | "reset" | "cleaned"> => {
   const run = await prepareRun(handoffInput, true);
   run.pending = pending;
   const siteId = run.handoff.inputs.site_id;
@@ -707,29 +718,46 @@ export const reconcilePendingSite = async (
   };
   try {
     const active = await readActiveDeployment(run, pending.worker_name);
-    const activated = async (): Promise<"finished"> => {
+    const activated = async (): Promise<"finished" | "reset" | "cleaned"> => {
+      const activeVersionId = (active as { version_id: string }).version_id;
       const distNow = await treeHash(run.distPath, []);
       const recordNow = pending.attempted_build_record_hash === ""
         ? ""
         : await buildRecordFileHash(run.handoff.inputs.site_root);
       if (distNow !== pending.attempted_dist_tree_hash || recordNow !== pending.attempted_build_record_hash) {
-        halt("DEPLOY_RECONCILE_DIST_CHANGED", "dist or build record changed since the pending attempt", "phases/per-network", {
-          site_id: siteId,
-          worker_name: pending.worker_name,
-        });
+        // Changed inputs: the attempt is superseded. The one cleanup
+        // exception is a live site with no open cycle whose deploy log
+        // already names this attempt's active version — the finish already
+        // recorded the activation, so the holder is only stale bookkeeping
+        // (design, R3 and "Missing snapshot after cleanup": no snapshot
+        // prerequisite — a missing snapshot is validated on the next run).
+        const deployLogPath = path.join(run.handoff.inputs.site_root, DEPLOY_LOG_PATH);
+        const priorLog = await readJsonFile<DeployLog>(deployLogPath).catch(() => null);
+        const ledger = await readLedger(run.handoff.inputs.ledger_path);
+        if (
+          priorLog?._deployment_id === activeVersionId
+          && findLedgerSite(ledger, siteId).current_state === "live"
+          && openCycleSite(ledger as unknown as NetworkLedger, siteId) === null
+        ) {
+          await rm(path.join(run.handoff.inputs.site_root, DEPLOY_PENDING_PATH), { force: true });
+          run.pending = null;
+          return "cleaned";
+        }
+        await resetPendingAttempt(run, pending, true);
+        return "reset";
       }
-      await finishActivatedDeploy(run, pending, (active as { version_id: string }).version_id);
+      await finishActivatedDeploy(run, pending, activeVersionId);
       return "finished";
     };
     if (active === null) {
-      await resetPendingAttempt(run, pending);
+      await resetPendingAttempt(run, pending, false);
       return "reset";
     }
     if (pending.previous_version_id !== null) {
       const tag = active.percentage === 100 ? await readVersionTag(run, pending.worker_name, active.version_id) : null;
       if (tag === pending.attempt_id) return await activated();
       if (active.version_id === pending.previous_version_id) {
-        await resetPendingAttempt(run, pending);
+        await resetPendingAttempt(run, pending, false);
         return "reset";
       }
       halt("DEPLOY_RECONCILE_UNRELATED_VERSION", "active version is neither the pending attempt nor its predecessor", "phases/per-network", {
@@ -749,7 +777,7 @@ export const reconcilePendingSite = async (
         recorded_version_id: pending.uploaded_version_id,
       });
     }
-    await resetPendingAttempt(run, pending);
+    await resetPendingAttempt(run, pending, false);
     return "reset";
   } catch (error) {
     if (error instanceof DeployHalt) await recordReconcileHalt(error);
@@ -769,7 +797,7 @@ export const runPerPitchDeploy = async (handoffPath: string): Promise<PitchDeplo
     isWorkersDev: isWorkersDevHost(run.domain),
   });
   await deployWorker(run, configPath);
-  const livenessCheck = await checkLiveness({ domain: run.domain, url: pitchLiveUrl(run.domain, run.targetPath), config: run.config });
+  const { livenessCheck } = await checkLiveness({ domain: run.domain, url: pitchLiveUrl(run.domain, run.targetPath), config: run.config });
   const log = makePitchDeployLog(run, null, livenessCheck);
   const deployLogPath = path.join(run.handoff.inputs.pitch_root, "deploy", "pitch-deploy-log.json");
   await mkdir(path.dirname(deployLogPath), { recursive: true });

@@ -62,12 +62,14 @@ import {
   type OfflineWorkerRead,
   type OfflineWorld,
 } from '../../skills/dev-cf-pages-deploy/test/offline-cloudflare/index';
+import { resolveWrangler, wranglerBin } from '../../skills/_shared/libraries/wrangler-bin';
 import { treeHash, listFiles } from '../../skills/_shared/libraries/tree-hash';
 import { stableJsonForHash } from '../../hooks/infrastructure/hash-canonical';
 import type { CycleSite, UpdateCycle } from '../../workspaces/seo/satellite-network/lib/update-cycle';
 import type { NetworkLedger, SatelliteNetworkConfig, SiteLedger } from '../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import { sampledPageFiles } from '../../skills/test-audit-satellite-network/scripts/audit-core';
 import { distRoute } from '../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
+import { reviewEnvelopePath } from '../../workspaces/seo/satellite-network/lib/network-paths';
 import { serveStatic } from '../../skills/_shared/libraries/static-http.mjs';
 import { commandResultAsync } from '../../skills/test-audit-satellite-network/scripts/audit-io';
 
@@ -792,6 +794,9 @@ function runGatePhase(
     scriptLogRel: string | null;
     receiptRepairsAbs: string;
     receiptLogRel: string;
+    // network-review-verify legs: the handoff carries no outputs.report_dir
+    // and the script runs one-arg (network id from inputs.network_id).
+    canonicalEnvelope?: boolean;
   },
 ): GateRun {
   const { enteredAt } = readWorkspacePhase(paths);
@@ -811,14 +816,21 @@ function runGatePhase(
       network_root: paths.networkOut,
     },
     verified_inputs: ['network_root'],
-    outputs: {
-      report_dir: path.dirname(input.scriptRepairsAbs),
-      log_path: input.receiptLogRel,
-    },
+    outputs: input.canonicalEnvelope === true
+      ? { log_path: input.receiptLogRel }
+      : {
+        report_dir: path.dirname(input.scriptRepairsAbs),
+        log_path: input.receiptLogRel,
+      },
     user_confirmation: { proceed: true },
   });
   const openedAt = Math.max(Date.now(), enteredAt + 1);
-  const run = spawnBun(ctx, [input.gateScript, input.networkId, handoffAbs]);
+  const run = spawnBun(
+    ctx,
+    input.canonicalEnvelope === true
+      ? [input.gateScript, handoffAbs]
+      : [input.gateScript, input.networkId, handoffAbs],
+  );
   const completedAt = Date.now();
   if (run.code !== 0) {
     writeJson(path.join(ctx.consumer.root, input.receiptLogRel.slice(1)), {
@@ -1186,8 +1198,11 @@ function readRunState(evidenceDir: string): RunState {
 }
 
 function seamFromState(state: RunState): OfflineCloudflare {
+  const consumerBinDir = path.join(state.consumer.root, 'node_modules', '.bin');
   const seam: OfflineCloudflare = {
     bin_dir: path.join(state.seam_root, 'bin'),
+    wrangler_path: path.join(consumerBinDir, 'wrangler'),
+    wrangler_hidden_path: path.join(consumerBinDir, SEAM_HIDDEN),
     preload_path: path.join(state.seam_root, 'preload.ts'),
     calls_path: path.join(state.seam_root, 'calls.jsonl'),
     state_path: path.join(state.seam_root, 'state.json'),
@@ -1468,7 +1483,8 @@ async function stageFirstBuild(ctx: ReplayCtx): Promise<void> {
     gateSkill: REVIEW_GATE_SKILL,
     gateScript: REVIEW_VERIFY_SCRIPT,
     gateId: 'network-review-verify-gate-1',
-    scriptRepairsAbs: path.join(paths.artifactRoot, '08-review', 'repairs.json'),
+    scriptRepairsAbs: reviewEnvelopePath(paths.artifactRoot),
+    canonicalEnvelope: true,
     scriptLogRel: repoRel(ctx.consumer.root, path.join(paths.artifactRoot, '08-review', 'logs', 'network-review-verify-gate-1.log.json')),
     receiptRepairsAbs: path.join(paths.controlRoot, 'network-review-verify', 'repairs.network-review-verify-gate-1.json'),
     receiptLogRel: repoRel(ctx.consumer.root, path.join(paths.controlRoot, 'network-review-verify', 'network-review-verify-gate-1.log.json')),
@@ -1793,7 +1809,8 @@ async function updateRunToGate(ctx: ReplayCtx, tag: string, opts: { atPhase?: st
     gateSkill: REVIEW_GATE_SKILL,
     gateScript: REVIEW_VERIFY_SCRIPT,
     gateId: 'network-review-verify-gate-' + tag,
-    scriptRepairsAbs: path.join(paths.artifactRoot, '08-review', 'repairs.json'),
+    scriptRepairsAbs: reviewEnvelopePath(paths.artifactRoot),
+    canonicalEnvelope: true,
     scriptLogRel: repoRel(ctx.consumer.root, path.join(paths.artifactRoot, '08-review', 'logs', 'network-review-verify-gate-' + tag + '.log.json')),
     receiptRepairsAbs: path.join(paths.controlRoot, 'network-review-verify', 'repairs.network-review-verify-gate-' + tag + '.json'),
     receiptLogRel: repoRel(ctx.consumer.root, path.join(paths.controlRoot, 'network-review-verify', 'network-review-verify-gate-' + tag + '.log.json')),
@@ -2405,7 +2422,10 @@ async function materialize(evidenceDir: string, hosting: { config: string | null
   const consumer = await createReplayConsumer(evidenceDir);
   const config = transformedFixtureConfig();
   const seamRoot = path.join(evidenceDir, 'offline-cloudflare');
-  const seam = await installOfflineCloudflare(seamRoot, offlineWorld(config), offlineControls(config));
+  // The seam wrangler stub lands at consumer/node_modules/.bin/wrangler so
+  // production's project-local resolution hits it; installOfflineCloudflare
+  // renames the real pinned binary to wrangler.seam-hidden for stageLive.
+  const seam = await installOfflineCloudflare(seamRoot, offlineWorld(config), offlineControls(config), consumer.root);
   installBunShim(seam.bin_dir);
   const state: RunState = {
     consumer,
@@ -2548,6 +2568,57 @@ const LIVE_SKIP_FILE = 'skip.json';
 const KILL_SHIM_REL = '.claude/workflow/scripts/fixtures/satellite-update-replay/wrangler-kill-shim';
 const LIVE_WRANGLER_CLI = '.claude/workflow/scripts/lib/satellite-live-wrangler.ts';
 const WRANGLER_VERSION_REL = '.claude/skills/dev-cf-pages-deploy/data/wrangler-version.txt';
+
+// project-wrangler (brief criterion 4): the live stage needs the consumer's
+// real pinned wrangler, which the seam stub displaced at materialize.
+// prepareLiveWrangler parks the stub beside the run's evidence and swaps the
+// real binary back; assertLiveWrangler proves it through the shared resolver.
+const SEAM_HIDDEN = 'wrangler.seam-hidden';
+
+export function prepareLiveWrangler(consumerRoot: string, evidenceDir: string): void {
+  fs.mkdirSync(evidenceDir, { recursive: true });
+  const bin = wranglerBin(consumerRoot);
+  const hidden = path.join(path.dirname(bin), SEAM_HIDDEN);
+  if (fs.existsSync(hidden)) {
+    if (fs.existsSync(bin)) {
+      fs.renameSync(bin, path.join(evidenceDir, 'wrangler.seam-stub'));
+    }
+    fs.renameSync(hidden, bin);
+  }
+  const realPath = path.join(path.dirname(bin), 'wrangler.real');
+  if (fs.existsSync(realPath)) restoreLiveWrangler(consumerRoot, { realPath });
+}
+
+export const assertLiveWrangler = async (consumerRoot: string, livePath: string): Promise<void> => {
+  const required = fs.readFileSync(path.join(consumerRoot, WRANGLER_VERSION_REL), 'utf8').trim();
+  const probe = await resolveWrangler({ root: consumerRoot, expected: required, env: { PATH: livePath } });
+  if (probe.status === 'ok') return;
+  const detail = probe.status === 'missing'
+    ? 'project-local wrangler absent at ' + probe.bin + ' (update left the consumer without the pinned devDependency)'
+    : probe.status === 'mismatch'
+      ? 'project-local wrangler reported ' + probe.reported + ', expected ' + required
+      : 'project-local wrangler ' + probe.bin + ' --version exited ' + String(probe.exitCode) + ': ' + probe.stderr.trim().slice(0, 200);
+  fail('AC9', 'real wrangler ' + required + ' not runnable at the consumer node_modules/.bin (' + detail + ')');
+};
+
+export interface LiveKillShim { realPath: string }
+
+// The killed deploy session resolves wrangler at the consumer .bin through
+// production code, so the kill shim replaces the real binary there for the
+// one session; the real binary stays beside it as wrangler.real (the shim
+// forwards to it) and returns after.
+export const installLiveKillShim = (consumerRoot: string): LiveKillShim => {
+  const bin = wranglerBin(consumerRoot);
+  const realPath = path.join(path.dirname(bin), 'wrangler.real');
+  fs.renameSync(bin, realPath);
+  fs.copyFileSync(path.join(consumerRoot, KILL_SHIM_REL), bin);
+  fs.chmodSync(bin, 0o755);
+  return { realPath };
+};
+
+export const restoreLiveWrangler = (consumerRoot: string, install: LiveKillShim): void => {
+  fs.renameSync(install.realPath, wranglerBin(consumerRoot));
+};
 const DEPLOY_PENDING_REL = path.join('09-deploy', 'deploy_pending.json');
 const E2E_SCRIPT = 'test:e2e:satellite-update-replay';
 const RUN_SCRIPT = 'replay:satellite-update';
@@ -2735,15 +2806,15 @@ async function runLiveCycle(
   const pendingPath = path.join(paths.artifactRoot, LIVE_SITE_ID, DEPLOY_PENDING_REL);
   const beforeKill = deployHistory(ctx, hosting.label, hosting.worker);
 
-  // Forced failure after activation: U1's kill shim is the PATH-first
-  // wrangler for this one session and kills run-network once the real
-  // `versions deploy` returns 0. chmod 0755 after copy: PATH-spawned shims
-  // fail EACCES without it.
-  const shimDir = path.join(ctx.evidenceDir, 'kill-shim-bin');
-  fs.mkdirSync(shimDir, { recursive: true });
-  fs.copyFileSync(path.join(ctx.consumer.root, KILL_SHIM_REL), path.join(shimDir, 'wrangler'));
-  fs.chmodSync(path.join(shimDir, 'wrangler'), 0o755);
-  await withSessionPath(pathWithFirst(shimDir, livePath), () => runSessionPhase(ctx, paths, deployPhase('killed')));
+  // Forced failure after activation: U1's kill shim replaces the consumer
+  // .bin wrangler for this one session and kills run-network once the real
+  // `versions deploy` returns 0; the real binary is parked and restored.
+  const killInstall = installLiveKillShim(ctx.consumer.root);
+  try {
+    await withSessionPath(livePath, () => runSessionPhase(ctx, paths, deployPhase('killed')));
+  } finally {
+    restoreLiveWrangler(ctx.consumer.root, killInstall);
+  }
   if (!fs.existsSync(pendingPath)) fail('AC9', 'kill-shim run left no ' + DEPLOY_PENDING_REL + ' (failure did not land after activation)');
   const afterKill = deployHistory(ctx, hosting.label, hosting.worker);
   if (sameJson(beforeKill.deployments, afterKill.deployments)) fail('AC9', 'kill-shim run activated no deployment on ' + hosting.worker);
@@ -2780,12 +2851,12 @@ async function stageLive(ctx: ReplayCtx): Promise<void> {
   const liveConfig = liveNetworkConfig(transformedFixtureConfig(), selectHostingEntry(hostingConfig, hosting.label), hosting.hostname);
   const worker = offlineWorld(liveConfig).workers[0].name;
 
+  // The live stage deploys through the consumer's pinned wrangler, which
+  // the seam stub displaced at materialize: park the stub, restore the real
+  // binary, then prove it through the shared resolver (never PATH).
+  prepareLiveWrangler(ctx.consumer.root, liveDir);
+  await assertLiveWrangler(ctx.consumer.root, livePath);
   const required = fs.readFileSync(path.join(ctx.consumer.root, WRANGLER_VERSION_REL), 'utf8').trim();
-  const version = Bun.spawnSync(['wrangler', '--version'], { env: { PATH: livePath }, stdout: 'pipe', stderr: 'pipe' });
-  const reported = version.stdout.toString();
-  if (version.exitCode !== 0 || !reported.includes(required)) {
-    fail('AC9', 'real wrangler ' + required + ' not on the live PATH (exit ' + String(version.exitCode) + ': ' + reported.trim().slice(0, 200) + ')');
-  }
 
   const seeded = await seedFixtureNetwork(ctx.consumer, liveConfig);
   writeJson(path.join(liveDir, 'seeded-config.json'), liveConfig);

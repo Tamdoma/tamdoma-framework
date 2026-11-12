@@ -130,6 +130,7 @@ test('live pins match the effort oracle', () => {
   expect(unpinned).toEqual([
     'admin-apply-framework-update',
     'admin-factory-update',
+    'admin-mini-blueprint',
     'admin-project-init',
     'admin-project-status',
     'admin-schema-sync',

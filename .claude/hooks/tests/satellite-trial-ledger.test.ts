@@ -169,6 +169,31 @@ function attempt(id: string, over: Partial<Attempt> & { outcome: Attempt['outcom
   };
 }
 
+test('a network-review-verify gate receipt resolves inside the captured consumer root', () => {
+  // envelope-one-path criterion 3: the ledger's run-dir rule resolves the
+  // canonical envelope directory under the consumer's artifact root.
+  const s: Scratch = scratch();
+  const networkRootRel = 'seo/satellite-network/net-trial';
+  writeHandoff(s, 'h/gate.json', {
+    id: 'gate-review',
+    phase: 'network-review-verify',
+    inputs: { network_id: 'net-trial' },
+    outputs: { log_path: 'h/gate.log' },
+  });
+  const envelopeAbs = path.join(s.root, 'consumer', networkRootRel, '08-review', 'repairs.json');
+  fs.mkdirSync(path.dirname(envelopeAbs), { recursive: true });
+  fs.writeFileSync(envelopeAbs, JSON.stringify({
+    gate_handoff_id: 'gate-review',
+    repairs: [{ unit_id: 'site-1/chrome', path: 'site-1/04-content/chrome.json', kind: 'chrome', items: ['chrome: x'] }],
+  }));
+  pretool(s, 'gate-1', 'test-audit-satellite-network', 'h/gate.json', 1000);
+  posttool(s, 'gate-1', 'worker-1');
+  guardLine(s, 'gate-1', 'test-audit-satellite-network');
+  const { attempts } = collect(s);
+  expect(attempts[0].links.failed_units).toEqual(['site-1/chrome']);
+  expect(fs.existsSync(path.join(s.captureDir, 'gate-receipts', 'gate-review.repairs.json'))).toBe(true);
+});
+
 test('the parallel writers of one repair are one round; different work in the same phase is none', () => {
   const gate = attempt('gate-1', { outcome: 'failed', links: { handoff_id: 'gate-1', gate_handoff_id: null, repair_units: [], failed_units: ['site-1/a', 'site-2/b', 'site-3/c'] } });
   const writers = ['w1', 'w2', 'w3'].map((id, i) => attempt(id, {

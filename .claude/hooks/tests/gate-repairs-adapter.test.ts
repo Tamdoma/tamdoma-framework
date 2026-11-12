@@ -26,7 +26,7 @@ import * as path from 'path';
 import { execFileSync } from 'child_process';
 import { afterAll, expect, test } from 'bun:test';
 import { parseRepairsEnvelope } from '../../skills/_shared/scripts/repairs-envelope';
-import { gateRunDir, type GateHandoffLike } from '../../skills/_shared/scripts/gate-repairs';
+import { gateRunDir, gateReceiptDirs, type GateHandoffLike } from '../../skills/_shared/scripts/gate-repairs';
 import { resetRepoRootCache, setRepoRootOverride } from '../../skills/_shared/libraries/repo-paths/index';
 import { createScratchRepo } from './harness/scratch-repo';
 
@@ -795,6 +795,72 @@ test('run-dir refuses loudly when the phase cannot be resolved, never NOT_REPAIR
   expect(missing.code === 1, 'missing blueprint must exit 1, got ' + missing.code + ': ' + missing.stdout).toBe(true);
   expect(missing.stderr.includes('gate-repairs:'), 'stderr must carry the gate-repairs error: ' + missing.stderr).toBe(true);
   expect(missing.stdout === '', 'no NOT_REPAIRS_GATE on refusal: ' + missing.stdout).toBe(true);
+});
+
+// envelope-one-path criterion 5: network-review-verify receipt dirs gain the
+// canonical 08-review dir first when inputs.network_id binds, add nothing and
+// never throw on an unbound id, and other gates' candidates are unchanged.
+test('gateReceiptDirs puts the canonical 08-review dir first for a bound network-review-verify handoff', () => {
+  const handoff = {
+    id: 'gate-nid',
+    phase: 'network-review-verify',
+    inputs: { network_id: 'net-review' },
+    outputs: { log_path: rootRef('logs/nid.md'), deliverable_dir: rootRef('deliverable') },
+  } as GateHandoffLike;
+  resetRepoRootCache();
+  setRepoRootOverride(scratch.root);
+  let dirs: string[];
+  try {
+    dirs = gateReceiptDirs(handoff);
+  } finally {
+    resetRepoRootCache();
+  }
+  const canonical = path.join(scratch.root, 'seo', 'satellite-network', 'net-review', '08-review');
+  expect(dirs[0], 'canonical envelope dir must come first: ' + JSON.stringify(dirs)).toBe(canonical);
+  // A non-08-review deliverable_dir still yields its _variant-review
+  // candidate behind the canonical dir (signpost 6a, fix forward).
+  expect(dirs).toContain(path.join(fixtureRoot, 'deliverable', '_variant-review'));
+});
+
+test('gateReceiptDirs adds no candidate and never throws on an unbound network_id', () => {
+  const canonical = path.join(scratch.root, 'seo', 'satellite-network', 'net-review', '08-review');
+  for (const inputs of [undefined, {}, { network_id: 7 }, { network_id: '' }]) {
+    const handoff = {
+      id: 'gate-noid',
+      phase: 'network-review-verify',
+      ...(inputs === undefined ? {} : { inputs }),
+      outputs: { log_path: rootRef('logs/noid.md') },
+    } as GateHandoffLike;
+    resetRepoRootCache();
+    setRepoRootOverride(scratch.root);
+    let dirs: string[];
+    try {
+      dirs = gateReceiptDirs(handoff);
+    } finally {
+      resetRepoRootCache();
+    }
+    expect(dirs.includes(canonical), 'unbound network_id must not add the canonical dir: ' + JSON.stringify(dirs)).toBe(false);
+  }
+});
+
+test('gateReceiptDirs leaves other gates identical before and after the verify rule', () => {
+  const make = (phase: string): GateHandoffLike => ({
+    id: 'gate-other',
+    phase,
+    outputs: { log_path: rootRef('logs/other.md') },
+  });
+  resetRepoRootCache();
+  setRepoRootOverride(scratch.root);
+  let contentDirs: string[];
+  let phaselessDirs: string[];
+  try {
+    contentDirs = gateReceiptDirs(make('content-verify'));
+    phaselessDirs = gateReceiptDirs({ id: 'gate-other', outputs: { log_path: rootRef('logs/other.md') } });
+  } finally {
+    resetRepoRootCache();
+  }
+  expect(contentDirs).toEqual([path.join(fixtureRoot, 'logs', 'gate-other')]);
+  expect(phaselessDirs).toEqual([path.join(fixtureRoot, 'logs', 'gate-other')]);
 });
 
 afterAll(() => {

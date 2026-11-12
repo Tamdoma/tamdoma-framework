@@ -5,23 +5,18 @@
  * Observational infrastructure only. See
  * `.claude/workflow/orchestrator/invoke-contract.md`.
  *
- * Tracks Skill outputs and enforces universal log discipline.
- * This is the Skill-tool post-hook with cleaner enforcement than prompt parsing:
- * - Uses tool_input.args (handoff path) to get explicit log_path
- * - No output text parsing for log path (deterministic from handoff)
- * - Sets checkpoint gate
- *
- * Key Behaviors:
- * 1. Set checkpoint_gate if phase has checkpoint: true
- * 2. Detect HALT signal for the missing-input notice
- * 3. Bind forked-receipt agent identity to the dispatch record; the worker's
- *    own SubagentStop completes the dispatch through the shared path.
+ * Registry-inline skills keep their dispatch and output window open for
+ * their Return recheck, without completing or producing their own notice.
+ * Forked receipts bind the worker identity; SubagentStop completes through
+ * the shared path. A pinned fork-context skill the host ran inline defers
+ * until its transcript interval closes. Shared completion checks log facts
+ * and recorded gates, then arms a checkpoint or advances the phase.
  */
 
 import { normalizeRepoRelative } from '../infrastructure/paths';
 import { parseHandoffFile } from '../infrastructure/handoff';
 import { emit, exitAllow, readHookStdinJson, writeHookSpecificOutput } from '../infrastructure/hook-logger';
-import { getSkillByName, getSkillEffortPin } from '../infrastructure/skill-registry';
+import { getSkillByName, getSkillEffortPin, isInlineSkill } from '../infrastructure/skill-registry';
 import { bindDispatchAgent, isSlotSkillName, noStartAfterStop, readLedgerEntry, openPendingInlineCompletion, persistForkedSkillReceipt, readHookState, recordSuspendedStop, releaseSlotDispatch, resolveDispatchByWindowKey, stampDispatchForked, takeCompletionNotices } from '../infrastructure/hook-state';
 import { waitForForkComplete } from '../infrastructure/effort-evidence';
 import { captureHookStdin, captureSkillResponse } from './dispatch-costs';
@@ -228,6 +223,18 @@ async function main(): Promise<void> {
     if (dispatch !== null) {
       // No forked receipt on this response: the harness forked no worker.
       stampDispatchForked(dispatch.window_key, false);
+    }
+    // Inline skills (registry context !== 'fork') own their finish through
+    // their recheck step: no completion runs here, the dispatch record and
+    // declared-output window stay open, and the call prints nothing unless
+    // other dispatches queued notices for this lane.
+    if (isInlineSkill(skillName)) {
+      const inlineSession = hookData.sessionId ?? dispatch?.session_id ?? null;
+      const inlineNotices = inlineSession === null ? [] : takeCompletionNotices(inlineSession);
+      if (inlineNotices.length > 0) {
+        writeHookSpecificOutput('PostToolUse', { additionalContext: inlineNotices.join('\n') });
+      }
+      exitAllow();
     }
     const transcriptPath = typeof hookData.raw.transcript_path === 'string' && hookData.raw.transcript_path !== ''
       ? hookData.raw.transcript_path

@@ -14,6 +14,7 @@ export function renderSiteTable(state: NetworkState): string {
       `<td>${escapeHtml(site.site_type)}</td>`,
       `<td>${escapeHtml(site.business_name)}</td>`,
       `<td>${escapeHtml(site.domain_name || 'not purchased')}</td>`,
+      `<td>${escapeHtml(site.account)}</td>`,
       `<td><svg class="icon"><use href="#${iconForState(site.current_state)}"></use></svg>${escapeHtml(site.current_state)}</td>`,
       `<td>${live}</td>`,
       `<td>${escapeHtml(site.audit_status)}</td>`,
@@ -21,7 +22,7 @@ export function renderSiteTable(state: NetworkState): string {
       '</tr>'
     ].join('');
   }).join('');
-  return `<section id="section-site-table"><h2>Sites</h2><table><thead><tr><th>Site</th><th>Type</th><th>Persona</th><th>Domain</th><th>State</th><th>Live URL</th><th>Audit</th><th>Halt</th></tr></thead><tbody>${rows}</tbody></table></section>`;
+  return `<section id="section-site-table"><h2>Sites</h2><table><thead><tr><th>Site</th><th>Type</th><th>Persona</th><th>Domain</th><th>Account</th><th>State</th><th>Live URL</th><th>Audit</th><th>Halt</th></tr></thead><tbody>${rows}</tbody></table></section>`;
 }
 
 function renderUrl(value: string): string {

@@ -9,15 +9,16 @@
 // writes the gate handoff's outputs.log_path as a log-facts contract log. No
 // envelope is written on any HALT.
 //
-// Usage: bun .claude/skills/test-audit-satellite-network/scripts/verify-rendered-review.ts <network_id> <gate_handoff_path>
+// Usage: bun .claude/skills/test-audit-satellite-network/scripts/verify-rendered-review.ts <gate_handoff_path>
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
   networkArtifactRoot,
   networkConfigPath,
   networkLedgerPath,
+  reviewEnvelopePath,
   siteArtifactRoot,
 } from "../../../workspaces/seo/satellite-network/lib/network-paths";
 import {
@@ -69,7 +70,6 @@ import type { StatusHandoff } from "../../cast-satellite-status-report/scripts/l
 import { runPerNetwork } from "../../cast-satellite-status-report/scripts/run-per-network";
 import { type AuditHandoff, runNetworkComparison } from "./audit-core";
 import { hashFile } from "./audit-io";
-import { gateRunDir } from "../../_shared/scripts/gate-repairs";
 
 // The dispatched skill name the completion hook's dispatch context binds; the
 // log-facts contract checks facts.skill against it.
@@ -87,8 +87,8 @@ class GateHalt extends Error {
 
 type GateHandoff = {
   $schema?: string;
-  id?: unknown;
-  inputs?: Record<string, unknown>;
+  id: string;
+  inputs: { network_id: string } & Record<string, unknown>;
   outputs?: Record<string, unknown>;
 };
 
@@ -139,14 +139,17 @@ const readGateHandoff = (gateHandoffPath: string): GateHandoff => {
     !isRecord(value) ||
     value.$schema !== "handoff-v1" ||
     typeof value.id !== "string" ||
-    value.id === ""
+    value.id === "" ||
+    !isRecord(value.inputs) ||
+    typeof value.inputs.network_id !== "string" ||
+    value.inputs.network_id === ""
   ) {
     throw new GateHalt(
       "INVALID_GATE_HANDOFF",
-      `${gateHandoffPath}: missing id`,
+      `${gateHandoffPath}: missing id or inputs.network_id`,
     );
   }
-  return value;
+  return value as GateHandoff;
 };
 
 // Criterion-2 order: comparison rerun first; a non-passing comparison blocks
@@ -770,12 +773,12 @@ export function mergeBlockedVarietyRows(
 }
 
 export async function verifyRenderedReview(
-  networkId: string,
   gateHandoffPath: string,
 ): Promise<RenderedReviewEnvelope> {
-  const networkRoot = networkArtifactRoot(networkId);
   const gateHandoff = readGateHandoff(gateHandoffPath);
-  const gateId = gateHandoff.id as string;
+  const networkId = gateHandoff.inputs.network_id;
+  const networkRoot = networkArtifactRoot(networkId);
+  const gateId = gateHandoff.id;
   const input: GateInput = {
     networkId,
     networkRoot,
@@ -783,6 +786,10 @@ export async function verifyRenderedReview(
     gateHandoff,
     gateHandoffPath,
   };
+
+  // One canonical envelope path: a stale envelope from an earlier run never
+  // survives this run (the write below replaces it after every check passes).
+  rmSync(reviewEnvelopePath(networkRoot), { force: true });
 
   await rerunComparison(input);
 
@@ -1121,13 +1128,11 @@ export async function verifyRenderedReview(
     review_results: reviewResults,
     p2_coverage: p2Coverage,
   };
-  // The receipt lands where the readers bind it: report_dir/run_dir when
-  // declared, else dirname(outputs.log_path)/<gate id> (shared derivation).
-  const envelopePath = path.join(
-    gateRunDir(gateHandoff as { id: string; phase?: string; outputs?: Record<string, unknown> }),
-    "repairs.json",
+  await writeJsonAtomic(
+    reviewEnvelopePath(networkRoot),
+    envelope,
+    ENVELOPE_SCHEMA,
   );
-  await writeJsonAtomic(envelopePath, envelope, ENVELOPE_SCHEMA);
 
   // Acceptance (plan D5): a passing verify accepts each designed site no
   // same_design pair or design finding named — the envelope is written, so
@@ -1156,7 +1161,10 @@ export async function verifyRenderedReview(
         acceptance: {
           design_hash: await sitePackageHash(siteRoot),
           build_record_hash: review.build_record_hash,
-          review_record: "08-review/repairs.json",
+          review_record: path.relative(
+            networkRoot,
+            reviewEnvelopePath(networkRoot),
+          ),
         },
       },
       { type: "object" },
@@ -1205,7 +1213,7 @@ export async function verifyRenderedReview(
           status: "completed",
           gate: "network-review-verify",
           gate_handoff_id: gateId,
-          repairs: repairs.length,
+          repairs: envelope.repairs.length,
         }) + "\n",
     );
   }
@@ -1214,14 +1222,14 @@ export async function verifyRenderedReview(
 }
 
 const main = async (): Promise<void> => {
-  const [networkId, gateHandoffPath] = process.argv.slice(2);
-  if (!networkId || !gateHandoffPath) {
+  const [gateHandoffPath] = process.argv.slice(2);
+  if (!gateHandoffPath) {
     process.stderr.write(
-      "usage: verify-rendered-review.ts <network_id> <gate_handoff_path>\n",
+      "usage: verify-rendered-review.ts <gate_handoff_path>\n",
     );
     process.exit(2);
   }
-  const envelope = await verifyRenderedReview(networkId, gateHandoffPath);
+  const envelope = await verifyRenderedReview(gateHandoffPath);
   process.stdout.write(
     `repairs=${envelope.repairs.length} review_results=${envelope.review_results.length} p2_coverage=${envelope.p2_coverage.length}\n`,
   );

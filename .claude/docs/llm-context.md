@@ -43,6 +43,7 @@ Subroutines are techniques loaded inside a skill. They pass their own gates: sin
 - `admin-activate-workspace` — Activate or reuse workspace runtime state
 - `admin-select-blueprint` — Select a blueprint to start a guided workflow
 - `admin-select-extensions` — Add or remove an allowed extension before its attach point in the active blueprint walk
+- `admin-mini-blueprint` — Typed entry that drafts and dispatches a mini-blueprint planner walk
 - `admin-project-status` — Display current project status
 - `admin-factory-update` — Snapshot framework update with `--check` preview and `--overwrite` completion
 - `admin-satellite-network-decommission` — Two-stage operator-triggered tear-down for satellite networks with a cooldown window (Stage 1 snapshot + graceful-decay link removal, Stage 2 domain retirement + CF Pages archival)

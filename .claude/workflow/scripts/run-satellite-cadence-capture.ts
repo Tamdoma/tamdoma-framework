@@ -63,6 +63,7 @@ import {
 import type { OfflineCloudflare } from '../../skills/dev-cf-pages-deploy/test/offline-cloudflare/index';
 import { parseBlueprintPhases } from '../../hooks/infrastructure/phase-actor';
 import { publishSnapshot } from '../../workspaces/seo/satellite-network/lib/deployed-snapshot';
+import { reviewEnvelopePath } from '../../workspaces/seo/satellite-network/lib/network-paths';
 import { updateNetworkLedger } from '../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import type { NetworkLedger, SatelliteNetworkConfig, SiteLedger } from '../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import type { UpdateCycle } from '../../workspaces/seo/satellite-network/lib/update-cycle';
@@ -321,6 +322,8 @@ function sessionLogName(ctx: CaptureCtx, label: string): string {
 
 const STUB_SEAM: OfflineCloudflare = {
   bin_dir: path.join(os.tmpdir(), 'cadence-capture-no-seam'),
+  wrangler_path: '',
+  wrangler_hidden_path: '',
   preload_path: '',
   calls_path: '',
   state_path: '',
@@ -1064,7 +1067,8 @@ async function stageUpdateRun(ctx: CaptureCtx): Promise<void> {
       gateSkill: REVIEW_GATE_SKILL,
       gateScript: REVIEW_VERIFY_SCRIPT,
       gateId: 'network-review-verify-gate-update',
-      scriptRepairsAbs: path.join(paths.artifactRoot, '08-review', 'repairs.json'),
+      scriptRepairsAbs: reviewEnvelopePath(paths.artifactRoot),
+      canonicalEnvelope: true,
       scriptLogRel: repoRel(ctx.consumer.root, path.join(paths.artifactRoot, '08-review', 'logs', 'network-review-verify-gate-update.log.json')),
       receiptRepairsAbs: path.join(paths.controlRoot, 'network-review-verify', 'repairs.network-review-verify-gate-update.json'),
       receiptLogRel: repoRel(ctx.consumer.root, path.join(paths.controlRoot, 'network-review-verify', 'network-review-verify-gate-update.log.json')),

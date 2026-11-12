@@ -6,16 +6,20 @@
  *           [--session <session_id> --window <window_key> --opened_at <ms>]
  *
  * Replays the selected skill_dispatches record through the shared completer
- * (completeDispatch): the original claim stands, progression runs unscoped
+ * (completeDispatch): an existing claim stands, progression runs unscoped
  * under this process's lease lock, and a worker is never re-run. The selector
  * names one exact attempt (session, window key, admission time); a saved
  * selector never acts on a later attempt that replaced the named one.
- * `--step` alone acts on the single claimed candidate; with several, it
+ * `--step` alone acts on the single candidate; with several, it
  * prints each candidate's selector and acts on none.
  *
- * Replay kinds, in order: a deferred progression re-verifies effort from
- * the worker transcript and drains through the completer; every other
- * unclaimed record replays through the one fork route — a never-bound
+ * Registry-inline records pass eligibility, claim inside the lease lock
+ * when unclaimed, and complete from their log without worker evidence.
+ * A blocked inline record re-judges through this same route, including a
+ * killed run; a passed record refuses. Fork-context skills retain these
+ * replay kinds: a deferred progression re-verifies effort from the worker
+ * transcript and drains through the completer; every other unclaimed
+ * fork-context record replays through the one fork route — a never-bound
  * record (PostToolUse:Skill receipt lost) recovers its worker id from the
  * caller transcript's forked receipt, and any unclaimed record re-judges
  * the worker's latest ledger stop, binds and claims the exact attempt in
@@ -69,6 +73,7 @@ import { readHookState } from '../infrastructure/hook-state';
 import type { AgentLifecycleEntry, AgentLifecycleEvent, HookStateData, PendingSkillStop, SkillDispatch } from '../infrastructure/hook-state';
 import {
   bindAndClaimDispatchAttempt,
+  claimDispatch,
   clearEffortFailure,
   deriveAgentTranscriptPath,
   deriveSiblingAgentTranscriptPath,
@@ -85,6 +90,7 @@ import {
   takeDeferredProgression
 } from '../infrastructure/hook-state';
 import { executeVerificationGates } from '../infrastructure/verification-gates';
+import { isInlineSkill } from '../infrastructure/skill-registry';
 import type { AbsentChildJudgment } from '../infrastructure/hook-state-tracking';
 import type { RecoveredChildProof } from '../infrastructure/hook-state-core';
 import type { TranscriptEntry } from '../infrastructure/effort-evidence';
@@ -896,7 +902,10 @@ function main(): number {
     const { dispatch } = match;
     const kind = replayKind(readHookState(true), dispatch);
 
-    if (kind === 'deferred') {
+    // Only registry-inline skills finish without worker evidence. A fork
+    // skill the host ran inline retains its pinned reconciliation path.
+    const inlineAttempt = isInlineSkill(dispatch.skill);
+    if (kind === 'deferred' && !inlineAttempt) {
       const outcome = replayDeferred(readHookState(true), { match, kind }, held);
       if (outcome !== 'verified') {
         console.log(`recheck-completion: ${outcome}`);
@@ -908,6 +917,26 @@ function main(): number {
     if (!gate.eligible) {
       console.log(`recheck-completion: refused: ${gate.reason} (step '${args.step}')`);
       return 1;
+    }
+    if (inlineAttempt) {
+      // No worker ever bound, so the attempt claims itself inside this lock
+      // and completes through the shared completer. Gates already ran on
+      // the pre-resolution attempt before the lock.
+      if (dispatch.claimed_at === undefined) {
+        if (!claimDispatch(dispatch.window_key)) {
+          console.log(`recheck-completion: refused: attempt claim lost for step '${args.step}'`);
+          return 1;
+        }
+        dispatch.claimed_at = Date.now();
+      }
+      const result = completeDispatchResult(dispatch, {
+        skillName: dispatch.skill,
+        argsPath: dispatch.window_key,
+        handoff: match.handoff,
+        opened_at: dispatch.opened_at,
+        recheck: true
+      }, held);
+      return reportAfterCompleting(result ?? 'unresolved: completer returned no result', args.step, dispatch);
     }
     if (dispatch.claimed_at === undefined) {
       // The one fork route for unclaimed records: suspended, never-bound

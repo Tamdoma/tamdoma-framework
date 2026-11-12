@@ -112,6 +112,18 @@ function parsePorcelainPath(line: string): string | null {
   return p;
 }
 
+/**
+ * List tracked paths under the given repo-relative pathspecs (index, not
+ * worktree): `git ls-files -- <paths>` once, trimmed non-empty lines.
+ */
+export function gitLsFilesTracked(paths: string[]): GitResult<string[]> {
+  const result = gitRun(2_000, 'ls-files', '--', ...paths);
+  if (!result.ok) {
+    return { ok: false, error: result.error, exitCode: result.exitCode };
+  }
+  return { ok: true, value: (result.value || '').split('\n').map(l => l.trim()).filter(Boolean) };
+}
+
 // ============================================================================
 // Staging & Committing
 // ============================================================================
