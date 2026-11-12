@@ -57,13 +57,16 @@ const titleFromHtml = (html: string): string | null => {
 const defaultSleep = (ms: number): Promise<void> => Bun.sleep(ms);
 
 // One settle round over every resolver: the query's first positive answer
-// per type wins, so a failing or hung resolver never stalls the round.
+// per type wins, so a failing or hung resolver never stalls the round. Each
+// request is capped by capMs and may share the caller's abort signal.
 export const settleAddresses = async (
   host: string,
   config: NetworkConfig,
   deps: DohDeps,
+  capMs: number = SETTLE_POLL_SECONDS * 1000,
+  signal?: AbortSignal,
 ): Promise<string[]> => {
-  const query = await queryAddresses(host, config, deps);
+  const query = await queryAddresses(host, config, deps, capMs, signal);
   return mergeAddresses(query.result);
 };
 
@@ -74,6 +77,8 @@ const queryAddresses = async (
   host: string,
   config: NetworkConfig,
   deps: DohDeps,
+  capMs: number,
+  signal?: AbortSignal,
 ): Promise<{ result: DohQueryResult; detail: string }> => {
   const transport = cloudflareTransport();
   const doh = deps.doh ?? transport.queryDns;
@@ -81,8 +86,9 @@ const queryAddresses = async (
     hostname: host,
     resolvers: [...RESOLVERS],
     types: [...PAGE_DNS_TYPES],
-    perRequestCapMs: SETTLE_POLL_SECONDS * 1000,
+    perRequestCapMs: capMs,
     fetcher: deps.fetch ?? transport.fetch,
+    ...(signal === undefined ? {} : { signal }),
   });
   const detail = result.outcomes
     .map((outcome) => {
@@ -106,20 +112,36 @@ export const resolveLivenessAddresses = async (
   const sleep = deps.sleep ?? defaultSleep;
   const settleTimeoutSeconds = config.infrastructure.liveness_settle_timeout_sec ?? 1800;
   const deadline = Date.now() + settleTimeoutSeconds * 1000;
+  let lastDetail = "no answers received";
+  let first = true;
   for (;;) {
-    const { result, detail } = await queryAddresses(host, config, deps);
-    const addresses = mergeAddresses(result);
-    if (addresses.length > 0) return addresses;
+    // No round launches once the deadline has passed; each launched round is
+    // capped by the time left, and a positive that lands past a positive
+    // deadline does not count.
     const remaining = deadline - Date.now();
-    if (remaining <= 0) {
+    if (!first && remaining <= 0) {
       halt(
         "LIVENESS_SETTLE_TIMEOUT",
-        `domain ${host} did not resolve within ${settleTimeoutSeconds}s; ${detail}`,
+        `domain ${host} did not resolve within ${settleTimeoutSeconds}s; ${lastDetail}`,
         "validation/liveness",
         { domain: host, timeout_seconds: settleTimeoutSeconds },
       );
     }
-    await sleep(Math.min(SETTLE_POLL_SECONDS * 1000, remaining));
+    first = false;
+    const { result, detail } = await queryAddresses(host, config, deps, Math.min(SETTLE_POLL_SECONDS * 1000, Math.max(remaining, 1)));
+    lastDetail = detail;
+    const addresses = mergeAddresses(result);
+    if (addresses.length > 0 && (settleTimeoutSeconds <= 0 || Date.now() <= deadline)) return addresses;
+    const left = deadline - Date.now();
+    if (left <= 0) {
+      halt(
+        "LIVENESS_SETTLE_TIMEOUT",
+        `domain ${host} did not resolve within ${settleTimeoutSeconds}s; ${lastDetail}`,
+        "validation/liveness",
+        { domain: host, timeout_seconds: settleTimeoutSeconds },
+      );
+    }
+    await sleep(Math.min(SETTLE_POLL_SECONDS * 1000, left));
   }
 };
 
@@ -140,6 +162,10 @@ export const checkLiveness = async (input: LivenessInput, deps: LivenessDeps = {
   const backoffSeconds = config.infrastructure.liveness_check_backoff_seconds ?? 30;
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
     const started = performance.now();
+    // One signal bounds the whole attempt: every page GET and any DoH settle
+    // a redirect hop needs share it, so a stalled hop resolve can never
+    // outlive the attempt cap.
+    const attemptSignal = AbortSignal.timeout(timeoutSeconds * 1000);
     try {
       let currentUrl = new URL(url);
       let currentAddresses = addresses;
@@ -149,7 +175,7 @@ export const checkLiveness = async (input: LivenessInput, deps: LivenessDeps = {
         for (const address of currentAddresses) {
           try {
             const candidate = await pinned(currentUrl, address, {
-              signal: AbortSignal.timeout(timeoutSeconds * 1000),
+              signal: attemptSignal,
               redirect: "manual",
             });
             const location = candidate.headers.get("location");
@@ -175,7 +201,7 @@ export const checkLiveness = async (input: LivenessInput, deps: LivenessDeps = {
         }
         const hopAddresses = hop.hostname === currentUrl.hostname
           ? currentAddresses
-          : await settleAddresses(hop.hostname, config, deps).catch(() => []);
+          : await settleAddresses(hop.hostname, config, deps, timeoutSeconds * 1000, attemptSignal).catch(() => []);
         if (hopAddresses.length === 0) break;
         currentUrl = hop;
         currentAddresses = hopAddresses;
