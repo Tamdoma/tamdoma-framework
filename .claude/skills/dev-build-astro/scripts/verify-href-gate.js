@@ -149,6 +149,7 @@ function walkChain(source, context) {
       if (pattern !== null) return { kind: 'unproven', pattern };
       return { kind: 'terminal', pathname, accepted: terminalAccepted(pathname, context) };
     }
+    if (rule.status === '404' || rule.status === '410') return { kind: 'gone', pathname };
     if (rule.invalidTarget !== null) return { kind: 'terminal', pathname: rule.invalidTarget };
     if (rule.external) return { kind: 'external', url: rule.target.href };
     if (visited.has(rule.targetPathname)) return { kind: 'loop' };
@@ -168,13 +169,11 @@ function redirectOutcome(source, rule, context) {
     ? { status: 'missing', detail: 'redirect-map-shadows-built-page', resolved }
     : { status: 'missing', detail, resolved };
 
-  let resolved;
-  if (rule.invalidTarget !== null) resolved = { kind: 'terminal', pathname: rule.invalidTarget };
-  else if (rule.external) resolved = { kind: 'external', url: rule.target.href };
-  else resolved = walkChain(rule.targetPathname, context);
+  const resolved = walkChain(source, context);
 
   if (resolved.kind === 'loop') return { status: 'missing', detail: 'redirect-loop' };
   if (resolved.kind === 'unproven') return { status: 'unproven', pattern: resolved.pattern };
+  if (resolved.kind === 'gone') return wrapped('redirect-terminal-missing', resolved.pathname);
 
   if (rule.status === '200') {
     if (resolved.kind === 'external') return wrapped('redirect-final', resolved.url);
