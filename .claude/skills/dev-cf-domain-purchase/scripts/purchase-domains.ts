@@ -533,13 +533,6 @@ if (import.meta.main) {
     process.exit(1);
   }
   const resolved = await parseHandoff(handoffPath);
-  const unitsFor = (outcomes: SiteOutcome[]) =>
-    outcomes.map((o) => ({
-      unit_id: o.site_id,
-      result: o.result,
-      outputs: [],
-      findings: o.message === undefined ? [] : [o.message],
-    }));
   try {
     const result = await runPurchase({
       configPath: resolved.configPath,
@@ -551,20 +544,26 @@ if (import.meta.main) {
       skill: SKILL_NAME,
       outcome: "DONE",
       coverage: { kind: "complete" },
-      units: unitsFor(result.site_outcomes),
+      units: [],
       inventory: [],
       local_plans: [],
-    }, `purchased all approved pending domains; unready: ${result.unready.join(",") || "none"}`);
+    }, JSON.stringify({
+      summary: `purchased all approved pending domains; unready: ${result.unready.join(",") || "none"}`,
+      site_outcomes: result.site_outcomes,
+    }, null, 2));
   } catch (error) {
     const halt = error instanceof DomainPurchaseHalt ? error : null;
     await writeLogFacts(resolved.logPath, {
       skill: SKILL_NAME,
       outcome: "FAILED",
       coverage: { kind: "complete" },
-      units: unitsFor(halt?.site_outcomes ?? []),
+      units: [],
       inventory: [],
       local_plans: [],
-    }, halt === null ? String(error) : `${halt.code}: ${halt.message}`);
+    }, JSON.stringify({
+      summary: halt === null ? String(error) : halt.message,
+      site_outcomes: halt?.site_outcomes ?? [],
+    }, null, 2));
     throw error;
   }
 }
