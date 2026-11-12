@@ -19,10 +19,13 @@ mock.module("node:dns/promises", () => ({
 
 const DOH_HOSTS = new Set(["cloudflare-dns.com", "dns.google"]);
 let dohCalls = 0;
+let directPageCalls = 0;
 
 // Lane seam: DoH endpoints answer from dohImpl; a dotted-quad request is the
 // pinned fetch, whose Host header reconstructs the hostname URL the inner
-// fake always served. Everything else reaches the inner fake unchanged.
+// fake always served. Any other non-API hostname request is a direct page
+// fetch, counted so the OS-resolver-dead case proves every page request
+// arrived pinned (review-B F3).
 const laneFetch = (inner: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>): typeof fetch =>
   (async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const url = new URL(typeof input === "string" || input instanceof URL ? String(input) : input.url);
@@ -41,6 +44,7 @@ const laneFetch = (inner: (input: RequestInfo | URL, init?: RequestInit) => Prom
         return inner(new URL(`https://${host}${url.pathname}${url.search}`), init);
       }
     }
+    if (url.hostname !== "api.cloudflare.com") directPageCalls += 1;
     return inner(input, init);
   }) as typeof fetch;
 
@@ -66,8 +70,10 @@ const deployErrorAt = async (fixture: Awaited<ReturnType<typeof createShutdownFi
 
 beforeEach(() => {
   lookupCalls = 0;
-  lookupImpl = async () => [{ address: "203.0.113.1", family: 4 }];
+  // The OS resolver is dead by default: any reach into it fails loudly.
+  lookupImpl = async () => { throw new Error("OS resolver must not be called"); };
   dohCalls = 0;
+  directPageCalls = 0;
   dohImpl = () => ({ status: 0, addresses: ["203.0.113.10"] });
   scriptsFetchCount = 0;
   scriptsAnswer = () => new Response(JSON.stringify({ success: true, result: [], errors: [], messages: [] }), { status: 200 });
@@ -99,6 +105,8 @@ test("shutdown redeploy passes liveness and smoke with the OS resolver dead", as
   expect(report.link_removed).toBe(true);
   expect(lookupCalls).toBe(0);
   expect(dohCalls).toBeGreaterThan(0);
+  // Every page request arrived as a pinned dotted-quad fetch (review-B F3).
+  expect(directPageCalls).toBe(0);
 });
 
 test("shutdown preflight passes on an empty scripts list without whoami", async () => {

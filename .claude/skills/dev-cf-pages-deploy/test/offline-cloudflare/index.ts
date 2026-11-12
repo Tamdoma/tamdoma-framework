@@ -63,6 +63,9 @@ export interface OfflineCall {
   kind: "wrangler" | "fetch" | "dns";
   detail: string;
   unmatched: boolean;
+  // True when the request arrived through the registered pinnedFetch: the
+  // network lane's proof that page GETs ride the pinned channel (B-F3).
+  pinned?: boolean;
 }
 
 interface StateWorker {
@@ -127,8 +130,18 @@ const CALLS_PATH = __CALLS_PATH__;
 
 const loadState = () => JSON.parse(readFileSync(STATE_PATH, "utf8"));
 const loadControls = () => JSON.parse(readFileSync(CONTROLS_PATH, "utf8"));
-const record = (kind, detail, unmatched) =>
-  appendFileSync(CALLS_PATH, JSON.stringify({ kind, detail, unmatched }) + "\n");
+// Set by the registered pinnedFetch for the duration of the next world
+// request it forwards; consumed by record().
+let pendingPinned = false;
+const record = (kind, detail, unmatched, pinned) => {
+  const call = pinned === true ? { kind, detail, unmatched, pinned } : { kind, detail, unmatched };
+  appendFileSync(CALLS_PATH, JSON.stringify(call) + "\n");
+};
+const consumePinned = () => {
+  const pinned = pendingPinned;
+  pendingPinned = false;
+  return pinned;
+};
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]", "0.0.0.0"]);
 const realFetch = globalThis.fetch;
@@ -219,7 +232,7 @@ const offlineFetch = async (input, init) => {
         + '<link rel="canonical" href="' + url.origin + canonicalPath + '">'
         + "</head><body></body></html>",
     };
-    record("fetch", detail, false);
+    record("fetch", detail, false, consumePinned());
     return new Response(answer.html, { status: answer.status, headers: { "content-type": "text/html" } });
   }
   record("fetch", detail, true);
@@ -244,8 +257,12 @@ globalThis[Symbol.for("tamdoma.cloudflare.transport")] = {
   // implementation runs verbatim against offlineFetch.
   queryDns: (input) => import(__TRANSPORT_PATH__).then((mod) => mod.queryDns({ fetcher: offlineFetch, ...input })),
   // Hostname URLs never become address URLs at the seam: pinned GETs are
-  // answered like any other world request and stay hostname-keyed.
-  pinnedFetch: (hostnameUrl, _address, init) => offlineFetch(hostnameUrl, init),
+  // answered like any other world request and stay hostname-keyed, flagged
+  // so calls.jsonl can prove the request rode the pinned channel.
+  pinnedFetch: (hostnameUrl, _address, init) => {
+    pendingPinned = true;
+    return offlineFetch(hostnameUrl, init);
+  },
   resolveNs: offlineResolveNs,
 };
 globalThis.fetch = offlineFetch;

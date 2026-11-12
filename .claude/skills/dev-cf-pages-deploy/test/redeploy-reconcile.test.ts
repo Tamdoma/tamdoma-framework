@@ -184,6 +184,21 @@ test("hash-identical update publishes the snapshot and closes without any wrangl
   expect(await snapshotRevisions(fixture, "site-1")).toEqual([await fixture.buildRecordHash("site-1")]);
 });
 
+// B-F3 network evidence: every page request in a live run rides the
+// registered pinnedFetch, flagged `pinned` in calls.jsonl; a direct
+// hostname request to a page host would record unpinned and fail this case.
+test("every page request in a live deploy run is pinned", async () => {
+  const fixture = await setupNetwork("network-pinned", [
+    { siteId: "site-1", state: "live", domainStatus: "configured", deployedVersionId: OLD_VERSION, openCycle: "older" },
+  ]);
+  const run = await runNetworkDeploy(fixture);
+  expect(run.exitCode).toBe(0);
+  const calls = await readOfflineCalls(fixture.offline);
+  const pageCalls = calls.filter((call) => call.kind === "fetch" && call.detail.startsWith("GET https://site-1.net-deploy.test"));
+  expect(pageCalls.length).toBeGreaterThan(0);
+  expect(pageCalls.every((call) => call.pinned === true)).toBe(true);
+});
+
 // Criterion 5: maybeHashIdenticalUpdate is the one smoke path with no liveness
 // before it — its resolve failure is a settle halt, never URL_SMOKE_FAILED.
 test("hash-identical update halts LIVENESS_SETTLE_TIMEOUT when public DNS has no record", async () => {

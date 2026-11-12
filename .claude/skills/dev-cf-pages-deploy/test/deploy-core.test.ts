@@ -36,10 +36,13 @@ mock.module("node:dns/promises", () => ({
 
 const DOH_HOSTS = new Set(["cloudflare-dns.com", "dns.google"]);
 let dohCalls = 0;
+let directPageCalls = 0;
 
 // Lane seam: DoH endpoints answer from dohImpl; a request to a dotted-quad URL
 // is the pinned fetch, whose Host header reconstructs the hostname URL the
-// inner fake always served. Everything else reaches the inner fake unchanged.
+// inner fake always served. Any other non-API hostname request is a direct
+// page fetch — counted so the criterion-1 cases prove every page request
+// arrived pinned instead of resolved by the host (review-B F3).
 const laneFetch = (inner: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>): typeof fetch =>
   (async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const url = new URL(typeof input === "string" || input instanceof URL ? String(input) : input.url);
@@ -58,6 +61,7 @@ const laneFetch = (inner: (input: RequestInfo | URL, init?: RequestInit) => Prom
         return inner(new URL(`https://${host}${url.pathname}${url.search}`), init);
       }
     }
+    if (url.hostname !== "api.cloudflare.com") directPageCalls += 1;
     return inner(input, init);
   }) as typeof fetch;
 
@@ -104,8 +108,11 @@ const seedDeployDispatchContext = async (label: string, logPath: string): Promis
 
 beforeEach(() => {
   lookupCalls = 0;
-  lookupImpl = async () => [{ address: "203.0.113.1", family: 4 }];
+  // The OS resolver is dead by default: any reach into it fails loudly, and
+  // lookupCalls still counts a surviving caller.
+  lookupImpl = async () => { throw new Error("OS resolver must not be called"); };
   dohCalls = 0;
+  directPageCalls = 0;
   dohImpl = () => ({ status: 0, addresses: ["203.0.113.10"] });
   process.env.CF_TEST_ACCOUNT_ID = "acc-1";
   process.env.CF_TEST_API_TOKEN = "super-secret-token";
@@ -1018,6 +1025,9 @@ test("per-site deploy passes liveness and smoke with the OS resolver dead", asyn
   expect(log.url_smoke.skipped).toBe(false);
   expect(lookupCalls).toBe(0);
   expect(dohCalls).toBeGreaterThan(0);
+  // Every page request arrived as a pinned dotted-quad fetch; a code path
+  // that fetched the hostname directly would land here (review-B F3).
+  expect(directPageCalls).toBe(0);
 });
 
 test("pitch deploy passes liveness with the OS resolver dead", async () => {
@@ -1048,6 +1058,17 @@ test("pitch deploy passes liveness with the OS resolver dead", async () => {
   expect(log.liveness_check.skipped).toBe(false);
   expect(lookupCalls).toBe(0);
   expect(dohCalls).toBeGreaterThan(0);
+  expect(directPageCalls).toBe(0);
+});
+
+// B-F3 detector: a direct hostname request for the page increments
+// directPageCalls, so a consumer that bypasses pinnedFetch fails the
+// criterion-1 cases instead of passing through the serving fake.
+test("the lane seam counts a direct page request", async () => {
+  const inner = async () => new Response("page");
+  const fetcher = laneFetch(inner);
+  await fetcher("https://site-1.deploy.test/");
+  expect(directPageCalls).toBe(1);
 });
 
 test("liveness retry exhaustion halts after retriable fetch failures", async () => {
