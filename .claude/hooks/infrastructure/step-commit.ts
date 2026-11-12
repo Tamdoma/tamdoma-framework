@@ -453,6 +453,11 @@ export function commitStepOutputs(args: StepCommitArgs): StepCommitResult {
       return failure('duplicate');
     }
 
+    pendingRoots.push(...(args.unproven ?? []).map(source => ({
+      roots: normalizeDeclared(source.roots),
+      reason: source.reason
+    })));
+
     const deduped = new Map<string, FrozenStepFile>();
     for (const file of args.files ?? []) {
       const normalized = normalizeRepoRelative(file.path);
@@ -487,8 +492,8 @@ export function commitStepOutputs(args: StepCommitArgs): StepCommitResult {
     // Unproven roots: changed paths under them hold with the caller's reason;
     // any surviving candidate under them is unproven and must not commit.
     const unprovenRoots: string[] = [];
-    for (const unproven of args.unproven ?? []) {
-      const roots = normalizeDeclared(unproven.roots);
+    for (const unproven of pendingRoots) {
+      const roots = unproven.roots;
       unprovenRoots.push(...roots);
       for (const root of roots) {
         const rootStatus = runWithLockRetry(() => gitStatusPorcelain([literal(root)]));
@@ -497,7 +502,6 @@ export function commitStepOutputs(args: StepCommitArgs): StepCommitResult {
           pendingRoots.push({ roots: [root], reason: `${unproven.reason}; enumeration failed: ${rootStatus.error ?? 'git status failed'}` });
           return failure('git-failure');
         }
-        pendingRoots.push({ roots: [root], reason: unproven.reason });
         for (const p of (rootStatus.value as string[] | undefined) ?? []) {
           const rel = normalizeRepoRelative(p);
           if (rel && !isBlocklisted(rel)) {
