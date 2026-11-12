@@ -163,8 +163,8 @@ describe("photo carry writer", () => {
     const { photoInputKey } = await records();
     expect(out.photos?.map((photo) => photo.entry_index)).toEqual([0, 1, 2]);
     expect(out.photos?.[0]).toEqual(carried);
-    expect((out.photos?.[1] as CarriedVerdict).input_key).toBe(photoInputKey(root, "site-1", 1));
-    expect((out.photos?.[2] as CarriedVerdict).input_key).toBe(photoInputKey(root, "site-1", 2));
+    expect(((out.photos ?? [])[1] as CarriedVerdict).input_key).toBe(photoInputKey(root, "site-1", 1));
+    expect(((out.photos ?? [])[2] as CarriedVerdict).input_key).toBe(photoInputKey(root, "site-1", 2));
     expect(out.result).toBe("pass");
   });
 
