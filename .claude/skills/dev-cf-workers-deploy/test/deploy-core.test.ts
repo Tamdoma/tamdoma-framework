@@ -13121,7 +13121,7 @@ describe("form delivery gate", () => {
     });
   };
   const runFormDeliveryCli = async (distRoot: string): Promise<typeof passingFormDelivery> => {
-    const proc = Bun.spawn(["bun", path.join(checkoutRoot, ".claude/skills/_shared/libraries/form-delivery/verify-form-delivery.ts"), distRoot], {
+    const proc = realSpawn(["bun", path.join(checkoutRoot, ".claude/skills/_shared/libraries/form-delivery/verify-form-delivery.ts"), distRoot], {
       stdout: "pipe",
       stderr: "pipe",
     });
