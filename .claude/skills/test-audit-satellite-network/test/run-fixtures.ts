@@ -5223,7 +5223,7 @@ async function run(): Promise<CaseResult[]> {
         if (!injected.includes('Subroutine: phases/rendered-satellite-review') || !injected.includes('Subroutine: phases/rendered-satellite-variety')) fail("!injected.includes('Subroutine: phases/rendered-satellite-review') || !injected.includes('Subroutine: phases/rendered-satellite-variety')");
 
         const skillMd = readFileSync('.claude/skills/test-rendered-satellite-batch/SKILL.md', 'utf8');
-        for (const pin of ['model: claude-opus-5-5', 'effort: medium', 'parent: test-audit-design-impeccable', 'site: phases/rendered-satellite-review', 'network-variety: phases/rendered-satellite-variety', 'create: [spec_path]', 'review: [path, spec_path]']) {
+        for (const pin of ['model: claude-opus-5-5', 'effort: medium', 'parent: test-audit-design-impeccable', 'site: phases/rendered-satellite-review', 'network-variety: phases/rendered-satellite-variety', 'create: [spec_path]', 'review: [path, spec_path, carry_path]']) {
           if (!skillMd.includes(pin)) fail('!skillMd.includes(pin)');
         }
 
