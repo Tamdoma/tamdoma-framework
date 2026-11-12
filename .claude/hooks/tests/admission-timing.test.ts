@@ -67,7 +67,7 @@ last_updated: 2026-05-24T10:00:00.000Z
     mode: 'direct',
     skill: 'test-timing',
     inputs: {},
-    outputs: { log_path: '.spec/workspaces/website/logs/testing/test-timing/run.md' },
+    outputs: { log_path: '.spec/workspaces/website/logs/testing/test-timing/2026-05-24-run.md' },
     user_confirmation: { proceed: true }
   }, null, 2)}\n`);
 }

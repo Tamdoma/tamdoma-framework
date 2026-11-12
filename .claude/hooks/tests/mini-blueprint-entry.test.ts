@@ -4,7 +4,7 @@
  * Proves the typed /admin-mini-blueprint entry's drafting contract:
  *
  * - The runbook's `## Planner Log Location` section names both supported
- *   planner log locations with the `<date>-<slug>` filename form, and log
+ *   planner log locations with the resolver-filled basename form, and log
  *   paths built by that rule from requests with capitals, spaces and
  *   underscores are accepted by decideSpecPath and decideSkillOutputPath.
  *   Session-Crash Resume step 1 points at that section instead of naming a

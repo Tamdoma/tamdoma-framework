@@ -469,7 +469,7 @@ test('analytics plan accepts the declared privacy record path without parsed int
     },
     verified_inputs: ['privacy_context_path'],
     outputs: {
-      log_path: '/.spec/workspaces/architecture/logs/analytics-config/privacy-plan.md',
+      log_path: '/.spec/workspaces/website/logs/architecture/arch-create-analytics-config/2026-05-24-privacy-plan.md',
       deliverable_dir: '/.spec/workspaces/architecture/deliverables/analytics-config/privacy-plan'
     }
   };
@@ -534,7 +534,7 @@ test('execute-route handoff built from a website blueprint analytics-apply-execu
         },
         verified_inputs: ['analytics_config_path', 'deliverable_dir'],
         outputs: {
-          log_path: '/.spec/workspaces/website/logs/architecture/arch-create-analytics-config/execute-entry-contract.md',
+          log_path: '/.spec/workspaces/website/logs/architecture/arch-create-analytics-config/2026-05-24-execute-entry-contract.md',
           deliverable_dir: deliverableRel
         }
       };

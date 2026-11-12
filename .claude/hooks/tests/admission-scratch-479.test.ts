@@ -82,13 +82,13 @@ last_updated: 2026-05-24T10:00:00.000Z
   writeFile(PRIOR_HANDOFF, `${JSON.stringify({
     $schema: 'handoff-v1', id: 'prior-blueprint', mode: 'blueprint', skill: 'test-scratch-001',
     phase: 'p1', inputs: {},
-    outputs: { log_path: '.spec/workspaces/website/logs/testing/test-scratch-001/prior.md' },
+    outputs: { log_path: '.spec/workspaces/website/logs/testing/test-scratch-001/2026-05-24-prior.md' },
     user_confirmation: { proceed: true }
   }, null, 2)}\n`);
   writeFile(NEW_HANDOFF, `${JSON.stringify({
     $schema: 'handoff-v1', id: 'new-direct', mode: 'direct', skill: 'test-scratch-001',
     inputs: {},
-    outputs: { log_path: '.spec/workspaces/website/logs/testing/test-scratch-001/new.md' },
+    outputs: { log_path: '.spec/workspaces/website/logs/testing/test-scratch-001/2026-05-24-new.md' },
     user_confirmation: { proceed: true }
   }, null, 2)}\n`);
 
@@ -113,7 +113,7 @@ last_updated: 2026-05-24T10:00:00.000Z
         [NEW_HANDOFF]: {
           session_id: 'sess-479', skill: 'test-scratch-001',
           handoff_path: PRIOR_HANDOFF,
-          log_path: '.spec/workspaces/website/logs/testing/test-scratch-001/prior.md',
+          log_path: '.spec/workspaces/website/logs/testing/test-scratch-001/2026-05-24-prior.md',
           window_key: NEW_HANDOFF,
           opened_at: Date.now(),
           caller_transcript_path: transcriptPath
