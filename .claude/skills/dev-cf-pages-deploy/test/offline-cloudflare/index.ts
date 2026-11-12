@@ -35,6 +35,9 @@ export interface OfflineWorld {
 export interface OfflineControls {
   liveness: Record<string, { status: number; html: string }>;
   kill_parent_after: "deploy" | "versions upload" | "versions deploy" | null;
+  // Per-host DoH answer overrides: "nxdomain" answers Status 3 for that name
+  // on every resolver; absent entries resolve world hostnames positively.
+  doh?: Record<string, "nxdomain">;
   // Test-side answer overrides derived from the resolved recorded answer
   // (pages-replay D3): argv prefix match -> replace literals -> set fields.
   wrangler_answers?: OfflineAnswer[];
@@ -193,8 +196,21 @@ const offlineFetch = async (input, init) => {
     record("fetch", detail, true);
     throw new TypeError("offline-cloudflare: unmatched request " + detail);
   }
+  // Public DoH endpoints: a world hostname answers one fixed type-1 address,
+  // anything else is NXDOMAIN, and controls.doh overrides per name. Queries
+  // record as fetch calls so the dns kind is gone from calls.jsonl.
   const state = loadState();
   const controls = loadControls();
+  if (url.hostname === "cloudflare-dns.com" || url.hostname === "dns.google") {
+    const name = url.searchParams.get("name") ?? "";
+    const queryType = Number(url.searchParams.get("type") ?? "1");
+    const positive = controls.doh?.[name] === undefined && isWorldHostname(name, state, controls) && queryType === 1;
+    const body = positive
+      ? { Status: 0, Question: [{ name, type: 1 }], Answer: [{ name, type: 1, TTL: 60, data: "203.0.113.10" }] }
+      : { Status: 3, Question: [{ name, type: queryType }], Authority: [{ name: "", type: 6, TTL: 60, data: "a.root-servers.net. nstld 1 1800 900 604800 86400" }] };
+    record("fetch", detail, false);
+    return json(body, 200);
+  }
   if (isWorldHostname(url.hostname, state, controls)) {
     const canonicalPath = url.pathname === "/" ? "/" : url.pathname.replace(/\/+$/, "");
     const answer = controls.liveness[url.hostname] ?? {
@@ -210,21 +226,6 @@ const offlineFetch = async (input, init) => {
   throw new TypeError("offline-cloudflare: unmatched request " + detail);
 };
 
-const dnsError = (hostname) => {
-  const error = new Error("getaddrinfo ENOTFOUND " + hostname);
-  error.code = "ENOTFOUND";
-  return error;
-};
-
-const offlineLookup = async (hostname) => {
-  if (isWorldHostname(hostname, loadState(), loadControls())) {
-    record("dns", "lookup " + hostname, false);
-    return [{ address: "203.0.113.10", family: 4 }];
-  }
-  record("dns", "lookup " + hostname, true);
-  throw dnsError(hostname);
-};
-
 const offlineResolveNs = async (domain) => {
   const zone = loadState().zones.find((entry) => entry.name === domain);
   if (zone) {
@@ -232,23 +233,31 @@ const offlineResolveNs = async (domain) => {
     return [...zone.name_servers];
   }
   record("dns", "resolveNs " + domain, true);
-  throw dnsError(domain);
+  const error = new Error("getaddrinfo ENOTFOUND " + domain);
+  error.code = "ENOTFOUND";
+  throw error;
 };
 
 globalThis[Symbol.for("tamdoma.cloudflare.transport")] = {
   fetch: offlineFetch,
-  lookup: offlineLookup,
+  // The seam answers the real resolver endpoints, so the shared DoH
+  // implementation runs verbatim against offlineFetch.
+  queryDns: (input) => import(__TRANSPORT_PATH__).then((mod) => mod.queryDns({ fetcher: offlineFetch, ...input })),
+  // Hostname URLs never become address URLs at the seam: pinned GETs are
+  // answered like any other world request and stay hostname-keyed.
+  pinnedFetch: (hostnameUrl, _address, init) => offlineFetch(hostnameUrl, init),
   resolveNs: offlineResolveNs,
 };
 globalThis.fetch = offlineFetch;
 `;
 
-const renderSource = (source: string, paths: { state: string; controls: string; calls: string; helper: string }): string =>
+const renderSource = (source: string, paths: { state: string; controls: string; calls: string; helper: string; transport: string }): string =>
   source
     .replaceAll("__STATE_PATH__", JSON.stringify(paths.state))
     .replaceAll("__CONTROLS_PATH__", JSON.stringify(paths.controls))
     .replaceAll("__CALLS_PATH__", JSON.stringify(paths.calls))
-    .replaceAll("__HELPER_PATH__", JSON.stringify(paths.helper));
+    .replaceAll("__HELPER_PATH__", JSON.stringify(paths.helper))
+    .replaceAll("__TRANSPORT_PATH__", JSON.stringify(paths.transport));
 
 const writeJson = async (filePath: string, value: object): Promise<void> => {
   await writeFile(filePath, JSON.stringify(value, null, 2) + "\n");
@@ -288,6 +297,7 @@ export const installOfflineCloudflare = async (root: string, world: OfflineWorld
     controls: controls_path,
     calls: calls_path,
     helper: join(import.meta.dir, "..", "_helpers", "wrangler-replay.ts"),
+    transport: join(import.meta.dir, "..", "..", "..", "_shared", "libraries", "cf-transport", "transport.ts"),
   };
   const wranglerBinDir = join(wranglerRoot, "node_modules", ".bin");
   await mkdir(bin_dir, { recursive: true });
