@@ -1,6 +1,5 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { mkdirp, rmrf, walkFiles } from './util';
 import { checkPoliciesForRequests, collectRequests, readHeaderPolicies, type PolicyFinding } from '../../../_shared/libraries/csp/effective-policy';
 
 // Remove CSP source tokens from every Content-Security-Policy line of
@@ -47,33 +46,12 @@ export const removeCspTokens = (headersFile: string, hosts: ReadonlySet<string>,
   return [...new Set(removed)];
 };
 
-// Stage a check dir: html/css found anywhere in the build tree (dist output
-// or, for minimal fixture builds, source pages) plus the shipped _headers at
-// root, which is the shape readHeaderPolicies and collectRequests expect.
-// This mirrors check-effective-policy.ts checkBuilt assembly.
-export const stageCheckDir = (buildRoot: string, stageDir: string): void => {
-  rmrf(stageDir);
-  mkdirp(stageDir);
-  for (const rel of walkFiles(buildRoot)) {
-    const top = rel.split('/')[0];
-    if (top === 'node_modules' || top === '.astro' || top === '.git') continue;
-    if (!/\.(html|css)$/.test(rel)) continue;
-    const source = path.join(buildRoot, rel);
-    const dest = path.join(stageDir, rel);
-    mkdirp(path.dirname(dest));
-    fs.copyFileSync(source, dest);
-  }
-  for (const candidate of [path.join(buildRoot, 'dist', '_headers'), path.join(buildRoot, 'public', '_headers')]) {
-    if (fs.existsSync(candidate)) {
-      fs.copyFileSync(candidate, path.join(stageDir, '_headers'));
-      break;
-    }
-  }
-};
-
-export const checkBuilt = (stageDir: string, baseUrl: string): PolicyFinding[] => {
-  const headerPolicies = readHeaderPolicies(stageDir);
-  const routes = collectRequests(stageDir, baseUrl).map((collected) => ({
+// Policies and requests read the built dist root directly, exactly like
+// check-effective-policy.ts checkBuilt: routes are the served paths, so a
+// route-scoped _headers block applies to the page it names.
+export const checkBuilt = (distRoot: string, baseUrl: string): PolicyFinding[] => {
+  const headerPolicies = readHeaderPolicies(distRoot);
+  const routes = collectRequests(distRoot, baseUrl).map((collected) => ({
     route: collected.route,
     requests: collected.requests,
     policies: [...(headerPolicies.get(collected.route) ?? []), ...collected.metaPolicies],
@@ -81,9 +59,9 @@ export const checkBuilt = (stageDir: string, baseUrl: string): PolicyFinding[] =
   return checkPoliciesForRequests(routes, baseUrl);
 };
 
-export const requestedOrigins = (stageDir: string, baseUrl: string): Set<string> => {
+export const requestedOrigins = (distRoot: string, baseUrl: string): Set<string> => {
   const origins = new Set<string>();
-  for (const collected of collectRequests(stageDir, baseUrl)) {
+  for (const collected of collectRequests(distRoot, baseUrl)) {
     for (const request of collected.requests) {
       try {
         origins.add(new URL(request.url).origin);

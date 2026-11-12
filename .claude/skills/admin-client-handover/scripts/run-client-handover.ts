@@ -12,7 +12,7 @@ import { extractArchive, materializeOriginal, materializeWork, splitKept, type E
 import { collectMediaSeeds, collectRecords, envRows, type Records, type Row } from './libraries/inventory';
 import { buildScanTerms, scanTree, type Answers, type Hit, type ScanTerms } from './libraries/scan';
 import { applyRewrites, downloadOne, isUploadsUrl, OVERSIZE_BYTES, planMedia, remoteSize } from './libraries/media';
-import { checkBuilt, removeCspTokens, requestedOrigins, stageCheckDir } from './libraries/csp-edit';
+import { checkBuilt, removeCspTokens, requestedOrigins } from './libraries/csp-edit';
 import { compareDists, diffTrees, type DistDiff } from './libraries/compare';
 import { deployTemplate, footerCreditLiteral, parseAnswers, printReview, renderDeploy, renderInventory, type DocFacts } from './libraries/review';
 import { createPackageDir, renderReport, utcStamp, zipTree } from './libraries/write';
@@ -98,8 +98,6 @@ const dirs = (runDir: string) => ({
   work: path.join(runDir, 'work'),
   buildOriginal: path.join(runDir, 'build-original'),
   buildClean: path.join(runDir, 'build-clean'),
-  checkOriginal: path.join(runDir, 'check-original'),
-  checkClean: path.join(runDir, 'check-clean'),
 });
 
 const recordsFromMeta = (meta: RunMeta): Records => ({
@@ -215,6 +213,12 @@ const runBuild = (dir: string, site: string): void => {
   if (build.status !== 0) fail('bun run build failed in ' + dir + ':\n' + (build.stdout + build.stderr).slice(0, 2000));
 };
 
+const distRootOf = (buildDir: string): string => {
+  const dist = path.join(buildDir, 'dist');
+  if (!fs.existsSync(dist)) fail('build produced no dist/ in ' + buildDir);
+  return dist;
+};
+
 const apply = async (cli: Cli): Promise<void> => {
   if (cli.answers === null) fail('apply needs --answers <file>');
   const runDir = runRoot(cli.repo);
@@ -322,8 +326,7 @@ const apply = async (cli: Cli): Promise<void> => {
 
   // Conditional CSP removal: origins of disconnect/remove rows that the
   // cleaned build no longer requests (applied to work and base alike).
-  stageCheckDir(d.buildClean, d.checkClean);
-  const provisional = requestedOrigins(d.checkClean, answers.site);
+  const provisional = requestedOrigins(distRootOf(d.buildClean), answers.site);
   const keptSources: string[] = [];
   const removedConditional = new Set<string>();
   for (const origin of new Set(terms.cspCandidates)) {
@@ -338,7 +341,6 @@ const apply = async (cli: Cli): Promise<void> => {
     for (const token of [...removedConditional].sort()) changeList.push('remove CSP source ' + token);
     fs.copyFileSync(headersOf(d.work), path.join(d.buildClean, 'public', '_headers'));
     runBuild(d.buildClean, answers.site);
-    stageCheckDir(d.buildClean, d.checkClean);
   }
   for (const origin of keptSources.sort()) changeList.push('kept CSP source ' + origin + ' (still requested)');
 
@@ -357,9 +359,8 @@ const apply = async (cli: Cli): Promise<void> => {
   }
 
   // CSP findings compare.
-  stageCheckDir(d.buildOriginal, d.checkOriginal);
-  const originalFindings = new Set(checkBuilt(d.checkOriginal, answers.site).map((f) => f.detail));
-  const cleanFindings = checkBuilt(d.checkClean, answers.site);
+  const originalFindings = new Set(checkBuilt(distRootOf(d.buildOriginal), answers.site).map((f) => f.detail));
+  const cleanFindings = checkBuilt(distRootOf(d.buildClean), answers.site);
   const newFindings = cleanFindings.filter((f) => !originalFindings.has(f.detail));
 
   // Dist compare.
