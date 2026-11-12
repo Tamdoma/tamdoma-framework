@@ -2,8 +2,9 @@ import { expect, test } from "bun:test";
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const CLI = new URL("./verify-form-delivery.ts", import.meta.url).pathname;
+const CLI = fileURLToPath(new URL("./verify-form-delivery.ts", import.meta.url));
 const roots: string[] = [];
 
 const makeDist = (files: Record<string, string>): string => {
