@@ -469,7 +469,7 @@ const goLiveFetch = (): typeof fetch => {
     const name = parsed.searchParams.get("name");
     const ip = name === GO_DOMAIN ? GO_DOMAIN_IP : name === GO_WORKERS_HOST ? GO_WORKERS_IP : null;
     if (parsed.hostname !== "cloudflare-dns.com" || ip === null) return new Response("nope", { status: 404 });
-    return new Response(JSON.stringify({ Answer: [{ data: ip }] }), { status: 200, headers: { "Content-Type": "application/dns-json" } });
+    return new Response(JSON.stringify({ Status: 0, Answer: [{ type: 1, data: ip }] }), { status: 200, headers: { "Content-Type": "application/dns-json" } });
   }) as unknown as typeof fetch;
   return fn;
 };

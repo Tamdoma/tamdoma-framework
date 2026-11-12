@@ -4490,6 +4490,33 @@ test("custom domain public address resolver collects A and AAAA answers with err
   for (const entry of resolvers) expect(typeof entry.working).toBe("boolean");
 });
 
+test("public address resolver reports no error for NXDOMAIN", async () => {
+  const fetcher = async (input: FetchInput): Promise<Response> => {
+    const url = new URL(String(input));
+    const host = url.hostname;
+    if (host.includes("cloudflare-dns") || host.includes("dns.google") || host.includes("quad9")) {
+      return new Response(JSON.stringify({ Status: 3 }), { status: 200 });
+    }
+    return new Response(JSON.stringify({ Status: 0, Answer: [] }), { status: 200 });
+  };
+  const systemResolver = async (): Promise<{ a: string[]; aaaa: string[] }> => ({ a: [], aaaa: [] });
+  const resolvePublicAddresses = createPublicAddressResolver(fetcher, systemResolver);
+  const resolvers = await resolvePublicAddresses({
+    hostname: "www.example.test",
+    expected_target: "fixture-site.tamdoma.workers.dev",
+    zone_id: "zone-1",
+    route_paths: ["/"],
+    dry_run: false,
+  });
+  for (const entry of resolvers) {
+    if (entry.resolver_id === "system") continue;
+    expect(entry.a).toEqual([]);
+    expect(entry.aaaa).toEqual([]);
+    expect(entry.error).toBeUndefined();
+    expect(entry.local).toBeUndefined();
+  }
+});
+
 test("go_live readiness halt writes structured failure evidence exactly once", async () => {
   const fixture = await createFixture("go-live-readiness-failure");
   await prepareLiveGoLiveFixture(fixture);
