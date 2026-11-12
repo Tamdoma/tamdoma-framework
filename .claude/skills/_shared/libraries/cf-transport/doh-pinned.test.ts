@@ -1,12 +1,14 @@
 import { afterEach, expect, test } from "bun:test";
 import https from "node:https";
+import net from "node:net";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, mkdtemp, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { cloudflareTransport } from "./index";
-import type { DohQueryInput } from "./index";
+import type { CloudflareTransport, DohQueryInput, DohQueryResult } from "./index";
+import { checkLiveness } from "../../../dev-cf-pages-deploy/subroutines/validation/liveness";
 
 const FIXTURES = fileURLToPath(new URL("./test-fixtures/doh", import.meta.url));
 const CLOUDFLARE = "https://cloudflare-dns.com/dns-query";
@@ -235,6 +237,38 @@ test("without a caller ca the same connection fails, proving ca is applied and v
       transport.pinnedFetch(`https://site-1.example.test:${server.port}/`, "127.0.0.1"),
     ).rejects.toThrow();
   } finally {
+    await server.close();
+  }
+});
+
+test("one liveness round reaches the serving TLS address after another address times out", async () => {
+  const server: TlsServer = await tlsServer(["site-1.example.test"]);
+  const sockets: Set<net.Socket> = new Set();
+  const stalled: net.Server = net.createServer((socket: net.Socket): void => { sockets.add(socket); });
+  try {
+    await new Promise<void>((resolve, reject): void => {
+      stalled.once("error", reject);
+      stalled.listen(server.port, "127.0.0.2", resolve);
+    });
+    const config: Parameters<typeof checkLiveness>[0]["config"] = {
+      network_id: "tls-round",
+      infrastructure: { cf_hosting_pool: [], liveness_check_attempts: 1, liveness_check_timeout_seconds: 1 },
+    };
+    const doh = async (): Promise<DohQueryResult> => ({
+      positive: new Map([[1, ["127.0.0.2", "127.0.0.1"]]]), outcomes: [],
+    });
+    const pinned: CloudflareTransport["pinnedFetch"] = (url, address, init): Promise<Response> =>
+      cloudflareTransport().pinnedFetch(url, address, { ...init, tls: { ca: server.ca } } as RequestInit);
+    const result: Awaited<ReturnType<typeof checkLiveness>> = await checkLiveness({
+      domain: "site-1.example.test", url: `https://site-1.example.test:${server.port}/`, config,
+    }, { doh, pinned });
+    expect(result.livenessCheck).toMatchObject({ skipped: false, attempts: 1, status_code: 200, title: "tls-ok" });
+    expect(server.hostHeader).toBe("site-1.example.test");
+  } finally {
+    for (const socket of sockets) socket.destroy();
+    await new Promise<void>((resolve, reject): void => {
+      stalled.close((error?: Error): void => { if (error) reject(error); else resolve(); });
+    });
     await server.close();
   }
 });
