@@ -87,8 +87,8 @@ class GateHalt extends Error {
 
 type GateHandoff = {
   $schema?: string;
-  id?: unknown;
-  inputs: Record<string, unknown>;
+  id: string;
+  inputs: { network_id: string } & Record<string, unknown>;
   outputs?: Record<string, unknown>;
 };
 
@@ -149,7 +149,7 @@ const readGateHandoff = (gateHandoffPath: string): GateHandoff => {
       `${gateHandoffPath}: missing id or inputs.network_id`,
     );
   }
-  return value;
+  return value as GateHandoff;
 };
 
 // Criterion-2 order: comparison rerun first; a non-passing comparison blocks
@@ -776,9 +776,9 @@ export async function verifyRenderedReview(
   gateHandoffPath: string,
 ): Promise<RenderedReviewEnvelope> {
   const gateHandoff = readGateHandoff(gateHandoffPath);
-  const networkId = gateHandoff.inputs.network_id as string;
+  const networkId = gateHandoff.inputs.network_id;
   const networkRoot = networkArtifactRoot(networkId);
-  const gateId = gateHandoff.id as string;
+  const gateId = gateHandoff.id;
   const input: GateInput = {
     networkId,
     networkRoot,
