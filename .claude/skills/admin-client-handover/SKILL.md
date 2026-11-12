@@ -61,7 +61,7 @@ With `media.copy: true`, put approved full file URLs in `media.include`. Expand 
 
 ## Repair loop
 
-`preview` prints the inventory rows, media list, and every scan hit. Write the answers file, then edit only the files the scan names inside `.temp/client-handover/run/work/`. Rerun `apply` — it recomputes its base each run — until the review prints `residue: none` and `unlisted differences: none`. Then present the final review to the operator and wait for their go before running `write`.
+`preview` builds the recorded commit once in scratch so media and services that exist only in built output enter the inventory, then prints the inventory rows, media list, and every scan hit. Write the answers file, then edit only the files the scan names inside `.temp/client-handover/run/work/`. Rerun `apply` — it recomputes its base each run — until the review prints `residue: none` and `unlisted differences: none`. Then present the final review to the operator and wait for their go before running `write`.
 
 ## Boundaries
 
