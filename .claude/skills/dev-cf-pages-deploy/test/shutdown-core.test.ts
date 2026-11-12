@@ -6,8 +6,43 @@ import { DeployHalt } from "../scripts/libraries/halt-codes";
 import { runShutdownDeploy } from "../scripts/shutdown-core";
 import { createShutdownFixture, withFixtureWranglerRoot } from "./_helpers/site-fixture";
 
+let lookupCalls = 0;
 let lookupImpl: (hostname: string, options?: unknown) => Promise<unknown[]> = async () => [{ address: "203.0.113.1", family: 4 }];
-mock.module("node:dns/promises", () => ({ lookup: (hostname: string, options?: unknown) => lookupImpl(hostname, options) }));
+let dohImpl: (name: string) => { status: number; addresses: string[] } = () => ({ status: 0, addresses: ["203.0.113.10"] });
+mock.module("node:dns/promises", () => ({
+  lookup: (hostname: string, options?: unknown) => {
+    lookupCalls += 1;
+    return lookupImpl(hostname, options);
+  },
+  resolveNs: async () => ["a.ns.cloudflare.com", "b.ns.cloudflare.com"],
+}));
+
+const DOH_HOSTS = new Set(["cloudflare-dns.com", "dns.google"]);
+let dohCalls = 0;
+
+// Lane seam: DoH endpoints answer from dohImpl; a dotted-quad request is the
+// pinned fetch, whose Host header reconstructs the hostname URL the inner
+// fake always served. Everything else reaches the inner fake unchanged.
+const laneFetch = (inner: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>): typeof fetch =>
+  (async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const url = new URL(typeof input === "string" || input instanceof URL ? String(input) : input.url);
+    if (DOH_HOSTS.has(url.hostname)) {
+      dohCalls += 1;
+      const name = url.searchParams.get("name") ?? "";
+      const reply = dohImpl(name);
+      const body = reply.status === 0
+        ? { Status: 0, Answer: reply.addresses.map((data) => ({ name, type: 1, TTL: 60, data })) }
+        : { Status: reply.status, Authority: [{ name: "", type: 6, TTL: 60, data: "a.root-servers.net. nstld 1 1800 900 604800 86400" }] };
+      return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/dns-json" } });
+    }
+    if (/^\d+\.\d+\.\d+\.\d+$/.test(url.hostname)) {
+      const host = new Headers(init?.headers).get("host");
+      if (host !== null) {
+        return inner(new URL(`https://${host}${url.pathname}${url.search}`), init);
+      }
+    }
+    return inner(input, init);
+  }) as typeof fetch;
 
 const originalEnv = { ...process.env };
 const originalFetch = globalThis.fetch;
@@ -30,12 +65,15 @@ const deployErrorAt = async (fixture: Awaited<ReturnType<typeof createShutdownFi
 };
 
 beforeEach(() => {
+  lookupCalls = 0;
   lookupImpl = async () => [{ address: "203.0.113.1", family: 4 }];
+  dohCalls = 0;
+  dohImpl = () => ({ status: 0, addresses: ["203.0.113.10"] });
   scriptsFetchCount = 0;
   scriptsAnswer = () => new Response(JSON.stringify({ success: true, result: [], errors: [], messages: [] }), { status: 200 });
   process.env.CF_TEST_ACCOUNT_ID = "acc-1";
   process.env.CF_TEST_API_TOKEN = "super-secret-token";
-  globalThis.fetch = (async (input: RequestInfo | URL) => {
+  globalThis.fetch = laneFetch(async (input: RequestInfo | URL) => {
     const url = String(input);
     if (url.includes("api.cloudflare.com") && url.includes("/workers/scripts")) {
       scriptsFetchCount += 1;
@@ -47,12 +85,20 @@ beforeEach(() => {
     const pageUrl = new URL(String(input));
     const canonicalPath = pageUrl.pathname === "/" ? "/" : pageUrl.pathname.replace(/\/+$/, "");
     return new Response(`<!doctype html><title>site-1</title><link rel="canonical" href="${pageUrl.origin}${canonicalPath}">`, { status: 200, headers: { "content-type": "text/html" } });
-  }) as unknown as typeof fetch;
+  });
 });
 
 afterEach(() => {
   process.env = { ...originalEnv };
   globalThis.fetch = originalFetch;
+});
+
+test("shutdown redeploy passes liveness and smoke with the OS resolver dead", async () => {
+  const fixture = await createShutdownFixture("public-doh-shutdown");
+  const report = await withFixtureWranglerRoot(fixture, () => runShutdownDeploy(fixture.handoffPath));
+  expect(report.link_removed).toBe(true);
+  expect(lookupCalls).toBe(0);
+  expect(dohCalls).toBeGreaterThan(0);
 });
 
 test("shutdown preflight passes on an empty scripts list without whoami", async () => {

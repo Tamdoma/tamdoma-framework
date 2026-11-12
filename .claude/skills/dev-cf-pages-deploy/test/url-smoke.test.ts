@@ -209,13 +209,15 @@ test("the generated assets config decides pass or fail on a real serving emulati
     const origin = `http://127.0.0.1:${server.port}`;
     distPath = await makeDist("serving", origin);
     // Serving emulation with the generated config value (drop-trailing-slash).
+    // deps.fetch is the real fetch: an injected hostname fetcher never
+    // triggers a resolve (design seam decision).
     dropTrailingSlash = htmlHandling === "drop-trailing-slash";
-    const result = await checkUrlSmoke({ distPath, origin, config });
+    const result = await checkUrlSmoke({ distPath, origin, config }, { fetch });
     expect(result.skipped).toBe(false);
     // The deliberate break: the same emitted URLs served as if the config
     // lacked html_handling (Cloudflare's default redirect behavior).
     dropTrailingSlash = false;
-    const error = await checkUrlSmoke({ distPath, origin, config }).then(
+    const error = await checkUrlSmoke({ distPath, origin, config }, { fetch }).then(
       () => { throw new Error("expected the smoke to halt"); },
       (thrown) => thrown as Error,
     );
@@ -224,4 +226,83 @@ test("the generated assets config decides pass or fail on a real serving emulati
   } finally {
     server.stop();
   }
+});
+
+// Criterion 5: with liveness's addresses in hand the smoke resolves nothing —
+// a doh dep that throws proves zero resolver calls — and every emitted URL is
+// fetched pinned to one of those addresses.
+test("the smoke resolves nothing when liveness addresses are passed", async () => {
+  const dist = await makeDist("addresses");
+  const pinnedCalls: { url: string; address: string }[] = [];
+  const pinned: NonNullable<Parameters<typeof checkUrlSmoke>[1]>["pinned"] = async (url, address) => {
+    const pageUrl = new URL(String(url));
+    pinnedCalls.push({ url: `${pageUrl.origin}${pageUrl.pathname}`, address });
+    const file = pageUrl.pathname === "/"
+      ? path.join(dist, "index.html")
+      : path.join(dist, pageUrl.pathname.slice(1), "index.html");
+    const html = await readFile(file, "utf8").catch(() => null);
+    if (html === null) return new Response("missing", { status: 404 });
+    return new Response(html, { status: 200, headers: { "content-type": "text/html" } });
+  };
+  const doh = async () => {
+    throw new Error("resolve must not run when addresses are provided");
+  };
+  const result = await checkUrlSmoke({ distPath: dist, origin: ORIGIN, config, addresses: ["203.0.113.10"] }, { pinned, doh });
+  expect(result.skipped).toBe(false);
+  const routes = await expectedRoutes(dist);
+  expect(new Set(pinnedCalls.map((call) => call.url))).toEqual(new Set(routes.map((route) => `${ORIGIN}${route}`)));
+  expect(pinnedCalls.every((call) => call.address === "203.0.113.10")).toBe(true);
+});
+
+// Without addresses the smoke settles the origin host exactly once for the
+// whole run and pins every emitted URL to the settled address.
+test("the smoke settles the origin once per run when no addresses are passed", async () => {
+  const dist = await makeDist("settle-once");
+  let dohCalls = 0;
+  const doh: NonNullable<Parameters<typeof checkUrlSmoke>[1]>["doh"] = async () => {
+    dohCalls += 1;
+    return {
+      positive: new Map([[1, ["203.0.113.10"]]]),
+      outcomes: [{ resolver: "https://cloudflare-dns.com/dns-query", type: 1, outcome: { kind: "addresses", addresses: ["203.0.113.10"] } }],
+    };
+  };
+  const pinnedCalls: { url: string; address: string }[] = [];
+  const pinned: NonNullable<Parameters<typeof checkUrlSmoke>[1]>["pinned"] = async (url, address) => {
+    const pageUrl = new URL(String(url));
+    pinnedCalls.push({ url: pageUrl.pathname, address });
+    const file = pageUrl.pathname === "/"
+      ? path.join(dist, "index.html")
+      : path.join(dist, pageUrl.pathname.slice(1), "index.html");
+    const html = await readFile(file, "utf8").catch(() => null);
+    if (html === null) return new Response("missing", { status: 404 });
+    return new Response(html, { status: 200, headers: { "content-type": "text/html" } });
+  };
+  const result = await checkUrlSmoke({ distPath: dist, origin: ORIGIN, config }, { pinned, doh });
+  expect(result.skipped).toBe(false);
+  expect(dohCalls).toBe(1);
+  expect(pinnedCalls.length).toBeGreaterThan(10);
+  expect(pinnedCalls.every((call) => call.address === "203.0.113.10")).toBe(true);
+});
+
+// A settle failure inside the no-liveness smoke path is LIVENESS_SETTLE_TIMEOUT,
+// never URL_SMOKE_FAILED (maybeHashIdenticalUpdate criterion).
+test("a failed resolve halts LIVENESS_SETTLE_TIMEOUT, not URL_SMOKE_FAILED", async () => {
+  const dist = await makeDist("settle-timeout");
+  const doh: NonNullable<Parameters<typeof checkUrlSmoke>[1]>["doh"] = async () => ({
+    positive: new Map(),
+    outcomes: [
+      { resolver: "https://cloudflare-dns.com/dns-query", type: 1, outcome: { kind: "nxdomain" } },
+      { resolver: "https://dns.google/resolve", type: 1, outcome: { kind: "nxdomain" } },
+    ],
+  });
+  const shortConfig: NetworkConfig = {
+    network_id: "smoke-test",
+    infrastructure: { cf_hosting_pool: [], liveness_settle_timeout_sec: 0 },
+  };
+  const error = await checkUrlSmoke({ distPath: dist, origin: ORIGIN, config: shortConfig }, { doh }).then(
+    () => { throw new Error("expected the smoke to halt"); },
+    (thrown) => thrown as Error,
+  );
+  expect(error.message).toContain("LIVENESS_SETTLE_TIMEOUT");
+  expect(error.message).not.toContain("URL_SMOKE_FAILED");
 });

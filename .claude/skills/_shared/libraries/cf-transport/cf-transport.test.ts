@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { fileURLToPath } from "node:url";
 import { CfTransportError, cloudflareTransport, requestCf } from "./index";
 import type { CloudflareTransport } from "./index";
 
@@ -33,7 +34,8 @@ test("transport falls back to the current global fetch and node:dns without a pr
 test("transport returns the registered preload transport verbatim", async () => {
   const registered: CloudflareTransport = {
     fetch: (async () => new Response("offline")) as unknown as typeof fetch,
-    lookup: async () => [{ address: "198.51.100.1", family: 4 }],
+    queryDns: async () => ({ positive: new Map([[1, ["198.51.100.1"]]]), outcomes: [] }),
+    pinnedFetch: (async () => new Response("pinned")) as CloudflareTransport["pinnedFetch"],
     resolveNs: async () => ["a.ns.cloudflare.com"],
   };
   globalSymbols[TRANSPORT_KEY] = registered;
@@ -41,8 +43,41 @@ test("transport returns the registered preload transport verbatim", async () => 
   expect(transport).toBe(registered);
   const response = await transport.fetch("https://api.cloudflare.com/anything");
   expect(await response.text()).toBe("offline");
-  expect(await transport.lookup("site.test")).toHaveLength(1);
+  const dns = await transport.queryDns({ hostname: "site.test", resolvers: ["https://r.test/q"], types: [1], perRequestCapMs: 1000, fetcher: registered.fetch });
+  expect(dns.positive.get(1)).toEqual(["198.51.100.1"]);
   expect(await transport.resolveNs("zone.test")).toEqual(["a.ns.cloudflare.com"]);
+});
+
+// Criterion 6: no production code in the pages deploy lane or the transport
+// library reaches the OS resolver. The matcher is exercised by a positive
+// control so a dead detector cannot read green (LESSONS 2026-10-28).
+test("no production source resolves hostnames through node:dns lookup", async () => {
+  const { readFileSync, readdirSync, statSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const roots = [
+    fileURLToPath(new URL("./", import.meta.url)),
+    fileURLToPath(new URL("../../../dev-cf-pages-deploy/", import.meta.url)),
+  ];
+  const sources: { path: string; source: string }[] = [];
+  const walk = (dir: string): void => {
+    for (const entry of readdirSync(dir)) {
+      const full = join(dir, entry);
+      const stat = statSync(full);
+      if (stat.isDirectory()) {
+        if (entry === "test" || entry === "test-fixtures" || entry === "node_modules") continue;
+        walk(full);
+      } else if (entry.endsWith(".ts")) {
+        sources.push({ path: full, source: readFileSync(full, "utf8") });
+      }
+    }
+  };
+  for (const root of roots) walk(root);
+  const banned = /lookup\s*[,}]|\blookup\s*[:=]\s*\(|dnsLookup|\.lookup\s*\(/;
+  const positiveControl = 'import { lookup } from "node:dns/promises";\nt.lookup("x");';
+  expect(banned.test(positiveControl)).toBe(true);
+  for (const { path: file, source } of sources) {
+    expect(banned.test(source), `lookup found in production source ${file}`).toBe(false);
+  }
 });
 
 test("dry run returns shaped result without fetch", async () => {

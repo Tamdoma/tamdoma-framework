@@ -23,8 +23,43 @@ import { updateNetworkLedger } from "../../../workspaces/seo/satellite-network/s
 import { BUILD_DIST_PATH, BUILD_REPORT_PATH } from "../scripts/libraries/paths";
 import type { DeployPending } from "../scripts/libraries/contracts";
 
+let lookupCalls = 0;
 let lookupImpl: (hostname: string, options?: unknown) => Promise<unknown[]> = async () => [{ address: "203.0.113.1", family: 4 }];
-mock.module("node:dns/promises", () => ({ lookup: (hostname: string, options?: unknown) => lookupImpl(hostname, options) }));
+let dohImpl: (name: string) => { status: number; addresses: string[] } = (name) => ({ status: 0, addresses: ["203.0.113.10"] });
+mock.module("node:dns/promises", () => ({
+  lookup: (hostname: string, options?: unknown) => {
+    lookupCalls += 1;
+    return lookupImpl(hostname, options);
+  },
+  resolveNs: async () => ["a.ns.cloudflare.com", "b.ns.cloudflare.com"],
+}));
+
+const DOH_HOSTS = new Set(["cloudflare-dns.com", "dns.google"]);
+let dohCalls = 0;
+
+// Lane seam: DoH endpoints answer from dohImpl; a request to a dotted-quad URL
+// is the pinned fetch, whose Host header reconstructs the hostname URL the
+// inner fake always served. Everything else reaches the inner fake unchanged.
+const laneFetch = (inner: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>): typeof fetch =>
+  (async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const url = new URL(typeof input === "string" || input instanceof URL ? String(input) : input.url);
+    if (DOH_HOSTS.has(url.hostname)) {
+      dohCalls += 1;
+      const name = url.searchParams.get("name") ?? "";
+      const reply = dohImpl(name);
+      const body = reply.status === 0
+        ? { Status: 0, Answer: reply.addresses.map((data) => ({ name, type: 1, TTL: 60, data })) }
+        : { Status: reply.status, Authority: [{ name: "", type: 6, TTL: 60, data: "a.root-servers.net. nstld 1 1800 900 604800 86400" }] };
+      return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/dns-json" } });
+    }
+    if (/^\d+\.\d+\.\d+\.\d+$/.test(url.hostname)) {
+      const host = new Headers(init?.headers).get("host");
+      if (host !== null) {
+        return inner(new URL(`https://${host}${url.pathname}${url.search}`), init);
+      }
+    }
+    return inner(input, init);
+  }) as typeof fetch;
 
 const originalEnv = { ...process.env };
 const originalFetch = globalThis.fetch;
@@ -68,12 +103,15 @@ const seedDeployDispatchContext = async (label: string, logPath: string): Promis
 };
 
 beforeEach(() => {
+  lookupCalls = 0;
   lookupImpl = async () => [{ address: "203.0.113.1", family: 4 }];
+  dohCalls = 0;
+  dohImpl = () => ({ status: 0, addresses: ["203.0.113.10"] });
   process.env.CF_TEST_ACCOUNT_ID = "acc-1";
   process.env.CF_TEST_API_TOKEN = "super-secret-token";
   process.env.CF_TEST_ACCOUNT_ID_B = "acc-2";
   process.env.CF_TEST_API_TOKEN_B = "other-secret-token";
-  globalThis.fetch = (async (input: RequestInfo | URL) => {
+  globalThis.fetch = laneFetch(async (input: RequestInfo | URL) => {
     const url = String(input);
     if (url.includes("api.cloudflare.com")) {
       if (url.includes("/workers/scripts")) {
@@ -85,7 +123,7 @@ beforeEach(() => {
     const pageUrl = new URL(String(input));
     const canonicalPath = pageUrl.pathname === "/" ? "/" : pageUrl.pathname.replace(/\/+$/, "");
     return new Response(`<!doctype html><title>ok</title><link rel="canonical" href="${pageUrl.origin}${canonicalPath}">`, { status: 200, headers: { "content-type": "text/html" } });
-  }) as unknown as typeof fetch;
+  });
 });
 
 afterEach(() => {
@@ -280,14 +318,14 @@ test("pitch subfolder deploy verifies liveness at target path", async () => {
     },
   }, null, 2)}\n`);
   const livenessUrls: string[] = [];
-  globalThis.fetch = (async (input: RequestInfo | URL) => {
+  globalThis.fetch = laneFetch(async (input: RequestInfo | URL) => {
     const url = String(input);
     if (url.includes("api.cloudflare.com")) {
       return new Response(JSON.stringify({ success: true, result: { status: "active" } }), { status: 200 });
     }
     livenessUrls.push(url);
     return new Response("<!doctype html><title>ok</title>", { status: 200, headers: { "content-type": "text/html" } });
-  }) as unknown as typeof fetch;
+  });
   const log = await withFixtureWranglerRoot(fixture, () => runPerPitchDeploy(handoffPath));
   expect(log.target_path).toBe("/audit/");
   expect(log.live_url).toBe("https://client.example.test/audit/");
@@ -308,12 +346,12 @@ test.each([false, true])("skip liveness preserves an unavailable site's staged d
   const fixture: Fixture = await createRendererFixture(`skip-unavailable-${network}`, { skipLiveness: true });
   const servingFetch: typeof fetch = globalThis.fetch;
   let pageRequests: number = 0;
-  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+  globalThis.fetch = laneFetch(async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const url: URL = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
     if (url.hostname === "api.cloudflare.com") return servingFetch(input, init);
     pageRequests += 1;
     throw new TypeError("custom domain is not serving yet");
-  }) as typeof fetch;
+  });
 
   await expect(withFixtureWranglerRoot(fixture, () => runSingleSiteDeploy(fixture.handoffPath, { network }))).rejects.toThrow("LIVENESS_SKIPPED");
   expect(pageRequests).toBe(0);
@@ -584,7 +622,7 @@ test("missing env halts before external mutation", async () => {
 test("denied scripts list halts deploy preflight before wrangler deploy", async () => {
   const fixture = await createFixture("access-denied");
   const token = process.env.CF_TEST_API_TOKEN ?? "";
-  globalThis.fetch = (async (input: RequestInfo | URL) => {
+  globalThis.fetch = laneFetch(async (input: RequestInfo | URL) => {
     const url = String(input);
     if (url.includes("api.cloudflare.com")) {
       if (url.includes("/workers/scripts")) {
@@ -593,7 +631,7 @@ test("denied scripts list halts deploy preflight before wrangler deploy", async 
       return new Response(JSON.stringify({ success: true, result: { status: "active" } }), { status: 200 });
     }
     return new Response("<!doctype html><title>ok</title>", { status: 200, headers: { "content-type": "text/html" } });
-  }) as unknown as typeof fetch;
+  });
   const error = await withFixtureWranglerRoot(fixture, () => runPerSiteDeploy(fixture.handoffPath)).then(
     () => { throw new Error("expected deploy to halt"); },
     (thrown) => thrown,
@@ -616,7 +654,7 @@ test("denied scripts list halts deploy preflight before wrangler deploy", async 
 
 test("malformed scripts envelope halts deploy preflight", async () => {
   const fixture = await createFixture("access-malformed");
-  globalThis.fetch = (async (input: RequestInfo | URL) => {
+  globalThis.fetch = laneFetch(async (input: RequestInfo | URL) => {
     const url = String(input);
     if (url.includes("api.cloudflare.com")) {
       if (url.includes("/workers/scripts")) {
@@ -625,13 +663,13 @@ test("malformed scripts envelope halts deploy preflight", async () => {
       return new Response(JSON.stringify({ success: true, result: { status: "active" } }), { status: 200 });
     }
     return new Response("<!doctype html><title>ok</title>", { status: 200, headers: { "content-type": "text/html" } });
-  }) as unknown as typeof fetch;
+  });
   await expect(withFixtureWranglerRoot(fixture, () => runPerSiteDeploy(fixture.handoffPath))).rejects.toThrow("WRANGLER_PROJECT_FAILED");
 });
 
 test("scripts envelope missing success halts deploy preflight", async () => {
   const fixture = await createFixture("access-missing-success");
-  globalThis.fetch = (async (input: RequestInfo | URL) => {
+  globalThis.fetch = laneFetch(async (input: RequestInfo | URL) => {
     const url = String(input);
     if (url.includes("api.cloudflare.com")) {
       if (url.includes("/workers/scripts")) {
@@ -640,13 +678,13 @@ test("scripts envelope missing success halts deploy preflight", async () => {
       return new Response(JSON.stringify({ success: true, result: { status: "active" } }), { status: 200 });
     }
     return new Response("<!doctype html><title>ok</title>", { status: 200, headers: { "content-type": "text/html" } });
-  }) as unknown as typeof fetch;
+  });
   await expect(withFixtureWranglerRoot(fixture, () => runPerSiteDeploy(fixture.handoffPath))).rejects.toThrow("WRANGLER_PROJECT_FAILED");
 });
 
 test("non-array scripts result halts deploy preflight", async () => {
   const fixture = await createFixture("access-non-array-result");
-  globalThis.fetch = (async (input: RequestInfo | URL) => {
+  globalThis.fetch = laneFetch(async (input: RequestInfo | URL) => {
     const url = String(input);
     if (url.includes("api.cloudflare.com")) {
       if (url.includes("/workers/scripts")) {
@@ -655,7 +693,7 @@ test("non-array scripts result halts deploy preflight", async () => {
       return new Response(JSON.stringify({ success: true, result: { status: "active" } }), { status: 200 });
     }
     return new Response("<!doctype html><title>ok</title>", { status: 200, headers: { "content-type": "text/html" } });
-  }) as unknown as typeof fetch;
+  });
   await expect(withFixtureWranglerRoot(fixture, () => runPerSiteDeploy(fixture.handoffPath))).rejects.toThrow("WRANGLER_PROJECT_FAILED");
 });
 
@@ -670,11 +708,11 @@ test("pool account drift halts on sticky resume naming both ids", async () => {
   await writeFile(fixture.ledgerPath, `${JSON.stringify(ledger, null, 2)}\n`);
   const apiUrls: string[] = [];
   const servingFetch = globalThis.fetch;
-  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+  globalThis.fetch = laneFetch(async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const url = String(input);
     if (url.includes("api.cloudflare.com")) apiUrls.push(url);
     return servingFetch(input, init);
-  }) as typeof fetch;
+  });
   const error = await withFixtureWranglerRoot(fixture, () => runPerSiteDeploy(fixture.handoffPath)).then(
     () => { throw new Error("expected deploy to halt"); },
     (thrown) => thrown,
@@ -704,11 +742,11 @@ test("a purchase receipt for acc-2 deploys on acc-2", async () => {
   }, null, 2));
   const apiUrls: string[] = [];
   const servingFetch = globalThis.fetch;
-  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+  globalThis.fetch = laneFetch(async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const url = String(input);
     if (url.includes("api.cloudflare.com")) apiUrls.push(url);
     return servingFetch(input, init);
-  }) as typeof fetch;
+  });
   const log = await withFixtureWranglerRoot(fixture, () => runPerSiteDeploy(fixture.handoffPath));
   expect(log.cf_account_id).toBe("acc-2");
   expect(log.cf_hosting_label).toBe("pool-b");
@@ -742,11 +780,11 @@ test("a purchase account absent from the pool halts POOL_ACCOUNT_DRIFT", async (
   }, null, 2));
   const apiUrls: string[] = [];
   const servingFetch = globalThis.fetch;
-  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+  globalThis.fetch = laneFetch(async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const url = String(input);
     if (url.includes("api.cloudflare.com")) apiUrls.push(url);
     return servingFetch(input, init);
-  }) as typeof fetch;
+  });
   const error = await withFixtureWranglerRoot(fixture, () => runPerSiteDeploy(fixture.handoffPath)).then(
     () => { throw new Error("expected deploy to halt"); },
     (thrown) => thrown,
@@ -771,11 +809,11 @@ test("an env-resolved account differing from the purchase id halts POOL_ACCOUNT_
   process.env.CF_TEST_ACCOUNT_ID = "acc-env-x";
   const apiUrls: string[] = [];
   const servingFetch = globalThis.fetch;
-  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+  globalThis.fetch = laneFetch(async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const url = String(input);
     if (url.includes("api.cloudflare.com")) apiUrls.push(url);
     return servingFetch(input, init);
-  }) as typeof fetch;
+  });
   const error = await withFixtureWranglerRoot(fixture, () => runPerSiteDeploy(fixture.handoffPath)).then(
     () => { throw new Error("expected deploy to halt"); },
     (thrown) => thrown,
@@ -926,7 +964,7 @@ test("a site absent from the ledger halts INVALID_HANDOFF before the purchase-lo
 test("workers api helper retries rate limit then succeeds", async () => {
   const original = globalThis.fetch;
   let attempts = 0;
-  globalThis.fetch = (async () => {
+  globalThis.fetch = laneFetch(async () => {
     attempts += 1;
     if (attempts === 1) {
       return new Response(JSON.stringify({ success: false, errors: [{ code: 10000, message: "rate limited" }] }), {
@@ -935,7 +973,7 @@ test("workers api helper retries rate limit then succeeds", async () => {
       });
     }
     return new Response(JSON.stringify({ success: true, result: { status: "active" } }), { status: 200 });
-  }) as unknown as typeof fetch;
+  });
   try {
     await requestCloudflareWorkersApi<{ result?: { status?: string } }>({
       url: "https://api.cloudflare.com/client/v4/accounts/acc-1/workers/scripts",
@@ -957,6 +995,7 @@ test("liveness settle timeout writes deploy error and ledger failure", async () 
   config.infrastructure.liveness_settle_timeout_sec = 0;
   await writeFile(fixture.configPath, `${JSON.stringify(config, null, 2)}\n`);
   lookupImpl = async () => { throw new Error("ENOTFOUND"); };
+  dohImpl = () => ({ status: 3, addresses: [] });
   await expect(withFixtureWranglerRoot(fixture, () => runPerSiteDeploy(fixture.handoffPath))).rejects.toThrow("LIVENESS_SETTLE_TIMEOUT");
   const failedDir = (await readdir(fixture.siteRoot)).find((entry) => entry.startsWith("09-deploy.failed."));
   const deployError = JSON.parse(await readFile(path.join(fixture.siteRoot, failedDir ?? "", "deploy_error.json"), "utf8")) as { error_code: string };
@@ -965,13 +1004,59 @@ test("liveness settle timeout writes deploy error and ledger failure", async () 
   expect(ledger.phase_log.at(-1)?.error).toBe("LIVENESS_SETTLE_TIMEOUT");
 });
 
+// Criterion 1: with the OS resolver dead and a bare hostname fetch never
+// issued, the deploy passes through public DoH plus the pinned GET — the
+// lookup tripwire proves no call ever reached the OS stub.
+test("per-site deploy passes liveness and smoke with the OS resolver dead", async () => {
+  const fixture = await createFixture("public-doh-success");
+  const config = JSON.parse(await readFile(fixture.configPath, "utf8")) as { infrastructure: Record<string, unknown> };
+  config.infrastructure.liveness_settle_timeout_sec = 0;
+  await writeFile(fixture.configPath, `${JSON.stringify(config, null, 2)}\n`);
+  lookupImpl = async () => { throw new Error("OS resolver must not be called"); };
+  const log = await withFixtureWranglerRoot(fixture, () => runPerSiteDeploy(fixture.handoffPath));
+  expect(log.liveness_check.skipped).toBe(false);
+  expect(log.url_smoke.skipped).toBe(false);
+  expect(lookupCalls).toBe(0);
+  expect(dohCalls).toBeGreaterThan(0);
+});
+
+test("pitch deploy passes liveness with the OS resolver dead", async () => {
+  const fixture = await createFixture("pitch-public-doh");
+  const pitchRoot = path.join(fixture.root, "pitch", "subdomain");
+  const handoffPath = path.join(fixture.root, "pitch-handoff.json");
+  await mkdir(path.join(pitchRoot, "deploy"), { recursive: true });
+  await writeFile(path.join(pitchRoot, "index.html"), '<!doctype html><html><head><meta name="robots" content="noindex,nofollow"><title>Pitch</title></head><body></body></html>');
+  await writeFile(path.join(pitchRoot, "_headers"), "/*\n  X-Robots-Tag: noindex, nofollow\n");
+  await writeFile(handoffPath, `${JSON.stringify({
+    $schema: "handoff-v1",
+    inputs: {
+      deploy_mode: "pitch",
+      pitch_id: "deck",
+      pitch_root: pitchRoot,
+      pitch_deploy_mode: "subdomain",
+      target_project_name: "deck-site",
+      hosting_account_label: "pool-a",
+      cf_account_id_env: "CF_TEST_ACCOUNT_ID",
+      cf_api_token_env: "CF_TEST_API_TOKEN",
+      target_host: "deck.example.test",
+    },
+    outputs: {
+      log_path: path.join(pitchRoot, "deploy", "done.log"),
+    },
+  }, null, 2)}\n`);
+  const log = await withFixtureWranglerRoot(fixture, () => runPerPitchDeploy(handoffPath));
+  expect(log.liveness_check.skipped).toBe(false);
+  expect(lookupCalls).toBe(0);
+  expect(dohCalls).toBeGreaterThan(0);
+});
+
 test("liveness retry exhaustion halts after retriable fetch failures", async () => {
   const fixture = await createFixture("liveness-exhaustion");
   const config = JSON.parse(await readFile(fixture.configPath, "utf8")) as { infrastructure: Record<string, unknown> };
   config.infrastructure.liveness_check_attempts = 5;
   await writeFile(fixture.configPath, `${JSON.stringify(config, null, 2)}\n`);
   let attempts = 0;
-  globalThis.fetch = (async (input: RequestInfo | URL) => {
+  globalThis.fetch = laneFetch(async (input: RequestInfo | URL) => {
     const url = String(input);
     if (url.includes("api.cloudflare.com")) {
       if (url.includes("/workers/scripts")) {
@@ -981,7 +1066,7 @@ test("liveness retry exhaustion halts after retriable fetch failures", async () 
     }
     attempts += 1;
     throw new Error("cert provisioning");
-  }) as unknown as typeof fetch;
+  });
   await expect(withFixtureWranglerRoot(fixture, () => runPerSiteDeploy(fixture.handoffPath))).rejects.toThrow("LIVENESS_CHECK_FAILED");
   expect(attempts).toBe(5);
 });
@@ -1008,7 +1093,7 @@ test("corrupt deploy-index halts with deploy-index code", async () => {
 
 test("liveness rejects non-html success responses", async () => {
   const fixture = await createFixture("liveness-non-html");
-  globalThis.fetch = (async (input: RequestInfo | URL) => {
+  globalThis.fetch = laneFetch(async (input: RequestInfo | URL) => {
     const url = String(input);
     if (url.includes("api.cloudflare.com")) {
       if (url.includes("/workers/scripts")) {
@@ -1017,7 +1102,7 @@ test("liveness rejects non-html success responses", async () => {
       return new Response(JSON.stringify({ success: true, result: { status: "active" } }), { status: 200 });
     }
     return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { "content-type": "application/json" } });
-  }) as unknown as typeof fetch;
+  });
   await expect(withFixtureWranglerRoot(fixture, () => runPerSiteDeploy(fixture.handoffPath))).rejects.toThrow("LIVENESS_HTTP_ERROR");
 });
 
@@ -1350,7 +1435,7 @@ const writeSmokedSite = async (fixture: Fixture): Promise<void> => {
 // coverage is observable.
 const serveSmokedSite = (overrides: Record<string, { status: number; html?: string; location?: string }> = {}) => {
   const requests: string[] = [];
-  globalThis.fetch = (async (input: RequestInfo | URL) => {
+  globalThis.fetch = laneFetch(async (input: RequestInfo | URL) => {
     const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
     if (url.hostname === "api.cloudflare.com") {
       if (url.pathname.includes("/workers/scripts")) {
@@ -1371,7 +1456,7 @@ const serveSmokedSite = (overrides: Record<string, { status: number; html?: stri
     const html = SMOKED_PAGES[url.pathname];
     if (html === undefined) return new Response("missing", { status: 404 });
     return new Response(html, { status: 200, headers: { "content-type": "text/html" } });
-  }) as typeof fetch;
+  });
   return requests;
 };
 
@@ -1539,6 +1624,75 @@ test("the liveness follow-up rerun runs the smoke before live", async () => {
   const ledger = JSON.parse(await readFile(fixture.ledgerPath, "utf8")) as { sites: Array<{ current_state: string }> };
   // The follow-up failure resets to the attempt's prior state, never live.
   expect(ledger.sites[0].current_state).toBe("domain_ready");
+});
+
+// Criterion 5: maybeHashIdenticalUpdate is the one smoke path with no
+// liveness before it. With public DNS answering NXDOMAIN the resolve fails
+// under LIVENESS_SETTLE_TIMEOUT, never URL_SMOKE_FAILED.
+test("a hash-identical update halts LIVENESS_SETTLE_TIMEOUT on a failed resolve", async () => {
+  const fixture = await createRendererFixture("hash-identical-settle");
+  const config = JSON.parse(await readFile(fixture.configPath, "utf8")) as { infrastructure: Record<string, unknown> };
+  config.infrastructure.liveness_settle_timeout_sec = 0;
+  await writeFile(fixture.configPath, `${JSON.stringify(config, null, 2)}\n`);
+  const distHash = await treeHash(path.join(fixture.siteRoot, BUILD_DIST_PATH), []);
+  await mkdir(path.join(fixture.siteRoot, "09-deploy"), { recursive: true });
+  const receipt = {
+    _schema_version: "1.1.0",
+    _deploy_run_id: "deploy-prior-live",
+    _deployer_skill_version: "1.0.0",
+    _wrangler_version: "4.54.0",
+    _deploy_log_parser_version: "1.0.0",
+    site_id: "site-1",
+    network_id: "test-network-2026-q2",
+    dry_run: false,
+    cf_hosting_label: "pool-a",
+    cf_account_id: "acc-1",
+    cf_account_id_env: "CF_TEST_ACCOUNT_ID",
+    cf_api_token_env: "CF_TEST_API_TOKEN",
+    hosting_platform: "cloudflare_workers",
+    cf_pages_project_name: null,
+    cf_worker_name: "test-network-2026-q2-site-1",
+    _deployment_id: "812cb61d-1f28-499b-a4ff-2dd591675a3c",
+    cf_pages_preview_url: null,
+    domain: "site-1.example.test",
+    live_url: "https://site-1.example.test/",
+    _deployed_dist_tree_hash: distHash,
+    deploy_at_planned: null,
+    deploy_at_actual: "2026-05-09T00:00:00.000Z",
+    quota_check: { project_count: 1, hard_limit: 25, warn_threshold_pct: 80, warning: null },
+    liveness_check: { skipped: false, attempts: 1, status_code: 200, url: "https://site-1.example.test/", title: "site-1", duration_seconds: 0 },
+    url_smoke: { skipped: false, urls_checked: 1, duration_seconds: 1 },
+    wrangler_invocations: [],
+    iso_timestamp: "2026-05-09T00:00:00.000Z",
+  };
+  await writeFile(path.join(fixture.siteRoot, "09-deploy", "deploy_log.json"), `${JSON.stringify(receipt, null, 2)}\n`);
+  await updateNetworkLedger(fixture.ledgerPath, (ledger) => ({
+    ...ledger,
+    sites: ledger.sites.map((site) => ({ ...site, current_state: "live" })),
+    update_cycles: [{
+      cycle_id: "cycle-1",
+      opened_at: "2026-05-09T00:00:00.000Z",
+      sites: [{
+        site_id: "site-1",
+        suggestions_sha256: "a".repeat(64),
+        baseline_revision: "b".repeat(64),
+        baseline_dist_tree_hash: distHash,
+        ideas: [],
+        state: "open",
+      }],
+      gate_intent: null,
+    }],
+  }));
+  lookupImpl = async () => { throw new Error("OS resolver must not be called"); };
+  dohImpl = () => ({ status: 3, addresses: [] });
+  const error = await withFixtureWranglerRoot(fixture, () => runSingleSiteDeploy(fixture.handoffPath, { network: true })).then(
+    () => { throw new Error("expected a halt"); },
+    (thrown) => thrown as Error,
+  );
+  expect(error.message).toContain("LIVENESS_SETTLE_TIMEOUT");
+  expect(error.message).not.toContain("URL_SMOKE_FAILED");
+  expect(lookupCalls).toBe(0);
+  expect(dohCalls).toBeGreaterThan(0);
 });
 
 // project-wrangler leaf (brief criteria 1-4): pages resolves wrangler only at

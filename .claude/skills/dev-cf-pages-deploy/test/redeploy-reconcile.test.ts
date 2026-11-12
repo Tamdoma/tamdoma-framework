@@ -184,6 +184,24 @@ test("hash-identical update publishes the snapshot and closes without any wrangl
   expect(await snapshotRevisions(fixture, "site-1")).toEqual([await fixture.buildRecordHash("site-1")]);
 });
 
+// Criterion 5: maybeHashIdenticalUpdate is the one smoke path with no liveness
+// before it — its resolve failure is a settle halt, never URL_SMOKE_FAILED.
+test("hash-identical update halts LIVENESS_SETTLE_TIMEOUT when public DNS has no record", async () => {
+  const fixture = await setupNetwork("hash-identical-nx", [
+    { siteId: "site-1", state: "live", domainStatus: "configured", deployedVersionId: OLD_VERSION, openCycle: "same" },
+  ], { liveness: {}, kill_parent_after: null, doh: { "site-1.net-deploy.test": "nxdomain" } });
+  const run = await runNetworkDeploy(fixture);
+  expect(run.exitCode).not.toBe(0);
+  expect(run.stderr + run.stdout).toContain("LIVENESS_SETTLE_TIMEOUT");
+  expect(run.stderr + run.stdout).not.toContain("URL_SMOKE_FAILED");
+  const calls = await readOfflineCalls(fixture.offline);
+  expect(calls.filter((call) => call.kind === "dns")).toHaveLength(0);
+  expect(calls.some((call) => call.kind === "fetch" && call.detail.includes("dns-query"))).toBe(true);
+  expect(await unmatchedCalls(fixture)).toHaveLength(0);
+  const ledger = await fixture.readLedger();
+  expect(ledger.update_cycles?.[0].sites[0].state).not.toBe("deployed");
+});
+
 test("kill after versions deploy reconciles the receipt with no second upload or deploy", async () => {
   const fixture = await setupNetwork("kill-post-deploy", [
     { siteId: "site-1", state: "live", domainStatus: "configured", deployedVersionId: OLD_VERSION, openCycle: "older" },
