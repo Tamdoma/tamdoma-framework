@@ -171,9 +171,9 @@ export interface ReachabilitySitemapPage {
   noindex?: boolean;
 }
 
-// D1: pathnames normalize identically for sitemap routes, htmlByRoute keys and
-// link targets — '/' kept, a terminal /index.html removed, a non-root trailing
-// '/' removed, query and fragment ignored.
+// D1: pathnames normalize identically for sitemap routes and htmlByRoute keys
+// — '/' kept, a terminal /index.html removed, a non-root trailing '/' removed,
+// query and fragment ignored. Link targets are recorded raw and never folded.
 function normalizedRoutePath(pathname: string): string {
   const stripped = pathname.endsWith('/index.html') ? pathname.slice(0, -'/index.html'.length) || '/' : pathname;
   return stripped.length > 1 && stripped.endsWith('/') ? stripped.slice(0, -1) : stripped;
@@ -207,12 +207,11 @@ export function evaluateSiteReachability(input: {
       }
     }
   }
-  const reachedRoutes: Set<string> = new Set([...reached].map(normalizedRoutePath));
   const unreached = (input.sitemap.pages || []).flatMap((page) => {
     if (page.url_path === undefined || page.noindex === true) return [];
     if (page.page_kind === 'not_found' || page.kind === 'not_found' || page.pageKind === 'not_found') return [];
     const route = normalizedRoutePath(page.url_path);
-    return route === '/' || route === '/404' || reachedRoutes.has(route) ? [] : [page.url_path];
+    return route === '/' || route === '/404' || reached.has(route) ? [] : [page.url_path];
   });
   return { unreached };
 }
