@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import {
   assertUniqueSources,
+  collectAstroRoutes,
   normalizeTarget,
   parseCliArgs,
   readSchemaValidated,
@@ -23,13 +24,15 @@ const isPathLike = (source: string): boolean => {
   return source !== "/" && !segment.includes(".");
 };
 
-const sourceVariants = (source: string): string[] => {
-  if (!isPathLike(source)) return [source];
+const sourceVariants = (source: string, entry: RedirectEntry, routes: Set<string>): string[] => {
+  if (!isPathLike(source)) return [entry.source];
   const withoutSlash = source.replace(/\/$/, "");
-  return [withoutSlash, `${withoutSlash}/`];
+  const targetPath = (entry.target as string).split("?", 1)[0];
+  return [withoutSlash, `${withoutSlash}/`].filter((variant) =>
+    entry.disposition === "external" || (variant !== targetPath && (variant === entry.source || !routes.has(variant))));
 };
 
-export const renderRedirects = (map: RedirectMap): RenderedRedirects => {
+export const renderRedirects = (map: RedirectMap, routes: Set<string> = new Set()): RenderedRedirects => {
   const normalized = map.entries.map(normalizeTarget);
   assertUniqueSources(normalized, "approved redirect map");
   const bySource = new Map<string, string>();
@@ -37,7 +40,7 @@ export const renderRedirects = (map: RedirectMap): RenderedRedirects => {
   for (const entry of normalized) {
     if (entry.disposition === "live-route" || entry.disposition === "excluded") continue;
     const target = entry.target as string;
-    const rendered = sourceVariants(entry.source);
+    const rendered = sourceVariants(entry.source, entry, routes);
     attribution[entry.source] = rendered;
     for (const source of rendered) {
       const line = `${source} ${target} 301`;
@@ -55,9 +58,10 @@ export const renderRedirects = (map: RedirectMap): RenderedRedirects => {
   return { content: lines.length === 0 ? "" : `${lines.join("\n")}\n`, attribution, lineCount: lines.length };
 };
 
-export const emitRedirects = (approvedPath: string, outputPath: string): RenderedRedirects => {
+export const emitRedirects = (approvedPath: string, outputPath: string, pagesRoot: string): RenderedRedirects => {
   const map = readSchemaValidated<RedirectMap>(approvedPath, approvedSchema);
-  const rendered = renderRedirects(map);
+  const { routes } = collectAstroRoutes(pagesRoot);
+  const rendered = renderRedirects(map, routes);
   fs.mkdirSync(path.dirname(outputPath), { recursive: true });
   fs.writeFileSync(outputPath, rendered.content, "utf8");
   return rendered;
@@ -66,6 +70,6 @@ export const emitRedirects = (approvedPath: string, outputPath: string): Rendere
 if (import.meta.main) {
   const args = parseCliArgs(Bun.argv.slice(2));
   const outputPath = requiredArg(args, "output");
-  const rendered = emitRedirects(requiredArg(args, "approved"), outputPath);
+  const rendered = emitRedirects(requiredArg(args, "approved"), outputPath, requiredArg(args, "pages-root"));
   console.log(JSON.stringify({ outputPath, lineCount: rendered.lineCount, attribution: rendered.attribution }));
 }

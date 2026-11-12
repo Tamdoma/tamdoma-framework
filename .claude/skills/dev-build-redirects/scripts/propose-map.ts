@@ -47,7 +47,7 @@ export const materializeMappingDecisions = (authoringPath: string, canonicalPath
   return canonical;
 };
 
-export const buildProposedMap = (inputs: ProposalInputs): RedirectMap => {
+export const buildProposedMap = (inputs: ProposalInputs): RedirectMap & { slash_twins: Array<{ source: string; route: string }> } => {
   if (path.extname(inputs.decisionsPath).toLowerCase() !== ".json") {
     throw new Error(`Proposal decisions must use the canonical JSON artifact: ${JSON.stringify({ decisionsPath: inputs.decisionsPath })}`);
   }
@@ -60,7 +60,7 @@ export const buildProposedMap = (inputs: ProposalInputs): RedirectMap => {
   const inventoryEntries: RedirectEntry[] = normalizedInventory.map((source) => {
     const decision = decisionBySource.get(source);
     if (decision) return decision;
-    if (routes.routes.has(source) || routes.routes.has(source.replace(/\/$/, ""))) {
+    if (routes.routes.has(source)) {
       return { source, disposition: "live-route" };
     }
     return { source, disposition: "unresolved" };
@@ -72,7 +72,14 @@ export const buildProposedMap = (inputs: ProposalInputs): RedirectMap => {
     route_patterns: routes.patterns,
     entries: inventoryEntries.sort((left, right) => left.source.localeCompare(right.source)),
   };
-  return validateValue<RedirectMap>(proposal, proposalSchema);
+  const slashTwins = inventoryEntries
+    .filter((entry) => entry.disposition === "unresolved")
+    .map((entry) => {
+      const twin = entry.source.endsWith("/") ? entry.source.slice(0, -1) : `${entry.source}/`;
+      return { source: entry.source, route: twin };
+    })
+    .filter(({ route }) => routes.routes.has(route));
+  return { ...validateValue<RedirectMap>(proposal, proposalSchema), slash_twins: slashTwins };
 };
 
 if (import.meta.main) {
@@ -85,6 +92,7 @@ if (import.meta.main) {
     decisionsPath,
     pagesRoot: requiredArg(args, "pages-root"),
   });
-  writeJsonAtomic(outputPath, proposal);
-  console.log(JSON.stringify({ outputPath, entries: proposal.entries.length, unresolved: proposal.entries.filter((entry) => entry.disposition === "unresolved").length, ...buildFanIn(proposal.entries) }));
+  const { slash_twins: slashTwins, ...proposalJson } = proposal;
+  writeJsonAtomic(outputPath, proposalJson);
+  console.log(JSON.stringify({ outputPath, entries: proposalJson.entries.length, unresolved: proposalJson.entries.filter((entry) => entry.disposition === "unresolved").length, slash_twins: slashTwins, ...buildFanIn(proposalJson.entries) }));
 }

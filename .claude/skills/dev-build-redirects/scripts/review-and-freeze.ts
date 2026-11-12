@@ -38,8 +38,9 @@ if (import.meta.main) {
     decisionsPath,
     pagesRoot: requiredArg(args, "pages-root"),
   });
-  writeJsonAtomic(proposalPath, proposal);
+  const { slash_twins: slashTwins, ...proposalJson } = proposal;
+  writeJsonAtomic(proposalPath, proposalJson);
   const approvedPath = requiredArg(args, "approved-output");
-  const approved = freezeRedirectMap(proposal, approvedPath);
-  console.log(JSON.stringify({ approvedPath, entries: approved.entries.length, decision_review: buildReviewDecisionList(approved), ...buildFanIn(proposal.entries) }));
+  const approved = freezeRedirectMap(proposalJson, approvedPath);
+  console.log(JSON.stringify({ approvedPath, entries: approved.entries.length, decision_review: buildReviewDecisionList(approved), slash_twins: slashTwins, ...buildFanIn(proposalJson.entries) }));
 }

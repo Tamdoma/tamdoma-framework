@@ -13,7 +13,7 @@ import { parseCsv } from "../../test-audit-technical-seo/scripts/lib/parse-csv";
 import { renderRedirects } from "../../dev-build-redirects/scripts/emit-map";
 import { buildProposedMap, materializeMappingDecisions } from "../../dev-build-redirects/scripts/propose-map";
 import { buildReviewDecisionList, freezeRedirectMap } from "../../dev-build-redirects/scripts/review-and-freeze";
-import type { RedirectMap } from "../../dev-build-redirects/scripts/redirect-contract";
+import type { RedirectEntry, RedirectMap } from "../../dev-build-redirects/scripts/redirect-contract";
 import { validateCoverageReport, verifyRedirectContinuity, type VerifyInputs } from "./verify-redirect-continuity";
 
 const skillRoot = path.resolve(import.meta.dir, "..");
@@ -21,6 +21,8 @@ const inventorySchema = path.resolve(skillRoot, "../test-audit-technical-seo/sch
 const SD_CONTROLLED_CSV = path.resolve(import.meta.dir, "../../../../integrations/tests/fixtures/seo-spider/sd-controlled/internal_all.csv");
 const SD_CONTROLLED_ORIGIN = "http://localhost:18765";
 const INVENTORY_SCRIPT = path.resolve(import.meta.dir, "../../test-audit-technical-seo/scripts/build-redirect-inventory.ts");
+const EMIT_SCRIPT = path.resolve(import.meta.dir, "../../dev-build-redirects/scripts/emit-map.ts");
+const PROPOSE_SCRIPT = path.resolve(import.meta.dir, "../../dev-build-redirects/scripts/propose-map.ts");
 const SEO_FIXTURES = path.resolve(import.meta.dir, "../../../../integrations/tests/fixtures/seo-spider");
 const MMF_RECORDING = path.join(SEO_FIXTURES, "modernmedicalfl-2026-10-18");
 const MMF_RUN_ID = "2026-10-18T06-33-38Z-6fcb2760";
@@ -117,9 +119,9 @@ const createFixture = (): Fixture => {
   const wranglerConfigPath = path.join(root, "wrangler.jsonc");
   writeJson(inventoryPath, inventory);
   writeJson(approvedMapPath, approved);
-  fs.mkdirSync(path.join(distRoot, "new"), { recursive: true });
+  fs.mkdirSync(distRoot, { recursive: true });
   fs.writeFileSync(path.join(distRoot, "index.html"), "home", "utf8");
-  fs.writeFileSync(path.join(distRoot, "new", "index.html"), "new", "utf8");
+  fs.writeFileSync(path.join(distRoot, "new.html"), "new", "utf8");
   const rendered = renderRedirects(approved);
   fs.mkdirSync(path.dirname(publicRedirectsPath), { recursive: true });
   fs.writeFileSync(publicRedirectsPath, rendered.content, "utf8");
@@ -170,7 +172,7 @@ test("missing and stale dist redirects fail", () => {
 
 test("nonterminal redirect targets and absent live routes fail", () => {
   const fixture = createFixture();
-  fs.rmSync(path.join(fixture.inputs.distRoot, "new", "index.html"));
+  fs.rmSync(path.join(fixture.inputs.distRoot, "new.html"));
   fs.rmSync(path.join(fixture.inputs.distRoot, "index.html"));
   const errors = verifyRedirectContinuity(fixture.inputs).errors;
   assert(errors.some((error) => error.includes("Redirect target is not terminal in rebuilt dist")), "expected nonterminal target error");
@@ -290,6 +292,194 @@ test("noncanonical emitted sources fail closed while canonical paths pass", () =
 test("file-like sources emit no slash variant", () => {
   const rendered = renderRedirects(baseMap());
   assert(rendered.attribution["/legacy.pdf"].length === 1, "file-like source should have one rule");
+});
+
+// --- exact-final-urls criterion tests ---------------------------------------
+
+interface ScratchSite {
+  root: string;
+  distRoot: string;
+  pagesRoot: string;
+}
+
+const scratchSite = (options: { distFiles?: Record<string, string>; pagesFiles?: string[] }): ScratchSite => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "exact-final-urls-"));
+  const distRoot = path.join(root, "dist");
+  const pagesRoot = path.join(root, "src", "pages");
+  fs.mkdirSync(distRoot, { recursive: true });
+  fs.mkdirSync(pagesRoot, { recursive: true });
+  for (const [relative, content] of Object.entries(options.distFiles ?? {})) {
+    const filePath = path.join(distRoot, relative);
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    fs.writeFileSync(filePath, content, "utf8");
+  }
+  for (const relative of options.pagesFiles ?? []) {
+    const filePath = path.join(pagesRoot, relative);
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    fs.writeFileSync(filePath, "---\n---", "utf8");
+  }
+  return { root, distRoot, pagesRoot };
+};
+
+const cleanupSite = (site: ScratchSite): void => fs.rmSync(site.root, { recursive: true, force: true });
+
+const scratchMap = (entries: RedirectEntry[]): RedirectMap => ({
+  version: "1.0.0",
+  origin: "https://example.com",
+  route_patterns: [],
+  entries,
+});
+
+const scratchContinuity = (site: ScratchSite, entries: RedirectEntry[], rules: string): VerifyInputs => {
+  const approved = scratchMap(entries);
+  const inventoryPath = path.join(site.root, "inventory.json");
+  const approvedMapPath = path.join(site.root, "approved.json");
+  const publicRedirectsPath = path.join(site.root, "public", "_redirects");
+  writeJson(inventoryPath, inventoryForMap(approved));
+  writeJson(approvedMapPath, approved);
+  fs.mkdirSync(path.dirname(publicRedirectsPath), { recursive: true });
+  fs.writeFileSync(publicRedirectsPath, rules, "utf8");
+  fs.writeFileSync(path.join(site.distRoot, "_redirects"), rules, "utf8");
+  return { inventoryPath, approvedMapPath, publicRedirectsPath, distRoot: site.distRoot };
+};
+
+const verifyReport = (site: ScratchSite, entries: RedirectEntry[], rules: string): ReturnType<typeof verifyRedirectContinuity> =>
+  verifyRedirectContinuity(scratchContinuity(site, entries, rules));
+
+const verifyErrors = (site: ScratchSite, entries: RedirectEntry[], rules: string): string[] =>
+  verifyReport(site, entries, rules).errors;
+
+const runEmit = (site: ScratchSite, entries: RedirectEntry[]): string => {
+  const approvedPath = path.join(site.root, "emit-approved.json");
+  const outputPath = path.join(site.root, "emit", "_redirects");
+  writeJson(approvedPath, scratchMap(entries));
+  const run = spawnSync(process.execPath, [EMIT_SCRIPT, "--approved", approvedPath, "--output", outputPath, "--pages-root", site.pagesRoot], { encoding: "utf8", timeout: 60_000 });
+  assert(run.status === 0, `emit should exit 0, got ${String(run.status)} stderr ${run.stderr}`);
+  return fs.readFileSync(outputPath, "utf8");
+};
+
+const sortedLines = (content: string): string[] => content.trim().split("\n").sort();
+
+test("live-route sources must be exact final URLs derived from dist", () => {
+  const site = scratchSite({ distFiles: { "index.html": "home", "about.html": "about" } });
+  const slashed = verifyErrors(site, [{ source: "/about/", disposition: "live-route" }], "");
+  assert(slashed.some((error) => error.includes("/about/") && error.endsWith("use /about")), `file-built /about/ should name the exact URL /about, got ${JSON.stringify(slashed)}`);
+  const filePath = verifyErrors(site, [{ source: "/about.html", disposition: "live-route" }], "");
+  assert(filePath.some((error) => error.includes("/about.html") && error.endsWith("use /about")), `file-built /about.html should name the exact URL /about, got ${JSON.stringify(filePath)}`);
+  const passing = verifyReport(site, [{ source: "/", disposition: "live-route" }, { source: "/about", disposition: "live-route" }], "");
+  assert(passing.verdict === "PASS", `file-built exact live-routes should pass, got ${JSON.stringify(passing.errors)}`);
+  const dirSite = scratchSite({ distFiles: { "index.html": "home", "about/index.html": "about" } });
+  const bare = verifyErrors(dirSite, [{ source: "/about", disposition: "live-route" }], "");
+  assert(bare.some((error) => error.includes("/about") && error.endsWith("use /about/")), `directory-built /about should name the exact URL /about/, got ${JSON.stringify(bare)}`);
+  const dirPass = verifyReport(dirSite, [{ source: "/", disposition: "live-route" }, { source: "/about/", disposition: "live-route" }], "");
+  assert(dirPass.verdict === "PASS", `directory-built exact live-routes should pass, got ${JSON.stringify(dirPass.errors)}`);
+  fs.mkdirSync(path.join(site.distRoot, "files"), { recursive: true });
+  fs.writeFileSync(path.join(site.distRoot, "files", "guide.pdf"), "pdf", "utf8");
+  const terminal = verifyReport(site, [{ source: "/files/guide.pdf", disposition: "live-route" }], "");
+  assert(terminal.verdict === "PASS", `terminal file live-route should stay valid, got ${JSON.stringify(terminal.errors)}`);
+  cleanupSite(site);
+  cleanupSite(dirSite);
+});
+
+test("redirect and merged targets must be exact final URLs or terminal files", () => {
+  const site = scratchSite({ distFiles: { "index.html": "home", "new.html": "new", "files/guide.pdf": "pdf" } });
+  const errors = verifyErrors(site, [
+    { source: "/to-slashed", disposition: "redirect", target: "/new/", reason: "Prior content moved to the declared target" },
+    { source: "/to-file", disposition: "redirect", target: "/new.html", reason: "Prior content moved to the declared target" },
+    { source: "/legacy", disposition: "merged", target: "/new/", reason: "Prior content moved to the declared target" },
+  ], ["/to-slashed /new/ 301", "/to-file /new.html 301", "/legacy /new/ 301"].join("\n") + "\n");
+  assert(errors.some((error) => error.includes("/to-slashed") && error.includes("/new/") && error.endsWith("use /new")), `slashed target should name /new, got ${JSON.stringify(errors)}`);
+  assert(errors.some((error) => error.includes("/to-file") && error.includes("/new.html") && error.endsWith("use /new")), `html target should name /new, got ${JSON.stringify(errors)}`);
+  assert(errors.some((error) => error.includes("/legacy") && error.endsWith("use /new")), `merged target should follow the same exactness rule, got ${JSON.stringify(errors)}`);
+  const passing = verifyReport(site, [
+    { source: "/to-new", disposition: "redirect", target: "/new", reason: "Prior content moved to the declared target" },
+    { source: "/to-pdf", disposition: "redirect", target: "/files/guide.pdf", reason: "Prior content moved to the declared target" },
+    { source: "/to-home", disposition: "redirect", target: "/", reason: "Prior content moved to the declared target" },
+  ], ["/to-new /new 301", "/to-new/ /new 301", "/to-pdf /files/guide.pdf 301", "/to-pdf/ /files/guide.pdf 301", "/to-home / 301", "/to-home/ / 301"].join("\n") + "\n");
+  assert(passing.verdict === "PASS", `exact, terminal and / targets should pass, got ${JSON.stringify(passing.errors)}`);
+  const dirSite = scratchSite({ distFiles: { "index.html": "home", "new/index.html": "new" } });
+  const dirErrors = verifyErrors(dirSite, [{ source: "/to-index", disposition: "redirect", target: "/new/index.html", reason: "Prior content moved to the declared target" }], "/to-index /new/index.html 301\n");
+  assert(dirErrors.some((error) => error.includes("/to-index") && error.endsWith("use /new/")), `directory-built index.html target should name /new/, got ${JSON.stringify(dirErrors)}`);
+  cleanupSite(site);
+  cleanupSite(dirSite);
+});
+
+test("emitted rule sources never shadow built pages; twin forms that are routes are skipped", () => {
+  const site = scratchSite({ distFiles: { "index.html": "home", "news.html": "news", "blog.html": "blog" }, pagesFiles: ["index.astro", "news.astro", "blog.astro", "[slug].astro"] });
+  const entries: RedirectEntry[] = [{ source: "/blog/", disposition: "redirect", target: "/news", reason: "Prior content moved to the declared target" }];
+  const emitted = runEmit(site, entries);
+  assert(emitted === "/blog/ /news 301\n", `emit should write only /blog/ since the twin /blog is a static route, got ${JSON.stringify(emitted)}`);
+  const passing = verifyReport(site, entries, emitted);
+  assert(passing.verdict === "PASS", `verify should expect only /blog/ and pass, got ${JSON.stringify(passing.errors)}`);
+  const dirSite = scratchSite({ distFiles: { "index.html": "home", "news/index.html": "news", "about/index.html": "about", "post-1/index.html": "post" }, pagesFiles: ["index.astro", "news.astro", "about.astro", "[slug].astro"] });
+  const shadowed = verifyErrors(dirSite, [{ source: "/about", disposition: "redirect", target: "/news/", reason: "Prior content moved to the declared target" }], "/about /news/ 301\n/about/ /news/ 301\n");
+  assert(shadowed.some((error) => error.includes("/about/") && error.includes("shadows a built page")), `emitted /about/ on the built page should be refused, got ${JSON.stringify(shadowed)}`);
+  const dynamicEntries: RedirectEntry[] = [{ source: "/post-1/", disposition: "redirect", target: "/news/", reason: "Prior content moved to the declared target" }];
+  const dynamicEmission = runEmit(dirSite, dynamicEntries);
+  assert(dynamicEmission === "/post-1 /news/ 301\n/post-1/ /news/ 301\n", `emit must not skip a twin matching only a route pattern, got ${JSON.stringify(dynamicEmission)}`);
+  const dynamicErrors = verifyErrors(dirSite, dynamicEntries, dynamicEmission);
+  assert(dynamicErrors.some((error) => error.includes("/post-1/") && error.includes("shadows a built page")), `verify should refuse the emitted form shadowing the built dynamic page, got ${JSON.stringify(dynamicErrors)}`);
+  cleanupSite(site);
+  cleanupSite(dirSite);
+});
+
+test("emit and verify agree on hand-written _redirects lines", () => {
+  const site = scratchSite({ distFiles: { "index.html": "home", "about.html": "about", "new.html": "new" }, pagesFiles: ["index.astro", "new.astro"] });
+  const entries: RedirectEntry[] = [
+    { source: "/about/", disposition: "redirect", target: "/about", reason: "Prior content moved to the declared target" },
+    { source: "/old", disposition: "redirect", target: "/new", reason: "Prior content moved to the declared target" },
+    { source: "/about.html", disposition: "redirect", target: "/about", reason: "Prior content moved to the declared target" },
+  ];
+  const emitted = runEmit(site, entries);
+  assert(sortedLines(emitted).join("\n") === ["/about.html /about 301", "/about/ /about 301", "/old /new 301", "/old/ /new 301"].sort().join("\n"), `same-site rows should emit the hand-written forms, got ${JSON.stringify(emitted)}`);
+  const report = verifyReport(site, entries, emitted);
+  assert(report.verdict === "PASS", `verify should pass the emitted same-site rules, got ${JSON.stringify(report.errors)}`);
+  const externalSite = scratchSite({ distFiles: { "index.html": "home", "contact.html": "contact" }, pagesFiles: ["index.astro", "contact.astro"] });
+  const externalEntries: RedirectEntry[] = [{ source: "/about", disposition: "external", target: "https://other.example/about", reason: "Prior content moved to the declared target" }];
+  const externalEmitted = runEmit(externalSite, externalEntries);
+  assert(sortedLines(externalEmitted).join("\n") === ["/about https://other.example/about 301", "/about/ https://other.example/about 301"].sort().join("\n"), `external rows should keep both slash forms, got ${JSON.stringify(externalEmitted)}`);
+  const externalReport = verifyReport(externalSite, externalEntries, externalEmitted);
+  assert(externalReport.verdict === "PASS", `verify should pass the external row's two forms, got ${JSON.stringify(externalReport.errors)}`);
+  cleanupSite(site);
+  cleanupSite(externalSite);
+});
+
+test("external rows retain both forms when the twin is a static route", () => {
+  const site: ScratchSite = scratchSite({ distFiles: { "about.html": "about" }, pagesFiles: ["about.astro"] });
+  const entries: RedirectEntry[] = [{ source: "/about/", disposition: "external", target: "https://other.example/about", reason: "Prior content moved to the declared target" }];
+  const expected: string = "/about https://other.example/about 301\n/about/ https://other.example/about 301\n";
+  try {
+    const emitted: string = runEmit(site, entries);
+    const missing: string[] = verifyErrors(site, entries, "/about/ https://other.example/about 301\n");
+    const complete: string[] = verifyErrors(site, entries, expected);
+    assert(emitted === expected, `external emission must retain the static-route twin, got ${JSON.stringify(emitted)}`);
+    assert(missing.includes("Missing emitted rule for /about"), `verify must require the external twin, got ${JSON.stringify(missing)}`);
+    assert(complete.length === 1 && complete[0] === "Emitted rule source shadows a built page: /about", `complete external forms must fail only for page shadowing, got ${JSON.stringify(complete)}`);
+  } finally {
+    cleanupSite(site);
+  }
+});
+
+test("proposal marks live-route only on exact routes and lists slash twins", () => {
+  const site = scratchSite({ distFiles: { "index.html": "home" }, pagesFiles: ["index.astro", "about.astro"] });
+  const inventoryPath = path.join(site.root, "inventory.json");
+  const decisionsAuthoringPath = path.join(site.root, "decisions.yaml");
+  const decisionsPath = path.join(site.root, "decisions.json");
+  const proposalPath = path.join(site.root, "proposed.json");
+  writeJson(inventoryPath, inventoryForMap(scratchMap([
+    { source: "/about", disposition: "unresolved" },
+    { source: "/about/", disposition: "unresolved" },
+  ])));
+  fs.writeFileSync(decisionsAuthoringPath, "version: 1.0.0\ndecisions: []\n", "utf8");
+  const run = spawnSync(process.execPath, [PROPOSE_SCRIPT, "--inventory", inventoryPath, "--decisions-authoring", decisionsAuthoringPath, "--decisions-json", decisionsPath, "--pages-root", site.pagesRoot, "--output", proposalPath], { encoding: "utf8", timeout: 60_000 });
+  assert(run.status === 0, `propose should exit 0, got ${String(run.status)} stderr ${run.stderr}`);
+  const line = JSON.parse(run.stdout.trim()) as { slash_twins?: Array<{ source: string; route: string }> };
+  assert(JSON.stringify(line.slash_twins) === JSON.stringify([{ source: "/about/", route: "/about" }]), `result line should list the slash twin of route /about, got ${run.stdout}`);
+  const proposal = JSON.parse(fs.readFileSync(proposalPath, "utf8")) as { entries: Array<{ source: string; disposition: string }> };
+  const bySource = new Map(proposal.entries.map((entry) => [entry.source, entry.disposition]));
+  assert(bySource.get("/about") === "live-route", `exact route /about should be live-route, got ${JSON.stringify(proposal.entries)}`);
+  assert(bySource.get("/about/") === "unresolved", `non-exact /about/ should stay unresolved, got ${JSON.stringify(proposal.entries)}`);
+  cleanupSite(site);
 });
 
 test("dynamic Astro routes remain explicit proposal patterns", () => {
@@ -1125,7 +1315,7 @@ testAsync("list inventory runs the real propose freeze emit verify chain and a r
     const proposedPath = path.join(root, "proposed.json");
     runScript(scripts.propose, ["--inventory", inventoryPath, "--decisions-authoring", decisionsAuthoring, "--decisions-json", decisionsJson, "--pages-root", pagesRoot, "--output", proposedPath], "propose");
     runScript(scripts.review, ["--inventory", inventoryPath, "--decisions-authoring", decisionsAuthoring, "--decisions-json", decisionsJson, "--pages-root", pagesRoot, "--proposal-output", proposedPath, "--approved-output", approvedPath], "review-freeze");
-    runScript(scripts.emit, ["--approved", approvedPath, "--output", publicRedirects], "emit");
+    runScript(scripts.emit, ["--approved", approvedPath, "--output", publicRedirects, "--pages-root", pagesRoot], "emit");
     fs.copyFileSync(publicRedirects, path.join(distRoot, "_redirects"));
     const verifyOut = runScript(scripts.verify, ["--inventory", inventoryPath, "--approved", approvedPath, "--public-redirects", publicRedirects, "--dist-root", distRoot, "--report", reportPath], "verify");
     assert(verifyOut.startsWith("PASS"), `verify should report PASS, got ${verifyOut}`);
@@ -1137,28 +1327,27 @@ testAsync("list inventory runs the real propose freeze emit verify chain and a r
   runScript(scripts.inventory, ["--url-list", `wayback=${list1}`, "--origin", "https://example.com", "--output", inv1], "inventory run 1");
   const decisionsAuthoring = path.join(root, "mapping-decisions.yaml");
   fs.writeFileSync(decisionsAuthoring,
-    "version: 1.0.0\ndecisions:\n  - source: /legacy1\n    disposition: redirect\n    target: /new\n    reason: Moved to /new\n  - source: /retired\n    disposition: excluded\n    confirmed: true\n    reason: Retired page\n", "utf8");
+    "version: 1.0.0\ndecisions:\n  - source: /legacy1\n    disposition: redirect\n    target: /new/\n    reason: Moved to /new\n  - source: /retired\n    disposition: excluded\n    confirmed: true\n    reason: Retired page\n", "utf8");
   const approved1 = path.join(root, "approved-redirect-map.json");
   chain(inv1, decisionsAuthoring, approved1);
   const firstRules = fs.readFileSync(publicRedirects, "utf8");
-  assert(firstRules.includes("/legacy1 /new 301"), `first run should emit the /legacy1 rule, got ${firstRules}`);
+  assert(firstRules.includes("/legacy1 /new/ 301"), `first run should emit the /legacy1 rule, got ${firstRules}`);
   assert(!firstRules.includes("/retired"), `excluded source should emit no rule, got ${firstRules}`);
   const list2 = writeUrlList(root, "run2.txt", ["/legacy2"]);
   const inv2 = path.join(root, "inv2.json");
   runScript(scripts.inventory, ["--url-list", `fresh=${list2}`, "--origin", "https://example.com", "--prior-map", approved1, "--output", inv2], "inventory run 2");
   fs.writeFileSync(decisionsAuthoring,
-    "version: 1.0.0\ndecisions:\n  - source: /legacy1\n    disposition: redirect\n    target: /new\n    reason: Moved to /new\n  - source: /retired\n    disposition: excluded\n    confirmed: true\n    reason: Retired page\n  - source: /legacy2\n    disposition: redirect\n    target: /new2\n    reason: Moved to /new2\n", "utf8");
+    "version: 1.0.0\ndecisions:\n  - source: /legacy1\n    disposition: redirect\n    target: /new/\n    reason: Moved to /new\n  - source: /retired\n    disposition: excluded\n    confirmed: true\n    reason: Retired page\n  - source: /legacy2\n    disposition: redirect\n    target: /new2/\n    reason: Moved to /new2\n", "utf8");
   const approved2 = path.join(root, "approved-redirect-map-2.json");
   chain(inv2, decisionsAuthoring, approved2);
   const secondRules = fs.readFileSync(publicRedirects, "utf8");
-  assert(secondRules.includes("/legacy1 /new 301"), `second run should keep the first-run /legacy1 rule, got ${secondRules}`);
-  assert(secondRules.includes("/legacy2 /new2 301"), `second run should emit the new /legacy2 rule, got ${secondRules}`);
+  assert(secondRules.includes("/legacy1 /new/ 301"), `second run should keep the first-run /legacy1 rule, got ${secondRules}`);
+  assert(secondRules.includes("/legacy2 /new2/ 301"), `second run should emit the new /legacy2 rule, got ${secondRules}`);
   fs.rmSync(root, { recursive: true, force: true });
 });
 
 // --- reasoned-map criterion tests -------------------------------------------
 
-const PROPOSE_SCRIPT = path.resolve(import.meta.dir, "../../dev-build-redirects/scripts/propose-map.ts");
 const REVIEW_SCRIPT = path.resolve(import.meta.dir, "../../dev-build-redirects/scripts/review-and-freeze.ts");
 
 interface FanInSourceRow {
