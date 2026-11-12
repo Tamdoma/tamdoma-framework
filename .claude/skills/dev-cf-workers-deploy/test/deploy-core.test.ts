@@ -13116,7 +13116,7 @@ describe("form delivery gate", () => {
   };
   const formDeliveryDist = async (fixture: Fixture): Promise<void> => {
     await writeDistPages(fixture.projectRoot, {
-      "index.html": '<html><body><form method="POST" action="https://submit-form.com/lead-1"><input type="text" name="name" required></form></body></html>',
+      "index.html": '<html><body><form method="POST" action="https://submit-form.com/lead-1"><input type="text" name="name" required><button type="submit">Send</button></form></body></html>',
       "_headers": "/*\n  Content-Security-Policy: default-src 'self'",
     });
   };
