@@ -66,7 +66,7 @@ test("no production source resolves hostnames through node:dns lookup", async ()
       if (stat.isDirectory()) {
         if (entry === "test" || entry === "test-fixtures" || entry === "node_modules") continue;
         walk(full);
-      } else if (entry.endsWith(".ts")) {
+      } else if (entry.endsWith(".ts") && !entry.endsWith(".test.ts")) {
         sources.push({ path: full, source: readFileSync(full, "utf8") });
       }
     }

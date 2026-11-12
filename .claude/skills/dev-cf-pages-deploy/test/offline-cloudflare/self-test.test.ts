@@ -193,8 +193,8 @@ describe("offline cloudflare seam", () => {
     expect(unmatched).toHaveLength(1);
     expect(unmatched.some((call) => call.kind === "fetch" && call.detail.includes("unmatched.example.com"))).toBe(true);
     // DoH queries record as fetch calls against the resolver endpoints; the
-    // deleted dns kind never appears.
-    expect(calls.filter((call) => call.kind === "dns")).toHaveLength(0);
+    // deleted lookup path never appears, resolveNs still records as dns.
+    expect(calls.some((call) => call.kind === "dns" && call.detail.startsWith("lookup"))).toBe(false);
     expect(calls.some((call) => call.kind === "fetch" && call.detail.includes("cloudflare-dns.com/dns-query"))).toBe(true);
     expect(calls.some((call) => call.kind === "fetch" && call.detail.includes("dns.google/resolve"))).toBe(true);
   });
