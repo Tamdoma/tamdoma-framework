@@ -408,6 +408,7 @@ function expectCase(name, fixtureRoot, spec) {
 
   const result = captureRun(projectDir, distDir);
   const missing = result.errors.filter((line) => line.startsWith('HREF_TARGET_MISSING:'));
+  const grouped = result.errors.filter((line) => line.startsWith('HREF_TARGET_GROUPED:'));
   const unproven = result.errors.filter((line) => line.startsWith('HREF_TARGET_UNPROVEN:'));
 
   if (result.status !== spec.status) {
@@ -417,6 +418,15 @@ function expectCase(name, fixtureRoot, spec) {
   const expectedMissing = sortedStrings(spec.missing ?? []);
   if (JSON.stringify(sortedStrings(missing)) !== JSON.stringify(expectedMissing)) {
     console.error(`${name}: expected missing ${JSON.stringify(expectedMissing)}, got ${JSON.stringify(sortedStrings(missing))}`);
+    return 1;
+  }
+  const expectedGrouped = sortedStrings(spec.grouped ?? []);
+  if (spec.grouped !== undefined && JSON.stringify(sortedStrings(grouped)) !== JSON.stringify(expectedGrouped)) {
+    console.error(`${name}: expected grouped ${JSON.stringify(expectedGrouped)}, got ${JSON.stringify(sortedStrings(grouped))}`);
+    return 1;
+  }
+  if (spec.grouped === undefined && grouped.length > 0) {
+    console.error(`${name}: unexpected grouped ${JSON.stringify(grouped)}`);
     return 1;
   }
   for (const entry of spec.unproven ?? []) {
@@ -469,23 +479,27 @@ function runAgreementCase(name) {
 }
 
 const SELF_TEST_CASES = [
-  { name: 'missing-target', status: 1, missing: ['HREF_TARGET_MISSING:/:/gone:no-built-file', 'HREF_TARGET_MISSING:/products/widget-a:/gone-sub:no-built-file'] },
-  { name: 'ok-variations', status: 0 },
-  { name: 'base-pass', status: 0 },
-  { name: 'redirect-missing-terminal', status: 1, missing: ['HREF_TARGET_MISSING:/:/dead:redirect-terminal-missing'] },
-  { name: 'same-site-redirect', status: 1, missing: ['HREF_TARGET_MISSING:/:/dead:redirect-terminal-missing', 'HREF_TARGET_MISSING:/:/proto-missing:redirect-terminal-missing'] },
-  { name: 'redirect-loop', status: 1, missing: ['HREF_TARGET_MISSING:/:/a:redirect-loop'] },
+  { name: 'missing-target', status: 1, missing: ['HREF_TARGET_MISSING:/:/gone:no-built-file:/gone', 'HREF_TARGET_MISSING:/products/widget-a:/gone-sub:no-built-file:/gone-sub'], grouped: ['HREF_TARGET_GROUPED:/gone:https://fixture-href-gate.test/gone:1', 'HREF_TARGET_GROUPED:/gone-sub:https://fixture-href-gate.test/gone-sub:1'] },
+  { name: 'ok-variations', status: 1, missing: ['HREF_TARGET_MISSING:/:/About:variant-of:/about', 'HREF_TARGET_MISSING:/:/about.html:variant-of:/about', 'HREF_TARGET_MISSING:/:/about/:variant-of:/about', 'HREF_TARGET_MISSING:/:/old-about:redirect-final:/about', 'HREF_TARGET_MISSING:/:/products/widget-a/:variant-of:/products/widget-a'], grouped: ['HREF_TARGET_GROUPED:/About:https://fixture-href-gate.test/about:1', 'HREF_TARGET_GROUPED:/about.html:https://fixture-href-gate.test/about:1', 'HREF_TARGET_GROUPED:/about/:https://fixture-href-gate.test/about:1', 'HREF_TARGET_GROUPED:/old-about:https://fixture-href-gate.test/about:1', 'HREF_TARGET_GROUPED:/products/widget-a/:https://fixture-href-gate.test/products/widget-a:1'] },
+  { name: 'base-pass', status: 1, missing: ['HREF_TARGET_MISSING:/docs/:/docs:variant-of:/docs/', 'HREF_TARGET_MISSING:/docs/:/products/widget-a:variant-of:/docs/products/widget-a', 'HREF_TARGET_MISSING:/docs/about:/docs/products/widget-a/:variant-of:/docs/products/widget-a'], grouped: ['HREF_TARGET_GROUPED:/docs:https://fixture-href-gate.test/docs/:1', 'HREF_TARGET_GROUPED:/docs/products/widget-a/:https://fixture-href-gate.test/docs/products/widget-a:1', 'HREF_TARGET_GROUPED:/products/widget-a:https://fixture-href-gate.test/docs/products/widget-a:1'] },
+  { name: 'redirect-missing-terminal', status: 1, missing: ['HREF_TARGET_MISSING:/:/dead:redirect-terminal-missing:/gone', 'HREF_TARGET_MISSING:/:/old:redirect-final:/real'], grouped: ['HREF_TARGET_GROUPED:/dead:https://fixture-href-gate.test/gone:1', 'HREF_TARGET_GROUPED:/old:https://fixture-href-gate.test/real:1'] },
+  { name: 'same-site-redirect', status: 1, missing: ['HREF_TARGET_MISSING:/:/absolute-built:redirect-final:/real', 'HREF_TARGET_MISSING:/:/dead:redirect-terminal-missing:/gone', 'HREF_TARGET_MISSING:/:/external:redirect-final:https://other-site.example/anything', 'HREF_TARGET_MISSING:/:/old:redirect-final:/real', 'HREF_TARGET_MISSING:/:/proto-missing:redirect-terminal-missing:/gone', 'HREF_TARGET_MISSING:/:/protocol-built:redirect-final:/real'], grouped: ['HREF_TARGET_GROUPED:/absolute-built:https://fixture-href-gate.test/real:1', 'HREF_TARGET_GROUPED:/dead:https://fixture-href-gate.test/gone:1', 'HREF_TARGET_GROUPED:/external:https://other-site.example/anything:1', 'HREF_TARGET_GROUPED:/old:https://fixture-href-gate.test/real:1', 'HREF_TARGET_GROUPED:/proto-missing:https://fixture-href-gate.test/gone:1', 'HREF_TARGET_GROUPED:/protocol-built:https://fixture-href-gate.test/real:1'] },
+  { name: 'redirect-chains', status: 1, missing: ['HREF_TARGET_MISSING:/:/ghost:no-built-file:/missing', 'HREF_TARGET_MISSING:/:/go:redirect-final:https://example.com/', 'HREF_TARGET_MISSING:/:/old:redirect-final:/new', 'HREF_TARGET_MISSING:/:/shadow:redirect-map-shadows-built-page:/new'], grouped: ['HREF_TARGET_GROUPED:/ghost:https://fixture-href-gate.test/missing:1', 'HREF_TARGET_GROUPED:/go:https://example.com/:1', 'HREF_TARGET_GROUPED:/old:https://fixture-href-gate.test/new:1', 'HREF_TARGET_GROUPED:/shadow:https://fixture-href-gate.test/new:1'] },
+  { name: 'site-links', status: 1, missing: ['HREF_TARGET_MISSING:/:http://www.example.com/about:site-url-final:https://www.example.com/about', 'HREF_TARGET_MISSING:/:https://example.com/about:site-url-final:https://www.example.com/about'], grouped: ['HREF_TARGET_GROUPED:http://www.example.com/about:https://www.example.com/about:1', 'HREF_TARGET_GROUPED:https://example.com/about:https://www.example.com/about:1'] },
+  { name: 'encoding', status: 1, missing: ['HREF_TARGET_MISSING:/:/caf%C3%A9/:variant-of:/caf%C3%A9'], grouped: ['HREF_TARGET_GROUPED:/caf%C3%A9/:https://fixture-href-gate.test/caf%C3%A9:1'] },
+  { name: 'grouped-summary', status: 1, missing: ['HREF_TARGET_MISSING:/a:/about/:variant-of:/about', 'HREF_TARGET_MISSING:/b:/about/:variant-of:/about', 'HREF_TARGET_MISSING:/c:/about/:variant-of:/about', 'HREF_TARGET_MISSING:/d/e:/about/:variant-of:/about', 'HREF_TARGET_MISSING:/:widget-b:no-built-file:/widget-b', 'HREF_TARGET_MISSING:/d/e:widget-b:no-built-file:/d/widget-b'], grouped: ['HREF_TARGET_GROUPED:/about/:https://fixture-href-gate.test/about:4', 'HREF_TARGET_GROUPED:widget-b:https://fixture-href-gate.test/widget-b:1', 'HREF_TARGET_GROUPED:widget-b:https://fixture-href-gate.test/d/widget-b:1'] },
+  { name: 'redirect-loop', status: 1, missing: ['HREF_TARGET_MISSING:/:/a:redirect-loop'], grouped: ['HREF_TARGET_GROUPED:/a:-:1'] },
   { name: 'ssr-pattern', status: 0, unproven: ['HREF_TARGET_UNPROVEN:/locations/[slug]@2'] },
-  { name: 'ssr-missing', status: 1, missing: ['HREF_TARGET_MISSING:/:/gone:no-built-file'], unproven: ['HREF_TARGET_UNPROVEN:/locations/[slug]@1'] },
+  { name: 'ssr-missing', status: 1, missing: ['HREF_TARGET_MISSING:/:/gone:no-built-file:/gone'], grouped: ['HREF_TARGET_GROUPED:/gone:https://fixture-href-gate.test/gone:1'], unproven: ['HREF_TARGET_UNPROVEN:/locations/[slug]@1'] },
   { name: 'commented-prerender', status: 0, unproven: ['HREF_TARGET_UNPROVEN:/products/[slug]@1'] },
-  { name: 'static-family', status: 1, missing: ['HREF_TARGET_MISSING:/:/products/zz:no-built-file'] },
-  { name: 'getstaticpaths-family', status: 1, missing: ['HREF_TARGET_MISSING:/:/products/zz:no-built-file'] },
+  { name: 'static-family', status: 1, missing: ['HREF_TARGET_MISSING:/:/products/zz:no-built-file:/products/zz'], grouped: ['HREF_TARGET_GROUPED:/products/zz:https://fixture-href-gate.test/products/zz:1'] },
+  { name: 'getstaticpaths-family', status: 1, missing: ['HREF_TARGET_MISSING:/:/products/zz:no-built-file:/products/zz'], grouped: ['HREF_TARGET_GROUPED:/products/zz:https://fixture-href-gate.test/products/zz:1'] },
   { name: 'emdash-media', status: 0, unproven: ['HREF_TARGET_UNPROVEN:/_emdash@1', 'HREF_TARGET_UNPROVEN:/_emdash/api/media/file/@1', 'HREF_TARGET_UNPROVEN:/_image@1'] },
   { name: 'zero-pages', status: 1, errorPrefix: 'EMPTY_DIST' },
   { name: 'missing-input', status: 1, errorPrefix: 'DIST_ROOT_NOT_FOUND' },
-  { name: 'malformed-targets', status: 1, missing: ['HREF_TARGET_MISSING:/:/docs/100%-off.pdf:invalid-pathname', 'HREF_TARGET_MISSING:/:http://[:invalid-url', 'HREF_TARGET_MISSING:/:/bad-redirect:no-built-file', 'HREF_TARGET_MISSING:/:/gone:no-built-file'], errorPrefix: 'HREF_REDIRECT_INVALID:1:' },
+  { name: 'malformed-targets', status: 1, missing: ['HREF_TARGET_MISSING:/:/docs/100%-off.pdf:invalid-pathname', 'HREF_TARGET_MISSING:/:http://[:invalid-url', 'HREF_TARGET_MISSING:/:/bad-redirect:redirect-terminal-missing:http://[', 'HREF_TARGET_MISSING:/:/gone:no-built-file:/gone'], grouped: ['HREF_TARGET_GROUPED:/bad-redirect:http://[:1', 'HREF_TARGET_GROUPED:/gone:https://fixture-href-gate.test/gone:1'], errorPrefix: 'HREF_REDIRECT_INVALID:1:' },
   { name: 'no-links', status: 0 },
-  { name: 'dangling-target', projectRel: '../nav-closure/dangling-target/project', status: 1, missing: ['HREF_TARGET_MISSING:/:/missing:no-built-file'] },
+  { name: 'dangling-target', projectRel: '../nav-closure/dangling-target/project', status: 1, missing: ['HREF_TARGET_MISSING:/:/missing:no-built-file:/missing'], grouped: ['HREF_TARGET_GROUPED:/missing:https://example.com/missing:1'] },
   { name: 'url-form-agreement', agreement: true }
 ];
 
