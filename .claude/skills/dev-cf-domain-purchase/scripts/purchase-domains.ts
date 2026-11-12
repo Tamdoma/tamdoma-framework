@@ -320,6 +320,10 @@ export async function runPurchase(options: RunPurchaseOptions): Promise<{ ok: tr
           continue;
         }
 
+        if (!canTransitionSiteState(site.current_state, "domain_ready")) {
+          throw new DomainPurchaseHalt("SATELLITE_ILLEGAL_SITE_TRANSITION", `Site state '${site.current_state}' cannot reach domain_ready, so the purchase would strand spend.`, { site_id: site.site_id, current_state: site.current_state, target_state: "domain_ready" });
+        }
+
         const account = accountFor(site.site_id);
         if (log !== null && (log.domain !== site.domain.name || (log.status !== "failed" && log.cf_assigned_hosting_account_id !== account.account_id))) {
           const step: string = log.domain !== site.domain.name
@@ -367,10 +371,6 @@ export async function runPurchase(options: RunPurchaseOptions): Promise<{ ok: tr
           // A purchased/configured site that failed siteDomainReady is a
           // contradictory record; apply the missing-log rule.
           throw new DomainPurchaseHalt("PURCHASE_LOG_MISSING", `The ledger records ${site.domain.name} as purchased/configured but no purchase log exists.`, { site_id: site.site_id, file: logPath, step: "restore the purchase log (or write one with the invoiced approval.registration_cost) and rerun" });
-        }
-
-        if (!canTransitionSiteState(site.current_state, "domain_ready")) {
-          throw new DomainPurchaseHalt("SATELLITE_ILLEGAL_SITE_TRANSITION", `Site state '${site.current_state}' cannot reach domain_ready, so the purchase would strand spend.`, { site_id: site.site_id, current_state: site.current_state, target_state: "domain_ready" });
         }
 
         if (approval === null) {
