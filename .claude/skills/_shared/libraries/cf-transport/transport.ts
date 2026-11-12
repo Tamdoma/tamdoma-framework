@@ -86,8 +86,8 @@ const queryOne = async (input: DohQueryInput, resolver: string, type: number): P
 };
 
 // First positive answer per record type wins without waiting for the other
-// resolvers; types race independently, so the query ends when every type has
-// a positive or every request has settled.
+// resolvers; types race independently until each has a positive or no
+// requests left.
 export const queryDns = async (input: DohQueryInput): Promise<DohQueryResult> => {
   const types = [...new Set(input.types)];
   const pending = new Map<string, Promise<{ key: string; result: DohResolverOutcome }>>();
@@ -105,6 +105,7 @@ export const queryDns = async (input: DohQueryInput): Promise<DohQueryResult> =>
     outcomes.push(result);
     if (result.outcome.kind === "addresses" && !positive.has(result.type)) {
       positive.set(result.type, result.outcome.addresses);
+      for (const resolver of input.resolvers) pending.delete(`${resolver} | ${result.type}`);
     }
   }
   return { positive, outcomes };
