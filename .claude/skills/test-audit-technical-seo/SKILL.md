@@ -117,6 +117,21 @@ inputs:
         - key: target_url
           type: string
           description: "Website URL or local project path"
+    - when:
+        scope: redirect-inventory
+      optional:
+        - key: target_url
+          type: string
+          description: "Old-site origin to crawl; optional when supplied URL lists cover the inventory"
+        - key: old_origin
+          type: string
+          description: "Old-site origin passed as --origin when no crawl runs"
+        - key: url_lists_root
+          type: path
+          description: "Folder of supplied <label>.txt URL lists for the inventory"
+        - key: approved_redirect_map_path
+          type: path
+          description: "Approved redirect map from a previous run, ingested as the prior-map source"
 kit:
   quickref: kit/quickref.md
   audit-report: kit/audit-report-template.md
@@ -357,7 +372,7 @@ Before dispatching or local-planning, read the handoff JSON from `$ARGUMENTS`, v
 | `planning/national-schema-recommendation` | Recommend Organization, Product, and Article schema for national brands. | National planning scope. | yes | ia_path, business_type | national schema recommendations |
 | `planning/schema-recommendation` | Recommend local JSON-LD schema types per page type. | Local planning scope. | yes | ia_path, business_schema_type | local schema recommendations |
 | `prep/compute-audit-batches` | Partition pages and template types into audit batches. | Unit execution needs batch assignments. | yes | pages, output paths | manifest, batch assignments |
-| `prep/redirect-inventory` | Crawl the authoritative old-site origin and convert the completed SEO Spider artifacts into the canonical crawled-200 inventory. | A selected redirect continuity extension needs the old-site URL set. | yes | target_url, existing_url_inventory_path | existing-url-inventory.json |
+| `prep/redirect-inventory` | Build the canonical old-site URL set from a live crawl and/or supplied URL lists. | A selected redirect continuity extension needs the old-site URL set. | yes | existing_url_inventory_path, optional target_url, old_origin, url_lists_root, approved_redirect_map_path | existing-url-inventory.json |
 | `validation/content-cluster-validation` | Verify pillar-spoke link integrity. | National validation includes content clusters. | yes | target_url or project path | cluster findings |
 | `validation/crawling-analysis` | Analyze robots.txt, sitemap, canonicals, and indexation. | Crawlability and indexation validation is needed. | yes | target_url or project path | crawlability findings |
 | `validation/ecommerce-seo-validation` | Validate product schema, canonical variants, pagination, and faceted navigation. | Ecommerce validation is in scope. | yes | target_url or project path | ecommerce SEO findings |

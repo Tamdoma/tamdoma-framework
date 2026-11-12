@@ -2,7 +2,7 @@
 name: phases/propose-map
 parent_skill: dev-build-redirects
 version: "1.0.0"
-description: Build the proposed redirect map from the crawled URL inventory, operator decisions, and assembled Astro page routes.
+description: Build the proposed redirect map from the existing-URL inventory (a crawl and/or supplied URL lists), operator decisions, and assembled Astro page routes.
 inputs:
   required:
     - key: existing_url_inventory_path
