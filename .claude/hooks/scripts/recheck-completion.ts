@@ -898,12 +898,9 @@ function main(): number {
     const { dispatch } = match;
     const kind = replayKind(readHookState(true), dispatch);
 
-    // The inline kind covers every attempt no worker was ever bound to: a
-    // skill whose registry context is not 'fork', and a fork-context skill
-    // the harness ran inline (posttool stamped forked false on the
-    // receipt-less return). Its deferred entry, when present, was written
-    // for an inline completion and replays through the same completer.
-    const inlineAttempt = isInlineSkill(dispatch.skill) || dispatch.forked === false;
+    // Only registry-inline skills finish without worker evidence. A fork
+    // skill the host ran inline retains its pinned reconciliation path.
+    const inlineAttempt = isInlineSkill(dispatch.skill);
     if (kind === 'deferred' && !inlineAttempt) {
       const outcome = replayDeferred(readHookState(true), { match, kind }, held);
       if (outcome !== 'verified') {
