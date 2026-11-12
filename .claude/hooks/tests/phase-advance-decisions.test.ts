@@ -689,6 +689,34 @@ test('decide refuses a plain phase with no completed record as advancing on comp
   expect(outcome.message).toContain('completion');
 });
 
+test('decide refuses a plain phase whose only record is still open and names the recheck command', () => {
+  resetAll();
+  blueprintState('test-adv-basic', 'a1', 0);
+  const seed = seedRecord('test-pa-worker', 'a1', 'test-adv-basic');
+  setHookField((s) => {
+    delete s.skill_dispatches[seed.key].completed_at;
+  });
+  const outcome = runDecide({ from: 'a1' });
+  expect(outcome.status).toBe('refused');
+  expect(outcome.message).toContain('this phase advances from its completion');
+  expect(outcome.message).toContain('recheck-completion.ts');
+  expect(outcome.message).toContain('--step a1');
+});
+
+test('decide refuses a checkpoint phase close and names the recheck command for its open record', () => {
+  resetAll();
+  blueprintState('test-adv-basic', 'a3', 3);
+  const seed = seedRecord('test-pa-worker', 'a3', 'test-adv-basic');
+  setHookField((s) => {
+    delete s.skill_dispatches[seed.key].completed_at;
+  });
+  const outcome = runDecide({ from: 'a3' });
+  expect(outcome.status).toBe('refused');
+  expect(outcome.message).toContain('checkpoint');
+  expect(outcome.message).toContain('recheck-completion.ts');
+  expect(outcome.message).toContain('--step a3');
+});
+
 test('decide refuses a repairs_with phase without --gate-handoff', () => {
   resetAll();
   blueprintState('test-adv-par', 'review', 1);

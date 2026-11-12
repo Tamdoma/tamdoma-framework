@@ -1207,6 +1207,7 @@ phases:
 `, 'utf8');
     fs.writeFileSync(path.join(tempRoot, '.claude', 'skills', 'write-content', 'SKILL.md'), `---
 name: write-content
+context: fork
 argument-kind: handoff
 ---
 

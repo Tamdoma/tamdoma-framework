@@ -34,7 +34,8 @@ process.env.TAMDOMA_TEST_SPEC_ROOT = TEST_SPEC_ROOT;
 delete process.env.CLAUDE_CODE_EFFORT_LEVEL;
 delete process.env.CLAUDE_CODE_MODEL;
 
-const { readHookState, recordAgentStart, recordAgentStop, recordShellLaunch, claimDispatch, finalizeDispatch, bindAndClaimDispatchAttempt, lifecycleKey } = require('../infrastructure/hook-state');
+const { readHookState, recordAgentStart, recordAgentStop, recordShellLaunch, claimDispatch, finalizeDispatch, bindAndClaimDispatchAttempt, lifecycleKey, openDeclaredOutputWindow, mutateHookStateStrict } = require('../infrastructure/hook-state');
+const { normalizeRepoRelative } = require('../infrastructure/paths');
 const { resetWorkspaceCache } = require('../infrastructure/paths');
 const { unitStatus } = require('../../skills/_shared/scripts/unit-outcomes');
 
@@ -146,6 +147,52 @@ beforeAll(() => {
   // kind rendered-review under unit-outcomes, so advance-phase needs a
   // schema-valid site-review artifact per unit.
   skillMd('test-rendered-satellite-batch', 'model: claude-opus-5-5\neffort: medium\ncontext: fork\n');
+
+  // Inline handoff fixture: `argument-kind: handoff` with no `context: fork`
+  // is the inline fact the replay kind selects on. Its verification gate is
+  // an evidence gate over the landed log, so "the step's gates ran" is
+  // provable from gate_runs without a script or a project.
+  skillMd('test-lrr-inline', '');
+  fs.writeFileSync(
+    path.join(TEMP_ROOT, '.claude/skills/test-lrr-inline/verification-gates.json'),
+    JSON.stringify({
+      $schema: 'verification-gates-v1',
+      skill: 'test-lrr-inline',
+      gates: [{
+        id: 'log-evidence',
+        type: 'evidence',
+        blocking: true,
+        evidence: { mustContain: ['result: DONE'] }
+      }]
+    }, null, 2)
+  );
+  // The two real inline handoff skills: SKILL.md only, so the registry
+  // resolves them and no verification-gates.json applies.
+  for (const name of ['dev-build-emdash', 'dev-build-redirects']) {
+    const dir = path.join(TEMP_ROOT, '.claude/skills', name);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.copyFileSync(
+      path.join(SOURCE_ROOT, '.claude/skills', name, 'SKILL.md'),
+      path.join(dir, 'SKILL.md')
+    );
+  }
+
+  // Blueprint whose phases the real inline skills own: `convert` is a plain
+  // (auto-advancing) phase and `review` is checkpoint.
+  fs.writeFileSync(path.join(BP_DIR, 'test-lrr-inlinebp.md'), '---\n' + [
+    'blueprint: test-lrr-inlinebp',
+    'workspace_package: global',
+    'workspace_scope: global',
+    'artifact_root: testing/',
+    'planning_root: /testing/plans/',
+    'phases:',
+    '  - name: convert',
+    '    skill: dev-build-emdash',
+    '  - name: review',
+    '    skill: dev-build-redirects',
+    '    checkpoint: true',
+    ''
+  ].join('\n') + '---\n# body\n');
   fs.writeFileSync(path.join(BP_DIR, 'test-ffr-rendered.md'), '---\n' + [
     'blueprint: test-ffr-rendered',
     'workspace_package: global',
@@ -204,6 +251,87 @@ function reviewPhase(): void {
   fs.mkdirSync(orchestratorDir(), { recursive: true });
   fs.writeFileSync(path.join(orchestratorDir(), 'state.md'),
     '---\nmode: blueprint\nblueprint: test-ffr-rendered\nphase: review\ncurrent_phase_index: 0\nphase_entered_at: ' + Date.now() + '\n---\n# state\n');
+}
+
+function inlineBpPhase(phase: string, index: number, enteredAt: number = Date.now()): void {
+  fs.mkdirSync(orchestratorDir(), { recursive: true });
+  fs.writeFileSync(path.join(orchestratorDir(), 'state.md'),
+    '---\nmode: blueprint\nblueprint: test-lrr-inlinebp\nphase: ' + phase + '\ncurrent_phase_index: ' + index + '\nphase_entered_at: ' + enteredAt + '\n---\n# state\n');
+}
+
+// An admitted, still-open inline dispatch record plus its declared-output
+// window: the admission shape pretool leaves and posttool no longer
+// completes. The caller transcript is synthetic and unused by the inline
+// replay, which proves no worker identity.
+interface InlineSeedOpts {
+  blueprint?: string;
+  phase?: string;
+  openedAt?: number;
+}
+
+function seedInlineDispatch(skill: string, opts: InlineSeedOpts = {}) {
+  const n = ++handoffSeq;
+  const logRel = '.spec/testing/logs/' + skill + '/run-' + n + '.md';
+  const handoff: Record<string, unknown> = {
+    $schema: 'handoff-v1',
+    id: 'h-inline-' + n,
+    mode: opts.phase !== undefined ? 'blueprint' : 'direct',
+    skill,
+    objective: 'inline run',
+    inputs: {},
+    outputs: { log_path: '/' + logRel },
+    user_confirmation: { proceed: true }
+  };
+  if (opts.phase !== undefined) {
+    handoff.blueprint = opts.blueprint ?? 'test-lrr-inlinebp';
+    handoff.phase = opts.phase;
+  }
+  const rel = '.spec/orchestrator/handoffs/h-inline-' + n + '.json';
+  const abs = path.join(TEST_SPEC_ROOT, 'orchestrator', 'handoffs', 'h-inline-' + n + '.json');
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(abs, JSON.stringify(handoff, null, 2));
+  openDeclaredOutputWindow(rel, {
+    handoff_path: '/' + rel,
+    exact_paths: [logRel],
+    directory_roots: []
+  }, opts.openedAt ?? Date.now(), {
+    session_id: SESSION,
+    skill,
+    log_path: '/' + logRel,
+    tool_use_id: nextId('tu')
+  });
+  return { rel, key: rel, logRel, handoff, logAbs: specRel('/' + logRel) };
+}
+
+// The log an inline run leaves on disk before its Return recheck.
+function writeInlineLog(seed: { logAbs: string }, skill: string): void {
+  fs.mkdirSync(path.dirname(seed.logAbs), { recursive: true });
+  fs.writeFileSync(seed.logAbs,
+    '---\nskill: ' + skill + '\nresult: DONE\ncoverage: complete\nunits: []\ninventory: []\n---\n\n# log\n');
+}
+
+function gateRunsFor(skill: string): Record<string, any>[] {
+  return Object.values((hookState().gate_runs ?? {}) as Record<string, any>)
+    .filter((run) => run.skill === skill);
+}
+
+// The recheck command the skill's own SKILL.md Return section names: the
+// last `bun .claude/hooks/scripts/recheck-completion.ts` line inside the
+// Return heading, with --step resolved to the seeded record's step
+// (handoff.phase for blueprint mode, the skill name for direct).
+function skillReturnRecheckCommand(skillName: string, step: string): string[] {
+  const source = fs.readFileSync(path.join(SOURCE_ROOT, '.claude/skills', skillName, 'SKILL.md'), 'utf8');
+  const returnSection = source.slice(source.indexOf('## Return'));
+  const found = [...returnSection.matchAll(/bun \.claude\/hooks\/scripts\/recheck-completion\.ts[^`\n]*/g)].map((m) => m[0]);
+  expect(found.length, skillName + ' Return names the recheck command').toBeGreaterThan(0);
+  const command = found[found.length - 1];
+  const tokens = command.trim().split(/\s+/);
+  expect(tokens[1], 'Return command targets recheck-completion.ts').toBe('.claude/hooks/scripts/recheck-completion.ts');
+  const stepIndex = tokens.indexOf('--step');
+  expect(stepIndex, 'Return command selects --step').toBeGreaterThan(1);
+  const arg = tokens[stepIndex + 1];
+  const resolvedStep = arg !== undefined && /^[a-z0-9-]+$/i.test(arg) ? arg : step;
+  return [RECHECK, '--step', resolvedStep, ...tokens.slice(stepIndex + 2)];
 }
 
 function hookState(): any {
@@ -1102,4 +1230,149 @@ test('criterion 2: a competing claim or completion after the judged read stands 
   expect(afterDone.completion_outcome).toBe('passed');
   expect(afterDone.agent_id).toBe('agent-c2k-winner');
   expect(pendingStops()[SESSION + ':' + seed2.stopAgentId]).toBeDefined();
+}, 90000);
+
+// ============================================================================
+// inline-dispatch-finish: an inline handoff skill's Return completes its own
+// dispatch through recheck-completion's inline replay kind. No worker
+// identity exists on these records — the claim is taken inside the lock and
+// the landed log plus the step's gates judge the outcome. The two real
+// inline skills' SKILL.md Returns are proven by function: the command each
+// names runs against a seeded record.
+// ============================================================================
+
+test('inline replay: open direct record completes once through its own recheck command', () => {
+  resetAll();
+  const seed = seedInlineDispatch('dev-build-emdash');
+  writeInlineLog(seed, 'dev-build-emdash');
+
+  const [script, ...args] = skillReturnRecheckCommand('dev-build-emdash', 'dev-build-emdash');
+  const r = runScript(script, args);
+  expect(r.status, r.stdout + r.stderr).toBe(0);
+  expect(r.stdout + r.stderr).toContain('completed');
+
+  const record = dispatches()[seed.key];
+  expect(record.agent_id, 'no worker identity is bound').toBeUndefined();
+  expect(record.claimed_at, 'inline replay claims the attempt').not.toBeUndefined();
+  expect(record.completion_outcome).toBe('passed');
+
+  const again = runScript(script, args);
+  expect(again.status, again.stdout + again.stderr).toBe(1);
+  expect(again.stdout + again.stderr).toContain('completion already passed');
+  expect(dispatches()[seed.key].completion_outcome).toBe('passed');
+}, 90000);
+
+test('inline replay: missing log finishes killed-blocked and a landed log re-judges to passed', () => {
+  resetAll();
+  const seed = seedInlineDispatch('dev-build-redirects');
+  const [script, ...args] = skillReturnRecheckCommand('dev-build-redirects', 'dev-build-redirects');
+
+  const killed = runScript(script, args);
+  expect(killed.status, killed.stdout + killed.stderr).toBe(1);
+  expect(killed.stdout + killed.stderr).toMatch(/unresolved|blocked/);
+  const killedRecord = dispatches()[seed.key];
+  expect(killedRecord.completion_outcome).toBe('blocked');
+  expect(killedRecord.failure_evidence ?? '', 'killed run evidence').toContain('killed run');
+
+  writeInlineLog(seed, 'dev-build-redirects');
+  const replay = runScript(script, args);
+  expect(replay.status, replay.stdout + replay.stderr).toBe(0);
+  expect(replay.stdout + replay.stderr).toContain('completed');
+  const record = dispatches()[seed.key];
+  expect(record.completion_outcome, 'blocked inline record re-judges, never replayForkCompletion').toBe('passed');
+
+  const again = runScript(script, args);
+  expect(again.status).toBe(1);
+  expect(again.stdout + again.stderr).toContain('completion already passed');
+}, 90000);
+
+test('inline replay: the step gates run before the claim and unrun gates block', () => {
+  resetAll();
+  const seed = seedInlineDispatch('test-lrr-inline');
+  writeInlineLog(seed, 'test-lrr-inline');
+
+  const r = runRecheck(['--step', 'test-lrr-inline']);
+  expect(r.status, r.stdout + r.stderr).toBe(0);
+  expect(r.stdout + r.stderr).toContain('completed');
+  const runs = gateRunsFor('test-lrr-inline');
+  expect(runs.map((run) => run.gateId), 'the step gate executed').toContain('log-evidence');
+  expect(runs.find((run) => run.gateId === 'log-evidence')?.outcome?.kind).toBe('passed');
+  expect(dispatches()[seed.key].completion_outcome).toBe('passed');
+}, 90000);
+
+test('inline replay: a plain blueprint phase completes and advances; a rerun names the unknown step', () => {
+  resetAll();
+  // The dispatch must open strictly after the phase entered, or progression
+  // refuses it as a prior-visit record.
+  inlineBpPhase('convert', 0, Date.now() - 1000);
+  const seed = seedInlineDispatch('dev-build-emdash', { phase: 'convert' });
+  writeInlineLog(seed, 'dev-build-emdash');
+
+  const [script, ...args] = skillReturnRecheckCommand('dev-build-emdash', 'convert');
+  const r = runScript(script, args);
+  expect(r.status, r.stdout + r.stderr).toBe(0);
+  expect(r.stdout + r.stderr).toContain('completed');
+  const stateMd = fs.readFileSync(path.join(orchestratorDir(), 'state.md'), 'utf8');
+  expect(stateMd, 'completion advances the plain phase').toContain('phase: review');
+  expect(dispatches()[seed.key], 'advance deletes the departed phase record').toBeUndefined();
+
+  const again = runScript(script, args);
+  expect(again.status).toBe(1);
+  expect(again.stdout + again.stderr).toContain("unknown step 'convert'");
+}, 90000);
+
+test('inline replay: a checkpoint phase arms the gate, keeps the record and refuses a second pass', () => {
+  resetAll();
+  // The dispatch must open strictly after the phase entered, or progression
+  // refuses it as a prior-visit record and the gate never arms.
+  inlineBpPhase('review', 1, Date.now() - 1000);
+  const seed = seedInlineDispatch('dev-build-redirects', { phase: 'review' });
+  writeInlineLog(seed, 'dev-build-redirects');
+
+  const [script, ...args] = skillReturnRecheckCommand('dev-build-redirects', 'review');
+  const r = runScript(script, args);
+  expect(r.status, r.stdout + r.stderr).toBe(0);
+  const record = dispatches()[seed.key];
+  expect(record.completion_outcome).toBe('passed');
+  expect(record.completed_at).not.toBeUndefined();
+  expect(hookState().checkpoint_gate, 'checkpoint gate armed').toBeDefined();
+
+  const again = runScript(script, args);
+  expect(again.status, again.stdout + again.stderr).toBe(1);
+  expect(again.stdout + again.stderr).toContain('completion already passed');
+  expect(dispatches()[seed.key].completion_outcome).toBe('passed');
+}, 90000);
+
+test('inline replay past one hour: direct prunes and refuses; blueprint keeps the record and completes', () => {
+  // Direct mode: an admitted record aged past the one-hour TTL prunes on the
+  // next strict mutation, the log write has no dispatched context and the
+  // recheck names an unknown step.
+  resetAll();
+  const stale = seedInlineDispatch('dev-build-redirects', { openedAt: Date.now() - 3_600_001 });
+  expect(claimDispatch('never-present'), 'pruning mutation sweeps the aged record').toBe(false);
+  expect(dispatches()[stale.key], 'aged direct record pruned').toBeUndefined();
+  // The expired window is already dead on the live-window checks; drop it so
+  // the dispatch-context resolver sees what the write path sees.
+  setHookField((s: any) => { delete s.active_declared_output_windows?.[stale.key]; });
+  const { validateLogRoute } = require('../validation/validate-log-route') as typeof import('../validation/validate-log-route');
+  const refused = validateLogRoute(stale.logAbs, '---\nskill: dev-build-redirects\nresult: DONE\ncoverage: complete\n---\n\n# log\n');
+  expect(refused.allowed, 'log write refused with no dispatched context: ' + (refused.message ?? '')).toBe(false);
+  expect(refused.message ?? '').toContain('log-facts-context-missing');
+  const unknown = runRecheck(['--step', 'dev-build-redirects']);
+  expect(unknown.status).toBe(1);
+  expect(unknown.stdout + unknown.stderr).toContain("unknown step 'dev-build-redirects'");
+
+  // Blueprint mode: the current-slot record is exempt from pruning, so the
+  // aged run still writes its log and completes.
+  resetAll();
+  inlineBpPhase('convert', 0);
+  const kept = seedInlineDispatch('dev-build-emdash', { phase: 'convert', openedAt: Date.now() - 3_600_001 });
+  expect(claimDispatch('never-present'), 'pruning mutation keeps the current-slot record').toBe(false);
+  expect(dispatches()[kept.key], 'blueprint record kept').toBeDefined();
+  const allowed = validateLogRoute(kept.logAbs, '---\nskill: dev-build-emdash\nresult: DONE\ncoverage: complete\nunits: []\ninventory: []\n---\n\n# log\n');
+  expect(allowed.allowed, 'log write allowed on the kept record: ' + (allowed.message ?? '')).toBe(true);
+  writeInlineLog(kept, 'dev-build-emdash');
+  const r = runRecheck(['--step', 'convert']);
+  expect(r.status, r.stdout + r.stderr).toBe(0);
+  expect(r.stdout + r.stderr).toContain('completed');
 }, 90000);

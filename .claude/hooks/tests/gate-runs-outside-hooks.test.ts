@@ -47,10 +47,10 @@ function writeFile(filePath: string, content: string): void {
 }
 
 function writeSkill(name: string, pinned: boolean): void {
-  const pin = pinned ? '\nmodel: claude-opus-5-5\neffort: medium' : '';
+  const pin = pinned ? 'claude-opus-5-5\neffort: high' : 'claude-haiku-5-5\neffort: medium';
   writeFile(
     path.join(TEMP_ROOT, '.claude', 'skills', name, 'SKILL.md'),
-    '---\nname: ' + name + '\nversion: "1.0.0"\ndescription: "Gate-runner fixture"' + pin + '\nargument-kind: handoff\noutput-type: log\n---\n\n# ' + name + '\n'
+    '---\nname: ' + name + '\nversion: "1.0.0"\ndescription: "Gate-runner fixture"\nmodel: ' + pin + '\ncontext: fork\nargument-kind: handoff\noutput-type: log\n---\n\n# ' + name + '\n'
   );
 }
 

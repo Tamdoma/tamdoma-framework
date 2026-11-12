@@ -135,6 +135,7 @@ function buildFixture(options: { rel?: string; tokenFile?: string } = {}): Fixtu
       'description: Fixture shared-output skill for promotion recheck',
       'model: claude-opus-5-5',
       'effort: medium',
+      'context: fork',
       'argument-kind: handoff',
       'output-type: log',
       'output_scope: shared',
