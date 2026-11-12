@@ -347,9 +347,9 @@ Write exactly to `handoff.outputs.log_path`.
 
 If you need a folder-shape example, a typical log path looks like:
 
-`/.spec/[workspace]/logs/[skill-name]/[YYYY-MM-DD]-[task-name].md`
+`/.spec/workspaces/[workspace]/logs/[category]/[skill-name]/[YYYY-MM-DD]-[task-name].md`
 
-Workspace options (from frontmatter, matches skill folder):
+Category options (from the skill name prefix):
 - `architecture` - IA, structure, wireframes, reviews
 - `meta` - Framework components (agents, skills, blueprints)
 - `design` - Mockups, design systems
@@ -357,7 +357,7 @@ Workspace options (from frontmatter, matches skill folder):
 - `writing` - Copy, SEO, marketing text
 - `broadcasting` - External notifications
 - `testing` - Code review, QA
-- `connectors` - Third-party API integrations
+- `administration` - Operator workflows
 
 ### Format
 

@@ -235,7 +235,7 @@ If skill requires cross-unit coupling (dedupe, consistency checks, link validati
 
 ### Final Step: Write Execution Log
 
-Write log to: `/.spec/[workspace]/logs/[skill]/[YYYY-MM-DD]-[project].md`
+Write log exactly to: `handoff.outputs.log_path`
 
 Log facts live in the frontmatter per `/.claude/skills/_shared/log-facts-contract.md`; the body is free prose (summarize units processed, deliverable paths, manifest status, and follow-ups).
 

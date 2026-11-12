@@ -137,7 +137,7 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 Write exactly to `handoff.outputs.log_path`.
 
 Example only, not authoritative:
-`/.spec/meta/logs/create-blueprint/[YYYY-MM-DD]-[blueprint-name].md`
+`/.spec/meta/logs/meta-create-blueprint/2026-01-22-local-business-website.md`
 
 ## Subroutine Execution Contract
 
@@ -419,7 +419,7 @@ Run startup before dispatch. The resolved route's entries execute as the mandato
 ## Validation Checklist
 
 ### Execution Log
-- [ ] Log exists at `/.spec/meta/logs/create-blueprint/`
+- [ ] Log exists at `/.spec/meta/logs/meta-create-blueprint/`
 - [ ] Log includes Summary, Deliverables, Decisions, Handoff Notes
 
 ### File and Structure

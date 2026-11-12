@@ -205,8 +205,7 @@ When invoking a skill, write resolved inputs to handoff JSON (see [handoff-schem
     "composition_maps_path": "/.spec/workspaces/[workspace]/deliverables/design/compositions/project/"
   },
   "outputs": {
-    "deliverable_dir": "/.spec/[category]/deliverables/[skill-name]/[name]/",
-    "log_path": "/.spec/[category]/logs/[skill-name]/[date]-[name].md"
+    "deliverable_dir": "/.spec/[category]/deliverables/[skill-name]/[name]/"
   },
   "user_confirmation": {
     "proceed": true,
@@ -218,6 +217,7 @@ When invoking a skill, write resolved inputs to handoff JSON (see [handoff-schem
 **Key Rules:**
 - Input paths must be explicit files unless the skill manifest or `skill-dependencies.yaml` declares the input as `format: directory` (e.g., `composition_maps_path`, `brand_assets_path` are directory inputs)
 - All output paths must be explicit files
+- `outputs.log_path` is resolver-filled; the draft may omit it
 - `outputs.ownership` is resolved at execution time from subroutine contract, explicit handoff value, skill manifest `output_scope: shared`, or `workspace` fallback. Omit it for the normal project-local path; set it only for intentional shared promotion or an explicit override.
 - `user_confirmation` is optional compatibility metadata and never supplies spawn authority
 - **Path inputs** with `type: path` are validated by hooks (no `..`, no absolute Windows paths)

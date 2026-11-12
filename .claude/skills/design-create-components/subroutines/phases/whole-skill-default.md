@@ -394,7 +394,7 @@ Log must include:
 - **Decisions**: Component categorization rationale, gap analysis results
 - **Handoff Notes**: Developer instructions for Astro component creation
 
-Return log path in Agent output: `Log: /.spec/workspaces/[workspace]/logs/design/components/[filename].md`
+Return log path in Agent output: `Log: [handoff.outputs.log_path]`
 
 ### Return Format (CC2.x Uniform)
 

@@ -113,7 +113,7 @@ Write a continuation handoff JSON and invoke the skill with the `Skill` tool, ha
   },
   "outputs": {
     "deliverable_dir": "/.spec/[workspace]/deliverables/[type]/[name]/",
-    "log_path": "/.spec/[workspace]/logs/[workspace]/[skill]/2026-01-27-batch-003.md"
+    "log_path": "/.spec/workspaces/[workspace]/logs/writing/write-content/2026-01-27-batch-continuation-002.md"
   }
 }
 ```

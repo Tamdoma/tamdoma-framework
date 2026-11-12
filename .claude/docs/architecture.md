@@ -45,7 +45,7 @@ Transition: run your previous updater one last time before this release. `admin-
 
 Default with an active workspace:
 - deliverables live under `/.spec/workspaces/<name>/deliverables/<category>/<type>/<project>/`
-- logs live under `/.spec/workspaces/<name>/logs/<category>/<skill>/`
+- logs live under `/.spec/workspaces/<name>/logs/<category>/<skill-name>/` (for example `/.spec/workspaces/<name>/logs/design/design-create-design-system/`)
 
 Shared exception:
 - only explicitly promoted outputs go to `/.spec/shared/deliverables/<category>/<name>/`

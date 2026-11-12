@@ -81,7 +81,7 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 Write exactly to `handoff.outputs.log_path`.
 
 Example only, not authoritative:
-`/.spec/meta/logs/create-skill/[YYYY-MM-DD]-[skill-name].md`
+`/.spec/meta/logs/meta-create-skill/2026-01-22-test-new-skill.md`
 
 ### Folder Structure
 
@@ -534,7 +534,7 @@ The orchestrator reads the log file for details. Keep the return minimal.
 Before completing, verify:
 
 ### Execution Log
-- [ ] Log exists at `/.spec/meta/logs/create-skill/`
+- [ ] Log exists at `/.spec/meta/logs/meta-create-skill/`
 - [ ] Log includes Summary, Deliverables, Decisions, Handoff Notes
 - [ ] Agent output includes `Log: [handoff.outputs.log_path]` for orchestrator
 

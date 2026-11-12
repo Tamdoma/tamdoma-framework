@@ -157,7 +157,7 @@ Use parallel execution for large deliverables. See: `/.claude/workflow/orchestra
 
 ALL skills produce execution logs.
 
-**Location:** `/.spec/[workspace]/logs/[skill-name]/[YYYY-MM-DD]-[task-name].md`
+**Location:** the resolved `handoff.outputs.log_path` (`/.spec/workspaces/[workspace]/logs/[category]/[skill-name]/` with an active workspace, `/.spec/[category]/logs/[skill-name]/` without); filename `[YYYY-MM-DD]-[handoff-id].md`
 
 **Log Format:**
 ```yaml
@@ -271,7 +271,7 @@ Deliverable is COMPLETE when ALL true:
 
 1. **Artifacts Exist**
    - Deliverable file at `/.spec/[workspace]/deliverables/[skill]/`
-   - Execution log at `/.spec/[workspace]/logs/[skill]/`
+   - Execution log at the resolved `handoff.outputs.log_path`
 
 2. **Content Complete**
    - All sections from input represented

@@ -181,7 +181,7 @@ inputs_optional:
 outputs_written:
   - path: "[project_path]/src/components/Analytics.astro"
     description: GA4 tracking component
-  - path: "/.spec/workspaces/[workspace]/logs/development/[date]-[project].md"
+  - path: "/.spec/workspaces/[workspace]/logs/development/dev-build-astro/2026-01-22-analytics-wiring.md"
     description: Execution log with results
 ```
 

@@ -115,7 +115,7 @@ Before proceeding with the HALT protocol, verify if the missing inputs already e
    - `mode: direct`; no `phase`, `scope`, or `route`
    - `outputs.business_paths`: the exact missing record files, one entry per file
    - `inputs.records[]`: one item per file as `{path, facts: [{fact, source}], content?}`; `content` carries verbatim record text when the operator supplies it
-   - `outputs.log_path` under `/.spec/admin/logs/admin-add-business-records/`
+   - `outputs.log_path` under `/.spec/administration/logs/admin-add-business-records/`
 
 **STEP 4** - Dispatch through the Skill lane (`Skill` tool, handoff path as the argument).
 
