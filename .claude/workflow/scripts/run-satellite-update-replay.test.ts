@@ -483,6 +483,27 @@ const decoyPath = (root: string): { livePath: string; marker: string } => {
 };
 
 describe('stageLive wrangler probe (project-wrangler C4)', () => {
+  test.each(['prepared', 'kill-shim', 'parked'] as const)('prepare resumes the same consumer after %s', async (state: 'prepared' | 'kill-shim' | 'parked') => {
+    const consumer: ReturnType<typeof fakeConsumer> = fakeConsumer('resume-' + state);
+    try {
+      const evidence: string = path.join(consumer.root, 'live');
+      mkdirSync(evidence);
+      prepareLiveWrangler(consumer.root, evidence);
+      const bin: string = path.join(consumer.binDir, 'wrangler');
+      const realBytes: Buffer = readFileSync(bin);
+      const stubBytes: Buffer = readFileSync(path.join(evidence, 'wrangler.seam-stub'));
+      if (state !== 'prepared') installLiveKillShim(consumer.root);
+      if (state === 'parked') rmSync(bin);
+      prepareLiveWrangler(consumer.root, evidence);
+      await assertLiveWrangler(consumer.root, '/usr/bin');
+      expect(readFileSync(bin)).toEqual(realBytes);
+      expect(readFileSync(path.join(evidence, 'wrangler.seam-stub'))).toEqual(stubBytes);
+      expect(existsSync(path.join(consumer.binDir, 'wrangler.real'))).toBe(false);
+    } finally {
+      consumer.cleanup();
+    }
+  });
+
   test('prepare creates the fresh live evidence directory', async () => {
     const consumer: ReturnType<typeof fakeConsumer> = fakeConsumer('fresh-evidence');
     try {
