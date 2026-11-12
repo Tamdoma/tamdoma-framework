@@ -218,6 +218,9 @@ async function run(net: FixtureNet, stub: { fetcher: FetchLike }, siteId?: strin
   });
 }
 
+// runHalt asserts the run's own thrown code. Run-scoped halts stop the run
+// and surface directly; site-scoped halts are recorded per site and surface
+// through the NETWORK_INCOMPLETE aggregate, which siteHalts recovers.
 async function runHalt(net: FixtureNet, stub: { fetcher: FetchLike }, code: string, siteId?: string): Promise<DomainPurchaseHalt> {
   try {
     await run(net, stub, siteId);
@@ -228,6 +231,19 @@ async function runHalt(net: FixtureNet, stub: { fetcher: FetchLike }, code: stri
     return halt;
   }
   throw new Error('expected halt ' + code);
+}
+
+function siteHalts(halt: DomainPurchaseHalt): Record<string, string> {
+  return (halt.site_outcomes ?? []).reduce<Record<string, string>>((acc, outcome) => {
+    if (outcome.result === 'failed') acc[outcome.site_id] = outcome.code ?? 'UNKNOWN';
+    return acc;
+  }, {});
+}
+
+async function runSiteHalt(net: FixtureNet, stub: { fetcher: FetchLike }, siteId: string, code: string, inputSiteId?: string): Promise<DomainPurchaseHalt> {
+  const halt = await runHalt(net, stub, 'NETWORK_INCOMPLETE', inputSiteId);
+  expect(siteHalts(halt)[siteId]).toBe(code);
+  return halt;
 }
 
 const registrationPosts = (calls: CallLog[]): CallLog[] => calls.filter((call) => call.method === 'POST' && call.url.includes('/registrar/registrations'));
@@ -421,6 +437,61 @@ test('C3: a quoted currency other than the approval halts CF_BILLING_CURRENCY_MI
   }
 });
 
+test('C3: a superseded log alone changes allow to deny', async () => {
+  const net = makeNetwork([
+    { siteId: 'site-1', mode: 'new', state: 'approved', domainStatus: 'planned' },
+    { siteId: 'site-2', mode: 'new', state: 'domain_ready', domainStatus: 'purchased' }
+  ], { approval: { max_network_spend: 100, max_account_spend: 1000 } });
+  try {
+    // 88 + 11.17 = 99.17 fits; the superseded 12 is what pushes over 100.
+    purchaseLog(net, 'site-2', { status: 'registered', approval: { approved_at: NOW, approved_by: 'gate:x', registration_cost: 88, currency: 'USD' }, cf_assigned_hosting_account_id: 'acct-a' });
+    purchaseLog(net, 'site-2', { status: 'domain_ready', approval: { approved_at: NOW, approved_by: 'gate:x', registration_cost: 12, currency: 'USD' }, zone: { branch: 'explicit', id: 'z', name_servers: [] }, cf_assigned_hosting_account_id: 'acct-b' }, '08-domain', 'superseded-counted.json');
+    const stub = registrarStub({});
+    const halt = await runHalt(net, stub, 'NETWORK_TOTAL_SPEND_CAP_EXCEEDED');
+    expect(String(halt.context.total_cost)).toContain('111.17');
+    expect(registrationPosts(stub.calls).length).toBe(0);
+  } finally {
+    rmSync(net.root, { recursive: true, force: true });
+  }
+});
+
+test('C3: a failed log alone changes allow to deny', async () => {
+  const net = makeNetwork([
+    { siteId: 'site-1', mode: 'new', state: 'approved', domainStatus: 'planned' },
+    { siteId: 'site-2', mode: 'new', state: 'domain_ready', domainStatus: 'purchased' }
+  ], { approval: { max_network_spend: 100, max_account_spend: 1000 } });
+  try {
+    // 88 + 11.17 = 99.17 fits only while the failed 50 stays excluded.
+    purchaseLog(net, 'site-2', { status: 'registered', approval: { approved_at: NOW, approved_by: 'gate:x', registration_cost: 88, currency: 'USD' }, cf_assigned_hosting_account_id: 'acct-a' });
+    purchaseLog(net, 'site-2', { status: 'failed', approval: { approved_at: NOW, approved_by: 'gate:x', registration_cost: 50, currency: 'USD' }, cf_assigned_hosting_account_id: 'acct-a' }, '08-domain', 'superseded-failed.json');
+    const stub = registrarStub({});
+    const outcome = await run(net, stub);
+    expect(outcome.ok).toBe(true);
+    expect(registrationPosts(stub.calls).length).toBe(1);
+  } finally {
+    rmSync(net.root, { recursive: true, force: true });
+  }
+});
+
+test('C3: the recorded account alone changes allow to deny', async () => {
+  const net = makeNetwork([
+    { siteId: 'site-1', mode: 'new', state: 'approved', domainStatus: 'planned' },
+    { siteId: 'site-2', mode: 'new', state: 'domain_ready', domainStatus: 'purchased' }
+  ], { approval: { max_network_spend: 1000, max_account_spend: 100 } });
+  try {
+    // Site-1 buys on acct-a; the 90 already sits on acct-a too, so the
+    // breach exists only if spend is summed under its recorded account.
+    purchaseLog(net, 'site-2', { status: 'registered', approval: { approved_at: NOW, approved_by: 'gate:x', registration_cost: 90, currency: 'USD' }, cf_assigned_hosting_account_id: 'acct-a' });
+    const stub = registrarStub({});
+    const halt = await runHalt(net, stub, 'NETWORK_TOTAL_SPEND_CAP_EXCEEDED');
+    expect(halt.context.account_id).toBe('acct-a');
+    expect(String(halt.context.account_cost)).toContain('101.17');
+    expect(registrationPosts(stub.calls).length).toBe(0);
+  } finally {
+    rmSync(net.root, { recursive: true, force: true });
+  }
+});
+
 // ---------- criterion 4: reconcile from a registering log -----------------
 
 test('C4: registering + recorded succeeded writes registered with no POST', async () => {
@@ -448,7 +519,7 @@ test('C4: an uncompleted or differently named workflow never writes registered',
     try {
       purchaseLog(net, 'site-1', { status: 'registering', approval: { approved_at: NOW, approved_by: 'gate:gate-fixture-1', registration_cost: 11.17, currency: 'USD' } });
       const stub = registrarStub({ status: (domain) => ({ status: 200, body: variant.body(domain) }) });
-      await runHalt(net, stub, 'CF_REGISTRATION_PENDING');
+      await runSiteHalt(net, stub, 'site-1', 'CF_REGISTRATION_PENDING');
       expect(readJson(logPath(net, 'site-1')).status).toBe('registering');
       expect(registrationPosts(stub.calls).length).toBe(0);
     } finally {
@@ -487,7 +558,7 @@ test('C4: unreadable, non-2xx and thrown status reads halt CF_REGISTRATION_PENDI
     try {
       purchaseLog(net, 'site-1', { status: 'registering', approval: { approved_at: NOW, approved_by: 'gate:gate-fixture-1', registration_cost: 11.17, currency: 'USD' } });
       const stub = registrarStub({ status: () => variant });
-      await runHalt(net, stub, 'CF_REGISTRATION_PENDING');
+      await runSiteHalt(net, stub, 'site-1', 'CF_REGISTRATION_PENDING');
       expect(readJson(logPath(net, 'site-1')).status).toBe('registering');
       expect(registrationPosts(stub.calls).length).toBe(0);
     } finally {
@@ -501,9 +572,9 @@ test('C4: workflow failed writes failed and reruns halt until superseded', async
   try {
     purchaseLog(net, 'site-1', { status: 'registering', approval: { approved_at: NOW, approved_by: 'gate:gate-fixture-1', registration_cost: 11.17, currency: 'USD' } });
     const stub = registrarStub({ status: (domain) => ({ status: 200, body: statusWith('failed', domain, { code: 'registrar-rejected' }) }) });
-    await runHalt(net, stub, 'CF_REGISTRATION_REJECTED');
+    await runSiteHalt(net, stub, 'site-1', 'CF_REGISTRATION_REJECTED');
     expect(readJson(logPath(net, 'site-1')).status).toBe('failed');
-    await runHalt(net, stub, 'CF_REGISTRATION_REJECTED');
+    await runSiteHalt(net, stub, 'site-1', 'CF_REGISTRATION_REJECTED');
     expect(registrationPosts(stub.calls).length).toBe(0);
   } finally {
     rmSync(net.root, { recursive: true, force: true });
@@ -514,7 +585,7 @@ test('C4: poll exhaustion never writes registered', async () => {
   const net = makeNetwork([{ siteId: 'site-1', mode: 'new', state: 'approved', domainStatus: 'planned' }]);
   try {
     const stub = registrarStub({ status: (domain) => ({ status: 200, body: statusWith('in_progress', domain) }) });
-    await runHalt(net, stub, 'CF_REGISTRATION_PENDING');
+    await runSiteHalt(net, stub, 'site-1', 'CF_REGISTRATION_PENDING');
     const log = readJson(logPath(net, 'site-1'));
     expect(log.status).toBe('registering');
     expect(registrationPosts(stub.calls).length).toBe(1);
@@ -528,8 +599,9 @@ test('C4: an action_required workflow halts naming the action', async () => {
   try {
     purchaseLog(net, 'site-1', { status: 'registering', approval: { approved_at: NOW, approved_by: 'gate:gate-fixture-1', registration_cost: 11.17, currency: 'USD' } });
     const stub = registrarStub({ status: (domain) => ({ status: 200, body: statusWith('action_required', domain, { action: 'verify_registrant_contact' }) }) });
-    const halt = await runHalt(net, stub, 'CF_REGISTRATION_ACTION_REQUIRED');
-    expect(JSON.stringify(halt.context) + halt.message).toContain('verify_registrant_contact');
+    const halt = await runSiteHalt(net, stub, 'site-1', 'CF_REGISTRATION_ACTION_REQUIRED');
+    const outcome = (halt.site_outcomes ?? []).find((o) => o.site_id === 'site-1');
+    expect(JSON.stringify(outcome?.context ?? {}) + (outcome?.message ?? '')).toContain('verify_registrant_contact');
     expect(readJson(logPath(net, 'site-1')).status).toBe('registering');
     expect(registrationPosts(stub.calls).length).toBe(0);
   } finally {
@@ -706,7 +778,7 @@ test('F2: a succeeded POST still requires the status GET', async () => {
       post: (domain) => ({ status: 201, body: statusSucceededFor(domain) }),
       status: () => ({ status: 404, body: { success: false } })
     });
-    await runHalt(net, stub, 'CF_REGISTRATION_PENDING');
+    await runSiteHalt(net, stub, 'site-1', 'CF_REGISTRATION_PENDING');
     expect(stub.calls.some((call) => call.url.includes('/registration-status'))).toBe(true);
     expect(readJson(logPath(net, 'site-1')).status).toBe('registering');
     expect(registrationPosts(stub.calls).length).toBe(1);
@@ -764,7 +836,7 @@ test('F7: purchase and reconcile retain raw replies and earlier attempts', async
     expect(initial.map((attempt) => attempt.raw_reply)).toEqual([postReply, statusSucceededFor(siteDomain('site-1'))]);
     writeFileSync(logPath(net, 'site-1'), JSON.stringify({ ...registered, status: 'registering' }));
     const pending = registrarStub({ status: () => ({ status: 404, body: { success: false, errors: [{ message: 'not found' }] } }) });
-    await runHalt(net, pending, 'CF_REGISTRATION_PENDING');
+    await runSiteHalt(net, pending, 'site-1', 'CF_REGISTRATION_PENDING');
     const afterPending = (readJson(logPath(net, 'site-1')).registration_response as { attempts: Array<Record<string, unknown>> }).attempts;
     expect(afterPending.slice(0, initial.length)).toEqual(initial);
     expect(afterPending.at(-1)?.response_error).toMatchObject({ status: 404 });
@@ -789,6 +861,37 @@ test('F8: invalid archived spend logs halt before a new registration', async () 
     const halt = await runHalt(net, stub, 'PURCHASE_LOG_INVALID');
     expect(halt.context.file).toBe(archive);
     expect(registrationPosts(stub.calls)).toEqual([]);
+  } finally {
+    rmSync(net.root, { recursive: true, force: true });
+  }
+});
+
+test('F10: every site outcome is recorded and the run ends NETWORK_INCOMPLETE', async () => {
+  const net = makeNetwork([
+    { siteId: 'site-1', mode: 'new', state: 'approved', domainStatus: 'planned' },
+    { siteId: 'site-2', mode: 'new', state: 'approved', domainStatus: 'planned' },
+    { siteId: 'site-3', mode: 'new', state: 'approved', domainStatus: 'planned' }
+  ]);
+  try {
+    const stub = registrarStub({
+      check: (names) => ({
+        status: 200,
+        body: names[0] === siteDomain('site-3')
+          ? domainCheckFor(names[0])
+          : { result: { domains: [{ name: names[0], registrable: false, tier: 'standard', reason: 'domain_unavailable' }] }, success: true }
+      })
+    });
+    const halt = await runHalt(net, stub, 'NETWORK_INCOMPLETE');
+    const outcomes = halt.site_outcomes ?? [];
+    expect(outcomes.map((o) => [o.site_id, o.result, o.code])).toEqual([
+      ['site-1', 'failed', 'PLANNED_DOMAIN_UNAVAILABLE'],
+      ['site-2', 'failed', 'PLANNED_DOMAIN_UNAVAILABLE'],
+      ['site-3', 'done', undefined]
+    ]);
+    // All three sites were checked; only the available one reached the POST.
+    expect(stub.calls.filter((call) => call.url.includes('/registrar/domain-check')).length).toBe(3);
+    expect(registrationPosts(stub.calls).length).toBe(1);
+    expect(ledgerSite(net, 'site-3').domain?.status).toBe('purchased');
   } finally {
     rmSync(net.root, { recursive: true, force: true });
   }
