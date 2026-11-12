@@ -124,19 +124,7 @@ Spokes in a pillar-spoke structure target long-tail keyword variations:
 
 ## Keyword Cannibalization Prevention
 
-### The Problem
-When two or more pages target the same primary keyword, they compete with each other in search results. Google picks one (often the wrong one) and the other loses visibility.
-
-### Prevention Rules
-- **One primary keyword per page** — Every page has exactly one target keyword
-- **Distribute related keywords** — Variations go to different pages in the cluster
-- **Use canonical tags** — If similar pages exist, canonical to the preferred version
-- **Audit regularly** — Check Search Console for pages competing on same queries
-
-### Detection
-- Two pages ranking for the same keyword on different days (rank flipping)
-- Neither page ranking well for the target keyword
-- Search Console shows two URLs for the same query
+See Keyword Ownership in `kit/contracts.md`. It applies to every scope.
 
 ## Common Patterns by Business Model
 

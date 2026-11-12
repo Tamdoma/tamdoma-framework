@@ -67,7 +67,7 @@ Category pages often rank better than individual product pages for generic keywo
 
 - No unique text content (just a grid of products)
 - Identical meta descriptions across categories
-- Thin categories with 1-2 products (merge or remove)
+- A category whose query is the same as its only product's (place the product directly under the parent instead)
 - Category names that are too clever (users cannot find them)
 
 ## Faceted Navigation

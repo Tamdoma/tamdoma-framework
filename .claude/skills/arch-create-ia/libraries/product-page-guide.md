@@ -168,7 +168,6 @@ When a user selects a variant (e.g., changes color), the product images should u
 |-------------|---------|---------|
 | **Primary** | `[product name]` | "Sony WH-1000XM5" |
 | **Secondary** | `buy [product name]` | "buy Sony WH-1000XM5" |
-| **Category** | `[product type]` | "wireless noise-cancelling headphones" |
 | **Long-tail** | `[product name] [attribute]` | "Sony WH-1000XM5 battery life" |
 
 ### Unique Descriptions Are Critical

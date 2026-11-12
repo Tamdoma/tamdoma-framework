@@ -48,13 +48,13 @@ Shop
 For each department, create 3-10 categories:
 - Categories must be distinct and non-overlapping
 - Name categories with common shopping terms
-- Each category should contain at least 3 products (avoid single-product categories)
+- Create a category page only when you can name a query it answers that differs from each of its products. Otherwise place the product directly under its parent (department or Shop) and keep it reachable from Shop.
 
 ```
 Department A
-├── Category 1 (5-20 products)
-├── Category 2 (5-20 products)
-└── Category 3 (5-20 products)
+├── Category 1
+├── Category 2
+└── Category 3
 ```
 
 ### ECOM-1d: Create Subcategories (Deep Catalogs Only)
@@ -65,14 +65,14 @@ For catalogs with 500+ products, add subcategories within categories:
 
 ```
 Category 1
-├── Subcategory A (5-15 products)
-├── Subcategory B (5-15 products)
-└── Subcategory C (5-15 products)
+├── Subcategory A
+├── Subcategory B
+└── Subcategory C
 ```
 
-### ECOM-1e: Assign Products to Categories
+### ECOM-1e: Assign Products to Parents
 
-Assign each product to exactly one category or subcategory:
+Assign each product to exactly one parent (category, subcategory, department or Shop):
 - Every product must have a single canonical home in the taxonomy
 - Products that fit multiple categories are handled via **collections**, not duplicate pages
 - Collections are curated groups (e.g., "Summer Essentials", "Gift Ideas") that reference products without creating duplicate URLs
@@ -114,10 +114,10 @@ Returns:
 
 ## Validation
 
-- [ ] Every product assigned to exactly one category/subcategory
-- [ ] No orphaned products (products without a category)
+- [ ] Every product assigned to exactly one parent (category, subcategory, department or Shop)
+- [ ] No orphaned products: a product directly under its parent is valid when it is reachable from Shop
 - [ ] Consistent depth across similar branches (avoid 1-level and 4-level branches side by side)
 - [ ] No duplicate URLs across the catalog
 - [ ] Departments limited to 3-8 top-level groups
-- [ ] Categories contain at least 3 products each
+- [ ] Every category answers a query that differs from each of its products
 - [ ] Breadcrumb trails are complete and navigable

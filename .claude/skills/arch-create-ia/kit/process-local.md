@@ -90,10 +90,11 @@ Create SERVICE-AREA-COMBO pages for competitive markets (3-level URLs).
 
 ### SAB-6. Assign Target Keywords
 
-- Service Area pages: `[service] [county] ([base location])`
+- Service Area pages: `[business type] [county] ([base location])`
   - Example: "plumber Somerset County (Franklin Township)"
 - Service pages: `[service name]`
-- SERVICE-AREA-COMBO: `[service] [county] ([base location])`
+- SERVICE-AREA-COMBO: `[specific service] [county] ([base location])`
+  - Example: "drain cleaning Somerset County (Franklin Township)"
 
 ### SAB-7. Design Navigation
 

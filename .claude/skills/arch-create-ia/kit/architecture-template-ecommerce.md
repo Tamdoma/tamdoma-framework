@@ -39,7 +39,7 @@ project: [project-name]
 
 ```
 🏠 Home | / | HOME | CUSTOM | "[primary keyword]"
-├── 📂 Shop | /shop/ | CUSTOM | CUSTOM | "shop [brand/category]"
+├── 📂 Shop | /shop/ | CUSTOM | CUSTOM | "[head term or the hub's own keyword]"
 │   ├── 📦 [Department 1] | /shop/[dept-slug]/ | CATEGORY | CATEGORY | "[department keyword]"
 │   │   ├── 📦 [Category 1] | /shop/[dept]/[cat]/ | CATEGORY | CATEGORY | "[category keyword]"
 │   │   │   ├── 🛒 [Product] | /products/[slug]/ | PRODUCT | PRODUCT | "[product name]"

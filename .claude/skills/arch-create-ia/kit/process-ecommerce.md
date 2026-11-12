@@ -96,12 +96,16 @@ Invoke `subroutines/mapping/buying-guides.md`.
 
 ### ECOM-6. Assign Target Keywords
 
-- Product pages: `[product name]`, `buy [product name]`
-- Category pages: `[category name]`, `shop [category]`
-- Collection pages: `[collection theme]`, `best [theme] products`
-- Buying guide pages: `best [category] for [use case]`, `how to choose [product type]`
-- Comparison pages: `[product A] vs [product B]`, `[category] comparison`
-- Functional pages: typically no keyword targeting (noindex or thin optimization)
+Follow Keyword Ownership in `kit/contracts.md`. Give each page the query it answers:
+
+- Category pages: the product type or use shoppers browse ("dutch ovens", "camping cookware").
+- Product pages: the item and its spec ("7 qt cast iron dutch oven").
+- Buying guide pages: the buyer's question ("how to choose a cast iron skillet").
+- Comparison pages: the choice ("enameled vs bare cast iron dutch oven").
+- Collection pages: the theme the collection gathers.
+- Head term: the store's broad query belongs to exactly one of Home or the Shop hub, whichever page answers the broad query. The other page takes its own keyword.
+- SECONDARY pages carry `-` or their own navigational keyword ("[brand] shipping policy").
+- FUNCTIONAL pages carry `-`.
 
 ### ECOM-7. Design Navigation
 
@@ -155,9 +159,12 @@ Use e-commerce emoji set: 🛒 PRODUCT, 📦 CATEGORY, 🏷️ COLLECTION, 📖 
 
 ### Catalog Structure
 - [ ] Catalog taxonomy is consistent (no orphaned products)
-- [ ] Category pages exist for every level of the hierarchy
+- [ ] Every category page answers a query that differs from each of its products; a product without such a category sits directly under its parent and is reachable from Shop
 - [ ] Product URLs are accessible and follow chosen pattern (flat or hierarchical)
 - [ ] Collections cross-link to product pages
+
+### Keywords
+- [ ] Read all keywords as one list: no two indexable rows claim the same query or a page-type variant of it
 
 ### Content-Commerce
 - [ ] Buying guides link to relevant product and category pages
@@ -188,4 +195,4 @@ Use e-commerce emoji set: 🛒 PRODUCT, 📦 CATEGORY, 🏷️ COLLECTION, 📖 
 - No content strategy (only product pages, no guides/comparisons)
 - Functional pages indexed and competing with product pages
 - Deep catalog with no breadcrumb navigation
-- Products orphaned from category pages
+- Products unreachable from Shop

@@ -130,6 +130,12 @@ Services (dropdown):
 [emoji] Page Name | /url/ | TYPE | pageType | "target keyword"
 ```
 
+### Keyword Ownership
+
+- Each indexable URL owns one primary keyword that no other URL holds. A variant that differs only by a page-type word ("X" vs "X guide", "shop X", "buy X") is the same keyword.
+- A noindex page carries `-`.
+- Write every page's keyword in one pass. Then read all keywords as one list and fix any two rows that claim the same query: give the query to the page that answers it, and give the other page the query it answers itself.
+
 ### pageType Values
 
 - `CUSTOM` — Bespoke composition; unique layout per page
