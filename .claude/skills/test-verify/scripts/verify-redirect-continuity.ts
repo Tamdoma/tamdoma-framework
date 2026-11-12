@@ -99,11 +99,19 @@ const isPathLike = (source: string): boolean => {
   return source !== "/" && !segment.includes(".");
 };
 
-const expectedSources = (source: string): string[] => {
+const expectedForms = (source: string, entry: MapEntry, exactUrls: Set<string>): string[] => {
   if (!isPathLike(source)) return [source];
   const base = source.replace(/\/$/, "");
-  return [base, `${base}/`];
+  const targetPath = entry.disposition === "external" ? undefined : normalizePath(entry.target as string).split("?", 1)[0];
+  return [base, `${base}/`].filter((variant) => variant !== targetPath && (variant === source || !exactUrls.has(variant)));
 };
+
+const exactSuggestion = (candidate: string, exactUrls: Set<string>): string | undefined => [
+  `${candidate}/`,
+  candidate.replace(/\/$/, ""),
+  candidate.replace(/\.html$/, ""),
+  candidate.replace(/\/index\.html$/, "/"),
+].find((form) => exactUrls.has(form));
 
 const parseRules = (content: string, errors: string[]): Rule[] => content.split(/\r?\n/)
   .map((line) => line.trim())
@@ -129,21 +137,26 @@ const walkFiles = (root: string): string[] => fs.readdirSync(root, { withFileTyp
     return entry.isDirectory() ? walkFiles(filePath) : [filePath];
   });
 
-const builtTargets = (distRoot: string): Set<string> => {
+interface BuiltTargets {
+  exactUrls: Set<string>;
+  terminalFiles: Set<string>;
+}
+
+const builtTargets = (distRoot: string): BuiltTargets => {
   if (!fs.existsSync(distRoot)) throw new Error(`Built dist directory is missing: ${JSON.stringify({ distRoot })}`);
-  const targets = new Set<string>();
+  const exactUrls = new Set<string>();
+  const terminalFiles = new Set<string>();
   for (const filePath of walkFiles(distRoot)) {
     const relative = path.relative(distRoot, filePath).replace(/\\/g, "/");
-    targets.add(normalizePath(relative));
     if (relative.endsWith("/index.html") || relative === "index.html") {
-      const route = normalizePath(relative.replace(/(^|\/)index\.html$/, ""));
-      targets.add(route);
-      if (route !== "/") targets.add(`${route.replace(/\/$/, "")}/`);
+      exactUrls.add(normalizePath(relative.replace(/(^|\/)index\.html$/, "/")));
     } else if (relative.endsWith(".html")) {
-      targets.add(normalizePath(relative.replace(/\.html$/, "")));
+      exactUrls.add(normalizePath(relative.replace(/\.html$/, "")));
+    } else {
+      terminalFiles.add(normalizePath(relative));
     }
   }
-  return targets;
+  return { exactUrls, terminalFiles };
 };
 
 const stripJsonComments = (content: string): string => content
@@ -223,7 +236,7 @@ interface ApprovedContext {
   expectedRuleSources: Set<string>;
 }
 
-const buildApprovedContext = (approved: ApprovedMap, errors: string[]): ApprovedContext => {
+const buildApprovedContext = (approved: ApprovedMap, exactUrls: Set<string>, errors: string[]): ApprovedContext => {
   const mapBySource = new Map<string, MapEntry>();
   const expectedRuleSources = new Set<string>();
   for (const entry of approved.entries) {
@@ -231,7 +244,7 @@ const buildApprovedContext = (approved: ApprovedMap, errors: string[]): Approved
     if (mapBySource.has(source)) errors.push(`Duplicate approved-map source: ${source}`);
     mapBySource.set(source, entry);
     if (entry.disposition === "redirect" || entry.disposition === "merged" || entry.disposition === "external") {
-      for (const expectedSource of expectedSources(source)) expectedRuleSources.add(expectedSource);
+      for (const form of expectedForms(source, entry, exactUrls)) expectedRuleSources.add(form);
     }
   }
   return { mapBySource, expectedRuleSources };
@@ -247,21 +260,23 @@ interface RedirectValidationContext {
   source: string;
   entry: MapEntry;
   ruleBySource: Map<string, Rule>;
-  targets: Set<string>;
+  exactUrls: Set<string>;
+  terminalFiles: Set<string>;
   errors: string[];
 }
 
 const validateRedirectEntry = (context: RedirectValidationContext): void => {
   const target = context.entry.target as string;
-  for (const expectedSource of expectedSources(context.source)) {
-    const rule = context.ruleBySource.get(expectedSource);
-    if (!rule) context.errors.push(`Missing emitted rule for ${expectedSource}`);
-    else if (rule.target !== target) context.errors.push(`Emitted target mismatch for ${expectedSource}: expected ${target}, got ${rule.target}`);
+  for (const form of expectedForms(context.source, context.entry, context.exactUrls)) {
+    const rule = context.ruleBySource.get(form);
+    if (!rule) context.errors.push(`Missing emitted rule for ${form}`);
+    else if (rule.target !== target) context.errors.push(`Emitted target mismatch for ${form}: expected ${target}, got ${rule.target}`);
   }
   if (/^https:/i.test(target)) return;
-  const normalizedTarget = normalizePath(target).split("?", 1)[0];
-  if (!context.targets.has(normalizedTarget) && !context.targets.has(normalizedTarget.replace(/\/$/, ""))) {
-    context.errors.push(`Redirect target is not terminal in rebuilt dist: ${context.source} -> ${target}`);
+  const targetPath = normalizePath(target).split("?", 1)[0];
+  if (!context.exactUrls.has(targetPath) && !context.terminalFiles.has(targetPath)) {
+    const suggestion = exactSuggestion(targetPath, context.exactUrls);
+    context.errors.push(`Redirect target is not terminal in rebuilt dist: ${context.source} -> ${target}${suggestion === undefined ? "" : `; use ${suggestion}`}`);
   }
 };
 
@@ -269,7 +284,8 @@ interface InventoryEntryValidationContext {
   inventoryEntry: Inventory["entries"][number];
   approved: ApprovedContext;
   ruleBySource: Map<string, Rule>;
-  targets: Set<string>;
+  exactUrls: Set<string>;
+  terminalFiles: Set<string>;
   excluded: string[];
   errors: string[];
 }
@@ -282,11 +298,12 @@ const validateInventoryEntry = (context: InventoryEntryValidationContext): boole
     return false;
   }
   if (entry.disposition === "excluded") context.excluded.push(source);
-  if (entry.disposition === "live-route" && !context.targets.has(source) && !context.targets.has(source.replace(/\/$/, ""))) {
-    context.errors.push(`Live-route source is not present in rebuilt dist: ${source}`);
+  if (entry.disposition === "live-route" && !context.exactUrls.has(source) && !context.terminalFiles.has(source)) {
+    const suggestion = exactSuggestion(source, context.exactUrls);
+    context.errors.push(`Live-route source is not present in rebuilt dist: ${source}${suggestion === undefined ? "" : `; use ${suggestion}`}`);
   }
   if (["redirect", "merged", "external"].includes(entry.disposition)) {
-    validateRedirectEntry({ source, entry, ruleBySource: context.ruleBySource, targets: context.targets, errors: context.errors });
+    validateRedirectEntry({ source, entry, ruleBySource: context.ruleBySource, exactUrls: context.exactUrls, terminalFiles: context.terminalFiles, errors: context.errors });
   }
   return true;
 };
@@ -301,7 +318,8 @@ interface InventoryCoverageContext {
   inventory: Inventory;
   approved: ApprovedContext;
   ruleBySource: Map<string, Rule>;
-  targets: Set<string>;
+  exactUrls: Set<string>;
+  terminalFiles: Set<string>;
   errors: string[];
 }
 
@@ -317,7 +335,8 @@ const validateInventoryCoverage = (context: InventoryCoverageContext): CoverageR
       inventoryEntry,
       approved: context.approved,
       ruleBySource: context.ruleBySource,
-      targets: context.targets,
+      exactUrls: context.exactUrls,
+      terminalFiles: context.terminalFiles,
       excluded,
       errors: context.errors,
     });
@@ -341,9 +360,13 @@ export const verifyRedirectContinuity = (inputs: VerifyInputs): CoverageReport =
   const publicBytes = validateRedirectArtifacts(inputs, errors);
   const rules = parseRules(publicBytes.toString("utf8"), errors);
   const ruleBySource = validateRules(rules, errors);
-  const context = buildApprovedContext(approved, errors);
+  const { exactUrls, terminalFiles } = builtTargets(inputs.distRoot);
+  const context = buildApprovedContext(approved, exactUrls, errors);
   validateEmittedSources(rules, context.expectedRuleSources, errors);
-  const coverage = validateInventoryCoverage({ inventory, approved: context, ruleBySource, targets: builtTargets(inputs.distRoot), errors });
+  for (const rule of rules) {
+    if (exactUrls.has(rule.source)) errors.push(`Emitted rule source shadows a built page: ${rule.source}`);
+  }
+  const coverage = validateInventoryCoverage({ inventory, approved: context, ruleBySource, exactUrls, terminalFiles, errors });
   validateMapInventoryParity(context.mapBySource, coverage.inventorySources, errors);
   if (inputs.wranglerConfigPath) validateWrangler(inputs.wranglerConfigPath, inputs.distRoot, errors);
   return {
