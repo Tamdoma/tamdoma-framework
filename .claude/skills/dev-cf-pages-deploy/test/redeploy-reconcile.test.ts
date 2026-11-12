@@ -190,6 +190,11 @@ test("hash-identical update halts LIVENESS_SETTLE_TIMEOUT when public DNS has no
   const fixture = await setupNetwork("hash-identical-nx", [
     { siteId: "site-1", state: "live", domainStatus: "configured", deployedVersionId: OLD_VERSION, openCycle: "same" },
   ], { liveness: {}, kill_parent_after: null, doh: { "site-1.net-deploy.test": "nxdomain" } });
+  // The fixture's 5s settle budget races the test timeout; an immediate
+  // settle timeout keeps the halt inside the run budget.
+  const config = JSON.parse(await readFile(fixture.configPath, "utf8"));
+  config.infrastructure.liveness_settle_timeout_sec = 0;
+  await writeFile(fixture.configPath, JSON.stringify(config, null, 2) + "\n");
   const run = await runNetworkDeploy(fixture);
   expect(run.exitCode).not.toBe(0);
   expect(run.stderr + run.stdout).toContain("LIVENESS_SETTLE_TIMEOUT");
