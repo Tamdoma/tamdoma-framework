@@ -104,16 +104,8 @@ function committedFiles(sha = 'HEAD'): string[] {
   return out === '' ? [] : out.split('\n').filter(Boolean);
 }
 
-function captureStderr(fn: () => void): string[] {
-  const lines: string[] = [];
-  const orig = console.error;
-  console.error = (...args: unknown[]) => { lines.push(args.map(String).join(' ')); };
-  try {
-    fn();
-  } finally {
-    console.error = orig;
-  }
-  return lines;
+function heldFiles(): Record<string, any> {
+  return ((readHookState(true) as Record<string, unknown>).held_files ?? {}) as Record<string, any>;
 }
 
 interface HandoffOpts {
@@ -340,15 +332,12 @@ test('T3a: a page dirty before the predecessor started stays held', () => {
   const retry = retryHandoff(first);
   admit(retry.rel, retry.handoff);
   writeFactsLog(retry.logPath, [{ id: 'u1', result: 'done' }, { id: 'u2', result: 'done' }]);
-  const lines = captureStderr(() => {
-    completeDispatch(dispatchRecord(retry.rel), { skillName: SKILL, argsPath: retry.rel, handoff: retry.handoff });
-  });
+  completeDispatch(dispatchRecord(retry.rel), { skillName: SKILL, argsPath: retry.rel, handoff: retry.handoff });
 
   expect(committedFiles(), 'only the proven page commits').toEqual([pg('t3a','p1.md')]);
   expect(git(['status', '--porcelain', '-uall', '--', pg('t3a','p-pre.md')]), 'dirty-before page uncommitted').toContain('?? rt-t3a/p-pre.md');
   expect(fs.readFileSync(path.join(project.root, pg('t3a','p-pre.md')), 'utf8'), 'held page keeps bytes').toBe('pred rewrote dirty page\n');
-  expect(lines.some((l) => l.includes(pg('t3a','p-pre.md')) && l.includes('predecessor admission')),
-    'hold names dirty-before-predecessor proof gap, got: ' + JSON.stringify(lines)).toBe(true);
+  expect(String(heldFiles()[pg('t3a','p-pre.md')]?.reason), 'hold names dirty-before-predecessor proof gap').toContain('predecessor admission');
 });
 
 test('T3b: a page whose bytes differ from the predecessor terminal snapshot stays held', () => {
@@ -365,14 +354,11 @@ test('T3b: a page whose bytes differ from the predecessor terminal snapshot stay
   const retry = retryHandoff(first);
   admit(retry.rel, retry.handoff);
   writeFactsLog(retry.logPath, [{ id: 'u1', result: 'done' }, { id: 'u2', result: 'done' }]);
-  const lines = captureStderr(() => {
-    completeDispatch(dispatchRecord(retry.rel), { skillName: SKILL, argsPath: retry.rel, handoff: retry.handoff });
-  });
+  completeDispatch(dispatchRecord(retry.rel), { skillName: SKILL, argsPath: retry.rel, handoff: retry.handoff });
 
   expect(committedFiles(), 'only the matching page commits').toEqual([pg('t3b','p2.md')]);
   expect(fs.readFileSync(path.join(project.root, pg('t3b','p1.md')), 'utf8'), 'mutated page keeps bytes').toBe('mutated between stop and retry\n');
-  expect(lines.some((l) => l.includes(pg('t3b','p1.md')) && l.includes('terminal snapshot')),
-    'hold names the snapshot mismatch, got: ' + JSON.stringify(lines)).toBe(true);
+  expect(String(heldFiles()[pg('t3b','p1.md')]?.reason), 'hold names the snapshot mismatch').toContain('terminal snapshot');
 });
 
 test('T3c: a page claimed by another attempt stays held', () => {
@@ -396,14 +382,11 @@ test('T3c: a page claimed by another attempt stays held', () => {
   expect(Object.keys(readHookState(true).attempt_records ?? {}).length, 'two blocked attempts preserved').toBe(2);
   writeFactsLog(third.logPath, [{ id: 'u1', result: 'done' }]);
   const shaBefore = headSha();
-  const lines = captureStderr(() => {
-    completeDispatch(dispatchRecord(third.rel), { skillName: SKILL, argsPath: third.rel, handoff: third.handoff });
-  });
+  completeDispatch(dispatchRecord(third.rel), { skillName: SKILL, argsPath: third.rel, handoff: third.handoff });
 
   expect(headSha(), 'ambiguous page never commits').toBe(shaBefore);
   expect(fs.readFileSync(path.join(project.root, pg('t3c','p1.md')), 'utf8'), 'page keeps attempt-b bytes').toBe('attempt-b p1\n');
-  expect(lines.some((l) => l.includes(pg('t3c','p1.md')) && l.includes('multiple attempts')),
-    'hold names the ambiguity, got: ' + JSON.stringify(lines)).toBe(true);
+  expect(String(heldFiles()[pg('t3c','p1.md')]?.reason), 'hold names the ambiguity').toContain('multiple attempts');
 });
 
 test('T3d: a predecessor page outside the retry declared outputs stays held', () => {
@@ -420,15 +403,12 @@ test('T3d: a predecessor page outside the retry declared outputs stays held', ()
   admit(retry.rel, retry.handoff);
   write(pg('t3d','other.md'), 'retry other\n');
   writeFactsLog(retry.logPath, [{ id: 'u1', result: 'done' }, { id: 'u2', result: 'done' }]);
-  const lines = captureStderr(() => {
-    completeDispatch(dispatchRecord(retry.rel), { skillName: SKILL, argsPath: retry.rel, handoff: retry.handoff });
-  });
+  completeDispatch(dispatchRecord(retry.rel), { skillName: SKILL, argsPath: retry.rel, handoff: retry.handoff });
 
   const committed = committedFiles().sort();
   expect(committed, 'declared pages commit, dropped page does not').toEqual([pg('t3d','other.md'), pg('t3d','p1.md')]);
   expect(git(['status', '--porcelain', '-uall', '--', pg('t3d','p2.md')]), 'dropped page uncommitted').toContain('?? rt-t3d/p2.md');
-  expect(lines.some((l) => l.includes(pg('t3d','p2.md')) && l.includes('declared outputs')),
-    'hold names outside-declared-outputs, got: ' + JSON.stringify(lines)).toBe(true);
+  expect(String(heldFiles()[pg('t3d','p2.md')]?.reason), 'hold names outside-declared-outputs').toContain('declared outputs');
 });
 
 test('T3e: a page from a predecessor recorded before this change (no snapshot) stays held', () => {
@@ -461,14 +441,11 @@ test('T3e: a page from a predecessor recorded before this change (no snapshot) s
   // Page left unmoved: admission bytes still match, but there is no snapshot to
   // prove the predecessor wrote them — the hold must still name the gap.
   writeFactsLog(retry.logPath, [{ id: 'u1', result: 'done' }]);
-  const lines = captureStderr(() => {
-    completeDispatch(dispatchRecord(retry.rel), { skillName: SKILL, argsPath: retry.rel, handoff: retry.handoff });
-  });
+  completeDispatch(dispatchRecord(retry.rel), { skillName: SKILL, argsPath: retry.rel, handoff: retry.handoff });
 
   expect(committedFiles(), 'legacy page never commits').not.toContain(pg('t3e','p1.md'));
   expect(git(['status', '--porcelain', '-uall', '--', pg('t3e','p1.md')]), 'page uncommitted').toContain('?? rt-t3e/p1.md');
-  expect(lines.some((l) => l.includes(pg('t3e','p1.md')) && l.includes('terminal snapshot')),
-    'hold names the missing snapshot, got: ' + JSON.stringify(lines)).toBe(true);
+  expect(String(heldFiles()[pg('t3e','p1.md')]?.reason), 'hold names the missing snapshot').toContain('terminal snapshot');
 });
 
 // ============================================================================
@@ -494,14 +471,11 @@ test('T4: a transferred page drifted after verification is held by the commit-ti
   // The drift boundary the existing commit-time check owns: bytes change
   // after the verified freeze, observed at the phase-close commit.
   write(pg('t4','p1.md'), 'drifted after verification\n');
-  const lines = captureStderr(() => {
-    const resolution = resolveCheckpointGate({ action: 'approve' });
-    expect(resolution.status, 'gate resolves').toBe('resolved');
-    expect(resolution.advancement?.status, 'phase advanced').toBe('advanced');
-  });
+  const resolution = resolveCheckpointGate({ action: 'approve' });
+  expect(resolution.status, 'gate resolves').toBe('resolved');
+  expect(resolution.advancement?.status, 'phase advanced').toBe('advanced');
 
-  expect(lines.some((l) => l.includes(pg('t4','p1.md')) && l.includes('drift')),
-    'drift hold names the page, got: ' + JSON.stringify(lines)).toBe(true);
+  expect(String(heldFiles()[pg('t4','p1.md')]?.reason), 'drift hold names the page').toContain('drift');
   expect(git(['show', 'HEAD:rt-t4/p1.md']), 'HEAD keeps verified bytes').toBe('pred p1');
   expect(fs.readFileSync(path.join(project.root, pg('t4','p1.md')), 'utf8'), 'worktree keeps drift bytes').toBe('drifted after verification\n');
 });
@@ -523,13 +497,10 @@ test('T5: an unrelated untracked file under the retry roots still holds as chang
   admit(retry.rel, retry.handoff);
   write(pg('t5','stray.md'), 'retry touched stray\n');
   writeFactsLog(retry.logPath, [{ id: 'u1', result: 'done' }, { id: 'u2', result: 'done' }]);
-  const lines = captureStderr(() => {
-    completeDispatch(dispatchRecord(retry.rel), { skillName: SKILL, argsPath: retry.rel, handoff: retry.handoff });
-  });
+  completeDispatch(dispatchRecord(retry.rel), { skillName: SKILL, argsPath: retry.rel, handoff: retry.handoff });
 
   expect(committedFiles(), 'only the proven page commits').toEqual([pg('t5','p1.md')]);
-  expect(lines.some((l) => l.includes(pg('t5','stray.md')) && l.includes('untracked')),
-    'unrelated hold still prints, got: ' + JSON.stringify(lines)).toBe(true);
+  expect(String(heldFiles()[pg('t5','stray.md')]?.reason), 'unrelated hold still listed').toContain('untracked');
 });
 
 // ============================================================================
@@ -549,14 +520,11 @@ test('T7: a replaced unfinished predecessor leaves no snapshot and its page stay
   expect(ar.terminal_snapshot, 'no terminal snapshot exists').toBeUndefined();
 
   writeFactsLog(retry.logPath, [{ id: 'u1', result: 'done' }]);
-  const lines = captureStderr(() => {
-    completeDispatch(dispatchRecord(retry.rel), { skillName: SKILL, argsPath: retry.rel, handoff: retry.handoff });
-  });
+  completeDispatch(dispatchRecord(retry.rel), { skillName: SKILL, argsPath: retry.rel, handoff: retry.handoff });
 
   expect(committedFiles(), 'nothing transfers from a never-terminal predecessor').not.toContain(pg('t7','p1.md'));
   expect(git(['status', '--porcelain', '-uall', '--', pg('t7','p1.md')]), 'page uncommitted').toContain('?? rt-t7/p1.md');
-  expect(lines.some((l) => l.includes(pg('t7','p1.md')) && l.includes('terminal snapshot')),
-    'hold names the missing snapshot, got: ' + JSON.stringify(lines)).toBe(true);
+  expect(String(heldFiles()[pg('t7','p1.md')]?.reason), 'hold names the missing snapshot').toContain('terminal snapshot');
 });
 
 // ============================================================================
@@ -577,14 +545,11 @@ test('T8: a predecessor admitted under another phase entry transfers nothing', (
   const retry = retryHandoff(first);
   admit(retry.rel, retry.handoff);
   writeFactsLog(retry.logPath, [{ id: 'u1', result: 'done' }]);
-  const lines = captureStderr(() => {
-    completeDispatch(dispatchRecord(retry.rel), { skillName: SKILL, argsPath: retry.rel, handoff: retry.handoff });
-  });
+  completeDispatch(dispatchRecord(retry.rel), { skillName: SKILL, argsPath: retry.rel, handoff: retry.handoff });
 
   expect(committedFiles(), 'another entry\'s page never transfers').not.toContain(pg('t8','p1.md'));
   expect(git(['status', '--porcelain', '-uall', '--', pg('t8','p1.md')]), 'page uncommitted').toContain('?? rt-t8/p1.md');
-  expect(lines.some((l) => l.includes(pg('t8','p1.md')) && l.includes('work identity')),
-    'hold names the identity gap, got: ' + JSON.stringify(lines)).toBe(true);
+  expect(String(heldFiles()[pg('t8','p1.md')]?.reason), 'hold names the identity gap').toContain('work identity');
 });
 
 // ============================================================================
@@ -603,15 +568,12 @@ test('T9: a hash-matching predecessor page whose work item the retry did not ver
   const retry = retryHandoff(first);
   admit(retry.rel, retry.handoff);
   writeFactsLog(retry.logPath, [{ id: 'u1', result: 'done' }, { id: 'u2', result: 'failed' }]);
-  const lines = captureStderr(() => {
-    completeDispatch(dispatchRecord(retry.rel), { skillName: SKILL, argsPath: retry.rel, handoff: retry.handoff });
-  });
+  completeDispatch(dispatchRecord(retry.rel), { skillName: SKILL, argsPath: retry.rel, handoff: retry.handoff });
 
   expect(committedFiles(), 'only the covered page commits').toEqual([pg('t9','p1.md')]);
   expect(git(['status', '--porcelain', '-uall', '--', pg('t9','p2.md')]), 'uncovered page uncommitted').toContain('?? rt-t9/p2.md');
   expect(fs.readFileSync(path.join(project.root, pg('t9','p2.md')), 'utf8'), 'uncovered page keeps predecessor bytes').toBe('pred p2\n');
-  expect(lines.some((l) => l.includes(pg('t9','p2.md')) && l.includes('not covered')),
-    'hold names the coverage gap, got: ' + JSON.stringify(lines)).toBe(true);
+  expect(String(heldFiles()[pg('t9','p2.md')]?.reason), 'hold names the coverage gap').toContain('not covered');
 });
 
 
@@ -635,13 +597,10 @@ test('F1: a failed predecessor admission baseline cannot authorize pre-existing 
   admit(retry.rel, retry.handoff);
   writeFactsLog(retry.logPath, [{ id: 'u1', result: 'done' }]);
   const before = headSha();
-  const lines = captureStderr(() => {
-    completeDispatch(dispatchRecord(retry.rel), { skillName: SKILL, argsPath: retry.rel, handoff: retry.handoff });
-  });
+  completeDispatch(dispatchRecord(retry.rel), { skillName: SKILL, argsPath: retry.rel, handoff: retry.handoff });
 
   expect(headSha(), 'pre-existing page never commits').toBe(before);
   expect(git(['status', '--porcelain', '-uall', '--', pg('baseline-error','p1.md')])).toContain('?? rt-baseline-error/p1.md');
   expect(fs.readFileSync(path.join(project.root, pg('baseline-error','p1.md')), 'utf8')).toBe('pre-existing user bytes\n');
-  expect(lines.some((line) => line.includes(pg('baseline-error','p1.md')) && line.includes('baseline')),
-    'hold names missing admission baseline proof, got: ' + JSON.stringify(lines)).toBe(true);
+  expect(String(heldFiles()[pg('baseline-error','p1.md')]?.reason), 'hold names missing admission baseline proof').toContain('baseline');
 });
