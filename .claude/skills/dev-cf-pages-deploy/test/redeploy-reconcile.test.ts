@@ -1185,3 +1185,27 @@ test("preflight failure keeps 09-deploy and the recorded deploy log path in plac
   expect(existsSync(row.deploy_log as string)).toBe(true);
   expect(existsSync(path.join(deployDir, "deploy_error.json"))).toBe(true);
 });
+
+test("cleanup after a changed dist validates the missing snapshot on the next run", async () => {
+  const fixture: NetFixture = await setupNetwork("cleanup-changed-dist", [
+    { siteId: "site-1", state: "live", domainStatus: "configured", deployedVersionId: OLD_VERSION, deployedDistHash: "current", openCycle: "older" },
+  ]);
+  await writePending(fixture, "site-1");
+  await mutateWorkerState(fixture, (workers) => activateVersion(workers, fixture.workerName("site-1"), NEW_VERSION, ATTEMPT));
+  await writeDeployLog(fixture, "site-1", NEW_VERSION, await fixture.buildRecordHash("site-1"));
+  await updateNetworkLedger(fixture.ledgerPath, (ledger) => closeCycleSite(ledger, "cycle-1", "site-1", "deployed"));
+  await rebuildSite(fixture, "site-1");
+  const ledgerBefore: string = await readFile(fixture.ledgerPath, "utf8");
+
+  const first: Awaited<ReturnType<typeof runNetworkDeploy>> = await runNetworkDeploy(fixture);
+  expect(first.exitCode).toBe(0);
+  expect(existsSync(pendingPath(fixture, "site-1"))).toBe(false);
+  expect(await readFile(fixture.ledgerPath, "utf8")).toBe(ledgerBefore);
+  expect(await snapshotRevisions(fixture, "site-1")).toEqual([]);
+
+  const second: Awaited<ReturnType<typeof runNetworkDeploy>> = await runNetworkDeploy(fixture);
+  expect(second.exitCode).toBe(1);
+  expect(second.stderr + second.stdout).toContain("SNAPSHOT_SOURCE_CHANGED");
+  expect(await snapshotRevisions(fixture, "site-1")).toEqual([]);
+  expect(await wranglerCalls(fixture, /^(deploy|versions upload|versions deploy) /)).toHaveLength(0);
+});
