@@ -44,6 +44,7 @@ phases:
     inputs:
       approved_redirect_map_path: /.spec/workspaces/[workspace]/deliverables/development/redirect-continuity/[project]/approved-redirect-map.json
       public_redirects_path: website/public/_redirects
+      pages_root: website/src/pages
     route: emission
   - name: redirect-rebuild
     skill: dev-build-astro

@@ -90,7 +90,7 @@ Own the decision-to-rule transformation for launch redirect continuity. This ski
 |---|---|---|---|---|---|
 | `phases/propose-map` | Normalize authored decisions, then merge the canonical JSON, crawled inventory, and assembled routes into a complete proposal. | Redirect review needs a deterministic starting map. | ordered-only | existing_url_inventory_path, mapping_decisions_authoring_path, mapping_decisions_path, pages_root | proposed_redirect_map_path |
 | `phases/review-and-freeze` | Re-normalize edited decisions, rebuild and validate the proposal, itemize review evidence, and freeze the approved map. | The operator is reviewing every non-live prior URL at a checkpoint. | ordered-only | inventory, decisions authoring and JSON paths, pages_root, proposal path | approved_redirect_map_path |
-| `phases/emit-map` | Render the approved map into deterministic Cloudflare static redirect rules. | The frozen map is ready for the next Astro rebuild. | ordered-only | approved_redirect_map_path | public_redirects_path |
+| `phases/emit-map` | Render the approved map into deterministic Cloudflare static redirect rules. | The frozen map is ready for the next Astro rebuild. | ordered-only | approved_redirect_map_path, pages_root | public_redirects_path |
 
 ## Dispatch
 
@@ -104,7 +104,7 @@ Load and validate the handoff before any work. A resolved route with entries run
 - Require a reason for every `redirect`, `merged`, and `external` entry.
 - Require an itemized operator confirmation and reason for every `excluded` entry.
 - Never write an approved map while any entry is `unresolved`.
-- Never emit identity redirects for `live-route` or `excluded` entries.
+- Never emit identity redirects for `live-route` or `excluded` entries, a form equal to the row's same-site target, or the twin slash form of a static route read from `pages_root`.
 - Count the final rendered non-comment rules after slash-variant expansion and halt above 2,000.
 - Never invoke a site build command; build ownership remains with `dev-build-astro`.
 
