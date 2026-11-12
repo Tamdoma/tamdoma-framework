@@ -153,7 +153,7 @@ export const assertWranglerVersion = async (expected: string, projectRoot: strin
     halt("WRANGLER_NOT_INSTALLED", `project-local wrangler not found at ${probe.bin}; add wrangler to the project devDependencies and install`, "validation/preflight", { wrangler_bin: probe.bin });
   }
   if (probe.status === "failed") {
-    halt("WRANGLER_VERSION_MISMATCH", redact(probe.stderr || `wrangler --version exited ${probe.exitCode}`), "validation/preflight", { exit_code: probe.exitCode });
+    halt("WRANGLER_VERSION_MISMATCH", redact(probe.stderr || probe.stdout), "validation/preflight", { exit_code: probe.exitCode });
   }
   if (probe.status === "mismatch") {
     halt("WRANGLER_VERSION_MISMATCH", `expected ${expected}, got ${probe.reported}`, "validation/preflight", { expected, actual: probe.reported });

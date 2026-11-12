@@ -23,7 +23,7 @@ export const wranglerRoot = (): string => process.env[WRANGLER_ROOT_ENV] ?? repo
 export type WranglerProbe =
   | { status: 'ok'; bin: string; version: string }
   | { status: 'missing'; bin: string }
-  | { status: 'failed'; bin: string; exitCode: number; stderr: string }
+  | { status: 'failed'; bin: string; exitCode: number; stdout: string; stderr: string }
   | { status: 'mismatch'; bin: string; expected: string; reported: string };
 
 export const wranglerBin = (root: string): string => join(root, 'node_modules', '.bin', 'wrangler');
@@ -47,7 +47,7 @@ export const resolveWrangler = async (input: {
     new Response(proc.stderr).text(),
     proc.exited,
   ]);
-  if (exitCode !== 0) return { status: 'failed', bin, exitCode, stderr };
+  if (exitCode !== 0) return { status: 'failed', bin, exitCode, stdout, stderr };
   const reported = parseVersion(stdout);
   if (reported !== input.expected) return { status: 'mismatch', bin, expected: input.expected, reported };
   return { status: 'ok', bin, version: reported };
