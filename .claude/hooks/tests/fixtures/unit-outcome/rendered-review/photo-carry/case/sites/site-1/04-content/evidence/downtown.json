@@ -1,0 +1,13 @@
+{
+  "slug": "tucson-s1-areas/downtown",
+  "weaver_seed": "site-1-tucson-s1-areas/downtown",
+  "run_id": "u6-weave-run",
+  "generation": {
+    "source": "session",
+    "session_id": "u6-session",
+    "tool_use_id": "u6-site-1-tucson-s1-areas/downtown",
+    "body_sha256": "c0ccf90011041edd7483d36592d551a8edab635a9602648158ab967965c4a903"
+  },
+  "anchor_judgments_body_sha256": "c0ccf90011041edd7483d36592d551a8edab635a9602648158ab967965c4a903",
+  "anchor_judgments": []
+}

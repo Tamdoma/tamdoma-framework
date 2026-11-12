@@ -1,0 +1,191 @@
+{
+  "_schema_version": "1.0.0",
+  "site_id": "site-1",
+  "build_record_hash": "42522a7a3b1f50be00494919296d7e7b1f11c4fec6eec8993b18932596b2a1e6",
+  "dist_tree_hash": "cca49177e54f3b49eedb526cdbf66ba036d003c0aa44a3e1e00b67beb9ee9152",
+  "capture_manifest_hash": "7356743d45840903baea650523871ebf83eccfcf6e37e0ecb3b3ba9a6137081f",
+  "review_session_id": "u6-review-site-1",
+  "p1": [
+    {
+      "url_path": "/",
+      "width": 360,
+      "state": "default",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/",
+      "width": 1440,
+      "state": "default",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/",
+      "width": 390,
+      "state": "menu-open",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/",
+      "width": 360,
+      "state": "header",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/",
+      "width": 390,
+      "state": "header",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/",
+      "width": 1024,
+      "state": "header",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/",
+      "width": 1440,
+      "state": "header",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/tucson-s1-jobs",
+      "width": 360,
+      "state": "default",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/tucson-s1-jobs",
+      "width": 1440,
+      "state": "default",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/tucson-s1-areas",
+      "width": 360,
+      "state": "default",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/tucson-s1-areas",
+      "width": 1440,
+      "state": "default",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/tucson-s1-areas/downtown",
+      "width": 360,
+      "state": "default",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/tucson-s1-areas/downtown",
+      "width": 1440,
+      "state": "default",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/tucson-s1-about",
+      "width": 360,
+      "state": "default",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/tucson-s1-about",
+      "width": 1440,
+      "state": "default",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/contact",
+      "width": 360,
+      "state": "default",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/contact",
+      "width": 1440,
+      "state": "default",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/contact/thank-you",
+      "width": 360,
+      "state": "default",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/contact/thank-you",
+      "width": 1440,
+      "state": "default",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/contact/thank-you",
+      "width": 1440,
+      "state": "scrolled",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/tucson-s1-jobs/drain-clear",
+      "width": 360,
+      "state": "default",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/tucson-s1-jobs/drain-clear",
+      "width": 1440,
+      "state": "default",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/404",
+      "width": 360,
+      "state": "default",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/404",
+      "width": 1440,
+      "state": "default",
+      "result": "pass",
+      "evidence": []
+    }
+  ],
+  "result": "pass",
+  "findings": [],
+  "photos": [
+    {
+      "entry_index": 0,
+      "url_path": "/",
+      "asset_href": "/assets/index.934e64314e0f5bd1.webp",
+      "rule_version": "1.0.0",
+      "result": "pass",
+      "shows": "a person reading at a kitchen table beside a window; a home setting, not presented as the business's own premises or staff",
+      "input_key": "4ccd73eea272dbdd0a079de22faee2d1aafb53b90d0bf134d895f449c70c45b6"
+    }
+  ]
+}

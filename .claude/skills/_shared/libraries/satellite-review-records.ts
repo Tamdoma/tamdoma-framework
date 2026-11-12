@@ -551,7 +551,7 @@ const PHOTO_CARRY_SCHEMA = {
     no_carry_reason: { type: ["string", "null"], minLength: 1 },
   },
 };
-const validatePhotoCarry = new Ajv2020({ allErrors: true, strict: false }).compile(PHOTO_CARRY_SCHEMA);
+const validatePhotoCarry = new Ajv2020({ allErrors: true, strict: false }).compile<PhotoCarry>(PHOTO_CARRY_SCHEMA);
 
 export function photoCarryPath(siteRoot: string): string {
   return path.join(siteRoot, "08-review", "photo-carry.json");
@@ -617,7 +617,7 @@ export function parsePhotoCarry(siteRoot: string): PhotoCarry {
       (validatePhotoCarry.errors ?? []).map((error) => `${error.instancePath || "/"} ${error.message}`).join(", "),
     );
   }
-  return value as PhotoCarry;
+  return value;
 }
 
 // The single writer of site-review.json. With photos.json entries, carried

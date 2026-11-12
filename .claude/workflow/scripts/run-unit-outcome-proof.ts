@@ -480,6 +480,7 @@ const renderedCaseSeed = (consumer: string | null): { seed: KindSeed; kase: Rend
   const manifestRel = reviewDirRel + '/review-manifest.yaml';
   const assignmentsRel = reviewDirRel + '/_batch-assignments.yaml';
   const hasPrior = fs.existsSync(path.join(kase.dir, 'sites', kase.reviewed, '08-review/prior-review.json'));
+  const hasPhotos = fs.existsSync(path.join(kase.dir, 'sites', kase.reviewed, '06-images/photos.json'));
 
   if (consumer !== null) {
     seedRenderedReviewCase(consumer, kase);
@@ -506,6 +507,7 @@ const renderedCaseSeed = (consumer: string | null): { seed: KindSeed; kase: Rend
         path: itemPath,
         output_path: itemPath,
         spec_path: netRel + '/' + kase.reviewed + '/08-review/capture/manifest.json',
+        carry_path: hasPhotos ? netRel + '/' + kase.reviewed + '/08-review/photo-carry.json' : null,
         ...(hasPrior ? { review_only: true } : {}),
       },
     },

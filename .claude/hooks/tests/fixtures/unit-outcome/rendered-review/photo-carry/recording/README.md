@@ -1,0 +1,40 @@
+# rendered-review / photo-carry
+
+Recorded live run of the rendered review with a carried photo verdict: one real
+`test-rendered-satellite-batch` worker dispatched through `meta-batch-slot-1` inside the acceptance
+consumer, its batch log, and the evaluator dispositions that run recorded.
+
+## Case
+
+`../case/` reuses the anonymized `distinct-15` trees for `site-1` (reviewed) and `site-2` (peer),
+without `07-build/favicon-assignment.json`. `site-1` carries three photos made locally with
+`magick` from hand-written SVG:
+
+- entry 0 `index/reader-scene.webp` on `/`: a person reading at a kitchen table. The prior review
+  holds its pass verdict, so the seeded `08-review/photo-carry.json` carries it.
+- entry 1 `drain-clear/beach-runner.webp` on `/tucson-s1-jobs/drain-clear`: a runner on a beach,
+  judged and expected to fail relevance with a `failure` and no `photo` finding.
+- entry 2 `tucson-s1-jobs/pipe-wrench.webp` on `/tucson-s1-jobs`: an inline style positions it over
+  the body text at every width, the page-level defect expected as a `photo` finding with a failing
+  P1 entry.
+
+`site-1/08-review/capture/` was captured from the assembled dist with `captureSite` in an isolated
+scratch root (request hosts normalized as `build-review-cases.ts` does); `site-2`'s capture is
+`distinct-15`'s. The seeder rebinds every stored hash and the prior verdict's `input_key`.
+
+## Contents
+
+- `evidence.json`, `handoff.json`, `log.md`, `seeded-files.json` + `files/`, `agent-*.jsonl`: as
+  in `../../distinct-15/recording/README.md`.
+
+## Re-record
+
+```
+bun .claude/workflow/scripts/run-unit-outcome-proof.ts --kind rendered-review --case .claude/hooks/tests/fixtures/unit-outcome/rendered-review/photo-carry/case
+```
+
+## Replay
+
+`photo-carry.test.ts` (C7b) seeds the case, copies the recorded `site-review.json` in and checks
+the carried verdict, the relevance fail, the broken-photo finding and `requirePhotoVerdicts`.
+`check-unit-outcome-proof.test.ts` replays the evaluator dispositions.

@@ -1,0 +1,5 @@
+name: photo-carry
+network_id: u8-photo-carry-net
+reviewed: site-1
+expected:
+  result: fail

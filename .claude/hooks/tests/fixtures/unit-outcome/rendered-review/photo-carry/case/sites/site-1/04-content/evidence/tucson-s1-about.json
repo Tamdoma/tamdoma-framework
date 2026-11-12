@@ -1,0 +1,13 @@
+{
+  "slug": "tucson-s1-about",
+  "weaver_seed": "site-1-tucson-s1-about",
+  "run_id": "u6-weave-run",
+  "generation": {
+    "source": "session",
+    "session_id": "u6-session",
+    "tool_use_id": "u6-site-1-tucson-s1-about",
+    "body_sha256": "32de6fd44bb0b3269931ad8bb47c9753735df5bb75e108c228cd1c3c0b97b98f"
+  },
+  "anchor_judgments_body_sha256": "32de6fd44bb0b3269931ad8bb47c9753735df5bb75e108c228cd1c3c0b97b98f",
+  "anchor_judgments": []
+}
