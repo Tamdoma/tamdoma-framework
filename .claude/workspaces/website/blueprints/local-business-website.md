@@ -204,6 +204,15 @@ phases:
     checkpoint: false
     scope: forms-declaration
     route: finalize/forms-declaration
+  - name: development-build-verify
+    skill: dev-build-astro
+    checkpoint: false
+    scope: build-verify
+    inputs:
+      forms_path: /.spec/workspaces/[workspace]/deliverables/development/forms/forms.yaml
+      analytics_config_path: /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml
+      font_delivery_path: /.spec/workspaces/[workspace]/deliverables/design/components/[project]/_font-delivery.json
+    route: build-verify
   - name: development-render-verify
     skill: test-verify
     checkpoint: false
@@ -567,6 +576,7 @@ content-writing (no checkpoint)
 | `development-page-assembly` | dev-assemble-batch | page-assembly | No |
 | `development-page-assembly-finalize` | dev-build-astro | page-assembly-finalize | No |
 | `development-forms-declaration` | dev-build-astro | forms-declaration | No |
+| `development-build-verify` | dev-build-astro | skill | No |
 | `development-render-verify` | test-verify | verification | No |
 | `seo-validation` | test-audit-technical-seo | validation | No |
 | `deployment-prep` | dev-cf-workers-deploy | prep | Yes |
@@ -1598,7 +1608,8 @@ Before dispatch, the orchestrator asks the operator "Apply analytics changes to 
 | `local-business-foundation-page-handoff` | development-foundation-component-verify | development-page-assembly-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-022 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-page-assembly-fidelity-source` | mockups-refine | development-page-assembly-prep | .claude/workflow/skill-dependencies.yaml | .claude/skills/dev-build-astro/subroutines/prep/compute-batch-assignments.md | hook | hook | handoff-resolver | PCC-LBW-930 | .claude/hooks/infrastructure/handoff-resolver.ts |
 | `local-business-assembly-forms-handoff` | development-page-assembly-finalize | development-forms-declaration | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-030 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `local-business-page-render-handoff` | development-forms-declaration | development-render-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-023 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-forms-build-verify-handoff` | development-forms-declaration | development-build-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-939 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-page-render-handoff` | development-build-verify | development-render-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-023 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-render-seo-validation-handoff` | development-render-verify | seo-validation | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-024 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-seo-deployment-handoff` | seo-validation | deployment-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-025 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-deployment-prep-bringup-handoff` | deployment-prep | deployment-bringup | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-928 | .claude/hooks/validation/validate-handoff-schema.ts |

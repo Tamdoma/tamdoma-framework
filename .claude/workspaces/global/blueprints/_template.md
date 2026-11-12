@@ -15,6 +15,14 @@ phases:
     skill: prefix-skill-name
     checkpoint: false
     route: <route-name>
+  - name: development-forms-declaration
+    skill: dev-build-astro
+    checkpoint: false
+    route: finalize/forms-declaration
+  - name: development-build-verify
+    skill: dev-build-astro
+    checkpoint: false
+    route: build-verify
   - name: resumed-phase-startup
     skill: admin-project-status
     checkpoint: false
@@ -114,6 +122,15 @@ phases:
     checkpoint: false
     scope: forms-declaration
     route: finalize/forms-declaration
+  - name: development-build-verify
+    skill: dev-build-astro
+    checkpoint: false
+    scope: build-verify
+    inputs:
+      forms_path: /.spec/workspaces/[workspace]/deliverables/development/forms/forms.yaml
+      analytics_config_path: /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml
+      font_delivery_path: /.spec/workspaces/[workspace]/deliverables/design/components/[project]/_font-delivery.json
+    route: build-verify
   - name: development-render-verify
     skill: test-verify
     scope: render
@@ -194,6 +211,7 @@ Declare every cross-phase promise here before a downstream phase relies on it. U
 | `template-operator-invariants` | delegated-phase | hard-pinned-phase | - | - | handoff-schema | hook | validate-handoff-schema | PCC-INV-001 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `section-shape-alignment` | delegated-phase | hard-pinned-phase | - | - | framework-verify | framework-verify-script | framework:verify | SCA-TPL-001 | .claude/hooks/scripts/scan-section-shape-alignment.ts |
 | `template-parallelizable-skill-spawn-handoff` | delegated-phase | hard-pinned-phase | - | - | hook | hook | validate-parallel-execution | PXM-TPL-001 | .claude/hooks/validation/validate-parallel-execution.ts |
+| `template-forms-build-verify-handoff` | development-forms-declaration | development-build-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-TPL-002 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `resume-state-park-and-dispatch` | resumed-phase-startup | next-phase-dispatch | - | - | hook | hook | validate-orchestrator-work | PCC-RST-001 | .claude/hooks/validation/validate-orchestrator-work.ts |
 
 Upkeep owner for the section-shape-alignment row: `meta-create-blueprint; meta-update-skill-subroutines`.

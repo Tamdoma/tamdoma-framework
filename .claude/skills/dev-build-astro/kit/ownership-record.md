@@ -24,7 +24,7 @@ Owner = the blueprint phase whose dev-build-astro route runs the subroutine. Rou
 | `phases/media-asset-integration` | development-data-extraction-finalize | same | same | D&R log 2026-09-09-dr-maintenance-data-extraction-finalize.md (Step 2) |
 | `phases/image-prop-wiring` | development-data-extraction-finalize | same | same | skill text |
 | `phases/team-data-integration` | development-data-extraction-finalize | same | same | D&R log 2026-09-09-dr-maintenance-data-extraction-finalize.md (Step 3 skipped, no team_data_path) |
-| `phases/build-verify` | development-page-assembly-finalize | same | same | D&R log 2026-09-10-dr-maintenance-page-assembly-finalize.md (npx astro build, exit 0) |
+| `phases/build-verify` | development-page-assembly-finalize and development-build-verify | same | same | D&R log 2026-09-10-dr-maintenance-page-assembly-finalize.md (npx astro build, exit 0) |
 | `phases/post-build-gate` | development-page-assembly-finalize | same | same | D&R log 2026-09-10-dr-maintenance-page-assembly-finalize.md (dist verification) |
 | `phases/version-migration` | default/direct | same | same | skill text |
 | `phases/whole-skill-default` | default route / direct mode | same | same | skill text |
