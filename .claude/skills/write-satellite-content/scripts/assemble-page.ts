@@ -51,6 +51,7 @@ import {
   runReviewPageChecks,
   serializeMarkdownDocument,
   sha256,
+  linkRouteFindings,
   unknownProperNoun,
   type AnchorJudgment,
   type ClaimBinding,
@@ -61,6 +62,7 @@ import {
   type TopicBinding,
 } from './content-weaver-contract';
 import { checkRankedList, type RankedWindow } from '../../_shared/libraries/ranked-window';
+import { loadSitemap } from '../../arch-differentiate-satellite-anatomy/scripts/sitemap-contract';
 import { FINDING_RECORDS, parseEmittedCode, type RepairableCode, type RepairKind } from './finding-records';
 import { readPlanCitations } from '../../_shared/scripts/site-draws';
 import { networkConfigPath } from '../../../workspaces/seo/satellite-network/lib/network-paths';
@@ -302,6 +304,11 @@ function assemble(briefPath: string, bodyPath: string): number {
   // citations sit at 00-network under the artifact root, and the network
   // config lands under the spec root keyed by the artifact root's name.
   const siteRoot = dirname(contentDir);
+  // The sitemap's url_path list is the internal-link route set; a site
+  // record without 03-ia contributes no set and skips the check, while a
+  // malformed one halts through loadSitemap's own stop.
+  const sitemapPath = join(siteRoot, '03-ia', 'sitemap.json');
+  const routes = existsSync(sitemapPath) ? loadSitemap(sitemapPath).pages.map((page) => page.url_path) : null;
   const networkArtifactRoot = dirname(siteRoot);
   const networkId = basename(networkArtifactRoot);
   const citationsPath = join(networkArtifactRoot, '00-network', 'citations.json');
@@ -522,6 +529,17 @@ function assemble(briefPath: string, bodyPath: string): number {
       }
     }
   }
+  // Route-exact membership for every internal link: the final body's
+  // schemeless targets must be sitemap url_paths byte-for-byte, with the
+  // page's own route resolving fragment-only and same-page links.
+  const finalParas = paragraphs(finalBody);
+  if (routes !== null) {
+    const rawPath = brief.url_path;
+    const ownRoute = rawPath === '' ? '/' : (rawPath !== '/' && rawPath.endsWith('/') ? rawPath.slice(0, -1) : rawPath);
+    for (const row of linkRouteFindings(ownRoute, routes, finalBody)) {
+      addFinding('link_target_not_route', urlParagraph(finalParas, row.target), row.target + (row.suggested_route === null ? '' : ' -> ' + row.suggested_route));
+    }
+  }
   if (findings.length > 0) return emitFindings();
   // Anchor judgments cover the final body; paragraph diagnostics come from the
   // same multiset comparison as validateAnchorJudgments.
@@ -533,7 +551,6 @@ function assemble(briefPath: string, bodyPath: string): number {
   }
   const linkCounts = new Map<string, number>();
   const linkParas = new Map<string, number[]>();
-  const finalParas = paragraphs(finalBody);
   for (const link of bodyLinks(finalBody)) {
     const key = link.anchor_text + ' -> ' + link.target_url;
     linkCounts.set(key, (linkCounts.get(key) ?? 0) + 1);

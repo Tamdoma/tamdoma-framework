@@ -80,6 +80,10 @@ export function pageBrief(
     ...(fields.subject === undefined ? {} : { subject: fields.subject }),
     schema_payload_path: '02-schema/schema.json',
     dilutors: inputs.dilutorsBySlug.get(fields.slug) ?? [],
+    // Writer guidance, uniformly present on every brief: the sitemap routes
+    // a body link may copy as its target, spelled exactly as membership
+    // requires.
+    routes: inputs.sitemap.pages.map((p) => ({ slug: p.slug, title: p.display_title, url_path: p.url_path })),
     ...(HUB_KINDS.has(kind)
       ? {
           children: sitemapChildren(inputs.sitemap, urlPath).map((child) => ({

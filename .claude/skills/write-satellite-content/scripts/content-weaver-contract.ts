@@ -1289,8 +1289,8 @@ function assertPageLinks(
       throw new Error(`PROVIDER_WEBSITE_LINKED: ${link.target}`);
     }
     const mentioned = [...maps.providerByName.keys()].filter((name) => link.anchor.includes(name));
-    // Only absolute off-site targets are wrong; relative targets are internal
-    // links and keep existing behavior.
+    // Only absolute off-site targets are wrong here; relative targets are
+    // internal links, route-checked by linkRouteFindings at assembly/verify.
     if (mentioned.length > 0 && /^https?:\/\//.test(link.target) && link.target !== opts.clientUrl && !mentioned.some((name) => maps.gbpByName.get(name) === link.target)) {
       throw new Error(`PROVIDER_LINK_WRONG_TARGET: ${link.anchor} -> ${link.target}`);
     }
@@ -1510,6 +1510,46 @@ export function bodyLinks(body: string): BodyLink[] {
   return pageLinkSpans(body)
     .filter((span) => !span.image)
     .map((span) => ({ anchor_text: span.anchor, target_url: span.target }));
+}
+
+// Internal link membership: a target without a URL scheme resolves against
+// the page's own route and belongs only when its pathname is a sitemap
+// url_path byte-for-byte — query and fragment never compare. mailto:, tel:,
+// javascript: and absolute http(s) targets carry a scheme and stay out of
+// scope; a protocol-relative //host/path resolving off-site is refused like
+// any non-member. suggested_route folds both sides identically (lowercase,
+// one non-root trailing slash, /index.html then .html) and names the single
+// matching route, or null when zero or two fold together — a suggestion,
+// never validity.
+const ROUTE_FOLD_STRIP = (path: string): string => {
+  const noSlash = path !== '/' && path.endsWith('/') ? path.slice(0, -1) : path;
+  const noIndex = noSlash.endsWith('/index.html') ? noSlash.slice(0, -'/index.html'.length) : noSlash;
+  return noIndex.endsWith('.html') ? noIndex.slice(0, -'.html'.length) : noIndex;
+};
+
+export function linkRouteFindings(
+  ownRoute: string,
+  routes: string[],
+  body: string,
+): { target: string; suggested_route: string | null }[] {
+  const members = new Set([...routes, ownRoute]);
+  const foldedRoutes = routes.map((route) => ROUTE_FOLD_STRIP(route.toLowerCase()));
+  const findings: { target: string; suggested_route: string | null }[] = [];
+  for (const link of bodyLinks(body)) {
+    const target = link.target_url;
+    if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(target)) continue;
+    if (!URL.canParse(target, 'https://x.invalid' + ownRoute)) {
+      findings.push({ target, suggested_route: null });
+      continue;
+    }
+    const parsed = new URL(target, 'https://x.invalid' + ownRoute);
+    const member = parsed.hostname === 'x.invalid' && members.has(parsed.pathname);
+    if (member) continue;
+    const foldedTarget = ROUTE_FOLD_STRIP(parsed.pathname.toLowerCase());
+    const matches = routes.filter((_, index) => foldedRoutes[index] === foldedTarget);
+    findings.push({ target, suggested_route: matches.length === 1 ? matches[0] : null });
+  }
+  return findings;
 }
 
 export function validateAnchorJudgments(body: string, judgedHash: string, judgments: AnchorJudgment[]): void {
