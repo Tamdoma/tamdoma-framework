@@ -753,3 +753,26 @@ test('F4: reconcile refuses an illegal domain_ready transition before any call',
     }
   }
 });
+
+test('F7: purchase and reconcile retain raw replies and earlier attempts', async () => {
+  const net = makeNetwork([{ siteId: 'site-1', mode: 'new', state: 'approved', domainStatus: 'planned' }]);
+  try {
+    const postReply = { success: true, result: { id: 'reg-fixture' } };
+    await run(net, registrarStub({ post: () => ({ status: 202, body: postReply }) }));
+    const registered = readJson(logPath(net, 'site-1'));
+    const initial = (registered.registration_response as { attempts: Array<Record<string, unknown>> }).attempts;
+    expect(initial.map((attempt) => attempt.raw_reply)).toEqual([postReply, statusSucceededFor(siteDomain('site-1'))]);
+    writeFileSync(logPath(net, 'site-1'), JSON.stringify({ ...registered, status: 'registering' }));
+    const pending = registrarStub({ status: () => ({ status: 404, body: { success: false, errors: [{ message: 'not found' }] } }) });
+    await runHalt(net, pending, 'CF_REGISTRATION_PENDING');
+    const afterPending = (readJson(logPath(net, 'site-1')).registration_response as { attempts: Array<Record<string, unknown>> }).attempts;
+    expect(afterPending.slice(0, initial.length)).toEqual(initial);
+    expect(afterPending.at(-1)?.response_error).toMatchObject({ status: 404 });
+    await run(net, registrarStub({}));
+    const final = (readJson(logPath(net, 'site-1')).registration_response as { attempts: Array<Record<string, unknown>> }).attempts;
+    expect(final.slice(0, afterPending.length)).toEqual(afterPending);
+    expect(final.at(-1)?.raw_reply).toEqual(statusSucceededFor(siteDomain('site-1')));
+  } finally {
+    rmSync(net.root, { recursive: true, force: true });
+  }
+});
