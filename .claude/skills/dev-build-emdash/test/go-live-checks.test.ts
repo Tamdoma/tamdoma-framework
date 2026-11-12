@@ -194,7 +194,7 @@ test("AC1 every fetch hits cloudflare-dns.com and every curl carries --resolve",
   expect(fetchRec.urls.length).toBe(2);
   for (const url of fetchRec.urls) {
     expect(new URL(url).hostname).toBe("cloudflare-dns.com");
-    expect(url).toContain("type=A");
+    expect(url).toContain("type=1");
   }
   expect(fetchRec.urls[0]).toContain("name=" + DOMAIN);
   expect(fetchRec.urls[1]).toContain("name=" + WORKERS_HOST);
