@@ -177,8 +177,7 @@
     "test:mockup-prefix": "node .claude/skills/dev-build-astro/scripts/verify-mockup-prefix.js --self-test",
     "test:script-execution-gate": "node .claude/skills/dev-build-astro/scripts/verify-script-execution.js --self-test",
     "test:variant-parity": "bun .claude/skills/dev-build-astro/scripts/verify-variant-parity.ts --self-test",
-    "bun:verify-pin": "bun .claude/hooks/scripts/verify-bun-pin.ts",
-    "framework:verify:cheap": "bun run --parallel --no-exit-on-error test:photo-relevance-rule bun:verify-pin contracts:verify hooks:typecheck hooks:typecheck:state-fixtures skills:typecheck fingerprint:typecheck lint skills:scan sections:scan test:schema-version-bumps test:browser-owner test:satellite-fixture-network validators:verify-secret-env validators:verify-secret-env-index test:sb-forms-declaration test:sb-offer-forms test:backlink-canonical-pull-fixture test:backlink-toxicity-spam-kits test:backlink-disavow-build test:backlink-disavow-tail-build test:backlink-promotion-map test:backlink-audit-spine",
+    "framework:verify:cheap": "bun run --parallel --no-exit-on-error test:photo-relevance-rule contracts:verify hooks:typecheck hooks:typecheck:state-fixtures skills:typecheck fingerprint:typecheck lint skills:scan sections:scan test:schema-version-bumps test:browser-owner test:satellite-fixture-network validators:verify-secret-env validators:verify-secret-env-index test:sb-forms-declaration test:sb-offer-forms test:backlink-canonical-pull-fixture test:backlink-toxicity-spam-kits test:backlink-disavow-build test:backlink-disavow-tail-build test:backlink-promotion-map test:backlink-audit-spine",
     "framework:verify:core": "bun run --parallel --no-exit-on-error hooks:selftest test:render-satellite test:variant-review test:cf-workers-deploy test:recording-replay test:audit-satellite-network test:motion-probe framework:verify:rest-a framework:verify:rest-b framework:verify:rest-c framework:verify:rest-d test:playback-probe test:port-parallel test:meta-content-coverage test:satellite-network test:version-migration",
     "framework:verify:rest-a": "bun run --sequential --no-exit-on-error test:emdash-kit test:e2e:emdash-kit",
     "framework:verify:rest-b": "bun run --sequential --no-exit-on-error test:factory-update test:satellite-network-plan test:satellite-network-decommission test:check-extracted-entries test:provider-discovery test:image-prop-wiring test:satellite-shutdown-proof test:n1-content-source test:redirect-continuity test:satellite-tokens test:cf-workers-setup validators:verify-motion-vocabulary-fixtures test:sb-offer-reporting test:satellite-network-paths hooks:verify-libraries validators:verify-render-coverage-fixtures hooks:verify-mojibake test:token-contrast test:section-traceability test:site-url test:analytics-apply-gate test:schema-conformance test:backlink-validation-fixtures test:network-link-plan test:backlink-single-cohort-benchmark test:hero-check test:backlink-kit-smoke test:page-map test:sb-markdown-leak test:journey-diffusion validators:rule-consistency test:proper-noun-consistency test:sb-pattern-page-url test:verify-spec-contracts test:ecommerce-coverage test:committed-site-env test:drip-cadence test:mpa-navigation test:motion-coverage test:e2e:hero-small-h1",
@@ -250,7 +249,6 @@
     "bun": ">=1.3.4"
   },
   "trustedDependencies": [
-    "bun",
     "ffmpeg-static",
     "ffprobe-static"
   ],
@@ -277,7 +275,6 @@
     "@types/markdown-it": "^14.2.0",
     "@types/node": "^25.2.1",
     "astro": "^7.3.3",
-    "bun": "1.4.2-canary.20261008.1",
     "emdash": "1.0.1",
     "lighthouse": "12.8.2",
     "typescript": "^5.9.3"

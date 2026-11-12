@@ -3,15 +3,13 @@
  *
  * Bun 1.4.2 loses a spawnSync child's exit when a GC finalizer runs inside an
  * earlier spawnSync (oven-sh/bun#34069, fixed by oven-sh/bun#44581), which
- * stalls `bun test --isolate` forever. The repo pins a fixed Bun as a
- * devDependency so `bun run` scripts resolve it from node_modules/.bin.
- * - the selftest runtime is the pinned build
- * - the upstream deterministic repro completes on that runtime
+ * stalls `bun test --isolate` forever. The repo no longer pins a Bun; this
+ * repro is what still catches a stalling runtime: it fails by name in about
+ * 2 s on bun 1.4.2.
+ * - the upstream deterministic repro completes on the runtime that runs it
  */
 
 import { describe, expect, test } from 'bun:test';
-
-const PINNED_REVISION_PREFIX = '620b50f6a';
 
 // Child script from upstream test/js/bun/spawn/spawnsync-isolated-event-loop.test.ts at 13a98b0.
 const REPRO = `
@@ -42,11 +40,7 @@ const { stdout, exitedDueToTimeout } = Bun.spawnSync({
 console.log(JSON.stringify({ collectedDuringCall, stdout: stdout.toString(), exitedDueToTimeout }));
 `;
 
-describe('bun runtime pin', () => {
-  test('selftest runs on the pinned Bun build', () => {
-    expect(Bun.revision.startsWith(PINNED_REVISION_PREFIX)).toBe(true);
-  });
-
+describe('bun runtime stall repro', () => {
   test('a spawnSync after a finalizer-releasing spawnSync still sees its child exit', async () => {
     const proc = Bun.spawn([process.execPath, '-e', REPRO], {
       env: { ...process.env, BUN_JSC_slowPathAllocsBetweenGCs: '3' },
