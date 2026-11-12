@@ -76,8 +76,8 @@ Category pages often rank better than individual product pages for generic keywo
 
 | Mechanism | URL Behavior | Use For |
 |-----------|-------------|---------|
-| **Categories** | Separate URL (`/shoes/running/`) | Primary product organization, crawlable |
-| **Filters** | Same URL with parameters (`/shoes/?color=red`) | Narrowing within a category, not crawlable |
+| **Categories** | Separate URL (`/shoes/running`) | Primary product organization, crawlable |
+| **Filters** | Same URL with parameters (`/shoes?color=red`) | Narrowing within a category, not crawlable |
 
 ### Crawlability Rules
 
@@ -92,13 +92,13 @@ Category pages often rank better than individual product pages for generic keywo
 
 ```
 INDEXABLE (separate URLs):
-/shoes/running/              ← category page
-/shoes/running/trail/        ← subcategory page
+/shoes/running              ← category page
+/shoes/running/trail        ← subcategory page
 
 NOT INDEXABLE (parameters):
-/shoes/running/?color=red    ← filter (noindex, canonical to /shoes/running/)
-/shoes/running/?size=10      ← filter (noindex, canonical to /shoes/running/)
-/shoes/running/?sort=price   ← sort (noindex, canonical to /shoes/running/)
+/shoes/running?color=red    ← filter (noindex, canonical to /shoes/running)
+/shoes/running?size=10      ← filter (noindex, canonical to /shoes/running)
+/shoes/running?sort=price   ← sort (noindex, canonical to /shoes/running)
 ```
 
 **Exception:** If a filter combination has significant search volume (e.g., "red running shoes"), consider making it a proper category or collection with its own URL.
@@ -148,7 +148,7 @@ Buying guides are the bridge between informational content and product pages.
 
 | Attribute | Guideline |
 |-----------|-----------|
-| **URL** | `/guides/[slug]/` |
+| **URL** | `/guides/[slug]` |
 | **Target keyword** | "best [product type] for [use case]" |
 | **Product links** | Minimum 3 product links per guide |
 | **Update frequency** | Refresh when products change (new models, discontinued items) |
@@ -160,7 +160,7 @@ Comparison pages capture high-intent "[product A] vs [product B]" searches.
 
 | Attribute | Guideline |
 |-----------|-----------|
-| **URL** | `/compare/[slug]/` |
+| **URL** | `/compare/[slug]` |
 | **Target keyword** | "[product A] vs [product B]" |
 | **Product links** | Links to all compared products |
 | **Format** | Side-by-side comparison table + written analysis |
@@ -233,7 +233,7 @@ Use **numbered pagination** with proper implementation:
 ### Pagination URL Pattern
 
 ```
-/shoes/running/              ← Page 1 (canonical)
-/shoes/running/?page=2       ← Page 2
-/shoes/running/?page=3       ← Page 3
+/shoes/running              ← Page 1 (canonical)
+/shoes/running?page=2       ← Page 2
+/shoes/running?page=3       ← Page 3
 ```

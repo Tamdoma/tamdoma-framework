@@ -139,7 +139,7 @@ http://example.com → 301 → https://example.com → 301 → https://www.examp
 - **Issue:** 3-hop redirect chain
 - **Evidence:**
   ```
-  /old-service → 301 → /services/old → 301 → /services/plumbing → 301 → /services/plumbing/
+  /old-service → 301 → /services/old → 301 → /services/plumbing
   ```
 - **Impact:** Slower page load, potential link equity loss
 - **Recommendation:** Update redirect to go directly to final URL

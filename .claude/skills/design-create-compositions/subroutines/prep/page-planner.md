@@ -127,7 +127,7 @@ plan:
         url: /
         content_file: home.md
       - slug: about
-        url: /about/
+        url: /about
         content_file: about.md
     batches:
       - [home, about, pricing]
@@ -140,17 +140,17 @@ plan:
         sample_page: plumbing-services
         members:
           - unit_id: plumbing-services
-            route: /services/plumbing/
+            route: /services/plumbing
             source_ref: "[member's content file path from writer manifest units[].path]"
           - unit_id: electrical-services
-            route: /services/electrical/
+            route: /services/electrical
             source_ref: "[member's content file path from writer manifest units[].path]"
       - type: LOCATION
         page_count: 3
         sample_page: summit-nj
         members:
           - unit_id: summit-nj
-            route: /locations/summit-nj/
+            route: /locations/summit-nj
             source_ref: "[member's content file path from writer manifest units[].path]"
   secondary_pages:
     count: N
@@ -235,10 +235,10 @@ units:
       - "[repo-rooted sample page 2]"
     members:
       - unit_id: plumbing-services
-        route: /services/plumbing/
+        route: /services/plumbing
         source_ref: "[repo-rooted content file for this member page]"
       - unit_id: electrical-services
-        route: /services/electrical/
+        route: /services/electrical
         source_ref: "[repo-rooted content file for this member page]"
       # ... every member of the family
     component_map_path: "[repo-rooted path to _component-map.json]"

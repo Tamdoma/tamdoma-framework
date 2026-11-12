@@ -27,7 +27,7 @@ project: [project-name]
 | 🔧 | SERVICE / SERVICE-AREA-COMBO |
 | 📄 | SECONDARY (utility pages) |
 
-**Line Format:** `[emoji] Page Name | /url/ | TYPE | pageType | "keyword"`
+**Line Format:** `[emoji] Page Name | /url | TYPE | pageType | "keyword"`
 
 **Keyword Format:** `[business type] [county] ([base location])`
 
@@ -35,15 +35,15 @@ project: [project-name]
 
 ```
 🏠 Home | / | HOME | CUSTOM | "[primary keyword]"
-├── 📂 Service Areas | /service-areas/ | CUSTOM | CUSTOM | -
-│   ├── 📍 [County] | /service-areas/[county-slug]/ | SERVICE-AREA | SERVICE-AREA | "[business type] [county] ([base])"
-│   └── 📍 [County] | /service-areas/[county-slug]/ | SERVICE-AREA | SERVICE-AREA | "[business type] [county] ([base])"
-├── 📂 Services | /services/ | CUSTOM | CUSTOM | "[services keyword]"
-│   └── 🔧 [Service] | /services/[slug]/ | SERVICE | SERVICE | "[service keyword]"
-├── 📂 About | /about/ | CUSTOM | CUSTOM | -
-├── 📂 Contact | /contact/ | CUSTOM | CUSTOM | -
-├── 📄 Privacy Policy | /privacy/ | SECONDARY | SECONDARY | -
-└── 📄 Terms | /terms/ | SECONDARY | SECONDARY | -
+├── 📂 Service Areas | /service-areas | CUSTOM | CUSTOM | -
+│   ├── 📍 [County] | /service-areas/[county-slug] | SERVICE-AREA | SERVICE-AREA | "[business type] [county] ([base])"
+│   └── 📍 [County] | /service-areas/[county-slug] | SERVICE-AREA | SERVICE-AREA | "[business type] [county] ([base])"
+├── 📂 Services | /services | CUSTOM | CUSTOM | "[services keyword]"
+│   └── 🔧 [Service] | /services/[slug] | SERVICE | SERVICE | "[service keyword]"
+├── 📂 About | /about | CUSTOM | CUSTOM | -
+├── 📂 Contact | /contact | CUSTOM | CUSTOM | -
+├── 📄 Privacy Policy | /privacy | SECONDARY | SECONDARY | -
+└── 📄 Terms | /terms | SECONDARY | SECONDARY | -
 ```
 
 ## Page Summary

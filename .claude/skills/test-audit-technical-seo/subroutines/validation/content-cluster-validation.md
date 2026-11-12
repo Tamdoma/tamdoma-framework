@@ -183,7 +183,7 @@ Scan the resource/blog section for pages that:
 **Live Site Mode:**
 ```bash
 # Compare sitemap URLs against content_hub_map entries
-curl -s [domain]/sitemap.xml | grep '/blog/\|/resources/'
+curl -s [domain]/sitemap.xml | grep '/blog\|/resources'
 ```
 
 **Codebase Mode:**

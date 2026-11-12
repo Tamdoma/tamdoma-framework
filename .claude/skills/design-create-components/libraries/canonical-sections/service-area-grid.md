@@ -77,7 +77,7 @@ The default variant writes `src/data/shared/county-grouped-cities.json`. Per-ser
     "subhead": "Find the nearest city page and see where our team is already working.",
     "cta": {
       "label": "Request service",
-      "href": "/contact/"
+      "href": "/contact"
     }
   },
   "background": "linen",

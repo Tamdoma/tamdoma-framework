@@ -143,14 +143,14 @@ Rank spokes by:
 
 ### Hierarchical (Recommended for Content-Heavy Sites)
 ```
-/resources/[pillar-slug]/                     ← Pillar page
-/resources/[pillar-slug]/[spoke-slug]/        ← Spoke article
+/resources/[pillar-slug]                     ← Pillar page
+/resources/[pillar-slug]/[spoke-slug]        ← Spoke article
 ```
 **Example:**
 ```
-/resources/home-security/
-/resources/home-security/best-wireless-cameras/
-/resources/home-security/diy-vs-professional/
+/resources/home-security
+/resources/home-security/best-wireless-cameras
+/resources/home-security/diy-vs-professional
 ```
 
 **Pros:** Clear hierarchy, URL signals topic relationship
@@ -158,14 +158,14 @@ Rank spokes by:
 
 ### Flat (Recommended for Blog-Centric Sites)
 ```
-/blog/[pillar-slug]/        ← Pillar page
-/blog/[spoke-slug]/         ← Spoke article
+/blog/[pillar-slug]        ← Pillar page
+/blog/[spoke-slug]         ← Spoke article
 ```
 **Example:**
 ```
-/blog/home-security-guide/
-/blog/best-wireless-cameras/
-/blog/diy-vs-professional-security/
+/blog/home-security-guide
+/blog/best-wireless-cameras
+/blog/diy-vs-professional-security
 ```
 
 **Pros:** Short URLs, easy to reorganize

@@ -35,10 +35,10 @@ This document provides optimized title tags and meta descriptions for all pages 
 | Page URL | Title Tag | Meta Description |
 |----------|-----------|------------------|
 | / | [title] | [description] |
-| /locations/ | [title] | [description] |
-| /services/ | [title] | [description] |
-| /about/ | [title] | [description] |
-| /contact/ | [title] | [description] |
+| /locations | [title] | [description] |
+| /services | [title] | [description] |
+| /about | [title] | [description] |
+| /contact | [title] | [description] |
 
 ---
 

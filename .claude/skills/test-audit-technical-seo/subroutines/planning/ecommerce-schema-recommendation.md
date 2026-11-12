@@ -254,7 +254,7 @@ Plan shape (`plan_format` is the literal `"schema-plan/v1"`):
   "producer_revision": "ecommerce-schema-recommendation@<this file's frontmatter version>",
   "tokens": ["site-url", "business-name", "..."],
   "templates": { "<NAME>": {"graph": [{"@type": "...", "@id": "<@id pattern>", "...": "..."}]} },
-  "routes": { "/route/": {"template": "<NAME>", "tokens": {"<name>": "<value>"}} }
+  "routes": { "/route": {"template": "<NAME>", "tokens": {"<name>": "<value>"}} }
 }
 ```
 

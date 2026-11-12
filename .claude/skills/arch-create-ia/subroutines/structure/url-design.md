@@ -19,23 +19,25 @@ Invoke during Common Steps (Step 3) of the IA process for any scope.
 
 ## Process
 
+Routes are written in the form the project's URL policy serves (the `fileUrl` form — slash-free for the kit default `never`+`file`, root `/`); for an existing project, read the policy from `<project_root>/.build-published.json`.
+
 ### URL Depth Rules by Scope
 
 **Local (max_depth: 2, exception: 3):**
-- `/locations/summit-nj/` ✓ (2 levels)
-- `/services/botox/` ✓ (2 levels)
-- `/services/botox/summit-nj/` ✓ (3 levels — combo page exception)
+- `/locations/summit-nj` ✓ (2 levels)
+- `/services/botox` ✓ (2 levels)
+- `/services/botox/summit-nj` ✓ (3 levels — combo page exception)
 
 **National (max_depth: 3, exception: 4):**
-- `/solutions/project-management/` ✓ (2 levels)
-- `/resources/productivity/remote-work-tips/` ✓ (3 levels)
-- `/resources/productivity/guides/time-management/` ✓ (4 levels — deep resource exception)
+- `/solutions/project-management` ✓ (2 levels)
+- `/resources/productivity/remote-work-tips` ✓ (3 levels)
+- `/resources/productivity/guides/time-management` ✓ (4 levels — deep resource exception)
 
 **E-commerce (max_depth: 3, exception: 4-5):**
-- `/shop/electronics/` ✓ (2 levels)
-- `/shop/electronics/laptops/` ✓ (3 levels)
-- `/shop/electronics/laptops/gaming/` ✓ (4 levels — deep catalog)
-- `/products/macbook-pro-16/` ✓ (2 levels — flat product URL)
+- `/shop/electronics` ✓ (2 levels)
+- `/shop/electronics/laptops` ✓ (3 levels)
+- `/shop/electronics/laptops/gaming` ✓ (4 levels — deep catalog)
+- `/products/macbook-pro-16` ✓ (2 levels — flat product URL)
 
 ### URL Format Guidelines
 
@@ -46,22 +48,22 @@ Invoke during Common Steps (Step 3) of the IA process for any scope.
 - No trailing numbers unless meaningful
 
 **Examples:**
-- `/services/laser-hair-removal/` ✓
-- `/services/Laser_Hair_Removal/` ✗
-- `/services/laser-hair-removal-1/` ✗
+- `/services/laser-hair-removal` ✓
+- `/services/Laser_Hair_Removal` ✗
+- `/services/laser-hair-removal-1` ✗
 
 ### Hub Pages
 
 Create hub pages for groupings:
-- `/locations/` — Lists all physical locations (Local PLB)
-- `/service-areas/` — Lists all service areas (Local SAB)
-- `/services/` — Lists all services (Local)
-- `/solutions/` — Lists all solutions (National)
-- `/industries/` — Lists all industry pages (National B2B)
-- `/resources/` or `/blog/` — Content hub (National)
-- `/shop/` — Product catalog root (E-commerce)
-- `/collections/` — Curated collections (E-commerce)
-- `/guides/` — Buying guides hub (E-commerce)
+- `/locations` — Lists all physical locations (Local PLB)
+- `/service-areas` — Lists all service areas (Local SAB)
+- `/services` — Lists all services (Local)
+- `/solutions` — Lists all solutions (National)
+- `/industries` — Lists all industry pages (National B2B)
+- `/resources` or `/blog` — Content hub (National)
+- `/shop` — Product catalog root (E-commerce)
+- `/collections` — Curated collections (E-commerce)
+- `/guides` — Buying guides hub (E-commerce)
 
 Hub pages are CUSTOM template type.
 
@@ -69,23 +71,23 @@ Hub pages are CUSTOM template type.
 
 | Pattern | Example | Scope |
 |---------|---------|-------|
-| `/shop/[department]/` | `/shop/electronics/` | Department page |
-| `/shop/[dept]/[category]/` | `/shop/electronics/laptops/` | Category page |
-| `/products/[slug]/` | `/products/macbook-pro-16/` | Product (flat) |
-| `/shop/[dept]/[cat]/[product]/` | `/shop/electronics/laptops/macbook-pro/` | Product (hierarchical) |
-| `/collections/[slug]/` | `/collections/summer-sale/` | Collection page |
-| `/brands/[slug]/` | `/brands/apple/` | Brand page |
-| `/guides/[slug]/` | `/guides/best-laptops-for-students/` | Buying guide |
-| `/compare/[slug]/` | `/compare/macbook-vs-thinkpad/` | Comparison page |
+| `/shop/[department]` | `/shop/electronics` | Department page |
+| `/shop/[dept]/[category]` | `/shop/electronics/laptops` | Category page |
+| `/products/[slug]` | `/products/macbook-pro-16` | Product (flat) |
+| `/shop/[dept]/[cat]/[product]` | `/shop/electronics/laptops/macbook-pro` | Product (hierarchical) |
+| `/collections/[slug]` | `/collections/summer-sale` | Collection page |
+| `/brands/[slug]` | `/brands/apple` | Brand page |
+| `/guides/[slug]` | `/guides/best-laptops-for-students` | Buying guide |
+| `/compare/[slug]` | `/compare/macbook-vs-thinkpad` | Comparison page |
 
 **Category Hub Pages (Only When `category_hub_pages = true` — Local scope):**
-- Create additional pages at `/services/[category-slug]/` for each service category
+- Create additional pages at `/services/[category-slug]` for each service category
 - These are CUSTOM template type
-- Services remain at `/services/[service-slug]/` (not nested under category URLs)
+- Services remain at `/services/[service-slug]` (not nested under category URLs)
 
 **Default Behavior (`category_hub_pages = false` — Local scope):**
-- No `/services/[category]/` URLs exist
-- Categories are visual groupings on the `/services/` hub page and in navigation
+- No `/services/[category]` URLs exist
+- Categories are visual groupings on the `/services` hub page and in navigation
 - Categories are not pages and have no URLs
 
 ### URL Uniqueness

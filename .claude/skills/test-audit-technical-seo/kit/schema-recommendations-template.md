@@ -101,7 +101,7 @@ Google processes structured data page-by-page; cross-page `@id` references are d
       "@type": "[Business_Schema_Type]",
       "@id": "[site-url]/locations/[city-slug]#location",
       "name": "[Business Name] - [City]",
-      "url": "[site-url]/locations/[city-slug]/",
+      "url": "[site-url]/locations/[city-slug]",
       "telephone": "[Location_Phone]",
       "parentOrganization": {
         "@type": "[Business_Schema_Type]",
@@ -165,10 +165,10 @@ Google processes structured data page-by-page; cross-page `@id` references are d
     },
     {
       "@type": "Service",
-      "@id": "[site-url]/services/[service-slug]/#service",
+      "@id": "[site-url]/services/[service-slug]#service",
       "name": "[Service Name]",
       "description": "[Service description]",
-      "url": "[site-url]/services/[service-slug]/",
+      "url": "[site-url]/services/[service-slug]",
       "provider": { "@id": "[site-url]#organization" },
       "areaServed": {
         "@type": "City",
@@ -212,10 +212,10 @@ Google processes structured data page-by-page; cross-page `@id` references are d
     },
     {
       "@type": "Service",
-      "@id": "[site-url]/services/[service-slug]/[city-slug]/#service",
+      "@id": "[site-url]/services/[service-slug]/[city-slug]#service",
       "name": "[Service Name] in [City]",
       "description": "[Location-specific service description]",
-      "url": "[site-url]/services/[service-slug]/[city-slug]/",
+      "url": "[site-url]/services/[service-slug]/[city-slug]",
       "provider": { "@id": "[site-url]#organization" },
       "areaServed": {
         "@type": "City",
@@ -259,10 +259,10 @@ Google processes structured data page-by-page; cross-page `@id` references are d
     },
     {
       "@type": "Service",
-      "@id": "[site-url]/service-areas/[area-slug]/#service",
+      "@id": "[site-url]/service-areas/[area-slug]#service",
       "name": "[Service] in [County]",
       "description": "[Area-specific description]",
-      "url": "[site-url]/service-areas/[area-slug]/",
+      "url": "[site-url]/service-areas/[area-slug]",
       "provider": { "@id": "[site-url]#organization" },
       "areaServed": {
         "@type": "AdministrativeArea",
@@ -352,8 +352,8 @@ Google processes structured data page-by-page; cross-page `@id` references are d
     },
     {
       "@type": "AboutPage",
-      "@id": "[site-url]/about/#webpage",
-      "url": "[site-url]/about/",
+      "@id": "[site-url]/about#webpage",
+      "url": "[site-url]/about",
       "mainEntity": { "@id": "[site-url]#organization" }
     }
   ]
@@ -387,8 +387,8 @@ Google processes structured data page-by-page; cross-page `@id` references are d
     },
     {
       "@type": "ContactPage",
-      "@id": "[site-url]/contact/#webpage",
-      "url": "[site-url]/contact/",
+      "@id": "[site-url]/contact#webpage",
+      "url": "[site-url]/contact",
       "mainEntity": { "@id": "[site-url]#organization" }
     }
   ]
@@ -409,7 +409,7 @@ This artifact ends with exactly one marked machine plan block, placed after the 
   "producer_revision": "<subroutine>@<version>",
   "tokens": ["site-url", "business-name", "..."],
   "templates": { "<NAME>": {"graph": [{"@type": "...", "@id": "<@id pattern>", "...": "..."}]} },
-  "routes": { "/route/": {"template": "<NAME>", "tokens": {"<name>": "<value>"}} }
+  "routes": { "/route": {"template": "<NAME>", "tokens": {"<name>": "<value>"}} }
 }
 ```
 

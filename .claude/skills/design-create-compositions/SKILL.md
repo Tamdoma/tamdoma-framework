@@ -217,7 +217,7 @@ For each CUSTOM page, read the written content and produce a composition JSON:
 ```json
 {
   "$schema": "composition-v1",
-  "page": "/about/",
+  "page": "/about",
   "pageType": "CUSTOM",
   "title": "About Us",
   "sections": [
@@ -308,19 +308,19 @@ When `navigation.md` exists alongside the IA deliverable (checked in Step 2), pr
     "items": [
       { "label": "Home", "href": "/", "type": "link" },
       {
-        "label": "Services", "href": "/services/", "type": "dropdown",
+        "label": "Services", "href": "/services", "type": "dropdown",
         "groups": [
           {
             "header": "Residential",
             "headerClickable": false,
             "items": [
-              { "label": "Plumbing", "href": "/services/plumbing/" },
-              { "label": "Electrical", "href": "/services/electrical/" }
+              { "label": "Plumbing", "href": "/services/plumbing" },
+              { "label": "Electrical", "href": "/services/electrical" }
             ]
           }
         ]
       },
-      { "label": "Contact", "href": "/contact/", "type": "cta" }
+      { "label": "Contact", "href": "/contact", "type": "cta" }
     ]
   },
   "mobile": {
@@ -332,7 +332,7 @@ When `navigation.md` exists alongside the IA deliverable (checked in Step 2), pr
       {
         "heading": "Services",
         "links": [
-          { "label": "Plumbing", "href": "/services/plumbing/" }
+          { "label": "Plumbing", "href": "/services/plumbing" }
         ]
       }
     ]

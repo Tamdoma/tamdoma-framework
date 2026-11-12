@@ -33,25 +33,25 @@ Invoke `subroutines/mapping/product-catalog.md`.
 
 Build the catalog taxonomy:
 - **Departments** (top level): 3-8 major product groupings
-  - URL: `/shop/[department]/`
+  - URL: `/shop/[department]`
 - **Categories** (second level): 3-10 per department
-  - URL: `/shop/[department]/[category]/`
+  - URL: `/shop/[department]/[category]`
 - **Subcategories** (optional third level): only if catalog is deep
-  - URL: `/shop/[department]/[category]/[subcategory]/`
+  - URL: `/shop/[department]/[category]/[subcategory]`
 - **Products** (leaf level): individual product pages
-  - URL: `/products/[slug]/` (flat) OR `/shop/[department]/[category]/[product]/` (hierarchical)
+  - URL: `/products/[slug]` (flat) OR `/shop/[department]/[category]/[product]` (hierarchical)
 
 Decision: flat vs hierarchical product URLs depends on catalog size:
-- < 50 products: flat `/products/[slug]/` recommended
+- < 50 products: flat `/products/[slug]` recommended
 - 50-500 products: hierarchical under category
 - 500+ products: hierarchical with subcategories
 
 ### ECOM-2. Map Collection and Brand Pages
 
 - **Collections**: Curated groupings (seasonal, themed, bestsellers)
-  - URL: `/collections/[slug]/`
+  - URL: `/collections/[slug]`
 - **Brand pages** (if multi-brand): Pages per brand
-  - URL: `/brands/[slug]/`
+  - URL: `/brands/[slug]`
 - Collections and brands cross-link to product pages
 
 ### ECOM-3. Map Commerce Functional Pages
@@ -59,29 +59,29 @@ Decision: flat vs hierarchical product URLs depends on catalog size:
 Invoke `subroutines/mapping/commerce-pages.md`.
 
 Required functional pages:
-- `/cart/` — Shopping cart (FUNCTIONAL)
-- `/checkout/` — Checkout flow (FUNCTIONAL)
-- `/account/` — Customer account dashboard (FUNCTIONAL, when `has_accounts = true`)
-- `/account/orders/` — Order history (FUNCTIONAL, when `has_accounts = true`)
-- `/account/wishlist/` — Saved items (FUNCTIONAL, when `has_wishlist = true`)
-- `/order-tracking/` — Order status lookup (FUNCTIONAL)
+- `/cart` — Shopping cart (FUNCTIONAL)
+- `/checkout` — Checkout flow (FUNCTIONAL)
+- `/account` — Customer account dashboard (FUNCTIONAL, when `has_accounts = true`)
+- `/account/orders` — Order history (FUNCTIONAL, when `has_accounts = true`)
+- `/account/wishlist` — Saved items (FUNCTIONAL, when `has_wishlist = true`)
+- `/order-tracking` — Order status lookup (FUNCTIONAL)
 
 Required policy pages:
-- `/shipping/` — Shipping information (SECONDARY)
-- `/returns/` — Returns & exchanges policy (SECONDARY)
+- `/shipping` — Shipping information (SECONDARY)
+- `/returns` — Returns & exchanges policy (SECONDARY)
 
 ### ECOM-4. Map Content-Commerce Pages
 
 Invoke `subroutines/mapping/buying-guides.md`.
 
 - **Buying Guides**: "How to choose [category]", "Best [product] for [use case]"
-  - URL: `/guides/[slug]/`
+  - URL: `/guides/[slug]`
   - Link to relevant products and categories
 - **Comparison Pages**: "[Product A] vs [Product B]", "Top 5 [category]"
-  - URL: `/compare/[slug]/`
+  - URL: `/compare/[slug]`
   - Feature matrices with links to compared products
 - **Blog/Advice**: General content supporting product discovery
-  - URL: `/blog/[slug]/`
+  - URL: `/blog/[slug]`
 
 ### ECOM-5. Assign Template Types
 
@@ -131,15 +131,15 @@ Follow Keyword Ownership in `kit/contracts.md`. Give each page the query it answ
 Invoke `subroutines/structure/url-design.md` with `max_depth: 5`.
 
 E-commerce URL patterns:
-- `/shop/` — Shop hub
-- `/shop/[department]/` — Department page
-- `/shop/[department]/[category]/` — Category page
-- `/products/[slug]/` — Product page (flat) or `/shop/.../[product]/` (hierarchical)
-- `/collections/[slug]/` — Collection page
-- `/brands/[slug]/` — Brand page
-- `/guides/[slug]/` — Buying guide
-- `/compare/[slug]/` — Comparison page
-- `/cart/`, `/checkout/`, `/account/` — Functional pages
+- `/shop` — Shop hub
+- `/shop/[department]` — Department page
+- `/shop/[department]/[category]` — Category page
+- `/products/[slug]` — Product page (flat) or `/shop/.../[product]` (hierarchical)
+- `/collections/[slug]` — Collection page
+- `/brands/[slug]` — Brand page
+- `/guides/[slug]` — Buying guide
+- `/compare/[slug]` — Comparison page
+- `/cart`, `/checkout`, `/account` — Functional pages
 
 ### 4. Build Tree Diagram
 

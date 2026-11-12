@@ -27,21 +27,21 @@ project: [project-name]
 | 🔧 | SERVICE / SERVICE-LOCATION |
 | 📄 | SECONDARY (utility pages) |
 
-**Line Format:** `[emoji] Page Name | /url/ | TYPE | pageType | "keyword"`
+**Line Format:** `[emoji] Page Name | /url | TYPE | pageType | "keyword"`
 
 ## Page Hierarchy
 
 ```
 🏠 Home | / | HOME | CUSTOM | "[primary keyword]"
-├── 📂 Locations | /locations/ | CUSTOM | CUSTOM | -
-│   ├── 📍 [Location 1] | /locations/[slug]/ | LOCATION | LOCATION | "[business] in [city]"
-│   └── 📍 [Location 2] | /locations/[slug]/ | LOCATION | LOCATION | "[business] in [city]"
-├── 📂 Services | /services/ | CUSTOM | CUSTOM | "[services keyword]"
-│   └── 🔧 [Service] | /services/[slug]/ | SERVICE | SERVICE | "[service keyword]"
-├── 📂 About | /about/ | CUSTOM | CUSTOM | -
-├── 📂 Contact | /contact/ | CUSTOM | CUSTOM | -
-├── 📄 Privacy Policy | /privacy/ | SECONDARY | SECONDARY | -
-└── 📄 Terms | /terms/ | SECONDARY | SECONDARY | -
+├── 📂 Locations | /locations | CUSTOM | CUSTOM | -
+│   ├── 📍 [Location 1] | /locations/[slug] | LOCATION | LOCATION | "[business] in [city]"
+│   └── 📍 [Location 2] | /locations/[slug] | LOCATION | LOCATION | "[business] in [city]"
+├── 📂 Services | /services | CUSTOM | CUSTOM | "[services keyword]"
+│   └── 🔧 [Service] | /services/[slug] | SERVICE | SERVICE | "[service keyword]"
+├── 📂 About | /about | CUSTOM | CUSTOM | -
+├── 📂 Contact | /contact | CUSTOM | CUSTOM | -
+├── 📄 Privacy Policy | /privacy | SECONDARY | SECONDARY | -
+└── 📄 Terms | /terms | SECONDARY | SECONDARY | -
 ```
 
 ## Page Summary
