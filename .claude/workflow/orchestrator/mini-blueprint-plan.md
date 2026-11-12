@@ -99,6 +99,13 @@ Expand `work.items[]` per `parallel.md` and the target skill manifest. If the sk
 
 A phase names a declared route through its `route` field; the handoff then carries that route and dispatch resolves it against the skill's `routes:` map. `route` is required when the target skill has a `routes:` map — without it no route resolves and the handoff is refused. The `default` route carries the whole-skill outcome path and is a valid explicit value; see `/.claude/workflow/skill-shape-contract.md` for route semantics.
 
+## Planner Log Location
+
+`outputs.log_path` for the `admin-design-mini-blueprint` handoff uses `<date>-<slug>.md`: `<date>` is `YYYY-MM-DD`, and `<slug>` is the request lowercased, each run of characters other than `a-z` and `0-9` turned into one hyphen, leading and trailing hyphens removed.
+
+- active workspace: `.spec/workspaces/<active>/logs/administration/admin-design-mini-blueprint/<date>-<slug>.md`
+- no active workspace: `.spec/administration/logs/admin-design-mini-blueprint/<date>-<slug>.md`
+
 ## Malformed Plan Recovery
 
 When parsing fails:
@@ -116,7 +123,7 @@ The operator may edit the displayed YAML before approval. Treat the edited inlin
 
 If the session crashes after planner completion but before the walk finishes:
 
-1. Locate the planner log at `.spec/workspaces/<active>/logs/administration/admin-design-mini-blueprint/<date>-<slug>.md`.
+1. Locate the planner log per `## Planner Log Location`.
 2. Re-parse the on-disk `## Phase Plan` block.
 3. Read state Recent-Actions rows and existing handoff files.
 4. Resume at the first planned phase that lacks a completed verified log.

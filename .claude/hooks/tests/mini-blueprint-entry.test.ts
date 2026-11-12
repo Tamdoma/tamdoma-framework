@@ -129,7 +129,7 @@ describe('mini-blueprint-entry', () => {
     assertContains(section, '0-9', 'slug rule names digits');
 
     const runbook = readSource('.claude/workflow/orchestrator/mini-blueprint-plan.md');
-    const crashStep = runbook.split('## Session-Crash Resume')[1]?.split('## ')[0] ?? '';
+    const crashStep = runbook.split('## Session-Crash Resume')[1]?.split('\n## ')[0] ?? '';
     assertContains(crashStep, 'Planner Log Location', 'Session-Crash Resume step points at the log-location section');
 
     for (const { request, slug } of REQUEST_CASES) {
@@ -141,7 +141,7 @@ describe('mini-blueprint-entry', () => {
         const spec = decideSpecPath(built, WORKSPACE_NAME, LOG_CATEGORIES);
         expect(spec.allowed, `decideSpecPath must allow ${built}: ${spec.message}`).toBe(true);
         const output = decideSkillOutputPath(built, WORKSPACE_NAME);
-        expect(output.blocked, `decideSkillOutputPath must allow ${built}: ${output.message}`).toBe(true);
+        expect(output.blocked === true, `decideSkillOutputPath must allow ${built}: ${output.message ?? 'blocked'}`).toBe(false);
       }
     }
   });

@@ -49,7 +49,7 @@ test('delta skill records exactly one log row per applied change', () => {
 
 test('post-boundary refusal is terminal and names mini-blueprint path', () => {
   const content = read('.claude/skills/admin-select-extensions/SKILL.md');
-  assertContains(content, '/admin-design-mini-blueprint', 'boundary refusal should name mini-blueprint escape hatch');
+  assertContains(content, '/admin-mini-blueprint', 'boundary refusal should name the typeable mini-blueprint entry');
 });
 
 test('startup and compact resume re-read extension selections from workspace state', () => {
