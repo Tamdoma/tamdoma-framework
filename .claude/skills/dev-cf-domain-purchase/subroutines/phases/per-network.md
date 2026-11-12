@@ -46,15 +46,19 @@ Run `bun .claude/skills/dev-cf-domain-purchase/scripts/purchase-domains.ts <hand
 
 ## Route order per newly registered site
 
-After the command returns for a site (or for the whole network when not scoped):
+After the command, inspect each planned site's `current_state` and live log. Skip a site only when `current_state` is in `DOMAIN_READY_STATES` (`domain_ready`, `deploying`, `live`, `handed_off`). For a new-mode site whose log is `registered` or `zone_ready` and whose state is not ready:
 
 1. `connectors/cf-zone-resolve` — the auto/explicit branch of `prep/adopt-existing-zone.md`'s zone rules for the newly registered domain.
 2. `validation/verify-activation` — nameserver polling to zone `active`.
-3. `writeTerminalPurchaseState` from `libraries/domain-purchase-core.ts` — status `domain_ready`, `registration_response.attempts` carried over, `zone` filled, `propagation_check` written by validation.
+3. `writeTerminalPurchaseState` from `libraries/domain-purchase-core.ts` — status `domain_ready`, existing `approval` and `registration_response.attempts` preserved, `zone` filled, `propagation_check` written by validation; update `09-network/purchase-index.json` in the same terminal-write step.
 4. `write-site-state domain_ready` — the route's ledger write; this is the step that moves `current_state` to `domain_ready`.
 5. `validation/post-purchase` — the confirmation pass.
 
-For `existing` sites the route runs `prep/adopt-existing-zone` (adoption writes its own `domain_ready` log), then step 4 and 5. Reruns skip sites whose domain is already ready.
+For a new-mode site whose log is already `domain_ready` but whose `current_state` is not ready, run only step 4 (`write-site-state domain_ready`) and step 5 (`validation/post-purchase`). Do not repeat zone resolution, NS checks or the terminal log write.
+
+For `existing` sites whose `current_state` is not ready, run `prep/adopt-existing-zone` (adoption writes its own `domain_ready` log), then steps 4 and 5.
+
+Count the run complete only when every planned site's `current_state` is in `DOMAIN_READY_STATES`; `domain.status: purchased` alone does not complete the route.
 
 ## Halts
 
