@@ -390,7 +390,7 @@ describe('rendered-review case machinery', () => {
           .map((entry) => entry.name)
           .sort()
       : [];
-    expect(names).toEqual(['distinct-15', 'stub']);
+    expect(names).toEqual(['distinct-15', 'photo-carry', 'stub']);
   });
 
   // A recording made before a rubric change replays a stale judgment input.
@@ -468,7 +468,7 @@ describe('rendered-review case machinery', () => {
         '',
       ].join('\n'));
       const dirs = caseLib.renderedReviewCaseDirs(kindRoot);
-      expect(dirs.map((entry) => entry.name)).toEqual(['distinct-15', 'stub', 'zz-second']);
+      expect(dirs.map((entry) => entry.name)).toEqual(['distinct-15', 'photo-carry', 'stub', 'zz-second']);
       const second = dirs.find((entry) => entry.name === 'zz-second');
       expect(second).toBeDefined();
       const kase = caseLib.loadRenderedReviewCase((second as { caseDir: string }).caseDir);
