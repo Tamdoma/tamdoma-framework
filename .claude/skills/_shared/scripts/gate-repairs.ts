@@ -21,6 +21,7 @@ import { dirname, join } from 'node:path';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { repoRoot, resolveRepoPathField } from '../libraries/repo-paths/index';
 import { resolveHandoffPhaseDetailed } from '../../../hooks/infrastructure/handoff-route';
+import { networkArtifactRoot, reviewEnvelopePath } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 
 const ROUTE_KINDS: Record<string, readonly string[]> = {
   'content-writing-verify': ['missing_sections', 'violations'],
@@ -206,6 +207,15 @@ export function gateReceiptDirs(
       candidates.push(dir);
     }
   };
+  const verifyNetworkId =
+    handoff.phase === 'network-review-verify' && isRecord(handoff.inputs)
+      ? strField(handoff.inputs.network_id)
+      : null;
+  pushDir(
+    verifyNetworkId === null
+      ? null
+      : dirname(reviewEnvelopePath(networkArtifactRoot(verifyNetworkId))),
+  );
   const outputs: Record<string, unknown> = handoff.outputs ?? {};
   const reportDir = strField(outputs.report_dir);
   pushDir(reportDir === null ? null : resolveRepoPathField(reportDir));
