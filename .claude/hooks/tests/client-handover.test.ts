@@ -356,6 +356,16 @@ function sourceZip(f: Fixture): { dir: string; zip: string } {
 }
 
 describe('client handover export', () => {
+  test('deploy instructions use the answered SITE in the build command', async () => {
+    const f: Fixture = buildFixture();
+    expect((await preview(f)).status).toBe(0);
+    agentRepairs(f);
+    expect((await applyRun(f)).status).toBe(0);
+    const guide: string = fs.readFileSync(path.join(workDir(f), 'DEPLOY.md'), 'utf8');
+    const command: string | undefined = guide.split('\n').find((line: string): boolean => line.startsWith('SITE='));
+    expect(command).toBe('SITE=https://fixture-site.test bun run build');
+  });
+
   test('preview reports inventory, media and scan hits and writes only under .temp', async () => {
     const f = buildFixture();
     const statusBefore = execFileSync('git', ['status', '--porcelain'], { cwd: f.repo, encoding: 'utf8' });
