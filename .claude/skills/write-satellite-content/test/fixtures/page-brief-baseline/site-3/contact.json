@@ -12,6 +12,33 @@
       "title": "Dilutor contact"
     }
   ],
+  "routes": [
+    {
+      "slug": "home",
+      "title": "Home",
+      "url_path": "/"
+    },
+    {
+      "slug": "top-a",
+      "title": "Top A",
+      "url_path": "/top-a"
+    },
+    {
+      "slug": "prov-review",
+      "title": "Provider Review",
+      "url_path": "/prov-review"
+    },
+    {
+      "slug": "about",
+      "title": "About",
+      "url_path": "/about"
+    },
+    {
+      "slug": "contact",
+      "title": "Contact",
+      "url_path": "/contact"
+    }
+  ],
   "proper_noun_allowlist": [
     "Albuquerque",
     "Client Co",

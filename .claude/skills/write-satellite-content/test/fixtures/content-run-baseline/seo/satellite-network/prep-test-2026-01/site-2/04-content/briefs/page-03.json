@@ -12,6 +12,28 @@
       "title": "Dilutor page-03"
     }
   ],
+  "routes": [
+    {
+      "slug": "home",
+      "title": "Home",
+      "url_path": "/"
+    },
+    {
+      "slug": "page-01",
+      "title": "Page 1",
+      "url_path": "/page-01"
+    },
+    {
+      "slug": "page-02",
+      "title": "Page 2",
+      "url_path": "/page-02"
+    },
+    {
+      "slug": "page-03",
+      "title": "Page 3",
+      "url_path": "/page-03"
+    }
+  ],
   "proper_noun_allowlist": [
     "Albuquerque",
     "Client Co",
