@@ -356,6 +356,27 @@ function sourceZip(f: Fixture): { dir: string; zip: string } {
 }
 
 describe('client handover export', () => {
+  test('inventory preserves the gate ownership and action', async () => {
+    const f: Fixture = buildFixture();
+    expect((await preview(f)).status).toBe(0);
+    agentRepairs(f);
+    const answers: string = path.join(f.repo, '.temp', 'ownership.json');
+    write(answers, JSON.stringify({
+      site: 'https://fixture-site.test', includeDist: false, footerCredit: 'remove',
+      rows: { 'storage:fixture-uploads': 'transfer' },
+      owners: { 'storage:fixture-uploads': 'agency' },
+      media: { copy: false, include: [], prefixes: {} }, extraTerms: [],
+    }));
+    const applied: Awaited<ReturnType<typeof runScript>> = await runScript(['apply', f.repo, '--answers', answers]);
+    expect(applied.status).toBe(0);
+    const reviewRow: string | undefined = applied.stdout.split('\n').find((line: string): boolean => line.includes('row storage:fixture-uploads'));
+    expect(reviewRow?.split(' | ').slice(-2)).toEqual(['agency', 'transfer']);
+    expect((await writeRun(f)).status).toBe(0);
+    const inventory: string = unzipFile(sourceZip(f).zip, 'INVENTORY.md').toString('utf8');
+    const inventoryRow: string | undefined = inventory.split('\n').find((line: string): boolean => line.includes('storage:fixture-uploads'));
+    expect(inventoryRow?.split(' | ').slice(-2)).toEqual(['agency', 'transfer']);
+  });
+
   test('preview retains archived CSP contribution provenance', async () => {
     const f: Fixture = buildFixture();
     write(path.join(f.repo, 'site', 'csp-policy.json'), JSON.stringify({ contributions: [{
