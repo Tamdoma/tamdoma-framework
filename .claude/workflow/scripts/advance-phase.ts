@@ -23,6 +23,7 @@ import {
   handoffWritePaths,
   isNeverForked,
   collectDeniedDispatches,
+  readLiveHeldFiles,
   reconcileDeniedDispatchesInState,
   recordNeedsPositionReconcile,
   TRANSCRIPT_RECONCILE_COMMAND,
@@ -1011,6 +1012,9 @@ function main(): void {
         });
       } catch (error) {
         process.stdout.write(`advance-phase: step commit warning: ${error instanceof Error ? error.message : String(error)}\n`);
+      }
+      for (const line of readLiveHeldFiles().lines) {
+        process.stdout.write(line + '\n');
       }
       process.exit(0);
       break;
