@@ -162,10 +162,6 @@ export const checkLiveness = async (input: LivenessInput, deps: LivenessDeps = {
   const backoffSeconds = config.infrastructure.liveness_check_backoff_seconds ?? 30;
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
     const started = performance.now();
-    // One signal bounds the whole attempt: every page GET and any DoH settle
-    // a redirect hop needs share it, so a stalled hop resolve can never
-    // outlive the attempt cap.
-    const attemptSignal = AbortSignal.timeout(timeoutSeconds * 1000);
     try {
       let currentUrl = new URL(url);
       let currentAddresses = addresses;
@@ -175,7 +171,7 @@ export const checkLiveness = async (input: LivenessInput, deps: LivenessDeps = {
         for (const address of currentAddresses) {
           try {
             const candidate = await pinned(currentUrl, address, {
-              signal: attemptSignal,
+              signal: AbortSignal.timeout(timeoutSeconds * 1000),
               redirect: "manual",
             });
             const location = candidate.headers.get("location");
@@ -201,7 +197,7 @@ export const checkLiveness = async (input: LivenessInput, deps: LivenessDeps = {
         }
         const hopAddresses = hop.hostname === currentUrl.hostname
           ? currentAddresses
-          : await settleAddresses(hop.hostname, config, deps, timeoutSeconds * 1000, attemptSignal).catch(() => []);
+          : await settleAddresses(hop.hostname, config, deps, timeoutSeconds * 1000, AbortSignal.timeout(timeoutSeconds * 1000)).catch(() => []);
         if (hopAddresses.length === 0) break;
         currentUrl = hop;
         currentAddresses = hopAddresses;
