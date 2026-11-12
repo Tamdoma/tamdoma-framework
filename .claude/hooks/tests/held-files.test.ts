@@ -25,7 +25,7 @@ import {
   writeHookState
 } from '../infrastructure/hook-state';
 import type { SkillDispatch } from '../infrastructure/hook-state';
-import type { FrozenStepFile } from '../infrastructure/hook-state-core';
+import type { FrozenStepFile, HeldFileEntry } from '../infrastructure/hook-state-core';
 import { invalidateGitConfigCache } from '../infrastructure/git-config';
 import { openDeclaredOutputAuthority } from '../pretool/declared-output-window';
 import { completeDispatch } from '../posttool/skill-completion';
@@ -319,6 +319,28 @@ test('C1: an unproven-root enumeration failure lists the root as a failed-enumer
   expect(held['c1e-root']?.kind).toBe('root');
   expect(String(held['c1e-root']?.reason), 'reason names the enumeration failure').toContain('enumeration failed');
   expect(held['c1e-root']?.commit_key).toBe('c1e-key');
+});
+
+test('C1: enumeration failure retains every root from every unproven source', () => {
+  const sources: { roots: string[]; reason: string }[] = [
+    { roots: ['c1e-all/first.md', 'c1e-all/second.md'], reason: 'baseline-missing' },
+    { roots: ['c1e-all/later.md'], reason: 'outputs never frozen' }
+  ];
+  fs.renameSync(path.join(project.root, '.git'), path.join(project.root, '.git.bak'));
+
+  let result: StepCommitResult;
+  try {
+    result = commitStepOutputs(commitArgs('c1e-all-key', [], sources));
+  } finally {
+    fs.renameSync(path.join(project.root, '.git.bak'), path.join(project.root, '.git'));
+  }
+
+  expect(result.outcome).toBe('git-failure');
+  const held: Record<string, HeldFileEntry> = heldFiles();
+  expect(Object.keys(held).sort()).toEqual(sources.flatMap(source => source.roots).sort());
+  expect(held['c1e-all/first.md'].reason).toContain('enumeration failed');
+  expect(held['c1e-all/second.md'].reason).toBe('baseline-missing');
+  expect(held['c1e-all/later.md'].reason).toBe('outputs never frozen');
 });
 
 test('C1: a git failure mid-commit still lists the computed holds', () => {
