@@ -106,18 +106,18 @@ const DEFAULT_TEMPLATE = [
 
 export const renderDeploy = (template: string, facts: DocFacts): string =>
   template
-    .replace('{{build_command}}', facts.buildCommand)
-    .replace('{{site}}', facts.site)
-    .replace('{{runtime_versions}}', facts.runtimeVersions)
-    .replace('{{commit}}', facts.commit)
-    .replace('{{date}}', facts.date)
-    .replace('{{placeholders}}', facts.placeholders.length === 0
+    .replaceAll('{{build_command}}', facts.buildCommand)
+    .replaceAll('{{site}}', facts.site)
+    .replaceAll('{{runtime_versions}}', facts.runtimeVersions)
+    .replaceAll('{{commit}}', facts.commit)
+    .replaceAll('{{date}}', facts.date)
+    .replaceAll('{{placeholders}}', facts.placeholders.length === 0
       ? '- none'
       : facts.placeholders.map((p) => '- ' + p.placeholder + ' in ' + p.file).join('\n'))
-    .replace('{{oversize_media}}', facts.oversize.length === 0
+    .replaceAll('{{oversize_media}}', facts.oversize.length === 0
       ? '- none'
       : facts.oversize.map((o) => '- ' + o.file + ' (' + Math.ceil(o.bytes / (1024 * 1024)) + ' MiB) — move to storage the client owns').join('\n'))
-    .replace('{{inventory}}', facts.rows.length === 0
+    .replaceAll('{{inventory}}', facts.rows.length === 0
       ? '- none'
       : facts.rows.map(({ row, action }) => '- ' + row.key + ' | ' + row.subject + ' | ' + action).join('\n'));
 
