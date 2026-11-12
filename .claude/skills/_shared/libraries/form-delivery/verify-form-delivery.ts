@@ -217,6 +217,10 @@ export async function verifyFormDelivery(distRoot: string): Promise<FormDelivery
   try {
     const context = await browser.newContext();
     await context.tracing.start({ screenshots: true, snapshots: true });
+    await context.routeWebSocket('**/*', async (socket) => {
+      aborted.add(socket.url());
+      await socket.close();
+    });
 
     let pageViolations: CspViolation[] = [];
     await context.exposeBinding('__fdViolation', (_source: unknown, violation: CspViolation) => {
