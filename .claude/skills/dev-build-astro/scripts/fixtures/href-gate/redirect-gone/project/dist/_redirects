@@ -1,0 +1,5 @@
+/proxy /retired 200
+/proxy404 /not-found 200
+/old /retired 301
+/retired /404 410
+/not-found /404 404
