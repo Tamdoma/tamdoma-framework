@@ -394,8 +394,8 @@ const renameTerminalDeployDir = async (run: DeploymentRun): Promise<void> => {
 };
 
 const finishLivenessFollowUp = async (run: DeploymentRun, prior: DeployLog): Promise<DeployLog> => {
-  const livenessCheck = await checkLiveness({ domain: run.domain, url: `https://${run.domain}/`, config: run.config, skipLiveness: run.skipLiveness, dryRun: run.dryRun });
-  const urlSmoke = await checkUrlSmoke({ distPath: run.distPath, origin: `https://${run.domain}`, config: run.config, dryRun: run.dryRun });
+  const { livenessCheck, addresses } = await checkLiveness({ domain: run.domain, url: `https://${run.domain}/`, config: run.config, skipLiveness: run.skipLiveness, dryRun: run.dryRun });
+  const urlSmoke = await checkUrlSmoke({ distPath: run.distPath, origin: `https://${run.domain}`, config: run.config, dryRun: run.dryRun, addresses });
   const log = {
     ...prior,
     liveness_check: livenessCheck,
@@ -486,10 +486,10 @@ const finishActivatedDeploy = async (run: DeploymentRun, pending: DeployPending,
     && (pending.attempted_build_record_hash === "" || priorLog._deployed_build_record_hash === pending.attempted_build_record_hash);
   let log = priorLog;
   if (!recorded) {
-    const livenessCheck = await checkLiveness({ domain: run.domain, url: `https://${run.domain}/`, config: run.config, skipLiveness: run.skipLiveness, dryRun: run.dryRun });
+    const { livenessCheck, addresses } = await checkLiveness({ domain: run.domain, url: `https://${run.domain}/`, config: run.config, skipLiveness: run.skipLiveness, dryRun: run.dryRun });
     const urlSmoke: DeployLog["url_smoke"] = run.skipLiveness
       ? { skipped: true, reason: "operator requested liveness follow-up" }
-      : await checkUrlSmoke({ distPath: run.distPath, origin: `https://${run.domain}`, config: run.config, dryRun: run.dryRun });
+      : await checkUrlSmoke({ distPath: run.distPath, origin: `https://${run.domain}`, config: run.config, dryRun: run.dryRun, addresses });
     log = {
       ...makeDeployLog(run, versionId, pending.attempted_dist_tree_hash, livenessCheck, urlSmoke),
       _deployed_build_record_hash: pending.attempted_build_record_hash === "" ? null : pending.attempted_build_record_hash,
@@ -603,10 +603,10 @@ export const runSingleSiteDeploy = async (
       const log = await finishActivatedDeploy(run, run.pending, run.activatedVersionId ?? run.pending.uploaded_version_id);
       return log;
     }
-    const livenessCheck = await checkLiveness({ domain: run.domain, url: `https://${run.domain}/`, config: run.config, skipLiveness: run.skipLiveness, dryRun: run.dryRun });
+    const { livenessCheck, addresses } = await checkLiveness({ domain: run.domain, url: `https://${run.domain}/`, config: run.config, skipLiveness: run.skipLiveness, dryRun: run.dryRun });
     const urlSmoke: DeployLog["url_smoke"] = run.skipLiveness
       ? { skipped: true, reason: "operator requested liveness follow-up" }
-      : await checkUrlSmoke({ distPath: run.distPath, origin: `https://${run.domain}`, config: run.config, dryRun: run.dryRun });
+      : await checkUrlSmoke({ distPath: run.distPath, origin: `https://${run.domain}`, config: run.config, dryRun: run.dryRun, addresses });
     const log = makeDeployLog(run, run.activatedVersionId, preflight.distHash, livenessCheck, urlSmoke);
     const deployLogPath = path.join(run.handoff.inputs.site_root, DEPLOY_LOG_PATH);
     await writeJsonAtomic(deployLogPath, log, deployLogSchema);
@@ -797,7 +797,7 @@ export const runPerPitchDeploy = async (handoffPath: string): Promise<PitchDeplo
     isWorkersDev: isWorkersDevHost(run.domain),
   });
   await deployWorker(run, configPath);
-  const livenessCheck = await checkLiveness({ domain: run.domain, url: pitchLiveUrl(run.domain, run.targetPath), config: run.config });
+  const { livenessCheck } = await checkLiveness({ domain: run.domain, url: pitchLiveUrl(run.domain, run.targetPath), config: run.config });
   const log = makePitchDeployLog(run, null, livenessCheck);
   const deployLogPath = path.join(run.handoff.inputs.pitch_root, "deploy", "pitch-deploy-log.json");
   await mkdir(path.dirname(deployLogPath), { recursive: true });

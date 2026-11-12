@@ -219,8 +219,8 @@ export const runShutdownDeploy = async (handoffPath: string): Promise<ShutdownSi
     }), null, 2)}\n`);
     const deployStdout = await wrangler.text(["deploy", "--config", configPath], "connectors/wrangler-deploy", "WRANGLER_DEPLOY_FAILED", SHUTDOWN_RETRY);
     const deploymentId = deployStdout.match(/Current Version ID: (\S+)/)?.[1] ?? null;
-    const livenessCheck = await checkLiveness({ domain: receipt.domain, url: receipt.live_url, config: shutdownLivenessConfig(), dryRun });
-    const urlSmoke = await checkUrlSmoke({ distPath: workDist, origin: `https://${receipt.domain}`, config: shutdownLivenessConfig(), dryRun });
+    const { livenessCheck, addresses } = await checkLiveness({ domain: receipt.domain, url: receipt.live_url, config: shutdownLivenessConfig(), dryRun });
+    const urlSmoke = await checkUrlSmoke({ distPath: workDist, origin: `https://${receipt.domain}`, config: shutdownLivenessConfig(), dryRun, addresses });
     const now = new Date().toISOString();
     const linkRemoved = inputs.mode === "link-removal-only";
     const rewritten: DeployLog = {
