@@ -43,6 +43,7 @@ import type {
   OldUrlCheckVerdict,
   ProjectDeployConfig,
   ReviewAbsentProbe,
+  ReviewDeployEvidence,
   VerifiedReviewProbe,
 } from "../scripts/libraries/contracts";
 import { writeJsonAtomic, writeYamlAtomic } from "../../_shared/libraries/atomic-write";
@@ -13241,6 +13242,23 @@ describe("form delivery gate", () => {
     });
 
     expect(calls).toEqual([]);
+  });
+
+  test("review_deploy on an emdash runtime never invokes the form-delivery check", async () => {
+    const fixture: Fixture = await createFixture("form-delivery-review-emdash");
+    await prepareReviewDeployFixture(fixture);
+    const config: ProjectDeployConfig = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+    const runtimeConfig: ProjectDeployConfig = joinProjectConfig({ runtime: "emdash" });
+    await writeYaml(fixture.projectConfigPath, { ...config, worker: { ...config.worker, ...runtimeConfig.worker } });
+    await formDeliveryDist(fixture);
+    const calls: string[] = [];
+
+    const evidence: ReviewDeployEvidence = await runReviewDeploy(repoRelativePath(fixture.reviewDeployHandoffPath), {
+      ...successfulReviewDependencies(),
+      verifyFormDelivery: async () => { calls.push("verify"); return { ...passingFormDelivery, limits: "" }; },
+    });
+
+    expect({ action: evidence.deploy_action, calls }).toEqual({ action: "review_deploy", calls: [] });
   });
 
   test("review_deploy outside the website workspace never invokes the form-delivery check", async () => {
