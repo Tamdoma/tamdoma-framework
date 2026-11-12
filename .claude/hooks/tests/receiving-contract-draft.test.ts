@@ -118,7 +118,7 @@ function runDraft(input: Parameters<typeof draft>[0]): ResolverReport {
 
 const OUTPUTS_OVERLAY = {
   outputs: {
-    log_path: `.spec/workspaces/${WS}/logs/${PROJECT}.log.md`,
+    log_path: `.spec/workspaces/${WS}/logs/design/design-create-compositions/2026-11-12-${PROJECT}.md`,
     deliverable_dir: `${DELIV}/design/compositions/${PROJECT}/`,
   },
 };

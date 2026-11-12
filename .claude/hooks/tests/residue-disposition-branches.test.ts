@@ -269,7 +269,7 @@ describe('close branch', () => {
     fs.writeFileSync(path.join(specRoot, 'testing', 'handoffs', 'h-sup-new.json'), JSON.stringify({
       $schema: 'handoff-v1', id: 'h-sup-new', mode: 'blueprint', skill: SKILL,
       blueprint: 'residue', phase: PHASE, inputs: { manifest_path: manifestRef },
-      outputs: { log_path: '/.spec/testing/logs/h-sup-new.md' },
+      outputs: { log_path: '/.spec/testing/logs/test-residue-close/2026-11-12-h-sup-new.md' },
       work: { items: [{ unit_id: 'u1' }] }
     }, null, 2));
     recordGateRun(SKILL, 'g-run', PHASE, ENTERED_AT + 10);
@@ -295,15 +295,15 @@ describe('close branch', () => {
     expect(closeRefusals(ENTERED_AT).join(';')).toContain('exec-problem-2');
     const records = [
       { key: 'h/old.json', record: { failure_evidence: 'boom', opened_at: 1, completed_at: 2, log_path: 'l.md' }, handoff: { blueprint: 'residue', inputs: { manifest_path: manifestRef }, work: { items: [{ unit_id: 'u1' }] } } },
-      { key: 'h/new.json', record: { opened_at: 5, completed_at: 6, log_path: '/.spec/testing/logs/h-sup-new.md' }, handoff: { blueprint: 'residue', id: 'h-sup-new', inputs: { manifest_path: manifestRef }, work: { items: [{ unit_id: 'u1' }] } } }
+      { key: 'h/new.json', record: { opened_at: 5, completed_at: 6, log_path: '/.spec/testing/logs/test-residue-close/2026-11-12-h-sup-new.md' }, handoff: { blueprint: 'residue', id: 'h-sup-new', inputs: { manifest_path: manifestRef }, work: { items: [{ unit_id: 'u1' }] } } }
     ];
     expect(closeRefusals(ENTERED_AT, records).join(';')).toContain('exec-problem-2');
-    fs.mkdirSync(path.join(specRoot, 'testing', 'logs'), { recursive: true });
-    fs.writeFileSync(path.join(specRoot, 'testing', 'logs', 'h-sup-new.md'), [
+    fs.mkdirSync(path.join(specRoot, 'testing', 'logs', 'test-residue-close'), { recursive: true });
+    fs.writeFileSync(path.join(specRoot, 'testing', 'logs', 'test-residue-close', '2026-11-12-h-sup-new.md'), [
       '---', 'skill: ' + SKILL, 'result: DONE', 'coverage: complete', 'units:',
       '  - unit_id: u1', '    result: done', '    outputs: []', '    findings: []', '---', '', '# log', ''
     ].join('\n'));
-    evaluateAttempt(handoffRef, '/.spec/testing/logs/h-sup-new.md');
+    evaluateAttempt(handoffRef, '/.spec/testing/logs/test-residue-close/2026-11-12-h-sup-new.md');
     expect(closeRefusals(ENTERED_AT, records).join(';')).not.toContain('exec-problem-2');
   });
 

@@ -209,7 +209,7 @@ workspace: test
 
 function writeLocalDeliverable(): void {
   writeFile('.spec/workspaces/website/deliverables/design/brand-tokens/tokens.yaml', 'meta:\n  project: test\n');
-  writeFile('.spec/workspaces/website/logs/test-owned-skill/run.md', '# log\n');
+  writeFile('.spec/workspaces/website/logs/design/design-create-design-system/2026-11-12-run.md', '# log\n');
 }
 
 function writeTrackedHandoff(relativePath: string, ownership?: string): void {
@@ -224,7 +224,7 @@ function writeTrackedHandoff(relativePath: string, ownership?: string): void {
     },
     outputs: {
       deliverable_dir: '.spec/workspaces/website/deliverables/design/brand-tokens/',
-      log_path: '.spec/workspaces/website/logs/test-owned-skill/run.md',
+      log_path: '.spec/workspaces/website/logs/design/design-create-design-system/2026-11-12-run.md',
       ...(ownership === undefined ? {} : { ownership })
     },
     user_confirmation: { proceed: true }
@@ -243,7 +243,7 @@ function writeDesignSkillHandoff(relativePath: string, deliverableName: string, 
     },
     outputs: {
       deliverable_dir: `.spec/workspaces/website/deliverables/design/${deliverableName}/`,
-      log_path: `.spec/workspaces/website/logs/design-create-design-system/${deliverableName}.md`,
+      log_path: `.spec/workspaces/website/logs/design/design-create-design-system/2026-11-12-${deliverableName}.md`,
       ...(ownership === undefined ? {} : { ownership })
     },
     user_confirmation: { proceed: true }
@@ -262,7 +262,7 @@ function writeWorkspaceDefaultHandoff(relativePath: string, deliverableName: str
     },
     outputs: {
       deliverable_dir: `.spec/workspaces/website/deliverables/design/${deliverableName}/`,
-      log_path: `.spec/workspaces/website/logs/design-create-design-system/${deliverableName}.md`
+      log_path: `.spec/workspaces/website/logs/design/design-create-design-system/2026-11-12-${deliverableName}.md`
     },
     user_confirmation: { proceed: true }
   };
@@ -309,7 +309,7 @@ beforeAll(() => {
       },
       outputs: {
         deliverable_dir: '.spec/workspaces/website/deliverables/design/brand-tokens/',
-        log_path: '.spec/workspaces/website/logs/test-owned-skill/run.md'
+        log_path: '.spec/workspaces/website/logs/design/design-create-design-system/2026-11-12-run.md'
       },
       user_confirmation: { proceed: true }
     };

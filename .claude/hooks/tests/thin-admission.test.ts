@@ -146,12 +146,12 @@ function satellitePrepInputs(overrides: Record<string, unknown> = {}): Record<st
 function satellitePrepHandoff(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return makeDirectHandoff('write-satellite-content', 'prep', satellitePrepInputs(overrides), {
     deliverable_dir: `seo/satellite-network/${NETWORK_ID}/`,
-    log_path: '.spec/workspaces/seo/logs/write-satellite-content/thin-admission.md'
+    log_path: '.spec/workspaces/seo/logs/writing/write-satellite-content/2026-11-12-thin-admission.md'
   });
 }
 
 function logHandoff(skill: string, route: string): Record<string, unknown> {
-  return makeDirectHandoff(skill, route, {}, { log_path: `.spec/workspaces/seo/logs/${skill}/thin-admission.md` });
+  return makeDirectHandoff(skill, route, {}, { log_path: `.spec/workspaces/seo/logs/testing/${skill}/2026-11-12-thin-admission.md` });
 }
 
 test('write-satellite-content prep handoff with every declared input and no verified_inputs is valid on non-existent paths', () => {
@@ -194,7 +194,7 @@ test('write-content prep route does not require inputs only its second entry dec
       wireframes_path: '.spec/workspaces/website/deliverables/architecture/wireframes/acme/'
     }, {
       deliverable_dir: '.spec/workspaces/website/deliverables/writing/pages/acme/',
-      log_path: '.spec/workspaces/website/logs/writing/write-content/thin-admission.md'
+      log_path: '.spec/workspaces/website/logs/writing/write-content/2026-11-12-thin-admission.md'
     });
     const result = validateHandoffSchema(handoff, 'write-content');
     for (const key of ['project', 'spec_path', 'batch_assignments_path']) {

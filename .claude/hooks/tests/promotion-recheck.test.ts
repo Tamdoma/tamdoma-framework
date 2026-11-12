@@ -26,7 +26,7 @@ const BLUEPRINT = 'promotion-recheck-bp';
 const LOCAL_ROOT = `.spec/workspaces/${WORKSPACE}/deliverables/design/tokens`;
 const SHARED_ROOT = '.spec/shared/deliverables/design/tokens';
 const HANDOFF = `.spec/workspaces/${WORKSPACE}/orchestrator/handoffs/promote.json`;
-const LOG_PATH = `.spec/workspaces/${WORKSPACE}/logs/${SKILL}/run.md`;
+const LOG_PATH = `.spec/workspaces/${WORKSPACE}/logs/testing/${SKILL}/2026-11-12-run.md`;
 
 interface Fixture {
   root: string;

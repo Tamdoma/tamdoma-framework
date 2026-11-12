@@ -8,7 +8,9 @@
 import { expect, test } from 'bun:test';
 import { batchCompletionLine } from '../userprompt/userprompt-controls';
 
-const LOG_PATH = '/.spec/workspaces/website/logs/write-content/2026-01-27-batch-3.md';
+const LOG_PATH = '/.spec/workspaces/website/logs/writing/write-content/2026-01-27-batch-3.md';
+// The bare-path pattern only matches the legacy two-segment logs/<skill>/<date>-<name>.md shape.
+const LEGACY_LOG_PATH = '/.spec/workspaces/website/logs/write-content/2026-01-27-batch-3.md';
 
 test('notification with Log: line produces batch-completion line', () => {
   const prompt = [
@@ -40,13 +42,13 @@ test('notification with bare .spec logs path produces batch-completion line', ()
   const prompt = [
     '<task-notification>',
     'task_id: batch-003',
-    `wrote ${LOG_PATH}`,
+    `wrote ${LEGACY_LOG_PATH}`,
     '</task-notification>'
   ].join('\n');
   expect(
     batchCompletionLine(prompt),
     'bare-path notification'
-  ).toBe(`Batch 2026-01-27-batch-3 complete — log: ${LOG_PATH}`);
+  ).toBe(`Batch 2026-01-27-batch-3 complete — log: ${LEGACY_LOG_PATH}`);
 });
 
 test('notification without log path falls back to task id', () => {

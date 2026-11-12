@@ -178,7 +178,7 @@ test('judgeProbe: a gate rerun overwriting the shared repairs.json keeps the fir
   const guardLogPath = path.join(consumerRoot, 'segment-guard.jsonl');
   // Two gate runs share one run dir (gateRunDir: <deliverable_dir>/_variant-review), as in the 2026-10-16 C7 probe at d5c645fdf.
   const gate = (id: string, tu: string, repairs: unknown[]): void => {
-    fs.writeFileSync(path.join(consumerRoot, 'h', id + '.json'), JSON.stringify({ id, outputs: { deliverable_dir: '/seo/satellite-network/n', log_path: '/.spec/logs/' + id + '.md' } }));
+    fs.writeFileSync(path.join(consumerRoot, 'h', id + '.json'), JSON.stringify({ id, outputs: { deliverable_dir: '/seo/satellite-network/n', log_path: '/.spec/writing/logs/write-satellite-content/2026-11-12-' + id + '.md' } }));
     fs.writeFileSync(path.join(reviewDir, 'repairs.json'), JSON.stringify({ gate_handoff_id: id, repairs }));
     fs.writeFileSync(path.join(captureDir, 'pretool-' + tu + '.json'), JSON.stringify({ session_id: 's', tool_use_id: tu, tool_name: 'Skill', tool_input: { skill: 'write-satellite-content', args: 'h/' + id + '.json' } }));
     fs.writeFileSync(path.join(captureDir, 'posttool-' + tu + '.json'), JSON.stringify({ session_id: 's', tool_use_id: tu, tool_response: { status: 'forked', agentId: 'a' } }));
@@ -211,7 +211,7 @@ test('a repair dispatched from the first gate run answers it after a gate rerun 
   };
   const gate = (id: string, tu: string): void => {
     fs.writeFileSync(path.join(reviewDir, 'repairs.json'), JSON.stringify({ gate_handoff_id: id, repairs: [rita] }));
-    dispatch('write-satellite-content', id, tu, { outputs: { deliverable_dir: '/seo/satellite-network/n', log_path: '/.spec/logs/' + id + '.md' } });
+    dispatch('write-satellite-content', id, tu, { outputs: { deliverable_dir: '/seo/satellite-network/n', log_path: '/.spec/writing/logs/write-satellite-content/2026-11-12-' + id + '.md' } });
   };
   const collect = (): ReturnType<typeof collectAttempts> => collectAttempts({ consumerRoot, captureDir, blockLedgerPath: path.join(consumerRoot, 'none.jsonl'), guardLogPath, sessionIds: ['s'] });
   // As in the 2026-10-16 C7 probe at 285d7aa34: batch-lane repair points the repair handoff at the shared repairs.json, and the second gate run rewrites it.
