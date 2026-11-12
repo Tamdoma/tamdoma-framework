@@ -15,7 +15,7 @@ import { treeHash } from '../../_shared/libraries/tree-hash';
 import { currentSnapshot, deployedSnapshotRoot, snapshotTreeHash } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
 import { networkArtifactRoot, networkLedgerPath, reviewEnvelopePath, siteArtifactRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 import { canTransitionSiteState } from '../../../workspaces/seo/satellite-network/lib/site-state';
-import { closeCycleSite, cycleBaseline, openCycleSite } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
+import { closeCycleSite, cycleBaseline, openCycleSite, siteOwesDeploy } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 import { readNetworkLedger, updateNetworkLedger, type NetworkLedger, type PhaseLogEntry, type SiteLedger } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 
 export type DiscardRefusal =
@@ -68,6 +68,7 @@ export async function discardUpdate(
   if (baseline === null) halt('UPDATE_BASELINE_MISSING', networkId, siteId, ledgerPath, 'cycle entry carries no baseline to restore');
   const pendingPath = join(siteRoot, DEPLOY_PENDING_PATH);
   if (existsSync(pendingPath)) halt('DEPLOY_PENDING_RECONCILIATION', networkId, siteId, pendingPath, 'a deploy left a pending record; reconcile it before discarding');
+  if (siteOwesDeploy(ledger, siteId)) halt('DEPLOY_PENDING_RECONCILIATION', networkId, siteId, ledgerPath, 'the site owes a deploy; run the network deploy before discarding');
 
   let snapshot: Awaited<ReturnType<typeof currentSnapshot>>;
   try {
