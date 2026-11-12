@@ -41,6 +41,7 @@ import { canTransitionSiteState } from "../../../workspaces/seo/satellite-networ
 import type { CfHostingPoolEntry } from "../../dev-cf-pages-deploy/scripts/libraries/contracts";
 import {
   DomainPurchaseHalt,
+  type SiteOutcome,
   acquirePurchaseLock,
   assertPlannedDomainRegistrable,
   assertPurchaseWithinCaps,
@@ -228,7 +229,7 @@ async function reconcileRegistering(
   return settleOutcome(outcome, log, logPath, now);
 }
 
-export async function runPurchase(options: RunPurchaseOptions): Promise<{ ok: true; unready: string[] }> {
+export async function runPurchase(options: RunPurchaseOptions): Promise<{ ok: true; unready: string[]; site_outcomes: SiteOutcome[] }> {
   const { configPath, ledgerPath, networkRoot } = options;
   const fetcher: FetchLike = options.fetcher ?? (cloudflareTransport().fetch as unknown as FetchLike);
   const resolveToken = options.resolveToken ?? (async (account: CfHostingPoolEntry) => resolveSecret(account.api_token_env));
@@ -271,7 +272,7 @@ export async function runPurchase(options: RunPurchaseOptions): Promise<{ ok: tr
 
   if (workSet.length === 0) {
     rebuildPurchaseIndex(networkRoot, ledger.network_id, ledgerSiteIds, indexPath);
-    return { ok: true, unready: [] };
+    return { ok: true, unready: [], site_outcomes: [] };
   }
 
   // Whether any site still needs purchase work decides the approval read:
@@ -301,8 +302,24 @@ export async function runPurchase(options: RunPurchaseOptions): Promise<{ ok: tr
   };
 
   const lockPath = join(dirname(ledgerPath), "purchase-domains.lock");
-  const unready: string[] = [];
-  const halts: DomainPurchaseHalt[] = [];
+  const siteOutcomes: SiteOutcome[] = [];
+  // D17/route halts list: run-scoped halts stop the run and surface with
+  // their own code; every other halt is site-scoped, recorded per site, and
+  // surfaces only through the NETWORK_INCOMPLETE aggregate.
+  const RUN_SCOPED_HALTS: ReadonlySet<string> = new Set([
+    "PURCHASE_LEGACY_CONTRACT",
+    "PURCHASE_APPROVAL_MISSING",
+    "PURCHASE_APPROVAL_STALE",
+    "PURCHASE_LOCK_HELD",
+    "PURCHASE_LOG_INVALID",
+    "PURCHASE_LOG_MISSING",
+    "PURCHASE_LOG_OCCUPIED",
+    "PURCHASE_COST_UNKNOWN",
+    "CF_BILLING_CURRENCY_MISMATCH",
+    "NETWORK_TOTAL_SPEND_CAP_EXCEEDED",
+    "SATELLITE_ILLEGAL_SITE_TRANSITION",
+    "PURCHASE_CAPS_MISSING",
+  ]);
   acquirePurchaseLock(lockPath, now);
   try {
     for (const site of workSet) {
@@ -313,6 +330,7 @@ export async function runPurchase(options: RunPurchaseOptions): Promise<{ ok: tr
         if (siteDomainReady(site) && DOMAIN_READY_STATES.has(site.current_state)) {
           // The site sits past the purchase phase entirely: ready, done, and
           // owed nothing but a skip (a missing log is downstream history).
+          siteOutcomes.push({ site_id: site.site_id, result: "done" });
           continue;
         }
 
@@ -344,6 +362,7 @@ export async function runPurchase(options: RunPurchaseOptions): Promise<{ ok: tr
           if (log !== null && log.status === "domain_ready" && log.zone?.branch === "adopted") {
             await markPurchased(site.site_id);
           }
+          siteOutcomes.push({ site_id: site.site_id, result: "done" });
           continue;
         }
 
@@ -353,12 +372,14 @@ export async function runPurchase(options: RunPurchaseOptions): Promise<{ ok: tr
           }
           if (log.status === "registered" || log.status === "zone_ready" || log.status === "domain_ready") {
             await markPurchased(site.site_id);
+            siteOutcomes.push({ site_id: site.site_id, result: "done" });
             continue;
           }
           if (log.status === "registering") {
             const token = await tokenForLog(log);
             await reconcileRegistering(log, logPath, fetcher, token, sleep, now);
             await markPurchased(site.site_id);
+            siteOutcomes.push({ site_id: site.site_id, result: "done" });
             continue;
           }
           // 'planned'/'approved' logs are pre-POST artifacts; the fresh path
@@ -441,10 +462,20 @@ export async function runPurchase(options: RunPurchaseOptions): Promise<{ ok: tr
         const outcome = await pollRegistration(fetcher, token, account.account_id, domain, sleep, now, attempts);
         settleOutcome(outcome, liveLog, logPath, now);
         await markPurchased(site.site_id);
+        siteOutcomes.push({ site_id: site.site_id, result: "done" });
       } catch (error) {
         if (error instanceof DomainPurchaseHalt) {
-          halts.push(error);
-          unready.push(site.site_id);
+          if (RUN_SCOPED_HALTS.has(error.code)) {
+            // Run-scoped: record this site's failure, mark the rest not_run,
+            // carry every outcome on the halt, and stop the run now.
+            siteOutcomes.push({ site_id: site.site_id, result: "failed", code: error.code, message: error.message, context: error.context });
+            for (const rest of workSet.slice(workSet.indexOf(site) + 1)) {
+              siteOutcomes.push({ site_id: rest.site_id, result: "not_run" });
+            }
+            error.site_outcomes = [...siteOutcomes];
+            throw error;
+          }
+          siteOutcomes.push({ site_id: site.site_id, result: "failed", code: error.code, message: error.message, context: error.context });
           continue;
         }
         throw error;
@@ -457,11 +488,14 @@ export async function runPurchase(options: RunPurchaseOptions): Promise<{ ok: tr
     rebuildPurchaseIndex(networkRoot, ledger.network_id, ledgerSiteIds, indexPath);
   }
 
-  if (halts.length > 0) throw halts[0];
+  const unready = siteOutcomes.filter((o) => o.result === "failed").map((o) => o.site_id);
   if (unready.length > 0) {
-    throw new DomainPurchaseHalt("NETWORK_INCOMPLETE", "Purchase finished with sites lacking a ready domain.", { sites: unready.join(","), pending_count: unready.length });
+    const siteHalts = siteOutcomes.filter((o) => o.result === "failed").map((o) => `${o.site_id}: ${o.code ?? "UNKNOWN"}`).join("; ");
+    const halt = new DomainPurchaseHalt("NETWORK_INCOMPLETE", `Purchase finished with sites lacking a ready domain (${siteHalts}).`, { sites: unready.join(","), pending_count: unready.length, site_halts: siteHalts });
+    halt.site_outcomes = siteOutcomes;
+    throw halt;
   }
-  return { ok: true, unready: [] };
+  return { ok: true, unready: [], site_outcomes: siteOutcomes };
 }
 
 interface PurchaseHandoff {
@@ -499,6 +533,13 @@ if (import.meta.main) {
     process.exit(1);
   }
   const resolved = await parseHandoff(handoffPath);
+  const unitsFor = (outcomes: SiteOutcome[]) =>
+    outcomes.map((o) => ({
+      unit_id: o.site_id,
+      result: o.result,
+      outputs: [],
+      findings: o.message === undefined ? [] : [o.message],
+    }));
   try {
     const result = await runPurchase({
       configPath: resolved.configPath,
@@ -510,7 +551,7 @@ if (import.meta.main) {
       skill: SKILL_NAME,
       outcome: "DONE",
       coverage: { kind: "complete" },
-      units: [],
+      units: unitsFor(result.site_outcomes),
       inventory: [],
       local_plans: [],
     }, `purchased all approved pending domains; unready: ${result.unready.join(",") || "none"}`);
@@ -520,7 +561,7 @@ if (import.meta.main) {
       skill: SKILL_NAME,
       outcome: "FAILED",
       coverage: { kind: "complete" },
-      units: [],
+      units: unitsFor(halt?.site_outcomes ?? []),
       inventory: [],
       local_plans: [],
     }, halt === null ? String(error) : `${halt.code}: ${halt.message}`);

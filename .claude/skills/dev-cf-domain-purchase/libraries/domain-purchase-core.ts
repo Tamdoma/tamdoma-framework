@@ -15,9 +15,22 @@ export type CfApiError =
   | { kind: '4xx-other-immediate-halt'; account_id: string; endpoint: string; purpose: string; status: number; response_body: string }
   | { kind: 'network-error'; account_id: string; endpoint: string; purpose: string; message: string };
 
+// purchase-command Q2/D17: one row per work-set site. 'done' includes a
+// site whose purchase obligation discharged without a POST (ready, adopted,
+// terminal-log ledger write); 'failed' keeps the site's own halt code,
+// message and context; 'not_run' marks sites a run-scoped halt left behind.
+export interface SiteOutcome {
+  site_id: string;
+  result: 'done' | 'failed' | 'not_run';
+  code?: string;
+  message?: string;
+  context?: Record<string, string | number | boolean>;
+}
+
 export class DomainPurchaseHalt extends Error {
   readonly code: string;
   readonly context: Record<string, string | number | boolean>;
+  site_outcomes: SiteOutcome[] = [];
 
   constructor(code: string, message: string, context: Record<string, string | number | boolean>) {
     super(`${code}: ${message}`);
