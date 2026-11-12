@@ -103,7 +103,7 @@ const expectedForms = (source: string, entry: MapEntry, exactUrls: Set<string>):
   if (!isPathLike(source)) return [source];
   const base = source.replace(/\/$/, "");
   const targetPath = entry.disposition === "external" ? undefined : normalizePath(entry.target as string).split("?", 1)[0];
-  return [base, `${base}/`].filter((variant) => variant !== targetPath && (variant === source || !exactUrls.has(variant)));
+  return [base, `${base}/`].filter((variant) => entry.disposition === "external" || (variant !== targetPath && (variant === source || !exactUrls.has(variant))));
 };
 
 const exactSuggestion = (candidate: string, exactUrls: Set<string>): string | undefined => [

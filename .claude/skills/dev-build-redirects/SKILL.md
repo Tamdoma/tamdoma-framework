@@ -104,7 +104,7 @@ Load and validate the handoff before any work. A resolved route with entries run
 - Require a reason for every `redirect`, `merged`, and `external` entry.
 - Require an itemized operator confirmation and reason for every `excluded` entry.
 - Never write an approved map while any entry is `unresolved`.
-- Never emit identity redirects for `live-route` or `excluded` entries, a form equal to the row's same-site target, or the twin slash form of a static route read from `pages_root`.
+- Emit no rules for `live-route` or `excluded` entries. For `redirect` and `merged` entries, skip a form equal to the row's same-site target and the twin slash form of a static route read from `pages_root`. An `external` row keeps every form.
 - Count the final rendered non-comment rules after slash-variant expansion and halt above 2,000.
 - Never invoke a site build command; build ownership remains with `dev-build-astro`.
 

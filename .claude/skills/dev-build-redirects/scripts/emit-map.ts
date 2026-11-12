@@ -29,7 +29,7 @@ const sourceVariants = (source: string, entry: RedirectEntry, routes: Set<string
   const withoutSlash = source.replace(/\/$/, "");
   const targetPath = (entry.target as string).split("?", 1)[0];
   return [withoutSlash, `${withoutSlash}/`].filter((variant) =>
-    (entry.disposition === "external" || variant !== targetPath) && (variant === entry.source || !routes.has(variant)));
+    entry.disposition === "external" || (variant !== targetPath && (variant === entry.source || !routes.has(variant))));
 };
 
 export const renderRedirects = (map: RedirectMap, routes: Set<string> = new Set()): RenderedRedirects => {
