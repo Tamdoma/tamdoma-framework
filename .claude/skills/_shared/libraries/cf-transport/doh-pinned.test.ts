@@ -119,6 +119,20 @@ test("a completed type does not wait for a redundant resolver after the other ty
   expect(result.outcomes.some((outcome) => outcome.resolver === GOOGLE && outcome.type === 1)).toBe(false);
 });
 
+// Criterion 2: a successful AAAA reply keeps its own positive next to A.
+// Dropping type-28 answers from the result must turn this case red.
+test("a successful AAAA reply lands in its own positive beside A", async () => {
+  const fetcher = dohFetch({
+    [`cloudflare-dns.com|example.com|1`]: { kind: "fixture", file: "cloudflare-example.com-A.json" },
+    [`cloudflare-dns.com|example.com|28`]: { kind: "fixture", file: "cloudflare-example.com-AAAA.json" },
+    [`dns.google|example.com|1`]: { kind: "fixture", file: "google-example.com-A.json" },
+    [`dns.google|example.com|28`]: { kind: "json", body: '{"Status":0,"Answer":[]}' },
+  }, []);
+  const result = await query({ hostname: "example.com", resolvers: [CLOUDFLARE, GOOGLE], types: [1, 28], perRequestCapMs: 5000 }, fetcher);
+  expect(result.positive.get(1)).toEqual(["104.20.23.154", "172.66.147.243"]);
+  expect(result.positive.get(28)).toEqual(["2606:4700:10::6814:179a", "2606:4700:10::ac42:93f3"]);
+});
+
 test("Status values other than 0 and 3 and non-JSON bodies are DoH failures", async () => {
   const servfail = dohFetch({
     [`cloudflare-dns.com|example.com|1`]: { kind: "json", body: '{"Status":2,"Answer":[]}' },
