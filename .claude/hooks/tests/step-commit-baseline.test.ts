@@ -110,6 +110,10 @@ function stepCommits(): string[] {
   return readHookState(true).step_commits ?? [];
 }
 
+function heldFiles(): Record<string, any> {
+  return ((readHookState(true) as Record<string, unknown>).held_files ?? {}) as Record<string, any>;
+}
+
 function sha256Of(rel: string): string {
   return createHash('sha256').update(fs.readFileSync(path.join(project.root, rel))).digest('hex');
 }
@@ -284,9 +288,7 @@ test('C2: a pre-existing file the step changed is held; proven siblings commit; 
   writeLog(logPathOf(handoff));
 
   const dispatch = dispatchRecord(rel);
-  const lines = captureStderr(() => {
-    completeDispatch(dispatch, { skillName: SKILL, argsPath: rel, handoff });
-  });
+  completeDispatch(dispatch, { skillName: SKILL, argsPath: rel, handoff });
 
   expect(committedFiles(), 'only the proven new file commits').toEqual(['out-c2/new.txt']);
   const status = git(['status', '--porcelain', '-uall', '--', 'out-c2']);
@@ -294,10 +296,10 @@ test('C2: a pre-existing file the step changed is held; proven siblings commit; 
   expect(status).toContain(' M out-c2/stale.txt');
   expect(fs.readFileSync(path.join(project.root, 'out-c2/pre.txt'), 'utf8'), 'held file keeps step bytes').toBe('pre-existing edited by step\n');
   expect(fs.readFileSync(path.join(project.root, 'out-c2/stale.txt'), 'utf8'), 'held file keeps step bytes').toBe('stale edited by step\n');
-  expect(lines.some((l) => l.includes('out-c2/pre.txt') && l.includes('held')),
-    'hold names the file and reason, got: ' + JSON.stringify(lines)).toBe(true);
-  expect(lines.some((l) => l.includes('out-c2/stale.txt')),
-    'hold names the dirty-tracked file, got: ' + JSON.stringify(lines)).toBe(true);
+  const held = heldFiles();
+  expect(String(held['out-c2/pre.txt']?.reason), 'hold names the file and reason').toContain('changed since baseline: untracked');
+  expect(String(held['out-c2/stale.txt']?.reason), 'hold names the dirty-tracked file').toContain('changed since baseline');
+  expect(held['out-c2/new.txt'], 'committed file is not a hold').toBeUndefined();
   expect(readStatePhase(), 'phase progressed despite the hold').toBe('gate-phase');
 });
 
@@ -320,16 +322,11 @@ test('C3a: checkpoint approval holds drift and ignores post-completion files', (
   // Drift and a post-completion file before the checkpoint approval commit.
   write('out-c3a/f.txt', 'drifted after completion\n');
   write('out-c3a/late.txt', 'created after completion\n');
-  const shaBeforeApprove = headSha();
+  const resolution = resolveCheckpointGate({ action: 'approve' });
+  expect(resolution.status, 'gate resolves').toBe('resolved');
+  expect(resolution.advancement?.status, 'phase advanced').toBe('advanced');
 
-  const lines = captureStderr(() => {
-    const resolution = resolveCheckpointGate({ action: 'approve' });
-    expect(resolution.status, 'gate resolves').toBe('resolved');
-    expect(resolution.advancement?.status, 'phase advanced').toBe('advanced');
-  });
-
-  expect(lines.some((l) => l.includes('out-c3a/f.txt') && l.includes('held')),
-    'drift hold names the file, got: ' + JSON.stringify(lines)).toBe(true);
+  expect(String(heldFiles()['out-c3a/f.txt']?.reason), 'drift hold names the file').toContain('content drift');
   expect(git(['show', 'HEAD:out-c3a/f.txt']), 'HEAD keeps step bytes').toBe('step f');
   expect(fs.readFileSync(path.join(project.root, 'out-c3a/f.txt'), 'utf8'), 'worktree keeps drift bytes').toBe('drifted after completion\n');
   const status = git(['status', '--porcelain', '-uall', '--', 'out-c3a']);
@@ -372,7 +369,7 @@ test('C3b: advance-phase close holds drift and ignores post-completion files', (
     timeout: 30000
   });
   expect(result.status, 'advance-phase closes: ' + result.stderr + result.stdout).toBe(0);
-  expect(result.stdout + result.stderr, 'drift hold names the file').toContain('out-c3b/extra.md');
+  expect(result.stdout, 'advance stdout names the held file').toContain('out-c3b/extra.md');
   expect(git(['show', 'HEAD:out-c3b/extra.md']), 'HEAD keeps step bytes').toBe('extra output');
   const status = git(['status', '--porcelain', '-uall', '--', 'out-c3b']);
   expect(status, 'late file never staged').toContain('?? out-c3b/late.md');
@@ -396,14 +393,11 @@ test('C3c: SKIP at a checkpoint commits the frozen list through the same entry a
   write('out-c3c/f.txt', 'drifted after completion\n');
   write('out-c3c/late.txt', 'created after completion\n');
 
-  const lines = captureStderr(() => {
-    const resolution = resolveCheckpointGate({ action: 'skip' });
-    expect(resolution.status, 'gate resolves').toBe('resolved');
-    expect(resolution.advancement?.status, 'phase advanced').toBe('advanced');
-  });
+  const resolution = resolveCheckpointGate({ action: 'skip' });
+  expect(resolution.status, 'gate resolves').toBe('resolved');
+  expect(resolution.advancement?.status, 'phase advanced').toBe('advanced');
 
-  expect(lines.some((l) => l.includes('out-c3c/f.txt') && l.includes('held')),
-    'drift hold names the file, got: ' + JSON.stringify(lines)).toBe(true);
+  expect(String(heldFiles()['out-c3c/f.txt']?.reason), 'drift hold names the file').toContain('content drift');
   expect(git(['show', 'HEAD:out-c3c/f.txt']), 'HEAD keeps step bytes').toBe('step f');
   expect(fs.readFileSync(path.join(project.root, 'out-c3c/f.txt'), 'utf8'), 'worktree keeps drift bytes').toBe('drifted after completion\n');
   const status = git(['status', '--porcelain', '-uall', '--', 'out-c3c']);
@@ -465,15 +459,12 @@ test('C4: files under roots intersecting another open dispatch hold, including a
   write('out-c4/deep/a-deep.txt', 'a inside intersection\n');
   writeLog(logPathOf(a.handoff));
 
-  const lines = captureStderr(() => {
-    completeDispatch(dispatchRecord(a.rel), { skillName: SKILL, argsPath: a.rel, handoff: a.handoff });
-  });
+  completeDispatch(dispatchRecord(a.rel), { skillName: SKILL, argsPath: a.rel, handoff: a.handoff });
 
   expect(committedFiles(), 'only the file outside the intersection commits').toEqual(['out-c4/solo.txt']);
   const status = git(['status', '--porcelain', '-uall', '--', 'out-c4']);
   expect(status).toContain('?? out-c4/deep/a-deep.txt');
-  expect(lines.some((l) => l.includes('out-c4/deep/a-deep.txt') && l.includes('held')),
-    'overlap hold names the file, got: ' + JSON.stringify(lines)).toBe(true);
+  expect(String(heldFiles()['out-c4/deep/a-deep.txt']?.reason), 'overlap hold names the file').toContain('overlapping dispatch');
 });
 
 // ============================================================================
@@ -491,19 +482,15 @@ test('C5: held outcome is distinct, prints reason and paths, and never marks the
   // Drift the first file after the freeze.
   write('out-c5/drifted.txt', 'drifted bytes\n');
 
-  let first: ReturnType<typeof commitStepOutputs> | undefined;
-  const lines = captureStderr(() => {
-    first = commitStepOutputs({
-      blueprint: null, skill: SKILL, step: 'phase-x', index: 1, total: 2,
-      files: frozen, commitKey: 'c5-key'
-    });
+  const first = commitStepOutputs({
+    blueprint: null, skill: SKILL, step: 'phase-x', index: 1, total: 2,
+    files: frozen, commitKey: 'c5-key'
   });
 
-  expect(first!.outcome, 'held is a distinct outcome').toBe('held');
-  expect(first!.committed, 'proven sibling committed').toBe(true);
-  expect(first!.holds.map((h) => h.path), 'hold names the drifted path').toEqual(['out-c5/drifted.txt']);
-  expect(lines.some((l) => l.includes('out-c5/drifted.txt') && l.includes('held')),
-    'stdout names the hold, got: ' + JSON.stringify(lines)).toBe(true);
+  expect(first.outcome, 'held is a distinct outcome').toBe('held');
+  expect(first.committed, 'proven sibling committed').toBe(true);
+  expect(first.holds.map((h) => h.path), 'hold names the drifted path').toEqual(['out-c5/drifted.txt']);
+  expect(String(heldFiles()['out-c5/drifted.txt']?.reason), 'held list names the hold').toContain('content drift');
   expect(stepCommits(), 'held attempt must not mark the key').not.toContain('c5-key');
   expect(committedFiles(), 'only the proven file committed').toEqual(['out-c5/clean.txt']);
 
@@ -539,14 +526,11 @@ test('C6: a dispatch without a captured baseline holds every candidate', () => {
   write('out-c6/f.txt', 'step f\n');
   writeLog(logPathOf(handoff));
   const dispatch = dispatchRecord(rel);
-  const lines = captureStderr(() => {
-    completeDispatch(dispatch, { skillName: SKILL, argsPath: rel, handoff });
-  });
+  completeDispatch(dispatch, { skillName: SKILL, argsPath: rel, handoff });
 
   expect(headSha(), 'nothing commits without a baseline').toBe(before);
   expect(git(['status', '--porcelain', '--', 'out-c6']), 'file stays uncommitted').toContain('?? out-c6/');
-  expect(lines.some((l) => l.includes('out-c6') && (l.includes('baseline') || l.includes('held'))),
-    'hold names the reason, got: ' + JSON.stringify(lines)).toBe(true);
+  expect(String(heldFiles()['out-c6/f.txt']?.reason), 'hold names the reason').toContain('baseline-missing');
   expect(readStatePhase(), 'phase progressed despite the hold').toBe('gate-phase');
 });
 
@@ -567,9 +551,7 @@ test('C6b: a failed baseline capture holds every candidate, even after the failu
   const indexBefore = git(['diff', '--cached']);
   write('out-c6e/f.txt', 'step f\n');
   writeLog(logPathOf(handoff));
-  const lines = captureStderr(() => {
-    completeDispatch(dispatchRecord(rel), { skillName: SKILL, argsPath: rel, handoff });
-  });
+  completeDispatch(dispatchRecord(rel), { skillName: SKILL, argsPath: rel, handoff });
 
   const after = dispatchRecord(rel);
   expect(after.frozen_error, 'freeze reports the persisted capture failure').toContain('baseline capture failed');
@@ -578,8 +560,7 @@ test('C6b: a failed baseline capture holds every candidate, even after the failu
   expect(status, 'pre-existing file stays uncommitted').toContain('?? out-c6e/locked.txt');
   expect(status, 'step file stays uncommitted').toContain('?? out-c6e/f.txt');
   expect(git(['diff', '--cached']), 'index untouched').toBe(indexBefore);
-  expect(lines.some((l) => l.includes('held') && l.includes('baseline-missing')),
-    'hold names the baseline reason, got: ' + JSON.stringify(lines)).toBe(true);
+  expect(String(heldFiles()['out-c6e/f.txt']?.reason), 'hold names the baseline reason').toContain('baseline-missing');
   expect(after.completed_at, 'completion still finalizes despite the hold').not.toBeUndefined();
 });
 
@@ -605,4 +586,49 @@ test.each([undefined, '.spec/empty-root-output'])('F1: empty roots freeze no unr
   expect(git(['status', '--porcelain', '-uall', '--', unrelated])).toBe(statusBefore);
   expect(git(['diff', '--cached'])).toBe(indexBefore);
   expect(fs.readFileSync(path.join(project.root, unrelated), 'utf8')).toBe('operator-owned before admission\n');
+});
+
+// ============================================================================
+// C2b: a checkpoint phase with two completed records lists both records'
+// evidence after the sweep — the earlier one unfrozen contributes its
+// unproven roots, the later one its frozen holds.
+// ============================================================================
+
+test('C2b: a checkpoint phase with two completed records lists both records\' holds after the sweep', () => {
+  writeBlueprintState('gate-phase', 1);
+
+  // Earlier record: admitted and completed, then left unfrozen (frozen
+  // removed, baseline kept) so its evidence is the unproven root.
+  const earlier = makeHandoff('c2b-earlier', { blueprint: BLUEPRINT, phase: 'gate-phase', deliverableDir: 'out-c2b-a' });
+  admit(earlier.rel, earlier.handoff);
+  write('out-c2b-a/held.txt', 'earlier held\n');
+  writeLog(logPathOf(earlier.handoff));
+  completeDispatch(dispatchRecord(earlier.rel), { skillName: SKILL, argsPath: earlier.rel, handoff: earlier.handoff });
+
+  // Later record on the same checkpoint phase, holding a drift file.
+  const later = makeHandoff('c2b-later', { blueprint: BLUEPRINT, phase: 'gate-phase', deliverableDir: 'out-c2b-b' });
+  admit(later.rel, later.handoff);
+  write('out-c2b-b/held.txt', 'later v1\n');
+  writeLog(logPathOf(later.handoff));
+  completeDispatch(dispatchRecord(later.rel), { skillName: SKILL, argsPath: later.rel, handoff: later.handoff });
+
+  // Strip the earlier record's frozen list; the sweep must still list it.
+  mutateHookStateStrict((state) => {
+    const record = state.skill_dispatches?.[normalizeRepoRelative(earlier.rel)];
+    if (record) delete record.frozen;
+  });
+  write('out-c2b-b/held.txt', 'later drifted\n');
+
+  const resolution = resolveCheckpointGate({ action: 'approve' });
+  expect(resolution.status, 'gate resolves').toBe('resolved');
+  expect(resolution.advancement?.status, 'phase advanced').toBe('advanced');
+
+  const held = heldFiles();
+  const earlierEvidence = Object.entries(held).filter(([p, entry]) => String(p).startsWith('out-c2b-a'));
+  expect(earlierEvidence.length, 'unfrozen earlier record still lists evidence').toBeGreaterThan(0);
+  expect(String(earlierEvidence[0][1].reason), 'swept evidence carries the phase-close reason').toBe('commit pending at phase close');
+  expect(String(earlierEvidence[0][1].step), 'step taken from the record').toBe('gate-phase');
+  const laterHold = held['out-c2b-b/held.txt'];
+  expect(laterHold, 'later record\'s hold listed').toBeDefined();
+  expect(Object.keys(readHookState(true).skill_dispatches ?? {}), 'phase records deleted at close').toHaveLength(0);
 });

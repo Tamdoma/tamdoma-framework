@@ -3822,3 +3822,36 @@ test('F1: repeated phase close retains an observed denial conflict', () => {
   expect(second.message).toContain('denial-conflict');
   expect(hookState().skill_dispatches[denied.key].scan_position.byte).toBe(fs.statSync(transcript).size);
 });
+
+test('C2: decide\'s sweep lists every deleted record\'s evidence, records of other swept phases included', () => {
+  resetAll();
+  blueprintState('test-adv-basic', 'a1', 0);
+
+  // Closing-phase record with frozen hold files; a record in another swept
+  // phase (a3) left unfrozen so its evidence is the unproven root.
+  seedRecord('test-pa-worker', 'a1', 'test-adv-basic', {
+    record: {
+      baseline: { roots: ['held-out/a1'], captured_at: 1, entries: {} },
+      frozen: [{ path: 'held-out/a1/held.md', sha256: 'x', state: 'hold', reason: 'overlapping dispatch' }]
+    }
+  });
+  seedRecord('test-pa-worker', 'a3', 'test-adv-basic', {
+    record: {
+      baseline: { roots: ['held-out/a3'], captured_at: 1, entries: {} }
+    }
+  });
+
+  const close = runDecide({ from: 'a1' });
+  expect(close.status).toBe('advanced');
+
+  // The reload point: records are gone but the state the sweep left still
+  // lists every path they named, before the phase commit runs.
+  const held = ((readHookState(true) as Record<string, unknown>).held_files ?? {}) as Record<string, any>;
+  expect(readHookState(true).skill_dispatches ?? {}, 'swept records deleted').toEqual({});
+  expect(held['held-out/a1/held.md']?.reason, 'closing record\'s frozen file listed').toBe('commit pending at phase close');
+  expect(held['held-out/a1/held.md']?.step).toBe('a1');
+  expect(held['held-out/a1/held.md']?.skill).toBe('test-pa-worker');
+  expect(held['held-out/a3']?.reason, 'other swept phase\'s unproven root listed').toBe('commit pending at phase close');
+  expect(held['held-out/a3']?.kind).toBe('root');
+  expect(held['held-out/a3']?.step).toBe('a3');
+});
