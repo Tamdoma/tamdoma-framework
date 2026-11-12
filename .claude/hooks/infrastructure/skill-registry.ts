@@ -373,6 +373,24 @@ export function getSkillByName(name: string): SkillInfo | null {
   return aliased ? { ...aliased, resolvedFromAlias: name } : null;
 }
 
+// The log basename is the same for every producer: UTC date + handoff id
+// lowercased, non-alphanumeric runs collapsed to single hyphens.
+export function logBasename(id: string): string {
+  return new Date().toISOString().slice(0, 10) + '-' + id.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.md';
+}
+
+// The one canonical outputs.log_path builder. The logs lane segment uses the
+// registry skill.name so aliases can never drift from the registry name.
+// null when the skill carries no registered log contract.
+export function skillLogPath(skillName: string, workspace: string | null, handoffId: string): string | null {
+  const skill = getSkillByName(skillName);
+  if (!skill || skill.category === 'uncategorized' || skill.outputType === null) return null;
+  const basename = logBasename(handoffId);
+  return workspace === null
+    ? `/.spec/${skill.category}/logs/${skill.name}/${basename}`
+    : `/.spec/workspaces/${workspace}/logs/${skill.category}/${skill.name}/${basename}`;
+}
+
 export function getSkillByExactName(name: string): SkillInfo | null {
   return getSkillRegistry().skills.find(skill => skill.name === name) || null;
 }

@@ -247,7 +247,6 @@ function seedComplete(manifestAbs: string, unitId: string, artifactAbs: string):
 }
 const logDir = '.spec/testing/logs/test-batch-skill';
 const invalidLogDir = '.temp/batch-scripts-test/logs';
-const today = Bun.spawnSync(['date', '+%F'], { cwd: repoRoot }).stdout.toString().trim();
 const gateFixture = rel(path.join(fixtureRoot, 'gate-handoff.json'));
 
 function emittedIn(dir: string): string[] {
@@ -416,7 +415,7 @@ test('batch handoff units carry pass-through keys, output_path, and include file
   expect(b1.inputs.output_path === '/.temp/batch-scripts-test/out/', `output_path: ${b1.inputs.output_path}`).toBe(true);
   expect(b1.outputs.deliverable_dir === '/.temp/batch-scripts-test/out/', `deliverable_dir: ${b1.outputs.deliverable_dir}`).toBe(true);
   expect(/^\/\.spec\/testing\/logs\/test-batch-skill\/\d{4}-\d{2}-\d{2}-testpfx-r1-b1\.md$/.test(b1.outputs.log_path), `log_path shape: ${b1.outputs.log_path}`).toBe(true);
-  expect(b1.outputs.log_path === `/.spec/testing/logs/test-batch-skill/${today}-testpfx-r1-b1.md`, `log_path: ${b1.outputs.log_path}`).toBe(true);
+  expect(b1.outputs.log_path === `/.spec/testing/logs/test-batch-skill/${logBasename('testpfx-r1-b1')}`, `log_path: ${b1.outputs.log_path}`).toBe(true);
   expect(JSON.stringify(b1.verified_inputs) === JSON.stringify(['manifest_path', 'batch_assignments_path', 'output_path']), `verified_inputs: ${JSON.stringify(b1.verified_inputs)}`).toBe(true);
   expect(b1.mode === 'blueprint' && b1.blueprint === 'test-blueprint' && b1.phase === PHASE && b1.skill === SKILL, `envelope: ${JSON.stringify({ mode: b1.mode, blueprint: b1.blueprint, phase: b1.phase, skill: b1.skill })}`).toBe(true);
 
@@ -571,7 +570,7 @@ test('uppercase/underscore id-prefix produces a lane-valid dated basename (batch
   expect(files.length === 1 && files[0] === 'TEST_PFX-r1-b1.json', 'names: ' + files.join(', ')).toBe(true);
   const h = JSON.parse(fs.readFileSync(path.join(dir, files[0]), 'utf8'));
   expect(h.id === 'TEST_PFX-r1-b1', 'id unchanged: ' + h.id).toBe(true);
-  expect(h.outputs.log_path === '/.spec/testing/logs/test-batch-skill/' + today + '-test-pfx-r1-b1.md', 'log_path: ' + h.outputs.log_path).toBe(true);
+  expect(h.outputs.log_path === '/.spec/testing/logs/test-batch-skill/' + logBasename('TEST_PFX-r1-b1'), 'log_path: ' + h.outputs.log_path).toBe(true);
   expectLaneValid(h.outputs.log_path);
   const v = validateHandoff(path.join(dir, files[0]));
   expect(v.code === 0 && v.stdout.trim() === 'VALID', 'not VALID: ' + v.stdout + ' ' + v.stderr).toBe(true);
@@ -589,7 +588,7 @@ test('uppercase/underscore id-prefix produces a lane-valid dated basename (repai
   const files = emittedIn(dir);
   expect(files.length === 1 && files[0] === 'REP_PFX-r3-b1.json', 'names: ' + files.join(', ')).toBe(true);
   const h = JSON.parse(fs.readFileSync(path.join(dir, files[0]), 'utf8'));
-  expect(h.outputs.log_path === '/.spec/testing/logs/test-batch-skill/' + today + '-rep-pfx-r3-b1.md', 'log_path: ' + h.outputs.log_path).toBe(true);
+  expect(h.outputs.log_path === '/.spec/testing/logs/test-batch-skill/' + logBasename('REP_PFX-r3-b1'), 'log_path: ' + h.outputs.log_path).toBe(true);
   expectLaneValid(h.outputs.log_path);
   const v = validateHandoff(path.join(dir, files[0]));
   expect(v.code === 0 && v.stdout.trim() === 'VALID', 'not VALID: ' + v.stdout + ' ' + v.stderr).toBe(true);

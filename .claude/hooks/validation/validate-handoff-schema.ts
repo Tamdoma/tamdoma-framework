@@ -13,7 +13,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { load as loadYaml } from 'js-yaml';
-import { getSkillByName, getSkillEffortPin } from '../infrastructure/skill-registry';
+import { getSkillByName, getSkillEffortPin, skillLogPath } from '../infrastructure/skill-registry';
 import { classifyDeclaredBusinessPath } from './business-write-gate';
 import {
   activeWorkspace,
@@ -58,7 +58,7 @@ import {
   releasedBySupersession,
   resolveInvariantRef
 } from '../infrastructure/operator-invariants';
-import { normalizePath as normalizeSpecPath, specPathFamily } from './validate-spec-path';
+import { normalizePath as normalizeSpecPath, packageWorkspaceOf, specPathFamily, validateSpecPath } from './validate-spec-path';
 import { MANIFEST_INPUT_TYPES, MANIFEST_PATH_CLASSES } from '../types/contracts';
 import type { HandoffObject, InputManifest, ManifestEntry, ManifestInputType, ManifestPathClass, ManifestVariant, OneOfGroup, OperatorInvariantDeclaration } from '../types/contracts';
 
@@ -1356,7 +1356,7 @@ function validateDelta(h: HandoffObject, errors: string[]): void {
   validateDeltaMetadata(h.delta, errors);
 }
 
-function validateOutputPaths(h: HandoffObject, errors: string[], warnings: string[]): void {
+export function validateOutputPaths(h: HandoffObject, errors: string[], warnings: string[]): void {
   const outputPaths: Array<{ key: string; value: string | undefined }> = [
     { key: 'log_path', value: h.outputs?.log_path },
     { key: 'deliverable_dir', value: h.outputs?.deliverable_dir }
@@ -1370,6 +1370,21 @@ function validateOutputPaths(h: HandoffObject, errors: string[], warnings: strin
     if (policyError) {
       errors.push(policyError);
       continue;
+    }
+    if (key === 'log_path' && value.endsWith('.md')) {
+      const normalized = normalizeSpecPath(value);
+      if (normalized !== null) {
+        const judge = validateSpecPath(value);
+        if (!judge.allowed) {
+          const judgeWorkspace = activeWorkspace() ?? packageWorkspaceOf(normalized);
+          const expected = skillLogPath(h.skill as string, judgeWorkspace, h.id);
+          errors.push(
+            `outputs.log_path must satisfy the spec path rules: ${judge.message}`
+            + (expected === null ? '' : ` (expected outputs.log_path: ${expected})`)
+          );
+          continue;
+        }
+      }
     }
     try {
       const parentDir = path.dirname(resolveRepoPathField(value));

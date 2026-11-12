@@ -7,12 +7,13 @@ import * as yaml from 'js-yaml';
 import { resolveReceivingManifest, resolveRouteEntries } from './subroutine-registry';
 import { activeWorkspace, repoRoot, resolveRepoPathField, specPath } from './paths';
 import { extractFrontmatter, isFrontmatterError } from './frontmatter-utils';
-import { validateOutputPathPolicy, validatePathSecurity } from './path-security';
+import { validatePathSecurity } from './path-security';
 import { formatInvalidSelection, phaseAdmitsSkill, phaseRouteForSkill, readEffectivePhaseSnapshot, parseBlueprintProjectBinding, PROJECT_BINDING_VALUE_PATTERN, type ParsedPhase } from './phase-actor';
 import { sameBlueprintIdentity } from './blueprint-resolution';
+import { skillLogPath } from './skill-registry';
 import { activeApplicableRefs, loadActiveInvariants, releasedBySupersession } from './operator-invariants';
 import { escapeRegex } from './enforcement/normalize';
-import { getRequiredOutputKeys } from '../validation/validate-handoff-schema';
+import { getRequiredOutputKeys, validateOutputPaths } from '../validation/validate-handoff-schema';
 import type {
   HandoffObject,
   InputManifest,
@@ -195,24 +196,6 @@ function overlayPathError(entry: ManifestEntry, value: unknown): string | null {
       const error = validatePathSecurity(value[i], `${entry.key}[${i}]`);
       if (error) return error;
     }
-  }
-
-  return null;
-}
-
-function outputOverlayError(outputs: HandoffObject['outputs']): string | null {
-  if (!outputs) return null;
-  const outputPaths: Array<{ key: string; value: string | undefined }> = [
-    { key: 'log_path', value: outputs.log_path },
-    { key: 'deliverable_dir', value: outputs.deliverable_dir }
-  ];
-
-  for (const { key, value } of outputPaths) {
-    if (!value) continue;
-    const securityError = validatePathSecurity(value, `outputs.${key}`);
-    if (securityError) return securityError;
-    const policyError = validateOutputPathPolicy(value, `outputs.${key}`);
-    if (policyError) return policyError;
   }
 
   return null;
@@ -1200,9 +1183,19 @@ export function draft(input: ResolverInput): ResolverReport {
   }
   applyStrategyPathBinding(context);
   applyUnresolvedProjectReporting(context);
-  const outputError = outputOverlayError(draftHandoff.outputs);
-  if (outputError) {
-    throw new Error(outputError);
+  const overlayErrors: string[] = [];
+  validateOutputPaths(draftHandoff, overlayErrors, []);
+  if (overlayErrors.length) {
+    throw new Error(overlayErrors[0]);
+  }
+  // The resolver owns the canonical log path: fill it when the overlay left it
+  // undefined and the registry can serve one. A caller-supplied path stays.
+  if (draftHandoff.outputs?.log_path === undefined) {
+    const builtLogPath = skillLogPath(draftHandoff.skill as string, activeWorkspace(), draftHandoff.id);
+    if (builtLogPath !== null) {
+      if (draftHandoff.outputs === undefined) draftHandoff.outputs = {};
+      draftHandoff.outputs.log_path = builtLogPath;
+    }
   }
   const requiredOutputKeys = getRequiredOutputKeys(draftHandoff);
   for (const outputKey of requiredOutputKeys) {
