@@ -291,7 +291,8 @@ describe('contexts without page-prose writers are untouched', () => {
       const baseBuild = (await import(join(linked.root, CONTEXT_BUILD_REL))) as typeof import('../../_shared/scripts/context-build');
       const cases: { name: string; args: BuildArgs }[] = [
         { name: 'dilutor-only batch', args: { skillName: 'write-satellite-batch', handoffPath: dilutorBatchHandoff } },
-        { name: 'article batch', args: { skillName: 'write-satellite-batch', handoffPath: articleBatchHandoff } },
+        // satellite-body-routes: the article batch is a writer context —
+        // page-kind-article carries the route rule, so it differs by design.
         { name: 'chrome repair batch', args: { skillName: 'write-satellite-batch', handoffPath: chromeRepairBatchHandoff } },
         { name: 'verify route', args: { skillName: 'write-satellite-content', handoffPath: routedHandoff, routeArg: 'verify' } },
         { name: 'finalize route', args: { skillName: 'write-satellite-content', handoffPath: routedHandoff, routeArg: 'finalize' } },
@@ -310,5 +311,32 @@ describe('contexts without page-prose writers are untouched', () => {
     } finally {
       linked.cleanup();
     }
+  });
+});
+
+// satellite-body-routes criterion 7: every page-writing and page-repair
+// subroutine states the copy-exact route rule; the article batch is a writer
+// context so the rule reaches it, while a dilutor-only batch does not.
+describe('internal link route rule', () => {
+  const ROUTE_RULE = 'copy a `url_path` from the brief\'s `routes` list exactly';
+
+  test('every page-kind and repair subroutine states the rule', () => {
+    const files = [
+      ...readdirSync(TARGETED).filter((name) => name.startsWith('page-kind-')).map((name) => join(TARGETED, name)),
+      join(TARGETED, 'repair-links.md'),
+      join(SHARED, 'repair-page-procedure.md'),
+    ];
+    expect(files.length).toBeGreaterThanOrEqual(17);
+    for (const file of files) {
+      const doc = readFileSync(file, 'utf8');
+      expect(doc.includes(ROUTE_RULE), file + ' misses the route rule').toBe(true);
+    }
+  });
+
+  test('a writer batch carries the rule; a dilutor batch does not', () => {
+    const article = build({ skillName: 'write-satellite-batch', handoffPath: articleBatchHandoff });
+    expect(article).toContain(ROUTE_RULE);
+    const dilutor = build({ skillName: 'write-satellite-batch', handoffPath: dilutorBatchHandoff });
+    expect(dilutor).not.toContain(ROUTE_RULE);
   });
 });

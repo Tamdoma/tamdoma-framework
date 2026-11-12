@@ -5,7 +5,7 @@
 // judged on parsed html strings.
 
 import { describe, expect, test } from 'bun:test';
-import { evaluateClientLinkPlan, type LinkPlan } from '../scripts/link-payload-core';
+import { evaluateClientLinkPlan, evaluateSiteReachability, type LinkPlan } from '../scripts/link-payload-core';
 
 const CLIENT_URL = 'https://client.example/';
 const ORDER = ['Vendor A', 'Vendor B', 'Client Co', 'Vendor D', 'Vendor E'];
@@ -74,5 +74,42 @@ describe('evaluateClientLinkPlan rank placement', () => {
     for (const body of invalidBodies) {
       expect(rankViolations(body)).toEqual([{ slug: 'top-n', reason: 'position_mismatch' }]);
     }
+  });
+});
+
+// satellite-body-routes criterion 6: a body link reaches a sitemap route only
+// when the recorded link path equals the route's url_path. The htmlByRoute
+// projection key keeps folding (contact.html maps to /contact); link targets
+// no longer do — /contact/ and /contact/index.html leave /contact unreached.
+describe('evaluateSiteReachability route membership', () => {
+  const sitemap = {
+    pages: [
+      { slug: 'home', url_path: '/', page_kind: 'home' },
+      { slug: 'contact', url_path: '/contact', page_kind: 'contact' },
+    ],
+  };
+
+  const reach = (link: string): string[] => {
+    const htmlByRoute = new Map<string, string>([
+      ['/', `<main><a href="${link}">go</a></main>`],
+      ['/contact', '<main></main>'],
+    ]);
+    return evaluateSiteReachability({
+      baseUrl: 'https://site-1.fixture.test',
+      sitemap,
+      htmlByRoute,
+    }).unreached;
+  };
+
+  test('the exact route spelling reaches it', () => {
+    expect(reach('/contact')).toEqual([]);
+  });
+
+  test('a trailing-slash link does not reach the route', () => {
+    expect(reach('/contact/')).toEqual(['/contact']);
+  });
+
+  test('an index.html link does not reach the route', () => {
+    expect(reach('/contact/index.html')).toEqual(['/contact']);
   });
 });

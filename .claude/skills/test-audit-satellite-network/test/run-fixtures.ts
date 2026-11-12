@@ -3839,7 +3839,9 @@ async function run(): Promise<CaseResult[]> {
       ]
     };
     const htmlByRoute = new Map<string, string>([
-      ['/', '<main><a href="contact">c</a><a href="/contact/">c2</a><a href="/about?utm=1">a</a><a href="/about#team">a2</a><a href="/missing-html">m</a><a href="https://client.example/client-only">client</a></main>'],
+      // satellite-body-routes: a trailing-slash body link no longer counts as
+      // reaching the route; this case uses the route's exact spelling.
+      ['/', '<main><a href="contact">c</a><a href="/contact">c2</a><a href="/about?utm=1">a</a><a href="/about#team">a2</a><a href="/missing-html">m</a><a href="https://client.example/client-only">client</a></main>'],
       ['/contact', '<main></main>'],
       ['/about', '<main></main>'],
       ['/unlinked', '<main></main>']

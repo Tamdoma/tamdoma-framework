@@ -594,6 +594,34 @@ describe('prepare-briefs', () => {
     expect(validateBriefSchema(withoutSubject)).toBe(true);
   });
 
+  // satellite-body-routes criterion 5, first-write leg: every page brief
+  // lists the site's sitemap routes so the writer copies a url_path exactly.
+  test('every prepared page brief lists the sitemap routes', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeSite(repo, 'site-1', [
+      { slug: 'about', page_kind: 'about', display_title: 'About' },
+      { slug: 'contact', page_kind: 'contact', display_title: 'Contact' },
+      { slug: 'page-01', page_kind: 'article', display_title: 'Page 1' }
+    ]);
+    writePools(repo);
+    const r = await runPrep(repo);
+    expectOk(r);
+    const sitemap = JSON.parse(
+      fs.readFileSync(path.join(repo.artifact, 'site-1/03-ia/sitemap.json'), 'utf8')
+    ) as { pages: { slug: string; display_title: string; url_path: string }[] };
+    const expected = sitemap.pages.map((p) => ({ slug: p.slug, title: p.display_title, url_path: p.url_path }));
+    const briefsDir = path.join(repo.artifact, 'site-1', '04-content', 'briefs');
+    const files = fs.readdirSync(briefsDir).filter((file) => file.endsWith('.json')).sort();
+    expect(files.length).toBeGreaterThan(0);
+    for (const file of files) {
+      const brief = JSON.parse(fs.readFileSync(path.join(briefsDir, file), 'utf8')) as Record<string, unknown>;
+      expect(brief.routes, file).toEqual(expected);
+      expect(validateBriefSchema(brief), file + ': ' + JSON.stringify(validateBriefSchema.errors)).toBe(true);
+    }
+  });
+
   // form-topic-silence criterion 1: the real prepare step emits no
   // contact_form_fact on any brief; the schema key stays optional so a
   // stored brief written before the removal still validates.

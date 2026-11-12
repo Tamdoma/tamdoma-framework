@@ -9034,3 +9034,62 @@ describe('network text inventory', () => {
     expect(evidence.sites).toEqual(EVIDENCE_GOLDEN_SITES);
   });
 });
+
+// satellite-body-routes criteria 4-5: verify runs the same route-membership
+// check the assembly pass runs, so a deployed network flags a body link
+// whose path is not a sitemap url_path. The repair brief written for the
+// finding lists the site's routes for the writer to copy exactly.
+describe('internal body links resolve against the sitemap routes', () => {
+  test('a trailing-slash body link names link_target_not_route and the repair brief lists routes', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
+    writeDilutors(repo, 'site-1', ABOUT_DILUTOR);
+    writeBrief(repo, 'site-1', 'page-01', 'article', CLIENT);
+    writePage(repo, 'site-1', 'page-01', 'article', BODY + '\nSee [contact us](/contact/) for help.\n\n' + CLIENT_LINK_MD + '\n');
+    writeEvidence(repo, 'site-1', 'page-01');
+    writeSitemap(repo, 'site-1', 'info_or_blog', [
+      { url_path: '/topics', slug: 'topics', page_kind: 'topic_hub', display_title: 'Topics' },
+      { url_path: '/about', slug: 'about', page_kind: 'about', display_title: 'About' },
+      { url_path: '/contact', slug: 'contact', page_kind: 'contact', display_title: 'Contact' },
+      { url_path: '/page-01', slug: 'page-01', page_kind: 'article', display_title: 'Page 01' }
+    ]);
+    writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article' }]);
+    writeContentManifest(repo, [{
+      unit_id: 'site-1/page-01',
+      unit_type: 'article',
+      group: 'site-1',
+      path: 'site-1/04-content/pages/page-01.md',
+      spec_path: 'seo/satellite-network/' + NETWORK_ID + '/site-1/04-content/briefs/page-01.json',
+      evidence_path: 'seo/satellite-network/' + NETWORK_ID + '/site-1/04-content/evidence/page-01.json',
+      status: 'pending'
+    }]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const envelope = readRepairs(repo);
+    expect(envelope.repairs.length).toBe(1);
+    const entry = envelope.repairs[0];
+    expect(entry.unit_id).toBe('site-1/page-01');
+    expect(entry.kind).toBe('links');
+    const items = entry.items as string[];
+    expect(items.some((item) => item === 'link_target_not_route: /contact/ -> /contact')).toBe(true);
+
+    // criterion 5, repair leg: the repair brief carries the site's routes.
+    const spec = repairSpecAbs(repo, entry);
+    const repairBrief = JSON.parse(fs.readFileSync(spec, 'utf8')) as {
+      routes?: { slug: string; title: string; url_path: string }[];
+    };
+    expect(repairBrief.routes).toEqual([
+      { slug: 'home', title: 'Home', url_path: '/' },
+      { slug: 'topics', title: 'Topics', url_path: '/topics' },
+      { slug: 'about', title: 'About', url_path: '/about' },
+      { slug: 'contact', title: 'Contact', url_path: '/contact' },
+      { slug: 'page-01', title: 'Page 01', url_path: '/page-01' }
+    ]);
+    expect(validateBriefSchema(repairBrief), JSON.stringify(validateBriefSchema.errors)).toBe(true);
+  });
+});
