@@ -2563,6 +2563,7 @@ const WRANGLER_VERSION_REL = '.claude/skills/dev-cf-pages-deploy/data/wrangler-v
 const SEAM_HIDDEN = 'wrangler.seam-hidden';
 
 export function prepareLiveWrangler(consumerRoot: string, evidenceDir: string): void {
+  fs.mkdirSync(evidenceDir, { recursive: true });
   const bin = wranglerBin(consumerRoot);
   const hidden = path.join(path.dirname(bin), SEAM_HIDDEN);
   if (fs.existsSync(bin)) {
