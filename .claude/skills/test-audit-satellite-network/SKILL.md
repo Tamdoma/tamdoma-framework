@@ -28,6 +28,14 @@ routes:
     - phases/rendered-review-prep
   rendered-review-verify:
     - phases/rendered-review-verify
+inputs:
+  variants:
+    - when:
+        route: rendered-review-verify
+      required:
+        - key: network_id
+          type: string
+          description: "Satellite network id; the rendered-review-verify gate reads it from the gate handoff it is handed, and blueprint handoffs carry it as a propagated binding."
 ---
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" test-audit-satellite-network "$ARGUMENTS" --page 1`
