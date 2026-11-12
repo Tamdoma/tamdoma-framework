@@ -698,3 +698,19 @@ test('F1: scoped purchase keeps the gate account assignment', async () => {
     rmSync(net.root, { recursive: true, force: true });
   }
 });
+
+test('F2: a succeeded POST still requires the status GET', async () => {
+  const net = makeNetwork([{ siteId: 'site-1', mode: 'new', state: 'approved', domainStatus: 'planned' }]);
+  try {
+    const stub = registrarStub({
+      post: (domain) => ({ status: 201, body: statusSucceededFor(domain) }),
+      status: () => ({ status: 404, body: { success: false } })
+    });
+    await runHalt(net, stub, 'CF_REGISTRATION_PENDING');
+    expect(stub.calls.some((call) => call.url.includes('/registration-status'))).toBe(true);
+    expect(readJson(logPath(net, 'site-1')).status).toBe('registering');
+    expect(registrationPosts(stub.calls).length).toBe(1);
+  } finally {
+    rmSync(net.root, { recursive: true, force: true });
+  }
+});
