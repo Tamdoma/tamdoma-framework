@@ -3,6 +3,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import Ajv2020, { type ValidateFunction } from 'ajv/dist/2020';
+import addFormats from 'ajv-formats';
 import { haltCodes, ArtifactJsonParseError, ArtifactValidationError, MissingRequiredFieldError, StatusHalt } from './lib/halt-codes';
 import { skillDataPath } from './lib/paths';
 import { resolveInRepo, resolveRepoPathField } from '../../../hooks/infrastructure/paths';
@@ -121,13 +122,11 @@ const dripSchema = {
 };
 
 const ajv = new Ajv2020({ strict: false, allErrors: true });
+addFormats(ajv);
 
 const artifactValidators = new Map<object, ValidateFunction>([
   [personaSchema, ajv.compile(personaSchema)],
-  // The deploy schema's uri/date-time formats carry no validator in this
-  // process; validating them would print ajv's unknown-format warnings, so
-  // the deploy log compiles with formats off.
-  [deploySchema, new Ajv2020({ strict: false, allErrors: true, validateFormats: false }).compile(deploySchema)],
+  [deploySchema, ajv.compile(deploySchema)],
   [auditSchema, ajv.compile(auditSchema)],
   [dripSchema, ajv.compile(dripSchema)]
 ]);
