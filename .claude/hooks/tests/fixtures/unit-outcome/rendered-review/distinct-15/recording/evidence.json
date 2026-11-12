@@ -86,8 +86,8 @@
   "capture_command": "bun .claude/workflow/scripts/run-unit-outcome-proof.ts --kind rendered-review --case /home/ivan/.akrogon/worktrees/framework/rubric-scrim-pass/.claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case",
   "source_revision": "485b8686d4d8c3852b2ec6aefae0823048a2b51a",
   "re_derived": {
-    "at": "2026-10-29",
-    "revision": "3f6e2e05cdbd7913f02826aeadf97e237b8aa610",
-    "reason": "all-kind-design-review deleted the P2 review stage; this recording's files/ and seeded-files.json snapshots were re-derived in place to the P1-only record shape so the evaluator replays the current schema. source_revision stays the capture-time consumer revision. package-desktop-nav migrates the synthetic desktop header measurements under plan P-D8; snapshot hashes and byte counts are re-derived from the committed mirror and the artifact contract is bound to the current rubric. The historical model session, log, facts and dispositions remain unchanged. Prior artifact binding: f36038a5dc15c0372e50fb5b83b972cc23344f3c."
+    "at": "2026-11-13",
+    "revision": "300a8c2e63981fddbfb42794eaaaa126c40e6083",
+    "reason": "label-lines D7 changed the rendered-review rubric: the broken_labels code meaning, the new label_lines field with its P1 condition (a label listed in label_lines broken in the PNG), and the line-77 reword naming only that condition. Every header capture in this case measures label_lines [], so the changed lines cannot change this recording's judgment. The header JSONs in case and mirror gained label_lines and the seeded-files.json hashes and byte counts were re-derived; no model call ran. The historical model session, log, facts and dispositions remain unchanged. Prior artifact binding: 3f6e2e05cdbd7913f02826aeadf97e237b8aa610."
   }
 }
