@@ -4,6 +4,7 @@ import { spawnSync, type SpawnSyncReturns } from 'child_process';
 import { afterAll, test as runTest, expect } from 'bun:test';
 import { createTempProjectRoot } from './harness/temp-project-root';
 import { resetHookState } from './harness/index';
+import type { SkillDispatch } from '../infrastructure/hook-state';
 
 const SOURCE_ROOT = path.resolve(__dirname, '..', '..', '..');
 const project = createTempProjectRoot('posttool-skill-');
@@ -443,6 +444,53 @@ test('inline pinned dispatch defers completion into pending_inline_completions',
   expect(readEvidenceRecords(), 'deferred dispatch records no evidence yet').toEqual([]);
   invalidateCache();
   expect(readHookState(true).step_commits ?? [], 'deferred dispatch records no step commit').toEqual([]);
+});
+
+test('recheck cannot complete a pinned fork skill while its host-inline interval is pending', () => {
+  const skillName: string = 'dev-build-astro';
+  const sessionId: string = 'sess-pinned-recheck';
+  const toolUseId: string = 'tu-' + skillName;
+  const { handoffRel, logRel }: { handoffRel: string; logRel: string } = inlinePaths(skillName);
+  writeFile(`.claude/skills/${skillName}/SKILL.md`, fs.readFileSync(
+    path.join(SOURCE_ROOT, '.claude/skills', skillName, 'SKILL.md'), 'utf8'
+  ));
+  const windowKey: string = openInlineDispatch(skillName, sessionId);
+  mutateHookStateStrict((state) => {
+    state.skill_dispatches![windowKey].expected_pin = EXPECTED_PIN;
+  });
+  const transcript: string = writeTranscript('pinned-recheck', [toolResultEntry(sessionId, toolUseId)]);
+  const launched: SpawnSyncReturns<string> = runHook({ skill: skillName, args: handoffRel }, {
+    tool_output: 'launched',
+    session_id: sessionId,
+    tool_use_id: toolUseId,
+    transcript_path: transcript
+  });
+  expect(launched.status, launched.stderr).toBe(0);
+  expect(inlineDispatchRecord(skillName)?.forked).toBe(false);
+  expect(Object.keys(pendingInline())).toEqual([sessionId + ':' + toolUseId]);
+  writeFile(logRel, `---\nskill: ${skillName}\nresult: DONE\ncoverage: complete\nunits: []\ninventory: []\n---\n\n# log\n`);
+
+  const replay: SpawnSyncReturns<string> = spawnSync('bun', [
+    path.join(SOURCE_ROOT, '.claude/hooks/scripts/recheck-completion.ts'), '--step', skillName
+  ], {
+    cwd: TEMP_ROOT,
+    encoding: 'utf8',
+    timeout: 15000,
+    env: {
+      ...process.env,
+      CLAUDE_PROJECT_DIR: TEMP_ROOT,
+      TAMDOMA_TEST_SPEC_ROOT: path.join(TEMP_ROOT, '.spec'),
+      TAMDOMA_TEST_MODE: 'true'
+    }
+  });
+  expect(replay.status, replay.stdout + replay.stderr).toBe(1);
+  const record: SkillDispatch = readHookState(true).skill_dispatches![windowKey];
+  expect(record.claimed_at).toBeUndefined();
+  expect(record.completed_at).toBeUndefined();
+  expect(record.completion_outcome).toBeUndefined();
+  expect(Object.keys(pendingInline())).toEqual([sessionId + ':' + toolUseId]);
+  expect(inlineWindowOpen(skillName)).toBe(true);
+  expect(readEvidenceRecords()).toEqual([]);
 });
 
 test('inline deferral reconciles to verified on the next Skill dispatch with one completion', () => {
