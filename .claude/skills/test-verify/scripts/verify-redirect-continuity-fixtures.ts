@@ -82,8 +82,8 @@ const baseMap = (): RedirectMap => ({
   route_patterns: [],
   entries: [
     { source: "/", disposition: "live-route" },
-    { source: "/old", disposition: "redirect", target: "/new" },
-    { source: "/legacy.pdf", disposition: "external", target: "https://archive.example.com/legacy.pdf" },
+    { source: "/old", disposition: "redirect", target: "/new", reason: "Old page moved to /new" },
+    { source: "/legacy.pdf", disposition: "external", target: "https://archive.example.com/legacy.pdf", reason: "PDF lives on the archive host" },
     { source: "/retired", disposition: "excluded", confirmed: true, reason: "Intentionally removed" },
   ],
 });
@@ -230,8 +230,8 @@ test("chains and loops fail independently", () => {
   const fixture = createFixture();
   fixture.approved.entries = [
     { source: "/", disposition: "live-route" },
-    { source: "/a", disposition: "redirect", target: "/b" },
-    { source: "/b", disposition: "redirect", target: "/new" },
+    { source: "/a", disposition: "redirect", target: "/b", reason: "Chain fixture hop" },
+    { source: "/b", disposition: "redirect", target: "/new", reason: "Chain fixture hop" },
   ];
   writeJson(fixture.inputs.inventoryPath, inventoryForMap(fixture.approved));
   writeJson(fixture.inputs.approvedMapPath, fixture.approved);
@@ -1060,9 +1060,9 @@ test("prior map joins as prior-map label only for rule-emitting dispositions and
     origin: "https://example.com",
     route_patterns: [],
     entries: [
-      { source: "/a", disposition: "redirect", target: "/new-a" },
-      { source: "/b", disposition: "merged", target: "/b" },
-      { source: "/c", disposition: "external", target: "https://archive.example.com/c" },
+      { source: "/a", disposition: "redirect", target: "/new-a", reason: "Moved to /new-a" },
+      { source: "/b", disposition: "merged", target: "/b", reason: "Content merged into the same path" },
+      { source: "/c", disposition: "external", target: "https://archive.example.com/c", reason: "Content lives on the archive host" },
       { source: "/d", disposition: "live-route" },
       { source: "/e", disposition: "excluded", confirmed: true, reason: "Intentionally removed" },
     ],
@@ -1084,7 +1084,7 @@ test("prior map joins as prior-map label only for rule-emitting dispositions and
     version: "1.0.0",
     origin: "https://other.example.com",
     route_patterns: [],
-    entries: [{ source: "/a", disposition: "redirect", target: "/new-a" }],
+    entries: [{ source: "/a", disposition: "redirect", target: "/new-a", reason: "Moved to /new-a" }],
   });
   const foreignOut = path.join(root, "out", "foreign.json");
   const refused = runInventoryCli(["--url-list", `wayback=${listPath}`, "--origin", "https://example.com", "--prior-map", foreign, "--output", foreignOut]);
@@ -1137,7 +1137,7 @@ testAsync("list inventory runs the real propose freeze emit verify chain and a r
   runScript(scripts.inventory, ["--url-list", `wayback=${list1}`, "--origin", "https://example.com", "--output", inv1], "inventory run 1");
   const decisionsAuthoring = path.join(root, "mapping-decisions.yaml");
   fs.writeFileSync(decisionsAuthoring,
-    "version: 1.0.0\ndecisions:\n  - source: /legacy1\n    disposition: redirect\n    target: /new\n  - source: /retired\n    disposition: excluded\n    confirmed: true\n    reason: Retired page\n", "utf8");
+    "version: 1.0.0\ndecisions:\n  - source: /legacy1\n    disposition: redirect\n    target: /new\n    reason: Moved to /new\n  - source: /retired\n    disposition: excluded\n    confirmed: true\n    reason: Retired page\n", "utf8");
   const approved1 = path.join(root, "approved-redirect-map.json");
   chain(inv1, decisionsAuthoring, approved1);
   const firstRules = fs.readFileSync(publicRedirects, "utf8");
@@ -1147,12 +1147,183 @@ testAsync("list inventory runs the real propose freeze emit verify chain and a r
   const inv2 = path.join(root, "inv2.json");
   runScript(scripts.inventory, ["--url-list", `fresh=${list2}`, "--origin", "https://example.com", "--prior-map", approved1, "--output", inv2], "inventory run 2");
   fs.writeFileSync(decisionsAuthoring,
-    "version: 1.0.0\ndecisions:\n  - source: /legacy1\n    disposition: redirect\n    target: /new\n  - source: /retired\n    disposition: excluded\n    confirmed: true\n    reason: Retired page\n  - source: /legacy2\n    disposition: redirect\n    target: /new2\n", "utf8");
+    "version: 1.0.0\ndecisions:\n  - source: /legacy1\n    disposition: redirect\n    target: /new\n    reason: Moved to /new\n  - source: /retired\n    disposition: excluded\n    confirmed: true\n    reason: Retired page\n  - source: /legacy2\n    disposition: redirect\n    target: /new2\n    reason: Moved to /new2\n", "utf8");
   const approved2 = path.join(root, "approved-redirect-map-2.json");
   chain(inv2, decisionsAuthoring, approved2);
   const secondRules = fs.readFileSync(publicRedirects, "utf8");
   assert(secondRules.includes("/legacy1 /new 301"), `second run should keep the first-run /legacy1 rule, got ${secondRules}`);
   assert(secondRules.includes("/legacy2 /new2 301"), `second run should emit the new /legacy2 rule, got ${secondRules}`);
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+// --- reasoned-map criterion tests -------------------------------------------
+
+const PROPOSE_SCRIPT = path.resolve(import.meta.dir, "../../dev-build-redirects/scripts/propose-map.ts");
+const REVIEW_SCRIPT = path.resolve(import.meta.dir, "../../dev-build-redirects/scripts/review-and-freeze.ts");
+
+interface FanInSourceRow {
+  source: string;
+  disposition: string;
+  reason: string;
+}
+
+interface FanInRow {
+  target: string;
+  count: number;
+  share_of_all: number;
+  share_of_redirected: number;
+  sources: FanInSourceRow[];
+}
+
+interface ResultLine {
+  fan_in?: FanInRow[];
+  live_routes?: string[];
+}
+
+const parseResultLine = (stdout: string): ResultLine => JSON.parse(stdout.trim()) as ResultLine;
+
+const runRedirectCli = (script: string, args: string[]): { status: number | null; stdout: string; stderr: string } => {
+  const run = spawnSync(process.execPath, [script, ...args], { encoding: "utf8", timeout: 60_000 });
+  return { status: run.status, stdout: run.stdout ?? "", stderr: run.stderr ?? "" };
+};
+
+const writeAuthoring = (filePath: string, decisions: Array<Record<string, unknown>>): void => {
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  fs.writeFileSync(filePath, `version: 1.0.0\ndecisions: ${JSON.stringify(decisions)}\n`, "utf8");
+};
+
+const writeListInventory = (filePath: string, origin: string, sources: string[]): void =>
+  writeJson(filePath, {
+    version: "1.1.0",
+    origin,
+    sources: [{ kind: "list", label: "fixture", path: "fixture-list", sha256: "0".repeat(64), kept: sources.length, collapsed: 0, refused: 0 }],
+    entries: sources.map((source) => ({ source, found_in: ["fixture"] })),
+  });
+
+const writePages = (pagesRoot: string, routes: string[]): void => {
+  for (const route of routes) {
+    const relative = route === "/" ? "index.astro" : `${route.replace(/^\//, "").replace(/\/$/, "")}.astro`;
+    const filePath = path.join(pagesRoot, relative);
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    fs.writeFileSync(filePath, "---\n---", "utf8");
+  }
+};
+
+test("reasonless rule-emitting decisions are refused with every source listed", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "redirect-reason-refusal-"));
+  const inventoryPath = path.join(root, "inventory.json");
+  const authoringPath = path.join(root, "mapping-decisions.yaml");
+  const decisionsJson = path.join(root, "mapping-decisions.json");
+  const pagesRoot = path.join(root, "src", "pages");
+  writeListInventory(inventoryPath, "https://example.com", ["/a", "/b", "/c", "/live"]);
+  writeAuthoring(authoringPath, [
+    { source: "/a", disposition: "redirect", target: "/" },
+    { source: "/b", disposition: "merged", target: "/" },
+    { source: "/c", disposition: "external", target: "https://archive.example.com/c" },
+    { source: "/live", disposition: "live-route" },
+  ]);
+  writePages(pagesRoot, ["/", "/live"]);
+  const run = runRedirectCli(PROPOSE_SCRIPT, ["--inventory", inventoryPath, "--decisions-authoring", authoringPath, "--decisions-json", decisionsJson, "--pages-root", pagesRoot, "--output", path.join(root, "proposed.json")]);
+  assert(run.status !== 0, `reasonless decisions must be refused, got exit ${String(run.status)}`);
+  for (const source of ["/a", "/b", "/c"]) {
+    assert(run.stderr.includes(source), `refusal should name the reasonless source ${source}, got ${run.stderr}`);
+  }
+  assert(!run.stderr.includes("Schema validation failed"), `refusal should precede schema validation, got ${run.stderr}`);
+  assert(!fs.existsSync(decisionsJson), "a refused decisions file must not materialize a canonical JSON");
+  writeAuthoring(authoringPath, [
+    { source: "/a", disposition: "redirect", target: "/", reason: "Moved home" },
+    { source: "/b", disposition: "merged", target: "/", reason: "Merged into home" },
+    { source: "/c", disposition: "external", target: "https://archive.example.com/c", reason: "Moved off site" },
+    { source: "/live", disposition: "live-route" },
+  ]);
+  const approvedPath = path.join(root, "approved.json");
+  const ok = runRedirectCli(REVIEW_SCRIPT, ["--inventory", inventoryPath, "--decisions-authoring", authoringPath, "--decisions-json", decisionsJson, "--pages-root", pagesRoot, "--proposal-output", path.join(root, "proposed.json"), "--approved-output", approvedPath]);
+  assert(ok.status === 0, `reasoned decisions should propose and freeze, got ${String(ok.status)} stderr ${ok.stderr}`);
+  assert(fs.existsSync(approvedPath), "reasoned decisions should produce an approved map");
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test("an excluded row without reason or confirmation still fails at materialization", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "redirect-exclusion-reason-"));
+  const authoringPath = path.join(root, "mapping-decisions.yaml");
+  writeAuthoring(authoringPath, [{ source: "/gone", disposition: "excluded" }]);
+  expectThrow(() => materializeMappingDecisions(authoringPath, path.join(root, "out.json")), "Schema validation failed");
+  writeAuthoring(authoringPath, [{ source: "/gone", disposition: "excluded", confirmed: true }]);
+  expectThrow(() => materializeMappingDecisions(authoringPath, path.join(root, "out.json")), "Schema validation failed");
+  writeAuthoring(authoringPath, [{ source: "/gone", disposition: "excluded", confirmed: true, reason: "Intentionally removed" }]);
+  const canonical = materializeMappingDecisions(authoringPath, path.join(root, "kept.json"));
+  assert(canonical.decisions.length === 1 && canonical.decisions[0].reason === "Intentionally removed", "a complete excluded row materializes with its reason");
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test("proposal and freeze result lines carry the fan-in view and live-route sources", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "redirect-fan-in-"));
+  const inventoryPath = path.join(root, "inventory.json");
+  const authoringPath = path.join(root, "mapping-decisions.yaml");
+  const decisionsJson = path.join(root, "mapping-decisions.json");
+  const pagesRoot = path.join(root, "src", "pages");
+  const redirectSources = ["/r1", "/r2", "/r3", "/r4", "/r5", "/r6", "/r7", "/r8"];
+  writeListInventory(inventoryPath, "https://example.com", [...redirectSources, "/", "/about"]);
+  writeAuthoring(authoringPath, redirectSources.map((source) => ({
+    source,
+    disposition: "redirect",
+    target: "/",
+    reason: `${source} folded into the home page`,
+  })));
+  writePages(pagesRoot, ["/", "/about"]);
+  const proposeOut = runRedirectCli(PROPOSE_SCRIPT, ["--inventory", inventoryPath, "--decisions-authoring", authoringPath, "--decisions-json", decisionsJson, "--pages-root", pagesRoot, "--output", path.join(root, "proposed.json")]);
+  assert(proposeOut.status === 0, `proposal should exit 0, got ${String(proposeOut.status)} stderr ${proposeOut.stderr}`);
+  const proposed = parseResultLine(proposeOut.stdout);
+  const fanIn = proposed.fan_in ?? [];
+  const home = fanIn.find((row) => row.target === "/");
+  assert(home !== undefined, `proposal fan_in should list target /, got ${proposeOut.stdout}`);
+  assert(home.count === 8, `target / should count 8 sources, got ${home.count}`);
+  assert(home.share_of_all === 0.8, `share_of_all should be 0.8, got ${home.share_of_all}`);
+  assert(home.share_of_redirected === 1, `share_of_redirected should be 1, got ${home.share_of_redirected}`);
+  assert(home.sources.length === 8, `target / should list its 8 sources, got ${home.sources.length}`);
+  for (const row of home.sources) {
+    assert(row.disposition === "redirect", `fan-in source ${row.source} should carry its disposition, got ${row.disposition}`);
+    assert(row.reason === `${row.source} folded into the home page`, `fan-in source ${row.source} should carry its reason, got ${row.reason}`);
+  }
+  const liveRoutes = proposed.live_routes ?? [];
+  assert(liveRoutes.length === 2 && liveRoutes.includes("/") && liveRoutes.includes("/about"), `live_routes should list / and /about, got ${JSON.stringify(liveRoutes)}`);
+  const reviewOut = runRedirectCli(REVIEW_SCRIPT, ["--inventory", inventoryPath, "--decisions-authoring", authoringPath, "--decisions-json", decisionsJson, "--pages-root", pagesRoot, "--proposal-output", path.join(root, "proposed.json"), "--approved-output", path.join(root, "approved.json")]);
+  assert(reviewOut.status === 0, `freeze should exit 0, got ${String(reviewOut.status)} stderr ${reviewOut.stderr}`);
+  const frozen = parseResultLine(reviewOut.stdout);
+  const frozenHome = (frozen.fan_in ?? []).find((row) => row.target === "/");
+  assert(frozenHome !== undefined && frozenHome.count === 8 && frozenHome.share_of_all === 0.8 && frozenHome.share_of_redirected === 1, `freeze result should carry the same fan-in row, got ${reviewOut.stdout}`);
+  assert((frozen.live_routes ?? []).length === 2, `freeze result should list the 2 live-route sources, got ${reviewOut.stdout}`);
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test("the fan-in view lists targets largest count first and carries external targets", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "redirect-fan-order-"));
+  const inventoryPath = path.join(root, "inventory.json");
+  const authoringPath = path.join(root, "mapping-decisions.yaml");
+  const decisionsJson = path.join(root, "mapping-decisions.json");
+  const pagesRoot = path.join(root, "src", "pages");
+  writeListInventory(inventoryPath, "https://example.com", ["/a1", "/a2", "/a3", "/b1", "/b2", "/x1", "/retired", "/live"]);
+  writeAuthoring(authoringPath, [
+    { source: "/a1", disposition: "redirect", target: "/a", reason: "Moved to /a" },
+    { source: "/a2", disposition: "merged", target: "/a", reason: "Merged into /a" },
+    { source: "/a3", disposition: "redirect", target: "/a", reason: "Moved to /a" },
+    { source: "/b1", disposition: "redirect", target: "/b", reason: "Moved to /b" },
+    { source: "/b2", disposition: "redirect", target: "/b", reason: "Moved to /b" },
+    { source: "/x1", disposition: "external", target: "https://archive.example.com/x", reason: "Moved off site" },
+    { source: "/retired", disposition: "excluded", confirmed: true, reason: "Intentionally removed" },
+  ]);
+  writePages(pagesRoot, ["/a", "/b", "/live"]);
+  const proposeOut = runRedirectCli(PROPOSE_SCRIPT, ["--inventory", inventoryPath, "--decisions-authoring", authoringPath, "--decisions-json", decisionsJson, "--pages-root", pagesRoot, "--output", path.join(root, "proposed.json")]);
+  assert(proposeOut.status === 0, `proposal should exit 0, got ${String(proposeOut.status)} stderr ${proposeOut.stderr}`);
+  const fanIn = parseResultLine(proposeOut.stdout).fan_in ?? [];
+  const targets = fanIn.map((row) => row.target);
+  assert(targets.join(",") === "/a,/b,https://archive.example.com/x", `fan-in should list targets largest count first, got ${targets.join(",")}`);
+  assert(fanIn[0].count === 3 && fanIn[1].count === 2 && fanIn[2].count === 1, `fan-in counts should be 3, 2, 1, got ${JSON.stringify(fanIn.map((row) => row.count))}`);
+  const external = fanIn[2];
+  assert(external.sources.length === 1 && external.sources[0].source === "/x1" && external.sources[0].disposition === "external", `external target should carry its row, got ${JSON.stringify(external)}`);
+  assert(external.sources[0].reason === "Moved off site", `external row should carry its reason, got ${JSON.stringify(external.sources[0])}`);
+  const everySource = fanIn.flatMap((row) => row.sources.map((sourceRow) => sourceRow.source));
+  assert(!everySource.includes("/retired") && !everySource.includes("/live"), `excluded and live-route sources stay out of fan_in, got ${everySource.join(",")}`);
   fs.rmSync(root, { recursive: true, force: true });
 });
 

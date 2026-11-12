@@ -1,5 +1,5 @@
 import path from "node:path";
-import { parseCliArgs, requiredArg, type RedirectMap, validateValue, writeJsonAtomic } from "./redirect-contract";
+import { buildFanIn, parseCliArgs, requiredArg, type RedirectMap, validateValue, writeJsonAtomic } from "./redirect-contract";
 import { buildProposedMap, materializeMappingDecisions } from "./propose-map";
 
 const approvedSchema = path.resolve(import.meta.dir, "../schemas/approved-redirect-map.schema.json");
@@ -21,7 +21,7 @@ export const buildReviewDecisionList = (proposal: RedirectMap): ReviewDecisionLi
 export const freezeRedirectMap = (proposal: RedirectMap, approvedPath: string): RedirectMap => {
   const review = buildReviewDecisionList(proposal);
   if (review.unresolved.length > 0) {
-    throw new Error(`Redirect map still has unresolved URLs: ${JSON.stringify({ count: review.unresolved.length, ...review })}`);
+    throw new Error(`Redirect map still has unresolved URLs: ${JSON.stringify({ count: review.unresolved.length, ...review, ...buildFanIn(proposal.entries) })}`);
   }
   const approved = validateValue<RedirectMap>(proposal, approvedSchema);
   writeJsonAtomic(approvedPath, approved);
@@ -41,5 +41,5 @@ if (import.meta.main) {
   writeJsonAtomic(proposalPath, proposal);
   const approvedPath = requiredArg(args, "approved-output");
   const approved = freezeRedirectMap(proposal, approvedPath);
-  console.log(JSON.stringify({ approvedPath, entries: approved.entries.length, decision_review: buildReviewDecisionList(approved) }));
+  console.log(JSON.stringify({ approvedPath, entries: approved.entries.length, decision_review: buildReviewDecisionList(approved), ...buildFanIn(proposal.entries) }));
 }
