@@ -1,6 +1,6 @@
 {
   "label": "live",
-  "source_revision": "860482863adecabb4c07b80ef56dc3621ff67908",
+  "source_revision": "5c26a7997a419b205274888e646524715cf65ad7",
   "sessions": [
     {
       "argv": [
@@ -35,7 +35,7 @@
   "gates": [],
   "extension": {
     "fixture": "stem-sampling",
-    "source_skill_tree": "1fb8e68f02f0628146da2dbc1777bf802c33114a",
+    "source_skill_tree": "9b988cff35be1e75ec1550bfa129cd2617e44c41",
     "capture_command": [
       "claude",
       "-p",

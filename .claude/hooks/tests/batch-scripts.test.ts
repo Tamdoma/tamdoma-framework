@@ -473,7 +473,10 @@ test('every doc log-path example the write lane would touch is spec-path allowed
   const failures: string[] = [];
   for (const rel of files) {
     const text = fs.readFileSync(path.join(repoRoot, rel), 'utf8');
-    const matches = text.match(/\.spec\/[A-Za-z0-9_\[\]\-/\.\{}<>-]*logs[^\s`'")\]]*/g) ?? [];
+    // The tail class keeps `]` so a placeholder-bearing token like
+    // `logs/[category]/[skill-name]/[date]-[name].md` is examined whole
+    // instead of truncating at the first bracket and silently skipping.
+    const matches = text.match(/\.spec\/[A-Za-z0-9_\[\]\-/\.\{}<>-]*logs[^\s`'")]*/g) ?? [];
     for (const raw of matches) {
       const candidate = raw.replace(/[.,;:]+$/, '');
       if (!candidate.endsWith('.md')) continue;

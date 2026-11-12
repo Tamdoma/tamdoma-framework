@@ -268,7 +268,20 @@ export function checkShapeInlineTrace(receipt: Receipt, receiptDir: string): Che
   const shape = checkShape(receipt);
   if (shape) return shape;
 
-  if (receipt.extension.source_skill_tree !== skillSourceTree('HEAD')) return fail('revision-mismatch');
+  // The recorded tree must be HEAD's or the tree of the revision the receipt
+  // names: a capture stays valid while its provenance is honest, and a receipt
+  // relabeled to a revision it did not run under is refused. An unresolvable
+  // revision (a shallow replay checkout) falls back to the HEAD comparison.
+  const recordedTree = receipt.extension.source_skill_tree;
+  if (recordedTree !== skillSourceTree('HEAD')) {
+    let capturedTree: string | null = null;
+    try {
+      capturedTree = skillSourceTree(receipt.source_revision);
+    } catch {
+      capturedTree = null;
+    }
+    if (recordedTree !== capturedTree) return fail('revision-mismatch');
+  }
 
   const dispatches = receipt.sessions.flatMap((session) => session.dispatches);
   if (dispatches.some((dispatch) => dispatch.skill === RETIRED_WORKER)) return fail('batch-skill-dispatch');
