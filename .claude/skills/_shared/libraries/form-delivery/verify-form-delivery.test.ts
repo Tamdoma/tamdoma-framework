@@ -276,6 +276,27 @@ ${FORM_BOTPOISON.match(/<form[\s\S]*<\/form>/)?.[0] ?? ""}
   expect(report.aborted_requests).toContain("https://www.googletagmanager.com/gtm.js");
 });
 
+test("c3: WebSockets are blocked and listed without contacting their server", async () => {
+  let requests: number = 0;
+  const receiver: Bun.Server<undefined> = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    fetch: (): Response => {
+      requests += 1;
+      return new Response("unexpected WebSocket handshake", { status: 400 });
+    },
+  });
+  const url: string = `ws://127.0.0.1:${receiver.port}/probe`;
+  try {
+    const dist: string = makeDist({ "index.html": `<script>new WebSocket(${JSON.stringify(url)})</script>${FORM_PLAIN}` });
+    const result: CliResult = await runCli(dist);
+    expect(result.exit).toBe(0);
+    expect({ requests, aborted: result.report.aborted_requests }).toEqual({ requests: 0, aborted: [url] });
+  } finally {
+    await receiver.stop(true);
+  }
+});
+
 test("cli: usage exit 2 without a dist argument", async () => {
   const { exit } = await runCli();
   expect(exit).toBe(2);
