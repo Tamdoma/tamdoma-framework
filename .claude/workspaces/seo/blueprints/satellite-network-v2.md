@@ -80,7 +80,7 @@ phases:
     actor: user
   - name: per-site-domain-purchase
     skill: dev-cf-domain-purchase
-    route: per-site
+    route: default
     checkpoint: false
   - name: network-deploy
     skill: dev-cf-pages-deploy
@@ -119,6 +119,8 @@ Execution phases close on their completion record. `parallelizable` phases close
 `network-review-verify` writes the pre-gate STATUS as part of its gate run, including each site's planned domain name and assigned account. `/satellite-approve` resolves the checkpoint and records the purchase approval (planned names, assigned accounts, and the operator's spend caps). Nothing follows the gate except `per-site-domain-purchase` and `network-deploy`.
 
 ## Domain Artifacts
+
+`per-site-domain-purchase` runs `scripts/purchase-domains.ts` once for the network through the skill's default `phases/per-network` route, then finishes each site's zone, NS and ledger steps.
 
 Schemas, examples, fixtures, scripts, and reference data live under `.claude/workspaces/seo/satellite-network/`, not beside this manifest in the `blueprints/` directory.
 
