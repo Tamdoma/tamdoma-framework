@@ -5,9 +5,9 @@ import { join, resolve } from "node:path";
 const REPO: string = resolve(import.meta.dir, "..", "..", "..", "..");
 const RENDER_SITES: string = join(REPO, ".claude/skills/dev-render-satellite/scripts/render-sites.ts");
 
-test("RENDERER_VERSION's frozen bundle accepts the repository's pinned Bun runtime", () => {
+test("RENDERER_VERSION's frozen bundle accepts the Bun runtime on PATH", () => {
 	const result: SpawnSyncReturns<string> = spawnSync(
-		join(REPO, "node_modules/.bin/bun"),
+		"bun",
 		[
 			"--eval",
 			`import { RENDERER_VERSION, versionDirFor } from ${JSON.stringify(RENDER_SITES)}; versionDirFor(RENDERER_VERSION, "site-1");`,

@@ -43,9 +43,11 @@ export type GitTryResult = { ok: boolean; stdout: string; stderr: string; status
 
 type ExecFailure = Error & { status?: number | null; stdout?: string | null; stderr?: string | null };
 
+const GIT_MAX_BUFFER: number = 64 * 1024 * 1024;
+
 export const gitTry = (cwd: string, args: readonly string[], env?: NodeJS.ProcessEnv): GitTryResult => {
   try {
-    const stdout = execFileSync("git", args as string[], { cwd, encoding: "utf8", env: env === undefined ? process.env : env, stdio: ["ignore", "pipe", "pipe"] });
+    const stdout = execFileSync("git", args as string[], { cwd, encoding: "utf8", maxBuffer: GIT_MAX_BUFFER, env: env === undefined ? process.env : env, stdio: ["ignore", "pipe", "pipe"] });
     return { ok: true, stdout, stderr: "", status: 0 };
   } catch (error) {
     const failure = error as ExecFailure;
