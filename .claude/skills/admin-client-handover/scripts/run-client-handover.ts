@@ -151,8 +151,15 @@ const preview = async (cli: Cli): Promise<void> => {
   const kept = splitKept(archive);
   materializeWork(d.archive, d.work);
 
-  const records = collectRecords(cli.repo, project, d.work, kept.envFiles, path.join(d.archive, 'csp-policy.json'));
-  const mediaSeeds = collectMediaSeeds(d.work, records.uploadsBase);
+  // Build the archive once so media and services visible only in built
+  // output enter the inventory (criterion 1, design Q7 correction).
+  rmrf(d.buildOriginal);
+  materializeOriginal(d.archive, d.buildOriginal);
+  runBuild(d.buildOriginal, PREVIEW_BASE_URL);
+  const originalDist = distRootOf(d.buildOriginal);
+
+  const records = collectRecords(cli.repo, project, d.work, kept.envFiles, path.join(d.archive, 'csp-policy.json'), originalDist, PREVIEW_BASE_URL);
+  const mediaSeeds = collectMediaSeeds(originalDist, d.work, records.uploadsBase, PREVIEW_BASE_URL);
   const rows = [...records.rows, ...envRows(kept.envFiles)].sort((a, b) => a.key.localeCompare(b.key));
   const meta: RunMeta = {
     project,
@@ -218,6 +225,10 @@ const distRootOf = (buildDir: string): string => {
   if (!fs.existsSync(dist)) fail('build produced no dist/ in ' + buildDir);
   return dist;
 };
+
+// SITE is answered at the gate, after preview; inventory discovery builds
+// the archive once at this placeholder base (plan note line 112).
+const PREVIEW_BASE_URL = 'https://preview.invalid';
 
 const apply = async (cli: Cli): Promise<void> => {
   if (cli.answers === null) fail('apply needs --answers <file>');

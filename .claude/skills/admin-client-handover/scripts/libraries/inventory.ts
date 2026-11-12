@@ -4,6 +4,7 @@ import * as yaml from 'js-yaml';
 import { parse as parseHtml } from 'node-html-parser';
 import { repoRootOf, walkFiles } from './util';
 import { isEnvName } from './archive';
+import { collectRequests } from '../../../_shared/libraries/csp/effective-policy';
 
 export interface Row {
   key: string;
@@ -104,56 +105,69 @@ export const lensOrigins = (repo: string, project: string): string[] => {
   return origins;
 };
 
-// Media-bearing absolute URLs in built source: img/media element attributes
-// plus data-src (script's own parse, per design correction), and absolute
-// http(s) literals under src/data/**.
+// Media-bearing absolute URLs come from the original build's dist: request
+// kinds collectRequests emits for img/media elements (src, srcset, poster),
+// data-src attributes the script parses from built HTML itself, and absolute
+// http(s) literals under src/data/**. Requests whose origin is the build's
+// own page origin are local, not media to move.
 export interface MediaSeed {
   url: string;
   record: string;
 }
 
-const MEDIA_ATTRS = ['src', 'poster', 'data-src'];
+const MEDIA_KINDS = new Set(['image', 'media']);
 
-export const collectMediaSeeds = (root: string, uploadsBase: string | null): { seeds: MediaSeed[]; prefixes: MediaSeed[]; dataUrls: MediaSeed[] } => {
+// Requests the original build emits, per route, outside the page origin.
+// Services reachable only in built output (a remote script an .astro page
+// renders) enter the inventory through these, never through source scans.
+export const builtRequestOrigins = (distRoot: string, baseUrl: string): { origin: string; record: string }[] => {
+  const found = new Map<string, string>();
+  for (const collected of collectRequests(distRoot, baseUrl)) {
+    for (const request of collected.requests) {
+      const origin = originOf(request.url);
+      if (origin === null || origin === new URL(baseUrl).origin) continue;
+      if (!found.has(origin)) found.set(origin, 'dist ' + collected.route);
+    }
+  }
+  return [...found.entries()].map(([origin, record]) => ({ origin, record })).sort((a, b) => a.origin.localeCompare(b.origin));
+};
+
+export const collectMediaSeeds = (distRoot: string, workRoot: string, uploadsBase: string | null, baseUrl: string): { seeds: MediaSeed[]; prefixes: MediaSeed[]; dataUrls: MediaSeed[] } => {
   const seeds = new Map<string, MediaSeed>();
   const prefixes = new Map<string, MediaSeed>();
   const dataUrls = new Map<string, MediaSeed>();
   const push = (map: Map<string, MediaSeed>, url: string, record: string): void => {
     if (!map.has(url)) map.set(url, { url, record });
   };
-  const srcsetUrls = (srcset: string): string[] =>
-    srcset.split(',')
-      .map((candidate) => candidate.trim().split(/\s+/).filter((part) => !/^[0-9]+[whx]$/.test(part))[0])
-      .filter((url): url is string => url !== undefined && url !== '');
+  const pageOrigin = new URL(baseUrl).origin;
 
-  for (const rel of walkFiles(root)) {
-    const full = path.join(root, rel);
-    if (rel.endsWith('.html')) {
-      const doc = parseHtml(fs.readFileSync(full, 'utf8'));
-      for (const tag of ['img', 'video', 'audio', 'source', 'track']) {
-        for (const el of doc.querySelectorAll(tag)) {
-          for (const attr of MEDIA_ATTRS) {
-            const raw = el.getAttribute(attr);
-            if (raw !== undefined && /^https?:\/\//.test(raw)) push(seeds, raw, rel);
-          }
-          const srcset = el.getAttribute('srcset');
-          if (srcset !== undefined) {
-            for (const url of srcsetUrls(srcset)) {
-              if (/^https?:\/\//.test(url)) push(seeds, url, rel);
-            }
-          }
-        }
-      }
+  for (const collected of collectRequests(distRoot, baseUrl)) {
+    for (const request of collected.requests) {
+      if (!MEDIA_KINDS.has(request.kind)) continue;
+      if (!/^https?:\/\//.test(request.url)) continue;
+      try {
+        if (new URL(request.url).origin === pageOrigin) continue;
+      } catch { continue; }
+      push(seeds, request.url, 'dist ' + collected.route);
     }
-    if (rel.startsWith('src/data/')) {
-      for (const literal of urlLiteralsIn(fs.readFileSync(full, 'utf8'))) {
-        push(dataUrls, literal, rel);
-        try {
-          if (new URL(literal).pathname.endsWith('/')) push(prefixes, literal, rel);
-          else push(seeds, literal, rel);
-        } catch {
-          // ignored by urlLiteralsIn already
-        }
+  }
+  for (const rel of walkFiles(distRoot)) {
+    if (!rel.endsWith('.html')) continue;
+    const doc = parseHtml(fs.readFileSync(path.join(distRoot, rel), 'utf8'));
+    for (const el of doc.querySelectorAll('[data-src]')) {
+      const raw = el.getAttribute('data-src');
+      if (raw !== undefined && /^https?:\/\//.test(raw)) push(seeds, raw, 'dist ' + rel);
+    }
+  }
+  for (const rel of walkFiles(workRoot)) {
+    if (!rel.startsWith('src/data/')) continue;
+    for (const literal of urlLiteralsIn(fs.readFileSync(path.join(workRoot, rel), 'utf8'))) {
+      push(dataUrls, literal, rel);
+      try {
+        if (new URL(literal).pathname.endsWith('/')) push(prefixes, literal, rel);
+        else push(seeds, literal, rel);
+      } catch {
+        // ignored by urlLiteralsIn already
       }
     }
   }
@@ -165,15 +179,19 @@ export const collectMediaSeeds = (root: string, uploadsBase: string | null): { s
   };
 };
 
-// External (absolute http(s)) origins visible in kept sources: media seeds,
-// data literals, and CSP source tokens in public/_headers.
-const externalOrigins = (root: string, dataUrls: MediaSeed[], seeds: MediaSeed[]): { origin: string; record: string }[] => {
+// External (absolute http(s)) origins the handover must decide on: every
+// origin the original build requests, data literals, and CSP source tokens
+// in public/_headers.
+const externalOrigins = (root: string, dataUrls: MediaSeed[], builtOrigins: { origin: string; record: string }[]): { origin: string; record: string }[] => {
   const found = new Map<string, string>();
   const add = (literal: string, record: string): void => {
     const origin = originOf(literal);
     if (origin !== null && !found.has(origin)) found.set(origin, record);
   };
-  for (const seed of [...dataUrls, ...seeds]) add(seed.url, seed.record);
+  for (const seed of dataUrls) add(seed.url, seed.record);
+  for (const built of builtOrigins) {
+    if (!found.has(built.origin)) found.set(built.origin, built.record);
+  }
   const headers = path.join(root, 'public', '_headers');
   if (fs.existsSync(headers)) {
     for (const literal of urlLiteralsIn(fs.readFileSync(headers, 'utf8'))) {
@@ -183,7 +201,7 @@ const externalOrigins = (root: string, dataUrls: MediaSeed[], seeds: MediaSeed[]
   return [...found.entries()].map(([origin, record]) => ({ origin, record })).sort((a, b) => a.origin.localeCompare(b.origin));
 };
 
-export const collectRecords = (repo: string, project: string, workRoot: string, envFiles: string[], cspPolicy: string): Records => {
+export const collectRecords = (repo: string, project: string, workRoot: string, envFiles: string[], cspPolicy: string, distRoot: string, baseUrl: string): Records => {
   const rows: Row[] = [];
   const absentRecords: string[] = [];
   const deploys: DeployRecord[] = [];
@@ -274,8 +292,8 @@ export const collectRecords = (repo: string, project: string, workRoot: string, 
     }
   }
 
-  const { seeds, prefixes, dataUrls } = collectMediaSeeds(workRoot, uploadsBase);
-  const externals = externalOrigins(workRoot, dataUrls, seeds);
+  const { dataUrls } = collectMediaSeeds(distRoot, workRoot, uploadsBase, baseUrl);
+  const externals = externalOrigins(workRoot, dataUrls, builtRequestOrigins(distRoot, baseUrl));
   const seen = new Set(rows.map((row) => row.key));
   for (const { origin, record } of externals) {
     const key = 'service:' + origin;
