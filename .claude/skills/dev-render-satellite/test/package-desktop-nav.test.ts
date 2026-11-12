@@ -138,7 +138,7 @@ describe('desktop nav measure on the frozen package render', () => {
 		);
 		try {
 			const fit = await pageMeasure.measureHeaderFit(browser, server.origin + '/', 1440, 800, null);
-			expect(fit).toEqual({ form: 'inline', wrapped: false, broken_labels: 0, overflow_px: 0, links: 8, rows: 1 });
+			expect(fit).toEqual({ form: 'inline', wrapped: false, broken_labels: 0, label_lines: [], overflow_px: 0, links: 8, rows: 1 });
 		} finally {
 			await server.close();
 			await pageMeasure.closeBrowser(browser);
@@ -211,14 +211,14 @@ describe('desktop nav measure on the frozen package render', () => {
 		const collapsedServer = await variantServer(dist, '.site-nav{display:none}');
 		try {
 			const collapsed = await pageMeasure.measureHeaderFit(browser, collapsedServer.origin + '/', 1440, 800, null);
-			expect(collapsed).toEqual({ form: 'collapsed', wrapped: false, broken_labels: 0, overflow_px: 0, links: 0, rows: 0 });
+			expect(collapsed).toEqual({ form: 'collapsed', wrapped: false, broken_labels: 0, label_lines: [], overflow_px: 0, links: 0, rows: 0 });
 		} finally {
 			await collapsedServer.close();
 		}
 		const noneServer = await variantServer(dist, '.site-nav{display:none} .site-menu{display:none}');
 		try {
 			const none = await pageMeasure.measureHeaderFit(browser, noneServer.origin + '/', 1440, 800, null);
-			expect(none).toEqual({ form: 'none', wrapped: false, broken_labels: 0, overflow_px: 0, links: 0, rows: 0 });
+			expect(none).toEqual({ form: 'none', wrapped: false, broken_labels: 0, label_lines: [], overflow_px: 0, links: 0, rows: 0 });
 		} finally {
 			await noneServer.close();
 			await pageMeasure.closeBrowser(browser);
@@ -310,7 +310,7 @@ describe('desktop nav measure on the frozen package render', () => {
 		const server = await variantServer(dist, '');
 		try {
 			const fit = await pageMeasure.measureHeaderFit(browser, server.origin + '/', 1440, 800, null);
-			expect(fit).toEqual({ form: 'collapsed', wrapped: false, broken_labels: 0, overflow_px: 0, links: 0, rows: 0 });
+			expect(fit).toEqual({ form: 'collapsed', wrapped: false, broken_labels: 0, label_lines: [], overflow_px: 0, links: 0, rows: 0 });
 		} finally {
 			await server.close();
 			await pageMeasure.closeBrowser(browser);
