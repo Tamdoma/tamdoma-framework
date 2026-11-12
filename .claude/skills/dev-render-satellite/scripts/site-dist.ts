@@ -811,6 +811,12 @@ export function collectSources(inputs: SiteInputs, siteId: string): PageSource[]
 	return sources;
 }
 
+// The dist href an asset's bytes ship under; the photo verdict key
+// (satellite-review-records photoInputKey) names a photo by the same rule.
+export function hashedAssetHref(baseName: string, bytes: Buffer, ext: string): string {
+	return `/assets/${baseName}.${sha256Hex(bytes).slice(0, 16)}.${ext}`;
+}
+
 export function copyHashedAsset(
 	src: string,
 	destAssets: string,
@@ -821,10 +827,9 @@ export function copyHashedAsset(
 	if (!existsSync(src))
 		halt(siteId, "INPUT_MISSING", `expected generated asset missing: ${src}`);
 	const bytes = readFileSync(src);
-	const hash = sha256Hex(bytes).slice(0, 16);
-	const name = `${baseName}.${hash}.${ext}`;
-	writeFileSync(path.join(destAssets, name), bytes);
-	return `/assets/${name}`;
+	const href = hashedAssetHref(baseName, bytes, ext);
+	writeFileSync(path.join(destAssets, href.slice("/assets/".length)), bytes);
+	return href;
 }
 
 

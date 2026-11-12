@@ -4,9 +4,13 @@
 // writer of repairs.json; blueprint-route and live-replay read both verbatim.
 
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import Ajv2020 from "ajv/dist/2020";
+import { load as loadYaml } from "js-yaml";
+import { sha256, stableJsonForHash } from "../../../hooks/infrastructure/hash-canonical";
+import { hashedAssetHref, loadPhotosFile } from "../../dev-render-satellite/scripts/site-dist";
 import {
   PAGE_KINDS,
   type PageKind,
@@ -34,6 +38,19 @@ export const PHOTO_RELEVANCE_RULE_VERSION = "1.0.0";
 // text, file names and prompts are never evidence.
 export const PHOTO_RELEVANCE_RULE_TEXT =
   "A photo on a treatment or service page shows that treatment, its equipment, setting or result, and a generic wellness association fails; a setting or location photo passes only inside an identified setting or location section. A home page shows a credible spa or business setting and never presents stock as the actual clinic or staff. A location or landmark page shows the named place, its identity supported by what is visible plus page and provenance context. A different treatment, or an implied medical result the page does not claim, fails. Judge from the image bytes: alt text, file names and generation prompts are never evidence of content.";
+
+// The rule a photo verdict was judged under. The default is the current
+// rule; the key and the request fingerprint take another identity only in
+// tests that prove a rule change re-judges.
+export interface PhotoRuleIdentity {
+  text: string;
+  version: string;
+}
+
+export const PHOTO_RULE_IDENTITY: PhotoRuleIdentity = {
+  text: PHOTO_RELEVANCE_RULE_TEXT,
+  version: PHOTO_RELEVANCE_RULE_VERSION,
+};
 
 export interface Evidence {
   capture_path: string;
@@ -80,6 +97,8 @@ export interface PhotoVerdict {
   rule_version: string;
   result: "pass" | "fail";
   shows: string;
+  input_key?: string; // photoInputKey of the inputs the verdict was judged on
+  failure?: string; // a fail verdict's failed clause against what the bytes show
 }
 
 export interface SiteReview {
@@ -144,7 +163,9 @@ export type ReviewFreshness = "fresh" | "missing" | "stale";
 
 export type ReviewRecordHaltCode =
   | "SITE_REVIEW_INVALID"
-  | "REVIEW_ENVELOPE_INVALID";
+  | "REVIEW_ENVELOPE_INVALID"
+  | "PHOTO_KEY_INPUT_INVALID"
+  | "PHOTO_CARRY_INVALID";
 
 export class ReviewRecordHalt extends Error {
   readonly code: ReviewRecordHaltCode;
@@ -385,11 +406,267 @@ const parseFinding = (entry: unknown, index: number): ReviewFinding => {
   );
 };
 
+// ---------------------------------------------------------------------------
+// photo-verdict-carry: one key per photo over every input its verdict judged,
+// and the carry file prep writes from the prior review. A verdict whose key
+// still matches is carried, never re-judged.
+// ---------------------------------------------------------------------------
+
+export interface PhotoKeyInputs {
+  asset_href: string;
+  url_path: string;
+  page_kind: string;
+  placement: string;
+  target: string;
+  page_source_sha256: string;
+  home_display_sha256: string | null;
+  rule_text_sha256: string;
+  rule_version: string;
+}
+
+function keyInputInvalid(field: string, detail: string): never {
+  throw new ReviewRecordHalt("PHOTO_KEY_INPUT_INVALID", field, detail);
+}
+
+interface SitemapRow {
+  url_path: string;
+  page_kind: string;
+  slug?: string;
+}
+
+const sitemapRows = (sitemapPath: string): SitemapRow[] => {
+  if (!existsSync(sitemapPath)) keyInputInvalid(sitemapPath, "sitemap missing");
+  let value: unknown;
+  try {
+    value = JSON.parse(readFileSync(sitemapPath, "utf8"));
+  } catch (error) {
+    keyInputInvalid(sitemapPath, `sitemap does not parse: ${(error as Error).message}`);
+  }
+  if (!isRecord(value) || !Array.isArray(value.pages)) {
+    keyInputInvalid(sitemapPath, "sitemap has no pages array");
+  }
+  return value.pages as SitemapRow[];
+};
+
+const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---\r?\n/;
+
+// The 04-content/pages/*.md file whose frontmatter url_path names the page:
+// site-dist collectSources' match rule, read here without its full inputs.
+const pageSourceFile = (siteRoot: string, urlPath: string): string => {
+  const pagesDir = path.join(siteRoot, "04-content", "pages");
+  const files = existsSync(pagesDir)
+    ? readdirSync(pagesDir).filter((name) => name.endsWith(".md")).sort()
+    : [];
+  const matches = files
+    .map((name) => path.join(pagesDir, name))
+    .filter((file) => {
+      const match = readFileSync(file, "utf8").match(FRONTMATTER_RE);
+      if (match === null) keyInputInvalid(file, "page file has no frontmatter block");
+      let frontmatter: unknown;
+      try {
+        frontmatter = loadYaml(match[1] as string);
+      } catch (error) {
+        keyInputInvalid(file, `frontmatter does not parse: ${(error as Error).message}`);
+      }
+      return isRecord(frontmatter) && frontmatter.url_path === urlPath;
+    });
+  if (matches.length === 0) {
+    keyInputInvalid(pagesDir, `no page file has frontmatter url_path ${urlPath}`);
+  }
+  if (matches.length > 1) {
+    keyInputInvalid(matches.join(", "), `page files share frontmatter url_path ${urlPath}`);
+  }
+  return matches[0] as string;
+};
+
+export function photoKeyInputs(
+  siteRoot: string,
+  siteId: string,
+  entryIndex: number,
+  rule: PhotoRuleIdentity = PHOTO_RULE_IDENTITY,
+): PhotoKeyInputs {
+  const photosPath = path.join(siteRoot, "06-images", "photos.json");
+  const entry = loadPhotosFile(siteRoot, siteId).entries[entryIndex];
+  if (entry === undefined) {
+    keyInputInvalid(`${photosPath} entries[${entryIndex}]`, "no such photos.json entry");
+  }
+  const sitemapPath = path.join(siteRoot, "03-ia", "sitemap.json");
+  const row = sitemapRows(sitemapPath).find((page) => page.slug === entry.page);
+  if (row === undefined) {
+    keyInputInvalid(sitemapPath, `no sitemap row has slug ${entry.page} (photos.json entries[${entryIndex}])`);
+  }
+  const assetPath = path.join(siteRoot, "06-images", "pages", entry.page, entry.file);
+  if (!existsSync(assetPath)) keyInputInvalid(assetPath, "photo source file missing");
+  const homeDisplayPath = path.join(siteRoot, "04-content", "home-display.json");
+  return {
+    asset_href: hashedAssetHref(
+      entry.page,
+      readFileSync(assetPath),
+      path.extname(entry.file).slice(1).toLowerCase(),
+    ),
+    url_path: row.url_path,
+    page_kind: row.page_kind,
+    placement: entry.placement,
+    target: entry.target,
+    page_source_sha256: sha256(readFileSync(pageSourceFile(siteRoot, row.url_path))),
+    home_display_sha256:
+      row.url_path === "/" && existsSync(homeDisplayPath)
+        ? sha256(readFileSync(homeDisplayPath))
+        : null,
+    rule_text_sha256: sha256(rule.text),
+    rule_version: rule.version,
+  };
+}
+
+export function photoInputKey(
+  siteRoot: string,
+  siteId: string,
+  entryIndex: number,
+  rule: PhotoRuleIdentity = PHOTO_RULE_IDENTITY,
+): string {
+  return sha256(stableJsonForHash({ ...photoKeyInputs(siteRoot, siteId, entryIndex, rule) }));
+}
+
+export interface PhotoCarry {
+  _schema_version: "1.0.0";
+  site_id: string;
+  carried: PhotoVerdict[]; // each with its stored input_key, entry_index rebound
+  judge: number[]; // ascending entry indexes the reviewer judges
+  no_carry_reason: string | null; // set when the whole prior review carries nothing
+}
+
+const photoItemSchema = siteReviewSchema.properties.photos.items;
+const PHOTO_CARRY_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["_schema_version", "site_id", "carried", "judge", "no_carry_reason"],
+  properties: {
+    _schema_version: { const: "1.0.0" },
+    site_id: { type: "string", minLength: 1 },
+    carried: {
+      type: "array",
+      items: { ...photoItemSchema, required: [...photoItemSchema.required, "input_key"] },
+    },
+    judge: { type: "array", items: { type: "integer", minimum: 0 } },
+    no_carry_reason: { type: ["string", "null"], minLength: 1 },
+  },
+};
+const validatePhotoCarry = new Ajv2020({ allErrors: true, strict: false }).compile(PHOTO_CARRY_SCHEMA);
+
+export function photoCarryPath(siteRoot: string): string {
+  return path.join(siteRoot, "08-review", "photo-carry.json");
+}
+
+// Reads the prior site-review.json as it stands: prep calls this on a fresh
+// request before any reviewer writes the new review.
+export function buildPhotoCarry(siteRoot: string, siteId: string): PhotoCarry {
+  const entryIndexes = loadPhotosFile(siteRoot, siteId).entries.map((_entry, index) => index);
+  const nothing = (reason: string): PhotoCarry => ({
+    _schema_version: "1.0.0",
+    site_id: siteId,
+    carried: [],
+    judge: entryIndexes,
+    no_carry_reason: reason,
+  });
+  const priorPath = siteReviewPath(siteRoot);
+  if (!existsSync(priorPath)) return nothing(`no prior review at ${priorPath}`);
+  let prior: SiteReview;
+  try {
+    prior = parseSiteReviewValue(JSON.parse(readFileSync(priorPath, "utf8")));
+  } catch (error) {
+    if (!(error instanceof SyntaxError) && !(error instanceof ReviewRecordHalt)) throw error;
+    return nothing(`prior review does not parse: ${error.message}`);
+  }
+  const verdicts = prior.photos ?? [];
+  if (prior.photos === undefined || verdicts.some((verdict) => verdict.input_key === undefined)) {
+    return nothing("prior verdicts lack input_key");
+  }
+  const carried: PhotoVerdict[] = [];
+  const judge: number[] = [];
+  for (const index of entryIndexes) {
+    const key = photoInputKey(siteRoot, siteId, index);
+    const matches = verdicts.filter((verdict) => verdict.input_key === key);
+    if (matches.length === 0 || new Set(matches.map((verdict) => verdict.result)).size > 1) {
+      judge.push(index);
+    } else {
+      carried.push({ ...(matches[0] as PhotoVerdict), entry_index: index });
+    }
+  }
+  return { _schema_version: "1.0.0", site_id: siteId, carried, judge, no_carry_reason: null };
+}
+
+export async function writePhotoCarry(siteRoot: string, carry: PhotoCarry): Promise<void> {
+  await writeJsonAtomic(photoCarryPath(siteRoot), carry, PHOTO_CARRY_SCHEMA);
+}
+
+export function parsePhotoCarry(siteRoot: string): PhotoCarry {
+  const carryPath = photoCarryPath(siteRoot);
+  if (!existsSync(carryPath)) {
+    throw new ReviewRecordHalt("PHOTO_CARRY_INVALID", carryPath, "carry file missing");
+  }
+  let value: unknown;
+  try {
+    value = JSON.parse(readFileSync(carryPath, "utf8"));
+  } catch (error) {
+    throw new ReviewRecordHalt("PHOTO_CARRY_INVALID", carryPath, `does not parse: ${(error as Error).message}`);
+  }
+  if (!validatePhotoCarry(value)) {
+    throw new ReviewRecordHalt(
+      "PHOTO_CARRY_INVALID",
+      carryPath,
+      (validatePhotoCarry.errors ?? []).map((error) => `${error.instancePath || "/"} ${error.message}`).join(", "),
+    );
+  }
+  return value as PhotoCarry;
+}
+
+// The single writer of site-review.json. With photos.json entries, carried
+// verdicts replace any reviewer verdict for their entry and judged verdicts
+// get the current key. The result fails when authored fail, any P1 entry
+// fails or any final verdict fails, so a carried fail is never erased. A
+// photo finding means a photo visibly broken on its page, so the page must
+// hold a failing P1 entry.
 export async function writeSiteReview(
   siteRoot: string,
   review: SiteReview,
 ): Promise<void> {
-  await writeJsonAtomic(siteReviewPath(siteRoot), review, siteReviewSchema);
+  const siteId = review.site_id;
+  const hasEntries = loadPhotosFile(siteRoot, siteId).entries.length > 0;
+  let photos = review.photos;
+  if (hasEntries) {
+    const carry = parsePhotoCarry(siteRoot);
+    const carriedIndexes = new Set(carry.carried.map((verdict) => verdict.entry_index));
+    photos = [
+      ...carry.carried,
+      ...(review.photos ?? [])
+        .filter((verdict) => !carriedIndexes.has(verdict.entry_index))
+        .map((verdict) => ({
+          ...verdict,
+          input_key: photoInputKey(siteRoot, siteId, verdict.entry_index),
+        })),
+    ].sort((a, b) => a.entry_index - b.entry_index);
+  }
+  review.findings.forEach((finding, index) => {
+    if (finding.kind !== "photo") return;
+    const urlPath = photoKeyInputs(siteRoot, siteId, finding.entry_index).url_path;
+    if (!review.p1.some((entry) => entry.url_path === urlPath && entry.result === "fail")) {
+      throw new ReviewRecordHalt(
+        "SITE_REVIEW_INVALID",
+        `findings[${index}]`,
+        `photo finding for entry=${finding.entry_index} on ${urlPath}, whose P1 entries all pass: a photo finding is only for a photo visibly broken on the page; record a relevance failure in the entry's fail verdict`,
+      );
+    }
+  });
+  const failed =
+    review.result === "fail" ||
+    review.p1.some((entry) => entry.result === "fail") ||
+    (photos ?? []).some((verdict) => verdict.result === "fail");
+  const final: SiteReview = {
+    ...review,
+    result: failed ? "fail" : "pass",
+    ...(photos === undefined ? {} : { photos }),
+  };
+  await writeJsonAtomic(siteReviewPath(siteRoot), final, siteReviewSchema);
 }
 
 export async function parseSiteReview(siteRoot: string): Promise<SiteReview> {
@@ -516,6 +793,22 @@ const parsePhotoVerdicts = (value: unknown): PhotoVerdict[] | undefined => {
         shows === undefined ? "missing" : "expected non-empty string",
       );
     }
+    const inputKey = entry.input_key;
+    if (inputKey !== undefined && !isSha256(inputKey)) {
+      throw new ReviewRecordHalt(
+        "SITE_REVIEW_INVALID",
+        `${field}.input_key`,
+        `expected sha256 hex, got ${JSON.stringify(inputKey)}`,
+      );
+    }
+    const failure = entry.failure;
+    if (failure !== undefined && (typeof failure !== "string" || failure === "")) {
+      throw new ReviewRecordHalt(
+        "SITE_REVIEW_INVALID",
+        `${field}.failure`,
+        "expected non-empty string",
+      );
+    }
     return {
       entry_index: entryIndex,
       url_path: urlPath,
@@ -523,6 +816,8 @@ const parsePhotoVerdicts = (value: unknown): PhotoVerdict[] | undefined => {
       rule_version: ruleVersion,
       result,
       shows,
+      ...(inputKey === undefined ? {} : { input_key: inputKey }),
+      ...(failure === undefined ? {} : { failure }),
     };
   });
 };

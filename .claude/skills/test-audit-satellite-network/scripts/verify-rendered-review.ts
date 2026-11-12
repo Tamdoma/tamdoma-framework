@@ -46,8 +46,12 @@ import { resolveRepoPathField } from "../../_shared/libraries/repo-paths/index";
 import {
   type DesignReviewRequest,
   type PairCoverage,
+  parsePhotoCarry,
   parseSiteReview,
   parseVarietyFindings,
+  type PhotoCarry,
+  photoCarryPath,
+  photoInputKey,
   type RenderedReviewEnvelope,
   type ReviewFinding,
   ReviewRecordHalt,
@@ -415,8 +419,10 @@ const pageAssetRefs = (html: string): Set<string> => {
 // reviews only. The review's photos[] verdicts must cover exactly the
 // current photos.json entries; each verdict's url_path is the entry's
 // sitemap url_path and its asset_href is an exact reference in that entry's
-// built page whose dist bytes sha256-equal the entry's source file. A fail
-// verdict must ride a photo finding for the same entry. Peers never reach
+// built page whose dist bytes sha256-equal the entry's source file.
+// photo-verdict-carry: each verdict's input_key equals the key recomputed
+// from the current inputs, each carried verdict equals the carry file prep
+// wrote, and a fail verdict names its failure. Peers never reach
 // this call; a site with no entries accepts absent or [] verdicts and
 // refuses any verdict. Reasons name the verdict's entry_index (or the
 // missing entry's index for coverage gaps).
@@ -440,6 +446,20 @@ export async function requirePhotoVerdicts(
       invalid(verdicts[0].entry_index, "verdicts refused: photos.json holds no entries");
     }
     return;
+  }
+  const rerun = "re-run review-prep and the rendered review for the network";
+  let carry: PhotoCarry;
+  try {
+    carry = parsePhotoCarry(siteRoot);
+  } catch (error) {
+    if (!(error instanceof ReviewRecordHalt)) throw error;
+    throw new GateHalt(
+      "PHOTO_VERDICTS_INVALID",
+      `site=${siteId} path=${photoCarryPath(siteRoot)}: ${error.message}; ${rerun}`,
+    );
+  }
+  for (const index of [...carry.carried.map((verdict) => verdict.entry_index), ...carry.judge]) {
+    if (index >= entries.length) invalid(index, "carry entry names no photos.json entry");
   }
   const covered = new Set(verdicts.map((verdict) => verdict.entry_index));
   for (let index = 0; index < entries.length; index += 1) {
@@ -537,17 +557,64 @@ export async function requirePhotoVerdicts(
     if (review.result === "pass") {
       invalid(verdict.entry_index, "fail verdict in a passing review");
     }
-    const matched = review.findings.some(
-      (item) => item.kind === "photo" && item.entry_index === verdict.entry_index,
-    );
-    if (!matched) {
-      invalid(verdict.entry_index, "fail verdict without a photo finding for the entry");
+    if (verdict.failure === undefined) {
+      invalid(verdict.entry_index, "fail verdict without failure");
+    }
+  }
+  for (const verdict of verdicts) {
+    if (verdict.input_key === undefined) {
+      invalid(verdict.entry_index, `verdict has no input_key (written before photo verdict carry); ${rerun}`);
+    }
+    let key: string;
+    try {
+      key = photoInputKey(siteRoot, siteId, verdict.entry_index);
+    } catch (error) {
+      if (!(error instanceof ReviewRecordHalt)) throw error;
+      invalid(verdict.entry_index, `key input refused: ${error.message}`);
+    }
+    if (verdict.input_key !== key) {
+      invalid(verdict.entry_index, `input_key differs from the recomputed key (an input changed after the review); ${rerun}`);
+    }
+  }
+  const finalByEntry = new Map(verdicts.map((verdict) => [verdict.entry_index, verdict] as const));
+  for (const carried of carry.carried) {
+    const final = finalByEntry.get(carried.entry_index)!;
+    for (const field of ["result", "shows", "input_key", "failure"] as const) {
+      if (final[field] !== carried[field]) {
+        invalid(carried.entry_index, `carried verdict differs from the carry file on ${field}`);
+      }
     }
   }
 }
 
-// Merge (D13, all-kind-design-review D5): page_content and photo findings
-// halt the gate on the page; chrome findings accumulate into one undispatched
+// One line per failing photo of every failed review, in siteIds order:
+// relevance fail verdicts, then broken-photo findings joined to the verdict
+// on the same entry for their asset_href.
+const photoRepairLines = (
+  siteIds: string[],
+  reviews: ReadonlyMap<string, { review: SiteReview }>,
+): string[] =>
+  siteIds.flatMap((siteId) => {
+    const review = reviews.get(siteId)?.review;
+    if (review === undefined || review.result !== "fail") return [];
+    const photos = review.photos ?? [];
+    const relevance = photos
+      .filter((verdict) => verdict.result === "fail")
+      .map((verdict) =>
+        `site=${siteId} photos=${siteId}/06-images/photos.json entry=${verdict.entry_index} asset_href=${verdict.asset_href} relevance: ${verdict.failure ?? "no failure recorded"}`,
+      );
+    const broken = review.findings
+      .filter((finding): finding is Extract<ReviewFinding, { kind: "photo" }> => finding.kind === "photo")
+      .map((finding) => {
+        const href = photos.find((verdict) => verdict.entry_index === finding.entry_index)?.asset_href ?? "none";
+        return `site=${siteId} photos=${finding.photos_path} entry=${finding.entry_index} asset_href=${href} broken: ${finding.failure}`;
+      });
+    return [...relevance, ...broken];
+  });
+
+// Merge (D13, all-kind-design-review D5): a page_content finding halts the
+// gate on the page, and a fail photo verdict or photo finding halts it
+// listing every failing photo of every failed review; chrome findings accumulate into one undispatched
 // chrome.json repair entry (producer operator — check.review A-F2, no review
 // worker may write the design lane's file); design findings never produce a
 // dispatch entry — they feed mergeVarietyFindings' design-request merge,
@@ -572,13 +639,13 @@ export function mergeReviewFindings(
         `site=${siteId} url_path=${pageContent.url_path}: ${pageContent.failure}`,
       );
     }
-    const photo = entry.review.findings.find(
-      (finding) => finding.kind === "photo",
-    );
-    if (photo !== undefined) {
+    if (
+      (entry.review.photos ?? []).some((verdict) => verdict.result === "fail") ||
+      entry.review.findings.some((finding) => finding.kind === "photo")
+    ) {
       throw new GateHalt(
         "PHOTO_REPAIR_REQUIRED",
-        `site=${siteId} photos=${photo.photos_path} entry=${photo.entry_index}: ${photo.failure}; re-place through the photo-gate --reply done --placements, then rebuild and rendered review`,
+        `${photoRepairLines(siteIds, reviews).join("\n")}\nre-place through the photo-gate --reply done --placements, then rebuild and rendered review`,
       );
     }
     const chrome = entry.review.findings.filter(
