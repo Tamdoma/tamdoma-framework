@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type {
@@ -449,5 +449,54 @@ test("the rendered-satellite-variety subroutine names the finding schema keys an
     "page_kind",
   ]) {
     expect(doc, "subroutine must name " + token).toContain(token);
+  }
+});
+
+// envelope-one-path criterion 5: the gate reads the network id only from
+// inputs.network_id; a handoff without a non-empty string there is refused
+// INVALID_GATE_HANDOFF with no CLI fallback.
+test("verifyRenderedReview refuses a gate handoff without inputs.network_id", async () => {
+  const { verifyRenderedReview } = await import("../scripts/verify-rendered-review");
+  const root = mkdtempSync(join(tmpdir(), "verify-nid-"));
+  try {
+    const gatePath = join(root, "gate.json");
+    writeFileSync(
+      gatePath,
+      JSON.stringify({
+        $schema: "handoff-v1",
+        id: "gate-no-nid",
+        phase: "network-review-verify",
+        inputs: {},
+        outputs: { log_path: join(root, "gate.log.json") },
+      }),
+    );
+    await expect(verifyRenderedReview("net-any", gatePath)).rejects.toThrow(
+      "INVALID_GATE_HANDOFF",
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("verifyRenderedReview refuses a non-string inputs.network_id", async () => {
+  const { verifyRenderedReview } = await import("../scripts/verify-rendered-review");
+  const root = mkdtempSync(join(tmpdir(), "verify-nid-"));
+  try {
+    const gatePath = join(root, "gate.json");
+    writeFileSync(
+      gatePath,
+      JSON.stringify({
+        $schema: "handoff-v1",
+        id: "gate-bad-nid",
+        phase: "network-review-verify",
+        inputs: { network_id: 7 },
+        outputs: { log_path: join(root, "gate.log.json") },
+      }),
+    );
+    await expect(verifyRenderedReview("net-any", gatePath)).rejects.toThrow(
+      "INVALID_GATE_HANDOFF",
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
   }
 });

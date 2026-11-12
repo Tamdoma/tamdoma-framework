@@ -2597,6 +2597,90 @@ async function advancePhaseCase(name: string, repairsBody: Record<string, unknow
   });
 }
 
+// Blueprint-shaped variant of advancePhaseCase for the envelope-one-path
+// criterion-1 close leg: the gate handoff carries inputs.network_id and only
+// outputs.log_path (no report_dir), so the canonical 08-review dir is the
+// receipt advance-phase must bind.
+async function blueprintAdvancePhaseCase(name: string, repairsBody: Record<string, unknown>): Promise<CaseResult> {
+  return captureCase(name, () => {
+  const sandbox = resolve(tempRoot, 'advance-phase-blueprint');
+  rmSync(sandbox, { recursive: true, force: true });
+  const specRoot = join(sandbox, '.spec');
+  const orchestrator = join(specRoot, 'orchestrator');
+  const gateDir = join(sandbox, 'seo', 'satellite-network', 'fixture-review-advance', '08-review');
+  mkdirSync(join(sandbox, '.claude', 'workspaces', 'global', 'blueprints'), { recursive: true });
+  mkdirSync(orchestrator, { recursive: true });
+  mkdirSync(gateDir, { recursive: true });
+  cpSync(join(repoRoot(), '.claude', 'schemas'), join(sandbox, '.claude', 'schemas'), { recursive: true });
+  cpSync(join(repoRoot(), '.claude', 'workflow', '.spec-template'), join(sandbox, '.claude', 'workflow', '.spec-template'), { recursive: true });
+  writeText(join(specRoot, 'config.md'), '---\n_schema_version: "1.0.0"\n_created_with: "tamdoma-framework/1.0.0"\nmode: direct\nstarted: null\n---\n# Project Configuration\n');
+  writeText(join(sandbox, '.claude', 'workspaces', 'global', 'manifest.yaml'), 'name: global\nscope: global\ndefault_planning_root: .spec/workspaces/global/\n');
+  writeText(join(sandbox, '.claude', 'workspaces', 'global', 'blueprints', 'satellite-network-v2.md'), [
+    '---',
+    'blueprint: satellite-network-v2',
+    'workspace_package: global',
+    'workspace_scope: global',
+    'artifact_root: testing/',
+    'planning_root: /testing/plans/',
+    'phases:',
+    '  - name: network-rendered-review',
+    '    skill: test-rendered-satellite-batch',
+    '  - name: network-review-verify',
+    '    skill: test-rendered-satellite-batch',
+    '    repairs_with: test-rendered-satellite-batch',
+    '  - name: network-preapproval-status',
+    '    skill: cast-satellite-status-report',
+    '---',
+    '# fixture'
+  ].join('\n'));
+  for (const skill of ['test-rendered-satellite-batch', 'cast-satellite-status-report']) {
+    writeText(join(sandbox, '.claude', 'skills', skill, 'SKILL.md'), '---\nname: ' + skill + '\noutput-type: log\n---\n# ' + skill + '\n');
+  }
+  writeText(join(orchestrator, 'state.md'), '---\nmode: blueprint\nblueprint: satellite-network-v2\nphase: network-review-verify\ncurrent_phase_index: 1\nphase_entered_at: 1\n---\n# state\n');
+  const gateHandoffRel = '.spec/orchestrator/handoffs/gate-bp-1.json';
+  const gateHandoffAbs = join(specRoot, 'orchestrator', 'handoffs', 'gate-bp-1.json');
+  writeJson(gateHandoffAbs, {
+    $schema: 'handoff-v1',
+    id: 'gate-bp-1',
+    mode: 'blueprint',
+    skill: 'test-rendered-satellite-batch',
+    blueprint: 'satellite-network-v2',
+    phase: 'network-review-verify',
+    objective: 'verify the rendered review',
+    inputs: { network_id: 'fixture-review-advance' },
+    outputs: {
+      log_path: '/.spec/orchestrator/handoffs/gate-bp-1.log.md'
+    }
+  });
+  const gateHandoffField = '/' + gateHandoffRel;
+  writeText(join(specRoot, 'orchestrator', 'handoffs', 'gate-bp-1.log.md'), '# gate log\nstatus: completed\n');
+  writeJson(join(orchestrator, '.hook-state.json'), {
+    skill_dispatches: {
+      [gateHandoffRel]: {
+        session_id: 's1',
+        skill: 'test-rendered-satellite-batch',
+        handoff_path: gateHandoffField,
+        log_path: '/.spec/orchestrator/handoffs/gate-bp-1.log.md',
+        window_key: 'w1',
+        opened_at: 10,
+        completed_at: 20
+      }
+    }
+  });
+  const repairsPath = join(gateDir, 'repairs.json');
+  writeJson(repairsPath, repairsBody);
+  const run = spawnSync(process.execPath, [resolve(repoRoot(), '.claude/workflow/scripts/advance-phase.ts'), '--from', 'network-review-verify', '--gate-handoff', gateHandoffField], {
+    encoding: 'utf8',
+    cwd: sandbox,
+    timeout: 60000,
+    env: { ...process.env, CLAUDE_PROJECT_DIR: sandbox, TAMDOMA_TEST_SPEC_ROOT: specRoot }
+  });
+  if (!(run.status === 0)) {
+    fail('advance-phase exit ' + run.status + ': ' + String(run.stderr).slice(0, 500));
+  }
+  });
+}
+
 async function lighthouseNonZeroExitCase(report: string): Promise<CaseResult> {
   return captureCase('lighthouse accepts report json on non-zero exit', async () => {
     reset();
@@ -5462,6 +5546,71 @@ async function run(): Promise<CaseResult[]> {
       }
   }));
 
+  // envelope-one-path criterion 1, write leg: a blueprint-shaped gate
+  // handoff (no report_dir/run_dir; deliverable_dir is NOT 08-review) still
+  // lands the envelope at the canonical <network_root>/08-review/repairs.json.
+  results.push(await captureCase('blueprint-shaped handoff writes the canonical repairs envelope', async () => {
+    const { networkId, networkRoot, controlRoot } = reviewNet('envelope-canonical-2026-q2');
+    try {
+      await stageReviewNetwork(networkId, controlRoot, [
+        { siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] },
+        { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }
+      ], {});
+      const gatePath = join(controlRoot, '08-review-gate-blueprint.json');
+      writeJson(gatePath, {
+        $schema: 'handoff-v1',
+        id: 'rendered-review-gate-blueprint-' + networkId,
+        skill: 'test-audit-satellite-network',
+        mode: 'blueprint',
+        blueprint: 'satellite-network-v2',
+        phase: 'network-review-verify',
+        inputs: {
+          network_id: networkId,
+          network_root: networkArtifactRoot(networkId)
+        },
+        outputs: {
+          log_path: join('seo', 'satellite-network', networkId, '08-review', 'logs', 'gate.log.json'),
+          deliverable_dir: join('seo', 'satellite-network', networkId, 'deliverables')
+        }
+      });
+      await verifyRenderedReview(networkId, gatePath);
+      if (!existsSync(join(networkRoot, '08-review', 'repairs.json'))) fail('canonical repairs.json not written');
+      if (existsSync(join(networkRoot, 'deliverables', '_variant-review', 'repairs.json'))) fail('envelope written under _variant-review');
+      return 'pass' as const;
+    } finally {
+      cleanupReviewNets();
+    }
+  }));
+
+  // envelope-one-path criterion 2: after an accepted round, a rerun that
+  // halts before its envelope write leaves no file at the canonical path, so
+  // approval cannot read the older envelope.
+  results.push(await captureCase('halted rerun leaves no repairs envelope', async () => {
+    const { networkId, networkRoot, controlRoot } = reviewNet('envelope-halt-2026-q2');
+    try {
+      await stageReviewNetwork(networkId, controlRoot, [
+        { siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] },
+        { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }
+      ], {});
+      const gatePath = reviewGateHandoff(networkId, controlRoot);
+      await verifyRenderedReview(networkId, gatePath);
+      if (!existsSync(join(networkRoot, '08-review', 'repairs.json'))) fail('accepted run wrote no envelope');
+      appendFileSync(join(networkRoot, 'site-1', '08-review', 'capture', 'manifest.json'), ' ');
+      try {
+        await verifyRenderedReview(networkId, gatePath);
+        fail('verifyRenderedReview did not halt');
+      } catch (error) {
+        if (error instanceof FixtureFail) throw error;
+        const message = (error as Error).message;
+        if (!message.includes('SITE_REVIEW_STALE')) throw error;
+      }
+      if (existsSync(join(networkRoot, '08-review', 'repairs.json'))) fail('stale envelope survives a halted rerun');
+      return 'pass' as const;
+    } finally {
+      cleanupReviewNets();
+    }
+  }));
+
   results.push(await captureCase('parseReviewEnvelope rejects malformed domain keys', async () => {
       const { networkId, networkRoot, controlRoot } = reviewNet('envelope-2026-q2');
       try {
@@ -5502,6 +5651,24 @@ async function run(): Promise<CaseResult[]> {
     review_results: [{ site_id: 'site-1', result: 'fail', evidence_path: 'site-1/08-review/site-review.json', build_record_hash: sha256('a'), dist_tree_hash: sha256('b'), capture_manifest_hash: sha256('c') }],
     p2_coverage: [{ sites: ['site-1', 'site-2'], page_kind: 'home', region: 'chrome', covered_by: 'site-1' }]
   }, false, 'did not accept'));
+
+  // envelope-one-path criterion 1, close leg: a blueprint-shaped
+  // network-review-verify gate handoff (no report_dir/run_dir/deliverable_dir,
+  // inputs.network_id only) closes through the canonical 08-review receipt dir
+  // bound by gate_handoff_id. Before the change that dir is not a receipt
+  // candidate at all, so this run refuses.
+  results.push(await blueprintAdvancePhaseCase('advance-phase closes network-review-verify from the canonical envelope dir', {
+    blueprint: 'satellite-network-v2',
+    output_dir: '/seo/satellite-network/fixture-review-advance',
+    units_per_batch: 10,
+    gate_handoff_id: 'gate-bp-1',
+    repairs: [],
+    review_results: [
+      { site_id: 'site-1', result: 'pass', evidence_path: 'site-1/08-review/site-review.json', build_record_hash: sha256('a'), dist_tree_hash: sha256('b'), capture_manifest_hash: sha256('c') },
+      { site_id: 'site-2', result: 'pass', evidence_path: 'site-2/08-review/site-review.json', build_record_hash: sha256('d'), dist_tree_hash: sha256('e'), capture_manifest_hash: sha256('f') }
+    ],
+    p2_coverage: [{ sites: ['site-1', 'site-2'], page_kind: 'home', region: 'main', covered_by: 'site-2' }]
+  }));
 
   results.push(await advancePhaseCase('advance-phase accepts the empty envelope keeping domain keys byte-identical', {
     blueprint: 'satellite-network-v2',
@@ -6224,6 +6391,36 @@ async function run(): Promise<CaseResult[]> {
         if (entry.kind !== 'design' || entry.producer !== 'operator') fail('blocked entry ' + JSON.stringify(entry));
       }
       if ((envelope.repairs as Array<{ unit_id: string }>).map((entry) => entry.unit_id).join(',') !== 'site-1,site-2') fail('blocked repair unit_ids');
+      return 'pass' as const;
+    } finally {
+      cleanupReviewNets();
+    }
+  }));
+
+  // envelope-one-path criterion 4: the gate log stamp's repairs count is the
+  // final envelope's repairs.length, which includes the operator-produced
+  // design entries (here two design-blocked rows).
+  results.push(await captureCase('gate log stamp counts design repairs', async () => {
+    const { networkId, networkRoot, controlRoot } = reviewNet('stamp-design-2026-q2');
+    try {
+      await stageReviewNetwork(networkId, controlRoot, [
+        varietyReviewSite('site-1', true),
+        varietyReviewSite('site-2', true)
+      ], {}, { updateCycles: [varietyCycle('site-1', 'site-2')] });
+      for (const siteId of ['site-1', 'site-2']) {
+        const manifestPath = join(networkRoot, siteId, '05-design-system', 'site-design', 'manifest.json');
+        const manifest = readJsonFile<Record<string, unknown>>(manifestPath);
+        writeJson(manifestPath, { ...manifest, repairs_used: 1 });
+        await writeFreshSiteReview(networkId, siteId, { result: 'pass', findings: [] });
+      }
+      writeJson(join(networkRoot, '08-review', 'variety-findings.json'), varietyFindingsFixture(networkRoot, ['site-1', 'site-2'], [
+        { sites: ['site-1', 'site-2'], same_design: true, reasons: varietyReasons(true) }
+      ]));
+      const gatePath = reviewGateHandoff(networkId, controlRoot);
+      const envelope = await verifyRenderedReview(networkId, gatePath);
+      const gateLogContent = readFileSync(join(networkRoot, '08-review', 'logs', 'gate.log.json'), 'utf8');
+      const stamp = JSON.parse(removeFrontmatter(gateLogContent)) as { repairs?: number };
+      if (stamp.repairs !== envelope.repairs.length) fail('stamp.repairs ' + JSON.stringify(stamp.repairs) + ' !== envelope.repairs.length ' + envelope.repairs.length);
       return 'pass' as const;
     } finally {
       cleanupReviewNets();
