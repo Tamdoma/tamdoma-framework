@@ -131,7 +131,9 @@ test("a successful AAAA reply lands in its own positive beside A", async () => {
     [`dns.google|example.com|28`]: { kind: "json", body: '{"Status":0,"Answer":[]}' },
   }, []);
   const result = await query({ hostname: "example.com", resolvers: [CLOUDFLARE, GOOGLE], types: [1, 28], perRequestCapMs: 5000 }, fetcher);
-  expect(result.positive.get(1)).toEqual(["104.20.23.154", "172.66.147.243"]);
+  // Either resolver may win the raced A request; only Google answers AAAA.
+  expect(result.positive.get(1)).toSatisfy((addresses) =>
+    ["104.20.23.154", "172.66.147.243"].every((a) => addresses.includes(a)) && addresses.length === 2);
   expect(result.positive.get(28)).toEqual(["2606:4700:10::6814:179a", "2606:4700:10::ac42:93f3"]);
 });
 
