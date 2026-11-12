@@ -3,7 +3,7 @@ name: dev-cf-domain-purchase
 version: "1.0.0"
 _schema_version: "3.0.1"
 description: |
-  Registers per-site Cloudflare Registrar domains directly on each site's assigned hosting account for satellite-network sites. Generates deterministic candidates, checks availability, filters premium or risky choices, reads a parent-recorded operator approval before each billable registration, performs same-account registration and zone resolution, verifies activation, and emits purchase logs plus network indexes without centralizing purchasing.
+  Registers per-site Cloudflare Registrar domains directly on each site's assigned hosting account for satellite-network sites. Buys exactly the ledger's planned domain names, re-checks availability and recorded spend caps immediately before each billable registration, records spend in a purchase log written before the POST, reconciles unconfirmed registrations from the log, performs same-account zone resolution and activation verification, and emits purchase logs plus the network index without centralizing purchasing.
 model: claude-opus-5-5
 effort: medium
 tools: Read, Write, Glob, Grep, Bash
@@ -21,6 +21,10 @@ inputs:
     - key: ledger_path
       type: path
       description: "Network ledger path."
+    - key: network_root
+      type: path
+      path_class: workspace-artifact-root
+      description: "Network artifact root seo/satellite-network/<network_id> containing the site folders."
   optional:
     - key: mode
       type: enum
@@ -29,9 +33,6 @@ inputs:
     - key: site_id
       type: string
       description: "Single site id for per-site repair or resume."
-    - key: operator_candidates_path
-      type: path
-      description: "Optional operator-supplied candidate file."
 kit:
   quickref: kit/quickref.md
 libraries:
@@ -73,15 +74,14 @@ Operator setup must be beginner-friendly and repeatable. For every project, gene
 
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |---|---|---|---|---|---|
-| `phases/per-network` | Run the complete domain-purchase workflow for a network. | A network is approved for domain purchase. | no | network_config_path, ledger_path | purchase logs, purchase index, domain_ready ledger entries |
-| `phases/per-site` | Resume or repair one site's domain purchase state. | One site needs targeted domain work. | yes | site_id, ledger_path | site purchase log |
+| `phases/per-network` | Run the complete domain-purchase workflow for a network. | A network is approved for domain purchase. | no | network_config_path, ledger_path, network_root | purchase logs, purchase index, domain_ready ledger entries |
+| `phases/per-site` | Resume or repair one site's domain purchase state. | One site needs targeted domain work. | yes | site_id, ledger_path, network_root | site purchase log |
 | `phases/rollback` | Emit manual support-review rollback guidance after a failed purchase. | A purchased domain requires operator cleanup decisions. | yes | purchase_log_path | rollback report |
-| `phases/dry-run-availability` | Generate and check candidates without approval, registration, or ledger advancement. | Operators want cost-free availability research. | yes | network_config_path | dry-run purchase log |
+| `phases/dry-run-availability` | Check planned names against the live domain-check reply without approval, registration, or ledger advancement. | Operators want cost-free availability research. | yes | network_config_path, ledger_path, network_root | dry-run purchase log |
 | `phases/account-status-report` | Read account domains, zones, and homepage signals without mutation. | Operators need account inventory and labeling. | yes | network_config_path | account-status report |
-| `prep/generate-slug-candidates` | Produce deterministic exact, partial, branded, and operator-supplied candidates. | Candidate lists are needed before availability checks. | yes | network_id, site_id | candidates |
-| `prep/check-availability` | Batch Cloudflare Registrar availability checks and prefilter results. | Candidate prices and registrability are needed. | yes | account_id, candidates | availability results |
+| `prep/check-availability` | Read the live `result.domains[]` reply and evaluate the registrable step. | A planned name's registrability is needed. | yes | account_id, domain | parsed domain-check entry |
 | `prep/adopt-existing-zone` | Verify and adopt an operator-owned zone on the assigned account without purchase. | A site's `domain.mode` is `existing`. | yes | site_id, network_config_path, ledger_path | purchase log, ledger domain record, domain_ready state |
-| `prep/operator-approve` | Shape one network-level approval matrix and enforce recorded spend caps. | Operator approval is required before purchase. | yes | availability results | approval matrix artifact |
+| `prep/operator-approve` | Read the gate-recorded purchase approval and enforce recorded spend caps. | Purchase approval is required before billing. | yes | ledger_path | purchase approval |
 | `connectors/cf-zone-list` | List Cloudflare zones for one account with pagination. | Preflight or status reporting needs zone inventory. | yes | account_id | zone list |
 | `connectors/cf-registrar-register` | Start registration and poll registration status. | A selected domain is approved for billable registration. | yes | account_id, domain | registration result |
 | `connectors/cf-zone-resolve` | Resolve or create the same-account zone after registration. | Registered domain needs a usable zone id and nameservers. | yes | account_id, domain | zone resolution |
@@ -102,11 +102,11 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 Required handoff inputs:
 - `network_config_path`
 - `ledger_path`
+- `network_root`
 
 Optional handoff inputs:
 - `mode`
 - `site_id`
-- `operator_candidates_path`
 
 ## Process
 
@@ -140,8 +140,8 @@ Write the execution log exactly to `handoff.outputs.log_path`.
 - [ ] Browser Core dashboard automation routes through `connectors/browser-automation` or a framework browser recipe, not raw adapter calls.
 - [ ] Account preflight completes before registration.
 - [ ] Availability is re-checked immediately before every registration POST.
-- [ ] Premium domains are not auto-registered.
-- [ ] Purchase logs and indexes are written atomically.
+- [ ] Only the recorded `standard` tier is purchasable; no other tier is auto-registered.
+- [ ] The purchase log is written `registering` before every POST and indexes are rebuilt from live logs.
 - [ ] Existing-mode sites adopt without availability, approval, spend, or registration.
 - [ ] Account-status-report mode makes no purchase, zone mutation, registration mutation, or ledger-advancement calls.
 - [ ] Library self-test passes: `bun .claude/skills/dev-cf-domain-purchase/test/run-fixtures.ts` exits 0.

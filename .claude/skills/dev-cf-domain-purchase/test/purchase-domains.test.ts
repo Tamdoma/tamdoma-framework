@@ -115,7 +115,10 @@ function siteRow(site: FixtureSite): SiteLedger {
 function makeNetwork(sites: FixtureSite[], options: { accountOf?: (siteId: string) => string; approvalSites?: string[]; approval?: Partial<PurchaseApproval>; schemaVersion?: string; noApproval?: boolean } = {}): FixtureNet {
   const root = mkdtempSync(join(tmpdir(), 'purchase-command-'));
   const networkRoot = join(root, 'network');
-  const accountOf = options.accountOf ?? ((siteId: string) => (siteId.endsWith('-2') ? 'acct-b' : 'acct-a'));
+  // pickHostingAccount round-robins unlabeled sites across the pool in
+  // order: site-1, site-3 ... -> acct-a; site-2, site-4 ... -> acct-b. The
+  // recorded approval must match the same derivation.
+  const accountOf = options.accountOf ?? ((siteId: string) => (Number(siteId.split('-').pop()) % 2 === 0 ? 'acct-b' : 'acct-a'));
   // A 0.6.0-valid config like the deploy fixtures: read from the fixture
   // control file so schema-required fields stay honest.
   const control = readFileSync(join(REPO_ROOT, '.claude/workspaces/seo/satellite-network/test/fixture-network/control/satellite-network-config.json'), 'utf8');
@@ -354,7 +357,7 @@ test('C2: skipped surfaces get no Registrar call', async () => {
         await runHalt(net, stub, testCase.expectCode);
       } else {
         const outcome = await run(net, stub);
-        expect(outcome.ok).toBe(testCase.expectOk ?? true);
+        expect<boolean>(outcome.ok).toBe(testCase.expectOk ?? true);
       }
       expect(stub.calls.length).toBe(0);
     } finally {

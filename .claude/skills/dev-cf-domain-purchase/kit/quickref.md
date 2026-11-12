@@ -44,7 +44,7 @@ v1 uses same-account registration: the domain is registered on the same Cloudfla
 
 - `phases/per-network`: full purchase workflow for every eligible site.
 - `phases/per-site`: targeted resume or repair for one site.
-- `phases/dry-run-availability`: non-billable candidate generation and availability check.
+- `phases/dry-run-availability`: non-billable check of the planned names against the live domain-check reply.
 - `phases/account-status-report`: read-only account inventory and labeling.
 - `phases/rollback`: manual support-review instructions after a failed or unwanted purchase.
 
@@ -52,11 +52,11 @@ Sites with `domain.mode: "existing"` adopt the operator's zone on the assigned a
 
 ## Dry Run
 
-Use dry-run availability to inspect generated candidates, operator-supplied candidates, price bands, premium exclusions, and no-viable-candidate failures without advancing the ledger.
+Use dry-run availability to see whether each site's planned domain name is registrable at the recorded standard tier and price without advancing the ledger.
 
 ## Approval And Spend
 
-The normal approval prompt is one network-level matrix grouped by site and account. Operator-supplied candidates are tagged. Expired-domain candidates are tagged. Spend caps run after approval and before any registration POST.
+The sole approval is the `purchase_approval` record the human gate writes into the network ledger (sites, names, modes, assigned accounts, currency, spend caps). The purchase command re-checks it before any site spends and re-sums spend caps from the purchase logs immediately before every registration POST.
 
 ## Billable Smoke Test
 
@@ -68,13 +68,10 @@ Account status reporting reads zones, registrar registrations, purchase indexes,
 
 ## Resume
 
-`phases/per-site` treats an existing non-final `08-domain/` as resumable. Re-running an existing-mode site re-verifies the zone and atomically overwrites a non-final purchase log. Only `08-domain.failed.*/` means forensic state exists; it is ignored as resumable state and a fresh attempt preserves the sticky hosting-account assignment from the ledger.
+Reruns read the live `purchase_log.json`: a `registering` log reconciles through the registrar status GET, terminal logs only finish the ledger write, and a `failed` log halts naming its run until superseded.
 
 ## Flags
 
-- `--allow-premium`: annotate premium candidates for manual purchase only.
-- `--auto-approve`: allowed only for non-premium candidates within configured caps.
-- `--no-partial-match`: omit partial-match candidates.
 - `--refresh`: bypass account-status-report cache.
 - `--include-noise-domains`: include domains from `data/noise-domains.json` in account-status heuristics.
 

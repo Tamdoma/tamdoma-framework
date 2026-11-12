@@ -21,9 +21,6 @@ inputs:
   - key: site_id
     type: string
     description: Single site id for per-site repair or resume.
-  - key: operator_candidates_path
-    type: path
-    description: Optional operator-supplied candidate file.
 ---
 
 # Adopt Existing Zone
@@ -48,8 +45,8 @@ On success:
    bun .claude/workspaces/seo/satellite-network/scripts/satellite-ledger-cli.ts write-site-state --network <network_id> --site <site_id> --state domain_ready
    ```
 
-On failure, call the shared halt utility so `08-domain/` is preserved as `08-domain.failed.<ISO-timestamp>/` and locks are released.
+On failure the halt names its code; `08-domain/` stays in place.
 
-Do not run an availability check, approval matrix, spend gate, or registration call on this path.
+Do not run an availability check, approval read, spend gate, or registration call on this path.
 
-Re-running an existing-mode site re-verifies the zone and atomically overwrites a non-final purchase log; `08-domain.failed.*/` handling is unchanged.
+Re-running an existing-mode site re-verifies the zone and atomically overwrites a non-final purchase log.

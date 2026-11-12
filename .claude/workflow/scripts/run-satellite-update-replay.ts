@@ -1518,8 +1518,9 @@ async function stageFirstBuild(ctx: ReplayCtx): Promise<void> {
     inputs: {
       network_config_path: repoRel(ctx.consumer.root, paths.configPath),
       ledger_path: repoRel(ctx.consumer.root, paths.ledgerPath),
+      network_root: paths.networkOut,
     },
-    verifiedInputs: ['network_config_path', 'ledger_path'],
+    verifiedInputs: ['network_config_path', 'ledger_path', 'network_root'],
     outputs: {
       log_path: repoRel(ctx.consumer.root, path.join(paths.controlRoot, 'logs', 'domain-purchase.log.json')),
     },
@@ -1838,8 +1839,9 @@ async function purchaseExistingDomains(ctx: ReplayCtx, tag: string): Promise<voi
     inputs: {
       network_config_path: repoRel(ctx.consumer.root, paths.configPath),
       ledger_path: repoRel(ctx.consumer.root, paths.ledgerPath),
+      network_root: paths.networkOut,
     },
-    verifiedInputs: ['network_config_path', 'ledger_path'],
+    verifiedInputs: ['network_config_path', 'ledger_path', 'network_root'],
     outputs: {
       log_path: repoRel(ctx.consumer.root, path.join(paths.controlRoot, 'logs', 'domain-purchase-' + tag + '.log.json')),
     },
@@ -2289,8 +2291,9 @@ async function stageReconcileDeploys(ctx: ReplayCtx): Promise<void> {
     inputs: {
       network_config_path: repoRel(ctx.consumer.root, paths.configPath),
       ledger_path: repoRel(ctx.consumer.root, paths.ledgerPath),
+      network_root: paths.networkOut,
     },
-    verifiedInputs: ['network_config_path', 'ledger_path'],
+    verifiedInputs: ['network_config_path', 'ledger_path', 'network_root'],
     outputs: {
       log_path: repoRel(ctx.consumer.root, path.join(paths.controlRoot, 'logs', 'domain-purchase-c3.log.json')),
     },

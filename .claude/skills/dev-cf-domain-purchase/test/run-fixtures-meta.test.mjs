@@ -24,11 +24,12 @@ try {
     fs.symlinkSync(path.join(repoRoot, skillRel, dir), path.join(skillDir, dir));
   }
 
-  // Corruption 1: the bounded-generation case's expected first candidate.
+  // Corruption 1: the idempotency case's expected key length.
   // Corruption 2: the spend-caps case's failing account-cap assertion.
   const runnerPath = path.join(scratch, runnerRel);
   const runner = fs.readFileSync(runnerPath, 'utf8')
-    .replace("'acme-plumbing.com'", "'wrong-first-candidate.com'")
+    .replace("assert(first.length === 16, 'key should be 16 chars');",
+             "assert(first.length === 999, 'key should be 16 chars');")
     .replace("assert(!enforceSpendCaps(matrix, 30, 20).ok, 'account cap should fail');",
              "assert(enforceSpendCaps(matrix, 30, 20).ok, 'account cap should fail');");
   fs.writeFileSync(runnerPath, runner);
@@ -37,7 +38,7 @@ try {
   const output = (res.stdout || '') + (res.stderr || '');
   const missing = [];
   if (res.status === 0) missing.push('exit code is 0, want non-zero');
-  for (const name of ['candidate generation is bounded and deterministic', 'spend caps enforce network and per-account limits']) {
+  for (const name of ['idempotency key is deterministic and scoped', 'spend caps enforce network and per-account limits']) {
     if (!output.includes('FAIL ' + name)) missing.push('output missing FAIL ' + JSON.stringify(name));
   }
   if (missing.length > 0) {
