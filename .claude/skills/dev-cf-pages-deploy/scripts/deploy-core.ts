@@ -726,22 +726,18 @@ export const reconcilePendingSite = async (
         : await buildRecordFileHash(run.handoff.inputs.site_root);
       if (distNow !== pending.attempted_dist_tree_hash || recordNow !== pending.attempted_build_record_hash) {
         // Changed inputs: the attempt is superseded. The one cleanup
-        // exception is a fully recorded live site with no open cycle — the
-        // finish already wrote the log naming the active version, published
-        // the attempt's snapshot and closed its cycle before dying — so the
-        // holder is only stale bookkeeping. A missing piece (no snapshot)
-        // means the finish is incomplete and the site resets with debt.
+        // exception is a live site with no open cycle whose deploy log
+        // already names this attempt's active version — the finish already
+        // recorded the activation, so the holder is only stale bookkeeping
+        // (design, R3 and "Missing snapshot after cleanup": no snapshot
+        // prerequisite — a missing snapshot is validated on the next run).
         const deployLogPath = path.join(run.handoff.inputs.site_root, DEPLOY_LOG_PATH);
         const priorLog = await readJsonFile<DeployLog>(deployLogPath).catch(() => null);
         const ledger = await readLedger(run.handoff.inputs.ledger_path);
-        const snapshot = pending.attempted_build_record_hash === ""
-          ? null
-          : await currentSnapshot(run.config.network_id, siteId);
         if (
           priorLog?._deployment_id === activeVersionId
           && findLedgerSite(ledger, siteId).current_state === "live"
           && openCycleSite(ledger as unknown as NetworkLedger, siteId) === null
-          && snapshot?.meta.revision === pending.attempted_build_record_hash
         ) {
           await rm(path.join(run.handoff.inputs.site_root, DEPLOY_PENDING_PATH), { force: true });
           run.pending = null;

@@ -165,16 +165,23 @@ export const runNetworkDeploy = async (handoffPath: string): Promise<SiteOutcome
   // outside affectedSites (design, "Redeploy and reconciliation"). A halted
   // reconcile is captured as that site's failed outcome; the run continues
   // with the remaining sites and ends NETWORK_INCOMPLETE naming it.
+  const completedDeployCount = (l: Ledger, siteId: string): number =>
+    l.phase_log.filter((entry) => entry.phase === "09-deploy" && entry.site_id === siteId && entry.status === "completed").length;
+  const reconciledWithoutCompleted = new Set<string>();
   if (!dryRun) {
+    const preLedger = await readLedger(ledgerPath);
     for (const configSite of config.sites) {
       const pending = await readDeployPending(siteRootFor(networkRoot, configSite.site_id));
       if (pending !== null) {
+        const completedBefore = completedDeployCount(preLedger, configSite.site_id);
         try {
           await reconcilePendingSite(siteHandoff(handoff, configSite.site_id), pending);
         } catch (error) {
           if (!(error instanceof DeployHalt)) throw error;
           await captureSiteHalt(configSite.site_id, error);
         }
+        const afterLedger = await readLedger(ledgerPath);
+        if (completedDeployCount(afterLedger, configSite.site_id) === completedBefore) reconciledWithoutCompleted.add(configSite.site_id);
       }
     }
   }
@@ -186,12 +193,14 @@ export const runNetworkDeploy = async (handoffPath: string): Promise<SiteOutcome
   // A site owing a reset replacement deploy joins the affected set as a
   // candidate, in config order (design, "Redeploy and reconciliation").
   const affectedSet = new Set(affectedSites(networkLedger, config));
-  const candidateIds = config.sites.map((entry) => entry.site_id).filter((siteId) => affectedSet.has(siteId) || siteOwesDeploy(ledger, siteId));
+  const candidateIds = new Set(config.sites.map((entry) => entry.site_id).filter((siteId) => affectedSet.has(siteId) || siteOwesDeploy(ledger, siteId)));
 
-  for (const siteId of candidateIds) {
+  for (const configSite of config.sites) {
+    const siteId = configSite.site_id;
     if (failedIds.has(siteId)) continue;
     const site = ledger.sites.find((entry) => entry.site_id === siteId);
-    if (site === undefined || !domainReadyForDeploy(site) || !DEPLOYABLE_STATES.has(site.current_state)) {
+    const candidate = candidateIds.has(siteId);
+    if (candidate && (site === undefined || !domainReadyForDeploy(site) || !DEPLOYABLE_STATES.has(site.current_state))) {
       const reason = site === undefined
         ? "missing from ledger"
         : !domainReadyForDeploy(site)
@@ -200,10 +209,26 @@ export const runNetworkDeploy = async (handoffPath: string): Promise<SiteOutcome
       outcomes.push({ site_id: siteId, status: "not_ready", reason });
       continue;
     }
-    const siteRoot = siteRootFor(networkRoot, siteId);
-    if (site.current_state === "live" && openCycleSite(networkLedger, siteId) === null) {
+    // Every live site with no open cycle gets the already-deployed
+    // snapshot check: the last completed deploy hash equal to the current
+    // dist means no deploy is needed, and a missing snapshot republishes
+    // or halts SNAPSHOT_SOURCE_CHANGED (design, "Missing snapshot after
+    // cleanup": a holder-only cleanup leaves the site invisible to
+    // affectedSites, so the check cannot live inside the candidate set).
+    // A holder-only cleanup wrote no completed entry this run, so it is
+    // left to the next run and stays a pure holder removal; a finished
+    // site gained a completed entry and keeps the old already_deployed
+    // reporting. Debt bypasses the check.
+    if (
+      site?.current_state === "live"
+      && openCycleSite(networkLedger, siteId) === null
+      && !siteOwesDeploy(ledger, siteId)
+      && !reconciledWithoutCompleted.has(siteId)
+      && (candidate || domainReadyForDeploy(site))
+    ) {
+      const siteRoot = siteRootFor(networkRoot, siteId);
       const distHash = await treeHash(path.join(siteRoot, BUILD_DIST_PATH), []);
-      if (lastCompletedDeployHash(ledger, siteId) === distHash && !siteOwesDeploy(ledger, siteId)) {
+      if (lastCompletedDeployHash(ledger, siteId) === distHash) {
         if (rendererContract && !dryRun) {
           const snapshot = await currentSnapshot(config.network_id, siteId);
           if (snapshot === null) {
@@ -220,6 +245,7 @@ export const runNetworkDeploy = async (handoffPath: string): Promise<SiteOutcome
         continue;
       }
     }
+    if (!candidate) continue;
     try {
       await runSingleSiteDeploy(siteHandoff(handoff, siteId), { network: true });
       outcomes.push({ site_id: siteId, status: "deployed", reason: null });
