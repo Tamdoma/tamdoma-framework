@@ -1013,22 +1013,43 @@ export async function renderSites(
 	const report = renderReport(summary, freshLedger);
 	writeFileSync(reportPath, report);
 	if (!devSource) {
-		await appendPhaseLog(networkId, {
-			phase: "network-build",
-			site_id: networkBuildFailed?.siteId ?? null,
-			started_at: options.frozen_time_iso ?? new Date().toISOString(),
-			completed_at: options.frozen_time_iso ?? new Date().toISOString(),
-			status: networkBuildFailed === null ? "completed" : "failed",
-			input_hash: sha256Hex(
-				JSON.stringify({ sites: targets, version: RENDERER_VERSION }),
-			),
-			output_hash:
-				networkBuildFailed === null
-					? sha256Hex(receipts.map((r) => r.distHash).join("|"))
-					: "",
-			deliverables: networkBuildFailed === null ? [reportPath] : [],
-			error: networkBuildFailed === null ? null : networkBuildFailed.message,
-		});
+		const at = options.frozen_time_iso ?? new Date().toISOString();
+		const inputHash = sha256Hex(
+			JSON.stringify({ sites: targets, version: RENDERER_VERSION }),
+		);
+		if (networkBuildFailed === null) {
+			// One completed network-build entry per target, each carrying the
+			// run's hashes and report path, so a subset rerun cannot clear an
+			// excluded site's earlier failure.
+			const outputHash = sha256Hex(
+				receipts.map((r) => r.distHash).join("|"),
+			);
+			for (const siteId of targets) {
+				await appendPhaseLog(networkId, {
+					phase: "network-build",
+					site_id: siteId,
+					started_at: at,
+					completed_at: at,
+					status: "completed",
+					input_hash: inputHash,
+					output_hash: outputHash,
+					deliverables: [reportPath],
+					error: null,
+				});
+			}
+		} else {
+			await appendPhaseLog(networkId, {
+				phase: "network-build",
+				site_id: networkBuildFailed.siteId,
+				started_at: at,
+				completed_at: at,
+				status: "failed",
+				input_hash: inputHash,
+				output_hash: "",
+				deliverables: [],
+				error: networkBuildFailed.message,
+			});
+		}
 	}
 	if (networkBuildFailed !== null) {
 		throw new RenderNetworkHalt(
