@@ -105,7 +105,8 @@ const SITE_FILES: Record<string, string> = {
   'site/vendor/tiny/index.js': 'export {}',
   'site/scripts/build.mjs': `import * as fs from 'fs';
 import * as path from 'path';
-const root = path.dirname(new URL('.', import.meta.url).pathname);
+import { fileURLToPath } from 'node:url';
+const root = path.dirname(fileURLToPath(new URL('.', import.meta.url)));
 const dist = path.join(root, 'dist');
 fs.rmSync(dist, { recursive: true, force: true });
 const copy = (from, to) => {
