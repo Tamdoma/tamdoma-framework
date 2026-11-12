@@ -18,7 +18,7 @@ batch:
   repairs: {}
   reads:
     create: [spec_path]
-    review: [path, spec_path]
+    review: [path, spec_path, carry_path]
 
 ---
 
@@ -50,7 +50,7 @@ Everything you need is above. The injected context carries the parent's quickref
 
 **Refusal.** Before any judgment, count `work.items`: a handoff carrying 11 or more units is refused. Write the log to `outputs.log_path` with every `work.items` unit in `units[]` as `result: failed` with `findings[]` naming `handoff over the 10-site review cap`, and reply `DONE`. No site is judged.
 
-**Turn 1.** Read every path named by the `batch.reads` keys for each assigned unit's mode in one message (one Read call per path, all in parallel): `batch.reads.review` when it carries `review_only: true`, else `batch.reads.create`. A create unit's `path` is the future review output, not an input. A review unit's `path` is the previous review or findings file: read it for context only, re-judge fresh, and overwrite it.
+**Turn 1.** Read every path named by the `batch.reads` keys for each assigned unit's mode in one message (one Read call per path, all in parallel): `batch.reads.review` when it carries `review_only: true`, else `batch.reads.create`. A create unit's `path` is the future review output, not an input. A review unit's `path` is the previous review or findings file: read it for context only, re-judge fresh, and overwrite it. A review unit's `carry_path` lists the photo verdicts that carry unchanged and the photo entries to judge.
 
 **Judgment turns.** Per unit, follow its injected subroutine: read the capture files it names, judge it, and write the unit's `output_path` through the records module exactly as the subroutine specifies.
 
