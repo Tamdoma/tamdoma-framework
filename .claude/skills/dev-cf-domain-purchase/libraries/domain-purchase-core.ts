@@ -981,18 +981,10 @@ export function sumPriorSpend(networkRoot: string, siteIds: string[], approvalCu
       }
     }
     for (const file of files) {
-      if (!existsSync(file)) continue;
-      let parsed: unknown;
-      try {
-        parsed = JSON.parse(readFileSync(file, 'utf8'));
-      } catch {
-        throw new DomainPurchaseHalt('PURCHASE_LOG_INVALID', 'Purchase log is not parseable JSON.', { file });
-      }
-      if (!isJsonRecord(parsed)) {
-        throw new DomainPurchaseHalt('PURCHASE_LOG_INVALID', 'Purchase log is not a JSON object.', { file });
-      }
-      const cost = spendFromPurchaseLogRecord(parsed, file, approvalCurrency);
-      const account = accountFromPurchaseLogRecord(parsed) ?? 'unknown';
+      const log = readLivePurchaseLog(file);
+      if (log === null) continue;
+      const cost = spendFromPurchaseLogRecord({ ...log }, file, approvalCurrency);
+      const account = log.cf_assigned_hosting_account_id;
       spend.total_cost += cost;
       spend.per_account_cost[account] = (spend.per_account_cost[account] ?? 0) + cost;
     }
