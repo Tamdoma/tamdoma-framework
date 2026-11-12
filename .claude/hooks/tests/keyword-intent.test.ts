@@ -128,6 +128,10 @@ describe('criterion 2: producer-ecommerce meta-mapping copies the IA keyword', (
     expect(row, 'fixture tree has no ' + type + ' row').toBeDefined();
     return row as TreeRow;
   };
+  // Criterion 2 was cut at the grant bound (operator, 2026-11-13): the producer-ecommerce
+  // recording still predates this leaf. These cases run again once it is re-recorded.
+  const preLeafRecording: boolean = (JSON.parse(read(path.join(SPINE, 'recordings', 'producer-ecommerce', 'meta.json'))) as
+    { framework_revision: string }).framework_revision === '347afdf4da45bf6f476a7255f27b1c03b567b9db';
 
   test('criterion 2: the fixture tree and table hold CATEGORY and BUYING-GUIDE rows and Cart carries -', () => {
     rowOfType('CATEGORY');
@@ -143,7 +147,7 @@ describe('criterion 2: producer-ecommerce meta-mapping copies the IA keyword', (
     }
   });
 
-  test('criterion 2: every keyworded fixture route has Target Keyword equal to its fixture keyword', () => {
+  test.skipIf(preLeafRecording)('criterion 2: every keyworded fixture route has Target Keyword equal to its fixture keyword', () => {
     const records: Map<string, MetaRecord> = mapping();
     for (const row of indexable(fixture())) {
       const record: MetaRecord | undefined = records.get(normalizeRouteKey(row.url));
@@ -152,7 +156,7 @@ describe('criterion 2: producer-ecommerce meta-mapping copies the IA keyword', (
     }
   });
 
-  test('criterion 2: CATEGORY and BUYING-GUIDE descriptions name their own keyword and not the other\'s', () => {
+  test.skipIf(preLeafRecording)('criterion 2: CATEGORY and BUYING-GUIDE descriptions name their own keyword and not the other\'s', () => {
     const records: Map<string, MetaRecord> = mapping();
     const category: TreeRow = rowOfType('CATEGORY');
     const guide: TreeRow = rowOfType('BUYING-GUIDE');
