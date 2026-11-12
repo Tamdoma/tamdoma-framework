@@ -738,3 +738,18 @@ test('F3: purchased ledger resumes validate log domain and account first', async
     }
   }
 });
+
+test('F4: reconcile refuses an illegal domain_ready transition before any call', async () => {
+  for (const domainStatus of ['planned', 'purchased'] as const) {
+    const net = makeNetwork([{ siteId: 'site-1', mode: 'new', state: 'building', domainStatus }]);
+    try {
+      purchaseLog(net, 'site-1', { status: 'registering', approval: { approved_at: NOW, approved_by: 'gate:x', registration_cost: 11.17, currency: 'USD' } });
+      const stub = registrarStub({});
+      await runHalt(net, stub, 'SATELLITE_ILLEGAL_SITE_TRANSITION');
+      expect(stub.calls).toEqual([]);
+      expect(readJson(logPath(net, 'site-1')).status).toBe('registering');
+    } finally {
+      rmSync(net.root, { recursive: true, force: true });
+    }
+  }
+});
