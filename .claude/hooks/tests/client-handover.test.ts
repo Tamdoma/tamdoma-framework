@@ -62,6 +62,7 @@ function unzipFile(zip: string, entry: string): Buffer {
 const MEDIA_FILES: Record<string, { bytes: number; type: string }> = {
   '/images/about-hero.jpg': { bytes: 1024, type: 'image/jpeg' },
   '/images/team.jpg': { bytes: 2048, type: 'image/jpeg' },
+  '/images/astro-hero.jpg': { bytes: 640, type: 'image/jpeg' },
   '/library/a.jpg': { bytes: 512, type: 'image/jpeg' },
   '/library/b.jpg': { bytes: 768, type: 'image/jpeg' },
   '/photos/logo.svg': { bytes: 300, type: 'image/svg+xml' },
@@ -116,6 +117,26 @@ const copy = (from, to) => {
   }
 };
 copy(path.join(root, 'public'), dist);
+// Emulate a static Astro build: src/pages html lands at its path and each
+// .astro page renders to dist/<name>/index.html.
+const pages = path.join(root, 'src', 'pages');
+const emit = (from, route) => {
+  for (const entry of fs.readdirSync(from, { withFileTypes: true })) {
+    const src = path.join(from, entry.name);
+    const name = route === '' ? entry.name : route + '/' + entry.name;
+    if (entry.isDirectory()) { emit(src, name); continue; }
+    if (entry.name.endsWith('.html')) {
+      const dest = path.join(dist, name);
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      fs.copyFileSync(src, dest);
+    } else if (entry.name.endsWith('.astro')) {
+      const dest = path.join(dist, name.replace(/\.astro$/, ''), 'index.html');
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      fs.copyFileSync(src, dest);
+    }
+  }
+};
+emit(pages, '');
 fs.writeFileSync(path.join(dist, '.build-origin.json'), JSON.stringify({ site: process.env.SITE ?? '', base: '/' }));
 fs.writeFileSync(path.join(dist, '.page-map.json'), JSON.stringify({ routes: [] }));
 `,
@@ -170,9 +191,6 @@ units: []
   <form action="https://submit-form.com/FORMID-AAAA" method="post" data-botpoison-public-key="pk_fixture">
     <input name="email" type="email">
   </form>
-  <form action="https://submit-form.com/FORMID-BBBB" method="post">
-    <input name="name" type="text">
-  </form>
   <img src="https://MEDIA_ORIGIN/images/about-hero.jpg" alt="hero">
   <img src="https://MEDIA_ORIGIN/images/redirect-hero.jpg" alt="redirect">
   <video src="https://MEDIA_ORIGIN/video/big.mp4"></video>
@@ -180,6 +198,20 @@ units: []
 </body></html>
 `,
   'site/src/pages/about.html': `<html><body><img data-src="https://MEDIA_ORIGIN/images/team.jpg" alt="team"></body></html>
+`,
+  'site/src/pages/kontakt/index.html': `<html><body>
+  <form action="https://submit-form.com/FORMID-BBBB" method="post">
+    <input name="name" type="text">
+  </form>
+</body></html>
+`,
+  // Requests reachable only through the build: a real Astro page whose remote
+  // script and image appear in emitted HTML but nowhere in scanned sources.
+  'site/src/pages/widget.astro': `<html><head>
+  <script src="https://cdn.client-only.example/widget.js"></script>
+</head><body>
+  <img src="https://MEDIA_ORIGIN/images/astro-hero.jpg" alt="astro hero">
+</body></html>
 `,
   'site/src/data/media.json': `{
   "baseUrl": "https://MEDIA_ORIGIN/library/",
@@ -209,7 +241,7 @@ forms:
     name: "Secondary inquiry"
     owner: "fixture-client"
     action: "https://submit-form.com/FORMID-BBBB"
-    source: "/about/"
+    source: "/kontakt/"
     source_ref: "/.spec/shared/business/integrations/formspark.yaml"
 `,
   '.spec/workspaces/site/infrastructure/deploy.yaml': `_schema_version: 4.0.0
@@ -242,8 +274,10 @@ export const REVIEW_API_ORIGIN = 'https://lens-api-production.withered-silence-0
 
 function headersText(origin: string): string {
   return `/*
-  Content-Security-Policy: script-src 'self' https://lens.tamdoma.ai https://unpkg.com/@botpoison/ https://cdn.client-widgets.example; connect-src 'self' https://lens-api-production.withered-silence-050f.workers.dev *.workers.dev *.pages.dev https://api.botpoison.com; img-src 'self' https://lens-widget-production.withered-silence-050f.workers.dev ${origin}; form-action 'self' https://submit-form.com; base-uri 'self'; object-src 'none';
+  Content-Security-Policy: script-src 'self' https://lens.tamdoma.ai https://unpkg.com/@botpoison/ https://cdn.client-widgets.example https://cdn.client-only.example; connect-src 'self' https://lens-api-production.withered-silence-050f.workers.dev *.workers.dev *.pages.dev https://api.botpoison.com; img-src 'self' https://lens-widget-production.withered-silence-050f.workers.dev ${origin}; form-action 'self' https://submit-form.com; base-uri 'self'; object-src 'none';
   X-Content-Type-Options: nosniff
+/kontakt/*
+  Content-Security-Policy: form-action 'self' https://submit-form.com;
 `;
 }
 
@@ -293,6 +327,7 @@ function answersFile(f: Fixture): string {
       'service:https://unpkg.com': 'disconnect',
       'service:https://api.botpoison.com': 'disconnect',
       'service:https://cdn.client-widgets.example': 'disconnect',
+      'service:https://cdn.client-only.example': 'disconnect',
     },
     media: {
       copy: true,
@@ -300,6 +335,7 @@ function answersFile(f: Fixture): string {
         `${f.mediaOrigin}/images/about-hero.jpg`,
         `${f.mediaOrigin}/images/redirect-hero.jpg`,
         `${f.mediaOrigin}/images/team.jpg`,
+        `${f.mediaOrigin}/images/astro-hero.jpg`,
         `${f.mediaOrigin}/photos/logo.svg`,
         `${f.mediaOrigin}/video/big.mp4`,
       ],
@@ -325,6 +361,9 @@ function agentRepairs(f: Fixture): void {
     .replace(/^\s*<script src="https:\/\/cdn\.client-widgets\.example[^<]*<\/script>\n/m, '')
     .replace(/ data-botpoison-public-key="[^"]*"/, '')
     .replace(/\s*<p>Reference: libraries\/[^<]*<\/p>\n/, '\n'));
+  const widgetPath = path.join(work, 'src', 'pages', 'widget.astro');
+  fs.writeFileSync(widgetPath, fs.readFileSync(widgetPath, 'utf8')
+    .replace(/^\s*<script src="https:\/\/cdn\.client-only\.example[^<]*<\/script>\n/m, ''));
   write(path.join(work, 'src', 'data', 'footer.json'), '{}\n');
 }
 
@@ -471,8 +510,10 @@ describe('client handover export', () => {
       'astro.config.mjs', 'package.json', 'bun.lock', 'tsconfig.json', 'wrangler.jsonc',
       'site-url.cjs', 'sitemap-finalizer.cjs', 'media-worker.mjs',
       'scripts/build.mjs', 'vendor/tiny/package.json',
-      'src/pages/index.html', 'src/data/media.json', 'public/_headers', 'public/robots.txt',
+      'src/pages/index.html', 'src/pages/kontakt/index.html', 'src/pages/widget.astro',
+      'src/data/media.json', 'public/_headers', 'public/robots.txt',
       'public/images/about-hero.jpg', 'public/images/redirect-hero.jpg', 'public/images/team.jpg',
+      'public/images/astro-hero.jpg',
       'public/library/a.jpg', 'public/library/b.jpg',
       'public/photos/logo.svg', 'public/video/big.mp4',
       'DEPLOY.md', 'INVENTORY.md',
@@ -489,9 +530,12 @@ describe('client handover export', () => {
     }
     expect(entries.every((entry) => !entry.startsWith('dist/') && !entry.startsWith('.astro/') && !entry.includes('/.git') && !entry.startsWith('.env'))).toBe(true);
     const indexHtml = unzipFile(zip, 'src/pages/index.html').toString('utf8');
-    expect(indexHtml.match(/REPLACE-WITH-YOUR-FORM-ID/g)?.length).toBe(2);
+    expect(indexHtml.match(/REPLACE-WITH-YOUR-FORM-ID/g)?.length).toBe(1);
+    const kontaktHtml = unzipFile(zip, 'src/pages/kontakt/index.html').toString('utf8');
+    expect(kontaktHtml.match(/REPLACE-WITH-YOUR-FORM-ID/g)?.length).toBe(1);
     expect(indexHtml).not.toContain('FORMID-AAAA');
     expect(indexHtml).not.toContain('FORMID-BBBB');
+    expect(kontaktHtml).not.toContain('FORMID-BBBB');
     expect(indexHtml).toContain('/images/about-hero.jpg');
     expect(indexHtml).not.toContain(f.mediaOrigin);
     expect(unzipFile(zip, 'public/images/about-hero.jpg')).toEqual(mediaBytes('/images/about-hero.jpg'));
@@ -509,6 +553,7 @@ describe('client handover export', () => {
     const tokens = (line: string) => line.replace(/.*Content-Security-Policy:\s*/, '').split(';')
       .flatMap((directive) => directive.trim().split(/\s+/)).filter(Boolean);
     const removed = ['https://lens.tamdoma.ai', 'https://unpkg.com/@botpoison/', 'https://cdn.client-widgets.example',
+      'https://cdn.client-only.example',
       'https://lens-widget-production.withered-silence-050f.workers.dev', 'https://lens-api-production.withered-silence-050f.workers.dev',
       '*.workers.dev', '*.pages.dev', 'https://api.botpoison.com', f.mediaOrigin];
     expect(tokens(cleanedLine).filter((token) => !tokens(originalLine).includes(token))).toEqual([]);
@@ -533,6 +578,28 @@ describe('client handover export', () => {
     expect(inventory).toContain('fixture-uploads');
   });
 
+  test('preview discovers media and services that only the build emits', async () => {
+    const f = buildFixture();
+    const result = await preview(f);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain(`${f.mediaOrigin}/images/astro-hero.jpg`);
+    expect(result.stdout).toContain('640');
+    expect(result.stdout).toContain('row service:https://cdn.client-only.example');
+  });
+
+  test('a removed origin at a route-scoped policy shows the CSP finding', async () => {
+    const f = buildFixture();
+    expect((await preview(f)).status).toBe(0);
+    agentRepairs(f);
+    const headersPath = path.join(workDir(f), 'public', '_headers');
+    const text = fs.readFileSync(headersPath, 'utf8');
+    const [first, ...rest] = text.split('/kontakt/*');
+    fs.writeFileSync(headersPath, [first, rest.join('/kontakt/*').replace(' https://submit-form.com', '')].join('/kontakt/*'));
+    const apply = await applyRun(f);
+    expect(apply.stdout).toMatch(/new CSP findings: [1-9]/);
+    expect(apply.stdout).toContain('request https://submit-form.com');
+  });
+
   test('a removed origin a remaining request needs shows the CSP finding', async () => {
     const f = buildFixture();
     expect((await preview(f)).status).toBe(0);
@@ -540,8 +607,8 @@ describe('client handover export', () => {
     const headersPath = path.join(workDir(f), 'public', '_headers');
     fs.writeFileSync(headersPath, fs.readFileSync(headersPath, 'utf8').replace(' https://submit-form.com', ''));
     const apply = await applyRun(f);
-    expect(apply.stdout).toContain('submit-form.com');
-    expect(apply.stdout).toMatch(/new CSP findings: [1-9]|CSP finding/i);
+    expect(apply.stdout).toMatch(/new CSP findings: [1-9]/);
+    expect(apply.stdout).toContain('request https://submit-form.com');
   });
 
   test('residue and unlisted edits are named and written into export-report.md', async () => {
