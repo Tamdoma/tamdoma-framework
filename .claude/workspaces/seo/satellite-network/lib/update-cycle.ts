@@ -1,4 +1,4 @@
-import type { NetworkLedger, SatelliteNetworkConfig } from '../scripts/satellite-ledger';
+import type { NetworkLedger } from '../scripts/satellite-ledger';
 
 export type UpdateIdea =
   | { kind: 'new_article'; idea_id: string; subject: string; title: string; slug: string; page_kind: 'article'; group: string; rationale: string }
