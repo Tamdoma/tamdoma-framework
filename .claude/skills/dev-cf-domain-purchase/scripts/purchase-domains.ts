@@ -319,23 +319,22 @@ export async function runPurchase(options: RunPurchaseOptions): Promise<{ ok: tr
           // owed nothing but a skip (a missing log is downstream history).
           continue;
         }
-        if (siteDomainReady(site)) {
-          if (log === null) {
-            throw new DomainPurchaseHalt("PURCHASE_LOG_MISSING", `The ledger records ${site.domain.name} as purchased/configured but no purchase log exists.`, { site_id: site.site_id, file: logPath, step: "restore the purchase log (or write one with the invoiced approval.registration_cost) and rerun" });
-          }
-          if (log.status === "registering") {
-            const token = await tokenForLog(log);
-            await reconcileRegistering(log, logPath, fetcher, token, sleep, now);
-          } else if (log.status === "failed") {
-            throw new DomainPurchaseHalt("CF_REGISTRATION_REJECTED", `The last recorded registration run for ${log.domain} failed and the log was not superseded.`, { site_id: site.site_id, domain: log.domain, _purchase_run_id: log._purchase_run_id });
-          }
-          // terminal non-failed logs for a ready site are consistent: skip.
-          continue;
-        }
 
         const account = accountFor(site.site_id);
-        if (log !== null && (log.domain !== site.domain.name || log.cf_assigned_hosting_account_id !== account.account_id)) {
-          throw new DomainPurchaseHalt("PURCHASE_LOG_OCCUPIED", "A purchase log already names a domain or account this run did not plan.", { site_id: site.site_id, file: logPath, domain: log.domain, cf_assigned_hosting_account_id: log.cf_assigned_hosting_account_id });
+        if (log !== null && (log.domain !== site.domain.name || (log.status !== "failed" && log.cf_assigned_hosting_account_id !== account.account_id))) {
+          const step: string = log.domain !== site.domain.name
+            ? `move the log to 08-domain/superseded-${log.domain}-<utc>.json and rerun; its non-failed cost remains counted on ${log.cf_assigned_hosting_account_id}`
+            : `keep the log, restore the site's assignment to ${log.cf_assigned_hosting_account_id} through its ledger label or config override, and rerun; if approval names ${account.account_id}, re-approve at the gate first`;
+          throw new DomainPurchaseHalt("PURCHASE_LOG_OCCUPIED", `The live log records ${log.domain} on ${log.cf_assigned_hosting_account_id}, status ${log.status}, cost ${log.approval?.registration_cost ?? "unknown"}; the plan names ${site.domain.name} on ${account.account_id}. Next: ${step}.`, {
+            site_id: site.site_id,
+            file: logPath,
+            domain: log.domain,
+            cf_assigned_hosting_account_id: log.cf_assigned_hosting_account_id,
+            assigned_account_id: account.account_id,
+            status: log.status,
+            registration_cost: log.approval?.registration_cost ?? "unknown",
+            step,
+          });
         }
 
         if (site.domain.mode === "existing") {
