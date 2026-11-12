@@ -3,24 +3,51 @@
   "$id": "existing-url-inventory-v1",
   "type": "object",
   "additionalProperties": false,
-  "required": ["version", "origin", "crawl_timestamp", "entries"],
+  "required": ["version", "origin", "sources", "entries"],
   "properties": {
-    "version": { "const": "1.0.0" },
+    "version": { "const": "1.1.0" },
     "origin": { "type": "string", "format": "uri", "pattern": "^https?://" },
-    "crawl_timestamp": { "type": "string", "minLength": 1 },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "label", "path", "kept", "collapsed", "refused"],
+        "properties": {
+          "kind": { "enum": ["crawl", "list", "prior-map"] },
+          "label": { "type": "string", "minLength": 1 },
+          "path": { "type": "string", "minLength": 1 },
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "run_id": { "type": "string", "minLength": 1 },
+          "crawl_end": { "type": "string", "minLength": 1 },
+          "kept": { "type": "integer", "minimum": 0 },
+          "collapsed": { "type": "integer", "minimum": 0 },
+          "refused": { "type": "integer", "minimum": 0 }
+        },
+        "allOf": [
+          {
+            "if": { "properties": { "kind": { "const": "crawl" } }, "required": ["kind"] },
+            "then": { "properties": { "sha256": false } }
+          },
+          {
+            "if": { "properties": { "kind": { "enum": ["list", "prior-map"] } }, "required": ["kind"] },
+            "then": { "required": ["sha256"] }
+          }
+        ]
+      }
+    },
     "entries": {
       "type": "array",
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["original_url", "source", "normalized_path", "status", "final_status", "final_canonical_url"],
+        "required": ["source", "found_in"],
         "properties": {
-          "original_url": { "type": "string", "format": "uri", "pattern": "^https?://" },
           "source": { "type": "string", "pattern": "^/[^?#]*$" },
-          "normalized_path": { "type": "string", "pattern": "^/[^?#]*$" },
-          "status": { "const": 200 },
-          "final_status": { "const": 200 },
-          "final_canonical_url": { "type": "string", "format": "uri", "pattern": "^https?://" }
+          "found_in": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          }
         }
       }
     }
