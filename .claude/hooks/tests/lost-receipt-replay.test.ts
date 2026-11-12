@@ -271,7 +271,7 @@ interface InlineSeedOpts {
 
 function seedInlineDispatch(skill: string, opts: InlineSeedOpts = {}) {
   const n = ++handoffSeq;
-  const logRel = '.spec/testing/logs/' + skill + '/run-' + n + '.md';
+  const logRel = '.spec/testing/logs/' + skill + '/2026-11-12-run-' + n + '.md';
   const handoff: Record<string, unknown> = {
     $schema: 'handoff-v1',
     id: 'h-inline-' + n,
@@ -360,7 +360,7 @@ function phaseHandoff(skill: string, phase: string, units: string[], manifestRef
     objective: 'phase ' + phase + ' work',
     inputs: { manifest_path: manifestRef },
     outputs: {
-      log_path: '/.spec/testing/logs/' + phase + '-' + n + '.md',
+      log_path: '/.spec/testing/logs/' + skill + '/2026-11-12-' + phase.replace(/_/g, '-') + '-' + n + '.md',
       deliverable_dir: '/.temp/outputs/' + phase + '-' + n
     },
     work: { items: units.map((unit_id) => ({ unit_id })) }
