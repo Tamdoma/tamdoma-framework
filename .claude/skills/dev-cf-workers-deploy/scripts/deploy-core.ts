@@ -95,6 +95,7 @@ import {
   translateAllocationFailure,
 } from "./libraries/emdash-profile";
 import { redact } from "../../_shared/libraries/secret-env";
+import type { FormDeliveryReport } from "../../_shared/libraries/form-delivery/verify-form-delivery";
 import registrySchema from "../data/deploy-accounts.schema.json";
 import projectDeploySchema from "../data/project-deploy.schema.json";
 import uploadKitSettingsJson from "../kit/upload-settings.json";
@@ -440,6 +441,38 @@ const assetsDirectoryFor = (worker: Pick<ProjectDeployConfig["worker"], "output_
     });
   }
   return relative;
+};
+
+type VerifyFormDelivery = (distRoot: string) => Promise<FormDeliveryReport>;
+
+const workspaceIsWebsite = (projectConfigPath: string): boolean =>
+  /(?:^|[/\\])\.spec[/\\]workspaces[/\\]website[/\\]infrastructure[/\\]deploy\.yaml$/.test(projectConfigPath);
+
+const runFormDeliveryGate = async (
+  worker: Pick<ProjectDeployConfig["worker"], "output_dir" | "repo_subdirectory">,
+  projectRoot: string,
+  dryRun: boolean,
+  verify: VerifyFormDelivery | undefined,
+  phase: string,
+): Promise<void> => {
+  const assetsDirectory = assetsDirectoryFor(worker);
+  const distPath = path.join(projectRoot, assetsDirectory);
+  const distPresent = existsSync(distPath) && (await readdir(distPath)).length > 0;
+  if (!distPresent) {
+    if (verify === undefined) return;
+    halt("FORM_DELIVERY_DIST_MISSING", "form delivery check cannot run: the configured build output is missing", phase, {
+      dry_run: dryRun,
+      build_path: assetsDirectory,
+    });
+  }
+  const report = await verify?.(distPath) ?? await (await import("../../_shared/libraries/form-delivery/verify-form-delivery")).verifyFormDelivery(distPath);
+  if (report.findings.length > 0) {
+    halt("FORM_DELIVERY_FAILED", `form delivery check reported ${report.findings.length} finding(s)`, phase, {
+      findings: JSON.stringify(report.findings),
+      dist_root: report.dist_root,
+      policy_status: report.policy_status,
+    });
+  }
 };
 
 const projectConfigFromPrep = async (
@@ -1576,6 +1609,7 @@ type GoLiveDependencies = {
   probeReviewWidget?: (url: string, expected: "absent") => Promise<ReviewAbsentProbe>;
   fetchServedCsp?: (url: string) => Promise<Response>;
   checkMediaRange?: typeof checkMediaRange;
+  verifyFormDelivery?: VerifyFormDelivery;
 };
 
 type RollbackState =
@@ -1595,6 +1629,7 @@ export type ReviewDeployDependencies = {
   verifyRemoteProductionCommit?: typeof verifyRemoteProductionCommit;
   probeReviewWidget?: (url: string, expected: "present") => Promise<VerifiedReviewProbe>;
   checkMediaRange?: typeof checkMediaRange;
+  verifyFormDelivery?: VerifyFormDelivery;
 };
 
 const shouldRestoreAfter = (error: DeployHalt): boolean =>
@@ -2675,6 +2710,7 @@ export const runReviewDeploy = async (
   const handoff = await requireReviewDeployHandoff(handoffPath);
   try {
     let config = await readProjectConfig(handoff.inputs.project_config_path);
+    const dryRun = handoff.inputs.dry_run === true;
     const registry = await readRegistry(handoff.inputs.registry_path);
     const account = resolveAccount(registry, config);
     const remote = await (dependencies.resolveTransportRemote ?? resolveTransportRemote)({
@@ -2684,7 +2720,6 @@ export const runReviewDeploy = async (
       project_root: handoff.inputs.project_root,
       production_branch: config.worker.production_branch,
     });
-    const dryRun = handoff.inputs.dry_run === true;
     const wrapperPath = reviewWrapperPath(handoff.inputs.project_root);
     await assertReviewWrapperMatchesKit(wrapperPath);
     if (projectHasUploads(config)) {
@@ -2705,6 +2740,9 @@ export const runReviewDeploy = async (
     config = reviewOnConfig;
     const wranglerConfigPath = path.join(handoff.inputs.project_root, WRANGLER_CONFIG_NAME);
     await writeFile(wranglerConfigPath, `${JSON.stringify(wranglerConfig, null, 2)}\n`);
+    if (!dryRun && workspaceIsWebsite(handoff.inputs.project_config_path)) {
+      await runFormDeliveryGate(config.worker, handoff.inputs.project_root, dryRun, dependencies.verifyFormDelivery, "phases/review-deploy");
+    }
     const { commitSha, remoteCommitVerified } = await expectedReviewCommit({ handoff, config, remote, dryRun, dependencies });
     const productionTriggerUuid = config.builds.production_trigger_uuid
       ?? halt("BUILDS_TRIGGER_FAILED", "review_deploy requires the established production build trigger", "validation/preflight");
@@ -2792,6 +2830,7 @@ export type BringUpDependencies = {
   verifyRemoteProductionCommit?: typeof verifyRemoteProductionCommit;
   checkMediaRange?: typeof checkMediaRange;
   fetch?: typeof globalThis.fetch;
+  verifyFormDelivery?: VerifyFormDelivery;
 };
 
 const EMDASH_CRON = "* * * * *";
@@ -3197,6 +3236,9 @@ export const runBringUp = async (
     const wranglerVersion = await requiredWranglerVersion(runtime);
     if (runtime === "emdash") {
       return await runEmdashBringUp({ runId, handoff, config, registry, account, dryRun, wranglerVersion, deps, recovery });
+    }
+    if (workspaceIsWebsite(handoff.inputs.project_config_path) && !dryRun) {
+      await runFormDeliveryGate(config.worker, handoff.inputs.project_root, dryRun, deps.verifyFormDelivery, "phases/bring-up");
     }
     if (!dryRun) await assertWranglerVersion(wranglerVersion, handoff.inputs.project_root);
     if (projectHasUploads(config)) {
@@ -3956,6 +3998,9 @@ export const runGoLive = async (
         [],
         { status: "not-checked", reason: dryRun ? "dry_run" : "cutover_not_confirmed" },
       );
+    }
+    if (workspaceIsWebsite(handoff.inputs.project_config_path) && runtime === "static") {
+      await runFormDeliveryGate(config.worker, handoff.inputs.project_root, dryRun, dependencies.verifyFormDelivery, "phases/go-live");
     }
     if (projectHasUploads(config)) {
       await assertUploadKitWorkingBytes(handoff.inputs.project_root, "validation/upload-kit");
