@@ -788,6 +788,24 @@ async function run(): Promise<CaseResult[]> {
     status: malformedDeployState.sites.find((site) => site.site_id === 'site-2')?.live_url === 'https://site-2.example/' ? 'pass' : 'fail'
   });
 
+  const malformedDeployFormats: Array<{ live_url: string } | { deploy_at_actual: string }> = [
+    { live_url: 'not a uri' },
+    { deploy_at_actual: 'not a timestamp' }
+  ];
+  const rejectedDeployFormats: boolean[] = malformedDeployFormats.map((fields): boolean => {
+    reset();
+    writeJson(join(artifactRoot, 'site-1', '09-deploy', 'deploy_log.json'), { ...deployLog('site-1', 1), ...fields });
+    const state = gatherNetworkState(handoff());
+    const site = state.sites[0];
+    const html = runDryRun(handoff({ mode: 'dry-run' }));
+    return site.live_url === 'https://site-1.example/'
+      && site.deploy_summary === 'not yet deployed'
+      && site.warnings.length > 0
+      && state.partial_render.sites.some((entry) => entry.site_id === 'site-1' && entry.error_class === 'ARTIFACT_VALIDATION_FAILED')
+      && html.includes('partial-render-banner');
+  });
+  results.push({ name: 'DEPLOY_FORMAT_REJECTION_PARITY', status: rejectedDeployFormats.every(Boolean) ? 'pass' : 'fail' });
+
   // status-facts criterion 6: listed pick halts render as codes in the
   // purchase-set account cell and warnings without failing the run; any
   // other error from the call still fails the render.
