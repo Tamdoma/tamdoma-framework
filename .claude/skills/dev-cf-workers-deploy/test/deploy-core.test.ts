@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
 import { chromium, request, type APIResponse, type BrowserContext, type Frame, type Page, type Request as PlaywrightRequest } from "@playwright/test";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, symlinkSync } from "fs";
 import { chmod, cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "fs/promises";
@@ -69,6 +69,23 @@ const originalEnv = { ...process.env };
 const originalFetch = globalThis.fetch;
 type FetchInput = Parameters<typeof fetch>[0];
 type FetchInit = Parameters<typeof fetch>[1];
+// The deploy form-delivery seam defaults to the real check; calls that do not
+// inject verifyFormDelivery (dry/unconfirmed/emdash/non-website paths included)
+// must stay byte-identical, so in-process imports resolve to this passing fake.
+// Tests that exercise the real check spawn the CLI in a subprocess instead.
+mock.module("../../_shared/libraries/form-delivery/verify-form-delivery", () => ({
+  verifyFormDelivery: async () => ({
+    dist_root: "",
+    policy_status: "headers" as const,
+    pages: [] as string[],
+    findings: [] as never[],
+    violations: [] as never[],
+    aborted_requests: [] as string[],
+    skipped_forms: [] as never[],
+    limits: "",
+  }),
+}));
+
 const fixtureFetch = (implementation: (input: FetchInput, init?: FetchInit) => Promise<Response>): typeof fetch => Object.assign(
   implementation,
   { preconnect: originalFetch.preconnect },
