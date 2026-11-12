@@ -5,17 +5,12 @@
  * Observational infrastructure only. See
  * `.claude/workflow/orchestrator/invoke-contract.md`.
  *
- * Tracks Skill outputs and enforces universal log discipline.
- * This is the Skill-tool post-hook with cleaner enforcement than prompt parsing:
- * - Uses tool_input.args (handoff path) to get explicit log_path
- * - No output text parsing for log path (deterministic from handoff)
- * - Sets checkpoint gate
- *
- * Key Behaviors:
- * 1. Set checkpoint_gate if phase has checkpoint: true
- * 2. Detect HALT signal for the missing-input notice
- * 3. Bind forked-receipt agent identity to the dispatch record; the worker's
- *    own SubagentStop completes the dispatch through the shared path.
+ * Registry-inline skills keep their dispatch and output window open for
+ * their Return recheck, without completing or producing their own notice.
+ * Forked receipts bind the worker identity; SubagentStop completes through
+ * the shared path. A pinned fork-context skill the host ran inline defers
+ * until its transcript interval closes. Shared completion checks log facts
+ * and recorded gates, then arms a checkpoint or advances the phase.
  */
 
 import { normalizeRepoRelative } from '../infrastructure/paths';

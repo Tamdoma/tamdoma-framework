@@ -6,16 +6,20 @@
  *           [--session <session_id> --window <window_key> --opened_at <ms>]
  *
  * Replays the selected skill_dispatches record through the shared completer
- * (completeDispatch): the original claim stands, progression runs unscoped
+ * (completeDispatch): an existing claim stands, progression runs unscoped
  * under this process's lease lock, and a worker is never re-run. The selector
  * names one exact attempt (session, window key, admission time); a saved
  * selector never acts on a later attempt that replaced the named one.
- * `--step` alone acts on the single claimed candidate; with several, it
+ * `--step` alone acts on the single candidate; with several, it
  * prints each candidate's selector and acts on none.
  *
- * Replay kinds, in order: a deferred progression re-verifies effort from
- * the worker transcript and drains through the completer; every other
- * unclaimed record replays through the one fork route — a never-bound
+ * Registry-inline records pass eligibility, claim inside the lease lock
+ * when unclaimed, and complete from their log without worker evidence.
+ * A blocked inline record re-judges through this same route, including a
+ * killed run; a passed record refuses. Fork-context skills retain these
+ * replay kinds: a deferred progression re-verifies effort from the worker
+ * transcript and drains through the completer; every other unclaimed
+ * fork-context record replays through the one fork route — a never-bound
  * record (PostToolUse:Skill receipt lost) recovers its worker id from the
  * caller transcript's forked receipt, and any unclaimed record re-judges
  * the worker's latest ledger stop, binds and claims the exact attempt in
