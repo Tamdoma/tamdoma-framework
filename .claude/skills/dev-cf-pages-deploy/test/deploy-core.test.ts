@@ -1595,6 +1595,14 @@ test("preflight halts WRANGLER_VERSION_MISMATCH on a wrong local version", async
   }
 });
 
+test("preflight rejects a version containing the pinned version", async () => {
+  const fixture: Fixture = await createFixture("wrangler-containing-version", { wrangler: { kind: "static", stdout: "wrangler 14.54.0\n" } });
+  await expect(withFixtureWranglerRoot(fixture, () => runPerSiteDeploy(fixture.handoffPath))).rejects.toMatchObject({
+    code: "WRANGLER_VERSION_MISMATCH",
+    context: { expected: "4.54.0", actual: "14.54.0" },
+  });
+});
+
 test("preflight halts WRANGLER_VERSION_MISMATCH carrying stderr and exit code", async () => {
   const fixture = await createFixture("wrangler-failed", { wrangler: { kind: "static", stdout: "", stderr: "wrangler exploded", exit: 3 } });
   try {
