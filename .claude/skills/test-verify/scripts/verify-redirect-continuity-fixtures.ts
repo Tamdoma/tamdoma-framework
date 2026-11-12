@@ -1348,7 +1348,6 @@ testAsync("list inventory runs the real propose freeze emit verify chain and a r
 
 // --- reasoned-map criterion tests -------------------------------------------
 
-const PROPOSE_SCRIPT = path.resolve(import.meta.dir, "../../dev-build-redirects/scripts/propose-map.ts");
 const REVIEW_SCRIPT = path.resolve(import.meta.dir, "../../dev-build-redirects/scripts/review-and-freeze.ts");
 
 interface FanInSourceRow {
