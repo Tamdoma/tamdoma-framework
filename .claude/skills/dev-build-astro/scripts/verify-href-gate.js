@@ -37,12 +37,6 @@ function basePathname(policy) {
   return prefixed.endsWith('/') ? prefixed.slice(0, -1) : prefixed;
 }
 
-function stripBase(pathname, base) {
-  if (base === '/') return pathname;
-  if (pathname === base) return '/';
-  return pathname.startsWith(base + '/') ? pathname.slice(base.length) : pathname;
-}
-
 // Membership is exact: the raw fileUrl pathname (percent-encoded, base
 // included, no folding). Built pages enter only through fileUrl.
 function builtPageSet(distRoot, policy, htmlFiles) {
@@ -54,15 +48,13 @@ function builtPageSet(distRoot, policy, htmlFiles) {
   return pathnames;
 }
 
-function distFilePath(distRoot, pathname) {
-  const resolved = path.resolve(distRoot, '.' + pathname);
-  if (resolved !== distRoot && !resolved.startsWith(distRoot + path.sep)) return null;
-  return resolved;
-}
-
-function distFileExists(distRoot, pathname) {
-  const resolved = distFilePath(distRoot, pathname);
-  return resolved !== null && fs.existsSync(resolved) && fs.statSync(resolved).isFile();
+function builtFileSet(distRoot, base) {
+  return new Set(fs.readdirSync(distRoot, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile() && !entry.name.endsWith('.html'))
+    .map((entry) => {
+      const rel = path.relative(distRoot, path.join(entry.parentPath, entry.name)).split(path.sep).join('/');
+      return (base === '/' ? '' : base) + '/' + rel;
+    }));
 }
 
 // Suggestion fold: try shape variants of the encoded pathname against the
@@ -84,9 +76,9 @@ function foldCandidates(pathname, base) {
   return candidates.filter((candidate) => candidate !== null);
 }
 
-function foldedMatch(pathname, context) {
-  for (const candidate of foldCandidates(pathname, context.base)) {
-    if (context.builtPages.has(candidate)) return candidate;
+function foldedMatch(pathname, base, routes) {
+  for (const candidate of foldCandidates(pathname, base)) {
+    if (routes.has(candidate)) return candidate;
   }
   return null;
 }
@@ -130,12 +122,10 @@ function readRedirectRules(distRoot, policy) {
   return { rules, findings };
 }
 
-// Real non-HTML dist file: decode once, strip the base, require a file.
-// '.html' never passes here; built pages enter only through fileUrl.
+// Non-HTML file membership uses full based pathnames after one decode.
 function fileServed(pathname, context) {
   try {
-    const rel = stripBase(decodeURIComponent(pathname), context.base);
-    return !rel.endsWith('.html') && distFileExists(context.distRoot, rel);
+    return context.builtFiles.has(decodeURIComponent(pathname));
   } catch (error) {
     if (error instanceof URIError) return false;
     throw error;
@@ -204,16 +194,18 @@ function resolveHref(pathname, context) {
   const rule = context.redirects.get(pathname);
   if (rule !== undefined) return redirectOutcome(pathname, rule, context);
   if (context.builtPages.has(pathname)) return { status: 'ok' };
-  const variant = foldedMatch(pathname, context);
+  const variant = foldedMatch(pathname, context.base, context.builtPages);
   if (variant !== null) return { status: 'missing', detail: 'variant-of', resolved: variant };
-  let rel;
+  let decoded;
   try {
-    rel = stripBase(decodeURIComponent(pathname), context.base);
+    decoded = decodeURIComponent(pathname);
   } catch (error) {
     if (!(error instanceof URIError)) throw error;
     return { status: 'missing', detail: 'invalid-pathname' };
   }
-  if (!rel.endsWith('.html') && distFileExists(context.distRoot, rel)) return { status: 'ok' };
+  if (context.builtFiles.has(decoded)) return { status: 'ok' };
+  const fileVariant = foldedMatch(decoded, context.base, context.builtFiles);
+  if (fileVariant !== null) return { status: 'missing', detail: 'variant-of', resolved: fileVariant };
   const pattern = matchPattern(pathname.toLowerCase(), context.patterns);
   if (pattern !== null) return { status: 'unproven', pattern };
   return { status: 'missing', detail: 'no-built-file', resolved: pathname };
@@ -407,8 +399,8 @@ function verifyProject(projectPath, distPath) {
   const redirects = readRedirectRules(dist.distRoot, policy);
   const context = {
     base,
-    distRoot: dist.distRoot,
     builtPages: builtPageSet(dist.distRoot, policy, htmlFiles),
+    builtFiles: builtFileSet(dist.distRoot, base),
     redirects: redirects.rules,
     patterns: readServerPatterns(projectPath)
   };
