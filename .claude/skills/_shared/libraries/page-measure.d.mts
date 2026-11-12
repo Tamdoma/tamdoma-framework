@@ -96,6 +96,8 @@ export interface HeaderFitMeasure {
   form: 'inline' | 'collapsed' | 'none' | 'both';
   wrapped: boolean;
   broken_labels: number;
+  // label-lines: each measured control whose label takes more than one line.
+  label_lines: Array<{ text: string; lines: number }>;
   overflow_px: number;
   links: number;
   rows: number;
@@ -113,6 +115,8 @@ export interface PhoneHeaderMeasure {
   brand_clipped: boolean;
   brand_text: string;
   clip_ancestors: string[];
+  // label-lines: each measured control whose label takes more than one line.
+  label_lines: Array<{ text: string; lines: number }>;
   overflow_x_px: number;
   toggle_visible: boolean;
 }
