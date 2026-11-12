@@ -33,6 +33,7 @@ const WORKER_SRC: string =
   "  for (const it of e.data.items) {" +
   "    if (it.kind === 'meta') { metas.set(it.name, it.meta); }" +
   "    if (it.kind === 'tarball') { tarballs.set(it.file, it.bytes); }" +
+  "    if (it.kind === 'untar') { tarballs.delete(it.file); }" +
   "  }" +
   "  self.postMessage({ ready: true });" +
   "};" +
@@ -40,20 +41,29 @@ const WORKER_SRC: string =
 
 type MetaVersion = { name: string; version: string; dist: { tarball: string; shasum: string; integrity: string } };
 type Packument = { name: string; "dist-tags": { latest: string }; versions: Record<string, MetaVersion> };
-type RegistryItem = { kind: "meta"; name: string; meta: Packument } | { kind: "tarball"; file: string; bytes: Uint8Array };
+type RegistryItem = { kind: "meta"; name: string; meta: Packument } | { kind: "tarball"; file: string; bytes: Uint8Array } | { kind: "untar"; file: string };
 
 export type Registry = {
   url: string; // trailing slash, e.g. "http://127.0.0.1:PORT/"
   port: number;
   add: (versions: Record<string, readonly string[]>) => Promise<void>;
+  // Removes the served tarballs for name's versions (packuments stay, so
+  // locked tarball URLs answer 404); add() re-serves the identical bytes.
+  drop: (name: string) => Promise<void>;
   stop: () => void;
 };
 
-const packVersion = (scratch: string, name: string, version: string): { file: string; bytes: Uint8Array } => {
+const packVersion = (scratch: string, name: string, version: string, pkgExtra?: Record<string, unknown>): { file: string; bytes: Uint8Array } => {
   const dir: string = path.join(scratch, name + "-" + version);
   mkdirSync(dir, { recursive: true });
-  writeFileSync(path.join(dir, "package.json"), JSON.stringify({ name, version, main: "index.js" }) + NL);
+  writeFileSync(path.join(dir, "package.json"), JSON.stringify({ name, version, main: "index.js", ...(pkgExtra ?? {}) }) + NL);
   writeFileSync(path.join(dir, "index.js"), "module.exports = {};" + NL);
+  const bin: Record<string, unknown> | undefined = pkgExtra === undefined ? undefined : (pkgExtra["bin"] as Record<string, unknown> | undefined);
+  for (const rel of Object.values(bin ?? {})) {
+    if (typeof rel === "string") {
+      writeFileSync(path.join(dir, rel), "#!/usr/bin/env bun\n" + NL);
+    }
+  }
   const packed = spawnSync("bun", ["pm", "pack", "--quiet"], { cwd: dir, encoding: "utf8" });
   if (packed.status !== 0) {
     throw new Error("bun pm pack failed for " + name + "@" + version + ": " + (packed.stderr ?? "").slice(0, 2000));
@@ -67,8 +77,10 @@ const packVersion = (scratch: string, name: string, version: string): { file: st
 
 // startRegistry({"left-pad": ["1.0.0"]}) serves that version's packument
 // and tarball; add() merges extra versions into the packument later, so a
-// lock can pin a version that fresh resolution no longer picks.
-export const startRegistry = async (packages: Record<string, readonly string[]>): Promise<Registry> => {
+// lock can pin a version that fresh resolution no longer picks. pkgExtras
+// merges manifest fields (scripts, bin) into every packed version of a
+// name; a bin entry's target file is packed with a bun shebang.
+export const startRegistry = async (packages: Record<string, readonly string[]>, pkgExtras?: Record<string, Record<string, unknown>>): Promise<Registry> => {
   const worker: Worker = new Worker("data:text/javascript," + encodeURIComponent(WORKER_SRC));
   const port: number = await new Promise<number>((resolve: (v: number) => void, reject: (e: Error) => void): void => {
     worker.onmessage = (e: MessageEvent): void => {
@@ -95,13 +107,26 @@ export const startRegistry = async (packages: Record<string, readonly string[]>)
     });
   const scratch: string = mkdtempSync(path.join(tmpdir(), "registry-pack-"));
   const metas: Map<string, Packument> = new Map<string, Packument>();
+  const tarfileByVersion: Map<string, string> = new Map<string, string>();
+  // Packed bytes are kept per name@version: bun pm pack output differs by
+  // mtime, so a re-add must re-serve identical bytes or lock integrity
+  // checks fail.
+  const packedCache: Map<string, Uint8Array> = new Map<string, Uint8Array>();
   const add = async (versions: Record<string, readonly string[]>): Promise<void> => {
     const items: RegistryItem[] = [];
     for (const name of Object.keys(versions)) {
       const meta: Packument = metas.get(name) ?? { name, "dist-tags": { latest: "" }, versions: {} };
       for (const v of versions[name] ?? []) {
-        const packed: { file: string; bytes: Uint8Array } = packVersion(scratch, name, v);
+        const key: string = name + "@" + v;
+        const extra: Record<string, unknown> | undefined = pkgExtras === undefined ? undefined : pkgExtras[name];
+        let packed: { file: string; bytes: Uint8Array } | undefined = packedCache.get(key) === undefined ? undefined : { file: tarfileByVersion.get(key) as string, bytes: packedCache.get(key) as Uint8Array };
+        if (packed === undefined) {
+          packed = packVersion(scratch, name, v, extra);
+          packedCache.set(key, packed.bytes);
+          tarfileByVersion.set(key, packed.file);
+        }
         meta.versions[v] = {
+          ...(extra ?? {}),
           name,
           version: v,
           dist: {
@@ -119,11 +144,23 @@ export const startRegistry = async (packages: Record<string, readonly string[]>)
     }
     await push(items);
   };
+  const drop = async (name: string): Promise<void> => {
+    const meta: Packument | undefined = metas.get(name);
+    const items: RegistryItem[] = [];
+    for (const v of Object.keys(meta === undefined ? {} : meta.versions)) {
+      const file: string | undefined = tarfileByVersion.get(name + "@" + v);
+      if (file !== undefined) {
+        items.push({ kind: "untar", file });
+      }
+    }
+    await push(items);
+  };
   await add(packages);
   return {
     url,
     port,
     add,
+    drop,
     stop: (): void => {
       worker.terminate();
       rmSync(scratch, { recursive: true, force: true });
