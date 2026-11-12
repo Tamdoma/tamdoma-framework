@@ -13,7 +13,7 @@ inputs:
       description: Canonical normalized mapping-decisions.json.
     - key: mapping_decisions_authoring_path
       type: path
-      description: Operator-authored mapping-decisions.yaml.
+      description: Agent-drafted mapping-decisions.yaml.
     - key: pages_root
       type: path
       description: Assembled Astro src/pages directory.
@@ -47,4 +47,4 @@ bun .claude/skills/dev-build-redirects/scripts/review-and-freeze.ts \
   --approved-output <approved_redirect_map_path>
 ```
 
-Re-normalize the edited authoring YAML into the canonical JSON before rebuilding the proposal. On unresolved entries, return a concrete halt containing every unresolved source and every excluded source with its reason and confirmation. On success, print the same itemized exclusion evidence. The extension phase checkpoint is the operator approval boundary after this deterministic freeze succeeds.
+Re-normalize the edited authoring YAML into the canonical JSON before rebuilding the proposal. On unresolved entries, return a concrete halt containing every unresolved source and every excluded source with its reason and confirmation. On success, print the same itemized exclusion evidence. Read the `fan_in` and `live_routes` fields in each result line for the fan-in view when judging exclusions: map old URLs one by one to the most relevant new page, consolidate only content that truly merged, and keep redirects in place for at least a year, following Google's site-move guidance. The extension phase checkpoint is the operator approval boundary after this deterministic freeze succeeds.

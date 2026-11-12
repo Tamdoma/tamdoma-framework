@@ -3,7 +3,7 @@ name: dev-build-redirects
 version: "1.0.0"
 _schema_version: "3.0.1"
 description: |
-  Produces a reviewed, deterministic redirect map for an Astro website from a crawled prior-URL inventory, explicit operator mapping decisions, and assembled file-based routes. It proposes and freezes complete classifications, then emits a Cloudflare-compatible public/_redirects file without running any build command or sharing generation logic with the independent continuity verifier.
+  Produces a reviewed, deterministic redirect map for an Astro website from a crawled prior-URL inventory, agent-drafted mapping decisions, and assembled file-based routes. It proposes and freezes complete classifications, then emits a Cloudflare-compatible public/_redirects file without running any build command or sharing generation logic with the independent continuity verifier.
 model: claude-opus-5-5
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact
@@ -38,7 +38,7 @@ inputs:
       description: "Canonical normalized mapping-decisions.json."
     - key: mapping_decisions_authoring_path
       type: path
-      description: "Operator-authored mapping-decisions.yaml."
+      description: "Agent-drafted mapping-decisions.yaml."
     - key: proposed_redirect_map_path
       type: path
       description: "Destination or input path for the proposal."
@@ -101,6 +101,7 @@ Load and validate the handoff before any work. A resolved route with entries run
 - Validate external JSON or YAML exactly once against the colocated schema before using it.
 - Preserve source-path case; normalize sources to path-only while retaining target queries; reject fragments, control characters, credentials, non-HTTP(S) URLs, and duplicate normalized sources.
 - Require `https:` for external targets and explicit targets for `redirect`, `merged`, and `external` entries.
+- Require a reason for every `redirect`, `merged`, and `external` entry.
 - Require an itemized operator confirmation and reason for every `excluded` entry.
 - Never write an approved map while any entry is `unresolved`.
 - Never emit identity redirects for `live-route` or `excluded` entries.

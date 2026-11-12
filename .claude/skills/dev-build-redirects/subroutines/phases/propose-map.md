@@ -2,7 +2,7 @@
 name: phases/propose-map
 parent_skill: dev-build-redirects
 version: "1.0.0"
-description: Build the proposed redirect map from the existing-URL inventory (a crawl and/or supplied URL lists), operator decisions, and assembled Astro page routes.
+description: Build the proposed redirect map from the existing-URL inventory (a crawl and/or supplied URL lists), agent-drafted decisions, and assembled Astro page routes.
 inputs:
   required:
     - key: existing_url_inventory_path
@@ -14,7 +14,7 @@ inputs:
       description: Canonical normalized mapping-decisions.json.
     - key: mapping_decisions_authoring_path
       type: path
-      description: Operator-authored mapping-decisions.yaml.
+      description: Agent-drafted mapping-decisions.yaml.
     - key: pages_root
       type: path
       description: Assembled Astro src/pages directory.
@@ -42,4 +42,4 @@ bun .claude/skills/dev-build-redirects/scripts/propose-map.ts \
   --output <proposed_redirect_map_path>
 ```
 
-The command normalizes and schema-validates the authoring YAML into the canonical JSON before proposal generation. Present every `unresolved` source and every dynamic route pattern in the execution log. Do not infer decisions for URLs that are not unchanged live routes.
+The command normalizes and schema-validates the authoring YAML into the canonical JSON before proposal generation; the script supplies facts only and makes no routing judgment. Present every `unresolved` source and every dynamic route pattern in the execution log. Then draft a decision with a `reason` for every `unresolved` row, judging from the old path, the available new routes, and the built pages. An existing decisions file is kept and extended, never rewritten from scratch, so a rerun keeps earlier decisions. The checkpoint approves the drafted decisions.
