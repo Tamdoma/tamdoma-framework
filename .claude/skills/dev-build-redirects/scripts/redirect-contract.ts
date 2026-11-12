@@ -8,12 +8,13 @@ export type Disposition = "live-route" | "redirect" | "merged" | "external" | "e
 
 export interface InventoryEntry {
   source: string;
-  status: 200;
+  found_in: string[];
 }
 
 export interface ExistingUrlInventory {
-  version: "1.0.0";
+  version: "1.1.0";
   origin: string;
+  sources: Array<{ kind: string; label: string; path: string; sha256?: string; run_id?: string; crawl_end?: string; kept: number; collapsed: number; refused: number }>;
   entries: InventoryEntry[];
 }
 

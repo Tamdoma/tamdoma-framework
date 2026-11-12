@@ -6,17 +6,10 @@ import addFormats from "ajv-formats";
 type Disposition = "live-route" | "redirect" | "merged" | "external" | "excluded";
 
 interface Inventory {
-  version: "1.0.0";
+  version: "1.1.0";
   origin: string;
-  crawl_timestamp: string;
-  entries: Array<{
-    original_url: string;
-    source: string;
-    normalized_path: string;
-    status: 200;
-    final_status: 200;
-    final_canonical_url: string;
-  }>;
+  sources: Array<{ kind: string; label: string; path: string; sha256?: string; run_id?: string; crawl_end?: string; kept: number; collapsed: number; refused: number }>;
+  entries: Array<{ source: string; found_in: string[] }>;
 }
 
 interface MapEntry {
@@ -285,7 +278,7 @@ const validateInventoryEntry = (context: InventoryEntryValidationContext): boole
   const source = normalizePath(context.inventoryEntry.source);
   const entry = context.approved.mapBySource.get(source);
   if (!entry) {
-    context.errors.push(`Crawled 200 URL is unclassified: ${source}`);
+    context.errors.push(`Inventory URL is unclassified: ${source}`);
     return false;
   }
   if (entry.disposition === "excluded") context.excluded.push(source);
@@ -335,7 +328,7 @@ const validateInventoryCoverage = (context: InventoryCoverageContext): CoverageR
 
 const validateMapInventoryParity = (mapBySource: Map<string, MapEntry>, inventorySources: Set<string>, errors: string[]): void => {
   for (const source of mapBySource.keys()) {
-    if (!inventorySources.has(source)) errors.push(`Approved-map source is absent from the crawled inventory: ${source}`);
+    if (!inventorySources.has(source)) errors.push(`Approved-map source is absent from the inventory: ${source}`);
   }
 };
 
@@ -358,7 +351,7 @@ export const verifyRedirectContinuity = (inputs: VerifyInputs): CoverageReport =
     verdict: errors.length === 0 ? "PASS" : "FAIL",
     coverage_basis: {
       scope: "census",
-      surface: "eligible crawled HTML and PDF server paths classified against the approved redirect map and every emitted _redirects rule",
+      surface: "eligible prior HTML and PDF server paths classified against the approved redirect map and every emitted _redirects rule",
       renditions: ["public/_redirects", "dist/_redirects", "rebuilt dist file tree"],
     },
     classified_200_count: coverage.classified,
