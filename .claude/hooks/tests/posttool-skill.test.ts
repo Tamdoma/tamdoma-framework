@@ -25,6 +25,7 @@ const INLINE_HANDOFF_SKILLS = ['dev-build-emdash', 'dev-build-redirects'];
 const INLINE_POSITIONAL_SKILLS = [
   'admin-apply-framework-update',
   'admin-factory-update',
+  'admin-mini-blueprint',
   'admin-project-init',
   'admin-project-status',
   'admin-schema-sync',
