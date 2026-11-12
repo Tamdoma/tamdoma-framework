@@ -374,6 +374,7 @@ export async function verifyFormDelivery(distRoot: string): Promise<FormDelivery
           }
         }
 
+        posts.length = 0;
         let result: FillResult;
         try {
           result = await page.evaluate((index): FillResult => {
