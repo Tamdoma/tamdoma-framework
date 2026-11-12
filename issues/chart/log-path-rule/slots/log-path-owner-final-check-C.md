@@ -1,0 +1,11 @@
+# Final-shape check, slot C: log-path-owner
+
+Two defects, both implementer guesses. The rest of the shape contradicts nothing I checked at HEAD aeb0b7f825 (2026-11-12, live code plus registry and judge probes): `getRequiredOutputKeys` always names `outputs.log_path`, so no fill condition is missing; `logBasename` copies exist only where Taken says (`batch-size-fit.ts:39`, `run-unit-outcome-proof.ts:97-104` verbatim; `run-residue-triage-proof.ts:74` seeds its own fixture from one date variable, so the UTC change does not touch it); the mkdir sits after validation (`pretool-skill.ts:517`), so "a refused path creates no folder" holds.
+
+## F1 The builder's home is never named, and two of the three plausible homes are wrong
+
+Taken says `logBasename` "moves beside the builder" but no line names the builder's file. The builder needs the category (`skill-registry.ts`), `activeWorkspace()` (`paths.ts`) and the basename. `paths.ts` cannot hold it: `skill-registry.ts:13` imports from `./paths`, so `paths.ts` reading the registry cycles. `handoff-resolver.ts` is also wrong for the named importers: `batch-size-fit.ts` importing the resolver pulls the drafting machinery into a fit check, beside its existing `context-build` import (its lines 10-13). The home that works is `skill-registry.ts` (already imports `./paths`; `batch-lane.ts:35-39` already imports it from the same folder, and importing it keeps `run-unit-outcome-proof.ts` off the `context-build` chain its verbatim copy was avoiding). Name it in the shape.
+
+## F2 Fill behavior for a skill with no usable registry category is unspecified
+
+"Category from the registry entry" says nothing when there is no entry, or when `extractCategory` returns `uncategorized` (`skill-registry.ts:128-132`, for a skill folder matching no known prefix, reachable in a consumer repo with local skills). Today no registered skill is uncategorized (probe: 94 skills, eight categories), so the case is unhit here, but the implementer must still choose: fill an `uncategorized` path, throw, or keep today's MISSING field and next step (`handoff-resolver.ts:1207-1221`). State one (no fill, keep MISSING, matches "the fill runs only in the resolver's draft" doing nothing elsewhere).

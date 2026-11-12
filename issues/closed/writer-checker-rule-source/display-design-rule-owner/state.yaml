@@ -1,0 +1,34 @@
+slug: display-design-rule-owner
+phase: merged
+created: 2026-11-11
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#584"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: akd8c11f6a338ce36e5b418259a8cae1
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t146
+  B:
+    session: infra
+    address: t148
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-11T13:37:33.140Z
+frozen:
+  .claude/skills/design-satellite-homepage/test/site-package-rules-context.test.ts: 87346e91202a56cd0ef2a8d67af98a14e686b9bd
+  .claude/skills/write-satellite-content/test/display-copy-rule-context.test.ts: 98c9945d7140d2bad3a5cee62d79fe2ccaf5f8c6
+frozen_cited: []

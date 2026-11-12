@@ -1,0 +1,35 @@
+slug: chrome-label-owner
+phase: merged
+created: 2026-11-11
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#584"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak86bb3372def1228475544958292353
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t145
+  B:
+    session: infra
+    address: t147
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-11T13:14:33.149Z
+frozen:
+  .claude/skills/_shared/libraries/chrome-copy.test.ts: 9227980b6b57dc164ea0ec232c84b738677d8f07
+  .claude/skills/write-satellite-content/test/chrome-label-context.test.ts: a4e8d418eda1a6d8b3a3f2e2eaf782a25a0b2756
+  .claude/skills/write-satellite-content/test/verify-network.test.ts: 0217f31684cb487857f3895058f4e524905d9018
+frozen_cited: []

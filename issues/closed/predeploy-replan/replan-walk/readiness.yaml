@@ -1,0 +1,55 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: 'the blueprint''s entry rule (P10)'
+    command: 'bun test ./.claude/workspaces/seo/satellite-network/test/v2-entry-phases.test.ts'
+    identity: 'local user ivan, no credential'
+    target: 'the test''s own temp project'
+    version: 'repo cd21483bd5, run again at df3d5a85a9 with the same result, Bun 1.4.4'
+    date: '2026-11-11'
+    result: '4 pass: a declared entry phase is accepted and the walk state points at it, an undeclared one returns status 1, the list is pinned at five phases without network-plan'
+    cleanup: 'the test removes its own temp folder'
+    limits: 'an entry at network-plan was not run, it is undeclared today'
+    record: issues/chart/in-flight-plan-upgrade/forks/replan-contract.md
+  - operation: 'content prep after a changed plan (P11)'
+    command: 'bun test ./.claude/skills/write-satellite-content/test/prepare-briefs.test.ts -t "C1: re-plan drop prunes" and -t "request.json match resumes"'
+    identity: 'local user ivan, no credential'
+    target: 'the tests'' own temp networks'
+    version: 'repo cd21483bd5, run again at df3d5a85a9 with the same result, Bun 1.4.4'
+    date: '2026-11-11'
+    result: '1 pass each: a dropped page''s files are deleted and kept pages survive unchanged; a resumed request emits only unfinished units'
+    cleanup: 'the tests remove their own temp folders'
+    limits: 'test-built sites; how many finished pages are redone when a page is added or dropped was not measured'
+    record: issues/chart/in-flight-plan-upgrade/forks/replan-contract.md
+  - operation: 'a build older than its inputs is refused at deploy (P12)'
+    command: 'bun test ./.claude/skills/dev-cf-pages-deploy/test/renderer-deploy-contract.test.ts; read of staleBuildInputs in .claude/skills/_shared/libraries/build-record.ts'
+    identity: 'local user ivan, no credential'
+    target: 'the tests'' own temp networks'
+    version: 'repo cd21483bd5, run again at df3d5a85a9 with the same result, Bun 1.4.4'
+    date: '2026-11-11'
+    result: '12 pass, among them a changed dist byte and changed tokens refused; staleBuildInputs compares the recorded hashes of persona, sitemap, page schema, link plan, dilutors and content, and the recorded site URL'
+    cleanup: 'the tests remove their own temp folders'
+    limits: 'the file includes "page schema changed after build is refused naming page_schema", so one plan file is covered; a plan changed by the replan route reaching this refusal is not yet shown; the approval-side refusal has no test and is not promised'
+    record: issues/chart/in-flight-plan-upgrade/forks/replan-contract.md
+  - operation: 'how an applied choice is recorded by existing code (P8)'
+    command: 'bun test ./.claude/skills/write-satellite-content/test/finalize-network.test.ts -t "AC6.3"'
+    identity: 'local user ivan, no credential'
+    target: 'the test''s own temp network'
+    version: 'repo cd21483bd5, run again at df3d5a85a9 with the same result, Bun 1.4.4'
+    date: '2026-11-11'
+    result: '1 pass: a choice file under 04-content/update-choices/<cycle>/<idea>.json becomes an idea outcome with status applied'
+    cleanup: 'the test removes its own temp folder'
+    limits: 'the choice file is written by the test, not by a model; the planner''s use of an applied swap was not run; withdrawn_dilutors after an applied choice was read in source only'
+    record: issues/chart/in-flight-plan-upgrade/forks/replan-contract.md
+  - operation: 'how an empty choice is recorded by existing code (P14)'
+    command: 'bun test ./.claude/skills/write-satellite-content/test/finalize-network.test.ts -t "AC6.4"'
+    identity: 'local user ivan, no credential'
+    target: 'the test''s own temp network'
+    version: 'repo cd21483bd5, run again at df3d5a85a9 with the same result, Bun 1.4.4'
+    date: '2026-11-11'
+    result: '1 pass: a valid choice file with no replacement becomes an idea outcome with status rejected and reason NO_REPLACEMENT_CHOSEN'
+    cleanup: 'the test removes its own temp folder'
+    limits: 'the choice file is written by the test, not by a model'
+    record: issues/chart/in-flight-plan-upgrade/forks/replan-contract.md

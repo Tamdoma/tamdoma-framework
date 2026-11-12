@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: the spec-path judge on log paths (criteria 2 and 3 rest on its verdicts)
+    command: scratch script importing decideSpecPath from .claude/hooks/validation/validate-spec-path.ts with the eight registered categories; slots B, C, D ran the same with decideSkillOutputPath and validateSpecPath
+    identity: local user (slots A, B, C, D)
+    target: repo checkout, pure functions
+    version: repo aeb0b7f825, bun 1.4.4
+    date: '2026-11-12'
+    result: refused logs/admin/admin-add-business-records/2026-11-10-g.md (unregistered category), undated .md, .spec/test/logs/path-policy.md, logs/…/*.log.json, .spec/broadcasting/logs/client-changelog/run.json, .spec/orchestrator/logs/batch-003.md; allowed the canonical workspace and root .md paths and another registered skill's folder; .temp/ is not a .spec/ path; decideSkillOutputPath blocks a registered wrong-category folder that the spec judge allows
+    cleanup: scratch script removed
+    limits: pure calls; does not run the hooks or a worker Write
+    record: issues/chart/log-path-rule/forks/log-path-owner.md
+  - operation: the write lane's lift of decideSkillOutputPath for a declared log (why dispatch runs validateSpecPath only)
+    command: code read of validate-orchestrator-work.ts validateWritePath and hooks/index.ts validatePathStateAndBatch
+    identity: local user (slots A, B, C, D)
+    target: repo checkout
+    version: repo aeb0b7f825
+    date: '2026-11-12'
+    result: a decideSkillOutputPath block is allowed for a caller with an agent id inside the declared-output window; validateSpecPath runs on every Write/Edit with no lift
+    cleanup: none needed
+    limits: code read; no live forked Write was run
+    record: issues/chart/log-path-rule/forks/log-path-owner.md
+  - operation: resolver draft today (criterion 1's starting state)
+    command: bun .claude/hooks/infrastructure/handoff-resolver.ts draft admin-add-business-records --mode direct
+    identity: local user (slot A)
+    target: repo checkout, no active workspace
+    version: repo aeb0b7f825, bun 1.4.4
+    date: '2026-11-12'
+    result: status MISSING; missing_fields records and outputs.log_path; no log path value
+    cleanup: none needed (draft writes nothing)
+    limits: one skill, root without an active workspace
+    record: issues/chart/log-path-rule/forks/log-path-owner.md

@@ -1,0 +1,44 @@
+slug: mini-blueprint-entry
+phase: merged
+created: 2026-11-12
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#585"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 1
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak90153a7d85d9053fa9f4dd3c3a37eb
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1g3
+  B:
+    session: infra
+    address: t1g9
+prompted:
+  B:
+    turn: 1
+    address: t1g9
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-12T16:28:20.227Z
+broadcast:
+  kind: issue
+  name: typed-planner-entry
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/typed-planner-entry
+  pushed: 7ec8aee5c611c79d6dd9c54d89651bce50afc6b7
+  sources:
+    - "Tamdoma/tamdoma-framework#585"
+frozen:
+  .claude/hooks/tests/mini-blueprint-entry.test.ts: c4b5c7e71336ab42da4432eda48b831b7c9e10b6
+  .claude/hooks/tests/typed-entry.test.ts: 29cc776dde349f879d22fb1525670ba92efcab83
+frozen_cited: []

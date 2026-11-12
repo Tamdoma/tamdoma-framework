@@ -1,0 +1,1 @@
+No defects in the [corr2] changes against HEAD 07d7438ba6, checked 2026-11-12. The proposed per-target network-build completions address the new-run scope error, and the revised envelope contract distinguishes failures before and after publication.

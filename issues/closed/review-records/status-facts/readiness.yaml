@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: the existing STATUS fixtures, network-plan, render-sites and purchase-approval tests pass at HEAD (base for criteria 1 to 6)
+    command: bun run test:cast-satellite-status-report; bun test ./.claude/skills/arch-plan-satellite-network/test/network-plan.test.ts; bun test ./.claude/skills/dev-render-satellite/test/run-render-sites.test.ts; bun run test:cf-domain-purchase:unit
+    identity: none (local repo)
+    target: framework working tree
+    version: framework 25b9ba5ad3, bun 1.4.4
+    date: '2026-11-12'
+    result: status fixtures all PASS, exit 0; network-plan 106 pass, 0 fail; run-render-sites 20 pass, 0 fail; purchase-approval 32 pass, 0 fail
+    cleanup: fixture temp roots removed by the harnesses
+    limits: the network-plan and render-sites tests pin one null completion per run and change with the producers; none covers a subset rerun on STATUS
+    record: issues/chart/review-records/forks/review-facts.md
+  - operation: the deploy step's runtime schema and DeployLog type exist and name the fields STATUS will read (key part of criterion 5)
+    command: read deploy-log.schema.json required and properties (python json load); read type DeployLog in .claude/skills/dev-cf-pages-deploy/scripts/libraries/contracts.ts
+    identity: none (local repo)
+    target: framework working tree
+    version: framework 25b9ba5ad3
+    date: '2026-11-12'
+    result: schema requires cf_hosting_label, cf_account_id, _deployment_id and live_url; the type has cf_hosting_label string, cf_account_id string, _deployment_id string or null, live_url string
+    cleanup: none needed
+    limits: _deployment_id is null on a dry run; D read one real log (new-beauty-st-johns-fl-2026-11 site-1 09-deploy/deploy_log.json, read-only gh api, schema 1.1.0, every required key, no extra key); older live networks' logs are unproven, which is why criterion 5 states the partial render for a rejected log
+    record: issues/chart/review-records/forks/review-facts.md
+  - operation: the strict config validator rejects the frozen 0.5.0 network config that STATUS must keep rendering (key part of criterion 7 and the typing decision)
+    command: bun <scratchpad>/probe-cfg.ts (assertValidSatelliteConfig from satellite-ledger.ts on cast-satellite-status-report/test/fixtures/frozen-0-5-0.network-config.json)
+    identity: none (local repo)
+    target: framework satellite-ledger.ts
+    version: framework 25b9ba5ad3, bun 1.4.4
+    date: '2026-11-12'
+    result: 'HALT SATELLITE_CONFIG_INVALID, (root) must NOT have additional properties'
+    cleanup: scratch script deleted at handoff
+    limits: fixture config, not a consumer's live file
+    record: issues/chart/review-records/forks/review-facts.md

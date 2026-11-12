@@ -1,0 +1,55 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: the hook tests the criteria extend, at the base (criteria 1, 2 and 5 rest on them)
+    command: bun test ./.claude/hooks/tests/typed-entry.test.ts ./.claude/hooks/tests/extension-selection-flow.test.ts ./.claude/hooks/tests/handoff-resolver.test.ts, from the repo root
+    identity: local user (slot A)
+    target: repo checkout, temporary folders the tests create and remove
+    version: repo aeb0b7f825, bun 1.4.4
+    date: '2026-11-12'
+    result: 5, 12 and 119 pass, 0 fail
+    cleanup: none needed
+    limits: typed-entry and extension-selection-flow fail when run from /tmp (working-directory dependent), so the leaf runs them from the repo root
+    record: issues/chart/dispatch-contract/forks/typed-entry.md
+  - operation: handoff-resolver draft of admin-design-mini-blueprint at the base (criterion 2's resolve clause)
+    command: bun .claude/hooks/infrastructure/handoff-resolver.ts draft admin-design-mini-blueprint --mode direct, then with --overlay holding inputs.operator_prompt and outputs.log_path; B ran the same draft in a disposable root with no .spec workspace
+    identity: local user (slots C and B)
+    target: repo checkout (C), disposable root (B)
+    version: repo aeb0b7f825, bun 1.4.4
+    date: '2026-11-12'
+    result: without the two fields MISSING operator_prompt and outputs.log_path; with them RESOLVED; no-workspace root RESOLVED, missing []
+    cleanup: temporary files removed
+    limits: one request text each; --existing-handoff with a hostile text is the leaf's own criterion 3
+    record: issues/chart/dispatch-contract/forks/typed-entry.md
+  - operation: decideSpecPath and decideSkillOutputPath on planner log paths at the base (criterion 2's judge clause)
+    command: scratch bun script importing both functions, categories from PREFIX_TO_CATEGORY values, on the workspace form, the root form, a malformed root form and a slug with capitals and an underscore
+    identity: local user (slot A; slot C ran the workspace form separately)
+    target: repo checkout, read only
+    version: repo aeb0b7f825, bun 1.4.4
+    date: '2026-11-12'
+    result: .spec/workspaces/website/logs/administration/admin-design-mini-blueprint/2026-11-12-pricing-page.md allowed by both; .spec/administration/logs/admin-design-mini-blueprint/2026-11-12-pricing-page.md allowed by both; .spec/logs/administration/... refused "Malformed structured logs path"; slug Pricing_Page refused by decideSpecPath
+    cleanup: scratch script deleted, checkout untouched
+    limits: these four paths only; the leaf builds its paths from the runbook rule
+    record: issues/chart/dispatch-contract/forks/typed-entry.md
+  - operation: the host's handling of a typed skill command (the property the entry relies on)
+    command: probe H1, Claude Code UserPromptExpansion hook on a typed skill command
+    identity: local user (slot A of the dispatch-records chart)
+    target: Claude Code host on this machine
+    version: Claude Code 2.1.302
+    date: '2026-10-17'
+    result: a typed skill command fires UserPromptExpansion with command_name and command_args; a block decision stops it with num_turns 0; no hook can turn it into a Skill call
+    cleanup: as recorded in EVIDENCE.md; no repo change
+    limits: that host version; agent dispatch compliance after expansion is unproved and the live typed run is cut (N1 pending)
+    record: issues/chart/dispatch-records/probes/EVIDENCE.md
+  - operation: contracts-verify and hooks-verify at the base (criterion 5)
+    command: bun run contracts:verify; bun run hooks:verify, from the repo root
+    identity: local user (slot A)
+    target: repo checkout with this chart door's uncommitted issues/ files present
+    version: repo aeb0b7f825, bun 1.4.4
+    date: '2026-11-12'
+    result: contracts:verify exit 0 "contracts ok"; hooks:verify exit 2, hooks:selftest 5051 tests, 10 fail, hooks:parity 0 fail; the failures are in agent-ledger (recorders under a held lock), satellite-live-replay-cases (print-plan refused a dirty worktree), csp-spine (runPrep byte-equal _headers, two cases) and deferred-gates-enable (dev-build-astro four-gate and gate-list cases, six cases); none touches a surface this leaf owns
+    cleanup: git status of .claude empty after
+    limits: one run; the dirty-worktree failure comes from this checkout's uncommitted issues/ files and may pass in a clean leaf worktree; flakiness of the other nine not judged
+    record: issues/chart/dispatch-contract/forks/typed-entry.md

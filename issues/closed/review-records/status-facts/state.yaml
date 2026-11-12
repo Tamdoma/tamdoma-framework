@@ -1,0 +1,40 @@
+slug: status-facts
+phase: merged
+created: 2026-11-12
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#611"
+  - "Tamdoma/tamdoma-framework#589"
+  - "Tamdoma/tamdoma-framework#610"
+  - "Tamdoma/tamdoma-framework#614"
+  - "Tamdoma/tamdoma-framework#615"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak27e9d5777baf5eee4010e604fcaf6e
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1dz
+  B:
+    session: infra
+    address: t1fn
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-12T13:44:03.042Z
+frozen:
+  .claude/skills/arch-plan-satellite-network/test/network-plan.test.ts: eae5938e5825e1602e3be0a63db5411145adba25
+  .claude/skills/cast-satellite-status-report/test/run-fixtures.ts: 3404d492e8bd4ad263921b3da95c565946a2d89a
+  .claude/skills/dev-render-satellite/test/render-fixture-run.ts: 5f8094f7dcad17c519ced27215c932465a739706
+  .claude/skills/dev-render-satellite/test/run-render-sites.test.ts: ea2802d71ff383b59f24edd758a8153432f27e31
+frozen_cited: []

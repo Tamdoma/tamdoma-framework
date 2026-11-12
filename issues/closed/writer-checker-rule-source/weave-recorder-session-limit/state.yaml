@@ -1,0 +1,36 @@
+slug: weave-recorder-session-limit
+phase: merged
+created: 2026-11-11
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#584"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak242fe38095f9e68a0277ed90c08d21
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t140
+  B:
+    session: infra
+    address: t149
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-11T13:31:02.281Z
+frozen:
+  .claude/hooks/tests/fixture-weave-recorder-repair.test.ts: 99458755c211c535ec5cf3ddd20dd237e0056fcb
+  .claude/hooks/tests/fixture-weave-recorder.test.ts: ad78ad868a523c36adbd2ff24ebce9bad93ab9f6
+  .claude/workflow/scripts/record-fixture-weave.ts: d560343d28c86097a2dca8672f869366305171f8
+  .claude/workspaces/seo/satellite-network/test/fixture-network/README.md: 94cf7061395aedbe8dc8e30bbc55a4481f50239a
+frozen_cited: []

@@ -1,0 +1,48 @@
+slug: network-text-gates
+phase: merged
+created: 2026-11-10
+repo: framework
+blocked-by:
+  - network-text-inventory
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 1
+done: []
+fix_rounds: 6
+verdict: {}
+tab: akf8165b65da15d2f7c5994a5343bc97
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t171
+  B:
+    session: infra
+    address: t19v
+prompted:
+  B:
+    turn: 13
+    address: t19v
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-11T21:48:43.092Z
+broadcast:
+  kind: issue
+  name: network-distinct-values
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/network-distinct-values
+  pushed: 07d7438ba6c1b55e6f66fff9c77168d6f4f08ef2
+  sources: []
+frozen:
+  .claude/skills/_shared/libraries/network-text/network-text.test.ts: ff55c0444ff8bbe23b78a6444ea89ae3137aa718
+  .claude/skills/_shared/libraries/site-design.test.ts: 9aa984055ab81c9792711313983e5f8383d2408b
+  .claude/skills/_shared/scripts/check-site-design-network.test.ts: 22d68e9ae5eb74446d5f95e2b4d3a1ef072a1aee
+  .claude/skills/design-satellite-homepage/test/design-prep.test.ts: afe6e1b88ec0d3d5a7a2319489526df4c1c2a3c1
+  .claude/skills/dev-render-satellite/test/text-gate-fixture.ts: 798e413338dcf7637e1e066d76796528c4f23416
+  .claude/skills/dev-render-satellite/test/text-gate.test.ts: 67795e4dfc8ec2c4c6a1e38ef2069d0c4d2dc964
+  .claude/skills/test-audit-satellite-network/test/run-fixtures.ts: cd1d9fb93a070a0a712eadc541a97cdfadecc0e4
+frozen_cited: []

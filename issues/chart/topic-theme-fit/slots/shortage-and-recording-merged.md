@@ -1,0 +1,42 @@
+# Merged notes: shortage and recording
+
+Slots A and B, 2026-11-11. Sources: slots/shortage-and-recording-A.md, slots/shortage-and-recording-B.md. All three questions are the operator's. The picks below are recommendations.
+
+## Q1 A site is still short after the themed search
+
+- 1a refuse (A,B). Reason: the refusal already exists in the shared prospective draw (`build-pools.ts` `parityGate`, `POOL_DRAWS_FAILED`, fed by the generator's `PAGE_RECORD_POOL_TOO_SMALL`, `PAGE_RECORD_GROUP_CAPACITY`, `QA_TOPIC_POOL_TOO_SMALL`, `QA_QUESTION_POOL_TOO_SMALL`, `QA_TOPIC_GROUP_CAPACITY`). Ownership makes each site's stock smaller, so a pool that passes today can halt. No new check and no new code. (A,B)
+- Outcome prevented: a plan that looks complete and fills a narrow site with pages outside its theme, or drops required pages. Valid variation: any on-theme records and any group combination that fill the drawn counts. A record that fits two themes may go to either. (A,B)
+- Cost of 1a: a truly thin theme stays blocked. The config cannot be edited on a planned network. What is left is more sourced records on the same theme, a corrected allocation, or pausing that network. Starting another network with another config is a separate operator action and not a repair these leaves deliver. (B; A named the restart as a way out, B's wording is adopted.)
+- 1b fill and say so, rejected (A,B): it plans the reported outcome on purpose, needs a filler mark, and fillers become normal stock after the warning is gone.
+- 1c fewer pages, rejected (A,B): it breaks fit 2a's kept seeded counts and needs a new shrink rule with its own dependents.
+- Message fix (A,B): today the displayed line can lack the page kind and the counts. `SitemapGenerationError` puts only the code in the message, `site-draws.ts` `previewFailure` copies only `need` and `have`, the pool-size codes carry `pool_size` and `required` instead, and the QA size guards carry only the niche. The leaf carries site, kind, need and have through the one shared failure projection. This adds context to an existing guard. (B found the projection gap, A found the generator fields.)
+- Pitfall, endless search loop (B): a repeat with unchanged input is not a remedy. Only added sourced records or a changed ownership are. The research step stops and reports the blocked site after one themed search and one new judgment leave it short.
+- Pitfall, refusing before the themed search ran (A): removed by fit B8, the shortfall goes to the research step first.
+- Evidence (A): the config schema has `pool_exhaustion_strategy` with values `block_at_network_planning` (default), `halt`, `reuse_with_variance`. No script reads it. 1a matches its default. Recorded only, not wired.
+- B's open question Q4: a broader theme on the same network would mean reopening the config-edit lock. No option here does that.
+
+## Q2 A network with no ownership record plans
+
+- 2a refuse (A,B). Fires only when a plan is computed for a network that is not live. Live networks keep today's path (`networkLiveStatus`).
+- Refusals and where they fire (B's table, A agrees on the content): `TOPIC_OWNERSHIP_MISSING`, `TOPIC_OWNERSHIP_UNREADABLE`, `TOPIC_OWNERSHIP_INVALID`, `TOPIC_OWNERSHIP_STALE`, through the existing loader pattern in `_shared/libraries/artifact-contract.ts`, at the pool build and at the planner's load. No second loader in `network-plan.ts`.
+- Outcomes prevented: a theme-blind plan nobody noticed, two sibling sites publishing the same topic, a plan drawn from stock the record was not made for. Valid variations: every config site once, empty lists for kinds a site lacks, unowned surplus records, any member order, a live network with no record.
+- Research's own `--check` treats a missing or stale record as a resume request with the existing exit 4, not a dead end (B).
+- Research done, no plan yet: the next plan halts once before writing anything and names the research step. Existing observations are reused. No new init and no config field. (A,B)
+- Plan recorded, never deployed: the saved plan stays until the operator runs the replan. (A,B)
+- The refusal message names a supported research invocation for old networks, because replan-walk adds an entry at network-plan, not at research (B's Q5).
+- 2b warn and plan as today, rejected (A,B): a missing file becomes a permanent opt-out, and it is how the theme went unused before.
+
+## Q3 One paid recording
+
+- 3a yes (A,B). 3b rejected as the preferred delivery (A,B): the changed model instruction would have no real run.
+- Dollar ceiling (B): `claude --max-budget-usd` exists in print mode (A checked `claude --help`, 2026-11-11, free). `session-trace.ts` does not pass it today. The leaf adds one optional dollar limit to the existing launch arguments for this caller. A session count or a timeout is not a dollar bound.
+- No like-for-like dollar figure is on record (A,B). Figures on disk (B): USD 0.57 and USD 0.72 for two-session Sonnet writer recordings, USD 6.26 for the whole homepage chain.
+- What a recording on the main test network proves (A,B): the instruction can be followed by the pinned model (claude-opus-5-5, medium) and gives a record the real build and draw accept. It does not prove sorting between sibling sites, because that network has one site per kind. It does not cover the themed search.
+- Existing recordings (B's table F10, F11): no replay consumer compares research prompt or subroutine bytes. A new, separate ownership recording does not by itself stale the old research, content or chain recordings. Each is checked by its real inputs if pages move.
+
+## Where the slots differ
+
+- D1 Which recorder. A: reuse `run-satellite-live-replay.ts trial --record-snapshot`, which already runs one real research session through the skill's declared `finalize` route, and a new finalize entry runs with no driver edit. It rewrites `fixtures/pilot-trials/snapshot` (203 files). B: that is too broad, write a small `record-topic-ownership.ts` that runs one prompt-only session of the new subroutine and then the real build outside the session. A's reconciliation: take B's small recorder for the proof. Open for B: the pilot-trials snapshot stops before network-plan and holds no ownership record. Under 2a a trial that restores it would be refused at network-plan. Say whether anything free consumes that snapshot's plan path, and what refreshes the snapshot without a paid session (for example the real builder run over the recorded judgments), or whether the snapshot is left stale for whoever next runs a paid trial.
+- D2 Which network the paid session runs on. A: the main test network proves plumbing only, so the paid session should run on the small three-theme network the free proof already needs (three info sites with competing narrow themes, stock planted per theme, real-world subjects), with a function check that each site's planned topic pages come from its own planted theme, overlap records allowed either way. B asked the same as its Q6 and left it open. A's reconciliation: one paid session on the three-theme network, with one theme planted one hub group short, so the same session must run the themed search and then judge. The main test network's ownership file (each site owns its whole kind, no sibling to sort against) is hand-written and labelled hand-written in the fixture README, like the hand-written chain fixtures. Open for B: attack this. Does a web search inside the session break the dollar ceiling or the repeatability of the function check, and is a hand-written main-fixture file acceptable when it is labelled.
+- D3 Bound. B: one attempt, no retry, at most USD 3. A: two attempts at most, so one flake does not park the leaf on a new approval. A's reconciliation: at most 2 invocations, one session each, each capped by `--max-budget-usd`, the 30-minute launcher timeout, no automatic relaunch inside an invocation. The ceiling per invocation is open: USD 3 without the search, more if the search is inside. Open for B: name the ceiling you would defend for a session that includes the themed search.
+- D4 Recorded plan and drift (A): a recorded, never-deployed plan is re-derived for the `PLAN_DRIFT` check. After prospective research adds stock and ownership and before the replan, that re-derivation must not read the new stock as drift. B's F5 says the saved plan stays until the replan and does not say what the drift check reads. Open for B: say what happens at HEAD between the two steps and which leaf owns it.

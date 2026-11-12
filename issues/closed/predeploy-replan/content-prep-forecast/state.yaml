@@ -1,0 +1,75 @@
+slug: content-prep-forecast
+phase: merged
+created: 2026-11-11
+repo: framework
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: akcf7089ac92936568cb3f58f6bccb65
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t167
+  B:
+    session: infra
+    address: t174
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-11T16:05:40.860Z
+frozen:
+  .claude/skills/write-satellite-content/test/fixtures/content-run-baseline/.claude/skills/_shared/constants/batch-slot-pool.json: d80dc42c68bc8deb1a30cf393c3f53860b9739ee
+  .claude/skills/write-satellite-content/test/fixtures/content-run-baseline/.claude/skills/write-satellite-batch/SKILL.md: d3b2c89b96ad56b994d27140cca2969c77a2a2a3
+  .claude/skills/write-satellite-content/test/fixtures/content-run-baseline/seo/satellite-network/prep-test-2026-01/00-network/pools/name-topics.json: 5319920f0e2e3772ca9349895428d444c7273cf0
+  .claude/skills/write-satellite-content/test/fixtures/content-run-baseline/seo/satellite-network/prep-test-2026-01/00-network/pools/neighborhoods/tucson-az.json: bc75b7bbbd5f34f487adc6ed1245ef9aa18882bf
+  .claude/skills/write-satellite-content/test/fixtures/content-run-baseline/seo/satellite-network/prep-test-2026-01/00-network/pools/page-records.json: 10cd129310542a09ee02b062034d9410099d9ecd
+  .claude/skills/write-satellite-content/test/fixtures/content-run-baseline/seo/satellite-network/prep-test-2026-01/00-network/pools/qa-geo-scopes/tucson-az.json: ed061cd7e83c569327195d3b4055e4471777d74f
+  .claude/skills/write-satellite-content/test/fixtures/content-run-baseline/seo/satellite-network/prep-test-2026-01/00-network/pools/qa-questions.json: 6496d4c326cfe21e9281d19d255d112a093337b0
+  .claude/skills/write-satellite-content/test/fixtures/content-run-baseline/seo/satellite-network/prep-test-2026-01/00-network/pools/qa-topics.json: 922d4aae8379aa26c0e6532fcffb1c5180ff35bc
+  .claude/skills/write-satellite-content/test/fixtures/content-run-baseline/seo/satellite-network/prep-test-2026-01/00-network/providers.json: 899850302ea2bf1e4f899cc773b832c0b9b69087
+  .claude/skills/write-satellite-content/test/fixtures/content-run-baseline/seo/satellite-network/prep-test-2026-01/_batch-assignments.yaml: 4356b0847811801e74a84d1083bf3e6e77ea9852
+  .claude/skills/write-satellite-content/test/fixtures/content-run-baseline/seo/satellite-network/prep-test-2026-01/_content-manifest.yaml: 36af32694deef37fea1cc15626a7af6f193a00bd
+  .claude/skills/write-satellite-content/test/fixtures/content-run-baseline/seo/satellite-network/prep-test-2026-01/_content-manifest.yaml.seeded.md: fff585cf3b0e5555d2f370d2da928cc8d2ed6b48
+  .claude/skills/write-satellite-content/test/fixtures/content-run-baseline/seo/satellite-network/prep-test-2026-01/link-rank-windows.json: 20a7bc991b5eee069aff00a1800ced591b65e620
+  .claude/skills/write-satellite-content/test/fixtures/content-run-baseline/seo/satellite-network/prep-test-2026-01/site-1/01-persona/persona.json: cb7f8ec2da7d68561cfc2d983cb53dc8cc76db8d
+  .claude/skills/write-satellite-content/test/fixtures/content-run-baseline/seo/satellite-network/prep-test-2026-01/site-1/02-schema/schema.json: bf517e5366daf049b30d5deba35ac12c0669cbaf
+  .claude/skills/write-satellite-content/test/fixtures/content-run-baseline/seo/satellite-network/prep-test-2026-01/site-1/03-ia/sitemap.json: bfc4887a7ee5f3616de3d7244931a1e873c60ce3
+  .claude/skills/write-satellite-content/test/fixtures/content-run-baseline/seo/satellite-network/prep-test-2026-01/site-1/04-content/briefs/home.json: 8febacafdd144827728fb493259d5918745267c6
+  .claude/skills/write-satellite-content/test/fixtures/content-run-baseline/seo/satellite-network/prep-test-2026-01/site-1/04-content/briefs/page-01.json: 98d04fa82014209cc31f5396c79fc2b3a328c348
+  .claude/skills/write-satellite-content/test/fixtures/content-run-baseline/seo/satellite-network/prep-test-2026-01/site-1/04-content/briefs/page-02.json: 76f4920d5b756b490322245f4356d6ac350a3da8
+  .claude/skills/write-satellite-content/test/fixtures/content-run-baseline/seo/satellite-network/prep-test-2026-01/site-1/04-content/briefs/page-03.json: f223d865816683d261ccd3a4780a74f3a23ac8e5
+  .claude/skills/write-satellite-content/test/fixtures/content-run-baseline/seo/satellite-network/prep-test-2026-01/site-1/04-content/dilutors.json: 906c2360ec1aba62d8b2ac9e0bc6bfe3db365f79
+  .claude/skills/write-satellite-content/test/fixtures/content-run-baseline/seo/satellite-network/prep-test-2026-01/site-1/04-content/editorial-direction.json: a2ce4d9ec3391b441a9f6938fd9ea371bda8ff1b
+  .claude/skills/write-satellite-content/test/fixtures/content-run-baseline/seo/satellite-network/prep-test-2026-01/site-1/04-content/link-plan.json: 6b64789812ad14fac20c0210370d3667fd014502
+  .claude/skills/write-satellite-content/test/fixtures/content-run-baseline/seo/satellite-network/prep-test-2026-01/site-1/04-content/pages/home.md: d66e538b729a52cd007224b64572ca5d81082215
+  .claude/skills/write-satellite-content/test/fixtures/content-run-baseline/seo/satellite-network/prep-test-2026-01/site-1/04-content/pages/page-01.md: e565ed898d1528742ede8018daa14965164976bd
+  .claude/skills/write-satellite-content/test/fixtures/content-run-baseline/seo/satellite-network/prep-test-2026-01/site-1/04-content/pages/page-02.md: 982f2d1c98cae3007311b89acf16310b07378833
+  .claude/skills/write-satellite-content/test/fixtures/content-run-baseline/seo/satellite-network/prep-test-2026-01/site-1/04-content/pages/page-03.md: f5c5184ff9ebc652889977936c88eef1613f93e2
+  .claude/skills/write-satellite-content/test/fixtures/content-run-baseline/seo/satellite-network/prep-test-2026-01/site-2/01-persona/persona.json: cb7f8ec2da7d68561cfc2d983cb53dc8cc76db8d
+  .claude/skills/write-satellite-content/test/fixtures/content-run-baseline/seo/satellite-network/prep-test-2026-01/site-2/02-schema/schema.json: bf517e5366daf049b30d5deba35ac12c0669cbaf
+  .claude/skills/write-satellite-content/test/fixtures/content-run-baseline/seo/satellite-network/prep-test-2026-01/site-2/03-ia/sitemap.json: 9f6c8f7b0d2c046e02aa9fcef924a273aa9c287b
+  .claude/skills/write-satellite-content/test/fixtures/content-run-baseline/seo/satellite-network/prep-test-2026-01/site-2/04-content/briefs/home.json: 2af54d779f6637f73448f7ef93c088d808d40933
+  .claude/skills/write-satellite-content/test/fixtures/content-run-baseline/seo/satellite-network/prep-test-2026-01/site-2/04-content/briefs/page-01.json: 08ad44d306db6672a7511943b6c22e6b2ca15d40
+  .claude/skills/write-satellite-content/test/fixtures/content-run-baseline/seo/satellite-network/prep-test-2026-01/site-2/04-content/briefs/page-02.json: 3a43cdb9fab0ec0de0e98776931d79e4d1ae3ed6
+  .claude/skills/write-satellite-content/test/fixtures/content-run-baseline/seo/satellite-network/prep-test-2026-01/site-2/04-content/briefs/page-03.json: cdcb83cd1432d14d0e1a3628cec41dc234207ba1
+  .claude/skills/write-satellite-content/test/fixtures/content-run-baseline/seo/satellite-network/prep-test-2026-01/site-2/04-content/dilutors.json: b37d9426e831e2c770c8701b42cb3cead46c6d14
+  .claude/skills/write-satellite-content/test/fixtures/content-run-baseline/seo/satellite-network/prep-test-2026-01/site-2/04-content/editorial-direction.json: a16662b27c176a6f8c8e7a58f7a3e9351e9cf518
+  .claude/skills/write-satellite-content/test/fixtures/content-run-baseline/seo/satellite-network/prep-test-2026-01/site-2/04-content/link-plan.json: 9c0f06b5a63671a2e954779d768d79760abc6a42
+  .claude/skills/write-satellite-content/test/fixtures/content-run-baseline/seo/satellite-network/prep-test-2026-01/site-2/04-content/pages/home.md: d66e538b729a52cd007224b64572ca5d81082215
+  .claude/skills/write-satellite-content/test/fixtures/content-run-baseline/seo/satellite-network/prep-test-2026-01/site-2/04-content/pages/page-01.md: e565ed898d1528742ede8018daa14965164976bd
+  .claude/skills/write-satellite-content/test/fixtures/content-run-baseline/seo/satellite-network/prep-test-2026-01/site-2/04-content/pages/page-02.md: 982f2d1c98cae3007311b89acf16310b07378833
+  .claude/skills/write-satellite-content/test/fixtures/content-run-baseline/seo/satellite-network/prep-test-2026-01/site-2/04-content/pages/page-03.md: f5c5184ff9ebc652889977936c88eef1613f93e2
+  .claude/skills/write-satellite-content/test/fixtures/content-run-baseline/seo/satellite-network/prep-test-2026-01/unit-outcomes.json: 464a948a6eb7a58939077b22bde8e2a279bf4d95
+  .claude/skills/write-satellite-content/test/fixtures/content-run-baseline/seo/satellite-network/prep-test-2026-01/unit-outcomes.json.lock: e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+  .claude/skills/write-satellite-content/test/prepare-briefs.test.ts: 3d08d2b49023c20810bc29b621801872c2f4e604
+frozen_cited: []

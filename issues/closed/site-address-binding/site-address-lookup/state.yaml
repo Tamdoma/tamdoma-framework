@@ -1,0 +1,33 @@
+slug: site-address-lookup
+phase: merged
+created: 2026-11-11
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#592"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak03b9cdbfa5d7aafc3e99a3f5c0dabe
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t166
+  B:
+    session: infra
+    address: t16g
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-11T15:25:59.598Z
+frozen:
+  .claude/skills/arch-plan-satellite-network/test/network-plan.test.ts: 1ca7bced7d22e1489f93870bb721917995e54af2
+frozen_cited: []

@@ -1,0 +1,55 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: 'the recorded assemble handoff renders today with nine library sections (criterion 3 rests on it)'
+    command: 'bun .claude/skills/_shared/scripts/inject-context.ts --render meta-batch-slot-1 .claude/hooks/tests/fixtures/schema-spine/recordings/worker/handoff.json'
+    identity: local user
+    target: 'repo checkout, read-only'
+    version: 'repo a791482f02, inputs unchanged at 38e75f1c57, bun 1.4.4'
+    date: 2026-11-11
+    result: 'exit 0, 150,386 bytes, nine Library sections in the order the design lists, then Subroutine phases/page-assembly'
+    cleanup: 'none needed, nothing written'
+    limits: 'one create handoff of four page units; shows no repair batch and no mixed batch (probe P1)'
+    record: issues/chart/batch-library-selection/forks/selection.md
+  - operation: 'the recorded extract handoff renders today with two library sections (criterion 3 rests on it)'
+    command: 'bun .claude/skills/_shared/scripts/inject-context.ts --render meta-batch-slot-1 .claude/hooks/tests/fixtures/writer-proof/recordings/extract/handoff.json'
+    identity: local user
+    target: 'repo checkout, read-only'
+    version: 'repo a791482f02, inputs unchanged at 38e75f1c57, bun 1.4.4'
+    date: 2026-11-11
+    result: 'exit 0, 80,286 bytes, two Library sections, then Subroutine phases/content-extraction'
+    cleanup: 'none needed, nothing written'
+    limits: 'one create handoff of two page units; no missing_fields repair (probe P2)'
+    record: issues/chart/batch-library-selection/forks/selection.md
+  - operation: 'the existing map check passes on today''s map (criterion 9 rests on the checker existing and being green)'
+    command: 'bun .claude/hooks/tests/scan-context-loading.ts --check'
+    identity: local user
+    target: 'repo checkout, read-only'
+    version: 'repo a791482f02, inputs unchanged at 38e75f1c57, bun 1.4.4'
+    date: 2026-11-11
+    result: 'exit 0, PASS: 100 skills classified'
+    cleanup: 'none needed, --check writes nothing'
+    limits: 'proves the check passes on today''s map, not that it accepts the edited map, which is the leaf''s own proof of criterion 9 (probe P3)'
+    record: issues/chart/batch-library-selection/forks/selection.md
+  - operation: 'the replay script agrees with the builder today for both recorded handoffs (criterion 7 rests on it)'
+    command: 'bash .claude/skills/_shared/scripts/replay-injection.sh <handoff>, once per recorded handoff'
+    identity: local user
+    target: 'repo checkout, two temp files the script removes'
+    version: 'repo 38e75f1c57, bun 1.4.4'
+    date: 2026-11-11
+    result: 'exit 0 and MATCH for both, with the nine and the two library sections'
+    cleanup: 'the script removed its two temp files on exit and left a third, INJECTED.list, per run; the door deleted both leftovers and checked them absent'
+    limits: 'two create handoffs; no repair batch and no check batch; nothing in the repo calls the script (probe P4)'
+    record: issues/chart/batch-library-selection/forks/selection.md
+  - operation: 'the existing fat-library refusal case and the injected-file walk are green at the base (criteria 6 and 8 rest on them)'
+    command: 'bun test ./.claude/hooks/tests/batch-size-fit.test.ts ./.claude/hooks/tests/context-paging-walk.test.ts'
+    identity: local user
+    target: 'repo checkout, temp folders the tests create and remove'
+    version: 'repo 38e75f1c57, bun 1.4.4'
+    date: 2026-11-11
+    result: 'exit 0, 27 pass, 0 fail, 2 files, 6.5 s'
+    cleanup: 'the tests removed their temp folders'
+    limits: 'one run on this host; green before the leaf starts, nothing about the leaf code (probe P5)'
+    record: issues/chart/batch-library-selection/forks/selection.md

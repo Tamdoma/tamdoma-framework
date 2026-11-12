@@ -1,0 +1,45 @@
+slug: replan-walk
+phase: merged
+created: 2026-11-11
+repo: framework
+blocked-by:
+  - predeploy-replan-route
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 1
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak7a071c9c2daceca1d595ec426ff872
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1bt
+  B:
+    session: infra
+    address: t1bz
+prompted:
+  B:
+    turn: 4
+    address: t1bz
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-11T20:25:42.171Z
+broadcast:
+  kind: issue
+  name: predeploy-replan
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/predeploy-replan
+  pushed: cbdbc6ecbc45d0d55869df4831b387a97ff420f8
+  sources: []
+frozen:
+  .claude/skills/arch-plan-satellite-network/test/network-plan.test.ts: 011d0490a28b4b4837a39ec980d7500a4ef37d11
+  .claude/skills/design-satellite-homepage/test/design-prep.test.ts: ff007065444990cee421a9626cde6a65d6ee2a65
+  .claude/skills/dev-render-satellite/test/package-output-signatures.test.ts: 32da6a0a46f1f94d32866a3fbf45292a03416369
+  .claude/workspaces/seo/satellite-network/test/v2-entry-phases.test.ts: 8edcc8005319ecbe01e7cafbe84b4a21c3870f68
+frozen_cited: []

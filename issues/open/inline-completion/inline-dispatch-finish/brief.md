@@ -1,0 +1,27 @@
+# Brief: inline-dispatch-finish
+
+## What
+
+After a Skill call on an inline skill (the skill registry has no `context: fork` for it), `.claude/hooks/posttool/posttool-skill.ts` runs no completion and prints nothing. It keeps its bookkeeping for that call: `stampDispatchForked(window_key, false)` on an admitted dispatch record, `captureSkillResponse` and slot release as today, and it still delivers notices other dispatches queued (`takeCompletionNotices`). It adds no notice of its own for the inline call. A recordless inline launch, such as the seven inline positional admin skills, therefore leaves nothing behind and prints no notice of its own. (B,C) An inline handoff dispatch (dev-build-emdash, dev-build-redirects) keeps its dispatch record and declared-output window open while it works.
+
+An inline handoff skill completes its own dispatch at the end of its Return with one command: `bun .claude/hooks/scripts/recheck-completion.ts --step <phase>` in blueprint mode (the handoff's `phase`) or `--step <skill>` in direct mode, the selector `replayCommand` already builds. `recheck-completion.ts` gains an inline replay kind. It is selected for a record whose skill is inline, ahead of both the unclaimed fork branch and the killed branch, so it also owns a claimed inline record that was finalized blocked as a killed run and never reaches `replayForkCompletion`. (C) It runs the applicable verification gates before the lock as recheck does today, claims the exact attempt with the existing `claimDispatch` inside its lease lock, then calls `completeDispatchResult` with `recheck: true` once. After a passed completion a rerun refuses with "completion already passed". After a blocked completion a rerun judges again.
+
+`dev-build-emdash/SKILL.md` drops its separate `run-verification-gates.ts --handoff` line and ends its Return with the command. `dev-build-redirects/SKILL.md` ends its Return with the command.
+
+`.claude/workflow/scripts/advance-phase.ts` adds the existing `recordReplayHint` for an open record of the phase to two refusals: the zero-completed refusal ("this phase advances from its completion") and the checkpoint-phase refusal ("phase <from> is a checkpoint phase: it advances on the operator approval path"). The messages change and nothing new blocks. A checkpoint approve with no armed gate stays a plain prompt, and an approve or SKIP through an existing gate still sweeps the open record (K6). (B,C,D)
+
+Forked and pinned paths stay as they are, pending-inline for a forked pinned skill the host ran inline included. The test "inline positional dispatch defers on the frontmatter pin and reconciles to verified" stays: its fixture skill declares `context: fork`, so it covers a forked positional skill the host ran inline, not an illegal pin. (B)
+
+## Why
+
+Report #586: an inline positional skill prints a blocked NO_LOG notice at launch, before it has done anything. Commit e00fd7e461 (2026-09-29) removed `effort` from the inline skills, and `posttool-skill.ts` still chooses deferral by that pin, so every inline skill is now judged at launch. For the two inline handoff skills this is worse than a false notice: their dispatch is recorded "killed run: no log on disk", finalized blocked and its output window closed before their work starts. A scratch run of both real skills through the real hook showed `window_open:false`, `completed:true`, `outcome:blocked`, `pending:{}`.
+
+Inferring the end of an inline run from the transcript cannot finish the last run of a session and is closed early by nested calls or operator answers. The skill knows when its work is done, and recheck-completion already judges a landed log, runs gates and claims once.
+
+## Done-criteria
+
+1. A Skill call on each of the nine inline skills through the real posttool hook adds no notice of its own and creates no completion. The two inline handoff skills keep their record unclaimed with `completed_at` absent, their declared-output window open and the `forked: false` stamp on the record. (B,C)
+2. For each of dev-build-emdash and dev-build-redirects, with no worker identity: the recheck command run while the log is on disk passes, runs the step's gates and commits the step; in blueprint mode it also arms the checkpoint or advances the phase as a forked completion does (direct mode has no progression). Run with no log on disk it finishes the dispatch blocked as a killed run, and a later run with the log present judges again. A run after a pass never completes twice: it refuses with "completion already passed" while the record survives (direct mode, checkpoint phase), and with recheck's existing unknown-step or no-attempt refusal after a blueprint advance deleted the record. (B,D)
+3. A phase whose only inline handoff record is still open is refused by `advance-phase.ts` with the recheck command in the message, for a plain phase and for a checkpoint phase. (B,C,D)
+4. An inline handoff run past one hour behaves as a forked run does, with no retention change: in direct mode, where the record is pruned, the log write is refused ("no dispatched handoff context") and recheck refuses with unknown step; in blueprint mode, where the current-slot record is kept, the log write and recheck still succeed. (C,D)
+5. A forked skill that ends with no log still gets its killed-run notice, and a forked pinned skill the host ran inline still defers and completes once at the next Skill call, as today.

@@ -1,0 +1,45 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: state lock under many simultaneous writers (the baseline criterion 2 and the Why rest on)
+    command: scratch driver starting K bun processes at one instant, each calling the real mutateHookStateStrict once against a scratch spec root (TAMDOMA_TEST_SPEC_ROOT)
+    identity: local user
+    target: scratch copies of .spec/orchestrator/.hook-state.json at 0.4, 4.4 and 8.3 MB
+    version: repo d41fd0ce3f, bun 1.4.4
+    date: 2026-11-10
+    result: every write saved; at 8.3 MB 120 writers reach 4,788 ms and 35 exceed the 3 s host limit
+    cleanup: scratch folder deleted
+    limits: one write per process on an idle host; proves the lock's wait grows with file size and writer count, not the leaf's code
+    record: issues/chart/hook-state-writes/forks/shape.md
+  - operation: lockless exclusive publish of event files (the pre-existing part criterion 3 rests on)
+    command: scratch bun driver, K writer processes plus 2 readers; write temp file, fs.linkSync(temp, <8-digit index>.json), retry with the next index on EEXIST
+    identity: local user
+    target: scratch folders on btrfs and tmpfs
+    version: bun 1.4.4, Linux 7.2.15
+    date: 2026-11-10
+    result: 120 to 600 events saved once each, no gap, no partial read, worst 92 ms on btrfs
+    cleanup: scratch script and both probe folders deleted, checked
+    limits: this host, btrfs and tmpfs only; shows a lockless exclusive publish exists in bun here, not that the leaf's code is correct
+    record: issues/chart/hook-state-writes/forks/leaf-scope.md
+  - operation: existing ledger tests at the base (the regression guards criterion 6 rests on)
+    command: bun .claude/hooks/scripts/run-with-checkout-guard.ts -- -- bun test --timeout=30000 --isolate over the 7 test files that seed or read agent_lifecycle
+    identity: local user
+    target: repo checkout, sandboxed spec root
+    version: repo d41fd0ce3f, bun 1.4.4
+    date: 2026-11-10
+    result: exit 0, 160 pass, 0 fail, 7 files
+    cleanup: scratch log deleted; git status shows only the untracked chart folders
+    limits: this host; shows the guards are green before the leaf starts, nothing about the leaf's code
+    record: issues/chart/hook-state-writes/forks/leaf-scope.md
+  - operation: reading the host's process list, command lines and start times (the pre-existing part criterion 4's held-back conversion rests on)
+    command: scratch bun script listing /proc, reading each cmdline and the start time from stat plus btime from /proc/stat, with three child processes started before and after a stamp
+    identity: local user
+    target: this host's /proc
+    version: bun 1.4.4, Linux 7.2.15, CLK_TCK 100
+    date: 2026-11-10
+    result: 1,057 processes listed in 12.8 ms; both processes started before the stamp were found with an earlier start time, the one started after it with a later one; none listed after they were killed
+    cleanup: scratch folder deleted, checked
+    limits: this host, one user, the Bash tool's view of the process list and not a hook's; start times in 10 ms steps; shows the list can be read here, not that the leaf's match rule is right
+    record: issues/chart/hook-state-writes/forks/leaf-scope.md

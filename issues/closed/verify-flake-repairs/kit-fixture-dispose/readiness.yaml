@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: 'the fixture library exit removal does not run under bun test, and a dispose in the test finally does (criteria 1 and 2 rest on it)'
+    command: 'python driver running node_modules/bun/bin/bun.exe as a direct script, test, test --isolate and test --isolate --parallel=2 on generated children that call the real createFixtureRoot(seed, { installs: [] }); then test --isolate on children that dispose in finally, throw inside try, or have an empty finally; the parent lists the recorded roots after child exit'
+    identity: local user
+    target: 'temporary directories under a private scratch root'
+    version: 'bun 1.4.3-canary.1+620b50f6a (pinned) and bun 1.4.4, node v26.13.0'
+    date: 2026-11-11
+    result: 'without dispose every bun test mode left 2 of 2 roots, on exit 0 and on a module throw, and the direct script left 0 of 1; with dispose in finally 0 of 1 left after a pass and after a throw; an empty finally left 1 of 1'
+    cleanup: 'the parent deleted each scratch directory and checked it absent'
+    limits: 'tiny fixtures without installs; no installed-folder deletion time, no test timeout, no forced kill (probes B-P2 and B-P3, slot B)'
+    record: issues/chart/unnamed-verify-reds/forks/repairs.md
+  - operation: 'existing cases at the base (the local-dev cases and the guard the brief keeps)'
+    command: 'bun test --isolate ./.claude/skills/dev-build-astro/test/emdash-kit/local-dev.test.ts ./.claude/skills/dev-build-astro/test/emdash-kit/teardown-timeout.test.ts'
+    identity: local user
+    target: 'repo checkout, temporary folders the tests create'
+    version: 'repo 1a3c6108f2, bun 1.4.3-canary.1+620b50f6a'
+    date: 2026-11-11
+    result: 'exit 0, 11 pass, 0 fail, 2 files, 64.2 s'
+    cleanup: 'logs in the door scratch folder, deleted at the end of the pass'
+    limits: 'this host, one run; shows the cases are green before the leaf starts, nothing about the leaf code or the flake rate (probe P6)'
+    record: issues/chart/unnamed-verify-reds/forks/repairs.md

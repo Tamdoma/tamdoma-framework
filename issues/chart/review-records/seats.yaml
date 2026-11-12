@@ -1,0 +1,35 @@
+opened: '2026-11-12T11:34:25Z'
+seats:
+  - seat: A
+    address: t3k
+    name: null
+    recipe:
+      harness: claude
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/e855482a-bfb9-4ba8-9b83-3171fc7b2f17.jsonl
+  - seat: B
+    address: t1dn
+    name: fw-slot-b
+    recipe:
+      harness: codex
+      model: gpt-6.1-sol
+      effort: high
+    session: /home/ivan/.codex/sessions/2026/11/12/rollout-2026-11-12T12-35-58-01a1cf8b-0bab-7402-aad2-88c645b810d1.jsonl
+  - seat: C
+    address: t1dp
+    name: fw-slot-c
+    recipe:
+      harness: pi
+      model: meta/muse-wonder-full-1.0
+      effort: high
+    session: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework--/2026-11-12T11-35-59-043Z_20d22001-172b-4bb0-9fad-bc908831d493.jsonl
+  - seat: D
+    address: t1dq
+    name: fw-slot-d
+    recipe:
+      harness: claude
+      model: claude-fable-5-2
+      effort: medium
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/90dc7930-bc86-49e3-a911-2cc4c4283154.jsonl
+spans:
+  - from: '2026-11-12T11:34:25Z'
+    to: '2026-11-12T12:17:08Z'

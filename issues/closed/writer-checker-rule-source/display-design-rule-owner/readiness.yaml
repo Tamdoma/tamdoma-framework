@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: the two rule texts, their copies and their guards at the base (the parts criteria 1, 2 and 5 rest on)
+    command: read of home-display.ts (DISPLAY_COPY_RULE), targeted/display-copy.md, targeted/repair-display.md, test/home-display.test.ts, _shared/libraries/site-design.ts (sitePackageRules, SITE_PACKAGE_RULES), design-satellite-homepage/scripts/check-design-instructions.ts, design-instructions.test.ts and design-satellite-homepage/SKILL.md routes; a search for every reader of DISPLAY_COPY_RULE
+    identity: local user
+    target: repo checkout
+    version: repo d41fd0ce3f
+    date: '2026-11-11'
+    result: DISPLAY_COPY_RULE is read by no script and by one test that requires two documents to contain it; both documents hold the text word for word; check-design-instructions.ts --check-subroutines requires a fenced block equal to SITE_PACKAGE_RULES in each subroutine and is called by one test and no package script; the default design route selects units/site-design and repairs/site-design-repair, both of which hold the full block
+    cleanup: none needed, read-only
+    limits: a code read; slot B's builder probe (2026-11-10) showed the double block, slot A did not rerun it
+    record: issues/chart/writer-checker-rule-source/forks/transport.md
+  - operation: the context builder and the display create dispatch at the base (the pre-existing parts criteria 1 to 3 rest on)
+    command: read of _shared/scripts/context-build.ts (buildContext, the Log facts append, its three callers) and design-satellite-homepage/scripts/design-prep.ts (the direct display handoff with an empty spec_path)
+    identity: local user
+    target: repo checkout
+    version: repo d41fd0ce3f
+    date: '2026-11-11'
+    result: buildContext takes skillName, handoffPath and an optional route, appends one section computed from code and is shared by render, handoff validation and batch size fit; the display create writer is dispatched directly with no brief
+    cleanup: none needed, read-only
+    limits: the display create context and the paged design context were not rendered at charting
+    record: issues/chart/writer-checker-rule-source/forks/transport.md
+  - operation: existing display, package and design cases at the base (the guard criterion 4 rests on)
+    command: bun run test:homepage-design; bun run test:satellite-content
+    identity: local user
+    target: repo checkout, temporary folders the tests create
+    version: repo d41fd0ce3f, bun 1.4.4
+    date: '2026-11-11'
+    result: both exit 0; 217 tests in 14 files, 785 in 37
+    cleanup: scratch logs deleted at handoff
+    limits: this host; shows the guards are green before the leaf starts
+    record: issues/chart/writer-checker-rule-source/forks/paid-proof.md

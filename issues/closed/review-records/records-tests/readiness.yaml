@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: the review-records unit suite is red at HEAD for the stale p2 fixture and the removed assignment kind (the bug this leaf fixes)
+    command: bun test ./.claude/skills/_shared/libraries/satellite-review-records.test.ts
+    identity: none (local repo)
+    target: framework working tree
+    version: framework 25b9ba5ad3, bun 1.4.4
+    date: '2026-11-12'
+    result: 19 pass, 23 fail, exit 1; failures are schema additional-property errors from the base fixture's p2 field and unknown kind "assignment" (map, A,B,C,D)
+    cleanup: none needed
+    limits: does not show which deleted case still guards a live behavior; the plan maps that
+    record: issues/chart/review-records/forks/review-facts.md

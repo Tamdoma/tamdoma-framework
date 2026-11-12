@@ -1,0 +1,137 @@
+## Handoff
+
+{
+  "$schema": "handoff-v1",
+  "id": "review-satellite-001",
+  "mode": "blueprint",
+  "skill": "write-review-copy",
+  "blueprint": "satellite-network-v2",
+  "phase": "content-review",
+  "route": "satellite",
+  "objective": "Review the finished satellite copy for summit-notes-2026-q4 and fix concrete defects in place.",
+  "inputs": {
+    "writer_brief_path": "/.claude/skills/write-satellite-content/kit/quickref.md",
+    "writer_brief_section": "Writing brief",
+    "previous_phase_handoff_path": "/.spec/workspaces/seo/satellite-network/summit-notes-2026-q4/content-handoffs/round-1/content-summit-notes-2026-q4-r1-b1.json",
+    "phase_handoff_path": "/.spec/workspaces/seo/orchestrator/handoffs/review-satellite-001.json"
+  },
+  "verified_inputs": [
+    "writer_brief_path",
+    "previous_phase_handoff_path",
+    "phase_handoff_path"
+  ],
+  "outputs": {
+    "deliverable_dir": "/seo/satellite-network/summit-notes-2026-q4/",
+    "log_path": "/.spec/workspaces/seo/logs/writing/write-review-copy/2026-10-23-summit-notes-2026-q4-content-review.md"
+  }
+}
+
+---
+
+## Quick reference
+
+---
+version: "1.0.0"
+skill: write-review-copy
+---
+
+# write-review-copy Quick Reference
+
+The writer brief at `writer_brief_path` is the rule. Read it, never restate it.
+
+## Four questions per passage
+
+1. Does it make sense?
+2. Is every claim backed by a record?
+3. Does it sound like the voice owner?
+4. Did the writer miss what the brief asked for?
+
+Seven Sweeps is the reader's lens, not a checklist.
+
+## Edit rules
+
+- Edit concrete defects in place. Taste remarks go to Handoff Notes.
+- A claim no record supports is removed or narrowed to what the record supports, never left with a note.
+- Approved text is never edited, only listed under `## Approved-text conflicts`.
+- Titles are never edited.
+- Keep the structure the lane names. `check-review-edit.ts check` proves it. On a finding, fix your own edit. Never restore from the before record.
+
+## Log format
+
+- `## Edits`: page | lens | before | after | source (path:line or brief heading) | reason
+- `## Approved-text conflicts`: page | approved passage | conflicting record | reason
+- `## Handoff Notes`: `- Completed` / `- Decisions` / `- Open`
+- Reply ends with one `APPROVED_TEXT_CONFLICT <page>` line per conflict.
+
+---
+
+## Subroutine: lanes/satellite
+
+# Subroutine: lanes/satellite
+
+## Purpose
+
+Map write-satellite-content output into the review, then rebind the page hashes so verification still passes.
+
+## Input
+
+- Target: `network_root` from the previous phase handoff. Each site's copy is under `<site>/04-content/`.
+- Rule: `writer_brief_path` is `.claude/skills/write-satellite-content/kit/quickref.md`, section `## Writing brief`.
+- Page job: `.claude/skills/write-satellite-content/subroutines/targeted/page-kind-<page_kind>.md`, with `page_kind` from the page brief. The page-kind template states the page's duties; a duty the body lacks is a brief miss to flag against the brief's `direction.section_intents`, not a part to restore.
+- Voice: each page brief's `editorial_identity` in `<site>/04-content/briefs/<slug>.json`. It is the publication's voice, never the client's.
+- Facts: the brief and dossier facts bound through the evidence draft's `claim_bindings` in `<site>/04-content/evidence/<slug>.json`, plus the brief's `topic_facts` excerpt records and the draft's `topic_bindings`.
+
+## Process
+
+Pages under `pages/` are assembled output bound by hash to their evidence and the weave manifest. Never edit them directly. Per edited page:
+
+1. Edit `<site>/04-content/bodies/<slug>.body.md` per SKILL.md Step 4. Keep the `[[BODY_LINK_HOST]]` sentinel and every dilutor link target.
+2. Update the evidence draft: `claim_bindings` for any changed number, `topic_bindings` matching the facts the edited body states, and every `anchor_judgments` entry whose link sentence changed. Re-judge each stated fact against its `topic_facts` excerpt record — drop or narrow a statement the excerpt does not back — and update `topic_bindings` with the edits. Set `session_id` and `tool_use_id` to this review session's own.
+3. Assemble until it prints `ASSEMBLY_OK`. The draft is read from `<site>/04-content/evidence/<slug>.json` by convention.
+
+```bash
+bun .claude/skills/write-satellite-content/scripts/assemble-page.ts <brief_path> <body_path>
+```
+
+   An edited body first reports `anchor_judgment_body_mismatch: judgments cover <old> body hashes to <new>`. Once step 2's judgments match the edited body, set the draft's `anchor_judgments_body_sha256` to `<new>` and rerun. Fix any other `ASSEMBLY_FINDING` in the body or draft.
+
+Never edit the frontmatter `title`. After all pages, finalize once so `weave-manifest.json` rebinds:
+
+```bash
+bun .claude/skills/write-satellite-content/scripts/finalize-network.ts <network_id>
+```
+
+## Exit
+
+```bash
+bun .claude/skills/write-review-copy/scripts/check-review-edit.ts check satellite <network_root> <log_path stem>.before.json
+```
+
+## Re-entry
+
+A network whose assembled pages print the raw ranking criterion instead of a readable label re-enters `satellite-network-v2` at `content-review`; `content-verify` refuses the raw-criterion pages and emits the repairs that fix them.
+
+---
+
+## Log facts
+
+# Log facts contract
+
+Machine facts live in the log frontmatter. The log body is free prose: headings, Coverage lines, and Route lines in the body are ignored.
+
+## Frontmatter keys
+
+- `skill` (required): the dispatched skill name.
+- `result` (required): terminal outcome, one of `DONE|PARTIAL|FAILED`, case-insensitive and trimmed on read.
+- `coverage` (required): `complete`, or a mapping `{ residue: [<obligation>, ...] }` naming each obligation the run did not execute. The obligations list must be non-empty.
+- `units` (optional, default []): one entry per dispatched unit, `{ unit_id, result, outputs?, findings? }`. `result` is exactly one of `done|failed|not_run`. `outputs` and `findings` are string lists, default []. A dispatch with units must list every dispatched unit_id exactly once: `done` means performed and reported (including a review with a negative judgment), `failed` means attempted and not finished, `not_run` means not performed. The `units` key must match the dispatched unit set exactly: a dispatch whose handoff carries no `work.items` lists `units: []` or omits the key; invented ids fail `log-facts unresolved`.
+- `inventory` (optional, default []): string list of dynamic output paths the run produced — each entry is a literal repo path, never a pattern.
+- `local_plans` (optional, default []): string list of subroutine ids actually used; each id must resolve to `.claude/skills/<skill>/subroutines/<id>.md` or `.claude/skills/<skill>/subroutines/<id>/SKILL.md`.
+
+## Contradiction rules
+
+- `coverage: complete` contradicts `result: PARTIAL` (a completed route cannot report a partial outcome); `result: FAILED` with complete coverage is a ran-everything-but-failed outcome, not residue.
+- `coverage: { residue: [...] }` requires `result: PARTIAL`.
+- `status` (when present) mirrors `result`: success=DONE, partial=PARTIAL, failed=FAILED.
+
+Missing, malformed, or contradictory facts are unresolved: the write is rejected or the read throws, never treated as complete.

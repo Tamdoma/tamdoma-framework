@@ -1,0 +1,1614 @@
+
+# Dev Extract Batch (forked)
+
+Handoff path: .claude/hooks/tests/fixtures/writer-proof/recordings/extract/handoff.json
+
+## Handoff
+
+```json
+```
+
+
+## Handoff
+
+{
+  "$schema": "handoff-v1",
+  "id": "writer-proof-extract-b1",
+  "mode": "direct",
+  "skill": "dev-extract-batch",
+  "objective": "Extract page-local content for the writer-proof fixture (water-heater-repair, water-heater-plans). Write one JSON page-data file per unit with CUSTOM entries under a top-level sections map keyed by consumer ID. Every entry carries sectionId (the consumer ID), parseStatus \"structured\", component (the composition comp-* id), and a blocks array (possibly empty). Parse each listed writer source separately keeping heading and unit boundaries; truncate writer files at the METADATA boundary; project the ordered groups into one entry per consumer. Preserve structure, never flatten into prose: price tables become items [{service, price}]; feature H3 rows become blocks [{heading, content}]; spec tables become rows [[cell, ...]]; gallery images become images [{src, alt, caption}]. Allowed entry keys: blocks, items, rows, images — exactly the SectionContent Props. Store every H1 and H2 as a block heading; invent no other content keys. Keep section H2s; HTML comments never enter entries. Record per-unit results in the log frontmatter units[].",
+  "inputs": {
+    "batch_id": 1,
+    "output_path": ".temp/proof-34b/writer-proof/out-extract/"
+  },
+  "verified_inputs": [
+    "output_path"
+  ],
+  "outputs": {
+    "deliverable_dir": ".temp/proof-34b/writer-proof/out-extract/",
+    "log_path": ".temp/proof-34b/writer-proof/logs/dev-extract-batch-b1.log.md"
+  },
+  "work": {
+    "batchId": "b1",
+    "parallel_max": 1,
+    "items": [
+      {
+        "unit_id": "water-heater-repair",
+        "unit_type": "page",
+        "spec_path": ".claude/hooks/tests/fixtures/writer-proof/recordings/writer/output/water-heater-repair.md",
+        "path": ".temp/proof-34b/writer-proof/out-extract/water-heater-repair.json",
+        "output_path": ".temp/proof-34b/writer-proof/out-extract/water-heater-repair.json",
+        "context_paths": [
+          ".claude/hooks/tests/fixtures/writer-proof/inputs/compositions/water-heater-repair.json",
+          ".claude/hooks/tests/fixtures/composition-spine/family/component-library/_component-map.json",
+          ".claude/hooks/tests/fixtures/composition-spine/family/component-library/sections/SectionContent.astro",
+          ".claude/hooks/tests/fixtures/composition-spine/family/component-library/sections/SectionStats.astro",
+          ".claude/hooks/tests/fixtures/composition-spine/family/component-library/sections/SectionCta.astro"
+        ]
+      },
+      {
+        "unit_id": "water-heater-plans",
+        "unit_type": "page",
+        "spec_path": ".claude/hooks/tests/fixtures/writer-proof/recordings/writer/output/water-heater-plans.md",
+        "path": ".temp/proof-34b/writer-proof/out-extract/water-heater-plans.json",
+        "output_path": ".temp/proof-34b/writer-proof/out-extract/water-heater-plans.json",
+        "context_paths": [
+          ".claude/hooks/tests/fixtures/writer-proof/inputs/compositions/water-heater-plans.json",
+          ".claude/hooks/tests/fixtures/composition-spine/family/component-library/_component-map.json",
+          ".claude/hooks/tests/fixtures/composition-spine/family/component-library/sections/SectionContent.astro",
+          ".claude/hooks/tests/fixtures/composition-spine/family/component-library/sections/SectionStats.astro",
+          ".claude/hooks/tests/fixtures/composition-spine/family/component-library/sections/SectionCta.astro"
+        ]
+      }
+    ]
+  },
+  "user_confirmation": {
+    "proceed": true
+  }
+}
+
+---
+
+## Principles
+
+# Development Domain Principles
+
+These principles guide all development skills (code implementation, frontend, backend).
+
+## Working Code Beats Perfect Plans
+Ship something that works, then improve it. Extensive planning without execution wastes time. Build the smallest thing that could work, test it, iterate. Perfect is the enemy of deployed.
+
+## Simplicity Is Maintainability
+Complex code is fragile code. Every line is a liability. Choose boring technology over exciting technology. The best code is code you don't have to write. Future you will thank present you for keeping it simple.
+
+## Test Early, Test Often
+Bugs found early cost 10x less than bugs found late. Write tests before you regret not writing tests. Manual testing doesn't scale. Automate verification wherever possible.
+
+## Security Is Not Optional
+Security is a requirement, not a feature. Validate all input. Escape all output. Use established patterns. Assume attackers are smarter than you. The cost of a breach exceeds the cost of prevention.
+
+## Read Before Write
+Understand existing code before adding to it. Follow established patterns even when you'd do it differently. Consistency across a codebase matters more than local optimization. When in Rome, code as the Romans code.
+
+## Copy, Don't Re-Implement
+When inputs include an HTML artifact from a prior phase (mockup, component library), treat its CSS classes, `<style>` definitions, structural nesting, and inline markup as verbatim source material. Copy class strings character-for-character. Transplant `<style>` block CSS rules exactly — do not rewrite gradients, backgrounds, or patterns from memory. Preserve `id`, `class`, and `data-*` attributes on all elements. Preserve inline HTML markup in content data (styled `<em>`, `<span>`, etc.). Only parameterize text content as component props — never modify surrounding CSS classes, structural wrappers, or style definitions. When building `app.css` or equivalent, copy the source artifact's CSS rules rather than writing new ones. Exception: normalization rules documented in the component contracts (`contracts.md`) apply.
+
+## Markdown Piping
+Every Astro-emitting skill must render writer-authored prose through `md()` (block) or `mdInline()` (inline). Component generation is type-driven from the component map's `markdownFields` slot; bare `{prop}` is reserved for plain-text props with a `// plain-text` escape comment. Every Astro-emitting skill registers its own blocking dist-side leak gate scoped to its blueprint's actual phase identifier.
+
+---
+
+## Quick reference
+
+---
+version: "1.0.0"
+skill: dev-build-astro
+bindings:
+  - path: libraries/astro-syntax-quickref.md
+  - path: libraries/content-collections-guide.md
+  - path: libraries/content-separation-patterns.md
+  - path: libraries/csp-security-guide.md
+  - path: libraries/islands-patterns.md
+  - path: libraries/middleware-auth-patterns.md
+  - path: libraries/mockup-to-components-guide.md
+  - path: libraries/performance-checklist.md
+  - path: libraries/seo-structured-data.md
+  - path: libraries/tailwind-integration.md
+  - path: libraries/testing-setup.md
+  - path: libraries/view-transitions-guide.md
+---
+
+# dev-build-astro Quick Reference
+
+Default-loaded context for `dev-build-astro`.
+
+## Critical Rules (Always Apply)
+
+### Text Rendering
+- `{prop}` = HTML-escaped plain text. ONLY for titles, labels, button text
+- `set:html={mdInline(prop)}` = inline markdown (inside `<p>`/`<span>`)
+- `set:html={md(prop)}` = block markdown (inside `<div>`, NEVER inside `<p>`)
+- Props named body, text, description, answer, content, paragraphs → always `set:html`
+
+### Islands
+- `client:visible` FAILS on zero-height elements (behavior-only islands)
+- Prefer native `<details>/<summary>` over Svelte for accordions
+- Only use Svelte islands when the component renders unique visible content
+
+### Tailwind Preflight
+- `<ul>`/`<ol>` rendered via `md()` lose bullets (preflight resets `list-style`)
+- Every `md()` container needs scoped `:global()` list/link styles or `prose` class
+
+### CSS Cascade Layers
+- All global element selectors must be inside `@layer base` — unlayered styles silently defeat Tailwind utilities
+- See `libraries/tailwind-integration.md` § CSS Cascade Layer Discipline for full rule
+
+### Data Completeness
+- Every JSON data field MUST be rendered. No silent omissions
+- All prose fields must use `set:html` — never bare `{prop}`
+
+### JavaScript Asset URLs
+- Copy `kit/pattern-asset-base.js` to `src/scripts/asset-base.js`
+- Route every JavaScript-emitted local asset URL through `assetUrl()` with a path that has no leading slash
+- Never derive the mockup prefix inside a component; `dev-build-astro` owns the carrier, transform, and verification contract end to end
+- Copy `kit/pattern-page-url.ts` to `src/scripts/page-url.ts` byte-unchanged; layouts derive canonical, og:url, and twitter:url from `pageUrl` only
+
+## EmDash Kit
+
+Patterns and pure modules for EmDash-backed projects (EmDash on Cloudflare Workers). Copy destinations are relative to the project root; see `libraries/emdash-runtime-guide.md` for when each piece is used.
+
+### Patterns
+- `kit/emdash/pattern-package.emdash.json` → merge into `package.json`: EmDash dependency block pinned to `EMDASH_BASELINE` + `astro` (no `@astrojs/sitemap`)
+- `kit/emdash/pattern-emdash-astro-config.mjs` → `astro.config.mjs`: server output on Workers, `cacheCloudflare()` route rules, `emdash()` integration; fill `[EMAIL_FROM]`/`[SITE_NAME]`/`[LOGO_PATH]`/`[FAVICON_PATH]`/`[FOOTER_LABEL]` + per-collection route rules; [SITE_NAME] fills both the sender name and the admin siteName.
+- `kit/emdash/pattern-live-config.ts` → `src/live.config.ts` byte-unchanged: the `_emdash` live collection every loader needs
+- `kit/emdash/pattern-emdash-worker.ts` → `src/worker.ts` byte-unchanged: redirect table first, then the EmDash handler; `PluginBridge` + scheduled handler wired; the Worker response wrapper sets the merged security headers outside `/_emdash`, the compiled CSP (an upstream CSP on `/_emdash` is kept, the site CSP set there only when the response has none), and `X-Robots-Tag: noindex` on non-canonical hosts from `canonical-host.json`
+- `kit/emdash/pattern-emdash-middleware.ts` → `src/middleware.ts` byte-unchanged: cache media/image responses 1 h, 404 `no-store`; does not merge security headers
+- `kit/emdash/pattern-emdash-layout.astro` → `src/layouts/BaseLayout.astro`: render route-supplied `SeoMeta`; emit each JSON-LD block captured per route via `JSON_LD_BY_ROUTE[Astro.url.pathname]`; never sets cache tags
+- `kit/emdash/pattern-emdash-sections.astro` → `src/components/Sections.astro` byte-unchanged: render `blocks[]` + `hero` through `block-registry.ts`; unknown `_type` throws
+- `kit/emdash/pattern-emdash-image.astro` → `src/components/EmDashImage.astro` byte-unchanged: wrap EmDash `<Image>` with ImageValue + paired size + `priority` for the hero only; unwrap the adapter's `/_image` delivery `src` to its `href` so core transforms it once
+- `kit/emdash/pattern-emdash-home-route.astro` → `src/pages/index.astro`: home entry + site + menus + settings, cache-tagged in frontmatter; fill `NAV_PANELS`
+- `kit/emdash/pattern-emdash-entry-route.astro` → `src/pages/<prefix>/[slug].astro` per routable collection (or `src/pages/[slug].astro` for `/{slug}`); fill `[COLLECTION]` + `NAV_PANELS`
+- `kit/emdash/pattern-emdash-offer-route.astro` → `src/pages/<offer-slug>.astro` per offer; fill `[OFFER_SLUG]` + `NAV_PANELS`
+- `kit/emdash/pattern-emdash-offer-variant-route.astro` → `src/pages/<offer-slug>/v/[variant].astro` per offer; fill `[OFFER_SLUG]` + `NAV_PANELS`; unknown variant 404s
+- `kit/emdash/pattern-emdash-404.astro` → `src/pages/404.astro`: real 404 with chrome, noindex, no canonical
+- `kit/emdash/pattern-emdash-sitemap-route.ts` → `src/pages/sitemap.xml.ts` byte-unchanged: one flat urlset walked via `getDb()`, tagged per collection
+- `kit/emdash/pattern-emdash-sitemap-collection-route.ts` → `src/pages/sitemap-[collection].xml.ts` byte-unchanged: 404 the per-collection sitemap index
+
+### Pure modules (copied to `src/emdash/`, byte-unchanged)
+- `adapters.ts` — `menuToNavigation`, `siteEntryToChrome`, `blockToSectionProps`, `heroFromEntry`: EmDash shapes back into kit `src/data` shapes, snake_case → camelCase, `_alt` fold, media `src` as the `/_image` delivery URL `/_image?href=<file route>&w=1920&f=webp`
+- `site-settings.ts` — `loadSiteSettings(keys)`: per-key settings reads plus the `emdash:settings` cache hint; batch readers are never used
+- `sitemap-builder.ts` — `buildSitemapUrls`/`sitemapCacheHint`/`renderUrlset`: flat URL list, `SITEMAP_PARTIAL_WALK` on a short walk
+- `schema-slug.ts` — `toSchemaSlug`: URL slug → `^[a-z][a-z0-9_]*$` schema slug, hyphens become underscores
+- `worker-redirects.ts` — `matchWorkerRedirect`: exact path match, query carried, 301/302/410
+- `local-dev.ts` — `renderLocalWranglerConfig` + `startLocalEmDash`: local-only bindings, `EMDASH_SITE_URL` = local origin, `astro dev` against `.emdash/wrangler.local.jsonc`
+
+### Data
+- `kit/emdash/block-map.json` — generated role → blockType/fields map the conversion reads; regenerate via script, never hand-edit
+- `kit/emdash/labels/en.json`, `kit/emdash/labels/hr.json` — flat slug → label catalogs for emitted collections and block types
+
+### Scripts
+- `scripts/generate-emdash-block-map.ts` — write `block-map.json` from the section-shape contract; `--check` fails on drift
+- `scripts/verify-emdash-seed.ts` — `bun <script> <seed.json> --mode setup|fill [--registry <block-registry.ts>]`: seed-shape check, exit 1 on issues
+- `scripts/verify-emdash-queries.ts` — `bun <script> <project-path>`: cache/query check over `src/**`, exit 1 on findings
+
+## When To Load Full Libraries
+
+Load the relevant `libraries/*` file only when deeper reference is needed beyond this quickref.
+
+---
+
+## Library: libraries/astro-syntax-quickref.md
+
+# Astro Component Syntax Quick Reference
+
+## Component Structure
+
+```astro
+---
+// Frontmatter (runs at build time, server-side only)
+import Component from './Component.astro';
+import { helper } from '../utils/helpers';
+
+const { prop } = Astro.props;
+const data = await fetchData();
+---
+
+<!-- Template (HTML output) -->
+<div>{prop}</div>
+<Component data={data} />
+
+<style>
+  /* Scoped by default */
+</style>
+
+<script>
+  // Client-side JavaScript (runs in browser)
+</script>
+```
+
+## Props with TypeScript
+
+```astro
+---
+interface Props {
+  required: string;
+  optional?: number;
+  withDefault?: boolean;
+  union: 'a' | 'b' | 'c';
+  array: string[];
+  object: { name: string; value: number };
+}
+
+const {
+  required,
+  optional = 0,
+  withDefault = true,
+  union,
+  array,
+  object
+} = Astro.props;
+---
+```
+
+## Slots
+
+```astro
+<!-- Parent component usage -->
+<Component>
+  <span slot="header">Header content</span>
+  <span slot="footer">Footer content</span>
+  Default slot content here
+</Component>
+
+<!-- Component definition -->
+<header>
+  <slot name="header" />
+</header>
+<main>
+  <slot />  <!-- Default slot -->
+</main>
+<footer>
+  <slot name="footer">
+    <!-- Fallback content if no slot provided -->
+    <p>Default footer</p>
+  </slot>
+</footer>
+```
+
+## Dynamic Classes
+
+```astro
+---
+const isActive = true;
+const theme = 'dark';
+const extraClasses = 'mt-4 px-2';
+---
+
+<!-- class:list for conditional classes -->
+<div class:list={[
+  'base-class',
+  { active: isActive },
+  { [`theme-${theme}`]: theme },
+  extraClasses
+]} />
+
+<!-- Outputs: class="base-class active theme-dark mt-4 px-2" -->
+```
+
+## Conditional Rendering
+
+```astro
+---
+const show = true;
+const user = { name: 'John' };
+const items = ['a', 'b', 'c'];
+---
+
+<!-- Conditional -->
+{show && <Component />}
+{show ? <A /> : <B />}
+
+<!-- Null check -->
+{user && <span>{user.name}</span>}
+
+<!-- Loop -->
+{items.map((item, index) => (
+  <li key={index}>{item}</li>
+))}
+
+<!-- Loop with Fragment -->
+{items.map((item) => (
+  <>
+    <dt>{item.term}</dt>
+    <dd>{item.definition}</dd>
+  </>
+))}
+```
+
+## Styles
+
+```astro
+<!-- Scoped (default) - only affects this component -->
+<style>
+  .card { background: white; }
+</style>
+
+<!-- Global - affects entire page -->
+<style is:global>
+  body { margin: 0; }
+</style>
+
+<!-- Inline styles -->
+<style define:vars={{ color: 'red', size: '1rem' }}>
+  .text {
+    color: var(--color);
+    font-size: var(--size);
+  }
+</style>
+```
+
+## Scripts
+
+```astro
+<!-- Bundled and processed (default) -->
+<script>
+  import { helper } from '../utils';
+  console.log(helper());
+</script>
+
+<!-- Inline - rendered as-is -->
+<script is:inline>
+  console.log('Inline script');
+</script>
+
+<!-- Module script -->
+<script type="module">
+  import { something } from './module.js';
+</script>
+```
+
+## Built-in Components
+
+```astro
+---
+import { Image } from 'astro:assets';
+import heroImage from '../assets/hero.jpg';
+---
+
+<!-- Optimized image -->
+<Image
+  src={heroImage}
+  alt="Hero image"
+  width={800}
+  height={400}
+  loading="eager"  <!-- Above fold -->
+/>
+
+<!-- Remote image (needs config) -->
+<Image
+  src="https://example.com/image.jpg"
+  alt="Remote image"
+  width={400}
+  height={300}
+/>
+```
+
+## Astro Global Object
+
+```astro
+---
+// Available in frontmatter:
+Astro.props       // Component props
+Astro.request     // Request object
+Astro.url         // Current URL
+Astro.site        // Site URL from config
+Astro.params      // Dynamic route params
+Astro.slots       // Check for slot content
+
+// Check if slot has content
+const hasHeader = Astro.slots.has('header');
+---
+```
+
+## Dynamic Routes
+
+```
+src/pages/
+├── index.astro           → /
+├── about.astro           → /about
+├── blog/
+│   ├── index.astro       → /blog
+│   └── [slug].astro      → /blog/:slug
+└── [...slug].astro       → /* (catch-all)
+```
+
+```astro
+---
+// [slug].astro
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  return posts.map((post) => ({
+    params: { slug: post.slug },
+    props: { post },
+  }));
+}
+
+const { post } = Astro.props;
+---
+```
+
+## Content Collections
+
+```astro
+---
+// Access content collections
+import { getCollection, getEntry } from 'astro:content';
+
+// Get all entries
+const allPosts = await getCollection('blog');
+
+// Filter entries
+const publishedPosts = await getCollection('blog', ({ data }) => {
+  return data.draft !== true;
+});
+
+// Get single entry
+const post = await getEntry('blog', 'my-post');
+
+// Render content (Astro 5.x)
+const { Content, headings } = await post.render();
+---
+
+<article>
+  <h1>{post.data.title}</h1>
+  <Content />
+</article>
+```
+
+## View Transitions (Optional CSS Only)
+
+Generated sites are MPA by default; client routing is out of scope. For optional cross-document transitions, use the CSS at-rule:
+
+```css
+@view-transition {
+  navigation: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+}
+```
+
+### Transition Directives (Router-Only)
+
+Require the client router, which is out of scope for generated sites.
+
+```astro
+<!-- Named transitions for cross-page morphing -->
+<h1 transition:name="title">{title}</h1>
+
+<!-- Built-in animations -->
+<div transition:animate="fade">Fades in/out</div>
+<div transition:animate="slide">Slides in/out</div>
+<div transition:animate="initial">Uses browser default</div>
+<div transition:animate="none">No animation</div>
+
+<!-- Persist state across navigations -->
+<video transition:persist autoplay>
+  <!-- Video keeps playing during navigation -->
+</video>
+
+<!-- Persist with unique ID -->
+<div transition:persist="sidebar">
+  <!-- Same element persists across pages -->
+</div>
+```
+
+### Custom Transitions (Router-Only)
+
+The `fade`/`slide` helpers are non-router imports and may be kept; `transition:animate` directives require the client router, which is out of scope.
+
+```astro
+---
+import { fade, slide } from 'astro:transitions';
+---
+
+<!-- Custom duration -->
+<div transition:animate={fade({ duration: '0.5s' })}>
+  Custom fade
+</div>
+
+<!-- Custom slide direction -->
+<div transition:animate={slide({ duration: '0.3s' })}>
+  Custom slide
+</div>
+```
+
+### Lifecycle Events (MPA)
+
+```astro
+<script>
+  function init() {
+    console.log('Page ready');
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+  document.addEventListener('pageshow', (event) => {
+    if (event.persisted) {
+      init();
+    }
+  });
+  document.addEventListener('pagehide', () => {
+    console.log('Page hidden');
+  });
+</script>
+```
+
+## Text Rendering: `{prop}` vs `set:html`
+
+**Critical decision rule:** Astro's `{expression}` syntax HTML-escapes output. Markdown or HTML in a prop renders as literal characters (`[link](/url/)` appears on screen).
+
+| Prop contains | Rendering | Example |
+|---|---|---|
+| Plain label/title/headline | `{prop}` | `<h2>{title}</h2>` |
+| Inline markdown (bold, links, no paragraphs) | `set:html={mdInline(prop)}` | `<p set:html={mdInline(body)} />` |
+| Block markdown (paragraphs, lists, tables) | `set:html={md(prop)}` | `<div set:html={md(body)}></div>` |
+
+**Rules:**
+1. Never use `{prop}` for body, text, description, answer, content, or paragraphs props — these may contain markdown
+2. Never use `md()` inside a `<p>` tag — `md()` outputs `<p>` tags, creating invalid `<p><p>` nesting
+3. `md()` = block rendering (wraps in `<p>`, supports lists/tables). Use inside `<div>`
+4. `mdInline()` = inline rendering (no wrapping `<p>`). Use inside `<p>` or `<span>`
+5. Labels, headlines, button text, link text → `{prop}` (never contain markdown)
+
+**Import:** `import { md, mdInline } from '../utils/markdown';`
+
+---
+
+## Library: libraries/content-separation-patterns.md
+
+# Content Separation Patterns
+
+## Core Principle
+
+**Content is NEVER inline in components or pages.**
+
+All textual content, links, images, and data are stored in JSON files. Components receive content via props only.
+
+## File Structure
+
+```
+src/
+├── data/                    # Page content as JSON/TS
+│   ├── pages/              # Simple single pages
+│   │   ├── home.json       # Home page content
+│   │   └── about.json      # About page content
+│   ├── services/           # Route family: one file per slug
+│   │   ├── _types.ts       # Shared types
+│   │   ├── _registry.ts    # Slug list + loader via import.meta.glob
+│   │   ├── plumbing-repair.ts
+│   │   └── drain-cleaning.ts
+│   └── shared/             # Shared content
+│       ├── navigation.json # Nav links
+│       └── footer.json     # Footer content
+├── components/             # Presentation only
+│   ├── Header.astro
+│   ├── HeroSection.astro
+│   └── Footer.astro
+└── pages/                  # Composition only
+    ├── index.astro
+    └── about.astro
+```
+
+**IMPORTANT: Data Granularity Rules**
+- One content file per output page route.
+- For dynamic route families (`/services/[slug]/`), one file per slug in a folder.
+- NEVER create "template-level" aggregated bundles like `services.json` or `pages.json`.
+- NEVER create `index.ts` that re-exports all per-page modules (this re-creates a central bundle).
+
+## JSON Data Structure
+
+### Page Content File
+
+**src/data/home.json:**
+```json
+{
+  "meta": {
+    "title": "Home | Acme Corp",
+    "description": "Welcome to Acme Corp - Building the future"
+  },
+  "hero": {
+    "headline": "Welcome to Acme Corp",
+    "subheadline": "Building the future, one product at a time.",
+    "cta": {
+      "text": "Get Started",
+      "href": "/contact"
+    },
+    "backgroundImage": "/media/photos/hero-bg.jpg"
+  },
+  "features": [
+    {
+      "icon": "rocket",
+      "title": "Fast",
+      "description": "Lightning-fast performance"
+    },
+    {
+      "icon": "shield",
+      "title": "Secure",
+      "description": "Enterprise-grade security"
+    },
+    {
+      "icon": "heart",
+      "title": "Reliable",
+      "description": "99.9% uptime guarantee"
+    }
+  ],
+  "testimonials": [
+    {
+      "quote": "Acme transformed our business.",
+      "author": "Jane Doe",
+      "role": "CEO, TechCorp",
+      "avatar": "/media/photos/avatars/jane.jpg"
+    }
+  ],
+  "cta": {
+    "headline": "Ready to get started?",
+    "description": "Join thousands of satisfied customers.",
+    "button": {
+      "text": "Contact Us",
+      "href": "/contact"
+    }
+  }
+}
+```
+
+### Shared Content
+
+**src/data/shared/navigation.json:**
+
+When `_navigation-spec.json` is available from compositions, navigation is hierarchical:
+```json
+{
+  "logo": {
+    "src": "/media/brand/logo.svg",
+    "alt": "Acme Corp"
+  },
+  "desktop": {
+    "items": [
+      { "label": "Home", "href": "/", "type": "link" },
+      { "label": "About", "href": "/about/", "type": "link" },
+      {
+        "label": "Services", "href": "/services/", "type": "dropdown",
+        "groups": [
+          {
+            "header": "Residential",
+            "headerClickable": false,
+            "items": [
+              { "label": "Plumbing", "href": "/services/plumbing/" },
+              { "label": "Electrical", "href": "/services/electrical/" }
+            ]
+          },
+          {
+            "header": "Commercial",
+            "headerClickable": false,
+            "items": [
+              { "label": "HVAC", "href": "/services/hvac/" }
+            ]
+          }
+        ]
+      },
+      { "label": "Contact", "href": "/contact/", "type": "link" }
+    ]
+  },
+  "mobile": {
+    "strategy": "accordion",
+    "items": "inherit"
+  },
+  "footer": {
+    "columns": [
+      {
+        "heading": "Services",
+        "links": [
+          { "label": "Plumbing", "href": "/services/plumbing/" },
+          { "label": "Electrical", "href": "/services/electrical/" }
+        ]
+      },
+      {
+        "heading": "Company",
+        "links": [
+          { "label": "About", "href": "/about/" },
+          { "label": "Contact", "href": "/contact/" }
+        ]
+      }
+    ]
+  },
+  "cta": {
+    "text": "Get Started",
+    "href": "/contact/"
+  }
+}
+```
+
+Fallback (flat) when no `_navigation-spec.json` is available:
+```json
+{
+  "logo": {
+    "src": "/media/brand/logo.svg",
+    "alt": "Acme Corp"
+  },
+  "links": [
+    { "text": "Home", "href": "/" },
+    { "text": "About", "href": "/about" },
+    { "text": "Services", "href": "/services" },
+    { "text": "Contact", "href": "/contact" }
+  ],
+  "cta": {
+    "text": "Get Started",
+    "href": "/contact"
+  }
+}
+```
+
+### Canonical Projection Outputs
+
+Canonical `dataSource` composition sections produce shared datasets from `_navigation-spec.json` during `phases/content-extraction` Step 2.6. They are not writer content and are scoped separately from page-local section data.
+
+| Projection | Source field | Output file | Output shape |
+|---|---|---|---|
+| `county-grouped-cities` | County-parent `desktop.items[].groups[]`, or county-labeled `footer.columns[]` | `src/data/shared/county-grouped-cities.json` | County groups with city link items, typed against the consuming component Props |
+| `flat-link-list` | Extension point only | Not emitted in production | Fixture-only second shape |
+| `category-grouped-services` | Extension point only | Not emitted in production | Reserved for a future service-category consumer |
+
+## Component Pattern
+
+Components receive ALL content via props:
+
+**src/components/HeroSection.astro:**
+```astro
+---
+interface Props {
+  headline: string;
+  subheadline?: string;
+  cta?: {
+    text: string;
+    href: string;
+  };
+  backgroundImage?: string;
+}
+
+const { headline, subheadline, cta, backgroundImage } = Astro.props;
+---
+
+<section
+  class="hero min-h-screen flex items-center justify-center"
+  style={backgroundImage ? `background-image: url(${backgroundImage})` : ''}
+>
+  <div class="container mx-auto px-4 text-center">
+    <h1 class="text-5xl font-bold mb-4">{headline}</h1>
+    {subheadline && <p class="text-xl mb-8">{subheadline}</p>}
+    {cta && (
+      <a href={cta.href} class="btn btn-primary">
+        {cta.text}
+      </a>
+    )}
+  </div>
+</section>
+```
+
+## Page Pattern
+
+Pages import components and data, then compose:
+
+**src/pages/index.astro:**
+```astro
+---
+import Layout from '../layouts/Layout.astro';
+import HeroSection from '../components/HeroSection.astro';
+import FeaturesGrid from '../components/FeaturesGrid.astro';
+import Testimonials from '../components/Testimonials.astro';
+import CallToAction from '../components/CallToAction.astro';
+
+// Import page data
+import homeData from '../data/home.json';
+---
+
+<Layout title={homeData.meta.title} description={homeData.meta.description}>
+  <HeroSection {...homeData.hero} />
+  <FeaturesGrid items={homeData.features} />
+  <Testimonials items={homeData.testimonials} />
+  <CallToAction {...homeData.cta} />
+</Layout>
+```
+
+## Rules
+
+### DO
+- Store all content in `src/data/*.json`
+- Use TypeScript interfaces for props
+- Spread props: `{...data.section}`
+- Import JSON at page level
+- Pass data down to components
+
+### DON'T
+- Hardcode text in components
+- Hardcode text in pages
+- Import JSON in components (except shared)
+- Mix content with presentation
+
+## Benefits
+
+1. **Easy content updates** - Edit JSON, not components
+2. **Content reuse** - Same data in multiple places
+3. **Type safety** - Props validated at build
+4. **CMS-ready** - Replace JSON with API calls
+5. **Translation-ready** - Swap JSON files for i18n
+
+## Advanced: Dynamic Imports with import.meta.glob
+
+For dynamic routes, use `import.meta.glob()` to create a module map that loads exactly one file per page:
+
+**src/data/services/_registry.ts:**
+```typescript
+const modules = import.meta.glob('./*.ts');
+
+export function listServiceSlugs(): string[] {
+  return Object.keys(modules)
+    .filter((p) => !p.endsWith('/_types.ts') && !p.endsWith('/_registry.ts'))
+    .map((p) => p.replace('./', '').replace(/\.ts$/, ''))
+    .sort();
+}
+
+export async function loadServiceBySlug(slug: string) {
+  const key = `./${slug}.ts`;
+  const loader = modules[key];
+  if (!loader) throw new Error(`Unknown service slug: ${slug}`);
+  const mod = await loader();
+  return mod.default;
+}
+```
+
+**Usage in [slug].astro:**
+```astro
+---
+import { listServiceSlugs, loadServiceBySlug } from '../../data/services/_registry';
+
+export async function getStaticPaths() {
+  return listServiceSlugs().map((slug) => ({ params: { slug } }));
+}
+
+const { slug } = Astro.params;
+const data = await loadServiceBySlug(slug);
+---
+```
+
+This keeps data split per page and prevents accidental "import everything" bundles.
+
+### Field Completeness Rule (MANDATORY)
+
+Every field defined in a data file (JSON or TypeScript) MUST be rendered by the consuming page. No silent omissions.
+
+**Metadata exclusions:** The following keys are not render-eligible and should be excluded from completeness checks: `meta`, `seo`, `slug`, `title`, `route`, `pageType`, `type`, `rawSections`, `relatedServices`.
+
+**Verification:** After page assembly, enumerate all top-level keys and `sections.*` sub-keys from each data file, subtract metadata keys, and confirm each remaining key appears in the corresponding page's component props or template.
+
+**Nested section bags:** The completeness rule extends to `sections` objects inside data files. When a composition system declares N sections for a page, every section key must resolve to non-null data at build time. An empty or missing section key that silently renders nothing is a completeness violation — treat it the same as a missing top-level field. For `sections` escape-hatch keys, iterate and match by shape as a constrained fallback — do not rely on key-name alias chains.
+
+**Enforcement:** `verify-composition-coverage.js` enforces this in strict mode (zero orphan keys per page). In non-strict mode, orphan keys produce warnings with percentage diagnostics.
+
+### Composition-Data Vocabulary Contract (MANDATORY)
+
+When a project uses composition-driven template pages (dynamic routes with `_compositions.ts` or composition JSON), a **canonical section-to-data-key mapping** must be the single source of truth for data access. Both the page template and the data files consume this mapping. Ad-hoc per-case key lookups in templates are prohibited.
+
+**Contract rules:**
+
+1. **Single source of truth.** Create a `_section-map.ts` module that maps each composition section type to its data accessor. The template imports this map; the data files use the same keys.
+2. **No ad-hoc switch/case.** Templates must not use per-case switch statements or fallback chains to look up section data. One map, one lookup.
+3. **Canonical key derivation.** Section data keys ARE the metadata section identifiers from wireframes — kebab-case IDs used directly (e.g., `"hero"`, `"service-intro"`, `"faq"`). No heuristic derivation from heading text is needed.
+4. **Vocabulary manifest.** When `_vocabulary-manifest.json` exists in the composition output (emitted by the composition validator), use its canonical keys as the authoritative vocabulary. Data files and templates must match these keys exactly.
+5. **Nested block structure.** Each section entry contains a `blocks[]` array of content units. Section container components render these blocks as child subcomponents. The data structure supports: `data.sections[sectionId].blocks[]` (CUSTOM) or `data[sectionId].blocks[]` (TEMPLATE).
+
+**Anti-patterns:**
+
+- `Record<string, T>` as the data bag type. This defeats type checking — any key is accepted, so mismatches compile without error. Use discriminated union types or explicit per-category interfaces instead:
+  ```typescript
+  // BAD: any key accepted, mismatches invisible
+  sections: Record<string, ServiceSection>
+
+  // GOOD: only declared keys accepted, mismatches caught at compile time
+  interface ServicePageSections {
+    hero: HeroSectionData;
+    services: ServicesListData;
+    faq?: FaqSectionData;  // optional = conditional
+  }
+  ```
+
+- `as any` casts in template data access. This is a signal that the type contract is broken — the template can't prove the data exists, so it casts away the type system. Fix the type contract instead:
+  ```typescript
+  // BAD: broken type contract, silent null at runtime
+  const heroData = (data.sections as any).hero;
+
+  // GOOD: typed accessor from section map
+  import { getSectionData } from '../data/_section-map';
+  const heroData = getSectionData(data, 'hero');
+  ```
+
+### HTML Content in Data Fields
+
+Data fields that contain markdown or HTML require special handling:
+
+| Field pattern | Contains | Rendering |
+|---|---|---|
+| `title`, `label`, `name`, `buttonText` | Plain text | `{prop}` |
+| `body`, `description`, `text`, `content`, `answer` | Markdown (links, bold, lists) | `set:html={mdInline(prop)}` or `set:html={md(prop)}` |
+| `paragraphs[]` | Array of markdown strings | `.map(p => <p set:html={mdInline(p)} />)` |
+
+**Rule:** When adding a new field to a data file, decide at creation time whether it's plain text or markdown. Document this in the data file's TypeScript interface with a JSDoc comment:
+```typescript
+interface ServiceData {
+  title: string;           // Plain text — render with {title}
+  /** Markdown — render with set:html={md(body)} */
+  body: string;
+  /** Markdown — render with set:html={mdInline(p)} */
+  paragraphs: string[];
+}
+```
+
+## Overflow Rendering Pattern
+
+This section owns the detailed overflow and content area class declarations consumed by component/page assembly.
+
+When a section's content is too large to fit gracefully, the overflow goes into a **subsection** below. Subsections are distinct visual regions -- not merged blobs, not unrelated blocks.
+
+- **Every section can have a subsection.** This is expected, designed-for behavior -- not an edge case.
+- **Subsections generally use a surface distinct from the parent.** A neighboring declared background or a related transitional color keeps the subsection visually separate; an identical surface can read as an undifferentiated blob.
+- **Parent decorative boundaries stay visible.** Do not hide bottom rules/bars when a subsection follows. The boundary marks where the section ends and the subsection begins.
+- **OverflowContent is the standard subsection component.** Its `variant` prop controls the subsection background; prefer a variant visually distinct from the parent section's background.
+- **Map-driven overflow styling:** When the component map includes a `contentArea.overflow` specification for a component, use those exact classes for the subsection wrapper, container, and content. The component skill owns the visual treatment; the dev skill owns the trigger decision (whether content actually overflows). When `contentArea.overflow` is absent, apply the neighboring-surface guidance above.
+- **Overflow threshold:** When `contentArea.maxParagraphs` is set, count paragraphs in the content source. If count exceeds `maxParagraphs`, apply overflow treatment. If not set, use visual judgment (existing behavior).
+- **Multi-strategy overflow resolution:** The `contentArea.overflowStrategies` array lists available strategies in priority order. The composition map may override with `section.overflowStrategy`. Resolution order:
+  1. If composition section has `overflowStrategy`: use that specific strategy
+  2. Else if component has `overflowStrategies`: use `overflowStrategies[0]` (default)
+  3. Else: use `"subsection"` (legacy default)
+  Available strategies: `"subsection"` (new visual block with `overflow` classes), `"accordion"` (collapsible `<details>` regions), `"readmore"` (truncate with JS toggle).
+- **Watch for:** a subsection sharing the same background as its parent with no visible boundary between them reads as an undifferentiated blob.
+
+- **Overflow trigger precedence:**
+  1. `section.overflow === false` -> forced off (no overflow regardless of content length)
+  2. `section.overflow === true` -> forced on (always overflow regardless of content length)
+  3. `contentArea.maxParagraphs != null && paragraphCount > maxParagraphs` -> threshold exceeded
+  4. Otherwise -> no overflow
+
+- **Overflow Implementation Pattern:**
+
+  Before splitting, detect content shape:
+  - **Prose paragraphs**: Content is markdown text. Split by `\n\n+` boundaries (default path below).
+  - **Structured items**: Content is sourced from an array of objects with `title`/`heading` + `description`/`body` fields (e.g., FAQ items, feature lists, category entries). Split by item index, not paragraph boundaries. When `maxParagraphs` is set, interpret the threshold as max visible items (e.g., `maxParagraphs: 6` -> show first 6 items inline, overflow the rest).
+
+  For prose content: split source markdown at paragraph boundaries **before** rendering. Never split post-render HTML -- violates Prohibition 6. Partition arrays of content units (preserving all content), then render each partition through `md()`.
+
+  ```astro
+  ---
+  // 1. Read threshold + overflow config from component map
+  const maxParagraphs = componentMap[componentName]?.contentArea?.maxParagraphs;
+  const overflowConfig = componentMap[componentName]?.contentArea?.overflow;
+  const strategies = componentMap[componentName]?.contentArea?.overflowStrategies ?? ['subsection'];
+
+  // 2. Fallback classes when component map has no overflow config (neighboring-surface guidance)
+  const wrapperCls = overflowConfig?.wrapperClasses ?? 'bg-surface-card py-16';
+  const containerCls = overflowConfig?.containerClasses ?? 'max-w-6xl mx-auto px-6';
+  const contentCls = overflowConfig?.contentClasses ?? 'prose prose-lg max-w-3xl text-role-body';
+
+  // 3. Read composition overrides (takes precedence per trigger matrix above)
+  const forceOverflow = section.overflow; // true | false | undefined
+  const strategyOverride = section.overflowStrategy; // string | undefined
+
+  // 4. Split source markdown at paragraph boundaries BEFORE rendering
+  const allParagraphs = rawMarkdown.split(/\n\n+/);
+
+  const shouldOverflow =
+    forceOverflow === true ||
+    (forceOverflow !== false &&
+      maxParagraphs != null &&
+      allParagraphs.length > maxParagraphs);
+
+  // 5. Partition content units (preserves ALL content -- no truncation)
+  //    When forced on (forceOverflow === true) and no threshold set,
+  //    split at midpoint so overflow subsection is guaranteed non-empty.
+  const splitIndex = shouldOverflow
+    ? (maxParagraphs ?? Math.ceil(allParagraphs.length / 2))
+    : allParagraphs.length;
+  const mainParagraphs = allParagraphs.slice(0, splitIndex);
+  const overflowParagraphs = allParagraphs.slice(splitIndex);
+
+  // 6. Resolve strategy: composition override > component default > "subsection"
+  const strategy = strategyOverride ?? strategies[0] ?? 'subsection';
+
+  // Section background is three-state: omitted/"" inherits (no class),
+  // "<name>" emits bg-surface-<name>, component_owned emits nothing.
+  const sectionCls = typeof section.background === 'string' && section.background
+    ? `bg-surface-${section.background.replace(/^bg-surface-/, '')}`
+    : '';
+
+  // 7. Render each partition through md() separately
+  const mainHtml = md(mainParagraphs.join('\n\n'));
+  const overflowHtml = overflowParagraphs.length
+    ? md(overflowParagraphs.join('\n\n'))
+    : '';
+  ---
+
+  <!-- 8. Main section renders mainHtml + inline overflow strategies -->
+  <section class={`${sectionCls} text-role-body`}>
+    <div class="max-w-3xl mx-auto px-6">
+      <Fragment set:html={mainHtml} />
+
+      {/* Inline strategies render within the parent section */}
+      {overflowHtml && strategy === 'accordion' && (
+        <details class="mt-8 border-t pt-4">
+          <summary class="cursor-pointer font-medium">Read more</summary>
+          <div class={contentCls}>
+            <Fragment set:html={overflowHtml} />
+          </div>
+        </details>
+      )}
+
+      {overflowHtml && strategy === 'readmore' && (
+        <div data-readmore class="mt-8">
+          <div
+            id="overflow-content"
+            class={`${contentCls} hidden`}
+            data-readmore-content
+            aria-hidden="true"
+          >
+            <Fragment set:html={overflowHtml} />
+          </div>
+          <button
+            type="button"
+            data-readmore-toggle
+            aria-expanded="false"
+            aria-controls="overflow-content"
+            class="text-role-link font-medium underline"
+          >
+            Read more
+          </button>
+        </div>
+      )}
+    </div>
+  </section>
+
+  <!-- 9. Subsection strategy renders as a separate visual block below -->
+  {overflowHtml && strategy === 'subsection' && (
+    <section class={`${wrapperCls} text-role-body`}>
+      <div class={containerCls}>
+        <div class={contentCls}>
+          <Fragment set:html={overflowHtml} />
+        </div>
+      </div>
+    </section>
+  )}
+  ```
+
+  Readmore JS contract: the toggle script must flip `aria-expanded` on the button, toggle `aria-hidden` and `hidden` on the content `div`, and update button text between "Read more" / "Show less".
+
+  **Structured content overflow:** When overflow content is structured items (e.g., FAQ items, feature entries -- arrays with `title` + `description` fields), do not flatten to prose paragraphs. Instead, split by item index and render each item preserving its structure:
+  - `"accordion"`: Each overflow item becomes a `<details>` element -- item title in `<summary>`, item description/body in the disclosure content. Use the component's typography classes for visual consistency.
+  - `"readmore"`: Show first N items inline. Remaining items are hidden behind a toggle. All items use the same item template (title + description markup).
+  - `"subsection"`: Render overflow items in a separate visual block using `contentArea.overflow` classes. Items keep their title/description structure -- do not merge into a prose block.
+
+  Notes:
+  - Partitioning content-unit arrays with `.slice()` is allowed -- it preserves all content across partitions (no truncation). See Prohibition 6 clarification.
+  - `set:html` requires `md()` -- same sanitization invariant as Step 3b.
+  - Prefer an overflow wrapper surface distinct from the parent section's. The fallback classes (`bg-surface-card`, semantic role-bearing prose) are a safety net -- component map overflow config should always be preferred.
+
+#### Content Rendering Pattern: `md()` + `contentAreaClasses`
+
+Mode A (composition maps present) uses structured section-ID entries with `blocks[]` and typed props. Mode B (no composition maps) may store raw markdown in `rawSections`. In both modes, markdown-bearing values render via `md()` + `set:html` with `contentAreaClasses`; no intermediate rendering abstraction.
+
+**Required: Create `src/utils/inner-content-styles.ts`:**
+
+```typescript
+// src/utils/inner-content-styles.ts
+// Tailwind child selectors that counteract Preflight CSS reset on ALL elements md() can produce.
+// MUST be applied to every <div set:html={md(...)}> container.
+
+export const contentAreaClasses = [
+  'text-role-body',
+  // Paragraphs
+  '[&>p]:mb-4 [&>p:last-child]:mb-0',
+  // Headings
+  '[&>h3]:text-xl [&>h3]:font-semibold [&>h3]:mt-6 [&>h3]:mb-3 [&>h3]:text-role-heading',
+  '[&>h4]:text-lg [&>h4]:font-semibold [&>h4]:mt-4 [&>h4]:mb-2 [&>h4]:text-role-heading',
+  // Lists
+  '[&>ul]:list-disc [&>ul]:pl-6 [&>ul]:mb-4',
+  '[&>ol]:list-decimal [&>ol]:pl-6 [&>ol]:mb-4',
+  '[&_li]:mb-2',
+  // Blockquote
+  '[&>blockquote]:border-l-4 [&>blockquote]:border-primary/30 [&>blockquote]:pl-4 [&>blockquote]:italic [&>blockquote]:text-role-muted [&>blockquote]:mb-4',
+  // Table
+  '[&>table]:w-full [&>table]:mb-4 [&_th]:border [&_th]:px-3 [&_th]:py-2 [&_th]:bg-surface-elevated [&_th]:text-role-body [&_td]:border [&_td]:px-3 [&_td]:py-2',
+  // Horizontal rule
+  '[&>hr]:my-6 [&>hr]:border-border',
+  // Links
+  '[&_a]:underline [&_a]:text-role-link',
+  // Strong
+  '[&_strong]:font-semibold',
+].join(' ');
+
+// Compact variant for FAQ answers and other tight contexts
+export const contentAreaClassesTight = [
+  'text-role-body',
+  '[&>p]:mb-3 [&>p:last-child]:mb-0',
+  '[&>h3]:text-lg [&>h3]:font-semibold [&>h3]:mt-4 [&>h3]:mb-2',
+  '[&>h4]:text-base [&>h4]:font-semibold [&>h4]:mt-3 [&>h4]:mb-1',
+  '[&>ul]:list-disc [&>ul]:pl-5 [&>ul]:mb-3',
+  '[&>ol]:list-decimal [&>ol]:pl-5 [&>ol]:mb-3',
+  '[&_li]:mb-1',
+  '[&>blockquote]:border-l-4 [&>blockquote]:border-primary/30 [&>blockquote]:pl-3 [&>blockquote]:italic [&>blockquote]:text-role-muted [&>blockquote]:mb-3',
+  '[&>table]:w-full [&>table]:mb-3 [&_th]:border [&_th]:px-2 [&_th]:py-1 [&_td]:border [&_td]:px-2 [&_td]:py-1',
+  '[&>hr]:my-4 [&>hr]:border-border',
+  '[&_a]:underline [&_a]:text-role-link',
+  '[&_strong]:font-semibold',
+].join(' ');
+```
+
+**Required: Add `mdInline()` to `src/utils/markdown.ts`:**
+
+```typescript
+import { marked } from 'marked';
+import sanitizeHtml from 'sanitize-html';
+
+/** Block-level markdown -> sanitized HTML. Produces <p>, <ul>, <h3>, etc. */
+export function md(input: string): string {
+  const raw = marked.parse(input, { async: false }) as string;
+  return sanitizeHtml(raw, {
+    allowedTags: sanitizeHtml.defaults.allowedTags.concat(['img']),
+    allowedAttributes: {
+      ...sanitizeHtml.defaults.allowedAttributes,
+      img: ['src', 'alt', 'width', 'height'],
+    },
+  });
+}
+
+/** Inline markdown -> sanitized HTML. No wrapping <p>. Use inside <li>, <span>, <td>. */
+export function mdInline(input: string): string {
+  const raw = marked.parseInline(input, { async: false }) as string;
+  return sanitizeHtml(raw, {
+    allowedTags: sanitizeHtml.defaults.allowedTags.concat(['img']),
+    allowedAttributes: {
+      ...sanitizeHtml.defaults.allowedAttributes,
+      img: ['src', 'alt', 'width', 'height'],
+    },
+  });
+}
+```
+
+**Hard rules:**
+1. Every `set:html` receiving a `Markdown`-typed value MUST wrap it in `md()`. No exceptions.
+2. Every `<div set:html={md(...)}>` MUST include either the component's `contentArea.proseClasses` from the map OR `contentAreaClasses` as fallback (Tailwind Preflight Antidote). When the component map entry has a `contentArea` field, use its `proseClasses` value. When absent, import and spread `contentAreaClasses`. Never hand-write child selectors inline.
+3. NEVER use `<p set:html={md(...)}>` -- `md()` produces `<p>` tags, creating invalid nested `<p><p>...</p></p>`. Always use `<div>`.
+4. Use `mdInline()` for inline contexts (`<li>`, `<span>`, `<td>`, inside existing `<p>`) where wrapping `<p>` tags are unwanted.
+
+**Usage -- rendering a section with map-specified prose classes:**
+```astro
+---
+import { md } from '../utils/markdown';
+
+const { service } = Astro.props;
+// proseClasses from component map's contentArea.proseClasses
+const proseClasses = "prose prose-lg max-w-3xl text-role-body prose-headings:text-role-heading prose-a:text-role-link";
+---
+
+{service.rawSections['Service Intro'] && (
+  <section class="bg-surface-base text-role-body">
+    <h2 class="text-role-heading">{service.serviceIntro.heading}</h2>
+    <div class={proseClasses}
+         set:html={md(service.rawSections['Service Intro'])} />
+  </section>
+)}
+```
+
+**Usage -- fallback when no `contentArea` in map:**
+```astro
+---
+import { contentAreaClasses } from '../utils/inner-content-styles';
+import { md } from '../utils/markdown';
+
+const { service } = Astro.props;
+---
+
+{service.rawSections['Service Intro'] && (
+  <section class="bg-surface-base text-role-body">
+    <h2 class="text-role-heading">{service.serviceIntro.heading}</h2>
+    <div class={`max-w-3xl w-full ${contentAreaClasses}`}
+         set:html={md(service.rawSections['Service Intro'])} />
+  </section>
+)}
+```
+
+**Usage -- FAQ answers (compact spacing):**
+```astro
+---
+import { contentAreaClassesTight } from '../utils/inner-content-styles';
+import { md } from '../utils/markdown';
+---
+
+<div class={contentAreaClassesTight} set:html={md(faq.answer)} />
+```
+
+**Usage -- list items (inline markdown, no wrapping `<p>`):**
+```astro
+<ul class="list-disc pl-6">
+  {items.map(item => <li set:html={mdInline(item)} />)}
+</ul>
+```
+
+---
+
+## Docs declarations
+
+- library: astro
+  query: upgrade and configuration
+  version_source: installed:astro
+  source_url: https://docs.astro.build/en/upgrade-astro/
+- library: svelte
+  query: component API and hydration
+  version_source: installed:svelte
+- library: tailwindcss
+  query: plugin registration
+  version_source: installed:tailwindcss
+- library: @astrojs/sitemap
+  query: sitemap integration configuration
+  version_source: installed:@astrojs/sitemap
+
+---
+
+## Subroutine: phases/content-extraction
+
+---
+name: phases/content-extraction
+parent_skill: dev-build-astro
+version: "1.0.0"
+description: |
+  Extract all content from mockup to JSON data files. Includes writer content
+  integration for local-business-website blueprint.
+inputs:
+  required:
+    - key: component_map
+      type: object
+      description: "Output from mockup-analysis subroutine"
+  optional:
+    - key: offer_slug
+      type: string
+      description: "Bound offer slug (join mode). Data outputs write under src/offers/<slug>/data/ and public assets under public/offers/<slug>/; src/data/shared/ stays read-only. When absent, paths are unchanged."
+    - key: mockup_path
+      type: path
+      description: "Path to HTML mockup (content source if no writer)"
+    - key: writer_content_path
+      type: path
+      description: "Path to writer deliverables folder"
+    - key: composition_maps_path
+      type: path
+      description: "Path to composition maps directory (JSON files from design-create-compositions)"
+    - key: meta_mapping_path
+      type: path
+      description: "Path to seo-planning meta-mapping.md (authoritative source for meta.title/meta.description)"
+    - key: media_manifest_path
+      type: path
+      description: "Path to media manifest JSON (photo-to-page mapping)"
+    - key: media_manifest_mode
+      type: enum
+      values: [require, skip]
+      description: "require or skip. Passed through to media-asset-integration."
+    - key: media_path
+      type: path
+      description: "Path to user-provided photos directory. Passed through to media-asset-integration."
+    - key: team_data_path
+      type: path
+      description: "Path to structured team JSON (provider-location assignments)"
+outputs:
+  - key: data_directory
+    type: path
+    description: "src/data/ directory populated with per-page JSON/TS content files, shared content files, type definitions, and registry"
+  - key: coverage_report
+    type: object
+    description: "Post-extraction function-check report with named findings per unit"
+---
+
+# Subroutine: phases/content-extraction
+
+## Purpose
+
+Extract all content from mockup to JSON data files. Includes writer content integration for local-business-website blueprint.
+
+## When to Use
+
+Invoke after mockup-analysis (Phase 3). This covers Phase 4 and Phase 4C of dev-build-astro.
+
+## Execution Model: Three-Phase Split
+
+Content extraction uses a pre-pass → batch → finalize model when processing multiple pages:
+
+1. **Sequential pre-pass** (`prep/shared-data-prepass`): Navigation extraction, parity verification, derived canonical dataset generation, meta-mapping lookup generation, and site-chrome generation. Single-writer — produces `src/data/shared/navigation.json`, `src/data/shared/site-chrome.json`, canonical `src/data/shared/<projection>.json` or `src/data/shared/<projection>--<variant>.json` datasets, and `src/data/shared/meta-lookup.json` when `meta_mapping_path` is present.
+2. **Batch execution** (Steps 2, 3, 4): Per-page content extraction. Each batch agent processes a subset of pages, writing only page-local data files. Uses `prep/compute-content-batch-assignments` for partitioning and `dev-extract-batch` workers for execution.
+3. **Sequential finalize** (Steps 5 and 6): Media-asset-integration and team-data-integration. Single-writer — writes to shared artifacts (`team-directory.json`, per-service/per-location files). Uses the `data-extraction-finalize` route.
+
+For small page counts (< 3 pages), all steps may run sequentially in a single agent context; the pre-pass outputs are still produced by `prep/shared-data-prepass` first.
+
+Canonical `dataSource` entries are generated by the pre-pass: after navigation extraction/parity and before page-parallel extraction, `prep/shared-data-prepass` produces derived canonical datasets such as `src/data/shared/county-grouped-cities.json`, route projection datasets such as `src/data/shared/service-family-routes.json`, and variant files such as `src/data/shared/location-family-routes--plumbing.json`.
+
+### Offer-Scoped Paths
+
+When `offer_slug` is bound, the offer data root `src/offers/<slug>/data/` replaces `src/data/` everywhere in this document: pre-pass outputs and the `PREPASS_OUTPUT_MISSING` consumption check read `src/offers/<slug>/data/navigation.json` and `src/offers/<slug>/data/site-chrome.json`, canonical datasets and `meta-lookup.json` resolve under `src/offers/<slug>/data/`, and page data writes to `src/offers/<slug>/data/pages/` and `src/offers/<slug>/data/<family>/`. Public assets the run emits resolve under `public/offers/<slug>/`. `src/data/shared/` is read-only for the offer run, and batch workers honor each batch's `output_dir`. When `offer_slug` is absent, every path in this document applies unchanged.
+
+Meta mapping is also a pre-pass output: after canonical dataset generation and before page-parallel extraction, `prep/shared-data-prepass` generates a route-keyed meta lookup from `meta_mapping_path`. Page workers MUST NOT rewrite shared artifacts produced by the pre-pass.
+
+## Input
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `mockup_path` | string | No | Path to HTML mockup (content source if no writer) |
+| `writer_content_path` | string | No | Path to writer deliverables folder |
+| `composition_maps_path` | string | No | Path to composition maps directory (JSON files from design-create-compositions) |
+| `meta_mapping_path` | string | No | Path to seo-planning meta-mapping.md (authoritative source for meta.title/meta.description) |
+| `component_map` | object | Yes | Output from mockup-analysis subroutine |
+| `offer_slug` | string | No | Bound offer slug (join mode); scopes data output to `src/offers/<slug>/data/` and public assets to `public/offers/<slug>/` |
+| `media_manifest_path` | string | No | Path to media manifest JSON (photo-to-page mapping) |
+| `media_manifest_mode` | enum | No | `require` or `skip`. Passed through to media-asset-integration. |
+| `media_path` | string | No | Path to user-provided photos directory. Passed through to media-asset-integration for image variant selection. |
+| `team_data_path` | string | No | Path to structured team JSON (provider-location assignments) |
+
+## Process
+
+### Step 1: Determine Content Authority
+
+**Authority Model:**
+- If `mockup_path` provided: Mockup is canonical; writer deliverables are reference only
+- If `mockup_path` is `none` and `writer_content_path` provided: Writer deliverables are canonical
+- If both provided and disagree: HALT for reconciliation
+
+**Composition Maps Consumption (when `composition_maps_path` provided):**
+
+When composition maps are available, use them to guide content structure:
+- **CUSTOM pages:** Read `composition_maps_path/custom/[slug].json` to understand section-to-component mapping. Structure the data file to match composition section order.
+- **Named template types:** Read `composition_maps_path/templates/[type].json` to understand content area structure. Structure data files to match template content sections.
+- **SECONDARY pages:** No composition map — extract content as a single prose block.
+
+The composition JSON's `content_source` or `content_mapping` fields indicate which written content sections map to which data keys. Use these to structure the JSON data files so page assembly can wire them directly to component props.
+
+### Pre-pass Outputs (Read-Only Consumption)
+
+The single-writer pre-pass `prep/shared-data-prepass` owns all shared artifacts under `src/data/shared/` and runs before any batch:
+
+- `src/data/shared/navigation.json` — structured navigation (extraction + parity)
+- `src/data/shared/site-chrome.json` — header, footer, logo, and contact chrome
+- `src/data/shared/<projection>.json` / `src/data/shared/<projection>--<variant>.json` — derived canonical datasets
+- `src/data/shared/meta-lookup.json` — route-keyed meta lookup (only when `meta_mapping_path` was provided)
+
+**Consumption check (blocking):** `navigation.json` and `site-chrome.json` must exist before batch execution begins. If either is absent: `HALT: PREPASS_OUTPUT_MISSING — run prep/shared-data-prepass before content extraction.`
+
+The logo path is read from `site-chrome.json` (`logo.src`, or the `{ "type": "text", "text": ... }` form). Do not hardcode a logo path in page data files.
+
+> **Concurrency note:** Page workers MUST NOT rewrite shared artifacts produced by the pre-pass — `navigation.json`, `site-chrome.json`, canonical `<projection>[--<variant>].json` datasets, or `meta-lookup.json`.
+
+### Step 2: Extract Content to JSON
+
+**Pattern:** One content file per output page route.
+
+**Directory structure:**
+```
+src/data/
+├── pages/
+│   ├── home.json
+│   ├── about.json
+│   └── contact.json
+├── services/
+│   ├── _types.ts
+│   ├── _registry.ts
+│   ├── plumbing.ts
+│   └── electrical.ts
+└── shared/
+    ├── navigation.json
+    └── footer.json
+```
+
+**Rules:**
+- One content file per output page route
+- Use `src/data/pages/<routeKey>.json` for simple pages
+- Use `src/data/<family>/<slug>.{ts,json}` for route families
+- Shared content in `src/data/shared/*`
+- Structure matches component props
+- No hardcoded text in components
+- Copy content verbatim (no paraphrasing)
+- If `src/data/shared/meta-lookup.json` exists and the normalized output route matches a lookup entry, set `data.meta.title` and `data.meta.description` verbatim from that lookup entry. The lookup is the absolute authority for those two fields and overrides writer content, mockup content, composition values, or Step 1 content-authority outcomes. No lookup file or no normalized route match leaves current extraction behavior unchanged.
+- Normalize the output route before lookup by lowercasing, stripping fragments, retaining the leading slash, and trimming trailing slashes except `/`.
+- Emit `WARN: META_PLAN_OVERRIDE:<route>` once per overridden field when the mapping value differs from the value extraction would otherwise have written. Continue execution; this is not a HALT path.
+
+**TypeScript data module vocabulary contract:**
+- When producing `.ts` data modules with `sections` bags, section keys MUST match the canonical vocabulary. If `_vocabulary-manifest.json` exists in the composition output, use its `canonicalDataKey` values as the authoritative key names — every row is keyed by the section's resolved consumer ID. Data files that use different keys will fail the composition-coverage verification gate.
+- Entries with `source: "canonical"` are not writer-content keys. Their `src/data/shared/<projection>.json` or `src/data/shared/<projection>--<variant>.json` files are generated by `prep/shared-data-prepass`; do not expect page-local writer content for those sections.
+- `as any` casts when accessing section data indicate a broken type contract between the composition declarations and the data file types. Fix the type definitions to match the canonical vocabulary instead of casting away the type system.
+- Prefer explicit per-category interfaces over `Record<string, T>` for section data types. `Record<string, T>` accepts any key and defeats compile-time mismatch detection.
+
+### Step 3: Writer Content Integration (if applicable)
+
+When `writer_content_path` is provided:
+
+1. **Verify Writer Deliverables**
+   - Check path exists
+   - Read `manifest.yaml`
+   - Verify status is "complete"
+
+2. **Scan Content Structure**
+   - Process ALL pages in manifest
+   - Resolve page markdown paths
+   - Extract route, slug, page_type
+
+3. **Parse Markdown Sections (Two-Level)**
+   - Before parsing sections, truncate deliverable body at `<!-- METADATA -->` delimiter per the framework deliverable metadata boundary convention. Fallback: if no delimiter found, truncate at the first `## ` heading matching the canonical fallback patterns in `_shared/constants/metadata-boundary.json`. Writer metadata must never enter parsed sections.
+   - Parse YAML frontmatter
+   - **Level 1 — Section boundaries:** Parse `<!-- section: {id} -->` metadata markers (see `_shared/constants/section-markers.json`). Each marker starts a new section. The section ID is the canonical key.
+   - **Level 2 — Content unit boundaries:** Within each section, identify content units using multiple signals: H3 headings (strongest), repeated list structures (3+ similar items), repeated blockquote + attribution patterns, markdown tables, bold-lead paragraph patterns, and numbered sequences. Each content unit is a structured block with optional heading text + body content.
+   - Store in `sections` map: `sections[sectionId] = { blocks: [{ heading, content, shape }] }`
+   - Hero sections treat the first H1 as the section heading source. Preserve that H1 text for projection into the structured entry's top-level `heading` field, and strip the H1 line from section content before unit splitting; it must never leak into the display line or body.
+
+   **Mode A — Composition-Driven Extraction** (MANDATORY when `composition_maps_path` is provided):
+
+   > When `composition_maps_path` is provided, this is the **only** extraction path. There is no fallback to raw-only extraction. Mode A and Mode B are mutually exclusive.
+
+   1. Parse all sections via metadata markers into the two-level `sections` map first
+   2. Read the composition JSON for this page, branching by schema:
+      - `composition-v1` (CUSTOM): iterate `sections[]`, resolve via `content_source` (one section ID, an ordered non-empty list of section IDs, or the reserved `"props"` marker)
+      - `template-composition-v1` (TEMPLATE): iterate `contentArea.sections[]`, resolve via `content_mapping` (same three forms), respect `conditional` flag
+      - A list declaration names multiple writer sections consumed by one component entry: parse each listed source separately (keeping heading and unit boundaries), then concatenate the source groups in declared order into the single entry. An explicit `consumer` field (kebab-case) overrides the entry's data key and is required for multi-source and props-only sections; without it the consumer ID is the single listed source ID.
+      - `"props"` is a props-only marker, not a writer ID: the section consumes no writer source and still emits a normal entry (`sectionId` = consumer ID, `parseStatus: "structured"`, `blocks[]` possibly empty, composition `props` merged per Step 3b). Required-field validation (Step 3c) runs on it, so an empty stats payload fails `SECTION_FIELD_EMPTY`.
+   3. For each composition section: resolve section ID → `sections[id]` → write the component entry from the normalized sources, the component Props, overrides, and image bindings → store result by page type:
+      - **CUSTOM pages** → `sections[consumerId]` with nested `blocks[]` array (e.g., `data.sections.hero.blocks`) when a `content_source` has exactly one consumer.
+      - **CUSTOM N:1 writer sources** → before projection, group composition sections by each listed `content_source` (a multi-source consumer belongs to every listed source's group). When one source has multiple consumers, match each consumer's `props.eyebrow` first and `props.heading` second against that source section's H3 content-unit headings using the match-normalization rule in `kit/contracts.md` Section C. Project only the matched H3 unit into that consumer entry, store it at `<content_source>--<slug>` (or the section's `consumer` ID when declared), and set `entry.sectionId` to the resolved key. This derivation applies within a single listed source.
+      - **TEMPLATE pages** → `data[consumerId]` with nested `blocks[]` array (e.g., `data.hero.blocks`)
+      Every composition section must produce an entry with `sectionId`, `parseStatus` (`"structured"`), `blocks` array, and `component` (the `comp-*` ID from the composition). Each block has optional `heading`, `content`, and `shape`. For a section declared as role `hero`, project the section's H1 text into the structured entry's top-level `heading` field before required-field validation runs.
+      The agent chooses the entry structure its content needs; there is no shape cross-check against the declared role. A form question the agent cannot resolve (structure choice, mapping, position) is recorded as a finding in the log frontmatter `findings[]` for the owning agent to fix or ask about, never a halt. Absent conditional sections keep the existing INFO skip path.
+   3b. **Composition-override merge** (when the composition section has `props` or `images`):
+      After the structured entry is produced from content parsing, apply composition overrides:
+      - If the composition section has `props`: for each key in `props`, set or overwrite the corresponding key in the structured section entry. Precedence: `composition props > parsed content > component fallback`.
+      - If the composition section has `images`: preserve the entire `images` array as a stable field on the structured section entry (for example, `entry.images = compositionSection.images`). Do not flatten or rename slots into synthetic top-level keys.
+      - TEMPLATE pages (`template-composition-v1`, scripted via `extract-template-family.ts`): a `media_path` authored on the shared template section is an inert placeholder and never reaches member data. The member's image binding comes from `assignment-manifest.json` beside `templates/`: resolve `slots[]` by `page = <member unit_id>, section = <consumer id>, slot` and set `media_path` to `assigned.source_identity`. A declared slot with no manifest entry emits no `media_path`. This keeps each member bound to its own assignment; no single photo can fan out to every entity.
+      - If neither `props` nor `images` is present on the composition section: no-op.
+      This step is distinct from content parsing. It applies after the content-derived entry exists and before the data file is written. On the CUSTOM N:1 path, the `props.eyebrow`/`props.heading` value used for slice derivation is consumed once by Step 3 and must not be reinterpreted as a second content selector during override merge.
+      Exception (hero display values): for a section declared as role `hero`, when the binding declares `subheadline` or `body` as a writer ref and the parsed writer value is empty, leave it empty — do not fill it from composition `props`. The missing value fails required-field validation with its name; props never replace a missing writer line.
+      **Logging:** When a composition-override merge is applied, record in the execution log: `COMPOSITION_OVERRIDE: Section [sectionId] on [page] - [N] prop overrides, [M] image slots preserved.`
+   3c. **Required-field validation**:
+      After the composition-override merge, two required-field checks run. First, each field in the role's shape-defining `required_fields[]` from `.claude/skills/_shared/schemas/section-shape-contract.ts` (read the role from `content_atoms[].role` in atom mode or top-level `shape` in legacy mode) is checked against the structured section entry's top-level field of the same name; if it is missing or normalizes to an empty string, HALT with `SECTION_FIELD_EMPTY:<page>/<sectionId>:<role>:<field>`. Second, every prop in the composition section's `binding.shown` resolves through the binding: bound in `binding.props` as a literal or a `ref` against declared `sources`, resolving non-blank (block-carried values count). A shown prop missing from `binding.props`, or resolving blank, HALTs with `SECTION_FIELD_EMPTY:<page>/<sectionId>:shown:<field>`.
+      This check runs after composition overrides so approved composition `props` can satisfy required fields, and before Step 4 data-file write so invalid hero sections never reach `src/data/`. Exception: composition `props` cannot satisfy a dataSource-owned defining prop — for a section whose declared role is `related-links`, `props.links` never satisfies the required `links` field; `links` values come only from the `related-page-routes` canonical projection, and the composition-coverage verifier blocks `props.links` on both writer-bound and dataSource-bound sections.
+   4. For unresolved non-conditional sections: **HALT** with `UNRESOLVED_CONTENT_SOURCE` naming the absent source IDs. A multi-source section with some sources present and some absent is never a skip — same HALT naming the absent IDs. A props-only section never halts on source absence (it declares no source).
+   5. For conditional sections with every listed source absent: skip with INFO log
+   6. Emit WARN for parsed section IDs that no composition section references (orphan content)
+   7. **HALT** with `COMPOSITION_IGNORED` if any composition-driven page produces zero structured entries.
+   8. **Block Detection Gap finding:** After extracting content units for a section, if ALL of the following are true: (a) page is CUSTOM (composition JSON `pageType: "CUSTOM"`), (b) extraction found <= 1 content unit (no block structure), (c) raw markdown has paragraph_count >= 2 OR list_item_count >= 2 — record a finding: `BLOCK_DETECTION_GAP: Section [sectionId] on [page] has [N] paragraphs / [M] list items but no block structure detected.` A flat section against a structured role is a form question for the owning agent, never a halt.
+   9. For CUSTOM N:1 groups: if any consumer cannot be matched, if there are fewer H3 content units than consumers, or if two consumers derive the same key, **HALT** with `N1_SOURCE_UNRESOLVED` listing all unmatched consumers and the full available H3 heading set. If a source has extra H3 units after all consumers match, emit an orphan WARN. On success, emit `N1_SOURCE_SLICED` with source, consumer count, and derived keys.
+
+   See `kit/contracts.md` for the component-to-parser registry, data file output schema, and key derivation precedence rules.
+
+   **Mode B — Legacy Extraction** (only when `composition_maps_path` is NOT provided): `rawSections` only, current behavior unchanged. Mode B is for projects that do not use composition maps (e.g., simple blueprints without a design phase). It is NOT a fallback for composition projects.
+
+4. **Create Per-Page Data Files**
+   - One module per page/slug
+   - NEVER create centralized bundles
+   - Use `_registry.ts` for dynamic loading
+
+### Step 4: Check Extracted Entries
+
+After creating data files, run the post-extraction function check (`scripts/check-extracted-entries.js`) on the working files. Media and team integration still update these files in Steps 5 and 6. After those integrations, `finalize/coverage.md` Step 4 checks the final files and saves the approved revision. The mirror at `<data-root>/_approved/` preserves relative paths and is what downstream phases read: page assembly imports from `_approved/`, never the working tree.
+
+Re-extraction never overwrites the mirror silently: after integrations, run `scripts/approved-page-data.js diff --root <data-root>` to show changed, new, and removed files as a unified drift report, resolve the drift, and rerun the post-extraction check before approving the final revision. There is no identical-regeneration promise — byte-equality is reported, never gated.
+
+### Step 5: Media Asset Integration
+
+Execute the `phases/media-asset-integration` subroutine with inputs `media_manifest_path`, `media_manifest_mode`, and `media_path`.
+
+All three inputs are passed through from the parent `dev-build-astro` handoff. `media_path` is used only for image variant selection; media byte provisioning is owned by `phases/site-media-publish`.
+
+See: [`phases/media-asset-integration.md`](./media-asset-integration.md) for full process (condition check, security validation, semantic safety, photo mapping, provenance review, and reporting).
+
+### Step 6: Team Data Integration (if applicable)
+
+When `team_data_path` is provided:
+
+1. **Validate team data**
+   - Check path exists and is valid JSON
+   - Verify `$schema` is `team-data-v1`
+   - If absent → no-op + `INFO: No team data provided — skipping provider integration`
+   - If present but invalid → `HALT: INVALID_INPUT: team_data_path`
+
+2. **PII denylist check (BLOCKING)**
+   - Scan all keys and values in the JSON
+   - **HALT** if any key matches (case-insensitive): `license`, `dea`, `npi`, `email`, `phone`, `ssn`
+   - The Escribe CSV (clinical credentialing) MUST NOT be consumed
+
+3. **Safe path check on imageSrc (BLOCKING)**
+   - Scan all `imageSrc` values
+   - **HALT** if any matches: `https?:`, `//`, `data:`, `javascript:`, `../`
+
+4. **Map to page data**
+   - Filter providers by `locations` array for each location data file
+   - Write `src/data/shared/team-directory.json` with full provider arrays
+
+**Subroutine:** `_shared/subroutines/prep/parse-team-csv.md`
+
+## Output
+
+- `src/data/` directory populated with:
+  - Per-page JSON/TS content files
+  - Shared content files
+  - Type definitions
+  - Registry for dynamic loading
+- Coverage report
+
+## Validation
+
+- [ ] No `pages.json` centralized bundle
+- [ ] No `services.ts` centralized bundle
+- [ ] Per-page data files exist for all routes
+- [ ] Content is verbatim from source (no paraphrasing)
+- [ ] Post-extraction function check passes with zero findings; final approval follows integrations in finalize/coverage
+- [ ] Media manifest consumed (if provided): `galleryImages` populated in service data files
+- [ ] Media manifest security: no external URLs or path traversal in image paths
+- [ ] Team data consumed (if provided): providers mapped to location data files
+- [ ] Team data security: no PII denylist fields in output, no unsafe imageSrc paths
+- [ ] When `offer_slug` is bound, all data writes landed under `src/offers/<slug>/data/`, public assets under `public/offers/<slug>/`, and `src/data/shared/` was left read-only
+
+## Prohibited Patterns
+
+**NEVER create:**
+- `src/data/pages.json`
+- `src/data/services.ts` or `services.json`
+- `public/data/services.json`
+- `src/data/<family>/index.ts` that re-exports all modules
+
+---
+
+## Log facts
+
+# Log facts contract
+
+Machine facts live in the log frontmatter. The log body is free prose: headings, Coverage lines, and Route lines in the body are ignored.
+
+## Frontmatter keys
+
+- `skill` (required): the dispatched skill name.
+- `result` (required): terminal outcome, one of `DONE|PARTIAL|FAILED`, case-insensitive and trimmed on read.
+- `coverage` (required): `complete`, or a mapping `{ residue: [<obligation>, ...] }` naming each obligation the run did not execute. The obligations list must be non-empty.
+- `units` (optional, default []): one entry per dispatched unit, `{ unit_id, result, outputs?, findings? }`. `result` is exactly one of `done|failed|not_run`. `outputs` and `findings` are string lists, default []. A dispatch with units must list every dispatched unit_id exactly once: `done` means performed and reported (including a review with a negative judgment), `failed` means attempted and not finished, `not_run` means not performed. The `units` key must match the dispatched unit set exactly: a dispatch whose handoff carries no `work.items` lists `units: []` or omits the key; invented ids fail `log-facts unresolved`.
+- `inventory` (optional, default []): string list of dynamic output paths the run produced — each entry is a literal repo path, never a pattern.
+- `local_plans` (optional, default []): string list of subroutine ids actually used; each id must resolve to `.claude/skills/<skill>/subroutines/<id>.md` or `.claude/skills/<skill>/subroutines/<id>/SKILL.md`.
+
+## Contradiction rules
+
+- `coverage: complete` contradicts `result: PARTIAL` (a completed route cannot report a partial outcome); `result: FAILED` with complete coverage is a ran-everything-but-failed outcome, not residue.
+- `coverage: { residue: [...] }` requires `result: PARTIAL`.
+- `status` (when present) mirrors `result`: success=DONE, partial=PARTIAL, failed=FAILED.
+
+Missing, malformed, or contradictory facts are unresolved: the write is rejected or the read throws, never treated as complete.
+
+
+
+## Work
+
+Everything you need is above. The injected context carries the parent's quickref, contracts, libraries, and one `## Subroutine:` section per distinct `unit_type` and `repair.kind` present in `work.items`. Do not read any file other than the paths named in `work.items`. Every request re-sends your whole context, so use exactly two turns:
+
+**Turn 1.** Read every `work.items[].spec_path`, every `work.items[].path`, and every entry of `work.items[].context_paths` in one message (one Read call per path, all in parallel).
+
+**Turn 2.** In one message, Write every output to its `output_path` and Write the log to `outputs.log_path` verbatim. Compose each unit per its injected subroutine and the libraries: parse each listed writer source separately keeping heading and unit boundaries, project the ordered groups into one component entry per consumer ID, and write structured entries (items, rows, cells, and captions as arrays and objects, never flattened into prose). For a `repair` unit, read the existing artifact at `path`, change only what `repair.items` flags, and write the result to `output_path`. Record each unit outcome in the `outputs.log_path` frontmatter `units[]` entry, not the body: `result: done` for a performed unit (corrections listed under `findings[]`), `result: failed` with `findings[]` naming the reason, and `result: not_run` for an unattempted unit. No verification re-read.
+
+Extraction rules: keep a section H2 as the entry heading or a block even when an H3 follows directly; HTML anchor comments never enter entries; the hero entry is the section whose composition declares the hero role (consumer `hero`), never a positional guess; the page H1 feeds the hero `heading` only, never `subheadline`. Structure choice is yours; a form question you cannot resolve is a finding in the log frontmatter `findings[]`, never a halt.
+
+Never read or write the manifest, batch assignments, business folder, IA, directives or library files. If a Write is blocked by a hook, stop and report `HALT` with the exact hook message. A unit whose `unit_type` has no injected subroutine is failed; log it and continue.
+
+Log: write it to the handoff's `outputs.log_path` per the injected `## Log facts` section.
+
+Reply with exactly:
+
+```
+DONE
+Log: [outputs.log_path]
+```

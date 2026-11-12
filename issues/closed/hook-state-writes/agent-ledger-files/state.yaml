@@ -1,0 +1,45 @@
+slug: agent-ledger-files
+phase: merged
+created: 2026-11-10
+repo: framework
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 5
+verdict: {}
+tab: ak190cb70b55a9915b5ff78a29a7763b
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t142
+  B:
+    session: infra
+    address: t14m
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-11T16:06:01.212Z
+frozen:
+  .claude/hooks/tests/agent-ledger.test.ts: 3601652b752285b157700339fea5552cee4bbb83
+  .claude/hooks/tests/fixtures/agent-ledger/cleanup-turn.ts: 5320f3948773219e7d1c824ef4ced3d65aafb04f
+  .claude/hooks/tests/fixtures/agent-ledger/lock-holder.ts: 635a9aa5aef71db8a180729dc6ce2306d0182004
+  .claude/hooks/tests/fixtures/agent-ledger/reader-loop.ts: 7505ef05456aa2ab371a75f2ea9126278194aacd
+  .claude/hooks/tests/fixtures/agent-ledger/recorder-once.ts: 41182d01d1eb36e29af1d07ccac02a05288ff7b1
+  .claude/hooks/tests/fixtures/agent-ledger/writer-loop.ts: 229c502298f71c9c86d95f62fc0984aec1e0133c
+  .claude/hooks/tests/fork-terminal-stop.test.ts: 594c5b77559be35feb4a8972389a158f82a23d1b
+  .claude/hooks/tests/harness/ledger-harness.ts: 262750b52429e2e77672cbe483af2070b849f5c6
+  .claude/hooks/tests/lifecycle-prune.test.ts: 241f7e7971a1926a84fd55bfdc6abdd2ae6e1e28
+  .claude/hooks/tests/lost-receipt-replay.test.ts: 355da91b631c503d820307523db9f84751b707e9
+  .claude/hooks/tests/phase-advance-replays.test.ts: 02bf7a3f1305c9848fa7511563295b4936fd025b
+  .claude/hooks/tests/pruned-child-replay.test.ts: e4fed5d9fd61fb3405f4a10b2cf8c5dfeefa7ce8
+  .claude/hooks/tests/receipt-bind-retention.test.ts: 271fd3f5fa5949a0705a6446ec3a88e68d35fbfc
+  .claude/hooks/tests/stop-excluded-worker.test.ts: e28e42cf1bcb5c424db265e9859505674b73ac92
+frozen_cited: []

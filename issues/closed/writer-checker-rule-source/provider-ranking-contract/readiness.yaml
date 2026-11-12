@@ -1,0 +1,45 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: the disagreement of report 584, reproduced (the defect criterion 1 fixes)
+    command: slot B's free probe, a clone of fixture-network/homepage-chain/seed/00-network/providers.json with one non-client provider made unrated (no rating, zero reviews, no evidence entry, placed after the ranked ones), passed to validateProviders and to loadProvidersDossier
+    identity: local user (slot B)
+    target: temporary copy outside the repo
+    version: repo d41fd0ce3f
+    date: '2026-11-10'
+    result: validateProviders accepted; loadProvidersDossier threw PROVIDERS_SCHEMA_INVALID naming geography Tucson and a missing evidence entry; an unrated client still halted CLIENT_NOT_RANKABLE
+    cleanup: temporary copy deleted by slot B
+    limits: a hand-made clone, not fresh producer output; the fixture network has no unrated provider
+    record: issues/chart/writer-checker-rule-source/forks/paid-proof.md
+  - operation: the path after the loader with an unrated tail (the pre-existing parts criterion 2 rests on)
+    command: slot B's free probe, real buildProviders output with 12 providers and 11 evidence entries, a hand-written window over ranks 10 to 12, run through checkRankedList, assertClaimBindings, rankedDataRows and the render step, bypassing the loader
+    identity: local user (slot B)
+    target: temporary folders outside the repo
+    version: repo d41fd0ce3f
+    date: '2026-11-11'
+    result: the honest page passed and rendered with its true start number; invented tail evidence and a swapped order failed
+    cleanup: temporary folders deleted by slot B
+    limits: it bypassed the broken loader and prep; the leaf's criterion 2 runs the whole path
+    record: issues/chart/writer-checker-rule-source/forks/paid-proof.md
+  - operation: the saved-dossier difference of criterion 6 and the third holder of the rule
+    command: slot B's free probe, four tests on a temporary copy that exposed generate-sitemap.ts loadProviderOrder unchanged
+    identity: local user (slot B)
+    target: temporary folders outside the repo
+    version: repo d41fd0ce3f
+    date: '2026-11-11'
+    result: a fresh profile with no rating and counted reviews is rejected by the producer; a saved dossier with no rating, counted reviews and no maps_read passes validateProviders and is refused by loadProviderOrder with null google_rating under google_rating criterion; real zero-review producer output passes producer and sitemap
+    cleanup: both temporary folders deleted by slot B
+    limits: synthetic saved dossier; no real client network on this host
+    record: issues/chart/writer-checker-rule-source/forks/paid-proof.md
+  - operation: existing cases of the four suites at the base (the guard criterion 7 rests on)
+    command: bun run test:provider-discovery; bun run test:satellite-anatomy; bun run test:satellite-content; bun run test:render-satellite
+    identity: local user
+    target: repo checkout, temporary folders the tests create
+    version: repo d41fd0ce3f, bun 1.4.4
+    date: '2026-11-11'
+    result: all four exit 0; 142 tests in 7 files, 18 in 4, 785 in 37, 272 in 35
+    cleanup: scratch logs deleted at handoff
+    limits: this host; shows the guards are green before the leaf starts, nothing about the leaf's code
+    record: issues/chart/writer-checker-rule-source/forks/paid-proof.md

@@ -1,0 +1,48 @@
+slug: page-brief-construction
+phase: merged
+created: 2026-11-11
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#584"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak8eaef1918c464fb0d09ff43c6d74fc
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t144
+  B:
+    session: infra
+    address: t14c
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-11T13:40:42.487Z
+frozen:
+  .claude/skills/write-satellite-content/test/fixtures/page-brief-baseline/site-1/about.json: b1d92eee9647143f2ebe6ffcfde2d21494d02672
+  .claude/skills/write-satellite-content/test/fixtures/page-brief-baseline/site-1/contact.json: 52e2ba4e7f13c3c7f3f03ab410c25494bba6da9a
+  .claude/skills/write-satellite-content/test/fixtures/page-brief-baseline/site-1/guide-01.json: 570b5ebe61da316364ce499d08fc82d64addb5dc
+  .claude/skills/write-satellite-content/test/fixtures/page-brief-baseline/site-1/home.json: 6bf5a92372561f4f5e15be14bde7ee94fdf49f1d
+  .claude/skills/write-satellite-content/test/fixtures/page-brief-baseline/site-1/topic-child.json: be01a4628f0199ac929d5b6fa0a34aa850ee898a
+  .claude/skills/write-satellite-content/test/fixtures/page-brief-baseline/site-1/topics.json: bb0b2099e216ddd9c6d7bb1ec8f4710340cfc91e
+  .claude/skills/write-satellite-content/test/fixtures/page-brief-baseline/site-2/dilutor-choice-cycle-1-idea-d1.json: 2a6eec8464aeecae813208fc4cf629a53d65beba
+  .claude/skills/write-satellite-content/test/fixtures/page-brief-baseline/site-2/fresh-topic.json: 227bc58a3974b4fb23f5dfcfb09f71fc88592228
+  .claude/skills/write-satellite-content/test/fixtures/page-brief-baseline/site-3/about.json: f1837a348ba81f7ab24664a46b7d248c229f6cd1
+  .claude/skills/write-satellite-content/test/fixtures/page-brief-baseline/site-3/contact.json: df154001c8cf8a489bfd3a978d4984a51a3e450b
+  .claude/skills/write-satellite-content/test/fixtures/page-brief-baseline/site-3/home.json: a4c83dca2090774da980569b806c123401cbe1fb
+  .claude/skills/write-satellite-content/test/fixtures/page-brief-baseline/site-3/prov-review.json: 5f01fb1161e15f78b9792ab9f13b2389d60accbd
+  .claude/skills/write-satellite-content/test/fixtures/page-brief-baseline/site-3/top-a.json: 9a5c94ebf619557c0e49cdf8ef82ccff89a710ac
+  .claude/skills/write-satellite-content/test/page-brief-baseline-fixture.ts: 0e70920c36d35e8de608ff2742a5dd4d161bebc7
+  .claude/skills/write-satellite-content/test/prepare-briefs.test.ts: 7d2b14b40de60ebccb49685e65a63b1eaea9f57f
+  .claude/skills/write-satellite-content/test/verify-network.test.ts: 4147bd7c71a621efe5874d0efa88e42793480a9e
+frozen_cited: []

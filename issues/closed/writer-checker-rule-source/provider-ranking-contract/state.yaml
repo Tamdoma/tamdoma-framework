@@ -1,0 +1,42 @@
+slug: provider-ranking-contract
+phase: merged
+created: 2026-11-11
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#584"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: akc9b2f94205c3ec280d0afcd592a8cc
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t143
+  B:
+    session: infra
+    address: t152
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-11T14:29:09.741Z
+frozen:
+  .claude/skills/_shared/libraries/provider-ranking.test.ts: e1f5439218010552a3d05596e0e19d9d90cff0dd
+  .claude/skills/arch-differentiate-satellite-anatomy/test/provider-contract.test.ts: adbb9c962191671712a1ddf4ee8c330d4ff2fe89
+  .claude/skills/arch-discover-providers/test/build-providers.test.ts: b280d58af10116ef177a10254b37fab7f4a2ecf2
+  .claude/skills/write-satellite-content/test/assemble-page.test.ts: d34c2a91bc4ef250426305c3c856e8f35f3c824c
+  .claude/skills/write-satellite-content/test/verify-network.test.ts: d28286ca119b805c76dbd95b10931e12d2d248f8
+frozen_cited:
+  - ".claude/skills/_shared/libraries/provider-ranking.test.ts plan T1, new rule-matrix file for the shared definition, spec-first red on the absent module"
+  - ".claude/skills/arch-differentiate-satellite-anatomy/test/provider-contract.test.ts plan T2-T6, new three-script verdict and mock file for criteria 1, 3, 5, 6, red at base on the loader bug"
+  - ".claude/skills/arch-discover-providers/test/build-providers.test.ts plan T7-T8, new refusal rows and acceptance cases pinning the producer's rule before its rewire"
+  - ".claude/skills/write-satellite-content/test/assemble-page.test.ts plan T10, new unrated-provider rating refusal cases for criterion 4, probes recorded in plan.md"
+  - ".claude/skills/write-satellite-content/test/verify-network.test.ts plan T9, new chain test driving the unrated dossier through prep, assembly, verification and render for criteria 1 and 2"

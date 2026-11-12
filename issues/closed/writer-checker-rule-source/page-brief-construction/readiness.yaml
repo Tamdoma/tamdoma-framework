@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: the two constructions at the base (the defect criterion 1 fixes and the parts criteria 2 to 4 rest on)
+    command: read of write-satellite-content/scripts/verify-network.ts (repairBrief, main) and prepare-briefs.ts (briefJson)
+    identity: local user
+    target: repo checkout
+    version: repo d41fd0ce3f
+    date: '2026-11-11'
+    result: repairBrief has a branch that copies the saved prep brief and two branches that build a brief by hand with an empty dilutor list and their own identity and voice fields, followed by shared overrides; briefJson builds the prep brief with dilutors from the plan and validates it; main validates page-unit repair briefs with validatePageBrief and fails REPAIR_BRIEF_SCHEMA_INVALID
+    cleanup: none needed, read-only
+    limits: a code read; slot B's map (X2) named the empty dilutor list, no run reproduced a non-converging repair
+    record: issues/chart/writer-checker-rule-source/forks/paid-proof.md
+  - operation: existing prep, verify and schema cases at the base (the guard criterion 5 rests on)
+    command: bun run test:satellite-content
+    identity: local user
+    target: repo checkout, temporary folders the tests create
+    version: repo d41fd0ce3f, bun 1.4.4
+    date: '2026-11-11'
+    result: exit 0, 785 pass in 37 files
+    cleanup: scratch logs deleted at handoff
+    limits: this host; shows the guards are green before the leaf starts
+    record: issues/chart/writer-checker-rule-source/forks/paid-proof.md

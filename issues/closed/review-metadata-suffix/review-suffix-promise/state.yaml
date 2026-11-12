@@ -1,0 +1,34 @@
+slug: review-suffix-promise
+phase: merged
+created: 2026-11-11
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#597"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak06088e9325f31d895a408c151675b0
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t19q
+  B:
+    session: infra
+    address: t19t
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-11T18:29:30.526Z
+frozen:
+  .claude/hooks/tests/review-copy-edit.test.ts: 8e2b10dd6727f933fc337afecf52fee8cfb5721c
+  .claude/skills/write-review-copy/subroutines/lanes/website.md: 7f6718668f3fb21f3a73969e411d29326a05b4b3
+frozen_cited: []

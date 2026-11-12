@@ -1,0 +1,73 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: operator (door pane t3k)
+      date: '2026-11-11'
+      answer: '1a | 2a | (handoff review of chart writer-checker-rule-source, shown twice; forks/paid-proof.md. 1a: a prerequisite leaf gives the recorder a per-invocation session limit, then finding-remedy-records and satellite-writer-contract each run one bounded recorder invocation, about USD 2.30 typical and about USD 4 at the ceiling for both)'
+    principal: the leaf's implementer seat on this host (claude harness), running record-fixture-weave.ts, which launches write-satellite-batch and content-verify copy-cycle sessions through claude -p
+    account: operator's local Claude Code login on this host
+    credential:
+      name: claude CLI login (home-directory config of the claude command, never copied)
+      holder: /home/ivan
+    targets: ['Claude model sessions launched by claude -p inside the recorder, at the write-satellite-batch and write-satellite-content pins read at run time (claude-sonnet-5-5 high on 2026-11-11)']
+    fixtures: []
+    operations:
+      - 'one run of: bun .claude/workflow/scripts/record-fixture-weave.ts --grant "fixture-weave re-record under the 2026-11-11 operator grant" --units site-1/chrome --max-sessions 3'
+      - the run's scratch consumer setup, cleanup and ~/.claude.json trust-key absence check, all done by the recorder
+      - the free deterministic refresh after the run (re-render of sites/site-1/07-build through run-sites.ts at its recorded renderer pin 1.11.3 and frozen time 2026-05-10T12:00:00.000Z, record-expectations.ts --record for moved versions, the fixture consumers)
+    effects: billing only, on the operator's Claude subscription login (recorded cases, 0.57 USD a session on average over 24 sessions on 2026-11-06 and 0.67 USD for one unit on 2026-11-05; about 1.70 USD at 3 sessions); no public, DNS, retention or destructive effect; the recording lands under .claude/workspaces/seo/satellite-network/test/fixture-network/sites/site-1/
+    bounds: at most 1 recorder invocation, counting every invocation that reaches a paid session, whatever its outcome; inside it at most 3 sessions, counting every session the recorder launches of any kind (one chrome repair and up to two copy judgments expected), enforced by --max-sessions 3; no recovery run
+    stop_line: never start the run before weave-recorder-session-limit is on the leaf's base; never hand-patch a recording; never edit the fixture control config, the homepage-chain seed or its recordings, or the bookstore fixture; a different unit, model or pin, a higher limit or another invocation needs new operator approval; when the run fails, stops at its limit or verify does not accept, stop and report to the operator
+    expires: when the leaf merges or is abandoned, at most 2026-11-25
+  - approved:
+      by: operator (watch session, Claude Code)
+      date: '2026-11-11'
+      answer: 'grant both (renewal of the consumed grant for one fresh recorder invocation at the repaired head; review-B.md OA1: B commits 8f155ae45 and 67bce2b16 changed chrome repair model-facing inputs after the first recording)'
+    principal: the leaf's implementer seat on this host (claude harness), running record-fixture-weave.ts, which launches write-satellite-batch and content-verify copy-cycle sessions through claude -p
+    account: operator's local Claude Code login on this host
+    credential:
+      name: claude CLI login (home-directory config of the claude command, never copied)
+      holder: /home/ivan
+    targets: ['Claude model sessions launched by claude -p inside the recorder, at the write-satellite-batch and write-satellite-content pins read at run time']
+    fixtures: []
+    operations:
+      - 'one run of: bun .claude/workflow/scripts/record-fixture-weave.ts --grant "fixture-weave re-record under the 2026-11-11 operator grant" --units site-1/chrome --max-sessions 3, at the fully repaired leaf head'
+      - the run's scratch consumer setup, cleanup and ~/.claude.json trust-key absence check, all done by the recorder
+      - the free deterministic refresh after the run (re-render of sites/site-1/07-build at its recorded renderer pin and frozen time, record-expectations.ts --record for moved versions, the fixture consumers)
+    effects: billing only, on the operator's Claude subscription login (about 1.70 USD at 3 sessions; the counted first run cost 0.5348262 USD for 2 sessions); no public, DNS, retention or destructive effect; the recording lands under .claude/workspaces/seo/satellite-network/test/fixture-network/sites/site-1/
+    bounds: at most 1 recorder invocation, counting every invocation that reaches a paid session, whatever its outcome; inside it at most 3 sessions, counting every session the recorder launches of any kind (one chrome repair and up to two copy judgments expected), enforced by --max-sessions 3; no recovery run
+    stop_line: never start the run before every check.fix item handed to A is repaired and criteria 1 to 6 pass at the leaf head; never hand-patch a recording; never edit the fixture control config, the homepage-chain seed or its recordings, or the bookstore fixture; a different unit, model or pin, a higher limit or another invocation needs new operator approval; when the run fails, stops at its limit or verify does not accept, stop and report to the operator
+    expires: when the leaf merges or is abandoned, at most 2026-11-25
+retained: []
+proofs:
+  - operation: record-fixture-weave.ts on a chrome unit through real sessions (the existing machinery criterion 7 uses)
+    command: read of .claude/workflow/scripts/record-fixture-weave.ts (recordAttempt, the chrome plant, guardBatch, judgmentSession, the write-back for named sites, cleanup); last real runs read from sites/site-1..4/04-content/recording-meta.json
+    identity: local user; the recorded runs used the operator's Claude Code login on this host (value never read)
+    target: repo checkout
+    version: repo d41fd0ce3f; recorded runs 2026-11-05 and 2026-11-06, claude-sonnet-5-5 high; claude CLI 2.1.322 on this host
+    date: '2026-11-11'
+    result: a named chrome unit gets no create session; the recorder blanks the first sorted nav label, real verify reports chrome_copy_invalid and one chrome repair session runs; the last full weave (every unit plus chrome on four sites) cost 13.79 USD for 24 sessions with 2 copy judgment sessions; writes go only to the named sites; the scratch consumer is removed on success and failure
+    cleanup: none needed, read-only; no paid call was made at charting
+    limits: not run today; the --max-sessions argument does not exist until weave-recorder-session-limit merges; no recorded figure for a chrome-only run; the login's validity today is shown only by the door's own session running on it
+    record: issues/chart/writer-checker-rule-source/forks/paid-proof.md
+  - operation: the code-to-kind table, the repair brief loop and the two undocumented codes at the base (the pre-existing parts criteria 1 to 6 rest on)
+    command: read of write-satellite-content/scripts/verify-network.ts (ITEM_KIND, KIND_ORDER, repairBrief, main) and assemble-page.ts, and a search of every .md under the content skills for each code
+    identity: local user
+    target: repo checkout
+    version: repo d41fd0ce3f
+    date: '2026-11-11'
+    result: ITEM_KIND is Record<string, string> with 53 keys (paragraphs 10, links 36, review 3, chrome 2, display 2); all repairBrief branches return to one loop in main that validates page-unit briefs and writes them; claim_bindings_missing and generation_missing appear in no .md file
+    cleanup: none needed, read-only
+    limits: a code read; which codes are decoded from error strings was not listed one by one
+    record: issues/chart/writer-checker-rule-source/forks/paid-proof.md
+  - operation: the fixture's consumers at the base (the guards criterion 8 reruns)
+    command: bun run test:satellite-content; bun run test:render-satellite; bun run test:renderer-expectations; bun run test:recording-replay; bun test --isolate ./.claude/hooks/tests/fixture-weave-recorder.test.ts ./.claude/hooks/tests/fixture-weave-recorder-repair.test.ts; bun run test:satellite-fixture-network (on a clean export of HEAD)
+    identity: local user
+    target: repo checkout and a git archive export of HEAD in the session scratchpad
+    version: repo d41fd0ce3f, bun 1.4.4
+    date: '2026-11-11'
+    result: all exit 0; 785 tests in 37 files, 272 in 35, PASS lines only, 16 in 3, 16 in 2; the fixture network run exits 0 on the clean export
+    cleanup: scratch logs and the export deleted at handoff
+    limits: this host; in the operator's main checkout the fixture network run exits 1 with SITEMAP_FINALIZER_STALE because that working tree holds CRLF line endings, which a fresh worktree does not have
+    record: issues/chart/writer-checker-rule-source/forks/paid-proof.md

@@ -1,0 +1,65 @@
+slug: satellite-writer-contract
+phase: merged
+created: 2026-11-11
+repo: framework
+blocked-by:
+  - weave-recorder-session-limit
+sources:
+  - "Tamdoma/tamdoma-framework#584"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 1
+done: []
+fix_rounds: 7
+verdict: {}
+tab: ak041592bffa41e32aa0d9c75e8ac22d
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t14f
+  B:
+    session: infra
+    address: t16c
+prompted:
+  B:
+    turn: 15
+    address: t16c
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-11T17:48:03.368Z
+broadcast:
+  kind: issue
+  name: writer-checker-rule-source
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/writer-checker-rule-source
+  pushed: 201fd809e4adbd6381d844e3ca053914539027e1
+  sources:
+    - "Tamdoma/tamdoma-framework#584"
+frozen:
+  .claude/skills/dev-render-satellite/test/render-page.test.ts: 32ff8dfc0515f2f2ffbf4c331f927ea0ffe8651f
+  .claude/skills/write-satellite-content/test/assemble-page.test.ts: e95831d211c9b6b513b9b42ece0fab01329da8a9
+  .claude/skills/write-satellite-content/test/content-weaver-contract.test.ts: bcb5ef396a6eccba11f522c2eb82115e09667f89
+  .claude/skills/write-satellite-content/test/cross-site-copy-rule.test.ts: 7ea845124319b0f3041e0ca0df1a5c610fa67b1a
+  .claude/skills/write-satellite-content/test/finalize-network.test.ts: fc60faeffdcd3d6f66a035efc55d53a95fb428cf
+  .claude/skills/write-satellite-content/test/home-display.test.ts: f2f627ae4cf26d3bbd29d89f5d4edcaee1ddd305
+  .claude/skills/write-satellite-content/test/ranking-label-contract.test.ts: cc4723fe643d08d582395efa8d89d8fb3c260a7a
+  .claude/skills/write-satellite-content/test/readable-outbound-links-e2e.test.ts: 4ec35e09f37b5bf647af925b7a1f7404eb56a08e
+  .claude/skills/write-satellite-content/test/review-page-contracts.test.ts: 48fdfbf449f5aaee424d91aff9604779d4660469
+  .claude/skills/write-satellite-content/test/verify-network.test.ts: f32cc7db92e31eac69c4305832e8d170a0632a9b
+  .claude/skills/write-satellite-content/test/writer-contract-context.test.ts: a51c029c0bdb9442c156e521ac7ac8481f112f41
+frozen_cited:
+  - ".claude/skills/write-satellite-content/test/assemble-page.test.ts retired-refusal acceptances and slug-less drafts; source: brief criteria 1-8"
+  - ".claude/skills/write-satellite-content/test/content-weaver-contract.test.ts bare/code-span URLs pass, approved links in rank items, kept refusals stay; source: brief criteria 1-8"
+  - ".claude/skills/write-satellite-content/test/cross-site-copy-rule.test.ts writer rule pinned to one bullet; source: brief criteria 1-8"
+  - ".claude/skills/write-satellite-content/test/finalize-network.test.ts unstamped-assembly parametrized over draft slug states; source: brief criteria 1-8"
+  - ".claude/skills/write-satellite-content/test/home-display.test.ts printed web address passes, copy rule drops the bare-URL clause; source: brief criteria 1-8"
+  - ".claude/skills/write-satellite-content/test/ranking-label-contract.test.ts methodology refusal cases re-pinned as free-wording acceptances; source: brief criteria 1-8"
+  - ".claude/skills/write-satellite-content/test/readable-outbound-links-e2e.test.ts raw-URL and in-item profile/dilutor links assemble; source: brief criteria 1-8"
+  - ".claude/skills/write-satellite-content/test/review-page-contracts.test.ts Source-URL and missing-methodology cases assert no retired finding; source: brief criteria 1-8"
+  - ".claude/skills/write-satellite-content/test/verify-network.test.ts in-item links plus plain-text URL verify clean, evidence_slug_mismatch stays, hub accepts twice-linked child; source: brief criteria 1-8"
+  - ".claude/skills/write-satellite-content/test/writer-contract-context.test.ts new: shared/citation-rule delivery once, retired-wording scan, byte-equal untouched routes; source: brief criteria 1-8"
+  - ".claude/skills/dev-render-satellite/test/render-page.test.ts bare URL renders as text, not an anchor; source: brief criteria 1-8"

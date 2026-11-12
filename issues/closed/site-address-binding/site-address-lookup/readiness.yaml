@@ -1,0 +1,45 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: 'a plan run after a changed ledger name keeps the config host in schema.json (the failure criterion 2 fixes)'
+    command: 'slot B free scratch probe on a calibrated temp copy of the homepage-chain seed: the ledger domain of the copy was changed directly, then network-plan.ts ran (slots/scope-B.md)'
+    identity: 'local user ivan, no credential'
+    target: 'temp copy of the committed fixture network'
+    version: 'repo d41fd0ce3f, Bun 1.4.4'
+    date: '2026-11-11'
+    result: 'config bytes unchanged, schema.json kept the old host after the plan run'
+    cleanup: 'temp copies deleted and their absence checked'
+    limits: 'the write-site-domain command was not part of this probe (it is covered by the next proof); the copy had synthetic eligibility rows, an all-branded anchor mix and a rebound config hash; no init, model, render or review call'
+    record: issues/chart/in-flight-plan-upgrade/forks/scope.md
+  - operation: 'write-site-domain records the name in the ledger (P15)'
+    command: 'bun test ./.claude/workspaces/seo/satellite-network/test/satellite-ledger-cli.test.ts'
+    identity: 'local user ivan, no credential'
+    target: 'the test''s own temp network'
+    version: 'repo cd21483bd5, run again at df3d5a85a9 with the same result, Bun 1.4.4'
+    date: '2026-11-11'
+    result: '5 pass: write-site-domain --network --site --mode new --name --status planned exits 0 and the ledger site holds the new domain name'
+    cleanup: 'the test removes its own temp folder'
+    limits: 'a test-built ledger; no plan run follows in that test'
+    record: issues/chart/in-flight-plan-upgrade/forks/replan-contract.md
+  - operation: 'a test network that plans cleanly and replans byte-identically exists in the planner tests (P13, the baseline arm)'
+    command: 'bun test ./.claude/skills/arch-plan-satellite-network/test/network-plan.test.ts'
+    identity: 'local user ivan, no credential'
+    target: 'the tests'' own temp projects'
+    version: 'repo cd21483bd5, run again at df3d5a85a9 with the same result, Bun 1.4.4'
+    date: '2026-11-11'
+    result: '80 pass, among them "a rerun with the same --now produces byte-identical artifacts"; the tests build a network in a temp project with their own config and pool writers and one init with an in-memory hosting ledger, then run the planner'
+    cleanup: 'the tests remove their own temp folders'
+    limits: 'a test-built network; the committed homepage-chain seed does not plan cleanly as committed (PLAN_FIT_STALE, and ANCHOR_MIX_UNPLACEABLE after its fit evidence is reseeded, slot B leaf review F1)'
+    record: issues/chart/in-flight-plan-upgrade/forks/replan-contract.md
+  - operation: 'a plan rerun on unchanged inputs is byte-identical, also with a later clock value'
+    command: 'slot B free probe: network-plan.ts run twice on a calibrated copy of the homepage-chain seed, same and later clock value'
+    identity: 'local user ivan, no credential'
+    target: 'prepared temp copy of the committed fixture network'
+    version: 'repo d41fd0ce3f, Bun 1.4.4'
+    date: '2026-11-11'
+    result: 'all 14 plan files of two sites byte-identical, the ledger changed by one phase entry'
+    cleanup: 'temp copies deleted and their absence checked'
+    limits: 'one cycle-free copy whose anchor mix and config hash were changed to make it plan; the seed as committed does not plan cleanly'
+    record: issues/chart/in-flight-plan-upgrade/forks/replan-contract.md

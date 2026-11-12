@@ -1,0 +1,5 @@
+{"t":"2026-11-10T14:49:16.475Z","step":"started","result":"queued","pre":"/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/86b5604a-2353-4dfb-849b-2b42ee9fb4e4.jsonl","boundary":8514938,"kind":"claude"}
+{"t":"2026-11-10T14:49:23.837Z","step":"wait-turn-end","result":"turn ended","turn":78}
+{"t":"2026-11-10T14:49:23.840Z","step":"input-check","result":"none"}
+{"t":"2026-11-10T14:49:24.058Z","step":"reset-keys","result":"sent","reset":"/clear"}
+{"t":"2026-11-10T14:49:24.281Z","step":"start-prompt","result":"sent","turn":79}

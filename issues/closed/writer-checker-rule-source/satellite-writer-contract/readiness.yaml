@@ -1,0 +1,113 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: operator (door pane t3k)
+      date: '2026-11-11'
+      answer: '1a | 2a | (handoff review of chart writer-checker-rule-source, shown twice; forks/paid-proof.md. 1a: a prerequisite leaf gives the recorder a per-invocation session limit, then finding-remedy-records and satellite-writer-contract each run one bounded recorder invocation, about USD 2.30 typical and about USD 4 at the ceiling for both)'
+    principal: the leaf's implementer seat on this host (claude harness), running record-fixture-weave.ts, which launches write-satellite-batch and content-verify copy-cycle sessions through claude -p
+    account: operator's local Claude Code login on this host
+    credential:
+      name: claude CLI login (home-directory config of the claude command, never copied)
+      holder: /home/ivan
+    targets: ['Claude model sessions launched by claude -p inside the recorder, at the write-satellite-batch and write-satellite-content pins read at run time (claude-sonnet-5-5 high on 2026-11-11)']
+    fixtures: []
+    operations:
+      - 'one run of: bun .claude/workflow/scripts/record-fixture-weave.ts --grant "fixture-weave re-record under the 2026-11-11 operator grant" --units site-2/water-heater-installers --max-sessions 4'
+      - the run's scratch consumer setup, cleanup and ~/.claude.json trust-key absence check, all done by the recorder
+      - the free deterministic refresh after the run (re-render of sites/site-2/07-build through run-sites.ts at its recorded renderer pin 1.11.3 and frozen time 2026-05-10T12:00:00.000Z, record-expectations.ts --record for moved versions, the fixture consumers)
+    effects: billing only, on the operator's Claude subscription login (recorded cases, 0.57 USD a session on average over 24 sessions on 2026-11-06 and 0.67 USD for one page unit with 2 sessions on 2026-11-05; about 2.30 USD at 4 sessions); no public, DNS, retention or destructive effect; the recording lands under .claude/workspaces/seo/satellite-network/test/fixture-network/sites/site-2/
+    bounds: at most 1 recorder invocation, counting every invocation that reaches a paid session, whatever its outcome; inside it at most 4 sessions, counting every session the recorder launches of any kind (one create, up to two copy judgments and one repair expected), enforced by --max-sessions 4; no recovery run
+    stop_line: never start the run before weave-recorder-session-limit is on the leaf's base; never hand-patch a recording; never edit the fixture control config, the homepage-chain seed or its recordings, or the bookstore fixture; never add a fixture fact to force a credit branch; a different unit, model or pin, a higher limit or another invocation needs new operator approval; when the run fails, stops at its limit or verify does not accept, stop and report to the operator
+    expires: when the leaf merges or is abandoned, at most 2026-11-25
+  - approved:
+      by: operator (watch session, Claude Code)
+      date: '2026-11-11'
+      answer: 'grant both (renewal of the consumed grant for one fresh recorder invocation at the repaired head; review-B.md OA1: repairs of F1 and F4 changed C9 model-facing instructions after the first recording)'
+    principal: the leaf's implementer seat on this host (claude harness), running record-fixture-weave.ts, which launches write-satellite-batch and content-verify copy-cycle sessions through claude -p
+    account: operator's local Claude Code login on this host
+    credential:
+      name: claude CLI login (home-directory config of the claude command, never copied)
+      holder: /home/ivan
+    targets: ['Claude model sessions launched by claude -p inside the recorder, at the write-satellite-batch and write-satellite-content pins read at run time']
+    fixtures: []
+    operations:
+      - 'one run of: bun .claude/workflow/scripts/record-fixture-weave.ts --grant "fixture-weave re-record under the 2026-11-11 operator grant" --units site-2/water-heater-installers --max-sessions 4, at the fully repaired leaf head'
+      - the run's scratch consumer setup, cleanup and ~/.claude.json trust-key absence check, all done by the recorder
+      - the free deterministic refresh after the run (re-render of sites/site-2/07-build at its recorded renderer pin and frozen time, record-expectations.ts --record for moved versions, the fixture consumers)
+    effects: billing only, on the operator's Claude subscription login (about 2.30 USD at 4 sessions; the counted first run cost 0.791459 USD for 2 sessions); no public, DNS, retention or destructive effect; the recording lands under .claude/workspaces/seo/satellite-network/test/fixture-network/sites/site-2/
+    bounds: at most 1 recorder invocation, counting every invocation that reaches a paid session, whatever its outcome; inside it at most 4 sessions, counting every session the recorder launches of any kind (one create, up to two copy judgments and one repair expected), enforced by --max-sessions 4; no recovery run
+    stop_line: never start the run before A finishes its remaining check.fix repairs at the leaf head; never hand-patch a recording; never edit the fixture control config, the homepage-chain seed or its recordings, or the bookstore fixture; a different unit, model or pin, a higher limit or another invocation needs new operator approval; when the run fails, stops at its limit or verify does not accept, stop and report to the operator
+    expires: when the leaf merges or is abandoned, at most 2026-11-25
+  - approved:
+      by: operator (watch session, Claude Code)
+      date: '2026-11-11'
+      answer: 'standing operator approval to keep failing leaves moving (renewal for one fresh recorder invocation after invocation 2 failed at VERIFY_COPY_BOUND; residual f0 is not accepted, it is fixed at its cause)'
+    principal: the leaf's implementer seat on this host (claude harness), running record-fixture-weave.ts, which launches write-satellite-batch and content-verify copy-cycle sessions through claude -p
+    account: operator's local Claude Code login on this host
+    credential:
+      name: claude CLI login (home-directory config of the claude command, never copied)
+      holder: /home/ivan
+    targets: ['Claude model sessions launched by claude -p inside the recorder, at the write-satellite-batch and write-satellite-content pins read at run time']
+    fixtures: []
+    operations:
+      - 'two instruction edits first, committed with a test or a check log: (1) write-satellite-content/subroutines/shared/cross-site-copy-rule.md near line 7 says that swapping words while keeping the same claim and sentence structure is still a repeat, and that a colliding sentence that is not a required passage is dropped or replaced with a different fact; (2) write-satellite-content/subroutines/targeted/repair-paragraphs.md near line 34 changes "rewrite the colliding passage(s)" to remove the passage or replace its claim, keeping the pointer to the rule. Cause: every fixture provider shares the same two observation facts (00-network/provider-observations.json), so a five-provider summary repeats site-1/home.md line 22, and the repair writer was only told to reword it'
+      - 'then one run of: bun .claude/workflow/scripts/record-fixture-weave.ts --grant "fixture-weave re-record under the 2026-11-11 operator grant" --units site-2/water-heater-installers --max-sessions 4, at the repaired leaf head'
+      - the run's scratch consumer setup, cleanup and ~/.claude.json trust-key absence check, all done by the recorder
+      - the free deterministic refresh after the run (re-render of sites/site-2/07-build at its recorded renderer pin and frozen time, record-expectations.ts --record for moved versions, the fixture consumers)
+    effects: billing only, on the operator's Claude subscription login (about 2.30 USD at 4 sessions); no public, DNS, retention or destructive effect; the recording lands under .claude/workspaces/seo/satellite-network/test/fixture-network/sites/site-2/
+    bounds: at most 1 recorder invocation, counting every invocation that reaches a paid session, whatever its outcome; inside it at most 4 sessions, enforced by --max-sessions 4; no recovery run
+    stop_line: never start the run before both instruction edits are committed; never accept or exempt f0, never make a multi-provider summary bindable, never edit the fixture provider observations, never raise the copy round bound; never hand-patch a recording; a different unit, model or pin, a higher limit or another invocation needs new operator approval; when the run fails, stops at its limit or verify does not accept, stop and report to the operator with the copy judgment text and how many judged rounds ran (the last run hit the bound of 2 after one repair wave, which verify-network.ts lines 2728 and 2744 do not explain)
+    expires: when the leaf merges or is abandoned, at most 2026-11-25
+retained: []
+proofs:
+  - operation: record-fixture-weave.ts on one page unit through real sessions (the existing machinery criterion 9 uses)
+    command: bun .claude/workflow/scripts/record-fixture-weave.ts --grant "fixture-weave re-record under the 2026-11-03 operator grants" --units site-1/contact, run by the closed leaf working-title-name in a detached scratch worktree at 49c5e2f7c6; read again from its readiness.yaml and from the recorder at d41fd0ce3f
+    identity: operator's Claude Code login on this host (value never read)
+    target: satellite fixture network, one page unit, inside the recorder's scratch consumer
+    version: framework 49c5e2f7c6 for the run, d41fd0ce3f for the read; models claude-sonnet-5-5 high; claude CLI 2.1.322 on this host
+    date: '2026-11-05'
+    result: exit 0, 146 s, 2 sessions (1 batch, 1 copy judgment), 2 verify gate rounds, 0.67 USD; at d41fd0ce3f a named page unit still gets one create session and the write-back goes only to the named unit's site
+    cleanup: recorder scratch root absent and 0 trust keys left, as that leaf recorded; no paid call was made at charting
+    limits: another unit and an older revision; not run on 2026-11-11; the --max-sessions argument does not exist until weave-recorder-session-limit merges; the login's validity today is shown only by the door's own session running on it
+    record: issues/chart/writer-checker-rule-source/forks/paid-proof.md
+  - operation: the recorded unit this leaf re-records (the input criterion 9 names)
+    command: read of fixture-network/sites/site-2/04-content/briefs/water-heater-installers.json, pages/water-heater-installers.md and 00-network/provider-observations.json
+    identity: local user
+    target: repo checkout
+    version: repo d41fd0ce3f
+    date: '2026-11-11'
+    result: a topn_list with window start 1 length 5 and the client link in the body at rank 1; the recorded body has a methodology sentence and no plain-text address; provider facts cite third-party sources with no figures and the brief has no topic_facts
+    cleanup: none needed, read-only
+    limits: the recorded body is the old writer's output and says nothing about the new one; no unit guarantees the third-party credit or a heading figure in a fresh output
+    record: issues/chart/writer-checker-rule-source/forks/paid-proof.md
+  - operation: the three refusals, the slug readers and the renderer's link setting at the base (the pre-existing parts criteria 1 to 6 rest on)
+    command: read of write-satellite-content/scripts/content-weaver-contract.ts (assertMethodologyNote, assertPageLinks, assertNoRawUrl, the credit functions), assemble-page.ts (EvidenceDraft, assemble), finalize-network.ts (main, loadSite), verify-network.ts (checkPage), .claude/shared/satellite-markdown/body-h1.ts; slot B's free probes of 2026-11-11
+    identity: local user (slot A read, slot B probes)
+    target: repo checkout, slot B's temporary copies
+    version: repo d41fd0ce3f
+    date: '2026-11-11'
+    result: assertMethodologyNote refuses an honest method explanation that lacks the exact label; assertPageLinks refuses every non-client link in a numbered rank item; markdownBodyToHtml renders with html false and linkify false, a plain address renders as text and the link scan reports zero links; on a temporary copy of the assembler a legacy draft passes, an omitted slug fails before and passes after the change, a stale slug is overwritten and a stale judgment hash still fails; a hub page with repeated links and other words passes reachability and an unreached child is rejected
+    cleanup: slot B's temporary folders deleted
+    limits: the finalize route was inspected, not run; no committed case proves the plain-address render; the display render was traced by slot B by reading renderPackagePage and homeDisplayFieldErrors, not run
+    record: issues/chart/writer-checker-rule-source/forks/intended-rule.md
+  - operation: reviewer wording for the retired rules (the part of criterion 7 that names reviewer instructions)
+    command: grep -rn -i for methodology, raw url, raw_url, rank item and rank_item over .claude/skills/write-review-copy and .claude/skills/test-audit-satellite-network, .md and .ts outside test folders
+    identity: local user
+    target: repo checkout
+    version: repo d41fd0ce3f
+    date: '2026-11-11'
+    result: no match
+    cleanup: none needed, read-only
+    limits: two skills only; other wordings of the same rules would not match
+    record: issues/chart/writer-checker-rule-source/forks/paid-proof.md
+  - operation: the fixture's consumers at the base (the guards criterion 10 reruns)
+    command: bun run test:satellite-content; bun run test:render-satellite; bun run test:renderer-expectations; bun run test:recording-replay; bun test --isolate ./.claude/hooks/tests/fixture-weave-recorder.test.ts ./.claude/hooks/tests/fixture-weave-recorder-repair.test.ts; bun run test:satellite-fixture-network (on a clean export of HEAD)
+    identity: local user
+    target: repo checkout and a git archive export of HEAD in the session scratchpad
+    version: repo d41fd0ce3f, bun 1.4.4
+    date: '2026-11-11'
+    result: all exit 0; 785 tests in 37 files, 272 in 35, PASS lines only, 16 in 3, 16 in 2; the fixture network run exits 0 on the clean export
+    cleanup: scratch logs and the export deleted at handoff
+    limits: this host; in the operator's main checkout the fixture network run exits 1 with SITEMAP_FINALIZER_STALE because that working tree holds CRLF line endings, which a fresh worktree does not have
+    record: issues/chart/writer-checker-rule-source/forks/paid-proof.md

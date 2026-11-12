@@ -1,0 +1,7 @@
+# Address rebuttal B
+
+- **R1. Fixture evidence became a general claim.** “Of the plan files only the schema file holds the site's own host” is established only for the copied fixture, not all existing networks. I have no evidence that absolute self-links occur in customer bodies, so I withdraw mandatory body-link handling and accept the narrower promise covering framework-generated URLs. State that scope explicitly. Searching the whole built fixture for the old host is a regression proof, not evidence that every customer body is free of such links.
+
+- **R2. There is no literal `site.base_url` field in the rendered schema.** That is a template token which becomes URL strings. The leaf must identify the recorded own origin from the schema's semantic publisher or organization and page positions. Saying “the schema file's own recorded base answers it” skips that selection, which matters when the graph also contains client and provider origins. The mechanism must work on unchanged historical schema without requiring a replan.
+
+- **R3. The scratch proof did not establish preservation of external values sharing the old origin.** Its external-value comparison excluded both the old and new origins. The reported result supports preservation of other-origin values only. Keeping an external client or provider URL that happens to share the old host remains a required ownership test, not a measured success.

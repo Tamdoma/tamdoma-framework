@@ -1,0 +1,40 @@
+slug: batch-library-map
+phase: merged
+created: 2026-11-11
+repo: framework
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akff3cde741c4ae7e2ff99e33866d0fd
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t186
+  B:
+    session: infra
+    address: t18k
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-11T17:27:23.421Z
+frozen:
+  .claude/hooks/tests/batch-library-map.test.ts: e506f08756037ef53b1781cb3885439e0d643e5c
+  .claude/hooks/tests/batch-scripts.test.ts: 083951514aeefb9c9eb5d1b8fccf0828cc07f0de
+  .claude/hooks/tests/batch-size-fit.test.ts: 5d9d002f957a67248dad91cc8731533149477747
+  .claude/hooks/tests/context-paging-walk.test.ts: 019e7675e5ecbba0c401cc57c32268292b88f163
+  .claude/hooks/tests/fixtures/size-fit/size-fit-batch/SKILL.md: e19deb9b959424e03009e43d515f1294a20f6462
+  .claude/hooks/tests/fixtures/size-fit/size-fit-parent/SKILL.md: fb0400de9e3cee994da9e073d6e8f70f4f5b0ebf
+  .claude/hooks/tests/handoff-fit.test.ts: b7784b5bb0d805ab25637ec21cd59fd9780a57d4
+  .claude/hooks/tests/slot-render.test.ts: 9712d5fb0b624d38196f9ec97eb2bf86c2cf1f99
+  .claude/hooks/tests/step-commit.test.ts: 46fcd5e91777c654a873ecd2bcd1dd1138045e70
+frozen_cited: []

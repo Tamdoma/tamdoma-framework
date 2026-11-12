@@ -1,0 +1,41 @@
+slug: capture-observation-order
+phase: merged
+created: 2026-11-11
+repo: framework
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 1
+done: []
+fix_rounds: 1
+verdict: {}
+tab: akee27a93ad80ef2f34ad831b78a96d7
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t17g
+  B:
+    session: infra
+    address: t187
+prompted:
+  B:
+    turn: 4
+    address: t187
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-11T18:08:04.854Z
+broadcast:
+  kind: issue
+  name: verify-flake-repairs
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/verify-flake-repairs
+  pushed: be288f4cdf316a1e131bb3af3bfa6722c0854298
+  sources: []
+frozen:
+  .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts: 835d08237311329e788082b9b2130e0a1411860e
+frozen_cited: []

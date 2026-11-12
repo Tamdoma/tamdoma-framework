@@ -1,0 +1,17 @@
+# Final-shape check, form-delivery, slot D
+
+Read 2026-11-12 at HEAD. Defects only.
+
+## satellite-form
+
+- D1 Item 7 is too narrow for the thank-you page. The merged silence rule (`form-copy-stance` Destination; `design-satellite-homepage/subroutines/units/site-design.md`, contact_profile paragraph) forbids any text about whether a message is "sent, delivered, stored, read or answered". Item 1 now redirects a real sender to that page. Either state that the silence rule stays for connected sites too (a visitor gets no confirmation), or change it in this leaf. Left unstated, the next reader will "fix" one against the other.
+- D2 Item 5 leaves the same pitfall item 1 removed. A static `page_url` is an absolute URL baked at render time, like `_redirect`. Say it is built from the same site base URL, or it goes stale when a planned domain changes (#606).
+- No other defect. I found no satellite audit that expects a form in rendered pages: `verify-rendered-review.ts:271` `measured.form` is the header layout, and no file under `test-rendered-satellite-batch` mentions a form.
+
+## website-proof
+
+- D3 Item 2, targeted route has no build. `dev-build-astro/subroutines/targeted/apply-change.md` Constraints say "Do not run the full pipeline DAG", and neither `apply-change.md` mentions `dist` or a build. The closing step needs a built `dist`, and `csp-freshness` compares against the `csp` block that only the canonical build closure writes to `dist/.build-origin.json` (`post-build-gate.md`, `CSP_STALE` row). The shape must name the build as part of the closing step, or the targeted route fails `CSP_STALE` every time.
+- D4 Item 2, `write-policy.ts` on a site whose `_headers` was never writer-owned. #587's site had a hand-edited `_headers` and no `csp-policy.json`. Compiling "from all inputs" on the first targeted edit replaces that file and drops every origin that has no declaration (#604 lists GTM, LeadConnector, Elfsight and an R2 media origin on one such site). The run visits only pages holding a form, so a widget or video broken on another page ships unseen. Missing step: on a site with no recorded `csp` block, the run visits every built page once, or the closing step stops and names the undeclared origins instead of rewriting.
+- D5 Item 2, "exactly one POST to that form's own `action`" fails forms that are not lead forms. A search form submits by GET. An upload form first sends each file to a same-origin upload path (`formspark/INDEX.md` upload-field section). An EmDash form posts to a Worker route a static `dist` server cannot answer (`forms-wiring` fork emdash-form; EmDash branch in the astro `apply-change.md`). The rule needs a stated scope: forms whose `action` is absolute, with GET forms and EmDash projects named as outside it.
+- D6 Item 2, generic filling of undeclared forms. "Submits each form it finds, declared or not" requires valid values for unknown fields (email, tel, required checkbox, file picker), or browser validation blocks the submit and the run fails for the wrong reason. The shape names no filling rule. Smallest step: fill by input `type` and `required`, and report "could not submit" separately from "submit blocked".
+- D7 Items 2 and 6, the unpinned Botpoison loader has no step. The run serves a recorded SDK, so it proves the recorded version. Production loads `https://unpkg.com/@botpoison/browser` with no version (`formspark/INDEX.md` botpoison section), which can change after the run passes. Record it under Off route or add it to the needs row in item 6. Today it is in neither.

@@ -1,0 +1,40 @@
+slug: envelope-one-path
+phase: merged
+created: 2026-11-12
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#611"
+  - "Tamdoma/tamdoma-framework#589"
+  - "Tamdoma/tamdoma-framework#610"
+  - "Tamdoma/tamdoma-framework#614"
+  - "Tamdoma/tamdoma-framework#615"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: aka802be5b3c0942c8ffc70170eb0623
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1dx
+  B:
+    session: infra
+    address: t1fv
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-12T14:02:31.609Z
+frozen:
+  .claude/hooks/tests/gate-repairs-adapter.test.ts: a8edcf24a203a036c3da088903bd88e61309e902
+  .claude/hooks/tests/satellite-trial-ledger.test.ts: 90128119184baa04932207639e461f63636a71cc
+  .claude/skills/test-audit-satellite-network/test/run-fixtures.ts: 497d62819cc7d74f7ed11257d1ed7adc5776dec5
+  .claude/skills/test-audit-satellite-network/test/verify-rendered-review.test.ts: 59838a2aaba1a652b07a4e29be7df2ba0fea56ac
+frozen_cited: []

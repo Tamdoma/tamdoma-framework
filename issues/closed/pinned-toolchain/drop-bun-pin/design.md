@@ -1,0 +1,51 @@
+# Design: drop-bun-pin
+
+## Binding decisions, verbatim
+
+From issues/chart/pinned-toolchain/forks/bun-install.md, Taken:
+
+A's picks, 2026-11-12, under full autopilot (operator's words in INTAKE.md). These are A's answers, not operator words. Round written in A's terminal; final shape slots/final-shape.md, focused checks slots/final-check-{B,C,D}.md.
+
+- Q3: 3a. Remove devDependency `bun` and the `bun` entry in `trustedDependencies`; delete `.claude/hooks/scripts/verify-bun-pin.ts`, its tests, the `bun:verify-pin` script and its place in `framework:verify:cheap`; drop the revision-prefix test in `.claude/hooks/tests/bun-runtime-pin.test.ts` and keep its stall repro test in `hooks:selftest`. Reason (signpost 3a, guards for a removed part go with it and the leaf names what still catches the failure): the pin's own exit condition shipped (P3); what still catches a stalling bun is the repro test, which fails by name in about 2 s on bun 1.4.2 (D observed). Rejected: exact 1.4.3 pin (B; keeps the project bun ahead of system bun and the postinstall dependency); keeping the canary.
+- Correction after the focused check, A, 2026-11-12: the proposed rewiring of `bun:verify-pin` to run the repro file alone is withdrawn. B, C and D found its path ran no test without `./`, C found the name stale, and B found it changes what blocks the cheap lane, which is the operator's (signpost 4a). Removing the entry with the guard it served is the signpost 3a removal. D's concern stands as dissent: on an old bun the full selftest may stall before the repro's failure is read.
+- `engines.bun` stays `>=1.3.4`. Raising it to `>=1.4.3` changes what blocks an update, which is the operator's (signpost 4a, N4), and the chart's outcome does not need it. Recorded for the operator under Off route. B and C dissent (C: the updater's engines refusal is the one guard every consumer update passes).
+- ffprobe-static trust entry stays (C): it does nothing, and consumers keep merged trust names anyway (D E4).
+- Path to built consumers (6a): a consumer whose `bun run` is already dead starts the fixing update once with `bun .claude/skills/admin-factory-update/scripts/run-factory-update.ts`; owner the operator, a human step that blocks no chart. The repair runs in the first release that carries `updater-install` together with a lock change (C): `drop-bun-pin` and `project-wrangler` both change `bun.lock`.
+
+Pitfalls avoided, binding for the leaves: the consumer proof starts from the real broken state (placeholder bun, no ffmpeg) asserted before the update (C,D); the updater's own fixtures that install with `--ignore-scripts` get the proof (D); whichever of `drop-bun-pin` and `project-wrangler` lands second regenerates `bun.lock` from the merged manifest rather than merging it by hand (C,D).
+
+Drawing kept for Q2:
+
+```text
+2a (taken)
++-----------------------------+
+| new manifest + lock written |
+| rm -rf node_modules         |
+| bun install --frozen-lockfile|
+|  trusted scripts run        |
+|  dropped packages gone      |
++-----------------------------+
+```
+
+
+
+Excluded here, owned elsewhere: Q1 and Q2 (the updater's install) belong to `updater-install`, which this leaf is blocked by; forks/pages-wrangler.md belongs to `project-wrangler`.
+
+/home/ivan/.claude/skills/chart-issues/assets/standing-design.md. Interpretation for this leaf: deletion of the canary checks follows the rule "delete a false or outdated expectation with its reason": the reason is that no pin remains, and the test that still catches a stalling bun is the repro test kept in `bun-runtime-pin.test.ts` (D observed it fail by name on bun 1.4.2). Criterion 3 is the end-to-end proof of #605 for a consumer and uses existing machinery only: the updater harness's live-tree release publishing (`publishRelease` in `release-publisher.ts`, as in `transition-single.fixtures.ts`) or the real-consumer replay (`replay-consumer.ts`, `replay:factory-update`), with the real npm registry and ffmpeg-static's binary download from GitHub releases on a cold cache (both free, no identity; proof F1). (A,D) It names the whole-run property no smaller test proves: the dropped package, the trusted ffmpeg script and `bun run` working all in one update. Before the change it fails (`bun run` hits the placeholder bun); after it passes.
+
+## Leaf architecture
+
+The repro for criterion 2 is the `a spawnSync after` test in `.claude/hooks/tests/bun-runtime-pin.test.ts` (B,C,D).
+
+Owned surfaces: root `package.json` (`devDependencies.bun`, `trustedDependencies` entry `bun`, scripts `bun:verify-pin` and its token in `framework:verify:cheap`), `bun.lock`, `.claude/hooks/scripts/verify-bun-pin.ts` and its tests, the revision-prefix test and `PINNED_REVISION_PREFIX` in `.claude/hooks/tests/bun-runtime-pin.test.ts` (its header comment says the repo pins a Bun; that sentence goes with the pin), and any line naming deleted tests in `.claude/hooks/selftest-timings.json` (Open for the plan: whether that file is generated by `hooks:selftest` and needs no hand edit).
+
+Consumes from `updater-install`: `runInstall` removes `node_modules` before installing, so a consumer's installed `bun` package disappears when this leaf's `bun.lock` reaches it (proof P2: without that, the package stays even with `--force`).
+
+Consumers of the changed state:
+- Every `bun run <script>` in this repo and in consumers resolves `bun` from PATH once `node_modules/.bin/bun` is gone. Hook commands in `.claude/settings.json` already use PATH bun (D).
+- `planPackage` in `root-files.ts` removes a dependency the release retires from the consumer manifest (proof P5, `package-keep-ok`); trust names are kept as a union, so a consumer keeps `bun` in `trustedDependencies` harmlessly.
+- `planLock` keeps refusing a running bun below `engines.bun`, which stays `>=1.3.4` (binding).
+- The worktree setup command `bun install --frozen-lockfile --backend=copyfile` (issues/config.yaml) runs with scripts on; nothing in it depends on the pin.
+- Lock: when `project-wrangler` has landed first, rebase regenerates `bun.lock` from the merged `package.json` (`bun install --lockfile-only`) and re-proves a frozen install, never a hand merge.
+
+Exclusions: no change to `engines.bun`, the ffprobe-static trust entry, `runInstall`, or bare `bun` spawns elsewhere.

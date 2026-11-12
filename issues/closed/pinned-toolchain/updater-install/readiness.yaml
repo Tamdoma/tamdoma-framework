@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: bun install of the real root manifest with and without --ignore-scripts, and a later plain or --force frozen install (the install runInstall runs today)
+    command: bun install --frozen-lockfile --ignore-scripts; then bun install --frozen-lockfile; then bun install --frozen-lockfile --force
+    identity: none (public npm registry)
+    target: scratch copy of root package.json and bun.lock at HEAD 07d7438ba6
+    version: system bun 1.4.4
+    date: '2026-11-12'
+    result: after --ignore-scripts node_modules/bun/bin/bun.exe is 450 bytes and node_modules/ffmpeg-static/ffmpeg is absent; plain frozen reports no changes and leaves both; --force gives ffmpeg 79826272 bytes and bun.exe 89142912 bytes
+    cleanup: scratch dir removed
+    limits: same lock before and after; does not model the updater writing a new lock first
+    record: issues/chart/pinned-toolchain/forks/bun-install.md
+  - operation: install in the updater's order (new manifest and lock over old node_modules) with plain, --force, and node_modules removed first
+    command: bun install --frozen-lockfile; bun install --frozen-lockfile --force; rm -rf node_modules && bun install --frozen-lockfile
+    identity: none (public npm registry)
+    target: same scratch, HEAD lock installed with --ignore-scripts, then a manifest and lock without bun copied in
+    version: system bun 1.4.4
+    date: '2026-11-12'
+    result: plain and --force keep node_modules/bun and .bin/bun; removing node_modules first leaves bun gone and ffmpeg 79826272 bytes, 467 ms reported warm
+    cleanup: scratch dir removed
+    limits: not the real updater binary; no cold-cache timing
+    record: issues/chart/pinned-toolchain/forks/bun-install.md
+  - operation: the incoming release's runner takes over in the same update (runReleaseRunner)
+    command: bun .claude/skills/admin-factory-update/test/release-runner.fixtures.ts
+    identity: none
+    target: fixture consumer and release built by the existing harness
+    version: framework 07d7438ba6, system bun 1.4.4
+    date: '2026-11-12'
+    result: release-runner-handoff-ok, guard-ok, legacy-ok
+    cleanup: fixture temp roots removed by the harness
+    limits: fixture registry, not a real consumer
+    record: issues/chart/pinned-toolchain/forks/bun-install.md

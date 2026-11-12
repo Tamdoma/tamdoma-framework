@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: the label limit's owner, its copies and the unread word rule at the base (the parts criteria 1 to 3 rest on)
+    command: read of _shared/libraries/chrome-copy.ts (MAX_LABEL_LENGTH, requireLabel), write-satellite-content/scripts/verify-network.ts (repairBrief chrome branch), shared/chrome-copy-instruction.md, targeted/repair-chrome.md, and a search for every importer of MAX_LABEL_LENGTH and every reader of label_constraints
+    identity: local user
+    target: repo checkout
+    version: repo d41fd0ce3f
+    date: '2026-11-11'
+    result: MAX_LABEL_LENGTH is 22 and requireLabel measures characters only; its importers are verify-network.ts, dev-render-satellite/test/fixture-ctx.ts and chrome-copy.test.ts; the repair brief carries label_constraints with min_words 1, max_words 3 and max_length from the constant, read by no code and asserted by one test; the instruction and the repair document state 22 characters and 1-3 words
+    cleanup: none needed, read-only
+    limits: a code read; slot B's probe that the chrome parser accepts a four-word label (2026-11-10) was not rerun
+    record: issues/chart/writer-checker-rule-source/forks/intended-rule.md
+  - operation: the context builder at the base (the pre-existing part criteria 1 and 4 rest on)
+    command: read of _shared/scripts/context-build.ts (buildContext, the Log facts append) and its callers; slot B's free builder probe for a chrome repair batch
+    identity: local user (slot A read, slot B probe)
+    target: repo checkout
+    version: repo d41fd0ce3f
+    date: '2026-11-10'
+    result: buildContext appends one section computed from code (Log facts) and is the one function render and fit share; for a chrome repair batch the builder includes targeted/repair-chrome and does not include shared/chrome-copy-instruction.md, which that document points at
+    cleanup: probe folders deleted by slot B
+    limits: the prep route's context was not rendered at charting
+    record: issues/chart/writer-checker-rule-source/forks/transport.md
+  - operation: existing chrome and content cases at the base (the guards criteria 3 and 5 rest on)
+    command: bun run test:satellite-content
+    identity: local user
+    target: repo checkout, temporary folders the tests create
+    version: repo d41fd0ce3f, bun 1.4.4
+    date: '2026-11-11'
+    result: exit 0, 785 pass in 37 files
+    cleanup: scratch logs deleted at handoff
+    limits: this host; chrome-copy.test.ts was run on 2026-11-10 with two other files (37 pass, 3 files), not alone today
+    record: issues/chart/writer-checker-rule-source/forks/paid-proof.md

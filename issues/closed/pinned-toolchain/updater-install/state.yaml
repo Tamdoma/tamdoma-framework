@@ -1,0 +1,36 @@
+slug: updater-install
+phase: merged
+created: 2026-11-12
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#605"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak76d6f6956f6861414e1c0e3414ee74
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1dj
+  B:
+    session: infra
+    address: t1dr
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-12T11:51:22.998Z
+frozen:
+  .claude/skills/admin-factory-update/test/install-failure-differing-lock.fixtures.ts: 5da5558696b2464903c702410c308694464a6a80
+  .claude/skills/admin-factory-update/test/install-failure-equal-lock.fixtures.ts: 5683aaa2d5892ed4032c951a0797279790bb42e3
+  .claude/skills/admin-factory-update/test/install-scripts.fixtures.ts: 610b9a4f119f17fc11714071a2cdec64ea4fec39
+  .claude/skills/admin-factory-update/test/root-registry.ts: 87b0866bbee4e0a7c2ee975228ea8d764573f692
+frozen_cited: []

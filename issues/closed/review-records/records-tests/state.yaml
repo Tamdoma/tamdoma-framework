@@ -1,0 +1,37 @@
+slug: records-tests
+phase: merged
+created: 2026-11-12
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#611"
+  - "Tamdoma/tamdoma-framework#589"
+  - "Tamdoma/tamdoma-framework#610"
+  - "Tamdoma/tamdoma-framework#614"
+  - "Tamdoma/tamdoma-framework#615"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak2dc2007c9e607f8dd47ee4fad44098
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1dw
+  B:
+    session: infra
+    address: t1f3
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-12T12:48:45.194Z
+frozen:
+  .claude/skills/_shared/libraries/satellite-review-records.test.ts: 9112a2c298028fb08b3c8dab158774cc0f68b52f
+frozen_cited: []

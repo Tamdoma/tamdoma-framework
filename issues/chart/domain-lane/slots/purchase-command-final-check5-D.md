@@ -1,0 +1,7 @@
+# Focused check 5, purchase-command, round 1, slot D
+
+Read 2026-11-12. No blocking defect in V1, V2 or V3. Two small gaps, both wording, neither changes the mechanism.
+
+- D1 (V1, the step can need a second action). After the operator restores the assignment to the log's account, the approval check can halt `PURCHASE_APPROVAL_STALE`, because `checkPurchaseApproval` compares the approval's recorded account with the current assignment for every planned site (`.claude/skills/dev-cf-domain-purchase/libraries/purchase-approval.ts:141-146`, read by me at HEAD 1ade05db39). That happens when the approval was recorded after the assignment moved. The path still ends (re-approve, rerun), so nothing is stuck. Add to the step text: "if the approval names the other account, re-approve at the gate, then rerun".
+
+- D2 (V3, one field has no named place). V3 names existing fields for `expires_at` and `auto_renew_returned`. The resource `status` has no existing field in `registration_response`. The object allows extra keys (reader agent quote of `data/purchase-log.schema.json:51-63`, not opened by me), so it fits, but the `TerminalPurchaseLog` type must gain the key. Name it, for example `registration_status`, so the leaf does not put it in `preflight_notes` as the hand-written logs did (tier 2, cosmediclasermd `site-2/08-domain/purchase_log.json`, `preflight_notes` entry `registration_record`, read 2026-11-12).

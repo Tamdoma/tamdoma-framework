@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: the step-commit, phase-advance and checkpoint tests the criteria extend, at the base
+    command: bun test ./.claude/hooks/tests/step-commit.test.ts ./.claude/hooks/tests/step-commit-baseline.test.ts (from /tmp) and ./.claude/hooks/tests/phase-advance-decisions.test.ts ./.claude/hooks/tests/checkpoint-skip.test.ts (from the repo root)
+    identity: local user (slot A)
+    target: repo checkout, temporary repos the tests create and remove
+    version: repo aeb0b7f825, bun 1.4.4
+    date: '2026-11-12'
+    result: 14, 12, 125 and 15 pass, 0 fail
+    cleanup: none needed
+    limits: run alone, not inside hooks:selftest
+    record: issues/chart/dispatch-contract/forks/hold-report.md
+  - operation: git status on an untracked, a deleted and an ignored file (the liveness rule criterion 4 rests on)
+    command: disposable git repo; git status --porcelain and --ignored on purchase-record.json untracked, deleted, then recreated with a .gitignore entry; git ls-files --error-unmatch for tracked membership
+    identity: local user (slot B)
+    target: disposable temporary repo
+    version: git 2.56.0
+    date: '2026-11-12'
+    result: untracked printed ??; after deletion and after ignore, plain porcelain printed nothing; --ignored printed !!; tracked membership failed
+    cleanup: scratch repo removed
+    limits: one file; roots and staged-only changes are the leaf's own criterion 4
+    record: issues/chart/dispatch-contract/slots/hold-report-rebuttal-B.md

@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: 'today''s build keeps the old schema host after a ledger address change (P6, the failure #592 reports)'
+    command: 'slot B free render probe: site-dist.ts renderSiteDist called directly on a temp copy of the homepage-chain seed with the old and the new site URL supplied as arguments (slots/address-B.md)'
+    identity: 'local user ivan, no credential'
+    target: 'temp copy of the committed fixture network'
+    version: 'repo d41fd0ce3f, renderer 1.16.0, Bun 1.4.4'
+    date: '2026-11-11'
+    result: 'new host in canonical, og:url, robots.txt and sitemap.xml, old host in the structured data; a scratch origin swap gave zero byte differences across 19 built files when the origin was unchanged'
+    cleanup: 'temp copies deleted and their absence checked'
+    limits: 'run-sites.ts, siteUrlFor, the shared lookup and a frozen bundle were not exercised; one site type, no body links, an external value sharing the old origin was not tested, the old origin was supplied by hand in the scratch swap'
+    record: issues/chart/in-flight-plan-upgrade/forks/address.md
+  - operation: 'the existing renderer release and adoption steps (P7, what criteria 5 and 6 use)'
+    command: 'read of dev-render-satellite/scripts/freeze-renderer.ts, resolveRendererVersion, run-sites.ts --upgrade, design-satellite-homepage/scripts/design-prep.ts, runbook.md section Rework; not run'
+    identity: 'local user ivan, no credential'
+    target: 'repo checkout'
+    version: 'repo cd21483bd5, RENDERER_VERSION 1.16.0'
+    date: '2026-11-11'
+    result: 'freeze-renderer.ts freezes the source version into renderers/<version>/ and refuses an existing version with RENDERER_VERSION_FROZEN; adoption is 00-network/renderer-upgrade.json ({"to_version","site_ids"}) passed to run-sites.ts --upgrade; a site keeps its recorded version unless listed; design-prep.ts already writes that file for sites below the current version'
+    cleanup: 'none needed, read-only'
+    limits: 'no freeze, expectation recording, intent file or adoption was run'
+    record: issues/chart/in-flight-plan-upgrade/forks/address.md

@@ -1,0 +1,75 @@
+# Signposts: framework-systemic-wins
+
+Original for the 2026-11-09 door session (door t3k, manual mode, single slot). Copies in hook-state-writes, network-distinct-values, writer-checker-rule-source, in-flight-plan-upgrade, unnamed-verify-reds and batch-library-selection name this chart as the original's holder. Proposed answers carry over from the 2026-11-08 record in issues/chart/ended-child-launches/forks/signposts.md where a question maps (its 5a, 3a, 4a).
+
+## Question
+
+1. What counts as a win first?
+   - 1a (recommended) Remove a whole class of repeat failures first, then run time, then tokens. Carries 5a of the last record.
+   - 1b Run time and tokens first.
+   - 1c Leaf-to-merge time first.
+   - Steers: the ranking of every candidate in the map and which ones get charted.
+2. How far may a win reach?
+   - 2a (recommended) This repo only: skills, hooks, workflow, tests. Findings in akrogon or the chart door are recorded only.
+   - 2b Also chart akrogon and door changes as their own charts, for example the wait for the merge turn.
+   - Steers: whether merge-wait and door-cost findings become charts.
+3. How large may one change be?
+   - 3a (recommended) Replace a fragile part with a simpler one that does the same job, even when that rewrites a subsystem, as long as its existing proofs still pass.
+   - 3b Only deletions and merging of duplicates. No redesign.
+   - 3c Anything, behavior changes included.
+   - Steers: whether redesign candidates are charted or only small cuts.
+4. When a win removes a fragile part, may the guards that existed only for that part go with it (tests, checks, lessons)?
+   - 4a (recommended) Yes. The guard goes with the part, and the leaf names what still catches the failure.
+   - 4b Keep every existing guard.
+   - Steers: the size of every leaf and the time the merge gate takes.
+5. Spend on proofs while charting?
+   - 5a (recommended) Free proofs only. A win that needs a paid re-record waits for a grant per chart. Carries 3a of the last record.
+   - 5b A standing paid allowance with a stated dollar cap.
+   - Steers: whether wins that touch model-facing inputs can be handed off this session.
+6. Networks and sites already built on frozen plans and pinned renderers?
+   - 6a (recommended) Fix forward. Existing networks keep working as they are. Carries 4a of the last record.
+   - 6b A win must also migrate existing networks.
+   - Steers: every satellite candidate.
+7. How many wins get charted now?
+   - 7a (recommended) Map everything, chart the top 3 by leverage to leaves, record the rest as a ranked list.
+   - 7b Chart every win found.
+   - 7c Map only. The operator picks afterwards.
+   - Steers: session length and chart order.
+
+## Findings
+
+Partial answer, 2026-11-09 (operator words, door pane t3k), verbatim:
+
+"1a | 2a | 3a | 4a | 5a - but you can spend money on tests if it's cheap | 7b | n1 what you recommend, I want to find those wins, do the tests | n2 yes, outside."
+
+- Answered: 1a, 2a, 3a, 4a, 5a with the stated change (cheap paid tests allowed), 7b.
+- Unanswered: 6 (networks already built). Asked again with the split round, before the first fork round.
+- Conflict shown and asked with the split round: 2a keeps the session inside this repo, while "n2 yes, outside" grants authority outside it.
+- Flaky list as intake: not answered. Folded into the split round as part of the verify-reds candidate.
+
+Account: the session puts removing whole classes of repeat failures first, then run time, then tokens. It allows replacing a fragile part with a simpler one when existing proofs still pass, lets guards go with the part they guarded, allows cheap paid tests, and charts every win found. It gives up ranking speed or tokens ahead of failure classes.
+
+Answered 2026-11-10 with the split round (issues/chart/framework-systemic-wins/forks/split.md): question 6 and the reach conflict. See Taken.
+
+## Taken
+
+Operator, 2026-11-09 (door pane t3k), verbatim: "1a | 2a | 3a | 4a | 5a - but you can spend money on tests if it's cheap | 7b | n1 what you recommend, I want to find those wins, do the tests | n2 yes, outside."
+
+Operator, 2026-11-10 (door pane t3k), verbatim, answering the split round that asked question 6 and the reach conflict again: "1a, 2b, 3 - this repo only. Seed the issue into akrogon if needed"
+
+- 1: 1a. Remove a whole class of repeat failures first, then run time, then tokens.
+- 2: 2a, confirmed 2026-11-10 as "this repo only". A finding that needs a change in akrogon is filed there as a seed (seed-issue) and is never charted in this session.
+- 3: 3a. A fragile part may be replaced by a simpler one when its existing proofs still pass.
+- 4: 4a. A guard goes with the part it guarded, and the leaf names what still catches the failure.
+- 5: 5a with the operator's change: cheap paid tests are allowed, inside N1.
+- 6: answered 2026-11-10 by split option 2b. A network still being built must be able to receive fixes. A live network stays as it is.
+- 7: 7b. Every win found is charted.
+
+Chart order for the session: hook-state-writes (W1), network-distinct-values (W2), writer-checker-rule-source (W4), in-flight-plan-upgrade (W3), unnamed-verify-reds (W5), batch-library-selection (W6). Dropped: none. Recorded only: the "not yet wins" list in issues/chart/framework-systemic-wins/slots/map-A.md and the wait for the merge turn, which lives in akrogon.
+
+Account: the session removes whole classes of repeat failures first, then cuts run time, then tokens. It stays in this repo, keeps live networks as they are, lets networks in flight receive fixes, allows cheap paid tests and charts every win found. It gives up charting akrogon changes and ranking speed or tokens ahead of failure classes.
+
+## Needs
+
+- N1 supplied 2026-11-09: paid proof budget. Operator words: "n1 what you recommend, I want to find those wins, do the tests" and "you can spend money on tests if it's cheap". A's recommended cap, stated to the operator for change: USD 15 in total for this session's charting proofs, the recorded bound of one `record-homepage-chain.ts` run (docs/reference-index.md:10). Each paid call is named to the operator before it runs. Consumers: any leaf that changes a writer prompt, template or recording. Destination: the leaf's `grants` in readiness.yaml.
+- N2 supplied 2026-11-09: "n2 yes, outside." Authority to chart changes outside this repo (akrogon at /home/ivan/Work/infra/akrogon, the chart door skill). Its use waits on the 2a conflict above. Correction 2026-11-10, operator words: "this repo only. Seed the issue into akrogon if needed". N2 now covers one use only: filing a seed in akrogon when a finding needs a change there.

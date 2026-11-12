@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: 'the existing private-browser helper gives each caller its own browser (criteria 1 to 3 rest on it)'
+    command: 'node script importing launchIsolatedBrowser and closeBrowser from .claude/skills/_shared/libraries/page-measure.mjs: launch two, read /json/version on each, close the first, read both, close the second'
+    identity: local user
+    target: 'two local headless Chromium processes with private runtime folders'
+    version: 'repo 1a3c6108f2, node v26.13.0, blepsis 0.1.0, Chrome 153.0.8010.12'
+    date: 2026-11-11
+    result: 'two different runtime folders and ports; after the first close the first port refused and the second answered; both runtime folders gone after their own close; exit 0'
+    cleanup: 'both browsers closed by the script, scratch folder deleted'
+    limits: 'run under node with CDP_BROWSER_BINARY and CHROME_PATH unset; not under bun test, not through the font check, and not with either binary variable set (probe P4)'
+    record: issues/chart/unnamed-verify-reds/forks/repairs.md
+  - operation: 'existing cases at the base (the font refusals and the recapture refusal criterion 5 keeps)'
+    command: 'bun test --isolate ./.claude/workspaces/seo/satellite-network/test/chain-capture-font-gate.test.ts ./.claude/workspaces/seo/satellite-network/test/chain-capture-refresh.test.ts'
+    identity: local user
+    target: 'repo checkout, temporary folders the tests create'
+    version: 'repo 1a3c6108f2, bun 1.4.3-canary.1+620b50f6a'
+    date: 2026-11-11
+    result: 'exit 0, 10 pass, 0 fail, 2 files, 74.2 s'
+    cleanup: 'logs in the door scratch folder, deleted at the end of the pass'
+    limits: 'this host, one run; shows the cases are green before the leaf starts, nothing about the leaf code or the flake rate (probe P6)'
+    record: issues/chart/unnamed-verify-reds/forks/repairs.md

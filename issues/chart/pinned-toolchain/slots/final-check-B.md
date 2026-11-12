@@ -1,0 +1,6 @@
+# Slot B final-shape check, 2026-11-12
+
+- F1, line 9 [new]: `bun test .claude/hooks/tests/bun-runtime-pin.test.ts` does not execute the test. On installed Bun 1.4.4 it exits 1 with “filters did not match any test files” and explicitly requires `./.claude/hooks/tests/bun-runtime-pin.test.ts`. Use that path in the replacement script. Evidence T2, direct execution 2026-11-12: proposed command failed; corrected path with `--test-name-pattern 'a spawnSync after'` ran the retained repro successfully, 1 pass in 123 ms. The existing revision test was filtered out for this observation.
+- F2, lines 9 and 16 [new]: the replacement runtime gate and new manifest/text-pin drift assertion change what blocks, while the text reserves only the engine-floor change for the operator. The former replaces exact installed/runtime identity with one regression outcome; the latter rejects a manifest/pin discrepancy that the current recording check does not compare. Both need an explicit N4 disposition before their consuming handoff. Evidence T2, `forks/signposts.md` Taken 4a and pending Needs N4, unchanged since the prior read; current `package.json` `bun:verify-pin`, previously inspected `verify-bun-pin.ts` and `recording-replay.ts::replayRecording`; read/checked 2026-11-12.
+
+Split: none.

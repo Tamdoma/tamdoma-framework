@@ -1,0 +1,19 @@
+opened: '2026-11-11T16:16:05Z'
+seats:
+  - seat: A
+    address: t3k
+    name: null
+    recipe:
+      harness: claude
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/f47ceb42-3902-49dd-a17d-8dac87cd9482.jsonl
+  - seat: B
+    address: t178
+    name: fw-slot-b
+    recipe:
+      harness: codex
+      model: gpt-6.1-sol
+      effort: high
+    session: /home/ivan/.codex/sessions/2026/11/11/rollout-2026-11-11T17-17-57-01a1cb66-d8de-7bc1-926c-153ae37611ff.jsonl
+spans:
+  - from: '2026-11-11T16:16:05Z'
+    to: '2026-11-11T16:51:17Z'

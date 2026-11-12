@@ -1,0 +1,37 @@
+slug: drop-bun-pin
+phase: merged
+created: 2026-11-12
+repo: framework
+blocked-by:
+  - updater-install
+sources:
+  - "Tamdoma/tamdoma-framework#605"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak0ff20c5a55f708c31df65ace69e126
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1ds
+  B:
+    session: infra
+    address: t1dt
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-12T12:18:45.317Z
+frozen:
+  .claude/skills/admin-factory-update/test/bun-pin-drop.fixtures.ts: d7426e373bbc9085858cd8c9bd040a6c7d759323
+  .claude/skills/admin-factory-update/test/fixture-harness.ts: 67d1db0c6eb0ce0d141c235eaf433e6be2fe021e
+  .claude/skills/dev-render-satellite/test/render-pinned-runtime.test.ts: d16bde67b40471dd8f704b4a4f4eb4e02fc14286
+frozen_cited:
+  - ".claude/skills/admin-factory-update/test/fixture-harness.ts drop-bun-pin: gitTry gains maxBuffer 64MB; ls-tree -r on the real release tree (~19k paths) exceeds the 1MB default and dies ENOBUFS, hit through ownedFiles by the criterion-3 consumer fixture."

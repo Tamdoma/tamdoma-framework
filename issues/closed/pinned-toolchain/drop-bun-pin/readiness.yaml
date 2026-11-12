@@ -1,0 +1,75 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: removing node_modules before a frozen install drops a package the new lock no longer holds and runs trusted scripts
+    command: rm -rf node_modules && bun install --frozen-lockfile
+    identity: none (public npm registry)
+    target: scratch copy of root package.json and bun.lock at HEAD 07d7438ba6 installed with --ignore-scripts, then a manifest and lock without bun copied in
+    version: system bun 1.4.4
+    date: '2026-11-12'
+    result: plain and --force installs keep node_modules/bun; after removal node_modules/bun is gone and ffmpeg-static/ffmpeg is 79826272 bytes
+    cleanup: scratch dir removed
+    limits: not the real updater binary; no cold-cache timing
+    record: issues/chart/pinned-toolchain/forks/bun-install.md
+  - operation: upstream stall repro in bun-runtime-pin.test.ts on released bun versions
+    command: bun test --test-name-pattern 'a spawnSync after' ./.claude/hooks/tests/bun-runtime-pin.test.ts
+    identity: none
+    target: released bun 1.4.3 (scratch install with scripts, revision c6da4a4d), system bun 1.4.4 (38afee6c), bun 1.4.2 (D)
+    version: framework 07d7438ba6
+    date: '2026-11-12'
+    result: passes 3 of 3 on 1.4.3 and 1.4.4; D observed 1.4.2 fail by name in 2.02 s with exitedDueToTimeout true, three runs
+    cleanup: scratch bun installs removed
+    limits: Linux only
+    record: issues/chart/pinned-toolchain/forks/bun-install.md
+  - operation: bun run ignores engines.bun; the updater refuses on it
+    command: bun run <script> with engines.bun >=9.0.0 in a scratch project; code read of root-files.ts planLock
+    identity: none
+    target: scratch project
+    version: system bun 1.4.4
+    date: '2026-11-12'
+    result: bun run ran; B observed the same with >=99.0.0; planLock refuses when Bun.semver.satisfies(Bun.version, engines.bun) fails
+    cleanup: scratch removed
+    limits: does not test the updater refusal by running it
+    record: issues/chart/pinned-toolchain/forks/bun-install.md
+  - operation: a dependency the release retires leaves the consumer manifest, and the incoming runner acts in the same update
+    command: bun .claude/skills/admin-factory-update/test/root-package-keep.fixtures.ts; bun .claude/skills/admin-factory-update/test/release-runner.fixtures.ts
+    identity: none
+    target: fixture consumers built by the existing harness
+    version: framework 07d7438ba6, system bun 1.4.4
+    date: '2026-11-12'
+    result: package-keep-ok (release adds and retires deps), release-runner-handoff-ok
+    cleanup: fixture temp roots removed by the harness
+    limits: fixture registry, not a real consumer
+    record: issues/chart/pinned-toolchain/forks/bun-install.md
+  - operation: existing updater machinery publishes a release from a clone of the live tree and updates a consumer that installed real dependencies from the npm registry (the base for the end-to-end consumer criterion)
+    command: bun .claude/skills/admin-factory-update/test/transition-single.fixtures.ts
+    identity: none (public npm registry, local release ref)
+    target: temp framework clone of the live tree, release built by publishRelease (release-publisher.ts), consumer clone with bun install of its real manifest
+    version: framework 07d7438ba6, system bun 1.4.4
+    date: '2026-11-12'
+    result: old-halted-ok, abort-adopt-ok, transition-single-ok, exit 0 in 4.0 s warm
+    cleanup: fixture temp root under the system temp dir, removed by the fixture
+    limits: consumer starts from old base 5234db466 and installs with --ignore-scripts; does not show the new leaf's release or the broken-bun start state
+    record: issues/chart/pinned-toolchain/forks/bun-install.md
+  - operation: ffmpeg-static install script downloads its binary on a cold cache (reached by any real-manifest install with scripts on)
+    command: bun install (dependency ffmpeg-static ^5.3.0 trusted, XDG_CACHE_HOME and HOME set to empty scratch dirs)
+    identity: none (public npm registry and GitHub releases)
+    target: scratch project
+    version: system bun 1.4.4, ffmpeg-static 5.3.0
+    date: '2026-11-12'
+    result: 20 packages in 3.44 s, node_modules/ffmpeg-static/ffmpeg 79826272 bytes, cache ffmpeg-static-nodejs created
+    cleanup: scratch removed
+    limits: one download on this host; not a GitHub outage
+    record: issues/chart/pinned-toolchain/forks/bun-install.md
+  - operation: a clean framework:update --check exits 0 (the last clause of criterion 3)
+    command: bun .claude/skills/admin-factory-update/test/check-mode.fixtures.ts
+    identity: none
+    target: fixture consumer built by the existing harness
+    version: framework 07d7438ba6, bun 1.4.4
+    date: '2026-11-12'
+    result: check-clean-ok (exit 0, zero commits), check-paused-merge-ok; root script framework:update runs run-factory-update.ts
+    cleanup: fixture temp roots removed by the harness
+    limits: fixture consumer, not the real manifest
+    record: issues/chart/pinned-toolchain/forks/bun-install.md

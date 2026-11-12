@@ -1,0 +1,32 @@
+slug: kit-fixture-dispose
+phase: merged
+created: 2026-11-11
+repo: framework
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: aka2176f21e6b51b4454278a733e7557
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t17h
+  B:
+    session: infra
+    address: t17t
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-11T17:37:16.174Z
+frozen:
+  .claude/skills/dev-build-astro/test/emdash-kit/fixture-dispose.test.ts: 5fc0aa47a37ecb3faf13a6c0147437f52ffb141c
+frozen_cited: []

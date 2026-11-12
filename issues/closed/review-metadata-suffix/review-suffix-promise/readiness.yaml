@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: the context builder for every review route at the base (the pre-existing part criteria 1 and 2 rest on)
+    command: bun .claude/skills/_shared/scripts/inject-context.ts write-review-copy <handoff> <route>, with ecommerce/good/artifacts/workspaces/website/orchestrator/handoffs/review-website-001.json for website and default, and review/landing/01-review/handoff.json, review/pitch/01-review/handoff.json, review/satellite/01-review/handoff.json for landing, pitch and satellite, all under .claude/hooks/tests/fixtures/client-voice-spine/
+    identity: local user (slot A; slot B ran the same builder on a temporary handoff)
+    target: repo checkout, output to a scratch file outside the checkout
+    version: repo c4c0a819c9, bun 1.4.4
+    date: '2026-11-11'
+    result: exit 0 for all five; website and default 7,250 bytes each and byte-identical, "## Subroutine lanes/website" present, the line "the single METADATA delimiter and everything the brief places after it" present once, the quickref Edit rules present; landing 5,448 bytes, pitch 5,614 bytes, satellite 7,209 bytes, each with its own one lane document and without that line
+    cleanup: scratch outputs deleted, checkout untouched
+    limits: one recorded handoff per route; a call with no route argument exits 1 and was not used
+    record: issues/chart/review-metadata-suffix/forks/suffix-promise.md
+  - operation: check-review-edit.ts on a notes-only change and on a removed delimiter at the base (the existing behavior criterion 3 rests on)
+    command: bun .claude/skills/write-review-copy/scripts/check-review-edit.ts record website <scratch copy of fixtures/client-voice-spine/review/website/before> <scratch before.json>, then check after each edit to core-pages/homepage.md
+    identity: local user (slot A; slot B probed recordLane and compareLane directly)
+    target: a scratch copy outside the checkout
+    version: repo 46f03ccc3a, same script bytes at c4c0a819c9, bun 1.4.4
+    date: '2026-11-11'
+    result: one note value changed exit 0 with no output; whole text after the delimiter deleted exit 0; delimiter line removed exit 1 with "REVIEW_EDIT_FINDING metadata_delimiter core-pages/homepage.md count=0 expected=1"
+    cleanup: scratch folder deleted, checkout untouched
+    limits: one page of one fixture tree; the --units selection path was not probed
+    record: issues/chart/review-metadata-suffix/forks/suffix-promise.md
+  - operation: the check's existing test file at the base (the file criterion 3 adds its cases to)
+    command: bun test /home/ivan/Work/infra/tamdoma/framework/.claude/hooks/tests/review-copy-edit.test.ts (run from /tmp)
+    identity: local user (slot A and slot B, separate runs)
+    target: repo checkout, temporary folders the test creates and removes
+    version: repo c4c0a819c9, bun 1.4.4
+    date: '2026-11-11'
+    result: 12 pass, 0 fail, 52 expect calls
+    cleanup: none needed, the test removes its folders
+    limits: this host; run alone, not inside hooks:selftest
+    record: issues/chart/review-metadata-suffix/forks/suffix-promise.md

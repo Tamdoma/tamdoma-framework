@@ -1,0 +1,45 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: existing build, review-prep and design cases at the base (the regression guards criterion 9 rests on, and the design prep cases that turn an unconsumed review request into a repair, which criteria 4 and 5 rest on)
+    command: bun run test:render-satellite; bun run test:audit-satellite-network; bun run test:homepage-design
+    identity: local user
+    target: repo checkout, temporary network folders the tests create
+    version: repo d41fd0ce3f, bun 1.4.4
+    date: 2026-11-10
+    result: all three exit 0; 272 tests in 35 files, fixtures plus 123 tests in 12 files, 217 tests in 14 files
+    cleanup: scratch logs deleted; git status shows only the untracked chart folders
+    limits: this host; shows the guards are green before the leaf starts, nothing about the leaf's code; the design prep cases (design-satellite-homepage/test/design-prep.test.ts and repair-regressions.test.ts) show today's request-to-repair path, not the recompare the leaf adds
+    record: issues/chart/network-distinct-values/forks/closing-pass.md
+  - operation: existing package repeat cases at the base (the repeats criterion 7 must still report)
+    command: bun test --isolate over _shared/scripts/check-site-design-network.test.ts, run together with the two chrome rule test files
+    identity: local user
+    target: repo checkout
+    version: repo d41fd0ce3f, bun 1.4.4
+    date: 2026-11-10
+    result: exit 0, 37 pass, 0 fail, 3 files
+    cleanup: none needed
+    limits: this host; the cases build bare folders with no ledger, which the leaf changes
+    record: issues/chart/network-distinct-values/forks/closing-pass.md
+  - operation: CSS content use in existing design packages (the packages criterion 8 must not break)
+    command: grep -cE '(^|[^-])content\s*:' over the five package stylesheets in the repo
+    identity: local user
+    target: two stylesheets under dev-render-satellite/test/fixtures/renderer-expectations/seed-pins and three under satellite-network/test/fixture-network/homepage-chain/site-packages
+    version: repo d41fd0ce3f
+    date: 2026-11-10
+    result: 0 in each
+    cleanup: none needed, read-only
+    limits: no real client network is on this machine; style blocks and style attributes were not counted
+    record: issues/chart/network-distinct-values/forks/closing-pass.md
+  - operation: the build's halt before any write (the pre-existing path criterion 1 rests on)
+    command: read of render-sites.ts renderSites and run-sites.ts main; the stale-body halt is thrown as RenderNetworkHalt before version resolution, with no recordPrepassFailure call, and main prints HALT and exits 1
+    identity: local user
+    target: repo checkout
+    version: repo d41fd0ce3f
+    date: 2026-11-10
+    result: the path exists as read; its cases are part of the green test:render-satellite run above
+    cleanup: none needed, read-only
+    limits: a code read plus the suite's green run, not a run of the new halt
+    record: issues/chart/network-distinct-values/forks/closing-pass.md

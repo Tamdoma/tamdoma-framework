@@ -1,0 +1,128 @@
+## Handoff
+
+{
+  "$schema": "handoff-v1",
+  "id": "review-website-001",
+  "mode": "blueprint",
+  "skill": "write-review-copy",
+  "blueprint": "ecommerce-website",
+  "phase": "content-writing-review",
+  "route": "website",
+  "objective": "Review the finished website copy for granite-run-supply and fix concrete defects in place.",
+  "inputs": {
+    "writer_brief_path": "/.claude/skills/write-content/libraries/writer-brief.md",
+    "business_data_path": "/.spec/shared/business/",
+    "previous_phase_handoff_path": "/.spec/workspaces/website/orchestrator/handoffs/ecommerce-writing-r1-b1.json",
+    "phase_handoff_path": "/.spec/workspaces/website/orchestrator/handoffs/review-website-001.json"
+  },
+  "verified_inputs": [
+    "writer_brief_path",
+    "business_data_path",
+    "previous_phase_handoff_path",
+    "phase_handoff_path"
+  ],
+  "outputs": {
+    "deliverable_dir": "/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/",
+    "log_path": "/.spec/workspaces/website/logs/writing/write-review-copy/2026-10-18-granite-run-supply-content-writing-review.md"
+  }
+}
+
+---
+
+## Quick reference
+
+---
+version: "1.0.0"
+skill: write-review-copy
+---
+
+# write-review-copy Quick Reference
+
+The writer brief at `writer_brief_path` is the rule. Read it, never restate it.
+
+## Four questions per passage
+
+1. Does it make sense?
+2. Is every claim backed by a record?
+3. Does it sound like the voice owner?
+4. Did the writer miss what the brief asked for?
+
+Seven Sweeps is the reader's lens, not a checklist.
+
+## Edit rules
+
+- Edit concrete defects in place. Taste remarks go to Handoff Notes.
+- A claim no record supports is removed or narrowed to what the record supports, never left with a note.
+- Approved text is never edited, only listed under `## Approved-text conflicts`.
+- Titles are never edited.
+- Keep the structure the lane names. `check-review-edit.ts check` proves it. On a finding, fix your own edit. Never restore from the before record.
+
+## Log format
+
+- `## Edits`: page | lens | before | after | source (path:line or brief heading) | reason
+- `## Approved-text conflicts`: page | approved passage | conflicting record | reason
+- `## Handoff Notes`: `- Completed` / `- Decisions` / `- Open`
+- Reply ends with one `APPROVED_TEXT_CONFLICT <page>` line per conflict.
+
+---
+
+## Subroutine: lanes/website
+
+# Subroutine: lanes/website
+
+## Purpose
+
+Map write-content pages into the review: where the copy is, whose voice it is, which records back it and what structure stays.
+
+## Input
+
+- Target: `outputs.deliverable_dir`, the pages dir named by the writer handoff.
+- Rule: `writer_brief_path` is `.claude/skills/write-content/libraries/writer-brief.md`, read whole. Its approved-text section defines both approved-marker forms.
+- Voice: `manifest.yaml` beside the pages. For each unit, read its `source_paths` in order, each file whole.
+- Facts: the business-folder records under `business_data_path`, plus `voc_research_path` when the file exists, plus each unit's `inputs.area_facts[]` and `inputs.purchase_facts`, read from the unit spec at its manifest row's `spec_path`.
+
+## Process
+
+1. Group pages into batches by their frontmatter `page_type`, up to 8 siblings per batch. When the handoff carries a unit selection, resolve each unit id to its page through `manifest.yaml` beside the pages dir (`units[].path`) and batch only those pages; pass `--units <selection ids>` to SKILL.md Step 3's `record` command and the Exit `check` command below. Record once before editing, at Step 3.
+2. Review each batch per SKILL.md Step 4.
+3. Keep byte-identical:
+   - the frontmatter block
+   - every `<!-- section: id -->` marker, in order
+   - the single `<!-- METADATA -->` delimiter and everything the brief places after it
+   - every approved span, in both block and inline form, including its markers
+4. Never edit the page title in frontmatter or in the meta mapping.
+5. Check each local outside number, date or name on a page against that page's own `area_facts` entries. Correct a wrong one to the entry or remove it. A spec with no `area_facts` key has no area entries, so that page's local claims are backed only by business records.
+6. Check every address, credential, price and service availability against business records, never an area entry. The `## Edits` source cites the business record path.
+7. On a product page, compare every `inputs.purchase_facts` entry with `state: known` against the visible copy before `<!-- METADATA -->`, by meaning. A fact the copy omits is a `record`-lens edit inserting the entry's `value` wording; a passage that contradicts the entry is a `record`-lens edit corrected to the entry's `value`; a passage that states it in equivalent words passes untouched. An entry with `state: not_applicable` requires nothing. The `## Edits` source cites the unit spec's `inputs.product_record_path`.
+8. A hero H1 is correct when it equals its source field under "Hero H1 canonical sources" in `.claude/skills/write-content/kit/contracts.md`. The unit spec's `seo.title` is never the H1 source.
+
+## Exit
+
+```bash
+bun .claude/skills/write-review-copy/scripts/check-review-edit.ts check website <outputs.deliverable_dir> <log_path stem>.before.json [--units <selection ids>]
+```
+
+---
+
+## Log facts
+
+# Log facts contract
+
+Machine facts live in the log frontmatter. The log body is free prose: headings, Coverage lines, and Route lines in the body are ignored.
+
+## Frontmatter keys
+
+- `skill` (required): the dispatched skill name.
+- `result` (required): terminal outcome, one of `DONE|PARTIAL|FAILED`, case-insensitive and trimmed on read.
+- `coverage` (required): `complete`, or a mapping `{ residue: [<obligation>, ...] }` naming each obligation the run did not execute. The obligations list must be non-empty.
+- `units` (optional, default []): one entry per dispatched unit, `{ unit_id, result, outputs?, findings? }`. `result` is exactly one of `done|failed|not_run`. `outputs` and `findings` are string lists, default []. A dispatch with units must list every dispatched unit_id exactly once: `done` means performed and reported (including a review with a negative judgment), `failed` means attempted and not finished, `not_run` means not performed. The `units` key must match the dispatched unit set exactly: a dispatch whose handoff carries no `work.items` lists `units: []` or omits the key; invented ids fail `log-facts unresolved`.
+- `inventory` (optional, default []): string list of dynamic output paths the run produced — each entry is a literal repo path, never a pattern.
+- `local_plans` (optional, default []): string list of subroutine ids actually used; each id must resolve to `.claude/skills/<skill>/subroutines/<id>.md` or `.claude/skills/<skill>/subroutines/<id>/SKILL.md`.
+
+## Contradiction rules
+
+- `coverage: complete` contradicts `result: PARTIAL` (a completed route cannot report a partial outcome); `result: FAILED` with complete coverage is a ran-everything-but-failed outcome, not residue.
+- `coverage: { residue: [...] }` requires `result: PARTIAL`.
+- `status` (when present) mirrors `result`: success=DONE, partial=PARTIAL, failed=FAILED.
+
+Missing, malformed, or contradictory facts are unresolved: the write is rejected or the read throws, never treated as complete.

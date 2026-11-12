@@ -1,0 +1,70 @@
+# Slot C evidence — fork hold-report (#580) / dispatch-contract
+
+Fork Q1 verified at HEAD. Read-only; all file:line refs from live code.
+
+## 1. Choke point
+
+**Sole entry point.** `commitStepOutputs` (`.claude/hooks/infrastructure/step-commit.ts:320`) is the only commit path — header comment: "The only git-commit entry point". Grep confirms exactly 3 call sites:
+
+- `skill-completion.ts:483` inside `commitVerifiedStepOutputs` (462): `freezeStepOutputs(dispatch.window_key)` (477), then `commitSourcesFor(resolveDispatchByWindowKey(...), resolveStepOutputs(handoff))` (479-481), then `commitStepOutputs` with `commitKey: dispatch:window_key:opened_at` or `inline:argsPath:openedAt` (491-495). Return value ignored.
+- `hook-state-checkpoint.ts:518` inside `resolveGateTransition`: `latestCompletedPhaseRecord(state, blueprint, liveGate.phase)` (456) — **latest completed record only** (function at 704: scans `skill_dispatches`, `completed_at !== undefined`, matching blueprint+phase via `blueprintHandoffForRecord`/`sameBlueprintIdentity`, picks max `opened_at`). `commitSourcesFor(commitEntry?.record ?? null, ...)` (457-459). `commitKey: phase:blueprint:phase:snapshot.phaseEnteredAt` (463-465). Runs after `deleteBlueprintPhaseRecords` inside the same transition (467) but sources were captured before deletion. Result ignored.
+- `advance-phase.ts:992`: loops **every completed record** of the closing phase (934-940, `entry.record.completed_at === undefined → skip`), pushes all `sources.files`/`sources.unproven`. `commitKey: phase:blueprint:from:enteredAt` (line 954; `enteredAt = snapshot.phaseEnteredAt`, line 837 — same key space as checkpoint commit). Result ignored. Prints `advance-phase: from -> to` on stdout (990); refusals on stderr exit 1 (1015-1016). No warnings tail.
+
+**printHolds** (`step-commit.ts:292`): `console.error` per hold — `[step-commit] <key> held: <reason> — <path>` — plus a `N held, remainder committed|nothing committed` line and a `committed <sha>: <subject>` line. **stderr only.** Called from 3 sites inside `commitStepOutputs` (two `remaining.length===0` paths at ~373 and ~400, one at ~471). Holds also returned as `StepCommitResult.holds` — no caller reads it.
+
+**commitSourcesFor** (`step-baseline.ts:111`): unproven roots with reasons `baseline-missing` (record null, or baseline absent/errored — a baseline-error also reports literal `baseline-missing`), `freeze failed: <frozen_error>`, `outputs never frozen`. These **do** reach printHolds, but only for paths `git status` reports changed under the unproven roots (`step-commit.ts:374-389` pushes a hold per changed path with `unproven.reason`). Survivors: `remaining = candidates.filter(p => !heldPaths.has(p) && !isUnderRoots(p, unprovenRoots))` (391) — an unchanged candidate under an unproven root is silently filtered (no commit, no hold, no print). Frozen candidates never reach `gitStatusPorcelain` on `git-failure`/`disabled` outcomes — holds computed but never printed (early `failure(...)` returns before printHolds; e.g. unproven-root status failure at 380).
+
+**Replay triple-print.** Same file can print at completion (dispatch key), at checkpoint approve or advance-phase close (phase key), and again on each retry — commit key is marked only after a zero-hold commit (`tryMarkStepCommitted` at `hook-state-tracking.ts:2761`, called only in the `holds.length===0` branch at `step-commit.ts:479`). Held attempts commit the proven remainder and re-attempt on replay (test C5 pins this).
+
+**Auto-advance caveat:** `checkedProgression` (`posttool-core.ts:371`) also calls `deleteBlueprintPhaseRecords` (479) on auto-advance with **no** phase-close commit — the completion commit is the only print there.
+
+**Choke verdict:** one funnel. Every hold in the system accumulates in the `holds` array of `commitStepOutputs` before `printHolds`/the `held` return. A durable write inside `commitStepOutputs` (in `printHolds`, which runs only when holds exist) catches all three callers. Dedupe identity: commit key + path + reason (+ frozen sha256); the same underlying file gets 2-3 different commit keys across contexts (dispatch:* vs phase:*), so dedupe by commitKey+path keeps per-context entries; dedupe by path alone collapses them.
+
+## 2. Durable homes
+
+### (i) Hook state
+- Path: `getStatePath()` → `specPath("orchestrator", ".hook-state.json")` (`hook-state-core.ts:700-702`); `specPath` is workspace-aware (`paths.ts:68-70`). `.spec/` is gitignored (`.gitignore:4`; `git check-ignore` confirms). File on disk → survives session restart; only `resetState()` (1085) deletes it (escape hatch, deletes state+.bak+.tmp+.lock+agent-ledger dir).
+- Pruning (`hook-state-tracking.ts`): `pruneSkillDispatches` (509) deletes TTL-expired dispatches (1h `DECLARED_OUTPUT_WINDOW_TTL_MS`, line 86; blueprint current-phase/current-slot records exempt, `skillDispatchExpired` 496); prunes `attempt_records` past TTL (526-539), `retired_completion_notices` (544), `pending_skill_stops` (551), `slot_dispatches` (569), `active_declared_output_windows` via `pruneExpiredDeclaredOutputWindows` (2509). A **new top-level key is untouched by every pruner** — all pruning iterates named keys.
+- `deleteBlueprintPhaseRecords` (`hook-state-checkpoint.ts:740`): deletes `skill_dispatches` records attributed to swept phases (755-764), `attempt_records` attributed ones *without* `failure_evidence` (766-775 — failed attempts survive), plus `triage_problems`, `residue_acceptances`, `hard_breaks`, `effort_failures`, `pending_verification_gates`, `gate_runs`, legacy `pending_verification_gate` (777-817). Does **not** touch `step_commits`, `checkpoint_outcomes`, `notices`, `cohort_tracker`, `active_declared_output_windows`, `deferred_progressions`, or any new key. A `step_commit_holds` key survives phase advance untouched.
+- One requirement: `preserveStrictOwnedState` (`hook-state-core.ts:946`) runs in `writeHookState` (1047): any strict-owned key not listed there can be clobbered by a stale-snapshot `writeHookState` caller. `mutateHookStateStrict` (1063) does full read-modify-write — safe. A new key written only via `mutateHookStateStrict` AND added to `preserveStrictOwnedState` is fully durable. Survives BOTH record deletion and restart. ✔
+
+### (ii) .spec record file
+- Precedent: `.hook-state.json` itself; `agent-ledger/` fact dir (deleted by resetState, line 1097); `state.md` (`getStateMdPath`, 705); block ledger `tamdoma-blocks.jsonl` appended to git common-dir (`block-ledger.ts:32` — survives even worktree deletion).
+- `.spec/` is both gitignored AND step-commit blocklisted (`BLOCKLIST_PATTERNS` `step-baseline.ts:23-31`: `^\.spec/`, `\.hook-state\.json`). So a report file under `.spec/` can never appear in a baseline, a frozen list, or a commit — **no circularity, no unproven-dirt risk.** Nobody commits it (nothing does; holds cannot touch it).
+- Downside vs (i): no lock/backup/atomic-write infrastructure provided; own the write (temp+rename) or share the state file machinery. Survives both deletion and restart. ✔
+
+### (iii) Phase/skill log
+- `skill-completion.ts` never writes log files (no appendFileSync/writeFileSync to log_path; it only reads log bytes for evidence_revision hashes at 529-531, 545). The worker writes the log before posttool runs. Advance/checkpoint close cannot append (they are CLIs/hooks, not the worker). `resolveStepOutputs` explicitly excludes `log_path` (`step-baseline.ts:64-66`). ✘ not a writer-owned channel.
+
+Verdict: (i) hook-state top-level key or (ii) a `.spec/orchestrator` file both survive record deletion + restart. (i) gets locking/backup for free; (ii) survives `resetState()` too.
+
+## 3. Readers / who tells operator
+
+- **advance-phase**: prints `from -> to` stdout; refusal `advance-phase: refused: <msg>` stderr. Holds today surface only via step-commit stderr, which a Bash-invoking orchestrator sees transiently. Could append a holds tail to the success line; stdout is the right channel (orchestrator reads it).
+- **Checkpoint approve**: `resolveGateTransition` returns only `{resolution, clearedGate, blueprint, commit*}` — commitStepOutputs called at 517-527 with result dropped. Operator-facing surface is `userprompt-controls.ts:192` `writeHookSpecificOutput additionalContext: decision.message` = fixed "Checkpoint approved" text (`checkpointDecision` 90-105). Holds go nowhere except hook stderr.
+- **admin-project-status** (`skills/admin-project-status/SKILL.md`): agent skill, reads `/.spec/config.md` + `specPath("orchestrator","state.md")` — does NOT read `.hook-state.json` or git today, but its contract already says it reports "Blockers". Natural restart-time reader for either home.
+- **SessionStart**: no SessionStart hook in `settings.json` (registered: UserPromptSubmit, UserPromptExpansion, PreToolUse, PostToolUse, SubagentStart, SubagentStop, PostToolUseFailure). Nothing prints status at session start today.
+- **Completion notice**: `formatCompletionNotice` (`skill-completion.ts:175`) carries only passed/blocked + log; `takeCompletionNotices` → `writeHookSpecificOutput additionalContext` (`posttool-skill.ts:284-288`). A held commit still yields "Skill X passed" — holds never reach the notice; skill IS judged passed with files held (outcome comes from verification disposition, not commit result).
+
+## 4. Entry lifecycle
+
+- Read-time facts available cheaply: `gitStatusPorcelain([literal(path)])` (git-ops) — clean ⇒ committed/unchanged since; `??`/` M` ⇒ still unresolved; `sha256Artifact(path)` for content (null = absent). `normalizeRepoRelative`/`isBlocklisted` reusable. A report reader can drop resolved entries at read time with no ack write — same primitives `commitStepOutputs` already uses.
+- Ack precedent: `residue_acceptances` — operator runs `workflow/scripts/record-residue-acceptance.ts` → `applyAnswerToState` (`residue-triage.ts:241`) writes `residue_acceptances[problemId]` with operator/date/phase; `recordExcusedByAcceptance` (`advance-phase.ts:226`) excuses a failed record at close. Model for "operator dealt with it": accepted-current disposition checked at read/close time.
+- Stale-entry risk is real: a held path later committed by a subsequent dispatch (or manually) must not keep alarming — read-time git check drops it. Drift-since-hold is fine: entry names the path; a reader can show current hash vs frozen hash as extra context but the hold remains accurate (file still uncommitted).
+
+## 5. Option B/C facts
+
+- **Release (b):** overlap holds are stamped at admission (`stampOverlapRoots`, `hook-state-tracking.ts:384`) and re-stamped onto the frozen list at freeze (`applyOverlapHolds`, `step-baseline.ts:337`). No reverse index root→live records exists; "overlap ended" = no other uncompleted record whose declared roots intersect — computable by scanning `skill_dispatches` + `recordDeclaredRoots` at read time. No hook point fires when the last overlapping record completes. Content-drift check exists (`step-commit.ts:356-370`). Authorship: file frozen under X with hash H, Y also wrote it — restoring/checking current sha == H proves bytes, never author; release can only prove content, which is all the commit needs. Test C4 (`step-commit-baseline.test.ts:446`) pins hold persisting "including after it is gone" — release would change a pinned behavior.
+- **Refuse-at-close (c):** advance-phase already refuses on unfinished records (868), unexcused failed records (873), pending/triage/gate refusals. Holds sit on **completed** records and are invisible to the refusal scan today; making it see them is easy (frozen lists are on the records until deletion). But operator remedies per reason:
+  - Remediable by rerun/retry: `content drift` variants (restore bytes / accept drift via new freeze), `claimed by an attempt with different work identity`, `changed since predecessor terminal snapshot`, `not covered by the retry verified result` (rerun covering the unit), `outside the retry declared outputs` (re-declare).
+  - **No operator remedy:** `baseline-missing` / `baseline capture failed` (admission baseline is gone; nothing re-proves admission state), `outputs never frozen`, `freeze failed: <err>`, `claimed by multiple attempts` (unless one attempt is voided), `predecessor has no terminal snapshot`, `predecessor admission baseline missing or failed`, `page not clean at predecessor admission`. For these the only exits are manual commit or an acceptance write — a hard refusal would deadlock the phase unless paired with an accept mechanism like residue_acceptances.
+
+## 6. Tests to extend
+
+- `step-commit.test.ts`: stderr-line pinning (`captureStderr` helper ~129); pins: `blocklisted outputs` (232), `duplicate delivery: same commitKey commits once` (386), `disabled config` (405), git-failure/index.lock prints (339, 362).
+- `step-commit-baseline.test.ts`: C2 (269) hold prints; C3a checkpoint (308), C3b advance-phase (342), C3c SKIP commit (383), C3d no-outputs (418); C4 overlap-after-gone (446); **C5 held outcome + prints + key unmarked** (483); C6 baseline-missing holds (527, 553); F1 empty roots (586).
+- `step-commit-disposition.test.ts`: blocked completion leaves key unmarked (169, 210).
+- `phase-advance-decisions.test.ts`: refuses checkpoint phase close (676), unfinished records (886, 898), unexcused failed (917), manifest close deletes phase records (1089), accept-close tests (1717, 1792, 1816).
+- `checkpoint-skip.test.ts`: `latestCompletedPhaseDispatch` latest-only assertion (455-487) — the checkpoint sources the same "latest completed" predicate (`latestCompletedPhaseRecord` is the checkpoint-side twin at hook-state-checkpoint.ts:704).
+
+A hold-report implementation extends: C5-family tests (report written once per hold; replay dedupes by commitKey+path), C4 (whether release clears or keeps the entry), a new restart-survival test (write → reset in-memory → read report), and a `preserveStrictOwnedState` test if the home is hook state.

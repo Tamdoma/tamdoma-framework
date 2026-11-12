@@ -1,0 +1,33 @@
+slug: held-file-list
+phase: failed
+created: 2026-11-12
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#580"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak491ab31114997d89f3664f4a78963d
+worktree: /home/ivan/.akrogon/worktrees/framework/held-file-list
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1g4
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+failure:
+  cause: attempts
+  phase: plan.synthesis
+  slot: A
+  reason: seat A ended 3 turns without reporting
+  delivery: shown

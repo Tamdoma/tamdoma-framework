@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: 'feasibility only: request observation can be stalled on demand while the page keeps answering, and a later marker request keeps its order; this is not the witness of criterion 1, which the leaf owes through the production capture'
+    command: 'node script with the repo playwright-core: own headless Chromium via launchServer, context.route("**/*"), SIGSTOP on its network.mojom.NetworkService process, one request per kind, page round-trips for 300 ms, a marker fetch, SIGCONT; then 100 runs of a chained fetch with a marker started when /a finished'
+    identity: local user
+    target: 'one private local Chromium'
+    version: 'repo 1a3c6108f2, node v26.13.0, Chromium 153.0.8010.12'
+    date: 2026-11-11
+    result: 'during the stop the page answered 494 to 925 round-trips in 300 ms and no request was observed, for fetch, image, stylesheet, script and XHR; after resume /a was observed before the marker for all five; chained fetch: marker never before /b, 0 of 100; exit 0'
+    cleanup: 'the script closed its browser, scratch folder deleted'
+    limits: 'one machine, one Chromium version, one frame, idle host; service workers, frames and requests started later from style or layout not measured; it does not choose the mechanism and does not show a marker fits the recorded output (probe P5)'
+    record: issues/chart/unnamed-verify-reds/forks/repairs.md
+  - operation: 'existing cases at the base (the capture settle cases the brief keeps)'
+    command: 'bun test --isolate --timeout=30000 ./.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts -t "capture"'
+    identity: local user
+    target: 'repo checkout, temporary folders the tests create'
+    version: 'repo 1a3c6108f2, bun 1.4.3-canary.1+620b50f6a'
+    date: 2026-11-11
+    result: 'exit 0, 23 pass, 0 fail, 1 file, 38.9 s'
+    cleanup: 'logs in the door scratch folder, deleted at the end of the pass'
+    limits: 'this host, one run; shows the cases are green before the leaf starts, nothing about the leaf code or the flake rate (probe P6)'
+    record: issues/chart/unnamed-verify-reds/forks/repairs.md

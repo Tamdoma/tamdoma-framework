@@ -1,0 +1,35 @@
+slug: predeploy-replan-route
+phase: merged
+created: 2026-11-11
+repo: framework
+blocked-by:
+  - site-address-lookup
+  - content-prep-forecast
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 3
+verdict: {}
+tab: akf0dcbdf427fb90403e0913a27d3252
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t17b
+  B:
+    session: infra
+    address: t18w
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-11T19:07:28.601Z
+frozen:
+  .claude/skills/arch-plan-satellite-network/test/network-plan.test.ts: bd81af6d1225093da9dcea84318c97e9a6ee799b
+  .claude/skills/arch-plan-satellite-network/test/site-draws-preview.test.ts: 2f554e6b487c323df063bf75382cfc47638a753c
+frozen_cited: []

@@ -1,0 +1,33 @@
+slug: finding-remedy-records
+phase: merged
+created: 2026-11-11
+repo: framework
+blocked-by:
+  - weave-recorder-session-limit
+sources:
+  - "Tamdoma/tamdoma-framework#584"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: ak26711f06db02aa9f2d33f97852646f
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t14d
+  B:
+    session: infra
+    address: t16d
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-11T16:32:48.536Z
+frozen: {}
+frozen_cited: []

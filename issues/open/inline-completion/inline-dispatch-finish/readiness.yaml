@@ -1,0 +1,45 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: the hook tests the criteria extend, at the base (the existing behavior criteria 1, 2, 3 and 5 rest on)
+    command: bun test ./.claude/hooks/tests/posttool-skill.test.ts ./.claude/hooks/tests/phase-advance-decisions.test.ts ./.claude/hooks/tests/lost-receipt-replay.test.ts ./.claude/hooks/tests/checkpoint-skip.test.ts, from the repo root
+    identity: local user (slot A)
+    target: repo checkout, temporary folders the tests create and remove
+    version: repo aeb0b7f825, bun 1.4.4
+    date: '2026-11-12'
+    result: 20, 125, 21 and 15 pass, 0 fail
+    cleanup: none needed; git status of .claude empty after
+    limits: run alone, not inside hooks:selftest
+    record: issues/chart/dispatch-contract/forks/inline-completion.md
+  - operation: the real posttool hook on the two inline handoff skills and on a recordless inline positional skill at the base (the defect criterion 1 removes)
+    command: disposable repo symlinking the real dev-build-emdash and dev-build-redirects skill folders; dispatch and window opened with the real hook-state API; a PostToolUse payload "Launching skill <name>" with no log, run through the real posttool-skill.ts
+    identity: local user (slot B)
+    target: disposable temporary repos outside the checkout
+    version: repo aeb0b7f825, bun 1.4.4
+    date: '2026-11-12'
+    result: both skills window_open false, completed true, outcome blocked, pending {}, killed-run NO_LOG notice; the recordless inline positional probe skill printed NO_LOG
+    cleanup: temporary repos removed
+    limits: posttool path only; no pretool admission and no model run
+    record: issues/chart/dispatch-contract/slots/inline-completion-B.md
+  - operation: what the two skills dispatch while they run (K9, the overlap claim)
+    command: search of .claude/skills/dev-build-emdash and .claude/skills/dev-build-redirects (SKILL.md and subroutines) for Skill dispatch
+    identity: local user (slot A)
+    target: repo checkout, read only
+    version: repo aeb0b7f825
+    date: '2026-11-12'
+    result: only bun script calls, no nested Skill call
+    cleanup: none needed
+    limits: a document search, not a run
+    record: issues/chart/dispatch-contract/forks/inline-completion.md
+  - operation: the log-route write hook refusing a log path with no dispatched handoff context (criterion 4's direct-mode clause)
+    command: bun test ./.claude/hooks/tests/validate-log-route.test.ts, from the repo root; case "log path with no dispatched handoff context is blocked"
+    identity: local user (slot A)
+    target: repo checkout, temporary folders the test creates and removes
+    version: repo aeb0b7f825, bun 1.4.4
+    date: '2026-11-12'
+    result: 20 pass, 0 fail, the named case among them
+    cleanup: none needed
+    limits: a fixture with no record at all; a record pruned by the one-hour TTL is the leaf's own criterion 4
+    record: issues/chart/dispatch-contract/forks/inline-completion.md

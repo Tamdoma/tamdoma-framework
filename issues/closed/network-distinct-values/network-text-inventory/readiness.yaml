@@ -1,0 +1,55 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: the type check refusing an undeclared text input (the pre-existing part criterion 8 rests on)
+    command: bunx tsc --noEmit --strict --target ES2022 --module ESNext --moduleResolution bundler --skipLibCheck --esModuleInterop --types bun, on two scratch files holding one satisfies Record<keyof T, ...> object per renderer input type
+    identity: local user
+    target: scratch files outside the checkout importing SiteInputs, ChromeJson, HomeDisplay, PhotoEntry, SitePackage and PageSource from the repo
+    version: repo d41fd0ce3f, bun 1.4.4, tsc 5.9.3
+    date: 2026-11-10
+    result: the full file exits 0; the file with homeDisplay and alt removed exits 2 and names both missing properties
+    cleanup: scratch folder deleted, checked
+    limits: top-level fields only, which slot B showed is not enough (a field added inside HomeDisplay.headline passed); the nested case is the next proof; a scratch file, not the leaf's module; SiteInputs.persona is an open record, so persona fields are not covered; the collector module must be added to the skills:typecheck file list, since verify-network.ts is not in it
+    record: issues/chart/network-distinct-values/forks/closing-pass.md
+  - operation: the type check refusing an undeclared nested text field (the pre-existing part criterion 8 rests on, at any depth)
+    command: the same tsc flags on scratch files using a recursive declaration type over SitemapPage, PhotoEntry and HomeDisplay extended with a subtitle inside headline
+    identity: local user
+    target: scratch files outside the checkout importing the real types from the repo
+    version: repo d41fd0ce3f, bun 1.4.4, tsc 5.9.3
+    date: 2026-11-10
+    result: complete declarations exit 0; a declaration with no entry for the nested subtitle exits 2 (TS2741), and a flat declaration for the nested contact_pair field exits 2
+    cleanup: scratch folder deleted, checked
+    limits: scratch files, not the leaf's module; covers typed inputs only, not which HTML elements or attributes of a package are read; open records such as persona stay uncovered
+    record: issues/chart/network-distinct-values/forks/closing-pass.md
+  - operation: existing content verify cases at the base (the regression guards criteria 1, 5 and 10 rest on)
+    command: bun run test:satellite-content
+    identity: local user
+    target: repo checkout, temporary network folders the tests create
+    version: repo d41fd0ce3f, bun 1.4.4
+    date: 2026-11-10
+    result: exit 0, 785 pass, 0 fail, 37 files
+    cleanup: none needed; git status shows only the untracked chart folders
+    limits: this host; shows the guards are green before the leaf starts, nothing about the leaf's code
+    record: issues/chart/network-distinct-values/forks/closing-pass.md
+  - operation: existing chrome length rule cases at the base (the rule criterion 1 keeps for chrome)
+    command: bun test --isolate over test-audit-satellite-network/test/chrome-repeat.test.ts and _shared/libraries/chrome-copy.test.ts, run together with check-site-design-network.test.ts
+    identity: local user
+    target: repo checkout
+    version: repo d41fd0ce3f, bun 1.4.4
+    date: 2026-11-10
+    result: exit 0, 37 pass, 0 fail, 3 files
+    cleanup: none needed
+    limits: this host; shows isRepeatable and chromeStrings behave as their cases say today, not that the collector calls them correctly
+    record: issues/chart/network-distinct-values/forks/closing-pass.md
+  - operation: gaps in today's readers (the base behavior criteria 2, 3, 6 and 7 are shown red against)
+    command: slot B's local probes of rawPageSentences, packageSentences and collectPeerCopy, listed in the map
+    identity: local user
+    target: repo checkout, scratch inputs
+    version: repo d41fd0ce3f
+    date: 2026-11-10
+    result: a raw HTML paragraph gives no sentences, inline code text is dropped, a package heading with no sentence end gives no sentences, the home display has no cross-site comparison, a peer with missing files passes
+    cleanup: none recorded as needed
+    limits: slot B ran them; A did not rerun each one; they show the gaps exist at the base, nothing about the fix
+    record: issues/chart/network-distinct-values/forks/scope.md

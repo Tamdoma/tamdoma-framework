@@ -1,0 +1,44 @@
+slug: renderer-address-binding
+phase: merged
+created: 2026-11-11
+repo: framework
+blocked-by:
+  - site-address-lookup
+sources:
+  - "Tamdoma/tamdoma-framework#592"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 1
+done: []
+fix_rounds: 2
+verdict: {}
+tab: ak9ba3da4e5365f0568481b0e15c89af
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t173
+  B:
+    session: infra
+    address: t177
+prompted:
+  B:
+    turn: 5
+    address: t177
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-11T17:17:26.272Z
+broadcast:
+  kind: issue
+  name: site-address-binding
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/site-address-binding
+  pushed: 46f03ccc3ad2c6d556fe2b1f0ff8042ff0162b57
+  sources:
+    - "Tamdoma/tamdoma-framework#592"
+frozen:
+  .claude/skills/dev-render-satellite/test/site-address-binding.test.ts: 3bdb578719ba994663eb319599fd0c71e6d76d14
+frozen_cited: []

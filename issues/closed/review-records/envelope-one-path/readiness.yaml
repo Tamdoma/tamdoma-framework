@@ -1,0 +1,55 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: a resolver-built network-review-verify gate handoff carries inputs.network_id from the blueprint binding (key part of criteria 1 and 5)
+    command: bun <scratchpad>/probe-nid.ts (handoff-resolver.ts draft with blueprint seo/satellite-network-v2, phase network-review-verify, blueprintBindings network_id probe-net)
+    identity: none (local repo)
+    target: framework handoff resolver
+    version: framework 25b9ba5ad3, bun 1.4.4
+    date: '2026-11-12'
+    result: route rendered-review-verify, inputs.network_id probe-net from blueprint_binding; without the binding the report is MISSING
+    cleanup: scratch script deleted at handoff
+    limits: resolver path only; hand-built gate handoffs in the replay and fixture scripts are changed by this leaf
+    record: issues/chart/review-records/forks/review-facts.md
+  - operation: today's gateReceiptDirs on a blueprint-shaped handoff never returns <network>/08-review (the #589 before state)
+    command: B ran gateReceiptDirs from gate-repairs.ts on a handoff with no report_dir or run_dir
+    identity: none (local repo)
+    target: framework gate-repairs.ts
+    version: framework 07d7438ba6
+    date: '2026-11-12'
+    result: returned <network>/_variant-review, <network>, <log-dir>/<id>
+    cleanup: none needed
+    limits: observed by B (slots/review-facts-B.md), not rerun by A; the same list holds <deliverable_dir>/_variant-review, where today's writer puts the file, so the close passes today and the red-first observation is approval refusing (B,D)
+    record: issues/chart/review-records/forks/review-facts.md
+  - operation: the existing rendered-review fixtures, verify writer tests and gate-repairs tests pass at HEAD (base for criteria 1, 3, 4, 5)
+    command: bun run test:audit-satellite-network; bun test ./.claude/hooks/tests/gate-repairs-adapter.test.ts
+    identity: none (local repo)
+    target: framework working tree
+    version: framework 25b9ba5ad3, bun 1.4.4
+    date: '2026-11-12'
+    result: fixtures pass then 123 tests across 12 files, 0 fail; gate-repairs 30 pass, 0 fail
+    cleanup: fixture temp roots removed by the harness
+    limits: today's fixtures set report_dir, which is why they never saw #589
+    record: issues/chart/review-records/forks/review-facts.md
+  - operation: the existing approval and phase-advance tests pass at HEAD (base for criteria 1 and 2)
+    command: bun test ./.claude/hooks/tests/resolve-gate.test.ts; bun test ./.claude/hooks/tests/phase-advance-decisions.test.ts
+    identity: none (local repo)
+    target: framework working tree
+    version: framework 25b9ba5ad3, bun 1.4.4
+    date: '2026-11-12'
+    result: resolve-gate 22 pass, 0 fail; phase-advance-decisions 125 pass, 0 fail
+    cleanup: temp project roots removed by the tests
+    limits: neither covers a halted rerun after an accepted round
+    record: issues/chart/review-records/forks/review-facts.md
+  - operation: the existing discard, captured-consumer trial ledger and review spine tests pass at HEAD (base for criterion 3 and the writer's callers)
+    command: bun run test:satellite-update-discard; bun test ./.claude/hooks/tests/satellite-trial-ledger.test.ts; bun test ./.claude/hooks/tests/satellite-review-spine.test.ts
+    identity: none (local repo)
+    target: framework working tree
+    version: framework 25b9ba5ad3, bun 1.4.4
+    date: '2026-11-12'
+    result: discard 50 pass across 7 files, 0 fail; satellite-trial-ledger 15 pass, 0 fail (collectAttempts with a separate consumerRoot); review spine 3 pass, 0 fail
+    cleanup: temp roots removed by the tests
+    limits: the trial-ledger tests do not exercise a rendered-review gate's envelope directory; the leaf adds that case
+    record: issues/chart/review-records/forks/review-facts.md

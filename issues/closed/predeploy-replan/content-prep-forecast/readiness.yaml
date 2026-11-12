@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: 'content prep after a changed plan (P11)'
+    command: 'bun test ./.claude/skills/write-satellite-content/test/prepare-briefs.test.ts -t "C1: re-plan drop prunes" and -t "request.json match resumes"'
+    identity: 'local user ivan, no credential'
+    target: 'the tests'' own temp networks'
+    version: 'repo cd21483bd5, run again at df3d5a85a9 with the same result, Bun 1.4.4'
+    date: '2026-11-11'
+    result: '1 pass each: a dropped page''s files are deleted and kept pages survive unchanged; a resumed request emits only unfinished units'
+    cleanup: 'the tests remove their own temp folders'
+    limits: 'test-built sites; how many finished pages are redone when a page is added or dropped was not measured'
+    record: issues/chart/in-flight-plan-upgrade/forks/replan-contract.md

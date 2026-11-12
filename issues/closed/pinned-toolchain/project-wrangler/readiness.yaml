@@ -1,0 +1,65 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: project-local wrangler 4.54.0 starts with blocked postinstalls and no global wrangler
+    command: bun install (devDependency wrangler@4.54.0, trustedDependencies not naming its deps); env -i PATH=/usr/bin HOME=<scratch> node_modules/.bin/wrangler --version
+    identity: none (public npm registry)
+    target: scratch project
+    version: system bun 1.4.4, wrangler 4.54.0
+    date: '2026-11-12'
+    result: install reports Blocked 3 postinstalls; --version prints 4.54.0, exit 0; D observed wrangler deploy --dry-run on an assets-only config exit 0
+    cleanup: scratch removed
+    limits: proves the binary starts without install scripts or a global wrangler; no Cloudflare command
+    record: issues/chart/pinned-toolchain/forks/pages-wrangler.md
+  - operation: no framework consumer on this machine declares a root wrangler (the updater's refusal for a consumer value at a release-declared name does not fire)
+    command: scan of folders holding the updater or a tamdomasource remote for package.json wrangler entries
+    identity: none
+    target: 15 framework consumers on this machine
+    version: consumer heads on 2026-11-12
+    date: '2026-11-12'
+    result: none declares a root wrangler
+    cleanup: read-only
+    limits: the two reporting consumers are not on this machine
+    record: issues/chart/pinned-toolchain/forks/pages-wrangler.md
+  - operation: a release devDependency reaches the consumer manifest through planPackage
+    command: bun .claude/skills/admin-factory-update/test/root-package-keep.fixtures.ts
+    identity: none
+    target: fixture consumers built by the existing harness
+    version: framework 07d7438ba6, system bun 1.4.4
+    date: '2026-11-12'
+    result: package-keep-ok (release adds and retires deps)
+    cleanup: fixture temp roots removed by the harness
+    limits: fixture registry, not a real consumer
+    record: issues/chart/pinned-toolchain/forks/bun-install.md
+  - operation: existing updater machinery publishes a release from a clone of the live tree and updates a consumer that installed real dependencies from the npm registry (the base for the end-to-end consumer criterion)
+    command: bun .claude/skills/admin-factory-update/test/transition-single.fixtures.ts
+    identity: none (public npm registry, local release ref)
+    target: temp framework clone of the live tree, release built by publishRelease (release-publisher.ts), consumer clone with bun install of its real manifest
+    version: framework 07d7438ba6, system bun 1.4.4
+    date: '2026-11-12'
+    result: old-halted-ok, abort-adopt-ok, transition-single-ok, exit 0 in 4.0 s warm
+    cleanup: fixture temp root under the system temp dir, removed by the fixture
+    limits: consumer starts from old base 5234db466 and installs with --ignore-scripts; does not show the new leaf's release or the broken-bun start state
+    record: issues/chart/pinned-toolchain/forks/bun-install.md
+  - operation: the workers lane's existing missing-binary and version-mismatch halts (baseline for keeping them unchanged)
+    command: bun test ./.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts ./.claude/skills/dev-cf-workers-deploy/test/emdash-profile.test.ts
+    identity: none
+    target: workers runner and preflight with fixture binaries
+    version: framework 07d7438ba6, bun 1.4.4
+    date: '2026-11-12'
+    result: 471 pass, 0 fail, including WRANGLER_NOT_INSTALLED before spawn when the binary is missing and WRANGLER_VERSION_MISMATCH on the wrong project-local version
+    cleanup: test temp dirs removed by the tests
+    limits: asserts codes and phase, not every message byte
+    record: issues/chart/pinned-toolchain/forks/pages-wrangler.md
+  - operation: ffmpeg-static install script downloads its binary on a cold cache (reached by any real-manifest install with scripts on)
+    command: bun install (dependency ffmpeg-static ^5.3.0 trusted, XDG_CACHE_HOME and HOME set to empty scratch dirs)
+    identity: none (public npm registry and GitHub releases)
+    target: scratch project
+    version: system bun 1.4.4, ffmpeg-static 5.3.0
+    date: '2026-11-12'
+    result: 20 packages in 3.44 s, node_modules/ffmpeg-static/ffmpeg 79826272 bytes, cache ffmpeg-static-nodejs created
+    cleanup: scratch removed
+    limits: one download on this host; not a GitHub outage
+    record: issues/chart/pinned-toolchain/forks/bun-install.md

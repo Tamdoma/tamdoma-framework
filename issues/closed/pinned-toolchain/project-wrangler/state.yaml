@@ -1,0 +1,72 @@
+slug: project-wrangler
+phase: merged
+created: 2026-11-12
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#590"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akfe739eca05d154c9ffa04bc9dfb6b4
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1dk
+  B:
+    session: infra
+    address: t1f4
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-12T12:56:58.747Z
+frozen:
+  .claude/skills/AREA.md: 81f6e116776e7254547317ab070e0a6d3d28d186
+  .claude/skills/_shared/libraries/wrangler-bin.ts: c9bf73bc25281f35e27bb31c1b13f2552da68713
+  .claude/skills/admin-factory-update/test/project-wrangler.fixtures.ts: a14194e11c035480d1dfec9644cfa761e33f6807
+  .claude/skills/dev-cf-pages-deploy/data/deploy-error.schema.json: 7d47e2996e6b1c0845ebec6b57ab98d363cf670d
+  .claude/skills/dev-cf-pages-deploy/kit/quickref.md: 9bf41c928f1edf2a2c71cfb588705897b04c5ee3
+  .claude/skills/dev-cf-pages-deploy/scripts/libraries/halt-codes.ts: 53c145754ffa2c9cd921049a0b9d2648ca9b432e
+  .claude/skills/dev-cf-pages-deploy/scripts/libraries/wrangler-runner.ts: 7b03825213868e9a276173cc1e32c605d7e511c6
+  .claude/skills/dev-cf-pages-deploy/test/_helpers/network-fixture.ts: de127b892d260fc540ed9db8b2a6852ba525db28
+  .claude/skills/dev-cf-pages-deploy/test/_helpers/site-fixture.ts: 3783dfc2e00c78ab932b12db50db7aa51bb9a3a9
+  .claude/skills/dev-cf-pages-deploy/test/deploy-core.test.ts: f4a38069f379a9468288241afc47e61d178444aa
+  .claude/skills/dev-cf-pages-deploy/test/network-deploy.test.ts: a654c36925c815dd8b53abf293a68a632b63fa62
+  .claude/skills/dev-cf-pages-deploy/test/offline-cloudflare/index.ts: fccc6833e2dfa3778c5e61875b7361adac9a2e4a
+  .claude/skills/dev-cf-pages-deploy/test/offline-cloudflare/self-test.test.ts: 0f7e7e07a12eddbf29f4e20d3833775e3119d1e4
+  .claude/skills/dev-cf-pages-deploy/test/redeploy-reconcile.test.ts: 079a260018a341635f42dee58a1043e9c02c58fb
+  .claude/skills/dev-cf-pages-deploy/test/renderer-deploy-contract.test.ts: 253f0fba439a0160ba17742afc1446a00a18396b
+  .claude/skills/dev-cf-pages-deploy/test/shutdown-core.test.ts: 86d0b77ed4dfebe45a9448b6e2188a22e157ecc7
+  .claude/skills/dev-cf-pages-deploy/test/wrangler-replay.test.ts: 7078093aa006d6b5ee6266debb17d12e1312fc57
+  .claude/skills/dev-cf-workers-deploy/scripts/libraries/wrangler-runner.ts: e34850c8ef287f1bdc780a93931059640be8d1a5
+  .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts: 94dc2619551aee71a0924f37f67f52d888d41a72
+  .claude/skills/dev-cf-workers-deploy/test/emdash-profile.test.ts: c8b041809b8df3069af5a8bcfbce8dfca76290b8
+  .claude/workflow/scripts/fixtures/satellite-update-replay/wrangler-kill-shim: 864d5114d71e024c6d84483d04ea5880ac521f37
+  .claude/workflow/scripts/run-satellite-cadence-capture.ts: 31f9e02487c17b268e57c480095eba9c49b5525b
+  .claude/workflow/scripts/run-satellite-update-replay.test.ts: 9851aecf0633362bad481dfea5ea8fd1b1969d06
+  .claude/workflow/scripts/run-satellite-update-replay.ts: b2beaf66a0a50d4971b7dec6c04e80b36d0cd035
+  bun.lock: 936818554b0ef109c962cd56c0bb906be17efa47
+  package.json: f35b3ac9d95aa64b5e878b18bfe71afdc97d1c1b
+frozen_cited:
+  - ".claude/skills/dev-cf-pages-deploy/test/_helpers/network-fixture.ts spawned run deploys under CLAUDE_PROJECT_DIR=<offline root>; PATH no longer carries bin_dir (leaf: wrangler resolves at node_modules/.bin)"
+  - ".claude/skills/dev-cf-pages-deploy/test/_helpers/site-fixture.ts fixture fake wrangler moved to <root>/node_modules/.bin; withFixtureWranglerRoot binds TAMDOMA_WRANGLER_ROOT for in-process calls; argv logging on the shim wrapper (leaf: project-local resolution)"
+  - ".claude/skills/dev-cf-pages-deploy/test/deploy-core.test.ts every deploy-entry call wrapped in withFixtureWranglerRoot; new cases for local-bin pass, WRANGLER_NOT_INSTALLED, WRANGLER_VERSION_MISMATCH, dry-run-no-binary (leaf criteria 1-4)"
+  - .claude/skills/dev-cf-pages-deploy/test/network-deploy.test.ts new case runs the offline .bin wrangler with a PATH decoy (leaf criterion 4)
+  - ".claude/skills/dev-cf-pages-deploy/test/offline-cloudflare/index.ts seam stub installs at <wranglerRoot>/node_modules/.bin and parks a pre-existing real binary as wrangler.seam-hidden (leaf: stub must intercept production's .bin resolution)"
+  - ".claude/skills/dev-cf-pages-deploy/test/offline-cloudflare/self-test.test.ts spawns the stub by absolute wrangler_path (leaf: no PATH shim)"
+  - ".claude/skills/dev-cf-pages-deploy/test/redeploy-reconcile.test.ts spawns the stub by absolute wrangler_path, PATH bin_dir prepends removed (leaf criterion 4)"
+  - .claude/skills/dev-cf-pages-deploy/test/renderer-deploy-contract.test.ts runPerSiteDeploy wrapped in withFixtureWranglerRoot (leaf criterion 4)
+  - .claude/skills/dev-cf-pages-deploy/test/shutdown-core.test.ts runShutdownDeploy wrapped; new local-bin and dry-run cases (leaf criterion 4)
+  - ".claude/skills/dev-cf-pages-deploy/test/wrangler-replay.test.ts replay spawns by absolute wrangler_path (leaf: no PATH shim)"
+  - .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts WRANGLER_VERSION_MISMATCH case asserts byte-exact message with reported version (leaf criterion 5)
+  - .claude/skills/dev-cf-workers-deploy/test/emdash-profile.test.ts byte-exact WRANGLER_NOT_INSTALLED and WRANGLER_VERSION_MISMATCH halt asserts at runner and preflight levels (leaf criterion 5)
+  - ".claude/workflow/scripts/fixtures/satellite-update-replay/wrangler-kill-shim shim forwards to ./wrangler.real beside it instead of scanning PATH (leaf: production resolves .bin, so the shim replaces the binary in place)"
+  - ".claude/workflow/scripts/run-satellite-update-replay.test.ts new stageLive wrangler-probe cases: stub/real swap, AC9 on missing and mismatch, kill-shim byte-identical restore (leaf criterion 4)"

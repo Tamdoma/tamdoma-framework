@@ -1,0 +1,32 @@
+slug: network-text-inventory
+phase: merged
+created: 2026-11-10
+repo: framework
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: akefe9cd67c10ff16e2d76495740c914
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t141
+  B:
+    session: infra
+    address: t14j
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-11T15:04:00.130Z
+frozen:
+  .claude/skills/write-satellite-content/test/verify-network.test.ts: cc50533ca0be86a01df333b9e3c1f9dd7eaebc52
+frozen_cited: []

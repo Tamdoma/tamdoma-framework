@@ -1,0 +1,120 @@
+## Handoff
+
+{
+  "$schema": "handoff-v1",
+  "id": "review-pitch-001",
+  "mode": "blueprint",
+  "skill": "write-review-copy",
+  "blueprint": "client-pitch-presentation",
+  "phase": "pitch-copy-review",
+  "route": "pitch",
+  "objective": "Review the finished pitch copy for hollow-brook and fix concrete defects in place.",
+  "inputs": {
+    "writer_brief_path": "/.claude/skills/write-draft-pitch-copy/SKILL.md",
+    "writer_brief_section": "Process",
+    "business_data_path": "/.spec/shared/business/",
+    "previous_phase_handoff_path": "/.temp/client-voice-spine/handoffs/pitch-copy.json",
+    "phase_handoff_path": "/.spec/workspaces/pitch/orchestrator/handoffs/review-pitch-001.json"
+  },
+  "verified_inputs": [
+    "writer_brief_path",
+    "business_data_path",
+    "previous_phase_handoff_path",
+    "phase_handoff_path"
+  ],
+  "outputs": {
+    "deliverable_dir": "/.temp/client-voice-spine/out/",
+    "log_path": "/.spec/workspaces/pitch/logs/writing/write-review-copy/2026-10-09-hollow-brook-pitch-copy-review.md"
+  }
+}
+
+---
+
+## Quick reference
+
+---
+version: "1.0.0"
+skill: write-review-copy
+---
+
+# write-review-copy Quick Reference
+
+The writer brief at `writer_brief_path` is the rule. Read it, never restate it.
+
+## Four questions per passage
+
+1. Does it make sense?
+2. Is every claim backed by a record?
+3. Does it sound like the voice owner?
+4. Did the writer miss what the brief asked for?
+
+Seven Sweeps is the reader's lens, not a checklist.
+
+## Edit rules
+
+- Edit concrete defects in place. Taste remarks go to Handoff Notes.
+- A claim no record supports is removed or narrowed to what the record supports, never left with a note.
+- Approved text is never edited, only listed under `## Approved-text conflicts`.
+- Titles are never edited.
+- Keep the structure the lane names. `check-review-edit.ts check` proves it. On a finding, fix your own edit. Never restore from the before record.
+
+## Log format
+
+- `## Edits`: page | lens | before | after | source (path:line or brief heading) | reason
+- `## Approved-text conflicts`: page | approved passage | conflicting record | reason
+- `## Handoff Notes`: `- Completed` / `- Decisions` / `- Open`
+- Reply ends with one `APPROVED_TEXT_CONFLICT <page>` line per conflict.
+
+---
+
+## Subroutine: lanes/pitch
+
+# Subroutine: lanes/pitch
+
+## Purpose
+
+Map write-draft-pitch-copy output into the review: where the copy is, whose voice it is, which records back it and what structure stays.
+
+## Input
+
+- Target: `output_path` from the previous phase handoff, the `pitch-copy.json` file.
+- Rule: `writer_brief_path` is `.claude/skills/write-draft-pitch-copy/SKILL.md`, section `## Process`.
+- Voice: `<business_data_path>/brand/approved-copy.md`, then `<business_data_path>/brand/voice.md`, each whole. `business_data_path` is the agency folder. Exact-wording lines of `approved-copy.md` are approved text.
+- Facts: the agency records under `business_data_path` and the entries of `source_manifest_path` from the previous phase handoff. Agency facts stay agency facts and prospect facts stay prospect facts. Never move a fact from one owner to the other.
+
+## Process
+
+1. Review each section per SKILL.md Step 4. Narration must still read well aloud.
+2. Edit only `sections[].headline`, `sections[].body` and `sections[].narration`. Each stays a non-empty string.
+3. Every other field stays as it is: section ids and order, `clip_kind`, `markdownFields`, `proper_noun_allowlist` and the top-level keys.
+
+## Exit
+
+```bash
+bun .claude/skills/write-review-copy/scripts/check-review-edit.ts check pitch <output_path> <log_path stem>.before.json
+```
+
+---
+
+## Log facts
+
+# Log facts contract
+
+Machine facts live in the log frontmatter. The log body is free prose: headings, Coverage lines, and Route lines in the body are ignored.
+
+## Frontmatter keys
+
+- `skill` (required): the dispatched skill name.
+- `result` (required): terminal outcome, one of `DONE|PARTIAL|FAILED`, case-insensitive and trimmed on read.
+- `coverage` (required): `complete`, or a mapping `{ residue: [<obligation>, ...] }` naming each obligation the run did not execute. The obligations list must be non-empty.
+- `units` (optional, default []): one entry per dispatched unit, `{ unit_id, result, outputs?, findings? }`. `result` is exactly one of `done|failed|not_run`. `outputs` and `findings` are string lists, default []. A dispatch with units must list every dispatched unit_id exactly once: `done` means performed and reported (including a review with a negative judgment), `failed` means attempted and not finished, `not_run` means not performed. The `units` key must match the dispatched unit set exactly: a dispatch whose handoff carries no `work.items` lists `units: []` or omits the key; invented ids fail `log-facts unresolved`.
+- `inventory` (optional, default []): string list of dynamic output paths the run produced — each entry is a literal repo path, never a pattern.
+- `local_plans` (optional, default []): string list of subroutine ids actually used; each id must resolve to `.claude/skills/<skill>/subroutines/<id>.md` or `.claude/skills/<skill>/subroutines/<id>/SKILL.md`.
+
+## Contradiction rules
+
+- `coverage: complete` contradicts `result: PARTIAL` (a completed route cannot report a partial outcome); `result: FAILED` with complete coverage is a ran-everything-but-failed outcome, not residue.
+- `coverage: { residue: [...] }` requires `result: PARTIAL`.
+- `status` (when present) mirrors `result`: success=DONE, partial=PARTIAL, failed=FAILED.
+
+Missing, malformed, or contradictory facts are unresolved: the write is rejected or the read throws, never treated as complete.
