@@ -306,6 +306,7 @@ const PHONE_HEADER_STUB: Record<string, unknown> = {
   brand_clipped: false,
   brand_text: "stub",
   clip_ancestors: [],
+  label_lines: [],
   overflow_x_px: 0,
   toggle_visible: true,
 };
@@ -323,6 +324,7 @@ const STUB_STATE_MEASURE: Record<StateCaptureState, Record<string, unknown>> = {
     form: "inline",
     wrapped: false,
     broken_labels: 0,
+    label_lines: [],
     overflow_px: 0,
     links: 3,
     rows: 1,
