@@ -85,14 +85,7 @@ export interface RunPurchaseOptions {
   now?: () => string;
 }
 
-interface PurchaseAttempt {
-  kind: string;
-  at: string;
-  http_status?: number;
-  error?: string;
-  reply_state?: string;
-  [key: string]: unknown;
-}
+type PurchaseAttempt = Record<string, unknown>;
 
 type RegistrationOutcome =
   | { kind: "succeeded"; status: ParsedRegistrationStatus; attempts: PurchaseAttempt[] }
@@ -120,19 +113,20 @@ async function pollRegistration(
   for (let round = 0; round < POLL_ATTEMPTS; round += 1) {
     const reply = await cfApiRequest<unknown>(fetcher, token, accountId, endpoint, "registrar-registration-status", { method: "GET" });
     if (!reply.ok) {
-      attempts.push({ kind: "registration-status", at: now(), http_status: httpStatus(reply.error), error: reply.error.kind });
+      attempts.push({ kind: "registration-status", at: now(), http_status: httpStatus(reply.error), error: reply.error.kind, response_error: reply.error });
     } else {
       const parsed = parseRegistrationStatus(reply.value);
-      if (!parsed.ok) {
-        attempts.push({ kind: "registration-status", at: now(), error: "CF_REPLY_UNREADABLE" });
-      } else if (parsed.value.state === "succeeded" && registrationSucceeded(parsed.value, domain)) {
-        return { kind: "succeeded", status: parsed.value, attempts };
-      } else if (parsed.value.state === "failed") {
-        return { kind: "failed", status: parsed.value, attempts };
-      } else if (parsed.value.state === "action_required") {
-        return { kind: "action_required", status: parsed.value, attempts };
-      } else {
-        attempts.push({ kind: "registration-status", at: now(), reply_state: parsed.value.state });
+      attempts.push({ kind: "registration-status", at: now(), raw_reply: reply.value, ...(parsed.ok ? { reply_state: parsed.value.state } : { error: "CF_REPLY_UNREADABLE" }) });
+      if (parsed.ok) {
+        if (registrationSucceeded(parsed.value, domain)) {
+          return { kind: "succeeded", status: parsed.value, attempts };
+        }
+        if (parsed.value.state === "failed") {
+          return { kind: "failed", status: parsed.value, attempts };
+        }
+        if (parsed.value.state === "action_required") {
+          return { kind: "action_required", status: parsed.value, attempts };
+        }
       }
     }
     if (round + 1 < POLL_ATTEMPTS) await sleep(POLL_BACKOFF_MS);
@@ -195,7 +189,7 @@ function settleOutcome(
     phase_log: [...log.phase_log, { phase: "register", status: "failed", timestamp: now(), halt_reason: "CF_REGISTRATION_PENDING" }],
   });
   const last = outcome.attempts.at(-1);
-  throw new DomainPurchaseHalt("CF_REGISTRATION_PENDING", `The registration request for ${log.domain} is unconfirmed; the log stays registering and the next run reconciles it.`, { site_id: log.site_id, domain: log.domain, last_raw_state: last?.reply_state ?? last?.error ?? "unknown" });
+  throw new DomainPurchaseHalt("CF_REGISTRATION_PENDING", `The registration request for ${log.domain} is unconfirmed; the log stays registering and the next run reconciles it.`, { site_id: log.site_id, domain: log.domain, last_raw_state: String(last?.reply_state ?? last?.error ?? "unknown") });
 }
 
 // Reconcile a live 'registering' log: the POST already happened on an earlier
@@ -211,14 +205,16 @@ async function reconcileRegistering(
 ): Promise<"registered"> {
   const endpoint = `/accounts/${log.cf_assigned_hosting_account_id}/registrar/registrations/${encodeURIComponent(log.domain)}/registration-status`;
   const first = await cfApiRequest<unknown>(fetcher, token, log.cf_assigned_hosting_account_id, endpoint, "registrar-registration-status", { method: "GET" });
+  const attempts: PurchaseAttempt[] = [...(log.registration_response?.attempts ?? [])];
   if (!first.ok) {
-    throw new DomainPurchaseHalt("CF_REGISTRATION_PENDING", "The registration request is unconfirmed: the status read failed while the log is registering.", { site_id: log.site_id, domain: log.domain, last_raw_state: "unknown", error: first.error.kind });
+    attempts.push({ kind: "registration-status", at: now(), http_status: httpStatus(first.error), error: first.error.kind, response_error: first.error });
+    return settleOutcome({ kind: "pending", attempts }, log, logPath, now);
   }
   const parsed = parseRegistrationStatus(first.value);
+  attempts.push({ kind: "registration-status", at: now(), raw_reply: first.value, ...(parsed.ok ? { reply_state: parsed.value.state } : { error: "CF_REPLY_UNREADABLE" }) });
   if (!parsed.ok) {
-    throw new DomainPurchaseHalt("CF_REGISTRATION_PENDING", "The registration request is unconfirmed: the status reply is unreadable while the log is registering.", { site_id: log.site_id, domain: log.domain, last_raw_state: "unknown" });
+    return settleOutcome({ kind: "pending", attempts }, log, logPath, now);
   }
-  const attempts: PurchaseAttempt[] = [{ kind: "registration-status", at: now(), reply_state: parsed.value.state }];
   if (parsed.value.state === "succeeded" && registrationSucceeded(parsed.value, log.domain)) {
     return settleOutcome({ kind: "succeeded", status: parsed.value, attempts }, log, logPath, now);
   }
@@ -428,18 +424,19 @@ export async function runPurchase(options: RunPurchaseOptions): Promise<{ ok: tr
 
         // One POST, no retry: the request is unconfirmed after any failure,
         // and the status poll — not a second POST — decides what happened.
-        const attempts: PurchaseAttempt[] = [];
+        const attempts: PurchaseAttempt[] = [...(liveLog.registration_response?.attempts ?? [])];
         const post = await cfApiRequest<unknown>(fetcher, token, account.account_id, `/accounts/${account.account_id}/registrar/registrations`, "registrar-registration", { method: "POST", body: JSON.stringify({ domain_name: domain, auto_renew: true }) });
         if (post.ok) {
           const parsed = parseRegistrationStatus(post.value);
           attempts.push({
             kind: "registration-post",
             at: now(),
+            raw_reply: post.value,
             ...(parsed.ok ? { reply_state: parsed.value.state } : { error: "CF_REPLY_UNREADABLE" }),
           });
 
         } else {
-          attempts.push({ kind: "registration-post", at: now(), http_status: httpStatus(post.error), error: post.error.kind });
+          attempts.push({ kind: "registration-post", at: now(), http_status: httpStatus(post.error), error: post.error.kind, response_error: post.error });
         }
         const outcome = await pollRegistration(fetcher, token, account.account_id, domain, sleep, now, attempts);
         settleOutcome(outcome, liveLog, logPath, now);
