@@ -444,6 +444,22 @@ test("emit and verify agree on hand-written _redirects lines", () => {
   cleanupSite(externalSite);
 });
 
+test("external rows retain both forms when the twin is a static route", () => {
+  const site: ScratchSite = scratchSite({ distFiles: { "about.html": "about" }, pagesFiles: ["about.astro"] });
+  const entries: RedirectEntry[] = [{ source: "/about/", disposition: "external", target: "https://other.example/about" }];
+  const expected: string = "/about https://other.example/about 301\n/about/ https://other.example/about 301\n";
+  try {
+    const emitted: string = runEmit(site, entries);
+    const missing: string[] = verifyErrors(site, entries, "/about/ https://other.example/about 301\n");
+    const complete: string[] = verifyErrors(site, entries, expected);
+    assert(emitted === expected, `external emission must retain the static-route twin, got ${JSON.stringify(emitted)}`);
+    assert(missing.includes("Missing emitted rule for /about"), `verify must require the external twin, got ${JSON.stringify(missing)}`);
+    assert(complete.length === 1 && complete[0] === "Emitted rule source shadows a built page: /about", `complete external forms must fail only for page shadowing, got ${JSON.stringify(complete)}`);
+  } finally {
+    cleanupSite(site);
+  }
+});
+
 test("proposal marks live-route only on exact routes and lists slash twins", () => {
   const site = scratchSite({ distFiles: { "index.html": "home" }, pagesFiles: ["index.astro", "about.astro"] });
   const inventoryPath = path.join(site.root, "inventory.json");
