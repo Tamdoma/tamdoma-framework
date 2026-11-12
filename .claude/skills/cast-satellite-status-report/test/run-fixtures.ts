@@ -753,7 +753,7 @@ async function run(): Promise<CaseResult[]> {
       const outsideRow = state.sites.find((site) => site.site_id === 'site-4');
       results.push({
         name: 'PRE_PURCHASE_ACCOUNT_PAIRS',
-        status: approval.sites.length === 2 && pairsHold && deferredRow?.account === 'cf-a' && outsideRow?.account === 'no purchase planned' && html.includes('acct-a') ? 'pass' : 'fail'
+        status: approval.sites.length === 2 && pairsHold && deferredRow?.account === 'cf-a' && outsideRow?.account === 'no purchase planned' && html.includes('acct-b') ? 'pass' : 'fail'
       });
     } catch (error) {
       // A missing extraction export fails this case, not the whole harness.
@@ -997,6 +997,12 @@ async function run(): Promise<CaseResult[]> {
   mkdirSync(join(driftRoot, '.claude', 'skills', '_shared'), { recursive: true });
   symlinkSync(join(checkoutRoot, '.claude', 'skills', '_shared', 'libraries'),
     join(driftRoot, '.claude', 'skills', '_shared', 'libraries'), 'dir');
+  // The copied module graph imports the account derivation and the deploy
+  // contract, so both skills link whole beside _shared.
+  symlinkSync(join(checkoutRoot, '.claude', 'skills', 'dev-cf-domain-purchase'),
+    join(driftRoot, '.claude', 'skills', 'dev-cf-domain-purchase'), 'dir');
+  symlinkSync(join(checkoutRoot, '.claude', 'skills', 'dev-cf-pages-deploy'),
+    join(driftRoot, '.claude', 'skills', 'dev-cf-pages-deploy'), 'dir');
   symlinkSync(join(checkoutRoot, '.claude', 'workspaces'), join(driftRoot, '.claude', 'workspaces'), 'dir');
   symlinkSync(join(checkoutRoot, '.claude', 'hooks'), join(driftRoot, '.claude', 'hooks'), 'dir');
   symlinkSync(join(checkoutRoot, 'node_modules'), join(driftRoot, 'node_modules'), 'dir');

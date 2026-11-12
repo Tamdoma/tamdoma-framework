@@ -35,8 +35,10 @@ Build the schema-validated network state consumed by every renderer block.
 
 1. Run `scripts/gather-network-state.ts` with the handoff path.
 2. Read config and ledger from resolved paths.
-3. Read per-site artifacts, adding typed partial-render entries for recognized artifact failures.
-4. Attach risk defaults and validate the final state against `data/network-state.schema.json`.
+3. Derive the network's planned purchase set once through `plannedPurchaseSites(ledger, config)` (the same derivation the gate's approval records). Purchase-set members show planned domain plus `label (account_id)`; other sites show the ledger `cf_hosting_label`, else their `per_site_overrides` label, else "no purchase planned". A listed pick halt (`PURCHASE_ACCOUNT_UNASSIGNED`, `EMPTY_HOSTING_POOL`, `INVALID_HOSTING_LABEL`, `POOL_ACCOUNT_DRIFT`, `STICKY_REQUIRES_LABEL`) renders its code and message in each member's account cell and warnings instead of failing; any other error propagates.
+4. Read per-site artifacts, adding typed partial-render entries for recognized artifact failures. The deploy log validates against `dev-cf-pages-deploy/data/deploy-log.schema.json` (the deploy step's own contract) and reads `_deployment_id`, `cf_hosting_label`, `cf_account_id`, `live_url`.
+5. A site is halted when its ledger row carries `halt_reason`, or when the latest phase-log entry covering it for some phase is `failed`. An entry covers a site when it names the site or is a `site_id: null` `completed` entry; a `site_id: null` `failed` entry covers no site.
+6. Attach risk defaults and validate the final state against `data/network-state.schema.json`.
 
 ## Outputs
 

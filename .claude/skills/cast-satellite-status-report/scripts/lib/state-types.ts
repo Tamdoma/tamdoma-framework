@@ -52,6 +52,10 @@ export interface SiteState {
   site_type: string;
   current_state: SiteLifecycleState;
   domain_name: string | null;
+  // Planned domain for a site in the purchase set (plannedPurchaseSites),
+  // null for every site outside it; the account cell text.
+  planned_domain: string | null;
+  account: string;
   live_url: string | null;
   artifact_root: string;
   business_name: string;

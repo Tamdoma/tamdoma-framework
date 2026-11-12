@@ -9,7 +9,7 @@ description: Render expandable per-site detail cards with partial-render fallbac
 
 ## Purpose
 
-Give operators per-site persona, deploy, audit, drip, and next-action detail while preserving fail-loud behavior for unknown renderer errors.
+Give operators per-site persona, deploy, audit, drip, next-action, and warnings detail while preserving fail-loud behavior for unknown renderer errors. The Next section renders the halt reason beside the action when one is set; the warnings list renders when non-empty.
 
 ## Inputs
 
