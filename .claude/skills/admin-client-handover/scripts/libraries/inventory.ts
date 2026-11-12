@@ -183,7 +183,7 @@ const externalOrigins = (root: string, dataUrls: MediaSeed[], seeds: MediaSeed[]
   return [...found.entries()].map(([origin, record]) => ({ origin, record })).sort((a, b) => a.origin.localeCompare(b.origin));
 };
 
-export const collectRecords = (repo: string, project: string, workRoot: string, envFiles: string[]): Records => {
+export const collectRecords = (repo: string, project: string, workRoot: string, envFiles: string[], cspPolicy: string): Records => {
   const rows: Row[] = [];
   const absentRecords: string[] = [];
   const deploys: DeployRecord[] = [];
@@ -250,7 +250,6 @@ export const collectRecords = (repo: string, project: string, workRoot: string, 
   }
 
   // CSP contributions from the project record, when present.
-  const cspPolicy = path.join(workRoot, 'csp-policy.json');
   if (fs.existsSync(cspPolicy)) {
     for (const literal of urlLiteralsIn(fs.readFileSync(cspPolicy, 'utf8'))) {
       const origin = originOf(literal);

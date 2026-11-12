@@ -153,7 +153,7 @@ const preview = async (cli: Cli): Promise<void> => {
   const kept = splitKept(archive);
   materializeWork(d.archive, d.work);
 
-  const records = collectRecords(cli.repo, project, d.work, kept.envFiles);
+  const records = collectRecords(cli.repo, project, d.work, kept.envFiles, path.join(d.archive, 'csp-policy.json'));
   const mediaSeeds = collectMediaSeeds(d.work, records.uploadsBase);
   const rows = [...records.rows, ...envRows(kept.envFiles)].sort((a, b) => a.key.localeCompare(b.key));
   const meta: RunMeta = {
