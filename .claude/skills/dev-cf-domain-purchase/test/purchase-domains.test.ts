@@ -680,3 +680,21 @@ test('C6: route texts and blueprint name scripts/purchase-domains.ts', () => {
   const registrar = readFileSync(join(REPO_ROOT, '.claude/skills/dev-cf-domain-purchase/subroutines/connectors/cf-registrar-register.md'), 'utf8');
   expect(registrar).toContain('purchase-domains.ts');
 });
+
+test('F1: scoped purchase keeps the gate account assignment', async () => {
+  const net = makeNetwork([
+    { siteId: 'site-1', mode: 'new', state: 'approved', domainStatus: 'planned' },
+    { siteId: 'site-2', mode: 'new', state: 'approved', domainStatus: 'planned' }
+  ]);
+  try {
+    const stub = registrarStub({});
+    await run(net, stub, 'site-2');
+    const approved = net.approval.sites.find((site) => site.site_id === 'site-2')!;
+    expect(registrationPosts(stub.calls).map((call) => new URL(call.url).pathname)).toEqual([
+      `/client/v4/accounts/${approved.account_id}/registrar/registrations`
+    ]);
+    expect(readJson(logPath(net, 'site-2')).cf_assigned_hosting_account_id).toBe(approved.account_id);
+  } finally {
+    rmSync(net.root, { recursive: true, force: true });
+  }
+});
