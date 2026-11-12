@@ -658,6 +658,45 @@ test('two-city network: every affected site gets all eight files and the ledger 
   }
 });
 
+// status-facts criterion 3: a plan run appends one completed network-plan
+// entry per covered site, each with the run output hash and only that
+// site's deliverables, so a later subset run cannot clear an excluded
+// site's failure.
+test('a run appends one completed entry per covered site with that site\'s deliverables', async () => {
+  const configPath = await setupNetwork(twoCityConfig);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
+  const entries = readLedger().phase_log.filter((entry) => entry.phase === 'network-plan' && entry.status === 'completed');
+  const runEntries = entries.slice(-2);
+  expect(runEntries.length === 2, 'one completed entry per covered site, got: ' + JSON.stringify(entries)).toBe(true);
+  expect(new Set(runEntries.map((entry) => entry.site_id)).size === 2, 'each covered site records its own entry').toBe(true);
+  for (const entry of runEntries) {
+    expect(entry.output_hash === runEntries[0].output_hash && entry.output_hash.length === 64, 'every entry carries the run output hash').toBe(true);
+    expect(entry.input_hash === runEntries[0].input_hash, 'every entry carries the run input hash').toBe(true);
+    expect(entry.deliverables.length > 0, entry.site_id + ' should carry only its own deliverables').toBe(true);
+    for (const path of entry.deliverables) {
+      expect(path.includes(String(entry.site_id)), entry.site_id + ' deliverable must name its own site: ' + path).toBe(true);
+    }
+  }
+  const union = new Set(runEntries.flatMap((entry) => entry.deliverables));
+  const overlap = runEntries[0].deliverables.filter((path) => runEntries[1].deliverables.includes(path));
+  expect(overlap.length === 0, 'no deliverable is shared between site entries').toBe(true);
+  expect(union.size > 0, 'the per-site union covers the run').toBe(true);
+}, { timeout: 120000 });
+
+test('a subset rerun keeps an excluded site\'s failure uncovered', async () => {
+  const configPath = await setupNetwork(twoCityConfig);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
+  await publishAll(twoCityConfig, 'rev');
+  await pushCycle('cycle-1', [{ site_id: 'site-1', state: 'open', ideas: [] }]);
+  const completedBefore = readLedger().phase_log.filter((entry) => entry.phase === 'network-plan' && entry.status === 'completed').length;
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  const appended = readLedger().phase_log.filter((entry) => entry.phase === 'network-plan' && entry.status === 'completed').slice(completedBefore);
+  expect(appended.length === 1, 'a one-site subset run appends exactly one completed entry, got: ' + JSON.stringify(appended)).toBe(true);
+  expect(appended[0].site_id === 'site-1', 'the subset completion names the covered site').toBe(true);
+}, { timeout: 120000 });
+
 test('a rerun with the same --now produces byte-identical artifacts', async () => {
   const configPath = await setupNetwork(twoCityConfig);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });

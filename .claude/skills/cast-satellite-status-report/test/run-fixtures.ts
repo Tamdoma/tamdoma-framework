@@ -39,13 +39,14 @@ interface CaseResult {
 
 interface FixtureLedger {
   current_state: string;
-  sites: Array<{ current_state: string }>;
+  sites: Array<{ site_id: string; current_state: string; domain: { mode: string; name: string; status: string } | null; halt_reason?: string; cf_hosting_label?: string; cf_account_id?: string }>;
   phase_log: FixturePhaseLogEntry[];
+  update_cycles?: Array<{ cycle_id: string; opened_at: string; sites: Array<{ site_id: string; state: string }> | null }>;
 }
 
 interface FixturePhaseLogEntry {
   phase: string;
-  site_id: string;
+  site_id: string | null;
   started_at: string;
   completed_at: string | null;
   status: string;
@@ -55,7 +56,7 @@ interface FixturePhaseLogEntry {
   error: string | null;
 }
 
-function phaseEntry(siteId: string, phase: string, status: string, error: string | null): FixturePhaseLogEntry {
+function phaseEntry(siteId: string | null, phase: string, status: string, error: string | null): FixturePhaseLogEntry {
   return { phase, site_id: siteId, started_at: '2026-05-10T00:00:00.000Z', completed_at: '2026-05-10T01:00:00.000Z', status, input_hash: 'in', output_hash: 'out', deliverables: [], error };
 }
 
@@ -191,10 +192,44 @@ function writeLedger(siteCount: number): void {
   });
 }
 
+// Deploy logs are written in the real dev-cf-pages-deploy 1.1.0 shape: the
+// gatherer validates against that step's own deploy-log schema.
+function deployLog(siteId: string, index: number): object {
+  return {
+    _schema_version: '1.1.0',
+    _deploy_run_id: `run-${siteId}`,
+    _deployer_skill_version: '1.0.0',
+    _wrangler_version: '4.0.0',
+    _deploy_log_parser_version: '1.0.0',
+    site_id: siteId,
+    network_id: networkId,
+    dry_run: false,
+    cf_hosting_label: 'cf-a',
+    cf_account_id: `acct-${index}`,
+    cf_account_id_env: 'CF_A_ACCOUNT_ID',
+    cf_api_token_env: 'CF_A_API_TOKEN',
+    hosting_platform: 'cloudflare_pages',
+    cf_pages_project_name: `${networkId}-${siteId}`,
+    cf_worker_name: null,
+    _deployment_id: `deploy-${index}`,
+    cf_pages_preview_url: `https://${networkId}-${siteId}.pages.dev/`,
+    domain: `${siteId}.example`,
+    live_url: `https://${siteId}.example/`,
+    _deployed_dist_tree_hash: 'a'.repeat(64),
+    deploy_at_planned: '2026-05-10T00:00:00.000Z',
+    deploy_at_actual: '2026-05-10T01:00:00.000Z',
+    quota_check: { project_count: 1, hard_limit: 25, warn_threshold_pct: 80, warning: null },
+    liveness_check: { skipped: false, attempts: 1, status_code: 200, url: `https://${siteId}.example/`, title: 't', duration_seconds: 1 },
+    url_smoke: { skipped: false, urls_checked: 1, duration_seconds: 1 },
+    wrangler_invocations: [],
+    iso_timestamp: '2026-05-10T01:00:00.000Z'
+  };
+}
+
 function writeSite(siteId: string, index: number): void {
   const root = join(artifactRoot, siteId);
   writeJson(join(root, '01-persona', 'persona.json'), { business_name: `Business ${siteId}`, tone: 'practical', biography: `Local operator for ${siteId}` });
-  writeJson(join(root, '09-deploy', 'deploy_log.json'), { deployment_id: `deploy-${index}`, live_url: `https://${siteId}.example/`, cf_account_label: 'cf-a' });
+  writeJson(join(root, '09-deploy', 'deploy_log.json'), deployLog(siteId, index));
   writeJson(join(root, '08-audit', 'deploy-readiness.json'), { overall_status: index % 3 === 0 ? 'fail' : 'pass' });
 }
 
@@ -263,7 +298,7 @@ function writeFrozenFixture(): FrozenConfigSite[] {
   for (const site of sites) {
     const root = join(frozenNetworkRoot, 'sites', site.site_id);
     writeJson(join(root, '01-persona', 'persona.json'), { business_name: site.working_title, tone: 'practical', biography: `Frozen persona for ${site.site_id}` });
-    writeJson(join(root, '09-deploy', 'deploy_log.json'), { deployment_id: `frozen-deploy-${site.site_id}`, live_url: `https://${site.domain.preferred_name}/`, cf_account_label: 'cf-a' });
+    writeJson(join(root, '09-deploy', 'deploy_log.json'), { ...deployLog(site.site_id, 0), _deployment_id: `frozen-deploy-${site.site_id}`, cf_hosting_label: 'cf-pages-a', cf_account_id: '00000000000000000000000000000001', live_url: `https://${site.domain.preferred_name}/`, domain: site.domain.preferred_name });
   }
   return sites;
 }
@@ -587,6 +622,209 @@ async function run(): Promise<CaseResult[]> {
     name: 'LATEST_AUDIT_FAILED_SHOWS_CODE',
     status: latestSite?.halt_reason === 'LATEST_AUDIT_CODE' && latestSite?.next_recommended_action === 'Resolve halt reason' ? 'pass' : 'fail'
   });
+
+  // status-facts criterion 1: a site_id: null completed entry covers every
+  // site for that phase (legacy ledgers), while a per-site completed entry
+  // covers only its own site so a site left out of a subset run keeps its
+  // failure. A null failed entry covers no site.
+  reset();
+  updateLedger((ledger) => {
+    ledger.phase_log = [
+      phaseEntry('site-1', 'network-plan', 'failed', 'PLAN_FAILED'),
+      phaseEntry(null, 'network-plan', 'completed', null)
+    ];
+  });
+  const legacyCovered = gatherNetworkState(handoff()).sites.find((site) => site.site_id === 'site-1');
+  results.push({
+    name: 'LEGACY_NULL_COMPLETION_COVERS',
+    status: legacyCovered?.halt_reason === null && legacyCovered?.next_recommended_action !== 'Resolve halt reason' ? 'pass' : 'fail'
+  });
+
+  reset();
+  updateLedger((ledger) => {
+    ledger.phase_log = [
+      phaseEntry('site-1', 'network-plan', 'failed', 'PLAN_FAILED'),
+      phaseEntry('site-2', 'network-plan', 'completed', null)
+    ];
+  });
+  const subsetHtml = runDryRun(handoff({ mode: 'dry-run' }));
+  const subsetState = gatherNetworkState(handoff());
+  const leftOut = subsetState.sites.find((site) => site.site_id === 'site-1');
+  const coveredSite = subsetState.sites.find((site) => site.site_id === 'site-2');
+  results.push({
+    name: 'PER_SITE_PLAN_COMPLETION_SCOPE',
+    status: leftOut?.halt_reason === 'PLAN_FAILED' && leftOut?.next_recommended_action === 'Resolve halt reason' && coveredSite?.halt_reason === null && subsetHtml.includes('PLAN_FAILED') ? 'pass' : 'fail'
+  });
+
+  reset();
+  updateLedger((ledger) => {
+    ledger.phase_log = [
+      phaseEntry('site-1', 'network-build', 'failed', 'BUILD_FAILED'),
+      phaseEntry('site-2', 'network-build', 'completed', null)
+    ];
+  });
+  const buildSubset = gatherNetworkState(handoff());
+  results.push({
+    name: 'PER_SITE_BUILD_COMPLETION_SCOPE',
+    status: buildSubset.sites.find((site) => site.site_id === 'site-1')?.halt_reason === 'BUILD_FAILED' && buildSubset.sites.find((site) => site.site_id === 'site-2')?.halt_reason === null ? 'pass' : 'fail'
+  });
+
+  reset();
+  updateLedger((ledger) => {
+    ledger.phase_log = [
+      phaseEntry('site-1', 'network-build', 'failed', 'BUILD_FAILED'),
+      phaseEntry(null, 'network-build', 'completed', null)
+    ];
+  });
+  const legacyBuildCovered = gatherNetworkState(handoff()).sites.find((site) => site.site_id === 'site-1');
+  results.push({
+    name: 'LEGACY_BUILD_NULL_COVERS',
+    status: legacyBuildCovered?.halt_reason === null ? 'pass' : 'fail'
+  });
+
+  reset();
+  updateLedger((ledger) => {
+    ledger.phase_log = [
+      phaseEntry('site-1', 'network-build', 'failed', 'OLD_FAIL'),
+      phaseEntry(null, 'network-build', 'failed', 'NET_FAIL')
+    ];
+  });
+  const nullFailed = gatherNetworkState(handoff());
+  results.push({
+    name: 'NULL_FAILED_COVERS_NO_SITE',
+    status: nullFailed.sites.find((site) => site.site_id === 'site-1')?.halt_reason === 'OLD_FAIL' && nullFailed.sites.find((site) => site.site_id === 'site-2')?.halt_reason === null ? 'pass' : 'fail'
+  });
+
+  // status-facts criterion 2: a halted or aborted ledger row shows its
+  // halt_reason even when no phase-log failure exists (operator rejection).
+  reset();
+  updateLedger((ledger) => {
+    ledger.sites[0].current_state = 'halted';
+    ledger.sites[0].halt_reason = 'operator rejected: bad niche';
+    ledger.sites[1].current_state = 'aborted';
+    ledger.sites[1].halt_reason = 'aborted teardown';
+  });
+  const rejectedHtml = runDryRun(handoff({ mode: 'dry-run' }));
+  const rejectedState = gatherNetworkState(handoff());
+  results.push({
+    name: 'LEDGER_HALT_REASON_SHOWN',
+    status: rejectedState.sites[0]?.halt_reason === 'operator rejected: bad niche' && rejectedState.sites[1]?.halt_reason === 'aborted teardown' && rejectedState.sites[0]?.next_recommended_action === 'Resolve halt reason' && rejectedHtml.includes('operator rejected: bad niche') ? 'pass' : 'fail'
+  });
+
+  // status-facts criterion 4: before purchase STATUS shows the same planned
+  // domain, label and account the recorded approval carries; sites outside
+  // the set fall back to ledger label, override label, then no purchase.
+  reset();
+  updateLedger((ledger) => {
+    ledger.sites = ledger.sites.slice(0, 4).map((site, index) => ({
+      ...site,
+      current_state: 'audited',
+      domain: index === 3 ? null : { mode: index === 1 ? 'existing' : index === 2 ? 'deferred' : 'new', name: `site-${index + 1}.example`, status: 'planned' },
+      ...(index === 2 ? { cf_hosting_label: 'cf-a' } : {})
+    }));
+    ledger.phase_log = [];
+  });
+  {
+    const configPath = join(networkRoot, 'network-config.json');
+    const config = JSON.parse(readFileSync(configPath, 'utf8'));
+    config.infrastructure.cf_hosting_pool = [
+      { cf_hosting_label: 'cf-a', account_id: 'acct-a', account_id_env: 'CF_A_ID', api_token_env: 'CF_A_TOKEN' },
+      { cf_hosting_label: 'cf-b', account_id: 'acct-b', account_id_env: 'CF_B_ID', api_token_env: 'CF_B_TOKEN' }
+    ];
+    config.sites = config.sites.slice(0, 4);
+    config.sites[1].domain = { mode: 'existing', preferred_name: 'site-2.example' };
+    config.sites[2].domain = { mode: 'deferred', preferred_name: 'site-3.example' };
+    config.per_site_overrides = [{ site_id: 'site-2', overrides: { cf_hosting_label: 'cf-b' } }];
+    writeJson(configPath, config);
+    try {
+      const approvalMod = await import('../../dev-cf-domain-purchase/libraries/purchase-approval');
+      const approvalLedger = JSON.parse(readFileSync(join(networkRoot, 'ledger.json'), 'utf8'));
+      const approvalConfig = JSON.parse(readFileSync(configPath, 'utf8'));
+      const approval = approvalMod.purchaseApprovalFor(approvalLedger, approvalConfig, 'gate-1');
+      const planned = approvalMod.plannedPurchaseSites(approvalLedger, approvalConfig);
+      const state = gatherNetworkState(handoff());
+      const html = runDryRun(handoff({ mode: 'dry-run' }));
+      const pairsHold = approval.sites.every((recorded: { site_id: string; name: string; account_id: string }) => {
+        const row = state.sites.find((site) => site.site_id === recorded.site_id);
+        const plan = planned.find((entry: { site_id: string }) => entry.site_id === recorded.site_id);
+        return row?.account.includes(recorded.account_id) && row?.account.includes(plan?.cf_hosting_label ?? '') && row?.planned_domain === recorded.name && row?.domain_name === recorded.name;
+      });
+      const deferredRow = state.sites.find((site) => site.site_id === 'site-3');
+      const outsideRow = state.sites.find((site) => site.site_id === 'site-4');
+      results.push({
+        name: 'PRE_PURCHASE_ACCOUNT_PAIRS',
+        status: approval.sites.length === 2 && pairsHold && deferredRow?.account === 'cf-a' && outsideRow?.account === 'no purchase planned' && html.includes('acct-a') ? 'pass' : 'fail'
+      });
+    } catch (error) {
+      // A missing extraction export fails this case, not the whole harness.
+      results.push({ name: 'PRE_PURCHASE_ACCOUNT_PAIRS', status: 'fail' });
+      console.error('PRE_PURCHASE_ACCOUNT_PAIRS error:', (error as Error).message);
+    }
+  }
+
+  // status-facts criterion 5: deployed sites show the deploy log's real
+  // fields; a dry-run log shows the missing deployment id as a dry run.
+  reset();
+  const deployed = gatherNetworkState(handoff());
+  const deployedSite = deployed.sites.find((site) => site.site_id === 'site-1');
+  results.push({
+    name: 'DEPLOY_FIELDS_FROM_LOG',
+    status: deployedSite !== undefined && deployedSite.deploy_summary.includes('deploy-1') && deployedSite.deploy_summary.includes('cf-a') && deployedSite.deploy_summary.includes('acct-1') && deployedSite.live_url === 'https://site-1.example/' && deployedSite.account === 'cf-a (acct-1)' ? 'pass' : 'fail'
+  });
+
+  reset();
+  writeJson(join(artifactRoot, 'site-1', '09-deploy', 'deploy_log.json'), { ...deployLog('site-1', 1), dry_run: true, _deployment_id: null, cf_pages_preview_url: null });
+  const dryRunState = gatherNetworkState(handoff());
+  results.push({
+    name: 'DEPLOY_DRY_RUN_SUMMARY',
+    status: dryRunState.sites.find((site) => site.site_id === 'site-1')?.deploy_summary.includes('dry run') ? 'pass' : 'fail'
+  });
+
+  reset();
+  writeJson(join(artifactRoot, 'site-2', '09-deploy', 'deploy_log.json'), { live_url: 42 });
+  const malformedDeployState = gatherNetworkState(handoff());
+  results.push({
+    name: 'MALFORMED_DEPLOY_LEDGER_URL',
+    status: malformedDeployState.sites.find((site) => site.site_id === 'site-2')?.live_url === 'https://site-2.example/' ? 'pass' : 'fail'
+  });
+
+  // status-facts criterion 6: listed pick halts render as codes in the
+  // purchase-set account cell and warnings without failing the run; any
+  // other error from the call still fails the render.
+  reset();
+  {
+    const configPath = join(networkRoot, 'network-config.json');
+    const config = JSON.parse(readFileSync(configPath, 'utf8'));
+    config.infrastructure.cf_hosting_pool = [];
+    writeJson(configPath, config);
+    const state = gatherNetworkState(handoff());
+    const html = runDryRun(handoff({ mode: 'dry-run' }));
+    results.push({
+      name: 'EMPTY_POOL_RENDERS_CODE',
+      status: state.sites.every((site) => (site.account ?? '').includes('PURCHASE_ACCOUNT_UNASSIGNED') && site.warnings.some((warning) => warning.includes('PURCHASE_ACCOUNT_UNASSIGNED'))) && html.includes('PURCHASE_ACCOUNT_UNASSIGNED') ? 'pass' : 'fail'
+    });
+  }
+
+  reset();
+  {
+    const configPath = join(networkRoot, 'network-config.json');
+    const config = JSON.parse(readFileSync(configPath, 'utf8'));
+    config.per_site_overrides = [{ site_id: 'site-1', overrides: { cf_hosting_label: 'not-in-pool' } }];
+    writeJson(configPath, config);
+    const state = gatherNetworkState(handoff());
+    const html = runDryRun(handoff({ mode: 'dry-run' }));
+    const labelled = state.sites.find((site) => site.site_id === 'site-1');
+    results.push({
+      name: 'INVALID_LABEL_RENDERS_CODE',
+      status: labelled !== undefined && (labelled.account ?? '').includes('INVALID_HOSTING_LABEL') && labelled.account.includes('not-in-pool') && html.includes('INVALID_HOSTING_LABEL') ? 'pass' : 'fail'
+    });
+  }
+
+  reset();
+  updateLedger((ledger) => {
+    ledger.update_cycles = [{ cycle_id: 'cycle-1', opened_at: '2026-05-10T00:00:00.000Z', sites: null }];
+  });
+  results.push(expectThrow('UNLISTED_ACCOUNT_ERROR_PROPAGATES', () => gatherNetworkState(handoff())));
 
   {
     const scanned = [
