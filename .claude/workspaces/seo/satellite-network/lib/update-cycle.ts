@@ -84,7 +84,7 @@ function halt(code: string, detail: string): never {
   throw new Error(`HALT: ${code}: ${detail}`);
 }
 
-function cycles(ledger: NetworkLedger): UpdateCycle[] {
+function cycles(ledger: { sites: unknown; update_cycles?: unknown }): UpdateCycle[] {
   return (ledger.update_cycles as UpdateCycle[] | null | undefined) ?? [];
 }
 
@@ -92,7 +92,7 @@ function withCycles(ledger: NetworkLedger, next: UpdateCycle[]): NetworkLedger {
   return { ...ledger, update_cycles: next };
 }
 
-function lastCycle(ledger: NetworkLedger): UpdateCycle | null {
+function lastCycle(ledger: { sites: unknown; update_cycles?: unknown }): UpdateCycle | null {
   const list = cycles(ledger);
   return list.length === 0 ? null : list[list.length - 1];
 }
@@ -132,7 +132,7 @@ function updateIdea(
 }
 
 // no cycle: every config site in config order; else the last cycle's open sites in config order ([] when none)
-export function affectedSites(ledger: NetworkLedger, config: SatelliteNetworkConfig): string[] {
+export function affectedSites(ledger: { sites: unknown; update_cycles?: unknown }, config: { sites: Array<{ site_id: string }> }): string[] {
   const last = lastCycle(ledger);
   if (last === null) return config.sites.map((site) => site.site_id);
   const openIds = new Set(last.sites.filter((site) => site.state === 'open').map((site) => site.site_id));
