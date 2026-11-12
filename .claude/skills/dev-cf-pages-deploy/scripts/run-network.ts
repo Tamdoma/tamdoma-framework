@@ -228,19 +228,19 @@ export const runNetworkDeploy = async (handoffPath: string): Promise<SiteOutcome
     ) {
       const siteRoot = siteRootFor(networkRoot, siteId);
       const distHash = await treeHash(path.join(siteRoot, BUILD_DIST_PATH), []);
-      if (lastCompletedDeployHash(ledger, siteId) === distHash) {
-        if (rendererContract && !dryRun) {
-          const snapshot = await currentSnapshot(config.network_id, siteId);
-          if (snapshot === null) {
-            try {
-              await republishMissingSnapshot(config.network_id, siteId, siteRoot, ledger, distHash);
-            } catch (error) {
-              if (!(error instanceof DeployHalt)) throw error;
-              await captureSiteHalt(siteId, error);
-              continue;
-            }
+      if (rendererContract && !dryRun) {
+        const snapshot = await currentSnapshot(config.network_id, siteId);
+        if (snapshot === null) {
+          try {
+            await republishMissingSnapshot(config.network_id, siteId, siteRoot, ledger, distHash);
+          } catch (error) {
+            if (!(error instanceof DeployHalt)) throw error;
+            await captureSiteHalt(siteId, error);
+            continue;
           }
         }
+      }
+      if (lastCompletedDeployHash(ledger, siteId) === distHash) {
         outcomes.push({ site_id: siteId, status: "already_deployed", reason: null });
         continue;
       }
