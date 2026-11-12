@@ -49,6 +49,6 @@ export const resolveWrangler = async (input: {
   ]);
   if (exitCode !== 0) return { status: 'failed', bin, exitCode, stderr };
   const reported = parseVersion(stdout);
-  if (!reported.includes(input.expected)) return { status: 'mismatch', bin, expected: input.expected, reported };
+  if (reported !== input.expected) return { status: 'mismatch', bin, expected: input.expected, reported };
   return { status: 'ok', bin, version: reported };
 };
