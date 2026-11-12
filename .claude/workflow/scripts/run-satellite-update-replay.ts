@@ -2566,12 +2566,14 @@ export function prepareLiveWrangler(consumerRoot: string, evidenceDir: string): 
   fs.mkdirSync(evidenceDir, { recursive: true });
   const bin = wranglerBin(consumerRoot);
   const hidden = path.join(path.dirname(bin), SEAM_HIDDEN);
-  if (fs.existsSync(bin)) {
-    fs.renameSync(bin, path.join(evidenceDir, 'wrangler.seam-stub'));
-  }
   if (fs.existsSync(hidden)) {
+    if (fs.existsSync(bin)) {
+      fs.renameSync(bin, path.join(evidenceDir, 'wrangler.seam-stub'));
+    }
     fs.renameSync(hidden, bin);
   }
+  const realPath = path.join(path.dirname(bin), 'wrangler.real');
+  if (fs.existsSync(realPath)) restoreLiveWrangler(consumerRoot, { realPath });
 }
 
 export const assertLiveWrangler = async (consumerRoot: string, livePath: string): Promise<void> => {

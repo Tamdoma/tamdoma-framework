@@ -490,8 +490,8 @@ describe('stageLive wrangler probe (project-wrangler C4)', () => {
       mkdirSync(evidence);
       prepareLiveWrangler(consumer.root, evidence);
       const bin: string = path.join(consumer.binDir, 'wrangler');
-      const realBytes: Buffer = readFileSync(bin);
-      const stubBytes: Buffer = readFileSync(path.join(evidence, 'wrangler.seam-stub'));
+      const realBytes: Buffer<ArrayBuffer> = readFileSync(bin);
+      const stubBytes: Buffer<ArrayBuffer> = readFileSync(path.join(evidence, 'wrangler.seam-stub'));
       if (state !== 'prepared') installLiveKillShim(consumer.root);
       if (state === 'parked') rmSync(bin);
       prepareLiveWrangler(consumer.root, evidence);
