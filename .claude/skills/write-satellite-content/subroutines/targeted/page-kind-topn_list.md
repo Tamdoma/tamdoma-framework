@@ -34,6 +34,8 @@ Duties:
 
 Link each `dilutors[]` URL exactly once — `dilutor_link_count` `[worded anchor](url)` links total — in visible body copy, including rank-item lines, never in hidden metadata.
 
+Internal body links copy a `url_path` from the brief's `routes` list exactly — no added trailing slash, no different spelling.
+
 ## Validation
 
 - The ranked entries are present.

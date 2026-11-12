@@ -22,6 +22,8 @@ Duties:
 
 Do not emit `[[BODY_LINK_HOST]]`; this page kind hosts no body client link. Write one `[worded anchor](url)` Markdown link per `dilutors[]` entry, `dilutor_link_count` links total, in body prose.
 
+Internal body links copy a `url_path` from the brief's `routes` list exactly — no added trailing slash, no different spelling.
+
 ## Validation
 
 - The page covers its kind's duties per the writing brief and `direction.section_intents`.

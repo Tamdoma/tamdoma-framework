@@ -31,6 +31,8 @@ When the brief carries `client_link`, emit `[[BODY_LINK_HOST]]` where the planne
 
 Link each `dilutors[]` URL exactly once — `dilutor_link_count` `[worded anchor](url)` links total — outside footer-like copy.
 
+Internal body links copy a `url_path` from the brief's `routes` list exactly — no added trailing slash, no different spelling.
+
 ## Validation
 
 - The opening names the provider.
