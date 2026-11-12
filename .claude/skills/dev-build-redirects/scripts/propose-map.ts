@@ -1,16 +1,19 @@
 import path from "node:path";
 import {
   assertUniqueSources,
+  buildFanIn,
   collectAstroRoutes,
   type ExistingUrlInventory,
   type MappingDecisions,
   normalizeRedirectPath,
   normalizeTarget,
   parseCliArgs,
+  parseDocument,
   readSchemaValidated,
   type RedirectEntry,
   type RedirectMap,
   requiredArg,
+  RULE_EMITTING,
   validateValue,
   writeJsonAtomic,
 } from "./redirect-contract";
@@ -27,6 +30,12 @@ export interface ProposalInputs {
 }
 
 export const materializeMappingDecisions = (authoringPath: string, canonicalPath: string): MappingDecisions => {
+  const reasonless = (((parseDocument(authoringPath) as Partial<MappingDecisions>).decisions) ?? [])
+    .filter((entry) => RULE_EMITTING.has(entry.disposition) && !(typeof entry.reason === "string" && entry.reason.length > 0))
+    .map((entry) => entry.source);
+  if (reasonless.length > 0) {
+    throw new Error(`Rule-emitting decisions require a reason: ${JSON.stringify({ filePath: authoringPath, sources: reasonless })}`);
+  }
   const authoring = readSchemaValidated<MappingDecisions>(authoringPath, decisionsSchema);
   const normalized: MappingDecisions = {
     version: authoring.version,
@@ -77,5 +86,5 @@ if (import.meta.main) {
     pagesRoot: requiredArg(args, "pages-root"),
   });
   writeJsonAtomic(outputPath, proposal);
-  console.log(JSON.stringify({ outputPath, entries: proposal.entries.length, unresolved: proposal.entries.filter((entry) => entry.disposition === "unresolved").length }));
+  console.log(JSON.stringify({ outputPath, entries: proposal.entries.length, unresolved: proposal.entries.filter((entry) => entry.disposition === "unresolved").length, ...buildFanIn(proposal.entries) }));
 }

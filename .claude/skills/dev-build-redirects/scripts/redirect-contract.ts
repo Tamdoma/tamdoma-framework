@@ -46,7 +46,7 @@ export interface RouteInventory {
 const ajv = new Ajv({ allErrors: true, strict: true });
 addFormats(ajv);
 
-const parseDocument = (filePath: string): object => {
+export const parseDocument = (filePath: string): object => {
   const content = fs.readFileSync(filePath, "utf8");
   return (filePath.endsWith(".yaml") || filePath.endsWith(".yml")
     ? yaml.load(content)
@@ -133,6 +133,49 @@ export const normalizeTarget = (entry: RedirectEntry): RedirectEntry => {
     return { ...entry, source, target: normalizeRedirectTargetPath(entry.target) };
   }
   return { ...entry, source };
+};
+
+export interface FanInSource {
+  source: string;
+  disposition: Disposition;
+  reason: string;
+}
+
+export interface FanInRow {
+  target: string;
+  count: number;
+  share_of_all: number;
+  share_of_redirected: number;
+  sources: FanInSource[];
+}
+
+export interface FanIn {
+  fan_in: FanInRow[];
+  live_routes: string[];
+}
+
+export const RULE_EMITTING = new Set<Disposition>(["redirect", "merged", "external"]);
+
+export const buildFanIn = (entries: RedirectEntry[]): FanIn => {
+  const ruleEmitting = entries.filter((entry) => RULE_EMITTING.has(entry.disposition));
+  const byTarget = new Map<string, RedirectEntry[]>();
+  for (const entry of ruleEmitting) {
+    const target = entry.target as string;
+    const group = byTarget.get(target) ?? [];
+    group.push(entry);
+    byTarget.set(target, group);
+  }
+  const fan_in: FanInRow[] = [...byTarget.entries()]
+    .map(([target, group]) => ({
+      target,
+      count: group.length,
+      share_of_all: group.length / entries.length,
+      share_of_redirected: group.length / ruleEmitting.length,
+      sources: group.map((entry) => ({ source: entry.source, disposition: entry.disposition, reason: entry.reason as string })),
+    }))
+    .sort((left, right) => right.count - left.count || left.target.localeCompare(right.target));
+  const live_routes = entries.filter((entry) => entry.disposition === "live-route").map((entry) => entry.source);
+  return { fan_in, live_routes };
 };
 
 export const assertUniqueSources = (entries: RedirectEntry[], label: string): void => {

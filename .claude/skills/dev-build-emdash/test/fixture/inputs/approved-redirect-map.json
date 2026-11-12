@@ -12,22 +12,26 @@
     {
       "source": "/old-about",
       "disposition": "redirect",
-      "target": "/about"
+      "target": "/about",
+      "reason": "Old about page moved to /about"
     },
     {
       "source": "/old-services",
       "disposition": "merged",
-      "target": "/about"
+      "target": "/about",
+      "reason": "Services content merged into /about"
     },
     {
       "source": "/old.html",
       "disposition": "redirect",
-      "target": "/about"
+      "target": "/about",
+      "reason": "Legacy static page moved to /about"
     },
     {
       "source": "/partner",
       "disposition": "external",
-      "target": "https://example.com/partner"
+      "target": "https://example.com/partner",
+      "reason": "Partner content moved off site"
     },
     {
       "source": "/about",

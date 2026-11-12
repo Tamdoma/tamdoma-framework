@@ -78,10 +78,12 @@
             },
             "then": {
               "properties": {
-                "target": {}
+                "target": {},
+                "reason": {}
               },
               "required": [
-                "target"
+                "target",
+                "reason"
               ]
             }
           },
