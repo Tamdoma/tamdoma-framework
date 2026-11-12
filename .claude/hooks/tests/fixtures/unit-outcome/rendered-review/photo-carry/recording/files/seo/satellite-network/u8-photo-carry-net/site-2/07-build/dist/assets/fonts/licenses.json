@@ -1,0 +1,30 @@
+{
+  "merriweather-latin-400-normal.woff2": {
+    "family": "Merriweather",
+    "weight": 400,
+    "license": "OFL-1.1",
+    "licenseFile": "licenses/merriweather.txt",
+    "sha256": "66f5bd22d738a801a9e58d71920559743b0baaced04be299e3c4feca3dce3556"
+  },
+  "merriweather-latin-700-normal.woff2": {
+    "family": "Merriweather",
+    "weight": 700,
+    "license": "OFL-1.1",
+    "licenseFile": "licenses/merriweather.txt",
+    "sha256": "4e1ab49396c02be0d9a2a25eed7bc73781c047d85fcb5dfc2889873eaf992b09"
+  },
+  "source-sans-3-latin-400-normal.woff2": {
+    "family": "Source Sans 3",
+    "weight": 400,
+    "license": "OFL-1.1",
+    "licenseFile": "licenses/source-sans-3.txt",
+    "sha256": "0f73f35e08cde0a2f10c109c6e01d71459d97e4099ecd9a50f1b6c0209e4de2b"
+  },
+  "source-sans-3-latin-700-normal.woff2": {
+    "family": "Source Sans 3",
+    "weight": 700,
+    "license": "OFL-1.1",
+    "licenseFile": "licenses/source-sans-3.txt",
+    "sha256": "ae35266f2ab0d5314ff9a04127931eb26c793e4f1269bb240046d4d2db4b7bb1"
+  }
+}

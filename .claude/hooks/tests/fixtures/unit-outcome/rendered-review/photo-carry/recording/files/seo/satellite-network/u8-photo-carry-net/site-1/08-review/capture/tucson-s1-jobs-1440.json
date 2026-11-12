@@ -1,0 +1,234 @@
+{
+  "overflow_x_px": 0,
+  "console_errors": [],
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "failed_requests": [],
+  "fonts_rendered": {
+    "status": "loaded",
+    "fonts": [
+      {
+        "family": "Inter",
+        "status": "loaded",
+        "weight": "400",
+        "style": "normal"
+      },
+      {
+        "family": "Inter",
+        "status": "unloaded",
+        "weight": "700",
+        "style": "normal"
+      },
+      {
+        "family": "Playfair Display",
+        "status": "unloaded",
+        "weight": "400",
+        "style": "normal"
+      },
+      {
+        "family": "Playfair Display",
+        "status": "loaded",
+        "weight": "700",
+        "style": "normal"
+      }
+    ]
+  },
+  "focus_order": [
+    {
+      "tag": "a",
+      "id": null,
+      "text": "Skip to content"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "Mesa Verde Plumbing"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "Services"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "About"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "Contact"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "the Mesa Verde Plumbing preferred plumbing partner"
+    },
+    {
+      "tag": "body",
+      "id": null,
+      "text": "Skip to content\nMesa Verde Plumbing\n\nMesa Verde Plumbing - T"
+    }
+  ],
+  "contrast_pairs": [
+    {
+      "text": "Skip to content",
+      "fg": "rgba(21,99,63,1)",
+      "bg": "rgba(247,245,247,1)",
+      "ratio": 6.7
+    },
+    {
+      "text": "Mesa Verde Plumbing",
+      "fg": "rgba(90,51,75,1)",
+      "bg": "rgba(251,251,251,1)",
+      "ratio": 10.1
+    },
+    {
+      "text": "Mesa Verde Plumbing - Tucson",
+      "fg": "rgba(145,83,121,1)",
+      "bg": "rgba(251,251,251,1)",
+      "ratio": 5.46
+    },
+    {
+      "text": "Services",
+      "fg": "rgba(21,99,63,1)",
+      "bg": "rgba(251,251,251,1)",
+      "ratio": 7.03
+    },
+    {
+      "text": "About",
+      "fg": "rgba(21,99,63,1)",
+      "bg": "rgba(251,251,251,1)",
+      "ratio": 7.03
+    },
+    {
+      "text": "Plumbing Services",
+      "fg": "rgba(90,51,75,1)",
+      "bg": "rgba(247,245,247,1)",
+      "ratio": 9.63
+    },
+    {
+      "text": "Mesa Verde Plumbing calls sewers Tucson ",
+      "fg": "rgba(145,83,121,1)",
+      "bg": "rgba(247,245,247,1)",
+      "ratio": 5.21
+    },
+    {
+      "text": "Mesa Verde Plumbing vans licensed Tucson",
+      "fg": "rgba(90,51,75,1)",
+      "bg": "rgba(247,245,247,1)",
+      "ratio": 9.63
+    },
+    {
+      "text": "Mesa Verde Plumbing techs itemized Tucso",
+      "fg": "rgba(90,51,75,1)",
+      "bg": "rgba(247,245,247,1)",
+      "ratio": 9.63
+    },
+    {
+      "text": "Mesa Verde Plumbing plumbers written Tuc",
+      "fg": "rgba(90,51,75,1)",
+      "bg": "rgba(247,245,247,1)",
+      "ratio": 9.63
+    },
+    {
+      "text": "Mesa Verde Plumbing jobs seasoned Tucson",
+      "fg": "rgba(90,51,75,1)",
+      "bg": "rgba(247,245,247,1)",
+      "ratio": 9.63
+    },
+    {
+      "text": "© Mesa Verde Plumbing",
+      "fg": "rgba(145,83,121,1)",
+      "bg": "rgba(251,251,251,1)",
+      "ratio": 5.46
+    },
+    {
+      "text": "Mesa Verde Plumbing teams prompt Tucson ",
+      "fg": "rgba(145,83,121,1)",
+      "bg": "rgba(251,251,251,1)",
+      "ratio": 5.46
+    },
+    {
+      "text": "Contact",
+      "fg": "rgba(21,99,63,1)",
+      "bg": "rgba(251,251,251,1)",
+      "ratio": 7.03
+    },
+    {
+      "text": "the Mesa Verde Plumbing preferred plumbi",
+      "fg": "rgba(21,99,63,1)",
+      "bg": "rgba(251,251,251,1)",
+      "ratio": 7.03
+    }
+  ],
+  "reduced_motion_visibility": {
+    "hidden_count": 2,
+    "newly_hidden": []
+  },
+  "js_off_visibility": {
+    "text_chars": 665,
+    "text_chars_delta": 0
+  },
+  "motion_observed": [],
+  "root_absolute_refs": [
+    {
+      "tag": "link",
+      "attr": "href",
+      "value": "/assets/site.0816229755552045.css"
+    },
+    {
+      "tag": "link",
+      "attr": "href",
+      "value": "/assets/fonts/inter-latin-400-normal.woff2"
+    },
+    {
+      "tag": "link",
+      "attr": "href",
+      "value": "/favicon.png"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/"
+    },
+    {
+      "tag": "img",
+      "attr": "src",
+      "value": "/favicon.png"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/tucson-s1-jobs"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/tucson-s1-about"
+    },
+    {
+      "tag": "img",
+      "attr": "src",
+      "value": "/assets/tucson-s1-jobs.093175029152e367.webp"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/contact"
+    }
+  ],
+  "structure_signature": {
+    "section_order": [],
+    "sections": []
+  },
+  "design_profile": {
+    "heading_family": "\"Playfair Display\", serif",
+    "body_family": "Inter, sans-serif",
+    "spacing": "1.25rem",
+    "radius": "0.5rem"
+  },
+  "url_path": "/tucson-s1-jobs",
+  "width": 1440
+}

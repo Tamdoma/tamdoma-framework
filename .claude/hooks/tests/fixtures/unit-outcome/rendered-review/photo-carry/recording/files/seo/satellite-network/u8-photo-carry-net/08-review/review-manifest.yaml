@@ -1,0 +1,9 @@
+blueprint: satellite-network-v2
+output_dir: /seo/satellite-network/u8-photo-carry-net
+units_per_batch: 10
+units:
+  - unit_id: site-1
+    unit_type: site
+    path: site-1/08-review/site-review.json
+    spec_path: seo/satellite-network/u8-photo-carry-net/site-1/08-review/capture/manifest.json
+    review_only: true
