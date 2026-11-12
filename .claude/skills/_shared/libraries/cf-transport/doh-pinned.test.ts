@@ -106,6 +106,19 @@ test("a positive for one type never cuts off another type still pending", async 
   expect(typeAaaa).toBeDefined();
 });
 
+test("a completed type does not wait for a redundant resolver after the other type has no answer", async () => {
+  const fetcher: typeof fetch = dohFetch({
+    [`cloudflare-dns.com|example.com|1`]: { kind: "fixture", file: "cloudflare-example.com-A.json" },
+    [`dns.google|example.com|1`]: { kind: "hang" },
+    [`cloudflare-dns.com|example.com|28`]: { kind: "json", body: '{"Status":0,"Answer":[]}' },
+    [`dns.google|example.com|28`]: { kind: "json", body: '{"Status":0,"Answer":[]}' },
+  }, []);
+  const result = await query({ hostname: "example.com", resolvers: [CLOUDFLARE, GOOGLE], types: [1, 28], perRequestCapMs: 150 }, fetcher);
+  expect(result.positive.get(1)).toEqual(["104.20.23.154", "172.66.147.243"]);
+  expect(result.outcomes.filter((outcome) => outcome.type === 28)).toHaveLength(2);
+  expect(result.outcomes.some((outcome) => outcome.resolver === GOOGLE && outcome.type === 1)).toBe(false);
+});
+
 test("Status values other than 0 and 3 and non-JSON bodies are DoH failures", async () => {
   const servfail = dohFetch({
     [`cloudflare-dns.com|example.com|1`]: { kind: "json", body: '{"Status":2,"Answer":[]}' },
