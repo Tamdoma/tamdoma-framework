@@ -341,23 +341,9 @@ Estimate output before writing. If >30K tokens, use batched delivery.
 
 `/.spec/[workspace]/deliverables/[skill-name]/[filename].md`
 
-### Execution Log Path Example (ALL skills, example only)
+### Execution Log
 
 Write exactly to `handoff.outputs.log_path`.
-
-If you need a folder-shape example, a typical log path looks like:
-
-`/.spec/workspaces/[workspace]/logs/[category]/[skill-name]/[YYYY-MM-DD]-[task-name].md`
-
-Category options (from the skill name prefix):
-- `architecture` - IA, structure, wireframes, reviews
-- `meta` - Framework components (agents, skills, blueprints)
-- `design` - Mockups, design systems
-- `development` - Code, testing
-- `writing` - Copy, SEO, marketing text
-- `broadcasting` - External notifications
-- `testing` - Code review, QA
-- `administration` - Operator workflows
 
 ### Format
 
