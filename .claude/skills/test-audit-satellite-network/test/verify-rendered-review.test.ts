@@ -63,10 +63,10 @@ test("mergeReviewFindings halts PHOTO_REPAIR_REQUIRED naming site, photos path a
     thrown = error;
   }
   expect((thrown as { code?: string })?.code).toBe("PHOTO_REPAIR_REQUIRED");
-  // photo-relevance-review: the message keeps its site/photos/entry prefix
-  // and now names the re-place route the brief requires.
+  // photo-verdict-carry criterion 6: one line per failing photo (a broken
+  // photo with no verdict names asset_href=none), then the re-place route.
   expect((thrown as Error).message).toBe(
-    "HALT: PHOTO_REPAIR_REQUIRED: site=site-1 photos=site-1/06-images/photos.json entry=2: placement mix repeated on site-2; re-place through the photo-gate --reply done --placements, then rebuild and rendered review",
+    "HALT: PHOTO_REPAIR_REQUIRED: site=site-1 photos=site-1/06-images/photos.json entry=2 asset_href=none broken: placement mix repeated on site-2\nre-place through the photo-gate --reply done --placements, then rebuild and rendered review",
   );
 });
 
