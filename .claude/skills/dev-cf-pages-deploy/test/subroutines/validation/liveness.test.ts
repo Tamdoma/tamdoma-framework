@@ -95,7 +95,7 @@ test("settle timeout with both resolvers failing names each resolver's error", a
     return new Response("<!doctype html><title>ok</title>", { status: 200, headers: { "content-type": "text/html" } });
   }) as unknown as typeof fetch;
   const { doh } = dohOf(uniform({ failure: "SERVFAIL" }));
-  const error = await checkLiveness(input({ liveness_settle_timeout_sec: 0 }), { doh, sleep: noSleep }).then(
+  const error = await checkLiveness(input({ liveness_settle_timeout_sec: 1 }), { doh }).then(
     () => { throw new Error("expected a halt"); },
     (thrown) => thrown as Error,
   );
@@ -106,9 +106,28 @@ test("settle timeout with both resolvers failing names each resolver's error", a
   expect(fetches).toBe(0);
 });
 
+// A zero settle budget is an already-expired deadline: no query launches and
+// the halt names each resolver with its per-type placeholder (review B-F1).
+test("settle timeout at zero budget launches nothing and names each resolver", async () => {
+  let calls = 0;
+  const doh: NonNullable<Parameters<typeof checkLiveness>[1]>["doh"] = async () => {
+    calls += 1;
+    return { positive: new Map(), outcomes: [] };
+  };
+  const error = await checkLiveness(input({ liveness_settle_timeout_sec: 0 }), { doh, sleep: noSleep }).then(
+    () => { throw new Error("expected a halt"); },
+    (thrown) => thrown as Error,
+  );
+  expect(calls).toBe(0);
+  expect(error.message).toContain("LIVENESS_SETTLE_TIMEOUT");
+  expect(error.message).toContain("cloudflare-dns.com");
+  expect(error.message).toContain("dns.google");
+  expect(error.message).toContain("no answer before deadline");
+});
+
 test("settle timeout on NXDOMAIN names each resolver and polled until the deadline", async () => {
   const { doh, calls } = dohOf(uniform("nxdomain"));
-  const error = await checkLiveness(input({ liveness_settle_timeout_sec: 0 }), { doh, sleep: noSleep }).then(
+  const error = await checkLiveness(input({ liveness_settle_timeout_sec: 1 }), { doh }).then(
     () => { throw new Error("expected a halt"); },
     (thrown) => thrown as Error,
   );

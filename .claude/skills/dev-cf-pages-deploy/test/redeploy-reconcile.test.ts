@@ -216,7 +216,8 @@ test("hash-identical update halts LIVENESS_SETTLE_TIMEOUT when public DNS has no
   expect(run.stderr + run.stdout).not.toContain("URL_SMOKE_FAILED");
   const calls = await readOfflineCalls(fixture.offline);
   expect(calls.filter((call) => call.kind === "dns")).toHaveLength(0);
-  expect(calls.some((call) => call.kind === "fetch" && call.detail.includes("dns-query"))).toBe(true);
+  // A zero settle budget halts before any DoH query launches (B-F1).
+  expect(calls.some((call) => call.kind === "fetch" && call.detail.includes("dns-query"))).toBe(false);
   expect(await unmatchedCalls(fixture)).toHaveLength(0);
   const ledger = await fixture.readLedger();
   expect(ledger.update_cycles?.[0].sites[0].state).not.toBe("deployed");

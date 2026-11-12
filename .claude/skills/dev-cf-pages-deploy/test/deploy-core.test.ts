@@ -1009,6 +1009,8 @@ test("liveness settle timeout writes deploy error and ledger failure", async () 
   expect(deployError.error_code).toBe("LIVENESS_SETTLE_TIMEOUT");
   const ledger = JSON.parse(await readFile(fixture.ledgerPath, "utf8")) as { phase_log: Array<{ error: string | null }> };
   expect(ledger.phase_log.at(-1)?.error).toBe("LIVENESS_SETTLE_TIMEOUT");
+  // A zero settle budget halts before any query launches (B-F1).
+  expect(dohCalls).toBe(0);
 });
 
 // Criterion 1: with the OS resolver dead and a bare hostname fetch never
@@ -1017,7 +1019,7 @@ test("liveness settle timeout writes deploy error and ledger failure", async () 
 test("per-site deploy passes liveness and smoke with the OS resolver dead", async () => {
   const fixture = await createFixture("public-doh-success");
   const config = JSON.parse(await readFile(fixture.configPath, "utf8")) as { infrastructure: Record<string, unknown> };
-  config.infrastructure.liveness_settle_timeout_sec = 0;
+  config.infrastructure.liveness_settle_timeout_sec = 1;
   await writeFile(fixture.configPath, `${JSON.stringify(config, null, 2)}\n`);
   lookupImpl = async () => { throw new Error("OS resolver must not be called"); };
   const log = await withFixtureWranglerRoot(fixture, () => runPerSiteDeploy(fixture.handoffPath));
@@ -1713,7 +1715,8 @@ test("a hash-identical update halts LIVENESS_SETTLE_TIMEOUT on a failed resolve"
   expect(error.message).toContain("LIVENESS_SETTLE_TIMEOUT");
   expect(error.message).not.toContain("URL_SMOKE_FAILED");
   expect(lookupCalls).toBe(0);
-  expect(dohCalls).toBeGreaterThan(0);
+  // A zero settle budget halts before any query launches (B-F1).
+  expect(dohCalls).toBe(0);
 });
 
 // project-wrangler leaf (brief criteria 1-4): pages resolves wrangler only at
