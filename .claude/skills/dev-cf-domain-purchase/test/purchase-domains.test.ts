@@ -1,0 +1,679 @@
+// purchase-command criterion tests: parser boundary (criterion 1), script
+// boundary over fixture networks (criteria 2-5), and removed-surface checks
+// (criterion 6). Registrar replies are replayed from test/fixtures/recorded/;
+// negative inputs are hand-written per the Cloudflare OpenAPI (design C6).
+
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { expect, test } from 'bun:test';
+import {
+  DomainPurchaseHalt,
+  assertPlannedDomainRegistrable,
+  parseDomainCheckDomains,
+  type FetchLike,
+  type FetchLikeResponse,
+} from '../libraries/domain-purchase-core';
+import { runPurchase } from '../scripts/purchase-domains';
+import type { NetworkLedger, PurchaseApproval, SatelliteNetworkConfig, SiteLedger } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
+
+const NETWORK_ID = 'purchase-command-2026-11';
+const NOW = '2026-11-12T00:00:00.000Z';
+const FIXTURES = join(__dirname, 'fixtures', 'recorded');
+const REPO_ROOT = join(__dirname, '..', '..', '..', '..');
+
+const recorded = (name: string): unknown => JSON.parse(readFileSync(join(FIXTURES, name), 'utf8')) as unknown;
+
+function response(status: number, body: unknown): FetchLikeResponse {
+  return {
+    status,
+    ok: status >= 200 && status < 300,
+    text: async () => typeof body === 'string' ? body : JSON.stringify(body),
+    json: async () => body,
+    headers: { get: () => null }
+  };
+}
+
+const domainCheckFor = (name: string, overrides: Record<string, unknown> = {}): unknown => ({
+  result: { domains: [{ name, registrable: true, tier: 'standard', pricing: { currency: 'USD', registration_cost: '11.17', renewal_cost: '11.17' }, ...overrides }] },
+  success: true
+});
+
+const statusSucceededFor = (name: string): unknown => {
+  const envelope = recorded('registration-status-succeeded.json') as { result: { context: { domain_name: string } } };
+  envelope.result.context.domain_name = name;
+  return envelope;
+};
+
+const statusWith = (state: string, name: string, extra: Record<string, unknown> = {}): unknown => ({
+  errors: [], messages: [], success: true,
+  result: { completed: false, context: { domain_name: name, ...extra }, error: null, state }
+});
+
+interface CallLog { url: string; method: string }
+
+type StubReply = { status: number; body: unknown } | { throw: string };
+
+function registrarStub(routes: { check?: (names: string[]) => StubReply; post?: (domain: string) => StubReply; status?: (domain: string, count: number) => StubReply }): { fetcher: FetchLike; calls: CallLog[] } {
+  const calls: CallLog[] = [];
+  const statusCounts = new Map<string, number>();
+  const fetcher: FetchLike = async (url, init) => {
+    const method = init.method ?? 'GET';
+    calls.push({ url, method });
+    let reply: StubReply;
+    if (url.includes('/registrar/domain-check')) {
+      const body = JSON.parse(String(init.body)) as { domains: string[] };
+      reply = routes.check ? routes.check(body.domains) : { status: 200, body: domainCheckFor(body.domains[0]) };
+    } else if (url.includes('/registrar/registrations') && method === 'POST') {
+      const body = JSON.parse(String(init.body)) as { domain_name: string };
+      reply = routes.post ? routes.post(body.domain_name) : { status: 202, body: { success: true, result: { id: 'reg-fixture' } } };
+    } else if (url.includes('/registration-status')) {
+      const domain = decodeURIComponent(url.split('/registrations/')[1].split('/registration-status')[0]);
+      const count = (statusCounts.get(domain) ?? 0) + 1;
+      statusCounts.set(domain, count);
+      reply = routes.status ? routes.status(domain, count) : { status: 200, body: statusSucceededFor(domain) };
+    } else {
+      reply = { status: 404, body: { success: false, errors: [{ code: 404, message: 'unmatched ' + url }] } };
+    }
+    if ('throw' in reply) throw new Error(reply.throw);
+    return response(reply.status, reply.body);
+  };
+  return { fetcher, calls };
+}
+
+interface FixtureSite {
+  siteId: string;
+  mode: 'new' | 'existing';
+  state: string;
+  domainStatus: 'planned' | 'purchased' | 'configured';
+}
+
+interface FixtureNet {
+  root: string;
+  networkRoot: string;
+  configPath: string;
+  ledgerPath: string;
+  ledger: NetworkLedger;
+  approval: PurchaseApproval;
+}
+
+const siteDomain = (siteId: string): string => `${siteId}.fixture-2026.com`;
+
+function siteRow(site: FixtureSite): SiteLedger {
+  return {
+    site_id: site.siteId,
+    site_type: 'info_or_blog',
+    current_state: site.state,
+    artifact_root: `seo/satellite-network/${NETWORK_ID}/${site.siteId}`,
+    domain: { mode: site.mode, name: siteDomain(site.siteId), status: site.domainStatus },
+    drip_state: 'pending',
+    drip_last_run_ts: null,
+    last_updated_at: NOW
+  };
+}
+
+function makeNetwork(sites: FixtureSite[], options: { accountOf?: (siteId: string) => string; approvalSites?: string[]; approval?: Partial<PurchaseApproval>; schemaVersion?: string; noApproval?: boolean } = {}): FixtureNet {
+  const root = mkdtempSync(join(tmpdir(), 'purchase-command-'));
+  const networkRoot = join(root, 'network');
+  const accountOf = options.accountOf ?? ((siteId: string) => (siteId.endsWith('-2') ? 'acct-b' : 'acct-a'));
+  // A 0.6.0-valid config like the deploy fixtures: read from the fixture
+  // control file so schema-required fields stay honest.
+  const control = readFileSync(join(REPO_ROOT, '.claude/workspaces/seo/satellite-network/test/fixture-network/control/satellite-network-config.json'), 'utf8');
+  const config = JSON.parse(control) as SatelliteNetworkConfig & { sites: Array<Record<string, unknown>>; infrastructure: Record<string, unknown>; per_site_overrides: unknown[] };
+  config.network_id = NETWORK_ID;
+  config.sites = sites.map((site) => ({
+    site_id: site.siteId,
+    site_type: 'info_or_blog',
+    working_title: site.siteId,
+    persona_angle: site.siteId + ' fixture angle',
+    target_city: 'Tucson',
+    target_keywords: [site.siteId + ' keyword'],
+    domain: { mode: site.mode, preferred_name: siteDomain(site.siteId) }
+  }));
+  config.infrastructure = {
+    ...config.infrastructure,
+    cf_hosting_pool: [
+      { cf_hosting_label: 'pool-a', account_id: 'acct-a', account_id_env: 'CF_A_ID', api_token_env: 'CF_A_TOKEN' },
+      { cf_hosting_label: 'pool-b', account_id: 'acct-b', account_id_env: 'CF_B_ID', api_token_env: 'CF_B_TOKEN' }
+    ],
+    cf_deploy_rotation_strategy: 'round_robin'
+  };
+  config.per_site_overrides = [];
+  const approval: PurchaseApproval = {
+    gate_handoff_id: 'gate-fixture-1',
+    approved_at: NOW,
+    currency: 'USD',
+    max_network_spend: 100,
+    max_account_spend: 60,
+    sites: sites
+      .filter((site) => options.approvalSites === undefined || options.approvalSites.includes(site.siteId))
+      .map((site) => ({ site_id: site.siteId, name: siteDomain(site.siteId), mode: site.mode, account_id: accountOf(site.siteId) })),
+    ...(options.approval ?? {})
+  };
+  const ledger: NetworkLedger = {
+    _schema_version: options.schemaVersion ?? '0.4.0',
+    network_id: NETWORK_ID,
+    config_hash: 'fixture-hash',
+    current_state: 'approved',
+    created_at: NOW,
+    updated_at: NOW,
+    sites: sites.map(siteRow),
+    phase_log: [],
+    drip_history: [],
+    teardown: null,
+    indexing: [],
+    operator_intents: [],
+    ...(options.noApproval ? {} : { purchase_approval: approval })
+  } as unknown as NetworkLedger;
+  const configPath = join(networkRoot, 'satellite-network-config.json');
+  const ledgerPath = join(networkRoot, 'ledger.json');
+  mkdirSync(networkRoot, { recursive: true });
+  writeFileSync(configPath, JSON.stringify(config, null, 2) + '\n');
+  writeFileSync(ledgerPath, JSON.stringify(ledger, null, 2) + '\n');
+  for (const site of sites) {
+    mkdirSync(join(networkRoot, site.siteId, '08-domain'), { recursive: true });
+  }
+  return { root, networkRoot, configPath, ledgerPath, ledger, approval };
+}
+
+function purchaseLog(net: FixtureNet, siteId: string, over: Record<string, unknown>, dirName = '08-domain', file = 'purchase_log.json'): string {
+  const log = {
+    _schema_version: '1.0.0',
+    _purchase_run_id: 'run-fixture-1',
+    network_id: NETWORK_ID,
+    site_id: siteId,
+    domain: siteDomain(siteId),
+    cf_assigned_hosting_account_id: 'acct-a',
+    slug_type: 'operator-supplied',
+    status: 'registered',
+    phase_log: [{ phase: 'register', status: 'completed', timestamp: NOW }],
+    ...over
+  };
+  const filePath = join(net.networkRoot, siteId, dirName, file);
+  mkdirSync(dirname(filePath), { recursive: true });
+  writeFileSync(filePath, JSON.stringify(log, null, 2) + '\n');
+  return filePath;
+}
+
+const readJson = (path: string): Record<string, unknown> => JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown>;
+
+const logPath = (net: FixtureNet, siteId: string): string => join(net.networkRoot, siteId, '08-domain', 'purchase_log.json');
+
+const ledgerSite = (net: FixtureNet, siteId: string): SiteLedger => (readJson(net.ledgerPath) as unknown as NetworkLedger).sites.find((site) => site.site_id === siteId) as SiteLedger;
+
+interface RunDeps { fetcher: FetchLike }
+async function run(net: FixtureNet, stub: { fetcher: FetchLike }, siteId?: string): Promise<{ ok: true; unready: string[] }> {
+  return runPurchase({
+    configPath: net.configPath,
+    ledgerPath: net.ledgerPath,
+    networkRoot: net.networkRoot,
+    siteId,
+    fetcher: stub.fetcher,
+    resolveToken: async () => 'fixture-token',
+    sleep: async () => {},
+    now: () => NOW
+  });
+}
+
+async function runHalt(net: FixtureNet, stub: { fetcher: FetchLike }, code: string, siteId?: string): Promise<DomainPurchaseHalt> {
+  try {
+    await run(net, stub, siteId);
+  } catch (error) {
+    expect(error).toBeInstanceOf(DomainPurchaseHalt);
+    const halt = error as DomainPurchaseHalt;
+    expect(halt.code).toBe(code);
+    return halt;
+  }
+  throw new Error('expected halt ' + code);
+}
+
+const registrationPosts = (calls: CallLog[]): CallLog[] => calls.filter((call) => call.method === 'POST' && call.url.includes('/registrar/registrations'));
+
+// ---------- criterion 1: domain-check reader and registrable step ----------
+
+test('C1: recorded available reply reports registrable at 1117 cents USD', () => {
+  const domains = parseDomainCheckDomains(recorded('domain-check-available.json'));
+  expect(domains.length).toBe(1);
+  expect(domains[0].name).toBe('fixture-available-2026.com');
+  expect(domains[0].registrable).toBe(true);
+  expect(domains[0].tier).toBe('standard');
+  const quote = assertPlannedDomainRegistrable('site-1', domains[0], 'USD');
+  expect(quote.ok).toBe(true);
+  if (quote.ok) {
+    expect(quote.value.registration_cost_cents).toBe(1117);
+    expect(quote.value.currency).toBe('USD');
+    expect(quote.value.registration_cost).toBeCloseTo(11.17, 2);
+  }
+});
+
+test('C1: recorded taken reply is not registrable', () => {
+  const domains = parseDomainCheckDomains(recorded('domain-check-taken.json'));
+  const quote = assertPlannedDomainRegistrable('site-1', domains[0], 'USD');
+  expect(quote.ok).toBe(false);
+  if (!quote.ok) expect(quote.error.code).toBe('PLANNED_DOMAIN_UNAVAILABLE');
+});
+
+test('C1: envelope without result.domains[] halts CF_REPLY_UNREADABLE', () => {
+  for (const payload of [{ success: true, result: [] }, { success: true }, { result: { domains: 'nope' } }, null, 'x']) {
+    expect(() => parseDomainCheckDomains(payload)).toThrowError(/CF_REPLY_UNREADABLE/);
+  }
+});
+
+test('C1: non-finite or non-positive prices halt as unpriced', () => {
+  for (const cost of ['not-a-price', '0', '-3.50', null]) {
+    const quote = assertPlannedDomainRegistrable('site-1', parseDomainCheckDomains(domainCheckFor('fixture.com', { pricing: { currency: 'USD', registration_cost: cost, renewal_cost: cost } }))[0], 'USD');
+    expect(quote.ok).toBe(false);
+    if (!quote.ok) expect(quote.error.code).toBe('PLANNED_DOMAIN_UNAVAILABLE');
+  }
+  const missing = parseDomainCheckDomains(domainCheckFor('fixture.com', { pricing: undefined }))[0];
+  const noPricing = assertPlannedDomainRegistrable('site-1', missing, 'USD');
+  expect(noPricing.ok).toBe(false);
+});
+
+test('C1: a tier other than "standard" is not purchasable', () => {
+  for (const tier of ['premium', 'other']) {
+    const quote = assertPlannedDomainRegistrable('site-1', parseDomainCheckDomains(domainCheckFor('fixture.com', { tier }))[0], 'USD');
+    expect(quote.ok).toBe(false);
+    if (!quote.ok) expect(quote.error.code).toBe('PLANNED_DOMAIN_UNAVAILABLE');
+  }
+  const noTier = assertPlannedDomainRegistrable('site-1', parseDomainCheckDomains(domainCheckFor('fixture.com', { tier: undefined }))[0], 'USD');
+  expect(noTier.ok).toBe(false);
+});
+
+test('C1: quoted currency other than the expected halts CF_BILLING_CURRENCY_MISMATCH', () => {
+  const domains = parseDomainCheckDomains(domainCheckFor('fixture.com', { pricing: { currency: 'EUR', registration_cost: '9.00', renewal_cost: '9.00' } }));
+  const quote = assertPlannedDomainRegistrable('site-1', domains[0], 'USD');
+  expect(quote.ok).toBe(false);
+  if (!quote.ok) expect(quote.error.code).toBe('CF_BILLING_CURRENCY_MISMATCH');
+});
+
+// ---------- criterion 2: run buys only approved pending new-mode sites ----
+
+test('C2: one pending new-mode site is bought through the recorded replies', async () => {
+  const net = makeNetwork([{ siteId: 'site-1', mode: 'new', state: 'approved', domainStatus: 'planned' }]);
+  try {
+    const stub = registrarStub({});
+    const outcome = await run(net, stub);
+    expect(outcome.ok).toBe(true);
+    const calls = stub.calls;
+    expect(calls.some((call) => call.url.includes('/registrar/domain-check'))).toBe(true);
+    expect(registrationPosts(calls).length).toBe(1);
+    const postIndex = calls.findIndex((call) => call.method === 'POST' && call.url.includes('/registrar/registrations'));
+    const statusAfter = calls.slice(postIndex + 1).some((call) => call.url.includes('/registration-status'));
+    expect(statusAfter).toBe(true);
+    const log = readJson(logPath(net, 'site-1'));
+    expect(log.status).toBe('registered');
+    const site = ledgerSite(net, 'site-1');
+    expect(site.domain?.status).toBe('purchased');
+    expect(site.current_state).toBe('approved');
+    const index = readJson(join(net.networkRoot, '09-network', 'purchase-index.json')) as { sites: Array<{ site_id: string; status: string }> };
+    expect(index.sites.find((row) => row.site_id === 'site-1')?.status).toBe('pending');
+  } finally {
+    rmSync(net.root, { recursive: true, force: true });
+  }
+});
+
+test('C2: the registering write lands before that site\'s POST with the quoted cost', async () => {
+  const net = makeNetwork([{ siteId: 'site-1', mode: 'new', state: 'approved', domainStatus: 'planned' }]);
+  try {
+    let observed: Record<string, unknown> | null = null;
+    const stub = registrarStub({
+      post: () => {
+        observed = readJson(logPath(net, 'site-1'));
+        return { status: 202, body: { success: true, result: { id: 'reg-fixture' } } };
+      }
+    });
+    await run(net, stub);
+    expect(observed).not.toBeNull();
+    const before = observed as unknown as Record<string, unknown>;
+    expect(before.status).toBe('registering');
+    const approval = before.approval as Record<string, unknown>;
+    expect(approval.registration_cost).toBeCloseTo(11.17, 2);
+    expect(approval.currency).toBe('USD');
+    expect(approval.approved_by).toBe('gate:gate-fixture-1');
+  } finally {
+    rmSync(net.root, { recursive: true, force: true });
+  }
+});
+
+test('C2: skipped surfaces get no Registrar call', async () => {
+  const cases: { name: string; sites: FixtureSite[]; options?: Parameters<typeof makeNetwork>[1]; expectCode?: string; expectOk?: boolean }[] = [
+    { name: 'already registered', sites: [{ siteId: 'site-1', mode: 'new', state: 'approved', domainStatus: 'purchased' }], expectOk: true },
+    { name: 'existing mode only', sites: [{ siteId: 'site-1', mode: 'existing', state: 'approved', domainStatus: 'planned' }], expectOk: true },
+    { name: 'outside approval', sites: [{ siteId: 'site-1', mode: 'new', state: 'approved', domainStatus: 'planned' }], options: { approvalSites: [] }, expectCode: 'PURCHASE_APPROVAL_STALE' },
+    { name: 'no pending', sites: [{ siteId: 'site-1', mode: 'new', state: 'domain_ready', domainStatus: 'purchased' }], options: { noApproval: true }, expectOk: true }
+  ];
+  for (const testCase of cases) {
+    const net = makeNetwork(testCase.sites, testCase.options);
+    try {
+      if (testCase.name === 'already registered') {
+        purchaseLog(net, 'site-1', { status: 'registered', approval: { approved_at: NOW, approved_by: 'gate:gate-fixture-1', registration_cost: 11.17, currency: 'USD' } });
+      }
+      const stub = registrarStub({});
+      if (testCase.expectCode) {
+        await runHalt(net, stub, testCase.expectCode);
+      } else {
+        const outcome = await run(net, stub);
+        expect(outcome.ok).toBe(testCase.expectOk ?? true);
+      }
+      expect(stub.calls.length).toBe(0);
+    } finally {
+      rmSync(net.root, { recursive: true, force: true });
+    }
+  }
+});
+
+// ---------- criterion 3: caps summed across runs --------------------------
+
+test('C3: prior non-failed logs over the cap halt before any POST', async () => {
+  const net = makeNetwork([
+    { siteId: 'site-1', mode: 'new', state: 'approved', domainStatus: 'planned' },
+    { siteId: 'site-2', mode: 'new', state: 'domain_ready', domainStatus: 'purchased' },
+    { siteId: 'site-3', mode: 'new', state: 'domain_ready', domainStatus: 'purchased' },
+    { siteId: 'site-4', mode: 'new', state: 'domain_ready', domainStatus: 'purchased' }
+  ]);
+  try {
+    purchaseLog(net, 'site-2', { status: 'registered', approval: { approved_at: NOW, approved_by: 'gate:x', registration_cost: 55, currency: 'USD' }, cf_assigned_hosting_account_id: 'acct-a' });
+    purchaseLog(net, 'site-3', { status: 'domain_ready', approval: { approved_at: NOW, approved_by: 'gate:x', registration_cost: 40, currency: 'USD' }, zone: { branch: 'explicit', id: 'z', name_servers: [] }, cf_assigned_hosting_account_id: 'acct-b' });
+    purchaseLog(net, 'site-3', { status: 'failed', approval: { approved_at: NOW, approved_by: 'gate:x', registration_cost: 999, currency: 'USD' }, cf_assigned_hosting_account_id: 'acct-a' }, '08-domain', 'superseded-old.json');
+    purchaseLog(net, 'site-4', { status: 'domain_ready', approval: { approved_at: NOW, approved_by: 'gate:x', registration_cost: 12, currency: 'USD' }, zone: { branch: 'adopted', id: 'z', name_servers: [] }, cf_assigned_hosting_account_id: 'acct-a' }, '08-domain', 'superseded-counted.json');
+    // 55 + 40 + 12 = 107 prior spend; the superseded failed log's 999 stays
+    // out, so an implementation that counts it sees a different total.
+    const stub = registrarStub({});
+    await runHalt(net, stub, 'NETWORK_TOTAL_SPEND_CAP_EXCEEDED');
+    expect(registrationPosts(stub.calls).length).toBe(0);
+  } finally {
+    rmSync(net.root, { recursive: true, force: true });
+  }
+});
+
+test('C3: a cost-less non-adoption log halts PURCHASE_COST_UNKNOWN naming the file', async () => {
+  const net = makeNetwork([
+    { siteId: 'site-1', mode: 'new', state: 'approved', domainStatus: 'planned' },
+    { siteId: 'site-2', mode: 'new', state: 'domain_ready', domainStatus: 'purchased' }
+  ]);
+  try {
+    const file = purchaseLog(net, 'site-2', { status: 'registered' });
+    const stub = registrarStub({});
+    const halt = await runHalt(net, stub, 'PURCHASE_COST_UNKNOWN');
+    expect(String(halt.context.file ?? halt.message)).toContain(file.split('/').slice(-2).join('/'));
+    expect(registrationPosts(stub.calls).length).toBe(0);
+  } finally {
+    rmSync(net.root, { recursive: true, force: true });
+  }
+});
+
+test('C3: a quoted currency other than the approval halts CF_BILLING_CURRENCY_MISMATCH', async () => {
+  const net = makeNetwork([
+    { siteId: 'site-1', mode: 'new', state: 'approved', domainStatus: 'planned' },
+    { siteId: 'site-2', mode: 'new', state: 'domain_ready', domainStatus: 'purchased' }
+  ]);
+  try {
+    purchaseLog(net, 'site-2', { status: 'registered', approval: { approved_at: NOW, approved_by: 'gate:x', registration_cost: 10, currency: 'EUR' } });
+    const stub = registrarStub({});
+    await runHalt(net, stub, 'CF_BILLING_CURRENCY_MISMATCH');
+    expect(registrationPosts(stub.calls).length).toBe(0);
+  } finally {
+    rmSync(net.root, { recursive: true, force: true });
+  }
+});
+
+// ---------- criterion 4: reconcile from a registering log -----------------
+
+test('C4: registering + recorded succeeded writes registered with no POST', async () => {
+  const net = makeNetwork([{ siteId: 'site-1', mode: 'new', state: 'approved', domainStatus: 'planned' }]);
+  try {
+    purchaseLog(net, 'site-1', { status: 'registering', approval: { approved_at: NOW, approved_by: 'gate:gate-fixture-1', registration_cost: 11.17, currency: 'USD' } });
+    const stub = registrarStub({});
+    await run(net, stub);
+    expect(readJson(logPath(net, 'site-1')).status).toBe('registered');
+    expect(registrationPosts(stub.calls).length).toBe(0);
+    expect(ledgerSite(net, 'site-1').domain?.status).toBe('purchased');
+  } finally {
+    rmSync(net.root, { recursive: true, force: true });
+  }
+});
+
+test('C4: an uncompleted or differently named workflow never writes registered', async () => {
+  const variants: Array<{ name: string; body: (domain: string) => unknown }> = [
+    { name: 'completed:false with state succeeded', body: (domain) => statusWith('succeeded', domain, {}) },
+    { name: 'context names another domain', body: (domain) => ({ errors: [], messages: [], success: true, result: { completed: true, context: { domain_name: 'other-2026.example' }, error: null, state: 'succeeded' } }) },
+    { name: 'success:false envelope', body: (domain) => ({ errors: [{ code: 1, message: 'bad' }], messages: [], success: false, result: { completed: true, context: { domain_name: domain }, error: null, state: 'succeeded' } }) }
+  ];
+  for (const variant of variants) {
+    const net = makeNetwork([{ siteId: 'site-1', mode: 'new', state: 'approved', domainStatus: 'planned' }]);
+    try {
+      purchaseLog(net, 'site-1', { status: 'registering', approval: { approved_at: NOW, approved_by: 'gate:gate-fixture-1', registration_cost: 11.17, currency: 'USD' } });
+      const stub = registrarStub({ status: (domain) => ({ status: 200, body: variant.body(domain) }) });
+      await runHalt(net, stub, 'CF_REGISTRATION_PENDING');
+      expect(readJson(logPath(net, 'site-1')).status).toBe('registering');
+      expect(registrationPosts(stub.calls).length).toBe(0);
+    } finally {
+      rmSync(net.root, { recursive: true, force: true });
+    }
+  }
+});
+
+test('C4: a domain_ready log ahead of the ledger writes purchased only, current_state stays', async () => {
+  // C3/C7(c): the command's ledger write is domain.status: purchased;
+  // current_state domain_ready is the route's write-site-state step.
+  const net = makeNetwork([{ siteId: 'site-1', mode: 'new', state: 'approved', domainStatus: 'planned' }]);
+  try {
+    purchaseLog(net, 'site-1', { status: 'domain_ready', zone: { branch: 'explicit', id: 'z-fixture', name_servers: ['a.ns.example', 'b.ns.example'] } });
+    const stub = registrarStub({});
+    await run(net, stub);
+    expect(stub.calls.length).toBe(0);
+    const site = ledgerSite(net, 'site-1');
+    expect(site.domain?.status).toBe('purchased');
+    expect(site.current_state).toBe('approved');
+  } finally {
+    rmSync(net.root, { recursive: true, force: true });
+  }
+});
+
+test('C4: unreadable, non-2xx and thrown status reads halt CF_REGISTRATION_PENDING keeping registering', async () => {
+  const variants: StubReply[] = [
+    { status: 404, body: { success: false, errors: [{ code: 404, message: 'not found' }] } },
+    { status: 500, body: { success: false, errors: [{ message: 'outage' }] } },
+    { status: 200, body: { success: true, result: { state: 'weird' } } },
+    { status: 200, body: { not: 'an envelope' } },
+    { throw: 'ECONNRESET' }
+  ];
+  for (const variant of variants) {
+    const net = makeNetwork([{ siteId: 'site-1', mode: 'new', state: 'approved', domainStatus: 'planned' }]);
+    try {
+      purchaseLog(net, 'site-1', { status: 'registering', approval: { approved_at: NOW, approved_by: 'gate:gate-fixture-1', registration_cost: 11.17, currency: 'USD' } });
+      const stub = registrarStub({ status: () => variant });
+      await runHalt(net, stub, 'CF_REGISTRATION_PENDING');
+      expect(readJson(logPath(net, 'site-1')).status).toBe('registering');
+      expect(registrationPosts(stub.calls).length).toBe(0);
+    } finally {
+      rmSync(net.root, { recursive: true, force: true });
+    }
+  }
+});
+
+test('C4: workflow failed writes failed and reruns halt until superseded', async () => {
+  const net = makeNetwork([{ siteId: 'site-1', mode: 'new', state: 'approved', domainStatus: 'planned' }]);
+  try {
+    purchaseLog(net, 'site-1', { status: 'registering', approval: { approved_at: NOW, approved_by: 'gate:gate-fixture-1', registration_cost: 11.17, currency: 'USD' } });
+    const stub = registrarStub({ status: (domain) => ({ status: 200, body: statusWith('failed', domain, { code: 'registrar-rejected' }) }) });
+    await runHalt(net, stub, 'CF_REGISTRATION_REJECTED');
+    expect(readJson(logPath(net, 'site-1')).status).toBe('failed');
+    await runHalt(net, stub, 'CF_REGISTRATION_REJECTED');
+    expect(registrationPosts(stub.calls).length).toBe(0);
+  } finally {
+    rmSync(net.root, { recursive: true, force: true });
+  }
+});
+
+test('C4: poll exhaustion never writes registered', async () => {
+  const net = makeNetwork([{ siteId: 'site-1', mode: 'new', state: 'approved', domainStatus: 'planned' }]);
+  try {
+    const stub = registrarStub({ status: (domain) => ({ status: 200, body: statusWith('in_progress', domain) }) });
+    await runHalt(net, stub, 'CF_REGISTRATION_PENDING');
+    const log = readJson(logPath(net, 'site-1'));
+    expect(log.status).toBe('registering');
+    expect(registrationPosts(stub.calls).length).toBe(1);
+  } finally {
+    rmSync(net.root, { recursive: true, force: true });
+  }
+});
+
+test('C4: an action_required workflow halts naming the action', async () => {
+  const net = makeNetwork([{ siteId: 'site-1', mode: 'new', state: 'approved', domainStatus: 'planned' }]);
+  try {
+    purchaseLog(net, 'site-1', { status: 'registering', approval: { approved_at: NOW, approved_by: 'gate:gate-fixture-1', registration_cost: 11.17, currency: 'USD' } });
+    const stub = registrarStub({ status: (domain) => ({ status: 200, body: statusWith('action_required', domain, { action: 'verify_registrant_contact' }) }) });
+    const halt = await runHalt(net, stub, 'CF_REGISTRATION_ACTION_REQUIRED');
+    expect(JSON.stringify(halt.context) + halt.message).toContain('verify_registrant_contact');
+    expect(readJson(logPath(net, 'site-1')).status).toBe('registering');
+    expect(registrationPosts(stub.calls).length).toBe(0);
+  } finally {
+    rmSync(net.root, { recursive: true, force: true });
+  }
+});
+
+test('C4: hand-edited registered log gets purchased with no call; schema failure names the file', async () => {
+  const net = makeNetwork([{ siteId: 'site-1', mode: 'new', state: 'approved', domainStatus: 'planned' }]);
+  try {
+    // The design's hand-edit step sets status + approval.registration_cost,
+    // so a legitimate hand-edited log carries the invoiced cost.
+    purchaseLog(net, 'site-1', { status: 'registered', approval: { approved_at: NOW, approved_by: 'gate:gate-fixture-1', registration_cost: 11.17, currency: 'USD' } });
+    const stub = registrarStub({});
+    await run(net, stub);
+    expect(stub.calls.length).toBe(0);
+    expect(ledgerSite(net, 'site-1').domain?.status).toBe('purchased');
+    purchaseLog(net, 'site-1', { status: 'registered', domain: 7 });
+    const halt = await runHalt(net, stub, 'PURCHASE_LOG_INVALID');
+    expect(JSON.stringify(halt.context) + halt.message).toContain('purchase_log.json');
+    expect(stub.calls.length).toBe(0);
+  } finally {
+    rmSync(net.root, { recursive: true, force: true });
+  }
+});
+
+// ---------- criterion 5: precondition halts -------------------------------
+
+test('C5: log naming another domain or account halts PURCHASE_LOG_OCCUPIED', async () => {
+  const foreign = makeNetwork([{ siteId: 'site-1', mode: 'new', state: 'approved', domainStatus: 'planned' }]);
+  try {
+    purchaseLog(foreign, 'site-1', { status: 'registered', domain: 'other-domain.example' });
+    const stub = registrarStub({});
+    await runHalt(foreign, stub, 'PURCHASE_LOG_OCCUPIED');
+    expect(stub.calls.length).toBe(0);
+  } finally {
+    rmSync(foreign.root, { recursive: true, force: true });
+  }
+  const otherAccount = makeNetwork([{ siteId: 'site-1', mode: 'new', state: 'approved', domainStatus: 'planned' }]);
+  try {
+    purchaseLog(otherAccount, 'site-1', { status: 'registering', cf_assigned_hosting_account_id: 'acct-other' });
+    const stub = registrarStub({});
+    await runHalt(otherAccount, stub, 'PURCHASE_LOG_OCCUPIED');
+    expect(stub.calls.length).toBe(0);
+  } finally {
+    rmSync(otherAccount.root, { recursive: true, force: true });
+  }
+});
+
+test('C5: purchased ledger without a live log halts PURCHASE_LOG_MISSING', async () => {
+  const net = makeNetwork([{ siteId: 'site-1', mode: 'new', state: 'approved', domainStatus: 'purchased' }]);
+  try {
+    const stub = registrarStub({});
+    await runHalt(net, stub, 'PURCHASE_LOG_MISSING');
+    expect(stub.calls.length).toBe(0);
+  } finally {
+    rmSync(net.root, { recursive: true, force: true });
+  }
+});
+
+test('C5: an existing lock file halts PURCHASE_LOCK_HELD', async () => {
+  const net = makeNetwork([{ siteId: 'site-1', mode: 'new', state: 'approved', domainStatus: 'planned' }]);
+  try {
+    const lock = join(dirname(net.ledgerPath), 'purchase-domains.lock');
+    writeFileSync(lock, JSON.stringify({ pid: 1, host: 'other-host', started_at: NOW }));
+    const stub = registrarStub({});
+    const halt = await runHalt(net, stub, 'PURCHASE_LOCK_HELD');
+    expect(halt.message).toContain('other-host');
+    expect(stub.calls.length).toBe(0);
+  } finally {
+    rmSync(net.root, { recursive: true, force: true });
+  }
+});
+
+test('C5: a state that cannot reach domain_ready halts SATELLITE_ILLEGAL_SITE_TRANSITION', async () => {
+  const net = makeNetwork([{ siteId: 'site-1', mode: 'new', state: 'building', domainStatus: 'planned' }]);
+  try {
+    const stub = registrarStub({});
+    await runHalt(net, stub, 'SATELLITE_ILLEGAL_SITE_TRANSITION');
+    expect(stub.calls.length).toBe(0);
+  } finally {
+    rmSync(net.root, { recursive: true, force: true });
+  }
+});
+
+test('C5: a 0.3.0 ledger halts naming its contract before any call', async () => {
+  const net = makeNetwork([{ siteId: 'site-1', mode: 'new', state: 'approved', domainStatus: 'planned' }], { schemaVersion: '0.3.0' });
+  try {
+    const stub = registrarStub({});
+    const halt = await runHalt(net, stub, 'PURCHASE_LEGACY_CONTRACT');
+    expect(halt.message).toContain('0.3.0');
+    expect(stub.calls.length).toBe(0);
+  } finally {
+    rmSync(net.root, { recursive: true, force: true });
+  }
+});
+
+// ---------- criterion 6: removed surface and route texts ------------------
+
+test('C6: no .claude file references the removed purchase surface', () => {
+  const banned = [
+    'run' + 'RendererPurchase',
+    'registration' + 'RequestWithLookupRetry',
+    'lookup' + 'Existing',
+    'generate' + 'SlugCandidates',
+    'register-' + 'legacy-domain',
+    'legacy-' + 'purchase-approval',
+    'DOMAIN_' + 'REGISTRAR_' + 'HOLD_' + 'PERSISTS',
+    'halt' + 'WithRename',
+    'client' + 'Hold',
+    'server' + 'Hold',
+    'operator' + '_candidates_path',
+    'cf-account-<'
+  ];
+  const hits: string[] = [];
+  const walk = (dir: string): void => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (entry.name === 'node_modules' || entry.name.startsWith('.git')) continue;
+      const full = join(dir, entry.name);
+      if (entry.isDirectory()) { walk(full); continue; }
+      if (!/\.(ts|md|mjs|json|yaml|yml)$/.test(entry.name)) continue;
+      if (full.includes('test/fixtures/recorded') || full.endsWith('purchase-domains.test.ts')) continue;
+      const text = readFileSync(full, 'utf8');
+      for (const needle of banned) {
+        if (text.includes(needle)) hits.push(`${full}:${needle}`);
+      }
+    }
+  };
+  walk(join(REPO_ROOT, '.claude'));
+  expect(hits).toEqual([]);
+});
+
+test('C6: route texts and blueprint name scripts/purchase-domains.ts', () => {
+  const perNetwork = readFileSync(join(REPO_ROOT, '.claude/skills/dev-cf-domain-purchase/subroutines/phases/per-network.md'), 'utf8');
+  expect(perNetwork).toContain('scripts/purchase-domains.ts');
+  const order = ['cf-zone-resolve', 'verify-activation', 'writeTerminalPurchaseState', 'write-site-state domain_ready', 'post-purchase'];
+  let lastIndex = -1;
+  for (const token of order) {
+    const index = perNetwork.indexOf(token);
+    expect(index).toBeGreaterThan(lastIndex);
+    lastIndex = index;
+  }
+  expect(perNetwork).toContain('current_state');
+  const blueprint = readFileSync(join(REPO_ROOT, '.claude/workspaces/seo/blueprints/satellite-network-v2.md'), 'utf8');
+  const phase = blueprint.split('\n').find((line) => line.includes('per-site-domain-purchase'));
+  expect(phase).toBeDefined();
+  expect(blueprint.indexOf('per-site-domain-purchase')).toBeGreaterThan(-1);
+  const registrar = readFileSync(join(REPO_ROOT, '.claude/skills/dev-cf-domain-purchase/subroutines/connectors/cf-registrar-register.md'), 'utf8');
+  expect(registrar).toContain('purchase-domains.ts');
+});

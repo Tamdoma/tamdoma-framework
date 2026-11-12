@@ -1,0 +1,13 @@
+{
+  "result": {
+    "domains": [
+      {
+        "name": "fixture-taken-2026.com",
+        "registrable": false,
+        "tier": "standard",
+        "reason": "domain_unavailable"
+      }
+    ]
+  },
+  "success": true
+}

@@ -892,3 +892,28 @@ export function writeTerminalPurchaseState(purchaseLogPath: string, indexPath: s
 export function fixturePath(...segments: string[]): string {
   return join('.claude', 'skills', 'dev-cf-domain-purchase', 'test', 'fixtures', ...segments);
 }
+
+// purchase-command planning stubs: implemented in the product commit so the
+// criterion tests fail red here on the missing live-shape behavior.
+export interface ParsedDomainCheckEntry {
+  name: string;
+  registrable: boolean;
+  tier: string | null;
+  reason: string | null;
+  pricing: { registration_cost: string; renewal_cost: string; currency: string } | null;
+}
+
+export function parseDomainCheckDomains(_payload: unknown): ParsedDomainCheckEntry[] {
+  throw new Error('parseDomainCheckDomains not implemented');
+}
+
+export interface RegistrableQuote {
+  domain: string;
+  registration_cost: number;
+  registration_cost_cents: number;
+  currency: string;
+}
+
+export function assertPlannedDomainRegistrable(_siteId: string, _entry: ParsedDomainCheckEntry, _expectedCurrency: string): Result<RegistrableQuote, DomainPurchaseHalt> {
+  throw new Error('assertPlannedDomainRegistrable not implemented');
+}
