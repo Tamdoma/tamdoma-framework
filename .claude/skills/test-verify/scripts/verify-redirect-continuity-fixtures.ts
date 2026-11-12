@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import {
   buildInventory,
@@ -87,19 +88,15 @@ const baseMap = (): RedirectMap => ({
   ],
 });
 
-const inventoryEntry = (origin: string, source: string): object => ({
-  original_url: `${origin}${source}`,
+const inventoryEntry = (_origin: string, source: string): object => ({
   source,
-  normalized_path: source,
-  status: 200,
-  final_status: 200,
-  final_canonical_url: `${origin}${source}`,
+  found_in: ["crawl"],
 });
 
 const inventoryForMap = (map: RedirectMap): object => ({
-  version: "1.0.0",
+  version: "1.1.0",
   origin: map.origin,
-  crawl_timestamp: "2026-01-01T00-10-00Z",
+  sources: [{ kind: "crawl", label: "crawl", path: "fixture-crawl", run_id: "fixture-run", crawl_end: "2026-01-01T00-10-00Z", kept: map.entries.length, collapsed: 0, refused: 0 }],
   entries: map.entries.map((entry) => inventoryEntry(map.origin, entry.source)),
 });
 
@@ -428,13 +425,10 @@ test("SEO Spider inventory requires manifest, raw export and keeps only 200", ()
   fs.mkdirSync(rawRoot, { recursive: true });
   writeJson(path.join(crawlRoot, "manifest.json"), { run_id: "2026-01-01", site: "https://example.com", crawl_end: "2026-01-01T00-10-00Z", status: "complete", config_profile: "technical-audit-v1", config_sha256: APPROVED_PROFILES["technical-audit-v1"], files: [{ name: "internal_all.csv" }] });
   fs.writeFileSync(path.join(rawRoot, "internal_all.csv"), "Address,Content Type,Status Code,Canonical Link Element 1\nhttps://example.com/,text/html,200,https://example.com/\nhttps://example.com/missing,text/html,404,\n", "utf8");
-  const inventory = buildInventory(crawlRoot, inventorySchema, bindingFor(crawlRoot, "https://example.com"));
+  const inventory = buildInventory(crawlRoot, inventorySchema, bindingFor(crawlRoot, "https://example.com")) as unknown as SuppliedInventoryFile;
   assert(inventory.entries.length === 1 && inventory.entries[0].source === "/", "inventory should contain only crawled 200 URL");
-  assert(inventory.crawl_timestamp === "2026-01-01T00-10-00Z", "inventory should retain crawl timestamp");
-  assert(inventory.entries[0].original_url === "https://example.com/", "inventory should retain original URL");
-  assert(inventory.entries[0].normalized_path === "/", "inventory should retain normalized path");
-  assert(inventory.entries[0].final_status === 200, "inventory should retain final status");
-  assert(inventory.entries[0].final_canonical_url === "https://example.com/", "inventory should retain final canonical URL");
+  assert(inventory.sources[0].kind === "crawl" && inventory.sources[0].crawl_end === "2026-01-01T00-10-00Z", "crawl source record should retain the crawl end");
+  assert(inventory.entries[0].found_in.includes("crawl"), "inventory entry should list the crawl label");
   fs.writeFileSync(path.join(rawRoot, "internal_all.csv"), "Address,Content Type,Status Code,Canonical Link Element 1\nhttps://other.example/,text/html,200,\n", "utf8");
   expectThrow(() => buildInventory(crawlRoot, inventorySchema, bindingFor(crawlRoot, "https://example.com")), "outside the manifest origin");
   fs.rmSync(path.join(crawlRoot, "manifest.json"));
@@ -451,9 +445,7 @@ test("query-bearing crawl URLs retain provenance and emit path-only rules", () =
   writeJson(path.join(crawlRoot, "manifest.json"), { run_id: "2026-01-01", site: "https://example.com", crawl_end: "2026-01-01T00-10-00Z", status: "complete", config_profile: "technical-audit-v1", config_sha256: APPROVED_PROFILES["technical-audit-v1"], files: [{ name: "internal_all.csv" }] });
   fs.writeFileSync(exportPath, "Address,Content Type,Status Code,Canonical Link Element 1\nhttps://example.com/old?campaign=spring,text/html,200,https://example.com/old?campaign=spring\n", "utf8");
   const inventory = buildInventory(crawlRoot, inventorySchema, bindingFor(crawlRoot, "https://example.com"));
-  assert(inventory.entries[0].original_url === "https://example.com/old?campaign=spring", "inventory should retain the full original URL");
   assert(inventory.entries[0].source === "/old", "inventory source should omit the query string");
-  assert(inventory.entries[0].normalized_path === "/old", "normalized path should omit the query string");
   const rendered = renderRedirects({
     version: "1.0.0",
     origin: inventory.origin,
@@ -478,7 +470,7 @@ testAsync("redirect inventory invokes the old-origin crawl with the approved pro
   });
   assert(invoked.join() === "https://legacy.example.com technical-audit-v1", "inventory should run the crawl with the approved default profile");
   assert(report.inventory.origin === "https://legacy.example.com", "inventory should project the crawled old origin");
-  assert(report.inventory.crawl_timestamp === "2026-10-13T00-10-00Z", "inventory should read the run the crawl returned");
+  assert((report.inventory as unknown as SuppliedInventoryFile).sources[0].crawl_end === "2026-10-13T00-10-00Z", "crawl source record should read the run the crawl returned");
   assert(fs.existsSync(outputPath), "inventory should be written after a successful crawl");
   assert(path.basename(resolveCrawlSiteRoot("https://legacy.example.com")) === "legacy-example-com", "crawl root should use the integration's URL slug");
   assert(path.basename(resolveCrawlSiteRoot("https://legacy.example.com")) !== "new-project", "project slug must not select the crawl root");
@@ -521,12 +513,10 @@ testAsync("recorded real crawl projects six HTML entries with balanced summary",
   const { inventory, summary } = report;
   assert(inventory.origin === SD_CONTROLLED_ORIGIN, `origin should match the recorded crawl, got ${inventory.origin}`);
   assert(inventory.entries.length === 6, `recorded crawl should yield six HTML entries, got ${inventory.entries.length}`);
-  const cafe = inventory.entries.find((entry) => entry.normalized_path === "/caf%C3%A9");
+  const cafe = inventory.entries.find((entry) => entry.source === "/caf%C3%A9");
   assert(cafe !== undefined, "serialized /caf%C3%A9 path should be present");
-  assert(cafe.original_url === `${SD_CONTROLLED_ORIGIN}/caf%C3%A9`, `original_url should be URI-serialized, got ${cafe.original_url}`);
-  assert(cafe.final_canonical_url === `${SD_CONTROLLED_ORIGIN}/caf%C3%A9`, `canonical should be URI-serialized, got ${cafe.final_canonical_url}`);
-  const query = inventory.entries.find((entry) => entry.normalized_path === "/about");
-  assert(query !== undefined && query.original_url === `${SD_CONTROLLED_ORIGIN}/about?x=1&y=two`, "query URL should keep its query in original_url");
+  const query = inventory.entries.find((entry) => entry.source === "/about");
+  assert(query !== undefined, "query URL should collapse to its path-only source");
   assert(summary.raw_rows === 6 && summary.emitted_entries === 6 && summary.coalesced_rows === 0, "recorded crawl summary counts should match six emitted entries");
   const excludedTotal =
     Object.values(summary.excluded.status).reduce((sum, count) => sum + count, 0) +
@@ -536,7 +526,7 @@ testAsync("recorded real crawl projects six HTML entries with balanced summary",
   assert(summary.hashbang_urls.length === 0, "recorded crawl has no hashbang rows");
   const outputPath = path.join(root, "out", "inventory.json");
   assert(fs.existsSync(outputPath), "inventory file should be written");
-  const written = JSON.parse(fs.readFileSync(outputPath, "utf8")) as { entries: { normalized_path: string }[] };
+  const written = JSON.parse(fs.readFileSync(outputPath, "utf8")) as { entries: { source: string }[] };
   assert(written.entries.length === 6, "written inventory should carry the six entries");
   fs.writeFileSync(path.join(root, "decisions.yaml"), "version: 1.0.0\ndecisions: []\n", "utf8");
   const decisionsPath = path.join(root, "decisions.json");
@@ -560,7 +550,7 @@ testAsync("eligible projection excludes asset media types and keeps PDF rows", a
   writeCrawl(root, csv);
   const { inventory, summary } = await runInventory(root);
   assert(inventory.entries.length === 7, `asset rows must not collide or enter; expected 7 entries, got ${inventory.entries.length}`);
-  assert(inventory.entries.some((entry) => entry.normalized_path === "/guide.pdf"), "PDF row should be kept");
+  assert(inventory.entries.some((entry) => entry.source === "/guide.pdf"), "PDF row should be kept");
   assert(summary.raw_rows === 11, "synthetic rows should count in raw_rows");
   assert(summary.emitted_entries === 7, "emitted count should reflect eligible rows only");
   assert(summary.excluded["media-type"]["text/css"] === 2, "both css variants count under text/css");
@@ -587,16 +577,12 @@ testAsync("anchor rows coalesce to the fragment-free path and blank canonical fa
   ]));
   const { inventory, summary } = await runInventory(root);
   assert(inventory.entries.length === 1, `anchor sibling should coalesce, got ${inventory.entries.length}`);
-  assert(inventory.entries[0].normalized_path === "/page", "coalesced path should be fragment-free");
-  assert(inventory.entries[0].original_url === `${SD_CONTROLLED_ORIGIN}/page`, "fragment-free row should supply original_url");
-  assert(inventory.entries[0].final_canonical_url === `${SD_CONTROLLED_ORIGIN}/page`, "blank canonical should fall back fragment-free");
+  assert(inventory.entries[0].source === "/page", "coalesced path should be fragment-free");
   assert(summary.coalesced_rows === 1 && summary.emitted_entries === 1 && summary.raw_rows === 2, "coalesced row should count");
   const alone = fs.mkdtempSync(path.join(os.tmpdir(), "redirect-inventory-anchor-alone-"));
   writeCrawl(alone, minimalCsv([minimalRow(`${SD_CONTROLLED_ORIGIN}/page#top`, "text/html")]));
   const lone = await runInventory(alone);
-  assert(lone.inventory.entries.length === 1 && lone.inventory.entries[0].normalized_path === "/page", "anchor-only row should yield its fragment-free path");
-  assert(lone.inventory.entries[0].original_url === `${SD_CONTROLLED_ORIGIN}/page#top`, "anchor row keeps the crawled URL as original_url");
-  assert(lone.inventory.entries[0].final_canonical_url === `${SD_CONTROLLED_ORIGIN}/page`, "blank canonical should resolve fragment-free");
+  assert(lone.inventory.entries.length === 1 && lone.inventory.entries[0].source === "/page", "anchor-only row should yield its fragment-free path");
   fs.rmSync(root, { recursive: true, force: true });
   fs.rmSync(alone, { recursive: true, force: true });
 });
@@ -619,7 +605,7 @@ testAsync("hashbang rows are excluded and listed while the bare path stays", asy
     minimalRow(`${SD_CONTROLLED_ORIGIN}/store#!/~/cart`, "text/html"),
   ]));
   const { inventory, summary } = await runInventory(root);
-  assert(inventory.entries.length === 1 && inventory.entries[0].normalized_path === "/store", "bare /store path should survive hashbang exclusion");
+  assert(inventory.entries.length === 1 && inventory.entries[0].source === "/store", "bare /store path should survive hashbang exclusion");
   assert(summary.excluded.hashbang === 1, "hashbang row counts under hashbang");
   assert(summary.hashbang_urls.join(",") === `${SD_CONTROLLED_ORIGIN}/store#!/~/cart`, "hashbang URL should be listed raw");
   assert(summary.emitted_entries === 1 && summary.raw_rows === 2, "counts should balance across the hashbang exclusion");
@@ -641,14 +627,22 @@ testAsync("distinct HTML and PDF query variants on one path fail naming path and
   ]));
   const pdfMessage = await failureMessage(pdf);
   assert(pdfMessage.includes("/doc.pdf") && pdfMessage.includes("?v=1") && pdfMessage.includes("?v=2"), `PDF variants failure should name path and URLs, got ${JSON.stringify(pdfMessage)}`);
+  const shared = fs.mkdtempSync(path.join(os.tmpdir(), "redirect-inventory-shared-canon-"));
+  writeCrawl(shared, minimalCsv([
+    minimalRow(`${SD_CONTROLLED_ORIGIN}/page?a=1`, "text/html", `${SD_CONTROLLED_ORIGIN}/page`),
+    minimalRow(`${SD_CONTROLLED_ORIGIN}/page?a=2`, "text/html", `${SD_CONTROLLED_ORIGIN}/page`),
+  ]));
+  const sharedMessage = await failureMessage(shared);
+  assert(sharedMessage.includes("distinct query variants") && sharedMessage.includes("/page") && sharedMessage.includes("?a=1") && sharedMessage.includes("?a=2"), `same-canonical variants failure should name path and URLs, got ${JSON.stringify(sharedMessage)}`);
   fs.rmSync(html, { recursive: true, force: true });
   fs.rmSync(pdf, { recursive: true, force: true });
+  fs.rmSync(shared, { recursive: true, force: true });
 });
 
-test("coverage basis names eligible crawled HTML and PDF server paths", () => {
+test("coverage basis names the eligible prior URL set", () => {
   const fixture = createFixture();
   const report = verifyRedirectContinuity(fixture.inputs);
-  assert(report.coverage_basis.surface.includes("eligible crawled HTML and PDF server paths"), `surface should name eligible crawled HTML and PDF server paths, got ${report.coverage_basis.surface}`);
+  assert(report.coverage_basis.surface.includes("eligible prior HTML and PDF server paths"), `surface should name the eligible prior URL set without "crawled", got ${report.coverage_basis.surface}`);
   cleanup(fixture);
 });
 
@@ -658,7 +652,7 @@ test("CLI prints the classification summary", () => {
   const outputPath = path.join(root, "out", "inventory.json");
   const run = spawnSync(process.execPath, [INVENTORY_SCRIPT, "--target-url", SD_CONTROLLED_ORIGIN, "--run-id", "2026-10-13", "--crawl-root", path.join(root, "crawls", "2026-10-13"), "--output", outputPath], { encoding: "utf8", timeout: 60_000 });
   assert(run.status === 0, `CLI should exit 0, got status ${String(run.status)} stderr ${run.stderr}`);
-  const line = JSON.parse(run.stdout.trim()) as { outputPath: string; summary: { raw_rows: number; emitted_entries: number; hashbang_urls: string[] } };
+  const line = JSON.parse(run.stdout.trim()) as { outputPath: string; summary: { raw_rows: number; emitted_entries: number; hashbang_urls: string[]; lists?: Array<{ label: string; collapsed: Record<string, string[]>; hashbang_rows: string[] }> } };
   assert(line.outputPath === outputPath, "CLI line should report the output path");
   assert(line.summary.raw_rows === 6 && line.summary.emitted_entries === 6, "CLI summary should classify the recorded rows");
   fs.rmSync(root, { recursive: true, force: true });
@@ -832,9 +826,9 @@ testAsync("--run-id replays the recorded crawl with no crawl call and no network
       env: { ...process.env, PATH: `${binDir}${path.delimiter}${process.env.PATH ?? ""}` },
     });
     assert(run.status === 0, `run-id replay should exit 0 with every external process failing, got ${String(run.status)} stderr ${run.stderr}`);
-    const inventory = JSON.parse(fs.readFileSync(outputPath, "utf8")) as { origin: string; crawl_timestamp: string; entries: unknown[] };
+    const inventory = JSON.parse(fs.readFileSync(outputPath, "utf8")) as { origin: string; sources: Array<{ crawl_end?: string }>; entries: unknown[] };
     assert(inventory.origin === "https://modernmedicalfl.com", `inventory should carry the recorded origin, got ${inventory.origin}`);
-    assert(inventory.crawl_timestamp === "2026-10-18T06-38-43Z", `inventory should carry the recorded crawl_end, got ${inventory.crawl_timestamp}`);
+    assert(inventory.sources[0].crawl_end === "2026-10-18T06-38-43Z", `crawl source record should carry the recorded crawl_end, got ${JSON.stringify(inventory.sources)}`);
     const summary = JSON.parse(run.stdout.trim()) as { summary: { raw_rows: number; emitted_entries: number } };
     assert(summary.summary.raw_rows === 152, `recorded run has 152 raw rows, got ${summary.summary.raw_rows}`);
     assert(summary.summary.emitted_entries > 0 && summary.summary.emitted_entries <= summary.summary.raw_rows, "summary should balance over recorded rows");
@@ -918,6 +912,247 @@ testAsync("pull output without a usable crawl binding fails keeping stdout and s
       assert(message.includes(needle), `mode ${mode} failure should keep the streams, missing ${JSON.stringify(needle)} in ${JSON.stringify(message)}`);
     }
   }
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+// --- supplied-url inventory criterion tests ---------------------------------
+
+interface SuppliedSourceRecord {
+  kind: string;
+  label: string;
+  path: string;
+  sha256?: string;
+  run_id?: string;
+  crawl_end?: string;
+  kept: number;
+  collapsed: number;
+  refused: number;
+}
+
+interface SuppliedInventoryFile {
+  version: string;
+  origin: string;
+  sources: SuppliedSourceRecord[];
+  entries: Array<{ source: string; found_in: string[] }>;
+}
+
+const sha256File = (filePath: string): string => createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+
+const writeUrlList = (root: string, name: string, lines: string[]): string => {
+  const listPath = path.join(root, name);
+  fs.writeFileSync(listPath, `${lines.join("\n")}\n`, "utf8");
+  return listPath;
+};
+
+const runInventoryCli = (args: string[]): { status: number | null; stdout: string; stderr: string } => {
+  const run = spawnSync(process.execPath, [INVENTORY_SCRIPT, ...args], { encoding: "utf8", timeout: 60_000 });
+  return { status: run.status, stdout: run.stdout ?? "", stderr: run.stderr ?? "" };
+};
+
+const readInventoryFile = (outputPath: string): SuppliedInventoryFile =>
+  JSON.parse(fs.readFileSync(outputPath, "utf8")) as SuppliedInventoryFile;
+
+test("supplied list run builds entries and source record without crawling", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "redirect-list-basic-"));
+  const listPath = writeUrlList(root, "wayback.txt", ["/a", "/b", "/a"]);
+  const outputPath = path.join(root, "out", "inventory.json");
+  const run = runInventoryCli(["--url-list", `wayback=${listPath}`, "--origin", "https://example.com", "--output", outputPath]);
+  assert(run.status === 0, `list run should exit 0, got ${String(run.status)} stderr ${run.stderr}`);
+  const inventory = readInventoryFile(outputPath);
+  assert(inventory.origin === "https://example.com", `origin should come from --origin, got ${inventory.origin}`);
+  assert(inventory.entries.length === 2, `distinct paths should give two entries, got ${JSON.stringify(inventory.entries)}`);
+  for (const entry of inventory.entries) {
+    assert(entry.found_in.length === 1 && entry.found_in[0] === "wayback", `entry ${entry.source} should list only wayback, got ${JSON.stringify(entry.found_in)}`);
+  }
+  const record = inventory.sources.find((source) => source.kind === "list");
+  assert(record !== undefined, "a list source record should exist");
+  assert(record.label === "wayback" && record.path === listPath, `source record should carry label and file path, got ${JSON.stringify(record)}`);
+  assert(record.sha256 === sha256File(listPath), `source record should carry the file sha256, got ${record.sha256}`);
+  assert(record.kept === 3 && record.collapsed === 1 && record.refused === 0, `source record counts should be kept=3 collapsed=1 refused=0, got ${JSON.stringify(record)}`);
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test("list rows fold http, https and the www twin into the origin and offenders stop the run", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "redirect-list-fold-"));
+  const foldPath = writeUrlList(root, "fold.txt", ["http://example.com/a", "https://www.example.com/a", "/a"]);
+  const foldOut = path.join(root, "out", "fold.json");
+  const fold = runInventoryCli(["--url-list", `wayback=${foldPath}`, "--origin", "https://example.com", "--output", foldOut]);
+  assert(fold.status === 0, `fold run should exit 0, got ${String(fold.status)} stderr ${fold.stderr}`);
+  const inventory = readInventoryFile(foldOut);
+  assert(inventory.entries.length === 1 && inventory.entries[0].source === "/a", `three folded rows should give one /a entry, got ${JSON.stringify(inventory.entries)}`);
+  const badPath = writeUrlList(root, "bad.txt", ["/a", "https://other.com/b", "not a url"]);
+  const badOut = path.join(root, "out", "bad.json");
+  const bad = runInventoryCli(["--url-list", `wayback=${badPath}`, "--origin", "https://example.com", "--output", badOut]);
+  assert(bad.status !== 0, `offender run should fail, got exit ${String(bad.status)}`);
+  assert(bad.stderr.includes("https://other.com/b"), `failure should name the off-origin row, got ${bad.stderr}`);
+  assert(bad.stderr.includes("not a url"), `failure should name the malformed line, got ${bad.stderr}`);
+  assert(!fs.existsSync(badOut), "offender run must not write an inventory");
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test("list query variants and repeated slashes collapse with originals in the summary", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "redirect-list-collapse-"));
+  const listPath = writeUrlList(root, "variants.txt", ["/p?id=1", "/p?id=2", "/p", "/a//b", "/a/b"]);
+  const outputPath = path.join(root, "out", "inventory.json");
+  const run = runInventoryCli(["--url-list", `wayback=${listPath}`, "--origin", "https://example.com", "--output", outputPath]);
+  assert(run.status === 0, `collapse run should exit 0, got ${String(run.status)} stderr ${run.stderr}`);
+  const inventory = readInventoryFile(outputPath);
+  const sources = inventory.entries.map((entry) => entry.source).sort();
+  assert(sources.join(",") === "/a/b,/p", `collapsed entries should be /a/b and /p, got ${sources.join(",")}`);
+  const summary = JSON.parse(run.stdout.trim()) as { lists?: Array<{ label: string; collapsed?: Record<string, string[]>; hashbang_rows?: string[] }> };
+  const collapsed = JSON.stringify(summary.lists?.map((list) => list.collapsed) ?? summary);
+  assert(collapsed.includes("/p?id=1") && collapsed.includes("/p?id=2") && collapsed.includes("/a//b"), `summary should list collapsed originals /p?id=1, /p?id=2 and /a//b, got ${run.stdout}`);
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test("source requirement and origin validation refuse with named causes", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "redirect-list-refusals-"));
+  const listPath = writeUrlList(root, "one.txt", ["/a"]);
+  const emptyPath = writeUrlList(root, "empty.txt", []);
+  const outFor = (name: string): string => path.join(root, "out", name);
+  const noSource = runInventoryCli(["--output", outFor("none.json")]);
+  assert(noSource.status !== 0 && !fs.existsSync(outFor("none.json")), `no-source run should fail without output, got ${String(noSource.status)}`);
+  assert(noSource.stderr.length > 0, `no-source run should name the cause, got ${JSON.stringify(noSource.stderr)}`);
+  const noOrigin = runInventoryCli(["--url-list", `wayback=${listPath}`, "--output", outFor("no-origin.json")]);
+  assert(noOrigin.status !== 0 && !fs.existsSync(outFor("no-origin.json")), `list without --origin should fail, got ${String(noOrigin.status)}`);
+  assert(noOrigin.stderr.includes("origin"), `missing-origin failure should name origin, got ${noOrigin.stderr}`);
+  const pathOrigin = runInventoryCli(["--url-list", `wayback=${listPath}`, "--origin", "https://example.com/x", "--output", outFor("path-origin.json")]);
+  assert(pathOrigin.status !== 0 && !fs.existsSync(outFor("path-origin.json")), `origin with a path should fail, got ${String(pathOrigin.status)}`);
+  assert(pathOrigin.stderr.includes("https://example.com/x"), `path-origin failure should name the given origin, got ${pathOrigin.stderr}`);
+  const empty = runInventoryCli(["--url-list", `wayback=${emptyPath}`, "--origin", "https://example.com", "--output", outFor("empty.json")]);
+  assert(empty.status !== 0 && !fs.existsSync(outFor("empty.json")), `empty list should fail, got ${String(empty.status)}`);
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test("crawl and list merge into the union with both labels on shared paths", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "redirect-merge-"));
+  writeCrawl(root, minimalCsv([
+    minimalRow(`${SD_CONTROLLED_ORIGIN}/a`, "text/html"),
+    minimalRow(`${SD_CONTROLLED_ORIGIN}/b`, "text/html"),
+  ]));
+  const listPath = writeUrlList(root, "wayback.txt", ["/b", "/c"]);
+  const outputPath = path.join(root, "out", "inventory.json");
+  const run = runInventoryCli([
+    "--target-url", SD_CONTROLLED_ORIGIN,
+    "--run-id", "2026-10-13",
+    "--crawl-root", runDirOf(root),
+    "--url-list", `wayback=${listPath}`,
+    "--origin", SD_CONTROLLED_ORIGIN,
+    "--output", outputPath,
+  ]);
+  assert(run.status === 0, `union run should exit 0, got ${String(run.status)} stderr ${run.stderr}`);
+  const inventory = readInventoryFile(outputPath);
+  const bySource = new Map(inventory.entries.map((entry) => [entry.source, entry.found_in]));
+  assert(bySource.size === 3 && bySource.has("/a") && bySource.has("/b") && bySource.has("/c"), `union should hold /a, /b and /c, got ${JSON.stringify(inventory.entries)}`);
+  assert((bySource.get("/a") ?? []).join(",") === "crawl", `/a should list only crawl, got ${JSON.stringify(bySource.get("/a"))}`);
+  assert((bySource.get("/c") ?? []).join(",") === "wayback", `/c should list only wayback, got ${JSON.stringify(bySource.get("/c"))}`);
+  const shared = (bySource.get("/b") ?? []).slice().sort();
+  assert(shared.join(",") === "crawl,wayback", `/b should list both labels, got ${JSON.stringify(bySource.get("/b"))}`);
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test("prior map joins as prior-map label only for rule-emitting dispositions and refuses foreign origins", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "redirect-prior-map-"));
+  const listPath = writeUrlList(root, "wayback.txt", ["/fresh"]);
+  const mapPath = path.join(root, "approved.json");
+  writeJson(mapPath, {
+    version: "1.0.0",
+    origin: "https://example.com",
+    route_patterns: [],
+    entries: [
+      { source: "/a", disposition: "redirect", target: "/new-a" },
+      { source: "/b", disposition: "merged", target: "/b" },
+      { source: "/c", disposition: "external", target: "https://archive.example.com/c" },
+      { source: "/d", disposition: "live-route" },
+      { source: "/e", disposition: "excluded", confirmed: true, reason: "Intentionally removed" },
+    ],
+  });
+  const outputPath = path.join(root, "out", "inventory.json");
+  const run = runInventoryCli(["--url-list", `wayback=${listPath}`, "--origin", "https://example.com", "--prior-map", mapPath, "--output", outputPath]);
+  assert(run.status === 0, `prior-map run should exit 0, got ${String(run.status)} stderr ${run.stderr}`);
+  const inventory = readInventoryFile(outputPath);
+  const bySource = new Map(inventory.entries.map((entry) => [entry.source, entry.found_in]));
+  for (const source of ["/a", "/b", "/c"]) {
+    assert((bySource.get(source) ?? []).includes("prior-map"), `${source} should list prior-map, got ${JSON.stringify(bySource.get(source))}`);
+  }
+  assert(!bySource.has("/d") && !bySource.has("/e"), `live-route and excluded rows must not enter, got ${JSON.stringify(inventory.entries)}`);
+  const record = inventory.sources.find((source) => source.kind === "prior-map");
+  assert(record !== undefined && record.path === mapPath && record.sha256 === sha256File(mapPath), `prior-map source record should carry path and sha256, got ${JSON.stringify(record)}`);
+  assert(record.kept === 3, `prior-map kept should count rule-emitting entries, got ${JSON.stringify(record)}`);
+  const foreign = path.join(root, "foreign.json");
+  writeJson(foreign, {
+    version: "1.0.0",
+    origin: "https://other.example.com",
+    route_patterns: [],
+    entries: [{ source: "/a", disposition: "redirect", target: "/new-a" }],
+  });
+  const foreignOut = path.join(root, "out", "foreign.json");
+  const refused = runInventoryCli(["--url-list", `wayback=${listPath}`, "--origin", "https://example.com", "--prior-map", foreign, "--output", foreignOut]);
+  assert(refused.status !== 0, `foreign-origin prior map should fail, got ${String(refused.status)}`);
+  assert(refused.stderr.includes("https://other.example.com") && refused.stderr.includes("https://example.com"), `failure should name both origins, got ${refused.stderr}`);
+  assert(!fs.existsSync(foreignOut), "foreign prior map must not write an inventory");
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+testAsync("list inventory runs the real propose freeze emit verify chain and a rerun keeps prior rules", async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "redirect-chain-"));
+  const pagesRoot = path.join(root, "website", "src", "pages");
+  const distRoot = path.join(root, "website", "dist");
+  const publicRedirects = path.join(root, "website", "public", "_redirects");
+  fs.mkdirSync(pagesRoot, { recursive: true });
+  fs.writeFileSync(path.join(pagesRoot, "index.astro"), "---\n---", "utf8");
+  fs.writeFileSync(path.join(pagesRoot, "new.astro"), "---\n---", "utf8");
+  fs.mkdirSync(path.join(distRoot, "new"), { recursive: true });
+  fs.mkdirSync(path.join(distRoot, "new2"), { recursive: true });
+  fs.writeFileSync(path.join(distRoot, "index.html"), "home", "utf8");
+  fs.writeFileSync(path.join(distRoot, "new", "index.html"), "new", "utf8");
+  fs.writeFileSync(path.join(distRoot, "new2", "index.html"), "new2", "utf8");
+  const reportPath = path.join(root, "coverage.json");
+  const scripts = {
+    inventory: INVENTORY_SCRIPT,
+    propose: path.resolve(import.meta.dir, "../../dev-build-redirects/scripts/propose-map.ts"),
+    review: path.resolve(import.meta.dir, "../../dev-build-redirects/scripts/review-and-freeze.ts"),
+    emit: path.resolve(import.meta.dir, "../../dev-build-redirects/scripts/emit-map.ts"),
+    verify: path.resolve(import.meta.dir, "./verify-redirect-continuity.ts"),
+  };
+  const runScript = (script: string, args: string[], label: string): string => {
+    const run = spawnSync(process.execPath, [script, ...args], { encoding: "utf8", timeout: 60_000 });
+    assert(run.status === 0, `${label} should exit 0, got ${String(run.status)} stderr ${run.stderr}`);
+    return (run.stdout ?? "").trim();
+  };
+  const chain = (inventoryPath: string, decisionsAuthoring: string, approvedPath: string): void => {
+    const decisionsJson = path.join(root, "mapping-decisions.json");
+    const proposedPath = path.join(root, "proposed.json");
+    runScript(scripts.propose, ["--inventory", inventoryPath, "--decisions-authoring", decisionsAuthoring, "--decisions-json", decisionsJson, "--pages-root", pagesRoot, "--output", proposedPath], "propose");
+    runScript(scripts.review, ["--inventory", inventoryPath, "--decisions-authoring", decisionsAuthoring, "--decisions-json", decisionsJson, "--pages-root", pagesRoot, "--proposal-output", proposedPath, "--approved-output", approvedPath], "review-freeze");
+    runScript(scripts.emit, ["--approved", approvedPath, "--output", publicRedirects], "emit");
+    fs.copyFileSync(publicRedirects, path.join(distRoot, "_redirects"));
+    const verifyOut = runScript(scripts.verify, ["--inventory", inventoryPath, "--approved", approvedPath, "--public-redirects", publicRedirects, "--dist-root", distRoot, "--report", reportPath], "verify");
+    assert(verifyOut.startsWith("PASS"), `verify should report PASS, got ${verifyOut}`);
+    const report = JSON.parse(fs.readFileSync(reportPath, "utf8")) as { verdict: string };
+    assert(report.verdict === "PASS", `coverage report should be PASS, got ${JSON.stringify(report)}`);
+  };
+  const list1 = writeUrlList(root, "run1.txt", ["/", "/legacy1", "/retired"]);
+  const inv1 = path.join(root, "inv1.json");
+  runScript(scripts.inventory, ["--url-list", `wayback=${list1}`, "--origin", "https://example.com", "--output", inv1], "inventory run 1");
+  const decisionsAuthoring = path.join(root, "mapping-decisions.yaml");
+  fs.writeFileSync(decisionsAuthoring,
+    "version: 1.0.0\ndecisions:\n  - source: /legacy1\n    disposition: redirect\n    target: /new\n  - source: /retired\n    disposition: excluded\n    confirmed: true\n    reason: Retired page\n", "utf8");
+  const approved1 = path.join(root, "approved-redirect-map.json");
+  chain(inv1, decisionsAuthoring, approved1);
+  const firstRules = fs.readFileSync(publicRedirects, "utf8");
+  assert(firstRules.includes("/legacy1 /new 301"), `first run should emit the /legacy1 rule, got ${firstRules}`);
+  assert(!firstRules.includes("/retired"), `excluded source should emit no rule, got ${firstRules}`);
+  const list2 = writeUrlList(root, "run2.txt", ["/legacy2"]);
+  const inv2 = path.join(root, "inv2.json");
+  runScript(scripts.inventory, ["--url-list", `fresh=${list2}`, "--origin", "https://example.com", "--prior-map", approved1, "--output", inv2], "inventory run 2");
+  fs.writeFileSync(decisionsAuthoring,
+    "version: 1.0.0\ndecisions:\n  - source: /legacy1\n    disposition: redirect\n    target: /new\n  - source: /retired\n    disposition: excluded\n    confirmed: true\n    reason: Retired page\n  - source: /legacy2\n    disposition: redirect\n    target: /new2\n", "utf8");
+  const approved2 = path.join(root, "approved-redirect-map-2.json");
+  chain(inv2, decisionsAuthoring, approved2);
+  const secondRules = fs.readFileSync(publicRedirects, "utf8");
+  assert(secondRules.includes("/legacy1 /new 301"), `second run should keep the first-run /legacy1 rule, got ${secondRules}`);
+  assert(secondRules.includes("/legacy2 /new2 301"), `second run should emit the new /legacy2 rule, got ${secondRules}`);
   fs.rmSync(root, { recursive: true, force: true });
 });
 
