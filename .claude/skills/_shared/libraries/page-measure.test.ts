@@ -1,9 +1,12 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import sharp from "sharp";
 import * as pageMeasure from "./page-measure.mjs";
 import { serveStatic } from "./static-http.mjs";
 import { loadSiteInputs } from "../../dev-render-satellite/scripts/site-dist";
@@ -1976,6 +1979,397 @@ describe("package chrome measurement", () => {
       await server.close();
       await pageMeasure.closeBrowser(browser);
       rmSync(root, { recursive: true, force: true });
+    }
+  }, 240000);
+});
+
+// ---------------------------------------------------------------------------
+// capture-settle criteria 1-5: every capture op settles finite
+// document-timeline animations and pending fonts before its screenshot and
+// layout reads. All fixtures are synthetic pages on real served servers
+// through launchIsolatedBrowser. PNG pixels are read with sharp at fixed
+// coordinates the fixtures pin. Menu/capture markup is minimal: the settle
+// step under test sits between each op's triggering action and its reads, so
+// only that gap is modelled.
+// ---------------------------------------------------------------------------
+
+const SETTLE_NAVY: [number, number, number] = [32, 64, 128];
+
+const pixelAt = async (
+  path: string,
+  x: number,
+  y: number,
+): Promise<{ r: number; g: number; b: number }> => {
+  const { data, info } = await sharp(path)
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const i = (y * info.width + x) * info.channels;
+  return { r: data[i], g: data[i + 1], b: data[i + 2] };
+};
+
+const near = (
+  pixel: { r: number; g: number; b: number },
+  [r, g, b]: [number, number, number],
+  tolerance = 25,
+): boolean =>
+  Math.abs(pixel.r - r) <= tolerance &&
+  Math.abs(pixel.g - g) <= tolerance &&
+  Math.abs(pixel.b - b) <= tolerance;
+
+describe("capture-settle", () => {
+  let browser: Awaited<ReturnType<typeof pageMeasure.launchIsolatedBrowser>> | null = null;
+  const servers: Awaited<ReturnType<typeof serveStatic>>[] = [];
+  const roots: string[] = [];
+
+  const sharedBrowser = async () => {
+    if (browser === null) browser = await pageMeasure.launchIsolatedBrowser();
+    return browser;
+  };
+
+  const serveFiles = async (
+    files: Record<string, string>,
+  ): Promise<{ server: Awaited<ReturnType<typeof serveStatic>>; root: string }> => {
+    const root = mkdtempSync(join(tmpdir(), "capture-settle-"));
+    roots.push(root);
+    for (const [name, content] of Object.entries(files)) {
+      writeFileSync(join(root, name), content);
+    }
+    const server = await serveStatic(root, null);
+    servers.push(server);
+    return { server, root };
+  };
+
+  afterAll(async () => {
+    for (const server of servers) await server.close();
+    if (browser !== null) await pageMeasure.closeBrowser(browser);
+    for (const root of roots) rmSync(root, { recursive: true, force: true });
+  });
+
+  const MENU_PAGE = (menuCss: string): string =>
+    [
+      "<!doctype html><html><head><style>",
+      "body { margin: 0; font-family: sans-serif; }",
+      "header.site-header { padding: 0.5rem 1rem; }",
+      "details.site-menu > summary { list-style: none; cursor: pointer; min-height: 2.75rem; display: inline-flex; align-items: center; }",
+      "details.site-menu > summary::-webkit-details-marker { display: none; }",
+      "details.site-menu > nav { position: fixed; left: 0; top: 60px; right: 0; padding: 1rem; background: #fff; }",
+      "details.site-menu nav ul { list-style: none; margin: 0; padding: 0; display: block; }",
+      menuCss,
+      "</style></head><body>",
+      '<header class="site-header"><a href="/">Brand</a>',
+      '<details class="site-menu"><summary>Menu</summary>',
+      '<nav><ul><li><a href="/a">A</a></li><li><a href="/b">B</a></li><li><a href="/c">C</a></li></ul></nav>',
+      "</details></header>",
+      "<main><p>Body</p></main></body></html>",
+    ].join("\n");
+
+  // Criterion 1: a details.site-menu panel fading in from opacity 0 over
+  // 220 ms lands in the PNG at its settled colour; the measured menu_open
+  // fields equal the same page with no animation; a static opacity: 0.5
+  // panel with no animation keeps its blend. The panel sits at a pinned
+  // fixed rect (y 60..~120, x 0..390 at 390px width) so the pixel read at
+  // (100, 100) hits it deterministically.
+  test("criterion 1: a fading menu panel captures at its settled colour and measures like the static page", async () => {
+    const b = await sharedBrowser();
+    const { server, root } = await serveFiles({
+      "fade.html": MENU_PAGE(
+        "details.site-menu[open] > nav { animation: c1fade 220ms linear; background: rgb(32,64,128); } " +
+          "@keyframes c1fade { from { opacity: 0; } to { opacity: 1; } }",
+      ),
+      "still.html": MENU_PAGE(
+        "details.site-menu > nav { background: rgb(32,64,128); }",
+      ),
+      "static-half.html": MENU_PAGE(
+        "details.site-menu > nav { background: rgb(32,64,128); opacity: 0.5; }",
+      ),
+    });
+    const url = (page: string): string => `${server.origin}/${page}`;
+
+    const fade = await pageMeasure.captureMenuOpen(b, url("fade.html"), 390, 844, join(root, "fade.png"));
+    expect(fade.open).toBe(true);
+    // A mid-fade blend differs from the settled navy; at 220 ms the click →
+    // screenshot gap (~50-150 ms over session ops) lands inside the fade.
+    expect(near(await pixelAt(join(root, "fade.png"), 100, 100), SETTLE_NAVY)).toBe(true);
+
+    const still = await pageMeasure.captureMenuOpen(b, url("still.html"), 390, 844, join(root, "still.png"));
+    expect(near(await pixelAt(join(root, "still.png"), 100, 100), SETTLE_NAVY)).toBe(true);
+    expect(fade).toEqual(still);
+
+    const half = await pageMeasure.captureMenuOpen(b, url("static-half.html"), 390, 844, join(root, "half.png"));
+    expect(half.open).toBe(true);
+    const halfPixel = await pixelAt(join(root, "half.png"), 100, 100);
+    expect(Math.abs(halfPixel.r - 144)).toBeLessThanOrEqual(30);
+    expect(Math.abs(halfPixel.g - 160)).toBeLessThanOrEqual(30);
+    expect(Math.abs(halfPixel.b - 192)).toBeLessThanOrEqual(30);
+  }, 240000);
+
+  // Criterion 2: one capturePage PNG — a transition with a 300 ms delay and
+  // a ::before animation show end colour; a paused animation shows paused
+  // colour; a scroll-driven animation shows scroll-0 colour; an infinite
+  // animation shows start colour; a playbackRate-0 animation keeps its
+  // colour and the capture completes. Six fixed swatches at known coords.
+  test("criterion 2: settle finishes only running finite document-timeline animations", async () => {
+    const b = await sharedBrowser();
+    const { server, root } = await serveFiles({
+      "index.html": [
+        "<!doctype html><html><head><style>",
+        "body { margin: 0; font-family: sans-serif; }",
+        ".swatch { position: fixed; width: 120px; height: 40px; }",
+        "#c2-delay { left: 0; top: 0; background: rgb(255,0,0); transition: background-color 2000ms linear 300ms; }",
+        "#c2-delay.go { background: rgb(0,200,0); }",
+        "#c2-before { left: 0; top: 60px; }",
+        "#c2-before::before { content: \"\"; position: absolute; inset: 0; background: rgb(0,0,255); animation: c2spin 2000ms linear; }",
+        "@keyframes c2spin { to { background: rgb(0,200,0); } }",
+        "#c2-paused { left: 0; top: 120px; background: rgb(255,0,0); animation: c2pause 2000ms linear -1000ms paused; }",
+        "@keyframes c2pause { 0% { background: rgb(255,0,0); } 50% { background: rgb(0,0,255); } 100% { background: rgb(0,200,0); } }",
+        "#c2-scroll { left: 0; top: 180px; background: rgb(255,0,0); animation: c2scroll linear; animation-timeline: scroll(); }",
+        "@keyframes c2scroll { to { background: rgb(0,200,0); } }",
+        "#c2-inf { left: 0; top: 240px; background: rgb(255,0,0); animation: c2inf 1000s linear infinite; }",
+        "@keyframes c2inf { to { background: rgb(0,200,0); } }",
+        "#c2-rate { left: 0; top: 300px; background: rgb(255,0,0); }",
+        ".tall { height: 3000px; }",
+        "</style></head><body>",
+        '<div id="c2-delay" class="swatch"></div>',
+        '<div id="c2-before" class="swatch"></div>',
+        '<div id="c2-paused" class="swatch"></div>',
+        '<div id="c2-scroll" class="swatch"></div>',
+        '<div id="c2-inf" class="swatch"></div>',
+        '<div id="c2-rate" class="swatch"></div>',
+        '<div class="tall"></div>',
+        "<script>",
+        // The class must land after the first style computation or the
+        // element is born at its end style and no transition runs.
+        'window.addEventListener("load", function () { document.getElementById("c2-delay").classList.add("go"); });',
+        'var rateAnim = document.getElementById("c2-rate").animate([{ backgroundColor: "rgb(255,0,0)" }, { backgroundColor: "rgb(0,0,255)" }], { duration: 60000, fill: "both" });',
+        'rateAnim.playbackRate = 0;',
+        "</script>",
+        "</body></html>",
+      ].join("\n"),
+    });
+    const png = join(root, "c2.png");
+    await pageMeasure.capturePage(b, `${server.origin}/index.html`, 390, png);
+    const cases: Array<[string, number, [number, number, number]]> = [
+      ["delayed transition", 20, [0, 200, 0]],
+      ["::before animation", 80, [0, 200, 0]],
+      ["paused animation", 140, [0, 0, 255]],
+      ["scroll-driven animation", 200, [255, 0, 0]],
+      ["infinite animation", 260, [255, 0, 0]],
+      ["playbackRate-0 animation", 320, [255, 0, 0]],
+    ];
+    for (const [name, y, expected] of cases) {
+      expect(near(await pixelAt(png, 60, y), expected), name).toBe(true);
+    }
+  }, 240000);
+
+  // Criterion 3: the same animated page at end state across every capture
+  // op. fadein proves capturePage, a link sliding in proves measureHeaderFit
+  // overflow, the brand sliding out of the clipped header proves
+  // measurePhoneHeader brand_clipped, the hero strip proves captureScrolled
+  // PNG, the translated target proves captureAnchor target_visible, and the
+  // open nav-group panel shrinking to fit proves captureNavGroupsOpen.
+  const C3_PAGE = [
+    "<!doctype html><html><head><style>",
+    "body { margin: 0; font-family: sans-serif; }",
+    "header.site-header { position: sticky; top: 0; overflow: hidden; background: #fff; padding: 0.5rem 1rem; }",
+    "nav.site-nav > ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 1rem; }",
+    "nav.site-nav li { position: relative; }",
+    "nav.site-nav li.last { margin-left: auto; }",
+    "nav.site-nav li.last a { display: inline-block; animation: c3slide 1500ms linear; }",
+    "@keyframes c3slide { from { transform: translateX(400px); } to { transform: translateX(0); } }",
+    "header.site-header > a.brand { display: inline-block; animation: c3brand 1500ms linear; }",
+    "@keyframes c3brand { from { transform: translateX(-300px); } to { transform: translateX(0); } }",
+    "details.site-nav-group > summary { cursor: pointer; }",
+    "details.site-nav-group[open] > ul { position: absolute; left: 0; top: 100%; width: 220px; background: #fff; border: 1px solid #ccc; margin: 0; padding: 0.5rem; list-style: none; animation: c3panel 1500ms linear; }",
+    "@keyframes c3panel { from { transform: translateY(-2000px); } to { transform: translateY(0); } }",
+    "#fadein { position: fixed; left: 0; top: 400px; width: 200px; height: 80px; background: rgb(32,64,128); animation: c3fade 1500ms linear; }",
+    "@keyframes c3fade { from { opacity: 0; } to { opacity: 1; } }",
+    "#hero { position: absolute; left: 0; top: 1500px; width: 200px; height: 60px; background: rgb(32,64,128); animation: c3fade 1500ms linear; }",
+    "h2#tgt { animation: c3up 1500ms linear; }",
+    "@keyframes c3up { from { transform: translateY(3000px); } to { transform: translateY(0); } }",
+    ".tall { height: 1400px; }",
+    "</style></head><body>",
+    '<header class="site-header"><a class="brand" href="/">Brand</a>',
+    '<nav class="site-nav"><ul>',
+    '<li><a href="/a">A</a></li><li><a href="/b">B</a></li>',
+    '<li><details class="site-nav-group"><summary>Group</summary><ul>',
+    '<li><a href="/g1">One</a></li><li><a href="/g2">Two</a></li></ul></details></li>',
+    '<li class="last"><a href="/c">C</a></li>',
+    "</ul></nav></header>",
+    '<main><div class="tall"></div><div id="hero"></div><div class="tall"></div><h2 id="tgt">Target</h2></main>',
+    '<div id="fadein"></div>',
+    "</body></html>",
+  ].join("\n");
+
+  test("criterion 3: every capture op reads the animated page at its end state", async () => {
+    const b = await sharedBrowser();
+    const { server, root } = await serveFiles({ "index.html": C3_PAGE });
+    const url = `${server.origin}/index.html`;
+
+    await pageMeasure.capturePage(b, url, 390, join(root, "page.png"));
+    expect(near(await pixelAt(join(root, "page.png"), 100, 440), SETTLE_NAVY)).toBe(true);
+
+    const fit = await pageMeasure.measureHeaderFit(b, url, 1440, 800, null);
+    expect(fit.overflow_px).toBe(0);
+
+    const phone = await pageMeasure.measurePhoneHeader(b, url, 390, 800, null);
+    expect(phone.brand_clipped).toBe(false);
+
+    const scrolled = await pageMeasure.captureScrolled(b, url, 1440, 800, join(root, "scrolled.png"));
+    expect(scrolled.scroll_y).toBe(1200);
+    expect(near(await pixelAt(join(root, "scrolled.png"), 80, 330), SETTLE_NAVY)).toBe(true);
+
+    const anchor = await pageMeasure.captureAnchor(b, url, "tgt", 1440, 800, null);
+    expect(anchor.target_visible).toBe(true);
+
+    const groups = await pageMeasure.captureNavGroupsOpen(b, url, 1440, 800, null);
+    expect(groups.groups).toBe(1);
+    expect(groups.overflow_px).toBe(0);
+    expect(groups.hidden_links).toBe(0);
+  }, 240000);
+
+  // Criterion 4: measureOnce lists the page's animations in motion_observed
+  // and reduced_motion_visibility.newly_hidden names the element a
+  // reduced-motion keyframe hides. The gohide keyframe flips visibility at
+  // 50% of 2000 ms, so a hidden-element read before ~1000 ms sees it
+  // visible; only the settle brings the read to the hidden end state.
+  test("criterion 4: motion_observed keeps natural motion and newly_hidden names the reduced-motion-hidden element", async () => {
+    const b = await sharedBrowser();
+    const { server } = await serveFiles({
+      "index.html": [
+        "<!doctype html><html><head><style>",
+        "body { margin: 0; }",
+        "#spinner { width: 50px; height: 50px; background: rgb(32,64,128); animation: c4spin 4000ms linear infinite; }",
+        "@keyframes c4spin { to { transform: rotate(360deg); } }",
+        "@media (prefers-reduced-motion: reduce) {",
+        "  #rm { animation: c4gohide 2000ms linear forwards; }",
+        "}",
+        "@keyframes c4gohide { 0% { visibility: visible; } 50% { visibility: hidden; } 100% { visibility: hidden; } }",
+        "</style></head><body>",
+        '<div id="spinner"></div><div id="rm">Hidden under reduced motion</div>',
+        "</body></html>",
+      ].join("\n"),
+    });
+    const measured = await pageMeasure.measurePage(b, server.origin + "/index.html", 1440);
+    expect(measured.motion_observed).toContain("animation:c4spin");
+    const reduced = measured.reduced_motion_visibility as {
+      hidden_count: number;
+      newly_hidden: string[];
+    };
+    expect(reduced.newly_hidden).toContain("div#rm");
+  }, 240000);
+
+  // Criterion 5: a fixture script adds a web font after load through
+  // document.fonts.add + FontFace.load(); the in-test server holds the font
+  // response until the test sees the request pending, so the capture can
+  // only measure the loaded font by waiting on document.fonts.ready. Proof:
+  // the PNG text strip's right edge on the held run equals the same strip on
+  // an instant run — both render the loaded font — while a fallback render
+  // (monospace vs Inter at 24px) differs by far more than the 4px band.
+  test("criterion 5: capture waits for a web font added after load", async () => {
+    const b = await sharedBrowser();
+    const root = mkdtempSync(join(tmpdir(), "capture-settle-font-"));
+    roots.push(root);
+    const require2 = createRequire(import.meta.url);
+    const fontBytes = readFileSync(
+      require2.resolve("@fontsource/inter/files/inter-latin-400-normal.woff2"),
+    );
+    const page = [
+      "<!doctype html><html><head><style>",
+      "body { margin: 0; }",
+      "span.strip { font: 24px 'SettleFont', monospace; background: rgb(32,64,128); color: #fff; }",
+      "</style></head><body>",
+      '<span class="strip">Settle width probe sample text for measurement</span>',
+      "<script>window.addEventListener('load', function () {",
+      "  var f = new FontFace('SettleFont', 'url(/font.woff2)', { display: 'swap' });",
+      "  document.fonts.add(f);",
+      "  f.load().then(function () {}).catch(function () {});",
+      "});</script>",
+      "</body></html>",
+    ].join("\n");
+
+    const makeServer = (hold: boolean) => {
+      const pending: Array<() => void> = [];
+      const requests: string[] = [];
+      const srv = createServer((req, res) => {
+        const path = (req.url ?? "").split("?")[0];
+        requests.push(path);
+        if (path === "/font.woff2") {
+          const answer = (): void => {
+            // The browser aborts a still-held request when its tab closes
+            // (the no-settle path); writing to that dead socket is an error,
+            // so the release checks the response is still writable.
+            if (res.destroyed || res.writableEnded) return;
+            res.writeHead(200, { "content-type": "font/woff2", "content-length": fontBytes.length });
+            res.end(fontBytes);
+          };
+          if (hold) pending.push(answer);
+          else answer();
+          return;
+        }
+        if (path === "/" || path === "/index.html") {
+          res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+          res.end(page);
+          return;
+        }
+        res.writeHead(404);
+        res.end("not found");
+      });
+      return new Promise<{ origin: string; requests: string[]; release: () => void; close: () => Promise<void> }>((res2, rej) => {
+        srv.once("error", rej);
+        srv.listen(0, "127.0.0.1", () => {
+          const addr = srv.address();
+          res2({
+            origin: "http://127.0.0.1:" + (typeof addr === "object" && addr !== null ? addr.port : 0),
+            requests,
+            release: () => {
+              for (const p of pending) p();
+            },
+            close: () => new Promise((d) => srv.close(() => d())),
+          });
+        });
+      });
+    };
+
+    const held = await makeServer(true);
+    const instant = await makeServer(false);
+    try {
+      const capture = pageMeasure.capturePage(b, held.origin + "/", 390, join(root, "held.png"));
+      const deadline = Date.now() + 30000;
+      while (!held.requests.includes("/font.woff2") && Date.now() < deadline) {
+        await new Promise((r) => setTimeout(r, 25));
+      }
+      // The font request is in flight and held: let the capture block on it
+      // (or pass it when no font wait exists), then release so the run ends.
+      await new Promise((r) => setTimeout(r, 1500));
+      held.release();
+      await capture;
+      await pageMeasure.capturePage(b, instant.origin + "/", 390, join(root, "instant.png"));
+
+      // The strip's right edge: last column carrying the strip background in
+      // rows 5..35. Both runs rasterize identically, so a loaded-vs-fallback
+      // difference shows as an edge shift far above rasterization noise.
+      const edge = async (png: string): Promise<number> => {
+        const { data, info } = await sharp(png).raw().toBuffer({ resolveWithObject: true });
+        let best = -1;
+        for (let y = 5; y <= 35; y += 1) {
+          for (let x = info.width - 1; x >= 0; x -= 1) {
+            const i = (y * info.width + x) * info.channels;
+            if (Math.abs(data[i] - 32) <= 10 && Math.abs(data[i + 1] - 64) <= 10 && Math.abs(data[i + 2] - 128) <= 10) {
+              if (x > best) best = x;
+              break;
+            }
+          }
+        }
+        return best;
+      };
+      const heldEdge = await edge(join(root, "held.png"));
+      const instantEdge = await edge(join(root, "instant.png"));
+      expect(instantEdge).toBeGreaterThan(50);
+      expect(Math.abs(heldEdge - instantEdge)).toBeLessThanOrEqual(4);
+    } finally {
+      held.release();
+      await held.close();
+      await instant.close();
     }
   }, 240000);
 });
