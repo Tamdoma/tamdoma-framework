@@ -175,6 +175,7 @@ units: []
   </form>
   <img src="https://MEDIA_ORIGIN/images/about-hero.jpg" alt="hero">
   <img src="https://MEDIA_ORIGIN/images/redirect-hero.jpg" alt="redirect">
+  <video src="https://MEDIA_ORIGIN/video/big.mp4"></video>
   <p>Reference: libraries/view-transitions-guide.md</p>
 </body></html>
 `,
@@ -387,8 +388,8 @@ describe('client handover export', () => {
     expect(apply.stdout).toContain('unlisted differences: none');
     expect(apply.stdout).toContain('new CSP findings: none');
     expect(apply.stdout).toContain('@@');
-    const write = await writeRun(f);
-    expect(write.status).toBe(0);
+    const writeResult = await writeRun(f);
+    expect(writeResult.status).toBe(0);
     const { zip } = sourceZip(f);
     const entries = unzipList(zip);
     for (const need of [
@@ -480,8 +481,8 @@ describe('client handover export', () => {
     expect(apply.stdout).toMatch(/unlisted difference/i);
     expect(apply.stdout).toContain('robots.txt');
     expect(packageDirs(f).filter((dir) => fs.existsSync(path.join(dir, 'source.zip')))).toEqual([]);
-    const write = await writeRun(f);
-    expect(write.status).toBe(0);
+    const writeResult = await writeRun(f);
+    expect(writeResult.status).toBe(0);
     const dir = packageDirs(f).find((candidate) => fs.existsSync(path.join(candidate, 'export-report.md')));
     expect(dir).toBeDefined();
     const report = fs.readFileSync(path.join(dir as string, 'export-report.md'), 'utf8');
