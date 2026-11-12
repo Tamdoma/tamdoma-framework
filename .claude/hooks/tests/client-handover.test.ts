@@ -2,7 +2,7 @@ import { afterAll, describe, expect, test } from 'bun:test';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { execFileSync, spawnSync } from 'child_process';
+import { execFileSync, spawn } from 'child_process';
 
 const REPO_ROOT = path.resolve(import.meta.dir, '..', '..', '..');
 const ENTRY = path.join(REPO_ROOT, '.claude/skills/admin-client-handover/scripts/run-client-handover.ts');
@@ -30,14 +30,24 @@ function git(repo: string, args: string[]): void {
   execFileSync('git', args, { cwd: repo, stdio: 'pipe' });
 }
 
-function runScript(args: string[], env: Record<string, string> = {}): { status: number; stdout: string; stderr: string } {
-  const result = spawnSync('bun', [ENTRY, ...args], {
-    cwd: REPO_ROOT,
-    env: { ...process.env, ...env },
-    encoding: 'utf8',
-    timeout: 60000,
+// Async spawn, not spawnSync: a synchronous spawn blocks the bun test event
+// loop and starves the in-process media server the child must reach.
+function runScript(args: string[], env: Record<string, string> = {}): Promise<{ status: number; stdout: string; stderr: string }> {
+  return new Promise((resolve) => {
+    const child = spawn('bun', [ENTRY, ...args], {
+      cwd: REPO_ROOT,
+      env: { ...process.env, ...env },
+    });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.on('data', (chunk) => { stdout += chunk; });
+    child.stderr.on('data', (chunk) => { stderr += chunk; });
+    child.on('exit', (code) => resolve({ status: code ?? 1, stdout, stderr }));
+    setTimeout(() => {
+      child.kill();
+      resolve({ status: 124, stdout, stderr });
+    }, 55000).unref();
   });
-  return { status: result.status ?? 1, stdout: result.stdout ?? '', stderr: result.stderr ?? '' };
 }
 
 function unzipList(zip: string): string[] {
@@ -345,10 +355,10 @@ function sourceZip(f: Fixture): { dir: string; zip: string } {
 }
 
 describe('client handover export', () => {
-  test('preview reports inventory, media and scan hits and writes only under .temp', () => {
+  test('preview reports inventory, media and scan hits and writes only under .temp', async () => {
     const f = buildFixture();
     const statusBefore = execFileSync('git', ['status', '--porcelain'], { cwd: f.repo, encoding: 'utf8' });
-    const result = preview(f);
+    const result = await preview(f);
     expect(result.status).toBe(0);
     const out = result.stdout;
     expect(out).toContain('submit-form.com/FORMID-AAAA');
@@ -367,17 +377,17 @@ describe('client handover export', () => {
     expect(outsideTemp(statusAfter)).toEqual(outsideTemp(statusBefore));
   });
 
-  test('apply and write produce a clean package', () => {
+  test('apply and write produce a clean package', async () => {
     const f = buildFixture();
-    expect(preview(f).status).toBe(0);
+    expect((await preview(f)).status).toBe(0);
     agentRepairs(f);
-    const apply = applyRun(f);
+    const apply = await applyRun(f);
     expect(apply.status).toBe(0);
     expect(apply.stdout).toContain('residue: none');
     expect(apply.stdout).toContain('unlisted differences: none');
     expect(apply.stdout).toContain('new CSP findings: none');
     expect(apply.stdout).toContain('@@');
-    const write = writeRun(f);
+    const write = await writeRun(f);
     expect(write.status).toBe(0);
     const { zip } = sourceZip(f);
     const entries = unzipList(zip);
@@ -447,30 +457,30 @@ describe('client handover export', () => {
     expect(inventory).toContain('fixture-uploads');
   });
 
-  test('a removed origin a remaining request needs shows the CSP finding', () => {
+  test('a removed origin a remaining request needs shows the CSP finding', async () => {
     const f = buildFixture();
-    expect(preview(f).status).toBe(0);
+    expect((await preview(f)).status).toBe(0);
     agentRepairs(f);
     const headersPath = path.join(workDir(f), 'public', '_headers');
     fs.writeFileSync(headersPath, fs.readFileSync(headersPath, 'utf8').replace(' https://submit-form.com', ''));
-    const apply = applyRun(f);
+    const apply = await applyRun(f);
     expect(apply.stdout).toContain('submit-form.com');
     expect(apply.stdout).toMatch(/new CSP findings: [1-9]|CSP finding/i);
   });
 
-  test('residue and unlisted edits are named and written into export-report.md', () => {
+  test('residue and unlisted edits are named and written into export-report.md', async () => {
     const f = buildFixture();
-    expect(preview(f).status).toBe(0);
+    expect((await preview(f)).status).toBe(0);
     agentRepairs(f);
     write(path.join(workDir(f), 'src', 'data', 'extra.json'), '{"see":".spec/workspaces/site/x.yaml"}');
     const robots = path.join(workDir(f), 'public', 'robots.txt');
     fs.appendFileSync(robots, 'x');
-    const apply = applyRun(f);
+    const apply = await applyRun(f);
     expect(apply.stdout).toContain('extra.json');
     expect(apply.stdout).toMatch(/unlisted difference/i);
     expect(apply.stdout).toContain('robots.txt');
     expect(packageDirs(f).filter((dir) => fs.existsSync(path.join(dir, 'source.zip')))).toEqual([]);
-    const write = writeRun(f);
+    const write = await writeRun(f);
     expect(write.status).toBe(0);
     const dir = packageDirs(f).find((candidate) => fs.existsSync(path.join(candidate, 'export-report.md')));
     expect(dir).toBeDefined();
@@ -480,20 +490,20 @@ describe('client handover export', () => {
     expect(report).toContain('robots.txt');
   });
 
-  test('a second write on the same commit creates a new folder and keeps the first byte-identical', () => {
+  test('a second write on the same commit creates a new folder and keeps the first byte-identical', async () => {
     const f = buildFixture();
-    expect(preview(f).status).toBe(0);
+    expect((await preview(f)).status).toBe(0);
     agentRepairs(f);
-    expect(applyRun(f).status).toBe(0);
+    expect((await applyRun(f)).status).toBe(0);
     const stamp = '2026-11-12T01-02-03Z';
     const env = { HANDOVER_NOW: stamp };
-    expect(writeRun(f, env).status).toBe(0);
+    expect((await writeRun(f, env)).status).toBe(0);
     const base = path.join(f.repo, '.temp', 'client-handover');
     const first = path.join(base, `${f.commit}-${stamp}`);
     expect(fs.existsSync(path.join(first, 'source.zip'))).toBe(true);
     const firstZip = fs.readFileSync(path.join(first, 'source.zip'));
     const firstReport = fs.readFileSync(path.join(first, 'export-report.md'));
-    expect(writeRun(f, env).status).toBe(0);
+    expect((await writeRun(f, env)).status).toBe(0);
     const second = path.join(base, `${f.commit}-${stamp}-2`);
     expect(fs.existsSync(path.join(second, 'source.zip'))).toBe(true);
     expect(fs.readFileSync(path.join(first, 'source.zip'))).toEqual(firstZip);
