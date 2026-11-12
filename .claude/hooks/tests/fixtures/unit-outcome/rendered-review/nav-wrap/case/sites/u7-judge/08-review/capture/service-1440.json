@@ -1,0 +1,146 @@
+{
+  "overflow_x_px": 0,
+  "console_errors": [],
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "failed_requests": [],
+  "fonts_rendered": {
+    "status": "loaded",
+    "fonts": []
+  },
+  "focus_order": [
+    {
+      "tag": "a",
+      "id": null,
+      "text": "/"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "Emergency Drain Repairs"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "Water Heater Installs"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "Service Area Map"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "Book a Same Day Visit"
+    },
+    {
+      "tag": "body",
+      "id": null,
+      "text": "Emergency Drain Repairs\nWater Heater Installs\nService Area M"
+    }
+  ],
+  "contrast_pairs": [
+    {
+      "text": "Emergency Drain Repairs",
+      "fg": "rgba(31,41,55,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 14.68
+    },
+    {
+      "text": "Water Heater Installs",
+      "fg": "rgba(31,41,55,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 14.68
+    },
+    {
+      "text": "Service Area Map",
+      "fg": "rgba(31,41,55,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 14.68
+    },
+    {
+      "text": "Book a Same Day Visit",
+      "fg": "rgba(255,255,255,1)",
+      "bg": "rgba(30,58,138,1)",
+      "ratio": 10.36
+    },
+    {
+      "text": "Services",
+      "fg": "rgba(31,41,55,1)",
+      "bg": "rgba(250,246,239,1)",
+      "ratio": 13.63
+    },
+    {
+      "text": "Water heater installs cover tank and tan",
+      "fg": "rgba(31,41,55,1)",
+      "bg": "rgba(250,246,239,1)",
+      "ratio": 13.63
+    },
+    {
+      "text": "We serve Tucson, Marana, Oro Valley and ",
+      "fg": "rgba(31,41,55,1)",
+      "bg": "rgba(250,246,239,1)",
+      "ratio": 13.63
+    }
+  ],
+  "reduced_motion_visibility": {
+    "hidden_count": 1,
+    "newly_hidden": []
+  },
+  "js_off_visibility": {
+    "text_chars": 316,
+    "text_chars_delta": 0
+  },
+  "motion_observed": [],
+  "root_absolute_refs": [
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/service"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/service#heaters"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/service#areas"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/service"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/service#heaters"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/service#areas"
+    }
+  ],
+  "structure_signature": {
+    "section_order": [],
+    "sections": []
+  },
+  "design_profile": {
+    "heading_family": "system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "body_family": "system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "spacing": "",
+    "radius": ""
+  },
+  "url_path": "/service",
+  "width": 1440
+}
