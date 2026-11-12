@@ -438,11 +438,7 @@ export async function runPurchase(options: RunPurchaseOptions): Promise<{ ok: tr
             at: now(),
             ...(parsed.ok ? { reply_state: parsed.value.state } : { error: "CF_REPLY_UNREADABLE" }),
           });
-          if (parsed.ok && parsed.value.state === "succeeded" && registrationSucceeded(parsed.value, domain)) {
-            settleOutcome({ kind: "succeeded", status: parsed.value, attempts }, liveLog, logPath, now);
-            await markPurchased(site.site_id);
-            continue;
-          }
+
         } else {
           attempts.push({ kind: "registration-post", at: now(), http_status: httpStatus(post.error), error: post.error.kind });
         }
