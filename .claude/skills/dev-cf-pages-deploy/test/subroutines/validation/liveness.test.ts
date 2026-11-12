@@ -160,6 +160,30 @@ test("one liveness attempt fails over to a serving address in the same round", a
   expect(tried).toEqual(["203.0.113.1", "203.0.113.2"]);
 });
 
+// B-F1 regression: each settle round is capped by the time left to the
+// deadline, and no round launches once it has passed. A 400 ms resolver
+// against a 1 s deadline must see a cap under 1000 ms and exactly one
+// follow-up launch is impossible because the sleep drains the deadline.
+test("a settle round is capped by the deadline and no round launches after it", async () => {
+  const caps: number[] = [];
+  const doh: NonNullable<Parameters<typeof checkLiveness>[1]>["doh"] = async (query) => {
+    caps.push(query.perRequestCapMs);
+    await Bun.sleep(400);
+    return {
+      positive: new Map(),
+      outcomes: query.resolvers.flatMap((resolver) =>
+        query.types.map((type) => ({ resolver, type, outcome: { kind: "failure" as const, error: "resolver timeout" } }))),
+    };
+  };
+  const error = await checkLiveness(input({ liveness_settle_timeout_sec: 1 }), { doh }).then(
+    () => { throw new Error("expected a halt"); },
+    (thrown) => thrown as Error,
+  );
+  expect(error.message).toContain("LIVENESS_SETTLE_TIMEOUT");
+  expect(caps).toHaveLength(1);
+  expect(caps[0]).toBeLessThanOrEqual(1000);
+});
+
 test("a dead address round still halts LIVENESS_CHECK_FAILED instead of hanging", async () => {
   const pinned: NonNullable<Parameters<typeof checkLiveness>[1]>["pinned"] = async () => {
     throw new Error("connection refused");
@@ -192,6 +216,8 @@ test("a redirect hop is resolved once through DoH and pinned", async () => {
   expect(result.livenessCheck.skipped).toBe(false);
   const hopResolves = calls.filter((call) => call.hostname === "hop.example.test");
   expect(hopResolves.length).toBe(1);
+  // The hop query runs under the attempt's own signal (B-F1).
+  expect(hopResolves[0]?.signal).toBeDefined();
   const hopPin = pinnedCalls.find((call) => call.url.includes("hop.example.test"));
   expect(hopPin?.address).toBe("203.0.113.20");
 });
