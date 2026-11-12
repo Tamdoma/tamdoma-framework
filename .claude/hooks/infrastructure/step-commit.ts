@@ -372,7 +372,10 @@ export function applyHeldFiles(state: HookStateData, entries: HeldEntryInput[], 
     if (!path || isBlocklisted(path)) {
       continue;
     }
-    const held = state.held_files ??= {};
+    if (state.held_files === undefined) {
+      state.held_files = {};
+    }
+    const held = state.held_files;
     const existing = held[path];
     if (existing === undefined) {
       held[path] = {

@@ -30,6 +30,7 @@ import { invalidateGitConfigCache } from '../infrastructure/git-config';
 import { openDeclaredOutputAuthority } from '../pretool/declared-output-window';
 import { completeDispatch } from '../posttool/skill-completion';
 import { commitStepOutputs } from '../infrastructure/step-commit';
+import type { StepCommitResult } from '../infrastructure/step-commit';
 import type { ParsedHandoff } from '../types';
 
 const SOURCE_ROOT = path.resolve(__dirname, '../../..');
@@ -302,7 +303,7 @@ test('C1: an unproven-root enumeration failure lists the root as a failed-enumer
   write('c1e/x.txt', 'x\n');
   fs.renameSync(path.join(project.root, '.git'), path.join(project.root, '.git.bak'));
 
-  let result;
+  let result: StepCommitResult;
   try {
     result = commitStepOutputs(commitArgs('c1e-key', [
       { path: 'c1e/x.txt', sha256: null, state: 'hold', reason: 'overlapping dispatch' }
@@ -325,7 +326,7 @@ test('C1: a git failure mid-commit still lists the computed holds', () => {
   const lockPath = path.join(project.root, '.git', 'index.lock');
   fs.writeFileSync(lockPath, 'locked\n');
 
-  let result;
+  let result: StepCommitResult;
   try {
     result = commitStepOutputs(commitArgs('c1g-key', [
       { path: 'c1g/drift.txt', sha256: null, state: 'hold', reason: 'content drift' },
