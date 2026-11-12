@@ -7,6 +7,9 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { expect, test } from 'bun:test';
+import { parseLogFacts } from '../../../hooks/infrastructure/log-facts';
+import { removeFrontmatter } from '../../../hooks/infrastructure/frontmatter-utils';
+import type { SiteOutcome } from '../libraries/domain-purchase-core';
 import {
   DomainPurchaseHalt,
   assertPlannedDomainRegistrable,
@@ -894,5 +897,58 @@ test('F10: every site outcome is recorded and the run ends NETWORK_INCOMPLETE', 
     expect(ledgerSite(net, 'site-3').domain?.status).toBe('purchased');
   } finally {
     rmSync(net.root, { recursive: true, force: true });
+  }
+});
+
+
+test('F11: managed CLI preserves site outcomes without inventing dispatch units', () => {
+  for (const status of ['registered', 'failed'] as const) {
+    const net = makeNetwork([{ siteId: 'site-1', mode: 'new', state: 'approved', domainStatus: 'purchased' }], { noApproval: true });
+    try {
+      purchaseLog(net, 'site-1', { status, approval: { approved_at: NOW, approved_by: 'gate:x', registration_cost: 11.17, currency: 'USD' } });
+      const specRoot: string = join(net.root, '.spec');
+      const handoffPath: string = join(specRoot, 'orchestrator', 'handoffs', 'purchase.json');
+      const handoffReference: string = '/.spec/orchestrator/handoffs/purchase.json';
+      const outputReference: string = '/.spec/purchase.md';
+      const outputPath: string = join(specRoot, 'purchase.md');
+      mkdirSync(dirname(handoffPath), { recursive: true });
+      const preloadPath: string = join(net.root, 'dispatch.ts');
+      writeFileSync(handoffPath, JSON.stringify({
+        $schema: 'handoff-v1', skill: 'dev-cf-domain-purchase', mode: 'direct', route: 'default',
+        inputs: { network_config_path: net.configPath, ledger_path: net.ledgerPath, network_root: net.networkRoot },
+        outputs: { log_path: outputReference }
+      }));
+      writeFileSync(preloadPath, `
+import { openDeclaredOutputWindow } from ${JSON.stringify(join(REPO_ROOT, '.claude/hooks/infrastructure/hook-state'))};
+import { normalizeRepoRelative } from ${JSON.stringify(join(REPO_ROOT, '.claude/hooks/infrastructure/paths'))};
+import { strict as assert } from 'node:assert';
+import { logFactsContextForLogPath } from ${JSON.stringify(join(REPO_ROOT, '.claude/hooks/infrastructure/log-facts'))};
+openDeclaredOutputWindow(normalizeRepoRelative(${JSON.stringify(handoffReference)}), {
+  handoff_path: ${JSON.stringify(handoffReference)},
+  exact_paths: [normalizeRepoRelative(${JSON.stringify(outputReference)})], directory_roots: []
+});
+assert.deepEqual(logFactsContextForLogPath(${JSON.stringify(outputReference)})?.unit_ids, []);
+`);
+      const child = Bun.spawnSync({
+        cmd: [process.execPath, '--preload', preloadPath, join(REPO_ROOT, '.claude/skills/dev-cf-domain-purchase/scripts/purchase-domains.ts'), handoffPath],
+        cwd: REPO_ROOT,
+        env: { ...process.env, TAMDOMA_TEST_SPEC_ROOT: specRoot },
+        stdout: 'pipe', stderr: 'pipe'
+      });
+      expect(child.exitCode, child.stderr.toString()).toBe(status === 'registered' ? 0 : 1);
+      const content: string = readFileSync(outputPath, 'utf8');
+      const facts = parseLogFacts(content, { skill: 'dev-cf-domain-purchase', route: 'default', entries: ['phases/per-network'], unit_ids: [] });
+      expect(facts.outcome).toBe(status === 'registered' ? 'DONE' : 'FAILED');
+      expect(facts.units).toEqual([]);
+      const body = JSON.parse(removeFrontmatter(content)) as { site_outcomes: SiteOutcome[] };
+      expect(body.site_outcomes).toHaveLength(1);
+      expect(body.site_outcomes[0]).toMatchObject({ site_id: 'site-1', result: status === 'registered' ? 'done' : 'failed' });
+      if (status === 'failed') {
+        expect(body.site_outcomes[0].code).toBe('CF_REGISTRATION_REJECTED');
+        expect(body.site_outcomes[0].context?._purchase_run_id).toBe('run-fixture-1');
+      }
+    } finally {
+      rmSync(net.root, { recursive: true, force: true });
+    }
   }
 });
