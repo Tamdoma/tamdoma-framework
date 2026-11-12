@@ -16,6 +16,7 @@ import {
   setHandoffInputs,
   readOfflineCalls,
   readOfflineWorkers,
+  siteDomain,
   type NetFixture,
 } from "./_helpers/network-fixture";
 import { setOfflineControls, type OfflineControls } from "./offline-cloudflare";
@@ -241,6 +242,11 @@ test("unrelated active version halts DEPLOY_RECONCILE_UNRELATED_VERSION naming b
   expect(output).toContain(OLD_VERSION);
   expect(await siteStateOf(fixture, "site-1")).toBe("deploying");
   expect(existsSync(pendingPath(fixture, "site-1"))).toBe(true);
+  // A reconcile halt records DEPLOY_PENDING_RECONCILIATION and never creates
+  // deploy debt (no reset-marker entry anywhere in the log).
+  const ledger = await fixture.readLedger();
+  expect(deployEntriesFor(ledger, "site-1", "failed").at(-1)?.error).toBe("DEPLOY_PENDING_RECONCILIATION");
+  expect(ledger.phase_log.some((entry) => typeof entry.error === "string" && entry.error.startsWith("DEPLOY_RESET_SUPERSEDED:"))).toBe(false);
 });
 
 test("liveness 503 leaves pending; a 200 rerun finishes without redeploy", async () => {
@@ -261,19 +267,361 @@ test("liveness 503 leaves pending; a 200 rerun finishes without redeploy", async
   expect(await wranglerCalls(fixture, /^versions deploy /)).toHaveLength(1);
 });
 
-test("dist change while pending halts DEPLOY_RECONCILE_DIST_CHANGED", async () => {
-  const fixture = await setupNetwork("dist-drift-pending", [
+// Rebuild helper (#588 operator repair): the dist changes, the build record
+// and the site-render receipt move with it so preflight freshness holds
+// against the new dist. `keepDist` rewrites only the record (changed build
+// record with unchanged dist).
+const rebuildSite = async (fixture: NetFixture, siteId: string, options: { keepDist?: boolean } = {}): Promise<{ distHash: string; recordHash: string }> => {
+  if (!options.keepDist) {
+    await writeFile(
+      path.join(fixture.siteRoot(siteId), "07-build", "dist", "index.html"),
+      '<!doctype html><title>' + siteId + ' rebuilt</title>'
+      + '<link rel="canonical" href="https://' + siteDomain(siteId) + '/">'
+      + '<meta property="og:url" content="https://' + siteDomain(siteId) + '/">'
+      + "<p>rebuilt</p>",
+    );
+  }
+  const distHash = await fixture.distHash(siteId);
+  const recordHash = await writeBuildRecord(fixture.siteRoot(siteId), {
+    _schema_version: "1.0.0",
+    site_id: siteId,
+    renderer_version: "1.0.0",
+    site_url: "https://" + siteDomain(siteId),
+    dist_tree_hash: distHash,
+    input_hashes: await currentBuildInputHashes(fixture.siteRoot(siteId)),
+    built_at: "2026-05-09T01:00:00.000Z",
+  });
+  await updateNetworkLedger(fixture.ledgerPath, (ledger) => ({
+    ...ledger,
+    phase_log: [
+      ...ledger.phase_log,
+      {
+        phase: "site-render",
+        site_id: siteId,
+        started_at: "2026-05-09T01:00:00.000Z",
+        completed_at: "2026-05-09T01:00:00.000Z",
+        status: "completed" as const,
+        input_hash: "",
+        output_hash: distHash,
+        deliverables: [],
+        error: null,
+      },
+    ],
+  }));
+  return { distHash, recordHash };
+};
+
+const RESET_PREFIX = "DEPLOY_RESET_SUPERSEDED:";
+
+const resetEntryFor = async (fixture: NetFixture, siteId: string) =>
+  (await fixture.readLedger()).phase_log.find(
+    (entry) => entry.phase === "09-deploy" && entry.site_id === siteId
+      && typeof entry.error === "string" && entry.error.startsWith(RESET_PREFIX),
+  );
+
+// The activated-attempt + rebuild case that used to halt
+// DEPLOY_RECONCILE_DIST_CHANGED: the rerun now resets the superseded attempt
+// (one debt-marked failed entry naming the attempt) and redeploys the rebuilt
+// dist in the same run.
+test("activated attempt with rebuilt dist resets and redeploys in the same run", async () => {
+  const fixture = await setupNetwork("reset-redeploy", [
     { siteId: "site-1", state: "deploying", domainStatus: "configured", deployedVersionId: OLD_VERSION, openCycle: "older" },
   ]);
   await writePending(fixture, "site-1");
   await mutateWorkerState(fixture, (workers) => activateVersion(workers, fixture.workerName("site-1"), NEW_VERSION, ATTEMPT));
-  await writeFile(path.join(fixture.siteRoot("site-1"), "07-build", "dist", "index.html"), "<title>post-attempt drift</title>");
+  const rebuilt = await rebuildSite(fixture, "site-1");
 
   const run = await runNetworkDeploy(fixture);
-  expect(run.exitCode).toBe(1);
-  expect(run.stderr + run.stdout).toContain("NETWORK_INCOMPLETE");
-  expect(run.stderr + run.stdout).toContain("DEPLOY_RECONCILE_DIST_CHANGED");
+  expect(run.exitCode).toBe(0);
+  const output = run.stderr + run.stdout;
+  expect(output).not.toContain("DEPLOY_RECONCILE_DIST_CHANGED");
+  expect(existsSync(pendingPath(fixture, "site-1"))).toBe(false);
+  expect(await siteStateOf(fixture, "site-1")).toBe("live");
+  // The reset wrote the debt entry naming the superseded attempt, then the
+  // redeploy's completed entry cleared the debt.
+  const reset = await resetEntryFor(fixture, "site-1");
+  expect(reset?.error).toBe(RESET_PREFIX + ATTEMPT);
+  const ledger = await fixture.readLedger();
+  expect(deployEntriesFor(ledger, "site-1", "completed").at(-1)?.output_hash).toBe(rebuilt.distHash);
+  expect(ledger.update_cycles?.[0].sites[0].state).toBe("deployed");
+  // The redeploy took the live versions pipeline: one tagged upload and one
+  // activation from the site loop, no flat deploy.
+  expect(await wranglerCalls(fixture, /^versions upload /)).toHaveLength(1);
+  expect(await wranglerCalls(fixture, /^versions deploy /)).toHaveLength(1);
+  expect(await wranglerCalls(fixture, /^deploy /)).toHaveLength(0);
+  const workers = await readOfflineWorkers(fixture.offline);
+  const worker = workers.find((entry) => entry.name === fixture.workerName("site-1"));
+  expect(worker?.deployments.at(-1)?.version_id).toBe(worker?.versions.at(-1)?.id);
+  expect(await snapshotRevisions(fixture, "site-1")).toEqual([rebuilt.recordHash]);
+});
+
+test("activated attempt with rebuilt dist resets when the pending record carries no build record hash", async () => {
+  const fixture = await setupNetwork("reset-dist-only", [
+    { siteId: "site-1", state: "deploying", domainStatus: "configured", deployedVersionId: OLD_VERSION, openCycle: "older" },
+  ]);
+  // pending.attempted_build_record_hash empty: only the dist hash is compared.
+  await writePending(fixture, "site-1", { attempted_build_record_hash: "" });
+  await mutateWorkerState(fixture, (workers) => activateVersion(workers, fixture.workerName("site-1"), NEW_VERSION, ATTEMPT));
+  await rebuildSite(fixture, "site-1");
+
+  const run = await runNetworkDeploy(fixture);
+  expect(run.exitCode).toBe(0);
+  expect((await resetEntryFor(fixture, "site-1"))?.error).toBe(RESET_PREFIX + ATTEMPT);
+  expect(await siteStateOf(fixture, "site-1")).toBe("live");
+  expect(await wranglerCalls(fixture, /^versions deploy /)).toHaveLength(1);
+});
+
+test("activated attempt with rebuilt build record resets and redeploys in the same run", async () => {
+  const fixture = await setupNetwork("reset-record-only", [
+    { siteId: "site-1", state: "deploying", domainStatus: "configured", deployedVersionId: OLD_VERSION, openCycle: "older" },
+  ]);
+  await writePending(fixture, "site-1");
+  await mutateWorkerState(fixture, (workers) => activateVersion(workers, fixture.workerName("site-1"), NEW_VERSION, ATTEMPT));
+  // Dist unchanged; only the build record moved.
+  await rebuildSite(fixture, "site-1", { keepDist: true });
+
+  const run = await runNetworkDeploy(fixture);
+  expect(run.exitCode).toBe(0);
+  expect((await resetEntryFor(fixture, "site-1"))?.error).toBe(RESET_PREFIX + ATTEMPT);
+  expect(await siteStateOf(fixture, "site-1")).toBe("live");
+  expect(await wranglerCalls(fixture, /^versions deploy /)).toHaveLength(1);
+});
+
+test("first publication that activated then was rebuilt resets and flat-deploys in the same run", async () => {
+  const fixture = await setupNetwork("reset-first-pub", [
+    { siteId: "site-1", state: "deploying", domainStatus: "configured", deployedVersionId: null },
+  ]);
+  await writePending(fixture, "site-1", {
+    prior_state: "domain_ready",
+    previous_version_id: null,
+    uploaded_version_id: NEW_VERSION,
+  });
+  await mutateWorkerState(fixture, (workers) => activateVersion(workers, fixture.workerName("site-1"), NEW_VERSION, null));
+  const rebuilt = await rebuildSite(fixture, "site-1");
+
+  const run = await runNetworkDeploy(fixture);
+  expect(run.exitCode).toBe(0);
+  expect((await resetEntryFor(fixture, "site-1"))?.error).toBe(RESET_PREFIX + ATTEMPT);
+  expect(existsSync(pendingPath(fixture, "site-1"))).toBe(false);
+  expect(await siteStateOf(fixture, "site-1")).toBe("live");
+  // prior_state domain_ready: the replacement deploy is the flat deploy path.
+  expect(await wranglerCalls(fixture, /^deploy /)).toHaveLength(1);
+  expect(await wranglerCalls(fixture, /^versions /)).toHaveLength(0);
+  const ledger = await fixture.readLedger();
+  expect(deployEntriesFor(ledger, "site-1", "completed").at(-1)?.output_hash).toBe(rebuilt.distHash);
+});
+
+test("first publication that died after its deploy log write and before transitionToLive still resets with debt", async () => {
+  const fixture = await setupNetwork("reset-mid-finish", [
+    { siteId: "site-1", state: "deploying", domainStatus: "configured", deployedVersionId: null, openCycle: "none" },
+  ]);
+  await writePending(fixture, "site-1", {
+    prior_state: "domain_ready",
+    previous_version_id: null,
+    uploaded_version_id: NEW_VERSION,
+  });
+  await mutateWorkerState(fixture, (workers) => activateVersion(workers, fixture.workerName("site-1"), NEW_VERSION, null));
+  // The attempt's finish wrote the deploy log naming the active version, then
+  // died before transitionToLive: the site is still `deploying`, so the
+  // cleanup-only exception does not apply.
+  await writeDeployLog(fixture, "site-1", NEW_VERSION, await fixture.buildRecordHash("site-1"));
+  await rebuildSite(fixture, "site-1");
+
+  const run = await runNetworkDeploy(fixture);
+  expect(run.exitCode).toBe(0);
+  expect((await resetEntryFor(fixture, "site-1"))?.error).toBe(RESET_PREFIX + ATTEMPT);
+  expect(await siteStateOf(fixture, "site-1")).toBe("live");
+  const ledger = await fixture.readLedger();
+  expect(ledger.update_cycles?.[0].sites[0].state).toBe("deployed");
+});
+
+test("a run killed between the reset and the redeploy leaves debt that the next run deploys", async () => {
+  const fixture = await setupNetwork("reset-crash-before-deploy", [
+    { siteId: "site-1", state: "deploying", domainStatus: "configured", deployedVersionId: OLD_VERSION, openCycle: "older" },
+  ], { liveness: {}, kill_parent_after: "versions upload" });
+  await writePending(fixture, "site-1");
+  await mutateWorkerState(fixture, (workers) => activateVersion(workers, fixture.workerName("site-1"), NEW_VERSION, ATTEMPT));
+  const rebuilt = await rebuildSite(fixture, "site-1");
+
+  // Run 1: reconcile resets attempt 1 (marker written), then the site loop's
+  // redeploy attempt 2 dies after its upload.
+  const first = await runNetworkDeploy(fixture);
+  expect(first.exitCode).not.toBe(0);
+  expect((await resetEntryFor(fixture, "site-1"))?.error).toBe(RESET_PREFIX + ATTEMPT);
   expect(existsSync(pendingPath(fixture, "site-1"))).toBe(true);
+
+  await clearKill(fixture);
+  // Run 2: attempt 2 never activated (active is still the seeded OLD), so its
+  // reconcile resets without debt and keeps attempt 1's marker; the site
+  // still owes, and attempt 3 deploys it live.
+  const second = await runNetworkDeploy(fixture);
+  expect(second.exitCode).toBe(0);
+  expect(await siteStateOf(fixture, "site-1")).toBe("live");
+  expect(existsSync(pendingPath(fixture, "site-1"))).toBe(false);
+  const ledger = await fixture.readLedger();
+  const entries = deployEntriesFor(ledger, "site-1", "failed").filter((entry) => typeof entry.error === "string" && entry.error.startsWith(RESET_PREFIX));
+  expect(entries).toHaveLength(1);
+  expect(deployEntriesFor(ledger, "site-1", "completed").at(-1)?.output_hash).toBe(rebuilt.distHash);
+  // One upload for the killed attempt 2 plus the successful attempt 3; two
+  // activations total (the seeded OLD deployment plus attempt 3's).
+  expect(await wranglerCalls(fixture, /^versions upload /)).toHaveLength(2);
+  const workers = await readOfflineWorkers(fixture.offline);
+  const worker = workers.find((entry) => entry.name === fixture.workerName("site-1"));
+  expect(worker?.deployments.at(-1)?.version_id).toBe(worker?.versions.at(-1)?.id);
+});
+
+test("after a reset, a second kill between upload and activation reconciles to a reset, not UNRELATED_VERSION", async () => {
+  const fixture = await setupNetwork("second-kill-resets", [
+    { siteId: "site-1", state: "deploying", domainStatus: "configured", deployedVersionId: OLD_VERSION, openCycle: "older" },
+  ], { liveness: {}, kill_parent_after: "versions upload" });
+  await writePending(fixture, "site-1");
+  await mutateWorkerState(fixture, (workers) => activateVersion(workers, fixture.workerName("site-1"), NEW_VERSION, ATTEMPT));
+  await rebuildSite(fixture, "site-1");
+
+  const first = await runNetworkDeploy(fixture);
+  expect(first.exitCode).not.toBe(0);
+  // Attempt 2's pending names the version that was active at its start
+  // (OLD), read from the Worker, not the local deploy log.
+  const pending2 = JSON.parse(await readFile(pendingPath(fixture, "site-1"), "utf8")) as DeployPending;
+  expect(pending2.previous_version_id).toBe(OLD_VERSION);
+
+  await clearKill(fixture);
+  const second = await runNetworkDeploy(fixture);
+  expect(second.exitCode).toBe(0);
+  const output = second.stderr + second.stdout;
+  expect(output).not.toContain("DEPLOY_RECONCILE_UNRELATED_VERSION");
+  expect(await siteStateOf(fixture, "site-1")).toBe("live");
+});
+
+test("unchanged inputs on a fully recorded live site take the normal finish with no reset", async () => {
+  const fixture = await setupNetwork("unchanged-finish", [
+    { siteId: "site-1", state: "live", domainStatus: "configured", deployedVersionId: OLD_VERSION, openCycle: "older" },
+  ]);
+  await writePending(fixture, "site-1");
+  await mutateWorkerState(fixture, (workers) => activateVersion(workers, fixture.workerName("site-1"), NEW_VERSION, ATTEMPT));
+
+  const run = await runNetworkDeploy(fixture);
+  expect(run.exitCode).toBe(0);
+  expect(existsSync(pendingPath(fixture, "site-1"))).toBe(false);
+  expect(await siteStateOf(fixture, "site-1")).toBe("live");
+  expect(await resetEntryFor(fixture, "site-1")).toBeUndefined();
+  const ledger = await fixture.readLedger();
+  expect(deployEntriesFor(ledger, "site-1", "failed").filter((entry) => typeof entry.error === "string" && entry.error.startsWith(RESET_PREFIX))).toHaveLength(0);
+  expect(ledger.update_cycles?.[0].sites[0].state).toBe("deployed");
+  // The finish ran without a mutating wrangler call: deployments status and
+  // versions view are reads; no upload/deploy/config writes.
+  expect(await wranglerCalls(fixture, /^(deploy|versions upload|versions deploy) /)).toHaveLength(0);
+});
+
+test("a pending holder with changed inputs on a fully recorded live site is removed with nothing else written", async () => {
+  const fixture = await setupNetwork("cleanup-only", [
+    { siteId: "site-1", state: "live", domainStatus: "configured", deployedVersionId: OLD_VERSION, deployedDistHash: "current", openCycle: "older" },
+  ]);
+  // The attempt's finish already wrote the log and closed the cycle entry
+  // before dying; the holder remains. Its hashes record the attempt's inputs.
+  await writePending(fixture, "site-1");
+  await mutateWorkerState(fixture, (workers) => activateVersion(workers, fixture.workerName("site-1"), NEW_VERSION, ATTEMPT));
+  await writeDeployLog(fixture, "site-1", NEW_VERSION, await fixture.buildRecordHash("site-1"));
+  await updateNetworkLedger(fixture.ledgerPath, (ledger) => closeCycleSite(ledger, "cycle-1", "site-1", "deployed"));
+  const recordHash = await fixture.buildRecordHash("site-1");
+  await publishSnapshot(NETWORK_ID, "site-1", fixture.siteRoot("site-1"), {
+    revision: recordHash,
+    dist_tree_hash: await fixture.distHash("site-1"),
+    version_id: NEW_VERSION,
+    deployed_at: "2026-05-09T00:40:00.000Z",
+  });
+  // Inputs changed after the attempt: persona edit, rebuilt record, site at
+  // the changed dist. Dist hash stays 'current' only if the dist file is
+  // untouched — change the dist too so the republish path still holds? No:
+  // changed inputs are enough (record hash differs).
+  await writeFile(path.join(fixture.siteRoot("site-1"), "01-persona", "persona.json"), JSON.stringify({ business_name: "edited post-attempt" }));
+  await writeBuildRecord(fixture.siteRoot("site-1"), {
+    _schema_version: "1.0.0",
+    site_id: "site-1",
+    renderer_version: "1.0.0",
+    site_url: "https://site-1.net-deploy.test",
+    dist_tree_hash: await fixture.distHash("site-1"),
+    input_hashes: await currentBuildInputHashes(fixture.siteRoot("site-1")),
+    built_at: "2026-05-09T01:00:00.000Z",
+  });
+  const ledgerBefore = await readFile(fixture.ledgerPath, "utf8");
+
+  const run = await runNetworkDeploy(fixture);
+  expect(run.exitCode).toBe(0);
+  expect(existsSync(pendingPath(fixture, "site-1"))).toBe(false);
+  // Cleanup wrote nothing: ledger identical, no snapshot published, no
+  // mutating wrangler call (deployments status + versions view are reads).
+  expect(await readFile(fixture.ledgerPath, "utf8")).toBe(ledgerBefore);
+  expect(await wranglerCalls(fixture, /^(deploy|versions upload|versions deploy) /)).toHaveLength(0);
+  expect(await snapshotRevisions(fixture, "site-1")).toEqual([recordHash]);
+  const logText = await readFile(path.join(fixture.root, "network-deploy.log"), "utf8");
+  expect(logText).toContain("site-1: already_deployed");
+});
+
+test("a cleanup-only live site with no snapshot halts SNAPSHOT_SOURCE_CHANGED on the next run", async () => {
+  const fixture = await setupNetwork("cleanup-no-snapshot", [
+    { siteId: "site-1", state: "live", domainStatus: "configured", deployedVersionId: OLD_VERSION, deployedDistHash: "current", openCycle: "older" },
+  ]);
+  await writePending(fixture, "site-1");
+  await mutateWorkerState(fixture, (workers) => activateVersion(workers, fixture.workerName("site-1"), NEW_VERSION, ATTEMPT));
+  await writeDeployLog(fixture, "site-1", NEW_VERSION, await fixture.buildRecordHash("site-1"));
+  await updateNetworkLedger(fixture.ledgerPath, (ledger) => closeCycleSite(ledger, "cycle-1", "site-1", "deployed"));
+  // Sources changed outside the update loop; no snapshot exists.
+  await writeFile(path.join(fixture.siteRoot("site-1"), "01-persona", "persona.json"), JSON.stringify({ business_name: "edited post-attempt" }));
+  await writeBuildRecord(fixture.siteRoot("site-1"), {
+    _schema_version: "1.0.0",
+    site_id: "site-1",
+    renderer_version: "1.0.0",
+    site_url: "https://site-1.net-deploy.test",
+    dist_tree_hash: await fixture.distHash("site-1"),
+    input_hashes: await currentBuildInputHashes(fixture.siteRoot("site-1")),
+    built_at: "2026-05-09T01:00:00.000Z",
+  });
+
+  const first = await runNetworkDeploy(fixture);
+  expect(first.exitCode).toBe(0);
+  expect(existsSync(pendingPath(fixture, "site-1"))).toBe(false);
+
+  const second = await runNetworkDeploy(fixture);
+  expect(second.exitCode).toBe(1);
+  expect(second.stderr + second.stdout).toContain("SNAPSHOT_SOURCE_CHANGED");
+  expect(await wranglerCalls(fixture, /^(deploy|versions upload|versions deploy) /)).toHaveLength(0);
+});
+
+test("a live redeploy records previous_version_id from the active deployment, not the deploy log", async () => {
+  const fixture = await setupNetwork("prev-id-from-worker", [
+    { siteId: "site-1", state: "live", domainStatus: "configured", deployedVersionId: OLD_VERSION, openCycle: "older" },
+  ], { liveness: {}, kill_parent_after: "versions upload" });
+  // The local deploy log names a stale id; the Worker is authoritative.
+  await writeDeployLog(fixture, "site-1", "stale-log-version", await fixture.buildRecordHash("site-1"));
+
+  const run = await runNetworkDeploy(fixture);
+  expect(run.exitCode).not.toBe(0);
+  const pending = JSON.parse(await readFile(pendingPath(fixture, "site-1"), "utf8")) as DeployPending;
+  expect(pending.previous_version_id).toBe(OLD_VERSION);
+  // The pending-write gate made exactly one deployments status call for the
+  // predecessor read; reconcile loop found no holder before it.
+  expect((await wranglerCalls(fixture, /^deployments status /)).length).toBe(1);
+});
+
+test("a live site whose Worker has no deployment records previous_version_id null and reconciles under the first-publication identity", async () => {
+  const fixture = await setupNetwork("live-no-worker", [
+    { siteId: "site-1", state: "live", domainStatus: "configured", deployedVersionId: null, openCycle: "older" },
+  ], { liveness: {}, kill_parent_after: "versions upload" });
+  // A stale local deploy log must not seed the predecessor: the Worker has
+  // no deployment, so previous_version_id is null.
+  await mkdir(path.join(fixture.siteRoot("site-1"), "09-deploy"), { recursive: true });
+  await writeDeployLog(fixture, "site-1", "stale-log-version", await fixture.buildRecordHash("site-1"));
+  const run = await runNetworkDeploy(fixture);
+  expect(run.exitCode).not.toBe(0);
+  const pending = JSON.parse(await readFile(pendingPath(fixture, "site-1"), "utf8")) as DeployPending;
+  expect(pending.previous_version_id).toBeNull();
+
+  await clearKill(fixture);
+  const second = await runNetworkDeploy(fixture);
+  expect(second.exitCode).toBe(0);
+  expect(second.stderr + second.stdout).not.toContain("DEPLOY_RECONCILE_UNRELATED_VERSION");
+  expect(await siteStateOf(fixture, "site-1")).toBe("live");
 });
 
 test("recorded-id first publication reconciles; unrecorded resets and redeploys; foreign recorded id halts UNRESOLVED", async () => {

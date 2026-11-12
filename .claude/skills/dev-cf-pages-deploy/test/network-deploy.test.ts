@@ -336,6 +336,106 @@ test("run-network failed log resolves FAILED through the dispatch-context reader
 // project-wrangler leaf (brief criterion 4): the spawned network deploy runs
 // the fixture-root .bin fake, never a PATH wrangler.
 
+// rebuilt-attempt-reset: a site owes a replacement deploy while its ledger
+// holds a DEPLOY_RESET_SUPERSEDED reset entry after its last completed
+// 09-deploy entry (marker text written literally; the predicate lives in
+// update-cycle.ts and is covered there).
+const RESET_PREFIX = "DEPLOY_RESET_SUPERSEDED:";
+
+const appendDeployEntries = async (fixture: NetFixture, siteId: string, entries: { status: "completed" | "failed"; error: string | null; output_hash?: string }[]): Promise<void> => {
+  const ledger = JSON.parse(await readFile(fixture.ledgerPath, "utf8")) as { phase_log: object[] };
+  for (const entry of entries) {
+    ledger.phase_log.push({
+      phase: "09-deploy",
+      site_id: siteId,
+      started_at: "2026-05-09T02:00:00.000Z",
+      completed_at: "2026-05-09T02:01:00.000Z",
+      status: entry.status,
+      input_hash: "",
+      output_hash: entry.output_hash ?? "",
+      deliverables: [],
+      error: entry.error,
+    });
+  }
+  await writeFile(fixture.ledgerPath, JSON.stringify(ledger, null, 2));
+};
+
+test("a site owing a deploy deploys even when it is outside the affected set", async () => {
+  // Only site-2's cycle entry is open, so site-1 is not affected. site-1's
+  // reset marker still makes it a deploy candidate: it flat-deploys from
+  // domain_ready and its marker is then cleared by the completed entry.
+  const fixture = await setupNetwork("debt-outside-affected", [
+    { siteId: "site-1", state: "domain_ready", domainStatus: "configured", deployedVersionId: null },
+    { siteId: "site-2", state: "live", domainStatus: "configured", deployedVersionId: "33333333-3333-3333-3333-333333333333", openCycle: "older" },
+  ]);
+  await appendDeployEntries(fixture, "site-1", [{ status: "failed", error: RESET_PREFIX + "attempt-stuck-1" }]);
+
+  const run = await runNetworkDeploy(fixture);
+  expect(run.exitCode).toBe(0);
+  expect(await siteState(fixture, "site-1")).toBe("live");
+  const logText = await readFile(path.join(fixture.root, "network-deploy.log"), "utf8");
+  expect(logText).toContain("site-1: deployed");
+  expect(logText).toContain("site-2: deployed");
+  expect(await deployCalls(fixture, /^deploy /)).toHaveLength(1);
+  const ledger = await fixture.readLedger();
+  expect(ledger.phase_log.some((entry) => typeof entry.error === "string" && entry.error.startsWith(RESET_PREFIX))).toBe(true);
+  expect(ledger.phase_log.at(-1)?.status).toBe("completed");
+});
+
+test("a site owing a deploy is deployed even when its rebuilt dist equals the last completed deploy hash", async () => {
+  // site-1 is live at the current build with an open hash-identical cycle
+  // and a reset marker: neither the loop's already_deployed shortcut nor the
+  // hash-identical update path may skip it.
+  const fixture = await setupNetwork("debt-hash-identical", [
+    { siteId: "site-1", state: "live", domainStatus: "configured", deployedVersionId: "33333333-3333-3333-3333-333333333333", deployedDistHash: "current", openCycle: "same" },
+  ]);
+  await appendDeployEntries(fixture, "site-1", [{ status: "failed", error: RESET_PREFIX + "attempt-stuck-2" }]);
+
+  const run = await runNetworkDeploy(fixture);
+  expect(run.exitCode).toBe(0);
+  const logText = await readFile(path.join(fixture.root, "network-deploy.log"), "utf8");
+  expect(logText).toContain("site-1: deployed");
+  expect(logText).not.toContain("already_deployed");
+  // The redeploy took the live versions pipeline, not the zero-call
+  // hash-identical update.
+  expect(await deployCalls(fixture, /^versions upload /)).toHaveLength(1);
+  expect(await deployCalls(fixture, /^versions deploy /)).toHaveLength(1);
+  const ledger = await fixture.readLedger();
+  expect(ledger.update_cycles?.[0].sites[0].state).toBe("deployed");
+});
+
+test("a site owing a deploy that is not in a deployable state is reported, not deployed", async () => {
+  const fixture = await setupNetwork("debt-not-deployable", [
+    { siteId: "site-1", state: "halted", domainStatus: "configured", deployedVersionId: "33333333-3333-3333-3333-333333333333" },
+    { siteId: "site-2", state: "live", domainStatus: "configured", deployedVersionId: "44444444-4444-4444-4444-444444444444", openCycle: "older" },
+  ]);
+  await appendDeployEntries(fixture, "site-1", [{ status: "failed", error: RESET_PREFIX + "attempt-stuck-3" }]);
+
+  const run = await runNetworkDeploy(fixture);
+  expect(run.exitCode).toBe(1);
+  expect(run.stderr + run.stdout).toContain("NETWORK_INCOMPLETE");
+  const logText = await readFile(path.join(fixture.root, "network-deploy.log"), "utf8");
+  expect(logText).toContain("site-1: not_ready");
+  expect(logText).toContain("site-2: deployed");
+  // No mutating deploy call ran for the halted site's worker.
+  expect((await deployCalls(fixture, /^(deploy|versions upload|versions deploy) .*site-1/)).length).toBe(0);
+});
+
+test("a legacy DEPLOY_PENDING_RECONCILIATION entry after the last completed deploy creates no debt", async () => {
+  // A built network's old reconcile record must not start owing a deploy:
+  // the site stays already_deployed and no mutating wrangler call runs.
+  const fixture = await setupNetwork("legacy-entry-no-debt", [
+    { siteId: "site-1", state: "live", domainStatus: "configured", deployedVersionId: "33333333-3333-3333-3333-333333333333", deployedDistHash: "current" },
+  ]);
+  await appendDeployEntries(fixture, "site-1", [{ status: "failed", error: "DEPLOY_PENDING_RECONCILIATION" }]);
+
+  const run = await runNetworkDeploy(fixture);
+  expect(run.exitCode).toBe(0);
+  const logText = await readFile(path.join(fixture.root, "network-deploy.log"), "utf8");
+  expect(logText).toContain("site-1: already_deployed");
+  expect(await deployCalls(fixture, /^(deploy|versions upload|versions deploy) /)).toHaveLength(0);
+});
+
 test("network deploy runs the offline .bin wrangler, never PATH", async () => {
   const fixture = await setupNetwork("wrangler-local-bin", [
     { siteId: "site-1", state: "domain_ready", domainStatus: "configured", deployedVersionId: null },

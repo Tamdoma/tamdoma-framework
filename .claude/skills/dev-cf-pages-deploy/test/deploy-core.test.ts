@@ -437,6 +437,11 @@ test("schema halt enum matches runtime halt codes", async () => {
   const quickref = await readFile(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../kit/quickref.md"), "utf8");
   expect([...schemaEnum].sort()).toEqual([...HALT_CODES].sort());
   for (const code of HALT_CODES) expect(quickref).toContain(code);
+  // rebuilt-attempt-reset criterion 8: the reset supersedes the old halt;
+  // the code is gone from every surface.
+  expect(HALT_CODES).not.toContain("DEPLOY_RECONCILE_DIST_CHANGED");
+  expect(schemaEnum).not.toContain("DEPLOY_RECONCILE_DIST_CHANGED");
+  expect(quickref).not.toContain("DEPLOY_RECONCILE_DIST_CHANGED");
 });
 
 test("skill contract preserves deploy-mode implementation fields", async () => {

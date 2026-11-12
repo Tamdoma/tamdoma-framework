@@ -22,6 +22,7 @@ import {
   setGateIntent,
   setIdeaOutcome,
   setPlannedSlug,
+  siteOwesDeploy,
   type CycleSite,
   type IdeaOutcome,
   type UpdateCycle,
@@ -333,4 +334,93 @@ test('affectedSites still gates first deploy for never-deployed cycle entries', 
     noBaselineSite('site-3')
   ])]);
   expect(affectedSites(ledger, config)).toEqual(['site-1', 'site-2', 'site-3']);
+});
+
+// rebuilt-attempt-reset D2/D3: a site owes a replacement deploy while the
+// ledger holds a resetPendingAttempt marker after its last completed
+// 09-deploy entry. The marker text is the production value, written literally
+// so a marker-format drift fails here instead of drifting with the constant.
+const RESET_MARKER = 'DEPLOY_RESET_SUPERSEDED:attempt-7a14e99a-bd99';
+
+type DebtEntry = {
+  site_id?: string;
+  phase?: string;
+  status?: 'completed' | 'failed' | 'started' | 'skipped';
+  error?: string | null;
+};
+
+const debtLedger = (entries: DebtEntry[]): NetworkLedger => ({
+  network_id: 'n',
+  current_state: 'live',
+  sites: [],
+  phase_log: entries.map((entry, index) => ({
+    phase: entry.phase ?? '09-deploy',
+    site_id: entry.site_id ?? 'site-1',
+    started_at: '2026-05-10T00:00:' + String(index).padStart(2, '0') + 'Z',
+    completed_at: '2026-05-10T00:01:' + String(index).padStart(2, '0') + 'Z',
+    status: entry.status ?? 'failed',
+    input_hash: '',
+    output_hash: '',
+    deliverables: [],
+    error: entry.error ?? null
+  }))
+});
+
+test('siteOwesDeploy: a reset marker after the last completed deploy creates debt and only a completed entry clears it', () => {
+  // No deploy entries at all: no debt.
+  expect(siteOwesDeploy(debtLedger([]), 'site-1')).toBe(false);
+  // Marker after the last completed 09-deploy: debt.
+  expect(siteOwesDeploy(debtLedger([
+    { status: 'completed' },
+    { error: RESET_MARKER }
+  ]), 'site-1')).toBe(true);
+  // Marker with no completed entry at all still counts (first publication).
+  expect(siteOwesDeploy(debtLedger([{ error: RESET_MARKER }]), 'site-1')).toBe(true);
+  // A completed entry after the marker clears the debt.
+  expect(siteOwesDeploy(debtLedger([
+    { error: RESET_MARKER },
+    { status: 'completed' }
+  ]), 'site-1')).toBe(false);
+  // A marker left over from an earlier attempt does not re-open debt once a
+  // completed entry passed it.
+  expect(siteOwesDeploy(debtLedger([
+    { error: RESET_MARKER },
+    { status: 'completed' },
+    { status: 'completed' }
+  ]), 'site-1')).toBe(false);
+});
+
+test('siteOwesDeploy: other failed entries neither create nor clear debt, and legacy reconcile records never count', () => {
+  // Later failed 09-deploy entries of any other error do not clear the debt.
+  expect(siteOwesDeploy(debtLedger([
+    { status: 'completed' },
+    { error: RESET_MARKER },
+    { error: 'URL_SMOKE_FAILED' },
+    { error: 'DEPLOY_PENDING_RECONCILIATION' }
+  ]), 'site-1')).toBe(true);
+  // The legacy reset/reconcile-halt record alone creates no debt.
+  expect(siteOwesDeploy(debtLedger([
+    { status: 'completed' },
+    { error: 'DEPLOY_PENDING_RECONCILIATION' }
+  ]), 'site-1')).toBe(false);
+  // A bare failed entry creates no debt.
+  expect(siteOwesDeploy(debtLedger([
+    { status: 'completed' },
+    { error: 'WRANGLER_DEPLOY_FAILED' }
+  ]), 'site-1')).toBe(false);
+  // A failed entry alone creates none; the same history ending in a marker does.
+  expect(siteOwesDeploy(debtLedger([
+    { status: 'completed' },
+    { error: 'URL_SMOKE_FAILED' },
+    { error: RESET_MARKER }
+  ]), 'site-1')).toBe(true);
+  // Markers on other phases or other sites do not count.
+  expect(siteOwesDeploy(debtLedger([
+    { status: 'completed' },
+    { phase: 'site-render', error: RESET_MARKER }
+  ]), 'site-1')).toBe(false);
+  expect(siteOwesDeploy(debtLedger([
+    { status: 'completed' },
+    { site_id: 'site-2', error: RESET_MARKER }
+  ]), 'site-1')).toBe(false);
 });
