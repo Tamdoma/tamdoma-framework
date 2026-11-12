@@ -115,11 +115,11 @@ Before proceeding with the HALT protocol, verify if the missing inputs already e
    - `mode: direct`; no `phase`, `scope`, or `route`
    - `outputs.business_paths`: the exact missing record files, one entry per file
    - `inputs.records[]`: one item per file as `{path, facts: [{fact, source}], content?}`; `content` carries verbatim record text when the operator supplies it
-   - `outputs.log_path` under `/.spec/administration/logs/admin-add-business-records/`
+   - Omit `outputs.log_path`; the handoff resolver fills it on the resolved draft.
 
 **STEP 4** - Dispatch through the Skill lane (`Skill` tool, handoff path as the argument).
 
-**STEP 5** - Rerun the halted prep with a fresh handoff and a fresh `outputs.log_path`.
+**STEP 5** - Rerun the halted prep with a fresh handoff, omitting `outputs.log_path` so the resolver fills the new path.
 
 The lane is create-only: it refuses to write a file that already exists. A batch larger than one dispatch's window (guideline ~60 records, roughly one product batch) goes to a second dispatch carrying the remainder; never re-dispatch to overwrite.
 
