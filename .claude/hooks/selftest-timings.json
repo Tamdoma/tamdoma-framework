@@ -225,7 +225,6 @@
     ".claude/hooks/tests/declared-surfaces.test.ts": 46,
     ".claude/hooks/tests/validate-spec-path.test.ts": 46,
     ".claude/hooks/tests/effort-preflight.test.ts": 45,
-    ".claude/hooks/tests/verify-bun-pin.test.ts": 40,
     ".claude/hooks/tests/shared-promotion.test.ts": 39,
     ".claude/hooks/tests/context-delivery.test.ts": 37,
     ".claude/hooks/tests/close-attempt-records.test.ts": 35,
