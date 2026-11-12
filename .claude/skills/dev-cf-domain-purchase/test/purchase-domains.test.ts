@@ -776,3 +776,20 @@ test('F7: purchase and reconcile retain raw replies and earlier attempts', async
     rmSync(net.root, { recursive: true, force: true });
   }
 });
+
+test('F8: invalid archived spend logs halt before a new registration', async () => {
+  const net = makeNetwork([
+    { siteId: 'site-1', mode: 'new', state: 'approved', domainStatus: 'planned' },
+    { siteId: 'site-2', mode: 'new', state: 'domain_ready', domainStatus: 'purchased' }
+  ], { approval: { max_network_spend: 20, max_account_spend: 20 } });
+  try {
+    purchaseLog(net, 'site-2', { approval: { approved_at: NOW, approved_by: 'gate:x', registration_cost: 15, currency: 'USD' } });
+    const archive = purchaseLog(net, 'site-2', { approval: { approved_at: NOW, approved_by: 'gate:x', registration_cost: -100, currency: 'USD' } }, '08-domain', 'superseded-invoice.json');
+    const stub = registrarStub({});
+    const halt = await runHalt(net, stub, 'PURCHASE_LOG_INVALID');
+    expect(halt.context.file).toBe(archive);
+    expect(registrationPosts(stub.calls)).toEqual([]);
+  } finally {
+    rmSync(net.root, { recursive: true, force: true });
+  }
+});
