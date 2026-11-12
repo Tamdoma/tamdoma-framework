@@ -919,12 +919,12 @@ test("run-setup resolves /.spec/... handoff paths under TAMDOMA_TEST_SPEC_ROOT",
       log_path: "/.spec/logs/doctor.log",
       readiness_path: "/.spec/logs/setup-readiness.json",
       env_template_path: "/.spec/logs/setup.env.local.template",
-      operator_guidance_path: "/.spec/logs/setup-operator-guidance.md",
+      operator_guidance_path: "/.spec/development/logs/dev-cf-workers-setup/2026-01-05-setup-operator-guidance.md",
     },
   });
   const specRun = await runSetupSubprocess("/.spec/setup/doctor-spec.json", specRoot);
   expect(specRun.exitCode, specRun.stderr).toBe(0);
-  for (const relative of ["logs/doctor.log", "logs/setup-readiness.json", "logs/setup.env.local.template", "logs/setup-operator-guidance.md"]) {
+  for (const relative of ["logs/doctor.log", "logs/setup-readiness.json", "logs/setup.env.local.template", "development/logs/dev-cf-workers-setup/2026-01-05-setup-operator-guidance.md"]) {
     expect(existsSync(path.join(specRoot, relative)), relative).toBe(true);
   }
   expect(existsSync("/spec")).toBe(false);
@@ -940,7 +940,7 @@ test("run-setup resolves /.spec/... handoff paths under TAMDOMA_TEST_SPEC_ROOT",
       log_path: "/.spec/logs/doctor-abs.log",
       readiness_path: "/.spec/logs/setup-readiness-abs.json",
       env_template_path: "/.spec/logs/setup-abs.env.local.template",
-      operator_guidance_path: "/.spec/logs/setup-abs-guidance.md",
+      operator_guidance_path: "/.spec/development/logs/dev-cf-workers-setup/2026-01-05-setup-abs-guidance.md",
     },
   });
   const absRun = await runSetupSubprocess("/.spec/setup/doctor-abs.json", specRoot);

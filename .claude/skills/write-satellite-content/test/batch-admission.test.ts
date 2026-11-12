@@ -221,7 +221,7 @@ const BATCH_HANDOFF = {
   verified_inputs: ["manifest_path", "batch_assignments_path", "output_path"],
   outputs: {
     deliverable_dir: "/" + NETWORK_ROOT + "/",
-    log_path: ".spec/workspaces/seo/orchestrator/logs/admission-batch.md",
+    log_path: ".spec/workspaces/seo/logs/writing/write-satellite-batch/2026-10-21-admission-batch.md",
   },
   work: { batchId: "b1", parallel_max: 4, items: BATCH_ITEMS },
 };
