@@ -19,9 +19,8 @@
 // stderr (including any unresolved phase); exit 2 is usage.
 import { dirname, join } from 'node:path';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { repoRoot, resolveRepoPathField } from '../libraries/repo-paths/index';
+import { repoRoot, resolveInRepo, resolveRepoPathField } from '../libraries/repo-paths/index';
 import { resolveHandoffPhaseDetailed } from '../../../hooks/infrastructure/handoff-route';
-import { networkArtifactRoot, reviewEnvelopePath } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 
 const ROUTE_KINDS: Record<string, readonly string[]> = {
   'content-writing-verify': ['missing_sections', 'violations'],
@@ -207,6 +206,14 @@ export function gateReceiptDirs(
       candidates.push(dir);
     }
   };
+  // The rendered-review envelope lives at
+  // <repo>/seo/satellite-network/<network_id>/08-review/repairs.json; that
+  // canonical path is owned by reviewEnvelopePath in
+  // workspaces/seo/satellite-network/lib/network-paths.ts. This file cannot
+  // import that library: gate-repairs sits in the inject-context module
+  // graph, which runs against private copies that carry .claude/skills and
+  // .claude/hooks only, with no workspaces tree. The receipt dir is resolved
+  // here from the same segments reviewEnvelopePath joins.
   const verifyNetworkId =
     handoff.phase === 'network-review-verify' && isRecord(handoff.inputs)
       ? strField(handoff.inputs.network_id)
@@ -214,7 +221,7 @@ export function gateReceiptDirs(
   pushDir(
     verifyNetworkId === null
       ? null
-      : dirname(reviewEnvelopePath(networkArtifactRoot(verifyNetworkId))),
+      : resolveInRepo('seo', 'satellite-network', verifyNetworkId, '08-review'),
   );
   const outputs: Record<string, unknown> = handoff.outputs ?? {};
   const reportDir = strField(outputs.report_dir);
