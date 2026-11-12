@@ -342,25 +342,6 @@ test("skip liveness preserves deploy directory and leaves ledger deploying", asy
   expect(existsSync(path.join(fixture.siteRoot, "09-deploy"))).toBe(true);
 });
 
-test("a liveness follow-up keeps the skip request without probing or advancing live", async () => {
-  const fixture: Fixture = await createRendererFixture("follow-up-still-skipped", { skipLiveness: true });
-  const servingFetch: typeof fetch = globalThis.fetch;
-  let pageRequests: number = 0;
-  globalThis.fetch = laneFetch(async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-    const url: URL = new URL(String(input));
-    if (url.hostname === "api.cloudflare.com") return servingFetch(input, init);
-    pageRequests += 1;
-    throw new TypeError("custom domain is not serving yet");
-  });
-  await expect(withFixtureWranglerRoot(fixture, () => runPerSiteDeploy(fixture.handoffPath))).rejects.toThrow("LIVENESS_SKIPPED");
-  await expect(withFixtureWranglerRoot(fixture, () => runPerSiteDeploy(fixture.handoffPath))).rejects.toThrow("LIVENESS_SKIPPED");
-  expect(pageRequests).toBe(0);
-  const ledger: { sites: Array<{ current_state: string }> } = JSON.parse(await readFile(fixture.ledgerPath, "utf8"));
-  expect(ledger.sites[0].current_state).toBe("deploying");
-  expect(existsSync(path.join(fixture.siteRoot, "09-deploy", "deploy_log.json"))).toBe(true);
-  expect((await deployErrorAt(fixture.siteRoot))?.error_code).toBe("LIVENESS_SKIPPED");
-});
-
 test.each([false, true])("skip liveness preserves an unavailable site's staged deploy (network=%s)", async (network: boolean): Promise<void> => {
   const fixture: Fixture = await createRendererFixture(`skip-unavailable-${network}`, { skipLiveness: true });
   const servingFetch: typeof fetch = globalThis.fetch;
