@@ -1,0 +1,261 @@
+import { expect, test } from "bun:test";
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const CLI = new URL("./verify-form-delivery.ts", import.meta.url).pathname;
+const roots: string[] = [];
+
+const makeDist = (files: Record<string, string>): string => {
+  const root = mkdtempSync(join(tmpdir(), "form-delivery-"));
+  roots.push(root);
+  for (const [name, content] of Object.entries(files)) {
+    const target = join(root, name);
+    mkdirSync(join(target, ".."), { recursive: true });
+    writeFileSync(target, content);
+  }
+  return root;
+};
+
+process.on("exit", () => {
+  for (const root of roots) rmSync(root, { recursive: true, force: true });
+});
+
+type CliResult = { exit: number; stdout: string; report: Report };
+
+interface Report {
+  dist_root: string;
+  policy_status: "headers" | "no_headers";
+  pages: string[];
+  findings: Finding[];
+  violations: Violation[];
+  aborted_requests: string[];
+  skipped_forms: SkippedForm[];
+}
+
+interface Finding {
+  page: string;
+  form_index: number;
+  form_action: string;
+  reason: string;
+  detail: string;
+  violations: Violation[];
+}
+
+interface Violation {
+  violatedDirective: string;
+  blockedURI: string;
+}
+
+interface SkippedForm {
+  page: string;
+  form_index: number;
+  reason: string;
+}
+
+const runCli = async (distRoot?: string): Promise<CliResult> => {
+  const args = [CLI];
+  if (distRoot !== undefined) args.push(distRoot);
+  const proc = Bun.spawn(["bun", ...args], { stdout: "pipe", stderr: "pipe" });
+  const [stdout, , exit] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
+  let report: Report;
+  try {
+    report = JSON.parse(stdout) as Report;
+  } catch {
+    report = { dist_root: "", policy_status: "headers", pages: [], findings: [], violations: [], aborted_requests: [], skipped_forms: [] };
+  }
+  return { exit, stdout, report };
+};
+
+const FORM_BOTPOISON = `<html><body>
+<script async src="https://unpkg.com/@botpoison/browser"></script>
+<form method="POST" action="https://submit-form.com/lead-1" data-botpoison-public-key="pk_test_1">
+  <input type="text" name="name" required>
+  <input type="email" name="email" required>
+  <textarea name="message" required></textarea>
+  <button type="submit">Send</button>
+</form></body></html>`;
+
+const FORM_PLAIN = `<html><body>
+<form method="POST" action="https://submit-form.com/lead-1">
+  <input type="text" name="name" required>
+  <input type="email" name="email" required>
+  <button type="submit">Send</button>
+</form></body></html>`;
+
+// Criterion 1: the #587 shape — connect-src omits api.botpoison.com while the
+// page's form uses the SDK. Reported blocked: the #587 site blocked unpkg via
+// script-src too; the design names "a page's form uses the Botpoison SDK" +
+// connect-src gap as the reproduction, so script-src keeps unpkg allowed.
+const HEADERS_587 = `/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://unpkg.com; connect-src 'self'; img-src 'self' data:`;
+
+const HEADERS_GRANTED = `/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://unpkg.com; connect-src 'self' https://api.botpoison.com; img-src 'self' data:`;
+
+test("c1: connect-src without api.botpoison.com fails naming page, form, directive and blocked URL", async () => {
+  const dist = makeDist({ "index.html": FORM_BOTPOISON, "_headers": HEADERS_587 });
+  const { exit, report } = await runCli(dist);
+  expect(exit).toBe(1);
+  const finding = report.findings[0];
+  expect(finding).toBeDefined();
+  expect(finding.page).toBe("/");
+  expect(finding.form_action).toBe("https://submit-form.com/lead-1");
+  expect(finding.violations.some((v) => v.violatedDirective.includes("connect-src") && v.blockedURI.includes("api.botpoison.com"))).toBe(true);
+});
+
+test("c1: connect-src granting api.botpoison.com exits 0 after exactly one POST to the action carrying _botpoison", async () => {
+  const dist = makeDist({ "index.html": FORM_BOTPOISON, "_headers": HEADERS_GRANTED });
+  const { exit, report } = await runCli(dist);
+  expect(exit).toBe(0);
+  expect(report.findings).toEqual([]);
+});
+
+test("c2: form-action block is a distinct finding", async () => {
+  const dist = makeDist({
+    "index.html": FORM_PLAIN,
+    "_headers": "/*\n  Content-Security-Policy: default-src 'self'; form-action 'self'",
+  });
+  const { exit, report } = await runCli(dist);
+  expect(exit).toBe(1);
+  expect(report.findings.some((f) => f.reason === "form_action_blocked" || f.violations.some((v) => v.violatedDirective.includes("form-action")))).toBe(true);
+});
+
+const FORM_NO_POST = `<html><body>
+<form id="f" method="POST" action="https://submit-form.com/lead-1">
+  <input type="text" name="name" required>
+  <button type="submit">Send</button>
+</form>
+<script>document.getElementById("f").addEventListener("submit", (e) => { e.preventDefault(); });</script>
+</body></html>`;
+
+test("c2: a submit that sends no POST is a distinct finding", async () => {
+  const dist = makeDist({ "index.html": FORM_NO_POST });
+  const { exit, report } = await runCli(dist);
+  expect(exit).toBe(1);
+  expect(report.findings[0]?.reason).toBe("no_post");
+});
+
+const FORM_TWO_POSTS = `<html><body>
+<form id="f" method="POST" action="https://submit-form.com/lead-1">
+  <input type="text" name="name" required>
+  <button type="submit">Send</button>
+</form>
+<script>
+document.getElementById("f").addEventListener("submit", () => {
+  fetch("https://submit-form.com/shadow", { method: "POST", body: "x=1" });
+});
+</script>
+</body></html>`;
+
+test("c2: a submit that sends two POSTs is a distinct finding", async () => {
+  const dist = makeDist({ "index.html": FORM_TWO_POSTS });
+  const { exit, report } = await runCli(dist);
+  expect(exit).toBe(1);
+  expect(report.findings[0]?.reason).toBe("multiple_posts");
+});
+
+const FORM_WRONG_ACTION = `<html><body>
+<form id="f" method="POST" action="https://submit-form.com/lead-1">
+  <input type="text" name="name" required>
+  <button type="submit">Send</button>
+</form>
+<script>
+document.getElementById("f").addEventListener("submit", (e) => {
+  e.preventDefault();
+  fetch("https://submit-form.com/elsewhere", { method: "POST", body: "x=1" });
+});
+</script>
+</body></html>`;
+
+test("c2: a POST to a URL other than the form action is a distinct finding", async () => {
+  const dist = makeDist({ "index.html": FORM_WRONG_ACTION });
+  const { exit, report } = await runCli(dist);
+  expect(exit).toBe(1);
+  expect(report.findings[0]?.reason).toBe("wrong_action");
+});
+
+test("c2: a Botpoison form whose SDK script is blocked posts without _botpoison and is a distinct finding", async () => {
+  const dist = makeDist({
+    "index.html": FORM_BOTPOISON,
+    "_headers": "/*\n  Content-Security-Policy: default-src 'self'; script-src 'self'; connect-src 'self' https://api.botpoison.com",
+  });
+  const { exit, report } = await runCli(dist);
+  expect(exit).toBe(1);
+  const finding = report.findings[0];
+  expect(finding?.reason).toBe("missing_botpoison_field");
+});
+
+const FORM_UNFILLABLE = `<html><body>
+<form method="POST" action="https://submit-form.com/lead-1">
+  <input type="text" name="pin" required disabled>
+  <button type="submit" disabled>Send</button>
+</form></body></html>`;
+
+test("c2: an in-scope form it cannot fill and submit is a distinct finding", async () => {
+  const dist = makeDist({ "index.html": FORM_UNFILLABLE });
+  const { exit, report } = await runCli(dist);
+  expect(exit).toBe(1);
+  expect(report.findings[0]?.reason).toBe("unfillable");
+});
+
+test("c2: GET forms and file-input forms are listed as out of scope and do not fail", async () => {
+  const dist = makeDist({
+    "index.html": `<html><body>
+<form method="GET" action="https://submit-form.com/search"><input type="text" name="q"></form>
+<form method="POST" action="https://submit-form.com/upload" enctype="multipart/form-data"><input type="file" name="doc"></form>
+</body></html>`,
+  });
+  const { exit, report } = await runCli(dist);
+  expect(exit).toBe(0);
+  expect(report.skipped_forms.length).toBe(2);
+  expect(report.skipped_forms.map((f) => f.reason).sort()).toEqual(["file_input", "get_method"]);
+});
+
+test("c2: a CSP violation on a page whose forms deliver is reported and does not fail", async () => {
+  const dist = makeDist({
+    "index.html": `<html><body><img src="data:image/png;base64,iVBORw0KGgo=">${FORM_PLAIN}</body></html>`,
+    "_headers": "/*\n  Content-Security-Policy: default-src 'self'; img-src 'self'; connect-src 'self' https://api.botpoison.com; script-src 'self' https://unpkg.com",
+  });
+  const { exit, report } = await runCli(dist);
+  expect(exit).toBe(0);
+  expect(report.violations.length).toBeGreaterThan(0);
+});
+
+test("c2: a CSP violation on a page with no form is reported and does not fail", async () => {
+  const dist = makeDist({
+    "index.html": `<html><body><p>hi</p></body></html>`,
+    "about/index.html": `<html><body><img src="data:image/png;base64,iVBORw0KGgo="></body></html>`,
+    "_headers": "/*\n  Content-Security-Policy: default-src 'self'; img-src 'self'",
+  });
+  const { exit, report } = await runCli(dist);
+  expect(exit).toBe(0);
+  expect(report.violations.length).toBeGreaterThan(0);
+  expect(report.findings).toEqual([]);
+});
+
+test("c2: a dist with no _headers runs with no policy and the report says so", async () => {
+  const dist = makeDist({ "index.html": FORM_PLAIN });
+  const { exit, report } = await runCli(dist);
+  expect(exit).toBe(0);
+  expect(report.policy_status).toBe("no_headers");
+});
+
+test("c3: no request leaves the machine — SDK, botpoison API and submit-form are answered by the check; other external requests are aborted and listed", async () => {
+  const dist = makeDist({
+    "index.html": `<html><body>
+<img src="https://www.googletagmanager.com/gtm.js">
+<script async src="https://unpkg.com/@botpoison/browser"></script>
+${FORM_BOTPOISON.match(/<form[\s\S]*<\/form>/)?.[0] ?? ""}
+</body></html>`,
+    "_headers": HEADERS_GRANTED,
+  });
+  const { exit, report } = await runCli(dist);
+  expect(exit).toBe(0);
+  expect(report.aborted_requests).toContain("https://www.googletagmanager.com/gtm.js");
+});
+
+test("cli: usage exit 2 without a dist argument", async () => {
+  const { exit } = await runCli();
+  expect(exit).toBe(2);
+});
