@@ -321,6 +321,8 @@ function sessionLogName(ctx: CaptureCtx, label: string): string {
 
 const STUB_SEAM: OfflineCloudflare = {
   bin_dir: path.join(os.tmpdir(), 'cadence-capture-no-seam'),
+  wrangler_path: '',
+  wrangler_hidden_path: '',
   preload_path: '',
   calls_path: '',
   state_path: '',

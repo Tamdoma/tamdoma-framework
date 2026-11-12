@@ -1,6 +1,7 @@
 import { ResolvedCloudflareAccount, WranglerInvocation } from "./contracts";
 import { HaltCode, halt } from "./halt-codes";
 import { redact } from "../../../_shared/libraries/secret-env";
+import { resolveWrangler, wranglerBin, wranglerRoot } from "../../../_shared/libraries/wrangler-bin";
 
 export type WranglerRunner = {
   invocations: WranglerInvocation[];
@@ -11,6 +12,9 @@ export type WranglerRunner = {
 const quotaExhausted = (value: string): boolean =>
   /quota|too many pages projects|project limit/i.test(value);
 
+// Every wrangler spawn resolves the pinned project-local binary at
+// <repoRoot>/node_modules/.bin/wrangler; PATH is never consulted for the
+// binary itself (dry run does not touch the filesystem at all).
 export const createWranglerRunner = (account: ResolvedCloudflareAccount, dryRun: boolean): WranglerRunner => {
   const invocations: WranglerInvocation[] = [];
   const envVarsUsed = ["PATH", "CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"];
@@ -22,7 +26,7 @@ export const createWranglerRunner = (account: ResolvedCloudflareAccount, dryRun:
     }
     const started = performance.now();
     const proc = Bun.spawn({
-      cmd: ["wrangler", ...args],
+      cmd: [wranglerBin(wranglerRoot()), ...args],
       env: {
         PATH: process.env.PATH,
         CLOUDFLARE_API_TOKEN: account.resolved_api_token,
@@ -93,13 +97,14 @@ export const parseWranglerVersion = (stdout: string): string => {
 };
 
 export const assertWranglerVersion = async (expected: string): Promise<void> => {
-  const proc = Bun.spawn({ cmd: ["wrangler", "--version"], stdout: "pipe", stderr: "pipe", env: { PATH: process.env.PATH } });
-  const [stdout, stderr, exitCode] = await Promise.all([
-    new Response(proc.stdout).text(),
-    new Response(proc.stderr).text(),
-    proc.exited,
-  ]);
-  if (exitCode !== 0) halt("WRANGLER_VERSION_MISMATCH", redact(stderr || stdout), "validation/preflight", { exit_code: exitCode });
-  const actual = parseWranglerVersion(stdout);
-  if (actual !== expected) halt("WRANGLER_VERSION_MISMATCH", `expected ${expected}, got ${actual}`, "validation/preflight", { expected, actual });
+  const probe = await resolveWrangler({ root: wranglerRoot(), expected, env: { PATH: process.env.PATH } });
+  if (probe.status === "missing") {
+    halt("WRANGLER_NOT_INSTALLED", `project-local wrangler not found at ${probe.bin}; run bun install --frozen-lockfile`, "validation/preflight", { wrangler_bin: probe.bin });
+  }
+  if (probe.status === "failed") {
+    halt("WRANGLER_VERSION_MISMATCH", redact(probe.stderr || `wrangler --version exited ${probe.exitCode}`), "validation/preflight", { exit_code: probe.exitCode });
+  }
+  if (probe.status === "mismatch") {
+    halt("WRANGLER_VERSION_MISMATCH", `expected ${expected}, got ${probe.reported}`, "validation/preflight", { expected, actual: probe.reported });
+  }
 };

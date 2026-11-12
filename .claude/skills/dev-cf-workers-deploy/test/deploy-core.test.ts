@@ -7360,8 +7360,17 @@ describe("go-live preflight gates", () => {
       await goLiveHandoffMode(fixture, mode);
       clientCalls.count = 0;
 
-      await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), neverCalledClient()))
-        .rejects.toMatchObject({ code: "WRANGLER_VERSION_MISMATCH", phase: "validation/preflight" });
+      const pin = (await readFile(path.join(WRANGLER_STD_PIN), "utf8")).trim();
+      let versionError: unknown;
+      try {
+        await runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), neverCalledClient());
+      } catch (error) {
+        versionError = error;
+      }
+      expect(versionError).toMatchObject({ code: "WRANGLER_VERSION_MISMATCH", phase: "validation/preflight" });
+      // Byte-exact (project-wrangler criterion 5): preflight wording holds as
+      // the shared resolver takes over.
+      expect((versionError as Error).message).toBe("WRANGLER_VERSION_MISMATCH: expected " + pin + ", got 0.0.0");
       expect(clientCalls.count).toBe(0);
     },
   );

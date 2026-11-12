@@ -1,21 +1,15 @@
 #!/usr/bin/env bash
-# Live-run wrangler kill shim (plan D8): resolves the real wrangler on PATH
-# after its own directory, forwards identical arguments, and kills its parent
-# only when the subcommand is "versions deploy" and it exits 0.
+# Live-run wrangler kill shim (plan D8, project-wrangler swap): installed in
+# place of the consumer's real node_modules/.bin/wrangler for one session, it
+# runs the real binary parked beside it as ./wrangler.real, forwards identical
+# arguments, and kills its parent only when the subcommand is
+# "versions deploy" and it exits 0.
 set -u
 
 SELF_DIR="$(cd "$(dirname "$0")" && pwd)"
-REAL=""
-IFS=':' read -ra DIRS <<< "$PATH"
-for dir in "${DIRS[@]}"; do
-  [ -n "$dir" ] || continue
-  if [ "$dir" != "$SELF_DIR" ] && [ -x "$dir/wrangler" ]; then
-    REAL="$dir/wrangler"
-    break
-  fi
-done
-if [ -z "$REAL" ]; then
-  echo "wrangler-kill-shim: real wrangler not found on PATH" >&2
+REAL="$SELF_DIR/wrangler.real"
+if [ ! -x "$REAL" ]; then
+  echo "wrangler-kill-shim: parked real wrangler missing at $REAL" >&2
   exit 127
 fi
 

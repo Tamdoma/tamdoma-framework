@@ -563,7 +563,11 @@ test("emdash preflight halts WRANGLER_VERSION_MISMATCH on the wrong project-loca
   installSpawnStub([], undefined, (recorded) => ({ ...recorded, stdout: "wrangler 0.0.1\n" }));
   const halt = await captureHalt(() => runEmdashPreflight(happyPreflightClient(), preflightAccount(), projectRoot));
   expect(halt.code).toBe("WRANGLER_VERSION_MISMATCH");
-  expect(halt.context.expected).toBe((await readFile(EMDASH_WRANGLER_PIN_PATH, "utf8")).trim());
+  const pin = (await readFile(EMDASH_WRANGLER_PIN_PATH, "utf8")).trim();
+  // Byte-exact (project-wrangler criterion 5).
+  expect(halt.message).toBe("WRANGLER_VERSION_MISMATCH: expected " + pin + ", got 0.0.1");
+  expect(halt.context.expected).toBe(pin);
+  expect(halt.context.actual).toBe("0.0.1");
 });
 
 test("emdash preflight passes with paid plans, enabled sender, secrets and the pinned wrangler", async () => {
@@ -612,7 +616,29 @@ test("wrangler runner halts WRANGLER_NOT_INSTALLED before spawn when the binary 
   const runner = createWranglerRunner(REST_ACCOUNT, false, projectRoot);
   const halt = await captureHalt(() => runner.json(["deploy"], "validation/test"));
   expect(halt.code).toBe("WRANGLER_NOT_INSTALLED");
+  // Byte-exact (project-wrangler criterion 5): the workers lane keeps its
+  // message as the shared resolver takes over the binary path.
+  expect(halt.message).toBe(
+    "WRANGLER_NOT_INSTALLED: project-local wrangler not found at " +
+      path.join(projectRoot, "node_modules", ".bin", "wrangler") +
+      "; add wrangler to the project devDependencies and install",
+  );
   expect(halt.context.wrangler_bin).toBe(path.join(projectRoot, "node_modules", ".bin", "wrangler"));
+  expect(spawnCalls).toHaveLength(0);
+});
+
+test("preflight halts WRANGLER_NOT_INSTALLED byte-identically when the binary is missing", async () => {
+  const projectRoot = await copyFixtureTree("runner-no-bin");
+  const spawnCalls: SpawnCall[] = [];
+  installSpawnStub(spawnCalls);
+  const halt = await captureHalt(() => runEmdashPreflight(happyPreflightClient(), preflightAccount(), projectRoot));
+  expect(halt.code).toBe("WRANGLER_NOT_INSTALLED");
+  // Byte-exact (project-wrangler criterion 5).
+  expect(halt.message).toBe(
+    "WRANGLER_NOT_INSTALLED: project-local wrangler not found at " +
+      path.join(projectRoot, "node_modules", ".bin", "wrangler") +
+      "; add wrangler to the project devDependencies and install",
+  );
   expect(spawnCalls).toHaveLength(0);
 });
 

@@ -582,8 +582,8 @@ test("pending first deployment whose Worker was never created reconciles through
   // Real 4.54.0 answers deployments status on a missing Worker with code
   // 10007; readActiveDeployment must treat it as absent, not as a failure.
   const status = await Bun.spawn({
-    cmd: ["wrangler", "deployments", "status", "--name", fixture.workerName("site-1"), "--json"],
-    env: { ...process.env, PATH: fixture.offline.bin_dir + ":" + process.env.PATH },
+    cmd: [fixture.offline.wrangler_path, "deployments", "status", "--name", fixture.workerName("site-1"), "--json"],
+    env: { ...process.env },
     stdout: "pipe",
     stderr: "pipe",
   });

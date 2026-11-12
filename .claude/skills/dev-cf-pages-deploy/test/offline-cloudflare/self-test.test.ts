@@ -29,7 +29,6 @@ const install = async (name: string, controls: OfflineControls = noKill): Promis
 
 const envFor = (installed: OfflineCloudflare, extra: Record<string, string> = {}): Record<string, string> => ({
   ...process.env,
-  PATH: installed.bin_dir + ":" + process.env.PATH,
   CLOUDFLARE_API_TOKEN: "test-token",
   CLOUDFLARE_ACCOUNT_ID: "acc-1",
   ...extra,
@@ -37,7 +36,7 @@ const envFor = (installed: OfflineCloudflare, extra: Record<string, string> = {}
 
 const wrangler = async (installed: OfflineCloudflare, args: string[], extra: Record<string, string> = {}) => {
   const proc = Bun.spawn({
-    cmd: ["wrangler", ...args],
+    cmd: [installed.wrangler_path, ...args],
     env: envFor(installed, extra),
     stdout: "pipe",
     stderr: "pipe",
@@ -246,7 +245,7 @@ describe("offline cloudflare seam", () => {
     // kills the helper, which must never print its survival marker.
     const helperPath = await writeProbe(join(installed.bin_dir, ".."), [
       'const run = async (args) => {',
-      '  const p = Bun.spawn({ cmd: ["wrangler", ...args], env: { ...process.env }, stdout: "pipe", stderr: "pipe" });',
+      '  const p = Bun.spawn({ cmd: [process.env.WRANGLER_PATH, ...args], env: { ...process.env }, stdout: "pipe", stderr: "pipe" });',
       '  const [stdout, code] = await Promise.all([new Response(p.stdout).text(), p.exited]);',
       "  return { stdout, code };",
       "};",
@@ -256,7 +255,7 @@ describe("offline cloudflare seam", () => {
       'const dep = await run(["versions", "deploy", id + "@100%", "--name", "net-worker-1", "--yes", "--message", "killed-attempt"]);',
       'console.log("helper-survived-deploy", dep.code);',
     ].join("\n"));
-    const proc = Bun.spawn({ cmd: ["bun", helperPath], env: envFor(installed), stdout: "pipe", stderr: "pipe" });
+    const proc = Bun.spawn({ cmd: ["bun", helperPath], env: envFor(installed, { WRANGLER_PATH: installed.wrangler_path }), stdout: "pipe", stderr: "pipe" });
     const [stdout, stderr, exitCode] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
     if (stderr.trim().length > 0) console.error("helper stderr:", stderr);
     expect(stdout).toContain("upload 0");

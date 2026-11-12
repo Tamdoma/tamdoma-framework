@@ -357,19 +357,22 @@ export const setupNetwork = async (
 
 export type RunResult = { exitCode: number; stdout: string; stderr: string };
 
-export const runNetworkDeploy = async (fixture: NetFixture): Promise<RunResult> => {
+export const runNetworkDeploy = async (fixture: NetFixture, extraEnv: Record<string, string> = {}): Promise<RunResult> => {
   const proc = Bun.spawn({
     cmd: ["bun", "--preload", fixture.offline.preload_path, RUN_NETWORK_SCRIPT, fixture.handoffPath],
     cwd: REPO_ROOT,
     env: {
       ...process.env,
-      PATH: fixture.offline.bin_dir + ":" + (process.env.PATH ?? ""),
+      // CLAUDE_PROJECT_DIR binds repoRoot() to the offline root, whose
+      // node_modules/.bin/wrangler holds the fake (the env branch wins for
+      // a non-git dir); PATH carries no wrangler bin_dir anymore.
+      CLAUDE_PROJECT_DIR: path.join(fixture.offline.bin_dir, ".."),
       TAMDOMA_TEST_SPEC_ROOT: fixture.specRoot,
-      CLAUDE_PROJECT_DIR: REPO_ROOT,
       CF_TEST_ACCOUNT_ID: "acc-1",
       CF_TEST_API_TOKEN: "test-token",
       CF_TEST_ACCOUNT_ID_B: "acc-2",
       CF_TEST_API_TOKEN_B: "test-token-b",
+      ...extraEnv,
     },
     stdout: "pipe",
     stderr: "pipe",

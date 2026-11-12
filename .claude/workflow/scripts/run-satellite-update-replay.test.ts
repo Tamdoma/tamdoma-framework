@@ -6,6 +6,8 @@
  */
 
 import { describe, expect, test } from 'bun:test';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
+import * as os from 'os';
 import {
   compareCheckpoints,
   type CheckpointRun,
@@ -279,6 +281,8 @@ import type { SatelliteNetworkConfig } from '../../workspaces/seo/satellite-netw
 
 const seam: OfflineCloudflare = {
   bin_dir: '/seam/bin',
+  wrangler_path: '/seam/node_modules/.bin/wrangler',
+  wrangler_hidden_path: '/seam/node_modules/.bin/wrangler.seam-hidden',
   preload_path: '/seam/preload.ts',
   calls_path: '/seam/calls.jsonl',
   state_path: '/seam/state.json',
@@ -424,5 +428,103 @@ describe('final receipt', () => {
     const result = finalReceiptRows(receiptWith(rows), (rel) => !rel.startsWith('live/live-run'));
     expect(result.failure).toBeNull();
     expect(result.rows.find((row) => row.criterion === 'AC9')).toEqual({ criterion: 'AC9', status: 'skipped', evidence: ['live/skip.json'] });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// project-wrangler leaf (brief criterion 4): stageLive swaps the seam stub
+// for the consumer's real pinned wrangler, probes it through the shared
+// resolver (never PATH), and the kill-shim swap preserves that real binary
+// across the killed deploy session.
+// ---------------------------------------------------------------------------
+
+import {
+  assertLiveWrangler,
+  installLiveKillShim,
+  prepareLiveWrangler,
+  restoreLiveWrangler,
+} from './run-satellite-update-replay';
+
+const KILL_SHIM_REL = '.claude/workflow/scripts/fixtures/satellite-update-replay/wrangler-kill-shim';
+const WRANGLER_VERSION_FILE = '.claude/skills/dev-cf-pages-deploy/data/wrangler-version.txt';
+
+const writeWrangler = (file: string, version: string): void => {
+  writeFileSync(file, '#!/usr/bin/env sh\nprintf "wrangler %s\\n" "' + version + '"\n');
+  chmodSync(file, 0o755);
+};
+
+// A consumer after materialize: the seam stub sits at .bin/wrangler and the
+// real pinned binary waits at .bin/wrangler.seam-hidden.
+const fakeConsumer = (name: string, opts: { version?: string; stubOnly?: boolean; none?: boolean } = {}): { root: string; binDir: string; cleanup: () => void } => {
+  const root = mkdtempSync(path.join(os.tmpdir(), 'stage-live-' + name + '-'));
+  const versionFile = path.join(root, WRANGLER_VERSION_FILE);
+  mkdirSync(path.dirname(versionFile), { recursive: true });
+  writeFileSync(versionFile, '4.54.0\n');
+  const binDir = path.join(root, 'node_modules', '.bin');
+  mkdirSync(binDir, { recursive: true });
+  if (opts.none !== true) {
+    writeWrangler(path.join(binDir, 'wrangler'), 'stub-seam');
+    if (opts.stubOnly !== true) writeWrangler(path.join(binDir, 'wrangler.seam-hidden'), opts.version ?? '4.54.0');
+  }
+  const killShimDir = path.join(root, path.dirname(KILL_SHIM_REL));
+  mkdirSync(killShimDir, { recursive: true });
+  writeFileSync(path.join(root, KILL_SHIM_REL), '#!/usr/bin/env sh\n# wrangler-kill-shim test copy\nexit 0\n');
+  return { root, binDir, cleanup: () => rmSync(root, { recursive: true, force: true }) };
+};
+
+const decoyPath = (root: string): { livePath: string; marker: string } => {
+  const dir = path.join(root, 'decoy-bin');
+  mkdirSync(dir, { recursive: true });
+  const marker = path.join(root, 'decoy-was-called');
+  const decoy = path.join(dir, 'wrangler');
+  writeFileSync(decoy, '#!/usr/bin/env sh\necho decoy > "' + marker + '"\nexit 42\n');
+  chmodSync(decoy, 0o755);
+  return { livePath: dir + ':' + process.env.PATH, marker };
+};
+
+describe('stageLive wrangler probe (project-wrangler C4)', () => {
+  test('prepare swaps the stub for the real binary, which resolves under a decoy PATH', async () => {
+    const consumer = fakeConsumer('ok');
+    const evidence = mkdtempSync(path.join(os.tmpdir(), 'stage-live-ev-'));
+    prepareLiveWrangler(consumer.root, evidence);
+    const { livePath, marker } = decoyPath(consumer.root);
+    await assertLiveWrangler(consumer.root, livePath);
+    expect(existsSync(marker)).toBe(false);
+    expect(existsSync(path.join(consumer.binDir, 'wrangler.seam-hidden'))).toBe(false);
+    expect(existsSync(path.join(evidence, 'wrangler.seam-stub'))).toBe(true);
+    rmSync(evidence, { recursive: true, force: true });
+    consumer.cleanup();
+  });
+
+  test('fails AC9 on a missing binary', async () => {
+    const consumer = fakeConsumer('missing', { none: true });
+    await expect(assertLiveWrangler(consumer.root, '/usr/bin')).rejects.toBeInstanceOf(ReplayFailure);
+    consumer.cleanup();
+  });
+
+  test('fails AC9 on a version mismatch', async () => {
+    const consumer = fakeConsumer('mismatch', { version: '9.9.9' });
+    const evidence = mkdtempSync(path.join(os.tmpdir(), 'stage-live-ev-'));
+    prepareLiveWrangler(consumer.root, evidence);
+    await expect(assertLiveWrangler(consumer.root, '/usr/bin')).rejects.toBeInstanceOf(ReplayFailure);
+    rmSync(evidence, { recursive: true, force: true });
+    consumer.cleanup();
+  });
+
+  test('kill-shim swap restores the real binary byte-identically', () => {
+    const consumer = fakeConsumer('swap');
+    const evidence = mkdtempSync(path.join(os.tmpdir(), 'kill-shim-ev-'));
+    prepareLiveWrangler(consumer.root, evidence);
+    const bin = path.join(consumer.binDir, 'wrangler');
+    const before = readFileSync(bin);
+    const install = installLiveKillShim(consumer.root);
+    expect(readFileSync(bin, 'utf8')).toContain('wrangler-kill-shim');
+    expect(install.realPath).toBe(path.join(consumer.binDir, 'wrangler.real'));
+    expect(readFileSync(install.realPath)).toEqual(before);
+    restoreLiveWrangler(consumer.root, install);
+    expect(existsSync(install.realPath)).toBe(false);
+    expect(readFileSync(bin)).toEqual(before);
+    rmSync(evidence, { recursive: true, force: true });
+    consumer.cleanup();
   });
 });

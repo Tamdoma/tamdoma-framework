@@ -332,3 +332,25 @@ test("run-network failed log resolves FAILED through the dispatch-context reader
   expect(facts.outcome).toBe("FAILED");
   expect(facts.coverage).toEqual({ kind: "complete" });
 });
+
+// project-wrangler leaf (brief criterion 4): the spawned network deploy runs
+// the fixture-root .bin fake, never a PATH wrangler.
+
+test("network deploy runs the offline .bin wrangler, never PATH", async () => {
+  const fixture = await setupNetwork("wrangler-local-bin", [
+    { siteId: "site-1", state: "domain_ready", domainStatus: "configured", deployedVersionId: null },
+  ]);
+  const decoyDir = path.join(fixture.root, "decoy-bin");
+  const decoyMarker = path.join(fixture.root, "decoy-was-called");
+  const decoy = path.join(decoyDir, "wrangler");
+  const { mkdir, writeFile, chmod } = await import("fs/promises");
+  await mkdir(decoyDir, { recursive: true });
+  await writeFile(decoy, `#!/usr/bin/env sh\necho decoy > "${decoyMarker}"\nexit 42\n`);
+  await chmod(decoy, 0o755);
+  const stripped = (process.env.PATH ?? "").split(path.delimiter).filter((dir) => dir !== "" && !existsSync(path.join(dir, "wrangler")));
+  const run = await runNetworkDeploy(fixture, { PATH: [decoyDir, ...stripped].join(path.delimiter) });
+  expect(run.exitCode).toBe(0);
+  expect(await siteState(fixture, "site-1")).toBe("live");
+  expect((await deployCalls(fixture, /--version/)).length).toBeGreaterThan(0);
+  expect(existsSync(decoyMarker)).toBe(false);
+});

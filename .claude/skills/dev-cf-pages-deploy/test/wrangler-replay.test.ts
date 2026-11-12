@@ -51,7 +51,6 @@ const install = async (name: string, w: OfflineWorld = world, controls: OfflineC
 
 const envFor = (installed: OfflineCloudflare, extra: Record<string, string> = {}): Record<string, string> => ({
   ...process.env,
-  PATH: installed.bin_dir + ":" + process.env.PATH,
   CLOUDFLARE_API_TOKEN: "test-token",
   CLOUDFLARE_ACCOUNT_ID: "acc-1",
   ...extra,
@@ -59,7 +58,7 @@ const envFor = (installed: OfflineCloudflare, extra: Record<string, string> = {}
 
 const wrangler = async (installed: OfflineCloudflare, args: string[], extra: Record<string, string> = {}) => {
   const proc = Bun.spawn({
-    cmd: ["wrangler", ...args],
+    cmd: [installed.wrangler_path, ...args],
     env: envFor(installed, extra),
     stdout: "pipe",
     stderr: "pipe",
@@ -75,10 +74,9 @@ const wrangler = async (installed: OfflineCloudflare, args: string[], extra: Rec
 const shimWrangler = async (args: string[], extra: Record<string, string> = {}) => {
   const fixture = await createFixture("shim-spawn");
   const proc = Bun.spawn({
-    cmd: ["wrangler", ...args],
+    cmd: [join(fixture.binDir, "wrangler"), ...args],
     env: {
       ...process.env,
-      PATH: fixture.binDir + ":" + process.env.PATH,
       CLOUDFLARE_API_TOKEN: "test-token",
       CLOUDFLARE_ACCOUNT_ID: "acc-1",
       ...extra,

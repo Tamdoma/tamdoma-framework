@@ -277,6 +277,7 @@
     "astro": "^7.3.3",
     "emdash": "1.0.1",
     "lighthouse": "12.8.2",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "wrangler": "4.54.0"
   }
 }

@@ -1,8 +1,10 @@
 // Offline Cloudflare seam (design "Offline Cloudflare seam", plan D5).
 // installOfflineCloudflare writes three things under <root>:
-//   bin/wrangler      - executable stub answering the wrangler 4.54.0 CLI
-//                       surface deploy uses (--version, whoami --json, deploy,
-//                       versions upload|deploy|view, deployments status, delete)
+//   node_modules/.bin/wrangler - executable stub answering the wrangler 4.54.0
+//                       CLI surface deploy uses (--version, whoami --json,
+//                       deploy, versions upload|deploy|view, deployments
+//                       status, delete); production resolves it as
+//                       <repoRoot()>/node_modules/.bin/wrangler
 //   preload.ts        - Bun preload registering CloudflareTransport under
 //                       Symbol.for('tamdoma.cloudflare.transport') and replacing
 //                       globalThis.fetch so every non-local request is answered
@@ -11,12 +13,15 @@
 //   controls.json     - liveness answers + kill_parent_after, reread per call
 //   calls.jsonl       - every wrangler argv, fetch request and dns call
 //
-// Consumers put bin_dir first on PATH (wrangler-runner spawns bare "wrangler")
-// and pass --preload <preload_path> as argv to spawned bun processes.
+// bin_dir no longer carries wrangler: production spawns the absolute
+// <root>/node_modules/.bin/wrangler, so the seam root (or the optional
+// wranglerRoot) must be what the spawned process resolves as its repo root
+// (CLAUDE_PROJECT_DIR binding for spawned runs). bin_dir still holds the
+// replay driver's bun shim. Tests and probes spawn wrangler_path directly.
 // There is no env flag in production code: with no preload, cloudflareTransport()
 // is the real transport.
 
-import { chmod, mkdir, readFile, writeFile } from "fs/promises";
+import { chmod, mkdir, readFile, rename, writeFile } from "fs/promises";
 import { existsSync } from "fs";
 import { join } from "path";
 import type { OfflineAnswer } from "../_helpers/wrangler-replay";
@@ -37,6 +42,8 @@ export interface OfflineControls {
 
 export interface OfflineCloudflare {
   bin_dir: string;
+  wrangler_path: string;
+  wrangler_hidden_path: string;
   preload_path: string;
   calls_path: string;
   state_path: string;
@@ -247,7 +254,7 @@ const writeJson = async (filePath: string, value: object): Promise<void> => {
   await writeFile(filePath, JSON.stringify(value, null, 2) + "\n");
 };
 
-export const installOfflineCloudflare = async (root: string, world: OfflineWorld, controls: OfflineControls): Promise<OfflineCloudflare> => {
+export const installOfflineCloudflare = async (root: string, world: OfflineWorld, controls: OfflineControls, wranglerRoot: string = root): Promise<OfflineCloudflare> => {
   const bin_dir = join(root, "bin");
   const preload_path = join(root, "preload.ts");
   const calls_path = join(root, "calls.jsonl");
@@ -282,16 +289,25 @@ export const installOfflineCloudflare = async (root: string, world: OfflineWorld
     calls: calls_path,
     helper: join(import.meta.dir, "..", "_helpers", "wrangler-replay.ts"),
   };
+  const wranglerBinDir = join(wranglerRoot, "node_modules", ".bin");
   await mkdir(bin_dir, { recursive: true });
+  await mkdir(wranglerBinDir, { recursive: true });
   await writeJson(state_path, state);
   await writeJson(controls_path, controls);
   await writeFile(calls_path, "");
   await writeFile(preload_path, renderSource(PRELOAD, paths));
-  const wranglerPath = join(bin_dir, "wrangler");
-  await writeFile(wranglerPath, renderSource(WRANGLER_STUB, paths));
-  await chmod(wranglerPath, 0o755);
-  await writeFile(join(bin_dir, "wrangler.cmd"), "@echo off\r\nbun " + JSON.stringify(wranglerPath) + " %*\r\n");
-  return { bin_dir, preload_path, calls_path, state_path, controls_path };
+  const wrangler_path = join(wranglerBinDir, "wrangler");
+  // A pre-existing binary is the consumer's pinned real wrangler: rename it
+  // aside so offline stages resolve the stub, and the live stage can swap
+  // the real binary back into place.
+  const wrangler_hidden_path = join(wranglerBinDir, "wrangler.seam-hidden");
+  if (existsSync(wrangler_path)) {
+    await rename(wrangler_path, wrangler_hidden_path);
+  }
+  await writeFile(wrangler_path, renderSource(WRANGLER_STUB, paths));
+  await chmod(wrangler_path, 0o755);
+  await writeFile(join(wranglerBinDir, "wrangler.cmd"), "@echo off\r\nbun " + JSON.stringify(wrangler_path) + " %*\r\n");
+  return { bin_dir, wrangler_path, wrangler_hidden_path, preload_path, calls_path, state_path, controls_path };
 };
 
 export const setOfflineControls = async (install: OfflineCloudflare, controls: OfflineControls): Promise<void> => {
