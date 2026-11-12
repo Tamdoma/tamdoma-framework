@@ -483,6 +483,18 @@ const decoyPath = (root: string): { livePath: string; marker: string } => {
 };
 
 describe('stageLive wrangler probe (project-wrangler C4)', () => {
+  test('prepare creates the fresh live evidence directory', async () => {
+    const consumer: ReturnType<typeof fakeConsumer> = fakeConsumer('fresh-evidence');
+    try {
+      const evidence: string = path.join(consumer.root, 'evidence', 'live');
+      prepareLiveWrangler(consumer.root, evidence);
+      await assertLiveWrangler(consumer.root, '/usr/bin');
+      expect(existsSync(path.join(evidence, 'wrangler.seam-stub'))).toBe(true);
+    } finally {
+      consumer.cleanup();
+    }
+  });
+
   test('prepare swaps the stub for the real binary, which resolves under a decoy PATH', async () => {
     const consumer = fakeConsumer('ok');
     const evidence = mkdtempSync(path.join(os.tmpdir(), 'stage-live-ev-'));
