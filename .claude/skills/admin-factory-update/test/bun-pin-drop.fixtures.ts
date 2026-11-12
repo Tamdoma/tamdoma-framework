@@ -1,8 +1,8 @@
 #!/usr/bin/env bun
-// drop-bun-pin criterion 3: a consumer at the published release
-// (origin/release 16d679d841), installed with --ignore-scripts so its
-// node_modules holds the placeholder bun.exe and no ffmpeg binary, is
-// updated by the live runner to a release built from the leaf head. The
+// drop-bun-pin criterion 3: a consumer at the recorded published release
+// 16d679d841 (release for main 07d7438ba6), installed with --ignore-scripts
+// so its node_modules holds the placeholder bun.exe and no ffmpeg binary,
+// is updated by the live runner to a release built from the leaf head. The
 // dropped bun package disappears from node_modules and node_modules/.bin,
 // ffmpeg-static's trusted install script delivers its binary, and
 // `bun run framework:update --check` starts and exits 0 on system bun.
@@ -27,6 +27,12 @@ import {
 } from "./fixture-harness";
 
 const NL: string = String.fromCharCode(10);
+// The recorded published release: the broken starting state the consumer
+// updates from. Pinned, not discovered: a fresh clone holds the object
+// (full object store copy) but no refs/remotes/origin/release — remote-
+// tracking refs are not cloned, so resolving the caller's origin/release
+// fails outside a worktree that fetched it (B's F1).
+const PUBLISHED_RELEASE: string = "16d679d841006c0f235cd8fa9ad7a153f105e2e9";
 const RELEASE_GENESIS: string = "b8026b2b444f4c860851be637ad91b706f0a4ac7";
 const SPAWN_TIMEOUT_MS: number = 600000;
 
@@ -57,14 +63,13 @@ git(tmpRoot, ["clone", "-q", WORKTREE_ROOT, frameworkDir]);
 git(frameworkDir, ["config", "user.email", "fixtures@example.com"]);
 git(frameworkDir, ["config", "user.name", "Fixture Runner"]);
 git(frameworkDir, ["config", "commit.gpgsign", "false"]);
-// The live worktree exposes the published release as its remote-tracking
-// ref refs/remotes/origin/release (there is no local refs/heads/release).
-const advertised: string = git(tmpRoot, ["ls-remote", WORKTREE_ROOT, "refs/remotes/origin/release"]);
-const publishedRelease: string = advertised.split(/\s/)[0] ?? "";
-if (!/^[0-9a-f]{40}$/.test(publishedRelease)) {
-  throw new Error("no published release advertised by the worktree: " + advertised);
+// A fresh clone carries every object of the worktree but no remote-
+// tracking refs; the recorded release commit is present by SHA. A shallow
+// clone lacks it and fails loudly here with a named error.
+if (git(frameworkDir, ["cat-file", "-t", PUBLISHED_RELEASE]) !== "commit") {
+  throw new Error("published release object missing from this clone (shallow checkout?): " + PUBLISHED_RELEASE);
 }
-git(frameworkDir, ["fetch", "-q", WORKTREE_ROOT, "refs/remotes/origin/release:refs/remotes/origin/release"]);
+const publishedRelease: string = PUBLISHED_RELEASE;
 git(frameworkDir, ["update-ref", "refs/heads/release", publishedRelease]);
 // publishRelease builds refs/heads/release from local branch main: point
 // main at the cloned leaf head (the clone checks out the worktree branch).
