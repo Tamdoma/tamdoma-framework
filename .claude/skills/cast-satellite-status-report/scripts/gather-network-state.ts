@@ -8,7 +8,7 @@ import addFormats from 'ajv-formats';
 import { haltCodes, ArtifactJsonParseError, ArtifactValidationError, MissingRequiredFieldError, StatusHalt } from './lib/halt-codes';
 import { skillDataPath } from './lib/paths';
 import { resolveRepoPathField } from '../../../hooks/infrastructure/paths';
-import { networkArtifactRoot, siteArtifactRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
+import { networkArtifactRoot, reviewEnvelopePath, siteArtifactRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 import type { SatelliteHostingPoolEntry, SiteLedgerDomain } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import { plannedPurchaseSites, siteDomainReady, sitesNeedingPurchase } from '../../dev-cf-domain-purchase/libraries/purchase-approval';
 import { DomainPurchaseHalt } from '../../dev-cf-domain-purchase/libraries/domain-purchase-core';
@@ -241,7 +241,7 @@ function accountForSite(site: Ledger['sites'][number], config: NetworkConfig, pl
 // report reads it read-only through the domain-owned parser. Absent envelope
 // means a 0.3.0-contract network: every site's review block renders null.
 function readReviewEnvelope(networkRoot: string): RenderedReviewEnvelope | null {
-  const envelopePath = join(networkRoot, '08-review', 'repairs.json');
+  const envelopePath = reviewEnvelopePath(networkRoot);
   if (!existsSync(envelopePath)) return null;
   return parseReviewEnvelopeValue(JSON.parse(readFileSync(envelopePath, 'utf8')));
 }

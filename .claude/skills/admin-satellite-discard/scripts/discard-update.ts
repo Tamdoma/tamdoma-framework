@@ -13,7 +13,7 @@ import { parseEffectivePhases, parseWorkspaceStateSnapshot } from '../../../hook
 import { DEPLOY_PENDING_PATH } from '../../dev-cf-pages-deploy/scripts/libraries/paths';
 import { treeHash } from '../../_shared/libraries/tree-hash';
 import { currentSnapshot, deployedSnapshotRoot, snapshotTreeHash } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
-import { networkArtifactRoot, networkLedgerPath, siteArtifactRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
+import { networkArtifactRoot, networkLedgerPath, reviewEnvelopePath, siteArtifactRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 import { canTransitionSiteState } from '../../../workspaces/seo/satellite-network/lib/site-state';
 import { closeCycleSite, cycleBaseline, openCycleSite } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 import { readNetworkLedger, updateNetworkLedger, type NetworkLedger, type PhaseLogEntry, type SiteLedger } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
@@ -130,7 +130,7 @@ export async function discardUpdate(
   }
 
   // --- envelope delete (D12) ---
-  await rm(join(networkRoot, '08-review', 'repairs.json'), { force: true });
+  await rm(reviewEnvelopePath(networkRoot), { force: true });
 
   const restoredDistHash = await treeHash(join(siteRoot, '07-build', 'dist'), []);
 
