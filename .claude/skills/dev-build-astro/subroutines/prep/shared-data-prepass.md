@@ -84,22 +84,22 @@ Generate `src/data/shared/navigation.json` with full hierarchy:
     "items": [
       { "label": "Home", "href": "/", "type": "link" },
       {
-        "label": "Services", "href": "/services/", "type": "dropdown",
+        "label": "Services", "href": "/services", "type": "dropdown",
         "groups": [
           {
             "header": "Residential",
             "headerClickable": false,
             "items": [
-              { "label": "Plumbing", "href": "/services/plumbing/" }
+              { "label": "Plumbing", "href": "/services/plumbing" }
             ]
           }
         ]
       },
-      { "label": "Contact", "href": "/contact/", "type": "cta" }
+      { "label": "Contact", "href": "/contact", "type": "cta" }
     ]
   },
   "mobile": { "strategy": "accordion", "items": "inherit" },
-  "cta": { "text": "Get Started", "href": "/contact/" }
+  "cta": { "text": "Get Started", "href": "/contact" }
 }
 ```
 
@@ -126,9 +126,9 @@ Then fall back to flat link extraction from IA pages:
   "logo": { "src": "/media/brand/logo.svg", "alt": "Business Name" },
   "links": [
     { "text": "Home", "href": "/" },
-    { "text": "Services", "href": "/services/" }
+    { "text": "Services", "href": "/services" }
   ],
-  "cta": { "text": "Get Started", "href": "/contact/" }
+  "cta": { "text": "Get Started", "href": "/contact" }
 }
 ```
 
@@ -170,7 +170,7 @@ When `composition_maps_path` is provided, read `_vocabulary-manifest.json` after
 6. Production projection: `related-page-routes`.
    - Source: `_navigation-spec.json` with `$schema: "navigation-spec-v1"`.
    - Demand-driven: generate only the per-page variants consumed by current compositions.
-   - Mandatory per-consuming-page variant `--<page-route-slug>`, where `<page-route-slug>` is the consuming page's full route path with slashes stripped and segments kebab-joined (`/services/plumbing/` -> `services-plumbing`; the root route `/` uses `home`). A bare or `default` variant -> `HALT: CANONICAL_VARIANT_UNKNOWN`.
+   - Mandatory per-consuming-page variant `--<page-route-slug>`, where `<page-route-slug>` is the consuming page's full route path with slashes stripped and segments kebab-joined (`/services/plumbing` -> `services-plumbing`; the root route `/` uses `home`). A bare or `default` variant -> `HALT: CANONICAL_VARIANT_UNKNOWN`.
    - Input slice: the first navigation container whose normalized hrefs include the consuming page's route, resolved in order dropdown `groups[]` -> mega-menu `categories[]` -> `footer.columns[]`. Footer `action` entries (`href: null`) are skipped by the slice. A page resident in no container -> `HALT: CANONICAL_VARIANT_UNKNOWN`.
    - Exact normalized-href self-exclusion: the consuming page's own route is removed from its rail. Normalize hrefs by lowercasing, stripping fragments, retaining the leading slash, and trimming trailing slashes except `/`.
    - Navigation order is preserved; `isFeatured` passes through.
@@ -211,7 +211,7 @@ Write `src/data/shared/site-chrome.json` as a plain JSON document with exactly f
   "header": {
     "logo": { "src": "/media/brand/logo.svg", "alt": "Business Name" },
     "items": [ /* desktop items from navigation.json */ ],
-    "cta": { "text": "Get Started", "href": "/contact/" }
+    "cta": { "text": "Get Started", "href": "/contact" }
   },
   "footer": {
     "columns": [ /* footer.columns[] from _navigation-spec.json when present */ ],

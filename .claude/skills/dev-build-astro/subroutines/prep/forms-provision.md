@@ -180,7 +180,7 @@ forms:
     form_id: "<result entry's form_id>"
     botpoison_public_key: "<receipt entry's botpoison_public_key>"
     file_upload_field: "<name>"  # only when Step 1 identified an attachment field
-    routes: [/contact/]        # this key's inventory routes
+    routes: [/contact]        # this key's inventory routes
 ```
 
 to `/.spec/workspaces/[workspace]/context/development/[project_name]/unit-specs/form-keys.yaml`

@@ -361,7 +361,7 @@ GTM Container Setup Required:
    - CE - cta_click: Custom Event, event name: cta_click
 
 5. Goal Trigger (form_submission goals):
-   - Pageview - Thank You - {goal_name}: Page View trigger for the generate_lead tag, Page Path equals thank_you_path (default /thank-you/) AND Page URL contains form=
+   - Pageview - Thank You - {goal_name}: Page View trigger for the generate_lead tag, Page Path equals thank_you_path (default /thank-you) AND Page URL contains form=
 
 6. Naming Convention (Analytics Mania best practice):
    - Tags: "[Platform] [Type] - [Description]"
