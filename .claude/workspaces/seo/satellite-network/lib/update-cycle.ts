@@ -234,3 +234,20 @@ export function closeCycleSite(ledger: NetworkLedger, cycleId: string, siteId: s
   return updateOpenSite(ledger, cycleId, siteId, (site) => ({ ...site, state }));
 }
 // the mutators are pure and run inside updateNetworkLedger; an unknown cycle, site or idea, or a site entry that is not open, halts UPDATE_CYCLE_NOT_FOUND
+
+export const DEPLOY_RESET_SUPERSEDED_PREFIX = 'DEPLOY_RESET_SUPERSEDED:' as const;
+export const deployResetError = (attemptId: string): string => DEPLOY_RESET_SUPERSEDED_PREFIX + attemptId;
+
+// the marker distinguishes a reset-superseded attempt from reconcile-halt and
+// deploy-failure records: a site owes a replacement deploy while a failed
+// 09-deploy entry carrying it sits after the site's last completed 09-deploy
+export const siteOwesDeploy = (
+  ledger: { phase_log: { phase: string; site_id: string | null; status: string; error: string | null }[] },
+  siteId: string
+): boolean => {
+  const entries = ledger.phase_log.filter((entry) => entry.phase === '09-deploy' && entry.site_id === siteId);
+  const lastCompleted = entries.findLastIndex((entry) => entry.status === 'completed');
+  return entries.slice(lastCompleted + 1).some(
+    (entry) => entry.status === 'failed' && entry.error !== null && entry.error.startsWith(DEPLOY_RESET_SUPERSEDED_PREFIX)
+  );
+};
