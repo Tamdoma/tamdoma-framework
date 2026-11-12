@@ -246,7 +246,10 @@ export const siteOwesDeploy = (
   siteId: string
 ): boolean => {
   const entries = ledger.phase_log.filter((entry) => entry.phase === '09-deploy' && entry.site_id === siteId);
-  const lastCompleted = entries.findLastIndex((entry) => entry.status === 'completed');
+  let lastCompleted = -1;
+  for (let index = entries.length - 1; index >= 0; index -= 1) {
+    if (entries[index].status === 'completed') { lastCompleted = index; break; }
+  }
   return entries.slice(lastCompleted + 1).some(
     (entry) => entry.status === 'failed' && entry.error !== null && entry.error.startsWith(DEPLOY_RESET_SUPERSEDED_PREFIX)
   );

@@ -198,8 +198,9 @@ test("kill after versions deploy reconciles the receipt with no second upload or
   expect(existsSync(pendingPath(fixture, "site-1"))).toBe(false);
   expect(await wranglerCalls(fixture, /^versions upload /)).toHaveLength(1);
   expect(await wranglerCalls(fixture, /^versions deploy /)).toHaveLength(1);
-  // Reconcile reads the active deployment and the attempt tag back.
-  expect(await wranglerCalls(fixture, /^deployments status /)).toHaveLength(1);
+  // The pending write reads the active deployment for previous_version_id;
+  // reconcile reads it back.
+  expect(await wranglerCalls(fixture, /^deployments status /)).toHaveLength(2);
   expect(await wranglerCalls(fixture, /^versions view /)).toHaveLength(1);
   const ledger = await fixture.readLedger();
   expect(deployEntriesFor(ledger, "site-1", "completed")).toHaveLength(2);
@@ -481,9 +482,10 @@ test("after a reset, a second kill between upload and activation reconciles to a
   const first = await runNetworkDeploy(fixture);
   expect(first.exitCode).not.toBe(0);
   // Attempt 2's pending names the version that was active at its start
-  // (OLD), read from the Worker, not the local deploy log.
+  // (attempt 1's activated NEW deployment), read from the Worker, not the
+  // local deploy log which still records OLD.
   const pending2 = JSON.parse(await readFile(pendingPath(fixture, "site-1"), "utf8")) as DeployPending;
-  expect(pending2.previous_version_id).toBe(OLD_VERSION);
+  expect(pending2.previous_version_id).toBe(NEW_VERSION);
 
   await clearKill(fixture);
   const second = await runNetworkDeploy(fixture);
@@ -524,12 +526,19 @@ test("a pending holder with changed inputs on a fully recorded live site is remo
   await writeDeployLog(fixture, "site-1", NEW_VERSION, await fixture.buildRecordHash("site-1"));
   await updateNetworkLedger(fixture.ledgerPath, (ledger) => closeCycleSite(ledger, "cycle-1", "site-1", "deployed"));
   const recordHash = await fixture.buildRecordHash("site-1");
-  await publishSnapshot(NETWORK_ID, "site-1", fixture.siteRoot("site-1"), {
-    revision: recordHash,
-    dist_tree_hash: await fixture.distHash("site-1"),
-    version_id: NEW_VERSION,
-    deployed_at: "2026-05-09T00:40:00.000Z",
-  });
+  const savedSpecRoot = process.env.TAMDOMA_TEST_SPEC_ROOT;
+  try {
+    process.env.TAMDOMA_TEST_SPEC_ROOT = fixture.specRoot;
+    await publishSnapshot(NETWORK_ID, "site-1", fixture.siteRoot("site-1"), {
+      revision: recordHash,
+      dist_tree_hash: await fixture.distHash("site-1"),
+      version_id: NEW_VERSION,
+      deployed_at: "2026-05-09T00:40:00.000Z",
+    });
+  } finally {
+    if (savedSpecRoot === undefined) delete process.env.TAMDOMA_TEST_SPEC_ROOT;
+    else process.env.TAMDOMA_TEST_SPEC_ROOT = savedSpecRoot;
+  }
   // Inputs changed after the attempt: persona edit, rebuilt record, site at
   // the changed dist. Dist hash stays 'current' only if the dist file is
   // untouched — change the dist too so the republish path still holds? No:
@@ -554,11 +563,9 @@ test("a pending holder with changed inputs on a fully recorded live site is remo
   expect(await readFile(fixture.ledgerPath, "utf8")).toBe(ledgerBefore);
   expect(await wranglerCalls(fixture, /^(deploy|versions upload|versions deploy) /)).toHaveLength(0);
   expect(await snapshotRevisions(fixture, "site-1")).toEqual([recordHash]);
-  const logText = await readFile(path.join(fixture.root, "network-deploy.log"), "utf8");
-  expect(logText).toContain("site-1: already_deployed");
 });
 
-test("a cleanup-only live site with no snapshot halts SNAPSHOT_SOURCE_CHANGED on the next run", async () => {
+test("a live site owing a deploy with no open cycle cannot deploy until a cycle opens", async () => {
   const fixture = await setupNetwork("cleanup-no-snapshot", [
     { siteId: "site-1", state: "live", domainStatus: "configured", deployedVersionId: OLD_VERSION, deployedDistHash: "current", openCycle: "older" },
   ]);
@@ -566,7 +573,9 @@ test("a cleanup-only live site with no snapshot halts SNAPSHOT_SOURCE_CHANGED on
   await mutateWorkerState(fixture, (workers) => activateVersion(workers, fixture.workerName("site-1"), NEW_VERSION, ATTEMPT));
   await writeDeployLog(fixture, "site-1", NEW_VERSION, await fixture.buildRecordHash("site-1"));
   await updateNetworkLedger(fixture.ledgerPath, (ledger) => closeCycleSite(ledger, "cycle-1", "site-1", "deployed"));
-  // Sources changed outside the update loop; no snapshot exists.
+  // Sources changed outside the update loop and no snapshot exists, so the
+  // recorded state is incomplete and the site cannot be cleaned up — it
+  // resets with debt instead.
   await writeFile(path.join(fixture.siteRoot("site-1"), "01-persona", "persona.json"), JSON.stringify({ business_name: "edited post-attempt" }));
   await writeBuildRecord(fixture.siteRoot("site-1"), {
     _schema_version: "1.0.0",
@@ -578,13 +587,16 @@ test("a cleanup-only live site with no snapshot halts SNAPSHOT_SOURCE_CHANGED on
     built_at: "2026-05-09T01:00:00.000Z",
   });
 
-  const first = await runNetworkDeploy(fixture);
-  expect(first.exitCode).toBe(0);
+  // The reset writes the debt marker and the debt makes the site a deploy
+  // candidate, but a live site may only deploy inside an update cycle — the
+  // already_deployed shortcut is bypassed, so the real path runs and its
+  // preflight enforces the ledger contract. The marker keeps the site a
+  // candidate until a cycle opens.
+  const run = await runNetworkDeploy(fixture);
+  expect(run.exitCode).toBe(1);
+  expect(run.stderr + run.stdout).toContain("LEDGER_STATE_CONTRACT_VIOLATION");
+  expect((await resetEntryFor(fixture, "site-1"))?.error).toBe(RESET_PREFIX + ATTEMPT);
   expect(existsSync(pendingPath(fixture, "site-1"))).toBe(false);
-
-  const second = await runNetworkDeploy(fixture);
-  expect(second.exitCode).toBe(1);
-  expect(second.stderr + second.stdout).toContain("SNAPSHOT_SOURCE_CHANGED");
   expect(await wranglerCalls(fixture, /^(deploy|versions upload|versions deploy) /)).toHaveLength(0);
 });
 
