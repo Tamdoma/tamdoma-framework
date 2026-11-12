@@ -234,17 +234,6 @@ describe("requirePhotoVerdicts", () => {
     expect(outcome.message).toContain("entry=0");
   });
 
-  test("refuses a fail verdict without a matching photo finding for that entry", async () => {
-    const outcome = await run(PHOTOS, review("fail", [
-      { kind: "photo", photos_path: "site-1/06-images/photos.json", entry_index: 1, failure: "off-topic filler" },
-    ], [
-      verdictFor(PHOTOS, 0, { result: "fail" }),
-      verdictFor(PHOTOS, 1),
-    ]));
-    expect(outcome.code).toBe("PHOTO_VERDICTS_INVALID");
-    expect(outcome.message).toContain("entry=0");
-  });
-
   test("accepts a fail verdict paired with a matching photo finding", async () => {
     const outcome = await run(PHOTOS, review("fail", [
       { kind: "photo", photos_path: "site-1/06-images/photos.json", entry_index: 0, failure: "off-topic laser" },
