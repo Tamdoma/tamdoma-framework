@@ -208,7 +208,10 @@ export async function verifyFormDelivery(distRoot: string): Promise<FormDelivery
     report.findings.push({ page, form_index: formIndex, form_action: formAction, reason, detail, violations: dedupeViolations(violations) });
   };
   const routes = pageRoutes(root);
-  if (routes.length === 0) return report;
+  if (routes.length === 0) {
+    addFinding('', -1, '', 'helper_error', 'no built HTML pages found in dist', []);
+    return report;
+  }
 
   const server = await serveWithHeaders(root, policies);
   const runtime = mintBrowserRuntime('form-delivery-');
