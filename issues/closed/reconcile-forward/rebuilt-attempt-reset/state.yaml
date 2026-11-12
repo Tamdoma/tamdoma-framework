@@ -1,0 +1,47 @@
+slug: rebuilt-attempt-reset
+phase: merged
+created: 2026-11-12
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#588"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 1
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak86a4d0124b462a9ddcae12ae1725ad
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1gt
+  B:
+    session: infra
+    address: t1hq
+prompted:
+  B:
+    turn: 4
+    address: t1hq
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-12T18:23:10.228Z
+broadcast:
+  kind: issue
+  name: reconcile-forward
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/reconcile-forward
+  pushed: 970a4c8d4242cdffbd6fdfc3cb4f32fc51fbf322
+  sources:
+    - "Tamdoma/tamdoma-framework#588"
+frozen:
+  .claude/skills/admin-satellite-discard/test/refusals.test.ts: d3d85a2c243eb7ad7033b9028ccfb5dbe6805433
+  .claude/skills/dev-cf-pages-deploy/test/deploy-core.test.ts: d22fe18ad84c8ac3f6a58d3e1055002433db0b8a
+  .claude/skills/dev-cf-pages-deploy/test/network-deploy.test.ts: d10ae101f24605f6a4ccefda8fb4f967b5457998
+  .claude/skills/dev-cf-pages-deploy/test/redeploy-reconcile.test.ts: a50e298d3b4c40db254c7608e04756b966145268
+  .claude/workspaces/seo/satellite-network/test/update-cycle.test.ts: 61297a583aa7c1091a6d4395567ac9bc714c0359
+frozen_cited: []

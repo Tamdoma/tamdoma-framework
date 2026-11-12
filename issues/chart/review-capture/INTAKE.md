@@ -133,4 +133,4 @@ Related reports: Tamdoma/tamdoma-framework#79 (closed, chrome convergence, diffe
 
 ## Agent findings
 
-Pending the opening map.
+Opening map 2026-11-12 at HEAD be597f3f52 (slots/map-merged.md, slots A to D): both reports hold at HEAD and were reproduced locally on synthetic fixtures. #607 is one case of a class: all seven screenshot sites in `.claude/skills/_shared/libraries/page-measure.mjs` shoot right after load or action, and the header measure never awaits fonts. #612: `EXPR_HEADER_FIT` reports second rows, split words and overflow, never lines per label; the between-word pass was a decision for rail labels (issues/closed/satellite-nav-contract/package-desktop-nav/brief.md); `broken_labels` skips text inside nested spans; the CTA is measured at no width.

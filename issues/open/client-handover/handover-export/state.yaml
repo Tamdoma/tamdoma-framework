@@ -1,0 +1,37 @@
+slug: handover-export
+phase: check.fix
+created: 2026-11-12
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#604"
+busy_since:
+  A: 2026-11-12T21:14:14.057Z
+busy_notified: {}
+attempts:
+  A: 1
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak62d2913663ae6c1bfeada4ac89e2c6
+worktree: /home/ivan/.akrogon/worktrees/framework/handover-export
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1jw
+  B:
+    session: infra
+    address: t1k1
+prompted:
+  A:
+    turn: 3
+    address: t1jw
+prompted_at: {}
+delivery_error: {}
+frozen:
+  .claude/hooks/tests/client-handover.test.ts: e717f67f08e765cb0f5284204f5e4b2cff788574
+frozen_cited: []

@@ -1,0 +1,54 @@
+slug: inline-dispatch-finish
+phase: merged
+created: 2026-11-12
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#586"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 1
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak1e3ad2d176bd2f768cb33817ccb9a5
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1g2
+  B:
+    session: infra
+    address: t1gg
+prompted:
+  B:
+    turn: 3
+    address: t1gg
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-12T17:09:52.549Z
+broadcast:
+  kind: issue
+  name: inline-completion
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/inline-completion
+  pushed: be597f3f52ada2bbd75a888b28b9884eb3e87676
+  sources:
+    - "Tamdoma/tamdoma-framework#586"
+frozen:
+  .claude/hooks/posttool/posttool-skill.ts: ae84fca77a71881283515b33e3f34000ad6a473c
+  .claude/hooks/scripts/recheck-completion.ts: fb7bde27bbc270ea41dbe82bddd91b0f34300965
+  .claude/hooks/tests/declared-output-window.test.ts: cbf5e4846897e6a03bfd6bf3d3478a3d2e5e5aa4
+  .claude/hooks/tests/gate-runs-outside-hooks.test.ts: b7fd8218ae7b126c8b713aa2eeb0c35260aa7974
+  .claude/hooks/tests/hook-state.test.ts: 661c45aa7bbec77ab39645b9933656df950fae6b
+  .claude/hooks/tests/lost-receipt-replay.test.ts: 5a6bfd05bd458500fcfd03194c9d0d366d5a2fe3
+  .claude/hooks/tests/phase-advance-decisions.test.ts: e7a2b205b4c2ec7c3d51c457008c5cb0422e9d80
+  .claude/hooks/tests/posttool-skill.test.ts: 0e9bc05d74644931cf695330201df0a70327734f
+  .claude/hooks/tests/promotion-recheck.test.ts: 5f1677727eed60bc2b8d6501201e95aa43b5bfd1
+  .claude/skills/dev-build-emdash/SKILL.md: 5affd19c41775530a0b2649fed8518dcaa4b1c46
+  .claude/skills/dev-build-redirects/SKILL.md: b3491417717ce9afc784725433bd8e1dd95888c4
+  .claude/workflow/scripts/advance-phase.ts: 77b146cac09eb207adb16d30034a6527eb039eda
+frozen_cited: []

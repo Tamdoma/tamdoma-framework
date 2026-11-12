@@ -1,0 +1,33 @@
+inputs:
+  - kind: file
+    name: issues/chart/deploy-lane/fixtures/cloudflare-www.github.com-A.json
+    holder: framework
+    purpose: raw Cloudflare DoH JSON body for www.github.com (type 5 before type 1), recorded 2026-11-12, copied unchanged into the CNAME-first fixture
+    consumers: [shared-dns-query]
+    steps: from the repo root, rerun the curl commands in issues/chart/deploy-lane/forks/public-liveness.md "Fixture capture" into issues/chart/deploy-lane/fixtures/
+    source: issues/chart/deploy-lane/forks/public-liveness.md
+    done: the file holds a complete DoH JSON reply whose Answer lists a type 5 entry before a type 1 entry
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: DoH JSON GET to https://cloudflare-dns.com/dns-query and https://dns.google/resolve for a CNAME-first name
+    command: "curl -s -m 10 -H 'accept: application/dns-json' '<resolver>?name=www.github.com&type=A' (and www.microsoft.com)"
+    identity: none (public, unauthenticated), slot A
+    target: Cloudflare 1.1.1.1 DoH, Google Public DNS JSON API
+    version: curl; APIs as served 2026-11-12
+    date: '2026-11-12'
+    result: Answer lists type 5 (data "github.com.") before type 1 (140.82.121.4 Cloudflare, 140.82.121.3 Google); www.microsoft.com lists two CNAMEs before the A
+    cleanup: none needed
+    limits: reply shape only; the wrong pick by dohIp is shown by reading its code, not by a run
+    record: issues/chart/deploy-lane/forks/public-liveness.md
+  - operation: the Workers readiness and EmDash go-live tests the criteria keep green, at the base
+    command: bun test ./.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts; bun test ./.claude/skills/dev-build-emdash/test/go-live-checks.test.ts ./.claude/skills/dev-build-emdash/test/crawl-compare.test.ts, from the repo root
+    identity: local user (slot A)
+    target: repo checkout, offline
+    version: repo 84e53c1e11, bun 1.4.4
+    date: '2026-11-12'
+    result: 421 pass, 0 fail; 37 pass, 0 fail
+    cleanup: none needed
+    limits: route-cli.test.ts (also imports verify-go-live) not run at charting
+    record: issues/chart/deploy-lane/forks/public-liveness.md

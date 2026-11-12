@@ -183,3 +183,5 @@ Related reports: Tamdoma/tamdoma-framework#598, #599 (open), same extension, dif
 ## Agent findings
 
 Pending the opening map.
+
+Cross-chart lock, 2026-11-12 (A, from issues/chart/link-final-url/forks/website-links.md Taken): the dev-build-astro href-gate will fail an internal link to any non-200 `_redirects` source, naming its final URL, and treats a redirect source that is also a built page as shadowing it. `redirect-rebuild` runs this gate through `build-verify`, so a migration build that still links old URLs fails until the links name the new URLs (#600's ask). Pending N4 part (3).

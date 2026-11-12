@@ -1,0 +1,48 @@
+slug: shared-dns-query
+phase: merged
+created: 2026-11-12
+repo: framework
+blocked-by:
+  - pages-public-liveness
+sources:
+  - "Tamdoma/tamdoma-framework#608"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 1
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak402f9de96b4af1fda130120bd91552
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1jn
+  B:
+    session: infra
+    address: t1jq
+prompted:
+  B:
+    turn: 3
+    address: t1jq
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-12T20:03:49.776Z
+broadcast:
+  kind: issue
+  name: public-liveness
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/public-liveness
+  pushed: 90c634004ca5a566df3af2cce4735128f874cff7
+  sources:
+    - "Tamdoma/tamdoma-framework#608"
+frozen:
+  .claude/skills/dev-build-emdash/test/go-live-checks.test.ts: e46eee9b15e7ea1c3ac02a4b426ea8c6f5011b5f
+  .claude/skills/dev-build-emdash/test/route-cli.test.ts: 43bfc46282d741253528dd83fb73e0de1ac050b2
+  .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts: 9d30b5a699b6eaed8725fac52dc868f9d8ec6dc2
+frozen_cited:
+  - ".claude/skills/dev-build-emdash/test/go-live-checks.test.ts plan T1-T3: CNAME-first recorded body must pin the type-A address; no-type-A and DoH-failure answers must raise GO_LIVE_DNS_FAILED."
+  - ".claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts plan T4: NXDOMAIN answers must leave a/aaaa empty with no resolver error."

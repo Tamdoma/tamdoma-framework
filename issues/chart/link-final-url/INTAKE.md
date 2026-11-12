@@ -120,4 +120,7 @@ Related reports: Tamdoma/tamdoma-framework#593 (open), internal trailing-slash l
 
 ## Agent findings
 
-Pending the opening map.
+Opening map, 2026-11-12, HEAD 84e53c1e11, A with B, C, D (slots/map-merged.md):
+- Both reports are true at HEAD. One cause on both lanes: each lane already has one record of the final URL (satellite sitemap `url_path`; website `fileUrl` over `dist/.build-origin.json`), but the free href producers (satellite body writer; website contracts) do not derive from it, and the checks before go-live compare through normalizers that fold the redirected forms onto the final one (audit `normalizedRoutePath`; href-gate `routeKey` and `followRedirect`).
+- Not in #600: `write-content/kit/contracts.md` tells website writers `route: "/[path]/"` (trailing slash) while the kit builds `never`+`file`; a real consumer ships 597 slashed internal hrefs and its live host answers 308 (forks/final-url-rule.md O2, O3). The href-gate also folds case and `.html`.
+- Observations O1-O3 are recorded in forks/final-url-rule.md.

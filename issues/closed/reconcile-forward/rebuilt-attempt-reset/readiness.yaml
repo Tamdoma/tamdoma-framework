@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: wrangler deployments status, versions view, versions upload, versions deploy and deploy (first and existing Worker), the Worker operations reconcile, reset and redeploy use
+    command: ls .claude/skills/dev-cf-pages-deploy/data/recordings/wrangler-4.54.0/ (p1-deployments-status-deployed, p1-deployments-status-absent, p1-versions-view, p1-versions-upload, p1-versions-deploy, p1-deploy-first, p1-deploy-existing), then bun test ./.claude/skills/dev-cf-pages-deploy/test/redeploy-reconcile.test.ts ./.claude/skills/dev-cf-pages-deploy/test/network-deploy.test.ts ./.claude/skills/dev-cf-pages-deploy/test/shutdown-core.test.ts ./.claude/skills/dev-cf-pages-deploy/test/url-smoke.test.ts ./.claude/skills/dev-cf-pages-deploy/test/subroutines/validation/liveness.test.ts ./.claude/skills/_shared/libraries/cf-transport/cf-transport.test.ts from the repo root
+    identity: local user (slot A); recordings captured 2026-10-16 from real wrangler 4.54.0 on account tamdoma-primary (recordings README)
+    target: repo checkout, offline replay; no Cloudflare call
+    version: repo 84e53c1e11, bun 1.4.4, wrangler pin 4.54.0
+    date: '2026-11-12'
+    result: all seven recordings present; 63 pass, 0 fail across the six files, including "dist change while pending halts DEPLOY_RECONCILE_DIST_CHANGED" (the defect this leaf changes) and "kill between upload and deploy returns to prior state and deploys once"
+    cleanup: none needed
+    limits: recorded replies only; no live Worker; the #588 consumer run itself is not on this machine (reported, not replayed)
+    record: issues/chart/deploy-lane/forks/reconcile-forward.md

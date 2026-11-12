@@ -114,4 +114,4 @@ Proposed framework fix:
 
 ## Agent findings
 
-Pending the opening map.
+Opening map 2026-11-12 at framework HEAD 970a4c8d42 (slots/map-merged.md). Every report claim holds at HEAD, with these additions: the ownership prose in `libraries/national-keyword-guide.md` is loaded on every scope's full and targeted runs (`arch-create-ia/SKILL.md` context_loading), so it was in context and did not act; ECOM-1c already advises at least 3 products per category and Flexadur's 11-product catalog ignored it; the CATEGORY and BUYING_GUIDE meta description templates restate the same noun; the meta-mapping parser reads `primary_keyword` but nothing compares it; the HR meta-mapping parses to 0 rows because the hand-written mirror renamed headers; no framework localization route exists. On Flexadur's IA a whole-cell compare finds 0 exact duplicates and a per-language compare finds 3; the other 6 reported groups are suffix variants or intent overlap. The blueprint that ran is `ecommerce-website`.

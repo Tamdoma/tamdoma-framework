@@ -1,0 +1,8 @@
+slug: label-lines
+phase: plan.synthesis
+created: '2026-11-12'
+repo: framework
+blocked-by:
+  - capture-settle
+sources:
+  - "Tamdoma/tamdoma-framework#612"

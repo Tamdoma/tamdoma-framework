@@ -1,0 +1,40 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: PENDING operator (needs rows N1 paid budget and N4 review-capture item)
+      date: PENDING
+      answer: PENDING
+    principal: the label-lines implementer seat, running the existing recorder
+    account: the operator's local Claude Code login used by `claude -p`
+    credential:
+      name: local Claude Code login (no key in the repo)
+      holder: operator machine
+    targets: [the rendered-review unit-outcome consumer built by run-unit-outcome-proof.ts at .temp/proof-34b/consumer]
+    fixtures: []
+    operations: [bun .claude/workflow/scripts/run-unit-outcome-proof.ts --kind rendered-review --case <case-dir>, its consumer build and its one claude -p session, and the replay test check-unit-outcome-proof.test.ts]
+    effects: model usage billed to the operator's account; writes only the recording folders under .claude/hooks/tests/fixtures/unit-outcome/rendered-review/<case>/recording/ and the scratch consumer under .temp/
+    bounds: at most 4 recorder invocations, run one at a time, the new case first, counting every invocation that reaches a claude -p session, whatever its outcome; one session per invocation; inside the N1 session cap
+    stop_line: no recording is hand-patched; a session that does not produce a judged review leaves criterion 7 failed for the operator, never retried past the bound
+retained: []
+proofs:
+  - operation: page-measure line walk through the managed Chromium on the #612 shape
+    command: bun <scratchpad>/probe.ts <scratchpad>/probe-site, from the repo root (throwaway script calling page-measure launchIsolatedBrowser, openPage, setViewport, measureHeaderFit, evalOnPage on a page served by static-http serveStatic)
+    identity: local user (slot A)
+    target: Playwright-managed Chromium resolved by launchIsolatedBrowser, offline
+    version: repo be597f3f52, bun 1.4.4
+    date: '2026-11-12'
+    result: measureHeaderFit returned wrapped false, broken_labels 0, rows 1 on two wrapped nav labels (one inside a span) and a wrapped CTA; the line walk returned all three with lines 2 or 3 and skipped the logo-linked brand and the one-line controls
+    cleanup: probe files deleted; browser runtime removed by closeBrowser
+    limits: tolerance not tested on mixed fonts, inline icons, hyphenation or br; phone widths and the visible-list union not exercised
+    record: issues/chart/review-capture/forks/label-lines.md
+  - operation: the existing page-measure and satellite-site-capture tests, at the base
+    command: bun test --isolate --timeout=240000 ./.claude/skills/_shared/libraries/page-measure.test.ts ./.claude/skills/_shared/libraries/satellite-site-capture.test.ts, from the repo root
+    identity: local user (slot A)
+    target: repo checkout, offline, managed Chromium
+    version: repo be597f3f52, bun 1.4.4
+    date: '2026-11-12'
+    result: 45 pass, 0 fail
+    cleanup: none needed
+    limits: check-unit-outcome-proof.test.ts and the recorder not run at charting
+    record: issues/chart/review-capture/forks/capture-settle.md

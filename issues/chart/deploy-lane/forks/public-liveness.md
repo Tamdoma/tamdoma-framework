@@ -53,3 +53,23 @@ Correction, A, 2026-11-12, after the focused final check (slots/final-check-{B,C
 - Resolution count (C FC3, D F8): each check resolves a host once, not once per request; URL smoke resolves its origin once per run and pins every request to that address; liveness resolves each redirect hop's host once.
 - Seam (D F7): the shared pinned fetch takes the hostname URL plus the address and builds the address URL only inside the real transport, so the offline seam and injected `deps.fetch` keep seeing hostnames.
 - Consumers (D F6): leaf 1's criteria name the shutdown redeploy (`scripts/shutdown-core.ts`, driven by `admin-satellite-network-decommission`) beside network deploy, per-site deploy and pitch deploy.
+
+Correction 2, A, 2026-11-12, after the second focused check (slots/final-check2-{B,C,D}.md); binding where it changes the answers above:
+
+- Address failover (C FC3): a check keeps every address the resolve returned and spreads its GET attempts across them, so one edge address that does not yet serve the certificate cannot fail the check while another serves.
+- URL-smoke resolve (D G5): URL smoke uses the addresses liveness proved in the same call. Where no liveness ran before it (`maybeHashIdenticalUpdate`, `finishActivatedDeploy` under a recorded log, the shutdown rerun), it runs the same settle resolve as liveness and fails under `LIVENESS_SETTLE_TIMEOUT` with each resolver's error, never as `URL_SMOKE_FAILED`.
+
+Later charting observation, A, 2026-11-12T16:56Z, free unauthenticated DoH A queries (curl): `www.github.com` on Cloudflare answers a type-5 CNAME first (`data: "github.com."`) then a type-1 A `140.82.121.4`; Google the same with trailing dots (`140.82.121.3`); `www.microsoft.com` answers two CNAMEs before the A. EmDash `verify-go-live.ts` `dohIp` returns the first `data` containing a dot, so on this real reply it returns `github.com.` as the address. Limits: proves the reply shape and the parser's wrong pick by reading; no run of `dohIp` against the reply. Record for leaf shared-dns-query (P4).
+
+Correction 3, A, 2026-11-12, after the leaf review (slots/leaf-review-{B,C,D}.md); binding where it changes the answers above:
+
+- Failover budget (B F23): one liveness attempt is a bounded round across the candidate addresses, so `liveness_check_attempts: 1` reaches a serving address after a failing one.
+- URL-smoke resolve (C): only `maybeHashIdenticalUpdate` runs URL smoke with no liveness before it. `finishActivatedDeploy` under a recorded log runs no smoke, and the shutdown rerun runs liveness first. Correction 2's list narrows to that one path.
+- Query contract (B F26, C, D B3, D B4): the per-request cap is a caller argument (pages passes the smaller of 5 s and the time left; Workers can keep 30 s). The result is kept per record type, a first positive for one type never cuts off another, and one-resolver calls are supported.
+- Pinned fetch (C, D B5): the caller's `tls` options merge with `serverName`, so a test `ca` reaches the real transport, and the URL's port is kept.
+- Address channel (C, D B7): addresses travel beside `DeployLog["liveness_check"]`, never inside it; `data/deploy-log.schema.json` stays unchanged.
+- Pitch (B F25, D B2): pitch deploy runs liveness only, as today.
+
+No further peer check: every line adopts a peer's own fix.
+
+Fixture capture, A, 2026-11-12T17:04:39Z, free unauthenticated DoH JSON GETs, run from issues/chart/deploy-lane/fixtures/ (B F27): for n in www.github.com example.com deploy-lane-proof.invalid: `curl -s -m 10 -H 'accept: application/dns-json' "https://cloudflare-dns.com/dns-query?name=$n&type=A" > cloudflare-$n-A.json` and `curl -s -m 10 "https://dns.google/resolve?name=$n&type=A" > google-$n-A.json`; plus `curl -s -m 10 -H 'accept: application/dns-json' "https://cloudflare-dns.com/dns-query?name=example.com&type=AAAA" > cloudflare-example.com-AAAA.json`; capture time in CAPTURED. Result: eight complete bodies, 251 to 299 bytes; Cloudflare `www.github.com` lists type 5 `github.com.` then type 1 `140.82.121.3`. Cleanup: none. Limits: addresses and TTLs as of capture; no client domain (N6).

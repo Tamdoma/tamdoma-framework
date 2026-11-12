@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: Cloudflare Workers static assets serving of the kit's file layout and _redirects (the platform rule the final URL depends on)
+    command: bunx wrangler@4.54.0 dev --local --port 8792 --ip 127.0.0.1, then curl -s -o /dev/null -w '%{http_code} %{redirect_url}' per path
+    identity: none (local runtime, no account)
+    target: scratch assets folder with about.html, products/widget-a.html, new.html, shadow.html and _redirects (/old /mid 301, /mid /new 301, /shadow /new 301, /go https://example.com/ 302, /proxy /new 200), default html_handling
+    version: wrangler 4.54.0 (package.json pin)
+    date: '2026-11-12'
+    result: /about 200; /about/ 307 to /about; /about.html 307 to /about; /About 404; /products/widget-a/ 307; /old 301 to /mid, /mid 301 to /new; /shadow 301 to /new (redirect wins over the built file); /go 302 external; /proxy 200
+    cleanup: server stopped, ports free; scratch folder deleted
+    limits: local workerd, not the production edge or Pages; splat and placeholder rules not tried; the leaf's own behavior is proven by its done-criteria tests
+    record: issues/chart/link-final-url/forks/final-url-rule.md
+  - operation: live website host reply to a slashed and a slash-free route on a never+file consumer (free unauthenticated GET)
+    command: curl -s -o /dev/null -m 20 -w '%{http_code} %{redirect_url}' https://www.marcepsteincosmeticmd.com/contact/ and /contact
+    identity: none
+    target: the consumer site whose dist ships 597 slashed internal hrefs (observation O2)
+    version: production Cloudflare edge
+    date: '2026-11-12'
+    result: /contact/ 308 to /contact; /contact 200
+    cleanup: none
+    limits: one host, one path; host type not identified
+    record: issues/chart/link-final-url/forks/final-url-rule.md

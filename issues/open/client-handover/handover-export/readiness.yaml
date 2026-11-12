@@ -1,0 +1,55 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: git archive of one project path at a commit, then install and build from the extracted tree alone
+    command: "git archive c9e1e3417:website | tar -x -C <scratch>; bun install --frozen-lockfile; bun run build (first without SITE, then SITE=https://example.com bun run build)"
+    identity: local user, no credential
+    target: /home/ivan/Work/personal/Stopsol (static Astro consumer, read-only)
+    version: git (system), bun 1.4.4, astro 7.x from the consumer lockfile
+    date: '2026-11-12'
+    result: "archive carried tracked dist/, .astro/, framework evidence files and imported helpers; original git status clean; build without SITE failed SITE_URL_MISSING (site-url.cjs); with SITE it built 34 pages and wrote dist/.build-origin.json"
+    cleanup: scratch folder in the chart session scratchpad only; nothing written in the consumer
+    limits: one static consumer; does not show which helpers may be dropped; proves nothing for EmDash projects or for the cleaned tree
+    record: issues/chart/client-offboarding/forks/export-shape.md
+  - operation: public HTTPS GET of a media file on a live site, following redirects
+    command: "curl -sS -L -o /dev/null -w 'status type size redirects' https://yalepest.com/images/about-hero.jpg"
+    identity: none (public, unauthenticated)
+    target: https://yalepest.com (live consumer site)
+    version: curl 8.23.0
+    date: '2026-11-12'
+    result: "status 200, image/jpeg, 167743 bytes, 1 redirect followed"
+    cleanup: nothing written
+    limits: one public image; nothing about R2 public buckets, files over 25 MiB or private objects
+    record: issues/chart/client-offboarding/forks/export-shape.md
+  - operation: write a zip of a project tree with the system zip, excluding .env files
+    command: "zip -qr -X <out>.zip src public package.json bun.lock -x '.env*'; unzip -l <out>.zip"
+    identity: local user, no credential
+    target: Stopsol scratch archive in the chart session scratchpad
+    version: Info-ZIP Zip 3.0 (/usr/bin/zip)
+    date: '2026-11-12'
+    result: "exit 0, 187 entries, none matching .env"
+    cleanup: scratch zip removed
+    limits: zip proven on this machine only; does not prove the cleaned tree's contents
+    record: issues/chart/client-offboarding/forks/export-shape.md
+  - operation: read a public media file's size before download
+    command: "curl -sSI -L https://yalepest.com/images/about-hero.jpg"
+    identity: none (public, unauthenticated)
+    target: https://yalepest.com (live consumer site)
+    version: curl 8.23.0
+    date: '2026-11-12'
+    result: "301 then 200, content-length 167743, content-type image/jpeg"
+    cleanup: nothing written
+    limits: a server may omit content-length, so the GET fallback is the leaf's own criterion
+    record: issues/chart/client-offboarding/forks/export-shape.md
+  - operation: scratch git clone of a consumer at a commit, then git archive of its project path
+    command: "git clone -q /home/ivan/Work/personal/Stopsol <scratch>/clone; git -C <scratch>/clone checkout -q c9e1e3417; git -C <scratch>/clone archive c9e1e3417:website | tar -t"
+    identity: local user, no credential
+    target: /home/ivan/Work/personal/Stopsol (read-only)
+    version: git 2.56.0
+    date: '2026-11-12'
+    result: "clone and checkout succeeded; archive listed 333 entries; consumer git status clean after"
+    cleanup: scratch clone removed
+    limits: does not run the exporter; the cleaned-package build is the leaf's own criterion 8
+    record: issues/chart/client-offboarding/forks/export-shape.md

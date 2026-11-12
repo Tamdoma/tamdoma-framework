@@ -1,0 +1,8 @@
+slug: deployed-redirect-check
+phase: plan.synthesis
+created: '2026-11-12'
+repo: framework
+blocked-by:
+  - exact-final-urls
+sources:
+  - "Tamdoma/tamdoma-framework#601"

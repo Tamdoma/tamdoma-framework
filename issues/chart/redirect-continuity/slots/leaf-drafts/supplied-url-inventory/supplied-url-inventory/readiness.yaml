@@ -1,0 +1,55 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: a real supplied old-URL list's shape (the input the agent reduces to lines)
+    command: head and wc -l of Buffalo Exterminators .spec/shared/business/user/reference/old-site/old-urls-v2-wayback.tsv (consumer repo on this machine, read only)
+    identity: local user (slot A)
+    target: consumer repo file, offline
+    version: file as found 2026-11-12
+    date: '2026-11-12'
+    result: tab-separated header path first_capture last_capture, 268 lines (267 paths), root-relative paths, no query strings
+    cleanup: none needed; nothing copied
+    limits: one consumer's export shape; the leaf's fixtures are synthetic
+    record: issues/chart/redirect-continuity/forks/url-sources.md
+  - operation: Wayback CDX export shape (what an archive export looks like before reduction; the leaf does not call it)
+    command: curl "https://web.archive.org/cdx/search/cdx?url=www.iana.org/domains/root/&matchType=prefix&output=json&fl=original,statuscode,mimetype,timestamp&collapse=urlkey&limit=5"
+    identity: none (free public GET)
+    target: web.archive.org CDX API
+    version: live service 2026-11-12T18:19Z
+    date: '2026-11-12'
+    result: HTTP 200 in 10.7 s; header row plus string arrays; encoded junk and 404 rows present; an example.com wildcard query returned 504 at 60 s
+    cleanup: none needed
+    limits: shape only; no script-side fetch is in scope
+    record: issues/chart/redirect-continuity/forks/url-sources.md
+  - operation: Cloudflare static-assets _redirects matches the path and carries the query (basis for collapsing list query variants)
+    command: bunx wrangler@4.54.0 dev --port 8799 --ip 127.0.0.1 over a scratch dist with rule /q /new 301; curl -s -o /dev/null -w '%{http_code} %{redirect_url}' 'http://127.0.0.1:8799/q?x=1'
+    identity: local user (slot A)
+    target: local workerd asset worker
+    version: wrangler 4.54.0
+    date: '2026-11-12'
+    result: 301 to /new?x=1
+    cleanup: server stopped; scratch folder deleted after charting
+    limits: local workerd, not the production edge; no Worker in front of assets
+    record: issues/chart/redirect-continuity/forks/exact-final-urls.md
+  - operation: a real frozen approved map as the --prior-map input
+    command: bun -e readSchemaValidated(<All American seo/aacckc-com/approved-redirect-map.json>, .claude/skills/dev-build-redirects/schemas/approved-redirect-map.schema.json) with disposition counts
+    identity: local user (slot A)
+    target: consumer repo file, offline, read only
+    version: repo ee56902b25
+    date: '2026-11-12'
+    result: schema-valid; origin https://aacckc.com; 33 redirect, 7 merged, 4 live-route, 12 excluded
+    cleanup: none needed; nothing copied
+    limits: one consumer's map
+    record: issues/chart/redirect-continuity/forks/url-sources.md
+  - operation: the existing redirect-continuity and handoff tests the leaf keeps green, at the base
+    command: bun run test:redirect-continuity; bun test ./.claude/hooks/tests/pretool-skill.test.ts ./.claude/hooks/tests/validate-handoff-schema.test.ts (repo root)
+    identity: local user (slot A)
+    target: repo checkout, offline
+    version: repo ee56902b25, bun 1.4.4
+    date: '2026-11-12'
+    result: redirect continuity fixtures 40 passed, 0 failed (tsc clean); hook tests 339 pass, 0 fail
+    cleanup: none needed
+    limits: EmDash and go-live tests not run
+    record: issues/chart/redirect-continuity/forks/url-sources.md

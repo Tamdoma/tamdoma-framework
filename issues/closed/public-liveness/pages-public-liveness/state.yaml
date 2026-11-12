@@ -1,0 +1,48 @@
+slug: pages-public-liveness
+phase: merged
+created: 2026-11-12
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#608"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 3
+verdict: {}
+tab: ak115715628d1cd754137676e6745626
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1gr
+  B:
+    session: infra
+    address: t1hd
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-12T18:57:05.779Z
+frozen:
+  .claude/skills/_shared/libraries/cf-transport/cf-transport.test.ts: 6d485ff16b91458ea1658c67db8d33ce0328b38e
+  .claude/skills/_shared/libraries/cf-transport/doh-pinned.test.ts: 041d6b52f280808b251c8fe6ee6ccc0cd437b1bc
+  .claude/skills/_shared/libraries/cf-transport/test-fixtures/doh/CAPTURED: 6abd62f5619a8385f8be1cf0795ebd407071c0da
+  .claude/skills/_shared/libraries/cf-transport/test-fixtures/doh/cloudflare-deploy-lane-proof.invalid-A.json: 1355773596d457ecad234bd47587d73c2056f7d7
+  .claude/skills/_shared/libraries/cf-transport/test-fixtures/doh/cloudflare-example.com-A.json: a1c8a6f68b2ac1761bfb52e3b9591ca99041ac7c
+  .claude/skills/_shared/libraries/cf-transport/test-fixtures/doh/cloudflare-example.com-AAAA.json: efbcb1ad5167f5c309b1c9e87864d28699ae4e38
+  .claude/skills/_shared/libraries/cf-transport/test-fixtures/doh/cloudflare-www.github.com-A.json: f383116b602869169f54813731a5eead5cd2253f
+  .claude/skills/_shared/libraries/cf-transport/test-fixtures/doh/google-deploy-lane-proof.invalid-A.json: fa9db690e5a55ca9f4d52903843053d8e20f3516
+  .claude/skills/_shared/libraries/cf-transport/test-fixtures/doh/google-example.com-A.json: c66d623e0a177d2e90fa10e715764706cc0cdd3c
+  .claude/skills/_shared/libraries/cf-transport/test-fixtures/doh/google-www.github.com-A.json: 3fe40922e6e93c0ba1aaf86e6ae0a98c82b2c0aa
+  .claude/skills/dev-cf-pages-deploy/test/deploy-core.test.ts: 6d3af9466d3fd2ab00c2e67365077d1e9f0fe3d5
+  .claude/skills/dev-cf-pages-deploy/test/offline-cloudflare/self-test.test.ts: d8e1c79e47d5b02f18a3d9edec3f6a3edee63497
+  .claude/skills/dev-cf-pages-deploy/test/redeploy-reconcile.test.ts: 4cdf8a25f1a306eb1c0c65df6ff59b0f5b11d23a
+  .claude/skills/dev-cf-pages-deploy/test/shutdown-core.test.ts: 7efd7c7144a1688665d6bb2aeddada8b1f599d31
+  .claude/skills/dev-cf-pages-deploy/test/subroutines/validation/liveness.test.ts: c9b4535cc17b7d5e2752f7384430d7f56269edee
+  .claude/skills/dev-cf-pages-deploy/test/url-smoke.test.ts: 97ef678abb5372330ef4471dc569193125299d7d
+frozen_cited: []

@@ -1,0 +1,43 @@
+slug: capture-settle
+phase: merged
+created: 2026-11-12
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#607"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 1
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak37413609564837eab2881a599b386a
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1j2
+  B:
+    session: infra
+    address: t1jd
+prompted:
+  B:
+    turn: 3
+    address: t1jd
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-12T18:51:01.135Z
+broadcast:
+  kind: issue
+  name: capture-settle
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/capture-settle
+  pushed: 49522eb576e7aedfced58b544b271d7a11df258e
+  sources:
+    - "Tamdoma/tamdoma-framework#607"
+frozen:
+  .claude/skills/_shared/libraries/page-measure.test.ts: 86d5e53faf8cbe022cec5ca50c3ceab33f4de420
+frozen_cited: []

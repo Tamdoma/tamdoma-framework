@@ -1,0 +1,40 @@
+slug: held-file-list
+phase: merged
+created: 2026-11-12
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#580"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 1
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak491ab31114997d89f3664f4a78963d
+env_names: []
+env_generation: 1
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1gy
+  B:
+    session: infra
+    address: t1h0
+prompted:
+  B:
+    turn: 3
+    address: t1h0
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-12T17:52:20.438Z
+broadcast:
+  kind: issue
+  name: hold-report
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/hold-report
+  pushed: ee56902b25443fecdbceacfdf2300057f65a4b4e
+  sources:
+    - "Tamdoma/tamdoma-framework#580"

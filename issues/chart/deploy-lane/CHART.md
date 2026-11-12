@@ -42,7 +42,15 @@ none
 ## Autopilot
 
 - switch-on: INTAKE.md, Source: operator 2026-11-12
-- consultant: B t1d9 codex gpt-6.1-sol high, C t1db pi meta/muse-wonder-full-1.0 high, D t1dc claude claude-fable-5-2 medium, all door-created by this door
+- consultant: B t1d9 codex gpt-6.1-sol high, C t1db pi meta/muse-wonder-full-1.0 high, D t1dc claude claude-fable-5-2 medium, all door-created by this door; restarted at this chart's entry as B t1gc, C t1gd, D t1gf (same recipes)
 - signposts: A — original in issues/chart/form-delivery/forks/signposts.md
 - route: lifecycle
 - recorded only: the five charts left open by earlier door sessions (directions-duplicate-site, framework-check-review, humanizer-occurrence-count, image-generation-lane, topic-theme-fit) wait on the operator's own replies and are not in this handed list; skipped identities #576, #583, #595, #596 are owned by those open charts and stay open; flaky tests from `akrogon flaky` are outside the handed list
+- recorded only: Workers readiness 2-of-3 quorum is in effect 2-of-2 while the Quad9 JSON endpoint is unreachable from this machine (D, final check; public-liveness P1); not changed by shared-dns-query
+- recorded only: `dev-cf-domain-purchase` `adoptExistingZone` NS check through the OS resolver, for domain-lane (public-liveness Q4)
+- friction: map returns were reused as blind fork notes instead of a separate per-fork exchange, to save one round
+- friction: the leaf review was combined with the correction-2 check; it found a third R3 hole, so correction 3 followed without another peer round
+- handed off: issues/open/reconcile-forward/rebuilt-attempt-reset (#588); issues/open/public-liveness/pages-public-liveness and shared-dns-query (blocked by pages-public-liveness) (#608); `akrogon status` shows all three at plan.synthesis; sources stay open until delivered
+- main step: none
+- usage: chart deploy-lane - operator wait 39.9 min, operator turns 1; A=102513, B=31568, C=38165, D=55417 output
+Handed off 2026-11-12

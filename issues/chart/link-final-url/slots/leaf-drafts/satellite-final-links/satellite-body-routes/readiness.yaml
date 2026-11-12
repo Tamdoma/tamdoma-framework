@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: Cloudflare Workers static assets serving under html_handling drop-trailing-slash (the platform rule the final route depends on)
+    command: bunx wrangler@4.54.0 dev --local --port 8791 --ip 127.0.0.1 --inspector-port 9331, then curl -s -o /dev/null -w '%{http_code} %{redirect_url}' per path
+    identity: none (local runtime, no account)
+    target: scratch assets folder public/index.html, public/contact/index.html with assets.html_handling drop-trailing-slash
+    version: wrangler 4.54.0 (package.json pin)
+    date: '2026-11-12'
+    result: /contact 200; /contact/ 307 to /contact; /contact/index.html 307 to /contact; /contact/?x=1 307 to /contact?x=1; /Contact 404
+    cleanup: server stopped, ports free; scratch folder deleted
+    limits: local workerd, not the production edge; the leaf's own behavior is proven by its done-criteria tests, not by this observation
+    record: issues/chart/link-final-url/forks/final-url-rule.md
+  - operation: live satellite host reply to a slashed and a slash-free route (free unauthenticated GET)
+    command: curl -s -o /dev/null -m 20 -w '%{http_code} %{redirect_url}' https://midtowntestosteroneguide.com/contact/ and /contact
+    identity: none
+    target: midtowntestosteroneguide.com (the #593 network)
+    version: production Cloudflare edge
+    date: '2026-11-12'
+    result: /contact/ 307 to /contact; /contact 200
+    cleanup: none
+    limits: one host, one path
+    record: issues/chart/link-final-url/forks/final-url-rule.md

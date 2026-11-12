@@ -1,0 +1,7 @@
+slug: capture-settle
+phase: plan.synthesis
+created: '2026-11-12'
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#607"

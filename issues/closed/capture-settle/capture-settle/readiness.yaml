@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: Web Animations finish() through page-measure's managed Chromium, the settle filter of the binding correction
+    command: bun <scratchpad>/probe.ts <scratchpad>/probe-site, from the repo root (throwaway script calling page-measure launchIsolatedBrowser, openPage, setViewport, bcOk click, evalOnPage on a page served by static-http serveStatic)
+    identity: local user (slot A)
+    target: Playwright-managed Chromium resolved by launchIsolatedBrowser, offline
+    version: repo be597f3f52, bun 1.4.4
+    date: '2026-11-12'
+    result: after the menu click six animations were listed and the panel opacity was 0; one settle pass finished 3 (220 ms panel fade, 300 ms delayed transition, ::before spin), panel opacity 1; the paused animation stayed at 0.2, the infinite loop and the scroll-driven animation stayed running
+    cleanup: probe files deleted; browser runtime removed by closeBrowser
+    limits: no PNG pixel read; captureNavGroupsOpen, measureOnce and late web fonts not exercised
+    record: issues/chart/review-capture/forks/capture-settle.md
+  - operation: the existing page-measure and satellite-site-capture tests the leaf keeps green, at the base
+    command: bun test --isolate --timeout=240000 ./.claude/skills/_shared/libraries/page-measure.test.ts ./.claude/skills/_shared/libraries/satellite-site-capture.test.ts, from the repo root
+    identity: local user (slot A)
+    target: repo checkout, offline, managed Chromium
+    version: repo be597f3f52, bun 1.4.4
+    date: '2026-11-12'
+    result: 45 pass, 0 fail
+    cleanup: none needed
+    limits: tests of the other page-measure consumers (finished-site-review, review-variants, dev-build-emdash, test-audit-satellite-network run-fixtures) not run at charting
+    record: issues/chart/review-capture/forks/capture-settle.md

@@ -1,0 +1,44 @@
+slug: supplied-url-inventory
+phase: merged
+created: 2026-11-12
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#598"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 1
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ake03eb77fc292ed7e1915a7eda4f8f7
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1jf
+  B:
+    session: infra
+    address: t1jp
+prompted:
+  B:
+    turn: 3
+    address: t1jp
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-12T19:31:47.919Z
+broadcast:
+  kind: issue
+  name: supplied-url-inventory
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/supplied-url-inventory
+  pushed: 94d8065ab3f9aa31fa654de67feabb5ded8bfb3f
+  sources:
+    - "Tamdoma/tamdoma-framework#598"
+frozen:
+  .claude/hooks/tests/validate-handoff-schema.test.ts: 98a758fd564ff0dde5810571b1d50bb321e36aa6
+  .claude/skills/test-verify/scripts/verify-redirect-continuity-fixtures.ts: 23a9551601c9aa1066d82a19b382faebc5e6960e
+frozen_cited: []

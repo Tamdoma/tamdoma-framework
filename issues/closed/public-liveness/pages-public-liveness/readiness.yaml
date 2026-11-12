@@ -1,0 +1,63 @@
+inputs:
+  - kind: file
+    name: issues/chart/deploy-lane/fixtures/cloudflare-www.github.com-A.json
+    holder: framework
+    purpose: raw DoH JSON bodies recorded 2026-11-12 (Cloudflare and Google; example.com A and AAAA, deploy-lane-proof.invalid NXDOMAIN, www.github.com CNAME-first) copied unchanged into the parse-boundary fixtures; this file stands for the folder
+    consumers: [pages-public-liveness, shared-dns-query]
+    steps: from the repo root, rerun the curl commands in issues/chart/deploy-lane/forks/public-liveness.md "Fixture capture" into issues/chart/deploy-lane/fixtures/
+    source: issues/chart/deploy-lane/forks/public-liveness.md
+    done: the eight JSON bodies and CAPTURED exist in issues/chart/deploy-lane/fixtures/, each a complete DoH JSON reply
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: DoH JSON GET to https://cloudflare-dns.com/dns-query and https://dns.google/resolve, type A (positive, NXDOMAIN, CNAME-first) and the Quad9 JSON endpoint
+    command: unauthenticated GET <resolver>?name=<host>&type=A with accept application/dns-json (Bun fetch and curl); hosts elkgrovefootnotes.com, example.com, deploy-lane-proof.invalid, workers.dev, example-pitch.workers.dev, www.github.com, www.microsoft.com
+    identity: none (public, unauthenticated), slots A and B
+    target: Cloudflare 1.1.1.1 DoH, Google Public DNS JSON API, Quad9
+    version: Bun 1.4.4, curl; APIs as served 2026-11-12
+    date: '2026-11-12'
+    result: Cloudflare and Google HTTP 200 Status 0 with type-1 answers (different anycast addresses per resolver; Google names end in a dot); NXDOMAIN Status 3 with SOA authority; CNAME-first answers list type 5 entries before the type 1 address; workers.dev Status 0; example-pitch.workers.dev Status 3 with SOA TTL 1800 (an unknown workers.dev name is NXDOMAIN, negatively cached for 30 min); Quad9 :5053 timed out (10 s and 12 s) and :443 refused a JSON query
+    cleanup: none needed
+    limits: reply shapes on 2026-11-12 only; does not reproduce a negative-cache stall; client domain elkgrovefootnotes.com is not to be committed (N6 pending) — fixtures use example.com, .invalid and www.github.com bodies
+    record: issues/chart/deploy-lane/forks/public-liveness.md
+  - operation: Bun fetch to an IP address with tls.serverName and Host set to the hostname
+    command: "fetch(\"https://188.114.96.8/\", { headers: { Host: \"elkgrovefootnotes.com\" }, tls: { serverName: \"elkgrovefootnotes.com\" }, redirect: \"manual\" }); the same against 8.8.8.8 with that serverName"
+    identity: none (public GET), slot A
+    target: a live satellite page on Cloudflare; Google's 8.8.8.8 as a mismatching certificate
+    version: Bun 1.4.4
+    date: '2026-11-12'
+    result: 200 text/html with the page title; against 8.8.8.8 ERR_TLS_CERT_ALTNAME_INVALID, so Bun verifies the certificate against tls.serverName
+    cleanup: none needed
+    limits: IPv4 only; redirect re-pinning and failover across addresses are this leaf's own criteria
+    record: issues/chart/deploy-lane/forks/public-liveness.md
+  - operation: Bun fetch to a local TLS server by IP with tls.serverName, tls.ca and Host (the offline form of the pinned connect)
+    command: "local Bun.serve TLS server with a test CA; fetch(\"https://127.0.0.1:<port>/\", { headers: { Host }, tls: { serverName, ca } }); again with a mismatched serverName; again with no ca"
+    identity: local user (slot D)
+    target: local loopback server, no outside call
+    version: Bun 1.4.4
+    date: '2026-11-12'
+    result: 200 with matching serverName and ca; ERR_TLS_CERT_ALTNAME_INVALID with a mismatched serverName; UNABLE_TO_VERIFY_LEAF_SIGNATURE with no ca, so caller tls options must reach the real transport
+    cleanup: server stopped, test CA files were scratch
+    limits: loopback only; does not prove Cloudflare edge behavior (proof 2 does)
+    record: issues/chart/deploy-lane/slots/leaf-review-D.md (B5); issues/chart/deploy-lane/forks/public-liveness.md Correction 3
+  - operation: complete DoH JSON bodies for the parse-boundary fixtures
+    command: "curl -s -m 10 -H 'accept: application/dns-json' 'https://cloudflare-dns.com/dns-query?name=<host>&type=A' and curl -s -m 10 'https://dns.google/resolve?name=<host>&type=A' for www.github.com, example.com, deploy-lane-proof.invalid; Cloudflare example.com type AAAA"
+    identity: none (public, unauthenticated), slot A
+    target: Cloudflare 1.1.1.1 DoH, Google Public DNS JSON API
+    version: curl; APIs as served 2026-11-12T17:04:39Z
+    date: '2026-11-12'
+    result: eight complete JSON bodies (251 to 299 bytes) in issues/chart/deploy-lane/fixtures/; Cloudflare www.github.com lists type 5 github.com. before type 1 140.82.121.3
+    cleanup: none needed
+    limits: addresses and TTLs are as of capture; no client domain
+    record: issues/chart/deploy-lane/forks/public-liveness.md
+  - operation: the existing liveness, URL-smoke, shutdown, network-deploy and transport tests the criteria change, at the base
+    command: bun test ./.claude/skills/dev-cf-pages-deploy/test/redeploy-reconcile.test.ts ./.claude/skills/dev-cf-pages-deploy/test/url-smoke.test.ts ./.claude/skills/dev-cf-pages-deploy/test/subroutines/validation/liveness.test.ts ./.claude/skills/dev-cf-pages-deploy/test/shutdown-core.test.ts ./.claude/skills/_shared/libraries/cf-transport/cf-transport.test.ts ./.claude/skills/dev-cf-pages-deploy/test/network-deploy.test.ts from the repo root
+    identity: local user (slot A)
+    target: repo checkout, offline
+    version: repo 84e53c1e11, bun 1.4.4
+    date: '2026-11-12'
+    result: 63 pass, 0 fail
+    cleanup: none needed
+    limits: per-site and pitch deploy tests in deploy-core.test.ts not run at charting
+    record: issues/chart/deploy-lane/forks/public-liveness.md
