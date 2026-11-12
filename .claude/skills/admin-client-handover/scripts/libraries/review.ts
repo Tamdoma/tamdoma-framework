@@ -1,11 +1,11 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { fail } from './util';
-import type { Answers, Hit } from './scan';
+import type { Answers, Hit, Owner } from './scan';
 import type { Row } from './inventory';
 import type { FileDiff } from './compare';
 
-const ANSWER_KEYS = new Set(['site', 'includeDist', 'footerCredit', 'rows', 'media', 'extraTerms']);
+const ANSWER_KEYS = new Set(['site', 'includeDist', 'footerCredit', 'rows', 'owners', 'media', 'extraTerms']);
 const ROW_ACTIONS = new Set(['keep', 'transfer', 'disconnect', 'remove']);
 
 export const parseAnswers = (file: string): Answers => {
@@ -29,6 +29,13 @@ export const parseAnswers = (file: string): Answers => {
       fail('answers file: row ' + key + ' must be keep|transfer|disconnect|remove');
     }
   }
+  const owners: Record<string, unknown> = (record.owners ?? {}) as Record<string, unknown>;
+  if (typeof owners !== 'object' || owners === null || Array.isArray(owners)) fail('answers file: owners must be an object');
+  for (const [key, owner] of Object.entries(owners)) {
+    if (owner !== 'agency' && owner !== 'client' && owner !== 'unknown') {
+      fail('answers file: owner for ' + key + ' must be agency|client|unknown');
+    }
+  }
   const media = (record.media ?? {}) as Record<string, unknown>;
   const include = Array.isArray(media.include) ? media.include.filter((u): u is string => typeof u === 'string') : [];
   const prefixes = (media.prefixes ?? {}) as Record<string, unknown>;
@@ -44,6 +51,7 @@ export const parseAnswers = (file: string): Answers => {
     includeDist: record.includeDist === true,
     footerCredit: typeof record.footerCredit === 'string' ? record.footerCredit : 'keep',
     rows: rows as Record<string, string>,
+    owners: owners as Record<string, Owner>,
     media: { copy: media.copy === true, include, prefixes: prefixMap },
     extraTerms,
   };
@@ -71,7 +79,7 @@ export interface DocFacts {
   date: string;
   placeholders: { placeholder: string; file: string }[];
   oversize: { file: string; bytes: number }[];
-  rows: { row: Row; action: string }[];
+  rows: { row: Row; owner: Owner; action: string }[];
 }
 
 const DEFAULT_TEMPLATE = [
@@ -119,12 +127,12 @@ export const renderDeploy = (template: string, facts: DocFacts): string =>
       : facts.oversize.map((o) => '- ' + o.file + ' (' + Math.ceil(o.bytes / (1024 * 1024)) + ' MiB) — move to storage the client owns').join('\n'))
     .replaceAll('{{inventory}}', facts.rows.length === 0
       ? '- none'
-      : facts.rows.map(({ row, action }) => '- ' + row.key + ' | ' + row.subject + ' | ' + action).join('\n'));
+      : facts.rows.map(({ row, owner, action }) => '- ' + row.key + ' | ' + row.subject + ' | ' + owner + ' | ' + action).join('\n'));
 
 export const renderInventory = (facts: DocFacts): string => {
   const lines = ['# Handover inventory', ''];
-  for (const { row, action } of facts.rows) {
-    lines.push('- ' + row.key + ' | ' + row.subject + ' | ' + row.record + ' | ' + action);
+  for (const { row, owner, action } of facts.rows) {
+    lines.push('- ' + row.key + ' | ' + row.subject + ' | ' + row.record + ' | ' + owner + ' | ' + action);
   }
   lines.push('', 'Account transfers, revocations, DNS changes and domain moves are human steps; this export performs none of them.', '');
   return lines.join('\n');
@@ -143,7 +151,7 @@ export interface ReviewData {
   keptSources: string[];
   agentEdits: FileDiff[];
   changeList: string[];
-  rows: { row: Row; action: string }[];
+  rows: { row: Row; owner: Owner; action: string }[];
   zipList: string[];
 }
 
@@ -173,7 +181,7 @@ export const printReview = (data: ReviewData, emit: (line: string) => void): voi
   emit('change list:');
   for (const line of data.changeList) emit('  ' + line);
   emit('inventory:');
-  for (const { row, action } of data.rows) emit('  row ' + row.key + ' | ' + row.subject + ' | ' + row.record + ' | ' + action);
+  for (const { row, owner, action } of data.rows) emit('  row ' + row.key + ' | ' + row.subject + ' | ' + row.record + ' | ' + owner + ' | ' + action);
   emit('zip contents:');
   for (const name of data.zipList) emit('  ' + name);
 };

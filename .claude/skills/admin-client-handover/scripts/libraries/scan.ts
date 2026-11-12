@@ -4,11 +4,14 @@ import { walkFiles } from './util';
 import { DROP_BASENAMES, EVIDENCE_BASENAMES } from './archive';
 import { frameworkSkillNames, type Records, type Row } from './inventory';
 
+export type Owner = 'agency' | 'client' | 'unknown';
+
 export interface Answers {
   site: string;
   includeDist: boolean;
   footerCredit: string;
   rows: Record<string, string>;
+  owners: Record<string, Owner>;
   media: { copy: boolean; include: string[]; prefixes: Record<string, string> };
   extraTerms: string[];
 }

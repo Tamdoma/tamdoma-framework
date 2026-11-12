@@ -285,7 +285,9 @@ const apply = async (cli: Cli): Promise<void> => {
 
   // Generated docs (identical into base and work).
   const footerLit = answers.footerCredit === 'remove' ? footerCreditLiteral(d.base) : null;
-  const rowsWithActions = meta.rows.map((row) => ({ row, action: answers.rows[row.key] ?? 'keep' }));
+  const rowsWithActions: DocFacts['rows'] = meta.rows.map((row: Row): DocFacts['rows'][number] => ({
+    row, owner: answers.owners[row.key] ?? 'unknown', action: answers.rows[row.key] ?? 'keep',
+  }));
   const facts: DocFacts = {
     buildCommand: 'bun install --frozen-lockfile && bun run build',
     site: answers.site,
