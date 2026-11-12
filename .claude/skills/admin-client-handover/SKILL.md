@@ -37,6 +37,28 @@ Ask the operator before and during the run:
 
 Answers land in the `--answers` JSON file the agent writes.
 
+```json
+{
+  "site": "https://client.example",
+  "includeDist": false,
+  "footerCredit": "remove",
+  "rows": { "form:https://submit-form.com/EXAMPLE-ID": "disconnect" },
+  "owners": { "form:https://submit-form.com/EXAMPLE-ID": "agency" },
+  "media": {
+    "copy": true,
+    "include": ["https://media.example/library/photo.jpg"],
+    "prefixes": { "https://media.example/library/": "/library/" }
+  },
+  "extraTerms": ["Built by the agency"]
+}
+```
+
+Use the exact inventory keys printed by preview in `rows` and `owners`. Answer every row: actions are `keep`, `transfer`, `disconnect`, or `remove`; owners are `agency`, `client`, or `unknown`. Omitted actions remain `keep` and omitted owners appear as `unknown`. `site` is required. `includeDist` selects the optional built-output zip. `footerCredit` is `keep` or `remove`.
+
+With `media.copy: true`, put approved full file URLs in `media.include`. Expand preview's prefix values into file URLs from the same data and include those files too; `media.prefixes` maps each old literal prefix to its local prefix. With copying off, use `{"copy": false, "include": [], "prefixes": {}}`. Visitor-upload storage stays an inventory handover step.
+
+`extraTerms` contains exact literals to scan for and remove manually, such as a footer credit or an agency key identifier. Footer credit is auto-detected only from `src/data/footer.json`'s `credit` field. For other layouts, inspect the kept source and supply the actual credit in `extraTerms`; the script reports that its own footer detection is unresolved. A clean scan alone does not confirm a footer decision whose literal was never supplied. Unknown top-level answer keys fail.
+
 ## Repair loop
 
 `preview` prints the inventory rows, media list, and every scan hit. Write the answers file, then edit only the files the scan names inside `.temp/client-handover/run/work/`. Rerun `apply` — it recomputes its base each run — until the review prints `residue: none` and `unlisted differences: none`. Then present the final review to the operator and wait for their go before running `write`.
