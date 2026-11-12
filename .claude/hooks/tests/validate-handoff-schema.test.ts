@@ -6820,3 +6820,105 @@ produces:
     ]);
   });
 });
+
+describe('resolver-owned outputs.log_path (resolver-log-path leaf)', () => {
+  const { decideSpecPath, normalizePath: normalizeSpec } = require('../validation/validate-spec-path') as typeof import('../validation/validate-spec-path');
+  const { decideSkillOutputPath } = require('../validation/validate-orchestrator-work') as typeof import('../validation/validate-orchestrator-work');
+  const { skillLogPath, logBasename, PREFIX_TO_CATEGORY } = require('../infrastructure/skill-registry') as typeof import('../infrastructure/skill-registry');
+  const LOG_LANE_CATEGORIES: ReadonlySet<string> = new Set(Object.values(PREFIX_TO_CATEGORY));
+  const LOG_STATE_PATH = rootSpecPath('orchestrator', 'state.md');
+
+  function withWorkspace<T>(workspace: string | null, run: () => T): T {
+    writeActiveWorkspaceState(LOG_STATE_PATH, workspace);
+    resetWorkspaceCache();
+    try {
+      return run();
+    } finally {
+      fs.rmSync(LOG_STATE_PATH, { force: true });
+      resetWorkspaceCache();
+    }
+  }
+
+  test('every registry skill the builder serves produces a path both write-lane judges allow', () => {
+    const skills = getSkillRegistry().skills;
+    const failures: string[] = [];
+    for (const workspace of ['website', null] as const) {
+      withWorkspace(workspace, () => {
+        for (const skill of skills) {
+          const built = skillLogPath(skill.name, workspace, 'check-id-42');
+          if (built === null) continue;
+          const normalized = normalizeSpec(built);
+          expect(normalized, `normalizePath(${built})`).not.toBeNull();
+          const spec = decideSpecPath(normalized!, workspace, LOG_LANE_CATEGORIES);
+          if (!spec.allowed) {
+            failures.push(`${skill.name} (${workspace ?? 'root'}): ${spec.message.split('\n')[0]} for ${built}`);
+          }
+          const output = decideSkillOutputPath(normalized!, workspace);
+          if (output.blocked) {
+            failures.push(`${skill.name} (${workspace ?? 'root'}) output-lane: ${output.message ?? 'blocked'} for ${built}`);
+          }
+        }
+      });
+    }
+    expect(failures, `builder outputs refused by the judges:\n${failures.join('\n')}`).toEqual([]);
+  });
+
+  test('builder returns null where no registered output contract exists', () => {
+    const skills = getSkillRegistry().skills;
+    const unserved = skills.filter((skill) => skill.outputType === null || skill.category === 'uncategorized');
+    expect(unserved.length, 'fixture expects at least one unservable skill').toBeGreaterThan(0);
+    for (const skill of unserved) {
+      expect(skillLogPath(skill.name, 'website', 'x'), `${skill.name} must not build a path`).toBeNull();
+    }
+    expect(skillLogPath('no-such-skill-name', 'website', 'x'), 'unregistered skill builds nothing').toBeNull();
+  });
+
+  test('a malformed .spec .md log_path fails validation with the judge message and the expected path', () => {
+    withWorkspace('website', () => {
+      const handoff = {
+        $schema: 'handoff-v1',
+        id: 'log-path-judge-case',
+        skill: 'admin-add-business-records',
+        mode: 'direct',
+        inputs: {},
+        outputs: { log_path: '.spec/workspaces/website/logs/testing/run.md' },
+        user_confirmation: { proceed: true }
+      };
+      const result = validateHandoffSchema(handoff, 'admin-add-business-records');
+      expect(result.valid, `expected refusal: ${JSON.stringify(result.errors)}`).toBe(false);
+      const error = result.errors.find((entry) => entry.includes('outputs.log_path')) ?? '';
+      expect(error.includes('Malformed structured logs path'), `judge message in ${error}`).toBe(true);
+      expect(error.includes('expected outputs.log_path'), `expected path in ${error}`).toBe(true);
+      expect(error.includes('logs/administration/admin-add-business-records/'), `builder path in ${error}`).toBe(true);
+    });
+  });
+
+  test('a canonical declared log_path and a non-.md log_path pass the output judge', () => {
+    withWorkspace('website', () => {
+      const canonical = {
+        $schema: 'handoff-v1',
+        id: 'log-path-ok',
+        skill: 'write-content',
+        mode: 'direct',
+        inputs: {},
+        outputs: { log_path: `.spec/workspaces/website/logs/writing/write-content/${logBasename('log-path-ok')}` },
+        user_confirmation: { proceed: true }
+      };
+      const canonResult = validateHandoffSchema(canonical, 'write-content');
+      expect(
+        canonResult.errors.filter((entry) => entry.includes('outputs.log_path')),
+        `canonical log_path must pass: ${JSON.stringify(canonResult.errors)}`
+      ).toEqual([]);
+      const nonMd = {
+        ...canonical,
+        id: 'log-path-json',
+        outputs: { log_path: '.spec/broadcasting/logs/client-changelog/run.json' }
+      };
+      const nonMdResult = validateHandoffSchema(nonMd, 'write-content');
+      expect(
+        nonMdResult.errors.filter((entry) => entry.includes('spec path')),
+        `non-.md log_path skips the spec-path judge: ${JSON.stringify(nonMdResult.errors)}`
+      ).toEqual([]);
+    });
+  });
+});

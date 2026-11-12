@@ -3,7 +3,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { createTempProjectRoot } from './harness/temp-project-root';
 import { spawnSync } from 'child_process';
-import type { HandoffObject, InputManifest, OperatorInvariantDeclaration, ResolverReport } from '../types/contracts';
+import type { HandoffObject, InputManifest, OperatorInvariantDeclaration, ResolverReport, UserOverlay } from '../types/contracts';
 import type { ParsedPhase } from '../infrastructure/phase-actor';
 import { afterAll, describe, test, expect } from 'bun:test';
 
@@ -2946,6 +2946,163 @@ describe('draft-handoff-identity', () => {
 
       const absent = draftPrep({ project_name: 'klobuk', output_path: 'website/klobuk' });
       expect(absent.draft_handoff.inputs?.workspace, 'No --workspace must never synthesize inputs.workspace').toBe(undefined);
+    } finally {
+      restoreWorkspace();
+    }
+  });
+});
+
+describe('resolver-owned outputs.log_path (resolver-log-path leaf)', () => {
+  const { logBasename } = require('../infrastructure/skill-registry') as typeof import('../infrastructure/skill-registry');
+
+  const businessOverlay: UserOverlay = {
+    inputs: {
+      records: [{ path: '.spec/shared/business/test/record.md', facts: [{ fact: 'f', source: 's' }] }]
+    }
+  };
+
+  function draftBusiness(existingHandoff?: HandoffObject): ResolverReport {
+    return draft({
+      skillName: 'admin-add-business-records',
+      mode: 'direct',
+      dependencyRegistry,
+      userOverlay: businessOverlay,
+      existingHandoff
+    });
+  }
+
+  test('draft fills outputs.log_path with the canonical workspace path and reports no output missing', () => {
+    try {
+      setWorkspace('website');
+      const report = draftBusiness();
+      const id = report.draft_handoff.id as string;
+      const expected = `/.spec/workspaces/website/logs/administration/admin-add-business-records/${logBasename(id)}`;
+      expect(report.draft_handoff.outputs?.log_path, 'filled log_path is the canonical builder path').toBe(expected);
+      expect(
+        report.missing_fields.some((field) => field.key === 'outputs.log_path'),
+        'outputs.log_path is never among missing_fields'
+      ).toBe(false);
+    } finally {
+      restoreWorkspace();
+    }
+  });
+
+  test('draft fills the root .spec log path when no workspace is active', () => {
+    try {
+      setWorkspace(null);
+      const report = draftBusiness();
+      const id = report.draft_handoff.id as string;
+      expect(
+        report.draft_handoff.outputs?.log_path,
+        'no-workspace draft fills the root category lane'
+      ).toBe(`/.spec/administration/logs/admin-add-business-records/${logBasename(id)}`);
+    } finally {
+      restoreWorkspace();
+    }
+  });
+
+  test('a crash-resume existing handoff keeps its id and resolves the canonical log path', () => {
+    try {
+      setWorkspace('website');
+      const existing: HandoffObject = {
+        $schema: 'handoff-v1',
+        id: 'mini-blueprint-plan-7f9e2c',
+        mode: 'direct',
+        skill: 'admin-add-business-records',
+        inputs: {
+          records: [{ path: '.spec/shared/business/test/record.md', facts: [{ fact: 'f', source: 's' }] }]
+        }
+      };
+      const report = draftBusiness(existing);
+      const logPath = report.draft_handoff.outputs?.log_path as string;
+      expect(
+        logPath,
+        'resolved log_path uses the handoff id inside the skill logs lane'
+      ).toBe('/.spec/workspaces/website/logs/administration/admin-add-business-records/' + logBasename('mini-blueprint-plan-7f9e2c'));
+      expect(
+        /^\/\.spec\/workspaces\/website\/logs\/administration\/admin-add-business-records\/\d{4}-\d{2}-\d{2}-[a-z0-9-]+\.md$/.test(logPath),
+        `log_path carries the dated normalized basename: ${logPath}`
+      ).toBe(true);
+    } finally {
+      restoreWorkspace();
+    }
+  });
+
+  test('a caller-supplied admissible log_path is preserved verbatim', () => {
+    try {
+      setWorkspace('website');
+      const supplied = '.spec/custom/manual-log.md';
+      const report = draft({
+        skillName: 'admin-add-business-records',
+        mode: 'direct',
+        dependencyRegistry,
+        userOverlay: {
+          inputs: {
+            records: [{ path: '.spec/shared/business/test/record.md', facts: [{ fact: 'f', source: 's' }] }]
+          },
+          outputs: { log_path: supplied }
+        }
+      });
+      expect(report.draft_handoff.outputs?.log_path, 'caller path is kept, not rebuilt').toBe(supplied);
+    } finally {
+      restoreWorkspace();
+    }
+  });
+
+  test('a malformed .spec .md overlay log_path throws the judge message and the builder path', () => {
+    try {
+      setWorkspace('website');
+      assertThrowsWith(
+        () => draftWithOutputPath('log_path', '.spec/testing/logs/run.md'),
+        'Malformed structured logs path',
+        'the spec-path judge message reaches the draft refusal'
+      );
+      let thrown = '';
+      try {
+        draftWithOutputPath('log_path', '.spec/testing/logs/run.md');
+      } catch (error) {
+        thrown = error instanceof Error ? error.message : String(error);
+      }
+      // test-subroutine-stub has no registry entry, so the builder cannot
+      // serve and the refusal carries the judge message alone.
+      assertContains(thrown, 'Malformed structured logs path', 'the judge message is the whole refusal for unservable skills');
+      let servedThrown = '';
+      try {
+        draft({
+          skillName: 'admin-add-business-records',
+          mode: 'direct',
+          dependencyRegistry,
+          userOverlay: {
+            inputs: {
+              records: [{ path: '.spec/shared/business/test/record.md', facts: [{ fact: 'f', source: 's' }] }]
+            },
+            outputs: { log_path: '.spec/testing/logs/run.md' }
+          }
+        });
+      } catch (error) {
+        servedThrown = error instanceof Error ? error.message : String(error);
+      }
+      assertContains(servedThrown, 'Malformed structured logs path', 'a served skill still throws the judge message');
+      assertContains(servedThrown, 'expected outputs.log_path', 'the refusal names the expected path');
+      assertContains(servedThrown, 'logs/administration/admin-add-business-records/', 'the refusal names the canonical skill folder');
+    } finally {
+      restoreWorkspace();
+    }
+  });
+
+  test('a skill without output-type keeps outputs.log_path missing', () => {
+    try {
+      setWorkspace('website');
+      const report = draft({
+        skillName: 'admin-mini-blueprint',
+        mode: 'direct',
+        dependencyRegistry
+      });
+      expect(report.draft_handoff.outputs?.log_path, 'no registry output contract means no fill').toBe(undefined);
+      expect(
+        report.missing_fields.some((field) => field.key === 'outputs.log_path'),
+        'outputs.log_path stays MISSING for an unservable skill'
+      ).toBe(true);
     } finally {
       restoreWorkspace();
     }

@@ -58,43 +58,15 @@ function readSource(relativePath: string): string {
   return fs.readFileSync(path.join(SOURCE_ROOT, relativePath), 'utf8');
 }
 
-interface PlannerLogRule {
-  section: string;
-  workspaceTemplate: string;
-  rootTemplate: string;
-}
-
-function plannerLogRule(runbook: string): PlannerLogRule {
-  const sectionMatch = runbook.match(/## Planner Log Location\n([\s\S]*?)(?=\n## )/);
+function plannerLogSection(runbook: string): string {
+  const sectionMatch = runbook.match(/## Planner Log Location\n([\s\S]*?)(?=\n## |$)/);
   if (!sectionMatch) {
     throw new Error('runbook has no `## Planner Log Location` section');
   }
-  const section = sectionMatch[1];
-  const workspaceTemplate = section.match(/\.spec\/workspaces\/<active>\/logs\/administration\/admin-design-mini-blueprint\/<date>-<slug>\.md/)?.[0];
-  const rootTemplate = section.match(/\.spec\/administration\/logs\/admin-design-mini-blueprint\/<date>-<slug>\.md/)?.[0];
-  if (workspaceTemplate === undefined || rootTemplate === undefined) {
-    throw new Error('runbook Planner Log Location section does not name both supported locations');
-  }
-  return { section, workspaceTemplate, rootTemplate };
+  return sectionMatch[1];
 }
-
-// Independent expectation for the slug the rule must produce: lowercase the
-// request, fold every run outside [a-z0-9] into one hyphen, trim the ends.
-function expectedSlug(request: string): string {
-  return request.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-}
-
-function logPathFor(template: string, workspace: string, date: string, slug: string): string {
-  return template.replace('<active>', workspace).replace('<date>', date).replace('<slug>', slug);
-}
-
-const REQUEST_CASES = [
-  { request: 'Add Pricing_Page', slug: 'add-pricing-page' },
-  { request: 'New  FAQ section', slug: 'new-faq-section' }
-] as const;
 
 const WORKSPACE_NAME = 'website';
-const LOG_DATE = '2026-11-12';
 
 interface SpawnedResolver {
   status: number | null;
@@ -123,20 +95,20 @@ function draftDir(): string {
 }
 
 describe('mini-blueprint-entry', () => {
-  test('runbook names both planner log locations and its rule passes the write judges', () => {
-    const { section, workspaceTemplate, rootTemplate } = plannerLogRule(readSource('.claude/workflow/orchestrator/mini-blueprint-plan.md'));
-    assertContains(section, 'a-z', 'slug rule names the allowed character class');
-    assertContains(section, '0-9', 'slug rule names digits');
+  test('runbook assigns log_path to the resolver and its built path passes the write judges', () => {
+    const section = plannerLogSection(readSource('.claude/workflow/orchestrator/mini-blueprint-plan.md'));
+    assertContains(section, 'outputs.log_path', 'the section names the handoff output key');
+    assertContains(section, 'resolver', 'the section assigns the value to the resolver');
 
     const runbook = readSource('.claude/workflow/orchestrator/mini-blueprint-plan.md');
     const crashStep = runbook.split('## Session-Crash Resume')[1]?.split('\n## ')[0] ?? '';
     assertContains(crashStep, 'Planner Log Location', 'Session-Crash Resume step points at the log-location section');
 
-    for (const { request, slug } of REQUEST_CASES) {
-      expect(expectedSlug(request)).toBe(slug);
+    const { logBasename } = require('../infrastructure/skill-registry') as typeof import('../infrastructure/skill-registry');
+    for (const id of ['mini-blueprint-plan-add-pricing-page', 'mini-blueprint-plan-new--faq_section']) {
       for (const built of [
-        logPathFor(workspaceTemplate, WORKSPACE_NAME, LOG_DATE, slug),
-        logPathFor(rootTemplate, '', LOG_DATE, slug)
+        `.spec/workspaces/${WORKSPACE_NAME}/logs/administration/admin-design-mini-blueprint/${logBasename(id)}`,
+        `.spec/administration/logs/admin-design-mini-blueprint/${logBasename(id)}`
       ]) {
         const spec = decideSpecPath(built, WORKSPACE_NAME, LOG_CATEGORIES);
         expect(spec.allowed, `decideSpecPath must allow ${built}: ${spec.message}`).toBe(true);
@@ -146,7 +118,7 @@ describe('mini-blueprint-entry', () => {
     }
   });
 
-  test('planner draft resolves with an active workspace and without one', () => {
+  test('planner draft resolves with an active workspace and without one, and the resolver supplies log_path', () => {
     writeRootState(null);
     const handoffFile = path.join(draftDir(), 'planner-handoff.json');
     fs.writeFileSync(handoffFile, JSON.stringify({
@@ -154,8 +126,7 @@ describe('mini-blueprint-entry', () => {
       id: 'mini-blueprint-entry-test',
       mode: 'direct',
       skill: 'admin-design-mini-blueprint',
-      inputs: { operator_prompt: 'Add Pricing_Page' },
-      outputs: { log_path: '.spec/workspaces/website/logs/administration/admin-design-mini-blueprint/2026-11-12-add-pricing-page.md' }
+      inputs: { operator_prompt: 'Add Pricing_Page' }
     }, null, 2), 'utf8');
 
     for (const workspace of [WORKSPACE_NAME, null]) {
@@ -165,6 +136,18 @@ describe('mini-blueprint-entry', () => {
       const report = JSON.parse(result.stdout);
       expect(report.missing_fields, `no missing fields with workspace=${workspace}: ${result.stdout}`).toEqual([]);
       expect(report.status, `report status with workspace=${workspace}`).toBe('RESOLVED');
+      const logPath = report.draft_handoff.outputs.log_path as string;
+      const lane = workspace === null
+        ? `/.spec/administration/logs/admin-design-mini-blueprint/`
+        : `/.spec/workspaces/${workspace}/logs/administration/admin-design-mini-blueprint/`;
+      expect(
+        new RegExp(`^${lane.replace(/\//g, '\\/')}\\d{4}-\\d{2}-\\d{2}-[a-z0-9-]+\\.md$`).test(logPath),
+        `resolved outputs.log_path is the canonical planner path: ${logPath}`
+      ).toBe(true);
+      expect(
+        logPath.includes('mini-blueprint-entry-test'),
+        `resolved log_path is keyed by the handoff id: ${logPath}`
+      ).toBe(true);
     }
     writeRootState(null);
   });

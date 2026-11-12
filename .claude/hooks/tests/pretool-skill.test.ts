@@ -97,6 +97,19 @@ output-type: log
 
 # test-positional-pinned
 `);
+    writeFile('.claude/skills/cast-draft-changelog/SKILL.md', `---
+name: cast-draft-changelog
+version: "1.0.0"
+description: "Fixture broadcasting skill for the log-path dispatch judge"
+model: claude-opus-5-5
+effort: medium
+context: fork
+argument-kind: handoff
+output-type: log
+---
+
+# cast-draft-changelog
+`);
     const adminSkillDir = path.join(tempRoot, '.claude', 'skills', 'admin-create-resume-state');
     fs.mkdirSync(adminSkillDir, { recursive: true });
     fs.mkdirSync(path.join(tempRoot, '.claude', 'schemas'), { recursive: true });
@@ -1412,6 +1425,22 @@ output-type: log
       });
       expect(retried.status, `expected exit 0, got ${retried.status} stderr=${retried.stderr}`).toBe(0);
       expect(exists(OUT_ROOT + '/blocker/run'), 'retry creates the deliverable directory').toBe(true);
+    });
+
+    test('a malformed .spec .md log_path is refused naming the builder path, and no folder is created', () => {
+      writeWorkspaceState('ready');
+      const badLog = '.spec/workspaces/website/logs/broadcasting/client-changelog/changelog-malformed.md';
+      writeOutputDirsHandoff('cast-draft-changelog', { log_path: badLog });
+      const result = runSkill('cast-draft-changelog', OUT_HANDOFF_REL);
+      expect(result.status, `expected exit 2, got ${result.status} stderr=${result.stderr}`).toBe(2);
+      expect(result.stderr).toContain('[tamdoma][BLOCK]');
+      expect(result.stderr).toContain('Malformed structured logs path');
+      expect(result.stderr).toContain('logs/broadcasting/cast-draft-changelog/');
+      expect(result.stderr).toContain('changelog-malformed');
+      expect(
+        exists('.spec/workspaces/website/logs/broadcasting'),
+        'refused dispatch creates no folder anywhere under the malformed log path'
+      ).toBe(false);
     });
 
     test('an output directory outside the repository is never created', () => {
