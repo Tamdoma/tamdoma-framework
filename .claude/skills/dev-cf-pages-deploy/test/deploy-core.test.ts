@@ -17,7 +17,7 @@ import { logFactsContextForLogPath, readLogFacts } from "../../../hooks/infrastr
 import { openDeclaredOutputWindow } from "../../../hooks/infrastructure/hook-state";
 import { normalizeRepoRelative, rootSpecPath } from "../../../hooks/infrastructure/paths";
 import { requestCloudflareWorkersApi, renderWorkersStaticAssetsConfig } from "../../_shared/libraries/cf-workers-deploy";
-import { createFixture, createRendererFixture, createShutdownFixture, withFixtureWranglerRoot, type Fixture } from "./_helpers/site-fixture";
+import { createFixture, createRendererFixture, createShutdownFixture, withFixtureWranglerRoot, wranglerShimInvocation, type Fixture } from "./_helpers/site-fixture";
 import { treeHash } from "../../_shared/libraries/tree-hash";
 import { buildRecordFileHash, currentBuildInputHashes, writeBuildRecord } from "../../_shared/libraries/build-record";
 import { updateNetworkLedger } from "../../../workspaces/seo/satellite-network/scripts/satellite-ledger";
@@ -76,8 +76,8 @@ const canonicalRepoPath = (filePath: string): string =>
 const writeWranglerWrapper = async (fixture: Awaited<ReturnType<typeof createFixture>>, env: Record<string, string>): Promise<void> => {
   const cmdSet = Object.entries(env).map(([key, value]) => `set ${key}=${value}`).join("\r\n");
   const shSet = Object.entries(env).map(([key, value]) => `${key}="${value.replaceAll('"', '\\"')}"`).join(" ");
-  await writeFile(path.join(fixture.binDir, "wrangler.cmd"), `@echo off\r\n${cmdSet}\r\nbun "${shimPath}" %*\r\n`);
-  await writeFile(path.join(fixture.binDir, "wrangler"), `#!/usr/bin/env sh\n${shSet} bun "${shimPath}" "$@"\n`);
+  await writeFile(path.join(fixture.binDir, "wrangler.cmd"), `@echo off\r\n${cmdSet}\r\n${wranglerShimInvocation(shimPath).cmd}\r\n`);
+  await writeFile(path.join(fixture.binDir, "wrangler"), `#!/usr/bin/env sh\n${shSet} ${wranglerShimInvocation(shimPath).sh}\n`);
 };
 
 // Dispatch context for the log-facts reader: seed a window+dispatch whose

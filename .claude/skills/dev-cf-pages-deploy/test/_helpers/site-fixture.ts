@@ -45,6 +45,8 @@ const writeJson = async (filePath: string, value: object): Promise<void> => {
   await writeFile(filePath, `${JSON.stringify(value, null, 2)}\n`);
 };
 
+export const wranglerShimInvocation = (shimPath: string): { sh: string; cmd: string } => ({ sh: `"${process.execPath}" "${shimPath}" "$@"`, cmd: `"${process.execPath}" "${shimPath}" %*` });
+
 export const createFixture = async (name: string, options: { dryRun?: boolean; skipLiveness?: boolean; state?: SiteState; siteId?: string; strategy?: "round_robin" | "sticky"; hostingLabel?: string; wrangler?: WranglerStub } = {}): Promise<Fixture> => {
   const siteId = options.siteId ?? "site-1";
   const networkId = "test-network-2026-q2";
@@ -193,8 +195,8 @@ export const createFixture = async (name: string, options: { dryRun?: boolean; s
     // logged so tests prove this binary, not a PATH wrangler, ran.
     const body = stub.kind === "static"
       ? `printf '%s' ${JSON.stringify(stub.stdout)}\nprintf '%s' ${JSON.stringify(stub.stderr ?? "")} >&2\nexit ${stub.exit ?? 0}`
-      : `WRANGLER_REPLAY_CASE="\${WRANGLER_REPLAY_CASE:-p1-deploy-first}" bun "${shimPath}" "$@"`;
-    await writeFile(path.join(binDir, "wrangler.cmd"), `@echo off\r\necho %* >> "${wranglerCallsPath}"\r\nbun "${shimPath}" %*\r\n`);
+      : `WRANGLER_REPLAY_CASE="\${WRANGLER_REPLAY_CASE:-p1-deploy-first}" ${wranglerShimInvocation(shimPath).sh}`;
+    await writeFile(path.join(binDir, "wrangler.cmd"), `@echo off\r\necho %* >> "${wranglerCallsPath}"\r\n${wranglerShimInvocation(shimPath).cmd}\r\n`);
     const shimWrapperPath = path.join(binDir, "wrangler");
     await writeFile(shimWrapperPath, `#!/usr/bin/env sh\necho "$@" >> "${wranglerCallsPath}"\n${body}\n`);
     await chmod(shimWrapperPath, 0o755);
@@ -299,7 +301,7 @@ export const createShutdownFixture = async (name: string, options: { receiptAcco
   });
   await mkdir(binDir, { recursive: true });
   const shimPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "wrangler-shim.mjs");
-  await writeFile(path.join(binDir, "wrangler.cmd"), `@echo off\r\nif not defined WRANGLER_REPLAY_CASE set WRANGLER_REPLAY_CASE=p1-deploy-existing\r\nbun "${shimPath}" %*\r\n`);
+  await writeFile(path.join(binDir, "wrangler.cmd"), `@echo off\r\nif not defined WRANGLER_REPLAY_CASE set WRANGLER_REPLAY_CASE=p1-deploy-existing\r\n${wranglerShimInvocation(shimPath).cmd}\r\n`);
   const shimWrapperPath = path.join(binDir, "wrangler");
   // The shutdown Worker already exists: the existing-deploy case unless the
   // test overrides WRANGLER_REPLAY_CASE. When logWranglerCalls is set the
@@ -311,7 +313,7 @@ export const createShutdownFixture = async (name: string, options: { receiptAcco
   const wrapperBody = (options.logWranglerCalls === true
     ? `echo "$@" >> "${wranglerCallsPath}"\n` : "")
     + captureBody
-    + `WRANGLER_REPLAY_CASE="\${WRANGLER_REPLAY_CASE:-p1-deploy-existing}" bun "${shimPath}" "$@"`;
+    + `WRANGLER_REPLAY_CASE="\${WRANGLER_REPLAY_CASE:-p1-deploy-existing}" ${wranglerShimInvocation(shimPath).sh}`;
   await writeFile(shimWrapperPath, `#!/usr/bin/env sh\n${wrapperBody}\n`);
   await chmod(shimWrapperPath, 0o755);
   return { root, siteRoot, deployLogPath, handoffPath, binDir, outputLogPath, wranglerCallsPath, wranglerConfigPath };
