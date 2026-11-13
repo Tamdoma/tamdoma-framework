@@ -12914,7 +12914,10 @@ test("go_live runs the deployed-redirect check when the handoff carries the map"
   const dryHandoff = JSON.parse(await readFile(dryFixture.goLiveHandoffPath, "utf8")) as Record<string, unknown>;
   await writeGoLiveMap(dryFixture, dryHandoff);
   const dryCalls: Array<{ route_paths: string[]; requests?: string[] }> = [];
-  const dryEvidence = await runGoLive(repoRelativePath(dryFixture.goLiveHandoffPath), readinessDependencies({ probe_routes_calls: dryCalls }));
+  const dryEvidence = await runGoLive(repoRelativePath(dryFixture.goLiveHandoffPath), readinessDependencies({ probe_routes_calls: dryCalls }), {
+    createCfRestClient: () => createRollbackClient([], [], [], "active"),
+    fetchServedCsp: servedCspFetch(),
+  });
   expect(dryEvidence.old_url_check).toBe("skipped (dry run)");
   expect(dryCalls.every((call) => call.requests === undefined || call.requests.length === 0)).toBe(true);
   expect(validateWithSchema(deployLogSchema, dryEvidence)).toBe(true);
@@ -12928,7 +12931,10 @@ test("go_live runs the deployed-redirect check when the handoff carries the map"
   delete (unconfirmedHandoff.inputs as Record<string, unknown>).dry_run;
   await writeGoLiveMap(unconfirmedFixture, unconfirmedHandoff);
   const unconfirmedCalls: Array<{ route_paths: string[]; requests?: string[] }> = [];
-  const unconfirmedEvidence = await runGoLive(repoRelativePath(unconfirmedFixture.goLiveHandoffPath), readinessDependencies({ probe_routes_calls: unconfirmedCalls }));
+  const unconfirmedEvidence = await runGoLive(repoRelativePath(unconfirmedFixture.goLiveHandoffPath), readinessDependencies({ probe_routes_calls: unconfirmedCalls }), {
+    createCfRestClient: () => createRollbackClient([], [], [], "active"),
+    fetchServedCsp: servedCspFetch(),
+  });
   expect(unconfirmedEvidence.old_url_check).toBe("skipped (cutover not confirmed)");
   expect(unconfirmedCalls.every((call) => call.requests === undefined || call.requests.length === 0)).toBe(true);
   expect(validateWithSchema(deployLogSchema, unconfirmedEvidence)).toBe(true);
