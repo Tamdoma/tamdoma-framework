@@ -6,9 +6,11 @@
 // emitted slug) and the binding to the config and the three stock files.
 
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020';
 import { ArtifactLoadStop, loadJsonArtifact, parseWithSchema } from '../../../../skills/_shared/libraries/artifact-contract';
+import { sha256 } from '../../../../hooks/infrastructure/hash-canonical';
 import { slugify } from './pool-paths';
 
 export const TOPIC_OWNERSHIP_FILENAME = 'topic-ownership.json';
@@ -119,4 +121,48 @@ export function bindTopicOwnership(record: TopicOwnership, file: string, expecte
       return { site_id: siteId, record_ids: owned('record_ids'), qa_topics: owned('qa_topics'), qa_question_slugs: owned('qa_question_slugs') };
     })
   };
+}
+
+// A not-live draw's refusal over the frozen record: the load stop's code,
+// file and detail, plus the step that writes or refreshes the record.
+export class TopicOwnershipStop extends Error {
+  readonly code: string;
+  readonly file: string;
+  readonly detail: string;
+
+  constructor(code: string, file: string, detail: string, remedy: string) {
+    super(`HALT: ${code}: ${file}: ${detail}; ${remedy}`);
+    this.name = 'TopicOwnershipStop';
+    this.code = code;
+    this.file = file;
+    this.detail = detail;
+  }
+}
+
+// The binding of the frozen stock: the config hash and the sha256 of the
+// three stock files' bytes under poolsDir.
+export function frozenStockBinding(configHash: string, poolsDir: string): OwnershipBinding {
+  const fileHash = (name: string): string => sha256(readFileSync(join(poolsDir, name)));
+  return {
+    config_sha256: configHash,
+    page_records_sha256: fileHash('page-records.json'),
+    qa_topics_sha256: fileHash('qa-topics.json'),
+    qa_questions_sha256: fileHash('qa-questions.json')
+  };
+}
+
+// Reads poolsDir/topic-ownership.json and binds it; each load stop becomes a
+// TopicOwnershipStop naming the remedy. A stale record's detail is its axis.
+export function loadBoundOwnership(poolsDir: string, expected: OwnershipExpected, remedy: string): TopicOwnership {
+  const file = join(poolsDir, TOPIC_OWNERSHIP_FILENAME);
+  try {
+    return bindTopicOwnership(loadTopicOwnership(file), file, expected);
+  } catch (error) {
+    if (!(error instanceof ArtifactLoadStop)) throw error;
+    const reason = error.message.slice(`${error.code}: file=${error.file} field=${error.field}: `.length);
+    const detail = error.code === 'TOPIC_OWNERSHIP_STALE'
+      ? error.field.slice('/binding/'.length, -'_sha256'.length)
+      : error.field === '' ? reason : `${error.field}: ${reason}`;
+    throw new TopicOwnershipStop(error.code, file, detail, remedy);
+  }
 }

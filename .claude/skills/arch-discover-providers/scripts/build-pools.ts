@@ -51,8 +51,10 @@ import {
 import { PAGE_KINDS, SITE_TYPES, type PageKind, type SiteType } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import {
   bindTopicOwnership,
+  frozenStockBinding,
   loadTopicOwnership,
   TOPIC_OWNERSHIP_FILENAME,
+  TopicOwnershipStop,
   type TopicOwnership
 } from '../../../workspaces/seo/satellite-network/lib/topic-ownership';
 
@@ -832,6 +834,11 @@ function shortageLines(preview: DrawPreview, verdict: EvidenceVerdict, citationC
   }));
 }
 
+// The binding a record over the frozen stock must carry, for the ownership step.
+function ownershipBindingLine(seedHash: string, poolsDir: string): string {
+  return `ownership binding: ${stableJsonForHash(frozenStockBinding(seedHash, poolsDir) as unknown as JsonValue)}\n`;
+}
+
 // Fails exactly when network-plan's draws would fail on the same pool bytes.
 // The caller-stated fit page selection comes first (replan-fit-selection):
 // 'plan' draws the pages network-plan will emit, 'recorded' keeps the
@@ -846,19 +853,30 @@ async function parityGate(args: ParityGateArgs): Promise<number> {
   const rawConfig = args.configRaw as SatelliteNetworkConfig & {
     dilutor_count_range?: { min: number; max: number };
   };
-  const preview = await selectFitSites({
-    // D2: a config that never provisioned dilutors or overrides previews as
-    // zero counts and no overrides, so no shortage is invented for it.
-    config: {
-      ...rawConfig,
-      dilutor_count_range: rawConfig.dilutor_count_range ?? { min: 0, max: 0 },
-      per_site_overrides: rawConfig.per_site_overrides ?? []
-    } as Parameters<typeof selectFitSites>[0]['config'],
-    config_hash: seedHash,
-    artifact_root: args.artifactRoot,
-    ledger,
-    ...(args.ownership === undefined ? {} : { ownership: args.ownership })
-  }, args.pages);
+  let preview: DrawPreview;
+  try {
+    preview = await selectFitSites({
+      // D2: a config that never provisioned dilutors or overrides previews as
+      // zero counts and no overrides, so no shortage is invented for it.
+      config: {
+        ...rawConfig,
+        dilutor_count_range: rawConfig.dilutor_count_range ?? { min: 0, max: 0 },
+        per_site_overrides: rawConfig.per_site_overrides ?? []
+      } as Parameters<typeof selectFitSites>[0]['config'],
+      config_hash: seedHash,
+      artifact_root: args.artifactRoot,
+      ledger,
+      ...(args.ownership === undefined ? {} : { ownership: args.ownership })
+    }, args.pages);
+  } catch (error) {
+    // D5: on --check a not-live draw without a bound record is a resume
+    // request for the ownership step, answered before the other verdicts.
+    if (!(error instanceof TopicOwnershipStop) || args.mode !== 'check') throw error;
+    const verdict = error.code === 'TOPIC_OWNERSHIP_MISSING' ? 'MISSING' : error.code === 'TOPIC_OWNERSHIP_STALE' ? 'STALE' : 'INVALID';
+    args.stdout(`${verdict} ${TOPIC_OWNERSHIP_FILENAME}${verdict === 'MISSING' ? '' : ' ' + error.detail}\n`);
+    args.stdout(ownershipBindingLine(seedHash, join(args.outputDir, 'pools')));
+    return 4;
+  }
   if (preview.status === 'uncertified') {
     throw new HaltError('POOL_DRAWS_UNCERTIFIED', preview.missing_inputs.join(', '));
   }
@@ -1142,43 +1160,47 @@ export async function main(
     assertPoolsSmellClean([...files.values()], args.outputDir);
     const ownership = args.ownership === undefined ? undefined : bindStagedOwnership(args.ownership, config, files, args.outputDir);
 
-    // Parity gate: the candidate bytes materialized under a scratch artifact
-    // root so the shared preview resolves the exact set a write would commit.
-    const scratch = mkdtempSync(join(tmpdir(), 'pool-parity-'));
-    try {
-      for (const file of files.values()) {
-        const target = join(scratch, '00-network', relative(args.outputDir, file.path));
-        mkdirSync(dirname(target), { recursive: true });
-        writeFileSync(target, stableJsonForHash(file.body as JsonValue), 'utf8');
-      }
-      const providersPath = join(args.outputDir, 'providers.json');
-      if (existsSync(providersPath)) copyFileSync(providersPath, join(scratch, '00-network', 'providers.json'));
-      for (const site of config.sites) {
-        for (const file of ['01-persona/persona.json', '03-ia/sitemap.json']) {
-          const source = join(dirname(args.outputDir), site.site_id, file);
-          if (existsSync(source)) {
-            const target = join(scratch, site.site_id, file);
-            mkdirSync(dirname(target), { recursive: true });
-            copyFileSync(source, target);
+    // Parity gate, with --ownership only (a plain build is a stock freeze
+    // the ownership step judges next): the candidate bytes materialized under
+    // a scratch artifact root so the shared preview resolves the exact set a
+    // write would commit.
+    if (ownership !== undefined) {
+      const scratch = mkdtempSync(join(tmpdir(), 'pool-parity-'));
+      try {
+        for (const file of files.values()) {
+          const target = join(scratch, '00-network', relative(args.outputDir, file.path));
+          mkdirSync(dirname(target), { recursive: true });
+          writeFileSync(target, stableJsonForHash(file.body as JsonValue), 'utf8');
+        }
+        const providersPath = join(args.outputDir, 'providers.json');
+        if (existsSync(providersPath)) copyFileSync(providersPath, join(scratch, '00-network', 'providers.json'));
+        for (const site of config.sites) {
+          for (const file of ['01-persona/persona.json', '03-ia/sitemap.json']) {
+            const source = join(dirname(args.outputDir), site.site_id, file);
+            if (existsSync(source)) {
+              const target = join(scratch, site.site_id, file);
+              mkdirSync(dirname(target), { recursive: true });
+              copyFileSync(source, target);
+            }
           }
         }
+        // The build-mode gate only runs before the plan is recorded: it
+        // certifies the prospective draw the plan will emit.
+        const gate = await parityGate({
+          mode: 'build',
+          configRaw: config,
+          networkConfig: args.networkConfig,
+          outputDir: args.outputDir,
+          artifactRoot: scratch,
+          ledgerPath,
+          pages: 'plan',
+          stdout,
+          ownership
+        });
+        if (gate !== 0) return gate;
+      } finally {
+        rmSync(scratch, { recursive: true, force: true });
       }
-      // The build-mode gate only runs before the plan is recorded: it
-      // certifies the prospective draw the plan will emit.
-      const gate = await parityGate({
-        mode: 'build',
-        configRaw: config,
-        networkConfig: args.networkConfig,
-        outputDir: args.outputDir,
-        artifactRoot: scratch,
-        ledgerPath,
-        pages: 'plan',
-        stdout,
-        ...(ownership === undefined ? {} : { ownership })
-      });
-      if (gate !== 0) return gate;
-    } finally {
-      rmSync(scratch, { recursive: true, force: true });
     }
 
     mkdirSync(args.outputDir, { recursive: true });
@@ -1195,6 +1217,8 @@ export async function main(
       writeFileSync(tmpPath, stableJsonForHash(ownership as unknown as JsonValue), 'utf8');
       renameSync(tmpPath, ownershipPath);
       stdout(`wrote ${ownershipPath}\n`);
+    } else {
+      stdout(ownershipBindingLine(seedHash, join(args.outputDir, 'pools')));
     }
     return 0;
   } catch (error) {
