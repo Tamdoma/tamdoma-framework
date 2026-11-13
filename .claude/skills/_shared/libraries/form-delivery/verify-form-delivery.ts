@@ -19,15 +19,16 @@
  * run, 2 on usage. Diagnostics go to stderr.
  */
 
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import { extname, join, relative, resolve, sep } from 'node:path';
 import { randomBytes } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { LENS_MOCKUP_CONTENT_TYPES } from '../../../../../integrations/lens/mockup-types';
 import { readHeaderPolicies } from '../csp/effective-policy';
 import { resolveStaticFile } from '../static-http.mjs';
-import { launchTestBrowser, mintBrowserRuntime, removeBrowserRuntime } from '../browser-owner/index.mjs';
+import { launchTestBrowser, mintBrowserRuntime, removeBrowserRuntime, stopBrowsersByProfiles } from '../browser-owner/index.mjs';
 
 export interface CspViolation {
   violatedDirective: string;
@@ -217,6 +218,14 @@ export async function verifyFormDelivery(distRoot: string): Promise<FormDelivery
   const runtime = mintBrowserRuntime('form-delivery-');
   const { chromium } = await import('@playwright/test');
   const browser = await launchTestBrowser(chromium, { headless: true, env: { TMPDIR: runtime.dir } });
+  // A page that died mid-run (navigation timeout, renderer kill, blocked
+  // main thread) can stall or reject its close; none of that changes the
+  // report, so race every close and track the browser's.
+  const closeRace = async (promise: Promise<unknown>, ms: number): Promise<boolean> => {
+    let won = false;
+    await Promise.race([promise.then(() => { won = true; }, () => { won = true; }), new Promise<void>((done) => setTimeout(done, ms))]);
+    return won;
+  };
   try {
     const context = await browser.newContext();
     await context.tracing.start({ screenshots: true, snapshots: true });
@@ -318,17 +327,27 @@ export async function verifyFormDelivery(distRoot: string): Promise<FormDelivery
       }
     };
 
+    // Playwright's own goto timeout starves under **/* route interception on
+    // a page whose main thread is blocked, so a side-channel watch enforces
+    // the navigation deadline instead.
+    const navigate = async (pageUrl: string): Promise<null | Error> => {
+      return await Promise.race([
+        page.goto(pageUrl, { timeout: NAVIGATION_TIMEOUT_MS }).then(() => null as null | Error, (error: unknown) => error as Error),
+        new Promise<Error>((done) => setTimeout(() => done(new Error('goto: Timeout ' + NAVIGATION_TIMEOUT_MS + 'ms exceeded.')), NAVIGATION_TIMEOUT_MS + 5_000)),
+      ]);
+    };
+
     for (const route of routes) {
       pageViolations = [];
       posts.length = 0;
       const pageUrl = server.origin + route;
       let navigated = false;
-      try {
-        await page.goto(pageUrl, { timeout: NAVIGATION_TIMEOUT_MS });
+      const navError = await navigate(pageUrl);
+      if (navError === null) {
         navigated = true;
-      } catch (error) {
-        const reason = errorMessage(error).toLowerCase().includes('timeout') ? 'navigation_timeout' : 'helper_error';
-        addFinding(route, -1, '', reason, 'page.goto ' + pageUrl + ' failed: ' + errorMessage(error), pageViolations);
+      } else {
+        const reason = errorMessage(navError).toLowerCase().includes('timeout') ? 'navigation_timeout' : 'helper_error';
+        addFinding(route, -1, '', reason, 'page.goto ' + pageUrl + ' failed: ' + errorMessage(navError), pageViolations);
       }
       report.pages.push(route);
       if (!navigated) {
@@ -372,11 +391,10 @@ export async function verifyFormDelivery(distRoot: string): Promise<FormDelivery
         // A previous submit navigated away (native or Botpoison form.submit):
         // reload the page before touching the next form.
         if (!page.url().startsWith(server.origin)) {
-          try {
-            await page.goto(pageUrl, { timeout: NAVIGATION_TIMEOUT_MS });
-          } catch (error) {
-            const reason = errorMessage(error).toLowerCase().includes('timeout') ? 'navigation_timeout' : 'helper_error';
-            addFinding(route, formIndex, action, reason, 'page.goto ' + pageUrl + ' for form ' + formIndex + ' failed: ' + errorMessage(error), pageViolations);
+          const reloadError = await navigate(pageUrl);
+          if (reloadError !== null) {
+            const reason = errorMessage(reloadError).toLowerCase().includes('timeout') ? 'navigation_timeout' : 'helper_error';
+            addFinding(route, formIndex, action, reason, 'page.goto ' + pageUrl + ' for form ' + formIndex + ' failed: ' + errorMessage(reloadError), pageViolations);
             continue;
           }
         }
@@ -489,27 +507,58 @@ export async function verifyFormDelivery(distRoot: string): Promise<FormDelivery
     }
 
     report.aborted_requests = [...aborted];
-    await page.close();
-    await context.close();
+    await closeRace(page.close(), 5_000);
+    // Tracing on a wedged context can leave pending native work that stalls
+    // the process at exit; stop it under the same race.
+    try { await closeRace(context.tracing.stop(), 5_000); } catch { /* tracing already stopped */ }
+    await closeRace(context.close(), 5_000);
   } finally {
     report.aborted_requests = report.aborted_requests.length > 0 ? report.aborted_requests : [...aborted];
-    await browser.close();
+    const browserClosed = await closeRace(browser.close(), 5_000);
+    if (!browserClosed) browserForceKilled = true;
+    // browser.close() kills only the main process; renderer/gpu children of
+    // a wedged browser outlive it and hold the CLI's pipes, so reap the
+    // profile tree under our runtime dir (no-op when the tree is gone).
+    try {
+      const profileDirs = readdirSync(runtime.dir)
+        .filter((entry) => entry.startsWith('playwright_'))
+        .map((entry) => join(runtime.dir, entry));
+      stopBrowsersByProfiles(profileDirs);
+    } catch { /* runtime dir already gone */ }
     removeBrowserRuntime(runtime);
-    await server.close();
+    // Chromium may hold keep-alive sockets; close those or close() waits forever.
+    server.closeAllConnections?.();
+    try { await server.close(); } catch { /* already closed */ }
   }
   return report;
 }
+
+// A run that hit a navigation timeout (a page whose blocked main thread
+// keeps the Playwright connection pending) leaves native work that defers
+// process.exit while the event loop still runs, so that path dies
+// synchronously — a wedged run always carries findings, and callers read
+// the report, not the signal status.
+let browserForceKilled = false;
+const exitCli = (code: number, report?: FormDeliveryReport): never => {
+  const wedged = browserForceKilled || (report?.findings.some((finding) => finding.reason === 'navigation_timeout') ?? false);
+  if (wedged) {
+    try { process.abort(); } catch { /* dead */ }
+    try { spawnSync('kill', ['-9', String(process.pid)]); } catch { /* dead */ }
+  }
+  setTimeout(() => { try { process.kill(process.pid, 'SIGKILL'); } catch { /* dead */ } }, 5_000).unref();
+  process.exit(code);
+};
 
 if (import.meta.main) {
   const distRoot = process.argv[2];
   if (distRoot === undefined) {
     console.error('usage: bun verify-form-delivery.ts <dist_root>');
-    process.exit(2);
+    exitCli(2);
   }
   try {
     const report = await verifyFormDelivery(distRoot);
-    console.log(JSON.stringify(report));
-    process.exit(report.findings.length > 0 ? 1 : 0);
+    writeSync(1, JSON.stringify(report) + '\n');
+    exitCli(report.findings.length > 0 ? 1 : 0, report);
   } catch (error) {
     const report: FormDeliveryReport = {
       dist_root: resolve(distRoot),
@@ -528,7 +577,7 @@ if (import.meta.main) {
       skipped_forms: [],
       limits: LIMITS,
     };
-    console.log(JSON.stringify(report));
-    process.exit(1);
+    writeSync(1, JSON.stringify(report) + '\n');
+    exitCli(1, report);
   }
 }

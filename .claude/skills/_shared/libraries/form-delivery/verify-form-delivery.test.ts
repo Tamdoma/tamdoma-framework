@@ -297,6 +297,42 @@ test("c3: WebSockets are blocked and listed without contacting their server", as
   }
 });
 
+test("c2: a page whose own script blocks navigation is a navigation_timeout finding", async () => {
+  // The endless inline script keeps the load event from firing; the check's
+  // own 30 s navigation budget produces the reason, so the case needs no
+  // stalling server.
+  const dist: string = makeDist({ "index.html": `<html><body><script>while (true) {}</script><p>never rendered</p></body></html>` });
+  const result: CliResult = await runCli(dist);
+  // A wedged page leaves native work that defers process.exit; the CLI
+  // self-SIGKILLs, so the contract is the report's reason, not the code.
+  expect(result.exit).not.toBe(0);
+  expect(result.report.findings.map((finding: Finding) => ({ page: finding.page, reason: finding.reason })))
+    .toEqual([{ page: "/", reason: "navigation_timeout" }]);
+}, 60_000);
+
+const FORM_CHALLENGE_POLL = `<html><body>
+<form id="f" method="POST" action="https://submit-form.com/lead-1">
+  <input type="text" name="name" required>
+  <button type="submit">Send</button>
+</form>
+<script>
+document.getElementById("f").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const poll = () => { fetch("https://api.botpoison.com/challenge", { method: "POST", body: "{}" }).then(() => setTimeout(poll, 200)).catch(() => setTimeout(poll, 200)); };
+  poll();
+});
+</script>
+</body></html>`;
+
+test("c2: a submit still working after the deadline without a POST is a submit_timeout finding", async () => {
+  // The preventDefault page keeps polling api.botpoison.com, holding the
+  // no-post settle condition open until the 15 s submit deadline.
+  const dist: string = makeDist({ "index.html": FORM_CHALLENGE_POLL });
+  const result: CliResult = await runCli(dist);
+  expect(result.exit).toBe(1);
+  expect(result.report.findings[0]?.reason).toBe("submit_timeout");
+}, 60_000);
+
 test("cli: a dist without built HTML fails instead of passing without exercising a page", async () => {
   const dist: string = makeDist({ "assets/app.css": "body { color: black; }" });
   const result: CliResult = await runCli(dist);
