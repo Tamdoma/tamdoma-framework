@@ -368,7 +368,7 @@ export const createRouteProbe = (options?: { ca?: string | string[]; port?: numb
   }
   const declaredHosts = input.declared_hosts === undefined
     ? undefined
-    : new Set(input.declared_hosts.map(normalizeReadinessTarget));
+    : new Set([input.hostname, ...input.declared_hosts].map(normalizeReadinessTarget));
   for (const request of input.requests ?? []) {
     const hops: { status: number; location?: string }[] = [];
     let status = 0;
