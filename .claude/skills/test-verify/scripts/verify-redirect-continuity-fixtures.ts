@@ -1730,6 +1730,23 @@ testAsync("deployed verdict judges host forms and not-observed URLs", async () =
   assert(excludedUnobserved.verdict === "FAIL" && excludedUnobserved.urls[0].result === "not observed", `an excluded row that cannot be observed fails as not observed, got ${JSON.stringify(excludedUnobserved)}`);
 });
 
+testAsync("deployed check requests canonical HTTP root and sample without aliases", async () => {
+  const mod: DeployedRedirectModule = await loadDeployedModule();
+  const map: RedirectMap = deployedMap([
+    deployedEntry({ source: "/old", disposition: "redirect", target: "/new", reason: "Moved" }),
+  ]);
+  const requests: ReturnType<DeployedRedirectModule["buildDeployedRedirectRequests"]> = mod.buildDeployedRedirectRequests({ map, canonical_host: CANON, declared_hosts: [] });
+  const hostUrls: string[] = requests.filter((request) => request.kind === "host-form").map((request) => request.url);
+  assert(JSON.stringify(hostUrls) === JSON.stringify([`http://${CANON}/`, `http://${CANON}/old`]), `canonical HTTP root and sample must be requested without aliases, got ${JSON.stringify(hostUrls)}`);
+  const verdict: ReturnType<DeployedRedirectModule["deployedRedirectVerdict"]> = mod.deployedRedirectVerdict({
+    map,
+    canonical_host: CANON,
+    declared_hosts: [],
+    observations: [{ url: `http://${CANON}/`, hops: [{ status: 302, location: `https://${CANON}/` }, { status: 200 }] }],
+  });
+  assert(verdict.verdict === "FAIL" && verdict.urls[0].result === "fail", `a temporary canonical HTTP hop must fail, got ${JSON.stringify(verdict)}`);
+});
+
 const runOpenssl = (args: string[]): void => {
   const result = spawnSync("openssl", args, { encoding: "utf8", timeout: 30_000 });
   assert(result.status === 0, `openssl ${args.join(" ")} failed: ${result.stderr}`);
