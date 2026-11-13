@@ -261,6 +261,7 @@ export async function verifyFormDelivery(distRoot: string): Promise<FormDelivery
     });
 
     let lastBotpoisonActivity = 0;
+    let botpoisonInflight = 0;
     await context.route('**/*', async (route) => {
       const request = route.request();
       const url = request.url();
@@ -309,7 +310,24 @@ export async function verifyFormDelivery(distRoot: string): Promise<FormDelivery
 
     const page = await context.newPage();
     const posts: { url: string; body: string | null }[] = [];
+    const isBotpoison = (requestUrl: string): boolean => {
+      try {
+        return new URL(requestUrl).hostname === 'api.botpoison.com';
+      } catch {
+        return false;
+      }
+    };
+    // Stamp activity and count in-flight requests at request events, not in
+    // the route handler: routing dispatches serially and can lag over a
+    // second under load, while issue events arrive promptly. A delivery
+    // stall also delays finish events, keeping inflight high, so a stalled
+    // run can never look quiet.
     page.on('request', (request) => {
+      if (isBotpoison(request.url())) {
+        lastBotpoisonActivity = Date.now();
+        botpoisonInflight += 1;
+        return;
+      }
       if (request.method() !== 'POST') return;
       let hostname = '';
       try {
@@ -317,9 +335,16 @@ export async function verifyFormDelivery(distRoot: string): Promise<FormDelivery
       } catch {
         hostname = '';
       }
-      if (hostname === 'api.botpoison.com') return; // SDK plumbing, not a delivery
       posts.push({ url: request.url(), body: request.postData() });
     });
+    const closeBotpoisonRequest = (request: { url(): string }): void => {
+      if (isBotpoison(request.url())) {
+        lastBotpoisonActivity = Date.now();
+        botpoisonInflight = Math.max(0, botpoisonInflight - 1);
+      }
+    };
+    page.on('requestfinished', closeBotpoisonRequest);
+    page.on('requestfailed', closeBotpoisonRequest);
 
     const collectPageViolations = (): void => {
       for (const violation of dedupeViolations(pageViolations)) {
@@ -489,7 +514,7 @@ export async function verifyFormDelivery(distRoot: string): Promise<FormDelivery
           if (posts.length === 1) {
             if (quietSince === 0) quietSince = now;
             if (now - quietSince >= POST_QUIET_MS) break;
-          } else if (now - submitStart >= NO_POST_SETTLE_MS && now - lastBotpoisonActivity >= 1000) {
+          } else if (now - submitStart >= NO_POST_SETTLE_MS && botpoisonInflight === 0 && now - lastBotpoisonActivity >= 1000) {
             // Submit cycle settled with nothing on the wire (a completed
             // preventDefault path). Still under the deadline -> no_post.
             break;
