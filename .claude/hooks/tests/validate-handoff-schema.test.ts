@@ -5878,7 +5878,8 @@ describe('blueprint-output-declarations', () => {
   const AUTHORIZED_SKIPS = new Map<string, string>([
     ['seo/backlink-portfolio-audit:backlink-promote', 'route outputs_written promote to .spec/shared/deliverables/ outside deliverable_dir parity'],
     ['seo/backlink-portfolio-audit:backlink-preflight', 'route outputs_written carry runtime placeholders (<site-slug>, <run_id>) that cannot substitute at dispatch; deliverable_dir parity cannot cover them'],
-    ['seo/backlink-portfolio-audit:backlink-analysis', 'route outputs_written carry runtime placeholders (<site-slug>, <run_id>) that cannot substitute at dispatch; deliverable_dir parity cannot cover them']
+    ['seo/backlink-portfolio-audit:backlink-analysis', 'route outputs_written carry runtime placeholders (<site-slug>, <run_id>) that cannot substitute at dispatch; deliverable_dir parity cannot cover them'],
+    ['global/_template:development-build-verify', 'the global workspace has no physical artifact root, so a workspace-artifact-root input can never encode on _template; shipped workspace blueprints resolve it under their own root']
   ]);
 
   function dispatchHandoff(blueprint: ResolvedBlueprint, phase: ParsedPhase): DispatchResult {

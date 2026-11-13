@@ -314,17 +314,16 @@ const FORM_CHALLENGE_POLL = `<html><body>
   <button type="submit">Send</button>
 </form>
 <script>
-document.getElementById("f").addEventListener("submit", (e) => {
-  e.preventDefault();
-  const poll = () => { fetch("https://api.botpoison.com/challenge", { method: "POST", body: "{}" }).then(() => setTimeout(poll, 200)).catch(() => setTimeout(poll, 200)); };
-  poll();
-});
+const poll = () => { fetch("https://api.botpoison.com/challenge", { method: "POST", body: "{}" }).then(() => setTimeout(poll, 200)).catch(() => setTimeout(poll, 200)); };
+poll();
+document.getElementById("f").addEventListener("submit", (e) => { e.preventDefault(); });
 </script>
 </body></html>`;
 
 test("c2: a submit still working after the deadline without a POST is a submit_timeout finding", async () => {
-  // The preventDefault page keeps polling api.botpoison.com, holding the
-  // no-post settle condition open until the 15 s submit deadline.
+  // The page polls api.botpoison.com from load, so botpoison activity is
+  // already stamped before the settle window opens; the preventDefault
+  // submit then holds the no-post condition until the 15 s deadline.
   const dist: string = makeDist({ "index.html": FORM_CHALLENGE_POLL });
   const result: CliResult = await runCli(dist);
   expect(result.exit).toBe(1);
