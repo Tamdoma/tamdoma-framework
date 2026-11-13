@@ -27,7 +27,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { main as buildPoolsMain } from '../../arch-discover-providers/scripts/build-pools';
 import { writeAllEligible } from '../../arch-discover-providers/test/fit-helpers';
-import { writeBoundOwnership } from '../../arch-discover-providers/test/ownership-helpers';
+import { readFrozenStock, wholeKindRows, writeBoundOwnership } from '../../arch-discover-providers/test/ownership-helpers';
+import type { TopicOwnershipRow } from '../../../workspaces/seo/satellite-network/lib/topic-ownership';
 import { runInit, type InitDeps } from '../../arch-plan-satellite-network/scripts/init';
 import { memoryHostingLedger } from '../../_shared/libraries/hosting-ledger/index';
 import { runPlan } from '../../arch-plan-satellite-network/scripts/network-plan';
@@ -151,6 +152,22 @@ function recordIds(sitemapPath: string): Set<string> {
   );
 }
 
+// The staged peer's fixture pages hold whole record groups, so the peer owns
+// those groups and site-1/site-2 alternate over the remaining info groups.
+function peerFixtureRows(configPath: string, net00: string, peerSitemapPath: string): TopicOwnershipRow[] {
+  const stock = readFrozenStock(net00);
+  const groupOf = new Map(stock.records.map((entry) => [entry.record_id, entry.group]));
+  const peerGroups = new Set([...recordIds(peerSitemapPath)].map((id) => groupOf.get(id) as string));
+  const infoKinds = ['topic_hub', 'article'];
+  const restGroups = [...new Set(stock.records.filter((entry) => entry.page_kind === 'topic_hub' && !peerGroups.has(entry.group)).map((entry) => entry.group))];
+  const ownerOf = (group: string): string => peerGroups.has(group) ? PEER_ID : restGroups.indexOf(group) % 2 === 0 ? 'site-1' : 'site-2';
+  const infoIds = (siteId: string): string[] => stock.records
+    .filter((entry) => infoKinds.includes(entry.page_kind) && ownerOf(entry.group) === siteId)
+    .map((entry) => entry.record_id);
+  return wholeKindRows(configPath, net00).map((row) =>
+    [PEER_ID, 'site-1', 'site-2'].includes(row.site_id) ? { ...row, record_ids: infoIds(row.site_id) } : row);
+}
+
 function copyPeerFixtures(runArtifactRoot: string): void {
   for (const rel of ['01-persona/persona.json', '03-ia/sitemap.json', '04-content/link-plan.json', '04-content/dilutors.json']) {
     const dst = join(runArtifactRoot, PEER_ID, rel);
@@ -242,6 +259,8 @@ describe('page-records end-to-end (plan C9)', () => {
       // four sites, then fixture bytes replace the peer's generated artifacts
       // (the network-plan.test.ts staging pattern) before the exclusion run.
       copyPeerFixtures(artifactRoot);
+      writeBoundOwnership(configPath, join(artifactRoot, '00-network'),
+        peerFixtureRows(configPath, join(artifactRoot, '00-network'), join(artifactRoot, PEER_ID, '03-ia', 'sitemap.json')));
       // predeploy-replan-route: an open cycle is not deployment evidence.
       // Completed 09-deploy entries anchor the cycle sites as live, so the
       // rerun takes the update route and the peer stays unaffected.
