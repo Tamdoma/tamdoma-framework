@@ -150,10 +150,12 @@ export type SessionCost = { known: true; subtype: string; total_cost_usd: number
 export class SessionExitError extends Error {
   constructor(message: string, readonly exitCode: number, readonly timedOut: boolean, readonly cost: SessionCost) { super(message); this.name = 'SessionExitError'; }
 }
+export function sessionCost(stdout: string): SessionCost {
+  const r = parseResult(stdout);
+  return r !== null && typeof r.subtype === 'string' && typeof r.total_cost_usd === 'number' ? { known: true, subtype: r.subtype, total_cost_usd: r.total_cost_usd } : { known: false };
+}
 export function sessionExitError(run: { stdout: string; stderr: string; exitCode: number; timedOut: boolean }): SessionExitError {
-  const r = parseResult(run.stdout);
-  const cost: SessionCost = r !== null && typeof r.subtype === 'string' && typeof r.total_cost_usd === 'number' ? { known: true, subtype: r.subtype, total_cost_usd: r.total_cost_usd } : { known: false };
-  return new SessionExitError('session-trace: claude ' + (run.timedOut ? 'timed out' : 'exited ' + run.exitCode) + ': ' + run.stderr.slice(0, 2000), run.exitCode, run.timedOut, cost);
+  return new SessionExitError('session-trace: claude ' + (run.timedOut ? 'timed out' : 'exited ' + run.exitCode) + ': ' + run.stderr.slice(0, 2000), run.exitCode, run.timedOut, sessionCost(run.stdout));
 }
 
 export interface SkillLaunchHandle { done: Promise<SessionRecord> }

@@ -29,7 +29,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { buildArgv, launchSkillSession, SessionExitError, type SessionRecord } from '../../../workflow/scripts/lib/session-trace';
+import { buildArgv, launchSkillSession, SessionExitError, sessionCost, type SessionCost, type SessionRecord } from '../../../workflow/scripts/lib/session-trace';
 import {
   acceptConsumerTrust,
 } from '../../../workflow/scripts/lib/satellite-replay-consumer';
@@ -133,16 +133,11 @@ type Receipt = {
   error: string | null;
 };
 
-function sessionCost(session: SessionRecord | null, error: unknown): { subtype: string; total_cost_usd: number | 'unknown' } {
-  if (error instanceof SessionExitError && error.cost.known) {
-    return { subtype: error.cost.subtype, total_cost_usd: error.cost.total_cost_usd };
-  }
-  if (session !== null) {
-    const resultFile = path.join(CONSUMER, '.temp', 'hook-capture', 'result-' + session.session_id + '.json');
-    const result = JSON.parse(fs.readFileSync(resultFile, 'utf8')) as { subtype: string; total_cost_usd: number };
-    return { subtype: result.subtype, total_cost_usd: result.total_cost_usd };
-  }
-  return { subtype: 'unknown', total_cost_usd: 'unknown' };
+function receiptCost(session: SessionRecord | null, error: unknown): { subtype: string; total_cost_usd: number | 'unknown' } {
+  const cost: SessionCost = error instanceof SessionExitError ? error.cost
+    : session !== null ? sessionCost(fs.readFileSync(path.join(CONSUMER, '.temp', 'hook-capture', 'result-' + session.session_id + '.json'), 'utf8'))
+    : { known: false };
+  return cost.known ? { subtype: cost.subtype, total_cost_usd: cost.total_cost_usd } : { subtype: 'unknown', total_cost_usd: 'unknown' };
 }
 
 async function main(): Promise<void> {
@@ -231,7 +226,7 @@ async function main(): Promise<void> {
       argv,
       launched,
       outcome: caught === null ? 'completed' : capStop ? 'cap-stop' : 'failed',
-      ...sessionCost(session, caught),
+      ...receiptCost(session, caught),
       artifact_check: artifactCheck,
       error: caught === null ? null : (caught as Error).message,
     };
