@@ -32,4 +32,4 @@ inputs:
 
 Run `scripts/run-bring-up.ts` for the full Phase A pipeline: preflight, Worker establish, Builds wiring, first build poll, and `workers.dev` liveness. This phase produces the preview URL for downstream analytics handoff. Under `runtime: emdash`, the project root may gain `wrangler.jsonc` mid-run.
 
-After the emdash branch returns and before the pinned-Wrangler assertion, a non-dry-run bring-up of the website workspace runs the form-delivery check over the configured build output: a missing or empty build output halts `FORM_DELIVERY_DIST_MISSING`, and any reported finding halts `FORM_DELIVERY_FAILED` before any Wrangler or remote call.
+After the emdash branch returns and before the pinned-Wrangler assertion, a non-dry-run bring-up runs the form-delivery check over the configured build output: a missing or empty build output halts `FORM_DELIVERY_DIST_MISSING`, and any reported finding halts `FORM_DELIVERY_FAILED` before any Wrangler or remote call.

@@ -41,7 +41,7 @@ inputs:
 
 Run `scripts/run-go-live.ts` for the full production domain pipeline. This phase is operator-invoked, requires cutover confirmation, and remains blocked until the config-sync durability model is settled; the config-sync smoke gate runs at `validation/preflight` in every mode (dry run, unconfirmed, confirmed) before any external call.
 
-A confirmed static-runtime cutover of the website workspace runs the form-delivery check over the configured build output immediately after the unconfirmed/dry-run evidence return and before review-off and DNS mutation: a missing or empty build output halts `FORM_DELIVERY_DIST_MISSING`, and any reported finding halts `FORM_DELIVERY_FAILED`.
+A confirmed static-runtime cutover runs the form-delivery check over the configured build output immediately after the unconfirmed/dry-run evidence return and before review-off and DNS mutation: a missing or empty build output halts `FORM_DELIVERY_DIST_MISSING`, and any reported finding halts `FORM_DELIVERY_FAILED`.
 
 A confirmed cutover fetches each liveness route on the canonical host and requires the served `Content-Security-Policy` to equal the published build identity's `csp.header` in `<project_root>/.build-published.json`, or under `worker.runtime: emdash` the committed `<project_root>/src/emdash/csp-policy.json` `header`; a mismatch halts `GO_LIVE_CSP_MISMATCH` and a missing or unusable policy halts `GO_LIVE_CSP_IDENTITY_MISSING` at `validation/preflight` in every mode alongside smoke.
 
