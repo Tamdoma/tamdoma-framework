@@ -248,6 +248,12 @@ async function preview(ownership?: Ownership): Promise<DrawPreview> {
   return previewSiteDraws(ownership === undefined ? args : ({ ...args, ownership } as PreviewArgs));
 }
 
+// Plan D1: only a live network draws with no record, so the theme-blind draw
+// is the live path.
+async function livePreview(): Promise<DrawPreview> {
+  return previewSiteDraws({ ...previewArgs(), live: true });
+}
+
 // The topical pages of one drawn site, each with the id the ownership names.
 function topicalIds(preview: DrawPreview, siteId: string): Array<{ kind: string; id: string; list: keyof OwnedLists }> {
   const site = preview.sites.find((entry) => entry.site_id === siteId);
@@ -323,7 +329,7 @@ async function frozenStock(): Promise<{ stock: Stock; binding: Binding }> {
   return { stock, binding: frozenBinding() };
 }
 
-test('criterion 1: the owned pool build and the shared preview give each site only its own topical stock with the seeded counts; the bypassed draw fails the same check', async () => {
+test('criterion 1: the owned pool build and the shared preview give each site only its own topical stock with the seeded counts; the live theme-blind draw fails the same check', async () => {
   const { stock, binding } = await frozenStock();
   const built = await buildPools(writeOwnership(binding, themedRows(stock)));
   expect(built.code, 'the owned build must pass: ' + built.stderr).toBe(0);
@@ -339,7 +345,8 @@ test('criterion 1: the owned pool build and the shared preview give each site on
     expect(site.status).toBe('drawn');
   }
 
-  const bypassed = await preview();
+  expect(previewBytes(await preview()), 'a not-live preview with no record passed draws from the frozen record').toBe(previewBytes(owned));
+  const bypassed = await livePreview();
   expect(kindCounts(owned), 'ownership must keep the seeded counts').toEqual(kindCounts(bypassed));
   expect(ownedViolations(bypassed, frozen).length, 'the theme-blind draw must fail the ownership check').toBeGreaterThan(0);
 });

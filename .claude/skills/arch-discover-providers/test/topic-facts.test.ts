@@ -18,6 +18,7 @@ import { main as buildPoolsMain } from '../scripts/build-pools';
 import { buildProviders } from '../scripts/build-providers';
 import { main as dilutorFitMain } from '../scripts/dilutor-fit';
 import { writeEligibility } from './fit-helpers';
+import { writeBoundOwnership } from './ownership-helpers';
 import {
   CAPTURE_MIN_CHARS,
   buildCaptureRecord,
@@ -88,6 +89,7 @@ for (const rel of ['provider-observations.json', 'pool-observations.json', 'oper
   );
   if (code !== 0) throw new Error('build-pools exit ' + code + ': ' + stderr);
   cpSync(join(FIXTURE_ROOT, '00-network', 'citations.json'), citationsPath);
+  writeBoundOwnership(configPath, net00);
 }
 await writeEligibility(configPath, net00, ledgerPath, NOW);
 

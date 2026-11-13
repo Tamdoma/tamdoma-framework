@@ -1,6 +1,7 @@
 // topic-ownership-absent.test.ts: done-criterion 5 of topic-stock-contract.
 // Without a supplied ownership record the real pool build writes no ownership
-// file and the shared preview draws exactly what it drew before the leaf.
+// file, and the live path (the only one that draws with no record, plan D1/D9)
+// draws exactly what it drew before the leaf.
 // BASE_PREVIEW_SHA256 was recorded from this test's own preview at
 // cafcde718c (the leaf's base), on the unchanged plumbing fixture network.
 
@@ -53,7 +54,7 @@ function stage(): void {
   writeFileSync(join(net00, 'providers.json'), stableJsonForHash(providers as never), 'utf8');
 }
 
-test('criterion 5: without ownership the pool build writes no ownership file and the preview draws what it drew before the leaf', async () => {
+test('criterion 5: without ownership the pool build writes no ownership file and the live preview draws what it drew before the leaf', async () => {
   stage();
   let stderr = '';
   const code = await buildPoolsMain(
@@ -69,7 +70,8 @@ test('criterion 5: without ownership the pool build writes no ownership file and
     config: { ...config, dilutor_count_range: config.dilutor_count_range ?? { min: 0, max: 0 }, per_site_overrides: config.per_site_overrides ?? [] },
     config_hash: configHash(config),
     artifact_root: artifactRoot,
-    ledger: null
+    ledger: null,
+    live: true
   });
   const bytes = JSON.stringify(preview.sites.map((site) => ({
     site_id: site.site_id,

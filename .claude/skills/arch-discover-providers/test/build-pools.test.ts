@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { main } from "../scripts/build-pools";
 import { writeAllEligible } from "./fit-helpers";
+import { writeBoundOwnership } from "./ownership-helpers";
 import { configHash } from "../../arch-plan-satellite-network/scripts/dilutor-contract";
 import { requiredPoolCounts, type GenerateInput } from "../../arch-differentiate-satellite-anatomy/scripts/generate-sitemap";
 import { assignPersonaCell, type BlacklistCell, type PersonaCell } from "../../arch-define-entity/scripts/generate-persona";
@@ -716,6 +717,7 @@ describe("--check preflight (plan C9)", () => {
   async function buildOnce(dir: string): Promise<void> {
     const result = await runBuild(validObs(), validConfig(), dir);
     if (result.code !== 0) throw new Error("setup build failed: " + result.stderr);
+    writeBoundOwnership(join(dir, "config.json"), outputDir(dir));
     await writeAllEligible(join(dir, "config.json"), outputDir(dir), join(dir, "ledger.json"), "2026-09-26T00:00:00.000Z");
   }
 
@@ -825,6 +827,7 @@ describe("--check preflight (plan C9)", () => {
     if (mutateObs !== undefined) mutateObs(obs);
     const result = await runBuild(obs, config, dir);
     if (result.code !== 0) throw new Error("setup build failed: " + result.stderr);
+    writeBoundOwnership(join(dir, "config.json"), outputDir(dir));
     await writeAllEligible(join(dir, "config.json"), outputDir(dir), join(dir, "ledger.json"), "2026-09-26T00:00:00.000Z");
   }
 
@@ -925,6 +928,18 @@ describe("--check preflight (plan C9)", () => {
           }))),
         sources: ["https://pools.example.com/obs"]
       }, null, 2) + "\n");
+      // Site-1 owns its n1.topics groups and site-2 the rest. Site-2 also owns
+      // site-1's spare questions (taken round-robin from the ends of site-1's
+      // groups), the leftover the theme-blind draw gave it, so totals stay
+      // sufficient and only site-2's group capacity is thin.
+      const slug = (groupIndex: number, itemIndex: number): string => 'thin-q-' + letters(groupIndex) + '-' + letters(itemIndex);
+      const spare = n2!.questions - n2!.topics * groupSize;
+      const spareSlugs = Array.from({ length: spare }, (_v, index) => slug(index % n1!.topics, groupSize - 1 - Math.floor(index / n1!.topics)));
+      const groupSlugs = (from: number, to: number): string[] => topics.slice(from, to).flatMap((_t, offset) => Array.from({ length: groupSize }, (_v, itemIndex) => slug(from + offset, itemIndex)));
+      writeBoundOwnership(join(dir, "config.json"), outputDir(dir), [
+        { site_id: "site-1", record_ids: [], qa_topics: topics.slice(0, n1!.topics), qa_question_slugs: groupSlugs(0, n1!.topics).filter((entry) => !spareSlugs.includes(entry)) },
+        { site_id: "site-2", record_ids: [], qa_topics: topics.slice(n1!.topics), qa_question_slugs: [...groupSlugs(n1!.topics, topicCount), ...spareSlugs] }
+      ]);
 
       const result = await check(dir);
       expect(result.code).toBe(1);
@@ -932,7 +947,7 @@ describe("--check preflight (plan C9)", () => {
       expect(result.stderr).toContain("site-2: QA_TOPIC_GROUP_CAPACITY");
       expect(result.stderr).toContain(`need ${n2!.questions}`);
       expect(result.stderr).toContain(`have ${n2!.topics * groupSize}`);
-      // topic-stock-contract criterion 5: without ownership the failed draw
+      // topic-stock-contract criterion 5: the failed draw
       // keeps its code and its line names site, page kind, need and have.
       expect(result.stderr).toContain(`site-2: QA_TOPIC_GROUP_CAPACITY page_kind question_detail need ${n2!.questions} have ${n2!.topics * groupSize}`);
       expect(result.stderr).not.toContain("site-1: QA_TOPIC_GROUP_CAPACITY");

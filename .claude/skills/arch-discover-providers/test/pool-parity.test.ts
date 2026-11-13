@@ -27,6 +27,7 @@ import { main as dilutorFitMain } from '../scripts/dilutor-fit';
 import { main as topicFactsMain, boundFactsInput, TOPIC_PAGE_KINDS, captureFileName, buildCaptureRecord } from '../scripts/topic-facts';
 import { loadSwapContext } from '../../write-satellite-content/scripts/dilutor-opener';
 import { previewFitInput, writeAllEligible, writeEligibility, writeEligibilityOnly, type FitJudgments } from './fit-helpers';
+import { frozenBinding, wholeKindRows, writeBoundOwnership } from './ownership-helpers';
 import type { FitPageSource } from '../../_shared/scripts/site-draws';
 import { runInit, siteSeed, type InitDeps } from '../../arch-plan-satellite-network/scripts/init';
 import { assignPersonaCell } from '../../arch-define-entity/scripts/generate-persona';
@@ -200,6 +201,7 @@ test('criterion 1+4: frozen pools the plan accepts pass the check; absent fit ev
   stage();
   const built = await buildPools();
   expect(built.code, 'build exit ' + built.code + ': ' + built.stderr).toBe(0);
+  writeBoundOwnership(configPath, net00);
 
   const missing = await checkPools();
   expect(missing.code, 'check without eligibility should report MISSING evidence, got: ' + missing.stderr + missing.stdout).toBe(4);
@@ -207,6 +209,7 @@ test('criterion 1+4: frozen pools the plan accepts pass the check; absent fit ev
   expect(missing.stderr).toBe('');
 
   await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
+  writeBoundOwnership(configPath, net00);
   await writeAllEligible(configPath, net00, ledgerPath, NOW);
 
   const fitted = await checkPools();
@@ -219,6 +222,7 @@ test('criterion 2+4: a group-capacity draw failure fails the check naming site, 
   const built = await buildPools();
   expect(built.code, 'build exit ' + built.code + ': ' + built.stderr).toBe(0);
   await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
+  writeBoundOwnership(configPath, net00);
   await writeAllEligible(configPath, net00, ledgerPath, NOW);
 
   // Labelled synthetic: every comparison record joins a group no topn_list
@@ -229,6 +233,7 @@ test('criterion 2+4: a group-capacity draw failure fails the check naming site, 
     if (record.page_kind === 'comparison') record.group = 'Unmatched Synthetic Group';
   }
   writeFileSync(recordsPath, stableJsonForHash(records as never), 'utf8');
+  writeBoundOwnership(configPath, net00);
 
   const plan = await planError();
   expect(plan, 'the plan must refuse the corrupted record pool').not.toBeNull();
@@ -250,6 +255,7 @@ test('criterion 3+4: page fit shortages fail the check naming page, subject, nee
   const built = await buildPools();
   expect(built.code, 'build exit ' + built.code + ': ' + built.stderr).toBe(0);
   await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
+  writeBoundOwnership(configPath, net00);
 
   const input = await previewFitInput(configPath, net00);
   const urls = input.citations.map((citation) => citation.url);
@@ -289,11 +295,23 @@ test('criterion 5: a candidate pool that fails the parity gate in build mode wri
   obs.citations = obs.citations.slice(0, 2);
   writeFileSync(obsPath, JSON.stringify(obs, null, 2) + '\n');
 
-  const built = await buildPools();
-  expect(built.code, 'build must halt on the shortage: ' + built.stdout).toBe(1);
-  expect(built.stderr).toContain('HALT:');
-  expect(existsSync(join(net00, 'pools')), 'candidate pools must not be written').toBe(false);
-  expect(existsSync(join(net00, 'citations.json')), 'candidate citations must not be written').toBe(false);
+  // Plan D4: the plain build is the stock freeze and skips the gate; the gate
+  // runs on the --ownership build, which must then write nothing.
+  expect((await buildPools()).code, 'the plain build freezes the stock').toBe(0);
+  const judgmentsPath = join(net00, 'topic-ownership-judgments.json');
+  writeFileSync(judgmentsPath, JSON.stringify({ _schema_version: '1.0.0', binding: frozenBinding(configPath, net00), sites: wholeKindRows(configPath, net00) }, null, 2) + '\n');
+  const before = treeBytes(net00);
+  let stdout = '';
+  let stderr = '';
+  const code = await buildPoolsMain(
+    ['--network-config', configPath, '--observations', obsPath, '--output-dir', net00, '--ownership', judgmentsPath],
+    (chunk) => { stdout += chunk; },
+    (chunk) => { stderr += chunk; }
+  );
+  expect(code, 'build must halt on the shortage: ' + stdout).toBe(1);
+  expect(stderr).toContain('HALT:');
+  expect(existsSync(join(net00, 'pools', 'topic-ownership.json')), 'the ownership record must not be written').toBe(false);
+  expect(treeBytes(net00), 'candidate pools and citations must not be written').toEqual(before);
 });
 
 test('criterion 6: EMPTY output stays on an empty output directory', async () => {
@@ -311,6 +329,7 @@ test('a recorded network with undersized frozen pools passes --check on citation
   stage();
   expect((await buildPools()).code).toBe(0);
   await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
+  writeBoundOwnership(configPath, net00);
   // The plan gates on the eligibility artifact, so the pre-plan
   // (draw-bound) evidence seeds first; the recorded reseed follows below.
   await writeAllEligible(configPath, net00, ledgerPath, NOW);
@@ -338,6 +357,7 @@ test('a recorded build appends only new citations, then --check names fit then f
   stage();
   expect((await buildPools()).code).toBe(0);
   await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
+  writeBoundOwnership(configPath, net00);
   // The plan gates on the eligibility artifact, so the pre-plan
   // (draw-bound) evidence seeds first; the recorded reseed follows below.
   await writeAllEligible(configPath, net00, ledgerPath, NOW);
@@ -403,6 +423,7 @@ test('a recorded build gates probes on new urls only and writes nothing on rejec
   stage();
   expect((await buildPools()).code).toBe(0);
   await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
+  writeBoundOwnership(configPath, net00);
   await writeAllEligible(configPath, net00, ledgerPath, NOW);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
   await writeAllEligible(configPath, net00, ledgerPath, NOW, 'recorded');
@@ -441,6 +462,7 @@ test('a recorded build halts on malformed frozen citations before writing', asyn
   stage();
   expect((await buildPools()).code).toBe(0);
   await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
+  writeBoundOwnership(configPath, net00);
   await writeAllEligible(configPath, net00, ledgerPath, NOW);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
 
@@ -471,6 +493,7 @@ test('a recorded network under an open cycle reports the fit verdict and appends
   stage();
   expect((await buildPools()).code).toBe(0);
   await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
+  writeBoundOwnership(configPath, net00);
   // The plan gates on the eligibility artifact, so the pre-plan
   // (draw-bound) evidence seeds first; the recorded reseed follows below.
   await writeAllEligible(configPath, net00, ledgerPath, NOW);
@@ -544,6 +567,7 @@ test('an update --check after a non-identity edit still sizes pools from the led
   stage();
   expect((await buildPools()).code).toBe(0);
   await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
+  writeBoundOwnership(configPath, net00);
   await writeAllEligible(configPath, net00, ledgerPath, NOW);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
   // recorded-fit-pages: a fit frozen before planning binds the drawn pages;
@@ -816,7 +840,8 @@ describe('replan-fit-selection', () => {
   async function stagePlanned(): Promise<void> {
     stage();
     expect((await buildPools()).code, 'pool build must succeed').toBe(0);
-    await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
+      await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
+      writeBoundOwnership(configPath, net00);
     await writeAllEligible(configPath, net00, ledgerPath, NOW);
     expect(await planError(), 'the recorded plan must commit').toBeNull();
   }
@@ -978,6 +1003,7 @@ describe('replan-fit-selection', () => {
     const questions = JSON.parse(readFileSync(questionsPath, 'utf8')) as { questions: unknown[] };
     questions.questions = [];
     writeFileSync(questionsPath, stableJsonForHash(questions as never), 'utf8');
+    writeBoundOwnership(configPath, net00);
 
     const preview = await runFitPages(['--preview', '--pages', 'plan', '--network-config', configPath, '--output-dir', net00, '--out', join(project.root, 'fit-input-plan.json')]);
     expect(preview.code, 'a failed draw must halt the plan preview').not.toBe(0);
