@@ -109,8 +109,8 @@ Invoke during Common Steps (Step 4) of any IA process scope.
 ### E-commerce Example
 
 ```
-🏠 Home | / | HOME | CUSTOM | "outdoor gear shop"
-├── 📂 Shop | /shop/ | CUSTOM | CUSTOM | "shop outdoor gear"
+🏠 Home | / | HOME | CUSTOM | "outdoor gear"
+├── 📂 Shop | /shop/ | CUSTOM | CUSTOM | "camping and hiking gear"
 │   ├── 📦 Camping | /shop/camping/ | CATEGORY | CATEGORY | "camping gear"
 │   │   ├── 📦 Tents | /shop/camping/tents/ | CATEGORY | CATEGORY | "camping tents"
 │   │   └── 📦 Sleeping Bags | /shop/camping/sleeping-bags/ | CATEGORY | CATEGORY | "sleeping bags"

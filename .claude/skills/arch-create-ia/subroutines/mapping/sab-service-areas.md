@@ -93,11 +93,12 @@ For competitive markets, create SERVICE-AREA-COMBO pages:
 
 ### Keyword Assignment
 
-- Service Area pages: `[service] [county] ([base location])`
+- Service Area pages: `[business type] [county] ([base location])`
   - Example: "plumber Somerset County (Franklin Township)"
 - Service pages: `[service name]`
   - Example: "drain cleaning"
-- SERVICE-AREA-COMBO: `[service] [county] ([base location])`
+- SERVICE-AREA-COMBO: `[specific service] [county] ([base location])`
+  - Example: "drain cleaning Somerset County (Franklin Township)"
 
 ## Output
 

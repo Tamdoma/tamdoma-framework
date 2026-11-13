@@ -45,20 +45,9 @@ Default-loaded context. Load `libraries/*` files only when deeper reference is n
 | NATIONAL | true | `kit/process-national.md` + `kit/process-ecommerce-addon.md` |
 | ECOMMERCE | — | `kit/process-ecommerce.md` |
 
-## Keyword Format Cheat Sheet
+## Keyword Patterns
 
-| Scope | Page Type | Format | Example |
-|-------|-----------|--------|---------|
-| Local PLB | Location | `[business type] in [city]` | "med spa in Summit NJ" |
-| Local PLB | Service-Location | `[service] [city]` | "botox Summit NJ" |
-| Local SAB | Service-Area | `[service] [county] ([base])` | "plumber Somerset County (Franklin Township)" |
-| National | Solution | `[solution name]` | "project management software" |
-| National | Industry | `[solution] for [industry]` | "CRM for healthcare" |
-| National | Resource | `[topical keyword]` | "how to improve team productivity" |
-| E-commerce | Product | `[product name]` / `buy [product]` | "buy ergonomic office chair" |
-| E-commerce | Category | `[category name]` / `shop [category]` | "shop office chairs" |
-| E-commerce | Buying Guide | `best [category] for [use case]` | "best office chairs for back pain" |
-| E-commerce | Comparison | `[A] vs [B]` | "Herman Miller vs Steelcase" |
+Each scope's keyword patterns live in its process file (`kit/process-local.md`, `kit/process-national.md`, `kit/process-ecommerce.md`). Every scope follows Keyword Ownership in `kit/contracts.md`.
 
 ## Quality Criteria (All Scopes)
 

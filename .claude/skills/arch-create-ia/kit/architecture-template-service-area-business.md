@@ -29,15 +29,15 @@ project: [project-name]
 
 **Line Format:** `[emoji] Page Name | /url/ | TYPE | pageType | "keyword"`
 
-**Keyword Format:** `[service] [county] ([base location])`
+**Keyword Format:** `[business type] [county] ([base location])`
 
 ## Page Hierarchy
 
 ```
 🏠 Home | / | HOME | CUSTOM | "[primary keyword]"
 ├── 📂 Service Areas | /service-areas/ | CUSTOM | CUSTOM | -
-│   ├── 📍 [County] | /service-areas/[county-slug]/ | SERVICE-AREA | SERVICE-AREA | "[service] [county] ([base])"
-│   └── 📍 [County] | /service-areas/[county-slug]/ | SERVICE-AREA | SERVICE-AREA | "[service] [county] ([base])"
+│   ├── 📍 [County] | /service-areas/[county-slug]/ | SERVICE-AREA | SERVICE-AREA | "[business type] [county] ([base])"
+│   └── 📍 [County] | /service-areas/[county-slug]/ | SERVICE-AREA | SERVICE-AREA | "[business type] [county] ([base])"
 ├── 📂 Services | /services/ | CUSTOM | CUSTOM | "[services keyword]"
 │   └── 🔧 [Service] | /services/[slug]/ | SERVICE | SERVICE | "[service keyword]"
 ├── 📂 About | /about/ | CUSTOM | CUSTOM | -

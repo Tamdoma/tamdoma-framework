@@ -23,12 +23,12 @@ Service Area Business (SAB) pages should target **one geo level UP** from where 
 
 ## Keyword Format
 
-`[service] [county] ([base location])`
+`[business type] [county] ([base location])`
 
 **Examples:**
 - "plumber Somerset County (Franklin Township)"
 - "electrician Union County (Summit)"
-- "HVAC repair Morris County (Morristown)"
+- "HVAC contractor Morris County (Morristown)"
 
 The base location in parentheses:
 - Shows where the business is actually located

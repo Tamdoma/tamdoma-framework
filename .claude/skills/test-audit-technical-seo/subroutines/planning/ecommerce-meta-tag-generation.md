@@ -113,11 +113,16 @@ Invoke during Planning Mode (Steps P2-P3) of test-audit-technical-seo when scope
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `ia_pages` | array | Yes | Pages from IA deliverable with page type, slug, and page name |
+| `ia_keyword` | string | Yes | Each page's primary keyword from the IA site tree (fifth column); `-` for noindex pages |
 | `business_name` | string | Yes | Store/brand name for title suffixes |
 
-> **Input Resolution:** `ia_pages` comes from the IA deliverable (`architecture.md`). Each entry must have a `template_type` and `page_name` at minimum.
+> **Input Resolution:** `ia_pages` comes from the IA deliverable (`architecture.md`). Each entry must have a `template_type`, `page_name` and `ia_keyword`.
 
 ## Process
+
+### Target Keyword (P1)
+
+Copy each page's Target Keyword from the IA unchanged. A page whose IA keyword is `-` carries `-`. If a keyword looks wrong, do not change it here: note it in the log and send the change back to the arch-create-ia `targeted` route (`targeted/apply-change`).
 
 ### Title Tag Generation (P2)
 
@@ -136,16 +141,16 @@ The SEO title names the page's main concepts and entities (for "botox summit nj"
 |----------|--------|---------|
 | HOME | `[Value prop]. [Key categories]. [Trust signal + CTA].` | `Premium outdoor equipment for every adventure. Tents, backpacks, and apparel. Free shipping over $50. Shop now.` |
 | PRODUCT | `[Product benefit]. [Key spec]. [Trust signal + CTA].` | `Ultralight 2-person tent for 3-season camping. 3.5 lbs packed weight. Free returns. Shop now.` |
-| CATEGORY | `Shop [category]. [What's available]. [Trust signal + CTA].` | `Shop camping gear. Tents, sleeping bags, and camp cooking. Free shipping over $50. Browse now.` |
+| CATEGORY | `[Page keyword, as shoppers browse it]. [What's available]. [Trust signal + CTA].` | `Camping gear for every trip: tents, sleeping bags, and camp cooking. Free shipping over $50. Browse now.` |
 | COLLECTION | `Discover [collection]. [What's included]. [CTA].` | `Discover summer essentials. Curated picks for warm-weather adventures. Shop the collection.` |
-| BUYING_GUIDE | `Find the best [product type]. [What guide covers]. [CTA].` | `Find the best backpacking tent. We compare weight, price, and durability. Read the guide.` |
+| BUYING_GUIDE | `[Page keyword, as the question the guide answers]. [What the guide covers]. [CTA].` | `How to choose a backpacking tent: we compare weight, price, and durability. Read the guide.` |
 | COMPARISON | `[Product A] vs [Product B]: [comparison angle]. [CTA].` | `Alpine Pro vs Summit X2: weight, price, and weather protection compared. See the verdict.` |
 | FUNCTIONAL | `[Page purpose]. [Trust signal].` | `Review your cart and checkout securely. Free shipping on orders over $50.` |
 | SECONDARY | `[Page purpose]. [Key info]. [CTA if applicable].` | `Free shipping on orders over $50. Easy 30-day returns. Learn about our shipping policy.` |
 
 **Description Guidelines:**
 - Length: 150-160 characters optimal (hard max: 160)
-- Include product/category keyword naturally
+- Include the page's own Target Keyword naturally
 - Include trust signals (free shipping, returns, guarantees) where appropriate
 - Transactional CTA verbs: "Shop now", "Browse", "Compare", "Add to cart"
 - Unique per page
