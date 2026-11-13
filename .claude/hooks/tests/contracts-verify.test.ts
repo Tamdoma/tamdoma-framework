@@ -1080,6 +1080,15 @@ test('T65 lens-client-review without route only fires phase-route-missing', () =
   ).toBe(false);
 });
 
+test('T69 blueprint without Phase Contracts section exits 0', () => {
+  const report = reportFor('# No contracts\n');
+  assertClean(report);
+  expect(
+    report.coverageFindings,
+    `Expected no coverage findings for a blueprint with no ## Phase Contracts, got ${JSON.stringify(report.coverageFindings)}`
+  ).toEqual([]);
+});
+
 test('T66 extension.yaml lens-client-review route without connectors/publish fires phase-mockup-route-missing-publish', () => {
   const report = routeReport(
     [

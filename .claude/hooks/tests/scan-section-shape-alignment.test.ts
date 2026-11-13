@@ -160,6 +160,26 @@ test('T04 report mode emits legacy flat-consumer findings from Astro templates',
   expect(report.legacy_findings.some((finding) => finding.kind === 'LEGACY_FLAT_CONSUMER'), 'Expected legacy flat-consumer finding').toBe(true);
 });
 
+test('T06 writer markdown mismatching its declared role is refused', () => {
+  const root = setupFixture({
+    '.claude/skills/_shared/schemas/section-shape-contract.ts': minimalContract(),
+    '.claude/hooks/scripts/fixtures/section-shape-alignment/01-mismatch/fixture.json': JSON.stringify({
+      name: 'writer-mismatch',
+      cases: [{
+        page: 'home',
+        sectionId: 'services',
+        declared_role: 'list-items',
+        writer_markdown: '### Services\n\nA paragraph about services with no list.'
+      }],
+      expected_violations: ['SECTION_SHAPE_MISMATCH'],
+      expected_legacy_findings: []
+    })
+  });
+  const report = scanRepo({ root });
+  expect(toExitCode(report) === 1, `Expected exit 1, got ${toExitCode(report)}`).toBe(true);
+  expect(report.violations.some((finding) => finding.kind === 'SECTION_SHAPE_MISMATCH'), `Expected SECTION_SHAPE_MISMATCH, got ${report.violations.map((finding) => finding.kind).join(', ')}`).toBe(true);
+});
+
 test('T05 CLI emits JSON', async () => {
   const proc = Bun.spawn(['bun', '.claude/hooks/scripts/scan-section-shape-alignment.ts', '--json'], { stdout: 'pipe', stderr: 'pipe' });
   const exit = await proc.exited;
