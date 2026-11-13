@@ -3,9 +3,9 @@
 One live `claude -p` prompt session (`launchSkillSession`,
 `.claude/workflow/scripts/lib/session-trace.ts`, `skipPermissions: false`,
 `--allowedTools Read Write Glob Grep Bash`, model claude-sonnet-5-5, effort
-medium) running the changed `validation/anti-ai-smell` and
+medium, `--max-budget-usd 1.50`) running the changed `validation/anti-ai-smell` and
 `validation/source-citation-check` subroutine docs over a scratch run folder
-seeded with the pass-1-clean `kit/fixtures/validation/anti-ai-smell/
+seeded with the clean `kit/fixtures/validation/anti-ai-smell/
 01-clean-both-reports` reports. Prompt stage, not a Skill dispatch: the
 skill's route resolves the whole analysis, far past the changed stage.
 
@@ -21,9 +21,9 @@ path is fresh). The scratch run root lived at
 ## Layout
 
 - `input/` — the two seeded reports (byte-identical to the 01 fixture).
-- `run-artifacts/` — the six files the session wrote:
+- `run-artifacts/` — the four files the session wrote:
   `pass-2-note-{team,client}.md` and
-  `analysis/{validation-pass-1,source-citation}-{team,client}.json`, each
+  `analysis/source-citation-{team,client}.json`, each
   `report_sha256`-bound to the seeded reports.
 - `session.json` — argv, cwd, session id, dispatch list (empty: prompt
   stage).
@@ -41,4 +41,5 @@ need the input reports, which are recorded for provenance.
     bun .claude/skills/test-audit-backlink-portfolio/scripts/capture-analysis-validation.ts
 
 Requires a clean worktree (the consumer archives HEAD) and operator Claude
-Code login.
+Code login. Every run writes a receipt (argv, outcome, cost, artifact check)
+to `.temp/capture-analysis-validation/receipt-<iso>.json`.
