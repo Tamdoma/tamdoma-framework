@@ -222,3 +222,41 @@ test('(f) split blueprints run data then component foundation checks before page
   expect(template.includes('repairs_with: dev-extract-batch'), 'template data check must name its owner').toBe(true);
   expect(template.includes('repairs_with: dev-build-astro'), 'template component check must name its owner').toBe(true);
 });
+
+test('(g) advertising-landing-page orders forms-declaration < build-verify < render-verify and its tables agree', () => {
+  const blueprint = 'landing-pages/advertising-landing-page';
+  const phases = parseBlueprintPhases(blueprint);
+  if (!phases) throw new Error(`Expected ${blueprint} to resolve`);
+  const byName = new Map(phases.map((phase) => [phase.name, phase]));
+  const forms = byName.get('development-forms-declaration');
+  const buildVerify = byName.get('development-build-verify');
+  const renderVerify = byName.get('development-render-verify');
+  expect(forms, 'development-forms-declaration must exist').toBeDefined();
+  expect(buildVerify, 'development-build-verify must exist between forms-declaration and render-verify').toBeDefined();
+  expect(renderVerify, 'development-render-verify must exist').toBeDefined();
+
+  // The landing copy of the website build-verify phase must keep the same
+  // skill, scope, route and three inputs so the walk compiles its CSP from
+  // the declared forms before the build that ships.
+  expect(buildVerify!.skill).toBe('dev-build-astro');
+  expect(buildVerify!.scope).toBe('build-verify');
+  expect(buildVerify!.route).toBe('build-verify');
+  expect(buildVerify!.checkpoint, 'development-build-verify must not checkpoint').toBe(false);
+  const inputs = (buildVerify!.inputs ?? {}) as Record<string, unknown>;
+  for (const key of ['forms_path', 'analytics_config_path', 'font_delivery_path']) {
+    expect(inputs[key], `development-build-verify input ${key}`).toBeDefined();
+  }
+
+  const order = phases.map((phase) => phase.name);
+  expect(
+    order.indexOf('development-forms-declaration') < order.indexOf('development-build-verify')
+      && order.indexOf('development-build-verify') < order.indexOf('development-render-verify'),
+    'phases must order forms-declaration < build-verify < render-verify'
+  ).toBe(true);
+
+  const content = fs.readFileSync(blueprintFilePath(blueprint), 'utf8');
+  const indexRow = content.match(/^\| `development-build-verify` \| dev-build-astro \| build-verify \| No \| No \|$/m);
+  expect(indexRow, 'Phase Index must carry the development-build-verify row dev-build-astro/build-verify/No/No').not.toBeNull();
+  expect(content.includes('| `landing-forms-build-verify-handoff` | development-forms-declaration | development-build-verify |'), 'Phase Contracts must carry landing-forms-build-verify-handoff forms-declaration -> build-verify').toBe(true);
+  expect(content.includes('| `landing-page-render-handoff` | development-build-verify | development-render-verify |'), 'landing-page-render-handoff must source development-build-verify').toBe(true);
+});

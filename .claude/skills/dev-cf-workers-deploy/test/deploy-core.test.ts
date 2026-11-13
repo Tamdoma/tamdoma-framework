@@ -13227,6 +13227,50 @@ describe("form delivery gate", () => {
     expect(calls).toEqual([]);
   });
 
+  test("bring_up outside the website workspace halts FORM_DELIVERY_FAILED before wrangler or GitHub access", async () => {
+    const fixture = await createFixture("form-delivery-bring-up-landing-failed");
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
+    await formDeliveryDist(fixture);
+    await commitFixtureProject(fixture, "site");
+    const landingConfigPath = path.join(fixture.root, ".spec", "workspaces", "landing-pages", "infrastructure", "deploy.yaml");
+    await mkdir(path.dirname(landingConfigPath), { recursive: true });
+    await cp(fixture.projectConfigPath, landingConfigPath);
+    const handoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { project_config_path: string; dry_run?: boolean } };
+    handoff.inputs.project_config_path = repoRelativePath(landingConfigPath);
+    delete handoff.inputs.dry_run;
+    await writeJson(fixture.bringUpHandoffPath, handoff);
+    const spawnedCmds: string[][] = [];
+    await installUploadSpawnStub(spawnedCmds);
+    const calls: string[] = [];
+
+    await expect(runBringUp(repoRelativePath(fixture.bringUpHandoffPath), {
+      resolveTransportRemote: async () => { calls.push("remote"); return { mode: "configured", name: "origin" }; },
+      verifyFormDelivery: async () => failingFormDelivery,
+    })).rejects.toMatchObject({ code: "FORM_DELIVERY_FAILED" });
+
+    expect(calls).toEqual([]);
+    expect(spawnedCmds.filter((cmd) => cmd.some((arg) => arg.includes("wrangler")))).toEqual([]);
+  });
+
+  test("bring_up outside the website workspace dry run never invokes the form-delivery check", async () => {
+    const fixture = await createFixture("form-delivery-bring-up-landing-dry");
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
+    const landingConfigPath = path.join(fixture.root, ".spec", "workspaces", "landing-pages", "infrastructure", "deploy.yaml");
+    await mkdir(path.dirname(landingConfigPath), { recursive: true });
+    await cp(fixture.projectConfigPath, landingConfigPath);
+    const handoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { project_config_path: string } };
+    handoff.inputs.project_config_path = repoRelativePath(landingConfigPath);
+    await writeJson(fixture.bringUpHandoffPath, handoff);
+    const calls: string[] = [];
+
+    const evidence = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), {
+      verifyFormDelivery: async () => { calls.push("verify"); return passingFormDelivery; },
+    });
+
+    expect(evidence.dry_run).toBe(true);
+    expect(calls).toEqual([]);
+  });
+
   test("review_deploy halts FORM_DELIVERY_FAILED before the remote read and config writes", async () => {
     const fixture = await createFixture("form-delivery-review-failed");
     await prepareReviewDeployFixture(fixture);
@@ -13323,9 +13367,10 @@ describe("form delivery gate", () => {
     expect({ action: evidence.deploy_action, calls }).toEqual({ action: "review_deploy", calls: [] });
   });
 
-  test("review_deploy outside the website workspace never invokes the form-delivery check", async () => {
+  test("review_deploy outside the website workspace halts FORM_DELIVERY_FAILED before the remote read and config writes", async () => {
     const fixture = await createFixture("form-delivery-review-landing");
     await prepareReviewDeployFixture(fixture);
+    await formDeliveryDist(fixture);
     const landingConfigPath = path.join(fixture.root, ".spec", "workspaces", "landing-pages", "infrastructure", "deploy.yaml");
     await mkdir(path.dirname(landingConfigPath), { recursive: true });
     await cp(fixture.projectConfigPath, landingConfigPath);
@@ -13333,15 +13378,43 @@ describe("form delivery gate", () => {
     handoff.inputs.project_config_path = repoRelativePath(landingConfigPath);
     await writeJson(fixture.reviewDeployHandoffPath, handoff);
     const events: string[] = [];
+    const configBefore = load(await readFile(landingConfigPath, "utf8")) as ProjectDeployConfig;
+    const wranglerPath = path.join(fixture.projectRoot, "wrangler.jsonc");
+    const wranglerBefore = existsSync(wranglerPath) ? await readFile(wranglerPath, "utf8") : null;
     const calls: string[] = [];
 
-    const evidence = await runReviewDeploy(repoRelativePath(fixture.reviewDeployHandoffPath), {
+    await expect(runReviewDeploy(repoRelativePath(fixture.reviewDeployHandoffPath), {
       ...successfulReviewDependencies(events),
+      resolveTransportRemote: async () => { events.push("remote"); return { mode: "configured", name: "origin" }; },
+      verifyFormDelivery: async () => { calls.push("verify"); return failingFormDelivery; },
+    })).rejects.toMatchObject({ code: "FORM_DELIVERY_FAILED" });
+
+    expect(calls).toEqual(["verify"]);
+    expect(events).toEqual([]);
+    const config = load(await readFile(landingConfigPath, "utf8")) as ProjectDeployConfig;
+    expect(config).toEqual(configBefore);
+    const wranglerAfter = existsSync(wranglerPath) ? await readFile(wranglerPath, "utf8") : null;
+    expect(wranglerAfter).toEqual(wranglerBefore);
+  });
+
+  test("review_deploy outside the website workspace dry run never invokes the form-delivery check", async () => {
+    const fixture = await createFixture("form-delivery-review-landing-dry");
+    await prepareReviewDeployFixture(fixture);
+    const landingConfigPath = path.join(fixture.root, ".spec", "workspaces", "landing-pages", "infrastructure", "deploy.yaml");
+    await mkdir(path.dirname(landingConfigPath), { recursive: true });
+    await cp(fixture.projectConfigPath, landingConfigPath);
+    const handoff = JSON.parse(await readFile(fixture.reviewDeployHandoffPath, "utf8")) as { inputs: { project_config_path: string; dry_run?: boolean } };
+    handoff.inputs.project_config_path = repoRelativePath(landingConfigPath);
+    handoff.inputs.dry_run = true;
+    await writeJson(fixture.reviewDeployHandoffPath, handoff);
+    const calls: string[] = [];
+
+    await runReviewDeploy(repoRelativePath(fixture.reviewDeployHandoffPath), {
+      ...successfulReviewDependencies(),
       verifyFormDelivery: async () => { calls.push("verify"); return passingFormDelivery; },
     });
 
     expect(calls).toEqual([]);
-    expect(evidence.deploy_action).toBe("review_deploy");
   });
 
   test("go_live confirmed halts FORM_DELIVERY_FAILED before DNS mutation", async () => {
@@ -13351,9 +13424,10 @@ describe("form delivery gate", () => {
     await formDeliveryDist(fixture);
     const deletedIds: string[] = [];
     const calls: string[] = [];
+    const staleRecord = { id: "stale-a", name: "www.example.test", type: "A", content: "203.0.113.9", proxied: true, ttl: 1 };
 
     await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
-      createCfRestClient: () => createRollbackClient([], deletedIds, [], "active"),
+      createCfRestClient: () => createRollbackClient([staleRecord], deletedIds, [], "active"),
       resolveTransportRemote: async () => { calls.push("remote"); return { mode: "configured", name: "origin" }; },
       verifyFormDelivery: async () => failingFormDelivery,
     })).rejects.toMatchObject({ code: "FORM_DELIVERY_FAILED" });
@@ -13411,10 +13485,11 @@ describe("form delivery gate", () => {
     expect(calls).toEqual([]);
   });
 
-  test("go_live outside the website workspace never invokes the form-delivery check", async () => {
+  test("go_live outside the website workspace halts FORM_DELIVERY_FAILED before review-off and DNS mutation, after the DNS preview", async () => {
     const fixture = await createFixture("form-delivery-go-live-landing");
     await prepareConfirmedGoLiveConfig(fixture, "config_declared");
     await commitFixtureProject(fixture, "site");
+    await formDeliveryDist(fixture);
     const landingConfigPath = path.join(fixture.root, ".spec", "workspaces", "landing-pages", "infrastructure", "deploy.yaml");
     await mkdir(path.dirname(landingConfigPath), { recursive: true });
     await cp(fixture.projectConfigPath, landingConfigPath);
@@ -13423,15 +13498,46 @@ describe("form delivery gate", () => {
     await writeJson(fixture.goLiveHandoffPath, handoff);
     const deletedIds: string[] = [];
     const calls: string[] = [];
+    const staleRecord = { id: "stale-a", name: "www.example.test", type: "A", content: "203.0.113.9", proxied: true, ttl: 1 };
+    const baseClient = createRollbackClient([staleRecord], deletedIds, [], "active");
+    const baseDnsRecords = baseClient.dnsRecords;
 
-    const evidence = await runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
-      createCfRestClient: () => createRollbackClient([], deletedIds, [], "active"),
+    await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
+      createCfRestClient: () => ({
+        ...baseClient,
+        dnsRecords: async (...args: Parameters<CfRestClient["dnsRecords"]>) => { calls.push("dnsPreview"); return await baseDnsRecords(...args); },
+      }),
       fetchServedCsp: servedCspFetch(),
+      verifyFormDelivery: async () => { calls.push("verify"); return failingFormDelivery; },
+    })).rejects.toMatchObject({ code: "FORM_DELIVERY_FAILED" });
+
+    expect(calls.filter((call) => call === "dnsPreview").length > 0).toBe(true);
+    expect(calls.indexOf("verify") > calls.indexOf("dnsPreview")).toBe(true);
+    expect(deletedIds).toEqual([]);
+  });
+
+  test.each(["dry", "unconfirmed"] as const)("go_live outside the website workspace %s never invokes the form-delivery check", async (mode) => {
+    const fixture = await createFixture(`form-delivery-go-live-landing-${mode}`);
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
+    await seedGoLiveSmoke(fixture);
+    await writePublishedBuildIdentity(fixture);
+    const landingConfigPath = path.join(fixture.root, ".spec", "workspaces", "landing-pages", "infrastructure", "deploy.yaml");
+    await mkdir(path.dirname(landingConfigPath), { recursive: true });
+    await cp(fixture.projectConfigPath, landingConfigPath);
+    installDnsRecordsFetch({ "www.example.test": [], "example.test": [] });
+    const handoff = JSON.parse(await readFile(fixture.goLiveHandoffPath, "utf8")) as { inputs: { project_config_path: string; dry_run?: boolean; confirm_cutover?: boolean } };
+    handoff.inputs.project_config_path = repoRelativePath(landingConfigPath);
+    if (mode === "dry") handoff.inputs.dry_run = true;
+    else { delete handoff.inputs.dry_run; handoff.inputs.confirm_cutover = false; }
+    await writeJson(fixture.goLiveHandoffPath, handoff);
+    const calls: string[] = [];
+
+    await runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
+      createCfRestClient: () => createRollbackClient([], [], [], "active"),
       verifyFormDelivery: async () => { calls.push("verify"); return passingFormDelivery; },
     });
 
     expect(calls).toEqual([]);
-    expect(evidence.deploy_action).toBe("go_live");
   });
 
   test.each(["bring_up", "review_deploy", "go_live"] as const)("%s runs the real check over the local dist through the seam", async (route) => {
