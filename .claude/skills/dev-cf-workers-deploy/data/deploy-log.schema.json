@@ -173,7 +173,7 @@
     },
     {
       "type": "object",
-      "required": ["_schema_version", "_deploy_run_id", "deploy_action", "dry_run", "durability_model", "worker_name", "custom_domains", "canonical_host", "dns_preview", "cutover_summary", "custom_domain_results", "canonical_redirect_status", "liveness_check", "csp_served_policy", "media", "iso_timestamp"],
+      "required": ["_schema_version", "_deploy_run_id", "deploy_action", "dry_run", "durability_model", "worker_name", "custom_domains", "canonical_host", "dns_preview", "cutover_summary", "custom_domain_results", "canonical_redirect_status", "liveness_check", "csp_served_policy", "media", "old_url_check", "iso_timestamp"],
       "properties": {
         "_schema_version": { "const": "2.0.0" },
         "_deploy_run_id": { "type": "string" },
@@ -203,6 +203,8 @@
         "liveness_check": { "$ref": "#/$defs/liveness" },
         "csp_served_policy": { "$ref": "#/$defs/cspServedPolicy" },
         "custom_domain_readiness": { "$ref": "#/$defs/customDomainReadiness" },
+        "old_url_check": { "enum": ["run", "not requested", "skipped (dry run)", "skipped (cutover not confirmed)"] },
+        "old_url_verdict": { "$ref": "#/$defs/oldUrlVerdict" },
         "emdash_site_url": { "type": "string" },
         "wrangler_invocations": { "type": "array", "items": { "$ref": "#/$defs/wranglerInvocation" } },
         "media": { "$ref": "#/$defs/mediaCheck" },
@@ -249,7 +251,7 @@
     },
     {
       "type": "object",
-      "required": ["_schema_version", "_deploy_run_id", "deploy_action", "worker_name", "offer_slug", "route_statuses", "iso_timestamp"],
+      "required": ["_schema_version", "_deploy_run_id", "deploy_action", "worker_name", "offer_slug", "route_statuses", "old_url_check", "iso_timestamp"],
       "properties": {
         "_schema_version": { "const": "2.0.0" },
         "_deploy_run_id": { "type": "string" },
@@ -257,6 +259,7 @@
         "worker_name": { "type": "string" },
         "offer_slug": { "type": "string", "minLength": 1, "pattern": "^[a-z0-9-]+$" },
         "route_statuses": { "type": "array", "items": { "$ref": "#/$defs/routeStatus" } },
+        "old_url_check": { "const": "not run (join mode)" },
         "iso_timestamp": { "type": "string" }
       },
       "additionalProperties": false
@@ -715,7 +718,44 @@
       "required": ["path", "status"],
       "properties": {
         "path": { "type": "string" },
-        "status": { "type": "integer" }
+        "status": { "type": "integer" },
+        "hops": { "type": "array", "items": { "$ref": "#/$defs/routeHop" } }
+      },
+      "additionalProperties": false
+    },
+    "routeHop": {
+      "type": "object",
+      "required": ["status"],
+      "properties": {
+        "status": { "type": "integer" },
+        "location": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "oldUrlVerdict": {
+      "type": "object",
+      "required": ["verdict", "urls", "map_path"],
+      "properties": {
+        "verdict": { "enum": ["PASS", "FAIL"] },
+        "urls": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["url", "row_source", "disposition", "hops", "result"],
+            "properties": {
+              "url": { "type": "string" },
+              "row_source": { "type": "string" },
+              "disposition": { "type": "string" },
+              "hops": { "type": "array", "items": { "$ref": "#/$defs/routeHop" } },
+              "result": { "enum": ["pass", "fail", "recorded", "not observed"] },
+              "reason": { "type": "string" }
+            },
+            "additionalProperties": false
+          }
+        },
+        "map_path": { "type": "string" },
+        "inventory_path": { "type": "string" },
+        "next_step": { "type": "string" }
       },
       "additionalProperties": false
     },

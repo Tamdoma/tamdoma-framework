@@ -1675,6 +1675,7 @@ export type JoinGoLiveEvidence = {
   worker_name: string;
   offer_slug: string;
   route_statuses: JoinRouteStatus[];
+  old_url_check: "not run (join mode)";
   iso_timestamp: string;
 };
 
@@ -2311,6 +2312,7 @@ export const runJoinGoLive = async (
     worker_name: join.config.worker.name,
     offer_slug: offerSlug,
     route_statuses: routeStatuses,
+    old_url_check: "not run (join mode)",
     iso_timestamp: new Date().toISOString(),
   };
   const evidenceDir = path.dirname(handoff.outputs.log_path);
@@ -3908,6 +3910,7 @@ export const runGoLive = async (
         liveness_check: livenessCheck,
         csp_served_policy: cspServedPolicy,
         media,
+        old_url_check: dryRun ? "skipped (dry run)" : (!confirmed ? "skipped (cutover not confirmed)" : "not requested"),
         ...(customDomainReadiness === undefined ? {} : { custom_domain_readiness: customDomainReadiness }),
         ...(emdashSiteUrl === undefined ? {} : { emdash_site_url: emdashSiteUrl }),
         ...(wranglerInvocations.length === 0 ? {} : { wrangler_invocations: wranglerInvocations }),
@@ -3988,13 +3991,14 @@ export const runGoLive = async (
       })));
     }
     const canonicalRedirectStatus = await client.createCanonicalRedirect(config, zoneId);
-    const customDomainReadiness = await collectCustomDomainReadiness({
+    const readinessResult = await collectCustomDomainReadiness({
       hostname: config.worker.canonical_host,
       expected_target: expectedTarget,
       zone_id: zoneId,
       route_paths: config.worker.liveness_routes ?? ["/"],
       dry_run: dryRun,
     }, readinessDependencies ?? createGoLiveReadinessDependencies(client));
+    const customDomainReadiness = readinessResult.readiness;
     const livenessCheck = customDomainLivenessFromReadiness(config.worker.canonical_host, customDomainReadiness);
     assertReadyCustomDomain(customDomainReadiness);
     // Domain readiness passed, so the deployed commit is now live; persist it

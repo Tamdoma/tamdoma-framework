@@ -75,6 +75,7 @@ export const HALT_CODES = [
   "HEADERS_STALE",
   "MEDIA_RANGE_FAILED",
   "MEDIA_KIT_MISMATCH",
+  "OLD_URL_CHECK_FAILED",
 ] as const;
 
 export type HaltCode = (typeof HALT_CODES)[number];
@@ -100,6 +101,16 @@ export class ReadinessHalt extends DeployHalt {
     super(code, message, phase);
     this.name = "ReadinessHalt";
     this.readiness = readiness;
+  }
+}
+
+export class OldUrlCheckHalt extends DeployHalt {
+  readonly verdict: unknown;
+
+  constructor(code: HaltCode, message: string, phase: string, verdict: unknown, context: Record<string, string | number | boolean | null> = {}) {
+    super(code, message, phase, context);
+    this.name = "OldUrlCheckHalt";
+    this.verdict = verdict;
   }
 }
 

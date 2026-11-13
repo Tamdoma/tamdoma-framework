@@ -127,6 +127,7 @@ go_live:
 - `HEADERS_STALE`
 - `MEDIA_RANGE_FAILED`
 - `MEDIA_KIT_MISMATCH`
+- `OLD_URL_CHECK_FAILED`
 
 ## Non-Mutation Preview
 
