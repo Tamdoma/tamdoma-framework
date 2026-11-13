@@ -135,7 +135,12 @@ function serveWithHeaders(distRoot: string, policies: Map<string, { policy: { te
       }
       resolvePromise({
         origin: 'http://127.0.0.1:' + address.port,
-        close: () => new Promise((done) => server.close(() => done())),
+        // close() waits for keep-alive sockets; Chromium keeps some alive,
+        // so destroy tracked sockets before asking it to drain.
+        close: () => {
+          server.closeAllConnections?.();
+          return new Promise((done) => server.close(() => done()));
+        },
       });
     });
   });
@@ -526,8 +531,6 @@ export async function verifyFormDelivery(distRoot: string): Promise<FormDelivery
       stopBrowsersByProfiles(profileDirs);
     } catch { /* runtime dir already gone */ }
     removeBrowserRuntime(runtime);
-    // Chromium may hold keep-alive sockets; close those or close() waits forever.
-    server.closeAllConnections?.();
     try { await server.close(); } catch { /* already closed */ }
   }
   return report;
