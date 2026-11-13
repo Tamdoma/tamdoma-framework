@@ -14,11 +14,12 @@
 
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
-import http from 'node:http';
 import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import { createRecorder } from './recorder.js';
 
 const sourceDir = path.dirname(fileURLToPath(import.meta.url));
 const helper =
@@ -45,15 +46,8 @@ function check(name, cond, detail) {
 }
 
 // --- build under a recording proxy -----------------------------------------
-const proxyLog = [];
-const proxy = http.createServer((req, res) => {
-  proxyLog.push(`${req.method} ${req.url}`);
-  res.writeHead(502).end('blocked');
-});
-proxy.on('connect', (req, socket) => {
-  proxyLog.push(`CONNECT ${req.url}`);
-  socket.write('HTTP/1.1 502 Blocked\r\n\r\n');
-  socket.destroy();
+const { server: proxy, log: proxyLog } = createRecorder({
+  report: (line) => console.log(`remote-image: ${line}`),
 });
 await new Promise((resolve, reject) => {
   proxy.once('error', reject);

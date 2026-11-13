@@ -26,7 +26,7 @@
     "test:browser-owner": "bun test --isolate --timeout=240000 ./.claude/skills/_shared/libraries/browser-owner/browser-owner.test.ts ./.claude/skills/_shared/libraries/browser-owner/runtime.test.ts",
     "test:e2e:action-activation": "node .claude/skills/dev-build-astro/test/action-activation/run.js",
     "test:e2e:ga4-click-binding": "node .claude/skills/dev-build-astro/test/ga4-click-binding/run.js",
-    "test:remote-image": "node .claude/skills/dev-build-astro/test/remote-image/proxy-control.js && node .claude/skills/dev-build-astro/test/remote-image/run.js",
+    "test:remote-image": "node .claude/skills/dev-build-astro/test/remote-image/proxy-control.js && node .claude/skills/dev-build-astro/test/remote-image/probe-ignore.js && node .claude/skills/dev-build-astro/test/remote-image/run.js",
     "test:remote-image:live": "env REMOTE_IMAGE_LIVE=1 node .claude/skills/dev-build-astro/test/remote-image/run.js",
     "test:audit-design-impeccable": "bun .claude/skills/test-audit-design-impeccable/test/run-fixtures.ts && bun test --isolate ./.claude/skills/test-audit-design-impeccable/test/",
     "test:variant-review": "bun .claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs --self-test && bun .claude/skills/test-audit-design-impeccable/kit/scripts/check-review-summary.ts --self-test && bun .claude/skills/design-create-mockup/scripts/check-refine-freshness.ts --self-test",
