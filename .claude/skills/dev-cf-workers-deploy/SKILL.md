@@ -121,6 +121,12 @@ inputs:
     - key: dry_run
       type: boolean
       description: "Write shaped evidence without external mutation."
+    - key: approved_redirect_map_path
+      type: path
+      description: "Go-live-only frozen approved redirect map for the deployed old-URL check."
+    - key: existing_url_inventory_path
+      type: path
+      description: "Go-live-only old-site URL inventory accompanying the approved redirect map."
     - key: build_poll_budget_seconds
       type: integer
       description: "Prep-only first-build poll budget; defaults to 1200 seconds."
