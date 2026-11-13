@@ -37,6 +37,23 @@ import {
 
 export const MAX_PEERS = 14;
 
+// The rubric the rendered-review worker is dispatched under, repo-relative.
+// Recordings bind it by content id, not by commit (rubric-content-pin): the
+// driver writes rubric_blob into evidence.json and the pin test compares it
+// with the current file's id, so the binding holds in fresh and shallow
+// clones where bound revisions dangle.
+export const RENDERED_REVIEW_RUBRIC_REL =
+  '.claude/skills/test-audit-design-impeccable/subroutines/phases/rendered-satellite-review.md';
+
+// The git blob id of bytes: sha1 of "blob <len>\0" + bytes, the same id
+// `git hash-object --no-filters` computes for a file with those bytes.
+export function gitBlobId(bytes: Uint8Array): string {
+  const hash = crypto.createHash('sha1');
+  hash.update(`blob ${bytes.length}\0`);
+  hash.update(bytes);
+  return hash.digest('hex');
+}
+
 const EMPTY_SHA256 = crypto.createHash('sha256').update('').digest('hex');
 const STATE_MD = ['---', 'workspace: seo', '---', ''].join('\n');
 const SEO_STATE_MD = ['---', 'workflow_state: ready', '---', ''].join('\n');
