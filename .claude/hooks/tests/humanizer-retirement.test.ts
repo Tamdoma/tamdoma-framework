@@ -19,7 +19,7 @@ const backlinkRoot = '.claude/skills/test-audit-backlink-portfolio';
 const contractRoot = '.claude/skills/_shared/libraries/humanizer-contract';
 
 const listedFiles = (): string[] =>
-  execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { cwd: repoRoot, encoding: 'utf8' })
+  execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { cwd: repoRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
     .split('\n')
     .filter((rel: string): boolean => rel !== '' && existsSync(join(repoRoot, rel)));
 
