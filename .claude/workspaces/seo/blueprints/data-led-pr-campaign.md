@@ -137,7 +137,7 @@ CAMPAIGN INPUT
 
 ## Browser Run Recording Evidence
 
-The `pr-blepsis-recording` phase names the evidence kinds and residency template. The runtime `PCC-DLPR-009` handoff supplies concrete resolved `.spec/workspaces/seo/browser-automation/runs/<run-id>/` paths for the deterministic final-review verifier; do not place unresolved `<run-id>` templates in contract artifact cells.
+The `pr-blepsis-recording` phase names the evidence kinds and residency template. The runtime `PCC-DLPR-009` handoff supplies concrete resolved `.spec/workspaces/seo/browser-automation/runs/<run-id>/` paths for the deterministic final-review verifier.
 
 The run manifest lives at `.spec/workspaces/seo/browser-automation/runs/<run-id>/manifest.json` and validates against `.claude/schemas/browser-run-manifest.schema.yaml`. It must include `workspace: "seo"`, `phase: "data-led-pr-campaign:pr-blepsis-recording"`, `pack_id: null`, `recipe_id: null`, `inputs`, `ops`, `outputs`, `started_at`, and `ended_at`.
 
