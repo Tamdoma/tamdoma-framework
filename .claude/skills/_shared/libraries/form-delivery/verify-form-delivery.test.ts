@@ -303,9 +303,7 @@ test("c2: a page whose own script blocks navigation is a navigation_timeout find
   // stalling server.
   const dist: string = makeDist({ "index.html": `<html><body><script>while (true) {}</script><p>never rendered</p></body></html>` });
   const result: CliResult = await runCli(dist);
-  // A wedged page leaves native work that defers process.exit; the CLI
-  // self-SIGKILLs, so the contract is the report's reason, not the code.
-  expect(result.exit).not.toBe(0);
+  expect(result.exit).toBe(1);
   expect(result.report.findings.map((finding: Finding) => ({ page: finding.page, reason: finding.reason })))
     .toEqual([{ page: "/", reason: "navigation_timeout" }]);
 }, 60_000);
