@@ -56,7 +56,7 @@
     "test:cf-pages-deploy": "bun test --isolate ./.claude/skills/dev-cf-pages-deploy/test/deploy-core.test.ts ./.claude/skills/dev-cf-pages-deploy/test/shutdown-core.test.ts ./.claude/skills/dev-cf-pages-deploy/test/network-deploy.test.ts ./.claude/skills/dev-cf-pages-deploy/test/offline-cloudflare/self-test.test.ts ./.claude/skills/dev-cf-pages-deploy/test/redeploy-reconcile.test.ts ./.claude/skills/dev-cf-pages-deploy/test/wrangler-replay.test.ts ./.claude/skills/dev-cf-pages-deploy/test/regression/concurrent-ledger-write.test.ts ./.claude/skills/dev-cf-pages-deploy/test/renderer-deploy-contract.test.ts ./.claude/skills/dev-cf-pages-deploy/test/subroutines/prep/pick-hosting-account.test.ts ./.claude/skills/dev-cf-pages-deploy/test/subroutines/validation/liveness.test.ts ./.claude/skills/dev-cf-pages-deploy/test/url-smoke.test.ts ./.claude/skills/_shared/libraries/cf-transport/doh-pinned.test.ts",
     "test:cf-workers-setup": "bun test --isolate ./.claude/skills/dev-cf-workers-setup/test/",
     "test:cf-domain-purchase:fixtures": "bun .claude/skills/dev-cf-domain-purchase/test/run-fixtures.ts",
-    "test:cf-domain-purchase:unit": "bun test --isolate ./.claude/skills/dev-cf-domain-purchase/test/purchase-approval.test.ts",
+    "test:cf-domain-purchase:unit": "bun test --isolate ./.claude/skills/dev-cf-domain-purchase/test/purchase-approval.test.ts ./.claude/skills/dev-cf-domain-purchase/test/purchase-domains.test.ts",
     "test:cf-domain-purchase": "bun run --sequential --no-exit-on-error test:cf-domain-purchase:fixtures test:cf-domain-purchase:unit",
     "test:emdash-kit": "bun test --isolate ./.claude/skills/dev-build-astro/test/emdash-kit/",
     "test:emdash-conversion": "bun test --isolate ./.claude/skills/dev-build-emdash/test/",

@@ -8,7 +8,6 @@ import {
   DomainPurchaseHalt,
   adoptExistingZone,
   aggregatePreflight,
-  assertAvailabilityStillRegistrable,
   buildAdoptionPurchaseLog,
   buildBrowserCoreAutomationPlan,
   buildOperatorReadinessReport,
@@ -24,22 +23,17 @@ import {
   extractHomepageLinks,
   filterNoiseDomains,
   fixturePath,
-  generateSlugCandidates,
   HALT_CODES,
-  haltWithRename,
   inferAccountLabel,
-  registrationRequestWithLookupRetry,
   parseZonesList,
-  prefilterAvailability,
   resolveZoneBranch,
   stableJson,
-  validateCandidateFormat,
   validateTerminalPurchaseLog,
   writeAtomic,
   writePurchaseIndex,
   writeTerminalPurchaseState
 } from '../libraries/domain-purchase-core';
-import type { AvailabilityResult, PurchaseSelection } from '../src/generated/domain-purchase-types';
+import type { PurchaseSelection } from '../src/generated/domain-purchase-types';
 import type { FetchLike, FetchLikeResponse, ResolveNs } from '../libraries/domain-purchase-core';
 import type { SatelliteNetworkConfig } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 
@@ -73,16 +67,6 @@ function expectHalt(name: string, code: string, run: () => void): CaseResult {
   }
 }
 
-function availability(name: string, registrable: boolean, premium: boolean, cost: number): AvailabilityResult {
-  return {
-    name,
-    registrable,
-    premium,
-    reason: registrable ? null : 'taken',
-    pricing: { registration_cost: cost, renewal_cost: cost, currency: 'USD' }
-  };
-}
-
 function response(status: number, body: unknown, headers: Record<string, string> = {}): FetchLikeResponse {
   return {
     status,
@@ -111,40 +95,6 @@ async function run(): Promise<CaseResult[]> {
     assert(first.length === 16, 'key should be 16 chars');
   }));
 
-  results.push(await pass('candidate generation is bounded and deterministic', () => {
-    const input = {
-      network_id: 'net-1',
-      site_id: 'site-1',
-      business_name: 'Acme Plumbing',
-      city: 'Zagreb',
-      tlds: ['com', 'net'],
-      partial_terms: ['guide', 'local', 'advisor'],
-      branded_suffixes: ['studio', 'works', 'signal'],
-      include_partial: true
-    };
-    const candidates = generateSlugCandidates(input);
-    assert(candidates.length >= 10 && candidates.length <= 15, 'candidate count should be within planning bounds');
-    assert(candidates[0].domain === 'acme-plumbing.com', 'first exact candidate should be deterministic');
-  }));
-
-  results.push(await pass('candidate format rejects invalid names before approval', () => {
-    assert(validateCandidateFormat('acme-plumbing.com', ['com']).ok, 'valid domain expected');
-    assert(!validateCandidateFormat('bad--name.com', ['com']).ok, 'double hyphen rejected');
-    assert(!validateCandidateFormat('1234.com', ['com']).ok, 'all numeric rejected');
-    assert(!validateCandidateFormat('acme.unknown', ['com']).ok, 'unsupported tld rejected');
-  }));
-
-  results.push(await pass('premium candidates are manual only by default', () => {
-    const filtered = prefilterAvailability([
-      availability('plain.com', true, false, 12),
-      availability('premium.com', true, true, 900),
-      availability('taken.com', false, false, 0)
-    ], false);
-    assert(filtered.approved.length === 1, 'only plain registrable candidate approved');
-    assert(filtered.filtered.some((item) => item.reason === 'premium_manual_only'), 'premium reason recorded');
-    assert(filtered.filtered.some((item) => item.reason === 'taken'), 'unavailable reason recorded');
-  }));
-
   results.push(await pass('spend caps enforce network and per-account limits', () => {
     const selections: PurchaseSelection[] = [
       { site_id: 'site-1', account_id: 'acct-1', domain: 'one.com', registration_cost: 12, currency: 'USD' },
@@ -163,6 +113,7 @@ async function run(): Promise<CaseResult[]> {
     assert(release.ok, 'first acquisition should pass');
     const blocked = semaphore.acquire('acct-1');
     assert(!blocked.ok && blocked.error.code === 'CF_HOSTING_ACCOUNT_QUOTA_EXHAUSTED', 'second acquisition should halt');
+    if (!release.ok) return;
     release.value();
     assert(semaphore.acquire('acct-1').ok, 'released account can acquire again');
   }));
@@ -281,21 +232,32 @@ async function run(): Promise<CaseResult[]> {
       'CF_HOSTING_ACCOUNT_QUOTA_EXHAUSTED',
       'CF_HOSTING_ACCOUNT_BILLING_FAILURE',
       'MULTI_ACCOUNT_PREFLIGHT_PARTIAL_FAILURE',
-      'HOSTING_ACCOUNT_LOCKED_BY_OTHER_NETWORK',
-      'DOMAIN_TAKEN_BETWEEN_APPROVAL_AND_PURCHASE',
       'NETWORK_TOTAL_SPEND_CAP_EXCEEDED',
-      'DOMAIN_REGISTRAR_HOLD_PERSISTS',
-      'NO_VIABLE_CANDIDATES_FOR_SITE',
-      'OPERATOR_SUPPLIED_CANDIDATES_SCHEMA_INVALID',
       'EMPIRICAL_VERIFICATION_ACCOUNT_MISMATCH',
       'CF_REGISTRAR_OUTAGE',
       'CF_REGISTRATION_REJECTED',
       'CF_REGISTRATION_NETWORK_FAILURE',
+      'CF_REGISTRATION_PENDING',
+      'CF_REGISTRATION_ACTION_REQUIRED',
+      'CF_REPLY_UNREADABLE',
       'PROJECT_MONEY_SITE_REQUIRED',
       'POST_PURCHASE_VALIDATION_FAILED',
       'CF_ZONE_NOT_FOUND_IN_ASSIGNED_ACCOUNT',
       'CF_ZONE_NOT_ACTIVE',
-      'CF_ZONE_DELEGATION_MISMATCH'
+      'CF_ZONE_DELEGATION_MISMATCH',
+      'PLANNED_DOMAIN_UNAVAILABLE',
+      'PURCHASE_APPROVAL_MISSING',
+      'PURCHASE_APPROVAL_STALE',
+      'PURCHASE_CAPS_MISSING',
+      'PURCHASE_ACCOUNT_UNASSIGNED',
+      'PURCHASE_LOG_OCCUPIED',
+      'PURCHASE_LOCK_HELD',
+      'PURCHASE_LOG_MISSING',
+      'PURCHASE_LOG_INVALID',
+      'PURCHASE_COST_UNKNOWN',
+      'PURCHASE_LEGACY_CONTRACT',
+      'SATELLITE_ILLEGAL_SITE_TRANSITION',
+      'NETWORK_INCOMPLETE'
     ];
     assert(expected.every((code) => HALT_CODES.includes(code as typeof HALT_CODES[number])), 'all plan halt codes should be exported');
   }));
@@ -400,14 +362,6 @@ async function run(): Promise<CaseResult[]> {
     assert(!invalidStatus.ok && invalidStatus.error.code === 'POST_PURCHASE_VALIDATION_FAILED', 'nested enum should be enforced');
   }));
 
-  results.push(expectHalt('halt utility renames forensic domain directory and releases lock', 'TEST_HALT', () => {
-    const domainDir = join(tempRoot, '08-domain');
-    const lockPath = join(tempRoot, 'cf-account-acct-1.lock');
-    mkdirSync(domainDir, { recursive: true });
-    writeAtomic(lockPath, 'locked');
-    haltWithRename(domainDir, [lockPath], 'TEST_HALT', 'test halt', { account_id: 'acct-1' });
-  }));
-
   results.push(await pass('hostname canonicalization strips www and default ports', () => {
     assert(canonicalHostname('https://www.Example.com:443/path') === 'example.com', 'canonical host expected');
     assert(canonicalHostname('not a url') === null, 'invalid url becomes non-match');
@@ -461,23 +415,6 @@ async function run(): Promise<CaseResult[]> {
     }, 'token', 'acct-1', '/test', 'fixture', { method: 'GET' }, { maxRetries: 2, initialBackoffSeconds: 2, sleep: async (milliseconds) => { sleeps.push(milliseconds); } });
     assert(result.ok && result.value.ok, 'retry should eventually pass');
     assert(sleeps[0] === 2000, 'first backoff should use configured initial seconds');
-  }));
-
-  results.push(await pass('pre-registration recheck halts if approved domain is no longer registrable', () => {
-    const ok = assertAvailabilityStillRegistrable('fixture.com', [availability('fixture.com', true, false, 12)]);
-    const flipped = assertAvailabilityStillRegistrable('fixture.com', [availability('fixture.com', false, false, 0)]);
-    assert(ok.ok, 'available approved domain should pass');
-    assert(!flipped.ok && flipped.error.code === 'DOMAIN_TAKEN_BETWEEN_APPROVAL_AND_PURCHASE', 'unavailable approved domain should halt');
-  }));
-
-  results.push(await pass('registration network error performs lookup before retry', async () => {
-    let calls = 0;
-    const result = await registrationRequestWithLookupRetry(async (url) => {
-      calls += 1;
-      if (url.includes('/registrar/registrations') && calls === 1) throw new Error('ECONNRESET');
-      return response(200, { result: [{ domain_name: 'fixture.com' }] });
-    }, 'token', 'acct-1', 'fixture.com', '/accounts/acct-1/registrar/registrations', { method: 'POST' }, { maxRetries: 1, initialBackoffSeconds: 1, sleep: async () => {} });
-    assert(result.ok && 'found' in result.value && result.value.found, 'lookup should detect existing registration after network error');
   }));
 
   results.push(await pass('public homepage fetch captures redirects and retries certificate errors over http', async () => {

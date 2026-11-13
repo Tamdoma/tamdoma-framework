@@ -21,9 +21,6 @@ inputs:
   - key: site_id
     type: string
     description: Single site id for per-site repair or resume.
-  - key: operator_candidates_path
-    type: path
-    description: Optional operator-supplied candidate file.
 ---
 
 # Preflight
@@ -37,4 +34,4 @@ For uncertain Cloudflare endpoints, switch on `data/empirical-verification-decis
 - `method: documented`: perform the documented API check.
 - `method: operator_confirmation_required`: first try guided dashboard automation through `connectors/browser-automation` when Browser Core is available and the operator has a browser session open. Record the run under `.spec/workspaces/<workspace>/browser-automation/runs/<run-id>/`. If the flow repeats cleanly across projects, promote it to a project recipe under `.spec/workspaces/<workspace>/browser-automation/recipes/<recipe-id>/`. For an approval or confirmation that cannot safely be inferred from page state, read the parent-recorded confirmation text and timestamp into preflight notes. If no matching record exists, record the needed approval or confirmation in the operator readiness report and HALT naming it so the parent can collect it before the run continues. Never put secret values in the report or preflight notes.
 
-If any account fails, halt `MULTI_ACCOUNT_PREFLIGHT_PARTIAL_FAILURE` with a complete per-account breakdown. Acquire lockfiles at `.spec/orchestrator/locks/cf-account-<account-id>.lock`; halt `HOSTING_ACCOUNT_LOCKED_BY_OTHER_NETWORK` on active contention.
+If any account fails, halt `MULTI_ACCOUNT_PREFLIGHT_PARTIAL_FAILURE` with a complete per-account breakdown. The network purchase lock (`purchase-domains.lock` beside the ledger, acquired by `scripts/purchase-domains.ts`) serializes the billing pass itself; this preflight is read-only.
