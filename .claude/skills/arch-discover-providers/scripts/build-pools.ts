@@ -49,6 +49,12 @@ import {
   type SiteGeography
 } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
 import { PAGE_KINDS, SITE_TYPES, type PageKind, type SiteType } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
+import {
+  bindTopicOwnership,
+  loadTopicOwnership,
+  TOPIC_OWNERSHIP_FILENAME,
+  type TopicOwnership
+} from '../../../workspaces/seo/satellite-network/lib/topic-ownership';
 
 declare const Bun: { argv: string[] };
 
@@ -726,6 +732,8 @@ interface ParityGateArgs {
   ledgerPath: string;
   pages: FitPageSource;
   stdout: (chunk: string) => void;
+  // topic-stock-contract: the bound ownership the prospective draw honors.
+  ownership?: TopicOwnership;
 }
 
 type EvidenceVerdict =
@@ -790,6 +798,7 @@ function drawReport(preview: DrawPreview): string[] {
       lines.push([
         `${site.site_id}:`,
         failure === undefined ? 'DRAW_FAILED' : one(failure.code, failure.detail),
+        failure?.page_kind === undefined ? '' : `page_kind ${failure.page_kind}`,
         failure?.need === undefined ? '' : `need ${failure.need}`,
         failure?.have === undefined ? '' : `have ${failure.have}`
       ].filter((part) => part.length > 0).join(' '));
@@ -847,7 +856,8 @@ async function parityGate(args: ParityGateArgs): Promise<number> {
     } as Parameters<typeof selectFitSites>[0]['config'],
     config_hash: seedHash,
     artifact_root: args.artifactRoot,
-    ledger
+    ledger,
+    ...(args.ownership === undefined ? {} : { ownership: args.ownership })
   }, args.pages);
   if (preview.status === 'uncertified') {
     throw new HaltError('POOL_DRAWS_UNCERTIFIED', preview.missing_inputs.join(', '));
@@ -993,12 +1003,13 @@ function runRecordedBuild(
 interface CliArgs {
   networkConfig: string;
   observations?: string;
+  ownership?: string;
   outputDir: string;
   check: boolean;
   pages: FitPageSource;
 }
 
-const USAGE = 'usage: build-pools.ts --network-config <path> --output-dir <00-network path> [--observations <path>] [--check] [--pages <plan|recorded>]\n';
+const USAGE = 'usage: build-pools.ts --network-config <path> --output-dir <00-network path> [--observations <path>] [--ownership <path>] [--check] [--pages <plan|recorded>]\n';
 
 function parseArgs(argv: string[]): CliArgs {
   const flags = new Map<string, string>();
@@ -1019,6 +1030,7 @@ function parseArgs(argv: string[]): CliArgs {
     if (!flags.has(flag)) throw new Error(`missing required flag ${flag}`);
   }
   if (!check && !flags.has('--observations')) throw new Error('missing required flag --observations');
+  if (check && flags.has('--ownership')) throw new Error('--ownership is a build input; --check takes none');
   // replan-fit-selection: the fit page source is caller-stated; the default
   // keeps the recorded sitemaps (maintenance), --pages plan the prospective
   // draw (plan research).
@@ -1027,10 +1039,33 @@ function parseArgs(argv: string[]): CliArgs {
   return {
     networkConfig: flags.get('--network-config') ?? '',
     ...(flags.has('--observations') ? { observations: flags.get('--observations') ?? '' } : {}),
+    ...(flags.has('--ownership') ? { ownership: flags.get('--ownership') ?? '' } : {}),
     outputDir: flags.get('--output-dir') ?? '',
     check,
     pages
   };
+}
+
+// Loads the --ownership input and binds it to the config and the staged
+// stock bodies (the bytes the build is about to write), before any write.
+function bindStagedOwnership(path: string, config: NetworkConfig, files: Map<string, PoolFile>, outputDir: string): TopicOwnership {
+  // buildFiles always stages the three stock files.
+  const body = (name: string): JsonObject => (files.get(join(outputDir, 'pools', name)) as PoolFile).body;
+  const records = body('page-records.json');
+  const topics = body('qa-topics.json');
+  const questions = body('qa-questions.json');
+  return bindTopicOwnership(loadTopicOwnership(path), path, {
+    binding: {
+      config_sha256: configHash(config),
+      page_records_sha256: sha256(stableJsonForHash(records)),
+      qa_topics_sha256: sha256(stableJsonForHash(topics)),
+      qa_questions_sha256: sha256(stableJsonForHash(questions))
+    },
+    siteIds: config.sites.map((site) => site.site_id),
+    recordIds: (records.records as Array<{ record_id: string }>).map((entry) => entry.record_id),
+    qaTopics: topics.topics as string[],
+    questionSlugs: (questions.questions as Array<{ slug: string }>).map((entry) => entry.slug)
+  });
 }
 
 function readJsonFile(path: string): unknown {
@@ -1082,6 +1117,9 @@ export async function main(
     }
     checkObservationsNonEmpty(observations);
     if (recorded) {
+      if (args.ownership !== undefined) {
+        throw new HaltError('TOPIC_OWNERSHIP_INVALID', `${args.ownership}: the plan froze pools/; ownership is accepted only before the plan is recorded`);
+      }
       return runRecordedBuild(observations, args.outputDir, stdout);
     }
     assertCitationsAccepted(observations);
@@ -1102,6 +1140,7 @@ export async function main(
     }
 
     assertPoolsSmellClean([...files.values()], args.outputDir);
+    const ownership = args.ownership === undefined ? undefined : bindStagedOwnership(args.ownership, config, files, args.outputDir);
 
     // Parity gate: the candidate bytes materialized under a scratch artifact
     // root so the shared preview resolves the exact set a write would commit.
@@ -1134,7 +1173,8 @@ export async function main(
         artifactRoot: scratch,
         ledgerPath,
         pages: 'plan',
-        stdout
+        stdout,
+        ...(ownership === undefined ? {} : { ownership })
       });
       if (gate !== 0) return gate;
     } finally {
@@ -1149,10 +1189,21 @@ export async function main(
       renameSync(tmpPath, file.path);
       stdout(`wrote ${file.path}\n`);
     }
+    if (ownership !== undefined) {
+      const ownershipPath = join(args.outputDir, 'pools', TOPIC_OWNERSHIP_FILENAME);
+      const tmpPath = `${ownershipPath}.tmp-${process.pid}`;
+      writeFileSync(tmpPath, stableJsonForHash(ownership as unknown as JsonValue), 'utf8');
+      renameSync(tmpPath, ownershipPath);
+      stdout(`wrote ${ownershipPath}\n`);
+    }
     return 0;
   } catch (error) {
     if (error instanceof HaltError) {
       stderr(`HALT: ${error.code}: ${error.detail}\n`);
+      return 1;
+    }
+    if (error instanceof ArtifactLoadStop) {
+      stderr(`HALT: ${error.message}\n`);
       return 1;
     }
     if (error instanceof Error && error.message.startsWith('HALT: ')) {

@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import type { Persona } from '../../arch-define-entity/scripts/generate-persona';
 import { BRAND_ARCHETYPES } from '../../arch-define-entity/scripts/generate-persona';
 import type { PoolNeed, PoolPaths, QuestionPool, QuestionRecord } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
+import type { OwnedStock } from '../../../workspaces/seo/satellite-network/lib/topic-ownership';
 import { geoKey, slugify } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
 import type { PageRecord } from '../../../workspaces/seo/satellite-network/lib/page-records';
 import { RESERVED_SLUGS } from '../../../workspaces/seo/satellite-network/lib/page-records';
@@ -46,6 +47,10 @@ export interface GenerateInput {
   persona_path?: string;
   providers_path: string;
   pool_paths: PoolPaths;
+  // topic-stock-contract: the site's owned stock. When present the record,
+  // QA topic and QA question pools keep only owned ids, in pool order, before
+  // the joint draws; absent, the pools are read as today.
+  owned_stock?: OwnedStock;
   excluded_record_ids?: string[];
   excluded_qa?: {
     question_slugs: string[];
@@ -355,7 +360,7 @@ function resolveCounts(random: () => number, mix: PageMixForType): Map<PageKind,
 }
 
 function assertPoolSize(poolSize: number, required: number, code: string, details: Record<string, string | number>): void {
-  if (poolSize < required) throw new SitemapGenerationError(code, { ...details, pool_size: poolSize, required });
+  if (poolSize < required) throw new SitemapGenerationError(code, { ...details, need: required, have: poolSize });
 }
 
 function seededParentOrder(seed: string, pages: SitemapPage[]): SitemapPage[] {
@@ -565,6 +570,10 @@ function buildPages(input: GenerateInput, persona: PersonaRef, random: () => num
   const excludedQuestionSlugs = new Set(input.excluded_qa?.question_slugs ?? []);
   const excludedTopicSlugs = new Set(input.excluded_qa?.topic_slugs ?? []);
   const excludedGeoScopeSlugs = new Set(input.excluded_qa?.geo_scope_slugs ?? []);
+  const owned = input.owned_stock;
+  const ownedQuestionSlugs = new Set(owned?.qa_question_slugs);
+  const ownedTopics = new Set(owned?.qa_topics);
+  const ownedRecordIds = new Set(owned?.record_ids);
   const qaQuestions = input.site_type === 'local_qa'
     ? readJson<QuestionPool>(input.pool_paths.qa_questions_path).questions.map((record, index) => {
         for (const field of ['slug', 'group'] as const) {
@@ -573,10 +582,10 @@ function buildPages(input: GenerateInput, persona: PersonaRef, random: () => num
           }
         }
         return record;
-      }).filter((record) => !excludedQuestionSlugs.has(record.slug))
+      }).filter((record) => !excludedQuestionSlugs.has(record.slug) && (owned === undefined || ownedQuestionSlugs.has(record.slug)))
     : [];
   const qaTopics = input.site_type === 'local_qa'
-    ? readJson<TopicClusterPool>(input.pool_paths.qa_topics_path).topics.filter((topic) => !excludedTopicSlugs.has(slugify(topic)))
+    ? readJson<TopicClusterPool>(input.pool_paths.qa_topics_path).topics.filter((topic) => !excludedTopicSlugs.has(slugify(topic)) && (owned === undefined || ownedTopics.has(topic)))
     : [];
   const qaGeoScopes = input.site_type === 'local_qa'
     ? readJson<GeoScopePool>(input.pool_paths.qa_geo_scopes_path).scopes.filter((scope) => !excludedGeoScopeSlugs.has(slugify(scope)))
@@ -584,7 +593,7 @@ function buildPages(input: GenerateInput, persona: PersonaRef, random: () => num
   const excludedRecordIds = new Set(input.excluded_record_ids ?? []);
   const recordPool = new Map<PageKind, PageRecord[]>();
   for (const record of readJson<PageRecordFile>(input.pool_paths.page_records_path).records) {
-    if (excludedRecordIds.has(record.record_id)) continue;
+    if (excludedRecordIds.has(record.record_id) || (owned !== undefined && !ownedRecordIds.has(record.record_id))) continue;
     const list = recordPool.get(record.page_kind) ?? [];
     list.push(record);
     recordPool.set(record.page_kind, list);
@@ -608,8 +617,8 @@ function buildPages(input: GenerateInput, persona: PersonaRef, random: () => num
     if (qaJoint !== null) return;
     const sectionNeed = counts.get('topic_cluster') ?? 0;
     const childNeed = counts.get('question_detail') ?? 0;
-    assertPoolSize(qaTopics.length, sectionNeed, 'QA_TOPIC_POOL_TOO_SMALL', { niche: input.niche });
-    assertPoolSize(qaQuestions.length, childNeed, 'QA_QUESTION_POOL_TOO_SMALL', { niche: input.niche });
+    assertPoolSize(qaTopics.length, sectionNeed, 'QA_TOPIC_POOL_TOO_SMALL', { niche: input.niche, site_id: siteId, page_kind: 'topic_cluster' });
+    assertPoolSize(qaQuestions.length, childNeed, 'QA_QUESTION_POOL_TOO_SMALL', { niche: input.niche, site_id: siteId, page_kind: 'question_detail' });
     try {
       qaJoint = jointSelection(
         random, siteId, 'topic_cluster', 'question_detail',
@@ -675,15 +684,15 @@ function buildPages(input: GenerateInput, persona: PersonaRef, random: () => num
         if (retained !== undefined) return retained;
         if (!heldCities.has(slugify(name))) return name;
         const candidates = neighborhoods.filter((other) => !heldCities.has(slugify(other)) && !takenCities.has(other) && !retainedCities.includes(other));
-        assertPoolSize(candidates.length, 1, 'NEIGHBORHOOD_POOL_TOO_SMALL', { geography_key: geographyKey, attempted_path: neighborhoodsPath });
+        assertPoolSize(candidates.length, 1, 'NEIGHBORHOOD_POOL_TOO_SMALL', { page_kind: 'service_city', geography_key: geographyKey, attempted_path: neighborhoodsPath });
         const replacement = drawWithoutReplacement(random, candidates, 1)[0];
         takenCities.add(replacement);
         return replacement;
       });
     const providerNames = providerOrder.slice(0, count);
     const geoScopes = drawWithoutReplacement(random, qaGeoScopes, Math.min(qaGeoScopes.length, count));
-    assertPoolSize(serviceCities.length, entry.page_kind === 'service_city' ? count : 0, 'NEIGHBORHOOD_POOL_TOO_SMALL', { geography_key: geographyKey, attempted_path: neighborhoodsPath });
-    assertPoolSize(geoScopes.length, entry.page_kind === 'geo_cluster' ? count : 0, 'QA_GEO_SCOPE_POOL_TOO_SMALL', { geography_key: geographyKey });
+    assertPoolSize(serviceCities.length, entry.page_kind === 'service_city' ? count : 0, 'NEIGHBORHOOD_POOL_TOO_SMALL', { page_kind: 'service_city', geography_key: geographyKey, attempted_path: neighborhoodsPath });
+    assertPoolSize(geoScopes.length, entry.page_kind === 'geo_cluster' ? count : 0, 'QA_GEO_SCOPE_POOL_TOO_SMALL', { page_kind: 'geo_cluster', geography_key: geographyKey });
     const sectionRecords = joint !== undefined && entry.page_kind === jointPair!.section
       ? joint.sections.slice(joint.sections.length - count)
       : [];

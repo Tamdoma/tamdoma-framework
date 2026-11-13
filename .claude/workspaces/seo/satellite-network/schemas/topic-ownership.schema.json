@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/schemas/seo/satellite-network/topic-ownership.schema.json",
+  "title": "Satellite Network Topic Ownership",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["_schema_version", "binding", "sites"],
+  "properties": {
+    "_schema_version": { "const": "1.0.0" },
+    "binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["config_sha256", "page_records_sha256", "qa_topics_sha256", "qa_questions_sha256"],
+      "properties": {
+        "config_sha256": { "$ref": "#/$defs/sha256" },
+        "page_records_sha256": { "$ref": "#/$defs/sha256" },
+        "qa_topics_sha256": { "$ref": "#/$defs/sha256" },
+        "qa_questions_sha256": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "sites": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["site_id", "record_ids", "qa_topics", "qa_question_slugs"],
+        "properties": {
+          "site_id": { "type": "string", "minLength": 1 },
+          "record_ids": { "$ref": "#/$defs/ids" },
+          "qa_topics": { "$ref": "#/$defs/ids" },
+          "qa_question_slugs": { "$ref": "#/$defs/ids" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "ids": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+  }
+}
