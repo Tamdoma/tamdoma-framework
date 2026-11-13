@@ -1064,9 +1064,9 @@ function parseArgs(argv: string[]): CliArgs {
   };
 }
 
-// Loads the --ownership input and binds it to the config and the staged
-// stock bodies (the bytes the build is about to write), before any write.
-function bindStagedOwnership(path: string, config: NetworkConfig, files: Map<string, PoolFile>, outputDir: string): TopicOwnership {
+// Loads the --ownership input and binds it to the draw seed hash and the
+// staged stock bodies (the bytes the build is about to write), before any write.
+function bindStagedOwnership(path: string, config: NetworkConfig, seedHash: string, files: Map<string, PoolFile>, outputDir: string): TopicOwnership {
   // buildFiles always stages the three stock files.
   const body = (name: string): JsonObject => (files.get(join(outputDir, 'pools', name)) as PoolFile).body;
   const records = body('page-records.json');
@@ -1074,7 +1074,7 @@ function bindStagedOwnership(path: string, config: NetworkConfig, files: Map<str
   const questions = body('qa-questions.json');
   return bindTopicOwnership(loadTopicOwnership(path), path, {
     binding: {
-      config_sha256: configHash(config),
+      config_sha256: seedHash,
       page_records_sha256: sha256(stableJsonForHash(records)),
       qa_topics_sha256: sha256(stableJsonForHash(topics)),
       qa_questions_sha256: sha256(stableJsonForHash(questions))
@@ -1158,7 +1158,7 @@ export async function main(
     }
 
     assertPoolsSmellClean([...files.values()], args.outputDir);
-    const ownership = args.ownership === undefined ? undefined : bindStagedOwnership(args.ownership, config, files, args.outputDir);
+    const ownership = args.ownership === undefined ? undefined : bindStagedOwnership(args.ownership, config, seedHash, files, args.outputDir);
 
     // Parity gate, with --ownership only (a plain build is a stock freeze
     // the ownership step judges next): the candidate bytes materialized under
