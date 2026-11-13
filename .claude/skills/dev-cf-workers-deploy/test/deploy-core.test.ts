@@ -481,6 +481,8 @@ const prepareLiveGoLiveFixture = async (fixture: Fixture): Promise<void> => {
   delete handoff.inputs.dry_run;
   await writeJson(fixture.goLiveHandoffPath, handoff);
   await writePublishedBuildIdentity(fixture);
+  // Same premise as commitFixtureProject: a deploy presumes a build.
+  await writeDistPages(fixture.projectRoot, { "favicon.svg": "<svg></svg>" });
   globalThis.fetch = fixtureFetch(async (url: FetchInput, init?: FetchInit) => {
     const request = { method: init?.method ?? "GET", url: String(url) };
     if (request.url.startsWith("https://www.example.test/")) {
@@ -529,6 +531,10 @@ const prepareConfirmedGoLiveConfig = async (fixture: Fixture, durabilityModel: "
   delete handoff.inputs.dry_run;
   await writeJson(fixture.goLiveHandoffPath, handoff);
   await writePublishedBuildIdentity(fixture);
+  // Same premise as commitFixtureProject: a deploy presumes a build. Kept
+  // uncommitted (fixtures carry no .gitignore) — review_deploy/go_live do
+  // not assert a clean tree; the file is untracked build output.
+  await writeDistPages(fixture.projectRoot, { "favicon.svg": "<svg></svg>" });
 };
 
 const installWranglerDeployFailure = async (): Promise<void> => {
@@ -910,6 +916,10 @@ const prepareReviewDeployFixture = async (fixture: Fixture): Promise<void> => {
   // The post-commit media-kit HEAD assert reads the committed tree: fixtures
   // need a real HEAD carrying the kit files that prep installed.
   await commitFixtureProject(fixture, "site");
+  // commitFixtureProject leaves the uncommitted minimal build behind only
+  // when it ran; a fixture prepared without a later commit seeds the same
+  // build output so a deploy does not halt DIST_MISSING on it.
+  await writeDistPages(fixture.projectRoot, { "favicon.svg": "<svg></svg>" });
 };
 
 const reviewBuildClient = (status: "success" | "failed" = "success", events: string[] = []): CfRestClient => {
@@ -3035,10 +3045,13 @@ test("noindex scan root: prep records a missing build folder as not scanned and 
   expect(existsSync(stale.projectConfigPath)).toBe(false);
 });
 
-test("noindex scan root: bring_up halts BUILD_OUTPUT_MISSING with the resolved path when the build folder is absent", async () => {
+test("noindex scan root: bring_up halts FORM_DELIVERY_DIST_MISSING before the sitemap gate when the build folder is absent", async () => {
   const fixture = await createFixture("scan-root-bring-up-missing");
   await runPrep(repoRelativePath(fixture.prepHandoffPath));
   await commitFixtureProject(fixture, "site");
+  // The committed fixture carries the seeded build output; remove it so the
+  // website workspace's earlier form-delivery gate reports the missing build.
+  await rm(path.join(fixture.projectRoot, "dist"), { recursive: true, force: true });
   const handoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
   delete handoff.inputs.dry_run;
   await writeJson(fixture.bringUpHandoffPath, handoff);
@@ -3047,13 +3060,13 @@ test("noindex scan root: bring_up halts BUILD_OUTPUT_MISSING with the resolved p
   const remote = await bareRemoteFor(fixture);
 
   const error = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), bringUpRemoteDeps(remote)).then(
-    () => { throw new Error("expected BUILD_OUTPUT_MISSING halt"); },
+    () => { throw new Error("expected FORM_DELIVERY_DIST_MISSING halt"); },
     (reason) => reason as DeployHalt,
   );
   expect(error).toBeInstanceOf(DeployHalt);
-  expect(error.code).toBe("BUILD_OUTPUT_MISSING");
-  expect(error.phase).toBe("validation/sitemap-host");
-  expect(error.context).toMatchObject({ path: path.join(fixture.projectRoot, "dist") });
+  expect(error.code).toBe("FORM_DELIVERY_DIST_MISSING");
+  expect(error.phase).toBe("phases/bring-up");
+  expect(error.context).toMatchObject({ build_path: "./dist" });
 });
 
 test("noindex scan root: bring_up reports an existing build folder with zero HTML pages as empty and still verifies the sitemap", async () => {
@@ -7633,6 +7646,14 @@ const commitFixtureProject = async (fixture: Fixture, message: string): Promise<
   await gitInProject(fixture.projectRoot, ["init", "-q"]);
   await gitInProject(fixture.projectRoot, ["config", "user.email", "fixture@example.test"]);
   await gitInProject(fixture.projectRoot, ["config", "user.name", "fixture"]);
+  // A deploy presumes a build: the form-delivery gate halts
+  // FORM_DELIVERY_DIST_MISSING on a missing or empty build output, so a
+  // committed fixture carries the gitignored, uncommitted inert build the
+  // real flow produces (no HTML: noindex scans stay neutral). Tests
+  // asserting DIST_MISSING remove it themselves; tests seeding their own
+  // dist overwrite it.
+  await writeFile(path.join(fixture.projectRoot, ".gitignore"), "dist\n");
+  await writeDistPages(fixture.projectRoot, { "favicon.svg": "<svg></svg>" });
   await gitInProject(fixture.projectRoot, ["add", "-A"]);
   await gitInProject(fixture.projectRoot, ["commit", "-qm", message]);
 };
@@ -9094,6 +9115,9 @@ cpSync("src-site", "dist", { recursive: true });
   delete goLiveHandoff.inputs.dry_run;
   await writeJson(fixture.goLiveHandoffPath, goLiveHandoff);
   await writePublishedBuildIdentity(fixture);
+  // A deploy presumes a build; the fake astro step emulates the remote
+  // build and does not write the local output the gate inspects.
+  await writeDistPages(fixture.projectRoot, { "favicon.svg": "<svg></svg>" });
   let pinned = "";
   const client: CfRestClient = {
     ...createRollbackClient([], [], [], "active"),
@@ -12264,6 +12288,9 @@ describe("bring-up source proof", () => {
     await gitInProject(fixture.root, ["config", "user.name", "fixture"]);
     await gitInProject(fixture.root, ["add", "-A"]);
     await gitInProject(fixture.root, ["commit", "-qm", "repo without site tree"]);
+    // The form-delivery gate runs before the source-tree proof: seed the
+    // build output so the run reaches the missing-tree assertion.
+    await writeDistPages(fixture.projectRoot, { "favicon.svg": "<svg></svg>" });
     await nonDryBringUpHandoff(fixture);
     const requests = await installLiveBringUpStubs(() => new Response("<html><title>ok</title></html>", { status: 200, headers: { "content-type": "text/html" } }));
     await installUploadSpawnStub();
@@ -13176,6 +13203,7 @@ describe("form delivery gate", () => {
     const handoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
     delete handoff.inputs.dry_run;
     await writeJson(fixture.bringUpHandoffPath, handoff);
+    await rm(path.join(fixture.projectRoot, "dist"), { recursive: true, force: true });
     const calls: string[] = [];
 
     await expect(runBringUp(repoRelativePath(fixture.bringUpHandoffPath), {
@@ -13204,20 +13232,27 @@ describe("form delivery gate", () => {
     await prepareReviewDeployFixture(fixture);
     await formDeliveryDist(fixture);
     const events: string[] = [];
+    const configBefore = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+    const wranglerPath = path.join(fixture.projectRoot, "wrangler.jsonc");
+    const wranglerBefore = existsSync(wranglerPath) ? await readFile(wranglerPath, "utf8") : null;
 
     await expect(runReviewDeploy(repoRelativePath(fixture.reviewDeployHandoffPath), {
       ...successfulReviewDependencies(events),
+      resolveTransportRemote: async () => { events.push("remote"); return { mode: "configured", name: "origin" }; },
       verifyFormDelivery: async () => failingFormDelivery,
     })).rejects.toMatchObject({ code: "FORM_DELIVERY_FAILED" });
 
     expect(events).toEqual([]);
     const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
-    expect(config.review).toEqual({ mode: "on", wrapper_path: "lens-review-worker.mjs" });
+    expect(config).toEqual(configBefore);
+    const wranglerAfter = existsSync(wranglerPath) ? await readFile(wranglerPath, "utf8") : null;
+    expect(wranglerAfter).toEqual(wranglerBefore);
   });
 
   test("review_deploy halts FORM_DELIVERY_DIST_MISSING when the build root is absent", async () => {
     const fixture = await createFixture("form-delivery-review-missing");
     await prepareReviewDeployFixture(fixture);
+    await rm(path.join(fixture.projectRoot, "dist"), { recursive: true, force: true });
     const events: string[] = [];
 
     await expect(runReviewDeploy(repoRelativePath(fixture.reviewDeployHandoffPath), {
@@ -13226,6 +13261,33 @@ describe("form delivery gate", () => {
     })).rejects.toMatchObject({ code: "FORM_DELIVERY_DIST_MISSING" });
 
     expect(events).toEqual([]);
+  });
+
+  test.each(["bring_up", "review_deploy", "go_live"] as const)("%s halts FORM_DELIVERY_DIST_MISSING through the default verifier", async (route) => {
+    // The production entry points pass no seam: a missing or empty build
+    // output must halt the same way the injected tests prove.
+    const fixture = await createFixture(`form-delivery-default-missing-${route}`);
+    if (route === "bring_up") {
+      await runPrep(repoRelativePath(fixture.prepHandoffPath));
+      await commitFixtureProject(fixture, "site");
+      await rm(path.join(fixture.projectRoot, "dist"), { recursive: true, force: true });
+      const handoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
+      delete handoff.inputs.dry_run;
+      await writeJson(fixture.bringUpHandoffPath, handoff);
+      await expect(runBringUp(repoRelativePath(fixture.bringUpHandoffPath))).rejects.toMatchObject({ code: "FORM_DELIVERY_DIST_MISSING" });
+    } else if (route === "review_deploy") {
+      await prepareReviewDeployFixture(fixture);
+      await rm(path.join(fixture.projectRoot, "dist"), { recursive: true, force: true });
+      await expect(runReviewDeploy(repoRelativePath(fixture.reviewDeployHandoffPath))).rejects.toMatchObject({ code: "FORM_DELIVERY_DIST_MISSING" });
+    } else {
+      await prepareConfirmedGoLiveConfig(fixture, "config_declared");
+      await commitFixtureProject(fixture, "site");
+      await rm(path.join(fixture.projectRoot, "dist"), { recursive: true, force: true });
+      installDnsRecordsFetch({ "www.example.test": [], "example.test": [] });
+      await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
+        createCfRestClient: () => createRollbackClient([], [], [], "active"),
+      })).rejects.toMatchObject({ code: "FORM_DELIVERY_DIST_MISSING" });
+    }
   });
 
   test("review_deploy dry run never invokes the form-delivery check", async () => {
@@ -13303,6 +13365,7 @@ describe("form delivery gate", () => {
   test("go_live confirmed halts FORM_DELIVERY_DIST_MISSING when the build root is absent", async () => {
     const fixture = await createFixture("form-delivery-go-live-missing");
     await prepareConfirmedGoLiveConfig(fixture, "config_declared");
+    await rm(path.join(fixture.projectRoot, "dist"), { recursive: true, force: true });
     const deletedIds: string[] = [];
 
     await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {

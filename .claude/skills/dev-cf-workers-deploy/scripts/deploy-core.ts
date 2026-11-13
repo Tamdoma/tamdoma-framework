@@ -459,8 +459,7 @@ const runFormDeliveryGate = async (
   const distPath = path.join(projectRoot, assetsDirectory);
   const distPresent = existsSync(distPath) && (await readdir(distPath)).length > 0;
   if (!distPresent) {
-    if (verify === undefined) return;
-    halt("FORM_DELIVERY_DIST_MISSING", "form delivery check cannot run: the configured build output is missing", phase, {
+    halt("FORM_DELIVERY_DIST_MISSING", "form delivery check cannot run: the configured build output is missing; rerun the canonical build before deploying", phase, {
       dry_run: dryRun,
       build_path: assetsDirectory,
     });
@@ -2711,6 +2710,9 @@ export const runReviewDeploy = async (
   try {
     let config = await readProjectConfig(handoff.inputs.project_config_path);
     const dryRun = handoff.inputs.dry_run === true;
+    if (!dryRun && workspaceIsWebsite(handoff.inputs.project_config_path) && (config.worker.runtime ?? "static") === "static") {
+      await runFormDeliveryGate(config.worker, handoff.inputs.project_root, dryRun, dependencies.verifyFormDelivery, "phases/review-deploy");
+    }
     const registry = await readRegistry(handoff.inputs.registry_path);
     const account = resolveAccount(registry, config);
     const remote = await (dependencies.resolveTransportRemote ?? resolveTransportRemote)({
@@ -2740,9 +2742,6 @@ export const runReviewDeploy = async (
     config = reviewOnConfig;
     const wranglerConfigPath = path.join(handoff.inputs.project_root, WRANGLER_CONFIG_NAME);
     await writeFile(wranglerConfigPath, `${JSON.stringify(wranglerConfig, null, 2)}\n`);
-    if (!dryRun && workspaceIsWebsite(handoff.inputs.project_config_path) && (config.worker.runtime ?? "static") === "static") {
-      await runFormDeliveryGate(config.worker, handoff.inputs.project_root, dryRun, dependencies.verifyFormDelivery, "phases/review-deploy");
-    }
     const { commitSha, remoteCommitVerified } = await expectedReviewCommit({ handoff, config, remote, dryRun, dependencies });
     const productionTriggerUuid = config.builds.production_trigger_uuid
       ?? halt("BUILDS_TRIGGER_FAILED", "review_deploy requires the established production build trigger", "validation/preflight");
