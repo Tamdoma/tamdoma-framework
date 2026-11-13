@@ -3,6 +3,7 @@ import { existsSync } from "fs";
 import { chmod, mkdir, readdir, readFile, rm, writeFile } from "fs/promises";
 import path from "path";
 import { fileURLToPath } from "url";
+import * as os from "node:os";
 import deployLogSchema from "../data/deploy-log.schema.json";
 import deployIndexSchema from "../data/deploy-index.schema.json";
 import deployErrorSchema from "../data/deploy-error.schema.json";
@@ -16,7 +17,7 @@ import { logFactsContextForLogPath, readLogFacts } from "../../../hooks/infrastr
 import { openDeclaredOutputWindow } from "../../../hooks/infrastructure/hook-state";
 import { normalizeRepoRelative, rootSpecPath } from "../../../hooks/infrastructure/paths";
 import { requestCloudflareWorkersApi, renderWorkersStaticAssetsConfig } from "../../_shared/libraries/cf-workers-deploy";
-import { createFixture, createRendererFixture, withFixtureWranglerRoot, type Fixture } from "./_helpers/site-fixture";
+import { createFixture, createRendererFixture, createShutdownFixture, withFixtureWranglerRoot, type Fixture } from "./_helpers/site-fixture";
 import { treeHash } from "../../_shared/libraries/tree-hash";
 import { buildRecordFileHash, currentBuildInputHashes, writeBuildRecord } from "../../_shared/libraries/build-record";
 import { updateNetworkLedger } from "../../../workspaces/seo/satellite-network/scripts/satellite-ledger";
@@ -1725,15 +1726,14 @@ test("a hash-identical update halts LIVENESS_SETTLE_TIMEOUT on a failed resolve"
 // not PATH, ran.
 
 const pathWithoutWrangler = (extraDirs: string[] = []): string => {
-  const dirs = (process.env.PATH ?? "").split(path.delimiter).filter((dir) => dir !== "" && !existsSync(path.join(dir, "wrangler")));
   return ["/usr/bin", path.dirname(Bun.which("node") ?? "/usr/bin/node"), ...extraDirs].join(path.delimiter);
 };
 
-const plantDecoy = async (root: string): Promise<string> => {
+const plantDecoy = async (root: string, name: string): Promise<string> => {
   const decoyDir = path.join(root, "decoy-bin");
   await mkdir(decoyDir, { recursive: true });
-  const decoy = path.join(decoyDir, "wrangler");
-  const marker = path.join(root, "decoy-was-called");
+  const decoy = path.join(decoyDir, name);
+  const marker = path.join(root, `decoy-${name}-was-called`);
   await writeFile(decoy, `#!/usr/bin/env sh\necho decoy > "${marker}"\nexit 42\n`);
   await chmod(decoy, 0o755);
   return decoyDir;
@@ -1741,13 +1741,19 @@ const plantDecoy = async (root: string): Promise<string> => {
 
 test("wrangler runs the project-local binary with a wrangler-free PATH", async () => {
   const fixture = await createFixture("wrangler-local-bin");
-  const decoyDir = await plantDecoy(fixture.root);
-  process.env.PATH = pathWithoutWrangler([decoyDir]);
+  const decoyWranglerDir = await plantDecoy(fixture.root, "wrangler");
+  // A bare `bun` in the wrapper hits this decoy first on PATH: on hosts where
+  // bun is not /usr/bin/bun that is the defect this criterion pins. The decoy
+  // dir is prepended because extraDirs land after /usr/bin.
+  const decoyBunDir = await plantDecoy(fixture.root, "bun");
+  process.env.PATH = [decoyBunDir, pathWithoutWrangler([decoyWranglerDir])].join(path.delimiter);
+  expect(process.env.PATH.split(path.delimiter)[0]).toBe(decoyBunDir);
   await withFixtureWranglerRoot(fixture, () => runPerSiteDeploy(fixture.handoffPath));
   const calls = (await readFile(fixture.wranglerCallsPath, "utf8")).trim().split("\n");
   expect(calls[0]).toBe("--version");
   expect(calls.some((line) => line.startsWith("deploy "))).toBe(true);
-  expect(existsSync(path.join(fixture.root, "decoy-was-called"))).toBe(false);
+  expect(existsSync(path.join(fixture.root, "decoy-wrangler-was-called"))).toBe(false);
+  expect(existsSync(path.join(fixture.root, "decoy-bun-was-called"))).toBe(false);
 });
 
 test("preflight halts WRANGLER_NOT_INSTALLED naming the project-local path", async () => {
@@ -1806,4 +1812,63 @@ test("dry run touches no wrangler binary", async () => {
   expect(log.dry_run).toBe(true);
   expect(log.wrangler_invocations.length).toBeGreaterThan(0);
   expect(existsSync(path.join(fixture.binDir, "wrangler"))).toBe(false);
+});
+
+// test-path-fixes criterion 4: every generated wrangler wrapper invokes the
+// bun that runs the suite by quoted absolute path, from one shared builder,
+// and keeps its own prefix lines. The source scan pins the shared builder:
+// neither file may re-bake a bare `bun "..."` invocation.
+test("every generated wrapper invokes the running bun by quoted absolute path and keeps its prefixes", async () => {
+  const execPath = process.execPath;
+  const shTail = `"${execPath}" "${shimPath}" "$@"`;
+  const cmdTail = `"${execPath}" "${shimPath}" %*`;
+  const readWrapper = async (dir: string, file: string): Promise<string> =>
+    readFile(path.join(dir, file), "utf8");
+  const expectNoBareBun = (content: string, label: string): void => {
+    expect(content.includes('bun "'), `${label} calls a bare bun`).toBe(false);
+  };
+
+  const fixture = await createFixture("wrapper-forms");
+  const fSh = await readWrapper(fixture.binDir, "wrangler");
+  const fCmd = await readWrapper(fixture.binDir, "wrangler.cmd");
+  expect(fSh).toContain(`WRANGLER_REPLAY_CASE="\${WRANGLER_REPLAY_CASE:-p1-deploy-first}"`);
+  expect(fSh).toContain(`echo "$@" >> "${fixture.wranglerCallsPath}"`);
+  expect(fSh).toContain(shTail);
+  expect(fCmd).toContain(`echo %* >> "${fixture.wranglerCallsPath}"`);
+  expect(fCmd).toContain(cmdTail);
+  expectNoBareBun(fSh, "createFixture wrangler");
+  expectNoBareBun(fCmd, "createFixture wrangler.cmd");
+
+  const shutdown = await createShutdownFixture("wrapper-forms", { logWranglerCalls: true });
+  const sSh = await readWrapper(shutdown.binDir, "wrangler");
+  const sCmd = await readWrapper(shutdown.binDir, "wrangler.cmd");
+  expect(sSh).toContain(`WRANGLER_REPLAY_CASE="\${WRANGLER_REPLAY_CASE:-p1-deploy-existing}"`);
+  expect(sSh).toContain(`echo "$@" >> "${shutdown.wranglerCallsPath}"`);
+  expect(sSh).toContain(`cp "$2" "${shutdown.wranglerConfigPath}"`);
+  expect(sSh).toContain(shTail);
+  expect(sCmd).toContain("set WRANGLER_REPLAY_CASE=p1-deploy-existing");
+  expect(sCmd).toContain(cmdTail);
+  expectNoBareBun(sSh, "createShutdownFixture wrangler");
+  expectNoBareBun(sCmd, "createShutdownFixture wrangler.cmd");
+
+  const written = await createFixture("wrapper-forms-written");
+  await writeWranglerWrapper(written, { WRANGLER_DEPLOY_QUOTA: "1" });
+  const wSh = await readWrapper(written.binDir, "wrangler");
+  const wCmd = await readWrapper(written.binDir, "wrangler.cmd");
+  expect(wSh).toContain(`WRANGLER_DEPLOY_QUOTA="1"`);
+  expect(wSh).toContain(shTail);
+  expect(wCmd).toContain("set WRANGLER_DEPLOY_QUOTA=1");
+  expect(wCmd).toContain(cmdTail);
+  expectNoBareBun(wSh, "writeWranglerWrapper wrangler");
+  expectNoBareBun(wCmd, "writeWranglerWrapper wrangler.cmd");
+
+  // The builder is the single source of the invocation tail: both files call
+  // it, and neither re-bakes a `bun "<interp>"` invocation. This file's own
+  // test literals make a bare-`bun "` scan self-matching, so the source scan
+  // targets the invocation shape: bun followed by an interpolated path.
+  const helperSource = await readFile(path.join(import.meta.dir, "_helpers", "site-fixture.ts"), "utf8");
+  const testSource = await readFile(fileURLToPath(import.meta.url), "utf8");
+  expect(helperSource).toContain("wranglerShimInvocation(");
+  expect(helperSource).not.toMatch(/bun\s+["'`]\$\{/);
+  expect(testSource).not.toMatch(/bun\s+["'`]\$\{/);
 });
