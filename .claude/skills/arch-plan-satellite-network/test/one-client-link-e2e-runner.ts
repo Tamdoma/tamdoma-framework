@@ -278,7 +278,7 @@ async function main(): Promise<void> {
       ['0'.repeat(30) + String(index + 1).padStart(2, '0'), 'acct-' + String(index + 1), env + '_ACCOUNT_ID', env + '_API_TOKEN']
     );
   }
-  const initDeps = { hosting, networkKey: 'test/repo/' + NETWORK_ID };
+  const initDeps = { hosting, networkKey: 'test/repo/' + NETWORK_ID, earlyCheck: async () => ({ ok: true as const, verified: [], problems: [] as [] }) };
   await runInit({ config: join(RUN_ROOT, 'config.json'), controlRoot: CONTROL_ROOT, artifactRoot: ARTIFACT_ROOT, now: NOW }, initDeps);
   const labeled = readJson<Json>(join(RUN_ROOT, 'config.json'));
   writeJson(join(CONTROL_ROOT, 'satellite-network-config.json'), labeled);

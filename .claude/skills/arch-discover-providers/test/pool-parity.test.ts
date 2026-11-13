@@ -104,7 +104,7 @@ async function hostingDeps(configPath: string): Promise<InitDeps> {
       ['0'.repeat(30) + String(index + 1).padStart(2, '0'), 'acct-' + String(index + 1), env + '_ACCOUNT_ID', env + '_API_TOKEN']
     );
   }
-  return { hosting, networkKey: 'test/repo/' + config.network_id };
+  return { hosting, networkKey: 'test/repo/' + config.network_id, earlyCheck: async () => ({ ok: true, verified: [], problems: [] }) };
 }
 
 // replan-fit-selection: the page source is caller-stated — 'plan' before the
