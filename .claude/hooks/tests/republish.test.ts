@@ -421,8 +421,7 @@ test('deployedEntryPlacement: a snapshot-only site with a closed entry hits MISM
   expect(() => deployedEntryPlacement(ledger as never, networkId, 'site-1', BASELINE_SNAPSHOT)).toThrow('REPUBLISH_BASELINE_MISMATCH');
   const ledger2 = ledgerFor(
     [{ cycle_id: 'cycle-1', opened_at: '2026-05-10T00:00:00.000Z', sites: [closed, open], gate_intent: null }],
-    'live',
-    'f'.repeat(64)
+    'live'
   );
   expect(() => deployedEntryPlacement(ledger2 as never, networkId, 'site-1', BASELINE_SNAPSHOT)).toThrow('REPUBLISH_CYCLE_BUSY');
 });
