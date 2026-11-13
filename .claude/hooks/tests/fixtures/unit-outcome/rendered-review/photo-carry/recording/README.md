@@ -38,3 +38,12 @@ bun .claude/workflow/scripts/run-unit-outcome-proof.ts --kind rendered-review --
 `photo-carry.test.ts` (C7b) seeds the case, copies the recorded `site-review.json` in and checks
 the carried verdict, the relevance fail, the broken-photo finding and `requirePhotoVerdicts`.
 `check-unit-outcome-proof.test.ts` replays the evaluator dispositions.
+
+Re-derivation (2026-11-13, label-lines): after label-lines D7 joined the rubric
+(`broken_labels` meaning, the `label_lines` field and its P1 condition, the
+line-77 reword), `re_derived` binds the combined rubric at d65df229fb. Every
+header capture of both sites, measured with the label-lines code on the
+committed dists, gives `label_lines: []` and unchanged `broken_labels`, so the
+new condition cannot fire. The case and mirror header JSONs gained
+`label_lines: []` and `seeded-files.json` hashes and byte counts were
+re-derived; no model call ran.

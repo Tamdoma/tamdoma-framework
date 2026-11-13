@@ -7,6 +7,7 @@
     "form": "inline",
     "wrapped": false,
     "broken_labels": 0,
+    "label_lines": [],
     "overflow_px": 0,
     "links": 2,
     "rows": 1

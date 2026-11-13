@@ -31,3 +31,9 @@ the `.site-nav a, .cta` max-width rule and each wrapped label.
 checks the result against `../case/case.yaml` and checks that the 1024 header fail names every
 `label_lines` entry in a `design` finding. A rubric edit requires a live re-record via the
 capture command above.
+
+Merge re-derivation (2026-11-13): after the rebase onto main's photo-carry rubric
+text (258bc65a48), `re_derived` binds the combined rubric at d65df229fb. This
+case has no photos.json entries, no carry file, an empty `photos` array and no
+`photo` finding, so the photo-carry lines cannot change its judgment. No other
+file changed and no model call ran.

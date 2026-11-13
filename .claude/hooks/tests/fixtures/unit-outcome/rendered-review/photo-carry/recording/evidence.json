@@ -90,5 +90,10 @@
   "effort": "medium",
   "date": "2026-11-12",
   "capture_command": "bun .claude/workflow/scripts/run-unit-outcome-proof.ts --kind rendered-review --case /home/ivan/.akrogon/worktrees/framework/photo-verdict-carry/.claude/hooks/tests/fixtures/unit-outcome/rendered-review/photo-carry/case",
-  "source_revision": "f252d0ab9a08709e024772e56922aea3b7472387"
+  "source_revision": "f252d0ab9a08709e024772e56922aea3b7472387",
+  "re_derived": {
+    "at": "2026-11-13",
+    "revision": "d65df229fb4be48ad26b2a36f12e762d416f1585",
+    "reason": "After the merge rebase onto origin/main 0345a2e6e9 the rendered-review rubric is this recording's photo-carry text plus label-lines D7: the broken_labels code meaning, the new label_lines field with its P1 condition (an inline-bar or CTA label listed in label_lines broken in the PNG), and the line-77 reword naming only that condition. Every header capture of both sites, measured with the label-lines page-measure code on the committed dists, gives label_lines [] and the same broken_labels 0, so the new condition cannot fire and the reworded broken_labels reads the same values. The header JSONs in case and mirror gained label_lines [] and the seeded-files.json hashes and byte counts were re-derived; no model call ran. The historical model session, log, facts and dispositions remain unchanged. Prior artifact binding: f252d0ab9a08709e024772e56922aea3b7472387."
+  }
 }

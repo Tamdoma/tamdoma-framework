@@ -87,7 +87,7 @@
   "source_revision": "485b8686d4d8c3852b2ec6aefae0823048a2b51a",
   "re_derived": {
     "at": "2026-11-13",
-    "revision": "300a8c2e63981fddbfb42794eaaaa126c40e6083",
-    "reason": "label-lines D7 changed the rendered-review rubric: the broken_labels code meaning, the new label_lines field with its P1 condition (a label listed in label_lines broken in the PNG), and the line-77 reword naming only that condition. Every header capture in this case measures label_lines [], so the changed lines cannot change this recording's judgment. The header JSONs in case and mirror gained label_lines and the seeded-files.json hashes and byte counts were re-derived; no model call ran. The historical model session, log, facts and dispositions remain unchanged. Prior artifact binding: 3f6e2e05cdbd7913f02826aeadf97e237b8aa610."
+    "revision": "d65df229fb4be48ad26b2a36f12e762d416f1585",
+    "reason": "After the merge rebase onto origin/main 0345a2e6e9 the rendered-review rubric is main's photo-carry text (258bc65a48) plus label-lines D7. The photo-carry lines govern photos.json verdicts (the carry_path input, carried verdicts, a failure field on a fail verdict) and limit the photo finding to a photo visibly broken on the rendered page. This case has no photos.json entries and no carry file, its review has an empty photos array and no photo finding, and P1 is still judged for every captured page, so those lines cannot change this recording's judgment. The label-lines D7 argument of the prior re-derivation stands: every header capture measures label_lines []. Only this binding changed; no model call ran. Prior artifact binding: 300a8c2e63981fddbfb42794eaaaa126c40e6083."
   }
 }

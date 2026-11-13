@@ -69,3 +69,9 @@ new condition cannot fire and the other changed lines read the same values.
 The case and mirror header JSONs gained `label_lines`, `seeded-files.json`
 hashes and byte counts were re-derived, and `re_derived` now binds the rubric
 at 300a8c2e63; no model call ran.
+
+Merge re-derivation (2026-11-13): after the rebase onto main's photo-carry rubric
+text (258bc65a48), `re_derived` binds the combined rubric at d65df229fb. This
+case has no photos.json entries, no carry file, an empty `photos` array and no
+`photo` finding, so the photo-carry lines cannot change its judgment. No other
+file changed and no model call ran.
