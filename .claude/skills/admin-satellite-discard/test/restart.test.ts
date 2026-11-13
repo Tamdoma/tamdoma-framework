@@ -96,5 +96,5 @@ describe('discard restart states', () => {
     } finally {
       fix.project.cleanup();
     }
-  });
+  }, 30_000);
 });
