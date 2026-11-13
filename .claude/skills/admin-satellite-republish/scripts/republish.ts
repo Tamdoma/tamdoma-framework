@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { sha256, stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
-import { currentSnapshot } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
+import { currentSnapshot, type SnapshotMeta } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
 import { networkLedgerPath } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 import {
   addOpenCycleSite,
@@ -34,16 +34,58 @@ function assertRepublishable(ledger: NetworkLedger, networkId: string, siteId: s
   }
 }
 
+// The one placement check republishSite and the swap opener share, in
+// republishSite's check order: republishable -> an open entry appends without
+// needing a snapshot -> missing snapshot -> deployed baseline matches the last
+// completed 09-deploy output -> a closed entry in an open cycle is busy ->
+// where a new entry lands (add to the open cycle, or open/new cycle).
+export function deployedEntryPlacement(
+  ledger: NetworkLedger, networkId: string, siteId: string,
+  snapshot: { meta: SnapshotMeta; tree_root: string } | null
+):
+  | { kind: 'append' }
+  | { kind: 'add' }
+  | { kind: 'open'; baseline: { revision: string; dist_tree_hash: string } }
+  | { kind: 'new'; baseline: { revision: string; dist_tree_hash: string } } {
+  assertRepublishable(ledger, networkId, siteId);
+  const last = lastCycle(ledger);
+  const held = last?.sites.find((entry) => entry.site_id === siteId);
+  if (held?.state === 'open') return { kind: 'append' };
+  if (snapshot === null) halt('REPUBLISH_BASELINE_MISSING', `network_id=${networkId} site_id=${siteId}`);
+  const deployHash = ledger.phase_log
+    .filter((log) => log.site_id === siteId && log.phase === '09-deploy' && log.status === 'completed')
+    .at(-1)?.output_hash ?? null;
+  if (deployHash === null || snapshot.meta.dist_tree_hash !== deployHash) {
+    halt('REPUBLISH_BASELINE_MISMATCH', `network_id=${networkId} site_id=${siteId} snapshot_dist=${snapshot.meta.dist_tree_hash} deploy_output=${deployHash ?? 'none'}`);
+  }
+  const openIds = last === null ? [] : last.sites.filter((entry) => entry.state === 'open').map((entry) => entry.site_id);
+  if (held !== undefined && openIds.length > 0) {
+    halt('REPUBLISH_CYCLE_BUSY', `cycle=${last!.cycle_id} open_sites=${openIds.join(',')}`);
+  }
+  if (openIds.length > 0) return { kind: 'add' };
+  const baseline = { revision: snapshot.meta.revision, dist_tree_hash: snapshot.meta.dist_tree_hash };
+  return last === null ? { kind: 'open', baseline } : { kind: 'new', baseline };
+}
+
 // Republish = the open-cycle redeploy lane for a live renderer site: it keeps
 // the site live and adds an idea-less open entry carrying the deployed snapshot
 // baseline. Build/deploy then run the designed update path (affectedSites ->
 // render -> run-network live branch) and close the entry.
 export async function republishSite(networkId: string, siteId: string, nowIso = new Date().toISOString()): Promise<RepublishOutcome> {
   const ledger = await readNetworkLedger(networkId);
-  assertRepublishable(ledger, networkId, siteId);
-  const held = lastCycle(ledger)?.sites.find((entry) => entry.site_id === siteId);
-  if (held?.state === 'open') {
-    return { outcome: 'already_open', cycle_id: lastCycle(ledger)!.cycle_id };
+  // Read-only pass through the shared check with a null snapshot: refusals and
+  // the 'append' early return run as before; REPUBLISH_BASELINE_MISSING is
+  // raised exactly when a new entry would be needed, the signal to read the
+  // snapshot (which keeps already_open ahead of the snapshot read).
+  let openCycleId: string | null = null;
+  try {
+    deployedEntryPlacement(ledger, networkId, siteId, null);
+    openCycleId = lastCycle(ledger)!.cycle_id;
+  } catch (error) {
+    if (!(error instanceof Error) || !error.message.startsWith('HALT: REPUBLISH_BASELINE_MISSING:')) throw error;
+  }
+  if (openCycleId !== null) {
+    return { outcome: 'already_open', cycle_id: openCycleId };
   }
   // The deployed snapshot is the baseline; unlike drip baselineFor the live
   // dist is not compared because the operator may already have rebuilt.
@@ -59,27 +101,15 @@ export async function republishSite(networkId: string, siteId: string, nowIso = 
   };
   let outcome: RepublishOutcome = { outcome: 'republished', cycle_id: '' };
   await updateNetworkLedger(networkLedgerPath(networkId), (current) => {
-    assertRepublishable(current, networkId, siteId);
-    const last = lastCycle(current);
-    const heldInLock = last?.sites.find((candidate) => candidate.site_id === siteId);
-    if (heldInLock?.state === 'open') {
-      outcome = { outcome: 'already_open', cycle_id: last!.cycle_id };
+    const placement = deployedEntryPlacement(current, networkId, siteId, snapshot);
+    if (placement.kind === 'append') {
+      outcome = { outcome: 'already_open', cycle_id: lastCycle(current)!.cycle_id };
       return current;
-    }
-    const deployHash = current.phase_log
-      .filter((log) => log.site_id === siteId && log.phase === '09-deploy' && log.status === 'completed')
-      .at(-1)?.output_hash ?? null;
-    if (deployHash === null || snapshot.meta.dist_tree_hash !== deployHash) {
-      halt('REPUBLISH_BASELINE_MISMATCH', `network_id=${networkId} site_id=${siteId} snapshot_dist=${snapshot.meta.dist_tree_hash} deploy_output=${deployHash ?? 'none'}`);
-    }
-    const openIds = last === null ? [] : last.sites.filter((candidate) => candidate.state === 'open').map((candidate) => candidate.site_id);
-    if (heldInLock !== undefined && openIds.length > 0) {
-      halt('REPUBLISH_CYCLE_BUSY', `cycle=${last!.cycle_id} open_sites=${openIds.join(',')}`);
     }
     let cycleId: string;
     let next: NetworkLedger;
-    if (last !== null && openIds.length > 0) {
-      cycleId = last.cycle_id;
+    if (placement.kind === 'add') {
+      cycleId = lastCycle(current)!.cycle_id;
       next = addOpenCycleSite(current, cycleId, entry);
     } else {
       cycleId = `republish-${randomUUID()}`;
