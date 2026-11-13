@@ -1,0 +1,15 @@
+{
+  "url_path": "/",
+  "width": 1024,
+  "height": 800,
+  "state": "header",
+  "header_fit": {
+    "form": "none",
+    "wrapped": false,
+    "broken_labels": 0,
+    "overflow_px": 0,
+    "links": 0,
+    "rows": 0
+  },
+  "failed_requests": []
+}

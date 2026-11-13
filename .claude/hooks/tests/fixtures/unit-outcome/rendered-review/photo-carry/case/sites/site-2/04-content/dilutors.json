@@ -1,0 +1,23 @@
+{
+  "schema_version": "0.1.0",
+  "site_id": "site-2",
+  "mode": "production",
+  "generated_at": "2026-07-20T00:00:00.000Z",
+  "dilutor_count_range": {
+    "min": 1,
+    "max": 1
+  },
+  "pages": [
+    {
+      "slug": "index",
+      "dilutors": [
+        {
+          "url": "https://example.com/",
+          "title": "Home services reference site-2",
+          "source": "fresh",
+          "verified_at": "2026-07-20T00:00:00.000Z"
+        }
+      ]
+    }
+  ]
+}

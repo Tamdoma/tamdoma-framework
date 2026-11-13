@@ -43,11 +43,15 @@ import {
 import { repoRoot, resolveRepoPathField } from "../../_shared/libraries/repo-paths/index";
 import { buildRecordPath } from "../../_shared/libraries/build-record";
 import {
+  PHOTO_RULE_IDENTITY,
+  type PhotoRuleIdentity,
   VARIETY_FINDINGS_FILENAME,
   VARIETY_SPEC_FILENAME,
+  buildPhotoCarry,
   hashFileBytes,
   siteReviewPath,
   treeHashOrEmpty,
+  writePhotoCarry,
 } from "../../_shared/libraries/satellite-review-records";
 import {
   captureSite,
@@ -166,6 +170,7 @@ interface ReviewUnit {
   unit_type: "site";
   path: string;
   spec_path: string;
+  carry_path: string;
   review_only?: true;
 }
 
@@ -218,10 +223,13 @@ const readStoredRequest = (
 const captureManifestPath = (siteRoot: string): string =>
   path.join(siteRoot, REVIEW_DIR, "capture", "manifest.json");
 
-const requirementsFingerprint = async (
+// photo-verdict-carry: the photo rule identity is a request input, so a rule
+// change starts a fresh request whose carry files re-judge every photo.
+export const requirementsFingerprint = async (
   networkId: string,
   siteIds: string[],
   allSites: { siteId: string; siteRoot: string }[],
+  rule: PhotoRuleIdentity = PHOTO_RULE_IDENTITY,
 ): Promise<string> => {
   // all-kind-design-review (plan D4): every config site is a fingerprint
   // input — peer captures are request inputs on every network with two or
@@ -257,6 +265,7 @@ const requirementsFingerprint = async (
       network_id: networkId,
       site_ids: siteIds,
       measurement_identity: await measurementIdentity(),
+      photo_rule: { text_sha256: sha256(rule.text), version: rule.version },
       sites,
     }),
   );
@@ -311,6 +320,7 @@ const varietyUnit = (
   unit_type: VARIETY_UNIT_ID,
   path: `${REVIEW_DIR}/${VARIETY_FINDINGS_FILENAME}`,
   spec_path: `${manifestRel}/${REVIEW_DIR}/${VARIETY_SPEC_FILENAME}`,
+  carry_path: null,
   ...(existsSync(path.join(reviewDir, VARIETY_FINDINGS_FILENAME))
     ? { review_only: true }
     : {}),
@@ -477,6 +487,7 @@ export async function prepareRenderedReview(
     unit_type: "site",
     path: `${siteId}/08-review/site-review.json`,
     spec_path: `${manifestRel}/${siteId}/08-review/capture/manifest.json`,
+    carry_path: `${manifestRel}/${siteId}/08-review/photo-carry.json`,
     ...(existsSync(siteReviewPath(siteRoot)) ? { review_only: true } : {}),
   });
 
@@ -522,6 +533,11 @@ export async function prepareRenderedReview(
       }
     } finally {
       if (browser !== null) await closeBrowser(browser);
+    }
+    // The carry file snapshots the prior review before any reviewer
+    // overwrites it; a resumed request keeps the file this branch wrote.
+    for (const { siteId, siteRoot } of planned) {
+      await writePhotoCarry(siteRoot, buildPhotoCarry(siteRoot, siteId));
     }
     units = planned.map(({ siteId, siteRoot }) => unitFor(siteId, siteRoot));
     await mkdir(reviewDir, { recursive: true });

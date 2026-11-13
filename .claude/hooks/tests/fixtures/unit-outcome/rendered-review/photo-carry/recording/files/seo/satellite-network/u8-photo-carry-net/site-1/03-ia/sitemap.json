@@ -1,0 +1,79 @@
+{
+ "_schema_version": "0.1.0",
+ "site_id": "site-1",
+ "site_type": "partner_business",
+ "geography": {
+  "city": "Tucson",
+  "region": "AZ",
+  "country": "US"
+ },
+ "seed": "site-1",
+ "pages": [
+  {
+   "slug": "index",
+   "url_path": "/",
+   "display_title": "Plumbers",
+   "page_kind": "home",
+   "parent_url_path": null,
+   "depth": 0
+  },
+  {
+   "slug": "tucson-s1-jobs",
+   "url_path": "/tucson-s1-jobs",
+   "display_title": "Plumbing Services",
+   "page_kind": "service",
+   "parent_url_path": "/",
+   "depth": 1
+  },
+  {
+   "slug": "drain-clear",
+   "url_path": "/tucson-s1-jobs/drain-clear",
+   "display_title": "Drain Clearing",
+   "page_kind": "service",
+   "parent_url_path": "/tucson-s1-jobs",
+   "depth": 2
+  },
+  {
+   "slug": "tucson-s1-areas",
+   "url_path": "/tucson-s1-areas",
+   "display_title": "Service Areas",
+   "page_kind": "service",
+   "parent_url_path": "/",
+   "depth": 1
+  },
+  {
+   "slug": "downtown",
+   "url_path": "/tucson-s1-areas/downtown",
+   "display_title": "Downtown Area",
+   "page_kind": "service",
+   "parent_url_path": "/tucson-s1-areas",
+   "depth": 2
+  },
+  {
+   "slug": "tucson-s1-about",
+   "url_path": "/tucson-s1-about",
+   "display_title": "About Us",
+   "page_kind": "about",
+   "parent_url_path": "/",
+   "depth": 1
+  },
+  {
+   "slug": "contact",
+   "url_path": "/contact",
+   "display_title": "Contact",
+   "page_kind": "contact",
+   "parent_url_path": "/",
+   "depth": 1
+  },
+  {
+   "slug": "thank-you",
+   "url_path": "/contact/thank-you",
+   "display_title": "Thank You",
+   "page_kind": "thank_you",
+   "parent_url_path": "/contact",
+   "depth": 2,
+   "noindex": true
+  }
+ ],
+ "niche": "residential plumbing services"
+}

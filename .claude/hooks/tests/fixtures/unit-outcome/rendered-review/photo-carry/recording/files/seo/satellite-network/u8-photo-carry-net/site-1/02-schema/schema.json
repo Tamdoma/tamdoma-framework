@@ -1,0 +1,192 @@
+{
+  "_schema_version": "0.1.0",
+  "site_id": "site-1",
+  "site_type": "partner_business",
+  "_identity_binding_hash": "039e16429669269d77785c62c20083a5f2a9df844907b3750a58b6afccf82f95",
+  "pages": {
+    "index": {
+      "page_kind": "home",
+      "template_id": "partner-business-home",
+      "entities": [
+        "LocalBusiness",
+        "WebPage"
+      ],
+      "payload": [
+        {
+          "@type": "LocalBusiness",
+          "name": "Mesa Verde Plumbing",
+          "telephone": "520-555-0001",
+          "areaServed": "Tucson",
+          "_identity_binding_hash": "039e16429669269d77785c62c20083a5f2a9df844907b3750a58b6afccf82f95"
+        },
+        {
+          "@type": "WebPage",
+          "url": "https://site-1-0.spine.test/",
+          "name": "Plumbers - Mesa Verde Plumbing",
+          "_identity_binding_hash": "039e16429669269d77785c62c20083a5f2a9df844907b3750a58b6afccf82f95"
+        }
+      ]
+    },
+    "tucson-s1-jobs": {
+      "page_kind": "service",
+      "template_id": "partner-business-service",
+      "entities": [
+        "LocalBusiness",
+        "WebPage"
+      ],
+      "payload": [
+        {
+          "@type": "LocalBusiness",
+          "name": "Mesa Verde Plumbing",
+          "telephone": "520-555-0001",
+          "areaServed": "Tucson",
+          "_identity_binding_hash": "039e16429669269d77785c62c20083a5f2a9df844907b3750a58b6afccf82f95"
+        },
+        {
+          "@type": "WebPage",
+          "url": "https://site-1-0.spine.test/tucson-s1-jobs",
+          "name": "Plumbing Services - Mesa Verde Plumbing",
+          "_identity_binding_hash": "039e16429669269d77785c62c20083a5f2a9df844907b3750a58b6afccf82f95"
+        }
+      ]
+    },
+    "tucson-s1-jobs/drain-clear": {
+      "page_kind": "service",
+      "template_id": "partner-business-service",
+      "entities": [
+        "LocalBusiness",
+        "WebPage"
+      ],
+      "payload": [
+        {
+          "@type": "LocalBusiness",
+          "name": "Mesa Verde Plumbing",
+          "telephone": "520-555-0001",
+          "areaServed": "Tucson",
+          "_identity_binding_hash": "039e16429669269d77785c62c20083a5f2a9df844907b3750a58b6afccf82f95"
+        },
+        {
+          "@type": "WebPage",
+          "url": "https://site-1-0.spine.test/tucson-s1-jobs/drain-clear",
+          "name": "Drain Clearing - Mesa Verde Plumbing",
+          "_identity_binding_hash": "039e16429669269d77785c62c20083a5f2a9df844907b3750a58b6afccf82f95"
+        }
+      ]
+    },
+    "tucson-s1-areas": {
+      "page_kind": "geo_cluster",
+      "template_id": "partner-business-service",
+      "entities": [
+        "LocalBusiness",
+        "WebPage"
+      ],
+      "payload": [
+        {
+          "@type": "LocalBusiness",
+          "name": "Mesa Verde Plumbing",
+          "telephone": "520-555-0001",
+          "areaServed": "Tucson",
+          "_identity_binding_hash": "039e16429669269d77785c62c20083a5f2a9df844907b3750a58b6afccf82f95"
+        },
+        {
+          "@type": "WebPage",
+          "url": "https://site-1-0.spine.test/tucson-s1-areas",
+          "name": "Service Areas - Mesa Verde Plumbing",
+          "_identity_binding_hash": "039e16429669269d77785c62c20083a5f2a9df844907b3750a58b6afccf82f95"
+        }
+      ]
+    },
+    "tucson-s1-areas/downtown": {
+      "page_kind": "service_city",
+      "template_id": "partner-business-service-city",
+      "entities": [
+        "LocalBusiness",
+        "WebPage"
+      ],
+      "payload": [
+        {
+          "@type": "LocalBusiness",
+          "name": "Mesa Verde Plumbing",
+          "telephone": "520-555-0001",
+          "areaServed": "Tucson",
+          "_identity_binding_hash": "039e16429669269d77785c62c20083a5f2a9df844907b3750a58b6afccf82f95"
+        },
+        {
+          "@type": "WebPage",
+          "url": "https://site-1-0.spine.test/tucson-s1-areas/downtown",
+          "name": "Downtown Area - Mesa Verde Plumbing",
+          "_identity_binding_hash": "039e16429669269d77785c62c20083a5f2a9df844907b3750a58b6afccf82f95"
+        }
+      ]
+    },
+    "tucson-s1-about": {
+      "page_kind": "about",
+      "template_id": "partner-business-about",
+      "entities": [
+        "LocalBusiness",
+        "WebPage"
+      ],
+      "payload": [
+        {
+          "@type": "LocalBusiness",
+          "name": "Mesa Verde Plumbing",
+          "telephone": "520-555-0001",
+          "areaServed": "Tucson",
+          "_identity_binding_hash": "039e16429669269d77785c62c20083a5f2a9df844907b3750a58b6afccf82f95"
+        },
+        {
+          "@type": "WebPage",
+          "url": "https://site-1-0.spine.test/tucson-s1-about",
+          "name": "About Us - Mesa Verde Plumbing",
+          "_identity_binding_hash": "039e16429669269d77785c62c20083a5f2a9df844907b3750a58b6afccf82f95"
+        }
+      ]
+    },
+    "contact": {
+      "page_kind": "contact",
+      "template_id": "partner-business-contact",
+      "entities": [
+        "LocalBusiness",
+        "WebPage"
+      ],
+      "payload": [
+        {
+          "@type": "LocalBusiness",
+          "name": "Mesa Verde Plumbing",
+          "telephone": "520-555-0001",
+          "areaServed": "Tucson",
+          "_identity_binding_hash": "039e16429669269d77785c62c20083a5f2a9df844907b3750a58b6afccf82f95"
+        },
+        {
+          "@type": "WebPage",
+          "url": "https://site-1-0.spine.test/contact",
+          "name": "Contact - Mesa Verde Plumbing",
+          "_identity_binding_hash": "039e16429669269d77785c62c20083a5f2a9df844907b3750a58b6afccf82f95"
+        }
+      ]
+    },
+    "contact/thank-you": {
+      "page_kind": "thank_you",
+      "template_id": "partner-business-thank-you",
+      "entities": [
+        "LocalBusiness",
+        "WebPage"
+      ],
+      "payload": [
+        {
+          "@type": "LocalBusiness",
+          "name": "Mesa Verde Plumbing",
+          "telephone": "520-555-0001",
+          "areaServed": "Tucson",
+          "_identity_binding_hash": "039e16429669269d77785c62c20083a5f2a9df844907b3750a58b6afccf82f95"
+        },
+        {
+          "@type": "WebPage",
+          "url": "https://site-1-0.spine.test/contact/thank-you",
+          "name": "Thank You - Mesa Verde Plumbing",
+          "_identity_binding_hash": "039e16429669269d77785c62c20083a5f2a9df844907b3750a58b6afccf82f95"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,215 @@
+{
+  "_schema_version": "1.0.0",
+  "site_id": "site-1",
+  "build_record_hash": "8a6a2f50fd28feb6184bafca01d40bd0d89305508484f4fa593325c7df97098e",
+  "dist_tree_hash": "93255f1d9871a3c42df685dbf9dc4a906321f88ddc2719ede10f5a2d6705616f",
+  "capture_manifest_hash": "dea3028762c6824ab8555a6a7b0467d47c3537e4fe2cc434ab9bd5753b832e94",
+  "review_session_id": "unit-outcome-rendered-review-r1-b1/site-1",
+  "p1": [
+    {
+      "url_path": "/",
+      "width": 360,
+      "state": "default",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/",
+      "width": 1440,
+      "state": "default",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/",
+      "width": 390,
+      "state": "menu-open",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/",
+      "width": 360,
+      "state": "header",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/",
+      "width": 390,
+      "state": "header",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/",
+      "width": 1024,
+      "state": "header",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/",
+      "width": 1440,
+      "state": "header",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/",
+      "width": 1024,
+      "state": "nav-groups",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/",
+      "width": 1440,
+      "state": "nav-groups",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/tucson-s1-jobs",
+      "width": 360,
+      "state": "default",
+      "result": "fail",
+      "evidence": [
+        {
+          "capture_path": "seo/satellite-network/u8-photo-carry-net/site-1/08-review/capture/tucson-s1-jobs-360.png",
+          "selector": "main#main .layout-single > img[src=\"/assets/tucson-s1-jobs.093175029152e367.webp\"]",
+          "note": "photo entry 2 (pipe-wrench.webp) rendered position:absolute; left:0; width:100%; z-index:50 and paints over the body paragraphs after it (\"techs itemized...\", \"plumbers written...\", \"jobs seasoned...\"); at 360px only text fragments and \"seats.\" remain visible"
+        }
+      ]
+    },
+    {
+      "url_path": "/tucson-s1-jobs",
+      "width": 1440,
+      "state": "default",
+      "result": "fail",
+      "evidence": [
+        {
+          "capture_path": "seo/satellite-network/u8-photo-carry-net/site-1/08-review/capture/tucson-s1-jobs-1440.png",
+          "selector": "main#main .layout-single > img[src=\"/assets/tucson-s1-jobs.093175029152e367.webp\"]",
+          "note": "photo entry 2 (pipe-wrench.webp) rendered position:absolute; left:0; width:100%; z-index:50 and paints over the body paragraphs after it (\"techs itemized...\", \"plumbers written...\", \"jobs seasoned...\"); at 1440px only text fragments and \"seats.\" remain visible"
+        }
+      ]
+    },
+    {
+      "url_path": "/tucson-s1-about",
+      "width": 360,
+      "state": "default",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/tucson-s1-about",
+      "width": 1440,
+      "state": "default",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/contact",
+      "width": 360,
+      "state": "default",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/contact",
+      "width": 1440,
+      "state": "default",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/contact/thank-you",
+      "width": 360,
+      "state": "default",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/contact/thank-you",
+      "width": 1440,
+      "state": "default",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/tucson-s1-jobs/drain-clear",
+      "width": 360,
+      "state": "default",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/tucson-s1-jobs/drain-clear",
+      "width": 1440,
+      "state": "default",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/404",
+      "width": 360,
+      "state": "default",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/404",
+      "width": 1440,
+      "state": "default",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/tucson-s1-areas/downtown",
+      "width": 1440,
+      "state": "scrolled",
+      "result": "pass",
+      "evidence": []
+    }
+  ],
+  "result": "fail",
+  "findings": [
+    {
+      "kind": "photo",
+      "photos_path": "seo/satellite-network/u8-photo-carry-net/site-1/06-images/photos.json",
+      "entry_index": 2,
+      "failure": "service page /tucson-s1-jobs, state default, 360 and 1440: the inline photo is absolutely positioned at z-index 50 and covers the three body paragraphs after it (seo/satellite-network/u8-photo-carry-net/site-1/08-review/capture/tucson-s1-jobs-360.png, seo/satellite-network/u8-photo-carry-net/site-1/08-review/capture/tucson-s1-jobs-1440.png)"
+    }
+  ],
+  "photos": [
+    {
+      "entry_index": 0,
+      "url_path": "/",
+      "asset_href": "/assets/index.934e64314e0f5bd1.webp",
+      "rule_version": "1.0.0",
+      "result": "pass",
+      "shows": "a person reading at a kitchen table beside a window; a home setting, not presented as the business's own premises or staff",
+      "input_key": "4ccd73eea272dbdd0a079de22faee2d1aafb53b90d0bf134d895f449c70c45b6"
+    },
+    {
+      "entry_index": 1,
+      "url_path": "/tucson-s1-jobs/drain-clear",
+      "asset_href": "/assets/drain-clear.e5c94901550d71ba.webp",
+      "rule_version": "1.0.0",
+      "result": "fail",
+      "shows": "an illustrated person running on a sunny beach beside the sea",
+      "failure": "a treatment/service page photo shows a generic wellness association (a beach run), not drain clearing, its equipment, setting or result",
+      "input_key": "38ead81b67b61c0635fcdbd05e2454cc9f886737b62af6a27d014e0a0d9f76ec"
+    },
+    {
+      "entry_index": 2,
+      "url_path": "/tucson-s1-jobs",
+      "asset_href": "/assets/tucson-s1-jobs.093175029152e367.webp",
+      "rule_version": "1.0.0",
+      "result": "pass",
+      "shows": "an illustrated pipe run with a fitting and a red-handled tool or valve on it, plumbing equipment for the services page",
+      "input_key": "349165e2a1721df469871dafa81c55169b259f8e950e21670f9a45cd3a565507"
+    }
+  ]
+}

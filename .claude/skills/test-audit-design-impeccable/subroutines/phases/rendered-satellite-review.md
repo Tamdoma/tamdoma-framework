@@ -16,6 +16,9 @@ inputs:
     - key: path
       type: path
       description: "Review units only: the previous site-review.json, read for context and overwritten."
+    - key: carry_path
+      type: path
+      description: "Review units only: <site_root>/08-review/photo-carry.json, the carried photo verdicts and the entries to judge; null for variety units."
 outputs:
   - key: site_review
     type: path
@@ -87,11 +90,11 @@ Findings map:
 | verdict | finding kind | fields |
 |---|---|---|
 | P1 fail: the evidence names the package file or selector that causes it | `design` | `url_path`, `failure` (failure names the package file or selector plus the page kind, state, and capture evidence) |
-| P1 fail: concrete defect in one photo entry, or a `fail` `photos[]` verdict | `photo` | `photos_path` (repo-rooted `06-images/photos.json`), `entry_index` (index into `entries[]` of the defective entry), `failure` names the page kind, state, and capture or photos.json evidence — for a verdict fail it states what the image bytes show against the relevance rule |
+| P1 fail: a photo visibly broken on the rendered page (missing, distorted, covering text) | `photo` | `photos_path` (repo-rooted `06-images/photos.json`), `entry_index` (index into `entries[]` of the broken entry), `failure` names the page kind, state, and capture evidence; that page's P1 entry fails |
 | P1 fail whose defect lands in a `04-content/chrome.json` field | `chrome` | `field`: the field in `04-content/chrome.json` (`nav_labels:<route>`, `menu_label`, `not_found.heading`, `not_found.body`, `not_found.return_link`, `footer_line`, `strapline`); `failure` names the page kind, state, and capture evidence |
 | any other P1 fail | `page_content` | `url_path`, `failure` (names the page kind, state, and capture evidence) |
 
-Photos: `06-images/photos.json` enters the review per entry — every current `entries[]` item gets exactly one verdict in the review's `photos` array, `{ entry_index, url_path, asset_href, rule_version, result, shows }` where `entry_index` is the entry's index, `url_path` its sitemap url, `asset_href` the emitted asset the page references, `rule_version` the relevance rule version `1.0.0`, `result` `pass` or `fail`, and `shows` a one-line account of what the image bytes present. The judged inputs are the built page at the entry's `url_path` (`<site_root>/07-build/dist/<url_path>/index.html`, `404.html` for `/404`) and the dist asset that page references whose bytes match `06-images/pages/<slug>/<file>` — the href form is `/assets/<slug>.<sha256-of-source[0:16]>.<ext>`. A `fail` verdict emits the `photo` finding on that entry per the map above; a photo visibly broken on the rendered page stays a P1 `photo` finding on the entry's capture. Judge the bytes against this rule, version `1.0.0`: A photo on a treatment or service page shows that treatment, its equipment, setting or result, and a generic wellness association fails; a setting or location photo passes only inside an identified setting or location section. A home page shows a credible spa or business setting and never presents stock as the actual clinic or staff. A location or landmark page shows the named place, its identity supported by what is visible plus page and provenance context. A different treatment, or an implied medical result the page does not claim, fails. Judge from the image bytes: alt text, file names and generation prompts are never evidence of content.
+Photos: `06-images/photos.json` enters the review per entry — every current `entries[]` item gets exactly one verdict in the review's `photos` array, `{ entry_index, url_path, asset_href, rule_version, result, shows }` where `entry_index` is the entry's index, `url_path` its sitemap url, `asset_href` the emitted asset the page references, `rule_version` the relevance rule version `1.0.0`, `result` `pass` or `fail`, `shows` a one-line account of what the image bytes present, and on a `fail` verdict `failure` naming the failed clause of the rule against what the bytes show. The judged inputs are the built page at the entry's `url_path` (`<site_root>/07-build/dist/<url_path>/index.html`, `404.html` for `/404`) and the dist asset that page references whose bytes match `06-images/pages/<slug>/<file>` — the href form is `/assets/<slug>.<sha256-of-source[0:16]>.<ext>`. Read the unit's `carry_path` first: its `carried` verdicts were judged on unchanged inputs and stand, so write no verdict for a carried entry (the writer adds them), and judge every entry listed in `judge`. A `fail` verdict carries its `failure` and emits no finding; a `photo` finding is only for a photo visibly broken on the rendered page, and that page's P1 entry fails. P1 is judged for every captured page whatever the carry file says. Judge the bytes against this rule, version `1.0.0`: A photo on a treatment or service page shows that treatment, its equipment, setting or result, and a generic wellness association fails; a setting or location photo passes only inside an identified setting or location section. A home page shows a credible spa or business setting and never presents stock as the actual clinic or staff. A location or landmark page shows the named place, its identity supported by what is visible plus page and provenance context. A different treatment, or an implied medical result the page does not claim, fails. Judge from the image bytes: alt text, file names and generation prompts are never evidence of content.
 
 `result` is `fail` when any P1 entry fails or any `photos[]` verdict fails. Write the review through the records module (the writer validates the schema and writes atomically). Write the review JSON to a scratch file under the capture directory (for example `08-review/capture/.site-review.pending.json`), then:
 
@@ -99,7 +102,7 @@ Photos: `06-images/photos.json` enters the review per entry — every current `e
 bun -e 'import { readFileSync } from "node:fs"; import { writeSiteReview } from "./.claude/skills/_shared/libraries/satellite-review-records.ts"; const [root, file] = process.argv.slice(-2); await writeSiteReview(root, JSON.parse(readFileSync(file, "utf8")))' <site_root> <scratch-file>
 ```
 
-A non-zero exit means the review violated the record schema: fix the record and retry; never hand-edit `site-review.json` directly. Delete the scratch file afterward. The review object is:
+A non-zero exit means the writer refused the review (a schema violation, or a `photo` finding on a page whose P1 entries all pass): fix the record as the message says and retry; never hand-edit `site-review.json` directly. A missing or invalid carry file is not the reviewer's to fix: report `HALT` with the writer's message. Delete the scratch file afterward. The review object is:
 
 ```json
 {
@@ -112,8 +115,8 @@ A non-zero exit means the review violated the record schema: fix the record and 
   "p1": [{ "url_path": "/", "width": 360, "state": "default", "result": "pass|fail", "evidence": [] }],
   "result": "pass|fail",
   "findings": [],
-  "photos": [{ "entry_index": 0, "url_path": "/laser", "asset_href": "/assets/laser.a1b2c3d4e5f60718.webp", "rule_version": "1.0.0", "result": "pass", "shows": "a handheld laser against a gloved hand" }]
+  "photos": [{ "entry_index": 0, "url_path": "/laser", "asset_href": "/assets/laser.a1b2c3d4e5f60718.webp", "rule_version": "1.0.0", "result": "pass", "shows": "a handheld laser against a gloved hand" }, { "entry_index": 1, "url_path": "/facial", "asset_href": "/assets/facial.0f1e2d3c4b5a6978.webp", "rule_version": "1.0.0", "result": "fail", "shows": "a runner on a beach", "failure": "a treatment page photo shows a generic wellness association, not the facial" }]
 }
 ```
 
-Every `fail` entry carries one or more `evidence` items: `{ "capture_path": "<repo-rooted png or measured json>", "selector": "<css selector or null>", "note": "<what the capture shows>" }`. `review_session_id` is the running handoff `id` joined to the `unit_id`. A review unit (one carrying `review_only: true` or a `path` that already holds a review) runs the identical judgment and overwrites the file; the old verdict is never reused.
+Every `fail` entry carries one or more `evidence` items: `{ "capture_path": "<repo-rooted png or measured json>", "selector": "<css selector or null>", "note": "<what the capture shows>" }`. `review_session_id` is the running handoff `id` joined to the `unit_id`. A review unit (one carrying `review_only: true` or a `path` that already holds a review) runs the identical judgment and overwrites the file; only the photo verdicts its carry file lists are kept, and the writer stamps each judged verdict's `input_key`.

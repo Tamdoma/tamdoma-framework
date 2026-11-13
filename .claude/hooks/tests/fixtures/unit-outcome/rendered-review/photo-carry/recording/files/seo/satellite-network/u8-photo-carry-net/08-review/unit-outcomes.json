@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "requests": {
+    "sha256:0eb9bcd6d3db8e7c0601abfdae768cc186d69c6f4e98d662c3f847d3d0680cdc": {
+      "phase": "network-rendered-review",
+      "manifest_path": "seo/satellite-network/u8-photo-carry-net/08-review/review-manifest.yaml",
+      "units": {
+        "site-1": {
+          "unit_id": "site-1",
+          "kind": "rendered-review",
+          "disposition": "complete",
+          "request_id": "sha256:0eb9bcd6d3db8e7c0601abfdae768cc186d69c6f4e98d662c3f847d3d0680cdc",
+          "attempt_id": "unit-outcome-rendered-review-r1-b1",
+          "artifact_revision": {
+            "/seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json": "c6b9823e0b3f750dd9f8d097449171ce7126d70108fd6cf00c64bad57a8892f9",
+            "seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json": "c6b9823e0b3f750dd9f8d097449171ce7126d70108fd6cf00c64bad57a8892f9"
+          },
+          "input_revision": "sha256:b8ab3115c92480ce8932c6a7bd6d0ea80c1a1ed9e08dcf2a402987dd2e9af9a0",
+          "evidence": {
+            "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-11-12-unit-outcome-rendered-review-r1-b1.md",
+            "result": "done",
+            "outputs": [
+              "seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json"
+            ],
+            "findings": [
+              "photo: entry 2 on /tucson-s1-jobs is absolutely positioned at z-index 50 and covers body text at 360 and 1440 (P1 fail)",
+              "photo verdict fail: entry 1 on /tucson-s1-jobs/drain-clear shows a beach runner, not drain clearing"
+            ]
+          },
+          "recorded_at": "2026-11-12T22:32:25.376Z",
+          "log_fingerprint": "7989db1b1559c1b5869b7bc948f5d41eaa3876858d2ddbc11c74b6e978ec25fe",
+          "attempts": [
+            {
+              "kind": "rendered-review",
+              "disposition": "complete",
+              "attempt_id": "unit-outcome-rendered-review-r1-b1",
+              "artifact_revision": {
+                "/seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json": "c6b9823e0b3f750dd9f8d097449171ce7126d70108fd6cf00c64bad57a8892f9",
+                "seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json": "c6b9823e0b3f750dd9f8d097449171ce7126d70108fd6cf00c64bad57a8892f9"
+              },
+              "input_revision": "sha256:b8ab3115c92480ce8932c6a7bd6d0ea80c1a1ed9e08dcf2a402987dd2e9af9a0",
+              "evidence": {
+                "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-11-12-unit-outcome-rendered-review-r1-b1.md",
+                "result": "done",
+                "outputs": [
+                  "seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json"
+                ],
+                "findings": [
+                  "photo: entry 2 on /tucson-s1-jobs is absolutely positioned at z-index 50 and covers body text at 360 and 1440 (P1 fail)",
+                  "photo verdict fail: entry 1 on /tucson-s1-jobs/drain-clear shows a beach runner, not drain clearing"
+                ]
+              },
+              "recorded_at": "2026-11-12T22:32:25.376Z",
+              "log_fingerprint": "7989db1b1559c1b5869b7bc948f5d41eaa3876858d2ddbc11c74b6e978ec25fe"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

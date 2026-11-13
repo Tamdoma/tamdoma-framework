@@ -1,0 +1,171 @@
+accessibility:
+  contrast:
+    body_text: 4.5:1
+    large_text: '3:1'
+    ui_components: '3:1'
+  contrast_verified: "sha256:c6f70c94f6b68995d6597124b2828aa740017bf2d76a5004e2c1516f5053927c"
+  focus:
+    ring_offset: 2px
+    ring_width: 2px
+  reduced_motion:
+    duration: 0.01ms
+    transform: none
+  touch_target:
+    min_size: 44px
+meta:
+  business_type: ''
+  name: satellite-bb9817a8af0a5ece
+  project: Mesa Ocotillo Plumbing
+  scale: single
+  theme_mode: light
+  version: 1.0.0
+primitive:
+  colors:
+    brand:
+      accent:
+        '100': '#defcf2'
+        '200': '#bdfae4'
+        '300': '#8ef6d1'
+        '400': '#55f1ba'
+        '50': '#f1fef9'
+        '500': '#1ceda4'
+        '600': '#11d08d'
+        '700': '#0eaa73'
+        '800': '#0b8459'
+        '900': '#085e40'
+        '950': '#053926'
+      primary:
+        '100': '#f6ede4'
+        '200': '#eedbc9'
+        '300': '#e1c1a2'
+        '400': '#d2a274'
+        '50': '#fbf7f3'
+        '500': '#c38446'
+        '600': '#aa6f37'
+        '700': '#8b5b2d'
+        '800': '#6c4723'
+        '900': '#4d3319'
+        '950': '#2e1e0f'
+      secondary:
+        '100': '#e4f6f0'
+        '200': '#c9ede1'
+        '300': '#a3e1cb'
+        '400': '#75d2b1'
+        '50': '#f3fbf8'
+        '500': '#47c297'
+        '600': '#37a981'
+        '700': '#2d8a6a'
+        '800': '#236b52'
+        '900': '#194d3b'
+        '950': '#0f2e23'
+    neutral:
+      '100': '#ebefef'
+      '200': '#d7dfdf'
+      '300': '#bbc9c8'
+      '400': '#99adac'
+      '50': '#f6f8f8'
+      '500': '#779291'
+      '600': '#647d7c'
+      '700': '#526665'
+      '800': '#3f4f4f'
+      '900': '#2d3938'
+      '950': '#1b2222'
+    semantic:
+      error:
+        DEFAULT: '#c53c20'
+        dark: '#762819'
+        light: '#f7dad4'
+      info:
+        DEFAULT: '#2065c5'
+        dark: '#194076'
+        light: '#d4e3f7'
+      success:
+        DEFAULT: '#20c573'
+        dark: '#197647'
+        light: '#d4f7e6'
+      warning:
+        DEFAULT: '#c59c20'
+        dark: '#765f19'
+        light: '#f7eed4'
+  typography:
+    client_fonts:
+      assets_root: ''
+      fonts: []
+    font_family:
+      body: ''
+      heading: ''
+      mono: ''
+semantic:
+  colors:
+    dark:
+      border:
+        default: '#eef4f4'
+        subtle: '#f8fbfa'
+      brand:
+        accent: '#cafbea'
+        accentHover: '#8af6d0'
+        onAccent: '#2a3033'
+      surface:
+        base: '#131b1a'
+        card: '#1c2626'
+        elevated: '#243232'
+      surface_foreground:
+        base:
+          body: text.primary
+          heading: text.primary
+          inverse: text.inverse
+          link: brand.accent
+          muted: text.muted
+        card:
+          body: text.primary
+          heading: text.primary
+          inverse: text.inverse
+          link: brand.accent
+          muted: text.muted
+        elevated:
+          body: text.primary
+          heading: text.primary
+          inverse: text.inverse
+          link: brand.accent
+          muted: text.muted
+      text:
+        inverse: '#c7c6d6'
+        muted: '#fcfcfd'
+        primary: '#d1dadf'
+        secondary: '#e8ecef'
+    light:
+      border:
+        default: '#4f7e7c'
+        subtle: '#4c7a78'
+      brand:
+        accent: '#086443'
+        accentHover: '#064931'
+        onAccent: '#e9ebed'
+      surface:
+        base: '#f5f7f7'
+        card: '#fbfcfc'
+        elevated: '#ffffff'
+      surface_foreground:
+        base:
+          body: text.primary
+          heading: text.primary
+          inverse: text.inverse
+          link: brand.accent
+          muted: text.muted
+        card:
+          body: text.primary
+          heading: text.primary
+          inverse: text.inverse
+          link: brand.accent
+          muted: text.muted
+        elevated:
+          body: text.primary
+          heading: text.primary
+          inverse: text.inverse
+          link: brand.accent
+          muted: text.muted
+      text:
+        inverse: '#2d2c3d'
+        muted: '#546a77'
+        primary: '#34424a'
+        secondary: '#465862'

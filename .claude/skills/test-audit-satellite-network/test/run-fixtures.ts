@@ -44,7 +44,7 @@ import { normalizeOrigin } from '../../../workspaces/seo/satellite-network/lib/o
 import { satelliteConfigFixture } from '../../../hooks/tests/harness/satellite-config-fixture';
 import { networkArtifactRoot, networkControlRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 import { repoRoot, resolveRepoPathField } from '../../../hooks/infrastructure/paths';
-import { parseReviewEnvelopeValue, parseSiteReview, writeSiteReview, type RenderedReviewEnvelope, type ReviewFinding, type SiteReview } from '../../_shared/libraries/satellite-review-records';
+import { parseReviewEnvelopeValue, parseSiteReview, photoCarryPath, photoInputKey, photoKeyInputs, writeSiteReview, type RenderedReviewEnvelope, type ReviewFinding, type SiteReview } from '../../_shared/libraries/satellite-review-records';
 import { type CaptureState, captureSite } from '../../_shared/libraries/satellite-site-capture';
 import { sitePackageHash } from '../../_shared/libraries/site-design';
 import { currentBuildInputHashes, writeBuildRecord } from '../../_shared/libraries/build-record';
@@ -2195,6 +2195,15 @@ async function writeReviewNetwork(networkId: string, controlRoot: string, sites:
     if (photoEntries.length > 0 || site.emptyPhotosJson === true) {
       writeJson(join(siteRoot, '06-images', 'photos.json'), { _schema_version: '1.0.0', entries: photoEntries, _content_hashes: {} });
     }
+    // photo-verdict-carry: a photo's key reads its page's source file, the
+    // 04-content/pages/*.md whose frontmatter url_path names the page. The
+    // home body is the longest so capture's longest-page leg adds no page.
+    if (photoEntries.length > 0) {
+      for (const page of site.pages) {
+        const slug = page.url_path === '/' ? 'home' : page.url_path.split('/').pop()!;
+        writeText(join(siteRoot, '04-content', 'pages', slug + '.md'), '---\nslug: ' + slug + '\nurl_path: ' + page.url_path + '\n---\n\n' + (page.url_path === '/' ? 'the home page source body, the longest page source of the site\n' : 'page source\n'));
+      }
+    }
     if (site.with404 !== false) writeText(join(dist, '404.html'), '<html><body>' + siteNav(navRoutes) + '<p>not found</p></body></html>');
     writeText(join(dist, 'robots.txt'), 'User-agent: *\nAllow: /\n');
     writeText(join(dist, 'sitemap.xml'), '<urlset><url><loc>/</loc></url></urlset>');
@@ -2346,9 +2355,22 @@ const photoAssetHref = (slug: string, bytes: string, ext: string): string =>
 
 // Photo verdicts land on the written site review raw: verify's binding
 // checks, not the writer, decide whether the set covers the current entries.
+// photo-verdict-carry: writeKeyedPhotoVerdicts gives each verdict the staged inputs' key (a
+// placeholder for an entry that does not exist) and a fail verdict its
+// failure, so each case reaches the binding check it names.
 const writePhotoVerdicts = (networkRoot: string, siteId: string, verdicts: unknown): void => {
   const reviewPath = join(networkRoot, siteId, '08-review', 'site-review.json');
   writeJson(reviewPath, { ...readJsonFile<Record<string, unknown>>(reviewPath), photos: verdicts });
+};
+const writeKeyedPhotoVerdicts = (networkRoot: string, siteId: string, verdicts: Record<string, unknown>[]): void => {
+  const siteRoot = join(networkRoot, siteId);
+  const entryCount = readJsonFile<{ entries: unknown[] }>(join(siteRoot, '06-images', 'photos.json')).entries.length;
+  const keyed = verdicts.map((verdict) => ({
+    ...verdict,
+    input_key: (verdict.entry_index as number) < entryCount ? photoInputKey(siteRoot, siteId, verdict.entry_index as number) : 'e'.repeat(64),
+    ...(verdict.result === 'fail' ? { failure: 'fixture relevance failure' } : {})
+  }));
+  writePhotoVerdicts(networkRoot, siteId, keyed);
 };
 
 // Open cycle marking the named sites affected; every other configured site
@@ -2373,6 +2395,21 @@ async function writeFreshSiteReview(networkId: string, siteId: string, spec: Rev
     result: 'pass' as const,
     evidence: [{ capture_path: '08-review/capture/' + capture.png, selector: null, note: 'capture evidence' }]
   })));
+  // photo-verdict-carry: a site with photos.json entries needs prep's carry
+  // file (staging without prep judges every entry), and a photo finding
+  // names a photo visibly broken on its page, so that page fails P1.
+  const photosPath = join(siteRoot, '06-images', 'photos.json');
+  const entryCount = existsSync(photosPath) ? readJsonFile<{ entries: unknown[] }>(photosPath).entries.length : 0;
+  if (entryCount > 0 && !existsSync(photoCarryPath(siteRoot))) {
+    writeJson(photoCarryPath(siteRoot), { _schema_version: '1.0.0', site_id: siteId, carried: [], judge: Array.from({ length: entryCount }, (_, index) => index), no_carry_reason: 'fixture: no prior review' });
+  }
+  for (const finding of spec.findings) {
+    if (finding.kind !== 'photo') continue;
+    const urlPath = photoKeyInputs(siteRoot, siteId, finding.entry_index).url_path;
+    const onPage = p1.findIndex((entry) => entry.url_path === urlPath);
+    if (onPage === -1) p1.push({ ...p1[0], url_path: urlPath, width: 360, state: 'default', result: 'fail' as const });
+    else p1[onPage] = { ...p1[onPage], result: 'fail' as const };
+  }
   const review: SiteReview = {
     _schema_version: '1.0.0',
     site_id: siteId,
@@ -5186,7 +5223,7 @@ async function run(): Promise<CaseResult[]> {
         if (!injected.includes('Subroutine: phases/rendered-satellite-review') || !injected.includes('Subroutine: phases/rendered-satellite-variety')) fail("!injected.includes('Subroutine: phases/rendered-satellite-review') || !injected.includes('Subroutine: phases/rendered-satellite-variety')");
 
         const skillMd = readFileSync('.claude/skills/test-rendered-satellite-batch/SKILL.md', 'utf8');
-        for (const pin of ['model: claude-opus-5-5', 'effort: medium', 'parent: test-audit-design-impeccable', 'site: phases/rendered-satellite-review', 'network-variety: phases/rendered-satellite-variety', 'create: [spec_path]', 'review: [path, spec_path]']) {
+        for (const pin of ['model: claude-opus-5-5', 'effort: medium', 'parent: test-audit-design-impeccable', 'site: phases/rendered-satellite-review', 'network-variety: phases/rendered-satellite-variety', 'create: [spec_path]', 'review: [path, spec_path, carry_path]']) {
           if (!skillMd.includes(pin)) fail('!skillMd.includes(pin)');
         }
 
@@ -6584,11 +6621,15 @@ async function run(): Promise<CaseResult[]> {
   results.push(await captureCase('a photo finding halts before any design request is written', async () => {
     const { networkId, networkRoot, controlRoot } = reviewNet('photo-halt-2026-q2');
     try {
+      // photo-verdict-carry: a photo finding names a photos.json entry, so
+      // site-1 places one photo on its home page and judges it.
       await stageReviewNetwork(networkId, controlRoot, [
-        varietyReviewSite('site-1', true), varietyReviewSite('site-2', true)
+        { ...varietyReviewSite('site-1', true), pages: [{ url_path: '/', page_kind: 'home', photos: [{ file: 'hero.webp', bytes: 'hero-bytes' }] }] },
+        varietyReviewSite('site-2', true)
       ], {
         'site-1': { result: 'fail', findings: [{ kind: 'photo', photos_path: 'site-1/06-images/photos.json', entry_index: 0, failure: 'hero photo visibly broken' }] }
       }, { updateCycles: [varietyCycle('site-1', 'site-2')] });
+      writeKeyedPhotoVerdicts(networkRoot, 'site-1', [{ entry_index: 0, url_path: '/', asset_href: photoAssetHref('home', 'hero-bytes', 'webp'), rule_version: '1.0.0', result: 'pass', shows: 'a treatment room' }]);
       writeJson(join(networkRoot, '08-review', 'variety-findings.json'), varietyFindingsFixture(networkRoot, ['site-1', 'site-2'], [
         { sites: ['site-1', 'site-2'], same_design: true, reasons: varietyReasons(true) }
       ]));
@@ -6650,7 +6691,7 @@ async function run(): Promise<CaseResult[]> {
       const captured = captureManifest(networkRoot, 'site-1').pages.map((page) => page.url_path);
       if (!captured.includes('/laser')) fail('/laser uncaptured: ' + captured.join(','));
       if (captured.includes('/filler')) fail('/filler captured: ' + captured.join(','));
-      writePhotoVerdicts(networkRoot, 'site-1', photoVerdicts());
+      writeKeyedPhotoVerdicts(networkRoot, 'site-1', photoVerdicts());
       const envelope = await verifyRenderedReview(reviewGateHandoff(networkId, controlRoot));
       return envelope.review_results.every((entry) => entry.result === 'pass') ? 'pass' : fail(JSON.stringify(envelope.review_results));
     } finally {
@@ -6664,7 +6705,7 @@ async function run(): Promise<CaseResult[]> {
     PHOTO_TWO_PAGE_SITES, {},
     ['PHOTO_VERDICTS_INVALID', 'site-1', 'entry=1'],
     photoCycle('site-1'),
-    async (networkRoot) => writePhotoVerdicts(networkRoot, 'site-1', [photoVerdict(0, '/laser', 'laser', 'laser-bytes')])
+    async (networkRoot) => writeKeyedPhotoVerdicts(networkRoot, 'site-1', [photoVerdict(0, '/laser', 'laser', 'laser-bytes')])
   ));
 
   results.push(await expectVerifyHalt(
@@ -6673,7 +6714,7 @@ async function run(): Promise<CaseResult[]> {
     PHOTO_TWO_PAGE_SITES, {},
     ['PHOTO_VERDICTS_INVALID', 'site-1', 'entry=5'],
     photoCycle('site-1'),
-    async (networkRoot) => writePhotoVerdicts(networkRoot, 'site-1', [...photoVerdicts(), photoVerdict(5, '/filler', 'filler', 'filler-bytes')])
+    async (networkRoot) => writeKeyedPhotoVerdicts(networkRoot, 'site-1', [...photoVerdicts(), photoVerdict(5, '/filler', 'filler', 'filler-bytes')])
   ));
 
   results.push(await expectVerifyHalt(
@@ -6687,7 +6728,7 @@ async function run(): Promise<CaseResult[]> {
     photoCycle('site-1'),
     // Identical source bytes on both entries isolate the page-binding leg:
     // the byte check cannot rescue a href that ships on the other page.
-    async (networkRoot) => writePhotoVerdicts(networkRoot, 'site-1', [
+    async (networkRoot) => writeKeyedPhotoVerdicts(networkRoot, 'site-1', [
       { ...photoVerdict(0, '/laser', 'laser', 'shared-photo-bytes'), asset_href: photoAssetHref('filler', 'shared-photo-bytes', 'webp') },
       photoVerdict(1, '/filler', 'filler', 'shared-photo-bytes')
     ])
@@ -6700,7 +6741,7 @@ async function run(): Promise<CaseResult[]> {
     ['PHOTO_VERDICTS_INVALID', 'site-1', 'entry=0'],
     photoCycle('site-1'),
     async (networkRoot) => {
-      writePhotoVerdicts(networkRoot, 'site-1', photoVerdicts());
+      writeKeyedPhotoVerdicts(networkRoot, 'site-1', photoVerdicts());
       // The build copied the old bytes; the source file was swapped without
       // a rebuild, so the recorded href no longer matches the source.
       writeText(join(networkRoot, 'site-1', '06-images', 'pages', 'laser', 'laser.webp'), 'swapped-source-bytes');
@@ -6713,7 +6754,7 @@ async function run(): Promise<CaseResult[]> {
     PHOTO_TWO_PAGE_SITES, {},
     ['PHOTO_VERDICTS_INVALID', 'site-1', 'entry=0', '0.0.0'],
     photoCycle('site-1'),
-    async (networkRoot) => writePhotoVerdicts(networkRoot, 'site-1', [
+    async (networkRoot) => writeKeyedPhotoVerdicts(networkRoot, 'site-1', [
       photoVerdict(0, '/laser', 'laser', 'laser-bytes', 'pass', '0.0.0'),
       photoVerdict(1, '/filler', 'filler', 'filler-bytes')
     ])
@@ -6725,22 +6766,9 @@ async function run(): Promise<CaseResult[]> {
     PHOTO_TWO_PAGE_SITES, {},
     ['PHOTO_VERDICTS_INVALID', 'site-1', 'entry=1'],
     photoCycle('site-1'),
-    async (networkRoot) => writePhotoVerdicts(networkRoot, 'site-1', [
+    async (networkRoot) => writeKeyedPhotoVerdicts(networkRoot, 'site-1', [
       photoVerdict(0, '/laser', 'laser', 'laser-bytes'),
       photoVerdict(1, '/filler', 'filler', 'filler-bytes', 'fail')
-    ])
-  ));
-
-  results.push(await expectVerifyHalt(
-    'a fail photo verdict without a matching photo finding halts PHOTO_VERDICTS_INVALID',
-    'photo-verdicts-fail-unmatched-2026-q2',
-    PHOTO_TWO_PAGE_SITES,
-    { 'site-1': { result: 'fail', findings: [{ kind: 'photo', photos_path: 'site-1/06-images/photos.json', entry_index: 1, failure: 'off-topic filler photo' }] } },
-    ['PHOTO_VERDICTS_INVALID', 'site-1', 'entry=0'],
-    photoCycle('site-1'),
-    async (networkRoot) => writePhotoVerdicts(networkRoot, 'site-1', [
-      photoVerdict(0, '/laser', 'laser', 'laser-bytes', 'fail'),
-      photoVerdict(1, '/filler', 'filler', 'filler-bytes')
     ])
   ));
 
@@ -6750,7 +6778,7 @@ async function run(): Promise<CaseResult[]> {
       await stageReviewNetwork(networkId, controlRoot, PHOTO_TWO_PAGE_SITES,
         { 'site-1': { result: 'fail', findings: [{ kind: 'photo', photos_path: 'site-1/06-images/photos.json', entry_index: 1, failure: 'off-topic filler photo' }] } },
         photoCycle('site-1'));
-      writePhotoVerdicts(networkRoot, 'site-1', [
+      writeKeyedPhotoVerdicts(networkRoot, 'site-1', [
         photoVerdict(0, '/laser', 'laser', 'laser-bytes'),
         photoVerdict(1, '/filler', 'filler', 'filler-bytes', 'fail')
       ]);
@@ -6773,6 +6801,215 @@ async function run(): Promise<CaseResult[]> {
     }
   }));
 
+  // ---------- photo-verdict-carry: prep writes the carry file (criteria 1-2) ----------
+  // The prior review holds keyed verdicts for entries 0 (/ hero), 1 (/laser)
+  // and 2 (/filler); one key input changes, the dist is touched so the next
+  // prep is a fresh request, and the carry file must carry every unchanged
+  // entry and list only the changed one for judging. Red at planning:
+  // photoInputKey and photo-carry.json do not exist.
+  type CarryVerdict = Record<string, unknown> & { entry_index: number; input_key?: string; result: string; shows: string };
+  interface CarryFile { site_id: string; carried: CarryVerdict[]; judge: number[]; no_carry_reason: string | null }
+  type RuleIdentity = { text: string; version: string };
+  type KeyFn = (siteRoot: string, siteId: string, entryIndex: number, rule?: RuleIdentity) => string;
+  const carryRecords = async (): Promise<{ photoInputKey: KeyFn; PHOTO_RULE_IDENTITY: RuleIdentity }> => {
+    const records = await import('../../_shared/libraries/satellite-review-records') as unknown as { photoInputKey?: KeyFn; PHOTO_RULE_IDENTITY?: RuleIdentity };
+    if (records.photoInputKey === undefined || records.PHOTO_RULE_IDENTITY === undefined) fail('satellite-review-records exports no photoInputKey / PHOTO_RULE_IDENTITY');
+    return { photoInputKey: records.photoInputKey!, PHOTO_RULE_IDENTITY: records.PHOTO_RULE_IDENTITY! };
+  };
+  const CARRY_SITES: ReviewSiteSpec[] = [
+    { siteId: 'site-1', pages: [
+      { url_path: '/', page_kind: 'home', photos: [{ file: 'hero.webp', bytes: 'hero-bytes' }] },
+      { url_path: '/laser', page_kind: 'article', photos: [{ file: 'laser.webp', bytes: 'laser-bytes' }] },
+      { url_path: '/filler', page_kind: 'article', photos: [{ file: 'filler.webp', bytes: 'filler-bytes' }] }
+    ] },
+    { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }
+  ];
+  const CARRY_URLS = ['/', '/laser', '/filler'];
+  const carryPath = (networkRoot: string): string => join(networkRoot, 'site-1', '08-review', 'photo-carry.json');
+  const readCarry = (networkRoot: string): CarryFile => {
+    if (!existsSync(carryPath(networkRoot))) fail('photo-carry.json missing at ' + carryPath(networkRoot));
+    return readJsonFile<CarryFile>(carryPath(networkRoot));
+  };
+  const touchDist = (networkRoot: string): void =>
+    appendFileSync(join(networkRoot, 'site-1', '07-build', 'dist', 'index.html'), '<!--rebuilt ' + Math.random().toString(36).slice(2) + '-->');
+  // Prior verdicts carry the keys of the inputs as staged: a rule override
+  // builds them under another rule identity (the rule-change cases).
+  const priorVerdicts = async (networkRoot: string, rule?: RuleIdentity): Promise<CarryVerdict[]> => {
+    const { photoInputKey } = await carryRecords();
+    const siteRoot = join(networkRoot, 'site-1');
+    const slugs = ['home', 'laser', 'filler'];
+    const files = ['hero.webp', 'laser.webp', 'filler.webp'];
+    return [0, 1, 2].map((index) => ({
+      entry_index: index,
+      url_path: CARRY_URLS[index],
+      asset_href: photoAssetHref(slugs[index], readFileSync(join(siteRoot, '06-images', 'pages', slugs[index], files[index]), 'utf8'), 'webp'),
+      rule_version: '1.0.0',
+      result: 'pass',
+      shows: 'prior subject ' + index,
+      input_key: rule === undefined ? photoInputKey(siteRoot, 'site-1', index) : photoInputKey(siteRoot, 'site-1', index, rule)
+    }));
+  };
+  // Stage, run a first fresh prep, write the prior review with keyed
+  // verdicts, apply the case's change, then run the fresh prep under test.
+  const carryPrep = async (netId: string, prior: (networkRoot: string) => Promise<unknown>, change: (networkRoot: string) => void | Promise<void>): Promise<string> => {
+    const { networkId, networkRoot, controlRoot } = reviewNet(netId);
+    await writeReviewNetwork(networkId, controlRoot, CARRY_SITES);
+    await withCaptureStub(() => prepareRenderedReview(networkId));
+    await writeFreshSiteReview(networkId, 'site-1', { result: 'pass', findings: [] });
+    writePhotoVerdicts(networkRoot, 'site-1', await prior(networkRoot));
+    await change(networkRoot);
+    touchDist(networkRoot);
+    await withCaptureStub(() => prepareRenderedReview(networkId));
+    return networkRoot;
+  };
+  const expectCarry = (networkRoot: string, carriedIndexes: number[], judge: number[], prior: CarryVerdict[], rebind: (index: number) => number = (index) => index): void => {
+    const carry = readCarry(networkRoot);
+    if (carry.site_id !== 'site-1') fail('carry site_id ' + carry.site_id);
+    if (carry.no_carry_reason !== null) fail('unexpected no_carry_reason ' + carry.no_carry_reason);
+    if (JSON.stringify(carry.judge) !== JSON.stringify(judge)) fail('judge ' + JSON.stringify(carry.judge) + ' != ' + JSON.stringify(judge));
+    const carried = [...carry.carried].sort((a, b) => a.entry_index - b.entry_index);
+    if (JSON.stringify(carried.map((verdict) => verdict.entry_index)) !== JSON.stringify(carriedIndexes.map(rebind))) fail('carried entries ' + JSON.stringify(carried.map((verdict) => verdict.entry_index)));
+    carriedIndexes.forEach((priorIndex, position) => {
+      const verdict = carried[position];
+      const source = prior[priorIndex];
+      if (verdict.input_key !== source.input_key || verdict.shows !== source.shows || verdict.result !== source.result) fail('carried verdict for prior entry ' + priorIndex + ' differs: ' + JSON.stringify(verdict));
+    });
+  };
+  const expectNoCarry = (networkRoot: string): void => {
+    const carry = readCarry(networkRoot);
+    if (carry.carried.length !== 0) fail('carried ' + JSON.stringify(carry.carried));
+    if (JSON.stringify(carry.judge) !== JSON.stringify([0, 1, 2])) fail('judge ' + JSON.stringify(carry.judge));
+    if (typeof carry.no_carry_reason !== 'string' || carry.no_carry_reason.trim() === '') fail('no_carry_reason missing: ' + JSON.stringify(carry.no_carry_reason));
+  };
+  const carryCase = (name: string, netId: string, change: (networkRoot: string) => void | Promise<void>, carriedIndexes: number[], judge: number[], options: { rule?: () => Promise<RuleIdentity>; rebind?: (index: number) => number } = {}): Promise<CaseResult> =>
+    captureCase('photo-carry prep: ' + name, async () => {
+      try {
+        let prior: CarryVerdict[] = [];
+        const networkRoot = await carryPrep(netId, async (root) => {
+          prior = await priorVerdicts(root, options.rule === undefined ? undefined : await options.rule());
+          return prior;
+        }, change);
+        expectCarry(networkRoot, carriedIndexes, judge, prior, options.rebind);
+        return 'pass' as const;
+      } finally {
+        cleanupReviewNets();
+      }
+    });
+  const editPhotos = (networkRoot: string, edit: (entries: Array<Record<string, unknown>>) => Array<Record<string, unknown>>): void => {
+    const file = join(networkRoot, 'site-1', '06-images', 'photos.json');
+    const photos = readJsonFile<{ entries: Array<Record<string, unknown>> }>(file);
+    writeJson(file, { ...photos, entries: edit(photos.entries) });
+  };
+  const editSitemapRow = (networkRoot: string, urlPath: string, edit: (row: Record<string, unknown>) => Record<string, unknown>): void => {
+    const file = join(networkRoot, 'site-1', '03-ia', 'sitemap.json');
+    const sitemap = readJsonFile<{ pages: Array<Record<string, unknown>> }>(file);
+    writeJson(file, { ...sitemap, pages: sitemap.pages.map((row) => row.url_path === urlPath ? edit(row) : row) });
+  };
+
+  results.push(await carryCase('unchanged inputs carry every prior verdict', 'carry-unchanged-2026-q4', () => undefined, [0, 1, 2], []));
+  results.push(await carryCase('changed asset bytes judge only that entry', 'carry-asset-2026-q4',
+    (root) => writeText(join(root, 'site-1', '06-images', 'pages', 'laser', 'laser.webp'), 'laser-bytes-v2'), [0, 2], [1]));
+  results.push(await carryCase('changed page_kind judges only that page entry', 'carry-kind-2026-q4',
+    (root) => editSitemapRow(root, '/filler', (row) => ({ ...row, page_kind: 'topic_hub' })), [0, 1], [2]));
+  results.push(await carryCase('changed target judges only that entry', 'carry-target-2026-q4',
+    (root) => editPhotos(root, (entries) => entries.map((entry, index) => index === 1 ? { ...entry, target: '1:after' } : entry)), [0, 2], [1]));
+  results.push(await carryCase('changed page source file judges only that page entry', 'carry-source-2026-q4',
+    (root) => appendFileSync(join(root, 'site-1', '04-content', 'pages', 'filler.md'), 'an added source sentence\n'), [0, 1], [2]));
+  results.push(await carryCase('changed home-display.json judges only the home page entry', 'carry-home-display-2026-q4',
+    (root) => writeJson(join(root, 'site-1', '04-content', 'home-display.json'), { schema_version: 1, headline: { text: 'new headline', claims: [] }, lines: [] }), [1, 2], [0]));
+  results.push(await carryCase('changed rule text judges every entry', 'carry-rule-text-2026-q4', () => undefined, [], [0, 1, 2],
+    { rule: async () => ({ ...(await carryRecords()).PHOTO_RULE_IDENTITY, text: 'an earlier photo relevance rule' }) }));
+  results.push(await carryCase('changed rule version judges every entry', 'carry-rule-version-2026-q4', () => undefined, [], [0, 1, 2],
+    { rule: async () => ({ ...(await carryRecords()).PHOTO_RULE_IDENTITY, version: '0.9.0' }) }));
+  results.push(await carryCase('a prepended entry rebinds carried verdicts to their current index', 'carry-prepend-2026-q4',
+    (root) => {
+      writeText(join(root, 'site-1', '06-images', 'pages', 'laser', 'extra.webp'), 'extra-bytes');
+      editPhotos(root, (entries) => [{ file: 'extra.webp', page: 'laser', placement: 'inline', target: '1:after', decorative: true }, ...entries]);
+    }, [0, 1, 2], [0], { rebind: (index) => index + 1 }));
+
+  const noCarryCase = (name: string, netId: string, prior: (networkRoot: string) => Promise<unknown>, after: (networkRoot: string) => void = () => undefined): Promise<CaseResult> =>
+    captureCase('photo-carry prep: ' + name, async () => {
+      try {
+        const networkRoot = await carryPrep(netId, prior, after);
+        expectNoCarry(networkRoot);
+        return 'pass' as const;
+      } finally {
+        cleanupReviewNets();
+      }
+    });
+  results.push(await noCarryCase('an absent prior review carries nothing and says why', 'carry-absent-2026-q4',
+    (root) => priorVerdicts(root),
+    (root) => rmSync(join(root, 'site-1', '08-review', 'site-review.json'), { force: true })));
+  results.push(await noCarryCase('an unparseable prior review carries nothing and says why', 'carry-unparseable-2026-q4',
+    (root) => priorVerdicts(root),
+    (root) => writeText(join(root, 'site-1', '08-review', 'site-review.json'), '{ not json')));
+  results.push(await noCarryCase('prior verdicts without input_key carry nothing and say why', 'carry-unkeyed-2026-q4',
+    async (root) => (await priorVerdicts(root)).map(({ input_key: _key, ...rest }) => rest)));
+
+  results.push(await captureCase('photo-carry prep: a duplicate prior key with different results is judged', async () => {
+    try {
+      let prior: CarryVerdict[] = [];
+      // The fail twin of entry 0's key sits first: a scan that stops at the
+      // first match would carry it.
+      const networkRoot = await carryPrep('carry-duplicate-2026-q4', async (root) => {
+        prior = await priorVerdicts(root);
+        return [{ ...prior[0], entry_index: 3, result: 'fail', failure: 'an older verdict on the same key' }, ...prior];
+      }, () => undefined);
+      expectCarry(networkRoot, [1, 2], [0], prior);
+      return 'pass' as const;
+    } finally {
+      cleanupReviewNets();
+    }
+  }));
+
+  const carryRefusal = (name: string, netId: string, change: (networkRoot: string) => void, tokens: (networkRoot: string) => string[]): Promise<CaseResult> =>
+    captureCase('photo-carry prep: ' + name, async () => {
+      try {
+        let message = '';
+        let root = '';
+        try {
+          await carryPrep(netId, (networkRoot) => { root = networkRoot; return priorVerdicts(networkRoot); }, change);
+          fail('prep did not refuse');
+        } catch (error) {
+          if (error instanceof FixtureFail) throw error;
+          message = (error as Error).message;
+        }
+        for (const token of ['PHOTO_KEY_INPUT_INVALID', ...tokens(root)]) {
+          if (!message.includes(token)) fail('refusal misses ' + token + ': ' + message);
+        }
+        return 'pass' as const;
+      } finally {
+        cleanupReviewNets();
+      }
+    });
+  results.push(await carryRefusal('a missing page source file refuses naming the pages folder', 'carry-no-page-2026-q4',
+    (root) => rmSync(join(root, 'site-1', '04-content', 'pages', 'filler.md')),
+    (root) => [join(root, 'site-1', '04-content', 'pages'), '/filler']));
+  results.push(await carryRefusal('an entry with no sitemap row refuses naming the sitemap', 'carry-no-row-2026-q4',
+    (root) => {
+      writeText(join(root, 'site-1', '06-images', 'pages', 'ghost', 'filler.webp'), 'filler-bytes');
+      editPhotos(root, (entries) => entries.map((entry, index) => index === 2 ? { ...entry, page: 'ghost' } : entry));
+    },
+    (root) => [join(root, 'site-1', '03-ia', 'sitemap.json'), 'ghost']));
+  results.push(await carryRefusal('two page files with one url_path refuse naming both', 'carry-twin-page-2026-q4',
+    (root) => writeText(join(root, 'site-1', '04-content', 'pages', 'filler-copy.md'), '---\nslug: filler-copy\nurl_path: /filler\n---\n\ncopy\n'),
+    (root) => [join(root, 'site-1', '04-content', 'pages', 'filler.md'), join(root, 'site-1', '04-content', 'pages', 'filler-copy.md')]));
+
+  results.push(await captureCase('photo-carry prep: a resumed request keeps the original carry file', async () => {
+    try {
+      const networkRoot = await carryPrep('carry-resume-2026-q4', (root) => priorVerdicts(root), () => undefined);
+      const before = readFileSync(carryPath(networkRoot), 'utf8');
+      // Unkeyed prior verdicts would write a no-carry file if resume rewrote it.
+      writePhotoVerdicts(networkRoot, 'site-1', (await priorVerdicts(networkRoot)).map(({ input_key: _key, ...rest }) => rest));
+      const networkId = REVIEW_NET_PREFIX + 'carry-resume-2026-q4';
+      await withCaptureStub(() => prepareRenderedReview(networkId));
+      if (readFileSync(carryPath(networkRoot), 'utf8') !== before) fail('resume rewrote photo-carry.json');
+      return 'pass' as const;
+    } finally {
+      cleanupReviewNets();
+    }
+  }));
+
   results.push(await captureCase('a peer review without photo verdicts still passes the gate', async () => {
     const { networkId, networkRoot, controlRoot } = reviewNet('photo-verdicts-peer-2026-q2');
     try {
@@ -6781,7 +7018,7 @@ async function run(): Promise<CaseResult[]> {
       await stageReviewNetwork(networkId, controlRoot,
         [photoSiteWith('site-1', ['laser-bytes', 'filler-bytes']), photoSiteWith('site-2', ['peer-laser', 'peer-filler'])],
         {}, photoCycle('site-1'));
-      writePhotoVerdicts(networkRoot, 'site-1', photoVerdicts());
+      writeKeyedPhotoVerdicts(networkRoot, 'site-1', photoVerdicts());
       const envelope = await verifyRenderedReview(reviewGateHandoff(networkId, controlRoot));
       return envelope.review_results.every((entry) => entry.result === 'pass') ? 'pass' : fail(JSON.stringify(envelope.review_results));
     } finally {

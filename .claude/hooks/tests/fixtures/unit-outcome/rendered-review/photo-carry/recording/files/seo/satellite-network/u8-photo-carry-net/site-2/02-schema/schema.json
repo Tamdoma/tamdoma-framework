@@ -1,0 +1,192 @@
+{
+  "_schema_version": "0.1.0",
+  "site_id": "site-2",
+  "site_type": "partner_business",
+  "_identity_binding_hash": "5583af34996c101e7cf94cf85d1b3922f07426f605325a3d31a4c02d46da341e",
+  "pages": {
+    "index": {
+      "page_kind": "home",
+      "template_id": "partner-business-home",
+      "entities": [
+        "LocalBusiness",
+        "WebPage"
+      ],
+      "payload": [
+        {
+          "@type": "LocalBusiness",
+          "name": "Mesa Ocotillo Plumbing",
+          "telephone": "520-555-0002",
+          "areaServed": "Mesa",
+          "_identity_binding_hash": "5583af34996c101e7cf94cf85d1b3922f07426f605325a3d31a4c02d46da341e"
+        },
+        {
+          "@type": "WebPage",
+          "url": "https://site-2-1.spine.test/",
+          "name": "Plumbers - Mesa Ocotillo Plumbing",
+          "_identity_binding_hash": "5583af34996c101e7cf94cf85d1b3922f07426f605325a3d31a4c02d46da341e"
+        }
+      ]
+    },
+    "mesa-s2-jobs": {
+      "page_kind": "service",
+      "template_id": "partner-business-service",
+      "entities": [
+        "LocalBusiness",
+        "WebPage"
+      ],
+      "payload": [
+        {
+          "@type": "LocalBusiness",
+          "name": "Mesa Ocotillo Plumbing",
+          "telephone": "520-555-0002",
+          "areaServed": "Mesa",
+          "_identity_binding_hash": "5583af34996c101e7cf94cf85d1b3922f07426f605325a3d31a4c02d46da341e"
+        },
+        {
+          "@type": "WebPage",
+          "url": "https://site-2-1.spine.test/mesa-s2-jobs",
+          "name": "Plumbing Services - Mesa Ocotillo Plumbing",
+          "_identity_binding_hash": "5583af34996c101e7cf94cf85d1b3922f07426f605325a3d31a4c02d46da341e"
+        }
+      ]
+    },
+    "mesa-s2-jobs/drain-clear": {
+      "page_kind": "service",
+      "template_id": "partner-business-service",
+      "entities": [
+        "LocalBusiness",
+        "WebPage"
+      ],
+      "payload": [
+        {
+          "@type": "LocalBusiness",
+          "name": "Mesa Ocotillo Plumbing",
+          "telephone": "520-555-0002",
+          "areaServed": "Mesa",
+          "_identity_binding_hash": "5583af34996c101e7cf94cf85d1b3922f07426f605325a3d31a4c02d46da341e"
+        },
+        {
+          "@type": "WebPage",
+          "url": "https://site-2-1.spine.test/mesa-s2-jobs/drain-clear",
+          "name": "Drain Clearing - Mesa Ocotillo Plumbing",
+          "_identity_binding_hash": "5583af34996c101e7cf94cf85d1b3922f07426f605325a3d31a4c02d46da341e"
+        }
+      ]
+    },
+    "mesa-s2-areas": {
+      "page_kind": "geo_cluster",
+      "template_id": "partner-business-service",
+      "entities": [
+        "LocalBusiness",
+        "WebPage"
+      ],
+      "payload": [
+        {
+          "@type": "LocalBusiness",
+          "name": "Mesa Ocotillo Plumbing",
+          "telephone": "520-555-0002",
+          "areaServed": "Mesa",
+          "_identity_binding_hash": "5583af34996c101e7cf94cf85d1b3922f07426f605325a3d31a4c02d46da341e"
+        },
+        {
+          "@type": "WebPage",
+          "url": "https://site-2-1.spine.test/mesa-s2-areas",
+          "name": "Service Areas - Mesa Ocotillo Plumbing",
+          "_identity_binding_hash": "5583af34996c101e7cf94cf85d1b3922f07426f605325a3d31a4c02d46da341e"
+        }
+      ]
+    },
+    "mesa-s2-areas/downtown": {
+      "page_kind": "service_city",
+      "template_id": "partner-business-service-city",
+      "entities": [
+        "LocalBusiness",
+        "WebPage"
+      ],
+      "payload": [
+        {
+          "@type": "LocalBusiness",
+          "name": "Mesa Ocotillo Plumbing",
+          "telephone": "520-555-0002",
+          "areaServed": "Mesa",
+          "_identity_binding_hash": "5583af34996c101e7cf94cf85d1b3922f07426f605325a3d31a4c02d46da341e"
+        },
+        {
+          "@type": "WebPage",
+          "url": "https://site-2-1.spine.test/mesa-s2-areas/downtown",
+          "name": "Downtown Area - Mesa Ocotillo Plumbing",
+          "_identity_binding_hash": "5583af34996c101e7cf94cf85d1b3922f07426f605325a3d31a4c02d46da341e"
+        }
+      ]
+    },
+    "mesa-s2-about": {
+      "page_kind": "about",
+      "template_id": "partner-business-about",
+      "entities": [
+        "LocalBusiness",
+        "WebPage"
+      ],
+      "payload": [
+        {
+          "@type": "LocalBusiness",
+          "name": "Mesa Ocotillo Plumbing",
+          "telephone": "520-555-0002",
+          "areaServed": "Mesa",
+          "_identity_binding_hash": "5583af34996c101e7cf94cf85d1b3922f07426f605325a3d31a4c02d46da341e"
+        },
+        {
+          "@type": "WebPage",
+          "url": "https://site-2-1.spine.test/mesa-s2-about",
+          "name": "About Us - Mesa Ocotillo Plumbing",
+          "_identity_binding_hash": "5583af34996c101e7cf94cf85d1b3922f07426f605325a3d31a4c02d46da341e"
+        }
+      ]
+    },
+    "contact": {
+      "page_kind": "contact",
+      "template_id": "partner-business-contact",
+      "entities": [
+        "LocalBusiness",
+        "WebPage"
+      ],
+      "payload": [
+        {
+          "@type": "LocalBusiness",
+          "name": "Mesa Ocotillo Plumbing",
+          "telephone": "520-555-0002",
+          "areaServed": "Mesa",
+          "_identity_binding_hash": "5583af34996c101e7cf94cf85d1b3922f07426f605325a3d31a4c02d46da341e"
+        },
+        {
+          "@type": "WebPage",
+          "url": "https://site-2-1.spine.test/contact",
+          "name": "Contact - Mesa Ocotillo Plumbing",
+          "_identity_binding_hash": "5583af34996c101e7cf94cf85d1b3922f07426f605325a3d31a4c02d46da341e"
+        }
+      ]
+    },
+    "contact/thank-you": {
+      "page_kind": "thank_you",
+      "template_id": "partner-business-thank-you",
+      "entities": [
+        "LocalBusiness",
+        "WebPage"
+      ],
+      "payload": [
+        {
+          "@type": "LocalBusiness",
+          "name": "Mesa Ocotillo Plumbing",
+          "telephone": "520-555-0002",
+          "areaServed": "Mesa",
+          "_identity_binding_hash": "5583af34996c101e7cf94cf85d1b3922f07426f605325a3d31a4c02d46da341e"
+        },
+        {
+          "@type": "WebPage",
+          "url": "https://site-2-1.spine.test/contact/thank-you",
+          "name": "Thank You - Mesa Ocotillo Plumbing",
+          "_identity_binding_hash": "5583af34996c101e7cf94cf85d1b3922f07426f605325a3d31a4c02d46da341e"
+        }
+      ]
+    }
+  }
+}

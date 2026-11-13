@@ -1,0 +1,94 @@
+{
+  "kind": "rendered-review",
+  "worker": "test-rendered-satellite-batch",
+  "slot": "meta-batch-slot-1",
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "low",
+    "Invoke the Skill tool with skill \"meta-batch-slot-1\" and args \".temp/unit-outcome-proof/handoffs/rendered-review.json\". Then stop.",
+    "--allowedTools",
+    "Skill"
+  ],
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+  "claude_version": "2.1.322",
+  "session_id": "6140914f-7a66-475f-90be-79966577413e",
+  "started_at": "2026-11-12T22:30:45.063Z",
+  "finished_at": "2026-11-12T22:32:29.211Z",
+  "wall_seconds": 104.15,
+  "dispatch": {
+    "session_id": "6140914f-7a66-475f-90be-79966577413e",
+    "skill": "meta-batch-slot-1",
+    "handoff_path": ".temp/unit-outcome-proof/handoffs/rendered-review.json",
+    "tool_use_id": "toolu_01G7ZajnFYGP8vXjHNCoKciW",
+    "agent_id": "ab0409bdfd061508d",
+    "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/6140914f-7a66-475f-90be-79966577413e/subagents/agent-ab0409bdfd061508d.jsonl",
+    "dispatched_at": "2026-11-12T22:30:47.126Z",
+    "stopped_at": "2026-11-12T22:32:25.216Z"
+  },
+  "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-11-12-unit-outcome-rendered-review-r1-b1.md",
+  "log_sha256": "7989db1b1559c1b5869b7bc948f5d41eaa3876858d2ddbc11c74b6e978ec25fe",
+  "facts": {
+    "skill": "test-rendered-satellite-batch",
+    "outcome": "DONE",
+    "coverage": {
+      "kind": "complete"
+    },
+    "units": [
+      {
+        "unit_id": "site-1",
+        "result": "done",
+        "outputs": [
+          "seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json"
+        ],
+        "findings": [
+          "photo: entry 2 on /tucson-s1-jobs is absolutely positioned at z-index 50 and covers body text at 360 and 1440 (P1 fail)",
+          "photo verdict fail: entry 1 on /tucson-s1-jobs/drain-clear shows a beach runner, not drain clearing"
+        ]
+      }
+    ],
+    "inventory": [
+      "seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json"
+    ],
+    "local_plans": []
+  },
+  "facts_error": null,
+  "dispositions": [
+    {
+      "unit_id": "site-1",
+      "kind": "rendered-review",
+      "disposition": "complete",
+      "request_id": "sha256:0eb9bcd6d3db8e7c0601abfdae768cc186d69c6f4e98d662c3f847d3d0680cdc",
+      "attempt_id": "unit-outcome-rendered-review-r1-b1",
+      "artifact_revision": {
+        "/seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json": "c6b9823e0b3f750dd9f8d097449171ce7126d70108fd6cf00c64bad57a8892f9",
+        "seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json": "c6b9823e0b3f750dd9f8d097449171ce7126d70108fd6cf00c64bad57a8892f9"
+      },
+      "input_revision": "sha256:b8ab3115c92480ce8932c6a7bd6d0ea80c1a1ed9e08dcf2a402987dd2e9af9a0",
+      "evidence": {
+        "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-11-12-unit-outcome-rendered-review-r1-b1.md",
+        "result": "done",
+        "outputs": [
+          "seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json"
+        ],
+        "findings": [
+          "photo: entry 2 on /tucson-s1-jobs is absolutely positioned at z-index 50 and covers body text at 360 and 1440 (P1 fail)",
+          "photo verdict fail: entry 1 on /tucson-s1-jobs/drain-clear shows a beach runner, not drain clearing"
+        ]
+      },
+      "recorded_at": "2026-11-12T22:32:29.181Z",
+      "log_fingerprint": "7989db1b1559c1b5869b7bc948f5d41eaa3876858d2ddbc11c74b6e978ec25fe"
+    }
+  ],
+  "eval_error": null,
+  "model": "claude-opus-5-5",
+  "effort": "medium",
+  "date": "2026-11-12",
+  "capture_command": "bun .claude/workflow/scripts/run-unit-outcome-proof.ts --kind rendered-review --case /home/ivan/.akrogon/worktrees/framework/photo-verdict-carry/.claude/hooks/tests/fixtures/unit-outcome/rendered-review/photo-carry/case",
+  "source_revision": "f252d0ab9a08709e024772e56922aea3b7472387"
+}

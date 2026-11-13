@@ -18,7 +18,8 @@
 //   sites/<id>/{01-persona,02-schema,03-ia,04-content,05-design-system,06-images}/
 //                          optional, copied verbatim
 //   sites/<id>/08-review/capture/{manifest.json,*.png,*.json}
-//   sites/<id>/08-review/prior-review.json           optional; seeds site-review.json
+//   sites/<id>/08-review/prior-review.json           optional; seeds site-review.json,
+//                          photo verdict input_keys rebound to the seeded site
 
 import * as crypto from 'crypto';
 import * as fs from 'fs';
@@ -26,7 +27,11 @@ import * as path from 'path';
 import { load as loadYaml } from 'js-yaml';
 import { treeHashSync } from '../../../skills/_shared/libraries/tree-hash';
 import {
+  buildPhotoCarry,
   parseSiteReviewValue,
+  parsePhotoCarry,
+  photoCarryPath,
+  photoInputKey,
   type SiteReview,
 } from '../../../skills/_shared/libraries/satellite-review-records';
 
@@ -357,7 +362,8 @@ const seedSite = (consumerRoot: string, siteRel: string, siteId: string, caseDir
 };
 
 // Seeds one site's prior-review.json as its 08-review/site-review.json with
-// every stored hash rebound to the seeded values; absent prior stays absent.
+// every stored hash and photo verdict input_key rebound to the seeded values;
+// absent prior stays absent.
 const seedPriorReview = (
   consumerRoot: string,
   siteRel: string,
@@ -371,6 +377,13 @@ const seedPriorReview = (
   prior.build_record_hash = sha256File(buildRecordPath);
   prior.dist_tree_hash = fs.existsSync(distPath) ? treeHashSync(distPath, []) : EMPTY_SHA256;
   prior.capture_manifest_hash = peerHashes.get(siteId) as string;
+  const siteRoot = path.join(consumerRoot, siteRel);
+  if (Array.isArray(prior.photos)) {
+    prior.photos = (prior.photos as JsonRecord[]).map((verdict) => ({
+      ...verdict,
+      input_key: photoInputKey(siteRoot, siteId, verdict.entry_index as number),
+    }));
+  }
   // The records module's own parser is the schema check; it throws on a
   // seeded review the writer would refuse.
   const parsed: SiteReview = parseSiteReviewValue(JSON.parse(JSON.stringify(prior)));
@@ -412,6 +425,13 @@ export function seedRenderedReviewCase(consumerRoot: string, kase: RenderedRevie
     if (fs.existsSync(priorPath)) {
       seedPriorReview(consumerRoot, `${networkRel}/${siteId}`, siteId, priorPath, peerHashes);
     }
+  }
+
+  const reviewedRoot = path.join(consumerRoot, networkRel, kase.reviewed);
+  if (fs.existsSync(path.join(reviewedRoot, '06-images/photos.json'))) {
+    writeJson(photoCarryPath(reviewedRoot), buildPhotoCarry(reviewedRoot, kase.reviewed));
+    // The records module's own parser is the carry schema check.
+    parsePhotoCarry(reviewedRoot);
   }
 
   return { networkRel, reviewDirRel, reviewedRel: `${networkRel}/${kase.reviewed}` };

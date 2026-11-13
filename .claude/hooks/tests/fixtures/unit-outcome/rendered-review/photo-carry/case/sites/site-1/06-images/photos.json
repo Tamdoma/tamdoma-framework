@@ -1,0 +1,30 @@
+{
+  "_schema_version": "1.0.0",
+  "entries": [
+    {
+      "file": "reader-scene.webp",
+      "page": "index",
+      "placement": "hero-image",
+      "target": "hero",
+      "decorative": false,
+      "alt": "A person reading at a table"
+    },
+    {
+      "file": "beach-runner.webp",
+      "page": "drain-clear",
+      "placement": "inline",
+      "target": "0:after",
+      "decorative": false,
+      "alt": "A runner on a beach"
+    },
+    {
+      "file": "pipe-wrench.webp",
+      "page": "tucson-s1-jobs",
+      "placement": "inline",
+      "target": "0:after",
+      "decorative": false,
+      "alt": "A tool on a pipe fitting"
+    }
+  ],
+  "_content_hashes": {}
+}
