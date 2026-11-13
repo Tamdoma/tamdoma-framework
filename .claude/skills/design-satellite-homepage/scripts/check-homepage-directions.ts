@@ -87,7 +87,17 @@ export function validateHomepageDirections(
 	const configSites = config.sites ?? [];
 
 	const configIds = new Set(configSites.map((site) => site.site_id));
-	const directionIds = new Set(entries.map((entry) => entry.site_id));
+	const directionIds = new Set<string>();
+	// A configured site_id seen again adds one violation per extra row
+	// (directions-repeat-refusal D1); unconfigured ids keep only their
+	// unknown-site line below — "keep one row" is wrong advice for a site
+	// that should have no row.
+	for (const entry of entries) {
+		if (directionIds.has(entry.site_id) && configIds.has(entry.site_id)) {
+			violations.push('site ' + entry.site_id + ' is listed more than once; delete the extra row so one complete row remains');
+		}
+		directionIds.add(entry.site_id);
+	}
 	for (const id of directionIds) {
 		if (!configIds.has(id)) violations.push('direction for unknown site ' + id);
 	}

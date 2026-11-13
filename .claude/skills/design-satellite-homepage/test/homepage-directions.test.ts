@@ -540,4 +540,97 @@ describe("check-homepage-directions", () => {
 			}
 		});
 	});
+
+	describe("repeated site rows", () => {
+		test("refuses two otherwise valid rows for one configured site, naming the site and the one-row remedy", () => {
+			// directions-repeat-refusal criterion 1: a repeat is a coverage
+			// violation, so the file is otherwise complete. The two site-1 rows
+			// are not adjacent — a scan that only compares neighboring rows
+			// never sees the repeat.
+			const { dir, directionsPath, configPath, networkRoot } = setup([
+				entry("site-1", "mid-century editorial restraint"),
+				entry("site-2", "brutalist typographic posters"),
+				entry("site-1", "a revised direction for the same site"),
+			]);
+			try {
+				const result = run([directionsPath, configPath, networkRoot]);
+				expect(result.status).toBe(1);
+				// One line names the site and the remedy — delete a row so one
+				// complete row remains (design L3: no sentence pin).
+				const line = result.out.split("\n").find((candidate) =>
+					candidate.includes("site-1") && /one (complete )?row/i.test(candidate) && /delet|remov/i.test(candidate)
+				);
+				expect(line, result.out).toBeDefined();
+			} finally {
+				rmSync(dir, { recursive: true });
+			}
+		});
+
+		test("lists a repeat and a missing site in one refusal", () => {
+			// directions-repeat-refusal criterion 4: the refusal is per site and
+			// collected — a row count alone would not see the missing site.
+			const { dir, directionsPath, configPath, networkRoot } = setup(
+				[
+					entry("site-1", "mid-century editorial restraint"),
+					entry("site-3", "a different site-3 direction", {}, { lockup: "separate", pinning: "static" }),
+					entry("site-1", "a revised direction for the same site"),
+				],
+				{
+					"site-1": SITE_KINDS["site-1"],
+					"site-2": SITE_KINDS["site-2"],
+					"site-3": ["home", "contact"],
+				},
+			);
+			try {
+				const result = run([directionsPath, configPath, networkRoot]);
+				expect(result.status).toBe(1);
+				const line = result.out.split("\n").find((candidate) =>
+					candidate.includes("site-1") && /one (complete )?row/i.test(candidate)
+				);
+				expect(line, result.out).toBeDefined();
+				expect(result.out).toContain("missing direction for site site-2");
+			} finally {
+				rmSync(dir, { recursive: true });
+			}
+		});
+
+		test("a repeated site the config does not list keeps only its unknown-site line", () => {
+			// directions-repeat-refusal D3 (scope): "keep one row" is wrong
+			// advice for a site that should have no row, so the repeat line is
+			// for configured sites only.
+			const { dir, directionsPath, configPath, networkRoot } = setup(
+				[
+					entry("ghost-1", "one direction"),
+					entry("ghost-1", "another direction"),
+					entry("site-1", "mid-century editorial restraint"),
+				],
+				{ "site-1": SITE_KINDS["site-1"] },
+			);
+			try {
+				const result = run([directionsPath, configPath, networkRoot]);
+				expect(result.status).toBe(1);
+				const lines = result.out.split("\n").filter((line) => line.length > 0);
+				expect(lines).toEqual([`${directionsPath}: direction for unknown site ghost-1`]);
+			} finally {
+				rmSync(dir, { recursive: true });
+			}
+		});
+
+		test("one complete row per configured site passes in any row order", () => {
+			// directions-repeat-refusal criterion 3: the check ignores row
+			// order; the committed chain plan's pass is already proven by the
+			// spine case over the fixture.
+			for (const rows of [
+				[entry("site-1", "mid-century editorial restraint"), entry("site-2", "brutalist typographic posters")],
+				[entry("site-2", "brutalist typographic posters"), entry("site-1", "mid-century editorial restraint")],
+			]) {
+				const { dir, directionsPath, configPath, networkRoot } = setup(rows);
+				try {
+					expect(run([directionsPath, configPath, networkRoot]).status).toBe(0);
+				} finally {
+					rmSync(dir, { recursive: true });
+				}
+			}
+		});
+	});
 });
