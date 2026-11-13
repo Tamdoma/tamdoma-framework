@@ -11,10 +11,13 @@ import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { publishRelease } from "./release-publisher";
+import { RELEASE_DROPS } from "../scripts/release-build";
+import { RESERVED_PATHS } from "../scripts/run-factory-update";
 import { GITIGNORE_MARKERS, SHARED_ROOT_PATHS } from "../scripts/root-files";
 import { fileURLToPath } from "node:url";
 
 export { publishRelease };
+export { RESERVED_PATHS };
 
 const NL = String.fromCharCode(10);
 const NUL = String.fromCharCode(0);
@@ -408,3 +411,38 @@ if (!existsSync(RUNNER_PATH)) {
 if (!existsSync(GENESIS_RUNNER_PATH)) {
   throw new Error("genesis runner not found at " + GENESIS_RUNNER_PATH);
 }
+
+// --- Live-tree fixtures (D1, D2): --shared clones of this worktree copy no
+// objects, and the fixture release drops the updater's reserved record on
+// top of RELEASE_DROPS so a consumer-shaped clone publishes cleanly. ---
+
+export class FixtureSkip extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "FixtureSkip";
+  }
+}
+
+export const cloneShared = (src: string, dest: string): void => {
+  mkdirSync(path.dirname(dest), { recursive: true });
+  git(path.dirname(dest), ["clone", "-q", "--shared", "--no-checkout", src, dest]);
+};
+
+export const cloneSharedFramework = (frameworkDir: string, checkout: string): void => {
+  cloneShared(WORKTREE_ROOT, frameworkDir);
+  configRepo(frameworkDir);
+  git(frameworkDir, ["checkout", "-qB", "main", checkout]);
+};
+
+export const publishFixtureRelease = (dir: string): string => {
+  return publishRelease(dir, { drops: [...RELEASE_DROPS, ...RESERVED_PATHS] });
+};
+
+export const requirePinned = (dir: string, commits: readonly string[]): void => {
+  for (const sha of commits) {
+    const probe: GitTryResult = gitTry(dir, ["cat-file", "-e", sha + "^{commit}"]);
+    if (!probe.ok) {
+      throw new FixtureSkip("pinned commit absent: " + sha);
+    }
+  }
+};

@@ -13,6 +13,8 @@ const PUSH_BLOCK_URL: string = "no_push://tamdomasource";
 const DEFAULT_REF: string = "tamdomasource/release";
 const REMOTE_NAME: string = "tamdomasource";
 const MARKER_PATH: string = ".claude/installed-release";
+// Single reserved-path record: isProtected/reservedPaths and the fixture publisher read it.
+export const RESERVED_PATHS: readonly string[] = [MARKER_PATH, ".spec", "issues"];
 const RELEASE_GENESIS: string = "b8026b2b444f4c860851be637ad91b706f0a4ac7";
 const SEED_LINE: string = "Run /seed-issue with the diff, then rerun with --overwrite";
 const RECOVERY_COMMAND: string = "git diff --cached --name-only -z | git --literal-pathspecs restore --source=HEAD --staged --worktree --pathspec-from-file=- --pathspec-file-nul";
@@ -299,7 +301,7 @@ const isProtected = (p: string, excluded: ReadonlySet<string>): boolean => {
     return true;
   }
   const top: string = topSegment(p);
-  return top === ".spec" || top === "issues" || excluded.has(p);
+  return RESERVED_PATHS.indexOf(top) !== -1 || excluded.has(p);
 };
 const reservedPaths = (tree: Tree): Set<string> => {
   const found: Set<string> = new Set<string>();
@@ -309,7 +311,7 @@ const reservedPaths = (tree: Tree): Set<string> => {
       continue;
     }
     const top: string = topSegment(p);
-    if (top === ".spec" || top === "issues") {
+    if (RESERVED_PATHS.indexOf(top) !== -1) {
       found.add(top);
     }
   }
