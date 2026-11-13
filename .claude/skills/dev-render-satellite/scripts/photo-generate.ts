@@ -289,6 +289,32 @@ interface ApiCall {
 	error?: Error;
 }
 
+/**
+ * Codes that prove the connection never established, so the request could
+ * not have been sent and is safe to retry. Every other fetch rejection —
+ * including ECONNRESET/EPIPE/socket codes, which on a refused connect are
+ * rare next to a plain post-send drop — is ambiguous about whether the POST
+ * left the client and records uncertain, never retried (design D5/D6).
+ */
+const CONNECT_PHASE_CODES = new Set([
+	"ECONNREFUSED",
+	"ENOTFOUND",
+	"EAI_AGAIN",
+	"EHOSTUNREACH",
+	"ENETUNREACH",
+	"UND_ERR_CONNECT_TIMEOUT",
+]);
+
+/** Extract the transport code from a rejected fetch: cause.code (undici), error.code, or the message's leading token (Bun prints "ECONNRESET: ..." / Node "getaddrinfo ENOTFOUND ..."). */
+function transportCode(error: Error): string | null {
+	const cause = (error as { cause?: { code?: unknown } }).cause;
+	if (typeof cause?.code === "string" && cause.code.length > 0) return cause.code;
+	const own = (error as { code?: unknown }).code;
+	if (typeof own === "string" && own.length > 0) return own;
+	const leading = error.message.match(/^([A-Z_]+):/) ?? error.message.match(/\b(getaddrinfo\s+)?([A-Z][A-Z_]+)\b/);
+	return leading ? (leading[2] ?? leading[1] ?? null) : null;
+}
+
 async function sendOnce(
 	fetchImpl: FetchLike,
 	key: string,
@@ -319,7 +345,11 @@ async function sendOnce(
 		if (err.name === "AbortError" || err.name === "TimeoutError") {
 			return { kind: "postsend", error: err };
 		}
-		return { kind: "presend", error: err };
+		const code = transportCode(err);
+		if (code !== null && CONNECT_PHASE_CODES.has(code)) {
+			return { kind: "presend", error: err };
+		}
+		return { kind: "postsend", error: err };
 	}
 	let text: string;
 	try {
