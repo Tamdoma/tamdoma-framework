@@ -110,7 +110,6 @@ export const buildDeployedRedirectRequests = (input: {
       requests.push({ url: `https://${input.canonical_host}${form}`, row_source: source, disposition: entry.disposition, kind: "row" });
     }
   }
-  if (input.declared_hosts.length === 0) return requests;
   const sample = sampleRedirectRow(input.map);
   const samplePath = sample === undefined ? undefined : normalizePath(sample.source);
   const hostForms: Array<{ host: string; path: string; row_source: string }> = [
