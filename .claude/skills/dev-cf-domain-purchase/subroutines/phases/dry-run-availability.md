@@ -23,12 +23,24 @@ inputs:
     - dry-run-availability
     - account-status-report
     description: Top-level mode when local planning is delegated.
+  - key: site_id
+    type: string
+    description: Single site id to scope the check.
 ---
 
 # Dry-Run Availability
 
-An early, non-billing check. For every site on the ledger's purchase surface (`sitesNeedingPurchase`), POST `result.domains[]` domain-checks against the site's assigned account and evaluate `assertPlannedDomainRegistrable` with the network's expected currency — the same registrable step the purchase command runs, so a name that would halt at buy time surfaces here first.
+An early, non-billing check. Run the manual check entry over the handoff:
 
-- Write one dry-run purchase log per site to `<site>/08-domain/purchase_log.dry-run-availability.json` (never `purchase_log.json`; the live file belongs to the billing path). Record each entry's `name`, `registrable`, `tier`, `reason`, and `pricing` exactly as the reply carries them.
-- No approval, no caps, no registration POST, no ledger or index write, no lock.
-- An unreadable reply records `CF_REPLY_UNREADABLE` for that site and the run continues; a non-registrable, non-standard-tier, unpriced, or wrong-currency name records the same `PLANNED_DOMAIN_UNAVAILABLE` / `CF_BILLING_CURRENCY_MISMATCH` outcome the command would throw.
+```bash
+bun --env-file=<framework>/.env --env-file=.env --env-file=.env.local .claude/skills/dev-cf-domain-purchase/scripts/check-domains.ts <handoff.json>
+```
+
+The env files supply the per-account `CF_<acct8>_API_TOKEN` Registrar tokens; a later file wins over an earlier one and a missing file is skipped.
+
+The script reads `inputs.network_config_path`, `inputs.ledger_path`, `inputs.network_root`, and the optional `inputs.site_id` to scope one site; `outputs.log_path` is optional and writes log facts when present.
+
+For every site on the ledger's purchase surface without a live `08-domain/purchase_log.json`, the check reads the account's Registrar token, POSTs `result.domains[]` domain-checks against the site's assigned account in batches of 20 new-mode names, and evaluates `assertPlannedDomainRegistrable` — the same registrable step the purchase command runs, so a name that would halt at buy time surfaces here first. It prints each verified name with its recorded price and every problem line.
+
+- Verified names print as `<name> <price> <currency>`; problems name the site or domain, the reason, and the next step. A missing token names its env var, account label and served sites; a rejected or unverifiable name notes that no supported rename exists for an existing ledger and names the Off route.
+- No approval, no caps, no registration POST, no lock, and no file writes: the check is read-only and sets exit code 1 when any problem is reported.

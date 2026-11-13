@@ -68,7 +68,7 @@ routes:
 
 Buy and verify one Cloudflare Registrar domain per satellite-network site using the Cloudflare account already assigned to host that site. The skill keeps cost-bearing registration behind a parent-recorded operator approval and writes durable purchase artifacts for deploy, status, teardown, and orchestrator consumers. This skill never asks the operator: it reports the approval item or HALTs so the parent can collect it.
 
-Operator setup must be beginner-friendly and repeatable. For every project, generate an operator readiness report from `data/operator-readiness.schema.json`, then use `connectors/browser-automation` for dashboard-only setup that the Cloudflare API cannot verify. Exploratory dashboard automation is recorded as a browser dry run under `.spec/workspaces/<workspace>/browser-automation/runs/<run-id>/`; repeated stable dashboard flows are promoted to project recipes under `.spec/workspaces/<workspace>/browser-automation/recipes/<recipe-id>/`. Do not call raw `blepsis` commands directly as the normal framework path.
+Operator setup must be beginner-friendly and repeatable. For dashboard-only setup that the Cloudflare API cannot verify, use `connectors/browser-automation`. Exploratory dashboard automation is recorded as a browser dry run under `.spec/workspaces/<workspace>/browser-automation/runs/<run-id>/`; repeated stable dashboard flows are promoted to project recipes under `.spec/workspaces/<workspace>/browser-automation/recipes/<recipe-id>/`. Do not call raw `blepsis` commands directly as the normal framework path.
 
 ## Subroutines
 
@@ -77,9 +77,8 @@ Operator setup must be beginner-friendly and repeatable. For every project, gene
 | `phases/per-network` | Run the complete domain-purchase workflow for a network. | A network is approved for domain purchase. | no | network_config_path, ledger_path, network_root | purchase logs, purchase index, domain_ready ledger entries |
 | `phases/per-site` | Resume or repair one site's domain purchase state. | One site needs targeted domain work. | yes | site_id, ledger_path, network_root | site purchase log |
 | `phases/rollback` | Emit manual support-review rollback guidance after a failed purchase. | A purchased domain requires operator cleanup decisions. | yes | purchase_log_path | rollback report |
-| `phases/dry-run-availability` | Check planned names against the live domain-check reply without approval, registration, or ledger advancement. | Operators want cost-free availability research. | yes | network_config_path, ledger_path, network_root | dry-run purchase log |
+| `phases/dry-run-availability` | Run `scripts/check-domains.ts` to check planned names against the live domain-check reply without approval, registration, or ledger advancement. | Operators want cost-free availability research. | yes | network_config_path, ledger_path, network_root | verified names and problem lines |
 | `phases/account-status-report` | Read account domains, zones, and homepage signals without mutation. | Operators need account inventory and labeling. | yes | network_config_path | account-status report |
-| `prep/check-availability` | Read the live `result.domains[]` reply and evaluate the registrable step. | A planned name's registrability is needed. | yes | account_id, domain | parsed domain-check entry |
 | `prep/adopt-existing-zone` | Verify and adopt an operator-owned zone on the assigned account without purchase. | A site's `domain.mode` is `existing`. | yes | site_id, network_config_path, ledger_path | purchase log, ledger domain record, domain_ready state |
 | `prep/operator-approve` | Read the gate-recorded purchase approval and enforce recorded spend caps. | Purchase approval is required before billing. | yes | ledger_path | purchase approval |
 | `connectors/cf-zone-list` | List Cloudflare zones for one account with pagination. | Preflight or status reporting needs zone inventory. | yes | account_id | zone list |
@@ -120,7 +119,7 @@ Optional handoff inputs:
 
 ### Step 1: Validate Runtime Boundaries
 
-Verify the network config, ledger, Cloudflare account token environment names, operator readiness report, Browser Core automation plan, and per-account settings exist before mutation. Do not log tokens. Do not use central purchasing-account fields.
+Verify the network config, ledger, Cloudflare account token environment names, and per-account settings exist before mutation. Do not log tokens. Do not use central purchasing-account fields.
 
 For dashboard-only Cloudflare setup, invoke the shared `connectors/browser-automation` subroutine. Use Browser Core through the framework connector, not as a raw subprocess. Legal acceptance, payment-method changes, and the final billable registration POST each require a parent-recorded operator approval; this skill HALTs instead of asking.
 
@@ -136,7 +135,7 @@ Write the execution log exactly to `handoff.outputs.log_path`.
 
 - [ ] Handoff loaded before dispatch.
 - [ ] Explicit subroutine arrays executed exactly in order.
-- [ ] Operator readiness report generated before live Cloudflare checks.
+- [ ] Token-reading script launch lines carry `bun --env-file=<framework>/.env --env-file=.env --env-file=.env.local`.
 - [ ] Browser Core dashboard automation routes through `connectors/browser-automation` or a framework browser recipe, not raw adapter calls.
 - [ ] Account preflight completes before registration.
 - [ ] Availability is re-checked immediately before every registration POST.

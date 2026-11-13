@@ -148,8 +148,7 @@ Immediately before probing, ask the operator one blocking Y/N question:
   **WARN**. The probe never fires.
 - **Prompt unanswerable** (non-interactive run): resolve as declined - record
   `delivery-unverified` and cap at **WARN**. Never assume consent, never hang.
-  This mirrors the `blocked_pending_operator_approval` posture in
-  `.claude/skills/dev-cf-domain-purchase/libraries/domain-purchase-core.ts`.
+  This mirrors the `blocked_pending_operator_approval` posture.
 
 In fallback mode a consented probe still runs as a delivery diagnostic: a
 completed response with the library-defined dropped-empty or spam-rejection

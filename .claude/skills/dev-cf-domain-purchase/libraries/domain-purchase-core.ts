@@ -74,91 +74,6 @@ export interface ZoneRecord {
   modified_on: string | null;
 }
 
-export type ManualConfirmationKey =
-  | 'registrar_enrolled'
-  | 'registrar_tos_accepted'
-  | 'payment_method_attached'
-  | 'whois_privacy_checked';
-
-export interface HostingAccountInput {
-  label: string;
-  account_id: string;
-  token_env: string;
-}
-
-export interface ManualConfirmationInput {
-  key: ManualConfirmationKey;
-  confirmed: boolean;
-}
-
-export interface OperatorReadinessInput {
-  project_id: string;
-  hosting_accounts: HostingAccountInput[];
-  manual_confirmations: ManualConfirmationInput[];
-}
-
-export interface OperatorReadinessAccount {
-  label: string;
-  account_id: string;
-  token_env: string;
-  token_env_set: boolean;
-  missing: string[];
-}
-
-export interface OperatorReadinessReport {
-  _schema_version: '1.0.0';
-  project_id: string;
-  status: 'needs_operator_setup' | 'ready_for_non_billable' | 'ready_for_billable_gate';
-  safe_to_run_non_billable: boolean;
-  safe_to_show_billable_gate: boolean;
-  accounts: OperatorReadinessAccount[];
-  manual_confirmations: ManualConfirmationInput[];
-  operator_manual_actions: string[];
-}
-
-export interface SmokeTestGateInput {
-  domain: string;
-  account_label: string;
-  account_id: string;
-  expected_cost: number;
-  currency: string;
-  expected_duration_minutes: number;
-  max_approved_cost: number;
-  approved: boolean;
-}
-
-export interface SmokeTestGate {
-  domain: string;
-  account_label: string;
-  account_id: string;
-  expected_cost: number;
-  currency: string;
-  expected_duration_minutes: number;
-  max_approved_cost: number;
-  status: 'blocked_pending_operator_approval' | 'blocked_over_cost_cap' | 'approved';
-  safe_to_register: boolean;
-  operator_prompt: string;
-}
-
-export interface BrowserCoreAutomationInput {
-  blepsis_available: boolean;
-  operator_browser_session_available: boolean;
-  dashboard_actions: ManualConfirmationKey[];
-}
-
-export interface BrowserCoreAutomationPlan {
-  _schema_version: '1.0.0';
-  status: 'needs_blepsis_install' | 'needs_operator_browser_session' | 'ready_for_guided_dashboard_automation';
-  framework_entrypoint: 'connectors/browser-automation';
-  proving_path: 'dry_run_then_project_recipe_then_candidate_pack';
-  dry_run_home: string;
-  project_recipe_home: string;
-  canonical_operations: string[];
-  dashboard_actions: ManualConfirmationKey[];
-  operator_oversight_actions: string[];
-  hard_boundaries: string[];
-}
-
 export interface FetchLikeResponse {
   readonly status: number;
   readonly ok: boolean;
@@ -208,7 +123,8 @@ export const HALT_CODES = [
   'PURCHASE_LEGACY_CONTRACT',
   'SATELLITE_ILLEGAL_SITE_TRANSITION',
   'INVALID_HANDOFF',
-  'NETWORK_INCOMPLETE'
+  'NETWORK_INCOMPLETE',
+  'EARLY_CHECK_FAILED'
 ] as const;
 
 export type HaltCode = typeof HALT_CODES[number];
@@ -217,12 +133,6 @@ export interface CfApiRequestOptions {
   maxRetries: number;
   initialBackoffSeconds: number;
   sleep: (milliseconds: number) => Promise<void>;
-}
-
-export interface AccountPreflightResult {
-  account_id: string;
-  ok: boolean;
-  failures: HaltCode[];
 }
 
 export interface PropagationRecord {
@@ -293,100 +203,6 @@ export function sha256Short(value: string): string {
   return createHash('sha256').update(value).digest('hex').slice(0, 16);
 }
 
-export function deriveIdempotencyKey(network_id: string, site_id: string, domain: string, scope: string): string {
-  return sha256Short(`${network_id}|${site_id}|${domain}|${scope}`);
-}
-
-export function buildOperatorReadinessReport(input: OperatorReadinessInput, env: Record<string, string | undefined>): OperatorReadinessReport {
-  const accounts = input.hosting_accounts.map((account) => {
-    const missing = [
-      ...(account.account_id ? [] : ['Add the Cloudflare account id to the project config.']),
-      ...(account.token_env ? [] : ['Add the token environment variable name to the project config.']),
-      ...(account.token_env && env[account.token_env] ? [] : [`Set ${account.token_env || '<missing token_env>'} in the shell before running Cloudflare checks.`])
-    ];
-    return {
-      label: account.label,
-      account_id: account.account_id,
-      token_env: account.token_env,
-      token_env_set: Boolean(account.token_env && env[account.token_env]),
-      missing
-    };
-  });
-  const accountActions = accounts.flatMap((account) => account.missing.map((action) => `${account.label || account.account_id || 'unlabeled account'}: ${action}`));
-  const confirmationActions = input.manual_confirmations
-    .filter((confirmation) => !confirmation.confirmed)
-    .map((confirmation) => manualConfirmationAction(confirmation.key));
-  const safe_to_run_non_billable = accounts.every((account) => account.missing.length === 0);
-  const safe_to_show_billable_gate = safe_to_run_non_billable && confirmationActions.length === 0;
-  const status = safe_to_show_billable_gate ? 'ready_for_billable_gate' : safe_to_run_non_billable ? 'ready_for_non_billable' : 'needs_operator_setup';
-  return {
-    _schema_version: '1.0.0',
-    project_id: input.project_id,
-    status,
-    safe_to_run_non_billable,
-    safe_to_show_billable_gate,
-    accounts,
-    manual_confirmations: input.manual_confirmations,
-    operator_manual_actions: [...accountActions, ...confirmationActions]
-  };
-}
-
-function manualConfirmationAction(key: ManualConfirmationKey): string {
-  const actions: Record<ManualConfirmationKey, string> = {
-    registrar_enrolled: 'Confirm the account is enrolled in Cloudflare Registrar.',
-    registrar_tos_accepted: 'Accept Cloudflare Registrar terms of service in the dashboard if Cloudflare asks for it.',
-    payment_method_attached: 'Attach a default payment method to the Cloudflare account.',
-    whois_privacy_checked: 'Confirm WHOIS privacy/redaction defaults are acceptable for the TLDs in this project.'
-  };
-  return actions[key];
-}
-
-export function buildSmokeTestGate(input: SmokeTestGateInput): SmokeTestGate {
-  const overCap = input.expected_cost > input.max_approved_cost;
-  const status = overCap ? 'blocked_over_cost_cap' : input.approved ? 'approved' : 'blocked_pending_operator_approval';
-  return {
-    domain: input.domain,
-    account_label: input.account_label,
-    account_id: input.account_id,
-    expected_cost: input.expected_cost,
-    currency: input.currency,
-    expected_duration_minutes: input.expected_duration_minutes,
-    max_approved_cost: input.max_approved_cost,
-    status,
-    safe_to_register: status === 'approved',
-    operator_prompt: `Approve one real Cloudflare Registrar purchase for ${input.domain} on ${input.account_label}. Expected charge: ${input.expected_cost} ${input.currency}. Successful registrations are not automatically refundable.`
-  };
-}
-
-export function buildBrowserCoreAutomationPlan(input: BrowserCoreAutomationInput): BrowserCoreAutomationPlan {
-  const status = !input.blepsis_available
-    ? 'needs_blepsis_install'
-    : input.operator_browser_session_available
-      ? 'ready_for_guided_dashboard_automation'
-      : 'needs_operator_browser_session';
-  return {
-    _schema_version: '1.0.0',
-    status,
-    framework_entrypoint: 'connectors/browser-automation',
-    proving_path: 'dry_run_then_project_recipe_then_candidate_pack',
-    dry_run_home: '.spec/workspaces/<workspace>/browser-automation/runs/<run-id>/',
-    project_recipe_home: '.spec/workspaces/<workspace>/browser-automation/recipes/<recipe-id>/',
-    canonical_operations: ['list_tabs', 'open_tab', 'navigate', 'snapshot', 'click', 'type', 'wait_for_selector', 'screenshot'],
-    dashboard_actions: input.dashboard_actions,
-    operator_oversight_actions: [
-      'Keep the Cloudflare dashboard open in a browser with remote debugging enabled.',
-      'Let the agent navigate, inspect, click, and type through connectors/browser-automation for dashboard-only setup.',
-      'Record exploratory dashboard runs as browser dry-run manifests before promoting repeated flows into a project recipe.',
-      'Review the page state before any legal acceptance, payment-method change, or billable registration action.'
-    ],
-    hard_boundaries: [
-      'The agent must not accept legal terms without explicit operator approval.',
-      'The agent must not add or change payment methods without explicit operator approval.',
-      'The agent must not perform the final billable registration POST without the smoke-test gate status approved.'
-    ]
-  };
-}
-
 export function writeAtomic(path: string, content: string): void {
   mkdirSync(dirname(path), { recursive: true });
   const tempPath = `${path}.tmp.${process.pid}.${randomBytes(4).toString('hex')}`;
@@ -398,44 +214,6 @@ export function persistIdempotencyKey(logPath: string, key: string, scope: strin
   const current = existsSync(logPath) ? JSON.parse(readFileSync(logPath, 'utf8')) as Record<string, unknown> : {};
   const idempotency = { ...(current.idempotency as Record<string, string> | undefined), [scope]: key };
   writeAtomic(logPath, stableJson({ ...current, idempotency }));
-}
-
-export function aggregatePreflight(results: AccountPreflightResult[]): Result<AccountPreflightResult[], DomainPurchaseHalt> {
-  const failed = results.filter((result) => !result.ok);
-  if (failed.length === 0) return { ok: true, value: results };
-  return {
-    ok: false,
-    error: new DomainPurchaseHalt('MULTI_ACCOUNT_PREFLIGHT_PARTIAL_FAILURE', 'At least one Cloudflare hosting account failed preflight.', {
-      failed_account_count: failed.length,
-      total_account_count: results.length,
-      failed_accounts: failed.map((result) => result.account_id).join(',')
-    })
-  };
-}
-
-export class AccountSemaphore {
-  private readonly activeByAccount = new Map<string, number>();
-  private readonly maxConcurrent: number;
-
-  constructor(maxConcurrent: number) {
-    this.maxConcurrent = maxConcurrent;
-  }
-
-  acquire(account_id: string): Result<() => void, DomainPurchaseHalt> {
-    const active = this.activeByAccount.get(account_id) || 0;
-    if (active >= this.maxConcurrent) {
-      return { ok: false, error: new DomainPurchaseHalt('CF_HOSTING_ACCOUNT_QUOTA_EXHAUSTED', 'Cloudflare account concurrency quota exhausted.', { account_id }) };
-    }
-    this.activeByAccount.set(account_id, active + 1);
-    return {
-      ok: true,
-      value: () => {
-        const next = (this.activeByAccount.get(account_id) || 1) - 1;
-        if (next === 0) this.activeByAccount.delete(account_id);
-        else this.activeByAccount.set(account_id, next);
-      }
-    };
-  }
 }
 
 export function classifyCloudflareError(account_id: string, endpoint: string, purpose: string, status: number, response_body: string): CfApiError {

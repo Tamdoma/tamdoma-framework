@@ -11,9 +11,7 @@ Minimum operator inputs:
 3. A browser session the agent can inspect through Browser Core when dashboard-only setup is needed.
 4. Explicit approval before legal acceptance, payment-method changes, or any real paid registration.
 
-The agent generates `operator-readiness.json` for every project. Missing account ids, missing token env vars, and human-only Cloudflare confirmations are reported as one beginner-readable checklist instead of failing one item at a time.
-
-Each hosting account still needs these real-world conditions:
+Each hosting account needs these real-world conditions:
 
 1. Create or select the Cloudflare account assigned to the site.
 2. Enroll the account in Cloudflare Registrar.
@@ -52,7 +50,7 @@ Sites with `domain.mode: "existing"` adopt the operator's zone on the assigned a
 
 ## Dry Run
 
-Use dry-run availability to see whether each site's planned domain name is registrable at the recorded standard tier and price without advancing the ledger.
+Use dry-run availability (`phases/dry-run-availability`, `scripts/check-domains.ts`) to see whether each site's planned domain name is registrable at the recorded standard tier and price without advancing the ledger.
 
 ## Approval And Spend
 
