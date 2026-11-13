@@ -482,6 +482,17 @@ test('identical-value inputs collision dedupes cleanly with zero findings', () =
   expect(findings.length === 0, `expected no findings, got ${JSON.stringify(findings, null, 2)}`).toBe(true);
 });
 
+test('contribution target passes when one attaching blueprint holds it and fails when none does', () => {
+  const mixed = fixtureFindings('pass-mixed-attach');
+  expect(mixed.length === 0, `a target phase present in one of two attaching blueprints should produce no findings, got ${JSON.stringify(mixed, null, 2)}`).toBe(true);
+  const absent = fixtureFindings('fail-target-absent');
+  expect(absent.some((finding) => (
+    finding.check === 'subroutine'
+    && finding.field === 'contributions[0].target_phase'
+    && finding.reason.includes('does not exist in attaching blueprint')
+  )), `a target phase absent from every attaching blueprint must still be flagged, got ${JSON.stringify(absent, null, 2)}`).toBe(true);
+});
+
 test('production extension registry and blueprint attach points verify cleanly', () => {
   const findings = collectExtensionVerifyFindings(process.cwd());
   expect(findings.length === 0, `production extension verify findings:${findings.map((finding) => `\n  - ${renderFinding(finding)}`).join('')}`).toBe(true);
