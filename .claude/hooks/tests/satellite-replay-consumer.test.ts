@@ -121,6 +121,24 @@ test('dirty worktree throws stable dirty-worktree error naming status lines', as
   expect(thrown!.message).toContain('package.json');
 });
 
+test('allowDirtySource builds a consumer from a dirty source at committed bytes', async () => {
+  const src = makeSourceRepo();
+  fs.writeFileSync(path.join(src, 'dirty.txt'), 'uncommitted\n');
+  fs.writeFileSync(path.join(src, 'package.json'), '{"name":"mutated"}\n');
+  const shim = makeBunShim();
+  const consumer = await createReplayConsumer(tmpdir('replay-evidence-'), {
+    root: src,
+    allowDirtySource: true,
+    claudeJsonPath: path.join(tmpdir('replay-trust-'), 'claude.json'),
+    env: { ...process.env, PATH: shim.binDir + path.delimiter + process.env.PATH },
+  });
+  expect(consumer.revision).toBe(git(['rev-parse', 'HEAD'], src));
+  expect(fs.readFileSync(path.join(consumer.root, 'package.json'), 'utf8').trim()).toBe(
+    git(['show', 'HEAD:package.json'], src),
+  );
+  expect(fs.existsSync(path.join(consumer.root, 'dirty.txt'))).toBe(false);
+});
+
 test('clean tree materializes HEAD bytes; install ran frozen via PATH shim', async () => {
   const { consumer, src, shim } = await makeCleanConsumer();
   const head = git(['rev-parse', 'HEAD'], src);
