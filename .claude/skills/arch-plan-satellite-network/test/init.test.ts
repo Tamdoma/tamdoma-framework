@@ -824,7 +824,8 @@ test('running init from another cwd yields the same network_key (c4)', async () 
       HOSTING_LEDGER_ORIGIN: 'git@github.com:team/consumer.git',
       HOSTING_LEDGER_SEED: JSON.stringify([
         { account_id: 'a1' }, { account_id: 'a2' }
-      ])
+      ]),
+      INIT_CHECK_FIXTURE: 'ok'
     }
   });
   expect(result.status === 0, 'spawned init should exit 0, got stderr: ' + result.stderr).toBe(true);

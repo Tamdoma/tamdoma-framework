@@ -199,7 +199,7 @@ test('a recorded taken reply halts init; renaming to an available name completes
 
   const okReplies = replyMapFor(FIXTURES, 'domain-check-available.json', ['site-one.early-2026.com', 'site-two.early-2026.com']);
   const { deps: deps2 } = await earlyDeps({ tokens: tokensAll(), replies: okReplies, hosting });
-  const result = await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN }, deps2.deps);
+  const result = await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN }, deps2);
   expect(result === ledgerPath, 'the renamed init completes, got: ' + result).toBe(true);
   const rowsAfterPass = await hosting.assignmentsFor(LEDGER_KEY);
   expect(JSON.stringify(rowsAfterPass.map((row) => [row.site_id, row.account_id]).sort()) === JSON.stringify(rowsAfterHalt.map((row) => [row.site_id, row.account_id]).sort()), 'the rerun adopted the same hosting accounts').toBe(true);
