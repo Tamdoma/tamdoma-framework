@@ -24,7 +24,7 @@ const POSTTOOL_GRACE_MS = 15_000;
 // flush lag. A pretool still missing its posttool past this grace is a
 // blocked or dropped call: skip it instead of burning the child budget.
 
-export interface SkillLaunch { consumer: string; prompt: string; model: string; effort: string; skipPermissions?: boolean; allowedTools?: string[]; env?: Record<string, string> }
+export interface SkillLaunch { consumer: string; prompt: string; model: string; effort: string; skipPermissions?: boolean; allowedTools?: string[]; env?: Record<string, string>; maxBudgetUsd?: string }
 
 export interface SkillDispatchRecord {
   session_id: string; skill: string; handoff_path: string; tool_use_id: string; agent_id: string;
@@ -131,23 +131,29 @@ async function runSession(argv: string[], cwd: string, env?: Record<string, stri
   }
 }
 
-function parseSessionId(stdout: string, exitCode: number, stderr: string): string {
-  let result: { session_id?: string } | null = null;
-  try {
-    result = JSON.parse(stdout) as { session_id?: string };
-  } catch {
-    const lastLine = stdout.split('\n').filter((line) => line.trim() !== '').pop() ?? '';
-    try {
-      result = JSON.parse(lastLine) as { session_id?: string };
-    } catch {
-      result = null;
-    }
+function parseResult(stdout: string): Record<string, unknown> | null {
+  for (const text of [stdout, stdout.split('\n').filter((l) => l.trim() !== '').pop() ?? '']) {
+    try { const v = JSON.parse(text) as unknown; if (typeof v === 'object' && v !== null && !Array.isArray(v)) return v as Record<string, unknown>; } catch { /* next */ }
   }
+  return null;
+}
+function parseSessionId(stdout: string, exitCode: number, stderr: string): string {
+  const result = parseResult(stdout);
   if (result === null || typeof result.session_id !== 'string' || result.session_id === '') {
     throw new Error('session-trace: claude result missing session_id (exit ' + exitCode + '): '
       + stdout.slice(0, 1500) + ' | stderr: ' + stderr.slice(0, 1500));
   }
   return result.session_id;
+}
+
+export type SessionCost = { known: true; subtype: string; total_cost_usd: number } | { known: false };
+export class SessionExitError extends Error {
+  constructor(message: string, readonly exitCode: number, readonly timedOut: boolean, readonly cost: SessionCost) { super(message); this.name = 'SessionExitError'; }
+}
+export function sessionExitError(run: { stdout: string; stderr: string; exitCode: number; timedOut: boolean }): SessionExitError {
+  const r = parseResult(run.stdout);
+  const cost: SessionCost = r !== null && typeof r.subtype === 'string' && typeof r.total_cost_usd === 'number' ? { known: true, subtype: r.subtype, total_cost_usd: r.total_cost_usd } : { known: false };
+  return new SessionExitError('session-trace: claude ' + (run.timedOut ? 'timed out' : 'exited ' + run.exitCode) + ': ' + run.stderr.slice(0, 2000), run.exitCode, run.timedOut, cost);
 }
 
 export interface SkillLaunchHandle { done: Promise<SessionRecord> }
@@ -164,6 +170,7 @@ export function buildArgv(launch: SkillLaunch): string[] {
     '--model', launch.model, '--effort', launch.effort,
     launch.prompt,
   ];
+  if (launch.maxBudgetUsd !== undefined) argv.push('--max-budget-usd', launch.maxBudgetUsd);
   if (launch.skipPermissions === false) {
     argv.push('--allowedTools', ...(launch.allowedTools ?? ['Skill']));
   } else {
@@ -181,12 +188,7 @@ export async function launchSkillSessionAsync(launch: SkillLaunch): Promise<Skil
   const running = runSession(argv, launch.consumer, launch.env);
   const done = (async (): Promise<SessionRecord> => {
   const { stdout, stderr, exitCode, timedOut } = await running;
-  if (timedOut) {
-    throw new Error('session-trace: claude session timed out after ' + SESSION_TIMEOUT_MS + 'ms');
-  }
-  if (exitCode !== 0) {
-    throw new Error('session-trace: claude exited ' + exitCode + ': ' + stderr.slice(0, 2000));
-  }
+  if (timedOut || exitCode !== 0) throw sessionExitError({ stdout, stderr, exitCode, timedOut });
   const sessionId = parseSessionId(stdout, exitCode, stderr);
 
   // Prompt-only sessions produce no pretool Skill captures; the dir exists
