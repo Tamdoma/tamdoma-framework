@@ -34,6 +34,7 @@ import {
 } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 import { currentSnapshot } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
 import { networkLiveStatus } from '../../../workspaces/seo/satellite-network/lib/deployed-set';
+import { loadTopicOwnership, TOPIC_OWNERSHIP_FILENAME } from '../../../workspaces/seo/satellite-network/lib/topic-ownership';
 import { forecastContent } from '../../write-satellite-content/scripts/forecast-content';
 import { canonicalHostname, effectiveSiteDomain, siteAddress } from '../../dev-cf-domain-purchase/libraries/domain-purchase-core';
 import {
@@ -1193,6 +1194,12 @@ async function planSites(
     (siteId) => openCycleSite(ledger, siteId)?.site.suggestions_sha256 ?? null
   );
 
+  // topic-stock-contract: the preview never reads the record on a live
+  // network, so a live update passes a present record here, schema-checked
+  // only: the plan froze the pools and PLAN_DRIFT refuses changed ones after
+  // the preview. Absent, the live draw stays theme-blind.
+  const ownershipPath = join(cli.artifactRoot, '00-network', 'pools', TOPIC_OWNERSHIP_FILENAME);
+  const liveOwnership = opts.live && existsSync(ownershipPath) ? { ownership: loadTopicOwnership(ownershipPath) } : {};
   // planPoolsExist and peerState already ran, so the preview is certified and
   // its run_failures stay empty; checked anyway so a silent deviation fails.
   const preview = await previewSiteDraws({
@@ -1200,7 +1207,8 @@ async function planSites(
     config_hash: seedHash,
     artifact_root: cli.artifactRoot,
     ledger,
-    live: opts.live
+    live: opts.live,
+    ...liveOwnership
   });
   if (preview.missing_inputs.length > 0) halt('PLAN_PEER_INPUT_MISSING', preview.missing_inputs.join(', '));
   if (preview.run_failures.length > 0) throw preview.run_failures[0].error;
