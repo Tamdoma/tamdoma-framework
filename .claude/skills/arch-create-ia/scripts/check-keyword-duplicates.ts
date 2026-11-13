@@ -1,0 +1,50 @@
+// Refuses an IA file in which two distinct routes hold the same normalized primary keyword.
+//
+// Usage: bun check-keyword-duplicates.ts <ia_path>
+// Exit 0 with no output when every keyword part belongs to one route. Exit 1 with one
+// stderr line per shared phrase: `KEYWORD_DUPLICATE "<phrase>" | <route> | <route>...`.
+// Exit 2 with usage.
+import { readFileSync } from 'fs';
+import { decodeHtml } from '../../../../shared/html-entities';
+import { resolveRepoPathField } from '../../_shared/libraries/repo-paths';
+import { parseIaRows, type IaRow } from '../../write-content/scripts/map-unit-types';
+
+export type KeywordDuplicate = { phrase: string; routes: string[] };
+
+export function keywordParts(cell: string): string[] {
+  return decodeHtml(cell)
+    .normalize('NFC')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim()
+    .split(' / ')
+    .map((part: string): string => part.replace(/^["'“”„‘’]+|["'“”„‘’]+$/g, '').trim())
+    .filter((part: string): boolean => part !== '' && part !== '-');
+}
+
+export function findKeywordDuplicates(rows: readonly IaRow[]): KeywordDuplicate[] {
+  const owners: Map<string, Set<string>> = new Map();
+  for (const row of rows) {
+    for (const phrase of keywordParts(row.keyword)) {
+      owners.set(phrase, (owners.get(phrase) ?? new Set<string>()).add(row.route));
+    }
+  }
+  return [...owners]
+    .filter(([, routes]: [string, Set<string>]): boolean => routes.size > 1)
+    .map(([phrase, routes]: [string, Set<string>]): KeywordDuplicate => ({ phrase, routes: [...routes] }));
+}
+
+const USAGE = 'usage: check-keyword-duplicates.ts <ia_path>';
+
+if (import.meta.main) {
+  const iaArg: string | undefined = process.argv[2];
+  if (iaArg === undefined) {
+    console.error(`check-keyword-duplicates: ${USAGE}`);
+    process.exit(2);
+  }
+  const duplicates: KeywordDuplicate[] = findKeywordDuplicates(parseIaRows(readFileSync(resolveRepoPathField(iaArg), 'utf8')));
+  for (const duplicate of duplicates) {
+    console.error(`KEYWORD_DUPLICATE "${duplicate.phrase}" | ${duplicate.routes.join(' | ')}`);
+  }
+  process.exit(duplicates.length === 0 ? 0 : 1);
+}

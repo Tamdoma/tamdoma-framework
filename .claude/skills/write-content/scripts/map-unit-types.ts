@@ -19,7 +19,7 @@ type UnitType =
   | 'case-study-page' | 'resource-page' | 'product-page' | 'category-page'
   | 'buying-guide' | 'comparison-page' | 'commerce-functional' | 'custom-page';
 
-export type IaRow = { name: string; route: string; type: string };
+export type IaRow = { name: string; route: string; type: string; keyword: string };
 export type MappedPage = {
   unit_id: string;
   route: string;
@@ -115,7 +115,7 @@ export function parseIaRows(text: string): IaRow[] {
     const key = `${fields[1]} ${fields[2]}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    rows.push({ name, route: fields[1], type: fields[2] });
+    rows.push({ name, route: fields[1], type: fields[2], keyword: fields[4] ?? '' });
   }
   return rows;
 }

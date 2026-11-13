@@ -25,3 +25,4 @@ This is a thin wrapper over `/.claude/skills/_shared/subroutines/targeted/apply-
 - Read `_principles/principles-arch.md` before editing.
 - Preserve page taxonomy, URL hierarchy, navigation structure, and `pageType` classifications.
 - Do not write page content; IA remains structural authority only.
+- After editing the IA, run `bun "$(git rev-parse --show-toplevel)/.claude/skills/arch-create-ia/scripts/check-keyword-duplicates.ts" <ia_path>` on the edited IA. On a non-zero exit, fix the named keyword and rerun until it exits 0, before returning.
