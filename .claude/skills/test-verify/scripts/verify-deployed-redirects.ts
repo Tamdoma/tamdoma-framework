@@ -89,7 +89,7 @@ const entryForms = (source: string, entry: RedirectEntry, liveRoutes: Set<string
     return emittedSourceForms(source, entry, liveRoutes);
   }
   if (entry.disposition === "excluded") return isPathLike(source) ? [source.replace(/\/$/, ""), `${source.replace(/\/$/, "")}/`] : [source];
-  return [];
+  return [source];
 };
 
 const sampleRedirectRow = (map: RedirectMap): RedirectEntry | undefined =>
