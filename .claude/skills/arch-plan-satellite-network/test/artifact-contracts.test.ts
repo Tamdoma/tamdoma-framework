@@ -157,16 +157,48 @@ describe('artifact loaders', () => {
 });
 
 describe('one link-plan schema', () => {
+  // History records under issues/ may name the retired path; the check
+  // excludes them. The needle is concatenated so the grep never matches
+  // this file itself.
+  const RETIRED_LINK_PLAN_NEEDLE = 'write-network-link-plan/' + 'link-plan' + '.schema.json';
+  const RETIRED_LINK_PLAN_GREP_ARGV = ['git', 'grep', '-n', '--fixed-strings', RETIRED_LINK_PLAN_NEEDLE, '--', ':!issues'];
+
   test('the write-network-link-plan copy is gone and no file references its path', () => {
     const oldRel = '.claude/skills/write-network-link-plan/' + 'link-plan' + '.schema.json';
     expect(fs.existsSync(path.join(WORKTREE, oldRel))).toBe(false);
     expect(fs.existsSync(path.join(SKILLS, 'arch-plan-satellite-network/schemas/link-plan.schema.json'))).toBe(true);
-    const grep = Bun.spawnSync(['git', 'grep', '-n', '--fixed-strings', 'write-network-link-plan/' + 'link-plan' + '.schema.json'], {
+    const grep = Bun.spawnSync(RETIRED_LINK_PLAN_GREP_ARGV, {
       cwd: WORKTREE,
       stdout: 'pipe',
       stderr: 'pipe'
     });
     expect(grep.stdout.toString()).toBe('');
     expect(grep.exitCode).toBe(1);
+  });
+
+  test('the grep still catches a tracked file outside issues/ and ignores one under issues/', () => {
+    // Lifecycle worktrees sparse-hide issues/, so the live-tree test above
+    // cannot observe the exclusion there. This scratch repo proves both
+    // directions: the needle under issues/ is skipped, outside it is caught.
+    const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'link-plan-grep-'));
+    try {
+      const outside = path.join(scratch, 'docs', 'notes.md');
+      const inside = path.join(scratch, 'issues', 'history', 'note.md');
+      fs.mkdirSync(path.dirname(outside), { recursive: true });
+      fs.mkdirSync(path.dirname(inside), { recursive: true });
+      fs.writeFileSync(outside, 'retired: ' + RETIRED_LINK_PLAN_NEEDLE + '\n');
+      fs.writeFileSync(inside, 'retired: ' + RETIRED_LINK_PLAN_NEEDLE + '\n');
+      for (const argv of [['init', '--quiet', scratch], ['-C', scratch, 'add', '-A']]) {
+        const run = Bun.spawnSync(['git', ...argv], { stdout: 'pipe', stderr: 'pipe' });
+        expect(run.exitCode).toBe(0);
+      }
+      const grep = Bun.spawnSync(RETIRED_LINK_PLAN_GREP_ARGV, { cwd: scratch, stdout: 'pipe', stderr: 'pipe' });
+      const out = grep.stdout.toString();
+      expect(grep.exitCode).toBe(0);
+      expect(out).toContain('docs/notes.md');
+      expect(out).not.toContain('issues/');
+    } finally {
+      fs.rmSync(scratch, { recursive: true, force: true });
+    }
   });
 });

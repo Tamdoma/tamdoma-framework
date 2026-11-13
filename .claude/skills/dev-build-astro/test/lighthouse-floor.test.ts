@@ -276,9 +276,12 @@ test('real run: a passing page exits zero and prints version, chrome, throttling
   expect(out).toMatch(/version=12\.8\.2/);
   expect(out).toMatch(/chrome="[^"]*HeadlessChrome\//);
   expect(out).toMatch(/throttling=simulate/);
-  const resolveLine = out.match(/lighthouse=(\S+)/);
+  const resolveLine = out.match(/lighthouse=(.+)$/m);
   expect(resolveLine, 'gate should print the resolved lighthouse CLI').not.toBeNull();
-  expect(resolveLine![1]).toContain('node_modules');
+  const lighthousePath = resolveLine![1].replace(/\r$/, '');
+  expect(lighthousePath).toContain('node_modules');
+  expect(lighthousePath).not.toMatch(/\r$/);
+  expect(fs.existsSync(lighthousePath), `printed lighthouse path should exist: ${lighthousePath}`).toBe(true);
 });
 
 test('real runner failure: a page that never paints makes the gate exit non-zero with the runner error shown', { timeout: 180000 }, () => {
