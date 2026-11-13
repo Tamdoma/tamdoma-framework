@@ -114,6 +114,7 @@ import {
   buildPageProperNounAllowlist,
   buildReviewProperNounAllowlist,
   isReviewPageKind,
+  linkRouteFindings,
   loadProvidersDossier,
   parseMarkdownDocument,
   parseRanking,
@@ -719,6 +720,16 @@ function checkPage(buckets: Map<string, Bucket>, site: SiteCtx, entry: ManifestP
       if (bodyPaths.has(child.url_path)) continue;
       add(buckets, site, slug, 'hub_child_link_missing', slug + ' -> ' + child.slug + ' ' + child.url_path);
     }
+  }
+
+  // The same route-membership check assembly runs (assemble-page.ts): every
+  // schemeless body link must be a sitemap url_path byte-for-byte. This
+  // compares body to sitemap, so it runs outside the stale-generation gate —
+  // bodies assembled before the check existed must still be caught.
+  const rawPath = sitemapPage?.url_path ?? (typeof doc.frontmatter.url_path === 'string' ? doc.frontmatter.url_path : '/');
+  const ownRoute = rawPath === '' ? '/' : (rawPath !== '/' && rawPath.endsWith('/') ? rawPath.slice(0, -1) : rawPath);
+  for (const row of linkRouteFindings(ownRoute, site.sitemap.pages.map((page) => page.url_path), doc.body)) {
+    add(buckets, site, slug, 'link_target_not_route', row.target + (row.suggested_route === null ? '' : ' -> ' + row.suggested_route));
   }
 
   // The assembly scan ran pre-injection; the injected footer is not prose, so

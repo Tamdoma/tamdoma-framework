@@ -13,6 +13,38 @@
       "title": "Dilutor guide-01"
     }
   ],
+  "routes": [
+    {
+      "slug": "home",
+      "title": "Home",
+      "url_path": "/"
+    },
+    {
+      "slug": "guide-01",
+      "title": "Guide One",
+      "url_path": "/guide-01"
+    },
+    {
+      "slug": "topics",
+      "title": "Topics",
+      "url_path": "/topics"
+    },
+    {
+      "slug": "topic-child",
+      "title": "Topic Child",
+      "url_path": "/topics/topic-child"
+    },
+    {
+      "slug": "about",
+      "title": "About",
+      "url_path": "/about"
+    },
+    {
+      "slug": "contact",
+      "title": "Contact",
+      "url_path": "/contact"
+    }
+  ],
   "proper_noun_allowlist": [
     "Fixture Publisher",
     "Fact Publisher",

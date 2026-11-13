@@ -20,4 +20,6 @@ A repair unit whose `repair.kind` is `links`. Link and evidence findings — `an
 
 One repair entry per page: `repair.items` lists every finding of this page as `<code>: <detail>` strings; resolve every item whatever its kind, then end by re-judging every anchor of the final body.
 
+Internal body links copy a `url_path` from the brief's `routes` list exactly — no added trailing slash, no different spelling.
+
 The shared resolutions and mechanics are in subroutines/shared/repair-page-procedure.md, included once in this context.

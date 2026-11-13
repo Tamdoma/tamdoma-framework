@@ -7,6 +7,23 @@
   "title": "Dilutor choice idea-d1",
   "schema_payload_path": "02-schema/schema.json",
   "dilutors": [],
+  "routes": [
+    {
+      "slug": "home",
+      "title": "Home",
+      "url_path": "/"
+    },
+    {
+      "slug": "guide-01",
+      "title": "Guide One",
+      "url_path": "/guide-01"
+    },
+    {
+      "slug": "about",
+      "title": "About",
+      "url_path": "/about"
+    }
+  ],
   "proper_noun_allowlist": [
     "Albuquerque",
     "Client Co",

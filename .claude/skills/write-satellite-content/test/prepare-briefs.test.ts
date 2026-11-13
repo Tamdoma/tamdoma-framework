@@ -594,6 +594,34 @@ describe('prepare-briefs', () => {
     expect(validateBriefSchema(withoutSubject)).toBe(true);
   });
 
+  // satellite-body-routes criterion 5, first-write leg: every page brief
+  // lists the site's sitemap routes so the writer copies a url_path exactly.
+  test('every prepared page brief lists the sitemap routes', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeSite(repo, 'site-1', [
+      { slug: 'about', page_kind: 'about', display_title: 'About' },
+      { slug: 'contact', page_kind: 'contact', display_title: 'Contact' },
+      { slug: 'page-01', page_kind: 'article', display_title: 'Page 1' }
+    ]);
+    writePools(repo);
+    const r = await runPrep(repo);
+    expectOk(r);
+    const sitemap = JSON.parse(
+      fs.readFileSync(path.join(repo.artifact, 'site-1/03-ia/sitemap.json'), 'utf8')
+    ) as { pages: { slug: string; display_title: string; url_path: string }[] };
+    const expected = sitemap.pages.map((p) => ({ slug: p.slug, title: p.display_title, url_path: p.url_path }));
+    const briefsDir = path.join(repo.artifact, 'site-1', '04-content', 'briefs');
+    const files = fs.readdirSync(briefsDir).filter((file) => file.endsWith('.json')).sort();
+    expect(files.length).toBeGreaterThan(0);
+    for (const file of files) {
+      const brief = JSON.parse(fs.readFileSync(path.join(briefsDir, file), 'utf8')) as Record<string, unknown>;
+      expect(brief.routes, file).toEqual(expected);
+      expect(validateBriefSchema(brief), file + ': ' + JSON.stringify(validateBriefSchema.errors)).toBe(true);
+    }
+  });
+
   // form-topic-silence criterion 1: the real prepare step emits no
   // contact_form_fact on any brief; the schema key stays optional so a
   // stored brief written before the removal still validates.
@@ -3167,9 +3195,12 @@ describe('content-forecast', () => {
     expect(forecast.request_id).toMatch(/^sha256:[0-9a-f]{64}$/);
     expect(forecastSite(forecast, 'site-1').covered).toBe(true);
     expect(forecastSite(forecast, 'site-2').covered).toBe(true);
-    // The same request id survives a fields-only change: only the retitled
-    // page's brief drifts, so the emit set is exactly that page.
-    expect(forecastSite(forecast, 'site-1').emit?.map((u) => u.unit_id).sort()).toEqual(['site-1/page-01']);
+    // The same request id survives a fields-only change. satellite-body-routes:
+    // every brief's routes list carries each page's display_title, so retitling
+    // one page drifts every site-1 brief and the emit set is the whole site.
+    expect(forecastSite(forecast, 'site-1').emit?.map((u) => u.unit_id).sort()).toEqual([
+      'site-1/home', 'site-1/page-01', 'site-1/page-02', 'site-1/page-03'
+    ]);
     expect(forecastSite(forecast, 'site-1').delete).toEqual([]);
     expect(forecastSite(forecast, 'site-2').emit).toEqual([]);
     expect(forecastSite(forecast, 'site-2').delete).toEqual([]);
@@ -3177,7 +3208,9 @@ describe('content-forecast', () => {
     applyPlan(repo, planRoot, 'site-1');
     expectOk(await runPrep(repo));
     let emitted = new Set(allItems(repo, 2).map((i) => i.unit_id as string));
-    expect(emitted).toEqual(new Set(['site-1/page-01']));
+    expect(emitted).toEqual(new Set([
+      'site-1/home', 'site-1/page-01', 'site-1/page-02', 'site-1/page-03'
+    ]));
 
     // Arm 2: page-02 dropped, page-new added, page-03 retitled. The request
     // id moves, so every unit of every site re-emits; the dropped page's

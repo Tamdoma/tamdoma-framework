@@ -40,6 +40,9 @@ const validateEvidence = ajv.compile(
 const validateManifest = ajv.compile(
   JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'weave-manifest.schema.json'), 'utf8')) as object
 );
+const validateBrief = ajv.compile(
+  JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'page-brief.schema.json'), 'utf8')) as object
+);
 
 const tmpRoots: string[] = [];
 
@@ -219,6 +222,34 @@ function seedClean(fx: Fixture, body = CLEAN_BODY, brief = baseBrief()): { final
   const finalBody = expectedFinalBody(body, brief);
   const judgedHash = writeDraft(fx, finalBody);
   return { finalBody, judgedHash };
+}
+
+// satellite-body-routes: the membership check reads the site's sitemap
+// record. Minimal valid sitemap under the fixture site root; extra routes
+// extend the route set a body may link to.
+function writeSitemap(fx: Fixture, extraRoutes: { url_path: string; slug: string; display_title: string }[] = []): void {
+  const routes = [
+    { url_path: '/', slug: 'home', page_kind: 'home', parent_url_path: null, display_title: 'Home', depth: 0 },
+    { url_path: '/frozen-pipes', slug: 'frozen-pipes', page_kind: 'article', parent_url_path: '/', display_title: 'Frozen Pipes', depth: 1 },
+    { url_path: '/contact', slug: 'contact', page_kind: 'contact', parent_url_path: '/', display_title: 'Contact', depth: 1 },
+    ...extraRoutes.map((route) => ({
+      url_path: route.url_path,
+      slug: route.slug,
+      page_kind: 'article',
+      parent_url_path: '/',
+      display_title: route.display_title,
+      depth: route.url_path.split('/').length - 1
+    }))
+  ];
+  writeJson(path.join(path.dirname(fx.contentDir), '03-ia', 'sitemap.json'), {
+    _schema_version: '0.1.0',
+    site_id: 'tucson-plumbing-co',
+    site_type: 'info_or_blog',
+    niche: 'plumbing',
+    geography: { city: 'Tucson', region: 'AZ', country: 'US' },
+    seed: 'seed-tucson',
+    pages: routes
+  });
 }
 
 // A body h1 is a second title channel: the renderer prints the planned title
@@ -2833,5 +2864,107 @@ describe('unrated-provider rating refusal', () => {
     expect(res.exit, res.stdout + res.stderr).toBe(1);
     expect(res.stdout).toContain('claim_binding_unknown_fact');
     expect(fs.existsSync(fx.pagePath)).toBe(false);
+  });
+});
+
+// satellite-body-routes criteria 1-3: internal body links belong only when
+// the link's path is a sitemap url_path byte-for-byte. The finding names the
+// written target and, when the sitemap holds one route that folds to the
+// same path (lowercase, trailing slash, /index.html or .html, both sides),
+// that route as the suggestion. Query and fragment never affect membership.
+describe('internal links must be sitemap routes exactly', () => {
+  const PERMIT = '\n\nSee [the permit checklist](' + DILUTOR.url + ') before starting.\n';
+  test('a trailing-slash link to a real route refuses and names both forms', async () => {
+    const body = 'Frozen pipes flood fast in January.\n\nSee [contact us](/contact/) for help.\n' + PERMIT;
+    const fx = makeSite();
+    seedClean(fx, body);
+    writeSitemap(fx);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(res.exit, res.stdout + res.stderr).toBe(1);
+    expect(res.stdout).toContain('ASSEMBLY_FINDING links ' + SLUG);
+    expect(res.stdout).toContain('link_target_not_route: /contact/ -> /contact');
+    expect(fs.existsSync(fx.pagePath)).toBe(false);
+  });
+
+  test('the exact route spelling links with no finding', async () => {
+    const body = 'Frozen pipes flood fast in January.\n\nSee [contact us](/contact) for help.\n' + PERMIT;
+    const fx = makeSite();
+    seedClean(fx, body);
+    writeSitemap(fx);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(res.exit, res.stdout + res.stderr).toBe(0);
+    expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
+    expect(res.stdout).not.toContain('link_target_not_route');
+  });
+
+  test('near-miss spellings refuse with the folded route suggestion', async () => {
+    for (const target of ['/Contact', '/contact.html', '/contact/index.html']) {
+      const body = 'Frozen pipes flood fast in January.\n\nSee [contact us](' + target + ') for help.\n' + PERMIT;
+      const fx = makeSite();
+      seedClean(fx, body);
+      writeSitemap(fx);
+      const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+      expect(res.exit, target + ': ' + res.stdout + res.stderr).toBe(1);
+      expect(res.stdout, target).toContain('link_target_not_route: ' + target + ' -> /contact');
+    }
+  });
+
+  test('an unknown path, /404 and a protocol-relative link refuse', async () => {
+    for (const target of ['/pricing', '/404']) {
+      const body = 'Frozen pipes flood fast in January.\n\nSee [the page](' + target + ') now.\n' + PERMIT;
+      const fx = makeSite();
+      seedClean(fx, body);
+      writeSitemap(fx);
+      const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+      expect(res.exit, target + ': ' + res.stdout + res.stderr).toBe(1);
+      expect(res.stdout, target).toContain('link_target_not_route: ' + target);
+      expect(res.stdout, target + ' must carry no suggestion').not.toContain('link_target_not_route: ' + target + ' ->');
+    }
+    const body = 'Frozen pipes flood fast in January.\n\nSee [the page](//other.example/contact) now.\n' + PERMIT;
+    const fx = makeSite();
+    seedClean(fx, body);
+    writeSitemap(fx);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(res.exit, res.stdout + res.stderr).toBe(1);
+    expect(res.stdout).toContain('link_target_not_route: //other.example/contact -> /contact');
+  });
+
+  test('query, fragment, own-route and scheme links still pass', async () => {
+    const body = [
+      'Frozen pipes flood fast in January.',
+      'See [contact form](/contact?x=1#form) now.',
+      'Jump to [the section](#section) below.',
+      'Mail [the office](mailto:office@example.com) or call [dispatch](tel:+15205551234).',
+      'Back to [frozen pipes](/frozen-pipes).',
+      'See [the permit checklist](' + DILUTOR.url + ') before starting.',
+      ''
+    ].join('\n');
+    const fx = makeSite();
+    seedClean(fx, body);
+    writeSitemap(fx);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(res.exit, res.stdout + res.stderr).toBe(0);
+    expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
+  });
+
+  test('a fragment-only link resolves on the page url_path even with a trailing slash', async () => {
+    const body = 'Frozen pipes flood fast in January.\n\nJump to [the section](#section) below.\n' + PERMIT;
+    const fx = makeSite();
+    seedClean(fx, body, { ...baseBrief(), url_path: '/frozen-pipes/' });
+    writeSitemap(fx);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(res.exit, res.stdout + res.stderr).toBe(0);
+    expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
+  });
+
+  test('a brief without the routes field validates and assembles; a bad link still refuses', async () => {
+    expect(validateBrief(baseBrief()), JSON.stringify(validateBrief.errors)).toBe(true);
+    const body = 'Frozen pipes flood fast in January.\n\nSee [contact us](/contact/) for help.\n' + PERMIT;
+    const fx = makeSite();
+    seedClean(fx, body);
+    writeSitemap(fx);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(res.exit, res.stdout + res.stderr).toBe(1);
+    expect(res.stdout).toContain('link_target_not_route: /contact/ -> /contact');
   });
 });

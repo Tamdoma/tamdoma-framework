@@ -6,6 +6,8 @@ This file is the shared repair mechanics for every `paragraphs`, `links`, and `r
 
 Any page repair other than a swap works in draft form: the session body carries the client-link sentinel and writer-written dilutor links. Convert the published body at `path` by dropping the injected footer line and replacing the body-position client link with `[[BODY_LINK_HOST]]` when the repair brief carries `client_link` — a brief without `client_link` has nothing to convert. Keep every dilutor link as written; assembly validates, never injects, them. Then resolve the items on the draft.
 
+Internal body links copy a `url_path` from the brief's `routes` list exactly — no added trailing slash, no different spelling.
+
 A swap repair — the brief's `update.ideas` holds a `dilutor_refresh` idea with `outcome.status` `applied` whose `outcome.slugs` names this page — works on the published body with no conversion and no sentinels: rewrite every Markdown link to `replace_url` so it links `dilutor_url`, choosing an anchor that fits its paragraph. Record the idea's `dilutor_refresh` `idea_id` in the draft's `applied_ideas` so the assembly source guard short-circuits on rerun. Assembly refuses the repair unless no `replace_url` link remains, the `dilutor_url` link count equals the pre-repair `replace_url` count, and every body link has a judgment.
 
 ## Evidence, judgments, assembly

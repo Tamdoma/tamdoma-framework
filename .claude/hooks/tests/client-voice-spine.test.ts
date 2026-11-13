@@ -1544,7 +1544,12 @@ describe('stage 4: write', () => {
         const recorded = { ...(expected.get(name) as Brief) } as Record<string, unknown>;
         expect('contact_form_fact' in recorded, name + ': fresh brief carries no retired key').toBe(name === 'contact.json');
         delete recorded.contact_form_fact;
-        expect(JSON.parse(rewriteConsumerPaths(text, root)), name).toEqual(recorded);
+        const produced = JSON.parse(rewriteConsumerPaths(text, root)) as Record<string, unknown>;
+        // satellite-body-routes criterion 5: the recording predates the
+        // required routes list on every brief; the recording's provenance
+        // stays and presence is proven by the leaf's own tests.
+        delete produced.routes;
+        expect(produced, name).toEqual(recorded);
       }
     });
 

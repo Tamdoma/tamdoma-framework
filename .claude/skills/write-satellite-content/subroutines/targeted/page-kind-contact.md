@@ -26,6 +26,8 @@ The body names no form service or provider and describes no data collection, sto
 
 Do not emit `[[BODY_LINK_HOST]]`. A contact brief never carries `client_link`, so contact pages never host body client links. Link each `dilutors[]` URL exactly once as `[worded anchor](url)` when `dilutor_link_count` is nonzero.
 
+Internal body links copy a `url_path` from the brief's `routes` list exactly — no added trailing slash, no different spelling.
+
 ## Validation
 
 - Sentinel count is exactly 0.

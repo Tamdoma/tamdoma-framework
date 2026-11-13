@@ -25,6 +25,8 @@ When the brief carries `client_link`, emit `[[BODY_LINK_HOST]]` where the planne
 
 Link each `dilutors[]` URL exactly once — `dilutor_link_count` `[worded anchor](url)` links total — across separate editorial sections.
 
+Internal body links copy a `url_path` from the brief's `routes` list exactly — no added trailing slash, no different spelling.
+
 ## Validation
 
 - The page covers its kind's duties per the writing brief and `direction.section_intents`.

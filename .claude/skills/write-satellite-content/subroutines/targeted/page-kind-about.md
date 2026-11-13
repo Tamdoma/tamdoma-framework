@@ -29,6 +29,8 @@ Splice `supplied_facts.author_name`, `supplied_facts.narrator_headcount`, and `s
 
 Link each `dilutors[]` URL exactly once — `dilutor_link_count` `[worded anchor](url)` links total — outside the footer.
 
+Internal body links copy a `url_path` from the brief's `routes` list exactly — no added trailing slash, no different spelling.
+
 ## Validation
 
 - The page covers its kind's duties per the writing brief and `direction.section_intents`.
