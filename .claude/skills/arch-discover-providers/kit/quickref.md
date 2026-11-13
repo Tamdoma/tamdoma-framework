@@ -57,6 +57,9 @@ All build halts print `HALT: <CODE>: <detail>` on stderr from the script; the Ma
 | `PROVIDER_MAPS_READ_INVALID` | The record exists but its fields contradict the outcome — off-form `profile` url, `source_url` off the read url, null under `profile`, non-null under `no_listing` |
 | `POOLS_SCHEMA_INVALID` | Pool observations, config, or a built pool file fails schema, vocabulary, uniqueness, empty, or source validation |
 | `POOL_COUNT_INSUFFICIENT` | A built pool is below its needed size; detail is `<label>: have <n> need <m>` naming the `page_kind`/`route_key`; remedy is more sourced observations, not hand edits |
+| `TOPIC_OWNERSHIP_MISSING` / `TOPIC_OWNERSHIP_UNREADABLE` | The `--ownership` file is absent or not JSON; nothing is written |
+| `TOPIC_OWNERSHIP_STALE` | The ownership binding names another config or other stock files; the field names the axis; nothing is written |
+| `TOPIC_OWNERSHIP_INVALID` | The ownership fails its schema or a function check (site ids, one row per config site, ids in the stock, no id or QA topic slug owned twice), or is supplied on a recorded network; detail names site and id |
 | `FROZEN_POOLS_INVALID` | Preflight found a frozen file missing, unparseable, or failing a rule; detail names file plus rule; halt with no write |
 | `TOPIC_FACTS_INVALID` | A judgment names a page that is not a drawn topic page, or a fact's capture is missing or unusable, or the frozen file fails its schema; detail names the page, fact or field |
 | `TOPIC_FACTS_UNCOVERED` | A drawn topic page has no judgment after capture and targeted search; one message names every uncovered site, slug and title |

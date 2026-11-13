@@ -45,6 +45,7 @@ import {
   type SiteGeography
 } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
 import { assertValidPageRecord, PageRecordError, type PageRecord } from '../../../workspaces/seo/satellite-network/lib/page-records';
+import type { TopicOwnership, TopicOwnershipRow } from '../../../workspaces/seo/satellite-network/lib/topic-ownership';
 import { CONTACT_FIELD_PROFILES, contactPairs, type ContactPair, type PageKind, type SiteType } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import { currentSnapshot } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
 import { networkLiveStatus } from '../../../workspaces/seo/satellite-network/lib/deployed-set';
@@ -87,6 +88,7 @@ export interface PreviewFailure {
   code: string;
   detail: string;
   dependent: boolean;
+  page_kind?: string;
   need?: number;
   have?: number;
   error: Error;
@@ -146,6 +148,9 @@ export interface PreviewArgs {
   // recorded cycles drive an update draw. Callers running the plan route
   // pass the shared test's answer; absent, it is computed the same way.
   live?: boolean;
+  // topic-stock-contract: a bound ownership record. When set, each site draws
+  // its topical pages only from its own row; absent, the draw is today's.
+  ownership?: TopicOwnership;
 }
 
 // Per-page dilutor count: the digestMod formula allocateDilutors uses. The
@@ -264,11 +269,21 @@ const identityPoolPath = join(skillRoot, 'arch-define-entity', 'data', 'editoria
 
 function previewFailure(error: Error, code: string, detail: string, dependent: boolean, details?: Record<string, unknown>): PreviewFailure {
   const out: PreviewFailure = { code, detail, dependent, error };
+  const pageKind = details?.page_kind;
+  if (typeof pageKind === 'string') out.page_kind = pageKind;
   const need = details?.need;
   const have = details?.have;
   if (typeof need === 'number') out.need = need;
   if (typeof have === 'number') out.have = have;
   return out;
+}
+
+// A bound record holds one row per config site; a record without the row
+// was never bound, so the draw refuses rather than drawing theme-blind.
+function ownedRow(ownership: TopicOwnership, siteId: string): TopicOwnershipRow {
+  const row = ownership.sites.find((entry) => entry.site_id === siteId);
+  if (row === undefined) throw new Error('HALT: TOPIC_OWNERSHIP_INVALID: no ownership row for site ' + siteId);
+  return row;
 }
 
 export function effectivePreviewSite(config: SatelliteNetworkConfig, siteId: string): EffectiveSite {
@@ -1099,6 +1114,7 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
         persona_path: join(artifact_root, siteId, '01-persona', 'persona.json'),
         providers_path: join(artifact_root, '00-network', 'providers.json'),
         pool_paths: previewPoolPaths(artifact_root, geo),
+        ...(args.ownership === undefined ? {} : { owned_stock: ownedRow(args.ownership, siteId) }),
         excluded_record_ids: [...excludedRecordIds],
         excluded_qa: {
           question_slugs: [...excludedQaQuestionSlugs],
