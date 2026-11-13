@@ -62,17 +62,3 @@ Two lanes, both declarative:
   to every `business_data_path` consumer: strategy wins on positioning,
   messaging, audience definition, and tone of voice; hard facts stay with the
   raw business folders; staleness is surfaced via `SOURCE.md` provenance.
-
-## Phase Contracts
-
-### Coverage
-
-| produced_by | consumed_by |
-|---|---|
-| journey-strategy-audit-call | journey-strategy-distill |
-
-The call phase produces the completed strategy run (via the excursion); the
-distill phase consumes it. The distill-to-downstream boundary is carried by
-the `strategy_path` contributions and the discovery rows above: the distill
-phase produces `.spec/workspaces/[workspace]/deliverables/audit/journey-strategy/[client_slug]/distilled/`, and the five contribution
-target phases consume it through their merged handoff input.
