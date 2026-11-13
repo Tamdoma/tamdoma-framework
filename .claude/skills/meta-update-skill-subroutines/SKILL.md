@@ -85,8 +85,6 @@ routes:
 
 Deterministically add or update subroutines in existing skills. This skill enforces dispatcher-compatible file placement, consistent documentation in the target skill's SKILL.md table, and explicit input/output specifications. It prevents improvisation by requiring a complete subroutine spec and halting when required fields are missing.
 
-It also preserves blueprint Phase Contracts when a created or updated subroutine is hard-pinned by a blueprint phase, or when the subroutine changes phase-level input/output semantics that downstream phases rely on.
-
 ## When to Use
 
 - Adding a new feature subroutine to an existing skill
@@ -243,37 +241,6 @@ If validation fails → HALT with specific errors.
 ### Step 4: Verify Target Skill Exists
 Read `[target_skill_path]/SKILL.md`. If missing → HALT: INVALID_TARGET_SKILL.
 
-### Step 4.1: Blueprint Phase Contract Impact Gate (BLOCKING)
-
-Before writing the subroutine file or updating the target `SKILL.md`, inspect hard-pinned blueprint usage:
-
-```bash
-rg -n -g "blueprints/*.md" "skill: [target_skill_name]|- [subroutine_id]" .claude/workspaces
-```
-
-This gate is triggered when either condition is true:
-- Any blueprint phase hard-pins the exact `subroutine_id` in `subroutines:`.
-- The subroutine spec's `direct_mode_or_whole_skill_impact` is not `none` and the target skill appears in any blueprint phase.
-
-When triggered:
-1. Read each affected blueprint's `## Phase Contracts` section.
-2. Determine whether the new or changed subroutine changes a cross-phase promise, artifact shape, source artifact, consumer artifact, failure mode, or barrier semantics.
-3. Update the affected blueprint's Phase Contracts rows in the same pass as the subroutine change.
-4. If the update introduces or depends on a `parallel-with` barrier, ensure paired blocking rows exist with `enforced_by: deterministic-deliverable-verification`, `blocks_at_kind: phase`, and `evidence: .claude/workflow/orchestrator/verification.md`.
-5. Run `bun run contracts:verify` after blueprint edits.
-
-If affected blueprint contracts cannot be updated from the provided spec, HALT before writing:
-
-```
-HALT: PHASE_CONTRACT_UPDATE_REQUIRED: [blueprint_path] [subroutine_id]
-```
-
-If `bun run contracts:verify` fails after the Phase Contracts update, HALT:
-
-```
-HALT: CONTRACTS_VERIFY_FAILED: [finding_kind] [blueprint_path]
-```
-
 ### Step 5: Check for Existing Subroutine
 Check if `[target_skill_path]/subroutines/[partition]/[name].md` exists.
 Apply `overwrite_policy`:
@@ -388,8 +355,6 @@ Verification:
 - [ ] Target skill name is provided
 - [ ] Target SKILL.md exists
 - [ ] Hard-pinned blueprint usage checked before writing
-- [ ] Affected blueprint Phase Contracts updated in the same pass, or `PHASE_CONTRACT_UPDATE_REQUIRED` halt emitted before writing
-- [ ] `bun run contracts:verify` passes after any blueprint Phase Contracts edit
 - [ ] purpose is non-empty
 - [ ] use_when is non-empty
 - [ ] multi_fit is one of `yes`, `no`, `ordered-only`
@@ -453,8 +418,7 @@ target_skill_path: ./astro  # Not under /.claude/skills/
 - `HALT: INVALID_PATH: [target_skill_path]` – Path not under `/.claude/skills/`
 - `HALT: INVALID_TARGET_SKILL: [path]` – SKILL.md not found at target path
 - `HALT: SUBROUTINE_EXISTS: [id]` – Subroutine exists and overwrite_policy is `halt`
-- `HALT: PHASE_CONTRACT_UPDATE_REQUIRED: [blueprint_path] [subroutine_id]` – A hard-pinned or phase-impacting subroutine change needs blueprint Phase Contracts updates that cannot be derived from the provided spec
-- `HALT: CONTRACTS_VERIFY_FAILED: [finding_kind] [blueprint_path]` – Phase Contracts edits do not pass the framework contract verifier
+- `HALT: CONTRACTS_VERIFY_FAILED: [finding_kind] [blueprint_path]` – Blueprint or skill edits do not pass the framework contract verifier
 - `HALT: MISSING_REQUIRED_FIELD: [field]` – Required spec field is missing
 - `HALT: INSUFFICIENT_VERIFICATION: [count]` – Fewer than 3 verification items
 

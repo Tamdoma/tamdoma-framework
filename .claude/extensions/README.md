@@ -12,7 +12,7 @@ One directory per extension under this folder:
 .claude/extensions/
   <extension-id>/
     extension.yaml  # manifest (required)
-    extension.md    # Phase Contracts + rationale doc (required)
+    extension.md    # rationale doc (required)
 ```
 
 `<extension-id>` must match `^[a-z][a-z0-9-]*$` and must equal the `id`
@@ -22,7 +22,6 @@ same id.
 ## Contracts
 
 - Manifest schema: `.claude/schemas/extension.schema.yaml`
-- Phase Contracts: `extension.md` must carry `## Phase Contracts` with a `### Coverage` table using `produced_by` and `consumed_by` columns.
 - Authoring and composition rules: `.claude/docs/extensions.md`
 
 ## Verification

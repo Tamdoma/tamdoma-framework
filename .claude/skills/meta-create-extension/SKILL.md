@@ -114,8 +114,6 @@ Write exactly these files on a clean run:
 
 The manifest must use the schema field inventory from `.claude/schemas/extension.schema.yaml`: `id`, `version`, `description`, `activation_mode`, `nesting`, `phases`, and `contributions`. Use `activation_mode: insert-or-skip` and `nesting: forbidden`.
 
-`extension.md` must include `## Phase Contracts` with a `### Coverage` table using only the `produced_by` and `consumed_by` columns for extension-internal phase boundaries.
-
 ## Inline Verification
 
 After writing the two files, run:

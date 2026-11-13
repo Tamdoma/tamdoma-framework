@@ -48,12 +48,7 @@ Write:
 
 1. A short rationale for the extension.
 2. A `## Skill Choice` section explaining each inserted phase skill.
-3. `## Phase Contracts`
-4. `### Coverage`
-5. A markdown table with `produced_by` and `consumed_by` columns for each extension-internal boundary.
-6. A short note that blueprint `extension_points[]` wiring remains an operator or blueprint-authoring next step.
-
-When the extension has one inserted phase and no internal boundary, the coverage table still exists with no data rows.
+3. A short note that blueprint `extension_points[]` wiring remains an operator or blueprint-authoring next step.
 
 ### Step 4: Verify
 
@@ -77,6 +72,4 @@ Writes:
 - [ ] Only two registry files are written.
 - [ ] Manifest id matches the containing directory name.
 - [ ] Manifest fields match `.claude/schemas/extension.schema.yaml`.
-- [ ] `extension.md` includes `## Phase Contracts` and `### Coverage`.
-- [ ] Coverage rows reference only inserted extension phases.
 - [ ] Verifier passes without editing hooks, schemas, blueprints, skills, or the production fixture.

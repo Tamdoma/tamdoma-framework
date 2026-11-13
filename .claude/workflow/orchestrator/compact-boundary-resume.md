@@ -31,7 +31,3 @@ The compact-boundary warning is advisory and literal. It fires for compact-class
 ## Refresh Stale Resume State
 
 When `workflow_state: awaiting_operator_resume` is set but `resume-state.md` is stale or unreadable, the dispatch gate on the Skill lane blocks normal phase dispatch. The only exception is a fresh invocation of `admin-create-resume-state`; use it to replace the stale artifact, preserve the role condition, and leave `workflow_state: awaiting_operator_resume` until the refreshed artifact passes the resume gate.
-
-## Phase Contracts Annotation
-
-The `resume-state-park-and-dispatch` blocking row is maintained by `meta-create-blueprint` and `meta-update-skill-subroutines` when blueprint templates or skill-subroutine contracts change.

@@ -10,8 +10,7 @@ Each definition uses two files:
 
 - `extension.yaml` - raw YAML manifest validated against
   `.claude/schemas/extension.schema.yaml`.
-- `extension.md` - required `## Phase Contracts` coverage using the extension
-  `### Coverage` table grammar, plus human rationale for the definition.
+- `extension.md` - human rationale for the definition.
 
 Definitions live under `.claude/extensions/<extension-id>/`. The registry
 README owns layout and id-equality rules.
@@ -75,10 +74,8 @@ checkpoints, or advancement consume the derived effective sequence. The
 file-only blueprint phase parser remains limited to blueprint authoring and
 static parser checks; selected extensions must never disappear at a hook seam.
 
-`framework:verify` auto-discovers registry definitions, validates
-`extension.yaml`, and checks `extension.md` Phase Contracts coverage for
-extension-internal phase boundaries. Extension coverage uses a
-`### Coverage` table with `produced_by` and `consumed_by` columns.
+`framework:verify` auto-discovers registry definitions and validates
+`extension.yaml`.
 
 ## Illustrative Example
 

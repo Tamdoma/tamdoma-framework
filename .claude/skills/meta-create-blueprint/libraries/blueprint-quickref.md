@@ -26,7 +26,6 @@ phases:
 ## Phases
 ## Agent + Skill Assignments
 ## Handoffs
-## Phase Contracts
 ## User Checkpoints
 ## Constraints
 ```
@@ -94,25 +93,6 @@ Each phase transition needs:
 - [ ] Validation criteria (2-4 items)
 - [ ] Failure action: `retry`, `block`, or `escalate`
 
-## Phase Contracts
-
-Every blueprint must classify each frontmatter phase in exactly one Phase Contracts table:
-
-- `### Blocking` for cross-phase promises owned by an existing enforcement layer.
-- `### Advisory` for cross-phase promises whose runtime owner is intentionally still sibling-owned. The reason must include `owner created by issue <slug>` and a `Promotion criterion:` sentence.
-- `### No Blocking Cross-Phase Contract` for phases with no blocking cross-phase promise, with a concrete reason.
-
-Blocking rows must use the verifier-owned enum values accepted by `bun run contracts:verify`. For centrally-owned evidence, use these paths verbatim:
-
-| enforced_by | evidence |
-|---|---|
-| `handoff-schema` | `.claude/hooks/validation/validate-handoff-schema.ts` |
-| `deterministic-deliverable-verification` | `.claude/workflow/orchestrator/verification.md` |
-
-For `parallel-with` cohorts whose downstream phase depends on both branches, add paired blocking rows to the same `blocks_at_target` with `enforced_by: deterministic-deliverable-verification`, `blocks_at_kind: phase`, and `evidence: .claude/workflow/orchestrator/verification.md`.
-
-Run `bun run contracts:verify` after writing or updating a blueprint. Fix every finding before returning success.
-
 ## Validation Criteria Scaling
 
 | Complexity | Phases | Criteria per Handoff |
@@ -130,7 +110,6 @@ Run `bun run contracts:verify` after writing or updating a blueprint. Fix every 
 5. **Placeholder text** - `[name]` patterns in final output
 6. **Oversized blueprints** - Split if >250 lines
 7. **Missing verification planning** - Insert `test-verify` phases after lossy or fidelity-sensitive outputs and document them in the Workflow Diagram
-8. **Missing Phase Contracts coverage** - Every phase must be classified, and barrier-dependent `parallel-with` cohorts need deterministic-deliverable-verification rows
 
 ## Blueprint Location
 

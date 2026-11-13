@@ -162,7 +162,6 @@ After init, the orchestrator runs phases in order.
 - Skills are found by direct invocation or catalog registry (no semantic search).
 - Hooks enforce quality automatically.
 - Checkpoints pause execution for user review.
-- Every cross-phase promise in a blueprint must be declared in the blueprint's `## Phase Contracts` section and owned by an existing enforcement layer.
 - Section-shape alignment across writer, composition, extractor, and component surfaces halts with `SECTION_SHAPE_UNDECLARED`, `SECTION_SHAPE_MISMATCH`, or `COMPONENT_SHAPE_UNDECLARED`.
 - Active workspace operator invariants are declared as `INV-N.md`; the resolver carries them through `operator_invariant_refs[]` and the handoff validator blocks silent drops.
 - Navigation-resident inventories render through composition `dataSource` and derived canonical datasets, not writer-authored entity enumeration.

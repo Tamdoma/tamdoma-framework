@@ -285,7 +285,6 @@ Generate all sections:
 - Phases (each with skill, checkpoint, optional actor/scope/parallelizable/parallel-with, output-type, deliverable-path, and route when applicable)
 - Agent + Skill Assignments table
 - Handoffs (context, 2-4 validation criteria, failure action)
-- Phase Contracts
 - User Checkpoints (review points, approval/rejection actions)
 - Constraints and Prerequisites
 
@@ -308,30 +307,7 @@ Quick reference:
 - Omit `route` when the phase delegates to SKILL.md local planning or is `manual`; the skill's `default` route applies.
 - Conditional context loading: subroutines reachable through the selected route must also appear in the scanner coverage matrix for that skill
 
-### 4.1 Generate Phase Contracts (BLOCKING)
-
-Every generated blueprint must include a `## Phase Contracts` section using the scaffold from `/.claude/workspaces/global/blueprints/_template.md`.
-
-Rules:
-- Every frontmatter phase appears in exactly one of `### Blocking`, `### Advisory`, or `### No Blocking Cross-Phase Contract`.
-- Every cross-phase promise that an existing enforcement layer owns gets a `### Blocking` row. Do not describe blocking behavior only in prose.
-- Blocking rows use the existing `enforced_by` and `blocks_at_kind` enum values accepted by `bun run contracts:verify`; do not invent new owners.
-- `source_artifact` and `consumer_artifact` are paired: both resolve on disk, or both use `-` when the contract is not artifact-file based.
-- `handoff-schema` evidence is `.claude/hooks/validation/validate-handoff-schema.ts`.
-- `deterministic-deliverable-verification` evidence is `.claude/workflow/orchestrator/verification.md`.
-- Every `parallel-with` cohort whose downstream phase depends on both branches must have paired blocking rows with `enforced_by: deterministic-deliverable-verification`, `blocks_at_kind: phase`, `evidence: .claude/workflow/orchestrator/verification.md`, and the same downstream `blocks_at_target`.
-- If a runtime owner does not exist yet, classify the boundary as advisory and include both `owner created by issue <slug>` and a `Promotion criterion:` sentence.
-- Phases with no blocking cross-phase promise use `### No Blocking Cross-Phase Contract` and must include a concrete reason.
-
-After writing the blueprint, run:
-
-```bash
-bun run contracts:verify
-```
-
-If it fails, fix the blueprint Phase Contracts before returning `DONE`. Do not emit a successful log while `contracts:verify` still reports a finding for the generated blueprint.
-
-### 4.5. Document Per-Phase Dispatch Behavior
+### 4.1. Document Per-Phase Dispatch Behavior
 
 For each generated phase, add prose in the phase section stating whether the frontmatter delegates target selection to `SKILL.md` local planning or hard-pins the named `route:` for mandatory exact ordered execution.
 
@@ -426,9 +402,6 @@ Run startup before dispatch. The resolved route's entries execute as the mandato
 - [ ] Blueprint written to `/.claude/workspaces/<package>/blueprints/[name].md`
 - [ ] Frontmatter: name, version, type="blueprint", phases array
 - [ ] All required sections present (Workflow Diagram through Skill Gap Analysis)
-- [ ] `## Phase Contracts` present with Blocking, Advisory, and No Blocking Cross-Phase Contract tables
-- [ ] Every frontmatter phase classified in exactly one Phase Contracts table
-- [ ] Every `parallel-with` cohort with a downstream barrier has paired deterministic-deliverable-verification blocking rows
 - [ ] `bun run contracts:verify` passes after writing the blueprint
 - [ ] 50-200 lines, no placeholder text
 - [ ] No embedded JSON Schemas, reference examples, directory trees, or other domain artifacts in the manifest body (frontmatter + prose only)
@@ -471,14 +444,12 @@ Run startup before dispatch. The resolved route's entries execute as the mandato
 - Clear workflow diagram matching actual phases
 - Specific phase purposes explaining WHY, not just WHAT
 - Complete skill gap analysis with actionable suggestions
-- Complete Phase Contracts coverage that passes `bun run contracts:verify`
 - Validation criteria that are binary (pass/fail)
 - Conform to the Pure-Manifest Convention (section 2.2): one manifest file, co-located domain artifacts, init as the blueprint's first phase
 
 **Bad blueprints:**
 - Phases with vague purposes ("Do the work")
 - Missing skill gap analysis or generic suggestions
-- Missing Phase Contracts section, prose-only cross-phase promises, or stale Phase Contracts that fail `contracts:verify`
 - No handoff validation criteria
 - Placeholder text remaining
 - Violations of the Pure-Manifest Convention (section 2.2): embedded domain artifacts in the manifest body, sibling files under `blueprints/`, or a generated `admin-*` bootstrap skill for per-blueprint init
