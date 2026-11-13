@@ -16,7 +16,7 @@ Map write-satellite-content output into the review, then rebind the page hashes 
 
 Pages under `pages/` are assembled output bound by hash to their evidence and the weave manifest. Never edit them directly. Per edited page:
 
-1. Edit `<site>/04-content/bodies/<slug>.body.md` per SKILL.md Step 4. Keep the `[[BODY_LINK_HOST]]` sentinel and every dilutor link target.
+1. Edit `<site>/04-content/bodies/<slug>.body.md` per SKILL.md Step 4. Keep the `[[BODY_LINK_HOST]]` sentinel and every body link target.
 2. Update the evidence draft: `claim_bindings` for any changed number, `topic_bindings` matching the facts the edited body states, and every `anchor_judgments` entry whose link sentence changed. Re-judge each stated fact against its `topic_facts` excerpt record — drop or narrow a statement the excerpt does not back — and update `topic_bindings` with the edits. Set `session_id` and `tool_use_id` to this review session's own.
 3. Assemble until it prints `ASSEMBLY_OK`. The draft is read from `<site>/04-content/evidence/<slug>.json` by convention.
 
@@ -26,7 +26,7 @@ bun .claude/skills/write-satellite-content/scripts/assemble-page.ts <brief_path>
 
    An edited body first reports `anchor_judgment_body_mismatch: judgments cover <old> body hashes to <new>`. Once step 2's judgments match the edited body, set the draft's `anchor_judgments_body_sha256` to `<new>` and rerun. Fix any other `ASSEMBLY_FINDING` in the body or draft.
 
-Never edit the frontmatter `title`. After all pages, finalize once so `weave-manifest.json` rebinds:
+The frontmatter `title` keeps its value; equivalent YAML spellings pass the check. After all pages, finalize once so `weave-manifest.json` rebinds:
 
 ```bash
 bun .claude/skills/write-satellite-content/scripts/finalize-network.ts <network_id>
