@@ -40,13 +40,14 @@ class MapError extends Error {
   }
 }
 
-// URL-keyed rows bind before TYPE-keyed rows.
+// URL-keyed rows bind before TYPE-keyed rows. Routes match on the
+// slash-free key so rows resolve under either producer route spelling.
 const URL_RULES: readonly UrlRule[] = [
   { routes: ['/'], unitType: 'core-homepage', scope: 'All' },
-  { routes: ['/about/'], unitType: 'core-about', scope: 'All' },
-  { routes: ['/contact/'], unitType: 'core-contact', scope: 'All' },
-  { routes: ['/privacy/', '/terms/'], unitType: 'legal-page', scope: 'All' },
-  { routes: ['/pricing/'], unitType: 'core-pricing', scope: 'National' },
+  { routes: ['/about'], unitType: 'core-about', scope: 'All' },
+  { routes: ['/contact'], unitType: 'core-contact', scope: 'All' },
+  { routes: ['/privacy', '/terms'], unitType: 'legal-page', scope: 'All' },
+  { routes: ['/pricing'], unitType: 'core-pricing', scope: 'National' },
 ];
 
 // A routePrefix rule claims only strict descendants of that prefix (RESOURCE /case-studies/*).
@@ -131,8 +132,14 @@ const strictDescendant = (parent: string, child: string): boolean => {
 
 const unitId = (route: string): string => routeSegments(route).at(-1) ?? 'homepage';
 
+const routeKey = (route: string): string => {
+  const key = route.replace(/\/+$/, '');
+  return key === '' ? '/' : key;
+};
+
 export function classify(row: IaRow, scope: Scope, hasEcommerce: boolean): UnitType | null {
-  const url = URL_RULES.find((rule) => rule.routes.includes(row.route) && scopeApplies(rule.scope, scope, hasEcommerce));
+  const key: string = routeKey(row.route);
+  const url = URL_RULES.find((rule) => rule.routes.includes(key) && scopeApplies(rule.scope, scope, hasEcommerce));
   if (url !== undefined) return url.unitType;
   const typed = TYPE_RULES.find((rule) => rule.types.includes(row.type)
     && (rule.routePrefix === undefined || strictDescendant(rule.routePrefix, row.route))
