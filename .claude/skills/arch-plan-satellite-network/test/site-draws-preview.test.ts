@@ -17,6 +17,7 @@ import { openUpdateCycle } from '../../../workspaces/seo/satellite-network/lib/u
 import type { PageRecord } from '../../../workspaces/seo/satellite-network/lib/page-records';
 import { runPlan } from '../scripts/network-plan';
 import { writeAllEligible } from '../../arch-discover-providers/test/fit-helpers';
+import { writeBoundOwnership } from '../../arch-discover-providers/test/ownership-helpers';
 import {
   previewSiteDraws,
   type DrawPreview,
@@ -50,6 +51,13 @@ function stage(): void {
   rmSync(artifactRoot, { recursive: true, force: true });
   cpSync(join(SNAPSHOT_FILES, '.spec/workspaces/seo/satellite-network', NETWORK_ID), controlRoot, { recursive: true });
   cpSync(join(SNAPSHOT_FILES, 'seo/satellite-network', NETWORK_ID), artifactRoot, { recursive: true });
+  own();
+}
+
+// The not-live plan draws only from a bound ownership record: rebind it after
+// every config or pool write.
+function own(): void {
+  writeBoundOwnership(configPath, join(artifactRoot, '00-network'));
 }
 
 function configRaw(): Record<string, unknown> {
@@ -225,6 +233,7 @@ test('criterion 3: a pool too small for the second site fails with need/have, la
     return { ...record, group: 'spill-' + record.group };
   });
   writeFileSync(poolPath, JSON.stringify(pool, null, 2) + '\n');
+  own();
 
   const result = await preview(null);
   expect(siteEntry(result, 'site-1').status).toBe('drawn');
@@ -262,6 +271,7 @@ test('network-distinct-slugs criterion 1: 10 cloned sites draw every URL-slug ki
 	stage();
 	cloneDistinctSites(10);
 	await updateNetworkLedger(ledgerPath, (ledger) => ({ ...ledger, config_hash: configHash() }));
+	own();
 	// First pass sizes the pools to the summed needs the exclusion consumes.
 	const sized = await preview(null);
 	expect(sized.run_failures, 'sizing pass should certify, got ' + JSON.stringify(sized.run_failures)).toEqual([]);
@@ -306,6 +316,7 @@ test('network-distinct-slugs criterion 3: a slug pool one short of the summed ne
 	stage();
 	cloneDistinctSites(10);
 	await updateNetworkLedger(ledgerPath, (ledger) => ({ ...ledger, config_hash: configHash() }));
+	own();
 	const sized = await preview(null);
 	expect(sized.run_failures).toEqual([]);
 	padDrawnPools(sized);
@@ -341,6 +352,7 @@ test('network-distinct-slugs criterion 3: a neighborhoods file holding only peer
 	stage();
 	cloneSites(5);
 	await updateNetworkLedger(ledgerPath, (ledger) => ({ ...ledger, config_hash: configHash() }));
+	own();
 	const first = await preview(null);
 	expect(first.run_failures).toEqual([]);
 	const site1 = siteEntry(first, 'site-1');
@@ -484,6 +496,7 @@ function padDrawnPools(result: DrawPreview): void {
 test('contact-form-profiles criterion 5: a network at the catalog ceiling draws every profile distinct', async () => {
 	await stageFitted();
 	cloneSites(CONTACT_FIELD_PROFILES.length);
+	own();
 	const result = await preview(null);
 	const drawn = result.sites.filter((entry) => entry.contact_pair !== undefined);
 	expect(drawn.length).toBe(CONTACT_FIELD_PROFILES.length);
@@ -497,6 +510,7 @@ test('contact-form-profiles criterion 5: a network one site over the catalog ref
 	// The cloned config is the planned network, so the staged ledger must
 	// bind its hash: the config-drift guard runs before the capacity check.
 	await updateNetworkLedger(ledgerPath, (ledger) => ({ ...ledger, config_hash: configHash() }));
+	own();
 	const result = await preview(null);
 	expect(
 		result.run_failures.some((failure) => failure.code === 'CONTACT_PAIRS_EXHAUSTED'),

@@ -1,0 +1,373 @@
+{
+  "network_id": "three-theme-network-2026-q4",
+  "observations": [
+    {
+      "target_city": "Tucson",
+      "name": "Cottonwood Plumbing & Drain",
+      "website": {
+        "value": "https://cottonwoodplumbingdrain.example/",
+        "source_url": "https://maps.example/biz/cottonwood-plumbing-drain",
+        "observed_at": "2026-05-01"
+      },
+      "city": {
+        "value": "Tucson",
+        "source_url": "https://maps.example/biz/cottonwood-plumbing-drain",
+        "observed_at": "2026-05-01"
+      },
+      "google_rating": {
+        "value": 4.9,
+        "source_url": "https://www.google.com/maps/place/Synthetic-cottonwood-plumbing-drain-tucson",
+        "observed_at": "2026-05-01"
+      },
+      "google_review_count": {
+        "value": 612,
+        "source_url": "https://www.google.com/maps/place/Synthetic-cottonwood-plumbing-drain-tucson",
+        "observed_at": "2026-05-01"
+      },
+      "facts": [
+        {
+          "claim": "Cottonwood Plumbing & Drain lists plumbing as a primary service category.",
+          "source_url": "https://maps.example/biz/cottonwood-plumbing-drain",
+          "observed_at": "2026-05-01"
+        },
+        {
+          "claim": "Cottonwood Plumbing & Drain shows consistent weekday operating hours.",
+          "source_url": "https://maps.example/biz/cottonwood-plumbing-drain",
+          "observed_at": "2026-05-01"
+        }
+      ],
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Synthetic-cottonwood-plumbing-drain-tucson",
+        "source_url": "https://www.google.com/maps/place/Synthetic-cottonwood-plumbing-drain-tucson",
+        "observed_at": "2026-05-01"
+      },
+      "maps_read": {
+        "url": "https://www.google.com/maps/place/Synthetic-cottonwood-plumbing-drain-tucson",
+        "observed_at": "2026-05-01",
+        "outcome": "profile"
+      }
+    },
+    {
+      "target_city": "Tucson",
+      "name": "Copper State Rooter",
+      "website": {
+        "value": "https://copperstaterooter.example/",
+        "source_url": "https://maps.example/biz/copper-state-rooter",
+        "observed_at": "2026-05-01"
+      },
+      "city": {
+        "value": "Tucson",
+        "source_url": "https://maps.example/biz/copper-state-rooter",
+        "observed_at": "2026-05-01"
+      },
+      "google_rating": {
+        "value": 4.6,
+        "source_url": "https://www.google.com/maps/place/Synthetic-copper-state-rooter-tucson",
+        "observed_at": "2026-05-01"
+      },
+      "google_review_count": {
+        "value": 431,
+        "source_url": "https://www.google.com/maps/place/Synthetic-copper-state-rooter-tucson",
+        "observed_at": "2026-05-01"
+      },
+      "facts": [
+        {
+          "claim": "Copper State Rooter lists plumbing as a primary service category.",
+          "source_url": "https://maps.example/biz/copper-state-rooter",
+          "observed_at": "2026-05-01"
+        },
+        {
+          "claim": "Copper State Rooter shows consistent weekday operating hours.",
+          "source_url": "https://maps.example/biz/copper-state-rooter",
+          "observed_at": "2026-05-01"
+        }
+      ],
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Synthetic-copper-state-rooter-tucson",
+        "source_url": "https://www.google.com/maps/place/Synthetic-copper-state-rooter-tucson",
+        "observed_at": "2026-05-01"
+      },
+      "maps_read": {
+        "url": "https://www.google.com/maps/place/Synthetic-copper-state-rooter-tucson",
+        "observed_at": "2026-05-01",
+        "outcome": "profile"
+      }
+    },
+    {
+      "target_city": "Tucson",
+      "name": "Sonoran Flow Works",
+      "website": {
+        "value": "https://sonoranflowworks.example/",
+        "source_url": "https://maps.example/biz/sonoran-flow-works",
+        "observed_at": "2026-05-01"
+      },
+      "city": {
+        "value": "Tucson",
+        "source_url": "https://maps.example/biz/sonoran-flow-works",
+        "observed_at": "2026-05-01"
+      },
+      "google_rating": {
+        "value": 4.5,
+        "source_url": "https://www.google.com/maps/place/Synthetic-sonoran-flow-works-tucson",
+        "observed_at": "2026-05-01"
+      },
+      "google_review_count": {
+        "value": 388,
+        "source_url": "https://www.google.com/maps/place/Synthetic-sonoran-flow-works-tucson",
+        "observed_at": "2026-05-01"
+      },
+      "facts": [
+        {
+          "claim": "Sonoran Flow Works lists plumbing as a primary service category.",
+          "source_url": "https://maps.example/biz/sonoran-flow-works",
+          "observed_at": "2026-05-01"
+        },
+        {
+          "claim": "Sonoran Flow Works shows consistent weekday operating hours.",
+          "source_url": "https://maps.example/biz/sonoran-flow-works",
+          "observed_at": "2026-05-01"
+        }
+      ],
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Synthetic-sonoran-flow-works-tucson",
+        "source_url": "https://www.google.com/maps/place/Synthetic-sonoran-flow-works-tucson",
+        "observed_at": "2026-05-01"
+      },
+      "maps_read": {
+        "url": "https://www.google.com/maps/place/Synthetic-sonoran-flow-works-tucson",
+        "observed_at": "2026-05-01",
+        "outcome": "profile"
+      }
+    },
+    {
+      "target_city": "Tucson",
+      "name": "Desert Line Plumbing",
+      "website": {
+        "value": "https://desertlineplumbing.example/",
+        "source_url": "https://maps.example/biz/desert-line-plumbing",
+        "observed_at": "2026-05-01"
+      },
+      "city": {
+        "value": "Tucson",
+        "source_url": "https://maps.example/biz/desert-line-plumbing",
+        "observed_at": "2026-05-01"
+      },
+      "google_rating": {
+        "value": 4.4,
+        "source_url": "https://www.google.com/maps/place/Synthetic-desert-line-plumbing-tucson",
+        "observed_at": "2026-05-01"
+      },
+      "google_review_count": {
+        "value": 356,
+        "source_url": "https://www.google.com/maps/place/Synthetic-desert-line-plumbing-tucson",
+        "observed_at": "2026-05-01"
+      },
+      "facts": [
+        {
+          "claim": "Desert Line Plumbing lists plumbing as a primary service category.",
+          "source_url": "https://maps.example/biz/desert-line-plumbing",
+          "observed_at": "2026-05-01"
+        },
+        {
+          "claim": "Desert Line Plumbing shows consistent weekday operating hours.",
+          "source_url": "https://maps.example/biz/desert-line-plumbing",
+          "observed_at": "2026-05-01"
+        }
+      ],
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Synthetic-desert-line-plumbing-tucson",
+        "source_url": "https://www.google.com/maps/place/Synthetic-desert-line-plumbing-tucson",
+        "observed_at": "2026-05-01"
+      },
+      "maps_read": {
+        "url": "https://www.google.com/maps/place/Synthetic-desert-line-plumbing-tucson",
+        "observed_at": "2026-05-01",
+        "outcome": "profile"
+      }
+    },
+    {
+      "target_city": "Tucson",
+      "name": "Catalina Pipe Services",
+      "website": {
+        "value": "https://catalinapipeservices.example/",
+        "source_url": "https://maps.example/biz/catalina-pipe-services",
+        "observed_at": "2026-05-01"
+      },
+      "city": {
+        "value": "Tucson",
+        "source_url": "https://maps.example/biz/catalina-pipe-services",
+        "observed_at": "2026-05-01"
+      },
+      "google_rating": {
+        "value": 4.3,
+        "source_url": "https://www.google.com/maps/place/Synthetic-catalina-pipe-services-tucson",
+        "observed_at": "2026-05-01"
+      },
+      "google_review_count": {
+        "value": 290,
+        "source_url": "https://www.google.com/maps/place/Synthetic-catalina-pipe-services-tucson",
+        "observed_at": "2026-05-01"
+      },
+      "facts": [
+        {
+          "claim": "Catalina Pipe Services lists plumbing as a primary service category.",
+          "source_url": "https://maps.example/biz/catalina-pipe-services",
+          "observed_at": "2026-05-01"
+        },
+        {
+          "claim": "Catalina Pipe Services shows consistent weekday operating hours.",
+          "source_url": "https://maps.example/biz/catalina-pipe-services",
+          "observed_at": "2026-05-01"
+        }
+      ],
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Synthetic-catalina-pipe-services-tucson",
+        "source_url": "https://www.google.com/maps/place/Synthetic-catalina-pipe-services-tucson",
+        "observed_at": "2026-05-01"
+      },
+      "maps_read": {
+        "url": "https://www.google.com/maps/place/Synthetic-catalina-pipe-services-tucson",
+        "observed_at": "2026-05-01",
+        "outcome": "profile"
+      }
+    },
+    {
+      "target_city": "Tucson",
+      "name": "Old Pueblo Drain Co",
+      "website": {
+        "value": "https://oldpueblodrainco.example/",
+        "source_url": "https://maps.example/biz/old-pueblo-drain-co",
+        "observed_at": "2026-05-01"
+      },
+      "city": {
+        "value": "Tucson",
+        "source_url": "https://maps.example/biz/old-pueblo-drain-co",
+        "observed_at": "2026-05-01"
+      },
+      "google_rating": {
+        "value": 4.2,
+        "source_url": "https://www.google.com/maps/place/Synthetic-old-pueblo-drain-co-tucson",
+        "observed_at": "2026-05-01"
+      },
+      "google_review_count": {
+        "value": 264,
+        "source_url": "https://www.google.com/maps/place/Synthetic-old-pueblo-drain-co-tucson",
+        "observed_at": "2026-05-01"
+      },
+      "facts": [
+        {
+          "claim": "Old Pueblo Drain Co lists plumbing as a primary service category.",
+          "source_url": "https://maps.example/biz/old-pueblo-drain-co",
+          "observed_at": "2026-05-01"
+        },
+        {
+          "claim": "Old Pueblo Drain Co shows consistent weekday operating hours.",
+          "source_url": "https://maps.example/biz/old-pueblo-drain-co",
+          "observed_at": "2026-05-01"
+        }
+      ],
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Synthetic-old-pueblo-drain-co-tucson",
+        "source_url": "https://www.google.com/maps/place/Synthetic-old-pueblo-drain-co-tucson",
+        "observed_at": "2026-05-01"
+      },
+      "maps_read": {
+        "url": "https://www.google.com/maps/place/Synthetic-old-pueblo-drain-co-tucson",
+        "observed_at": "2026-05-01",
+        "outcome": "profile"
+      }
+    },
+    {
+      "target_city": "Tucson",
+      "name": "Saguaro Mechanical",
+      "website": {
+        "value": "https://saguaromechanical.example/",
+        "source_url": "https://maps.example/biz/saguaro-mechanical",
+        "observed_at": "2026-05-01"
+      },
+      "city": {
+        "value": "Tucson",
+        "source_url": "https://maps.example/biz/saguaro-mechanical",
+        "observed_at": "2026-05-01"
+      },
+      "google_rating": {
+        "value": 4.1,
+        "source_url": "https://www.google.com/maps/place/Synthetic-saguaro-mechanical-tucson",
+        "observed_at": "2026-05-01"
+      },
+      "google_review_count": {
+        "value": 233,
+        "source_url": "https://www.google.com/maps/place/Synthetic-saguaro-mechanical-tucson",
+        "observed_at": "2026-05-01"
+      },
+      "facts": [
+        {
+          "claim": "Saguaro Mechanical lists plumbing as a primary service category.",
+          "source_url": "https://maps.example/biz/saguaro-mechanical",
+          "observed_at": "2026-05-01"
+        },
+        {
+          "claim": "Saguaro Mechanical shows consistent weekday operating hours.",
+          "source_url": "https://maps.example/biz/saguaro-mechanical",
+          "observed_at": "2026-05-01"
+        }
+      ],
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Synthetic-saguaro-mechanical-tucson",
+        "source_url": "https://www.google.com/maps/place/Synthetic-saguaro-mechanical-tucson",
+        "observed_at": "2026-05-01"
+      },
+      "maps_read": {
+        "url": "https://www.google.com/maps/place/Synthetic-saguaro-mechanical-tucson",
+        "observed_at": "2026-05-01",
+        "outcome": "profile"
+      }
+    },
+    {
+      "target_city": "Tucson",
+      "name": "Mission District Plumbing",
+      "website": {
+        "value": "https://missiondistrictplumbing.example/",
+        "source_url": "https://maps.example/biz/mission-district-plumbing",
+        "observed_at": "2026-05-01"
+      },
+      "city": {
+        "value": "Tucson",
+        "source_url": "https://maps.example/biz/mission-district-plumbing",
+        "observed_at": "2026-05-01"
+      },
+      "google_rating": {
+        "value": 4,
+        "source_url": "https://www.google.com/maps/place/Synthetic-mission-district-plumbing-tucson",
+        "observed_at": "2026-05-01"
+      },
+      "google_review_count": {
+        "value": 201,
+        "source_url": "https://www.google.com/maps/place/Synthetic-mission-district-plumbing-tucson",
+        "observed_at": "2026-05-01"
+      },
+      "facts": [
+        {
+          "claim": "Mission District Plumbing lists plumbing as a primary service category.",
+          "source_url": "https://maps.example/biz/mission-district-plumbing",
+          "observed_at": "2026-05-01"
+        },
+        {
+          "claim": "Mission District Plumbing shows consistent weekday operating hours.",
+          "source_url": "https://maps.example/biz/mission-district-plumbing",
+          "observed_at": "2026-05-01"
+        }
+      ],
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Synthetic-mission-district-plumbing-tucson",
+        "source_url": "https://www.google.com/maps/place/Synthetic-mission-district-plumbing-tucson",
+        "observed_at": "2026-05-01"
+      },
+      "maps_read": {
+        "url": "https://www.google.com/maps/place/Synthetic-mission-district-plumbing-tucson",
+        "observed_at": "2026-05-01",
+        "outcome": "profile"
+      }
+    }
+  ]
+}

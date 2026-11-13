@@ -212,8 +212,13 @@ export const execPoolBuild = async (ctx: RunCtx): Promise<string> => {
     return { code, stderr: errs.join('').trim() };
   };
   const wrote: string[] = [];
-  const build = await invoke(['--network-config', config, '--observations', observations, '--output-dir', outputDir], wrote);
+  const buildArgv = ['--network-config', config, '--observations', observations, '--output-dir', outputDir];
+  const build = await invoke(buildArgv, wrote);
   if (build.code !== 0) throw new Error('BUILD_POOLS_FAILED: exit ' + build.code + ' ' + build.stderr);
+  // The plain build is a stock freeze; the hand-written whole-kind judgments
+  // then run the draw gate and freeze pools/topic-ownership.json.
+  const owned = await invoke([...buildArgv, '--ownership', join(FIXTURE_ROOT, '00-network', 'topic-ownership-judgments.json')], []);
+  if (owned.code !== 0) throw new Error('BUILD_POOLS_FAILED: exit ' + owned.code + ' ' + owned.stderr);
   // execDilutorFit seeds the eligibility artifact after this step, so --check
   // reports MISSING dilutor-eligibility.json (exit 4) here: the pool bytes are
   // the ones execDilutorFitAssert and runPlan later read.

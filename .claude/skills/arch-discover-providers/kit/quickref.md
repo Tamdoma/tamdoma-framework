@@ -15,6 +15,18 @@ For a requested recorded-network citation refresh, the pools preflight exit 0 or
 
 Two preflights run before any session. First `build-providers.ts --check --network-config <network_config_path> --output-dir <output_path>` (plus `--min-providers`/`--operator-ranking` from the handoff): exit 1 is a verbatim halt; exit 3 (`MISSING provider-observations.json` or `MISSING maps_read <n>`) runs `discovery/search-providers` then `finalize/build-providers-file`; exit 4 (`MISSING`/`STALE providers.json`) runs `finalize/build-providers-file`; exit 0 goes straight on. Then `build-pools.ts --check --pages plan` (plan research binds the pages network-plan emits; the refresh path drops the flag): exit 0 means frozen pools pass, complete with no session and no write; exit 1 is a verbatim halt; exit 3 (`EMPTY`) runs the one WebSearch session at `discovery/search-pools-citations` only — provider observations are already current; exit 4 means the pools pass but an evidence artifact verdict printed — an eligibility verdict resumes at `finalize/dilutor-fit`, a facts verdict (`MISSING topic-facts.json`, `STALE <config|pages|citations|captures>`, `INVALID <detail>`) resumes at `finalize/topic-facts`. In the session `discovery/search-providers` writes `<output_path>/provider-observations.json` and `discovery/search-pools-citations` writes `<output_path>/pool-observations.json`. Then `finalize/build-providers-file` runs `bun scripts/build-providers.ts` writing `<output_path>/providers.json`, `finalize/build-pools-file` runs `bun scripts/build-pools.ts` writing `<output_path>/pools/` plus `<output_path>/citations.json`, `finalize/dilutor-fit` freezes `dilutor-eligibility.json`, and `finalize/topic-facts` captures sources and freezes `topic-facts.json`. On a recorded network the preflight validates `citations.json` only and the build appends new citations instead of building pools. The skill does no ranking math or pool counting; the scripts own ordering, checks, and every halt.
 
+## Topic ownership
+
+- Route: `discovery/topic-ownership` runs immediately before `finalize/build-pools-file` on both routes.
+- Stock freeze: the plain `build-pools.ts` build (no `--ownership`) writes pools, skips the draw gate and prints `ownership binding: <JSON>`; the judgments carry exactly that binding.
+- Judgment: one network-wide pass over every site's `persona_angle` plus `target_keywords` (theme read broadly, `working_title` and domain context only) against `pools/page-records.json`, `pools/qa-topics.json`, `pools/qa-questions.json`; written to `<output_path>/topic-ownership-judgments.json` (schema `topic-ownership.schema.json`).
+- Assignment: a record outside a site's broad area never goes to it, an overlap record goes to exactly one site, groups break ties, unfit records stay unowned, nothing is assigned to fill a count.
+- Owned build: on a not-live network before the plan is recorded the build passes `--ownership <output_path>/topic-ownership-judgments.json`; exit 0 writes `pools/topic-ownership.json`.
+- Plan gate: a not-live `network-plan` refuses without the frozen `pools/topic-ownership.json`.
+- Top-up: a `POOL_DRAWS_FAILED` site shortfall in a pair gets one themed top-up per (site, pair), appended to `pool-observations.json`, then stock freeze, re-judge, owned build; a repeat shortfall halts verbatim.
+- Preflight: pools check exit 4 with `MISSING topic-ownership.json`, `STALE topic-ownership.json <axis>` or `INVALID topic-ownership.json <detail>` resumes at `discovery/topic-ownership`.
+- Script checks are function only (site ids, one row per site, ids exist, no id or QA topic slug owned twice, binding, draw fill); no script checks meaning.
+
 ## Search
 
 Query template per distinct `review_or_comparison` `target_city`:

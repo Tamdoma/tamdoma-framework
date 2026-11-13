@@ -1304,7 +1304,15 @@ function buildResearchOutputs(consumer: ReplayConsumer, paths: ConsumerPaths): v
   if (poolsCheck.code !== 0 && poolsCheck.code !== 4) {
     runBun([RESEARCH_SCRIPTS + '/build-pools.ts', '--network-config', paths.configPath, '--observations', path.join(recorded, 'pool-observations.json'), '--output-dir', outDir], consumer.root, 'build-pools');
   }
+}
 
+// The plain build freezes stock only; the recorded judgments, bound to the
+// seed hash init records, freeze pools/topic-ownership.json. Absent-only.
+function buildOwnershipWhenAbsent(consumer: ReplayConsumer, paths: ConsumerPaths): void {
+  const outDir = path.join(paths.artifactRoot, '00-network');
+  if (fs.existsSync(path.join(outDir, 'pools', 'topic-ownership.json'))) return;
+  const recorded = path.join(consumer.root, RECORDED_00_REL);
+  runBun([RESEARCH_SCRIPTS + '/build-pools.ts', '--network-config', paths.configPath, '--observations', path.join(recorded, 'pool-observations.json'), '--output-dir', outDir, '--ownership', path.join(recorded, 'topic-ownership-judgments.json')], consumer.root, 'build-pools-ownership');
 }
 
 // A fresh plan reads 00-network/dilutor-eligibility.json and print-plan has no
@@ -1435,6 +1443,7 @@ function writeSitesJson(paths: ConsumerPaths, evidenceDir: string): string {
 async function printPlan(scratch: ReplayConsumer, paths: ConsumerPaths, networkId: string, evidenceDir: string): Promise<void> {
   buildResearchOutputs(scratch, paths);
   runInit(scratch, paths, networkId, '2026-05-10T00:00:00.000Z');
+  buildOwnershipWhenAbsent(scratch, paths);
   await seedEligibilityWhenAbsent(paths);
   runPlan(scratch, paths, '2026-05-10T00:00:00.000Z');
   const target = pickFaultTarget(paths);

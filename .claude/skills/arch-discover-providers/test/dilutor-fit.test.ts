@@ -13,6 +13,7 @@ import { main as buildPoolsMain } from '../scripts/build-pools';
 import { buildProviders } from '../scripts/build-providers';
 import { boundFitInput, main as dilutorFitMain } from '../scripts/dilutor-fit';
 import { siteSeed } from '../../arch-plan-satellite-network/scripts/init';
+import { frozenBinding, wholeKindRows, writeBoundOwnership, writeRawOwnership } from './ownership-helpers';
 
 const FIXTURE_ROOT = join(import.meta.dir, '../../../workspaces/seo/satellite-network/test/fixture-network');
 const NOW = '2026-10-18T00:00:00.000Z';
@@ -50,6 +51,7 @@ for (const rel of ['provider-observations.json', 'pool-observations.json', 'oper
     (chunk) => { stderr += chunk; }
   );
   if (code !== 0) throw new Error('build-pools exit ' + code + ': ' + stderr);
+  writeBoundOwnership(configPath, net00);
   // build-pools regenerates citations from observations; the fixture's frozen
   // 260-entry file is the recorded citation set the artifact binds.
   cpSync(join(FIXTURE_ROOT, '00-network', 'citations.json'), join(net00, 'citations.json'));
@@ -144,6 +146,8 @@ test('boundFitInput seeds the update preview from the ledger config_hash', async
       gate_intent: null
     }]
   } as never), 'utf8');
+  // The ownership record binds the same seed hash the update preview draws under.
+  writeRawOwnership(net00, { _schema_version: '1.0.0', binding: { ...frozenBinding(configPath, net00), config_sha256: staleHash }, sites: wholeKindRows(configPath, net00) });
   try {
     const bound = await boundFitInput(configPath, net00, ledgerPath, 'plan');
     const seeded = bound.preview.sites.filter((site) => site.seed !== undefined);

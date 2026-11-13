@@ -45,7 +45,7 @@ import {
   type SiteGeography
 } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
 import { assertValidPageRecord, PageRecordError, type PageRecord } from '../../../workspaces/seo/satellite-network/lib/page-records';
-import type { TopicOwnership, TopicOwnershipRow } from '../../../workspaces/seo/satellite-network/lib/topic-ownership';
+import { frozenStockBinding, loadBoundOwnership, type TopicOwnership, type TopicOwnershipRow } from '../../../workspaces/seo/satellite-network/lib/topic-ownership';
 import { CONTACT_FIELD_PROFILES, contactPairs, type ContactPair, type PageKind, type SiteType } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import { currentSnapshot } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
 import { networkLiveStatus } from '../../../workspaces/seo/satellite-network/lib/deployed-set';
@@ -776,6 +776,27 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
     }
   }
 
+  // topic-stock-contract: a not-live draw uses only the bound frozen
+  // ownership record, read once at the first draw (after the checks above,
+  // so their codes report first) and never on a live network.
+  const poolsDir = join(artifact_root, '00-network', 'pools');
+  let ownership: TopicOwnership | undefined = args.ownership;
+  const siteOwnership = (siteId: string): TopicOwnershipRow | undefined => {
+    if (ownership === undefined && !live) {
+      const stock = (name: string): Record<string, unknown> => JSON.parse(readFileSync(join(poolsDir, name), 'utf8')) as Record<string, unknown>;
+      ownership = loadBoundOwnership(poolsDir, {
+        binding: frozenStockBinding(args.config_hash, poolsDir),
+        siteIds: configSiteIds,
+        recordIds: (stock('page-records.json').records as Array<{ record_id: string }>).map((entry) => entry.record_id),
+        qaTopics: stock('qa-topics.json').topics as string[],
+        questionSlugs: (stock('qa-questions.json').questions as Array<{ slug: string }>).map((entry) => entry.slug)
+      }, isPlanRecorded(args.ledger)
+        ? 'the research route for a planned network arrives with predeploy-topic-stock-refresh'
+        : 'run arch-discover-providers on the finalize route with output_path ' + join(artifact_root, '00-network') + '; its discovery/topic-ownership step writes pools/topic-ownership.json');
+    }
+    return ownership === undefined ? undefined : ownedRow(ownership, siteId);
+  };
+
   // Collision inputs for new_article resolution: every record pool entry plus
   // every existing config-site sitemap (live rule reads all, skipping absent).
   const collisionTitles = new Map<string, string>();
@@ -1095,6 +1116,8 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
       nameReason = titleRefusal.code + ': ' + titleRefusal.detail;
       reservedNames.push({ name: allocation.name, site_id: siteId });
     }
+    // A site missing a pool path fails its draw on that path, never on ownership.
+    const ownedStock = independentFailures.length > 0 ? undefined : siteOwnership(siteId);
     let drawnSitemap: Sitemap;
     try {
       const contactSlug = recordedSitemap?.pages.find((page) => page.page_kind === 'contact')?.slug ?? 'contact';
@@ -1114,7 +1137,7 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
         persona_path: join(artifact_root, siteId, '01-persona', 'persona.json'),
         providers_path: join(artifact_root, '00-network', 'providers.json'),
         pool_paths: previewPoolPaths(artifact_root, geo),
-        ...(args.ownership === undefined ? {} : { owned_stock: ownedRow(args.ownership, siteId) }),
+        ...(ownedStock === undefined ? {} : { owned_stock: ownedStock }),
         excluded_record_ids: [...excludedRecordIds],
         excluded_qa: {
           question_slugs: [...excludedQaQuestionSlugs],

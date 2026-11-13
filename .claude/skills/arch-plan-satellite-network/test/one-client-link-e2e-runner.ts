@@ -315,6 +315,7 @@ async function main(): Promise<void> {
   }
 
   const recordNeeds = new Map<string, number>();
+  const siteRecordNeeds = new Map<string, number>();
   for (const site of SITES) {
     const geo = geoOf(site);
     const persona = personas.get(site.site_id)!;
@@ -330,6 +331,7 @@ async function main(): Promise<void> {
     for (const need of requiredPoolCounts(input, persona as never)) {
       if (need.pool === 'page_records' && need.page_kind !== null) {
         recordNeeds.set(need.page_kind, (recordNeeds.get(need.page_kind) ?? 0) + need.count);
+        siteRecordNeeds.set(site.site_id + '/' + need.page_kind, need.count);
         continue;
       }
       if (need.pool !== 'slug' || need.page_kind === null || need.route_key === null) continue;
@@ -363,11 +365,17 @@ async function main(): Promise<void> {
   // word pairs, not indexes, or the pool smell gate halts on repetition.
   const records: Json[] = [];
   let recordIndex = 0;
+  // Topic ownership: sites sharing a kind split its records in config order,
+  // each owning its own need, the last owner the margin.
+  const ownedRecords = new Map<string, string[]>(SITES.map((site) => [site.site_id, []]));
   for (const [pageKind, need] of recordNeeds) {
+    const owners = SITES.filter((site) => siteRecordNeeds.has(site.site_id + '/' + pageKind)).map((site) => site.site_id);
+    const ends = owners.map((_id, at) => owners.slice(0, at + 1).reduce((sum, id) => sum + siteRecordNeeds.get(id + '/' + pageKind)!, 0));
     for (let i = 0; i < need + 4; i += 1) {
       const wordA = SLUG_WORDS[recordIndex % SLUG_WORDS.length];
       const wordB = SLUG_WORDS[(Math.floor(recordIndex / SLUG_WORDS.length) + recordIndex) % SLUG_WORDS.length];
       const slug = pageKind.replace(/_/g, '-') + '-' + wordA + '-' + wordB;
+      ownedRecords.get(owners[ends.findIndex((end) => i < end)] ?? owners[owners.length - 1])!.push(slug);
       records.push({
         record_id: slug,
         subject: 'fixture ' + pageKind.replace(/_/g, ' ') + ' notes',
@@ -394,6 +402,9 @@ async function main(): Promise<void> {
   // Fresh plans run fitted: seed the eligibility artifact bound to the staged
   // config/pools/citations before the first plan.
   const { writeAllEligible } = await import(join(WORKTREE, '.claude/skills/arch-discover-providers/test/fit-helpers.ts'));
+  const { writeBoundOwnership } = await import(join(WORKTREE, '.claude/skills/arch-discover-providers/test/ownership-helpers.ts'));
+  writeBoundOwnership(join(CONTROL_ROOT, 'satellite-network-config.json'), join(ARTIFACT_ROOT, '00-network'),
+    SITES.map((site) => ({ site_id: site.site_id, record_ids: ownedRecords.get(site.site_id)!, qa_topics: [], qa_question_slugs: [] })));
   await writeAllEligible(join(CONTROL_ROOT, 'satellite-network-config.json'), join(ARTIFACT_ROOT, '00-network'), join(CONTROL_ROOT, 'ledger.json'), NOW);
   await runPlan({ config: join(CONTROL_ROOT, 'satellite-network-config.json'), controlRoot: CONTROL_ROOT, artifactRoot: ARTIFACT_ROOT, now: NOW });
 

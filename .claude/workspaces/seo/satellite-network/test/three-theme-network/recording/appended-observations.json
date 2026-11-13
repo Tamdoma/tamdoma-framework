@@ -1,0 +1,105 @@
+{
+  "network_id": "three-theme-network-2026-q4",
+  "page_records": [
+    {
+      "subject": "slab leak repair options",
+      "title": "Repairing a Slab Leak",
+      "slug": "repairing-a-slab-leak-hub",
+      "group": "Slab Leak Repair",
+      "page_kind": "topic_hub",
+      "route_key": "editorial",
+      "source_url": "https://www.angi.com/articles/how-fix-slab-leak.htm",
+      "observed_at": "2026-11-13"
+    },
+    {
+      "subject": "acoustic and pressure testing for slab leaks",
+      "title": "How Plumbers Locate a Slab Leak",
+      "slug": "how-plumbers-locate-a-slab-leak",
+      "group": "Slab Leak Repair",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://www.billygo.com/blog/slab-leaks-what-causes-them-and-how-to-repair-them/",
+      "observed_at": "2026-11-13"
+    },
+    {
+      "subject": "rerouting pipes around a slab leak",
+      "title": "Rerouting a Water Line Around a Slab Leak",
+      "slug": "rerouting-a-water-line-around-a-slab-leak",
+      "group": "Slab Leak Repair",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://www.billygo.com/blog/slab-leaks-what-causes-them-and-how-to-repair-them/",
+      "observed_at": "2026-11-13"
+    },
+    {
+      "subject": "epoxy pipe lining for slab leaks",
+      "title": "Epoxy Pipe Lining for Slab Leaks",
+      "slug": "epoxy-pipe-lining-for-slab-leaks",
+      "group": "Slab Leak Repair",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://www.billygo.com/blog/slab-leaks-what-causes-them-and-how-to-repair-them/",
+      "observed_at": "2026-11-13"
+    },
+    {
+      "subject": "breaking the slab to reach a leak",
+      "title": "Jackhammering a Slab to Reach a Leak",
+      "slug": "jackhammering-a-slab-to-reach-a-leak",
+      "group": "Slab Leak Repair",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://www.angi.com/articles/how-fix-slab-leak.htm",
+      "observed_at": "2026-11-13"
+    },
+    {
+      "subject": "leaking pipes behind walls",
+      "title": "Finding Leaks Behind Walls and Ceilings",
+      "slug": "finding-leaks-behind-walls-and-ceilings-hub",
+      "group": "Leaks Behind Walls",
+      "page_kind": "topic_hub",
+      "route_key": "editorial",
+      "source_url": "https://rotorooter.com/frequently-asked-questions/pipes/how-do-i-find-hidden-wall-leaks",
+      "observed_at": "2026-11-13"
+    },
+    {
+      "subject": "wall and ceiling water stains",
+      "title": "Reading Water Stains on Walls and Ceilings",
+      "slug": "reading-water-stains-on-walls-and-ceilings",
+      "group": "Leaks Behind Walls",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://bluefrogplumbing.com/5-early-signs-of-leaky-pipes-behind-your-walls/",
+      "observed_at": "2026-11-13"
+    },
+    {
+      "subject": "bubbling paint and lifting wallpaper from moisture",
+      "title": "Bubbling Paint as a Sign of a Pipe Leak",
+      "slug": "bubbling-paint-as-a-sign-of-a-pipe-leak",
+      "group": "Leaks Behind Walls",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://bluefrogplumbing.com/5-early-signs-of-leaky-pipes-behind-your-walls/",
+      "observed_at": "2026-11-13"
+    },
+    {
+      "subject": "telling a plumbing leak from a roof leak",
+      "title": "Telling a Pipe Leak From a Roof Leak",
+      "slug": "telling-a-pipe-leak-from-a-roof-leak",
+      "group": "Leaks Behind Walls",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://www.har.com/web/MMcMorris/blogs/138199",
+      "observed_at": "2026-11-13"
+    },
+    {
+      "subject": "musty odors from hidden leaks",
+      "title": "Tracing a Musty Smell to a Hidden Leak",
+      "slug": "tracing-a-musty-smell-to-a-hidden-leak",
+      "group": "Leaks Behind Walls",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://angi.com/articles/signs-hidden-water-leak-your-bathroom.htm",
+      "observed_at": "2026-11-13"
+    }
+  ]
+}

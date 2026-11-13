@@ -59,7 +59,9 @@ function assembleClosure(rev: string): string[] {
     '.claude/skills/arch-differentiate-satellite-anatomy/data/sitemap.schema.json',
     '.claude/skills/arch-differentiate-satellite-anatomy/data/providers.schema.json',
     '.claude/skills/arch-plan-satellite-network/schemas/link-plan.schema.json',
-    '.claude/skills/write-network-link-plan/dilutors.schema.json'];
+    '.claude/skills/write-network-link-plan/dilutors.schema.json',
+    // topic-ownership.ts (in the closure from the lane on) reads its schema at import.
+    ...['.claude/workspaces/seo/satellite-network/schemas/topic-ownership.schema.json'].filter(sourceExists)];
 }
 
 function stageSite(runRoot: string, site: string): string {
