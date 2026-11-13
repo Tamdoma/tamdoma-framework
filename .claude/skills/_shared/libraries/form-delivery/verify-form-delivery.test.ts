@@ -314,8 +314,7 @@ const FORM_CHALLENGE_POLL = `<html><body>
   <button type="submit">Send</button>
 </form>
 <script>
-const poll = () => { fetch("https://api.botpoison.com/challenge", { method: "POST", body: "{}" }).then(() => setTimeout(poll, 200)).catch(() => setTimeout(poll, 200)); };
-poll();
+setInterval(() => { fetch("https://api.botpoison.com/challenge", { method: "POST", body: "{}" }).catch(() => {}); }, 10);
 document.getElementById("f").addEventListener("submit", (e) => { e.preventDefault(); });
 </script>
 </body></html>`;
