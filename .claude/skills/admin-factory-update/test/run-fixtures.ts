@@ -99,8 +99,6 @@ try {
 process.stdout.write(passed + " passed, " + skips.length + " skipped, " + failures.length + " failed" + NL);
 if (failures.length > 0) {
   process.stderr.write(failures.length + " fixture file(s) failed: " + failures.join(", ") + NL);
-} else {
-  process.stdout.write("all " + files.length + " fixture files passed" + NL);
 }
 writeFileSync(logPath, chunks.join(""));
 process.stdout.write("log: " + logPath + NL);
