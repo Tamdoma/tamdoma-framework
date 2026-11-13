@@ -965,8 +965,9 @@ There is one `deploy.yaml` per workspace. Join mode engages when `offer_slug` is
 **Actions (join mode):**
 1. Skill runs the hub check: the recorded repo, Worker, and domain must verify live.
 2. Skill runs the unchanged-output gate: it builds the candidate, compares every existing route's HTML (asset references normalized to content digests) and every loaded asset against the build at the recorded `live_commit_sha`, and only additions declared in the offer's `offers.yaml` entry may differ.
-3. Skill confirms the offer's receipt entries are `ready` in the provision receipt `/.spec/shared/business/integrations/formspark.yaml`.
-4. Skill makes no `wrangler.jsonc` write and no hub-field writes to `deploy.yaml`. It records the candidate head sha and `prep_at`, then the operator pushes the merged repository to GitHub under the same push checkpoint as create mode.
+3. Skill checks every form of the candidate build and halts `FORM_DELIVERY_FAILED` naming the owning offer.
+4. Skill confirms the offer's receipt entries are `ready` in the provision receipt `/.spec/shared/business/integrations/formspark.yaml`.
+5. Skill makes no `wrangler.jsonc` write and no hub-field writes to `deploy.yaml`. It records the candidate head sha and `prep_at`, then the operator pushes the merged repository to GitHub under the same push checkpoint as create mode.
 
 **Hard gate:** Operator confirms the repo push before deployment bring-up.
 
