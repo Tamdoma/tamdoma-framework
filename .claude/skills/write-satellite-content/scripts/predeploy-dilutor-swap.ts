@@ -135,22 +135,12 @@ export async function main(args: string[]): Promise<number> {
 
   // Live citing sites run the shared placement check (D11): sites holding
   // an open entry append and need no snapshot read; the rest get a
-  // snapshot read and the baseline checks. The captured snapshots feed the
-  // locked recheck inside recordSwapIdeas. A deployed citer that was never
-  // deploy-recorded and is not live (snapshot-only) keeps the legacy
-  // not_covered treatment: republish's checks have no baseline to verify.
-  const hasDeployRow = (siteId: string): boolean =>
-    ctx0.ledger.phase_log.some(
-      (entry) => entry.site_id === siteId && entry.phase === '09-deploy' && entry.status === 'completed'
-    );
-  const isLive = (siteId: string): boolean =>
-    ctx0.ledger.sites.find((site) => site.site_id === siteId)?.current_state === 'live';
-  const liveCiting = [...citingBySite.keys()].filter(
-    (siteId) => ctx0.deployed.has(siteId) && (isLive(siteId) || hasDeployRow(siteId))
-  );
-  const unplaceable = [...citingBySite.keys()].filter(
-    (siteId) => ctx0.deployed.has(siteId) && !liveCiting.includes(siteId)
-  );
+  // snapshot read and the baseline checks. Every deployed citer that is
+  // not live is refused inside deployedEntryPlacement's own order
+  // (SATELLITE_REPUBLISH_REFUSED precedes the snapshot and busy checks),
+  // which is Q8's pre-write refusal for every non-live state. The captured
+  // snapshots feed the locked recheck inside recordSwapIdeas.
+  const liveCiting = [...citingBySite.keys()].filter((siteId) => ctx0.deployed.has(siteId));
   const liveSnapshots = new Map<string, { meta: SnapshotMeta; tree_root: string } | null>();
   const livePlacements = new Map<string, ReturnType<typeof deployedEntryPlacement>>();
   for (const siteId of liveCiting) {
@@ -308,7 +298,7 @@ export async function main(args: string[]): Promise<number> {
   const receipt = await recordSwapIdeas(ctx, {
     cycleName: 'predeploy-dilutor-swap',
     suggestionsHash,
-    notCovered: unplaceable,
+    notCovered: [],
     pendingSites,
     livePlacements,
     liveSnapshots,
