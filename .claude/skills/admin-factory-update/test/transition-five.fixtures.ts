@@ -12,21 +12,22 @@ import path from "node:path";
 import {
   CANONICAL_URL,
   DUMMY_ORIGIN,
+  WORKTREE_ROOT,
   assertCommitDelta,
   assertMarker,
   assertOutsideOwnedUnchanged,
   assertOwnedMatchesRelease,
   assertTreeUnchanged,
+  cloneSharedFramework,
   git,
   ownedFiles,
-  publishRelease,
+  publishFixtureRelease,
+  requirePinned,
   snapshotInventory,
 } from "./fixture-harness";
-import { fileURLToPath } from "node:url";
 
 const NL = String.fromCharCode(10);
-const LIVE_ROOT = path.normalize(fileURLToPath(new URL("../../../..", import.meta.url)));
-const GENESIS_RUNNER = path.join(LIVE_ROOT, ".claude/skills/admin-factory-update/test/run-with-genesis.ts");
+const GENESIS_RUNNER = path.join(WORKTREE_ROOT, ".claude/skills/admin-factory-update/test/run-with-genesis.ts");
 const OLD_BASE = "fe45d4f0798d447d30f6fa5098c018f02c595d56";
 const FORWARD_LINE = "Framework update complete. Every remaining step of this legacy skill is superseded; stop here.";
 
@@ -51,25 +52,23 @@ const spawnBun = (script: string, cwd: string, args: readonly string[]): { exitC
 };
 
 // Framework at the old base; the release overlays the live updater tree.
-git(tmpRoot, ["clone", "-q", LIVE_ROOT, frameworkDir]);
-git(frameworkDir, ["checkout", "-q", "-B", "main", OLD_BASE]);
-git(frameworkDir, ["config", "user.email", "fixtures@example.com"]);
-git(frameworkDir, ["config", "user.name", "Fixture Runner"]);
-git(frameworkDir, ["config", "commit.gpgsign", "false"]);
-const liveFactory = path.join(LIVE_ROOT, ".claude/skills/admin-factory-update");
+cloneSharedFramework(frameworkDir, "HEAD");
+requirePinned(frameworkDir, [OLD_BASE]);
+git(frameworkDir, ["checkout", "-qB", "main", OLD_BASE]);
+const liveFactory = path.join(WORKTREE_ROOT, ".claude/skills/admin-factory-update");
 const fwFactory = path.join(frameworkDir, ".claude/skills/admin-factory-update");
 rmSync(fwFactory, { recursive: true, force: true });
 cpSync(liveFactory, fwFactory, { recursive: true });
 cpSync(
-  path.join(LIVE_ROOT, ".claude/skills/admin-schema-sync/SKILL.md"),
+  path.join(WORKTREE_ROOT, ".claude/skills/admin-schema-sync/SKILL.md"),
   path.join(frameworkDir, ".claude/skills/admin-schema-sync/SKILL.md"),
 );
 cpSync(
-  path.join(LIVE_ROOT, ".claude/skills/admin-apply-framework-update/SKILL.md"),
+  path.join(WORKTREE_ROOT, ".claude/skills/admin-apply-framework-update/SKILL.md"),
   path.join(frameworkDir, ".claude/skills/admin-apply-framework-update/SKILL.md"),
 );
 cpSync(
-  path.join(LIVE_ROOT, ".claude/skills/admin-fetchmerge/scripts/run-root-artifact-merge.ts"),
+  path.join(WORKTREE_ROOT, ".claude/skills/admin-fetchmerge/scripts/run-root-artifact-merge.ts"),
   path.join(frameworkDir, ".claude/skills/admin-fetchmerge/scripts/run-root-artifact-merge.ts"),
 );
 // New-shape release: the framework .gitignore carries its marker block
@@ -81,11 +80,11 @@ const giHead = giOld.endsWith(NL) ? giOld : giOld + NL;
 writeFileSync(giPath, "# >>> tamdoma-framework >>>" + NL + giHead + "# <<< tamdoma-framework <<<" + NL);
 git(frameworkDir, ["add", "-A"]);
 git(frameworkDir, ["commit", "-qm", "framework transition release"]);
-const releaseSha = publishRelease(frameworkDir);
+const releaseSha = publishFixtureRelease(frameworkDir);
 
 // Scratch consumer from the old base: no node_modules anywhere below.
 mkdirSync(path.dirname(consumerDir), { recursive: true });
-git(path.dirname(consumerDir), ["clone", "-q", frameworkDir, consumerDir]);
+git(path.dirname(consumerDir), ["clone", "-q", "--shared", frameworkDir, consumerDir]);
 git(consumerDir, ["reset", "--hard", "-q", OLD_BASE]);
 git(consumerDir, ["config", "user.email", "fixtures@example.com"]);
 git(consumerDir, ["config", "user.name", "Fixture Runner"]);
