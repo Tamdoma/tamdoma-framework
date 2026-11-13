@@ -1,0 +1,45 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: production answers for content rules and host forms on a live Cloudflare site (the hop shapes the verdict judges)
+    command: curl -s -o /dev/null -m 15 -w '%{http_code} %{redirect_url} server=%header{server}' on https://aacckc.com/about-us/, https://aacckc.com/about/, http://aacckc.com/, https://www.aacckc.com/, http://www.aacckc.com/about-us/
+    identity: none (free public GETs)
+    target: aacckc.com on Cloudflare
+    version: live site 2026-11-12T18:30:08Z
+    date: '2026-11-12'
+    result: /about-us/ 301 to https://aacckc.com/about/; /about/ 200; http://aacckc.com/ 301 to https://aacckc.com/; https://www. 301 to the apex keeping path; http://www./about-us/ 301 to https://aacckc.com/about-us/ (then the content rule)
+    cleanup: none needed
+    limits: one site, one moment; not the go-live probe's code path; not a Workers custom-domain project built from this framework's template
+    record: issues/chart/redirect-continuity/forks/deployed-check.md
+  - operation: local asset-worker rule and slash answers (temporary 307 on non-final forms, 301 from rules)
+    command: bunx wrangler@4.54.0 dev --port 8799 --ip 127.0.0.1 over a scratch dist and _redirects; curl per path
+    identity: local user (slot A)
+    target: local workerd asset worker
+    version: wrangler 4.54.0
+    date: '2026-11-12'
+    result: see exact-final-urls proof; rules answer 301, non-final slash forms answer 307, chains not collapsed
+    cleanup: server stopped; scratch folder deleted after charting
+    limits: local workerd; no host behavior
+    record: issues/chart/redirect-continuity/forks/exact-final-urls.md
+  - operation: the orchestrator merges an extension contribution into the target phase handoff (how go-live receives approved_redirect_map_path)
+    command: read consumer repo tamdoma/website .spec/workspaces/website/orchestrator/handoffs/2026-07-16T10-15-00Z__information-architecture.json inputs and orchestrator/state.md selected extensions
+    identity: local user (slot A), read only
+    target: consumer repo files, offline
+    version: handoff written 2026-07-16
+    date: '2026-11-12'
+    result: extension journey-strategy-buildout selected; the information-architecture handoff carries its contributed key strategy_path
+    cleanup: none needed
+    limits: one run; agent-performed merge; the value differs from the manifest's current path; no code composes contributions
+    record: issues/chart/redirect-continuity/forks/deployed-check.md
+  - operation: the extension manifest check and the go-live tests the leaf keeps green, at the base
+    command: bun test ./.claude/hooks/tests/extension-verify-gates.test.ts; bun test ./.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts (repo root)
+    identity: local user (slot A)
+    target: repo checkout, offline
+    version: repo b0af639281 (re-run after the shared DoH readiness change landed; first run ee56902b25, deploy-core 421 pass), bun 1.4.4
+    date: '2026-11-12'
+    result: extension gates 22 pass, 0 fail (contributionTargetFindings refuses a target phase missing from any attaching blueprint, read); deploy-core 422 pass, 0 fail in 48.7 s
+    cleanup: none needed
+    limits: offline seams only; no real cutover
+    record: issues/chart/redirect-continuity/forks/deployed-check.md

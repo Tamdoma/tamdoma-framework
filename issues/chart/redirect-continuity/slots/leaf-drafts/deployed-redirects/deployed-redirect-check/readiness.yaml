@@ -37,9 +37,9 @@ proofs:
     command: bun test ./.claude/hooks/tests/extension-verify-gates.test.ts; bun test ./.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts (repo root)
     identity: local user (slot A)
     target: repo checkout, offline
-    version: repo ee56902b25, bun 1.4.4
+    version: repo b0af639281 (re-run after the shared DoH readiness change landed; first run ee56902b25, deploy-core 421 pass), bun 1.4.4
     date: '2026-11-12'
-    result: extension gates 22 pass, 0 fail (contributionTargetFindings refuses a target phase missing from any attaching blueprint, read); deploy-core 421 pass, 0 fail in 49.7 s
+    result: extension gates 22 pass, 0 fail (contributionTargetFindings refuses a target phase missing from any attaching blueprint, read); deploy-core 422 pass, 0 fail in 48.7 s
     cleanup: none needed
     limits: offline seams only; no real cutover
     record: issues/chart/redirect-continuity/forks/deployed-check.md

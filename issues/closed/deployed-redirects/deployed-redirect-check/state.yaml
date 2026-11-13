@@ -1,0 +1,50 @@
+slug: deployed-redirect-check
+phase: merged
+created: 2026-11-12
+repo: framework
+blocked-by:
+  - exact-final-urls
+sources:
+  - "Tamdoma/tamdoma-framework#601"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak6847881aa640b9f1f2228c00b9a551
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1n5
+  B:
+    session: infra
+    address: t1nb
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-13T00:52:39.327Z
+frozen:
+  .claude/hooks/tests/extension-verify-gates.test.ts: d11cbf642f2de72ed8b4eb02f5a8d4da42120faf
+  .claude/hooks/tests/fixtures/extension-verify-gates/fail-target-absent/.claude/extensions/quality-audit/extension.md: 77e84f87229f238c53f6a499f0bb640d4b93498c
+  .claude/hooks/tests/fixtures/extension-verify-gates/fail-target-absent/.claude/extensions/quality-audit/extension.yaml: 0e1b0e6d6c64cc7d19dc3dc8b5c92a150e79f3b6
+  .claude/hooks/tests/fixtures/extension-verify-gates/fail-target-absent/.claude/skills/dev-build-astro/subroutines/validation/contribution-check.md: 10718b99febd30c30345f2a41a13b0ba5b41bda2
+  .claude/hooks/tests/fixtures/extension-verify-gates/fail-target-absent/.claude/skills/test-verify/subroutines/validation/phase-check.md: 778d3f895a1f4eaceb057c46ee0c7acf11bf5996
+  .claude/hooks/tests/fixtures/extension-verify-gates/fail-target-absent/.claude/workspaces/fixture/blueprints/fix.md: 244282c773d2f58164d279ec04494fdcdd08f0c1
+  .claude/hooks/tests/fixtures/extension-verify-gates/fail-target-absent/.claude/workspaces/fixture/manifest.yaml: 5731d5b9aea1d7cba4e96562f168e64f297d6491
+  .claude/hooks/tests/fixtures/extension-verify-gates/pass-mixed-attach/.claude/extensions/quality-audit/extension.md: 77e84f87229f238c53f6a499f0bb640d4b93498c
+  .claude/hooks/tests/fixtures/extension-verify-gates/pass-mixed-attach/.claude/extensions/quality-audit/extension.yaml: 0e1b0e6d6c64cc7d19dc3dc8b5c92a150e79f3b6
+  .claude/hooks/tests/fixtures/extension-verify-gates/pass-mixed-attach/.claude/skills/dev-build-astro/subroutines/validation/contribution-check.md: 10718b99febd30c30345f2a41a13b0ba5b41bda2
+  .claude/hooks/tests/fixtures/extension-verify-gates/pass-mixed-attach/.claude/skills/test-verify/subroutines/validation/phase-check.md: 778d3f895a1f4eaceb057c46ee0c7acf11bf5996
+  .claude/hooks/tests/fixtures/extension-verify-gates/pass-mixed-attach/.claude/workspaces/fixture/blueprints/fix.md: 244282c773d2f58164d279ec04494fdcdd08f0c1
+  .claude/hooks/tests/fixtures/extension-verify-gates/pass-mixed-attach/.claude/workspaces/fixture/blueprints/site.md: f4458f52e9140a06b72b35aac0662b4e08eb86ec
+  .claude/hooks/tests/fixtures/extension-verify-gates/pass-mixed-attach/.claude/workspaces/fixture/manifest.yaml: 5731d5b9aea1d7cba4e96562f168e64f297d6491
+  .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts: b9af31aaab4c484b451d96ee3d4fd947291f4278
+  .claude/skills/test-verify/scripts/verify-redirect-continuity-fixtures.ts: 2a592e504c155ae6d0e4d77e61727bcb6d60174d
+  package.json: e45ef7d4175ea1ffab0887939098f3f717c13e41
+frozen_cited: []

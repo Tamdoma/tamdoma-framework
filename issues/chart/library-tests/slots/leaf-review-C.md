@@ -1,0 +1,6 @@
+# Leaf review C: library-test-glob
+
+Disagreements only. The picks from forks/library-wiring.md "Taken" are otherwise carried correctly: the top-level pattern in `test:audit-satellite-network`, the five moved, `test:landing-census` deleted with its rest-c entry, `network-text` kept, and both `/tmp` comparisons in scope (I checked `page-measure-runtime.test.ts`: `tmpPmEntries` has exactly the two uses the design names).
+
+1. Must-fix: done-criterion 2 in brief.md cites a merge check. It reads "exactly one script that `framework:verify` reaches". `framework:verify` is the `merge_checks` entry in issues/config.yaml, not a leaf check. Restate it against package.json's script graph, which the leaf can prove by reading and running the named scripts.
+2. Must-fix: done-criteria 2 and 3 name test files. Criterion 2 lists `ranked-window.test.ts`, `provider-ranking.test.ts`, `site-design.test.ts`, `site-design-constraint.test.ts` and `network-text/network-text.test.ts`; criterion 3 opens with `page-measure-runtime.test.ts`. The file lists already live in brief "What" and design "Owned surfaces", where they belong. The criteria should state the behavior (one owner per top-level file; the runtime test in that folder immune to foreign `/tmp` churn, still red on its own leftovers) without enumerating files.

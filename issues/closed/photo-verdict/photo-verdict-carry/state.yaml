@@ -1,0 +1,35 @@
+slug: photo-verdict-carry
+phase: merged
+created: 2026-11-12
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#616"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: aka1c40bab45f4c713a668e5a0ff2f6a
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1kw
+  B:
+    session: infra
+    address: t1md
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-12T23:28:57.203Z
+frozen:
+  .claude/skills/test-audit-satellite-network/test/photo-carry.test.ts: bf2ddabb09a81ca873f5c9420ab43e4669f849aa
+  .claude/skills/test-audit-satellite-network/test/photo-verdicts.test.ts: 05367dfdf84d9892cff8c2e0ca2592ff42b20260
+  .claude/skills/test-audit-satellite-network/test/run-fixtures.ts: dc6c437716e7da973fc61585b43a31c12b471cd5
+frozen_cited: []

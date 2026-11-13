@@ -20,7 +20,7 @@ The option that answer chose, from the same fork's Question:
 - Pitfalls avoided: a `[slug]` route cannot be expanded from `src/pages`, so the blocking judgment is in verify where `dist/` exists; sites built as directories (`/about/` final) are judged by their own dist layout, not the template's.
 - Challenge check: B and C narrowed "target is another row's source" to rule-emitting rows, so `/` as a live route stays a valid target.
 
-From the session signposts (issues/chart/form-delivery/forks/signposts.md, A's picks): 4a (fix the producer first; a removed mask is a change to what blocks, decided by the operator). This leaf waits on the N4 late item for redirect-continuity (exact-final-urls verify changes, pending). A no cuts criteria 1 to 3 and verify keeps folding; criteria 4 and 5 ship.
+From the session signposts (issues/chart/form-delivery/forks/signposts.md, A's picks): 4a (fix the producer first; a removed mask is a change to what blocks, decided by the operator). The N4 late item for redirect-continuity (exact-final-urls verify changes) was answered yes by the operator 2026-11-12 (signposts "Operator answers", verbatim "n4d - yes" and the clarification yes); every criterion ships.
 
 Exclusions, each owned elsewhere: the live request of old URLs after go-live (leaf deployed-redirect-check, blocked by this leaf); inventory sources (leaf supplied-url-inventory); reasons and the fan-in view (leaf reasoned-map); the website href-gate's refusal of internal links to `_redirects` sources (link-final-url leaf website-final-hrefs; verify keeps its own derivation, no shared fact with that gate). EmDash's `redirect-split.ts` builds its own redirects from approved maps and is not changed.
 
@@ -45,4 +45,4 @@ States this change alters and their consumers:
 - The fork's clause "a target that is a rule-emitting row's source": the existing chain check over emitted rules catches it for every emitted form; the one form emit skips equals that row's own target, which verify requires to be a live exact final URL, so a target equal to it is a live target by construction (C).
 - `src/pages` routes never end in `/`, so `slash_twins` finds only the file-format direction; directory-built sites are caught at verify (criterion 1), and the phase text tells the agent so (C,D).
 
-Dependencies: none. Waits on the N4 late item before handoff. Leaf deployed-redirect-check is blocked by this leaf.
+Dependencies: none. Leaf deployed-redirect-check is blocked by this leaf.

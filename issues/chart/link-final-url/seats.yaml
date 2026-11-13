@@ -30,6 +30,14 @@ seats:
       model: claude-fable-5-2
       effort: medium
     session: /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/5c851d69-ddb9-4a46-9542-00babc917910.jsonl
+  - seat: A
+    address: t3k
+    name: null
+    recipe:
+      harness: claude
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/9750b586-a35e-416d-84a5-da0ebf46f509.jsonl
 spans:
   - from: '2026-11-12T17:11:59Z'
     to: '2026-11-12T17:36:33Z'
+  - from: '2026-11-12T22:30:26Z'
+    to: '2026-11-12T22:32:03Z'

@@ -26,6 +26,10 @@ none
 - Re-observing Formspark multipart against `no-raw-formdata`: N3 was dropped with the satellite lane, so no live submit runs this session; a seed or a later chart corrects or keeps the library rule. No leaf here asserts encoding.
 - Satellite contact form wiring (#581, #609): operator 2026-11-12 Q1a O2, forms stay as they are.
 - Pinning the Botpoison loader version (`https://unpkg.com/@botpoison/browser` has no version): its own follow-up outcome, outside this Destination.
+- Form provenance (form-integration Step 4: a changed form id on the same CSP origin): both website consumers lack `form_key` and a receipt (K3), so a blocking check would fail their next rebuild (signpost 6a); a later chart decides it.
+- Form delivery on landing-pages and join-offer deploys: pending N4 late item (signposts, form-delivery shape 4).
+- Form declaration for targeted edits: a form added by `apply-change` has no `forms.yaml` writer, so the post-go-live check fails it and the operator declares it and rebuilds through route `build-verify` (shape 5).
+- Post-go-live rebuilds through `dev-build-astro` routes shipped by a manual push outside a blueprint run no form check (B F10, shape 5); the CLI exists for them.
 
 ## Pending steps
 
@@ -51,8 +55,10 @@ none
 ## Autopilot
 
 - switch-on: INTAKE.md, Source: operator 2026-11-12
-- consultant: B t1d9 codex gpt-6.1-sol high, C t1db pi meta/muse-wonder-full-1.0 high, D t1dc claude claude-fable-5-2 medium, all door-created by this door
+- consultant: B t1d9 codex gpt-6.1-sol high, C t1db pi meta/muse-wonder-full-1.0 high, D t1dc claude claude-fable-5-2 medium, all door-created by this door; restarted 2026-11-12 as B t1jy, C t1jz, D t1k0 (same recipes)
 - signposts: A — original in issues/chart/form-delivery/forks/signposts.md
 - route: lifecycle
-- wait: none. N3 dropped (satellite lane dropped), N4 form-delivery website part answered yes 2026-11-12. Resuming free key-part proofs, leaf draft, peer leaf review, handoff review.
+- wait: none. Leaf website-form-closure handed off after shape checks 2 to 7 and peer leaf reviews; handoff review written and answered by A (approve, no grant, no seats block).
 - recorded only: the five charts left open by earlier door sessions (directions-duplicate-site, framework-check-review, humanizer-occurrence-count, image-generation-lane, topic-theme-fit) wait on the operator's own replies and are not in this handed list; skipped identities #576, #583, #595, #596 are owned by those open charts and stay open; flaky tests from `akrogon flaky` are outside the handed list
+
+Handed off 2026-11-12

@@ -1,0 +1,40 @@
+slug: early-check
+phase: merged
+created: 2026-11-12
+repo: framework
+blocked-by:
+  - purchase-command
+sources:
+  - "Tamdoma/tamdoma-framework#582"
+  - "Tamdoma/tamdoma-framework#613"
+  - "Tamdoma/tamdoma-framework#602"
+  - "Tamdoma/tamdoma-framework#606"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak66e5866e04a64f36549141d0089c4c
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1ng
+  B:
+    session: infra
+    address: t1p0
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-13T01:32:05.883Z
+frozen:
+  .claude/skills/arch-plan-satellite-network/test/init-early-check.test.ts: 701a9f66e78f0488890167ce31fff43d3a052212
+  .claude/skills/dev-cf-domain-purchase/test/check-domains.test.ts: 8845ad0bb04ac1c52bf04cd80077341e9c267856
+  .claude/skills/dev-cf-domain-purchase/test/check-preload.ts: 4a19c7137df4a37712565aaa7bb99fc014e06476
+  .claude/skills/dev-cf-domain-purchase/test/replies-stub.ts: f9bbf52104ef0ee6f66cc50bb97c30b360b64aa9
+frozen_cited: []

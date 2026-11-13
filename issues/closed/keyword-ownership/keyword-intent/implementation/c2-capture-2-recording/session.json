@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "sonnet",
+    "--effort",
+    "high",
+    "Invoke the Skill tool with skill \"test-audit-technical-seo\" and args \"/.spec/workspaces/schema-spine/orchestrator/handoffs/producer-ecommerce.json\". Then stop.",
+    "--allowedTools",
+    "Skill"
+  ],
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+  "session_id": "c9729018-3f11-429c-a623-50f74b29d2d3",
+  "dispatches": [
+    {
+      "session_id": "c9729018-3f11-429c-a623-50f74b29d2d3",
+      "skill": "test-audit-technical-seo",
+      "handoff_path": "/.spec/workspaces/schema-spine/orchestrator/handoffs/producer-ecommerce.json",
+      "tool_use_id": "toolu_01TgmFnrSTTJ9Xu1GgVBYwD9",
+      "agent_id": "a0a88ee99d522554a",
+      "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/c9729018-3f11-429c-a623-50f74b29d2d3/subagents/agent-a0a88ee99d522554a.jsonl",
+      "dispatched_at": "2026-11-12T23:24:20.015Z",
+      "stopped_at": "2026-11-12T23:28:41.772Z"
+    }
+  ]
+}

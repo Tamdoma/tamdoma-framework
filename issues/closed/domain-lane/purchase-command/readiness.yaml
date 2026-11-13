@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: Registrar domain-check reply shape (available and taken, string price)
+    command: gh api read of recorded consumer records, no Cloudflare call
+    identity: none (read of committed consumer files)
+    target: MDConsultingNY/ankle-and-foot-surgery-llc@dde45289f9 seo/satellite-network/ankle-foot-elk-grove-il-2026-11/site-{1,4}/08-domain/purchase_log.dry-run-availability.json; MDConsultingNY/cosmediclasermd .spec/workspaces/seo/logs/development/dev-cf-domain-purchase/2026-11-07-site-1.md
+    version: Cloudflare Registrar API as of 2026-11-07 replies
+    date: '2026-11-12'
+    result: raw_result.domains[] with registrable true and price "11.17" (site-1) and registrable false (site-4); full envelope {"result":{"domains":[...]},"success":true} in the run log
+    cleanup: none needed
+    limits: worker-recorded copies, not captured by framework code; premium, unpriced and non-USD replies not recorded
+    record: issues/chart/domain-lane/forks/purchase-command.md
+  - operation: Registrar registration-status GET reply shape (succeeded, completed, requested domain)
+    command: gh api read of recorded consumer records, no Cloudflare call
+    identity: none (read of committed consumer files)
+    target: MDConsultingNY/ankle-and-foot-surgery-llc@dde45289f9 seo/satellite-network/ankle-foot-elk-grove-il-2026-11/site-{1..10}/08-domain/purchase_log.json registration_response.attempts[] source registration-status
+    version: Cloudflare Registrar API as of 2026-11-11 replies
+    date: '2026-11-12'
+    result: ten raw envelopes {"errors":[],"messages":[],"result":{"completed":true,"context":{"domain_name":"<requested>"},"error":null,"links":{...},"state":"succeeded",...},"success":true}, read 12 s to 742 s after their POSTs
+    cleanup: none needed
+    limits: written by a hand-assembled run's writer, not framework code; the POST reply, not-found, waiting, failed and action_required replies, the registration resource envelope and any zones-list body are not recorded, so the command reads neither the resource nor zones and the negative replies are hand-written documented inputs; a finished workflow is recorded readable up to about 12 minutes after the POST, later is not recorded
+    record: issues/chart/domain-lane/forks/purchase-command.md

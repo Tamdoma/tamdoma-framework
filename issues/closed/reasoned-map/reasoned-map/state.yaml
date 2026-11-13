@@ -1,0 +1,33 @@
+slug: reasoned-map
+phase: merged
+created: 2026-11-12
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#599"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak5b9c3a3d61f56ae01bb17b294e15b1
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1mf
+  B:
+    session: infra
+    address: t1mn
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-12T23:01:48.567Z
+frozen:
+  .claude/skills/test-verify/scripts/verify-redirect-continuity-fixtures.ts: 846fb6af29b081d4fdad9619d52e593186b1904a
+frozen_cited: []

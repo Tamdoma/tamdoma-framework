@@ -1,0 +1,61 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: operator
+      date: '2026-11-12'
+      answer: 'n1 - yes, just make sure to use opus 5.5 medium for that testing. Look at how custom models works in akrogon for specific issues. You can also use claude -p, but I''d rather you used claude opus 5.5 medium for that entire issue (door pane t3k, needs row N1: USD 15 paid proof cap for the session, each paid call named before it runs; this leaf named in the N1 consumer detail as ecommerce-keywords leaf keyword-intent, at most 2 arch-create-ia sessions and 2 producer-ecommerce capture invocations; N4 ecommerce-keywords item and clarification answered yes)'
+    principal: the keyword-intent implementer seat, launching real claude -p skill sessions
+    account: the operator's local Claude Code login used by `claude -p`
+    credential:
+      name: local Claude Code login (no key in the repo)
+      holder: operator machine
+    targets: ['Claude model sessions: each arch-create-ia session launched by claude -p --model claude-opus-5-5 --effort medium in the leaf''s own scratch consumer under .temp/ (not .temp/proof-34b/consumer); each producer-ecommerce capture''s one claude -p session at capture.ts''s LAUNCH pin (sonnet high, Skill tool dispatch) whose test-audit-technical-seo child runs at that skill''s pin (claude-opus-5-5 high on 2026-11-12), which checkChildTier requires', 'the schema-spine trusted consumer at .temp/proof-34b/consumer']
+    fixtures: []
+    operations: [one claude -p session invoking the arch-create-ia Skill with a handoff file over the small catalog fixture, bun .claude/hooks/tests/fixtures/schema-spine/scripts/capture.ts --stage producer-ecommerce with its consumer build and its one claude -p session, bun test ./.claude/hooks/tests/schema-spine.test.ts]
+    effects: model usage billed to the operator's account; writes only the two consumers under .temp/, .claude/hooks/tests/fixtures/keyword-intent/, and .claude/hooks/tests/fixtures/schema-spine/recordings/producer-ecommerce/
+    bounds: at most 2 arch-create-ia sessions, counting every claude -p invocation that reaches a model session, whatever its outcome; at most 2 producer-ecommerce capture invocations, counting every invocation that reaches its claude -p session, whatever its outcome; one session per invocation; inside the N1 session cap
+    stop_line: no recording is hand-patched; a model or pin substitute, another capture.ts stage (producer-local, producer-national, worker, all) or an invocation past its bound needs new operator approval; a session that does not produce a usable IA or meta-mapping is retried only inside the bound, and at the bound the criterion is cut and recorded (signpost 5a)
+    expires: when the leaf merges or is abandoned, at most 2026-11-19
+retained: []
+proofs:
+  - operation: claude -p skill session launch (the CLI and flags criterion 1 and capture.ts use)
+    command: claude --version; claude --help (flags -p, --model, --effort, --allowedTools, --settings present)
+    identity: local user (slot A)
+    target: local Claude Code CLI
+    version: Claude Code 2.1.322
+    date: '2026-11-12'
+    result: version printed; all five flags listed
+    cleanup: none needed
+    limits: no session launched (paid, waits for the N1 grant); does not prove the arch-create-ia skill runs headless in a scratch consumer; the first granted session is that proof
+    record: issues/chart/ecommerce-keywords/forks/keyword-ownership.md
+  - operation: schema-spine producer-ecommerce capture (capture.ts --stage producer-ecommerce)
+    command: recorded run read from .claude/hooks/tests/fixtures/schema-spine/recordings/producer-ecommerce/meta.json; source inspected at .claude/hooks/tests/fixtures/schema-spine/scripts/capture.ts (PRODUCERS has producer-ecommerce, route planning-ecommerce, IA family/ia/ecommerce.md; SESSION_TIMEOUT_MS 1800000 in .claude/workflow/scripts/lib/session-trace.ts)
+    identity: local user (slot A) reading the record; the recorded run used the operator's Claude Code login
+    target: trusted consumer .temp/proof-34b/consumer
+    version: recorded at framework 347afdf4da, Claude Code 2.1.293, 2026-10-08; source read at 970a4c8d42
+    date: '2026-11-12'
+    result: a real claude -p session via launchSkillSession produced output/meta-mapping.md with Target Keyword rows; the command is unchanged at HEAD
+    cleanup: none needed
+    limits: not re-run at charting (a bare run rebuilds the shared consumer and a full run is paid); does not prove the capture succeeds at the leaf head
+    record: issues/chart/ecommerce-keywords/forks/keyword-ownership.md
+  - operation: schema-spine replay test at the base (criterion 2's existing check)
+    command: bun test --isolate ./.claude/hooks/tests/schema-spine.test.ts, from the repo root
+    identity: local user (slot A)
+    target: repo checkout, offline
+    version: repo 970a4c8d42, bun 1.4.4
+    date: '2026-11-12'
+    result: 30 pass, 0 fail
+    cleanup: none needed
+    limits: replays the existing recording only; whether the test asserts anything about Target Keyword equality was not checked
+    record: issues/chart/ecommerce-keywords/forks/keyword-ownership.md
+  - operation: arch-create-ia ecommerce route context resolution (the route criterion 1 runs)
+    command: bun .claude/skills/_shared/scripts/inject-context.ts arch-create-ia <scratch e-commerce handoff> --page 1..8, from the repo root
+    identity: local user (slot A)
+    target: repo checkout, offline; scratch handoff in the session scratchpad
+    version: repo 970a4c8d42, bun 1.4.4
+    date: '2026-11-12'
+    result: every page exit 0; the route loads the seven ecommerce subroutines with libraries ecommerce-ia-guide.md and product-page-guide.md only (national-keyword-guide.md not loaded)
+    cleanup: scratch handoff deleted
+    limits: resolves context only; no model session; does not prove the agent follows the changed text
+    record: issues/chart/ecommerce-keywords/forks/keyword-ownership.md

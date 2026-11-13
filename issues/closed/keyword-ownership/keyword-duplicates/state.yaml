@@ -1,0 +1,44 @@
+slug: keyword-duplicates
+phase: merged
+created: 2026-11-12
+repo: framework
+blocked-by:
+  - keyword-intent
+sources:
+  - "Tamdoma/tamdoma-framework#603"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 1
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak003806c6898c5f8d068027755f055e
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1n8
+  B:
+    session: infra
+    address: t1n9
+prompted:
+  B:
+    turn: 1
+    address: t1n9
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-13T00:28:19.390Z
+broadcast:
+  kind: issue
+  name: keyword-ownership
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/keyword-ownership
+  pushed: 85abc872344c45dd39b53c6f1c29834a2b80fc63
+  sources:
+    - "Tamdoma/tamdoma-framework#603"
+frozen:
+  .claude/hooks/tests/keyword-duplicates.test.ts: 33bd8316c63bbb24635de7276bfdc5565887b485
+frozen_cited: []

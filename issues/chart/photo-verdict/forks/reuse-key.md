@@ -67,3 +67,24 @@ A's picks under full autopilot, 2026-11-12 (operator's words in INTAKE.md, Sourc
 - result: exit 0; printed the `test-rendered-satellite-batch` handoff (one `site` unit, `review_only: true`, committed stub case) and the launch argv (`claude -p … meta-batch-slot-1 …`)
 - cleanup: none (no consumer built, nothing launched)
 - limits: proves the runner, its `--case <dir>` selection and the rendered-review handoff exist on main; does not launch a session, does not prove a session judges the new text, and spends nothing. The paid launch is the leaf's done-criterion proof and its charting observation, both waiting on N1.
+
+### Proof P4: one paid rendered-review launch through the existing runner (charting observation under N1)
+
+- operation: `run-unit-outcome-proof.ts` live run for the rendered-review kind: one outer `claude -p` session that invokes `meta-batch-slot-1`, which forks one `test-rendered-satellite-batch` worker session; the runner then evaluates the attempt and writes its recording
+- command: `bun .claude/workflow/scripts/run-unit-outcome-proof.ts --kind rendered-review` (default `--case`: the committed stub case), run from a throwaway detached worktree at HEAD because the registered root is dirty under `issues/` and `createAcceptanceConsumer` refuses a dirty source tree
+- inputs: committed stub case `.claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case`; consumer `/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer` (trusted, fixed path)
+- identity: the operator's local Claude Code login on this host (claude 2.1.322), no key value read
+- version: framework efe7cff4b16b181840f9694003d0dabf4d7e94e4; date 2026-11-12
+- approval: N1 supplied (operator 2026-11-12, "n1 - yes, just make sure to use opus 5.5 medium for that testing"); counts against the photo-verdict-carry grant as its charting probe
+- result: exit 0 after 51 s, `rendered-review: PASS`, `all kinds passed`; outer session a6234c5a-1140-4ca6-bf3c-c1661ef48fe3 at `claude-sonnet-5-5 low` (the runner's `LAUNCH_PIN`, whose only allowed tool is `Skill`); the worker session ran on `claude-opus-5-5` (all 21 model fields in its transcript), evidence `model: claude-opus-5-5, effort: medium`, log facts outcome `DONE`, 46 s wall
+- cleanup: the run rewrote the stub recording in the throwaway worktree only; worktree removed with `git worktree remove --force` and absent from `git worktree list`; consumer folder left empty by the runner; nothing changed in the registered root
+- limits: proves the login, the runner's live path, the slot pin (Opus 5.5 medium for the judging session) and the evaluator on main today; does not prove a session follows the new carry text, does not use a new case, and the outer dispatch session runs at the runner's fixed Sonnet 5.5 low pin, not Opus (it only calls the Skill tool). Cost was not printed by the runner.
+
+### Proof P5: `--case <dir>` selection of a non-default case (free)
+
+- operation: `run-unit-outcome-proof.ts` dry run with an explicit case directory
+- command: `bun .claude/workflow/scripts/run-unit-outcome-proof.ts --kind rendered-review --case .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case --dry-run` at the framework root
+- identity: none (no launch); version: efe7cff4b16b181840f9694003d0dabf4d7e94e4; date: 2026-11-12
+- result: exit 0; the case loaded and the printed handoff holds one review unit `site-1` with `review_only: true`
+- cleanup: none (nothing built or launched)
+- limits: proves `--case` loads and seeds a committed non-stub case on main (asked by D at leaf review, F10); does not prove a case carrying `06-images/photos.json` or a prior review with `input_key`, which the leaf builds.

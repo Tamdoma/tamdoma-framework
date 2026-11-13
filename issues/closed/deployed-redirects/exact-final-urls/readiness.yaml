@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: Cloudflare static-assets slash handling against _redirects rules (the platform behavior the exactness rule rests on)
+    command: bunx wrangler@4.54.0 dev --port 8799 --ip 127.0.0.1 over a scratch dist (index.html, about.html, new.html) and _redirects; curl -s -o /dev/null -w '%{http_code} %{redirect_url}' per path; three runs with different rule sets
+    identity: local user (slot A)
+    target: local workerd asset worker
+    version: wrangler 4.54.0
+    date: '2026-11-12'
+    result: rule /about/ /about 301 gives /about/ 301 to /about; without a rule /about/ 307 to /about; target /new/ gives 301 then 307 to /new; /about.html /about 301 gives 301; case-sensitive; query carried; chains not collapsed
+    cleanup: server stopped each run; scratch folder deleted after charting
+    limits: local workerd, not the production edge; no Worker in front of assets; no host behavior
+    record: issues/chart/redirect-continuity/forks/exact-final-urls.md
+  - operation: production edge behavior on a directory-built consumer site with a frozen map
+    command: curl -s -o /dev/null -w '%{http_code} %{redirect_url}' on https://aacckc.com/about-us/, /about-us, /about/, /about, /
+    identity: none (free public GETs)
+    target: aacckc.com on Cloudflare
+    version: live site 2026-11-12T18:30:08Z
+    date: '2026-11-12'
+    result: /about-us/ and /about-us 301 to /about/; /about/ 200; /about 307 to /about/; / 200
+    cleanup: none needed
+    limits: one site, one build format, one moment
+    record: issues/chart/redirect-continuity/forks/exact-final-urls.md
+  - operation: the existing redirect-continuity tests the leaf keeps green, at the base
+    command: bun run test:redirect-continuity (repo root)
+    identity: local user (slot A)
+    target: repo checkout, offline
+    version: repo b0af639281 (re-run after supplied-url-inventory landed; first run ee56902b25, 40 passed), bun 1.4.4
+    date: '2026-11-12'
+    result: 47 passed, 0 failed
+    cleanup: none needed
+    limits: none beyond the suite
+    record: issues/chart/redirect-continuity/forks/url-sources.md

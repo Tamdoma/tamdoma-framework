@@ -1,0 +1,54 @@
+slug: satellite-body-routes
+phase: merged
+created: 2026-11-12
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#593"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 1
+done: []
+fix_rounds: 2
+verdict: {}
+tab: ak33f0aa66655a130df404e16884914a
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1m6
+  B:
+    session: infra
+    address: t1mx
+prompted:
+  B:
+    turn: 5
+    address: t1mx
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-13T01:17:43.441Z
+broadcast:
+  kind: issue
+  name: satellite-final-links
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/satellite-final-links
+  pushed: 108a31001bcdda74ed271507f9b03505aeb8c055
+  sources:
+    - "Tamdoma/tamdoma-framework#593"
+frozen:
+  .claude/skills/test-audit-satellite-network/test/link-payload-core.test.ts: 562dce8bbb0127112fb2a7ecde7c59fd5b11b6d8
+  .claude/skills/test-audit-satellite-network/test/run-fixtures.ts: aa1be0800d30ff448a14a88b37293bc85f6fcda8
+  .claude/skills/write-satellite-content/test/assemble-page.test.ts: d878c04b1e077a485ff6d9b968302fd2ac130f77
+  .claude/skills/write-satellite-content/test/prepare-briefs.test.ts: 4fb3e12ce72ebc1626e122ad7035ebcdb15ac11a
+  .claude/skills/write-satellite-content/test/verify-network.test.ts: 2fbecbba8dc26b5560416e61c2732b2769905258
+  .claude/skills/write-satellite-content/test/writer-contract-context.test.ts: 1e2c643ca0209aa04ba214a18422c1617ae0e12c
+frozen_cited:
+  - .claude/skills/test-audit-satellite-network/test/link-payload-core.test.ts plan.synthesis criterion-6 checks — added evaluateSiteReachability route-membership describe
+  - .claude/skills/test-audit-satellite-network/test/run-fixtures.ts plan.synthesis criterion-6 — planted /contact/ link asserted the removed fold; changed to /contact
+  - .claude/skills/write-satellite-content/test/assemble-page.test.ts plan.synthesis criteria 1-3 checks — sitemap fixture plus internal-link membership matrix
+  - .claude/skills/write-satellite-content/test/prepare-briefs.test.ts plan.synthesis criterion-5 first-write check — brief routes deep-equal the sitemap
+  - .claude/skills/write-satellite-content/test/verify-network.test.ts plan.synthesis criteria 4-5-repair checks — verify emits link_target_not_route and the repair brief lists routes
+  - .claude/skills/write-satellite-content/test/writer-contract-context.test.ts plan.synthesis criterion-7 — subroutine rule assertions; article batch left the base-context byte-compare by design

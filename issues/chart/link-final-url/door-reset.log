@@ -3,3 +3,8 @@
 {"t":"2026-11-12T17:11:28.874Z","step":"input-check","result":"none"}
 {"t":"2026-11-12T17:11:29.094Z","step":"reset-keys","result":"sent","reset":"/clear"}
 {"t":"2026-11-12T17:11:29.333Z","step":"start-prompt","result":"sent","turn":140}
+{"t":"2026-11-12T22:29:52.947Z","step":"started","result":"queued","pre":"/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/b058c86e-4e7b-4e44-a83f-b638583c8b1d.jsonl","boundary":1234561,"kind":"claude"}
+{"t":"2026-11-12T22:30:00.295Z","step":"wait-turn-end","result":"turn ended","turn":155}
+{"t":"2026-11-12T22:30:00.296Z","step":"input-check","result":"none"}
+{"t":"2026-11-12T22:30:00.515Z","step":"reset-keys","result":"sent","reset":"/clear"}
+{"t":"2026-11-12T22:30:00.738Z","step":"start-prompt","result":"sent","turn":156}

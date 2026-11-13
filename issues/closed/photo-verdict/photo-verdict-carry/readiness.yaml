@@ -1,0 +1,53 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: operator
+      date: '2026-11-12'
+      answer: 'n1 - yes, just make sure to use opus 5.5 medium for that testing. Look at how custom models works in akrogon for specific issues. You can also use claude -p, but I''d rather you used claude opus 5.5 medium for that entire issue (door pane t3k, needs row N1: USD 15 paid proof cap for the session, each paid call named before it runs; this leaf named in the photo-verdict wait line)'
+    principal: the leaf's implementer seat (A) or check.repair seat (B) on this host, launching one rendered-review run through run-unit-outcome-proof.ts
+    account: operator's local Claude Code login on this host
+    credential:
+      name: claude CLI login (home-directory config of the claude command, never copied)
+      holder: /home/ivan
+    targets: ['Claude model sessions launched by claude -p inside run-unit-outcome-proof.ts --kind rendered-review: one outer dispatch session at the runner''s LAUNCH_PIN (claude-sonnet-5-5 low, Skill tool only) and one test-rendered-satellite-batch worker session at the meta-batch-slot-1 pin (claude-opus-5-5 medium on 2026-11-12)']
+    fixtures: []
+    operations:
+      - 'bun .claude/workflow/scripts/run-unit-outcome-proof.ts --kind rendered-review --case <the leaf''s new committed case dir>'
+      - the runner's consumer rebuild at /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer, its evaluation and its cleanup
+    effects: billing only (the runner prints no cost; the stub-case charting run took 51 s); no public, DNS, retention or destructive effect; the recording lands beside the new case under .claude/hooks/tests/fixtures/unit-outcome/rendered-review/
+    bounds: at most 2 runner invocations by leaf seats, counting every invocation that reaches a paid session whatever its outcome, in addition to the 1 charting invocation (proof P4) already spent, so 3 in total under this grant; at most 2 sessions per invocation (one dispatch session, one worker session); all inside the session's USD 15 N1 cap
+    stop_line: never hand-patch a recording; another case, re-recording the stub or distinct-15 recordings, a model or pin substitute, or a leaf-seat invocation past its bound needs new operator approval; stop and report when the last leaf-seat invocation the bound allows fails
+    expires: when the leaf merges or is abandoned, at most 2026-11-19
+retained: []
+proofs:
+  - operation: run-unit-outcome-proof.ts dry run for the rendered-review kind (handoff and launch argv, default case)
+    command: bun .claude/workflow/scripts/run-unit-outcome-proof.ts --kind rendered-review --dry-run
+    identity: none (no launch)
+    target: framework runner on main
+    version: framework 25b9ba5ad3
+    date: '2026-11-12'
+    result: exit 0; printed the test-rendered-satellite-batch handoff (one site unit, review_only true, committed stub case) and the claude -p launch argv through meta-batch-slot-1
+    cleanup: none (nothing built or launched)
+    limits: does not launch a session or prove a session follows new text; spends nothing
+    record: issues/chart/photo-verdict/forks/reuse-key.md
+  - operation: one paid rendered-review run through run-unit-outcome-proof.ts (dispatch session plus Opus 5.5 medium worker session, evaluator, recording)
+    command: bun .claude/workflow/scripts/run-unit-outcome-proof.ts --kind rendered-review (default stub case), from a throwaway detached worktree at HEAD
+    identity: operator's local Claude Code login (claude 2.1.322)
+    target: one test-rendered-satellite-batch worker session via meta-batch-slot-1 in the trusted consumer /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer
+    version: framework efe7cff4b16b181840f9694003d0dabf4d7e94e4, claude 2.1.322
+    date: '2026-11-12'
+    result: exit 0 after 51 s, rendered-review PASS; worker transcript on claude-opus-5-5 throughout, evidence model claude-opus-5-5 effort medium, log outcome DONE
+    cleanup: rewritten stub recording stayed in the throwaway worktree, which was removed and is absent from git worktree list; consumer left empty; registered root unchanged
+    limits: does not prove a session follows the new carry text or a new case; the dispatch session runs at the runner's fixed claude-sonnet-5-5 low pin, not Opus; no cost printed
+    record: issues/chart/photo-verdict/forks/reuse-key.md
+  - operation: run-unit-outcome-proof.ts dry run with an explicit --case directory
+    command: bun .claude/workflow/scripts/run-unit-outcome-proof.ts --kind rendered-review --case .claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case --dry-run
+    identity: none (no launch)
+    target: framework runner on main
+    version: framework efe7cff4b16b181840f9694003d0dabf4d7e94e4
+    date: '2026-11-12'
+    result: exit 0; the distinct-15 case loaded and the printed handoff holds review unit site-1 with review_only true
+    cleanup: none (nothing built or launched)
+    limits: does not prove a case carrying 06-images/photos.json or a prior review with input_key, which the leaf builds
+    record: issues/chart/photo-verdict/forks/reuse-key.md

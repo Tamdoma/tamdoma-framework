@@ -1,0 +1,72 @@
+slug: website-final-hrefs
+phase: failed
+created: 2026-11-12
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#600"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: akaccd05d58a31bdd9f7bfea3835e001
+worktree: /home/ivan/.akrogon/worktrees/framework/website-final-hrefs
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1m7
+  B:
+    session: infra
+    address: t1mm
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+failure:
+  cause: blocked
+  phase: check.fix
+  slot: A
+  reason: "check.fix blocked on operator grant: M2 needs a fresh shape-inline-trace capture via run-shape-inline-trace.ts (one claude -p session, claude-sonnet-5-5) and readiness.yaml grants is empty. M1 repaired and proven red/green; M2 receipt provenance restored truthfully; trace tests honestly red until re-recording. See implementation/report.md."
+  delivery: shown
+merge_stamp: 2026-11-12T23:06:03.645Z
+frozen:
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/base-pass/project/dist/index.html: 4fdf1f9be282e5dc8e4182b9f01d371fb5c9fae9
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/encoding/project/.build-published.json: 862b3221249217d51846a5017b7852e7bc5dcaba
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/encoding/project/astro.config.mjs: 50815d7a4842439a6797b25e4526e4a681365d92
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/encoding/project/dist/.build-origin.json: 862b3221249217d51846a5017b7852e7bc5dcaba
+  "\".claude/skills/dev-build-astro/scripts/fixtures/href-gate/encoding/project/dist/caf\\303\\251.html\"": 87dbc84b415cd25bf9906d4af511e99ef8365938
+  "\".claude/skills/dev-build-astro/scripts/fixtures/href-gate/encoding/project/dist/files/na\\303\\257ve.pdf\"": da0de7e0c4068c4f857052d59f355f6b352c90c2
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/encoding/project/dist/index.html: d46c0b22a4452151c87835dc1e9c52ab3f452078
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/grouped-summary/project/.build-published.json: 59c8422430295e65bb0c745517b63d2ee51a80df
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/grouped-summary/project/astro.config.mjs: 50815d7a4842439a6797b25e4526e4a681365d92
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/grouped-summary/project/dist/.build-origin.json: 59c8422430295e65bb0c745517b63d2ee51a80df
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/grouped-summary/project/dist/a.html: b563f12eba0d30044a422ebab8a999f81e574772
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/grouped-summary/project/dist/about.html: 28b4b210f64c3d734f1d493c4c48e98177f40f45
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/grouped-summary/project/dist/b.html: f4003edacc8b93f2b416cd7eb57fc43b81898f2a
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/grouped-summary/project/dist/c.html: db28c14f59d73cbca7cb374a0a74c1ac3eb01e35
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/grouped-summary/project/dist/d/e.html: acffee4b4abfde67ca4ed73b2ceb204660fbd865
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/grouped-summary/project/dist/index.html: 91a6fb7943dbc17f749d3836d397b673dcfb6e73
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/ok-variations/project/dist/index.html: 82c55323e2d1fa36488bae85fc818dc78efb2235
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/redirect-chains/project/.build-published.json: bad0238851d50e20ce8060974296951a65b69b2d
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/redirect-chains/project/astro.config.mjs: 50815d7a4842439a6797b25e4526e4a681365d92
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/redirect-chains/project/dist/.build-origin.json: bad0238851d50e20ce8060974296951a65b69b2d
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/redirect-chains/project/dist/_redirects: 42c745778f6a22945425271be908de64ae693321
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/redirect-chains/project/dist/clean.html: 82c76746a69aed4fd081ca17cdc21769a849224d
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/redirect-chains/project/dist/index.html: d630b87aeaafffd266b39260dfb33dd8321cf9e8
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/redirect-chains/project/dist/new.html: 9d4881da7373c348d07cadfcf6a5cc86f0fb8b8c
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/redirect-chains/project/dist/shadow.html: 76c4ec630baa5443f62e3760c7c9ad7f3a5e0cc3
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/site-links/project/.build-published.json: 7f6728804ce62da80e36b94c75e465877cbe0474
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/site-links/project/astro.config.mjs: 50815d7a4842439a6797b25e4526e4a681365d92
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/site-links/project/dist/.build-origin.json: 7f6728804ce62da80e36b94c75e465877cbe0474
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/site-links/project/dist/about.html: 28b4b210f64c3d734f1d493c4c48e98177f40f45
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/site-links/project/dist/index.html: 2b0e19ff4ec783fede70b330b09c30d7e1e61e69
+  .claude/skills/dev-build-astro/scripts/verify-href-gate.js: 11a6a1fc3f3cefc72648399128e21d10f8084b5b
+frozen_cited:
+  - ".claude/skills/dev-build-astro/scripts/fixtures/href-gate/base-pass/project/dist/index.html criterion 3 requires /docs, /docs/ and no-base href cases on the base fixture"
+  - ".claude/skills/dev-build-astro/scripts/fixtures/href-gate/ok-variations/project/dist/index.html criterion 1 requires slash, .html and case variants of /about to fail naming /about"

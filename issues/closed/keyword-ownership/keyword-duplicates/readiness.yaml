@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: parseIaRows on a real five-column e-commerce IA (the parser the check reuses)
+    command: bun .claude/skills/write-content/scripts/map-unit-types.ts /home/ivan/Work/mutual/flexadur/.spec/workspaces/website/deliverables/architecture/ia/flexadur.md ECOMMERCE, and bun -e importing parseIaRows over the same file, from the repo root
+    identity: local user (slot A), consumer file read only
+    target: Flexadur IA artifact (consumer, unchanged)
+    version: repo 970a4c8d42, bun 1.4.4
+    date: '2026-11-12'
+    result: 43 rows parsed; tree lines carry 5 pipe-separated fields with the keyword cell quoted; map-unit-types exits 1 on two UNMAPPED SECONDARY pages (/shipping/, /returns/), its existing behavior
+    cleanup: output written to the session scratchpad only
+    limits: the keyword field is not returned today; only one IA shape (Page Hierarchy tree) observed
+    record: issues/chart/ecommerce-keywords/forks/keyword-check.md

@@ -1,0 +1,41 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: operator
+      date: '2026-11-12'
+      answer: 'n1 - yes, just make sure to use opus 5.5 medium for that testing. Look at how custom models works in akrogon for specific issues. You can also use claude -p, but I''d rather you used claude opus 5.5 medium for that entire issue (door pane t3k, needs row N1: USD 15 paid proof cap for the session, each paid call named before it runs; this leaf named in the N1 row as review-capture leaf label-lines, at most 4 rendered-review recorder invocations; N4 review-capture item answered yes)'
+    principal: the label-lines implementer seat, running the existing recorder
+    account: the operator's local Claude Code login used by `claude -p`
+    credential:
+      name: local Claude Code login (no key in the repo)
+      holder: operator machine
+    targets: ['Claude model sessions launched by claude -p inside run-unit-outcome-proof.ts --kind rendered-review: one outer dispatch session at the runner''s LAUNCH_PIN (claude-sonnet-5-5 low, Skill tool only) and one test-rendered-satellite-batch worker session at the meta-batch-slot-1 pin (claude-opus-5-5 medium on 2026-11-12)', 'the rendered-review unit-outcome consumer built by run-unit-outcome-proof.ts at .temp/proof-34b/consumer']
+    fixtures: []
+    operations: [bun .claude/workflow/scripts/run-unit-outcome-proof.ts --kind rendered-review --case <case-dir>, its consumer build and its claude -p sessions, and the replay test check-unit-outcome-proof.test.ts]
+    effects: model usage billed to the operator's account; writes only the recording folders under .claude/hooks/tests/fixtures/unit-outcome/rendered-review/<case>/recording/ and the scratch consumer under .temp/
+    bounds: at most 4 recorder invocations by leaf seats, run one at a time, the new case first, counting every invocation that reaches a paid session, whatever its outcome; at most 2 sessions per invocation (one dispatch session, one worker session); all inside the session's USD 15 N1 cap
+    stop_line: no recording is hand-patched; a model or pin substitute, another case beyond the new case and the existing stub and distinct-15 recordings, or an invocation past its bound needs new operator approval; a session that does not produce a judged review leaves criterion 7 failed for the operator
+    expires: when the leaf merges or is abandoned, at most 2026-11-19
+retained: []
+proofs:
+  - operation: page-measure line walk through the managed Chromium on the #612 shape
+    command: bun <scratchpad>/probe.ts <scratchpad>/probe-site, from the repo root (throwaway script calling page-measure launchIsolatedBrowser, openPage, setViewport, measureHeaderFit, evalOnPage on a page served by static-http serveStatic)
+    identity: local user (slot A)
+    target: Playwright-managed Chromium resolved by launchIsolatedBrowser, offline
+    version: repo be597f3f52, bun 1.4.4
+    date: '2026-11-12'
+    result: measureHeaderFit returned wrapped false, broken_labels 0, rows 1 on two wrapped nav labels (one inside a span) and a wrapped CTA; the line walk returned all three with lines 2 or 3 and skipped the logo-linked brand and the one-line controls
+    cleanup: probe files deleted; browser runtime removed by closeBrowser
+    limits: tolerance not tested on mixed fonts, inline icons, hyphenation or br; phone widths and the visible-list union not exercised
+    record: issues/chart/review-capture/forks/label-lines.md
+  - operation: the existing page-measure and satellite-site-capture tests, at the base
+    command: bun test --isolate --timeout=240000 ./.claude/skills/_shared/libraries/page-measure.test.ts ./.claude/skills/_shared/libraries/satellite-site-capture.test.ts, from the repo root
+    identity: local user (slot A)
+    target: repo checkout, offline, managed Chromium
+    version: repo be597f3f52, bun 1.4.4
+    date: '2026-11-12'
+    result: 45 pass, 0 fail
+    cleanup: none needed
+    limits: check-unit-outcome-proof.test.ts and the recorder not run at charting
+    record: issues/chart/review-capture/forks/capture-settle.md

@@ -16,7 +16,7 @@ The options those answers chose, from the same fork's Question:
 
 From issues/chart/redirect-continuity/forks/retention-recrawl.md, "## Taken": 1: 1a, "the extension text states Google's keep-at-least-a-year guidance where exclusions are judged"; home of that text is this leaf.
 
-From the session signposts (issues/chart/form-delivery/forks/signposts.md, A's picks): 4a (judgment stays with the producing or reviewing agent; no thresholds; the operator decides every change to what blocks). Needs row N4, redirect-continuity item (pending): "a redirect row needs a reason; the freeze shows the share of old URLs per target for the reviewing agent to judge, with no fixed threshold (#599)". This leaf waits on that answer; a no cuts done-criterion 1 and the schema change, and criteria 2 to 4 ship.
+From the session signposts (issues/chart/form-delivery/forks/signposts.md, A's picks): 4a (judgment stays with the producing or reviewing agent; no thresholds; the operator decides every change to what blocks). Needs row N4, redirect-continuity item, answered yes by the operator 2026-11-12 (signposts "Operator answers", verbatim "n4d - yes" and the clarification yes): "a redirect row needs a reason; the freeze shows the share of old URLs per target for the reviewing agent to judge, with no fixed threshold (#599)". Every criterion ships.
 
 Exclusions, each owned elsewhere: the inventory sources and the prior-map source (leaf supplied-url-inventory, #598); exact final URLs and slash twins in the proposal (leaf exact-final-urls, #601); the live check that observes `excluded` answers and the recrawl step (leaf deployed-redirect-check, #601). No script picks or scores targets.
 
@@ -35,4 +35,4 @@ States this change alters and their consumers:
 - A consumer's persisted `mapping-decisions.yaml` written before this change may hold reasonless rule-emitting rows; its next run stops at proposal with the listing above, and the way forward is the agent adding reasons (D).
 - The decisions file the agent writes now carries reasons on every rule-emitting row; `materializeMappingDecisions` validates it through the decisions schema, so the refusal lands at proposal before any freeze.
 
-Dependencies: none. Waits on needs row N4 (redirect-continuity item) before handoff. Shared files with leaves supplied-url-inventory (`extension.md`, `redirect-contract.ts`) and exact-final-urls (`propose-map.ts`) are overlaps, not prerequisites.
+Dependencies: none. Shared files with leaves supplied-url-inventory (`extension.md`, `redirect-contract.ts`) and exact-final-urls (`propose-map.ts`) are overlaps, not prerequisites.

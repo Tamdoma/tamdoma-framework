@@ -20,3 +20,9 @@ A prior live-run (`live-001.md`, 2026-09-18) passed with a prefixed log name, so
 Any handoff fixture or live-run consumer that declares `outputs.log_path` must name the file `YYYY-MM-DD-<name>.md`. An unprefixed log path is refused by the spec-path lane regardless of window or caller, and the failure surfaces only at the worker's Write — after the dispatch itself succeeded.
 
 Applied 2026-11-12 by .claude/hooks/validation/validate-handoff-schema.ts:1359 and .claude/hooks/infrastructure/handoff-resolver.ts: the resolver fills `outputs.log_path` through `skillLogPath` and the `log_path` dispatch judge refuses any `.spec` logs `.md` value that misses the canonical shape, so a malformed log path fails at dispatch instead of at the worker's Write.
+
+## Case 2026-11-13 (leaf keyword-intent, review-B N2)
+
+The criterion 1 recording seeded `outputs.log_path` `.../arch-create-ia/keyword-intent.md` with no date prefix in a `claude -p` arch-create-ia consumer. `validate-spec-path.ts` refused the log Write, so the recorded session wrote its deliverables but no log (`fixtures/keyword-intent/meta.json` `log_written: false`). The mechanism is still reachable: nothing checks a seeded handoff's `log_path` before the paid launch.
+
+Seed: not filed on 2026-11-13. The `/seed-issue` Skill call from the keyword-intent B seat was blocked by the worktree's `pretool-skill.ts` hook (`pretool-skill-error`, CLAUDE_PROJECT_DIR resolution). Operator to run `/seed-issue` for this lesson.

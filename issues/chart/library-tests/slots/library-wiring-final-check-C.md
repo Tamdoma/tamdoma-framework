@@ -1,0 +1,3 @@
+none
+
+Correction 1 is carried exactly: the brief names precisely the 11 unwired files (I diffed its list against the 16 top-level files minus those named in any package.json script, exact match), the five stay put, all three `/tmp` reads are in the owned surfaces (the two `tmpPmEntries` uses plus `tmpEntries('/tmp')` in the post-mint-throw child, whose own tmp and xdg snapshots remain for leak detection), the criteria cite no merge check and name no test file, and `expandScriptFiles` in `verify-aliases.test.ts` counts `bun test` file operands anywhere in a script body, so the named operands satisfy criterion 2 with no guard edit.

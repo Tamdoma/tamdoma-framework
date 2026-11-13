@@ -27,9 +27,9 @@ proofs:
     command: bun run test:redirect-continuity (repo root)
     identity: local user (slot A)
     target: repo checkout, offline
-    version: repo ee56902b25, bun 1.4.4
+    version: repo b0af639281 (re-run after supplied-url-inventory landed; first run ee56902b25, 40 passed), bun 1.4.4
     date: '2026-11-12'
-    result: 40 passed, 0 failed; tsc clean
+    result: 47 passed, 0 failed
     cleanup: none needed
     limits: none beyond the suite
     record: issues/chart/redirect-continuity/forks/url-sources.md

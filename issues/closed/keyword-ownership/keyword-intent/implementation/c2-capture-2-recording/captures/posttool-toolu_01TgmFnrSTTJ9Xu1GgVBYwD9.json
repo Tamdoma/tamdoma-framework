@@ -1,0 +1,26 @@
+{
+  "session_id": "c9729018-3f11-429c-a623-50f74b29d2d3",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/c9729018-3f11-429c-a623-50f74b29d2d3.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+  "prompt_id": "2e59664f-8f7f-40e8-bfd5-3f00e87a793e",
+  "permission_mode": "auto",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "test-audit-technical-seo",
+    "args": "/.spec/workspaces/schema-spine/orchestrator/handoffs/producer-ecommerce.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "test-audit-technical-seo",
+    "status": "forked",
+    "agentId": "a0a88ee99d522554a",
+    "result": "DONE\nLog: /.spec/workspaces/schema-spine/logs/testing/test-audit-technical-seo/2026-11-12-producer-ecommerce.md\n\nThe `planning-ecommerce` route ran its two steps in order: schema planning, then title and description planning. I wrote two files to `/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer/.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-ecommerce/`:\n- **`schema-recommendations.md`:** 7 page templates and exactly one machine plan block. All 6 IA routes are bound to a template.\n- **`meta-mapping.md`:** a title and description for all 6 pages. The Summary table comes from the `meta-plan-summary.js` script, which reported no problems. Titles are 53 to 60 characters and descriptions are 158 to 160.\n\nThere is no `content-cluster-map.md`. The route doesn't ask for one, and the ecommerce scope has no cluster step.\n\n**Checks run:**\n- The shared plan reader parses the block: scope `ecommerce`, revision `ecommerce-schema-recommendation@1.0.2`.\n- Every token the templates use is declared in the plan, and every declared token is used.\n- Each route has `site-url`, `page-url`, `page-name` and `business-name` filled in. After filling them in, no `[site-url]` or `[page-url]` text is left on any route.\n\n**Decisions you may want to review:**\n- **D1:** `site-url` is `https://spine.example.com/`, the IA site URL plus a trailing slash, so the organization id becomes `https://spine.example.com/#organization`.\n- **D2:** `product-name` is left for the facts file to fill. The IA gives two names, \"Trail Pack\" and \"Trail Pack 32L\".\n- **D3:** The WebSite entity has no site-search action because the IA has no search page.\n- **D4:** The `/cart/` template has only WebPage and breadcrumb, with no Organization. The skill gives conflicting rules here and I followed the more specific one for cart-type pages.\n- **D5:** Breadcrumbs are two levels (Home > page). The IA is flat and the product has no category in the IA, so I didn't make one up.\n- **D6:** Descriptions have no shipping or returns claims. The only business record, `.spec/shared/business/business/info.md`, describes Spine Plumbing Co, not Spine Outfitters, so I didn't use it.\n\nThe facts file still has to supply the remaining values: logo, social link, product details, price, product links for the listing pages, and the guide's headline, author and publish date.",
+    "toolsUsedLine": "<tools-used-before-summary>Bash, Edit, Write</tools-used-before-summary>"
+  },
+  "tool_use_id": "toolu_01TgmFnrSTTJ9Xu1GgVBYwD9",
+  "duration_ms": 261607
+}

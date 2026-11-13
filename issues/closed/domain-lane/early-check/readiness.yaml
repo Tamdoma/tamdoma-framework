@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: Registrar domain-check reply shape reused by the early check
+    command: same recorded consumer replies as purchase-command's first proof
+    identity: none (read of committed consumer files)
+    target: MDConsultingNY/ankle-and-foot-surgery-llc@dde45289f9 site-{1,4} dry-run availability records
+    version: Cloudflare Registrar API as of 2026-11-07 replies
+    date: '2026-11-12'
+    result: available "11.17" and taken replies in result.domains[]
+    cleanup: none needed
+    limits: per-account token acceptance not observed; premium (non-standard tier), unpriced and non-USD replies not recorded and are hand-written negative inputs
+    record: issues/chart/domain-lane/forks/early-check.md
+  - operation: Bun --env-file loading for the launch rule
+    command: bun --env-file=<a> --env-file=<b> -e (print three variables); bun --env-file=<a> --env-file=<missing> -e
+    identity: none (local)
+    target: local bun on the door's machine, neutral temporary file names
+    version: bun 1.4.4
+    date: '2026-11-12'
+    result: both files load, the later file wins on a shared name, a missing file is skipped with exit 0
+    cleanup: temporary files removed
+    limits: not run from a consumer root; `--env-file` loads the path it is given whatever its name, so the neutral names cover the property (D L5); inherited shell variables stay visible (B's probe)
+    record: issues/chart/domain-lane/forks/early-check.md

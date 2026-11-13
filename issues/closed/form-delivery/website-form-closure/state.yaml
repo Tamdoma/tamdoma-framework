@@ -1,0 +1,45 @@
+slug: website-form-closure
+phase: merged
+created: 2026-11-12
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#587"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 1
+done: []
+fix_rounds: 5
+verdict: {}
+tab: akb985327603f29fc5fffc11b13758aa
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1km
+  B:
+    session: infra
+    address: t1m1
+prompted:
+  B:
+    turn: 11
+    address: t1m1
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-13T04:10:48.767Z
+broadcast:
+  kind: issue
+  name: form-delivery
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/form-delivery
+  pushed: f6e5cfd0cd1a124f77c3f2813dc560005578c1fc
+  sources:
+    - "Tamdoma/tamdoma-framework#587"
+frozen:
+  .claude/skills/_shared/libraries/form-delivery/botpoison-browser-1.2.0.js: 7a03460700919181c7d4526bf49c599b48447cd9
+  .claude/skills/_shared/libraries/form-delivery/verify-form-delivery.test.ts: 9d4e35bc052fd8eacbd7dfa3b3046071d17be966
+  .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts: 1a620ecf55d5d7111f58208595a1927378417af2
+frozen_cited: []

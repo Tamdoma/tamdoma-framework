@@ -1,0 +1,34 @@
+slug: library-tests-wired
+phase: merged
+created: 2026-11-13
+repo: framework
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akcf575a6dd932c79d4de0f87cbebecc
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1n2
+  B:
+    session: infra
+    address: t1n6
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-12T23:50:37.688Z
+frozen:
+  .claude/hooks/tests/verify-aliases.test.ts: e1d60641861eddca9d83927b8b154d65321391c2
+  .claude/skills/_shared/libraries/page-measure-runtime.test.ts: 104262ed3261ed6e4076b1ccddaeee2422cd50bc
+  package.json: ab33fe099f316050af3ea66f5bc8720ce879e82b
+frozen_cited: []

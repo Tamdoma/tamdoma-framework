@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: an existing frozen map against the required-reason rule
+    command: bun -e readSchemaValidated(<All American seo/aacckc-com/approved-redirect-map.json>, approved-redirect-map.schema.json) and a count of redirect, merged and external rows without reason
+    identity: local user (slot A)
+    target: consumer repo file, offline, read only
+    version: repo ee56902b25
+    date: '2026-11-12'
+    result: schema-valid; 40 rule-emitting rows, 0 without a reason
+    cleanup: none needed; nothing copied
+    limits: one consumer's map; maps in other consumer repos not read
+    record: issues/chart/redirect-continuity/forks/map-judgment.md
+  - operation: the existing redirect-continuity tests the leaf keeps green, at the base
+    command: bun run test:redirect-continuity (repo root)
+    identity: local user (slot A)
+    target: repo checkout, offline
+    version: repo b0af639281 (re-run after supplied-url-inventory landed; first run ee56902b25, 40 passed), bun 1.4.4
+    date: '2026-11-12'
+    result: 47 passed, 0 failed
+    cleanup: none needed
+    limits: EmDash redirect-split tests not run
+    record: issues/chart/redirect-continuity/forks/url-sources.md

@@ -1,0 +1,48 @@
+slug: label-lines
+phase: merged
+created: 2026-11-12
+repo: framework
+blocked-by:
+  - capture-settle
+sources:
+  - "Tamdoma/tamdoma-framework#612"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 1
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak053a19e7fd1ef6635e511e016b34f8
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1mb
+  B:
+    session: infra
+    address: t1n3
+prompted:
+  B:
+    turn: 4
+    address: t1n3
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-13T01:54:01.009Z
+broadcast:
+  kind: issue
+  name: label-lines
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/label-lines
+  pushed: edbc3b57f5642338a55c20b0cf55867e4b6732a2
+  sources:
+    - "Tamdoma/tamdoma-framework#612"
+frozen:
+  .claude/skills/_shared/libraries/page-measure.test.ts: cab3dabd91baf251bb6d87650e3549947920184c
+  .claude/skills/_shared/libraries/satellite-site-capture.test.ts: 4ea9237966cca3302017d4ee219bead16e5b9355
+  .claude/skills/design-satellite-homepage/test/design-instructions.test.ts: 9c16f8f3c5746208b9cd93acb7618e033a0fb42c
+  .claude/skills/dev-render-satellite/test/package-desktop-nav.test.ts: 492a621ed4d5711ef865f1ca9aa647a9d46c9af0
+  .claude/workflow/scripts/check-unit-outcome-proof.test.ts: 8379464146530826ce51f8972e0b7e8fd28c3ee4
+frozen_cited: []

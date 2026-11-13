@@ -1,24 +1,24 @@
-chart redirect-continuity - operator wait 46.7 min, operator turns 1; A=156859, B=28205, C=36086, D=38309 output
+chart redirect-continuity - operator wait 49.6 min, operator turns 2; A=166184, B=28205, C=36086, D=38309 output
 
-window 2026-11-12T18:16:34.000Z to 2026-11-12T19:03:16.000Z
+window 2026-11-12T18:16:34.000Z to 2026-11-12T19:03:16.000Z, 2026-11-12T22:46:20.000Z to 2026-11-12T22:49:25.000Z
 
 - window tokens and minutes show that usage and elapsed time changed; they do not show that dollar cost fell.
 - a whole-session dollar figure covers the whole session and can include other charts' work; it is not this chart's cost.
 - subagent usage is not counted.
 - a turn runs from an operator message to the end of the reply before the next operator message; a codex turn runs from task_started to task_complete; operator wait is the sum of completed operator-turn spans.
 
-seat A (harness claude, sessions /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/9fac4bd0-7670-4883-9536-8b0ece37f0fa.jsonl):
+seat A (harness claude, sessions /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/9fac4bd0-7670-4883-9536-8b0ece37f0fa.jsonl + /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/46838392-0bdb-456e-a414-e7f1d810597f.jsonl):
   models claude-opus-5-5
   effort high
-  turns 1
-  calls 170
-  average context per call 172457
-  working minutes 46.7
+  turns 2
+  calls 189
+  average context per call 167415
+  working minutes 49.6
   first turn in window 2026-11-12T18:16:04.213Z 46.7 min (opening reply was split across turns; not the whole map cost)
-  input_tokens 329
-  output_tokens 156859
-  cache_read_input_tokens 28816025
-  cache_creation_input_tokens 501255
+  input_tokens 365
+  output_tokens 166184
+  cache_read_input_tokens 31089334
+  cache_creation_input_tokens 551702
 
 seat B (harness codex, sessions /home/ivan/.codex/sessions/2026/11/12/rollout-2026-11-12T19-17-34-01a1d0fa-b9ef-7be3-bb66-f97ae2d3ade3.jsonl):
   models gpt-6.1-sol
@@ -59,7 +59,9 @@ seat D (harness claude, sessions /home/ivan/.claude/projects/-home-ivan-Work-inf
   output_tokens 38309
   cache_read_input_tokens 2919688
   cache_creation_input_tokens 166214
+  session /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/cd024367-2908-43e1-a680-f6dffa4bde4f.jsonl totalCostUSD 9.374430700000001 (whole-session figure; can include other charts)
 
 operator turns
   2026-11-12T18:16:04.213Z 46.7 min, output A=157091 B=28205 C=36086 D=38309
-  total operator wait 46.7 min
+  2026-11-12T22:45:54.113Z 2.9 min, output A=9325 B=0 C=0 D=0
+  total operator wait 49.6 min

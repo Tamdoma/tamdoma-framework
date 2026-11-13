@@ -1,0 +1,33 @@
+slug: exact-final-urls
+phase: merged
+created: 2026-11-12
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#601"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak14abfcba116f3e37029820673e428b
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1mg
+  B:
+    session: infra
+    address: t1my
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-12T23:13:09.089Z
+frozen:
+  .claude/skills/test-verify/scripts/verify-redirect-continuity-fixtures.ts: e3d0b59ec2bf40ba1a33bfaf7526a1ea48b8202e
+frozen_cited: []

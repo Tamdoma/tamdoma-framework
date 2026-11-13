@@ -1,0 +1,45 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: the 11 unwired top-level library test files at HEAD
+    command: bun test --isolate ./.claude/skills/_shared/libraries/<file>.test.ts per file from the repo root, all 11 started together in the background, then page-measure-runtime alone
+    identity: local user (slot A)
+    target: repository main checkout
+    version: bun 1.4.4, repo b0af639281
+    date: '2026-11-13'
+    result: A - 10 files green (page-measure 42 pass in 142 s, satellite-site-capture 8 pass in 19 s, the rest under 7 s); page-measure-runtime 4 pass 1 fail beside the other runs at the machine-wide /tmp comparison, then 5 pass alone. B - the same initial 4 pass 1 fail, then only the failed case rerun, 1 pass. C - an initial 4 pass 1 fail standalone, then 146 pass 0 fail for the 11 in one call in 205 s. D - all 11 green on a quiet machine
+    cleanup: none needed; tests remove their own fixtures
+    limits: not run inside framework:verify:core beside the other parallel entries; other ps-scanning page-measure tests passed here but may race under that load
+    record: issues/chart/library-tests/forks/library-wiring.md
+  - operation: page-measure-runtime post-mint-throw test beside foreign /tmp churn
+    command: bun test --isolate --test-name-pattern 'a throw between runtime mint' ./.claude/skills/_shared/libraries/page-measure-runtime.test.ts while a temporary process created and removed /tmp/page-measure-leaf-review-b-* directories
+    identity: local user (slot B)
+    target: repository main checkout
+    version: bun 1.4.4, repo b0af639281
+    date: '2026-11-13'
+    result: 0 pass 1 fail in 887 ms, "runtime dirs survive a post-mint throw" listing only the foreign probe paths after both owned runtimes logged removal
+    cleanup: probe directories removed by slot B
+    limits: shows the race; does not test a repair
+    record: issues/chart/library-tests/slots/leaf-review-B.md
+  - operation: the script-coverage guard in hooks:selftest accepts named bun test operands
+    command: read .claude/hooks/tests/verify-aliases.test.ts expandScriptFiles, findOrphaned use, unwiredNewTests; bun test --isolate ./.claude/hooks/tests/verify-aliases.test.ts from the repo root, AKROGON_BASE unset
+    identity: local user (slot A)
+    target: repository main checkout
+    version: bun 1.4.4, repo b0af639281
+    date: '2026-11-13'
+    result: 29 pass 0 fail; expandScriptFiles counts a bun test operand only when it is a file or directory, otherwise "a name filter or flag value"; unwiredNewTests is a no-op without AKROGON_BASE
+    cleanup: none
+    limits: does not run the guard over the edited package.json or with AKROGON_BASE set; acceptance of the edited scripts is the leaf's own criterion 2 proof
+    record: issues/chart/library-tests/forks/library-wiring.md
+  - operation: framework:verify:core runs test:audit-satellite-network at merge
+    command: read package.json scripts framework:verify, framework:verify:core, test:audit-satellite-network and issues/config.yaml merge_checks
+    identity: local user (slot A)
+    target: repository main checkout
+    version: repo b0af639281
+    date: '2026-11-13'
+    result: merge_checks verify = bun run framework:verify, which runs framework:verify:core, whose --parallel list names test:audit-satellite-network; its command is run-fixtures.ts && bun test --isolate ./.claude/skills/test-audit-satellite-network/test/
+    cleanup: none
+    limits: a file read; does not run the merge
+    record: issues/chart/library-tests/forks/library-wiring.md

@@ -1,0 +1,12 @@
+# Proposed final shape 6: fork website-proof
+
+Round: A's corrections after the focused checks of shape 5 (slots/website-proof-final-check-5-{B,C,D}.md, leaf-review-5-{B,C,D}.md). B returned none. Shape 5 holds except where marked **[S6-n]**. C's check 5 adds execution proof K11 for S5-1: with the real SDK, a `connect-src` block gives no POST, and a `script-src` block gives one native POST with no `_botpoison` field.
+
+1. **[S6-1] (D H1, N2, N3, N4, N6; C F1, L1) Guarded compile in `phases/build-verify`.** It compiles only when `csp-policy.json` exists in the project (a compiler-owned site) and the handoff carries the new key `forms_path`. `--forms` is passed when the file at `forms_path` exists. Effects:
+   - `extensions/redirect-continuity` `redirect-rebuild` (post-go-live, carries no `forms_path`) and route `page-assembly-finalize` (runs before `forms.yaml` exists, carries no `forms_path`) behave as today.
+   - A hand-written `_headers` site (no `csp-policy.json`) is never rewritten, as signpost 6a requires.
+   - Remedy on a form failure: on a compiler-owned site, declare the form and rebuild through route `build-verify` with `forms_path`; on a hand-written site, grant the origins in `public/_headers`.
+2. **[S6-2] (D H2, N1; C L1) Inputs named.** Handoff-carried on `phases/build-verify`: `forms_path` (new, the manifest at `/.spec/workspaces/[workspace]/deliverables/development/forms/forms.yaml`), `analytics_config_path` (exists), `font_delivery_path` (new on this subroutine, same meaning as on `phases/font-setup`). Embed notes stay file-discovered, as `phases/setup.md` "Pre-build CSP policy" already treats them. The new blueprint phase `development-build-verify` carries all three keys.
+3. **[S6-3] (D N5) The `phases/setup.md` compile stays.** It serves the builds before forms exist; the guarded compile is the one that adds form grants.
+4. **[S6-4] (D N7, N8, N9; C L2) Consumers.** Edit: `dev-build-astro/kit/ownership-record.md` (the `phases/build-verify` row gains `development-build-verify`); `workspaces/global/blueprints/_template.md` where it carries the website phase sequence (same new phase). Verify only, no edit: `extensions/redirect-continuity/extension.yaml` `redirect-rebuild` (unchanged under S6-1), `workflow/scripts/run-formspark-build-wiring-proof.ts` (drives `development-forms-declaration` by name and asserts nothing after it).
+5. **[S6-5] Block changes.** Unchanged from shape 5: the guard removes the rewrite D H1 named, so no new rewrite of `public/_headers` reaches any existing caller.

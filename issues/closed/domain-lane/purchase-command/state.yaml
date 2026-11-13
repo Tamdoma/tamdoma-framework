@@ -1,0 +1,42 @@
+slug: purchase-command
+phase: merged
+created: 2026-11-12
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#582"
+  - "Tamdoma/tamdoma-framework#613"
+  - "Tamdoma/tamdoma-framework#602"
+  - "Tamdoma/tamdoma-framework#606"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: ak9d854919ed83f5066af467e879adef
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1m2
+  B:
+    session: infra
+    address: t1mp
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-13T00:12:32.634Z
+frozen:
+  .claude/skills/dev-cf-domain-purchase/libraries/domain-purchase-core.ts: d1705f36510ce026563478e483eaf8c174ef3954
+  .claude/skills/dev-cf-domain-purchase/scripts/purchase-domains.ts: 7af4d9eca6bbcfc2debca72fc6c826eb7041fa57
+  .claude/skills/dev-cf-domain-purchase/test/fixtures/recorded/README.md: 9a9d09af006dcba96a9a6a759c133b775b0085a8
+  .claude/skills/dev-cf-domain-purchase/test/fixtures/recorded/domain-check-available.json: 95785980e9cd338b66e6e80d3d188fb01e95a9ae
+  .claude/skills/dev-cf-domain-purchase/test/fixtures/recorded/domain-check-taken.json: 7244f38fc4c33451a6481aaebf0c961b8b2da5ce
+  .claude/skills/dev-cf-domain-purchase/test/fixtures/recorded/registration-status-succeeded.json: 082451e74f6b47fd1964438eaece337e04b636c7
+  .claude/skills/dev-cf-domain-purchase/test/purchase-domains.test.ts: b3a80fd2c32cd024df2f58487d8339b05c5e27e6
+frozen_cited: []
