@@ -226,6 +226,15 @@
         "gate_result_path": { "type": "string" },
         "branch_head_read": { "type": "boolean" },
         "emitted_optional_routes": { "type": "array", "items": { "type": "string" } },
+        "form_delivery": {
+          "type": "object",
+          "required": ["policy_status", "pages"],
+          "properties": {
+            "policy_status": { "enum": ["headers", "no_headers"] },
+            "pages": { "type": "integer", "minimum": 0 }
+          },
+          "additionalProperties": false
+        },
         "iso_timestamp": { "type": "string" }
       },
       "additionalProperties": false

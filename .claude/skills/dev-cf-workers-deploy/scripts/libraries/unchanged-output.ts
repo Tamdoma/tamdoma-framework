@@ -1081,7 +1081,7 @@ export const captureSite = async (source: CaptureSource, observe?: { routeFetchC
   }
 };
 
-const folderUrlPrefixes = (folders: string[]): string[] =>
+export const folderUrlPrefixes = (folders: string[]): string[] =>
   folders
     .map((f) => f.replace(/^\/+/, ""))
     .map((f) => (f.startsWith("public/") ? f.slice("public/".length) : f))

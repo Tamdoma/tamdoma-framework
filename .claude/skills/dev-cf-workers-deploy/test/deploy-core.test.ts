@@ -13,7 +13,7 @@ import deployLogSchema from "../data/deploy-log.schema.json";
 import deployHandoffSchema from "../data/deploy-handoff.schema.json";
 import precutoverSnapshotSchema from "../data/precutover-snapshot.schema.json";
 import projectDeploySchema from "../data/project-deploy.schema.json";
-import { assertUploadKitHeadBytes, assertReviewConfig, assertReviewWrapperMatchesKit, assertStaticReviewOffConfig, checkLiveness, createGoLiveReadinessDependencies, declaredAdditionsFor, detectAllNoindexDist, emittedOptionalRoutes, probeReviewWidget, readJoinOffersFile, resolveProjectDeploySchemaFragment, type BringUpDependencies, type JoinBringUpEvidence, type JoinGoLiveEvidence, type JoinPrepEvidence, type OfferEntry, type ReviewDeployDependencies, runBringUp, runGoLive, runJoinBringUp, runJoinGoLive, runPrep, runReviewDeploy, verifyDeployedSitemap, type WranglerReviewConfigCandidate, wranglerReviewConfigFromProject } from "../scripts/deploy-core";
+import { assertUploadKitHeadBytes, assertReviewConfig, assertReviewWrapperMatchesKit, assertStaticReviewOffConfig, checkLiveness, createGoLiveReadinessDependencies, declaredAdditionsFor, detectAllNoindexDist, emittedOptionalRoutes, probeReviewWidget, readJoinOffersFile, resolveProjectDeploySchemaFragment, type BringUpDependencies, type JoinBringUpEvidence, type JoinGoLiveEvidence, type JoinPrepEvidence, type OfferEntry, type ReviewDeployDependencies, runBringUp, runGoLive, runJoinBringUp, runJoinGoLive, runJoinPrep, runPrep, runReviewDeploy, verifyDeployedSitemap, type WranglerReviewConfigCandidate, wranglerReviewConfigFromProject } from "../scripts/deploy-core";
 import https from "node:https";
 import http from "node:http";
 import { createHash } from "node:crypto";
@@ -8411,6 +8411,247 @@ test("join prep halts FORM_RECEIPT_NOT_READY naming the pending key", async () =
   expect(deployError.error_code).toBe("FORM_RECEIPT_NOT_READY");
   expect(existsSync(path.join(fixture.logsDir, "unchanged-output.json"))).toBe(false);
 });
+
+const joinFormReport = (overrides?: Partial<{ policy_status: "headers" | "no_headers"; pages: string[]; findings: Array<{ page: string; form_index: number; form_action: string; reason: string; detail: string; violations: [] }> }>) => ({
+  dist_root: "",
+  policy_status: overrides?.policy_status ?? "no_headers",
+  pages: overrides?.pages ?? ["/", "/offer-b"],
+  findings: overrides?.findings ?? [],
+  violations: [],
+  aborted_requests: [],
+  skipped_forms: [],
+  limits: "",
+});
+
+const joinFormFinding = (page: string) => ({
+  page,
+  form_index: 0,
+  form_action: "https://submit-form.com/x",
+  reason: "csp_refused",
+  detail: "submit refused by policy",
+  violations: [] as [],
+});
+
+test("join prep halts FORM_DELIVERY_FAILED with owning offers and keeps the gate result", async () => {
+  const fixture = await createFixture("join-prep-form-delivery-failed");
+  const { liveSha, candidateSha } = await materializeJoinRepo(fixture.projectRoot);
+  await writeJoinFixture(fixture, { live_commit_sha: liveSha });
+  installJoinFetch();
+  const calls: string[] = [];
+  const verifyFormDelivery = async (distRoot: string) => {
+    calls.push(distRoot);
+    return joinFormReport({ findings: [joinFormFinding("/offer-b"), joinFormFinding("/")] });
+  };
+
+  let thrown: unknown;
+  try {
+    await runPrep(repoRelativePath(fixture.prepHandoffPath), { verifyFormDelivery });
+  } catch (error) {
+    thrown = error;
+  }
+
+  expect(thrown).toBeInstanceOf(DeployHalt);
+  const haltError = thrown as DeployHalt;
+  expect(haltError.code).toBe("FORM_DELIVERY_FAILED");
+  expect(calls.length).toBe(1);
+  expect(haltError.context.offer_slug).toBe("offer-b");
+  expect(haltError.context.candidate_sha).toBe(candidateSha);
+  expect(haltError.context.policy_status).toBe("no_headers");
+  const findings = JSON.parse(String(haltError.context.findings)) as Array<{ page: string; owner: string }>;
+  expect(findings.find((finding) => finding.page === "/offer-b")?.owner).toBe("offer-b");
+  expect(findings.find((finding) => finding.page === "/")?.owner).toBe("hub");
+  expect(existsSync(path.join(fixture.logsDir, "unchanged-output.json"))).toBe(true);
+  const gate = JSON.parse(await readFile(path.join(fixture.logsDir, "unchanged-output.json"), "utf8")) as GateResult;
+  expect(gate.pass).toBe(true);
+  expect(existsSync(path.join(fixture.logsDir, "workers-prep.json"))).toBe(false);
+  expect(existsSync(fixture.prepHandoffPath.replace("prep-handoff.json", "logs/prep.log"))).toBe(false);
+}, 300000);
+
+test("formFindingOwner resolves exact, longest-prefix, folder and hub ownership", async () => {
+  const { formFindingOwner } = await import("../scripts/deploy-core");
+  const entry = (slug: string, routes: string[], folders: string[], optional_routes?: string[]): OfferEntry =>
+    ({ slug, routes, folders, ...(optional_routes === undefined ? {} : { optional_routes }) });
+  const offers = [
+    entry("offer-a", ["/offer-a"], ["src/offers/offer-a/", "public/offers/offer-a/"]),
+    entry("offer-b", ["/offer-b"], ["src/offers/offer-b/", "public/offers/offer-b/"], ["/offer-b/privacy"]),
+  ];
+  expect(formFindingOwner("/offer-b", offers)).toBe("offer-b");
+  expect(formFindingOwner("/offer-b/", offers)).toBe("offer-b");
+  expect(formFindingOwner("/offer-b/privacy", offers)).toBe("offer-b");
+  expect(formFindingOwner("/offer-a/thank-you", offers)).toBe("offer-a");
+  expect(formFindingOwner("/offers/offer-a/banner.png", offers)).toBe("offer-a");
+  expect(formFindingOwner("/nowhere", offers)).toBe("hub");
+  expect(formFindingOwner("/", offers)).toBe("hub");
+  const nested = [
+    entry("x", ["/x"], []),
+    entry("xy", ["/x/y"], []),
+    entry("asub", ["/a/sub"], []),
+    entry("a", ["/a"], []),
+  ];
+  expect(formFindingOwner("/x/y", nested)).toBe("xy");
+  expect(formFindingOwner("/a/sub/deep", nested)).toBe("asub");
+  const tie = [entry("first", ["/tie"], []), entry("second", ["/tie"], [])];
+  expect(formFindingOwner("/tie", tie)).toBe("first");
+});
+
+test("join prep raises UNCHANGED_OUTPUT_FAILED instead of the form halt", async () => {
+  const fixture = await createFixture("join-prep-gate-beats-form-halt");
+  const { liveSha } = await materializeJoinRepo(fixture.projectRoot);
+  await rm(path.join(fixture.projectRoot, "src-site", "about"), { recursive: true, force: true });
+  await gitInProject(fixture.projectRoot, ["add", "-A"]);
+  await gitInProject(fixture.projectRoot, ["commit", "-qm", "candidate drops about"]);
+  await writeJoinFixture(fixture, { live_commit_sha: liveSha, liveness_routes: ["/emdash-hub"] });
+  installJoinFetch();
+  const calls: string[] = [];
+  const verifyFormDelivery = async (distRoot: string) => {
+    calls.push(distRoot);
+    return joinFormReport({ findings: [joinFormFinding("/offer-b")] });
+  };
+
+  let thrown: unknown;
+  try {
+    await runPrep(repoRelativePath(fixture.prepHandoffPath), { verifyFormDelivery });
+  } catch (error) {
+    thrown = error;
+  }
+
+  expect(thrown).toMatchObject({ code: "UNCHANGED_OUTPUT_FAILED" });
+  expect(calls.length).toBe(1);
+  const gate = JSON.parse(await readFile(path.join(fixture.logsDir, "unchanged-output.json"), "utf8")) as GateResult;
+  expect(gate.pass).toBe(false);
+  expect(existsSync(path.join(fixture.logsDir, "workers-prep.json"))).toBe(false);
+}, 300000);
+
+test("join prep hands the live candidate dist to the check and discards it after failure", async () => {
+  const fixture = await createFixture("join-prep-form-dist-discard-fail");
+  const { liveSha } = await materializeJoinRepo(fixture.projectRoot);
+  await writeJoinFixture(fixture, { live_commit_sha: liveSha });
+  installJoinFetch();
+  let captured = "";
+  let candidatePageDuringCall = false;
+  const verifyFormDelivery = async (distRoot: string) => {
+    captured = distRoot;
+    candidatePageDuringCall = existsSync(path.join(distRoot, "offer-b", "index.html"));
+    return joinFormReport({ findings: [joinFormFinding("/")] });
+  };
+
+  await expect(runPrep(repoRelativePath(fixture.prepHandoffPath), { verifyFormDelivery }))
+    .rejects.toMatchObject({ code: "FORM_DELIVERY_FAILED" });
+
+  expect(captured).not.toBe("");
+  expect(candidatePageDuringCall).toBe(true);
+  expect(existsSync(captured)).toBe(false);
+}, 300000);
+
+test("join prep discards the candidate dist after a passing check", async () => {
+  const fixture = await createFixture("join-prep-form-dist-discard-pass");
+  const { liveSha } = await materializeJoinRepo(fixture.projectRoot);
+  await writeJoinFixture(fixture, { live_commit_sha: liveSha });
+  installJoinFetch();
+  let captured = "";
+  let candidatePageDuringCall = false;
+  const verifyFormDelivery = async (distRoot: string) => {
+    captured = distRoot;
+    candidatePageDuringCall = existsSync(path.join(distRoot, "offer-b", "index.html"));
+    return joinFormReport({ findings: [] });
+  };
+
+  await runPrep(repoRelativePath(fixture.prepHandoffPath), { verifyFormDelivery });
+
+  expect(captured).not.toBe("");
+  expect(candidatePageDuringCall).toBe(true);
+  expect(existsSync(captured)).toBe(false);
+}, 300000);
+
+test("join prep records form_delivery in valid prep evidence and evidence without it still validates", async () => {
+  const fixture = await createFixture("join-prep-form-delivery-evidence");
+  const { liveSha } = await materializeJoinRepo(fixture.projectRoot);
+  await writeJoinFixture(fixture, { live_commit_sha: liveSha });
+  installJoinFetch();
+  const verifyFormDelivery = async () => joinFormReport({ findings: [] });
+
+  const evidence = await runPrep(repoRelativePath(fixture.prepHandoffPath), { verifyFormDelivery });
+
+  expect("hub_check_path" in evidence).toBe(true);
+  if (!("hub_check_path" in evidence)) return;
+  const joinEvidence = evidence as JoinPrepEvidence;
+  expect(joinEvidence.form_delivery).toEqual({ policy_status: "no_headers", pages: 2 });
+  expect(validateWithSchema(deployLogSchema, joinEvidence)).toBe(true);
+  const persisted = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-prep.json"), "utf8")) as JoinPrepEvidence;
+  expect(persisted.form_delivery).toEqual({ policy_status: "no_headers", pages: 2 });
+  const { form_delivery: _omitted, ...withoutFormDelivery } = persisted;
+  expect(validateWithSchema(deployLogSchema, withoutFormDelivery)).toBe(true);
+}, 300000);
+
+test("dry-run join prep never invokes the form-delivery check", async () => {
+  const fixture = await createFixture("join-prep-form-delivery-dry-run");
+  const { liveSha } = await materializeJoinRepo(fixture.projectRoot);
+  await writeJoinFixture(fixture, { live_commit_sha: liveSha });
+  const handoff = await readHandoff(fixture.prepHandoffPath) as Parameters<typeof runJoinPrep>[1];
+  handoff.inputs.dry_run = true;
+  const join: Parameters<typeof runJoinPrep>[3] = {
+    config: joinProjectConfig({ live_commit_sha: liveSha }),
+    account: {
+      ...hubFixtureAccount,
+      resolved_account_id: "account-1",
+      resolved_api_token: "test-token",
+      resolved_build_token_uuid: "build-token-1",
+    },
+    cfClient: joinCfClient(),
+    githubClient: joinGithubClient(),
+    hubCheck: passingHubCheck(),
+  };
+  const calls: string[] = [];
+  const verifyFormDelivery = async (distRoot: string) => {
+    calls.push(distRoot);
+    return joinFormReport({ findings: [joinFormFinding("/")] });
+  };
+
+  const evidence = await runJoinPrep("t8-dry-run", handoff, "offer-b", join, { verifyFormDelivery });
+
+  expect(calls.length).toBe(0);
+  expect(evidence.form_delivery).toBeUndefined();
+  expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
+}, 300000);
+
+test("emdash join prep never invokes the form-delivery check", async () => {
+  const fixture = await createFixture("join-prep-form-delivery-emdash");
+  const offerAPage = { "offer-a/index.html": "<html><body>offer a</body></html>" };
+  const { liveSha } = await materializeJoinRepo(fixture.projectRoot, { liveFiles: offerAPage, candidateSameAsLive: true });
+  await writeJoinFixture(fixture, { live_commit_sha: liveSha, runtime: "emdash" });
+  installJoinFetch();
+  const calls: string[] = [];
+  const verifyFormDelivery = async (distRoot: string) => {
+    calls.push(distRoot);
+    return joinFormReport({ findings: [joinFormFinding("/")] });
+  };
+
+  const evidence = await runPrep(repoRelativePath(fixture.prepHandoffPath), { verifyFormDelivery });
+
+  expect(calls.length).toBe(0);
+  expect("hub_check_path" in evidence).toBe(true);
+  if (!("hub_check_path" in evidence)) return;
+  const joinEvidence = evidence as JoinPrepEvidence;
+  expect(joinEvidence.form_delivery).toBeUndefined();
+}, 300000);
+
+test("join prep receipt halts fire before the form check", async () => {
+  const fixture = await createFixture("join-prep-receipt-before-form-check");
+  const { liveSha } = await materializeJoinRepo(fixture.projectRoot);
+  await writeJoinFixture(fixture, { live_commit_sha: liveSha });
+  await rm(joinReceiptPathFor(fixture));
+  installJoinFetch();
+  const calls: string[] = [];
+  const verifyFormDelivery = async (distRoot: string) => {
+    calls.push(distRoot);
+    return joinFormReport({ findings: [joinFormFinding("/")] });
+  };
+
+  await expect(runPrep(repoRelativePath(fixture.prepHandoffPath), { verifyFormDelivery }))
+    .rejects.toMatchObject({ code: "FORM_RECEIPT_MISSING" });
+
+  expect(calls.length).toBe(0);
+}, 300000);
 
 const installJoinBringUpStubs = async (
   options: JoinFetchOptions = {},

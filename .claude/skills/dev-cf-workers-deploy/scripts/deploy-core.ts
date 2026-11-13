@@ -103,7 +103,7 @@ import { renderWorkersStaticAssetsConfig, WorkersStaticAssetsConfig } from "../.
 import { commitExactFiles, pushProductionBranch, resolveGithubToken, resolveTransportRemote, type TransportRemote, verifyRemoteProductionCommit } from "./libraries/repo-provision";
 import { createGithubRestClient, type GithubRestClient } from "./libraries/github-rest";
 import { deployModeFor, HUB_CHECK_FILE_NAME, runHubCheck, writeHubCheck, type HubCheckResult } from "./libraries/hub-check";
-import { buildAtCommit, captureSite, compareSites, discardBuildTree, normalizeRoute, type DeclaredAdditions, type GateResult, type SiteCapture } from "./libraries/unchanged-output";
+import { buildAtCommit, captureSite, compareSites, discardBuildTree, folderUrlPrefixes, normalizeRoute, type DeclaredAdditions, type GateResult, type SiteCapture } from "./libraries/unchanged-output";
 import { buildDeployedRedirectRequests, deployedRedirectVerdict, type DeployedRedirectObservation } from "../../test-verify/scripts/verify-deployed-redirects";
 import type { RedirectMap } from "../../dev-build-redirects/scripts/redirect-contract";
 import approvedRedirectMapSchema from "../../dev-build-redirects/schemas/approved-redirect-map.schema.json";
@@ -1690,6 +1690,7 @@ export type JoinPrepEvidence = {
   gate_result_path: string;
   branch_head_read: boolean;
   emitted_optional_routes: string[];
+  form_delivery?: { policy_status: "headers" | "no_headers"; pages: number };
   iso_timestamp: string;
 };
 
@@ -2061,11 +2062,24 @@ const joinGoLiveContextFor = async (projectConfigPath: string, evidenceDir: stri
   return await joinContextFor(projectConfigPath, evidenceDir, dryRun);
 };
 
+export const formFindingOwner = (page: string, entries: OfferEntry[]): string =>
+  (entries.find((entry) =>
+    [...entry.routes, ...(entry.optional_routes ?? [])].map(normalizeRoute).includes(page))?.slug
+  ?? (entries
+    .flatMap((entry) => [...entry.routes, ...(entry.optional_routes ?? [])].map(normalizeRoute)
+      .filter((route) => page.startsWith(route === "/" ? "/" : route + "/"))
+      .map((route) => ({ slug: entry.slug, route })))
+    .reduce((longest, candidate) => (candidate.route.length > longest.route.length ? candidate : longest), { slug: "", route: "" })
+    .slug
+  || entries.find((entry) => folderUrlPrefixes(entry.folders).some((prefix) => page.startsWith(prefix)))?.slug
+  || "hub"));
+
 export const runJoinPrep = async (
   runId: string,
   handoff: PrepHandoff,
   offerSlug: string,
   join: JoinContext,
+  dependencies: PrepDependencies = {},
 ): Promise<JoinPrepEvidence> => {
   assertUploadScope({
     runtime: join.config.worker.runtime ?? "static",
@@ -2138,6 +2152,7 @@ export const runJoinPrep = async (
   let candidate: SiteCapture;
   let gate: GateResult;
   let candidateRoutes: string[] = [];
+  let formReport: FormDeliveryReport | null = null;
   try {
     liveDist = await buildAtCommit(handoff.inputs.project_root, liveCommitSha);
     candidateDist = await buildAtCommit(handoff.inputs.project_root, candidateSha);
@@ -2148,6 +2163,9 @@ export const runJoinPrep = async (
     candidate = await captureSite({ distDir: candidateDist, browser: captureBrowser });
     candidateRoutes = Object.keys(candidate.routes);
     gate = compareSites(live, candidate, declaredAdditionsFor(offer), joinRoutesFor(config, offers, offerSlug, handoff.inputs.project_config_path).required);
+    if (handoff.inputs.dry_run !== true && (config.worker.runtime ?? "static") === "static") {
+      formReport = await (dependencies.verifyFormDelivery ?? (await import("../../_shared/libraries/form-delivery/verify-form-delivery")).verifyFormDelivery)(candidateDist);
+    }
   } finally {
     await captureBrowser?.close();
     if (candidateDist !== null) await discardBuildTree(candidateDist);
@@ -2180,6 +2198,14 @@ export const runJoinPrep = async (
       diffs: gate.diffs.length,
     });
   }
+  if (formReport !== null && formReport.findings.length > 0) {
+    halt("FORM_DELIVERY_FAILED", `form delivery check reported ${formReport.findings.length} finding(s)`, "validation/join-prep", {
+      offer_slug: offerSlug,
+      candidate_sha: candidateSha,
+      policy_status: formReport.policy_status,
+      findings: JSON.stringify(formReport.findings.map((finding) => ({ ...finding, owner: formFindingOwner(normalizeRoute(finding.page), offers.offers) }))),
+    });
+  }
   const prepAt = new Date().toISOString();
   const emitted_optional_routes = emittedOptionalRoutes(
     joinRoutesFor(config, offers, offerSlug, handoff.inputs.project_config_path).optional,
@@ -2196,6 +2222,7 @@ export const runJoinPrep = async (
     gate_result_path: gateResultPath,
     branch_head_read: branchHeadRead,
     emitted_optional_routes,
+    ...(formReport === null ? {} : { form_delivery: { policy_status: formReport.policy_status, pages: formReport.pages.length } }),
     iso_timestamp: prepAt,
   };
   const evidencePath = path.join(evidenceDir, PREP_EVIDENCE_NAME);
@@ -2374,7 +2401,9 @@ export const runJoinGoLive = async (
   return evidence;
 };
 
-export const runPrep = async (handoffPath: string): Promise<PrepEvidence | JoinPrepEvidence> => {
+export type PrepDependencies = { verifyFormDelivery?: VerifyFormDelivery };
+
+export const runPrep = async (handoffPath: string, dependencies: PrepDependencies = {}): Promise<PrepEvidence | JoinPrepEvidence> => {
   const runId = deployRunId("prep");
   const handoff = await requirePrepHandoff(handoffPath);
   try {
@@ -2383,7 +2412,7 @@ export const runPrep = async (handoffPath: string): Promise<PrepEvidence | JoinP
       ? null
       : await joinContextFor(handoff.inputs.project_config_path, path.dirname(handoff.outputs.log_path), handoff.inputs.dry_run === true);
     if (deployModeFor(join?.config ?? null, join?.hubCheck ?? null) === "join" && join !== null && offerSlug !== undefined) {
-      return await runJoinPrep(runId, handoff, offerSlug, join);
+      return await runJoinPrep(runId, handoff, offerSlug, join, dependencies);
     }
     const registryPath = joinRegistryPath(handoff.inputs.project_config_path);
     const registry = await readRegistry(registryPath);
