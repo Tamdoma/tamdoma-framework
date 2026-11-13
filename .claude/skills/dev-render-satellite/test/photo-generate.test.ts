@@ -16,6 +16,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { spawnSync, type SpawnSyncReturns } from "node:child_process";
+import { createServer } from "node:http";
 import {
 	existsSync,
 	mkdirSync,
@@ -523,18 +524,79 @@ describe("criterion 4: transient retries once, other 4xx never, key never leaks"
 		expect(provenance().attempts[0]?.status).toBe(400);
 	});
 
-	test("a pre-send connection error is retried once; a post-send socket error is uncertain and never retried", async () => {
+	test("an established pre-send connection refusal is retried once inside the bound", async () => {
 		const planHash = writePlan(P3_PLAN);
-		const preSend = new TypeError("fetch failed: ECONNREFUSED");
-		const { fetchImpl, calls } = scriptedFetch([
-			preSend,
-			recordedResponse("site-01-response.json", SITE_01_REQUEST_ID),
-		]);
+		// A bound-then-closed port gives an established connection refusal
+		// at the real transport boundary, before any bytes leave.
+		const probe = createServer();
+		await new Promise<void>((res, rej) => {
+			probe.once("error", rej);
+			probe.listen(0, "127.0.0.1", () => res());
+		});
+		const probeAddress = probe.address();
+		const port =
+			typeof probeAddress === "object" && probeAddress !== null
+				? probeAddress.port
+				: 0;
+		await new Promise<void>((res) => probe.close(() => res()));
 		warnings = [];
+		let attempts = 0;
+		const fetchImpl: FetchLike = async (_url, init) => {
+			attempts += 1;
+			if (attempts === 1) {
+				// Real ECONNREFUSED at the transport boundary.
+				return fetch(`http://127.0.0.1:${port}/v1/images/generations`, init as RequestInit);
+			}
+			return recordedResponse("site-01-response.json", SITE_01_REQUEST_ID);
+		};
 		await runPhotoGenerate(runOptions(planHash, fetchImpl));
-		expect(calls).toHaveLength(2);
+		expect(attempts).toBe(2);
 		expect(warnings).toHaveLength(1);
+		expect(provenance().attempts).toHaveLength(2);
+		expect(provenance().attempts[0]?.outcome).toBe("failed");
 		expect(provenance().attempts.at(-1)?.outcome).toBe("saved");
+	});
+
+	test("a disconnect after the request was sent records uncertain, is not retried and reports possibly charged", async () => {
+		const planHash = writePlan(P3_PLAN);
+		// The server reads the complete POST body, then destroys the socket
+		// before response headers: the request was sent, the outcome is
+		// ambiguous and possibly charged (criterion 3, design D5).
+		let received = 0;
+		const server = createServer((request) => {
+			let body = "";
+			request.on("data", (chunk: Buffer) => {
+				body += chunk.toString();
+			});
+			request.on("end", () => {
+				received += 1;
+				request.socket.destroy();
+			});
+		});
+		await new Promise<void>((res, rej) => {
+			server.once("error", rej);
+			server.listen(0, "127.0.0.1", () => res());
+		});
+		const address = server.address();
+		const port =
+			typeof address === "object" && address !== null ? address.port : 0;
+		warnings = [];
+		let caught: unknown;
+		const fetchImpl: FetchLike = (_url, init) =>
+			fetch(`http://127.0.0.1:${port}/v1/images/generations`, init as RequestInit);
+		try {
+			await runPhotoGenerate(runOptions(planHash, fetchImpl));
+		} catch (error) {
+			caught = error;
+		} finally {
+			await new Promise<void>((res) => server.close(() => res()));
+		}
+		expect(caught).toBeInstanceOf(PhotoGenHalt);
+		expect((caught as PhotoGenHalt).message).toContain("possibly charged");
+		expect(received).toBe(1);
+		expect(warnings).toHaveLength(0);
+		expect(provenance().attempts).toHaveLength(1);
+		expect(provenance().attempts[0]?.outcome).toBe("uncertain");
 	});
 
 	test("the serialized error output never contains the API key", async () => {
