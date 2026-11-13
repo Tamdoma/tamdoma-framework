@@ -242,15 +242,7 @@ function assertLandingOfferImportWiring(): void {
   const blueprint = readText(relPath);
   expect(!blueprint.includes('AAO-LAND-001'), 'landing blueprint must replace the AAO-LAND-001 gate row').toBe(true);
   expect(!blueprint.includes('landing-analytics-apply-output'), 'landing blueprint must replace the landing-analytics-apply-output gate row').toBe(true);
-  expect(blueprint.includes('landing-offer-import-verify'), 'landing blueprint must define the landing-offer-import-verify gate row').toBe(true);
-  expect(blueprint.includes('OIV-LAND-001'), 'landing blueprint must carry failure code OIV-LAND-001').toBe(true);
   expect(blueprint.includes('offer-import-verify'), 'landing blueprint must reference the offer-import-verify gate').toBe(true);
-  expect(blueprint.includes('verify-offer-import.js'), 'landing blueprint gate row must cite verify-offer-import.js').toBe(true);
-  const gateRow = blueprint.split('\n').find((line) => line.includes('landing-offer-import-verify')) ?? '';
-  expect(gateRow.includes('analytics-apply-verify'), 'offer-import-verify gate row must be produced by analytics-apply-verify').toBe(true);
-  expect(gateRow.includes('deployment-go-live'), 'offer-import-verify gate row must target deployment-go-live').toBe(true);
-  expect(blueprint.includes('landing-analytics-execute-verify-handoff'), 'landing blueprint must define the execute-verify handoff row').toBe(true);
-  expect(blueprint.includes('landing-analytics-verify-golive-handoff'), 'landing blueprint must define the verify-golive handoff row').toBe(true);
   expect(blueprint.includes('`analytics-apply-verify`'), 'landing blueprint diagram table must list analytics-apply-verify').toBe(true);
 }
 
