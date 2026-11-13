@@ -1,22 +1,54 @@
 #!/usr/bin/env bun
 // Runs every *.fixtures.ts file in this directory in sequence (globbed at
-// runtime so new files join automatically) in this one process, tees output
-// to a timestamped log under os.tmpdir()/factory-update-tests/, and
-// propagates any failure.
+// runtime so new files join automatically) in this one process, owns all
+// fixture temp space under factory-update-run-<pid> in the system temp dir
+// (stale run roots from dead pids are swept at start, this run's root is
+// removed at end and exported as TMPDIR before any fixture imports), tees
+// output to a timestamped log under os.tmpdir()/factory-update-tests/, and
+// propagates any failure. An error named FixtureSkip reports SKIP and is
+// counted apart from pass and fail; nothing configured runs a fixture
+// alone.
 
-import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
+const RUN_ROOT_PREFIX = "factory-update-run-";
+const FIXTURE_SKIP_NAME = "FixtureSkip";
 const NL = String.fromCharCode(10);
 const dir = import.meta.dir;
 const files = readdirSync(dir).filter((name) => name.endsWith(".fixtures.ts")).sort();
 const stamp = new Date().toISOString().replace(/:/g, "-");
 const logDir = path.join(tmpdir(), "factory-update-tests");
+const systemTmp = tmpdir();
 mkdirSync(logDir, { recursive: true });
 const logPath = path.join(logDir, stamp + ".log");
 const chunks: string[] = [];
+
+const pidAlive = (pid: number): boolean => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code !== "ESRCH";
+  }
+};
+
+for (const name of readdirSync(systemTmp)) {
+  if (!name.startsWith(RUN_ROOT_PREFIX)) {
+    continue;
+  }
+  const pid = Number.parseInt(name.slice(RUN_ROOT_PREFIX.length), 10);
+  if (Number.isNaN(pid) || pid === process.pid || pidAlive(pid)) {
+    continue;
+  }
+  rmSync(path.join(systemTmp, name), { recursive: true, force: true });
+}
+
+const runRoot = path.join(systemTmp, RUN_ROOT_PREFIX + String(process.pid));
+mkdirSync(runRoot, { recursive: true });
+process.env.TMPDIR = runRoot;
 
 const wrap = (stream: NodeJS.WriteStream): void => {
   const original = stream.write.bind(stream);
@@ -30,6 +62,8 @@ wrap(process.stdout);
 wrap(process.stderr);
 
 const failures: string[] = [];
+const skips: string[] = [];
+let passed = 0;
 const realExit: typeof process.exit = process.exit;
 let insideFixture = false;
 process.exit = ((code?: number): never => {
@@ -39,19 +73,30 @@ process.exit = ((code?: number): never => {
   throw new Error("fixture called process.exit(" + String(code) + ")");
 }) as typeof process.exit;
 
-for (const file of files) {
-  insideFixture = true;
-  try {
-    await import(pathToFileURL(path.join(dir, file)).href);
-    process.stdout.write("PASS " + file + NL);
-  } catch (error) {
-    const message: string = error instanceof Error ? error.stack ?? error.message : String(error);
-    process.stderr.write(message + NL);
-    failures.push(file);
-    process.stderr.write("FAIL " + file + NL);
+try {
+  for (const file of files) {
+    insideFixture = true;
+    try {
+      await import(pathToFileURL(path.join(dir, file)).href);
+      passed += 1;
+      process.stdout.write("PASS " + file + NL);
+    } catch (error) {
+      if (error instanceof Error && error.name === FIXTURE_SKIP_NAME) {
+        skips.push(file);
+        process.stdout.write("SKIP " + file + ": " + error.message + NL);
+      } else {
+        const message: string = error instanceof Error ? (error.stack ?? error.message) : String(error);
+        process.stderr.write(message + NL);
+        failures.push(file);
+        process.stderr.write("FAIL " + file + NL);
+      }
+    }
   }
+} finally {
+  insideFixture = false;
+  rmSync(runRoot, { recursive: true, force: true });
 }
-insideFixture = false;
+process.stdout.write(passed + " passed, " + skips.length + " skipped, " + failures.length + " failed" + NL);
 if (failures.length > 0) {
   process.stderr.write(failures.length + " fixture file(s) failed: " + failures.join(", ") + NL);
 } else {
