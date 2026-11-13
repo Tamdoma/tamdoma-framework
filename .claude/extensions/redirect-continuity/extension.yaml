@@ -54,6 +54,9 @@ phases:
       project_path: website
       schema_recommendations_path: /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/schema-recommendations.md
       meta_mapping_path: /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/meta-mapping.md
+      forms_path: /.spec/workspaces/[workspace]/deliverables/development/forms/forms.yaml
+      analytics_config_path: /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml
+      font_delivery_path: /.spec/workspaces/[workspace]/deliverables/design/components/[project]/_font-delivery.json
     route: build-verify
   - name: redirect-continuity-verify
     skill: test-verify

@@ -76,6 +76,8 @@ export const HALT_CODES = [
   "MEDIA_RANGE_FAILED",
   "MEDIA_KIT_MISMATCH",
   "OLD_URL_CHECK_FAILED",
+  "FORM_DELIVERY_FAILED",
+  "FORM_DELIVERY_DIST_MISSING",
 ] as const;
 
 export type HaltCode = (typeof HALT_CODES)[number];

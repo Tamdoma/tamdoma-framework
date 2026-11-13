@@ -58,6 +58,7 @@ Cross-reference:
    - Derive affected routes from `affected_files` using file-based routing, for example `src/pages/foo/index.astro` -> `/foo/`.
    - FAIL unless the execution plan specifies explicit route targets when any affected file cannot be mapped to a route deterministically, including shared components, layouts, middleware, or data files.
    - Run `npm run build` in the project directory. Build failure is an immediate FAIL with the build error output.
+   - On a static runtime (deploy.yaml `worker.runtime` absent or `static`), run `bun .claude/skills/_shared/libraries/form-delivery/verify-form-delivery.ts <dist>` over the built dist; findings FAIL the verification.
    - Sample rendered HTML for each affected route.
    - Verify expected content strings derived from execution-plan entries.
    - Verify removed or replaced content is absent.

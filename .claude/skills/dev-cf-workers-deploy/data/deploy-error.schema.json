@@ -81,7 +81,9 @@
         "HEADERS_STALE",
         "MEDIA_RANGE_FAILED",
         "MEDIA_KIT_MISMATCH",
-        "OLD_URL_CHECK_FAILED"
+        "OLD_URL_CHECK_FAILED",
+        "FORM_DELIVERY_FAILED",
+        "FORM_DELIVERY_DIST_MISSING"
       ]
     },
     "error_message": { "type": "string" },

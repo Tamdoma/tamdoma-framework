@@ -585,7 +585,6 @@ test('live: every shipped blueprint resolves and the walk scan reports its class
   expect(result.operatorFindings.map((finding) => [finding.blueprint, finding.phase, finding.key].join(' | ')).sort()).toEqual([
     'landing-pages/advertising-landing-page | design-components | content_path',
     'landing-pages/advertising-landing-page | mockups-refine | content_path',
-    'website/technical-seo-fix | redirect-rebuild | analytics_config_path',
     'website/technical-seo-fix | redirect-rebuild | component_library_path',
     'website/technical-seo-fix | redirect-rebuild | composition_maps_path'
   ]);
