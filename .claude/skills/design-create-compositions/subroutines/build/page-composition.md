@@ -176,7 +176,7 @@ Write to `output_path/custom/[slug].json`:
 ```json
 {
   "$schema": "composition-v1",
-  "page": "/about/",
+  "page": "/about",
   "pageType": "CUSTOM",
   "title": "About Us",
   "sections": [

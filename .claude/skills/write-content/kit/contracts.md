@@ -292,7 +292,7 @@ status: draft                # Required: draft | review | approved
 business: "[Business Name]"  # Required
 page_type: "[type]"          # Required: service | location | core | legal | solution | industry | resource | product | category | buying-guide | comparison | custom
 slug: "[page-slug]"          # Required: path-safe identifier
-route: "/[path]/"            # Required: final route with trailing slash
+route: "/[path]"             # Required: final route in the form the project's URL policy serves (the `fileUrl` form — slash-free for the kit default `never`+`file`; read from `.build-published.json` on existing projects)
 target_location: "[Location]" # Required for service/location pages
 ```
 

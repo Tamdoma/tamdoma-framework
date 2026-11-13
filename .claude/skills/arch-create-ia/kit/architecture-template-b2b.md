@@ -29,30 +29,30 @@ project: [project-name]
 | 📚 | RESOURCE |
 | 📄 | SECONDARY |
 
-**Line Format:** `[emoji] Page Name | /url/ | TYPE | pageType | "keyword"`
+**Line Format:** `[emoji] Page Name | /url | TYPE | pageType | "keyword"`
 
 ## Page Hierarchy
 
 ```
 🏠 Home | / | HOME | CUSTOM | "[primary keyword]"
-├── 📂 Solutions | /solutions/ | CUSTOM | CUSTOM | "[solutions keyword]"
-│   ├── 💡 [Solution 1] | /solutions/[slug]/ | SOLUTION | SOLUTION | "[solution keyword]"
-│   ├── 💡 [Solution 2] | /solutions/[slug]/ | SOLUTION | SOLUTION | "[solution keyword]"
-│   └── 💡 [Solution 3] | /solutions/[slug]/ | SOLUTION | SOLUTION | "[solution keyword]"
-├── 📂 Industries | /industries/ | CUSTOM | CUSTOM | "[industries keyword]"
-│   ├── 🏭 [Industry 1] | /industries/[slug]/ | INDUSTRY | INDUSTRY | "[solution] for [industry]"
-│   └── 🏭 [Industry 2] | /industries/[slug]/ | INDUSTRY | INDUSTRY | "[solution] for [industry]"
-├── 📂 Resources | /resources/ | CUSTOM | CUSTOM | "[resources keyword]"
-│   ├── 📚 [Pillar Topic] | /resources/[pillar]/ | RESOURCE | RESOURCE | "[pillar keyword]"
-│   │   ├── 📚 [Spoke Article] | /resources/[pillar]/[slug]/ | RESOURCE | RESOURCE | "[long-tail keyword]"
-│   │   └── 📚 [Spoke Article] | /resources/[pillar]/[slug]/ | RESOURCE | RESOURCE | "[long-tail keyword]"
-│   └── 📚 [Case Study] | /case-studies/[slug]/ | RESOURCE | RESOURCE | "[customer] case study"
-├── 📂 Pricing | /pricing/ | CUSTOM | CUSTOM | "[pricing keyword]"
-├── 📂 About | /about/ | CUSTOM | SECONDARY | "about [company]"
-├── 📄 Careers | /careers/ | SECONDARY | SECONDARY | "careers at [company]"
-├── 📄 Contact | /contact/ | SECONDARY | SECONDARY | "contact [company]"
-├── 📄 Privacy Policy | /privacy/ | SECONDARY | SECONDARY | -
-└── 📄 Terms of Service | /terms/ | SECONDARY | SECONDARY | -
+├── 📂 Solutions | /solutions | CUSTOM | CUSTOM | "[solutions keyword]"
+│   ├── 💡 [Solution 1] | /solutions/[slug] | SOLUTION | SOLUTION | "[solution keyword]"
+│   ├── 💡 [Solution 2] | /solutions/[slug] | SOLUTION | SOLUTION | "[solution keyword]"
+│   └── 💡 [Solution 3] | /solutions/[slug] | SOLUTION | SOLUTION | "[solution keyword]"
+├── 📂 Industries | /industries | CUSTOM | CUSTOM | "[industries keyword]"
+│   ├── 🏭 [Industry 1] | /industries/[slug] | INDUSTRY | INDUSTRY | "[solution] for [industry]"
+│   └── 🏭 [Industry 2] | /industries/[slug] | INDUSTRY | INDUSTRY | "[solution] for [industry]"
+├── 📂 Resources | /resources | CUSTOM | CUSTOM | "[resources keyword]"
+│   ├── 📚 [Pillar Topic] | /resources/[pillar] | RESOURCE | RESOURCE | "[pillar keyword]"
+│   │   ├── 📚 [Spoke Article] | /resources/[pillar]/[slug] | RESOURCE | RESOURCE | "[long-tail keyword]"
+│   │   └── 📚 [Spoke Article] | /resources/[pillar]/[slug] | RESOURCE | RESOURCE | "[long-tail keyword]"
+│   └── 📚 [Case Study] | /case-studies/[slug] | RESOURCE | RESOURCE | "[customer] case study"
+├── 📂 Pricing | /pricing | CUSTOM | CUSTOM | "[pricing keyword]"
+├── 📂 About | /about | CUSTOM | SECONDARY | "about [company]"
+├── 📄 Careers | /careers | SECONDARY | SECONDARY | "careers at [company]"
+├── 📄 Contact | /contact | SECONDARY | SECONDARY | "contact [company]"
+├── 📄 Privacy Policy | /privacy | SECONDARY | SECONDARY | -
+└── 📄 Terms of Service | /terms | SECONDARY | SECONDARY | -
 ```
 
 ## Page Summary

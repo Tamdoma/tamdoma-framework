@@ -86,17 +86,17 @@ Cadence recommendation: 2-4 spoke articles per month per pillar.
 Two URL strategies depending on preference:
 
 **Strategy A -- Nested (recommended for clarity):**
-- Pillar: `/resources/[pillar-slug]/`
-- Spoke: `/resources/[pillar-slug]/[article-slug]/`
+- Pillar: `/resources/[pillar-slug]`
+- Spoke: `/resources/[pillar-slug]/[article-slug]`
 
 **Strategy B -- Flat (recommended for blogs):**
-- Pillar: `/blog/[pillar-slug]/`
-- Spoke: `/blog/[article-slug]/`
+- Pillar: `/blog/[pillar-slug]`
+- Spoke: `/blog/[article-slug]`
 
 | Page Type | Strategy A | Strategy B |
 |-----------|-----------|-----------|
-| Pillar | /resources/project-management/ | /blog/project-management-guide/ |
-| Spoke | /resources/project-management/scope-creep/ | /blog/how-to-manage-scope-creep/ |
+| Pillar | /resources/project-management | /blog/project-management-guide |
+| Spoke | /resources/project-management/scope-creep | /blog/how-to-manage-scope-creep |
 
 Choose one strategy and apply consistently. Strategy A creates clearer topical clusters in URL structure. Strategy B is simpler but relies on internal linking alone for cluster signals.
 

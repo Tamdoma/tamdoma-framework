@@ -85,9 +85,9 @@ Choose between flat and hierarchical URL structures:
 
 | Strategy | Pattern | Best For | pageType |
 |----------|---------|----------|----------|
-| **Flat** | `/products/[slug]/` | Small catalogs (< 50), simple navigation | PRODUCT |
-| **Hierarchical** | `/shop/[dept]/[cat]/[product]/` | Large catalogs (500+), deep taxonomy | PRODUCT (products), CATEGORY (categories) |
-| **Hybrid** | `/shop/[cat]/[product]/` | Medium catalogs (50-500), balanced depth | PRODUCT (products), CATEGORY (categories) |
+| **Flat** | `/products/[slug]` | Small catalogs (< 50), simple navigation | PRODUCT |
+| **Hierarchical** | `/shop/[dept]/[cat]/[product]` | Large catalogs (500+), deep taxonomy | PRODUCT (products), CATEGORY (categories) |
+| **Hybrid** | `/shop/[cat]/[product]` | Medium catalogs (50-500), balanced depth | PRODUCT (products), CATEGORY (categories) |
 
 **Decision rule:** Match URL depth to taxonomy depth. Flat catalogs get flat URLs; deep catalogs get hierarchical URLs.
 

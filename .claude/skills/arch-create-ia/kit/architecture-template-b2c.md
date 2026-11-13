@@ -28,28 +28,28 @@ project: [project-name]
 | 📚 | RESOURCE (blog/guide) |
 | 📄 | SECONDARY |
 
-**Line Format:** `[emoji] Page Name | /url/ | TYPE | pageType | "keyword"`
+**Line Format:** `[emoji] Page Name | /url | TYPE | pageType | "keyword"`
 
 ## Page Hierarchy
 
 ```
 🏠 Home | / | HOME | CUSTOM | "[primary keyword]"
-├── 📂 Products | /products/ | CUSTOM | CUSTOM | "[products keyword]"
-│   ├── 💡 [Product/Feature 1] | /products/[slug]/ | SOLUTION | SOLUTION | "[product keyword]"
-│   ├── 💡 [Product/Feature 2] | /products/[slug]/ | SOLUTION | SOLUTION | "[product keyword]"
-│   └── 💡 [Product/Feature 3] | /products/[slug]/ | SOLUTION | SOLUTION | "[product keyword]"
-├── 📂 Use Cases | /use-cases/ | CUSTOM | CUSTOM | "[use cases keyword]"
-│   ├── 💡 [Use Case 1] | /use-cases/[slug]/ | SOLUTION | SOLUTION | "how to [verb]"
-│   └── 💡 [Use Case 2] | /use-cases/[slug]/ | SOLUTION | SOLUTION | "how to [verb]"
-├── 📂 Pricing | /pricing/ | CUSTOM | CUSTOM | "[pricing keyword]"
-├── 📂 Blog | /blog/ | CUSTOM | CUSTOM | "[blog keyword]"
-│   ├── 📚 [Article 1] | /blog/[slug]/ | RESOURCE | RESOURCE | "[topic keyword]"
-│   └── 📚 [Article 2] | /blog/[slug]/ | RESOURCE | RESOURCE | "[topic keyword]"
-├── 📂 About | /about/ | CUSTOM | SECONDARY | "about [company]"
-├── 📄 Help Center | /help/ | SECONDARY | SECONDARY | "[company] help"
-├── 📄 Contact | /contact/ | SECONDARY | SECONDARY | "contact [company]"
-├── 📄 Privacy Policy | /privacy/ | SECONDARY | SECONDARY | -
-└── 📄 Terms of Service | /terms/ | SECONDARY | SECONDARY | -
+├── 📂 Products | /products | CUSTOM | CUSTOM | "[products keyword]"
+│   ├── 💡 [Product/Feature 1] | /products/[slug] | SOLUTION | SOLUTION | "[product keyword]"
+│   ├── 💡 [Product/Feature 2] | /products/[slug] | SOLUTION | SOLUTION | "[product keyword]"
+│   └── 💡 [Product/Feature 3] | /products/[slug] | SOLUTION | SOLUTION | "[product keyword]"
+├── 📂 Use Cases | /use-cases | CUSTOM | CUSTOM | "[use cases keyword]"
+│   ├── 💡 [Use Case 1] | /use-cases/[slug] | SOLUTION | SOLUTION | "how to [verb]"
+│   └── 💡 [Use Case 2] | /use-cases/[slug] | SOLUTION | SOLUTION | "how to [verb]"
+├── 📂 Pricing | /pricing | CUSTOM | CUSTOM | "[pricing keyword]"
+├── 📂 Blog | /blog | CUSTOM | CUSTOM | "[blog keyword]"
+│   ├── 📚 [Article 1] | /blog/[slug] | RESOURCE | RESOURCE | "[topic keyword]"
+│   └── 📚 [Article 2] | /blog/[slug] | RESOURCE | RESOURCE | "[topic keyword]"
+├── 📂 About | /about | CUSTOM | SECONDARY | "about [company]"
+├── 📄 Help Center | /help | SECONDARY | SECONDARY | "[company] help"
+├── 📄 Contact | /contact | SECONDARY | SECONDARY | "contact [company]"
+├── 📄 Privacy Policy | /privacy | SECONDARY | SECONDARY | -
+└── 📄 Terms of Service | /terms | SECONDARY | SECONDARY | -
 ```
 
 ## Page Summary

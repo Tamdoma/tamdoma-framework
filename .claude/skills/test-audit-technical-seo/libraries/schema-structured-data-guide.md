@@ -162,7 +162,7 @@ Every page that uses `@id` references must include the referenced entity on the 
 - **Implementation Skill:** dev-build-astro
 
 #### [SCHEMA-003] Dangling Cross-Page @id Reference
-- **Location:** `/services/electrical-panels/`
+- **Location:** `/services/electrical-panels`
 - **Issue:** Service schema references `provider: { @id: "https://example.com/#organization" }` but no entity with that @id exists on this page
 - **Evidence:**
   ```json
@@ -178,13 +178,13 @@ Every page that uses `@id` references must include the referenced entity on the 
 - **Implementation Skill:** dev-build-astro
 
 #### [SCHEMA-004] Inconsistent @id for Organization Entity
-- **Location:** `/services/plumbing/`
-- **Issue:** Organization uses `@id: "https://example.com/services/plumbing/#organization"` instead of canonical `@id: "https://example.com/#organization"`
+- **Location:** `/services/plumbing`
+- **Issue:** Organization uses `@id: "https://example.com/services/plumbing#organization"` instead of canonical `@id: "https://example.com/#organization"`
 - **Evidence:**
   ```json
   {
     "@type": "Plumber",
-    "@id": "https://example.com/services/plumbing/#organization"
+    "@id": "https://example.com/services/plumbing#organization"
   }
   ```
 - **Impact:** Creates a separate entity in knowledge graphs instead of reinforcing the canonical organization

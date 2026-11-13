@@ -33,17 +33,17 @@ Invoke `subroutines/mapping/solution-hierarchy.md`.
 
 - Identify 3-7 core solutions/products
 - Group solutions by buyer persona or problem area
-- Each solution becomes a dedicated page at `/solutions/[slug]/`
-- Optional: sub-solution pages at `/solutions/[solution]/[feature]/`
+- Each solution becomes a dedicated page at `/solutions/[slug]`
+- Optional: sub-solution pages at `/solutions/[solution]/[feature]`
 
 ### NAT-B2B-2. Map Industry Verticals
 
 Invoke `subroutines/mapping/industry-verticals.md`.
 
 - Identify 4-8 target industries
-- Each industry becomes a page at `/industries/[slug]/`
+- Each industry becomes a page at `/industries/[slug]`
 - Industry pages cross-link to relevant solutions
-- Industry-specific case studies live under `/case-studies/[slug]/`
+- Industry-specific case studies live under `/case-studies/[slug]`
 
 ### NAT-B2B-3. Design Content Hub
 
@@ -51,8 +51,8 @@ Invoke `subroutines/mapping/content-hub.md`.
 
 - Identify 3-5 pillar topics (broad, high-volume keywords)
 - Map 5-10 spoke articles per pillar (long-tail keywords)
-- Pillar pages at `/resources/[pillar-slug]/`
-- Spoke articles at `/resources/[pillar-slug]/[article-slug]/` or `/blog/[slug]/`
+- Pillar pages at `/resources/[pillar-slug]`
+- Spoke articles at `/resources/[pillar-slug]/[article-slug]` or `/blog/[slug]`
 - Every spoke links back to its pillar; pillar links to all spokes
 
 ### NAT-B2B-4. Assign Template Types
@@ -88,15 +88,15 @@ Invoke `subroutines/mapping/content-hub.md`.
 
 - Identify core product/feature set
 - Group by feature category or use case
-- Each product/feature becomes a page at `/features/[slug]/` or `/products/[slug]/`
-- Use case pages at `/use-cases/[slug]/`
+- Each product/feature becomes a page at `/features/[slug]` or `/products/[slug]`
+- Use case pages at `/use-cases/[slug]`
 
 ### NAT-B2C-2. Map Content Hub
 
 Same as B2B but consumer-focused:
 - Pillar topics align with consumer pain points
 - Spoke articles are how-to guides, tips, comparisons
-- Content at `/blog/[slug]/` or `/learn/[topic]/[slug]/`
+- Content at `/blog/[slug]` or `/learn/[topic]/[slug]`
 
 ### NAT-B2C-3. Assign Template Types
 
@@ -129,14 +129,14 @@ Same as B2B but consumer-focused:
 Invoke `subroutines/structure/url-design.md` with `max_depth: 4`.
 
 URL patterns:
-- `/solutions/[slug]/` — solution pages
-- `/solutions/[solution]/[feature]/` — sub-solution (3 levels)
-- `/industries/[slug]/` — industry pages
-- `/resources/[pillar]/` — pillar pages
-- `/resources/[pillar]/[article]/` — spoke articles (3 levels)
-- `/blog/[slug]/` — standalone blog posts
-- `/case-studies/[slug]/` — case studies
-- `/pricing/` — pricing page
+- `/solutions/[slug]` — solution pages
+- `/solutions/[solution]/[feature]` — sub-solution (3 levels)
+- `/industries/[slug]` — industry pages
+- `/resources/[pillar]` — pillar pages
+- `/resources/[pillar]/[article]` — spoke articles (3 levels)
+- `/blog/[slug]` — standalone blog posts
+- `/case-studies/[slug]` — case studies
+- `/pricing` — pricing page
 
 ### 4. Build Tree Diagram
 

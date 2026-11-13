@@ -39,19 +39,19 @@ Even though the keyword targets the specific city, location page content should 
 
 ## URL Structure
 
-`/locations/{city-slug}/`
+`/locations/{city-slug}`
 
 **Examples:**
-- `/locations/summit-nj/`
-- `/locations/chatham-nj/`
-- `/locations/morristown-nj/`
+- `/locations/summit-nj`
+- `/locations/chatham-nj`
+- `/locations/morristown-nj`
 
 ## When to Create SERVICE-LOCATION Pages
 
 If a specific service is highly competitive in a specific city, create a 3-level SERVICE-LOCATION page:
 
-`/services/{service}/{city}/`
+`/services/{service}/{city}`
 
-**Example:** `/services/botox/summit-nj/` for "botox Summit NJ"
+**Example:** `/services/botox/summit-nj` for "botox Summit NJ"
 
 Only create these for important services in competitive markets, not every combination.

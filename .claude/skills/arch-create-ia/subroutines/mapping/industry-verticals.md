@@ -70,13 +70,13 @@ Map available case studies to their respective industries:
 ### Step 5: Assign URLs
 
 All industry pages follow a consistent pattern:
-- Hub: `/industries/` — pageType = CUSTOM
-- Individual: `/industries/[slug]/` — pageType = INDUSTRY
+- Hub: `/industries` — pageType = CUSTOM
+- Individual: `/industries/[slug]` — pageType = INDUSTRY
 
 | Page | URL | Example | pageType |
 |------|-----|---------|----------|
-| Industries hub | `/industries/` | /industries/ | CUSTOM |
-| Individual industry | `/industries/[slug]/` | /industries/healthcare/ | INDUSTRY |
+| Industries hub | `/industries` | /industries | CUSTOM |
+| Individual industry | `/industries/[slug]` | /industries/healthcare | INDUSTRY |
 
 ### Keyword Assignment
 
@@ -114,6 +114,6 @@ Returns:
 - [ ] Industry-specific pain points documented
 - [ ] Case studies linked where available
 - [ ] Content gaps noted for industries without case studies
-- [ ] URLs follow `/industries/[slug]/` pattern
+- [ ] URLs follow `/industries/[slug]` pattern
 - [ ] Keywords follow `[product] for [industry]` format
 - [ ] Cross-links mapped to solutions, case studies, and resources

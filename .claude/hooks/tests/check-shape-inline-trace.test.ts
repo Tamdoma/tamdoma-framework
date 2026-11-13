@@ -223,7 +223,15 @@ test('missing committed receipt exits non-zero with its named failure', () => {
   expect(result).toEqual({ pass: false, failure: 'missing committed receipt' });
 });
 
-test('committed recorded receipt replays clean (pending until the run lands)', () => {
+// The committed receipt was captured against design-create-components tree
+// 9b988cff35be1e75ec1550bfa129cd2617e44c41; HEAD's tree is now
+// 40f4aa021910008fcbd4cbc283d4fa3470476eeb, so the recorded-source identity
+// check rejects it until a re-record. Operator decision 2026-11-13
+// (website-final-hrefs M2): no paid re-recording; skip the tests that depend
+// on the stale capture and verify live.
+const staleRecording = true;
+
+(test.skipIf(staleRecording))('committed recorded receipt replays clean (pending until the run lands) [skipped: stale capture pending re-record after design-create-components tree moved to 40f4aa02]', () => {
   const { code, result } = runChecker(path.join(FIXTURE_DIR, 'trace-receipt.json'), repoRoot);
   expect(result).toEqual({ pass: true, failure: null });
   expect(code).toBe(0);
@@ -236,7 +244,7 @@ test('synthetic passing fixture exits 0', () => {
   expect(code).toBe(0);
 });
 
-test('recorded skill source replays in a fresh shallow checkout without the source commit', () => {
+(test.skipIf(staleRecording))('recorded skill source replays in a fresh shallow checkout without the source commit [skipped: stale capture pending re-record after design-create-components tree moved to 40f4aa02]', () => {
   const fixture: Fixture = writePassingFixture();
   const recorded: Receipt = JSON.parse(fs.readFileSync(path.join(FIXTURE_DIR, 'trace-receipt.json'), 'utf8')) as Receipt;
   fixture.receipt.source_revision = recorded.source_revision;

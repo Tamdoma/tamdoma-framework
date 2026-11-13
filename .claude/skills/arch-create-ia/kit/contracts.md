@@ -96,7 +96,7 @@ purpose: Shared contracts for all scopes (local, national, ecommerce)
 - No underscores, no trailing numbers unless meaningful
 - No stop words unless necessary
 - Match URL to page title intent
-- Examples: `/services/laser-hair-removal/` ✓, `/services/Laser_Hair_Removal/` ✗
+- Examples: `/services/laser-hair-removal` ✓, `/services/Laser_Hair_Removal` ✗
 
 ## Navigation Output Contract
 
@@ -106,7 +106,7 @@ The navigation deliverable must clearly indicate whether items are pages or grou
 ```
 Services (dropdown):
   CORE SERVICES (header - no link)
-    - Repair → /services/repair/
+    - Repair → /services/repair
 ```
 
 - Do NOT have URLs
@@ -117,8 +117,8 @@ Services (dropdown):
 **Clickable links** (actual pages with URLs):
 ```
 Services (dropdown):
-  Core Services → /services/core-services/
-    - Repair → /services/repair/
+  Core Services → /services/core-services
+    - Repair → /services/repair
 ```
 
 - ARE counted in page totals
@@ -127,8 +127,10 @@ Services (dropdown):
 ## Site Tree Format Specification
 
 ```
-[emoji] Page Name | /url/ | TYPE | pageType | "target keyword"
+[emoji] Page Name | /url | TYPE | pageType | "target keyword"
 ```
+
+Routes are written in the form the project's URL policy serves (the `fileUrl` form — slash-free for the kit default `never`+`file`, root `/`); for an existing project, read the policy from `<project_root>/.build-published.json`.
 
 ### Keyword Ownership
 

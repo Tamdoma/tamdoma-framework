@@ -14,7 +14,7 @@ status: draft
 business: [Business Name]
 page_type: service
 slug: [service-slug]
-route: /services/[service-slug]/
+route: /services/[service-slug]
 target_location: [Primary Location]
 ---
 
@@ -89,7 +89,7 @@ status: draft
 business: [Business Name]
 page_type: location
 slug: [location-slug]
-route: /locations/[location-slug]/
+route: /locations/[location-slug]
 target_location: [Location Name]
 ---
 
@@ -253,7 +253,7 @@ client-gallery:
     subhead: "Browse real project photos and examples from customers across the service area."
     cta:
       label: "Plan your project"
-      href: "/contact/"
+      href: "/contact"
   service-detail:
     headline: "Examples of [service] work we handle"
     subhead: "Use the gallery to see common project conditions, finishes, and outcomes before booking."
@@ -278,7 +278,7 @@ canonical_section_props:
         subhead: "Find the nearest city page and see where our team is already working."
         cta:
           label: "Request service"
-          href: "/contact/"
+          href: "/contact"
     service-detail:
       props:
         headline: "[Service] help across nearby counties"
@@ -365,7 +365,7 @@ status: draft
 business: [Business Name]
 page_type: solution
 slug: [solution-slug]
-route: /solutions/[solution-slug]/
+route: /solutions/[solution-slug]
 ---
 
 # [Solution Name] — [Value Proposition]
@@ -433,7 +433,7 @@ status: draft
 business: [Business Name]
 page_type: industry
 slug: [industry-slug]
-route: /industries/[industry-slug]/
+route: /industries/[industry-slug]
 ---
 
 # [Solution] for [Industry]
@@ -483,7 +483,7 @@ status: draft
 business: [Business Name]
 page_type: resource
 slug: [resource-slug]
-route: /resources/[pillar]/[slug]/ or /blog/[slug]/
+route: /resources/[pillar]/[slug] or /blog/[slug]
 ---
 
 # [Resource Title]
@@ -537,7 +537,7 @@ status: draft
 business: [Business Name]
 page_type: product
 slug: [product-slug]
-route: /products/[product-slug]/
+route: /products/[product-slug]
 ---
 
 # [Product Name]
@@ -598,7 +598,7 @@ status: draft
 business: [Business Name]
 page_type: category
 slug: [category-slug]
-route: /shop/[dept]/[category-slug]/
+route: /shop/[dept]/[category-slug]
 ---
 
 # [Category Name]
@@ -628,7 +628,7 @@ status: draft
 business: [Business Name]
 page_type: buying-guide
 slug: [guide-slug]
-route: /guides/[guide-slug]/
+route: /guides/[guide-slug]
 ---
 
 # Best [Category] for [Use Case]
@@ -680,7 +680,7 @@ status: draft
 business: [Business Name]
 page_type: comparison
 slug: [comparison-slug]
-route: /compare/[comparison-slug]/
+route: /compare/[comparison-slug]
 ---
 
 # [Product A] vs [Product B]

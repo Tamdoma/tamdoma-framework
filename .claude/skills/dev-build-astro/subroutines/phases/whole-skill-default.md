@@ -385,7 +385,7 @@ units:
   - unit_id: exhaust-fan-installation
     unit_type: service-page
     path: service-pages/exhaust-fan-installation.md
-    route: /services/exhaust-fan-installation/
+    route: /services/exhaust-fan-installation
     status: complete
 ```
 
@@ -1045,7 +1045,7 @@ const service = await loadServiceBySlug(slug);
         <h2 class="heading-display text-2xl text-role-heading mb-6">Related Services</h2>
         <div class="flex flex-wrap gap-4">
           {service.relatedServices.map((slug) => (
-            <a href={`/services/${slug}/`} class="btn-secondary px-4 py-2">
+            <a href={`/services/${slug}`} class="btn-secondary px-4 py-2">
               {slug.replace(/-/g, ' ')}
             </a>
           ))}

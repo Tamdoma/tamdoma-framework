@@ -1,0 +1,6 @@
+/old /mid 301
+/mid /new 301
+/go https://example.com/ 302
+/shadow /new 301
+/proxy /new 200
+/ghost /missing 200

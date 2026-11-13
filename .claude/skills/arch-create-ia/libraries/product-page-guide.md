@@ -113,12 +113,12 @@ Color, size, material, and other variants should use the **same URL** with an on
 
 ```
 CORRECT:
-/products/classic-t-shirt/            ← One URL, color/size selector on page
+/products/classic-t-shirt            ← One URL, color/size selector on page
 
 INCORRECT:
-/products/classic-t-shirt-red/        ← Separate page per variant
-/products/classic-t-shirt-blue/       ← Duplicate content, wasted crawl budget
-/products/classic-t-shirt-small/      ← Thin pages with identical descriptions
+/products/classic-t-shirt-red        ← Separate page per variant
+/products/classic-t-shirt-blue       ← Duplicate content, wasted crawl budget
+/products/classic-t-shirt-small      ← Thin pages with identical descriptions
 ```
 
 ### When Variants Warrant Separate Pages
@@ -136,9 +136,9 @@ In rare cases, variants are different enough to justify separate URLs:
 If variants do have separate URLs (e.g., from URL parameters), use canonical tags:
 
 ```
-/products/classic-t-shirt/?color=red     → canonical: /products/classic-t-shirt/
-/products/classic-t-shirt/?color=blue    → canonical: /products/classic-t-shirt/
-/products/classic-t-shirt/?size=medium   → canonical: /products/classic-t-shirt/
+/products/classic-t-shirt?color=red     → canonical: /products/classic-t-shirt
+/products/classic-t-shirt?color=blue    → canonical: /products/classic-t-shirt
+/products/classic-t-shirt?size=medium   → canonical: /products/classic-t-shirt
 ```
 
 ### Variant Image Updates
@@ -199,7 +199,7 @@ Implement these Schema.org types on every product page:
     "price": "348.00",
     "priceCurrency": "USD",
     "availability": "https://schema.org/InStock",
-    "url": "https://example.com/products/sony-wh-1000xm5/"
+    "url": "https://example.com/products/sony-wh-1000xm5"
   }
 }
 ```

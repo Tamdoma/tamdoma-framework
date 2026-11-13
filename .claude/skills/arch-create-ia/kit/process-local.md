@@ -22,8 +22,8 @@ Count physical locations. Determine if single or multi-location.
 Group services into 3-5 categories. Each service becomes a page.
 
 **Category Pages Rule:**
-- When `category_hub_pages = false` (default): Categories are **navigation groupings only**. No `/services/<category>/` URLs are created. Services are direct children of `/services/`.
-- When `category_hub_pages = true`: Create category hub pages at `/services/<category>/`. Services remain at `/services/<service>/` (flat URLs, not nested under categories).
+- When `category_hub_pages = false` (default): Categories are **navigation groupings only**. No `/services/<category>` URLs are created. Services are direct children of `/services`.
+- When `category_hub_pages = true`: Create category hub pages at `/services/<category>`. Services remain at `/services/<service>` (flat URLs, not nested under categories).
 
 ### PLB-3. Identify Important Services
 
@@ -72,8 +72,8 @@ See `libraries/geo-hierarchy-guide.md` for full rules.
 Group services into 3-5 categories. Each service becomes a page.
 
 **Category Pages Rule:**
-- When `category_hub_pages = false` (default): Categories are **navigation groupings only**. No `/services/<category>/` URLs are created. Services are direct children of `/services/`.
-- When `category_hub_pages = true`: Create category hub pages at `/services/<category>/`. Services remain at `/services/<service>/` (flat URLs, not nested under categories).
+- When `category_hub_pages = false` (default): Categories are **navigation groupings only**. No `/services/<category>` URLs are created. Services are direct children of `/services`.
+- When `category_hub_pages = true`: Create category hub pages at `/services/<category>`. Services remain at `/services/<service>` (flat URLs, not nested under categories).
 
 ### SAB-4. Identify Important Services
 
@@ -118,7 +118,7 @@ All URLs max 2 levels except combo pages (3 levels allowed).
 ### 4. Build Tree Diagram
 
 Invoke `subroutines/output/site-tree-diagram.md`.
-Format: `[emoji] Page Name | /url/ | TYPE | pageType | "keyword"`
+Format: `[emoji] Page Name | /url | TYPE | pageType | "keyword"`
 
 Note: Sections are documented separately in the page detail tables, not in the tree diagram.
 
@@ -144,7 +144,7 @@ Run through all validation items from `kit/contracts.md` before completion.
 - [ ] Home page uses 🏠 with HOME type (not CUSTOM)
 
 ### Category Hub Validation
-- [ ] If `category_hub_pages = false`: No `/services/<category>/` URLs exist
+- [ ] If `category_hub_pages = false`: No `/services/<category>` URLs exist
 - [ ] If `category_hub_pages = false`: Categories do not appear in the site tree diagram
 - [ ] If `category_hub_pages = false`: Service URLs are flat
 - [ ] If `category_hub_pages = true`: Category hub pages exist and are counted in CUSTOM total

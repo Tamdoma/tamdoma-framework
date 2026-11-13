@@ -63,8 +63,8 @@ For top competing products, plan comparison pages:
 
 | Content Type | URL Pattern | Example | pageType |
 |-------------|-------------|---------|----------|
-| Buying Guides | `/guides/[slug]/` | `/guides/best-headphones-for-working-out/` | BUYING-GUIDE |
-| Comparisons | `/compare/[slug]/` | `/compare/product-a-vs-product-b/` | COMPARISON |
+| Buying Guides | `/guides/[slug]` | `/guides/best-headphones-for-working-out` | BUYING-GUIDE |
+| Comparisons | `/compare/[slug]` | `/compare/product-a-vs-product-b` | COMPARISON |
 
 ### ECOM-4d: Plan Supporting Blog Content
 
@@ -118,7 +118,7 @@ Returns:
 - [ ] Every buying guide links to at least 3 product pages
 - [ ] Every comparison links to all compared products
 - [ ] No orphaned content pages (pages without product cross-links)
-- [ ] URLs follow `/guides/` and `/compare/` patterns
+- [ ] URLs follow `/guides` and `/compare` patterns
 - [ ] No duplicate topics across buying guides
 - [ ] Blog posts link to at least one guide or comparison
 - [ ] Major product categories have at least one buying guide

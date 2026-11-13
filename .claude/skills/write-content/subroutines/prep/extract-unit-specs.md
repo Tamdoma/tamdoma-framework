@@ -343,7 +343,7 @@ unit_type: "service-page"     # or location-page, core-homepage, etc.
 content_origin: authored       # authored or preserved
 prep_run: "[prep handoff id]"
 output_relpath: "service-pages/[slug].md"
-route: "/services/[slug]/"
+route: "/services/[slug]"
 
 inputs:
   # SEO metadata (from meta-mapping.md lookup)
@@ -394,9 +394,9 @@ inputs:
 
   # Internal linking (from IA)
   internal_links:
-    - to_route: "/locations/[slug]/"
+    - to_route: "/locations/[slug]"
       anchor_text: "[suggested text]"
-    - to_route: "/services/[related]/"
+    - to_route: "/services/[related]"
       anchor_text: "[suggested text]"
 
   # Page-specific (from IA)
@@ -453,7 +453,7 @@ unit_type: "solution-page"     # or industry-page, resource-page, case-study-pag
 content_origin: authored       # authored or preserved
 prep_run: "[prep handoff id]"
 output_relpath: "solution-pages/[slug].md"
-route: "/solutions/[slug]/"
+route: "/solutions/[slug]"
 
 inputs:
   # SEO metadata (from meta-mapping.md lookup)
@@ -496,7 +496,7 @@ inputs:
 
   # Internal linking (from IA)
   internal_links:
-    - to_route: "/industries/[slug]/"
+    - to_route: "/industries/[slug]"
       anchor_text: "[suggested text]"
 
   # Page-specific (varies by unit_type)
@@ -571,7 +571,7 @@ unit_type: "product-page"      # or category-page, buying-guide, comparison-page
 content_origin: authored       # authored or preserved
 prep_run: "[prep handoff id]"
 output_relpath: "product-pages/[slug].md"
-route: "/products/[slug]/"
+route: "/products/[slug]"
 
 inputs:
   # SEO metadata (from meta-mapping.md lookup)
@@ -602,7 +602,7 @@ inputs:
 
   # Internal linking (from IA)
   internal_links:
-    - to_route: "/categories/[slug]/"
+    - to_route: "/categories/[slug]"
       anchor_text: "[suggested text]"
 
   # Purchase facts: copied verbatim from the product record; never a depth field
@@ -641,7 +641,7 @@ inputs:
   comparison_criteria: ["[c1]"]
   top_picks:
     - name: "[product]"
-      route: "/products/[slug]/"
+      route: "/products/[slug]"
       strengths: ["[s1]"]
       weaknesses: ["[w1]"]
   verdict: "[value]"
@@ -652,7 +652,7 @@ inputs:
   comparison_category: "[render-ready display label]"
   products:
     - name: "[product]"
-      route: "/products/[slug]/"
+      route: "/products/[slug]"
       key_features: ["[f1]"]
       specifications: {}
       price: "[value]"
@@ -748,7 +748,7 @@ rules:
   location_to_services: true
 links:
   - from_slug: "[service-slug]"
-    to_route: "/locations/[location]/"
+    to_route: "/locations/[location]"
     anchor_text: "[suggested text]"
 ```
 

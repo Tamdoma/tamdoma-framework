@@ -122,7 +122,7 @@ units:
     path: core-pages/about.md
     spec_path: "[repo-rooted path to this unit's spec YAML under the spec_path input directory]"
     source_paths: ["[spec inputs.voice.sources, in order]", "[spec inputs.voc.research_path, when not null]"]
-    route: /about/
+    route: /about
     title: "About [Business]"
     status: pending
     batch_id: 2
@@ -132,7 +132,7 @@ units:
     path: service-pages/[slug].md
     spec_path: "[repo-rooted path to this unit's spec YAML under the spec_path input directory]"
     source_paths: ["[spec inputs.voice.sources, in order]", "[spec inputs.voc.research_path, when not null]"]
-    route: /services/[slug]/
+    route: /services/[slug]
     title: "[Service] in [Location]"
     status: pending
     batch_id: 3
