@@ -15,7 +15,7 @@ import { expect, test } from 'bun:test';
 import { networkArtifactRoot, networkControlRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 import { createTempProjectRoot } from '../../../hooks/tests/harness/temp-project-root';
 import { satelliteConfigFixture } from '../../../hooks/tests/harness/satellite-config-fixture';
-import type { SatelliteNetworkConfig, SiteDomainConfig } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
+import type { NetworkLedger, SatelliteNetworkConfig, SiteDomainConfig } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import { runInit, type InitDeps } from '../scripts/init';
 import type { checkEarlyDomains as checkEarlyDomainsType } from '../../dev-cf-domain-purchase/libraries/early-check';
 import { repliesMapFetcher, type RepliesStub } from '../../dev-cf-domain-purchase/test/replies-stub';
@@ -215,6 +215,37 @@ test('a recorded taken reply halts init; renaming to an available name completes
   expect(result === ledgerPath, 'the renamed init completes, got: ' + result).toBe(true);
   const rowsAfterPass = await hosting.assignmentsFor(LEDGER_KEY);
   expect(JSON.stringify(rowsAfterPass.map((row) => [row.site_id, row.account_id]).sort()) === JSON.stringify(rowsAfterHalt.map((row) => [row.site_id, row.account_id]).sort()), 'the rerun adopted the same hosting accounts').toBe(true);
+});
+
+// C1: the documented recovery step — after the taken-name halt the
+// operator edits the site's preferred_name and reruns init, which completes
+// on the same held hosting rows and publishes the new name.
+test('editing preferred_name after the taken halt completes init on the same hosting accounts', async () => {
+  resetRoots();
+  const config = testConfig();
+  const configPath = writeConfig(config);
+  const before = readFileSync(configPath, 'utf8');
+  const replies = replyMapFor(FIXTURES, 'domain-check-taken.json', ['site-one.early-2026.com', 'site-two.early-2026.com']);
+  const { deps, hosting } = await earlyDeps({ tokens: tokensAll(), replies });
+  const message = await haltMessage(configPath, deps);
+  expect(message.includes('EARLY_CHECK_FAILED'), 'a taken name must stop init, got: ' + message).toBe(true);
+  assertNothingWritten(configPath, before);
+
+  // The operator's next step is one config edit: site-1's preferred_name
+  // moves to a recorded available name; every other byte stays.
+  const renamed = testConfig();
+  (renamed.sites as TestSite[])[0].domain = { mode: 'new', preferred_name: 'site-one-fixed.early-2026.com' };
+  writeConfig(renamed, configPath);
+  const okReplies = replyMapFor(FIXTURES, 'domain-check-available.json', ['site-one-fixed.early-2026.com', 'site-two.early-2026.com']);
+  const { deps: deps2 } = await earlyDeps({ tokens: tokensAll(), replies: okReplies, hosting });
+  const result = await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN }, deps2);
+  expect(result === ledgerPath, 'the renamed init completes, got: ' + result).toBe(true);
+
+  const rowsAfter = await hosting.assignmentsFor(LEDGER_KEY);
+  expect(rowsAfter.length === 2, 'the rerun adopted the two held assignment rows, got: ' + JSON.stringify(rowsAfter)).toBe(true);
+  const ledger = JSON.parse(readFileSync(ledgerPath, 'utf8')) as NetworkLedger;
+  const renamedSite = ledger.sites.find((site) => site.site_id === 'site-1');
+  expect(renamedSite?.domain?.name === 'site-one-fixed.early-2026.com', 'the published ledger carries the edited name, got: ' + JSON.stringify(renamedSite?.domain)).toBe(true);
 });
 
 // C2a/b: hand-written negative inputs the registrable step rejects (premium

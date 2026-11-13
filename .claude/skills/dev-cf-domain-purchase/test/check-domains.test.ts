@@ -421,9 +421,8 @@ test('checkEarlyDomains lists every missing token and every rejected name in one
   const missing = result.problems.filter((problem) => problem.kind === 'missing_token');
   expect(missing.length === 1 && missing[0].env_var === TOKEN_A, 'the missing token is reported once with its env var, got: ' + JSON.stringify(result.problems)).toBe(true);
   expect(missing[0].account_label === 'pool-a' && missing[0].site_ids.includes('site-1'), 'the missing token carries its account label and sites, got: ' + JSON.stringify(missing)).toBe(true);
-  expect(stub.calls.every((call) => !call.url.includes('acct-a')), 'no call leaves for the account whose token is missing, got: ' + JSON.stringify(stub.calls)).toBe(true);
-  const verified = result.verified?.find((row) => row.site_ids.includes('site-2'));
-  expect(verified?.price === '11.17' && verified?.currency === 'USD', 'the verified name reports price and currency, got: ' + JSON.stringify(result.verified)).toBe(true);
+  expect(stub.calls.length === 0, 'a missing token stops every Registrar call, got: ' + JSON.stringify(stub.calls)).toBe(true);
+  expect(result.verified.length === 0, 'a missing token leaves nothing verified, got: ' + JSON.stringify(result.verified)).toBe(true);
 });
 
 test('checkEarlyDomains reports non-standard tier, unpriced and non-USD as hand-written negatives', async () => {
