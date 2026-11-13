@@ -27,6 +27,8 @@ import { loadPoolSmellBans, poolCopyGroupsFromData, smellPoolValues } from '../.
 import { writeDirectionForSite } from '../../write-satellite-content/test/direction-fixture';
 import { currentSnapshot, deployedSnapshotRoot, publishSnapshot, snapshotTreeHash } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
 import { previewFitInput, writeAllEligible, writeEligibilityOnly, type FitJudgments } from '../../arch-discover-providers/test/fit-helpers';
+import { readFrozenStock, wholeKindRows, writeBoundOwnership } from '../../arch-discover-providers/test/ownership-helpers';
+import type { TopicOwnershipRow } from '../../../workspaces/seo/satellite-network/lib/topic-ownership';
 import { createTempProjectRoot } from '../../../hooks/tests/harness/temp-project-root';
 import { satelliteConfigFixture } from '../../../hooks/tests/harness/satellite-config-fixture';
 import { assignPersonaCell, generatePersona, selectEditorialIdentity, type BlacklistCell, type EditorialIdentity, type Persona } from '../../arch-define-entity/scripts/generate-persona';
@@ -397,6 +399,7 @@ async function setupNetwork(config: FullConfig): Promise<string> {
   writeCitations();
   // Every fresh plan in this suite runs fitted: seed the eligibility artifact
   // binding the just-staged config/pages/citations through the producer helper.
+  writeOwnership(configPath);
   await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
   return configPath;
 }
@@ -501,6 +504,7 @@ async function setupForecastNetwork(): Promise<string> {
     }
     writeFileSync(path, content);
   }
+  writeOwnership(configPath);
   await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
   for (const site of twoCityConfig.sites) writeDirectionForSite(artifactRoot, site.site_id);
@@ -520,6 +524,7 @@ test('replan F3: content redo uses the proposed added and dropped pages', async 
   const oldBody: string = join(artifactRoot, 'site-1/04-content/pages', oldSlug + '.md');
   mkdirSync(dirname(oldBody), { recursive: true });
   writeFileSync(oldBody, 'A dropped page body.');
+  writeOwnership(configPath);
   await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW_RERUN);
   const report: string = await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN, preview: true });
   expect(report).toContain('emit site-1/04-content/pages/fresh-replan-page.md');
@@ -536,6 +541,7 @@ test('replan F4: preview lists proposed pages awaiting fit without allocating st
   record.slug = 'awaiting-fresh-fit';
   record.title = 'Awaiting Fresh Fit';
   writeJson(poolPath, pool);
+  writeOwnership(configPath);
   const before: Map<string, Buffer> = artifactBytes();
   const ledgerBefore: Buffer = readFileSync(ledgerPath);
   const report: string = await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN, preview: true });
@@ -665,6 +671,7 @@ test('two-city network: every affected site gets all eight files and the ledger 
 test('a run appends one completed entry per covered site with that site\'s deliverables', async () => {
   const configPath = await setupNetwork(twoCityConfig);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  writeOwnership(configPath);
   await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
   const entries = readLedger().phase_log.filter((entry) => entry.phase === 'network-plan' && entry.status === 'completed');
   const runEntries = entries.slice(-2);
@@ -687,6 +694,7 @@ test('a run appends one completed entry per covered site with that site\'s deliv
 test('a subset rerun keeps an excluded site\'s failure uncovered', async () => {
   const configPath = await setupNetwork(twoCityConfig);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  writeOwnership(configPath);
   await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
   await publishAll(twoCityConfig, 'rev');
   await pushCycle('cycle-1', [{ site_id: 'site-1', state: 'open', ideas: [] }]);
@@ -703,6 +711,7 @@ test('a rerun with the same --now produces byte-identical artifacts', async () =
   // recorded-fit-pages: once planned the fit binds the recorded sitemaps; the
   // pre-plan artifact is draw-bound, so the recorded refit runs through the
   // same producer helper before the rerun under test.
+  writeOwnership(configPath);
   await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
   const before = artifactBytes();
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
@@ -726,6 +735,7 @@ test('a rerun with the same --now produces byte-identical artifacts', async () =
 test('a rerun binds the site base URL to the ledger-recorded domain', async () => {
   const configPath = await setupNetwork(twoCityConfig);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  writeOwnership(configPath);
   await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
   const seedsPath = join(artifactRoot, '00-network', 'persona-seeds.json');
   const configBytesBefore = readFileSync(configPath);
@@ -793,6 +803,7 @@ test('a rerun binds the site base URL to the ledger-recorded domain', async () =
 test('a recorded www hostname survives the write-site-domain plan boundary', async () => {
   const configPath: string = await setupNetwork(twoCityConfig);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  writeOwnership(configPath);
   await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
   const baseline: Map<string, Buffer> = artifactBytes();
@@ -821,6 +832,7 @@ test('a recorded www hostname survives the write-site-domain plan boundary', asy
 test('an invalid ledger-recorded domain name halts the run before any plan file write', async () => {
   const configPath = await setupNetwork(twoCityConfig);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  writeOwnership(configPath);
   await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
   const baseline = artifactBytes();
@@ -842,6 +854,7 @@ test('an invalid ledger-recorded domain name halts the run before any plan file 
 test('recorded URL components halt the plan before writing artifacts', async () => {
   const configPath: string = await setupNetwork(twoCityConfig);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  writeOwnership(configPath);
   await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
   const invalidNames: readonly string[] = ['file:///tmp', 'user@x.com', 'x.com/path', 'x.com?key=value', 'x.com#part'];
   for (const name of invalidNames) {
@@ -920,10 +933,9 @@ interface QaSiteNeeds {
   scopes: number;
 }
 
-// The QA need of one site exactly as the planner computes it: config hash,
-// persona probe and requiredPoolCounts with the file-pinned name pool dir.
-function qaNeeds(labeled: FullConfig, site: TestSite): QaSiteNeeds {
-  const refs = probePersonas(labeled);
+// The pool needs of one site exactly as the planner computes them: config
+// hash, persona probe and requiredPoolCounts with the file-pinned name pool dir.
+function siteNeeds(labeled: FullConfig, site: TestSite, refs: Map<string, { persona_id: string; brand_archetype: string }>): ReturnType<typeof requiredPoolCounts> {
   const hash = sha256(stableJsonForHash(labeled as never));
   const geo = geography(labeled, site);
   const input: GenerateInput = {
@@ -935,12 +947,46 @@ function qaNeeds(labeled: FullConfig, site: TestSite): QaSiteNeeds {
     providers_path: join(artifactRoot, '00-network', 'providers.json'),
     pool_paths: { ...networkPoolPaths(artifactRoot, geo), name_pool_dir: namePoolDir }
   };
-  const needs = requiredPoolCounts(input, refs.get(site.site_id)! as never);
+  return requiredPoolCounts(input, refs.get(site.site_id)! as never);
+}
+
+function qaNeeds(labeled: FullConfig, site: TestSite): QaSiteNeeds {
+  const needs = siteNeeds(labeled, site, probePersonas(labeled));
   return {
     questions: needs.find((need) => need.pool === 'qa_questions')?.count ?? 0,
     topics: needs.find((need) => need.pool === 'qa_topics')?.count ?? 0,
     scopes: needs.find((need) => need.pool === 'qa_geo_scopes')?.count ?? 0
   };
+}
+
+// Whole-kind ownership with page-record groups split by need: same-type sites
+// take contiguous groups sized to their own section need in config order (the
+// fixture holds one group per summed section need), the last site the rest.
+function sizedRows(configPath: string): TopicOwnershipRow[] {
+  const net00 = join(artifactRoot, '00-network');
+  const labeled = JSON.parse(readFileSync(configPath, 'utf8')) as FullConfig;
+  const records = readFrozenStock(net00).records;
+  const rows = wholeKindRows(configPath, net00).map((row) => ({ ...row, record_ids: [] as string[] }));
+  const refs = probePersonas(labeled);
+  for (const [siteType, section, child] of [['info_or_blog', 'topic_hub', 'article'], ['review_or_comparison', 'topn_list', 'comparison']] as const) {
+    const owners = (labeled.sites as TestSite[]).filter((site) => site.site_type === siteType);
+    if (owners.length === 0) continue;
+    const ends = owners.reduce<number[]>((acc, site) => [...acc, (acc.at(-1) ?? 0) + (siteNeeds(labeled, site, refs).find((need) => need.pool === 'page_records' && need.page_kind === section)?.count ?? 0)], []);
+    const groups = [...new Set(records.filter((entry) => entry.page_kind === section).map((entry) => entry.group))];
+    const ownerOf = (group: string): string => {
+      const at = Math.max(0, groups.indexOf(group));
+      const index = ends.findIndex((end) => at < end);
+      return owners[index < 0 ? owners.length - 1 : index].site_id;
+    };
+    for (const entry of records.filter((record) => record.page_kind === section || record.page_kind === child)) {
+      rows.find((row) => row.site_id === ownerOf(entry.group))!.record_ids.push(entry.record_id);
+    }
+  }
+  return rows;
+}
+
+function writeOwnership(configPath: string): void {
+  writeBoundOwnership(configPath, join(artifactRoot, '00-network'), sizedRows(configPath));
 }
 
 interface QaIdentities {
@@ -1022,15 +1068,21 @@ test('two local_qa sites draw disjoint QA identities against each other and a st
   const groupSize = Math.max(n1.questions / n1.topics, n2.questions / n2.topics, n3.questions / n3.topics);
   const topicCount = n1.topics + n2.topics + n3.topics;
   const topics = Array.from({ length: topicCount }, (_v, index) => 'Disjoint Topic ' + letters(index));
+  const questions = topics.flatMap((topic, groupIndex) =>
+    Array.from({ length: Math.ceil(groupSize) }, (_v, itemIndex) => ({
+      slug: 'disjoint-q-' + letters(groupIndex) + '-' + letters(itemIndex),
+      question: 'Disjoint question ' + letters(groupIndex) + ' ' + letters(itemIndex) + '?',
+      group: topic
+    })));
   writeJson(join(poolsDir, 'qa-topics.json'), { topics });
-  writeJson(join(poolsDir, 'qa-questions.json'), {
-    questions: topics.flatMap((topic, groupIndex) =>
-      Array.from({ length: Math.ceil(groupSize) }, (_v, itemIndex) => ({
-        slug: 'disjoint-q-' + letters(groupIndex) + '-' + letters(itemIndex),
-        question: 'Disjoint question ' + letters(groupIndex) + ' ' + letters(itemIndex) + '?',
-        group: topic
-      })))
+  writeJson(join(poolsDir, 'qa-questions.json'), { questions });
+  // The topics hold exactly the summed need, so each site owns a slice sized to its own need.
+  const offsets = [0, n1.topics, n1.topics + n2.topics, topicCount];
+  const qaRows: TopicOwnershipRow[] = config.sites.map((site, index) => {
+    const owned = topics.slice(offsets[index], offsets[index + 1]);
+    return { site_id: site.site_id, record_ids: [], qa_topics: owned, qa_question_slugs: questions.filter((entry) => owned.includes(entry.group)).map((entry) => entry.slug) };
   });
+  writeBoundOwnership(configPath, join(artifactRoot, '00-network'), qaRows);
   await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
 
@@ -1051,6 +1103,7 @@ test('two local_qa sites draw disjoint QA identities against each other and a st
   // Criterion 6: a fresh rerun with the same inputs redraws byte-identically.
   // recorded-fit-pages: once planned the fit binds the recorded sitemaps, so
   // the recorded refit runs through the producer helper before the rerun.
+  writeBoundOwnership(configPath, join(artifactRoot, '00-network'), qaRows);
   await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
   const freshBytes = artifactBytes();
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
@@ -1106,6 +1159,7 @@ test('a geo-scope value in two geography files is drawn by at most one site', as
   });
   const evanstonFillers = Array.from({ length: n2.scopes }, (_v, i) => 'Evanston Fixture Reach ' + letters(i));
   writeJson(join(poolsDir, 'qa-geo-scopes', 'evanston-illinois.json'), { scopes: [shared, ...evanstonFillers] });
+  writeOwnership(configPath);
   await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
 
@@ -1257,6 +1311,7 @@ test('two affected sites draw disjoint record_ids, exclude the peer, and rerun b
   writeJson(poolPath, recordPool);
   // The pool mutation changes the drawn pages, so the eligibility artifact
   // seeded by setupNetwork is stale: re-seed bound to the mutated inputs.
+  writeOwnership(configPath);
   await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
   const recordIds = (bytes: Buffer): Set<string> =>
@@ -1770,6 +1825,7 @@ test('fresh plan titles provider_review, service_city and geo_cluster pages from
   writeJson(providersPath, providers);
   // The rename changes provider_review slugs, so the pages_sha256 binding
   // setupNetwork seeded is stale; reseed eligibility against the new bytes.
+  writeOwnership(configPath);
   await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
   const slugFor = (value: string): string => value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50);
@@ -2543,6 +2599,7 @@ test('criterion 1: a 10-site one-topic network plans with no two names clashing'
   writeJson(join(poolsDir, 'name-topics.json'), { topics: ['Lip Enhancement'] });
   // replan-fit-selection: the pool edit changed the drawn names, so the fit
   // re-binds this run's emitted titles before the gate.
+  writeOwnership(configPath);
   await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
   const { businessNamesClash } = await import('../../arch-define-entity/scripts/generate-persona');
@@ -2578,6 +2635,7 @@ test('criterion 5: a drawn name never takes a later site\u2019s configured overr
   writeJson(join(poolsDir, 'name-topics.json'), { topics: ['Lip Enhancement'] });
   // replan-fit-selection: the pool edit changed the drawn names, so the fit
   // re-binds this run's emitted titles before the gate.
+  writeOwnership(configPath);
   await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
   const { businessNamesClash } = await import('../../arch-define-entity/scripts/generate-persona');
@@ -2944,6 +3002,7 @@ describe('about identity titles', () => {
     // eligibility binding over the written pool.
     const aboutPoolPath = join(poolsDir, 'slug-pools', 'about', 'default.json');
     writeJson(aboutPoolPath, { slugs: Array.from({ length: 10 }, (_v, i) => 'about-pool-' + String(i)) });
+    writeOwnership(configPath);
     await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
     await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
 
@@ -3048,6 +3107,7 @@ describe('about identity titles', () => {
     });
 
     await pushCycle('cycle-about', [{ site_id: 'site-1', state: 'open', ideas: [] }]);
+    writeOwnership(configPath);
     await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW_RERUN);
     await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
 
@@ -3269,6 +3329,7 @@ async function setupLegacyNetwork(config: FullConfig, legacyTitles: Record<strin
   writeSizedPools(labeled);
   writeProviders(labeled);
   writeCitations();
+  writeOwnership(configPath);
   await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
   return configPath;
 }
@@ -3317,6 +3378,7 @@ describe('working-title-name', () => {
     expect(personaName('site-2'), 'the staged recorded name').toBe(recorded);
     // replan-fit-selection: the rerun emits the kept name on home, so the fit
     // re-binds this run's pages before the gate.
+    writeOwnership(configPath);
     await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
     await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
     expect(lastPlanEntry().status, 'the pre-cycle replan should complete, got: ' + String(lastPlanEntry().error)).toBe('completed');
@@ -3380,6 +3442,7 @@ describe('working-title-name', () => {
     writeJson(join(poolsDir, 'name-topics.json'), { topics: ['Lip Enhancement'] });
     // replan-fit-selection: the pool edit changed the drawn names, so the fit
     // re-binds this run's emitted titles before the gate.
+    writeOwnership(configPath);
     await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
     await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
     expect(lastPlanEntry().status, 'the plan should complete, got: ' + String(lastPlanEntry().error)).toBe('completed');
@@ -3529,6 +3592,7 @@ describe('recorded-pair-rederive', () => {
     const changed = renameProvider('Naperville');
     // The prospective fit must be refrozen for the pages the rerun draws; the
     // recorded-only artifact is PLAN_FIT_STALE on the pages axis.
+    writeOwnership(configPath);
     await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW_RERUN);
     await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
 
@@ -3605,6 +3669,7 @@ describe('recorded-pair-rederive', () => {
         eligible: page === stripped ? [] : input.citations.map((citation) => citation.url)
       }))
     };
+    writeOwnership(configPath);
     await writeEligibilityOnly(configPath, join(artifactRoot, '00-network'), ledgerPath, judgments, NOW_RERUN);
     // The rename check snapshots after the fit reseed: the eligibility file
     // itself legitimately changed and is not a renamed final artifact.
@@ -3723,6 +3788,7 @@ describe('predeploy replan route', () => {
     const citationsDoc = JSON.parse(readFileSync(citationsPath, 'utf8')) as { citations: Array<{ url: string; title: string }> };
     citationsDoc.citations.push({ url: OLD_URL, title: 'Retired authority guide' });
     writeJson(citationsPath, citationsDoc);
+    writeOwnership(configPath);
     await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
 
     const slug = firstArticleSlug('site-1');
@@ -4004,6 +4070,7 @@ describe('predeploy replan route', () => {
     renamed!.slug = 'replan-added-record';
     renamed!.title = 'Replan Added Record Title';
     writeJson(poolPath, pool);
+    writeOwnership(configPath);
     await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW_RERUN);
     const report = await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN, preview: true });
     expect(report).toContain('pages:');
@@ -4388,6 +4455,7 @@ describe('predeploy replan route', () => {
       const record = pool.records.find((entry) => sitemap.some((page) => page.slug === entry.slug && page.page_kind !== 'home'))!;
       record.title = 'Retitled Walk Page ' + record.slug;
       writeJson(join(poolsDir, 'page-records.json'), pool);
+      writeOwnership(configPath);
       await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW_RERUN);
       const report = await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN, preview: true });
       const redo = previewRedo(report, 'site-1');
@@ -4420,6 +4488,7 @@ describe('predeploy replan route', () => {
       const record = pool.records.find((entry) => sitemap.some((page) => page.slug === entry.slug))!;
       const droppedSlug = record.slug;
       rewriteRecord(record, 'walk-added-page', 'Walk Added Page');
+      writeOwnership(configPath);
       await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW_RERUN);
       const report = await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN, preview: true });
       const redo = previewRedo(report, 'site-1');
@@ -4506,6 +4575,7 @@ describe('predeploy replan route', () => {
       const pool = JSON.parse(readFileSync(join(poolsDir, 'page-records.json'), 'utf8')) as { records: PageRecord[] };
       const record = pool.records.find((entry) => sitemap.some((page) => page.slug === entry.slug))!;
       rewriteRecord(record, 'walk-moved-page', 'Walk Moved Page');
+      writeOwnership(configPath);
       await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW_RERUN);
       const report = await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN, preview: true });
       const designLine = report.split('\n').find((line) => line.includes('homepage design redo:')) ?? '';
@@ -4625,6 +4695,7 @@ describe('predeploy replan route', () => {
       const pool = JSON.parse(readFileSync(join(poolsDir, 'page-records.json'), 'utf8')) as { records: PageRecord[] };
       const target = pool.records.find((entry) => sitemap.some((page) => page.slug === entry.slug))!;
       rewriteRecord(target, 'walk-build-page', 'Walk Build Page');
+      writeOwnership(configPath);
       await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW_RERUN);
       await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
 

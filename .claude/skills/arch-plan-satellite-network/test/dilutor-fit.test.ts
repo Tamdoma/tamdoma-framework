@@ -27,6 +27,7 @@ import {
   writeEligibility,
   type FitJudgments
 } from '../../arch-discover-providers/test/fit-helpers';
+import { writeBoundOwnership } from '../../arch-discover-providers/test/ownership-helpers';
 import { loadDilutorEligibility } from '../scripts/dilutor-contract';
 import { runInit, siteSeed, type InitDeps } from '../scripts/init';
 import { memoryHostingLedger } from '../../_shared/libraries/hosting-ledger/index';
@@ -131,6 +132,7 @@ async function allEligibleJudgments(): Promise<FitJudgments> {
 
 async function seedFitted(judgments?: FitJudgments): Promise<void> {
   await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
+  writeBoundOwnership(configPath, net00);
   await writeEligibility(configPath, net00, ledgerPath, judgments ?? await allEligibleJudgments(), NOW);
 }
 
@@ -205,6 +207,7 @@ test('criterion 2 (cap): a plan whose draws keep every URL under 3 sites writes 
   stage();
   await buildInputs();
   await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
+  writeBoundOwnership(configPath, net00);
   const input = await previewFitInput(configPath, net00);
   const urls = input.citations.map((citation) => citation.url);
   // Every URL is eligible on at most two sites, so the cap can never bind and
@@ -247,6 +250,7 @@ test('criterion 3 (cap): a page whose eligible URLs all sit on 3 other sites ref
   stage();
   await buildInputs();
   await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
+  writeBoundOwnership(configPath, net00);
   const input = await previewFitInput(configPath, net00);
   const urls = input.citations.map((citation) => citation.url);
   const atCap = urls.slice(0, 2);
@@ -299,6 +303,7 @@ test('criterion 2: a page with fewer eligible URLs than its count halts naming p
   // init freezes the hosting labels and reseeds the draw, so the judged
   // pages must come from the post-init preview.
   await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
+  writeBoundOwnership(configPath, net00);
   const input = await previewFitInput(configPath, net00);
   const urls = input.citations.map((citation) => citation.url);
   // planSites retitles home to the persona business_name after the preview;
@@ -329,6 +334,7 @@ test('criterion 3: a missing artifact or a stale config, citations or pages hash
   stage();
   await buildInputs();
   await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
+  writeBoundOwnership(configPath, net00);
 
   // Each arm replays one prepared evidence state: a file copy of the control
   // and artifact roots, not a re-staged network.
@@ -473,6 +479,7 @@ test('criterion 5b: a legacy network update keeps its append and swap results wi
   // base (same function, same inputs), so the preserved set is genuinely
   // site-wide unique with the old exclusion rule, not the fitted draw.
   await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
+  writeBoundOwnership(configPath, net00);
   await writeEligibility(configPath, net00, ledgerPath, await allEligibleJudgments(), NOW);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
   rmSync(eligibilityPath);
@@ -686,6 +693,7 @@ test('criterion 6: pools frozen with eligibility absent never pass as fitted, th
   stage();
   await buildInputs();
   await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
+  writeBoundOwnership(configPath, net00);
   const missing = await planError();
   const missingText = missing.message + ' ' + JSON.stringify((missing as { details?: unknown }).details ?? {});
   expect(missingText.includes('missing') || missingText.includes('MISSING'), 'frozen pools without eligibility should not pass network-plan, got: ' + missingText).toBe(true);
@@ -714,6 +722,7 @@ test('update replay first-build planning refuses a missing research judgment wit
   stage();
   await buildInputs();
   await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
+  writeBoundOwnership(configPath, net00);
   symlinkSync(join(import.meta.dir, '../../..'), join(project.root, '.claude'), 'dir');
   const preloadPath: string = join(project.root, 'empty-preload.ts');
   writeFileSync(preloadPath, 'export {};\n');

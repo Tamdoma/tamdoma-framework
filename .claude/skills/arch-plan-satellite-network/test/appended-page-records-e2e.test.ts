@@ -36,6 +36,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { main as buildPoolsMain } from '../../arch-discover-providers/scripts/build-pools';
 import { writeAllEligible } from '../../arch-discover-providers/test/fit-helpers';
+import { writeBoundOwnership } from '../../arch-discover-providers/test/ownership-helpers';
 import { runInit, type InitDeps } from '../scripts/init';
 import { memoryHostingLedger } from '../../_shared/libraries/hosting-ledger/index';
 import { runPlan } from '../scripts/network-plan';
@@ -315,6 +316,7 @@ async function buildNetwork(s: Sandbox): Promise<void> {
   await runInit({ config: s.configPath, controlRoot: s.controlRoot, artifactRoot: s.artifactRoot, now: NOW }, await hostingDeps(s.configPath));
   // The fit gate guards fresh plans; seed the eligibility artifact bound to
   // this staging so the first plan draws the fitted set.
+  writeBoundOwnership(s.configPath, join(s.artifactRoot, '00-network'));
   await writeAllEligible(s.configPath, join(s.artifactRoot, '00-network'), join(s.controlRoot, 'ledger.json'), NOW);
   await runPlan({ config: s.configPath, controlRoot: s.controlRoot, artifactRoot: s.artifactRoot, now: NOW });
   // predeploy-replan-route: update cycles route through the plan's update
